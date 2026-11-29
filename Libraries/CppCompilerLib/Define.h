@@ -23,7 +23,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ExternalString.h"
-#include "PPLine.h"
 #include "PreprocessedTokens.h"
 
 
@@ -38,7 +37,6 @@ class CDefineMap;
 class CDefine
 {
 protected:
-	CPPLine			mcReplacement;
 	CArrayChars		maszArguments;
 	int64			mlliID;			//If a token is undef'd and redef'd its mlliID changes.
 	CDefineMap*		mpcDefineMap;
@@ -48,15 +46,16 @@ protected:
 	int32			miLine;			//The #define's line and column in mpcFile.
 	int32			miColumn;
 	uint64			muiContentHash;	//Of the arguments and replacement (ContentHash), 0 until asked.
-	CArrayPreprocessedTokens	macBody;		//The replacement as preprocessed tokens, made when first expanded.
-	bool			mbBodyConverted;
+	CArrayPreprocessedTokens	macBody;		//The replacement list (its parameters' iParameter set, # and ## marked)...
+	bool			mbBodyParted;	//...and the macro names touching its literals parted from them (CCPPPreprocessor::GetBody).
 
 public:
 	void			Init(CExternalString* pcName, int64 uiID, CDefineMap* pcDefineMap);
 	void			Kill(void);
 	void			AddArgument(CExternalString* pcName);
 	void			SetVariadic(void);
-	void			AddReplacementToken(CPPToken* pcToken);
+	void			AddBodyToken(SPreprocessedToken* psToken);
+	void			AppendBody(CChars* psz);
 	const char*		GetName(void) const;
 	size			GetNameLength(void) const;
 	int64			GetID(void) const;
@@ -67,16 +66,15 @@ public:
 	void			SetSpecial(bool b);
 	void			SetBracketed(bool b);
 	CArrayChars*	GetArguments(void);
-	CPPLine*		GetReplacement(void);
 	void			SetFile(CSourceFile* pcFile);
 	CSourceFile*	GetFile(void) const;
 	void			SetPosition(int iLine, int iColumn);
 	int				GetLine(void) const;
 	int				GetColumn(void) const;
 	uint64			ContentHash(void);
-	bool			IsBodyConverted(void) const;
+	bool			IsBodyParted(void) const;
 	CArrayPreprocessedTokens*	GetBody(void);
-	void			SetBodyConverted(void);
+	void			SetBodyParted(void);
 	void			Dump(void);
 };
 

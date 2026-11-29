@@ -30,11 +30,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //////////////////////////////////////////////////////////////////////////
 void CDefine::Init(CExternalString* pcName, int64 uiID, CDefineMap* pcDefineMap)
 {
-	CPostMalloc<CPPLine>	cPostMalloc;
-
-	cPostMalloc.PostMalloc(&mcReplacement);
-
-	mcReplacement.Init(-1, -1, gszEmptyString);
 	maszArguments.Init();
 	miFlags = ((pcDefineMap == NULL) ? 0 : DEFINE_FLAGS_IN_MAP);
 	mlliID = uiID;
@@ -45,7 +40,7 @@ void CDefine::Init(CExternalString* pcName, int64 uiID, CDefineMap* pcDefineMap)
 	miColumn = -1;
 	muiContentHash = 0;
 	macBody.Init();
-	mbBodyConverted = false;
+	mbBodyParted = false;
 }
 
 
@@ -58,7 +53,6 @@ void CDefine::Kill(void)
 	macBody.Kill();
 	mszName.Kill();
 	maszArguments.Kill();
-	mcReplacement.Kill();
 	miFlags = DEFINE_FLAGS_KILLED;
 }
 
@@ -161,7 +155,7 @@ uint64 CDefine::ContentHash(void)
 		sz.Append(maszArguments.GetText(i));
 	}
 	sz.Append(')');
-	mcReplacement.Print(&sz);
+	AppendBody(&sz);
 
 	uiHash = FNVHash64(sz.Text(), sz.Length());
 	sz.Kill();
@@ -174,9 +168,9 @@ uint64 CDefine::ContentHash(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDefine::IsBodyConverted(void) const
+bool CDefine::IsBodyParted(void) const
 {
-	return mbBodyConverted;
+	return mbBodyParted;
 }
 
 
@@ -184,9 +178,9 @@ bool CDefine::IsBodyConverted(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDefine::SetBodyConverted(void)
+void CDefine::SetBodyParted(void)
 {
-	mbBodyConverted = true;
+	mbBodyParted = true;
 }
 
 
@@ -214,9 +208,33 @@ void CDefine::SetVariadic(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDefine::AddReplacementToken(CPPToken* pcToken)
+void CDefine::AddBodyToken(SPreprocessedToken* psToken)
 {
-	mcReplacement.GetTokenList()->Add(pcToken);
+	macBody.Add(psToken);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The replacement list as written: its tokens, a space between two where
+// there was white space.  The same whether or not the macro names
+// touching its literals have been parted from them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDefine::AppendBody(CChars* psz)
+{
+	size				i;
+	SPreprocessedToken*	psToken;
+
+	for (i = 0; i < macBody.NumElements(); i++)
+	{
+		psToken = macBody.Get(i);
+		if ((i > 0) && psToken->HasLeadingSpace())
+		{
+			psz->Append(' ');
+		}
+		psToken->Append(psz);
+	}
 }
 
 
@@ -342,10 +360,11 @@ void CDefine::Dump(void)
 		sz.Append(')');
 	}
 
-	if (mcReplacement.TokenLength() > 0)
+	if (macBody.NumElements() > 0)
 	{
 		sz.Append(' ');
-		mcReplacement.Print(&sz);
+		AppendBody(&sz);
+		sz.AppendNewLine();
 	}
 	else
 	{
@@ -366,13 +385,4 @@ CArrayChars* CDefine::GetArguments(void)
 	return &maszArguments;
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CPPLine* CDefine::GetReplacement(void)
-{
-	return &mcReplacement;
-}
 

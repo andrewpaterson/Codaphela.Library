@@ -981,7 +981,6 @@ void TestPreprocessorRedefinedEmpty(void)
 	CConfig				cConfig;
 	CChars				szName;
 	CDefine*			pcDefine;
-	CPPText*			pcText;
 	CChars				szText;
 
 	szName.Init("None.cpp");
@@ -1014,15 +1013,15 @@ void TestPreprocessorRedefinedEmpty(void)
 	AssertString("", szDest.Text());
 
 	pcDefine = cPreprocessor.GetDefine("_HAS_X");
-	pcText = (CPPText*)pcDefine->GetReplacement()->Get(0);
 	szText.Init();
-	AssertString("0", pcText->Print(&szText));
+	pcDefine->GetBody()->Get(0)->Append(&szText);
+	AssertString("0", szText.Text());
 	szText.Kill();
 
 	pcDefine = cPreprocessor.GetDefine("_HAS_Y");
-	pcText = (CPPText*)pcDefine->GetReplacement()->Get(0);
 	szText.Init();
-	AssertString("0", pcText->Print(&szText));
+	pcDefine->GetBody()->Get(0)->Append(&szText);
+	AssertString("0", szText.Text());
 	szText.Kill();
 
 	cPreprocessor.Kill();

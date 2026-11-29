@@ -894,9 +894,6 @@
     <ClCompile Include="PreprocessorParser.cpp">
       <Filter>Source\Preprocessor</Filter>
     </ClCompile>
-    <ClCompile Include="PreprocessorTokenParser.cpp">
-      <Filter>Source\Preprocessor</Filter>
-    </ClCompile>
     <ClCompile Include="PPHashes.cpp">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClCompile>
@@ -1806,9 +1803,6 @@
       <Filter>Source\Preprocessor</Filter>
     </ClInclude>
     <ClInclude Include="PreprocessorParser.h">
-      <Filter>Source\Preprocessor</Filter>
-    </ClInclude>
-    <ClInclude Include="PreprocessorTokenParser.h">
       <Filter>Source\Preprocessor</Filter>
     </ClInclude>
     <ClInclude Include="PPHashes.h">

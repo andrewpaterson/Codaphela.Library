@@ -32,7 +32,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PPTextWithSource.h"
 #include "PPHashes.h"
 #include "PPReplacement.h"
-#include "PreprocessorTokenParser.h"
 #include "Library.h"
 #include "TranslationUnit.h"
 #include "HeaderFiles.h"
@@ -169,7 +168,7 @@ public:
 
 public:
 	void				Init(CConfig* pcConfig);
-	void				EmitPragmaPack(CPreprocessorTokenParser* pcParser);
+	void				EmitPragmaPack(CPreprocessedTokenCursor* pcCursor);
 	void				Kill(void);
 	void				InitPlatformSpecific(void);
 	void				AddConfigDefines(CConfig* pcConfig);
@@ -222,29 +221,30 @@ protected:
 	bool				IsDisabled(int64 lliDefineID);
 	bool				IsDefined(SPreprocessedToken* psToken);
 	SPPSource*			GetCurrentFileSource(void);
-	bool				ProcessHashLine(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	bool				ProcessHashLine(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
 
 	//Converting tokenised lines.
-	void				ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile, CDefine* pcDefine, bool bStartOfLine, CArrayPreprocessedTokens* pacDest);
-	size				LiteralBeforeMacro(CPPText* pcLiteral);
+	void				ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile, bool bMacroBody, bool bStartOfLine, CArrayPreprocessedTokens* pacDest);
+	size				LiteralBeforeMacro(const char* szLiteral, size uiTokenLength);
+	void				PartBody(CDefine* pcDefine);
 	CPPToken*			ConvertDecorators(CPPTokenList* pcTokens, size* piIndex, CSourceFile* pcFile, uint8 uiFlags, CArrayPreprocessedTokens* pacDest);
 
 	//Directives.  Each that isn't a conditional has a handler (DirectiveHandler, by its type).
-	typedef bool		(CCPPPreprocessor::*DirectiveHandler)(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	typedef bool		(CCPPPreprocessor::*DirectiveHandler)(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
 	static DirectiveHandler	GetDirectiveHandler(EPreprocessorDirective eType);
 	bool				ProcessDirective(CPPDirective* pcDirective);
 	bool				ProcessConditional(CPPDirective* pcDirective);
-	bool				ProcessHashDefine(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessHashDefineBracketted(CPreprocessorTokenParser* pcParser, CDefine* pcDefine);
-	bool				ProcessHashUndef(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessHashInclude(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessHashIncludeNext(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessInclude(CPPDirective* pcDirective, bool bNext);
-	bool				ProcessHashError(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessHashWarning(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessMessage(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser, bool bWarning);
-	bool				ProcessHashPragma(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessHashUnknown(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	bool				ProcessHashDefine(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
+	bool				ProcessHashDefineBracketted(CPreprocessedTokenCursor* pcCursor, CDefine* pcDefine);
+	bool				ProcessHashUndef(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
+	bool				ProcessHashInclude(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
+	bool				ProcessHashIncludeNext(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
+	bool				ProcessInclude(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens, bool bNext);
+	bool				ProcessHashError(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
+	bool				ProcessHashWarning(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
+	bool				ProcessMessage(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens, bool bWarning);
+	bool				ProcessHashPragma(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
+	bool				ProcessHashUnknown(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
 	TRISTATE			EvaluateCondition(CPPDirective* pcDirective);
 	static const char*	AlternativeOperator(const char* szName, size uiLength);
 	bool				CheckReplacementList(CDefine* pcDefine, SPreprocessorPosition* psPos);
@@ -266,9 +266,9 @@ protected:
 	bool				Error(SPreprocessorPosition* psPosition, char* szMessage, char* szDetail = NULL);
 	void				AddPositioned(CCPPErrors* pcErrors, SPreprocessorPosition* psPosition, char* szMessage, char* szDetail);
 
-	void				MarkPositionForError(CPreprocessorTokenParser* pcParser, SPreprocessorPosition* psPos);
+	void				MarkPositionForError(CPreprocessedTokenCursor* pcCursor, SPreprocessorPosition* psPos);
 	void				MarkPositionForError(size iLine, size iColumn, SPreprocessorPosition* psPos);
-	void				MarkNextPositionForError(CPreprocessorTokenParser* pcParser, SPreprocessorPosition* psPos);
+	void				MarkNextPositionForError(CPreprocessedTokenCursor* pcCursor, SPreprocessorPosition* psPos);
 	CDefine*			LookUpDefine(const char* szName, size uiLength);
 
 	//The header cache.  PreprocessorHeaderCache.cpp

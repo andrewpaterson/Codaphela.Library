@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/MemoryStackExtended.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/ExternalString.h"
 
 
 enum EPreprocessedTokenKind
@@ -209,6 +210,26 @@ protected:
 
 
 bool PreprocessedTokensNeedSpace(SPreprocessedToken* psLeft, SPreprocessedToken* psRight);
+
+
+//Reads a directive's tokens one at a time (CCPPPreprocessor's directive handlers).
+class CPreprocessedTokenCursor
+{
+protected:
+	CArrayPreprocessedTokens*	mpacTokens;
+	size						muiToken;
+
+public:
+	void				Init(CArrayPreprocessedTokens* pacTokens);
+	SPreprocessedToken*	Peek(void);
+	void				Next(void);
+	size				GetPosition(void) const;
+	void				SetPosition(size uiToken);
+	bool				GetIdentifier(CExternalString* pcIdentifier);
+	bool				GetExactIdentifier(const char* szIdentifier);
+	bool				GetPunctuator(const char* szPunctuator);
+	bool				GetTouchingPunctuator(const char* szPunctuator);
+};
 
 
 #endif // __PREPROCESSED_TOKENS_H__

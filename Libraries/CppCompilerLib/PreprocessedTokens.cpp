@@ -610,3 +610,132 @@ void CPreprocessedTokens::AddError(CCPPErrors* pcErrors, SPreprocessedToken* psT
 	ReportedPosition(psToken->pcFile, &szFile, &iLine);
 	pcErrors->Add(szFile, iLine, psToken->iColumn, iToken, szMessage, szDetail);
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+void CPreprocessedTokenCursor::Init(CArrayPreprocessedTokens* pacTokens)
+{
+	mpacTokens = pacTokens;
+	muiToken = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+SPreprocessedToken* CPreprocessedTokenCursor::Peek(void)
+{
+	return mpacTokens->SafeGet(muiToken);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+void CPreprocessedTokenCursor::Next(void)
+{
+	if (muiToken < mpacTokens->NumElements())
+	{
+		muiToken++;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+size CPreprocessedTokenCursor::GetPosition(void) const
+{
+	return muiToken;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+void CPreprocessedTokenCursor::SetPosition(size uiToken)
+{
+	muiToken = uiToken;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CPreprocessedTokenCursor::GetIdentifier(CExternalString* pcIdentifier)
+{
+	SPreprocessedToken*	psToken;
+
+	psToken = Peek();
+	if ((psToken == NULL) || !psToken->IsIdentifier())
+	{
+		return false;
+	}
+	pcIdentifier->Init(psToken->szText, psToken->uiLength);
+	Next();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CPreprocessedTokenCursor::GetExactIdentifier(const char* szIdentifier)
+{
+	SPreprocessedToken*	psToken;
+
+	psToken = Peek();
+	if ((psToken == NULL) || !psToken->IsIdentifier() || (psToken->uiLength != StrLen(szIdentifier)) || (memcmp(psToken->szText, szIdentifier, psToken->uiLength) != 0))
+	{
+		return false;
+	}
+	Next();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The punctuator, after white space or not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPreprocessedTokenCursor::GetPunctuator(const char* szPunctuator)
+{
+	SPreprocessedToken*	psToken;
+
+	psToken = Peek();
+	if ((psToken == NULL) || !psToken->IsPunctuator((char*)szPunctuator))
+	{
+		return false;
+	}
+	Next();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The punctuator only if no white space comes before it: a macro is
+// function-like when ( touches its name.  [cpp.replace] 10
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPreprocessedTokenCursor::GetTouchingPunctuator(const char* szPunctuator)
+{
+	SPreprocessedToken*	psToken;
+
+	psToken = Peek();
+	if ((psToken == NULL) || psToken->HasLeadingSpace())
+	{
+		return false;
+	}
+	return GetPunctuator(szPunctuator);
+}

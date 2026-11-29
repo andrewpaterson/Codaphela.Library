@@ -272,7 +272,7 @@ void CCPPPreprocessor::ReplayHeader(SPPCachedHeader* psHeader)
 //////////////////////////////////////////////////////////////////////////
 void CCPPPreprocessor::ReplayEvent(SPPHeaderEvent* psEvent)
 {
-	CPreprocessorTokenParser	cParser;
+	CArrayPreprocessedTokens	acTokens;
 	CSourceFile*				pcCurrentFile;
 
 	if (psEvent->eType == PPHE_PragmaOnce)
@@ -283,16 +283,17 @@ void CCPPPreprocessor::ReplayEvent(SPPHeaderEvent* psEvent)
 
 	pcCurrentFile = mpcCurrentFile;
 	mpcCurrentFile = psEvent->pcFile;
-	cParser.Init(psEvent->pcDirective);
+	acTokens.Init();
+	ConvertTokens(psEvent->pcDirective->GetTokenList(), mpcCurrentFile, psEvent->eType == PPHE_Define, false, &acTokens);
 	if (psEvent->eType == PPHE_Define)
 	{
-		ProcessHashDefine(psEvent->pcDirective, &cParser);
+		ProcessHashDefine(psEvent->pcDirective, &acTokens);
 	}
 	else
 	{
-		ProcessHashUndef(psEvent->pcDirective, &cParser);
+		ProcessHashUndef(psEvent->pcDirective, &acTokens);
 	}
-	cParser.Kill();
+	acTokens.Kill();
 	mpcCurrentFile = pcCurrentFile;
 }
 

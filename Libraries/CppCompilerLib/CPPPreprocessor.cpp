@@ -31,7 +31,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "Project.h"
 #include "CPPPreprocessor.h"
 #include "PPText.h"
-#include "PPReplacement.h"
 #include "PPConditional.h"
 #include "TokenHelper.h"
 #include "GeneralToken.h"
@@ -578,7 +577,7 @@ bool CCPPPreprocessor::NextFileToken(SPPSource* psSource, SPreprocessedToken* ps
 			psSource->acTokens.FakeSetUsedElements(0);
 			psSource->iToken = 0;
 			psSource->iCurrentLine = pcToken->Line();
-			ConvertTokens(((CPPLine*)pcToken)->GetTokenList(), pcFile, NULL, true, &psSource->acTokens);
+			ConvertTokens(((CPPLine*)pcToken)->GetTokenList(), pcFile, false, true, &psSource->acTokens);
 			if (psSource->acTokens.NumElements() > 0)
 			{
 				*psToken = *psSource->acTokens.Get(0);
@@ -620,19 +619,17 @@ SPPSource* CCPPPreprocessor::GetCurrentFileSource(void)
 // there were suffixes.  0 when the token is all one literal.  [lex.ext]
 //
 //////////////////////////////////////////////////////////////////////////
-size CCPPPreprocessor::LiteralBeforeMacro(CPPText* pcLiteral)
+size CCPPPreprocessor::LiteralBeforeMacro(const char* szLiteral, size uiTokenLength)
 {
 	size				uiLength;
-	size				uiTokenLength;
 	CExternalString		cName;
 
-	uiTokenLength = (size)pcLiteral->Length();
-	uiLength = QuotedLiteralLength(pcLiteral->TextStart(), uiTokenLength);
-	if ((uiLength == 0) || (uiLength == uiTokenLength) || (pcLiteral->TextStart()[uiLength] == '_'))
+	uiLength = QuotedLiteralLength(szLiteral, uiTokenLength);
+	if ((uiLength == 0) || (uiLength == uiTokenLength) || (szLiteral[uiLength] == '_'))
 	{
 		return 0;
 	}
-	cName.Init(pcLiteral->TextStart() + uiLength, uiTokenLength - uiLength);
+	cName.Init(szLiteral + uiLength, uiTokenLength - uiLength);
 	return mcDefines.Get(&cName) ? uiLength : 0;
 }
 
@@ -641,25 +638,23 @@ size CCPPPreprocessor::LiteralBeforeMacro(CPPText* pcLiteral)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile, CDefine* pcDefine, bool bStartOfLine, CArrayPreprocessedTokens* pacDest)
+void CCPPPreprocessor::ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile, bool bMacroBody, bool bStartOfLine, CArrayPreprocessedTokens* pacDest)
 {
 	size				i;
 	size				iNumTokens;
 	CPPToken*			pcToken;
 	CPPText*			pcText;
 	CPPHashes*			pcHashes;
-	CPPReplacement*		pcReplacement;
 	SPreprocessedToken	sToken;
 	uint8				uiFlags;
 	size				iCount;
 	size				uiLiteral;
 	int					iColumn;
-	CChars*				pszName;
 	EPreprocessedTokenKind	eKind;
 
 	//Turns the tokeniser's tokens into preprocessed tokens: whitespace becomes a flag, single character decorators become
-	//punctuators, a macro touching the end of a string is parted from it and, in a macro body, parameters and # and ##
-	//are marked.
+	//punctuators and a macro touching the end of a string is parted from it, but in a macro's #define, where # and ##
+	//are marked, that is left until the macro is expanded (PartBody).
 	uiFlags = bStartOfLine ? PTF_START_OF_LINE : 0;
 	iNumTokens = pcTokens->NumTokens();
 	for (i = 0; i < iNumTokens;)
@@ -680,31 +675,20 @@ void CCPPPreprocessor::ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile
 				if (iCount >= 2)
 				{
 					sToken.Init(PTK_Punctuator, pcHashes->mbDigraph ? "%:%:" : "##", pcHashes->mbDigraph ? 4 : 2, pcFile, pcToken->Line(), iColumn);
-					sToken.uiFlags = uiFlags | (pcDefine ? PTF_PASTE : 0);
+					sToken.uiFlags = uiFlags | (bMacroBody ? PTF_PASTE : 0);
 					iCount -= 2;
 					iColumn += sToken.uiLength;
 				}
 				else
 				{
 					sToken.Init(PTK_Punctuator, pcHashes->mbDigraph ? "%:" : "#", pcHashes->mbDigraph ? 2 : 1, pcFile, pcToken->Line(), iColumn);
-					sToken.uiFlags = uiFlags | (pcDefine ? PTF_STRINGIFY : 0);
+					sToken.uiFlags = uiFlags | (bMacroBody ? PTF_STRINGIFY : 0);
 					iCount--;
 					iColumn += sToken.uiLength;
 				}
 				pacDest->Add(&sToken);
 				uiFlags = 0;
 			}
-			i++;
-		}
-		else if (pcToken->IsReplacement() && pcDefine)
-		{
-			pcReplacement = (CPPReplacement*)pcToken;
-			pszName = pcDefine->GetArguments()->Get(pcReplacement->miArgIndex);
-			sToken.Init(PTK_Identifier, pszName->Text(), pszName->Length(), pcFile, pcToken->Line(), pcToken->Column());
-			sToken.iParameter = (int16)pcReplacement->miArgIndex;
-			sToken.uiFlags = uiFlags;
-			pacDest->Add(&sToken);
-			uiFlags = 0;
 			i++;
 		}
 		else if (pcToken->IsText())
@@ -737,7 +721,7 @@ void CCPPPreprocessor::ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile
 			}
 			sToken.Init(eKind, pcText->TextStart(), pcText->Length(), pcFile, pcToken->Line(), pcToken->Column());
 			sToken.uiFlags = uiFlags;
-			uiLiteral = ((eKind == PTK_String) || (eKind == PTK_Character)) ? LiteralBeforeMacro(pcText) : 0;
+			uiLiteral = (!bMacroBody && ((eKind == PTK_String) || (eKind == PTK_Character))) ? LiteralBeforeMacro(pcText->TextStart(), (size)pcText->Length()) : 0;
 			if (uiLiteral != 0)
 			{
 				//The literal, then the macro's name as a token of its own.
@@ -1053,7 +1037,7 @@ CDefine* CCPPPreprocessor::AddDefine(const char* szDefine, const char* szReplace
 	CDefine*				pcDefine;
 	size					iLen;
 	char*					sz;
-	CPPText					pcText;
+	CPPLine					cLine;
 	CPreprocessorTokeniser	cTokeniser;
 
 	iLen = strlen(szReplacement);
@@ -1061,9 +1045,13 @@ CDefine* CCPPPreprocessor::AddDefine(const char* szDefine, const char* szReplace
 	sz = (char*)mcDefineStrings.Add(iLen + 1);
 	memcpy(sz, szReplacement, iLen + 1);
 
+	//The body's tokens are the replacement's text (kept in mcDefineStrings).
+	cLine.Init(-1, -1, gszEmptyString);
 	cTokeniser.Init(GetFileName());
-	cTokeniser.TokeniseDefine(pcDefine->GetReplacement()->GetTokenList(), sz, pcTokenMemory);
+	cTokeniser.TokeniseDefine(cLine.GetTokenList(), sz, pcTokenMemory);
 	cTokeniser.Kill();
+	ConvertTokens(cLine.GetTokenList(), NULL, true, false, pcDefine->GetBody());
+	cLine.Kill();
 
 	return pcDefine;
 }
@@ -1076,9 +1064,9 @@ CDefine* CCPPPreprocessor::AddDefine(const char* szDefine, const char* szReplace
 // white space between two of them as one space.  [cpp.replace] 1
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsPaste(CPPToken* pcToken)
+static bool IsPaste(SPreprocessedToken* psToken)
 {
-	return pcToken->IsHash() && (((CPPHashes*)pcToken)->miCount == 2);
+	return (psToken->uiFlags & PTF_PASTE) != 0;
 }
 
 
@@ -1088,10 +1076,7 @@ static bool IsPaste(CPPToken* pcToken)
 //////////////////////////////////////////////////////////////////////////
 static void DefineSpelling(CDefine* pcDefine, CChars* psz)
 {
-	CPPTokenList*	pcTokens;
-	CPPToken*		pcToken;
-	size			i;
-	bool			bSpace;
+	size	i;
 
 	psz->Append(pcDefine->IsBracketed() ? "(" : "");
 	for (i = 0; i < pcDefine->GetArguments()->NumElements(); i++)
@@ -1100,23 +1085,7 @@ static void DefineSpelling(CDefine* pcDefine, CChars* psz)
 		psz->Append(',');
 	}
 	psz->Append(pcDefine->IsVariadic() ? "...)" : (pcDefine->IsBracketed() ? ")" : ""));
-	pcTokens = pcDefine->GetReplacement()->GetTokenList();
-	bSpace = false;
-	for (i = 0; i < pcTokens->NumTokens(); i++)
-	{
-		pcToken = pcTokens->Get(i);
-		if (pcToken->IsWhitespace())
-		{
-			bSpace = true;
-			continue;
-		}
-		if (bSpace)
-		{
-			psz->Append(' ');
-		}
-		bSpace = false;
-		pcToken->Print(psz);
-	}
+	pcDefine->AppendBody(psz);
 }
 
 
@@ -1130,57 +1099,29 @@ static void DefineSpelling(CDefine* pcDefine, CChars* psz)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::CheckReplacementList(CDefine* pcDefine, SPreprocessorPosition* psPos)
 {
-	CPPTokenList*	pcTokens;
-	CPPToken*		pcToken;
-	CPPToken*		pcNext;
-	CPPText*		pcText;
-	size			i;
-	size			j;
-	size			uiFirst;
-	size			uiLast;
+	CArrayPreprocessedTokens*	pacBody;
+	SPreprocessedToken*			psToken;
+	SPreprocessedToken*			psNext;
+	size						i;
 
-	pcTokens = pcDefine->GetReplacement()->GetTokenList();
-	uiFirst = ARRAY_ELEMENT_NOT_FOUND;
-	uiLast = ARRAY_ELEMENT_NOT_FOUND;
-	for (i = 0; i < pcTokens->NumTokens(); i++)
+	pacBody = pcDefine->GetBody();
+	for (i = 0; i < pacBody->NumElements(); i++)
 	{
-		pcToken = pcTokens->Get(i);
-		if (pcToken->IsWhitespace())
+		psToken = pacBody->Get(i);
+		if (psToken->IsIdentifier() && (psToken->iParameter < 0) && (psToken->uiLength == mszVaArgs.Length()) && (memcmp(psToken->szText, mszVaArgs.Text(), mszVaArgs.Length()) == 0))
 		{
-			continue;
+			return Error(psPos, "__VA_ARGS__ is only in the replacement list of a macro with ...", NULL);
 		}
-		if (uiFirst == ARRAY_ELEMENT_NOT_FOUND)
+		if ((psToken->uiFlags & PTF_STRINGIFY) && pcDefine->IsBracketed())
 		{
-			uiFirst = i;
-		}
-		uiLast = i;
-		if (pcToken->IsText())
-		{
-			pcText = (CPPText*)pcToken;
-			if ((pcText->meType == PPT_Identifier) && (pcText->mcText.miLen == mszVaArgs.Length()) && (memcmp(pcText->mcText.msz, mszVaArgs.Text(), mszVaArgs.Length()) == 0))
-			{
-				return Error(psPos, "__VA_ARGS__ is only in the replacement list of a macro with ...", NULL);
-			}
-		}
-		if (pcToken->IsHash() && (((CPPHashes*)pcToken)->miCount == 1) && pcDefine->IsBracketed())
-		{
-			pcNext = NULL;
-			for (j = i + 1; j < pcTokens->NumTokens(); j++)
-			{
-				pcNext = pcTokens->Get(j);
-				if (!pcNext->IsWhitespace())
-				{
-					break;
-				}
-				pcNext = NULL;
-			}
-			if (!pcNext || !pcNext->IsReplacement())
+			psNext = pacBody->SafeGet(i + 1);
+			if (!psNext || (psNext->iParameter < 0))
 			{
 				return Error(psPos, "# in a function-like macro is followed by a parameter", NULL);
 			}
 		}
 	}
-	if ((uiFirst != ARRAY_ELEMENT_NOT_FOUND) && ((IsPaste(pcTokens->Get(uiFirst))) || (IsPaste(pcTokens->Get(uiLast)))))
+	if ((pacBody->NumElements() > 0) && (IsPaste(pacBody->Get(0)) || IsPaste(pacBody->Tail())))
 	{
 		return Error(psPos, "## is between two tokens: it isn't first or last in a replacement list", NULL);
 	}
@@ -1192,30 +1133,25 @@ bool CCPPPreprocessor::CheckReplacementList(CDefine* pcDefine, SPreprocessorPosi
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
-	CExternalString			cIdentifier;
-	bool					bResult;
-	CDefine*				pcDefine;
-	CPPText*				pcText;
-	CPPReplacement*			pcReplacement;
-	size					iReplaceArg;
-	CPPToken*				pcToken;
-	bool					bAllocated;
-	bool					bAllowWhitespace;
-	CDefine*				pcExisting;
-	size					iNumArguments;
-	size					iReplacementNum;
-	bool					bVariadic;
-	SPreprocessorPosition	sPos;
-	CPPTokenMemory*			pcTokenMemory;
-	CChars					szExisting;
-	CChars					szNew;
-	bool					bRedefined;
+	CPreprocessedTokenCursor	cCursor;
+	CExternalString				cIdentifier;
+	bool						bResult;
+	CDefine*					pcDefine;
+	SPreprocessedToken			sToken;
+	SPreprocessedToken*			psToken;
+	size						iParameter;
+	CDefine*					pcExisting;
+	SPreprocessorPosition		sPos;
+	CChars						szExisting;
+	CChars						szNew;
+	bool						bRedefined;
 
-	MarkPositionForError(pcParser, &sPos);
+	cCursor.Init(pacTokens);
+	MarkPositionForError(&cCursor, &sPos);
 
-	bResult = pcParser->GetIdentifier(&cIdentifier);
+	bResult = cCursor.GetIdentifier(&cIdentifier);
 	if (bResult)
 	{
 		if ((cIdentifier.miLen == 7) && (memcmp(cIdentifier.msz, "defined", 7) == 0))
@@ -1238,61 +1174,35 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CPreprocesso
 			NoteEvent(PPHE_Define, mpcCurrentFile, pcDirective);
 		}
 
-		bResult = pcParser->GetExactDecorator('(', false);
-		if (bResult)
+		if (cCursor.GetTouchingPunctuator("("))
 		{
-			bResult = ProcessHashDefineBracketted(pcParser, pcDefine);
-			if (!bResult)
+			if (!ProcessHashDefineBracketted(&cCursor, pcDefine))
 			{
+				szExisting.Kill();
 				return false;
 			}
 		}
 
-		pcTokenMemory = GetTokenMemory();
 		pcDefine->SetFile(mpcCurrentFile);
 		pcDefine->SetPosition(pcDirective->Line(), pcDirective->Column());
 
-		iNumArguments = pcDefine->GetArguments()->NumElements();
-		iReplacementNum = 0;
-		bVariadic = pcDefine->IsVariadic();
-		bAllowWhitespace = false;
-		while (pcParser->HasToken())
+		//The replacement list: its parameters marked, the white space before its first token not kept.
+		for (psToken = cCursor.Peek(); psToken != NULL; cCursor.Next(), psToken = cCursor.Peek())
 		{
-			bAllocated = false;
-			pcToken = pcParser->GetToken();
-			if (pcToken->IsText())
+			sToken = *psToken;
+			if (pcDefine->GetBody()->NumElements() == 0)
 			{
-				pcText = (CPPText*)pcToken;
-				if (pcText->meType == PPT_Identifier)
+				sToken.uiFlags &= ~PTF_LEADING_SPACE;
+			}
+			if (sToken.IsIdentifier())
+			{
+				iParameter = pcDefine->GetArguments()->GetIndex(sToken.szText, sToken.uiLength);
+				if (iParameter != ARRAY_ELEMENT_NOT_FOUND)
 				{
-					iReplaceArg = pcDefine->GetArguments()->GetIndex(pcText->mcText.msz, pcText->mcText.miLen);
-					if (iReplaceArg != ARRAY_ELEMENT_NOT_FOUND)
-					{
-						pcReplacement = pcTokenMemory->AddToken<CPPReplacement>();
-						pcReplacement->Init(pcDefine->GetID(), (int)iReplaceArg, -1, -1, gszEmptyString, bVariadic && (iReplacementNum == iNumArguments - 1));
-
-						pcToken = pcReplacement;
-						bAllocated = true;
-						iReplacementNum++;
-					}
+					sToken.iParameter = (int16)iParameter;
 				}
 			}
-
-			if (!pcToken->IsWhitespace() || bAllowWhitespace)  //Stop leading whitespace from being added.
-			{
-				bAllowWhitespace = true;
-				if (!bAllocated)
-				{
-					pcToken = DuplicatePPToken(pcToken);
-					if (pcToken == NULL)
-					{
-						return Error(&sPos, "Cannot duplicate token");
-					}
-				}
-				pcDefine->AddReplacementToken(pcToken);
-			}
-
-			pcParser->NextToken();
+			pcDefine->AddBodyToken(&sToken);
 		}
 
 		bResult = CheckReplacementList(pcDefine, &sPos);
@@ -1321,7 +1231,7 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CPreprocesso
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashDefineBracketted(CPreprocessorTokenParser* pcParser, CDefine* pcDefine)
+bool CCPPPreprocessor::ProcessHashDefineBracketted(CPreprocessedTokenCursor* pcCursor, CDefine* pcDefine)
 {
 	CExternalString			cArgument;
 	bool					bVariadicFound;
@@ -1329,22 +1239,22 @@ bool CCPPPreprocessor::ProcessHashDefineBracketted(CPreprocessorTokenParser* pcP
 
 	bVariadicFound = false;
 	pcDefine->SetBracketed(true);
-	MarkPositionForError(pcParser, &sPos);
-	if (pcParser->GetExactDecorator(')'))
+	MarkPositionForError(pcCursor, &sPos);
+	if (pcCursor->GetPunctuator(")"))
 	{
 		return true;
 	}
 	for (;;)
 	{
-		MarkNextPositionForError(pcParser, &sPos);
-		if (pcParser->GetExactDecorator("..."))
+		MarkNextPositionForError(pcCursor, &sPos);
+		if (pcCursor->GetPunctuator("..."))
 		{
 			cArgument.Init(mszVaArgs.Text(), mszVaArgs.Length());
 			pcDefine->AddArgument(&cArgument);
 			pcDefine->SetVariadic();
 			bVariadicFound = true;
 		}
-		else if (pcParser->GetIdentifier(&cArgument))
+		else if (pcCursor->GetIdentifier(&cArgument))
 		{
 			if (pcDefine->GetArguments()->GetIndex(cArgument.msz, cArgument.miLen) != ARRAY_ELEMENT_NOT_FOUND)
 			{
@@ -1352,7 +1262,7 @@ bool CCPPPreprocessor::ProcessHashDefineBracketted(CPreprocessorTokenParser* pcP
 				return Error(&sPos, "Two of the macro's parameters have the same name.");
 			}
 			pcDefine->AddArgument(&cArgument);
-			if (pcParser->GetExactDecorator("..."))
+			if (pcCursor->GetPunctuator("..."))
 			{
 				pcDefine->SetVariadic();
 				bVariadicFound = true;
@@ -1364,8 +1274,8 @@ bool CCPPPreprocessor::ProcessHashDefineBracketted(CPreprocessorTokenParser* pcP
 		}
 
 		//Parameters are separated by commas, and "..." is the last.  [cpp.replace] 1
-		MarkNextPositionForError(pcParser, &sPos);
-		if (pcParser->GetExactDecorator(')'))
+		MarkNextPositionForError(pcCursor, &sPos);
+		if (pcCursor->GetPunctuator(")"))
 		{
 			return true;
 		}
@@ -1373,7 +1283,7 @@ bool CCPPPreprocessor::ProcessHashDefineBracketted(CPreprocessorTokenParser* pcP
 		{
 			return Error(&sPos, "Expected ')' after \"...\".");
 		}
-		if (!pcParser->GetExactDecorator(','))
+		if (!pcCursor->GetPunctuator(","))
 		{
 			return Error(&sPos, "Expected ',' or ')'.");
 		}
@@ -1389,12 +1299,10 @@ bool CCPPPreprocessor::ProcessHashDefineBracketted(CPreprocessorTokenParser* pcP
 // (its lines depend on it).  [cpp.line]
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashLine(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashLine(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
 	SPreprocessorPosition		sPos;
-	CArrayPreprocessedTokens	acRaw;
 	CArrayPreprocessedTokens	acExpanded;
-	CArrayPreprocessedTokens*	pacTokens;
 	SPreprocessedToken*			psNumber;
 	SPreprocessedToken*			psName;
 	CChars						szName;
@@ -1406,14 +1314,11 @@ bool CCPPPreprocessor::ProcessHashLine(CPPDirective* pcDirective, CPreprocessorT
 
 	//#line's tokens are macro replaced unless they are already a number.  [cpp.line] 6
 	MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
-	acRaw.Init();
 	acExpanded.Init();
-	ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, NULL, false, &acRaw);
-	pacTokens = &acRaw;
-	psNumber = acRaw.SafeGet(0);
+	psNumber = pacTokens->SafeGet(0);
 	if (psNumber && (psNumber->uiKind != PTK_Number))
 	{
-		ExpandTokens(&acRaw, &acExpanded);
+		ExpandTokens(pacTokens, &acExpanded);
 		pacTokens = &acExpanded;
 	}
 
@@ -1432,7 +1337,6 @@ bool CCPPPreprocessor::ProcessHashLine(CPPDirective* pcDirective, CPreprocessorT
 		psName->Append(&szName);
 	}
 	bNameWrong = psName && ((pacTokens->NumElements() > 2) || (psName->uiKind != PTK_String));
-	acRaw.Kill();
 	acExpanded.Kill();
 	if (!bResult)
 	{
@@ -1470,14 +1374,13 @@ bool CCPPPreprocessor::ProcessHashLine(CPPDirective* pcDirective, CPreprocessorT
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
-	bool				bResult;
-	CExternalString		cIdentifier;
+	CPreprocessedTokenCursor	cCursor;
+	CExternalString				cIdentifier;
 
-	pcParser->SkipWhitespace();
-	bResult = pcParser->GetIdentifier(&cIdentifier);
-	if (bResult)
+	cCursor.Init(pacTokens);
+	if (cCursor.GetIdentifier(&cIdentifier))
 	{
 		mcDefines.Remove(&cIdentifier);
 		if (masRecorders.NumElements() > 0)
@@ -1486,7 +1389,6 @@ bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CPreprocessor
 			NoteEvent(PPHE_Undef, mpcCurrentFile, pcDirective);
 		}
 	}
-
 	return true;
 }
 
@@ -1834,9 +1736,9 @@ void CCPPPreprocessor::LogDumping(bool bDumpLogs)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashError(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashError(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
-	return ProcessMessage(pcDirective, pcParser, false);
+	return ProcessMessage(pcDirective, pacTokens, false);
 }
 
 
@@ -1844,9 +1746,9 @@ bool CCPPPreprocessor::ProcessHashError(CPPDirective* pcDirective, CPreprocessor
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashWarning(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashWarning(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
-	return ProcessMessage(pcDirective, pcParser, true);
+	return ProcessMessage(pcDirective, pacTokens, true);
 }
 
 
@@ -1854,21 +1756,25 @@ bool CCPPPreprocessor::ProcessHashWarning(CPPDirective* pcDirective, CPreprocess
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessMessage(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser, bool bWarning)
+bool CCPPPreprocessor::ProcessMessage(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens, bool bWarning)
 {
 	CChars					szMessage;
-	CPPToken*				pcToken;
+	SPreprocessedToken*		psToken;
 	SPreprocessorPosition	sPos;
+	size					i;
 
-	//#error's text is an error (preprocessing fails); #warning's is a warning.
+	//#error's text is an error (preprocessing fails); #warning's is a warning.  Its tokens with a space where there was
+	//white space.
 	MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
-	pcParser->SkipWhitespace();
 	szMessage.Init(bWarning ? "#warning " : "#error ");
-	while (pcParser->HasToken())
+	for (i = 0; i < pacTokens->NumElements(); i++)
 	{
-		pcToken = pcParser->GetToken();
-		pcToken->Print(&szMessage);
-		pcParser->NextToken();
+		psToken = pacTokens->Get(i);
+		if ((i > 0) && psToken->HasLeadingSpace())
+		{
+			szMessage.Append(' ');
+		}
+		psToken->Append(&szMessage);
 	}
 	szMessage.StripWhitespace(true);
 	if (bWarning)
@@ -1887,24 +1793,17 @@ bool CCPPPreprocessor::ProcessMessage(CPPDirective* pcDirective, CPreprocessorTo
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashPragma(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashPragma(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
-	bool			bResult;
+	CPreprocessedTokenCursor	cCursor;
 
-	pcParser->SkipWhitespace();
-	if (mbKeepPragmaPack)
+	cCursor.Init(pacTokens);
+	if (mbKeepPragmaPack && cCursor.GetExactIdentifier("pack"))
 	{
-		pcParser->PushPosition();
-		if (pcParser->GetExactIdentifier("pack", true, true))
-		{
-			pcParser->PassPosition();
-			EmitPragmaPack(pcParser);
-			return true;
-		}
-		pcParser->PopPosition();
+		EmitPragmaPack(&cCursor);
+		return true;
 	}
-	bResult = pcParser->GetExactIdentifier("once", true, true);
-	if (bResult)
+	if (cCursor.GetExactIdentifier("once"))
 	{
 		if (mpcCurrentFile && mpcCurrentFile->IsHeader())
 		{
@@ -1970,10 +1869,11 @@ static size PPNumberLength(const char* sz, size uiLength)
 // takes as the packing of the classes defined after it.					//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::EmitPragmaPack(CPreprocessorTokenParser* pcParser)
+void CCPPPreprocessor::EmitPragmaPack(CPreprocessedTokenCursor* pcCursor)
 {
 	CChars					szArguments;
 	SPreprocessedToken		sToken;
+	SPreprocessedToken*		psToken;
 	char*					sz;
 	size					i;
 	size					uiStart;
@@ -1984,11 +1884,19 @@ void CCPPPreprocessor::EmitPragmaPack(CPreprocessorTokenParser* pcParser)
 
 	//Each token is at where the arguments start (the pragma's line), with the spaces between them kept; __pragma starts
 	//the line, as the directive did.
-	pcParser->SkipWhitespace();
-	iLine = pcParser->Line();
-	iColumn = pcParser->Column();
+	psToken = pcCursor->Peek();
+	iLine = psToken ? psToken->iLine : -1;
+	iColumn = psToken ? psToken->iColumn : -1;
 	szArguments.Init("__pragma(pack");
-	pcParser->AppendRemaining(&szArguments);
+	for (bSpace = false; psToken != NULL; pcCursor->Next(), psToken = pcCursor->Peek())
+	{
+		if (bSpace && psToken->HasLeadingSpace())
+		{
+			szArguments.Append(' ');
+		}
+		psToken->Append(&szArguments);
+		bSpace = true;
+	}
 	szArguments.Append(")");
 	sz = szArguments.Text();
 	bSpace = false;
@@ -2032,7 +1940,7 @@ void CCPPPreprocessor::EmitPragmaPack(CPreprocessorTokenParser* pcParser)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashUnknown(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashUnknown(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
 	CChars					szError;
 	SPreprocessorPosition	sPos;
@@ -2095,12 +2003,19 @@ void CCPPPreprocessor::AddConfigDefines(CConfig* pcConfig)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::MarkPositionForError(CPreprocessorTokenParser* pcParser, SPreprocessorPosition* psPos)
+void CCPPPreprocessor::MarkPositionForError(CPreprocessedTokenCursor* pcCursor, SPreprocessorPosition* psPos)
 {
-	char* szShortFileName;
+	SPreprocessedToken*	psToken;
 
-	szShortFileName = GetErrorFileName();
-	psPos->Init(pcParser, szShortFileName);
+	psToken = pcCursor->Peek();
+	if (psToken)
+	{
+		psPos->Init(psToken->iLine, psToken->iColumn, GetErrorFileName());
+	}
+	else
+	{
+		psPos->Init(-1, -1, GetErrorFileName());
+	}
 }
 
 
@@ -2110,12 +2025,11 @@ void CCPPPreprocessor::MarkPositionForError(CPreprocessorTokenParser* pcParser, 
 // end of the line (an error there is reported at the last token seen).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::MarkNextPositionForError(CPreprocessorTokenParser* pcParser, SPreprocessorPosition* psPos)
+void CCPPPreprocessor::MarkNextPositionForError(CPreprocessedTokenCursor* pcCursor, SPreprocessorPosition* psPos)
 {
-	pcParser->SkipWhitespace();
-	if (pcParser->HasToken())
+	if (pcCursor->Peek())
 	{
-		MarkPositionForError(pcParser, psPos);
+		MarkPositionForError(pcCursor, psPos);
 	}
 }
 
@@ -3043,12 +2957,48 @@ bool CCPPPreprocessor::SkipPragmaOperator(void)
 //////////////////////////////////////////////////////////////////////////
 CArrayPreprocessedTokens* CCPPPreprocessor::GetBody(CDefine* pcDefine)
 {
-	if (!pcDefine->IsBodyConverted())
+	if (!pcDefine->IsBodyParted())
 	{
-		ConvertTokens(pcDefine->GetReplacement()->GetTokenList(), pcDefine->GetFile(), pcDefine, false, pcDefine->GetBody());
-		pcDefine->SetBodyConverted();
+		PartBody(pcDefine);
+		pcDefine->SetBodyParted();
 	}
 	return pcDefine->GetBody();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The macros touching the ends of the replacement list's literals are
+// parted from them, as on any other line (LiteralBeforeMacro), when the
+// macro is first expanded: a macro defined after it counts.  The name
+// is a token of its own, not a parameter.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPPreprocessor::PartBody(CDefine* pcDefine)
+{
+	CArrayPreprocessedTokens*	pacBody;
+	SPreprocessedToken*			psToken;
+	SPreprocessedToken			sName;
+	size						uiLiteral;
+	size						i;
+
+	pacBody = pcDefine->GetBody();
+	for (i = 0; i < pacBody->NumElements(); i++)
+	{
+		psToken = pacBody->Get(i);
+		if ((psToken->uiKind != PTK_String) && (psToken->uiKind != PTK_Character))
+		{
+			continue;
+		}
+		uiLiteral = LiteralBeforeMacro(psToken->szText, psToken->uiLength);
+		if (uiLiteral != 0)
+		{
+			sName.Init(PTK_Identifier, psToken->szText + uiLiteral, psToken->uiLength - uiLiteral, psToken->pcFile, psToken->iLine, psToken->iColumn + (int)uiLiteral);
+			psToken->uiLength = (uint32)uiLiteral;
+			pacBody->InsertAt(&sName, i + 1);
+			i++;
+		}
+	}
 }
 
 
@@ -3321,7 +3271,7 @@ CCPPPreprocessor::DirectiveHandler CCPPPreprocessor::GetDirectiveHandler(EPrepro
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::ProcessDirective(CPPDirective* pcDirective)
 {
-	CPreprocessorTokenParser	cParser;
+	CArrayPreprocessedTokens	acTokens;
 	DirectiveHandler			pfnHandler;
 	bool						bResult;
 	bool						bParsing;
@@ -3350,9 +3300,11 @@ bool CCPPPreprocessor::ProcessDirective(CPPDirective* pcDirective)
 	{
 		return true;
 	}
-	cParser.Init(pcDirective);
-	bResult = (this->*pfnHandler)(pcDirective, &cParser);
-	cParser.Kill();
+	//The directive's tokens after its name, as a #define's replacement list is kept.
+	acTokens.Init();
+	ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, pcDirective->Is(PPD_define), false, &acTokens);
+	bResult = (this->*pfnHandler)(pcDirective, &acTokens);
+	acTokens.Kill();
 	return bResult;
 }
 
@@ -3409,7 +3361,8 @@ void CCPPPreprocessor::NoteSkipping(CPPDirective* pcDirective, bool bWasParsing)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 {
-	CPreprocessorTokenParser	cParser;
+	CArrayPreprocessedTokens	acTokens;
+	CPreprocessedTokenCursor	cCursor;
 	CExternalString				cIdentifier;
 	SPreprocessedToken			sToken;
 	TRISTATE					tResult;
@@ -3443,23 +3396,23 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 			return true;
 		}
 
-		cParser.Init(pcDirective);
-		cParser.SkipWhitespace();
-		if (!cParser.GetIdentifier(&cIdentifier))
+		acTokens.Init();
+		ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, false, false, &acTokens);
+		cCursor.Init(&acTokens);
+		if (!cCursor.GetIdentifier(&cIdentifier))
 		{
-			cParser.Kill();
+			acTokens.Kill();
 			MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
 			return Error(&sPos, "Expected an identifier.");
 		}
-		cParser.SkipWhitespace();
-		if (cParser.HasToken())
+		if (cCursor.Peek() != NULL)
 		{
 			//#ifdef and #ifndef name one macro.  [cpp.cond] 1
-			cParser.Kill();
+			acTokens.Kill();
 			MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
 			return Error(&sPos, (char*)(pcDirective->Is(PPD_ifdef) ? "#ifdef names one macro: there is more after it." : "#ifndef names one macro: there is more after it."));
 		}
-		cParser.Kill();
+		acTokens.Kill();
 
 		sToken.Init(PTK_Identifier, cIdentifier.msz, cIdentifier.miLen, NULL, -1, -1);
 		bDefined = IsDefined(&sToken);
@@ -3523,10 +3476,10 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 	if ((pcDirective->Is(PPD_else) || pcDirective->Is(PPD_endif)) && mcConditionalStack.IsParentParsing())
 	{
 		//#else and #endif have nothing after them.  [cpp.cond] 1
-		cParser.Init(pcDirective);
-		cParser.SkipWhitespace();
-		bExtra = cParser.HasToken();
-		cParser.Kill();
+		acTokens.Init();
+		ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, false, false, &acTokens);
+		bExtra = acTokens.NumElements() > 0;
+		acTokens.Kill();
 		if (bExtra)
 		{
 			MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
@@ -3604,7 +3557,7 @@ TRISTATE CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
 	acReplaced.Init();
 	acExpanded.Init();
 	acFinal.Init();
-	ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, NULL, false, &acRaw);
+	ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, false, false, &acRaw);
 
 	bResult = ReplaceConditionOperators(&acRaw, &acReplaced);
 	if (bResult)
@@ -3950,9 +3903,9 @@ bool CCPPPreprocessor::GetIncludeName(CArrayPreprocessedTokens* pacTokens, size*
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashInclude(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashInclude(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
-	return ProcessInclude(pcDirective, false);
+	return ProcessInclude(pcDirective, pacTokens, false);
 }
 
 
@@ -3960,9 +3913,9 @@ bool CCPPPreprocessor::ProcessHashInclude(CPPDirective* pcDirective, CPreprocess
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashIncludeNext(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashIncludeNext(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens)
 {
-	return ProcessInclude(pcDirective, true);
+	return ProcessInclude(pcDirective, pacTokens, true);
 }
 
 
@@ -3970,9 +3923,8 @@ bool CCPPPreprocessor::ProcessHashIncludeNext(CPPDirective* pcDirective, CPrepro
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, bool bNext)
+bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens, bool bNext)
 {
-	CArrayPreprocessedTokens	acRaw;
 	CArrayPreprocessedTokens	acExpanded;
 	CArrayPreprocessedTokens*	pacName;
 	SPreprocessedToken*			psFirst;
@@ -3989,23 +3941,20 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, bool bNext)
 	bool						bCache;
 	uint64						uiContext;
 
-	acRaw.Init();
 	acExpanded.Init();
-	ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, NULL, false, &acRaw);
 
 	//#include MACRO is macro replaced first.  [cpp.include]
-	pacName = &acRaw;
-	psFirst = acRaw.SafeGet(0);
+	pacName = pacTokens;
+	psFirst = pacTokens->SafeGet(0);
 	if (psFirst && !psFirst->IsPunctuator("<") && (psFirst->uiKind != PTK_String))
 	{
-		ExpandTokens(&acRaw, &acExpanded);
+		ExpandTokens(pacTokens, &acExpanded);
 		pacName = &acExpanded;
 	}
 
 	i = 0;
 	szName.Init();
 	bResult = GetIncludeName(pacName, &i, &szName, &bSystem);
-	acRaw.Kill();
 	acExpanded.Kill();
 
 	MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);

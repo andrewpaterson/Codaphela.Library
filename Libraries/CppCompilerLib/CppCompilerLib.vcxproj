@@ -354,7 +354,6 @@
     <ClCompile Include="CPPPreprocessor_Windows.cpp" />
     <ClCompile Include="PreprocessorParser.cpp" />
     <ClCompile Include="PreprocessorTokeniser.cpp" />
-    <ClCompile Include="PreprocessorTokenParser.cpp" />
     <ClCompile Include="PPHashes.cpp" />
     <ClCompile Include="PPReplacement.cpp" />
     <ClCompile Include="PPToken.cpp" />
@@ -662,7 +661,6 @@
     <ClInclude Include="CPPPreprocessor.h" />
     <ClInclude Include="PreprocessorParser.h" />
     <ClInclude Include="PreprocessorTokeniser.h" />
-    <ClInclude Include="PreprocessorTokenParser.h" />
     <ClInclude Include="PPHashes.h" />
     <ClInclude Include="PPReplacement.h" />
     <ClInclude Include="PPToken.h" />

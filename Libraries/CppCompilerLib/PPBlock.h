@@ -25,6 +25,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayIntAndPointer.h"
 #include "DefineMap.h"
 #include "PPTokenBlockIndex.h"
+#include "PPLine.h"
 
 
 class CPPBlock : public CPPTokenListHolder
