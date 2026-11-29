@@ -891,9 +891,6 @@
     <ClCompile Include="CPPPreprocessor_Windows.cpp">
       <Filter>Source\Preprocessor</Filter>
     </ClCompile>
-    <ClCompile Include="PreprocessorParser.cpp">
-      <Filter>Source\Preprocessor</Filter>
-    </ClCompile>
     <ClCompile Include="PPHashes.cpp">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClCompile>
@@ -1068,10 +1065,7 @@
     <ClCompile Include="PPTokenMemory.cpp">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClCompile>
-    <ClCompile Include="PreprocessorTokeniser.cpp">
-      <Filter>Source\Preprocessor\Tokeniser</Filter>
-    </ClCompile>
-    <ClCompile Include="PreprocessorLineTokeniser.cpp">
+    <ClCompile Include="PreprocessorLexer.cpp">
       <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClCompile>
   </ItemGroup>
@@ -1796,7 +1790,7 @@
     <ClInclude Include="CPPPreprocessor.h">
       <Filter>Source\Preprocessor</Filter>
     </ClInclude>
-    <ClInclude Include="PreprocessorParser.h">
+    <ClInclude Include="PPComment.h">
       <Filter>Source\Preprocessor</Filter>
     </ClInclude>
     <ClInclude Include="PPHashes.h">
@@ -1979,10 +1973,7 @@
     <ClInclude Include="PreprocessorPosition.h">
       <Filter>Source\Preprocessor</Filter>
     </ClInclude>
-    <ClInclude Include="PreprocessorTokeniser.h">
-      <Filter>Source\Preprocessor\Tokeniser</Filter>
-    </ClInclude>
-    <ClInclude Include="PreprocessorLineTokeniser.h">
+    <ClInclude Include="PreprocessorLexer.h">
       <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="CPPTokens.h" />

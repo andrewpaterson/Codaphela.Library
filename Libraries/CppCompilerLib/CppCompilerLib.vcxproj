@@ -338,7 +338,6 @@
     <ClCompile Include="DefineArguments.cpp" />
     <ClCompile Include="DefineMap.cpp" />
     <ClCompile Include="DirectiveMap.cpp" />
-    <ClCompile Include="PreprocessorLineTokeniser.cpp" />
     <ClCompile Include="NameSet.cpp" />
     <ClCompile Include="PPHeaderCache.cpp" />
     <ClCompile Include="CPPPreprocessor.cpp" />
@@ -352,8 +351,7 @@
     <ClCompile Include="PreprocessorPosition.cpp" />
     <ClCompile Include="CPPPreprocessor_Linux.cpp" />
     <ClCompile Include="CPPPreprocessor_Windows.cpp" />
-    <ClCompile Include="PreprocessorParser.cpp" />
-    <ClCompile Include="PreprocessorTokeniser.cpp" />
+    <ClCompile Include="PreprocessorLexer.cpp" />
     <ClCompile Include="PPHashes.cpp" />
     <ClCompile Include="PPToken.cpp" />
     <ClCompile Include="PPWhiteSpace.cpp" />
@@ -653,12 +651,11 @@
     <ClInclude Include="DefineArguments.h" />
     <ClInclude Include="DefineMap.h" />
     <ClInclude Include="NameMap.h" />
-    <ClInclude Include="PreprocessorLineTokeniser.h" />
     <ClInclude Include="NameSet.h" />
     <ClInclude Include="PPHeaderCache.h" />
     <ClInclude Include="CPPPreprocessor.h" />
-    <ClInclude Include="PreprocessorParser.h" />
-    <ClInclude Include="PreprocessorTokeniser.h" />
+    <ClInclude Include="PPComment.h" />
+    <ClInclude Include="PreprocessorLexer.h" />
     <ClInclude Include="PPHashes.h" />
     <ClInclude Include="PPToken.h" />
     <ClInclude Include="PPWhiteSpace.h" />

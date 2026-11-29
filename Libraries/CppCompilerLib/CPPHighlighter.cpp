@@ -683,7 +683,7 @@ bool CCPPHighlighter::IsWrittenInFile(SPreprocessedToken* psSource)
 // whose backslashes and new lines are its characters.  One the line
 // tokeniser respelled is longer in the file than its text, by the
 // backslash-newlines it was spliced over and by the universal character
-// names its characters were written as (CPreprocessorLineTokeniser::
+// names its characters were written as (CPreprocessorLexer::
 // Respell).
 //
 //////////////////////////////////////////////////////////////////////////

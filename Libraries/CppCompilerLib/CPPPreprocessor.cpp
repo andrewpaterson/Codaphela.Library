@@ -226,7 +226,7 @@ void CCPPPreprocessor::SetFullPathErrors(bool bFullPaths)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::TokeniseFile(CSourceFile* pcFile)
 {
-	CPreprocessorTokeniser	cTokeniser;
+	CPreprocessorLexer		cTokeniser;
 	bool					bResult;
 	CPPBlockSetArray*		pacBlockSets;
 
@@ -1038,7 +1038,7 @@ CDefine* CCPPPreprocessor::AddDefine(const char* szDefine, const char* szReplace
 	size					iLen;
 	char*					sz;
 	CPPLine					cLine;
-	CPreprocessorTokeniser	cTokeniser;
+	CPreprocessorLexer		cTokeniser;
 
 	iLen = strlen(szReplacement);
 	pcDefine = mcDefines.AddDefine(szDefine);

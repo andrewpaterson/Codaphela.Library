@@ -18,13 +18,12 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#ifndef __PREPROCESSOR_PARSER_H__
-#define __PREPROCESSOR_PARSER_H__
-#include "BaseLib/Define.h"
+#ifndef __P_P_COMMENT_H__
+#define __P_P_COMMENT_H__
 #include "BaseLib/ArrayTemplate.h"
 
 
-//A comment, as byte offsets into the text.
+//A comment, as byte offsets into the text (CPreprocessorLexer finds them, CSourceFile keeps them).
 struct SPPComment
 {
 	int32	iStart;
@@ -35,41 +34,5 @@ struct SPPComment
 typedef CArrayTemplate<SPPComment>	CArrayPPComments;
 
 
-class CPreprocessorParser
-{
-public:
-	const char*			mszStartOfText;
-	const char*			mszParserPos;
-	const char*			mszEndOfText;
-	bool				mbEndOfFile;
-	int					miLine;
-	int					miColumn;
-	char*				mszFileName;
-	CArrayPPComments*	mpacComments;
-
-	void		Init(const char* szStart, const char* szEnd, char* szFileName);
-	void		SetComments(CArrayPPComments* pacComments);
-	void		AddComment(const char* szStart);
-
-	void		StepRight(void);
-	void		StepRight(int iDist);
-	void		StepLeft(void);
-	void		SkipWhitespace(void);
-	void		TestEnd(void);
-	bool		IsWhitespace(void) const;
-	void		SkipCStyleComment(void);
-	void		SkipCPPStyleComment(void);
-	bool		IsFirstIdentifier(void) const;
-	bool		IsDigit(void) const;
-	void		SkipNewLine(void);
-	int			CalculateColumn(void);
-	void		BackupNewLine(void);
-	bool		IsNewLine(void) const;
-	const char*	GetPos(void) const;
-	const char*	GetEnd(void) const;
-	void		Dump(void);
-};
-
-
-#endif // !__PREPROCESSOR_PARSER_H__
+#endif // !__P_P_COMMENT_H__
 

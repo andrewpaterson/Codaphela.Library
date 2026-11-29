@@ -26,7 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "DefineMap.h"
 #include "SpecialOperatorMap.h"
 #include "ConditionalStack.h"
-#include "PreprocessorTokeniser.h"
+#include "PreprocessorLexer.h"
 #include "PPDirective.h"
 #include "PPText.h"
 #include "PPTextWithSource.h"
