@@ -39,6 +39,39 @@ inline bool IsCPPNameCharacter(char c)
 }
 
 
+//The preprocessor's identifiers (re-reading text it made, as #pragma pack's) may have $ in them too.
+inline bool IsIdentifierStart(char c)
+{
+	return IsCPPNameStart(c) || (c == '$');
+}
+
+
+inline bool IsIdentifierCharacter(char c)
+{
+	return IsIdentifierStart(c) || ((c >= '0') && (c <= '9'));
+}
+
+
+//The length of the pp-number starting at sz (a digit, or . and a digit), at most uiLength: digits, letters, _, ., '
+//and a sign after e, E, p or P.  [lex.ppnumber]
+inline size PPNumberLength(const char* sz, size uiLength)
+{
+	size	i;
+	char	c;
+
+	for (i = 1; i < uiLength; i++)
+	{
+		c = sz[i];
+		if (!IsIdentifierCharacter(c) && (c != '.') && (c != '\'') &&
+			!(((c == '+') || (c == '-')) && ((sz[i - 1] == 'e') || (sz[i - 1] == 'E') || (sz[i - 1] == 'p') || (sz[i - 1] == 'P'))))
+		{
+			break;
+		}
+	}
+	return i;
+}
+
+
 size		UniversalCharacterNameLength(const char* sz, const char* szEnd);
 const char*	InvalidCPPNameCharacter(const char* szName, size uiLength);
 

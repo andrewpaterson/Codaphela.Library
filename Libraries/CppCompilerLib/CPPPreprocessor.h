@@ -40,12 +40,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPErrors.h"
 #include "PPHeaderCache.h"
 #include "PPSourceStack.h"
+#include "CPPMacroExpander.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 
 
 typedef CArrayTemplatePtr<CHeaderFiles> CArrayHeaderFiles;
 typedef CArrayTemplate<CHeaderFiles> CArrayHeaderNameMap;
-typedef CArrayTemplate<CArrayPreprocessedTokens> CArrayPreprocessedTokenArrays;
 //A header whose output is being kept for the header cache (CPPHeaderCache), as it is preprocessed.  Its output (in
 //the unit's) is in segments: runs of its own, and headers it included that are kept on their own.
 struct SPPRecorder
@@ -92,22 +92,18 @@ protected:
 	CChars							mszVaArgs;
 
 	CPPSourceStack					mcSources;				//What is read from: files, macros and arguments.
+	CPPMacroExpander				mcExpander;				//Its tokens with their macros replaced.
 	CPreprocessedTokens*			mpcOutput;
-	uint8							muiPendingFlags;		//Spacing of a macro that expanded to nothing, given to the next token.
-	bool							mbInCondition;			//Expanding the expression of a #if.
-	bool							mbDefinedOperand;		//The next identifier is the operand of defined.
 	bool							mbError;
 	bool							mbSkipFailedDirectives;	//A directive that fails is skipped, not the end (SetSkipFailedDirectives).
 	bool							mbFullPathErrors;		//Errors name files by their full paths (SetFullPathErrors).
 	bool							mbSkippedDirective;		//One was.
 	bool							mbKeepPragmaPack;		//#pragma pack(...) is output as __pragma(pack(...)) (CConfig).
-	int								miCounter;
 	CCPPErrors						mcErrors;
 	CCPPErrors						mcWarnings;				//#warning's.
 	CPPHeaderCache*					mpcHeaderCache;			//Headers' output kept for all units (SetHeaderCache), NULL for none.
 	CArrayPPRecorders				masRecorders;			//The headers being kept, innermost last.
 	uint64							muiIncludeDirectories;	//The include directories, hashed (0 until a header is included).
-	int								miLookAhead;			//Reading past a token to see what follows (a macro's arguments).
 	bool							mbReplaying;			//A kept header is being replayed.
 	size							muiHeaderHits;
 	size							muiHeaderMisses;
@@ -143,38 +139,31 @@ public:
 	void				SetSkipFailedDirectives(bool bSkip);
 	void				SetFullPathErrors(bool bFullPaths);
 
+	//What its macro expander (CPPMacroExpander) reads and reports with.
+	bool				NextRaw(SPreprocessedToken* psToken);
+	bool				PopSource(void);
+	CDefine*			GetDefine(SPreprocessedToken* psToken);
+	size				LiteralBeforeMacro(const char* szLiteral, size uiTokenLength);
+	void				AddNumber(int64 lliValue, SPreprocessedToken* psPosition, CArrayPreprocessedTokens* pacDest);
+	bool				Error(SPreprocessedToken* psToken, char* szMessage);
+	void				InvalidateRecordings(void);
+	CPreprocessedTokens*	GetOutput(void);
+	bool				IsError(void) const;
+	void				SetError(void);
+
 protected:
 	//Sources.
 	bool				PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameMap);
-	bool				PopSource(void);
-	bool				NextRaw(SPreprocessedToken* psToken);
 	bool				NextFileToken(SPPSource* psSource, SPreprocessedToken* psToken, bool* pbChanged);
 	bool				TokeniseFile(CSourceFile* pcFile);
 
-	//Macro expansion.
-	bool				Next(SPreprocessedToken* psToken);
-	bool				PeekOpenParenthesis(void);
-	bool				CollectArguments(CDefine* pcDefine, SPreprocessedToken* psName, CArrayPreprocessedTokenArrays* pacArguments);
 	void				NoteSkipping(CPPDirective* pcDirective, bool bWasParsing);
 	void				AddInactiveLine(CSourceFile* pcFile, int iLine);
-	bool				ExpandMacro(CDefine* pcDefine, SPreprocessedToken* psName, CArrayPreprocessedTokenArrays* pacArguments);
-	bool				SubstituteParameters(CDefine* pcDefine, CArrayPreprocessedTokenArrays* pacArguments, int iExpansion, CArrayPreprocessedTokens* pacResult);
-	void				PasteTokens(CArrayPreprocessedTokens* pacTokens, CArrayPreprocessedTokens* pacFinal);
-	void				ExpandArgument(CArrayPreprocessedTokens* pacRaw, CArrayPreprocessedTokens* pacExpanded);
-	void				ExpandTokens(CArrayPreprocessedTokens* pacSource, CArrayPreprocessedTokens* pacDest);
-	void				Stringify(CArrayPreprocessedTokens* pacArgument, SPreprocessedToken* psResult);
-	bool				Paste(SPreprocessedToken* psLeft, SPreprocessedToken* psRight, SPreprocessedToken* psResult);
-	void				ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psToken);
-	bool				SkipPragmaOperator(void);
-	CArrayPreprocessedTokens*	GetBody(CDefine* pcDefine);
-	CDefine*			GetDefine(SPreprocessedToken* psToken);
 	bool				IsDefined(SPreprocessedToken* psToken);
 	bool				ProcessHashLine(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
 
 	//Converting tokenised lines.
 	void				ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile, bool bMacroBody, bool bStartOfLine, CArrayPreprocessedTokens* pacDest);
-	size				LiteralBeforeMacro(const char* szLiteral, size uiTokenLength);
-	void				PartBody(CDefine* pcDefine);
 	CPPToken*			ConvertDecorators(CPPTokenList* pcTokens, size* piIndex, CSourceFile* pcFile, uint8 uiFlags, CArrayPreprocessedTokens* pacDest);
 
 	//Directives.  Each that isn't a conditional has a handler (DirectiveHandler, by its type).
@@ -208,8 +197,6 @@ protected:
 	CPPTokenMemory*		GetTokenMemory(void);
 	void				EmitToken(SPreprocessedToken* psToken);
 	char*				AddString(const char* szText, size uiLength);
-	void				AddNumber(int64 lliValue, SPreprocessedToken* psPosition, CArrayPreprocessedTokens* pacDest);
-	bool				Error(SPreprocessedToken* psToken, char* szMessage);
 	bool				Error(SPreprocessorPosition* psPosition, char* szMessage, char* szDetail = NULL);
 	void				AddPositioned(CCPPErrors* pcErrors, SPreprocessorPosition* psPosition, char* szMessage, char* szDetail);
 
@@ -232,7 +219,6 @@ protected:
 	void				EndSegment(SPPRecorder* psRecorder, size uiToken, size uiExpansion, size uiInactive, size uiDirective);
 	void				AddChildSegment(SPPRecorder* psRecorder, SPPCachedHeader* psChild, size uiToken, size uiExpansion, size uiInactive, size uiDirective);
 	void				KillRecorder(SPPRecorder* psRecorder, bool bKeep);
-	void				InvalidateRecordings(void);
 	SPPRecorder*		Recording(void);
 	void				NoteLookUp(const char* szName, size uiLength, CDefine* pcDefine);
 	void				NoteDefined(const char* szName, size uiLength);

@@ -60,8 +60,8 @@ void CCPPPreprocessor::SetHeaderCache(CPPHeaderCache* pcHeaderCache)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::CanUseHeaderCache(void)
 {
-	return mpcHeaderCache && !mbLogIncludes && !mbReplaying && !mbError && !mbInCondition && (miLookAhead == 0) &&
-		(mcSources.NumPushedBack() == 0) && (mcSources.NumDisabled() == 0) && (muiPendingFlags == 0);
+	return mpcHeaderCache && !mbLogIncludes && !mbReplaying && !mbError && !mcExpander.IsInCondition() && (mcExpander.GetLookAhead() == 0) &&
+		(mcSources.NumPushedBack() == 0) && (mcSources.NumDisabled() == 0) && (mcExpander.GetPendingFlags() == 0);
 }
 
 
@@ -155,7 +155,7 @@ bool CCPPPreprocessor::ReplayCachedHeader(CHeaderFile* pcFile, CHeaderFiles* pcH
 	mbReplaying = true;
 	ReplayHeader(psHeader);
 	mbReplaying = false;
-	muiPendingFlags = psHeader->uiEndPendingFlags;
+	mcExpander.SetPendingFlags(psHeader->uiEndPendingFlags);
 	muiHeaderHits++;
 	muiReplayedTokens += psHeader->uiTotalTokens;
 
@@ -340,7 +340,7 @@ void CCPPPreprocessor::EndRecording(void)
 	size				uiDirective;
 
 	psRecorder = masRecorders.Tail();
-	if ((miLookAhead != 0) || (mcSources.NumPushedBack() != 0) || (mcErrors.NumErrors() != psRecorder->uiErrors) || (mcWarnings.NumErrors() != psRecorder->uiWarnings))
+	if ((mcExpander.GetLookAhead() != 0) || (mcSources.NumPushedBack() != 0) || (mcErrors.NumErrors() != psRecorder->uiErrors) || (mcWarnings.NumErrors() != psRecorder->uiWarnings))
 	{
 		InvalidateRecordings();
 	}
@@ -350,7 +350,7 @@ void CCPPPreprocessor::EndRecording(void)
 	if (psRecorder->bValid)
 	{
 		psHeader = psRecorder->psHeader;
-		psHeader->uiEndPendingFlags = muiPendingFlags;
+		psHeader->uiEndPendingFlags = mcExpander.GetPendingFlags();
 		psHeader->uiTotalTokens = mpcOutput->NumTokens() - psRecorder->uiStartToken;
 		mpcHeaderCache->Publish(psHeader);
 		muiHeaderMisses++;

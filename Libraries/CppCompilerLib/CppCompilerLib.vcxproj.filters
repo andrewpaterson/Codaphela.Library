@@ -1071,6 +1071,9 @@
     <ClCompile Include="PPSourceStack.cpp">
       <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClCompile>
+    <ClCompile Include="CPPMacroExpander.cpp">
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CPPBuild.h">
@@ -1980,6 +1983,9 @@
       <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="PPSourceStack.h">
+      <Filter>Source\Preprocessor\Tokeniser</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPMacroExpander.h">
       <Filter>Source\Preprocessor\Tokeniser</Filter>
     </ClInclude>
     <ClInclude Include="CPPTokens.h" />
