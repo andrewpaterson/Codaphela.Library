@@ -927,6 +927,16 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
             FindBestInclude.  CPPPreprocessor.cpp is 2,667 lines (4,007 before 10b), beside PreprocessorLexer.cpp
             (1,482), CPPMacroExpander.cpp (1,041), PPIncludes.cpp and PPSourceStack.cpp; the front-end design page
             says what each is.
+         10b's measures, 2026-11-29: TestSupportLib65's project compiled serially, nothing run, Release 32 bit,
+         10-0's build (bin/s100) against 10b 7's (bin/s107), two runs each (ms; TEST_PROJECT65_COMPILE_STATS):
+                         preprocess    tokenise     parse
+           65C64 before  3696 3655    2929 2935   18087 18126
+                 after   3681 3669    2847 2851   18057 18081
+           W65C816 bef.  3650 3669    2882 2889   17892 17863
+                 after   3685 3688    2799 2786   17850 17849
+         The same within the spread; every count is the same (headers 9,441 kept and 28,534 replayed, 84,125,292
+         tokens, on the 65C64; 9,404, 28,291 and 83,071,306 on the W65C816).  The IDE's solution indexed on one
+         thread took 705 s at 10-0 and 709 s at 10b 7.
   10a.  The parser:
          1. CCPPTokenCursor: Peek, Is, IsAhead, Accept, Expect, AcceptCloseAngle, Mark and Rewind (CppParser.h:
             204-221), with miToken, mbHalf and mcGreaterThan (:137-139).
