@@ -24,11 +24,13 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/MemberCall.h"
+#include "StandardLib/WeakPointer.h"
 #include "SupportLib/ImageCel.h"
 #include "ComponentInputCommand.h"
 
 
 class CComponentInput;
+class CWindow;
 
 
 //Keys and the context each is bound in (see CComponentInput::AddContext), as a command keeps them: "R" in "Circuit",
@@ -76,6 +78,11 @@ public:
 //
 //A command that turns something on and off (Group by Project) says which it is (SetCheckedCheck): a toolbar shows its
 //button on while it is.
+//
+//A posted command (CCommandSet::AddPosted) doesn't run when it is run: it posts its run to its window (CWindow::Post),
+//to be made at the window's next tick, outside the input that ran it, as a command that shows a dialog must be (see
+//CWindow::ShowModal).  Whether it is enabled is asked when it is run, not again at the tick, and run twice before the
+//tick it runs once.  It holds its window weakly, and a posted command freed before its run is made takes it back.
 //Design page: Docs/libraries/windowlib/input.md
 class CCommand : public CObject
 {
@@ -97,6 +104,8 @@ protected:
 	SMemberCall				msChecked;  //Not set: the command isn't one that is on or off.
 	EComponentInputCommand	meStandard;  //The component command it stands for (an Edit menu's copy), whose keys it shows; CIC_Ignored if none.
 	bool					mbRunAsks;  //msRun returns whether it did anything, which isn't needed.
+	bool					mbPosted;  //Run posts its run to mwPostWindow rather than making it (SetPosted).
+	Weak<CWindow>			mwPostWindow;  //Where a posted command's run is posted; NULL once the window is freed.
 
 public:
 	template<class M, class O>
@@ -118,6 +127,8 @@ public:
 	bool					IsCheckable(void) const;
 	bool					IsChecked(void);
 	bool					Run(void);
+	void					SetPosted(Ptr<CWindow> pWindow);
+	bool					IsPosted(void) const;
 	void					SetStandardCommand(EComponentInputCommand eStandard);
 	EComponentInputCommand	GetStandardCommand(void) const;
 	void					SetGivesStandard(bool bGivesStandard);
@@ -161,6 +172,7 @@ public:
 protected:
 	void				Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, SMemberCall* psRun, bool bRunAsks);
 	const char*			ToContext(const char* szContext);
+	void				RunNow(void);
 	bool				NameKeys(const char* szKeys, CChars* pszDest);
 };
 

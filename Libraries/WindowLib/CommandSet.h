@@ -24,6 +24,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Command.h"
 
 
+class CWindow;
+
+
 class CComponentInput;
 //An application's commands, given to its window (CWindow::SetCommands).  Their keys are bound (BindKeys) in their
 //contexts as CIC_Command, or their standard command; such a key that nothing focused takes runs the command whose keys
@@ -40,12 +43,17 @@ class CComponentInput;
 //	</Keymap>
 //
 //Commands whose keys aren't the user's (CCommand::SetKeptByKeymap(false), a project's) aren't written there, nor read.
+//
+//A command that shows a dialog is added with AddPosted: its run is posted to the set's post window (SetPostWindow),
+//made at the window's next tick rather than from the key or click that ran it (see CCommand).  The set is told its
+//window in so many words, not by being given to it (CWindow::SetCommands): a dialog may be given its program's set.
 class CCommandSet : public CObject
 {
 CONSTRUCTABLE(CCommandSet);
 DESTRUCTABLE(CCommandSet);
 protected:
 	CArray<CCommand>	maCommands;
+	Weak<CWindow>		mwPostWindow;  //Where its posted commands post their runs (SetPostWindow), NULL for none.
 
 public:
 	void				Init(void);
@@ -61,6 +69,13 @@ public:
 	template<class M, class O>
 	Ptr<CCommand>		Add(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*));
 	Ptr<CCommand>		Add(Ptr<CCommand> pCommand);
+	template<class M, class O>
+	Ptr<CCommand>		AddPosted(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(void));
+	template<class M, class O>
+	Ptr<CCommand>		AddPosted(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, bool(M::*fRun)(void));
+	template<class M, class O>
+	Ptr<CCommand>		AddPosted(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*));
+	void				SetPostWindow(Ptr<CWindow> pWindow);
 	bool				Remove(const char* szName, CComponentInput* pcInput);
 	Ptr<CCommand>		Find(const char* szName);
 	Ptr<CCommand>		FindKeys(const char* szKeys, const char* szContext = NULL);
@@ -74,6 +89,9 @@ public:
 	bool				ReadKeys(const char* szFile);
 	bool				WriteKeys(const char* szFile);
 	void				ResetKeys(void);
+
+protected:
+	Ptr<CCommand>		MakePosted(Ptr<CCommand> pCommand);
 };
 
 
@@ -121,6 +139,45 @@ Ptr<CCommand> CCommandSet::Add(const char* szName, const char* szCaption, const 
 
 	pCommand = OMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
 	return Add(pCommand);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new command, as Add's, whose runs are posted to the set's post window
+// (see SetPostWindow and CCommand).  Before the set has one it is an
+// error, logged, and the command runs as an Add's.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class O>
+Ptr<CCommand> CCommandSet::AddPosted(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(void))
+{
+	return MakePosted(Add(szName, szCaption, szKeys, pIcon, pcObject, fRun));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new posted command running a function that says whether it did
+// anything.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class O>
+Ptr<CCommand> CCommandSet::AddPosted(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, bool(M::*fRun)(void))
+{
+	return MakePosted(Add(szName, szCaption, szKeys, pIcon, pcObject, fRun));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new posted command running a function it is given to.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class O>
+Ptr<CCommand> CCommandSet::AddPosted(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*))
+{
+	return MakePosted(Add(szName, szCaption, szKeys, pIcon, pcObject, fRun));
 }
 
 

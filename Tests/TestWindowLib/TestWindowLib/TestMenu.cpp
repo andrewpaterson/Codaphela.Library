@@ -1,5 +1,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/FontReader.h"
@@ -1495,6 +1497,179 @@ void TestMenuCommandItems(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A posted command's functions, and the log each writes.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestPostedCommand
+{
+public:
+	CChars*		mpszLog;
+	bool		mbCanRun;
+
+	void Show(void) { mpszLog->Append("Show;"); }
+	bool Ask(void) { mpszLog->Append("Ask;"); return true; }
+	void Given(CCommand* pcCommand) { mpszLog->Append("Given:"); mpszLog->Append(pcCommand->GetName()); mpszLog->Append(";"); }
+	bool CanRun(void) { return mbCanRun; }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The log's lines while it is captured (StartLogCapture), from
+// EndLogCapture into szDest.
+//
+//////////////////////////////////////////////////////////////////////////
+static void StartLogCapture(CMemoryFile* pcMemory, SLogConfig* psLogConfig)
+{
+	*psLogConfig = gcLogger.SetSilent();
+	pcMemory->Init();
+	gcLogger.AddOutput(pcMemory);
+}
+
+
+static void EndLogCapture(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szDest, size uiSize)
+{
+	CFileBasic	cBasicMemory;
+
+	gcLogger.RemoveOutput(pcMemory);
+	gcLogger.SetConfig(psLogConfig);
+	memset(szDest, 0, uiSize);
+	pcMemory->Open(EFM_Read);
+	cBasicMemory.Init(pcMemory);
+	if (cBasicMemory.Size() > 0)
+	{
+		cBasicMemory.ReadStringChars(szDest, (int)((cBasicMemory.Size() < (filePos)uiSize - 1) ? cBasicMemory.Size() : (filePos)uiSize - 1));
+	}
+	pcMemory->Close();
+	pcMemory->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A command added with AddPosted hasn't run when Run returns: it runs at
+// its window's next tick (RunPosted), once however often it was run, in
+// each of Add's three forms; disabled, nothing is posted.  Added before
+// the set has a window, it says so and runs at once.  A command added
+// with Add runs at once.  A posted command freed with its run posted
+// takes it back; one whose window was freed first runs at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMenuPostedCommands(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CCommandSet>		pCommands;
+		Ptr<CCommandSet>		pEarly;
+		Ptr<CCommand>			pShow;
+		Ptr<CCommand>			pAsk;
+		Ptr<CCommand>			pGiven;
+		Ptr<CCommand>			pNow;
+		Ptr<CCommand>			pUnposted;
+		CTestPostedCommand		cCommand;
+		CPointer				pNull;
+		CChars					szLog;
+		CMemoryFile				cMemory;
+		SLogConfig				sLogConfig;
+		char					szCaptured[1024];
+
+		szLog.Init();
+		cCommand.mpszLog = &szLog;
+		cCommand.mbCanRun = true;
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OMalloc<CWindow>("Posted Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+
+		pCommands = OMalloc<CCommandSet>();
+		pCommands->SetPostWindow(pTestWindow);
+		pShow = pCommands->AddPosted("Show", "Show...", "", Ptr<CImageCel>(), &cCommand, &CTestPostedCommand::Show);
+		pShow->SetEnabledCheck(&cCommand, &CTestPostedCommand::CanRun);
+		pAsk = pCommands->AddPosted("Ask", "Ask...", "", Ptr<CImageCel>(), &cCommand, &CTestPostedCommand::Ask);
+		pGiven = pCommands->AddPosted("Given", "Given...", "", Ptr<CImageCel>(), &cCommand, &CTestPostedCommand::Given);
+		pNow = pCommands->Add("Now", "Now", "", Ptr<CImageCel>(), &cCommand, &CTestPostedCommand::Show);
+		AssertTrue(pShow->IsPosted());
+		AssertFalse(pNow->IsPosted());
+
+		//Posted, it hasn't run when Run returns, and runs at the next tick.
+		AssertTrue(pShow->Run());
+		AssertLog("");
+		AssertSize(1, pTestWindow->NumPosted());
+		pTestWindow->RunPosted();
+		AssertLog("Show;");
+		AssertSize(0, pTestWindow->NumPosted());
+
+		//Run twice before the tick, it runs once.
+		AssertTrue(pCommands->Run("Show"));
+		AssertTrue(pShow->Run());
+		AssertSize(1, pTestWindow->NumPosted());
+		pTestWindow->RunPosted();
+		AssertLog("Show;");
+
+		//The other two forms, in the order they were run; one given the command is given it.
+		AssertTrue(pGiven->Run());
+		AssertTrue(pAsk->Run());
+		AssertLog("");
+		pTestWindow->RunPosted();
+		AssertLog("Given:Given;Ask;");
+
+		//Disabled, nothing is posted.
+		cCommand.mbCanRun = false;
+		AssertFalse(pShow->Run());
+		AssertSize(0, pTestWindow->NumPosted());
+		cCommand.mbCanRun = true;
+
+		//Added with Add, it runs at once.
+		AssertTrue(pNow->Run());
+		AssertLog("Show;");
+		AssertSize(0, pTestWindow->NumPosted());
+
+		//Added posted to a set with no window, it says so and runs at once.
+		pEarly = OMalloc<CCommandSet>();
+		StartLogCapture(&cMemory, &sLogConfig);
+		pUnposted = pEarly->AddPosted("Early", "Early...", "", Ptr<CImageCel>(), &cCommand, &CTestPostedCommand::Show);
+		EndLogCapture(&cMemory, &sLogConfig, szCaptured, sizeof(szCaptured));
+		AssertTrue(strstr(szCaptured, "The command [Early] is added posted but the set has no window to post it to") != NULL);
+		AssertTrue(pUnposted.IsNotNull());
+		AssertFalse(pUnposted->IsPosted());
+		AssertTrue(pUnposted->Run());
+		AssertLog("Show;");
+		pUnposted = NULL;
+		pEarly = NULL;
+
+		//Freed with its run posted, it takes it back.
+		AssertTrue(pAsk->Run());
+		AssertSize(1, pTestWindow->NumPosted());
+		pAsk = NULL;
+		AssertTrue(pCommands->Remove("Ask", NULL));
+		AssertSize(0, pTestWindow->NumPosted());
+		pTestWindow->RunPosted();
+		AssertLog("");
+
+		//Its window freed first, it runs at once, and is freed later touching nothing.
+		AssertTrue(pShow->Run());
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		AssertTrue(pShow->Run());
+		AssertLog("Show;");
+
+		pShow = NULL;
+		pGiven = NULL;
+		pNow = NULL;
+		pCommands = NULL;
+		szLog.Kill();
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An item's own click event is called before its menu's (and its
 // sub menu's root's), for the item clicked only.  Click clicks as Enter
 // does: not a disabled item, nor one that opens a sub menu.
@@ -2227,6 +2402,7 @@ void TestMenu(void)
 	TestMenuEnabledAndShortcuts();
 	TestMenuItemAndRowEnabledAgree();
 	TestMenuCommandItems();
+	TestMenuPostedCommands();
 	TestMenuItemClickEvent();
 	TestMenuItemShortcutFromCommand();
 	TestMenuOpener();

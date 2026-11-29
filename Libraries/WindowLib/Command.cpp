@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "StandardLib/ClassDefines.h"
 #include "ComponentInput.h"
+#include "Window.h"
 #include "Command.h"
 
 
@@ -188,6 +189,8 @@ void CCommand::Init(const char* szName, const char* szCaption, const char* szKey
 	msEnabled.Clear();
 	msChecked.Clear();
 	meStandard = CIC_Ignored;
+	mbPosted = false;
+	mwPostWindow = (CEmbeddedObject*)NULL;
 	PostInit();
 }
 
@@ -213,6 +216,8 @@ void CCommand::Class(void)
 	U_Unknown(SMemberCall, msChecked);
 	U_Enum(meStandard);
 	U_Bool(mbRunAsks);
+	U_Bool(mbPosted);
+	W_Pointer(mwPostWindow);
 }
 
 
@@ -222,6 +227,12 @@ void CCommand::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CCommand::Free(void)
 {
+	//Its run, if it is posted, isn't made.  A window freed with it, or before it, is NULL here (a weak pointer is cleared
+	//before the Free of any object freed with its object).
+	if (mbPosted && mwPostWindow.IsNotNull())
+	{
+		((CWindow*)mwPostWindow.Object())->CancelPosted(this);
+	}
 	mcBoundKeys.Kill();
 	mcDefaultKeys.Kill();
 	mcKeys.Kill();
@@ -261,7 +272,9 @@ bool CCommand::IsChecked(void) { return msChecked.IsSet() && msChecked.Ask(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// False, and nothing is run, if the command can't run now.
+// False, and nothing is run, if the command can't run now.  A posted
+// command posts its run, made at its window's next tick (see SetPosted);
+// if its window has gone it runs now.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCommand::Run(void)
@@ -270,6 +283,23 @@ bool CCommand::Run(void)
 	{
 		return false;
 	}
+	if (mbPosted && mwPostWindow.IsNotNull())
+	{
+		((CWindow*)mwPostWindow.Object())->Post(this, &CCommand::RunNow);
+		return true;
+	}
+	RunNow();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the command does, whether or not it can run now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCommand::RunNow(void)
+{
 	if (mbRunAsks)
 	{
 		msRun.Ask();
@@ -278,8 +308,24 @@ bool CCommand::Run(void)
 	{
 		msRun.Call(this);  //Only a function given the command takes it.
 	}
-	return true;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The command's runs are posted to pWindow, made at its next tick (see
+// CWindow::Post).  The window isn't held.  CCommandSet::AddPosted calls
+// it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCommand::SetPosted(Ptr<CWindow> pWindow)
+{
+	mbPosted = true;
+	mwPostWindow = pWindow;
+}
+
+
+bool CCommand::IsPosted(void) const { return mbPosted; }
 
 
 void CCommand::SetStandardCommand(EComponentInputCommand eStandard) { meStandard = eStandard; }  //A command without keys of its own shows eStandard's.

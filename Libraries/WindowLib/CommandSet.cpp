@@ -25,6 +25,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/XMLWriter.h"
 #include "StandardLib/ClassDefines.h"
 #include "ComponentInput.h"
+#include "Window.h"
 #include "CommandSet.h"
 
 
@@ -70,6 +71,7 @@ void CCommandSet::Init(void)
 {
 	PreInit();
 	maCommands.Init();
+	mwPostWindow = (CEmbeddedObject*)NULL;
 	PostInit();
 }
 
@@ -81,6 +83,7 @@ void CCommandSet::Init(void)
 void CCommandSet::Class(void)
 {
 	M_Embedded(maCommands);
+	W_Pointer(mwPostWindow);
 }
 
 
@@ -115,6 +118,40 @@ Ptr<CCommand> CCommandSet::Add(Ptr<CCommand> pCommand)
 		return NULL;
 	}
 	maCommands.Add(pCommand);
+	return pCommand;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The window the set's posted commands post their runs to (AddPosted),
+// told once by the program.  It isn't held.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCommandSet::SetPostWindow(Ptr<CWindow> pWindow)
+{
+	mwPostWindow = pWindow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pCommand, just added, posted to the set's window.  NULL if it wasn't
+// added.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CCommand> CCommandSet::MakePosted(Ptr<CCommand> pCommand)
+{
+	if (pCommand.IsNull())
+	{
+		return NULL;
+	}
+	if (mwPostWindow.IsNull())
+	{
+		gcLogger.Error2(__METHOD__, " The command [", pCommand->GetName(), "] is added posted but the set has no window to post it to (SetPostWindow): it runs at once.", NULL);
+		return pCommand;
+	}
+	pCommand->SetPosted(mwPostWindow.Get());
 	return pCommand;
 }
 
