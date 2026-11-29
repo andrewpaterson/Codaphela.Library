@@ -3,9 +3,9 @@
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:
 #
-#   cmake -S CommonLibraries/Tests/TestBaseLib -B build/TestBaseLib64 -G Ninja -DBASELIB_64=ON
+#   cmake -S CommonLibraries/Tests/TestBaseLib -B build/TestBaseLib64 -DBASELIB_64=ON
 #
-#   cmake -S CommonLibraries/Tests/TestBaseLib -B build/TestBaseLib -G Ninja -DCMAKE_BUILD_TYPE=Debug
+#   cmake -S CommonLibraries/Tests/TestBaseLib -B build/TestBaseLib -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build/TestBaseLib
 #   ctest --test-dir build/TestBaseLib --output-on-failure
 #
@@ -20,7 +20,7 @@
 # Add -DBASELIB_SIZE16=ON (32-bit only) to check the W65C816's size model on the host: size is 16 bits and lsize 32,
 # and -Wconversion warns of each wider value narrowed to a size ("to 'size'" in the warning).
 #
-#   cmake -S CommonLibraries/Tests/TestBaseLib -B build/TestBaseLibSize16 -G Ninja -DBASELIB_SIZE16=ON
+#   cmake -S CommonLibraries/Tests/TestBaseLib -B build/TestBaseLibSize16 -DBASELIB_SIZE16=ON
 #
 # The targets are read from TestBaseLib.sln (codaphela_solution): the libraries its GCC-x64 rows build, each one's
 # sources from its .vcxproj, so Visual Studio stays the source of truth.  Building re-runs the configure step when the

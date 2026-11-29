@@ -3,9 +3,9 @@
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:
 #
-#   cmake -S CommonLibraries/Tests/TestJavaParserLib -B build/TestJavaParserLib64 -G Ninja -DBASELIB_64=ON
+#   cmake -S CommonLibraries/Tests/TestJavaParserLib -B build/TestJavaParserLib64 -DBASELIB_64=ON
 #
-#   cmake -S CommonLibraries/Tests/TestJavaParserLib -B build/TestJavaParserLib -G Ninja -DCMAKE_BUILD_TYPE=Debug
+#   cmake -S CommonLibraries/Tests/TestJavaParserLib -B build/TestJavaParserLib -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build/TestJavaParserLib
 #   ctest --test-dir build/TestJavaParserLib -V
 #

@@ -8,9 +8,9 @@
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:
 #
-#   cmake -S CommonLibraries/Tests/TestVulkanLib -B build/TestVulkanLib64 -G Ninja -DBASELIB_64=ON
+#   cmake -S CommonLibraries/Tests/TestVulkanLib -B build/TestVulkanLib64 -DBASELIB_64=ON
 #
-#   cmake -S CommonLibraries/Tests/TestVulkanLib -B build/TestVulkanLib -G Ninja -DCMAKE_BUILD_TYPE=Debug
+#   cmake -S CommonLibraries/Tests/TestVulkanLib -B build/TestVulkanLib -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build/TestVulkanLib
 #   ctest --test-dir build/TestVulkanLib -V
 #
