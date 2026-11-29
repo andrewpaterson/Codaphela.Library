@@ -922,6 +922,11 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
             GetDefine, Error, GetOutput ...), not as a friend.
          7. The includes a class (ProcessHashInclude :3916, FindBestInclude :1593), and CPPPreprocessor.cpp split
             with the three.
+            Built 2026-11-29, 7c3a99541: CPPIncludes (PPIncludes.*) holds the include directories, the one each header
+            being read came from (#include_next), the #pragma once headers and the directories' hash; Find is
+            FindBestInclude.  CPPPreprocessor.cpp is 2,667 lines (4,007 before 10b), beside PreprocessorLexer.cpp
+            (1,482), CPPMacroExpander.cpp (1,041), PPIncludes.cpp and PPSourceStack.cpp; the front-end design page
+            says what each is.
   10a.  The parser:
          1. CCPPTokenCursor: Peek, Is, IsAhead, Accept, Expect, AcceptCloseAngle, Mark and Rewind (CppParser.h:
             204-221), with miToken, mbHalf and mcGreaterThan (:137-139).
