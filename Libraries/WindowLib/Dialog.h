@@ -31,16 +31,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CheckBox.h"
 #include "ComboBox.h"
 #include "WindowTheme.h"
-
-
-//What every dialog is drawn with, made once by its owner.
-struct SDialogLook
-{
-	CWindowTheme*			pcTheme;  //The widgets' look and the labels' font.  Whoever fills the look in holds it.
-	CFont*					pcDimFont;  //For a divider's title.
-
-	void Kill(void);
-};
+#include "Form.h"
 
 
 //Ticks a dialog, calling its ticker if it has one: a member function called outside of the dialog's input, so it can

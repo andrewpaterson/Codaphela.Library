@@ -159,6 +159,7 @@
     <ClInclude Include="NativeCursor.h" />
     <ClInclude Include="TabbedContainer.h" />
     <ClInclude Include="Dialog.h" />
+    <ClInclude Include="Form.h" />
     <ClInclude Include="SettingsDialog.h" />
     <ClInclude Include="MessageDialog.h" />
     <ClInclude Include="ProgressDialog.h" />
@@ -268,6 +269,7 @@
     <ClCompile Include="DocumentWell.cpp" />
     <ClCompile Include="TabbedContainer.cpp" />
     <ClCompile Include="Dialog.cpp" />
+    <ClCompile Include="Form.cpp" />
     <ClCompile Include="SettingsDialog.cpp" />
     <ClCompile Include="MessageDialog.cpp" />
     <ClCompile Include="ProgressDialog.cpp" />

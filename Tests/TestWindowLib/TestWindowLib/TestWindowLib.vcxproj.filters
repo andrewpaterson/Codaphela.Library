@@ -223,6 +223,9 @@
     <ClCompile Include="TestDialog.cpp">
       <Filter>Source\Component\Drawing</Filter>
     </ClCompile>
+    <ClCompile Include="TestForm.cpp">
+      <Filter>Source\Component\Drawing</Filter>
+    </ClCompile>
     <ClCompile Include="TestFileChooser.cpp">
       <Filter>Source\Component\Drawing</Filter>
     </ClCompile>

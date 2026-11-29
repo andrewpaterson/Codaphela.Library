@@ -138,6 +138,7 @@
     <ClCompile Include="TestComboBox.cpp" />
     <ClCompile Include="TestCompletionField.cpp" />
     <ClCompile Include="TestDialog.cpp" />
+    <ClCompile Include="TestForm.cpp" />
     <ClCompile Include="TestFileChooser.cpp" />
     <ClCompile Include="TestGoToDialog.cpp" />
     <ClCompile Include="TestChooserPopup.cpp" />

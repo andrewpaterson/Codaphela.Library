@@ -65,6 +65,7 @@ void TestCheckBox(void);
 void TestComboBox(void);
 void TestCompletionField(void);
 void TestDialog(void);
+void TestForm(void);
 void TestFileChooser(void);
 void TestGoToDialog(void);
 void TestChooserPopup(void);
@@ -142,6 +143,7 @@ void RunWindowTests(void)
 	TestComboBox();
 	TestCompletionField();
 	TestDialog();
+	TestForm();
 	TestFileChooser();
 	TestGoToDialog();
 	TestChooserPopup();
