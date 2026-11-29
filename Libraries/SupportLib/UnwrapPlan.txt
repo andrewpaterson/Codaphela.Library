@@ -88,8 +88,8 @@ An instance scaled up has fewer texels to the unit than the scene's density.  Pr
 usually near 1); an instance with its own copy could have a layout at its scale later.
 
 
-Charts (proposed)
------------------
+Charts (built)
+--------------
 First, box projection: each face goes to whichever of the six axis directions its normal is nearest, and each connected group of
 faces with one direction is a chart, projected flat along it.  It can't fold, and gets the whole pipeline drawing.  It stretches
 on slopes (up to 1 / cos 54.7 degrees, a face at the same angle to three axes) and makes many seams on a curve.
@@ -97,11 +97,12 @@ on slopes (up to 1 / cos 54.7 degrees, a face at the same angle to three axes) a
 Then charts grown by normals (as xatlas and Blender's Smart UV Project do, D-Charts done properly): faces are added to a chart
 while their normals stay within an angle of its average, best fitting face first, then charts too small are merged into a
 neighbour.  A chart has to be a disc (one boundary, no holes) to flatten: one that isn't is split.  Proposed angle: 60 degrees,
-as LSCM below flattens a curved chart well.
+as LSCM below flattens a curved chart well.  (Built: box charts, step 2; grown charts at 60 degrees, step 4, with no disc
+check and no merging of small charts.)
 
 
-Flatten (proposed)
-------------------
+Flatten (built)
+---------------
 Least Squares Conformal Maps (Levy, Petitjean, Ray and Maillot 2002): the UVs minimising how far each triangle is from a scaled,
 turned copy of itself, with two corners pinned (the furthest apart on the chart's boundary).  It's a sparse linear least
 squares problem in the UVs, solved by conjugate gradients on its normal equations.  Angles are kept, so a texture isn't
@@ -113,26 +114,26 @@ Areas can still grow or shrink across a big chart, so texel density isn't quite 
 Possible (Liu, Zhang, Xu, Gotsman and Gortler 2008) from LSCM's UVs keeps areas too.
 
 The solver: a sparse matrix (rows of column, value pairs) and conjugate gradients, in BaseLib as plain arithmetic, float64
-inside (a big chart's normal equations lose float32 precision).
+inside (a big chart's normal equations lose float32 precision).  (Built: the solver, step 5; LSCM, step 6; ARAP, step 8.)
 
 
-Pack (proposed)
----------------
+Pack (built)
+------------
 Each chart's bounding rectangle, turned to its smallest area, packed by size (skyline) into the layout, a gutter apart, its
 corner on a page boundary where that wastes little.  Later, where space is wasted, charts drawn into a bitmap at a few turns
 and placed where they first fit (xatlas's way).  The layout's sides are rounded up to whole pages.  (Built: the bitmap,
 step 7; page boundaries wait for the virtual texture.)
 
 
-Bake (proposed)
----------------
+Bake (built)
+------------
 A material of 3D points: a CObject whose Colour(position, normal) gives an ARGB32, its scale in world units, so a bake doesn't
 care what makes the colour.  The first is a 3D checker, which is also the test of stretch: squares that stay square and the
 same size everywhere mean the unwrap is good.  Noise and real materials are another plan
 (ProceduralLib/TexturePlan.txt).
 
 The baker draws each face's UV triangle into the layout's image at each mip level, each texel's 3D point and normal from its
-barycentric position, asks the material, then dilates the charts' edges into the gutters.
+barycentric position, asks the material, then dilates the charts' edges into the gutters.  (Built: step 3.)
 
 
 Steps
