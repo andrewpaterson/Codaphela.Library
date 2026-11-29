@@ -2,7 +2,7 @@ Power-up in the simulation
 ==========================
 
 Planned 2026-11-26 (the user: "the way power works in Logicim is a bit weird / broken.  Power is instantaneously
-applied on connection", then "a proper power-up model.  Let's go on a tangent and plan it").  Nothing is built.  The
+applied on connection", then "a proper power-up model.  Let's go on a tangent and plan it").  Built 2026-11-26 (see Built).  The
 electronics choices here are mine (the user, 2026-11-26: "whatever you suggest goes"); the questions at the end are
 the user's.  Beside LogiCim's KicadImporterLib/ResistorsPlan.txt and PullsPlan.txt, which this leans on for the
 weak drive (step 7).
