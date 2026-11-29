@@ -990,6 +990,12 @@ void TestProject65RunTests(STestProject65* psProject)
 		//TEST_PROJECT65_LISTINGS=directory: each unit's assembly with its C++ source lines as comments (Unit.lst).
 		cBuilder.SetListingDirectory(getenv("TEST_PROJECT65_LISTINGS"));
 	}
+	if (getenv("TEST_PROJECT65_DUMPS"))
+	{
+		//TEST_PROJECT65_DUMPS=directory: each unit's preprocessed tokens and syntax tree, as hashes (Unit.dump), and in
+		//full with TEST_PROJECT65_DUMPS_FULL=1: CompilerProof.py's "dumps" (ConsolidationPlan.txt step 10-0).
+		cBuilder.GetBuild()->SetDumpDirectory(getenv("TEST_PROJECT65_DUMPS"), getenv("TEST_PROJECT65_DUMPS_FULL") != NULL);
+	}
 	//TEST_PROJECT65_LAYOUTS=file: each class the library and its tests lay out, a line each (CCPP65Builder::SetLayoutsFile).
 	cBuilder.SetLayoutsFile(getenv("TEST_PROJECT65_LAYOUTS"));
 	//TEST_PROJECT65_FRAME_PROFILE builds with a profile (the W65C816's aligned frames measured, not estimated);

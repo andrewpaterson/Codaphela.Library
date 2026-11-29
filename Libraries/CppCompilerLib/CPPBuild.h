@@ -45,11 +45,14 @@ typedef CArrayTemplate<SCPP65IncludeDirectory>	CArrayCPP65IncludeDirectories;
 
 
 class CLibrary;
+class CPreprocessedTokens;
+class CCPPSyntaxTree;
 
 
 //What is being built and how (CCPP65Builder has one): the target, the include directories, the options (and those of
 //the libraries compiled for a debugger, SetUnoptimised, or with their own, SetLibraryOptions), and what is written beside the code: each unit's listing
-//(SetListingDirectory), the classes laid out (SetLayoutsFile), a line table (SetLineTable).  Generate compiles one
+//(SetListingDirectory), what its preprocessor and parser made (SetDumpDirectory), the classes laid out (SetLayoutsFile), a
+//line table (SetLineTable).  Generate compiles one
 //source with it, giving its assembly and errors, and its warnings, the labels it uses and doesn't define, the
 //functions it calls and tests and its counts to where SetWarnings, SetExternals, SetTested and SetStatistics say.
 class CCPPBuild
@@ -65,6 +68,8 @@ protected:
 	CAsm65Profile*					mpcFrameProfile;		//Measured functions, for the W65C816's aligned frames, or NULL.
 	bool							mbListing;				//The code has comments with its C++ source lines (SetListing)...
 	CChars							mszListings;			//...and each unit's listing is written here (SetListingDirectory), empty for none.
+	CChars							mszDumps;				//Each unit's tokens and tree are written here (SetDumpDirectory), empty for none...
+	bool							mbDumpsFull;			//...in full, not only their hashes.
 	CChars							mszLayouts;				//The file the classes' layouts are written to (SetLayoutsFile), empty for none...
 	CArrayChars						maszLayouts;			//...and the classes laid out: a line each, sorted, each once.
 	bool							mbLineTable;			//Units are compiled with .line and .fingerprint (SetLineTable)...
@@ -95,6 +100,8 @@ public:
 	bool					HasListing(void);
 	bool					HasListingDirectory(void);
 	const char*				GetListingDirectory(void);
+	void					SetDumpDirectory(const char* szDirectory, bool bFull);
+	bool					HasDumpDirectory(void);
 	void					SetLayoutsFile(const char* szFile);
 	bool					HasLayouts(void);
 	void					AddLayouts(CArrayChars* paszLayouts);
@@ -114,6 +121,7 @@ public:
 	bool					WriteListing(const char* szUnit, CChars* pszAssembly, CChars* pszErrors);
 	bool					WriteListing(const char* szUnit, CCPP65Assembly* pcAssembly, CChars* pszErrors);
 	bool					WriteLayouts(CChars* pszErrors);
+	bool					WriteDump(const char* szUnit, CPreprocessedTokens* pcTokens, CCPPSyntaxTree* pcTree, CChars* pszErrors);
 
 	static void				SetCheckDebugCode(bool bCheck);
 

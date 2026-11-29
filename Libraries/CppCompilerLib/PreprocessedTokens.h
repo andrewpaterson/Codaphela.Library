@@ -192,6 +192,8 @@ public:
 	SDirectiveLine*			GetDirectiveLine(size iIndex);
 
 	void					AddLineDirective(CSourceFile* pcFile, int iLine, int iOffset, const char* szQuotedName);
+	size					NumLineDirectives(void) const;
+	SLineDirective*			GetLineDirective(size iIndex);
 	void					ReportedPosition(CSourceFile* pcFile, const char** pszFile, int* piLine);
 	void					AddError(CCPPErrors* pcErrors, SPreprocessedToken* psToken, int iToken, const char* szMessage, const char* szDetail, bool bFullPath = false);
 

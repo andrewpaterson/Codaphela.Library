@@ -26,6 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "HeaderFileMap.h"
 #include "HeaderFiles.h"
 #include "CppTokeniser.h"
+#include "CPPProofDump.h"
 #include "CppParser.h"
 #include "CPPUnit.h"
 #include "IRBlock.h"
@@ -54,6 +55,8 @@ void CCPPBuild::Init(void)
 	mpcFrameProfile = NULL;
 	mbListing = false;
 	mszListings.Init();
+	mszDumps.Init();
+	mbDumpsFull = false;
 	mszLayouts.Init();
 	maszLayouts.Init();
 	mbLineTable = false;
@@ -77,6 +80,7 @@ void CCPPBuild::Kill(void)
 
 	maszLayouts.Kill();
 	mszLayouts.Kill();
+	mszDumps.Kill();
 	mszListings.Kill();
 	macOwnOptions.Kill();
 	maszOwnLibraries.Kill();
@@ -315,6 +319,42 @@ bool CCPPBuild::HasListingDirectory(void)
 const char* CCPPBuild::GetListingDirectory(void)
 {
 	return mszListings.Text();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each unit compiled the first time also has what its preprocessor and
+// parser made written to szDirectory (UnitName.dump, CCPPProofDump): the
+// hashes of its tokens and its syntax tree, and both in full if bFull.
+// The code is the same as without.  NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBuild::SetDumpDirectory(const char* szDirectory, bool bFull)
+{
+	mszDumps.Kill();
+	mszDumps.Init(szDirectory ? szDirectory : "");
+	mbDumpsFull = bFull;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBuild::HasDumpDirectory(void)
+{
+	return !mszDumps.Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBuild::WriteDump(const char* szUnit, CPreprocessedTokens* pcTokens, CCPPSyntaxTree* pcTree, CChars* pszErrors)
+{
+	return CCPPProofDump::WriteUnit(mszDumps.Text(), szUnit, pcTokens, pcTree, mbDumpsFull, pszErrors);
 }
 
 

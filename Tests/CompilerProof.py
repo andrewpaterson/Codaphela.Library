@@ -2,10 +2,12 @@
 
     python CompilerProof.py listings <directory>
         Compiles each of the three *65 suites' projects for each processor, a unit at a time and nothing run, and keeps
-        every unit's listing in <directory>/<Suite>_<Processor>.  The suites must be built (Release x64 on Windows; on
-        Linux the CMake builds in Codaphela/build/<Suite>, 32 bit Release).
+        every unit's listing in <directory>/<Suite>_<Processor>, and beside it the unit's dump: the hashes of its
+        preprocessed tokens and of its syntax tree (TEST_PROJECT65_DUMPS; in full with COMPILER_PROOF_DUMPS_FULL=1, which
+        is large).  The suites must be built (Release x64 on Windows; on Linux the CMake builds in
+        Codaphela/build/<Suite>, 32 bit Release).
     python CompilerProof.py compare <directory> <directory>
-        Two runs of "listings", file by file: the listings that differ, and those only one has.
+        Two runs of "listings", file by file: the listings and dumps that differ, and those only one has.
     python CompilerProof.py diagnostics <file>
         Runs TestCPPConformance alone with TEST_CPP_CONFORMANCE_DIAGNOSTICS: what the compiler says of every conformance
         case (its errors and its warnings), built for each processor and checked by the semantic pass, is kept in <file>.
@@ -48,13 +50,17 @@ def listings(directory):
             out = os.path.join(directory, suite + '_' + processor)
             shutil.rmtree(out, ignore_errors=True)
             os.makedirs(out)
-            env = dict(os.environ, TEST_PROJECT65_LISTINGS=out, TEST_PROJECT65_ONLY='NoSuchTest', TEST_PROJECT65_SERIAL='1',
-                       TESTLIB_LOG=os.path.join(directory, suite + '_' + processor + '_Log.txt'))
+            env = dict(os.environ, TEST_PROJECT65_LISTINGS=out, TEST_PROJECT65_DUMPS=out, TEST_PROJECT65_ONLY='NoSuchTest',
+                       TEST_PROJECT65_SERIAL='1', TESTLIB_LOG=os.path.join(directory, suite + '_' + processor + '_Log.txt'))
+            if os.environ.get('COMPILER_PROOF_DUMPS_FULL'):
+                env['TEST_PROJECT65_DUMPS_FULL'] = '1'
             exe = executable(suite)
             start = time.time()
             with open(os.path.join(directory, suite + '_' + processor + '_out.txt'), 'w') as said:
                 code = subprocess.run([exe] + arguments, cwd=os.path.join(TESTS, suite, suite), env=env, stdout=said, stderr=subprocess.STDOUT).returncode
-            print('%s %s exit %d, %d listings, %d s' % (suite, processor, code, len(os.listdir(out)), time.time() - start), flush=True)
+            names = os.listdir(out)
+            print('%s %s exit %d, %d listings, %d dumps, %d s' % (suite, processor, code, sum(name.endswith('.lst') for name in names),
+                                                                  sum(name.endswith('.dump') for name in names), time.time() - start), flush=True)
 
 
 def compare(first, second):
@@ -74,7 +80,7 @@ def compare(first, second):
                 different += 1
                 if different <= 40:
                     print('different: %s %s' % (folder, name))
-    print('%d listings, %d different, %d in one only' % (total, different, missing))
+    print('%d files (listings and dumps), %d different, %d in one only' % (total, different, missing))
     return 1 if (different or missing) else 0
 
 

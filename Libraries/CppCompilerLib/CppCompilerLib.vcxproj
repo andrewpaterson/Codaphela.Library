@@ -177,6 +177,7 @@
     <ClCompile Include="IRThrows.cpp" />
     <ClCompile Include="IRVerifier.cpp" />
     <ClCompile Include="CPPBuild.cpp" />
+    <ClCompile Include="CPPProofDump.cpp" />
     <ClCompile Include="CPPProgramLinker.cpp" />
     <ClCompile Include="CPPUnitSchedule.cpp" />
     <ClCompile Include="CPPUnitCompiler.cpp" />
@@ -486,6 +487,7 @@
     <ClInclude Include="IRThrows.h" />
     <ClInclude Include="IRVerifier.h" />
     <ClInclude Include="CPPBuild.h" />
+    <ClInclude Include="CPPProofDump.h" />
     <ClInclude Include="CPPProgramLinker.h" />
     <ClInclude Include="CPPUnitSchedule.h" />
     <ClInclude Include="CPPUnitCompiler.h" />

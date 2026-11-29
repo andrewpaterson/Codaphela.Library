@@ -236,6 +236,10 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 	{
 		bResult &= mpcBuild->WriteListing(mpsUnit->pcFile->ShortName(), &mcAssembly, &mpsUnit->szErrors);
 	}
+	if (mbFirst && mpcBuild->HasDumpDirectory())
+	{
+		bResult &= mpcBuild->WriteDump(mpsUnit->pcFile->ShortName(), mpsUnit->pcFile->GetTokens(), &mcTree, &mpsUnit->szErrors);
+	}
 	mpsUnit->uiLazySkipped += mcParser.NumLazySkipped();
 	mpsUnit->uiLazyLoaded += mcParser.NumLazyLoaded();
 	mpsUnit->uiLazyRead += mcParser.NumLazyRead();
