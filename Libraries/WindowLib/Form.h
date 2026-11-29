@@ -77,8 +77,9 @@ typedef CArrayTemplate<SFormRow>	CArrayFormRows;
 //TM_DialogLabelGap (or the width SetLabelWidth gives every first label), the editor in the next, taking the rest.  A
 //row may have more pairs beside its first: each after a gap of TM_DialogLabelGap, in the next three columns (the gap,
 //the label, the editor), so each column of labels lines up down the form.  A pair with no label is the row's right
-//part, as wide as it wants.  An editor with no label at all, on a row of one pair, goes across the form.  The rows
-//are TM_DialogRowGap apart.
+//part, as wide as it wants.  An editor that doesn't stretch and isn't its row's last keeps its width, so the next pair
+//follows it.  An editor with no label at all, on a row of one pair, goes across the form.  The rows
+//are TM_DialogRowGap apart, or a gap the form is given (SetRowGap: a settings page's).
 //
 //A row is a record the form keeps, not a component: its parts are in the grid in their cells.  A row can be hidden,
 //its parts and the gap above it taken out of the grid, so it takes no room, and shown again in its place.  The gap
@@ -97,6 +98,7 @@ protected:
 	CArrayFormRows		masRows;
 	int32				miPairs;  //The most pairs a row has: the form's columns are 3 * miPairs - 1.
 	int32				miLabelWidth;  //Every first label's width, -1 for as wide as its text and the gap.
+	int32				miRowGap;  //Between rows, the theme's TM_DialogRowGap unless SetRowGap says otherwise.
 	Ptr<CComponent>		mpFirstEditor;  //The first editor added that can take the focus.
 
 public:
@@ -114,6 +116,7 @@ public:
 	Ptr<CLabel>			AddText(const char* szText, bool bDim);
 	Ptr<CLabel>			CreateLabel(const char* szText, bool bDim);
 	void				SetLabelWidth(int32 iWidth);
+	void				SetRowGap(int32 iGap);
 
 	void				HideRow(int32 iRow);
 	void				ShowRow(int32 iRow);

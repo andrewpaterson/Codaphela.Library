@@ -28,6 +28,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ListContainer.h"
 
 
+#define SETTINGS_PAGE_ROW_GAP	4	//Pixels between the rows of a settings page's form (CForm::SetRowGap).
+
+
 //A page of an application's Settings dialog (CSettingsDialog): what it's called in the list on the left, what it shows, and what it does when OK closes the
 //dialog.  It works on copies until then, so Cancel changes nothing.
 class CSettingsPage : public CObject

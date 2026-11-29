@@ -334,6 +334,70 @@ void TestFormHiddenRows(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An editor that doesn't stretch, before another pair, keeps its width:
+// the next pair follows it and takes the rest (File Templates' Scheme
+// and Author).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFormFixedEditor(void)
+{
+	CTestFormWindow		cTest;
+	Ptr<CFillContainer>	pScheme;
+	Ptr<CFillContainer>	pAuthor;
+	int32				iRow;
+
+	cTest.Init();
+	pScheme = cTest.Part(50, 20);
+	pScheme->SetAlignment(CSH_Left, CSV_Center);
+	pAuthor = cTest.Part(-1, 20);
+	iRow = cTest.pForm->AddRow("Scheme", pScheme);
+	cTest.pForm->AddPair(iRow, "Author", pAuthor);
+	cTest.Layout();
+
+	AssertInt(cTest.LabelWidth("Scheme"), cTest.Left(pScheme));
+	AssertInt(50, pScheme->GetActualSize().x);
+	AssertInt(cTest.Right(pScheme) + cTest.iLabelGap + cTest.LabelWidth("Author"), cTest.Left(pAuthor));
+	AssertInt(400, cTest.Right(pAuthor));
+
+	pScheme = NULL;
+	pAuthor = NULL;
+	cTest.Kill();
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A row gap given (SetRowGap) in place of the theme's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFormRowGap(void)
+{
+	CTestFormWindow		cTest;
+	Ptr<CFillContainer>	pA;
+	Ptr<CFillContainer>	pB;
+
+	cTest.Init();
+	cTest.pForm->SetRowGap(cTest.iRowGap + 5);
+	pA = cTest.Part(-1, 20);
+	pB = cTest.Part(-1, 20);
+	cTest.pForm->AddRow(NULL, pA);
+	cTest.pForm->AddRow(NULL, pB);
+	cTest.Layout();
+	AssertInt(0, cTest.Top(pA));
+	AssertInt(20 + cTest.iRowGap + 5, cTest.Top(pB));
+
+	pA = NULL;
+	pB = NULL;
+	cTest.Kill();
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestForm(void)
@@ -345,6 +409,8 @@ void TestForm(void)
 	TestFormPairs();
 	TestFormRightParts();
 	TestFormHiddenRows();
+	TestFormRowGap();
+	TestFormFixedEditor();
 
 	ObjectsFlush();
 	ObjectsKill();

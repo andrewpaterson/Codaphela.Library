@@ -53,6 +53,7 @@ void CForm::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	masRows.Init();
 	miPairs = 1;
 	miLabelWidth = -1;
+	miRowGap = psLook->pcTheme->GetMetric(TM_DialogRowGap);
 	mpFirstEditor = NULL;
 	SetAlignment(CSH_Stretch, CSV_Top);
 
@@ -73,6 +74,7 @@ void CForm::Class(void)
 	U_Unknown(CArrayFormRows, masRows);
 	U_Int32(miPairs);
 	U_Int32(miLabelWidth);
+	U_Int32(miRowGap);
 	M_Pointer(mpFirstEditor);
 }
 
@@ -325,6 +327,18 @@ void CForm::SetLabelWidth(int32 iWidth)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The rows iGap apart rather than the theme's TM_DialogRowGap, as a
+// settings page has them.  Before the rows are added.
+//
+//////////////////////////////////////////////////////////////////////////
+void CForm::SetRowGap(int32 iGap)
+{
+	miRowGap = iGap;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Row iRow's parts out of the grid, and the gap above it: it takes no
 // room.  What has the focus in it loses it.
 //
@@ -373,8 +387,8 @@ SDialogLook* CForm::GetLook(void) const { return mpsLook; }
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A row's record, and the gap above it: TM_DialogRowGap, or for a
-// divider TM_DialogDividerGap and TM_DialogRowGap.
+// A row's record, and the gap above it: the row gap, or for a divider
+// TM_DialogDividerGap and the row gap.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CForm::NewRow(bool bDivider)
@@ -389,7 +403,7 @@ int32 CForm::NewRow(bool bDivider)
 	psRow->bDivider = bDivider;
 	psRow->iPairs = 0;
 
-	iGap = mpsLook->pcTheme->GetMetric(TM_DialogRowGap);
+	iGap = miRowGap;
 	if (bDivider)
 	{
 		iGap += mpsLook->pcTheme->GetMetric(TM_DialogDividerGap);
@@ -552,7 +566,9 @@ void CForm::PlaceAll(void)
 // Row r's gap is in grid row 2r and its pairs in 2r + 1.  Pair k's gap
 // is column 3k - 1, its label 3k and its editor 3k + 1; a right part
 // takes 3k and 3k + 1; the first editor of a row of one pair with no
-// label takes every column.
+// label takes every column.  An editor takes a share of the spare width
+// unless it is a right part, or it doesn't stretch and isn't its row's
+// last.
 //
 //////////////////////////////////////////////////////////////////////////
 void CForm::PlacePart(size uiPart)
@@ -561,6 +577,7 @@ void CForm::PlacePart(size uiPart)
 	SFormRow*		psRow;
 	Ptr<CComponent>	pComponent;
 	bool			bWanted;
+	bool			bStretches;
 	int32			iColumn;
 	int32			iSpan;
 	int32			iWeight;
@@ -603,7 +620,10 @@ void CForm::PlacePart(size uiPart)
 	}
 	else if (psPart->ePart == FP_Editor)
 	{
-		iWeight = 1;
+		//An editor that doesn't stretch (as a grid has it: aligned to stretch, or no desired width) takes no spare width
+		//unless it is its row's last: the next pair follows it.
+		bStretches = (pComponent->GetHorizontalAlignment() == CSH_Stretch) || (pComponent->GetDesiredSize().x < 0);
+		iWeight = ((psPart->iPair < psRow->iPairs - 1) && !bStretches) ? 0 : 1;
 		if (HasLabel(psPart->iRow, psPart->iPair))
 		{
 			iColumn++;
