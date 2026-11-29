@@ -159,8 +159,7 @@ protected:
 	Ptr<CCheckBox>			mpRegex;
 	Ptr<CTextField>			mpFileMask;
 	Ptr<CTextField>			mpReplace;
-	Ptr<CGridContainer>		mpReplaceRow;  //The replacement's label and field, shown in a dialog that replaces.
-	Ptr<CGridContainer>		mpMaskRow;
+	Ptr<CForm>				mpMaskRow;  //File mask, and in a dialog that replaces Replace with (SetReplacing) beside it.
 	Ptr<CButton>			mpReplaceAll;
 	Ptr<CGridContainer>		mpBottom;
 	bool					mbReplacing;

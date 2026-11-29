@@ -205,7 +205,6 @@ void CFindInFilesDialog::Class(void)
 	M_Pointer(mpRegex);
 	M_Pointer(mpFileMask);
 	M_Pointer(mpReplace);
-	M_Pointer(mpReplaceRow);
 	M_Pointer(mpMaskRow);
 	M_Pointer(mpReplaceAll);
 	M_Pointer(mpBottom);
@@ -347,8 +346,6 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	Ptr<CGridContainer>		pBody;
 	Ptr<CGridContainer>		pFind;
 	Ptr<CGridContainer>		pOptions;
-	Ptr<CLabel>				pLabel;
-	Ptr<CFillContainer>		pFiller;
 	SInsets					sInsets;
 
 	pWindow = mpDialog->GetWindow();
@@ -385,30 +382,16 @@ Ptr<CComponent> CFindInFilesDialog::CreateBody(void)
 	pFind->AddComponent(mpRegex, 6, 0);
 
 	//Which files, and in a dialog that replaces, with what (SetReplacing puts that row in).
-	mpMaskRow = OMalloc<CGridContainer>(pWindow);
+	mpMaskRow = OMalloc<CForm>(pWindow, psLook);
 	mpMaskRow->SetAlignment(CSH_Stretch, CSV_Center);
 	mpMaskRow->SetInsets(GetMetric(TM_GoToGap) / 2, 0, 0, 0);
-	pLabel = OMalloc<CLabel>(pWindow, pTheme->GetFont(), "File mask:");
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	mpMaskRow->AddComponent(pLabel, 0, 0);
-	mpMaskRow->AddComponent(CreateGap(), 1, 0);
 	mpFileMask = OMalloc<CTextField>(pWindow, pTheme, "");
 	mpFileMask->SetColumns(16);
 	mpFileMask->SetAlignment(CSH_Left, CSV_Center);
-	mpMaskRow->AddComponent(mpFileMask, 2, 0);
-	mpMaskRow->AddComponent(CreateGap(), 3, 0);
-	mpReplaceRow = OMalloc<CGridContainer>(pWindow);
-	mpReplaceRow->SetAlignment(CSH_Stretch, CSV_Center);
-	pLabel = OMalloc<CLabel>(pWindow, pTheme->GetFont(), "Replace with:");
-	pLabel->SetAlignment(CSH_Left, CSV_Center);
-	mpReplaceRow->AddComponent(pLabel, 0, 0);
-	mpReplaceRow->AddComponent(CreateGap(), 1, 0);
+	mpMaskRow->AddRow("File mask:", mpFileMask);
 	mpReplace = OMalloc<CTextField>(pWindow, pTheme, "");
 	mpReplace->SetColumns(10);
 	mpReplace->SetAlignment(CSH_Stretch, CSV_Center);
-	mpReplaceRow->AddComponent(mpReplace, 2, 0, 1, 1, 1, 0);
-	pFiller = OMalloc<CFillContainer>(pWindow);
-	mpMaskRow->AddComponent(pFiller, 4, 0, 1, 1, 1, 0);
 
 	pOptions = OMalloc<CGridContainer>(pWindow);
 	pOptions->SetAlignment(CSH_Stretch, CSV_Center);
@@ -621,7 +604,7 @@ void CFindInFilesDialog::SetReplacing(const char* szReplace)
 	if (!mbReplacing)
 	{
 		mbReplacing = true;
-		mpMaskRow->AddComponent(mpReplaceRow, 5, 0, 1, 1, 3, 0);
+		mpMaskRow->AddPair(0, "Replace with:", mpReplace);
 		mpBottom->AddComponent(mpReplaceAll, 1, 0);
 		mpBottom->AddComponent(CreateGap(), 2, 0);
 	}
