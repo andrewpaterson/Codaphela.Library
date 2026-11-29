@@ -267,3 +267,22 @@ int CCPPTokenCursor::PreviousToken(void) const
 	}
 	return miToken - 1;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The keyword or punctuator the parser is at, NUM_CPP_TOKENS if it is at
+// another token or none: what a choice by the token switches on.
+//
+//////////////////////////////////////////////////////////////////////////
+ECppTokens CCPPTokenCursor::ReservedWord(void)
+{
+	CCPPToken*	pcToken;
+
+	pcToken = Peek(0);
+	if (pcToken && pcToken->IsReservedWord())
+	{
+		return ((CCTReservedWord*)pcToken)->GetToken();
+	}
+	return NUM_CPP_TOKENS;
+}

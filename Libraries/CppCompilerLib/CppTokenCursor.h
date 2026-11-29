@@ -56,6 +56,7 @@ public:
 	void				Next(void);
 	bool				Accept(ECppTokens eToken);
 	bool				IsCloseAngle(void);
+	ECppTokens			ReservedWord(void);
 	bool				AcceptCloseAngle(void);
 	SCPPParserPosition	Mark(void);
 	void				Rewind(SCPPParserPosition sPosition);

@@ -108,166 +108,163 @@ CCPPSyntaxStatement* CCPPParser::ParseStatement(CCPPSyntax* pcParent)
 			pcStatement = pcAttributed;
 		}
 	}
-	else if (Is(CT_OpenCurlyBracket))
+	else
 	{
-		pcStatement = ParseCompoundStatement(pcParent, true);
-	}
-	else if (Is(CT_if))
-	{
-		pcStatement = ParseIfStatement(pcParent);
-	}
-	else if (Is(CT_switch))
-	{
-		pcStatement = ParseConditionStatement<CCPPSyntaxSwitchStatement>(pcParent, CT_switch);
-	}
-	else if (Is(CT_while))
-	{
-		pcStatement = ParseConditionStatement<CCPPSyntaxWhileStatement>(pcParent, CT_while);
-	}
-	else if (Is(CT_do))
-	{
-		pcStatement = ParseDoStatement(pcParent);
-	}
-	else if (Is(CT_for))
-	{
-		pcStatement = ParseForStatement(pcParent);
-	}
-	else if (Is(CT_return))
-	{
-		pcStatement = ParseReturnStatement(pcParent);
-	}
-	else if (Is(CT_case) || Is(CT_default))
-	{
-		pcStatement = ParseCaseStatement(pcParent);
-	}
-	else if (Is(CT_try))
-	{
-		pcStatement = ParseTryStatement(pcParent);
-	}
-	else if (Is(CT_break))
-	{
-		pcBreak = mpcMemory->Create<CCPPSyntaxBreakStatement>(pcParent);
-		pcBreak->miFirstToken = CurrentToken();
-		Next();
-		if (Expect(CT_SemiColon))
+		//The statements a keyword starts, by the keyword; then what is known by more than its first token.
+		switch (ReservedWord())
 		{
-			pcBreak->miLastToken = PreviousToken();
-			pcStatement = pcBreak;
-		}
-	}
-	else if (Is(CT_continue))
-	{
-		pcContinue = mpcMemory->Create<CCPPSyntaxContinueStatement>(pcParent);
-		pcContinue->miFirstToken = CurrentToken();
-		Next();
-		if (Expect(CT_SemiColon))
-		{
-			pcContinue->miLastToken = PreviousToken();
-			pcStatement = pcContinue;
-		}
-	}
-	else if (Is(CT_goto))
-	{
-		pcGoto = mpcMemory->Create<CCPPSyntaxGotoStatement>(pcParent);
-		pcGoto->miFirstToken = CurrentToken();
-		Next();
-		if (IsIdentifier())
-		{
-			pcGoto->miLabel = CurrentToken();
+		case CT_OpenCurlyBracket:
+			pcStatement = ParseCompoundStatement(pcParent, true);
+			break;
+		case CT_if:
+			pcStatement = ParseIfStatement(pcParent);
+			break;
+		case CT_switch:
+			pcStatement = ParseConditionStatement<CCPPSyntaxSwitchStatement>(pcParent, CT_switch);
+			break;
+		case CT_while:
+			pcStatement = ParseConditionStatement<CCPPSyntaxWhileStatement>(pcParent, CT_while);
+			break;
+		case CT_do:
+			pcStatement = ParseDoStatement(pcParent);
+			break;
+		case CT_for:
+			pcStatement = ParseForStatement(pcParent);
+			break;
+		case CT_return:
+			pcStatement = ParseReturnStatement(pcParent);
+			break;
+		case CT_case:
+		case CT_default:
+			pcStatement = ParseCaseStatement(pcParent);
+			break;
+		case CT_try:
+			pcStatement = ParseTryStatement(pcParent);
+			break;
+		case CT_break:
+			pcBreak = mpcMemory->Create<CCPPSyntaxBreakStatement>(pcParent);
+			pcBreak->miFirstToken = CurrentToken();
 			Next();
 			if (Expect(CT_SemiColon))
 			{
-				pcGoto->miLastToken = PreviousToken();
-				pcStatement = pcGoto;
+				pcBreak->miLastToken = PreviousToken();
+				pcStatement = pcBreak;
 			}
-		}
-		else
-		{
-			Error("Expected a label.");
-		}
-	}
-	else if (Is(CT_SemiColon))
-	{
-		pcExpression = mpcMemory->Create<CCPPSyntaxExpressionStatement>(pcParent);
-		pcExpression->SetTokens(CurrentToken(), CurrentToken());
-		Next();
-		pcStatement = pcExpression;
-	}
-	else if (IsIdentifier() && IsAhead(1, CT_Colon))
-	{
-		//label: statement  [stmt.label]
-		pcLabel = mpcMemory->Create<CCPPSyntaxLabelStatement>(pcParent);
-		pcLabel->miFirstToken = CurrentToken();
-		pcLabel->miName = CurrentToken();
-		if (miTentative == 0)
-		{
-			//A label's scope is its function: it is declared once there.  [stmt.label] 1
-			lliLabel = GetIdentifier();
-			for (uiLabel = muiLabelsStart; uiLabel < malliLabels.NumElements(); uiLabel++)
+			break;
+		case CT_continue:
+			pcContinue = mpcMemory->Create<CCPPSyntaxContinueStatement>(pcParent);
+			pcContinue->miFirstToken = CurrentToken();
+			Next();
+			if (Expect(CT_SemiColon))
 			{
-				if (malliLabels.GetValue(uiLabel) == lliLabel)
+				pcContinue->miLastToken = PreviousToken();
+				pcStatement = pcContinue;
+			}
+			break;
+		case CT_goto:
+			pcGoto = mpcMemory->Create<CCPPSyntaxGotoStatement>(pcParent);
+			pcGoto->miFirstToken = CurrentToken();
+			Next();
+			if (IsIdentifier())
+			{
+				pcGoto->miLabel = CurrentToken();
+				Next();
+				if (Expect(CT_SemiColon))
 				{
-					ErrorAt(pcLabel->miName, "The label is declared twice in the function");
-					break;
+					pcGoto->miLastToken = PreviousToken();
+					pcStatement = pcGoto;
 				}
 			}
-			malliLabels.Add(lliLabel);
-		}
-		Next();
-		Next();
-		if (Is(CT_CloseCurlyBracket))
-		{
-			//(C++23 allows it; C++14 doesn't.)  [stmt.label] 1
-			if ((miTentative == 0) && !IsSkimming(pcLabel->miFirstToken))
+			else
 			{
-				ErrorAt(pcLabel->miName, "A label is followed by a statement");
+				Error("Expected a label.");
 			}
-			pcLabel->miLastToken = PreviousToken();
-			pcStatement = pcLabel;
-		}
-		else
-		{
-			pcLabel->mpcStatement = ParseStatement(pcLabel);
-			if (pcLabel->mpcStatement)
-			{
-				pcLabel->miLastToken = PreviousToken();
-				pcStatement = pcLabel;
-			}
-		}
-	}
-	else if ((Is(CT_asm) || Is(CT___asm__)) && (IsAhead(1, CT_OpenRoundBracket) || IsAhead(1, CT_volatile) || IsAhead(1, CT___volatile__)))
-	{
-		//asm statements are kept as their tokens.
-		Next();
-		while (Is(CT_volatile) || Is(CT___volatile__) || Is(CT_goto) || Is(CT_inline))
-		{
+			break;
+		case CT_SemiColon:
+			pcExpression = mpcMemory->Create<CCPPSyntaxExpressionStatement>(pcParent);
+			pcExpression->SetTokens(CurrentToken(), CurrentToken());
 			Next();
-		}
-		if (Is(CT_OpenRoundBracket) && SkipBalanced() && Expect(CT_SemiColon))
-		{
-			pcSkipped = mpcMemory->Create<CCPPSyntaxSkippedStatement>(pcParent);
-			pcSkipped->SetTokens(sStart.iToken, PreviousToken());
-			pcStatement = pcSkipped;
-		}
-	}
-	else if (IsDeclarationStatement(CPPDC_Block))
-	{
-		pcStatement = ParseDeclarationStatement(pcParent, CPPDC_Block);
-	}
-	else
-	{
-		//expression ;  [stmt.expr]
-		pcExpression = mpcMemory->Create<CCPPSyntaxExpressionStatement>(pcParent);
-		pcExpression->miFirstToken = CurrentToken();
-		pcExpression->mpcExpression = ParseExpression(pcExpression);
-		if (pcExpression->mpcExpression && Expect(CT_SemiColon))
-		{
-			pcExpression->miLastToken = PreviousToken();
 			pcStatement = pcExpression;
+			break;
+		default:
+			if (IsIdentifier() && IsAhead(1, CT_Colon))
+			{
+				//label: statement  [stmt.label]
+				pcLabel = mpcMemory->Create<CCPPSyntaxLabelStatement>(pcParent);
+				pcLabel->miFirstToken = CurrentToken();
+				pcLabel->miName = CurrentToken();
+				if (miTentative == 0)
+				{
+					//A label's scope is its function: it is declared once there.  [stmt.label] 1
+					lliLabel = GetIdentifier();
+					for (uiLabel = muiLabelsStart; uiLabel < malliLabels.NumElements(); uiLabel++)
+					{
+						if (malliLabels.GetValue(uiLabel) == lliLabel)
+						{
+							ErrorAt(pcLabel->miName, "The label is declared twice in the function");
+							break;
+						}
+					}
+					malliLabels.Add(lliLabel);
+				}
+				Next();
+				Next();
+				if (Is(CT_CloseCurlyBracket))
+				{
+					//(C++23 allows it; C++14 doesn't.)  [stmt.label] 1
+					if ((miTentative == 0) && !IsSkimming(pcLabel->miFirstToken))
+					{
+						ErrorAt(pcLabel->miName, "A label is followed by a statement");
+					}
+					pcLabel->miLastToken = PreviousToken();
+					pcStatement = pcLabel;
+				}
+				else
+				{
+					pcLabel->mpcStatement = ParseStatement(pcLabel);
+					if (pcLabel->mpcStatement)
+					{
+						pcLabel->miLastToken = PreviousToken();
+						pcStatement = pcLabel;
+					}
+				}
+			}
+			else if ((Is(CT_asm) || Is(CT___asm__)) && (IsAhead(1, CT_OpenRoundBracket) || IsAhead(1, CT_volatile) || IsAhead(1, CT___volatile__)))
+			{
+				//asm statements are kept as their tokens.
+				Next();
+				while (Is(CT_volatile) || Is(CT___volatile__) || Is(CT_goto) || Is(CT_inline))
+				{
+					Next();
+				}
+				if (Is(CT_OpenRoundBracket) && SkipBalanced() && Expect(CT_SemiColon))
+				{
+					pcSkipped = mpcMemory->Create<CCPPSyntaxSkippedStatement>(pcParent);
+					pcSkipped->SetTokens(sStart.iToken, PreviousToken());
+					pcStatement = pcSkipped;
+				}
+			}
+			else if (IsDeclarationStatement(CPPDC_Block))
+			{
+				pcStatement = ParseDeclarationStatement(pcParent, CPPDC_Block);
+			}
+			else
+			{
+				//expression ;  [stmt.expr]
+				pcExpression = mpcMemory->Create<CCPPSyntaxExpressionStatement>(pcParent);
+				pcExpression->miFirstToken = CurrentToken();
+				pcExpression->mpcExpression = ParseExpression(pcExpression);
+				if (pcExpression->mpcExpression && Expect(CT_SemiColon))
+				{
+					pcExpression->miLastToken = PreviousToken();
+					pcStatement = pcExpression;
+				}
+			}
+
+			mbNoGreater = sState.bNoGreater;
+			break;
 		}
 	}
-
-	mbNoGreater = sState.bNoGreater;
 	if (pcStatement)
 	{
 		return pcStatement;
