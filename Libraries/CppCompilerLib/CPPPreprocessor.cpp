@@ -91,10 +91,8 @@ void CCPPPreprocessor::Kill(void)
 	mpcOutput = NULL;
 
 	mszVaArgs.Kill();
-	mcHeadersStack.Kill();
 	mcConditionalStack.Kill();
-	mcPragmaOnce.Kill();
-	mcHeaderNames.Kill();
+	mcIncludes.Kill();
 	mcSpecialOperators.Kill();
 
 	mcDefines.Kill();
@@ -220,7 +218,6 @@ bool CCPPPreprocessor::TokeniseFile(CSourceFile* pcFile)
 bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameMap)
 {
 	SPPSource*					psSource;
-	CHeaderNameMapDirectory*	pcNewDirectory;
 	CChars						szError;
 	uint64						uiIncludingDirectories;
 	uint64						uiDirectory;
@@ -246,7 +243,7 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 	if (mpcHeaderCache)
 	{
 		psSource = mcSources.GetCurrentFileSource();
-		uiDirectory = DirectoriesHash(pcFile, 0);
+		uiDirectory = CPPIncludes::DirectoriesHash(pcFile, 0);
 		if (!psSource)
 		{
 			uiIncludingDirectories = uiDirectory;
@@ -258,7 +255,7 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 		}
 		else
 		{
-			uiIncludingDirectories = DirectoriesHash(pcFile, psSource->uiDirectories);
+			uiIncludingDirectories = CPPIncludes::DirectoriesHash(pcFile, psSource->uiDirectories);
 		}
 	}
 
@@ -269,9 +266,8 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 
 	if (pcHeaderNameMap)
 	{
-		//The include directory the file was found in, where #include_next in it starts after (FindBestInclude).
-		pcNewDirectory = mcHeadersStack.Add();
-		pcNewDirectory->Init(pcHeaderNameMap);
+		//The include directory the file was found in, where #include_next in it starts after (CPPIncludes::Find).
+		mcIncludes.EnterDirectory(pcHeaderNameMap);
 		psSource->bHeaderDirectory = true;
 	}
 
@@ -286,7 +282,6 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 bool CCPPPreprocessor::PopSource(void)
 {
 	SPPSource*					psSource;
-	CHeaderNameMapDirectory*	pcDirectory;
 	bool						bResult;
 
 	psSource = mcSources.Tail();
@@ -323,9 +318,7 @@ bool CCPPPreprocessor::PopSource(void)
 
 		if (psSource->bHeaderDirectory)
 		{
-			pcDirectory = mcHeadersStack.Tail();
-			pcDirectory->Kill();
-			mcHeadersStack.Pop();
+			mcIncludes.LeaveDirectory();
 		}
 
 	}
@@ -735,7 +728,6 @@ void CCPPPreprocessor::Init(CConfig* pcConfig)
 	mcConditionalStack.Init();
 	mpcSkipFile = NULL;
 	miSkipStartLine = 0;
-	mcHeadersStack.Init();  //Current file should be included in the stack.
 
 	mcSources.Init();
 	mpcOutput = NULL;
@@ -747,11 +739,9 @@ void CCPPPreprocessor::Init(CConfig* pcConfig)
 	mcExpander.Init(this, &mcSources);
 	mcErrors.Init();
 	mcWarnings.Init();
-	mcHeaderNames.Init();
-	mcPragmaOnce.Init();
+	mcIncludes.Init();
 	mpcHeaderCache = NULL;
 	masRecorders.Init();
-	muiIncludeDirectories = 0;
 	mbReplaying = false;
 	muiHeaderHits = 0;
 	muiHeaderMisses = 0;
@@ -824,7 +814,7 @@ void CCPPPreprocessor::AddIncludeDirectories(CArrayHeaderNameMap* pcHeaderNames)
 //////////////////////////////////////////////////////////////////////////
 void CCPPPreprocessor::AddIncludeDirectory(CHeaderFiles* pcHeaderMapName)
 {
-	mcHeaderNames.Add(pcHeaderMapName);
+	mcIncludes.AddDirectory(pcHeaderMapName);
 }
 
 
@@ -1277,242 +1267,6 @@ bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CArrayPreproc
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-static bool IsPathPrefix(char* szPath, const char* szBase, size iBaseLength)
-{
-	size	i;
-	char	c1;
-	char	c2;
-
-	//Either separator matches; case is ignored only where file names ignore it (CPP_HEADER_NAMES_CASE_SENSITIVE).
-	for (i = 0; i < iBaseLength; i++)
-	{
-		c1 = szPath[i];
-		c2 = szBase[i];
-		if (c1 == '\\')
-		{
-			c1 = '/';
-		}
-		if (c2 == '\\')
-		{
-			c2 = '/';
-		}
-		if (!CPP_HEADER_NAMES_CASE_SENSITIVE)
-		{
-			c1 = ToLower(c1);
-			c2 = ToLower(c2);
-		}
-		if (c1 != c2)
-		{
-			return false;
-		}
-	}
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A relative include path ("/" separated) with its "." parts and its
-// "dir/.." pairs taken out: "Sub/../Engine.h" is "Engine.h".  False if it
-// goes above where it starts ("../Engine.h"), when it is left as it was.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CollapseIncludePath(CChars* pszPath)
-{
-	CArrayChars	aszParts;
-	CArrayChars	aszKept;
-	CChars*		pszPart;
-	size		i;
-	bool		bInside;
-
-	aszParts.Init();
-	aszParts.Split(pszPath->Text(), '/');
-	aszKept.Init();
-	bInside = true;
-	for (i = 0; (i < aszParts.NumElements()) && bInside; i++)
-	{
-		pszPart = aszParts.Get(i);
-		if (pszPart->Empty() || pszPart->Equals("."))
-		{
-			continue;
-		}
-		if (pszPart->Equals(".."))
-		{
-			if (aszKept.NumElements() == 0)
-			{
-				bInside = false;
-			}
-			else
-			{
-				aszKept.RemoveTail();
-			}
-			continue;
-		}
-		aszKept.Add(pszPart->Text());
-	}
-	if (bInside)
-	{
-		pszPath->Clear();
-		for (i = 0; i < aszKept.NumElements(); i++)
-		{
-			if (i > 0)
-			{
-				pszPath->Append('/');
-			}
-			pszPath->Append(aszKept.GetText(i));
-		}
-	}
-	aszKept.Kill();
-	aszParts.Kill();
-	return bInside;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::FindBestInclude(CExternalString* pcInclude, bool bSystemFile, CHeaderFile** ppcCFile, CHeaderFiles** ppcHeaderNameMap, bool bNext)
-{
-	CChars						szInclude;
-	CChars						szPath;
-	CChars						szRelative;
-	size						i;
-	size						j;
-	size						iFirst;
-	size						iBaseLength;
-	CHeaderFiles*				pcHeaderNameMap;
-	CHeaderFile*				pcHeaderFile;
-	CHeaderNameMapDirectory*	pcCurrentDirectory;
-	SPPSource*					psSource;
-	const char*					szBase;
-	bool						bCovered;
-	bool						bLeaves;
-	CFileUtil					cFileUtil;
-
-	*ppcCFile = NULL;
-	*ppcHeaderNameMap = NULL;
-
-	szInclude.Init(pcInclude->msz, 0, pcInclude->miLen);
-	szInclude.Replace('\\', '/');
-
-	//A quoted include is looked for in the directory of the file that includes it, then in the directories of the files
-	//that included that (as MSVC does), then in the include directories.  [cpp.include] 3
-	if (!bSystemFile && !bNext)
-	{
-		for (i = mcSources.NumSources(); i > 0; i--)
-		{
-			psSource = mcSources.Get(i - 1);
-			if (psSource->eType != PPST_File)
-			{
-				continue;
-			}
-
-			psSource->pcFile->Path(&szPath);
-			szPath.Replace('\\', '/');
-			bCovered = false;
-			bLeaves = false;
-			for (j = 0; j < mcHeaderNames.NumElements(); j++)
-			{
-				pcHeaderNameMap = *mcHeaderNames.Get(j);
-				szBase = pcHeaderNameMap->GetBaseDirectory();
-				iBaseLength = pcHeaderNameMap->GetBaseDirectoryLength();
-				if ((szPath.Length() >= iBaseLength) && IsPathPrefix(szPath.Text(), szBase, iBaseLength) && ((szPath.Length() == iBaseLength) || (szPath.GetChar(iBaseLength) == '/') || (szPath.GetChar(iBaseLength) == '\\')))
-				{
-					bCovered = true;
-					szRelative.Init();
-					if (szPath.Length() > iBaseLength)
-					{
-						szRelative.Append(szPath.Text(iBaseLength + 1));
-						szRelative.Append('/');
-					}
-					szRelative.Append(szInclude);
-
-					//"../Engine.h" from Sub/User.cpp is Engine.h in the same include directory.
-					if (CollapseIncludePath(&szRelative))
-					{
-						pcHeaderFile = pcHeaderNameMap->GetFile(szRelative.Text());
-					}
-					else
-					{
-						bLeaves = true;
-						pcHeaderFile = NULL;
-					}
-					szRelative.Kill();
-					if (pcHeaderFile)
-					{
-						*ppcCFile = pcHeaderFile;
-						*ppcHeaderNameMap = pcHeaderNameMap;
-						szPath.Kill();
-						szInclude.Kill();
-						return;
-					}
-				}
-			}
-
-			//Going up out of every include directory ("../Engine.h" from Tool/Tool.cpp), or from a file in none of them,
-			//it is looked for on the disk from the file's directory, as MSVC looks for it.
-			if ((bLeaves || !bCovered) && (mcHeaderNames.NumElements() > 0))
-			{
-				szRelative.Init(szPath);
-				szRelative.Append('/');
-				szRelative.Append(szInclude);
-				szRelative.Replace('/', FILE_SEPARATOR[0]);
-				cFileUtil.CollapsePath(&szRelative);
-				pcHeaderFile = (*mcHeaderNames.Get(0))->FindOutside(szRelative.Text());
-				szRelative.Kill();
-				if (pcHeaderFile)
-				{
-					*ppcCFile = pcHeaderFile;
-					*ppcHeaderNameMap = *mcHeaderNames.Get(0);
-					szPath.Kill();
-					szInclude.Kill();
-					return;
-				}
-			}
-			szPath.Kill();
-		}
-	}
-
-	//#include_next only searches the include directories after the one the current file was found in.
-	iFirst = 0;
-	if (bNext)
-	{
-		pcCurrentDirectory = mcHeadersStack.Tail();
-		if (pcCurrentDirectory)
-		{
-			for (i = 0; i < mcHeaderNames.NumElements(); i++)
-			{
-				if (*mcHeaderNames.Get(i) == pcCurrentDirectory->mpcHeaderNameMap)
-				{
-					iFirst = i + 1;
-					break;
-				}
-			}
-		}
-	}
-
-	//"./Engine.h" and "Sub/../Engine.h" are Engine.h in an include directory too.
-	CollapseIncludePath(&szInclude);
-	for (i = iFirst; i < mcHeaderNames.NumElements(); i++)
-	{
-		pcHeaderNameMap = *mcHeaderNames.Get(i);
-		pcHeaderFile = pcHeaderNameMap->GetFile(szInclude.Text());
-		if (pcHeaderFile)
-		{
-			*ppcCFile = pcHeaderFile;
-			*ppcHeaderNameMap = pcHeaderNameMap;
-			break;
-		}
-	}
-	szInclude.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 void CCPPPreprocessor::LogInclude(CSourceFile* pcFile, size uiDepth)
 {
 	CChars			sz;
@@ -1687,7 +1441,7 @@ bool CCPPPreprocessor::ProcessHashPragma(CPPDirective* pcDirective, CArrayPrepro
 	{
 		if (mcSources.GetCurrentFile() && mcSources.GetCurrentFile()->IsHeader())
 		{
-			mcPragmaOnce.Put(mcSources.GetCurrentFile());
+			mcIncludes.SetOnce(mcSources.GetCurrentFile());
 			if (masRecorders.NumElements() > 0)
 			{
 				NoteEvent(PPHE_PragmaOnce, mcSources.GetCurrentFile(), NULL);
@@ -2675,7 +2429,7 @@ bool CCPPPreprocessor::ReplaceConditionOperators(CArrayPreprocessedTokens* pacSo
 					return Error(psToken, "Expected a header name after __has_include.");
 				}
 				cName.Init(szName.Text(), (int)szName.Length());
-				FindBestInclude(&cName, bSystem, &pcIncludeFile, &pcHeaderNameMap, eType == PPSO_HasIncludeNext);
+				mcIncludes.Find(&cName, bSystem, eType == PPSO_HasIncludeNext, &mcSources, &pcIncludeFile, &pcHeaderNameMap);
 				szName.Kill();
 				AddNumber(pcIncludeFile ? 1 : 0, psToken, pacDest);
 
@@ -2837,7 +2591,7 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreproces
 	}
 
 	cName.Init(szName.Text(), (int)szName.Length());
-	FindBestInclude(&cName, bSystem, &pcIncludeFile, &pcHeaderNameMap, bNext);
+	mcIncludes.Find(&cName, bSystem, bNext, &mcSources, &pcIncludeFile, &pcHeaderNameMap);
 	if (!pcIncludeFile)
 	{
 		szError.Init("Could not include file ");
@@ -2851,7 +2605,7 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreproces
 	}
 	szName.Kill();
 
-	bOnce = mcPragmaOnce.HasKey(pcIncludeFile);
+	bOnce = mcIncludes.IsOnce(pcIncludeFile);
 	if (masRecorders.NumElements() > 0)
 	{
 		NotePragmaQuery(pcIncludeFile, bOnce);

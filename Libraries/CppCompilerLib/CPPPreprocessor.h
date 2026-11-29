@@ -40,11 +40,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPErrors.h"
 #include "PPHeaderCache.h"
 #include "PPSourceStack.h"
+#include "PPIncludes.h"
 #include "CPPMacroExpander.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 
 
-typedef CArrayTemplatePtr<CHeaderFiles> CArrayHeaderFiles;
 typedef CArrayTemplate<CHeaderFiles> CArrayHeaderNameMap;
 //A header whose output is being kept for the header cache (CPPHeaderCache), as it is preprocessed.  Its output (in
 //the unit's) is in segments: runs of its own, and headers it included that are kept on their own.
@@ -82,9 +82,7 @@ protected:
 	CPPTokenMemory					mcDefineReplacementMemory;
 	CMemoryStackExtended			mcDefineStrings;
 	CSpecialOperatorMap				mcSpecialOperators;
-	CArrayHeaderFiles				mcHeaderNames;
-	CHashMapPrimitiveTemplate<CSourceFile*, bool>	mcPragmaOnce;	//The headers with #pragma once read so far (the value is unused).
-	CHeaderNameMapStack				mcHeadersStack;
+	CPPIncludes						mcIncludes;				//Where #includes are found.
 
 	CChars*							mpszIncludesLog;
 	bool							mbLogIncludes;
@@ -103,7 +101,6 @@ protected:
 	CCPPErrors						mcWarnings;				//#warning's.
 	CPPHeaderCache*					mpcHeaderCache;			//Headers' output kept for all units (SetHeaderCache), NULL for none.
 	CArrayPPRecorders				masRecorders;			//The headers being kept, innermost last.
-	uint64							muiIncludeDirectories;	//The include directories, hashed (0 until a header is included).
 	bool							mbReplaying;			//A kept header is being replayed.
 	size							muiHeaderHits;
 	size							muiHeaderMisses;
@@ -187,7 +184,6 @@ protected:
 	bool				CheckReplacementList(CDefine* pcDefine, SPreprocessorPosition* psPos);
 	bool				ReplaceConditionOperators(CArrayPreprocessedTokens* pacSource, CArrayPreprocessedTokens* pacDest);
 	bool				GetIncludeName(CArrayPreprocessedTokens* pacTokens, size* piIndex, CChars* pszName, bool* pbSystem);
-	void				FindBestInclude(CExternalString* pcInclude, bool bSystemFile, CHeaderFile** ppcCFile, CHeaderFiles** ppcHeaderNameMap, bool bNext);
 
 	void				LogInclude(CSourceFile* pcFile, size uiDepth);
 	void				TranslationUnitLogging(CTranslationUnit* pcFile);
@@ -208,7 +204,6 @@ protected:
 	//The header cache.  PreprocessorHeaderCache.cpp
 	bool				CanUseHeaderCache(void);
 	uint64				HeaderContext(void);
-	uint64				DirectoriesHash(CSourceFile* pcFile, uint64 uiIncluding);
 	bool				ReplayCachedHeader(CHeaderFile* pcFile, CHeaderFiles* pcHeaderNameMap);
 	bool				CachedHeaderMatches(SPPCachedHeader* psHeader);
 	void				ReplayHeader(SPPCachedHeader* psHeader);
@@ -228,7 +223,6 @@ protected:
 };
 
 
-bool CollapseIncludePath(CChars* pszPath);
 
 
 #endif //__PREPROCESSOR_H__

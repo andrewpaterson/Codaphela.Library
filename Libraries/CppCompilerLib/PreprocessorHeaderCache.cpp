@@ -73,40 +73,10 @@ bool CCPPPreprocessor::CanUseHeaderCache(void)
 //////////////////////////////////////////////////////////////////////////
 uint64 CCPPPreprocessor::HeaderContext(void)
 {
-	size		i;
-	uint64		uiHash;
 	SPPSource*	psSource;
 
-	if (muiIncludeDirectories == 0)
-	{
-		uiHash = FNV_HASH64_START;
-		for (i = 0; i < mcHeaderNames.NumElements(); i++)
-		{
-			uiHash = FNVMix64(uiHash, (uint64)(size)*mcHeaderNames.Get(i));
-		}
-		muiIncludeDirectories = (uiHash == 0) ? 1 : uiHash;
-	}
 	psSource = mcSources.GetCurrentFileSource();
-	return FNVMix64(muiIncludeDirectories, psSource ? psSource->uiDirectories : 0);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pcFile's directory hashed after uiIncluding (the directories of the files
-// including it).
-//
-//////////////////////////////////////////////////////////////////////////
-uint64 CCPPPreprocessor::DirectoriesHash(CSourceFile* pcFile, uint64 uiIncluding)
-{
-	CChars	szPath;
-	uint64	uiHash;
-
-	pcFile->Path(&szPath);
-	szPath.Replace('\\', '/');
-	uiHash = CNameSet::Hash(szPath.Text(), szPath.Length());
-	szPath.Kill();
-	return FNVMix64(uiIncluding, uiHash);
+	return FNVMix64(mcIncludes.DirectoriesKey(), psSource ? psSource->uiDirectories : 0);
 }
 
 
@@ -196,7 +166,7 @@ bool CCPPPreprocessor::CachedHeaderMatches(SPPCachedHeader* psHeader)
 	for (i = 0; i < psHeader->asPragmaQueries.NumElements(); i++)
 	{
 		psPragma = psHeader->asPragmaQueries.Get(i);
-		if (mcPragmaOnce.HasKey(psPragma->pcFile) != psPragma->bOnce)
+		if (mcIncludes.IsOnce(psPragma->pcFile) != psPragma->bOnce)
 		{
 			return false;
 		}
@@ -277,7 +247,7 @@ void CCPPPreprocessor::ReplayEvent(SPPHeaderEvent* psEvent)
 
 	if (psEvent->eType == PPHE_PragmaOnce)
 	{
-		mcPragmaOnce.Put(psEvent->pcFile);
+		mcIncludes.SetOnce(psEvent->pcFile);
 		return;
 	}
 
