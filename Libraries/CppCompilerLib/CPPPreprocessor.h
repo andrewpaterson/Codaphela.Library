@@ -31,7 +31,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PPText.h"
 #include "PPTextWithSource.h"
 #include "PPHashes.h"
-#include "PPReplacement.h"
 #include "Library.h"
 #include "TranslationUnit.h"
 #include "HeaderFiles.h"
@@ -257,7 +256,6 @@ protected:
 	char*				GetFileName(void) const;
 	char*				GetErrorFileName(void) const;
 	char*				ErrorFileName(CSourceFile* pcFile) const;
-	CPPToken*			DuplicatePPToken(CPPToken* pcSource);
 	CPPTokenMemory*		GetTokenMemory(void);
 	void				EmitToken(SPreprocessedToken* psToken);
 	char*				AddString(const char* szText, size uiLength);

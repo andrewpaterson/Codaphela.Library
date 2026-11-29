@@ -897,9 +897,6 @@
     <ClCompile Include="PPHashes.cpp">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClCompile>
-    <ClCompile Include="PPReplacement.cpp">
-      <Filter>Source\Preprocessor\Tokens</Filter>
-    </ClCompile>
     <ClCompile Include="PPToken.cpp">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClCompile>
@@ -916,9 +913,6 @@
       <Filter>Source\Preprocessor\Tokens\Holders</Filter>
     </ClCompile>
     <ClCompile Include="PPDirective.cpp">
-      <Filter>Source\Preprocessor\Tokens\Holders</Filter>
-    </ClCompile>
-    <ClCompile Include="PPTokenReplacementsHolder.cpp">
       <Filter>Source\Preprocessor\Tokens\Holders</Filter>
     </ClCompile>
     <ClCompile Include="PPLine.cpp">
@@ -1808,9 +1802,6 @@
     <ClInclude Include="PPHashes.h">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClInclude>
-    <ClInclude Include="PPReplacement.h">
-      <Filter>Source\Preprocessor\Tokens</Filter>
-    </ClInclude>
     <ClInclude Include="PPToken.h">
       <Filter>Source\Preprocessor\Tokens</Filter>
     </ClInclude>
@@ -1827,9 +1818,6 @@
       <Filter>Source\Preprocessor\Tokens\Holders</Filter>
     </ClInclude>
     <ClInclude Include="PPDirective.h">
-      <Filter>Source\Preprocessor\Tokens\Holders</Filter>
-    </ClInclude>
-    <ClInclude Include="PPTokenReplacementsHolder.h">
       <Filter>Source\Preprocessor\Tokens\Holders</Filter>
     </ClInclude>
     <ClInclude Include="PPLine.h">

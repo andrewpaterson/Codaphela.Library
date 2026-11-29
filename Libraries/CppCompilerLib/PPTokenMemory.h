@@ -22,12 +22,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __P_P_TOKENS_H__
 #include "BaseLib/MemoryStackExtended.h"
 #include "PPBlock.h"
-#include "PPReplacement.h"
 #include "PPWhiteSpace.h"
 #include "PPHashes.h"
 #include "PPText.h"
 #include "PPTextWithSource.h"
-#include "PPTokenReplacementsHolder.h"
 #include "PPDirective.h"
 #include "PPConditional.h"
 #include "PPInclude.h"

@@ -52,11 +52,9 @@ public:
 	virtual bool			IsDirective(void) const;
 	virtual bool			IsText(void) const;
 	virtual bool			IsWhitespace(void) const;
-	virtual bool			IsReplacement(void) const;
 	virtual bool			IsHash(void) const;
 	virtual bool			IsTokenListHolder(void) const;
 	virtual bool			IsLine(void) const;
-	virtual bool			IsTokenReplacementsHolder(void) const;
 	virtual bool			IsFile(void) const;
 	virtual bool			IsBlock(void) const;
 	virtual bool			IsUnknown(void) const;

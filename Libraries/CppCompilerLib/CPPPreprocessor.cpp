@@ -2064,19 +2064,6 @@ void CCPPPreprocessor::TranslationUnitLogging(CTranslationUnit* pcFile)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-CPPToken* CCPPPreprocessor::DuplicatePPToken(CPPToken* pcSource)
-{
-	CPPTokenMemory*		pcTokenMemory;
-
-	pcTokenMemory = GetTokenMemory();
-	return ::DuplicatePPToken(pcSource, pcTokenMemory);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::Next(SPreprocessedToken* psToken)
 {
 	CDefine*						pcDefine;

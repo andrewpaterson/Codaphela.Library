@@ -22,11 +22,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PPDirective.h"
 #include "PPLine.h"
 #include "PPWhiteSpace.h"
-#include "PPReplacement.h"
 #include "PPText.h"
 #include "PPTextWithSource.h"
 #include "PPHashes.h"
-#include "PPTokenReplacementsHolder.h"
 #include "PPBlock.h"
 #include "BaseLib/ErrorHandler.h"
 
@@ -63,10 +61,6 @@ CPPToken* DuplicatePPToken(CPPToken* pcSource, CPPTokenMemory* pcTokens)
 	{
 		return DuplicateTypedPPToken<CPPWhitespace>(pcSource, pcTokens);
 	}
-	else if (pcSource->IsReplacement())
-	{
-		return DuplicateTypedPPToken<CPPReplacement>(pcSource, pcTokens);
-	}
 	else if (pcSource->IsText())
 	{
 		if (((CPPText*)pcSource)->HasSource())
@@ -89,10 +83,6 @@ CPPToken* DuplicatePPToken(CPPToken* pcSource, CPPTokenMemory* pcTokens)
 	else if (pcSource->IsBlock())
 	{
 		return DuplicateTypedPPToken<CPPBlock>(pcSource, pcTokens);
-	}
-	else if (pcSource->IsTokenReplacementsHolder())
-	{
-		return DuplicateTypedPPToken<CPPTokenReplacementsHolder>(pcSource, pcTokens);
 	}
 	else
 	{
