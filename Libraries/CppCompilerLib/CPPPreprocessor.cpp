@@ -1834,7 +1834,27 @@ void CCPPPreprocessor::LogDumping(bool bDumpLogs)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashError(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser, bool bWarning)
+bool CCPPPreprocessor::ProcessHashError(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+{
+	return ProcessMessage(pcDirective, pcParser, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPreprocessor::ProcessHashWarning(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+{
+	return ProcessMessage(pcDirective, pcParser, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPreprocessor::ProcessMessage(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser, bool bWarning)
 {
 	CChars					szMessage;
 	CPPToken*				pcToken;
@@ -1867,7 +1887,7 @@ bool CCPPPreprocessor::ProcessHashError(CPPDirective* pcDirective, CPreprocessor
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashPragma(CPreprocessorTokenParser* pcParser)
+bool CCPPPreprocessor::ProcessHashPragma(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
 {
 	bool			bResult;
 
@@ -2012,7 +2032,7 @@ void CCPPPreprocessor::EmitPragmaPack(CPreprocessorTokenParser* pcParser)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashUnknown(CPPDirective* pcDirective)
+bool CCPPPreprocessor::ProcessHashUnknown(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
 {
 	CChars					szError;
 	SPreprocessorPosition	sPos;
@@ -3278,9 +3298,41 @@ CPPTokenMemory* CCPPPreprocessor::GetTokenMemory(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
+CCPPPreprocessor::DirectiveHandler CCPPPreprocessor::GetDirectiveHandler(EPreprocessorDirective eType)
+{
+	//In EPreprocessorDirective's order: the conditionals (ProcessConditional) and the null directive have none.
+	static const DirectiveHandler	gapfnHandlers[PPD_nomore] =
+	{
+		NULL,										//PPD_ifdef
+		NULL,										//PPD_ifndef
+		NULL,										//PPD_endif
+		NULL,										//PPD_else
+		NULL,										//PPD_if
+		NULL,										//PPD_elif
+		&CCPPPreprocessor::ProcessHashDefine,		//PPD_define
+		&CCPPPreprocessor::ProcessHashInclude,		//PPD_include
+		&CCPPPreprocessor::ProcessHashUndef,		//PPD_undef
+		&CCPPPreprocessor::ProcessHashError,		//PPD_error
+		&CCPPPreprocessor::ProcessHashPragma,		//PPD_pragma
+		&CCPPPreprocessor::ProcessHashIncludeNext,	//PPD_include_next
+		&CCPPPreprocessor::ProcessHashWarning,		//PPD_warning
+		&CCPPPreprocessor::ProcessHashLine,			//PPD_line
+		NULL,										//PPD_null
+		&CCPPPreprocessor::ProcessHashUnknown,		//PPD_unknown
+	};
+
+	return (eType < PPD_nomore) ? gapfnHandlers[eType] : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::ProcessDirective(CPPDirective* pcDirective)
 {
 	CPreprocessorTokenParser	cParser;
+	DirectiveHandler			pfnHandler;
 	bool						bResult;
 	bool						bParsing;
 
@@ -3303,40 +3355,13 @@ bool CCPPPreprocessor::ProcessDirective(CPPDirective* pcDirective)
 	}
 	mpcOutput->AddDirectiveLine(mpcCurrentFile, pcDirective->Line(), true);
 
-	bResult = true;
+	pfnHandler = GetDirectiveHandler(pcDirective->GetType());
+	if (pfnHandler == NULL)
+	{
+		return true;
+	}
 	cParser.Init(pcDirective);
-	if (pcDirective->Is(PPD_define))
-	{
-		bResult = ProcessHashDefine(pcDirective, &cParser);
-	}
-	else if (pcDirective->Is(PPD_undef))
-	{
-		bResult = ProcessHashUndef(pcDirective, &cParser);
-	}
-	else if (pcDirective->Is(PPD_include))
-	{
-		bResult = ProcessHashInclude(pcDirective, false);
-	}
-	else if (pcDirective->Is(PPD_include_next))
-	{
-		bResult = ProcessHashInclude(pcDirective, true);
-	}
-	else if (pcDirective->Is(PPD_error) || pcDirective->Is(PPD_warning))
-	{
-		bResult = ProcessHashError(pcDirective, &cParser, pcDirective->Is(PPD_warning));
-	}
-	else if (pcDirective->Is(PPD_pragma))
-	{
-		bResult = ProcessHashPragma(&cParser);
-	}
-	else if (pcDirective->Is(PPD_line))
-	{
-		bResult = ProcessHashLine(pcDirective, &cParser);
-	}
-	else if (pcDirective->Is(PPD_unknown))
-	{
-		bResult = ProcessHashUnknown(pcDirective);
-	}
+	bResult = (this->*pfnHandler)(pcDirective, &cParser);
 	cParser.Kill();
 	return bResult;
 }
@@ -3913,7 +3938,27 @@ bool CCPPPreprocessor::GetIncludeName(CArrayPreprocessedTokens* pacTokens, size*
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::ProcessHashInclude(CPPDirective* pcDirective, bool bNext)
+bool CCPPPreprocessor::ProcessHashInclude(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+{
+	return ProcessInclude(pcDirective, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPreprocessor::ProcessHashIncludeNext(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser)
+{
+	return ProcessInclude(pcDirective, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, bool bNext)
 {
 	CArrayPreprocessedTokens	acRaw;
 	CArrayPreprocessedTokens	acExpanded;

@@ -61,6 +61,7 @@ public:
 	char*	Print(CChars* psz);
 	void	Copy(CPPToken* pcSource, CPPTokenMemory* pcTokens);
 	bool	Is(EPreprocessorDirective eType);
+	EPreprocessorDirective	GetType(void) const;
 	bool	IsConditional(void) const;
 	bool	NeedsNewLine(void);
 };

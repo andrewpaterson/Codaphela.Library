@@ -229,16 +229,22 @@ protected:
 	size				LiteralBeforeMacro(CPPText* pcLiteral);
 	CPPToken*			ConvertDecorators(CPPTokenList* pcTokens, size* piIndex, CSourceFile* pcFile, uint8 uiFlags, CArrayPreprocessedTokens* pacDest);
 
-	//Directives.
+	//Directives.  Each that isn't a conditional has a handler (DirectiveHandler, by its type).
+	typedef bool		(CCPPPreprocessor::*DirectiveHandler)(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	static DirectiveHandler	GetDirectiveHandler(EPreprocessorDirective eType);
 	bool				ProcessDirective(CPPDirective* pcDirective);
 	bool				ProcessConditional(CPPDirective* pcDirective);
 	bool				ProcessHashDefine(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
 	bool				ProcessHashDefineBracketted(CPreprocessorTokenParser* pcParser, CDefine* pcDefine);
 	bool				ProcessHashUndef(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
-	bool				ProcessHashInclude(CPPDirective* pcDirective, bool bNext);
-	bool				ProcessHashError(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser, bool bWarning);
-	bool				ProcessHashPragma(CPreprocessorTokenParser* pcParser);
-	bool				ProcessHashUnknown(CPPDirective* pcDirective);
+	bool				ProcessHashInclude(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	bool				ProcessHashIncludeNext(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	bool				ProcessInclude(CPPDirective* pcDirective, bool bNext);
+	bool				ProcessHashError(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	bool				ProcessHashWarning(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	bool				ProcessMessage(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser, bool bWarning);
+	bool				ProcessHashPragma(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
+	bool				ProcessHashUnknown(CPPDirective* pcDirective, CPreprocessorTokenParser* pcParser);
 	TRISTATE			EvaluateCondition(CPPDirective* pcDirective);
 	static const char*	AlternativeOperator(const char* szName, size uiLength);
 	bool				CheckReplacementList(CDefine* pcDefine, SPreprocessorPosition* psPos);
