@@ -72,6 +72,7 @@ struct SPPRecorder
 typedef CArrayTemplate<SPPRecorder> CArrayPPRecorders;
 
 
+//Design page: Docs/compiler/design/front-end.md
 class CCPPPreprocessor
 {
 protected:

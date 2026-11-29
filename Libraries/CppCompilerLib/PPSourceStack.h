@@ -73,6 +73,7 @@ typedef CArrayTemplate<SPPSource> CArrayPPSources;
 //What the preprocessor reads from (CCPPPreprocessor): its sources, innermost last, with the file being read and how
 //deeply files are included; the macros being expanded (each a macro source's, not expanded again while it is read);
 //and the tokens read ahead and put back, which are read before any source.
+//Design page: Docs/compiler/design/front-end.md
 class CPPSourceStack
 {
 protected:

@@ -33,6 +33,7 @@ typedef CArrayTemplatePtr<CHeaderFiles> CArrayHeaderFiles;
 
 //Where the preprocessor finds what an #include names (Find): the include directories in their order, the one each
 //header being read was found in (for #include_next), and the headers with #pragma once read.  [cpp.include]
+//Design page: Docs/compiler/design/front-end.md
 class CPPIncludes
 {
 protected:

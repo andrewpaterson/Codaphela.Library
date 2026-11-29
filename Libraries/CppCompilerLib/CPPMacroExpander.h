@@ -36,6 +36,7 @@ class CCPPPreprocessor;
 //substituted, # and ## done, and the result read again from a source of its own, which the stack keeps the macro
 //disabled for while it is read.  [cpp.replace]  The tokens come from the preprocessor (NextRaw), with its directives
 //done; the macros are its, and its errors and output.
+//Design page: Docs/compiler/design/front-end.md
 class CPPMacroExpander
 {
 protected:

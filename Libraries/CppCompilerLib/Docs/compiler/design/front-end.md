@@ -40,6 +40,16 @@ A macro being expanded is disabled while its source is read, and a token that na
 [`CPreprocessorExpression`], with [`intmax_t`] arithmetic and the alternative spellings (`and`, `not`, `bitand`:
 [`CCPPPreprocessor::AlternativeOperator`]).
 
+It is five classes (since 2026-11-29).  [`CPreprocessorLexer`] reads a file into its lines and
+directives, and each line into the tokeniser's tokens, with one place in the text.  [`CPPSourceStack`] is what is read
+from, innermost last: the files, the macros being expanded and their arguments, and the tokens put back.
+[`CPPMacroExpander`] replaces the macros in what is read, through a few functions of the preprocessor's
+([`CCPPPreprocessor::NextRaw`], [`CCPPPreprocessor::GetDefine`], [`CCPPPreprocessor::Error`]) rather than as its
+friend.  [`CPPIncludes`] finds what an `#include` names.  [`CCPPPreprocessor`] keeps the directives, a table of
+handlers by type ([`CCPPPreprocessor::GetDirectiveHandler`]), each given the directive's preprocessed tokens: a
+macro's replacement list is kept as them from its `#define`, the macros touching its literals parted at its first
+expansion.  `#if` is evaluated from its tokens too ([`SPPExpressionToken`]).
+
 Its output keeps what the IDE needs beside the tokens: [`SMacroExpansion`] for each expansion, [`SInactiveRegion`] for
 skipped groups, [`SDirectiveLine`] for directives, and the comments in [`CSourceFile::GetComments`].  The highlighter
 ([`CCPPHighlighter`]) is built from those side tables and the tokens.

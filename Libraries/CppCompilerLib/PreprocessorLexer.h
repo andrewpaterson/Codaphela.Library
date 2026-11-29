@@ -42,6 +42,7 @@ class CPPConditional;
 //Reads a file's text into its lines and directives (TokeniseIntoBlockSets), or a macro's replacement text
 //(TokeniseDefine), and each line into the tokeniser's tokens (TokeniseLine): one lexer, with its place in the text
 //(line, column, the comments it has passed) and the token it is reading.
+//Design page: Docs/compiler/design/front-end.md
 class CPreprocessorLexer
 {
 protected:
