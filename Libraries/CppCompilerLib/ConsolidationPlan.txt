@@ -938,7 +938,11 @@ to compare today's build with.  A new baseline is needed before stage 4 measures
 	5       Done: the checkpoint    9d3684ca3 1ebcd76da cf306ce4d 5d923f2fd a91247def 1018d00d0 0e844a0e3 8c592e37c
 	                                2f958ec73 7bb4745b6 1be9f6d69
 	6       Dropped (the user, 2026-11-14): two steps of it are stage 5's steps 11 and 12
-	7-11    Not started; 7 follows steps 11 and 12
+	7       Done                    60db5a798 to a9bae8b2b (2026-11-14), a41d913a4 to 94ab4a3d3 (2026-11-24)
+	8       Done, as 8a and 8b      8a to 391208a73, 8b to 91ad0ff0e (2026-11-25)
+	9       Done                    to d4b820785 (2026-11-26)
+	10      Little done
+	11      Not started
 	(Commits are named as they were when each row was written: the history has been rebased since, more than once.)
 
 The baseline of 2026-11-14 (68476daf2 with the #include fixes; Release x64, 16 threads, CompilerMeasure.py).
