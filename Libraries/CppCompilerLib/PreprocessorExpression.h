@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __PREPROCESSOR_EXPRESSION_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ErrorTypes.h"
+#include "BaseLib/ArrayTemplate.h"
 
 
 //The value of a #if expression.  C++14 [cpp.cond] evaluates in intmax_t or uintmax_t.
@@ -36,19 +37,36 @@ struct SPPValue
 };
 
 
-//Evaluates the (already macro expanded) text of a #if or #elif.
+//A token of a #if expression as the evaluator reads it: its text (an alternative operator's, "&&" for and), its kind
+//and where it starts, 0 based, in the condition's text as an error shows it (the tokens joined by spaces).
+struct SPPExpressionToken
+{
+	const char*		szText;
+	size			uiLength;
+	uint8			uiKind;
+	size			uiColumn;
+};
+
+
+typedef CArrayTemplate<SPPExpressionToken>	CArrayPPExpressionTokens;
+
+
+//Evaluates the (already macro expanded) tokens of a #if or #elif.  An error says where it is in the condition's text
+//as the tokens joined by spaces: at the start of the token reached, or at the end of a number or character just read.
 class CPreprocessorExpression
 {
 protected:
-	char*		mszPos;
-	char*		mszStart;
+	CArrayPPExpressionTokens*	mpasTokens;
+	size		miToken;		//The next token...
+	bool		mbAfterToken;	//...or the end of the one before it, where a literal just read ends.
+	size		muiTextLength;
 	CChars*		mpszError;
 	bool		mbError;
 
 public:
-	static TRISTATE	Evaluate(char* szText, CChars* pszError);
+	static TRISTATE	Evaluate(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError);
 
-	void		Init(char* szText, CChars* pszError);
+	void		Init(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError);
 	void		Kill(void);
 	TRISTATE	Evaluate(void);
 
@@ -57,12 +75,14 @@ protected:
 	SPPValue	Binary(int iMinPrecedence, bool bEvaluate);
 	SPPValue	Unary(bool bEvaluate);
 	SPPValue	Primary(bool bEvaluate);
-	SPPValue	Number(void);
-	SPPValue	Character(const char* szStart);
-	int			PeekBinaryOperator(int* piLength);
+	SPPValue	Number(SPPExpressionToken* psToken);
+	SPPValue	Character(SPPExpressionToken* psToken);
+	int			PeekBinaryOperator(void);
 	SPPValue	Apply(int iOperator, SPPValue sLeft, SPPValue sRight, bool bEvaluate);
-	bool		GetCharacter(char c);
-	void		SkipWhitespace(void);
+	SPPExpressionToken*	Peek(void);
+	void		Next(void);
+	bool		GetPunctuator(const char* szPunctuator);
+	size		Column(void);
 	SPPValue	Error(const char* szError);
 };
 

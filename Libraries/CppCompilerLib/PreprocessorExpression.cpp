@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/StringHelper.h"
 #include "LiteralHelper.h"
 #include "CPPNameCharacters.h"
+#include "PreprocessedTokens.h"
 #include "PreprocessorExpression.h"
 
 
@@ -87,12 +88,12 @@ int64 SPPValue::Signed(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CPreprocessorExpression::Evaluate(char* szText, CChars* pszError)
+TRISTATE CPreprocessorExpression::Evaluate(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError)
 {
 	CPreprocessorExpression		cExpression;
 	TRISTATE					tResult;
 
-	cExpression.Init(szText, pszError);
+	cExpression.Init(pasTokens, uiTextLength, pszError);
 	tResult = cExpression.Evaluate();
 	cExpression.Kill();
 	return tResult;
@@ -103,10 +104,12 @@ TRISTATE CPreprocessorExpression::Evaluate(char* szText, CChars* pszError)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CPreprocessorExpression::Init(char* szText, CChars* pszError)
+void CPreprocessorExpression::Init(CArrayPPExpressionTokens* pasTokens, size uiTextLength, CChars* pszError)
 {
-	mszStart = szText;
-	mszPos = szText;
+	mpasTokens = pasTokens;
+	miToken = 0;
+	mbAfterToken = false;
+	muiTextLength = uiTextLength;
 	mpszError = pszError;
 	mbError = false;
 }
@@ -118,8 +121,7 @@ void CPreprocessorExpression::Init(char* szText, CChars* pszError)
 //////////////////////////////////////////////////////////////////////////
 void CPreprocessorExpression::Kill(void)
 {
-	mszStart = NULL;
-	mszPos = NULL;
+	mpasTokens = NULL;
 	mpszError = NULL;
 }
 
@@ -132,26 +134,21 @@ TRISTATE CPreprocessorExpression::Evaluate(void)
 {
 	SPPValue	sValue;
 
-	SkipWhitespace();
-	if (*mszPos == '\0')
+	if (Peek() == NULL)
 	{
 		Error("Expected an expression");
 		return TRIERROR;
 	}
-
 	sValue = Conditional(true);
 	if (mbError)
 	{
 		return TRIERROR;
 	}
-
-	SkipWhitespace();
-	if (*mszPos != '\0')
+	if (Peek() != NULL)
 	{
 		Error("Unexpected text");
 		return TRIERROR;
 	}
-
 	return sValue.IsTrue() ? TRITRUE : TRIFALSE;
 }
 
@@ -173,7 +170,7 @@ SPPValue CPreprocessorExpression::Conditional(bool bEvaluate)
 		return sCondition;
 	}
 
-	if (!GetCharacter('?'))
+	if (!GetPunctuator("?"))
 	{
 		return sCondition;
 	}
@@ -184,7 +181,7 @@ SPPValue CPreprocessorExpression::Conditional(bool bEvaluate)
 		return sTrue;
 	}
 
-	if (!GetCharacter(':'))
+	if (!GetPunctuator(":"))
 	{
 		return Error("Expected ':'");
 	}
@@ -211,7 +208,6 @@ SPPValue CPreprocessorExpression::Binary(int iMinPrecedence, bool bEvaluate)
 	SPPValue	sLeft;
 	SPPValue	sRight;
 	int			iOperator;
-	int			iLength;
 	int			iPrecedence;
 	bool		bEvaluateRight;
 
@@ -223,7 +219,7 @@ SPPValue CPreprocessorExpression::Binary(int iMinPrecedence, bool bEvaluate)
 
 	for (;;)
 	{
-		iOperator = PeekBinaryOperator(&iLength);
+		iOperator = PeekBinaryOperator();
 		if (iOperator == PPO_None)
 		{
 			return sLeft;
@@ -234,7 +230,7 @@ SPPValue CPreprocessorExpression::Binary(int iMinPrecedence, bool bEvaluate)
 		{
 			return sLeft;
 		}
-		mszPos += iLength;
+		Next();
 
 		//&& and || do not evaluate their right operand when the left decides the result.
 		bEvaluateRight = bEvaluate;
@@ -399,29 +395,26 @@ SPPValue CPreprocessorExpression::Unary(bool bEvaluate)
 {
 	SPPValue	sValue;
 
-	SkipWhitespace();
-	if (GetCharacter('!'))
+	if (GetPunctuator("!"))
 	{
 		sValue = Unary(bEvaluate);
 		sValue.Init(!sValue.IsTrue(), false);
 		return sValue;
 	}
-	else if (GetCharacter('~'))
+	else if (GetPunctuator("~"))
 	{
 		sValue = Unary(bEvaluate);
 		sValue.ulliValue = ~sValue.ulliValue;
 		return sValue;
 	}
-	else if ((mszPos[0] == '-') && (mszPos[1] != '-'))
+	else if (GetPunctuator("-"))
 	{
-		mszPos++;
 		sValue = Unary(bEvaluate);
 		sValue.ulliValue = (uint64)0 - sValue.ulliValue;
 		return sValue;
 	}
-	else if ((mszPos[0] == '+') && (mszPos[1] != '+'))
+	else if (GetPunctuator("+"))
 	{
-		mszPos++;
 		return Unary(bEvaluate);
 	}
 	return Primary(bEvaluate);
@@ -434,52 +427,44 @@ SPPValue CPreprocessorExpression::Unary(bool bEvaluate)
 //////////////////////////////////////////////////////////////////////////
 SPPValue CPreprocessorExpression::Primary(bool bEvaluate)
 {
-	SPPValue	sValue;
-	char*		szIdentifier;
-	size		iLength;
+	SPPValue			sValue;
+	SPPExpressionToken*	psToken;
+	char				c;
 
-	SkipWhitespace();
-	if (GetCharacter('('))
+	if (GetPunctuator("("))
 	{
 		sValue = Conditional(bEvaluate);
 		if (mbError)
 		{
 			return sValue;
 		}
-		if (!GetCharacter(')'))
+		if (!GetPunctuator(")"))
 		{
 			return Error("Expected ')'");
 		}
 		return sValue;
 	}
 
-	if (((*mszPos >= '0') && (*mszPos <= '9')) || ((*mszPos == '.') && (mszPos[1] >= '0') && (mszPos[1] <= '9')))
+	psToken = Peek();
+	if (psToken == NULL)
 	{
-		return Number();
+		return Error("Expected a value");
 	}
-
-	if (*mszPos == '\'')
+	c = psToken->szText[0];
+	if (((c >= '0') && (c <= '9')) || ((c == '.') && (psToken->uiLength > 1) && (psToken->szText[1] >= '0') && (psToken->szText[1] <= '9')))
 	{
-		return Character(mszPos);
+		return Number(psToken);
 	}
-
-	if (IsCPPNameCharacter(*mszPos))
+	//A character literal, with its prefix (L, u, U or u8) if it has one.
+	if ((c == '\'') || (psToken->uiKind == PTK_Character))
 	{
-		szIdentifier = mszPos;
-		while (IsCPPNameCharacter(*mszPos))
-		{
-			mszPos++;
-		}
-		iLength = mszPos - szIdentifier;
-
-		//Character literal prefixes.
-		if ((*mszPos == '\'') && (((iLength == 1) && ((*szIdentifier == 'L') || (*szIdentifier == 'u') || (*szIdentifier == 'U'))) || ((iLength == 2) && (szIdentifier[0] == 'u') && (szIdentifier[1] == '8'))))
-		{
-			return Character(szIdentifier);
-		}
-
+		return Character(psToken);
+	}
+	if (IsCPPNameCharacter(c))
+	{
 		//Identifiers left after macro expansion are 0, except for true and false.
-		if ((iLength == 4) && (memcmp(szIdentifier, "true", 4) == 0))
+		Next();
+		if ((psToken->uiLength == 4) && (memcmp(psToken->szText, "true", 4) == 0))
 		{
 			sValue.Init(1, false);
 		}
@@ -489,7 +474,6 @@ SPPValue CPreprocessorExpression::Primary(bool bEvaluate)
 		}
 		return sValue;
 	}
-
 	return Error("Expected a value");
 }
 
@@ -498,36 +482,15 @@ SPPValue CPreprocessorExpression::Primary(bool bEvaluate)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SPPValue CPreprocessorExpression::Number(void)
+SPPValue CPreprocessorExpression::Number(SPPExpressionToken* psToken)
 {
-	SPPValue			sValue;
-	SNumberLiteral		sLiteral;
+	SPPValue				sValue;
+	SNumberLiteral			sLiteral;
 	ENumberLiteralResult	eResult;
-	char*				szStart;
-	char				c;
-	bool				bHex;
 
-	//The pp-number's extent: a sign belongs to it after e (not in hex) or p.  [lex.ppnumber]
-	szStart = mszPos;
-	bHex = (mszPos[0] == '0') && ((mszPos[1] == 'x') || (mszPos[1] == 'X'));
-	for (;;)
-	{
-		c = *mszPos;
-		if (IsCPPNameCharacter(c) || (c == '.') || (c == '\''))
-		{
-			mszPos++;
-		}
-		else if (((c == '+') || (c == '-')) && (((!bHex) && ((mszPos[-1] == 'e') || (mszPos[-1] == 'E'))) || (bHex && ((mszPos[-1] == 'p') || (mszPos[-1] == 'P')))))
-		{
-			mszPos++;
-		}
-		else
-		{
-			break;
-		}
-	}
-
-	eResult = ParseNumberLiteral(szStart, mszPos - szStart, &sLiteral);
+	//The token is the pp-number.  [lex.ppnumber]
+	Next();
+	eResult = ParseNumberLiteral(psToken->szText, psToken->uiLength, &sLiteral);
 	if (NumberLiteralError(eResult))
 	{
 		return Error(NumberLiteralError(eResult));
@@ -540,7 +503,6 @@ SPPValue CPreprocessorExpression::Number(void)
 	{
 		return Error("User-defined literal in a preprocessor expression");
 	}
-
 	//A literal too large for intmax_t is uintmax_t.
 	sValue.Init(sLiteral.ulliValue, sLiteral.bUnsigned || (sLiteral.ulliValue > 0x7FFFFFFFFFFFFFFFULL));
 	return sValue;
@@ -551,7 +513,7 @@ SPPValue CPreprocessorExpression::Number(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-SPPValue CPreprocessorExpression::Character(const char* szStart)
+SPPValue CPreprocessorExpression::Character(SPPExpressionToken* psToken)
 {
 	SPPValue			sValue;
 	SCharacterLiteral	sLiteral;
@@ -559,12 +521,12 @@ SPPValue CPreprocessorExpression::Character(const char* szStart)
 	int64				lliValue;
 
 	//The value it has in code (ParseCharacterLiteral and CharacterLiteralValue, which the tokeniser uses too).
-	szError = CharacterLiteralError(ParseCharacterLiteral(szStart, StrLen(szStart), &sLiteral));
+	szError = CharacterLiteralError(ParseCharacterLiteral(psToken->szText, psToken->uiLength, &sLiteral));
 	if (szError)
 	{
 		return Error(szError);
 	}
-	mszPos = (char*)szStart + sLiteral.uiLength;
+	Next();
 	lliValue = CharacterLiteralValue(&sLiteral);
 	sValue.Init((uint64)lliValue, false);
 	return sValue;
@@ -575,42 +537,24 @@ SPPValue CPreprocessorExpression::Character(const char* szStart)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-int CPreprocessorExpression::PeekBinaryOperator(int* piLength)
+int CPreprocessorExpression::PeekBinaryOperator(void)
 {
-	char	c;
-	char	c1;
+	//Indexed by EPPOperator.
+	static const char*	gaszOperators[] = { NULL, "*", "/", "%", "+", "-", "<<", ">>", "<", "<=", ">", ">=", "==", "!=", "&", "^", "|", "&&", "||" };
+	SPPExpressionToken*	psToken;
+	int					i;
 
-	SkipWhitespace();
-	c = mszPos[0];
-	if (c == '\0')
+	psToken = Peek();
+	if ((psToken == NULL) || (psToken->uiKind != PTK_Punctuator))
 	{
 		return PPO_None;
 	}
-	c1 = mszPos[1];
-
-	*piLength = 2;
-	if ((c == '<') && (c1 == '<'))	return PPO_ShiftLeft;
-	if ((c == '>') && (c1 == '>'))	return PPO_ShiftRight;
-	if ((c == '<') && (c1 == '='))	return PPO_LessEqual;
-	if ((c == '>') && (c1 == '='))	return PPO_GreaterEqual;
-	if ((c == '=') && (c1 == '='))	return PPO_Equal;
-	if ((c == '!') && (c1 == '='))	return PPO_NotEqual;
-	if ((c == '&') && (c1 == '&'))	return PPO_LogicalAnd;
-	if ((c == '|') && (c1 == '|'))	return PPO_LogicalOr;
-
-	*piLength = 1;
-	switch (c)
+	for (i = PPO_Multiply; i <= PPO_LogicalOr; i++)
 	{
-	case '*':	return PPO_Multiply;
-	case '/':	return PPO_Divide;
-	case '%':	return PPO_Remainder;
-	case '+':	return PPO_Add;
-	case '-':	return PPO_Subtract;
-	case '<':	return PPO_Less;
-	case '>':	return PPO_Greater;
-	case '&':	return PPO_BitAnd;
-	case '^':	return PPO_BitXor;
-	case '|':	return PPO_BitOr;
+		if ((StrLen(gaszOperators[i]) == psToken->uiLength) && (memcmp(gaszOperators[i], psToken->szText, psToken->uiLength) == 0))
+		{
+			return i;
+		}
 	}
 	return PPO_None;
 }
@@ -620,12 +564,36 @@ int CPreprocessorExpression::PeekBinaryOperator(int* piLength)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CPreprocessorExpression::GetCharacter(char c)
+SPPExpressionToken* CPreprocessorExpression::Peek(void)
 {
-	SkipWhitespace();
-	if (*mszPos == c)
+	mbAfterToken = false;
+	return mpasTokens->SafeGet(miToken);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+void CPreprocessorExpression::Next(void)
+{
+	miToken++;
+	mbAfterToken = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+bool CPreprocessorExpression::GetPunctuator(const char* szPunctuator)
+{
+	SPPExpressionToken*	psToken;
+
+	psToken = Peek();
+	if ((psToken != NULL) && (psToken->uiKind == PTK_Punctuator) && (StrLen(szPunctuator) == psToken->uiLength) && (memcmp(szPunctuator, psToken->szText, psToken->uiLength) == 0))
 	{
-		mszPos++;
+		Next();
 		return true;
 	}
 	return false;
@@ -636,12 +604,18 @@ bool CPreprocessorExpression::GetCharacter(char c)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CPreprocessorExpression::SkipWhitespace(void)
+size CPreprocessorExpression::Column(void)
 {
-	while ((*mszPos == ' ') || (*mszPos == '\t') || (*mszPos == '\r') || (*mszPos == '\n'))
+	SPPExpressionToken*	psToken;
+
+	//0 based, as the tokens' columns are.
+	if (mbAfterToken)
 	{
-		mszPos++;
+		psToken = mpasTokens->Get(miToken - 1);
+		return psToken->uiColumn + psToken->uiLength;
 	}
+	psToken = mpasTokens->SafeGet(miToken);
+	return psToken ? psToken->uiColumn : muiTextLength;
 }
 
 
@@ -658,7 +632,7 @@ SPPValue CPreprocessorExpression::Error(const char* szError)
 		mbError = true;
 		mpszError->Append(szError);
 		mpszError->Append(" at column ");
-		mpszError->Append((int)(mszPos - mszStart) + 1);
+		mpszError->Append((int)Column() + 1);
 		mpszError->Append(".");
 	}
 	sValue.Init(0, false);

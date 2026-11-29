@@ -2052,16 +2052,6 @@ bool CCPPPreprocessor::ProcessHashUnknown(CPPDirective* pcDirective, CPreprocess
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-TRISTATE CCPPPreprocessor::EvaluateEquation(char* szText, CChars* szCalculatorError)
-{
-	return CPreprocessorExpression::Evaluate(szText, szCalculatorError);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 void CCPPPreprocessor::AddConfigDefines(CConfig* pcConfig)
 {
 	size		i;
@@ -3595,11 +3585,15 @@ TRISTATE CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
 	CArrayPreprocessedTokens	acReplaced;
 	CArrayPreprocessedTokens	acExpanded;
 	CArrayPreprocessedTokens	acFinal;
+	CArrayPPExpressionTokens	asExpression;
+	SPPExpressionToken*			psExpression;
+	SPreprocessedToken*			psToken;
 	CChars						sz;
 	CChars						szCalculatorError;
 	CChars						szError;
 	TRISTATE					tResult;
 	size						i;
+	size						uiColumn;
 	SPreprocessorPosition		sPos;
 	bool						bResult;
 	const char*					szAlternative;
@@ -3634,29 +3628,46 @@ TRISTATE CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
 		return TRIERROR;
 	}
 
-	sz.Init();
+	//Each token where it is in the condition's text, the tokens joined by spaces, for where an error is.
+	asExpression.Init();
+	uiColumn = 0;
 	for (i = 0; i < acFinal.NumElements(); i++)
 	{
-		if (i > 0)
-		{
-			sz.Append(' ');
-		}
+		psToken = acFinal.Get(i);
+		psExpression = asExpression.Add();
+		psExpression->uiColumn = uiColumn;
 		//and, or, not and the rest are the operators they stand for, not names (which would be 0).  [lex.digraph]
-		szAlternative = acFinal.Get(i)->IsIdentifier() ? AlternativeOperator(acFinal.Get(i)->szText, acFinal.Get(i)->uiLength) : NULL;
+		szAlternative = psToken->IsIdentifier() ? AlternativeOperator(psToken->szText, psToken->uiLength) : NULL;
 		if (szAlternative)
 		{
-			sz.Append(szAlternative);
+			psExpression->szText = szAlternative;
+			psExpression->uiLength = StrLen(szAlternative);
+			psExpression->uiKind = PTK_Punctuator;
 		}
 		else
 		{
-			acFinal.Get(i)->Append(&sz);
+			psExpression->szText = psToken->szText;
+			psExpression->uiLength = psToken->uiLength;
+			psExpression->uiKind = psToken->uiKind;
 		}
+		uiColumn += psExpression->uiLength + 1;
 	}
 
 	szCalculatorError.Init();
-	tResult = EvaluateEquation(sz.Text(), &szCalculatorError);
+	tResult = CPreprocessorExpression::Evaluate(&asExpression, (uiColumn > 0) ? uiColumn - 1 : 0, &szCalculatorError);
 	if (tResult == TRIERROR)
 	{
+		//The condition's text only for the error.
+		sz.Init();
+		for (i = 0; i < asExpression.NumElements(); i++)
+		{
+			psExpression = asExpression.Get(i);
+			if (i > 0)
+			{
+				sz.Append(' ');
+			}
+			sz.Append(psExpression->szText, psExpression->uiLength);
+		}
 		MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
 		szError.Init("Cannot evaluate \"");
 		szError.Append(sz);
@@ -3664,10 +3675,11 @@ TRISTATE CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
 		szError.Append(szCalculatorError);
 		Error(&sPos, szError.Text());
 		szError.Kill();
+		sz.Kill();
 	}
 
 	szCalculatorError.Kill();
-	sz.Kill();
+	asExpression.Kill();
 	acRaw.Kill();
 	acReplaced.Kill();
 	acExpanded.Kill();
