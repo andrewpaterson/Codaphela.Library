@@ -57,8 +57,9 @@ public:
 //each row, dividers with a title between groups of rows, and the buttons along the bottom on the right.  OK is the
 //default button, enter clicks it; escape clicks Cancel.
 //
-//A dialog that isn't a form of rows sets a body instead, which fills the dialog above the buttons, and is shown at a
-//size of its own.
+//The rows are a CForm, which the Add functions add to; GetForm gives it for what they don't do (a line of text, a second
+//pair on a row).  A dialog that isn't a form of rows sets a body instead, which takes the form's place above the
+//buttons, and is shown at a size of its own.
 //
 //OK can have another caption, like a file chooser's Open, and an approver, but it still closes the dialog as OK.
 //Cancel can have another caption or none, and an extra button can go before OK; they close the dialog as their
@@ -77,18 +78,18 @@ protected:
 	Ptr<CWindow>			mpOwner;
 	Ptr<CWindow>			mpDialog;
 	Ptr<CDialogTick>		mpTick;
-	Ptr<CGridContainer>		mpForm;
-	Ptr<CComponent>			mpBody;  //The form's only component (SetBody), NULL for a form of rows.
+	Ptr<CGridContainer>		mpLayout;  //The form (or the body) at the top and the buttons at the bottom.
+	Ptr<CForm>				mpForm;  //The dialog's rows.
+	Ptr<CComponent>			mpBody;  //In the form's place (SetBody), NULL for a form of rows.
 	Ptr<CButtonBar>			mpButtons;
 	Ptr<CButton>			mpOK;
 	Ptr<CButton>			mpCancel;
 	Ptr<CButton>			mpExtra;  //Like Save Defaults, NULL if there isn't one.
 	bool					mbOK;  //OK is shown (SetOKCaption).
 	bool					mbCancel;  //Cancel is shown (SetCancelCaption).
-	Ptr<CComponent>			mpFirstEditor;  //Has focus when the dialog opens.
+	Ptr<CComponent>			mpFirstEditor;  //Has focus when the dialog opens, NULL for the form's first editor.
 	SMemberCall				msApprover;  //Asked whether OK may close the dialog, not set if OK always closes it.
 	CChars					mszClicked;
-	int32					miRows;
 
 public:
 	void				Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle);
@@ -126,12 +127,12 @@ public:
 	Ptr<CWindow>		GetWindow(void) const;
 	void				SetOwner(Ptr<CWindow> pOwner);
 	SDialogLook*		GetLook(void) const;
+	Ptr<CForm>			GetForm(void) const;
 
 	void				OKClicked(void);
 	void				CloseClicked(CButton* pcButton);
 
 protected:
-	void				AddRow(const char* szLabel, Ptr<CComponent> pEditor);
 	void				RemoveFromButton(Ptr<CButton> pButton);
 	void				ArrangeButtons(void);
 	void				SizeButton(Ptr<CButton> pButton);

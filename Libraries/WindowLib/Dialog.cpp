@@ -29,7 +29,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -86,7 +85,6 @@ void CDialogTick::ClearTicker(void)
 void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle)
 {
 	Ptr<CFillContainer>		pFill;
-	Ptr<CGridContainer>		pGrid;
 	SInsets					sInsets;
 	CColourFormatHelper		cFormat;
 
@@ -99,7 +97,6 @@ void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle
 	mpExtra = NULL;
 	mbOK = true;
 	mbCancel = true;
-	miRows = 0;
 
 	mpTick = OMalloc<CDialogTick>();
 	pOwner->GetColourFormat(&cFormat);
@@ -112,13 +109,13 @@ void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle
 	mpDialog->SetContainer(pFill);
 
 	//The form at the top and the buttons at the bottom.
-	pGrid = OMalloc<CGridContainer>(mpDialog);
-	pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
-	pFill->AddComponent(pGrid);
+	mpLayout = OMalloc<CGridContainer>(mpDialog);
+	mpLayout->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pFill->AddComponent(mpLayout);
 
-	mpForm = OMalloc<CGridContainer>(mpDialog);
+	mpForm = OMalloc<CForm>(mpDialog, psLook);
 	mpForm->SetAlignment(CSH_Stretch, CSV_Top);
-	pGrid->AddComponent(mpForm, 0, 0, 1, 1, 1, 1);
+	mpLayout->AddComponent(mpForm, 0, 0, 1, 1, 1, 1);
 
 	mpOK = OMalloc<CButton>(mpDialog, psLook->pcTheme, "OK");
 	mpCancel = OMalloc<CButton>(mpDialog, psLook->pcTheme, "Cancel");
@@ -133,7 +130,7 @@ void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle
 	mpButtons->SetInsets(0, 0, 0, 0);
 	mpButtons->SetAlignment(CSH_Stretch, CSV_Bottom);
 	ArrangeButtons();
-	pGrid->AddComponent(mpButtons, 0, 1, 1, 1, 1, 0);
+	mpLayout->AddComponent(mpButtons, 0, 1, 1, 1, 1, 0);
 
 	PostInit();
 }
@@ -149,6 +146,7 @@ void CDialog::Class(void)
 	M_Pointer(mpOwner);
 	M_Pointer(mpDialog);
 	M_Pointer(mpTick);
+	M_Pointer(mpLayout);
 	M_Pointer(mpForm);
 	M_Pointer(mpBody);
 	M_Pointer(mpButtons);
@@ -158,7 +156,6 @@ void CDialog::Class(void)
 	M_Pointer(mpFirstEditor);
 	U_Unknown(SMemberCall, msApprover);
 	U_String(mszClicked);
-	U_Int32(miRows);
 	U_Bool(mbOK);
 	U_Bool(mbCancel);
 }
@@ -215,58 +212,11 @@ void CDialog::RemoveFromButton(Ptr<CButton> pButton)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The label is as wide as its text plus the gap, the editor takes the
-// rest of the row.
-//
-//////////////////////////////////////////////////////////////////////////
-void CDialog::AddRow(const char* szLabel, Ptr<CComponent> pEditor)
-{
-	Ptr<CLabel>		pLabel;
-	Ptr<CCanvas>	pGap;
-
-	if (miRows > 0)
-	{
-		pGap = OMalloc<CCanvas>(mpDialog, OMalloc<CClearCanvasDraw>(mpsLook->pcTheme->GetColour(TC_DialogBackground)));
-		pGap->SetDesiredSize(1, mpsLook->pcTheme->GetMetric(TM_DialogRowGap));
-		mpForm->AddComponent(pGap, 0, miRows);
-		miRows++;
-	}
-
-	if (mpFirstEditor.IsNull() && pEditor->CanGetFocus())
-	{
-		mpFirstEditor = pEditor;
-	}
-
-	if (szLabel)
-	{
-		pLabel = OMalloc<CLabel>(mpDialog, mpsLook->pcTheme->GetFont(), szLabel);
-		pLabel->SetDesiredSize(pLabel->GetRequiredSize().x + mpsLook->pcTheme->GetMetric(TM_DialogLabelGap), -1);
-		pLabel->SetAlignment(CSH_Left, CSV_Center);
-		mpForm->AddComponent(pLabel, 0, miRows);
-		mpForm->AddComponent(pEditor, 1, miRows, 1, 1, 1, 0);
-	}
-	else
-	{
-		mpForm->AddComponent(pEditor, 0, miRows, 2, 1, 1, 0);
-	}
-	miRows++;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CTextField> CDialog::AddTextField(const char* szLabel, const char* szText)
 {
-	Ptr<CTextField>		pField;
-
-	pField = OMalloc<CTextField>(mpDialog, mpsLook->pcTheme, szText);
-	pField->SetColumns(10);
-	pField->SelectAll();
-	pField->SetAlignment(CSH_Stretch, CSV_Center);
-	AddRow(szLabel, pField);
-	return pField;
+	return mpForm->AddTextField(szLabel, szText);
 }
 
 
@@ -277,12 +227,7 @@ Ptr<CTextField> CDialog::AddTextField(const char* szLabel, const char* szText)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CCheckBox> CDialog::AddCheckBox(const char* szLabel, bool bTicked)
 {
-	Ptr<CCheckBox>	pCheckBox;
-
-	pCheckBox = OMalloc<CCheckBox>(mpDialog, mpsLook->pcTheme, szLabel, bTicked);
-	pCheckBox->SetAlignment(CSH_Left, CSV_Center);
-	AddRow("", pCheckBox);
-	return pCheckBox;
+	return mpForm->AddCheckBox(szLabel, bTicked);
 }
 
 
@@ -292,18 +237,7 @@ Ptr<CCheckBox> CDialog::AddCheckBox(const char* szLabel, bool bTicked)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComboBox> CDialog::AddComboBox(const char* szLabel, const char** aszItems, size iNumItems, int iSelected)
 {
-	Ptr<CComboBox>	pCombo;
-	size			i;
-
-	pCombo = OMalloc<CComboBox>(mpDialog, mpsLook->pcTheme);
-	for (i = 0; i < iNumItems; i++)
-	{
-		pCombo->AddItem(aszItems[i]);
-	}
-	pCombo->Select(iSelected);
-	pCombo->SetAlignment(CSH_Stretch, CSV_Center);
-	AddRow(szLabel, pCombo);
-	return pCombo;
+	return mpForm->AddComboBox(szLabel, aszItems, iNumItems, iSelected);
 }
 
 
@@ -314,7 +248,7 @@ Ptr<CComboBox> CDialog::AddComboBox(const char* szLabel, const char** aszItems, 
 //////////////////////////////////////////////////////////////////////////
 void CDialog::AddEditor(const char* szLabel, Ptr<CComponent> pEditor)
 {
-	AddRow(szLabel, pEditor);
+	mpForm->AddRow(szLabel, pEditor);
 }
 
 
@@ -325,28 +259,7 @@ void CDialog::AddEditor(const char* szLabel, Ptr<CComponent> pEditor)
 //////////////////////////////////////////////////////////////////////////
 void CDialog::AddDivider(const char* szTitle)
 {
-	Ptr<CGridContainer>	pDivider;
-	Ptr<CLabel>			pTitle;
-	Ptr<CCanvas>		pLine;
-	Ptr<CCanvas>		pGap;
-
-	pGap = OMalloc<CCanvas>(mpDialog, OMalloc<CClearCanvasDraw>(mpsLook->pcTheme->GetColour(TC_DialogBackground)));
-	pGap->SetDesiredSize(1, mpsLook->pcTheme->GetMetric(TM_DialogDividerGap));
-	mpForm->AddComponent(pGap, 0, miRows);
-	miRows++;
-
-	pDivider = OMalloc<CGridContainer>(mpDialog);
-	pTitle = OMalloc<CLabel>(mpDialog, mpsLook->pcDimFont, szTitle);
-	pTitle->SetDesiredSize(pTitle->GetRequiredSize().x + 8, -1);
-	pTitle->SetAlignment(CSH_Left, CSV_Center);
-	pLine = OMalloc<CCanvas>(mpDialog, OMalloc<CClearCanvasDraw>(mpsLook->pcTheme->GetColour(TC_DialogDivider)));
-	pLine->SetDesiredSize(-1, 1);
-	pLine->SetAlignment(CSH_Stretch, CSV_Center);
-	pDivider->AddComponent(pTitle, 0, 0);
-	pDivider->AddComponent(pLine, 1, 0, 1, 1, 1, 0);
-	pDivider->SetDesiredSize(-1, pTitle->GetRequiredSize().y);
-	pDivider->SetAlignment(CSH_Stretch, CSV_Center);
-	AddRow(NULL, pDivider);
+	mpForm->AddDivider(szTitle);
 }
 
 
@@ -374,10 +287,9 @@ void CDialog::AddExtraButton(const char* szCaption)
 //////////////////////////////////////////////////////////////////////////
 void CDialog::SetBody(Ptr<CComponent> pBody, Ptr<CComponent> pFirstEditor)
 {
-	mpForm->RemoveAllComponents();
-	mpForm->SetAlignment(CSH_Stretch, CSV_Stretch);
+	mpLayout->RemoveComponent(mpBody.IsNotNull() ? mpBody : Ptr<CComponent>(mpForm));
 	pBody->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpForm->AddComponent(pBody, 0, 0, 1, 1, 1, 1);
+	mpLayout->AddComponent(pBody, 0, 0, 1, 1, 1, 1);
 	mpBody = pBody;
 	mpFirstEditor = pFirstEditor;
 }
@@ -580,15 +492,17 @@ SInt32Vec2 CDialog::GetFormSize(void)
 	SInt32Vec2	sSize;
 	SInt32Vec2	sBody;
 
-	mpForm->SetRequiredSize();
-	sSize = mpForm->GetRequiredSize();
 	if (mpBody.IsNotNull())
 	{
+		//What the body asks for, or what it measures, whichever is more.
+		sSize = mpBody->GetDesiredSize();
 		sBody = CContainer::GetMeasuredSize(mpBody);
-		sSize.x = (sBody.x > sSize.x) ? sBody.x : sSize.x;
-		sSize.y = (sBody.y > sSize.y) ? sBody.y : sSize.y;
+		sSize.x = (sBody.x > sSize.x) ? sBody.x : ((sSize.x > 0) ? sSize.x : 0);
+		sSize.y = (sBody.y > sSize.y) ? sBody.y : ((sSize.y > 0) ? sSize.y : 0);
+		return sSize;
 	}
-	return sSize;
+	mpForm->SetRequiredSize();
+	return mpForm->GetRequiredSize();
 }
 
 
@@ -605,6 +519,10 @@ bool CDialog::Show(int32 iWidth, int32 iHeight)
 	if (mpFirstEditor.IsNotNull())
 	{
 		mpDialog->GetFocus()->SetFocus(mpFirstEditor);
+	}
+	else if (mpBody.IsNull() && mpForm->GetFirstEditor().IsNotNull())
+	{
+		mpDialog->GetFocus()->SetFocus(mpForm->GetFirstEditor());
 	}
 
 	mszClicked.Kill();
@@ -673,4 +591,5 @@ const char* CDialog::GetClicked(void) const
 Ptr<CWindow> CDialog::GetWindow(void) const { return mpDialog; }
 void CDialog::SetOwner(Ptr<CWindow> pOwner) { mpOwner = pOwner; }  //The window it is next shown over: a dialog asked for from more than one window is shown over the one that asks.
 SDialogLook* CDialog::GetLook(void) const { return mpsLook; }
+Ptr<CForm> CDialog::GetForm(void) const { return mpForm; }  //Its rows, for a line of text (CForm::AddText) or a second pair on a row (CForm::AddPair).
 
