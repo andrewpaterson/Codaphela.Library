@@ -877,14 +877,39 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          stages name (preprocessing's and parsing's times, tokens preprocessed, header cache hits, #if conditions
          evaluated, tentative parses, lazy declarations skipped, loaded and read, the trees' memory, hcp65index's
          time on HCP65IDE.sln).
+         Built 2026-11-29, CommonLibraries 538781dc9 and f38679c39, HCP65-IDE d58978b.  What went otherwise:
+         one switch, TEST_PROJECT65_DUMPS (CCPPProofDump), writes a unit's two hashes, and both texts with
+         TEST_PROJECT65_DUMPS_FULL, to <unit>.dump beside its listing, which CompilerProof.py's "listings" makes and
+         "compare" compares; hcp65index -dumps (-dumpsfull for named units in full).  A dump compares a token's file
+         by its name and a file's skipped lines joined: the header cache can give a header as another CSourceFile,
+         and its skipped lines as other regions, from unit to unit.  The IDE's solution is indexed with -threads 1
+         (CWorkspaceIndex::SetThreads, new): on 8 threads the header cache fills in a different order each run and
+         a header included again may or may not show as skipped lines.  One run of it is about 12 minutes and
+         4.4 GB, in the capped scope.
+         Proved, as each step after it is, by the build/consol scripts (step.sh): the *65 suites' 4,245
+         listings and their units' dumps (8,717 files), the IDE solution's 1,885 dumps from both builds over one
+         snapshot of the sources, TestCppCompilerLib (278,283 checks) and what is said of the 5,858 conformance
+         cases (CompilerProof.py diagnostics and said), each against the step before.
+         Not done yet: the counters' baseline.  The binaries of each step are kept (build/consol/bin), so 10b's
+         and 10a's are measured at their ends against this step's.
   10b.  The preprocessor:
          1. The directives a table of handlers by name (ProcessDirective's chain, CPPPreprocessor.cpp:3281-3341).
+            Built 2026-11-29, c7e770033: by type (GetDirectiveHandler), as the directive map already names them.
          2. #if evaluated from the tokens: EvaluateCondition (:3567) no longer prints them back to text
             (:3617-3627) for CPreprocessorExpression to scan again.
+            Built 2026-11-29, 5b73cbc94: SPPExpressionToken keeps each token's column in the text an error still
+            quotes, so every message is the same.
          3. The directives' handlers (define, undef, line, error, pragma) on SPreprocessedToken, as macro
             expansion, include names and #if are; CPreprocessorTokenParser goes.
+            Built 2026-11-29, b1759d7a4, and 88835aa46 (CPPReplacement and CPPTokenReplacementsHolder go).  A
+            macro's replacement list is preprocessed tokens from its #define (CDefine::AddBodyToken, parameters and
+            # and ## marked, CDefineSpelling, the content hash and CheckReplacementList over them); the macro names
+            touching its literals are still parted at its first expansion (PartBody).  The conditionals and the
+            header cache's replayed #defines read tokens too.  #error's text has one space where there was white
+            space.
          4. The three scanners (CPreprocessorParser, CPreprocessorTokeniser, CPreprocessorLineTokeniser) one lexer
             that reads a line or a directive.
+            Built 2026-11-29, d9230d86c: CPreprocessorLexer, the code moved; SPPComment is in PPComment.h.
          5. The stack of sources a class (PushFile :265, PopSource :359, NextRaw :432).
          6. The macro expander a class (Next :2156, ExpandMacro :2411, SubstituteParameters :2484, Stringify
             :2712, Paste :2845).
