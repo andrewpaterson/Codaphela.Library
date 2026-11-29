@@ -903,7 +903,7 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
             expansion, include names and #if are; CPreprocessorTokenParser goes.
             Built 2026-11-29, b1759d7a4, and 88835aa46 (CPPReplacement and CPPTokenReplacementsHolder go).  A
             macro's replacement list is preprocessed tokens from its #define (CDefine::AddBodyToken, parameters and
-            # and ## marked, CDefineSpelling, the content hash and CheckReplacementList over them); the macro names
+            # and ## marked, DefineSpelling, the content hash and CheckReplacementList over them); the macro names
             touching its literals are still parted at its first expansion (PartBody).  The conditionals and the
             header cache's replayed #defines read tokens too.  #error's text has one space where there was white
             space.
@@ -911,6 +911,9 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
             that reads a line or a directive.
             Built 2026-11-29, d9230d86c: CPreprocessorLexer, the code moved; SPPComment is in PPComment.h.
          5. The stack of sources a class (PushFile :265, PopSource :359, NextRaw :432).
+            Built 2026-11-29, 764548b6e: CPPSourceStack (PPSourceStack.*) holds the sources, the file being read and
+            how deeply files are included, the macros being expanded and the tokens put back; the preprocessor keeps
+            what entering and leaving a file means for its conditionals, the header cache and #include_next.
          6. The macro expander a class (Next :2156, ExpandMacro :2411, SubstituteParameters :2484, Stringify
             :2712, Paste :2845).
          7. The includes a class (ProcessHashInclude :3916, FindBestInclude :1593), and CPPPreprocessor.cpp split
