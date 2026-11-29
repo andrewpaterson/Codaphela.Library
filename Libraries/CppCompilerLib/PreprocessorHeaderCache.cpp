@@ -61,7 +61,7 @@ void CCPPPreprocessor::SetHeaderCache(CPPHeaderCache* pcHeaderCache)
 bool CCPPPreprocessor::CanUseHeaderCache(void)
 {
 	return mpcHeaderCache && !mbLogIncludes && !mbReplaying && !mbError && !mbInCondition && (miLookAhead == 0) &&
-		(macPushedBack.NumElements() == 0) && (maiDisabledDefines.NumElements() == 0) && (muiPendingFlags == 0);
+		(mcSources.NumPushedBack() == 0) && (mcSources.NumDisabled() == 0) && (muiPendingFlags == 0);
 }
 
 
@@ -86,7 +86,7 @@ uint64 CCPPPreprocessor::HeaderContext(void)
 		}
 		muiIncludeDirectories = (uiHash == 0) ? 1 : uiHash;
 	}
-	psSource = GetCurrentFileSource();
+	psSource = mcSources.GetCurrentFileSource();
 	return FNVMix64(muiIncludeDirectories, psSource ? psSource->uiDirectories : 0);
 }
 
@@ -281,10 +281,10 @@ void CCPPPreprocessor::ReplayEvent(SPPHeaderEvent* psEvent)
 		return;
 	}
 
-	pcCurrentFile = mpcCurrentFile;
-	mpcCurrentFile = psEvent->pcFile;
+	pcCurrentFile = mcSources.GetCurrentFile();
+	mcSources.SetCurrentFile(psEvent->pcFile);
 	acTokens.Init();
-	ConvertTokens(psEvent->pcDirective->GetTokenList(), mpcCurrentFile, psEvent->eType == PPHE_Define, false, &acTokens);
+	ConvertTokens(psEvent->pcDirective->GetTokenList(), mcSources.GetCurrentFile(), psEvent->eType == PPHE_Define, false, &acTokens);
 	if (psEvent->eType == PPHE_Define)
 	{
 		ProcessHashDefine(psEvent->pcDirective, &acTokens);
@@ -294,7 +294,7 @@ void CCPPPreprocessor::ReplayEvent(SPPHeaderEvent* psEvent)
 		ProcessHashUndef(psEvent->pcDirective, &acTokens);
 	}
 	acTokens.Kill();
-	mpcCurrentFile = pcCurrentFile;
+	mcSources.SetCurrentFile(pcCurrentFile);
 }
 
 
@@ -308,7 +308,7 @@ void CCPPPreprocessor::BeginRecording(CSourceFile* pcFile, CHeaderFiles* pcHeade
 {
 	SPPRecorder*	psRecorder;
 
-	macSources.Tail()->bRecorded = true;
+	mcSources.Tail()->bRecorded = true;
 	psRecorder = masRecorders.Push();
 	psRecorder->psHeader = mpcHeaderCache->New(pcFile, pcHeaderNameMap, uiContext);
 	psRecorder->cSeen.Init();
@@ -340,7 +340,7 @@ void CCPPPreprocessor::EndRecording(void)
 	size				uiDirective;
 
 	psRecorder = masRecorders.Tail();
-	if ((miLookAhead != 0) || (macPushedBack.NumElements() != 0) || (mcErrors.NumErrors() != psRecorder->uiErrors) || (mcWarnings.NumErrors() != psRecorder->uiWarnings))
+	if ((miLookAhead != 0) || (mcSources.NumPushedBack() != 0) || (mcErrors.NumErrors() != psRecorder->uiErrors) || (mcWarnings.NumErrors() != psRecorder->uiWarnings))
 	{
 		InvalidateRecordings();
 	}

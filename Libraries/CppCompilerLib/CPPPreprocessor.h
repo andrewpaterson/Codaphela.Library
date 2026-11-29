@@ -39,56 +39,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PreprocessedTokens.h"
 #include "CPPErrors.h"
 #include "PPHeaderCache.h"
+#include "PPSourceStack.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 
 
 typedef CArrayTemplatePtr<CHeaderFiles> CArrayHeaderFiles;
 typedef CArrayTemplate<CHeaderFiles> CArrayHeaderNameMap;
 typedef CArrayTemplate<CArrayPreprocessedTokens> CArrayPreprocessedTokenArrays;
-typedef CArrayTemplate<int64> CArrayDefineIDs;
-
-
-enum EPPSourceType
-{
-	PPST_File,
-	PPST_Macro,
-	PPST_Argument,
-};
-
-
-//Somewhere the preprocessor reads tokens from.  Sources are stacked: a file includes a file, a macro expansion is read
-//before the rest of the line that invoked it.  [cpp.rescan]
-struct SPPSource
-{
-	EPPSourceType				eType;
-	CArrayPreprocessedTokens	acTokens;				//The current line of a file, or the tokens of a macro or argument.
-	size						iToken;
-
-	//PPST_File.
-	CSourceFile*				pcFile;
-	CSourceFile*				pcIncludingFile;
-	size						iBlockSet;
-	size						iLine;					//Index of the next line or directive in the block set.
-	size						iConditionalDepth;		//Conditionals open when the file was entered.
-	bool						bHeaderDirectory;		//A directory was pushed onto the header stack for it.
-	int							iCurrentLine;			//Source line of the tokens in acTokens.
-	int							iLineOffset;			//#line's: the presumed line (__LINE__) less the source line.
-	CChars						szLineFile;				//#line's file name, as its string literal (__FILE__), or empty.
-	uint64						uiDirectory;			//The file's directory, hashed.
-	uint64						uiDirectories;			//The directories of the file and the files including it, hashed (a quoted #include looks in them).
-	bool						bRecorded;				//The file's output is being kept (CCPPPreprocessor's BeginRecording).
-
-	//PPST_Macro.
-	int64						lliDefineID;			//The macro is not expanded again while this source is read.
-
-	void	Init(EPPSourceType eType);
-	void	Kill(void);
-};
-
-
-typedef CArrayTemplate<SPPSource> CArrayPPSources;
-
-
 //A header whose output is being kept for the header cache (CPPHeaderCache), as it is preprocessed.  Its output (in
 //the unit's) is in segments: runs of its own, and headers it included that are kept on their own.
 struct SPPRecorder
@@ -119,7 +76,6 @@ class CCPPPreprocessor
 {
 protected:
 	CConditionalStack				mcConditionalStack;
-	CSourceFile*					mpcCurrentFile;
 	CSourceFile*					mpcSkipFile;			//The file whose group is being skipped, NULL while parsing.
 	int								miSkipStartLine;		//The first line after the directive that started skipping.
 	CDefineMap						mcDefines;
@@ -131,14 +87,11 @@ protected:
 	CHeaderNameMapStack				mcHeadersStack;
 
 	CChars*							mpszIncludesLog;
-	size							miIncludeDepth;
 	bool							mbLogIncludes;
 	bool							mbDumpLogs;
 	CChars							mszVaArgs;
 
-	CArrayPPSources					macSources;
-	CArrayPreprocessedTokens		macPushedBack;			//Tokens read ahead while looking for a '('.
-	CArrayDefineIDs					maiDisabledDefines;		//Macros being expanded.
+	CPPSourceStack					mcSources;				//What is read from: files, macros and arguments.
 	CPreprocessedTokens*			mpcOutput;
 	uint8							muiPendingFlags;		//Spacing of a macro that expanded to nothing, given to the next token.
 	bool							mbInCondition;			//Expanding the expression of a #if.
@@ -193,11 +146,9 @@ public:
 protected:
 	//Sources.
 	bool				PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameMap);
-	void				PushTokens(EPPSourceType eType, CArrayPreprocessedTokens* pacTokens, int64 lliDefineID);
 	bool				PopSource(void);
 	bool				NextRaw(SPreprocessedToken* psToken);
 	bool				NextFileToken(SPPSource* psSource, SPreprocessedToken* psToken, bool* pbChanged);
-	void				PushBack(SPreprocessedToken* psToken);
 	bool				TokeniseFile(CSourceFile* pcFile);
 
 	//Macro expansion.
@@ -217,9 +168,7 @@ protected:
 	bool				SkipPragmaOperator(void);
 	CArrayPreprocessedTokens*	GetBody(CDefine* pcDefine);
 	CDefine*			GetDefine(SPreprocessedToken* psToken);
-	bool				IsDisabled(int64 lliDefineID);
 	bool				IsDefined(SPreprocessedToken* psToken);
-	SPPSource*			GetCurrentFileSource(void);
 	bool				ProcessHashLine(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);
 
 	//Converting tokenised lines.
@@ -251,7 +200,7 @@ protected:
 	bool				GetIncludeName(CArrayPreprocessedTokens* pacTokens, size* piIndex, CChars* pszName, bool* pbSystem);
 	void				FindBestInclude(CExternalString* pcInclude, bool bSystemFile, CHeaderFile** ppcCFile, CHeaderFiles** ppcHeaderNameMap, bool bNext);
 
-	void				LogInclude(CSourceFile* pcFile);
+	void				LogInclude(CSourceFile* pcFile, size uiDepth);
 	void				TranslationUnitLogging(CTranslationUnit* pcFile);
 	char*				GetFileName(void) const;
 	char*				GetErrorFileName(void) const;

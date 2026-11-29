@@ -47,42 +47,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void SPPSource::Init(EPPSourceType eType)
-{
-	this->eType = eType;
-	acTokens.Init();
-	iToken = 0;
-	pcFile = NULL;
-	pcIncludingFile = NULL;
-	iBlockSet = 0;
-	iLine = 0;
-	iConditionalDepth = 0;
-	bHeaderDirectory = false;
-	iCurrentLine = 0;
-	iLineOffset = 0;
-	szLineFile.Init();
-	uiDirectory = 0;
-	uiDirectories = 0;
-	bRecorded = false;
-	lliDefineID = -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-void SPPSource::Kill(void)
-{
-	szLineFile.Kill();
-	acTokens.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::Preprocess(char* szSource, CChars* pszDest)
 {
 	CCPPPreprocessor		cPreprocessor;
@@ -114,11 +78,7 @@ void CCPPPreprocessor::Kill(void)
 {
 	size	i;
 
-	for (i = 0; i < macSources.NumElements(); i++)
-	{
-		macSources.Get(i)->Kill();
-	}
-	macSources.Kill();
+	mcSources.Kill();
 	for (i = 0; i < masRecorders.NumElements(); i++)
 	{
 		KillRecorder(masRecorders.Get(i), false);
@@ -128,12 +88,9 @@ void CCPPPreprocessor::Kill(void)
 	{
 		mpcHeaderCache->Count(muiHeaderHits, muiHeaderMisses, muiReplayedTokens);
 	}
-	macPushedBack.Kill();
-	maiDisabledDefines.Kill();
 	mpcOutput = NULL;
 
 	mszVaArgs.Kill();
-	mpcCurrentFile = NULL;
 	mcHeadersStack.Kill();
 	mcConditionalStack.Kill();
 	mcPragmaOnce.Kill();
@@ -169,7 +126,7 @@ bool CCPPPreprocessor::PreprocessTranslationUnit(CTranslationUnit* pcFile)
 	bResult = PushFile(pcFile, NULL);
 	if (bResult)
 	{
-		LogInclude(pcFile);
+		LogInclude(pcFile, mcSources.GetIncludeDepth());
 		while (Next(&sToken))
 		{
 			EmitToken(&sToken);
@@ -177,12 +134,11 @@ bool CCPPPreprocessor::PreprocessTranslationUnit(CTranslationUnit* pcFile)
 		bResult = !mbError && !mbSkippedDirective;
 	}
 
-	while (macSources.NumElements() > 0)
+	while (mcSources.NumSources() > 0)
 	{
 		bResult &= PopSource();
 	}
-	macPushedBack.Kill();
-	macPushedBack.Init();
+	mcSources.ClearPushedBack();
 
 	mpcOutput = NULL;
 	return bResult;
@@ -269,7 +225,7 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 	uint64						uiIncludingDirectories;
 	uint64						uiDirectory;
 
-	if (miIncludeDepth >= MAX_INCLUDE_DEPTH)
+	if (mcSources.GetIncludeDepth() >= MAX_INCLUDE_DEPTH)
 	{
 		szError.Init("#include nested too deeply including ");
 		szError.Append(pcFile->ShortName());
@@ -289,7 +245,7 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 	uiDirectory = 0;
 	if (mpcHeaderCache)
 	{
-		psSource = GetCurrentFileSource();
+		psSource = mcSources.GetCurrentFileSource();
 		uiDirectory = DirectoriesHash(pcFile, 0);
 		if (!psSource)
 		{
@@ -306,10 +262,7 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 		}
 	}
 
-	psSource = macSources.Push();
-	psSource->Init(PPST_File);
-	psSource->pcFile = pcFile;
-	psSource->pcIncludingFile = mpcCurrentFile;
+	psSource = mcSources.PushFile(pcFile);
 	psSource->uiDirectories = uiIncludingDirectories;
 	psSource->uiDirectory = uiDirectory;
 	psSource->iConditionalDepth = mcConditionalStack.mcStack.NumElements();
@@ -322,32 +275,7 @@ bool CCPPPreprocessor::PushFile(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameM
 		psSource->bHeaderDirectory = true;
 	}
 
-	mpcCurrentFile = pcFile;
-	miIncludeDepth++;
 	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::PushTokens(EPPSourceType eType, CArrayPreprocessedTokens* pacTokens, int64 lliDefineID)
-{
-	SPPSource*	psSource;
-
-	//The source takes the tokens.  pacTokens is left empty.
-	psSource = macSources.Push();
-	psSource->Init(eType);
-	psSource->acTokens.Kill();
-	memcpy(&psSource->acTokens, pacTokens, sizeof(CArrayPreprocessedTokens));
-	pacTokens->Init();
-
-	if (eType == PPST_Macro)
-	{
-		psSource->lliDefineID = lliDefineID;
-		maiDisabledDefines.Add(&lliDefineID);
-	}
 }
 
 
@@ -361,7 +289,7 @@ bool CCPPPreprocessor::PopSource(void)
 	CHeaderNameMapDirectory*	pcDirectory;
 	bool						bResult;
 
-	psSource = macSources.Tail();
+	psSource = mcSources.Tail();
 	if (!psSource)
 	{
 		return false;
@@ -400,27 +328,10 @@ bool CCPPPreprocessor::PopSource(void)
 			mcHeadersStack.Pop();
 		}
 
-		mpcCurrentFile = psSource->pcIncludingFile;
-		miIncludeDepth--;
-	}
-	else if (psSource->eType == PPST_Macro)
-	{
-		maiDisabledDefines.Pop();
 	}
 
-	psSource->Kill();
-	macSources.Pop();
+	mcSources.Pop();
 	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::PushBack(SPreprocessedToken* psToken)
-{
-	macPushedBack.Push(psToken);
 }
 
 
@@ -436,9 +347,8 @@ bool CCPPPreprocessor::NextRaw(SPreprocessedToken* psToken)
 
 	//Reads the next token without expanding macros.  Returns false at the end of the translation unit, at the end of a
 	//macro argument being expanded, or on an error.
-	if (macPushedBack.NumElements() > 0)
+	if (mcSources.TakePushedBack(psToken))
 	{
-		macPushedBack.Pop(psToken);
 		return true;
 	}
 
@@ -449,7 +359,7 @@ bool CCPPPreprocessor::NextRaw(SPreprocessedToken* psToken)
 			return false;
 		}
 
-		psSource = macSources.Tail();
+		psSource = mcSources.Tail();
 		if (!psSource)
 		{
 			return false;
@@ -535,7 +445,7 @@ bool CCPPPreprocessor::NextFileToken(SPPSource* psSource, SPreprocessedToken* ps
 
 		if (pcToken->IsDirective())
 		{
-			iNumSources = macSources.NumElements();
+			iNumSources = mcSources.NumSources();
 			bResult = ProcessDirective((CPPDirective*)pcToken);
 			if (!bResult)
 			{
@@ -554,14 +464,14 @@ bool CCPPPreprocessor::NextFileToken(SPPSource* psSource, SPreprocessedToken* ps
 				*pbChanged = true;
 				return true;
 			}
-			if (macSources.NumElements() != iNumSources)
+			if (mcSources.NumSources() != iNumSources)
 			{
 				*pbChanged = true;
 				return true;
 			}
 
 			//Evaluating a #if can grow the source stack and move it.
-			psSource = macSources.Tail();
+			psSource = mcSources.Tail();
 		}
 		else if (pcToken->IsLine())
 		{
@@ -586,27 +496,6 @@ bool CCPPPreprocessor::NextFileToken(SPPSource* psSource, SPreprocessedToken* ps
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
-SPPSource* CCPPPreprocessor::GetCurrentFileSource(void)
-{
-	size		i;
-	SPPSource*	psSource;
-
-	for (i = macSources.NumElements(); i > 0; i--)
-	{
-		psSource = macSources.Get(i - 1);
-		if (psSource->eType == PPST_File)
-		{
-			return psSource;
-		}
-	}
-	return NULL;
 }
 
 
@@ -840,20 +729,16 @@ void CCPPPreprocessor::Init(CConfig* pcConfig)
 	mcDefineStrings.Init(256);
 
 	mcSpecialOperators.Init();
-	miIncludeDepth = 0;
 	mbLogIncludes = false;
 	mbDumpLogs = false;
 	mpszIncludesLog = NULL;
 
 	mcConditionalStack.Init();
-	mpcCurrentFile = NULL;
 	mpcSkipFile = NULL;
 	miSkipStartLine = 0;
 	mcHeadersStack.Init();  //Current file should be included in the stack.
 
-	macSources.Init();
-	macPushedBack.Init();
-	maiDisabledDefines.Init();
+	mcSources.Init();
 	mpcOutput = NULL;
 	muiPendingFlags = 0;
 	mbInCondition = false;
@@ -1171,7 +1056,7 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPrepro
 		if (masRecorders.NumElements() > 0)
 		{
 			NoteDefined(cIdentifier.msz, cIdentifier.miLen);
-			NoteEvent(PPHE_Define, mpcCurrentFile, pcDirective);
+			NoteEvent(PPHE_Define, mcSources.GetCurrentFile(), pcDirective);
 		}
 
 		if (cCursor.GetTouchingPunctuator("("))
@@ -1183,7 +1068,7 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPrepro
 			}
 		}
 
-		pcDefine->SetFile(mpcCurrentFile);
+		pcDefine->SetFile(mcSources.GetCurrentFile());
 		pcDefine->SetPosition(pcDirective->Line(), pcDirective->Column());
 
 		//The replacement list: its parameters marked, the white space before its first token not kept.
@@ -1354,7 +1239,7 @@ bool CCPPPreprocessor::ProcessHashLine(CPPDirective* pcDirective, CArrayPreproce
 		return Error(&sPos, "Expected a file name in quotes after the #line number.");
 	}
 
-	psSource = GetCurrentFileSource();
+	psSource = mcSources.GetCurrentFileSource();
 	if (psSource)
 	{
 		InvalidateRecordings();
@@ -1363,7 +1248,7 @@ bool CCPPPreprocessor::ProcessHashLine(CPPDirective* pcDirective, CArrayPreproce
 		{
 			psSource->szLineFile.Set(szName.Text());
 		}
-		mpcOutput->AddLineDirective(mpcCurrentFile, (int)pcDirective->Line() + 1, psSource->iLineOffset, psSource->szLineFile.Text());
+		mpcOutput->AddLineDirective(mcSources.GetCurrentFile(), (int)pcDirective->Line() + 1, psSource->iLineOffset, psSource->szLineFile.Text());
 	}
 	szName.Kill();
 	return true;
@@ -1386,7 +1271,7 @@ bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CArrayPreproc
 		if (masRecorders.NumElements() > 0)
 		{
 			NoteDefined(cIdentifier.msz, cIdentifier.miLen);
-			NoteEvent(PPHE_Undef, mpcCurrentFile, pcDirective);
+			NoteEvent(PPHE_Undef, mcSources.GetCurrentFile(), pcDirective);
 		}
 	}
 	return true;
@@ -1520,9 +1405,9 @@ void CCPPPreprocessor::FindBestInclude(CExternalString* pcInclude, bool bSystemF
 	//that included that (as MSVC does), then in the include directories.  [cpp.include] 3
 	if (!bSystemFile && !bNext)
 	{
-		for (i = macSources.NumElements(); i > 0; i--)
+		for (i = mcSources.NumSources(); i > 0; i--)
 		{
-			psSource = macSources.Get(i - 1);
+			psSource = mcSources.Get(i - 1);
 			if (psSource->eType != PPST_File)
 			{
 				continue;
@@ -1633,14 +1518,14 @@ void CCPPPreprocessor::FindBestInclude(CExternalString* pcInclude, bool bSystemF
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::LogInclude(CSourceFile* pcFile)
+void CCPPPreprocessor::LogInclude(CSourceFile* pcFile, size uiDepth)
 {
 	CChars			sz;
 
 	if (mbLogIncludes)
 	{
 		sz.Init();
-		sz.Append(' ', miIncludeDepth*4);
+		sz.Append(' ', uiDepth*4);
 		sz.Append(" ");
 		sz.Append(pcFile->ShortName());
 		sz.Append(" (Included)");
@@ -1666,9 +1551,9 @@ void CCPPPreprocessor::LogInclude(CSourceFile* pcFile)
 //////////////////////////////////////////////////////////////////////////
 char* CCPPPreprocessor::GetFileName(void) const
 {
-	if (mpcCurrentFile)
+	if (mcSources.GetCurrentFile())
 	{
-		return mpcCurrentFile->ShortName();
+		return mcSources.GetCurrentFile()->ShortName();
 	}
 	else
 	{
@@ -1685,9 +1570,9 @@ char* CCPPPreprocessor::GetFileName(void) const
 //////////////////////////////////////////////////////////////////////////
 char* CCPPPreprocessor::GetErrorFileName(void) const
 {
-	if (mpcCurrentFile)
+	if (mcSources.GetCurrentFile())
 	{
-		return ErrorFileName(mpcCurrentFile);
+		return ErrorFileName(mcSources.GetCurrentFile());
 	}
 	return GetFileName();
 }
@@ -1805,12 +1690,12 @@ bool CCPPPreprocessor::ProcessHashPragma(CPPDirective* pcDirective, CArrayPrepro
 	}
 	if (cCursor.GetExactIdentifier("once"))
 	{
-		if (mpcCurrentFile && mpcCurrentFile->IsHeader())
+		if (mcSources.GetCurrentFile() && mcSources.GetCurrentFile()->IsHeader())
 		{
-			mcPragmaOnce.Put(mpcCurrentFile);
+			mcPragmaOnce.Put(mcSources.GetCurrentFile());
 			if (masRecorders.NumElements() > 0)
 			{
-				NoteEvent(PPHE_PragmaOnce, mpcCurrentFile, NULL);
+				NoteEvent(PPHE_PragmaOnce, mcSources.GetCurrentFile(), NULL);
 			}
 		}
 	}
@@ -1927,7 +1812,7 @@ void CCPPPreprocessor::EmitPragmaPack(CPreprocessedTokenCursor* pcCursor)
 			eKind = PTK_Punctuator;
 			i++;
 		}
-		sToken.Init(eKind, mpcOutput->AddString(&sz[uiStart], i - uiStart), i - uiStart, mpcCurrentFile, iLine, iColumn);
+		sToken.Init(eKind, mpcOutput->AddString(&sz[uiStart], i - uiStart), i - uiStart, mcSources.GetCurrentFile(), iLine, iColumn);
 		sToken.uiFlags |= PTF_OUTPUT_TEXT | (bSpace ? PTF_LEADING_SPACE : 0) | ((uiStart == 0) ? PTF_START_OF_LINE : 0);
 		bSpace = false;
 		EmitToken(&sToken);
@@ -2132,7 +2017,7 @@ bool CCPPPreprocessor::Next(SPreprocessedToken* psToken)
 			return true;
 		}
 
-		if (IsDisabled(pcDefine->GetID()))
+		if (mcSources.IsDisabled(pcDefine->GetID()))
 		{
 			//A macro is not replaced inside its own replacement, now or ever.  [cpp.rescan]
 			psToken->uiFlags |= PTF_NO_EXPAND;
@@ -2204,7 +2089,7 @@ bool CCPPPreprocessor::PeekOpenParenthesis(void)
 		return true;
 	}
 
-	PushBack(&sToken);
+	mcSources.PushBack(&sToken);
 	return false;
 }
 
@@ -2357,7 +2242,7 @@ bool CCPPPreprocessor::ExpandMacro(CDefine* pcDefine, SPreprocessedToken* psName
 	}
 
 	//Rescan.  [cpp.rescan]
-	PushTokens(PPST_Macro, &acFinal, pcDefine->GetID());
+	mcSources.PushTokens(PPST_Macro, &acFinal, pcDefine->GetID());
 	acFinal.Kill();
 	return true;
 }
@@ -2590,27 +2475,25 @@ void CCPPPreprocessor::ExpandTokens(CArrayPreprocessedTokens* pacSource, CArrayP
 
 	//Macro replaces the tokens on their own, "as if they formed the rest of the preprocessing file".  [cpp.subst]
 	//pacSource is taken (left empty).
-	memcpy(&acPushedBack, &macPushedBack, sizeof(CArrayPreprocessedTokens));
-	macPushedBack.Init();
+	mcSources.SetAsidePushedBack(&acPushedBack);
 	uiPendingFlags = muiPendingFlags;
 	muiPendingFlags = 0;
 	bDefinedOperand = mbDefinedOperand;
 	mbDefinedOperand = false;
 
-	iNumSources = macSources.NumElements();
-	PushTokens(PPST_Argument, pacSource, -1);
+	iNumSources = mcSources.NumSources();
+	mcSources.PushTokens(PPST_Argument, pacSource, -1);
 	while (Next(&sToken))
 	{
 		pacDest->Add(&sToken);
 	}
 
-	while (macSources.NumElements() > iNumSources)
+	while (mcSources.NumSources() > iNumSources)
 	{
 		PopSource();
 	}
 
-	macPushedBack.Kill();
-	memcpy(&macPushedBack, &acPushedBack, sizeof(CArrayPreprocessedTokens));
+	mcSources.PutBackAside(&acPushedBack);
 	muiPendingFlags = uiPendingFlags;
 	mbDefinedOperand = bDefinedOperand;
 }
@@ -2827,7 +2710,7 @@ void CCPPPreprocessor::ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psTo
 			iLine = psExpansion->iLine;
 			psExpansion = mpcOutput->GetExpansion(psExpansion->iParent);
 		}
-		psSource = GetCurrentFileSource();
+		psSource = mcSources.GetCurrentFileSource();
 		if (iLine < 0)
 		{
 			iLine = psSource ? psSource->iCurrentLine : 0;
@@ -2841,16 +2724,16 @@ void CCPPPreprocessor::ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psTo
 		sz.Append(miCounter);
 		miCounter++;
 	}
-	else if ((strcmp(szName, "__FILE__") == 0) && GetCurrentFileSource() && !GetCurrentFileSource()->szLineFile.Empty())
+	else if ((strcmp(szName, "__FILE__") == 0) && mcSources.GetCurrentFileSource() && !mcSources.GetCurrentFileSource()->szLineFile.Empty())
 	{
 		//The name given by #line, as it was written.
 		eKind = PTK_String;
-		sz.Append(GetCurrentFileSource()->szLineFile);
+		sz.Append(mcSources.GetCurrentFileSource()->szLineFile);
 	}
 	else if (strcmp(szName, "__FILE__") == 0)
 	{
 		eKind = PTK_String;
-		szFileName = mpcCurrentFile ? mpcCurrentFile->FullName() : gszEmptyString;
+		szFileName = mcSources.GetCurrentFile() ? mcSources.GetCurrentFile()->FullName() : gszEmptyString;
 		sz.Append('"');
 		for (i = 0; szFileName[i] != '\0'; i++)
 		{
@@ -3024,25 +2907,6 @@ CDefine* CCPPPreprocessor::LookUpDefine(const char* szName, size uiLength)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::IsDisabled(int64 lliDefineID)
-{
-	size	i;
-
-	for (i = maiDisabledDefines.NumElements(); i > 0; i--)
-	{
-		if (*maiDisabledDefines.Get(i - 1) == lliDefineID)
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::IsDefined(SPreprocessedToken* psToken)
 {
 	CExternalString		cName;
@@ -3137,9 +3001,9 @@ void CCPPPreprocessor::AddPositioned(CCPPErrors* pcErrors, SPreprocessorPosition
 
 	szFile = psPosition->mszShortName;
 	iLine = (int)psPosition->miLine;
-	if (mpcOutput && mpcCurrentFile)
+	if (mpcOutput && mcSources.GetCurrentFile())
 	{
-		mpcOutput->ReportedPosition(mpcCurrentFile, &szFile, &iLine);
+		mpcOutput->ReportedPosition(mcSources.GetCurrentFile(), &szFile, &iLine);
 	}
 	pcErrors->Add(szFile, iLine, (int)psPosition->miColumn, -1, szMessage, szDetail);
 }
@@ -3269,18 +3133,18 @@ bool CCPPPreprocessor::ProcessDirective(CPPDirective* pcDirective)
 		//with it.
 		bParsing = mcConditionalStack.IsParsing();
 		bResult = ProcessConditional(pcDirective);
-		mpcOutput->AddDirectiveLine(mpcCurrentFile, pcDirective->Line(), bParsing || mcConditionalStack.IsParsing());
+		mpcOutput->AddDirectiveLine(mcSources.GetCurrentFile(), pcDirective->Line(), bParsing || mcConditionalStack.IsParsing());
 		NoteSkipping(pcDirective, bParsing);
 		return bResult;
 	}
 
 	if (!mcConditionalStack.IsParsing())
 	{
-		mpcOutput->AddDirectiveLine(mpcCurrentFile, pcDirective->Line(), false);
-		AddInactiveLine(mpcCurrentFile, pcDirective->Line());
+		mpcOutput->AddDirectiveLine(mcSources.GetCurrentFile(), pcDirective->Line(), false);
+		AddInactiveLine(mcSources.GetCurrentFile(), pcDirective->Line());
 		return true;
 	}
-	mpcOutput->AddDirectiveLine(mpcCurrentFile, pcDirective->Line(), true);
+	mpcOutput->AddDirectiveLine(mcSources.GetCurrentFile(), pcDirective->Line(), true);
 
 	pfnHandler = GetDirectiveHandler(pcDirective->GetType());
 	if (pfnHandler == NULL)
@@ -3289,7 +3153,7 @@ bool CCPPPreprocessor::ProcessDirective(CPPDirective* pcDirective)
 	}
 	//The directive's tokens after its name, as a #define's replacement list is kept.
 	acTokens.Init();
-	ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, pcDirective->Is(PPD_define), false, &acTokens);
+	ConvertTokens(pcDirective->GetTokenList(), mcSources.GetCurrentFile(), pcDirective->Is(PPD_define), false, &acTokens);
 	bResult = (this->*pfnHandler)(pcDirective, &acTokens);
 	acTokens.Kill();
 	return bResult;
@@ -3328,12 +3192,12 @@ void CCPPPreprocessor::NoteSkipping(CPPDirective* pcDirective, bool bWasParsing)
 	bParsing = mcConditionalStack.IsParsing();
 	if (bWasParsing && !bParsing)
 	{
-		mpcSkipFile = mpcCurrentFile;
+		mpcSkipFile = mcSources.GetCurrentFile();
 		miSkipStartLine = pcDirective->Line() + 1;
 	}
 	else if (!bWasParsing && bParsing)
 	{
-		if ((mpcSkipFile == mpcCurrentFile) && (mpcSkipFile != NULL) && (pcDirective->Line() > miSkipStartLine))
+		if ((mpcSkipFile == mcSources.GetCurrentFile()) && (mpcSkipFile != NULL) && (pcDirective->Line() > miSkipStartLine))
 		{
 			mpcOutput->AddInactiveLines(mpcSkipFile, miSkipStartLine, pcDirective->Line() - 1);
 		}
@@ -3364,15 +3228,15 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 	{
 		if (!mcConditionalStack.IsParsing())
 		{
-			AddInactiveLine(mpcCurrentFile, pcDirective->Line());
+			AddInactiveLine(mcSources.GetCurrentFile(), pcDirective->Line());
 		}
 	}
 	else if (!mcConditionalStack.IsParentParsing())
 	{
-		AddInactiveLine(mpcCurrentFile, pcDirective->Line());
+		AddInactiveLine(mcSources.GetCurrentFile(), pcDirective->Line());
 	}
 
-	psSource = GetCurrentFileSource();
+	psSource = mcSources.GetCurrentFileSource();
 	iFileDepth = psSource ? psSource->iConditionalDepth : 0;
 
 	if (pcDirective->Is(PPD_ifdef) || pcDirective->Is(PPD_ifndef))
@@ -3384,7 +3248,7 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 		}
 
 		acTokens.Init();
-		ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, false, false, &acTokens);
+		ConvertTokens(pcDirective->GetTokenList(), mcSources.GetCurrentFile(), false, false, &acTokens);
 		cCursor.Init(&acTokens);
 		if (!cCursor.GetIdentifier(&cIdentifier))
 		{
@@ -3464,7 +3328,7 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 	{
 		//#else and #endif have nothing after them.  [cpp.cond] 1
 		acTokens.Init();
-		ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, false, false, &acTokens);
+		ConvertTokens(pcDirective->GetTokenList(), mcSources.GetCurrentFile(), false, false, &acTokens);
 		bExtra = acTokens.NumElements() > 0;
 		acTokens.Kill();
 		if (bExtra)
@@ -3544,7 +3408,7 @@ TRISTATE CCPPPreprocessor::EvaluateCondition(CPPDirective* pcDirective)
 	acReplaced.Init();
 	acExpanded.Init();
 	acFinal.Init();
-	ConvertTokens(pcDirective->GetTokenList(), mpcCurrentFile, false, false, &acRaw);
+	ConvertTokens(pcDirective->GetTokenList(), mcSources.GetCurrentFile(), false, false, &acRaw);
 
 	bResult = ReplaceConditionOperators(&acRaw, &acReplaced);
 	if (bResult)
@@ -3973,9 +3837,7 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreproces
 	}
 	if (bOnce)
 	{
-		miIncludeDepth++;
-		LogInclude(pcIncludeFile);
-		miIncludeDepth--;
+		LogInclude(pcIncludeFile, mcSources.GetIncludeDepth() + 1);
 		return true;
 	}
 
@@ -3989,7 +3851,7 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreproces
 	bResult = PushFile(pcIncludeFile, pcHeaderNameMap);
 	if (bResult)
 	{
-		LogInclude(pcIncludeFile);
+		LogInclude(pcIncludeFile, mcSources.GetIncludeDepth());
 		if (bCache)
 		{
 			BeginRecording(pcIncludeFile, pcHeaderNameMap, uiContext);

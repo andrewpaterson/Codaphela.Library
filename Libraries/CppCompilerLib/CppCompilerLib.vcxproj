@@ -352,6 +352,7 @@
     <ClCompile Include="CPPPreprocessor_Linux.cpp" />
     <ClCompile Include="CPPPreprocessor_Windows.cpp" />
     <ClCompile Include="PreprocessorLexer.cpp" />
+    <ClCompile Include="PPSourceStack.cpp" />
     <ClCompile Include="PPHashes.cpp" />
     <ClCompile Include="PPToken.cpp" />
     <ClCompile Include="PPWhiteSpace.cpp" />
@@ -656,6 +657,7 @@
     <ClInclude Include="CPPPreprocessor.h" />
     <ClInclude Include="PPComment.h" />
     <ClInclude Include="PreprocessorLexer.h" />
+    <ClInclude Include="PPSourceStack.h" />
     <ClInclude Include="PPHashes.h" />
     <ClInclude Include="PPToken.h" />
     <ClInclude Include="PPWhiteSpace.h" />
