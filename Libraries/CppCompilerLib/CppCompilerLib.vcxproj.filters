@@ -594,6 +594,9 @@
     <ClCompile Include="CppParser.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
+    <ClCompile Include="CppTokenCursor.cpp">
+      <Filter>Source\Parser</Filter>
+    </ClCompile>
     <ClCompile Include="CPPScope.cpp">
       <Filter>Source\Symbols</Filter>
     </ClCompile>
@@ -1485,6 +1488,9 @@
       <Filter>Source\Syntax</Filter>
     </ClInclude>
     <ClInclude Include="CppParser.h">
+      <Filter>Source\Parser</Filter>
+    </ClInclude>
+    <ClInclude Include="CppTokenCursor.h">
       <Filter>Source\Parser</Filter>
     </ClInclude>
     <ClInclude Include="CPPHeaderIndex.h">

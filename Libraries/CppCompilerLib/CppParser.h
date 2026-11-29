@@ -28,14 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CTReservedWord.h"
 #include "CPPSyntaxes.h"
 #include "CPPHeaderIndex.h"
-
-
-//Where the parser is.  bHalf is set when the first '>' of a '>>' closed a template argument list.  [temp.names] 3
-struct SCPPParserPosition
-{
-	int		iToken;
-	bool	bHalf;
-};
+#include "CppTokenCursor.h"
 
 
 //What parsing a declaration or statement changes as it goes and puts back when it ends: the scope, how deep in
@@ -124,7 +117,7 @@ enum ECPPDeclaratorKind
 //function bodies are parsed when their class is complete.  Declarations in system headers are only skimmed: their
 //function bodies are skipped and parse errors in them are ignored.
 //Design page: Docs/compiler/design/front-end.md
-class CCPPParser : public CCPPLazyLoader
+class CCPPParser : public CCPPLazyLoader, protected CCPPTokenCursor
 {
 protected:
 	CCPPTokeniser*			mpcTokeniser;
@@ -132,11 +125,6 @@ protected:
 	CCPPSyntaxMemory*		mpcMemory;
 	CCPPSymbolTable*		mpcSymbols;
 	CCPPScope*				mpcScope;
-	int						miNumTokens;
-
-	int						miToken;
-	bool					mbHalf;
-	CCTReservedWord			mcGreaterThan;			//The second '>' of a '>>'.
 
 	int						miTentative;			//Parsing to see if something is a declaration; nothing is recorded.
 	bool					mbFailed;				//The tentative parse failed.
@@ -201,26 +189,11 @@ protected:
 	CCPPSyntaxLazyDeclaration*		UnloadedClass(const char* szName);
 	bool							HasParsedSymbol(const char* szName);
 
-	//Tokens.  CppParser.cpp
-	CCPPToken*						Peek(int iAhead = 0);
-	bool							Is(ECppTokens eToken);
-	bool							IsAhead(int iAhead, ECppTokens eToken);
-	bool							IsIdentifier(void);
-	bool							IsIdentifierAhead(int iAhead);
-	int64							GetIdentifier(int iAhead = 0);
-	bool							IsEnd(void) const;
-	void							Next(void);
-	bool							Accept(ECppTokens eToken);
+	//Tokens (and CCPPTokenCursor's).  CppParser.cpp
 	bool							Expect(ECppTokens eToken);
-	bool							IsCloseAngle(void);
-	bool							AcceptCloseAngle(void);
-	SCPPParserPosition				Mark(void);
-	void							Rewind(SCPPParserPosition sPosition);
 	SCPPParserState					SaveState(void);
 	void							RestoreState(SCPPParserState* psState);
 	void							RecoverAt(SCPPParserPosition sStart, SCPPParserState* psState, bool bStatement);
-	int								CurrentToken(void);
-	int								PreviousToken(void);
 	bool							IsSkimming(void);
 	bool							IsSkimming(int iToken);
 	bool							IsDeclaringTemplate(void) const;

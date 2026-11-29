@@ -204,7 +204,7 @@ int CCPPParser::GetBinaryPrecedence(void)
 	case CT_LeftShift:
 		return 10;
 	case CT_RightShift:
-		return (mbNoGreater || mbHalf) ? 0 : 10;
+		return (mbNoGreater || IsHalf()) ? 0 : 10;
 	case CT_LessThan:
 	case CT_LessThanEqualTo:
 	case CT_GreaterThanEqualTo:

@@ -36,12 +36,8 @@ void CCPPParser::Init(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree)
 	mpcMemory = pcTree->GetMemory();
 	mpcSymbols = pcTree->GetSymbols();
 	mpcScope = mpcSymbols->GetGlobalScope();
-	miNumTokens = (int)pcTokeniser->NumTokens();
+	InitCursor(pcTokeniser);
 
-	miToken = 0;
-	mbHalf = false;
-	mcGreaterThan.Init(CT_GreaterThan);
-	mcGreaterThan.SetSource(-1);
 
 	miTentative = 0;
 	mbFailed = false;
@@ -113,7 +109,7 @@ bool CCPPParser::Parse(void)
 	DeclareBuiltins();
 
 	ParseDeclarations(&pcRoot->macpDeclarations, pcRoot, false);
-	pcRoot->SetTokens(0, miNumTokens - 1);
+	pcRoot->SetTokens(0, NumTokens() - 1);
 	return miErrors == 0;
 }
 
@@ -164,80 +160,6 @@ void CCPPParser::ReportSkimmedErrors(bool bReport)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPToken* CCPPParser::Peek(int iAhead)
-{
-	int		iIndex;
-
-	if (mbHalf)
-	{
-		if (iAhead == 0)
-		{
-			return &mcGreaterThan;
-		}
-	}
-
-	iIndex = miToken + iAhead;
-	if (iIndex >= miNumTokens)
-	{
-		return NULL;
-	}
-	return mpcTokeniser->Get(iIndex);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::Is(ECppTokens eToken)
-{
-	CCPPToken*	pcToken;
-
-	pcToken = Peek(0);
-	return pcToken && pcToken->Is(eToken);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::IsAhead(int iAhead, ECppTokens eToken)
-{
-	CCPPToken*	pcToken;
-
-	pcToken = Peek(iAhead);
-	return pcToken && pcToken->Is(eToken);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::IsIdentifier(void)
-{
-	return IsIdentifierAhead(0);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::IsIdentifierAhead(int iAhead)
-{
-	CCPPToken*	pcToken;
-
-	pcToken = Peek(iAhead);
-	return pcToken && pcToken->IsIdentifier();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CCPPParser::IsReservedName(int64 lliName)
 {
 	char*	szName;
@@ -257,25 +179,8 @@ int64 CCPPParser::TokenIdentifier(int iToken)
 {
 	CCPPToken*	pcToken;
 
-	pcToken = ((iToken >= 0) && (iToken < miNumTokens)) ? mpcTokeniser->Get(iToken) : NULL;
+	pcToken = ((iToken >= 0) && (iToken < NumTokens())) ? mpcTokeniser->Get(iToken) : NULL;
 	return (pcToken && pcToken->IsIdentifier()) ? ((CCTIdentifier*)pcToken)->miIdentifier : -1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-int64 CCPPParser::GetIdentifier(int iAhead)
-{
-	CCPPToken*	pcToken;
-
-	pcToken = Peek(iAhead);
-	if (pcToken && pcToken->IsIdentifier())
-	{
-		return ((CCTIdentifier*)pcToken)->miIdentifier;
-	}
-	return -1;
 }
 
 
@@ -287,45 +192,6 @@ int64 CCPPParser::GetTokenIdentifier(int iToken)
 {
 	//The identifier of token iToken, which the caller knows is an identifier.
 	return ((CCTIdentifier*)mpcTokeniser->Get(iToken))->miIdentifier;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::IsEnd(void) const
-{
-	return !mbHalf && (miToken >= miNumTokens);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPParser::Next(void)
-{
-	mbHalf = false;
-	if (miToken < miNumTokens)
-	{
-		miToken++;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::Accept(ECppTokens eToken)
-{
-	if (Is(eToken))
-	{
-		Next();
-		return true;
-	}
-	return false;
 }
 
 
@@ -348,62 +214,6 @@ bool CCPPParser::Expect(ECppTokens eToken)
 	Error(sz.Text());
 	sz.Kill();
 	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::IsCloseAngle(void)
-{
-	return Is(CT_GreaterThan) || (!mbHalf && Is(CT_RightShift));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPParser::AcceptCloseAngle(void)
-{
-	//The first '>' of '>>' closes a template argument list; the second is left.  [temp.names] 3
-	if (Is(CT_GreaterThan))
-	{
-		Next();
-		return true;
-	}
-	if (!mbHalf && Is(CT_RightShift))
-	{
-		mbHalf = true;
-		return true;
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SCPPParserPosition CCPPParser::Mark(void)
-{
-	SCPPParserPosition	sPosition;
-
-	sPosition.iToken = miToken;
-	sPosition.bHalf = mbHalf;
-	return sPosition;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPParser::Rewind(SCPPParserPosition sPosition)
-{
-	miToken = sPosition.iToken;
-	mbHalf = sPosition.bHalf;
 }
 
 
@@ -467,33 +277,9 @@ void CCPPParser::RecoverAt(SCPPParserPosition sStart, SCPPParserState* psState, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CCPPParser::CurrentToken(void)
-{
-	return miToken;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-int CCPPParser::PreviousToken(void)
-{
-	if (mbHalf)
-	{
-		return miToken;
-	}
-	return miToken - 1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CCPPParser::IsSkimming(void)
 {
-	return IsSkimming(miToken);
+	return IsSkimming(CurrentToken());
 }
 
 
@@ -523,7 +309,7 @@ bool CCPPParser::IsSkimming(int iToken)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPParser::Error(char* szError)
 {
-	return ErrorAt(miToken < miNumTokens ? miToken : miNumTokens - 1, szError);
+	return ErrorAt((CurrentToken() < NumTokens()) ? CurrentToken() : NumTokens() - 1, szError);
 }
 
 

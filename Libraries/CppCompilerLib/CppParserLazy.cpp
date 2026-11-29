@@ -278,7 +278,7 @@ bool CCPPParser::SkipLazy(CArraySyntax* papcDeclarations, CCPPSyntax* pcParent)
 	size						uiVariants;
 
 	iFirst = CurrentToken();
-	if (mbHalf || (iFirst >= miNumTokens))
+	if (IsHalf() || (iFirst >= NumTokens()))
 	{
 		return false;
 	}
@@ -301,7 +301,7 @@ bool CCPPParser::SkipLazy(CArraySyntax* papcDeclarations, CCPPSyntax* pcParent)
 	for (i = 0; i < uiVariants; i++)
 	{
 		iLast = iFirst + (int)apsVariants[i]->uiTokens - 1;
-		if ((iLast < miNumTokens) && HeaderTokens(iFirst, iLast, &pcFile, &uiHash) && (uiHash == apsVariants[i]->uiHash))
+		if ((iLast < NumTokens()) && HeaderTokens(iFirst, iLast, &pcFile, &uiHash) && (uiHash == apsVariants[i]->uiHash))
 		{
 			psRecord = apsVariants[i];
 			break;

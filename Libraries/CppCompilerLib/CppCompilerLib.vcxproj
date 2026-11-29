@@ -238,6 +238,7 @@
     <ClCompile Include="CppParserDeclarations.cpp" />
     <ClCompile Include="CppParserClasses.cpp" />
     <ClCompile Include="CppParser.cpp" />
+    <ClCompile Include="CppTokenCursor.cpp" />
     <ClCompile Include="CPPScope.cpp" />
     <ClCompile Include="CPPSymbolTable.cpp" />
     <ClCompile Include="CPPSymbol.cpp" />
@@ -538,6 +539,7 @@
     <ClInclude Include="CPP65TypeChecker.h" />
     <ClInclude Include="CPPSyntaxExtensionDeclaration.h" />
     <ClInclude Include="CppParser.h" />
+    <ClInclude Include="CppTokenCursor.h" />
     <ClInclude Include="CPPScope.h" />
     <ClInclude Include="CPPSymbolTable.h" />
     <ClInclude Include="CPPSymbol.h" />
