@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/FNVHash.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/ArrayTemplate.h"
 #include "PreprocessedTokens.h"
 #include "SourceFile.h"
 #include "CppTokeniser.h"
@@ -169,15 +170,109 @@ public:
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void ProofDumpFile(CSourceFile* pcFile, CSourceFile** ppcLast, CChars* pszDest)
+void ProofDumpFile(CSourceFile* pcFile, const char** pszLast, CChars* pszDest)
 {
-	if (pcFile != *ppcLast)
+	const char*	szFull;
+
+	//By name: a header the header cache shares can be another CSourceFile from one unit to the next.
+	szFull = pcFile ? pcFile->FullName() : "-";
+	if ((*pszLast == NULL) || (StringCompare(szFull, *pszLast) != 0))
 	{
 		pszDest->Append("# ");
 		pszDest->Append(pcFile ? pcFile->ShortName() : "-");
 		pszDest->AppendNewLine();
-		*ppcLast = pcFile;
+		*pszLast = szFull;
 	}
+}
+
+
+//Skipped lines of a file, from one or more of the unit's regions (ProofDumpSkipped).
+struct SProofDumpSkipped
+{
+	const char*		szFullName;
+	CSourceFile*	pcFile;
+	int32			iStartLine;
+	int32			iEndLine;
+};
+
+
+typedef CArrayTemplate<SProofDumpSkipped>	CArrayProofDumpSkipped;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CompareProofDumpSkipped(const void* pvLeft, const void* pvRight)
+{
+	SProofDumpSkipped*	psLeft;
+	SProofDumpSkipped*	psRight;
+	int					iResult;
+
+	psLeft = (SProofDumpSkipped*)pvLeft;
+	psRight = (SProofDumpSkipped*)pvRight;
+	iResult = StringCompare(psLeft->szFullName, psRight->szFullName);
+	if (iResult != 0)
+	{
+		return iResult;
+	}
+	return (psLeft->iStartLine < psRight->iStartLine) ? -1 : ((psLeft->iStartLine > psRight->iStartLine) ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The skipped lines (I start end), file by file in order of their names
+// and joined where they meet: a header the header cache shares can give
+// its skipped lines as other regions from one unit to the next.
+//
+//////////////////////////////////////////////////////////////////////////
+void ProofDumpSkipped(CPreprocessedTokens* pcTokens, CChars* pszDest)
+{
+	CArrayProofDumpSkipped	asSkipped;
+	SProofDumpSkipped*		psSkipped;
+	SProofDumpSkipped*		psJoined;
+	SInactiveRegion*		psRegion;
+	const char*				szLast;
+	size					i;
+
+	asSkipped.Init();
+	for (i = 0; i < pcTokens->NumInactiveRegions(); i++)
+	{
+		psRegion = pcTokens->GetInactiveRegion(i);
+		psSkipped = asSkipped.Add();
+		psSkipped->pcFile = psRegion->pcFile;
+		psSkipped->szFullName = psRegion->pcFile ? psRegion->pcFile->FullName() : "-";
+		psSkipped->iStartLine = psRegion->iStartLine;
+		psSkipped->iEndLine = psRegion->iEndLine;
+	}
+	asSkipped.QuickSort(CompareProofDumpSkipped);
+
+	szLast = NULL;
+	psJoined = NULL;
+	for (i = 0; i <= asSkipped.NumElements(); i++)
+	{
+		psSkipped = asSkipped.SafeGet(i);
+		if ((psJoined != NULL) && (psSkipped != NULL) && (StringCompare(psSkipped->szFullName, psJoined->szFullName) == 0) && (psSkipped->iStartLine <= psJoined->iEndLine + 1))
+		{
+			if (psSkipped->iEndLine > psJoined->iEndLine)
+			{
+				psJoined->iEndLine = psSkipped->iEndLine;
+			}
+			continue;
+		}
+		if (psJoined != NULL)
+		{
+			ProofDumpFile(psJoined->pcFile, &szLast, pszDest);
+			pszDest->Append("I ");
+			pszDest->Append(psJoined->iStartLine);
+			pszDest->Append(' ');
+			pszDest->Append(psJoined->iEndLine);
+			pszDest->AppendNewLine();
+		}
+		psJoined = psSkipped;
+	}
+	asSkipped.Kill();
 }
 
 
@@ -185,7 +280,8 @@ void ProofDumpFile(CSourceFile* pcFile, CSourceFile** ppcLast, CChars* pszDest)
 //
 // Each token on a line (line:column kind flags parameter expansion text),
 // under a "# file" line wherever its file changes; then each expansion
-// (E), skipped region (I), directive line (D) and #line (L).
+// (E), skipped lines (I, ProofDumpSkipped), directive line (D) and
+// #line (L).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPProofDump::WriteTokens(CPreprocessedTokens* pcTokens, CChars* pszDest)
@@ -193,16 +289,15 @@ void CCPPProofDump::WriteTokens(CPreprocessedTokens* pcTokens, CChars* pszDest)
 	size				i;
 	SPreprocessedToken*	psToken;
 	SMacroExpansion*	psExpansion;
-	SInactiveRegion*	psRegion;
 	SDirectiveLine*		psDirective;
 	SLineDirective*		psLine;
-	CSourceFile*		pcLast;
+	const char*			szLast;
 
-	pcLast = NULL;
+	szLast = NULL;
 	for (i = 0; i < pcTokens->NumTokens(); i++)
 	{
 		psToken = pcTokens->Get(i);
-		ProofDumpFile(psToken->pcFile, &pcLast, pszDest);
+		ProofDumpFile(psToken->pcFile, &szLast, pszDest);
 		pszDest->Append(psToken->iLine);
 		pszDest->Append(':');
 		pszDest->Append(psToken->iColumn);
@@ -219,11 +314,11 @@ void CCPPProofDump::WriteTokens(CPreprocessedTokens* pcTokens, CChars* pszDest)
 		pszDest->AppendNewLine();
 	}
 
-	pcLast = NULL;
+	szLast = NULL;
 	for (i = 0; i < pcTokens->NumExpansions(); i++)
 	{
 		psExpansion = pcTokens->GetExpansion(i);
-		ProofDumpFile(psExpansion->pcFile, &pcLast, pszDest);
+		ProofDumpFile(psExpansion->pcFile, &szLast, pszDest);
 		pszDest->Append("E ");
 		pszDest->Append(psExpansion->szName, (CChars::Count)psExpansion->uiNameLength);
 		pszDest->Append(' ');
@@ -235,34 +330,24 @@ void CCPPProofDump::WriteTokens(CPreprocessedTokens* pcTokens, CChars* pszDest)
 		pszDest->AppendNewLine();
 	}
 
-	pcLast = NULL;
-	for (i = 0; i < pcTokens->NumInactiveRegions(); i++)
-	{
-		psRegion = pcTokens->GetInactiveRegion(i);
-		ProofDumpFile(psRegion->pcFile, &pcLast, pszDest);
-		pszDest->Append("I ");
-		pszDest->Append(psRegion->iStartLine);
-		pszDest->Append(' ');
-		pszDest->Append(psRegion->iEndLine);
-		pszDest->AppendNewLine();
-	}
+	ProofDumpSkipped(pcTokens, pszDest);
 
-	pcLast = NULL;
+	szLast = NULL;
 	for (i = 0; i < pcTokens->NumDirectiveLines(); i++)
 	{
 		psDirective = pcTokens->GetDirectiveLine(i);
-		ProofDumpFile(psDirective->pcFile, &pcLast, pszDest);
+		ProofDumpFile(psDirective->pcFile, &szLast, pszDest);
 		pszDest->Append("D ");
 		pszDest->Append(psDirective->iLine);
 		pszDest->Append(psDirective->bActive ? " active" : " skipped");
 		pszDest->AppendNewLine();
 	}
 
-	pcLast = NULL;
+	szLast = NULL;
 	for (i = 0; i < pcTokens->NumLineDirectives(); i++)
 	{
 		psLine = pcTokens->GetLineDirective(i);
-		ProofDumpFile(psLine->pcFile, &pcLast, pszDest);
+		ProofDumpFile(psLine->pcFile, &szLast, pszDest);
 		pszDest->Append("L ");
 		pszDest->Append(psLine->iLine);
 		pszDest->Append(' ');
@@ -341,6 +426,12 @@ bool CCPPProofDump::WriteUnit(const char* szFolder, const char* szUnit, CPreproc
 
 	szText.Init("tokens ");
 	szText.Append((uint32)pcTokens->NumTokens());
+	szText.Append(" expansions ");
+	szText.Append((uint32)pcTokens->NumExpansions());
+	szText.Append(" directives ");
+	szText.Append((uint32)pcTokens->NumDirectiveLines());
+	szText.Append(" #lines ");
+	szText.Append((uint32)pcTokens->NumLineDirectives());
 	szText.Append(" lines ");
 	szText.Append((uint32)szTokens.CountNewLines());
 	szText.Append(" hash ");
