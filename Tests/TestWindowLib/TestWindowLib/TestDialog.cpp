@@ -1,6 +1,8 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Timer.h"
+#include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/ClearCanvasDraw.h"
@@ -844,6 +846,171 @@ void TestProgressDialog(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Dialogs shown from the owner's tick, from a call posted to it, from a
+// dialog's ticker and from a button's click (an input listener).  Each
+// closes itself at its first tick.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestShownFrom
+{
+public:
+	SDialogLook			sLook;
+	Ptr<CWindowTheme>	pTheme;
+	Ptr<CDialog>		pDialog;
+	Ptr<CDialog>		pOuter;  //Its ticker shows pInner over it.
+	Ptr<CDialog>		pInner;
+	Ptr<CButton>		pButton;
+	int32				iShown;
+
+	void ShowDialog(void) { pDialog->Show(); }
+	void CloseDialog(void) { iShown++; pDialog->Close("OK"); }
+	void ButtonClicked(CButton* pcButton) { ShowDialog(); }
+	void OuterTicked(void) { pOuter->ClearTicker(); pInner->Show(); pOuter->Close("OK"); }
+	void InnerTicked(void) { iShown++; pInner->Close("OK"); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What fCall logs while the logger is captured, in szDest.
+//
+//////////////////////////////////////////////////////////////////////////
+static void CaptureShownLog(Ptr<CWindow> pWindow, CTestShownFrom* pcTest, void (*fCall)(Ptr<CWindow>, CTestShownFrom*), char* szDest, size uiSize)
+{
+	CMemoryFile		cMemory;
+	CFileBasic		cBasicMemory;
+	SLogConfig		sLogConfig;
+
+	memset(szDest, 0, uiSize);
+	sLogConfig = gcLogger.SetSilent();
+	cMemory.Init();
+	gcLogger.AddOutput(&cMemory);
+	fCall(pWindow, pcTest);
+	gcLogger.RemoveOutput(&cMemory);
+	gcLogger.SetConfig(&sLogConfig);
+
+	cMemory.Open(EFM_Read);
+	cBasicMemory.Init(&cMemory);
+	if (cBasicMemory.Size() > 0)
+	{
+		cBasicMemory.ReadStringChars(szDest, (int)((cBasicMemory.Size() < (filePos)uiSize - 1) ? cBasicMemory.Size() : (filePos)uiSize - 1));
+	}
+	cMemory.Close();
+	cMemory.Kill();
+}
+
+
+static void ShowFromTick(Ptr<CWindow> pWindow, CTestShownFrom* pcTest) { pcTest->ShowDialog(); }
+static void ShowFromPost(Ptr<CWindow> pWindow, CTestShownFrom* pcTest) { pWindow->Post(pcTest, &CTestShownFrom::ShowDialog); pWindow->RunPosted(); }
+static void ShowFromTicker(Ptr<CWindow> pWindow, CTestShownFrom* pcTest) { pcTest->pOuter->Show(); }
+static void ShowFromInput(Ptr<CWindow> pWindow, CTestShownFrom* pcTest) { MoveTo(pWindow, ComponentCentre(pcTest->pButton)); Click(pWindow); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The owner's one frame: each way of showing a dialog, the log captured.
+//
+//////////////////////////////////////////////////////////////////////////
+bool ShownFromOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
+{
+	CTestShownFrom*	pcTest;
+	char			szLog[1024];
+
+	pcTest = (CTestShownFrom*)pvContext;
+	AssertFalse(pWindow->IsHandlingInput());
+	pWindow->Layout();
+
+	CaptureShownLog(pWindow, pcTest, ShowFromTick, szLog, sizeof(szLog));
+	AssertInt(1, pcTest->iShown);
+	AssertString("", szLog);
+
+	CaptureShownLog(pWindow, pcTest, ShowFromPost, szLog, sizeof(szLog));
+	AssertInt(2, pcTest->iShown);
+	AssertString("", szLog);
+
+	CaptureShownLog(pWindow, pcTest, ShowFromTicker, szLog, sizeof(szLog));
+	AssertInt(3, pcTest->iShown);
+	AssertString("", szLog);
+
+	CaptureShownLog(pWindow, pcTest, ShowFromInput, szLog, sizeof(szLog));
+	AssertInt(4, pcTest->iShown);
+	AssertTrue(strstr(szLog, "The dialog [Shown From Input] was shown from input to [Shown From Owner]") != NULL);
+	AssertFalse(pWindow->IsHandlingInput());
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A dialog shown while its owner is handling input says so in the log
+// (CWindow::ShowModal); shown from a tick, a posted call or a dialog's
+// ticker it doesn't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDialogShownFromInput(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CScriptFramesTick>		pTick;
+		Ptr<CGridContainer>			pGrid;
+		CTestShownFrom				cTest;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OMalloc<CScriptFramesTick>(ShownFromOwnerFrames, &cTest);
+		pTestWindow = OMalloc<CWindow>("Shown From Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
+		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
+		cTest.iShown = 0;
+
+		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pTestWindow->SetContainer(pGrid);
+		cTest.pButton = OMalloc<CButton>(pTestWindow, cTest.pTheme, "Show");
+		cTest.pButton->GetClickEvent()->Add(&cTest, &CTestShownFrom::ButtonClicked);
+		pGrid->AddComponent(cTest.pButton, 0, 0, 1, 1, 1, 1);
+
+		cTest.pDialog = OMalloc<CDialog>(pTestWindow, &cTest.sLook, "Shown From Input");
+		ORoot()->Add(cTest.pDialog);
+		cTest.pDialog->SetTicker(&cTest, &CTestShownFrom::CloseDialog);
+		cTest.pOuter = OMalloc<CDialog>(pTestWindow, &cTest.sLook, "Outer");
+		ORoot()->Add(cTest.pOuter);
+		cTest.pOuter->SetTicker(&cTest, &CTestShownFrom::OuterTicked);
+		cTest.pInner = OMalloc<CDialog>(pTestWindow, &cTest.sLook, "Inner");
+		ORoot()->Add(cTest.pInner);
+		cTest.pInner->SetOwner(cTest.pOuter->GetWindow());
+		cTest.pInner->SetTicker(&cTest, &CTestShownFrom::InnerTicked);
+
+		pTestWindow->Show();
+		AssertInt(4, cTest.iShown);
+
+		cTest.pButton->GetClickEvent()->Remove(&cTest);
+		cTest.pDialog->ClearTicker();
+		cTest.pInner->ClearTicker();
+		ORoot()->Remove(cTest.pDialog);
+		ORoot()->Remove(cTest.pOuter);
+		ORoot()->Remove(cTest.pInner);
+		cTest.pDialog = NULL;
+		cTest.pOuter = NULL;
+		cTest.pInner = NULL;
+		cTest.pButton = NULL;
+		pGrid = NULL;
+		cTest.sLook.Kill();
+		cTest.pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDialog(void)
@@ -858,6 +1025,7 @@ void TestDialog(void)
 	TestProgressDialog();
 	TestWindowCloseApprover();
 	TestWindowPost();
+	TestDialogShownFromInput();
 
 	ObjectsFlush();
 	ObjectsKill();

@@ -95,6 +95,7 @@ protected:
 	Ptr<CContextMenu>			mpTextMenu;  //Cut, Copy, Paste and Select All for its text (SetTextMenu), NULL for none.
 	Ptr<CWindowTheme>			mpTextMenuTheme;  //What it was made with, for the windows shown over this one.
 	bool						mbModal;  //It's being shown by ShowModal, a dialog.
+	int32						miInputDepth;  //How many of its input functions are running, for ShowModal to say it is called from input.
 	bool						mbKeepsActive;  //It stays active when the platform's focus leaves it (SetKeepsActive).
 	CArray<CWindow>				maOwned;  //Tool windows shown over this one, run by its loop.
 	CComponentEvent<CWindow>	mcClosed;  //A tool window was closed by the platform, Alt+F4 say.
@@ -134,6 +135,7 @@ public:
 	void						RequestActivate(void);
 	bool						IsShown(void) const;
 	bool						IsModal(void) const;
+	bool						IsHandlingInput(void) const;
 	Ptr<CWindow>				GetOwner(void) const;
 	size						NumOwned(void);
 	CComponentEvent<CWindow>*	GetClosedEvent(void);
@@ -261,6 +263,7 @@ protected:
 	void					DrawCaret(bool bOn);
 	void					CreateOwned(void);
 	void					SetOwnedEnabled(bool bEnabled);
+	bool					IsInputBelow(void);
 };
 
 

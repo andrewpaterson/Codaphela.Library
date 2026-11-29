@@ -114,6 +114,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	AddComponent(mpCanvas);
 	mbTicking = false;
 	mbModal = false;
+	miInputDepth = 0;
 	mbKeepsActive = false;
 	mpcComponentInput = NULL;
 	mpCommands = NULL;
@@ -205,6 +206,7 @@ void CWindow::Class(void)
 	U_UInt32(msCaretColour);
 	U_Bool(mbCaretPainted);
 	U_Bool(mbModal);
+	U_Int32(miInputDepth);
 	U_Bool(mbKeepsActive);
 	U_Data(CDamageArea, mcDamage);
 	U_Data(CDamageArea, mcPaintedDamage);
@@ -805,7 +807,10 @@ void CWindow::SetCheckLayoutCache(bool bCheckLayoutCache)
 // comes off the screen when it stops but it can be shown again.
 //
 // Call it from the owner's tick, not from an input listener; reading the
-// input while it is being read isn't supported.
+// input while it is being read isn't supported.  Called while the owner,
+// a window it floats over or one of their tool windows is handling input
+// (see IsHandlingInput), it says so in the log, and shows the dialog all
+// the same.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWindow::ShowModal(Ptr<CWindow> pOwner)
@@ -820,6 +825,10 @@ bool CWindow::ShowModal(Ptr<CWindow> pOwner)
 	while (pRoot->mpOwner.IsNotNull())
 	{
 		pRoot = pRoot->mpOwner;
+	}
+	if (pOwner->IsInputBelow() || pRoot->IsInputBelow())
+	{
+		gcLogger.Error2(__METHOD__, " The dialog [", GetWindowTitle(), "] was shown from input to [", pOwner->GetWindowTitle(), "]: show it from a tick (CWindow::Post).", NULL);
 	}
 	pOwner->CloseAllPopups();
 	pOwner->Deactivate();
@@ -1055,11 +1064,13 @@ void CWindow::LayoutAgain(void)
 //pointer moving, and the mouse's movement (CWindow::Input's WIET_Delta), only change what it is over; a component that
 //changes as the mouse moves, or moves things as it is dragged, invalidates itself or its layout.
 //A tool tip waits for the pointer to rest; input takes it away.
-void CWindow::PointerMoved(int x, int y) { mcFocus.PointerMoved(x, y); if (mpToolTips.IsNotNull()) { mpToolTips->PointerMoved(mcFocus.GetMouseOverComponent(), GetDebugTickCount()); } RequestPaint(); }
+//Each counts itself in miInputDepth while it runs, so a dialog shown from it is known to be (see ShowModal).  A test's
+//or a script's input, given from a tick, comes through them as a person's does through Input.
+void CWindow::PointerMoved(int x, int y) { miInputDepth++; mcFocus.PointerMoved(x, y); if (mpToolTips.IsNotNull()) { mpToolTips->PointerMoved(mcFocus.GetMouseOverComponent(), GetDebugTickCount()); } RequestPaint(); miInputDepth--; }
 void CWindow::PointerLeft(void) { mcFocus.PointerLeft(); if (mpToolTips.IsNotNull()) { mpToolTips->PointerLeft(); } RequestPaint(); }
-void CWindow::InputCommand(EComponentInputCommand eCommand, bool bInsert) { DismissToolTip(); if (mcFocus.Command(eCommand, bInsert)) { RequestPaint(); } else { InvalidateLayout(); } }
-bool CWindow::InputKeys(const char* szKeys) { bool bTaken; DismissToolTip(); bTaken = mcFocus.Keys(szKeys); InvalidateLayout(); return bTaken; }  //A command's keys, as a test gives them.
-void CWindow::InputPrintable(char c, bool bInsert) { DismissToolTip(); mcFocus.Printable(c, bInsert); RequestPaint(); }
+void CWindow::InputCommand(EComponentInputCommand eCommand, bool bInsert) { miInputDepth++; DismissToolTip(); if (mcFocus.Command(eCommand, bInsert)) { RequestPaint(); } else { InvalidateLayout(); } miInputDepth--; }
+bool CWindow::InputKeys(const char* szKeys) { bool bTaken; miInputDepth++; DismissToolTip(); bTaken = mcFocus.Keys(szKeys); InvalidateLayout(); miInputDepth--; return bTaken; }  //A command's keys, as a test gives them.
+void CWindow::InputPrintable(char c, bool bInsert) { miInputDepth++; DismissToolTip(); mcFocus.Printable(c, bInsert); RequestPaint(); miInputDepth--; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1102,7 +1113,9 @@ void CWindow::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcCompone
 	{
 		DismissToolTip();
 	}
+	miInputDepth++;
 	bLayoutKept = mcFocus.Input(psWindowEvent, pcComponentInput);
+	miInputDepth--;
 	if (bOwned && mpOwner.IsNull())
 	{
 		return;
@@ -2209,6 +2222,37 @@ void CWindow::Raise(void)
 
 bool CWindow::IsShown(void) const { return mpcNativeWindow->IsCreated() && ((mpOwner.IsNotNull()) || mbTicking); }
 bool CWindow::IsModal(void) const { return mbModal; }
+bool CWindow::IsHandlingInput(void) const { return miInputDepth > 0; }  //One of its input functions (Input, InputCommand, InputKeys, InputPrintable, PointerMoved) is running.
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether this window, a window it floats over, or one of its own tool
+// windows is handling input: what a dialog shown over it would be shown
+// from.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::IsInputBelow(void)
+{
+	CWindow*	pcWindow;
+	size		i;
+
+	for (pcWindow = this; pcWindow != NULL; pcWindow = &pcWindow->mpOwner)
+	{
+		if (pcWindow->IsHandlingInput())
+		{
+			return true;
+		}
+	}
+	for (i = 0; i < maOwned.NumElements(); i++)
+	{
+		if (maOwned.Get(i)->IsHandlingInput())
+		{
+			return true;
+		}
+	}
+	return false;
+}
 Ptr<CWindow> CWindow::GetOwner(void) const { return mpOwner; }
 size CWindow::NumOwned(void) { return maOwned.NumElements(); }
 CComponentEvent<CWindow>* CWindow::GetClosedEvent(void) { return &mcClosed; }
