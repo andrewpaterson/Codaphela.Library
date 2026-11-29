@@ -183,6 +183,16 @@ named the one way [`CComponentInput::NameKeys`] names them, modifiers in the ord
 command set finds them whatever order they were written in.  Menus show keys as IntelliJ IDEA writes them,
 "Ctrl+Shift+Left" for "Control+Shift+Cursor Left" ([`CComponentInput::AppendShortcutText`]).
 
+A command that shows a dialog is added posted ([`CCommandSet::AddPosted`], in [`CCommandSet::Add`]'s three forms): run,
+it posts its run to the set's post window ([`CCommandSet::SetPostWindow`], told once by the program, not taken from
+[`CWindow::SetCommands`], as a dialog may be given its program's set) and returns, and the run is made at the
+window's next tick ([`CWindow::Post`]), outside the key or click that ran it, as a dialog must be shown
+([Components](components.md#dialogs)).  Whether it can run is asked when it is run, not again at the tick, and run
+twice before the tick it runs once.  The command and the set hold the window by a [`Weak`] pointer: a posted command
+freed before its run is made takes it back ([`CWindow::CancelPosted`]) if its window is still there, and one whose
+window has gone runs at once.  Added posted before the set has a window, it says so in the log and runs as an
+[`CCommandSet::Add`]'s.
+
 A command can stand for a component's standard command ([`CCommand::SetStandardCommand`]), as the Edit menu's Copy
 stands for [`CIC_Copy`]: it shows that command's keys, and with [`CCommand::SetGivesStandard`] its keys give the
 standard command for the focussed component to take, rather than running it.
@@ -490,6 +500,11 @@ editor-paste-history), with a detached clipboard; LogiCim's check which command 
 - The history is made the first time it is wanted, not with every clipboard: many TestWindowLib tests count the
   objects a window makes.
 - The chooser is the application's to give, as every dialog's look is; WindowLib gives one it can use.
+- A command that shows a dialog is told it is posted by how it is added ([`CCommandSet::AddPosted`]), its set told its
+  window once ([`CCommandSet::SetPostWindow`]) (the user, 2026-11-28; the HCP65 IDE's CleanupPlan2 P1), so the
+  program's one-line functions that only posted the real one went.  It holds its window weakly (the user,
+  2026-11-29): a weak pointer is cleared before the `Free` of anything freed with the window, so the command's `Free`
+  can take its run back whatever order they go in.
 - Keys repeat in WindowLib, not from the platform (2026-11-23): only the command or printable repeats, so components
   that read keys going down and up see one press, and the repeat is the same on every platform.
 

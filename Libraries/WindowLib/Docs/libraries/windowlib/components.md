@@ -206,22 +206,54 @@ input comes to the dialog until it closes, and then focus goes back to the owner
 
 **A modal dialog is shown from a tick, never from an input action** (a key, a click, a menu item).  The input isn't
 re-entrant: reading it while it is being read isn't supported.  Code that wants a dialog in answer to input posts
-the call to the next tick ([`CWindow::Post`]) or sets a pending flag its tick reads, as [`CFileChooser`] does for
-New Folder, Delete and "replace the existing file?".
+the call to the next tick ([`CWindow::Post`]), adds its command posted ([`CCommandSet::AddPosted`],
+[Input](input.md#commands)), or sets a pending flag its tick reads, as [`CFileChooser`] does for New Folder, Delete and
+"replace the existing file?".  [`CWindow::ShowModal`] says in the log when it is called while its owner, a window
+the owner floats over, or a tool window of theirs is handling input ([`CWindow::IsHandlingInput`]: a window counts
+itself in its input functions, the native input's and a test's or script's alike), and shows the dialog all the
+same; the HCP65 IDE's checks fail on that line.
 
 | Class | Is |
 |---|---|
 | [`CDialog`] | A form in IntelliJ's style: a label and an editor per row, dividers with titles between groups, buttons along the bottom on the right.  Or a body of its own ([`CDialog::SetBody`]). |
+| [`CForm`] | The form of rows itself, which a dialog, a tab, a settings page or a window can hold. |
 | [`CMessageDialog`] | A message, a line per line feed, and buttons to answer it; optionally a list of items under it that scrolls past `MESSAGE_DIALOG_MAX_ITEMS` (10). |
 | [`CProgressDialog`] | A line saying what is being done, a [`CProgressBar`] and Cancel, for work done on other threads. |
 | [`CFileChooser`] | Open and Save, laid out as Swing's JFileChooser in its Metal look, with IntelliJ's toolbar icons. |
 
+### CForm
+
+A [`CForm`] is a form of rows in IntelliJ's style wherever it is put.  It is a [`CGridContainer`], made with the
+window and an [`SDialogLook`] (the theme, and the dim font for divider titles and dim lines), so it needs no dialog: a
+settings page's rows and the HCP65 emulator's controllers' list on its main window are forms too.
+
+- A row is a label and an editor ([`CForm::AddRow`]): the label in the first column as wide as its text and
+  [`TM_DialogLabelGap`] (or the width [`CForm::SetLabelWidth`] gives every first label), the editor in the next column
+  taking the rest.  A label of "" makes the column no wider, so the editor sits in the editors' column; no label at
+  all puts the editor across the form.
+- A row may have more pairs ([`CForm::AddPair`]): pair k's gap, label and editor are columns 3k - 1, 3k and 3k + 1, the
+  gap [`TM_DialogLabelGap`], so each column of labels lines up down the form.  A pair with no label is the row's right
+  part, as wide as it wants (Build Configurations' places, Board Configuration's VIA breakouts); it can be put on and
+  taken off ([`CForm::RemovePair`]) while the form is shown.  An editor that doesn't stretch keeps its width when a
+  pair with a label follows it, so that pair follows it.
+- Rows are [`TM_DialogRowGap`] apart, or a gap the form is given ([`CForm::SetRowGap`]; a settings page's is
+  `SETTINGS_PAGE_ROW_GAP`).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
+- [`CForm::AddTextField`], [`CForm::AddCheckBox`] and [`CForm::AddComboBox`] make the editor; [`CForm::AddText`] is a row
+  that is a line of text in the editors' column (an error line), and [`CForm::CreateLabel`] a label as the form's are
+  for putting somewhere by hand.
+- A row can be hidden ([`CForm::HideRow`], [`CForm::ShowRow`]): its parts and the gap above it come out of the grid,
+  so it takes no room, and go back in their cells.  The gap above a row is there only while a shown row is above it;
+  hiding the row that has the focus leaves nothing focussed.  A row is a record the form keeps, not a component.
+- The gaps are empty, so what the form is on shows through them.
+
 ### CDialog
 
 [`CDialog`] is an object holding its window: make it with [`OMalloc`] and keep it in the root, or in an object that is,
-while it is shown.  It draws with an [`SDialogLook`], made once by its owner (the theme and a dim font for divider
-titles).  Rows come from [`CDialog::AddTextField`], [`CDialog::AddCheckBox`], [`CDialog::AddComboBox`],
-[`CDialog::AddEditor`] and [`CDialog::AddDivider`].
+while it is shown.  It draws with an [`SDialogLook`], made once by its owner.  Its rows are a [`CForm`]
+([`CDialog::GetForm`]): [`CDialog::AddTextField`], [`CDialog::AddCheckBox`], [`CDialog::AddComboBox`],
+[`CDialog::AddEditor`] and [`CDialog::AddDivider`] are the form's.  [`CDialog::SetBody`] puts a body of the dialog's own
+in the form's place.  The form's first editor that can take the focus has it when the dialog is shown, unless
+[`CDialog::SetFirstEditor`] or the body says otherwise.
 
 OK is the default button, Cancel the cancel button.  [`CDialog::SetOKCaption`] renames OK (Open, Refactor), which still
 closes the dialog as OK; with NULL there is no OK and no default button, so only what the dialog waits for closes it
@@ -350,6 +382,12 @@ is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the
   objects are freed, 2026-10-23).
 - **Dialogs are real native windows** (the user, 2026-10-23), shown modally from a tick, never from input, because
   input isn't re-entrant.
+- **A form of rows is a component, [`CForm`], a grid** (the user, 2026-11-29: "Plan the form component", "A grid",
+  "CForm."; the HCP65 IDE's CleanupPlan2 questions 3 to 3l): there was no form outside [`CDialog`], so the IDE and the
+  emulator wrote its rules again by hand.  Every form's gaps are [`TM_DialogLabelGap`] beside labels and before a
+  further pair, with no setting; a row may have several pairs, a right part being a pair with no label; rows hide
+  and show; a settings page gives its own row gap.  [`CFileChooser`] isn't one: its list, a row that takes the
+  height, and its gaps of 8 would bend it.
 - **[`CDialog`] and [`CFileChooser`] live in WindowLib** (moved from the HCP65 tester, 2026-10-27); the chooser follows
   JFileChooser's Metal layout with IntelliJ's toolbar icons.
 - **[`CMessageDialog`] and dock groups' shared tab menus** were the user's WindowLib cleanup items 5 and 6
