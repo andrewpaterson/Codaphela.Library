@@ -1,22 +1,26 @@
-Smoothing groups by polygon angle
-Optimise the mesh cacher
-Write a UV Box Mapper mesh modifier
-Write a UV Plane Mapper mesh modifier
-Write a UV Sphere Mapper mesh modifier
-Fix Skinning.  Fuck knows how broken it is.
-Write a Colour XYZ Mapper mesh modifier
+Checked against the code 2026-11-29.  * is done, - no longer applies (what it named is gone), unmarked is still open.
 
-Fix Mesh Exporter to work with new Mesh
-Fix Mesh Converter to work with new Mesh
-Rename FindElement* to Find* 
-Make SFloat3 etc... use the fastest transform implementation available (ie: DX if using DX).
-Write a Tube Editor mesh modifier.
-Circle/Ring segment count consistency
-Non-Z aligned shapes need fixing.
+Write a UV Plane Mapper mesh modifier.
+Write a UV Sphere Mapper mesh modifier.
+Write a UV Box Mapper mesh modifier.  (CMeshUnwrap's MUC_Box charts by box direction, but there's no mapper modifier.)
+Write a Colour XYZ Mapper mesh modifier.
 Design/write the OBK reader.
-DrawImage must handle images and cels.
-Add a draw image modifier also.
-*Move SFloat3 etc... into their own files.  Remove GeometricTypes.h
+Add a draw image modifier also.  (Only CImageModifierDrawBox exists.)
+Make a CImageColourCombo3.  (Combo2 exists.)
+Remove GeometricTypes.h.  (It only includes the Float files now, and 33 files still include it.)
+
+*Smoothing groups by polygon angle.  (CMeshSmoothGroups' SGS_Angle.)
+*Fix Skinning.  (ScenePlan.txt step 9.)
+*Write a Tube Editor mesh modifier.  (CMeshTubeEditor.)
+*Circle/Ring segment count consistency.  (Every round editor takes wedge, circle and ring segments alike; the tube counts its ends among its rings.)
+*Non-Z aligned shapes need fixing.  (Every mesh editor takes a Z direction; TestRevolvedShape checks a tilted axis.)
+*DrawImage must handle images and cels.  (CImageCopier::Copy and CImageBlitter take either.)
+-Optimise the mesh cacher.  (CMeshCacher is gone.)
+-Fix Mesh Exporter to work with new Mesh.  (Gone with WorldLib.)
+-Fix Mesh Converter to work with new Mesh.  (Gone.)
+-Rename FindElement* to Find*.  (Nothing is called FindElement.)
+-Make SFloat3 etc... use the fastest transform implementation available (ie: DX if using DX).  (No Direct3D is left.)
+*Move SFloat3 etc... into their own files.  (SFloat32Vec3 and the rest.)
 *Remove DataArray and DataIndicies etc...
 *Write some sort of CImageCel source thingy.
 *User should work with named CImageCelGroups rather than single CImageCels.
@@ -28,10 +32,10 @@ Add a draw image modifier also.
 *CImageAccessor::DrawRow belongs where?
 *CImage must have a CChannels, not be one.
 *Rewrite ImageCombiner
-*ImageColourCombo to Combo2 and make a Combo3 also.
-*Need ImageColourRGBA because it's used so often.
+*ImageColourCombo to Combo2.
+*Need ImageColourRGBA because it's used so often.  (CImageColourARGB.)
 *Recolour must become a modifier
-*Write an image channel box modifier.  
+*Write an image channel box modifier.
 *CImageAccessor::DrawBox must go away.
 *ImageScratchPad must go away.  Use SImageColour instead.
 *CImage::PrivateCreateMultiAccessor must move ... elsewhere.
@@ -43,13 +47,13 @@ Add a draw image modifier also.
 *Resampler, Helper, GreyToRGB must become modifiers.
 *CImagePixelFunc can fuck right off.
 *Other global methods in Image.h must move to CRectangleBestPacker
-*DumpToExternal must be renamed to CopyToExternal.
-*DumpRowToExternal must be renamed to CopyRowToExternal.
 *TGA 16/24/32 image reader.
 *RAD reader and writer.
-*Global method DumpToExternal in Image.h must move to ImageWriter
-*Write the Mesh.Touch method
+-DumpToExternal must be renamed to CopyToExternal.  (Neither exists.)
+-DumpRowToExternal must be renamed to CopyRowToExternal.  (Neither exists.)
+-Global method DumpToExternal in Image.h must move to ImageWriter.  (It's gone.)
+-Write the Mesh.Touch method.  (Written, then removed; Touch is the modifier stack's now.)
 *Write Mesh primitive shapes (see Mesh.AddPlane)
 *Write ArrayBit to be less retarded
-*Finish writing MeshConvexHull
-*Finish writing MeshBoundingBox
+*Finish writing MeshConvexHull.  (ConvexHull, QuickHull.)
+-Finish writing MeshBoundingBox.  (Gone with the 2009 collision classes; bounds are SFloat32Bounds.)
