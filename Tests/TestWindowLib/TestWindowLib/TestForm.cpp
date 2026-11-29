@@ -369,6 +369,38 @@ void TestFormFixedEditor(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An editor that doesn't stretch keeps its share before a right part:
+// a form of check boxes and their places isn't centred, the places at
+// its right edge (Build Configurations' sections).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFormFixedEditorRightPart(void)
+{
+	CTestFormWindow		cTest;
+	Ptr<CFillContainer>	pCheck;
+	Ptr<CFillContainer>	pPlace;
+	int32				iRow;
+
+	cTest.Init();
+	pCheck = cTest.Part(50, 20);
+	pCheck->SetAlignment(CSH_Left, CSV_Center);
+	pPlace = cTest.Part(30, 20);
+	iRow = cTest.pForm->AddRow(NULL, pCheck);
+	cTest.pForm->AddPair(iRow, NULL, pPlace);
+	cTest.Layout();
+	AssertInt(0, cTest.Left(pCheck));
+	AssertInt(400, cTest.Right(pPlace));
+
+	pCheck = NULL;
+	pPlace = NULL;
+	cTest.Kill();
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A row gap given (SetRowGap) in place of the theme's.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -411,6 +443,7 @@ void TestForm(void)
 	TestFormHiddenRows();
 	TestFormRowGap();
 	TestFormFixedEditor();
+	TestFormFixedEditorRightPart();
 
 	ObjectsFlush();
 	ObjectsKill();

@@ -567,8 +567,8 @@ void CForm::PlaceAll(void)
 // is column 3k - 1, its label 3k and its editor 3k + 1; a right part
 // takes 3k and 3k + 1; the first editor of a row of one pair with no
 // label takes every column.  An editor takes a share of the spare width
-// unless it is a right part, or it doesn't stretch and isn't its row's
-// last.
+// unless it is a right part, or it doesn't stretch and a pair with a
+// label follows it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CForm::PlacePart(size uiPart)
@@ -621,9 +621,9 @@ void CForm::PlacePart(size uiPart)
 	else if (psPart->ePart == FP_Editor)
 	{
 		//An editor that doesn't stretch (as a grid has it: aligned to stretch, or no desired width) takes no spare width
-		//unless it is its row's last: the next pair follows it.
+		//when a pair with a label follows it: that pair follows it.  Before a right part it keeps its share.
 		bStretches = (pComponent->GetHorizontalAlignment() == CSH_Stretch) || (pComponent->GetDesiredSize().x < 0);
-		iWeight = ((psPart->iPair < psRow->iPairs - 1) && !bStretches) ? 0 : 1;
+		iWeight = (!bStretches && (psPart->iPair < psRow->iPairs - 1) && HasLabel(psPart->iRow, psPart->iPair + 1)) ? 0 : 1;
 		if (HasLabel(psPart->iRow, psPart->iPair))
 		{
 			iColumn++;

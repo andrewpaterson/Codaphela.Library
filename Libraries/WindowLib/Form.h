@@ -77,8 +77,8 @@ typedef CArrayTemplate<SFormRow>	CArrayFormRows;
 //TM_DialogLabelGap (or the width SetLabelWidth gives every first label), the editor in the next, taking the rest.  A
 //row may have more pairs beside its first: each after a gap of TM_DialogLabelGap, in the next three columns (the gap,
 //the label, the editor), so each column of labels lines up down the form.  A pair with no label is the row's right
-//part, as wide as it wants.  An editor that doesn't stretch and isn't its row's last keeps its width, so the next pair
-//follows it.  An editor with no label at all, on a row of one pair, goes across the form.  The rows
+//part, as wide as it wants.  An editor that doesn't stretch keeps its width when a pair with a label follows it, so
+//that pair follows it.  An editor with no label at all, on a row of one pair, goes across the form.  The rows
 //are TM_DialogRowGap apart, or a gap the form is given (SetRowGap: a settings page's).
 //
 //A row is a record the form keeps, not a component: its parts are in the grid in their cells.  A row can be hidden,
