@@ -410,7 +410,7 @@ bool CCPPTarget65C64::InlinesAcrossUnits(void)
 // multiplies and indices aren't narrowed or biased.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPTarget65C64::BuildPipeline(CIRPipeline* pcPipeline)
+void CCPPTarget65C64::BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOptions)
 {
 	pcPipeline->SetStandard();
 	pcPipeline->Remove(IRP_DivisibilityTests);

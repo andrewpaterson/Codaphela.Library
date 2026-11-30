@@ -44,7 +44,7 @@ public:
 	void		AppendVirtualCallThunk(CChars* pszDest, int iVtableOffset, int iEntryOffset) override;
 
 	void		GetInlineLimits(SIRInlineLimits* psLimits, CCPPCompileOptions* pcOptions) override;
-	void		BuildPipeline(CIRPipeline* pcPipeline) override;
+	void		BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOptions) override;
 	void		ConfigureOptimiser(CIROptimiser* pcOptimiser) override;
 	CIRBackend*	NewBackend(void) override;
 	bool		InlinesAcrossUnits(void) override;

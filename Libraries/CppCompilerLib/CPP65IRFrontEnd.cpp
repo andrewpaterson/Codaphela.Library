@@ -81,8 +81,6 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	mcModule.Init();
 	mcModule.AddDefaultSpace(pcUnit->GetTarget()->GetPointerBytes());
 	mpcBackend = bConstants ? NULL : pcUnit->GetTarget()->NewBackend();
-	mcPipeline.Init();
-	pcUnit->GetTarget()->BuildPipeline(&mcPipeline);
 	masWritten.Init();
 	masJumps.Init();
 	masCases.Init();
@@ -2636,13 +2634,15 @@ void CCPP65IRFrontEnd::EndCountedLoop(SCPP65IRCountedLoop* psLoop, SIRReference 
 //
 // Inits pcOptimiser with the target's pipeline and settings (CCPPTarget::
 // BuildPipeline and ConfigureOptimiser), the target's int and, when the
-// target is guided by one, the profile.
+// target is guided by one, the profile.  The pipeline is built into the
+// optimiser's own each time, from the unit's options as they are then (a
+// unit's options are set after its Init, and may be changed after that).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::InitOptimiser(CIROptimiser* pcOptimiser)
 {
 	pcOptimiser->Init(&mcModule);
-	pcOptimiser->SetPipeline(&mcPipeline);
+	mpcUnit->GetTarget()->BuildPipeline(pcOptimiser->GetPipeline(), mpcUnit->GetOptions());
 	mpcUnit->GetTarget()->ConfigureOptimiser(pcOptimiser);
 	pcOptimiser->SetLibraryInt(IRTypeOf(&mpcTypes->msInt));
 	pcOptimiser->SetLibrarySize(IRTypeOf(mpcTypes->Size()));

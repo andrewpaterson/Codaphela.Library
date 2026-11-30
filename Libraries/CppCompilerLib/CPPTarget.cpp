@@ -426,10 +426,11 @@ void CCPPTarget::PrepareForThreads(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every pass, in the standard order, unless the target has its own.
+// Every pass, in the standard order, unless the target has its own (which
+// may differ preferring speed or size, pcOptions).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPTarget::BuildPipeline(CIRPipeline* pcPipeline)
+void CCPPTarget::BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOptions)
 {
 	pcPipeline->SetStandard();
 }

@@ -97,7 +97,7 @@ public:
 
 	//The IR: how much is inlined, the optimiser's settings and the back end.
 	virtual void		GetInlineLimits(SIRInlineLimits* psLimits, CCPPCompileOptions* pcOptions);
-	virtual void		BuildPipeline(CIRPipeline* pcPipeline);	//The optimiser's passes and their order.
+	virtual void		BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOptions);	//The optimiser's passes and their order (preferring speed or size).
 	virtual void		ConfigureOptimiser(CIROptimiser* pcOptimiser);	//What its passes need to know of the processor.
 	virtual bool		UsesProfile(void);				//The inliner and the optimiser are guided by a measured run's profile when there is one.
 	virtual CIRBackend*	NewBackend(void);				//A back end for a unit, the caller's to free, or NULL for a target nothing is generated for.
