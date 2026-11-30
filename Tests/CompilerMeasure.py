@@ -17,7 +17,8 @@ memory, and the compiler's own times by phase and counts (TEST_PROJECT65_COMPILE
 
 Cycles, sizes and counts are exact: two runs of one compiler give the same.  Times are not: take them twice.
 
-The suites must be built first (their solutions, Release x64).  ConsolidationPlan.txt in CppCompilerLib says what
+The suites must be built first (their solutions, Release x64), or COMPILER_PROOF_BUILD name a folder of builds
+(<folder>/<Suite>/<Suite>, as CompilerProof.py takes it).  ConsolidationPlan.txt in CppCompilerLib says what
 the numbers are for.
 """
 import argparse
@@ -62,6 +63,9 @@ def peak_memory(process):
 def run(suite, processor, arguments, options):
     directory = os.path.join(TESTS, suite, suite)
     executable = os.path.join(TESTS, suite, 'x64', options.configuration, suite + ('.exe' if os.name == 'nt' else ''))
+    if os.environ.get('COMPILER_PROOF_BUILD'):
+        #Another build's, as CompilerProof.py takes it: <folder>/<Suite>/<Suite> (a Linux CMake build, or one kept).
+        executable = os.path.join(os.environ['COMPILER_PROOF_BUILD'], suite, suite + ('.exe' if os.name == 'nt' else ''))
     if not os.path.isfile(executable):
         return {'suite': suite, 'processor': processor, 'error': 'not built: ' + executable}
     environment = dict(os.environ)
