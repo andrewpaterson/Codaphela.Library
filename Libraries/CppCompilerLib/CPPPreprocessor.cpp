@@ -741,6 +741,8 @@ void CCPPPreprocessor::Init(CConfig* pcConfig)
 	mcWarnings.Init();
 	mcIncludes.Init();
 	mpcHeaderCache = NULL;
+	mpcOverridden = NULL;
+	mpcOverride = NULL;
 	masRecorders.Init();
 	mbReplaying = false;
 	muiHeaderHits = 0;
@@ -2604,6 +2606,10 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreproces
 		return false;
 	}
 	szName.Kill();
+	if (pcIncludeFile == mpcOverridden)
+	{
+		pcIncludeFile = mpcOverride;
+	}
 
 	bOnce = mcIncludes.IsOnce(pcIncludeFile);
 	if (masRecorders.NumElements() > 0)

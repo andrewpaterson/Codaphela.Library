@@ -53,6 +53,23 @@ void CCPPPreprocessor::SetHeaderCache(CPPHeaderCache* pcHeaderCache)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where an #include finds pcOverridden, pcOverride is preprocessed in its
+// place: a file of the same name with other contents, which this
+// preprocessing alone sees (the HCP65 IDE's text of a header as it is
+// being edited, for one parse of a unit that includes it).  The header
+// cache isn't used while one is set.  The caller keeps pcOverride as long
+// as the output that points into it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPPreprocessor::SetFileOverride(CHeaderFile* pcOverridden, CHeaderFile* pcOverride)
+{
+	mpcOverridden = pcOverridden;
+	mpcOverride = pcOverride;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a header included now can be replayed or kept: at a token
 // boundary (not reading ahead past a macro name, nor in a macro's
 // expansion).
@@ -60,7 +77,8 @@ void CCPPPreprocessor::SetHeaderCache(CPPHeaderCache* pcHeaderCache)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPreprocessor::CanUseHeaderCache(void)
 {
-	return mpcHeaderCache && !mbLogIncludes && !mbReplaying && !mbError && !mcExpander.IsInCondition() && (mcExpander.GetLookAhead() == 0) &&
+	//With a header overridden, a header replayed from the cache could hold the overridden one's tokens.
+	return mpcHeaderCache && (mpcOverride == NULL) && !mbLogIncludes && !mbReplaying && !mbError && !mcExpander.IsInCondition() && (mcExpander.GetLookAhead() == 0) &&
 		(mcSources.NumPushedBack() == 0) && (mcSources.NumDisabled() == 0) && (mcExpander.GetPendingFlags() == 0);
 }
 

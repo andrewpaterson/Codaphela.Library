@@ -57,7 +57,7 @@ public:
 	bool				AddIncludeDirectory(char* szBaseDir, bool bIncludeSubDirectories, bool bSystem);
 	CLibrary*			GetLibrary(char* szLibrary);
 	bool				Process(char* szConfiguration, CChars* pszErrors = NULL, CChars* pszWarnings = NULL);
-	bool				ProcessUnit(CTranslationUnit* pcFile, char* szConfiguration, CChars* pszErrors = NULL, CChars* pszWarnings = NULL);
+	bool				ProcessUnit(CTranslationUnit* pcFile, char* szConfiguration, CChars* pszErrors = NULL, CChars* pszWarnings = NULL, CHeaderFile* pcOverridden = NULL, CHeaderFile* pcOverride = NULL);
 	void				SetHeaderCache(CPPHeaderCache* pcHeaderCache);
 	void				SetSkipFailedDirectives(bool bSkip);
 	void				SetFullPathErrors(bool bFullPaths);

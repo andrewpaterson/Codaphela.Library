@@ -101,6 +101,8 @@ protected:
 	CCPPErrors						mcErrors;
 	CCPPErrors						mcWarnings;				//#warning's.
 	CPPHeaderCache*					mpcHeaderCache;			//Headers' output kept for all units (SetHeaderCache), NULL for none.
+	CHeaderFile*					mpcOverridden;			//A header preprocessed from another file's text (SetFileOverride),
+	CHeaderFile*					mpcOverride;			//this one's: the IDE's text of a header being edited.  NULL for none.
 	CArrayPPRecorders				masRecorders;			//The headers being kept, innermost last.
 	bool							mbReplaying;			//A kept header is being replayed.
 	size							muiHeaderHits;
@@ -134,6 +136,7 @@ public:
 
 	bool				PreprocessTranslationUnit(CTranslationUnit* pcFile);
 	void				SetHeaderCache(CPPHeaderCache* pcHeaderCache);
+	void				SetFileOverride(CHeaderFile* pcOverridden, CHeaderFile* pcOverride);
 	void				SetSkipFailedDirectives(bool bSkip);
 	void				SetFullPathErrors(bool bFullPaths);
 
