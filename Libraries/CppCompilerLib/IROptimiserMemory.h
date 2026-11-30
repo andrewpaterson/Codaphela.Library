@@ -34,6 +34,10 @@ public:
 	void			AddAvailable(CArrayIRAvailables* pasAvailable, SIRReference sRoot, int64 lliOffset, SIRType sType, SIRReference sValue);
 
 protected:
+	bool			MoveSlotsToEntry(void);
+	void			FindSlotAccesses(CArrayTemplate<SIRSlotAccess>* pasAccesses, CArrayTemplate<uint8>* pauiInvalid);
+	void			CheckSlotAccesses(CArrayTemplate<SIRSlotAccess>* pasAccesses, CArrayTemplate<uint8>* pauiInvalid);
+	bool			RewriteSplitSlots(CArrayTemplate<SIRSlotAccess>* pasAccesses, CArrayTemplate<uint8>* pauiInvalid, bool bMoved);
 	SIRType			SlotOffsetType(SIRReference sSlot, int64 lliOffset);
 	SIRReference	ConstantData(SIRReference sRoot, int64 lliOffset, SIRType sType);
 	void			MergeAvailable(CIRBlock* pcBlock, CArrayIRAvailables* pasAvailable, CArrayIRAvailables* pasEnds, CArrayTemplate<SIRBlockEnd>* pasBlockEnds);

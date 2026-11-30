@@ -1234,6 +1234,64 @@ void CIRLoopPasses::RewriteOutsideUses(SIRReference sValue, CArrayIRBlocks* papc
 //////////////////////////////////////////////////////////////////////////
 bool CIRLoopPasses::UnswitchLoops(void)
 {
+	CIRBlock*			pcSwitch;
+	size				uiLoop;
+
+	if (mpcContext->miUnswitched >= IR_UNSWITCH_LOOPS)
+	{
+		return false;
+	}
+	NeedLoops();
+	for (uiLoop = mpcContext->mcLoops.NumLoops(); uiLoop > 0; uiLoop--)
+	{
+		if (FindUnswitchBranch(uiLoop - 1, &pcSwitch))
+		{
+			UnswitchLoop(uiLoop - 1, pcSwitch);
+			mpcContext->miUnswitched++;
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding and checking for UnswitchLoops: the first branch in the
+// loop on a value it doesn't change, in a loop small enough to copy.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRLoopPasses::FindUnswitchBranch(size uiLoopIndex, CIRBlock** ppcSwitch)
+{
+	CIRBlock*			pcBlock;
+	size				ui;
+	size				uiSize;
+
+	uiSize = 0;
+	*ppcSwitch = NULL;
+	for (ui = 0; ui < mpcContext->mcLoops.NumBlocks(uiLoopIndex); ui++)
+	{
+		pcBlock = mpcContext->mcLoops.GetBlock(uiLoopIndex, ui);
+		uiSize += pcBlock->masInstructions.NumElements() + pcBlock->masPhis.NumElements();
+		if (!*ppcSwitch && (pcBlock->msJump.uiKind == IRJ_Branch) && (pcBlock->msJump.pcThen != pcBlock->msJump.pcElse) &&
+			pcBlock->msJump.sArgument.IsTemporary() && mpcContext->mcLoops.IsInvariant(uiLoopIndex, pcBlock->msJump.sArgument, &mpcContext->mcDefinitions))
+		{
+			*ppcSwitch = pcBlock;
+		}
+	}
+	return (*ppcSwitch != NULL) && (uiSize <= IR_UNSWITCH_INSTRUCTIONS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting for UnswitchLoops: the loop copied, the branch going one
+// way in it and the other in the copy, the preheader choosing, and the
+// values used after the loop taken from either.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRLoopPasses::UnswitchLoop(size uiLoopIndex, CIRBlock* pcSwitch)
+{
 	CIRMappedCopier		cCopy;			//The loop's blocks, their copies, and what each value the loop defines is in the copy.
 	CArrayTemplate<SIRUnswitchedValue>	asValues;
 	SIRUnswitchedValue*	psValue;
@@ -1241,7 +1299,6 @@ bool CIRLoopPasses::UnswitchLoops(void)
 	SIRLoop*			psLoop;
 	CIRBlock*			pcBlock;
 	CIRBlock*			pcCopy;
-	CIRBlock*			pcSwitch;
 	CIRBlock*			pcSwitchCopy;
 	CIRBlock*			pcPreheader;
 	CIRBlock*			pcSuccessor;
@@ -1251,151 +1308,120 @@ bool CIRLoopPasses::UnswitchLoops(void)
 	SIRPhiArgument*		psArgument;
 	SIRReference		sCondition;
 	SIRReference		sValue;
-	size				uiLoop;
 	size				ui;
 	size				uiIndex;
-	size				uiSize;
 	size				uiSuccessor;
 
-	if (mpcContext->miUnswitched >= IR_UNSWITCH_LOOPS)
-	{
-		return false;
-	}
-	NeedLoops();
-	for (uiLoop = mpcContext->mcLoops.NumLoops(); uiLoop > 0; uiLoop--)
-	{
-		psLoop = mpcContext->mcLoops.GetLoop(uiLoop - 1);
-		uiSize = 0;
-		pcSwitch = NULL;
-		for (ui = 0; ui < mpcContext->mcLoops.NumBlocks(uiLoop - 1); ui++)
-		{
-			pcBlock = mpcContext->mcLoops.GetBlock(uiLoop - 1, ui);
-			uiSize += pcBlock->masInstructions.NumElements() + pcBlock->masPhis.NumElements();
-			if (!pcSwitch && (pcBlock->msJump.uiKind == IRJ_Branch) && (pcBlock->msJump.pcThen != pcBlock->msJump.pcElse) &&
-				pcBlock->msJump.sArgument.IsTemporary() && mpcContext->mcLoops.IsInvariant(uiLoop - 1, pcBlock->msJump.sArgument, &mpcContext->mcDefinitions))
-			{
-				pcSwitch = pcBlock;
-			}
-		}
-		if (!pcSwitch || (uiSize > IR_UNSWITCH_INSTRUCTIONS))
-		{
-			continue;
-		}
+	pcPreheader = mpcContext->mcLoops.Preheader(uiLoopIndex);
+	psLoop = mpcContext->mcLoops.GetLoop(uiLoopIndex);
 
-		pcPreheader = mpcContext->mcLoops.Preheader(uiLoop - 1);
-		psLoop = mpcContext->mcLoops.GetLoop(uiLoop - 1);
-
-		//The copy's blocks and a temporary for each value the loop defines.
-		cCopy.Init();
-		cCopy.Begin(mpcFunction);
-		for (ui = 0; ui < mpcContext->mcLoops.NumBlocks(uiLoop - 1); ui++)
+	//The copy's blocks and a temporary for each value the loop defines.
+	cCopy.Init();
+	cCopy.Begin(mpcFunction);
+	for (ui = 0; ui < mpcContext->mcLoops.NumBlocks(uiLoopIndex); ui++)
+	{
+		pcBlock = mpcContext->mcLoops.GetBlock(uiLoopIndex, ui);
+		cCopy.AddBlock(pcBlock, mpcFunction->AddBlock());
+		for (uiIndex = 0; uiIndex < pcBlock->masPhis.NumElements(); uiIndex++)
 		{
-			pcBlock = mpcContext->mcLoops.GetBlock(uiLoop - 1, ui);
-			cCopy.AddBlock(pcBlock, mpcFunction->AddBlock());
-			for (uiIndex = 0; uiIndex < pcBlock->masPhis.NumElements(); uiIndex++)
+			sValue = pcBlock->masPhis.Get(uiIndex)->sResult;
+			cCopy.SetValue(sValue, mpcFunction->AddTemporary(mpcFunction->GetTemporaryType(sValue)));
+		}
+		for (uiIndex = 0; uiIndex < pcBlock->masInstructions.NumElements(); uiIndex++)
+		{
+			sValue = pcBlock->masInstructions.Get(uiIndex)->sResult;
+			if (sValue.IsTemporary())
 			{
-				sValue = pcBlock->masPhis.Get(uiIndex)->sResult;
 				cCopy.SetValue(sValue, mpcFunction->AddTemporary(mpcFunction->GetTemporaryType(sValue)));
 			}
-			for (uiIndex = 0; uiIndex < pcBlock->masInstructions.NumElements(); uiIndex++)
-			{
-				sValue = pcBlock->masInstructions.Get(uiIndex)->sResult;
-				if (sValue.IsTemporary())
-				{
-					cCopy.SetValue(sValue, mpcFunction->AddTemporary(mpcFunction->GetTemporaryType(sValue)));
-				}
-			}
 		}
-
-		//The copies: their phis, instructions and jumps taking the copies' values and blocks.
-		for (ui = 0; ui < cCopy.mapcBlocks.NumElements(); ui++)
-		{
-			pcBlock = cCopy.mapcBlocks.GetPtr(ui);
-			pcCopy = cCopy.mapcCopies.GetPtr(ui);
-			cCopy.CopyBlock(pcBlock, pcCopy);
-
-			//The blocks the loop leaves to take the copy's values from the copy.
-			for (uiSuccessor = 0; uiSuccessor < pcBlock->NumSuccessors(); uiSuccessor++)
-			{
-				pcSuccessor = pcBlock->GetSuccessor(uiSuccessor);
-				if (mpcContext->mcLoops.Contains(uiLoop - 1, pcSuccessor) || ((uiSuccessor == 1) && (pcSuccessor == pcBlock->GetSuccessor(0))))
-				{
-					continue;
-				}
-				for (uiIndex = 0; uiIndex < pcSuccessor->masPhis.NumElements(); uiIndex++)
-				{
-					psPhi = pcSuccessor->masPhis.Get(uiIndex);
-					psArgument = pcSuccessor->FindPhiArgument(psPhi, pcBlock);
-					if (psArgument)
-					{
-						sValue = cCopy.Value(psArgument->sValue);
-						pcSuccessor->AddPhiArgument(psPhi, pcCopy, sValue);
-					}
-				}
-			}
-		}
-
-		//The branch goes one way in the loop and the other in the copy; the preheader chooses.
-		pcSwitchCopy = cCopy.Block(pcSwitch);
-		sCondition = pcSwitch->msJump.sArgument;
-		pcThen = pcSwitch->msJump.pcThen;
-		pcElse = pcSwitch->msJump.pcElse;
-		pcSwitch->Jump(pcThen);
-		pcElse->RemovePhiArguments(pcSwitch);
-		pcSwitchCopy->Jump(cCopy.Block(pcElse));
-		cCopy.Block(pcThen)->RemovePhiArguments(pcSwitchCopy);
-		pcPreheader->Branch(sCondition, psLoop->pcHead, cCopy.Block(psLoop->pcHead));
-		Renumber();
-		mpcFunction->ComputePredecessors();
-
-		//The values the loop defines (with their blocks, and whether each block and its copy can still be reached),
-		//before the blocks the branch no longer reaches go: an unreachable cycle would send the updater round it.
-		ComputeDominators();
-		asValues.Init();
-		for (ui = 0; ui < cCopy.mapcBlocks.NumElements(); ui++)
-		{
-			pcBlock = cCopy.mapcBlocks.GetPtr(ui);
-			for (uiIndex = 0; uiIndex < pcBlock->masPhis.NumElements() + pcBlock->masInstructions.NumElements(); uiIndex++)
-			{
-				sValue = (uiIndex < pcBlock->masPhis.NumElements()) ? pcBlock->masPhis.Get(uiIndex)->sResult : pcBlock->masInstructions.Get(uiIndex - pcBlock->masPhis.NumElements())->sResult;
-				if (sValue.IsTemporary())
-				{
-					psValue = asValues.Add();
-					psValue->sValue = sValue;
-					psValue->uiBlock = ui;
-					psValue->bReached = mpcContext->mcDominators.IsReachable(pcBlock);
-					psValue->bCopyReached = mpcContext->mcDominators.IsReachable(cCopy.mapcCopies.GetPtr(ui));
-				}
-			}
-		}
-		mpcContext->mpcBlockPasses->RemoveUnreachable();
-		Renumber();
-		mpcFunction->ComputePredecessors();
-
-		//Values used after the loop come from the loop or the copy.
-		cUpdater.Init(mpcFunction);
-		for (ui = 0; ui < asValues.NumElements(); ui++)
-		{
-			psValue = asValues.Get(ui);
-			if (psValue->bReached || psValue->bCopyReached)
-			{
-				cUpdater.Begin(mpcFunction->GetTemporaryType(psValue->sValue));
-				if (psValue->bReached)
-				{
-					cUpdater.Define(cCopy.mapcBlocks.GetPtr(psValue->uiBlock), psValue->sValue);
-				}
-				if (psValue->bCopyReached)
-				{
-					cUpdater.Define(cCopy.mapcCopies.GetPtr(psValue->uiBlock), cCopy.Value(psValue->sValue));
-				}
-				RewriteOutsideUses(psValue->sValue, &cCopy.mapcBlocks, &cCopy.mapcCopies, &cUpdater);
-			}
-		}
-		cUpdater.Kill();
-		asValues.Kill();
-		cCopy.Kill();
-		mpcContext->miUnswitched++;
-		return true;
 	}
-	return false;
+
+	//The copies: their phis, instructions and jumps taking the copies' values and blocks.
+	for (ui = 0; ui < cCopy.mapcBlocks.NumElements(); ui++)
+	{
+		pcBlock = cCopy.mapcBlocks.GetPtr(ui);
+		pcCopy = cCopy.mapcCopies.GetPtr(ui);
+		cCopy.CopyBlock(pcBlock, pcCopy);
+
+		//The blocks the loop leaves to take the copy's values from the copy.
+		for (uiSuccessor = 0; uiSuccessor < pcBlock->NumSuccessors(); uiSuccessor++)
+		{
+			pcSuccessor = pcBlock->GetSuccessor(uiSuccessor);
+			if (mpcContext->mcLoops.Contains(uiLoopIndex, pcSuccessor) || ((uiSuccessor == 1) && (pcSuccessor == pcBlock->GetSuccessor(0))))
+			{
+				continue;
+			}
+			for (uiIndex = 0; uiIndex < pcSuccessor->masPhis.NumElements(); uiIndex++)
+			{
+				psPhi = pcSuccessor->masPhis.Get(uiIndex);
+				psArgument = pcSuccessor->FindPhiArgument(psPhi, pcBlock);
+				if (psArgument)
+				{
+					sValue = cCopy.Value(psArgument->sValue);
+					pcSuccessor->AddPhiArgument(psPhi, pcCopy, sValue);
+				}
+			}
+		}
+	}
+
+	//The branch goes one way in the loop and the other in the copy; the preheader chooses.
+	pcSwitchCopy = cCopy.Block(pcSwitch);
+	sCondition = pcSwitch->msJump.sArgument;
+	pcThen = pcSwitch->msJump.pcThen;
+	pcElse = pcSwitch->msJump.pcElse;
+	pcSwitch->Jump(pcThen);
+	pcElse->RemovePhiArguments(pcSwitch);
+	pcSwitchCopy->Jump(cCopy.Block(pcElse));
+	cCopy.Block(pcThen)->RemovePhiArguments(pcSwitchCopy);
+	pcPreheader->Branch(sCondition, psLoop->pcHead, cCopy.Block(psLoop->pcHead));
+	Renumber();
+	mpcFunction->ComputePredecessors();
+
+	//The values the loop defines (with their blocks, and whether each block and its copy can still be reached),
+	//before the blocks the branch no longer reaches go: an unreachable cycle would send the updater round it.
+	ComputeDominators();
+	asValues.Init();
+	for (ui = 0; ui < cCopy.mapcBlocks.NumElements(); ui++)
+	{
+		pcBlock = cCopy.mapcBlocks.GetPtr(ui);
+		for (uiIndex = 0; uiIndex < pcBlock->masPhis.NumElements() + pcBlock->masInstructions.NumElements(); uiIndex++)
+		{
+			sValue = (uiIndex < pcBlock->masPhis.NumElements()) ? pcBlock->masPhis.Get(uiIndex)->sResult : pcBlock->masInstructions.Get(uiIndex - pcBlock->masPhis.NumElements())->sResult;
+			if (sValue.IsTemporary())
+			{
+				psValue = asValues.Add();
+				psValue->sValue = sValue;
+				psValue->uiBlock = ui;
+				psValue->bReached = mpcContext->mcDominators.IsReachable(pcBlock);
+				psValue->bCopyReached = mpcContext->mcDominators.IsReachable(cCopy.mapcCopies.GetPtr(ui));
+			}
+		}
+	}
+	mpcContext->mpcBlockPasses->RemoveUnreachable();
+	Renumber();
+	mpcFunction->ComputePredecessors();
+
+	//Values used after the loop come from the loop or the copy.
+	cUpdater.Init(mpcFunction);
+	for (ui = 0; ui < asValues.NumElements(); ui++)
+	{
+		psValue = asValues.Get(ui);
+		if (psValue->bReached || psValue->bCopyReached)
+		{
+			cUpdater.Begin(mpcFunction->GetTemporaryType(psValue->sValue));
+			if (psValue->bReached)
+			{
+				cUpdater.Define(cCopy.mapcBlocks.GetPtr(psValue->uiBlock), psValue->sValue);
+			}
+			if (psValue->bCopyReached)
+			{
+				cUpdater.Define(cCopy.mapcCopies.GetPtr(psValue->uiBlock), cCopy.Value(psValue->sValue));
+			}
+			RewriteOutsideUses(psValue->sValue, &cCopy.mapcBlocks, &cCopy.mapcCopies, &cUpdater);
+		}
+	}
+	cUpdater.Kill();
+	asValues.Kill();
+	cCopy.Kill();
 }

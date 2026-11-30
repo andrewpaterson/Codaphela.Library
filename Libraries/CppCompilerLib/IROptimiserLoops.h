@@ -39,6 +39,8 @@ public:
 	bool			UnswitchLoops(void);
 
 protected:
+	bool			FindUnswitchBranch(size uiLoopIndex, CIRBlock** ppcSwitch);
+	void			UnswitchLoop(size uiLoopIndex, CIRBlock* pcSwitch);
 	bool			SingleExit(size uiLoop, CIRBlock** ppcFrom, CIRBlock** ppcTo);
 	bool			UsedOutside(size uiLoop, SIRReference sValue);
 	void			ReplaceOutside(size uiLoop, SIRReference sValue, SIRReference sNew);

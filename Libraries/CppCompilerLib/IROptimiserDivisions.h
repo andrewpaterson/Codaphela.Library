@@ -45,6 +45,26 @@ struct SIRFoundDivision
 };
 
 
+//A found division (SIRFoundDivision) as ConstantDivisions rewrites it: the instruction's opcode, type and operands,
+//taken by value as the inserts move the block's instructions.
+struct SIRDivisionAt
+{
+	CIRBlock*		pcBlock;
+	size			uiInstruction;
+	uint8			uiKind;			//EIRConstantDivision.
+	uint16			uiOpcode;
+	SIRType			sType;
+	SIRReference	sValue;
+	SIRReference	sConstant;
+	bool			bSigned;
+	int64			lliDivisor;
+	SIRValueRange	sRange;
+	SIRReciprocal	sReciprocal;
+
+	void	Init(CIRFunction* pcFunction, SIRFoundDivision* psFound);
+};
+
+
 //The passes over divisions: by a constant as a multiply, bounded, by a power of two, shared with their
 //remainders, and tests of divisibility.
 class CIRDivisionPasses : public CIRPasses
@@ -64,6 +84,11 @@ protected:
 	bool			HasDivision(CIRBlock* pcBlock, uint16 uiOpcode, SIRReference sValue, SIRReference sDivisor);
 	bool			IsByteTableDivision(int64 lliMin, int64 lliMax, int64 lliDivisor);
 	bool			DivisionReciprocal(int64 lliMin, int64 lliMax, int64 lliDivisor, int iBits, bool bSigned, uint64* pulliMultiplier, int* piShift);
+	void			FindConstantDivisions(CArrayTemplate<SIRFoundDivision>* pasFound);
+	bool			ChooseConstantDivision(CIRBlock* pcBlock, SIRInstruction* psInstruction, SIRConstantDivision* psDivision, SIRFoundDivision* psFound);
+	void			RewriteSplitDivision(SIRDivisionAt* psAt);
+	void			RewriteTableDivision(SIRDivisionAt* psAt);
+	void			RewriteReciprocalDivision(SIRDivisionAt* psAt);
 };
 
 

@@ -454,6 +454,31 @@ bool CIRDivisionPasses::DivisibilityTests(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+void SIRDivisionAt::Init(CIRFunction* pcFunction, SIRFoundDivision* psFound)
+{
+	SIRInstruction*			psInstruction;
+	SIRConstantDivision		sDivision;
+
+	pcBlock = psFound->pcBlock;
+	uiInstruction = psFound->uiInstruction;
+	uiKind = psFound->uiKind;
+	psInstruction = pcBlock->masInstructions.Get(uiInstruction);
+	uiOpcode = psInstruction->uiOpcode;
+	sType = psInstruction->sType;
+	sValue = psInstruction->asArguments[0];
+	sConstant = psInstruction->asArguments[1];
+	sDivision.Init(pcFunction, psInstruction);
+	bSigned = sDivision.bSigned;
+	lliDivisor = sDivision.lliDivisor;
+	sRange = psFound->sRange;
+	sReciprocal = psFound->sReciprocal;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // x / c and x % c, c a constant above 2 and not a power of 2, x in a known
 // range (SignedRange): q is (x * m) >> s (DivisionReciprocal), plus 1 when
 // x is negative (signed); x % c is x - q * c.  Worked out in the type when
@@ -472,32 +497,53 @@ bool CIRDivisionPasses::DivisibilityTests(void)
 bool CIRDivisionPasses::ConstantDivisions(void)
 {
 	CArrayTemplate<SIRFoundDivision>	asFound;
-	SIRFoundDivision*					psFound;
-	SIRFoundDivision					sFound;
-	SIRConstantDivision					sDivision;
-	SIRReciprocal*						psReciprocal;
-	CIRBlock*							pcBlock;
-	SIRInstruction*						psInstruction;
-	SIRReference						sValue;
-	SIRReference						sWide;
-	SIRReference						sQuotient;
-	SIRReference						sSign;
-	SIRReference						sDivisor;
-	SIRReference						sConstant;
-	SIRType								sType;
-	SIRType								sWork;
-	int64								lliDivisor;
-	SIRValueRange						sRange;
-	int									iShift;
+	SIRDivisionAt						sAt;
 	size								ui;
-	size								uiInstruction;
-	size								uiAt;
-	bool								bSigned;
-	uint16								uiOpcode;
+	size								uiFound;
 
 	NeedDefinitions();
 	mpcFunction->ComputePredecessors();
 	asFound.Init();
+	FindConstantDivisions(&asFound);
+
+	//Last first, so each instruction's index is still where it was found.
+	for (ui = asFound.NumElements(); ui > 0; ui--)
+	{
+		sAt.Init(mpcFunction, asFound.Get(ui - 1));
+		if (sAt.uiKind == IRCD_Split)
+		{
+			RewriteSplitDivision(&sAt);
+		}
+		else if (sAt.uiKind == IRCD_Table)
+		{
+			RewriteTableDivision(&sAt);
+		}
+		else
+		{
+			RewriteReciprocalDivision(&sAt);
+		}
+	}
+	uiFound = asFound.NumElements();
+	asFound.Kill();
+	return uiFound > 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding: each divide or remainder by a constant of 8 to 32 bits
+// that a cheaper way of is found for (ChooseConstantDivision).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRDivisionPasses::FindConstantDivisions(CArrayTemplate<SIRFoundDivision>* pasFound)
+{
+	SIRFoundDivision	sFound;
+	SIRConstantDivision	sDivision;
+	CIRBlock*			pcBlock;
+	SIRInstruction*		psInstruction;
+	size				ui;
+	size				uiInstruction;
+
 	for (ui = 0; ui < mpcFunction->NumBlocks(); ui++)
 	{
 		pcBlock = mpcFunction->GetBlock(ui);
@@ -509,167 +555,209 @@ bool CIRDivisionPasses::ConstantDivisions(void)
 			{
 				continue;
 			}
-			bSigned = sDivision.bSigned;
-			lliDivisor = sDivision.lliDivisor;
-			if ((lliDivisor < 3) || ((lliDivisor & (lliDivisor - 1)) == 0))
-			{
-				continue;
-			}
-			if (psInstruction->sType.Is(IRTK_I8) && ((psInstruction->uiFlags & IRF_Hot) || IsHot(psInstruction, IR_DIVISION_TABLE_SAVING)))
-			{
-				//Hot: the target looks q and r up in a table of every byte's.
-				psInstruction->uiFlags |= IRF_Hot;
-				continue;
-			}
-			if (!mpcContext->mcRanges.RangeAt(pcBlock, psInstruction->asArguments[0], &sRange, IR_RANGE_BRANCHES) || (!bSigned && (sRange.lliMin < 0)))
-			{
-				sRange.lliMin = 1;
-				sRange.lliMax = 0;
-			}
-			//The table for a hot one of a byte, else the multiply, else the split.
-			sFound.uiKind = IRCD_None;
-			if ((sRange.lliMin <= sRange.lliMax) && IsByteTableDivision(sRange.lliMin, sRange.lliMax, lliDivisor) && IsHot(psInstruction, IR_DIVISION_TABLE_SAVING))
-			{
-				sFound.uiKind = IRCD_Table;
-			}
-			else if ((sRange.lliMin <= sRange.lliMax) && FindReciprocal(sRange.lliMin, sRange.lliMax, lliDivisor, psInstruction->sType.IntegerBits(), bSigned, &sFound.sReciprocal) &&
-					 IsReciprocalCheaper(pcBlock, psInstruction, &sDivision, &sRange, &sFound.sReciprocal))
-			{
-				sFound.uiKind = IRCD_Reciprocal;
-			}
-			else if (SplitDivisor(psInstruction->sType, lliDivisor, sRange.lliMin, sRange.lliMax))
-			{
-				sFound.uiKind = IRCD_Split;
-			}
-			if (sFound.uiKind != IRCD_None)
+			if (ChooseConstantDivision(pcBlock, psInstruction, &sDivision, &sFound))
 			{
 				sFound.pcBlock = pcBlock;
 				sFound.uiInstruction = uiInstruction;
-				sFound.sRange = sRange;
-				asFound.Add(&sFound);
+				pasFound->Add(&sFound);
 			}
 		}
 	}
+}
 
-	//Last first, so each instruction's index is still where it was found.
-	for (ui = asFound.NumElements(); ui > 0; ui--)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The checking: how a divide by a constant is cheaper, if it is (and a
+// hot byte's is marked for the target's table).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRDivisionPasses::ChooseConstantDivision(CIRBlock* pcBlock, SIRInstruction* psInstruction, SIRConstantDivision* psDivision, SIRFoundDivision* psFound)
+{
+	SIRValueRange	sRange;
+	int64			lliDivisor;
+	bool			bSigned;
+
+	bSigned = psDivision->bSigned;
+	lliDivisor = psDivision->lliDivisor;
+	if ((lliDivisor < 3) || ((lliDivisor & (lliDivisor - 1)) == 0))
 	{
-		psFound = asFound.Get(ui - 1);
-		pcBlock = psFound->pcBlock;
-		uiInstruction = psFound->uiInstruction;
-		psInstruction = pcBlock->masInstructions.Get(uiInstruction);
-		uiOpcode = psInstruction->uiOpcode;
-		sType = psInstruction->sType;
-		//Kept by value, as the split's inserts move the block's instructions.
-		sValue = psInstruction->asArguments[0];
-		sConstant = psInstruction->asArguments[1];
-		sDivision.Init(mpcFunction, psInstruction);
-		bSigned = sDivision.bSigned;
-		lliDivisor = sDivision.lliDivisor;
-		sRange = psFound->sRange;
-		if (psFound->uiKind == IRCD_Split)
-		{
-			for (iShift = 0; ((lliDivisor >> iShift) & 1) == 0; iShift++)
-			{
-			}
-			uiAt = uiInstruction;
-			sWide = InsertInstruction(pcBlock, uiAt++, IRDivisionOpcode(bSigned, false), sType, sValue, mpcFunction->AddInteger(sType, (int64)1 << iShift));
-			sDivisor = mpcFunction->AddInteger(sType, lliDivisor >> iShift);
-			if (IsIRQuotient(uiOpcode))
-			{
-				//(x / 2^k) / m.
-				psInstruction = pcBlock->masInstructions.Get(uiAt);
-				psInstruction->asArguments[0] = sWide;
-				psInstruction->asArguments[1] = sDivisor;
-			}
-			else if (HasDivision(pcBlock, IRDivisionPartner(uiOpcode), sValue, sConstant))
-			{
-				//x - ((x / 2^k) / m) * c: the same q as the divide's.
-				sQuotient = InsertInstruction(pcBlock, uiAt++, IRDivisionOpcode(bSigned, false), sType, sWide, sDivisor);
-				sQuotient = InsertInstruction(pcBlock, uiAt++, IRO_Mul, sType, sQuotient, mpcFunction->AddInteger(sType, lliDivisor));
-				psInstruction = pcBlock->masInstructions.Get(uiAt);
-				psInstruction->uiOpcode = IRO_Sub;
-				psInstruction->asArguments[0] = sValue;
-				psInstruction->asArguments[1] = sQuotient;
-			}
-			else
-			{
-				//((x / 2^k) % m) << k + x % 2^k (both with x's sign).
-				sQuotient = InsertInstruction(pcBlock, uiAt++, IRDivisionOpcode(bSigned, true), sType, sWide, sDivisor);
-				sQuotient = InsertInstruction(pcBlock, uiAt++, IRO_Shl, sType, sQuotient, mpcFunction->AddInteger(sType, iShift));
-				sSign = InsertInstruction(pcBlock, uiAt++, IRDivisionOpcode(bSigned, true), sType, sValue, mpcFunction->AddInteger(sType, (int64)1 << iShift));
-				psInstruction = pcBlock->masInstructions.Get(uiAt);
-				psInstruction->uiOpcode = IRO_Add;
-				psInstruction->asArguments[0] = sQuotient;
-				psInstruction->asArguments[1] = sSign;
-			}
-			continue;
-		}
-		if (psFound->uiKind == IRCD_Table)
-		{
-			//The byte's i8 divide (signed only when the byte may be negative), extended back.
-			sWork = IRType(IRTK_I8);
-			bSigned = sRange.lliMin < 0;
-			uiAt = uiInstruction;
-			sWide = InsertInstruction(pcBlock, uiAt++, IRO_Trunc, sWork, sValue, IRNone());
-			uiOpcode = IRDivisionOpcode(bSigned, IsIRRemainder(uiOpcode));
-			sQuotient = InsertInstruction(pcBlock, uiAt++, uiOpcode, sWork, sWide, mpcFunction->AddInteger(sWork, lliDivisor));
-			pcBlock->masInstructions.Get(uiAt - 1)->uiFlags |= IRF_Hot;
-			psInstruction = pcBlock->masInstructions.Get(uiAt);
-			psInstruction->uiOpcode = bSigned ? IRO_SExt : IRO_ZExt;
-			psInstruction->uiFlags = 0;
-			psInstruction->asArguments[0] = sQuotient;
-			psInstruction->asArguments[1] = IRNone();
-			continue;
-		}
-		//The multiply and shift found for it.
-		psReciprocal = &psFound->sReciprocal;
-		sWork = (psReciprocal->iBits == sType.IntegerBits()) ? sType : IRType(IRTK_I32);
-
-		uiAt = uiInstruction;
-		sWide = sValue;
-		if (sWork.uiKind != sType.uiKind)
-		{
-			sWide = InsertInstruction(pcBlock, uiAt++, bSigned ? IRO_SExt : IRO_ZExt, sWork, sValue, IRNone());
-		}
-		if (psReciprocal->iPreShift > 0)
-		{
-			//x is never negative: (x >> k) / m for c = 2^k * m.
-			sWide = InsertInstruction(pcBlock, uiAt++, IRO_LShr, sWork, sWide, mpcFunction->AddInteger(sWork, psReciprocal->iPreShift));
-		}
-		sQuotient = InsertInstruction(pcBlock, uiAt++, IRO_Mul, sWork, sWide, mpcFunction->AddInteger(sWork, (int64)psReciprocal->ulliMultiplier));
-		sQuotient = InsertInstruction(pcBlock, uiAt++, bSigned ? IRO_AShr : IRO_LShr, sWork, sQuotient, mpcFunction->AddInteger(sWork, psReciprocal->iShift));
-		if (bSigned && (sRange.lliMin < 0))
-		{
-			sSign = InsertInstruction(pcBlock, uiAt++, IRO_AShr, sWork, sWide, mpcFunction->AddInteger(sWork, sWork.IntegerBits() - 1));
-			sQuotient = InsertInstruction(pcBlock, uiAt++, IRO_Sub, sWork, sQuotient, sSign);
-		}
-		if (sWork.uiKind != sType.uiKind)
-		{
-			sQuotient = InsertInstruction(pcBlock, uiAt++, IRO_Trunc, sType, sQuotient, IRNone());
-		}
-		psInstruction = pcBlock->masInstructions.Get(uiAt);
-		if (IsIRQuotient(uiOpcode))
-		{
-			//q, as an add of 0: folding gives every use q itself.  (A copy is a value put in a place of its own, for a
-			//back end: no pass takes one away.)
-			psInstruction->uiOpcode = IRO_Add;
-			psInstruction->asArguments[0] = sQuotient;
-			psInstruction->asArguments[1] = mpcFunction->AddInteger(sType, 0);
-		}
-		else
-		{
-			//x - q * c.
-			sQuotient = InsertInstruction(pcBlock, uiAt++, IRO_Mul, sType, sQuotient, mpcFunction->AddInteger(sType, lliDivisor));
-			psInstruction = pcBlock->masInstructions.Get(uiAt);
-			psInstruction->uiOpcode = IRO_Sub;
-			psInstruction->asArguments[0] = sValue;
-			psInstruction->asArguments[1] = sQuotient;
-		}
+		return false;
 	}
-	ui = asFound.NumElements();
-	asFound.Kill();
-	return ui > 0;
+	if (psInstruction->sType.Is(IRTK_I8) && ((psInstruction->uiFlags & IRF_Hot) || IsHot(psInstruction, IR_DIVISION_TABLE_SAVING)))
+	{
+		//Hot: the target looks q and r up in a table of every byte's.
+		psInstruction->uiFlags |= IRF_Hot;
+		return false;
+	}
+	if (!mpcContext->mcRanges.RangeAt(pcBlock, psInstruction->asArguments[0], &sRange, IR_RANGE_BRANCHES) || (!bSigned && (sRange.lliMin < 0)))
+	{
+		sRange.lliMin = 1;
+		sRange.lliMax = 0;
+	}
+	//The table for a hot one of a byte, else the multiply, else the split.
+	psFound->uiKind = IRCD_None;
+	if ((sRange.lliMin <= sRange.lliMax) && IsByteTableDivision(sRange.lliMin, sRange.lliMax, lliDivisor) && IsHot(psInstruction, IR_DIVISION_TABLE_SAVING))
+	{
+		psFound->uiKind = IRCD_Table;
+	}
+	else if ((sRange.lliMin <= sRange.lliMax) && FindReciprocal(sRange.lliMin, sRange.lliMax, lliDivisor, psInstruction->sType.IntegerBits(), bSigned, &psFound->sReciprocal) &&
+			 IsReciprocalCheaper(pcBlock, psInstruction, psDivision, &sRange, &psFound->sReciprocal))
+	{
+		psFound->uiKind = IRCD_Reciprocal;
+	}
+	else if (SplitDivisor(psInstruction->sType, lliDivisor, sRange.lliMin, sRange.lliMax))
+	{
+		psFound->uiKind = IRCD_Split;
+	}
+	psFound->sRange = sRange;
+	return psFound->uiKind != IRCD_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting of a split: x / c as (x / 2^k) / m for c = 2^k * m.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRDivisionPasses::RewriteSplitDivision(SIRDivisionAt* psAt)
+{
+	SIRInstruction*	psInstruction;
+	SIRReference	sWide;
+	SIRReference	sQuotient;
+	SIRReference	sSign;
+	SIRReference	sDivisor;
+	size			uiAt;
+	int				iShift;
+
+	for (iShift = 0; ((psAt->lliDivisor >> iShift) & 1) == 0; iShift++)
+	{
+	}
+	uiAt = psAt->uiInstruction;
+	sWide = InsertInstruction(psAt->pcBlock, uiAt++, IRDivisionOpcode(psAt->bSigned, false), psAt->sType, psAt->sValue, mpcFunction->AddInteger(psAt->sType, (int64)1 << iShift));
+	sDivisor = mpcFunction->AddInteger(psAt->sType, psAt->lliDivisor >> iShift);
+	if (IsIRQuotient(psAt->uiOpcode))
+	{
+		//(x / 2^k) / m.
+		psInstruction = psAt->pcBlock->masInstructions.Get(uiAt);
+		psInstruction->asArguments[0] = sWide;
+		psInstruction->asArguments[1] = sDivisor;
+	}
+	else if (HasDivision(psAt->pcBlock, IRDivisionPartner(psAt->uiOpcode), psAt->sValue, psAt->sConstant))
+	{
+		//x - ((x / 2^k) / m) * c: the same q as the divide's.
+		sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRDivisionOpcode(psAt->bSigned, false), psAt->sType, sWide, sDivisor);
+		sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Mul, psAt->sType, sQuotient, mpcFunction->AddInteger(psAt->sType, psAt->lliDivisor));
+		psInstruction = psAt->pcBlock->masInstructions.Get(uiAt);
+		psInstruction->uiOpcode = IRO_Sub;
+		psInstruction->asArguments[0] = psAt->sValue;
+		psInstruction->asArguments[1] = sQuotient;
+	}
+	else
+	{
+		//((x / 2^k) % m) << k + x % 2^k (both with x's sign).
+		sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRDivisionOpcode(psAt->bSigned, true), psAt->sType, sWide, sDivisor);
+		sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Shl, psAt->sType, sQuotient, mpcFunction->AddInteger(psAt->sType, iShift));
+		sSign = InsertInstruction(psAt->pcBlock, uiAt++, IRDivisionOpcode(psAt->bSigned, true), psAt->sType, psAt->sValue, mpcFunction->AddInteger(psAt->sType, (int64)1 << iShift));
+		psInstruction = psAt->pcBlock->masInstructions.Get(uiAt);
+		psInstruction->uiOpcode = IRO_Add;
+		psInstruction->asArguments[0] = sQuotient;
+		psInstruction->asArguments[1] = sSign;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting for the target's table: the byte's i8 divide.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRDivisionPasses::RewriteTableDivision(SIRDivisionAt* psAt)
+{
+	SIRInstruction*	psInstruction;
+	SIRReference	sWide;
+	SIRReference	sQuotient;
+	SIRType			sWork;
+	uint16			uiOpcode;
+	size			uiAt;
+	bool			bSigned;
+
+	//The byte's i8 divide (signed only when the byte may be negative), extended back.
+	sWork = IRType(IRTK_I8);
+	bSigned = psAt->sRange.lliMin < 0;
+	uiAt = psAt->uiInstruction;
+	sWide = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Trunc, sWork, psAt->sValue, IRNone());
+	uiOpcode = IRDivisionOpcode(bSigned, IsIRRemainder(psAt->uiOpcode));
+	sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, uiOpcode, sWork, sWide, mpcFunction->AddInteger(sWork, psAt->lliDivisor));
+	psAt->pcBlock->masInstructions.Get(uiAt - 1)->uiFlags |= IRF_Hot;
+	psInstruction = psAt->pcBlock->masInstructions.Get(uiAt);
+	psInstruction->uiOpcode = bSigned ? IRO_SExt : IRO_ZExt;
+	psInstruction->uiFlags = 0;
+	psInstruction->asArguments[0] = sQuotient;
+	psInstruction->asArguments[1] = IRNone();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting by the multiply and shift found: q = (x * m) >> s,
+// corrected for x's sign, and r = x - q * c.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRDivisionPasses::RewriteReciprocalDivision(SIRDivisionAt* psAt)
+{
+	SIRInstruction*	psInstruction;
+	SIRReciprocal*	psReciprocal;
+	SIRReference	sWide;
+	SIRReference	sQuotient;
+	SIRReference	sSign;
+	SIRType			sWork;
+	size			uiAt;
+
+	//The multiply and shift found for it.
+	psReciprocal = &psAt->sReciprocal;
+	sWork = (psReciprocal->iBits == psAt->sType.IntegerBits()) ? psAt->sType : IRType(IRTK_I32);
+
+	uiAt = psAt->uiInstruction;
+	sWide = psAt->sValue;
+	if (sWork.uiKind != psAt->sType.uiKind)
+	{
+		sWide = InsertInstruction(psAt->pcBlock, uiAt++, psAt->bSigned ? IRO_SExt : IRO_ZExt, sWork, psAt->sValue, IRNone());
+	}
+	if (psReciprocal->iPreShift > 0)
+	{
+		//x is never negative: (x >> k) / m for c = 2^k * m.
+		sWide = InsertInstruction(psAt->pcBlock, uiAt++, IRO_LShr, sWork, sWide, mpcFunction->AddInteger(sWork, psReciprocal->iPreShift));
+	}
+	sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Mul, sWork, sWide, mpcFunction->AddInteger(sWork, (int64)psReciprocal->ulliMultiplier));
+	sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, psAt->bSigned ? IRO_AShr : IRO_LShr, sWork, sQuotient, mpcFunction->AddInteger(sWork, psReciprocal->iShift));
+	if (psAt->bSigned && (psAt->sRange.lliMin < 0))
+	{
+		sSign = InsertInstruction(psAt->pcBlock, uiAt++, IRO_AShr, sWork, sWide, mpcFunction->AddInteger(sWork, sWork.IntegerBits() - 1));
+		sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Sub, sWork, sQuotient, sSign);
+	}
+	if (sWork.uiKind != psAt->sType.uiKind)
+	{
+		sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Trunc, psAt->sType, sQuotient, IRNone());
+	}
+	psInstruction = psAt->pcBlock->masInstructions.Get(uiAt);
+	if (IsIRQuotient(psAt->uiOpcode))
+	{
+		//q, as an add of 0: folding gives every use q itself.  (A copy is a value put in a place of its own, for a
+		//back end: no pass takes one away.)
+		psInstruction->uiOpcode = IRO_Add;
+		psInstruction->asArguments[0] = sQuotient;
+		psInstruction->asArguments[1] = mpcFunction->AddInteger(psAt->sType, 0);
+	}
+	else
+	{
+		//x - q * c.
+		sQuotient = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Mul, psAt->sType, sQuotient, mpcFunction->AddInteger(psAt->sType, psAt->lliDivisor));
+		psInstruction = psAt->pcBlock->masInstructions.Get(uiAt);
+		psInstruction->uiOpcode = IRO_Sub;
+		psInstruction->asArguments[0] = psAt->sValue;
+		psInstruction->asArguments[1] = sQuotient;
+	}
 }
 
 

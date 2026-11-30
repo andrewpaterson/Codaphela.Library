@@ -209,227 +209,256 @@ bool CIRCounterPasses::NarrowCounters(void)
 //////////////////////////////////////////////////////////////////////////
 bool CIRCounterPasses::NarrowCounter(size uiLoop, CIRBlock* pcBlock)
 {
+	SIRNarrowCounter	sNarrow;
+
+	if (!FindNarrowCounter(uiLoop, pcBlock, &sNarrow) || !CheckNarrowCounter(uiLoop, pcBlock, &sNarrow))
+	{
+		return false;
+	}
+	RewriteNarrowCounter(uiLoop, pcBlock, &sNarrow);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding: the loop's test is a signed compare of a counter c (a phi
+// of the head stepping by 1 or -1) with a bound N the loop doesn't change,
+// going round while c moves towards N.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRCounterPasses::FindNarrowCounter(size uiLoop, CIRBlock* pcBlock, SIRNarrowCounter* psNarrow)
+{
+	CIRBlock*		pcHead;
+	size			uiPhi;
+
+	if ((pcBlock->msJump.uiKind != IRJ_Branch) || !pcBlock->msJump.sArgument.IsTemporary() || (mpcContext->mcDefinitions.NumUses(pcBlock->msJump.sArgument) != 1))
+	{
+		return false;
+	}
+	psNarrow->psCompare = mpcContext->mcDefinitions.Instruction(pcBlock->msJump.sArgument);
+	if ((psNarrow->psCompare == NULL) || (mpcContext->mcDefinitions.Block(psNarrow->psCompare->sResult) != pcBlock) || !psNarrow->psCompare->sType.Is(IRTK_I32))
+	{
+		return false;
+	}
+	psNarrow->uiOpcode = psNarrow->psCompare->uiOpcode;
+	if (!IsIRSignedComparison(psNarrow->uiOpcode))
+	{
+		return false;
+	}
+	psNarrow->bRoundOnTrue = mpcContext->mcLoops.Contains(uiLoop, pcBlock->msJump.pcThen);
+	if (psNarrow->bRoundOnTrue == mpcContext->mcLoops.Contains(uiLoop, pcBlock->msJump.pcElse))
+	{
+		return false;
+	}
+
+	//Which operand is the counter: the bound is the one the loop doesn't change.
+	psNarrow->bBoundFirst = mpcContext->mcLoops.IsInvariant(uiLoop, psNarrow->psCompare->asArguments[0], &mpcContext->mcDefinitions);
+	psNarrow->sCompared = psNarrow->psCompare->asArguments[psNarrow->bBoundFirst ? 1 : 0];
+	psNarrow->sBound = psNarrow->psCompare->asArguments[psNarrow->bBoundFirst ? 0 : 1];
+	if (!psNarrow->sCompared.IsTemporary() || !mpcContext->mcLoops.IsInvariant(uiLoop, psNarrow->sBound, &mpcContext->mcDefinitions) || mpcContext->mcLoops.IsInvariant(uiLoop, psNarrow->sCompared, &mpcContext->mcDefinitions))
+	{
+		return false;
+	}
+
+	//c: a phi of the head with c0 from outside and c +/- 1 from inside (psNarrow->sStepped); the compare is of c or c +/- 1.
+	pcHead = mpcContext->mcLoops.GetBlock(uiLoop, 0);
+	psNarrow->psCounter = NULL;
+	for (uiPhi = 0; uiPhi < pcHead->masPhis.NumElements(); uiPhi++)
+	{
+		psNarrow->psCounter = pcHead->masPhis.Get(uiPhi);
+		if (psNarrow->psCounter->sType.Is(IRTK_I32) && MatchCounter(uiLoop, psNarrow->psCounter, IR_COUNTER_SUB | IR_COUNTER_INSIDE, &psNarrow->sLoopCounter) &&
+			(psNarrow->sCompared.Equals(psNarrow->psCounter->sResult) || psNarrow->sCompared.Equals(psNarrow->sLoopCounter.sNext)))
+		{
+			break;
+		}
+		psNarrow->psCounter = NULL;
+	}
+	if (psNarrow->psCounter == NULL)
+	{
+		return false;
+	}
+	psNarrow->sCounter = psNarrow->psCounter->sResult;
+	psNarrow->sStepped = psNarrow->sLoopCounter.sNext;
+	psNarrow->uiOutside = psNarrow->sLoopCounter.uiOutside;
+	psNarrow->lliStep = psNarrow->sLoopCounter.lliStep;
+	if ((psNarrow->lliStep != 1) && (psNarrow->lliStep != -1))
+	{
+		return false;
+	}
+
+	//Going round while it moves towards the bound: up while c < N or c <= N, down while c > N or c >= N.
+	if (!psNarrow->bRoundOnTrue)
+	{
+		psNarrow->uiOpcode = IRInvertedComparison(psNarrow->uiOpcode);
+	}
+	if (psNarrow->bBoundFirst)
+	{
+		psNarrow->uiOpcode = IRSwappedComparison(psNarrow->uiOpcode);
+	}
+	psNarrow->bUp = (psNarrow->uiOpcode == IRO_SLt) || (psNarrow->uiOpcode == IRO_SLe);
+	if (psNarrow->bUp != (psNarrow->lliStep == 1))
+	{
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The checking: a test of c +/- 1 made a test of c where it can be, and
+// c0 and N, with one to spare where it is needed, fitting 16 bits.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRCounterPasses::CheckNarrowCounter(size uiLoop, CIRBlock* pcBlock, SIRNarrowCounter* psNarrow)
+{
+	SIRValueRange	sInitialRange;
+	SIRValueRange	sBoundRange;
+	SIRReference	sCounterBound;
+	SIRInstruction*	psBound;
+	bool			bInclusive;
+	bool			bStartSpare;
+
+	//A test of c +/- 1 that the phi only otherwise uses is a test of c, so the last step (past N) is never seen:
+	//c + 1 <= N is c < N and c + 1 < N + 1 is c < N (down, c - 1 >= N is c > N and c - 1 > N - 1 is c > N).  Leaving
+	//through the test, c +/- 1 is N +/- 1 when the loop is only entered with c0 <= N (or >=), so a phi after the loop
+	//that takes it on that way out takes N +/- 1 worked out before the loop instead.
+	psNarrow->bRewritten = false;
+	psNarrow->asExits.Init();
+	if (!psNarrow->sCompared.Equals(psNarrow->sCounter) && SteppedExitUses(uiLoop, pcBlock, psNarrow->psCounter, psNarrow->psCompare, psNarrow->sStepped, &psNarrow->asExits))
+	{
+		sCounterBound = IRNone();
+		if ((psNarrow->uiOpcode == IRO_SLe) || (psNarrow->uiOpcode == IRO_SGe))
+		{
+			sCounterBound = psNarrow->sBound;
+		}
+		else
+		{
+			psBound = psNarrow->sBound.IsTemporary() ? mpcContext->mcDefinitions.Instruction(psNarrow->sBound) : NULL;
+			if (psBound && psBound->asArguments[1].IsConstant() &&
+				(((psBound->uiOpcode == IRO_Add) && (mpcFunction->GetSigned(psBound->asArguments[1]) == psNarrow->lliStep)) ||
+				 ((psBound->uiOpcode == IRO_Sub) && (mpcFunction->GetSigned(psBound->asArguments[1]) == -psNarrow->lliStep))))
+			{
+				sCounterBound = psBound->asArguments[0];
+			}
+		}
+		if (!sCounterBound.IsNone() && ((psNarrow->asExits.NumElements() == 0) || NarrowLoopGuarded(uiLoop, psNarrow->bUp ? IRO_SLe : IRO_SGe, psNarrow->psCounter->asArguments.Get(psNarrow->uiOutside)->sValue, sCounterBound)))
+		{
+			psNarrow->sBound = sCounterBound;
+			psNarrow->sCompared = psNarrow->sCounter;
+			psNarrow->uiOpcode = psNarrow->bUp ? IRO_SLt : IRO_SGt;
+			psNarrow->bRewritten = true;
+		}
+	}
+	if (!psNarrow->bRewritten)
+	{
+		psNarrow->asExits.Kill();
+		psNarrow->asExits.Init();
+	}
+
+	//c0 and N fit 16 bits.  The values seen stay between them, with one to spare for a step past one: past N for <=
+	//and >= (< and > stop at N), and past c0 (when it starts past N) in the way it goes, when the stepped value is seen
+	//past the test (tested, or used after it) and the loop isn't only entered towards N.
+	psNarrow->sInitial = psNarrow->psCounter->asArguments.Get(psNarrow->uiOutside)->sValue;
+	if (!mpcContext->mcRanges.SignedRange(psNarrow->sInitial, &sInitialRange, IR_RANGE_AS_DEFINED) || !mpcContext->mcRanges.SignedRange(psNarrow->sBound, &sBoundRange, IR_RANGE_AS_DEFINED))
+	{
+		psNarrow->asExits.Kill();
+		return false;
+	}
+	bInclusive = (psNarrow->uiOpcode == IRO_SLe) || (psNarrow->uiOpcode == IRO_SGe);
+	bStartSpare = (!psNarrow->sCompared.Equals(psNarrow->sCounter) || (mpcContext->mcDefinitions.NumUses(psNarrow->sStepped) > (psNarrow->bRewritten ? 2u + psNarrow->asExits.NumElements() : 1u))) && !NarrowLoopGuarded(uiLoop, psNarrow->uiOpcode, psNarrow->sInitial, psNarrow->sBound);
+	if ((sInitialRange.lliMin < -32768) || (sInitialRange.lliMax > 32767) || (sBoundRange.lliMin < -32768) || (sBoundRange.lliMax > 32767) ||
+		(psNarrow->bUp && ((bStartSpare && (sInitialRange.lliMax > 32766)) || (bInclusive && (sBoundRange.lliMax > 32766)))) ||
+		(!psNarrow->bUp && ((bStartSpare && (sInitialRange.lliMin < -32767)) || (bInclusive && (sBoundRange.lliMin < -32767)))))
+	{
+		psNarrow->asExits.Kill();
+		return false;
+	}
+
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting: a 16 bit phi counting beside the 32 bit one, the compare
+// of the 16 bit values, and the other uses of c and c +/- 1 sign extended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRCounterPasses::RewriteNarrowCounter(size uiLoop, CIRBlock* pcBlock, SIRNarrowCounter* psNarrow)
+{
 	CIRBlock*		pcHead;
 	CIRBlock*		pcOutside;
 	CIRBlock*		pcInside;
 	CIRBlock*		pcStepBlock;
-	SIRInstruction*	psCompare;
-	SIRLoopCounter	sLoopCounter;
-	SIRPhi*			psCounter;
-	SIRPhi*			psNarrow;
-	SIRReference	sCompared;
-	SIRReference	sBound;
-	SIRReference	sCounter;
-	SIRReference	sStepped;
-	SIRReference	sInitial;
+	SIRPhi*			psNarrowPhi;
 	SIRReference	sNarrowCounter;
 	SIRReference	sNarrowStepped;
 	SIRReference	sNarrowInitial;
 	SIRReference	sNarrowBound;
 	SIRReference	sWideCounter;
 	SIRReference	sWideStepped;
+	SIRReference	sExitValue;
 	SIRType			sWide;
 	SIRType			sNarrowType;
-	uint16			uiOpcode;
-	size			uiPhi;
-	size			uiOutside;
 	size			uiStep;
-	int64			lliStep;
-	SIRValueRange	sInitialRange;
-	SIRValueRange	sBoundRange;
-	bool			bRoundOnTrue;
-	bool			bUp;
-	bool			bBoundFirst;
-	bool			bInclusive;
-	bool			bStartSpare;
-	bool			bRewritten;
-	CArrayIRExitArguments	asExits;		//The phi arguments after the loop that take c +/- 1 leaving through the test.
-	SIRReference	sExitValue;
 	size			uiExit;
-	SIRReference	sCounterBound;
-	SIRInstruction*	psBound;
 
-	if ((pcBlock->msJump.uiKind != IRJ_Branch) || !pcBlock->msJump.sArgument.IsTemporary() || (mpcContext->mcDefinitions.NumUses(pcBlock->msJump.sArgument) != 1))
-	{
-		return false;
-	}
-	psCompare = mpcContext->mcDefinitions.Instruction(pcBlock->msJump.sArgument);
-	if ((psCompare == NULL) || (mpcContext->mcDefinitions.Block(psCompare->sResult) != pcBlock) || !psCompare->sType.Is(IRTK_I32))
-	{
-		return false;
-	}
-	uiOpcode = psCompare->uiOpcode;
-	if (!IsIRSignedComparison(uiOpcode))
-	{
-		return false;
-	}
-	bRoundOnTrue = mpcContext->mcLoops.Contains(uiLoop, pcBlock->msJump.pcThen);
-	if (bRoundOnTrue == mpcContext->mcLoops.Contains(uiLoop, pcBlock->msJump.pcElse))
-	{
-		return false;
-	}
-
-	//Which operand is the counter: the bound is the one the loop doesn't change.
-	bBoundFirst = mpcContext->mcLoops.IsInvariant(uiLoop, psCompare->asArguments[0], &mpcContext->mcDefinitions);
-	sCompared = psCompare->asArguments[bBoundFirst ? 1 : 0];
-	sBound = psCompare->asArguments[bBoundFirst ? 0 : 1];
-	if (!sCompared.IsTemporary() || !mpcContext->mcLoops.IsInvariant(uiLoop, sBound, &mpcContext->mcDefinitions) || mpcContext->mcLoops.IsInvariant(uiLoop, sCompared, &mpcContext->mcDefinitions))
-	{
-		return false;
-	}
-
-	//c: a phi of the head with c0 from outside and c +/- 1 from inside (sStepped); the compare is of c or c +/- 1.
 	pcHead = mpcContext->mcLoops.GetBlock(uiLoop, 0);
-	psCounter = NULL;
-	for (uiPhi = 0; uiPhi < pcHead->masPhis.NumElements(); uiPhi++)
-	{
-		psCounter = pcHead->masPhis.Get(uiPhi);
-		if (psCounter->sType.Is(IRTK_I32) && MatchCounter(uiLoop, psCounter, IR_COUNTER_SUB | IR_COUNTER_INSIDE, &sLoopCounter) &&
-			(sCompared.Equals(psCounter->sResult) || sCompared.Equals(sLoopCounter.sNext)))
-		{
-			break;
-		}
-		psCounter = NULL;
-	}
-	if (psCounter == NULL)
-	{
-		return false;
-	}
-	sCounter = psCounter->sResult;
-	sStepped = sLoopCounter.sNext;
-	uiOutside = sLoopCounter.uiOutside;
-	lliStep = sLoopCounter.lliStep;
-	if ((lliStep != 1) && (lliStep != -1))
-	{
-		return false;
-	}
-
-	//Going round while it moves towards the bound: up while c < N or c <= N, down while c > N or c >= N.
-	if (!bRoundOnTrue)
-	{
-		uiOpcode = IRInvertedComparison(uiOpcode);
-	}
-	if (bBoundFirst)
-	{
-		uiOpcode = IRSwappedComparison(uiOpcode);
-	}
-	bUp = (uiOpcode == IRO_SLt) || (uiOpcode == IRO_SLe);
-	if (bUp != (lliStep == 1))
-	{
-		return false;
-	}
-
-	//A test of c +/- 1 that the phi only otherwise uses is a test of c, so the last step (past N) is never seen:
-	//c + 1 <= N is c < N and c + 1 < N + 1 is c < N (down, c - 1 >= N is c > N and c - 1 > N - 1 is c > N).  Leaving
-	//through the test, c +/- 1 is N +/- 1 when the loop is only entered with c0 <= N (or >=), so a phi after the loop
-	//that takes it on that way out takes N +/- 1 worked out before the loop instead.
-	bRewritten = false;
-	asExits.Init();
-	if (!sCompared.Equals(sCounter) && SteppedExitUses(uiLoop, pcBlock, psCounter, psCompare, sStepped, &asExits))
-	{
-		sCounterBound = IRNone();
-		if ((uiOpcode == IRO_SLe) || (uiOpcode == IRO_SGe))
-		{
-			sCounterBound = sBound;
-		}
-		else
-		{
-			psBound = sBound.IsTemporary() ? mpcContext->mcDefinitions.Instruction(sBound) : NULL;
-			if (psBound && psBound->asArguments[1].IsConstant() &&
-				(((psBound->uiOpcode == IRO_Add) && (mpcFunction->GetSigned(psBound->asArguments[1]) == lliStep)) ||
-				 ((psBound->uiOpcode == IRO_Sub) && (mpcFunction->GetSigned(psBound->asArguments[1]) == -lliStep))))
-			{
-				sCounterBound = psBound->asArguments[0];
-			}
-		}
-		if (!sCounterBound.IsNone() && ((asExits.NumElements() == 0) || NarrowLoopGuarded(uiLoop, bUp ? IRO_SLe : IRO_SGe, psCounter->asArguments.Get(uiOutside)->sValue, sCounterBound)))
-		{
-			sBound = sCounterBound;
-			sCompared = sCounter;
-			uiOpcode = bUp ? IRO_SLt : IRO_SGt;
-			bRewritten = true;
-		}
-	}
-	if (!bRewritten)
-	{
-		asExits.Kill();
-		asExits.Init();
-	}
-
-	//c0 and N fit 16 bits.  The values seen stay between them, with one to spare for a step past one: past N for <=
-	//and >= (< and > stop at N), and past c0 (when it starts past N) in the way it goes, when the stepped value is seen
-	//past the test (tested, or used after it) and the loop isn't only entered towards N.
-	sInitial = psCounter->asArguments.Get(uiOutside)->sValue;
-	if (!mpcContext->mcRanges.SignedRange(sInitial, &sInitialRange, IR_RANGE_AS_DEFINED) || !mpcContext->mcRanges.SignedRange(sBound, &sBoundRange, IR_RANGE_AS_DEFINED))
-	{
-		asExits.Kill();
-		return false;
-	}
-	bInclusive = (uiOpcode == IRO_SLe) || (uiOpcode == IRO_SGe);
-	bStartSpare = (!sCompared.Equals(sCounter) || (mpcContext->mcDefinitions.NumUses(sStepped) > (bRewritten ? 2u + asExits.NumElements() : 1u))) && !NarrowLoopGuarded(uiLoop, uiOpcode, sInitial, sBound);
-	if ((sInitialRange.lliMin < -32768) || (sInitialRange.lliMax > 32767) || (sBoundRange.lliMin < -32768) || (sBoundRange.lliMax > 32767) ||
-		(bUp && ((bStartSpare && (sInitialRange.lliMax > 32766)) || (bInclusive && (sBoundRange.lliMax > 32766)))) ||
-		(!bUp && ((bStartSpare && (sInitialRange.lliMin < -32767)) || (bInclusive && (sBoundRange.lliMin < -32767)))))
-	{
-		asExits.Kill();
-		return false;
-	}
-
 	//The 16 bit counter: c0 and N narrowed outside, c' +/- 1 after the step.
 	sWide = IRType(IRTK_I32);
 	sNarrowType = IRType(IRTK_I16);
-	pcOutside = psCounter->asArguments.Get(uiOutside)->pcBlock;
-	sNarrowInitial = sInitial.IsConstant() ? mpcFunction->AddInteger(sNarrowType, mpcFunction->GetSigned(sInitial)) : mpcFunction->Add(pcOutside, IRO_Trunc, sNarrowType, sInitial, IRNone());
-	sNarrowBound = sBound.IsConstant() ? mpcFunction->AddInteger(sNarrowType, mpcFunction->GetSigned(sBound)) : mpcFunction->Add(pcOutside, IRO_Trunc, sNarrowType, sBound, IRNone());
-	if (asExits.NumElements() > 0)
+	pcOutside = psNarrow->psCounter->asArguments.Get(psNarrow->uiOutside)->pcBlock;
+	sNarrowInitial = psNarrow->sInitial.IsConstant() ? mpcFunction->AddInteger(sNarrowType, mpcFunction->GetSigned(psNarrow->sInitial)) : mpcFunction->Add(pcOutside, IRO_Trunc, sNarrowType, psNarrow->sInitial, IRNone());
+	sNarrowBound = psNarrow->sBound.IsConstant() ? mpcFunction->AddInteger(sNarrowType, mpcFunction->GetSigned(psNarrow->sBound)) : mpcFunction->Add(pcOutside, IRO_Trunc, sNarrowType, psNarrow->sBound, IRNone());
+	if (psNarrow->asExits.NumElements() > 0)
 	{
 		//N +/- 1, what c +/- 1 is leaving through the test.
-		sExitValue = mpcFunction->Add(pcOutside, IRO_Add, sWide, sBound, mpcFunction->AddInteger(sWide, lliStep));
-		for (uiExit = 0; uiExit < asExits.NumElements(); uiExit++)
+		sExitValue = mpcFunction->Add(pcOutside, IRO_Add, sWide, psNarrow->sBound, mpcFunction->AddInteger(sWide, psNarrow->lliStep));
+		for (uiExit = 0; uiExit < psNarrow->asExits.NumElements(); uiExit++)
 		{
-			asExits.GetPtr(uiExit)->sValue = sExitValue;
+			psNarrow->asExits.GetPtr(uiExit)->sValue = sExitValue;
 		}
 	}
-	asExits.Kill();
+	psNarrow->asExits.Kill();
 	sNarrowCounter = mpcFunction->AddTemporary(sNarrowType);
-	//AddPhi may move the head's phis, psCounter too.
-	pcInside = psCounter->asArguments.Get(1 - uiOutside)->pcBlock;
-	psCounter = NULL;
-	psNarrow = pcHead->AddPhi(sNarrowType, sNarrowCounter);
-	pcStepBlock = mpcContext->mcDefinitions.Block(sStepped);
-	for (uiStep = 0; (uiStep < pcStepBlock->masInstructions.NumElements()) && !pcStepBlock->masInstructions.Get(uiStep)->sResult.Equals(sStepped); uiStep++)
+	//AddPhi may move the head's phis, psNarrow->psCounter too.
+	pcInside = psNarrow->psCounter->asArguments.Get(1 - psNarrow->uiOutside)->pcBlock;
+	psNarrowPhi = pcHead->AddPhi(sNarrowType, sNarrowCounter);
+	pcStepBlock = mpcContext->mcDefinitions.Block(psNarrow->sStepped);
+	for (uiStep = 0; (uiStep < pcStepBlock->masInstructions.NumElements()) && !pcStepBlock->masInstructions.Get(uiStep)->sResult.Equals(psNarrow->sStepped); uiStep++)
 	{
 	}
-	sNarrowStepped = InsertInstruction(pcStepBlock, uiStep + 1, IRO_Add, sNarrowType, sNarrowCounter, mpcFunction->AddInteger(sNarrowType, lliStep));
+	sNarrowStepped = InsertInstruction(pcStepBlock, uiStep + 1, IRO_Add, sNarrowType, sNarrowCounter, mpcFunction->AddInteger(sNarrowType, psNarrow->lliStep));
 	sWideStepped = InsertInstruction(pcStepBlock, uiStep + 2, IRO_SExt, sWide, sNarrowStepped, IRNone());
-	pcHead->AddPhiArgument(psNarrow, pcOutside, sNarrowInitial);
-	pcHead->AddPhiArgument(psNarrow, pcInside, sNarrowStepped);
+	pcHead->AddPhiArgument(psNarrowPhi, pcOutside, sNarrowInitial);
+	pcHead->AddPhiArgument(psNarrowPhi, pcInside, sNarrowStepped);
 	sWideCounter = InsertInstruction(pcHead, 0, IRO_SExt, sWide, sNarrowCounter, IRNone());
 
 	//The compare is of the 16 bit values.
 	FindDefinitions();
-	psCompare = mpcContext->mcDefinitions.Instruction(pcBlock->msJump.sArgument);
-	psCompare->sType = sNarrowType;
-	if (bRewritten)
+	psNarrow->psCompare = mpcContext->mcDefinitions.Instruction(pcBlock->msJump.sArgument);
+	psNarrow->psCompare->sType = sNarrowType;
+	if (psNarrow->bRewritten)
 	{
 		//c < N (or c > N) going round, its inverse leaving.
-		psCompare->uiOpcode = bRoundOnTrue ? uiOpcode : IRInvertedComparison(uiOpcode);
-		psCompare->asArguments[0] = sNarrowCounter;
-		psCompare->asArguments[1] = sNarrowBound;
+		psNarrow->psCompare->uiOpcode = psNarrow->bRoundOnTrue ? psNarrow->uiOpcode : IRInvertedComparison(psNarrow->uiOpcode);
+		psNarrow->psCompare->asArguments[0] = sNarrowCounter;
+		psNarrow->psCompare->asArguments[1] = sNarrowBound;
 	}
 	else
 	{
-		psCompare->asArguments[bBoundFirst ? 0 : 1] = sNarrowBound;
-		psCompare->asArguments[bBoundFirst ? 1 : 0] = sCompared.Equals(sCounter) ? sNarrowCounter : sNarrowStepped;
+		psNarrow->psCompare->asArguments[psNarrow->bBoundFirst ? 0 : 1] = sNarrowBound;
+		psNarrow->psCompare->asArguments[psNarrow->bBoundFirst ? 1 : 0] = psNarrow->sCompared.Equals(psNarrow->sCounter) ? sNarrowCounter : sNarrowStepped;
 	}
 
 	//Everything else that used c or c +/- 1 has them sign extended.
 	ClearReplacements();
-	Replace(sCounter, sWideCounter);
-	Replace(sStepped, sWideStepped);
+	Replace(psNarrow->sCounter, sWideCounter);
+	Replace(psNarrow->sStepped, sWideStepped);
 	ApplyReplacements();
 	FindDefinitions();
-	return true;
 }
 
 
@@ -656,28 +685,15 @@ bool CIRCounterPasses::ReduceMultiplies(void)
 	size			uiLoop;
 	size			uiBlock;
 	size			uiIndex;
-	size			ui;
-	size			uj;
 	size			uiValues;
-	size			uiArgument;
 	CIRBlock*		pcBlock;
-	CIRBlock*		pcPreheader;
-	CIRBlock*		pcValue;
 	SIRInstruction*	psMul;
-	SIRInstruction*	psAdd;
-	SIRPhi*			psPhi;
-	SIRPhi*			psProductPhi;
 	SIRReference	asValues[IR_REDUCE_VALUES];
-	SIRReference	asProducts[IR_REDUCE_VALUES];
 	SIRReference	sCounter;
 	SIRReference	sFactor;
-	SIRReference	sValue;
 	SIRReference	sResult;
-	SIRReference	sProduct;
 	SIRType			sType;
-	bool			bWeb;
 	int				iArgument;
-	int32			iIndex;
 
 	NeedLoops();
 	for (uiLoop = 0; uiLoop < mpcContext->mcLoops.NumLoops(); uiLoop++)
@@ -715,107 +731,155 @@ bool CIRCounterPasses::ReduceMultiplies(void)
 					continue;
 				}
 
-				//The web: phis and adds of a constant in the loop, reaching values from before it.
-				asValues[0] = sCounter;
-				uiValues = 1;
-				bWeb = true;
-				for (ui = 0; bWeb && (ui < uiValues); ui++)
+				if (FindMultiplyWeb(uiLoop, sType, sCounter, asValues, &uiValues))
 				{
-					sValue = asValues[ui];
-					pcValue = sValue.IsTemporary() ? mpcContext->mcDefinitions.Block(sValue) : NULL;
-					if ((pcValue == NULL) || !mpcContext->mcLoops.Contains(uiLoop, pcValue))
-					{
-						//From before the loop: its product is worked out in the preheader.
-						continue;
-					}
-					psPhi = mpcContext->mcDefinitions.Phi(sValue);
-					psAdd = mpcContext->mcDefinitions.Instruction(sValue);
-					if (psPhi)
-					{
-						for (uiArgument = 0; bWeb && (uiArgument < psPhi->asArguments.NumElements()); uiArgument++)
-						{
-							bWeb = IROptimiserAddToWeb(asValues, &uiValues, psPhi->asArguments.Get(uiArgument)->sValue, sType, mpcFunction);
-						}
-					}
-					else if (psAdd && (psAdd->uiOpcode == IRO_Add) && psAdd->asArguments[1].IsConstant() && psAdd->sType.Equals(sType))
-					{
-						bWeb = IROptimiserAddToWeb(asValues, &uiValues, psAdd->asArguments[0], sType, mpcFunction);
-					}
-					else
-					{
-						bWeb = false;
-					}
+					RewriteMultiplyWeb(uiLoop, sType, sFactor, sResult, asValues, uiValues);
+					return true;
 				}
-				if (!bWeb)
-				{
-					continue;
-				}
-
-				//A product for each value: made first (phis' arguments may come later), then filled in.
-				pcPreheader = mpcContext->mcLoops.GetLoop(uiLoop)->pcPreheader;
-				if (pcPreheader == NULL)
-				{
-					pcPreheader = mpcContext->mcLoops.AddPreheader(uiLoop);
-					FindDefinitions();
-				}
-				for (ui = 0; ui < uiValues; ui++)
-				{
-					pcValue = asValues[ui].IsTemporary() ? mpcContext->mcDefinitions.Block(asValues[ui]) : NULL;
-					if ((pcValue == NULL) || !mpcContext->mcLoops.Contains(uiLoop, pcValue))
-					{
-						asProducts[ui] = mpcFunction->Add(pcPreheader, IRO_Mul, sType, asValues[ui], sFactor);
-					}
-					else
-					{
-						asProducts[ui] = mpcFunction->AddTemporary(sType);
-					}
-				}
-				for (ui = 0; ui < uiValues; ui++)
-				{
-					pcValue = asValues[ui].IsTemporary() ? mpcContext->mcDefinitions.Block(asValues[ui]) : NULL;
-					if ((pcValue == NULL) || !mpcContext->mcLoops.Contains(uiLoop, pcValue))
-					{
-						continue;
-					}
-					if (mpcContext->mcDefinitions.Phi(asValues[ui]))
-					{
-						//The block's phis move when one is added: found again by their results.
-						pcValue->AddPhi(sType, asProducts[ui]);
-						psProductPhi = pcValue->FindPhi(asProducts[ui]);
-						psPhi = pcValue->FindPhi(asValues[ui]);
-						for (uiArgument = 0; uiArgument < psPhi->asArguments.NumElements(); uiArgument++)
-						{
-							sValue = psPhi->asArguments.Get(uiArgument)->sValue;
-							for (uj = 0; !asValues[uj].Equals(sValue); uj++)
-							{
-							}
-							pcValue->AddPhiArgument(psProductPhi, psPhi->asArguments.Get(uiArgument)->pcBlock, asProducts[uj]);
-						}
-						FindDefinitions();
-					}
-					else
-					{
-						//p + w * c just after v + c.
-						psAdd = mpcContext->mcDefinitions.Instruction(asValues[ui]);
-						for (uj = 0; !asValues[uj].Equals(psAdd->asArguments[0]); uj++)
-						{
-						}
-						sProduct = (mpcFunction->GetSigned(psAdd->asArguments[1]) == 1) ? sFactor :
-							mpcFunction->Add(pcPreheader, IRO_Mul, sType, sFactor, psAdd->asArguments[1]);
-						iIndex = mpcContext->mcDefinitions.Index(asValues[ui]);
-						InsertInstruction(pcValue, (size)iIndex + 1, IRO_Add, sType, asProducts[ui], asProducts[uj], sProduct, psAdd->uiSource);
-						FindDefinitions();
-					}
-				}
-				ClearReplacements();
-				Replace(sResult, asProducts[0]);
-				ApplyReplacements();
-				FindDefinitions();
-				return true;
 			}
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding for ReduceMultiplies: the web of i in the loop, its phis and
+// adds of a constant, reaching values from before it (in pasValues, i
+// first).  False if it reaches something else, or more values than are kept.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRCounterPasses::FindMultiplyWeb(size uiLoop, SIRType sType, SIRReference sCounter, SIRReference* pasValues, size* puiValues)
+{
+	size			ui;
+	size			uiValues;
+	size			uiArgument;
+	CIRBlock*		pcValue;
+	SIRInstruction*	psAdd;
+	SIRPhi*			psPhi;
+	SIRReference	sValue;
+	bool			bWeb;
+
+	//The web: phis and adds of a constant in the loop, reaching values from before it.
+	pasValues[0] = sCounter;
+	uiValues = 1;
+	bWeb = true;
+	for (ui = 0; bWeb && (ui < uiValues); ui++)
+	{
+		sValue = pasValues[ui];
+		pcValue = sValue.IsTemporary() ? mpcContext->mcDefinitions.Block(sValue) : NULL;
+		if ((pcValue == NULL) || !mpcContext->mcLoops.Contains(uiLoop, pcValue))
+		{
+			//From before the loop: its product is worked out in the preheader.
+			continue;
+		}
+		psPhi = mpcContext->mcDefinitions.Phi(sValue);
+		psAdd = mpcContext->mcDefinitions.Instruction(sValue);
+		if (psPhi)
+		{
+			for (uiArgument = 0; bWeb && (uiArgument < psPhi->asArguments.NumElements()); uiArgument++)
+			{
+				bWeb = IROptimiserAddToWeb(pasValues, &uiValues, psPhi->asArguments.Get(uiArgument)->sValue, sType, mpcFunction);
+			}
+		}
+		else if (psAdd && (psAdd->uiOpcode == IRO_Add) && psAdd->asArguments[1].IsConstant() && psAdd->sType.Equals(sType))
+		{
+			bWeb = IROptimiserAddToWeb(pasValues, &uiValues, psAdd->asArguments[0], sType, mpcFunction);
+		}
+		else
+		{
+			bWeb = false;
+		}
+	}
+	
+	*puiValues = uiValues;
+	return bWeb;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting for ReduceMultiplies: a product p = v * w for each value
+// v of the web, worked out before the loop or kept beside v in it, and the
+// mul replaced by i's product.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRCounterPasses::RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReference sFactor, SIRReference sResult, SIRReference* pasValues, size uiValues)
+{
+	size			ui;
+	size			uj;
+	size			uiArgument;
+	CIRBlock*		pcPreheader;
+	CIRBlock*		pcValue;
+	SIRInstruction*	psAdd;
+	SIRPhi*			psPhi;
+	SIRPhi*			psProductPhi;
+	SIRReference	asProducts[IR_REDUCE_VALUES];
+	SIRReference	sValue;
+	SIRReference	sProduct;
+	int32			iIndex;
+
+	//A product for each value: made first (phis' arguments may come later), then filled in.
+	pcPreheader = mpcContext->mcLoops.GetLoop(uiLoop)->pcPreheader;
+	if (pcPreheader == NULL)
+	{
+		pcPreheader = mpcContext->mcLoops.AddPreheader(uiLoop);
+		FindDefinitions();
+	}
+	for (ui = 0; ui < uiValues; ui++)
+	{
+		pcValue = pasValues[ui].IsTemporary() ? mpcContext->mcDefinitions.Block(pasValues[ui]) : NULL;
+		if ((pcValue == NULL) || !mpcContext->mcLoops.Contains(uiLoop, pcValue))
+		{
+			asProducts[ui] = mpcFunction->Add(pcPreheader, IRO_Mul, sType, pasValues[ui], sFactor);
+		}
+		else
+		{
+			asProducts[ui] = mpcFunction->AddTemporary(sType);
+		}
+	}
+	for (ui = 0; ui < uiValues; ui++)
+	{
+		pcValue = pasValues[ui].IsTemporary() ? mpcContext->mcDefinitions.Block(pasValues[ui]) : NULL;
+		if ((pcValue == NULL) || !mpcContext->mcLoops.Contains(uiLoop, pcValue))
+		{
+			continue;
+		}
+		if (mpcContext->mcDefinitions.Phi(pasValues[ui]))
+		{
+			//The block's phis move when one is added: found again by their results.
+			pcValue->AddPhi(sType, asProducts[ui]);
+			psProductPhi = pcValue->FindPhi(asProducts[ui]);
+			psPhi = pcValue->FindPhi(pasValues[ui]);
+			for (uiArgument = 0; uiArgument < psPhi->asArguments.NumElements(); uiArgument++)
+			{
+				sValue = psPhi->asArguments.Get(uiArgument)->sValue;
+				for (uj = 0; !pasValues[uj].Equals(sValue); uj++)
+				{
+				}
+				pcValue->AddPhiArgument(psProductPhi, psPhi->asArguments.Get(uiArgument)->pcBlock, asProducts[uj]);
+			}
+			FindDefinitions();
+		}
+		else
+		{
+			//p + w * c just after v + c.
+			psAdd = mpcContext->mcDefinitions.Instruction(pasValues[ui]);
+			for (uj = 0; !pasValues[uj].Equals(psAdd->asArguments[0]); uj++)
+			{
+			}
+			sProduct = (mpcFunction->GetSigned(psAdd->asArguments[1]) == 1) ? sFactor :
+				mpcFunction->Add(pcPreheader, IRO_Mul, sType, sFactor, psAdd->asArguments[1]);
+			iIndex = mpcContext->mcDefinitions.Index(pasValues[ui]);
+			InsertInstruction(pcValue, (size)iIndex + 1, IRO_Add, sType, asProducts[ui], asProducts[uj], sProduct, psAdd->uiSource);
+			FindDefinitions();
+		}
+	}
+	ClearReplacements();
+	Replace(sResult, asProducts[0]);
+	ApplyReplacements();
+	FindDefinitions();
 }
 
 
@@ -948,18 +1012,6 @@ bool CIRCounterPasses::CounterUnwrapped(size uiLoop, CIRBlock* pcLatch, SIRLoopC
 }
 
 
-//A divisor of a counter ReduceDivisions keeps a quotient and remainder for.
-struct SIRCounterDivisor
-{
-	uint64			ulliDivisor;
-	SIRReference	sQuotient;		//The quotient's phi, IRNone() until a udiv wants it.
-	SIRReference	sRemainder;		//The remainder's phi (of the narrow type when the divisor fits it).
-	SIRReference	sWideRemainder;	//...zero extended to the counter's type in the head, IRNone() until a urem wants it.
-	SIRReference	sCarry;			//In the latch: 1 (of the counter's type) when the remainder passed the divisor this time round.
-	bool			bDivide;		//A udiv of the counter by it is in the loop.
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 // In a loop with one way in and one block going round to its head, a
@@ -993,15 +1045,8 @@ bool CIRCounterPasses::ReduceDivisions(void)
 	CIRBlock*			pcLatch;
 	SIRPhi*				psPhi;
 	SIRInstruction*		psInstruction;
-	SIRReference		sValue;
-	SIRReference		sStart;
-	SIRReference		sStepped;
-	SIRReference		sTest;
-	SIRReference		sTaken;
 	SIRType				sType;
-	SIRType				sNarrow;
 	uint64				ulliDivisor;
-	uint64				ulliInit;
 	uint64				ulliMask;
 	int					iPass;
 	bool				bChanged;
@@ -1097,53 +1142,7 @@ bool CIRCounterPasses::ReduceDivisions(void)
 				}
 
 				//The counters: init % c (and init / c) before the loop, stepped in the latch.
-				pcEntering = mpcContext->mcLoops.Preheader(uiLoop);
-				for (ui = 0; ui < uiDivisors; ui++)
-				{
-					psDivisor = &asDivisors[ui];
-					ulliDivisor = psDivisor->ulliDivisor;
-
-					//The remainder is 16 bits wide when twice the divisor fits them.
-					sNarrow = (ulliDivisor <= 0x7FFF) ? IRType(IRTK_I16) : sType;
-					ulliInit = sCounter.sInit.IsConstant() ? ((uint64)mpcFunction->GetSigned(sCounter.sInit) & ulliMask) : 0;
-					if (sCounter.sInit.IsConstant())
-					{
-						sStart = mpcFunction->AddInteger(sNarrow, (int64)(ulliInit % ulliDivisor));
-					}
-					else
-					{
-						sStart = mpcFunction->Add(pcEntering, IRO_URem, sType, sCounter.sInit, mpcFunction->AddInteger(sType, (int64)ulliDivisor));
-						if (!sNarrow.Equals(sType))
-						{
-							sStart = mpcFunction->Add(pcEntering, IRO_Trunc, sNarrow, sStart);
-						}
-					}
-					psDivisor->sRemainder = mpcFunction->AddTemporary(sNarrow);
-
-					//r + s, less c when it reaches c: less c & -(r + s >= c).
-					sStepped = mpcFunction->Add(pcLatch, IRO_Add, sNarrow, psDivisor->sRemainder, mpcFunction->AddInteger(sNarrow, sCounter.lliStep));
-					sTest = mpcFunction->Add(pcLatch, IRO_UGe, sNarrow, sStepped, mpcFunction->AddInteger(sNarrow, (int64)ulliDivisor));
-					sTaken = InsertDivisorMask(pcLatch, pcLatch->masInstructions.NumElements(), sNarrow, sTest, mpcFunction->AddInteger(sNarrow, (int64)ulliDivisor));
-					sStepped = mpcFunction->Add(pcLatch, IRO_Sub, sNarrow, sStepped, sTaken);
-					AddCounterPhi(pcHead, sNarrow, psDivisor->sRemainder, pcEntering, sStart, pcLatch, sStepped);
-					psDivisor->sWideRemainder = sNarrow.Equals(sType) ? psDivisor->sRemainder : InsertInstruction(pcHead, 0, IRO_ZExt, sType, psDivisor->sRemainder, IRNone());
-
-					if (psDivisor->bDivide)
-					{
-						if (sCounter.sInit.IsConstant())
-						{
-							sStart = mpcFunction->AddInteger(sType, (int64)(ulliInit / ulliDivisor));
-						}
-						else
-						{
-							sStart = mpcFunction->Add(pcEntering, IRO_UDiv, sType, sCounter.sInit, mpcFunction->AddInteger(sType, (int64)ulliDivisor));
-						}
-						psDivisor->sQuotient = mpcFunction->AddTemporary(sType);
-						sValue = mpcFunction->Add(pcLatch, IRO_ZExt, sType, sTest);
-						sStepped = mpcFunction->Add(pcLatch, IRO_Add, sType, psDivisor->sQuotient, sValue);
-						AddCounterPhi(pcHead, sType, psDivisor->sQuotient, pcEntering, sStart, pcLatch, sStepped);
-					}
-				}
+				AddDivisorCounters(uiLoop, pcHead, pcLatch, sType, &sCounter, ulliMask, asDivisors, uiDivisors);
 
 				//AddPhi may have moved the head's phis.
 				psPhi = pcHead->masPhis.Get(uiPhi);
@@ -1156,6 +1155,77 @@ bool CIRCounterPasses::ReduceDivisions(void)
 		ApplyReplacements();
 	}
 	return bChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting for ReduceDivisions: a counter for each divisor c found of
+// the counter i, r = i % c (and q = i / c when a divide wants it) worked
+// out before the loop from i's start and stepped in the latch.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRCounterPasses::AddDivisorCounters(size uiLoop, CIRBlock* pcHead, CIRBlock* pcLatch, SIRType sType, SIRLoopCounter* psCounter, uint64 ulliMask, SIRCounterDivisor* pasDivisors, size uiDivisors)
+{
+	SIRCounterDivisor*	psDivisor;
+	CIRBlock*			pcEntering;
+	SIRReference		sValue;
+	SIRReference		sStart;
+	SIRReference		sStepped;
+	SIRReference		sTest;
+	SIRReference		sTaken;
+	SIRType				sNarrow;
+	uint64				ulliDivisor;
+	uint64				ulliInit;
+	size				ui;
+
+		pcEntering = mpcContext->mcLoops.Preheader(uiLoop);
+	for (ui = 0; ui < uiDivisors; ui++)
+	{
+		psDivisor = &pasDivisors[ui];
+		ulliDivisor = psDivisor->ulliDivisor;
+
+		//The remainder is 16 bits wide when twice the divisor fits them.
+		sNarrow = (ulliDivisor <= 0x7FFF) ? IRType(IRTK_I16) : sType;
+		ulliInit = psCounter->sInit.IsConstant() ? ((uint64)mpcFunction->GetSigned(psCounter->sInit) & ulliMask) : 0;
+		if (psCounter->sInit.IsConstant())
+		{
+			sStart = mpcFunction->AddInteger(sNarrow, (int64)(ulliInit % ulliDivisor));
+		}
+		else
+		{
+			sStart = mpcFunction->Add(pcEntering, IRO_URem, sType, psCounter->sInit, mpcFunction->AddInteger(sType, (int64)ulliDivisor));
+			if (!sNarrow.Equals(sType))
+			{
+				sStart = mpcFunction->Add(pcEntering, IRO_Trunc, sNarrow, sStart);
+			}
+		}
+		psDivisor->sRemainder = mpcFunction->AddTemporary(sNarrow);
+
+		//r + s, less c when it reaches c: less c & -(r + s >= c).
+		sStepped = mpcFunction->Add(pcLatch, IRO_Add, sNarrow, psDivisor->sRemainder, mpcFunction->AddInteger(sNarrow, psCounter->lliStep));
+		sTest = mpcFunction->Add(pcLatch, IRO_UGe, sNarrow, sStepped, mpcFunction->AddInteger(sNarrow, (int64)ulliDivisor));
+		sTaken = InsertDivisorMask(pcLatch, pcLatch->masInstructions.NumElements(), sNarrow, sTest, mpcFunction->AddInteger(sNarrow, (int64)ulliDivisor));
+		sStepped = mpcFunction->Add(pcLatch, IRO_Sub, sNarrow, sStepped, sTaken);
+		AddCounterPhi(pcHead, sNarrow, psDivisor->sRemainder, pcEntering, sStart, pcLatch, sStepped);
+		psDivisor->sWideRemainder = sNarrow.Equals(sType) ? psDivisor->sRemainder : InsertInstruction(pcHead, 0, IRO_ZExt, sType, psDivisor->sRemainder, IRNone());
+
+		if (psDivisor->bDivide)
+		{
+			if (psCounter->sInit.IsConstant())
+			{
+				sStart = mpcFunction->AddInteger(sType, (int64)(ulliInit / ulliDivisor));
+			}
+			else
+			{
+				sStart = mpcFunction->Add(pcEntering, IRO_UDiv, sType, psCounter->sInit, mpcFunction->AddInteger(sType, (int64)ulliDivisor));
+			}
+			psDivisor->sQuotient = mpcFunction->AddTemporary(sType);
+			sValue = mpcFunction->Add(pcLatch, IRO_ZExt, sType, sTest);
+			sStepped = mpcFunction->Add(pcLatch, IRO_Add, sType, psDivisor->sQuotient, sValue);
+			AddCounterPhi(pcHead, sType, psDivisor->sQuotient, pcEntering, sStart, pcLatch, sStepped);
+		}
+	}
 }
 
 

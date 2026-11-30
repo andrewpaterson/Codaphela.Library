@@ -475,23 +475,34 @@ bool CIRMemoryPasses::SplitSlots(void)
 {
 	CArrayTemplate<SIRSlotAccess>	asAccesses;
 	CArrayTemplate<uint8>			auiInvalid;		//Per temporary (a slot's): 1 if it can't be split.
+	bool							bChanged;
+
+	bChanged = MoveSlotsToEntry();
+	FindDefinitions();
+	asAccesses.Init();
+	auiInvalid.Init();
+	auiInvalid.GrowToAtLeastNumElements(mpcFunction->NumTemporaries(), true, 0);
+	FindSlotAccesses(&asAccesses, &auiInvalid);
+	CheckSlotAccesses(&asAccesses, &auiInvalid);
+	bChanged = RewriteSplitSlots(&asAccesses, &auiInvalid, bChanged);
+	auiInvalid.Kill();
+	asAccesses.Kill();
+	return bChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every slot to the start of the entry block.  True if one moved.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRMemoryPasses::MoveSlotsToEntry(void)
+{
 	size							ui;
 	size							uiInstruction;
-	size							uiArgument;
-	size							uiAccess;
-	size							uiOther;
 	CIRBlock*						pcBlock;
 	CIRBlock*						pcEntry;
-	SIRInstruction*					psInstruction;
 	SIRInstruction					sMoved;
-	SIRSlotAccess*					psAccess;
-	SIRSlotAccess*					psOther;
-	SIRSlotAccess					sAccess;
-	SIRReference					sSlot;
-	SIRReference					sValue;
-	SIRReference					sNew;
-	int64							lliOffset;
-	bool							bAccess;
 	bool							bChanged;
 
 	//Every slot to the start of the entry block.
@@ -511,11 +522,28 @@ bool CIRMemoryPasses::SplitSlots(void)
 			}
 		}
 	}
+	return bChanged;
+}
 
-	FindDefinitions();
-	asAccesses.Init();
-	auiInvalid.Init();
-	auiInvalid.GrowToAtLeastNumElements(mpcFunction->NumTemporaries(), true, 0);
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The finding: each slot's accesses, by offset and type; a slot used other
+// than as a load's or store's address is marked invalid.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRMemoryPasses::FindSlotAccesses(CArrayTemplate<SIRSlotAccess>* pasAccesses, CArrayTemplate<uint8>* pauiInvalid)
+{
+	size							ui;
+	size							uiInstruction;
+	size							uiArgument;
+	CIRBlock*						pcBlock;
+	SIRInstruction*					psInstruction;
+	SIRSlotAccess					sAccess;
+	SIRReference					sSlot;
+	SIRReference					sValue;
+	int64							lliOffset;
+	bool							bAccess;
 
 	//Each use of a slot (or of a ptradd of it and a constant) must be a load's or store's address.
 	for (ui = 0; ui < mpcFunction->NumBlocks(); ui++)
@@ -527,13 +555,13 @@ bool CIRMemoryPasses::SplitSlots(void)
 			{
 				if (SlotOffset(pcBlock->masPhis.Get(uiInstruction)->asArguments.Get(uiArgument)->sValue, &sSlot, &lliOffset))
 				{
-					*auiInvalid.Get(sSlot.Index()) = 1;
+					*pauiInvalid->Get(sSlot.Index()) = 1;
 				}
 			}
 		}
 		if (SlotOffset(pcBlock->msJump.sArgument, &sSlot, &lliOffset))
 		{
-			*auiInvalid.Get(sSlot.Index()) = 1;
+			*pauiInvalid->Get(sSlot.Index()) = 1;
 		}
 		for (uiInstruction = 0; uiInstruction < pcBlock->masInstructions.NumElements(); uiInstruction++)
 		{
@@ -554,34 +582,50 @@ bool CIRMemoryPasses::SplitSlots(void)
 						  (((psInstruction->uiOpcode == IRO_Load) && (uiArgument == 0)) || ((psInstruction->uiOpcode == IRO_Store) && (uiArgument == 1)));
 				if (!bAccess)
 				{
-					*auiInvalid.Get(sSlot.Index()) = 1;
+					*pauiInvalid->Get(sSlot.Index()) = 1;
 					continue;
 				}
 				sAccess.sSlot = sSlot;
 				sAccess.lliOffset = lliOffset;
 				sAccess.sType = psInstruction->sType;
 				sAccess.sNew = IRNone();
-				asAccesses.Add(&sAccess);
+				pasAccesses->Add(&sAccess);
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The checking: a slot can be split when it has one type at each offset,
+// offsets that don't overlap, inside it, and more than one offset or one
+// not at 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRMemoryPasses::CheckSlotAccesses(CArrayTemplate<SIRSlotAccess>* pasAccesses, CArrayTemplate<uint8>* pauiInvalid)
+{
+	size							uiAccess;
+	size							uiOther;
+	SIRSlotAccess*					psAccess;
+	SIRSlotAccess*					psOther;
 
 	//One type at each offset, offsets that don't overlap, inside the slot; more than one offset, or not 0.
-	for (uiAccess = 0; uiAccess < asAccesses.NumElements(); uiAccess++)
+	for (uiAccess = 0; uiAccess < pasAccesses->NumElements(); uiAccess++)
 	{
-		psAccess = asAccesses.Get(uiAccess);
-		if (*auiInvalid.Get(psAccess->sSlot.Index()))
+		psAccess = pasAccesses->Get(uiAccess);
+		if (*pauiInvalid->Get(psAccess->sSlot.Index()))
 		{
 			continue;
 		}
 		if ((psAccess->lliOffset < 0) || (psAccess->lliOffset + mpcModule->GetSize(psAccess->sType) > mpcFunction->GetSigned(mpcContext->mcDefinitions.Instruction(psAccess->sSlot)->asArguments[0])))
 		{
-			*auiInvalid.Get(psAccess->sSlot.Index()) = 1;
+			*pauiInvalid->Get(psAccess->sSlot.Index()) = 1;
 			continue;
 		}
-		for (uiOther = 0; uiOther < asAccesses.NumElements(); uiOther++)
+		for (uiOther = 0; uiOther < pasAccesses->NumElements(); uiOther++)
 		{
-			psOther = asAccesses.Get(uiOther);
+			psOther = pasAccesses->Get(uiOther);
 			if (!psOther->sSlot.Equals(psAccess->sSlot))
 			{
 				continue;
@@ -589,26 +633,55 @@ bool CIRMemoryPasses::SplitSlots(void)
 			if ((psOther->lliOffset == psAccess->lliOffset) ? !psOther->sType.Equals(psAccess->sType) :
 				((psOther->lliOffset < psAccess->lliOffset + mpcModule->GetSize(psAccess->sType)) && (psAccess->lliOffset < psOther->lliOffset + mpcModule->GetSize(psOther->sType))))
 			{
-				*auiInvalid.Get(psAccess->sSlot.Index()) = 1;
+				*pauiInvalid->Get(psAccess->sSlot.Index()) = 1;
 				break;
 			}
 		}
 	}
+}
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting: a slot per offset of each slot that can be split, and
+// the loads and stores of it using them.  True if one was split or
+// bMoved (a slot was moved to the entry block).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRMemoryPasses::RewriteSplitSlots(CArrayTemplate<SIRSlotAccess>* pasAccesses, CArrayTemplate<uint8>* pauiInvalid, bool bMoved)
+{
+	size							ui;
+	size							uiInstruction;
+	size							uiArgument;
+	size							uiAccess;
+	size							uiOther;
+	CIRBlock*						pcBlock;
+	CIRBlock*						pcEntry;
+	SIRInstruction*					psInstruction;
+	SIRInstruction					sMoved;
+	SIRSlotAccess*					psAccess;
+	SIRSlotAccess*					psOther;
+	SIRReference					sSlot;
+	SIRReference					sNew;
+	int64							lliOffset;
+	bool							bChanged;
+
+	//The loads and stores are gone over when a slot moved too, as they were.
+	bChanged = bMoved;
 	//A slot per offset; the old slot and its ptradds are replaced by them (and die).
-	for (uiAccess = 0; uiAccess < asAccesses.NumElements(); uiAccess++)
+	for (uiAccess = 0; uiAccess < pasAccesses->NumElements(); uiAccess++)
 	{
-		psAccess = asAccesses.Get(uiAccess);
-		if (*auiInvalid.Get(psAccess->sSlot.Index()) || !psAccess->sNew.IsNone())
+		psAccess = pasAccesses->Get(uiAccess);
+		if (*pauiInvalid->Get(psAccess->sSlot.Index()) || !psAccess->sNew.IsNone())
 		{
 			continue;
 		}
 		if (psAccess->lliOffset == 0)
 		{
-			for (uiOther = 0; (uiOther < asAccesses.NumElements()) && (asAccesses.Get(uiOther)->lliOffset == 0 || !asAccesses.Get(uiOther)->sSlot.Equals(psAccess->sSlot)); uiOther++)
+			for (uiOther = 0; (uiOther < pasAccesses->NumElements()) && (pasAccesses->Get(uiOther)->lliOffset == 0 || !pasAccesses->Get(uiOther)->sSlot.Equals(psAccess->sSlot)); uiOther++)
 			{
 			}
-			if (uiOther == asAccesses.NumElements())
+			if (uiOther == pasAccesses->NumElements())
 			{
 				//Only ever at 0: already a slot slot promotion takes.
 				continue;
@@ -624,9 +697,9 @@ bool CIRMemoryPasses::SplitSlots(void)
 		sMoved.asArguments[0] = mpcFunction->AddInteger(IRType(IRTK_I32), mpcModule->GetSize(psAccess->sType));
 		sMoved.asArguments[1] = mpcFunction->AddInteger(IRType(IRTK_I32), 4);
 		pcEntry->InsertInstruction(&sMoved, 0);
-		for (uiOther = uiAccess; uiOther < asAccesses.NumElements(); uiOther++)
+		for (uiOther = uiAccess; uiOther < pasAccesses->NumElements(); uiOther++)
 		{
-			psOther = asAccesses.Get(uiOther);
+			psOther = pasAccesses->Get(uiOther);
 			if (psOther->sSlot.Equals(psAccess->sSlot) && (psOther->lliOffset == psAccess->lliOffset))
 			{
 				psOther->sNew = sNew;
@@ -650,9 +723,9 @@ bool CIRMemoryPasses::SplitSlots(void)
 				{
 					continue;
 				}
-				for (uiAccess = 0; uiAccess < asAccesses.NumElements(); uiAccess++)
+				for (uiAccess = 0; uiAccess < pasAccesses->NumElements(); uiAccess++)
 				{
-					psAccess = asAccesses.Get(uiAccess);
+					psAccess = pasAccesses->Get(uiAccess);
 					if (psAccess->sSlot.Equals(sSlot) && (psAccess->lliOffset == lliOffset) && !psAccess->sNew.IsNone())
 					{
 						psInstruction->asArguments[uiArgument] = psAccess->sNew;
@@ -662,7 +735,5 @@ bool CIRMemoryPasses::SplitSlots(void)
 			}
 		}
 	}
-	auiInvalid.Kill();
-	asAccesses.Kill();
 	return bChanged;
 }
