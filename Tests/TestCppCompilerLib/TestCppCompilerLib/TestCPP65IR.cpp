@@ -876,9 +876,12 @@ void TestCPP65IRMemberTemplateDefinedLater(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// x / d and x % d with code between them (by a constant too) share one div
-// on the 65C64: the optimiser puts the urem after the udiv
-// (SetDivideRemainders) and the back end writes them with one div.
+// x / d and x % d with code between them share one div on the 65C64: the
+// optimiser puts the urem after the udiv (SetDivideRemainders) and the back
+// end writes them with one div.  By a constant (Tens) they don't, preferring
+// speed: ConstantDivisions runs then, and ShareDivisions leaves a constant
+// divisor to it, which leaves a full 32 bit x / 10 a div.  Pairing those
+// too was measured slower on both processors (ConsolidationPlan.txt 11a).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65IRSharedDivides(void)
@@ -902,7 +905,7 @@ void TestCPP65IRSharedDivides(void)
 	{
 		iDivs++;
 	}
-	AssertInt(2, iDivs);
+	AssertInt(3, iDivs);
 	szErrors.Kill();
 	szAssembly.Kill();
 }
