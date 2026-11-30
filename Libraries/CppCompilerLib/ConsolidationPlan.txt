@@ -940,12 +940,30 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
   10a.  The parser:
          1. CCPPTokenCursor: Peek, Is, IsAhead, Accept, Expect, AcceptCloseAngle, Mark and Rewind (CppParser.h:
             204-221), with miToken, mbHalf and mcGreaterThan (:137-139).
+            Built 2026-11-29, e1f4a3fe0: CCPPTokenCursor (CppTokenCursor.*), which CCPPParser derives from (protected,
+            so the ~850 calls read as before); its token, half '>>' and count are its own, NumTokens and IsHalf for
+            the parser's few other uses.  10a's steps are proved as 10b's, and by IDEChecks.py on HCP65IDERef built
+            from a clone of each repository at HEAD (build/consol/idechecks.sh, so the other session's uncommitted
+            IDE edits aren't in it): 558 pass.  template-parameter-dialog times out (300 s) at HEAD with or without
+            this step (an A/B with the compiler before it), so it is left out and the other session told.
          2. One way back: the 11 tentative parses (BeginTentative and EndTentative, CppParser.cpp:591, 611), the
             Mark and Rewind pairs written by hand and CppParserClasses.cpp's SaveState and RestoreState pairs
             become one tentative parse, an object.
+            Not done: the three are different things.  A tentative parse reports nothing and takes back the nodes
+            and scopes it made; a Mark and Rewind by hand is a real parse that keeps its nodes and its errors; and
+            SaveState and RestoreState put back state saved at another point than the position (RecoverAt joins a
+            position from one point with the state from another).  Made one, what is reported and kept would change,
+            which no step of stage 10 may.
          3. ParseStatement (CppParserStatements.cpp:75) and ParsePrimaryExpression (CppParserExpressions.cpp:794)
             choose by a table from the token.
+            Built 2026-11-29, a4152d86a: ParseStatement switches on the keyword (CCPPTokenCursor::ReservedWord)
+            where it asked for each of 13 tokens in turn; a label, asm, a declaration and an expression are asked
+            after, as before.  ParsePrimaryExpression already switched on the reserved word; what it asks before that
+            (literals, strings, names) no switch on a token decides, so it is as it was.
          4. Declarations, expressions, statements and lazy headers classes round one shared context.
+            Not done, the user's choice (2026-11-29, over the lazy headers alone or the whole split): the scope, the
+            syntax memory, mbNoGreater and the tentative depth are used in every part and the parts call each other
+            (expressions parse types, statements both), so a shared context would be the parser again.
   10c.  Stage 2's leftovers (question 2), proved as stage 10's steps are but for the dumps, and
          timed by the passes' table (CompilerMeasure.py): liveness, ranges and use counts kept in CIRPassContext
          beside the dominators; one matcher of a loop's shape for the four byte loop idioms; the longest passes
