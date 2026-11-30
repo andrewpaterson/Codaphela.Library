@@ -2617,6 +2617,96 @@ void TestIROptimiserSplitSlotNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// SplitSlots alone: a slot of two fields made after the entry block, only
+// loaded and stored at offsets 0 and 4, moves to the entry block and
+// becomes a slot for each field there (the moved slot, renamed, is left
+// for dead code to take); a slot whose fields overlap (an i32 at 0 and an
+// i16 at 2) stays as it is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIROptimiserSplitSlots(void)
+{
+	CIRModule		cModule;
+	CCPPErrors		cErrors;
+	CIRParser		cParser;
+	CIRVerifier		cVerifier;
+	CIROptimiser	cOptimiser;
+	CIRPrinter		cPrinter;
+	CChars			szPrinted;
+
+	cModule.Init();
+	cErrors.Init();
+	cParser.Init(&cModule, &cErrors);
+	AssertTrue(cParser.Parse(
+		"space default 4\n"
+		"\n"
+		"function i32 @_F__Fi(i32 %n)\n"
+		"{\n"
+		"entry:\n"
+		"\t%o = slot ptr 4, 4\n"
+		"\tstore i32 %n, %o\n"
+		"\t%h = ptradd ptr %o, 2\n"
+		"\tstore i16 1, %h\n"
+		"\tjmp body\n"
+		"body:\n"
+		"\t%s = slot ptr 8, 4\n"
+		"\tstore i32 %n, %s\n"
+		"\t%y = ptradd ptr %s, 4\n"
+		"\tstore i32 3, %y\n"
+		"\t%x = load i32 %s\n"
+		"\t%y2 = load i32 %y\n"
+		"\t%z = load i32 %o\n"
+		"\t%r = add i32 %x, %y2\n"
+		"\t%r2 = add i32 %r, %z\n"
+		"\tret i32 %r2\n"
+		"}\n"));
+	cParser.Kill();
+	cOptimiser.Init(&cModule);
+	cOptimiser.GetPipeline()->Init();
+	cOptimiser.GetPipeline()->AddRound(IRP_SplitSlots);
+	cOptimiser.Optimise(cModule.GetFunction(0));
+	cOptimiser.Kill();
+	cVerifier.Init(&cModule, &cErrors);
+	AssertTrue(cVerifier.Verify());
+	cVerifier.Kill();
+	AssertString("", cErrors.Text());
+	szPrinted.Init();
+	cPrinter.Init(&cModule, &szPrinted);
+	cPrinter.PrintModule();
+	cPrinter.Kill();
+	AssertString(
+		"space default 4\n"
+		"\n"
+		"function i32 @_F__Fi(i32 %n)\n"
+		"{\n"
+		"entry:\n"
+		"\t%0 = slot ptr 4, 4\n"
+		"\t%1 = slot ptr 4, 4\n"
+		"\t%2 = slot ptr 8, 4\n"
+		"\t%o = slot ptr 4, 4\n"
+		"\tstore i32 %n, %o\n"
+		"\t%h = ptradd ptr %o, 2\n"
+		"\tstore i16 1, %h\n"
+		"\tjmp body\n"
+		"body:\n"
+		"\tstore i32 %n, %1\n"
+		"\t%y = ptradd ptr %2, 4\n"
+		"\tstore i32 3, %0\n"
+		"\t%x = load i32 %1\n"
+		"\t%y2 = load i32 %0\n"
+		"\t%z = load i32 %o\n"
+		"\t%r = add i32 %x, %y2\n"
+		"\t%r2 = add i32 %r, %z\n"
+		"\tret i32 %r2\n"
+		"}\n", szPrinted.Text());
+	szPrinted.Kill();
+	cErrors.Kill();
+	cModule.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A loop stepping p and x by 1 until x + 1 is x0 + d, entered only when
 // 0 < d, goes round d times: after it p is p0 + d, and the loop, doing
 // nothing else, goes.  Unguarded (d may be 0: 65536 times round) or with
@@ -6852,6 +6942,7 @@ void TestIR(void)
 	TestIROptimiserSharedDivisions();
 	TestIROptimiserSinkLoads();
 	TestIROptimiserSplitSlotNames();
+	TestIROptimiserSplitSlots();
 	TestIROptimiserNoWritesCalls();
 	TestIROptimiserExitValues();
 	TestIROptimiserSinkAndHoist();
