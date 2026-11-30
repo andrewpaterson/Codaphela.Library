@@ -55,6 +55,7 @@ protected:
 	CComponentEvent<CComboBox>	mcSelectionChanged;
 	int32						miSelected;  //-1 if no item is chosen.
 	int32						miChevronGap;  //The least space between the widest item and the chevron.
+	bool						mbEnabled;  //Disabled, its text is dim and it can't be opened, chosen from or focused.
 
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme);
@@ -75,6 +76,8 @@ public:
 	void				Open(void);
 	void				Close(void);
 	bool				IsOpen(void);
+	void				SetEnabled(bool bEnabled);
+	bool				IsEnabled(void) const;
 	Ptr<CMenuContainer>	GetMenu(void) const;
 	Ptr<CLabel>			GetTextLabel(void) const;
 

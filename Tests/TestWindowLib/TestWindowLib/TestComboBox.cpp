@@ -200,6 +200,78 @@ void TestComboBoxChoosing(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// Disabled, a combo box can't be opened by a press or space, its choice
+// isn't changed by the keys, and it doesn't take the focus; its owner can
+// still choose; disabled while open it closes; enabled again it works.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestComboBoxDisabled(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CComboBox>			pCombo;
+		Ptr<CFocus>				pFocus;
+		CTestComboBoxListener	cListener;
+		CPointer				pNull;
+		CChars					szLog;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OMalloc<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		pFocus = pTestWindow->GetFocus();
+		pCombo = CreateTestComboBox(pTestWindow);
+		pCombo->GetSelectionEvent()->Add(&cListener, &CTestComboBoxListener::SelectionChanged);
+		pTestWindow->Layout();
+		AssertTrue(pCombo->IsEnabled());
+
+		pCombo->SetEnabled(false);
+		AssertFalse(pCombo->IsEnabled());
+		MoveTo(pTestWindow, ComponentCentre(pCombo));
+		Click(pTestWindow);
+		AssertFalse(pCombo->IsOpen());
+		AssertFalse(pFocus->GetFocussedComponent() == pCombo);
+		pFocus->SetFocus(pCombo);
+		pTestWindow->InputCommand(CIC_Space, true);
+		pTestWindow->InputCommand(CIC_Down, true);
+		AssertFalse(pCombo->IsOpen());
+		AssertString("North", pCombo->GetSelectedText());
+		AssertLog("");
+		pCombo->Select(2);
+		AssertString("South", pCombo->GetSelectedText());
+
+		//Enabled, it opens and chooses again; disabled while open, it closes.
+		pCombo->SetEnabled(true);
+		MoveTo(pTestWindow, ComponentCentre(pCombo));
+		Click(pTestWindow);
+		AssertTrue(pCombo->IsOpen());
+		pCombo->SetEnabled(false);
+		AssertFalse(pCombo->IsOpen());
+		pCombo->SetEnabled(true);
+		pFocus->SetFocus(pCombo);
+		pTestWindow->InputCommand(CIC_Down, true);
+		AssertString("West", pCombo->GetSelectedText());
+		AssertLog("Chose:West;");
+
+		AssertTrue(pCombo->GetSelectionEvent()->Remove(&cListener));
+		pCombo = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		szLog.Kill();
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+}
+
+
 struct SComboBoxFrames
 {
 	Ptr<CComboBox>	pCombo;
@@ -291,6 +363,7 @@ void TestComboBox(void)
 	ObjectsInit();
 
 	TestComboBoxChoosing();
+	TestComboBoxDisabled();
 	TestComboBoxFrames();
 
 	ObjectsFlush();

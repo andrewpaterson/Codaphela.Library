@@ -42,6 +42,7 @@ void CComboBox::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mcSelectionChanged.Init();
 	miSelected = -1;
 	miChevronGap = pTheme->GetMetric(TM_ComboChevronGap);
+	mbEnabled = true;
 	SetCanGetFocus(true);
 
 	mpContent = OMalloc<CGridContainer>(pWindow);
@@ -84,6 +85,7 @@ void CComboBox::Class(void)
 	M_Pointer(mpMenu);
 	U_Unknown(CComponentEvent<CComboBox>, mcSelectionChanged);
 	U_Int32(miSelected);
+	U_Bool(mbEnabled);
 	U_Int32(miChevronGap);
 }
 
@@ -258,7 +260,7 @@ void CComboBox::Open(void)
 	SInt32Vec2	sPosition;
 	int32		iWidth;
 
-	if (IsOpen() || (mpMenu->NumItems() == 0))
+	if (!mbEnabled || IsOpen() || (mpMenu->NumItems() == 0))
 	{
 		return;
 	}
@@ -405,11 +407,39 @@ void CComboBox::ActivateComponent(int x, int y)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Disabled, the combo box shows its choice in the dim font, can't be
+// opened or have its choice changed by the keys, and doesn't take the
+// focus (the HCP65 IDE's run configuration while it is debugging).  Its
+// choice can still be set by its owner (Select).
+//
+//////////////////////////////////////////////////////////////////////////
+void CComboBox::SetEnabled(bool bEnabled)
+{
+	if (mbEnabled == bEnabled)
+	{
+		return;
+	}
+	mbEnabled = bEnabled;
+	if (!bEnabled && IsOpen())
+	{
+		Close();
+	}
+	mpText->SetFont(bEnabled ? mpFont : mpStyle->GetDimFont());
+	SetCanGetFocus(bEnabled);
+	Invalidate();
+}
+
+
+bool CComboBox::IsEnabled(void) const { return mbEnabled; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CComboBox::Up(void)
 {
-	if (miSelected > 0)
+	if (mbEnabled && (miSelected > 0))
 	{
 		Choose(miSelected - 1);
 	}
@@ -422,7 +452,7 @@ void CComboBox::Up(void)
 //////////////////////////////////////////////////////////////////////////
 void CComboBox::Down(void)
 {
-	if (miSelected + 1 < (int32)mpMenu->NumItems())
+	if (mbEnabled && (miSelected + 1 < (int32)mpMenu->NumItems()))
 	{
 		Choose(miSelected + 1);
 	}
