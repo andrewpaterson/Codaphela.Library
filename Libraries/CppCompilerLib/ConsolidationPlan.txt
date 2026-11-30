@@ -992,9 +992,10 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
            TestSupportLib65   65C64         34235204573    35800982         43700672470    29881763
            TestSupportLib65   W65C816       96361845188    76821062   failed: 129059702708 57476928
          Preferring size, the W65C816's TestBaseLib65 fails TestArrayTemplate (CArrayBlockBase<SArrayLargeSize>::
-         Swap writes its caller's stack) and TestSupportLib65 stops the same way.  10-0's build fails it the same
-         way with the same cycles and bytes: it is from before stage 10, a fault in what preferring size makes on
-         the W65C816, and the size measures of those two runs count only the programs before it.
+         Swap writes its caller's stack) and TestSupportLib65 fails TestTileMapGenerator (CDeflater::AddMatch
+         writes its caller's stack too).  10-0's build fails TestBaseLib65 the same way with the same cycles and
+         bytes: it is from before stage 10, a fault in what preferring size makes on the W65C816, and those two
+         runs' size measures count only the programs before it.
   11a.  As the stage says, each change tried on TestSupportLib65 on both processors preferring speed, one kept
          measured whole, and the whole measure taken again every few kept (question 3).  The speed or size
          option's three places are where its "rest of the places" starts.
