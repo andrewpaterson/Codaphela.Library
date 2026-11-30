@@ -942,10 +942,10 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
             204-221), with miToken, mbHalf and mcGreaterThan (:137-139).
             Built 2026-11-29, e1f4a3fe0: CCPPTokenCursor (CppTokenCursor.*), which CCPPParser derives from (protected,
             so the ~850 calls read as before); its token, half '>>' and count are its own, NumTokens and IsHalf for
-            the parser's few other uses.  10a's steps are proved as 10b's, and by IDEChecks.py on HCP65IDERef built
-            from a clone of each repository at HEAD (build/consol/idechecks.sh, so the other session's uncommitted
-            IDE edits aren't in it): 558 pass.  template-parameter-dialog times out (300 s) at HEAD with or without
-            this step (an A/B with the compiler before it), so it is left out and the other session told.
+            the parser's few other uses.  10a's steps are proved as 10b's, and by IDEChecks.py: all 591 pass on
+            HCP65IDERef built in the checkout at 5804750e8 (HEAD after 10a 3, nothing uncommitted; the other
+            session's run).  Built from clones of the repositories (build/consol/idechecks.sh), 558 passed and
+            template-parameter-dialog hung, with or without this step: something of the copies', not the commits'.
          2. One way back: the 11 tentative parses (BeginTentative and EndTentative, CppParser.cpp:591, 611), the
             Mark and Rewind pairs written by hand and CppParserClasses.cpp's SaveState and RestoreState pairs
             become one tentative parse, an object.
