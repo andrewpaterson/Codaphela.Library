@@ -1033,6 +1033,21 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          SetDivisionCosts (bin/norule) against 11-0, each suite preferring speed then size, cycles and bytes:
          TestBaseLib65 +110106 +28201, +110291 +28197; TestStandardLib65 -18086 +9807 both; TestSupportLib65
          +91693747 +20116, +92124956 +18408.  The rule pays; it stays (ir.md's decision says so now).
+         The pipeline (2026-11-30, build/consol/order.sh): TestSupportLib65 preferring speed, against 29271fd96's
+         65C64 (34185371606 cycles, 35819434 bytes) and 11-0's W65C816, cycles and bytes, the 65C64 then the W65C816:
+           without ReplaceExitValues    the same, the same
+           without ReplaceLoopCounters  +251728 +0, +176440 +10
+           without BoundDivisions       +294072 +1256, +446350 +4220
+           without ShareDivisions       +858780 +1110, +55853642 +4765
+           at most 4 rounds, not 16     +588714 +9574, +200861 +20960
+         Every pass that changes something pays, and so do the rounds.  ReplaceExitValues stays: it changes a few
+         functions in the other suites (5 on the 65C64, 3 on the W65C816, all in a third round or later) and
+         costs under 0.1 s of a suite's compile; dropping it would need its tests taken out for that.
+         The profile (TEST_PROJECT65_PROFILE_REPORT, TestSupportLib65 on the W65C816, 96416071136 cycles) is flat:
+         no line is 2%.  The most are library algorithms (CNumber's BCD words, the PNG writer's filter costs,
+         the Huffman decoder's bit reversal, the Deflater's hash).  The top line, CChannelsAccessorByteAccess's Get
+         (1.8%, 185 cycles a call), is the page aligned frame, its arguments copied in and an R816_Mul32 of
+         iPos by a 16 bit stride: frames and calls in general, not a pass's fault.
   11b.  As the stage says, measured as 11a is, PeepholeBranches first: stage 8a measured it the machine passes'
          biggest cost (a CIR816BranchCode built up to eight times a function).
   Stage 11 ends when the user says it does.
