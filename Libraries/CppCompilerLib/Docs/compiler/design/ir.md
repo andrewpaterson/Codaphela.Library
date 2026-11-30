@@ -323,7 +323,9 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
 - **Divide by constant costs** (the user, 2026-11-22: "Take it and give ConstantDivisions a cost rule for 32-bit
   reciprocals on the W65C816 first"): stage 11's switch of UpperBound to the shared rules went to master with
   [`CIRDivisionCosts`].  Without the rule the switch cost TestSupportLib65 on the W65C816 419 bytes for 2,253,142
-  fewer cycles; with it, 16 kinds of 32 bit reciprocal are calls again.
+  fewer cycles; with it, 16 kinds of 32 bit reciprocal are calls again.  Measured on 2026-11-30 against the
+  W65C816 suites without it: without the rule every suite is bigger (9,807 to 28,201 bytes) and TestSupportLib65
+  about 92 million cycles slower (0.1%), preferring speed or size; TestStandardLib65 is 18,086 cycles faster.
 - **Signed loop counters became unsigned in the libraries** (the user, 2026-10-30) so the W65C816 compares without
   `eor $8000`; that is why ReduceStrength learnt zero extended counters (2026-10-31, TestIROptimiserZeroExtendedCounters
   in `TestCppCompilerLib/TestIR.cpp`).
@@ -340,9 +342,6 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
 
 ## Not done
 
-- **The suites' cycles and bytes with ConstantDivisions' cost rule were never measured** (2026-11-22: the run ran
-  out of memory and wasn't restarted).  The switch without the rule is measured.  A measure now needs its own
-  baseline.
 - **`x / 255` of an x under 65536 as `(x + (x >> 8) + 1) >> 8`** in 16 bits (about 20 cycles and 11 bytes against
   about 140 and 63 for the multiply): another way to divide, not a cost; it would take back the 419 bytes and
   TestFontFamily's cycles.  The user's to ask for.
