@@ -1365,6 +1365,40 @@ static const char* gszTestIR816FrameCheck =
 	"\t\tsta [D + 1]\n"
 	"\t\trtl\n";
 
+//An argument that is the address of its callee's rtl: three bytes above that rtl's return address look as an
+//indirect call's do (AsmW65C816IsIndirectCall), but the rtl goes where the call comes back to, so it is the return.
+//_Writer, called with its argument in the same place, stores to it.
+static const char* gszTestIR816FrameCheckReturn =
+	"\t\t.section text._main\n"
+	".global _main\n"
+	"_main:\n"
+	"\t\t.width (A, X), 16\n"
+	"\t\tphd\n\t\ttsc\n\t\tsec\n\t\tsbc 8\n\t\ttcs\n\t\ttcd\n"
+	"\t\tphk\n"
+	"\t\tphk\n"
+	"\t\tper CalleeReturn\n"
+	"\t\tjsl _Callee\n"
+	"\t\tply\n"
+	"\t\tply\n"
+	"\t\tpea 9\n"
+	"\t\tpea 9\n"
+	"\t\tjsl _Writer\n"
+	"\t\tply\n"
+	"\t\tply\n"
+	"\t\ttdc\n\t\tclc\n\t\tadc 8\n\t\ttcs\n\t\tpld\n\t\trtl\n"
+	"_Callee:\n"
+	"\t\t.width (A, X), 16\n"
+	"\t\tphd\n\t\ttsc\n\t\tsec\n\t\tsbc 4\n\t\ttcs\n\t\ttcd\n"
+	"\t\ttdc\n\t\tclc\n\t\tadc 4\n\t\ttcs\n\t\tpld\n"
+	"CalleeReturn:\n"
+	"\t\trtl\n"
+	"_Writer:\n"
+	"\t\t.width (A, X), 16\n"
+	"\t\tphd\n\t\ttsc\n\t\tsec\n\t\tsbc 4\n\t\ttcs\n\t\ttcd\n"
+	"\t\tlda 4\n"
+	"\t\tsta [D + 10]\n"
+	"\t\ttdc\n\t\tclc\n\t\tadc 4\n\t\ttcs\n\t\tpld\n\t\trtl\n";
+
 void TestIR816BackendFrameCheck(void)
 {
 	CChars	szCode;
@@ -1383,6 +1417,10 @@ void TestIR816BackendFrameCheck(void)
 	AssertTrue(szWrites.Contains("its caller's stack"));
 	szWrites.Kill();
 	szCode.Kill();
+
+	TestIR816FrameWrites(gszTestIR816FrameCheckReturn, &szWrites);
+	AssertString("", szWrites.Text());
+	szWrites.Kill();
 }
 
 
