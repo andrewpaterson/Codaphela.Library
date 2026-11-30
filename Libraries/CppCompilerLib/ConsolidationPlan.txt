@@ -968,6 +968,16 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          timed by the passes' table (CompilerMeasure.py): liveness, ranges and use counts kept in CIRPassContext
          beside the dominators; one matcher of a loop's shape for the four byte loop idioms; the longest passes
          split into finding, checking and rewriting.
+         Built 2026-11-30, 13658efa5 and 3e84ef8ed, the user's choice of what 10c is: the six longest passes split into
+         finding, checking and rewriting (NarrowCounter 223 lines, ConstantDivisions 201, SplitSlots 194,
+         ReduceDivisions 181, UnswitchLoops 166, ReduceMultiplies 165), the code moved, each part its own function
+         with what it finds in a struct where it needs one (SIRNarrowCounter, SIRDivisionAt).  The first commit left
+         RewriteSplitSlots's entry block unset and TestBaseLib65's compile crashed; the second sets it, and the
+         proof is of both.  Not done, as not needed: no optimiser pass asks for liveness, use counts are asked for
+         once, and keeping ranges would be a guessed compile-time gain with no profiler here; the loop idioms
+         already share one matcher (MatchIdiomLoop and the rest, for all six).
+         10a's measures as 10b's (bin/s107 against bin/s109, two runs each, ms): parse 18057 18081 -> 18027 17968
+         on the 65C64, 17850 17849 -> 17774 17771 on the W65C816; every count the same.
   11-0.  A new baseline once every step that only moves code is done: the suites' cycles and sizes on both
          processors, preferring speed and preferring size, the soft float count, the compile's time, and the
          passes' table with the machine passes from stage 8's lists (gasIR816Passes, gasIR65Passes).  It replaces
@@ -1109,7 +1119,7 @@ to compare today's build with.  A new baseline is needed before stage 4 measures
 	7       Done                    60db5a798 to a9bae8b2b (2026-11-14), a41d913a4 to 94ab4a3d3 (2026-11-24)
 	8       Done, as 8a and 8b      8a to 391208a73, 8b to 91ad0ff0e (2026-11-25)
 	9       Done                    to d4b820785 (2026-11-26)
-	10      Little done; planned again 2026-11-29 ("The plan from here (2026-11-29)")
+	10      Done 2026-11-30: 10-0, 10b 1-7, 10a 1 and 3, 10c ("The plan from here (2026-11-29)")
 	11      Not started; planned again 2026-11-29
 	(Commits are named as they were when each row was written: the history has been rebased since, more than once.)
 
