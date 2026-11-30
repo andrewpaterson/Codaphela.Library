@@ -1009,6 +1009,26 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
   11a.  As the stage says, each change tried on TestSupportLib65 on both processors preferring speed, one kept
          measured whole, and the whole measure taken again every few kept (question 3).  The speed or size
          option's three places are where its "rest of the places" starts.
+         Cross-trials on the 65C64 (2026-11-30), each of the W65C816's IR passes it leaves out put back alone,
+         TestSupportLib65 preferring speed (build/consol/trial.sh; base 34235204573 cycles, 35800982 bytes):
+           MergeAddressPhis   0 cycles, 0 bytes (it changed 6 functions)    not kept
+           NarrowCounters     +71064445, +17742                             not kept
+           NarrowMultiplies   -13495862, -676                               kept, preferring speed
+           BiasSignedIndices  +28074396, +2482                              not kept
+           DivisibilityTests  -19435, +130                                  not kept
+           ConstantDivisions  -39616322, +15190                             kept, preferring speed
+           the two divisions  as ConstantDivisions alone                    -
+         Whole (build/consol/wholetrial.sh), NarrowMultiplies made every size-preferring suite bigger (+424,
+         +896, +2198 bytes), so both run only preferring speed: built 61aaea418 (BuildPipeline takes the compile
+         options; the pipeline is built as each optimiser is set up, as a unit's options come after its front
+         end's Init, so one built there always saw the defaults: found when the first try changed the size runs
+         too), 29271fd96 the passes.  Preferring speed: TestBaseLib65 -5014183 cycles +5504 bytes, TestStandardLib65
+         -491719 +422, TestSupportLib65 -49832967 +18452; preferring size every byte the same; TestCppCompilerLib
+         passes.  TestCPP65IRSharedDivides's Tens is two divs now: ShareDivisions leaves a constant divisor to
+         ConstantDivisions where it runs, which leaves a full 32 bit x / 10 a div.  Letting ShareDivisions pair
+         those too (on both processors, their divides leave remainders) was tried and measured slower: W65C816
+         TestSupportLib65 +10189379 speed and +28850281 size, the 65C64 15971003 slower than without it; the
+         user chose to keep the passes and change the test.  Why pairing them is slower isn't known.
   11b.  As the stage says, measured as 11a is, PeepholeBranches first: stage 8a measured it the machine passes'
          biggest cost (a CIR816BranchCode built up to eight times a function).
   Stage 11 ends when the user says it does.
