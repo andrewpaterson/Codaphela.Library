@@ -668,6 +668,7 @@ bool CIRMemoryPasses::RewriteSplitSlots(CArrayTemplate<SIRSlotAccess>* pasAccess
 
 	//The loads and stores are gone over when a slot moved too, as they were.
 	bChanged = bMoved;
+	pcEntry = mpcFunction->GetEntry();
 	//A slot per offset; the old slot and its ptradds are replaced by them (and die).
 	for (uiAccess = 0; uiAccess < pasAccesses->NumElements(); uiAccess++)
 	{
