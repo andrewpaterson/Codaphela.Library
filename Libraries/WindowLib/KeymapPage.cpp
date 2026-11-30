@@ -242,7 +242,7 @@ void CKeymapPage::Init(Ptr<CDialog> pDialog, Ptr<CCommandSet> pCommands, CCompon
 	muiCaptureRow = 0;
 	AddRows();
 	mcGiver.Init(this, pcInput);
-	mcGiver.SetDialog(pDialog->GetWindow(), pDialog->GetLook(), pcWatcher);
+	mcGiver.SetDialog(pDialog->GetWindow(), pDialog->GetLook());
 	mpBody = CreateBody();
 
 	mpFilter->GetChangeEvent()->Add(this, &CKeymapPage::FilterChanged);
@@ -814,15 +814,7 @@ void CKeymapPage::ShowCapture(void)
 	{
 		mpCapture->SetKeys(mszScriptedKeys.Text());
 	}
-	if (mpcWatcher != NULL)
-	{
-		mpcWatcher->WatchDialog(mpCapture->GetDialog());
-	}
 	bOK = mpCapture->Show();
-	if (mpcWatcher != NULL)
-	{
-		mpcWatcher->StopWatchingDialog();
-	}
 	if (bOK)
 	{
 		szKeys.Init(mpCapture->GetKeys());
@@ -830,10 +822,6 @@ void CKeymapPage::ShowCapture(void)
 		szKeys.Kill();
 	}
 	mpCapture = NULL;
-	if (mpcWatcher != NULL)
-	{
-		mpcWatcher->WatchDialog(mpDialog);  //Again, as watching Add Shortcut replaced it.
-	}
 }
 
 

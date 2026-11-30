@@ -30,12 +30,17 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowTheme.h"
 
 
+class CDialogWatcher;
+
+
 //What every dialog, and every form, is drawn with, made once by its owner.
 struct SDialogLook
 {
 	CWindowTheme*			pcTheme;  //The widgets' look and the labels' font.  Whoever fills the look in holds it.
 	CFont*					pcDimFont;  //For a divider's title, and a form's dim lines.
+	CDialogWatcher*			pcWatcher;  //Told as each dialog made with the look is shown and once it has closed (the HCP65 IDE's script), NULL for none.  Not held.
 
+	void Init(CWindowTheme* pcTheme, CFont* pcDimFont);
 	void Kill(void);
 };
 

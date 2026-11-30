@@ -47,10 +47,10 @@ struct SKeymapGroup
 };
 
 
-//What watches the page's dialogs for an application's scripted checks (the HCP65 IDE's CIDEScript): Add Shortcut, as
-//it's shown, and the settings dialog again after.  ShowCaptureWhenDrawn asks for Add Shortcut to be shown once the
-//settings dialog is drawn (CKeymapPage::ApplyEdits's capture:<keys>).  None is needed otherwise.
-class CKeymapPageWatcher : public CDialogWatcher
+//What an application's scripted checks give the page (the HCP65 IDE's settings, for its script): ShowCaptureWhenDrawn
+//asks for Add Shortcut to be shown once the settings dialog is drawn (CKeymapPage::ApplyEdits's capture:<keys>).  Its
+//dialogs are watched as every dialog is, by the look's watcher (SDialogLook).  None is needed otherwise.
+class CKeymapPageWatcher
 {
 public:
 	virtual void	ShowCaptureWhenDrawn(CKeymapPage* pcPage) = 0;
@@ -125,7 +125,7 @@ protected:
 	Ptr<CDialog>				mpDialog;
 	Ptr<CCommandSet>			mpCommands;
 	CComponentInput*			mpcInput;  //Not held: the application holds it.
-	CKeymapPageWatcher*			mpcWatcher;  //Watches Add Shortcut as it does the dialog the page is on, NULL for none.  Not held.
+	CKeymapPageWatcher*			mpcWatcher;  //Shows Add Shortcut for a check once the dialog is drawn, NULL for none.  Not held.
 	SKeymapGroup*				masGroups;  //Not held: the application's.
 	size						muiNumGroups;
 	CChars						mszScriptedKeys;  //What a check has Add Shortcut capture, ApplyEdits's capture:<keys>.

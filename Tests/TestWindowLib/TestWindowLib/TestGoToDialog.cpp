@@ -131,8 +131,7 @@ void TestGoToDialogSearch(void)
 		pTestWindow = OMalloc<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 
 		pDialog = OMalloc<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
 		ORoot()->Add(pDialog);
@@ -296,8 +295,7 @@ void TestGoToDialogPreview(void)
 		pTestWindow = OMalloc<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 
 		pDialog = OMalloc<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
 		ORoot()->Add(pDialog);

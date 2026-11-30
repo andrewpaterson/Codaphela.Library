@@ -58,8 +58,7 @@ void TestPasteHistoryDialogChoose(void)
 		cWindow.Init("Paste History Owner", 300, 200, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR));
 		pTestWindow = cWindow.pWindow;
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 		pDialog = OMalloc<CPasteHistoryDialog>(pTestWindow, &sLook, pTheme->GetFont());
 		ORoot()->Add(pDialog);
 		pDialogWindow = pDialog->GetDialog()->GetWindow();
@@ -321,8 +320,7 @@ void TestPasteHistoryDialogOverDialog(void)
 		ORoot()->Add(pTestWindow);
 		cTest.pOwner = pTestWindow;
 		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		cTest.sLook.pcTheme = &cTest.pTheme;
-		cTest.sLook.pcDimFont = &cTest.pTheme->GetFont();
+		cTest.sLook.Init(&cTest.pTheme, &cTest.pTheme->GetFont());
 
 		pTestWindow->Show();
 

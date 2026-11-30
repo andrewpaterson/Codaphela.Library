@@ -248,8 +248,7 @@ void TestFindInFilesDialogSearch(void)
 		pTestWindow = OMalloc<CWindow>("Find Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 
 		pDialog = OMalloc<CFindInFilesDialog>(pTestWindow, &sLook, "Find in Files", &cSearcher, pTheme->GetFont(), CreateMonoTextAreaFamily(15.0f));
 		ORoot()->Add(pDialog);

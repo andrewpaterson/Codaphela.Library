@@ -502,8 +502,7 @@ public:
 //////////////////////////////////////////////////////////////////////////
 static void InitTestDialogLook(SDialogLook* psLook, Ptr<CWindowTheme> pTheme)
 {
-	psLook->pcTheme = &pTheme;
-	psLook->pcDimFont = &pTheme->GetFont();
+	psLook->Init(&pTheme, &pTheme->GetFont());
 }
 
 
@@ -1011,6 +1010,96 @@ void TestDialogShownFromInput(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A look's watcher, which logs what it is told, and two dialogs made with
+// the look: the outer's ticker shows the inner over it, and each closes
+// itself at its first tick.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestWatched : public CDialogWatcher
+{
+public:
+	SDialogLook			sLook;
+	Ptr<CWindowTheme>	pTheme;
+	Ptr<CDialog>		pOuter;
+	Ptr<CDialog>		pInner;
+	CChars				szLog;
+
+	void WatchDialog(Ptr<CDialog> pDialog) override { szLog.Append("watch ")->Append(pDialog->GetWindow()->GetWindowTitle())->Append(", "); }
+	void StopWatchingDialog(void) override { szLog.Append("stop, "); }
+	void OuterTicked(void) { pOuter->ClearTicker(); pInner->Show(); szLog.Append("close Outer, "); pOuter->Close("OK"); }
+	void InnerTicked(void) { pInner->ClearTicker(); szLog.Append("close Inner, "); pInner->Close("OK"); }
+};
+
+
+bool WatchedOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
+{
+	CTestWatched*	pcTest;
+
+	pcTest = (CTestWatched*)pvContext;
+	pWindow->Layout();
+	pcTest->pOuter->Show();
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A dialog's look's watcher is told of each dialog made with it just
+// before it is shown and once it has closed (CDialog::Show), a dialog
+// shown over another between the other's two calls.  A look made by Init
+// has none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDialogWatched(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CScriptFramesTick>		pTick;
+		CTestWatched				cTest;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OMalloc<CScriptFramesTick>(WatchedOwnerFrames, &cTest);
+		pTestWindow = OMalloc<CWindow>("Watched Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
+		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
+		AssertNull(cTest.sLook.pcWatcher);
+		cTest.sLook.pcWatcher = &cTest;
+		cTest.szLog.Init();
+
+		cTest.pOuter = OMalloc<CDialog>(pTestWindow, &cTest.sLook, "Outer");
+		ORoot()->Add(cTest.pOuter);
+		cTest.pOuter->SetTicker(&cTest, &CTestWatched::OuterTicked);
+		cTest.pInner = OMalloc<CDialog>(pTestWindow, &cTest.sLook, "Inner");
+		ORoot()->Add(cTest.pInner);
+		cTest.pInner->SetOwner(cTest.pOuter->GetWindow());
+		cTest.pInner->SetTicker(&cTest, &CTestWatched::InnerTicked);
+
+		pTestWindow->Show();
+		AssertString("watch Outer, watch Inner, close Inner, stop, close Outer, stop, ", cTest.szLog.Text());
+
+		cTest.szLog.Kill();
+		ORoot()->Remove(cTest.pOuter);
+		ORoot()->Remove(cTest.pInner);
+		cTest.pOuter = NULL;
+		cTest.pInner = NULL;
+		cTest.sLook.Kill();
+		cTest.pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDialog(void)
@@ -1026,6 +1115,7 @@ void TestDialog(void)
 	TestWindowCloseApprover();
 	TestWindowPost();
 	TestDialogShownFromInput();
+	TestDialogWatched();
 
 	ObjectsFlush();
 	ObjectsKill();

@@ -537,8 +537,7 @@ void TestPartialRedrawDialogLikeOwner(void)
 		pOwner = OMalloc<CWindow>("Dialog Owner", &pFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pOwner);
 		pTheme = CJewelTheme::CreateDarkTheme(pOwner, GenerateMenuFont(pOwner));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 
 		pFull = OMalloc<CDialog>(pOwner, &sLook, "Full");
 		ORoot()->Add(pFull);

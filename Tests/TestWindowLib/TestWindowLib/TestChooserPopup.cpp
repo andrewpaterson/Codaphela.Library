@@ -106,8 +106,7 @@ void TestChooserPopupFilter(void)
 		pTestWindow = OMalloc<CWindow>("Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
@@ -266,8 +265,7 @@ void TestChooserPopupHeadings(void)
 		pTestWindow = OMalloc<CWindow>("Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pTestWindow->Layout();
@@ -462,8 +460,7 @@ void TestPromptPopup(void)
 		pTestWindow = OMalloc<CWindow>("Prompt Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pOwner = OMalloc<CTextField>(pTestWindow, pTheme, "owner");
@@ -595,8 +592,7 @@ void TestInfoPopup(void)
 		pTestWindow = OMalloc<CWindow>("Info Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pOwner = OMalloc<CTextField>(pTestWindow, pTheme, "owner");
@@ -846,8 +842,7 @@ void TestChooserPopupDriven(void)
 		pTestWindow = OMalloc<CWindow>("Driven Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 		iRowHeight = pTheme->GetMetric(TM_GoToRowHeight);
 
 		pFill = OMalloc<CFillContainer>(pTestWindow);

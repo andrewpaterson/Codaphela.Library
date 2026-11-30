@@ -198,8 +198,7 @@ void TestFileChooserBrowse(void)
 		pTestWindow = OMalloc<CWindow>("File Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
-		sLook.pcTheme = &pTheme;
-		sLook.pcDimFont = &pTheme->GetFont();
+		sLook.Init(&pTheme, &pTheme->GetFont());
 		pTestWindow->GetColourFormat(&cFormat);
 		pFolderIcon = CJewelImageGenerator::CreateFolder(JEWEL_ICON, &cFormat);
 		pFileIcon = CJewelImageGenerator::CreateFile(JEWEL_ICON, &cFormat);

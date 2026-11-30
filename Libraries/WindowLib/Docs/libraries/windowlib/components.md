@@ -271,6 +271,13 @@ components that can take it.
 A dialog runs its own tick ([`CDialogTick`]); its ticker ([`CDialog::SetTicker`]) is called each tick, outside the
 dialog's input, so a dialog can show another dialog over itself.
 
+A look made by [`SDialogLook::Init`] has no watcher.  One with a [`CDialogWatcher`] has it told of each dialog made
+with the look: [`CDialog::Show`] calls its `WatchDialog` just before the dialog is shown and its `StopWatchingDialog`
+once it has closed, so a dialog shown over another comes between the other's two calls.  The HCP65 IDE's script is
+its look's watcher, and answers and snapshots the dialogs for its checks; no other program has one.  A dialog is
+watched wherever it is made, the keymap page's Add Shortcut and the key giver's question as much as an
+application's own.
+
 ### Message and progress dialogs
 
 [`CMessageDialog`] starts with OK and Cancel; its dialog ([`CMessageDialog::GetDialog`]) renames or removes them and
@@ -388,6 +395,11 @@ is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the
   further pair, with no setting; a row may have several pairs, a right part being a pair with no label; rows hide
   and show; a settings page gives its own row gap.  [`CFileChooser`] isn't one: its list, a row that takes the
   height, and its gaps of 8 would bend it.
+- **Dialogs are watched from their look** (the user, 2026-11-29: "The dialog's look (Recommended)", then
+  "SDialogLook::Init (Recommended)"; the HCP65 IDE's CleanupPlan2 questions 5 and 11): the IDE's features each told
+  its script of the dialog they were about to show, 45 of them, and stopped it in 27; the look every dialog already
+  has carries the watcher, so every dialog is watched and stopped.  The look has [`SDialogLook::Init`], so a program
+  that fills one in can't leave the watcher unset.
 - **[`CDialog`] and [`CFileChooser`] live in WindowLib** (moved from the HCP65 tester, 2026-10-27); the chooser follows
   JFileChooser's Metal layout with IntelliJ's toolbar icons.
 - **[`CMessageDialog`] and dock groups' shared tab menus** were the user's WindowLib cleanup items 5 and 6

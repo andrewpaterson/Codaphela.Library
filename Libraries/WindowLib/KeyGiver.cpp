@@ -76,7 +76,6 @@ void CKeyGiver::Init(CKeyListSource* pcSource, CComponentInput* pcInput)
 	mpcInput = pcInput;
 	mpOwner = NULL;
 	mpsLook = NULL;
-	mpcWatcher = NULL;
 	meAnswer = KGA_Ask;
 }
 
@@ -93,15 +92,14 @@ void CKeyGiver::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The clash pop up goes over pOwner, as psLook draws dialogs, watched by
-// pcWatcher (NULL for none).
+// The clash pop up goes over pOwner, as psLook draws dialogs (and its
+// watcher watches them).
 //
 //////////////////////////////////////////////////////////////////////////
-void CKeyGiver::SetDialog(Ptr<CWindow> pOwner, SDialogLook* psLook, CDialogWatcher* pcWatcher)
+void CKeyGiver::SetDialog(Ptr<CWindow> pOwner, SDialogLook* psLook)
 {
 	mpOwner = pOwner;
 	mpsLook = psLook;
-	mpcWatcher = pcWatcher;
 }
 
 
@@ -289,7 +287,6 @@ bool CKeyGiver::AskToMove(size uiIndex, size uiOwner, const char* szKeys)
 {
 	Ptr<CMessageDialog>	pAsk;
 	CChars				szMessage;
-	bool				bGive;
 
 	if (meAnswer != KGA_Ask)
 	{
@@ -310,16 +307,7 @@ bool CKeyGiver::AskToMove(size uiIndex, size uiOwner, const char* szKeys)
 	pAsk = OMalloc<CMessageDialog>(mpOwner, mpsLook, "Shortcut in Use", szMessage.Text());
 	szMessage.Kill();
 	pAsk->GetDialog()->SetOKCaption("Give");
-	if (mpcWatcher != NULL)
-	{
-		mpcWatcher->WatchDialog(pAsk->GetDialog());
-	}
-	bGive = pAsk->Show();
-	if (mpcWatcher != NULL)
-	{
-		mpcWatcher->StopWatchingDialog();
-	}
-	return bGive;
+	return pAsk->Show();
 }
 
 

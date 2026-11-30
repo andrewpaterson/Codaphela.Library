@@ -139,6 +139,17 @@ protected:
 };
 
 
+//What watches dialogs for an application's scripted checks (the HCP65 IDE's CIDEScript), the look's (SDialogLook):
+//CDialog::Show tells it of a dialog just before it is shown and once it has closed, a dialog shown over another
+//between the other's two calls.
+class CDialogWatcher
+{
+public:
+	virtual void	WatchDialog(Ptr<CDialog> pDialog) = 0;
+	virtual void	StopWatchingDialog(void) = 0;
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // fTick is called each tick.  The object isn't held; it calls ClearTicker

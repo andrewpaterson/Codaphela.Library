@@ -29,16 +29,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 class CComponentInput;
 
 
-//What watches dialogs for an application's scripted checks (the HCP65 IDE's CIDEScript): a dialog as it's shown, and
-//stops when it closes.
-class CDialogWatcher
-{
-public:
-	virtual void	WatchDialog(Ptr<CDialog> pDialog) = 0;
-	virtual void	StopWatchingDialog(void) = 0;
-};
-
-
 //Where the keys being given are: the keymap page's copies until OK, or the commands themselves (CCommandSetKeys).  Each
 //list is a command's keys, with a caption for it in messages ("Debug: Start Debugging").
 class CKeyListSource
@@ -89,13 +79,12 @@ protected:
 	CComponentInput*	mpcInput;  //Not held.
 	Ptr<CWindow>		mpOwner;  //The clash pop up's, NULL to give without asking.
 	SDialogLook*		mpsLook;
-	CDialogWatcher*		mpcWatcher;  //NULL for none.
 	EKeyGiverAnswer		meAnswer;
 
 public:
 	void	Init(CKeyListSource* pcSource, CComponentInput* pcInput);
 	void	Kill(void);
-	void	SetDialog(Ptr<CWindow> pOwner, SDialogLook* psLook, CDialogWatcher* pcWatcher);
+	void	SetDialog(Ptr<CWindow> pOwner, SDialogLook* psLook);
 	void	SetAnswer(EKeyGiverAnswer eAnswer);
 
 	bool	Describe(size uiIndex, const char* szContext, const char* szKeys, CChars* pszMessage);

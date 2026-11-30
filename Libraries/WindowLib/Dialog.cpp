@@ -527,7 +527,15 @@ bool CDialog::Show(int32 iWidth, int32 iHeight)
 
 	mszClicked.Kill();
 	mszClicked.Init();
+	if (mpsLook->pcWatcher != NULL)
+	{
+		mpsLook->pcWatcher->WatchDialog(Ptr<CDialog>(this));
+	}
 	mpDialog->ShowModal(mpOwner);
+	if (mpsLook->pcWatcher != NULL)
+	{
+		mpsLook->pcWatcher->StopWatchingDialog();
+	}
 	return mszClicked.Equals("OK");
 }
 
