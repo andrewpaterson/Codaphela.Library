@@ -1137,6 +1137,41 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          binary ran it in 1.42G cycles and in 5.87G (and once not within the steps, so the suite failed);
          alone it is always 1.42G.  Its cycles move a whole suite's measure by up to 13%: rerun before trusting
          a TestSupportLib65 change, and it is the SupportLib session's to look into.
+         The W65C816's "and 0xFF"s (2026-12-01, the same profiles): 0.5% to 1% of its instructions, on its
+         hottest lines at most 0.08%, 0.16% and 0.61% of the three suites' cycles, and nearly all a byte loaded
+         as a word, masked, and stored to a frame word that is read as a word later (CNumber's nibbles: ucByte
+         >> 4).  Bytes only read as bytes aren't masked already (FindLowByteUses), so taking out the rest needs
+         which bits of each frame word are read: not built, under the stop rule for what it could reach.  The
+         user, 2026-12-01: the 65C64 is not a real CPU, so the W65C816 comes first in speed work.
+
+  Stage 11 at its close (written 2026-12-01, for the user to end it):
+    Kept, each measured whole (every suite on both processors, speed and size) and committed with its numbers:
+      - 11a: the 65C64 runs ConstantDivisions and NarrowMultiplies preferring speed (29271fd96: TestSupportLib65
+        about -0.15% cycles); preferring size neither processor rotates or unswitches loops (3fd105bad: 0.4% to
+        1% smaller, up to 1.8% more cycles); ConstantDivisions' cost rule measured and kept (it pays).
+      - 11b, the compile: W65C816PeepholeBranches 37% fewer instructions (74e386c4a grows its label arrays
+        once, 65f29d114 finds a line's first L with memchr; every cycle and byte the same).
+      - 11b, the code: one pass over what registers hold for both back ends (1e74f0e85, 6056bcbe4, 83207bacf;
+        IRFindHeldLoads over a CIRHeldCode): the W65C816 the same, five 65C64 listings a copy shorter; the
+        65C64's masks nothing reads dropped (9cb405d7a: TestBaseLib65 -0.28%, TestSupportLib65 -1.08% speed and
+        -0.86% size, every suite smaller).
+    Measured and not kept: the 65C64's other W65C816 passes (MergeAddressPhis, NarrowCounters,
+    BiasSignedIndices, DivisibilityTests); ShareDivisions pairing constant divisors; fewer optimiser rounds;
+    PeepholeBranches' flow cache (-3.1%) and label range (-0.4%); the machine pass lists run twice (all under
+    0.2%, so no order changes); the W65C816's byte masks (above).
+    Left, with why: the store read straight back shared by both back ends (65C64StoreLoads, part of
+    W65C816Peephole; the user chose speed instead); PeepholeBranches' last round, which never changes anything
+    (needs a proof that its rules can't feed each other; at most 1 s of a 58 s compile); a failed scratch pad
+    allocation crashes the parser rather than saying out of memory (the code nowhere expects malloc to fail;
+    the 64 bit suites don't reach it); RectangleBestPacker's BubbleSort (3.7% of the 65C64's TestSupportLib65,
+    the library's choice); TestMeshModifierStack's cycles not deterministic in a whole run (the SupportLib
+    session's).
+    How it was measured, for whoever goes on: build/consol on this machine (the 64 bit suites since k6, as the
+    32 bit ones run out of address space on 24 cores; a machine's measures are compared only with its own).
+    wholetrial.sh for a change's whole measure, proof.sh for a code-moving step's listings against a kept
+    build, profile.sh for the suites' profiles; bin/k6 and m11/k6 are the 64 bit baseline at 66ba8e978's code,
+    m11/before9cb_65C64 the 65C64's at 65e1dbd16 with SupportLib as of 2026-12-01.  Speed changes are judged
+    against a HEAD measured again the same day: another session's library changes move the suites.
   Stage 11 ends when the user says it does.
 
 Questions (2026-11-29), for the user, one at a time:
