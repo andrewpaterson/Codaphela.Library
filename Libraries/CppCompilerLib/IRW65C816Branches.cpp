@@ -180,13 +180,20 @@ static size IR816LabelledInstruction(CIRW65C816Code* pcCode, const char* szLabel
 static void IR816MarkMentions(CIRW65C816Code* pcCode, size uiLine, bool bStrict, CArrayTemplate<uint8>* pabMentioned)
 {
 	const char*	szText;
+	const char*	pcL;
 	size		uiLength;
 	size		ui;
 	size		uiEnd;
 	size		uiNumber;
 
 	szText = pcCode->Mentions(uiLine, &uiLength);
-	for (ui = 0; ui + 1 < uiLength; ui++)
+	pcL = (uiLength > 1) ? (const char*)memchr(szText, 'L', uiLength - 1) : NULL;
+	if (pcL == NULL)
+	{
+		//Most lines name no label: the L found fast, or none.
+		return;
+	}
+	for (ui = (size)(pcL - szText); ui + 1 < uiLength; ui++)
 	{
 		if ((szText[ui] != 'L') || ((ui > 0) && IsCPPNameCharacter(szText[ui - 1])) || (szText[ui + 1] < '0') || (szText[ui + 1] > '9'))
 		{
