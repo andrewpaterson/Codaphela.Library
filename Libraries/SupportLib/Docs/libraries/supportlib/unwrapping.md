@@ -171,6 +171,10 @@ was its outline.
   thread's own; after the frame [`CRasterFrame`] joins them and loads what is missing, coarsest first and at most 16 a
   frame, letting go of the page used least lately when the cache is full.  A virtual mesh is bumped by the cache's
   normals.
+- **Vulkan** ([`CVulkanVirtual`], [Scenes](scenes.md)): the same cache and page table as images and storage buffers, the
+  pages' BC7 blocks copied in as they are where the device can sample BC7; the fragment shader finds and samples pages
+  as the rasteriser does and marks the pages it wanted as it draws.  After every frame both renderers' caches hold the
+  same pages.
 - **Baking in the background** ([`CVirtualTexture::SetJobs`], [`CVirtualTexture::Request`],
   [`CVirtualTexture::Collect`]): with jobs, a page never baked is asked for and baked and encoded on a job, and put in
   the cache after the frame it is done by; no frame waits for a bake but the last level's.  A job reads the meshes and

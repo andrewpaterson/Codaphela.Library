@@ -355,6 +355,21 @@ D4. Feedback, loading and letting go, in the rasteriser.  The rasteriser notes t
 D5. Vulkan: the page table and the cache as textures, and the feedback draw.
     Tests: the same scenes as D3 and D4, compared with the rasteriser.
 
+    Built D5 (2026-12-02, e5987b8ae): CVulkanVirtual (VulkanLib/VulkanVirtual.h), the cache as two images (colours and
+    normals, the pages' BC7 blocks copied in as they are where the device can sample BC7, as the GTX 1050 Ti can, else
+    decoded) and the page table and the pages wanted as storage buffers; its bookkeeping is CRasterVirtual's, copied, as
+    VulkanLib doesn't link RasterLib.  The fragment shader of a virtual submesh (flagged in the world matrix's x.w, so the
+    push constants stay 128 bytes) finds the level of detail from its UVs' derivatives as the rasteriser does, looks up
+    the page there or the nearest coarser one there is, samples it bilinearly within its border, and marks the page it
+    wanted with atomicOr: the feedback is marked as it draws rather than by a draw of its own, the same pages without a
+    second pass.  CVulkanFrame loads and lets go as CRasterFrame does.  TestVulkanFrameVirtual: after every frame both
+    renderers' caches hold the same pages; against the rasteriser (bilinear) a mean difference of 0.33 of 255 (1.23
+    bumped) over 30,276 pixels, none drawn by one alone; BC7 copied in and decoded draw the same frame (D2's "the decoder
+    agrees with Vulkan's sampling of the same blocks"); the moving camera's 4 page cache never holds more.  TestVulkanLib
+    passes in Release and Debug with the validation layer (no messages; the layer isn't installed here, so it was
+    loaded from Ubuntu's package unpacked in the scratchpad).  The D5 session saw TestRasterFrame.cpp:464 (Goober's
+    textures) fail in TestRasterLib; it doesn't fail in Release or Debug from the test's own folder here.
+
 D6. Baking in the background, on ThreadLib's jobs, so that a frame never waits.  The bake already shares its rows among
     jobs and can be stopped (CMeshBake::SetJobs and SetStop).  What is new is reading and writing pages in the object
     database off the main thread.  Check that against StandardLib's ThreadSafetyPlan.txt (what the object system
@@ -664,3 +679,10 @@ Questions for the user, raised while building Part D (2026-12-02)
       camera test of D4, which keeps its camera further off.  A camera walking up to a wall loses it a metre away.
       Recommendation: make the near distance the scene camera's mfNear times the scale (with a floor that keeps depths
       in range), as its own change with its tests.  Shall I?
+  Q7. D5: when a frame wants more pages than the cache holds, both renderers' caches take the slot used least lately,
+      which can be one filled earlier in the same frame: a page is loaded and at once written over (the two caches agree
+      on it).  Recommendation: prefer a slot not filled this frame, in CRasterVirtual::AddPage and CVulkanVirtual's
+      ChooseSlot together, so the caches still agree.  It only matters when the cache is too small for a frame.  Shall I?
+  Q8. D5: the Vulkan renderer now needs fragmentStoresAndAtomics (the shader marks the pages it wanted), and a device
+      without it isn't chosen at all.  Every desktop device has it.  Recommendation: accept it; the alternative is a
+      second fragment shader with no feedback, for a virtual texture that would then never load finer pages.  Agreed?
