@@ -217,6 +217,7 @@ public:
 	void			SetFilter(ERasterFilter eFilter);
 	void			SetBumps(ERasterBumps eBumps);
 	void			SetVirtual(CRasterVirtual* pcVirtual);
+	CRasterVirtual*	GetVirtual(void);
 	void			WantedPages(CArrayInt* paiDest);
 	ERasterBumps	GetBumps(void) const;
 	void			SetJobs(CJobs* pcJobs);

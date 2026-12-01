@@ -70,6 +70,7 @@ void CCookedMesh::Init(void)
 	mapMaterials.Init();
 	msMin.Zero();
 	msMax.Zero();
+	mbVirtual = false;
 
 	PostInit();
 }
@@ -112,6 +113,7 @@ void CCookedMesh::Class(void)
 	M_Embedded(mapMaterials);
 	U_3Float32(msMin);
 	U_3Float32(msMax);
+	U_Bool(mbVirtual);
 }
 
 

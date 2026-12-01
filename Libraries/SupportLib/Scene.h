@@ -27,6 +27,7 @@ along with Codaphela SceneLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Instance.h"
 #include "Light.h"
 #include "SceneParticles.h"
+#include "VirtualTexture.h"
 
 
 //What's in a world.  Meshes, materials, images and connections are reached through what uses them, so one nothing uses isn't here, and isn't
@@ -44,6 +45,7 @@ public:
 	CArray<CSceneAnimation>	mapAnimations;
 	CArray<CSceneParticles>	mapParticles;
 	float32					mfTexelsPerUnit;  //What its meshes are unwrapped at (ApplyTexelDensity), SCENE_TEXEL_DENSITY unless set.
+	Ptr<CVirtualTexture>	mpVirtualTexture;  //Its meshes' editors that are textured by it (CVirtualTexture), NULL for none.  Not in scene files.
 
 protected:
 	size					muiUpdates;

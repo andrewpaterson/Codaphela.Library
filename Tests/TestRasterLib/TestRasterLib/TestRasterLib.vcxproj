@@ -82,6 +82,7 @@
     <ClCompile Include="TestRasterFrame.cpp" />
     <ClCompile Include="TestRasterMipmap.cpp" />
     <ClCompile Include="TestRasterVirtual.cpp" />
+    <ClCompile Include="TestRasterFrameVirtual.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Log.txt" />

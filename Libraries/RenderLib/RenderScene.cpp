@@ -200,6 +200,46 @@ void CRenderScene::Update(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An editor in the scene's virtual texture: the texture keeps its output,
+// and the cooked mesh's UVs (the layout's, as no image is given another
+// layer) become UVs over the whole texture.  Its submeshes are white (their
+// alpha kept), as the texture's texels are already tinted by them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderScene::UseVirtualTexture(CMeshEditor* pcEditor, CMesh* pcOutput, CCookedMesh* pcCooked)
+{
+	Ptr<CVirtualTexture>	pVirtual;
+	SCookedSubmesh*			psSubmesh;
+	SFloat32Vec2*			psUV;
+	int						iMesh;
+	size					i;
+
+	pVirtual = mpScene->mpVirtualTexture;
+	if (pVirtual.IsNull() || !pcCooked->HasUVs())
+	{
+		return;
+	}
+	iMesh = pVirtual->Find(pcEditor);
+	if ((iMesh < 0) || !pVirtual->SetMesh(iMesh, pcOutput))
+	{
+		return;
+	}
+	for (i = 0; i < pcCooked->masUVs.NumElements(); i++)
+	{
+		psUV = pcCooked->masUVs.Get(i);
+		pVirtual->GetUV(iMesh, psUV, psUV);
+	}
+	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)
+	{
+		psSubmesh = pcCooked->masSubmeshes.Get(i);
+		psSubmesh->uiColour = (psSubmesh->uiColour & 0xFF000000) | 0x00FFFFFF;
+	}
+	pcCooked->mbVirtual = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CRenderScene::UpdateEditor(Ptr<CMeshEditor> pEditor)
@@ -228,6 +268,7 @@ void CRenderScene::UpdateEditor(Ptr<CMeshEditor> pEditor)
 			pOutput = pEditor->GetOutput();
 			pCooked = OMalloc<CCookedMesh>();
 			pCooked->Cook(&pOutput);
+			UseVirtualTexture(&pEditor, &pOutput, &pCooked);
 			pOutput = NULL;
 		}
 		pEditor->ClearOutput();

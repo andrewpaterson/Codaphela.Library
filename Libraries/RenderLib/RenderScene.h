@@ -97,6 +97,7 @@ public:
 
 protected:
 	void					UpdateEditor(Ptr<CMeshEditor> pEditor);
+	void					UseVirtualTexture(CMeshEditor* pcEditor, CMesh* pcOutput, CCookedMesh* pcCooked);
 	Ptr<CRenderSceneMesh>	FindMesh(Ptr<CMeshEditor> pEditor);
 	Ptr<CRenderSceneMesh>	FindOrAddMesh(Ptr<CMeshEditor> pEditor);
 	void					RemoveUnused(void);

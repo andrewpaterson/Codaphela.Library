@@ -242,14 +242,15 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 		AddRasterTriangles(pcRaster, pcCooked, pcCooked->masSubmeshes.Get(i), iTexture, iBump);
 	}
 
-	//A mesh with no textures has no runs and no UVs.
+	//A mesh with no textures has no runs and no UVs, unless the virtual texture textures it.
 	if (pcRaster->mapTextures.NumElements() == 0)
 	{
 		pcRaster->masOpaqueRuns.ReInit();
 		pcRaster->masTransparentRuns.ReInit();
 		pcRaster->masAdditiveRuns.ReInit();
 	}
-	else
+	pcRaster->mbVirtual = pcCooked->mbVirtual && pcCooked->HasUVs();
+	if ((pcRaster->mapTextures.NumElements() > 0) || pcRaster->mbVirtual)
 	{
 		AddRasterUVs(pcRaster, pcCooked);
 	}

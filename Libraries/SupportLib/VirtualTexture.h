@@ -25,6 +25,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "Mesh.h"
+#include "MeshEditor.h"
 #include "MeshBake.h"
 #include "MeshUnwrap.h"
 #include "SolidTexture.h"
@@ -81,7 +82,9 @@ public:
 //A scene's virtual texture (UnwrapPlan.txt, VirtualTexturePlan.txt; SupportLibPlan.txt Part D): one texture over every
 //mesh's layout, each mesh's texels its own, cut into pages of which only those wanted need be baked, stored or in memory.
 //
-//Add gives it a mesh, unwrapped (its UV layer 0 a layout, CMeshUnwrap), with the solid texture it's baked from; Layout puts
+//Add gives it a mesh, unwrapped (its UV layer 0 a layout, CMeshUnwrap), with the solid texture it's baked from, or a mesh
+//editor, whose output it keeps (a scene's render scene finds an editor's place by it, Find, and gives it the editor's
+//output when it's made again, SetMesh, throwing away the pages it had: the layout's size mustn't change); Layout puts
 //every mesh's layout in it, whole pages at a time, in a square of miPages pages a side at level 0 (a power of two).  Each
 //level after is half the size, to one page.  A mesh's UVs are its texels at level 0 by its place: x is its iX plus u times
 //its iWidth, and so for y (GetUV).  Every instance of a mesh shares its texels.
@@ -100,6 +103,7 @@ CONSTRUCTABLE(CVirtualTexture);
 DESTRUCTABLE(CVirtualTexture);
 public:
 	CArray<CMesh>			mapMeshes;
+	CArray<CMeshEditor>		mapEditors;  //NULL for a mesh added alone.
 	CArray<CSolidTexture>	mapTextures;
 	CArrayInt				maiPlaces;  //Four a mesh: SVirtualPlace's.
 	int32					miPages;  //A side, at level 0.
@@ -115,6 +119,9 @@ public:
 	bool			Load(CObjectReader* pcFile) override;
 
 	int				Add(Ptr<CMesh> pMesh, Ptr<CSolidTexture> pTexture);
+	int				Add(Ptr<CMeshEditor> pEditor, Ptr<CSolidTexture> pTexture);
+	int				Find(CMeshEditor* pcEditor);
+	bool			SetMesh(int iMesh, Ptr<CMesh> pMesh);
 	bool			Layout(void);
 
 	int				NumMeshes(void);

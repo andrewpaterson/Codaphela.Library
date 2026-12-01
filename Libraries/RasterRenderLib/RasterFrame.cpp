@@ -170,6 +170,11 @@ void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	masPalette.Init();
 	masBones.Init();
 	mbPoseRotations = false;
+	mbVirtual = false;
+	miVirtualSlots = RASTER_FRAME_VIRTUAL_SLOTS;
+	miPagesAFrame = RASTER_FRAME_PAGES_A_FRAME;
+	muiPagesLoaded = 0;
+	mpcEncoder = NULL;
 	mcCamera.Init();
 	msCameraWorld.Identity();
 	muiCameraChanges = 0;
@@ -198,6 +203,12 @@ void CRasterFrame::Class(void)
 	U_Size(muiCameraChanges);
 	U_Bool(mbCameraSet);
 	U_Bool(mbPoseRotations);
+	U_Unknown(CRasterVirtual, mcVirtual);
+	U_Bool(mbVirtual);
+	U_Int32(miVirtualSlots);
+	U_Int32(miPagesAFrame);
+	U_Size(muiPagesLoaded);
+	U_Pointer(mpcEncoder);
 	M_Pointer(mpParticleDisc);
 }
 
@@ -218,6 +229,15 @@ void CRasterFrame::Free(void)
 	masBones.Kill();
 	masPalette.Kill();
 	masInstances.Kill();
+	if (mbVirtual)
+	{
+		mcVirtual.Kill();
+	}
+	if (mpcEncoder)
+	{
+		mpcEncoder->Kill();
+		SafeFree(mpcEncoder);
+	}
 }
 
 
@@ -382,8 +402,143 @@ void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth)
 //////////////////////////////////////////////////////////////////////////
 void CRasterFrame::Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget)
 {
+	bool	bVirtual;
+
 	Extract(pcRasteriser, pcTarget->miWidth);
+	bVirtual = PrepareVirtual(pcRasteriser);
 	pcRasteriser->Draw(masInstances.GetData(), masInstances.NumElements(), &mcCamera, pcTarget);
+	if (bVirtual)
+	{
+		LoadWanted(pcRasteriser);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page cache's size, slots (pages) a side, made again when it's next
+// drawn from; and the most pages loaded after a frame.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::SetVirtualCache(int32 iSlots, int32 iPagesAFrame)
+{
+	if (mbVirtual)
+	{
+		mcVirtual.Kill();
+		mbVirtual = false;
+	}
+	miVirtualSlots = iSlots;
+	miPagesAFrame = iPagesAFrame;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL until a scene with a virtual texture is drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+CRasterVirtual* CRasterFrame::GetVirtual(void)
+{
+	return mbVirtual ? &mcVirtual : NULL;
+}
+
+
+size CRasterFrame::NumPagesLoaded(void) const
+{
+	return muiPagesLoaded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With a virtual texture laid out, the cache (made the size of it the
+// first time, and again if it's grown), with the last level's page in it,
+// is what the rasteriser draws virtual meshes from.  False, the rasteriser
+// drawing none, if the scene hasn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasterFrame::PrepareVirtual(CRasteriser* pcRasteriser)
+{
+	Ptr<CVirtualTexture>	pTexture;
+
+	pTexture = mpRenderScene->GetScene()->mpVirtualTexture;
+	if (pTexture.IsNull() || (pTexture->miPages <= 0))
+	{
+		pcRasteriser->SetVirtual(NULL);
+		return false;
+	}
+	if (mbVirtual && (mcVirtual.miPages != pTexture->miPages))
+	{
+		mcVirtual.Kill();
+		mbVirtual = false;
+	}
+	if (!mbVirtual)
+	{
+		mcVirtual.Init(pTexture->miPages, miVirtualSlots);
+		mbVirtual = true;
+	}
+	if (!mcVirtual.HasPage(mcVirtual.miLevels - 1, 0, 0))
+	{
+		LoadPage(&pTexture, mcVirtual.miLevels - 1, 0, 0);
+	}
+	if (pcRasteriser->GetVirtual() != &mcVirtual)
+	{
+		pcRasteriser->SetVirtual(&mcVirtual);
+	}
+	mcVirtual.BeginFrame();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A page into the cache: read from the database if it was stored, baked
+// if not, decoded, and let go.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY)
+{
+	Ptr<CVirtualPage>	pPage;
+	uint32*				puiColours;
+	uint32*				puiNormals;
+
+	if (mpcEncoder == NULL)
+	{
+		mpcEncoder = NewMalloc<CBC7Encoder>();
+		mpcEncoder->Init();
+	}
+	pPage = pcTexture->GetPage(iLevel, iX, iY, mpcEncoder);
+	puiColours = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
+	puiNormals = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
+	pPage->GetTexels(puiColours, puiNormals);
+	mcVirtual.AddPage(iLevel, iX, iY, puiColours, puiNormals);
+	gcSystemAllocator.Free(puiNormals);
+	gcSystemAllocator.Free(puiColours);
+	pPage = NULL;
+	muiPagesLoaded++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pages the frame wanted and the cache hasn't, the coarsest first, at
+// most miPagesAFrame.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::LoadWanted(CRasteriser* pcRasteriser)
+{
+	Ptr<CVirtualTexture>	pTexture;
+	CArrayInt				aiWanted;
+	size					i;
+
+	pTexture = mpRenderScene->GetScene()->mpVirtualTexture;
+	aiWanted.Init();
+	pcRasteriser->WantedPages(&aiWanted);
+	for (i = 0; (i + 2 < aiWanted.NumElements()) && ((int32)(i / 3) < miPagesAFrame); i += 3)
+	{
+		LoadPage(&pTexture, aiWanted.GetValue(i), aiWanted.GetValue(i + 1), aiWanted.GetValue(i + 2));
+	}
+	aiWanted.Kill();
 }
 
 

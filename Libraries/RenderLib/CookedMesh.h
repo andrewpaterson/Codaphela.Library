@@ -100,6 +100,7 @@ public:
 	CArrayMaterial			mapMaterials;  //One for each submesh, NULL for none.
 	SFloat32Vec3			msMin;
 	SFloat32Vec3			msMax;
+	bool					mbVirtual;  //Textured by its scene's virtual texture: its UVs are over the whole of it (CRenderScene).
 
 	void	Init(void);
 	void	Free(void) override;

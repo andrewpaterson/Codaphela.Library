@@ -128,6 +128,7 @@ void CVirtualTexture::Init(void)
 {
 	PreInit();
 	mapMeshes.Init();
+	mapEditors.Init();
 	mapTextures.Init();
 	maiPlaces.Init();
 	miPages = 0;
@@ -146,6 +147,7 @@ void CVirtualTexture::Init(void)
 void CVirtualTexture::Class(void)
 {
 	M_Embedded(mapMeshes);
+	M_Embedded(mapEditors);
 	M_Embedded(mapTextures);
 	U_Unknown(CArrayInt, maiPlaces);
 	U_Int32(miPages);
@@ -194,12 +196,79 @@ int CVirtualTexture::Add(Ptr<CMesh> pMesh, Ptr<CSolidTexture> pTexture)
 	int		i;
 
 	mapMeshes.Add(pMesh);
+	mapEditors.Add(NULL);
 	mapTextures.Add(pTexture);
 	for (i = 0; i < 4; i++)
 	{
 		maiPlaces.Add(0);
 	}
 	return (int)mapMeshes.NumElements() - 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor whose output is unwrapped: the output now, given again by
+// SetMesh when it's made again.
+//
+//////////////////////////////////////////////////////////////////////////
+int CVirtualTexture::Add(Ptr<CMeshEditor> pEditor, Ptr<CSolidTexture> pTexture)
+{
+	int		iMesh;
+
+	iMesh = Add(pEditor->GetOutput(), pTexture);
+	mapEditors.Set((size)iMesh, pEditor);
+	return iMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor's place, -1 if it hasn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+int CVirtualTexture::Find(CMeshEditor* pcEditor)
+{
+	int		i;
+
+	for (i = 0; i < NumMeshes(); i++)
+	{
+		if (&mapEditors.Get(i) == pcEditor)
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mesh made again: its pages are thrown away.  False, keeping the old,
+// if its layout isn't the size its place is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVirtualTexture::SetMesh(int iMesh, Ptr<CMesh> pMesh)
+{
+	CMeshUVLayer*	pcLayer;
+	SVirtualPlace	sPlace;
+
+	if (!pMesh->mcUVs.InUse() || (pMesh->mcUVs.mcLayers.NumElements() == 0))
+	{
+		return false;
+	}
+	pcLayer = pMesh->mcUVs.mcLayers.Get(0);
+	GetPlace(iMesh, &sPlace);
+	if ((pcLayer->miLayoutWidth != sPlace.iWidth) || (pcLayer->miLayoutHeight != sPlace.iHeight))
+	{
+		return false;
+	}
+	if (&mapMeshes.Get(iMesh) != &pMesh)
+	{
+		mapMeshes.Set((size)iMesh, pMesh);
+		Changed(iMesh);
+	}
+	return true;
 }
 
 

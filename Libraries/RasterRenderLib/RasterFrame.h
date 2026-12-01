@@ -26,7 +26,9 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 #include "StandardLib/Array.h"
 #include "SupportLib/Camera.h"
 #include "SupportLib/Material.h"
+#include "SupportLib/VirtualTexture.h"
 #include "RasterLib/Rasteriser.h"
+#include "RasterLib/RasterVirtual.h"
 #include "RenderLib/RenderScene.h"
 
 
@@ -51,6 +53,10 @@ typedef CArrayTemplate<SRasterFramePosed>	CArrayRasterFramePosed;
 typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 
 
+#define RASTER_FRAME_VIRTUAL_SLOTS		32
+#define RASTER_FRAME_PAGES_A_FRAME		16
+
+
 //A frame of a scene as the raster renderer draws it, made by Extract from a CRenderScene whose renderer is a CRasterRenderer,
 //after Extract updates the render scene.
 //
@@ -72,6 +78,12 @@ typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 //The rasteriser's lights are the scene's: ambient lights add up to its ambient, directional lights are far away, and omni and
 //spot lights are point lights, a spot's cone not being used yet.  A light's amount is its intensity times its colour's
 //brightness, of the most a shade can be.  A scene with no lights keeps the light the rasteriser has always had.
+//
+//A scene with a virtual texture (CScene::mpVirtualTexture, SupportLibPlan.txt D4) is drawn from a page cache the frame keeps
+//(CRasterVirtual, miVirtualSlots pages a side, 32 unless SetVirtualCache says: 4,096 texels), which starts with the last
+//level's page.  After each frame the pages it wanted and the cache hasn't are loaded, the coarsest first, at most
+//miPagesAFrame of them (GetPage: read from the database if stored, else baked), and each is let go as soon as it's in the
+//cache.  The frame waits for them: baking in the background is D6's.
 class CRasterFrame : public CObject
 {
 CONSTRUCTABLE(CRasterFrame);
@@ -90,6 +102,12 @@ protected:
 	bool					mbCameraSet;
 	bool					mbPoseRotations;  //This frame poses its bumped meshes' rotations too (the renderer's bumps aren't REB_None).
 	Ptr<CMaterial>			mpParticleDisc;  //What particles with no material of their own are drawn with, made when first needed.
+	CRasterVirtual			mcVirtual;  //The scene's virtual texture's page cache, made when first drawn from.
+	bool					mbVirtual;
+	int32					miVirtualSlots;  //The cache's slots a side (pages), RASTER_FRAME_VIRTUAL_SLOTS unless set.
+	int32					miPagesAFrame;  //The most pages loaded after a frame.
+	size					muiPagesLoaded;  //Since Init.
+	CBC7Encoder*			mpcEncoder;  //For pages baked: made when first needed.
 
 public:
 	void				Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
@@ -98,6 +116,9 @@ public:
 
 	void				Extract(CRasteriser* pcRasteriser, int32 iWidth);
 	void				Draw(CRasteriser* pcRasteriser, CRasterTarget* pcTarget);
+	void				SetVirtualCache(int32 iSlots, int32 iPagesAFrame);
+	CRasterVirtual*		GetVirtual(void);
+	size				NumPagesLoaded(void) const;
 
 	CRasterCamera*		GetCamera(void);
 	Ptr<CRenderScene>	GetRenderScene(void) const;
@@ -116,6 +137,9 @@ protected:
 	void				WriteCamera(int32 iScale);
 	void				ExtractLights(CRasterLights* pcLights, int32 iScale);
 	int32				FindPivotDistance(SFloat32Vec3* psEye);
+	bool				PrepareVirtual(CRasteriser* pcRasteriser);
+	void				LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY);
+	void				LoadWanted(CRasteriser* pcRasteriser);
 };
 
 

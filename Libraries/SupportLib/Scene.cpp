@@ -1413,6 +1413,7 @@ void CScene::Init(void)
 	mapAnimations.Init();
 	mapParticles.Init();
 	mfTexelsPerUnit = SCENE_TEXEL_DENSITY;
+	mpVirtualTexture = NULL;
 	muiUpdates = 0;
 
 	PostInit();
@@ -1440,6 +1441,7 @@ void CScene::Class(void)
 	M_Embedded(mapAnimations);
 	M_Embedded(mapParticles);
 	U_Float32(mfTexelsPerUnit);
+	M_Pointer(mpVirtualTexture);
 	U_Size(muiUpdates);
 }
 

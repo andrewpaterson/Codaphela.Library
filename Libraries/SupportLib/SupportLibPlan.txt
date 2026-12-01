@@ -331,7 +331,7 @@ D3. The cache, the lookup, and drawing from coarser pages, in the rasteriser.  A
     Tests: a scene drawn with every page in the cache is the same as one drawn from ordinary images.  With pages
     missing, it is drawn from coarser ones and nothing is missing.
 
-    Built D3's rasteriser part (2026-12-02, 37ec243c7): CRasterVirtual and CRaster mesh's mbVirtual (TestRasterVirtual).
+    Built D3's rasteriser part (2026-12-02, 37ec243c7): CRasterVirtual and CRasterMesh's mbVirtual (TestRasterVirtual).
     What draws a scene with it is D4's.
 
 D4. Feedback, loading and letting go, in the rasteriser.  The rasteriser notes the pages it samples as it draws (answer
@@ -340,6 +340,17 @@ D4. Feedback, loading and letting go, in the rasteriser.  The rasteriser notes t
     recently used go.  The cost in the textured fillers is measured with callgrind.
     Tests: a camera moving across a scene, with the pages loaded and let go counted.  The cache never holds more than its
     size.  A page that is let go and wanted again is read, not baked.
+
+    Built D4 (2026-12-02): a scene has a virtual texture (CScene::mpVirtualTexture, its entries mesh editors; not in
+    scene files).  The render scene gives it an editor's output each time it cooks it (SetMesh throws away its pages)
+    and turns the cooked UVs into UVs over the whole texture, its submeshes white as the texels are already tinted
+    (CCookedMesh::mbVirtual).  CRasterFrame keeps the page cache (32 pages a side unless SetVirtualCache), starting with
+    the last level's page; after each frame it loads the pages wanted and not there, coarsest first, at most 16 a frame,
+    each read from the database if stored or baked, then let go.  TestRasterFrameVirtual: the first frame, with the last
+    level only, covers every pixel the last does; once no more pages come the plane is as the same plane baked into
+    ordinary images draws it (a mean difference of 0); a camera moving across it with a cache of four pages never holds
+    more, and of 97 pages loaded 6 were baked, the rest read back.  The frame waits for pages: D6 bakes them in the
+    background.
 
 D5. Vulkan: the page table and the cache as textures, and the feedback draw.
     Tests: the same scenes as D3 and D4, compared with the rasteriser.
@@ -626,3 +637,17 @@ F4. (Q4) Bumps without a diffuse image, and on skinned meshes.
     rotations.
 
     Order: F2 and F1 first (each on its own), then F3 and F4 together, as they share the setting.
+
+Questions for the user, raised while building Part D (2026-12-02)
+-----------------------------------------------------------------
+
+  Q5. BC7 (the port, as the original): an opaque block in mode 6 can decode with alpha 254, not 255 (about 7.6% of
+      random opaque blocks), as the encoder chooses mode 6's p bits for colour alone.  The virtual texture's pages are
+      opaque and the renderers draw opaque triangles without their texels' alpha, so nothing shows it now.  Forcing
+      mode 6's p bits to 1 for opaque blocks would make alpha exact, and the port no longer the original's block for
+      block.  Recommendation: leave it until something reads a page's alpha.  Do you agree?
+  Q6. The rasteriser draws nothing nearer the eye than RASTER_NEAR_DISTANCE (1,024 of its units: 1.024 scene units at
+      the raster renderer's scale of 1,000), whatever the scene camera's near plane (mfNear) says.  Found by the moving
+      camera test of D4, which keeps its camera further off.  A camera walking up to a wall loses it a metre away.
+      Recommendation: make the near distance the scene camera's mfNear times the scale (with a floor that keeps depths
+      in range), as its own change with its tests.  Shall I?
