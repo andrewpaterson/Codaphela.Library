@@ -5,6 +5,8 @@
 #include "BaseLib/NumberControl.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/SequenceFactory.h"
+#include "BaseLib/Jobs.h"
+#include "BaseLib/NativeThread.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Camera.h"
 #include "SupportLib/Instance.h"
@@ -26,6 +28,80 @@
 #define TEST_VIRTUAL_FRAME_SIZE			240
 #define TEST_VIRTUAL_FRAME_BACKGROUND	0xFF101010
 #define TEST_VIRTUAL_FRAME_DIRECTORY	"Output" _FS_ "RasterFrameVirtual"
+#define TEST_VIRTUAL_FRAME_JOBS			512
+
+
+//Jobs held until Release runs them, on the caller's thread: a bake that hasn't finished yet, for as long as a test likes.
+class CTestVirtualGateJobs : public CJobs
+{
+public:
+	JobFunction	mafJobs[TEST_VIRTUAL_FRAME_JOBS];
+	void*		mapvData[TEST_VIRTUAL_FRAME_JOBS];
+	int			miNumJobs;
+
+	void	Init(void) { miNumJobs = 0; }
+	void	Run(JobFunction fJob, void* pvData) override { mafJobs[miNumJobs] = fJob; mapvData[miNumJobs] = pvData; miNumJobs++; }
+	void	Release(void)
+	{
+		int	i;
+
+		for (i = 0; i < miNumJobs; i++)
+		{
+			mafJobs[i](mapvData[i]);
+		}
+		miNumJobs = 0;
+	}
+	void	Wait(void) override { Release(); }
+	int		NumThreads(void) override { return 4; }
+};
+
+
+//Each job on a thread of its own, at once.
+class CTestVirtualThreadJobs;
+struct STestVirtualThreadJob
+{
+	JobFunction		fJob;
+	void*			pvData;
+	CNativeThread	cThread;
+};
+static void TestVirtualThreadJobRun(void* pvJob)
+{
+	STestVirtualThreadJob*	psJob;
+
+	psJob = (STestVirtualThreadJob*)pvJob;
+	psJob->fJob(psJob->pvData);
+}
+class CTestVirtualThreadJobs : public CJobs
+{
+public:
+	STestVirtualThreadJob	masJobs[TEST_VIRTUAL_FRAME_JOBS];
+	int						miNumJobs;
+
+	void	Init(void) { miNumJobs = 0; }
+	void	Run(JobFunction fJob, void* pvData) override
+	{
+		STestVirtualThreadJob*	psJob;
+
+		psJob = &masJobs[miNumJobs];
+		miNumJobs++;
+		psJob->fJob = fJob;
+		psJob->pvData = pvData;
+		psJob->cThread.Init();
+		psJob->cThread.Start(TestVirtualThreadJobRun, psJob);
+	}
+	void	Wait(void) override
+	{
+		int	i;
+
+		for (i = 0; i < miNumJobs; i++)
+		{
+			masJobs[i].cThread.Join();
+			masJobs[i].cThread.Kill();
+		}
+		miNumJobs = 0;
+	}
+	int		NumThreads(void) override { return 4; }
+};
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -331,6 +407,155 @@ void TestRasterFrameVirtualMoving(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The plane drawn frame by frame until no more pages come (and, with jobs,
+// none are asked for), *piFrames the frames it took.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestVirtualFrameUntilDone(Ptr<CScene> pScene, uint32* puiPixels, CTestVirtualGateJobs* pcGate, int* piFrames)
+{
+	CRasterRenderFactory	cFactory;
+	CRasteriser				cRasteriser;
+	CRasterTarget			cTarget;
+	Ptr<CRasterFrame>		pFrame;
+	Ptr<CRenderer>			pRenderer;
+	size					uiLoaded;
+	int						iFrame;
+	int						iQuiet;
+
+	cFactory.Init(1000);
+	cRasteriser.Init();
+	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
+	pRenderer = cFactory.CreateRenderer();
+	pRenderer->SetBumps(REB_None);
+	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	iQuiet = 0;
+	for (iFrame = 0; (iFrame < 2000) && (iQuiet < 3); iFrame++)
+	{
+		uiLoaded = pFrame->NumPagesLoaded();
+		cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
+		pFrame->Draw(&cRasteriser, &cTarget);
+		if (pcGate)
+		{
+			pcGate->Release();
+		}
+		else if (pScene->mpVirtualTexture->NumRequests() > 0)
+		{
+			ThreadSleep(1);
+		}
+		iQuiet = ((pFrame->NumPagesLoaded() == uiLoaded) && (pScene->mpVirtualTexture->NumRequests() == 0)) ? iQuiet + 1 : 0;
+	}
+	*piFrames = iFrame;
+	pFrame = NULL;
+	pRenderer = NULL;
+	cTarget.Kill();
+	cRasteriser.Kill();
+	cFactory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Baking in the background.  With jobs held back, a frame asks for the
+// pages it wants and doesn't wait: it's drawn from the last level, asking
+// for each page once; once the jobs have run, the next frame puts their
+// pages in the cache.  Baked by jobs held back or on threads of their own,
+// the frame it ends at is the same, byte for byte, as baking at once.  A
+// mesh changed while its pages bake stops them and waits for them, and
+// they're asked for again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterFrameVirtualBackground(void)
+{
+	CRasterRenderFactory	cFactory;
+	CRasteriser				cRasteriser;
+	CRasterTarget			cTarget;
+	CTestVirtualGateJobs	cGate;
+	CTestVirtualThreadJobs	cThreads;
+	Ptr<CRasterFrame>		pFrame;
+	Ptr<CRenderer>			pRenderer;
+	Ptr<CSolidChecker>		pChecker;
+	Ptr<CScene>				pScene;
+	Ptr<CMeshEditor>		pEditor;
+	uint32*					puiAtOnce;
+	uint32*					puiPixels;
+	size					uiRequests;
+	int						iFrames;
+	bool					bSame;
+
+	puiAtOnce = (uint32*)malloc(TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32));
+	puiPixels = (uint32*)malloc(TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32));
+	pChecker = OMalloc<CSolidChecker>(0.25f, Set32BitColour((uint8)30, (uint8)60, (uint8)90), Set32BitColour((uint8)230, (uint8)200, (uint8)150));
+	TestVirtualFrameUntilDone(TestVirtualFrameScene(&pChecker, true), puiAtOnce, NULL, &iFrames);
+
+	//Held back: asked for, not waited for, put in the cache after.
+	cGate.Init();
+	pScene = TestVirtualFrameScene(&pChecker, true);
+	pScene->mpVirtualTexture->SetJobs(&cGate);
+	cFactory.Init(1000);
+	cRasteriser.Init();
+	cTarget.Init(puiPixels, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE, TEST_VIRTUAL_FRAME_SIZE);
+	pRenderer = cFactory.CreateRenderer();
+	pRenderer->SetBumps(REB_None);
+	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
+	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	AssertSize(1, pFrame->NumPagesLoaded());
+	uiRequests = pScene->mpVirtualTexture->NumRequests();
+	AssertTrue(uiRequests > 0);
+	AssertInt((int)uiRequests, cGate.miNumJobs);
+	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	AssertSize(1, pFrame->NumPagesLoaded());
+	AssertSize(uiRequests, pScene->mpVirtualTexture->NumRequests());
+	cGate.Release();
+	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	AssertSize(1 + uiRequests, pFrame->NumPagesLoaded());
+
+	//Changed while baking: stopped, waited for and asked for again.
+	cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	if (pScene->mpVirtualTexture->NumRequests() > 0)
+	{
+		pEditor = pScene->mpVirtualTexture->mapEditors.Get(0);
+		pEditor->ClearOutput();
+		AssertTrue(pScene->mpVirtualTexture->SetMesh(0, pEditor->GetOutput()));
+		AssertSize(0, pScene->mpVirtualTexture->NumRequests());
+		AssertInt(0, cGate.miNumJobs);
+		pEditor = NULL;
+	}
+	pFrame = NULL;
+	pRenderer = NULL;
+	cTarget.Kill();
+	cRasteriser.Kill();
+	cFactory.Kill();
+
+	TestVirtualFrameUntilDone(pScene, puiPixels, &cGate, &iFrames);
+	bSame = memcmp(puiAtOnce, puiPixels, TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32)) == 0;
+	AssertTrue(bSame);
+	pScene->mpVirtualTexture->SetJobs(NULL);
+	pScene = NULL;
+
+	//On threads of their own.
+	cThreads.Init();
+	pScene = TestVirtualFrameScene(&pChecker, true);
+	pScene->mpVirtualTexture->SetJobs(&cThreads);
+	TestVirtualFrameUntilDone(pScene, puiPixels, NULL, &iFrames);
+	AssertTrue(iFrames < 2000);
+	bSame = memcmp(puiAtOnce, puiPixels, TEST_VIRTUAL_FRAME_SIZE * TEST_VIRTUAL_FRAME_SIZE * sizeof(uint32)) == 0;
+	AssertTrue(bSame);
+	pScene->mpVirtualTexture->SetJobs(NULL);
+	cThreads.Wait();
+	pScene = NULL;
+
+	pChecker = NULL;
+	free(puiPixels);
+	free(puiAtOnce);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterFrameVirtual(void)
@@ -341,6 +566,8 @@ void TestRasterFrameVirtual(void)
 	NumberInit();
 	ObjectsInit();
 	TestRasterFrameVirtualAsImages();
+	ObjectsFlush();
+	TestRasterFrameVirtualBackground();
 	ObjectsKill(false);
 
 	TestRasterFrameVirtualMoving();

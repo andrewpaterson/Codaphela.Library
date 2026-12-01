@@ -499,8 +499,6 @@ bool CRasterFrame::PrepareVirtual(CRasteriser* pcRasteriser)
 void CRasterFrame::LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY)
 {
 	Ptr<CVirtualPage>	pPage;
-	uint32*				puiColours;
-	uint32*				puiNormals;
 
 	if (mpcEncoder == NULL)
 	{
@@ -508,37 +506,91 @@ void CRasterFrame::LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, 
 		mpcEncoder->Init();
 	}
 	pPage = pcTexture->GetPage(iLevel, iX, iY, mpcEncoder);
-	puiColours = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
-	puiNormals = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
-	pPage->GetTexels(puiColours, puiNormals);
-	mcVirtual.AddPage(iLevel, iX, iY, puiColours, puiNormals);
-	gcSystemAllocator.Free(puiNormals);
-	gcSystemAllocator.Free(puiColours);
+	AddPage(&pPage);
 	pPage = NULL;
-	muiPagesLoaded++;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The pages the frame wanted and the cache hasn't, the coarsest first, at
-// most miPagesAFrame.
+// most miPagesAFrame.  With jobs baking in the background (the texture's
+// SetJobs) a page never baked is asked for instead of baked here, so the
+// frame doesn't wait, and the pages baked since the last frame are put in
+// the cache.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasterFrame::LoadWanted(CRasteriser* pcRasteriser)
 {
 	Ptr<CVirtualTexture>	pTexture;
+	Ptr<CVirtualPage>		pPage;
+	CArray<CVirtualPage>	apBaked;
 	CArrayInt				aiWanted;
 	size					i;
+	int32					iLevel;
+	int32					iX;
+	int32					iY;
+	int32					iLoaded;
 
 	pTexture = mpRenderScene->GetScene()->mpVirtualTexture;
+	if (pTexture->mpcJobs != NULL)
+	{
+		apBaked.Init();
+		pTexture->Collect(&apBaked);
+		for (i = 0; i < apBaked.NumElements(); i++)
+		{
+			AddPage(&apBaked.Get(i));
+		}
+		apBaked.Kill();
+	}
+
 	aiWanted.Init();
 	pcRasteriser->WantedPages(&aiWanted);
-	for (i = 0; (i + 2 < aiWanted.NumElements()) && ((int32)(i / 3) < miPagesAFrame); i += 3)
+	iLoaded = 0;
+	for (i = 0; (i + 2 < aiWanted.NumElements()) && (iLoaded < miPagesAFrame); i += 3)
 	{
-		LoadPage(&pTexture, aiWanted.GetValue(i), aiWanted.GetValue(i + 1), aiWanted.GetValue(i + 2));
+		iLevel = aiWanted.GetValue(i);
+		iX = aiWanted.GetValue(i + 1);
+		iY = aiWanted.GetValue(i + 2);
+		if (pTexture->mpcJobs == NULL)
+		{
+			LoadPage(&pTexture, iLevel, iX, iY);
+			iLoaded++;
+			continue;
+		}
+		pPage = pTexture->GetStoredPage(iLevel, iX, iY);
+		if (pPage.IsNotNull())
+		{
+			AddPage(&pPage);
+			iLoaded++;
+		}
+		else if (pTexture->NumRequests() < RASTER_FRAME_MOST_REQUESTS)
+		{
+			pTexture->Request(iLevel, iX, iY);
+		}
+		pPage = NULL;
 	}
 	aiWanted.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A page's texels into the cache.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::AddPage(CVirtualPage* pcPage)
+{
+	uint32*	puiColours;
+	uint32*	puiNormals;
+
+	puiColours = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
+	puiNormals = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
+	pcPage->GetTexels(puiColours, puiNormals);
+	mcVirtual.AddPage(pcPage->miLevel, pcPage->miX, pcPage->miY, puiColours, puiNormals);
+	gcSystemAllocator.Free(puiNormals);
+	gcSystemAllocator.Free(puiColours);
+	muiPagesLoaded++;
 }
 
 

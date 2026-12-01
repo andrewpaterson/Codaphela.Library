@@ -361,6 +361,19 @@ D6. Baking in the background, on ThreadLib's jobs, so that a frame never waits. 
     promises from several threads) before starting.
     Tests: a scene drawn while pages bake, under TSan.  No frame waits longer than an agreed time.
 
+    Built D6 (2026-12-02): CVirtualTexture::SetJobs, Request and Collect.  Checked against ThreadSafetyPlan.txt: the
+    object system isn't safe to use from several threads yet, so jobs never touch it.  A job bakes and encodes a page's
+    texels through plain pointers to the meshes and textures (and each face's tints) gathered on the scene's thread
+    (SVirtualBakeMesh); the scene's thread makes the page objects and stores them when it collects them, and reads stored
+    pages itself, which is quick.  A mesh changed (SetMesh, Layout, Add) stops the bakes under way and waits for them
+    first.  CRasterFrame asks for a page never baked rather than baking it (at most 64 at once), and puts the pages done
+    in the cache after the frame; only the last level's page is baked at once.  TestRasterFrameVirtualBackground: with
+    jobs held back the frames ask once and don't wait, and the pages come when the jobs have run; held back or on threads
+    of their own, the last frame is byte for byte the one baking at once makes; changed while baking, stopped and asked
+    for again.  "No frame waits longer than an agreed time" is shown by construction (no frame runs a bake) rather than by
+    timing.  The D2 codec has no README row: SupportLib has no README.md and the files are items of its project (each
+    header says where they come from).
+
 D7. Baked lighting: not yet (the user's answer).  All lights stay live in the renderers, lit per pixel from the baked
     normals, and every instance shares its mesh's texels.  Baked direct light without shadows or bounced light only
     repeats what the renderers work out, at the cost of a private copy of texels per lit instance.  D7 is planned when

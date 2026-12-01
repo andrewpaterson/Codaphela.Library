@@ -135,32 +135,53 @@ light the bumps), shares its rows among threads
 ([`CMeshBake::SetJobs`]) and can be stopped early ([`CMeshBake::SetStop`]).  Both renderers draw the baked levels
 ([`CTextureLevels`], [Scenes](scenes.md)), and both light each pixel by the bump image's normals.
 
-## The virtual texture (planned)
+## The virtual texture
 
-The plan, [`SupportLib/VirtualTexturePlan.txt`], suits this project because the object database already pages: a
-page of texels is a small object named by its level and place, read when wanted and freed when not.  And the textures
-are procedural, so a page needn't be stored before it is wanted: it can be baked when first asked for, kept, and
-baked again after a material or a light changes.  Rage stored terabytes of painted texels; here detail costs bake
-time.
+One texture over every mesh of a scene, after Rage's (van Waveren's and Barrett's notes): each mesh's texels its own,
+cut into pages of which only those wanted are baked, stored or in memory.  It suits this project because the object
+database already pages (a page is a small object, named by its level and place, read when wanted and freed when not),
+and because the textures are procedural: a page needn't exist until it is wanted, and is baked then, and again after
+a change.  Built 2026-12-01 and 02 as [`SupportLib/SupportLibPlan.txt`] Part D; [`SupportLib/VirtualTexturePlan.txt`]
+was its outline.
 
-How it works, after Rage (van Waveren's and Barrett's notes):
+- **Pages.**  128 texels square, the middle 120 the texture's and a 4 texel border round them the texels beside, so
+  filtering at a page's edge finds its neighbours.  A layout's sides are whole pages (miPageSize 120), and a chart no
+  bigger than a page sits within one ([Packing](#packing)).
+- **The texture** ([`CVirtualTexture`]): unwrapped meshes, or mesh editors, each with the solid texture it is baked
+  from.  Layout packs their layouts, in whole pages, into a square of pages a power of two a side; each level after
+  is half as many, to one.  A mesh's UVs over its layout become UVs over the whole texture by its place
+  ([`CVirtualTexture::GetUV`]).  Every instance of a mesh shares its texels.
+- **Baking a page** ([`CVirtualTexture::BakePage`]): every layout over the page is baked at the page's own level (never
+  shrunk from the level above) into a region a margin of 8 texels bigger than the page, filled out from the texels
+  faces cover, and the page cut from its middle; so a page baked alone is the whole layout's bake where faces cover it,
+  and its border is its neighbours' texels.  Colours and normals (the bump image, [Baking](#baking)), the normals
+  tilted by the texture's height and the colour with no relief, more samples a texel at coarser levels.  Bakes of
+  whole layouts and of pages draw into the same [`CMeshBakeRegion`].
+- **A page as an object** ([`CVirtualPage`]): its colours and its normals as BC7 blocks ([`SupportLib/BC7.h`], Richard
+  Geldreich's encoder and decoder), 16 KB each.  [`CVirtualTexture::GetPage`] reads a named texture's page from the
+  database by its name, level and place, or bakes, encodes and stores it (mbStore); [`CVirtualTexture::Changed`]
+  destroys a mesh's stored pages at every level, so they're baked again.
+- **A scene** has one ([`CScene`]'s mpVirtualTexture; not in scene files).  Its render scene gives it each editor's
+  output as it is cooked, and the cooked mesh's UVs become UVs over the whole texture, its submeshes white, as the
+  texels are already tinted ([`CCookedMesh`]'s mbVirtual).
+- **The rasteriser** ([`CRasterVirtual`]): a page table for every level and a cache of pages, colours and normals
+  (32 pages a side, 4,096 texels, unless [`CRasterFrame::SetVirtualCache`] says).  A texel is from the page its level of
+  detail wants if the cache has it, else from the nearest coarser level's, so nothing is missing, only blurred until its
+  page comes; the last level's page is always there.  As it samples it notes the page it wanted in a bitmap of its
+  thread's own; after the frame [`CRasterFrame`] joins them and loads what is missing, coarsest first and at most 16 a
+  frame, letting go of the page used least lately when the cache is full.  A virtual mesh is bumped by the cache's
+  normals.
+- **Baking in the background** ([`CVirtualTexture::SetJobs`], [`CVirtualTexture::Request`],
+  [`CVirtualTexture::Collect`]): with jobs, a page never baked is asked for and baked and encoded on a job, and put in
+  the cache after the frame it is done by; no frame waits for a bake but the last level's.  A job reads the meshes and
+  textures through plain pointers gathered on the scene's thread, and only that thread makes page objects and stores
+  them, as the object system isn't yet safe to use from several threads ([`StandardLib/ThreadSafetyPlan.txt`]).  A
+  mesh changed while its pages bake stops them and waits for them first.
 
-- The virtual texture is very large, with a full mip chain, every level cut into pages with a few texels of border
-  copied from their neighbours so filtering works across a page's edge.  Each instance's layout has an address in it.
-- Each frame the renderer finds which pages, at which levels, the pixels on screen want (a cheap draw of page numbers,
-  read back).
-- Wanted pages not in memory are read from the database, or baked, into a page cache of fixed size.  A page table
-  says where each page is; drawing a texel looks up its page in the table, then reads the cache.  A page not there
-  yet is drawn from a coarser level that is, so nothing is missing, only blurred for a frame or two.  The cache lets
-  go of the least recently used.
-
-Proposed, to decide when it starts: pages of 128 texels with a 4 texel border (120 used) and a cache 4096 texels
-square (1024 pages); pages as database objects, compressed as images are saved now; a page baked at its own level
-when first wanted, and marked to bake again by a change it touches; both renderers drawing it (Vulkan with the table
-and cache as textures and a feedback draw, the rasteriser with the same lookup in software); lighting baked into the
-pages.  The outline's steps: pages and the page table as objects with a bake of one page; the cache, lookup and
-coarser pages in the rasteriser; feedback, loading and letting go in the rasteriser; Vulkan; baking in the
-background; baked lighting.
+TestVirtualTexture, TestRasterVirtual and TestRasterFrameVirtual prove it: a page against the whole layout's bake;
+the cache, its fallbacks and letting go; a plane drawn from its pages as it is from ordinary images (the same pixels);
+a camera moving across it with four pages of cache, 97 loaded and 6 baked, the rest read back; baked by jobs held back
+or on threads of their own, the same bytes as baked at once.
 
 ## Decisions
 
@@ -220,11 +241,12 @@ the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 
 
 ## Not done
 
-- The virtual texture (unwrap step 9): layouts placed at instances' addresses, pages baked on demand.  Open in its
-  plan: the virtual texture's size (from the density and surface area), how the rasteriser finds feedback (noting
-  pages as it draws), baking in the background on ThreadLib's jobs, page compression in the database and on the GPU
-  (BC1 or BC7, or none at first), and what a page holds for each texel (colour alone now; height, shine, gloss and glow
-  each cost bytes in every page once a renderer reads them).
+- The virtual texture's baked lighting (D7): not yet; lights stay live in the renderers.  Shine, gloss and glow
+  would be a third layer of every page once a renderer reads them.
+- A scene file doesn't keep its virtual texture: whatever builds the scene makes it, adds the editors and lays it out.
+- The page cache is a fixed size, set by the program, not from the scene's surface area.
+- The rasteriser draws nothing nearer the eye than RASTER_NEAR_DISTANCE, whatever the scene camera's near plane says
+  (SupportLibPlan.txt Q6).
 - An instance scaled up has fewer texels to the unit than the density.  Proposed: allowed for now; an instance with
   its own copy could have a layout at its scale later.
 - How the bump image lights (no bumps, the lights far away at each pixel, or every light) is the renderer's setting

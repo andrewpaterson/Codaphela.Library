@@ -19,6 +19,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ArrayUint32.h"
+#include "BaseLib/Atomic.h"
 #include "BaseLib/IntegerHelper.h"
 #include "StandardLib/Objects.h"
 #include "BitmapPacker.h"
@@ -136,6 +137,12 @@ void CVirtualTexture::Init(void)
 	miSamples = MESH_BAKE_SAMPLES;
 	mbStore = false;
 	miPagesBaked = 0;
+	mpcJobs = NULL;
+	mpcEncoder = NULL;
+	masBakeMeshes.Init();
+	mbBakeMeshes = false;
+	mapsRequests.Init();
+	miStop = 0;
 	PostInit();
 }
 
@@ -155,6 +162,12 @@ void CVirtualTexture::Class(void)
 	U_Int32(miSamples);
 	U_Bool(mbStore);
 	U_Int32(miPagesBaked);
+	U_Pointer(mpcJobs);
+	U_Pointer(mpcEncoder);
+	U_Unknown(CArrayVirtualBakeMesh, masBakeMeshes);
+	U_Bool(mbBakeMeshes);
+	U_Unknown(CArrayVirtualBakeRequest, mapsRequests);
+	U_Int32(miStop);
 }
 
 
@@ -164,6 +177,15 @@ void CVirtualTexture::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CVirtualTexture::Free(void)
 {
+	StopBaking();
+	mapsRequests.Kill();
+	KillBakeMeshes();
+	masBakeMeshes.Kill();
+	if (mpcEncoder)
+	{
+		mpcEncoder->Kill();
+		SafeFree(mpcEncoder);
+	}
 	maiPlaces.Kill();
 }
 
@@ -195,6 +217,8 @@ int CVirtualTexture::Add(Ptr<CMesh> pMesh, Ptr<CSolidTexture> pTexture)
 {
 	int		i;
 
+	StopBaking();
+	KillBakeMeshes();
 	mapMeshes.Add(pMesh);
 	mapEditors.Add(NULL);
 	mapTextures.Add(pTexture);
@@ -265,6 +289,8 @@ bool CVirtualTexture::SetMesh(int iMesh, Ptr<CMesh> pMesh)
 	}
 	if (&mapMeshes.Get(iMesh) != &pMesh)
 	{
+		StopBaking();
+		KillBakeMeshes();
 		mapMeshes.Set((size)iMesh, pMesh);
 		Changed(iMesh);
 	}
@@ -298,6 +324,8 @@ bool CVirtualTexture::Layout(void)
 	int							j;
 	bool						bFits;
 
+	StopBaking();
+	KillBakeMeshes();
 	iNumMeshes = NumMeshes();
 	acShapes.Init();
 	acShapes.Resize((size)iNumMeshes);
@@ -473,11 +501,24 @@ void CVirtualTexture::GetUV(int iMesh, SFloat32Vec2* psDest, SFloat32Vec2* psUV)
 //////////////////////////////////////////////////////////////////////////
 void CVirtualTexture::BakePage(int32 iLevel, int32 iX, int32 iY, uint32* puiColours, uint32* puiNormals)
 {
+	PrepareBake();
+	BakeTexels(iLevel, iX, iY, puiColours, puiNormals, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// BakePage's bake, reading only masBakeMeshes (PrepareBake), so a job can
+// run it.  *piStop not zero stops it early (the texels are then thrown
+// away).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVirtualTexture::BakeTexels(int32 iLevel, int32 iX, int32 iY, uint32* puiColours, uint32* puiNormals, int32* piStop)
+{
 	CMeshBakeRegion		cRegion;
 	SMeshBakePlace		sPlace;
 	SMeshBakeSettings	sSettings;
-	SVirtualPlace		sMesh;
-	CArrayLargeUint32	auiTints;
+	SVirtualBakeMesh*	psMesh;
 	float32				fScale;
 	float32				fLeft;
 	float32				fTop;
@@ -486,7 +527,7 @@ void CVirtualTexture::BakePage(int32 iLevel, int32 iX, int32 iY, uint32* puiColo
 	int32				iSize;
 	int32				iOriginX;
 	int32				iOriginY;
-	int					iMesh;
+	size				i;
 
 	iSize = VIRTUAL_PAGE_TEXELS + (2 * VIRTUAL_BAKE_MARGIN);
 	iOriginX = (iX * VIRTUAL_PAGE_USED) - VIRTUAL_PAGE_BORDER - VIRTUAL_BAKE_MARGIN;
@@ -496,29 +537,72 @@ void CVirtualTexture::BakePage(int32 iLevel, int32 iX, int32 iY, uint32* puiColo
 	sSettings.Init();
 	sSettings.iSamples = ((1 << iLevel) < miSamples) ? (1 << iLevel) : miSamples;
 	sSettings.fRelief = 0.0f;
+	sSettings.piStop = piStop;
 
 	cRegion.Init(iSize, iSize);
-	for (iMesh = 0; iMesh < NumMeshes(); iMesh++)
+	for (i = 0; i < masBakeMeshes.NumElements(); i++)
 	{
-		GetPlace(iMesh, &sMesh);
-		fLeft = (float32)sMesh.iX * fScale;
-		fTop = (float32)sMesh.iY * fScale;
-		fRight = (float32)(sMesh.iX + sMesh.iWidth) * fScale;
-		fBottom = (float32)(sMesh.iY + sMesh.iHeight) * fScale;
+		psMesh = masBakeMeshes.Get(i);
+		fLeft = (float32)psMesh->sPlace.iX * fScale;
+		fTop = (float32)psMesh->sPlace.iY * fScale;
+		fRight = (float32)(psMesh->sPlace.iX + psMesh->sPlace.iWidth) * fScale;
+		fBottom = (float32)(psMesh->sPlace.iY + psMesh->sPlace.iHeight) * fScale;
 		if ((fRight <= (float32)iOriginX) || (fLeft >= (float32)(iOriginX + iSize)) || (fBottom <= (float32)iOriginY) || (fTop >= (float32)(iOriginY + iSize)))
 		{
 			continue;
 		}
-
-		auiTints.Init();
-		MeshBakeTints(&auiTints, &mapMeshes.Get(iMesh));
-		sPlace.Init((float32)sMesh.iWidth * fScale, (float32)sMesh.iHeight * fScale, fLeft - (float32)iOriginX, fTop - (float32)iOriginY);
-		cRegion.Bake(&mapMeshes.Get(iMesh), 0, &mapTextures.Get(iMesh), auiTints.GetData(), &sSettings, &sPlace, true);
-		auiTints.Kill();
+		sPlace.Init((float32)psMesh->sPlace.iWidth * fScale, (float32)psMesh->sPlace.iHeight * fScale, fLeft - (float32)iOriginX, fTop - (float32)iOriginY);
+		cRegion.Bake(psMesh->pcMesh, 0, psMesh->pcTexture, psMesh->auiTints.GetData(), &sSettings, &sPlace, true);
 	}
 	cRegion.Dilate();
 	cRegion.GetTexels(VIRTUAL_BAKE_MARGIN, VIRTUAL_BAKE_MARGIN, VIRTUAL_PAGE_TEXELS, VIRTUAL_PAGE_TEXELS, puiColours, puiNormals);
 	cRegion.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What bakes read, gathered on the calling thread: each mesh, its texture
+// and tints (through Ptrs here, so a job needn't) and its place.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVirtualTexture::PrepareBake(void)
+{
+	SVirtualBakeMesh*	psMesh;
+	int					iMesh;
+
+	if (mbBakeMeshes)
+	{
+		return;
+	}
+	KillBakeMeshes();
+	for (iMesh = 0; iMesh < NumMeshes(); iMesh++)
+	{
+		psMesh = masBakeMeshes.Add();
+		psMesh->pcMesh = &mapMeshes.Get(iMesh);
+		psMesh->pcTexture = &mapTextures.Get(iMesh);
+		psMesh->auiTints.Init();
+		MeshBakeTints(&psMesh->auiTints, psMesh->pcMesh);
+		GetPlace(iMesh, &psMesh->sPlace);
+	}
+	mbBakeMeshes = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVirtualTexture::KillBakeMeshes(void)
+{
+	size	i;
+
+	for (i = 0; i < masBakeMeshes.NumElements(); i++)
+	{
+		masBakeMeshes.Get(i)->auiTints.Kill();
+	}
+	masBakeMeshes.ReInit();
+	mbBakeMeshes = false;
 }
 
 
@@ -547,29 +631,16 @@ void CVirtualTexture::PageName(CChars* psz, int32 iLevel, int32 iX, int32 iY)
 Ptr<CVirtualPage> CVirtualTexture::GetPage(int32 iLevel, int32 iX, int32 iY, CBC7Encoder* pcEncoder)
 {
 	Ptr<CVirtualPage>	pPage;
-	CChars				szName;
 	uint32*				puiColours;
 	uint32*				puiNormals;
-	bool				bStore;
 
-	bStore = mbStore && IsNamed();
-	if (bStore)
+	pPage = GetStoredPage(iLevel, iX, iY);
+	if (pPage.IsNotNull())
 	{
-		PageName(&szName, iLevel, iX, iY);
-		pPage = gcObjects.Get(szName.Text());
-		if (pPage.IsNotNull())
-		{
-			szName.Kill();
-			return pPage;
-		}
-		pPage = ONMalloc<CVirtualPage>(szName.Text(), iLevel, iX, iY);
-		szName.Kill();
-	}
-	else
-	{
-		pPage = OMalloc<CVirtualPage>(iLevel, iX, iY);
+		return pPage;
 	}
 
+	pPage = NewPage(iLevel, iX, iY);
 	puiColours = (uint32*)gcSystemAllocator.Malloc((lsize)VIRTUAL_PAGE_TEXELS * VIRTUAL_PAGE_TEXELS * sizeof(uint32));
 	puiNormals = (uint32*)gcSystemAllocator.Malloc((lsize)VIRTUAL_PAGE_TEXELS * VIRTUAL_PAGE_TEXELS * sizeof(uint32));
 	BakePage(iLevel, iX, iY, puiColours, puiNormals);
@@ -578,11 +649,234 @@ Ptr<CVirtualPage> CVirtualTexture::GetPage(int32 iLevel, int32 iX, int32 iY, CBC
 	gcSystemAllocator.Free(puiNormals);
 	gcSystemAllocator.Free(puiColours);
 
-	if (bStore)
+	if (mbStore && IsNamed())
 	{
 		gcObjects.ForceSave(&pPage);
 	}
 	return pPage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page if it was stored (mbStore, a named texture), else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVirtualPage> CVirtualTexture::GetStoredPage(int32 iLevel, int32 iX, int32 iY)
+{
+	Ptr<CVirtualPage>	pPage;
+	CChars				szName;
+
+	if (!mbStore || !IsNamed())
+	{
+		return NULL;
+	}
+	PageName(&szName, iLevel, iX, iY);
+	pPage = gcObjects.Get(szName.Text());
+	szName.Kill();
+	return pPage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An empty page: named by the texture's name, level and place if it's
+// stored.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVirtualPage> CVirtualTexture::NewPage(int32 iLevel, int32 iX, int32 iY)
+{
+	Ptr<CVirtualPage>	pPage;
+	CChars				szName;
+
+	if (mbStore && IsNamed())
+	{
+		PageName(&szName, iLevel, iX, iY);
+		pPage = ONMalloc<CVirtualPage>(szName.Text(), iLevel, iX, iY);
+		szName.Kill();
+		return pPage;
+	}
+	return OMalloc<CVirtualPage>(iLevel, iX, iY);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What bakes pages in the background, NULL for nothing (and the bakes
+// under way stopped).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVirtualTexture::SetJobs(CJobs* pcJobs)
+{
+	StopBaking();
+	mpcJobs = pcJobs;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVirtualTexture::IsRequested(int32 iLevel, int32 iX, int32 iY)
+{
+	SVirtualBakeRequest*	psRequest;
+	size					i;
+
+	for (i = 0; i < mapsRequests.NumElements(); i++)
+	{
+		psRequest = *mapsRequests.Get(i);
+		if ((psRequest->iLevel == iLevel) && (psRequest->iX == iX) && (psRequest->iY == iY))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A page to be baked and encoded on a job; false if there are no jobs or
+// it's already asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVirtualTexture::Request(int32 iLevel, int32 iX, int32 iY)
+{
+	SVirtualBakeRequest*	psRequest;
+
+	if ((mpcJobs == NULL) || IsRequested(iLevel, iX, iY))
+	{
+		return false;
+	}
+	PrepareBake();
+	if (mpcEncoder == NULL)
+	{
+		mpcEncoder = NewMalloc<CBC7Encoder>();
+		mpcEncoder->Init();
+	}
+
+	psRequest = (SVirtualBakeRequest*)gcSystemAllocator.Malloc(sizeof(SVirtualBakeRequest));
+	psRequest->pcTexture = this;
+	psRequest->iLevel = iLevel;
+	psRequest->iX = iX;
+	psRequest->iY = iY;
+	psRequest->puiColour = (uint8*)gcSystemAllocator.Malloc(VIRTUAL_PAGE_BLOCKS * 16);
+	psRequest->puiNormal = (uint8*)gcSystemAllocator.Malloc(VIRTUAL_PAGE_BLOCKS * 16);
+	AtomicStore(&psRequest->iDone, 0);
+	*mapsRequests.Add() = psRequest;
+	mpcJobs->Run(BakeJob, psRequest);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On a job: the page's texels baked and encoded, through plain pointers.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVirtualTexture::BakeJob(void* pvRequest)
+{
+	SVirtualBakeRequest*	psRequest;
+	CVirtualTexture*		pcTexture;
+	SBC7Settings			sSettings;
+	uint32*					puiColours;
+	uint32*					puiNormals;
+
+	psRequest = (SVirtualBakeRequest*)pvRequest;
+	pcTexture = psRequest->pcTexture;
+	puiColours = (uint32*)gcSystemAllocator.Malloc((lsize)VIRTUAL_PAGE_TEXELS * VIRTUAL_PAGE_TEXELS * sizeof(uint32));
+	puiNormals = (uint32*)gcSystemAllocator.Malloc((lsize)VIRTUAL_PAGE_TEXELS * VIRTUAL_PAGE_TEXELS * sizeof(uint32));
+	pcTexture->BakeTexels(psRequest->iLevel, psRequest->iX, psRequest->iY, puiColours, puiNormals, &pcTexture->miStop);
+	if (AtomicLoad(&pcTexture->miStop) == 0)
+	{
+		sSettings.Init(true);
+		pcTexture->mpcEncoder->EncodeTexels(psRequest->puiColour, puiColours, VIRTUAL_PAGE_TEXELS, VIRTUAL_PAGE_TEXELS, &sSettings);
+		sSettings.Init(false);
+		pcTexture->mpcEncoder->EncodeTexels(psRequest->puiNormal, puiNormals, VIRTUAL_PAGE_TEXELS, VIRTUAL_PAGE_TEXELS, &sSettings);
+	}
+	gcSystemAllocator.Free(puiNormals);
+	gcSystemAllocator.Free(puiColours);
+	AtomicStore(&psRequest->iDone, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pages baked since the last call, as objects (stored with mbStore),
+// added to papDest; their requests are done with.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVirtualTexture::Collect(CArray<CVirtualPage>* papDest)
+{
+	SVirtualBakeRequest*	psRequest;
+	Ptr<CVirtualPage>		pPage;
+	size					i;
+
+	i = 0;
+	while (i < mapsRequests.NumElements())
+	{
+		psRequest = *mapsRequests.Get(i);
+		if (AtomicLoad(&psRequest->iDone) == 0)
+		{
+			i++;
+			continue;
+		}
+		pPage = NewPage(psRequest->iLevel, psRequest->iX, psRequest->iY);
+		pPage->macColour.Resize(VIRTUAL_PAGE_BLOCKS * 16);
+		pPage->macNormal.Resize(VIRTUAL_PAGE_BLOCKS * 16);
+		memcpy(pPage->macColour.GetData(), psRequest->puiColour, VIRTUAL_PAGE_BLOCKS * 16);
+		memcpy(pPage->macNormal.GetData(), psRequest->puiNormal, VIRTUAL_PAGE_BLOCKS * 16);
+		if (mbStore && IsNamed())
+		{
+			gcObjects.ForceSave(&pPage);
+		}
+		papDest->Add(pPage);
+		miPagesBaked++;
+
+		gcSystemAllocator.Free(psRequest->puiNormal);
+		gcSystemAllocator.Free(psRequest->puiColour);
+		gcSystemAllocator.Free(psRequest);
+		mapsRequests.RemoveAt(i);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bakes under way stopped and waited for, and their pages dropped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVirtualTexture::StopBaking(void)
+{
+	SVirtualBakeRequest*	psRequest;
+	size					i;
+
+	if (mapsRequests.NumElements() == 0)
+	{
+		return;
+	}
+	AtomicStore(&miStop, 1);
+	mpcJobs->Wait();
+	for (i = 0; i < mapsRequests.NumElements(); i++)
+	{
+		psRequest = *mapsRequests.Get(i);
+		gcSystemAllocator.Free(psRequest->puiNormal);
+		gcSystemAllocator.Free(psRequest->puiColour);
+		gcSystemAllocator.Free(psRequest);
+	}
+	mapsRequests.ReInit();
+	AtomicStore(&miStop, 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pages asked for and not yet collected.
+//
+//////////////////////////////////////////////////////////////////////////
+size CVirtualTexture::NumRequests(void)
+{
+	return mapsRequests.NumElements();
 }
 
 

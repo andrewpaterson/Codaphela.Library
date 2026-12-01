@@ -55,6 +55,7 @@ typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 
 #define RASTER_FRAME_VIRTUAL_SLOTS		32
 #define RASTER_FRAME_PAGES_A_FRAME		16
+#define RASTER_FRAME_MOST_REQUESTS		64	//Pages baking in the background at once.
 
 
 //A frame of a scene as the raster renderer draws it, made by Extract from a CRenderScene whose renderer is a CRasterRenderer,
@@ -83,7 +84,9 @@ typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 //(CRasterVirtual, miVirtualSlots pages a side, 32 unless SetVirtualCache says: 4,096 texels), which starts with the last
 //level's page.  After each frame the pages it wanted and the cache hasn't are loaded, the coarsest first, at most
 //miPagesAFrame of them (GetPage: read from the database if stored, else baked), and each is let go as soon as it's in the
-//cache.  The frame waits for them: baking in the background is D6's.
+//cache.  With jobs baking in the background (CVirtualTexture::SetJobs, D6), a page never baked is asked for rather than
+//baked (at most RASTER_FRAME_MOST_REQUESTS at once) and put in the cache after the frame it's done by, so no frame waits for
+//a bake; only the last level's page, which every frame needs, is baked at once.
 class CRasterFrame : public CObject
 {
 CONSTRUCTABLE(CRasterFrame);
@@ -140,6 +143,7 @@ protected:
 	bool				PrepareVirtual(CRasteriser* pcRasteriser);
 	void				LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY);
 	void				LoadWanted(CRasteriser* pcRasteriser);
+	void				AddPage(CVirtualPage* pcPage);
 };
 
 

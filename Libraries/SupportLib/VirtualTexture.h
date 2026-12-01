@@ -54,6 +54,39 @@ struct SVirtualPlace
 };
 
 
+class CVirtualTexture;
+
+
+//What a page's bake reads of a mesh, made on the main thread so that a job reads nothing through a Ptr: the mesh, its solid
+//texture, each face's tint and its place.
+struct SVirtualBakeMesh
+{
+	CMesh*				pcMesh;
+	CSolidTexture*		pcTexture;
+	CArrayLargeUint32	auiTints;
+	SVirtualPlace		sPlace;
+};
+
+
+typedef CArrayTemplate<SVirtualBakeMesh>	CArrayVirtualBakeMesh;
+
+
+//A page being baked in the background: its BC7 blocks, and iDone set (AtomicStore) when they're there.
+struct SVirtualBakeRequest
+{
+	CVirtualTexture*	pcTexture;
+	int32				iLevel;
+	int32				iX;
+	int32				iY;
+	uint8*				puiColour;
+	uint8*				puiNormal;
+	int32				iDone;
+};
+
+
+typedef CArrayTemplate<SVirtualBakeRequest*>	CArrayVirtualBakeRequest;
+
+
 //One page of one level of a virtual texture (CVirtualTexture), named by them when it's stored: its colours and normals as
 //BC7 blocks (SupportLib/BC7.h), as baked once and then only read.  GetTexels decodes them to 0xAARRGGBB texels.
 //Design page: Docs/libraries/supportlib/unwrapping.md
@@ -96,6 +129,14 @@ public:
 //found in the database if they were stored, and stored when first baked (whatever opens the database adds CVirtualPage's
 //constructor, gcObjects.AddConstructor); without, it's baked each time it's asked for.
 //Changed throws away the stored pages a mesh's layout touches, at every level, so they're baked again.
+//
+//Baking in the background (SupportLibPlan.txt D6): with SetJobs, Request queues a page to be baked and encoded on a job, and
+//Collect, called from the thread the objects are on, gives back the pages done as objects (stored with mbStore, as
+//GetPage's are); GetStoredPage reads a stored page without baking.  A job reads the meshes and textures through plain
+//pointers gathered on the calling thread (SVirtualBakeMesh), so nothing a job does touches a Ptr or the object database,
+//which isn't safe off its own thread yet (StandardLib/ThreadSafetyPlan.txt).  A mesh changed (SetMesh, Changed, Add) stops
+//the bakes under way and waits for them first (StopBaking), so nothing a job reads is freed while it reads it; the pages
+//they were baking are dropped, to be asked for again.
 //Design page: Docs/libraries/supportlib/unwrapping.md
 class CVirtualTexture : public CObject
 {
@@ -110,7 +151,13 @@ public:
 	int32					miLevels;
 	int32					miSamples;
 	bool					mbStore;
-	int32					miPagesBaked;  //By GetPage.
+	int32					miPagesBaked;  //By GetPage, and by jobs collected.
+	CJobs*					mpcJobs;  //What bakes in the background (SetJobs), NULL for none.
+	CBC7Encoder*			mpcEncoder;  //The background's, made on the calling thread.
+	CArrayVirtualBakeMesh	masBakeMeshes;  //What bakes read, made again when a mesh changes.
+	bool					mbBakeMeshes;
+	CArrayVirtualBakeRequest	mapsRequests;
+	int32					miStop;  //Set to stop the bakes under way.
 
 	void			Init(void);
 	void			Class(void) override;
@@ -132,10 +179,24 @@ public:
 
 	void			BakePage(int32 iLevel, int32 iX, int32 iY, uint32* puiColours, uint32* puiNormals);
 	Ptr<CVirtualPage>	GetPage(int32 iLevel, int32 iX, int32 iY, CBC7Encoder* pcEncoder);
+	Ptr<CVirtualPage>	GetStoredPage(int32 iLevel, int32 iX, int32 iY);
 	void			Changed(int iMesh);
+
+	void			SetJobs(CJobs* pcJobs);
+	bool			Request(int32 iLevel, int32 iX, int32 iY);
+	bool			IsRequested(int32 iLevel, int32 iX, int32 iY);
+	void			Collect(CArray<CVirtualPage>* papDest);
+	void			StopBaking(void);
+	size			NumRequests(void);
 
 protected:
 	void			PageName(CChars* psz, int32 iLevel, int32 iX, int32 iY);
+	void			PrepareBake(void);
+	void			BakeTexels(int32 iLevel, int32 iX, int32 iY, uint32* puiColours, uint32* puiNormals, int32* piStop);
+	void			KillBakeMeshes(void);
+	Ptr<CVirtualPage>	NewPage(int32 iLevel, int32 iX, int32 iY);
+
+	static void		BakeJob(void* pvRequest);
 };
 
 
