@@ -1110,107 +1110,128 @@ bool CIRW65C816Backend::RemoveFlowDeadStores(CIRW65C816Code* pcCode)
 }
 
 
+//PeepholeFlowRegisters' code as IRFindHeldLoads sees it: IR816BuildFlow's lines and blocks.
+class CIR816FlowHeld : public CIRHeldCode
+{
+protected:
+	CIRW65C816Code*						mpcCode;
+	CArrayTemplate<SIR816FlowLine>*		mpasLines;
+	CIR816HeldValues					mcValues;
+
+public:
+	void	Init(CIRW65C816Code* pcCode, CArrayTemplate<SIR816FlowLine>* pasLines);
+	void	Kill(void);
+
+	int		NumRegisters(void) override;
+	int		NumSlots(void) override;
+	void	Transfer(size uiLine, bool bBlockStart, SIRHeld* psHeld) override;
+	bool	IsHeldLoad(size uiLine, bool bBlockStart, bool bReached, SIRHeld* psHeld) override;
+	bool	TransfersHeldLoads(void) override;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR816FlowHeld::Init(CIRW65C816Code* pcCode, CArrayTemplate<SIR816FlowLine>* pasLines)
+{
+	mpcCode = pcCode;
+	mpasLines = pasLines;
+	mcValues.Init(CIRW65C816Backend::GetScratch());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR816FlowHeld::Kill(void)
+{
+	mcValues.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CIR816FlowHeld::NumRegisters(void)
+{
+	return 3;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CIR816FlowHeld::NumSlots(void)
+{
+	return IR816_HELD;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // What A, X and Y hold after the line (IR816UpdateHeld), but a branch or a
 // jump to a label changes nothing (the block it goes to starts with what
-// is known there), and a label or a directive forgets all.
+// is known there), a block's own label changes nothing, and any other
+// label or a directive forgets all.
 //
 //////////////////////////////////////////////////////////////////////////
-static void IR816FlowHeld(SIR816FlowLine* psLine, SIRW65C816Held* asHeld)
+void CIR816FlowHeld::Transfer(size uiLine, bool bBlockStart, SIRHeld* psHeld)
 {
+	SIR816FlowLine*	psLine;
+
+	psLine = mpasLines->Get(uiLine);
+	if (bBlockStart && (psLine->iKind == IR816FL_LABEL))
+	{
+		return;
+	}
 	if (psLine->iKind == IR816FL_INSTRUCTION)
 	{
 		if (!(psLine->sLine.uiFlags & IR816MF_BRANCH) && !(((psLine->sLine.uiMnemonic == IR816M_Jml) || (psLine->sLine.uiMnemonic == IR816M_Jmp)) && (psLine->sLine.uiOperand > 0) && (psLine->sLine.szOperand[0] == 'L')))
 		{
-			IR816UpdateHeld(asHeld, &psLine->sLine);
+			IR816UpdateHeld(psHeld, &psLine->sLine, &mcValues);
 		}
 	}
 	else if ((psLine->iKind == IR816FL_LABEL) || psLine->bDirective)
 	{
-		IR816ForgetHeld(asHeld, 0, 2);
+		IR816ForgetHeld(psHeld, 0, 2);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What both hold, in asHeld: each register keeps only the operands psOther
-// knows it holds too.
+// An lda, ldx or ldy of what the register holds, when nothing reads the
+// N and Z it sets.
 //
 //////////////////////////////////////////////////////////////////////////
-static void IR816MeetHeld(SIRW65C816Held* asHeld, SIRW65C816Held* asOther)
+bool CIR816FlowHeld::IsHeldLoad(size uiLine, bool bBlockStart, bool bReached, SIRHeld* psHeld)
 {
-	int		i;
-	int		j;
-	int		k;
-	bool	bBoth;
+	SIR816FlowLine*	psLine;
+	int				iRegister;
 
-	for (i = 0; i < 3; i++)
+	psLine = mpasLines->Get(uiLine);
+	if (psLine->iKind != IR816FL_INSTRUCTION)
 	{
-		for (j = 0; j < IR816_HELD; j++)
-		{
-			if (asHeld[i].aszOperand[j][0] == '\0')
-			{
-				continue;
-			}
-			bBoth = false;
-			for (k = 0; k < IR816_HELD; k++)
-			{
-				bBoth |= (strcmp(asHeld[i].aszOperand[j], asOther[i].aszOperand[k]) == 0);
-			}
-			if (!bBoth)
-			{
-				memset(asHeld[i].aszOperand[j], 0, IR816_HELD_LENGTH);
-				asHeld[i].aiOffset[j] = -1;
-			}
-		}
+		return false;
 	}
+	iRegister = (psLine->sLine.uiMnemonic == IR816M_Lda) ? 0 : (psLine->sLine.uiMnemonic == IR816M_Ldx) ? 1 : (psLine->sLine.uiMnemonic == IR816M_Ldy) ? 2 : -1;
+	return (iRegister >= 0) && IR816Holds(psHeld, iRegister, &psLine->sLine, &mcValues) && !IR816ZNReadAfter(mpcCode, uiLine);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether every register holds the same operands in both (in any order).
+// A load that goes leaves what the registers hold as it was.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IR816SameHeld(SIRW65C816Held* asHeld, SIRW65C816Held* asOther)
+bool CIR816FlowHeld::TransfersHeldLoads(void)
 {
-	int		i;
-	int		j;
-	int		k;
-	int		iHeld;
-	int		iOther;
-	bool	bBoth;
-
-	for (i = 0; i < 3; i++)
-	{
-		iHeld = 0;
-		iOther = 0;
-		for (j = 0; j < IR816_HELD; j++)
-		{
-			iOther += (asOther[i].aszOperand[j][0] != '\0') ? 1 : 0;
-			if (asHeld[i].aszOperand[j][0] == '\0')
-			{
-				continue;
-			}
-			iHeld++;
-			bBoth = false;
-			for (k = 0; k < IR816_HELD; k++)
-			{
-				bBoth |= (strcmp(asHeld[i].aszOperand[j], asOther[i].aszOperand[k]) == 0);
-			}
-			if (!bBoth)
-			{
-				return false;
-			}
-		}
-		if (iHeld != iOther)
-		{
-			return false;
-		}
-	}
-	return true;
+	return false;
 }
 
 
@@ -1218,11 +1239,12 @@ static bool IR816SameHeld(SIRW65C816Held* asHeld, SIRW65C816Held* asOther)
 //
 // PeepholeRegisters across labels: a block starts with what A, X and Y
 // hold at the end of every block that goes to it (the same direct page
-// word or constant), worked out forward over the blocks (IR816BuildFlow)
-// until nothing changes, where PeepholeRegisters knows nothing after a
-// label.  A block a label outside the code may go to (a function's entry)
-// starts with nothing known.  Then the loads of what the register holds go
-// (but before something reads the N and Z they set).  True if any went.
+// word or constant), worked out forward over the blocks (IR816BuildFlow,
+// IRFindHeldLoads) until nothing changes, where PeepholeRegisters knows
+// nothing after a label.  A block a label outside the code may go to (a
+// function's entry) starts with nothing known.  Then the loads of what the
+// register holds go (but before something reads the N and Z they set).
+// True if any went.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIRW65C816Backend::PeepholeFlowRegisters(CIRW65C816Code* pcCode)
@@ -1230,27 +1252,14 @@ bool CIRW65C816Backend::PeepholeFlowRegisters(CIRW65C816Code* pcCode)
 	CArrayTemplate<SIR816FlowLine>	asLines;
 	CArrayTemplate<SIR816FlowBlock>	asBlocks;
 	CArrayTemplate<int>				aiBlockOf;
+	CArrayIRHeldBlock				asHeldBlocks;
+	CArrayTemplate<uint8>			abLoads;
 	CArrayTemplate<bool>			abRemove;
-	CArrayTemplate<SIRW65C816Held>	asIn;		//Three per block: what A, X and Y hold at its start.
-	CArrayTemplate<SIRW65C816Held>	asOut;		//And at its end.
-	CArrayTemplate<bool>			abDone;		//Whether its end is worked out yet.
-	CArrayTemplate<int>				aiFromStart;	//Per block (and one more): where its blocks gone to from start in aiFrom.
-	CArrayTemplate<int>				aiFrom;
-	CArrayTemplate<int>				aiFill;
-	SIR816FlowLine*					psLine;
+	CIR816FlowHeld					cHeld;
 	SIR816FlowBlock*				psBlock;
-	SIRW65C816Held					asHeld[3];
-	SIRW65C816Held					asNone[3];
+	SIRHeldBlock*					psHeldBlock;
 	size							ui;
-	size							uj;
-	int								i;
-	int								iRegister;
-	int								iTo;
-	int								iFrom;
-	bool							bChanged;
 	bool							bRemoved;
-	bool							bFalse;
-	bool							bFirst;
 
 	asLines.Init(CIRW65C816Backend::GetScratch());
 	asBlocks.Init(CIRW65C816Backend::GetScratch());
@@ -1263,161 +1272,33 @@ bool CIRW65C816Backend::PeepholeFlowRegisters(CIRW65C816Code* pcCode)
 		return false;
 	}
 
-	memset(asNone, 0, sizeof(asNone));
-	IR816ForgetHeld(asNone, 0, 2);
-	asIn.Init(CIRW65C816Backend::GetScratch());
-	asOut.Init(CIRW65C816Backend::GetScratch());
-	abDone.Init(CIRW65C816Backend::GetScratch());
-	bFalse = false;
-	for (ui = 0; ui < asBlocks.NumElements(); ui++)
-	{
-		for (i = 0; i < 3; i++)
-		{
-			asIn.Add(&asNone[i]);
-			asOut.Add(&asNone[i]);
-		}
-		abDone.Add(&bFalse);
-	}
-
-	//The blocks going to each block, in block order: block ui's are aiFrom[aiFromStart[ui]] up to aiFromStart[ui + 1].
-	aiFromStart.Init(CIRW65C816Backend::GetScratch());
-	aiFrom.Init(CIRW65C816Backend::GetScratch());
-	aiFromStart.GrowToAtLeastNumElements(asBlocks.NumElements() + 1, true, 0);
+	asHeldBlocks.Init(CIRW65C816Backend::GetScratch());
 	for (ui = 0; ui < asBlocks.NumElements(); ui++)
 	{
 		psBlock = asBlocks.Get(ui);
-		for (i = 0; i < 2; i++)
-		{
-			if ((psBlock->aiNext[i] >= 0) && ((i == 0) || (psBlock->aiNext[1] != psBlock->aiNext[0])))
-			{
-				(*aiFromStart.Get(psBlock->aiNext[i] + 1))++;
-			}
-		}
+		psHeldBlock = asHeldBlocks.Add();
+		psHeldBlock->uiFirst = psBlock->uiFirst;
+		psHeldBlock->uiEnd = psBlock->uiEnd;
+		psHeldBlock->aiNext[0] = psBlock->aiNext[0];
+		psHeldBlock->aiNext[1] = psBlock->aiNext[1];
+		psHeldBlock->bEntered = psBlock->bEntered;
 	}
-	for (ui = 0; ui < asBlocks.NumElements(); ui++)
-	{
-		*aiFromStart.Get(ui + 1) += *aiFromStart.Get(ui);
-	}
-	aiFrom.GrowToAtLeastNumElements(*aiFromStart.Get(asBlocks.NumElements()), true, 0);
-	aiFill.Init(CIRW65C816Backend::GetScratch());
-	aiFill.GrowToAtLeastNumElements(asBlocks.NumElements(), true, 0);
-	for (ui = 0; ui < asBlocks.NumElements(); ui++)
-	{
-		psBlock = asBlocks.Get(ui);
-		for (i = 0; i < 2; i++)
-		{
-			if ((psBlock->aiNext[i] >= 0) && ((i == 0) || (psBlock->aiNext[1] != psBlock->aiNext[0])))
-			{
-				iTo = psBlock->aiNext[i];
-				*aiFrom.Get(*aiFromStart.Get(iTo) + *aiFill.Get(iTo)) = (int)ui;
-				(*aiFill.Get(iTo))++;
-			}
-		}
-	}
-	aiFill.Kill();
-
-	//Forward over the blocks until it settles: each starts with what all the blocks worked out so far that go to it
-	//end with (nothing, if one may be entered from outside).
-	do
-	{
-		bChanged = false;
-		for (ui = 0; ui < asBlocks.NumElements(); ui++)
-		{
-			psBlock = asBlocks.Get(ui);
-			bFirst = true;
-			if (psBlock->bEntered)
-			{
-				memcpy(asHeld, asNone, sizeof(asHeld));
-				bFirst = false;
-			}
-			for (iFrom = *aiFromStart.Get(ui); iFrom < *aiFromStart.Get(ui + 1); iFrom++)
-			{
-				uj = (size)*aiFrom.Get(iFrom);
-				if (!*abDone.Get(uj))
-				{
-					continue;
-				}
-				if (bFirst)
-				{
-					memcpy(asHeld, asOut.Get(uj * 3), sizeof(asHeld));
-					bFirst = false;
-				}
-				else
-				{
-					IR816MeetHeld(asHeld, asOut.Get(uj * 3));
-				}
-			}
-			if (bFirst)
-			{
-				memcpy(asHeld, asNone, sizeof(asHeld));
-			}
-			memcpy(asIn.Get(ui * 3), asHeld, sizeof(asHeld));
-			for (uj = psBlock->uiFirst; uj < psBlock->uiEnd; uj++)
-			{
-				psLine = asLines.Get(uj);
-				if ((uj == psBlock->uiFirst) && (psLine->iKind == IR816FL_LABEL))
-				{
-					continue;
-				}
-				IR816FlowHeld(psLine, asHeld);
-			}
-			//Once worked out, a block's end only loses what it holds (a register holds two operands at most, so knowing more
-			//at its start may leave less known at its end): the loop settles.  Dropping what is known is always safe.
-			if (*abDone.Get(ui))
-			{
-				IR816MeetHeld(asHeld, asOut.Get(ui * 3));
-			}
-			if (!*abDone.Get(ui) || !IR816SameHeld(asOut.Get(ui * 3), asHeld))
-			{
-				memcpy(asOut.Get(ui * 3), asHeld, sizeof(asHeld));
-				*abDone.Get(ui) = true;
-				bChanged = true;
-			}
-		}
-	}
-	while (bChanged);
-
-	//The loads of what the register holds.
-	abRemove.Init(CIRW65C816Backend::GetScratch());
-	for (ui = 0; ui < asLines.NumElements(); ui++)
-	{
-		abRemove.Add(&bFalse);
-	}
-	bRemoved = false;
-	for (ui = 0; ui < asBlocks.NumElements(); ui++)
-	{
-		psBlock = asBlocks.Get(ui);
-		memcpy(asHeld, asIn.Get(ui * 3), sizeof(asHeld));
-		for (uj = psBlock->uiFirst; uj < psBlock->uiEnd; uj++)
-		{
-			psLine = asLines.Get(uj);
-			if ((uj == psBlock->uiFirst) && (psLine->iKind == IR816FL_LABEL))
-			{
-				continue;
-			}
-			if (psLine->iKind == IR816FL_INSTRUCTION)
-			{
-				iRegister = (psLine->sLine.uiMnemonic == IR816M_Lda) ? 0 : (psLine->sLine.uiMnemonic == IR816M_Ldx) ? 1 : (psLine->sLine.uiMnemonic == IR816M_Ldy) ? 2 : -1;
-				if ((iRegister >= 0) && IR816Holds(asHeld, iRegister, &psLine->sLine) && !IR816ZNReadAfter(pcCode, uj))
-				{
-					*abRemove.Get(uj) = true;
-					bRemoved = true;
-					continue;
-				}
-			}
-			IR816FlowHeld(psLine, asHeld);
-		}
-	}
+	cHeld.Init(pcCode, &asLines);
+	abLoads.Init(CIRW65C816Backend::GetScratch());
+	bRemoved = IRFindHeldLoads(&cHeld, &asHeldBlocks, asLines.NumElements(), false, &abLoads, CIRW65C816Backend::GetScratch());
 	if (bRemoved)
 	{
+		abRemove.Init(CIRW65C816Backend::GetScratch());
+		for (ui = 0; ui < asLines.NumElements(); ui++)
+		{
+			abRemove.Add()[0] = *abLoads.Get(ui) != 0;
+		}
 		IR816WriteFlow(pcCode, &abRemove);
+		abRemove.Kill();
 	}
-	abRemove.Kill();
-	aiFrom.Kill();
-	aiFromStart.Kill();
-	abDone.Kill();
-	asOut.Kill();
-	asIn.Kill();
+	abLoads.Kill();
+	cHeld.Kill();
+	asHeldBlocks.Kill();
 	aiBlockOf.Kill();
 	asBlocks.Kill();
 	asLines.Kill();

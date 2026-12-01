@@ -537,6 +537,117 @@ void CIRW65C816Backend::PeepholeTransfers(CIRW65C816Code* pcCode)
 }
 
 
+//PeepholeRegisters' code as IRFindHeldLoads sees it: all one block, what A, X and Y hold forgotten at any line that
+//isn't an instruction (IR816UpdateHeld for those that are).
+class CIR816StraightHeld : public CIRHeldCode
+{
+protected:
+	CIRW65C816Code*		mpcCode;
+	CIR816HeldValues	mcValues;
+
+public:
+	void	Init(CIRW65C816Code* pcCode);
+	void	Kill(void);
+
+	int		NumRegisters(void) override;
+	int		NumSlots(void) override;
+	void	Transfer(size uiLine, bool bBlockStart, SIRHeld* psHeld) override;
+	bool	IsHeldLoad(size uiLine, bool bBlockStart, bool bReached, SIRHeld* psHeld) override;
+	bool	TransfersHeldLoads(void) override;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR816StraightHeld::Init(CIRW65C816Code* pcCode)
+{
+	mpcCode = pcCode;
+	mcValues.Init(CIRW65C816Backend::GetScratch());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR816StraightHeld::Kill(void)
+{
+	mcValues.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CIR816StraightHeld::NumRegisters(void)
+{
+	return 3;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CIR816StraightHeld::NumSlots(void)
+{
+	return IR816_HELD;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR816StraightHeld::Transfer(size uiLine, bool bBlockStart, SIRHeld* psHeld)
+{
+	SIRW65C816Line	sLine;
+
+	if (!mpcCode->Instruction(uiLine, &sLine))
+	{
+		IR816ForgetHeld(psHeld, 0, 2);
+	}
+	else if (!mpcCode->IsComment(uiLine))
+	{
+		IR816UpdateHeld(psHeld, &sLine, &mcValues);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An lda, ldx or ldy of what the register holds, when nothing reads the
+// N and Z it sets.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR816StraightHeld::IsHeldLoad(size uiLine, bool bBlockStart, bool bReached, SIRHeld* psHeld)
+{
+	SIRW65C816Line	sLine;
+	int				iRegister;
+
+	if (!mpcCode->Instruction(uiLine, &sLine) || mpcCode->IsComment(uiLine))
+	{
+		return false;
+	}
+	iRegister = (sLine.uiMnemonic == IR816M_Lda) ? 0 : (sLine.uiMnemonic == IR816M_Ldx) ? 1 : (sLine.uiMnemonic == IR816M_Ldy) ? 2 : -1;
+	return (iRegister >= 0) && IR816Holds(psHeld, iRegister, &sLine, &mcValues) && !IR816ZNReadAfter(mpcCode, uiLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A load that goes leaves what the registers hold as it was.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR816StraightHeld::TransfersHeldLoads(void)
+{
+	return false;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A load of what the register already holds (a direct page word or a
@@ -566,34 +677,27 @@ void CIRW65C816Backend::PeepholeRegisters(CChars* pszDest, size uiStart)
 //////////////////////////////////////////////////////////////////////////
 void CIRW65C816Backend::PeepholeRegisters(CIRW65C816Code* pcCode)
 {
-	CArrayTemplate<uint8>		abRemove;
-	SIRW65C816Line				sLine;
-	SIRW65C816Held				asHeld[3];
-	int							iRegister;
-	size						ui;
+	CIR816StraightHeld		cHeld;
+	CArrayIRHeldBlock		asBlocks;
+	CArrayTemplate<uint8>	abRemove;
+	SIRHeldBlock*			psBlock;
 
+	cHeld.Init(pcCode);
+	asBlocks.Init(CIRW65C816Backend::GetScratch());
 	abRemove.Init(CIRW65C816Backend::GetScratch());
-	abRemove.GrowToAtLeastNumElements(pcCode->NumLines(), true, 0);
-	IR816ForgetHeld(asHeld, 0, 2);
-	for (ui = 0; ui < pcCode->NumLines(); ui++)
+	psBlock = asBlocks.Add();
+	psBlock->uiFirst = 0;
+	psBlock->uiEnd = pcCode->NumLines();
+	psBlock->aiNext[0] = -1;
+	psBlock->aiNext[1] = -1;
+	psBlock->bEntered = true;
+	if (IRFindHeldLoads(&cHeld, &asBlocks, pcCode->NumLines(), false, &abRemove, CIRW65C816Backend::GetScratch()))
 	{
-		if (!pcCode->Instruction(ui, &sLine))
-		{
-			IR816ForgetHeld(asHeld, 0, 2);
-		}
-		else if (!pcCode->IsComment(ui))
-		{
-			iRegister = (sLine.uiMnemonic == IR816M_Lda) ? 0 : (sLine.uiMnemonic == IR816M_Ldx) ? 1 : (sLine.uiMnemonic == IR816M_Ldy) ? 2 : -1;
-			if ((iRegister >= 0) && IR816Holds(asHeld, iRegister, &sLine) && !IR816ZNReadAfter(pcCode, ui))
-			{
-				*abRemove.Get(ui) = 1;
-				continue;
-			}
-			IR816UpdateHeld(asHeld, &sLine);
-		}
+		pcCode->RemoveMarked(&abRemove);
 	}
-	pcCode->RemoveMarked(&abRemove);
 	abRemove.Kill();
+	asBlocks.Kill();
+	cHeld.Kill();
 }
 
 

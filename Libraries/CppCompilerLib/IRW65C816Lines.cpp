@@ -557,7 +557,7 @@ bool IR816ZNReadAfter(CIRW65C816Code* pcCode, size uiLine)
 // Nothing known of what registers iFirst to iLast (0 A, 1 X, 2 Y) hold.
 //
 //////////////////////////////////////////////////////////////////////////
-void IR816ForgetHeld(SIRW65C816Held* asHeld, int iFirst, int iLast)
+void IR816ForgetHeld(SIRHeld* psHeld, int iFirst, int iLast)
 {
 	int	i;
 	int	j;
@@ -566,8 +566,7 @@ void IR816ForgetHeld(SIRW65C816Held* asHeld, int iFirst, int iLast)
 	{
 		for (j = 0; j < IR816_HELD; j++)
 		{
-			asHeld[i].aszOperand[j][0] = '\0';
-			asHeld[i].aiOffset[j] = -1;
+			psHeld->aaiValues[i][j] = IR_HELD_NONE;
 		}
 	}
 }
@@ -580,19 +579,24 @@ void IR816ForgetHeld(SIRW65C816Held* asHeld, int iFirst, int iLast)
 // through a pointer or an index, which may reach the frame), of any word.
 //
 //////////////////////////////////////////////////////////////////////////
-static void IR816ForgetWritten(SIRW65C816Held* asHeld, int32 iOffset)
+static void IR816ForgetWritten(SIRHeld* psHeld, int32 iOffset, CIR816HeldValues* pcValues)
 {
-	int	i;
-	int	j;
+	int		i;
+	int		j;
+	int32	iHeld;
 
 	for (i = 0; i < 3; i++)
 	{
 		for (j = 0; j < IR816_HELD; j++)
 		{
-			if ((asHeld[i].aiOffset[j] >= 0) && ((iOffset < 0) || ((asHeld[i].aiOffset[j] >= iOffset - 1) && (asHeld[i].aiOffset[j] <= iOffset + 1))))
+			if (psHeld->aaiValues[i][j] == IR_HELD_NONE)
 			{
-				asHeld[i].aszOperand[j][0] = '\0';
-				asHeld[i].aiOffset[j] = -1;
+				continue;
+			}
+			iHeld = pcValues->Offset(psHeld->aaiValues[i][j]);
+			if ((iHeld >= 0) && ((iOffset < 0) || ((iHeld >= iOffset - 1) && (iHeld <= iOffset + 1))))
+			{
+				psHeld->aaiValues[i][j] = IR_HELD_NONE;
 			}
 		}
 	}
@@ -613,7 +617,7 @@ static bool IR816IsHeldOperand(SIRW65C816Line* psLine)
 	{
 		return true;
 	}
-	if ((psLine->uiOperand == 0) || (psLine->uiOperand >= IR816_HELD_LENGTH) || (psLine->szOperand[0] < '0') || (psLine->szOperand[0] > '9'))
+	if ((psLine->uiOperand == 0) || (psLine->uiOperand >= IR816_HELD_CONSTANT) || (psLine->szOperand[0] < '0') || (psLine->szOperand[0] > '9'))
 	{
 		return false;
 	}
@@ -633,14 +637,19 @@ static bool IR816IsHeldOperand(SIRW65C816Line* psLine)
 // Whether register iRegister holds the instruction's operand.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IR816Holds(SIRW65C816Held* asHeld, int iRegister, SIRW65C816Line* psLine)
+bool IR816Holds(SIRHeld* psHeld, int iRegister, SIRW65C816Line* psLine, CIR816HeldValues* pcValues)
 {
-	int	j;
+	int		j;
+	int32	iValue;
 
+	iValue = pcValues->Find(psLine);
+	if (iValue == IR_HELD_NONE)
+	{
+		return false;
+	}
 	for (j = 0; j < IR816_HELD; j++)
 	{
-		if ((asHeld[iRegister].aszOperand[j][0] != '\0') && (StrLen(asHeld[iRegister].aszOperand[j]) == psLine->uiOperand) &&
-			(strncmp(asHeld[iRegister].aszOperand[j], psLine->szOperand, psLine->uiOperand) == 0))
+		if (psHeld->aaiValues[iRegister][j] == iValue)
 		{
 			return true;
 		}
@@ -656,25 +665,35 @@ bool IR816Holds(SIRW65C816Held* asHeld, int iRegister, SIRW65C816Line* psLine)
 // is known after a load of anything but a direct page word or a constant.
 //
 //////////////////////////////////////////////////////////////////////////
-static void IR816Hold(SIRW65C816Held* asHeld, int iRegister, SIRW65C816Line* psLine, bool bAlso)
+static void IR816Hold(SIRHeld* psHeld, int iRegister, SIRW65C816Line* psLine, bool bAlso, CIR816HeldValues* pcValues)
 {
-	SIRW65C816Held*	psHeld;
-
-	psHeld = &asHeld[iRegister];
 	if (!bAlso)
 	{
-		IR816ForgetHeld(asHeld, iRegister, iRegister);
+		IR816ForgetHeld(psHeld, iRegister, iRegister);
 	}
-	if (!IR816IsHeldOperand(psLine) || IR816Holds(asHeld, iRegister, psLine))
+	if (!IR816IsHeldOperand(psLine) || IR816Holds(psHeld, iRegister, psLine, pcValues))
 	{
 		return;
 	}
 	//The operand first, what it held second (the oldest is forgotten).
-	memcpy(psHeld->aszOperand[1], psHeld->aszOperand[0], IR816_HELD_LENGTH);
-	psHeld->aiOffset[1] = psHeld->aiOffset[0];
-	memcpy(psHeld->aszOperand[0], psLine->szOperand, psLine->uiOperand);
-	psHeld->aszOperand[0][psLine->uiOperand] = '\0';
-	psHeld->aiOffset[0] = psLine->bDirect ? psLine->iOffset : -1;
+	psHeld->aaiValues[iRegister][1] = psHeld->aaiValues[iRegister][0];
+	psHeld->aaiValues[iRegister][0] = pcValues->Add(psLine);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Register iTo holds what register iFrom holds (a transfer).
+//
+//////////////////////////////////////////////////////////////////////////
+static void IR816CopyHeld(SIRHeld* psHeld, int iTo, int iFrom)
+{
+	int	j;
+
+	for (j = 0; j < IR816_HELD; j++)
+	{
+		psHeld->aaiValues[iTo][j] = psHeld->aaiValues[iFrom][j];
+	}
 }
 
 
@@ -683,31 +702,31 @@ static void IR816Hold(SIRW65C816Held* asHeld, int iRegister, SIRW65C816Line* psL
 // What A, X and Y hold after the instruction (PeepholeRegisters).
 //
 //////////////////////////////////////////////////////////////////////////
-void IR816UpdateHeld(SIRW65C816Held* asHeld, SIRW65C816Line* psLine)
+void IR816UpdateHeld(SIRHeld* psHeld, SIRW65C816Line* psLine, CIR816HeldValues* pcValues)
 {
 	bool	bOfA;
 
 	switch (psLine->uiMnemonic)
 	{
-	case IR816M_Lda:	IR816Hold(asHeld, 0, psLine, false);	return;
-	case IR816M_Ldx:	IR816Hold(asHeld, 1, psLine, false);	return;
-	case IR816M_Ldy:	IR816Hold(asHeld, 2, psLine, false);	return;
+	case IR816M_Lda:	IR816Hold(psHeld, 0, psLine, false, pcValues);	return;
+	case IR816M_Ldx:	IR816Hold(psHeld, 1, psLine, false, pcValues);	return;
+	case IR816M_Ldy:	IR816Hold(psHeld, 2, psLine, false, pcValues);	return;
 	case IR816M_Sta:
 	case IR816M_Stx:
 	case IR816M_Sty:
 	case IR816M_Stz:
-		IR816ForgetWritten(asHeld, psLine->bDirect ? psLine->iOffset : -1);
+		IR816ForgetWritten(psHeld, psLine->bDirect ? psLine->iOffset : -1, pcValues);
 		if (psLine->bDirect && (psLine->uiMnemonic != IR816M_Stz))
 		{
-			IR816Hold(asHeld, (psLine->uiMnemonic == IR816M_Sta) ? 0 : (psLine->uiMnemonic == IR816M_Stx) ? 1 : 2, psLine, true);
+			IR816Hold(psHeld, (psLine->uiMnemonic == IR816M_Sta) ? 0 : (psLine->uiMnemonic == IR816M_Stx) ? 1 : 2, psLine, true, pcValues);
 		}
 		return;
-	case IR816M_Tax:	asHeld[1] = asHeld[0];	return;
-	case IR816M_Tay:	asHeld[2] = asHeld[0];	return;
-	case IR816M_Txa:	asHeld[0] = asHeld[1];	return;
-	case IR816M_Tya:	asHeld[0] = asHeld[2];	return;
-	case IR816M_Txy:	asHeld[2] = asHeld[1];	return;
-	case IR816M_Tyx:	asHeld[1] = asHeld[2];	return;
+	case IR816M_Tax:	IR816CopyHeld(psHeld, 1, 0);	return;
+	case IR816M_Tay:	IR816CopyHeld(psHeld, 2, 0);	return;
+	case IR816M_Txa:	IR816CopyHeld(psHeld, 0, 1);	return;
+	case IR816M_Tya:	IR816CopyHeld(psHeld, 0, 2);	return;
+	case IR816M_Txy:	IR816CopyHeld(psHeld, 2, 1);	return;
+	case IR816M_Tyx:	IR816CopyHeld(psHeld, 1, 2);	return;
 	case IR816M_Inc:
 	case IR816M_Dec:
 	case IR816M_Asl:
@@ -719,23 +738,23 @@ void IR816UpdateHeld(SIRW65C816Held* asHeld, SIRW65C816Line* psLine)
 		bOfA = (psLine->uiOperand == 0) || ((psLine->uiOperand == 1) && (psLine->szOperand[0] == 'A'));
 		if (bOfA)
 		{
-			IR816ForgetHeld(asHeld, 0, 0);
+			IR816ForgetHeld(psHeld, 0, 0);
 		}
 		else
 		{
-			IR816ForgetWritten(asHeld, psLine->bDirect ? psLine->iOffset : -1);
+			IR816ForgetWritten(psHeld, psLine->bDirect ? psLine->iOffset : -1, pcValues);
 		}
 		return;
 	case IR816M_Inx:
 	case IR816M_Dex:
 	case IR816M_Plx:
 	case IR816M_Tsx:
-		IR816ForgetHeld(asHeld, 1, 1);
+		IR816ForgetHeld(psHeld, 1, 1);
 		return;
 	case IR816M_Iny:
 	case IR816M_Dey:
 	case IR816M_Ply:
-		IR816ForgetHeld(asHeld, 2, 2);
+		IR816ForgetHeld(psHeld, 2, 2);
 		return;
 	case IR816M_Bcc:
 	case IR816M_Bcs:
@@ -773,11 +792,79 @@ void IR816UpdateHeld(SIRW65C816Held* asHeld, SIRW65C816Line* psLine)
 	case IR816M_Xba:
 	case IR816M_Tsc:
 	case IR816M_Tdc:
-		IR816ForgetHeld(asHeld, 0, 0);
+		IR816ForgetHeld(psHeld, 0, 0);
 		return;
 	default:
 		//Calls, jumps, returns, width and mode changes, moves and D or the stack changing: nothing is known after.
-		IR816ForgetHeld(asHeld, 0, 2);
+		IR816ForgetHeld(psHeld, 0, 2);
 		return;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR816HeldValues::Init(CMallocator* pcMalloc)
+{
+	mmNumbers.Init(pcMalloc);
+	maiOffsets.Init(pcMalloc);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR816HeldValues::Kill(void)
+{
+	maiOffsets.Kill();
+	mmNumbers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instruction's operand's number, given it the first time.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIR816HeldValues::Add(SIRW65C816Line* psLine)
+{
+	int32*	piNumber;
+	bool	bAdded;
+
+	piNumber = mmNumbers.FindOrAdd(psLine->szOperand, psLine->uiOperand, &bAdded);
+	if (bAdded)
+	{
+		*piNumber = (int32)maiOffsets.NumElements();
+		maiOffsets.Add()[0] = psLine->bDirect ? psLine->iOffset : -1;
+	}
+	return *piNumber;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instruction's operand's number, IR_HELD_NONE if no register has
+// held it.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIR816HeldValues::Find(SIRW65C816Line* psLine)
+{
+	int32*	piNumber;
+
+	piNumber = mmNumbers.Get(psLine->szOperand, psLine->uiOperand);
+	return piNumber ? *piNumber : IR_HELD_NONE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A held operand's direct page offset, -1 for a constant.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CIR816HeldValues::Offset(int32 iValue)
+{
+	return *maiOffsets.Get((size)iValue);
 }

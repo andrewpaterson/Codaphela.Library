@@ -20,7 +20,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __IR816_BACKEND_INTERNAL_H__
 #define __IR816_BACKEND_INTERNAL_H__
+#include "BaseLib/HashMapString.h"
 #include "IRW65C816Backend.h"
+#include "IRHeldValues.h"
 
 
 //What the W65C816 back end's files (IRW65C816Backend.cpp and the others IR816*.cpp) share: definitions, the
@@ -204,16 +206,27 @@ struct SIRW65C816Line
 };
 
 
-//What a register holds (PeepholeRegisters): up to IR816_HELD direct page words ([D + n], aiOffset n) or constants
-//(aiOffset -1), each "" when not known.  A register stored to a word holds both the word and what it held.
+//What A, X and Y hold (PeepholeRegisters, PeepholeFlowRegisters, as SIRHeld: registers 0, 1 and 2): up to
+//IR816_HELD direct page words ([D + n]) or constants each, by their numbers in a CIR816HeldValues.  A register
+//stored to a word holds both the word and what it held.
 #define IR816_HELD			2
-#define IR816_HELD_LENGTH	32
+#define IR816_HELD_CONSTANT	32		//A constant held is shorter than this.
 
 
-struct SIRW65C816Held
+//The operands registers are known to hold in one function's code, numbered for SIRHeld as they are first held, and
+//each one's direct page offset (n of [D + n], -1 for a constant).
+class CIR816HeldValues
 {
-	char	aszOperand[IR816_HELD][IR816_HELD_LENGTH];
-	int32	aiOffset[IR816_HELD];
+protected:
+	CHashMapString<int32>	mmNumbers;
+	CArrayTemplate<int32>	maiOffsets;
+
+public:
+	void	Init(CMallocator* pcMalloc);
+	void	Kill(void);
+	int32	Add(SIRW65C816Line* psLine);
+	int32	Find(SIRW65C816Line* psLine);
+	int32	Offset(int32 iValue);
 };
 
 
@@ -258,9 +271,9 @@ bool		IR816OperandHas(SIRW65C816Line* psLine, const char* szText);
 bool		IR816OperandsHave(const char* szText, size uiLength, const char* szFind);
 bool		IR816IsDecimal(const char* szOperand);
 bool		IR816ZNReadAfter(CIRW65C816Code* pcCode, size uiLine);
-void		IR816ForgetHeld(SIRW65C816Held* asHeld, int iFirst, int iLast);
-bool		IR816Holds(SIRW65C816Held* asHeld, int iRegister, SIRW65C816Line* psLine);
-void		IR816UpdateHeld(SIRW65C816Held* asHeld, SIRW65C816Line* psLine);
+void		IR816ForgetHeld(SIRHeld* psHeld, int iFirst, int iLast);
+bool		IR816Holds(SIRHeld* psHeld, int iRegister, SIRW65C816Line* psLine, CIR816HeldValues* pcValues);
+void		IR816UpdateHeld(SIRHeld* psHeld, SIRW65C816Line* psLine, CIR816HeldValues* pcValues);
 
 //IRW65C816DeadStores.cpp: stores nothing reads, and what the code reads of the frame.
 bool		IR816MentionsNear(const char* szOperand, size uiOperand, int32 iOffset);
