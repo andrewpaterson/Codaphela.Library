@@ -464,8 +464,8 @@ void TestMeshUnwrapOnPages(void)
 	Ptr<CMeshUnwrap>	pFree;
 	Ptr<CMeshUnwrap>	pPaged;
 	Ptr<CMesh>			pMesh;
-	int					iFreeArea;
-	int					iPagedArea;
+	int32				iFreeArea;
+	int32				iPagedArea;
 
 	pFree = TestMeshUnwrapPagesOf(false, pMesh);
 	AssertUnwrapped(&pMesh, &pFree);
@@ -473,8 +473,8 @@ void TestMeshUnwrapOnPages(void)
 	AssertUnwrapped(&pMesh, &pPaged);
 	AssertInt(pFree->miNumCharts, pPaged->miNumCharts);
 
-	iFreeArea = pFree->miLayoutWidth * pFree->miLayoutHeight;
-	iPagedArea = pPaged->miLayoutWidth * pPaged->miLayoutHeight;
+	iFreeArea = (int32)pFree->miLayoutWidth * pFree->miLayoutHeight;
+	iPagedArea = (int32)pPaged->miLayoutWidth * pPaged->miLayoutHeight;
 	AssertTrue(pPaged->NumChartsOnPages() >= pFree->NumChartsOnPages() * 2);
 	AssertTrue(pPaged->NumChartsOnPages() * 2 >= pPaged->miNumCharts);
 	AssertTrue(iPagedArea * 10 <= iFreeArea * 11);

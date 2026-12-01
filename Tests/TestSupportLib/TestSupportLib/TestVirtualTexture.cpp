@@ -110,7 +110,7 @@ void TestVirtualTextureLayout(void)
 	AssertTrue(pTexture->miPages > 0);
 	AssertInt(0, pTexture->miPages & (pTexture->miPages - 1));
 	AssertInt(1, pTexture->NumPages(pTexture->miLevels - 1));
-	AssertInt(pTexture->miPages, 1 << (pTexture->miLevels - 1));
+	AssertInt(pTexture->miPages, (int32)1 << (pTexture->miLevels - 1));
 	for (i = 0; i < 3; i++)
 	{
 		pTexture->GetPlace(i, &asPlaces[i]);
