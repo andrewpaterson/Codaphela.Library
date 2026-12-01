@@ -1093,6 +1093,19 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          about 1 s of a 58 s compile, and the compile's time is only watched.  PeepholeBranches is 37% fewer
          instructions than at 11-0 and about 4% of a serial compile; what is left is spread (decoding a line,
          about 60 instructions, many times).
+         The machine passes' order (2026-12-01): each list runs once a function, so a bound for any order is the
+         whole list run twice (bin/g5b against k6, every suite on both processors): preferring speed -0.008% to
+         -0.071% cycles and -0.020% to -0.075% bytes, preferring size -0.023% to -0.186% cycles and -0.011% to
+         -0.075% bytes, for about twice the machine passes' time.  All under the stop rule (0.2%, 65c64.md), so
+         the order is left as it is and no list runs twice.  Each processor's passes on the other: the 65C64 has
+         no dead store pass, but dead stores to its pseudo registers were measured (1.8M of 3G instructions,
+         65c64.md's "Measured and not built") and aren't tried again.
+         The suites are measured 64 bit from here (k6, 2026-12-01; build/consol's trial.sh and wholetrial.sh
+         build with BASELIB_64): the 32 bit ones ran out of address space compiling on this machine's 24 cores
+         (TestStandardLib65 on the W65C816 peaks at 4.8 GB 64 bit; the first try of the bound above died in
+         CCPPSyntaxMemory::Create with HEAD's 32 bit build already at 2.8 GB; serially it needs 0.5 GB).  k6 has
+         k5's every cycle and byte.  A scratch pad allocation that fails returns NULL and the parser's callers
+         don't look (a crash, not an out of memory message); left, as the code nowhere expects malloc to fail.
   Stage 11 ends when the user says it does.
 
 Questions (2026-11-29), for the user, one at a time:
