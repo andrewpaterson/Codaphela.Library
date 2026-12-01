@@ -47,6 +47,12 @@ enum ECPPSymbolKind
 };
 
 
+//Whether a symbol of the kind is a class (or a class template), or a function (or a function template): what the
+//IDE and its index ask most of a kind.
+inline bool IsCPPClassKind(int iKind) { return (iKind == CPPSK_Class) || (iKind == CPPSK_ClassTemplate); }
+inline bool IsCPPFunctionKind(int iKind) { return (iKind == CPPSK_Function) || (iKind == CPPSK_FunctionTemplate); }
+
+
 class CCPPScope;
 class CCPPSyntax;
 class CCPPSyntaxDeclSpecifiers;
