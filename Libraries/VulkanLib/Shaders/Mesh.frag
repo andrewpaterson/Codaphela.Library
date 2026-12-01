@@ -1,9 +1,9 @@
 #version 450
-//A pixel of its triangle's colour and its texture's times its shade, as CRasteriser draws one with no texture.  A transparent
+//A pixel of its triangle's colour and its texture's times its shade, each channel its own, as CRasteriser draws one.  A transparent
 //triangle's alpha, times its texture's, blends it.  An untextured triangle's texture is white.
 
 layout(location = 0) in vec4	inColour;
-layout(location = 1) in float	inShade;
+layout(location = 1) in vec3	inShade;
 layout(location = 2) in vec2	inUV;
 
 layout(set = 1, binding = 0) uniform sampler2D	sTexture;

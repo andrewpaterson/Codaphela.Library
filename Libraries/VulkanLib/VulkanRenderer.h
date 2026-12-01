@@ -72,9 +72,10 @@ struct SVulkanTexture
 struct SVulkanFrameData
 {
 	float32	afViewProjection[16];
-	float32	afLights[4];								//Ambient, and how many lights far away and points there are.
-	float32	aafDirectional[VULKAN_MAX_DIRECTIONAL_LIGHTS][4];	//Towards each, and its amount.
-	float32	aafPoint[VULKAN_MAX_POINT_LIGHTS][8];		//Where each is and its amount, where it starts to fall off, its reach and decay.
+	float32	afAmbient[4];								//The ambient amount of red, green and blue.
+	float32	afLights[4];								//Nothing, and how many lights far away and points there are.
+	float32	aafDirectional[VULKAN_MAX_DIRECTIONAL_LIGHTS][8];	//Towards each, then its amount of red, green and blue.
+	float32	aafPoint[VULKAN_MAX_POINT_LIGHTS][12];		//Where each is and its brightest amount, where it starts to fall off, its reach and decay, then its amount of red, green and blue.
 };
 
 

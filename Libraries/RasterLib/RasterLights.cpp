@@ -30,6 +30,53 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void SRasterShade::Init(int32 iGrey)
+{
+	r = iGrey;
+	g = iGrey;
+	b = iGrey;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SRasterShade::Init(int32 iRed, int32 iGreen, int32 iBlue)
+{
+	r = iRed;
+	g = iGreen;
+	b = iBlue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool SRasterShade::IsGrey(void) const
+{
+	return (r == g) && (g == b);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int32 SRasterShade::Largest(void) const
+{
+	int32	iLargest;
+
+	iLargest = (r > g) ? r : g;
+	return (b > iLargest) ? b : iLargest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CRasterLights::Init(void)
 {
 	masDirectional.Init();
@@ -48,7 +95,7 @@ void CRasterLights::Default(void)
 	SRasterUnitVec3	sTowards;
 
 	Clear();
-	miAmbient = RASTER_DEFAULT_AMBIENT;
+	msAmbient.Init(RASTER_DEFAULT_AMBIENT);
 	sTowards.Init(SRasterUnit::FromRaw(4096), SRasterUnit::FromRaw(6144), SRasterUnit::FromRaw(14336));
 	AddDirectional(&sTowards, RASTER_DEFAULT_DIFFUSE, true);
 }
@@ -71,7 +118,7 @@ void CRasterLights::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasterLights::Clear(void)
 {
-	miAmbient = 0;
+	msAmbient.Init(0);
 	masDirectional.ReInit();
 	masPoint.ReInit();
 }
@@ -83,7 +130,17 @@ void CRasterLights::Clear(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasterLights::SetAmbient(int32 iAmount)
 {
-	miAmbient = iAmount;
+	msAmbient.Init(iAmount);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterLights::SetAmbient(SRasterShade* psAmount)
+{
+	msAmbient = *psAmount;
 }
 
 
@@ -93,6 +150,19 @@ void CRasterLights::SetAmbient(int32 iAmount)
 //////////////////////////////////////////////////////////////////////////
 bool CRasterLights::AddDirectional(SRasterUnitVec3* psTowards, int32 iAmount, bool bOnScreen)
 {
+	SRasterShade	sAmount;
+
+	sAmount.Init(iAmount);
+	return AddDirectional(psTowards, &sAmount, bOnScreen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasterLights::AddDirectional(SRasterUnitVec3* psTowards, SRasterShade* psAmount, bool bOnScreen)
+{
 	SRasterDirectionalLight*	psLight;
 
 	if (masDirectional.NumElements() >= RASTER_MAX_DIRECTIONAL_LIGHTS)
@@ -101,7 +171,7 @@ bool CRasterLights::AddDirectional(SRasterUnitVec3* psTowards, int32 iAmount, bo
 	}
 	psLight = masDirectional.Add();
 	psLight->sTowards = *psTowards;
-	psLight->iAmount = iAmount;
+	psLight->sAmount = *psAmount;
 	psLight->bOnScreen = bOnScreen;
 	return true;
 }
@@ -155,19 +225,68 @@ static int64 RasterReach(int32 iAmount, ERasterLightDecay eDecay, int32 iStart, 
 //////////////////////////////////////////////////////////////////////////
 bool CRasterLights::AddPoint(SInt32Vec3* psPosition, int32 iAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange)
 {
+	SRasterShade	sAmount;
+
+	sAmount.Init(iAmount);
+	return AddPoint(psPosition, &sAmount, eDecay, iStart, iRange);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its reach is its brightest channel's: the others add less than a shade
+// sooner, and add nothing past it anyway.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasterLights::AddPoint(SInt32Vec3* psPosition, SRasterShade* psAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange)
+{
 	SRasterPointLight*	psLight;
+	int32				iAmount;
 
 	if (masPoint.NumElements() >= RASTER_MAX_POINT_LIGHTS)
 	{
 		return false;
 	}
+	iAmount = psAmount->Largest();
 	psLight = masPoint.Add();
 	psLight->sPosition = *psPosition;
+	psLight->sAmount = *psAmount;
 	psLight->iAmount = iAmount;
 	psLight->iStart = (iStart < 1) ? 1 : iStart;
 	psLight->eDecay = eDecay;
 	psLight->iReach = (int32)RasterReach(iAmount, eDecay, iStart, iRange);
 	psLight->uiReachSquared = (uint64)psLight->iReach * (uint64)psLight->iReach;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every light is grey, so that every vertex's shade is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasterLights::IsGrey(void)
+{
+	size	i;
+
+	if (!msAmbient.IsGrey())
+	{
+		return false;
+	}
+	for (i = 0; i < masDirectional.NumElements(); i++)
+	{
+		if (!masDirectional.Get(i)->sAmount.IsGrey())
+		{
+			return false;
+		}
+	}
+	for (i = 0; i < masPoint.NumElements(); i++)
+	{
+		if (!masPoint.Get(i)->sAmount.IsGrey())
+		{
+			return false;
+		}
+	}
 	return true;
 }
 
@@ -207,43 +326,15 @@ uint32 RasterSquareRoot(uint64 uiValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What a point light adds to the shade at psPosition, with psNormal the
-// normal there (raw SRasterUnits), both in the space the instances are put
-// in.  Nothing from its reach on.
+// What one channel of a point light adds, iFacing being how much it faces
+// the light (the normal's dot with the way to it over the distance).
 //
 //////////////////////////////////////////////////////////////////////////
-int32 RasterPointShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32Vec3* psPosition)
+static int32 RasterPointChannel(SRasterPointLight* psLight, int64 iFacing, int64 iLength, int32 iAmount)
 {
-	int64	iX;
-	int64	iY;
-	int64	iZ;
-	int64	iReach;
-	int64	iDot;
-	int64	iLength;
 	int64	iShade;
-	uint64	uiSquared;
 
-	iReach = psLight->iReach;
-	iX = (int64)psLight->sPosition.x - psPosition->x;
-	iY = (int64)psLight->sPosition.y - psPosition->y;
-	iZ = (int64)psLight->sPosition.z - psPosition->z;
-	if ((iX >= iReach) || (iX <= -iReach) || (iY >= iReach) || (iY <= -iReach) || (iZ >= iReach) || (iZ <= -iReach))
-	{
-		return 0;
-	}
-	uiSquared = (uint64)(iX * iX) + (uint64)(iY * iY) + (uint64)(iZ * iZ);
-	if (uiSquared >= psLight->uiReachSquared)
-	{
-		return 0;
-	}
-
-	iDot = psNormal->x * iX + psNormal->y * iY + psNormal->z * iZ;
-	if (iDot <= 0)
-	{
-		return 0;
-	}
-	iLength = RasterSquareRoot(uiSquared);
-	iShade = ((iDot / iLength) * psLight->iAmount) >> SRasterUnit::Bits;
+	iShade = (iFacing * iAmount) >> SRasterUnit::Bits;
 	if (iLength > psLight->iStart)
 	{
 		if (psLight->eDecay == RLD_Linear)
@@ -259,3 +350,58 @@ int32 RasterPointShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32V
 	return (int32)iShade;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds what a point light adds to the shade at psPosition to psShade, with
+// psNormal the normal there (raw SRasterUnits), both in the space the
+// instances are put in.  Nothing from its reach on.  Each channel is worked
+// out as a grey light's one shade is, so a grey light adds the same to each.
+//
+//////////////////////////////////////////////////////////////////////////
+void RasterPointShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32Vec3* psPosition, SRasterShade* psShade)
+{
+	int64	iX;
+	int64	iY;
+	int64	iZ;
+	int64	iReach;
+	int64	iDot;
+	int64	iLength;
+	int64	iFacing;
+	uint64	uiSquared;
+
+	iReach = psLight->iReach;
+	iX = (int64)psLight->sPosition.x - psPosition->x;
+	iY = (int64)psLight->sPosition.y - psPosition->y;
+	iZ = (int64)psLight->sPosition.z - psPosition->z;
+	if ((iX >= iReach) || (iX <= -iReach) || (iY >= iReach) || (iY <= -iReach) || (iZ >= iReach) || (iZ <= -iReach))
+	{
+		return;
+	}
+	uiSquared = (uint64)(iX * iX) + (uint64)(iY * iY) + (uint64)(iZ * iZ);
+	if (uiSquared >= psLight->uiReachSquared)
+	{
+		return;
+	}
+
+	iDot = psNormal->x * iX + psNormal->y * iY + psNormal->z * iZ;
+	if (iDot <= 0)
+	{
+		return;
+	}
+	iLength = RasterSquareRoot(uiSquared);
+	iFacing = iDot / iLength;
+	if (psLight->sAmount.IsGrey())
+	{
+		iFacing = RasterPointChannel(psLight, iFacing, iLength, psLight->sAmount.r);
+		psShade->r += (int32)iFacing;
+		psShade->g += (int32)iFacing;
+		psShade->b += (int32)iFacing;
+	}
+	else
+	{
+		psShade->r += RasterPointChannel(psLight, iFacing, iLength, psLight->sAmount.r);
+		psShade->g += RasterPointChannel(psLight, iFacing, iLength, psLight->sAmount.g);
+		psShade->b += RasterPointChannel(psLight, iFacing, iLength, psLight->sAmount.b);
+	}
+}

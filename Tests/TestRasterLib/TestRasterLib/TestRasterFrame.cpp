@@ -503,7 +503,7 @@ void TestRasterFrameLights(void)
 
 	pcLights->Clear();
 	pFrame->Extract(&cRasteriser, 64);
-	AssertInt(64, pcLights->miAmbient);
+	AssertInt(64, pcLights->msAmbient.r);
 	AssertSize(1, pcLights->masDirectional.NumElements());
 	AssertTrue(pcLights->masDirectional.Get(0)->bOnScreen);
 
@@ -540,10 +540,10 @@ void TestRasterFrameLights(void)
 	pScene->mapLights.Add(pLight);
 
 	pFrame->Extract(&cRasteriser, 64);
-	AssertInt(128, pcLights->miAmbient);
+	AssertInt(128, pcLights->msAmbient.r);
 	AssertSize(1, pcLights->masDirectional.NumElements());
 	AssertFalse(pcLights->masDirectional.Get(0)->bOnScreen);
-	AssertInt(128, pcLights->masDirectional.Get(0)->iAmount);
+	AssertInt(128, pcLights->masDirectional.Get(0)->sAmount.r);
 	AssertInt(0, pcLights->masDirectional.Get(0)->sTowards.x.miRaw);
 	AssertInt(-(1 << SRasterUnit::Bits), pcLights->masDirectional.Get(0)->sTowards.y.miRaw);
 	AssertSize(1, pcLights->masPoint.NumElements());

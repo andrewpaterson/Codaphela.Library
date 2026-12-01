@@ -38,6 +38,21 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 #define RASTER_MAX_REACH				(1 << 30)
 
 
+//An amount of light in each of red, green and blue, each 0 .. RASTER_MAX_SHADE for a light (what lights add up to can be
+//more, and is clamped).  A grey one has the same in each.
+struct SRasterShade
+{
+	int32	r;
+	int32	g;
+	int32	b;
+
+	void	Init(int32 iGrey);
+	void	Init(int32 iRed, int32 iGreen, int32 iBlue);
+	bool	IsGrey(void) const;
+	int32	Largest(void) const;
+};
+
+
 //How a point light falls off past where it starts to: not at all, as the distance, or as its square.
 enum ERasterLightDecay
 {
@@ -52,17 +67,18 @@ enum ERasterLightDecay
 struct SRasterDirectionalLight
 {
 	SRasterUnitVec3	sTowards;
-	int32			iAmount;  //Of RASTER_MAX_SHADE.
+	SRasterShade	sAmount;  //Of RASTER_MAX_SHADE.
 	bool			bOnScreen;
 };
 
 
 //A light somewhere in the space the instances are put in, shining every way.  Past iStart its amount falls off as eDecay says,
-//and from iReach on what it adds is less than a shade, so it adds nothing.  uiReachSquared is that squared, which is what's
-//compared.
+//and from iReach on what it adds is less than a shade, so it adds nothing (worked out from iAmount, its brightest channel's).
+//uiReachSquared is that squared, which is what's compared.
 struct SRasterPointLight
 {
 	SInt32Vec3			sPosition;
+	SRasterShade		sAmount;
 	int32				iAmount;
 	int32				iStart;
 	ERasterLightDecay	eDecay;
@@ -75,16 +91,16 @@ typedef CArrayTemplate<SRasterDirectionalLight>	CArrayRasterDirectionalLight;
 typedef CArrayTemplate<SRasterPointLight>		CArrayRasterPointLight;
 
 
-//What CRasteriser shades with: an ambient amount, lights far away and point lights, all grey.  Their amounts add up.  Init
-//and Default give the light it has always had: 64 ambient and 192 from over the viewer's shoulder.  Clear leaves no light at
-//all.
+//What CRasteriser shades with: an ambient amount, lights far away and point lights, each an amount of red, green and blue
+//(the functions taking one amount give grey).  Their amounts add up, each channel on its own.  Init and Default give the
+//light it has always had: 64 ambient and 192 from over the viewer's shoulder, grey.  Clear leaves no light at all.
 //
 //A point light's range, if it has one, is as far as it reaches.  A light with more than RASTER_MAX_ lights of its kind isn't
 //added, and Add returns false.
 class CRasterLights
 {
 public:
-	int32							miAmbient;
+	SRasterShade					msAmbient;
 	CArrayRasterDirectionalLight	masDirectional;
 	CArrayRasterPointLight			masPoint;
 
@@ -94,13 +110,17 @@ public:
 	void	Default(void);
 	void	Clear(void);
 	void	SetAmbient(int32 iAmount);
+	void	SetAmbient(SRasterShade* psAmount);
 	bool	AddDirectional(SRasterUnitVec3* psTowards, int32 iAmount, bool bOnScreen);
+	bool	AddDirectional(SRasterUnitVec3* psTowards, SRasterShade* psAmount, bool bOnScreen);
 	bool	AddPoint(SInt32Vec3* psPosition, int32 iAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange);
+	bool	AddPoint(SInt32Vec3* psPosition, SRasterShade* psAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange);
+	bool	IsGrey(void);
 };
 
 
 uint32	RasterSquareRoot(uint64 uiValue);
-int32	RasterPointShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32Vec3* psPosition);
+void	RasterPointShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32Vec3* psPosition, SRasterShade* psShade);
 
 
 #endif // __RASTER_LIGHTS_H__

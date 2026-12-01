@@ -37,7 +37,8 @@ void TestRasterLightsReach(void)
 
 	cLights.Init();
 	cLights.Clear();
-	AssertInt(0, cLights.miAmbient);
+	AssertInt(0, cLights.msAmbient.r);
+	AssertTrue(cLights.msAmbient.IsGrey());
 	AssertSize(0, cLights.masDirectional.NumElements());
 
 	sPosition.Init(0, 0, 0);
@@ -55,6 +56,22 @@ void TestRasterLightsReach(void)
 	AssertInt(0, cLights.masPoint.Get(5)->iReach);
 	AssertTrue(1001ULL * 1001ULL == cLights.masPoint.Get(0)->uiReachSquared);
 	cLights.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a grey point light adds, which it adds the same of to each channel.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 TestRasterLightsGreyShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32Vec3* psPosition)
+{
+	SRasterShade	sShade;
+
+	sShade.Init(0);
+	RasterPointShade(psLight, psNormal, psPosition, &sShade);
+	AssertTrue(sShade.IsGrey());
+	return sShade.r;
 }
 
 
@@ -82,30 +99,30 @@ void TestRasterLightsPointShade(void)
 	sAway.Init(0, 0, 1 << SRasterUnit::Bits);
 
 	sPosition.Init(0, 0, 5);
-	AssertInt(100, RasterPointShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
-	AssertInt(0, RasterPointShade(cLights.masPoint.Get(0), &sAway, &sPosition));
+	AssertInt(100, TestRasterLightsGreyShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
+	AssertInt(0, TestRasterLightsGreyShade(cLights.masPoint.Get(0), &sAway, &sPosition));
 	sPosition.Init(0, 0, 40);
-	AssertInt(25, RasterPointShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
-	AssertInt(6, RasterPointShade(cLights.masPoint.Get(1), &sTowards, &sPosition));
+	AssertInt(25, TestRasterLightsGreyShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
+	AssertInt(6, TestRasterLightsGreyShade(cLights.masPoint.Get(1), &sTowards, &sPosition));
 	sPosition.Init(0, 0, 1000);
-	AssertInt(1, RasterPointShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
+	AssertInt(1, TestRasterLightsGreyShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
 	sPosition.Init(0, 0, 1001);
-	AssertInt(0, RasterPointShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
+	AssertInt(0, TestRasterLightsGreyShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
 	sPosition.Init(0, 0, 110);
-	AssertInt(0, RasterPointShade(cLights.masPoint.Get(1), &sTowards, &sPosition));
+	AssertInt(0, TestRasterLightsGreyShade(cLights.masPoint.Get(1), &sTowards, &sPosition));
 	sPosition.Init(0, 0, -(1 << 30));
-	AssertInt(0, RasterPointShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
+	AssertInt(0, TestRasterLightsGreyShade(cLights.masPoint.Get(0), &sTowards, &sPosition));
 	cLights.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A white square facing the eye, its middle pixel's shade, through the mesh
-// and through an instance, which must agree.
+// A white square facing the eye, its middle pixel, through the mesh and
+// through an instance, which must agree.
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 TestRasterLightsShade(CRasteriser* pcRasteriser, int32 iOffsetZ)
+static uint32 TestRasterLightsPixel(CRasteriser* pcRasteriser, int32 iOffsetZ)
 {
 	Ptr<CRasterMesh>	pRaster;
 	SRasterVertex*		psVertex;
@@ -157,7 +174,23 @@ static int32 TestRasterLightsShade(CRasteriser* pcRasteriser, int32 iOffsetZ)
 
 	cTarget.Kill();
 	free(puiPixels);
-	return (int32)(uiMesh & 0xFF);
+	return uiMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Its red, which is every channel's with grey light.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 TestRasterLightsShade(CRasteriser* pcRasteriser, int32 iOffsetZ)
+{
+	uint32	uiPixel;
+
+	uiPixel = TestRasterLightsPixel(pcRasteriser, iOffsetZ);
+	AssertInt((int32)(uiPixel & 0xFF), (int32)((uiPixel >> 8) & 0xFF));
+	AssertInt((int32)(uiPixel & 0xFF), (int32)((uiPixel >> 16) & 0xFF));
+	return (int32)(uiPixel & 0xFF);
 }
 
 
@@ -210,13 +243,71 @@ void TestRasterLightsShading(void)
 	pcLights->AddPoint(&sLight, 128, RLD_None, 0, 1 << 20);
 	sCorner.Init(1 << 18, 1 << 18, 0);
 	sNormal.Init(0, 0, 1 << SRasterUnit::Bits);
-	iCorner = RasterPointShade(pcLights->masPoint.Get(0), &sNormal, &sCorner);
+	iCorner = TestRasterLightsGreyShade(pcLights->masPoint.Get(0), &sNormal, &sCorner);
 	AssertTrue(iCorner > 0);
 	AssertInt(TestRasterLightsWhite(16 + iCorner), TestRasterLightsShade(&cRasteriser, 0));
 	AssertInt(TestRasterLightsWhite(16), TestRasterLightsShade(&cRasteriser, -(1 << 21)));
 
 	pcLights->SetAmbient(250);
 	AssertInt(TestRasterLightsWhite(256), TestRasterLightsShade(&cRasteriser, 0));
+
+	cRasteriser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Coloured lights shade each channel on their own: a red ambient, a green
+// light far away and a blue point light on a white square.  Each channel is
+// what that light alone gives a grey square, and they clamp on their own.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterLightsColoured(void)
+{
+	CRasteriser		cRasteriser;
+	CRasterLights*	pcLights;
+	SRasterUnitVec3	sTowards;
+	SRasterShade	sAmount;
+	SInt32Vec3		sLight;
+	SInt32Vec3		sCorner;
+	SInt64Vec3		sNormal;
+	uint32			uiPixel;
+	int32			iBlue;
+
+	cRasteriser.Init();
+	pcLights = cRasteriser.GetLights();
+
+	pcLights->Clear();
+	sAmount.Init(64, 0, 0);
+	pcLights->SetAmbient(&sAmount);
+	sTowards.Init(SRasterUnit::FromRaw(0), SRasterUnit::FromRaw(0), SRasterUnit::FromInt(1));
+	sAmount.Init(0, 96, 0);
+	AssertTrue(pcLights->AddDirectional(&sTowards, &sAmount, false));
+	sLight.Init(0, 0, 1 << 16);
+	sAmount.Init(0, 0, 128);
+	AssertTrue(pcLights->AddPoint(&sLight, &sAmount, RLD_None, 0, 1 << 20));
+	AssertFalse(pcLights->IsGrey());
+	sCorner.Init(1 << 18, 1 << 18, 0);
+	sNormal.Init(0, 0, 1 << SRasterUnit::Bits);
+	sAmount.Init(0);
+	RasterPointShade(pcLights->masPoint.Get(0), &sNormal, &sCorner, &sAmount);
+	iBlue = sAmount.b;
+	AssertInt(0, sAmount.r);
+	AssertInt(0, sAmount.g);
+	AssertTrue(iBlue > 0);
+
+	//The target's pixels are 0xAARRGGBB.
+	uiPixel = TestRasterLightsPixel(&cRasteriser, 0);
+	AssertInt(TestRasterLightsWhite(64), (int32)((uiPixel >> 16) & 0xFF));
+	AssertInt(TestRasterLightsWhite(96), (int32)((uiPixel >> 8) & 0xFF));
+	AssertInt(TestRasterLightsWhite(iBlue), (int32)(uiPixel & 0xFF));
+
+	//Too much red clamps red alone.
+	sAmount.Init(300, 0, 0);
+	pcLights->SetAmbient(&sAmount);
+	uiPixel = TestRasterLightsPixel(&cRasteriser, 0);
+	AssertInt(TestRasterLightsWhite(256), (int32)((uiPixel >> 16) & 0xFF));
+	AssertInt(TestRasterLightsWhite(96), (int32)((uiPixel >> 8) & 0xFF));
 
 	cRasteriser.Kill();
 }
@@ -238,6 +329,7 @@ void TestRasterLights(void)
 	TestRasterLightsReach();
 	TestRasterLightsPointShade();
 	TestRasterLightsShading();
+	TestRasterLightsColoured();
 
 	ObjectsKill(false);
 	NumberKill();

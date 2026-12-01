@@ -144,6 +144,7 @@ protected:
 	CArrayRasterLightMask		mauiPointLights;  //The point lights that may reach each instance this frame.
 	bool						mbCullBackFaces;
 	bool						mbPerspective;  //This frame's camera's, which says how a texture is drawn across a triangle.
+	bool						mbGreyLights;  //This frame's lights are all grey, so each vertex's shade is worked out once for every channel.
 	ERasterFilter				meFilter;  //How texels make a pixel's colour: RF_Nearest unless SetFilter says.
 	CJobs*						mpcJobs;  //What draws instances (SetJobs), NULL to draw them on the caller's thread.
 	CArrayRasterProjectJob		masProjectJobs;
@@ -168,11 +169,13 @@ protected:
 	void	GrowScreen(size uiNumVertices);
 	void	PrepareLights(CRasterCamera* pcCamera);
 	uint64	FindPointLights(SRasterInstance* psInstance);
-	int32	ShadePointLights(uint64 uiPointLights, SInt64Vec3* psNormal, SInt32Vec3* psPosition);
+	void	ShadePointLights(uint64 uiPointLights, SInt64Vec3* psNormal, SInt32Vec3* psPosition, SRasterShade* psShade);
 	void	DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
 	void	AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, bool bTransparent, bool bMirrored, SRasterDrawable** ppsDrawables);
 	void	AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, bool bTransparent, bool bMirrored, SRasterDrawable** ppsDrawables);
 	void	DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent, int32 iTop, int32 iBottom);
+	template<int CHANNELS>
+	void	FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent, int32 iTop, int32 iBottom);
 	void	DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, bool bTransparent, int32 iTop, int32 iBottom);
 	void	ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, uint64 uiPointLights, SRasterScreenVertex* psScreen, size uiFirst, size uiNumVertices);
 	void	DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, bool bTransparent, bool bMirrored);

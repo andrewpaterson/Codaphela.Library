@@ -54,7 +54,7 @@ struct SRasterScreenVertex
 {
 	SRasterSubpixelVec2	sPosition;
 	int32		iDepth;
-	int32		iShade;  //0 .. 256.
+	int32		aiShade[3];  //Red, green and blue, each 0 .. 256.
 };
 
 

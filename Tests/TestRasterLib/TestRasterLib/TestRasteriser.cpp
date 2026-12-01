@@ -26,7 +26,9 @@ void InitScreenVertex(SRasterScreenVertex* psVertex, int32 x, int32 y, int32 iDe
 {
 	psVertex->sPosition.Init(SRasterSubpixel::FromRaw(x), SRasterSubpixel::FromRaw(y));
 	psVertex->iDepth = iDepth;
-	psVertex->iShade = iShade;
+	psVertex->aiShade[0] = iShade;
+	psVertex->aiShade[1] = iShade;
+	psVertex->aiShade[2] = iShade;
 }
 
 
@@ -629,7 +631,7 @@ static bool TestReferenceSmallTriangle(CRasterTarget* pcTarget, SRasterScreenVer
 				iDepth = (int32)DivideFloor(i0 * psA->iDepth + i1 * psB->iDepth + i2 * psC->iDepth, iArea);
 				if (iDepth > pcTarget->mpiDepths[y * pcTarget->miWidth + x])
 				{
-					iShade = (int32)DivideFloor(i0 * psA->iShade + i1 * psB->iShade + i2 * psC->iShade, iArea);
+					iShade = (int32)DivideFloor(i0 * psA->aiShade[0] + i1 * psB->aiShade[0] + i2 * psC->aiShade[0], iArea);
 					uiRB = (((uiColour & 0x00FF00FF) * (uint32)iShade) >> 8) & 0x00FF00FF;
 					uiG = (((uiColour & 0x0000FF00) * (uint32)iShade) >> 8) & 0x0000FF00;
 					if (bTransparent)
@@ -943,7 +945,9 @@ void TestRasteriserTurnedAway(void)
 		for (i = 0; i < 400; i++)
 		{
 			cCamera.Project(&psScreen[i], &pRaster->masVertices.Get(i)->sPosition);
-			psScreen[i].iShade = 64;
+			psScreen[i].aiShade[0] = 64;
+			psScreen[i].aiShade[1] = 64;
+			psScreen[i].aiShade[2] = 64;
 		}
 		for (i = 0; i < (int)pRaster->masOpaque.NumElements(); i++)
 		{

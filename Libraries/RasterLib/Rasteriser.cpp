@@ -116,12 +116,52 @@ static FORCE_INLINE int32 RasterClampShade(int32 iShade)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A vertex's shade, each channel no brighter than the most.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterSetShade(SRasterScreenVertex* psScreen, SRasterShade* psShade)
+{
+	psScreen->aiShade[0] = RasterClampShade(psShade->r);
+	psScreen->aiShade[1] = RasterClampShade(psShade->g);
+	psScreen->aiShade[2] = RasterClampShade(psShade->b);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds iFacing (a light's dot with a normal, iBits of fraction) of each of
+// psAmount's channels to psShade.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterAddFacing(SRasterShade* psShade, int64 iFacing, SRasterShade* psAmount, int32 iBits, bool bGrey)
+{
+	int32	iAdd;
+
+	if (bGrey)
+	{
+		iAdd = (int32)((iFacing * psAmount->r) >> iBits);
+		psShade->r += iAdd;
+		psShade->g += iAdd;
+		psShade->b += iAdd;
+	}
+	else
+	{
+		psShade->r += (int32)((iFacing * psAmount->r) >> iBits);
+		psShade->g += (int32)((iFacing * psAmount->g) >> iBits);
+		psShade->b += (int32)((iFacing * psAmount->b) >> iBits);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::Init(void)
 {
 	masScreen.Init();
 	mbCullBackFaces = true;
+	mbGreyLights = false;
 	mbPerspective = true;
 	meFilter = RF_Nearest;
 	mpcJobs = NULL;
@@ -202,6 +242,7 @@ void CRasteriser::PrepareLights(CRasterCamera* pcCamera)
 	SRasterDirectionalLight*	psLight;
 	size						i;
 
+	mbGreyLights = mcLights.IsGrey();
 	muiNumTowards = mcLights.masDirectional.NumElements();
 	for (i = 0; i < muiNumTowards; i++)
 	{
@@ -305,20 +346,17 @@ uint64 CRasteriser::FindPointLights(SRasterInstance* psInstance)
 // normal in the space the instances are put in, as psPosition is.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CRasteriser::ShadePointLights(uint64 uiPointLights, SInt64Vec3* psNormal, SInt32Vec3* psPosition)
+void CRasteriser::ShadePointLights(uint64 uiPointLights, SInt64Vec3* psNormal, SInt32Vec3* psPosition, SRasterShade* psShade)
 {
-	int32	iShade;
 	size	i;
 
-	iShade = 0;
 	for (i = 0; uiPointLights != 0; i++, uiPointLights >>= 1)
 	{
 		if (uiPointLights & 1)
 		{
-			iShade += RasterPointShade(mcLights.masPoint.Get(i), psNormal, psPosition);
+			RasterPointShade(mcLights.masPoint.Get(i), psNormal, psPosition, psShade);
 		}
 	}
-	return iShade;
 }
 
 
@@ -336,7 +374,7 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 	SFixed<int32, int32, 28>	sDot;
 	SInt64Vec3					sNormal;
 	uint64						uiPointLights;
-	int32						iShade;
+	SRasterShade				sShade;
 
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
@@ -353,7 +391,7 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 	{
 		pcCamera->Project(&psScreen[i], &psVertex[i].sPosition);
 
-		iShade = mcLights.miAmbient;
+		sShade = mcLights.msAmbient;
 		for (j = 0; j < muiNumTowards; j++)
 		{
 			sDot = psVertex[i].sNormal.x * masTowards[j].x + psVertex[i].sNormal.y * masTowards[j].y + psVertex[i].sNormal.z * masTowards[j].z;
@@ -361,18 +399,19 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 			{
 				sDot.miRaw = 0;
 			}
-			iShade += (int32)(SFixed<int64, int64, 28>::FromRaw(sDot.miRaw) * SRasterWideWhole::FromRaw(mcLights.masDirectional.Get(j)->iAmount)).Floor();
+			RasterAddFacing(&sShade, sDot.miRaw, &mcLights.masDirectional.Get(j)->sAmount, 28, mbGreyLights);
 		}
 		if (uiPointLights != 0)
 		{
 			sNormal.Init(psVertex[i].sNormal.x.miRaw, psVertex[i].sNormal.y.miRaw, psVertex[i].sNormal.z.miRaw);
-			iShade += ShadePointLights(uiPointLights, &sNormal, &psVertex[i].sPosition);
+			ShadePointLights(uiPointLights, &sNormal, &psVertex[i].sPosition, &sShade);
 		}
-		psScreen[i].iShade = RasterClampShade(iShade);
+		RasterSetShade(&psScreen[i], &sShade);
 	}
 
 	DrawTriangles(pcMesh, psScreen, pcTarget, false, false);
 	DrawTriangles(pcMesh, psScreen, pcTarget, true, false);
+	mbGreyLights = false;
 }
 
 
@@ -404,6 +443,7 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	if ((mpcJobs != NULL) && (mpcJobs->NumThreads() > 1))
 	{
 		DrawWithJobs(asInstances, uiNumInstances, pcCamera, pcTarget);
+		mbGreyLights = false;
 		return;
 	}
 
@@ -421,6 +461,7 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, true, asInstances[i].bMirrored);
 		psScreen += asInstances[i].pcMesh->masVertices.NumElements();
 	}
+	mbGreyLights = false;
 }
 
 
@@ -675,8 +716,8 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 	int32					aiFrom[3];
 	int32					aiSign[3];
 	int32*					piPosition;
-	int32					iShade;
-	int32					iFarShade;
+	SRasterShade			sFarShade;
+	SRasterShade			sShade;
 	int32					iLastX;
 	int32					iLastY;
 	int32					iLastZ;
@@ -690,8 +731,7 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 	iLastX = 0x7FFFFFFF;
 	iLastY = 0;
 	iLastZ = 0;
-	iShade = 0;
-	iFarShade = 0;
+	sFarShade.Init(0);
 
 	for (i = 0; i < 3; i++)
 	{
@@ -730,7 +770,7 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 			iLastY = psVertex[i].sNormal.y.miRaw;
 			iLastZ = psVertex[i].sNormal.z.miRaw;
 			sNormal.Init(iLastX, iLastY, iLastZ);
-			iFarShade = mcLights.miAmbient;
+			sFarShade = mcLights.msAmbient;
 			for (j = 0; j < muiNumTowards; j++)
 			{
 				iDot = Int64Vec3Dot(&sNormal, &asTowards[j]);
@@ -738,19 +778,16 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 				{
 					iDot = 0;
 				}
-				iFarShade += (int32)((iDot * mcLights.masDirectional.Get(j)->iAmount) >> (SRasterUnit::Bits * 2));
+				RasterAddFacing(&sFarShade, iDot, &mcLights.masDirectional.Get(j)->sAmount, SRasterUnit::Bits * 2, mbGreyLights);
 			}
-			iShade = RasterClampShade(iFarShade);
 		}
+		sShade = sFarShade;
 		if (uiPointLights != 0)
 		{
 			sTurnedNormal.Init(Int64Vec3Dot(&sNormal, &sLightAxes[0]) >> RASTER_AXIS_BITS, Int64Vec3Dot(&sNormal, &sLightAxes[1]) >> RASTER_AXIS_BITS, Int64Vec3Dot(&sNormal, &sLightAxes[2]) >> RASTER_AXIS_BITS);
-			psScreen[i].iShade = RasterClampShade(iFarShade + ShadePointLights(uiPointLights, &sTurnedNormal, &sMoved));
+			ShadePointLights(uiPointLights, &sTurnedNormal, &sMoved, &sShade);
 		}
-		else
-		{
-			psScreen[i].iShade = iShade;
-		}
+		RasterSetShade(&psScreen[i], &sShade);
 	}
 }
 
@@ -832,18 +869,16 @@ static SRasterGradient RasterGradient(SRasterWideWhole sDeltaB, SRasterWideWhole
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A pixel of colour uiColour times iShade.  An opaque one writes its depth.
+// A pixel already shaded (uiRB and uiG, as its colour's masks have them),
+// over what's there by uiColour's alpha if it's transparent.  An opaque one
+// writes its depth.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterWritePixel(uint32* puiPixel, int32* piDepth, int32 iDepth, int32 iShade, uint32 uiColour, bool bTransparent)
+static FORCE_INLINE void RasterBlendPixel(uint32* puiPixel, int32* piDepth, int32 iDepth, uint32 uiRB, uint32 uiG, uint32 uiColour, bool bTransparent)
 {
-	uint32	uiRB;
-	uint32	uiG;
 	uint32	uiAlpha;
 	uint32	uiPixel;
 
-	uiRB = (((uiColour & 0x00FF00FF) * (uint32)iShade) >> 8) & 0x00FF00FF;
-	uiG = (((uiColour & 0x0000FF00) * (uint32)iShade) >> 8) & 0x0000FF00;
 	if (bTransparent)
 	{
 		uiAlpha = uiColour >> 24;
@@ -857,6 +892,71 @@ static FORCE_INLINE void RasterWritePixel(uint32* puiPixel, int32* piDepth, int3
 		*piDepth = iDepth;
 	}
 	*puiPixel = 0xFF000000 | uiRB | uiG;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pixel of colour uiColour times iShade, in every channel.  An opaque one
+// writes its depth.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterWritePixel(uint32* puiPixel, int32* piDepth, int32 iDepth, int32 iShade, uint32 uiColour, bool bTransparent)
+{
+	uint32	uiRB;
+	uint32	uiG;
+
+	uiRB = (((uiColour & 0x00FF00FF) * (uint32)iShade) >> 8) & 0x00FF00FF;
+	uiG = (((uiColour & 0x0000FF00) * (uint32)iShade) >> 8) & 0x0000FF00;
+	RasterBlendPixel(puiPixel, piDepth, iDepth, uiRB, uiG, uiColour, bTransparent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pixel of colour uiColour (0xAARRGGBB, as the target's) times aiShade,
+// red, green and blue each its own.  With them all one it's the same as
+// RasterWritePixel's.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterWriteShadedPixel(uint32* puiPixel, int32* piDepth, int32 iDepth, int32* aiShade, uint32 uiColour, bool bTransparent)
+{
+	uint32	uiRB;
+	uint32	uiG;
+
+	uiRB = ((((uiColour & 0x00FF0000) * (uint32)aiShade[0]) >> 8) & 0x00FF0000) | (((uiColour & 0x000000FF) * (uint32)aiShade[2]) >> 8);
+	uiG = (((uiColour & 0x0000FF00) * (uint32)aiShade[1]) >> 8) & 0x0000FF00;
+	RasterBlendPixel(puiPixel, piDepth, iDepth, uiRB, uiG, uiColour, bTransparent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pixel of a grey triangle (aiShade[0] for every channel) or a coloured
+// one.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterWriteShades(uint32* puiPixel, int32* piDepth, int32 iDepth, int32* aiShade, bool bGrey, uint32 uiColour, bool bTransparent)
+{
+	if (bGrey)
+	{
+		RasterWritePixel(puiPixel, piDepth, iDepth, aiShade[0], uiColour, bTransparent);
+	}
+	else
+	{
+		RasterWriteShadedPixel(puiPixel, piDepth, iDepth, aiShade, uiColour, bTransparent);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a vertex's shade is the same in every channel.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE bool RasterIsGrey(SRasterScreenVertex* psVertex)
+{
+	return (psVertex->aiShade[0] == psVertex->aiShade[1]) && (psVertex->aiShade[1] == psVertex->aiShade[2]);
 }
 
 
@@ -1299,6 +1399,28 @@ void CRasteriser::DrawTriangle(CRasterTarget* pcTarget, SRasterScreenVertex* psA
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent, int32 iTop, int32 iBottom)
 {
+	//A grey triangle, which nearly every one is, works out one shade for all three channels.  In a frame whose lights are all
+	//grey every vertex is.
+	if (mbGreyLights || (RasterIsGrey(psA) && RasterIsGrey(psB) && RasterIsGrey(psC)))
+	{
+		FillTriangleRows<1>(pcTarget, psA, psB, psC, uiColour, bTransparent, iTop, iBottom);
+	}
+	else
+	{
+		FillTriangleRows<3>(pcTarget, psA, psB, psC, uiColour, bTransparent, iTop, iBottom);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// DrawTriangleRows' work, shading CHANNELS channels: 1 for a grey
+// triangle, whose one shade is every channel's, or 3.
+//
+//////////////////////////////////////////////////////////////////////////
+template<int CHANNELS>
+void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent, int32 iTop, int32 iBottom)
+{
 	SRasterScreenVertex*	psSwap;
 	SRasterEdge				sArea;
 	int32					iMinX;
@@ -1328,19 +1450,19 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 	SRasterWideWhole		sDepthA;
 	SRasterWideWhole		sDepthB;
 	SRasterWideWhole		sDepthC;
-	SRasterWideWhole		sShadeA;
-	SRasterWideWhole		sShadeB;
-	SRasterWideWhole		sShadeC;
+	SRasterWideWhole		asShadeA[3];
+	SRasterWideWhole		asShadeB[3];
+	SRasterWideWhole		asShadeC[3];
 	int32					iMinDepth;
 	int32					iMaxDepth;
 	SRasterGradient			sDepthX;
 	SRasterGradient			sDepthY;
-	SRasterGradient			sShadeX;
-	SRasterGradient			sShadeY;
+	SRasterGradient			asShadeX[3];
+	SRasterGradient			asShadeY[3];
 	SRasterInterpolated		sDepth;
-	SRasterInterpolated		sShade;
+	SRasterInterpolated		asShade[3];
 	SRasterInterpolated		sStepDepth;
-	SRasterInterpolated		sStepShade;
+	SRasterInterpolated		asStepShade[3];
 	SRasterWideSubpixel		sOffsetX;
 	SRasterWideSubpixel		sOffsetY;
 	SRasterSubpixel			sDeltaBX;
@@ -1353,7 +1475,8 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 	bool					bWide;
 	bool					bSmall;
 	int32					iDepth;
-	int32					iShade;
+	int32					aiShade[3];
+	int32					c;
 	uint32*					puiPixelRow;
 	int32*					piDepthRow;
 	uint64					uiAreaInverse;  //Made when a triangle first covers a pixel, and most don't cover any.
@@ -1420,15 +1543,18 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 	sDepthA = SRasterWideWhole::FromRaw(psA->iDepth);
 	sDepthB = SRasterWideWhole::FromRaw(psB->iDepth);
 	sDepthC = SRasterWideWhole::FromRaw(psC->iDepth);
-	sShadeA = SRasterWideWhole::FromRaw(psA->iShade);
-	sShadeB = SRasterWideWhole::FromRaw(psB->iShade);
-	sShadeC = SRasterWideWhole::FromRaw(psC->iShade);
+	for (c = 0; c < CHANNELS; c++)
+	{
+		asShadeA[c] = SRasterWideWhole::FromRaw(psA->aiShade[c]);
+		asShadeB[c] = SRasterWideWhole::FromRaw(psB->aiShade[c]);
+		asShadeC[c] = SRasterWideWhole::FromRaw(psC->aiShade[c]);
+		asShadeX[c] = SRasterGradient::FromRaw(0);
+		asShadeY[c] = SRasterGradient::FromRaw(0);
+	}
 
 	bSmall = sArea < SRasterEdge::FromInt(RASTER_SMALL_AREA);
 	sDepthX = SRasterGradient::FromRaw(0);
 	sDepthY = SRasterGradient::FromRaw(0);
-	sShadeX = SRasterGradient::FromRaw(0);
-	sShadeY = SRasterGradient::FromRaw(0);
 	iMinDepth = 0;
 	iMaxDepth = 0;
 	if (!bSmall)
@@ -1439,8 +1565,11 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 		sDeltaCY = psC->sPosition.y - psA->sPosition.y;
 		sDepthX = RasterGradient(sDepthB - sDepthA, sDepthC - sDepthA, sDeltaBY, sDeltaCY, sArea);
 		sDepthY = RasterGradient(sDepthC - sDepthA, sDepthB - sDepthA, sDeltaCX, sDeltaBX, sArea);
-		sShadeX = RasterGradient(sShadeB - sShadeA, sShadeC - sShadeA, sDeltaBY, sDeltaCY, sArea);
-		sShadeY = RasterGradient(sShadeC - sShadeA, sShadeB - sShadeA, sDeltaCX, sDeltaBX, sArea);
+		for (c = 0; c < CHANNELS; c++)
+		{
+			asShadeX[c] = RasterGradient(asShadeB[c] - asShadeA[c], asShadeC[c] - asShadeA[c], sDeltaBY, sDeltaCY, sArea);
+			asShadeY[c] = RasterGradient(asShadeC[c] - asShadeA[c], asShadeB[c] - asShadeA[c], sDeltaCX, sDeltaBX, sArea);
+		}
 		iMinDepth = psA->iDepth;
 		iMinDepth = (psB->iDepth < iMinDepth) ? psB->iDepth : iMinDepth;
 		iMinDepth = (psC->iDepth < iMinDepth) ? psC->iDepth : iMinDepth;
@@ -1449,12 +1578,15 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 		iMaxDepth = (psC->iDepth > iMaxDepth) ? psC->iDepth : iMaxDepth;
 	}
 	sStepDepth = sDepthX.To<SRasterInterpolated>();
-	sStepShade = sShadeX.To<SRasterInterpolated>();
+	for (c = 0; c < CHANNELS; c++)
+	{
+		asStepShade[c] = asShadeX[c].To<SRasterInterpolated>();
+		asShade[c] = SRasterInterpolated::FromRaw(0);
+	}
 
 	puiPixelRow = &pcTarget->mpuiPixels[(lsize)iMinY * (lsize)pcTarget->miStride];
 	piDepthRow = &pcTarget->mpiDepths[(lsize)iMinY * (lsize)pcTarget->miWidth];
 	sDepth = SRasterInterpolated::FromRaw(0);
-	sShade = SRasterInterpolated::FromRaw(0);
 	bWide = (iMaxX - iMinX) >= RASTER_WIDE_PIXELS;
 	uiAreaInverse = 0;
 #ifdef __AVX2__
@@ -1483,8 +1615,11 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 				iDepth = RasterWeigh(sHit0 - sBias0, sHit1 - sBias1, sHit2 - sBias2, sDepthA, sDepthB, sDepthC, sArea, uiAreaInverse);
 				if (iDepth > piDepthRow[x])
 				{
-					iShade = RasterWeigh(sHit0 - sBias0, sHit1 - sBias1, sHit2 - sBias2, sShadeA, sShadeB, sShadeC, sArea, uiAreaInverse);
-					RasterWritePixel(&puiPixelRow[x], &piDepthRow[x], iDepth, iShade, uiColour, bTransparent);
+					for (c = 0; c < CHANNELS; c++)
+					{
+						aiShade[c] = RasterWeigh(sHit0 - sBias0, sHit1 - sBias1, sHit2 - sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
+					}
+					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, bTransparent);
 				}
 			}
 			sRow0 += sStepY0;
@@ -1535,7 +1670,7 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 						uiAreaInverse = RasterDivideInverse((uint64)sArea.miRaw);
 					}
 					iDepth = RasterWeigh(s0 - sBias0, s1 - sBias1, s2 - sBias2, sDepthA, sDepthB, sDepthC, sArea, uiAreaInverse);
-					iShade = 0;  //Worked out below, if the pixel is to be drawn: most of a mesh's pixels are behind another.
+					//The shade is worked out below, if the pixel is to be drawn: most of a mesh's pixels are behind another.
 				}
 				else
 				{
@@ -1545,12 +1680,26 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 						sOffsetX = (SRasterSubpixel::FromInt(x) + SRasterSubpixel::FromRaw(8) - psA->sPosition.x).To<SRasterWideSubpixel>();
 						sOffsetY = (SRasterSubpixel::FromInt(y) + SRasterSubpixel::FromRaw(8) - psA->sPosition.y).To<SRasterWideSubpixel>();
 						sDepth = sDepthA.To<SRasterInterpolated>() + sDepthX * sOffsetX + sDepthY * sOffsetY;
-						sShade = sShadeA.To<SRasterInterpolated>() + sShadeX * sOffsetX + sShadeY * sOffsetY;
+						for (c = 0; c < CHANNELS; c++)
+						{
+							asShade[c] = asShadeA[c].To<SRasterInterpolated>() + asShadeX[c] * sOffsetX + asShadeY[c] * sOffsetY;
+						}
 					}
 					iDepth = sDepth.Floor();
-					iShade = sShade.Floor();
 					sDepth += sStepDepth;
-					sShade += sStepShade;
+					for (c = 0; c < CHANNELS; c++)
+					{
+						aiShade[c] = asShade[c].Floor();
+						asShade[c] += asStepShade[c];
+						if (aiShade[c] < 0)
+						{
+							aiShade[c] = 0;
+						}
+						else if (aiShade[c] > 256)
+						{
+							aiShade[c] = 256;
+						}
+					}
 					iNextX = x + 1;
 
 					//Rounding must not move a pixel out of its triangle's depths, or 0 which is the empty depth.
@@ -1562,23 +1711,18 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 					{
 						iDepth = iMaxDepth;
 					}
-					if (iShade < 0)
-					{
-						iShade = 0;
-					}
-					else if (iShade > 256)
-					{
-						iShade = 256;
-					}
 				}
 
 				if (iDepth > piDepthRow[x])
 				{
 					if (bSmall)
 					{
-						iShade = RasterWeigh(s0 - sBias0, s1 - sBias1, s2 - sBias2, sShadeA, sShadeB, sShadeC, sArea, uiAreaInverse);
+						for (c = 0; c < CHANNELS; c++)
+						{
+							aiShade[c] = RasterWeigh(s0 - sBias0, s1 - sBias1, s2 - sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
+						}
 					}
-					RasterWritePixel(&puiPixelRow[x], &piDepthRow[x], iDepth, iShade, uiColour, bTransparent);
+					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, bTransparent);
 				}
 			}
 			s0 += sStepX0;
@@ -1623,7 +1767,8 @@ struct SRasterTextured
 	uint64	uiArea;
 	uint64	uiAreaInverse;  //Made when a pixel is first drawn, and most triangles draw none.
 	int64	aiDepth[3];
-	int64	aiShade[3];
+	int64	aaiShade[3][3];  //Each corner's red, green and blue.
+	bool	bGrey;  //Every corner's shade the same in every channel: only [i][0] is worked out with.
 	int64	aiUVDepth[3];
 	int64	aiDeltaU[2];
 	int64	aiDeltaV[2];
@@ -1670,7 +1815,7 @@ static FORCE_INLINE int32 RasterLog2(uint64 uiValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, SRasterEdge sArea, bool bPerspective, CRasterTexture* pcTexture)
+static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, SRasterEdge sArea, bool bPerspective, bool bGreyLights, CRasterTexture* pcTexture)
 {
 	int64	aiDU[2];
 	int64	aiDV[2];
@@ -1693,9 +1838,13 @@ static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex*
 	psTextured->aiDepth[0] = psA->iDepth;
 	psTextured->aiDepth[1] = psB->iDepth;
 	psTextured->aiDepth[2] = psC->iDepth;
-	psTextured->aiShade[0] = psA->iShade;
-	psTextured->aiShade[1] = psB->iShade;
-	psTextured->aiShade[2] = psC->iShade;
+	for (i = 0; i < 3; i++)
+	{
+		psTextured->aaiShade[0][i] = psA->aiShade[i];
+		psTextured->aaiShade[1][i] = psB->aiShade[i];
+		psTextured->aaiShade[2][i] = psC->aiShade[i];
+	}
+	psTextured->bGrey = bGreyLights || (RasterIsGrey(psA) && RasterIsGrey(psB) && RasterIsGrey(psC));
 
 	psTextured->iU = psUVA->x;
 	psTextured->iV = psUVA->y;
@@ -1795,7 +1944,9 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 	uint64	uiInverse;
 	int64	iWeighted;
 	int32	iDepth;
-	int32	iShade;
+	int32	aiShade[3];
+	int32	c;
+	int32	iChannels;
 	int64	iU;
 	int64	iV;
 
@@ -1823,7 +1974,11 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 	{
 		return;
 	}
-	iShade = (int32)RasterDivideFloor(iW0 * psTextured->aiShade[0] + iW1 * psTextured->aiShade[1] + iW2 * psTextured->aiShade[2], uiSum, uiInverse);
+	iChannels = psTextured->bGrey ? 1 : 3;
+	for (c = 0; c < iChannels; c++)
+	{
+		aiShade[c] = (int32)RasterDivideFloor(iW0 * psTextured->aaiShade[0][c] + iW1 * psTextured->aaiShade[1][c] + iW2 * psTextured->aaiShade[2][c], uiSum, uiInverse);
+	}
 
 	iU = psTextured->iU;
 	iV = psTextured->iV;
@@ -1837,7 +1992,7 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 			iV += RasterDivideFloor(iW1 * psTextured->aiDeltaV[0] + iW2 * psTextured->aiDeltaV[1], (uint64)iWeighted, uiInverse);
 		}
 	}
-	RasterWritePixel(puiPixel, piDepth, iDepth, iShade, RasterModulate(uiColour, RasterTexturedSample(psTextured, pcTexture, eFilter, iU, iV, iDepth)), bTransparent);
+	RasterWriteShades(puiPixel, piDepth, iDepth, aiShade, psTextured->bGrey, RasterModulate(uiColour, RasterTexturedSample(psTextured, pcTexture, eFilter, iU, iV, iDepth)), bTransparent);
 }
 
 
@@ -1935,7 +2090,7 @@ void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScree
 	sStepY1 = (psA->sPosition.x - psC->sPosition.x) * sOnePixel;
 	sStepY2 = (psB->sPosition.x - psA->sPosition.x) * sOnePixel;
 
-	RasterTexturedInit(&sTextured, psA, psB, psC, psUVA, psUVB, psUVC, sArea, mbPerspective, pcTexture);
+	RasterTexturedInit(&sTextured, psA, psB, psC, psUVA, psUVB, psUVC, sArea, mbPerspective, mbGreyLights, pcTexture);
 
 	bWide = (iMaxX - iMinX) >= RASTER_WIDE_PIXELS;
 	if (bWide)

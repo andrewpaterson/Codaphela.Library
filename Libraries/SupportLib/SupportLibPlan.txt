@@ -499,3 +499,14 @@ plainly, with what was done meanwhile and my recommendation.
       on the W65C816 at all (a 64KB limit somewhere in loading an image's data) or the 16MB ran out.  Recommendation:
       find out, as a separate piece of work, since saving images through the object system on the W65C816 may be
       broken for any image over 64KB.  Do you want that looked into now?
+  Q2. A4: the KiCad boards are now turned to y up as they're read, and BoardScene places them and aims its camera in
+      the mesh's axes (HCP65 cebfd80); the cached models moved to Output/ModelsYUp.  The algebra says the picture is
+      as it was, but no frame of it was drawn here (the emulator has no way to draw one without a window).  Please
+      open the emulator's Board Configuration (its menu item) and say whether every board stands upright in its
+      socket and a board is swapped when its socket's choice changes.  That is also ScenePlan step 6's hand check.
+  Q3. B1: coloured lights cost the rasteriser about 11% more instructions to draw a grey-lit scene (callgrind,
+      Release x64, RenderSceneFile: LevelOne 686M to 765M, Goober 257M to 286M; about 4% of the whole program),
+      though the bytes drawn are the same (54 frames of every converted scene, byte for byte).  A grey frame and a
+      grey triangle already take a one-channel path; what's left is the wider vertex and its three clamps.
+      Recommendation: accept it now; it can be won back later by a grey-only vertex pass if a frame's time matters.
+      Is it acceptable?

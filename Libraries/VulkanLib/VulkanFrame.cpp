@@ -293,12 +293,14 @@ bool CVulkanFrame::ExtractCamera(int32 iWidth, int32 iHeight)
 // that's nearer.
 //
 //////////////////////////////////////////////////////////////////////////
-static void VulkanPointLight(float32* pafLight, CLight* pcLight, SFloat4x4* psWorld, float32 fAmount)
+static void VulkanPointLight(float32* pafLight, CLight* pcLight, SFloat4x4* psWorld, float32* pafAmount)
 {
+	float32	fAmount;
 	float32	fStart;
 	float32	fReach;
 	float32	fDecay;
 
+	fAmount = fmaxf(pafAmount[0], fmaxf(pafAmount[1], pafAmount[2]));
 	fStart = (pcLight->mfDecayStart > 0.0f) ? pcLight->mfDecayStart : 1.0e-6f;
 	if (pcLight->meDecay == LDT_Linear)
 	{
@@ -328,15 +330,19 @@ static void VulkanPointLight(float32* pafLight, CLight* pcLight, SFloat4x4* psWo
 	pafLight[5] = fReach;
 	pafLight[6] = fDecay;
 	pafLight[7] = 0.0f;
+	pafLight[8] = pafAmount[0];
+	pafLight[9] = pafAmount[1];
+	pafLight[10] = pafAmount[2];
+	pafLight[11] = 0.0f;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A unit towards a light far away, and its amount.
+// A unit towards a light far away, and its amount of red, green and blue.
 //
 //////////////////////////////////////////////////////////////////////////
-static void VulkanDirectionalLight(float32* pafLight, float32 x, float32 y, float32 z, float32 fAmount)
+static void VulkanDirectionalLight(float32* pafLight, float32 x, float32 y, float32 z, float32* pafAmount)
 {
 	float32	fLength;
 
@@ -344,7 +350,29 @@ static void VulkanDirectionalLight(float32* pafLight, float32 x, float32 y, floa
 	pafLight[0] = (fLength > 0.0f) ? x / fLength : 0.0f;
 	pafLight[1] = (fLength > 0.0f) ? y / fLength : 0.0f;
 	pafLight[2] = (fLength > 0.0f) ? z / fLength : 0.0f;
-	pafLight[3] = (fLength > 0.0f) ? fAmount : 0.0f;
+	pafLight[3] = 0.0f;
+	pafLight[4] = (fLength > 0.0f) ? pafAmount[0] : 0.0f;
+	pafLight[5] = (fLength > 0.0f) ? pafAmount[1] : 0.0f;
+	pafLight[6] = (fLength > 0.0f) ? pafAmount[2] : 0.0f;
+	pafLight[7] = 0.0f;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A light's amount of red, green and blue, of VULKAN_MAX_SHADE: its
+// intensity times that channel of its colour, rounded as CRasterFrame
+// rounds it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void VulkanLightAmount(float32* pafAmount, CLight* pcLight)
+{
+	float64	fIntensity;
+
+	fIntensity = VULKAN_MAX_SHADE * (float64)pcLight->mfIntensity;
+	pafAmount[0] = (float32)floor(fIntensity * pcLight->msColour.mfRed + 0.5);
+	pafAmount[1] = (float32)floor(fIntensity * pcLight->msColour.mfGreen + 0.5);
+	pafAmount[2] = (float32)floor(fIntensity * pcLight->msColour.mfBlue + 0.5);
 }
 
 
@@ -361,39 +389,43 @@ void CVulkanFrame::ExtractLights(void)
 	SFloat4x4*		psWorld;
 	SFloat4x4*		psCamera;
 	SFloat32Vec3	sOnScreen;
-	float32			fAmount;
-	float32			fAmbient;
+	float32			afAmount[3];
+	float32			afAmbient[3];
 	size			uiNumDirectional;
 	size			uiNumPoint;
 	size			i;
 
 	pScene = mpRenderScene->GetScene();
-	fAmbient = 0.0f;
+	afAmbient[0] = 0.0f;
+	afAmbient[1] = 0.0f;
+	afAmbient[2] = 0.0f;
 	uiNumDirectional = 0;
 	uiNumPoint = 0;
 	for (i = 0; i < pScene->mapLights.NumElements(); i++)
 	{
 		pLight = pScene->mapLights.Get(i);
-		fAmount = floorf((float32)(VULKAN_MAX_SHADE * pLight->GetStrength()) + 0.5f);
-		if (fAmount <= 0.0f)
+		VulkanLightAmount(afAmount, &pLight);
+		if ((afAmount[0] <= 0.0f) && (afAmount[1] <= 0.0f) && (afAmount[2] <= 0.0f))
 		{
 			continue;
 		}
 		if (pLight->meType == LT_Ambient)
 		{
-			fAmbient += fAmount;
+			afAmbient[0] += afAmount[0];
+			afAmbient[1] += afAmount[1];
+			afAmbient[2] += afAmount[2];
 		}
 		else if (pLight->mpConnection.IsNotNull())
 		{
 			psWorld = &pLight->mpConnection->msWorldMatrix;
 			if ((pLight->meType == LT_Directional) && (uiNumDirectional < VULKAN_MAX_DIRECTIONAL_LIGHTS))
 			{
-				VulkanDirectionalLight(msData.aafDirectional[uiNumDirectional], psWorld->z.x, psWorld->z.y, psWorld->z.z, fAmount);
+				VulkanDirectionalLight(msData.aafDirectional[uiNumDirectional], psWorld->z.x, psWorld->z.y, psWorld->z.z, afAmount);
 				uiNumDirectional++;
 			}
 			else if ((pLight->meType != LT_Directional) && (uiNumPoint < VULKAN_MAX_POINT_LIGHTS))
 			{
-				VulkanPointLight(msData.aafPoint[uiNumPoint], &pLight, psWorld, fAmount);
+				VulkanPointLight(msData.aafPoint[uiNumPoint], &pLight, psWorld, afAmount);
 				uiNumPoint++;
 			}
 		}
@@ -401,17 +433,27 @@ void CVulkanFrame::ExtractLights(void)
 
 	if (pScene->mapLights.NumElements() == 0)
 	{
-		fAmbient = VULKAN_DEFAULT_AMBIENT;
+		afAmbient[0] = VULKAN_DEFAULT_AMBIENT;
+		afAmbient[1] = VULKAN_DEFAULT_AMBIENT;
+		afAmbient[2] = VULKAN_DEFAULT_AMBIENT;
 		psCamera = &mpCamera->mpConnection->msWorldMatrix;
 		sOnScreen.Init(VULKAN_DEFAULT_TOWARDS);
 		msData.aafDirectional[0][0] = (sOnScreen.x * psCamera->x.x + sOnScreen.y * psCamera->y.x + sOnScreen.z * psCamera->z.x) / VULKAN_DEFAULT_UNIT;
 		msData.aafDirectional[0][1] = (sOnScreen.x * psCamera->x.y + sOnScreen.y * psCamera->y.y + sOnScreen.z * psCamera->z.y) / VULKAN_DEFAULT_UNIT;
 		msData.aafDirectional[0][2] = (sOnScreen.x * psCamera->x.z + sOnScreen.y * psCamera->y.z + sOnScreen.z * psCamera->z.z) / VULKAN_DEFAULT_UNIT;
-		msData.aafDirectional[0][3] = VULKAN_DEFAULT_DIFFUSE;
+		msData.aafDirectional[0][3] = 0.0f;
+		msData.aafDirectional[0][4] = VULKAN_DEFAULT_DIFFUSE;
+		msData.aafDirectional[0][5] = VULKAN_DEFAULT_DIFFUSE;
+		msData.aafDirectional[0][6] = VULKAN_DEFAULT_DIFFUSE;
+		msData.aafDirectional[0][7] = 0.0f;
 		uiNumDirectional = 1;
 	}
 
-	msData.afLights[0] = fAmbient;
+	msData.afAmbient[0] = afAmbient[0];
+	msData.afAmbient[1] = afAmbient[1];
+	msData.afAmbient[2] = afAmbient[2];
+	msData.afAmbient[3] = 0.0f;
+	msData.afLights[0] = 0.0f;
 	msData.afLights[1] = (float32)uiNumDirectional;
 	msData.afLights[2] = (float32)uiNumPoint;
 	msData.afLights[3] = 0.0f;

@@ -180,10 +180,10 @@ static Ptr<CScene> TestVulkanScene(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Ambient, a light far away above and to the right, and a point light in
-// front that falls off.
+// front that falls off: white, or coloured (red, green and blue).
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddTestVulkanLights(Ptr<CScene> pScene)
+static void AddTestVulkanLights(Ptr<CScene> pScene, bool bColoured)
 {
 	Ptr<CLight>	pLight;
 	SFloat4x4	sTurn;
@@ -192,13 +192,13 @@ static void AddTestVulkanLights(Ptr<CScene> pScene)
 	pLight = OMalloc<CLight>();
 	pLight->meType = LT_Ambient;
 	pLight->mfIntensity = 0.2f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pLight->msColour.Init(1.0f, 1.0f, bColoured ? 0.3f : 1.0f, bColoured ? 0.3f : 1.0f);
 	pScene->mapLights.Add(pLight);
 
 	pLight = OMalloc<CLight>();
 	pLight->meType = LT_Directional;
 	pLight->mfIntensity = 0.6f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pLight->msColour.Init(1.0f, bColoured ? 0.3f : 1.0f, 1.0f, bColoured ? 0.4f : 1.0f);
 	pLight->mpConnection = OMalloc<CConnection>();
 	Float4x4RotationY(&sTurn, 0.7f);
 	Float4x4RotationX(&sTilt, -0.8f);
@@ -208,7 +208,7 @@ static void AddTestVulkanLights(Ptr<CScene> pScene)
 	pLight = OMalloc<CLight>();
 	pLight->meType = LT_Omni;
 	pLight->mfIntensity = 0.8f;
-	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pLight->msColour.Init(1.0f, bColoured ? 0.2f : 1.0f, bColoured ? 0.4f : 1.0f, 1.0f);
 	pLight->meDecay = LDT_Linear;
 	pLight->mfDecayStart = 2.0f;
 	pLight->mfRange = 12.0f;
@@ -350,7 +350,13 @@ void TestVulkanFrameLikeRaster(CVulkanRenderFactory* pcFactory)
 	pScene = TestVulkanScene();
 	pCamera = pScene->mapCameras.Get(0);
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 3);
-	AddTestVulkanLights(pScene);
+	AddTestVulkanLights(pScene, false);
+	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 3);
+
+	//Coloured: a red ambient, a green light far away and a blue point light, each channel shaded on its own.
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	AddTestVulkanLights(pScene, true);
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 3);
 }
 
@@ -455,7 +461,7 @@ void TestVulkanFrameSkinned(CVulkanRenderFactory* pcFactory)
 	pInstance = AddTestVulkanSkinned(pScene, pSkeleton, pEditor, 1.3f, -0.7f);
 	pScene->UpdateConnections();
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 2);
-	AddTestVulkanLights(pScene);
+	AddTestVulkanLights(pScene, false);
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 2);
 
 	pFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);

@@ -608,6 +608,24 @@ int32 CRasterFrame::FindPivotDistance(SFloat32Vec3* psEye)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How much of each of red, green and blue a light gives, of RASTER_MAX_SHADE:
+// its intensity times that channel of its colour.
+//
+//////////////////////////////////////////////////////////////////////////
+static void RasterFrameLightAmount(SRasterShade* psAmount, CLight* pcLight)
+{
+	float64	fIntensity;
+
+	fIntensity = RASTER_MAX_SHADE * (float64)pcLight->mfIntensity;
+	psAmount->Init((int32)floor(fIntensity * pcLight->msColour.mfRed + 0.5),
+				   (int32)floor(fIntensity * pcLight->msColour.mfGreen + 0.5),
+				   (int32)floor(fIntensity * pcLight->msColour.mfBlue + 0.5));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The scene's lights in their colours.  Ambient lights add up.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasterFrame::ExtractLights(CRasterLights* pcLights, int32 iScale)
@@ -618,8 +636,8 @@ void CRasterFrame::ExtractLights(CRasterLights* pcLights, int32 iScale)
 	SRasterUnitVec3	sTowards;
 	SInt32Vec3		sPosition;
 	float64			fLength;
-	int32			iAmount;
-	int32			iAmbient;
+	SRasterShade	sAmount;
+	SRasterShade	sAmbient;
 	size			i;
 
 	pScene = mpRenderScene->GetScene();
@@ -630,18 +648,20 @@ void CRasterFrame::ExtractLights(CRasterLights* pcLights, int32 iScale)
 	}
 
 	pcLights->Clear();
-	iAmbient = 0;
+	sAmbient.Init(0);
 	for (i = 0; i < pScene->mapLights.NumElements(); i++)
 	{
 		pLight = pScene->mapLights.Get(i);
-		iAmount = (int32)floor(RASTER_MAX_SHADE * pLight->GetStrength() + 0.5);
-		if (iAmount <= 0)
+		RasterFrameLightAmount(&sAmount, &pLight);
+		if (sAmount.Largest() <= 0)
 		{
 			continue;
 		}
 		if (pLight->meType == LT_Ambient)
 		{
-			iAmbient += iAmount;
+			sAmbient.r += sAmount.r;
+			sAmbient.g += sAmount.g;
+			sAmbient.b += sAmount.b;
 			continue;
 		}
 		if (pLight->mpConnection.IsNull())
@@ -656,17 +676,17 @@ void CRasterFrame::ExtractLights(CRasterLights* pcLights, int32 iScale)
 			if (fLength > 0.0)
 			{
 				sTowards.Init(SRasterUnit::FromFloat((float32)(psWorld->z.x / fLength)), SRasterUnit::FromFloat((float32)(psWorld->z.y / fLength)), SRasterUnit::FromFloat((float32)(psWorld->z.z / fLength)));
-				pcLights->AddDirectional(&sTowards, iAmount, false);
+				pcLights->AddDirectional(&sTowards, &sAmount, false);
 			}
 		}
 		else
 		{
 			sPosition.Init(RasterUnits(psWorld->pos.x, iScale), RasterUnits(psWorld->pos.y, iScale), RasterUnits(psWorld->pos.z, iScale));
-			pcLights->AddPoint(&sPosition, iAmount, (pLight->meDecay == LDT_Linear) ? RLD_Linear : ((pLight->meDecay == LDT_Square) ? RLD_Square : RLD_None),
+			pcLights->AddPoint(&sPosition, &sAmount, (pLight->meDecay == LDT_Linear) ? RLD_Linear : ((pLight->meDecay == LDT_Square) ? RLD_Square : RLD_None),
 							   RasterUnits(pLight->mfDecayStart, iScale), RasterUnits(pLight->mfRange, iScale));
 		}
 	}
-	pcLights->SetAmbient(iAmbient);
+	pcLights->SetAmbient(&sAmbient);
 }
 
 

@@ -216,9 +216,12 @@ holds the [`Ptr`]s that keep the meshes alive during the draw.
   other way;
 - the camera is the scene camera: when the viewer's controls move [`CRasterCamera`] the next extract writes the view
   back into the camera's connection, and when the scene camera moves the view follows it;
-- the lights are the scene's ([`CRasterLights`]): ambient lights add up ([`LT_Ambient`]), directional lights add up,
-  and omni and spot lights are point lights (a spot's cone isn't used yet) that reach as far as they would add a
-  shade, worked out only for instances and vertices within that reach;
+- the lights are the scene's ([`CRasterLights`]), each an amount of red, green and blue, its intensity times its
+  colour ([`SRasterShade`]); each channel adds up on its own and is clamped on its own.  Ambient lights add up
+  ([`LT_Ambient`]), directional lights add up, and omni and spot lights are point lights (a spot's cone isn't used
+  yet) that reach as far as their brightest channel would add a shade, worked out only for instances and vertices
+  within that reach.  A frame whose lights are all grey, and a grey triangle, work out one shade for every channel,
+  as the rasteriser did before lights had colours, and draw the same bytes;
 - a skinned mesh is posed in a pass of its own ([`CRasterPosed`], integers only, from [`SRasterBone`]s each the
   skin's inverse matrix times the world matrix of the instance mesh's connection), into vertices the frame keeps from
   frame to frame.  A vertex has any number of weights, adding up to exactly `RASTER_SKIN_ONE` (15 bits), what
@@ -250,9 +253,9 @@ logs what it reports.
 - Skinning is in the vertex shader ([`VulkanLib/Shaders/Mesh.vert`]): each vertex's first weight and count, its
   weights and the palette are in storage buffers, so a vertex keeps any number of weights.  Each skinned mesh has a
   descriptor set of its skin, and the frame's palettes are one buffer seen at a dynamic offset.
-- It lights as the rasteriser does (ambient, directional, point lights with a reach), so the two can be compared
-  within a tolerance, and draws a material's diffuse texture with every mip level, sampled trilinearly.  Other
-  textures wait.  Transparent triangles go after opaque ones, unsorted.
+- It lights as the rasteriser does (ambient, directional, point lights with a reach, each in its colour), so the two
+  can be compared within a tolerance, and draws a material's diffuse texture with every mip level, sampled
+  trilinearly.  Other textures wait.  Transparent triangles go after opaque ones, unsorted.
 
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
 texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).
