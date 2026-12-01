@@ -64,7 +64,9 @@ The two processors are very different targets:
 - [Building Programs](building.md): `hcp65build`, its build configurations and what it writes.
 - [Supported C++](language.md): the language, the types on each processor, the extensions and what isn't supported.
 - [Inside the Compiler](inside.md): the stages from source text to assembly.
-- [Intermediate Representation](ir.md): the IR, its text form and the optimiser's passes.
+- [Intermediate Representation](ir.md): the IR, its instructions, types and text form.
+- [Optimiser](optimiser.md): every pass that improves the IR, the inliner and the whole-unit passes.
+- [Peephole Passes](peephole.md): what each back end does to its assembly after writing it.
 - [W65C816 Code](w65c816.md): the W65C816 back end, its calling convention, frames and runtime.
 - [65C64 Code](65c64.md): the 65C64 back end.
 - [W65C816 Assembler](assembler-w65c816.md): the W65C816 assembler's source format.

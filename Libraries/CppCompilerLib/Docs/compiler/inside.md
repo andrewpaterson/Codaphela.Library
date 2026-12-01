@@ -109,8 +109,9 @@ construct it was.
 ## Optimiser and inliner
 
 The optimiser works on one function at a time, in rounds, until a round changes nothing.  The
-target chooses the passes: the W65C816 runs every one, the 65C64 leaves out seven that don't pay on
-it.  [Intermediate Representation](ir.md#the-optimisers-passes) lists them.
+target chooses the passes: preferring speed the W65C816 runs every one and the 65C64 leaves out five
+that don't pay on it, and preferring size both leave out those that copy code.  The
+[Optimiser](optimiser.md) page describes each one.
 
 The inliner puts small functions into their callers.  On both processors small functions are also
 inlined *across units*: each unit's small functions are kept after it is compiled, and a unit that
@@ -125,6 +126,8 @@ Each back end turns IR into assembly text:
   32 and 64 bit operations into 16 bit pieces, and calls the runtime for multiply and divide.
 - [65C64 Code](65c64.md): allocates registers and pseudo registers, then passes over the text for
   the flags, register widths and a last peephole.
+
+Both back ends then tidy their assembly: [Peephole Passes](peephole.md) describes each pass.
 
 The assembly goes straight to the processor's assembler in memory.  With a listing directory set,
 it is also written out as a `.lst` file with each C++ line as a comment.

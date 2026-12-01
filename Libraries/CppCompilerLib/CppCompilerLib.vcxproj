@@ -721,6 +721,8 @@
     <None Include="Docs\compiler\language.md" />
     <None Include="Docs\compiler\inside.md" />
     <None Include="Docs\compiler\ir.md" />
+    <None Include="Docs\compiler\optimiser.md" />
+    <None Include="Docs\compiler\peephole.md" />
     <None Include="Docs\compiler\w65c816.md" />
     <None Include="Docs\compiler\65c64.md" />
     <None Include="Docs\compiler\testing.md" />

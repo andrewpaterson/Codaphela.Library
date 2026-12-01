@@ -2044,6 +2044,12 @@
     <None Include="Docs\compiler\ir.md">
       <Filter>Docs\compiler</Filter>
     </None>
+    <None Include="Docs\compiler\optimiser.md">
+      <Filter>Docs\compiler</Filter>
+    </None>
+    <None Include="Docs\compiler\peephole.md">
+      <Filter>Docs\compiler</Filter>
+    </None>
     <None Include="Docs\compiler\w65c816.md">
       <Filter>Docs\compiler</Filter>
     </None>
