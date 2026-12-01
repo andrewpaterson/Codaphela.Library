@@ -43,6 +43,7 @@ public:
 	CArray<CCamera>			mapCameras;
 	CArray<CSceneAnimation>	mapAnimations;
 	CArray<CSceneParticles>	mapParticles;
+	float32					mfTexelsPerUnit;  //What its meshes are unwrapped at (ApplyTexelDensity), SCENE_TEXEL_DENSITY unless set.
 
 protected:
 	size					muiUpdates;
@@ -56,6 +57,7 @@ public:
 	bool	WriteFile(const char* szFilename);
 
 	void	UpdateConnections(void);
+	void	ApplyTexelDensity(void);
 };
 
 

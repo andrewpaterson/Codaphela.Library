@@ -110,6 +110,7 @@ public:
 	bool	ReadMaterialColour(ESceneFileMaterialColour eColour, float32* pafRGBA);
 	bool	ReadShininess(float32* pfPower, float32* pfBase);
 	int32	GetMaterialOpacity(int32 iUnknown);
+	float32	GetTexelDensity(void);  //SCENE_TEXEL_DENSITY if the file doesn't say.
 	int32	GetMaterialTexture(ESceneFileTexture eTexture);
 
 	size	NumConnections(void);

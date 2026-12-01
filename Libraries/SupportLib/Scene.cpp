@@ -24,6 +24,7 @@ along with Codaphela SceneLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/LogString.h"
 #include "StandardLib/Objects.h"
 #include "ImageChannel.h"
+#include "MeshUnwrap.h"
 #include "SceneFileMesh.h"
 #include "Scene.h"
 
@@ -814,6 +815,7 @@ bool CSceneFileLoad::ReadParticles(CScene* pcScene)
 bool CSceneFileLoad::Read(CScene* pcScene)
 {
 	ReturnOnFalse(mcReader.Open());
+	pcScene->mfTexelsPerUnit = mcReader.GetTexelDensity();
 	ReturnOnFalse(ReadSkeletons());
 	ReturnOnFalse(ReadConnections());
 	ReturnOnFalse(ReadImages());
@@ -1359,6 +1361,10 @@ bool CSceneFileSave::Write(CScene* pcScene)
 	Gather(pcScene);
 
 	ReturnOnFalse(mcWriter.Open());
+	if (pcScene->mfTexelsPerUnit != SCENE_TEXEL_DENSITY)
+	{
+		mcWriter.WriteTexelDensity(pcScene->mfTexelsPerUnit);
+	}
 	WriteSkeletons();
 	ReturnOnFalse(WriteMeshes());
 	ReturnOnFalse(WriteImages());
@@ -1386,6 +1392,7 @@ void CScene::Init(void)
 	mapCameras.Init();
 	mapAnimations.Init();
 	mapParticles.Init();
+	mfTexelsPerUnit = SCENE_TEXEL_DENSITY;
 	muiUpdates = 0;
 
 	PostInit();
@@ -1412,6 +1419,7 @@ void CScene::Class(void)
 	M_Embedded(mapCameras);
 	M_Embedded(mapAnimations);
 	M_Embedded(mapParticles);
+	U_Float32(mfTexelsPerUnit);
 	U_Size(muiUpdates);
 }
 
@@ -1488,6 +1496,59 @@ void CScene::UpdateConnections(void)
 			if (pConnection.IsNotNull())
 			{
 				pConnection->UpdateWorldMatrix(muiUpdates);
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every unwrap of the meshes its instances use (CMeshUnwrap, wherever it is
+// in their editors' stacks) at the scene's texel density, so a scene in
+// millimetres and one in metres are as sharp as each other.  Those that
+// change make their output again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CScene::ApplyTexelDensity(void)
+{
+	Ptr<CInstance>		pInstance;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshModifier>	pModifier;
+	CMeshUnwrap*		pcUnwrap;
+	size				i;
+	size				j;
+	int					k;
+	bool				bChanged;
+
+	for (i = 0; i < mapInstances.NumElements(); i++)
+	{
+		pInstance = mapInstances.Get(i);
+		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
+		{
+			pEditor = pInstance->mapMeshes.Get(j)->mpEditor;
+			if (pEditor.IsNull())
+			{
+				continue;
+			}
+			bChanged = false;
+			for (k = 0; k < pEditor->mcModifiers.NumModifiers(); k++)
+			{
+				pModifier = pEditor->mcModifiers.GetModifier(k);
+				if (StringCompare(pModifier->ClassName(), CMeshUnwrap::StaticClassName()) != 0)
+				{
+					continue;
+				}
+				pcUnwrap = (CMeshUnwrap*)&pModifier;
+				if (pcUnwrap->mfTexelsPerUnit != mfTexelsPerUnit)
+				{
+					pcUnwrap->mfTexelsPerUnit = mfTexelsPerUnit;
+					bChanged = true;
+				}
+			}
+			if (bChanged)
+			{
+				pEditor->mcModifiers.Touch();
 			}
 		}
 	}

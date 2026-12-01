@@ -428,6 +428,22 @@ int32	CSceneFileReader::GetMaterialOpacity(int32 iUnknown) { return GetInt32(SCE
 //
 //
 //////////////////////////////////////////////////////////////////////////
+float32 CSceneFileReader::GetTexelDensity(void)
+{
+	float32	fTexelsPerUnit;
+
+	if (ReadFixed(SCENE_CHUNK_TEXEL_DENSITY, &fTexelsPerUnit, sizeof(float32)) && (fTexelsPerUnit > 0.0f))
+	{
+		return fTexelsPerUnit;
+	}
+	return SCENE_TEXEL_DENSITY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 bool CSceneFileReader::GetSkeletonBone(int32* piSkeleton, int32* piBone)
 {
 	int32	aiBone[2];

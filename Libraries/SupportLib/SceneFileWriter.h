@@ -141,6 +141,7 @@ public:
 	bool	WriteMaterialColour(ESceneFileMaterialColour eColour, const float32* pafRGBA);
 	bool	WriteShininess(float32 fPower, float32 fBase);
 	bool	WriteMaterialOpacity(int32 iOpacity);
+	bool	WriteTexelDensity(float32 fTexelsPerUnit);
 	bool	WriteMaterialTexture(ESceneFileTexture eTexture, int32 iImage);
 	bool	EndMaterial(void);
 

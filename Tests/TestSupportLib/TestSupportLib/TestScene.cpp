@@ -7,6 +7,7 @@
 #include "StandardLib/Objects.h"
 #include "SupportLib/AnimationPlayer.h"
 #include "SupportLib/MeshSmoothGroups.h"
+#include "SupportLib/MeshUnwrap.h"
 #include "SupportLib/Scene.h"
 #include "SupportLib/SceneFileReader.h"
 #include "SupportLib/SceneFileWriter.h"
@@ -759,6 +760,52 @@ void TestSceneParticleMaterial(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A scene's texel density is 128 unless it says, kept in its file, and the
+// unwraps of the meshes its instances use are set to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneTexelDensity(void)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshUnwrap>	pUnwrap;
+	Ptr<CInstance>		pInstance;
+	Ptr<CInstanceMesh>	pInstanceMesh;
+	size				uiChanges;
+
+	pScene = OMalloc<CScene>();
+	AssertFloat(128.0f, pScene->mfTexelsPerUnit, 3);
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+	pScene = OMalloc<CScene>();
+	pScene->mfTexelsPerUnit = 5.0f;
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	AssertFloat(128.0f, pScene->mfTexelsPerUnit, 3);
+
+	pScene->mfTexelsPerUnit = 0.128f;
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	AssertFloat(0.128f, pScene->mfTexelsPerUnit, 5);
+
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(16.0f);
+	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh->mapConnections.Add(OMalloc<CConnection>());
+	pInstance = OMalloc<CInstance>();
+	pInstance->mapMeshes.Add(pInstanceMesh);
+	pScene->mapInstances.Add(pInstance);
+	uiChanges = pEditor->NumModifierChanges();
+	pScene->ApplyTexelDensity();
+	AssertFloat(0.128f, pUnwrap->mfTexelsPerUnit, 5);
+	AssertTrue(pEditor->NumModifierChanges() > uiChanges);
+	uiChanges = pEditor->NumModifierChanges();
+	pScene->ApplyTexelDensity();
+	AssertSize(uiChanges, pEditor->NumModifierChanges());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneFailures(void)
@@ -858,6 +905,7 @@ void TestScene(void)
 	TestSceneAmbientLight();
 	TestSceneSpotCone();
 	TestSceneParticleMaterial();
+	TestSceneTexelDensity();
 
 	sLogConfig = gcLogger.SetSilent();
 	TestSceneFailures();

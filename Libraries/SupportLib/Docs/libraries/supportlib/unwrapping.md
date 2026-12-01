@@ -184,6 +184,13 @@ time (2026-11-15).
 7. Texel density, first look (2026-11-16): spheres of radius 1 with a quarter unit checker in WindowInputTester's
    isosurface tab looked "much better" to the user at 128 texels to the unit than at 64.  The value is still open.
 
+## The scene's texel density
+
+A scene says how many texels to a unit of it its meshes are unwrapped at ([`CScene::mfTexelsPerUnit`], the scene
+file's TexelDensity chunk, 128 when it doesn't say), and [`CScene::ApplyTexelDensity`] sets every [`CMeshUnwrap`] of
+the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 to a millimetre is 128 to a metre
+(the user, 2026-12-01, SupportLibPlan.txt question 9).
+
 ## Not done
 
 - The virtual texture (unwrap step 9): layouts placed at instances' addresses, pages baked on demand.  Open in its
@@ -192,7 +199,6 @@ time (2026-11-15).
   (BC1 or BC7, or none at first), and what a page holds for each texel (colour alone now; height, shine, gloss and glow
   each cost bytes in every page once a renderer reads them).
 - Loaded textures (unwrap step 10): a mesh's own UVs kept, tiling materials on a second layer.
-- The scene's texel density value.
 - How large a chart may be before it is split for packing: one wider than the page cache can't be drawn at its finest
   level all at once.
 - Charts aren't placed on page boundaries, and each chart's rectangle (an array saved with the unwrap) isn't kept;

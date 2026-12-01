@@ -37,6 +37,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //along its connection's -z.
 //
 //	Version		int32
+//	TexelDensity	float32 texels to a unit of the scene that its meshes are unwrapped at, none for SCENE_TEXEL_DENSITY
 //	Skeleton	Name
 //				Bone			Name
 //								Parent			int32 bone, which comes before it
@@ -152,6 +153,10 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCENE_CHUNK_MATERIAL			"Material"
 #define SCENE_CHUNK_SHININESS			"Shininess"
+#define SCENE_CHUNK_TEXEL_DENSITY		"TexelDensity"
+
+//A scene's texel density when its file doesn't say (SupportLibPlan.txt question 9).
+#define SCENE_TEXEL_DENSITY				128.0f
 #define SCENE_CHUNK_OPACITY				"Opacity"
 
 #define SCENE_CHUNK_CONNECTION			"Connection"
