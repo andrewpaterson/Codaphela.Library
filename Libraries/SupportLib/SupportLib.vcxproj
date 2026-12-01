@@ -175,6 +175,7 @@
     <ClInclude Include="RADReader.h" />
     <ClInclude Include="TGAReader.h" />
     <ClInclude Include="BMPReader.h" />
+    <ClInclude Include="BC7.h" />
     <ClInclude Include="Sound.h" />
     <ClInclude Include="ModSong.h" />
     <ClInclude Include="MODReader.h" />
@@ -456,6 +457,7 @@
     <ClCompile Include="TextUTF16Short.cpp" />
     <ClCompile Include="TGAReader.cpp" />
     <ClCompile Include="BMPReader.cpp" />
+    <ClCompile Include="BC7.cpp" />
     <ClCompile Include="Sound.cpp" />
     <ClCompile Include="ModSong.cpp" />
     <ClCompile Include="MODReader.cpp" />

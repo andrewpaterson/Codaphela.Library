@@ -34,6 +34,10 @@ static const char* gaszTestSupportLib65Excluded[] =
 	//cannot allocate memory to write it, after 51.6G instructions.
 	"TestImageCombiner",
 
+	//The BC7 encoder and decoder are only needed on the host (SupportLibPlan.txt D2; the user: "Leave it out of their
+	//test suites (unless it proves good exercise / testing for the compilers)").
+	"TestBC7",
+
 	NULL
 };
 

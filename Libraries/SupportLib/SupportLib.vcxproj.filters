@@ -333,6 +333,9 @@
     <ClInclude Include="RLEBitmapDecoder.h">
       <Filter>Source\Compression</Filter>
     </ClInclude>
+    <ClInclude Include="BC7.h">
+      <Filter>Source\Compression</Filter>
+    </ClInclude>
     <ClInclude Include="Rectangle.h">
       <Filter>Source\Image\Area</Filter>
     </ClInclude>
@@ -1179,6 +1182,9 @@
       <Filter>Source\Compression</Filter>
     </ClCompile>
     <ClCompile Include="RLEBitmapDecoder.cpp">
+      <Filter>Source\Compression</Filter>
+    </ClCompile>
+    <ClCompile Include="BC7.cpp">
       <Filter>Source\Compression</Filter>
     </ClCompile>
     <ClCompile Include="Int32Rect.cpp">
