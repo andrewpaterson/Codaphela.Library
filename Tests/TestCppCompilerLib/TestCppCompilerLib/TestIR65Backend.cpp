@@ -1813,6 +1813,40 @@ void TestIR65BackendPeepholeValues(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A loop whose body comes before its test (the body is reached only from
+// the test's branch back): A holds [4 + V] on both ways into the test, so
+// the copy there goes.  A block none of whose ways in is worked out yet is
+// left until one is (IRFindHeldLoads), not started with nothing known,
+// which reached the test as nothing known and kept the copy.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIR65BackendPeepholeLoopBodyFirst(void)
+{
+	TestIR65PeepholeOptimise(
+		"_F:\n"
+		"\t\tcpy A, [4 + V]\n"
+		"\t\tbra L2\n"
+		"L1:\n"
+		"\t\tadd X, 1\n"
+		"L2:\n"
+		"\t\tcmp A, X\n"
+		"\t\tbrac z, L1\n"
+		"\t\tret\n",
+		"_F:\n"
+		"\t\tcpy A, [4 + V]\n"
+		"\t\tbra L2\n"
+		"L1:\n"
+		"\t\tadd X, 1\n"
+		"L2:\n"
+		"\t\tcpy A, [4 + V]\n"
+		"\t\tcmp A, X\n"
+		"\t\tbrac z, L1\n"
+		"\t\tret\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A branch or bra to the label after it goes (only a label or nothing
 // between); one with an instruction between stays.
 //
@@ -2296,6 +2330,7 @@ void TestIR65Backend(void)
 	TestIR65BackendPeepholeWidths();
 	TestIR65BackendPeepholeBranchesToNext();
 	TestIR65BackendPeepholeValues();
+	TestIR65BackendPeepholeLoopBodyFirst();
 	TestIR65BackendSoftFloatNames();
 	TestIR65BackendSameOperands();
 	TestIR65BackendSignedDigits();

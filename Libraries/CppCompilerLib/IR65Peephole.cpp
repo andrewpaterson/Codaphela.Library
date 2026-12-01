@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/SystemAllocator.h"
 #include "IR65Peephole.h"
 
 
@@ -119,7 +120,6 @@ void CIR65Peephole::Init(void)
 	maszValues.Init();
 	mmValues.Init();
 	masValues.Init();
-	masStates.Init();
 	maiCopied.Init();
 	mauiDemand.Init();
 }
@@ -133,7 +133,6 @@ void CIR65Peephole::Kill(void)
 {
 	mauiDemand.Kill();
 	maiCopied.Kill();
-	masStates.Kill();
 	masValues.Kill();
 	mmValues.Kill();
 	maszValues.Kill();
@@ -210,45 +209,110 @@ void CIR65Peephole::Optimise(CChars* pszCode, size uiStart, bool bHomeV)
 //////////////////////////////////////////////////////////////////////////
 bool CIR65Peephole::RemoveCopies(void)
 {
-	size			ui;
-	size			uiNum;
-	SIR65CodeLine*	psLine;
-	SIR65Values*	psState;
-	int16			iCopied;
-	bool			bChanged;
+	CArrayIRHeldBlock		asBlocks;
+	CArrayTemplate<uint8>	abCopies;
+	size					ui;
+	bool					bChanged;
 
 	ComputeCopied();
-	ComputeStates();
 	mpcCode->ComputeFlagDemand(&mauiDemand);
-
-	bChanged = false;
-	uiNum = mpcCode->NumLines();
-	for (ui = 0; ui < uiNum; ui++)
+	asBlocks.Init();
+	abCopies.Init();
+	ComputeBlocks(&asBlocks);
+	bChanged = IRFindHeldLoads(this, &asBlocks, mpcCode->NumLines(), true, &abCopies, &gcSystemAllocator);
+	if (bChanged)
 	{
-		psLine = mpcCode->GetLine(ui);
-		psState = masStates.Get(ui);
-		iCopied = *maiCopied.Get(ui);
-		if ((psState->aiValues[0] != IR65_VALUE_UNSET) && psState->bZeroW && !(*mauiDemand.Get(ui) & (IR65_FLAG_N | IR65_FLAG_Z)) && mpcCode->IsWith(ui, IR65M_Cpy, "W, 0"))
+		for (ui = 0; ui < mpcCode->NumLines(); ui++)
 		{
-			mpcCode->Remove(ui);
-			bChanged = true;
-			continue;
-		}
-		if ((iCopied < 0) || (psLine->iFirst < 0) || (psState->aiValues[0] == IR65_VALUE_UNSET) || (*mauiDemand.Get(ui) & (IR65_FLAG_N | IR65_FLAG_Z)))
-		{
-			continue;
-		}
-		iCopied = Canonical(psState, iCopied);
-		if (((psState->aiValues[psLine->iFirst] >= 0) && (psState->aiValues[psLine->iFirst] == iCopied)) ||
-			((maszValues.Get(iCopied)->Length() == 1) && (masValues.Get(iCopied)->uiNames == (uint8)(1 << psLine->iFirst))))
-		{
-			//The register holds the value already; or the value is one copied from the register itself, which
-			//hasn't changed since (cpy X, A then cpy A, X: a parameter that came in A, kept in X).
-			mpcCode->Remove(ui);
-			bChanged = true;
+			if (*abCopies.Get(ui))
+			{
+				mpcCode->Remove(ui);
+			}
 		}
 	}
+	abCopies.Kill();
+	asBlocks.Kill();
 	return bChanged;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CIR65Peephole::NumRegisters(void)
+{
+	return IR65_CODE_REGISTERS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CIR65Peephole::NumSlots(void)
+{
+	return 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the registers hold after the line, and whether W is 0.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR65Peephole::Transfer(size uiLine, bool bBlockStart, SIRHeld* psHeld)
+{
+	TransferValues(uiLine, psHeld);
+	TransferW(uiLine, psHeld);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cpy into A, B, X or Y (at 32 bits) of the value it already holds, or
+// of a register that was copied from it and that it hasn't changed since,
+// when the n and z it sets aren't read.  And a cpy W, 0 where W is 0
+// already (one is written before every mul and div:
+// CIR65Backend::Multiply).  Only in code some way reaches.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR65Peephole::IsHeldLoad(size uiLine, bool bBlockStart, bool bReached, SIRHeld* psHeld)
+{
+	SIR65CodeLine*	psLine;
+	int16			iCopied;
+
+	if (!bReached || (*mauiDemand.Get(uiLine) & (IR65_FLAG_N | IR65_FLAG_Z)))
+	{
+		return false;
+	}
+	if ((psHeld->uiFacts & IR65_HELD_ZERO_W) && mpcCode->IsWith(uiLine, IR65M_Cpy, "W, 0"))
+	{
+		return true;
+	}
+	psLine = mpcCode->GetLine(uiLine);
+	iCopied = *maiCopied.Get(uiLine);
+	if ((iCopied < 0) || (psLine->iFirst < 0))
+	{
+		return false;
+	}
+	iCopied = Canonical(psHeld, iCopied);
+	//The register holds the value already; or the value is one copied from the register itself, which hasn't changed
+	//since (cpy X, A then cpy A, X: a parameter that came in A, kept in X).
+	return ((psHeld->aaiValues[psLine->iFirst][0] >= 0) && (psHeld->aaiValues[psLine->iFirst][0] == iCopied)) ||
+		   ((maszValues.Get(iCopied)->Length() == 1) && (masValues.Get(iCopied)->uiNames == (uint8)(1 << psLine->iFirst)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cpy that goes still counts as run: what the lines after it hold was
+// worked out with it there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR65Peephole::TransfersHeldLoads(void)
+{
+	return true;
 }
 
 
@@ -364,83 +428,73 @@ void CIR65Peephole::ComputeCopied(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the registers hold as each line starts: nothing known at the
-// function's label, then what the lines before it leave (nothing where
-// two ways in disagree).
+// The code's blocks for IRFindHeldLoads: one starts at the function's
+// label (the code's way in), at a line a branch or jump goes to, and after
+// a line that doesn't fall through or that goes somewhere; each goes on to
+// the next line if its last falls through, and to its last's label.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIR65Peephole::ComputeStates(void)
+void CIR65Peephole::ComputeBlocks(CArrayIRHeldBlock* pasBlocks)
 {
-	size			ui;
-	size			uiNum;
-	size			uiNext;
-	size			auiTo[2];
-	int				iTo;
-	int				i;
-	SIR65Values		sState;
-	SIR65Values*	psTo;
-	SIR65CodeLine*	psLine;
-	bool			bChanged;
+	CArrayTemplate<int>		aiBlockOf;
+	size					ui;
+	size					uiNum;
+	SIR65CodeLine*			psLine;
+	SIRHeldBlock*			psBlock;
+	int						iBlock;
 
 	uiNum = mpcCode->NumLines();
-	masStates.ReInit();
+	aiBlockOf.Init();
+	aiBlockOf.GrowToAtLeastNumElements(uiNum, true, 0);
+	if (uiNum > 0)
+	{
+		*aiBlockOf.Get(0) = 1;
+	}
 	for (ui = 0; ui < uiNum; ui++)
 	{
-		psTo = masStates.Add();
-		for (i = 0; i < IR65_CODE_REGISTERS; i++)
+		psLine = mpcCode->GetLine(ui);
+		if (psLine->iTarget >= 0)
 		{
-			psTo->aiValues[i] = (ui == 0) ? IR65_VALUE_UNKNOWN : IR65_VALUE_UNSET;
+			*aiBlockOf.Get((size)psLine->iTarget) = 1;
 		}
-		psTo->bZeroW = false;
+		if (((psLine->iTarget >= 0) || !mpcCode->FallsThrough(ui)) && (ui + 1 < uiNum))
+		{
+			*aiBlockOf.Get(ui + 1) = 1;
+		}
 	}
 
-	do
+	//Each line's block, and the blocks' lines.
+	iBlock = -1;
+	for (ui = 0; ui < uiNum; ui++)
 	{
-		bChanged = false;
-		for (ui = 0; ui < uiNum; ui++)
+		if (*aiBlockOf.Get(ui))
 		{
-			if (masStates.Get(ui)->aiValues[0] == IR65_VALUE_UNSET)
-			{
-				continue;
-			}
-			psLine = mpcCode->GetLine(ui);
-			sState = *masStates.Get(ui);
-			Transfer(ui, &sState);
-			TransferW(ui, &sState);
+			iBlock++;
+			psBlock = pasBlocks->Add();
+			psBlock->uiFirst = ui;
+			psBlock->aiNext[0] = -1;
+			psBlock->aiNext[1] = -1;
+			psBlock->bEntered = (ui == 0);
+		}
+		pasBlocks->Get(iBlock)->uiEnd = ui + 1;
+		*aiBlockOf.Get(ui) = iBlock;
+	}
 
-			auiTo[0] = (mpcCode->FallsThrough(ui) && (ui + 1 < uiNum)) ? ui + 1 : uiNum;
-			auiTo[1] = (psLine->iTarget >= 0) ? (size)psLine->iTarget : uiNum;
-			for (iTo = 0; iTo < 2; iTo++)
-			{
-				uiNext = auiTo[iTo];
-				if (uiNext >= uiNum)
-				{
-					continue;
-				}
-				psTo = masStates.Get(uiNext);
-				if (psTo->aiValues[0] == IR65_VALUE_UNSET)
-				{
-					*psTo = sState;
-					bChanged = true;
-					continue;
-				}
-				for (i = 0; i < IR65_CODE_REGISTERS; i++)
-				{
-					if ((psTo->aiValues[i] != sState.aiValues[i]) && (psTo->aiValues[i] != IR65_VALUE_UNKNOWN))
-					{
-						psTo->aiValues[i] = IR65_VALUE_UNKNOWN;
-						bChanged = true;
-					}
-				}
-				if (psTo->bZeroW && !sState.bZeroW)
-				{
-					psTo->bZeroW = false;
-					bChanged = true;
-				}
-			}
+	for (iBlock = 0; iBlock < (int)pasBlocks->NumElements(); iBlock++)
+	{
+		psBlock = pasBlocks->Get(iBlock);
+		ui = psBlock->uiEnd - 1;
+		psLine = mpcCode->GetLine(ui);
+		if (mpcCode->FallsThrough(ui) && (ui + 1 < uiNum))
+		{
+			psBlock->aiNext[0] = *aiBlockOf.Get(ui + 1);
+		}
+		if (psLine->iTarget >= 0)
+		{
+			psBlock->aiNext[1] = *aiBlockOf.Get((size)psLine->iTarget);
 		}
 	}
-	while (bChanged);
+	aiBlockOf.Kill();
 }
 
 
@@ -449,7 +503,7 @@ void CIR65Peephole::ComputeStates(void)
 // What the registers hold after the line, from what they held before it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIR65Peephole::Transfer(size uiLine, SIR65Values* psState)
+void CIR65Peephole::TransferValues(size uiLine, SIRHeld* psState)
 {
 	SIR65CodeLine*	psLine;
 	SIR65Widths		sWidths;
@@ -473,7 +527,7 @@ void CIR65Peephole::Transfer(size uiLine, SIR65Values* psState)
 		//It changes every register, and memory: a callee uses [0 + W] to [127 + W] too.
 		for (i = 0; i < IR65_CODE_REGISTERS; i++)
 		{
-			psState->aiValues[i] = IR65_VALUE_UNKNOWN;
+			psState->aaiValues[i][0] = IR65_VALUE_UNKNOWN;
 		}
 		return;
 	}
@@ -541,13 +595,13 @@ void CIR65Peephole::Transfer(size uiLine, SIR65Values* psState)
 		//cpy R, value.
 		if ((masValues.Get(iCopied)->uiNames & (1 << psLine->iFirst)) == 0)
 		{
-			psState->aiValues[psLine->iFirst] = iCopied;
+			psState->aaiValues[psLine->iFirst][0] = iCopied;
 		}
 	}
-	else if ((iCopied >= 0) && (psState->aiValues[psLine->iSecond] == IR65_VALUE_UNKNOWN))
+	else if ((iCopied >= 0) && (psState->aaiValues[psLine->iSecond][0] == IR65_VALUE_UNKNOWN))
 	{
 		//cpy [n + W], R.
-		psState->aiValues[psLine->iSecond] = iCopied;
+		psState->aaiValues[psLine->iSecond][0] = iCopied;
 	}
 }
 
@@ -559,7 +613,7 @@ void CIR65Peephole::Transfer(size uiLine, SIR65Values* psState)
 // (its first operand, or a pul of it) leaves it unknown.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIR65Peephole::TransferW(size uiLine, SIR65Values* psState)
+void CIR65Peephole::TransferW(size uiLine, SIRHeld* psState)
 {
 	SIR65CodeLine*	psLine;
 	const char*		szFirst;
@@ -577,23 +631,23 @@ void CIR65Peephole::TransferW(size uiLine, SIR65Values* psState)
 	case IR65CK_Call:
 	case IR65CK_Multiply:
 	case IR65CK_Divide:
-		psState->bZeroW = false;
+		psState->uiFacts &= ~IR65_HELD_ZERO_W;
 		break;
 	default:
 		if (mpcCode->IsWith(uiLine, IR65M_Cpy, "W, 0"))
 		{
-			psState->bZeroW = true;
+			psState->uiFacts |= IR65_HELD_ZERO_W;
 		}
 		else if ((psLine->uiKind == IR65CK_Pull) && mpcCode->OperandsHave(uiLine, "W"))
 		{
-			psState->bZeroW = false;
+			psState->uiFacts &= ~IR65_HELD_ZERO_W;
 		}
 		else if ((psLine->uiKind != IR65CK_Alu) || psLine->bWritesFirst)
 		{
 			IR65PeepholeOperands(mpcCode, uiLine, &szFirst, &uiFirst, &szSecond, &uiSecond);
 			if ((uiFirst == 1) && (szFirst[0] == 'W'))
 			{
-				psState->bZeroW = false;
+				psState->uiFacts &= ~IR65_HELD_ZERO_W;
 			}
 		}
 		break;
@@ -607,17 +661,17 @@ void CIR65Peephole::TransferW(size uiLine, SIR65Values* psState)
 // any register holding a value that names one of them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIR65Peephole::Forget(SIR65Values* psState, uint8 uiNames)
+void CIR65Peephole::Forget(SIRHeld* psState, uint8 uiNames)
 {
 	int		i;
 	int16	iValue;
 
 	for (i = 0; i < IR65_CODE_REGISTERS; i++)
 	{
-		iValue = psState->aiValues[i];
+		iValue = psState->aaiValues[i][0];
 		if (((1 << i) & uiNames) || ((iValue >= 0) && (masValues.Get(iValue)->uiNames & uiNames)))
 		{
-			psState->aiValues[i] = IR65_VALUE_UNKNOWN;
+			psState->aaiValues[i][0] = IR65_VALUE_UNKNOWN;
 		}
 	}
 }
@@ -630,7 +684,7 @@ void CIR65Peephole::Forget(SIR65Values* psState, uint8 uiNames)
 // written through a pointer), or all the frame for any other memory.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIR65Peephole::ForgetMemory(SIR65Values* psState, const char* szOperand, size uiLength)
+void CIR65Peephole::ForgetMemory(SIRHeld* psState, const char* szOperand, size uiLength)
 {
 	int			i;
 	int16		iValue;
@@ -642,7 +696,7 @@ void CIR65Peephole::ForgetMemory(SIR65Values* psState, const char* szOperand, si
 	bOwn = CIR65Code::IsOwnMemory(szOperand, uiLength, mbHomeV, &uiBase, &iOffset);
 	for (i = 0; i < IR65_CODE_REGISTERS; i++)
 	{
-		iValue = psState->aiValues[i];
+		iValue = psState->aaiValues[i][0];
 		if (iValue < 0)
 		{
 			continue;
@@ -656,7 +710,7 @@ void CIR65Peephole::ForgetMemory(SIR65Values* psState, const char* szOperand, si
 		{
 			if (psValue->uiBase != 'W')
 			{
-				psState->aiValues[i] = IR65_VALUE_UNKNOWN;
+				psState->aaiValues[i][0] = IR65_VALUE_UNKNOWN;
 			}
 		}
 		else if ((psValue->uiBase == 'W') != (uiBase == 'W'))
@@ -666,7 +720,7 @@ void CIR65Peephole::ForgetMemory(SIR65Values* psState, const char* szOperand, si
 		else if ((psValue->uiBase != uiBase) || ((psValue->iOffset < iOffset + 8) && (iOffset < psValue->iOffset + 8)))
 		{
 			//Within the widest write (8 bytes) or the frame from S and V.
-			psState->aiValues[i] = IR65_VALUE_UNKNOWN;
+			psState->aaiValues[i][0] = IR65_VALUE_UNKNOWN;
 		}
 	}
 }
@@ -677,7 +731,7 @@ void CIR65Peephole::ForgetMemory(SIR65Values* psState, const char* szOperand, si
 // A register's value as what that register holds, when known.
 //
 //////////////////////////////////////////////////////////////////////////
-int16 CIR65Peephole::Canonical(SIR65Values* psState, int16 iValue)
+int16 CIR65Peephole::Canonical(SIRHeld* psState, int16 iValue)
 {
 	CChars*	psz;
 	int		i;
@@ -687,9 +741,9 @@ int16 CIR65Peephole::Canonical(SIR65Values* psState, int16 iValue)
 	{
 		for (i = 0; i < IR65_CODE_REGISTERS; i++)
 		{
-			if ((psz->Text()[0] == CIR65Code::RegisterName(i)) && (psState->aiValues[i] >= 0))
+			if ((psz->Text()[0] == CIR65Code::RegisterName(i)) && (psState->aaiValues[i][0] >= 0))
 			{
-				return psState->aiValues[i];
+				return (int16)psState->aaiValues[i][0];
 			}
 		}
 	}
