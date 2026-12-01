@@ -1080,6 +1080,19 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          the compile 58.7 s to 58.0; every cycle and byte the same, TestCppCompilerLib passes.  What is left:
          PeepholeBranches' own loop 22%, IR816MarkMentions 19% (each line's text read again each round),
          IR816BranchLine 16% (lines decoded again), CIR816BranchCode::Flow 14%, strtol 6%.
+         Built 65f29d114: IR816MarkMentions finds a line's first L with memchr and leaves a line with none at
+         once: 34777063007 instructions (-5.2%), the pass 2595 ms to 2452; every cycle and byte the same.
+         Tried and not kept (each measured as those, every cycle and byte the same): CIR816BranchCode keeping
+         each line's flow and target once asked, -3.1% (the passes ask for a line about 1.6 times a build, and
+         two more arrays to clear); the arrays by label number kept from the function's lowest label, made that
+         long at once, -0.4% (memset 2.0 to 0.4 billion, but the scan for the range and more decoding took most
+         of it back).  Neither is worth its lines.
+         Not done: leaving out the last round, which never changes anything (39% of the lines gone over).  It is
+         how the loop knows it is done; leaving it out needs a proof that what a round changed lets no rule fire,
+         and the W65C816's rules feed each other (labels taken out let branches invert and taxes go).  At most
+         about 1 s of a 58 s compile, and the compile's time is only watched.  PeepholeBranches is 37% fewer
+         instructions than at 11-0 and about 4% of a serial compile; what is left is spread (decoding a line,
+         about 60 instructions, many times).
   Stage 11 ends when the user says it does.
 
 Questions (2026-11-29), for the user, one at a time:
