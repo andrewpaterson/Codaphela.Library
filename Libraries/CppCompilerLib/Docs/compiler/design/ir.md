@@ -126,10 +126,10 @@ A target builds its pipeline ([`CCPPTarget::BuildPipeline`]) and tells the optim
 
 | | W65C816 | 65C64 |
 |---|---|---|
-| Passes | All of them. | Not DivisibilityTests, ConstantDivisions, ReduceDivisions, MergeAddressPhis, NarrowCounters, NarrowMultiplies, BiasSignedIndices: it has a divide, 32 bit registers and indexed addresses. |
+| Passes | All of them; preferring size, not RotateLoops or UnswitchLoops (they copy code). | Not DivisibilityTests, ReduceDivisions, MergeAddressPhis, NarrowCounters, BiasSignedIndices: it has a divide, 32 bit registers and indexed addresses.  Preferring size, not ConstantDivisions or NarrowMultiplies either (quicker, but bigger), nor RotateLoops or UnswitchLoops. |
 | Indexed addresses ([`CIROptimiser::SetIndexedAddresses`]) | No. | Yes: a load adds a pointer and an index for nothing. |
 | Divides that leave a remainder ([`CIROptimiser::SetDivideRemainders`]) | 16, 32 and 64 bit, and signed (at D + 5). | 8, 16 and 32 bit (in B). |
-| Division costs ([`CIROptimiser::SetDivisionCosts`]) | Cycles, from the runtime's routines ([`CppCompilerLib/IRW65C816Costs.h`]). | None: no reciprocals. |
+| Division costs ([`CIROptimiser::SetDivisionCosts`]) | Cycles, from the runtime's routines ([`CppCompilerLib/IRW65C816Costs.h`]). | None: preferring speed, every exact reciprocal is made. |
 | Profile | Yes, when the build has one ([`CCPPTarget::UsesProfile`]). | No. |
 
 The front end also gives the optimiser the target's `int` and [`size_t`] ([`CIROptimiser::SetLibraryInt`],

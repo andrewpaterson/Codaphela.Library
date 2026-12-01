@@ -16,4 +16,5 @@ does; these pages don't repeat them.
 | [The 65 Test Suites](test-suites.md) | The libraries' own tests compiled for and run on the simulators: the harness, each suite and its exclusions. |
 
 The plans the compiler is still being built from stay beside its code: [`CppCompilerLib/Cpp14CompliancePlan.txt`],
-[`CppCompilerLib/W65C816.txt`], [`CppCompilerLib/SemanticLayerPlan.txt`] and `ConsolidationPlan.txt`.
+[`CppCompilerLib/W65C816.txt`] and [`CppCompilerLib/SemanticLayerPlan.txt`].  `ConsolidationPlan.txt` is finished
+(2026-12-01) and kept as the record its steps are cited by.
