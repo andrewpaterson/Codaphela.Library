@@ -1054,9 +1054,15 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
            without RotateLoops     +419973475 -200478, +738295579 -339073
            without ReduceStrength  +200531533 -10432, +467648643 -20525
          The user's choice (2026-11-30): preferring size, leave out RotateLoops and UnswitchLoops on both targets
-         (CCPPTarget::BuildPipeline, which the 65C64's calls first).  Written, not yet measured whole or committed:
-         the change is build/consol/pending/size-passes.patch (CPPTarget.cpp, CPPTarget65C64.cpp), and the next
-         step is its whole measure (build/consol/wholetrial.sh, both processors; preferring speed must not move).
+         (CCPPTarget::BuildPipeline, which the 65C64's calls first).
+         Built 2026-12-01, 3fd105bad, measured whole (build/consol/wholetrial.sh, bin/k5) on the new machine against
+         HEAD before it built there (bin/h0): the old baselines (k3, s110) were built under another home folder,
+         and every speed run of HEAD here is 31 to 42 KB smaller and a few million cycles off them, so a
+         machine's measures are compared only with its own.  Preferring size, cycles and bytes, the 65C64 then
+         the W65C816: TestBaseLib65 +34742628 -131378, -4708154 -276039; TestStandardLib65 +40161558 -186190,
+         -35701487 -289931; TestSupportLib65 +766999950 -299256, +1213893909 -444138.  Preferring speed every
+         cycle and byte is the same; TestCppCompilerLib passes; the W65C816's size runs of TestBaseLib65 and
+         TestSupportLib65 pass (HCP65 e052f9c).  m11/k5 is this machine's baseline from here.
          11b next: W65C816PeepholeBranches, with callgrind (valgrind installed 2026-11-30) on one program's
          compile (TEST_PROJECT65_ONLY), after counting how many of its 8 rounds a function takes.
   11b.  As the stage says, measured as 11a is, PeepholeBranches first: stage 8a measured it the machine passes'
