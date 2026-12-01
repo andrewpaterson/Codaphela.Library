@@ -427,11 +427,20 @@ void CCPPTarget::PrepareForThreads(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Every pass, in the standard order, unless the target has its own (which
-// may differ preferring speed or size, pcOptions).
+// may differ preferring speed or size, pcOptions).  Preferring size, loops
+// aren't rotated (the test copied before the loop) or unswitched (the loop
+// copied for each way of a branch): the user's choice, 2026-11-30, measured
+// 0.4% to 1% smaller for at most 1.8% more cycles (ConsolidationPlan.txt
+// step 11a).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPTarget::BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOptions)
 {
 	pcPipeline->SetStandard();
+	if (pcOptions->PrefersSize())
+	{
+		pcPipeline->Remove(IRP_RotateLoops);
+		pcPipeline->Remove(IRP_UnswitchLoops);
+	}
 }
 
