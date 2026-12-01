@@ -95,7 +95,6 @@ static size IR816LocalLabelLine(CIRW65C816Code* pcCode, CArrayTemplate<size>* pa
 {
 	size	ui;
 	size	uiLine;
-	size	uiZero;
 	int64	lliDefined;
 
 	uiLine = ((size)lliNumber < pauiLines->NumElements()) ? *pauiLines->Get((size)lliNumber) : 0;
@@ -104,7 +103,6 @@ static size IR816LocalLabelLine(CIRW65C816Code* pcCode, CArrayTemplate<size>* pa
 		return uiLine - 1;
 	}
 
-	uiZero = 0;
 	pauiLines->FakeSetUsedElements(0);
 	for (ui = 0; ui < pcCode->NumLines(); ui++)
 	{
@@ -113,9 +111,9 @@ static size IR816LocalLabelLine(CIRW65C816Code* pcCode, CArrayTemplate<size>* pa
 		{
 			continue;
 		}
-		while (pauiLines->NumElements() <= (size)lliDefined)
+		if (pauiLines->NumElements() <= (size)lliDefined)
 		{
-			pauiLines->Add(&uiZero);
+			pauiLines->GrowToAtLeastNumElements((size)lliDefined + 1, true, 0);
 		}
 		if (*pauiLines->Get((size)lliDefined) == 0)
 		{
@@ -186,9 +184,7 @@ static void IR816MarkMentions(CIRW65C816Code* pcCode, size uiLine, bool bStrict,
 	size		ui;
 	size		uiEnd;
 	size		uiNumber;
-	uint8		uiZero;
 
-	uiZero = 0;
 	szText = pcCode->Mentions(uiLine, &uiLength);
 	for (ui = 0; ui + 1 < uiLength; ui++)
 	{
@@ -204,9 +200,9 @@ static void IR816MarkMentions(CIRW65C816Code* pcCode, size uiLine, bool bStrict,
 			continue;
 		}
 		uiNumber = (size)IR816DecimalNumber(szText + ui + 1, uiEnd - (ui + 1));
-		while (pabMentioned->NumElements() <= uiNumber)
+		if (pabMentioned->NumElements() <= uiNumber)
 		{
-			pabMentioned->Add(&uiZero);
+			pabMentioned->GrowToAtLeastNumElements(uiNumber + 1, true, 0);
 		}
 		*pabMentioned->Get(uiNumber) = 1;
 	}
@@ -422,17 +418,13 @@ protected:
 void CIR816BranchCode::Init(CIRW65C816Code* pcCode)
 {
 	size		ui;
-	size		uiZero;
 	size		uiLine;
-	uint8		uiFalse;
 	int64		lliNumber;
 	SIRW65C816Line	sLine;
 	char		szLabel[32];
 
 	mpcCode = pcCode;
 	mbRemoved = false;
-	uiZero = 0;
-	uiFalse = 0;
 	mauiLabelLines.Init(CIRW65C816Backend::GetScratch());
 	mabRemoved.Init(CIRW65C816Backend::GetScratch());
 	mabNamed.Init(CIRW65C816Backend::GetScratch());
@@ -446,9 +438,9 @@ void CIR816BranchCode::Init(CIRW65C816Code* pcCode)
 			{
 				continue;
 			}
-			while (mauiLabelLines.NumElements() <= (size)lliNumber)
+			if (mauiLabelLines.NumElements() <= (size)lliNumber)
 			{
-				mauiLabelLines.Add(&uiZero);
+				mauiLabelLines.GrowToAtLeastNumElements((size)lliNumber + 1, true, 0);
 			}
 			uiLine = ui + 1;
 			mauiLabelLines.Set((size)lliNumber, &uiLine);
@@ -458,9 +450,9 @@ void CIR816BranchCode::Init(CIRW65C816Code* pcCode)
 			IR816MarkMentions(pcCode, ui, true, &mabNamed);
 		}
 	}
-	while (mabNamed.NumElements() < mauiLabelLines.NumElements())
+	if (mabNamed.NumElements() < mauiLabelLines.NumElements())
 	{
-		mabNamed.Add(&uiFalse);
+		mabNamed.GrowToAtLeastNumElements(mauiLabelLines.NumElements(), true, 0);
 	}
 }
 
