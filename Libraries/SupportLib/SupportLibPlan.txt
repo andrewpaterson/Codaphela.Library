@@ -81,8 +81,10 @@ A1. CMesh's moves and removes.
     Write CMesh::MovePosition, MovePositions, RemoveFace, RemoveFaces and RemoveCorner.
       - A move changes the position and leaves every face and detail as it is.  Whether the vector is where the position
         goes or how far it moves is question 1.  MovePositions moves several positions the same way.
-      - A face's removal has to keep every detail in step: the normals' faces, the UV layers' faces (SMeshUVFace), the
-        materials' slots, the colours, polygons and smoothing groups where they are in use, and the skin.  The faces
+      - A face's removal has to keep every detail of CMesh in step: the connectivity (mcConnectivity), the normals'
+        faces, the UV layers' faces (SMeshUVFace), the materials' slots, the colours, the polygons and smoothing groups
+        where they are in use, and the skin.  A removed face that is part of a polygon leaves the rest of that polygon
+        as a polygon of its own if it is still one piece, and splits it if it isn't.  The faces
         after it move down one.  RemoveFaces removes them all at once, highest index first, so that the indices still
         to be removed stay right.
       - RemoveCorner takes a position away.  The positions after it move down, so every face's corners and the skin's
@@ -180,8 +182,10 @@ C1. Small charts merged into a neighbour.
 C2. Loaded textures (UnwrapPlan step 10).
     Textures that tile, loaded from files, go on a second UV layer for the materials that use them.  The mesh's own UVs
     from a file are kept as they are.  The bake's layer stays the first.  This needs:
-      - CMaterialImage to say which layer it reads (its meUVSource, extended to a layer index if it can't already).
-      - The cook stage and both renderers to carry two UV streams where a mesh has them.
+      - CMaterialImage already says which layer it reads (meUVSource, UVS_0 to UVS_6), but nothing honours it: the cook
+        stage takes layer 0 only (RenderLib/CookedMesh.cpp:180 and 305).
+      - The cook stage to carry a UV stream for each layer a material reads, and both renderers to sample each image
+        through its own layer's stream.
       - Tiling (repeat) addressing, which both renderers have.
     Tests: a mesh with an OBJ's UVs and a tiling image, drawn the same in both renderers.  A mesh with a bake on layer 0
     and a tiling detail on layer 1.  OBJ and the scene file keep both layers.
