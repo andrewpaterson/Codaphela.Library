@@ -361,6 +361,59 @@ void TestMeshUnwrapMergeSmall(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A square (chart 0), a fin standing on its edge (chart 1) and a second
+// fin joined to the first alone (chart 2), each too far from the others to
+// grow into them.  Both fins are small: the first joins the square, and the
+// second, whose only neighbour was a small chart, stays itself, so every
+// face is in a chart that's still there.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshUnwrapMergeChain(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	CMeshCharts			cCharts;
+	CArrayInt			aiSmall;
+	int					iFace;
+	int					iChart;
+
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddCorner(0, 0, 0);
+	pEditor->AddCorner(1, 0, 0);
+	pEditor->AddCorner(1, 1, 0);
+	pEditor->AddCorner(0, 1, 0);
+	pEditor->AddCorner(1.0f, 0.5f, 1.0f);
+	pEditor->AddCorner(2.0f, 1.0f, 0.0f);
+	pEditor->AddFace(0, 1, 2);
+	pEditor->AddFace(0, 2, 3);
+	pEditor->AddFace(1, 4, 2);
+	pEditor->AddFace(2, 4, 5);
+
+	cCharts.Init();
+	cCharts.Grow(&pEditor->mpMesh);
+	AssertInt(3, cCharts.NumCharts());
+	AssertInt(0, cCharts.maiFaceCharts.GetValue(0));
+	AssertInt(1, cCharts.maiFaceCharts.GetValue(2));
+	AssertInt(2, cCharts.maiFaceCharts.GetValue(3));
+
+	aiSmall.Init();
+	aiSmall.Add(1);
+	aiSmall.Add(2);
+	AssertTrue(cCharts.Merge(&pEditor->mpMesh, &aiSmall));
+	AssertInt(2, cCharts.NumCharts());
+	for (iFace = 0; iFace < 4; iFace++)
+	{
+		iChart = cCharts.maiFaceCharts.GetValue((lsize)iFace);
+		AssertTrue((iChart >= 0) && (iChart < cCharts.NumCharts()));
+	}
+	AssertInt(0, cCharts.maiFaceCharts.GetValue(2));
+	AssertInt(1, cCharts.maiFaceCharts.GetValue(3));
+	aiSmall.Kill();
+	cCharts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshUnwrap(void)
@@ -376,6 +429,8 @@ void TestMeshUnwrap(void)
 	TestMeshUnwrapGrown();
 	ObjectsFlush();
 	TestMeshUnwrapMergeSmall();
+	ObjectsFlush();
+	TestMeshUnwrapMergeChain();
 	ObjectsFlush();
 	TestMeshUnwrapCut();
 	ObjectsDiscard();

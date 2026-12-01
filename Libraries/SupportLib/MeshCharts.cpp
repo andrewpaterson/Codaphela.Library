@@ -347,8 +347,9 @@ bool CMeshCharts::Merge(CMesh* pcMesh, CArrayInt* paiCharts)
 				{
 					continue;
 				}
+				//Never a small chart, joined already or not: one joined is gone, and its faces would go nowhere.
 				iOther = maiFaceCharts.GetValue((lsize)sAdjFaces.aiFace[k]);
-				if ((iOther == iChart) || (aiTarget.GetValue((lsize)iOther) == -2))
+				if ((iOther == iChart) || (aiTarget.GetValue((lsize)iOther) != -1))
 				{
 					continue;
 				}
