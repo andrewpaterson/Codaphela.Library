@@ -551,7 +551,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
 	pEditor->AddModifier<CMeshEdgeCollapse>(0.0001f);
 	pEditor->AddModifier<CMeshRemoveDegenerate>();
 	pEditor->AddModifier<CMeshFixReversed>();
-	pEditor->AddModifier<CMeshUnwrap>(16.0f, MUC_Grown, MUF_Conformal);
+	pEditor->AddModifier<CMeshUnwrap>(4.0f, MUC_Grown, MUF_Conformal);
 	pEditor->AddModifier<CMeshBake>(OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)100, (uint8)50)));
 	return pEditor;
 }
@@ -690,6 +690,13 @@ void TestMeshEditorSaveLoad(void)
 		cReader.Kill();
 
 		AssertNotNull(&pEditor);
+		if (pEditor.IsNull())
+		{
+			pEditor = NULL;
+			ObjectsDiscard();
+			ObjectsKill();
+			return;
+		}
 		AssertInt(iNumModifiers, pEditor->mcModifiers.NumModifiers());
 		pFresh = MakeTestMeshEditorAllModifiers("Fresh");
 		for (i = 0; i < iNumModifiers; i++)

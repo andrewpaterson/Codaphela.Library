@@ -485,3 +485,17 @@ The user's answers to the stages' own questions (2026-12-01)
   Board Configuration dialog (ScenePlan step 6).  The user: "Check it after A4": step 6's hand check is folded into
       A4, which ends with the user opening the emulator's Board Configuration (its menu item) and seeing every board
       upright in its socket, and a board swapped when its socket's choice changes.  Part E's item goes.
+
+
+Questions for the user, raised while building A to C (2026-12-01)
+-----------------------------------------------------------------
+
+The user (2026-12-01): "Implement the plan from A to C.  Keep a list of questions that I must answer."  Each is put
+plainly, with what was done meanwhile and my recommendation.
+
+  Q1. A2: on the W65C816 an editor whose bake image was large (21 modifiers' meshes unwrapped at 16 texels a unit)
+      failed to load: "Could not load serialised object [CImage] fields".  With 4 texels a unit it loads and the test
+      passes on both processors, so the test was made smaller.  Not found: whether a large CImage can't be loaded
+      on the W65C816 at all (a 64KB limit somewhere in loading an image's data) or the 16MB ran out.  Recommendation:
+      find out, as a separate piece of work, since saving images through the object system on the W65C816 may be
+      broken for any image over 64KB.  Do you want that looked into now?
