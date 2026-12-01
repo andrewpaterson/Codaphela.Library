@@ -2014,6 +2014,18 @@ CCPPIndexSymbol* CCPPIndex::FindSymbol(const char* szKey)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the symbol szKey (GetSymbol's), -1 if there is none; none
+// is added.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPIndex::FindSymbolIndex(const char* szKey)
+{
+	return FindCPPIndexText(&mcKeys, szKey);
+}
+
+
 size CCPPIndex::NumSymbols(void) const { return mapcSymbols.NumElements(); }
 CCPPIndexSymbol* CCPPIndex::GetSymbol(size uiIndex) { return mapcSymbols.GetPtr(uiIndex); }
 size CCPPIndex::NumFiles(void) const { return mcFiles.NumElements(); }

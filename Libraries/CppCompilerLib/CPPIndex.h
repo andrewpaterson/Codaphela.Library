@@ -255,6 +255,7 @@ public:
 	size				NumSymbols(void) const;
 	CCPPIndexSymbol*	GetSymbol(size uiIndex);
 	CCPPIndexSymbol*	FindSymbol(const char* szKey);
+	int					FindSymbolIndex(const char* szKey);
 	CCPPIndexSymbol*	FindSymbolAt(const char* szFileName, int iLine, int iColumn);
 	bool				FindOverrides(CCPPIndexSymbol* pcFunction, CArrayInt* paiDest);
 	size				FindFamily(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest, SCPPIndexLocation* psWhere = NULL);
