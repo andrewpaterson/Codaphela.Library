@@ -1106,6 +1106,19 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          CCPPSyntaxMemory::Create with HEAD's 32 bit build already at 2.8 GB; serially it needs 0.5 GB).  k6 has
          k5's every cycle and byte.  A scratch pad allocation that fails returns NULL and the parser's callers
          don't look (a crash, not an out of memory message); left, as the code nowhere expects malloc to fail.
+         A pass done once for both processors (the user's choice, 2026-12-01: register tracking, now): what
+         registers hold.  Built 1e74f0e85 and 6056bcbe4: IRFindHeldLoads over a CIRHeldCode (IRHeldValues.h), the
+         W65C816's PeepholeFlowRegisters made general (per register up to two values numbered by the back end,
+         facts of its own, forward over blocks, then the loads of what a register holds).  The W65C816's
+         PeepholeRegisters and PeepholeFlowRegisters run on it with every listing the same (proved by
+         build/consol/proof.sh: CompilerProof.py's listings and dumps of the three suites on both processors,
+         against k6).  The 65C64's CIR65Peephole runs on it with bReachedOnly (a block worked out only from ways
+         in already worked out, as its per line states were): without that, a loop whose body comes before its
+         test lost what A held (TestIR65BackendPeepholeLoopBodyFirst).  Its blocks' lines are worked out again
+         from their starts where the old states only lost what they knew, so five 65C64 listings lose a copy,
+         and nothing is slower or bigger.  Not shared: what each instruction does to the registers, which is
+         each processor's own (IR816UpdateHeld, CIR65Peephole::TransferValues).  The other overlap, a store read
+         straight back (65C64StoreLoads, part of W65C816Peephole), is left.
   Stage 11 ends when the user says it does.
 
 Questions (2026-11-29), for the user, one at a time:
