@@ -84,7 +84,7 @@ static uint32 TestBC7Random(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static uint32 TestBC7Texel(int a, int r, int g, int b)
+static uint32 TestBC7Texel(int32 a, int32 r, int32 g, int32 b)
 {
 	return ((uint32)a << 24) | ((uint32)r << 16) | ((uint32)g << 8) | (uint32)b;
 }
@@ -98,7 +98,7 @@ static uint32 TestBC7Texel(int a, int r, int g, int b)
 //////////////////////////////////////////////////////////////////////////
 static void TestBC7ToRGBA(uint8* puiRGBA, uint32* puiTexels)
 {
-	int	i;
+	int32	i;
 
 	for (i = 0; i < BC7_BLOCK_TEXELS; i++)
 	{
@@ -146,12 +146,12 @@ void TestBC7DecodeKnownBlocks(void)
 // gradient, normals, an alpha gradient, an alpha cut-out and a grey ramp.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestBC7Image(uint32* puiTexels, int iImage)
+static void TestBC7Image(uint32* puiTexels, int32 iImage)
 {
-	int		x;
-	int		y;
-	int		i;
-	int		iGrey;
+	int32	x;
+	int32	y;
+	int32	i;
+	int32	iGrey;
 	float32	fX;
 	float32	fY;
 	float32	fZ;
@@ -180,7 +180,7 @@ static void TestBC7Image(uint32* puiTexels, int iImage)
 				fX = 0.6f * cosf(x * 0.62f) * sinf(y * 0.34f);
 				fY = 0.6f * sinf(x * 0.26f + y * 0.58f);
 				fZ = sqrtf(1.0f - fX * fX - fY * fY);
-				puiTexels[i] = TestBC7Texel(255, (int)((fX + 1.0f) * 127.5f + 0.5f), (int)((fY + 1.0f) * 127.5f + 0.5f), (int)((fZ + 1.0f) * 127.5f + 0.5f));
+				puiTexels[i] = TestBC7Texel(255, (int32)((fX + 1.0f) * 127.5f + 0.5f), (int32)((fY + 1.0f) * 127.5f + 0.5f), (int32)((fZ + 1.0f) * 127.5f + 0.5f));
 				break;
 			case 5:
 				puiTexels[i] = TestBC7Texel(x * 16, 255 - y * 16, 128, y * 16);
@@ -204,11 +204,11 @@ static void TestBC7Image(uint32* puiTexels, int iImage)
 // of every channel's error, times 1000.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestBC7Error(uint32* puiExpected, uint32* puiActual, int iTexels, int* piMax, int* piRMS1000)
+static void TestBC7Error(uint32* puiExpected, uint32* puiActual, int32 iTexels, int32* piMax, int32* piRMS1000)
 {
-	int		i;
-	int		iChannel;
-	int		iDifference;
+	int32	i;
+	int32	iChannel;
+	int32	iDifference;
 	float32	fSum;
 
 	*piMax = 0;
@@ -217,7 +217,7 @@ static void TestBC7Error(uint32* puiExpected, uint32* puiActual, int iTexels, in
 	{
 		for (iChannel = 0; iChannel < 4; iChannel++)
 		{
-			iDifference = (int)((puiExpected[i] >> (iChannel * 8)) & 0xFF) - (int)((puiActual[i] >> (iChannel * 8)) & 0xFF);
+			iDifference = (int32)((puiExpected[i] >> (iChannel * 8)) & 0xFF) - (int32)((puiActual[i] >> (iChannel * 8)) & 0xFF);
 			if (iDifference < 0)
 			{
 				iDifference = -iDifference;
@@ -229,7 +229,7 @@ static void TestBC7Error(uint32* puiExpected, uint32* puiActual, int iTexels, in
 			fSum += (float32)(iDifference * iDifference);
 		}
 	}
-	*piRMS1000 = (int)(sqrtf(fSum / (iTexels * 4)) * 1000.0f);
+	*piRMS1000 = (int32)(sqrtf(fSum / (iTexels * 4)) * 1000.0f);
 }
 
 
@@ -251,17 +251,17 @@ void TestBC7EncodeDecode(void)
 	uint32			auiTexels[TEST_BC7_SIZE * TEST_BC7_SIZE];
 	uint32			auiDecoded[TEST_BC7_SIZE * TEST_BC7_SIZE];
 	uint8			auiBlocks[(TEST_BC7_SIZE / 4) * (TEST_BC7_SIZE / 4) * BC7_BLOCK_BYTES];
-	int				iImage;
-	int				iSettings;
-	int				iMax;
-	int				iRMS1000;
-	int				iBlock;
+	int32			iImage;
+	int32			iSettings;
+	int32			iMax;
+	int32			iRMS1000;
+	int32			iBlock;
 	uint8			uiFirstByte;
 	bool			bOpaque;
 
 	//The most out by, and the root mean square error times 1000, for each image.
-	static const int	aiMaxBounds[TEST_BC7_IMAGES] = { 1, 200, 1, 14, 42, 2, 26, 1 };
-	static const int	aiRMSBounds[TEST_BC7_IMAGES] = { 500, 50000, 500, 5500, 7500, 1000, 5000, 600 };
+	static const int32	aiMaxBounds[TEST_BC7_IMAGES] = { 1, 200, 1, 14, 42, 2, 26, 1 };
+	static const int32	aiRMSBounds[TEST_BC7_IMAGES] = { 500, 50000, 500, 5500, 7500, 1000, 5000, 600 };
 
 	cEncoder.Init();
 
@@ -300,15 +300,15 @@ void TestBC7EncodeDecode(void)
 //////////////////////////////////////////////////////////////////////////
 static void TestBC7AssertFlat(uint8* puiExpected, uint8* puiActual)
 {
-	int	i;
-	int	iAlpha;
+	int32	i;
+	int32	iAlpha;
 
 	for (i = 0; i < BC7_BLOCK_TEXELS; i++)
 	{
 		AssertInt(puiExpected[i * 4 + 0], puiActual[i * 4 + 0]);
 		AssertInt(puiExpected[i * 4 + 1], puiActual[i * 4 + 1]);
 		AssertInt(puiExpected[i * 4 + 2], puiActual[i * 4 + 2]);
-		iAlpha = (int)puiExpected[i * 4 + 3] - (int)puiActual[i * 4 + 3];
+		iAlpha = (int32)puiExpected[i * 4 + 3] - (int32)puiActual[i * 4 + 3];
 		AssertTrue((iAlpha >= -1) && (iAlpha <= 1));
 	}
 }
@@ -328,7 +328,7 @@ void TestBC7EncodeBlock(void)
 	uint8			auiRGBA[BC7_BLOCK_TEXELS * 4];
 	uint8			auiDecoded[BC7_BLOCK_TEXELS * 4];
 	uint8			auiBlock[BC7_BLOCK_BYTES];
-	int				i;
+	int32			i;
 
 	cEncoder.Init();
 	sSettings.Init(true);
@@ -368,13 +368,13 @@ void TestBC7Texels(void)
 	uint8			auiBlocks[3 * 2 * BC7_BLOCK_BYTES];
 	uint8			auiRGBA[BC7_BLOCK_TEXELS * 4];
 	uint8			auiBlock[BC7_BLOCK_BYTES];
-	int				x;
-	int				y;
-	int				i;
+	int32			x;
+	int32			y;
+	int32			i;
 
-	AssertLSize(3 * 2 * BC7_BLOCK_BYTES, BC7BlocksBytes(10, 6));
-	AssertLSize(BC7_BLOCK_BYTES, BC7BlocksBytes(4, 4));
-	AssertLSize(64 * 64 * BC7_BLOCK_BYTES, BC7BlocksBytes(256, 256));
+	AssertLSize((lsize)3 * 2 * BC7_BLOCK_BYTES, BC7BlocksBytes(10, 6));
+	AssertLSize((lsize)BC7_BLOCK_BYTES, BC7BlocksBytes(4, 4));
+	AssertLSize((lsize)64 * 64 * BC7_BLOCK_BYTES, BC7BlocksBytes(256, 256));
 
 	cEncoder.Init();
 	sSettings.Init(false);

@@ -165,36 +165,36 @@ static const uint32	gauiBC7PartitionPredictors[35] =
 	MAX_UINT32,
 	MAX_UINT32,
 	MAX_UINT32,
-	(1 << 1) | (1 << 2) | (1 << 8),
-	(1 << 1) | (1 << 3) | (1 << 7),
+	((uint32)1 << 1) | ((uint32)1 << 2) | ((uint32)1 << 8),
+	((uint32)1 << 1) | ((uint32)1 << 3) | ((uint32)1 << 7),
 	MAX_UINT32,
 	MAX_UINT32,
-	(1 << 2) | (1 << 8) | (1 << 16),
-	(1 << 7) | (1 << 3) | (1 << 15),
+	((uint32)1 << 2) | ((uint32)1 << 8) | ((uint32)1 << 16),
+	((uint32)1 << 7) | ((uint32)1 << 3) | ((uint32)1 << 15),
 	MAX_UINT32,
-	(1 << 8) | (1 << 14) | (1 << 16),
-	(1 << 7) | (1 << 14) | (1 << 15),
-	MAX_UINT32,
-	MAX_UINT32,
-	MAX_UINT32,
-	MAX_UINT32,
-	(1 << 14) | (1 << 15),
-	(1 << 16) | (1 << 22) | (1 << 14),
-	(1 << 17) | (1 << 24) | (1 << 14),
-	(1 << 2) | (1 << 14) | (1 << 15) | (1 << 1),
-	MAX_UINT32,
-	(1 << 1) | (1 << 3) | (1 << 14) | (1 << 16) | (1 << 22),
-	MAX_UINT32,
-	(1 << 1) | (1 << 2) | (1 << 15) | (1 << 17) | (1 << 24),
-	(1 << 1) | (1 << 3) | (1 << 22),
+	((uint32)1 << 8) | ((uint32)1 << 14) | ((uint32)1 << 16),
+	((uint32)1 << 7) | ((uint32)1 << 14) | ((uint32)1 << 15),
 	MAX_UINT32,
 	MAX_UINT32,
 	MAX_UINT32,
-	(1 << 14) | (1 << 15) | (1 << 16) | (1 << 17),
+	MAX_UINT32,
+	((uint32)1 << 14) | ((uint32)1 << 15),
+	((uint32)1 << 16) | ((uint32)1 << 22) | ((uint32)1 << 14),
+	((uint32)1 << 17) | ((uint32)1 << 24) | ((uint32)1 << 14),
+	((uint32)1 << 2) | ((uint32)1 << 14) | ((uint32)1 << 15) | ((uint32)1 << 1),
+	MAX_UINT32,
+	((uint32)1 << 1) | ((uint32)1 << 3) | ((uint32)1 << 14) | ((uint32)1 << 16) | ((uint32)1 << 22),
+	MAX_UINT32,
+	((uint32)1 << 1) | ((uint32)1 << 2) | ((uint32)1 << 15) | ((uint32)1 << 17) | ((uint32)1 << 24),
+	((uint32)1 << 1) | ((uint32)1 << 3) | ((uint32)1 << 22),
 	MAX_UINT32,
 	MAX_UINT32,
-	(1 << 1) | (1 << 2) | (1 << 3) | (1 << 27) | (1 << 4) | (1 << 24),
-	(1 << 14) | (1 << 15) | (1 << 16) | (1 << 11) | (1 << 17) | (1 << 27)
+	MAX_UINT32,
+	((uint32)1 << 14) | ((uint32)1 << 15) | ((uint32)1 << 16) | ((uint32)1 << 17),
+	MAX_UINT32,
+	MAX_UINT32,
+	((uint32)1 << 1) | ((uint32)1 << 2) | ((uint32)1 << 3) | ((uint32)1 << 27) | ((uint32)1 << 4) | ((uint32)1 << 24),
+	((uint32)1 << 14) | ((uint32)1 << 15) | ((uint32)1 << 16) | ((uint32)1 << 11) | ((uint32)1 << 17) | ((uint32)1 << 27)
 };
 
 
@@ -224,7 +224,7 @@ static inline uint32 BC7MinUint(uint32 a, uint32 b) { return (a < b) ? a : b; }
 static inline uint32 BC7MaxUint(uint32 a, uint32 b) { return (a > b) ? a : b; }
 static inline float32 BC7MinFloat(float32 a, float32 b) { return (a < b) ? a : b; }
 static inline float32 BC7MaxFloat(float32 a, float32 b) { return (a > b) ? a : b; }
-static inline int BC7SquareInt(int i) { return i * i; }
+static inline int32 BC7SquareInt(int32 i) { return i * i; }
 static inline float32 BC7SquareFloat(float32 f) { return f * f; }
 static inline int32 BC7Abs(int32 i) { return (i < 0) ? -i : i; }
 
@@ -300,9 +300,9 @@ void CBC7Encoder::Init(void)
 	uint32			lp;
 	float32			fLow;
 	float32			fHigh;
-	int				c;
-	int				k;
-	int				iError;
+	int32			c;
+	int32			k;
+	int32			iError;
 	SBC7Endpoint	sBest;
 
 	//Mode 7's endpoint midpoints.
@@ -704,7 +704,7 @@ static inline SBC7Colour BC7ScaleColour(SBC7Colour* psColour, SBC7CellParams* ps
 
 	for (i = 0; i < 4; i++)
 	{
-		v = psColour->aui[i] << (8 - n);
+		v = (uint32)psColour->aui[i] << (8 - n);
 		v |= (v >> n);
 		sResult.aui[i] = (uint8)(v);
 	}
@@ -722,33 +722,33 @@ static inline SBC7Colour BC7ScaleColour(SBC7Colour* psColour, SBC7CellParams* ps
 //////////////////////////////////////////////////////////////////////////
 static inline uint64 BC7ColourDistanceRGB(SBC7Colour* ps1, SBC7Colour* ps2, bool bPerceptual, uint32* puiWeights)
 {
-	int	dr;
-	int	dg;
-	int	db;
-	int	l1;
-	int	cr1;
-	int	cb1;
-	int	l2;
-	int	cr2;
-	int	cb2;
+	int32	dr;
+	int32	dg;
+	int32	db;
+	int32	l1;
+	int32	cr1;
+	int32	cb1;
+	int32	l2;
+	int32	cr2;
+	int32	cb2;
 
 	if (bPerceptual)
 	{
-		l1 = ps1->aui[0] * 109 + ps1->aui[1] * 366 + ps1->aui[2] * 37;
-		cr1 = ((int)ps1->aui[0] << 9) - l1;
-		cb1 = ((int)ps1->aui[2] << 9) - l1;
-		l2 = ps2->aui[0] * 109 + ps2->aui[1] * 366 + ps2->aui[2] * 37;
-		cr2 = ((int)ps2->aui[0] << 9) - l2;
-		cb2 = ((int)ps2->aui[2] << 9) - l2;
+		l1 = (int32)ps1->aui[0] * 109 + (int32)ps1->aui[1] * 366 + (int32)ps1->aui[2] * 37;
+		cr1 = ((int32)ps1->aui[0] << 9) - l1;
+		cb1 = ((int32)ps1->aui[2] << 9) - l1;
+		l2 = (int32)ps2->aui[0] * 109 + (int32)ps2->aui[1] * 366 + (int32)ps2->aui[2] * 37;
+		cr2 = ((int32)ps2->aui[0] << 9) - l2;
+		cb2 = ((int32)ps2->aui[2] << 9) - l2;
 		dr = (l1 - l2) >> 8;
 		dg = (cr1 - cr2) >> 8;
 		db = (cb1 - cb2) >> 8;
 	}
 	else
 	{
-		dr = (int)ps1->aui[0] - (int)ps2->aui[0];
-		dg = (int)ps1->aui[1] - (int)ps2->aui[1];
-		db = (int)ps1->aui[2] - (int)ps2->aui[2];
+		dr = (int32)ps1->aui[0] - (int32)ps2->aui[0];
+		dg = (int32)ps1->aui[1] - (int32)ps2->aui[1];
+		db = (int32)ps1->aui[2] - (int32)ps2->aui[2];
 	}
 
 	return puiWeights[0] * (uint32)(dr * dr) + puiWeights[1] * (uint32)(dg * dg) + puiWeights[2] * (uint32)(db * db);
@@ -762,9 +762,9 @@ static inline uint64 BC7ColourDistanceRGB(SBC7Colour* ps1, SBC7Colour* ps2, bool
 //////////////////////////////////////////////////////////////////////////
 static inline uint64 BC7ColourDistanceRGBA(SBC7Colour* ps1, SBC7Colour* ps2, bool bPerceptual, uint32* puiWeights)
 {
-	int	da;
+	int32	da;
 
-	da = (int)ps1->aui[3] - (int)ps2->aui[3];
+	da = (int32)ps1->aui[3] - (int32)ps2->aui[3];
 	return BC7ColourDistanceRGB(ps1, ps2, bPerceptual, puiWeights) + (puiWeights[3] * (uint32)(da * da));
 }
 
@@ -790,7 +790,7 @@ uint64 CBC7Encoder::PackMode1OneColour(SBC7CellParams* psParams, SBC7CellResults
 	uint32			uiHigh;
 	uint64			uiTotalError;
 
-	uiBestError = MAX_UINT;
+	uiBestError = MAX_UINT32;
 	uiBestP = 0;
 
 	for (p = 0; p < 2; p++)
@@ -865,7 +865,7 @@ uint64 CBC7Encoder::PackMode7OneColour(SBC7CellParams* psParams, SBC7CellResults
 	uint32			uiHigh;
 	uint64			uiTotalError;
 
-	uiBestError = MAX_UINT;
+	uiBestError = MAX_UINT32;
 	uiBestP = 0;
 
 	for (p = 0; p < 4; p++)
@@ -945,22 +945,22 @@ static uint64 BC7EvaluateSolution(SBC7Colour* psLow, SBC7Colour* psHigh, uint32*
 	uint32		uiChannels;
 	uint32		i;
 	uint32		j;
-	int			lr;
-	int			lg;
-	int			lb;
-	int			la;
-	int			dr;
-	int			dg;
-	int			db;
-	int			da;
+	int32		lr;
+	int32		lg;
+	int32		lb;
+	int32		la;
+	int32		dr;
+	int32		dg;
+	int32		db;
+	int32		da;
 	uint64		uiTotalError;
 	float32		f;
 	SBC7Colour*	psTexel;
-	int			r;
-	int			g;
-	int			b;
-	int			a;
-	int			iSelector;
+	int32		r;
+	int32		g;
+	int32		b;
+	int32		a;
+	int32		iSelector;
 	uint64		uiError0;
 	uint64		uiError1;
 	uint64		uiBestError;
@@ -1036,7 +1036,7 @@ static uint64 BC7EvaluateSolution(SBC7Colour* psLow, SBC7Colour* psHigh, uint32*
 				b = psTexel->aui[2];
 				a = psTexel->aui[3];
 
-				iSelector = (int)((float32)((r - lr) * dr + (g - lg) * dg + (b - lb) * db + (a - la) * da) * f + .5f);
+				iSelector = (int32)((float32)((r - lr) * dr + (g - lg) * dg + (b - lb) * db + (a - la) * da) * f + .5f);
 				iSelector = BC7ClampInt(iSelector, 1, N - 1);
 
 				uiError0 = BC7ColourDistanceRGBA(&asWeighted[iSelector - 1], psTexel, false, psParams->auiWeights);
@@ -1063,7 +1063,7 @@ static uint64 BC7EvaluateSolution(SBC7Colour* psLow, SBC7Colour* psHigh, uint32*
 				g = psTexel->aui[1];
 				b = psTexel->aui[2];
 
-				iSelector = (int)((float32)((r - lr) * dr + (g - lg) * dg + (b - lb) * db) * f + .5f);
+				iSelector = (int32)((float32)((r - lr) * dr + (g - lg) * dg + (b - lb) * db) * f + .5f);
 				iSelector = BC7ClampInt(iSelector, 1, N - 1);
 
 				uiError0 = BC7ColourDistanceRGB(&asWeighted[iSelector - 1], psTexel, false, psParams->auiWeights);
@@ -1194,7 +1194,7 @@ static void BC7FixDegenerateEndpoints(uint32 uiMode, SBC7Colour* psTrialMin, SBC
 //////////////////////////////////////////////////////////////////////////
 uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4 xh, SBC7CellParams* psParams, SBC7CellResults* psResults)
 {
-	int			iScaleP;
+	int32		iScaleP;
 	float32		fScaleP;
 	int32		iTotalChannels;
 	uint32		auiBestPBits[2];
@@ -1203,20 +1203,20 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 	float32		fBestError0;
 	float32		fBestError1;
 	float32		fBestError;
-	int			p;
+	int32		p;
 	SBC7Colour	sMin;
 	SBC7Colour	sMax;
 	uint32		c;
-	int			vl;
-	int			vh;
+	int32		vl;
+	int32		vh;
 	SBC7Colour	sScaledLow;
 	SBC7Colour	sScaledHigh;
 	float32		fError0;
 	float32		fError1;
 	float32		fError;
-	int			i;
+	int32		i;
 	uint32		j;
-	int			iScale;
+	int32		iScale;
 	float32		fScale;
 	SBC7Colour	sTrialMin;
 	SBC7Colour	sTrialMax;
@@ -1226,7 +1226,7 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 
 	if (psParams->bPBits)
 	{
-		iScaleP = (1 << (psParams->uiCompBits + 1)) - 1;
+		iScaleP = ((int32)1 << (psParams->uiCompBits + 1)) - 1;
 		fScaleP = (float32)iScaleP;
 
 		iTotalChannels = psParams->bAlpha ? 4 : 3;
@@ -1244,11 +1244,11 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 				{
 					for (c = 0; c < 4; c++)
 					{
-						vl = (int)(xl.af[c] * 31.0f);
+						vl = (int32)(xl.af[c] * 31.0f);
 						vl += (xl.af[c] > maafMode7Midpoints[vl][p]);
 						sMin.aui[c] = (uint8)BC7ClampInt(vl * 2 + p, p, 63 - 1 + p);
 
-						vh = (int)(xh.af[c] * 31.0f);
+						vh = (int32)(xh.af[c] * 31.0f);
 						vh += (xh.af[c] > maafMode7Midpoints[vh][p]);
 						sMax.aui[c] = (uint8)BC7ClampInt(vh * 2 + p, p, 63 - 1 + p);
 					}
@@ -1257,8 +1257,8 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 				{
 					for (c = 0; c < 4; c++)
 					{
-						sMin.aui[c] = (uint8)(BC7ClampInt(((int)((xl.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
-						sMax.aui[c] = (uint8)(BC7ClampInt(((int)((xh.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
+						sMin.aui[c] = (uint8)(BC7ClampInt(((int32)((xl.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
+						sMax.aui[c] = (uint8)(BC7ClampInt(((int32)((xh.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
 					}
 				}
 
@@ -1307,11 +1307,11 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 				{
 					for (c = 0; c < 4; c++)
 					{
-						vl = (int)(xl.af[c] * 63.0f);
+						vl = (int32)(xl.af[c] * 63.0f);
 						vl += (xl.af[c] > maafMode1Midpoints[vl][p]);
 						sMin.aui[c] = (uint8)BC7ClampInt(vl * 2 + p, p, 127 - 1 + p);
 
-						vh = (int)(xh.af[c] * 63.0f);
+						vh = (int32)(xh.af[c] * 63.0f);
 						vh += (xh.af[c] > maafMode1Midpoints[vh][p]);
 						sMax.aui[c] = (uint8)BC7ClampInt(vh * 2 + p, p, 127 - 1 + p);
 					}
@@ -1320,8 +1320,8 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 				{
 					for (c = 0; c < 4; c++)
 					{
-						sMin.aui[c] = (uint8)(BC7ClampInt(((int)((xl.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
-						sMax.aui[c] = (uint8)(BC7ClampInt(((int)((xh.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
+						sMin.aui[c] = (uint8)(BC7ClampInt(((int32)((xl.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
+						sMax.aui[c] = (uint8)(BC7ClampInt(((int32)((xh.af[c] * fScaleP - p) / 2.0f + .5f)) * 2 + p, p, iScaleP - 1 + p));
 					}
 				}
 
@@ -1357,26 +1357,26 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 	}
 	else
 	{
-		iScale = (1 << psParams->uiCompBits) - 1;
+		iScale = ((int32)1 << psParams->uiCompBits) - 1;
 		fScale = (float32)iScale;
 
 		if (psParams->uiCompBits == 7)
 		{
 			for (c = 0; c < 4; c++)
 			{
-				vl = (int)(xl.af[c] * 127.0f);
+				vl = (int32)(xl.af[c] * 127.0f);
 				vl += (xl.af[c] > mafMode5Midpoints[vl]);
 				sTrialMin.aui[c] = (uint8)BC7ClampInt(vl, 0, 127);
 
-				vh = (int)(xh.af[c] * 127.0f);
+				vh = (int32)(xh.af[c] * 127.0f);
 				vh += (xh.af[c] > mafMode5Midpoints[vh]);
 				sTrialMax.aui[c] = (uint8)BC7ClampInt(vh, 0, 127);
 			}
 		}
 		else
 		{
-			BC7SetColourClamped(&sTrialMin, (int)(xl.af[0] * fScale + .5f), (int)(xl.af[1] * fScale + .5f), (int)(xl.af[2] * fScale + .5f), (int)(xl.af[3] * fScale + .5f));
-			BC7SetColourClamped(&sTrialMax, (int)(xh.af[0] * fScale + .5f), (int)(xh.af[1] * fScale + .5f), (int)(xh.af[2] * fScale + .5f), (int)(xh.af[3] * fScale + .5f));
+			BC7SetColourClamped(&sTrialMin, (int32)(xl.af[0] * fScale + .5f), (int32)(xl.af[1] * fScale + .5f), (int32)(xl.af[2] * fScale + .5f), (int32)(xl.af[3] * fScale + .5f));
+			BC7SetColourClamped(&sTrialMax, (int32)(xh.af[0] * fScale + .5f), (int32)(xh.af[1] * fScale + .5f), (int32)(xh.af[2] * fScale + .5f), (int32)(xh.af[3] * fScale + .5f));
 		}
 
 		BC7FixDegenerateEndpoints(uiMode, &sTrialMin, &sTrialMax, &xl, &xh, iScale);
@@ -1426,43 +1426,43 @@ static void BC7LeastSquares(SBC7CellParams* psParams, uint8* puiSelectors, SBC7F
 //////////////////////////////////////////////////////////////////////////
 uint64 CBC7Encoder::CompressCell(uint32 uiMode, SBC7CellParams* psParams, SBC7CellResults* psResults, SBC7Settings* psSettings)
 {
-	uint32				cr, cg, cb, ca;
-	bool				bAllSame;
-	uint32				i;
-	SBC7Float4			sMean;
-	SBC7Float4			sAxis;
-	SBC7Float4			sColour;
-	SBC7Float4			sMeanScaled;
-	SBC7Float4			sA, sB, sC, sD, sN;
-	float32				afCovariance[6];
-	SBC7Colour*			psTexel;
-	float32				r, g, b;
-	float32				vfr, vfg, vfb;
-	uint32				uiIteration;
-	float32				m;
-	float32				fLength;
-	float32				l, h;
-	SBC7Float4			sQ;
-	float32				d;
-	SBC7Float4			sB0, sB1, sC0, sC1;
-	SBC7Float4			sMinColour;
-	SBC7Float4			sMaxColour;
-	SBC7Float4			sWhite;
-	float32				fa, fb, fc, fd;
-	SBC7Float4			xl, xh;
-	uint8				auiSelectorsTemp[16];
-	uint8				auiSelectorsTemp1[16];
-	int					iMaxSelector;
-	uint32				uiMinSelector;
-	uint32				uiMaxSelector;
-	uint32				uiSelector;
-	uint32				uiEffortThreshold;
-	int					Q;
-	int					ly;
-	int					hy;
-	SBC7CellResults		sAverageResults;
-	uint32				ar, ag, ab, aa;
-	uint64				uiAverageError;
+	uint32			cr, cg, cb, ca;
+	bool			bAllSame;
+	uint32			i;
+	SBC7Float4		sMean;
+	SBC7Float4		sAxis;
+	SBC7Float4		sColour;
+	SBC7Float4		sMeanScaled;
+	SBC7Float4		sA, sB, sC, sD, sN;
+	float32			afCovariance[6];
+	SBC7Colour*		psTexel;
+	float32			r, g, b;
+	float32			vfr, vfg, vfb;
+	uint32			uiIteration;
+	float32			m;
+	float32			fLength;
+	float32			l, h;
+	SBC7Float4		sQ;
+	float32			d;
+	SBC7Float4		sB0, sB1, sC0, sC1;
+	SBC7Float4		sMinColour;
+	SBC7Float4		sMaxColour;
+	SBC7Float4		sWhite;
+	float32			fa, fb, fc, fd;
+	SBC7Float4		xl, xh;
+	uint8			auiSelectorsTemp[16];
+	uint8			auiSelectorsTemp1[16];
+	int32			iMaxSelector;
+	uint32			uiMinSelector;
+	uint32			uiMaxSelector;
+	uint32			uiSelector;
+	uint32			uiEffortThreshold;
+	int32			Q;
+	int32			ly;
+	int32			hy;
+	SBC7CellResults	sAverageResults;
+	uint32			ar, ag, ab, aa;
+	uint64			uiAverageError;
 
 	psResults->uiBestError = MAX_UINT64;
 
@@ -1765,9 +1765,9 @@ uint64 CBC7Encoder::CompressCell(uint32 uiMode, SBC7CellParams* psParams, SBC7Ce
 	{
 		//The subset as one colour, its mean, from the single colour tables.
 		sAverageResults = *psResults;
-		ar = (int)(.5f + sMean.af[0] * 255.0f);
-		ag = (int)(.5f + sMean.af[1] * 255.0f);
-		ab = (int)(.5f + sMean.af[2] * 255.0f);
+		ar = (int32)(.5f + sMean.af[0] * 255.0f);
+		ag = (int32)(.5f + sMean.af[1] * 255.0f);
+		ab = (int32)(.5f + sMean.af[2] * 255.0f);
 		uiAverageError = PackMode1OneColour(psParams, &sAverageResults, ar, ag, ab, psResults->puiSelectorsTemp);
 		if (uiAverageError < psResults->uiBestError)
 		{
@@ -1779,10 +1779,10 @@ uint64 CBC7Encoder::CompressCell(uint32 uiMode, SBC7CellParams* psParams, SBC7Ce
 	else if (uiMode == 7)
 	{
 		sAverageResults = *psResults;
-		ar = (int)(.5f + sMean.af[0] * 255.0f);
-		ag = (int)(.5f + sMean.af[1] * 255.0f);
-		ab = (int)(.5f + sMean.af[2] * 255.0f);
-		aa = (int)(.5f + sMean.af[3] * 255.0f);
+		ar = (int32)(.5f + sMean.af[0] * 255.0f);
+		ag = (int32)(.5f + sMean.af[1] * 255.0f);
+		ab = (int32)(.5f + sMean.af[2] * 255.0f);
+		aa = (int32)(.5f + sMean.af[3] * 255.0f);
 		uiAverageError = PackMode7OneColour(psParams, &sAverageResults, ar, ag, ab, aa, psResults->puiSelectorsTemp, psParams->uiTexels, psParams->psTexels);
 		if (uiAverageError < psResults->uiBestError)
 		{
@@ -1813,19 +1813,19 @@ static uint64 BC7EstimateMode1(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 	SBC7Colour	sHigh;
 	uint32		N;
 	SBC7Colour	asWeighted[8];
-	int			ar, ag, ab;
-	int			aiDots[8];
-	int			aiThresholds[8 - 1];
+	int32		ar, ag, ab;
+	int32		aiDots[8];
+	int32		aiThresholds[8 - 1];
 	uint64		uiTotalError;
-	int			al1[8], acr1[8], acb1[8];
-	int			j;
+	int32		al1[8], acr1[8], acb1[8];
+	int32		j;
 	SBC7Colour*	psE1;
-	int			d;
+	int32		d;
 	uint32		s;
-	int			l2, cr2, cb2;
-	int			dl, dcr, dcb;
-	int			ie;
-	int			dr, dg, db;
+	int32		l2, cr2, cb2;
+	int32		dl, dcr, dcb;
+	int32		ie;
+	int32		dr, dg, db;
 
 	lr = 255; lg = 255; lb = 255;
 	hr = 0; hg = 0; hb = 0;
@@ -1874,9 +1874,9 @@ static uint64 BC7EstimateMode1(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 		for (j = 0; j < 8; j++)
 		{
 			psE1 = &asWeighted[j];
-			al1[j] = psE1->aui[0] * 109 + psE1->aui[1] * 366 + psE1->aui[2] * 37;
-			acr1[j] = ((int)psE1->aui[0] << 9) - al1[j];
-			acb1[j] = ((int)psE1->aui[2] << 9) - al1[j];
+			al1[j] = (int32)psE1->aui[0] * 109 + (int32)psE1->aui[1] * 366 + (int32)psE1->aui[2] * 37;
+			acr1[j] = ((int32)psE1->aui[0] << 9) - al1[j];
+			acb1[j] = ((int32)psE1->aui[2] << 9) - al1[j];
 		}
 
 		for (i = 0; i < uiTexels; i++)
@@ -1894,9 +1894,9 @@ static uint64 BC7EstimateMode1(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 			else if (d >= aiThresholds[1]) s = 2;
 			else if (d >= aiThresholds[0]) s = 1;
 
-			l2 = psTexel->aui[0] * 109 + psTexel->aui[1] * 366 + psTexel->aui[2] * 37;
-			cr2 = ((int)psTexel->aui[0] << 9) - l2;
-			cb2 = ((int)psTexel->aui[2] << 9) - l2;
+			l2 = (int32)psTexel->aui[0] * 109 + (int32)psTexel->aui[1] * 366 + (int32)psTexel->aui[2] * 37;
+			cr2 = ((int32)psTexel->aui[0] << 9) - l2;
+			cb2 = ((int32)psTexel->aui[2] << 9) - l2;
 
 			dl = (al1[s] - l2) >> 8;
 			dcr = (acr1[s] - cr2) >> 8;
@@ -1930,9 +1930,9 @@ static uint64 BC7EstimateMode1(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 
 			psE1 = &asWeighted[s];
 
-			dr = (int)psE1->aui[0] - (int)psTexel->aui[0];
-			dg = (int)psE1->aui[1] - (int)psTexel->aui[1];
-			db = (int)psE1->aui[2] - (int)psTexel->aui[2];
+			dr = (int32)psE1->aui[0] - (int32)psTexel->aui[0];
+			dg = (int32)psE1->aui[1] - (int32)psTexel->aui[1];
+			db = (int32)psE1->aui[2] - (int32)psTexel->aui[2];
 
 			uiTotalError += puiWeights[0] * (dr * dr) + puiWeights[1] * (dg * dg) + puiWeights[2] * (db * db);
 			if (uiTotalError > uiBestErrorSoFar)
@@ -1961,19 +1961,19 @@ static uint64 BC7EstimateMode7(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 	SBC7Colour	sHigh;
 	uint32		N;
 	SBC7Colour	asWeighted[4];
-	int			ar, ag, ab, aa;
-	int			aiDots[4];
-	int			aiThresholds[4 - 1];
+	int32		ar, ag, ab, aa;
+	int32		aiDots[4];
+	int32		aiThresholds[4 - 1];
 	uint64		uiTotalError;
-	int			al1[4], acr1[4], acb1[4];
-	int			j;
+	int32		al1[4], acr1[4], acb1[4];
+	int32		j;
 	SBC7Colour*	psE1;
-	int			d;
+	int32		d;
 	uint32		s;
-	int			l2, cr2, cb2;
-	int			dl, dcr, dcb, dca;
-	int			ie;
-	int			dr, dg, db, da;
+	int32		l2, cr2, cb2;
+	int32		dl, dcr, dcb, dca;
+	int32		ie;
+	int32		dr, dg, db, da;
 
 	lr = 255; lg = 255; lb = 255; la = 255;
 	hr = 0; hg = 0; hb = 0; ha = 0;
@@ -2027,9 +2027,9 @@ static uint64 BC7EstimateMode7(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 		for (j = 0; j < 4; j++)
 		{
 			psE1 = &asWeighted[j];
-			al1[j] = psE1->aui[0] * 109 + psE1->aui[1] * 366 + psE1->aui[2] * 37;
-			acr1[j] = ((int)psE1->aui[0] << 9) - al1[j];
-			acb1[j] = ((int)psE1->aui[2] << 9) - al1[j];
+			al1[j] = (int32)psE1->aui[0] * 109 + (int32)psE1->aui[1] * 366 + (int32)psE1->aui[2] * 37;
+			acr1[j] = ((int32)psE1->aui[0] << 9) - al1[j];
+			acb1[j] = ((int32)psE1->aui[2] << 9) - al1[j];
 		}
 
 		for (i = 0; i < uiTexels; i++)
@@ -2043,15 +2043,15 @@ static uint64 BC7EstimateMode7(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 			else if (d >= aiThresholds[1]) s = 2;
 			else if (d >= aiThresholds[0]) s = 1;
 
-			l2 = psTexel->aui[0] * 109 + psTexel->aui[1] * 366 + psTexel->aui[2] * 37;
-			cr2 = ((int)psTexel->aui[0] << 9) - l2;
-			cb2 = ((int)psTexel->aui[2] << 9) - l2;
+			l2 = (int32)psTexel->aui[0] * 109 + (int32)psTexel->aui[1] * 366 + (int32)psTexel->aui[2] * 37;
+			cr2 = ((int32)psTexel->aui[0] << 9) - l2;
+			cb2 = ((int32)psTexel->aui[2] << 9) - l2;
 
 			dl = (al1[s] - l2) >> 8;
 			dcr = (acr1[s] - cr2) >> 8;
 			dcb = (acb1[s] - cb2) >> 8;
 
-			dca = (int)psTexel->aui[3] - (int)asWeighted[s].aui[3];
+			dca = (int32)psTexel->aui[3] - (int32)asWeighted[s].aui[3];
 
 			ie = (puiWeights[0] * dl * dl) + (puiWeights[1] * dcr * dcr) + (puiWeights[2] * dcb * dcb) + (puiWeights[3] * dca * dca);
 
@@ -2077,10 +2077,10 @@ static uint64 BC7EstimateMode7(uint32 uiTexels, SBC7Colour* psTexels, bool bPerc
 
 			psE1 = &asWeighted[s];
 
-			dr = (int)psE1->aui[0] - (int)psTexel->aui[0];
-			dg = (int)psE1->aui[1] - (int)psTexel->aui[1];
-			db = (int)psE1->aui[2] - (int)psTexel->aui[2];
-			da = (int)psE1->aui[3] - (int)psTexel->aui[3];
+			dr = (int32)psE1->aui[0] - (int32)psTexel->aui[0];
+			dg = (int32)psE1->aui[1] - (int32)psTexel->aui[1];
+			db = (int32)psE1->aui[2] - (int32)psTexel->aui[2];
+			da = (int32)psE1->aui[3] - (int32)psTexel->aui[3];
 
 			uiTotalError += puiWeights[0] * (dr * dr) + puiWeights[1] * (dg * dg) + puiWeights[2] * (db * db) + puiWeights[3] * (da * da);
 			if (uiTotalError > uiBestErrorSoFar)
@@ -2105,7 +2105,7 @@ static uint32 BC7EstimatePartition(SBC7Colour* psTexels, SBC7Settings* psSetting
 	uint32		uiTotalPartitions;
 	uint64		uiBestError;
 	uint32		uiBestPartition;
-	int			iBestKeyPartition;
+	int32		iBestKeyPartition;
 	uint32		uiIteration;
 	uint32		uiPartition;
 	uint32		uiKeyMask;
@@ -2230,7 +2230,7 @@ static void BC7WriteBlock(uint8* puiBlock, SBC7BlockResults* psResults)
 	SBC7Colour		asLow[3];
 	SBC7Colour		asHigh[3];
 	uint32			aauiPBits[3][2];
-	int				aiAnchor[3];
+	int32			aiAnchor[3];
 	uint32			k;
 	uint32			uiAnchorIndex;
 	uint32			uiColourIndexBits;
@@ -2248,14 +2248,14 @@ static void BC7WriteBlock(uint8* puiBlock, SBC7BlockResults* psResults)
 	uint32			uiSubset;
 	uint32			x;
 	uint32			y;
-	int				iIndex;
+	int32			iIndex;
 	uint32			n;
 	bool			bSeparateAlpha;
 
 	uiMode = psResults->uiMode;
 
 	uiTotalSubsets = gauiBC7Subsets[uiMode];
-	uiTotalPartitions = 1 << gauiBC7PartitionBits[uiMode];
+	uiTotalPartitions = (uint32)1 << gauiBC7PartitionBits[uiMode];
 	bSeparateAlpha = (uiMode == 4) || (uiMode == 5);
 
 	if (uiTotalSubsets == 1)
@@ -2303,7 +2303,7 @@ static void BC7WriteBlock(uint8* puiBlock, SBC7BlockResults* psResults)
 		aiAnchor[k] = uiAnchorIndex;
 
 		uiColourIndexBits = gauiBC7ColourIndexBits[uiMode] + psResults->uiIndexSelector;
-		uiColourIndices = 1 << uiColourIndexBits;
+		uiColourIndices = (uint32)1 << uiColourIndexBits;
 
 		if (auiColourSelectors[uiAnchorIndex] & (uiColourIndices >> 1))
 		{
@@ -2342,7 +2342,7 @@ static void BC7WriteBlock(uint8* puiBlock, SBC7BlockResults* psResults)
 		if (bSeparateAlpha)
 		{
 			uiAlphaIndexBits = gauiBC7AlphaIndexBits[uiMode] - psResults->uiIndexSelector;
-			uiAlphaIndices = 1 << uiAlphaIndexBits;
+			uiAlphaIndices = (uint32)1 << uiAlphaIndexBits;
 
 			if (auiAlphaSelectors[uiAnchorIndex] & (uiAlphaIndices >> 1))
 			{
@@ -2364,7 +2364,7 @@ static void BC7WriteBlock(uint8* puiBlock, SBC7BlockResults* psResults)
 	memset(puiBlock, 0, BC7_BLOCK_BYTES);
 
 	uiOffset = 0;
-	BC7SetBlockBits(puiBlock, 1 << uiMode, uiMode + 1, &uiOffset);
+	BC7SetBlockBits(puiBlock, (uint32)1 << uiMode, uiMode + 1, &uiOffset);
 
 	if ((uiMode == 4) || (uiMode == 5))
 	{
@@ -2462,9 +2462,9 @@ void CBC7Encoder::EncodeAlphaMode5(SBC7Colour* psTexels, SBC7Settings* psSetting
 	uint64			uiTrialAlphaError;
 	uint32			i;
 	int32			a;
-	int				s;
+	int32			s;
 	int32			iBestError;
-	int				e;
+	int32			e;
 	uint32			uiAlphaError;
 	float32			xl;
 	float32			xh;
@@ -2546,8 +2546,8 @@ void CBC7Encoder::EncodeAlphaMode5(SBC7Colour* psTexels, SBC7Settings* psSetting
 			{
 				BC7LeastSquaresAlpha(16, auiTrialAlphaSelectors, (SBC7Float4*)gafBC7Weights2x, &xl, &xh, psParams->psTexels);
 
-				uiNewLowAlpha = BC7ClampInt((int)floorf(xl + .5f), 0, 255);
-				uiNewHighAlpha = BC7ClampInt((int)floorf(xh + .5f), 0, 255);
+				uiNewLowAlpha = BC7ClampInt((int32)floorf(xl + .5f), 0, 255);
+				uiNewHighAlpha = BC7ClampInt((int32)floorf(xh + .5f), 0, 255);
 				if (uiNewLowAlpha > uiNewHighAlpha)
 				{
 					uiTemp = uiNewLowAlpha;
@@ -2899,9 +2899,9 @@ bool CBC7Encoder::Encode(uint8* puiBlock, uint8* puiRGBA, SBC7Settings* psSettin
 		//ITU-R BT.709's YCbCr.
 		fRedWeight = (.5f / (1.0f - .2126f)) * (.5f / (1.0f - .2126f));
 		fBlueWeight = (.5f / (1.0f - .0722f)) * (.5f / (1.0f - .0722f));
-		sParams.auiWeights[0] = (int)(psSettings->auiWeights[0] * 4.0f);
-		sParams.auiWeights[1] = (int)(psSettings->auiWeights[1] * 4.0f * fRedWeight);
-		sParams.auiWeights[2] = (int)(psSettings->auiWeights[2] * 4.0f * fBlueWeight);
+		sParams.auiWeights[0] = (int32)(psSettings->auiWeights[0] * 4.0f);
+		sParams.auiWeights[1] = (int32)(psSettings->auiWeights[1] * 4.0f * fRedWeight);
+		sParams.auiWeights[2] = (int32)(psSettings->auiWeights[2] * 4.0f * fBlueWeight);
 		sParams.auiWeights[3] = psSettings->auiWeights[3] * 4;
 	}
 	else
@@ -2934,14 +2934,14 @@ bool CBC7Encoder::Encode(uint8* puiBlock, uint8* puiRGBA, SBC7Settings* psSettin
 //////////////////////////////////////////////////////////////////////////
 void CBC7Encoder::EncodeTexels(uint8* puiBlocks, uint32* puiTexels, int iWidth, int iHeight, SBC7Settings* psSettings)
 {
-	int		iBlocksAcross;
-	int		iBlocksDown;
-	int		iBlockX;
-	int		iBlockY;
-	int		x;
-	int		y;
-	int		iX;
-	int		iY;
+	int32	iBlocksAcross;
+	int32	iBlocksDown;
+	int32	iBlockX;
+	int32	iBlockY;
+	int32	x;
+	int32	y;
+	int32	iX;
+	int32	iY;
 	uint32	uiTexel;
 	uint8	auiRGBA[BC7_BLOCK_TEXELS * 4];
 	uint8*	puiRGBA;
@@ -3090,13 +3090,13 @@ static bool BC7DecodeMode0Or2(uint32 uiMode, uint64* puiChunks, SBC7Colour* psTe
 
 	uiEndpoints = 6;
 	uiWeightBits = (uiMode == 0) ? 3 : 2;
-	uiWeightMask = (1 << uiWeightBits) - 1;
+	uiWeightMask = ((uint32)1 << uiWeightBits) - 1;
 	uiEndpointBits = (uiMode == 0) ? 4 : 5;
-	uiEndpointMask = (1 << uiEndpointBits) - 1;
+	uiEndpointMask = ((uint32)1 << uiEndpointBits) - 1;
 	uiPBits = (uiMode == 0) ? 6 : 0;
-	uiWeightValues = 1 << uiWeightBits;
+	uiWeightValues = (uint32)1 << uiWeightBits;
 	uiPartitionBits = (uiMode == 0) ? 4 : 6;
-	uiPartitionMask = (1 << uiPartitionBits) - 1;
+	uiPartitionMask = ((uint32)1 << uiPartitionBits) - 1;
 
 	uiLowChunk = puiChunks[0];
 	uiHighChunk = puiChunks[1];
@@ -3216,12 +3216,12 @@ static bool BC7DecodeMode1Or3Or7(uint32 uiMode, uint64* puiChunks, SBC7Colour* p
 	uiEndpoints = 4;
 	uiChannels = (uiMode == 7) ? 4 : 3;
 	uiWeightBits = (uiMode == 1) ? 3 : 2;
-	uiWeightMask = (1 << uiWeightBits) - 1;
+	uiWeightMask = ((uint32)1 << uiWeightBits) - 1;
 	uiEndpointBits = (uiMode == 7) ? 5 : ((uiMode == 1) ? 6 : 7);
-	uiEndpointMask = (1 << uiEndpointBits) - 1;
+	uiEndpointMask = ((uint32)1 << uiEndpointBits) - 1;
 	uiPBits = (uiMode == 1) ? 2 : 4;
 	bSharedPBits = (uiMode == 1);
-	uiWeightValues = 1 << uiWeightBits;
+	uiWeightValues = (uint32)1 << uiWeightBits;
 
 	uiLowChunk = puiChunks[0];
 	uiHighChunk = puiChunks[1];
@@ -3354,13 +3354,13 @@ static bool BC7DecodeMode4Or5(uint32 uiMode, uint64* puiChunks, SBC7Colour* psTe
 
 	uiEndpoints = 2;
 	uiWeightBits = 2;
-	uiWeightMask = (1 << uiWeightBits) - 1;
+	uiWeightMask = ((uint32)1 << uiWeightBits) - 1;
 	uiAlphaWeightBits = (uiMode == 4) ? 3 : 2;
-	uiAlphaWeightMask = (1 << uiAlphaWeightBits) - 1;
+	uiAlphaWeightMask = ((uint32)1 << uiAlphaWeightBits) - 1;
 	uiEndpointBits = (uiMode == 4) ? 5 : 7;
-	uiEndpointMask = (1 << uiEndpointBits) - 1;
+	uiEndpointMask = ((uint32)1 << uiEndpointBits) - 1;
 	uiAlphaEndpointBits = (uiMode == 4) ? 6 : 8;
-	uiAlphaEndpointMask = (1 << uiAlphaEndpointBits) - 1;
+	uiAlphaEndpointMask = ((uint32)1 << uiAlphaEndpointBits) - 1;
 
 	uiLowChunk = puiChunks[0];
 	uiHighChunk = puiChunks[1];
@@ -3533,8 +3533,8 @@ bool BC7Decode(uint8* puiRGBA, uint8* puiBlock)
 	SBC7Colour*	psTexels;
 	uint32		uiMode;
 	uint64		auiChunks[2];
-	int			iChunk;
-	int			iByte;
+	int32		iChunk;
+	int32		iByte;
 
 	psTexels = (SBC7Colour*)puiRGBA;
 
@@ -3584,14 +3584,14 @@ bool BC7Decode(uint8* puiRGBA, uint8* puiBlock)
 //////////////////////////////////////////////////////////////////////////
 void BC7DecodeTexels(uint32* puiTexels, uint8* puiBlocks, int iWidth, int iHeight)
 {
-	int		iBlocksAcross;
-	int		iBlocksDown;
-	int		iBlockX;
-	int		iBlockY;
-	int		x;
-	int		y;
-	int		iX;
-	int		iY;
+	int32	iBlocksAcross;
+	int32	iBlocksDown;
+	int32	iBlockX;
+	int32	iBlockY;
+	int32	x;
+	int32	y;
+	int32	iX;
+	int32	iY;
 	uint8	auiRGBA[BC7_BLOCK_TEXELS * 4];
 	uint8*	puiRGBA;
 	uint8*	puiBlock;
