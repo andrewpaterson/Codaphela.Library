@@ -135,7 +135,7 @@ bool CIR65Widths::Run(CIR65Code* pcCode)
 	do
 	{
 		ComputeLive();
-		bRound = RemoveExtensions() || UseTests();
+		bRound = RemoveExtensions() || UseTests() || RemoveMasks();
 		bChanged |= bRound;
 	}
 	while (bRound);
@@ -206,6 +206,7 @@ void CIR65Widths::ComputeLive(void)
 			LiveOut(ui, &sOut);
 			sWidths = *mpcCode->GetWidths(ui);
 			mpcCode->Effect(ui, &sWidths, &sReads, &sWrites, &uiUses);
+			ReadsWanted(ui, &sOut, &sReads, &sWrites);
 			psIn = masLive.Get(ui);
 			for (i = 0; i < IR65_CODE_REGISTERS; i++)
 			{
@@ -219,6 +220,84 @@ void CIR65Widths::ComputeLive(void)
 		}
 	}
 	while (bChanged);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a line reads, made only what its result needs: the low bits of an
+// add, sub, and, or, xor, cpy, neg or shl into a register depend only on
+// its operands' bits as low or lower, so when no flag it sets is read
+// after it, its registers are read only up to the highest band of the
+// result read after it (none if none is).  Not for a register in an
+// address.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIR65Widths::ReadsWanted(size uiLine, SIR65Widths* psOut, SIR65Widths* psReads, SIR65Widths* psWrites)
+{
+	SIR65CodeLine*	psLine;
+	uint8			uiMnemonic;
+	uint8			uiWanted;
+	uint8			uiLow;
+
+	psLine = mpcCode->GetLine(uiLine);
+	if (((psLine->uiKind != IR65CK_Alu) && (psLine->uiKind != IR65CK_Negate)) || (psLine->iFirst < 0) || !psLine->bWritesFirst || (*mauiDemand.Get(uiLine) != 0))
+	{
+		return;
+	}
+	uiMnemonic = psLine->uiMnemonic;
+	if ((uiMnemonic != IR65M_Add) && (uiMnemonic != IR65M_Sub) && (uiMnemonic != IR65M_And) && (uiMnemonic != IR65M_Or) && (uiMnemonic != IR65M_Xor) &&
+		(uiMnemonic != IR65M_Cpy) && (uiMnemonic != IR65M_Neg) && (uiMnemonic != IR65M_Shl))
+	{
+		return;
+	}
+	if ((psLine->uiAddresses & (1 << psLine->iFirst)) || ((psLine->iSecond >= 0) && (psLine->uiAddresses & (1 << psLine->iSecond))))
+	{
+		return;
+	}
+	uiWanted = psOut->auiRegisters[psLine->iFirst] & psWrites->auiRegisters[psLine->iFirst];
+	uiLow = (uiWanted & 0x8) ? 0xF : (uiWanted & 0x4) ? 0x7 : (uiWanted & 0x2) ? 0x3 : (uiWanted & 0x1) ? 0x1 : 0;
+	psReads->auiRegisters[psLine->iFirst] &= (uint8)(uiLow | ~psWrites->auiRegisters[psLine->iFirst]);
+	if ((psLine->iSecond >= 0) && !psLine->bShift)
+	{
+		psReads->auiRegisters[psLine->iSecond] &= uiLow;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An "and R, 255" or "and R, 65535" (R 32 bits wide) whose cleared bits
+// nothing reads after it, and whose flags nothing reads, goes.  True if
+// one did.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR65Widths::RemoveMasks(void)
+{
+	size			ui;
+	int				iRegister;
+	int64			lliValue;
+	SIR65Widths		sOut;
+	uint8			uiCleared;
+	bool			bRemoved;
+
+	bRemoved = false;
+	for (ui = 0; ui < mpcCode->NumLines(); ui++)
+	{
+		if (!mpcCode->IsReached(ui) || !IR65WidthsImmediate(mpcCode, ui, IR65M_And, &iRegister, &lliValue) || ((lliValue != 0xFF) && (lliValue != 0xFFFF)) ||
+			(mpcCode->GetWidths(ui)->auiRegisters[iRegister] != 32) || (*mauiDemand.Get(ui) != 0))
+		{
+			continue;
+		}
+		LiveOut(ui, &sOut);
+		uiCleared = (lliValue == 0xFF) ? 0x6 : 0x4;
+		if ((sOut.auiRegisters[iRegister] & uiCleared) == 0)
+		{
+			mpcCode->Remove(ui);
+			bRemoved = true;
+		}
+	}
+	return bRemoved;
 }
 
 

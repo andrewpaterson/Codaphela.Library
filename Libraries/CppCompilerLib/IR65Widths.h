@@ -53,6 +53,8 @@ protected:
 	void	ComputeLive(void);
 	void	LiveOut(size uiLine, SIR65Widths* psOut);
 	bool	RemoveExtensions(void);
+	bool	RemoveMasks(void);
+	void	ReadsWanted(size uiLine, SIR65Widths* psOut, SIR65Widths* psReads, SIR65Widths* psWrites);
 	bool	UseTests(void);
 	uint8	NextNeed(size uiFirst, int iRegister);
 	void	Anticipate(size uiLabel, size uiFallThrough);

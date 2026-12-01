@@ -987,6 +987,74 @@ void TestIR65WidthsOptimise(const char* szExpected, const char* szCode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CIR65Widths on szCode, as a whole function: the code it writes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIR65WidthsWritten(CChars* pszCode, const char* szCode)
+{
+	CIR65Widths	cWidths;
+
+	pszCode->Init(szCode);
+	cWidths.Init();
+	cWidths.Optimise(pszCode, 0);
+	cWidths.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An "and R, 65535" or "and R, 255" whose cleared bits nothing reads after
+// it goes (CIR65Widths::RemoveMasks): an add, sub or and reads only as low
+// as its result is read (CIR65Widths::ReadsWanted), so a 16 bit sum masked
+// at each step and read only as 16 bits needs no masks between.  One whose
+// register is returned stays, as does one whose flags a branch reads.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIR65BackendWidthsMasks(void)
+{
+	CChars	sz;
+
+	TestIR65WidthsWritten(&sz,
+		"_F:\n"
+		"\t\tadd A, 3\n"
+		"\t\tand A, 65535\n"
+		"\t\tand A, 65532\n"
+		"\t\tsub A, 1\n"
+		"\t\tand A, 65535\n"
+		"\t\twth A, 16\n"
+		"\t\tcpy X, A:s\n"
+		"\t\twth A, 32\n"
+		"\t\tcpy A, X\n"
+		"\t\tret\n");
+	AssertFalse(sz.Contains("and A, 65535"));
+	AssertTrue(sz.Contains("and A, 65532"));
+	sz.Kill();
+
+	TestIR65WidthsWritten(&sz,
+		"_F:\n"
+		"\t\tadd A, 1\n"
+		"\t\tand A, 65535\n"
+		"\t\tret\n");
+	AssertTrue(sz.Contains("and A, 65535"));
+	sz.Kill();
+
+	TestIR65WidthsWritten(&sz,
+		"_F:\n"
+		"\t\tadd A, 1\n"
+		"\t\tand A, 255\n"
+		"\t\tbras z, L1\n"
+		"\t\tcpy A, 1\n"
+		"\t\tret\n"
+		"L1:\n"
+		"\t\tcpy A, 0\n"
+		"\t\tret\n");
+	AssertTrue(sz.Contains("and A, 255"));
+	sz.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A wthx whose extended bits are never read goes; widths are only set
 // before the instructions that need them, once before a loop, and two
 // registers going to one width share a wtth.  A runtime routine called
@@ -2326,6 +2394,7 @@ void TestIR65Backend(void)
 	TestIR65BackendFloat();
 	TestIR65BackendAllocation();
 	TestIR65BackendWidths();
+	TestIR65BackendWidthsMasks();
 	TestIR65BackendFlags();
 	TestIR65BackendPeepholeWidths();
 	TestIR65BackendPeepholeBranchesToNext();
