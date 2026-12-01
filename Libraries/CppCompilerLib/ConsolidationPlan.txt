@@ -1,6 +1,8 @@
 CppCompilerLib: consolidation plan
 ==================================
 
+Finished 2026-12-01 (the user ended stage 11): the record of the steps the code and commits cite; see its end.
+
 How the compiler is to be reshaped from five very large classes, full of special cases, into small classes that
 each do one job.  Written 2026-11-11, from reading the code and measuring it.  The library was CppParserLib
 until that day.  Planned again on 2026-11-14, on a new baseline: stages 0 to 2 are done but for what is named in
@@ -728,7 +730,7 @@ Stage 9.  The builder is four classes.  (M; done 2026-11-26)
    - HCP65-IDE's IDEConvertMacro, IDEInlineFunction and IDEMoveMembers had SCPP65Type through CPP65Builder.h's
      includes; they include CPP65Type.h now (HCP65-IDE 26a8989).
 
-Stage 10.  The parser and the preprocessor.  (M-L and M-L; little done)
+Stage 10.  The parser and the preprocessor.  (M-L and M-L; done 2026-11-30)
 
    Raw strings (A1 in CppParserTodo.txt) were finished on 2026-11-15 (29f68f7ae), so the order this stage had
    with them is gone.  Since 2026-11-11 the preprocessor was renamed (CCPPPreprocessor, CPPPreprocessor*.cpp,
@@ -780,7 +782,7 @@ Stage 10.  The parser and the preprocessor.  (M-L and M-L; little done)
    Ends when: the preprocessed tokens are the same for every unit of the three Lib65 suites' projects and the
    IDE's solution; the counts are the same; the times are within the spread.
 
-Stage 11.  Faster code, with what has been built.  (as long as it is worth it; not started)
+Stage 11.  Faster code, with what has been built.  (as long as it is worth it; done, ended by the user 2026-12-01)
 
    Not reshaping: this is where "ideally faster" is spent, and each change is one commit with its cycles and
    sizes.  CIRPipeline::SetStandard (IRPipeline.cpp:96) still runs every pass "in the order they have always
@@ -1172,7 +1174,7 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
     build, profile.sh for the suites' profiles; bin/k6 and m11/k6 are the 64 bit baseline at 66ba8e978's code,
     m11/before9cb_65C64 the 65C64's at 65e1dbd16 with SupportLib as of 2026-12-01.  Speed changes are judged
     against a HEAD measured again the same day: another session's library changes move the suites.
-  Stage 11 ends when the user says it does.
+  Ended by the user, 2026-12-01.
 
 Questions (2026-11-29), for the user, one at a time:
   1. Are step 10-0's dumps also taken of the IDE's solution?  Stage 10b's "Ends when" names it.  The *65 suites
@@ -1305,7 +1307,8 @@ to compare today's build with.  A new baseline is needed before stage 4 measures
 	8       Done, as 8a and 8b      8a to 391208a73, 8b to 91ad0ff0e (2026-11-25)
 	9       Done                    to d4b820785 (2026-11-26)
 	10      Done 2026-11-30: 10-0, 10b 1-7, 10a 1 and 3, 10c ("The plan from here (2026-11-29)")
-	11      Not started; planned again 2026-11-29
+	11      Done 2026-12-01, ended by the user: 11-0, 11a, 11b ("The plan from here (2026-11-29)"), 4f2229fa9 to
+	                                488058914
 	(Commits are named as they were when each row was written: the history has been rebased since, more than once.)
 
 The baseline of 2026-11-14 (68476daf2 with the #include fixes; Release x64, 16 threads, CompilerMeasure.py).
@@ -1895,3 +1898,12 @@ the stage that looks at the passes' order and at what a pass can skip.
 
 Of "What makes the special cases", 4 (the target an enum) and 7 (the passes one class) are what stages 1 and 2
 removed; the counts in the others are those of 2026-11-11.
+
+
+The plan is finished (the user, 2026-12-01)
+-------------------------------------------
+
+Every stage is done or was dropped by the user (stage 6), the last at 488058914 and this note.  What the compiler
+is now, and its decisions, are its design pages (Docs/compiler/design: front-end.md, ir.md, 65c64.md,
+w65c816.md).  The code and the commits cite this plan by its steps, so it is kept as their record
+(CLAUDE.md, DocsPlan.txt decision 17) and nothing more is added to it; what is left of it is in stage 11's close.
