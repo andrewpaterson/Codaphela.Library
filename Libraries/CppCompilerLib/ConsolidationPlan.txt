@@ -1067,6 +1067,19 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          compile (TEST_PROJECT65_ONLY), after counting how many of its 8 rounds a function takes.
   11b.  As the stage says, measured as 11a is, PeepholeBranches first: stage 8a measured it the machine passes'
          biggest cost (a CIR816BranchCode built up to eight times a function).
+         Its rounds (2026-12-01, a private copy counting, TestSupportLib65's compile on the W65C816, 119222
+         functions): none takes more than 4 of its 8; 93946 take 2, 22981 3, 2295 4.  The last round changes
+         nothing and is 39% of the lines gone over (18.3 of 46.3 million).  Round 1 always takes out labels
+         nothing names; round 2's are mostly taxes for nothing (15104) and inverted branches (10178) it let.
+         Callgrind (64 bit Release: valgrind's 32 bit x86 doesn't know the AVX -march=haswell makes; a serial
+         compile of TestSupportLib65's libraries, TEST_PROJECT65_SERIAL, run from a copy of the tree, collected
+         in PeepholeBranches only): 54744208122 instructions, CIR816BranchCode::Init 45% of them.  The arrays by
+         local label number (CIR816BranchCode's two, the labels in use) were grown a zero Add at a time to the
+         unit's highest label each time they were made: memcpy 22%, Realloc and SetArraySize most of the rest.
+         Built 74e386c4a: they grow once, zeroed.  36697624365 instructions (-33%); the pass 3476 ms to 2595,
+         the compile 58.7 s to 58.0; every cycle and byte the same, TestCppCompilerLib passes.  What is left:
+         PeepholeBranches' own loop 22%, IR816MarkMentions 19% (each line's text read again each round),
+         IR816BranchLine 16% (lines decoded again), CIR816BranchCode::Flow 14%, strtol 6%.
   Stage 11 ends when the user says it does.
 
 Questions (2026-11-29), for the user, one at a time:
