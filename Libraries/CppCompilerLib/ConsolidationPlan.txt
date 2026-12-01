@@ -1122,6 +1122,21 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          The W65C816 given the 65C64's rule too (bin/h4): every cycle, byte and W65C816 listing the same, so
          the rule is the only one and the parameter and the separate reachability loop went (a block some way
          reaches is one worked out): proved the same as h4 (bin/h5).
+         The store read straight back (65C64StoreLoads, part of W65C816Peephole) not shared: the user chose
+         more speed instead (2026-12-01).
+         Profiles again (2026-12-01, bin/k6, the three suites on both processors preferring speed,
+         build/consol/profile.sh, prof/): library code again on top (CNumber's BCD words, PNGFilterRowCosts, the
+         Deflater; RectangleBestPacker's BubbleSort is 3.7% of the 65C64's TestSupportLib65, the library's
+         choice).  On the 65C64 an i8 or i16 in a 32 bit register is masked after each step (12,000 to 19,000
+         and R, 255 or 65535 a suite; on its hottest lines up to 2-3% of TestSupportLib65's cycles).  Built
+         9cb405d7a: the Widths pass's liveness reads an add, sub, logic op, cpy, neg or shl only as high as its
+         result is read, and a mask whose cleared bits aren't read goes.  Against HEAD measured again (b1;
+         SupportLib changed today): TestBaseLib65 -0.28% both ways, TestSupportLib65 -1.08% preferring speed
+         and -0.86% preferring size, every suite smaller.
+         TestMeshModifierStack (another session's SupportLib work) isn't deterministic in a whole run: the same
+         binary ran it in 1.42G cycles and in 5.87G (and once not within the steps, so the suite failed);
+         alone it is always 1.42G.  Its cycles move a whole suite's measure by up to 13%: rerun before trusting
+         a TestSupportLib65 change, and it is the SupportLib session's to look into.
   Stage 11 ends when the user says it does.
 
 Questions (2026-11-29), for the user, one at a time:
