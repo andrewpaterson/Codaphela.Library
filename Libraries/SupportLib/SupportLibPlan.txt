@@ -101,13 +101,15 @@ A1. CMesh's moves and removes.
     moved position reaches the render mesh.  The 65 suites run them too.
 
 A2. CMeshModifierStack::Load and Save.
-    Find out first why it was left as NotImplemented when its modifiers save through Class().  The likely answer is that
-    the default object save didn't fit mpOutput, which is made again and needn't be saved.  Then save maModifiers and
-    mpSource, and on Load make mpOutput again at the first GetOutput.  muiChanges starts again from 0, as a new object's
-    does.
+    They call NotImplemented and return false, which fails the save of any editor.  They date from before the November
+    reorganisation, and nothing else is missing: the object system saves everything Class() declares (the modifiers,
+    mpSource, mpOutput, muiChanges, and each modifier's U_ settings), and Save and Load are only a hook for more.  So
+    both return true, and the cached output is saved with the rest (the user's answer), so a loaded editor draws without
+    running its stack.  First check that no modifier holds a U_Pointer or U_Unknown field, which can't be saved; if one
+    does, say which and how it is to be saved.
     Tests: a stack with every one of the 23 modifier classes, its settings changed from their defaults, saved and read
-    back, with the same output mesh, byte for byte.  An editor saved through the object graph with its stack.  A
-    CMeshShapeEditor whose shape is a graph of combinations.
+    back, with the same output mesh byte for byte, once with the output cached and once after ClearOutput.  An editor
+    saved through the object graph with its stack.  A CMeshShapeEditor whose shape is a graph of combinations.
 
 A3. CMeshEditor::Scale, said plainly (answer 3).
     Scale is an edit of the editor's own mesh, the start of the stack, as SetPosition is.  A source modifier
@@ -125,7 +127,9 @@ A4. One coordinate convention (answer 15).
     y up (a quarter turn about x).  Where BoardScene (HCP65-Emulator) turns the boards itself, that turn goes, as the
     reader has done it.  OBJ is y up already.  Nothing already converted changes.
     Tests: a VRML model read is y up (its board's thickness along y).  BoardScene's frames are made again and looked at
-    by the user, as its pixels needn't stay the same (ScenePlan step 6).
+    by the user, as its pixels needn't stay the same (ScenePlan step 6).  This is also ScenePlan step 6's hand check
+    (the user's answer): the user opens the emulator's Board Configuration (its menu item) and sees every board upright
+    in its socket, and a board swapped when its socket's choice changes.
 
 
 Part B: the renderers
@@ -164,13 +168,17 @@ B3. Particles.
     version; none means a plain white disc).  RenderLib cooks the particles into a list (positions, colours times
     intensities, radii) with their material.  Each particle is drawn as a square facing the camera, its half side its
     radius projected to pixels (at least one pixel), with the material's diffuse image tinted by its colour.  Depth
-    tested, not written, after the transparent triangles.  The blend comes from the material: additive when it glows
-    (CMaterial's illumination), ordinary alpha from its opacity otherwise; which material setting says "additive" is
-    settled when B3 starts, from what CMaterialProperties has.  The rasteriser gets a sprite filler; Vulkan makes the
-    squares in the vertex shader.  Goober's stars get a material and an image made for them: a soft round glow, made by
-    code (no image file to keep).
-    Tests: the chunk written and read.  Goober's 1105 stars in both renderers, compared.  A particle behind a box is
-    hidden.  A particle smaller than a pixel still draws one.  Additive sprites overlapping brighten; alpha ones don't.
+    tested, not written, after the transparent triangles.  The blend comes from the material's opacity (the user's
+    answer): EMaterialOpacity gains MO_Additive, and the cook starts reading meOpacity, which is saved today but read by
+    nothing.  MO_Additive adds; MO_Translucent and MO_Transparent blend by alpha; MO_Opaque is solid; MO_Unknown keeps
+    today's rule (the diffuse colour's alpha below 255, CookedMesh.cpp:207).  The scene file's Material gains an Opacity
+    chunk; none means MO_Unknown, so every file looks as it did.  B3 honours MO_Additive for sprites; triangles get
+    additive drawing when a scene needs it.  The rasteriser gets a sprite filler; Vulkan makes the squares in the vertex
+    shader.  Goober's stars get an additive material and an image made for them: a soft round glow, made by code (no
+    image file to keep).  B6 is built with B3, as alpha-blended particles need sorting.
+    Tests: the chunks written and read, and files without them.  Goober's 1105 stars in both renderers, compared.  A
+    particle behind a box is hidden.  A particle smaller than a pixel still draws one.  Additive sprites overlapping
+    brighten; alpha ones don't.
 
 B4. The bake's normals (the bump image).
     In both renderers (answer 7).  A material's bump image, as the bake makes it, holds normals in the mesh's space.
@@ -186,8 +194,14 @@ B4. The bake's normals (the bump image).
 
 B5. (Moved to Part E: shadows are not wanted now, answer 8.)
 
-B6. Transparent triangles sorted back to front, when a scene shows the mistake.  Today they are drawn after the opaque
-    ones in the order the meshes have them.  Whether by mesh or by triangle, and in which renderer, is asked then.
+B6. Transparent things sorted by instance, in both renderers (the user's answer), built with B3.  Today transparent
+    triangles are drawn after the opaque ones in the order the meshes have them (VulkanFrame.cpp:488, Rasteriser.cpp:382).
+    Each frame both renderers draw the opaque triangles, then the transparent submeshes and alpha-blended particle
+    systems farthest first, by the distance from the camera to each instance's bounds centre, then the additive sprites
+    in any order.  Within one mesh or particle system the order is as stored, so a single transparent mesh that overlaps
+    itself can still be drawn wrong.
+    Tests: two transparent panes and two alpha particle clouds, given in near-first order, drawn right in both
+    renderers, compared.
 
 B7. Vulkan in a window, with a swapchain.  This is WindowLib's plan (WindowLib/Vulkan.txt), not SupportLib's.  It is
     listed here so the list is whole.  Faster memory and frames in flight wait for it.  With frames in flight, a freed
@@ -255,10 +269,15 @@ D1. Charts on pages.  CMeshUnwrap places a chart's corner on a page boundary whe
 D2. Pages and the page table as objects, and the bake of one page.  A page is a CObject in the object database, named by
     its level and place, holding its colour and its normals.  Its texels are baked at its own level from the layouts
     and materials over it, never shrunk from the level above, with a border copied from its neighbours.  Instances'
-    layouts have addresses in pages.  Uncompressed at first: compression in the database and on the GPU (BC1 or BC7,
-    or none) is asked when D2 starts.
-    Tests: a page baked alone is the same, texel for texel, as the same texels of the whole layout's bake, both layers.
-    Its border matches its neighbours.
+    layouts have addresses in pages.  A page is encoded once, when it is baked, and stored so (the user's answer): both
+    layers are BC7.  The normal layer can't be BC5, which keeps two channels and rebuilds z as positive: these normals
+    are in the mesh's space and point any way.  Vulkan uploads the blocks as they are; the rasteriser decodes a page
+    into plain texels as it enters its cache (D3).  This needs a BC7 encoder, slow and intricate, so a permissively
+    licensed one is brought in as third-party (chosen when D2 starts, and recorded in its folder's README), and a BC7
+    decoder.  Storage is lossy: a page is made exact again only by baking it again.
+    Tests: a page baked alone is the same, within BC7's error, as the same texels of the whole layout's bake, both
+    layers.  Its border matches its neighbours.  Encoding then decoding a page of known texels stays within an agreed
+    error, and the decoder agrees with Vulkan's sampling of the same blocks.
 
 D3. The cache, the lookup, and drawing from coarser pages, in the rasteriser.  A texel looks up its page in the page
     table and reads both caches.  A page that isn't there is drawn from the nearest coarser level that is.
@@ -281,9 +300,12 @@ D6. Baking in the background, on ThreadLib's jobs, so that a frame never waits. 
     promises from several threads) before starting.
     Tests: a scene drawn while pages bake, under TSan.  No frame waits longer than an agreed time.
 
-D7. Baked lighting.  Which lights are baked, and when (and what a light that moves does), is asked when the stage
-    starts.  No shadows are baked (answer 8).  An instance that bakes lighting has its own copy of its layout.  A
-    scaled-up instance with its own copy could have a layout at its own scale (UnwrapPlan: "allowed for now").
+D7. Baked lighting: not yet (the user's answer).  All lights stay live in the renderers, lit per pixel from the baked
+    normals, and every instance shares its mesh's texels.  Baked direct light without shadows or bounced light only
+    repeats what the renderers work out, at the cost of a private copy of texels per lit instance.  D7 is planned when
+    shadows, ambient occlusion or bounced light are wanted, in the shape UnwrapPlan decided: light in the same texels,
+    and an instance that bakes lighting with its own copy of its layout (a scaled-up one could then have a layout at
+    its own scale).
 
 
 Part E: when something needs it
@@ -322,8 +344,6 @@ for each.
       the character.  When the game objects that hold them are written.
     - Melee's one-channel images, which aren't the alpha of their PNGs.  When something draws with them.
     - Arilou Headlights is wound the wrong way.  It is small and left as it is.
-    - The Board Configuration dialog in the HCP65 emulator, which is to be run by hand on the CScene (ScenePlan step 6).
-      The user's to check.
 
 
 Questions for the user
@@ -333,13 +353,9 @@ The fifteen questions this plan was written with were asked on 2026-12-01 and ar
 end); the stages above say what each answer changed.  Each answer settles its question only: every stage still waits
 for the user's go-ahead.
 
-Still to be asked, each when its stage starts, one at a time with the recommendation first:
-  - A2: if the reason CMeshModifierStack's Load and Save were left unwritten changes the stage.
-  - B3: which material setting makes a sprite additive.
-  - B6: sorting transparent triangles by mesh or by triangle, and in which renderer.
-  - D2: compression of pages, in the database and on the GPU (BC1 or BC7, or none).
-  - D7: which lights are baked, when, and what a light that moves does.
-  - Part E: the Board Configuration dialog (ScenePlan step 6) is the user's to run by hand and report on.
+The six questions the stages left (A2, B3, B6, D2, D7 and the Board Configuration dialog) were asked the same day and
+are answered too (The user's answers to the stages' own questions, at the end).  None is left.  A stage that finds
+something its answer didn't foresee asks again before going on.
 
 
 Where each item came from
@@ -397,8 +413,8 @@ The user's answers (2026-12-01)
      (256 pages, 16 MB).  MESH_UNWRAP_PAGE stays 128.
  12. "Colour + normal": a page has two layers, colour (ARGB, 4 bytes) and normal (x, y and z in the mesh's space, 4
      bytes), each a cache texture of its own sharing the one page table: 128 MB at a 4,096 cache, 32 MB at 2,048.
-     Shine, gloss and glow become a third layer when a renderer reads them.  Uncompressed at first; compression in the
-     database and on the GPU is asked when D2 starts.
+     Shine, gloss and glow become a third layer when a renderer reads them.  How pages are compressed was asked next
+     (D2, below: BC7, stored when baked).
  13. "Note as it draws": each of the rasteriser's workers sets a bit for each page and level it samples, in a bitmap of
      its own, and the bitmaps are joined at the end of the frame.  The cost in the textured fillers is measured.
  14. "Not now": neither a 3ds Max exporter nor a glTF reader is built now; both stay in Part E, to be asked again when
@@ -406,3 +422,38 @@ The user's answers (2026-12-01)
  15. "Right-handed, y up": CMesh follows the scene file (right-handed, y up, -z forward), written once in Mesh.h and on
      scenes.md.  Each importer turns its source to it as it reads: the VRML reader turns KiCad's z up to y up, and
      wherever BoardScene turns the boards itself, that goes.  Nothing already converted changes.  Built as A4.
+
+The user's answers to the stages' own questions (2026-12-01)
+------------------------------------------------------------
+
+  A2. Why Load and Save were left unwritten: they date from before the November reorganisation (3e144c1d6), and the
+      object system already saves everything Class() declares (the modifiers, mpSource, mpOutput, muiChanges, and each
+      modifier's U_ settings), Save and Load being only a hook for more.  So both return true.  The user: "Save the
+      output too": the cached output (mpOutput, only ever set when it is up to date) is saved with the rest, so a loaded
+      editor draws without running its stack.  The stage also checks that no modifier holds a U_Pointer or U_Unknown
+      field, which the object system can't save, and says so if one does.
+  B3. Which setting makes a sprite additive.  The user: "New opacity MO_Additive": EMaterialOpacity gains MO_Additive,
+      and the cook starts reading meOpacity (saved today but read by no renderer): MO_Additive adds, MO_Translucent and
+      MO_Transparent blend by alpha, MO_Opaque is solid, and MO_Unknown keeps today's rule (the diffuse colour's alpha
+      below 255, CookedMesh.cpp:207).  The scene file has no chunk for it (a material has its colours, shininess and
+      images), so a Material gains an Opacity chunk; none means MO_Unknown, so every file looks as it did.  B3 honours it
+      for sprites; triangles get additive drawing when a scene needs it.
+  B6. Sorting.  The user: "By instance, both": each frame both renderers draw the opaque triangles, then the
+      transparent submeshes and alpha-blended particle systems farthest first, by the distance from the camera to each
+      instance's bounds centre, then the additive sprites in any order.  Within one mesh or particle system the order is
+      as stored.  B6 is built with B3, as alpha particles need it, and stays the same in both renderers.
+  D2. Compression.  The user: "BC7 stored": a page is encoded once, when it is baked, and stored so in the database;
+      Vulkan uploads its blocks as they are, and the rasteriser decodes a page into plain texels as it enters its cache.
+      The colour layer is BC7.  The normal layer is BC7 too, not BC5: BC5 keeps two channels and rebuilds z as positive,
+      which suits tangent-space normals, but these are in the mesh's space and point any way.  This needs a BC7 encoder
+      (slow and intricate: a permissively licensed one brought in as third-party, chosen and recorded in its folder's
+      README when D2 starts) and a BC7 decoder for the rasteriser.  Storage is lossy: a page is only ever made exact
+      again by baking it again.  TestVulkanLib's and D2's texel comparisons allow BC7's error.
+  D7. Baked lighting.  The user: "Not yet": all lights stay live in the renderers, lit per pixel from the baked
+      normals, and every instance shares its mesh's texels.  Baked direct light without shadows or bounced light only
+      repeats what the renderers work out, at the cost of a private copy of texels per lit instance.  D7 is planned when
+      shadows, ambient occlusion or bounced light are wanted; UnwrapPlan's decision (light in the same texels, private
+      copies for lit instances) is the shape it takes then.
+  Board Configuration dialog (ScenePlan step 6).  The user: "Check it after A4": step 6's hand check is folded into
+      A4, which ends with the user opening the emulator's Board Configuration (its menu item) and seeing every board
+      upright in its socket, and a board swapped when its socket's choice changes.  Part E's item goes.
