@@ -493,7 +493,7 @@ Questions for the user, raised while building A to C (2026-12-01)
 The user (2026-12-01): "Implement the plan from A to C.  Keep a list of questions that I must answer."  Each is put
 plainly, with what was done meanwhile and my recommendation.
 
-  Q1. A2: on the W65C816 an editor whose bake image was large (21 modifiers' meshes unwrapped at 16 texels a unit)
+  Q1. (Answered: fixed, F1.)  A2: on the W65C816 an editor whose bake image was large (21 modifiers' meshes unwrapped at 16 texels a unit)
       failed to load: "Could not load serialised object [CImage] fields".  With 4 texels a unit it loads and the test
       passes on both processors, so the test was made smaller.  Not found: whether a large CImage can't be loaded
       on the W65C816 at all (a 64KB limit somewhere in loading an image's data) or the 16MB ran out.  Recommendation:
@@ -581,5 +581,14 @@ F4. (Q4) Bumps without a diffuse image, and on skinned meshes.
     / 725M / 666M, Goober 257M / 272M / 261M; the whole program 2,223M / 2,262M / 2,202M and 754M / 769M / 758M.  The
     frames are byte for byte the same.  Goober's 1.5% left is in its fillers' calls (FillTriangleRows<1> isn't inlined
     since B1) and is left.
+
+    Built F1 (2026-12-01): two bugs.  CSerialisedObject::SetLength took a size, 16 bits on the W65C816, so an object
+    over 64KB (the bake's 256 by 256 image, 196,764 bytes) was read back 196,764 mod 65,536 = 156 bytes long and its
+    texels couldn't be read; it takes an lsize now (TestExternalObjectDeserialiserLongLength, 70,000 bytes, which fails
+    without it in a BASELIB_SIZE16 build and passes on the W65C816).  Found on the way, by the BASELIB_SIZE16 host build:
+    CMeshCharts::Merge (C3) could join a small chart to another small chart already joined, whose faces then went to no
+    chart and a regrow read outside its arrays (TestMeshUnwrapMergeChain).  The editor at 16 texels a unit then loads
+    and passes on the W65C816, but takes more than the suite's 4G instructions (it passes with TEST_PROJECT65_STEPS=40000),
+    so TestMeshEditorSaveLoad stays at 4; the long object is tested in TestStandardLib.
 
     Order: F2 and F1 first (each on its own), then F3 and F4 together, as they share the setting.

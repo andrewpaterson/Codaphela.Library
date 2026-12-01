@@ -1,5 +1,6 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/SystemAllocator.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/MemoryFile.h"
@@ -1565,6 +1566,57 @@ void TestExternalObjectDeserialiserShortLength(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A serialised object longer than 64KB keeps its whole length and data
+// where size is 16 bits (the W65C816): its length was cut to 16 bits, and
+// an image's texels then couldn't be read (SupportLibPlan.txt F1).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestExternalObjectDeserialiserLongLength(void)
+{
+	CTestSerialisedReader	cReader;
+	CMemoryFile				cMemory;
+	CFileBasic				cFile;
+	CSerialisedObject*		pcSerialised;
+	uint8*					puiData;
+	uint8*					puiRead;
+	lsize					i;
+	int32					iLength;
+
+	iLength = 70000;
+	puiData = (uint8*)gcSystemAllocator.Malloc((lsize)iLength);  //Not malloc: its size_t is 16 bits on the W65C816.
+	for (i = 0; i < (lsize)iLength; i++)
+	{
+		puiData[i] = (uint8)(i * 7);
+	}
+
+	cMemory.Init();
+	cFile.Init(&cMemory);
+	AssertTrue(cFile.Open(EFM_ReadWrite_Create));
+	AssertTrue(cFile.WriteInt32(iLength));
+	AssertTrue(cFile.WriteData(&puiData[sizeof(uint32)], (lsize)iLength - sizeof(uint32)));
+	AssertTrue(cFile.Seek(0));
+
+	pcSerialised = cReader.TestReadSerialised(&cFile);
+	AssertNotNull(pcSerialised);
+	if (pcSerialised)
+	{
+		AssertLSize((lsize)iLength, pcSerialised->GetLength());
+		puiRead = (uint8*)pcSerialised;
+		AssertInt(puiData[iLength - 1], puiRead[iLength - 1]);
+		AssertInt(puiData[65540], puiRead[65540]);
+		gcSystemAllocator.Free(pcSerialised);
+	}
+
+	cFile.Close();
+	cFile.Kill();
+	cMemory.Kill();
+	cReader.Kill();
+	gcSystemAllocator.Free(puiData);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A single source has the object whatever the case of its name, as it
 // converts it.
 //
@@ -1602,6 +1654,7 @@ void TestExternalObjectDeserialiser(void)
 	TestExternalObjectDeserialiserWriteFailsEnds();
 	TestExternalObjectDeserialiserDependentWithoutIndex();
 	TestExternalObjectDeserialiserShortLength();
+	TestExternalObjectDeserialiserLongLength();
 	TestExternalObjectDeserialiserSingleSourceCase();
 	TestExternalObjectDeserialiserMissingNamedDependency();
 	TestExternalObjectDeserialiserMissingUnnamedDependency();

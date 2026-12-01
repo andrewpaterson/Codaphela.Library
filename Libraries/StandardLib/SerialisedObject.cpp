@@ -115,7 +115,7 @@ lsize CSerialisedObject::GetLength(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSerialisedObject::SetLength(size iLength)
+bool CSerialisedObject::SetLength(lsize iLength)
 {
 #ifdef BUILD_64
 	//A 32-bit size can't be more than 4GB.

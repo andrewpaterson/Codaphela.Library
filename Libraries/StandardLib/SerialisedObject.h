@@ -53,7 +53,7 @@ public:
 	char*	GetName(void);
 	OIndex	GetIndex(void) const;
 	lsize	GetLength(void) const;
-	bool	SetLength(size iLength);
+	bool	SetLength(lsize iLength);
 };
 #pragma pack(pop)
 
