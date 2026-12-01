@@ -67,6 +67,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //	Material	Name
 //				Diffuse, Ambient, Emissive, Specular	float32 r, g, b, a
 //				Shininess		float32 power, base
+//				Opacity			int32 EMaterialOpacity, none for MO_Unknown
 //				One chunk for each image used, of an int32 image: see gaszSceneFileTextures
 //	Connection	Name
 //				Parent			int32 connection
@@ -105,6 +106,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //				Colours			float32 r, g, b
 //				Radii			float32
 //				Intensities		float32
+//				Material		int32 material, none for a plain white disc
 
 
 //"SCN\0" as a little endian int32.
@@ -150,6 +152,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCENE_CHUNK_MATERIAL			"Material"
 #define SCENE_CHUNK_SHININESS			"Shininess"
+#define SCENE_CHUNK_OPACITY				"Opacity"
 
 #define SCENE_CHUNK_CONNECTION			"Connection"
 #define SCENE_CHUNK_PARENT				"Parent"

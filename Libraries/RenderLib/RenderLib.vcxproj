@@ -24,12 +24,14 @@
     <ClCompile Include="RenderMesh.cpp" />
     <ClCompile Include="RenderScene.cpp" />
     <ClCompile Include="ImageTexels.cpp" />
+    <ClCompile Include="ParticleQuads.cpp" />
     <ClCompile Include="TextureLevels.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="RenderFactory.h" />
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="CookedMesh.h" />
+    <ClInclude Include="ParticleQuads.h" />
     <ClInclude Include="RenderMesh.h" />
     <ClInclude Include="RenderScene.h" />
     <ClInclude Include="ImageTexels.h" />

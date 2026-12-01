@@ -25,6 +25,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/IndexedGeneral.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/Camera.h"
+#include "SupportLib/Material.h"
 #include "RenderLib/RenderScene.h"
 #include "VulkanRenderMesh.h"
 
@@ -71,6 +72,7 @@ protected:
 	SVulkanFrameData			msData;
 	CArrayFloat4x4				masPalette;			//The skinned mesh being posed's matrices.
 	CArrayVulkanOIndex			maoiMirrorReported;	//The instance meshes a bone mirroring has been logged for.
+	Ptr<CMaterial>				mpParticleDisc;		//What particles with no material of their own are drawn with, made when first needed.
 
 public:
 	void	Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
@@ -85,11 +87,13 @@ public:
 
 protected:
 	void	ExtractInstances(void);
+	void	ExtractParticles(int32 iWidth);
 	bool	ExtractSkinned(CInstance* pcInstance, CInstanceMesh* pcInstanceMesh, CVulkanRenderMesh* pcMesh, SVulkanFrameInstance* psInstance);
 	bool	IsMirrorReported(OIndex oiInstanceMesh);
 	bool	ExtractCamera(int32 iWidth, int32 iHeight);
 	void	ExtractLights(void);
-	void	DrawSubmeshes(CVulkanRenderer* pcRenderer, bool bTransparent);
+	void	DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst);
+	void	SortFarFirst(CArrayInt* paiOrder);
 };
 
 

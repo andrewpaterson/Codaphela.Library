@@ -24,6 +24,9 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/Instance.h"
 #include "SupportLib/Light.h"
+#include "RenderLib/CookedMesh.h"
+#include "RenderLib/ParticleQuads.h"
+#include "RasterMeshBuild.h"
 #include "RasterRenderer.h"
 #include "RasterRenderMesh.h"
 #include "RasterFrame.h"
@@ -170,6 +173,7 @@ void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	msCameraWorld.Identity();
 	muiCameraChanges = 0;
 	mbCameraSet = false;
+	mpParticleDisc = NULL;
 
 	PostInit();
 }
@@ -192,6 +196,7 @@ void CRasterFrame::Class(void)
 	U_4x4Float32(msCameraWorld);
 	U_Size(muiCameraChanges);
 	U_Bool(mbCameraSet);
+	M_Pointer(mpParticleDisc);
 }
 
 
@@ -349,6 +354,7 @@ void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth)
 
 	ExtractInstances(iScale);
 	ExtractCamera(iWidth, iScale);
+	ExtractParticles(iWidth, iScale);
 	ExtractLights(pcRasteriser->GetLights(), iScale);
 }
 
@@ -420,6 +426,80 @@ void CRasterFrame::ExtractInstances(int32 iScale)
 		}
 	}
 	ReleaseUnusedPosed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each set of particles as squares facing the camera (MakeParticleQuads),
+// made again each frame as the camera moves, unlit and placed where they
+// are in the world.  Their material's opacity says how they're blended.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterFrame::ExtractParticles(int32 iWidth, int32 iScale)
+{
+	Ptr<CScene>				pScene;
+	Ptr<CSceneParticles>	pParticles;
+	Ptr<CMaterial>			pMaterial;
+	Ptr<CMesh>				pMesh;
+	Ptr<CCookedMesh>		pCooked;
+	Ptr<CRasterMesh>		pRasterMesh;
+	Ptr<CRasterRenderer>	pRenderer;
+	SRasterInstance*		psInstance;
+	SFloat4x4*				psCamera;
+	SFloat4x4				sIdentity;
+	SFloat32Vec3			sRight;
+	SFloat32Vec3			sUp;
+	SFloat32Vec3			sEye;
+	SFloat32Vec3			sForward;
+	float32					fMinPerDepth;
+	size					i;
+
+	pScene = mpRenderScene->GetScene();
+	if ((pScene->mapParticles.NumElements() == 0) || mpCamera.IsNull() || mpCamera->mpConnection.IsNull())
+	{
+		return;
+	}
+
+	pRenderer = mpRenderScene->GetRenderer();
+	psCamera = &mpCamera->mpConnection->msWorldMatrix;
+	sRight.Init(psCamera->x.x, psCamera->x.y, psCamera->x.z);
+	sUp.Init(psCamera->y.x, psCamera->y.y, psCamera->y.z);
+	sRight.Normalize();
+	sUp.Normalize();
+	sEye.Init(psCamera->pos.x, psCamera->pos.y, psCamera->pos.z);
+	sForward.Init(-psCamera->z.x, -psCamera->z.y, -psCamera->z.z);
+	sForward.Normalize();
+	fMinPerDepth = (mpCamera->meCameraType == CAT_Perspective) ? ParticleMinPerDepth(mpCamera->mfFOV, iWidth) : 0.0f;
+	sIdentity.Identity();
+	for (i = 0; i < pScene->mapParticles.NumElements(); i++)
+	{
+		pParticles = pScene->mapParticles.Get(i);
+		if (pParticles->NumParticles() == 0)
+		{
+			continue;
+		}
+		pMaterial = pParticles->mpMaterial;
+		if (pMaterial.IsNull())
+		{
+			if (mpParticleDisc.IsNull())
+			{
+				mpParticleDisc = MakeParticleMaterial(false);
+			}
+			pMaterial = mpParticleDisc;
+		}
+
+		pMesh = OMalloc<CMesh>();
+		MakeParticleQuads(&pMesh, &pParticles, &sRight, &sUp, pMaterial, &sEye, &sForward, fMinPerDepth);
+		pCooked = OMalloc<CCookedMesh>();
+		pCooked->Cook(&pMesh);
+		pRasterMesh = OMalloc<CRasterMesh>();
+		BuildRasterMesh(&pRasterMesh, &pCooked, iScale, &pRenderer);
+		mapMeshes.Add(pRasterMesh);
+		psInstance = masInstances.Add();
+		RasterPlace(psInstance, &pRasterMesh, &sIdentity, iScale);
+		psInstance->bUnlit = true;
+	}
 }
 
 

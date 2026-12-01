@@ -110,10 +110,20 @@ typedef CArray<CRasterTexture>				CArrayRasterTexture;
 //A skinned mesh's vertices are where it was bound, and each has its weights in masSkinVertices: most first, adding up to
 //exactly RASTER_SKIN_ONE.  muiNumMatrices is how many matrices pose it (see CRasterPosed).  A rigid mesh has none of these.
 //
-//A textured mesh has a UV for each vertex, RASTER_UV_BITS of fraction, and its triangles in runs (masOpaqueRuns and
-//masTransparentRuns), each textured by one of mapTextures or by none, that cover every triangle of their list in order.  A mesh
+//A textured mesh has a UV for each vertex, RASTER_UV_BITS of fraction, and its triangles in runs (masOpaqueRuns,
+//masTransparentRuns and masAdditiveRuns), each textured by one of mapTextures or by none, that cover every triangle of their list in order.  A mesh
 //with no textures has no UVs and no runs.  A triangle's colour is multiplied by its texture's, as the Vulkan renderer does.  Its
 //textures aren't in its file: they're given again after ReadFile, and a run of a texture it hasn't got is drawn with none.
+//How a triangle is drawn over what's behind it: solid, writing its depth; blended by its colour's alpha; or added to it.  The
+//last two don't write their depth.
+enum ERasterBlend
+{
+	RB_Opaque,
+	RB_Alpha,
+	RB_Additive,
+};
+
+
 class CRasterMesh : public CObject
 {
 CONSTRUCTABLE(CRasterMesh);
@@ -122,6 +132,7 @@ public:
 	CArrayRasterVertex		masVertices;
 	CArrayRasterTriangle	masOpaque;
 	CArrayRasterTriangle	masTransparent;
+	CArrayRasterTriangle	masAdditive;  //Added to what's behind them, after the transparent ones.
 	CArrayRasterSkinVertex	masSkinVertices;  //One for each vertex if it's skinned.
 	CArrayRasterSkinWeight	masSkinWeights;
 	uint32					muiNumMatrices;
@@ -130,6 +141,7 @@ public:
 	CArrayInt32Vec2			masUVs;  //One for each vertex if it's textured.
 	CArrayRasterTextureRun	masOpaqueRuns;
 	CArrayRasterTextureRun	masTransparentRuns;
+	CArrayRasterTextureRun	masAdditiveRuns;
 	CArrayRasterTexture		mapTextures;
 
 	void	Init(void);

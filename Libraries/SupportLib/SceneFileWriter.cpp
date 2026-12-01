@@ -839,6 +839,18 @@ bool CSceneFileWriter::WriteShininess(float32 fPower, float32 fBase)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Only for a material whose opacity is known: none reads as MO_Unknown.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneFileWriter::WriteMaterialOpacity(int32 iOpacity)
+{
+	ReturnOnFalse(InBlock(SFB_Material));
+	return WriteInt32Chunk(SCENE_CHUNK_OPACITY, iOpacity);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSceneFileWriter::WriteMaterialTexture(ESceneFileTexture eTexture, int32 iImage)
@@ -1273,7 +1285,7 @@ bool CSceneFileWriter::EndInstance(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSceneFileWriter::WriteParticles(const char* szName, const float32* pafXYZ, const float32* pafRGB, const float32* pafRadii, const float32* pafIntensities, lsize uiNumParticles)
+bool CSceneFileWriter::WriteParticles(const char* szName, const float32* pafXYZ, const float32* pafRGB, const float32* pafRadii, const float32* pafIntensities, lsize uiNumParticles, int32 iMaterial)
 {
 	ReturnOnFalse(Begin(SFB_Particles, SCENE_CHUNK_PARTICLES, szName));
 	ReturnOnFalse(WriteChunk(SCENE_CHUNK_POSITIONS, pafXYZ, sizeof(float32) * 3, uiNumParticles));
@@ -1288,6 +1300,10 @@ bool CSceneFileWriter::WriteParticles(const char* szName, const float32* pafXYZ,
 	if (pafIntensities)
 	{
 		ReturnOnFalse(WriteChunk(SCENE_CHUNK_INTENSITIES, pafIntensities, sizeof(float32), uiNumParticles));
+	}
+	if (iMaterial != SCENE_FILE_NONE)
+	{
+		ReturnOnFalse(WriteInt32Chunk(SCENE_CHUNK_MATERIAL, iMaterial));
 	}
 	return End(SFB_Particles, SCENE_CHUNK_PARTICLES);
 }

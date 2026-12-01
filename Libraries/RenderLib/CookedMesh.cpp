@@ -44,6 +44,7 @@ struct SCookedFaceKind
 {
 	int32	iSlot;
 	bool	bTransparent;
+	bool	bAdditive;
 };
 
 
@@ -188,23 +189,41 @@ static void GetCookedCorner(CMesh* pcMesh, int iFace, int k, bool bUVs, SCookedC
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A face's material slot, -1 for none, and whether it's transparent.
+// A face's material slot, -1 for none, and whether it's transparent or
+// additive.  Its material's opacity says (MO_Opaque, MO_Translucent and
+// MO_Transparent, MO_Additive); MO_Unknown is transparent if the diffuse
+// colour's alpha is below one.
 //
 //////////////////////////////////////////////////////////////////////////
 static void GetCookedFaceKind(CMesh* pcMesh, int iFace, SCookedFaceKind* psKind)
 {
-	CMaterial*	pcMaterial;
-	int			iColour;
+	CMaterial*			pcMaterial;
+	EMaterialOpacity	eOpacity;
+	int					iColour;
 
 	psKind->iSlot = -1;
 	psKind->bTransparent = false;
+	psKind->bAdditive = false;
 	if (pcMesh->mcMaterials.InUse())
 	{
 		psKind->iSlot = pcMesh->mcMaterials.mcFaces.GetValue((size)iFace);
 		if ((psKind->iSlot >= 0) && ((size)psKind->iSlot < pcMesh->mcMaterials.mapMaterials.NumElements()))
 		{
 			pcMaterial = &pcMesh->mcMaterials.mapMaterials.Get((size)psKind->iSlot);
-			psKind->bTransparent = (pcMaterial != NULL) && ((CookedMaterialColour(pcMaterial) >> 24) != 0xFF);
+			eOpacity = (pcMaterial != NULL) ? pcMaterial->msProperties.meOpacity : MO_Unknown;
+			if (eOpacity == MO_Additive)
+			{
+				psKind->bAdditive = true;
+				return;
+			}
+			else if ((eOpacity == MO_Translucent) || (eOpacity == MO_Transparent))
+			{
+				psKind->bTransparent = true;
+			}
+			else if (eOpacity == MO_Unknown)
+			{
+				psKind->bTransparent = (pcMaterial != NULL) && ((CookedMaterialColour(pcMaterial) >> 24) != 0xFF);
+			}
 		}
 		else
 		{
@@ -332,7 +351,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)
 	{
 		psSubmesh = pcCooked->masSubmeshes.Get(i);
-		if ((psSubmesh->iSlot == psKind->iSlot) && (psSubmesh->bTransparent == psKind->bTransparent))
+		if ((psSubmesh->iSlot == psKind->iSlot) && (psSubmesh->bTransparent == psKind->bTransparent) && (psSubmesh->bAdditive == psKind->bAdditive))
 		{
 			return i;
 		}
@@ -344,6 +363,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 	psSubmesh->uiFirstIndex = 0;
 	psSubmesh->uiNumIndices = 0;
 	psSubmesh->bTransparent = psKind->bTransparent;
+	psSubmesh->bAdditive = psKind->bAdditive;
 	pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? pcMesh->mcMaterials.mapMaterials.Get((size)psKind->iSlot) : Ptr<CMaterial>());
 	return pcCooked->masSubmeshes.NumElements() - 1;
 }

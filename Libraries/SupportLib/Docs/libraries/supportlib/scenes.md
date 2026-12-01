@@ -175,7 +175,7 @@ A mesh goes through four stages:
 | Stage | When | What |
 |---|---|---|
 | Run the stack | When it changed | [`CMeshEditor::GetOutput`]. |
-| Cook | When it changed | [`CCookedMesh::Cook`]: unique vertices, submeshes by material slot and transparency, skin weights as floats (normalised, most first), bounds.  Plain, for any renderer. |
+| Cook | When it changed | [`CCookedMesh::Cook`]: unique vertices, submeshes by material slot and how they're blended, skin weights as floats (normalised, most first), bounds.  Plain, for any renderer. |
 | Create | Per device | The factory's [`CRenderFactory::CreateMesh`]: a raster or Vulkan render mesh from the cooked mesh. |
 | Extract and draw | Every frame | A frame turns connections, camera and lights into what its renderer draws. |
 
@@ -197,6 +197,20 @@ makes it, as it does a [`CNativeWindowFactory`], and it outlives everything it m
 collection on the renderer: after an explicit Kill only pointer fields are put back for it.  Textures are held by the
 meshes drawn with them and found by their renderer weakly, so a texture is freed with the last mesh that uses it
 ([Weak references](../standardlib/weak-references.md)).
+
+How a triangle is drawn over what's behind it is its material's opacity ([`EMaterialOpacity`], saved in the scene
+file's Opacity chunk): opaque; blended by its alpha ([`MO_Translucent`], [`MO_Transparent`]); or added to it
+([`MO_Additive`]).  [`MO_Unknown`], which a material has unless set, blends a triangle whose diffuse colour's alpha
+is below one.  The cook groups submeshes by it ([`SCookedSubmesh`]).  Both renderers draw every opaque triangle, then
+the transparent ones the farthest instance first (by the depth of the middle of its bounds), then the additive ones,
+none of the last two writing its depth.  Within one instance the order is as stored, so a transparent mesh that
+overlaps itself can still be drawn wrong.
+
+Particles ([`CSceneParticles`]) are drawn by both renderers as squares facing the camera, made again each frame
+([`MakeParticleQuads`]): each a particle's radius each way, never less than a pixel and a half across, of its set's
+material's diffuse image tinted by its colour times its intensity, unlit, and blended as the material says.  A set
+with no material is drawn with a white disc; [`MakeParticleMaterial`] makes it, and the soft additive glow Goober's
+stars are given in the tests.
 
 Each renderer subclasses [`CRenderMesh`] directly.  A [`CCanvas`] has a native object beneath it because it has a lot
 of logic that doesn't depend on the host; a render mesh has little, and a native object couldn't hold a [`Ptr`].
@@ -257,7 +271,7 @@ logs what it reports.
   descriptor set of its skin, and the frame's palettes are one buffer seen at a dynamic offset.
 - It lights as the rasteriser does (ambient, directional, point lights with a reach, each in its colour), so the two
   can be compared within a tolerance, and draws a material's diffuse texture with every mip level, sampled
-  trilinearly.  Other textures wait.  Transparent triangles go after opaque ones, unsorted.
+  trilinearly.  Other textures wait.
 
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
 texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).
@@ -327,7 +341,6 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 - A 3ds Max exporter writing through [`CSceneFileWriter`] (format step F), if one is wanted.
 - Vulkan in a window, with a swapchain: [`WindowLib/Vulkan.txt`].  Faster memory and frames in flight wait for it;
   with frames in flight a freed mesh's buffers would have to wait for its frame's fence.
-- Particles have no cook or draw on either renderer: they are kept on the scene so nothing in a file is lost.
 - Creating and removing an attached light: whatever creates a character must create its lantern too, and something
   must remove it with the character, or it stays lit where the hand was.
 - Threads: cooking on [`CJobs`] with draws skipping what isn't ready.  Giving a cooked mesh or render mesh made

@@ -473,6 +473,7 @@ bool CSceneFileLoad::ReadMaterials(void)
 			SceneFileColourToARGB(&psProperties->mcSpecularColour, afColour);
 		}
 		mcReader.ReadShininess(&psProperties->mfShininessPower, &psProperties->mfShininessBase);
+		psProperties->meOpacity = (EMaterialOpacity)mcReader.GetMaterialOpacity(MO_Unknown);
 		for (j = 0; j < MI_NumImages; j++)
 		{
 			iImage = mcReader.GetMaterialTexture((ESceneFileTexture)j);
@@ -769,6 +770,7 @@ bool CSceneFileLoad::ReadParticles(CScene* pcScene)
 	Ptr<CSceneParticles>	pParticles;
 	lsize					uiNum;
 	size					i;
+	int32					iMaterial;
 
 	for (i = 0; i < mcReader.NumParticleSets(); i++)
 	{
@@ -792,6 +794,11 @@ bool CSceneFileLoad::ReadParticles(CScene* pcScene)
 		{
 			pParticles->mafIntensities.Resize(uiNum);
 			ReturnOnFalse(mcReader.ReadParticleIntensities(pParticles->mafIntensities.GetData()));
+		}
+		iMaterial = mcReader.GetParticleMaterial();
+		if ((iMaterial >= 0) && ((size)iMaterial < mapMaterials.NumElements()))
+		{
+			pParticles->mpMaterial = mapMaterials.Get((size)iMaterial);
 		}
 		ReturnOnFalse(mcReader.End());
 		pcScene->mapParticles.Add(pParticles);
@@ -968,6 +975,10 @@ void CSceneFileSave::Gather(CScene* pcScene)
 	{
 		GatherConnection(pcScene->mapLights.Get(i)->mpConnection);
 	}
+	for (i = 0; i < pcScene->mapParticles.NumElements(); i++)
+	{
+		GatherMaterial(pcScene->mapParticles.Get(i)->mpMaterial);
+	}
 	for (i = 0; i < pcScene->mapCameras.NumElements(); i++)
 	{
 		GatherConnection(pcScene->mapCameras.Get(i)->mpConnection);
@@ -1093,6 +1104,10 @@ void CSceneFileSave::WriteMaterials(void)
 		SceneFileColourFromARGB(afColour, &psProperties->mcSpecularColour);
 		mcWriter.WriteMaterialColour(SFMC_Specular, afColour);
 		mcWriter.WriteShininess(psProperties->mfShininessPower, psProperties->mfShininessBase);
+		if (psProperties->meOpacity != MO_Unknown)
+		{
+			mcWriter.WriteMaterialOpacity(psProperties->meOpacity);
+		}
 		for (j = 0; j < MI_NumImages; j++)
 		{
 			pcImage = pMaterial->GetImage((EMaterialImage)j);
@@ -1329,7 +1344,8 @@ void CSceneFileSave::WriteParticles(CScene* pcScene)
 								(pParticles->mafColours.NumElements() > 0) ? pParticles->mafColours.GetData() : NULL,
 								(pParticles->mafRadii.NumElements() > 0) ? pParticles->mafRadii.GetData() : NULL,
 								(pParticles->mafIntensities.NumElements() > 0) ? pParticles->mafIntensities.GetData() : NULL,
-								pParticles->NumParticles());
+								pParticles->NumParticles(),
+								pParticles->mpMaterial.IsNotNull() ? SceneFileIndex<CMaterial>(&mapMaterials, pParticles->mpMaterial, false) : SCENE_FILE_NONE);
 	}
 }
 

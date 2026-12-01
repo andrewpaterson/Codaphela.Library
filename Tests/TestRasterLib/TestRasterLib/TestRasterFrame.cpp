@@ -14,6 +14,9 @@
 #include "SupportLib/Light.h"
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/Scene.h"
+#include "SupportLib/SceneParticles.h"
+#include "RenderLib/ParticleQuads.h"
+#include "RasterLib/RasterTarget.h"
 #include "RenderLib/RenderScene.h"
 #include "RasterRenderLib/RasterFrame.h"
 #include "RasterRenderLib/RasterRenderFactory.h"
@@ -682,6 +685,194 @@ void TestRasterFrameCamera(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A scene seen from (0, 0, 2) looking along -z, a quarter turn across 68
+// pixels, so (x, y, z) is drawn at 34 + 34x / (2 - z) across and 34 - 34y /
+// (2 - z) down, with an ambient light of half.
+//
+//////////////////////////////////////////////////////////////////////////
+#define TEST_FRAME_SIZE		68
+
+
+static Ptr<CScene> TestFrameParticleScene(void)
+{
+	Ptr<CScene>		pScene;
+	Ptr<CCamera>	pCamera;
+	Ptr<CLight>		pLight;
+
+	pScene = OMalloc<CScene>();
+	pCamera = OMalloc<CCamera>();
+	pCamera->meCameraType = CAT_Perspective;
+	pCamera->mfFOV = 3.14159265f / 2.0f;
+	pCamera->mfNear = 0.1f;
+	pCamera->mfFar = 10.0f;
+	pCamera->mpConnection = OMalloc<CConnection>();
+	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
+	pScene->mapCameras.Add(pCamera);
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Ambient;
+	pLight->mfIntensity = 0.5f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pScene->mapLights.Add(pLight);
+	return pScene;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFrameDraw(Ptr<CScene> pScene, uint32* puiPixels)
+{
+	CRasterRenderFactory	cFactory;
+	CRasteriser				cRasteriser;
+	CRasterTarget			cTarget;
+	Ptr<CRasterFrame>		pFrame;
+
+	cFactory.Init(1000);
+	cRasteriser.Init();
+	cTarget.Init(puiPixels, TEST_FRAME_SIZE, TEST_FRAME_SIZE, TEST_FRAME_SIZE);
+	cTarget.Clear(0xFF101010);
+	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pScene->mapCameras.Get(0));
+	pFrame->Draw(&cRasteriser, &cTarget);
+	pFrame = NULL;
+	cTarget.Kill();
+	cRasteriser.Kill();
+	cFactory.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One particle, its colour times one.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFrameAddParticle(Ptr<CScene> pScene, float32 x, float32 y, float32 z, float32 r, float32 g, float32 b, float32 fRadius, Ptr<CMaterial> pMaterial)
+{
+	Ptr<CSceneParticles>	pParticles;
+
+	pParticles = OMalloc<CSceneParticles>();
+	*pParticles->mafPositions.Add() = x;
+	*pParticles->mafPositions.Add() = y;
+	*pParticles->mafPositions.Add() = z;
+	*pParticles->mafColours.Add() = r;
+	*pParticles->mafColours.Add() = g;
+	*pParticles->mafColours.Add() = b;
+	*pParticles->mafRadii.Add() = fRadius;
+	pParticles->mpMaterial = pMaterial;
+	pScene->mapParticles.Add(pParticles);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Particles are squares facing the eye, unlit: one with no material is a
+// white disc tinted by its colour, over what's behind it; a glowing one adds
+// its colour; one behind a triangle is hidden by it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterFrameParticles(void)
+{
+	Ptr<CScene>		pScene;
+	SFloat4x4		sWorld;
+	uint32			auiWithout[TEST_FRAME_SIZE * TEST_FRAME_SIZE];
+	uint32			auiWith[TEST_FRAME_SIZE * TEST_FRAME_SIZE];
+	uint32			uiBehind;
+	uint32			uiGlow;
+
+	pScene = TestFrameParticleScene();
+	sWorld.Identity();
+	TestFrameAddInstance(pScene, &sWorld);
+	TestFrameDraw(pScene, auiWithout);
+
+	//A red disc at (-0.5, 0, 0.5), a blue glow in front of the triangle at (0.25, 0.25, 0.5) and another behind it.
+	TestFrameAddParticle(pScene, -0.5f, 0.0f, 0.5f, 1.0f, 0.0f, 0.0f, 0.1f, NULL);
+	TestFrameAddParticle(pScene, 0.25f, 0.25f, 0.5f, 0.0f, 0.0f, 1.0f, 0.1f, MakeParticleMaterial(true));
+	TestFrameAddParticle(pScene, 0.25f, 0.25f, -1.0f, 0.0f, 1.0f, 0.0f, 0.2f, MakeParticleMaterial(true));
+	TestFrameDraw(pScene, auiWith);
+
+	AssertIntHex((int32)0xFFFF0000, (int32)auiWith[34 * TEST_FRAME_SIZE + 22]);
+	AssertIntHex((int32)auiWithout[2 * TEST_FRAME_SIZE + 2], (int32)auiWith[2 * TEST_FRAME_SIZE + 2]);
+
+	uiBehind = auiWithout[28 * TEST_FRAME_SIZE + 39];
+	uiGlow = auiWith[28 * TEST_FRAME_SIZE + 39];
+	AssertInt((int32)((uiBehind >> 16) & 0xFF), (int32)((uiGlow >> 16) & 0xFF));
+	AssertInt((int32)((uiBehind >> 8) & 0xFF), (int32)((uiGlow >> 8) & 0xFF));
+	AssertTrue((uiGlow & 0xFF) > (uiBehind & 0xFF) + 100);
+
+	AssertIntHex((int32)auiWithout[31 * TEST_FRAME_SIZE + 36], (int32)auiWith[31 * TEST_FRAME_SIZE + 36]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A square of half see-through colour at z, square on to the eye.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFrameAddPane(Ptr<CScene> pScene, float32 z, float32 r, float32 g, float32 b)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMaterial>		pMaterial;
+	Ptr<CInstance>		pInstance;
+	Ptr<CInstanceMesh>	pInstanceMesh;
+	Ptr<CConnection>	pConnection;
+
+	pMaterial = OMalloc<CMaterial>();
+	pMaterial->msProperties.mcDiffuseColour.Init(0.5f, r, g, b);
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->mpMesh->mcMaterials.mbInUse = true;
+	pEditor->mpMesh->mcMaterials.mapMaterials.Add(pMaterial);
+	pEditor->AddCorner(-1.0f, -1.0f, z);
+	pEditor->AddCorner(1.0f, -1.0f, z);
+	pEditor->AddCorner(1.0f, 1.0f, z);
+	pEditor->AddCorner(-1.0f, 1.0f, z);
+	pEditor->AddFace(0, 1, 2);
+	pEditor->AddFace(0, 2, 3);
+	pEditor->mpMesh->mcMaterials.mcFaces.SetValue(0, 0);
+	pEditor->mpMesh->mcMaterials.mcFaces.SetValue(1, 0);
+
+	pConnection = OMalloc<CConnection>();
+	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh->mapConnections.Add(pConnection);
+	pInstance = OMalloc<CInstance>();
+	pInstance->mapConnections.Add(pConnection);
+	pInstance->mapMeshes.Add(pInstanceMesh);
+	pScene->mapInstances.Add(pInstance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Transparent instances are drawn the farthest first, so two half see
+// through panes look the same whichever order the scene has them in: the
+// near one's colour over the far one's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterFrameFarFirst(void)
+{
+	Ptr<CScene>		pScene;
+	uint32			auiNearFirst[TEST_FRAME_SIZE * TEST_FRAME_SIZE];
+	uint32			auiFarFirst[TEST_FRAME_SIZE * TEST_FRAME_SIZE];
+	uint32			uiPixel;
+
+	pScene = TestFrameParticleScene();
+	TestFrameAddPane(pScene, 0.5f, 0.0f, 0.0f, 1.0f);
+	TestFrameAddPane(pScene, -0.5f, 1.0f, 0.0f, 0.0f);
+	TestFrameDraw(pScene, auiNearFirst);
+
+	pScene = TestFrameParticleScene();
+	TestFrameAddPane(pScene, -0.5f, 1.0f, 0.0f, 0.0f);
+	TestFrameAddPane(pScene, 0.5f, 0.0f, 0.0f, 1.0f);
+	TestFrameDraw(pScene, auiFarFirst);
+
+	uiPixel = auiNearFirst[34 * TEST_FRAME_SIZE + 34];
+	AssertIntHex((int32)auiFarFirst[34 * TEST_FRAME_SIZE + 34], (int32)uiPixel);
+	AssertTrue((uiPixel & 0xFF) > ((uiPixel >> 16) & 0xFF));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterFrame(void)
@@ -696,6 +887,8 @@ void TestRasterFrame(void)
 	TestRasterFrameSkinned();
 	TestRasterFrameLights();
 	TestRasterFrameCamera();
+	TestRasterFrameParticles();
+	TestRasterFrameFarFirst();
 
 	ObjectsKill(false);
 	NumberKill();

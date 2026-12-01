@@ -420,6 +420,8 @@ bool	CSceneFileReader::ReadParticlePositions(float32* pafXYZ) { return ReadChunk
 bool	CSceneFileReader::ReadParticleColours(float32* pafRGB) { return ReadChunk(SCENE_CHUNK_COLOURS, pafRGB, sizeof(float32) * 3); }
 bool	CSceneFileReader::ReadParticleRadii(float32* pafRadii) { return ReadChunk(SCENE_CHUNK_RADII, pafRadii, sizeof(float32)); }
 bool	CSceneFileReader::ReadParticleIntensities(float32* pafIntensities) { return ReadChunk(SCENE_CHUNK_INTENSITIES, pafIntensities, sizeof(float32)); }
+int32	CSceneFileReader::GetParticleMaterial(void) { return GetInt32(SCENE_CHUNK_MATERIAL, SCENE_FILE_NONE); }
+int32	CSceneFileReader::GetMaterialOpacity(int32 iUnknown) { return GetInt32(SCENE_CHUNK_OPACITY, iUnknown); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1,0 +1,209 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela RenderLib
+
+Codaphela RenderLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela RenderLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <math.h>
+#include "SupportLib/ColourARGB32.h"
+#include "SupportLib/Image.h"
+#include "SupportLib/ImageChannel.h"
+#include "StandardLib/Objects.h"
+#include "ParticleQuads.h"
+
+
+//A square's corners anticlockwise from the bottom left, seen from the eye: how far right and up of the middle each is, and
+//its UV (v 0 the top of the image), and the square's two faces.
+static const float32	gafParticleCornerRight[4] = { -1.0f, 1.0f, 1.0f, -1.0f };
+static const float32	gafParticleCornerUp[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
+static const float32	gafParticleCornerU[4] = { 0.0f, 1.0f, 1.0f, 0.0f };
+static const float32	gafParticleCornerV[4] = { 1.0f, 1.0f, 0.0f, 0.0f };
+static const int		gaaiParticleFaces[2][3] = { { 0, 1, 2 }, { 0, 2, 3 } };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A colour channel times an intensity, no more than one.
+//
+//////////////////////////////////////////////////////////////////////////
+static float32 ParticleChannel(float32 fColour, float32 fIntensity)
+{
+	float32	f;
+
+	f = fColour * fIntensity;
+	if (f < 0.0f)
+	{
+		return 0.0f;
+	}
+	return (f > 1.0f) ? 1.0f : f;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, Ptr<CMaterial> pMaterial, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+{
+	float32				fDepth;
+	float32				fMin;
+	CMeshUVLayer*		pcLayer;
+	SMeshUVFace*		psUVFace;
+	SMeshFaceColour*	psColourFace;
+	SFloat32Vec3		sMiddle;
+	SFloat32Vec3		sRight;
+	SFloat32Vec3		sUp;
+	SFloat32Vec3		sCorner;
+	float32*			pfPosition;
+	float32*			pfColour;
+	float32				fRadius;
+	float32				fIntensity;
+	lsize				uiNumParticles;
+	lsize				i;
+	int					iCorner;
+	int					iFace;
+	int					k;
+	CMFRet				r;
+
+	pcMesh->mcUVs.mbInUse = true;
+	pcMesh->mcUVs.AddLayer(pcMesh->GetConnectivity());
+	pcMesh->mcColours.mbInUse = true;
+	pcMesh->mcMaterials.mbInUse = true;
+	pcMesh->mcMaterials.mapMaterials.Add(pMaterial);
+	pcLayer = pcMesh->mcUVs.mcLayers.Get(0);
+
+	uiNumParticles = pcParticles->NumParticles();
+	for (i = 0; i < uiNumParticles; i++)
+	{
+		pfPosition = pcParticles->mafPositions.Get(i * 3);
+		sMiddle.Init(pfPosition[0], pfPosition[1], pfPosition[2]);
+		fRadius = (pcParticles->mafRadii.NumElements() > i) ? *pcParticles->mafRadii.Get(i) : PARTICLE_DEFAULT_RADIUS;
+		fDepth = (sMiddle.x - psEye->x) * psForward->x + (sMiddle.y - psEye->y) * psForward->y + (sMiddle.z - psEye->z) * psForward->z;
+		fMin = fDepth * fMinPerDepth * 0.5f;
+		if (fRadius < fMin)
+		{
+			fRadius = fMin;
+		}
+		fIntensity = (pcParticles->mafIntensities.NumElements() > i) ? *pcParticles->mafIntensities.Get(i) : 1.0f;
+		if (pcParticles->mafColours.NumElements() >= (i + 1) * 3)
+		{
+			pfColour = pcParticles->mafColours.Get(i * 3);
+			pcMesh->mcColours.mcColours.Add(Set32BitColour(ParticleChannel(pfColour[0], fIntensity), ParticleChannel(pfColour[1], fIntensity), ParticleChannel(pfColour[2], fIntensity), 1.0f));
+		}
+		else
+		{
+			pcMesh->mcColours.mcColours.Add(Set32BitColour(ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), 1.0f));
+		}
+
+		sRight = *psRight * fRadius;
+		sUp = *psUp * fRadius;
+		iCorner = pcMesh->NumCorners();
+		for (k = 0; k < 4; k++)
+		{
+			sCorner = sMiddle + sRight * gafParticleCornerRight[k] + sUp * gafParticleCornerUp[k];
+			pcMesh->AddCorner(&sCorner);
+			pcLayer->mcUVs.Add()->Init(gafParticleCornerU[k], gafParticleCornerV[k]);
+		}
+		for (iFace = 0; iFace < 2; iFace++)
+		{
+			r = pcMesh->AddFace(iCorner + gaaiParticleFaces[iFace][0], iCorner + gaaiParticleFaces[iFace][1], iCorner + gaaiParticleFaces[iFace][2]);
+			psUVFace = pcLayer->mcFaces.Get(r.miFirstFace);
+			psColourFace = pcMesh->mcColours.mcFaces.Get(r.miFirstFace);
+			for (k = 0; k < 3; k++)
+			{
+				psUVFace->aiUVs[k] = iCorner + gaaiParticleFaces[iFace][k];
+				psColourFace->aiCornerColours[k] = (int)i;
+			}
+			pcMesh->mcMaterials.mcFaces.SetValue((size)r.miFirstFace, 0);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pixel and a half at a depth of one, for a camera seeing fFOV radians
+// across iWidth pixels.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 ParticleMinPerDepth(float32 fFOV, int32 iWidth)
+{
+	if ((fFOV <= 0.0f) || (iWidth <= 0))
+	{
+		return 0.0f;
+	}
+	return 1.5f * 2.0f * tanf(fFOV * 0.5f) / (float32)iWidth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A texel's distance from the middle is from its centre, over the radius
+// to the edge of the image.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMaterial> MakeParticleMaterial(bool bGlow)
+{
+	Ptr<CMaterial>	pMaterial;
+	Ptr<CImage>		pImage;
+	uint8*			puiTexel;
+	float32			fHalf;
+	float32			fX;
+	float32			fY;
+	float32			fDistance;
+	float32			fGlow;
+	int				x;
+	int				y;
+
+	pImage = OMalloc<CImage>((uint32)PARTICLE_IMAGE_SIZE, (uint32)PARTICLE_IMAGE_SIZE, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	puiTexel = (uint8*)pImage->GetData();
+	fHalf = PARTICLE_IMAGE_SIZE * 0.5f;
+	for (y = 0; y < PARTICLE_IMAGE_SIZE; y++)
+	{
+		for (x = 0; x < PARTICLE_IMAGE_SIZE; x++)
+		{
+			fX = ((float32)x + 0.5f - fHalf) / fHalf;
+			fY = ((float32)y + 0.5f - fHalf) / fHalf;
+			fDistance = sqrtf(fX * fX + fY * fY);
+			if (bGlow)
+			{
+				fGlow = (fDistance < 1.0f) ? (1.0f - fDistance * fDistance) : 0.0f;
+				fGlow *= fGlow;
+				puiTexel[0] = (uint8)(fGlow * 255.0f + 0.5f);
+				puiTexel[1] = puiTexel[0];
+				puiTexel[2] = puiTexel[0];
+				puiTexel[3] = 255;
+			}
+			else
+			{
+				puiTexel[0] = 255;
+				puiTexel[1] = 255;
+				puiTexel[2] = 255;
+				puiTexel[3] = (fDistance < 1.0f) ? 255 : 0;
+			}
+			puiTexel += 4;
+		}
+	}
+
+	pMaterial = OMalloc<CMaterial>();
+	pMaterial->mszName.Append(bGlow ? "ParticleGlow" : "ParticleDisc");
+	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pMaterial->msProperties.meOpacity = bGlow ? MO_Additive : MO_Translucent;
+	pMaterial->GetImage(MI_Diffuse)->mpImage = pImage;
+	return pMaterial;
+}
+

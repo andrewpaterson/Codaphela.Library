@@ -16,7 +16,8 @@ layout(location = 3) in vec2	inUV;
 
 //mWorld places the mesh.  avNormal are the rows of what turns its normals (its inverse transpose).  vColour multiplies the
 //vertex's colour: the submesh's for a mesh with no vertex colours, and white for one with.  A skinned mesh has a 1 in
-//avNormal[0].w, and is put in the world by its palette, not mWorld.
+//avNormal[0].w, and is put in the world by its palette, not mWorld.  An unlit one (particles) has a 1 in avNormal[1].w: its
+//shade is the most, whatever the lights.
 layout(push_constant) uniform SDraw
 {
 	mat4	mWorld;
@@ -165,6 +166,14 @@ void main()
 	if (dot(vNormal, vNormal) > 0.0)
 	{
 		vNormal = normalize(vNormal);
+	}
+
+	if (sDraw.avNormal[1].w > 0.5)
+	{
+		outShade = vec3(1.0);
+		outColour = inColour * sDraw.vColour;
+		outUV = inUV;
+		return;
 	}
 
 	vShade = sFrame.vAmbient.rgb;

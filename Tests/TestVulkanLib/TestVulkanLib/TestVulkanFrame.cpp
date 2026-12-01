@@ -16,7 +16,9 @@
 #include "SupportLib/Light.h"
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/Scene.h"
+#include "SupportLib/SceneParticles.h"
 #include "SupportLib/Skeleton.h"
+#include "RenderLib/ParticleQuads.h"
 #include "RenderLib/RenderScene.h"
 #include "RasterLib/RasterTarget.h"
 #include "RasterRenderLib/RasterFrame.h"
@@ -402,6 +404,53 @@ void TestVulkanFrameLikeRaster(CVulkanRenderFactory* pcFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A set of particles in a row across the front of the scene, of colours
+// that differ, with pMaterial (NULL for none, a white disc).
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddTestVulkanParticles(Ptr<CScene> pScene, float32 fY, Ptr<CMaterial> pMaterial)
+{
+	Ptr<CSceneParticles>	pParticles;
+	int						i;
+
+	pParticles = OMalloc<CSceneParticles>();
+	for (i = 0; i < 9; i++)
+	{
+		*pParticles->mafPositions.Add() = -2.0f + 0.5f * i;
+		*pParticles->mafPositions.Add() = fY;
+		*pParticles->mafPositions.Add() = 1.0f;
+		*pParticles->mafColours.Add() = (i & 1) ? 1.0f : 0.2f;
+		*pParticles->mafColours.Add() = (i & 2) ? 1.0f : 0.3f;
+		*pParticles->mafColours.Add() = (i & 4) ? 1.0f : 0.4f;
+		*pParticles->mafRadii.Add() = 0.15f;
+	}
+	pParticles->mpMaterial = pMaterial;
+	pScene->mapParticles.Add(pParticles);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Particles drawn as the rasteriser draws them: discs blended by their
+// alpha and glows added, in front of the scene.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameParticles(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>		pScene;
+	Ptr<CCamera>	pCamera;
+
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	AddTestVulkanLights(pScene, false);
+	AddTestVulkanParticles(pScene, 0.5f, NULL);
+	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(true));
+	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A box bound where the skeleton's bones are when they're at the origin:
 // its bottom corners all the root's, and its top corners half the root's
 // and half the tip's.
@@ -586,6 +635,10 @@ void TestVulkanFrameGoober(CVulkanRenderFactory* pcFactory)
 	pScene = OMalloc<CScene>();
 	AssertTrue(pScene->ReadFile(TEST_VULKAN_GOOBER));
 	pInstance = pScene->mapInstances.Get(0);
+
+	//Its stars glow.
+	AssertSize(1, pScene->mapParticles.NumElements());
+	pScene->mapParticles.Get(0)->mpMaterial = MakeParticleMaterial(true);
 	pPlayer = OMalloc<CAnimationPlayer>(pScene->mapAnimations.Get(0), pInstance, true);
 	fDuration = pScene->mapAnimations.Get(0)->GetDuration();
 	pCamera = OMalloc<CCamera>();
@@ -598,7 +651,7 @@ void TestVulkanFrameGoober(CVulkanRenderFactory* pcFactory)
 		pPlayer->Apply();
 		pScene->UpdateConnections();
 		TestVulkanFrameOn(pCamera, &pInstance->mapMeshes.Get(0));
-		TestVulkanLikeness(pScene, pCamera, pcFactory, 1, &sLikeness);
+		TestVulkanLikeness(pScene, pCamera, pcFactory, 2, &sLikeness);
 		AssertTrue(sLikeness.iCovered > TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT / 20);
 		AssertTrue(sLikeness.iDisagree * 50 < sLikeness.iCovered);
 		AssertTrue(sLikeness.fMeanDifference < 8.0);
@@ -819,6 +872,8 @@ void TestVulkanFrame(void)
 		TestVulkanFrameSkinned(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameGoober(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameParticles(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameNoCamera(&cFactory);
 	}

@@ -23,12 +23,16 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "StandardLib/Object.h"
+#include "StandardLib/Pointer.h"
+#include "Material.h"
 
 
 typedef CArrayLargeTemplate<float32>	CArrayParticleFloat;  //Large: can pass 64KB with a 16 bit size (W65C816).
 
 
 //Points, as a field of stars is.  mafPositions and mafColours have three floats for each of them.  Any but mafPositions can be empty.
+//Each is drawn as a square facing the eye, its half side its radius, of its material's diffuse image tinted by its colour times
+//its intensity, blended as the material's opacity says (MO_Additive adds).  With no material it's a plain white disc.
 class CSceneParticles : public CObject
 {
 CONSTRUCTABLE(CSceneParticles);
@@ -39,6 +43,7 @@ public:
 	CArrayParticleFloat	mafColours;
 	CArrayParticleFloat	mafRadii;
 	CArrayParticleFloat	mafIntensities;
+	Ptr<CMaterial>		mpMaterial;
 
 	void	Init(void);
 	void	Free(void) override;

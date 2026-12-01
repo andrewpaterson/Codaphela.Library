@@ -140,6 +140,7 @@ public:
 	bool	BeginMaterial(const char* szName);
 	bool	WriteMaterialColour(ESceneFileMaterialColour eColour, const float32* pafRGBA);
 	bool	WriteShininess(float32 fPower, float32 fBase);
+	bool	WriteMaterialOpacity(int32 iOpacity);
 	bool	WriteMaterialTexture(ESceneFileTexture eTexture, int32 iImage);
 	bool	EndMaterial(void);
 
@@ -177,7 +178,7 @@ public:
 	bool	WriteInstanceMesh(int32 iMesh, const int32* paiConnectionSlots, lsize uiNumSlots, const int32* paiMaterials, lsize uiNumMaterials);  //paiMaterials can be NULL.
 	bool	EndInstance(void);
 
-	bool	WriteParticles(const char* szName, const float32* pafXYZ, const float32* pafRGB, const float32* pafRadii, const float32* pafIntensities, lsize uiNumParticles);  //All but pafXYZ can be NULL.
+	bool	WriteParticles(const char* szName, const float32* pafXYZ, const float32* pafRGB, const float32* pafRadii, const float32* pafIntensities, lsize uiNumParticles, int32 iMaterial = SCENE_FILE_NONE);  //All but pafXYZ can be NULL.
 
 protected:
 	bool	Fail(const char* szMessage);

@@ -79,8 +79,18 @@ struct SVulkanFrameData
 };
 
 
+//How a pipeline draws over what's behind: solid, writing its depth; blended by alpha; or added to it.  The last two don't write
+//their depth.
+enum EVulkanBlend
+{
+	VB_Opaque,
+	VB_Alpha,
+	VB_Additive,
+};
+
+
 //What the shaders are given for each draw, as push constants.  A skinned mesh's draw has a 1 in aafNormal[0][3], and its world and
-//normal matrices aren't used: its palette puts it in the world.
+//normal matrices aren't used: its palette puts it in the world.  An unlit one's (particles') has a 1 in aafNormal[1][3].
 struct SVulkanDraw
 {
 	float32	afWorld[16];
@@ -139,6 +149,7 @@ protected:
 	VkPipelineLayout					mhPipelineLayout;
 	VkPipeline							mhOpaquePipeline;
 	VkPipeline							mhTransparentPipeline;
+	VkPipeline							mhAdditivePipeline;
 	SVulkanBuffer						msFrameData;
 	SVulkanImage						msColour;
 	SVulkanImage						msDepth;
@@ -172,6 +183,7 @@ public:
 	VkCommandBuffer			GetCommands(void) const;
 	void					UseOpaque(void);
 	void					UseTransparent(void);
+	void					UseAdditive(void);
 	void					UseTexture(VkDescriptorSet hTexture);
 	void					UseSkin(VkDescriptorSet hSkin, uint32 uiPaletteOffset);
 	void					UseNoSkin(void);
@@ -189,7 +201,7 @@ protected:
 	void					DestroyTexture(SVulkanTexture* psTexture);
 	bool					Upload(SVulkanImage* psImage, SVulkanBuffer* psPixels, int32 iNumLevels, int32* paiWidths, int32* paiHeights);
 	bool					CreatePipelines(void);
-	VkPipeline				CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, bool bTransparent);
+	VkPipeline				CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend);
 	VkShaderModule			CreateShader(const uint32* puiCode, size uiSize);
 	bool					CreateTarget(int32 iWidth, int32 iHeight);
 	void					DestroyTarget(void);

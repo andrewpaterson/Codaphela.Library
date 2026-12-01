@@ -31,7 +31,7 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 class CMesh;
 
 
-//The triangles of a mesh drawn with one material, transparent or not: uiNumIndices of the cooked mesh's indices from
+//The triangles of a mesh drawn with one material, opaque, transparent (blended by alpha) or additive (added to what's behind): uiNumIndices of the cooked mesh's indices from
 //uiFirstIndex, three to a triangle.  iSlot is the mesh's material slot, SCENE_FILE_NONE's -1 for none, and uiColour the colour
 //a triangle is with no vertex colours, 0xAARRGGBB: the material's diffuse colour, or a grey with none.
 struct SCookedSubmesh
@@ -41,6 +41,7 @@ struct SCookedSubmesh
 	uint32	uiFirstIndex;
 	uint32	uiNumIndices;
 	bool	bTransparent;
+	bool	bAdditive;
 };
 
 

@@ -27,12 +27,16 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageColour.h"
 
 
+//How a material's triangles and sprites are drawn over what's behind them: solid, blended by their alpha (Translucent and
+//Transparent), or added to it (Additive: a glow, sparks, stars).  Unknown is opaque unless the diffuse colour's alpha is
+//below one.  Its values are in files: Additive was added last.
 enum EMaterialOpacity
 {
 	MO_Opaque,
 	MO_Translucent,
 	MO_Transparent,
 	MO_Unknown,
+	MO_Additive,
 };
 
 

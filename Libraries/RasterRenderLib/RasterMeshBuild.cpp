@@ -127,38 +127,47 @@ static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, siz
 //////////////////////////////////////////////////////////////////////////
 //
 // A triangle's colour is its first corner's if the mesh has vertex colours,
-// and its submesh's if not.  It's transparent if its colour is.  Each goes
-// in its list's run of iTexture.
+// and its submesh's if not.  It's additive if its submesh is, and otherwise
+// transparent if its colour is or its submesh is.  Each goes in its list's
+// run of iTexture.
 //
 //////////////////////////////////////////////////////////////////////////
 static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCookedSubmesh* psSubmesh, int32 iTexture)
 {
-	SRasterTriangle*	psTriangle;
-	uint32*				puiIndices;
-	uint32				uiColour;
-	uint32				i;
-	int					k;
-	bool				bOpaque;
+	SRasterTriangle*		psTriangle;
+	uint32*					puiIndices;
+	uint32					uiColour;
+	uint32					i;
+	int						k;
+	CArrayRasterTriangle*	pasTriangles;
+	CArrayRasterTextureRun*	pasRuns;
 
 	puiIndices = pcCooked->mauiIndices.GetData() + psSubmesh->uiFirstIndex;
 	for (i = 0; i < psSubmesh->uiNumIndices; i += 3)
 	{
 		uiColour = pcCooked->HasColours() ? pcCooked->mauiColours.GetValue(puiIndices[i]) : psSubmesh->uiColour;
-		bOpaque = (uiColour >> 24) == 0xFF;
-		psTriangle = bOpaque ? pcRaster->masOpaque.Add() : pcRaster->masTransparent.Add();
+		if (psSubmesh->bAdditive)
+		{
+			pasTriangles = &pcRaster->masAdditive;
+			pasRuns = &pcRaster->masAdditiveRuns;
+		}
+		else if (psSubmesh->bTransparent || ((uiColour >> 24) != 0xFF))
+		{
+			pasTriangles = &pcRaster->masTransparent;
+			pasRuns = &pcRaster->masTransparentRuns;
+		}
+		else
+		{
+			pasTriangles = &pcRaster->masOpaque;
+			pasRuns = &pcRaster->masOpaqueRuns;
+		}
+		psTriangle = pasTriangles->Add();
 		for (k = 0; k < 3; k++)
 		{
 			psTriangle->aiVertex[k] = (int32)puiIndices[i + k];
 		}
 		psTriangle->uiColour = uiColour;
-		if (bOpaque)
-		{
-			pcRaster->AddRun(&pcRaster->masOpaqueRuns, (uint32)(pcRaster->masOpaque.NumElements() - 1), iTexture);
-		}
-		else
-		{
-			pcRaster->AddRun(&pcRaster->masTransparentRuns, (uint32)(pcRaster->masTransparent.NumElements() - 1), iTexture);
-		}
+		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture);
 	}
 }
 
@@ -228,6 +237,7 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	{
 		pcRaster->masOpaqueRuns.ReInit();
 		pcRaster->masTransparentRuns.ReInit();
+		pcRaster->masAdditiveRuns.ReInit();
 	}
 	else
 	{

@@ -37,7 +37,7 @@ void CMaterialProperties::Init(void)
 	mfShininessPower = 0.0f;
 	mfShininessBase = 0.0f;
 	mbLit = false;
-	meOpacity = MO_Opaque;
+	meOpacity = MO_Unknown;
 }
 
 

@@ -109,6 +109,7 @@ public:
 	bool	BeginMaterial(size uiMaterial);
 	bool	ReadMaterialColour(ESceneFileMaterialColour eColour, float32* pafRGBA);
 	bool	ReadShininess(float32* pfPower, float32* pfBase);
+	int32	GetMaterialOpacity(int32 iUnknown);
 	int32	GetMaterialTexture(ESceneFileTexture eTexture);
 
 	size	NumConnections(void);
@@ -168,6 +169,7 @@ public:
 	bool	ReadParticleColours(float32* pafRGB);
 	bool	ReadParticleRadii(float32* pafRadii);
 	bool	ReadParticleIntensities(float32* pafIntensities);
+	int32	GetParticleMaterial(void);
 
 protected:
 	bool	Fail(const char* szMessage);

@@ -714,6 +714,51 @@ void TestSceneSpotCone(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A set of particles keeps its material, which keeps its opacity (an
+// additive one here).  A material whose opacity isn't known writes none,
+// and reads back unknown.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneParticleMaterial(void)
+{
+	Ptr<CScene>				pScene;
+	Ptr<CSceneParticles>	pParticles;
+	Ptr<CMaterial>			pMaterial;
+
+	pScene = OMalloc<CScene>();
+	pMaterial = OMalloc<CMaterial>();
+	pMaterial->mszName.Append("Glow");
+	AssertInt(MO_Unknown, pMaterial->msProperties.meOpacity);
+	pMaterial->msProperties.meOpacity = MO_Additive;
+	pParticles = OMalloc<CSceneParticles>();
+	pParticles->mszName.Append("Sparks");
+	*pParticles->mafPositions.Add() = 1.0f;
+	*pParticles->mafPositions.Add() = 2.0f;
+	*pParticles->mafPositions.Add() = 3.0f;
+	pParticles->mpMaterial = pMaterial;
+	pScene->mapParticles.Add(pParticles);
+	pParticles = OMalloc<CSceneParticles>();
+	pParticles->mszName.Append("Plain");
+	*pParticles->mafPositions.Add() = 4.0f;
+	*pParticles->mafPositions.Add() = 5.0f;
+	*pParticles->mafPositions.Add() = 6.0f;
+	pScene->mapParticles.Add(pParticles);
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	AssertSize(2, pScene->mapParticles.NumElements());
+	pParticles = pScene->mapParticles.Get(0);
+	AssertTrue(pParticles->mpMaterial.IsNotNull());
+	AssertString("Glow", pParticles->mpMaterial->mszName.Text());
+	AssertInt(MO_Additive, pParticles->mpMaterial->msProperties.meOpacity);
+	pParticles = pScene->mapParticles.Get(1);
+	AssertTrue(pParticles->mpMaterial.IsNull());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneFailures(void)
@@ -812,6 +857,7 @@ void TestScene(void)
 	TestSceneUpdateConnections();
 	TestSceneAmbientLight();
 	TestSceneSpotCone();
+	TestSceneParticleMaterial();
 
 	sLogConfig = gcLogger.SetSilent();
 	TestSceneFailures();

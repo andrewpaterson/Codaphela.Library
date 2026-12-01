@@ -76,6 +76,7 @@ void SRasterInstance::Init(CRasterMesh* pcRasterMesh)
 	asAxes[1].Init(0, iOne, 0);
 	asAxes[2].Init(0, 0, iOne);
 	sOffset.Init(0, 0, 0);
+	bUnlit = false;
 	OnlyTurns();
 }
 
@@ -129,6 +130,23 @@ static FORCE_INLINE void RasterSetShade(SRasterScreenVertex* psScreen, SRasterSh
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mesh's triangles, and their texture runs, drawn with a blend.
+//
+//////////////////////////////////////////////////////////////////////////
+static CArrayRasterTriangle* RasterBlendTriangles(CRasterMesh* pcMesh, ERasterBlend eBlend)
+{
+	return (eBlend == RB_Opaque) ? &pcMesh->masOpaque : ((eBlend == RB_Alpha) ? &pcMesh->masTransparent : &pcMesh->masAdditive);
+}
+
+
+static CArrayRasterTextureRun* RasterBlendRuns(CRasterMesh* pcMesh, ERasterBlend eBlend)
+{
+	return (eBlend == RB_Opaque) ? &pcMesh->masOpaqueRuns : ((eBlend == RB_Alpha) ? &pcMesh->masTransparentRuns : &pcMesh->masAdditiveRuns);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Adds iFacing (a light's dot with a normal, iBits of fraction) of each of
 // psAmount's channels to psShade.
 //
@@ -172,6 +190,8 @@ void CRasteriser::Init(void)
 	mcLights.Init();
 	muiNumTowards = 0;
 	mauiPointLights.Init();
+	maiFarFirst.Init();
+	maiScreenStart.Init();
 }
 
 
@@ -181,6 +201,8 @@ void CRasteriser::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::Kill(void)
 {
+	maiScreenStart.Kill();
+	maiFarFirst.Kill();
 	mauiPointLights.Kill();
 	mcLights.Kill();
 	masDrawables.Kill();
@@ -409,8 +431,9 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 		RasterSetShade(&psScreen[i], &sShade);
 	}
 
-	DrawTriangles(pcMesh, psScreen, pcTarget, false, false);
-	DrawTriangles(pcMesh, psScreen, pcTarget, true, false);
+	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Opaque, false);
+	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Alpha, false);
+	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Additive, false);
 	mbGreyLights = false;
 }
 
@@ -426,6 +449,7 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	SRasterScreenVertex*	psScreen;
 	size					uiNumVertices;
 	size					i;
+	int						iInstance;
 
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
@@ -451,17 +475,83 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	for (i = 0; i < uiNumInstances; i++)
 	{
 		ProjectInstance(&asInstances[i], pcCamera, mauiPointLights.GetValue(i), psScreen, 0, asInstances[i].pcMesh->masVertices.NumElements());
-		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, false, asInstances[i].bMirrored);
+		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, RB_Opaque, asInstances[i].bMirrored);
 		psScreen += asInstances[i].pcMesh->masVertices.NumElements();
 	}
 
+	//Transparent instances the farthest first, so each is blended over what's behind it; additive ones in any order.
+	SortFarFirst(asInstances, uiNumInstances, pcCamera);
+	for (i = 0; i < uiNumInstances; i++)
+	{
+		iInstance = maiFarFirst.GetValue(i);
+		DrawTriangles(asInstances[iInstance].pcMesh, &masScreen.GetData()[maiScreenStart.GetValue(iInstance)], pcTarget, RB_Alpha, asInstances[iInstance].bMirrored);
+	}
 	psScreen = masScreen.GetData();
 	for (i = 0; i < uiNumInstances; i++)
 	{
-		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, true, asInstances[i].bMirrored);
+		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, RB_Additive, asInstances[i].bMirrored);
 		psScreen += asInstances[i].pcMesh->masVertices.NumElements();
 	}
 	mbGreyLights = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instances' order farthest first, by how deep the middle of each's
+// bounds is from the eye, and where each one's vertices start on the
+// screen.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::SortFarFirst(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera)
+{
+	CArrayInt				aiDepth;
+	SRasterScreenVertex		sScreen;
+	SInt64Vec3				sMiddle;
+	SInt64Vec3				asAxes[3];
+	SInt32Vec3				sMoved;
+	SInt32Vec3*				psMin;
+	SInt32Vec3*				psMax;
+	size					i;
+	size					j;
+	int32					iStart;
+	int						iDepth;
+	int						k;
+
+	maiFarFirst.ReInit();
+	maiScreenStart.ReInit();
+	aiDepth.Init();
+	iStart = 0;
+	for (i = 0; i < uiNumInstances; i++)
+	{
+		maiScreenStart.Add(iStart);
+		iStart += (int32)asInstances[i].pcMesh->masVertices.NumElements();
+
+		psMin = asInstances[i].GetMin();
+		psMax = asInstances[i].GetMax();
+		sMiddle.Init(((int64)psMin->x + psMax->x) / 2, ((int64)psMin->y + psMax->y) / 2, ((int64)psMin->z + psMax->z) / 2);
+		for (k = 0; k < 3; k++)
+		{
+			asAxes[k].Init(asInstances[i].asAxes[k].x, asInstances[i].asAxes[k].y, asInstances[i].asAxes[k].z);
+		}
+		sMoved.Init((int32)(Int64Vec3Dot(&sMiddle, &asAxes[0]) >> RASTER_AXIS_BITS) + asInstances[i].sOffset.x,
+					(int32)(Int64Vec3Dot(&sMiddle, &asAxes[1]) >> RASTER_AXIS_BITS) + asInstances[i].sOffset.y,
+					(int32)(Int64Vec3Dot(&sMiddle, &asAxes[2]) >> RASTER_AXIS_BITS) + asInstances[i].sOffset.z);
+		pcCamera->Project(&sScreen, &sMoved);
+
+		//A larger depth is nearer; inserted after every one as far or farther, so equal depths keep their order.
+		iDepth = sScreen.iDepth;
+		for (j = 0; j < aiDepth.NumElements(); j++)
+		{
+			if (aiDepth.GetValue(j) > iDepth)
+			{
+				break;
+			}
+		}
+		aiDepth.InsertAt(iDepth, j);
+		maiFarFirst.InsertAt((int)i, j);
+	}
+	aiDepth.Kill();
 }
 
 
@@ -511,6 +601,7 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 	size					uiFirst;
 	size					i;
 	int32					iTop;
+	int						iInstance;
 
 	//Every array is grown here, as allocating isn't for the jobs to do.
 	uiNumTriangles = 0;
@@ -547,19 +638,25 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 	}
 	mpcJobs->Wait();
 
-	//All the opaque triangles and then all the transparent ones, as without jobs.
+	//All the opaque triangles, then the transparent ones the farthest first, then the additive ones, as without jobs.
 	masListJobs.Resize(0);
 	psDrawables = masDrawables.GetData();
 	psScreen = masScreen.GetData();
 	for (i = 0; i < uiNumInstances; i++)
 	{
-		AddListJobs(asInstances[i].pcMesh, psScreen, pcTarget, false, asInstances[i].bMirrored, &psDrawables);
+		AddListJobs(asInstances[i].pcMesh, psScreen, pcTarget, RB_Opaque, asInstances[i].bMirrored, &psDrawables);
 		psScreen += asInstances[i].pcMesh->masVertices.NumElements();
+	}
+	SortFarFirst(asInstances, uiNumInstances, pcCamera);
+	for (i = 0; i < uiNumInstances; i++)
+	{
+		iInstance = maiFarFirst.GetValue(i);
+		AddListJobs(asInstances[iInstance].pcMesh, &masScreen.GetData()[maiScreenStart.GetValue(iInstance)], pcTarget, RB_Alpha, asInstances[iInstance].bMirrored, &psDrawables);
 	}
 	psScreen = masScreen.GetData();
 	for (i = 0; i < uiNumInstances; i++)
 	{
-		AddListJobs(asInstances[i].pcMesh, psScreen, pcTarget, true, asInstances[i].bMirrored, &psDrawables);
+		AddListJobs(asInstances[i].pcMesh, psScreen, pcTarget, RB_Additive, asInstances[i].bMirrored, &psDrawables);
 		psScreen += asInstances[i].pcMesh->masVertices.NumElements();
 	}
 	for (i = 0; i < masListJobs.NumElements(); i++)
@@ -589,7 +686,7 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, bool bTransparent, bool bMirrored, SRasterDrawable** ppsDrawables)
+void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterDrawable** ppsDrawables)
 {
 	CArrayRasterTriangle*	pasTriangles;
 	CArrayRasterTextureRun*	pasRuns;
@@ -597,18 +694,18 @@ void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen
 	SInt32Vec2*				psUVs;
 	size					i;
 
-	pasTriangles = bTransparent ? &pcMesh->masTransparent : &pcMesh->masOpaque;
-	pasRuns = bTransparent ? &pcMesh->masTransparentRuns : &pcMesh->masOpaqueRuns;
+	pasTriangles = RasterBlendTriangles(pcMesh, eBlend);
+	pasRuns = RasterBlendRuns(pcMesh, eBlend);
 	if (pasRuns->NumElements() == 0)
 	{
-		AddListJobs(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, bTransparent, bMirrored, ppsDrawables);
+		AddListJobs(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, eBlend, bMirrored, ppsDrawables);
 		return;
 	}
 	psUVs = RasterMeshUVs(pcMesh);
 	for (i = 0; i < pasRuns->NumElements(); i++)
 	{
 		psRun = pasRuns->Get(i);
-		AddListJobs(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, RasterRunTexture(pcMesh, psRun, psUVs), psUVs, psScreen, pcTarget, bTransparent, bMirrored, ppsDrawables);
+		AddListJobs(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, RasterRunTexture(pcMesh, psRun, psUVs), psUVs, psScreen, pcTarget, eBlend, bMirrored, ppsDrawables);
 	}
 }
 
@@ -618,7 +715,7 @@ void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen
 // Triangles that are all textured by pcTexture, or by none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, bool bTransparent, bool bMirrored, SRasterDrawable** ppsDrawables)
+void CRasteriser::AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterDrawable** ppsDrawables)
 {
 	SRasterListJob*	psJob;
 	size			uiFirst;
@@ -637,7 +734,7 @@ void CRasteriser::AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles,
 		psJob->uiNumDrawables = 0;
 		psJob->iTop = 0x7FFFFFFF;
 		psJob->iBottom = -0x7FFFFFFF;
-		psJob->bTransparent = bTransparent;
+		psJob->eBlend = eBlend;
 		psJob->bMirrored = bMirrored;
 		*ppsDrawables += psJob->uiNumTriangles;
 	}
@@ -763,6 +860,13 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 						(int32)(Int64Vec3Dot(&sPosition, &sAxes[2]) >> RASTER_AXIS_BITS) + psInstance->sOffset.z);
 		}
 		pcCamera->Project(&psScreen[i], &sMoved);
+		if (psInstance->bUnlit)
+		{
+			psScreen[i].aiShade[0] = RASTER_MAX_SHADE;
+			psScreen[i].aiShade[1] = RASTER_MAX_SHADE;
+			psScreen[i].aiShade[2] = RASTER_MAX_SHADE;
+			continue;
+		}
 
 		if ((psVertex[i].sNormal.x.miRaw != iLastX) || (psVertex[i].sNormal.y.miRaw != iLastY) || (psVertex[i].sNormal.z.miRaw != iLastZ))
 		{
@@ -870,16 +974,24 @@ static SRasterGradient RasterGradient(SRasterWideWhole sDeltaB, SRasterWideWhole
 //////////////////////////////////////////////////////////////////////////
 //
 // A pixel already shaded (uiRB and uiG, as its colour's masks have them),
-// over what's there by uiColour's alpha if it's transparent.  An opaque one
-// writes its depth.
+// over what's there by uiColour's alpha (RB_Alpha), or added to it, each
+// channel no more than 255 (RB_Additive).  An opaque one writes its depth.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterBlendPixel(uint32* puiPixel, int32* piDepth, int32 iDepth, uint32 uiRB, uint32 uiG, uint32 uiColour, bool bTransparent)
+static FORCE_INLINE void RasterBlendPixel(uint32* puiPixel, int32* piDepth, int32 iDepth, uint32 uiRB, uint32 uiG, uint32 uiColour, ERasterBlend eBlend)
 {
 	uint32	uiAlpha;
 	uint32	uiPixel;
 
-	if (bTransparent)
+	if (eBlend == RB_Additive)
+	{
+		uiPixel = *puiPixel;
+		uiRB = (uiPixel & 0x00FF00FF) + uiRB;
+		uiG = (uiPixel & 0x0000FF00) + uiG;
+		uiRB = (uiRB | (((uiRB & 0x01000100) >> 8) * 0xFF)) & 0x00FF00FF;
+		uiG = (uiG | (((uiG & 0x00010000) >> 8) * 0xFF)) & 0x0000FF00;
+	}
+	else if (eBlend == RB_Alpha)
 	{
 		uiAlpha = uiColour >> 24;
 		uiAlpha += uiAlpha >> 7;
@@ -901,14 +1013,14 @@ static FORCE_INLINE void RasterBlendPixel(uint32* puiPixel, int32* piDepth, int3
 // writes its depth.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterWritePixel(uint32* puiPixel, int32* piDepth, int32 iDepth, int32 iShade, uint32 uiColour, bool bTransparent)
+static FORCE_INLINE void RasterWritePixel(uint32* puiPixel, int32* piDepth, int32 iDepth, int32 iShade, uint32 uiColour, ERasterBlend eBlend)
 {
 	uint32	uiRB;
 	uint32	uiG;
 
 	uiRB = (((uiColour & 0x00FF00FF) * (uint32)iShade) >> 8) & 0x00FF00FF;
 	uiG = (((uiColour & 0x0000FF00) * (uint32)iShade) >> 8) & 0x0000FF00;
-	RasterBlendPixel(puiPixel, piDepth, iDepth, uiRB, uiG, uiColour, bTransparent);
+	RasterBlendPixel(puiPixel, piDepth, iDepth, uiRB, uiG, uiColour, eBlend);
 }
 
 
@@ -919,14 +1031,14 @@ static FORCE_INLINE void RasterWritePixel(uint32* puiPixel, int32* piDepth, int3
 // RasterWritePixel's.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterWriteShadedPixel(uint32* puiPixel, int32* piDepth, int32 iDepth, int32* aiShade, uint32 uiColour, bool bTransparent)
+static FORCE_INLINE void RasterWriteShadedPixel(uint32* puiPixel, int32* piDepth, int32 iDepth, int32* aiShade, uint32 uiColour, ERasterBlend eBlend)
 {
 	uint32	uiRB;
 	uint32	uiG;
 
 	uiRB = ((((uiColour & 0x00FF0000) * (uint32)aiShade[0]) >> 8) & 0x00FF0000) | (((uiColour & 0x000000FF) * (uint32)aiShade[2]) >> 8);
 	uiG = (((uiColour & 0x0000FF00) * (uint32)aiShade[1]) >> 8) & 0x0000FF00;
-	RasterBlendPixel(puiPixel, piDepth, iDepth, uiRB, uiG, uiColour, bTransparent);
+	RasterBlendPixel(puiPixel, piDepth, iDepth, uiRB, uiG, uiColour, eBlend);
 }
 
 
@@ -936,15 +1048,15 @@ static FORCE_INLINE void RasterWriteShadedPixel(uint32* puiPixel, int32* piDepth
 // one.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterWriteShades(uint32* puiPixel, int32* piDepth, int32 iDepth, int32* aiShade, bool bGrey, uint32 uiColour, bool bTransparent)
+static FORCE_INLINE void RasterWriteShades(uint32* puiPixel, int32* piDepth, int32 iDepth, int32* aiShade, bool bGrey, uint32 uiColour, ERasterBlend eBlend)
 {
 	if (bGrey)
 	{
-		RasterWritePixel(puiPixel, piDepth, iDepth, aiShade[0], uiColour, bTransparent);
+		RasterWritePixel(puiPixel, piDepth, iDepth, aiShade[0], uiColour, eBlend);
 	}
 	else
 	{
-		RasterWriteShadedPixel(puiPixel, piDepth, iDepth, aiShade, uiColour, bTransparent);
+		RasterWriteShadedPixel(puiPixel, piDepth, iDepth, aiShade, uiColour, eBlend);
 	}
 }
 
@@ -1212,7 +1324,7 @@ static FORCE_INLINE uint32 RasterModulate(uint32 uiColour, uint32 uiTexel)
 // A mesh's opaque or transparent triangles, a texture's run at a time.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, bool bTransparent, bool bMirrored)
+void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored)
 {
 	CArrayRasterTriangle*	pasTriangles;
 	CArrayRasterTextureRun*	pasRuns;
@@ -1220,18 +1332,18 @@ void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScre
 	SInt32Vec2*				psUVs;
 	size					i;
 
-	pasTriangles = bTransparent ? &pcMesh->masTransparent : &pcMesh->masOpaque;
-	pasRuns = bTransparent ? &pcMesh->masTransparentRuns : &pcMesh->masOpaqueRuns;
+	pasTriangles = RasterBlendTriangles(pcMesh, eBlend);
+	pasRuns = RasterBlendRuns(pcMesh, eBlend);
 	if (pasRuns->NumElements() == 0)
 	{
-		DrawTriangles(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, bTransparent, bMirrored);
+		DrawTriangles(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, eBlend, bMirrored);
 		return;
 	}
 	psUVs = RasterMeshUVs(pcMesh);
 	for (i = 0; i < pasRuns->NumElements(); i++)
 	{
 		psRun = pasRuns->Get(i);
-		DrawTriangles(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, RasterRunTexture(pcMesh, psRun, psUVs), psUVs, psScreen, pcTarget, bTransparent, bMirrored);
+		DrawTriangles(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, RasterRunTexture(pcMesh, psRun, psUVs), psUVs, psScreen, pcTarget, eBlend, bMirrored);
 	}
 }
 
@@ -1241,7 +1353,7 @@ void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScre
 // Triangles that are all textured by pcTexture, or by none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, bool bTransparent, bool bMirrored)
+void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored)
 {
 	size				i;
 	SRasterTriangle*	psTriangle;
@@ -1259,7 +1371,7 @@ void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangle
 		{
 			if (RasterMayDraw(pcTarget, &psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]], mbCullBackFaces, &iTop, &iBottom))
 			{
-				DrawTriangleRows(pcTarget, &psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]], psTriangle[i].uiColour, bTransparent, 0, pcTarget->miHeight - 1);
+				DrawTriangleRows(pcTarget, &psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]], psTriangle[i].uiColour, eBlend, 0, pcTarget->miHeight - 1);
 			}
 		}
 		return;
@@ -1271,7 +1383,7 @@ void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangle
 		{
 			DrawTexturedTriangleRows(pcTarget, &psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]],
 									 &psUVs[psTriangle[i].aiVertex[0]], &psUVs[psTriangle[i].aiVertex[iSecond]], &psUVs[psTriangle[i].aiVertex[iThird]],
-									 psTriangle[i].uiColour, pcTexture, bTransparent, 0, pcTarget->miHeight - 1);
+									 psTriangle[i].uiColour, pcTexture, eBlend, 0, pcTarget->miHeight - 1);
 		}
 	}
 }
@@ -1368,11 +1480,11 @@ void CRasteriser::BandJob(void* pvJob)
 					psTriangle = psDrawable->psTriangle;
 					if (psList->pcTexture == NULL)
 					{
-						pcRasteriser->DrawTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->bTransparent, psJob->iTop, psJob->iBottom);
+						pcRasteriser->DrawTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->eBlend, psJob->iTop, psJob->iBottom);
 					}
 					else
 					{
-						pcRasteriser->DrawTexturedTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], &psList->psUVs[psTriangle->aiVertex[0]], &psList->psUVs[psTriangle->aiVertex[iSecond]], &psList->psUVs[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->pcTexture, psList->bTransparent, psJob->iTop, psJob->iBottom);
+						pcRasteriser->DrawTexturedTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], &psList->psUVs[psTriangle->aiVertex[0]], &psList->psUVs[psTriangle->aiVertex[iSecond]], &psList->psUVs[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->pcTexture, psList->eBlend, psJob->iTop, psJob->iBottom);
 					}
 				}
 			}
@@ -1387,7 +1499,7 @@ void CRasteriser::BandJob(void* pvJob)
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::DrawTriangle(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent)
 {
-	DrawTriangleRows(pcTarget, psA, psB, psC, uiColour, bTransparent, 0, pcTarget->miHeight - 1);
+	DrawTriangleRows(pcTarget, psA, psB, psC, uiColour, bTransparent ? RB_Alpha : RB_Opaque, 0, pcTarget->miHeight - 1);
 }
 
 
@@ -1397,17 +1509,17 @@ void CRasteriser::DrawTriangle(CRasterTarget* pcTarget, SRasterScreenVertex* psA
 // same whichever others are.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent, int32 iTop, int32 iBottom)
+void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom)
 {
 	//A grey triangle, which nearly every one is, works out one shade for all three channels.  In a frame whose lights are all
 	//grey every vertex is.
 	if (mbGreyLights || (RasterIsGrey(psA) && RasterIsGrey(psB) && RasterIsGrey(psC)))
 	{
-		FillTriangleRows<1>(pcTarget, psA, psB, psC, uiColour, bTransparent, iTop, iBottom);
+		FillTriangleRows<1>(pcTarget, psA, psB, psC, uiColour, eBlend, iTop, iBottom);
 	}
 	else
 	{
-		FillTriangleRows<3>(pcTarget, psA, psB, psC, uiColour, bTransparent, iTop, iBottom);
+		FillTriangleRows<3>(pcTarget, psA, psB, psC, uiColour, eBlend, iTop, iBottom);
 	}
 }
 
@@ -1419,7 +1531,7 @@ void CRasteriser::DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 //
 //////////////////////////////////////////////////////////////////////////
 template<int CHANNELS>
-void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, bool bTransparent, int32 iTop, int32 iBottom)
+void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom)
 {
 	SRasterScreenVertex*	psSwap;
 	SRasterEdge				sArea;
@@ -1619,7 +1731,7 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 					{
 						aiShade[c] = RasterWeigh(sHit0 - sBias0, sHit1 - sBias1, sHit2 - sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
 					}
-					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, bTransparent);
+					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, eBlend);
 				}
 			}
 			sRow0 += sStepY0;
@@ -1722,7 +1834,7 @@ void CRasteriser::FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex*
 							aiShade[c] = RasterWeigh(s0 - sBias0, s1 - sBias1, s2 - sBias2, asShadeA[c], asShadeB[c], asShadeC[c], sArea, uiAreaInverse);
 						}
 					}
-					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, bTransparent);
+					RasterWriteShades(&puiPixelRow[x], &piDepthRow[x], iDepth, aiShade, CHANNELS == 1, uiColour, eBlend);
 				}
 			}
 			s0 += sStepX0;
@@ -1935,7 +2047,7 @@ static FORCE_INLINE uint32 RasterTexturedSample(SRasterTextured* psTextured, CRa
 // front of what's at *piDepth.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRasterTexture* pcTexture, ERasterFilter eFilter, uint32* puiPixel, int32* piDepth, SRasterEdge s0, SRasterEdge s1, SRasterEdge s2, uint32 uiColour, bool bTransparent)
+static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRasterTexture* pcTexture, ERasterFilter eFilter, uint32* puiPixel, int32* piDepth, SRasterEdge s0, SRasterEdge s1, SRasterEdge s2, uint32 uiColour, ERasterBlend eBlend)
 {
 	int64	iW0;
 	int64	iW1;
@@ -1992,7 +2104,7 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 			iV += RasterDivideFloor(iW1 * psTextured->aiDeltaV[0] + iW2 * psTextured->aiDeltaV[1], (uint64)iWeighted, uiInverse);
 		}
 	}
-	RasterWriteShades(puiPixel, piDepth, iDepth, aiShade, psTextured->bGrey, RasterModulate(uiColour, RasterTexturedSample(psTextured, pcTexture, eFilter, iU, iV, iDepth)), bTransparent);
+	RasterWriteShades(puiPixel, piDepth, iDepth, aiShade, psTextured->bGrey, RasterModulate(uiColour, RasterTexturedSample(psTextured, pcTexture, eFilter, iU, iV, iDepth)), eBlend);
 }
 
 
@@ -2004,7 +2116,7 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 // for its UV anyway.  psUVA, psUVB and psUVC are its corners' UVs.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, bool bTransparent, int32 iTop, int32 iBottom)
+void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, int32 iTop, int32 iBottom)
 {
 	SRasterScreenVertex*	psSwap;
 	SInt32Vec2*				psSwapUV;
@@ -2125,7 +2237,7 @@ void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScree
 		{
 			if ((s0.miRaw | s1.miRaw | s2.miRaw) >= 0)
 			{
-				RasterTexturedPixel(&sTextured, pcTexture, meFilter, &puiPixelRow[x], &piDepthRow[x], s0 - sBias0, s1 - sBias1, s2 - sBias2, uiColour, bTransparent);
+				RasterTexturedPixel(&sTextured, pcTexture, meFilter, &puiPixelRow[x], &piDepthRow[x], s0 - sBias0, s1 - sBias1, s2 - sBias2, uiColour, eBlend);
 			}
 			s0 += sStepX0;
 			s1 += sStepX1;

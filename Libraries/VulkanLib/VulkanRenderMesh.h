@@ -36,6 +36,7 @@ struct SVulkanSubmesh
 	uint32			uiColour;
 	VkDescriptorSet	hTexture;
 	bool			bTransparent;
+	bool			bAdditive;
 };
 
 
@@ -67,6 +68,7 @@ protected:
 	uint32				muiNumMatrices;
 	CArrayVulkanSubmesh	masSubmeshes;
 	CArrayVulkanTexture	mapTextures;  //Those its submeshes are drawn with, which it holds.
+	SFloat32Vec3		msMiddle;  //Of its bounds, where it's put.
 	bool				mbMade;
 
 public:
@@ -81,6 +83,7 @@ public:
 	void			Bind(void);
 	size			NumSubmeshes(void) const;
 	SVulkanSubmesh*	GetSubmesh(size uiIndex);
+	SFloat32Vec3*	GetMiddle(void);
 
 protected:
 	bool			Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked);

@@ -93,6 +93,7 @@ void CVulkanRenderer::Init(void)
 	mhPipelineLayout = VK_NULL_HANDLE;
 	mhOpaquePipeline = VK_NULL_HANDLE;
 	mhTransparentPipeline = VK_NULL_HANDLE;
+	mhAdditivePipeline = VK_NULL_HANDLE;
 	ClearVulkanBuffer(&msFrameData);
 	ClearVulkanImage(&msColour);
 	ClearVulkanImage(&msDepth);
@@ -148,6 +149,7 @@ void CVulkanRenderer::Free(void)
 		if (mhTextureLayout)		mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhTextureLayout, NULL);
 		if (mhOpaquePipeline)		mcVulkan.vkDestroyPipeline(mhDevice, mhOpaquePipeline, NULL);
 		if (mhTransparentPipeline)	mcVulkan.vkDestroyPipeline(mhDevice, mhTransparentPipeline, NULL);
+		if (mhAdditivePipeline)		mcVulkan.vkDestroyPipeline(mhDevice, mhAdditivePipeline, NULL);
 		if (mhPipelineLayout)		mcVulkan.vkDestroyPipelineLayout(mhDevice, mhPipelineLayout, NULL);
 		if (mhDescriptorPool)		mcVulkan.vkDestroyDescriptorPool(mhDevice, mhDescriptorPool, NULL);
 		if (mhSetLayout)			mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhSetLayout, NULL);
@@ -803,7 +805,7 @@ VkShaderModule CVulkanRenderer::CreateShader(const uint32* puiCode, size uiSize)
 // Alpha isn't written: the target's stays as it was cleared, opaque.
 //
 //////////////////////////////////////////////////////////////////////////
-VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, bool bTransparent)
+VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend)
 {
 	VkPipelineShaderStageCreateInfo				asStages[2];
 	VkVertexInputBindingDescription				asBindings[4];
@@ -880,12 +882,23 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	memset(&sDepth, 0, sizeof(sDepth));
 	sDepth.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
 	sDepth.depthTestEnable = VK_TRUE;
-	sDepth.depthWriteEnable = bTransparent ? VK_FALSE : VK_TRUE;
+	sDepth.depthWriteEnable = (eBlend == VB_Opaque) ? VK_TRUE : VK_FALSE;
 	sDepth.depthCompareOp = VK_COMPARE_OP_LESS;
 
 	memset(&sBlendAttachment, 0, sizeof(sBlendAttachment));
 	sBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
-	if (bTransparent)
+	if (eBlend == VB_Additive)
+	{
+		//Added, as CRasteriser adds: the colour whole, whatever its alpha.
+		sBlendAttachment.blendEnable = VK_TRUE;
+		sBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		sBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
+		sBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
+		sBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+		sBlendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+		sBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
+	}
+	else if (eBlend == VB_Alpha)
 	{
 		sBlendAttachment.blendEnable = VK_TRUE;
 		sBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
@@ -938,8 +951,8 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One pipeline for opaque triangles and one for transparent, sharing the
-// shaders, which are only needed while they're made.
+// A pipeline for opaque triangles, one for transparent and one for
+// additive, sharing the shaders, which are only needed while they're made.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreatePipelines(void)
@@ -971,8 +984,9 @@ bool CVulkanRenderer::CreatePipelines(void)
 	hFragment = CreateShader(gauiVulkanMeshFragmentShader, sizeof(gauiVulkanMeshFragmentShader));
 	if (hVertex && hFragment)
 	{
-		mhOpaquePipeline = CreatePipeline(hVertex, hFragment, false);
-		mhTransparentPipeline = CreatePipeline(hVertex, hFragment, true);
+		mhOpaquePipeline = CreatePipeline(hVertex, hFragment, VB_Opaque);
+		mhTransparentPipeline = CreatePipeline(hVertex, hFragment, VB_Alpha);
+		mhAdditivePipeline = CreatePipeline(hVertex, hFragment, VB_Additive);
 	}
 	if (hVertex)
 	{
@@ -982,7 +996,7 @@ bool CVulkanRenderer::CreatePipelines(void)
 	{
 		mcVulkan.vkDestroyShaderModule(mhDevice, hFragment, NULL);
 	}
-	return (mhOpaquePipeline != VK_NULL_HANDLE) && (mhTransparentPipeline != VK_NULL_HANDLE);
+	return (mhOpaquePipeline != VK_NULL_HANDLE) && (mhTransparentPipeline != VK_NULL_HANDLE) && (mhAdditivePipeline != VK_NULL_HANDLE);
 }
 
 
@@ -1309,6 +1323,17 @@ void CVulkanRenderer::UseOpaque(void)
 void CVulkanRenderer::UseTransparent(void)
 {
 	mcVulkan.vkCmdBindPipeline(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhTransparentPipeline);
+	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &mhDescriptorSet, 0, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::UseAdditive(void)
+{
+	mcVulkan.vkCmdBindPipeline(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhAdditivePipeline);
 	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &mhDescriptorSet, 0, NULL);
 }
 

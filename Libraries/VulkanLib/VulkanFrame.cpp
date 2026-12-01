@@ -20,10 +20,13 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include <string.h>
+#include "BaseLib/ArrayFloat32.h"
 #include "BaseLib/Float4x4.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/Instance.h"
 #include "SupportLib/Light.h"
+#include "RenderLib/CookedMesh.h"
+#include "RenderLib/ParticleQuads.h"
 #include "VulkanFrame.h"
 
 
@@ -60,6 +63,7 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	memset(&msData, 0, sizeof(msData));
 	masPalette.Init();
 	maoiMirrorReported.Init();
+	mpParticleDisc = NULL;
 
 	PostInit();
 }
@@ -78,6 +82,7 @@ void CVulkanFrame::Class(void)
 	U_Data(SVulkanFrameData, msData);
 	U_Unknown(CArrayFloat4x4, masPalette);
 	U_Unknown(CArrayVulkanOIndex, maoiMirrorReported);
+	M_Pointer(mpParticleDisc);
 }
 
 
@@ -242,6 +247,87 @@ void CVulkanFrame::ExtractInstances(void)
 			mapMeshes.Add(pRenderMesh);
 			masInstances.Add(&sInstance);
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each set of particles as squares facing the camera (MakeParticleQuads),
+// made again each frame as the camera moves, drawn unlit where they are in
+// the world, as CRasterFrame draws them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::ExtractParticles(int32 iWidth)
+{
+	Ptr<CScene>				pScene;
+	Ptr<CSceneParticles>	pParticles;
+	Ptr<CMaterial>			pMaterial;
+	Ptr<CMesh>				pMesh;
+	Ptr<CCookedMesh>		pCooked;
+	Ptr<CVulkanRenderMesh>	pRenderMesh;
+	Ptr<CVulkanRenderer>	pRenderer;
+	SVulkanFrameInstance	sInstance;
+	SFloat4x4*				psCamera;
+	SFloat4x4				sIdentity;
+	SFloat32Vec3			sRight;
+	SFloat32Vec3			sUp;
+	SFloat32Vec3			sEye;
+	SFloat32Vec3			sForward;
+	float32					fMinPerDepth;
+	size					i;
+
+	pScene = mpRenderScene->GetScene();
+	if ((pScene->mapParticles.NumElements() == 0) || mpCamera.IsNull() || mpCamera->mpConnection.IsNull())
+	{
+		return;
+	}
+
+	pRenderer = mpRenderScene->GetRenderer();
+	psCamera = &mpCamera->mpConnection->msWorldMatrix;
+	sRight.Init(psCamera->x.x, psCamera->x.y, psCamera->x.z);
+	sUp.Init(psCamera->y.x, psCamera->y.y, psCamera->y.z);
+	sRight.Normalize();
+	sUp.Normalize();
+	sEye.Init(psCamera->pos.x, psCamera->pos.y, psCamera->pos.z);
+	sForward.Init(-psCamera->z.x, -psCamera->z.y, -psCamera->z.z);
+	sForward.Normalize();
+	fMinPerDepth = (mpCamera->meCameraType == CAT_Perspective) ? ParticleMinPerDepth(mpCamera->mfFOV, iWidth) : 0.0f;
+	sIdentity.Identity();
+	for (i = 0; i < pScene->mapParticles.NumElements(); i++)
+	{
+		pParticles = pScene->mapParticles.Get(i);
+		if (pParticles->NumParticles() == 0)
+		{
+			continue;
+		}
+		pMaterial = pParticles->mpMaterial;
+		if (pMaterial.IsNull())
+		{
+			if (mpParticleDisc.IsNull())
+			{
+				mpParticleDisc = MakeParticleMaterial(false);
+			}
+			pMaterial = mpParticleDisc;
+		}
+
+		pMesh = OMalloc<CMesh>();
+		MakeParticleQuads(&pMesh, &pParticles, &sRight, &sUp, pMaterial, &sEye, &sForward, fMinPerDepth);
+		pCooked = OMalloc<CCookedMesh>();
+		pCooked->Cook(&pMesh);
+		pRenderMesh = OMalloc<CVulkanRenderMesh>(pRenderer, &pCooked);
+		if (!pRenderMesh->IsDrawable())
+		{
+			continue;
+		}
+
+		memset(&sInstance, 0, sizeof(sInstance));
+		sInstance.pcMesh = &pRenderMesh;
+		memcpy(sInstance.sDraw.afWorld, &sIdentity, sizeof(sInstance.sDraw.afWorld));
+		VulkanNormalRows(sInstance.sDraw.aafNormal, &sIdentity);
+		sInstance.sDraw.aafNormal[1][3] = 1.0f;
+		mapMeshes.Add(pRenderMesh);
+		masInstances.Add(&sInstance);
 	}
 }
 
@@ -490,6 +576,7 @@ bool CVulkanFrame::Extract(int32 iWidth, int32 iHeight)
 	{
 		return false;
 	}
+	ExtractParticles(iWidth);
 	ExtractLights();
 	return true;
 }
@@ -499,22 +586,30 @@ bool CVulkanFrame::Extract(int32 iWidth, int32 iHeight)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, bool bTransparent)
+void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst)
 {
 	SVulkanFrameInstance*	psInstance;
 	SVulkanSubmesh*			psSubmesh;
+	CArrayInt				aiOrder;
+	EVulkanBlend			eSubmesh;
 	size					i;
 	size					j;
 	bool					bBound;
 
+	aiOrder.Init();
+	if (bFarFirst)
+	{
+		SortFarFirst(&aiOrder);
+	}
 	for (i = 0; i < masInstances.NumElements(); i++)
 	{
-		psInstance = masInstances.Get(i);
+		psInstance = masInstances.Get(bFarFirst ? (size)aiOrder.GetValue(i) : i);
 		bBound = false;
 		for (j = 0; j < psInstance->pcMesh->NumSubmeshes(); j++)
 		{
 			psSubmesh = psInstance->pcMesh->GetSubmesh(j);
-			if (psSubmesh->bTransparent != bTransparent)
+			eSubmesh = psSubmesh->bAdditive ? VB_Additive : (psSubmesh->bTransparent ? VB_Alpha : VB_Opaque);
+			if (eSubmesh != eBlend)
 			{
 				continue;
 			}
@@ -539,13 +634,61 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, bool bTransparent)
 			pcRenderer->Draw(&psInstance->sDraw, psInstance->bMirrored, psSubmesh->uiFirstIndex, psSubmesh->uiNumIndices);
 		}
 	}
+	aiOrder.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every opaque triangle is drawn before any transparent one, which aren't
-// sorted, as CRasteriser draws them.  False if nothing could be drawn.
+// The instances farthest first, by how far the middle of each's bounds is
+// along the camera's view (its -z), as CRasteriser orders transparent
+// instances.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::SortFarFirst(CArrayInt* paiOrder)
+{
+	SVulkanFrameInstance*	psInstance;
+	SFloat4x4*				psCamera;
+	SFloat32Vec3*			psMiddle;
+	CArrayFloat32			afDepth;
+	float32*				pfWorld;
+	float32					afWorld[3];
+	float32					fDepth;
+	size					i;
+	size					j;
+
+	psCamera = &mpCamera->mpConnection->msWorldMatrix;
+	afDepth.Init();
+	for (i = 0; i < masInstances.NumElements(); i++)
+	{
+		psInstance = masInstances.Get(i);
+		psMiddle = psInstance->pcMesh->GetMiddle();
+		pfWorld = psInstance->sDraw.afWorld;
+		afWorld[0] = psMiddle->x * pfWorld[0] + psMiddle->y * pfWorld[4] + psMiddle->z * pfWorld[8] + pfWorld[12];
+		afWorld[1] = psMiddle->x * pfWorld[1] + psMiddle->y * pfWorld[5] + psMiddle->z * pfWorld[9] + pfWorld[13];
+		afWorld[2] = psMiddle->x * pfWorld[2] + psMiddle->y * pfWorld[6] + psMiddle->z * pfWorld[10] + pfWorld[14];
+
+		//How far in front of the eye: along -z.
+		fDepth = -((afWorld[0] - psCamera->pos.x) * psCamera->z.x + (afWorld[1] - psCamera->pos.y) * psCamera->z.y + (afWorld[2] - psCamera->pos.z) * psCamera->z.z);
+		for (j = 0; j < afDepth.NumElements(); j++)
+		{
+			if (afDepth.GetValue(j) < fDepth)
+			{
+				break;
+			}
+		}
+		afDepth.InsertAt(fDepth, j);
+		paiOrder->InsertAt((int)i, j);
+	}
+	afDepth.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every opaque triangle is drawn, then the transparent ones the farthest
+// instance first, then the additive ones, as CRasteriser draws them.  False
+// if nothing could be drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 uiBackground)
@@ -558,9 +701,11 @@ bool CVulkanFrame::Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 u
 		return false;
 	}
 	pRenderer->UseOpaque();
-	DrawSubmeshes(&pRenderer, false);
+	DrawSubmeshes(&pRenderer, VB_Opaque, false);
 	pRenderer->UseTransparent();
-	DrawSubmeshes(&pRenderer, true);
+	DrawSubmeshes(&pRenderer, VB_Alpha, true);
+	pRenderer->UseAdditive();
+	DrawSubmeshes(&pRenderer, VB_Additive, false);
 	return pRenderer->EndFrame(puiPixels);
 }
 

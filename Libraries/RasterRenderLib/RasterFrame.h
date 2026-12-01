@@ -25,6 +25,7 @@ along with Codaphela RasterRenderLib.  If not, see <http://www.gnu.org/licenses/
 #include "BaseLib/IndexedGeneral.h"
 #include "StandardLib/Array.h"
 #include "SupportLib/Camera.h"
+#include "SupportLib/Material.h"
 #include "RasterLib/Rasteriser.h"
 #include "RenderLib/RenderScene.h"
 
@@ -87,6 +88,7 @@ protected:
 	SFloat4x4				msCameraWorld;  //The scene camera's world matrix when the camera last matched it.
 	size					muiCameraChanges;  //The camera's changes when it last matched the scene camera.
 	bool					mbCameraSet;
+	Ptr<CMaterial>			mpParticleDisc;  //What particles with no material of their own are drawn with, made when first needed.
 
 public:
 	void				Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
@@ -103,6 +105,7 @@ public:
 
 protected:
 	void				ExtractInstances(int32 iScale);
+	void				ExtractParticles(int32 iWidth, int32 iScale);
 	bool				ExtractPosed(CInstance* pcInstance, CInstanceMesh* pcInstanceMesh, CRasterMesh* pcRasterMesh, int32 iScale);
 	SRasterFramePosed*	GetPosed(OIndex oiInstanceMesh);
 	void				ReleaseUnusedPosed(void);
