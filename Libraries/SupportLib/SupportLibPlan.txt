@@ -272,9 +272,33 @@ D2. Pages and the page table as objects, and the bake of one page.  A page is a 
     layouts have addresses in pages.  A page is encoded once, when it is baked, and stored so (the user's answer): both
     layers are BC7.  The normal layer can't be BC5, which keeps two channels and rebuilds z as positive: these normals
     are in the mesh's space and point any way.  Vulkan uploads the blocks as they are; the rasteriser decodes a page
-    into plain texels as it enters its cache (D3).  This needs a BC7 encoder, slow and intricate, so a permissively
-    licensed one is brought in as third-party (chosen when D2 starts, and recorded in its folder's README), and a BC7
-    decoder.  Storage is lossy: a page is made exact again only by baking it again.
+    into plain texels as it enters its cache (D3).  Storage is lossy: a page is made exact again only by baking it again.
+    The encoder and decoder (the user, 2026-12-01: "see if you can use Rich Geldreich['s] version, refactored for
+    compatibility and style with these projects"):
+      - Source: Richard Geldreich, Jr.'s bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo (b943862,
+        2026-07-30), the newer C++ form of his bc7enc.  Licensed "MIT or public domain (Unlicense), choose whichever you
+        prefer" (its LICENSE, read 2026-12-01); taken under the public domain choice, so no notice is required, and
+        each file's header credits it anyway.  Not bc7e.ispc (needs Intel's ISPC compiler) nor Basis Universal's
+        basisu_bc7e_scalar.cpp (all modes, but 5,015 lines machine-derived from the ISPC, under Apache 2.0, and
+        Binomial LLC's rather than his own).
+      - What it does: BC7 modes 1 and 6 for opaque blocks and 1, 5, 6 and 7 with alpha, the partition search for mode 1,
+        least squares endpoint fitting, and linear or perceptual (YCbCr weighted) error.  Both page layers are opaque,
+        so modes 1 and 6.  Colour uses the perceptual error and normals the linear one.  The decoder is all eight modes.
+      - The port, into SupportLib's house style: a class (CBC7Encoder, CBC7Decoder or one CBC7) with Init and Kill in
+        place of the free functions; its tables (built once by bc7enc_compress_block_init) held by an object made once
+        on the main thread, so the bake's jobs only read them; BaseLib's types (uint8, uint32, float32), asserts and
+        memory functions in place of the C library's, no printf, no <algorithm> and no SSE; tabs, member prefixes and
+        the g prefix on constant tables.  Left out: the rate-distortion and reduced-entropy options (m_quant_mode6_
+        endpoints, m_bias_mode1_pbits and their weights), which only help a following LZ compressor, and the alpha
+        modes' tuning beyond what the decoder needs.  Its folder's README row says it is source derived from bc7enc_rdo
+        at b943862.
+      - Proving the port: the original is built in a scratch folder (never committed) and both encode the same images
+        (a baked page's colour and normals, a checker, noise, flat colour), block for block, in the same configuration:
+        the port's blocks are the original's, byte for byte, before any tidying that changes arithmetic.  Floats mean
+        Debug and Release may differ in the last bits (FMA), so the committed tests compare decoded texels within an
+        error bound, not blocks.
+      - SupportLib is also compiled for the 65C64 and W65C816 (TestSupportLib65).  The encoder is only needed on the
+        host; whether it compiles there, or is left out of the 65 suites, is found when it is ported.
     Tests: a page baked alone is the same, within BC7's error, as the same texels of the whole layout's bake, both
     layers.  Its border matches its neighbours.  Encoding then decoding a page of known texels stays within an agreed
     error, and the decoder agrees with Vulkan's sampling of the same blocks.
