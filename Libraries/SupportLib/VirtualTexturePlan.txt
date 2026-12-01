@@ -69,3 +69,7 @@ Literature
   Barrett, Sparse Virtual Textures, GDC 2008.
   Mittring, Advanced Virtual Texture Topics, SIGGRAPH 2008.
   Obert, van Waveren and Sellers, Virtual Texturing in Software and Hardware, SIGGRAPH 2012 course.
+
+Superseded (2026-12-01) by SupportLibPlan.txt, which plans all of this file as its Part D: Steps 1 to 6 here are its
+D2 to D7, Proposed is its question 11, and Open is its questions 9, 12 and 13 and stage D6.  This file is kept as the
+record that pages cite.  Don't add to it: change SupportLibPlan.txt.

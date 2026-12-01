@@ -194,3 +194,7 @@ no new code yet; whatever replaces them (the bounding fits, CMeshShape) is to be
 Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and open items are now the design
 page Docs/libraries/supportlib/shapes.md; this file is kept only as the record code, tests and other plans cite.  Don't add to it:
 change the page.
+
+Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: step 9 and the items in the
+Shapes list of its Part E.  This file is kept as the record that code, tests and pages cite by step.  Don't add to it:
+change SupportLibPlan.txt.

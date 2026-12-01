@@ -466,3 +466,7 @@ thread is safe.
 
 Vulkan in a window.  Designed in WindowLib's Vulkan.txt (2026-11-14): Vulkan renders every native canvas and presents the whole
 window, so a Vulkan view in a dialog is no different.
+
+Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: its A1 to A3 and B1 to B7, and
+the Scenes items of its Part E (steps 6, 10, 13 and F, and Open here).  This file is kept as the record that code, tests
+and pages cite by step.  Don't add to it: change SupportLibPlan.txt.

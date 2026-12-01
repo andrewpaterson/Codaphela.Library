@@ -644,6 +644,7 @@
   <ItemGroup>
     <None Include="ScenePlan.txt" />
     <None Include="ShapePlan.txt" />
+    <None Include="SupportLibPlan.txt" />
     <None Include="UnwrapPlan.txt" />
     <None Include="VirtualTexturePlan.txt" />
   </ItemGroup>

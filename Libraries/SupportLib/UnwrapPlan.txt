@@ -239,3 +239,7 @@ Literature
   Sawhney and Crane, Boundary First Flattening, ACM TOG 2017.
   Floater, Mean Value Coordinates, CAGD 2003.  A chart that can't fold, as a fallback.
   xatlas, github.com/jpcy/xatlas (MIT): charting, LSCM and packing in one file, to read alongside.
+
+Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: step 9 as its Part D, step 10 as
+its C2, small charts as its C1, the bake's normals as its B4, and Open as its questions 9 and 10.  This file is kept as
+the record that code, tests and pages cite by step.  Don't add to it: change SupportLibPlan.txt.
