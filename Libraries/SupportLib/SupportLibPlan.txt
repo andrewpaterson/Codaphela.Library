@@ -78,23 +78,27 @@ Part A: finish what is half built
 These are small and need few decisions.  A1 comes first, because two tests pass on functions that do nothing.
 
 A1. CMesh's moves and removes.
-    Write CMesh::MovePosition, MovePositions, RemoveFace, RemoveFaces and RemoveCorner.
-      - A move changes the position and leaves every face and detail as it is.  Whether the vector is where the position
-        goes or how far it moves is question 1.  MovePositions moves several positions the same way.
-      - A face's removal has to keep every detail of CMesh in step: the connectivity (mcConnectivity), the normals'
-        faces, the UV layers' faces (SMeshUVFace), the materials' slots, the colours, the polygons and smoothing groups
-        where they are in use, and the skin.  A removed face that is part of a polygon leaves the rest of that polygon
-        as a polygon of its own if it is still one piece, and splits it if it isn't.  The faces
-        after it move down one.  RemoveFaces removes them all at once, highest index first, so that the indices still
-        to be removed stay right.
-      - RemoveCorner takes a position away.  The positions after it move down, so every face's corners and the skin's
-        corners must be renumbered.  What happens to the faces that use the corner is question 2.
+    Write CMesh::RemoveFace, RemoveFaces and RemoveCorner, and four position functions in place of the two empty ones
+    (answer 1): SetPosition and SetPositions put positions at a place, MovePosition and MovePositions move them by an
+    offset.  CMeshEditor's forwarders (MeshEditor.cpp 535-579) change to match.
+      - SetPosition puts one position at the vector.  SetPositions puts the first listed position there and moves the
+        others by the same offset, so a selection keeps its shape.  MovePosition and MovePositions add the vector.
+        None of them changes a face or a detail.
+      - A face's removal keeps every detail of CMesh in step: the connectivity (mcConnectivity), the normals' faces, the
+        UV layers' faces (SMeshUVFace), the materials' slots, the colours, the polygons and smoothing groups where they
+        are in use, and the skin.  A removed face that is part of a polygon leaves the rest of that polygon as a polygon
+        of its own if it is still one piece, and splits it if it isn't.  The faces after it move down one.  RemoveFaces
+        removes them all at once, highest index first, so the indices still to be removed stay right.
+      - RemoveCorner removes every face that uses the corner, through RemoveFaces, and leaves the hole (answer 2).  Then
+        it takes the position away: the positions after it move down, so every face's corners and the skin's corners
+        are renumbered.
       - Each calls the editor's ChangedShape or ChangedStructure as it does now.
     Tests, in TestSupportLib: a box and a sphere with normals, two UV layers, materials, polygons and a skin, after each
     operation, checked by value, by MeshUVMeasures, and for what TestProceduralLib's MeshMeasures checks (closed,
-    manifold, faces the right way round).  The two existing tests are
-    changed to check the positions as well as the counters.  A RenderScene test checks that a moved position reaches
-    the render mesh.  The 65 suites run them too.
+    manifold, faces the right way round): a removed corner leaves exactly the hole its faces made.  Each of the four
+    position functions has its own test.  The two existing tests (TestMeshModifierStack.cpp:275, TestRenderScene.cpp:123)
+    are changed to the new names and check the positions as well as the counters.  A RenderScene test checks that a
+    moved position reaches the render mesh.  The 65 suites run them too.
 
 A2. CMeshModifierStack::Load and Save.
     Find out first why it was left as NotImplemented when its modifiers save through Class().  The likely answer is that
@@ -105,14 +109,23 @@ A2. CMeshModifierStack::Load and Save.
     back, with the same output mesh, byte for byte.  An editor saved through the object graph with its stack.  A
     CMeshShapeEditor whose shape is a graph of combinations.
 
-A3. CMeshEditor::Scale and the source modifiers.
-    Today Scale scales the editor's mesh only, so an editor whose stack starts with a CMeshBoxEditor (say) makes the
-    same size of box again at its next GetOutput.  How to fix it is question 3.  My recommendation is that each source
-    modifier gets a virtual Scale of its own, which its sizes and placement multiply by.  CMeshEditor::Scale calls it on
-    every source modifier and marks the stack changed.  CMeshShapeEditor wraps its shape in a CShapeTransform, or
-    scales a primitive's values if its shape is one.
-    Tests: each source modifier scaled, against the mesh it makes at the scaled values.  A shape scaled by 2 is the
-    same as one made twice the size, within a tolerance.
+A3. CMeshEditor::Scale, said plainly (answer 3).
+    Scale is an edit of the editor's own mesh, the start of the stack, as SetPosition is.  A source modifier
+    (CMeshBoxEditor and the others) adds its shape to the mesh it is given, after the scale, at its own size: that is
+    what it is for, not a fault.  An object's size in the world is its instance's connection's matrix.  So:
+      - MeshEditor.h's comment on Scale says it scales the editor's mesh only, and what a source modifier does after it.
+      - scenes.md's Not done loses "CMeshEditor::Scale doesn't scale a shape modifier's own positions", and its section
+        on the editor says the same as the header.
+    Tests: TestMeshModifierStack's Scale test gains a CMeshBoxEditor after the scale, and the box comes out at its own
+    size beside the scaled mesh.
+
+A4. One coordinate convention (answer 15).
+    CMesh is right-handed with y up and -z forward, as the scene file is (SceneFileGeneral.h:35).  Mesh.h says so, and
+    so does scenes.md.  Every reader of meshes turns its source to it as it reads: the VRML reader turns KiCad's z up to
+    y up (a quarter turn about x).  Where BoardScene (HCP65-Emulator) turns the boards itself, that turn goes, as the
+    reader has done it.  OBJ is y up already.  Nothing already converted changes.
+    Tests: a VRML model read is y up (its board's thickness along y).  BoardScene's frames are made again and looked at
+    by the user, as its pixels needn't stay the same (ScenePlan step 6).
 
 
 Part B: the renderers
@@ -122,46 +135,59 @@ Each stage is built in RasterRenderLib or RasterLib, and in VulkanLib, and prove
 two, as ScenePlan step 11 set up.
 
 B1. Coloured lights.
-    CLight's msColour reaches both renderers.  The rasteriser gives each vertex three shades, one for each channel,
-    each clamped as the one grey shade is now.  Vulkan's light data gets a colour.  Ambient lights add up per channel.
-    The golden frames (97 hashes since ScenePlan step 12), lit white, must hash the same, as when step 5 added lights.
+    In both renderers (answer 4).  CLight's msColour reaches both.  The rasteriser gives each vertex three shades, one
+    for each channel, each clamped as the one grey shade is now, and its fillers multiply each channel by its own.
+    Vulkan's light data gets a colour.  Ambient lights add up per channel.  The golden frames (97 hashes since ScenePlan
+    step 12), lit white, must hash the same, as when step 5 added lights.
     Tests: a red, a green and a blue light on a white box, in both renderers, within TestVulkanLib's tolerance.  The
-    converted files with coloured lights drawn by Tools/RenderSceneFile.  The cost to the rasteriser is measured,
-    because three shades a vertex are more work than one (question 4).
+    converted files with coloured lights drawn by Tools/RenderSceneFile.  The rasteriser's cost is measured with
+    callgrind on the golden scenes, before and after, and reported.
 
 B2. A spot light's cone.
     The data first, then the renderers:
       - CLight gains an inner and an outer angle (3ds Max's hotspot and falloff): full light inside the inner, none
         outside the outer, smooth between.
-      - The scene file gains a chunk for them.  Under the format's rules a new chunk needs no new version: a file without
-        it reads as the default, and an old reader ignores it.  The default for a spot with no cone is question 5.
-      - The converter's files have no cones, so they don't change.
+      - The scene file gains a Cone chunk for them.  Under the format's rules a new chunk needs no new version, and an old
+        reader ignores it.  A spot with no Cone chunk is drawn as a point light, as now, and the writer writes the chunk
+        only for a spot with a cone (answer 5).
+      - OldDragonLib's converter reads the hotspot and falloff of Melee's spots from Melee.max, as it reads its faces and
+        materials from it, and Melee's file is converted again with its cones (answer 5).  A .max light's settings
+        haven't been decoded, so this starts by finding them in Melee.max; if it can't be done, Melee keeps no cones and
+        that is recorded.  The other old files have no .max and keep none.
       - The rasteriser works the cone out per vertex, as it works out a point light's reach.  Vulkan works it out per
         pixel, as it does lights now.
     Tests: the chunk written and read, and a file without it.  A spot shining down at a plane, with the lit circle's edge
-    where the angles put it, in both renderers.
+    where the angles put it, in both renderers.  Melee's converted file, drawn by RenderSceneFile, looked at by the user.
 
 B3. Particles.
-    CSceneParticles are cooked into a point list (positions, colours times intensities, radii) in RenderLib, and drawn by
-    each renderer.  What a particle looks like is question 6.  My recommendation is an unlit disc of its colour, its radius
-    in world units projected to pixels, at least one pixel across, depth tested and not written.  The rasteriser draws
-    them in a pass after the transparent triangles.  Vulkan draws them as quads made in the vertex shader.
-    Tests: Goober's 1105 stars in both renderers, compared.  A particle behind a box is hidden.  A particle smaller than
-    a pixel still draws one.
+    Textured sprites (answer 6).  A CSceneParticles gains a Ptr<CMaterial>, and the scene file a chunk naming it (no new
+    version; none means a plain white disc).  RenderLib cooks the particles into a list (positions, colours times
+    intensities, radii) with their material.  Each particle is drawn as a square facing the camera, its half side its
+    radius projected to pixels (at least one pixel), with the material's diffuse image tinted by its colour.  Depth
+    tested, not written, after the transparent triangles.  The blend comes from the material: additive when it glows
+    (CMaterial's illumination), ordinary alpha from its opacity otherwise; which material setting says "additive" is
+    settled when B3 starts, from what CMaterialProperties has.  The rasteriser gets a sprite filler; Vulkan makes the
+    squares in the vertex shader.  Goober's stars get a material and an image made for them: a soft round glow, made by
+    code (no image file to keep).
+    Tests: the chunk written and read.  Goober's 1105 stars in both renderers, compared.  A particle behind a box is
+    hidden.  A particle smaller than a pixel still draws one.  Additive sprites overlapping brighten; alpha ones don't.
 
 B4. The bake's normals (the bump image).
-    A material's bump image, as the bake makes it, holds normals in the mesh's space, so a renderer turns them by the
-    instance's rotation and lights each pixel with them.  Vulkan's fragment shader samples it and lights per pixel, as it
-    already does.  The rasteriser lights per vertex, so reading a normal per pixel is new work for its inner loop.
-    Whether it should is question 7.  My recommendation is Vulkan only at first.
-    Tests: a baked sphere with relief, its normals read back at texels against the bake's.  Lit from two sides in
-    Vulkan, the bumps change with the light.  With no bump image, the frame is as it was.
+    In both renderers (answer 7).  A material's bump image, as the bake makes it, holds normals in the mesh's space.
+      - Vulkan's fragment shader samples it and lights each pixel with the normal turned by the instance's rotation.
+      - The rasteriser turns its lights into the mesh's space once an instance (as it already turns its light axes),
+        and a new bump filler lights each pixel: the texel's normal dotted with each light, summed and clamped, per
+        channel after B1.  Materials without a bump image keep today's fillers and bytes.  Its cost is measured with
+        callgrind.
+      - The bake's relief (fRelief) shades the colour as if lit from one direction.  A material baked with normals is
+        baked with no relief, or its bumps would be lit twice.
+    Tests: a baked sphere with a height, its normals read back at texels against the bake's.  Lit from two sides, the
+    bumps change with the light, in both renderers, compared.  With no bump image, the frames are as they were.
 
-B5. Shadows, only if wanted (question 8).  mbCastShadows is in the file and does nothing.  A design is a plan of its own:
-    shadow maps in Vulkan, and nothing, or a much cheaper scheme, in the rasteriser.
+B5. (Moved to Part E: shadows are not wanted now, answer 8.)
 
 B6. Transparent triangles sorted back to front, when a scene shows the mistake.  Today they are drawn after the opaque
-    ones in the order the meshes have them.
+    ones in the order the meshes have them.  Whether by mesh or by triangle, and in which renderer, is asked then.
 
 B7. Vulkan in a window, with a swapchain.  This is WindowLib's plan (WindowLib/Vulkan.txt), not SupportLib's.  It is
     listed here so the list is whole.  Faster memory and frames in flight wait for it.  With frames in flight, a freed
@@ -190,6 +216,21 @@ C2. Loaded textures (UnwrapPlan step 10).
     Tests: a mesh with an OBJ's UVs and a tiling image, drawn the same in both renderers.  A mesh with a bake on layer 0
     and a tiling detail on layer 1.  OBJ and the scene file keep both layers.
 
+C3. Large charts split (answer 10).
+    A chart wider or taller than 1,024 texels (8 pages of 128) is split until its parts fit: grown again at a smaller
+    angle first, as an overlapping chart is now (CMeshCharts::Regrow), and cut across its longer side if that isn't
+    enough.  The reason is the size of a layout's image before the virtual texture, and tighter packing; the virtual
+    texture itself fetches only the pages on screen.
+    Tests: a long strip and a large gently curved sheet, each split into charts no larger than the limit, every measure
+    passing.  TestMeshUnwrap's meshes, which are small, don't change.
+
+C4. The texel density, set on the scene (answer 9).
+    CScene gets a texel density (texels to a unit), saved in a scene file chunk; a file without it means 128.  Every
+    unwrap and bake for the scene's meshes reads it, in place of each caller's own number.  A scene in millimetres sets
+    its own (0.128 texels to a millimetre is 128 to a metre).  The virtual texture's size follows from it and the scene's
+    surface area.
+    Tests: the chunk written and read, and a file without it.  A scene's meshes unwrapped at its density.
+
 
 Part D: the virtual texture (UnwrapPlan step 9; VirtualTexturePlan.txt)
 ------------------------------------------------------------------------
@@ -200,29 +241,34 @@ materials and dilated; charts on the page grid where they can be, with gutters o
 texels, with lighting and decals baked into it; a mesh's chart placement kept so that pages can be baked again; an
 instance that bakes lighting has its own texels; and the first textures are ordinary images (already so).
 
-D0. Decisions before it starts (questions 9 to 12): the scene's texel density, how large a chart may be before it is
-    split, the page and cache sizes, and what a page holds for each texel.
+D0. The sizes, as decided (answers 9 to 12): the texel density is the scene's (C4, 128 by default); charts are at most
+    1,024 texels (C3); pages are 128 texels with a 4-texel border, 120 used; the cache is 4,096 texels square (1,024
+    pages), a setting that can be 2,048; and a page holds two layers, colour (ARGB, 4 bytes) and normal (x, y and z in
+    the mesh's space, 4 bytes), each a cache texture of its own sharing one page table (128 MB at 4,096, 32 MB at
+    2,048).  Shine, gloss and glow become a third layer when a renderer reads them.
 
 D1. Charts on pages.  CMeshUnwrap places a chart's corner on a page boundary where that wastes little, and keeps each
-    chart's rectangle (an array saved with the unwrap), so that a change re-bakes only the pages it touches.  A chart
-    larger than the largest size (D0) is split.
+    chart's rectangle (an array saved with the unwrap), so that a change re-bakes only the pages it touches.
     Tests: every chart that can start on a page does, the layout grows by no more than an agreed share, and the
     rectangles are saved and read back.
 
 D2. Pages and the page table as objects, and the bake of one page.  A page is a CObject in the object database, named by
-    its level and place.  Its texels are baked at its own level from the layouts and materials over it, never shrunk
-    from the level above, with a border copied from its neighbours.  Instances' layouts have addresses in pages.
-    Tests: a page baked alone is the same, texel for texel, as the same texels of the whole layout's bake.  Its border
-    matches its neighbours.
+    its level and place, holding its colour and its normals.  Its texels are baked at its own level from the layouts
+    and materials over it, never shrunk from the level above, with a border copied from its neighbours.  Instances'
+    layouts have addresses in pages.  Uncompressed at first: compression in the database and on the GPU (BC1 or BC7,
+    or none) is asked when D2 starts.
+    Tests: a page baked alone is the same, texel for texel, as the same texels of the whole layout's bake, both layers.
+    Its border matches its neighbours.
 
 D3. The cache, the lookup, and drawing from coarser pages, in the rasteriser.  A texel looks up its page in the page
-    table and reads the cache.  A page that isn't there is drawn from the nearest coarser level that is.
+    table and reads both caches.  A page that isn't there is drawn from the nearest coarser level that is.
     Tests: a scene drawn with every page in the cache is the same as one drawn from ordinary images.  With pages
     missing, it is drawn from coarser ones and nothing is missing.
 
-D4. Feedback, loading and letting go, in the rasteriser.  The rasteriser notes the pages it draws, as it draws (question
-    13), instead of in a pass of its own.  Missing pages are read from the database, or baked if they never were, and
-    the cache lets the least recently used go.
+D4. Feedback, loading and letting go, in the rasteriser.  The rasteriser notes the pages it samples as it draws (answer
+    13): each worker sets a bit for each page and level in a bitmap of its own, and the bitmaps are joined at the end
+    of the frame.  Missing pages are read from the database, or baked if they never were, and the cache lets the least
+    recently used go.  The cost in the textured fillers is measured with callgrind.
     Tests: a camera moving across a scene, with the pages loaded and let go counted.  The cache never holds more than its
     size.  A page that is let go and wanted again is read, not baked.
 
@@ -235,10 +281,9 @@ D6. Baking in the background, on ThreadLib's jobs, so that a frame never waits. 
     promises from several threads) before starting.
     Tests: a scene drawn while pages bake, under TSan.  No frame waits longer than an agreed time.
 
-D7. Baked lighting.  Which lights are baked, and when, is a question of its own when the stage starts.  An instance that
-    bakes lighting has its own copy of its layout.  A scaled-up instance with its own copy could have a layout at its
-    own scale (UnwrapPlan: "allowed for now").
-    Compression of pages (in the database, and BC1 or BC7 on the GPU) is decided at D2 or later (question 12).
+D7. Baked lighting.  Which lights are baked, and when (and what a light that moves does), is asked when the stage
+    starts.  No shadows are baked (answer 8).  An instance that bakes lighting has its own copy of its layout.  A
+    scaled-up instance with its own copy could have a layout at its own scale (UnwrapPlan: "allowed for now").
 
 
 Part E: when something needs it
@@ -267,15 +312,14 @@ for each.
     - Modifiers that rebuild faces (weld, corner merge, edge collapse, fix reversed, merge normals) keeping UVs, skin and
       materials, instead of refusing such a mesh (CanRebuild).  When a textured or skinned mesh needs one.
     - A bone-to-bone map, by name or given, so a walk plays on another skeleton.  When a second skeleton shares clips.
-    - A 3ds Max exporter writing through CSceneFileWriter (ScenePlan format step F), linking SupportLib, StandardLib and
-      BaseLib.  If one is wanted (question 14).
-    - A glTF reader, for what other tools make.  If one is wanted.
+    - A 3ds Max exporter writing through CSceneFileWriter (ScenePlan format step F), or a glTF reader for what other
+      tools make.  Not now (answer 14): asked again when hand-made content is needed.
+    - Shadows.  Not now (answer 8): mbCastShadows stays in files and does nothing.  If asked again, a plan of its own:
+      shadow maps in Vulkan, and software shadow maps, a cheaper scheme or none in the rasteriser.
     - OBJ: smoothing groups, materials (MTL) and object names written and read, and holes.  If OBJ is used for more than
       plain meshes.  Positions stay rounded to 1/65536 as written; the scene file is the lossless format.
     - Attached lights: whatever creates a character must create its lantern, and something must remove the lantern with
       the character.  When the game objects that hold them are written.
-    - One coordinate convention for CMesh (question 15).  Scene files are right-handed with y up (SceneFileGeneral.h:35);
-      the KiCad boards look z up.  Once it is set, importers convert to it.
     - Melee's one-channel images, which aren't the alpha of their PNGs.  When something draws with them.
     - Arilou Headlights is wound the wrong way.  It is small and left as it is.
     - The Board Configuration dialog in the HCP65 emulator, which is to be run by hand on the CScene (ScenePlan step 6).
@@ -285,45 +329,80 @@ for each.
 Questions for the user
 ----------------------
 
-Asked one at a time, the recommendation first.  Each settles that question only: the stage still waits for a go-ahead.
+The fifteen questions this plan was written with were asked on 2026-12-01 and are answered (The user's answers, at the
+end); the stages above say what each answer changed.  Each answer settles its question only: every stage still waits
+for the user's go-ahead.
 
-  1. A1: does MovePosition's vector say where the position goes, or how far it moves?  (a) Where it goes: the name and
-     the single-position form read that way, and a drag knows where the mouse is.  MovePositions then moves the first
-     position there and the others by the same offset.  (b) How far.
-  2. A1: when a corner is removed, what happens to the faces that use it?  (a) They are removed too, as Blender and 3ds
-     Max do.  (b) The removal is refused while a face uses it.
-  3. A3: how does CMeshEditor::Scale reach the source modifiers?  (a) Each source modifier has a Scale of its own, called
-     by the editor's.  (b) The editor's scale is kept as a modifier at the top of the stack.  (c) Scale is refused for an
-     editor with source modifiers.
-  4. B1: coloured lights in the rasteriser too, at three shades a vertex?  (a) Yes, so both renderers draw the same and
-     TestVulkanLib can compare them.  (b) Vulkan only; the rasteriser stays grey.
-  5. B2: a spot light with no cone in its file: (a) is drawn as a point light, as now; (b) gets a default cone (45 degrees
-     outer, 30 inner).
-  6. B3: what is a particle?  (a) An unlit disc of its colour, its radius in world units.  (b) A soft glow that fades
-     to its edge.  (c) A single pixel always.
-  7. B4: does the rasteriser read the bump image?  (a) Vulkan only at first.  (b) Both, with per-pixel lighting in the
-     rasteriser.
-  8. B5: are shadows wanted?  (a) Not now: CLight keeps the flag.  (b) Yes: plan them.
-  9. D0: the scene's texel density.  (a) 128 texels to a unit, which the user preferred to 64 on 2026-11-16.  (b) Another
-     value.
- 10. D0: the largest chart before it is split: (a) half the cache's width, 2048 texels, so it can be drawn at its finest
-     level with room for others.  (b) Another size.
- 11. D0: the page and cache sizes: (a) as VirtualTexturePlan proposed, pages of 128 texels with a 4-texel border (120
-     used) and a cache of 4096 texels square (1024 pages).  (b) Other sizes.
- 12. D0: what a page holds for each texel.  (a) Colour only, now, uncompressed, with a normal added if B4 is built.
-     (b) Colour, normal, shine, gloss and glow from the start.  Compression comes later.
- 13. D4: feedback in the rasteriser: (a) noted as it draws; (b) a pass of its own, as Vulkan's.
- 14. Part E: is a 3ds Max exporter wanted?  (a) Not now.  (b) Yes.
- 15. Part E: CMesh's convention: (a) right-handed with y up, as the scene file, with the KiCad importer turning boards
-     to it; (b) z up.
+Still to be asked, each when its stage starts, one at a time with the recommendation first:
+  - A2: if the reason CMeshModifierStack's Load and Save were left unwritten changes the stage.
+  - B3: which material setting makes a sprite additive.
+  - B6: sorting transparent triangles by mesh or by triangle, and in which renderer.
+  - D2: compression of pages, in the database and on the GPU (BC1 or BC7, or none).
+  - D7: which lights are baked, when, and what a light that moves does.
+  - Part E: the Board Configuration dialog (ScenePlan step 6) is the user's to run by hand and report on.
 
 
 Where each item came from
 -------------------------
 
-  ScenePlan.txt: A1, A2, A3, B1, B2, B3, B5, B6, B7, and Part E's Scenes items (steps 6, 10, 13 and F, and its Open).
+  ScenePlan.txt: A1, A2, A3, A4 (its Open's coordinates), B1, B2, B3, B6, B7, and Part E's Scenes items (steps 6, 10, 13
+    and F, and its Open).
   ShapePlan.txt: Part E's Shapes items (step 9, the bounding fits, ray tests, bounds, the capsule's and half space's
     mesh editors).
-  UnwrapPlan.txt: B4, C1, C2 (step 10), D0's density and chart size, D1, and D7's scaled instances (step 9, Open).
-  VirtualTexturePlan.txt: D2 to D7, its proposed sizes (question 11) and its Open (questions 12 and 13).
-  Found while checking (2026-12-01): B2's missing cone data, B5, B6, and A1's tests that pass on empty functions.
+  UnwrapPlan.txt: B4, C1, C2 (step 10), C3 and C4 (its Open), D1, and D7's scaled instances (step 9).
+  VirtualTexturePlan.txt: D0 (its Proposed and Open), D2 to D7.
+  Found while checking (2026-12-01): B2's missing cone data, shadows (now Part E), B6, and A1's tests that pass on
+    empty functions.
+
+
+The user's answers (2026-12-01)
+-------------------------------
+
+  1. "Both, by name": SetPosition and SetPositions put positions at a place; MovePosition and MovePositions move them by
+     an offset.  CMeshEditor's forwarders and the two tests are renamed to match, and each pair has its own tests.
+  2. "Remove its faces": RemoveCorner removes every face that uses the corner, through RemoveFaces so every detail stays
+     in step, and leaves the hole, as Blender's Delete Vertices does.
+  3. "Keep, document": CMeshEditor::Scale stays an edit of the editor's own mesh, the start of the stack, as
+     MovePosition is; a source modifier adds its shape after it at its own size, which isn't a fault.  A3 becomes:
+     MeshEditor.h's comment says so, scenes.md's Not done loses the item, and a test shows a box added after a Scale
+     keeping its size.  An object's size in the world stays its instance's connection's.  (Asked again after the user
+     said the first question misread the source modifiers: they add to the mesh they are given, they don't start it.)
+  4. "Both": both renderers light in colour.  White lights keep the golden frames' bytes, and the rasteriser's cost is
+     measured with callgrind on the golden scenes and reported.
+  5. "Re-convert old files": a spot with no Cone chunk is drawn as a point light, as now, and the writer writes the
+     chunk only for a spot with a cone.  The old converter also reads the hotspot and falloff from Melee.max where it
+     can (as it reads faces and materials from it), so Melee's converted file gets its real cones; the other old files
+     have no .max and keep none.  Decoding a .max light's settings hasn't been done, so B2 starts by finding whether
+     Melee.max's spots have them; if it can't be done the rule is still "no cone, a point light".
+  6. "Textured sprite (material)": a CSceneParticles has a material, and each particle is a square facing the camera,
+     drawn with the material's image tinted by its colour times its intensity, its size from its radius.  The scene
+     file gains a chunk naming the particles' material (no new version), both renderers draw blended sprites, and
+     Goober's stars get an image made for them (a soft round glow).  B3 says how the sprites are blended once it
+     starts: additive for a glow, or ordinary alpha, from the material's opacity settings.
+  7. "Both now": both renderers read the bump image.  The rasteriser gets a bump filler: the lights turned into the
+     mesh's space once an instance, then for each pixel the texel's normal dotted with each light, summed and clamped;
+     its cost is measured with callgrind, and materials without a bump image keep today's fillers and bytes.  A
+     material baked with normals is baked with no relief in its colour (fRelief 0), or its bumps would be lit twice.
+  8. "Not now at all": mbCastShadows stays in files and does nothing.  B5 moves to Part E (when something needs it), and
+     D7 bakes no shadows unless this is asked again.
+  9. "Per scene, default 128": CScene gets a texel density, saved in a scene file chunk (absent means 128 texels to a
+     unit), and every unwrap and bake for that scene reads it.  A scene in millimetres sets its own (0.128 texels to a
+     millimetre is 128 to a metre).  The virtual texture's size follows from it and the scene's surface area.
+ 10. "1024 texels": a chart wider or taller than 1,024 texels (8 pages; 8 units at 128 texels to a unit) is split, by
+     growing it again at a smaller angle or by cutting it across, until its parts fit.  The reason is the layout image
+     before the virtual texture and tighter packing, not the cache: the virtual texture fetches only the pages on screen.
+     This can be built before Part D, with C1.
+ 11. "128 page, 4096 cache": pages of 128 texels with a 4-texel border (120 used), and a cache 4,096 texels square
+     (1,024 pages, 64 MB of colour).  The cache's size is a setting, so the rasteriser or a small machine can use 2,048
+     (256 pages, 16 MB).  MESH_UNWRAP_PAGE stays 128.
+ 12. "Colour + normal": a page has two layers, colour (ARGB, 4 bytes) and normal (x, y and z in the mesh's space, 4
+     bytes), each a cache texture of its own sharing the one page table: 128 MB at a 4,096 cache, 32 MB at 2,048.
+     Shine, gloss and glow become a third layer when a renderer reads them.  Uncompressed at first; compression in the
+     database and on the GPU is asked when D2 starts.
+ 13. "Note as it draws": each of the rasteriser's workers sets a bit for each page and level it samples, in a bitmap of
+     its own, and the bitmaps are joined at the end of the frame.  The cost in the textured fillers is measured.
+ 14. "Not now": neither a 3ds Max exporter nor a glTF reader is built now; both stay in Part E, to be asked again when
+     hand-made content is needed.  New content is procedural or OBJ.
+ 15. "Right-handed, y up": CMesh follows the scene file (right-handed, y up, -z forward), written once in Mesh.h and on
+     scenes.md.  Each importer turns its source to it as it reads: the VRML reader turns KiCad's z up to y up, and
+     wherever BoardScene turns the boards itself, that goes.  Nothing already converted changes.  Built as A4.
