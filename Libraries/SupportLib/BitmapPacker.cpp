@@ -281,10 +281,11 @@ bool CBitmapPacker::Fits(CBitRows* pcShape, int x, int y)
 //////////////////////////////////////////////////////////////////////////
 //
 // Above the space's rows everything fits, so a shape no wider than the
-// space always has a place if it may go that high.
+// space always has a place if it may go that high (with an iStep, when the
+// space's height is a multiple of it).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CBitmapPacker::Find(CBitRows* pcShape, int* px, int* py, int iMostY)
+bool CBitmapPacker::Find(CBitRows* pcShape, int* px, int* py, int iMostY, int iStep, int iWithin)
 {
 	CArrayLargeInt	aiSet;
 	int				x;
@@ -305,16 +306,20 @@ bool CBitmapPacker::Find(CBitRows* pcShape, int* px, int* py, int iMostY)
 	{
 		iMostY = mcSpace.miHeight;
 	}
-	for (y = 0; y <= iMostY; y++)
+	if (iStep < 1)
 	{
-		bRoom = true;
+		iStep = 1;
+	}
+	for (y = 0; y <= iMostY; y += iStep)
+	{
+		bRoom = (iWithin <= 0) || ((y % iWithin) + pcShape->miHeight <= iWithin);
 		for (iRow = 0; (iRow < pcShape->miHeight) && (y + iRow < mcSpace.miHeight) && bRoom; iRow++)
 		{
 			bRoom = (aiSet.GetValue((lsize)iRow) <= maiClear.GetValue((lsize)(y + iRow)));
 		}
-		for (x = 0; bRoom && (x + pcShape->miWidth <= mcSpace.miWidth); x++)
+		for (x = 0; bRoom && (x + pcShape->miWidth <= mcSpace.miWidth); x += iStep)
 		{
-			if (Fits(pcShape, x, y))
+			if (((iWithin <= 0) || ((x % iWithin) + pcShape->miWidth <= iWithin)) && Fits(pcShape, x, y))
 			{
 				*px = x;
 				*py = y;

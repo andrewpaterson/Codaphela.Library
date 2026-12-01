@@ -681,6 +681,8 @@ void TestMeshEditorSaveLoad(void)
 		Ptr<CMeshEditor>				pEditor;
 		Ptr<CMeshEditor>				pFresh;
 		Ptr<CMesh>						pLoaded;
+		Ptr<CMeshUnwrap>				pLoadedUnwrap;
+		Ptr<CMeshUnwrap>				pFreshUnwrap;
 
 		AddTestMeshEditorConstructors();
 		cReader.Init(szDirectory, "Editor");
@@ -706,6 +708,15 @@ void TestMeshEditorSaveLoad(void)
 
 		pLoaded = pEditor->GetOutput();
 		AssertTestMeshesSame(&pFresh->GetOutput(), &pLoaded);
+
+		//The unwrap's charts' rectangles are saved with it.
+		pLoadedUnwrap = pEditor->mcModifiers.GetModifier<CMeshUnwrap>();
+		pFreshUnwrap = pFresh->mcModifiers.GetModifier<CMeshUnwrap>();
+		AssertTrue(pFreshUnwrap->maiChartRects.NumElements() > 0);
+		AssertSize(pFreshUnwrap->maiChartRects.NumElements(), pLoadedUnwrap->maiChartRects.NumElements());
+		AssertTrue(memcmp(pFreshUnwrap->maiChartRects.GetData(), pLoadedUnwrap->maiChartRects.GetData(), pFreshUnwrap->maiChartRects.ByteSize()) == 0);
+		pLoadedUnwrap = NULL;
+		pFreshUnwrap = NULL;
 
 		pEditor->ClearOutput();
 		pLoaded = NULL;

@@ -266,6 +266,13 @@ D1. Charts on pages.  CMeshUnwrap places a chart's corner on a page boundary whe
     Tests: every chart that can start on a page does, the layout grows by no more than an agreed share, and the
     rectangles are saved and read back.
 
+    Built D1 (2026-12-01): MESH_UNWRAP_PAGE is 120 (a 128 texel page less its 4 texel border); with mbOnPages (the
+    default) a chart no bigger than a page is placed within one page, and a bigger one from a page's corner, where that
+    takes the layout no more than a quarter of a page higher (CBitmapPacker::Find's iStep and iWithin).  A box, a sphere
+    and a torus at 64 texels a unit: 16 of 24 charts on pages against 4 by chance, the layout 480 by 480 either way
+    (TestMeshUnwrapOnPages).  maiChartRects is saved with the unwrap (TestMeshEditorSaveLoad).  The plan said "a chart's
+    corner on a page boundary"; within one page is what keeps a small chart's pages to one, so that is the rule.
+
 D2. Pages and the page table as objects, and the bake of one page.  A page is a CObject in the object database, named by
     its level and place, holding its colour and its normals.  Its texels are baked at its own level from the layouts
     and materials over it, never shrunk from the level above, with a border copied from its neighbours.  Instances'

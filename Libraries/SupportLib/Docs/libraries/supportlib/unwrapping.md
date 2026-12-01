@@ -39,7 +39,8 @@ stack after any modifier that rebuilds faces, as those refuse a mesh with UVs ([
 | meCharts | [`MUC_Grown`] | [`MUC_Box`] or [`MUC_Grown`]. |
 | meFlatten | [`MUF_Rigid`] | [`MUF_Projected`], [`MUF_Conformal`] or [`MUF_Rigid`]. |
 | mfChartAngle | 60 degrees | How far a grown chart's faces may be from its average normal. |
-| miPageSize | 128 | The virtual texture's page: a layout's sides are whole pages. |
+| miPageSize | 120 | A virtual texture page's texels less its border (128 less 4 each side): a layout's sides are whole pages. |
+| mbOnPages | true | Charts placed on pages where that wastes little. |
 | miGutter | 4 | Texels between charts at the finest level, and the packing cell's size. |
 
 ### Charts
@@ -90,7 +91,14 @@ A chart is the cells (miGutter texels square) its triangles cover, grown a cell 
 quarter turns the one that reaches least high is kept.  Charts go biggest first across a layout as wide as the root
 of their cells' area, and the layout's sides are rounded up to whole pages.  Charts fit into each other's hollows,
 which bounding rectangles can't: packed as rectangles along a skyline, charts filled 0.31 to 0.53 of their layouts;
-packed as cells, 0.44 to 0.63 (2026-11-15).  Charts are not yet placed on page boundaries.
+packed as cells, 0.44 to 0.63 (2026-11-15).
+
+With mbOnPages a chart no bigger than a page is placed within one page, and a bigger one from a page's corner, if that
+takes the layout no more than a quarter of a page higher than the best place would ([`CBitmapPacker::Find`]'s step and
+within).  A chart on one page is baked again with that page alone, where across a corner it would take four.  A box, a
+sphere and a torus at 64 texels a unit: 16 of their 24 charts on pages, against 4 by chance, the layout no larger
+(2026-12-01).  Each chart's rectangle (its cells', gutter and all, in texels at level 0) is kept and saved with the
+unwrap ([`CMeshUnwrap`]'s maiChartRects), so a change can find the pages it touches.
 
 ### Measures
 
@@ -217,8 +225,6 @@ the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 
   pages as it draws), baking in the background on ThreadLib's jobs, page compression in the database and on the GPU
   (BC1 or BC7, or none at first), and what a page holds for each texel (colour alone now; height, shine, gloss and glow
   each cost bytes in every page once a renderer reads them).
-- Charts aren't placed on page boundaries, and each chart's rectangle (an array saved with the unwrap) isn't kept;
-  both wait for the virtual texture.
 - An instance scaled up has fewer texels to the unit than the density.  Proposed: allowed for now; an instance with
   its own copy could have a layout at its scale later.
 - How the bump image lights (no bumps, the lights far away at each pixel, or every light) is the renderer's setting

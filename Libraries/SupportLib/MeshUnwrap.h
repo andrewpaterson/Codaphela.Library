@@ -27,7 +27,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshCharts.h"
 
 
-#define MESH_UNWRAP_PAGE		128		//The virtual texture's page, in texels: a layout's sides are whole pages.
+#define MESH_UNWRAP_PAGE		120		//A virtual texture page's texels less its border (128 less 4 each side): a layout's sides are whole pages.
 #define MESH_UNWRAP_GUTTER		4		//Texels between a chart and its neighbours, at the finest level.
 #define MESH_UNWRAP_LARGEST		1024	//Texels across or down: a chart larger is cut in two until it isn't (8 pages).
 #define MESH_UNWRAP_SMALLEST	16		//Gutter cells: a grown chart covering fewer joins a neighbour.
@@ -61,8 +61,13 @@ enum EMeshUnwrapFlatten
 //isn't a disc, and lets its texels per area spread; ARAP from there keeps areas too.  A chart that folds or overlaps itself (round a torus's inside) has its faces grown again at half the angle,
 //until no chart does.  Charts are packed as the cells (miGutter texels square) their triangles cover, a cell of gutter round
 //them, each at whichever quarter turn reaches least high where it first fits (CBitmapPacker), so charts fit into each other's
-//hollows; not yet onto pages.  A layout's size and how many charts it has are kept (miLayoutWidth and so on) once it has been
-//made, for a bake.  Everything else the mesh has is kept, and its other UV layers.
+//hollows.  With mbOnPages (the default) a chart no bigger than a page is placed within one page, not across two or four, and a
+//bigger one from a page's corner, where that takes the layout no more than a quarter of a page higher than the best place off
+//the page grid would.  A box, a sphere and a torus at 64 texels a unit: 16 of their 24 charts on pages, against 4 by chance,
+//in a layout no larger (TestMeshUnwrapOnPages).  A layout's size, how many charts
+//it has and each chart's rectangle (maiChartRects: x, y, width and height in texels at level 0, its gutter round it) are
+//kept once it has been made, and saved with it, for a bake and for the pages a change touches.  Everything else the mesh has
+//is kept, and its other UV layers.
 class CMeshUnwrap : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshUnwrap);
@@ -74,13 +79,20 @@ public:
 	float32				mfChartAngle;  //Radians, for MUC_Grown.
 	int					miPageSize;
 	int					miGutter;
+	bool				mbOnPages;
 
 	int					miLayoutWidth;  //In texels, as last made.
 	int					miLayoutHeight;
 	int					miNumCharts;
+	CArrayInt			maiChartRects;  //Four a chart, as last made.
 
 	void		Init(float32 fTexelsPerUnit, EMeshUnwrapCharts eCharts = MUC_Grown, EMeshUnwrapFlatten eFlatten = MUF_Rigid);
 	void		Class(void) override;
+	void		Free(void) override;
+	bool		Save(CObjectWriter* pcFile) override;
+	bool		Load(CObjectReader* pcFile) override;
+
+	int			NumChartsOnPages(void);
 
 	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
 };

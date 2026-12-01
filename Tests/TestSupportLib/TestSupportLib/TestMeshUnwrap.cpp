@@ -25,11 +25,15 @@
 //////////////////////////////////////////////////////////////////////////
 //
 // Every face has UVs, none is turned over or outside, no two overlap, and
-// the layout is whole pages, its size on the layer.
+// the layout is whole pages, its size on the layer.  Each chart has a
+// rectangle within the layout.
 //
 //////////////////////////////////////////////////////////////////////////
 static void AssertUnwrapped(CMesh* pcMesh, CMeshUnwrap* pcUnwrap)
 {
+	int		i;
+	int*	piRect;
+
 	AssertTrue(pcMesh->mcUVs.InUse());
 	AssertInt(0, CountMeshUVFacesMissing(pcMesh, 0));
 	AssertInt(0, CountMeshUVFacesTurned(pcMesh, 0));
@@ -40,6 +44,14 @@ static void AssertUnwrapped(CMesh* pcMesh, CMeshUnwrap* pcUnwrap)
 	AssertInt(0, pcUnwrap->miLayoutHeight % MESH_UNWRAP_PAGE);
 	AssertInt(pcUnwrap->miLayoutWidth, pcMesh->mcUVs.mcLayers.Get(0)->miLayoutWidth);
 	AssertInt(pcUnwrap->miLayoutHeight, pcMesh->mcUVs.mcLayers.Get(0)->miLayoutHeight);
+	AssertSize((size)pcUnwrap->miNumCharts * 4, pcUnwrap->maiChartRects.NumElements());
+	for (i = 0; i < pcUnwrap->miNumCharts; i++)
+	{
+		piRect = pcUnwrap->maiChartRects.Get((size)i * 4);
+		AssertTrue((piRect[0] >= 0) && (piRect[1] >= 0) && (piRect[2] > 0) && (piRect[3] > 0));
+		AssertTrue(piRect[0] + piRect[2] <= pcUnwrap->miLayoutWidth);
+		AssertTrue(piRect[1] + piRect[3] <= pcUnwrap->miLayoutHeight);
+	}
 }
 
 
@@ -414,6 +426,63 @@ void TestMeshUnwrapMergeChain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A box, a sphere and a torus unwrapped together, mbOnPages and not.  On
+// pages, at least half the charts are within a page (or start on a page's
+// corner), far more than by chance, and the layout is no more than a tenth
+// larger (it is no larger: 16 of 24, 480 by 480 either way).
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMeshUnwrap> TestMeshUnwrapPagesOf(bool bOnPages, Ptr<CMesh>& pMesh)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshUnwrap>	pUnwrap;
+	SFloat32Vec3		sX;
+	SFloat32Vec3		sY;
+	SFloat32Vec3		sZ;
+	SFloat32Vec3		sStart;
+
+	sX.Init(2, 0, 0);
+	sY.Init(0, 1, 0);
+	sZ.Init(0, 0, 0.5f);
+	sStart.Init(-1, -0.5f, -0.25f);
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 2, 2, 2);
+	sStart.Init(3, 0, 0);
+	pEditor->AddModifier<CMeshSphereEditor>(&sZ, &sStart, 0.75f, 12, 8);
+	sStart.Init(6, 0, 0);
+	pEditor->AddModifier<CMeshTorusEditor>(&sZ, &sStart, 1.0f, 0.3f, 12, 6);
+	pEditor->AddModifier<CMeshFlatFaces>();
+	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(64.0f);
+	pUnwrap->mbOnPages = bOnPages;
+	pMesh = pEditor->GetOutput();
+	return pUnwrap;
+}
+
+
+void TestMeshUnwrapOnPages(void)
+{
+	Ptr<CMeshUnwrap>	pFree;
+	Ptr<CMeshUnwrap>	pPaged;
+	Ptr<CMesh>			pMesh;
+	int					iFreeArea;
+	int					iPagedArea;
+
+	pFree = TestMeshUnwrapPagesOf(false, pMesh);
+	AssertUnwrapped(&pMesh, &pFree);
+	pPaged = TestMeshUnwrapPagesOf(true, pMesh);
+	AssertUnwrapped(&pMesh, &pPaged);
+	AssertInt(pFree->miNumCharts, pPaged->miNumCharts);
+
+	iFreeArea = pFree->miLayoutWidth * pFree->miLayoutHeight;
+	iPagedArea = pPaged->miLayoutWidth * pPaged->miLayoutHeight;
+	AssertTrue(pPaged->NumChartsOnPages() >= pFree->NumChartsOnPages() * 2);
+	AssertTrue(pPaged->NumChartsOnPages() * 2 >= pPaged->miNumCharts);
+	AssertTrue(iPagedArea * 10 <= iFreeArea * 11);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshUnwrap(void)
@@ -431,6 +500,8 @@ void TestMeshUnwrap(void)
 	TestMeshUnwrapMergeSmall();
 	ObjectsFlush();
 	TestMeshUnwrapMergeChain();
+	ObjectsFlush();
+	TestMeshUnwrapOnPages();
 	ObjectsFlush();
 	TestMeshUnwrapCut();
 	ObjectsDiscard();

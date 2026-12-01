@@ -97,9 +97,11 @@ void CMeshUnwrap::Init(float32 fTexelsPerUnit, EMeshUnwrapCharts eCharts, EMeshU
 	mfChartAngle = MESH_CHARTS_ANGLE;
 	miPageSize = MESH_UNWRAP_PAGE;
 	miGutter = MESH_UNWRAP_GUTTER;
+	mbOnPages = true;
 	miLayoutWidth = 0;
 	miLayoutHeight = 0;
 	miNumCharts = 0;
+	maiChartRects.Init();
 	PostInit();
 }
 
@@ -117,9 +119,70 @@ void CMeshUnwrap::Class(void)
 	U_Float32(mfChartAngle);
 	U_SInt(miPageSize);
 	U_SInt(miGutter);
+	U_Bool(mbOnPages);
 	U_SInt(miLayoutWidth);
 	U_SInt(miLayoutHeight);
 	U_SInt(miNumCharts);
+	U_Unknown(CArrayInt, maiChartRects);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshUnwrap::Free(void)
+{
+	maiChartRects.Kill();
+	CMeshModifier::Free();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The charts' rectangles aren't fields the object system saves.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshUnwrap::Save(CObjectWriter* pcFile)
+{
+	ReturnOnFalse(CMeshModifier::Save(pcFile));
+	return maiChartRects.Write(pcFile);
+}
+
+
+bool CMeshUnwrap::Load(CObjectReader* pcFile)
+{
+	ReturnOnFalse(CMeshModifier::Load(pcFile));
+	return maiChartRects.Read(pcFile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many charts are on pages, as last made: within one page, or from a
+// page's corner for one bigger than a page.
+//
+//////////////////////////////////////////////////////////////////////////
+int CMeshUnwrap::NumChartsOnPages(void)
+{
+	int		i;
+	int		iCount;
+	int*	piRect;
+
+	iCount = 0;
+	for (i = 0; i < (int)maiChartRects.NumElements() / 4; i++)
+	{
+		piRect = maiChartRects.Get((size)i * 4);
+		if (((piRect[0] % miPageSize) + piRect[2] <= miPageSize) && ((piRect[1] % miPageSize) + piRect[3] <= miPageSize))
+		{
+			iCount++;
+		}
+		else if (((piRect[2] > miPageSize) || (piRect[3] > miPageSize)) && ((piRect[0] % miPageSize) == 0) && ((piRect[1] % miPageSize) == 0))
+		{
+			iCount++;
+		}
+	}
+	return iCount;
 }
 
 
@@ -679,11 +742,14 @@ static void MeshUnwrapTurn(SMeshUnwrapUVs* psUVs, int iChart, int iTurn, int iCe
 // (CBitmapPacker) across a layout as wide as the square root of their
 // area (or the narrowest way of the widest), its sides in whole pages;
 // the turn that reaches least high is kept, so each turn after the first
-// is only looked for below where it would reach as high.  Places are where each
-// chart's UVs start, in texels.
+// is only looked for below where it would reach as high.  With bOnPages a
+// place on pages (within one, or from a corner for a chart bigger than a
+// page) is taken instead if one takes the layout no more than a quarter
+// of a page higher than the best place would.  Places are where each chart's UVs start, in
+// texels; paiRects each chart's cells' rectangle, in texels.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCell, int iPageSize, int* piWidth, int* piHeight)
+static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCell, int iPageSize, bool bOnPages, int* piWidth, int* piHeight, CArrayInt* paiRects)
 {
 	CArrayLargeTemplate<CBitRows>	acCells;  //Each chart's, at each of four turns.
 	CBitRows*		pacCells;
@@ -701,6 +767,13 @@ static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCe
 	int				aiX[4];
 	int				aiY[4];
 	int				iMostY;  //How high a turn may go and still reach less high than the best so far.
+	int				iTop;  //The highest the best place off the page grid takes the layout.
+	int				iPageCells;
+	int				iPageX;
+	int				iPageY;
+	int				iPageTop;
+	int				iPageTurn;
+	bool			bSmall;
 	int				i;
 	int				j;
 	int				x;
@@ -742,6 +815,9 @@ static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCe
 	}
 
 	psUVs->maiPlaces.Resize((lsize)iNumCharts * 2);
+	paiRects->ReInit();
+	paiRects->Resize((size)iNumCharts * 4);
+	iPageCells = iPageSize / iCell;
 	cPacker.Init(iWidth / iCell);
 	for (i = 0; i < iNumCharts; i++)
 	{
@@ -756,8 +832,40 @@ static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCe
 				iBest = iTurn;
 			}
 		}
+
+		//On pages: a chart no bigger than a page within one, a bigger one from a page's corner, at whichever turn reaches
+		//least high, if that takes the layout no more than a quarter of a page higher than the best place would.
+		if (bOnPages && ((iPageSize % iCell) == 0))
+		{
+			iTop = aiY[iBest] + pacCells[(iChart * 4) + iBest].miHeight;
+			iTop = (cPacker.GetHeight() > iTop) ? cPacker.GetHeight() : iTop;
+			iPageTurn = -1;
+			iPageTop = iTop + (iPageCells / 4) + 1;
+			for (iTurn = 0; iTurn < 4; iTurn++)
+			{
+				pcCells = &pacCells[(iChart * 4) + iTurn];
+				iMostY = iTop + (iPageCells / 4) - pcCells->miHeight;
+				bSmall = (pcCells->miWidth <= iPageCells) && (pcCells->miHeight <= iPageCells);
+				if ((iMostY >= 0) && cPacker.Find(pcCells, &iPageX, &iPageY, iMostY, bSmall ? 1 : iPageCells, bSmall ? iPageCells : 0) && (iPageY + pcCells->miHeight < iPageTop))
+				{
+					iPageTurn = iTurn;
+					iPageTop = iPageY + pcCells->miHeight;
+					aiX[iTurn] = iPageX;
+					aiY[iTurn] = iPageY;
+				}
+			}
+			if (iPageTurn >= 0)
+			{
+				iBest = iPageTurn;
+			}
+		}
+
 		MeshUnwrapTurn(psUVs, iChart, iBest, iCell);
 		cPacker.Add(&pacCells[(iChart * 4) + iBest], aiX[iBest], aiY[iBest]);
+		paiRects->SetValue((size)iChart * 4, aiX[iBest] * iCell);
+		paiRects->SetValue((size)iChart * 4 + 1, aiY[iBest] * iCell);
+		paiRects->SetValue((size)iChart * 4 + 2, pacCells[(iChart * 4) + iBest].miWidth * iCell);
+		paiRects->SetValue((size)iChart * 4 + 3, pacCells[(iChart * 4) + iBest].miHeight * iCell);
 		psUVs->maiPlaces.SetValue((lsize)iChart * 2, (aiX[iBest] + 1) * iCell);
 		psUVs->maiPlaces.SetValue(((lsize)iChart * 2) + 1, (aiY[iBest] + 1) * iCell);
 	}
@@ -963,7 +1071,7 @@ Ptr<CMesh> CMeshUnwrap::Modify(Ptr<CMesh> pMesh)
 	aiFolded.Kill();
 	iNumCharts = cCharts.NumCharts();
 	MeshUnwrapOrient(&sUVs, iNumCharts);
-	MeshUnwrapPack(&sUVs, &cCharts, (miGutter > 0) ? miGutter : 1, miPageSize, &miLayoutWidth, &miLayoutHeight);
+	MeshUnwrapPack(&sUVs, &cCharts, (miGutter > 0) ? miGutter : 1, miPageSize, mbOnPages, &miLayoutWidth, &miLayoutHeight, &maiChartRects);
 	miNumCharts = iNumCharts;
 
 	pOutput = OMalloc<CMesh>();
