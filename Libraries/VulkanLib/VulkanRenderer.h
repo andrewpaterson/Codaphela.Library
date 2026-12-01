@@ -30,6 +30,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 
 class CMaterialImage;
 class CVulkanTexture;
+class CVulkanVirtual;
 
 
 #define VULKAN_COLOUR_FORMAT			VK_FORMAT_B8G8R8A8_UNORM  //A pixel is a uint32 0xAARRGGBB, as CRasterTarget's are.
@@ -92,7 +93,9 @@ enum EVulkanBlend
 //What the shaders are given for each draw, as push constants.  A skinned mesh's draw has a 1 in aafNormal[0][3], and its world and
 //normal matrices aren't used: its palette puts it in the world.  An unlit one's (particles') has a 1 in aafNormal[1][3].  A
 //bumped submesh's (CVulkanRenderMesh) has 1 (REB_FarLights) or 2 (REB_AllLights) in aafNormal[2][3]: its pixels are lit by
-//its bump's normals.
+//its bump's normals.  A submesh drawn from the virtual texture has a 1 in afWorld[3], the world matrix's x.w, which an affine
+//matrix has 0 in, so it needs no room of its own (the push constants are 128 bytes, the least a device must have): the
+//vertex shader puts the 0 back before it uses the matrix.
 struct SVulkanDraw
 {
 	float32	afWorld[16];
@@ -110,6 +113,13 @@ struct SVulkanDraw
 //flight between frames, and a mesh's buffers are destroyed as soon as it's freed.  Every buffer is in memory the CPU sees and
 //the GPU reads, which is simple and fast enough for now.
 //
+//A scene's virtual texture (CVulkanVirtual) is given the shaders by UseVirtual before a frame begins: its page cache's two
+//images, sampled smoothly and never repeating, its page table and the bitmap of the pages wanted, which the frame's uniforms'
+//set has too.  With none, that set has the white texture and a page table of no pages, which nothing reads.  The fragment
+//shader marks the pages it wants (atomicOr into a storage buffer), so a device is chosen only if its fragment shaders can
+//write storage buffers (fragmentStoresAndAtomics, which desktop devices all have); HasBC7 is whether it samples BC7 images,
+//which pages are kept as.
+//
 //A skinned mesh has its skin in storage buffers (AllocateSkin), and each frame its instances' palettes are added to the frame's
 //(AddPalette), which a draw finds by its offset (UseSkin).  A rigid mesh's draw uses a skin with nothing in it.
 //
@@ -122,6 +132,7 @@ class CVulkanRenderer : public CRenderer
 CONSTRUCTABLE(CVulkanRenderer);
 DESTRUCTABLE(CVulkanRenderer);
 friend class CVulkanTexture;
+friend class CVulkanVirtual;
 protected:
 	CVulkanFunctions					mcVulkan;			//The process's instance's functions (copied, not its library) and its own device's.
 	VkInstance							mhInstance;			//gcVulkanInstance's.
@@ -140,6 +151,9 @@ protected:
 	VkDescriptorPool					mhTexturePool;
 	VkSampler							mhSampler;
 	SVulkanTexture						msWhite;
+	VkSampler							mhVirtualSampler;
+	SVulkanBuffer						msNoVirtual;		//The page table and wanted bitmap with no virtual texture.
+	bool								mbBC7;				//BC7 images can be sampled, smoothly.
 	CArrayWeakObject					maTextures;  //CVulkanTextures, found by their images; the meshes drawn with them hold them.
 	VkDescriptorSetLayout				mhSkinLayout;
 	VkDescriptorPool					mhSkinPool;
@@ -175,6 +189,8 @@ public:
 	void					DestroyBuffer(SVulkanBuffer* psBuffer);
 	Ptr<CVulkanTexture>		GetTexture(CMaterialImage* pcImage);  //NULL for none: the mesh is drawn with GetWhite.
 	VkDescriptorSet			GetWhite(void) const;
+	bool					HasBC7(void) const;
+	void					UseVirtual(CVulkanVirtual* pcVirtual);  //Before BeginFrame; NULL for none.
 	size					NumTextures(void);  //Those some mesh still holds.
 	VkDescriptorSet			AllocateSkin(SVulkanBuffer* psVertices, SVulkanBuffer* psWeights);
 	void					FreeSkin(VkDescriptorSet hSkin);
@@ -200,6 +216,8 @@ protected:
 	bool					CreateDescriptors(void);
 	bool					CreateTextureDescriptors(void);
 	bool					CreateSkinDescriptors(void);
+	bool					CreateVirtualDescriptors(void);
+	bool					CopyToImages(SVulkanImage** apsImages, uint32 uiNumImages, VkBufferImageCopy** aasCopies, uint32 uiNumCopies, SVulkanBuffer* psSource, bool bFirst);
 	bool					CreateTexture(SVulkanTexture* psTexture, int32 iNumLevels, int32* paiWidths, int32* paiHeights, uint32* puiTexels);
 	void					DestroyTexture(SVulkanTexture* psTexture);
 	bool					Upload(SVulkanImage* psImage, SVulkanBuffer* psPixels, int32 iNumLevels, int32* paiWidths, int32* paiHeights);

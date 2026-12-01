@@ -47,6 +47,7 @@ void CVulkanRenderMesh::Init(Ptr<CVulkanRenderer> pRenderer, CCookedMesh* pcCook
 	muiNumMatrices = 0;
 	masSubmeshes.Init();
 	mapTextures.Init();
+	mbVirtual = pcCooked->mbVirtual && pcCooked->HasUVs();
 	msMiddle.Init((pcCooked->msMin.x + pcCooked->msMax.x) * 0.5f, (pcCooked->msMin.y + pcCooked->msMax.y) * 0.5f, (pcCooked->msMin.z + pcCooked->msMax.z) * 0.5f);
 	mbMade = pRenderer->IsReady() && (pcCooked->NumTriangles() > 0) && Make(&pRenderer, pcCooked);
 
@@ -72,6 +73,7 @@ void CVulkanRenderMesh::Class(void)
 	U_UInt32(muiNumMatrices);
 	U_Unknown(CArrayVulkanSubmesh, masSubmeshes);
 	M_Embedded(mapTextures);
+	U_Bool(mbVirtual);
 	U_Bool(mbMade);
 }
 
@@ -155,6 +157,10 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		psSubmesh->bTransparent = psCooked->bTransparent;
 		psSubmesh->bAdditive = psCooked->bAdditive;
 		pMaterial = pcCooked->mapMaterials.Get(i);
+		if (mbVirtual)
+		{
+			pMaterial = NULL;
+		}
 		pTexture = pcRenderer->GetTexture(pMaterial.IsNull() ? NULL : pMaterial->GetImage(MI_Diffuse));
 		psSubmesh->hBump = VK_NULL_HANDLE;
 		if (pTexture.IsNotNull())
@@ -235,6 +241,7 @@ void CVulkanRenderMesh::Bind(void)
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderMesh::IsDrawable(void) const { return mbMade; }
 bool CVulkanRenderMesh::IsSkinned(void) const { return mhSkin != VK_NULL_HANDLE; }
+bool CVulkanRenderMesh::IsVirtual(void) const { return mbVirtual; }
 uint32 CVulkanRenderMesh::NumMatrices(void) const { return muiNumMatrices; }
 VkDescriptorSet CVulkanRenderMesh::GetSkin(void) const { return mhSkin; }
 size CVulkanRenderMesh::NumSubmeshes(void) const { return masSubmeshes.NumElements(); }

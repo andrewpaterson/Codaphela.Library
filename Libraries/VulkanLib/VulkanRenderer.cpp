@@ -27,6 +27,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VulkanShaders.h"
 #include "VulkanRenderer.h"
 #include "VulkanTexture.h"
+#include "VulkanVirtual.h"
 
 
 #define VULKAN_MAX_PHYSICAL_DEVICES	16
@@ -82,6 +83,9 @@ void CVulkanRenderer::Init(void)
 	mhTexturePool = VK_NULL_HANDLE;
 	mhSampler = VK_NULL_HANDLE;
 	memset(&msWhite, 0, sizeof(msWhite));
+	mhVirtualSampler = VK_NULL_HANDLE;
+	ClearVulkanBuffer(&msNoVirtual);
+	mbBC7 = false;
 	maTextures.Init();
 	mhSkinLayout = VK_NULL_HANDLE;
 	mhSkinPool = VK_NULL_HANDLE;
@@ -102,7 +106,7 @@ void CVulkanRenderer::Init(void)
 	miHeight = 0;
 	mszDeviceName.Init();
 
-	mbReady = gcVulkanInstance.Get(&mcVulkan, &mhInstance) && ChooseDevice() && CreateDevice() && CreateCommands() && CreateDescriptors() && CreateTextureDescriptors() && CreateSkinDescriptors() && CreatePipelines();
+	mbReady = gcVulkanInstance.Get(&mcVulkan, &mhInstance) && ChooseDevice() && CreateDevice() && CreateCommands() && CreateDescriptors() && CreateTextureDescriptors() && CreateVirtualDescriptors() && CreateSkinDescriptors() && CreatePipelines();
 
 	PostInit();
 }
@@ -140,6 +144,8 @@ void CVulkanRenderer::Free(void)
 		DestroyTarget();
 		DestroyBuffer(&msFrameData);
 		DestroyTexture(&msWhite);
+		DestroyBuffer(&msNoVirtual);
+		if (mhVirtualSampler)		mcVulkan.vkDestroySampler(mhDevice, mhVirtualSampler, NULL);
 		DestroyBuffer(&msPalette);
 		DestroyBuffer(&msNoSkin);
 		if (mhSkinPool)				mcVulkan.vkDestroyDescriptorPool(mhDevice, mhSkinPool, NULL);
@@ -165,7 +171,9 @@ void CVulkanRenderer::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A discrete GPU before any other, with version 1.3 and a queue that draws.
+// A discrete GPU before any other, with version 1.3, a queue that draws and
+// fragment shaders that write storage buffers (the virtual texture's
+// wanted pages).  Whether it samples BC7.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::ChooseDevice(void)
@@ -173,6 +181,9 @@ bool CVulkanRenderer::ChooseDevice(void)
 	VkPhysicalDevice			ahDevices[VULKAN_MAX_PHYSICAL_DEVICES];
 	VkQueueFamilyProperties		asFamilies[VULKAN_MAX_QUEUE_FAMILIES];
 	VkPhysicalDeviceProperties	sProperties;
+	VkPhysicalDeviceFeatures	sFeatures;
+	VkFormatProperties			sFormat;
+	VkFormatFeatureFlags		uiBC7;
 	uint32						uiNumDevices;
 	uint32						uiNumFamilies;
 	uint32						i;
@@ -190,7 +201,8 @@ bool CVulkanRenderer::ChooseDevice(void)
 	for (i = 0; i < uiNumDevices; i++)
 	{
 		mcVulkan.vkGetPhysicalDeviceProperties(ahDevices[i], &sProperties);
-		if (sProperties.apiVersion < VK_API_VERSION_1_3)
+		mcVulkan.vkGetPhysicalDeviceFeatures(ahDevices[i], &sFeatures);
+		if ((sProperties.apiVersion < VK_API_VERSION_1_3) || !sFeatures.fragmentStoresAndAtomics)
 		{
 			continue;
 		}
@@ -216,6 +228,9 @@ bool CVulkanRenderer::ChooseDevice(void)
 			mszDeviceName.ReInit();
 			mszDeviceName.Append(sProperties.deviceName);
 			muiPaletteAlignment = (uint32)sProperties.limits.minStorageBufferOffsetAlignment;
+			mcVulkan.vkGetPhysicalDeviceFormatProperties(ahDevices[i], VK_FORMAT_BC7_UNORM_BLOCK, &sFormat);
+			uiBC7 = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
+			mbBC7 = sFeatures.textureCompressionBC && ((sFormat.optimalTilingFeatures & uiBC7) == uiBC7);
 		}
 	}
 	if (mhPhysicalDevice == VK_NULL_HANDLE)
@@ -229,7 +244,8 @@ bool CVulkanRenderer::ChooseDevice(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With dynamic rendering, which is in 1.3.
+// With dynamic rendering, which is in 1.3, fragment shaders that write
+// storage buffers, and BC7 if it has it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreateDevice(void)
@@ -237,6 +253,7 @@ bool CVulkanRenderer::CreateDevice(void)
 	VkDeviceQueueCreateInfo				sQueue;
 	VkDeviceCreateInfo					sCreate;
 	VkPhysicalDeviceVulkan13Features	sFeatures13;
+	VkPhysicalDeviceFeatures			sFeatures;
 	float32								fPriority;
 
 	fPriority = 1.0f;
@@ -249,12 +266,16 @@ bool CVulkanRenderer::CreateDevice(void)
 	memset(&sFeatures13, 0, sizeof(sFeatures13));
 	sFeatures13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
 	sFeatures13.dynamicRendering = VK_TRUE;
+	memset(&sFeatures, 0, sizeof(sFeatures));
+	sFeatures.fragmentStoresAndAtomics = VK_TRUE;
+	sFeatures.textureCompressionBC = mbBC7 ? VK_TRUE : VK_FALSE;
 
 	memset(&sCreate, 0, sizeof(sCreate));
 	sCreate.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 	sCreate.pNext = &sFeatures13;
 	sCreate.queueCreateInfoCount = 1;
 	sCreate.pQueueCreateInfos = &sQueue;
+	sCreate.pEnabledFeatures = &sFeatures;
 	if ((mcVulkan.vkCreateDevice(mhPhysicalDevice, &sCreate, NULL, &mhDevice) < 0) || !mcVulkan.LoadDevice(mhDevice))
 	{
 		return false;
@@ -303,40 +324,54 @@ bool CVulkanRenderer::CreateCommands(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The frame's uniforms, one set of them as frames don't overlap.
+// The frame's uniforms, one set of them as frames don't overlap, with the
+// virtual texture's cache images, page table and wanted bitmap.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreateDescriptors(void)
 {
-	VkDescriptorSetLayoutBinding	sBinding;
+	VkDescriptorSetLayoutBinding	asBindings[5];
 	VkDescriptorSetLayoutCreateInfo	sLayout;
-	VkDescriptorPoolSize			sPoolSize;
+	VkDescriptorPoolSize			asPoolSizes[3];
 	VkDescriptorPoolCreateInfo		sPool;
 	VkDescriptorSetAllocateInfo		sAllocate;
 	VkDescriptorBufferInfo			sBufferInfo;
 	VkWriteDescriptorSet			sWrite;
+	uint32							i;
 
-	memset(&sBinding, 0, sizeof(sBinding));
-	sBinding.binding = 0;
-	sBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	sBinding.descriptorCount = 1;
-	sBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+	memset(asBindings, 0, sizeof(asBindings));
+	for (i = 0; i < 5; i++)
+	{
+		asBindings[i].binding = i;
+		asBindings[i].descriptorCount = 1;
+		asBindings[i].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+	}
+	asBindings[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+	asBindings[0].stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+	asBindings[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	asBindings[2].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	asBindings[3].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+	asBindings[4].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
 	memset(&sLayout, 0, sizeof(sLayout));
 	sLayout.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-	sLayout.bindingCount = 1;
-	sLayout.pBindings = &sBinding;
+	sLayout.bindingCount = 5;
+	sLayout.pBindings = asBindings;
 	if (mcVulkan.vkCreateDescriptorSetLayout(mhDevice, &sLayout, NULL, &mhSetLayout) < 0)
 	{
 		return false;
 	}
 
-	sPoolSize.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	sPoolSize.descriptorCount = 1;
+	asPoolSizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+	asPoolSizes[0].descriptorCount = 1;
+	asPoolSizes[1].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	asPoolSizes[1].descriptorCount = 2;
+	asPoolSizes[2].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+	asPoolSizes[2].descriptorCount = 2;
 	memset(&sPool, 0, sizeof(sPool));
 	sPool.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 	sPool.maxSets = 1;
-	sPool.poolSizeCount = 1;
-	sPool.pPoolSizes = &sPoolSize;
+	sPool.poolSizeCount = 3;
+	sPool.pPoolSizes = asPoolSizes;
 	if (mcVulkan.vkCreateDescriptorPool(mhDevice, &sPool, NULL, &mhDescriptorPool) < 0)
 	{
 		return false;
@@ -428,6 +463,134 @@ bool CVulkanRenderer::CreateTextureDescriptors(void)
 	uiWhite = 0xFFFFFFFF;
 	iOne = 1;
 	return CreateTexture(&msWhite, 1, &iOne, &iOne, &uiWhite);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sampler of the virtual texture's cache images: smooth between texels
+// (a page's border holds those past its edge), one level and never
+// repeating.  Then the page table and wanted bitmap the frame's set has
+// with no virtual texture: a header of no pages.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::CreateVirtualDescriptors(void)
+{
+	VkSamplerCreateInfo	sSampler;
+
+	memset(&sSampler, 0, sizeof(sSampler));
+	sSampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+	sSampler.magFilter = VK_FILTER_LINEAR;
+	sSampler.minFilter = VK_FILTER_LINEAR;
+	sSampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+	sSampler.maxLod = 0.0f;
+	sSampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	sSampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	sSampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	if ((mcVulkan.vkCreateSampler(mhDevice, &sSampler, NULL, &mhVirtualSampler) < 0) ||
+		!CreateBuffer(&msNoVirtual, sizeof(SVulkanVirtualHeader) + sizeof(int32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT))
+	{
+		return false;
+	}
+	memset(msNoVirtual.pvMapped, 0, sizeof(SVulkanVirtualHeader) + sizeof(int32));
+	UseVirtual(NULL);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The virtual texture the frame about to begin draws from, NULL (or one
+// not made) for none: its cache images, page table and wanted bitmap into
+// the frame's set.  Not while a frame is being drawn, as the set is bound.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::UseVirtual(CVulkanVirtual* pcVirtual)
+{
+	VkDescriptorImageInfo	asImages[2];
+	VkDescriptorBufferInfo	asBuffers[2];
+	VkWriteDescriptorSet	asWrites[4];
+	bool					bVirtual;
+	uint32					i;
+
+	bVirtual = (pcVirtual != NULL) && pcVirtual->IsMade();
+	for (i = 0; i < 2; i++)
+	{
+		asImages[i].sampler = mhVirtualSampler;
+		asImages[i].imageView = bVirtual ? ((i == 0) ? pcVirtual->GetColours()->hView : pcVirtual->GetNormals()->hView) : msWhite.sImage.hView;
+		asImages[i].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+		asBuffers[i].buffer = bVirtual ? ((i == 0) ? pcVirtual->GetTable()->hBuffer : pcVirtual->GetWanted()->hBuffer) : msNoVirtual.hBuffer;
+		asBuffers[i].offset = 0;
+		asBuffers[i].range = VK_WHOLE_SIZE;
+	}
+	memset(asWrites, 0, sizeof(asWrites));
+	for (i = 0; i < 4; i++)
+	{
+		asWrites[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		asWrites[i].dstSet = mhDescriptorSet;
+		asWrites[i].dstBinding = i + 1;
+		asWrites[i].descriptorCount = 1;
+		if (i < 2)
+		{
+			asWrites[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			asWrites[i].pImageInfo = &asImages[i];
+		}
+		else
+		{
+			asWrites[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+			asWrites[i].pBufferInfo = &asBuffers[i - 2];
+		}
+	}
+	mcVulkan.vkUpdateDescriptorSets(mhDevice, 4, asWrites, 0, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Regions of a buffer copied into images the shaders sample, the same
+// number into each (aasCopies[image][copy]), and waited for.  bFirst for
+// images just made: what's in them is undefined until copied into, and
+// with no copies they're only made ready to be sampled.  Not while a
+// frame is being drawn, as it uses the frame's commands.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::CopyToImages(SVulkanImage** apsImages, uint32 uiNumImages, VkBufferImageCopy** aasCopies, uint32 uiNumCopies, SVulkanBuffer* psSource, bool bFirst)
+{
+	VkCommandBufferBeginInfo	sBegin;
+	VkSubmitInfo				sSubmit;
+	VkImageLayout				eFrom;
+	VkAccessFlags				uiFromAccess;
+	VkPipelineStageFlags		uiFromStage;
+	uint32						i;
+	bool						bResult;
+
+	mcVulkan.vkResetCommandBuffer(mhCommands, 0);
+	memset(&sBegin, 0, sizeof(sBegin));
+	sBegin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+	sBegin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+	mcVulkan.vkBeginCommandBuffer(mhCommands, &sBegin);
+
+	eFrom = bFirst ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	uiFromAccess = bFirst ? 0 : VK_ACCESS_SHADER_READ_BIT;
+	uiFromStage = bFirst ? VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+	for (i = 0; i < uiNumImages; i++)
+	{
+		Barrier(apsImages[i]->hImage, VK_IMAGE_ASPECT_COLOR_BIT, eFrom, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, uiFromAccess, VK_ACCESS_TRANSFER_WRITE_BIT, uiFromStage, VK_PIPELINE_STAGE_TRANSFER_BIT);
+		if (uiNumCopies > 0)
+		{
+			mcVulkan.vkCmdCopyBufferToImage(mhCommands, psSource->hBuffer, apsImages[i]->hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, uiNumCopies, aasCopies[i]);
+		}
+		Barrier(apsImages[i]->hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+	}
+	mcVulkan.vkEndCommandBuffer(mhCommands);
+
+	memset(&sSubmit, 0, sizeof(sSubmit));
+	sSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+	sSubmit.commandBufferCount = 1;
+	sSubmit.pCommandBuffers = &mhCommands;
+	bResult = (mcVulkan.vkQueueSubmit(mhQueue, 1, &sSubmit, mhFence) >= 0) && (mcVulkan.vkWaitForFences(mhDevice, 1, &mhFence, VK_TRUE, UINT64_MAX) >= 0);
+	mcVulkan.vkResetFences(mhDevice, 1, &mhFence);
+	return bResult;
 }
 
 
@@ -1436,9 +1599,9 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 	mcVulkan.vkCmdCopyImageToBuffer(mhCommands, msColour.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, msReadback.hBuffer, 1, &sCopy);
 	memset(&sToHost, 0, sizeof(sToHost));
 	sToHost.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-	sToHost.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	sToHost.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT;  //The pixels, and the virtual texture's pages wanted.
 	sToHost.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
-	mcVulkan.vkCmdPipelineBarrier(mhCommands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &sToHost, 0, NULL, 0, NULL);
+	mcVulkan.vkCmdPipelineBarrier(mhCommands, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &sToHost, 0, NULL, 0, NULL);
 	mcVulkan.vkEndCommandBuffer(mhCommands);
 
 	memset(&sSubmit, 0, sizeof(sSubmit));
@@ -1461,6 +1624,7 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::IsReady(void) const { return mbReady; }
 const char* CVulkanRenderer::GetDeviceName(void) const { return mszDeviceName.Text(); }
+bool CVulkanRenderer::HasBC7(void) const { return mbBC7; }
 const CVulkanFunctions* CVulkanRenderer::GetFunctions(void) const { return &mcVulkan; }
 VkDevice CVulkanRenderer::GetDevice(void) const { return mhDevice; }
 

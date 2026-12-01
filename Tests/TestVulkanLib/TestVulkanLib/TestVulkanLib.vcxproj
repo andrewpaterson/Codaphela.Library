@@ -76,6 +76,7 @@
   <ItemGroup>
     <ClCompile Include="TestVulkanLib.cpp" />
     <ClCompile Include="TestVulkanFrame.cpp" />
+    <ClCompile Include="TestVulkanFrameVirtual.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Log.txt" />

@@ -64,6 +64,13 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	masPalette.Init();
 	maoiMirrorReported.Init();
 	mpParticleDisc = NULL;
+	mpVirtual = NULL;
+	mbVirtualDrawn = false;
+	miVirtualSlots = VULKAN_FRAME_VIRTUAL_SLOTS;
+	miPagesAFrame = VULKAN_FRAME_PAGES_A_FRAME;
+	mbVirtualDecoded = false;
+	muiPagesLoaded = 0;
+	mpcEncoder = NULL;
 
 	PostInit();
 }
@@ -83,6 +90,13 @@ void CVulkanFrame::Class(void)
 	U_Unknown(CArrayFloat4x4, masPalette);
 	U_Unknown(CArrayVulkanOIndex, maoiMirrorReported);
 	M_Pointer(mpParticleDisc);
+	M_Pointer(mpVirtual);
+	U_Bool(mbVirtualDrawn);
+	U_Int32(miVirtualSlots);
+	U_Int32(miPagesAFrame);
+	U_Bool(mbVirtualDecoded);
+	U_Size(muiPagesLoaded);
+	U_Pointer(mpcEncoder);
 }
 
 
@@ -92,6 +106,11 @@ void CVulkanFrame::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CVulkanFrame::Free(void)
 {
+	if (mpcEncoder)
+	{
+		mpcEncoder->Kill();
+		SafeFree(mpcEncoder);
+	}
 	maoiMirrorReported.Kill();
 	masPalette.Kill();
 	masInstances.Kill();
@@ -596,6 +615,7 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 	size					i;
 	size					j;
 	bool					bBound;
+	bool					bVirtual;
 
 	eBumps = pcRenderer->GetBumps();
 	aiOrder.Init();
@@ -607,6 +627,7 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 	{
 		psInstance = masInstances.Get(bFarFirst ? (size)aiOrder.GetValue(i) : i);
 		bBound = false;
+		bVirtual = mbVirtualDrawn && psInstance->pcMesh->IsVirtual();
 		for (j = 0; j < psInstance->pcMesh->NumSubmeshes(); j++)
 		{
 			psSubmesh = psInstance->pcMesh->GetSubmesh(j);
@@ -635,7 +656,8 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 			pcRenderer->UseTexture(psSubmesh->hTexture);
 			pcRenderer->UseBump(psSubmesh->hBump ? psSubmesh->hBump : pcRenderer->GetWhite());
 			psInstance->sDraw.aafNormal[2][3] = 0.0f;
-			if (psSubmesh->hBump && (psInstance->sDraw.aafNormal[1][3] == 0.0f) && (eBumps != REB_None))
+			psInstance->sDraw.afWorld[3] = bVirtual ? 1.0f : 0.0f;
+			if ((psSubmesh->hBump || bVirtual) && (psInstance->sDraw.aafNormal[1][3] == 0.0f) && (eBumps != REB_None))
 			{
 				psInstance->sDraw.aafNormal[2][3] = (eBumps == REB_AllLights) ? 2.0f : 1.0f;
 			}
@@ -703,8 +725,16 @@ bool CVulkanFrame::Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 u
 {
 	Ptr<CVulkanRenderer>	pRenderer;
 
+	bool					bResult;
+
 	pRenderer = mpRenderScene->GetRenderer();
-	if (!pRenderer->IsReady() || !Extract(iWidth, iHeight) || !pRenderer->BeginFrame(iWidth, iHeight, uiBackground, &msData))
+	if (!pRenderer->IsReady() || !Extract(iWidth, iHeight))
+	{
+		return false;
+	}
+	mbVirtualDrawn = PrepareVirtual();
+	pRenderer->UseVirtual(mbVirtualDrawn ? &mpVirtual : NULL);
+	if (!pRenderer->BeginFrame(iWidth, iHeight, uiBackground, &msData))
 	{
 		return false;
 	}
@@ -714,7 +744,137 @@ bool CVulkanFrame::Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 u
 	DrawSubmeshes(&pRenderer, VB_Alpha, true);
 	pRenderer->UseAdditive();
 	DrawSubmeshes(&pRenderer, VB_Additive, false);
-	return pRenderer->EndFrame(puiPixels);
+	bResult = pRenderer->EndFrame(puiPixels);
+	if (bResult && mbVirtualDrawn)
+	{
+		LoadWanted();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The page cache's size, slots (pages) a side, made again when it's next
+// drawn from; the most pages loaded after a frame; and whether pages are
+// copied in decoded even where the device samples BC7 (to compare them).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::SetVirtualCache(int32 iSlots, int32 iPagesAFrame, bool bDecoded)
+{
+	mpVirtual = NULL;
+	miVirtualSlots = iSlots;
+	miPagesAFrame = iPagesAFrame;
+	mbVirtualDecoded = bDecoded;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With a virtual texture laid out, the cache (made the size of it the
+// first time, and again if it's grown), with the last level's page in it,
+// is what virtual meshes are drawn from.  False, drawing none from it, if
+// the scene hasn't one or the cache can't be made.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanFrame::PrepareVirtual(void)
+{
+	Ptr<CVirtualTexture>	pTexture;
+	Ptr<CVulkanRenderer>	pRenderer;
+	int32					iLast;
+
+	pTexture = mpRenderScene->GetScene()->mpVirtualTexture;
+	if (pTexture.IsNull() || (pTexture->miPages <= 0))
+	{
+		return false;
+	}
+	if (mpVirtual.IsNotNull() && (mpVirtual->GetPages() != pTexture->miPages))
+	{
+		mpVirtual = NULL;
+	}
+	if (mpVirtual.IsNull())
+	{
+		pRenderer = mpRenderScene->GetRenderer();
+		mpVirtual = OMalloc<CVulkanVirtual>(pRenderer, pTexture->miPages, miVirtualSlots, mbVirtualDecoded);
+	}
+	if (!mpVirtual->IsMade())
+	{
+		return false;
+	}
+	iLast = mpVirtual->NumLevels() - 1;
+	if (!mpVirtual->HasPage(iLast, 0, 0))
+	{
+		LoadPage(&pTexture, iLast, 0, 0);
+		mpVirtual->Flush();
+	}
+	mpVirtual->BeginFrame();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A page into the cache: read from the database if it was stored, baked
+// if not, and let go once its blocks are waiting to be copied.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY)
+{
+	Ptr<CVirtualPage>	pPage;
+
+	if (mpcEncoder == NULL)
+	{
+		mpcEncoder = NewMalloc<CBC7Encoder>();
+		mpcEncoder->Init();
+	}
+	pPage = pcTexture->GetPage(iLevel, iX, iY, mpcEncoder);
+	mpVirtual->AddPage(iLevel, iX, iY, &pPage);
+	pPage = NULL;
+	muiPagesLoaded++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pages the frame wanted and the cache hasn't, the coarsest first, at
+// most miPagesAFrame, copied into the cache.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanFrame::LoadWanted(void)
+{
+	Ptr<CVirtualTexture>	pTexture;
+	CArrayInt				aiWanted;
+	size					i;
+
+	pTexture = mpRenderScene->GetScene()->mpVirtualTexture;
+	aiWanted.Init();
+	mpVirtual->WantedPages(&aiWanted);
+	for (i = 0; (i + 2 < aiWanted.NumElements()) && ((int32)(i / 3) < miPagesAFrame); i += 3)
+	{
+		LoadPage(&pTexture, aiWanted.GetValue(i), aiWanted.GetValue(i + 1), aiWanted.GetValue(i + 2));
+	}
+	mpVirtual->Flush();
+	aiWanted.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVulkanVirtual> CVulkanFrame::GetVirtual(void) const
+{
+	return mpVirtual;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CVulkanFrame::NumPagesLoaded(void) const
+{
+	return muiPagesLoaded;
 }
 
 

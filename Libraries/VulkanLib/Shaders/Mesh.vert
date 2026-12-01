@@ -21,6 +21,8 @@ layout(location = 3) in vec2	inUV;
 //lights' only, not clamped, and the fragment shader adds the ambient light and the lights far away on its bump's normals;
 //with 2 the fragment shader works out every light, and the vertices' shade is none.  outTurn is what turns a bump's normal
 //into the world at the vertex (its columns): the normal matrix, or a skinned vertex's bones blended; outWorld is where it is.
+//A submesh drawn from the virtual texture has a 1 in mWorld[0].w (the world matrix's x.w, 0 in an affine matrix): it's put
+//back to 0 here, and Mesh.frag reads it.
 layout(push_constant) uniform SDraw
 {
 	mat4	mWorld;
@@ -161,6 +163,7 @@ void main()
 	vec3	vNormal;
 	vec3	vShade;
 	mat3	mTurn;
+	mat4	mWorld;
 	int		i;
 
 	if (sDraw.avNormal[0].w > 0.5)
@@ -169,7 +172,9 @@ void main()
 	}
 	else
 	{
-		vWorld = sDraw.mWorld * vec4(inPosition, 1.0);
+		mWorld = sDraw.mWorld;
+		mWorld[0].w = 0.0;
+		vWorld = mWorld * vec4(inPosition, 1.0);
 		mTurn = mat3(sDraw.avNormal[0].xyz, sDraw.avNormal[1].xyz, sDraw.avNormal[2].xyz);
 		vNormal = mTurn * inNormal;
 	}

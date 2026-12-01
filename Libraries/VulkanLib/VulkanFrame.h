@@ -28,6 +28,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Material.h"
 #include "RenderLib/RenderScene.h"
 #include "VulkanRenderMesh.h"
+#include "VulkanVirtual.h"
 
 
 //A mesh somewhere: what its draws push, and whether it's mirrored.  A skinned one's skin, and where its palette is in the frame's.
@@ -46,6 +47,10 @@ typedef CArrayTemplate<SVulkanFrameInstance>	CArrayVulkanFrameInstance;
 typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 
 
+#define VULKAN_FRAME_VIRTUAL_SLOTS		32  //As CRasterFrame's.
+#define VULKAN_FRAME_PAGES_A_FRAME		16
+
+
 //A frame of a scene as the Vulkan renderer draws it, made by Extract from a CRenderScene whose renderer is a CVulkanRenderer,
 //after Extract updates the render scene, and drawn offscreen by Draw into pixels (0xAARRGGBB, a row of the width after another).
 //
@@ -60,6 +65,13 @@ typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 //The lights are the scene's, as CRasterFrame has them, in the scene's units: ambient lights add up, a directional light is
 //towards its connection's +z, and omni and spot lights are point lights, a spot's cone not being used yet.  A light's amount is
 //its strength of the most a shade can be.  A scene with no lights has the light the rasteriser has always had.
+//
+//A scene with a virtual texture laid out (CScene::mpVirtualTexture, SupportLibPlan.txt D5) is drawn from a page cache the
+//frame keeps (CVulkanVirtual, miVirtualSlots pages a side, VULKAN_FRAME_VIRTUAL_SLOTS unless SetVirtualCache says: 4,096
+//texels), as CRasterFrame draws it: the cache starts with the last level's page, the fragment shader marks the pages it
+//wants as it draws, and after each frame those the cache hasn't are loaded, the coarsest first, at most miPagesAFrame of them
+//(GetPage: read from the database if stored, else baked), each let go once its blocks are copied.  The frame waits for them:
+//baking in the background is D6's.
 class CVulkanFrame : public CObject
 {
 CONSTRUCTABLE(CVulkanFrame);
@@ -73,6 +85,13 @@ protected:
 	CArrayFloat4x4				masPalette;			//The skinned mesh being posed's matrices.
 	CArrayVulkanOIndex			maoiMirrorReported;	//The instance meshes a bone mirroring has been logged for.
 	Ptr<CMaterial>				mpParticleDisc;		//What particles with no material of their own are drawn with, made when first needed.
+	Ptr<CVulkanVirtual>			mpVirtual;			//The scene's virtual texture's page cache, made when first drawn from.
+	bool						mbVirtualDrawn;		//This frame draws from it.
+	int32						miVirtualSlots;		//The cache's slots a side (pages).
+	int32						miPagesAFrame;		//The most pages loaded after a frame.
+	bool						mbVirtualDecoded;	//Pages are copied in decoded even where the device samples BC7.
+	size						muiPagesLoaded;		//Since Init.
+	CBC7Encoder*				mpcEncoder;			//For pages baked: made when first needed.
 
 public:
 	void	Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera);
@@ -81,6 +100,10 @@ public:
 
 	bool	Extract(int32 iWidth, int32 iHeight);
 	bool	Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 uiBackground);
+	void	SetVirtualCache(int32 iSlots, int32 iPagesAFrame, bool bDecoded = false);
+
+	Ptr<CVulkanVirtual>	GetVirtual(void) const;  //NULL until a scene with a virtual texture is drawn.
+	size				NumPagesLoaded(void) const;
 
 	size				NumInstances(void) const;
 	Ptr<CRenderScene>	GetRenderScene(void) const;
@@ -94,6 +117,9 @@ protected:
 	void	ExtractLights(void);
 	void	DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlend, bool bFarFirst);
 	void	SortFarFirst(CArrayInt* paiOrder);
+	bool	PrepareVirtual(void);
+	void	LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, int32 iY);
+	void	LoadWanted(void);
 };
 
 

@@ -48,7 +48,9 @@ typedef CArrayTemplate<SVulkanSubmesh>	CArrayVulkanSubmesh;
 //its submeshes.  A mesh with no vertex colours has white ones, and its submeshes' colours are its materials'.  One with vertex
 //colours draws them, its submeshes white.  A submesh is textured with its material's diffuse image, and white with none.  A
 //submesh whose material has a bump image (normals in the mesh's space, as a bake makes them) is lit per pixel by it, a skinned
-//one's turned by its vertices' bones, as the renderer's bumps (CRenderer::SetBumps) say.  A mesh
+//one's turned by its vertices' bones, as the renderer's bumps (CRenderer::SetBumps) say.  A mesh in its scene's virtual
+//texture (CCookedMesh::mbVirtual, with UVs) has no textures of its own: a frame drawing from the virtual texture textures and
+//bumps it all over from that (CVulkanFrame), and one that isn't draws it white.  A mesh
 //with no UVs has them all 0.  A skinned mesh has its skin in storage buffers too, with the set that gives them to the shaders, and
 //is drawn where its instance's palette poses it (see CVulkanFrame).  Its buffers are destroyed when it's freed, as nothing is in flight between frames (see
 //CVulkanRenderer).
@@ -72,6 +74,7 @@ protected:
 	CArrayVulkanSubmesh	masSubmeshes;
 	CArrayVulkanTexture	mapTextures;  //Those its submeshes are drawn with, which it holds.
 	SFloat32Vec3		msMiddle;  //Of its bounds, where it's put.
+	bool				mbVirtual;
 	bool				mbMade;
 
 public:
@@ -81,6 +84,7 @@ public:
 
 	bool			IsDrawable(void) const;
 	bool			IsSkinned(void) const;
+	bool			IsVirtual(void) const;
 	uint32			NumMatrices(void) const;
 	VkDescriptorSet	GetSkin(void) const;
 	void			Bind(void);

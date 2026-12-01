@@ -39,6 +39,8 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 	F(vkGetPhysicalDeviceProperties) \
 	F(vkGetPhysicalDeviceQueueFamilyProperties) \
 	F(vkGetPhysicalDeviceMemoryProperties) \
+	F(vkGetPhysicalDeviceFeatures) \
+	F(vkGetPhysicalDeviceFormatProperties) \
 	F(vkCreateDevice) \
 	F(vkGetDeviceProcAddr)
 

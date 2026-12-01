@@ -296,9 +296,24 @@ logs what it reports.
   what turns a normal into the world (a skinned vertex's bones blended), and the fragment shader adds the ambient light,
   the lights far away and, with REB_AllLights, every point and spot light on the bump's normal turned by it
   ([`VulkanLib/Shaders/Mesh.frag`], descriptor set 3).  Other textures wait.
+- A scene's virtual texture is drawn from a page cache the frame keeps ([`CVulkanVirtual`], SupportLibPlan.txt D5),
+  the GPU's copy of the rasteriser's [`CRasterVirtual`] with the same bookkeeping, so after every frame the two hold
+  the same pages: two cache images, colours and normals, 32 pages a side unless [`CVulkanFrame::SetVirtualCache`]
+  says; a page table in a storage buffer (each page's slot or -1, the levels finest first); and a bitmap of the pages
+  wanted.  A page's BC7 blocks are copied in as they are where the device samples BC7 (the GTX 1050 Ti does), else
+  decoded ([`CVirtualPage::GetTexels`]) into B8G8R8A8; both draw the same pixels.  The fragment shader takes a virtual
+  submesh's level of detail from its UVs' derivatives (the texels a pixel covers, as the rasteriser measures it), looks
+  its page up there and in coarser levels until the cache has one, samples it bilinearly within its border, and its
+  normals for the bumps.  It marks the page it wanted with an atomicOr as it draws, the same information a separate
+  feedback draw would give without a second pass (so a device needs fragmentStoresAndAtomics); after the frame the
+  bitmap is read and the pages missing loaded, the coarsest first, 16 a frame, as [`CRasterFrame`] does.  The flag
+  is the world matrix's x.w, which an affine matrix has 0 in, so the push constants stay 128 bytes.
 
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
-texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).
+texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).  TestVulkanFrameVirtual draws TestRasterFrameVirtual's plane by both, two pages a frame: the same pages after every
+frame, the same pixels covered from the first frame, the last frames within a mean of 0.33 unlit and 1.23 bumped of 255
+(the rasteriser blending texels too), and with a cache of four pages while the camera moves, 97 pages loaded by each
+(2026-12-02).
 
 ### Viewing a scene
 

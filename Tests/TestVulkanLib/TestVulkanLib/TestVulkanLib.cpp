@@ -11,6 +11,7 @@
 
 
 void TestVulkanFrame(void);
+void TestVulkanFrameVirtual(void);
 
 
 int __cdecl main(void)
@@ -25,6 +26,7 @@ int __cdecl main(void)
 	MemoryInit();
 
 	TestVulkanFrame();
+	TestVulkanFrameVirtual();
 
 	MemoryKill();
 	TypeConverterKill();

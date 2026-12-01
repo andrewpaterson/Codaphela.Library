@@ -25,6 +25,7 @@
     <ClCompile Include="VulkanRenderFactory.cpp" />
     <ClCompile Include="VulkanRenderMesh.cpp" />
     <ClCompile Include="VulkanTexture.cpp" />
+    <ClCompile Include="VulkanVirtual.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="VulkanFrame.h" />
@@ -34,6 +35,7 @@
     <ClInclude Include="VulkanRenderMesh.h" />
     <ClInclude Include="VulkanShaders.h" />
     <ClInclude Include="VulkanTexture.h" />
+    <ClInclude Include="VulkanVirtual.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\Mesh.vert" />
