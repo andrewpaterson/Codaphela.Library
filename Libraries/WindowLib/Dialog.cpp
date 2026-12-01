@@ -222,6 +222,24 @@ Ptr<CTextField> CDialog::AddTextField(const char* szLabel, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty text field in the dialog's look, ten columns wide but
+// stretching, centred in its row's height: for a body the dialog's owner
+// lays out itself (a list's editors), not one of the form's rows.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CTextField> CDialog::CreateField(void)
+{
+	Ptr<CTextField>	pField;
+
+	pField = OMalloc<CTextField>(GetWindow(), GetLook()->pcTheme, "");
+	pField->SetColumns(10);
+	pField->SetAlignment(CSH_Stretch, CSV_Center);
+	return pField;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A check box is its own label, it sits in the editor's column.
 //
 //////////////////////////////////////////////////////////////////////////

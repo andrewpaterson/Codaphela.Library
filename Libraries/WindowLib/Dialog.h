@@ -100,6 +100,7 @@ public:
 	bool				Load(CObjectReader* pcFile) override;
 
 	Ptr<CTextField>		AddTextField(const char* szLabel, const char* szText);
+	Ptr<CTextField>		CreateField(void);
 	Ptr<CCheckBox>		AddCheckBox(const char* szLabel, bool bTicked);
 	Ptr<CComboBox>		AddComboBox(const char* szLabel, const char** aszItems, size iNumItems, int iSelected);
 	void				AddEditor(const char* szLabel, Ptr<CComponent> pEditor);
