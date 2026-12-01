@@ -66,6 +66,7 @@ struct SRasterScreenVertex
 //off triangles, see Project).
 //
 //FitOrbit is for a view that spins by itself: a box turns around its middle with SetOrbit's yaw and stays on the screen.
+//A mesh is y up (SupportLib's Mesh.h), so SetOrbit's yaw turns it around its Y and its pitch tilts it around the screen's X.
 //
 //SetView puts the camera somewhere: what turns the mesh onto the screen's axes, the point it turns around, and how far the eye is
 //from it.  The Get functions read it back.  NumChanges goes up whenever what it shows changes, so that what set it can tell the

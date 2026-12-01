@@ -34,6 +34,8 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MeshSmoothing.h"
 
 
+//A mesh is right handed with y up and -z forward, as a scene file is (SceneFileGeneral.h).  Readers of other conventions
+//turn what they read to it (the VRML reader turns KiCad's z up).
 //Design page: Docs/libraries/supportlib/scenes.md
 class CMesh : public CObject
 {

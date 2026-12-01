@@ -311,6 +311,9 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 16. Positions are set (to a place) or moved (by an offset), by functions of each name; removing a corner removes the
     faces that use it and leaves the hole; [`CMeshEditor::Scale`] stays an edit of the editor's own mesh
     (the user, 2026-12-01, SupportLibPlan.txt questions 1 to 3).
+17. Every mesh is right handed with y up and -z forward, as a scene file is: readers of other conventions turn what
+    they read (the VRML reader turns KiCad's z up), and [`CRasterCamera::SetOrbit`] yaws about y (the user,
+    2026-12-01, SupportLibPlan.txt question 15).
 
 ## Not done
 
@@ -322,8 +325,6 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 - Particles have no cook or draw on either renderer: they are kept on the scene so nothing in a file is lost.
 - Creating and removing an attached light: whatever creates a character must create its lantern too, and something
   must remove it with the character, or it stays lit where the hand was.
-- Coordinates: a scene file is right handed with y up but the KiCad boards look z up, so [`CMesh`] has no one
-  convention.  Set one, and importers convert to it.
 - Threads: cooking on [`CJobs`] with draws skipping what isn't ready.  Giving a cooked mesh or render mesh made
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.

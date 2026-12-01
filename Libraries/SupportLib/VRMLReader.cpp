@@ -965,7 +965,7 @@ bool CVRMLReader::AddChild(int iParent, int iChild, int64 iNumCorners, int64 iNu
 //////////////////////////////////////////////////////////////////////////
 void CVRMLReader::BuildMesh(void)
 {
-	SFloat4x4	sIdentity;
+	SFloat4x4	sTurn;
 	size		i;
 	size		uiNumElements;
 
@@ -983,9 +983,13 @@ void CVRMLReader::BuildMesh(void)
 	miNumFaces = (int)masTransforms.Get(0)->iNumFaces;
 	miNextNormal = miNumFaces;
 
-	sIdentity.Identity();
-	AddFaces(0, &sIdentity);
-	AddNormals(0, &sIdentity);
+	//KiCad's exports are z up (the board flat in x and y); a mesh is y up (Mesh.h), so (x, y, z) becomes (x, z, -y): a
+	//quarter turn about x, which keeps the faces' winding.
+	sTurn.Identity();
+	sTurn.y.Init(0.0f, 0.0f, -1.0f, 0.0f);
+	sTurn.z.Init(0.0f, 1.0f, 0.0f, 0.0f);
+	AddFaces(0, &sTurn);
+	AddNormals(0, &sTurn);
 }
 
 

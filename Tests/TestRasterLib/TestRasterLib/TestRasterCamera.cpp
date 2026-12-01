@@ -78,10 +78,12 @@ void TestRasterCameraOrthographic(void)
 	AssertTrue(sNear.iDepth > sFar.iDepth);
 	AssertTrue(sFar.iDepth > 0);
 
-	//A quarter turn takes x to y.
+	//A quarter turn around y, which is up, takes z to x and x into the screen.
 	cCamera.SetOrbit(TEST_HALF_PI, 0.0f);
 	cCamera.Prepare(200, 100);
-	AssertProject(1600, 800 - 480, &cCamera, RASTER_MESH_HALF_EXTENT, 0, 0);
+	AssertProject(1600 + 480, 800, &cCamera, 0, 0, RASTER_MESH_HALF_EXTENT);
+	AssertProject(1600, 800, &cCamera, RASTER_MESH_HALF_EXTENT, 0, 0);
+	AssertProject(1600, 800 - 480, &cCamera, 0, RASTER_MESH_HALF_EXTENT, 0);
 
 	//A quarter tilt takes y out of the screen and z down it.
 	cCamera.SetOrbit(0.0f, TEST_HALF_PI);
@@ -158,12 +160,12 @@ void TestRasterCameraViewToMesh(void)
 	cCamera.SetOrbit(TEST_HALF_PI, 0.0f);
 	cCamera.Prepare(100, 100);
 
-	//The mesh's x axis is the screen's y, so the screen's y comes back as the mesh's x.
-	sView.Init(SRasterUnit::FromRaw(0), SRasterUnit::FromRaw(16384), SRasterUnit::FromRaw(0));
+	//The mesh's z axis is the screen's x, so the screen's x comes back as the mesh's z.
+	sView.Init(SRasterUnit::FromRaw(16384), SRasterUnit::FromRaw(0), SRasterUnit::FromRaw(0));
 	cCamera.ViewToMesh(&sMesh, &sView);
-	AssertInt(16384, sMesh.x.miRaw);
-	AssertTrue((sMesh.y.miRaw >= -1) && (sMesh.y.miRaw <= 1));
-	AssertInt(0, sMesh.z.miRaw);
+	AssertInt(16384, sMesh.z.miRaw);
+	AssertTrue((sMesh.x.miRaw >= -1) && (sMesh.x.miRaw <= 1));
+	AssertInt(0, sMesh.y.miRaw);
 }
 
 

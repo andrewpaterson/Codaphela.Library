@@ -12,13 +12,15 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// x, y and z are in the file's axes, KiCad's z up.  The mesh is y up, so
+// the reader has turned them: (x, y, z) is (x, z, -y) in the mesh.
 //
 //////////////////////////////////////////////////////////////////////////
 void AssertVRMLVec3(float32 x, float32 y, float32 z, SFloat32Vec3* psActual)
 {
 	AssertFloat(x, psActual->x, 3);
-	AssertFloat(y, psActual->y, 3);
-	AssertFloat(z, psActual->z, 3);
+	AssertFloat(z, psActual->y, 3);
+	AssertFloat(-y, psActual->z, 3);
 }
 
 

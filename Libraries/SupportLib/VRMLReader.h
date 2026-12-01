@@ -72,6 +72,7 @@ bool LoadVRML(Ptr<CMesh> pMesh, const char* szFilename);
 
 
 //Reads the VRML 2.0 that KiCad exports: Transform, Shape, Appearance, Material, IndexedFaceSet, Coordinate and Normal.
+//KiCad's are z up, the board flat in x and y; the mesh is turned to y up, as every mesh is: (x, y, z) becomes (x, z, -y).
 //The whole file is read before the mesh is built because CMeshNormals::AddFace inserts each face's normal in front of
 //the corner normals, and adding every corner normal after the last face means that nothing has to move.
 class CVRMLReader

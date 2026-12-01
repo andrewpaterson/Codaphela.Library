@@ -92,8 +92,10 @@ void CRasterCamera::SetProjection(ERasterProjection eProjection)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Replaces the rotation: turned around the mesh's Z then tilted around the
-// screen's X.
+// Replaces the rotation: turned around the mesh's Y, which is up, then
+// tilted around the screen's X.  At 0 and 0 the eye looks along the mesh's
+// -Z with its Y up the screen; a pitch of a quarter turn looks straight
+// down.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasterCamera::SetOrbit(float32 fYaw, float32 fPitch)
@@ -101,7 +103,7 @@ void CRasterCamera::SetOrbit(float32 fYaw, float32 fPitch)
 	SFloat4x4	sYaw;
 	SFloat4x4	sPitch;
 
-	Float4x4RotationZ(&sYaw, fYaw);
+	Float4x4RotationY(&sYaw, fYaw);
 	Float4x4RotationX(&sPitch, fPitch);
 	Float4x4Multiply(&msRotation, &sYaw, &sPitch);
 	Changed();
