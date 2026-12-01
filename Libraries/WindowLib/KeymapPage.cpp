@@ -890,6 +890,22 @@ void CKeymapPage::AddEditedKeys(size uiRow, const char* szEdit)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What follows szPrefix in a scripted edit, NULL if the edit doesn't
+// start with it (the IDE's FindIDEStepArgument, which WindowLib can't
+// reach).
+//
+//////////////////////////////////////////////////////////////////////////
+static const char* FindKeymapStepArgument(const char* szStep, const char* szPrefix)
+{
+	size	uiLength;
+
+	uiLength = strlen(szPrefix);
+	return (strncmp(szStep, szPrefix, uiLength) == 0) ? &szStep[uiLength] : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // For checking, what a user would do on the page, separated by semicolons:
 // select:<command's name>, add:<keys> or add:<context>:<keys>,
 // capture:<keys>, which goes through
@@ -904,6 +920,7 @@ void CKeymapPage::ApplyEdits(const char* szEdits)
 	size		i;
 	size		j;
 	char*		sz;
+	const char*	szArgument;
 	int32		iRow;
 
 	aszEdits.Init();
@@ -913,24 +930,24 @@ void CKeymapPage::ApplyEdits(const char* szEdits)
 	{
 		sz = aszEdits.GetText(i);
 		iRow = GetSelectedRow();
-		if (strncmp(sz, "select:", 7) == 0)
+		if ((szArgument = FindKeymapStepArgument(sz, "select:")) != NULL)
 		{
 			for (j = 0; j < masRows.NumElements(); j++)
 			{
-				if (StringCompare(masRows.Get(j)->pcCommand->GetName(), &sz[7]) == 0)
+				if (StringCompare(masRows.Get(j)->pcCommand->GetName(), szArgument) == 0)
 				{
 					SelectRow(j);
 				}
 			}
 		}
-		else if ((strncmp(sz, "add:", 4) == 0) && (iRow >= 0))
+		else if (((szArgument = FindKeymapStepArgument(sz, "add:")) != NULL) && (iRow >= 0))
 		{
-			AddEditedKeys((size)iRow, &sz[4]);
+			AddEditedKeys((size)iRow, szArgument);
 			printf("Keymap: %s\n", mpStatus->GetText());
 		}
-		else if (strncmp(sz, "capture:", 8) == 0)
+		else if ((szArgument = FindKeymapStepArgument(sz, "capture:")) != NULL)
 		{
-			mszScriptedKeys.Set(&sz[8]);
+			mszScriptedKeys.Set(szArgument);
 			if (mpcWatcher != NULL)
 			{
 				mpcWatcher->ShowCaptureWhenDrawn(this);
@@ -948,9 +965,9 @@ void CKeymapPage::ApplyEdits(const char* szEdits)
 		{
 			ResetAllKeys();
 		}
-		else if (strncmp(sz, "filter:", 7) == 0)
+		else if ((szArgument = FindKeymapStepArgument(sz, "filter:")) != NULL)
 		{
-			mpFilter->SetText(&sz[7]);
+			mpFilter->SetText(szArgument);
 			ShowList();
 		}
 		else if (strcmp(sz, "show") == 0)
