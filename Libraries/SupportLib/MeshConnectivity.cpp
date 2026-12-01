@@ -126,6 +126,69 @@ void CMeshConnectivity::Clear(void)
 
 
 //////////////////////////////////////////////////////////////////////////
+//
+// Made again from the faces kept (those paiNewFace doesn't map to -1, or
+// every face if it's NULL), in their order and with their names, and with
+// one corner fewer if iRemovedCorner isn't -1: the corners after it move
+// down one.  No kept face may use iRemovedCorner.  What touches what is
+// generated again when asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshConnectivity::Rebuild(CArrayLargeInt* paiNewFace, int iRemovedCorner)
+{
+	CArrayLargeInt	aiCorners;
+	CArrayLargeInt	aiNames;
+	CMeshFace*		pcFace;
+	lsize			uiNumFaces;
+	lsize			uiNumCorners;
+	lsize			i;
+	int				k;
+	int				iCorner;
+
+	aiCorners.Init();
+	aiNames.Init();
+	uiNumFaces = mcFaces.NumElements();
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		if ((paiNewFace == NULL) || (paiNewFace->GetValue(i) >= 0))
+		{
+			pcFace = mcFaces.Get(i);
+			for (k = 0; k < NUM_FACE_CORNERS; k++)
+			{
+				iCorner = pcFace->maiCorner[k];
+				if ((iRemovedCorner >= 0) && (iCorner > iRemovedCorner))
+				{
+					iCorner--;
+				}
+				aiCorners.Add(iCorner);
+			}
+			aiNames.Add(pcFace->miName);
+		}
+	}
+
+	uiNumCorners = muiNumCorners;
+	if (iRemovedCorner >= 0)
+	{
+		uiNumCorners--;
+	}
+
+	Clear();
+	for (i = 0; i < uiNumCorners; i++)
+	{
+		AddCorner();
+	}
+	for (i = 0; i < aiNames.NumElements(); i++)
+	{
+		AddFace(aiCorners.GetValue(i * NUM_FACE_CORNERS), aiCorners.GetValue(i * NUM_FACE_CORNERS + 1), aiCorners.GetValue(i * NUM_FACE_CORNERS + 2));
+		mcFaces.Get(i)->miName = aiNames.GetValue(i);
+	}
+
+	aiNames.Kill();
+	aiCorners.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 //																				//
 //																				//
 //////////////////////////////////////////////////////////////////////////

@@ -54,6 +54,7 @@ void TestMeshUVCoords(void);
 void TestMeshMaterials(void);
 void TestMeshFaceReturn(void);
 void TestMeshPolygons(void);
+void TestMeshEdit(void);
 void TestMeshShapes(void);
 void TestQuickHull(void);
 void TestShape(void);
@@ -159,6 +160,7 @@ int __cdecl main(void)
 	TestMeshMaterials();
 	TestMeshFaceReturn();
 	TestMeshPolygons();
+	TestMeshEdit();
 	TestMeshShapes();
 	TestQuickHull();
 	TestShape();

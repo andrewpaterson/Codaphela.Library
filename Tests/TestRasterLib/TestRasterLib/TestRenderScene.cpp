@@ -120,10 +120,12 @@ void TestRenderSceneReplace(void)
 
 	pOld = pNew;
 	sPosition.Init(2, 0, 0);
-	pEditor->MovePosition(1, &sPosition);
+	pEditor->SetPosition(1, &sPosition);
 	pRenderScene->Update();
 	pNew = pRenderScene->GetMesh(pEditor);
 	AssertFalse(pNew == pOld);
+	AssertInt(200, pNew->GetRasterMesh()->msMax.x);
+	AssertInt(100, pOld->GetRasterMesh()->msMax.x);
 
 	pOld = pNew;
 	pEditor->mcModifiers.Touch();

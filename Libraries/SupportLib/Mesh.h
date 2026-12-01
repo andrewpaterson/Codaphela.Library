@@ -20,6 +20,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayBit.h"
 #include "StandardLib/Object.h"
 #include "MeshFaceReturn.h"
 #include "MeshPositions.h"
@@ -90,13 +91,21 @@ public:
 	CMFRet			AddQuad(int iCorner1, int iCorner2, int iCorner3, int iCorner4);  //Cut 2 to 4, or 1 to 3 where it's concave or that folds less.
 	CMFRet			AddPolygon(CArrayInt* paiCorners);  //More than 4 corners are cut by CutMeshPolygon, and overflow what's returned.
 
-	void			RemoveFace(int iFace);
-	void			RemoveFaces(CArrayInt* paiFaces);
+	//Removing faces keeps every detail in step: the faces after one move down.  paiNewFace, if given, gets each old face's new
+	//index, or -1 for one removed.  A polygon left in pieces is split into polygons of the same name.
+	void			RemoveFace(int iFace, CArrayLargeInt* paiNewFace = NULL);
+	void			RemoveFaces(CArrayInt* paiFaces, CArrayLargeInt* paiNewFace = NULL);
 
-	void			RemoveCorner(int iCorner);
+	//Removes every face using the corner, leaving the hole, then the corner: the corners after it move down one.
+	void			RemoveCorner(int iCorner, CArrayLargeInt* paiNewFace = NULL);
 
-	void			MovePosition(int iPosition, SFloat32Vec3* psPosition);
-	void			MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition);
+	//Set puts positions at a place, Move moves them by an offset.  SetPositions puts the first listed position at psPosition
+	//and moves the others as far, so they keep their shape.  A position listed twice moves once.  The flat normals of the
+	//faces they touch are made again, and with smoothing groups in use the corner normals too.
+	void			SetPosition(int iPosition, SFloat32Vec3* psPosition);
+	void			SetPositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition);
+	void			MovePosition(int iPosition, SFloat32Vec3* psOffset);
+	void			MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psOffset);
 	void			Scale(float32 fScale);  //Every position, by more than 0.  Normals don't change, and neither do a skin's matrices yet.
 
 	void			AddUV(float32 u, float32 v, size iLayer = 0);
@@ -108,6 +117,8 @@ public:
 
 protected:
 	void	PrivateInit(void);
+	void	RemoveFacesAndCorner(CArrayLargeInt* paiNewFace, int iRemovedCorner);
+	void	PositionsMoved(CArrayBit* pabMoved);
 };
 
 

@@ -77,8 +77,10 @@ public:
 	CMeshPolygon*	Add(int iName);
 	CMeshPolygon*	GrowToNumPolygons(int iNumPolygons, int iName);
 	int				GetFirstFaceNotInPolygon(CMeshConnectivity* pcConn, int iStartFaceIndex);
-	bool			PrivateIsPolygonContiguous(CMeshConnectivity* pcConn, CMeshPolygon* psPolygon, int* aiStack, int* aiTouched);
+	int				FindPieces(CMeshConnectivity* pcConn, int iPolygon, CArrayInt* paiPieces);
 	bool			IsPolygonContiguous(CMeshConnectivity* pcConn, int iPolygon);
+	void			RemoveFaces(CArrayLargeInt* paiNewFace);
+	void			SplitPieces(CMeshConnectivity* pcConn);
 	CMeshPolygon*	GetPolygonForFace(int iFaceNum);
 	void			GeneratePolygonsFromEdgeSelection(CMeshConnectivity* pcConn, CMeshEdgeVisibility* pcEdges);
 	void			GeneratePolygonFromEdgeSelection(CMeshConnectivity* pcConn, int iFaceIndex, CMeshEdgeVisibility* pcEdges);

@@ -3,6 +3,34 @@
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshEditor.h"
 #include "SupportLib/MeshModifierStack.h"
+#include "BaseLib/FileUtil.h"
+#include "StandardLib/ExternalObjectDeserialiser.h"
+#include "StandardLib/ExternalObjectSerialiser.h"
+#include "StandardLib/ChunkFileObjectWriter.h"
+#include "StandardLib/ChunkFileSystemObjectReader.h"
+#include "SupportLib/Image.h"
+#include "SupportLib/Material.h"
+#include "SupportLib/MeshBake.h"
+#include "SupportLib/MeshConeEditor.h"
+#include "SupportLib/MeshCornerMerge.h"
+#include "SupportLib/MeshCylinderEditor.h"
+#include "SupportLib/MeshDiscEditor.h"
+#include "SupportLib/MeshEdgeCollapse.h"
+#include "SupportLib/MeshFixReversed.h"
+#include "SupportLib/MeshFlatFaces.h"
+#include "SupportLib/MeshGeosphereEditor.h"
+#include "SupportLib/MeshMergeNormals.h"
+#include "SupportLib/MeshPlaneEditor.h"
+#include "SupportLib/MeshRemoveDegenerate.h"
+#include "SupportLib/MeshRingEditor.h"
+#include "SupportLib/MeshSmoothFaces.h"
+#include "SupportLib/MeshSmoothGroups.h"
+#include "SupportLib/MeshTorusEditor.h"
+#include "SupportLib/MeshTubeEditor.h"
+#include "SupportLib/MeshUnwrap.h"
+#include "SupportLib/MeshWeldCorners.h"
+#include "SupportLib/SolidChecker.h"
+#include "SupportLib/MeshBoxEditor.h"
 #include "SupportLib/MeshSphereEditor.h"
 #include "TestLib/Assert.h"
 
@@ -246,8 +274,7 @@ void TestMeshEditorOutputIsMesh(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The counters say what changed, and the output is made again when one
-// has.  CMesh::MovePosition does nothing yet, so only that the output is
-// made again is looked at.
+// has.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshEditorOutputChanges(void)
@@ -272,10 +299,11 @@ void TestMeshEditorOutputChanges(void)
 	uiStructure = pEditor->NumStructureChanges();
 	uiShape = pEditor->NumShapeChanges();
 	sPosition.Init(5, 0, 0);
-	pEditor->MovePosition(0, &sPosition);
+	pEditor->SetPosition(0, &sPosition);
 	AssertSize(uiStructure, pEditor->NumStructureChanges());
 	AssertSize(uiShape + 1, pEditor->NumShapeChanges());
-	pEditor->GetOutput();
+	AssertFloat(5, pEditor->mpMesh->GetPosition(0)->x, 3);
+	AssertFloat(6, pEditor->GetOutput()->GetPosition(0)->x, 3);
 	AssertInt(2, pAdd->miCalls);
 
 	pEditor->AddCorner(1, 1, 1);
@@ -290,7 +318,7 @@ void TestMeshEditorOutputChanges(void)
 	pEditor->ClearOutput();
 	pOutput = NULL;
 	AssertSize(1, CountMeshMemoryObjects("CMesh"));
-	AssertFloat(4, pEditor->GetOutput()->GetPosition(0)->x, 3);
+	AssertFloat(6, pEditor->GetOutput()->GetPosition(0)->x, 3);
 	AssertInt(4, pAdd->miCalls);
 }
 
@@ -429,6 +457,265 @@ void TestMeshEditorScale(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Scale is an edit of the editor's own mesh, the start of the stack.  A
+// box modifier after it adds its box to the scaled mesh at its own size.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEditorScaleBeforeSource(void)
+{
+	Ptr<CMeshEditor>		pEditor;
+	Ptr<CMesh>				pOutput;
+	SFloat32Vec3			sXDirection;
+	SFloat32Vec3			sYDirection;
+	SFloat32Vec3			sZDirection;
+	SFloat32Vec3			sStart;
+	SFloat32Vec3*			psPosition;
+	int						i;
+
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddCorner(1, 0, 0);
+	pEditor->AddCorner(0, 1, 0);
+	pEditor->AddCorner(0, 0, 1);
+	pEditor->AddFace(0, 1, 2);
+
+	sXDirection.Init(1, 0, 0);
+	sYDirection.Init(0, 1, 0);
+	sZDirection.Init(0, 0, 1);
+	sStart.Init(0, 0, 0);
+	pEditor->AddModifier<CMeshBoxEditor>(&sXDirection, &sYDirection, &sZDirection, &sStart, 1, 1, 1);
+
+	pEditor->Scale(10.0f);
+	pOutput = pEditor->GetOutput();
+	AssertInt(3 + 8, pOutput->NumCorners());
+	AssertFloat(10, pOutput->GetPosition(0)->x, 3);
+	AssertFloat(10, pOutput->GetPosition(1)->y, 3);
+	AssertFloat(10, pOutput->GetPosition(2)->z, 3);
+	for (i = 3; i < pOutput->NumCorners(); i++)
+	{
+		psPosition = pOutput->GetPosition(i);
+		AssertTrue((psPosition->x >= 0.0f) && (psPosition->x <= 1.0f));
+		AssertTrue((psPosition->y >= 0.0f) && (psPosition->y <= 1.0f));
+		AssertTrue((psPosition->z >= 0.0f) && (psPosition->z <= 1.0f));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every SupportLib modifier, each with settings of its own, on an editor
+// named szName.  ProceduralLib's are TestProceduralLib's to save.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
+{
+	Ptr<CMeshEditor>	pEditor;
+	SFloat32Vec3		sX;
+	SFloat32Vec3		sY;
+	SFloat32Vec3		sZ;
+	SFloat32Vec3		sStart;
+
+	sX.Init(1, 0, 0);
+	sY.Init(0, 1, 0);
+	sZ.Init(0, 0, 1);
+	pEditor = gcObjects.Malloc<CMeshEditor>(szName);
+	pEditor->Init(OMalloc<CMesh>());
+	pEditor->mpMesh->mcNormals.mbInUse = true;
+
+	sStart.Init(0, 0, 0);
+	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 2, 1, 1);
+	sStart.Init(3, 0, 0);
+	pEditor->AddModifier<CMeshSphereEditor>(&sZ, &sStart, 0.75f, 6, 4);
+	sStart.Init(6, 0, 0);
+	pEditor->AddModifier<CMeshGeosphereEditor>(&sZ, &sStart, 0.5f, 1);
+	sStart.Init(0, 3, 0);
+	pEditor->AddModifier<CMeshConeEditor>(&sZ, &sStart, 0.25f, 0.5f, 1.5f, 6, 1, 1, 1);
+	sStart.Init(3, 3, 0);
+	pEditor->AddModifier<CMeshCylinderEditor>(&sZ, &sStart, 0.5f, 1.25f, 5, 1, 2);
+	sStart.Init(6, 3, 0);
+	pEditor->AddModifier<CMeshTubeEditor>(&sZ, &sStart, 0.25f, 0.5f, 1.0f, 6, 1, 1);
+	sStart.Init(0, 6, 0);
+	pEditor->AddModifier<CMeshTorusEditor>(&sZ, &sStart, 0.75f, 0.25f, 6, 4);
+	sStart.Init(3, 6, 0);
+	pEditor->AddModifier<CMeshDiscEditor>(&sZ, &sStart, 0.25f, 0.5f, 6, 1);
+	sStart.Init(6, 6, 0);
+	pEditor->AddModifier<CMeshPlaneEditor>(&sX, &sY, &sStart, 2, 3);
+	sStart.Init(9, 6, 0);
+	pEditor->AddModifier<CMeshRingEditor>(&sZ, &sStart, 0.5f, 0.75f, 0.5f, 6, 1);
+
+	pEditor->AddModifier<CMeshSmoothGroups>(2);
+	pEditor->AddModifier<CMeshFlatFaces>();
+	pEditor->AddModifier<CMeshSmoothFaces>();
+	pEditor->AddModifier<CMeshMergeNormals>(0.3f);
+	pEditor->AddModifier<CMeshWeldCorners>();
+	pEditor->AddModifier<CMeshCornerMerge>(0.001f);
+	pEditor->AddModifier<CMeshEdgeCollapse>(0.0001f);
+	pEditor->AddModifier<CMeshRemoveDegenerate>();
+	pEditor->AddModifier<CMeshFixReversed>();
+	pEditor->AddModifier<CMeshUnwrap>(16.0f, MUC_Grown, MUF_Conformal);
+	pEditor->AddModifier<CMeshBake>(OMalloc<CSolidChecker>(0.5f, Set32BitColour((uint8)0, (uint8)0, (uint8)0), Set32BitColour((uint8)200, (uint8)100, (uint8)50)));
+	return pEditor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddTestMeshEditorConstructors(void)
+{
+	gcObjects.AddConstructor<CMeshEditor>();
+	gcObjects.AddConstructor<CMesh>();
+	gcObjects.AddConstructor<CMaterial>();
+	gcObjects.AddConstructor<CImage>();
+	gcObjects.AddConstructor<CSolidChecker>();
+	gcObjects.AddConstructor<CMeshBoxEditor>();
+	gcObjects.AddConstructor<CMeshSphereEditor>();
+	gcObjects.AddConstructor<CMeshGeosphereEditor>();
+	gcObjects.AddConstructor<CMeshConeEditor>();
+	gcObjects.AddConstructor<CMeshCylinderEditor>();
+	gcObjects.AddConstructor<CMeshTubeEditor>();
+	gcObjects.AddConstructor<CMeshTorusEditor>();
+	gcObjects.AddConstructor<CMeshDiscEditor>();
+	gcObjects.AddConstructor<CMeshPlaneEditor>();
+	gcObjects.AddConstructor<CMeshRingEditor>();
+	gcObjects.AddConstructor<CMeshSmoothGroups>();
+	gcObjects.AddConstructor<CMeshFlatFaces>();
+	gcObjects.AddConstructor<CMeshSmoothFaces>();
+	gcObjects.AddConstructor<CMeshMergeNormals>();
+	gcObjects.AddConstructor<CMeshWeldCorners>();
+	gcObjects.AddConstructor<CMeshCornerMerge>();
+	gcObjects.AddConstructor<CMeshEdgeCollapse>();
+	gcObjects.AddConstructor<CMeshRemoveDegenerate>();
+	gcObjects.AddConstructor<CMeshFixReversed>();
+	gcObjects.AddConstructor<CMeshUnwrap>();
+	gcObjects.AddConstructor<CMeshBake>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same positions, faces, normals and UVs, bit for bit.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestMeshesSame(CMesh* pcExpected, CMesh* pcActual)
+{
+	int		i;
+	int		k;
+	size	uiLayer;
+
+	AssertInt(pcExpected->NumCorners(), pcActual->NumCorners());
+	AssertInt(pcExpected->NumFaces(), pcActual->NumFaces());
+	for (i = 0; i < pcExpected->NumCorners(); i++)
+	{
+		AssertMemory(pcExpected->GetPosition(i), pcActual->GetPosition(i), sizeof(SFloat32Vec3));
+	}
+	for (i = 0; i < pcExpected->NumFaces(); i++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			AssertInt(pcExpected->GetFaceCorners(i)[k], pcActual->GetFaceCorners(i)[k]);
+		}
+	}
+	AssertLSize(pcExpected->mcNormals.mcNormals.NumElements(), pcActual->mcNormals.mcNormals.NumElements());
+	for (i = 0; i < (int)pcExpected->mcNormals.mcNormals.NumElements(); i++)
+	{
+		AssertMemory(pcExpected->mcNormals.mcNormals.Get(i), pcActual->mcNormals.mcNormals.Get(i), sizeof(SFloat32Vec3));
+	}
+	AssertSize(pcExpected->mcUVs.mcLayers.NumElements(), pcActual->mcUVs.mcLayers.NumElements());
+	for (uiLayer = 0; uiLayer < pcExpected->mcUVs.mcLayers.NumElements(); uiLayer++)
+	{
+		AssertLSize(pcExpected->mcUVs.mcLayers.Get(uiLayer)->mcUVs.NumElements(), pcActual->mcUVs.mcLayers.Get(uiLayer)->mcUVs.NumElements());
+		for (i = 0; i < (int)pcExpected->mcUVs.mcLayers.Get(uiLayer)->mcUVs.NumElements(); i++)
+		{
+			AssertMemory(pcExpected->mcUVs.mcLayers.Get(uiLayer)->mcUVs.Get(i), pcActual->mcUVs.mcLayers.Get(uiLayer)->mcUVs.Get(i), sizeof(SFloat32Vec2));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An editor saved and read back has the same modifiers with the same
+// settings: its saved output is the output, and made again from its
+// modifiers it is the same, bit for bit.  Saved without an output, it
+// makes the same one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEditorSaveLoad(void)
+{
+	char		szDirectory[] = "Output" _FS_ "TestMeshEditor";
+	CFileUtil	cFileUtil;
+	int			iNumModifiers;
+	int			i;
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+
+	ObjectsInit();
+	{
+		CExternalObjectSerialiser	cSerialiser;
+		CChunkFileObjectWriter		cWriter;
+		Ptr<CMeshEditor>			pEditor;
+		Ptr<CMesh>					pExpected;
+
+		pEditor = MakeTestMeshEditorAllModifiers("Editor");
+		iNumModifiers = pEditor->mcModifiers.NumModifiers();
+		AssertInt(21, iNumModifiers);
+		pExpected = pEditor->GetOutput();
+		AssertTrue(pExpected->NumFaces() > 0);
+		AssertTrue(pExpected->mcUVs.InUse());
+
+		cWriter.Init(szDirectory, "", "Editor");
+		cSerialiser.Init(&cWriter);
+		AssertTrue(cSerialiser.Write(&pEditor));
+		cSerialiser.Kill();
+		cWriter.Kill();
+	}
+	ObjectsDiscard();
+	ObjectsKill();
+
+	ObjectsInit();
+	{
+		CExternalObjectDeserialiser		cDeserialiser;
+		CChunkFileSystemObjectReader	cReader;
+		Ptr<CMeshEditor>				pEditor;
+		Ptr<CMeshEditor>				pFresh;
+		Ptr<CMesh>						pLoaded;
+
+		AddTestMeshEditorConstructors();
+		cReader.Init(szDirectory, "Editor");
+		cDeserialiser.Init(&cReader, false, &gcObjects);
+		pEditor = cDeserialiser.Read("Editor");
+		cDeserialiser.Kill();
+		cReader.Kill();
+
+		AssertNotNull(&pEditor);
+		AssertInt(iNumModifiers, pEditor->mcModifiers.NumModifiers());
+		pFresh = MakeTestMeshEditorAllModifiers("Fresh");
+		for (i = 0; i < iNumModifiers; i++)
+		{
+			AssertString(pFresh->mcModifiers.GetModifier(i)->ClassName(), pEditor->mcModifiers.GetModifier(i)->ClassName());
+		}
+
+		pLoaded = pEditor->GetOutput();
+		AssertTestMeshesSame(&pFresh->GetOutput(), &pLoaded);
+
+		pEditor->ClearOutput();
+		pLoaded = NULL;
+		AssertTestMeshesSame(&pFresh->GetOutput(), &pEditor->GetOutput());
+
+		pEditor = NULL;
+		pFresh = NULL;
+	}
+	ObjectsDiscard();
+	ObjectsKill();
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A modifier is an object its stack holds: GetModifier gives the one
 // AddModifier made, a setting changed through it and Touch make the output
 // again, and the modifiers go when their editor does.
@@ -496,6 +783,11 @@ void TestMeshModifierStack(void)
 	ObjectsFlush();
 	TestMeshEditorScale();
 	ObjectsFlush();
+	TestMeshEditorScaleBeforeSource();
+	ObjectsFlush();
+	ObjectsKill(false);
+	TestMeshEditorSaveLoad();
+	ObjectsInit();
 	TestMeshEditorModifiersAreObjects();
 
 	ObjectsKill(false);

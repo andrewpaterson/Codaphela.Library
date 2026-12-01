@@ -169,6 +169,8 @@ void CMeshUVCoords::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The object system has loaded what Class() declares (whether it's in
+// use) but doesn't Init an object it loads, so the layers are made here.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshUVCoords::Load(CObjectReader* pcFile)
@@ -177,12 +179,11 @@ bool CMeshUVCoords::Load(CObjectReader* pcFile)
 	size			i;
 	int				iNumLayers;
 
-	Init();
-
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 
 	ReturnOnFalse(pcFile->ReadSInt(&iNumLayers));
 
+	mcLayers.Init();
 	mcLayers.Resize(iNumLayers);
 
 	for (i = 0; i < (size)iNumLayers; i++)
@@ -293,6 +294,21 @@ void CMeshUVCoords::AddFace(void)
 			pcUVLayer = mcLayers.Get(i);
 			pcUVLayer->AddFace(-1, -1, -1);
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshUVCoords::RemoveFaces(CArrayLargeInt* paiNewFace)
+{
+	size	i;
+
+	for (i = 0; i < mcLayers.NumElements(); i++)
+	{
+		RemoveMeshFaceElements(&mcLayers.Get(i)->mcFaces, paiNewFace);
 	}
 }
 

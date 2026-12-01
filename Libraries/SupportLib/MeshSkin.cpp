@@ -195,6 +195,9 @@ void CMeshSkin::Clear(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The object system has loaded what Class() declares (whether it's in use,
+// and the bones, which are embedded) before this, so Init, which would
+// empty the bones, isn't called: the verts and matrices are read whole.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshSkin::Load(CObjectReader* pcFile)
@@ -202,8 +205,6 @@ bool CMeshSkin::Load(CObjectReader* pcFile)
 	CMeshSkinVert*	psSkinVert;
 	lsize			i;
 	lsize			uiNumElements;
-
-	Init();
 
 	ReturnOnFalse(CMeshDetail::Load(pcFile));
 
@@ -263,6 +264,21 @@ void CMeshSkin::AddCorner(void)
 		{
 			pcSkinVert->Init();
 		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The corners after it move down one, as the mesh's positions do.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshSkin::RemoveCorner(int iCorner)
+{
+	if ((iCorner >= 0) && ((lsize)iCorner < mcSkinVerts.NumElements()))
+	{
+		mcSkinVerts.Get(iCorner)->Kill();
+		mcSkinVerts.RemoveAt(iCorner);
 	}
 }
 

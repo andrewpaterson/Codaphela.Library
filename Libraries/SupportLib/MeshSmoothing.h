@@ -44,6 +44,7 @@ public:
 	bool	Save(CObjectWriter* pcFile) override;
 
 	void	AddFace(void);
+	void	RemoveFaces(CArrayLargeInt* paiNewFace);
 	void	SetAll(size uiNumFaces, uint32 uiGroups);
 };
 

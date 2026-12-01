@@ -48,6 +48,7 @@ public:
 	bool	Save(CObjectWriter* pcFile) override;
 
 	void	AddFace(void);
+	void	RemoveFaces(CArrayLargeInt* paiNewFace);
 };
 
 

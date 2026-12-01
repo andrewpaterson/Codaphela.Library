@@ -88,6 +88,7 @@ public:
 	bool	Save(CObjectWriter* pcFile) override;
 
 	void	AddCorner(void);
+	void	RemoveCorner(int iCorner);
 	int		GetFaceMatrixCount(int iVert1, int iVert2, int iVert3);
 	void	PrivateAddMatricies(CMeshSkinVert* pcVert, CArrayInt* paiMatricies);
 };

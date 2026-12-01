@@ -64,6 +64,8 @@ public:
 	void		AddFace(int iFaceNum, CMeshPositions* pcPositions, CMeshConnectivity* pcConn);
 
 	void		RemoveCornerNormals(int iNumFaces);
+	void		RemoveFaces(CArrayLargeInt* paiNewFace);
+	void		UpdateFaceNormal(int iFaceNum, CMeshPositions* pcPositions, CMeshConnectivity* pcConn);
 
 	SFloat32Vec3*	GetFaceNormal(int iFace);
 	SFloat32Vec3*	GetCornerNormal(int iCorner);

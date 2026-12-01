@@ -140,6 +140,7 @@
     <ClCompile Include="TestSkeleton.cpp" />
     <ClCompile Include="TestSceneFile.cpp" />
     <ClCompile Include="TestSceneFileGoober.cpp" />
+    <ClCompile Include="TestMeshEdit.cpp" />
     <ClCompile Include="TestMeshPolygons.cpp" />
     <ClCompile Include="TestMeshShapes.cpp" />
     <ClCompile Include="TestQuickHull.cpp" />

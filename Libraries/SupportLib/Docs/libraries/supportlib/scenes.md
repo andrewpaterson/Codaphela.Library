@@ -84,6 +84,25 @@ Modifiers are [`CObject`]s, made by [`CMeshModifierStack::AddModifier`] and free
 in one polygon ([`CMeshPolygons::GetFaceEdges`]).  Edge visibility and selections stay on the editor: they are what
 the user sees and does.
 
+A mesh is edited in place.  [`CMesh::SetPosition`] and [`CMesh::SetPositions`] put positions at a place (the second
+moves the others as far as the first, so they keep their shape); [`CMesh::MovePosition`] and
+[`CMesh::MovePositions`] move them by an offset.  The flat normals of the faces they touch are made again, and with
+smoothing groups in use the corner normals too.  [`CMesh::RemoveFaces`] keeps every detail in step (normals, UV
+layers, colours, materials, smoothing groups, polygons) and makes the connectivity again from the faces kept
+([`CMeshConnectivity::Rebuild`]); a polygon left in pieces becomes polygons of the same name
+([`CMeshPolygons::SplitPieces`]).  [`CMesh::RemoveCorner`] removes the faces that use the corner, leaving the hole,
+then the corner: the corners after it move down one, with their skin.  The editor's forms of these keep its
+selections and edge visibility, an edge by its two corners.
+
+An editor is saved through the object system with everything its [`CMeshEditor::Class`] and its stack's declare: the
+mesh, the modifiers with their settings and the output if it was made, so a loaded editor draws without running its
+stack ([`CMeshModifierStack::Save`]).  The mesh's details are embedded objects, each saved once by the object system.
+
+[`CMeshEditor::Scale`] scales the editor's own mesh, the start of the stack, as an edit like
+[`CMeshEditor::SetPosition`].  A source modifier ([`CMeshBoxEditor`] and the others) adds its shape to the mesh it is
+given, so it comes out at its own size after a scale.  How large a thing is in the world is its instance's
+connection's.
+
 Modifiers that build a mesh of other faces (weld, corner merge, edge collapse, merge normals) keep only positions,
 normals and colours: [`CMeshModifier::CanRebuild`] refuses a mesh with UVs, skin or materials, and the modifier then
 returns it as it was.  Modifiers that only change normals, and shapes, keep everything.
@@ -289,6 +308,9 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 14. Mipmaps in both renderers: the rasteriser picks a level per triangle moved by each pixel's distance, with
     nearest, bilinear and trilinear filters as an option (the user, 2026-11-16).
 15. Mesh modifiers are [`CObject`]s (2026-11-15).
+16. Positions are set (to a place) or moved (by an offset), by functions of each name; removing a corner removes the
+    faces that use it and leaves the hole; [`CMeshEditor::Scale`] stays an edit of the editor's own mesh
+    (the user, 2026-12-01, SupportLibPlan.txt questions 1 to 3).
 
 ## Not done
 
@@ -306,11 +328,6 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.
 - Modifiers that rebuild faces lose UVs, skin and materials, so they refuse such meshes rather than keep them.
-- [`CMesh::MovePosition`], [`CMesh::MovePositions`], [`CMesh::RemoveFace`], [`CMesh::RemoveFaces`] and
-  [`CMesh::RemoveCorner`] are empty, and whether a move is to a position or by an offset isn't decided.
-- [`CMeshModifierStack`]'s Load and Save are not implemented, so editable stacks can't be saved through the object
-  graph yet.
-- [`CMeshEditor::Scale`] doesn't scale a shape modifier's own positions.
 - A spot light's cone isn't used by either renderer.
 - Both renderers draw only the diffuse texture: a bake's normals (the bump image, [Unwrapping](unwrapping.md)) are
   read by neither.

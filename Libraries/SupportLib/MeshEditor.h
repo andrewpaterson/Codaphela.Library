@@ -101,17 +101,24 @@ public:
 	CMFRet	AddQuad(int iCorner1, int iCorner2, int iCorner3, int iCorner4, int iName = 0, bool bFlipFaces = false);  //Corners clock-wise.
 	CMFRet	AddPolygon(CArrayInt* paiCorners, int iName = 0, bool bFlipFaces = false);  //Corners clock-wise.
 
+	//As CMesh's, keeping the selections and edge visibility in step: an edge keeps its visibility and selection by its corners.
 	void	RemoveFace(int iFace);
 	void	RemoveFaces(CArrayInt* paiFaces);
-
 	void	RemoveCorner(int iCorner);
 
-	void	MovePosition(int iPosition, SFloat32Vec3* psPosition);
-	void	MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition);
-	void	Scale(float32 fScale);  //The mesh, as a unit of it becomes fScale of another, such as metres to millimetres.  A shape modifier's own positions aren't scaled yet.
+	void	SetPosition(int iPosition, SFloat32Vec3* psPosition);
+	void	SetPositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition);
+	void	MovePosition(int iPosition, SFloat32Vec3* psOffset);
+	void	MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psOffset);
+
+	//Scales the editor's own mesh, the start of the stack, as a unit of it becomes fScale of another (metres to millimetres).
+	//It's an edit of that mesh, as SetPosition is: a source modifier (CMeshBoxEditor and the others) adds its shape to the
+	//mesh it's given, after the scale, at its own size.  How large a thing is in the world is its instance's connection's.
+	void	Scale(float32 fScale);
 
 protected:
 	void	ClearMesh(void);
+	void	RemovedFaces(CArrayInt* paiOldEdges, CArrayLargeInt* paiNewFace, int iRemovedCorner);
 	void	ChangedStructure(void);
 	void	ChangedShape(void);
 };

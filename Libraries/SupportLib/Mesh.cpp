@@ -25,6 +25,7 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ObjectWriter.h"
 #include "Mesh.h"
 #include "MeshPolygonCut.h"
+#include "MeshSmoothGroups.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -88,38 +89,24 @@ void CMesh::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The details are embedded objects Class() declares, so the object system
+// loads each (its own Load) before this.  Loading them here as well read
+// each twice, and a detail's Init a second time.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMesh::Load(CObjectReader* pcFile)
 {
-	ReturnOnFalse(mcPositions.Load(pcFile));
-	ReturnOnFalse(mcConnectivity.Load(pcFile));
-	ReturnOnFalse(mcNormals.Load(pcFile));
-	ReturnOnFalse(mcUVs.Load(pcFile));
-	ReturnOnFalse(mcSkin.Load(pcFile));
-	ReturnOnFalse(mcMaterials.Load(pcFile));
-	ReturnOnFalse(mcColours.Load(pcFile));
-	ReturnOnFalse(mcPolygons.Load(pcFile));
-	ReturnOnFalse(mcSmoothing.Load(pcFile));
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As Load: the object system saves each detail.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMesh::Save(CObjectWriter* pcFile)
 {
-	ReturnOnFalse(mcPositions.Save(pcFile));
-	ReturnOnFalse(mcConnectivity.Save(pcFile));
-	ReturnOnFalse(mcNormals.Save(pcFile));
-	ReturnOnFalse(mcUVs.Save(pcFile));
-	ReturnOnFalse(mcSkin.Save(pcFile));
-	ReturnOnFalse(mcMaterials.Save(pcFile));
-	ReturnOnFalse(mcColours.Save(pcFile));
-	ReturnOnFalse(mcPolygons.Save(pcFile));
-	ReturnOnFalse(mcSmoothing.Save(pcFile));
 	return true;
 }
 
@@ -617,10 +604,46 @@ CMFRet CMesh::AddPolygon(CArrayInt* paiCorners)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each of iNumFaces faces gets its new index, or -1 if it's in paiFaces.
+// Returns how many are removed.
 //
 //////////////////////////////////////////////////////////////////////////
-void CMesh::RemoveFace(int iFace)
+static int MakeNewFaces(CArrayLargeInt* paiNewFace, int iNumFaces, CArrayInt* paiFaces)
 {
+	size	i;
+	int		iFace;
+	int		iKept;
+	int		iRemoved;
+
+	paiNewFace->ReInit();
+	for (iFace = 0; iFace < iNumFaces; iFace++)
+	{
+		paiNewFace->Add(0);
+	}
+	for (i = 0; i < paiFaces->NumElements(); i++)
+	{
+		iFace = paiFaces->GetValue(i);
+		if ((iFace >= 0) && (iFace < iNumFaces))
+		{
+			paiNewFace->SetValue(iFace, -1);
+		}
+	}
+
+	iKept = 0;
+	iRemoved = 0;
+	for (iFace = 0; iFace < iNumFaces; iFace++)
+	{
+		if (paiNewFace->GetValue(iFace) == -1)
+		{
+			iRemoved++;
+		}
+		else
+		{
+			paiNewFace->SetValue(iFace, iKept);
+			iKept++;
+		}
+	}
+	return iRemoved;
 }
 
 
@@ -628,9 +651,14 @@ void CMesh::RemoveFace(int iFace)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMesh::RemoveFaces(CArrayInt* paiFaces)
+void CMesh::RemoveFace(int iFace, CArrayLargeInt* paiNewFace)
 {
+	CArrayInt	aiFaces;
 
+	aiFaces.Init();
+	aiFaces.Add(iFace);
+	RemoveFaces(&aiFaces, paiNewFace);
+	aiFaces.Kill();
 }
 
 
@@ -638,9 +666,18 @@ void CMesh::RemoveFaces(CArrayInt* paiFaces)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMesh::RemoveCorner(int iCorner)
+void CMesh::RemoveFaces(CArrayInt* paiFaces, CArrayLargeInt* paiNewFace)
 {
+	CArrayLargeInt	aiNewFace;
+	CArrayLargeInt*	paiMap;
 
+	aiNewFace.Init();
+	paiMap = (paiNewFace != NULL) ? paiNewFace : &aiNewFace;
+	if (MakeNewFaces(paiMap, NumFaces(), paiFaces) > 0)
+	{
+		RemoveFacesAndCorner(paiMap, -1);
+	}
+	aiNewFace.Kill();
 }
 
 
@@ -648,9 +685,64 @@ void CMesh::RemoveCorner(int iCorner)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMesh::MovePosition(int iPosition, SFloat32Vec3* psPosition)
+void CMesh::RemoveCorner(int iCorner, CArrayLargeInt* paiNewFace)
 {
+	CArrayLargeInt	aiNewFace;
+	CArrayLargeInt*	paiMap;
+	CArrayInt		aiFaces;
+	int*			piCorners;
+	int				iFace;
+	int				iNumFaces;
 
+	if ((iCorner < 0) || (iCorner >= NumCorners()))
+	{
+		return;
+	}
+
+	aiFaces.Init();
+	iNumFaces = NumFaces();
+	for (iFace = 0; iFace < iNumFaces; iFace++)
+	{
+		piCorners = GetFaceCorners(iFace);
+		if ((piCorners[0] == iCorner) || (piCorners[1] == iCorner) || (piCorners[2] == iCorner))
+		{
+			aiFaces.Add(iFace);
+		}
+	}
+
+	aiNewFace.Init();
+	paiMap = (paiNewFace != NULL) ? paiNewFace : &aiNewFace;
+	MakeNewFaces(paiMap, iNumFaces, &aiFaces);
+	RemoveFacesAndCorner(paiMap, iCorner);
+	aiNewFace.Kill();
+	aiFaces.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every per face detail first, then the connectivity made again from the
+// faces kept, then the corner's position and skin, then polygons left in
+// pieces split (which needs the new connectivity).
+//
+//////////////////////////////////////////////////////////////////////////
+void CMesh::RemoveFacesAndCorner(CArrayLargeInt* paiNewFace, int iRemovedCorner)
+{
+	mcNormals.RemoveFaces(paiNewFace);
+	mcUVs.RemoveFaces(paiNewFace);
+	mcMaterials.RemoveFaces(paiNewFace);
+	mcColours.RemoveFaces(paiNewFace);
+	mcSmoothing.RemoveFaces(paiNewFace);
+	mcPolygons.RemoveFaces(paiNewFace);
+
+	mcConnectivity.Rebuild(paiNewFace, iRemovedCorner);
+	if (iRemovedCorner >= 0)
+	{
+		mcPositions.mcPositions.RemoveAt(iRemovedCorner);
+		mcSkin.RemoveCorner(iRemovedCorner);
+	}
+
+	mcPolygons.SplitPieces(&mcConnectivity);
 }
 
 
@@ -658,9 +750,122 @@ void CMesh::MovePosition(int iPosition, SFloat32Vec3* psPosition)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMesh::MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition)
+void CMesh::SetPosition(int iPosition, SFloat32Vec3* psPosition)
 {
+	SFloat32Vec3	sOffset;
 
+	if ((iPosition < 0) || (iPosition >= NumCorners()))
+	{
+		return;
+	}
+
+	sOffset = *psPosition - *GetPosition(iPosition);
+	MovePosition(iPosition, &sOffset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMesh::SetPositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition)
+{
+	SFloat32Vec3	sOffset;
+	int				iFirst;
+
+	if (paiPositions->NumElements() == 0)
+	{
+		return;
+	}
+	iFirst = paiPositions->GetValue(0);
+	if ((iFirst < 0) || (iFirst >= NumCorners()))
+	{
+		return;
+	}
+
+	sOffset = *psPosition - *GetPosition(iFirst);
+	MovePositions(paiPositions, &sOffset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMesh::MovePosition(int iPosition, SFloat32Vec3* psOffset)
+{
+	CArrayInt	aiPositions;
+
+	aiPositions.Init();
+	aiPositions.Add(iPosition);
+	MovePositions(&aiPositions, psOffset);
+	aiPositions.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMesh::MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psOffset)
+{
+	CArrayBit		abMoved;
+	SFloat32Vec3*	psPosition;
+	size			i;
+	int				iPosition;
+	int				iNumCorners;
+
+	iNumCorners = NumCorners();
+	abMoved.Init();
+	abMoved.GrowTo((lsize)iNumCorners);
+	abMoved.Zero();
+	for (i = 0; i < paiPositions->NumElements(); i++)
+	{
+		iPosition = paiPositions->GetValue(i);
+		if ((iPosition >= 0) && (iPosition < iNumCorners) && !abMoved.Get((lsize)iPosition))
+		{
+			abMoved.Set((lsize)iPosition, true);
+			psPosition = GetPosition(iPosition);
+			*psPosition += *psOffset;
+		}
+	}
+	PositionsMoved(&abMoved);
+	abMoved.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The flat normals of the faces touching a moved position, and the corner
+// normals made from smoothing groups.  Corner normals that came from
+// elsewhere (a file) are left as they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMesh::PositionsMoved(CArrayBit* pabMoved)
+{
+	int*	piCorners;
+	int		iFace;
+	int		iNumFaces;
+
+	if (!mcNormals.InUse())
+	{
+		return;
+	}
+
+	iNumFaces = NumFaces();
+	for (iFace = 0; iFace < iNumFaces; iFace++)
+	{
+		piCorners = GetFaceCorners(iFace);
+		if (pabMoved->Get((lsize)piCorners[0]) || pabMoved->Get((lsize)piCorners[1]) || pabMoved->Get((lsize)piCorners[2]))
+		{
+			mcNormals.UpdateFaceNormal(iFace, &mcPositions, &mcConnectivity);
+		}
+	}
+
+	if (mcSmoothing.InUse())
+	{
+		CMeshSmoothGroups::GenerateNormals(this);
+	}
 }
 
 

@@ -51,7 +51,7 @@ typedef	CArrayLargeTemplate<CCornerEdgesMap>	CArrayCornerEdgesMap;
 //Positions belongs in here, not separate.
 //Adding a corner or a face only records it.  What touches what (a corner's faces and edges, the edges, a face's edges) is
 //generated for the corners and faces added since it was last generated, when something asks for it.  A mesh that is
-//only read from its faces' corners never pays for it, and removing a face is never needed: a new mesh is built instead.
+//only read from its faces' corners never pays for it.  Removing faces or a corner rebuilds it (Rebuild) from the faces kept.
 class CMeshConnectivity : public CMeshDetail
 {
 CONSTRUCTABLE(CMeshConnectivity);
@@ -78,6 +78,7 @@ public:
 
 	void			AddCorner(void);
 	CMFRet			AddFace(int iCorner1, int iCorner2, int iCorner3);  //NewEdges is zero, GenerateConnectivity returns it.
+	void			Rebuild(CArrayLargeInt* paiNewFace, int iRemovedCorner);
 
 	lsize			NumCorners(void) const;
 	lsize			NumFaces(void) const;

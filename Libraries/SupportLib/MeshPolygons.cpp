@@ -338,111 +338,235 @@ int CMeshPolygons::GetFirstFaceNotInPolygon(CMeshConnectivity* pcConn, int iStar
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each of the polygon's faces (paiPieces in the order of its maiFaces) gets
+// the number of the piece it is in: faces that meet across an edge are in
+// one piece.  Returns how many pieces there are.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CMeshPolygons::PrivateIsPolygonContiguous(CMeshConnectivity* pcConn, CMeshPolygon* psPolygon, int* aiStack, int* aiTouched)
+int CMeshPolygons::FindPieces(CMeshConnectivity* pcConn, int iPolygon, CArrayInt* paiPieces)
 {
-	size			iNumFaces;
-	int				iFaceIndex;
-	int				iAdjFaceIndex;
-	int				iPolygonFaceIndex;
-	int				iStackTop;
-	size			iAdj;
-	CMeshPolygon*	psPolygonForFace;
-	size			i;
+	CMeshPolygon*	pcPolygon;
+	CArrayInt		aiStack;
 	SAdjFaces		sAdjFaces;
+	size			uiNumFaces;
+	size			i;
+	size			uiIndex;
+	int				iPieces;
+	int				iFace;
+	int				iAdjFace;
+	int				k;
 
-	iNumFaces = psPolygon->maiFaces.NumElements();
-
-	memset(aiTouched, 0, (lsize)sizeof(int)*iNumFaces);
-	memset(aiStack, -1, (lsize)sizeof(int)*iNumFaces);
-
-	iPolygonFaceIndex = 0;
-
-	//'Push' the first item onto the stack.
-	iStackTop = 0;
-	aiStack[iStackTop] = iPolygonFaceIndex;
-
-	for (;;)
+	pcPolygon = mcPolygons.Get(iPolygon);
+	uiNumFaces = pcPolygon->maiFaces.NumElements();
+	paiPieces->ReInit();
+	for (i = 0; i < uiNumFaces; i++)
 	{
-		//Mark this item as touched.
-		aiTouched[aiStack[iStackTop]] = 1;
+		paiPieces->Add(-1);
+	}
 
-		//Pop the stack.
-		iStackTop--;
-
-		iFaceIndex = psPolygon->maiFaces.GetValue(iPolygonFaceIndex);
-		sAdjFaces = pcConn->GetAdjacentFaces(iFaceIndex);
-
-		for (iAdj = 0; iAdj < 3; iAdj++)
+	aiStack.Init();
+	iPieces = 0;
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		if (paiPieces->GetValue(i) != -1)
 		{
-			iAdjFaceIndex = sAdjFaces.aiFace[iAdj];
-			psPolygonForFace = GetPolygonForFace(iAdjFaceIndex);
+			continue;
+		}
 
-			if (psPolygonForFace == psPolygon)
+		paiPieces->SetValue(i, iPieces);
+		aiStack.Push((int)i);
+		while (aiStack.NumElements() > 0)
+		{
+			iFace = pcPolygon->maiFaces.GetValue((size)aiStack.Pop());
+			sAdjFaces = pcConn->GetAdjacentFaces(iFace);
+			for (k = 0; k < NUM_FACE_EDGES; k++)
 			{
-				iPolygonFaceIndex = (int)psPolygon->maiFaces.Find(iAdjFaceIndex);
-
-				//Make sure we haven't already dealt with this item.
-				if (aiTouched[iPolygonFaceIndex] == 0)
+				iAdjFace = sAdjFaces.aiFace[k];
+				if ((iAdjFace < 0) || (maiFacesToPolygons.SafeGetValue(iAdjFace, -1) != iPolygon))
 				{
-					//Push this item onto the stack.
-					iStackTop++;
-					aiStack[iStackTop] = iPolygonFaceIndex;
+					continue;
+				}
+				uiIndex = pcPolygon->maiFaces.Find(iAdjFace);
+				if ((uiIndex < uiNumFaces) && (paiPieces->GetValue(uiIndex) == -1))
+				{
+					paiPieces->SetValue(uiIndex, iPieces);
+					aiStack.Push((int)uiIndex);
 				}
 			}
 		}
-
-		//If there is nothing left on the stack...
-		if (iStackTop == -1)
-		{
-			//Then we're done.
-			break;
-		}
+		iPieces++;
 	}
-
-	for (i = 0; i < iNumFaces; i++)
-	{
-		if (aiTouched[i] != 1)
-		{
-			return false;
-		}
-	}
-
-	return true;
+	aiStack.Kill();
+	return iPieces;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A polygon with no faces isn't.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshPolygons::IsPolygonContiguous(CMeshConnectivity* pcConn, int iPolygon)
 {
-	CMeshPolygon*	psPolygon;
-	int				iNumFaces;
-	int*			aiStack;
-	int*			aiTouched;
-	bool			bResult;
+	CArrayInt	aiPieces;
+	int			iPieces;
 
-	psPolygon = mcPolygons.SafeGet(iPolygon);
-	if (psPolygon)
+	if ((iPolygon < 0) || ((lsize)iPolygon >= mcPolygons.NumElements()))
 	{
-		iNumFaces = (int)psPolygon->maiFaces.NumElements();
-		if (iNumFaces == 0)
-		{
-			return false;
-		}
-		aiStack = (int*)malloc((lsize)iNumFaces*sizeof(int)*2);
-		aiTouched = (int*)RemapSinglePointer(aiStack, (lsize)iNumFaces*sizeof(int));
-
-		bResult = PrivateIsPolygonContiguous(pcConn, psPolygon, aiStack, aiTouched);
-
-		free(aiStack);
-
-		return bResult;
+		return false;
 	}
-	return false;
+
+	aiPieces.Init();
+	iPieces = FindPieces(pcConn, iPolygon, &aiPieces);
+	aiPieces.Kill();
+	return iPieces == 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After faces are removed (paiNewFace as RemoveMeshFaceElements has it):
+// each polygon keeps its faces that are left, renumbered, and a polygon
+// left with none goes.  SplitPieces then splits those left in pieces, once
+// the connectivity knows the faces kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshPolygons::RemoveFaces(CArrayLargeInt* paiNewFace)
+{
+	CMeshPolygon*	pcPolygon;
+	CArrayInt		aiFaces;
+	CArrayInt		aiNewPolygon;
+	lsize			uiNumPolygons;
+	lsize			uiKept;
+	lsize			i;
+	size			j;
+	int				iFace;
+	int				iPolygon;
+
+	if (!mbInUse || (maiFacesToPolygons.NumElements() != paiNewFace->NumElements()))
+	{
+		return;
+	}
+
+	aiFaces.Init();
+	aiNewPolygon.Init();
+	uiNumPolygons = mcPolygons.NumElements();
+	uiKept = 0;
+	for (i = 0; i < uiNumPolygons; i++)
+	{
+		pcPolygon = mcPolygons.Get(i);
+		aiFaces.ReInit();
+		for (j = 0; j < pcPolygon->maiFaces.NumElements(); j++)
+		{
+			iFace = paiNewFace->GetValue(pcPolygon->maiFaces.GetValue(j));
+			if (iFace >= 0)
+			{
+				aiFaces.Add(iFace);
+			}
+		}
+
+		if (aiFaces.NumElements() == 0)
+		{
+			pcPolygon->Kill();
+			aiNewPolygon.Add(-1);
+			continue;
+		}
+
+		pcPolygon->maiFaces.ReInit();
+		for (j = 0; j < aiFaces.NumElements(); j++)
+		{
+			pcPolygon->maiFaces.Add(aiFaces.GetValue(j));
+		}
+		if (uiKept != i)
+		{
+			memcpy(mcPolygons.Get(uiKept), pcPolygon, sizeof(CMeshPolygon));
+		}
+		aiNewPolygon.Add((int)uiKept);
+		uiKept++;
+	}
+	mcPolygons.RemoveRange(uiKept, uiNumPolygons);
+
+	RemoveMeshFaceElements(&maiFacesToPolygons, paiNewFace);
+	for (i = 0; i < maiFacesToPolygons.NumElements(); i++)
+	{
+		iPolygon = maiFacesToPolygons.GetValue(i);
+		if (iPolygon >= 0)
+		{
+			maiFacesToPolygons.SetValue(i, aiNewPolygon.GetValue(iPolygon));
+		}
+	}
+
+	aiNewPolygon.Kill();
+	aiFaces.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A polygon whose faces are in more than one piece keeps its first piece,
+// and each other piece becomes a polygon of the same name.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshPolygons::SplitPieces(CMeshConnectivity* pcConn)
+{
+	CMeshPolygon*	pcPolygon;
+	CArrayInt		aiPieces;
+	CArrayInt		aiFirstPiece;
+	lsize			uiFirstNew;
+	lsize			p;
+	size			j;
+	int				iPieces;
+	int				iPiece;
+	int				iFace;
+	int				iName;
+	int				i;
+
+	if (!mbInUse)
+	{
+		return;
+	}
+
+	aiPieces.Init();
+	aiFirstPiece.Init();
+	for (p = 0; p < mcPolygons.NumElements(); p++)
+	{
+		iPieces = FindPieces(pcConn, (int)p, &aiPieces);
+		if (iPieces <= 1)
+		{
+			continue;
+		}
+
+		iName = mcPolygons.Get(p)->miName;
+		uiFirstNew = mcPolygons.NumElements();
+		for (i = 1; i < iPieces; i++)
+		{
+			Add(iName);
+		}
+
+		pcPolygon = mcPolygons.Get(p);
+		aiFirstPiece.ReInit();
+		for (j = 0; j < pcPolygon->maiFaces.NumElements(); j++)
+		{
+			iFace = pcPolygon->maiFaces.GetValue(j);
+			iPiece = aiPieces.GetValue(j);
+			if (iPiece == 0)
+			{
+				aiFirstPiece.Add(iFace);
+			}
+			else
+			{
+				mcPolygons.Get(uiFirstNew + (lsize)iPiece - 1)->maiFaces.Add(iFace);
+				maiFacesToPolygons.SetValue(iFace, (int)(uiFirstNew + (lsize)iPiece - 1));
+			}
+		}
+		pcPolygon->maiFaces.ReInit();
+		for (j = 0; j < aiFirstPiece.NumElements(); j++)
+		{
+			pcPolygon->maiFaces.Add(aiFirstPiece.GetValue(j));
+		}
+	}
+	aiFirstPiece.Kill();
+	aiPieces.Kill();
 }
 
 

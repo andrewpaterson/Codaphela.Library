@@ -88,24 +88,23 @@ void CMeshEditor::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Everything is in Class(): the object system saves the selections and
+// edge visibility, which are embedded, with the mesh and the modifiers.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshEditor::Save(CObjectWriter* pcFile)
 {
-	ReturnOnFalse(mcSelections.Save(pcFile));
-	ReturnOnFalse(mcEdgeVisibility.Save(pcFile));
 	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As Save.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshEditor::Load(CObjectReader* pcFile)
 {
-	ReturnOnFalse(mcSelections.Load(pcFile));
-	ReturnOnFalse(mcEdgeVisibility.Load(pcFile));
 	return true;
 }
 
@@ -527,12 +526,46 @@ CMFRet CMeshEditor::AddPolygon(CArrayInt* paiCorners, int iName, bool bFlipFaces
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each edge's two corners, the smaller first, two to an edge in the order
+// of the edges.
+//
+//////////////////////////////////////////////////////////////////////////
+static void GetEdgeCorners(CMeshConnectivity* pcConn, CArrayInt* paiEdges)
+{
+	CMeshEdge*	pcEdge;
+	int			iEdge;
+	int			iNumEdges;
+
+	iNumEdges = (int)pcConn->NumEdges();
+	for (iEdge = 0; iEdge < iNumEdges; iEdge++)
+	{
+		pcEdge = pcConn->GetEdge(iEdge);
+		if (pcEdge->maiCorner[0] < pcEdge->maiCorner[1])
+		{
+			paiEdges->Add(pcEdge->maiCorner[0]);
+			paiEdges->Add(pcEdge->maiCorner[1]);
+		}
+		else
+		{
+			paiEdges->Add(pcEdge->maiCorner[1]);
+			paiEdges->Add(pcEdge->maiCorner[0]);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshEditor::RemoveFace(int iFace)
 {
-	ChangedStructure();
-	mpMesh->RemoveFace(iFace);
+	CArrayInt	aiFaces;
+
+	aiFaces.Init();
+	aiFaces.Add(iFace);
+	RemoveFaces(&aiFaces);
+	aiFaces.Kill();
 }
 
 
@@ -542,8 +575,17 @@ void CMeshEditor::RemoveFace(int iFace)
 //////////////////////////////////////////////////////////////////////////
 void CMeshEditor::RemoveFaces(CArrayInt* paiFaces)
 {
+	CArrayInt		aiOldEdges;
+	CArrayLargeInt	aiNewFace;
+
 	ChangedStructure();
-	mpMesh->RemoveFaces(paiFaces);
+	aiOldEdges.Init();
+	aiNewFace.Init();
+	GetEdgeCorners(mpMesh->GetConnectivity(), &aiOldEdges);
+	mpMesh->RemoveFaces(paiFaces, &aiNewFace);
+	RemovedFaces(&aiOldEdges, &aiNewFace, -1);
+	aiNewFace.Kill();
+	aiOldEdges.Kill();
 }
 
 
@@ -553,8 +595,158 @@ void CMeshEditor::RemoveFaces(CArrayInt* paiFaces)
 //////////////////////////////////////////////////////////////////////////
 void CMeshEditor::RemoveCorner(int iCorner)
 {
+	CArrayInt		aiOldEdges;
+	CArrayLargeInt	aiNewFace;
+
+	if ((iCorner < 0) || (iCorner >= mpMesh->NumCorners()))
+	{
+		return;
+	}
+
 	ChangedStructure();
-	mpMesh->RemoveCorner(iCorner);
+	aiOldEdges.Init();
+	aiNewFace.Init();
+	GetEdgeCorners(mpMesh->GetConnectivity(), &aiOldEdges);
+	mpMesh->RemoveCorner(iCorner, &aiNewFace);
+	RemovedFaces(&aiOldEdges, &aiNewFace, iCorner);
+	aiNewFace.Kill();
+	aiOldEdges.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The selections and edge visibility after the mesh lost faces (and maybe
+// a corner).  paiOldEdges has the edges' corners as they were; each edge
+// left is found again by its corners and keeps its visibility and
+// selection.  A detail whose length didn't match the mesh's is left alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshEditor::RemovedFaces(CArrayInt* paiOldEdges, CArrayLargeInt* paiNewFace, int iRemovedCorner)
+{
+	CMeshConnectivity*	pcConn;
+	CCornerEdgesMap*	pcMap;
+	CArrayLargeChar		acOldVisibility;
+	CArrayBit			abOld;
+	lsize				uiOldEdges;
+	lsize				uiOldFaces;
+	lsize				uiOldCorners;
+	lsize				uiNumEdges;
+	lsize				i;
+	size				uiIndex;
+	int					iCorner0;
+	int					iCorner1;
+	int					iNewEdge;
+	bool				bVisibility;
+	bool				bEdgeSelection;
+
+	pcConn = mpMesh->GetConnectivity();
+	uiNumEdges = pcConn->NumEdges();
+	uiOldEdges = paiOldEdges->NumElements() / 2;
+	uiOldFaces = paiNewFace->NumElements();
+
+	bVisibility = (mcEdgeVisibility.mcEdges.NumElements() == uiOldEdges);
+	bEdgeSelection = (mcSelections.mcEdges.NumElements() == uiOldEdges);
+
+	acOldVisibility.Init();
+	abOld.Init();
+	if (bVisibility)
+	{
+		for (i = 0; i < uiOldEdges; i++)
+		{
+			acOldVisibility.Add(mcEdgeVisibility.mcEdges.GetValue(i));
+		}
+		mcEdgeVisibility.mcEdges.ReInit();
+		for (i = 0; i < uiNumEdges; i++)
+		{
+			mcEdgeVisibility.mcEdges.Add((char)1);
+		}
+	}
+	if (bEdgeSelection)
+	{
+		for (i = 0; i < uiOldEdges; i++)
+		{
+			abOld.Add(mcSelections.mcEdges.Get(i));
+		}
+		mcSelections.mcEdges.ReInit();
+		mcSelections.mcEdges.GrowTo(uiNumEdges);
+		mcSelections.mcEdges.Zero();
+	}
+
+	if (bVisibility || bEdgeSelection)
+	{
+		for (i = 0; i < uiOldEdges; i++)
+		{
+			iCorner0 = paiOldEdges->GetValue(i * 2);
+			iCorner1 = paiOldEdges->GetValue(i * 2 + 1);
+			if ((iCorner0 == iRemovedCorner) || (iCorner1 == iRemovedCorner))
+			{
+				continue;
+			}
+			if ((iRemovedCorner >= 0) && (iCorner0 > iRemovedCorner))
+			{
+				iCorner0--;
+			}
+			if ((iRemovedCorner >= 0) && (iCorner1 > iRemovedCorner))
+			{
+				iCorner1--;
+			}
+
+			pcMap = pcConn->GetCornerEdgesMap(iCorner0);
+			uiIndex = pcMap->maiLargerCornerIndex.Find(iCorner1);
+			if (uiIndex >= pcMap->maiLargerCornerIndex.NumElements())
+			{
+				continue;
+			}
+			iNewEdge = pcMap->maiEdgeIndex.GetValue(uiIndex);
+			if (bVisibility)
+			{
+				mcEdgeVisibility.mcEdges.SetValue((lsize)iNewEdge, acOldVisibility.GetValue(i));
+			}
+			if (bEdgeSelection)
+			{
+				mcSelections.mcEdges.Set((lsize)iNewEdge, abOld.Get(i));
+			}
+		}
+	}
+
+	if (mcSelections.mcFaces.NumElements() == uiOldFaces)
+	{
+		abOld.ReInit();
+		for (i = 0; i < uiOldFaces; i++)
+		{
+			abOld.Add(mcSelections.mcFaces.Get(i));
+		}
+		mcSelections.mcFaces.ReInit();
+		for (i = 0; i < uiOldFaces; i++)
+		{
+			if (paiNewFace->GetValue(i) >= 0)
+			{
+				mcSelections.mcFaces.Add(abOld.Get(i));
+			}
+		}
+	}
+
+	uiOldCorners = (lsize)mpMesh->NumCorners() + 1;
+	if ((iRemovedCorner >= 0) && (mcSelections.mcVerts.NumElements() == uiOldCorners))
+	{
+		abOld.ReInit();
+		for (i = 0; i < uiOldCorners; i++)
+		{
+			abOld.Add(mcSelections.mcVerts.Get(i));
+		}
+		mcSelections.mcVerts.ReInit();
+		for (i = 0; i < uiOldCorners; i++)
+		{
+			if (i != (lsize)iRemovedCorner)
+			{
+				mcSelections.mcVerts.Add(abOld.Get(i));
+			}
+		}
+	}
+
+	abOld.Kill();
+	acOldVisibility.Kill();
 }
 
 
@@ -562,10 +754,10 @@ void CMeshEditor::RemoveCorner(int iCorner)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshEditor::MovePosition(int iPosition, SFloat32Vec3* psPosition)
+void CMeshEditor::SetPosition(int iPosition, SFloat32Vec3* psPosition)
 {
 	ChangedShape();
-	mpMesh->MovePosition(iPosition, psPosition);
+	mpMesh->SetPosition(iPosition, psPosition);
 }
 
 
@@ -573,10 +765,32 @@ void CMeshEditor::MovePosition(int iPosition, SFloat32Vec3* psPosition)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshEditor::MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition)
+void CMeshEditor::SetPositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition)
 {
 	ChangedShape();
-	mpMesh->MovePositions(paiPositions, psPosition);
+	mpMesh->SetPositions(paiPositions, psPosition);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshEditor::MovePosition(int iPosition, SFloat32Vec3* psOffset)
+{
+	ChangedShape();
+	mpMesh->MovePosition(iPosition, psOffset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshEditor::MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psOffset)
+{
+	ChangedShape();
+	mpMesh->MovePositions(paiPositions, psOffset);
 }
 
 

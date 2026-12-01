@@ -196,17 +196,35 @@ void CMeshNormals::MoveCornerNormalsUp(int iNumFaces)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The unit normal of the triangle at three of the positions.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MakeFlatNormal(SFloat32Vec3* psNormal, CMeshPositions* pcPositions, int* piCorners)
+{
+	SFloat32Vec3*	psPosA;
+	SFloat32Vec3*	psPosB;
+	SFloat32Vec3*	psPosC;
+	SFloat32Vec3	sVec1;
+	SFloat32Vec3	sVec2;
+
+	psPosA = pcPositions->mcPositions.Get(piCorners[0]);
+	psPosB = pcPositions->mcPositions.Get(piCorners[1]);
+	psPosC = pcPositions->mcPositions.Get(piCorners[2]);
+
+	sVec1 = *psPosA - *psPosB;
+	sVec2 = *psPosC - *psPosB;
+	Float32Vec3Cross(psNormal, &sVec2, &sVec1);
+	psNormal->Normalize();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshNormals::AddFace(int iFaceNum, CMeshPositions* pcPositions, CMeshConnectivity* pcConn)
 {
 	int*					piCorners;
-	SFloat32Vec3*			psPosA;
-	SFloat32Vec3*			psPosB;
-	SFloat32Vec3*			psPosC;
-	SFloat32Vec3			sVec1;
-	SFloat32Vec3			sVec2;
-	SFloat32Vec3			sNormal;
 	SMeshNormalFace*		psNormalFace;
 	SFloat32Vec3*			psNormal;
 
@@ -218,19 +236,89 @@ void CMeshNormals::AddFace(int iFaceNum, CMeshPositions* pcPositions, CMeshConne
 		MoveCornerNormalsUp(iFaceNum);
 
 
-		psPosA = pcPositions->mcPositions.Get(piCorners[0]);
-		psPosB = pcPositions->mcPositions.Get(piCorners[1]);
-		psPosC = pcPositions->mcPositions.Get(piCorners[2]);
-
-		sVec1 = *psPosA - *psPosB;
-		sVec2 = *psPosC - *psPosB;
-		Float32Vec3Cross(psNormal, &sVec2, &sVec1);
-		psNormal->Normalize();
+		MakeFlatNormal(psNormal, pcPositions, piCorners);
 
 		psNormalFace->aiCornerNormals[0] = -1;
 		psNormalFace->aiCornerNormals[1] = -1;
 		psNormalFace->aiCornerNormals[2] = -1;
 		psNormalFace->iFaceNormal = iFaceNum;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The face's flat normal again, as its positions have moved.  Its corner
+// normals are left as they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshNormals::UpdateFaceNormal(int iFaceNum, CMeshPositions* pcPositions, CMeshConnectivity* pcConn)
+{
+	if (mbInUse && (iFaceNum < (int)mcFaces.NumElements()))
+	{
+		MakeFlatNormal(mcNormals.Get(iFaceNum), pcPositions, pcConn->GetFaceCorners(iFaceNum));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The flat normals are the first, one for each face in its order, so a
+// removed face's flat normal goes and the corner normals after them move
+// down by how many went.  A corner normal that was a removed face's flat
+// normal becomes none (-1).
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshNormals::RemoveFaces(CArrayLargeInt* paiNewFace)
+{
+	SMeshNormalFace*	psNormalFace;
+	lsize				uiOldFaces;
+	lsize				uiRemoved;
+	lsize				uiKept;
+	lsize				uiNumNormals;
+	lsize				i;
+	int					k;
+	int					iNormal;
+
+	uiOldFaces = paiNewFace->NumElements();
+	if (!mbInUse || (mcFaces.NumElements() != uiOldFaces) || (mcNormals.NumElements() < uiOldFaces))
+	{
+		return;
+	}
+
+	uiKept = 0;
+	uiNumNormals = mcNormals.NumElements();
+	for (i = 0; i < uiNumNormals; i++)
+	{
+		if ((i >= uiOldFaces) || (paiNewFace->GetValue(i) >= 0))
+		{
+			if (uiKept != i)
+			{
+				*mcNormals.Get(uiKept) = *mcNormals.Get(i);
+			}
+			uiKept++;
+		}
+	}
+	uiRemoved = uiNumNormals - uiKept;
+	mcNormals.RemoveRange(uiKept, uiNumNormals);
+
+	RemoveMeshFaceElements(&mcFaces, paiNewFace);
+	for (i = 0; i < mcFaces.NumElements(); i++)
+	{
+		psNormalFace = mcFaces.Get(i);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			iNormal = psNormalFace->aiCornerNormals[k];
+			if (iNormal >= (int)uiOldFaces)
+			{
+				psNormalFace->aiCornerNormals[k] = iNormal - (int)uiRemoved;
+			}
+			else if (iNormal >= 0)
+			{
+				psNormalFace->aiCornerNormals[k] = paiNewFace->GetValue(iNormal);
+			}
+		}
+		psNormalFace->iFaceNormal = (int)i;
 	}
 }
 

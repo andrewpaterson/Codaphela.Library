@@ -66,23 +66,26 @@ void CMeshModifierStack::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Everything Class() declares is loaded by the object system: the
+// modifiers with their settings, the source, the output if it was made
+// (so a loaded editor draws without running its stack) and the changes.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::Load(CObjectReader* pcFile)
 {
-	CObject::NotImplemented(__METHOD__);
-	return false;
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// As Load.  The output is only ever set when it is up to date: any change
+// lets it go.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CMeshModifierStack::Save(CObjectWriter* pcFile)
 {
-	CObject::NotImplemented(__METHOD__);
-	return false;
+	return true;
 }
 
 
@@ -209,6 +212,16 @@ void CMeshModifierStack::Flatten(void)
 {
 	mpSource = GetOutput();
 	ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMeshModifier> CMeshModifierStack::GetModifier(int iIndex)
+{
+	return maModifiers.Get(iIndex);
 }
 
 

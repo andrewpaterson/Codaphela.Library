@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_DETAIL_H__
 #define __MESH_DETAIL_H__
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/Object.h"
 
 
@@ -50,6 +51,38 @@ public:
 	void	Class(void) override;
 	void	Free(void) override;
 };
+
+
+//After faces are removed from a mesh, paiNewFace has each old face's new index, or -1 for a face removed.  An array with an
+//element for each face (a detail's per face array) is closed up to the faces kept, in their order.  An array of another
+//length belongs to a detail that isn't in use and is left as it is.
+template<class A>
+void RemoveMeshFaceElements(A* pcArray, CArrayLargeInt* paiNewFace)
+{
+	lsize	i;
+	lsize	uiNumFaces;
+	lsize	uiKept;
+
+	uiNumFaces = paiNewFace->NumElements();
+	if ((lsize)pcArray->NumElements() != uiNumFaces)
+	{
+		return;
+	}
+
+	uiKept = 0;
+	for (i = 0; i < uiNumFaces; i++)
+	{
+		if (paiNewFace->GetValue(i) >= 0)
+		{
+			if (uiKept != i)
+			{
+				*pcArray->Get(uiKept) = *pcArray->Get(i);
+			}
+			uiKept++;
+		}
+	}
+	pcArray->RemoveRange(uiKept, uiNumFaces);
+}
 
 
 #endif // __MESH_DETAIL_H__

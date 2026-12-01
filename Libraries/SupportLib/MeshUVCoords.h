@@ -76,6 +76,7 @@ public:
 	bool			Save(CObjectWriter* pcFile) override;
 
 	void			AddFace(void);
+	void			RemoveFaces(CArrayLargeInt* paiNewFace);
 	int				AddLayer(CMeshConnectivity* pcConn);
 	CMeshUVLayer*	EnsureLayerExists(size iLayer, CMeshConnectivity* pcConn);
 
