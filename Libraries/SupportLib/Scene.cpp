@@ -447,6 +447,7 @@ bool CSceneFileLoad::ReadMaterials(void)
 	CMaterialImage*		pcImage;
 	CMaterialProperties*	psProperties;
 	float32				afColour[4];
+	int32				aiSources[MI_NumImages];
 	size				i;
 	int32				j;
 	int32				iImage;
@@ -475,6 +476,13 @@ bool CSceneFileLoad::ReadMaterials(void)
 		}
 		mcReader.ReadShininess(&psProperties->mfShininessPower, &psProperties->mfShininessBase);
 		psProperties->meOpacity = (EMaterialOpacity)mcReader.GetMaterialOpacity(MO_Unknown);
+		if (mcReader.ReadMaterialUVSources(aiSources, MI_NumImages))
+		{
+			for (j = 0; j < MI_NumImages; j++)
+			{
+				pMaterial->GetImage((EMaterialImage)j)->meUVSource = (EUVSource)aiSources[j];
+			}
+		}
 		for (j = 0; j < MI_NumImages; j++)
 		{
 			iImage = mcReader.GetMaterialTexture((ESceneFileTexture)j);
@@ -1089,8 +1097,10 @@ void CSceneFileSave::WriteMaterials(void)
 	CMaterialImage*			pcImage;
 	CMaterialProperties*	psProperties;
 	float32					afColour[4];
+	int32					aiSources[MI_NumImages];
 	size					i;
 	int32					j;
+	bool					bSources;
 
 	for (i = 0; i < mapMaterials.NumElements(); i++)
 	{
@@ -1109,6 +1119,16 @@ void CSceneFileSave::WriteMaterials(void)
 		if (psProperties->meOpacity != MO_Unknown)
 		{
 			mcWriter.WriteMaterialOpacity(psProperties->meOpacity);
+		}
+		bSources = false;
+		for (j = 0; j < MI_NumImages; j++)
+		{
+			aiSources[j] = (int32)pMaterial->GetImage((EMaterialImage)j)->meUVSource;
+			bSources = bSources || (aiSources[j] != 0);
+		}
+		if (bSources)
+		{
+			mcWriter.WriteMaterialUVSources(aiSources, MI_NumImages);
 		}
 		for (j = 0; j < MI_NumImages; j++)
 		{

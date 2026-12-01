@@ -755,6 +755,23 @@ void TestSceneParticleMaterial(void)
 	AssertInt(MO_Additive, pParticles->mpMaterial->msProperties.meOpacity);
 	pParticles = pScene->mapParticles.Get(1);
 	AssertTrue(pParticles->mpMaterial.IsNull());
+
+	//The UV layer each of a material's images reads is kept: a tiling texture on the second.
+	pScene = OMalloc<CScene>();
+	pMaterial = OMalloc<CMaterial>();
+	pMaterial->GetImage(MI_Diffuse)->meUVSource = UVS_1;
+	pParticles = OMalloc<CSceneParticles>();
+	*pParticles->mafPositions.Add() = 1.0f;
+	*pParticles->mafPositions.Add() = 2.0f;
+	*pParticles->mafPositions.Add() = 3.0f;
+	pParticles->mpMaterial = pMaterial;
+	pScene->mapParticles.Add(pParticles);
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	pMaterial = pScene->mapParticles.Get(0)->mpMaterial;
+	AssertInt(UVS_1, pMaterial->GetImage(MI_Diffuse)->meUVSource);
+	AssertInt(UVS_0, pMaterial->GetImage(MI_Specular)->meUVSource);
 }
 
 

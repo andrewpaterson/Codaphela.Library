@@ -71,8 +71,8 @@ typedef CArrayTemplate<SCookedSkinWeight>		CArrayCookedSkinWeight;
 
 
 //A mesh as any renderer wants it, made once by Cook from a CMesh, in floats: its vertices unique, each a corner of the mesh with
-//one normal, one UV (of the first layer) and one colour, and its triangles in submeshes by material and by whether they're
-//transparent.  A renderer builds what it draws from it, and it's let go.
+//one normal, one UV (of the layer its face's material's diffuse image reads: the first unless it says) and one colour, and its
+//triangles in submeshes by material and by how they're blended.  A renderer builds what it draws from it, and it's let go.
 //
 //Positions and normals are streams of their own, so that a change of shape or pose need only touch them.  maiCorners is the
 //mesh's corner each vertex is, for updating it in place.  A stream the mesh has nothing for is empty: no UVs, no colours, no skin.

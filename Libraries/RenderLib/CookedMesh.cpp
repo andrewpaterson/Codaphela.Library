@@ -34,6 +34,7 @@ struct SCookedCorner
 {
 	int32	iCorner;
 	int32	iNormal;
+	int32	iLayer;  //The UV layer iUV is of: the one its face's material's diffuse image reads.
 	int32	iUV;
 	int32	iColour;
 };
@@ -155,6 +156,39 @@ static uint32 CookedVertexColour(ARGB32 uiColour)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The UV layer a face is textured through: the one its material's diffuse
+// image reads (CMaterialImage's meUVSource), or the first if the mesh
+// hasn't that layer or the face has no material.  A loaded texture that
+// tiles is on its own layer, beside the unwrap's.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 GetCookedFaceLayer(CMesh* pcMesh, int iFace)
+{
+	CMaterial*	pcMaterial;
+	int32		iSlot;
+	int32		iLayer;
+
+	if (!pcMesh->mcMaterials.InUse())
+	{
+		return 0;
+	}
+	iSlot = pcMesh->mcMaterials.mcFaces.GetValue((size)iFace);
+	if ((iSlot < 0) || ((size)iSlot >= pcMesh->mcMaterials.mapMaterials.NumElements()))
+	{
+		return 0;
+	}
+	pcMaterial = &pcMesh->mcMaterials.mapMaterials.Get((size)iSlot);
+	if (pcMaterial == NULL)
+	{
+		return 0;
+	}
+	iLayer = (int32)pcMaterial->GetImage(MI_Diffuse)->meUVSource;
+	return ((iLayer > 0) && ((size)iLayer < pcMesh->mcUVs.mcLayers.NumElements())) ? iLayer : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A face corner's normal, UV and colour, -1 for each it hasn't.  A corner
 // with no normal of its own has its face's.
 //
@@ -165,6 +199,7 @@ static void GetCookedCorner(CMesh* pcMesh, int iFace, int k, bool bUVs, SCookedC
 
 	psCorner->iCorner = pcMesh->GetFaceCorners(iFace)[k];
 	psCorner->iNormal = -1;
+	psCorner->iLayer = 0;
 	psCorner->iUV = -1;
 	psCorner->iColour = -1;
 	if (pcMesh->mcNormals.InUse())
@@ -178,7 +213,8 @@ static void GetCookedCorner(CMesh* pcMesh, int iFace, int k, bool bUVs, SCookedC
 	}
 	if (bUVs)
 	{
-		psCorner->iUV = pcMesh->mcUVs.mcLayers.Get(0)->mcFaces.Get(iFace)->aiUVs[k];
+		psCorner->iLayer = GetCookedFaceLayer(pcMesh, iFace);
+		psCorner->iUV = pcMesh->mcUVs.mcLayers.Get((size)psCorner->iLayer)->mcFaces.Get(iFace)->aiUVs[k];
 	}
 	if (pcMesh->mcColours.InUse())
 	{
@@ -321,7 +357,7 @@ static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner*
 		psUV->Init(0.0f, 0.0f);
 		if (psCorner->iUV >= 0)
 		{
-			*psUV = *pcMesh->mcUVs.mcLayers.Get(0)->mcUVs.Get((size)psCorner->iUV);
+			*psUV = *pcMesh->mcUVs.mcLayers.Get((size)psCorner->iLayer)->mcUVs.Get((size)psCorner->iUV);
 		}
 	}
 	if (pcMesh->mcColours.InUse())
@@ -412,7 +448,7 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, 
 			for (iVertex = aiCornerFirst.GetValue((size)sCorner.iCorner); iVertex >= 0; iVertex = aiVertexNext.GetValue((size)iVertex))
 			{
 				psMade = asMade.Get((size)iVertex);
-				if ((psMade->iNormal == sCorner.iNormal) && (psMade->iUV == sCorner.iUV) && (psMade->iColour == sCorner.iColour))
+				if ((psMade->iNormal == sCorner.iNormal) && (psMade->iLayer == sCorner.iLayer) && (psMade->iUV == sCorner.iUV) && (psMade->iColour == sCorner.iColour))
 				{
 					break;
 				}

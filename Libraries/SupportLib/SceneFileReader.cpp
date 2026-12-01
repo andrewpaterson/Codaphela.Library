@@ -422,6 +422,7 @@ bool	CSceneFileReader::ReadParticleRadii(float32* pafRadii) { return ReadChunk(S
 bool	CSceneFileReader::ReadParticleIntensities(float32* pafIntensities) { return ReadChunk(SCENE_CHUNK_INTENSITIES, pafIntensities, sizeof(float32)); }
 int32	CSceneFileReader::GetParticleMaterial(void) { return GetInt32(SCENE_CHUNK_MATERIAL, SCENE_FILE_NONE); }
 int32	CSceneFileReader::GetMaterialOpacity(int32 iUnknown) { return GetInt32(SCENE_CHUNK_OPACITY, iUnknown); }
+bool	CSceneFileReader::ReadMaterialUVSources(int32* paiSources, int32 iNumImages) { return ReadFixed(SCENE_CHUNK_UV_SOURCES, paiSources, sizeof(int32) * (size)iNumImages); }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -194,6 +194,14 @@ better; the virtual texture itself fetches only the pages on screen (the user, 2
 cells joins the neighbour across an edge whose normal is nearest its own ([`CMeshCharts::Merge`]), as it's smaller
 than the gutters round it; one that then folds is grown again as any is.
 
+## Loaded textures
+
+A mesh can keep UVs of its own, for a texture loaded from a file that tiles, on a layer beside the unwrap's: a
+material's image says which layer it reads ([`CMaterialImage`]'s meUVSource, saved in the scene file's UVSources
+chunk), and the cook gives each face's vertices the UVs of the layer its material's diffuse image reads, the first
+unless it says or if the mesh hasn't that layer, so both renderers draw it with no change.  OBJ has one set of UVs, so
+only the first layer goes through it.
+
 ## The scene's texel density
 
 A scene says how many texels to a unit of it its meshes are unwrapped at ([`CScene::mfTexelsPerUnit`], the scene
@@ -208,7 +216,6 @@ the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 
   pages as it draws), baking in the background on ThreadLib's jobs, page compression in the database and on the GPU
   (BC1 or BC7, or none at first), and what a page holds for each texel (colour alone now; height, shine, gloss and glow
   each cost bytes in every page once a renderer reads them).
-- Loaded textures (unwrap step 10): a mesh's own UVs kept, tiling materials on a second layer.
 - Charts aren't placed on page boundaries, and each chart's rectangle (an array saved with the unwrap) isn't kept;
   both wait for the virtual texture.
 - An instance scaled up has fewer texels to the unit than the density.  Proposed: allowed for now; an instance with

@@ -239,6 +239,72 @@ void TestCookedMeshSkin(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A triangle with two UV layers: the unwrap's on the first and a tiling
+// texture's (UVs past one, to repeat) on the second.  Its vertices take
+// the UVs of the layer its material's diffuse image reads.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestCookedLayer(EUVSource eSource, float32 fExpectedU)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMaterial>		pMaterial;
+	Ptr<CCookedMesh>	pCooked;
+	CMesh*				pcMesh;
+	CMeshUVLayer*		pcLayer;
+	int					iLayer;
+	int					k;
+
+	pMaterial = TestCookedMaterial(1.0f, 1.0f, 1.0f);
+	pMaterial->GetImage(MI_Diffuse)->meUVSource = eSource;
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pcMesh = &pEditor->mpMesh;
+	pcMesh->mcUVs.mbInUse = true;
+	pcMesh->mcUVs.AddLayer(pcMesh->GetConnectivity());
+	pcMesh->mcUVs.AddLayer(pcMesh->GetConnectivity());
+	pcMesh->mcMaterials.mbInUse = true;
+	pcMesh->mcMaterials.mapMaterials.Add(pMaterial);
+	pEditor->AddCorner(0, 0, 0);
+	pEditor->AddCorner(1, 0, 0);
+	pEditor->AddCorner(0, 1, 0);
+	pEditor->AddFace(0, 1, 2);
+	pcMesh->mcMaterials.mcFaces.SetValue(0, 0);
+	for (iLayer = 0; iLayer < 2; iLayer++)
+	{
+		pcLayer = pcMesh->mcUVs.mcLayers.Get((size)iLayer);
+		for (k = 0; k < 3; k++)
+		{
+			pcLayer->mcUVs.Add()->Init((iLayer == 0) ? 0.25f : 3.0f, (float32)k);
+			pcLayer->mcFaces.Get(0)->aiUVs[k] = k;
+		}
+	}
+
+	pCooked = OMalloc<CCookedMesh>();
+	pCooked->Cook(pcMesh);
+	AssertTrue(pCooked->HasUVs());
+	AssertSize(3, pCooked->NumVertices());
+	for (k = 0; k < 3; k++)
+	{
+		AssertFloat(fExpectedU, pCooked->masUVs.Get((size)k)->x, 3);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first layer unless the material says, and the first if the mesh
+// hasn't the layer it says.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCookedMeshUVLayers(void)
+{
+	AssertTestCookedLayer(UVS_0, 0.25f);
+	AssertTestCookedLayer(UVS_1, 3.0f);
+	AssertTestCookedLayer(UVS_5, 0.25f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCookedMesh(void)
@@ -252,6 +318,7 @@ void TestCookedMesh(void)
 	TestCookedMeshVerticesAndSubmeshes();
 	TestCookedMeshColours();
 	TestCookedMeshSkin();
+	TestCookedMeshUVLayers();
 
 	ObjectsKill(false);
 	NumberKill();

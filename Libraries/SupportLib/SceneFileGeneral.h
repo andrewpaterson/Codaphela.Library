@@ -69,6 +69,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //				Diffuse, Ambient, Emissive, Specular	float32 r, g, b, a
 //				Shininess		float32 power, base
 //				Opacity			int32 EMaterialOpacity, none for MO_Unknown
+//				UVSources		int32 for each of its images (MI_NumImages), the UV layer each reads; none for all the first
 //				One chunk for each image used, of an int32 image: see gaszSceneFileTextures
 //	Connection	Name
 //				Parent			int32 connection
@@ -158,6 +159,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //A scene's texel density when its file doesn't say (SupportLibPlan.txt question 9).
 #define SCENE_TEXEL_DENSITY				128.0f
 #define SCENE_CHUNK_OPACITY				"Opacity"
+#define SCENE_CHUNK_UV_SOURCES			"UVSources"
 
 #define SCENE_CHUNK_CONNECTION			"Connection"
 #define SCENE_CHUNK_PARENT				"Parent"
