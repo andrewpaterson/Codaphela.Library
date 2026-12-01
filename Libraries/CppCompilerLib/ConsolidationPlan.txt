@@ -1119,6 +1119,9 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          and nothing is slower or bigger.  Not shared: what each instruction does to the registers, which is
          each processor's own (IR816UpdateHeld, CIR65Peephole::TransferValues).  The other overlap, a store read
          straight back (65C64StoreLoads, part of W65C816Peephole), is left.
+         The W65C816 given the 65C64's rule too (bin/h4): every cycle, byte and W65C816 listing the same, so
+         the rule is the only one and the parameter and the separate reachability loop went (a block some way
+         reaches is one worked out): proved the same as h4 (bin/h5).
   Stage 11 ends when the user says it does.
 
 Questions (2026-11-29), for the user, one at a time:
