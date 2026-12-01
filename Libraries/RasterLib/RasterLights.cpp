@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "RasterLights.h"
 
 
@@ -251,11 +252,42 @@ bool CRasterLights::AddPoint(SInt32Vec3* psPosition, SRasterShade* psAmount, ERa
 	psLight = masPoint.Add();
 	psLight->sPosition = *psPosition;
 	psLight->sAmount = *psAmount;
+	psLight->sAxis.Init(SRasterUnit::FromRaw(0), SRasterUnit::FromRaw(0), SRasterUnit::FromRaw(0));
+	psLight->iCosInner = 0;
+	psLight->iCosOuter = 0;
+	psLight->bCone = false;
 	psLight->iAmount = iAmount;
 	psLight->iStart = (iStart < 1) ? 1 : iStart;
 	psLight->eDecay = eDecay;
 	psLight->iReach = (int32)RasterReach(iAmount, eDecay, iStart, iRange);
 	psLight->uiReachSquared = (uint64)psLight->iReach * (uint64)psLight->iReach;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A point light with a cone: fInner and fOuter are radians from psAxis.
+// An inner wider than the outer is the outer.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasterLights::AddSpot(SInt32Vec3* psPosition, SRasterShade* psAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange, SRasterUnitVec3* psAxis, float32 fInner, float32 fOuter)
+{
+	SRasterPointLight*	psLight;
+
+	if (!AddPoint(psPosition, psAmount, eDecay, iStart, iRange))
+	{
+		return false;
+	}
+	if (fInner > fOuter)
+	{
+		fInner = fOuter;
+	}
+	psLight = masPoint.Tail();
+	psLight->sAxis = *psAxis;
+	psLight->iCosInner = SRasterUnit::FromFloat(cosf(fInner)).miRaw;
+	psLight->iCosOuter = SRasterUnit::FromFloat(cosf(fOuter)).miRaw;
+	psLight->bCone = true;
 	return true;
 }
 
@@ -368,6 +400,7 @@ void RasterPointShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32Ve
 	int64	iDot;
 	int64	iLength;
 	int64	iFacing;
+	int64	iCos;
 	uint64	uiSquared;
 
 	iReach = psLight->iReach;
@@ -391,6 +424,19 @@ void RasterPointShade(SRasterPointLight* psLight, SInt64Vec3* psNormal, SInt32Ve
 	}
 	iLength = RasterSquareRoot(uiSquared);
 	iFacing = iDot / iLength;
+	if (psLight->bCone)
+	{
+		//The cosine of the angle from the axis to the position: the axis dotted with the way from the light.
+		iCos = -((int64)psLight->sAxis.x.miRaw * iX + (int64)psLight->sAxis.y.miRaw * iY + (int64)psLight->sAxis.z.miRaw * iZ) / iLength;
+		if (iCos <= psLight->iCosOuter)
+		{
+			return;
+		}
+		if (iCos < psLight->iCosInner)
+		{
+			iFacing = iFacing * (iCos - psLight->iCosOuter) / (psLight->iCosInner - psLight->iCosOuter);
+		}
+	}
 	if (psLight->sAmount.IsGrey())
 	{
 		iFacing = RasterPointChannel(psLight, iFacing, iLength, psLight->sAmount.r);

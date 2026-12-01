@@ -535,6 +535,7 @@ bool CSceneFileLoad::ReadLights(CScene* pcScene)
 {
 	Ptr<CLight>	pLight;
 	float32		afColour[4];
+	float32		afCone[2];
 	size		i;
 
 	for (i = 0; i < mcReader.NumLights(); i++)
@@ -545,6 +546,11 @@ bool CSceneFileLoad::ReadLights(CScene* pcScene)
 		pLight->meType = (ELightType)mcReader.GetLightType();
 		pLight->meDecay = (ELightDecayType)mcReader.GetLightDecay();
 		pLight->mbCastShadows = mcReader.GetShadows();
+		if (mcReader.ReadLightCone(afCone))
+		{
+			pLight->mfConeInner = afCone[0];
+			pLight->mfConeOuter = afCone[1];
+		}
 		if (mcReader.ReadLightColour(afColour))
 		{
 			SceneFileColourToARGB(&pLight->msColour, afColour);
@@ -1157,6 +1163,10 @@ void CSceneFileSave::WriteLights(CScene* pcScene)
 		mcWriter.WriteLightValues(pLight->mfDecayStart, pLight->mfRange, pLight->mfIntensity);
 		mcWriter.WriteLightDecay((ESceneFileLightDecay)pLight->meDecay);
 		mcWriter.WriteShadows(pLight->mbCastShadows);
+		if (pLight->HasCone())
+		{
+			mcWriter.WriteLightCone(pLight->mfConeInner, pLight->mfConeOuter);
+		}
 		if (pLight->mpConnection.IsNotNull())
 		{
 			mcWriter.WriteAttached(SceneFileIndex<CConnection>(&mapConnections, pLight->mpConnection, false));

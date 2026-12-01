@@ -630,15 +630,16 @@ static void RasterFrameLightAmount(SRasterShade* psAmount, CLight* pcLight)
 //////////////////////////////////////////////////////////////////////////
 void CRasterFrame::ExtractLights(CRasterLights* pcLights, int32 iScale)
 {
-	Ptr<CScene>		pScene;
-	Ptr<CLight>		pLight;
-	SFloat4x4*		psWorld;
-	SRasterUnitVec3	sTowards;
-	SInt32Vec3		sPosition;
-	float64			fLength;
-	SRasterShade	sAmount;
-	SRasterShade	sAmbient;
-	size			i;
+	Ptr<CScene>			pScene;
+	Ptr<CLight>			pLight;
+	SFloat4x4*			psWorld;
+	SRasterUnitVec3		sTowards;
+	SInt32Vec3			sPosition;
+	float64				fLength;
+	SRasterShade		sAmount;
+	SRasterShade		sAmbient;
+	ERasterLightDecay	eDecay;
+	size				i;
 
 	pScene = mpRenderScene->GetScene();
 	if (pScene->mapLights.NumElements() == 0)
@@ -682,8 +683,18 @@ void CRasterFrame::ExtractLights(CRasterLights* pcLights, int32 iScale)
 		else
 		{
 			sPosition.Init(RasterUnits(psWorld->pos.x, iScale), RasterUnits(psWorld->pos.y, iScale), RasterUnits(psWorld->pos.z, iScale));
-			pcLights->AddPoint(&sPosition, &sAmount, (pLight->meDecay == LDT_Linear) ? RLD_Linear : ((pLight->meDecay == LDT_Square) ? RLD_Square : RLD_None),
-							   RasterUnits(pLight->mfDecayStart, iScale), RasterUnits(pLight->mfRange, iScale));
+			eDecay = (pLight->meDecay == LDT_Linear) ? RLD_Linear : ((pLight->meDecay == LDT_Square) ? RLD_Square : RLD_None);
+			fLength = sqrt((float64)psWorld->z.x * psWorld->z.x + (float64)psWorld->z.y * psWorld->z.y + (float64)psWorld->z.z * psWorld->z.z);
+			if (pLight->HasCone() && (fLength > 0.0))
+			{
+				//A spot shines along its -z.
+				sTowards.Init(SRasterUnit::FromFloat((float32)(-psWorld->z.x / fLength)), SRasterUnit::FromFloat((float32)(-psWorld->z.y / fLength)), SRasterUnit::FromFloat((float32)(-psWorld->z.z / fLength)));
+				pcLights->AddSpot(&sPosition, &sAmount, eDecay, RasterUnits(pLight->mfDecayStart, iScale), RasterUnits(pLight->mfRange, iScale), &sTowards, pLight->mfConeInner, pLight->mfConeOuter);
+			}
+			else
+			{
+				pcLights->AddPoint(&sPosition, &sAmount, eDecay, RasterUnits(pLight->mfDecayStart, iScale), RasterUnits(pLight->mfRange, iScale));
+			}
 		}
 	}
 	pcLights->SetAmbient(&sAmbient);

@@ -75,7 +75,7 @@ struct SVulkanFrameData
 	float32	afAmbient[4];								//The ambient amount of red, green and blue.
 	float32	afLights[4];								//Nothing, and how many lights far away and points there are.
 	float32	aafDirectional[VULKAN_MAX_DIRECTIONAL_LIGHTS][8];	//Towards each, then its amount of red, green and blue.
-	float32	aafPoint[VULKAN_MAX_POINT_LIGHTS][12];		//Where each is and its brightest amount, where it starts to fall off, its reach and decay, then its amount of red, green and blue.
+	float32	aafPoint[VULKAN_MAX_POINT_LIGHTS][16];		//Where each is and its brightest amount; where it starts to fall off, its reach, decay and a spot's inner cosine; its amount of red, green and blue and a spot's outer cosine; a spot's axis and 1 if it's a spot.
 };
 
 

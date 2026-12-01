@@ -126,6 +126,7 @@ public:
 	bool					ReadLightValues(float32* pfDecayStart, float32* pfRange, float32* pfIntensity);
 	ESceneFileLightDecay	GetLightDecay(void);
 	bool					GetShadows(void);
+	bool					ReadLightCone(float32* pafInnerOuter);  //False if it has none.
 
 	size	NumCameras(void);
 	bool	BeginCamera(size uiCamera);

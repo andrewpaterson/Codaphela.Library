@@ -37,6 +37,8 @@ void CLight::Init(void)
 	mfRange = 0.0f;
 	mbCastShadows = false;
 	mfIntensity = 0.0f;
+	mfConeInner = 0.0f;
+	mfConeOuter = 0.0f;
 	mpConnection = NULL;
 
 	PostInit();
@@ -70,7 +72,19 @@ void CLight::Class(void)
 	U_Float32(mfRange);
 	U_Bool(mbCastShadows);
 	U_Float32(mfIntensity);
+	U_Float32(mfConeInner);
+	U_Float32(mfConeOuter);
 	M_Pointer(mpConnection);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CLight::HasCone(void) const
+{
+	return (meType == LT_Spot) && (mfConeOuter > 0.0f);
 }
 
 

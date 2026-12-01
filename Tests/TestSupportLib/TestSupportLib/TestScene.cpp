@@ -663,6 +663,57 @@ void TestSceneAmbientLight(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A spot light's cone is kept in a Cone chunk; a spot without one has none
+// written, and reads back as a spot with no cone, lighting every way.  An
+// omni's angles aren't written.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneSpotCone(void)
+{
+	Ptr<CScene>	pScene;
+	Ptr<CLight>	pLight;
+
+	pScene = OMalloc<CScene>();
+	pLight = OMalloc<CLight>();
+	pLight->mszName.Append("Cone");
+	pLight->meType = LT_Spot;
+	pLight->mfIntensity = 1.0f;
+	pLight->mfConeInner = 0.25f;
+	pLight->mfConeOuter = 0.5f;
+	AssertTrue(pLight->HasCone());
+	pScene->mapLights.Add(pLight);
+	pLight = OMalloc<CLight>();
+	pLight->mszName.Append("NoCone");
+	pLight->meType = LT_Spot;
+	pLight->mfIntensity = 1.0f;
+	AssertFalse(pLight->HasCone());
+	pScene->mapLights.Add(pLight);
+	pLight = OMalloc<CLight>();
+	pLight->mszName.Append("Omni");
+	pLight->meType = LT_Omni;
+	pLight->mfConeOuter = 0.5f;
+	AssertFalse(pLight->HasCone());
+	pScene->mapLights.Add(pLight);
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	AssertSize(3, pScene->mapLights.NumElements());
+	pLight = pScene->mapLights.Get(0);
+	AssertTrue(pLight->HasCone());
+	AssertFloat(0.25f, pLight->mfConeInner, 4);
+	AssertFloat(0.5f, pLight->mfConeOuter, 4);
+	pLight = pScene->mapLights.Get(1);
+	AssertInt(LT_Spot, pLight->meType);
+	AssertFalse(pLight->HasCone());
+	AssertFloat(0.0f, pLight->mfConeOuter, 4);
+	pLight = pScene->mapLights.Get(2);
+	AssertFloat(0.0f, pLight->mfConeOuter, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneFailures(void)
@@ -760,6 +811,7 @@ void TestScene(void)
 	TestSceneSmoothGroups();
 	TestSceneUpdateConnections();
 	TestSceneAmbientLight();
+	TestSceneSpotCone();
 
 	sLogConfig = gcLogger.SetSilent();
 	TestSceneFailures();

@@ -296,6 +296,7 @@ bool CVulkanFrame::ExtractCamera(int32 iWidth, int32 iHeight)
 static void VulkanPointLight(float32* pafLight, CLight* pcLight, SFloat4x4* psWorld, float32* pafAmount)
 {
 	float32	fAmount;
+	float32	fLength;
 	float32	fStart;
 	float32	fReach;
 	float32	fDecay;
@@ -334,6 +335,22 @@ static void VulkanPointLight(float32* pafLight, CLight* pcLight, SFloat4x4* psWo
 	pafLight[9] = pafAmount[1];
 	pafLight[10] = pafAmount[2];
 	pafLight[11] = 0.0f;
+
+	//A spot with a cone shines along its -z.
+	pafLight[12] = 0.0f;
+	pafLight[13] = 0.0f;
+	pafLight[14] = 0.0f;
+	pafLight[15] = 0.0f;
+	fLength = sqrtf(psWorld->z.x * psWorld->z.x + psWorld->z.y * psWorld->z.y + psWorld->z.z * psWorld->z.z);
+	if (pcLight->HasCone() && (fLength > 0.0f))
+	{
+		pafLight[7] = cosf(fminf(pcLight->mfConeInner, pcLight->mfConeOuter));
+		pafLight[11] = cosf(pcLight->mfConeOuter);
+		pafLight[12] = -psWorld->z.x / fLength;
+		pafLight[13] = -psWorld->z.y / fLength;
+		pafLight[14] = -psWorld->z.z / fLength;
+		pafLight[15] = 1.0f;
+	}
 }
 
 

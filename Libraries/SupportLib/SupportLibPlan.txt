@@ -510,3 +510,6 @@ plainly, with what was done meanwhile and my recommendation.
       grey triangle already take a one-channel path; what's left is the wider vertex and its three clamps.
       Recommendation: accept it now; it can be won back later by a grey-only vertex pass if a frame's time matters.
       Is it acceptable?
+  Note (B2, 2026-12-01): Melee has no spot lights.  Its converted file has one light, FDirect01, directional; the other
+      converted scenes' are directional too (LevelOne's three are coloured).  So answer 5's reading of cones from
+      Melee.max has nothing to read, and wasn't built.

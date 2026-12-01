@@ -157,6 +157,7 @@ public:
 	bool	WriteLightValues(float32 fDecayStart, float32 fRange, float32 fIntensity);
 	bool	WriteLightDecay(ESceneFileLightDecay eDecay);
 	bool	WriteShadows(bool bShadows);
+	bool	WriteLightCone(float32 fInner, float32 fOuter);
 	bool	EndLight(void);
 
 	bool	BeginCamera(const char* szName);

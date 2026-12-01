@@ -75,10 +75,18 @@ struct SRasterDirectionalLight
 //A light somewhere in the space the instances are put in, shining every way.  Past iStart its amount falls off as eDecay says,
 //and from iReach on what it adds is less than a shade, so it adds nothing (worked out from iAmount, its brightest channel's).
 //uiReachSquared is that squared, which is what's compared.
+//
+//A spot light (bCone) shines along sAxis, a unit: all of it where the cosine of the angle from the axis is at least
+//iCosInner, none where it's at most iCosOuter, and in between as far as the cosine is from one to the other.  The cosines
+//are SRasterUnits' raw values.
 struct SRasterPointLight
 {
 	SInt32Vec3			sPosition;
 	SRasterShade		sAmount;
+	SRasterUnitVec3		sAxis;
+	int32				iCosInner;
+	int32				iCosOuter;
+	bool				bCone;
 	int32				iAmount;
 	int32				iStart;
 	ERasterLightDecay	eDecay;
@@ -115,6 +123,7 @@ public:
 	bool	AddDirectional(SRasterUnitVec3* psTowards, SRasterShade* psAmount, bool bOnScreen);
 	bool	AddPoint(SInt32Vec3* psPosition, int32 iAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange);
 	bool	AddPoint(SInt32Vec3* psPosition, SRasterShade* psAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange);
+	bool	AddSpot(SInt32Vec3* psPosition, SRasterShade* psAmount, ERasterLightDecay eDecay, int32 iStart, int32 iRange, SRasterUnitVec3* psAxis, float32 fInner, float32 fOuter);
 	bool	IsGrey(void);
 };
 

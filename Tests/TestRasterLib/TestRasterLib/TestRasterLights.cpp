@@ -315,6 +315,62 @@ void TestRasterLightsColoured(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A spot over the middle of a square, shining down at it.  Straight below
+// it is all of it; past its outer angle nothing; between its angles less.
+// A spot with no cone is a point light.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterLightsSpot(void)
+{
+	CRasterLights	cLights;
+	SRasterShade	sAmount;
+	SRasterShade	sShade;
+	SRasterUnitVec3	sDown;
+	SInt32Vec3		sLight;
+	SInt32Vec3		sPosition;
+	SInt64Vec3		sUp;
+	int32			iBelow;
+	int32			iBetween;
+
+	cLights.Init();
+	cLights.Clear();
+	sLight.Init(0, 0, 1000);
+	sAmount.Init(200);
+	sDown.Init(SRasterUnit::FromRaw(0), SRasterUnit::FromRaw(0), SRasterUnit::FromInt(-1));
+	//Inner 0.2 and outer 0.4 radians: tan 0.2 is 0.203 and tan 0.4 is 0.423, so 1000 below the light the cone is 203 to
+	//423 across.
+	AssertTrue(cLights.AddSpot(&sLight, &sAmount, RLD_None, 0, 0, &sDown, 0.2f, 0.4f));
+	sUp.Init(0, 0, 1 << SRasterUnit::Bits);
+
+	sPosition.Init(0, 0, 0);
+	sShade.Init(0);
+	RasterPointShade(cLights.masPoint.Get(0), &sUp, &sPosition, &sShade);
+	iBelow = sShade.r;
+	AssertInt(200, iBelow);
+
+	sPosition.Init(300, 0, 0);
+	sShade.Init(0);
+	RasterPointShade(cLights.masPoint.Get(0), &sUp, &sPosition, &sShade);
+	iBetween = sShade.r;
+	AssertTrue((iBetween > 0) && (iBetween < 200 * 1000 / 1044));
+	AssertTrue(sShade.IsGrey());
+
+	sPosition.Init(500, 0, 0);
+	sShade.Init(0);
+	RasterPointShade(cLights.masPoint.Get(0), &sUp, &sPosition, &sShade);
+	AssertInt(0, sShade.r);
+
+	//Without a cone the same light lights it, falling off only as it faces away.
+	AssertTrue(cLights.AddPoint(&sLight, &sAmount, RLD_None, 0, 0));
+	sShade.Init(0);
+	RasterPointShade(cLights.masPoint.Get(1), &sUp, &sPosition, &sShade);
+	AssertTrue(sShade.r > 150);
+	cLights.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterLights(void)
@@ -330,6 +386,7 @@ void TestRasterLights(void)
 	TestRasterLightsPointShade();
 	TestRasterLightsShading();
 	TestRasterLightsColoured();
+	TestRasterLightsSpot();
 
 	ObjectsKill(false);
 	NumberKill();

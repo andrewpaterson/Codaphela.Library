@@ -79,6 +79,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //				LightValues		float32 decay start, range, intensity
 //				Shadows			int32 1 if it casts them
 //				LightDecay		int32 ESceneFileLightDecay
+//				Cone			float32 inner, outer: a spot light's, radians from its axis.  None for no cone (lights every way)
 //				Attached		int32 connection
 //	Camera		Name
 //				CameraType		int32 ESceneFileCameraType
@@ -163,6 +164,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_CHUNK_LIGHT_DECAY			"LightDecay"
 #define SCENE_CHUNK_COLOUR				"Colour"
 #define SCENE_CHUNK_SHADOWS				"Shadows"
+#define SCENE_CHUNK_CONE				"Cone"
 #define SCENE_CHUNK_ATTACHED			"Attached"
 
 #define SCENE_CHUNK_CAMERA				"Camera"

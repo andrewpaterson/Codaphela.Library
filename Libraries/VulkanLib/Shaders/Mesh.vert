@@ -26,7 +26,8 @@ layout(push_constant) uniform SDraw
 
 //vTowards is towards a light far away, a unit.  A point light's vPosition has its brightest amount in w, and vValues are
 //where it starts to fall off, how far it reaches and how it falls off.  vAmount is each one's amount of red, green and blue.
-//Amounts are of RASTER_MAX_SHADE.
+//Amounts are of RASTER_MAX_SHADE.  A spot light (vAxis.w 1) shines along vAxis: all of it where the cosine from its axis is
+//at least vValues.w, none where it's at most vAmount.w, and in between as far as it is from one to the other.
 struct SDirectionalLight
 {
 	vec4	vTowards;
@@ -38,6 +39,7 @@ struct SPointLight
 	vec4	vPosition;
 	vec4	vValues;
 	vec4	vAmount;
+	vec4	vAxis;
 };
 
 //vAmbient is the ambient amount of red, green and blue, and vLights' y and z how many of each kind of light there are.
@@ -84,6 +86,7 @@ vec3 PointShade(SPointLight sLight, vec3 vNormal, vec3 vWorld)
 	float	fDistance;
 	float	fStart;
 	float	fShade;
+	float	fCos;
 
 	vTowards = sLight.vPosition.xyz - vWorld;
 	fDistance = length(vTowards);
@@ -92,6 +95,11 @@ vec3 PointShade(SPointLight sLight, vec3 vNormal, vec3 vWorld)
 		return vec3(0.0);
 	}
 	fShade = max(dot(vNormal, vTowards) / fDistance, 0.0);
+	if (sLight.vAxis.w > 0.5)
+	{
+		fCos = -dot(sLight.vAxis.xyz, vTowards) / fDistance;
+		fShade *= clamp((fCos - sLight.vAmount.w) / max(sLight.vValues.w - sLight.vAmount.w, 1.0e-6), 0.0, 1.0);
+	}
 	fStart = sLight.vValues.x;
 	if (fDistance > fStart)
 	{

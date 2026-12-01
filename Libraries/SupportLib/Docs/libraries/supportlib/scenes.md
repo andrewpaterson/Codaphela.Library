@@ -218,9 +218,11 @@ holds the [`Ptr`]s that keep the meshes alive during the draw.
   back into the camera's connection, and when the scene camera moves the view follows it;
 - the lights are the scene's ([`CRasterLights`]), each an amount of red, green and blue, its intensity times its
   colour ([`SRasterShade`]); each channel adds up on its own and is clamped on its own.  Ambient lights add up
-  ([`LT_Ambient`]), directional lights add up, and omni and spot lights are point lights (a spot's cone isn't used
-  yet) that reach as far as their brightest channel would add a shade, worked out only for instances and vertices
-  within that reach.  A frame whose lights are all grey, and a grey triangle, work out one shade for every channel,
+  ([`LT_Ambient`]), directional lights add up, and omni and spot lights are point lights that reach as far as their
+  brightest channel would add a shade, worked out only for instances and vertices within that reach.  A spot with a
+  cone ([`CLight::HasCone`], the scene file's Cone chunk) lights all of it within its inner angle, none past its
+  outer, and in between as far as the cosine is from one to the other ([`CRasterLights::AddSpot`]); one without is a
+  point light.  A frame whose lights are all grey, and a grey triangle, work out one shade for every channel,
   as the rasteriser did before lights had colours, and draw the same bytes;
 - a skinned mesh is posed in a pass of its own ([`CRasterPosed`], integers only, from [`SRasterBone`]s each the
   skin's inverse matrix times the world matrix of the instance mesh's connection), into vertices the frame keeps from
@@ -332,7 +334,6 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.
 - Modifiers that rebuild faces lose UVs, skin and materials, so they refuse such meshes rather than keep them.
-- A spot light's cone isn't used by either renderer.
 - Both renderers draw only the diffuse texture: a bake's normals (the bump image, [Unwrapping](unwrapping.md)) are
   read by neither.
 - Melee's one channel images aren't the alpha of their PNGs, and what they should do is open.  Arilou Headlights is

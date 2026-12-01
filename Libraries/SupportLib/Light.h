@@ -47,6 +47,10 @@ enum ELightType
 //Shines along its connection's -z.  mpConnection is NULL if it isn't placed anywhere.  An ambient light lights everything the
 //same, so it needs no connection.  GetStrength is how much it lights, its intensity times its colour's brightness: 1 for a
 //white light of intensity 1.
+//
+//A spot light's cone (radians from its axis, as 3ds Max's hotspot and falloff halved): all of it inside mfConeInner, none
+//outside mfConeOuter, and between them falling off as the cosine of the angle goes from one to the other.  A spot with no
+//cone (mfConeOuter 0) lights every way, as a point light.  HasCone says whether it has one.
 class CLight : public CObject
 {
 CONSTRUCTABLE(CLight);
@@ -60,6 +64,8 @@ public:
 	float32				mfRange;
 	bool				mbCastShadows;
 	float32				mfIntensity;
+	float32				mfConeInner;
+	float32				mfConeOuter;
 	Ptr<CConnection>	mpConnection;
 
 	void	Init(void);
@@ -67,6 +73,7 @@ public:
 	void	Class(void) override;
 
 	float64	GetStrength(void) const;
+	bool	HasCone(void) const;
 };
 
 

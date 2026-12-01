@@ -379,6 +379,7 @@ ESceneFileLightType		CSceneFileReader::GetLightType(void) { return (ESceneFileLi
 bool	CSceneFileReader::ReadLightColour(float32* pafRGBA) { return ReadFixed(SCENE_CHUNK_COLOUR, pafRGBA, sizeof(float32) * 4); }
 ESceneFileLightDecay	CSceneFileReader::GetLightDecay(void) { return (ESceneFileLightDecay)GetInt32(SCENE_CHUNK_LIGHT_DECAY, SFLD_None); }
 bool	CSceneFileReader::GetShadows(void) { return GetInt32(SCENE_CHUNK_SHADOWS, 0) != 0; }
+bool	CSceneFileReader::ReadLightCone(float32* pafInnerOuter) { return ReadFixed(SCENE_CHUNK_CONE, pafInnerOuter, sizeof(float32) * 2); }
 
 size	CSceneFileReader::NumCameras(void) { return NumChunks(SCENE_CHUNK_CAMERA); }
 bool	CSceneFileReader::BeginCamera(size uiCamera) { return Begin(SCENE_CHUNK_CAMERA, uiCamera); }

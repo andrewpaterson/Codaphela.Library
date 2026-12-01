@@ -220,6 +220,39 @@ static void AddTestVulkanLights(Ptr<CScene> pScene, bool bColoured)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A little ambient and a spot above and in front of the middle, shining at
+// it, its cone 0.3 radians inside and 0.6 out.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddTestVulkanSpot(Ptr<CScene> pScene)
+{
+	Ptr<CLight>	pLight;
+	SFloat4x4*	psWorld;
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Ambient;
+	pLight->mfIntensity = 0.1f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pScene->mapLights.Add(pLight);
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Spot;
+	pLight->mfIntensity = 1.0f;
+	pLight->msColour.Init(1.0f, 1.0f, 0.9f, 0.8f);
+	pLight->mfConeInner = 0.3f;
+	pLight->mfConeOuter = 0.6f;
+	pLight->mpConnection = OMalloc<CConnection>();
+	psWorld = &pLight->mpConnection->msWorldMatrix;
+	psWorld->Identity();
+	psWorld->y.Init(0.0f, 0.70710678f, -0.70710678f, 0.0f);
+	psWorld->z.Init(0.0f, 0.70710678f, 0.70710678f, 0.0f);
+	psWorld->pos.Init(0.0f, 3.0f, 3.0f, 1.0f);
+	pScene->mapLights.Add(pLight);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 static int TestVulkanChannelDifference(uint32 uiA, uint32 uiB)
@@ -357,6 +390,12 @@ void TestVulkanFrameLikeRaster(CVulkanRenderFactory* pcFactory)
 	pScene = TestVulkanScene();
 	pCamera = pScene->mapCameras.Get(0);
 	AddTestVulkanLights(pScene, true);
+	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 3);
+
+	//A spot's cone.
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	AddTestVulkanSpot(pScene);
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 3);
 }
 
