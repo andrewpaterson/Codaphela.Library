@@ -314,10 +314,25 @@ D2. Pages and the page table as objects, and the bake of one page.  A page is a 
     layers.  Its border matches its neighbours.  Encoding then decoding a page of known texels stays within an agreed
     error, and the decoder agrees with Vulkan's sampling of the same blocks.
 
+    Built D2 (2026-12-02): the codec is SupportLib/BC7.h (f78d54f5c).  CVirtualTexture (SupportLib/VirtualTexture.h): Add
+    gives it unwrapped meshes and the solid textures they're baked from; Layout packs their layouts in whole pages into a
+    power of two square of pages; GetUV is a mesh's UV over the whole texture.  BakePage bakes one page of a level from
+    every layout over it, at its own level, with a margin of 8 texels round its border so its gaps fill as the whole
+    layout's would (CMeshBakeRegion, which CMeshBake's whole-layout bake now uses too, with no change to its images).
+    CVirtualPage holds a page's colours and normals as BC7 blocks; GetPage finds a named texture's page in the database
+    by its name, level and place, or bakes it and stores it (ForceSave) with mbStore; Changed destroys a mesh's stored
+    pages at every level.  TestVirtualTexture: the layout; every page of level 0 the same as the whole layout's bake where
+    faces cover it (to a step of rounding), borders equal to the neighbours' texels, a page past the meshes white; BC7
+    within its error; a stored page read back, not baked again, and baked again after Changed.  It's left out of
+    TestSupportLib65 with TestBC7.
+
 D3. The cache, the lookup, and drawing from coarser pages, in the rasteriser.  A texel looks up its page in the page
     table and reads both caches.  A page that isn't there is drawn from the nearest coarser level that is.
     Tests: a scene drawn with every page in the cache is the same as one drawn from ordinary images.  With pages
     missing, it is drawn from coarser ones and nothing is missing.
+
+    Built D3's rasteriser part (2026-12-02, 37ec243c7): CRasterVirtual and CRaster mesh's mbVirtual (TestRasterVirtual).
+    What draws a scene with it is D4's.
 
 D4. Feedback, loading and letting go, in the rasteriser.  The rasteriser notes the pages it samples as it draws (answer
     13): each worker sets a bit for each page and level in a bitmap of its own, and the bitmaps are joined at the end

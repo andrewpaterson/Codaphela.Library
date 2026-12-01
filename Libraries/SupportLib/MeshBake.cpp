@@ -32,18 +32,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "MeshBake.h"
 
 
-//What a bake makes of a texel: its colour, and its normal as three bytes (x, y and z, each from -1 at 0 to 1 at 255) where
-//a colour's red, green and blue are.
-struct SMeshBakeTexel
-{
-	ARGB32	uiColour;
-	ARGB32	uiNormal;
-};
-
-
-typedef CArrayLargeTemplate<SMeshBakeTexel>	CArrayMeshBakeTexel;
-
-
 //How many bands a bake's rows are shared out in for each thread there is to bake them.  A face's texels are where its
 //chart was put, so some rows have many times the work of others: several bands a thread evens that out.
 #define MESH_BAKE_BANDS_A_THREAD	8
@@ -126,7 +114,7 @@ typedef CArrayTemplate<SMeshBakeBand>	CArrayMeshBakeBand;
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static bool MeshBakeFace(SMeshBakeFace* psDest, CMesh* pcMesh, CMeshUVLayer* pcLayer, int iFace, int iWidth, int iHeight)
+static bool MeshBakeFace(SMeshBakeFace* psDest, CMesh* pcMesh, CMeshUVLayer* pcLayer, int iFace, SMeshBakePlace* psPlace, int iWidth, int iHeight)
 {
 	SMeshUVFace*		psUVFace;
 	SMeshNormalFace*	psNormalFace;
@@ -158,8 +146,8 @@ static bool MeshBakeFace(SMeshBakeFace* psDest, CMesh* pcMesh, CMeshUVLayer* pcL
 			return false;
 		}
 		psUV = pcLayer->mcUVs.Get((lsize)psUVFace->aiUVs[k]);
-		psDest->afX[k] = psUV->x * (float32)iWidth;
-		psDest->afY[k] = psUV->y * (float32)iHeight;
+		psDest->afX[k] = (psUV->x * psPlace->fScaleX) + psPlace->fOffsetX;
+		psDest->afY[k] = (psUV->y * psPlace->fScaleY) + psPlace->fOffsetY;
 		psDest->asPositions[k] = *pcMesh->GetPosition(piCorners[k]);
 	}
 
@@ -220,7 +208,7 @@ static bool MeshBakeFace(SMeshBakeFace* psDest, CMesh* pcMesh, CMeshUVLayer* pcL
 	psDest->iTop = (psDest->iTop < 0) ? 0 : psDest->iTop;
 	psDest->iRight = (psDest->iRight >= iWidth) ? (iWidth - 1) : psDest->iRight;
 	psDest->iBottom = (psDest->iBottom >= iHeight) ? (iHeight - 1) : psDest->iBottom;
-	return true;
+	return (psDest->iLeft <= psDest->iRight) && (psDest->iTop <= psDest->iBottom);
 }
 
 
@@ -555,22 +543,101 @@ static Ptr<CImage> MeshBakeImage(CArrayMeshBakeTexel* pasTexels, int iWidth, int
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CImage> MeshBake(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, int iWidth, int iHeight, ARGB32* pauiTints, SMeshBakeSettings* psSettings, bool bNormals, Ptr<CImage>& pNormals)
 {
-	SMeshBakeSettings	sOneSample;
-	SMeshBakeTexel		sNothing;
-	Ptr<CImage>			pImage;
-	CMeshUVLayer*		pcLayer;
-	SMeshBake			sBake;
-	SMeshBakeFace		sFace;
-	CArrayMeshBakeFace	asFaces;
-	CArrayMeshBakeTexel	asTexels;
-	CArrayLargeInt		aiCovered;
-	lsize				uiNumTexels;
-	lsize				uiTexel;
-	int					iFace;
+	CMeshBakeRegion	cRegion;
+	SMeshBakePlace	sPlace;
+	Ptr<CImage>		pImage;
 
 	if (!pcMesh->mcUVs.InUse() || (iLayer < 0) || ((size)iLayer >= pcMesh->mcUVs.mcLayers.NumElements()) || (iWidth <= 0) || (iHeight <= 0))
 	{
 		return NULL;
+	}
+
+	cRegion.Init(iWidth, iHeight);
+	sPlace.Init((float32)iWidth, (float32)iHeight, 0.0f, 0.0f);
+	cRegion.Bake(pcMesh, iLayer, pcTexture, pauiTints, psSettings, &sPlace, bNormals);
+	cRegion.Dilate();
+
+	pImage = MeshBakeImage(&cRegion.masTexels, iWidth, iHeight, false);
+	if (bNormals)
+	{
+		pNormals = MeshBakeImage(&cRegion.masTexels, iWidth, iHeight, true);
+	}
+	cRegion.Kill();
+	return pImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void SMeshBakePlace::Init(float32 fScaleX, float32 fScaleY, float32 fOffsetX, float32 fOffsetY)
+{
+	this->fScaleX = fScaleX;
+	this->fScaleY = fScaleY;
+	this->fOffsetX = fOffsetX;
+	this->fOffsetY = fOffsetY;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every texel white, its normal along z, and not covered.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshBakeRegion::Init(int iWidth, int iHeight)
+{
+	SMeshBakeTexel	sNothing;
+	lsize			uiNumTexels;
+	lsize			uiTexel;
+
+	miWidth = iWidth;
+	miHeight = iHeight;
+	uiNumTexels = (lsize)iWidth * (lsize)iHeight;
+	sNothing.uiColour = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
+	sNothing.uiNormal = Set32BitColour(MeshBakeNormalByte(0.0f), MeshBakeNormalByte(0.0f), MeshBakeNormalByte(1.0f));
+	masTexels.Init();
+	masTexels.Resize(uiNumTexels);
+	for (uiTexel = 0; uiTexel < uiNumTexels; uiTexel++)
+	{
+		*masTexels.Get(uiTexel) = sNothing;
+	}
+	maiCovered.Init();
+	maiCovered.Resize(uiNumTexels);
+	maiCovered.SetArrayValues(0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshBakeRegion::Kill(void)
+{
+	maiCovered.Kill();
+	masTexels.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mesh's faces through UV layer iLayer, each where psPlace puts it,
+// tinted by pauiTints (one a face, or NULL).  bNormals tilts the normals
+// by the texture's height even with no relief.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshBakeRegion::Bake(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, ARGB32* pauiTints, SMeshBakeSettings* psSettings, SMeshBakePlace* psPlace, bool bNormals)
+{
+	SMeshBakeSettings	sOneSample;
+	CMeshUVLayer*		pcLayer;
+	SMeshBake			sBake;
+	SMeshBakeFace		sFace;
+	CArrayMeshBakeFace	asFaces;
+	int					iFace;
+
+	if (!pcMesh->mcUVs.InUse() || (iLayer < 0) || ((size)iLayer >= pcMesh->mcUVs.mcLayers.NumElements()))
+	{
+		return;
 	}
 	pcLayer = pcMesh->mcUVs.mcLayers.Get((size)iLayer);
 	if (psSettings == NULL)
@@ -579,25 +646,12 @@ static Ptr<CImage> MeshBake(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture,
 		psSettings = &sOneSample;
 	}
 
-	uiNumTexels = (lsize)iWidth * (lsize)iHeight;
-	sNothing.uiColour = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
-	sNothing.uiNormal = Set32BitColour(MeshBakeNormalByte(0.0f), MeshBakeNormalByte(0.0f), MeshBakeNormalByte(1.0f));
-	asTexels.Init();
-	asTexels.Resize(uiNumTexels);
-	for (uiTexel = 0; uiTexel < uiNumTexels; uiTexel++)
-	{
-		*asTexels.Get(uiTexel) = sNothing;
-	}
-	aiCovered.Init();
-	aiCovered.Resize(uiNumTexels);
-	aiCovered.SetArrayValues(0);
-
 	asFaces.Init();
 	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
 	{
-		if (MeshBakeFace(&sFace, pcMesh, pcLayer, iFace, iWidth, iHeight))
+		if (MeshBakeFace(&sFace, pcMesh, pcLayer, iFace, psPlace, miWidth, miHeight))
 		{
-			sFace.uiTint = (pauiTints != NULL) ? pauiTints[iFace] : sNothing.uiColour;
+			sFace.uiTint = (pauiTints != NULL) ? pauiTints[iFace] : Set32BitColour((uint8)255, (uint8)255, (uint8)255);
 			asFaces.Add(&sFace);
 		}
 	}
@@ -606,23 +660,64 @@ static Ptr<CImage> MeshBake(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture,
 	sBake.pcTexture = pcTexture;
 	sBake.psSettings = psSettings;
 	sBake.bTilt = bNormals || (psSettings->fRelief != 0.0f);
-	sBake.iWidth = iWidth;
-	sBake.pasTexels = &asTexels;
-	sBake.paiCovered = &aiCovered;
-	MeshBakeRows(&sBake, iHeight);
+	sBake.iWidth = miWidth;
+	sBake.pasTexels = &masTexels;
+	sBake.paiCovered = &maiCovered;
+	MeshBakeRows(&sBake, miHeight);
 	asFaces.Kill();
+}
 
-	MeshBakeDilate(iWidth, iHeight, &asTexels, &aiCovered);
 
-	pImage = MeshBakeImage(&asTexels, iWidth, iHeight, false);
-	if (bNormals)
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshBakeRegion::Dilate(void)
+{
+	MeshBakeDilate(miWidth, miHeight, &masTexels, &maiCovered);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshBakeRegion::IsCovered(int x, int y)
+{
+	return maiCovered.GetValue(((lsize)y * (lsize)miWidth) + (lsize)x) != 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// iWidth by iHeight texels from (iX, iY), as renderers' texels
+// (0xAARRGGBB, opaque); either destination may be NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshBakeRegion::GetTexels(int iX, int iY, int iWidth, int iHeight, uint32* puiColours, uint32* puiNormals)
+{
+	SMeshBakeTexel*	psTexel;
+	int				x;
+	int				y;
+	lsize			uiOut;
+
+	uiOut = 0;
+	for (y = 0; y < iHeight; y++)
 	{
-		pNormals = MeshBakeImage(&asTexels, iWidth, iHeight, true);
+		for (x = 0; x < iWidth; x++)
+		{
+			psTexel = masTexels.Get(((lsize)(iY + y) * (lsize)miWidth) + (lsize)(iX + x));
+			if (puiColours)
+			{
+				puiColours[uiOut] = 0xFF000000 | ((uint32)Get8BitRedColour(psTexel->uiColour) << 16) | ((uint32)Get8BitGreenColour(psTexel->uiColour) << 8) | Get8BitBlueColour(psTexel->uiColour);
+			}
+			if (puiNormals)
+			{
+				puiNormals[uiOut] = 0xFF000000 | ((uint32)Get8BitRedColour(psTexel->uiNormal) << 16) | ((uint32)Get8BitGreenColour(psTexel->uiNormal) << 8) | Get8BitBlueColour(psTexel->uiNormal);
+			}
+			uiOut++;
+		}
 	}
-
-	aiCovered.Kill();
-	asTexels.Kill();
-	return pImage;
 }
 
 
@@ -712,7 +807,7 @@ void CMeshBake::SetStop(int32* piStop)
 // Each face's material's diffuse colour, white for a face without one.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshBakeTints(CArrayLargeUint32* pauiDest, CMesh* pcMesh)
+void MeshBakeTints(CArrayLargeUint32* pauiDest, CMesh* pcMesh)
 {
 	Ptr<CMaterial>		pMaterial;
 	CImageColourARGB*	pcColour;

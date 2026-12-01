@@ -38,6 +38,9 @@ static const char* gaszTestSupportLib65Excluded[] =
 	//test suites (unless it proves good exercise / testing for the compilers)").
 	"TestBC7",
 
+	//The virtual texture's pages are baked and encoded as BC7 (SupportLibPlan.txt Part D), on the host.
+	"TestVirtualTexture",
+
 	NULL
 };
 

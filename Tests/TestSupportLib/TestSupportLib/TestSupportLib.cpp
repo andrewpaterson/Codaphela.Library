@@ -21,6 +21,7 @@ void TestImagePNG(void);
 void TestObjectConverterImage(void);
 void TestCompressionRLE(void);
 void TestBC7(void);
+void TestVirtualTexture(void);
 void TestImageColour(void);
 void TestImageCombiner(void);
 void TestImageDivider(void);
@@ -175,6 +176,7 @@ int __cdecl main(void)
 	TestMeshUnwrap();
 	TestMeshUnwrapFlattening();
 	TestMeshBake();
+	TestVirtualTexture();
 	TestMeshConnectivity();
 	TestMeshModifierStack();
 	TestMeshSourceModifier();

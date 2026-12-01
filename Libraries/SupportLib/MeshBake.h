@@ -23,6 +23,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __MESH_BAKE_H__
 #define __MESH_BAKE_H__
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayUint32.h"
 #include "BaseLib/Jobs.h"
 #include "Image.h"
 #include "MeshModifier.h"
@@ -67,6 +70,58 @@ struct SMeshBakeSettings
 	void	Init(void);  //One sample, at the texel's centre; no relief; the caller's thread; never stopped.
 	bool	IsStopped(void);
 };
+
+
+//What a bake makes of a texel: its colour, and its normal as three bytes (x, y and z, each from -1 at 0 to 1 at 255) where
+//a colour's red, green and blue are.
+struct SMeshBakeTexel
+{
+	ARGB32	uiColour;
+	ARGB32	uiNormal;
+};
+
+
+typedef CArrayLargeTemplate<SMeshBakeTexel>	CArrayMeshBakeTexel;
+
+
+//Where a mesh's UVs are in a region's texels: a UV's texel is u * fScaleX + fOffsetX across and v * fScaleY + fOffsetY down
+//(a texel's centre is half a texel in).  A whole layout's is its size and no offset.
+struct SMeshBakePlace
+{
+	float32	fScaleX;
+	float32	fScaleY;
+	float32	fOffsetX;
+	float32	fOffsetY;
+
+	void	Init(float32 fScaleX, float32 fScaleY, float32 fOffsetX, float32 fOffsetY);
+};
+
+
+//Texels iWidth by iHeight that bakes are drawn into: a whole layout's (BakeMeshTexture), or a virtual texture page's with a
+//margin round it (CVirtualTexture), several meshes' each where its place puts it.  Bake writes the texels a face of the
+//mesh covers, a later face's over an earlier's, and marks them covered; Dilate then gives every texel nothing covers the
+//nearest covered one's (by steps across and down), so filtering at a seam or a gutter finds a chart's colour.  A texel
+//nothing covers and Dilate can't reach is white, its normal along z.
+class CMeshBakeRegion
+{
+public:
+	CArrayMeshBakeTexel	masTexels;
+	CArrayLargeInt		maiCovered;
+	int					miWidth;
+	int					miHeight;
+
+	void	Init(int iWidth, int iHeight);
+	void	Kill(void);
+
+	void	Bake(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture, ARGB32* pauiTints, SMeshBakeSettings* psSettings, SMeshBakePlace* psPlace, bool bNormals);
+	void	Dilate(void);
+	bool	IsCovered(int x, int y);
+	void	GetTexels(int iX, int iY, int iWidth, int iHeight, uint32* puiColours, uint32* puiNormals);
+};
+
+
+//Each face's diffuse colour, which tints its texels in a bake (white for a face with none).
+void	MeshBakeTints(CArrayLargeUint32* pauiDest, CMesh* pcMesh);
 
 
 //A texture iWidth by iHeight texels of pcTexture on pcMesh's faces, through UV layer iLayer (UnwrapPlan.txt, Bake).  Each

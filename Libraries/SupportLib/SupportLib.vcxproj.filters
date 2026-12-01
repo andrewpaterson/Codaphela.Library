@@ -1086,6 +1086,9 @@
     <ClInclude Include="MeshUnwrap.h">
       <Filter>Source\Image\Blitter</Filter>
     </ClInclude>
+    <ClInclude Include="VirtualTexture.h">
+      <Filter>Source\Image\Blitter</Filter>
+    </ClInclude>
     <ClInclude Include="SolidTexture.h">
       <Filter>Source\Image\Blitter</Filter>
     </ClInclude>
@@ -1914,6 +1917,9 @@
       <Filter>Source\Image\Blitter</Filter>
     </ClCompile>
     <ClCompile Include="MeshUnwrap.cpp">
+      <Filter>Source\Image\Blitter</Filter>
+    </ClCompile>
+    <ClCompile Include="VirtualTexture.cpp">
       <Filter>Source\Image\Blitter</Filter>
     </ClCompile>
     <ClCompile Include="SolidTexture.cpp">

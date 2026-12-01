@@ -253,6 +253,9 @@
     <ClCompile Include="TestBC7.cpp">
       <Filter>Source Files\Compression</Filter>
     </ClCompile>
+    <ClCompile Include="TestVirtualTexture.cpp">
+      <Filter>Source Files\Compression</Filter>
+    </ClCompile>
     <ClCompile Include="TestImageSFTWriter.cpp">
       <Filter>Source Files\Image\IO</Filter>
     </ClCompile>

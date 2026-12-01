@@ -115,6 +115,7 @@
     <ClCompile Include="TestObjectConverterImage.cpp" />
     <ClCompile Include="TestCompressionRLE.cpp" />
     <ClCompile Include="TestBC7.cpp" />
+    <ClCompile Include="TestVirtualTexture.cpp" />
     <ClCompile Include="TestRectangle.cpp" />
     <ClCompile Include="TestRectangleBestPacker.cpp" />
     <ClCompile Include="TestRectanglePow2Packer.cpp" />
