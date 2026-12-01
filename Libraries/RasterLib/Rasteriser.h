@@ -173,7 +173,7 @@ protected:
 	CArrayTemplate<SRasterInstanceLight>	masInstanceLights;  //Each instance's, this frame.
 	bool						mbCullBackFaces;
 	bool						mbPerspective;  //This frame's camera's, which says how a texture is drawn across a triangle.
-	bool						mbGreyLights;  //This frame's lights are all grey, so each vertex's shade is worked out once for every channel.
+	bool						mbGreyLights;  //This frame's lights are all grey, so each vertex keeps one shade, aiShade[0], which is all the fillers read.
 	ERasterFilter				meFilter;  //How texels make a pixel's colour: RF_Nearest unless SetFilter says.
 	CJobs*						mpcJobs;  //What draws instances (SetJobs), NULL to draw them on the caller's thread.
 	CArrayRasterProjectJob		masProjectJobs;

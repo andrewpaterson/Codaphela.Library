@@ -574,4 +574,12 @@ F4. (Q4) Bumps without a diffuse image, and on skinned meshes.
     frames).  Tests: a bump-only material in both renderers; Goober's walk (or a skinned box) with a bump image, lit
     from two sides, compared between the renderers.
 
+    Built F2 (2026-12-01): a grey frame's vertices keep one shade, aiShade[0] (the fillers read no other when the lights
+    are grey), worked out without the three channels and clamps, in the vertex loop the coloured shading shares (two
+    loops stopped the link time inliner inlining CRasterCamera::Project, which cost more than they saved).  Callgrind,
+    Release x64, RenderSceneFile, the rasteriser's Draw with all it calls, before B1 / before F2 / after: LevelOne 686M
+    / 725M / 666M, Goober 257M / 272M / 261M; the whole program 2,223M / 2,262M / 2,202M and 754M / 769M / 758M.  The
+    frames are byte for byte the same.  Goober's 1.5% left is in its fillers' calls (FillTriangleRows<1> isn't inlined
+    since B1) and is left.
+
     Order: F2 and F1 first (each on its own), then F3 and F4 together, as they share the setting.

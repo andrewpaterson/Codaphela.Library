@@ -403,6 +403,7 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 	SRasterShade				sShade;
 	SRasterShade				sPoint;
 	SRasterInstanceLight*		psLight;
+	int32						iShade;
 
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
@@ -428,9 +429,40 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 
 	psVertex = pcMesh->masVertices.GetData();
 	psScreen = masScreen.GetData();
+
 	for (i = 0; i < uiNumVertices; i++)
 	{
 		pcCamera->Project(&psScreen[i], &psVertex[i].sPosition);
+
+		//Grey lights: one shade a vertex, which is all the fillers read when the lights are grey (aiShade[0]).
+		if (mbGreyLights)
+		{
+			iShade = mcLights.msAmbient.r;
+			for (j = 0; j < muiNumTowards; j++)
+			{
+				sDot = psVertex[i].sNormal.x * masTowards[j].x + psVertex[i].sNormal.y * masTowards[j].y + psVertex[i].sNormal.z * masTowards[j].z;
+				if (sDot.miRaw > 0)
+				{
+					iShade += (int32)(((int64)sDot.miRaw * mcLights.masDirectional.Get(j)->sAmount.r) >> 28);
+				}
+			}
+			if ((uiPointLights != 0) || psLight)
+			{
+				sPoint.Init(0);
+				if (uiPointLights != 0)
+				{
+					sNormal.Init(psVertex[i].sNormal.x.miRaw, psVertex[i].sNormal.y.miRaw, psVertex[i].sNormal.z.miRaw);
+					ShadePointLights(uiPointLights, &sNormal, &psVertex[i].sPosition, &sPoint);
+				}
+				iShade += sPoint.r;
+				if (psLight)
+				{
+					psLight->psPointShades[i] = sPoint;
+				}
+			}
+			psScreen[i].aiShade[0] = RasterClampShade(iShade);
+			continue;
+		}
 
 		sShade = mcLights.msAmbient;
 		for (j = 0; j < muiNumTowards; j++)
@@ -440,7 +472,7 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 			{
 				sDot.miRaw = 0;
 			}
-			RasterAddFacing(&sShade, sDot.miRaw, &mcLights.masDirectional.Get(j)->sAmount, 28, mbGreyLights);
+			RasterAddFacing(&sShade, sDot.miRaw, &mcLights.masDirectional.Get(j)->sAmount, 28, false);
 		}
 		sPoint.Init(0);
 		if (uiPointLights != 0)
@@ -1003,14 +1035,35 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 				RasterAddFacing(&sFarShade, iDot, &mcLights.masDirectional.Get(j)->sAmount, SRasterUnit::Bits * 2, mbGreyLights);
 			}
 		}
+		if ((uiPointLights == 0) && (psLight == NULL))
+		{
+			//Most vertices: what's far away is all their light.
+			if (mbGreyLights)
+			{
+				psScreen[i].aiShade[0] = RasterClampShade(sFarShade.r);
+			}
+			else
+			{
+				RasterSetShade(&psScreen[i], &sFarShade);
+			}
+			continue;
+		}
+
 		sPoint.Init(0);
 		if (uiPointLights != 0)
 		{
 			sTurnedNormal.Init(Int64Vec3Dot(&sNormal, &sLightAxes[0]) >> RASTER_AXIS_BITS, Int64Vec3Dot(&sNormal, &sLightAxes[1]) >> RASTER_AXIS_BITS, Int64Vec3Dot(&sNormal, &sLightAxes[2]) >> RASTER_AXIS_BITS);
 			ShadePointLights(uiPointLights, &sTurnedNormal, &sMoved, &sPoint);
 		}
-		sShade.Init(sFarShade.r + sPoint.r, sFarShade.g + sPoint.g, sFarShade.b + sPoint.b);
-		RasterSetShade(&psScreen[i], &sShade);
+		if (mbGreyLights)
+		{
+			psScreen[i].aiShade[0] = RasterClampShade(sFarShade.r + sPoint.r);
+		}
+		else
+		{
+			sShade.Init(sFarShade.r + sPoint.r, sFarShade.g + sPoint.g, sFarShade.b + sPoint.b);
+			RasterSetShade(&psScreen[i], &sShade);
+		}
 		if (psLight)
 		{
 			psLight->psPointShades[i] = sPoint;
@@ -2144,13 +2197,14 @@ static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex*
 	psTextured->aiDepth[0] = psA->iDepth;
 	psTextured->aiDepth[1] = psB->iDepth;
 	psTextured->aiDepth[2] = psC->iDepth;
-	for (i = 0; i < 3; i++)
+	//With grey lights a vertex's shade is aiShade[0] alone.
+	psTextured->bGrey = bGreyLights || (RasterIsGrey(psA) && RasterIsGrey(psB) && RasterIsGrey(psC));
+	for (i = 0; i < (psTextured->bGrey ? 1 : 3); i++)
 	{
 		psTextured->aaiShade[0][i] = psA->aiShade[i];
 		psTextured->aaiShade[1][i] = psB->aiShade[i];
 		psTextured->aaiShade[2][i] = psC->aiShade[i];
 	}
-	psTextured->bGrey = bGreyLights || (RasterIsGrey(psA) && RasterIsGrey(psB) && RasterIsGrey(psC));
 	psTextured->psBump = psBump;
 	if (psBump)
 	{
