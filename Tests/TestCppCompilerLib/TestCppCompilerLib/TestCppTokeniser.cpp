@@ -122,6 +122,50 @@ void TestCppTokeniserKeywordsAndPunctuators(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The tokeniser's words, which the IDE colours, completes and refuses as
+// names: the standard's 73, the 11 alternative tokens, the extensions
+// with their other spellings, then final and override, contextual.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppTokeniserKeywordList(void)
+{
+	size	i;
+	size	uiContextual;
+	bool	bPunctuator;
+
+	AssertSize(73 + 11 + 30 + 13 + 2, NumCPPKeywords());
+	AssertString("alignas", GetCPPKeyword(0));
+	AssertString("while", GetCPPKeyword(72));
+	AssertString("final", GetCPPKeyword(NumCPPKeywords() - 2));
+	AssertString("override", GetCPPKeyword(NumCPPKeywords() - 1));
+
+	uiContextual = 0;
+	bPunctuator = false;
+	for (i = 0; i < NumCPPKeywords(); i++)
+	{
+		uiContextual += IsCPPKeywordContextual(i) ? 1 : 0;
+		bPunctuator |= !IsCPPKeyword(GetCPPKeyword(i), strlen(GetCPPKeyword(i)), true);
+	}
+	AssertSize(2, uiContextual);
+	AssertFalse(bPunctuator);
+
+	AssertTrue(IsCPPKeyword("thread_local", 12, false));
+	AssertTrue(IsCPPKeyword("xor_eq", 6, false));
+	AssertTrue(IsCPPKeyword("__attribute__", 13, false));
+	AssertTrue(IsCPPKeyword("_cdecl", 6, false));
+	AssertTrue(IsCPPKeyword("intx", 3, false));
+	AssertFalse(IsCPPKeyword("intx", 4, false));
+	AssertFalse(IsCPPKeyword("in", 2, false));
+	AssertFalse(IsCPPKeyword("final", 5, false));
+	AssertTrue(IsCPPKeyword("final", 5, true));
+	AssertTrue(IsCPPKeyword("override", 8, true));
+	AssertFalse(IsCPPKeyword("<:", 2, true));
+	AssertFalse(IsCPPKeyword("", 0, true));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // <:: is < and :: (a template argument that starts with ::), not the
 // digraph <: and a :, unless : or > follows it.  [lex.pptoken] 3
 //
@@ -990,6 +1034,7 @@ void TestCppTokeniser(void)
 	TypeConverterInit();
 
 	TestCppTokeniserKeywordsAndPunctuators();
+	TestCppTokeniserKeywordList();
 	TestCppTokeniserDigraphBeforeScope();
 	TestCppTokeniserIdentifiers();
 	TestCppTokeniserExtendedIdentifiers();

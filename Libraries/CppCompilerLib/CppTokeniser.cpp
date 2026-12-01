@@ -242,6 +242,128 @@ static SCPPReservedWord gasCPPReservedWords[] =
 #undef CPP_RESERVED_SPELLING
 
 
+//The words that are keywords only where they are used as them [lex.name] 2.
+static const char*	gaszCPPContextualKeywords[] = { "final", "override" };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a spelling in gasCPPReservedWords is a word (and not a
+// punctuator or a digraph).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsCPPKeywordSpelling(const char* sz)
+{
+	return ((sz[0] >= 'a') && (sz[0] <= 'z')) || ((sz[0] >= 'A') && (sz[0] <= 'Z')) || (sz[0] == '_');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many words gasCPPReservedWords has (counted each time: the code
+// model's thread asks too, and the table is short).
+//
+//////////////////////////////////////////////////////////////////////////
+static size CountCPPKeywords(void)
+{
+	size	uiCount;
+	size	i;
+
+	uiCount = 0;
+	for (i = 0; gasCPPReservedWords[i].szSpelling != NULL; i++)
+	{
+		if (IsCPPKeywordSpelling(gasCPPReservedWords[i].szSpelling))
+		{
+			uiCount++;
+		}
+	}
+	return uiCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tokeniser's words, then the contextual ones (CleanupPlan3 A13: the
+// IDE's four lists of them disagreed).
+//
+//////////////////////////////////////////////////////////////////////////
+size NumCPPKeywords(void)
+{
+	return CountCPPKeywords() + sizeof(gaszCPPContextualKeywords) / sizeof(const char*);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* GetCPPKeyword(size uiIndex)
+{
+	size	uiCount;
+	size	i;
+
+	uiCount = CountCPPKeywords();
+	if (uiIndex >= uiCount)
+	{
+		return gaszCPPContextualKeywords[uiIndex - uiCount];
+	}
+	for (i = 0;; i++)
+	{
+		if (IsCPPKeywordSpelling(gasCPPReservedWords[i].szSpelling))
+		{
+			if (uiIndex == 0)
+			{
+				return gasCPPReservedWords[i].szSpelling;
+			}
+			uiIndex--;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsCPPKeywordContextual(size uiIndex)
+{
+	return uiIndex >= CountCPPKeywords();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the uiLength characters at szWord are one of the words; final
+// and override only if bContextual.
+//
+//////////////////////////////////////////////////////////////////////////
+bool IsCPPKeyword(const char* szWord, size uiLength, bool bContextual)
+{
+	size		i;
+	const char*	sz;
+
+	for (i = 0; gasCPPReservedWords[i].szSpelling != NULL; i++)
+	{
+		sz = gasCPPReservedWords[i].szSpelling;
+		if (IsCPPKeywordSpelling(sz) && (strncmp(sz, szWord, uiLength) == 0) && (sz[uiLength] == '\0'))
+		{
+			return true;
+		}
+	}
+	if (bContextual)
+	{
+		for (i = 0; i < sizeof(gaszCPPContextualKeywords) / sizeof(const char*); i++)
+		{
+			if ((strncmp(gaszCPPContextualKeywords[i], szWord, uiLength) == 0) && (gaszCPPContextualKeywords[i][uiLength] == '\0'))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
 #define NUM_CPP_RESERVED_SPELLINGS	(sizeof(gasCPPReservedWords) / sizeof(SCPPReservedWord) - 1)
 
 

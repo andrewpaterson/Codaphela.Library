@@ -89,5 +89,14 @@ protected:
 };
 
 
+//The words the tokeniser knows: C++'s keywords, its alternative tokens (and, or, not...) and MSVC's and GCC's extension
+//keywords with their other spellings (__int64, __attribute__, _cdecl...), then final and override, which are
+//contextual: keywords only where they are used as them, so they are legal names.
+size		NumCPPKeywords(void);
+const char*	GetCPPKeyword(size uiIndex);
+bool		IsCPPKeywordContextual(size uiIndex);
+bool		IsCPPKeyword(const char* szWord, size uiLength, bool bContextual);
+
+
 #endif // !__C_P_P_TOKENISER_H__
 
