@@ -103,7 +103,7 @@ static void AddRasterSkinVertex(CRasterMesh* pcRaster, CCookedMesh* pcCooked, si
 // an index in the mesh's textures.  RASTER_NO_TEXTURE for none.
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, size uiSubmesh, CRasterRenderer* pcRenderer)
+static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, size uiSubmesh, CRasterRenderer* pcRenderer, EMaterialImage eImage)
 {
 	Ptr<CMaterial>		pMaterial;
 	Ptr<CRasterTexture>	pTexture;
@@ -114,7 +114,7 @@ static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, siz
 	{
 		return RASTER_NO_TEXTURE;
 	}
-	pcImage = pMaterial->GetImage(MI_Diffuse);
+	pcImage = pMaterial->GetImage(eImage);
 	pTexture = (pcRenderer != NULL) ? pcRenderer->GetTexture(pcImage) : MakeRasterTexture(pcImage);
 	if (pTexture.IsNull())
 	{
@@ -132,7 +132,7 @@ static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, siz
 // run of iTexture.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCookedSubmesh* psSubmesh, int32 iTexture)
+static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCookedSubmesh* psSubmesh, int32 iTexture, int32 iBump)
 {
 	SRasterTriangle*		psTriangle;
 	uint32*					puiIndices;
@@ -167,7 +167,7 @@ static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCo
 			psTriangle->aiVertex[k] = (int32)puiIndices[i + k];
 		}
 		psTriangle->uiColour = uiColour;
-		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture);
+		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture, iBump);
 	}
 }
 
@@ -229,7 +229,7 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 
 	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)
 	{
-		AddRasterTriangles(pcRaster, pcCooked, pcCooked->masSubmeshes.Get(i), FindRasterTexture(pcRaster, pcCooked, i, pcRenderer));
+		AddRasterTriangles(pcRaster, pcCooked, pcCooked->masSubmeshes.Get(i), FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Diffuse), FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump));
 	}
 
 	//A mesh with no textures has no runs and no UVs.

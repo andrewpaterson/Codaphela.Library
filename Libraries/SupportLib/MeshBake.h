@@ -96,8 +96,8 @@ Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture,
 //
 //The texture's height shades its colour (mfRelief, lit from msLight; SMeshBakeSettings says how), which takes two samples
 //each way at level 0 too; with no relief, or a texture with no height, the colour is the texture's own.  With mbNormals the
-//tilted normals are baked as well, the material's bump image and its levels (mpNormals the last level 0): neither renderer
-//reads them yet.
+//tilted normals are baked as well, the material's bump image and its levels (mpNormals the last level 0), which both
+//renderers light each pixel by, and the colour has no relief, as that would light the bumps twice.
 //
 //SetJobs gives it threads to bake on (SMeshBakeSettings, Jobs), and SetStop what stops it early (SMeshBakeSettings,
 //Stopping): a stopped bake's mesh has what levels were baked by then, the last of them not whole.  Neither is saved

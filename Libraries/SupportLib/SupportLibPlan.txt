@@ -513,3 +513,22 @@ plainly, with what was done meanwhile and my recommendation.
   Note (B2, 2026-12-01): Melee has no spot lights.  Its converted file has one light, FDirect01, directional; the other
       converted scenes' are directional too (LevelOne's three are coloured).  So answer 5's reading of cones from
       Melee.max has nothing to read, and wasn't built.
+  Q4. B4: bump images light each pixel in both renderers, by the ambient light and the lights far away.  Built simpler
+      than the plan in three ways, each recommended to keep:
+        - Point and spot lights stay at the vertices (their shade interpolated and added to each pixel's), as a
+          reach, a fall off and a cone at every pixel is far dearer in the rasteriser.  A bumped surface near a lamp
+          shows its bumps only by the lights far away.
+        - A bump image is used only with a diffuse texture (the bake makes both); a material with a bump and no
+          diffuse image is drawn unbumped.
+        - A skinned mesh isn't bumped in either renderer: posing turns its normals, and the image's are the bound
+          mesh's.  Bumping one needs the normal turned by its blended bones at each pixel.
+      A bake with normals now bakes its colour with no relief (CMeshBake), as the plan says, so files baked before
+      with both look flatter in colour and are lit by their bumps instead.  Meshes without bumps draw the same bytes
+      in no more instructions (callgrind, Release x64, RenderSceneFile: LevelOne 2,293M to 2,262M, Goober 779M to
+      769M for the whole program).  Are the three limits acceptable?
+  Note (B2 and B4, 2026-12-01): the plan said Vulkan works lights out per pixel.  It works them per vertex, as the
+      rasteriser does (Mesh.vert), so a cone's edge is per vertex in both; only B4's bumped pixels are lit in the
+      fragment shader.
+  Note (C2, 2026-12-01): the OBJ reader and writer keep one UV layer; a second layer reaches the renderers only
+      through the scene file.
+  Note (B7): Vulkan in a window is WindowLib's plan (WindowLib/Vulkan.txt) and wasn't built with A to C.

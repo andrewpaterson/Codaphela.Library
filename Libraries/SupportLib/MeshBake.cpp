@@ -797,7 +797,7 @@ Ptr<CMesh> CMeshBake::Modify(Ptr<CMesh> pMesh)
 	pMaterial = OMalloc<CMaterial>();
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	sSettings.Init();
-	sSettings.fRelief = mfRelief;
+	sSettings.fRelief = mbNormals ? 0.0f : mfRelief;  //The renderers light the bump image: shading the colour too lights it twice.
 	sSettings.sLight = msLight;
 	sSettings.pcJobs = mpcJobs;
 	sSettings.piStop = mpiStop;

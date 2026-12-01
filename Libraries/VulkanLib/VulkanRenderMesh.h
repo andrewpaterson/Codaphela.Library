@@ -35,6 +35,7 @@ struct SVulkanSubmesh
 	uint32			uiNumIndices;
 	uint32			uiColour;
 	VkDescriptorSet	hTexture;
+	VkDescriptorSet	hBump;  //VK_NULL_HANDLE for none.
 	bool			bTransparent;
 	bool			bAdditive;
 };
@@ -45,7 +46,9 @@ typedef CArrayTemplate<SVulkanSubmesh>	CArrayVulkanSubmesh;
 
 //A mesh as the Vulkan renderer draws it, made from a cooked mesh: buffers of its positions, normals, colours, UVs and indices, and
 //its submeshes.  A mesh with no vertex colours has white ones, and its submeshes' colours are its materials'.  One with vertex
-//colours draws them, its submeshes white.  A submesh is textured with its material's diffuse image, and white with none.  A mesh
+//colours draws them, its submeshes white.  A submesh is textured with its material's diffuse image, and white with none.  A
+//textured submesh whose material has a bump image (normals in the mesh's space, as a bake makes them) is lit per pixel by it,
+//unless the mesh is skinned: posing moves its normals away from the image's.  A mesh
 //with no UVs has them all 0.  A skinned mesh has its skin in storage buffers too, with the set that gives them to the shaders, and
 //is drawn where its instance's palette poses it (see CVulkanFrame).  Its buffers are destroyed when it's freed, as nothing is in flight between frames (see
 //CVulkanRenderer).

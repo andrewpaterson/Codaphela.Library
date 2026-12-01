@@ -60,6 +60,7 @@ struct SRasterInstance
 
 
 class CRasteriser;
+struct SRasterInstanceLight;
 
 
 //A triangle that may draw, and the rows of the target it may draw on.
@@ -81,6 +82,27 @@ struct SRasterProjectJob
 	SRasterScreenVertex*	psScreen;  //The instance's first vertex.
 	size					uiFirst;
 	size					uiNumVertices;
+	SRasterInstanceLight*	psLight;  //NULL unless its mesh has bumps.
+};
+
+
+//What lights an instance's bumped triangles per pixel (CRasterMesh::HasBumps): the lights far away turned into its mesh's space,
+//as ProjectInstance turns them, and where in the rasteriser's point shades (the point lights' part of each vertex's shade,
+//which is all a bumped vertex keeps) its first vertex's is.
+struct SRasterInstanceLight
+{
+	SInt64Vec3		asTowards[RASTER_MAX_DIRECTIONAL_LIGHTS];
+	SRasterShade*	psPointShades;
+};
+
+
+//A run of triangles lit per pixel by pcBump's normals: its instance's light, and its first vertex on the screen, which the
+//point shades are parallel to.
+struct SRasterBump
+{
+	CRasterTexture*			pcBump;
+	SRasterInstanceLight*	psLight;
+	SRasterScreenVertex*	psScreen;
 };
 
 
@@ -98,8 +120,10 @@ struct SRasterListJob
 	size					uiNumDrawables;
 	int32					iTop;  //Of all its drawables.
 	int32					iBottom;
-	ERasterBlend					eBlend;
+	ERasterBlend			eBlend;
 	bool					bMirrored;
+	bool					bBump;
+	SRasterBump				sBump;
 };
 
 
@@ -145,6 +169,8 @@ protected:
 	CArrayRasterLightMask		mauiPointLights;  //The point lights that may reach each instance this frame.
 	CArrayInt					maiFarFirst;  //This frame's instances, the farthest first: the order transparent ones are drawn in.
 	CArrayInt					maiScreenStart;  //Where each instance's vertices start in masScreen.
+	CArrayTemplate<SRasterShade>			masPointShades;  //Parallel to masScreen: a bumped vertex's point lights' shade.
+	CArrayTemplate<SRasterInstanceLight>	masInstanceLights;  //Each instance's, this frame.
 	bool						mbCullBackFaces;
 	bool						mbPerspective;  //This frame's camera's, which says how a texture is drawn across a triangle.
 	bool						mbGreyLights;  //This frame's lights are all grey, so each vertex's shade is worked out once for every channel.
@@ -174,16 +200,18 @@ protected:
 	void	SortFarFirst(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera);
 	uint64	FindPointLights(SRasterInstance* psInstance);
 	void	ShadePointLights(uint64 uiPointLights, SInt64Vec3* psNormal, SInt32Vec3* psPosition, SRasterShade* psShade);
+	void	PrepareInstanceLight(SRasterInstance* psInstance, size uiInstance, size uiScreenStart);
+	SRasterInstanceLight*	InstanceLight(size uiInstance);
 	void	DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
-	void	AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterDrawable** ppsDrawables);
-	void	AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterDrawable** ppsDrawables);
+	void	AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables);
+	void	AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, SRasterDrawable** ppsDrawables);
 	void	DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
 	template<int CHANNELS>
 	void	FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
-	void	DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, int32 iTop, int32 iBottom);
-	void	ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, uint64 uiPointLights, SRasterScreenVertex* psScreen, size uiFirst, size uiNumVertices);
-	void	DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored);
-	void	DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored);
+	void	DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, SRasterBump* psBump, int32 iTop, int32 iBottom);
+	void	ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, uint64 uiPointLights, SRasterScreenVertex* psScreen, size uiFirst, size uiNumVertices, SRasterInstanceLight* psLight);
+	void	DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
+	void	DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump);
 
 	static void	ProjectJob(void* pvJob);
 	static void	ListJob(void* pvJob);

@@ -631,6 +631,8 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 			psInstance->sDraw.afColour[2] = (float32)(psSubmesh->uiColour & 0xFF) / 255.0f;
 			psInstance->sDraw.afColour[3] = (float32)(psSubmesh->uiColour >> 24) / 255.0f;
 			pcRenderer->UseTexture(psSubmesh->hTexture);
+			pcRenderer->UseBump(psSubmesh->hBump ? psSubmesh->hBump : pcRenderer->GetWhite());
+			psInstance->sDraw.aafNormal[2][3] = (psSubmesh->hBump && !psInstance->hSkin && (psInstance->sDraw.aafNormal[1][3] == 0.0f)) ? 1.0f : 0.0f;
 			pcRenderer->Draw(&psInstance->sDraw, psInstance->bMirrored, psSubmesh->uiFirstIndex, psSubmesh->uiNumIndices);
 		}
 	}

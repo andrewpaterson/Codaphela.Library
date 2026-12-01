@@ -24,6 +24,35 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a channel goes in a texel: a colour's red, green and blue, or a
+// normal's x, y and z (a bump image) in the same places, and opacity in
+// alpha.  -1 for one that goes nowhere.
+//
+//////////////////////////////////////////////////////////////////////////
+static int RenderTexelShift(int iChannel)
+{
+	if ((iChannel == IMAGE_DIFFUSE_RED) || (iChannel == IMAGE_NORMAL_X))
+	{
+		return 16;
+	}
+	if ((iChannel == IMAGE_DIFFUSE_GREEN) || (iChannel == IMAGE_NORMAL_Y))
+	{
+		return 8;
+	}
+	if ((iChannel == IMAGE_DIFFUSE_BLUE) || (iChannel == IMAGE_NORMAL_Z))
+	{
+		return 0;
+	}
+	if (iChannel == IMAGE_OPACITY)
+	{
+		return 24;
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool GetImageTexels(CImage* pcImage, uint32* puiTexels)
@@ -45,7 +74,7 @@ bool GetImageTexels(CImage* pcImage, uint32* puiTexels)
 	for (j = 0; j < uiNumChannels; j++)
 	{
 		pcChannel = pcImage->GetChannelAtIndex(j);
-		aiShift[j] = (pcChannel->iChannel == IMAGE_DIFFUSE_RED) ? 16 : ((pcChannel->iChannel == IMAGE_DIFFUSE_GREEN) ? 8 : ((pcChannel->iChannel == IMAGE_DIFFUSE_BLUE) ? 0 : ((pcChannel->iChannel == IMAGE_OPACITY) ? 24 : -1)));
+		aiShift[j] = RenderTexelShift(pcChannel->iChannel);
 	}
 
 	uiNumPixels = (size)pcImage->GetWidth() * pcImage->GetHeight();

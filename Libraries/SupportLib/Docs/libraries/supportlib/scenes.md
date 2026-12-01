@@ -251,6 +251,16 @@ halved where it hasn't), a triangle picks a level from its texels over its pixel
 each doubling of its distance, and [`CRasteriser::SetFilter`] chooses nearest ([`RF_Nearest`], the default),
 bilinear or trilinear.
 
+A material's bump image (normals in the mesh's space, as a bake makes them, [Unwrapping](unwrapping.md)) lights its
+textured triangles at each pixel: a run of triangles has a bump as well as a texture ([`SRasterTextureRun`]), and an
+instance whose mesh has one ([`CRasterMesh::HasBumps`]) has the lights far away turned into its mesh's space once
+([`SRasterInstanceLight`]).  Each pixel's normal, its bump texel at the texture's level and filter, is dotted with
+each of them; the ambient light and the point lights' part of the vertices' shades (interpolated, as they are on
+every triangle) are added, and each channel is clamped.  Point lights stay at the vertices, as working out a reach and
+a fall off at every pixel is far dearer.  A bump needs a diffuse texture (the bake makes both), and a posed (skinned)
+instance's triangles aren't bumped, as posing moves its normals away from the image's.  A mesh without bumps draws
+the same bytes, in no more instructions, as before (RenderSceneFile, callgrind, 2026-12-01).
+
 ### The Vulkan renderer
 
 [`VulkanLib/VulkanRenderer.h`] draws offscreen and reads the frame back as pixels, so it works in any window or
@@ -271,7 +281,10 @@ logs what it reports.
   descriptor set of its skin, and the frame's palettes are one buffer seen at a dynamic offset.
 - It lights as the rasteriser does (ambient, directional, point lights with a reach, each in its colour), so the two
   can be compared within a tolerance, and draws a material's diffuse texture with every mip level, sampled
-  trilinearly.  Other textures wait.
+  trilinearly.  A bump image lights a textured, unskinned submesh at each pixel as the rasteriser does: the vertex
+  shader gives its point lights' shade alone, and the fragment shader adds the ambient light and the lights far away
+  on the bump's normal turned into the world ([`VulkanLib/Shaders/Mesh.frag`], descriptor set 3).  Other textures
+  wait.
 
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
 texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).
@@ -347,7 +360,7 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
   elsewhere is built ([`CRenderScene::SetCooked`]); that reading a [`CMesh`] off the main thread is safe in general
   isn't established.
 - Modifiers that rebuild faces lose UVs, skin and materials, so they refuse such meshes rather than keep them.
-- Both renderers draw only the diffuse texture: a bake's normals (the bump image, [Unwrapping](unwrapping.md)) are
-  read by neither.
+- Both renderers draw the diffuse texture and the bump image (lit per pixel by ambient and directional lights; point
+  and spot lights per vertex).  Shine, gloss and glow images are read by neither.
 - Melee's one channel images aren't the alpha of their PNGs, and what they should do is open.  Arilou Headlights is
   wound the wrong way and left so.

@@ -746,7 +746,8 @@ void TestMeshBakeModifierSamples(void)
 //
 // A bake starts with full relief from a unit light and no normals.  Asked
 // for them, the material's bump image is the normals at the layout's
-// size, with as many levels as the colours have.
+// size, with as many levels as the colours have, and the colour loses its
+// relief.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshBakeModifierNormals(void)
@@ -755,6 +756,8 @@ void TestMeshBakeModifierNormals(void)
 	Ptr<CMeshBake>		pBake;
 	Ptr<CMesh>			pMesh;
 	Ptr<CMaterial>		pMaterial;
+	Ptr<CImage>			pImage;
+	bool				bSame;
 	SFloat32Vec3		sX;
 	SFloat32Vec3		sY;
 	SFloat32Vec3		sZ;
@@ -786,6 +789,22 @@ void TestMeshBakeModifierNormals(void)
 	AssertInt((int)pBake->mpImage->GetHeight(), (int)pBake->mpNormals->GetHeight());
 	AssertSize(pMaterial->GetImage(MI_Diffuse)->mapLevels.NumElements(), pMaterial->GetImage(MI_Bump)->mapLevels.NumElements());
 	AssertTrue(pMaterial->GetImage(MI_Bump)->mapLevels.NumElements() > 0);
+
+	//With normals the colour has no relief, as the renderers light the bumps: it's the colour baked with none.
+	pImage = pBake->mpImage;
+	pBake->mbNormals = false;
+	pBake->mfRelief = 0.0f;
+	pEditor->mcModifiers.Touch();
+	pEditor->GetOutput();
+	AssertInt((int)pImage->GetWidth(), (int)pBake->mpImage->GetWidth());
+	AssertInt((int)pImage->GetHeight(), (int)pBake->mpImage->GetHeight());
+	bSame = memcmp(pImage->GetData(), pBake->mpImage->GetData(), (size_t)pImage->GetWidth() * (size_t)pImage->GetHeight() * 3) == 0;
+	AssertTrue(bSame);
+	pBake->mfRelief = 1.0f;
+	pEditor->mcModifiers.Touch();
+	pEditor->GetOutput();
+	bSame = memcmp(pImage->GetData(), pBake->mpImage->GetData(), (size_t)pImage->GetWidth() * (size_t)pImage->GetHeight() * 3) == 0;
+	AssertFalse(bSame);
 }
 
 

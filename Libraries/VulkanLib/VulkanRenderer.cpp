@@ -320,7 +320,7 @@ bool CVulkanRenderer::CreateDescriptors(void)
 	sBinding.binding = 0;
 	sBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 	sBinding.descriptorCount = 1;
-	sBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
+	sBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 	memset(&sLayout, 0, sizeof(sLayout));
 	sLayout.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
 	sLayout.bindingCount = 1;
@@ -959,11 +959,11 @@ bool CVulkanRenderer::CreatePipelines(void)
 {
 	VkPushConstantRange			sPushRange;
 	VkPipelineLayoutCreateInfo	sLayout;
-	VkDescriptorSetLayout		ahSetLayouts[3];
+	VkDescriptorSetLayout		ahSetLayouts[4];
 	VkShaderModule				hVertex;
 	VkShaderModule				hFragment;
 
-	sPushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
+	sPushRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 	sPushRange.offset = 0;
 	sPushRange.size = sizeof(SVulkanDraw);
 	memset(&sLayout, 0, sizeof(sLayout));
@@ -971,7 +971,8 @@ bool CVulkanRenderer::CreatePipelines(void)
 	ahSetLayouts[0] = mhSetLayout;
 	ahSetLayouts[1] = mhTextureLayout;
 	ahSetLayouts[2] = mhSkinLayout;
-	sLayout.setLayoutCount = 3;
+	ahSetLayouts[3] = mhTextureLayout;
+	sLayout.setLayoutCount = 4;
 	sLayout.pSetLayouts = ahSetLayouts;
 	sLayout.pushConstantRangeCount = 1;
 	sLayout.pPushConstantRanges = &sPushRange;
@@ -1351,6 +1352,18 @@ void CVulkanRenderer::UseTexture(VkDescriptorSet hTexture)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the triangles drawn next are bumped with (GetTexture), or GetWhite
+// for none (their draw says whether they're bumped).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::UseBump(VkDescriptorSet hBump)
+{
+	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 3, 1, &hBump, 0, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the skinned mesh drawn next is posed by: its skin, and its
 // instance's palette.
 //
@@ -1382,7 +1395,7 @@ void CVulkanRenderer::UseNoSkin(void)
 void CVulkanRenderer::Draw(SVulkanDraw* psDraw, bool bMirrored, uint32 uiFirstIndex, uint32 uiNumIndices)
 {
 	mcVulkan.vkCmdSetFrontFace(mhCommands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
-	mcVulkan.vkCmdPushConstants(mhCommands, mhPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(SVulkanDraw), psDraw);
+	mcVulkan.vkCmdPushConstants(mhCommands, mhPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(SVulkanDraw), psDraw);
 	mcVulkan.vkCmdDrawIndexed(mhCommands, uiNumIndices, 1, uiFirstIndex, 0, 0);
 }
 

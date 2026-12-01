@@ -1208,11 +1208,63 @@ static void TestRasterAddTextureRuns(CRasterMesh* pcRaster, uint32* puiRandom)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The textured runs of pasRuns bumped by iBump, the rest as they were.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRasterBumpRuns(CRasterMesh* pcRaster, CArrayRasterTextureRun* pasRuns, int32 iBump)
+{
+	CArrayRasterTextureRun	asOld;
+	SRasterTextureRun*		psRun;
+	size					i;
+	uint32					j;
+
+	asOld.Init();
+	asOld.Copy(pasRuns);
+	pasRuns->ReInit();
+	for (i = 0; i < asOld.NumElements(); i++)
+	{
+		psRun = asOld.Get(i);
+		for (j = 0; j < psRun->uiNumTriangles; j++)
+		{
+			pcRaster->AddRun(pasRuns, psRun->uiFirst + j, psRun->iTexture, (psRun->iTexture == RASTER_NO_TEXTURE) ? RASTER_NO_TEXTURE : iBump);
+		}
+	}
+	asOld.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bump texture of random normals on every textured run.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRasterAddBumps(CRasterMesh* pcRaster, uint32* puiRandom)
+{
+	Ptr<CRasterTexture>	pBump;
+	int32				iBump;
+	size				i;
+
+	pBump = OMalloc<CRasterTexture>(8, 8, (uint64)7);
+	for (i = 0; i < 64; i++)
+	{
+		*puiRandom = *puiRandom * 1103515245 + 12345;
+		pBump->GetTexels()[i] = 0xFF000000 | (*puiRandom >> 8);
+	}
+	iBump = pcRaster->AddTexture(pBump);
+	TestRasterBumpRuns(pcRaster, &pcRaster->masOpaqueRuns, iBump);
+	TestRasterBumpRuns(pcRaster, &pcRaster->masTransparentRuns, iBump);
+	AssertTrue(pcRaster->HasBumps());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Instances draw the same bytes with jobs as without, in a mesh big enough
 // for several jobs of each kind, with triangles across many bands and depths
 // fighting, and transparent ones over them.  Jobs that can't run at the same
 // time draw as they do without jobs.  The first time none of them are
-// textured, and the second time runs of them are, which draw something else.
+// textured, the second time runs of them are, which draw something else,
+// and the third time those runs are bumped too, lit at each pixel.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasteriserJobs(void)
@@ -1230,6 +1282,7 @@ void TestRasteriserJobs(void)
 	uint32*				puiWithout;
 	uint32*				puiWith;
 	uint32*				puiUntextured;
+	uint32*				puiUnbumped;
 	uint32				uiRandom;
 	int					iMesh;
 	int					iNumVertices;
@@ -1292,6 +1345,7 @@ void TestRasteriserJobs(void)
 	puiWithout = (uint32*)malloc(200 * 150 * sizeof(uint32));
 	puiWith = (uint32*)malloc(200 * 150 * sizeof(uint32));
 	puiUntextured = (uint32*)malloc(200 * 150 * sizeof(uint32));
+	puiUnbumped = (uint32*)malloc(200 * 150 * sizeof(uint32));
 	cWithout.Init(puiWithout, 200, 150, 200);
 	cWith.Init(puiWith, 200, 150, 200);
 	cRasteriser.Init();
@@ -1310,13 +1364,18 @@ void TestRasteriserJobs(void)
 	asInstances[2] = asInstances[0];
 	asInstances[2].sOffset.Init(-(1 << 17), 1 << 16, 1 << 17);
 
-	for (iTextured = 0; iTextured < 2; iTextured++)
+	for (iTextured = 0; iTextured < 3; iTextured++)
 	{
 		if (iTextured == 1)
 		{
 			TestRasterAddTextureRuns(&apRaster[0], &uiRandom);
 			TestRasterAddTextureRuns(&apRaster[1], &uiRandom);
 			AssertTrue(apRaster[0]->masOpaqueRuns.NumElements() > 50);
+		}
+		else if (iTextured == 2)
+		{
+			TestRasterAddBumps(&apRaster[0], &uiRandom);
+			TestRasterAddBumps(&apRaster[1], &uiRandom);
 		}
 		for (iCull = 0; iCull < 2; iCull++)
 		{
@@ -1332,9 +1391,15 @@ void TestRasteriserJobs(void)
 				{
 					memcpy(puiUntextured, puiWithout, 200 * 150 * sizeof(uint32));
 				}
-				else
+				else if (iTextured == 1)
 				{
 					bSame = memcmp(puiUntextured, puiWithout, 200 * 150 * sizeof(uint32)) == 0;
+					AssertFalse(bSame);
+					memcpy(puiUnbumped, puiWithout, 200 * 150 * sizeof(uint32));
+				}
+				else
+				{
+					bSame = memcmp(puiUnbumped, puiWithout, 200 * 150 * sizeof(uint32)) == 0;
 					AssertFalse(bSame);
 				}
 			}
@@ -1361,6 +1426,7 @@ void TestRasteriserJobs(void)
 	cRasteriser.Kill();
 	cWith.Kill();
 	cWithout.Kill();
+	free(puiUnbumped);
 	free(puiUntextured);
 	free(puiWith);
 	free(puiWithout);

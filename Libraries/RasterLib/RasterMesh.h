@@ -78,12 +78,15 @@ struct SRasterSkinVertex
 #define RASTER_NO_TEXTURE	-1
 
 
-//uiNumTriangles of a list's triangles from uiFirst, all textured by the mesh's texture iTexture, or by none.
+//uiNumTriangles of a list's triangles from uiFirst, all textured by the mesh's texture iTexture, or by none, and lit per pixel
+//by the normals in the mesh's texture iBump (a bake's normals, x, y and z in the mesh's space as red, green and blue), or by
+//none.
 struct SRasterTextureRun
 {
 	uint32	uiFirst;
 	uint32	uiNumTriangles;
 	int32	iTexture;
+	int32	iBump;
 };
 
 
@@ -160,7 +163,8 @@ public:
 	bool			IsSkinned(void) const;
 	bool			IsTextured(void) const;
 	int32			AddTexture(Ptr<CRasterTexture> pTexture);
-	void			AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture);
+	void	AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump = RASTER_NO_TEXTURE);
+	bool	HasBumps(void);
 	CRasterTexture*	GetTexture(int32 iTexture);
 };
 

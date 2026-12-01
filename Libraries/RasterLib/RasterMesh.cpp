@@ -25,7 +25,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define RASTER_MESH_FILE_MAGIC		0x48534D52  //RMSH.
-#define RASTER_MESH_FILE_VERSION	4  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles.
+#define RASTER_MESH_FILE_VERSION	5  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles, 5 runs' bumps.
 
 
 struct SRasterMeshFileHeader
@@ -224,12 +224,12 @@ int32 CRasterMesh::AddTexture(Ptr<CRasterTexture> pTexture)
 // textured by iTexture.  It's in the last run if that's the same texture.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture)
+void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump)
 {
 	SRasterTextureRun*	psRun;
 
 	psRun = pasRuns->Tail();
-	if ((psRun != NULL) && (psRun->iTexture == iTexture) && (psRun->uiFirst + psRun->uiNumTriangles == uiTriangle))
+	if ((psRun != NULL) && (psRun->iTexture == iTexture) && (psRun->iBump == iBump) && (psRun->uiFirst + psRun->uiNumTriangles == uiTriangle))
 	{
 		psRun->uiNumTriangles++;
 		return;
@@ -238,6 +238,35 @@ void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int
 	psRun->uiFirst = uiTriangle;
 	psRun->uiNumTriangles = 1;
 	psRun->iTexture = iTexture;
+	psRun->iBump = iBump;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether any of its triangles are lit per pixel by a bump texture.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasterMesh::HasBumps(void)
+{
+	CArrayRasterTextureRun*	apasRuns[3];
+	size					i;
+	int						k;
+
+	apasRuns[0] = &masOpaqueRuns;
+	apasRuns[1] = &masTransparentRuns;
+	apasRuns[2] = &masAdditiveRuns;
+	for (k = 0; k < 3; k++)
+	{
+		for (i = 0; i < apasRuns[k]->NumElements(); i++)
+		{
+			if (apasRuns[k]->Get(i)->iBump != RASTER_NO_TEXTURE)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 

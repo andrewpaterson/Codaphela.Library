@@ -122,9 +122,10 @@ colour.
 level baked from the texture at half the size, never shrunk from the level above), into one white material whose
 diffuse image and its levels ([`CMaterialImage`]'s mapLevels) the bake is.  Each face's old diffuse colour tints its
 texels.  Since the texture generators it also takes more samples a texel at coarser levels, shades the colour by the
-texture's height, can bake the tilted normals as a bump image, shares its rows among threads
+texture's height, can bake the tilted normals as a bump image (and then gives the colour no relief, as the renderers
+light the bumps), shares its rows among threads
 ([`CMeshBake::SetJobs`]) and can be stopped early ([`CMeshBake::SetStop`]).  Both renderers draw the baked levels
-([`CTextureLevels`], [Scenes](scenes.md)); neither reads the normals yet.
+([`CTextureLevels`], [Scenes](scenes.md)), and both light each pixel by the bump image's normals.
 
 ## The virtual texture (planned)
 
@@ -220,4 +221,5 @@ the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 
   both wait for the virtual texture.
 - An instance scaled up has fewer texels to the unit than the density.  Proposed: allowed for now; an instance with
   its own copy could have a layout at its scale later.
-- Neither renderer reads a bake's normals (the bump image).
+- The bump image lights each pixel by the ambient light and the lights far away only; point and spot lights are
+  worked out at the vertices ([Scenes](scenes.md)).

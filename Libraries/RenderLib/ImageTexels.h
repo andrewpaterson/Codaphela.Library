@@ -27,7 +27,8 @@ class CImage;
 
 
 //An image's texels as every renderer textures with them: 0xAARRGGBB, its rows in the order the image has them, puiTexels having
-//room for its width times its height.  A colour it hasn't a channel for is all there, as is alpha, which is its opacity.  False,
+//room for its width times its height.  A normal's x, y and z (a bump image's) are where red, green and blue are.  A colour it
+//hasn't a channel for is all there, as is alpha, which is its opacity.  False,
 //writing nothing, for an image that isn't bytes.
 bool GetImageTexels(CImage* pcImage, uint32* puiTexels);
 
