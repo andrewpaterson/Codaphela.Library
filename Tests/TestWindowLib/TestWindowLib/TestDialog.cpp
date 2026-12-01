@@ -412,15 +412,30 @@ public:
 };
 
 
+class CTestPostCanceller
+{
+public:
+	CWindow*		mpcWindow;
+	CTestPosted*	mpcGoing;
+
+	void Cancel(void)
+	{
+		//Frees what mpcGoing is, so to speak: its calls aren't to be made, those already in this batch too.
+		mpcWindow->CancelPosted(mpcGoing);
+	}
+};
+
+
 void TestWindowPost(void)
 {
 	Ptr<CWinRefWindowFactory>	pNativeFactory;
 
 	{
-		Ptr<CWindow>	pTestWindow;
-		CPointer		pNull;
-		CTestPosted		cPosted;
-		int64			iNow;
+		Ptr<CWindow>		pTestWindow;
+		CPointer			pNull;
+		CTestPosted			cPosted;
+		CTestPostCanceller	cCanceller;
+		int64				iNow;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
 		pTestWindow = OMalloc<CWindow>("Post Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
@@ -467,6 +482,16 @@ void TestWindowPost(void)
 		AssertSize(0, pTestWindow->NumPosted());
 		pTestWindow->RunPostedAt(iNow + 3000);
 		AssertInt(1, cPosted.miSecond);
+
+		//Cancelled by a call made before it in the same batch, it isn't made either (CleanupPlan3 H4: the batch was a
+		//copy, which CancelPosted didn't see).
+		cCanceller.mpcWindow = &pTestWindow;
+		cCanceller.mpcGoing = &cPosted;
+		pTestWindow->Post(&cCanceller, &CTestPostCanceller::Cancel);
+		pTestWindow->Post(&cPosted, &CTestPosted::Second);
+		pTestWindow->RunPosted();
+		AssertInt(1, cPosted.miSecond);
+		AssertSize(0, pTestWindow->NumPosted());
 
 		ORoot()->Remove(pTestWindow);
 		pTestWindow = NULL;

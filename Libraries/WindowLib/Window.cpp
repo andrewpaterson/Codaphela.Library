@@ -152,6 +152,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	maOwned.Init();
 	masPosted.Init();
 	masPostedLater.Init();
+	muiPostedBatch = 0;
 	mcClosed.Init();
 	mcOwnedShown.Init();
 	mcOwnedClosed.Init();
@@ -238,6 +239,7 @@ void CWindow::Class(void)
 	M_Embedded(maOwned);
 	U_Unknown(CArrayMemberCalls, masPosted);
 	U_Unknown(CArrayWindowLaterCalls, masPostedLater);
+	U_Size(muiPostedBatch);
 	U_Unknown(CComponentEvent<CWindow>, mcClosed);
 	U_Unknown(CComponentEvent<CWindow>, mcOwnedShown);
 	U_Unknown(CComponentEvent<CWindow>, mcOwnedClosed);
@@ -1646,10 +1648,14 @@ void CWindow::RunPosted(void)
 // another: it is called at the tick after, or later.  The next tick is
 // asked for when the soonest still waiting is due.
 //
+// They are made one at a time off masPosted, its first muiPostedBatch,
+// so a call that frees an object takes back (CancelPosted) that object's
+// calls still to come in this batch too, not only those posted after it.
+//
 //////////////////////////////////////////////////////////////////////////
 void CWindow::RunPostedAt(int64 iNow)
 {
-	CArrayMemberCalls	asCalls;
+	SMemberCall			sCall;
 	SWindowLaterCall*	psLater;
 	int64				iSoonest;
 	size				i;
@@ -1658,16 +1664,15 @@ void CWindow::RunPostedAt(int64 iNow)
 	{
 		return;
 	}
-	asCalls.Init();
-	asCalls.Copy(&masPosted);
-	masPosted.RemoveRange(0, masPosted.NumElements());
+	muiPostedBatch = masPosted.NumElements();
 	iSoonest = -1;
 	for (i = 0; i < masPostedLater.NumElements();)
 	{
 		psLater = masPostedLater.Get(i);
 		if (psLater->iDue <= iNow)
 		{
-			memcpy(asCalls.Add(), &psLater->sCall, sizeof(SMemberCall));
+			masPosted.InsertAt(&psLater->sCall, muiPostedBatch);
+			muiPostedBatch++;
 			masPostedLater.RemoveAt(i);
 		}
 		else
@@ -1683,11 +1688,14 @@ void CWindow::RunPostedAt(int64 iNow)
 	{
 		RequestTick((uint32)(iSoonest - iNow));
 	}
-	for (i = 0; i < asCalls.NumElements(); i++)
+	while ((muiPostedBatch > 0) && (masPosted.NumElements() > 0))
 	{
-		asCalls.Get(i)->Call(NULL);
+		memcpy(&sCall, masPosted.Get(0), sizeof(SMemberCall));
+		masPosted.RemoveAt(0);
+		muiPostedBatch--;
+		sCall.Call(NULL);
 	}
-	asCalls.Kill();
+	muiPostedBatch = 0;
 }
 
 
@@ -1705,6 +1713,11 @@ void CWindow::CancelPosted(void* pvObject)
 		if (masPosted.Get(i - 1)->IsOn(pvObject))
 		{
 			masPosted.RemoveAt(i - 1);
+			if (i - 1 < muiPostedBatch)
+			{
+				//One of the batch RunPostedAt is making.
+				muiPostedBatch--;
+			}
 		}
 	}
 	for (i = masPostedLater.NumElements(); i > 0; i--)

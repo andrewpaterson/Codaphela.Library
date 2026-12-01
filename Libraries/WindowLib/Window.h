@@ -104,6 +104,7 @@ protected:
 	SMemberCall					msCloseApprover;  //Asked whether the close button may close the window, not set if it always may.
 	CArrayMemberCalls			masPosted;  //Called at the next tick, outside the input that posted them (see Post).
 	CArrayWindowLaterCalls		masPostedLater;  //Called at the first tick once their time has come (see PostAfter).
+	size						muiPostedBatch;  //While RunPostedAt runs: how many of masPosted's first calls are its, still to be made.
 	Ptr<CCanvas>				mpCaretBacking;  //What the caret covers, kept so hiding it needn't paint the window.
 	CInt32Rect					mcCaret;  //Where the focussed component's caret was drawn, window space, right and bottom exclusive.
 	ARGB32						msCaretColour;
