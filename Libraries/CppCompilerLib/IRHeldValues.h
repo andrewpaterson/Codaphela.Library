@@ -70,7 +70,7 @@ public:
 void	IRForgetHeld(SIRHeld* psHeld);
 void	IRMeetHeld(SIRHeld* psHeld, SIRHeld* psOther, int iRegisters, int iSlots);
 bool	IRSameHeld(SIRHeld* psHeld, SIRHeld* psOther, int iRegisters, int iSlots);
-bool	IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiLines, bool bReachedOnly, CArrayTemplate<uint8>* pabLoads, CMallocator* pcMalloc);
+bool	IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiLines, CArrayTemplate<uint8>* pabLoads, CMallocator* pcMalloc);
 
 
 #endif // __I_R_HELD_VALUES_H__

@@ -1285,7 +1285,7 @@ bool CIRW65C816Backend::PeepholeFlowRegisters(CIRW65C816Code* pcCode)
 	}
 	cHeld.Init(pcCode, &asLines);
 	abLoads.Init(CIRW65C816Backend::GetScratch());
-	bRemoved = IRFindHeldLoads(&cHeld, &asHeldBlocks, asLines.NumElements(), false, &abLoads, CIRW65C816Backend::GetScratch());
+	bRemoved = IRFindHeldLoads(&cHeld, &asHeldBlocks, asLines.NumElements(), &abLoads, CIRW65C816Backend::GetScratch());
 	if (bRemoved)
 	{
 		abRemove.Init(CIRW65C816Backend::GetScratch());

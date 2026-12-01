@@ -141,22 +141,22 @@ bool IRSameHeld(SIRHeld* psHeld, SIRHeld* psOther, int iRegisters, int iSlots)
 // with what it holds already, marked in pabLoads (made uiLines long).  A
 // block starts with what every block worked out so far that goes to it
 // ends with (nothing known, if it may be entered from outside), worked out
-// forward until nothing changes (with bReachedOnly, only from the blocks
-// worked out already: a block none of whose ways in is worked out yet is
-// left until one is).  Once worked out, a block's end only loses
-// what it holds: a back end's register may hold only so many values, so
-// knowing more at its start may leave less known at its end, and dropping
-// what is known is always safe; so the loop settles.  Without bReachedOnly
-// such a block starts with nothing known, as does one no way reaches.  IsHeldLoad is told whether a
-// line's block is reached.  True if any line was marked.
+// forward until nothing changes; one none of whose ways in is worked out
+// yet is left until one is (started with nothing known, a loop whose body
+// comes before its test lost what was held into it), so the blocks worked
+// out are those some way reaches.  Once worked out, a block's end only
+// loses what it holds: a back end's register may hold only so many
+// values, so knowing more at its start may leave less known at its end,
+// and dropping what is known is always safe; so the loop settles.
+// IsHeldLoad is told whether a line's block is reached.  True if any line
+// was marked.
 //
 //////////////////////////////////////////////////////////////////////////
-bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiLines, bool bReachedOnly, CArrayTemplate<uint8>* pabLoads, CMallocator* pcMalloc)
+bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiLines, CArrayTemplate<uint8>* pabLoads, CMallocator* pcMalloc)
 {
 	CArrayIRHeld			asIn;
 	CArrayIRHeld			asOut;
 	CArrayTemplate<uint8>	abDone;			//Per block: whether its end is worked out yet.
-	CArrayTemplate<uint8>	abReached;		//Per block: whether a way from a block entered reaches it.
 	CArrayTemplate<int>		aiFromStart;	//Per block (and one more): where its blocks gone to from start in aiFrom.
 	CArrayTemplate<int>		aiFrom;
 	CArrayTemplate<int>		aiFill;
@@ -228,46 +228,12 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 	}
 	aiFill.Kill();
 
-	abReached.Init(pcMalloc);
-	abReached.GrowToAtLeastNumElements(uiBlocks, true, 0);
 	do
 	{
 		bChanged = false;
 		for (ui = 0; ui < uiBlocks; ui++)
 		{
 			psBlock = pasBlocks->Get(ui);
-			if (*abReached.Get(ui) || !psBlock->bEntered)
-			{
-				continue;
-			}
-			*abReached.Get(ui) = 1;
-			bChanged = true;
-		}
-		for (ui = 0; ui < uiBlocks; ui++)
-		{
-			psBlock = pasBlocks->Get(ui);
-			for (i = 0; i < 2; i++)
-			{
-				if (*abReached.Get(ui) && (psBlock->aiNext[i] >= 0) && !*abReached.Get((size)psBlock->aiNext[i]))
-				{
-					*abReached.Get((size)psBlock->aiNext[i]) = 1;
-					bChanged = true;
-				}
-			}
-		}
-	}
-	while (bChanged);
-
-	do
-	{
-		bChanged = false;
-		for (ui = 0; ui < uiBlocks; ui++)
-		{
-			psBlock = pasBlocks->Get(ui);
-			if (bReachedOnly && !*abReached.Get(ui))
-			{
-				continue;
-			}
 			bFirst = true;
 			if (psBlock->bEntered)
 			{
@@ -293,12 +259,8 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 			}
 			if (bFirst)
 			{
-				if (bReachedOnly)
-				{
-					//No way in worked out yet: left until one is.
-					continue;
-				}
-				sHeld = sNone;
+				//No way in worked out yet: left until one is.
+				continue;
 			}
 			*asIn.Get(ui) = sHeld;
 			for (uj = psBlock->uiFirst; uj < psBlock->uiEnd; uj++)
@@ -329,7 +291,7 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 		sHeld = *asIn.Get(ui);
 		for (uj = psBlock->uiFirst; uj < psBlock->uiEnd; uj++)
 		{
-			if (pcCode->IsHeldLoad(uj, uj == psBlock->uiFirst, *abReached.Get(ui) != 0, &sHeld))
+			if (pcCode->IsHeldLoad(uj, uj == psBlock->uiFirst, *abDone.Get(ui) != 0, &sHeld))
 			{
 				*pabLoads->Get(uj) = 1;
 				bAny = true;
@@ -342,7 +304,6 @@ bool IRFindHeldLoads(CIRHeldCode* pcCode, CArrayIRHeldBlock* pasBlocks, size uiL
 		}
 	}
 
-	abReached.Kill();
 	aiFrom.Kill();
 	aiFromStart.Kill();
 	abDone.Kill();

@@ -691,7 +691,7 @@ void CIRW65C816Backend::PeepholeRegisters(CIRW65C816Code* pcCode)
 	psBlock->aiNext[0] = -1;
 	psBlock->aiNext[1] = -1;
 	psBlock->bEntered = true;
-	if (IRFindHeldLoads(&cHeld, &asBlocks, pcCode->NumLines(), false, &abRemove, CIRW65C816Backend::GetScratch()))
+	if (IRFindHeldLoads(&cHeld, &asBlocks, pcCode->NumLines(), &abRemove, CIRW65C816Backend::GetScratch()))
 	{
 		pcCode->RemoveMarked(&abRemove);
 	}

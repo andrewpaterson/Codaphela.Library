@@ -219,7 +219,7 @@ bool CIR65Peephole::RemoveCopies(void)
 	asBlocks.Init();
 	abCopies.Init();
 	ComputeBlocks(&asBlocks);
-	bChanged = IRFindHeldLoads(this, &asBlocks, mpcCode->NumLines(), true, &abCopies, &gcSystemAllocator);
+	bChanged = IRFindHeldLoads(this, &asBlocks, mpcCode->NumLines(), &abCopies, &gcSystemAllocator);
 	if (bChanged)
 	{
 		for (ui = 0; ui < mpcCode->NumLines(); ui++)
