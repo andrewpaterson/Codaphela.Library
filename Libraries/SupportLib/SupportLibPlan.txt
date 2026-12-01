@@ -297,8 +297,12 @@ D2. Pages and the page table as objects, and the bake of one page.  A page is a 
         the port's blocks are the original's, byte for byte, before any tidying that changes arithmetic.  Floats mean
         Debug and Release may differ in the last bits (FMA), so the committed tests compare decoded texels within an
         error bound, not blocks.
-      - SupportLib is also compiled for the 65C64 and W65C816 (TestSupportLib65).  The encoder is only needed on the
-        host; whether it compiles there, or is left out of the 65 suites, is found when it is ported.
+      - SupportLib is also compiled for the 65C64 and W65C816 (TestSupportLib65).  The encoder and decoder are only
+        needed on the host, so they are left out of the 65 suites (the user, 2026-12-01: "Leave it out of their test
+        suites (unless it proves good exercise / testing for the compilers)").  When the port is done, it is tried once
+        through the HCP65 compiler for both targets: if that finds compiler faults or covers what the 65 suites don't
+        (float-heavy fitting, 64-bit shifts and masks in the block packing, large tables), say so to the user, who decides
+        whether a small encode and decode test joins TestSupportLib65.
     Tests: a page baked alone is the same, within BC7's error, as the same texels of the whole layout's bake, both
     layers.  Its border matches its neighbours.  Encoding then decoding a page of known texels stays within an agreed
     error, and the decoder agrees with Vulkan's sampling of the same blocks.
