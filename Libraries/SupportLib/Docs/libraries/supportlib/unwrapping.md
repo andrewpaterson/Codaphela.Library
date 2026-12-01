@@ -184,6 +184,16 @@ time (2026-11-15).
 7. Texel density, first look (2026-11-16): spheres of radius 1 with a quarter unit checker in WindowInputTester's
    isosurface tab looked "much better" to the user at 128 texels to the unit than at 64.  The value is still open.
 
+## Large and small charts
+
+A chart wider or taller than [`MESH_UNWRAP_LARGEST`] texels (1,024, eight pages) is cut in two across the longest side
+of its faces' bounds, at the median ([`CMeshCharts::Cut`]), and flattened again, until no piece is: growing again at a
+smaller angle can't split one that's flat.  It keeps a layout's image small before the virtual texture and packs
+better; the virtual texture itself fetches only the pages on screen (the user, 2026-12-01, SupportLibPlan.txt question
+10).  Once, after the first flattening, a grown chart whose bounds cover fewer than [`MESH_UNWRAP_SMALLEST`] gutter
+cells joins the neighbour across an edge whose normal is nearest its own ([`CMeshCharts::Merge`]), as it's smaller
+than the gutters round it; one that then folds is grown again as any is.
+
 ## The scene's texel density
 
 A scene says how many texels to a unit of it its meshes are unwrapped at ([`CScene::mfTexelsPerUnit`], the scene
@@ -199,11 +209,8 @@ the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 
   (BC1 or BC7, or none at first), and what a page holds for each texel (colour alone now; height, shine, gloss and glow
   each cost bytes in every page once a renderer reads them).
 - Loaded textures (unwrap step 10): a mesh's own UVs kept, tiling materials on a second layer.
-- How large a chart may be before it is split for packing: one wider than the page cache can't be drawn at its finest
-  level all at once.
 - Charts aren't placed on page boundaries, and each chart's rectangle (an array saved with the unwrap) isn't kept;
   both wait for the virtual texture.
 - An instance scaled up has fewer texels to the unit than the density.  Proposed: allowed for now; an instance with
   its own copy could have a layout at its scale later.
-- Charts too small aren't merged into a neighbour.
 - Neither renderer reads a bake's normals (the bump image).

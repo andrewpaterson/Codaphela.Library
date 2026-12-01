@@ -22,6 +22,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include "BaseLib/ArrayFloat32.h"
 #include "MeshCharts.h"
 #include "BaseLib/UnionFind.h"
 
@@ -286,6 +287,225 @@ void CMeshCharts::Grow(CMesh* pcMesh, float32 fMaxAngle)
 	maiFaceCharts.SetArrayValues(-1);
 	masNormals.ReInit();
 	GrowFree(pcMesh, fMaxAngle);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of paiCharts (charts too small to be worth their gutters) joins the
+// chart beside it, across an edge, whose normal is nearest its own, if
+// there's one that isn't small too.  The charts left are numbered again in
+// their order.  False if none was joined.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMeshCharts::Merge(CMesh* pcMesh, CArrayInt* paiCharts)
+{
+	CArrayLargeInt			aiTarget;
+	CArrayLargeInt			aiNumbers;
+	CArrayLargeFloat32Vec3	asKept;
+	SAdjFaces				sAdjFaces;
+	SFloat32Vec3*			psNormal;
+	SFloat32Vec3*			psOther;
+	CMeshConnectivity*		pcConn;
+	float32					fBest;
+	float32					fDot;
+	size					i;
+	int						iNumCharts;
+	int						iChart;
+	int						iOther;
+	int						iBest;
+	int						iFace;
+	int						iNumFaces;
+	int						iKept;
+	int						j;
+	int						k;
+	bool					bMerged;
+
+	iNumCharts = NumCharts();
+	aiTarget.Init();
+	aiTarget.Resize((lsize)iNumCharts);
+	aiTarget.SetArrayValues(-1);
+	for (i = 0; i < paiCharts->NumElements(); i++)
+	{
+		aiTarget.SetValue((lsize)paiCharts->GetValue(i), -2);
+	}
+
+	pcConn = pcMesh->GetConnectivity();
+	bMerged = false;
+	for (i = 0; i < paiCharts->NumElements(); i++)
+	{
+		iChart = paiCharts->GetValue(i);
+		psNormal = masNormals.Get((lsize)iChart);
+		iBest = -1;
+		fBest = -2.0f;
+		for (j = 0; j < NumFaces(iChart); j++)
+		{
+			sAdjFaces = pcConn->GetAdjacentFaces(GetFace(iChart, j));
+			for (k = 0; k < NUM_FACE_EDGES; k++)
+			{
+				if (sAdjFaces.aiFace[k] < 0)
+				{
+					continue;
+				}
+				iOther = maiFaceCharts.GetValue((lsize)sAdjFaces.aiFace[k]);
+				if ((iOther == iChart) || (aiTarget.GetValue((lsize)iOther) == -2))
+				{
+					continue;
+				}
+				psOther = masNormals.Get((lsize)iOther);
+				fDot = psNormal->x * psOther->x + psNormal->y * psOther->y + psNormal->z * psOther->z;
+				if (fDot > fBest)
+				{
+					fBest = fDot;
+					iBest = iOther;
+				}
+			}
+		}
+		if (iBest >= 0)
+		{
+			aiTarget.SetValue((lsize)iChart, iBest);
+			bMerged = true;
+		}
+	}
+	if (!bMerged)
+	{
+		aiTarget.Kill();
+		return false;
+	}
+
+	//The charts kept are those not joined to another, numbered again in order.
+	aiNumbers.Init();
+	aiNumbers.Resize((lsize)iNumCharts);
+	asKept.Init();
+	iKept = 0;
+	for (iChart = 0; iChart < iNumCharts; iChart++)
+	{
+		if (aiTarget.GetValue((lsize)iChart) >= 0)
+		{
+			aiNumbers.SetValue((lsize)iChart, -1);
+		}
+		else
+		{
+			aiNumbers.SetValue((lsize)iChart, iKept);
+			asKept.Add(masNormals.Get((lsize)iChart));
+			iKept++;
+		}
+	}
+	iNumFaces = pcMesh->NumFaces();
+	for (iFace = 0; iFace < iNumFaces; iFace++)
+	{
+		iChart = maiFaceCharts.GetValue((lsize)iFace);
+		if (aiTarget.GetValue((lsize)iChart) >= 0)
+		{
+			iChart = (int)aiTarget.GetValue((lsize)iChart);
+		}
+		maiFaceCharts.SetValue((lsize)iFace, aiNumbers.GetValue((lsize)iChart));
+	}
+	masNormals.ReInit();
+	for (i = 0; i < asKept.NumElements(); i++)
+	{
+		masNormals.Add(asKept.Get(i));
+	}
+	ListFaces(iNumFaces, iKept);
+
+	asKept.Kill();
+	aiNumbers.Kill();
+	aiTarget.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each of paiCharts cut in two across the longest side of its faces'
+// bounds: the faces whose middles are past the median along it become a
+// chart of their own, with its normal.  A chart too large to pack is cut
+// this way until its pieces aren't, as growing again can't split one that's
+// flat.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMeshCharts::Cut(CMesh* pcMesh, CArrayInt* paiCharts)
+{
+	CArrayFloat32	afAlong;
+	CArrayFloat32	afSorted;
+	SFloat32Vec3	sMin;
+	SFloat32Vec3	sMax;
+	SFloat32Vec3	sMiddle;
+	int*			piCorners;
+	float32*		pfMiddle;
+	float32			fMedian;
+	size			i;
+	int				iChart;
+	int				iNewChart;
+	int				iNumCharts;
+	int				iFace;
+	int				iAxis;
+	int				j;
+	int				k;
+
+	iNumCharts = NumCharts();
+	afAlong.Init();
+	afSorted.Init();
+	for (i = 0; i < paiCharts->NumElements(); i++)
+	{
+		iChart = paiCharts->GetValue(i);
+		if (NumFaces(iChart) < 2)
+		{
+			continue;
+		}
+
+		afAlong.ReInit();
+		for (j = 0; j < NumFaces(iChart); j++)
+		{
+			piCorners = pcMesh->GetFaceCorners(GetFace(iChart, j));
+			sMiddle = (*pcMesh->GetPosition(piCorners[0]) + *pcMesh->GetPosition(piCorners[1]) + *pcMesh->GetPosition(piCorners[2])) / 3.0f;
+			if (j == 0)
+			{
+				sMin = sMiddle;
+				sMax = sMiddle;
+			}
+			for (k = 0; k < 3; k++)
+			{
+				pfMiddle = &sMiddle.x;
+				(&sMin.x)[k] = ((&sMin.x)[k] < pfMiddle[k]) ? (&sMin.x)[k] : pfMiddle[k];
+				(&sMax.x)[k] = ((&sMax.x)[k] > pfMiddle[k]) ? (&sMax.x)[k] : pfMiddle[k];
+			}
+			afAlong.Add(sMiddle.x);
+			afAlong.Add(sMiddle.y);
+			afAlong.Add(sMiddle.z);
+		}
+		iAxis = 0;
+		for (k = 1; k < 3; k++)
+		{
+			if (((&sMax.x)[k] - (&sMin.x)[k]) > ((&sMax.x)[iAxis] - (&sMin.x)[iAxis]))
+			{
+				iAxis = k;
+			}
+		}
+
+		afSorted.ReInit();
+		for (j = 0; j < NumFaces(iChart); j++)
+		{
+			afSorted.Add(afAlong.GetValue((size)(j * 3 + iAxis)));
+		}
+		afSorted.QuickSort();
+		fMedian = afSorted.GetValue(afSorted.NumElements() / 2);
+
+		iNewChart = iNumCharts;
+		for (j = 0; j < NumFaces(iChart); j++)
+		{
+			if (afAlong.GetValue((size)(j * 3 + iAxis)) >= fMedian)
+			{
+				iFace = GetFace(iChart, j);
+				maiFaceCharts.SetValue((lsize)iFace, iNewChart);
+			}
+		}
+		masNormals.Add(masNormals.Get((lsize)iChart));
+		iNumCharts++;
+	}
+	afSorted.Kill();
+	afAlong.Kill();
+	ListFaces(pcMesh->NumFaces(), iNumCharts);
 }
 
 

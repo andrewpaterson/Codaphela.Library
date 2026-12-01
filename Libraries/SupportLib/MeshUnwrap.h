@@ -29,6 +29,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 #define MESH_UNWRAP_PAGE		128		//The virtual texture's page, in texels: a layout's sides are whole pages.
 #define MESH_UNWRAP_GUTTER		4		//Texels between a chart and its neighbours, at the finest level.
+#define MESH_UNWRAP_LARGEST		1024	//Texels across or down: a chart larger is cut in two until it isn't (8 pages).
+#define MESH_UNWRAP_SMALLEST	16		//Gutter cells: a grown chart covering fewer joins a neighbour.
 
 
 //How a mesh is cut into charts (CMeshCharts).

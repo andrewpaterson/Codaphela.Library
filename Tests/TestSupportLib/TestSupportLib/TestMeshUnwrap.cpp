@@ -5,6 +5,7 @@
 #include "SupportLib/MeshSphereEditor.h"
 #include "SupportLib/MeshTorusEditor.h"
 #include "SupportLib/MeshFlatFaces.h"
+#include "SupportLib/MeshPlaneEditor.h"
 #include "SupportLib/MeshUnwrap.h"
 #include "SupportLib/MeshUVMeasures.h"
 #include "TestLib/Assert.h"
@@ -282,6 +283,84 @@ void TestMeshUnwrapRigid(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A flat plane fX by fY units at 128 texels to the unit, unwrapped.  One
+// chart would be wider than MESH_UNWRAP_LARGEST, so it's cut until no piece
+// is: at least iLeastCharts of them, every face still unstretched.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestMeshUnwrapCut(float32 fX, float32 fY, int iSegmentsX, int iSegmentsY, int iLeastCharts)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshUnwrap>	pUnwrap;
+	Ptr<CMesh>			pMesh;
+	SFloat32Vec3		sX;
+	SFloat32Vec3		sY;
+	SFloat32Vec3		sStart;
+	SMeshUVStretch		sStretch;
+
+	sX.Init(fX, 0, 0);
+	sY.Init(0, fY, 0);
+	sStart.Init(0, 0, 0);
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddModifier<CMeshPlaneEditor>(&sX, &sY, &sStart, iSegmentsX, iSegmentsY);
+	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(128.0f);
+	pMesh = pEditor->GetOutput();
+
+	AssertUnwrapped(&pMesh, &pUnwrap);
+	AssertTrue(pUnwrap->miNumCharts >= iLeastCharts);
+	MeasureMeshUVStretch(&sStretch, &pMesh, 0, (float32)pUnwrap->miLayoutWidth, (float32)pUnwrap->miLayoutHeight, 128.0f);
+	AssertInt(pMesh->NumFaces(), sStretch.iNumFaces);
+	AssertFloat(1.0f, sStretch.fWorstAngle, 2);
+	AssertFloat(1.0f, sStretch.fLeastArea, 2);
+	AssertFloat(1.0f, sStretch.fMostArea, 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A strip 20 by 1 (2560 texels long) and a square 12 by 12 (1536 across):
+// flat, so growing charts again can't split them; they're cut.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshUnwrapCut(void)
+{
+	AssertTestMeshUnwrapCut(20.0f, 1.0f, 20, 1, 3);
+	AssertTestMeshUnwrapCut(12.0f, 12.0f, 6, 6, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A unit square with a fin a fiftieth of a unit high standing up from one
+// of its edges, at 64 texels to the unit.  The fin grows a chart of its
+// own, a few texels across, smaller than its gutters, so it joins the
+// square's: one chart, unwrapped as every other.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshUnwrapMergeSmall(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshUnwrap>	pUnwrap;
+	Ptr<CMesh>			pMesh;
+
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddCorner(0, 0, 0);
+	pEditor->AddCorner(1, 0, 0);
+	pEditor->AddCorner(1, 1, 0);
+	pEditor->AddCorner(0, 1, 0);
+	pEditor->AddCorner(1.0f, 0.5f, 0.02f);
+	pEditor->AddFace(0, 1, 2);
+	pEditor->AddFace(0, 2, 3);
+	pEditor->AddFace(1, 4, 2);
+	pUnwrap = pEditor->AddModifier<CMeshUnwrap>(64.0f, MUC_Grown, MUF_Conformal);
+	pMesh = pEditor->GetOutput();
+	AssertUnwrapped(&pMesh, &pUnwrap);
+	AssertInt(1, pUnwrap->miNumCharts);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMeshUnwrap(void)
@@ -295,6 +374,10 @@ void TestMeshUnwrap(void)
 	TestMeshUnwrapCurved();
 	ObjectsFlush();
 	TestMeshUnwrapGrown();
+	ObjectsFlush();
+	TestMeshUnwrapMergeSmall();
+	ObjectsFlush();
+	TestMeshUnwrapCut();
 	ObjectsDiscard();
 	ObjectsKill(false);
 	DataIOKill();

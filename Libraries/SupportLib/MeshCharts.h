@@ -58,6 +58,8 @@ public:
 	void	MakeBox(CMesh* pcMesh);
 	void	Grow(CMesh* pcMesh, float32 fMaxAngle = MESH_CHARTS_ANGLE);
 	void	Regrow(CMesh* pcMesh, CArrayInt* paiCharts, float32 fMaxAngle);
+	void	Cut(CMesh* pcMesh, CArrayInt* paiCharts);
+	bool	Merge(CMesh* pcMesh, CArrayInt* paiCharts);
 
 	int		NumCharts(void) const;
 	int		NumFaces(int iChart);

@@ -35,6 +35,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //How many times charts that fold or overlap themselves laid flat are grown again, at half the angle each time.  A chart of
 //one face can't, which is where halving ends.
 #define MESH_UNWRAP_REGROWS	12
+#define MESH_UNWRAP_CUTS	16
 
 
 //Each chart's UVs in texels, while a layout is made: added chart by chart, so a chart's are maiChartStarts[c] to [c + 1].
@@ -776,6 +777,99 @@ static void MeshUnwrapPack(SMeshUnwrapUVs* psUVs, CMeshCharts* pcCharts, int iCe
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The charts whose UVs' bounds, in texels, cover less than
+// MESH_UNWRAP_SMALLEST gutter cells (each iGutter texels square): smaller
+// than the gutters round them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshUnwrapSmall(CArrayInt* paiSmall, SMeshUnwrapUVs* psUVs, int iNumCharts, int iGutter)
+{
+	SFloat32Vec2*	psUV;
+	float32			fMinX;
+	float32			fMinY;
+	float32			fMaxX;
+	float32			fMaxY;
+	int				iChart;
+	int				i;
+
+	paiSmall->ReInit();
+	for (iChart = 0; iChart < iNumCharts; iChart++)
+	{
+		fMinX = 0.0f;
+		fMinY = 0.0f;
+		fMaxX = 0.0f;
+		fMaxY = 0.0f;
+		for (i = psUVs->maiChartStarts.GetValue((lsize)iChart); i < psUVs->maiChartStarts.GetValue((lsize)iChart + 1); i++)
+		{
+			psUV = psUVs->masUVs.Get((lsize)i);
+			if (i == psUVs->maiChartStarts.GetValue((lsize)iChart))
+			{
+				fMinX = psUV->x;
+				fMaxX = psUV->x;
+				fMinY = psUV->y;
+				fMaxY = psUV->y;
+			}
+			fMinX = (psUV->x < fMinX) ? psUV->x : fMinX;
+			fMaxX = (psUV->x > fMaxX) ? psUV->x : fMaxX;
+			fMinY = (psUV->y < fMinY) ? psUV->y : fMinY;
+			fMaxY = (psUV->y > fMaxY) ? psUV->y : fMaxY;
+		}
+		if ((fMaxX - fMinX) * (fMaxY - fMinY) < (float32)(MESH_UNWRAP_SMALLEST * iGutter * iGutter))
+		{
+			paiSmall->Add(iChart);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The charts whose UVs, in texels, reach further than MESH_UNWRAP_LARGEST
+// across or down.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshUnwrapLarge(CArrayInt* paiLarge, SMeshUnwrapUVs* psUVs, int iNumCharts)
+{
+	SFloat32Vec2*	psUV;
+	float32			fMinX;
+	float32			fMinY;
+	float32			fMaxX;
+	float32			fMaxY;
+	int				iChart;
+	int				i;
+
+	paiLarge->ReInit();
+	for (iChart = 0; iChart < iNumCharts; iChart++)
+	{
+		fMinX = 0.0f;
+		fMinY = 0.0f;
+		fMaxX = 0.0f;
+		fMaxY = 0.0f;
+		for (i = psUVs->maiChartStarts.GetValue((lsize)iChart); i < psUVs->maiChartStarts.GetValue((lsize)iChart + 1); i++)
+		{
+			psUV = psUVs->masUVs.Get((lsize)i);
+			if (i == psUVs->maiChartStarts.GetValue((lsize)iChart))
+			{
+				fMinX = psUV->x;
+				fMaxX = psUV->x;
+				fMinY = psUV->y;
+				fMaxY = psUV->y;
+			}
+			fMinX = (psUV->x < fMinX) ? psUV->x : fMinX;
+			fMaxX = (psUV->x > fMaxX) ? psUV->x : fMaxX;
+			fMinY = (psUV->y < fMinY) ? psUV->y : fMinY;
+			fMaxY = (psUV->y > fMaxY) ? psUV->y : fMaxY;
+		}
+		if (((fMaxX - fMinX) > MESH_UNWRAP_LARGEST) || ((fMaxY - fMinY) > MESH_UNWRAP_LARGEST))
+		{
+			paiLarge->Add(iChart);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A copy of the mesh with UV layer 0 made again: charts, laid flat (and
 // those that fold or overlap themselves grown again smaller until none
 // do), turned, packed, and each UV its place across the layout.
@@ -790,8 +884,12 @@ Ptr<CMesh> CMeshUnwrap::Modify(Ptr<CMesh> pMesh)
 	SMeshUVFace*	psUVFace;
 	SFloat32Vec2*	psUV;
 	CArrayInt		aiFolded;
+	CArrayInt		aiLarge;
+	CArrayInt		aiSmall;
 	float32			fAngle;
 	int				iRegrow;
+	int				iCut;
+	bool			bMerged;
 	int				iNumCharts;
 	int				iChart;
 	int				iFace;
@@ -816,22 +914,52 @@ Ptr<CMesh> CMeshUnwrap::Modify(Ptr<CMesh> pMesh)
 	}
 	sUVs.Init();
 	aiFolded.Init();
+	aiLarge.Init();
+	aiSmall.Init();
 	fAngle = mfChartAngle;
-	for (iRegrow = 0; iRegrow <= MESH_UNWRAP_REGROWS; iRegrow++)
+	iRegrow = 0;
+	iCut = 0;
+	bMerged = (meCharts != MUC_Grown);
+	for (;;)
 	{
 		MeshUnwrapFlatten(&sUVs, &pMesh, &cCharts, mfTexelsPerUnit);
 		if (meFlatten != MUF_Projected)
 		{
 			MeshUnwrapConformal(&sUVs, &pMesh, &cCharts, mfTexelsPerUnit, meFlatten);
 		}
+
+		//A chart that folds or overlaps itself is grown again at a smaller angle; then one larger than MESH_UNWRAP_LARGEST
+		//is cut in two (SupportLibPlan.txt question 10).
 		MeshUnwrapFolded(&aiFolded, &sUVs, &cCharts);
-		if ((aiFolded.NumElements() == 0) || (iRegrow == MESH_UNWRAP_REGROWS))
+		if ((aiFolded.NumElements() > 0) && (iRegrow < MESH_UNWRAP_REGROWS))
 		{
-			break;
+			fAngle *= 0.5f;
+			cCharts.Regrow(&pMesh, &aiFolded, fAngle);
+			iRegrow++;
+			continue;
 		}
-		fAngle *= 0.5f;
-		cCharts.Regrow(&pMesh, &aiFolded, fAngle);
+
+		//Once, charts too small to be worth their gutters join a neighbour (a chart that then folds is grown again above).
+		if (!bMerged)
+		{
+			bMerged = true;
+			MeshUnwrapSmall(&aiSmall, &sUVs, cCharts.NumCharts(), (miGutter > 0) ? miGutter : 1);
+			if ((aiSmall.NumElements() > 0) && cCharts.Merge(&pMesh, &aiSmall))
+			{
+				continue;
+			}
+		}
+		MeshUnwrapLarge(&aiLarge, &sUVs, cCharts.NumCharts());
+		if ((aiLarge.NumElements() > 0) && (iCut < MESH_UNWRAP_CUTS))
+		{
+			cCharts.Cut(&pMesh, &aiLarge);
+			iCut++;
+			continue;
+		}
+		break;
 	}
+	aiSmall.Kill();
+	aiLarge.Kill();
 	aiFolded.Kill();
 	iNumCharts = cCharts.NumCharts();
 	MeshUnwrapOrient(&sUVs, iNumCharts);
