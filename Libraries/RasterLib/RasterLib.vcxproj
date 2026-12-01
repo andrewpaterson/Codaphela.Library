@@ -25,6 +25,7 @@
     <ClCompile Include="RasterLights.cpp" />
     <ClCompile Include="RasterTarget.cpp" />
     <ClCompile Include="RasterTexture.cpp" />
+    <ClCompile Include="RasterVirtual.cpp" />
     <ClCompile Include="Rasteriser.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -35,6 +36,7 @@
     <ClInclude Include="RasterLights.h" />
     <ClInclude Include="RasterTarget.h" />
     <ClInclude Include="RasterTexture.h" />
+    <ClInclude Include="RasterVirtual.h" />
     <ClInclude Include="Rasteriser.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

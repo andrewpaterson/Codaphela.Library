@@ -65,6 +65,7 @@ void CRasterMesh::Init(void)
 	masSkinVertices.Init();
 	masSkinWeights.Init();
 	muiNumMatrices = 0;
+	mbVirtual = false;
 	msMin.Init(0, 0, 0);
 	msMax.Init(0, 0, 0);
 	masUVs.Init();
@@ -110,6 +111,7 @@ void CRasterMesh::Class(void)
 	U_Unknown(CArrayRasterSkinVertex, masSkinVertices);
 	U_Unknown(CArrayRasterSkinWeight, masSkinWeights);
 	U_UInt32(muiNumMatrices);
+	U_Bool(mbVirtual);
 	U_3Int32(msMin);
 	U_3Int32(msMax);
 	U_Unknown(CArrayInt32Vec2, masUVs);
@@ -133,6 +135,7 @@ void CRasterMesh::Clear(void)
 	masSkinVertices.ReInit();
 	masSkinWeights.ReInit();
 	muiNumMatrices = 0;
+	mbVirtual = false;
 	msMin.Init(0, 0, 0);
 	msMax.Init(0, 0, 0);
 	masUVs.ReInit();
@@ -253,6 +256,10 @@ bool CRasterMesh::HasBumps(void)
 	size					i;
 	int						k;
 
+	if (mbVirtual)
+	{
+		return true;
+	}
 	apasRuns[0] = &masOpaqueRuns;
 	apasRuns[1] = &masTransparentRuns;
 	apasRuns[2] = &masAdditiveRuns;

@@ -16,6 +16,7 @@ void TestRasterPosed(void);
 void TestRasterCamera(void);
 void TestRasteriser(void);
 void TestRasterTexture(void);
+void TestRasterVirtual(void);
 void TestRasterMipmap(void);
 void TestRasterLights(void);
 void TestRenderScene(void);
@@ -41,6 +42,7 @@ int __cdecl main(void)
 	TestRasteriser();
 	TestRasterTexture();
 	TestRasterMipmap();
+	TestRasterVirtual();
 	TestRasterLights();
 	TestRenderScene();
 	TestRasterFrame();

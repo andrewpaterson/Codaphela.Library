@@ -184,6 +184,9 @@ void CRasteriser::Init(void)
 	meFilter = RF_Nearest;
 	meBumps = RBU_FarLights;
 	masMoved.Init();
+	mpcVirtual = NULL;
+	mauiWanted.Init();
+	muiWantedLanes = 0;
 	mpcJobs = NULL;
 	masProjectJobs.Init();
 	masListJobs.Init();
@@ -205,6 +208,7 @@ void CRasteriser::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::Kill(void)
 {
+	mauiWanted.Kill();
 	masInstanceLights.Kill();
 	masPointShades.Kill();
 	masMoved.Kill();
@@ -257,6 +261,85 @@ void CRasteriser::SetBumps(ERasterBumps eBumps)
 ERasterBumps CRasteriser::GetBumps(void) const
 {
 	return meBumps;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What meshes with mbVirtual are textured by, NULL for none.  Its pages
+// wanted are noted from here on, until WantedPages.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::SetVirtual(CRasterVirtual* pcVirtual)
+{
+	mpcVirtual = pcVirtual;
+	mauiWanted.ReInit();
+	muiWantedLanes = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bitmap for each band a target iHeight rows high may have, and one for
+// the caller's thread, each kept from frame to frame until WantedPages.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::GrowWanted(int32 iHeight)
+{
+	size	uiLanes;
+	size	uiWords;
+	size	uiOld;
+
+	if (mpcVirtual == NULL)
+	{
+		return;
+	}
+	uiLanes = 1 + (size)((iHeight + RASTER_JOB_ROWS - 1) / RASTER_JOB_ROWS);
+	if (uiLanes <= muiWantedLanes)
+	{
+		return;
+	}
+	uiWords = mpcVirtual->NumWantedWords();
+	uiOld = mauiWanted.NumElements();
+	mauiWanted.Resize(uiLanes * uiWords);
+	memset(mauiWanted.GetData() + uiOld, 0, ((uiLanes * uiWords) - uiOld) * sizeof(uint32));
+	muiWantedLanes = uiLanes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint32* CRasteriser::WantedLane(size uiLane)
+{
+	return mauiWanted.GetData() + (uiLane * mpcVirtual->NumWantedWords());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The virtual texture's pages wanted since the last call and not in its
+// cache, three ints each (level, x, y), the coarsest first; those in it
+// are marked used (CRasterVirtual::WantedPages).
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::WantedPages(CArrayInt* paiDest)
+{
+	CArrayTemplate<uint32*>	apuiLanes;
+	size					i;
+
+	if ((mpcVirtual == NULL) || (muiWantedLanes == 0))
+	{
+		return;
+	}
+	apuiLanes.Init();
+	for (i = 0; i < muiWantedLanes; i++)
+	{
+		*apuiLanes.Add() = WantedLane(i);
+	}
+	mpcVirtual->WantedPages(paiDest, apuiLanes.GetData(), muiWantedLanes);
+	apuiLanes.Kill();
 }
 
 
@@ -430,6 +513,7 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
+	GrowWanted(pcTarget->miHeight);
 	mbPerspective = pcCamera->GetProjection() == RP_Perspective;
 	//All the point lights, as the mesh is where it is.
 	uiPointLights = (mcLights.masPoint.NumElements() == 0) ? 0 : ((((uint64)1 << (mcLights.masPoint.NumElements() - 1)) << 1) - 1);
@@ -551,6 +635,7 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
+	GrowWanted(pcTarget->miHeight);
 	mbPerspective = pcCamera->GetProjection() == RP_Perspective;
 
 	uiNumVertices = 0;
@@ -867,6 +952,7 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 		psBandJob->pcTarget = pcTarget;
 		psBandJob->iTop = iTop;
 		psBandJob->iBottom = (iTop + RASTER_JOB_ROWS - 1 < pcTarget->miHeight - 1) ? iTop + RASTER_JOB_ROWS - 1 : pcTarget->miHeight - 1;
+		psBandJob->puiWanted = (mpcVirtual != NULL) ? WantedLane(masBandJobs.NumElements()) : NULL;
 	}
 	for (i = 0; i < masBandJobs.NumElements(); i++)
 	{
@@ -892,17 +978,27 @@ void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen
 
 	pasTriangles = RasterBlendTriangles(pcMesh, eBlend);
 	pasRuns = RasterBlendRuns(pcMesh, eBlend);
-	if (pasRuns->NumElements() == 0)
+	psUVs = RasterMeshUVs(pcMesh);
+
+	//Every triangle textured by the virtual texture, and bumped by its normals.
+	if (pcMesh->mbVirtual && (mpcVirtual != NULL) && (psUVs != NULL))
 	{
-		AddListJobs(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, eBlend, bMirrored, NULL, ppsDrawables);
+		sBump.pcBump = NULL;
+		sBump.psLight = psLight;
+		sBump.psScreen = psScreen;
+		AddListJobs(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, psUVs, psScreen, pcTarget, eBlend, bMirrored, (psLight != NULL) ? &sBump : NULL, true, ppsDrawables);
 		return;
 	}
-	psUVs = RasterMeshUVs(pcMesh);
+	if (pasRuns->NumElements() == 0)
+	{
+		AddListJobs(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, eBlend, bMirrored, NULL, false, ppsDrawables);
+		return;
+	}
 	for (i = 0; i < pasRuns->NumElements(); i++)
 	{
 		psRun = pasRuns->Get(i);
 		pcTexture = RasterRunTexture(pcMesh, psRun, psUVs);
-		AddListJobs(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, pcTexture, psUVs, psScreen, pcTarget, eBlend, bMirrored, RasterRunBump(pcMesh, psRun, pcTexture, psLight, psScreen, &sBump), ppsDrawables);
+		AddListJobs(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, pcTexture, psUVs, psScreen, pcTarget, eBlend, bMirrored, RasterRunBump(pcMesh, psRun, pcTexture, psLight, psScreen, &sBump), false, ppsDrawables);
 	}
 }
 
@@ -912,7 +1008,7 @@ void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen
 // Triangles that are all textured by pcTexture, or by none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, SRasterDrawable** ppsDrawables)
+void CRasteriser::AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual, SRasterDrawable** ppsDrawables)
 {
 	SRasterListJob*	psJob;
 	size			uiFirst;
@@ -934,6 +1030,7 @@ void CRasteriser::AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles,
 		psJob->eBlend = eBlend;
 		psJob->bMirrored = bMirrored;
 		psJob->bBump = psBump != NULL;
+		psJob->bVirtual = bVirtual;
 		if (psBump)
 		{
 			psJob->sBump = *psBump;
@@ -1571,17 +1668,27 @@ void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScre
 
 	pasTriangles = RasterBlendTriangles(pcMesh, eBlend);
 	pasRuns = RasterBlendRuns(pcMesh, eBlend);
-	if (pasRuns->NumElements() == 0)
+	psUVs = RasterMeshUVs(pcMesh);
+
+	//Every triangle textured by the virtual texture, and bumped by its normals.
+	if (pcMesh->mbVirtual && (mpcVirtual != NULL) && (psUVs != NULL))
 	{
-		DrawTriangles(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, eBlend, bMirrored, NULL);
+		sBump.pcBump = NULL;
+		sBump.psLight = psLight;
+		sBump.psScreen = psScreen;
+		DrawTriangles(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, psUVs, psScreen, pcTarget, eBlend, bMirrored, (psLight != NULL) ? &sBump : NULL, true);
 		return;
 	}
-	psUVs = RasterMeshUVs(pcMesh);
+	if (pasRuns->NumElements() == 0)
+	{
+		DrawTriangles(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, NULL, psScreen, pcTarget, eBlend, bMirrored, NULL, false);
+		return;
+	}
 	for (i = 0; i < pasRuns->NumElements(); i++)
 	{
 		psRun = pasRuns->Get(i);
 		pcTexture = RasterRunTexture(pcMesh, psRun, psUVs);
-		DrawTriangles(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, pcTexture, psUVs, psScreen, pcTarget, eBlend, bMirrored, RasterRunBump(pcMesh, psRun, pcTexture, psLight, psScreen, &sBump));
+		DrawTriangles(pasTriangles->GetData() + psRun->uiFirst, psRun->uiNumTriangles, pcTexture, psUVs, psScreen, pcTarget, eBlend, bMirrored, RasterRunBump(pcMesh, psRun, pcTexture, psLight, psScreen, &sBump), false);
 	}
 }
 
@@ -1591,7 +1698,7 @@ void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScre
 // Triangles that are all textured by pcTexture, or by none.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump)
+void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual)
 {
 	size				i;
 	SRasterTriangle*	psTriangle;
@@ -1603,7 +1710,7 @@ void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangle
 	iSecond = bMirrored ? 2 : 1;
 	iThird = bMirrored ? 1 : 2;
 	psTriangle = psTriangles;
-	if (pcTexture == NULL)
+	if ((pcTexture == NULL) && !bVirtual)
 	{
 		for (i = 0; i < uiNumTriangles; i++)
 		{
@@ -1621,7 +1728,7 @@ void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangle
 		{
 			DrawTexturedTriangleRows(pcTarget, &psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]],
 									 &psUVs[psTriangle[i].aiVertex[0]], &psUVs[psTriangle[i].aiVertex[iSecond]], &psUVs[psTriangle[i].aiVertex[iThird]],
-									 psTriangle[i].uiColour, pcTexture, eBlend, psBump, 0, pcTarget->miHeight - 1);
+									 psTriangle[i].uiColour, pcTexture, eBlend, psBump, bVirtual ? WantedLane(0) : NULL, 0, pcTarget->miHeight - 1);
 		}
 	}
 }
@@ -1716,13 +1823,13 @@ void CRasteriser::BandJob(void* pvJob)
 				if ((psDrawable->iBottom >= psJob->iTop) && (psDrawable->iTop <= psJob->iBottom))
 				{
 					psTriangle = psDrawable->psTriangle;
-					if (psList->pcTexture == NULL)
+					if ((psList->pcTexture == NULL) && !psList->bVirtual)
 					{
 						pcRasteriser->DrawTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->eBlend, psJob->iTop, psJob->iBottom);
 					}
 					else
 					{
-						pcRasteriser->DrawTexturedTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], &psList->psUVs[psTriangle->aiVertex[0]], &psList->psUVs[psTriangle->aiVertex[iSecond]], &psList->psUVs[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->pcTexture, psList->eBlend, psList->bBump ? &psList->sBump : NULL, psJob->iTop, psJob->iBottom);
+						pcRasteriser->DrawTexturedTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], &psList->psUVs[psTriangle->aiVertex[0]], &psList->psUVs[psTriangle->aiVertex[iSecond]], &psList->psUVs[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->pcTexture, psList->eBlend, psList->bBump ? &psList->sBump : NULL, psList->bVirtual ? psJob->puiWanted : NULL, psJob->iTop, psJob->iBottom);
 					}
 				}
 			}
@@ -2141,6 +2248,10 @@ struct SRasterTextured
 	SInt32Vec3					asCorners[3];
 	uint64						uiLights;
 	bool						bAllLights;
+
+	//With a virtual texture, it's sampled instead of a texture (and of a bump), noting the pages it wants in puiWanted.
+	CRasterVirtual*				pcVirtual;
+	uint32*						puiWanted;
 };
 
 
@@ -2406,7 +2517,7 @@ static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint3
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, SRasterEdge sArea, bool bPerspective, bool bGreyLights, CRasterTexture* pcTexture, SRasterBump* psBump, CRasterLights* pcLights, size uiNumTowards)
+static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, SRasterEdge sArea, bool bPerspective, bool bGreyLights, CRasterTexture* pcTexture, SRasterBump* psBump, CRasterLights* pcLights, size uiNumTowards, CRasterVirtual* pcVirtual, uint32* puiWanted)
 {
 	int64	aiDU[2];
 	int64	aiDV[2];
@@ -2415,6 +2526,9 @@ static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex*
 	uint64	uiMaxDepth;
 	int32	iWeightBits;
 	int32	iDepthShift;
+	int32	iTextureWidth;
+	int32	iTextureHeight;
+	int32	iTextureLevels;
 	int		i;
 
 	psTextured->uiArea = (uint64)sArea.miRaw;
@@ -2494,9 +2608,14 @@ static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex*
 
 	//Twice its area in UV has RASTER_UV_BITS of fraction each way, on screen 4 (a subpixel's) each way.
 	iCross = (aiDU[0] * aiDV[1]) - (aiDU[1] * aiDV[0]);
-	psTextured->iLod = (RasterLog2((uint64)((iCross < 0) ? -iCross : iCross)) + RasterLog2((uint64)pcTexture->GetWidth()) + RasterLog2((uint64)pcTexture->GetHeight()) - ((2 * RASTER_UV_BITS) << RASTER_LOD_BITS)
+	psTextured->pcVirtual = pcVirtual;
+	psTextured->puiWanted = puiWanted;
+	iTextureWidth = (pcVirtual != NULL) ? pcVirtual->GetSize() : pcTexture->GetWidth();
+	iTextureHeight = (pcVirtual != NULL) ? pcVirtual->GetSize() : pcTexture->GetHeight();
+	iTextureLevels = (pcVirtual != NULL) ? pcVirtual->miLevels : pcTexture->NumLevels();
+	psTextured->iLod = (RasterLog2((uint64)((iCross < 0) ? -iCross : iCross)) + RasterLog2((uint64)iTextureWidth) + RasterLog2((uint64)iTextureHeight) - ((2 * RASTER_UV_BITS) << RASTER_LOD_BITS)
 						- (RasterLog2(psTextured->uiArea) - (8 << RASTER_LOD_BITS))) / 2;
-	psTextured->bLodByDepth = bPerspective && (pcTexture->NumLevels() > 1);
+	psTextured->bLodByDepth = bPerspective && (iTextureLevels > 1);
 	if (psTextured->bLodByDepth)
 	{
 		psTextured->iLod += RasterLog2((uint64)(((int64)psA->iDepth + psB->iDepth + psC->iDepth) / 3));
@@ -2509,7 +2628,7 @@ static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex*
 // The texel for UV (iU, iV) at a pixel iDepth deep, by eFilter.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE uint32 RasterTexturedSample(SRasterTextured* psTextured, CRasterTexture* pcTexture, ERasterFilter eFilter, int64 iU, int64 iV, int32 iDepth)
+static FORCE_INLINE uint32 RasterTexturedSample(SRasterTextured* psTextured, CRasterTexture* pcTexture, ERasterFilter eFilter, int64 iU, int64 iV, int32 iDepth, bool bNormals)
 {
 	int32	iLod;
 	int32	iLevel;
@@ -2518,6 +2637,10 @@ static FORCE_INLINE uint32 RasterTexturedSample(SRasterTextured* psTextured, CRa
 	if (psTextured->bLodByDepth)
 	{
 		iLod -= RasterLog2((uint64)((iDepth > 0) ? iDepth : 1));
+	}
+	if (psTextured->pcVirtual != NULL)
+	{
+		return psTextured->pcVirtual->Sample(iU, iV, iLod, eFilter, bNormals, bNormals ? NULL : psTextured->puiWanted);
 	}
 	if (eFilter == RF_Trilinear)
 	{
@@ -2597,9 +2720,9 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 	}
 	if (psTextured->psBump)
 	{
-		RasterBumpPixelShade(psTextured, RasterTexturedSample(psTextured, psTextured->psBump->pcBump, eFilter, iU, iV, iDepth), aiShade, iW0, iW1, iW2);
+		RasterBumpPixelShade(psTextured, RasterTexturedSample(psTextured, psTextured->psBump->pcBump, eFilter, iU, iV, iDepth, true), aiShade, iW0, iW1, iW2);
 	}
-	RasterWriteShades(puiPixel, piDepth, iDepth, aiShade, psTextured->bGrey, RasterModulate(uiColour, RasterTexturedSample(psTextured, pcTexture, eFilter, iU, iV, iDepth)), eBlend);
+	RasterWriteShades(puiPixel, piDepth, iDepth, aiShade, psTextured->bGrey, RasterModulate(uiColour, RasterTexturedSample(psTextured, pcTexture, eFilter, iU, iV, iDepth, false)), eBlend);
 }
 
 
@@ -2612,7 +2735,7 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 // psBump each pixel is lit by its bump texel's normal (RasterBumpPixelShade).
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, SRasterBump* psBump, int32 iTop, int32 iBottom)
+void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, SRasterBump* psBump, uint32* puiWanted, int32 iTop, int32 iBottom)
 {
 	SRasterScreenVertex*	psSwap;
 	SInt32Vec2*				psSwapUV;
@@ -2698,7 +2821,7 @@ void CRasteriser::DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScree
 	sStepY1 = (psA->sPosition.x - psC->sPosition.x) * sOnePixel;
 	sStepY2 = (psB->sPosition.x - psA->sPosition.x) * sOnePixel;
 
-	RasterTexturedInit(&sTextured, psA, psB, psC, psUVA, psUVB, psUVC, sArea, mbPerspective, mbGreyLights, pcTexture, psBump, &mcLights, muiNumTowards);
+	RasterTexturedInit(&sTextured, psA, psB, psC, psUVA, psUVB, psUVC, sArea, mbPerspective, mbGreyLights, pcTexture, psBump, &mcLights, muiNumTowards, (pcTexture == NULL) ? mpcVirtual : NULL, puiWanted);
 
 	bWide = (iMaxX - iMinX) >= RASTER_WIDE_PIXELS;
 	if (bWide)

@@ -22,11 +22,13 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __RASTERISER_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePrimitive.h"
+#include "BaseLib/ArrayUint32.h"
 #include "BaseLib/Jobs.h"
 #include "RasterCamera.h"
 #include "RasterLights.h"
 #include "RasterMesh.h"
 #include "RasterPosed.h"
+#include "RasterVirtual.h"
 #include "RasterTarget.h"
 
 
@@ -142,6 +144,7 @@ struct SRasterListJob
 	ERasterBlend			eBlend;
 	bool					bMirrored;
 	bool					bBump;
+	bool					bVirtual;
 	SRasterBump				sBump;
 };
 
@@ -153,6 +156,7 @@ struct SRasterBandJob
 	CRasterTarget*	pcTarget;
 	int32			iTop;
 	int32			iBottom;
+	uint32*			puiWanted;  //Its own bitmap of the virtual texture's pages it wanted.
 };
 
 
@@ -196,6 +200,9 @@ protected:
 	ERasterFilter				meFilter;  //How texels make a pixel's colour: RF_Nearest unless SetFilter says.
 	ERasterBumps				meBumps;  //How bump images light: RBU_FarLights unless SetBumps says.
 	CArrayTemplate<SInt32Vec3>	masMoved;  //Parallel to masScreen: a bumped vertex's position, with RBU_AllLights.
+	CRasterVirtual*				mpcVirtual;  //What meshes with mbVirtual are textured by (SetVirtual), NULL for none.
+	CArrayUint32				mauiWanted;  //Bitmaps of the virtual texture's pages wanted: the caller's thread's first, then each band job's.
+	size						muiWantedLanes;
 	CJobs*						mpcJobs;  //What draws instances (SetJobs), NULL to draw them on the caller's thread.
 	CArrayRasterProjectJob		masProjectJobs;
 	CArrayRasterListJob			masListJobs;
@@ -209,6 +216,8 @@ public:
 	void			SetCullBackFaces(bool bCullBackFaces);
 	void			SetFilter(ERasterFilter eFilter);
 	void			SetBumps(ERasterBumps eBumps);
+	void			SetVirtual(CRasterVirtual* pcVirtual);
+	void			WantedPages(CArrayInt* paiDest);
 	ERasterBumps	GetBumps(void) const;
 	void			SetJobs(CJobs* pcJobs);
 	CRasterLights*	GetLights(void);
@@ -219,6 +228,8 @@ public:
 
 protected:
 	void	GrowScreen(size uiNumVertices);
+	void	GrowWanted(int32 iHeight);
+	uint32*	WantedLane(size uiLane);
 	void	PrepareLights(CRasterCamera* pcCamera);
 	void	SortFarFirst(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera);
 	uint64	FindPointLights(SRasterInstance* psInstance);
@@ -227,14 +238,14 @@ protected:
 	SRasterInstanceLight*	InstanceLight(size uiInstance);
 	void	DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances, CRasterCamera* pcCamera, CRasterTarget* pcTarget);
 	void	AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight, SRasterDrawable** ppsDrawables);
-	void	AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, SRasterDrawable** ppsDrawables);
+	void	AddListJobs(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual, SRasterDrawable** ppsDrawables);
 	void	DrawTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
 	template<int CHANNELS>
 	void	FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
-	void	DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, SRasterBump* psBump, int32 iTop, int32 iBottom);
+	void	DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, SRasterBump* psBump, uint32* puiWanted, int32 iTop, int32 iBottom);
 	void	ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, uint64 uiPointLights, SRasterScreenVertex* psScreen, size uiFirst, size uiNumVertices, SRasterInstanceLight* psLight);
 	void	DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
-	void	DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump);
+	void	DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual);
 
 	static void	ProjectJob(void* pvJob);
 	static void	ListJob(void* pvJob);

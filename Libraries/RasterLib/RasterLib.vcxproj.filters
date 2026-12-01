@@ -24,6 +24,9 @@
     <ClCompile Include="RasterTexture.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="RasterVirtual.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="Rasteriser.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -48,6 +51,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="RasterTexture.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="RasterVirtual.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="Rasteriser.h">

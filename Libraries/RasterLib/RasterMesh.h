@@ -146,6 +146,7 @@ public:
 	CArrayRasterTextureRun	masTransparentRuns;
 	CArrayRasterTextureRun	masAdditiveRuns;
 	CArrayRasterTexture		mapTextures;
+	bool					mbVirtual;  //Every triangle textured by the rasteriser's virtual texture (CRasteriser::SetVirtual), its UVs over the whole of it.
 
 	void	Init(void);
 	void	Free(void) override;
@@ -164,7 +165,7 @@ public:
 	bool			IsTextured(void) const;
 	int32			AddTexture(Ptr<CRasterTexture> pTexture);
 	void	AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump = RASTER_NO_TEXTURE);
-	bool	HasBumps(void);
+	bool	HasBumps(void);  //A bump image on a textured run, or the virtual texture's normals.
 	CRasterTexture*	GetTexture(int32 iTexture);
 };
 
