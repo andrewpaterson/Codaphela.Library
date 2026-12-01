@@ -499,7 +499,7 @@ plainly, with what was done meanwhile and my recommendation.
       on the W65C816 at all (a 64KB limit somewhere in loading an image's data) or the 16MB ran out.  Recommendation:
       find out, as a separate piece of work, since saving images through the object system on the W65C816 may be
       broken for any image over 64KB.  Do you want that looked into now?
-  Q2. A4: the KiCad boards are now turned to y up as they're read, and BoardScene places them and aims its camera in
+  Q2. (Answered: marked done.)  A4: the KiCad boards are now turned to y up as they're read, and BoardScene places them and aims its camera in
       the mesh's axes (HCP65 cebfd80); the cached models moved to Output/ModelsYUp.  The algebra says the picture is
       as it was, but no frame of it was drawn here (the emulator has no way to draw one without a window).  Please
       open the emulator's Board Configuration (its menu item) and say whether every board stands upright in its
@@ -532,3 +532,46 @@ plainly, with what was done meanwhile and my recommendation.
   Note (C2, 2026-12-01): the OBJ reader and writer keep one UV layer; a second layer reaches the renderers only
       through the scene file.
   Note (B7): Vulkan in a window is WindowLib's plan (WindowLib/Vulkan.txt) and wasn't built with A to C.
+
+The user's answers to Q1 to Q4 (2026-12-01), each its own stage, F1 to F4 below:
+  Q1: "Look into it now".  Q2: "Mark it as done.  It's probably right but I can't check it now and I'll re-open if it's a
+  problem" (ScenePlan step 6's hand check counts as done with it).  Q3: "Win it back now".  Q4: all three limits lifted,
+  "Obviously make this optional (at whatever level fits best) and aim to optimise rendering speed on the software
+  rasteriser."
+
+
+Part F: from the answers to Q1 to Q4
+------------------------------------
+
+F1. (Q1) A large CImage loaded through the object database on the W65C816.  TestMeshEditorSaveLoad's bake back at 16
+    texels a unit, run on the W65C816 alone (TEST_PROJECT65_ONLY).  The catchers first (the BASELIB_SIZE16 host build,
+    the suite's W65C816 warnings over StandardLib's and SupportLib's loading code), then bisecting the load: whether a
+    size or an index in reading an image's data is 16 bits, or the 16MB runs out.  A bug is fixed and the test goes back
+    to 16 texels a unit; running out of memory is recorded and the test stays at 4.
+
+F2. (Q3) Grey frames projected as before B1.  When a frame's lights are all grey, ProjectInstance (and the single mesh
+    Draw) work out one shade a vertex and write it to all three channels without three clamps, in a loop of its own
+    kept beside the coloured one.  Measured as B1 was (callgrind, Release x64, RenderSceneFile on LevelOne and Goober,
+    against the commit before), with the bytes of every converted scene's frames the same.  If the 11% isn't won back
+    by the vertex alone, the interpolation and the fillers are profiled next and reported before anything bigger.
+
+F3. (Q4) Bumps lit by point and spot lights at each pixel, optional.  The setting is the renderers' (one place, both
+    renderers): bumped pixels lit by the lights far away only (today's, the cheaper), or by point and spot lights too.
+    Default: far lights only in the rasteriser, both in Vulkan, unless the user says otherwise when it is built.  In the
+    rasteriser a bumped pixel's point lights are only those that reach its instance (FindPointLights' mask), with the
+    pixel's position interpolated in the instance's space; its cost against the far-lights-only filler is measured and
+    reported, and what is done to speed it (a light's reach tested once a triangle, not a pixel) is said.  Vulkan works
+    them out in the fragment shader.  Tests: a bumped square beside a point light and under a spot, compared between
+    the renderers, and unchanged with the setting off.
+
+F4. (Q4) Bumps without a diffuse image, and on skinned meshes.
+      - A material with a bump image and no diffuse image is bumped, drawn with a white texture (a textured run whose
+        texture is white in the rasteriser; GetWhite in Vulkan).
+      - A posed mesh is bumped: each vertex's blended bone rotation is kept (the rasteriser's CRasterPosed, Vulkan's
+        vertex shader) and interpolated, and turns each pixel's bump normal.  The rasteriser keeps it as three rows a
+        vertex; its cost is measured.
+    Both are on unless the setting in F3 turns bumps off altogether (a third choice there: no bumps, for the fastest
+    frames).  Tests: a bump-only material in both renderers; Goober's walk (or a skinned box) with a bump image, lit
+    from two sides, compared between the renderers.
+
+    Order: F2 and F1 first (each on its own), then F3 and F4 together, as they share the setting.
