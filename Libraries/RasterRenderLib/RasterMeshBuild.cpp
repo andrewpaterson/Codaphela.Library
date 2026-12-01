@@ -202,7 +202,8 @@ static void AddRasterUVs(CRasterMesh* pcRaster, CCookedMesh* pcCooked)
 //////////////////////////////////////////////////////////////////////////
 //
 // The cooked mesh's vertices, moved by -psCentre and with iScale units to
-// each of the mesh's, and its triangles.
+// each of the mesh's, and its triangles.  A submesh with a bump image and
+// no diffuse image is textured white, so its bump lights it.
 //
 //////////////////////////////////////////////////////////////////////////
 static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SFloat32Vec3* psCentre, int32 iScale, CRasterRenderer* pcRenderer)
@@ -211,6 +212,8 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	SFloat32Vec3*	psNormal;
 	SRasterVertex*	psVertex;
 	size			i;
+	int32			iTexture;
+	int32			iBump;
 
 	for (i = 0; i < pcCooked->NumVertices(); i++)
 	{
@@ -229,7 +232,14 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 
 	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)
 	{
-		AddRasterTriangles(pcRaster, pcCooked, pcCooked->masSubmeshes.Get(i), FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Diffuse), FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump));
+		iTexture = FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Diffuse);
+		iBump = FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump);
+		if ((iBump != RASTER_NO_TEXTURE) && (iTexture == RASTER_NO_TEXTURE))
+		{
+			//Bumped with no diffuse image: textured white, so its pixels are lit by its bump.
+			iTexture = pcRaster->AddTexture(OMalloc<CRasterTexture>(1, 1, (uint64)0));
+		}
+		AddRasterTriangles(pcRaster, pcCooked, pcCooked->masSubmeshes.Get(i), iTexture, iBump);
 	}
 
 	//A mesh with no textures has no runs and no UVs.

@@ -86,13 +86,32 @@ struct SRasterProjectJob
 };
 
 
+//How a bump image (normals in the mesh's space) lights its triangles (CRasteriser::SetBumps): not at all, by the lights far
+//away at each pixel (point lights at its vertices), or by every light at each pixel.
+enum ERasterBumps
+{
+	RBU_None,
+	RBU_FarLights,
+	RBU_AllLights,
+};
+
+
 //What lights an instance's bumped triangles per pixel (CRasterMesh::HasBumps): the lights far away turned into its mesh's space,
-//as ProjectInstance turns them, and where in the rasteriser's point shades (the point lights' part of each vertex's shade,
-//which is all a bumped vertex keeps) its first vertex's is.
+//as ProjectInstance turns them, and where in the rasteriser's arrays (parallel to the screen) its first vertex's point shade
+//(the point lights' part of its shade, which is all a bumped vertex keeps) and position in the space the instances are put
+//in are.  asLightAxes are the instance's; a posed instance's vertices each have their bones' blended rotation too
+//(psRotations, CRasterPosed), and its bumps are turned by both.  With RBU_AllLights the point lights that may reach it
+//(uiPointLights) are worked out at each pixel, from its position.
 struct SRasterInstanceLight
 {
-	SInt64Vec3		asTowards[RASTER_MAX_DIRECTIONAL_LIGHTS];
-	SRasterShade*	psPointShades;
+	SInt64Vec3			asTowards[RASTER_MAX_DIRECTIONAL_LIGHTS];
+	SInt64Vec3			asLightAxes[3];
+	SRasterShade*		psPointShades;
+	SInt32Vec3*			psMoved;
+	SRasterRotation*	psRotations;
+	uint64				uiPointLights;
+	SRasterUnitVec3*	psFrameTowards;  //The rasteriser's lights far away, turned by a posed triangle's rotation.
+	bool				bAllLights;
 };
 
 
@@ -175,6 +194,8 @@ protected:
 	bool						mbPerspective;  //This frame's camera's, which says how a texture is drawn across a triangle.
 	bool						mbGreyLights;  //This frame's lights are all grey, so each vertex keeps one shade, aiShade[0], which is all the fillers read.
 	ERasterFilter				meFilter;  //How texels make a pixel's colour: RF_Nearest unless SetFilter says.
+	ERasterBumps				meBumps;  //How bump images light: RBU_FarLights unless SetBumps says.
+	CArrayTemplate<SInt32Vec3>	masMoved;  //Parallel to masScreen: a bumped vertex's position, with RBU_AllLights.
 	CJobs*						mpcJobs;  //What draws instances (SetJobs), NULL to draw them on the caller's thread.
 	CArrayRasterProjectJob		masProjectJobs;
 	CArrayRasterListJob			masListJobs;
@@ -187,6 +208,8 @@ public:
 
 	void			SetCullBackFaces(bool bCullBackFaces);
 	void			SetFilter(ERasterFilter eFilter);
+	void			SetBumps(ERasterBumps eBumps);
+	ERasterBumps	GetBumps(void) const;
 	void			SetJobs(CJobs* pcJobs);
 	CRasterLights*	GetLights(void);
 

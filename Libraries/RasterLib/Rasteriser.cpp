@@ -182,6 +182,8 @@ void CRasteriser::Init(void)
 	mbGreyLights = false;
 	mbPerspective = true;
 	meFilter = RF_Nearest;
+	meBumps = RBU_FarLights;
+	masMoved.Init();
 	mpcJobs = NULL;
 	masProjectJobs.Init();
 	masListJobs.Init();
@@ -205,6 +207,7 @@ void CRasteriser::Kill(void)
 {
 	masInstanceLights.Kill();
 	masPointShades.Kill();
+	masMoved.Kill();
 	maiScreenStart.Kill();
 	maiFarFirst.Kill();
 	mauiPointLights.Kill();
@@ -234,6 +237,26 @@ void CRasteriser::SetCullBackFaces(bool bCullBackFaces)
 void CRasteriser::SetFilter(ERasterFilter eFilter)
 {
 	meFilter = eFilter;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How bump images light: RBU_None draws a bumped mesh as if it had no bump
+// images, the fastest; RBU_FarLights lights each pixel by its bump with
+// the lights far away, and its point lights at its vertices; RBU_AllLights
+// works out the point lights at each pixel too.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::SetBumps(ERasterBumps eBumps)
+{
+	meBumps = eBumps;
+}
+
+
+ERasterBumps CRasteriser::GetBumps(void) const
+{
+	return meBumps;
 }
 
 
@@ -416,7 +439,7 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 
 	//The mesh is in the space the lights are, so its bumps are lit by them as they are.
 	psLight = NULL;
-	if (pcMesh->HasBumps())
+	if ((meBumps != RBU_None) && pcMesh->HasBumps())
 	{
 		masInstanceLights.Resize(1);
 		psLight = masInstanceLights.Get(0);
@@ -424,7 +447,23 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 		{
 			psLight->asTowards[j].Init(masTowards[j].x.miRaw, masTowards[j].y.miRaw, masTowards[j].z.miRaw);
 		}
+		psLight->asLightAxes[0].Init(1 << RASTER_AXIS_BITS, 0, 0);
+		psLight->asLightAxes[1].Init(0, 1 << RASTER_AXIS_BITS, 0);
+		psLight->asLightAxes[2].Init(0, 0, 1 << RASTER_AXIS_BITS);
 		psLight->psPointShades = masPointShades.GetData();
+		psLight->psRotations = NULL;
+		psLight->psFrameTowards = masTowards;
+		psLight->bAllLights = meBumps == RBU_AllLights;
+		psLight->psMoved = NULL;
+		psLight->uiPointLights = uiPointLights;
+		if (psLight->bAllLights)
+		{
+			psLight->psMoved = masMoved.GetData();
+			for (i = 0; i < uiNumVertices; i++)
+			{
+				psLight->psMoved[i] = pcMesh->masVertices.Get(i)->sPosition;
+			}
+		}
 	}
 
 	psVertex = pcMesh->masVertices.GetData();
@@ -691,15 +730,26 @@ void CRasteriser::PrepareInstanceLight(SRasterInstance* psInstance, size uiInsta
 	size					i;
 
 	psLight = masInstanceLights.Get(uiInstance);
-	if (psInstance->bUnlit || (psInstance->pcPosed != NULL) || !psInstance->pcMesh->HasBumps())
+	psLight->psPointShades = NULL;
+	if ((meBumps == RBU_None) || psInstance->bUnlit || !psInstance->pcMesh->HasBumps())
 	{
-		psLight->psPointShades = NULL;
 		return;
+	}
+	//A posed instance is bumped only if its pose kept its vertices' rotations.
+	psLight->psRotations = NULL;
+	if (psInstance->pcPosed != NULL)
+	{
+		if (psInstance->pcPosed->masRotations.NumElements() != psInstance->pcMesh->masVertices.NumElements())
+		{
+			return;
+		}
+		psLight->psRotations = psInstance->pcPosed->masRotations.GetData();
 	}
 
 	for (i = 0; i < 3; i++)
 	{
 		sLightAxes[i].Init(psInstance->asLightAxes[i].x, psInstance->asLightAxes[i].y, psInstance->asLightAxes[i].z);
+		psLight->asLightAxes[i] = sLightAxes[i];
 	}
 	for (i = 0; i < muiNumTowards; i++)
 	{
@@ -708,6 +758,10 @@ void CRasteriser::PrepareInstanceLight(SRasterInstance* psInstance, size uiInsta
 								   (sLightAxes[0].z * masTowards[i].x.miRaw + sLightAxes[1].z * masTowards[i].y.miRaw + sLightAxes[2].z * masTowards[i].z.miRaw) >> RASTER_AXIS_BITS);
 	}
 	psLight->psPointShades = masPointShades.GetData() + uiScreenStart;
+	psLight->psFrameTowards = masTowards;
+	psLight->bAllLights = meBumps == RBU_AllLights;
+	psLight->psMoved = psLight->bAllLights ? masMoved.GetData() + uiScreenStart : NULL;
+	psLight->uiPointLights = mauiPointLights.GetValue(uiInstance);
 }
 
 
@@ -899,6 +953,7 @@ void CRasteriser::GrowScreen(size uiNumVertices)
 	{
 		masScreen.Resize(uiNumVertices);
 		masPointShades.Resize(uiNumVertices);
+		masMoved.Resize(uiNumVertices);
 	}
 }
 
@@ -1010,6 +1065,10 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 						(int32)(Int64Vec3Dot(&sPosition, &sAxes[2]) >> RASTER_AXIS_BITS) + psInstance->sOffset.z);
 		}
 		pcCamera->Project(&psScreen[i], &sMoved);
+		if (psLight && psLight->psMoved)
+		{
+			psLight->psMoved[i] = sMoved;
+		}
 		if (psInstance->bUnlit)
 		{
 			psScreen[i].aiShade[0] = RASTER_MAX_SHADE;
@@ -2069,10 +2128,19 @@ struct SRasterTextured
 	int32	iLod;
 	bool	bLodByDepth;
 
-	//With a bump, the shades are the point lights' only, and the rest of the light is worked out at each pixel.
+	//With a bump, the shades are the point lights' only (none with every light at each pixel), and the rest of the light is
+	//worked out at each pixel.  psTowards are the lights far away in the bump's space (the instance's, or asTowards turned
+	//by a posed triangle's rotation), and asTurn what turns its normals into the space the lights are in.  With every
+	//light, uiLights are those whose reach meets the triangle's corners' box (asCorners).
 	SRasterBump*				psBump;
 	CRasterLights*				pcLights;
 	size						uiNumTowards;
+	SInt64Vec3*					psTowards;
+	SInt64Vec3					asTowards[RASTER_MAX_DIRECTIONAL_LIGHTS];
+	SInt64Vec3					asTurn[3];
+	SInt32Vec3					asCorners[3];
+	uint64						uiLights;
+	bool						bAllLights;
 };
 
 
@@ -2109,17 +2177,148 @@ static FORCE_INLINE int32 RasterLog2(uint64 uiValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A bumped vertex's shade: its point lights' only.
+// A bumped vertex's shade: its point lights' only, or none when they're
+// worked out at each pixel.
 //
 //////////////////////////////////////////////////////////////////////////
 static FORCE_INLINE void RasterBumpShades(int64* aiShade, SRasterBump* psBump, SRasterScreenVertex* psVertex)
 {
 	SRasterShade*	psPoint;
 
+	if (psBump->psLight->bAllLights)
+	{
+		aiShade[0] = 0;
+		aiShade[1] = 0;
+		aiShade[2] = 0;
+		return;
+	}
 	psPoint = &psBump->psLight->psPointShades[psVertex - psBump->psScreen];
 	aiShade[0] = psPoint->r;
 	aiShade[1] = psPoint->g;
 	aiShade[2] = psPoint->b;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bumped triangle's light: what turns its bump's normals into the space
+// the lights are in (the instance's light axes, after a posed triangle's
+// corners' rotations averaged), the lights far away turned back by it, and
+// with every light at each pixel, its corners and the point lights whose
+// reach meets their box.
+//
+//////////////////////////////////////////////////////////////////////////
+static void RasterBumpTriangle(SRasterTextured* psTextured, SRasterBump* psBump, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC)
+{
+	SRasterInstanceLight*	psLight;
+	SRasterRotation*		apsRotations[3];
+	SRasterPointLight*		psPoint;
+	SRasterUnitVec3*		psFrame;
+	SInt64Vec3				asAverage[3];
+	SInt64Vec3*				psAxes;
+	SInt32Vec3				sMin;
+	SInt32Vec3				sMax;
+	size					aiVertex[3];
+	size					i;
+	int						j;
+	int						k;
+	uint64					uiLights;
+	int64					iReach;
+
+	psLight = psBump->psLight;
+	aiVertex[0] = (size)(psA - psBump->psScreen);
+	aiVertex[1] = (size)(psB - psBump->psScreen);
+	aiVertex[2] = (size)(psC - psBump->psScreen);
+	psAxes = psLight->asLightAxes;
+	if (psLight->psRotations == NULL)
+	{
+		for (k = 0; k < 3; k++)
+		{
+			psTextured->asTurn[k] = psAxes[k];
+		}
+		psTextured->psTowards = psLight->asTowards;
+	}
+	else
+	{
+		//asTurn's row k is the light axes' row k times the rotation: a normal's x in the light's space is it dotted with it.
+		for (j = 0; j < 3; j++)
+		{
+			apsRotations[j] = &psLight->psRotations[aiVertex[j]];
+		}
+		for (k = 0; k < 3; k++)
+		{
+			asAverage[k].Init(((int64)apsRotations[0]->asRows[k].x + apsRotations[1]->asRows[k].x + apsRotations[2]->asRows[k].x) / 3,
+							  ((int64)apsRotations[0]->asRows[k].y + apsRotations[1]->asRows[k].y + apsRotations[2]->asRows[k].y) / 3,
+							  ((int64)apsRotations[0]->asRows[k].z + apsRotations[1]->asRows[k].z + apsRotations[2]->asRows[k].z) / 3);
+		}
+		for (k = 0; k < 3; k++)
+		{
+			psTextured->asTurn[k].Init((psAxes[k].x * asAverage[0].x + psAxes[k].y * asAverage[1].x + psAxes[k].z * asAverage[2].x) >> RASTER_AXIS_BITS,
+									   (psAxes[k].x * asAverage[0].y + psAxes[k].y * asAverage[1].y + psAxes[k].z * asAverage[2].y) >> RASTER_AXIS_BITS,
+									   (psAxes[k].x * asAverage[0].z + psAxes[k].y * asAverage[1].z + psAxes[k].z * asAverage[2].z) >> RASTER_AXIS_BITS);
+		}
+		psFrame = psLight->psFrameTowards;
+		for (i = 0; i < psTextured->uiNumTowards; i++)
+		{
+			psTextured->asTowards[i].Init((psTextured->asTurn[0].x * psFrame[i].x.miRaw + psTextured->asTurn[1].x * psFrame[i].y.miRaw + psTextured->asTurn[2].x * psFrame[i].z.miRaw) >> RASTER_AXIS_BITS,
+										  (psTextured->asTurn[0].y * psFrame[i].x.miRaw + psTextured->asTurn[1].y * psFrame[i].y.miRaw + psTextured->asTurn[2].y * psFrame[i].z.miRaw) >> RASTER_AXIS_BITS,
+										  (psTextured->asTurn[0].z * psFrame[i].x.miRaw + psTextured->asTurn[1].z * psFrame[i].y.miRaw + psTextured->asTurn[2].z * psFrame[i].z.miRaw) >> RASTER_AXIS_BITS);
+		}
+		psTextured->psTowards = psTextured->asTowards;
+	}
+
+	psTextured->bAllLights = psLight->bAllLights;
+	psTextured->uiLights = 0;
+	if (!psLight->bAllLights)
+	{
+		return;
+	}
+	for (j = 0; j < 3; j++)
+	{
+		psTextured->asCorners[j] = psLight->psMoved[aiVertex[j]];
+	}
+	sMin = psTextured->asCorners[0];
+	sMax = sMin;
+	for (j = 1; j < 3; j++)
+	{
+		Int32Vec3Minimize(&sMin, &sMin, &psTextured->asCorners[j]);
+		Int32Vec3Maximize(&sMax, &sMax, &psTextured->asCorners[j]);
+	}
+	uiLights = psLight->uiPointLights;
+	for (i = 0; uiLights != 0; i++, uiLights >>= 1)
+	{
+		if (uiLights & 1)
+		{
+			psPoint = psTextured->pcLights->masPoint.Get(i);
+			iReach = psPoint->iReach;
+			if (((int64)psPoint->sPosition.x + iReach > sMin.x) && ((int64)psPoint->sPosition.x - iReach < sMax.x) &&
+				((int64)psPoint->sPosition.y + iReach > sMin.y) && ((int64)psPoint->sPosition.y - iReach < sMax.y) &&
+				((int64)psPoint->sPosition.z + iReach > sMin.z) && ((int64)psPoint->sPosition.z - iReach < sMax.z))
+			{
+				psTextured->uiLights |= (uint64)1 << i;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far iPart is through iWhole, with 16 bits of fraction (both
+// positive, iPart no more than iWhole).
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE int64 RasterFraction16(int64 iPart, int64 iWhole)
+{
+	if (iWhole <= 0)
+	{
+		return 0;
+	}
+	if ((iWhole >> 46) == 0)
+	{
+		return (iPart << 16) / iWhole;
+	}
+	return iPart / (iWhole >> 16);
 }
 
 
@@ -2142,13 +2341,22 @@ static FORCE_INLINE int64 RasterBumpChannel(uint32 uiByte)
 // red, y in green, z in blue, in the mesh's space), each channel clamped.
 //
 //////////////////////////////////////////////////////////////////////////
-static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint32 uiTexel, int32* aiShade)
+static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint32 uiTexel, int32* aiShade, int64 iW0, int64 iW1, int64 iW2)
 {
 	SInt64Vec3					sNormal;
+	SInt64Vec3					sTurned;
+	SInt32Vec3					sPosition;
 	SRasterShade				sShade;
 	SRasterDirectionalLight*	psDirectional;
 	int64						iDot;
+	int64						iWeight1;
+	int64						iWeight2;
+	int64						iF1;
+	int64						iF2;
+	int64						iTotal;
+	uint64						uiLights;
 	size						i;
+	int							iTurnShift;
 
 	sNormal.Init(RasterBumpChannel((uiTexel >> 16) & 0xFF), RasterBumpChannel((uiTexel >> 8) & 0xFF), RasterBumpChannel(uiTexel & 0xFF));
 	sShade = psTextured->pcLights->msAmbient;
@@ -2157,11 +2365,35 @@ static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint3
 	sShade.b += aiShade[2];
 	for (i = 0; i < psTextured->uiNumTowards; i++)
 	{
-		iDot = Int64Vec3Dot(&sNormal, &psTextured->psBump->psLight->asTowards[i]);
+		iDot = Int64Vec3Dot(&sNormal, &psTextured->psTowards[i]);
 		if (iDot > 0)
 		{
 			psDirectional = psTextured->pcLights->masDirectional.Get(i);
 			RasterAddFacing(&sShade, iDot, &psDirectional->sAmount, 16 + SRasterUnit::Bits, false);
+		}
+	}
+
+	//Every light: the normal turned into the lights' space, a unit as a vertex's is, and the pixel's place there across the
+	//triangle as its UV is (by depth with a perspective camera).
+	if (psTextured->uiLights != 0)
+	{
+		iTurnShift = RASTER_AXIS_BITS + 16 - SRasterUnit::Bits;
+		sTurned.Init(Int64Vec3Dot(&sNormal, &psTextured->asTurn[0]) >> iTurnShift, Int64Vec3Dot(&sNormal, &psTextured->asTurn[1]) >> iTurnShift, Int64Vec3Dot(&sNormal, &psTextured->asTurn[2]) >> iTurnShift);
+		iWeight1 = iW1 * psTextured->aiUVDepth[1];
+		iWeight2 = iW2 * psTextured->aiUVDepth[2];
+		iTotal = iW0 * psTextured->aiUVDepth[0] + iWeight1 + iWeight2;
+		iF1 = RasterFraction16(iWeight1, iTotal);
+		iF2 = RasterFraction16(iWeight2, iTotal);
+		sPosition.Init(psTextured->asCorners[0].x + (int32)((((int64)psTextured->asCorners[1].x - psTextured->asCorners[0].x) * iF1 + ((int64)psTextured->asCorners[2].x - psTextured->asCorners[0].x) * iF2) >> 16),
+					   psTextured->asCorners[0].y + (int32)((((int64)psTextured->asCorners[1].y - psTextured->asCorners[0].y) * iF1 + ((int64)psTextured->asCorners[2].y - psTextured->asCorners[0].y) * iF2) >> 16),
+					   psTextured->asCorners[0].z + (int32)((((int64)psTextured->asCorners[1].z - psTextured->asCorners[0].z) * iF1 + ((int64)psTextured->asCorners[2].z - psTextured->asCorners[0].z) * iF2) >> 16));
+		uiLights = psTextured->uiLights;
+		for (i = 0; uiLights != 0; i++, uiLights >>= 1)
+		{
+			if (uiLights & 1)
+			{
+				RasterPointShade(psTextured->pcLights->masPoint.Get(i), &sTurned, &sPosition, &sShade);
+			}
 		}
 	}
 	aiShade[0] = RasterClampShade(sShade.r);
@@ -2214,6 +2446,7 @@ static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex*
 		psTextured->bGrey = false;
 		psTextured->pcLights = pcLights;
 		psTextured->uiNumTowards = uiNumTowards;
+		RasterBumpTriangle(psTextured, psBump, psA, psB, psC);
 	}
 
 	psTextured->iU = psUVA->x;
@@ -2364,7 +2597,7 @@ static FORCE_INLINE void RasterTexturedPixel(SRasterTextured* psTextured, CRaste
 	}
 	if (psTextured->psBump)
 	{
-		RasterBumpPixelShade(psTextured, RasterTexturedSample(psTextured, psTextured->psBump->pcBump, eFilter, iU, iV, iDepth), aiShade);
+		RasterBumpPixelShade(psTextured, RasterTexturedSample(psTextured, psTextured->psBump->pcBump, eFilter, iU, iV, iDepth), aiShade, iW0, iW1, iW2);
 	}
 	RasterWriteShades(puiPixel, piDepth, iDepth, aiShade, psTextured->bGrey, RasterModulate(uiColour, RasterTexturedSample(psTextured, pcTexture, eFilter, iU, iV, iDepth)), eBlend);
 }

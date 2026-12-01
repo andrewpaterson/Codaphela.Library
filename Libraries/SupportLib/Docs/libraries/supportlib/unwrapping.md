@@ -221,5 +221,5 @@ the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 
   both wait for the virtual texture.
 - An instance scaled up has fewer texels to the unit than the density.  Proposed: allowed for now; an instance with
   its own copy could have a layout at its scale later.
-- The bump image lights each pixel by the ambient light and the lights far away only; point and spot lights are
-  worked out at the vertices ([Scenes](scenes.md)).
+- How the bump image lights (no bumps, the lights far away at each pixel, or every light) is the renderer's setting
+  ([Scenes](scenes.md)).

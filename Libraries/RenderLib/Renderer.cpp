@@ -25,9 +25,11 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CRenderer::Init(void)
+void CRenderer::Init(ERenderBumps eBumps)
 {
 	PreInit();
+
+	meBumps = eBumps;
 
 	PostInit();
 }
@@ -39,6 +41,23 @@ void CRenderer::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CRenderer::Class(void)
 {
+	U_Enum(meBumps);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CRenderer::SetBumps(ERenderBumps eBumps)
+{
+	meBumps = eBumps;
+}
+
+
+ERenderBumps CRenderer::GetBumps(void) const
+{
+	return meBumps;
 }
 
 

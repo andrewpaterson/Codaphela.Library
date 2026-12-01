@@ -34,23 +34,38 @@ struct SRasterBone
 };
 
 
+//How a posed vertex's normal is turned: its bones' asLightAxes blended by its weights, rows of RASTER_AXIS_BITS (a normal's
+//new x is it dotted with asRows[0]).  Not made a unit, as blended rotations aren't quite rotations.
+struct SRasterRotation
+{
+	SInt32Vec3	asRows[3];
+};
+
+
+typedef CArrayTemplate<SRasterRotation>	CArrayRasterRotation;
+
+
 //An instance's own vertices: a skinned mesh posed by its bones, in the space the instances are put in, one for each of the
 //mesh's vertices, and their bounds.  Pose makes them, with integers only, so every build poses the same.  A vertex is where
 //each of its matrices puts it, each by its weight, and its normal is turned by each, by its weight, and made a unit again.  A
 //vertex with no weights stays where the mesh has it.
 //
+//With bRotations it keeps each vertex's rotation too (masRotations), which a bump image's normals are turned by; without,
+//masRotations is empty.
+//
 //It's kept from one frame to the next, as its vertices are about as many each time.
 class CRasterPosed
 {
 public:
-	CArrayRasterVertex	masVertices;
-	SInt32Vec3			msMin;
-	SInt32Vec3			msMax;
+	CArrayRasterVertex		masVertices;
+	CArrayRasterRotation	masRotations;
+	SInt32Vec3				msMin;
+	SInt32Vec3				msMax;
 
 	void	Init(void);
 	void	Kill(void);
 
-	bool	Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBones);
+	bool	Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBones, bool bRotations = false);
 };
 
 

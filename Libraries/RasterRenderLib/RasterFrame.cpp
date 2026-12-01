@@ -169,6 +169,7 @@ void CRasterFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	masPosed.Init();
 	masPalette.Init();
 	masBones.Init();
+	mbPoseRotations = false;
 	mcCamera.Init();
 	msCameraWorld.Identity();
 	muiCameraChanges = 0;
@@ -196,6 +197,7 @@ void CRasterFrame::Class(void)
 	U_4x4Float32(msCameraWorld);
 	U_Size(muiCameraChanges);
 	U_Bool(mbCameraSet);
+	U_Bool(mbPoseRotations);
 	M_Pointer(mpParticleDisc);
 }
 
@@ -328,7 +330,7 @@ bool CRasterFrame::ExtractPosed(CInstance* pcInstance, CInstanceMesh* pcInstance
 		RasterAxes(psBone->asAxes, psBone->asLightAxes, &psBone->sOffset, psMatrix, iScale);
 	}
 
-	if (!psPosed->pcPosed->Pose(pcRasterMesh, masBones.GetData(), masBones.NumElements()))
+	if (!psPosed->pcPosed->Pose(pcRasterMesh, masBones.GetData(), masBones.NumElements(), mbPoseRotations && pcRasterMesh->HasBumps()))
 	{
 		return false;
 	}
@@ -351,6 +353,21 @@ void CRasterFrame::Extract(CRasteriser* pcRasteriser, int32 iWidth)
 	mpRenderScene->Update();
 	pRenderer = mpRenderScene->GetRenderer();
 	iScale = pRenderer->GetScale();
+
+	//The renderer says how bumps light.
+	if (pRenderer->GetBumps() == REB_None)
+	{
+		pcRasteriser->SetBumps(RBU_None);
+	}
+	else if (pRenderer->GetBumps() == REB_AllLights)
+	{
+		pcRasteriser->SetBumps(RBU_AllLights);
+	}
+	else
+	{
+		pcRasteriser->SetBumps(RBU_FarLights);
+	}
+	mbPoseRotations = pRenderer->GetBumps() != REB_None;
 
 	ExtractInstances(iScale);
 	ExtractCamera(iWidth, iScale);

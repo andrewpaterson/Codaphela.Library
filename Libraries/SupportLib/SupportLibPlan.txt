@@ -504,7 +504,7 @@ plainly, with what was done meanwhile and my recommendation.
       as it was, but no frame of it was drawn here (the emulator has no way to draw one without a window).  Please
       open the emulator's Board Configuration (its menu item) and say whether every board stands upright in its
       socket and a board is swapped when its socket's choice changes.  That is also ScenePlan step 6's hand check.
-  Q3. B1: coloured lights cost the rasteriser about 11% more instructions to draw a grey-lit scene (callgrind,
+  Q3. (Answered: won back, F2.)  B1: coloured lights cost the rasteriser about 11% more instructions to draw a grey-lit scene (callgrind,
       Release x64, RenderSceneFile: LevelOne 686M to 765M, Goober 257M to 286M; about 4% of the whole program),
       though the bytes drawn are the same (54 frames of every converted scene, byte for byte).  A grey frame and a
       grey triangle already take a one-channel path; what's left is the wider vertex and its three clamps.
@@ -513,7 +513,7 @@ plainly, with what was done meanwhile and my recommendation.
   Note (B2, 2026-12-01): Melee has no spot lights.  Its converted file has one light, FDirect01, directional; the other
       converted scenes' are directional too (LevelOne's three are coloured).  So answer 5's reading of cones from
       Melee.max has nothing to read, and wasn't built.
-  Q4. B4: bump images light each pixel in both renderers, by the ambient light and the lights far away.  Built simpler
+  Q4. (Answered: all three lifted, F3 and F4.)  B4: bump images light each pixel in both renderers, by the ambient light and the lights far away.  Built simpler
       than the plan in three ways, each recommended to keep:
         - Point and spot lights stay at the vertices (their shade interpolated and added to each pixel's), as a
           reach, a fall off and a cone at every pixel is far dearer in the rasteriser.  A bumped surface near a lamp
@@ -590,5 +590,17 @@ F4. (Q4) Bumps without a diffuse image, and on skinned meshes.
     chart and a regrow read outside its arrays (TestMeshUnwrapMergeChain).  The editor at 16 texels a unit then loads
     and passes on the W65C816, but takes more than the suite's 4G instructions (it passes with TEST_PROJECT65_STEPS=40000),
     so TestMeshEditorSaveLoad stays at 4; the long object is tested in TestStandardLib.
+
+    Built F3 and F4 (2026-12-01): the setting is CRenderer's (ERenderBumps: REB_None, REB_FarLights, REB_AllLights),
+    the rasteriser starting at REB_FarLights and Vulkan at REB_AllLights; CRasterFrame gives it to the rasteriser
+    (CRasteriser::SetBumps).  With REB_AllLights the rasteriser keeps each bumped vertex's position, and a triangle the
+    point lights whose reach meets its corners' box; a pixel interpolates its position by depth (as its UV), turns its
+    normal into the lights' space and works out those lights.  A bump-only material is textured white.  A posed mesh
+    with bumps keeps its vertices' blended rotations (CRasterPosed::Pose's bRotations), and a triangle is turned by its
+    corners' averaged, once (Vulkan blends them at each pixel; a bending triangle differs a little).  Cost (scratch
+    benchmark, a bumped plane, two point lights, 640 by 480, four frames, Release x64): 124M with no bump or REB_None,
+    154M with REB_FarLights, 285M with REB_AllLights.  Tests: TestVulkanFrameBumpPoint, BumpNone and BumpSkinned, the
+    bump-only cases in TestVulkanFrameBump, TestRasteriserJobs with every light at each pixel, TestRasterPosedPose's
+    rotations.
 
     Order: F2 and F1 first (each on its own), then F3 and F4 together, as they share the setting.

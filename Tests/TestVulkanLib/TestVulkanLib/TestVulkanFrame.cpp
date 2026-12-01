@@ -314,30 +314,38 @@ static void TestVulkanCompare(uint32* puiRaster, uint32* puiVulkan, STestVulkanL
 //////////////////////////////////////////////////////////////////////////
 //
 // The scene drawn iWidth by iHeight by the raster renderer and by Vulkan,
-// which draws uiInstances.
+// which draws uiInstances, both with bumps lit as eBumps says.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkanRenderFactory* pcVulkanFactory, size uiInstances, int32 iWidth, int32 iHeight, uint32* puiRaster, uint32* puiVulkan)
+static void TestVulkanDrawBoth(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkanRenderFactory* pcVulkanFactory, size uiInstances, int32 iWidth, int32 iHeight, uint32* puiRaster, uint32* puiVulkan, ERenderBumps eBumps = REB_FarLights)
 {
 	CRasterRenderFactory	cRasterFactory;
 	CRasteriser				cRasteriser;
 	CRasterTarget			cTarget;
 	Ptr<CRasterFrame>		pRasterFrame;
 	Ptr<CVulkanFrame>		pVulkanFrame;
+	Ptr<CRenderer>			pRasterRenderer;
+	Ptr<CRenderer>			pVulkanRenderer;
 
 	cRasterFactory.Init(TEST_VULKAN_SCALE);
 	cRasteriser.Init();
 	cTarget.Init(puiRaster, iWidth, iHeight, iWidth);
 	cTarget.Clear(TEST_VULKAN_BACKGROUND);
-	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, cRasterFactory.CreateRenderer()), pCamera);
+	pRasterRenderer = cRasterFactory.CreateRenderer();
+	pRasterRenderer->SetBumps(eBumps);
+	pRasterFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cRasterFactory, pRasterRenderer), pCamera);
 	pRasterFrame->Draw(&cRasteriser, &cTarget);
 
-	pVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcVulkanFactory, pcVulkanFactory->CreateRenderer()), pCamera);
+	pVulkanRenderer = pcVulkanFactory->CreateRenderer();
+	pVulkanRenderer->SetBumps(eBumps);
+	pVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcVulkanFactory, pVulkanRenderer), pCamera);
 	AssertTrue(pVulkanFrame->Draw(puiVulkan, iWidth, iHeight, TEST_VULKAN_BACKGROUND));
 	AssertSize(uiInstances, pVulkanFrame->NumInstances());
 
 	pVulkanFrame = NULL;
 	pRasterFrame = NULL;
+	pVulkanRenderer = NULL;
+	pRasterRenderer = NULL;
 	cTarget.Kill();
 	cRasteriser.Kill();
 	cRasterFactory.Kill();
@@ -817,7 +825,7 @@ static Ptr<CMeshEditor> TestVulkanBumpedSquare(void)
 // dark, where without its bumps it would be the same all over.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, bool bBumped)
+static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, bool bBumped, bool bDiffuse = true)
 {
 	Ptr<CScene>			pScene;
 	Ptr<CCamera>		pCamera;
@@ -837,6 +845,10 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 	if (!bBumped)
 	{
 		pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Bump)->mpImage = NULL;
+	}
+	if (!bDiffuse)
+	{
+		pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Diffuse)->mpImage = NULL;
 	}
 	AddTestVulkanInstance(pScene, pEditor, &sWorld);
 
@@ -895,7 +907,8 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bump's normals light each pixel, and turn the way the light does.
+// The bump's normals light each pixel, and turn the way the light does.  A
+// material with a bump image and no diffuse image is bumped as if white.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVulkanFrameBump(CVulkanRenderFactory* pcFactory)
@@ -903,6 +916,239 @@ void TestVulkanFrameBump(CVulkanRenderFactory* pcFactory)
 	AssertTestVulkanBumps(pcFactory, 1.0f, true);
 	AssertTestVulkanBumps(pcFactory, -1.0f, true);
 	AssertTestVulkanBumps(pcFactory, 1.0f, false);
+	AssertTestVulkanBumps(pcFactory, 1.0f, true, false);
+	AssertTestVulkanBumps(pcFactory, -1.0f, true, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bumped square in front of a camera as TestVulkanFrameTexture's, with
+// a little ambient light: its two texels' pixels, by each renderer.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScene, ERenderBumps eBumps, int* aiLeft, int* aiRight)
+{
+	Ptr<CCamera>	pCamera;
+	Ptr<CLight>		pLight;
+	uint32			auiRaster[68 * 68];
+	uint32			auiVulkan[68 * 68];
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Ambient;
+	pLight->mfIntensity = 0.1f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pScene->mapLights.Add(pLight);
+
+	pCamera = OMalloc<CCamera>();
+	pCamera->mfFOV = 3.14159265f / 2.0f;
+	pCamera->mfNear = 0.1f;
+	pCamera->mfFar = 10.0f;
+	pCamera->mpConnection = OMalloc<CConnection>();
+	Float4x4Translation(&pCamera->mpConnection->msLocalMatrix, 0.0f, 0.0f, 2.0f);
+	pCamera->mpConnection->msWorldMatrix = pCamera->mpConnection->msLocalMatrix;
+	pScene->mapCameras.Add(pCamera);
+	pScene->UpdateConnections();
+
+	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, auiRaster, auiVulkan, eBumps);
+	aiLeft[0] = (int)(auiRaster[34 * 68 + 25] & 0xFF);
+	aiRight[0] = (int)(auiRaster[34 * 68 + 42] & 0xFF);
+	aiLeft[1] = (int)(auiVulkan[34 * 68 + 25] & 0xFF);
+	aiRight[1] = (int)(auiVulkan[34 * 68 + 42] & 0xFF);
+	pScene->mapLights.RemoveAll();
+	pScene->mapCameras.RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A point light in front of the square and to its right, (1.5, 0, 1): the
+// right texel's normal leans towards it and the left one's away.  Lit at
+// each pixel (REB_AllLights) the right half is nearly all the light and
+// the left the ambient alone, in both renderers; lit at the vertices
+// (REB_FarLights) the bumps don't show by it, and the renderers agree.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameBumpPoint(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>		pScene;
+	Ptr<CLight>		pLight;
+	SFloat4x4		sWorld;
+	int				aiLeft[2];
+	int				aiRight[2];
+	int				i;
+
+	pScene = OMalloc<CScene>();
+	sWorld.Identity();
+	AddTestVulkanInstance(pScene, TestVulkanBumpedSquare(), &sWorld);
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Omni;
+	pLight->mfIntensity = 0.9f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pLight->meDecay = LDT_None;
+	pLight->mfRange = 10.0f;
+	pLight->mpConnection = OMalloc<CConnection>();
+	Float4x4Translation(&pLight->mpConnection->msLocalMatrix, 1.5f, 0.0f, 1.0f);
+	pLight->mpConnection->msWorldMatrix = pLight->mpConnection->msLocalMatrix;
+
+	pScene->mapLights.Add(pLight);
+	TestVulkanBumpPixels(pcFactory, pScene, REB_AllLights, aiLeft, aiRight);
+	for (i = 0; i < 2; i++)
+	{
+		//0.1 and 0.9 times 0.99; 0.1 alone.
+		AssertTrue(aiRight[i] >= 245);
+		AssertTrue(abs(aiLeft[i] - 26) <= 4);
+	}
+
+	pScene->mapLights.Add(pLight);
+	TestVulkanBumpPixels(pcFactory, pScene, REB_FarLights, aiLeft, aiRight);
+	AssertTrue(aiLeft[0] > 100);
+	AssertTrue(abs(aiLeft[0] - aiLeft[1]) <= 6);
+	AssertTrue(abs(aiRight[0] - aiRight[1]) <= 6);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With REB_None a bumped mesh is drawn as if it had no bump image, byte for
+// byte, in each renderer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameBumpNone(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CCamera>		pCamera;
+	Ptr<CMeshEditor>	pSquare;
+	SFloat4x4			sWorld;
+	uint32*				apuiPixels[4];
+	bool				bSame;
+	int					i;
+	int					j;
+
+	for (i = 0; i < 4; i++)
+	{
+		apuiPixels[i] = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	}
+	for (j = 0; j < 2; j++)
+	{
+		pScene = TestVulkanScene();
+		pCamera = pScene->mapCameras.Get(0);
+		AddTestVulkanLights(pScene, true);
+		pSquare = TestVulkanBumpedSquare();
+		if (j == 1)
+		{
+			pSquare->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Bump)->mpImage = NULL;
+		}
+		Float4x4RotationY(&sWorld, 0.3f);
+		sWorld.pos.Init(0.0f, 0.5f, 3.0f, 1.0f);
+		AddTestVulkanInstance(pScene, pSquare, &sWorld);
+		TestVulkanDrawBoth(pScene, pCamera, pcFactory, 4, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, apuiPixels[j * 2], apuiPixels[j * 2 + 1], (j == 0) ? REB_None : REB_FarLights);
+	}
+	bSame = memcmp(apuiPixels[0], apuiPixels[2], TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32)) == 0;
+	AssertTrue(bSame);
+	bSame = memcmp(apuiPixels[1], apuiPixels[3], TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32)) == 0;
+	AssertTrue(bSame);
+	for (i = 0; i < 4; i++)
+	{
+		free(apuiPixels[i]);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A skinned bumped square, its root bone turned about y, is lit as a rigid
+// one turned the same way is, in both renderers, by a light far away to
+// one side and, at each pixel, by a point light to the other.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameBumpSkinned(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>			apScenes[2];
+	Ptr<CSkeleton>		pSkeleton;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CInstance>		pInstance;
+	Ptr<CConnection>	pRoot;
+	Ptr<CLight>			pLight;
+	CMeshSkin*			pcSkin;
+	SSkinWeight*		psWeight;
+	SFloat4x4			sMatrix;
+	int					aaiLeft[2][2];
+	int					aaiRight[2][2];
+	int					i;
+	int					j;
+	ERenderBumps		eBumps;
+
+	pSkeleton = OMalloc<CSkeleton>();
+	sMatrix.Identity();
+	pSkeleton->AddBone("Root", NULL, &sMatrix);
+
+	for (eBumps = REB_FarLights; eBumps <= REB_AllLights; eBumps = (ERenderBumps)(eBumps + 1))
+	{
+		for (j = 0; j < 2; j++)
+		{
+			apScenes[j] = OMalloc<CScene>();
+			pEditor = TestVulkanBumpedSquare();
+			if (j == 0)
+			{
+				pcSkin = &pEditor->mpMesh->mcSkin;
+				pcSkin->mbInUse = true;
+				for (i = 0; i < 4; i++)
+				{
+					pcSkin->AddCorner();
+					psWeight = pcSkin->mcSkinVerts.Get(i)->mcWeights.Add();
+					psWeight->iMatrix = 0;
+					psWeight->fWeight = 1.0f;
+				}
+				pcSkin->mcInverseSkinMatricies.Add(&sMatrix);
+				pcSkin->mapBones.Add(pSkeleton->GetBone(0));
+				pInstance = OMalloc<CInstance>();
+				pInstance->MakeBones(pSkeleton, NULL);
+				pInstance->AddMesh(pEditor);
+				apScenes[j]->mapInstances.Add(pInstance);
+				pRoot = pInstance->mapConnections.Get(0);
+				Float4x4RotationY(&pRoot->msLocalMatrix, 0.4f);
+			}
+			else
+			{
+				Float4x4RotationY(&sMatrix, 0.4f);
+				AddTestVulkanInstance(apScenes[j], pEditor, &sMatrix);
+				sMatrix.Identity();
+			}
+
+			pLight = OMalloc<CLight>();
+			pLight->meType = LT_Directional;
+			pLight->mfIntensity = 0.6f;
+			pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+			pLight->mpConnection = OMalloc<CConnection>();
+			Float4x4RotationY(&pLight->mpConnection->msLocalMatrix, -0.6f);
+			pLight->mpConnection->msWorldMatrix = pLight->mpConnection->msLocalMatrix;
+			apScenes[j]->mapLights.Add(pLight);
+			pLight = OMalloc<CLight>();
+			pLight->meType = LT_Omni;
+			pLight->mfIntensity = 0.5f;
+			pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+			pLight->meDecay = LDT_None;
+			pLight->mfRange = 10.0f;
+			pLight->mpConnection = OMalloc<CConnection>();
+			Float4x4Translation(&pLight->mpConnection->msLocalMatrix, 1.5f, 0.0f, 1.0f);
+			pLight->mpConnection->msWorldMatrix = pLight->mpConnection->msLocalMatrix;
+			apScenes[j]->mapLights.Add(pLight);
+			TestVulkanBumpPixels(pcFactory, apScenes[j], eBumps, aaiLeft[j], aaiRight[j]);
+			apScenes[j]->mapLights.Add(pLight);
+		}
+		for (i = 0; i < 2; i++)
+		{
+			AssertTrue(abs(aaiLeft[0][i] - aaiLeft[1][i]) <= 4);
+			AssertTrue(abs(aaiRight[0][i] - aaiRight[1][i]) <= 4);
+		}
+
+		//Turned, the right pixel is near the 2x1 bump's texels' edge: Vulkan blends the two normals there (it samples
+		//trilinearly) and the rasteriser takes the nearest, so the renderers are further apart than lighting alone makes them.
+		AssertTrue(abs(aaiLeft[0][0] - aaiLeft[0][1]) <= 6);
+		AssertTrue(abs(aaiRight[0][0] - aaiRight[0][1]) <= 12);
+	}
 }
 
 
@@ -1005,6 +1251,12 @@ void TestVulkanFrame(void)
 		TestVulkanFrameTexture(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBump(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameBumpPoint(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameBumpNone(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameBumpSkinned(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameTexturesFreed(&cFactory);
 		ObjectsFlush();

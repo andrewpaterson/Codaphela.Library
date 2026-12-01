@@ -91,7 +91,8 @@ enum EVulkanBlend
 
 //What the shaders are given for each draw, as push constants.  A skinned mesh's draw has a 1 in aafNormal[0][3], and its world and
 //normal matrices aren't used: its palette puts it in the world.  An unlit one's (particles') has a 1 in aafNormal[1][3].  A
-//bumped submesh's (CVulkanRenderMesh) has a 1 in aafNormal[2][3]: its pixels are lit by its bump's normals.
+//bumped submesh's (CVulkanRenderMesh) has 1 (REB_FarLights) or 2 (REB_AllLights) in aafNormal[2][3]: its pixels are lit by
+//its bump's normals.
 struct SVulkanDraw
 {
 	float32	afWorld[16];

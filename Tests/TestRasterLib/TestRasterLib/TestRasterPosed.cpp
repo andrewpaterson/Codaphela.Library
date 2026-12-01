@@ -176,8 +176,10 @@ static void TestPosedBones(SRasterBone* asBones, int32 iMove)
 //
 // A vertex all of one bone is exactly where that bone puts it.  One of two
 // is between where they'd put it, by their weights, and its normal turned by
-// each and made a unit again.  The bounds are of what's posed.  It can't be
-// posed with too few bones, nor can a rigid mesh.
+// each and made a unit again.  The bounds are of what's posed.  Asked, it
+// keeps each vertex's rotation, its bones' blended (a bump's normals are
+// turned by it).  It can't be posed with too few bones, nor can a rigid
+// mesh.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterPosedPose(void)
@@ -188,6 +190,7 @@ void TestRasterPosedPose(void)
 	CRasterPosed		cPosed;
 	SRasterBone			asBones[3];
 	SRasterVertex*		psVertex;
+	SRasterRotation*	psRotation;
 	int64				iLength;
 
 	pEditor = TestPosedTriangle();
@@ -223,6 +226,19 @@ void TestRasterPosedPose(void)
 	AssertInt(cPosed.masVertices.Get(1)->sPosition.x, cPosed.msMax.x);
 	AssertInt(0, cPosed.msMin.y);
 	AssertInt(cPosed.masVertices.Get(2)->sPosition.y, cPosed.msMax.y);
+
+	//0.7 of bone 0's rotation (none) and 0.3 of bone 1's (x to y).
+	AssertSize(0, cPosed.masRotations.NumElements());
+	AssertTrue(cPosed.Pose(&pRaster, asBones, 3, true));
+	AssertSize(3, cPosed.masRotations.NumElements());
+	psRotation = cPosed.masRotations.Get(0);
+	AssertInt(1 << RASTER_AXIS_BITS, psRotation->asRows[0].x);
+	AssertInt(0, psRotation->asRows[0].y);
+	AssertInt(1 << RASTER_AXIS_BITS, psRotation->asRows[2].z);
+	psRotation = cPosed.masRotations.Get(1);
+	AssertTrue(abs(psRotation->asRows[0].x - (int32)(0.7 * (1 << RASTER_AXIS_BITS))) <= 2);
+	AssertTrue(abs(psRotation->asRows[0].y + (int32)(0.3 * (1 << RASTER_AXIS_BITS))) <= 2);
+	AssertTrue(abs(psRotation->asRows[1].x - (int32)(0.3 * (1 << RASTER_AXIS_BITS))) <= 2);
 
 	AssertFalse(cPosed.Pose(&pRaster, asBones, 2));
 	pRigid = OMalloc<CRasterMesh>();

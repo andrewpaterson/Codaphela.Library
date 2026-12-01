@@ -23,16 +23,36 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 
 
+//How a material's bump image (normals in the mesh's space, as a bake makes them) lights its triangles: not at all (the fastest),
+//by the ambient light and the lights far away at each pixel with point and spot lights at the vertices, or by every light at
+//each pixel.
+enum ERenderBumps
+{
+	REB_None,
+	REB_FarLights,
+	REB_AllLights,
+};
+
+
 //One device that draws, and what its meshes share.  Each kind of device has its own, made by its CRenderFactory.  A render mesh
 //holds a Nes pointer to its renderer, so every mesh is freed before the renderer is.
+//
+//SetBumps says how bump images light, for every frame it draws after: each kind of renderer starts with what suits it (the
+//rasteriser REB_FarLights, Vulkan REB_AllLights).
 class CRenderer : public CObject
 {
 CONSTRUCTABLE(CRenderer);
 DESTRUCTABLE(CRenderer);
+protected:
+	ERenderBumps	meBumps;
+
 public:
-	void	Init(void);
-	void	Class(void) override;
-	void	Free(void) override;
+	void			Init(ERenderBumps eBumps = REB_FarLights);
+	void			Class(void) override;
+	void			Free(void) override;
+
+	void			SetBumps(ERenderBumps eBumps);
+	ERenderBumps	GetBumps(void) const;
 };
 
 

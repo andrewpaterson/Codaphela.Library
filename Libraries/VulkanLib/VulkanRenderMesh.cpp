@@ -161,19 +161,16 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		{
 			mapTextures.Add(pTexture);
 			psSubmesh->hTexture = pTexture->GetSet();
-			if (!pcCooked->IsSkinned())
-			{
-				pBump = pcRenderer->GetTexture(pMaterial->GetImage(MI_Bump));
-				if (pBump.IsNotNull())
-				{
-					mapTextures.Add(pBump);
-					psSubmesh->hBump = pBump->GetSet();
-				}
-			}
 		}
 		else
 		{
 			psSubmesh->hTexture = pcRenderer->GetWhite();
+		}
+		pBump = pcRenderer->GetTexture(pMaterial.IsNull() ? NULL : pMaterial->GetImage(MI_Bump));
+		if (pBump.IsNotNull())
+		{
+			mapTextures.Add(pBump);
+			psSubmesh->hBump = pBump->GetSet();
 		}
 	}
 	return !pcCooked->IsSkinned() || MakeSkin(pcRenderer, pcCooked);

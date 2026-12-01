@@ -31,6 +31,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 void CRasterPosed::Init(void)
 {
 	masVertices.Init();
+	masRotations.Init();
 	msMin.Init(0, 0, 0);
 	msMax.Init(0, 0, 0);
 }
@@ -42,6 +43,7 @@ void CRasterPosed::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CRasterPosed::Kill(void)
 {
+	masRotations.Kill();
 	masVertices.Kill();
 }
 
@@ -76,7 +78,7 @@ static void RasterUnitNormal(SRasterUnitVec3* psDest, SInt64Vec3* psNormal)
 // puts it, as an instance would be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CRasterPosed::Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBones)
+bool CRasterPosed::Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBones, bool bRotations)
 {
 	SRasterVertex*		psFrom;
 	SRasterVertex*		psTo;
@@ -89,6 +91,8 @@ bool CRasterPosed::Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBon
 	SInt64Vec3			sNormalSum;
 	SInt64Vec3			sAxes[3];
 	SInt64Vec3			sLightAxes[3];
+	SInt64Vec3			asRotation[3];
+	SRasterRotation*	psRotation;
 	int64				iWeight;
 	size				uiNumVertices;
 	size				i;
@@ -109,6 +113,7 @@ bool CRasterPosed::Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBon
 
 	uiNumVertices = pcMesh->masVertices.NumElements();
 	masVertices.Resize(uiNumVertices);
+	masRotations.Resize(bRotations ? uiNumVertices : 0);
 	psFrom = pcMesh->masVertices.GetData();
 	psTo = masVertices.GetData();
 	for (i = 0; i < uiNumVertices; i++)
@@ -117,7 +122,18 @@ bool CRasterPosed::Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBon
 		if (psSkin->uiCount == 0)
 		{
 			psTo[i] = psFrom[i];
+			if (bRotations)
+			{
+				psRotation = masRotations.Get(i);
+				psRotation->asRows[0].Init(1 << RASTER_AXIS_BITS, 0, 0);
+				psRotation->asRows[1].Init(0, 1 << RASTER_AXIS_BITS, 0);
+				psRotation->asRows[2].Init(0, 0, 1 << RASTER_AXIS_BITS);
+			}
 			continue;
+		}
+		for (k = 0; k < 3; k++)
+		{
+			asRotation[k].Init(0, 0, 0);
 		}
 
 		sPosition.Init(psFrom[i].sPosition.x, psFrom[i].sPosition.y, psFrom[i].sPosition.z);
@@ -140,6 +156,21 @@ bool CRasterPosed::Pose(CRasterMesh* pcMesh, SRasterBone* asBones, size uiNumBon
 			sNormalSum.x += (Int64Vec3Dot(&sNormal, &sLightAxes[0]) >> RASTER_AXIS_BITS) * iWeight;
 			sNormalSum.y += (Int64Vec3Dot(&sNormal, &sLightAxes[1]) >> RASTER_AXIS_BITS) * iWeight;
 			sNormalSum.z += (Int64Vec3Dot(&sNormal, &sLightAxes[2]) >> RASTER_AXIS_BITS) * iWeight;
+			if (bRotations)
+			{
+				for (k = 0; k < 3; k++)
+				{
+					asRotation[k].Init(asRotation[k].x + sLightAxes[k].x * iWeight, asRotation[k].y + sLightAxes[k].y * iWeight, asRotation[k].z + sLightAxes[k].z * iWeight);
+				}
+			}
+		}
+		if (bRotations)
+		{
+			psRotation = masRotations.Get(i);
+			for (k = 0; k < 3; k++)
+			{
+				psRotation->asRows[k].Init((int32)(asRotation[k].x >> RASTER_SKIN_WEIGHT_BITS), (int32)(asRotation[k].y >> RASTER_SKIN_WEIGHT_BITS), (int32)(asRotation[k].z >> RASTER_SKIN_WEIGHT_BITS));
+			}
 		}
 		psTo[i].sPosition.Init((int32)((sSum.x + (RASTER_SKIN_ONE >> 1)) >> RASTER_SKIN_WEIGHT_BITS),
 							   (int32)((sSum.y + (RASTER_SKIN_ONE >> 1)) >> RASTER_SKIN_WEIGHT_BITS),

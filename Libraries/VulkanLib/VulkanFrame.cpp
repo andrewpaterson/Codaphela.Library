@@ -592,10 +592,12 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 	SVulkanSubmesh*			psSubmesh;
 	CArrayInt				aiOrder;
 	EVulkanBlend			eSubmesh;
+	ERenderBumps			eBumps;
 	size					i;
 	size					j;
 	bool					bBound;
 
+	eBumps = pcRenderer->GetBumps();
 	aiOrder.Init();
 	if (bFarFirst)
 	{
@@ -632,7 +634,11 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 			psInstance->sDraw.afColour[3] = (float32)(psSubmesh->uiColour >> 24) / 255.0f;
 			pcRenderer->UseTexture(psSubmesh->hTexture);
 			pcRenderer->UseBump(psSubmesh->hBump ? psSubmesh->hBump : pcRenderer->GetWhite());
-			psInstance->sDraw.aafNormal[2][3] = (psSubmesh->hBump && !psInstance->hSkin && (psInstance->sDraw.aafNormal[1][3] == 0.0f)) ? 1.0f : 0.0f;
+			psInstance->sDraw.aafNormal[2][3] = 0.0f;
+			if (psSubmesh->hBump && (psInstance->sDraw.aafNormal[1][3] == 0.0f) && (eBumps != REB_None))
+			{
+				psInstance->sDraw.aafNormal[2][3] = (eBumps == REB_AllLights) ? 2.0f : 1.0f;
+			}
 			pcRenderer->Draw(&psInstance->sDraw, psInstance->bMirrored, psSubmesh->uiFirstIndex, psSubmesh->uiNumIndices);
 		}
 	}

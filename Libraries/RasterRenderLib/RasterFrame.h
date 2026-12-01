@@ -88,6 +88,7 @@ protected:
 	SFloat4x4				msCameraWorld;  //The scene camera's world matrix when the camera last matched it.
 	size					muiCameraChanges;  //The camera's changes when it last matched the scene camera.
 	bool					mbCameraSet;
+	bool					mbPoseRotations;  //This frame poses its bumped meshes' rotations too (the renderer's bumps aren't REB_None).
 	Ptr<CMaterial>			mpParticleDisc;  //What particles with no material of their own are drawn with, made when first needed.
 
 public:

@@ -64,7 +64,7 @@ void CVulkanRenderer::Init(void)
 {
 	PreInit();
 
-	CRenderer::Init();
+	CRenderer::Init(REB_AllLights);
 	mcVulkan.Init();
 	mhInstance = VK_NULL_HANDLE;
 	mhPhysicalDevice = VK_NULL_HANDLE;

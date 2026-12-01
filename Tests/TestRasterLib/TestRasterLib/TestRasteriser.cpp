@@ -1264,7 +1264,9 @@ static void TestRasterAddBumps(CRasterMesh* pcRaster, uint32* puiRandom)
 // fighting, and transparent ones over them.  Jobs that can't run at the same
 // time draw as they do without jobs.  The first time none of them are
 // textured, the second time runs of them are, which draw something else,
-// and the third time those runs are bumped too, lit at each pixel.
+// the third time those runs are bumped too, lit at each pixel, and the
+// fourth time with a coloured point light, worked out at each bumped pixel
+// (RBU_AllLights).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasteriserJobs(void)
@@ -1284,6 +1286,8 @@ void TestRasteriserJobs(void)
 	uint32*				puiUntextured;
 	uint32*				puiUnbumped;
 	uint32				uiRandom;
+	SRasterShade		sShade;
+	SInt32Vec3			sLightAt;
 	int					iMesh;
 	int					iNumVertices;
 	int					iNumTriangles;
@@ -1364,7 +1368,7 @@ void TestRasteriserJobs(void)
 	asInstances[2] = asInstances[0];
 	asInstances[2].sOffset.Init(-(1 << 17), 1 << 16, 1 << 17);
 
-	for (iTextured = 0; iTextured < 3; iTextured++)
+	for (iTextured = 0; iTextured < 4; iTextured++)
 	{
 		if (iTextured == 1)
 		{
@@ -1376,6 +1380,13 @@ void TestRasteriserJobs(void)
 		{
 			TestRasterAddBumps(&apRaster[0], &uiRandom);
 			TestRasterAddBumps(&apRaster[1], &uiRandom);
+		}
+		else if (iTextured == 3)
+		{
+			sShade.Init(200, 120, 60);
+			sLightAt.Init(0, 0, 1 << 17);
+			AssertTrue(cRasteriser.GetLights()->AddPoint(&sLightAt, &sShade, RLD_Linear, 1 << 16, 1 << 20));
+			cRasteriser.SetBumps(RBU_AllLights);
 		}
 		for (iCull = 0; iCull < 2; iCull++)
 		{
@@ -1394,6 +1405,12 @@ void TestRasteriserJobs(void)
 				else if (iTextured == 1)
 				{
 					bSame = memcmp(puiUntextured, puiWithout, 200 * 150 * sizeof(uint32)) == 0;
+					AssertFalse(bSame);
+					memcpy(puiUnbumped, puiWithout, 200 * 150 * sizeof(uint32));
+				}
+				else if (iTextured == 2)
+				{
+					bSame = memcmp(puiUnbumped, puiWithout, 200 * 150 * sizeof(uint32)) == 0;
 					AssertFalse(bSame);
 					memcpy(puiUnbumped, puiWithout, 200 * 150 * sizeof(uint32));
 				}

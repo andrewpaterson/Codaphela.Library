@@ -17,8 +17,10 @@ layout(location = 3) in vec2	inUV;
 //mWorld places the mesh.  avNormal are the rows of what turns its normals (its inverse transpose).  vColour multiplies the
 //vertex's colour: the submesh's for a mesh with no vertex colours, and white for one with.  A skinned mesh has a 1 in
 //avNormal[0].w, and is put in the world by its palette, not mWorld.  An unlit one (particles) has a 1 in avNormal[1].w: its
-//shade is the most, whatever the lights.  A bumped one has a 1 in avNormal[2].w: its vertices' shade is their point lights'
-//only, not clamped, and the fragment shader adds the ambient light and the lights far away on its bump's normals.
+//shade is the most, whatever the lights.  A bumped one has 1 or 2 in avNormal[2].w: with 1 its vertices' shade is their point
+//lights' only, not clamped, and the fragment shader adds the ambient light and the lights far away on its bump's normals;
+//with 2 the fragment shader works out every light, and the vertices' shade is none.  outTurn is what turns a bump's normal
+//into the world at the vertex (its columns): the normal matrix, or a skinned vertex's bones blended; outWorld is where it is.
 layout(push_constant) uniform SDraw
 {
 	mat4	mWorld;
@@ -80,6 +82,10 @@ layout(std430, set = 2, binding = 2) readonly buffer SPalette
 layout(location = 0) out vec4	outColour;
 layout(location = 1) out vec3	outShade;
 layout(location = 2) out vec2	outUV;
+layout(location = 3) out vec3	outWorld;
+layout(location = 4) out vec3	outTurn0;
+layout(location = 5) out vec3	outTurn1;
+layout(location = 6) out vec3	outTurn2;
 
 
 vec3 PointShade(SPointLight sLight, vec3 vNormal, vec3 vWorld)
@@ -118,9 +124,9 @@ vec3 PointShade(SPointLight sLight, vec3 vNormal, vec3 vWorld)
 }
 
 
-//Where a skinned vertex is: where each of its matrices puts it, by its weight, and its normal turned by each.  One with no
-//weights stays where the mesh was bound.
-void Skin(out vec4 vWorld, out vec3 vNormal)
+//Where a skinned vertex is: where each of its matrices puts it, by its weight, and its normal turned by each, and what turns
+//a normal (each matrix's rotation, by its weight).  One with no weights stays where the mesh was bound.
+void Skin(out vec4 vWorld, out vec3 vNormal, out mat3 mTurn)
 {
 	uvec2	uvFirstCount;
 	SWeight	sWeight;
@@ -132,16 +138,19 @@ void Skin(out vec4 vWorld, out vec3 vNormal)
 	{
 		vWorld = vec4(inPosition, 1.0);
 		vNormal = inNormal;
+		mTurn = mat3(1.0);
 		return;
 	}
 	vWorld = vec4(0.0);
 	vNormal = vec3(0.0);
+	mTurn = mat3(0.0);
 	for (i = 0; i < uvFirstCount.y; i++)
 	{
 		sWeight = sSkinWeights.asWeights[uvFirstCount.x + i];
 		mMatrix = sPalette.amMatrices[sWeight.uiMatrix];
 		vWorld += sWeight.fWeight * (mMatrix * vec4(inPosition, 1.0));
 		vNormal += sWeight.fWeight * (mat3(mMatrix) * inNormal);
+		mTurn += sWeight.fWeight * mat3(mMatrix);
 	}
 }
 
@@ -151,18 +160,24 @@ void main()
 	vec4	vWorld;
 	vec3	vNormal;
 	vec3	vShade;
+	mat3	mTurn;
 	int		i;
 
 	if (sDraw.avNormal[0].w > 0.5)
 	{
-		Skin(vWorld, vNormal);
+		Skin(vWorld, vNormal, mTurn);
 	}
 	else
 	{
 		vWorld = sDraw.mWorld * vec4(inPosition, 1.0);
-		vNormal = mat3(sDraw.avNormal[0].xyz, sDraw.avNormal[1].xyz, sDraw.avNormal[2].xyz) * inNormal;
+		mTurn = mat3(sDraw.avNormal[0].xyz, sDraw.avNormal[1].xyz, sDraw.avNormal[2].xyz);
+		vNormal = mTurn * inNormal;
 	}
 	gl_Position = sFrame.mViewProjection * vWorld;
+	outWorld = vWorld.xyz;
+	outTurn0 = mTurn[0];
+	outTurn1 = mTurn[1];
+	outTurn2 = mTurn[2];
 
 	if (dot(vNormal, vNormal) > 0.0)
 	{
@@ -178,6 +193,13 @@ void main()
 	}
 
 	vShade = vec3(0.0);
+	if (sDraw.avNormal[2].w > 1.5)
+	{
+		outShade = vShade;
+		outColour = inColour * sDraw.vColour;
+		outUV = inUV;
+		return;
+	}
 	for (i = 0; i < int(sFrame.vLights.z); i++)
 	{
 		vShade += PointShade(sFrame.asPoint[i], vNormal, vWorld.xyz);
