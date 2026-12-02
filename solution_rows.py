@@ -2,12 +2,17 @@
 """Gives Visual Studio solutions their GCC-x64 configurations, or with --platform an HCP65 solution its HCP65C816
 ones (HCP65-IDE's ConfigurationsPlan.txt, The solution's rows).
 
-    python3 solution_rows.py [--write] [--platform HCP65C816] [--add <project.vcxproj>]... [--build <Project>]... <solution.sln>...
+    python3 solution_rows.py [--write] [--platform HCP65C816] [--add <project.vcxproj>]... [--rows <Platform>]
+                             [--build <Project>]... <solution.sln>...
 
 For Debug, Release and Reference (HCP65IDE's, the plan's C13), where a solution has them on x64, it adds the solution configuration <name>|GCC-x64
 and a row for each project: mapped to what the project's <name>|x64 row maps to, and built if that row is built,
 unless the project is one only Windows builds.  A project only Linux builds has a row for every configuration and is
 built in GCC-x64's alone, but not in Reference's, which has no window.  --add puts such a project (X11Lib) into the solutions that haven't it.
+With --rows, a project --add puts in is given rows of its own instead, none of them built: each of the solution's
+configurations, the platform's new ones too, maps to the project's configuration of that name on the platform --rows
+names (--rows Win32: Debug|Win32 and Release|Win32).  That is how a solution gets Libc65 (HCP65-IDE's
+TestBaseLibOnHCP65Plan.txt T1); --build then builds it on the HCP65 platform alone.
 
 The HCP65 IDE builds what the rows say (Visual Studio shows GCC-x64 in its configuration boxes; choosing it there
 builds the ticked projects with MSVC, which isn't what it is for).  Only the lines added change: the rest of each
@@ -63,7 +68,7 @@ def project_guid(path):
 	return re.search(r"<ProjectGuid>(\{[^}]+\})</ProjectGuid>", open(path, encoding="utf-8-sig").read()).group(1).upper()
 
 
-def rows(text, write, additions, path):
+def rows(text, write, additions, path, rows_platform=None):
 	newline = "\r\n" if "\r\n" in text else "\n"
 	lines = text.split(newline)
 	directory = os.path.dirname(os.path.abspath(path))
@@ -105,6 +110,9 @@ def rows(text, write, additions, path):
 			gcc = new_row and (PLATFORM == "GCC-x64")
 			if (guid, configuration) in mapped:
 				continue
+			if rows_platform and (name in added):
+				insert_row(new, "\t\t%s.%s.ActiveCfg = %s|%s" % (guid, configuration, configuration.split("|")[0], rows_platform))
+				continue
 			like = configuration.split("|")[0] + "|" + BASE if new_row else configuration
 			target = mapped.get((guid, like)) or (like.replace(REFERENCE + "|", "Release|") if name in LINUX_ONLY else None)
 			if target is None:
@@ -145,12 +153,15 @@ def main(arguments):
 	write = "--write" in arguments
 	additions = []
 	built = []
+	rows_platform = None
 	solutions = []
 	arguments = [a for a in arguments if a != "--write"]
 	while arguments:
 		argument = arguments.pop(0)
 		if argument == "--add":
 			additions.append(arguments.pop(0))
+		elif argument == "--rows":
+			rows_platform = arguments.pop(0)
 		elif argument == "--build":
 			built.append(arguments.pop(0))
 		elif argument == "--platform":
@@ -171,7 +182,7 @@ def main(arguments):
 			# Only that: the platform's configurations are the solution's as they are.
 			text, wanted, added = build(old, built), [], []
 		else:
-			text, wanted, added = rows(old, write, additions, path)
+			text, wanted, added = rows(old, write, additions, path, rows_platform)
 		if was_renamed:
 			text = solution_platforms.to_new(text)
 		changed = bom + text.encode("utf-8") != data

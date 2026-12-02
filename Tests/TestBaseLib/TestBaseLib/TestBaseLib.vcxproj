@@ -70,6 +70,33 @@
   <PropertyGroup>
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
   </PropertyGroup>
+  <!-- TESTBASE.EXE, the whole suite as one program the HCP65 kernal runs (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T1):
+       built by the HCP65 IDE and hcp65build, not by Visual Studio, which has no HCP65C816 platform.  UserLib's units
+       are its start up, its kernal calls and the maths tables' addresses (the libraries are built with the tables). -->
+  <ItemDefinitionGroup Condition="'$(Platform)'=='HCP65C816'">
+    <HCP65Link>
+      <Executable>TESTBASE.EXE</Executable>
+      <Entry>UserStart</Entry>
+      <Limit>0xFB0000</Limit>
+    </HCP65Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\..\..\HCP65\Libraries\UserLib\UserStart.asm">
+      <ExcludedFromBuild Condition="'$(Platform)'=='Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Platform)'=='x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Platform)'=='GCC-x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\HCP65\Libraries\UserLib\UserCalls.asm">
+      <ExcludedFromBuild Condition="'$(Platform)'=='Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Platform)'=='x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Platform)'=='GCC-x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\..\..\..\HCP65\Libraries\UserLib\UserMathTables.asm">
+      <ExcludedFromBuild Condition="'$(Platform)'=='Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Platform)'=='x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Platform)'=='GCC-x64'">true</ExcludedFromBuild>
+    </ClCompile>
+  </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ArrayTemplateTestClasses.cpp" />
     <ClCompile Include="TestArrayTemplatePtr.cpp" />
