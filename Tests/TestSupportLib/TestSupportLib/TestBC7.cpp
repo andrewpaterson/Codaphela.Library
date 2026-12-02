@@ -239,9 +239,8 @@ static void TestBC7Error(uint32* puiExpected, uint32* puiActual, int32 iTexels, 
 // more effort and with more, stays within its error.  The bounds are
 // what the encoder does with some room, as Debug's and Release's floats
 // may choose a block's endpoints a little differently.  An opaque image's
-// blocks are modes 1 and 6, and a mode 6 block's alpha may be 254 (as
-// bc7enc's are: its p bits are chosen for colour alone), so even a flat
-// colour may be out by one.  Noise is mostly a check that nothing breaks.
+// blocks are modes 1 and 6, and decode with alpha 255 exactly
+// (bOpaqueAlpha).  Noise is mostly a check that nothing breaks.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBC7EncodeDecode(void)
@@ -260,8 +259,10 @@ void TestBC7EncodeDecode(void)
 	bool			bOpaque;
 
 	//The most out by, and the root mean square error times 1000, for each image.
-	static const int32	aiMaxBounds[TEST_BC7_IMAGES] = { 1, 200, 1, 14, 42, 2, 26, 1 };
-	static const int32	aiRMSBounds[TEST_BC7_IMAGES] = { 500, 50000, 500, 5500, 7500, 1000, 5000, 600 };
+	//The grey ramp's colour is a step out in about half its texels (2 at most) where bc7enc's was exact: its alpha (254
+	//everywhere, an RMS of 0.5) is exact instead (bOpaqueAlpha).
+	static const int32	aiMaxBounds[TEST_BC7_IMAGES] = { 1, 200, 1, 14, 42, 2, 26, 2 };
+	static const int32	aiRMSBounds[TEST_BC7_IMAGES] = { 500, 50000, 500, 5500, 7500, 1000, 5000, 700 };
 
 	cEncoder.Init();
 
@@ -280,6 +281,10 @@ void TestBC7EncodeDecode(void)
 			bOpaque = (iImage != 5) && (iImage != 6);
 			if (bOpaque)
 			{
+				for (iBlock = 0; iBlock < TEST_BC7_SIZE * TEST_BC7_SIZE; iBlock++)
+				{
+					AssertInt(0xFF, (int32)(auiDecoded[iBlock] >> 24));
+				}
 				for (iBlock = 0; iBlock < (TEST_BC7_SIZE / 4) * (TEST_BC7_SIZE / 4); iBlock++)
 				{
 					uiFirstByte = auiBlocks[iBlock * BC7_BLOCK_BYTES];
@@ -295,10 +300,11 @@ void TestBC7EncodeDecode(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Red, green and blue exactly, alpha within one.
+// Red, green and blue exactly; alpha exactly, or within one for a block
+// with alpha.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestBC7AssertFlat(uint8* puiExpected, uint8* puiActual)
+static void TestBC7AssertFlat(uint8* puiExpected, uint8* puiActual, bool bExactAlpha)
 {
 	int32	i;
 	int32	iAlpha;
@@ -309,15 +315,15 @@ static void TestBC7AssertFlat(uint8* puiExpected, uint8* puiActual)
 		AssertInt(puiExpected[i * 4 + 1], puiActual[i * 4 + 1]);
 		AssertInt(puiExpected[i * 4 + 2], puiActual[i * 4 + 2]);
 		iAlpha = (int32)puiExpected[i * 4 + 3] - (int32)puiActual[i * 4 + 3];
-		AssertTrue((iAlpha >= -1) && (iAlpha <= 1));
+		AssertTrue(bExactAlpha ? (iAlpha == 0) : ((iAlpha >= -1) && (iAlpha <= 1)));
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A block's Encode says whether it had alpha.  A flat colour is exact,
-// but for alpha, which may be one out.
+// A block's Encode says whether it had alpha.  A flat opaque colour is
+// exact; with alpha, its alpha may be one out.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBC7EncodeBlock(void)
@@ -340,13 +346,13 @@ void TestBC7EncodeBlock(void)
 	TestBC7ToRGBA(auiRGBA, auiTexels);
 	AssertFalse(cEncoder.Encode(auiBlock, auiRGBA, &sSettings));
 	AssertTrue(BC7Decode(auiDecoded, auiBlock));
-	TestBC7AssertFlat(auiRGBA, auiDecoded);
+	TestBC7AssertFlat(auiRGBA, auiDecoded, true);
 
 	auiTexels[7] = TestBC7Texel(254, 40, 180, 220);
 	TestBC7ToRGBA(auiRGBA, auiTexels);
 	AssertTrue(cEncoder.Encode(auiBlock, auiRGBA, &sSettings));
 	AssertTrue(BC7Decode(auiDecoded, auiBlock));
-	TestBC7AssertFlat(auiRGBA, auiDecoded);
+	TestBC7AssertFlat(auiRGBA, auiDecoded, false);
 
 	cEncoder.Kill();
 }
@@ -379,7 +385,7 @@ void TestBC7Texels(void)
 	cEncoder.Init();
 	sSettings.Init(false);
 
-	//Flat columns of four colours: every block exact, but for alpha.
+	//Flat columns of four colours: every block exact.
 	for (y = 0; y < 6; y++)
 	{
 		for (x = 0; x < 10; x++)
@@ -394,7 +400,7 @@ void TestBC7Texels(void)
 	for (i = 0; i < 10 * 6; i++)
 	{
 		AssertIntHex(auiTexels[i] & 0xFFFFFF, auiDecoded[i] & 0xFFFFFF);
-		AssertTrue((auiDecoded[i] >> 24) >= 254);
+		AssertInt(0xFF, (int32)(auiDecoded[i] >> 24));
 	}
 	AssertIntHex(0x12345678, auiDecoded[10 * 6]);
 
@@ -419,6 +425,70 @@ void TestBC7Texels(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Random opaque blocks: bc7enc's (bOpaqueAlpha off) decode some with alpha
+// 254, as its mode 6 p bits are chosen for colour alone (2,607 texels of
+// 32,000); with bOpaqueAlpha every one decodes with alpha 255, and the
+// colour is about as good (a sum of squared errors of 4,878,785 against
+// 4,879,966 here).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestBC7OpaqueAlpha(void)
+{
+	CBC7Encoder		cEncoder;
+	SBC7Settings	sSettings;
+	uint32			auiTexels[BC7_BLOCK_TEXELS];
+	uint8			auiRGBA[BC7_BLOCK_TEXELS * 4];
+	uint8			auiDecoded[BC7_BLOCK_TEXELS * 4];
+	uint8			auiBlock[BC7_BLOCK_BYTES];
+	int32			aiNot255[2];
+	int64			aiSquares[2];
+	int32			iBlock;
+	int32			iPass;
+	int32			i;
+	int32			c;
+	int32			iDifference;
+	uint32			uiBase;
+
+	cEncoder.Init();
+	for (iPass = 0; iPass < 2; iPass++)
+	{
+		sSettings.Init(true);
+		sSettings.bOpaqueAlpha = iPass == 1;
+		guiTestBC7Seed = 1234;
+		aiNot255[iPass] = 0;
+		aiSquares[iPass] = 0;
+		for (iBlock = 0; iBlock < 2000; iBlock++)
+		{
+			//A colour and small changes round it, as most of a texture's blocks are.
+			uiBase = TestBC7Random();
+			for (i = 0; i < BC7_BLOCK_TEXELS; i++)
+			{
+				auiTexels[i] = TestBC7Texel(255, (int32)((uiBase >> 16) & 0xFF) + (int32)(TestBC7Random() % 24) - 12, (int32)((uiBase >> 8) & 0xFF) + (int32)(TestBC7Random() % 24) - 12, (int32)(uiBase & 0xFF) + (int32)(TestBC7Random() % 24) - 12);
+			}
+			TestBC7ToRGBA(auiRGBA, auiTexels);
+			AssertFalse(cEncoder.Encode(auiBlock, auiRGBA, &sSettings));
+			AssertTrue(BC7Decode(auiDecoded, auiBlock));
+			for (i = 0; i < BC7_BLOCK_TEXELS; i++)
+			{
+				aiNot255[iPass] += (auiDecoded[i * 4 + 3] != 255) ? 1 : 0;
+				for (c = 0; c < 3; c++)
+				{
+					iDifference = (int32)auiRGBA[i * 4 + c] - (int32)auiDecoded[i * 4 + c];
+					aiSquares[iPass] += iDifference * iDifference;
+				}
+			}
+		}
+	}
+	cEncoder.Kill();
+
+	AssertTrue(aiNot255[0] > 0);
+	AssertInt(0, aiNot255[1]);
+	AssertTrue(aiSquares[1] * 100 <= aiSquares[0] * 105);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestBC7(void)
@@ -429,6 +499,7 @@ void TestBC7(void)
 	TestBC7EncodeBlock();
 	TestBC7EncodeDecode();
 	TestBC7Texels();
+	TestBC7OpaqueAlpha();
 
 	TestStatistics();
 }

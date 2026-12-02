@@ -61,6 +61,7 @@ struct SBC7CellParams
 	bool			bPBits;
 	bool			bSharedPBit;
 	bool			bPerceptual;
+	bool			bOpaqueAlpha;  //Mode 6's p bits 1, for a block with no alpha (bAlpha false), so that it decodes with alpha 255.
 };
 
 
@@ -263,6 +264,7 @@ void SBC7Settings::Init(bool bPerceptual, uint32 uiEffort)
 	this->uiEffort = uiEffort;
 	bLeastSquares = true;
 	bPartitionFilter = true;
+	bOpaqueAlpha = true;
 	this->bPerceptual = bPerceptual;
 	if (bPerceptual)
 	{
@@ -1236,7 +1238,8 @@ uint64 CBC7Encoder::FindOptimalSolution(uint32 uiMode, SBC7Float4 xl, SBC7Float4
 			fBestError0 = 1e+9;
 			fBestError1 = 1e+9;
 
-			for (p = 0; p < 2; p++)
+			//An opaque block's alpha is 7 bits of 127 and the p bit: only 1 makes it 255.
+			for (p = (psParams->bOpaqueAlpha && !psParams->bAlpha) ? 1 : 0; p < 2; p++)
 			{
 				//A p bit chooses between quantisation intervals: of 2^(bits + 1) levels, with p bit 0 a value v (0 to 1) is
 				//bin b = floor(v * (levels - 1) / 2 + .5), with 1 b = floor((v * (levels - 1) - 1) / 2 + .5).
@@ -2482,6 +2485,7 @@ void CBC7Encoder::EncodeAlphaMode5(SBC7Colour* psTexels, SBC7Settings* psSetting
 	psParams->bAlpha = false;
 
 	psParams->bPerceptual = psSettings->bPerceptual;
+	psParams->bOpaqueAlpha = psSettings->bOpaqueAlpha;
 
 	psParams->uiTexels = 16;
 	psParams->psTexels = psTexels;
@@ -2614,6 +2618,7 @@ void CBC7Encoder::EncodeAlphaBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7Se
 	psParams->bSharedPBit = false;
 	psParams->bAlpha = true;
 	psParams->bPerceptual = psSettings->bPerceptual;
+	psParams->bOpaqueAlpha = psSettings->bOpaqueAlpha;
 	psParams->uiTexels = 16;
 	psParams->psTexels = psTexels;
 
@@ -2779,6 +2784,7 @@ void CBC7Encoder::EncodeOpaqueBlock(uint8* puiBlock, SBC7Colour* psTexels, SBC7S
 	uiBestError = MAX_UINT64;
 
 	psParams->bPerceptual = psSettings->bPerceptual;
+	psParams->bOpaqueAlpha = psSettings->bOpaqueAlpha;
 	psParams->uiTexels = 16;
 	psParams->psTexels = psTexels;
 	psParams->bAlpha = false;

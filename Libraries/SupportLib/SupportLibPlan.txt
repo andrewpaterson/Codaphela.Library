@@ -669,7 +669,8 @@ F4. (Q4) Bumps without a diffuse image, and on skinned meshes.
 Questions for the user, raised while building Part D (2026-12-02)
 -----------------------------------------------------------------
 
-  Q5. BC7 (the port, as the original): an opaque block in mode 6 can decode with alpha 254, not 255 (about 7.6% of
+  Q5. (Answered 2026-12-02: fix it, so opaque blocks decode opaque; built, see the note below.)  BC7 (the port, as the
+      original): an opaque block in mode 6 can decode with alpha 254, not 255 (about 7.6% of
       random opaque blocks), as the encoder chooses mode 6's p bits for colour alone.  The virtual texture's pages are
       opaque and the renderers draw opaque triangles without their texels' alpha, so nothing shows it now.  Forcing
       mode 6's p bits to 1 for opaque blocks would make alpha exact, and the port no longer the original's block for
@@ -708,3 +709,10 @@ Questions for the user, raised while building Part D (2026-12-02)
       FromView land where Project does), TestRasterFrameNearCut (a floor of two big triangles running behind the camera
       covers what the same floor in 64 by 64 squares does), TestRasteriserNearCut (cut triangles, untextured, textured
       and bumped with every light, the same bytes with jobs as without).
+  Note (Q5, 2026-12-02): SBC7Settings::bOpaqueAlpha (the default): an opaque block's mode 6 p bits are 1, the only p bit
+      that makes its alpha endpoints (7 bits of 127 and the p bit) 255.  Neither bc7enc nor bc7e.ispc does this; with
+      bOpaqueAlpha off the port is still bc7enc's, block for block.  Of 32,000 texels of random opaque blocks, 2,607
+      decoded with alpha 254 before and none now, the colour as good (a sum of squared errors of 4,878,785 against
+      4,879,966).  A smooth grey ramp, exact in colour before (its alpha 254 everywhere), is now a step out in about half
+      its texels, two at most (TestBC7's bounds say so).  The virtual texture's pages are opaque, so they decode with
+      alpha 255.

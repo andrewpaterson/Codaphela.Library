@@ -47,6 +47,11 @@ in the public domain (Unlicense); taken as public domain.  With thanks to him.
 //
 //Error is measured in red, green and blue evenly (linear: for normals and anything not a colour), or in luma and chroma,
 //weighted towards luma (perceptual: for colours).
+//
+//An opaque block in mode 6 keeps its alpha too, as the 7 bits of each endpoint and the p bit it shares with red, green and
+//blue: bc7enc picks the p bits for the colour alone, so about one opaque block in 13 decodes with alpha 254.  With
+//bOpaqueAlpha (the default) mode 6's p bits are 1 for an opaque block, so it decodes with alpha 255, for a little less
+//precision in its colour (TestBC7); without it every block is bc7enc's, byte for byte.
 struct SBC7Settings
 {
 	uint32	uiModes;  //A bit for each mode that may be used (1 << 6 and so on); modes 1 and 6 for opaque blocks, 5, 6 and 7 for alpha.
@@ -56,6 +61,7 @@ struct SBC7Settings
 	bool	bPerceptual;  //Error in luma and chroma; else in red, green and blue.
 	bool	bLeastSquares;  //Refit the endpoints by least squares; slightly slower and better.
 	bool	bPartitionFilter;  //Skip the less used partitions unless the most used suggest them: up to 11% faster for about 0.08dB.
+	bool	bOpaqueAlpha;  //An opaque block decodes with alpha 255 exactly (mode 6's p bits 1).
 
 	void	Init(bool bPerceptual, uint32 uiEffort = 0);  //Every mode, every partition, least squares and the filter.
 };
