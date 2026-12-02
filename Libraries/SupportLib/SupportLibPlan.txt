@@ -682,8 +682,21 @@ Questions for the user, raised while building Part D (2026-12-02)
       in range), as its own change with its tests.  Shall I?
   Q7. D5: when a frame wants more pages than the cache holds, both renderers' caches take the slot used least lately,
       which can be one filled earlier in the same frame: a page is loaded and at once written over (the two caches agree
-      on it).  Recommendation: prefer a slot not filled this frame, in CRasterVirtual::AddPage and CVulkanVirtual's
-      ChooseSlot together, so the caches still agree.  It only matters when the cache is too small for a frame.  Shall I?
+      on it).  Looked into (2026-12-02): every page drawn or wanted this frame is marked with this frame, so once the
+      cache is too small they all tie, and the first of them by slot number is taken every time: of a frame's 16 loads,
+      15 go into one slot, each over the last, and only the last survives; a frame later the same again, for ever.  The
+      Vulkan cache also waits for the GPU on each (a slot with a copy waiting is flushed first: a submit and a fence
+      wait).  A model of the policy (pages wanted coarsest first, 16 a frame, a cache of 64, a view wanting 64 or 144
+      finest pages and their coarser ones): now, 16 loads every frame and 15 thrown away; a slot not filled this frame
+      preferred (the earlier recommendation), 16 loads every frame, none thrown away, but each evicts a page in use, so
+      16 areas of the picture swap between fine and blurred every frame (flicker) for ever; a page used this frame never
+      let go (a frame that finds none to evict stops loading), no loads once the cache settles, nothing flickers, the
+      areas it couldn't hold drawn from a coarser level; with a cache big enough the three are the same.  That's what
+      virtual texturing usually does (as I understand it): the frame's working set is kept, and a cache that's too small
+      shows as blur, not churn; a later step could ask for coarser pages (a level of detail bias) when the cache is
+      short, so the blur is even.  Recommendation: never let go a page used this frame, in CRasterVirtual::AddPage and
+      CVulkanVirtual::ChooseSlot together (the caches still agree), and LoadWanted asks whether there's room before it
+      reads or bakes a page, so a refused one costs nothing.  Shall I?
   Q8. (Answered 2026-12-02: "Yes, accept the new GPU requirement".)  D5: the Vulkan renderer now needs fragmentStoresAndAtomics (the shader marks the pages it wanted), and a device
       without it isn't chosen at all.  Every desktop device has it.  Recommendation: accept it; the alternative is a
       second fragment shader with no feedback, for a virtual texture that would then never load finer pages.  Agreed?
