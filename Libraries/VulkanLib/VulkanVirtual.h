@@ -68,9 +68,10 @@ typedef CArrayTemplate<SVulkanVirtualSlot>	CArrayVulkanVirtualSlot;
 //wanted (at the level of detail it asked for), cleared by BeginFrame and read after the frame by WantedPages.
 //
 //A page added when the cache is full goes in the slot used least lately, except the last level's page, which, once there, is
-//never let go, as CRasterVirtual's.  Pages are copied to the GPU VULKAN_VIRTUAL_BATCH at a time (or first, when one goes in
-//a slot another waiting is going in), with the renderer's commands, so not while a frame is being drawn.  It holds its
-//renderer (Nes), whose device must outlive it.  It isn't saved.
+//never let go, nor is a page used this frame, as CRasterVirtual's (AddPage refuses, and CanAdd says so first).  Pages are
+//copied to the GPU VULKAN_VIRTUAL_BATCH at a time (or first, when one goes in a slot another waiting is going in), with the
+//renderer's commands, so not while a frame is being drawn.  It holds its renderer (Nes), whose device must outlive it.  It
+//isn't saved.
 class CVulkanVirtual : public CObject
 {
 CONSTRUCTABLE(CVulkanVirtual);
@@ -112,6 +113,7 @@ public:
 
 	void			BeginFrame(void);
 	int32			AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pcPage);
+	bool			CanAdd(int32 iLevel, int32 iX, int32 iY);
 	bool			Flush(void);
 	bool			HasPage(int32 iLevel, int32 iX, int32 iY);
 	size			WantedBit(int32 iLevel, int32 iX, int32 iY);

@@ -53,7 +53,9 @@ typedef CArrayTemplate<SRasterVirtualSlot>	CArrayRasterVirtualSlot;
 //the slot of the cache it's in, or -1.  The cache is miSlots slots a side, each a page, colours in mauiColours and normals
 //(as a bump image's) in mauiNormals, a row of texels at a time.  A page added when the cache is full goes in the slot used
 //least lately (by Sample's frame, BeginFrame), except the last level's page, which, once there, is never let go: so there
-//is always something to draw.
+//is always something to draw.  Nor is a page used this frame (wanted, or coarser than one wanted: WantedPages): a frame
+//wanting more than the cache holds keeps what it has and draws the rest from coarser levels, rather than loading pages
+//over pages it is drawing (SupportLibPlan.txt Q7); AddPage then refuses, and CanAdd says so before a page is read or baked.
 //
 //Sample is a texel at a level of detail: the page there if the cache has it, else the nearest coarser level's that it has,
 //so nothing is missing, only blurred until its page comes.  As it samples it notes the page it wanted (the level asked for)
@@ -79,6 +81,7 @@ public:
 
 	void		BeginFrame(void);
 	int32		AddPage(int32 iLevel, int32 iX, int32 iY, uint32* puiColours, uint32* puiNormals);
+	bool		CanAdd(int32 iLevel, int32 iX, int32 iY);
 	bool		HasPage(int32 iLevel, int32 iX, int32 iY);
 	int32		NumPages(int32 iLevel);
 	int32		GetSize(void);
@@ -89,6 +92,7 @@ public:
 	uint32		Sample(int64 iU, int64 iV, int32 iLod, ERasterFilter eFilter, bool bNormals, uint32* puiWanted);
 
 protected:
+	int32		ChooseSlot(void);
 	int32		FindSlot(int32* piLevel, int64 iU, int64 iV);
 	uint32		SampleLevel(int32 iSlot, int32 iLevel, int64 iU, int64 iV, bool bBilinear, bool bNormals);
 };

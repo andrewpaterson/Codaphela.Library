@@ -305,10 +305,8 @@ bool CVulkanVirtual::HasPage(int32 iLevel, int32 iX, int32 iY)
 //////////////////////////////////////////////////////////////////////////
 //
 // An empty slot, or the one used least lately that isn't the last level's
-// page, the first of those used as lately, as CRasterVirtual chooses: so
-// when every page in the cache was wanted this frame, a page loaded after
-// it may take the slot of one loaded just before.  -1 if every slot holds
-// the last level's page.
+// page and wasn't used this frame, the first of those used as lately, as
+// CRasterVirtual chooses; -1 if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CVulkanVirtual::ChooseSlot(void)
@@ -327,7 +325,7 @@ int32 CVulkanVirtual::ChooseSlot(void)
 		{
 			return iSlot;
 		}
-		if (psSlot->iLevel == miLevels - 1)
+		if ((psSlot->iLevel == miLevels - 1) || (psSlot->uiFrame == muiFrame))
 		{
 			continue;
 		}
@@ -338,6 +336,17 @@ int32 CVulkanVirtual::ChooseSlot(void)
 		}
 	}
 	return iBest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether AddPage would take a page: it's there, or a slot can be let go.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanVirtual::CanAdd(int32 iLevel, int32 iX, int32 iY)
+{
+	return mbMade && (HasPage(iLevel, iX, iY) || (ChooseSlot() >= 0));
 }
 
 

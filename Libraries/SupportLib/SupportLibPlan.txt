@@ -680,7 +680,8 @@ Questions for the user, raised while building Part D (2026-12-02)
       camera test of D4, which keeps its camera further off.  A camera walking up to a wall loses it a metre away.
       Recommendation: make the near distance the scene camera's mfNear times the scale (with a floor that keeps depths
       in range), as its own change with its tests.  Shall I?
-  Q7. D5: when a frame wants more pages than the cache holds, both renderers' caches take the slot used least lately,
+  Q7. (Answered 2026-12-02: "Build it" (never let go a page used this frame); built, see the note below.)  D5: when a
+      frame wants more pages than the cache holds, both renderers' caches take the slot used least lately,
       which can be one filled earlier in the same frame: a page is loaded and at once written over (the two caches agree
       on it).  Looked into (2026-12-02): every page drawn or wanted this frame is marked with this frame, so once the
       cache is too small they all tie, and the first of them by slot number is taken every time: of a frame's 16 loads,
@@ -729,3 +730,14 @@ Questions for the user, raised while building Part D (2026-12-02)
       4,879,966).  A smooth grey ramp, exact in colour before (its alpha 254 everywhere), is now a step out in about half
       its texels, two at most (TestBC7's bounds say so).  The virtual texture's pages are opaque, so they decode with
       alpha 255.
+  Note (Q7, 2026-12-02): CRasterVirtual::ChooseSlot and CVulkanVirtual::ChooseSlot pass over a slot used this frame
+      (wanted, or coarser than one wanted, as WantedPages marks them), and AddPage refuses when every slot is the last
+      level's or one of those; CanAdd says so first, and both frames' LoadWanted stop there, before a page is read, baked
+      or decoded (a page baked in the background and refused is read from the database when it's next wanted, or baked
+      again if the texture isn't stored).  Tests: TestRasterVirtualCache refuses a page and takes it a frame later; both
+      Moving tests hold a 2x2 cache still on a view it can't hold and assert nothing more is loaded after the third frame;
+      with the old rule they fail.  Their moving paths changed: with a 2x2 cache the old ones' many loads were this
+      churn (the whole path wants about 10 pages), and with the new rule it loads 4 and stops, so they use a 3x3 cache,
+      the raster test at 0.8 units (33 loaded, 17 baked), the Vulkan test at 1.2 units with 0.75 unit steps (12 loaded,
+      11 baked).  Found on the way, not from Q7: at 0.8 units the raster and Vulkan renderers want different pages (the
+      Vulkan frame loads 7 over the path, the raster 33), old rule or new; still to be looked into.

@@ -136,9 +136,57 @@ bool CRasterVirtual::HasPage(int32 iLevel, int32 iX, int32 iY)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An empty slot, or the one used least lately that isn't the last level's
+// page and wasn't used this frame, the first of those used as lately; -1
+// if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CRasterVirtual::ChooseSlot(void)
+{
+	SRasterVirtualSlot*	psSlot;
+	SRasterVirtualSlot*	psBest;
+	int32				iSlot;
+	int32				iBest;
+
+	iBest = -1;
+	psBest = NULL;
+	for (iSlot = 0; iSlot < miSlots * miSlots; iSlot++)
+	{
+		psSlot = masSlots.Get((size)iSlot);
+		if (psSlot->iLevel < 0)
+		{
+			return iSlot;
+		}
+		if ((psSlot->iLevel == miLevels - 1) || (psSlot->uiFrame == muiFrame))
+		{
+			continue;
+		}
+		if ((psBest == NULL) || (psSlot->uiFrame < psBest->uiFrame))
+		{
+			iBest = iSlot;
+			psBest = psSlot;
+		}
+	}
+	return iBest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether AddPage would take a page: it's there, or a slot can be let go.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasterVirtual::CanAdd(int32 iLevel, int32 iX, int32 iY)
+{
+	return HasPage(iLevel, iX, iY) || (ChooseSlot() >= 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A page's texels (RASTER_VIRTUAL_PAGE square, 0xAARRGGBB; normals may be
-// NULL) into the cache: an empty slot, or the slot used least lately that
-// isn't the last level's page.  Its slot.
+// NULL) into the cache: an empty slot, or the slot ChooseSlot lets go.  Its
+// slot, or -1 if every page there is the last level's or used this frame.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CRasterVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, uint32* puiColours, uint32* puiNormals)
@@ -148,32 +196,17 @@ int32 CRasterVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, uint32* puiColou
 	size				uiStride;
 	size				uiStart;
 	int32				iSlot;
-	int32				iBest;
 	int32				y;
 
 	uiEntry = WantedBit(iLevel, iX, iY);
 	iSlot = maiTable.GetValue(uiEntry);
 	if (iSlot < 0)
 	{
-		iBest = -1;
-		for (iSlot = 0; iSlot < miSlots * miSlots; iSlot++)
-		{
-			psSlot = masSlots.Get((size)iSlot);
-			if (psSlot->iLevel < 0)
-			{
-				iBest = iSlot;
-				break;
-			}
-			if ((psSlot->iLevel != miLevels - 1) && ((iBest < 0) || (psSlot->uiFrame < masSlots.Get((size)iBest)->uiFrame)))
-			{
-				iBest = iSlot;
-			}
-		}
-		if (iBest < 0)
+		iSlot = ChooseSlot();
+		if (iSlot < 0)
 		{
 			return -1;
 		}
-		iSlot = iBest;
 		psSlot = masSlots.Get((size)iSlot);
 		if (psSlot->iLevel >= 0)
 		{

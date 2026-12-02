@@ -828,16 +828,19 @@ void CVulkanFrame::LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, 
 		mpcEncoder->Init();
 	}
 	pPage = pcTexture->GetPage(iLevel, iX, iY, mpcEncoder);
-	mpVirtual->AddPage(iLevel, iX, iY, &pPage);
+	if (mpVirtual->AddPage(iLevel, iX, iY, &pPage) >= 0)
+	{
+		muiPagesLoaded++;
+	}
 	pPage = NULL;
-	muiPagesLoaded++;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The pages the frame wanted and the cache hasn't, the coarsest first, at
-// most miPagesAFrame, copied into the cache.
+// most miPagesAFrame, and none once the cache has no slot it can let go
+// (every page there used this frame), copied into the cache.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanFrame::LoadWanted(void)
@@ -851,6 +854,10 @@ void CVulkanFrame::LoadWanted(void)
 	mpVirtual->WantedPages(&aiWanted);
 	for (i = 0; (i + 2 < aiWanted.NumElements()) && ((int32)(i / 3) < miPagesAFrame); i += 3)
 	{
+		if (!mpVirtual->CanAdd(aiWanted.GetValue(i), aiWanted.GetValue(i + 1), aiWanted.GetValue(i + 2)))
+		{
+			break;
+		}
 		LoadPage(&pTexture, aiWanted.GetValue(i), aiWanted.GetValue(i + 1), aiWanted.GetValue(i + 2));
 	}
 	mpVirtual->Flush();

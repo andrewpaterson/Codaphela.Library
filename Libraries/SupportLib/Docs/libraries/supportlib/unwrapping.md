@@ -169,8 +169,10 @@ was its outline.
   detail wants if the cache has it, else from the nearest coarser level's, so nothing is missing, only blurred until its
   page comes; the last level's page is always there.  As it samples it notes the page it wanted in a bitmap of its
   thread's own; after the frame [`CRasterFrame`] joins them and loads what is missing, coarsest first and at most 16 a
-  frame, letting go of the page used least lately when the cache is full.  A virtual mesh is bumped by the cache's
-  normals.
+  frame, letting go of the page used least lately when the cache is full, but never one the frame used (wanted, or
+  coarser than one wanted): a cache too small for the view keeps what it has and draws the rest from coarser levels,
+  rather than loading pages over pages it's drawing, and loads nothing more until the view moves.  A virtual mesh is
+  bumped by the cache's normals.
 - **Vulkan** ([`CVulkanVirtual`], [Scenes](scenes.md)): the same cache and page table as images and storage buffers, the
   pages' BC7 blocks copied in as they are where the device can sample BC7; the fragment shader finds and samples pages
   as the rasteriser does and marks the pages it wanted as it draws.  After every frame both renderers' caches hold the

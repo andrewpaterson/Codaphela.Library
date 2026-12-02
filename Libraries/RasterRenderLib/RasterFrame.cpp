@@ -514,10 +514,12 @@ void CRasterFrame::LoadPage(CVirtualTexture* pcTexture, int32 iLevel, int32 iX, 
 //////////////////////////////////////////////////////////////////////////
 //
 // The pages the frame wanted and the cache hasn't, the coarsest first, at
-// most miPagesAFrame.  With jobs baking in the background (the texture's
-// SetJobs) a page never baked is asked for instead of baked here, so the
-// frame doesn't wait, and the pages baked since the last frame are put in
-// the cache.
+// most miPagesAFrame, and none once the cache has no slot it can let go
+// (every page there used this frame).  With jobs baking in the background
+// (the texture's SetJobs) a page never baked is asked for instead of baked
+// here, so the frame doesn't wait, and the pages baked since the last frame
+// are put in the cache if there's room (a stored one is read again when
+// it's next wanted, one not stored baked again).
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasterFrame::LoadWanted(CRasteriser* pcRasteriser)
@@ -552,6 +554,10 @@ void CRasterFrame::LoadWanted(CRasteriser* pcRasteriser)
 		iLevel = aiWanted.GetValue(i);
 		iX = aiWanted.GetValue(i + 1);
 		iY = aiWanted.GetValue(i + 2);
+		if (!mcVirtual.CanAdd(iLevel, iX, iY))
+		{
+			break;
+		}
 		if (pTexture->mpcJobs == NULL)
 		{
 			LoadPage(&pTexture, iLevel, iX, iY);
@@ -576,7 +582,7 @@ void CRasterFrame::LoadWanted(CRasteriser* pcRasteriser)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A page's texels into the cache.
+// A page's texels into the cache, if it has room.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasterFrame::AddPage(CVirtualPage* pcPage)
@@ -584,6 +590,10 @@ void CRasterFrame::AddPage(CVirtualPage* pcPage)
 	uint32*	puiColours;
 	uint32*	puiNormals;
 
+	if (!mcVirtual.CanAdd(pcPage->miLevel, pcPage->miX, pcPage->miY))
+	{
+		return;
+	}
 	puiColours = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
 	puiNormals = (uint32*)gcSystemAllocator.Malloc((lsize)RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE * sizeof(uint32));
 	pcPage->GetTexels(puiColours, puiNormals);

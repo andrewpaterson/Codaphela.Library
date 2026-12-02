@@ -58,6 +58,23 @@ static void TestVirtualAddPage(CRasterVirtual* pcVirtual, int32 iLevel, int32 iX
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A page the cache has no slot for: AddPage refuses it and changes nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestVirtualRefused(CRasterVirtual* pcVirtual, int32 iLevel, int32 iX, int32 iY)
+{
+	uint32	auiColours[RASTER_VIRTUAL_PAGE * RASTER_VIRTUAL_PAGE];
+	size	uiPages;
+
+	memset(auiColours, 0, sizeof(auiColours));
+	uiPages = pcVirtual->muiNumPages;
+	AssertInt(-1, pcVirtual->AddPage(iLevel, iX, iY, auiColours, NULL));
+	AssertSize(uiPages, pcVirtual->muiNumPages);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The UV of the middle of a page at a level.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -73,7 +90,8 @@ static int64 TestVirtualMiddle(CRasterVirtual* pcVirtual, int32 iLevel, int32 iP
 // is from its own level's page if the cache has it, else the nearest
 // coarser one's, and notes the page it wanted.  The pages wanted and not
 // there come out coarsest first; a page added to a full cache goes where
-// the page used least lately was, never the last level's.
+// the page used least lately was, never the last level's, nor one used
+// this frame.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterVirtualCache(void)
@@ -131,6 +149,33 @@ void TestRasterVirtualCache(void)
 	AssertTrue(cVirtual.HasPage(0, 2, 0));
 	AssertTrue(cVirtual.HasPage(0, 3, 1));
 	AssertTrue(cVirtual.HasPage(0, 0, 3));
+
+	//Every page but the last level's wanted this frame: none is let go, so a page more is refused (SupportLibPlan.txt Q7),
+	//but one there is still taken.  A frame later, wanting only one, the first of the others goes.
+	cVirtual.BeginFrame();
+	AssertInt((int)TEST_VIRTUAL_BLUE, (int)cVirtual.Sample(TestVirtualMiddle(&cVirtual, 0, 2), TestVirtualMiddle(&cVirtual, 0, 0), 0, RF_Nearest, false, puiWanted));
+	AssertInt((int)TEST_VIRTUAL_GREY, (int)cVirtual.Sample(TestVirtualMiddle(&cVirtual, 0, 3), TestVirtualMiddle(&cVirtual, 0, 1), 0, RF_Nearest, false, puiWanted));
+	AssertInt((int)TEST_VIRTUAL_GREY, (int)cVirtual.Sample(TestVirtualMiddle(&cVirtual, 0, 0), TestVirtualMiddle(&cVirtual, 0, 3), 0, RF_Nearest, false, puiWanted));
+	aiWanted.ReInit();
+	cVirtual.WantedPages(&aiWanted, apuiWanted, 1);
+	AssertSize(0, aiWanted.NumElements());
+	AssertFalse(cVirtual.CanAdd(0, 1, 1));
+	AssertTrue(cVirtual.CanAdd(0, 2, 0));
+	TestVirtualRefused(&cVirtual, 0, 1, 1);
+	TestVirtualAddPage(&cVirtual, 0, 2, 0, TEST_VIRTUAL_BLUE);
+	AssertFalse(cVirtual.HasPage(0, 1, 1));
+	AssertSize(4, cVirtual.muiNumPages);
+	cVirtual.BeginFrame();
+	cVirtual.Sample(TestVirtualMiddle(&cVirtual, 0, 2), TestVirtualMiddle(&cVirtual, 0, 0), 0, RF_Nearest, false, puiWanted);
+	aiWanted.ReInit();
+	cVirtual.WantedPages(&aiWanted, apuiWanted, 1);
+	AssertTrue(cVirtual.CanAdd(0, 1, 1));
+	TestVirtualAddPage(&cVirtual, 0, 1, 1, TEST_VIRTUAL_GREY);
+	AssertTrue(cVirtual.HasPage(0, 1, 1));
+	AssertFalse(cVirtual.HasPage(0, 0, 3));
+	AssertTrue(cVirtual.HasPage(0, 3, 1));
+	AssertTrue(cVirtual.HasPage(0, 2, 0));
+	AssertTrue(cVirtual.HasPage(2, 0, 0));
 
 	aiWanted.Kill();
 	free(puiWanted);

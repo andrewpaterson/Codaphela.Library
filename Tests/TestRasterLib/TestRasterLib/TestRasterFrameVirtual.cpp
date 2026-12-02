@@ -323,9 +323,12 @@ void TestRasterFrameVirtualAsImages(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A camera moving across the plane with a cache of four pages: the cache
-// never holds more, pages are let go and loaded again, and with a database
-// a page wanted again is read from it, not baked again.
+// A camera moving across the plane close in with a cache of nine pages: the
+// cache never holds more, pages are let go and loaded again, and with a
+// database a page wanted again is read from it, not baked again.  Then a
+// cache of four, too small for the view, keeps what it has once it's full
+// rather than loading pages over pages it's drawing (SupportLibPlan.txt
+// Q7): a frame after, nothing more is loaded, however long the camera stays.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterFrameVirtualMoving(void)
@@ -344,6 +347,7 @@ void TestRasterFrameVirtualMoving(void)
 	uint32*					puiPixels;
 	int						iStep;
 	int						iFrame;
+	size					uiLoaded;
 	char					szDirectory[] = TEST_VIRTUAL_FRAME_DIRECTORY;
 
 	cFileUtil.RemoveDir(szDirectory);
@@ -366,23 +370,40 @@ void TestRasterFrameVirtualMoving(void)
 	pRenderer = cFactory.CreateRenderer();
 	pRenderer->SetBumps(REB_None);
 	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, pRenderer), pScene->mapCameras.Get(0));
-	pFrame->SetVirtualCache(2, 2);
+	pFrame->SetVirtualCache(3, 2);
 	pEye = pScene->mapCameras.Get(0)->mpConnection;
 
 	//Close in, across and back, twice.
 	for (iStep = 0; iStep < 16; iStep++)
 	{
-		Float4x4Translation(&pEye->msLocalMatrix, (float32)((iStep % 8) - 4) * 0.25f, 0.0f, 1.2f);
+		Float4x4Translation(&pEye->msLocalMatrix, (float32)((iStep % 8) - 4) * 0.25f, 0.0f, 0.8f);
 		pEye->msWorldMatrix = pEye->msLocalMatrix;
 		for (iFrame = 0; iFrame < 3; iFrame++)
 		{
 			cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
 			pFrame->Draw(&cRasteriser, &cTarget);
-			AssertTrue(pFrame->GetVirtual()->muiNumPages <= 4);
+			AssertTrue(pFrame->GetVirtual()->muiNumPages <= 9);
 		}
 	}
-	AssertTrue(pFrame->NumPagesLoaded() > 8);
+	AssertTrue(pFrame->NumPagesLoaded() > 9);
 	AssertTrue(pScene->mpVirtualTexture->miPagesBaked < (int32)pFrame->NumPagesLoaded());
+
+	//Still, with a cache too small for the view.
+	pFrame->SetVirtualCache(2, 2);
+	Float4x4Translation(&pEye->msLocalMatrix, 0.0f, 0.0f, 1.2f);
+	pEye->msWorldMatrix = pEye->msLocalMatrix;
+	uiLoaded = 0;
+	for (iFrame = 0; iFrame < 8; iFrame++)
+	{
+		cTarget.Clear(TEST_VIRTUAL_FRAME_BACKGROUND);
+		pFrame->Draw(&cRasteriser, &cTarget);
+		if (iFrame == 2)
+		{
+			uiLoaded = pFrame->NumPagesLoaded();
+		}
+	}
+	AssertSize(4, pFrame->GetVirtual()->muiNumPages);
+	AssertSize(uiLoaded, pFrame->NumPagesLoaded());
 
 	pFrame = NULL;
 	pEye = NULL;
