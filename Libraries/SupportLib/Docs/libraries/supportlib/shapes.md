@@ -204,6 +204,6 @@ W65C816 in their `65` suites.
 - Bounding fits: a minimal sphere, and an oriented box fitted to the hull.  When collision or culling needs them.
   These, and `CMeshShape`, are to be tested against the 2009 bugs that have no new code yet: the box's best fit, the
   leaves, the mesh's hull and its bounding box.
-- Ray tests, segments and the like in the value geometry.
+- Ray tests, segments and the like in the value geometry, with picking.
 - [`CCookedMesh`]'s msMin and msMax, and RasterLib's integer bounds, could become [`SFloat32Bounds`].
 - [`CCapsule`] and [`CHalfSpace`] have no mesh editor, so they are meshed only through the isosurface.

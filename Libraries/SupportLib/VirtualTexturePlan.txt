@@ -70,6 +70,8 @@ Literature
   Mittring, Advanced Virtual Texture Topics, SIGGRAPH 2008.
   Obert, van Waveren and Sellers, Virtual Texturing in Software and Hardware, SIGGRAPH 2012 course.
 
-Superseded (2026-12-01) by SupportLibPlan.txt, which plans all of this file as its Part D: Steps 1 to 6 here are its
-D2 to D7, Proposed is its question 11, and Open is its questions 9, 12 and 13 and stage D6.  This file is kept as the
-record that pages cite.  Don't add to it: change SupportLibPlan.txt.
+Superseded (2026-12-01) by SupportLibPlan.txt, which plans all of this file as its Part D: Steps 1 to 6 here are its D2
+to D7, Proposed is its question 11, and Open is its questions 9, 12 and 13 and stage D6.  This file is kept as the
+record that pages cite.  Don't add to it.  SupportLibPlan.txt was finished and deleted on 2026-12-02 (5d647f626 is the
+last commit that has it): what was built is in the design pages (Docs/libraries/supportlib), and what is left is in
+their Not done lists.

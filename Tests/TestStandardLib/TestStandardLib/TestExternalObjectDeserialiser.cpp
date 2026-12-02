@@ -1568,7 +1568,7 @@ void TestExternalObjectDeserialiserShortLength(void)
 //
 // A serialised object longer than 64KB keeps its whole length and data
 // where size is 16 bits (the W65C816): its length was cut to 16 bits, and
-// an image's texels then couldn't be read (SupportLibPlan.txt F1).
+// an image's texels then couldn't be read (a scene's bake, 2026-12-01).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestExternalObjectDeserialiserLongLength(void)

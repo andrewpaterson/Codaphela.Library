@@ -56,8 +56,8 @@ struct SVulkanVirtualSlot
 typedef CArrayTemplate<SVulkanVirtualSlot>	CArrayVulkanVirtualSlot;
 
 
-//A scene's virtual texture as the Vulkan renderer draws it (SupportLibPlan.txt D5), RasterLib's CRasterVirtual on the GPU: a
-//page table for every level, and a cache of pages, colours and normals, each an image of miSlots by miSlots pages
+//A scene's virtual texture as the Vulkan renderer draws it (SupportLib's unwrapping.md), RasterLib's CRasterVirtual on the
+//GPU: a page table for every level, and a cache of pages, colours and normals, each an image of miSlots by miSlots pages
 //(VIRTUAL_PAGE_TEXELS square, a border of VIRTUAL_PAGE_BORDER round the VIRTUAL_PAGE_USED texels each has of its level).  It
 //knows nothing of where pages come from: whatever draws with it gives it them (AddPage, then Flush).
 //

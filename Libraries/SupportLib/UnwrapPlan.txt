@@ -242,4 +242,6 @@ Literature
 
 Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: step 9 as its Part D, step 10 as
 its C2, small charts as its C1, the bake's normals as its B4, and Open as its questions 9 and 10.  This file is kept as
-the record that code, tests and pages cite by step.  Don't add to it: change SupportLibPlan.txt.
+the record that code, tests and pages cite by step.  Don't add to it.  SupportLibPlan.txt was finished and deleted on
+2026-12-02 (5d647f626 is the last commit that has it): what was built is in the design pages
+(Docs/libraries/supportlib), and what is left is in their Not done lists.

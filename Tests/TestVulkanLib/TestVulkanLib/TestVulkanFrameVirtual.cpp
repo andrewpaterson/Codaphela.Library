@@ -355,10 +355,10 @@ void TestVulkanFrameVirtualBC7(CVulkanRenderFactory* pcFactory, bool bLit)
 // TestRasterFrameVirtualMoving's, drawn by both: Vulkan's cache never holds
 // more, pages are let go and loaded again, a page wanted again is read
 // from the database, not baked again, the small cache loads nothing more
-// once it's full (SupportLibPlan.txt Q7), and after every frame both caches
-// hold the same pages.  At 0.7 units both draw from level 0 (each changes
-// from level 1 at 0.7875 units, since RasterLog2 is exact enough; before,
-// the rasteriser did at 0.8075).
+// once it's full (unwrapping.md, decision 18), and after every frame both
+// caches hold the same pages.  At 0.7 units both draw from level 0 (each
+// changes from level 1 at 0.7875 units, since RasterLog2 is exact enough;
+// before, the rasteriser did at 0.8075).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVulkanFrameVirtualMoving(void)

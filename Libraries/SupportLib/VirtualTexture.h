@@ -112,7 +112,7 @@ public:
 };
 
 
-//A scene's virtual texture (UnwrapPlan.txt, VirtualTexturePlan.txt; SupportLibPlan.txt Part D): one texture over every
+//A scene's virtual texture (UnwrapPlan.txt, VirtualTexturePlan.txt; unwrapping.md): one texture over every
 //mesh's layout, each mesh's texels its own, cut into pages of which only those wanted need be baked, stored or in memory.
 //
 //Add gives it a mesh, unwrapped (its UV layer 0 a layout, CMeshUnwrap), with the solid texture it's baked from, or a mesh
@@ -130,8 +130,8 @@ public:
 //constructor, gcObjects.AddConstructor); without, it's baked each time it's asked for.
 //Changed throws away the stored pages a mesh's layout touches, at every level, so they're baked again.
 //
-//Baking in the background (SupportLibPlan.txt D6): with SetJobs, Request queues a page to be baked and encoded on a job, and
-//Collect, called from the thread the objects are on, gives back the pages done as objects (stored with mbStore, as
+//Baking in the background (unwrapping.md, decision 17): with SetJobs, Request queues a page to be baked and encoded on a
+//job, and Collect, called from the thread the objects are on, gives back the pages done as objects (stored with mbStore, as
 //GetPage's are); GetStoredPage reads a stored page without baking.  A job reads the meshes and textures through plain
 //pointers gathered on the calling thread (SVirtualBakeMesh), so nothing a job does touches a Ptr or the object database,
 //which isn't safe off its own thread yet (StandardLib/ThreadSafetyPlan.txt).  A mesh changed (SetMesh, Changed, Add) stops

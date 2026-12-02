@@ -328,7 +328,7 @@ void TestRasterFrameVirtualAsImages(void)
 // go and loaded again, and with a database a page wanted again is read
 // from it, not baked again.  Then a cache of four, too small for the view,
 // keeps what it has once it's full rather than loading pages over pages
-// it's drawing (SupportLibPlan.txt Q7): a frame after, nothing more is
+// it's drawing (unwrapping.md, decision 18): a frame after, nothing more is
 // loaded, however long the camera stays.
 //
 //////////////////////////////////////////////////////////////////////////

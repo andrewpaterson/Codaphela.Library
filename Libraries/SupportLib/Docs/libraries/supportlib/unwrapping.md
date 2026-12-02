@@ -141,8 +141,8 @@ One texture over every mesh of a scene, after Rage's (van Waveren's and Barrett'
 cut into pages of which only those wanted are baked, stored or in memory.  It suits this project because the object
 database already pages (a page is a small object, named by its level and place, read when wanted and freed when not),
 and because the textures are procedural: a page needn't exist until it is wanted, and is baked then, and again after
-a change.  Built 2026-12-01 and 02 as [`SupportLib/SupportLibPlan.txt`] Part D; [`SupportLib/VirtualTexturePlan.txt`]
-was its outline.
+a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt (finished, and deleted 2026-12-02: 5d647f626 is
+the last commit that has it); [`SupportLib/VirtualTexturePlan.txt`] was its outline.
 
 - **Pages.**  128 texels square, the middle 120 the texture's and a 4 texel border round them the texels beside, so
   filtering at a page's edge finds its neighbours.  A layout's sides are whole pages (miPageSize 120), and a chart no
@@ -185,9 +185,10 @@ was its outline.
   mesh changed while its pages bake stops them and waits for them first.
 
 TestVirtualTexture, TestRasterVirtual and TestRasterFrameVirtual prove it: a page against the whole layout's bake;
-the cache, its fallbacks and letting go; a plane drawn from its pages as it is from ordinary images (the same pixels);
-a camera moving across it with four pages of cache, 97 loaded and 6 baked, the rest read back; baked by jobs held back
-or on threads of their own, the same bytes as baked at once.
+the cache, its fallbacks and letting go, and a page refused while every slot is in use; a plane drawn from its pages as
+it is from ordinary images (the same pixels); a camera moving across it close in with nine pages of cache, 33 loaded and
+17 baked, the rest read back; a cache of four, too small for a still view, loading nothing once it's full; baked by
+jobs held back or on threads of their own, the same bytes as baked at once.
 
 ## Decisions
 
@@ -218,17 +219,67 @@ time (2026-11-15).
    iterations as a chart has UVs, and TestMeshUnwrap fell from 12.5G to 3.66G cycles on the 65C64 and from 60.7G to
    13.5G on the W65C816 (with spheres of 16 by 8 and tori of 24 by 8 there), inside its 4G instructions.
 7. Texel density, first look (2026-11-16): spheres of radius 1 with a quarter unit checker in WindowInputTester's
-   isosurface tab looked "much better" to the user at 128 texels to the unit than at 64.  The value is still open.
+   isosurface tab looked "much better" to the user at 128 texels to the unit than at 64.  Settled as decision 9.
+
+The rest were asked one at a time on 2026-12-01 and 02, when what was left of the four plans was planned again
+(SupportLibPlan.txt), each with a recommendation the user took unless it says otherwise.
+
+8. A chart wider or taller than 1,024 texels (eight pages) is split; the reason is a layout's image before the virtual
+   texture and tighter packing, not the cache, which fetches only the pages on screen (the user, 2026-12-01: "1024
+   texels").
+9. The texel density is the scene's, 128 texels to a unit when it doesn't say, and every unwrap and bake of its meshes
+   reads it (the user, 2026-12-01: "Per scene, default 128").
+10. Pages of 128 texels with a 4 texel border, 120 used; a cache 4,096 texels square (1,024 pages), a setting a small
+    machine or the rasteriser can make 2,048 (the user, 2026-12-01: "128 page, 4096 cache").
+11. A page has two layers, colour (ARGB) and normals (x, y and z in the mesh's space), each a cache of its own sharing
+    one page table; shine, gloss and glow become a third layer when a renderer reads them (the user, 2026-12-01:
+    "Colour + normal").
+12. A page is encoded once, when it is baked, and stored so: both layers BC7 (the user, 2026-12-01: "BC7 stored").
+    The normals can't be BC5, which keeps two channels and rebuilds z as positive: these are in the mesh's space and
+    point any way.  Vulkan copies the blocks in as they are; the rasteriser decodes a page as it enters its cache.
+    Storage is lossy, and a page is made exact again only by baking it again.
+13. The codec is Richard Geldreich's bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo (b943862,
+    2026-07-30), ported into the house style (the user: "see if you can use Rich Geldreich['s] version, refactored for
+    compatibility and style with these projects"), taken under its public domain choice (its licence is MIT or the
+    Unlicense), and proved block for block against the original before tidying.  Not bc7e.ispc (it needs Intel's ISPC)
+    nor Basis Universal's scalar port (Apache 2.0, machine-derived).  It is left out of the 65 suites (the user: "Leave
+    it out of their test suites (unless it proves good exercise / testing for the compilers)"): tried once through
+    the HCP65 compiler, it passed on both processors and found no compiler fault (2026-12-02).
+14. An opaque block decodes with alpha 255 exactly ([`SBC7Settings`]'s bOpaqueAlpha, the default): bc7enc chose mode
+    6's p bits for colour alone, so about 8% of opaque texels came out 254, and neither it nor bc7e.ispc guards
+    against that.  With it off the port is bc7enc's block for block (the user, 2026-12-02: implement it and test it).
+15. A chart no bigger than a page sits within one page, and a bigger one starts at a page's corner where that takes the
+    layout no more than a quarter of a page higher: within one page keeps a small chart's pages to one (2026-12-01).
+16. Each of the rasteriser's workers notes the pages it samples in a bitmap of its own, joined after the frame (the
+    user, 2026-12-01: "Note as it draws").  Vulkan's fragment shader marks them with an atomicOr as it draws, rather than
+    in a feedback draw of its own, so a device needs fragmentStoresAndAtomics, which every desktop one has; one without
+    isn't chosen (the user, 2026-12-02: "Yes, accept the new GPU requirement").
+17. Jobs never touch the object system, which isn't yet safe to use from several threads: a job bakes through plain
+    pointers gathered on the scene's thread, and that thread makes, stores and reads the page objects (2026-12-02).
+18. A cache never lets go a page its frame used (the user, 2026-12-02: "Build it").  Letting go the one used least
+    lately, as it did, meant that once the view wanted more than the cache held every slot tied and each frame's 16
+    loads went into one slot, each over the last (in Vulkan each waiting for the GPU); preferring a slot not filled
+    that frame stopped that but let go pages in use, so 16 areas of the picture swapped between fine and blurred every
+    frame.  Keeping the frame's pages is, as far as we know, what virtual texturing usually does: a cache too small for
+    the view shows as blur, not churn.
+19. The rasteriser's log2 ([`RasterLib/Rasteriser.cpp`]'s RasterLog2) is exact to within 1/350, so the rasteriser picks
+    the level Vulkan's shader does: taking the bits after the highest as the fraction, it was up to 0.086 low, and near
+    where a view changes level the two renderers' caches held different pages (2026-12-02).
+20. Baked lighting not yet (the user, 2026-12-01: "Not yet"): every light stays live in the renderers, lit per pixel
+    from the baked normals, and every instance shares its mesh's texels.  Direct light baked without shadows or bounced
+    light would only repeat what the renderers work out, at the cost of a private copy of texels for each lit
+    instance.  When shadows, ambient occlusion or bounced light are wanted it takes the shape decision 4 gave: light in
+    the same texels, and an instance that bakes lighting with its own copy of its layout.
 
 ## Large and small charts
 
-A chart wider or taller than [`MESH_UNWRAP_LARGEST`] texels (1,024, eight pages) is cut in two across the longest side
+A chart wider or taller than `MESH_UNWRAP_LARGEST` texels (1,024, eight pages) is cut in two across the longest side
 of its faces' bounds, at the median ([`CMeshCharts::Cut`]), and flattened again, until no piece is: growing again at a
 smaller angle can't split one that's flat.  It keeps a layout's image small before the virtual texture and packs
-better; the virtual texture itself fetches only the pages on screen (the user, 2026-12-01, SupportLibPlan.txt question
-10).  Once, after the first flattening, a grown chart whose bounds cover fewer than [`MESH_UNWRAP_SMALLEST`] gutter
-cells joins the neighbour across an edge whose normal is nearest its own ([`CMeshCharts::Merge`]), as it's smaller
-than the gutters round it; one that then folds is grown again as any is.
+better; the virtual texture itself fetches only the pages on screen (decision 8).  Once, after the first flattening, a
+grown chart whose bounds cover fewer than `MESH_UNWRAP_SMALLEST` gutter cells joins the neighbour across an edge
+whose normal is nearest its own ([`CMeshCharts::Merge`]), as it's smaller than the gutters round it; one that then
+folds is grown again as any is.
 
 ## Loaded textures
 
@@ -243,16 +294,16 @@ only the first layer goes through it.
 A scene says how many texels to a unit of it its meshes are unwrapped at ([`CScene::mfTexelsPerUnit`], the scene
 file's TexelDensity chunk, 128 when it doesn't say), and [`CScene::ApplyTexelDensity`] sets every [`CMeshUnwrap`] of
 the meshes its instances use to it.  A scene in millimetres sets its own: 0.128 to a millimetre is 128 to a metre
-(the user, 2026-12-01, SupportLibPlan.txt question 9).
+(decision 9).
 
 ## Not done
 
-- The virtual texture's baked lighting (D7): not yet; lights stay live in the renderers.  Shine, gloss and glow
-  would be a third layer of every page once a renderer reads them.
+- Baked lighting (shadows, ambient occlusion, bounced light): not yet (decision 20).  Shine, gloss and glow would be a
+  third layer of every page once a renderer reads them.
 - A scene file doesn't keep its virtual texture: whatever builds the scene makes it, adds the editors and lays it out.
 - The page cache is a fixed size, set by the program, not from the scene's surface area.
-- The rasteriser draws nothing nearer the eye than RASTER_NEAR_DISTANCE, whatever the scene camera's near plane says
-  (SupportLibPlan.txt Q6).
+- A cache too small for the view draws the rest blurred, unevenly; asking for coarser pages everywhere when the cache
+  is short (a level of detail bias) would make the blur even.
 - An instance scaled up has fewer texels to the unit than the density.  Proposed: allowed for now; an instance with
   its own copy could have a layout at its scale later.
 - How the bump image lights (no bumps, the lights far away at each pixel, or every light) is the renderer's setting

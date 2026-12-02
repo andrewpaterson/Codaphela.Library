@@ -150,8 +150,8 @@ void TestRasterVirtualCache(void)
 	AssertTrue(cVirtual.HasPage(0, 3, 1));
 	AssertTrue(cVirtual.HasPage(0, 0, 3));
 
-	//Every page but the last level's wanted this frame: none is let go, so a page more is refused (SupportLibPlan.txt Q7),
-	//but one there is still taken.  A frame later, wanting only one, the first of the others goes.
+	//Every page but the last level's wanted this frame: none is let go, so a page more is refused (unwrapping.md, decision
+	//18), but one there is still taken.  A frame later, wanting only one, the first of the others goes.
 	cVirtual.BeginFrame();
 	AssertInt((int)TEST_VIRTUAL_BLUE, (int)cVirtual.Sample(TestVirtualMiddle(&cVirtual, 0, 2), TestVirtualMiddle(&cVirtual, 0, 0), 0, RF_Nearest, false, puiWanted));
 	AssertInt((int)TEST_VIRTUAL_GREY, (int)cVirtual.Sample(TestVirtualMiddle(&cVirtual, 0, 3), TestVirtualMiddle(&cVirtual, 0, 1), 0, RF_Nearest, false, puiWanted));

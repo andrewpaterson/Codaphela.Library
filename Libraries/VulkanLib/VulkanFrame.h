@@ -66,8 +66,8 @@ typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 //towards its connection's +z, and omni and spot lights are point lights, a spot's cone not being used yet.  A light's amount is
 //its strength of the most a shade can be.  A scene with no lights has the light the rasteriser has always had.
 //
-//A scene with a virtual texture laid out (CScene::mpVirtualTexture, SupportLibPlan.txt D5) is drawn from a page cache the
-//frame keeps (CVulkanVirtual, miVirtualSlots pages a side, VULKAN_FRAME_VIRTUAL_SLOTS unless SetVirtualCache says: 4,096
+//A scene with a virtual texture laid out (CScene::mpVirtualTexture, SupportLib's unwrapping.md) is drawn from a page cache
+//the frame keeps (CVulkanVirtual, miVirtualSlots pages a side, VULKAN_FRAME_VIRTUAL_SLOTS unless SetVirtualCache says: 4,096
 //texels), as CRasterFrame draws it: the cache starts with the last level's page, the fragment shader marks the pages it
 //wants as it draws, and after each frame those the cache hasn't are loaded, the coarsest first, at most miPagesAFrame of them
 //(GetPage: read from the database if stored, else baked), each let go once its blocks are copied.  The frame waits for them:

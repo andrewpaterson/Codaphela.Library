@@ -301,7 +301,7 @@ logs what it reports.
   what turns a normal into the world (a skinned vertex's bones blended), and the fragment shader adds the ambient light,
   the lights far away and, with REB_AllLights, every point and spot light on the bump's normal turned by it
   ([`VulkanLib/Shaders/Mesh.frag`], descriptor set 3).  Other textures wait.
-- A scene's virtual texture is drawn from a page cache the frame keeps ([`CVulkanVirtual`], SupportLibPlan.txt D5),
+- A scene's virtual texture is drawn from a page cache the frame keeps ([`CVulkanVirtual`]),
   the GPU's copy of the rasteriser's [`CRasterVirtual`] with the same bookkeeping, so after every frame the two hold
   the same pages: two cache images, colours and normals, 32 pages a side unless [`CVulkanFrame::SetVirtualCache`]
   says; a page table in a storage buffer (each page's slot or -1, the levels finest first); and a bitmap of the pages
@@ -317,8 +317,8 @@ logs what it reports.
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
 texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).  TestVulkanFrameVirtual draws TestRasterFrameVirtual's plane by both, two pages a frame: the same pages after every
 frame, the same pixels covered from the first frame, the last frames within a mean of 0.33 unlit and 1.23 bumped of 255
-(the rasteriser blending texels too), and with a cache of four pages while the camera moves, 97 pages loaded by each
-(2026-12-02).
+(the rasteriser blending texels too); with a cache of nine pages while the camera moves close in the same pages again
+after every frame, and with a cache of four, too small for a still view, nothing loaded once it's full (2026-12-02).
 
 ### Viewing a scene
 
@@ -373,16 +373,44 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 15. Mesh modifiers are [`CObject`]s (2026-11-15).
 16. Positions are set (to a place) or moved (by an offset), by functions of each name; removing a corner removes the
     faces that use it and leaves the hole; [`CMeshEditor::Scale`] stays an edit of the editor's own mesh
-    (the user, 2026-12-01, SupportLibPlan.txt questions 1 to 3).
+    (the user, 2026-12-01: "Both, by name", "Remove its faces", "Keep, document").
 17. Every mesh is right handed with y up and -z forward, as a scene file is: readers of other conventions turn what
     they read (the VRML reader turns KiCad's z up), and [`CRasterCamera::SetOrbit`] yaws about y (the user,
-    2026-12-01, SupportLibPlan.txt question 15).
+    2026-12-01: "Right-handed, y up").  The user's look at the emulator's Board Configuration is taken as done: "It's
+    probably right but I can't check it now and I'll re-open if it's a problem".
+18. A modifier stack saves its cached output with the rest, so a loaded editor draws without running its stack (the
+    user, 2026-12-01: "Save the output too").
+19. Both renderers light in colour (the user, 2026-12-01: "Both"), white lights keeping the old bytes.  It cost the
+    rasteriser 11% of a grey-lit frame's instructions, and the user had that won back (2026-12-01: "Win it back now"):
+    a grey frame works out one shade a vertex again.
+20. A spot light has an inner and an outer angle (the scene file's Cone chunk, written only for a spot with a cone); a
+    spot without one is drawn as a point light, as before (the user, 2026-12-01: "Re-convert old files").  Melee, the
+    one old file with a .max to read cones from, turned out to have no spot lights, so no file was converted again.
+21. Particles are textured sprites, a material each set (the user, 2026-12-01: "Textured sprite (material)"), blended
+    as their material's opacity says, which gained [`MO_Additive`] (the user: "New opacity MO_Additive"); a material
+    that doesn't say keeps the old rule, so every file looks as it did.
+22. Transparent things are sorted by instance, farthest first, in both renderers, the additive ones after in any order
+    (the user, 2026-12-01: "By instance, both").
+23. Both renderers read the bump image (the user, 2026-12-01: "Both now"), and a material baked with normals is baked
+    with no relief in its colour, or its bumps would be lit twice.  How bumps light is a setting, and none of the first
+    build's limits stays (the user, 2026-12-01: "Obviously make this optional (at whatever level fits best) and aim to
+    optimise rendering speed on the software rasteriser"): point and spot lights at each pixel, a bump without a diffuse
+    image, and skinned meshes are all bumped.
+24. No shadows now (the user, 2026-12-01: "Not now at all"): mbCastShadows stays in files and does nothing.
+25. No 3ds Max exporter or glTF reader now (the user, 2026-12-01: "Not now"): new content is procedural or OBJ, and
+    either is asked about again when hand-made content is needed.
 
 ## Not done
 
 - In-place updates of a mesh with no modifiers (plan step 10), if dragging plain meshes is slow.  Any modifier makes
   it impossible, as there may be no old vertex to overwrite; an editor may run a heavy stack when a drag ends.
-- A 3ds Max exporter writing through [`CSceneFileWriter`] (format step F), if one is wanted.
+- A 3ds Max exporter writing through [`CSceneFileWriter`] (format step F), or a glTF reader for what other tools make:
+  not now (decision 25), asked again when hand-made content is needed.
+- Shadows: not now (decision 24).  If asked again, a plan of its own: shadow maps in Vulkan, and software shadow maps,
+  a cheaper scheme or none in the rasteriser.
+- A bone-to-bone map, by name or given, so a walk plays on another skeleton, when a second skeleton shares clips.
+- OBJ keeps plain meshes: smoothing groups, materials (MTL), object names and holes aren't written or read, and
+  positions are rounded to 1/65536 as written; the scene file is the lossless format.
 - Vulkan in a window, with a swapchain: [`WindowLib/Vulkan.txt`].  Faster memory and frames in flight wait for it;
   with frames in flight a freed mesh's buffers would have to wait for its frame's fence.
 - Creating and removing an attached light: whatever creates a character must create its lantern too, and something

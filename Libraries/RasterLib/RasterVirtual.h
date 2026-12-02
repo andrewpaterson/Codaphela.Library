@@ -45,7 +45,7 @@ struct SRasterVirtualSlot
 typedef CArrayTemplate<SRasterVirtualSlot>	CArrayRasterVirtualSlot;
 
 
-//A virtual texture as the rasteriser draws it (SupportLibPlan.txt D3 and D4): a page table, and a cache of pages.  It knows
+//A virtual texture as the rasteriser draws it (SupportLib's unwrapping.md): a page table, and a cache of pages.  It knows
 //nothing of where pages come from: whatever draws with it gives it the pages it asks for (AddPage), colours and normals.
 //
 //miPages pages a side at level 0, a power of two, each level after half as many, to one.  A UV is over the whole texture,
@@ -55,7 +55,8 @@ typedef CArrayTemplate<SRasterVirtualSlot>	CArrayRasterVirtualSlot;
 //least lately (by Sample's frame, BeginFrame), except the last level's page, which, once there, is never let go: so there
 //is always something to draw.  Nor is a page used this frame (wanted, or coarser than one wanted: WantedPages): a frame
 //wanting more than the cache holds keeps what it has and draws the rest from coarser levels, rather than loading pages
-//over pages it is drawing (SupportLibPlan.txt Q7); AddPage then refuses, and CanAdd says so before a page is read or baked.
+//over pages it is drawing (unwrapping.md, decision 18); AddPage then refuses, and CanAdd says so before a page is read or
+//baked.
 //
 //Sample is a texel at a level of detail: the page there if the cache has it, else the nearest coarser level's that it has,
 //so nothing is missing, only blurred until its page comes.  As it samples it notes the page it wanted (the level asked for)

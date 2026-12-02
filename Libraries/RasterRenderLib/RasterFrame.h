@@ -82,9 +82,9 @@ typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 //spot lights are point lights, a spot's cone not being used yet.  A light's amount is its intensity times its colour's
 //brightness, of the most a shade can be.  A scene with no lights keeps the light the rasteriser has always had.
 //
-//A scene with a virtual texture (CScene::mpVirtualTexture, SupportLibPlan.txt D4) is drawn from a page cache the frame keeps
-//(CRasterVirtual, miVirtualSlots pages a side, 32 unless SetVirtualCache says: 4,096 texels), which starts with the last
-//level's page.  After each frame the pages it wanted and the cache hasn't are loaded, the coarsest first, at most
+//A scene with a virtual texture (CScene::mpVirtualTexture, SupportLib's unwrapping.md) is drawn from a page cache the frame
+//keeps (CRasterVirtual, miVirtualSlots pages a side, 32 unless SetVirtualCache says: 4,096 texels), which starts with the
+//last level's page.  After each frame the pages it wanted and the cache hasn't are loaded, the coarsest first, at most
 //miPagesAFrame of them (GetPage: read from the database if stored, else baked), and each is let go as soon as it's in the
 //cache.  With jobs baking in the background (CVirtualTexture::SetJobs, D6), a page never baked is asked for rather than
 //baked (at most RASTER_FRAME_MOST_REQUESTS at once) and put in the cache after the frame it's done by, so no frame waits for

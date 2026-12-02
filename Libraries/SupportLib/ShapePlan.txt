@@ -195,6 +195,7 @@ Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and
 page Docs/libraries/supportlib/shapes.md; this file is kept only as the record code, tests and other plans cite.  Don't add to it:
 change the page.
 
-Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: step 9 and the items in the
-Shapes list of its Part E.  This file is kept as the record that code, tests and pages cite by step.  Don't add to it:
-change SupportLibPlan.txt.
+Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: step 9 and the items in the Shapes
+list of its Part E.  This file is kept as the record that code, tests and pages cite by step.  Don't add to
+it.  SupportLibPlan.txt was finished and deleted on 2026-12-02 (5d647f626 is the last commit that has it): what was
+built is in the design pages (Docs/libraries/supportlib), and what is left is in their Not done lists.

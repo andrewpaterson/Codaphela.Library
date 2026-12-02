@@ -156,7 +156,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_CHUNK_SHININESS			"Shininess"
 #define SCENE_CHUNK_TEXEL_DENSITY		"TexelDensity"
 
-//A scene's texel density when its file doesn't say (SupportLibPlan.txt question 9).
+//A scene's texel density when its file doesn't say (unwrapping.md, decision 9).
 #define SCENE_TEXEL_DENSITY				128.0f
 #define SCENE_CHUNK_OPACITY				"Opacity"
 #define SCENE_CHUNK_UV_SOURCES			"UVSources"

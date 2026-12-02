@@ -1037,7 +1037,7 @@ Ptr<CMesh> CMeshUnwrap::Modify(Ptr<CMesh> pMesh)
 		}
 
 		//A chart that folds or overlaps itself is grown again at a smaller angle; then one larger than MESH_UNWRAP_LARGEST
-		//is cut in two (SupportLibPlan.txt question 10).
+		//is cut in two (unwrapping.md, decision 8).
 		MeshUnwrapFolded(&aiFolded, &sUVs, &cCharts);
 		if ((aiFolded.NumElements() > 0) && (iRegrow < MESH_UNWRAP_REGROWS))
 		{

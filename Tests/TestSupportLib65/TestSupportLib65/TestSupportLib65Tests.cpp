@@ -34,11 +34,11 @@ static const char* gaszTestSupportLib65Excluded[] =
 	//cannot allocate memory to write it, after 51.6G instructions.
 	"TestImageCombiner",
 
-	//The BC7 encoder and decoder are only needed on the host (SupportLibPlan.txt D2; the user: "Leave it out of their
-	//test suites (unless it proves good exercise / testing for the compilers)").
+	//The BC7 encoder and decoder are only needed on the host (SupportLib's unwrapping.md, decision 13; the user: "Leave it
+	//out of their test suites (unless it proves good exercise / testing for the compilers)").
 	"TestBC7",
 
-	//The virtual texture's pages are baked and encoded as BC7 (SupportLibPlan.txt Part D), on the host.
+	//The virtual texture's pages are baked and encoded as BC7 (SupportLib's unwrapping.md), on the host.
 	"TestVirtualTexture",
 
 	NULL
