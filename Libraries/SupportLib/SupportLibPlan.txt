@@ -683,7 +683,7 @@ Questions for the user, raised while building Part D (2026-12-02)
       which can be one filled earlier in the same frame: a page is loaded and at once written over (the two caches agree
       on it).  Recommendation: prefer a slot not filled this frame, in CRasterVirtual::AddPage and CVulkanVirtual's
       ChooseSlot together, so the caches still agree.  It only matters when the cache is too small for a frame.  Shall I?
-  Q8. D5: the Vulkan renderer now needs fragmentStoresAndAtomics (the shader marks the pages it wanted), and a device
+  Q8. (Answered 2026-12-02: "Yes, accept the new GPU requirement".)  D5: the Vulkan renderer now needs fragmentStoresAndAtomics (the shader marks the pages it wanted), and a device
       without it isn't chosen at all.  Every desktop device has it.  Recommendation: accept it; the alternative is a
       second fragment shader with no feedback, for a virtual texture that would then never load finer pages.  Agreed?
   Note (Q6, 2026-12-02): CRasterCamera::SetNearDistance, and CRasterFrame sets it from the scene camera's mfNear at the
@@ -692,8 +692,19 @@ Questions for the user, raised while building Part D (2026-12-02)
       Still so: a triangle with a corner nearer than the near plane isn't drawn at all, as the rasteriser doesn't clip
       triangles against it; a big wall triangle with a corner behind a camera close to it still vanishes.  Clipping is
       its own piece of work (SupportLibPlan.txt Q9).
-  Q9. The rasteriser drops a whole triangle when any corner is nearer the eye than the near plane (Project gives it no
+  Q9. (Answered 2026-12-02: "Yes, cut triangles near plane into one or two smaller ones leaving triangles fully in front
+      drawn exactly"; built, see the note below.)  The rasteriser drops a whole triangle when any corner is nearer the eye than the near plane (Project gives it no
       depth, and DrawTriangles skips it); Vulkan clips it.  With a camera walking along a wall made of big triangles,
       the wall vanishes once a corner of a triangle is behind the camera.  Recommendation: clip each such triangle
       against the near plane before it's drawn (into one or two triangles, their UVs and shades cut as their positions
       are), keeping triangles wholly in front byte for byte as now.  Shall I?
+  Note (Q9, 2026-12-02): a triangle with a corner nearer the eye than the near plane is cut there (Sutherland and
+      Hodgman's, one plane) into one or two triangles, their corners' screen places, depths and shades found from the
+      eye's space and their UVs and bump light (point shades, places, rotations) by the corners' weights
+      (CRasteriser::ClipNear, DrawClipped; with jobs, ClippedRows gives a band job its rows).  Only an instance whose
+      bounds reach nearer than the plane has its vertices put in the eye's space (CRasterCamera::ToView, ReachesNear),
+      so nothing is added for each vertex otherwise.  RenderSceneFile's frames are the same bytes, its instructions
+      within noise (LevelOne +0.19%, Goober -0.14%, callgrind, Release x64).  TestRasterCameraPerspective (ToView and
+      FromView land where Project does), TestRasterFrameNearCut (a floor of two big triangles running behind the camera
+      covers what the same floor in 64 by 64 squares does), TestRasteriserNearCut (cut triangles, untextured, textured
+      and bumped with every light, the same bytes with jobs as without).

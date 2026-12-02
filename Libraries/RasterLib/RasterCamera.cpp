@@ -601,6 +601,55 @@ void CRasterCamera::Project(SRasterScreenVertex* psDest, SInt32Vec3* psPosition)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a position is in front of a perspective camera's eye, before it's
+// divided by its distance (as Project finds it).
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterCamera::ToView(SRasterViewVertex* psDest, SInt32Vec3* psPosition)
+{
+	SInt32Vec3	sPosition;
+
+	Int32Vec3Subtract(&sPosition, psPosition, &msPivot);
+	psDest->iX = RasterDot(&sPosition, &masAxes[0]) + msPan.x;
+	psDest->iY = RasterDot(&sPosition, &masAxes[1]) + msPan.y;
+	psDest->iDistance = (int64)miDistance - RasterDot(&sPosition, &masAxes[2]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A vertex in the eye's space on the screen, as Project puts it: the
+// near plane's or further, its across and up in an int32.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterCamera::FromView(SRasterScreenVertex* psDest, SRasterViewVertex* psView)
+{
+	typedef SFixed<int64, int64, 4>		SWideSubpixel;
+
+	SWideSubpixel	sCentreX;
+	SWideSubpixel	sCentreY;
+	SWideSubpixel	sScreenX;
+	SWideSubpixel	sScreenY;
+	uint64			uiInverse;
+
+	if (psView->iDistance < miNearDistance)
+	{
+		psDest->iDepth = 0;
+		return;
+	}
+	sCentreX = msScreenCentre.x.To<SWideSubpixel>();
+	sCentreY = msScreenCentre.y.To<SWideSubpixel>();
+	sScreenX = (SRasterWhole::FromRaw((int32)psView->iX) * SRasterWhole::FromRaw(miFocalLength)).To<SWideSubpixel>();
+	sScreenY = (SRasterWhole::FromRaw((int32)psView->iY) * SRasterWhole::FromRaw(miFocalLength)).To<SWideSubpixel>();
+	uiInverse = RasterDivideInverse((uint64)psView->iDistance);
+	psDest->sPosition.x = RasterClampScreen(SWideSubpixel::FromRaw(RasterDivideFloor(sScreenX.miRaw, (uint64)psView->iDistance, uiInverse)) + sCentreX);
+	psDest->sPosition.y = RasterClampScreen(sCentreY - SWideSubpixel::FromRaw(RasterDivideFloor(sScreenY.miRaw, (uint64)psView->iDistance, uiInverse)));
+	psDest->iDepth = (int32)RasterDivideFloor(RASTER_DEPTH_NUMERATOR, (uint64)psView->iDistance, uiInverse);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Rotates a direction on the screen back into the mesh, keeping its fixed point.
 //
 //////////////////////////////////////////////////////////////////////////

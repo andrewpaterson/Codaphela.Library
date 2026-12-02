@@ -62,6 +62,16 @@ struct SRasterScreenVertex
 };
 
 
+//A vertex in the eye's space with a perspective camera, as Project finds it before dividing: across and up (in the mesh's
+//units, the pan added) and how far in front of the eye.  What a triangle crossing the near plane is cut with.
+struct SRasterViewVertex
+{
+	int64	iX;
+	int64	iY;
+	int64	iDistance;
+};
+
+
 //The eye looks along -Z from miDistance away, with the mesh turned around msPivot by a rotation held in BaseLib's float
 //matrix.  Prepare converts it to fixed point once a frame and Project's results are then exact integers.
 //
@@ -117,6 +127,8 @@ public:
 
 	void				Prepare(int32 iWidth, int32 iHeight);
 	void				Project(SRasterScreenVertex* psDest, SInt32Vec3* psPosition);
+	void				ToView(SRasterViewVertex* psDest, SInt32Vec3* psPosition);
+	void				FromView(SRasterScreenVertex* psDest, SRasterViewVertex* psView);
 	void				ViewToMesh(SRasterUnitVec3* psDest, SRasterUnitVec3* psView);
 
 	ERasterProjection	GetProjection(void) const;

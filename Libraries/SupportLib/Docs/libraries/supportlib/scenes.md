@@ -229,7 +229,12 @@ holds the [`Ptr`]s that keep the meshes alive during the draw.
   scale and mirror included; its light axes are the rotation alone, and a mirrored instance's triangles are wound the
   other way;
 - the camera is the scene camera: when the viewer's controls move [`CRasterCamera`] the next extract writes the view
-  back into the camera's connection, and when the scene camera moves the view follows it;
+  back into the camera's connection, and when the scene camera moves the view follows it.  Its near plane is the scene
+  camera's (mfNear at the renderer's scale, [`CRasterCamera::SetNearDistance`]; no nearer than 0.513 units at a scale of
+  1,000, where depths still fit, and 1.024 for a camera with none).  A triangle crossing it is cut there into one or
+  two triangles, their UVs, shades and bump light cut with them ([`CRasteriser::DrawClipped`]); an instance's vertices
+  are only kept in the eye's space for that when its bounds reach nearer than the plane, so a frame with nothing near
+  costs nothing more, and triangles wholly in front draw as they did, byte for byte;
 - the lights are the scene's ([`CRasterLights`]), each an amount of red, green and blue, its intensity times its
   colour ([`SRasterShade`]); each channel adds up on its own and is clamped on its own.  Ambient lights add up
   ([`LT_Ambient`]), directional lights add up, and omni and spot lights are point lights that reach as far as their

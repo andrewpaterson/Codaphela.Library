@@ -88,6 +88,24 @@ struct SRasterProjectJob
 };
 
 
+//A triangle cut by the near plane: the corners in front of it, and where its edges cross it, each on the screen and as
+//weights of the triangle's three corners (RASTER_CLIP_ONE in all), in the triangle's order.  Three or four.
+#define RASTER_CLIP_ONE		(1 << 16)
+
+struct SRasterClipVertex
+{
+	SRasterScreenVertex	sScreen;
+	int32				aiWeight[3];
+};
+
+
+struct SRasterClipped
+{
+	SRasterClipVertex	asVertices[4];
+	int32				iNumVertices;
+};
+
+
 //How a bump image (normals in the mesh's space) lights its triangles (CRasteriser::SetBumps): not at all, by the lights far
 //away at each pixel (point lights at its vertices), or by every light at each pixel.
 enum ERasterBumps
@@ -201,6 +219,8 @@ protected:
 	ERasterBumps				meBumps;  //How bump images light: RBU_FarLights unless SetBumps says.
 	CArrayTemplate<SInt32Vec3>	masMoved;  //Parallel to masScreen: a bumped vertex's position, with RBU_AllLights.
 	CRasterVirtual*				mpcVirtual;  //What meshes with mbVirtual are textured by (SetVirtual), NULL for none.
+	CArrayTemplate<SRasterViewVertex>	masView;  //Parallel to masScreen: an instance's vertices in the eye's space, if one is behind the near plane.
+	CRasterCamera*				mpcCamera;  //This frame's.
 	CArrayUint32				mauiWanted;  //Bitmaps of the virtual texture's pages wanted: the caller's thread's first, then each band job's.
 	size						muiWantedLanes;
 	CJobs*						mpcJobs;  //What draws instances (SetJobs), NULL to draw them on the caller's thread.
@@ -245,6 +265,11 @@ protected:
 	void	FillTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, uint32 uiColour, ERasterBlend eBlend, int32 iTop, int32 iBottom);
 	void	DrawTexturedTriangleRows(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, SInt32Vec2* psUVA, SInt32Vec2* psUVB, SInt32Vec2* psUVC, uint32 uiColour, CRasterTexture* pcTexture, ERasterBlend eBlend, SRasterBump* psBump, uint32* puiWanted, int32 iTop, int32 iBottom);
 	void	ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, uint64 uiPointLights, SRasterScreenVertex* psScreen, size uiFirst, size uiNumVertices, SRasterInstanceLight* psLight);
+	bool	ReachesNear(SRasterInstance* psInstance, SInt32Vec3* psMin, SInt32Vec3* psMax, CRasterCamera* pcCamera);
+	void	ViewInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, SRasterViewVertex* psView);
+	bool	ClipNear(SRasterClipped* psDest, SRasterScreenVertex* psScreen, SRasterViewVertex* psView, int32* aiIndex);
+	bool	ClippedRows(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, int32* piTop, int32* piBottom);
+	void	DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, CRasterTexture* pcTexture, SInt32Vec2* psUVs, bool bVirtual, ERasterBlend eBlend, SRasterBump* psBump, uint32* puiWanted, int32 iTop, int32 iBottom);
 	void	DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterInstanceLight* psLight);
 	void	DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangles, CRasterTexture* pcTexture, SInt32Vec2* psUVs, SRasterScreenVertex* psScreen, CRasterTarget* pcTarget, ERasterBlend eBlend, bool bMirrored, SRasterBump* psBump, bool bVirtual);
 

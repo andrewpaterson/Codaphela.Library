@@ -108,6 +108,8 @@ void TestRasterCameraPerspective(void)
 	SInt32Vec3			sPosition;
 	SRasterScreenVertex	sNear;
 	SRasterScreenVertex	sFar;
+	SRasterViewVertex	sView;
+	int32				iX;
 
 	cCamera.Init();
 	cCamera.SetPerspective(1 << 21, 100);
@@ -155,6 +157,18 @@ void TestRasterCameraPerspective(void)
 	cCamera.Project(&sNear, &sPosition);
 	AssertTrue(sNear.iDepth > 0);
 	cCamera.SetNearDistance(RASTER_NEAR_DISTANCE);
+
+	//In the eye's space and back is where Project puts a vertex, exactly.
+	for (iX = -3; iX <= 3; iX++)
+	{
+		sPosition.Init(iX * 300007, -iX * 170001, iX * 250003);
+		cCamera.Project(&sNear, &sPosition);
+		cCamera.ToView(&sView, &sPosition);
+		cCamera.FromView(&sFar, &sView);
+		AssertInt(sNear.sPosition.x.miRaw, sFar.sPosition.x.miRaw);
+		AssertInt(sNear.sPosition.y.miRaw, sFar.sPosition.y.miRaw);
+		AssertInt(sNear.iDepth, sFar.iDepth);
+	}
 
 	//Fit keeps a mesh at its largest on the screen.
 	cCamera.Fit(100, 100);

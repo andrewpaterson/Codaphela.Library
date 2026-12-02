@@ -185,6 +185,8 @@ void CRasteriser::Init(void)
 	meBumps = RBU_FarLights;
 	masMoved.Init();
 	mpcVirtual = NULL;
+	masView.Init();
+	mpcCamera = NULL;
 	mauiWanted.Init();
 	muiWantedLanes = 0;
 	mpcJobs = NULL;
@@ -209,6 +211,7 @@ void CRasteriser::Init(void)
 void CRasteriser::Kill(void)
 {
 	mauiWanted.Kill();
+	masView.Kill();
 	masInstanceLights.Kill();
 	masPointShades.Kill();
 	masMoved.Kill();
@@ -524,6 +527,7 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
 	GrowWanted(pcTarget->miHeight);
+	mpcCamera = pcCamera;
 	mbPerspective = pcCamera->GetProjection() == RP_Perspective;
 	//All the point lights, as the mesh is where it is.
 	uiPointLights = (mcLights.masPoint.NumElements() == 0) ? 0 : ((((uint64)1 << (mcLights.masPoint.NumElements() - 1)) << 1) - 1);
@@ -623,6 +627,15 @@ void CRasteriser::Draw(CRasterMesh* pcMesh, CRasterCamera* pcCamera, CRasterTarg
 		}
 	}
 
+	//Bounds reaching nearer the eye than the near plane: every vertex in the eye's space, to cut the triangles that cross it with.
+	if (ReachesNear(NULL, &pcMesh->msMin, &pcMesh->msMax, pcCamera))
+	{
+		for (i = 0; i < uiNumVertices; i++)
+		{
+			pcCamera->ToView(masView.Get(i), &psVertex[i].sPosition);
+		}
+	}
+
 	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Opaque, false, psLight);
 	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Alpha, false, psLight);
 	DrawTriangles(pcMesh, psScreen, pcTarget, RB_Additive, false, psLight);
@@ -646,6 +659,7 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	pcCamera->Prepare(pcTarget->miWidth, pcTarget->miHeight);
 	PrepareLights(pcCamera);
 	GrowWanted(pcTarget->miHeight);
+	mpcCamera = pcCamera;
 	mbPerspective = pcCamera->GetProjection() == RP_Perspective;
 
 	uiNumVertices = 0;
@@ -676,6 +690,10 @@ void CRasteriser::Draw(SRasterInstance* asInstances, size uiNumInstances, CRaste
 	for (i = 0; i < uiNumInstances; i++)
 	{
 		ProjectInstance(&asInstances[i], pcCamera, mauiPointLights.GetValue(i), psScreen, 0, asInstances[i].pcMesh->masVertices.NumElements(), InstanceLight(i));
+		if (ReachesNear(&asInstances[i], asInstances[i].GetMin(), asInstances[i].GetMax(), pcCamera))
+		{
+			ViewInstance(&asInstances[i], pcCamera, masView.GetData() + (psScreen - masScreen.GetData()));
+		}
 		DrawTriangles(asInstances[i].pcMesh, psScreen, pcTarget, RB_Opaque, asInstances[i].bMirrored, InstanceLight(i));
 		psScreen += asInstances[i].pcMesh->masVertices.NumElements();
 	}
@@ -927,6 +945,17 @@ void CRasteriser::DrawWithJobs(SRasterInstance* asInstances, size uiNumInstances
 	}
 	mpcJobs->Wait();
 
+	//An instance whose bounds reach nearer the eye than the near plane: its vertices in the eye's space, to cut its triangles with.
+	psScreen = masScreen.GetData();
+	for (i = 0; i < uiNumInstances; i++)
+	{
+		if (ReachesNear(&asInstances[i], asInstances[i].GetMin(), asInstances[i].GetMax(), pcCamera))
+		{
+			ViewInstance(&asInstances[i], pcCamera, masView.GetData() + (psScreen - masScreen.GetData()));
+		}
+		psScreen += asInstances[i].pcMesh->masVertices.NumElements();
+	}
+
 	//All the opaque triangles, then the transparent ones the farthest first, then the additive ones, as without jobs.
 	masListJobs.Resize(0);
 	psDrawables = masDrawables.GetData();
@@ -1061,6 +1090,7 @@ void CRasteriser::GrowScreen(size uiNumVertices)
 		masScreen.Resize(uiNumVertices);
 		masPointShades.Resize(uiNumVertices);
 		masMoved.Resize(uiNumVertices);
+		masView.Resize(uiNumVertices);
 	}
 }
 
@@ -1233,6 +1263,338 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 		if (psLight)
 		{
 			psLight->psPointShades[i] = sPoint;
+		}
+	}
+}
+
+
+static FORCE_INLINE bool RasterMayDraw(CRasterTarget* pcTarget, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC, bool bCullBackFaces, int32* piTop, int32* piBottom);
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a triangle has a corner behind the near plane, and so is drawn
+// cut, if any of it is in front.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE bool RasterCrossesNear(SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC)
+{
+	return (psA->iDepth == 0) || (psB->iDepth == 0) || (psC->iDepth == 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a box (an instance's mesh's bounds, moved by its axes and offset,
+// or a mesh's where it is for NULL) reaches nearer a perspective camera's
+// eye than its near plane, so that some triangle may cross it.  Checked
+// once an instance, at its corners, so a frame with nothing near the eye
+// does nothing more for each vertex.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasteriser::ReachesNear(SRasterInstance* psInstance, SInt32Vec3* psMin, SInt32Vec3* psMax, CRasterCamera* pcCamera)
+{
+	SRasterViewVertex	sView;
+	SInt64Vec3			asAxes[3];
+	SInt64Vec3			sCorner;
+	SInt32Vec3			sMoved;
+	int					i;
+	int					k;
+
+	if (!mbPerspective)
+	{
+		return false;
+	}
+	if (psInstance)
+	{
+		for (k = 0; k < 3; k++)
+		{
+			asAxes[k].Init(psInstance->asAxes[k].x, psInstance->asAxes[k].y, psInstance->asAxes[k].z);
+		}
+	}
+	for (i = 0; i < 8; i++)
+	{
+		sCorner.Init((i & 1) ? psMax->x : psMin->x, (i & 2) ? psMax->y : psMin->y, (i & 4) ? psMax->z : psMin->z);
+		if (psInstance)
+		{
+			sMoved.Init((int32)(Int64Vec3Dot(&sCorner, &asAxes[0]) >> RASTER_AXIS_BITS) + psInstance->sOffset.x,
+						(int32)(Int64Vec3Dot(&sCorner, &asAxes[1]) >> RASTER_AXIS_BITS) + psInstance->sOffset.y,
+						(int32)(Int64Vec3Dot(&sCorner, &asAxes[2]) >> RASTER_AXIS_BITS) + psInstance->sOffset.z);
+		}
+		else
+		{
+			sMoved.Init((int32)sCorner.x, (int32)sCorner.y, (int32)sCorner.z);
+		}
+		pcCamera->ToView(&sView, &sMoved);
+		if (sView.iDistance < pcCamera->GetNearDistance())
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance's vertices in the eye's space, moved as ProjectInstance moves
+// them.  Only an instance with a vertex behind the near plane needs them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::ViewInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, SRasterViewVertex* psView)
+{
+	SRasterVertex*	psVertex;
+	SInt64Vec3		asAxes[3];
+	SInt64Vec3		sPosition;
+	SInt32Vec3		sMoved;
+	size			uiNumVertices;
+	size			i;
+	int				k;
+
+	for (k = 0; k < 3; k++)
+	{
+		asAxes[k].Init(psInstance->asAxes[k].x, psInstance->asAxes[k].y, psInstance->asAxes[k].z);
+	}
+	psVertex = psInstance->GetVertices();
+	uiNumVertices = psInstance->pcMesh->masVertices.NumElements();
+	for (i = 0; i < uiNumVertices; i++)
+	{
+		sPosition.Init(psVertex[i].sPosition.x, psVertex[i].sPosition.y, psVertex[i].sPosition.z);
+		sMoved.Init((int32)(Int64Vec3Dot(&sPosition, &asAxes[0]) >> RASTER_AXIS_BITS) + psInstance->sOffset.x,
+					(int32)(Int64Vec3Dot(&sPosition, &asAxes[1]) >> RASTER_AXIS_BITS) + psInstance->sOffset.y,
+					(int32)(Int64Vec3Dot(&sPosition, &asAxes[2]) >> RASTER_AXIS_BITS) + psInstance->sOffset.z);
+		pcCamera->ToView(&psView[i], &sMoved);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The triangle of the vertices aiIndex (in the order it's drawn) cut by
+// the near plane (Sutherland and Hodgman's, for one plane): each corner in
+// front of it as it is, and where an edge crosses it, on the plane, its
+// place, depth and shades from its ends by how far along it is.  False if
+// none of it is in front.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasteriser::ClipNear(SRasterClipped* psDest, SRasterScreenVertex* psScreen, SRasterViewVertex* psView, int32* aiIndex)
+{
+	SRasterClipVertex*	psOut;
+	SRasterViewVertex*	psFrom;
+	SRasterViewVertex*	psTo;
+	SRasterViewVertex	sCut;
+	SRasterScreenVertex*	psFromScreen;
+	SRasterScreenVertex*	psToScreen;
+	int64				iNear;
+	int64				iAlong;
+	bool				abInFront[3];
+	int					k;
+	int					l;
+	int					c;
+
+	iNear = mpcCamera->GetNearDistance();
+	for (k = 0; k < 3; k++)
+	{
+		abInFront[k] = psView[aiIndex[k]].iDistance >= iNear;
+	}
+	psDest->iNumVertices = 0;
+	for (k = 0; k < 3; k++)
+	{
+		l = (k + 1) % 3;
+		psFromScreen = &psScreen[aiIndex[k]];
+		if (abInFront[k])
+		{
+			psOut = &psDest->asVertices[psDest->iNumVertices++];
+			psOut->sScreen = *psFromScreen;
+			psOut->aiWeight[0] = 0;
+			psOut->aiWeight[1] = 0;
+			psOut->aiWeight[2] = 0;
+			psOut->aiWeight[k] = RASTER_CLIP_ONE;
+		}
+		if (abInFront[k] != abInFront[l])
+		{
+			psFrom = &psView[aiIndex[k]];
+			psTo = &psView[aiIndex[l]];
+			psToScreen = &psScreen[aiIndex[l]];
+			iAlong = ((iNear - psFrom->iDistance) * RASTER_CLIP_ONE) / (psTo->iDistance - psFrom->iDistance);
+			iAlong = (iAlong < 0) ? 0 : ((iAlong > RASTER_CLIP_ONE) ? RASTER_CLIP_ONE : iAlong);
+			sCut.iX = psFrom->iX + (((psTo->iX - psFrom->iX) * iAlong) / RASTER_CLIP_ONE);
+			sCut.iY = psFrom->iY + (((psTo->iY - psFrom->iY) * iAlong) / RASTER_CLIP_ONE);
+			sCut.iDistance = iNear;
+
+			psOut = &psDest->asVertices[psDest->iNumVertices++];
+			mpcCamera->FromView(&psOut->sScreen, &sCut);
+			for (c = 0; c < 3; c++)
+			{
+				psOut->sScreen.aiShade[c] = (int32)((((int64)psFromScreen->aiShade[c] * (RASTER_CLIP_ONE - iAlong)) + ((int64)psToScreen->aiShade[c] * iAlong)) / RASTER_CLIP_ONE);
+			}
+			psOut->aiWeight[0] = 0;
+			psOut->aiWeight[1] = 0;
+			psOut->aiWeight[2] = 0;
+			psOut->aiWeight[k] = RASTER_CLIP_ONE - (int32)iAlong;
+			psOut->aiWeight[l] = (int32)iAlong;
+		}
+	}
+	return psDest->iNumVertices >= 3;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rows a triangle crossing the near plane may draw on, cut: those of
+// the triangles it's cut into.  False if none may draw.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CRasteriser::ClippedRows(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, int32* piTop, int32* piBottom)
+{
+	SRasterClipped	sClipped;
+	int32			aiIndex[3];
+	int32			iTop;
+	int32			iBottom;
+	int32			i;
+	bool			bAny;
+
+	aiIndex[0] = psTriangle->aiVertex[0];
+	aiIndex[1] = psTriangle->aiVertex[iSecond];
+	aiIndex[2] = psTriangle->aiVertex[iThird];
+	if (!mbPerspective || !ClipNear(&sClipped, psScreen, masView.GetData() + (psScreen - masScreen.GetData()), aiIndex))
+	{
+		return false;
+	}
+	bAny = false;
+	for (i = 1; i + 1 < sClipped.iNumVertices; i++)
+	{
+		if (RasterMayDraw(pcTarget, &sClipped.asVertices[0].sScreen, &sClipped.asVertices[i].sScreen, &sClipped.asVertices[i + 1].sScreen, mbCullBackFaces, &iTop, &iBottom))
+		{
+			*piTop = (!bAny || (iTop < *piTop)) ? iTop : *piTop;
+			*piBottom = (!bAny || (iBottom > *piBottom)) ? iBottom : *piBottom;
+			bAny = true;
+		}
+	}
+	return bAny;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A triangle crossing the near plane, cut, drawn as the one or two
+// triangles it's cut into, between rows iTop and iBottom.  What the
+// corners it's cut at have (UVs, and a bump's point shades, places and
+// rotations) is its corners' by their weights, kept here for the pieces.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, CRasterTexture* pcTexture, SInt32Vec2* psUVs, bool bVirtual, ERasterBlend eBlend, SRasterBump* psBump, uint32* puiWanted, int32 iTop, int32 iBottom)
+{
+	SRasterClipped			sClipped;
+	SRasterScreenVertex		asScreen[4];
+	SInt32Vec2				asUVs[4];
+	SRasterShade			asPointShades[4];
+	SInt32Vec3				asMoved[4];
+	SRasterRotation			asRotations[4];
+	SRasterInstanceLight	sLight;
+	SRasterBump				sBump;
+	SRasterInstanceLight*	psLight;
+	SRasterClipVertex*		psClip;
+	int32					aiIndex[3];
+	int64					aiSum[9];
+	int32					i;
+	int						k;
+	int						r;
+	bool					bTextured;
+
+	aiIndex[0] = psTriangle->aiVertex[0];
+	aiIndex[1] = psTriangle->aiVertex[iSecond];
+	aiIndex[2] = psTriangle->aiVertex[iThird];
+	if (!mbPerspective || !ClipNear(&sClipped, psScreen, masView.GetData() + (psScreen - masScreen.GetData()), aiIndex))
+	{
+		return;
+	}
+	bTextured = (pcTexture != NULL) || bVirtual;
+	psLight = (psBump != NULL) ? psBump->psLight : NULL;
+	if (psLight)
+	{
+		sLight = *psLight;
+		sLight.psPointShades = asPointShades;
+		sLight.psMoved = (psLight->psMoved != NULL) ? asMoved : NULL;
+		sLight.psRotations = (psLight->psRotations != NULL) ? asRotations : NULL;
+		sBump.pcBump = psBump->pcBump;
+		sBump.psLight = &sLight;
+		sBump.psScreen = asScreen;
+	}
+
+	for (i = 0; i < sClipped.iNumVertices; i++)
+	{
+		psClip = &sClipped.asVertices[i];
+		asScreen[i] = psClip->sScreen;
+		if (bTextured)
+		{
+			aiSum[0] = 0;
+			aiSum[1] = 0;
+			for (k = 0; k < 3; k++)
+			{
+				aiSum[0] += (int64)psUVs[aiIndex[k]].x * psClip->aiWeight[k];
+				aiSum[1] += (int64)psUVs[aiIndex[k]].y * psClip->aiWeight[k];
+			}
+			asUVs[i].Init((int32)(aiSum[0] / RASTER_CLIP_ONE), (int32)(aiSum[1] / RASTER_CLIP_ONE));
+		}
+		if (psLight)
+		{
+			//The light's arrays are indexed from the instance's first vertex, as psBump's psScreen is.
+			aiSum[0] = 0;
+			aiSum[1] = 0;
+			aiSum[2] = 0;
+			for (k = 0; k < 3; k++)
+			{
+				aiSum[0] += (int64)psLight->psPointShades[aiIndex[k]].r * psClip->aiWeight[k];
+				aiSum[1] += (int64)psLight->psPointShades[aiIndex[k]].g * psClip->aiWeight[k];
+				aiSum[2] += (int64)psLight->psPointShades[aiIndex[k]].b * psClip->aiWeight[k];
+			}
+			asPointShades[i].Init((int32)(aiSum[0] / RASTER_CLIP_ONE), (int32)(aiSum[1] / RASTER_CLIP_ONE), (int32)(aiSum[2] / RASTER_CLIP_ONE));
+			if (psLight->psMoved)
+			{
+				aiSum[0] = 0;
+				aiSum[1] = 0;
+				aiSum[2] = 0;
+				for (k = 0; k < 3; k++)
+				{
+					aiSum[0] += (int64)psLight->psMoved[aiIndex[k]].x * psClip->aiWeight[k];
+					aiSum[1] += (int64)psLight->psMoved[aiIndex[k]].y * psClip->aiWeight[k];
+					aiSum[2] += (int64)psLight->psMoved[aiIndex[k]].z * psClip->aiWeight[k];
+				}
+				asMoved[i].Init((int32)(aiSum[0] / RASTER_CLIP_ONE), (int32)(aiSum[1] / RASTER_CLIP_ONE), (int32)(aiSum[2] / RASTER_CLIP_ONE));
+			}
+			if (psLight->psRotations)
+			{
+				for (r = 0; r < 9; r++)
+				{
+					aiSum[r] = 0;
+				}
+				for (k = 0; k < 3; k++)
+				{
+					for (r = 0; r < 3; r++)
+					{
+						aiSum[(r * 3)] += (int64)psLight->psRotations[aiIndex[k]].asRows[r].x * psClip->aiWeight[k];
+						aiSum[(r * 3) + 1] += (int64)psLight->psRotations[aiIndex[k]].asRows[r].y * psClip->aiWeight[k];
+						aiSum[(r * 3) + 2] += (int64)psLight->psRotations[aiIndex[k]].asRows[r].z * psClip->aiWeight[k];
+					}
+				}
+				for (r = 0; r < 3; r++)
+				{
+					asRotations[i].asRows[r].Init((int32)(aiSum[r * 3] / RASTER_CLIP_ONE), (int32)(aiSum[(r * 3) + 1] / RASTER_CLIP_ONE), (int32)(aiSum[(r * 3) + 2] / RASTER_CLIP_ONE));
+				}
+			}
+		}
+	}
+
+	for (i = 1; i + 1 < sClipped.iNumVertices; i++)
+	{
+		if (bTextured)
+		{
+			DrawTexturedTriangleRows(pcTarget, &asScreen[0], &asScreen[i], &asScreen[i + 1], &asUVs[0], &asUVs[i], &asUVs[i + 1], psTriangle->uiColour, pcTexture, eBlend, psLight ? &sBump : NULL, puiWanted, iTop, iBottom);
+		}
+		else
+		{
+			DrawTriangleRows(pcTarget, &asScreen[0], &asScreen[i], &asScreen[i + 1], psTriangle->uiColour, eBlend, iTop, iBottom);
 		}
 	}
 }
@@ -1728,6 +2090,10 @@ void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangle
 			{
 				DrawTriangleRows(pcTarget, &psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]], psTriangle[i].uiColour, eBlend, 0, pcTarget->miHeight - 1);
 			}
+			else if (RasterCrossesNear(&psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]]))
+			{
+				DrawClipped(pcTarget, psScreen, &psTriangle[i], iSecond, iThird, NULL, NULL, false, eBlend, NULL, NULL, 0, pcTarget->miHeight - 1);
+			}
 		}
 		return;
 	}
@@ -1739,6 +2105,10 @@ void CRasteriser::DrawTriangles(SRasterTriangle* psTriangles, size uiNumTriangle
 			DrawTexturedTriangleRows(pcTarget, &psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]],
 									 &psUVs[psTriangle[i].aiVertex[0]], &psUVs[psTriangle[i].aiVertex[iSecond]], &psUVs[psTriangle[i].aiVertex[iThird]],
 									 psTriangle[i].uiColour, pcTexture, eBlend, psBump, bVirtual ? WantedLane(0) : NULL, 0, pcTarget->miHeight - 1);
+		}
+		else if (RasterCrossesNear(&psScreen[psTriangle[i].aiVertex[0]], &psScreen[psTriangle[i].aiVertex[iSecond]], &psScreen[psTriangle[i].aiVertex[iThird]]))
+		{
+			DrawClipped(pcTarget, psScreen, &psTriangle[i], iSecond, iThird, pcTexture, psUVs, bVirtual, eBlend, psBump, bVirtual ? WantedLane(0) : NULL, 0, pcTarget->miHeight - 1);
 		}
 	}
 }
@@ -1783,7 +2153,9 @@ void CRasteriser::ListJob(void* pvJob)
 	for (i = 0; i < psJob->uiNumTriangles; i++)
 	{
 		psTriangle = &psJob->psTriangles[i];
-		if (RasterMayDraw(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], bCullBackFaces, &iTop, &iBottom))
+		if (RasterMayDraw(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], bCullBackFaces, &iTop, &iBottom) ||
+			(RasterCrossesNear(&psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]]) &&
+			 psJob->pcRasteriser->ClippedRows(psJob->pcTarget, psScreen, psTriangle, iSecond, iThird, &iTop, &iBottom)))
 		{
 			psDrawable = &psJob->psDrawables[psJob->uiNumDrawables];
 			psJob->uiNumDrawables++;
@@ -1833,7 +2205,11 @@ void CRasteriser::BandJob(void* pvJob)
 				if ((psDrawable->iBottom >= psJob->iTop) && (psDrawable->iTop <= psJob->iBottom))
 				{
 					psTriangle = psDrawable->psTriangle;
-					if ((psList->pcTexture == NULL) && !psList->bVirtual)
+					if (RasterCrossesNear(&psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]]))
+					{
+						pcRasteriser->DrawClipped(psJob->pcTarget, psScreen, psTriangle, iSecond, iThird, psList->pcTexture, psList->psUVs, psList->bVirtual, psList->eBlend, psList->bBump ? &psList->sBump : NULL, psList->bVirtual ? psJob->puiWanted : NULL, psJob->iTop, psJob->iBottom);
+					}
+					else if ((psList->pcTexture == NULL) && !psList->bVirtual)
 					{
 						pcRasteriser->DrawTriangleRows(psJob->pcTarget, &psScreen[psTriangle->aiVertex[0]], &psScreen[psTriangle->aiVertex[iSecond]], &psScreen[psTriangle->aiVertex[iThird]], psTriangle->uiColour, psList->eBlend, psJob->iTop, psJob->iBottom);
 					}

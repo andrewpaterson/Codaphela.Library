@@ -13,6 +13,7 @@
 #include "SupportLib/Instance.h"
 #include "SupportLib/Light.h"
 #include "SupportLib/MeshEditor.h"
+#include "SupportLib/MeshPlaneEditor.h"
 #include "SupportLib/Scene.h"
 #include "SupportLib/SceneParticles.h"
 #include "RenderLib/ParticleQuads.h"
@@ -912,6 +913,73 @@ void TestRasterFrameNearPlane(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A floor under the camera, from far in front of it to behind it, in
+// iSegments by iSegments squares.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestFrameFloorCovered(int iSegments)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CInstance>		pInstance;
+	Ptr<CInstanceMesh>	pInstanceMesh;
+	Ptr<CConnection>	pConnection;
+	uint32				auiPixels[TEST_FRAME_SIZE * TEST_FRAME_SIZE];
+	SFloat32Vec3		sX;
+	SFloat32Vec3		sY;
+	SFloat32Vec3		sStart;
+	int					i;
+	int					iDrawn;
+
+	pScene = TestFrameParticleScene();
+	sX.Init(20, 0, 0);
+	sY.Init(0, 0, -20);
+	sStart.Init(-10, -0.5f, 12);
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddModifier<CMeshPlaneEditor>(&sX, &sY, &sStart, iSegments, iSegments);
+	pConnection = OMalloc<CConnection>();
+	pConnection->msWorldMatrix.Identity();
+	pConnection->msLocalMatrix.Identity();
+	pInstanceMesh = OMalloc<CInstanceMesh>(pEditor);
+	pInstanceMesh->mapConnections.Add(pConnection);
+	pInstance = OMalloc<CInstance>();
+	pInstance->mapConnections.Add(pConnection);
+	pInstance->mapMeshes.Add(pInstanceMesh);
+	pScene->mapInstances.Add(pInstance);
+
+	TestFrameDraw(pScene, auiPixels);
+	iDrawn = 0;
+	for (i = 0; i < TEST_FRAME_SIZE * TEST_FRAME_SIZE; i++)
+	{
+		iDrawn += (auiPixels[i] != 0xFF101010) ? 1 : 0;
+	}
+	return iDrawn;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A floor of two big triangles, running from far in front of the camera to
+// behind it: each crosses the near plane and is drawn cut, covering as much
+// of the screen as the same floor cut into 64 by 64 squares does (the
+// lower half, but for its far edge), where only those wholly in front
+// would draw if they weren't cut.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterFrameNearCut(void)
+{
+	int		iWhole;
+	int		iPieces;
+
+	iWhole = TestFrameFloorCovered(1);
+	iPieces = TestFrameFloorCovered(64);
+	AssertTrue(iWhole > TEST_FRAME_SIZE * TEST_FRAME_SIZE / 3);
+	AssertTrue(abs(iWhole - iPieces) <= TEST_FRAME_SIZE * 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterFrame(void)
@@ -929,6 +997,7 @@ void TestRasterFrame(void)
 	TestRasterFrameParticles();
 	TestRasterFrameFarFirst();
 	TestRasterFrameNearPlane();
+	TestRasterFrameNearCut();
 
 	ObjectsKill(false);
 	NumberKill();

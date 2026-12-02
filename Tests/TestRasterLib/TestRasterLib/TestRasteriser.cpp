@@ -1452,6 +1452,130 @@ void TestRasteriserJobs(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A floor from far in front of the eye to behind it, two triangles, both
+// crossing the near plane: drawn cut, untextured, textured and bumped (lit
+// by a point light at each pixel), the same bytes with jobs as without,
+// and covering much of the screen.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasteriserNearCut(void)
+{
+	Ptr<CRasterMesh>	pMesh;
+	Ptr<CRasterTexture>	pTexture;
+	Ptr<CRasterTexture>	pBump;
+	CRasterCamera		cCamera;
+	CRasteriser			cRasteriser;
+	CRasterTarget		cWithout;
+	CRasterTarget		cWith;
+	CTestBackwardsJobs	cJobs;
+	SRasterInstance		sInstance;
+	SRasterVertex*		psVertex;
+	SRasterTriangle*	psTriangle;
+	SRasterShade		sShade;
+	SInt32Vec3			sLightAt;
+	uint32*				puiWithout;
+	uint32*				puiWith;
+	uint32				uiRandom;
+	int32				iHalf;
+	int					i;
+	int					iPass;
+	bool				bSame;
+
+	iHalf = RASTER_MESH_HALF_EXTENT;
+	pMesh = OMalloc<CRasterMesh>();
+	for (i = 0; i < 4; i++)
+	{
+		psVertex = pMesh->masVertices.Add();
+		psVertex->sPosition.Init((i & 1) ? iHalf : -iHalf, -iHalf / 4, (i & 2) ? 6 * iHalf : -iHalf);
+		psVertex->sNormal.Init(SRasterUnit::FromRaw(0), SRasterUnit::FromInt(1), SRasterUnit::FromRaw(0));
+		pMesh->masUVs.Add()->Init((i & 1) ? RASTER_UV_ONE * 3 : 0, (i & 2) ? RASTER_UV_ONE * 7 : 0);
+	}
+	psTriangle = pMesh->masOpaque.Add();
+	psTriangle->aiVertex[0] = 0;
+	psTriangle->aiVertex[1] = 2;
+	psTriangle->aiVertex[2] = 1;
+	psTriangle->uiColour = 0xFFC08040;
+	psTriangle = pMesh->masOpaque.Add();
+	psTriangle->aiVertex[0] = 1;
+	psTriangle->aiVertex[1] = 2;
+	psTriangle->aiVertex[2] = 3;
+	psTriangle->uiColour = 0xFF40C080;
+	pMesh->UpdateBounds();
+
+	puiWithout = (uint32*)malloc(200 * 150 * sizeof(uint32));
+	puiWith = (uint32*)malloc(200 * 150 * sizeof(uint32));
+	cWithout.Init(puiWithout, 200, 150, 200);
+	cWith.Init(puiWith, 200, 150, 200);
+	cRasteriser.Init();
+	cRasteriser.SetCullBackFaces(false);
+	cRasteriser.SetBumps(RBU_AllLights);
+	sShade.Init(200, 160, 120);
+	sLightAt.Init(0, 0, 3 * iHalf);
+	AssertTrue(cRasteriser.GetLights()->AddPoint(&sLightAt, &sShade, RLD_Linear, iHalf, 8 * iHalf));
+	cCamera.Init();
+	cCamera.Fit(200, 150);
+
+	sInstance.Init(&pMesh);
+	sInstance.asAxes[0].Init(1 << RASTER_AXIS_BITS, 0, 0);
+	sInstance.asAxes[1].Init(0, 1 << RASTER_AXIS_BITS, 0);
+	sInstance.asAxes[2].Init(0, 0, 1 << RASTER_AXIS_BITS);
+	sInstance.OnlyTurns();
+	sInstance.sOffset.Init(0, 0, 0);
+
+	uiRandom = 4321;
+	for (iPass = 0; iPass < 3; iPass++)
+	{
+		if (iPass == 1)
+		{
+			pTexture = OMalloc<CRasterTexture>(16, 16, (uint64)1);
+			for (i = 0; i < 256; i++)
+			{
+				uiRandom = uiRandom * 1103515245 + 12345;
+				pTexture->GetTexels()[i] = 0xFF000000 | (uiRandom >> 8);
+			}
+			pMesh->AddTexture(pTexture);
+			pMesh->AddRun(&pMesh->masOpaqueRuns, 0, 0);
+			pMesh->AddRun(&pMesh->masOpaqueRuns, 1, 0);
+		}
+		else if (iPass == 2)
+		{
+			pBump = OMalloc<CRasterTexture>(8, 8, (uint64)2);
+			for (i = 0; i < 64; i++)
+			{
+				uiRandom = uiRandom * 1103515245 + 12345;
+				pBump->GetTexels()[i] = 0xFF000000 | (uiRandom >> 8);
+			}
+			pMesh->AddTexture(pBump);
+			pMesh->masOpaqueRuns.ReInit();
+			pMesh->AddRun(&pMesh->masOpaqueRuns, 0, 0, 1);
+			pMesh->AddRun(&pMesh->masOpaqueRuns, 1, 0, 1);
+		}
+
+		cRasteriser.SetJobs(NULL);
+		cWithout.Clear(TEST_BLACK);
+		cRasteriser.Draw(&sInstance, 1, &cCamera, &cWithout);
+		AssertTrue(CountPixels(&cWithout, TEST_BLACK) < (200 * 150) * 3 / 4);
+
+		cJobs.Init();
+		cRasteriser.SetJobs(&cJobs);
+		cWith.Clear(TEST_BLACK);
+		cRasteriser.Draw(&sInstance, 1, &cCamera, &cWith);
+		bSame = memcmp(puiWithout, puiWith, 200 * 150 * sizeof(uint32)) == 0;
+		AssertTrue(bSame);
+		bSame = memcmp(cWithout.mpiDepths, cWith.mpiDepths, 200 * 150 * sizeof(int32)) == 0;
+		AssertTrue(bSame);
+	}
+
+	cRasteriser.Kill();
+	cWith.Kill();
+	cWithout.Kill();
+	free(puiWith);
+	free(puiWithout);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pMade's pixels and depths are what pRaster's instance draws, with pMade
 // drawn where it is.
 //
@@ -1624,6 +1748,7 @@ void TestRasteriser(void)
 	TestRasteriserInstances();
 	TestRasteriserInstancesTransparent();
 	TestRasteriserJobs();
+	TestRasteriserNearCut();
 	TestRasteriserInstanceTurns();
 	TestRasteriserMirroredAndScaled();
 	TestRasteriserTurnedAway();
