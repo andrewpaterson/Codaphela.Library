@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_UNIT_DATA_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/HashMapString.h"
 
 
 typedef CArrayTemplate<CChars>	CArrayCPPStrings;
@@ -46,8 +47,9 @@ typedef CArrayTemplate<SCPPUnitRoutine>	CArrayCPPUnitRoutines;
 //What a unit has other than its code, as the assembly it is written in: each global in a section of its own
 //(data.label, or bss.label for one that starts as zeros), the entries of the init and fini tables for the globals
 //that are constructed and destroyed, whatever else the unit puts with them (vtables and type infos, through
-//GetText), and the string literals, which are kept apart until the unit is finished (AppendStrings).  It needs
-//nothing of the unit.
+//GetText), and the string literals, which are kept apart until the unit is finished (AppendStrings), one copy of
+//each: C++ leaves it unspecified whether string literals are distinct objects ([lex.string]), and MSVC and GCC merge
+//them too.  It needs nothing of the unit.
 //An exit list node's alignment; its size is two pointers' (CCPPGlobals::ExitNodeBytes): the next node and the routine
 //that destroys its object.
 #define CPP65_EXIT_NODE_ALIGNMENT	4
@@ -58,6 +60,7 @@ class CCPPUnitData
 protected:
 	CChars				mszData;
 	CArrayCPPStrings	maszStrings;
+	CHashMapString<int32>	mmStrings;		//Each of maszStrings to its number, so a string is written once (no limit to a key's length).
 	int					miStartUps;		//R_Initialise and R_Finalise routines written.
 	bool				mbDataBss;		//The last BeginData was bss: the global's start up routines associate with bss.label.
 
@@ -77,7 +80,10 @@ public:
 	CChars*		GetText(void);
 
 	int			AddString(char* szBytes, size uiLength);
+	int			AppendString(char* szBytes, size uiLength);
+	int			FindString(CChars* pszText);
 	size		NumStrings(void) const;
+	static void	StringText(char* szBytes, size uiLength, CChars* pszDest);
 	void		AppendStrings(CChars* pszDest);
 
 	static void	AppendSection(CChars* psz, const char* szKind, CChars* pszName, const char* szOptions);

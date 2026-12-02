@@ -1313,6 +1313,63 @@ void TestCPP816SharedTables(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A unit writes each string literal once: the same bytes twice in a function,
+// in two functions and in a global's initialiser are one string at one
+// address, however long.  Bytes that differ only after a zero are another
+// string.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP816MergedStrings(void)
+{
+	static const char*	aszNone[] = { NULL };
+	CChars				szSource;
+	CChars				szLong;
+	CChars				szLongBytes;
+	CChars				szListing;
+	int					i;
+
+	//1200 bytes: written as .byte operands it is longer than a map's longest key (MAX_KEY_SIZE).
+	szLong.Init();
+	szLongBytes.Init(".byte ");
+	for (i = 0; i < 1200; i++)
+	{
+		szLong.Append('x');
+		szLongBytes.Append("120, ");
+	}
+	szLongBytes.Append("0\n");
+
+	szSource.Init();
+	szSource.Append("const char* gszMerged = \"merged\";\n");
+	szSource.Append("volatile int gi = 1;\n");
+	szSource.Append("const char* A(void) { return gi ? \"merged\" : \"other\"; }\n");
+	szSource.Append("const char* B(void) { return \"merged\"; }\n");
+	szSource.Append("const char* C(void) { return \"a\\0b\"; }\n");
+	szSource.Append("const char* D(void) { return \"a\"; }\n");
+	szSource.Append("const char* E(void) { return \"")->Append(&szLong)->Append("\"; }\n");
+	szSource.Append("int main(void)\n");
+	szSource.Append("{\n");
+	szSource.Append("\tconst char* sz = \"merged\"; int w = 0;\n");
+	szSource.Append("\tif ((A() != sz) || (B() != sz) || (gszMerged != sz)) { w |= 1; }\n");
+	szSource.Append("\tif (C() == D()) { w |= 2; }\n");
+	szSource.Append("\tif ((C()[2] != 'b') || (D()[1] != 0)) { w |= 4; }\n");
+	szSource.Append("\tif (E() != \"")->Append(&szLong)->Append("\") { w |= 8; }\n");
+	szSource.Append("\treturn w;\n");
+	szSource.Append("}\n");
+
+	AssertInt(0, TestCPP816RunListed(szSource.Text(), aszNone, &szListing, NULL, 0, true));
+	AssertInt(1, (int)szListing.Occurrences(".byte 109, 101, 114, 103, 101, 100, 0\n"));
+	AssertInt(1, (int)szListing.Occurrences(".byte 97, 0, 98, 0\n"));
+	AssertInt(1, (int)szListing.Occurrences(".byte 97, 0\n"));
+	AssertInt(1, (int)szListing.Occurrences(szLongBytes.Text()));
+	szListing.Kill();
+	szSource.Kill();
+	szLongBytes.Kill();
+	szLong.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A constant is worked out in its own type even while the type of another is
 // being found: A<65535u + 1> is A<0> with a 16 bit int, whose T is long long,
 // so the sum around it doesn't wrap.
@@ -7018,6 +7075,7 @@ void TestCPP816(void)
 	TEST_PART(TestCPP816ExtendedIdentifiers());
 	TEST_PART(TestCPP816NestedConstants());
 	TEST_PART(TestCPP816SharedTables());
+	TEST_PART(TestCPP816MergedStrings());
 	TEST_PART(TestCPP816Statements());
 	TEST_PART(TestCPP816NarrowSubscripts());
 	TEST_PART(TestCPP816GuardedIndices());

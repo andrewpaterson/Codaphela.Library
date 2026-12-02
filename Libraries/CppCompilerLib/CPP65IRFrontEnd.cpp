@@ -108,6 +108,7 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	maszNotImported.Init();
 	mauiStringBytes.Init();
 	mauiStringLengths.Init();
+	mmFunctionStrings.Init();
 	muiFirstString = 0;
 	mbUnsupported = false;
 	mbFloatReported = false;
@@ -139,6 +140,7 @@ void CCPP65IRFrontEnd::Kill(void)
 	size				uj;
 	SCPP65IRWritten*	psWritten;
 
+	mmFunctionStrings.Kill();
 	mauiStringLengths.Kill();
 	mauiStringBytes.Kill();
 	maszNotImported.Kill();
@@ -457,6 +459,7 @@ void CCPP65IRFrontEnd::BeginWriting(CCPPFunction* pcFunction, const char* szLabe
 	mpcExit = NULL;
 	mauiStringBytes.ReInit();
 	mauiStringLengths.ReInit();
+	mmFunctionStrings.ReInit();
 	muiFirstString = mpcUnit->GetData()->NumStrings();
 	mcAddresses.Init();
 	mcImplicitValues.Init();
@@ -652,7 +655,7 @@ bool CCPP65IRFrontEnd::FinishWriting(bool bResult, const char* szLabel)
 			for (ui = 0; ui < mauiStringLengths.NumElements(); ui++)
 			{
 				uiLength = *mauiStringLengths.Get(ui);
-				mpcUnit->GetData()->AddString((char*)mauiStringBytes.GetData() + uiStart, uiLength);
+				mpcUnit->GetData()->AppendString((char*)mauiStringBytes.GetData() + uiStart, uiLength);
 				uiStart += uiLength;
 			}
 		}

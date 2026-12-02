@@ -29,6 +29,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/ArrayUint8.h"
+#include "BaseLib/HashMapString.h"
 #include "BaseLib/ArrayInt32.h"
 #include "IRModule.h"
 #include "IRBackend.h"
@@ -290,6 +291,7 @@ protected:
 	CArrayUint8				mauiStringBytes;	//String literals, given to the generator if the function is written.
 	CArrayTemplate<size>	mauiStringLengths;
 	size					muiFirstString;		//The generator's number for the first of them.
+	CHashMapString<int32>	mmFunctionStrings;	//Each of them (as CCPPUnitData::StringText writes it) to its place in mauiStringLengths: each once.
 	bool					mbUnsupported;		//Something the front end can't write yet: the function is an error.
 	bool					mbConstants;		//It writes the IR of constant expressions (CCPPConstants): no code is generated and the unit is told nothing.
 	CIRFunction*			mpcConstant;		//The last function FinishConstant kept.

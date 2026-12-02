@@ -29,6 +29,7 @@ void CCPPUnitData::Init(void)
 {
 	mszData.Init();
 	maszStrings.Init();
+	mmStrings.Init();
 	miStartUps = 0;
 	mbDataBss = false;
 }
@@ -47,6 +48,7 @@ void CCPPUnitData::Kill(void)
 		maszStrings.Get(i)->Kill();
 	}
 	maszStrings.Kill();
+	mmStrings.Kill();
 	mszData.Kill();
 }
 
@@ -335,23 +337,85 @@ void CCPPUnitData::AppendStrings(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Adds uiLength bytes and a zero as string data, labelled Str and the number returned.
+// uiLength bytes and a zero as string data, labelled Str and the number
+// returned: the number the unit has already given the same bytes, if it
+// has, else a new one.
 //
 //////////////////////////////////////////////////////////////////////////
 int CCPPUnitData::AddString(char* szBytes, size uiLength)
 {
+	CChars	szText;
+	int		iString;
+
+	szText.Init();
+	StringText(szBytes, uiLength, &szText);
+	iString = FindString(&szText);
+	szText.Kill();
+	if (iString >= 0)
+	{
+		return iString;
+	}
+	return AppendString(szBytes, uiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiLength bytes and a zero as string data under the next number, whether
+// or not the unit has them already: for the IR front end, which numbers a
+// function's strings before it gives them (it looks for those the unit has
+// with FindString first, so it gives only new ones).  The first number the
+// bytes were given stays the one FindString finds.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPUnitData::AppendString(char* szBytes, size uiLength)
+{
 	CChars*	pszBytes;
-	size	i;
+	int32	iString;
 
 	pszBytes = maszStrings.Add();
 	pszBytes->Init();
+	StringText(szBytes, uiLength, pszBytes);
+	iString = (int32)maszStrings.NumElements() - 1;
+	if (FindString(pszBytes) < 0)
+	{
+		mmStrings.Put(pszBytes->Text(), &iString);
+	}
+	return iString;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The number of the string whose bytes are pszText (as StringText writes
+// them), or -1 if the unit has none.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPUnitData::FindString(CChars* pszText)
+{
+	int32*	piString;
+
+	piString = mmStrings.Get(pszText->Text(), pszText->Length());
+	return piString ? *piString : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A string's bytes and its zero as a .byte directive's operands, which is
+// also how the unit tells strings apart: "72, 105, 0".
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitData::StringText(char* szBytes, size uiLength, CChars* pszDest)
+{
+	size	i;
+
 	for (i = 0; i < uiLength; i++)
 	{
-		pszBytes->Append((int)(uint8)szBytes[i]);
-		pszBytes->Append(", ");
+		pszDest->Append((int)(uint8)szBytes[i]);
+		pszDest->Append(", ");
 	}
-	pszBytes->Append('0');
-	return (int)maszStrings.NumElements() - 1;
+	pszDest->Append('0');
 }
 
 

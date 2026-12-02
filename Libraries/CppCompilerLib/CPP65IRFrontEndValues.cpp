@@ -952,13 +952,18 @@ bool CCPP65IRFrontEnd::MemberPointerPlace(CCPPSyntaxBinaryExpression* pcBinary, 
 //////////////////////////////////////////////////////////////////////////
 //
 // A string's address: its bytes become the generator's string data (with a
-// zero after them) if the function is written.
+// zero after them) if the function is written.  Bytes the unit has already
+// (from a function written before) or this function has already are the
+// same string: each is written once (CCPPUnitData).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::StringData(char* pcBytes, size uiLength, SCPP65IRValue* psValue)
 {
 	CChars		szLabel;
+	CChars		szText;
 	CIRGlobal*	pcGlobal;
+	int32		iString;
+	int32*		piString;
 
 	if (mbConstants)
 	{
@@ -975,14 +980,32 @@ void CCPP65IRFrontEnd::StringData(char* pcBytes, size uiLength, SCPP65IRValue* p
 		return;
 	}
 
-	if (uiLength > 0)
+	szText.Init();
+	CCPPUnitData::StringText(pcBytes, uiLength, &szText);
+	iString = mpcUnit->GetData()->FindString(&szText);
+	if (iString < 0)
 	{
-		mauiStringBytes.InsertBlockAfterEnd((uint8*)pcBytes, uiLength);
+		piString = mmFunctionStrings.Get(szText.Text(), szText.Length());
+		if (piString)
+		{
+			iString = *piString;
+		}
+		else
+		{
+			iString = (int32)mauiStringLengths.NumElements();
+			mmFunctionStrings.Put(szText.Text(), &iString);
+			if (uiLength > 0)
+			{
+				mauiStringBytes.InsertBlockAfterEnd((uint8*)pcBytes, uiLength);
+			}
+			mauiStringLengths.Add(&uiLength);
+		}
+		iString += (int32)muiFirstString;
 	}
-	mauiStringLengths.Add(&uiLength);
+	szText.Kill();
 
 	szLabel.Init("Str");
-	szLabel.Append((int)(muiFirstString + mauiStringLengths.NumElements() - 1));
+	szLabel.Append(iString);
 	psValue->sValue = mcModule.Symbol(szLabel.Text());
 	mcModule.SetLocal(psValue->sValue.Index());
 	psValue->psType = mpcTypes->Pointer(&mpcTypes->msChar);
