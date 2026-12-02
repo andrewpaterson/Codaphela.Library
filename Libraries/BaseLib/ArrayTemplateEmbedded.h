@@ -536,6 +536,11 @@ M* CArrayTemplateEmbedded<M, I>::InsertAt(size iIndex)
 	if (IsEmbedded())
 	{
 		iOldUsedElements = miUsedElements;
+		if (iIndex > iOldUsedElements)
+		{
+			return NULL;
+		}
+
 		if (miUsedElements + 1 > I)
 		{
 			BecomeArray(iOldUsedElements + 1);
@@ -572,7 +577,10 @@ M* CArrayTemplateEmbedded<M, I>::InsertAt(M* pvData, size iIndex)
 	M*	pvAdded;
 
 	pvAdded = InsertAt(iIndex);
-	memcpy(pvAdded, pvData, sizeof(M));
+	if (pvAdded)
+	{
+		memcpy(pvAdded, pvData, sizeof(M));
+	}
 	return pvAdded;
 }
 
