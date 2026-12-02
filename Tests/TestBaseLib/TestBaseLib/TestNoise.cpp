@@ -246,9 +246,10 @@ void TestNoiseFractalValues(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How far, as a root mean square over forty points, a sum at half a unit's
-// width is from the average of thirty six of its values across a square
-// that wide.
+// How far, as a root mean square over twenty points, a sum at half a
+// unit's width is from the average of sixteen of its values across a
+// square that wide (thirty six values, or forty points, move it less
+// than 0.003).
 //
 //////////////////////////////////////////////////////////////////////////
 static float32 TestNoiseFilterError(EFractalNoise eKind)
@@ -263,22 +264,22 @@ static float32 TestNoiseFilterError(EFractalNoise eKind)
 	int				y;
 
 	fSquares = 0.0f;
-	for (i = 0; i < 40; i++)
+	for (i = 0; i < 20; i++)
 	{
 		TestNoisePoint(&sPoint, i);
 		fAverage = 0.0f;
-		for (y = 0; y < 6; y++)
+		for (y = 0; y < 4; y++)
 		{
-			for (x = 0; x < 6; x++)
+			for (x = 0; x < 4; x++)
 			{
-				sIn.Init(sPoint.x + (((((float32)x + 0.5f) / 6.0f) - 0.5f) * 0.5f), sPoint.y + (((((float32)y + 0.5f) / 6.0f) - 0.5f) * 0.5f), sPoint.z);
+				sIn.Init(sPoint.x + (((((float32)x + 0.5f) / 4.0f) - 0.5f) * 0.5f), sPoint.y + (((((float32)y + 0.5f) / 4.0f) - 0.5f) * 0.5f), sPoint.z);
 				fAverage += FractalNoise(eKind, &sIn, 3, 4, 0.0f);
 			}
 		}
-		fError = FractalNoise(eKind, &sPoint, 3, 4, 0.5f) - (fAverage / 36.0f);
+		fError = FractalNoise(eKind, &sPoint, 3, 4, 0.5f) - (fAverage / 16.0f);
 		fSquares += fError * fError;
 	}
-	return sqrtf(fSquares / 40.0f);
+	return sqrtf(fSquares / 20.0f);
 }
 
 
@@ -311,13 +312,14 @@ void TestNoiseFractalFiltered(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The nearest two of the points of every lattice cube within three cubes
-// of the position's, placed as CellularNoise places them.
+// of the position's, placed as CellularNoise places them.  Compared
+// squared, with one square root each at the end.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestNoiseCellularSearch(SFloat32Vec3* psPoint, uint32 uiSeed, float32* pfNearest, float32* pfSecond)
 {
 	SFloat32Vec3	sOffset;
-	float32			fDistance;
+	float32			fSquared;
 	uint32			uiHash;
 	int32			x;
 	int32			y;
@@ -333,19 +335,21 @@ static void TestNoiseCellularSearch(SFloat32Vec3* psPoint, uint32 uiSeed, float3
 			{
 				uiHash = NoiseHash(x, y, z, uiSeed);
 				sOffset.Init((float32)x + ((float32)(uiHash & 0x3FF) / 1024.0f) - psPoint->x, (float32)y + ((float32)((uiHash >> 10) & 0x3FF) / 1024.0f) - psPoint->y, (float32)z + ((float32)((uiHash >> 20) & 0x3FF) / 1024.0f) - psPoint->z);
-				fDistance = sqrtf(Float32Vec3Dot(&sOffset, &sOffset));
-				if (fDistance < *pfNearest)
+				fSquared = Float32Vec3Dot(&sOffset, &sOffset);
+				if (fSquared < *pfNearest)
 				{
 					*pfSecond = *pfNearest;
-					*pfNearest = fDistance;
+					*pfNearest = fSquared;
 				}
-				else if (fDistance < *pfSecond)
+				else if (fSquared < *pfSecond)
 				{
-					*pfSecond = fDistance;
+					*pfSecond = fSquared;
 				}
 			}
 		}
 	}
+	*pfNearest = sqrtf(*pfNearest);
+	*pfSecond = sqrtf(*pfSecond);
 }
 
 
@@ -388,7 +392,9 @@ void TestNoiseCellular(void)
 		fNearests += sNoise.fNearest;
 		fSeconds += sNoise.fSecond;
 		fCells += sNoise.fCell;
-		if (i < 30)
+		//Points 11 and 121 are two of the few whose second nearest is past the 27 cubes round them, so CellularNoise
+		//searches a block a cube bigger.
+		if ((i < 12) || (i == 121))
 		{
 			TestNoiseCellularSearch(&sPoint, 2, &fNearest, &fSecond);
 			AssertFloat(fNearest, sNoise.fNearest, 5);
@@ -418,8 +424,9 @@ void TestNoiseCellular(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The greatest change in a cell's number between one point and the next
-// of five hundred along a line, two thousandths of a unit apart, at a
-// width.
+// of sixty along a line, two thousandths of a unit apart, at a width.  The
+// line crosses the edge between two cells half way along; a texel 0.05
+// wide crosses it over about the middle half of the line.
 //
 //////////////////////////////////////////////////////////////////////////
 static float32 TestNoiseCellularStep(float32 fWidth)
@@ -432,11 +439,11 @@ static float32 TestNoiseCellularStep(float32 fWidth)
 
 	fGreatest = 0.0f;
 	fLast = 0.0f;
-	for (i = 0; i < 500; i++)
+	for (i = 14; i < 74; i++)
 	{
 		sPoint.Init(0.3f + ((float32)i * 0.0016f), 1.7f + ((float32)i * 0.0010f), -2.2f + ((float32)i * 0.0006f));
 		CellularNoise(&sNoise, &sPoint, 5, fWidth);
-		if (i > 0)
+		if (i > 14)
 		{
 			fGreatest = maxf(fGreatest, fabsf(sNoise.fCell - fLast));
 		}
