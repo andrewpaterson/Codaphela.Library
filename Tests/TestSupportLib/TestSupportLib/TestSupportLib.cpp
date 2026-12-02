@@ -115,7 +115,9 @@ int __cdecl main(void)
 	cFileUtil.MakeDir("Output");
 	
 	TestImage();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 24.6G on the 65C64; passes given longer.
 	TestImageOpacity();
+#endif
 	TestImageColour();
 	TestImageReader();
 	TestImageWriter();
@@ -124,7 +126,9 @@ int __cdecl main(void)
 	TestImagePNG();
 	TestObjectConverterImage();
 	TestCompressionRLE();
+#ifndef NO_65X	//The BC7 encoder and decoder are only needed on the host (SupportLib's unwrapping.md, decision 13).
 	TestBC7();
+#endif
 	TestImageGreyToRGB();
 	TestImageRGBToGrey();
 	TestImageDivider();
@@ -134,9 +138,13 @@ int __cdecl main(void)
 	TestRectangleBestPacker();
 	TestRectanglePow2Packer();
 	TestRectangleLinePacker();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 18.6G cycles; passes given longer.
 	TestRectangleBestPackerWithRotation();
+#endif
 	TestImageModifierStack();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 24.0G on the 65C64; passes given longer.
 	TestImageResampler();
+#endif
 	TestImageModifierDrawBox();
 	TestColourBlend();
 	TestColourHSV();
@@ -144,16 +152,22 @@ int __cdecl main(void)
 	TestVectorPath();
 	TestImageRecolour();
 	TestImageSwizzle();
+#ifndef NO_65X	//Its 18MB combined image doesn't fit in the 48MB heap: SavePNG can't allocate to write it.
 	TestImageCombiner();
+#endif
 	TestImageToR3G3B2A();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 17.3G cycles; passes given longer.
 	TestImageSFTWriter();
+#endif
 	TestImageSFTQuantise();
 	TestImageCelsFile();
 	TestMaps();
 	TestMapViewport();
 	TestTileMapGenerator();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 16.6G and 5.1G on the 65C64; they pass given longer.
 	TestFont();
 	TestTrueTypeFont();
+#endif
 	TestFontFamily();
 	TestTextMarkupParser();
 	TestGeometryMap();
@@ -164,7 +178,9 @@ int __cdecl main(void)
 	TestMeshFaceReturn();
 	TestMeshPolygons();
 	TestMeshEdit();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: under 20G on the 65C64; passes given longer.
 	TestMeshShapes();
+#endif
 	TestQuickHull();
 	TestShape();
 	TestRevolvedShape();
@@ -176,7 +192,9 @@ int __cdecl main(void)
 	TestMeshUnwrap();
 	TestMeshUnwrapFlattening();
 	TestMeshBake();
+#ifndef NO_65X	//Its pages are baked and encoded as BC7 (SupportLib's unwrapping.md), on the host.
 	TestVirtualTexture();
+#endif
 	TestMeshConnectivity();
 	TestMeshModifierStack();
 	TestMeshSourceModifier();
@@ -187,7 +205,9 @@ int __cdecl main(void)
 	TestMeshWeldCorners();
 	TestMeshEdgeCollapse();
 	TestMeshMergeNormals();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 35.2G on the 65C64; passes given longer.
 	TestNormalGeneration();
+#endif
 	TestMeshOBJReader();
 	TestMeshOBJWriter();
 	TestMeshVRMLReader();
@@ -196,13 +216,19 @@ int __cdecl main(void)
 	TestScene();
 	TestConnectionAnimation();
 	TestSkeleton();
+#ifndef NO_816	//Their images are 33MB, more than the W65C816's 16MB.
 	TestSceneGoober();
 	TestSceneGooberResave();
+#endif
 	TestSound();
 	TestSoundWAV();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 16.8G on the 65C64; passes given longer.
 	TestSoundResampler();
+#endif
 	TestSoundCel();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 9.8G on the 65C64; passes given longer.
 	TestModPlayer();
+#endif
 
 	cFileUtil.RemoveDir("Output");
 

@@ -95,11 +95,15 @@ int __cdecl main(void)
 	TestIndexedObjects();
 	TestUnknowns();
 	TestArrayUnknown();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816 (3.4G on the 65C64).
 	TestSetUnknown();
+#endif
 	TestArrayType();
 	TestSetType();
 	TestMapStringUnknown();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816; passes given longer.
 	TestMapUnknownUnknown();
+#endif
 	TestIndexUnknown();
 	TestMemberCalls();
 	TestActionEvent();
@@ -141,10 +145,14 @@ int __cdecl main(void)
 	TestObjectsEvictVsKill();
 	TestUsage();
 	TestArrayCommonObject();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 20.0G and 12.7G on the 65C64; they pass given longer.
 	TestArrayObject();
 	TestSetObject();
+#endif
 	TestIndexObject();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 9.7G on the 65C64; passes given longer.
 	TestMapObject();
+#endif
 	TestKill();
 	TestWeakPointer();
 	TestEmbedded();
@@ -154,8 +162,10 @@ int __cdecl main(void)
 	TestObjectFree();
 	TestObjectFreeOrdering();
 	TestFreeObjects();
+#ifndef NO_65X	//Times the host's object system (how long from the environment); threads.
 	TestObjectsSpeed();
 	TestObjectsThreads();
+#endif
 	TestOrderer();
 	TestTextDiff();
 	TestExternalChannels();
@@ -163,7 +173,9 @@ int __cdecl main(void)
 	TestChannels();
 	TestChannelsAccessor();
 	TestSingleChannelAccessor();
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 5.1G on the 65C64; passes given longer.
 	TestCompressionZLib();
+#endif
 
 	NumberKill();
 

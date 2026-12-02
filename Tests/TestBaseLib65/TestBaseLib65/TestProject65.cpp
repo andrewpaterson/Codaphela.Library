@@ -89,27 +89,32 @@ static const char* gaszTestProjectW65C816Libc65[] = { "stdlibW65C816.asm", NULL 
 static const char* gaszTestProject65NotCopied[] = { "Output", "Debug", "Release", "x64", "Win32", "Log.txt", NULL };	//What the test project's own runs and builds write, while a program here may be copying it.
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestProject65IsExcluded(STestProject65* psProject, const char* szTest)
-{
-	size	i;
+//The guards a test project's main leaves a test out with (TestLib/Assert.h): its call is between #ifndef <guard> and
+//#endif.
+#define TEST_PROJECT65_GUARD_65X		"NO_65X"		//On both processors.
+#define TEST_PROJECT65_GUARD_816		"NO_816"		//On the W65C816.
+#define TEST_PROJECT65_GUARD_65C64		"NO_65C64"		//On the 65C64.
 
-	for (i = 0; psProject->aszExcluded[i]; i++)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a test whose call is inside szGuard's #ifndef (or "" for none)
+// is left out on the processor being tested.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestProject65IsExcluded(const char* szGuard)
+{
+	if (StringCompare(szGuard, TEST_PROJECT65_GUARD_65X) == 0)
 	{
-		if (StringCompare(psProject->aszExcluded[i], szTest) == 0)
-		{
-			return true;
-		}
+		return true;
 	}
-	for (i = 0; (geTestProject65Target == CPPT_W65C816) && psProject->aszExcludedW65C816 && psProject->aszExcludedW65C816[i]; i++)
+	if (StringCompare(szGuard, TEST_PROJECT65_GUARD_816) == 0)
 	{
-		if (StringCompare(psProject->aszExcludedW65C816[i], szTest) == 0)
-		{
-			return true;
-		}
+		return geTestProject65Target == CPPT_W65C816;
+	}
+	if (StringCompare(szGuard, TEST_PROJECT65_GUARD_65C64) == 0)
+	{
+		return geTestProject65Target == CPPT_65C64;
 	}
 	return false;
 }
@@ -183,28 +188,99 @@ static bool TestProject65MainStart(const char* szLine)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each test the main calls, in order (once each).
+// Whether szLine (in main) is a preprocessor directive: a guard's #ifndef
+// (pszGuard gets the guard, NO_65X, NO_816 or NO_65C64), its #endif
+// (pszGuard gets ""), or another.  pszGuard is left empty but for a guard.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestProject65ListTests(CArrayChars* paszLines, CArrayChars* paszTests)
+static bool TestProject65Directive(const char* szLine, CChars* pszGuard, bool* pbGuard)
+{
+	CChars		szStripped;
+	CChars		szName;
+	const char*	szComment;
+
+	*pbGuard = false;
+	pszGuard->Init();
+	szComment = strstr(szLine, "//");
+	szStripped.Init();
+	szStripped.Append(szLine, szComment ? (size)(szComment - szLine) : strlen(szLine));
+	szStripped.StripWhitespace();
+	if (!szStripped.StartsWith("#"))
+	{
+		szStripped.Kill();
+		return false;
+	}
+	if (szStripped.Equals("#endif"))
+	{
+		*pbGuard = true;
+	}
+	else if (szStripped.StartsWith("#ifndef "))
+	{
+		szName.Init(szStripped.Text() + 8);
+		szName.StripWhitespace();
+		if (szName.Equals(TEST_PROJECT65_GUARD_65X) || szName.Equals(TEST_PROJECT65_GUARD_816) || szName.Equals(TEST_PROJECT65_GUARD_65C64))
+		{
+			pszGuard->Append(szName);
+			*pbGuard = true;
+		}
+		szName.Kill();
+	}
+	szStripped.Kill();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each test the main calls, in order (once each), and the guard its first
+// call is inside ("" for none) in paszGuards.  False, with the line
+// printed, if main has a directive that isn't a guard's #ifndef or
+// #endif, or a guard inside another.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestProject65ListTests(CArrayChars* paszLines, CArrayChars* paszTests, CArrayChars* paszGuards)
 {
 	CChars	szName;
+	CChars	szGuard;
+	CChars	szDirective;
 	size	i;
 	bool	bMain;
+	bool	bGuard;
+	bool	bResult;
 
 	bMain = false;
+	bResult = true;
+	szGuard.Init();
 	for (i = 0; i < paszLines->NumElements(); i++)
 	{
 		bMain |= TestProject65MainStart(paszLines->GetText(i));
-		if (bMain && TestProject65TestCall(paszLines->GetText(i), &szName))
+		if (!bMain)
+		{
+			continue;
+		}
+		if (TestProject65Directive(paszLines->GetText(i), &szDirective, &bGuard))
+		{
+			if (!bGuard || (szDirective.Empty() == szGuard.Empty()))
+			{
+				printf("Only a guard's #ifndef (NO_65X, NO_816 or NO_65C64) and #endif, not nested, may be in main: %s\n", paszLines->GetText(i));
+				bResult = false;
+			}
+			szGuard.Kill();
+			szGuard.Init(szDirective);
+			szDirective.Kill();
+		}
+		else if (TestProject65TestCall(paszLines->GetText(i), &szName))
 		{
 			if (!paszTests->Contains(szName.Text()))
 			{
 				paszTests->Add(szName.Text());
+				paszGuards->Add(szGuard.Text());
 			}
 			szName.Kill();
 		}
 	}
+	szGuard.Kill();
+	return bResult;
 }
 
 
@@ -216,10 +292,12 @@ static void TestProject65ListTests(CArrayChars* paszLines, CArrayChars* paszTest
 static void TestProject65SingleTestMain(CArrayChars* paszLines, const char* szTest, CChars* pszDest)
 {
 	CChars	szName;
+	CChars	szGuard;
 	char*	szLine;
 	size	i;
 	bool	bMain;
 	bool	bDone;
+	bool	bGuard;
 
 	bMain = false;
 	bDone = false;
@@ -236,6 +314,13 @@ static void TestProject65SingleTestMain(CArrayChars* paszLines, const char* szTe
 				bDone = true;
 			}
 			szName.Kill();
+		}
+		else if (bMain && TestProject65Directive(szLine, &szGuard, &bGuard))
+		{
+			//A guard's line goes, so the test left in runs even where its guard would leave it out
+			//(TEST_PROJECT65_ONLY); an empty line keeps the lines' numbers.
+			szGuard.Kill();
+			pszDest->AppendNewLine();
 		}
 		else
 		{
@@ -892,6 +977,7 @@ void TestProject65RunTests(STestProject65* psProject)
 	CTextFile		cFile;
 	CArrayChars		aszLines;
 	CArrayChars		aszTests;
+	CArrayChars		aszGuards;
 	CChars			szText;
 	CChars			szMain;
 	CChars			szMainFile;
@@ -1048,7 +1134,8 @@ void TestProject65RunTests(STestProject65* psProject)
 	szText.Kill();
 	cFile.Kill();
 	aszTests.Init();
-	TestProject65ListTests(&aszLines, &aszTests);
+	aszGuards.Init();
+	AssertTrue(TestProject65ListTests(&aszLines, &aszTests, &aszGuards));
 	AssertTrue(aszTests.NumElements() >= psProject->uiMinPrograms);
 
 	//LinkWith's name is the main's file's name.
@@ -1062,7 +1149,7 @@ void TestProject65RunTests(STestProject65* psProject)
 	uiNumPrograms = 0;
 	for (i = 0; i < aszTests.NumElements(); i++)
 	{
-		if (!getenv("TEST_PROJECT65_ONLY") && TestProject65IsExcluded(psProject, aszTests.GetText(i)))
+		if (!getenv("TEST_PROJECT65_ONLY") && TestProject65IsExcluded(aszGuards.GetText(i)))
 		{
 			continue;
 		}
@@ -1195,6 +1282,7 @@ void TestProject65RunTests(STestProject65* psProject)
 	cMeasure.Kill();
 	cFrameProfile.Kill();
 	szMainFile.Kill();
+	aszGuards.Kill();
 	aszTests.Kill();
 	aszLines.Kill();
 	cBuilder.Kill();

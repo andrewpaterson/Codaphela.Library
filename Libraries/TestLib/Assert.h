@@ -27,6 +27,21 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "AssertStringHelper.h"
 
 
+//The processors a test project's main leaves a test out on: its call goes inside #ifndef NO_65X (on both 65
+//processors), NO_816 (the W65C816) or NO_65C64 (the 65C64) and #endif, with the reason as a comment.  Defined only when
+//compiling for those processors, so native builds run every test.  The 65 suites' harness reads the guards
+//(TestBaseLib65's TestProject65.cpp), and a test program built whole for the HCP65 has the calls left out by them.
+#if defined(__W65C816__) || defined(__65C64__)
+#define NO_65X
+#endif
+#ifdef __W65C816__
+#define NO_816
+#endif
+#ifdef __65C64__
+#define NO_65C64
+#endif
+
+
 bool PrivateAssertTristate(TRISTATE tExpected, TRISTATE tActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertBool(bool bExpected, bool bActual, char* szPrefix, size iLine, const char* szFile);
 bool PrivateAssertChar(char cExpected, char cActual, char* szPrefix, size iLine, const char* szFile);

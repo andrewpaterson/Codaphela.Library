@@ -245,7 +245,9 @@ int __cdecl main(void)
 	TestLogToString();
 	TestLogger();
 	TestIntegerHelper();
+#ifndef NO_65X	//Hundreds of millions of instructions natively, far too many to simulate.
 	TestNumber();
+#endif
 	TestFloatHelper();
 	TestIntVec2();
 	TestInt16Vec2();
@@ -275,7 +277,9 @@ int __cdecl main(void)
 	TestFloat64Vec4();
 	TestMapBlock();
 	TestMapString();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816; passes given longer.
 	TestMapStringIntAndPointer();
+#endif
 	TestMapInt();
 	TestMapLong();
 	TestMapPtrPtr();
@@ -291,7 +295,9 @@ int __cdecl main(void)
 	TestListBlock();
 	TestListTemplate();
 	TestListCharsMinimal();
+#ifndef NO_816	//Allocates more than the W65C816's 16MB (24 bit addresses) holds.
 	TestListVariable();
+#endif
 	TestTreeTemplate();
 	TestConstructors();
 	TestConstructorCall();
@@ -300,8 +306,10 @@ int __cdecl main(void)
 	TestFreeListAllocator();
 	TestTrueMallocator();
 	TestBankMallocator();
+#ifndef NO_65X	//CThreadMallocator isn't built for the 65 (its malloc is a CTrueMallocator alone).
 	TestThreadMallocator();
 	TestThreadMallocatorSpeed();
+#endif
 	TestCharsHelper();
 	TestUTF8();
 	TestUTF16();
@@ -358,7 +366,9 @@ int __cdecl main(void)
 	TestMemoryCache();
 	TestMemoryQueue();
 	TestMemoryBlock();
+#ifndef NO_65X	//Expects a bigger block malloc'ed after free elsewhere; Libc65 joins the freed block to what follows.
 	TestTemporaryMemory();
+#endif
 	TestStackMemoryCompilation();
 	TestFileUtil();
 	TestTextFile();
@@ -394,7 +404,9 @@ int __cdecl main(void)
 	TestXMLWriter();
 	TestRecentFiles();
 	TestQuaternion();
+#ifndef NO_65X	//Hundreds of millions of instructions natively, far too many to simulate.
 	TestFloatPrinter();
+#endif
 	TestFunctionCaller();
 	TestLogFile();
 	TestDurableSet();
@@ -417,22 +429,34 @@ int __cdecl main(void)
 	TestIndexedData();
 	TestSequence();
 	TestNamedIndexes();
+#ifndef NO_65X	//Hundreds of millions of instructions natively, far too many to simulate.
 	TestNamedIndexedData();
+#endif
 	TestIndexTreeFileKeyDiagnosticCallback();
+#ifndef NO_65X	//TestIndexTreeAccess: billions of instructions natively.  TestCodabase: threads.
 	TestIndexTreeAccess();
 	TestCodabase();
+#endif
 	TestLayeredConnection();
+#ifndef NO_65X	//CNativeThread and CConditionVariable have no 65 versions (one thread).
 	TestWriteTransaction();
 	TestReadTransaction();
 	TestTransactionConcurrency();
+#endif
 	TestMemoryDrive();
 	TestFatCache();
+#ifndef NO_65X	//Billions of instructions natively, far too many to simulate.
 	TestFat32();
+#endif
 	TestFat16();
+#ifndef NO_65X	//Reads and writes an 8MB disk image file whole; private, run with TEST_PROJECT65_ONLY.
 	TestFatImageFile();
 	TestFatBench();
+#endif
+#ifndef NO_65X	//14G cycles on the 65C64, 44G on the W65C816; billions of instructions natively.
 	TestFat32Bugs();
 	TestFatStress();
+#endif
 
 	NumberKill();
 

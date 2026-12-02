@@ -30,8 +30,8 @@ The W65C816 ports did the same for the libraries: a 16 bit `int` and [`size`] fo
 ## The harness
 
 TestBaseLib65, TestStandardLib65 and TestSupportLib65 share one harness, [`TestBaseLib65/TestProject65.cpp`].  A
-suite is a table: the test project's name, its libraries in link order, the tests left out (on both processors, and
-on the W65C816 only) and the minimum programs and asserts each processor must run.
+suite is a table: the test project's name, its libraries in link order and the minimum programs and asserts each
+processor must run.  The tests a processor can't run are left out in the test project's own `main` (below).
 
 ### Compile once, link a program per test
 
@@ -39,7 +39,11 @@ The test project and its libraries are each added to one [`CCPP65Builder`] as a 
 used ([`CCPP65Builder::AddVisualStudioProject`]), with Libc65's units, the start up and the maths tables, and
 compiled once.  The harness then reads the test project's `main` file, takes each `Test...();` call inside `main`
 as a test, and links each as its own program: the same file with only that call left in `main`
-([`CCPP65Builder::LinkWith`]).
+([`CCPP65Builder::LinkWith`]).  A call inside `#ifndef NO_65X`, `NO_816` or `NO_65C64` ... `#endif` is left out on
+the processors the guard names ([`TestLib/Assert.h`] defines `NO_65X` for both, from the compiler's `__W65C816__`
+and `__65C64__`, so native builds see every call); any other directive inside `main` fails the suite.  The guards
+were TestBaseLib65Tests.cpp's lists until HCP65-IDE's TestBaseLibOnHCP65Plan.txt (T2, the user's choice, 2026-12-02):
+in `main` they also leave the calls out of the whole test project built as one HCP65 program.
 
 A program per test, rather than the whole test project as one program, because the whole TestBaseLib was 3.4MB on
 the 65C64 (2026-10-24) and doesn't fit below the stack.  It also means a test that crashes or runs out of
@@ -129,7 +133,7 @@ failed asserts and made no bad stores; otherwise the name and one of:
 The compile's errors are printed before its assert, and its warnings always: on the W65C816 the warnings were the
 list of 16 bit problems to fix.  After the programs, a suite asserts that it ran at least its minimum programs and
 asserts on that processor, so a test silently not run (it stopped linking, the `main` file changed shape) fails the
-suite.  `TEST_PROJECT65_ONLY` runs the tests it names, excluded or not, and skips the minimums.
+suite.  `TEST_PROJECT65_ONLY` runs the tests it names, guarded or not, and skips the minimums.
 
 ## The suites
 
@@ -140,10 +144,10 @@ suite.  `TEST_PROJECT65_ONLY` runs the tests it names, excluded or not, and skip
 | TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 86 | 51, 25,533 | 47, 17,051 |
 
 (Test calls counted 2026-11-26.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each
-suite's tests left out are in its own file ([`TestBaseLib65/TestBaseLib65Tests.cpp`],
-[`TestStandardLib65/TestStandardLib65Tests.cpp`], [`TestSupportLib65/TestSupportLib65Tests.cpp`]), each with its
-reason.  The counts are the 65C64's instructions or the W65C816's cycles each took when given longer, as the lists
-record them (Release).
+suite's tests left out are guarded in its test project's `main` ([`TestBaseLib/TestBaseLib.cpp`],
+[`TestStandardLib/TestStandardLib.cpp`], [`TestSupportLib/TestSupportLib.cpp`]), each guard with its reason as a
+comment: `NO_65X` for both processors, `NO_816` for the W65C816.  The counts are the 65C64's instructions or the
+W65C816's cycles each took when given longer (Release).
 
 ### TestBaseLib65
 
