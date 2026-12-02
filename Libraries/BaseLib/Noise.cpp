@@ -148,6 +148,28 @@ static float32 NoiseBlend(float32* pafCorners, float32 u, float32 v, float32 w)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A gradient (two of its axes 1 or -1, the third 0) dot an offset: the
+// two axes' offsets added, each negated where its axis is -1.  This is
+// what multiplying through gives, to the bit, without multiplying (a
+// float multiply is hundreds of cycles on the 65C64 and the W65C816).
+//
+//////////////////////////////////////////////////////////////////////////
+static float32 NoiseGradientDot(const int8* paiGradient, float32 fX, float32 fY, float32 fZ)
+{
+	if (paiGradient[2] == 0)
+	{
+		return ((paiGradient[0] > 0) ? fX : -fX) + ((paiGradient[1] > 0) ? fY : -fY);
+	}
+	if (paiGradient[1] == 0)
+	{
+		return ((paiGradient[0] > 0) ? fX : -fX) + ((paiGradient[2] > 0) ? fZ : -fZ);
+	}
+	return ((paiGradient[1] > 0) ? fY : -fY) + ((paiGradient[2] > 0) ? fZ : -fZ);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each corner of the point's lattice cube has a gradient; its value at
 // the point is the gradient dot the point's offset from it, and the noise
 // is the corners' values blended by the faded position in the cube.
@@ -155,15 +177,20 @@ static float32 NoiseBlend(float32* pafCorners, float32 u, float32 v, float32 w)
 // Its slope along x is the corners' gradients' x blended the same way,
 // and how the blend itself changes: the fade's slope times the blend at
 // the cube's far x face less that at its near one.  So with y and z.
+// That is nine blends more than the noise's one, so it's only worked out
+// when it's asked for.
 //
 //////////////////////////////////////////////////////////////////////////
 float32 GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psGradient)
 {
 	SFloat32Vec3	sFloor;
 	SFloat32Vec3	sIn;
-	const int8*		paiGradient;
+	const int8*		apaiGradients[8];
 	float32			afValues[8];
 	float32			aafGradients[3][8];
+	float32			afX[2];
+	float32			afY[2];
+	float32			afZ[2];
 	float32			u;
 	float32			v;
 	float32			w;
@@ -171,19 +198,25 @@ float32 GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psG
 	int32			y;
 	int32			z;
 	int32			i;
+	int32			iAxis;
 
 	sFloor.Init(floorf(psPosition->x), floorf(psPosition->y), floorf(psPosition->z));
 	sIn = *psPosition - sFloor;
 	x = (int32)sFloor.x;
 	y = (int32)sFloor.y;
 	z = (int32)sFloor.z;
+
+	//The point's offsets from the cube's near (0) and far (1) faces.
+	afX[0] = sIn.x;
+	afX[1] = sIn.x - 1.0f;
+	afY[0] = sIn.y;
+	afY[1] = sIn.y - 1.0f;
+	afZ[0] = sIn.z;
+	afZ[1] = sIn.z - 1.0f;
 	for (i = 0; i < 8; i++)
 	{
-		paiGradient = gaaiNoiseGradients[NoiseHash(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2), uiSeed) & 15];
-		aafGradients[0][i] = (float32)paiGradient[0];
-		aafGradients[1][i] = (float32)paiGradient[1];
-		aafGradients[2][i] = (float32)paiGradient[2];
-		afValues[i] = (aafGradients[0][i] * (sIn.x - (float32)(i & 1))) + (aafGradients[1][i] * (sIn.y - (float32)((i >> 1) & 1))) + (aafGradients[2][i] * (sIn.z - (float32)(i >> 2)));
+		apaiGradients[i] = gaaiNoiseGradients[NoiseHash(x + (i & 1), y + ((i >> 1) & 1), z + (i >> 2), uiSeed) & 15];
+		afValues[i] = NoiseGradientDot(apaiGradients[i], afX[i & 1], afY[(i >> 1) & 1], afZ[i >> 2]);
 	}
 
 	u = NoiseFade(sIn.x);
@@ -191,6 +224,13 @@ float32 GradientNoise(SFloat32Vec3* psPosition, uint32 uiSeed, SFloat32Vec3* psG
 	w = NoiseFade(sIn.z);
 	if (psGradient)
 	{
+		for (i = 0; i < 8; i++)
+		{
+			for (iAxis = 0; iAxis < 3; iAxis++)
+			{
+				aafGradients[iAxis][i] = (float32)apaiGradients[i][iAxis];
+			}
+		}
 		psGradient->x = NoiseBlend(aafGradients[0], u, v, w) + (NoiseFadeSlope(sIn.x) * (NoiseBlend(afValues, 1.0f, v, w) - NoiseBlend(afValues, 0.0f, v, w)));
 		psGradient->y = NoiseBlend(aafGradients[1], u, v, w) + (NoiseFadeSlope(sIn.y) * (NoiseBlend(afValues, u, 1.0f, w) - NoiseBlend(afValues, u, 0.0f, w)));
 		psGradient->z = NoiseBlend(aafGradients[2], u, v, w) + (NoiseFadeSlope(sIn.z) * (NoiseBlend(afValues, u, v, 1.0f) - NoiseBlend(afValues, u, v, 0.0f)));
@@ -282,8 +322,11 @@ float32 FractalNoise(EFractalNoise eKind, SFloat32Vec3* psPosition, uint32 uiSee
 		if (fKept > 0.0f)
 		{
 			sPosition.Init((psPosition->x * fFrequency) + (NOISE_OCTAVE_OFFSET_X * (float32)i), (psPosition->y * fFrequency) + (NOISE_OCTAVE_OFFSET_Y * (float32)i), (psPosition->z * fFrequency) + (NOISE_OCTAVE_OFFSET_Z * (float32)i));
-			fSum += fStrength * (fMean + (fKept * (FractalNoiseShape(eKind, GradientNoise(&sPosition, uiSeed + (uint32)i, &sOctaveGradient), &fSlope) - fMean)));
-			sGradient += sOctaveGradient * (fStrength * fKept * fSlope * fFrequency);
+			fSum += fStrength * (fMean + (fKept * (FractalNoiseShape(eKind, GradientNoise(&sPosition, uiSeed + (uint32)i, psGradient ? &sOctaveGradient : NULL), &fSlope) - fMean)));
+			if (psGradient)
+			{
+				sGradient += sOctaveGradient * (fStrength * fKept * fSlope * fFrequency);
+			}
 		}
 		else
 		{
