@@ -93,7 +93,7 @@ X11Lib is plain Xlib: the user asked for a simple library, and Xlib was chosen o
 any Visual Studio solution; its `X11Lib.vcxproj` is only there so CMake can read its list of sources.  It is built
 64-bit only, as there is no 32-bit libX11 on the Linux machine, and needs libx11-dev and libxext-dev.  The X headers
 `#define` `None`, `#!text Bool`, `True`, `Status` and more, so only X11Lib's `.cpp` files include them, after everything
-else; its headers forward declare the X structures and hold X's IDs as `X11ID` (`unsigned long`).
+else; its headers forward declare the X structures and hold X's IDs as [`X11ID`] (`unsigned long`).
 
 [`X11Lib/X11WindowFactory.h`] opens the display (`DISPLAY` unless given another) and every window shares it.  The
 factory reads the display's events and gives each to the window it is for, so dialogs and tool windows work as on
