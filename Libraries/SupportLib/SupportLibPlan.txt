@@ -674,7 +674,7 @@ Questions for the user, raised while building Part D (2026-12-02)
       opaque and the renderers draw opaque triangles without their texels' alpha, so nothing shows it now.  Forcing
       mode 6's p bits to 1 for opaque blocks would make alpha exact, and the port no longer the original's block for
       block.  Recommendation: leave it until something reads a page's alpha.  Do you agree?
-  Q6. The rasteriser draws nothing nearer the eye than RASTER_NEAR_DISTANCE (1,024 of its units: 1.024 scene units at
+  Q6. (Answered: "make the near distance follow the camera's setting", built 2026-12-02.)  The rasteriser draws nothing nearer the eye than RASTER_NEAR_DISTANCE (1,024 of its units: 1.024 scene units at
       the raster renderer's scale of 1,000), whatever the scene camera's near plane (mfNear) says.  Found by the moving
       camera test of D4, which keeps its camera further off.  A camera walking up to a wall loses it a metre away.
       Recommendation: make the near distance the scene camera's mfNear times the scale (with a floor that keeps depths
@@ -686,3 +686,14 @@ Questions for the user, raised while building Part D (2026-12-02)
   Q8. D5: the Vulkan renderer now needs fragmentStoresAndAtomics (the shader marks the pages it wanted), and a device
       without it isn't chosen at all.  Every desktop device has it.  Recommendation: accept it; the alternative is a
       second fragment shader with no feedback, for a virtual texture that would then never load finer pages.  Agreed?
+  Note (Q6, 2026-12-02): CRasterCamera::SetNearDistance, and CRasterFrame sets it from the scene camera's mfNear at the
+      renderer's scale (a camera with none keeps RASTER_NEAR_DISTANCE); it can't be nearer than RASTER_MIN_NEAR_DISTANCE
+      (513 raster units, 0.513 scene units at the raster renderer's scale of 1,000), where a depth still fits 31 bits.
+      Still so: a triangle with a corner nearer than the near plane isn't drawn at all, as the rasteriser doesn't clip
+      triangles against it; a big wall triangle with a corner behind a camera close to it still vanishes.  Clipping is
+      its own piece of work (SupportLibPlan.txt Q9).
+  Q9. The rasteriser drops a whole triangle when any corner is nearer the eye than the near plane (Project gives it no
+      depth, and DrawTriangles skips it); Vulkan clips it.  With a camera walking along a wall made of big triangles,
+      the wall vanishes once a corner of a triangle is behind the camera.  Recommendation: clip each such triangle
+      against the near plane before it's drawn (into one or two triangles, their UVs and shades cut as their positions
+      are), keeping triangles wholly in front byte for byte as now.  Shall I?

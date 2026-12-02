@@ -369,8 +369,7 @@ void TestRasterFrameVirtualMoving(void)
 	pFrame->SetVirtualCache(2, 2);
 	pEye = pScene->mapCameras.Get(0)->mpConnection;
 
-	//Close in (the rasteriser draws nothing nearer than RASTER_NEAR_DISTANCE, 1.024 units at this scale), across and back,
-	//twice.
+	//Close in, across and back, twice.
 	for (iStep = 0; iStep < 16; iStep++)
 	{
 		Float4x4Translation(&pEye->msLocalMatrix, (float32)((iStep % 8) - 4) * 0.25f, 0.0f, 1.2f);

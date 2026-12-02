@@ -137,6 +137,25 @@ void TestRasterCameraPerspective(void)
 	cCamera.Project(&sNear, &sPosition);
 	AssertInt(0, sNear.iDepth);
 
+	//The near plane is RASTER_NEAR_DISTANCE from the eye unless set, and no nearer than RASTER_MIN_NEAR_DISTANCE, where a
+	//depth still fits 31 bits.
+	AssertInt(RASTER_NEAR_DISTANCE, cCamera.GetNearDistance());
+	sPosition.Init(0, 0, (1 << 21) - 600);
+	cCamera.Project(&sNear, &sPosition);
+	AssertInt(0, sNear.iDepth);
+	cCamera.SetNearDistance(600);
+	cCamera.Project(&sNear, &sPosition);
+	AssertTrue(sNear.iDepth > 0);
+	cCamera.SetNearDistance(601);
+	cCamera.Project(&sNear, &sPosition);
+	AssertInt(0, sNear.iDepth);
+	cCamera.SetNearDistance(1);
+	AssertInt(RASTER_MIN_NEAR_DISTANCE, cCamera.GetNearDistance());
+	sPosition.Init(0, 0, (1 << 21) - RASTER_MIN_NEAR_DISTANCE);
+	cCamera.Project(&sNear, &sPosition);
+	AssertTrue(sNear.iDepth > 0);
+	cCamera.SetNearDistance(RASTER_NEAR_DISTANCE);
+
 	//Fit keeps a mesh at its largest on the screen.
 	cCamera.Fit(100, 100);
 	cCamera.Prepare(100, 100);

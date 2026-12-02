@@ -74,7 +74,9 @@ typedef CArrayTemplate<SRasterBone>			CArrayRasterBone;
 //The camera is the scene camera, if there is one.  It's set from it when the scene camera moves, with the eye where the scene
 //camera is and the point it turns around in front of it: as far as the middle of what's drawn the first time, and as far as
 //it was after.  The viewer's controls then move it (GetCamera), and the next Extract writes where it is back into the scene
-//camera's connection.  The scene's field of view is across, and makes the focal length for the target's width.
+//camera's connection.  The scene's field of view is across, and makes the focal length for the target's width.  Its near
+//plane (mfNear, at the renderer's scale) is how near the eye a vertex may be and be drawn (CRasterCamera::SetNearDistance,
+//at least RASTER_MIN_NEAR_DISTANCE); a camera with none keeps the rasteriser's RASTER_NEAR_DISTANCE.
 //
 //The rasteriser's lights are the scene's: ambient lights add up to its ambient, directional lights are far away, and omni and
 //spot lights are point lights, a spot's cone not being used yet.  A light's amount is its intensity times its colour's

@@ -737,6 +737,7 @@ void CRasterFrame::ExtractCamera(int32 iWidth, int32 iScale)
 {
 	Ptr<CConnection>	pConnection;
 	float64				fFocalLength;
+	float64				fNear;
 
 	if (mpCamera.IsNull() || mpCamera->mpConnection.IsNull())
 	{
@@ -754,6 +755,17 @@ void CRasterFrame::ExtractCamera(int32 iWidth, int32 iScale)
 	}
 
 	mcCamera.SetProjection((mpCamera->meCameraType == CAT_Orthonormal) ? RP_Orthographic : RP_Perspective);
+
+	//The scene camera's near plane, at the renderer's scale; a camera with none keeps the rasteriser's.
+	if (mpCamera->mfNear > 0.0f)
+	{
+		fNear = floor(((float64)mpCamera->mfNear * iScale) + 0.5);
+		mcCamera.SetNearDistance((fNear < (float64)(1 << 30)) ? (int32)fNear : (1 << 30));
+	}
+	else
+	{
+		mcCamera.SetNearDistance(RASTER_NEAR_DISTANCE);
+	}
 	if ((mpCamera->mfFOV > 0.0f) && (mpCamera->mfFOV < 3.14159f))
 	{
 		fFocalLength = (iWidth * 0.5) / tan(mpCamera->mfFOV * 0.5);

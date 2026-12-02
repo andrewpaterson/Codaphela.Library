@@ -38,6 +38,10 @@ typedef SFixed<int32, int64, 16>	SRasterAxis;
 typedef SVec3<SRasterAxis, int64>	SRasterAxisVec3;
 #define RASTER_AXIS_BITS	SRasterAxis::Bits  //SRasterInstance's axes hold their raw values.
 
+//How near the eye a vertex may be and be drawn: unless set, and at least.
+#define RASTER_NEAR_DISTANCE		(1 << 10)
+#define RASTER_MIN_NEAR_DISTANCE	((1 << 9) + 1)
+
 //A whole number of the mesh's units, or pixels, for multiplying by.
 typedef SFixed<int32, int64, 0>		SRasterWhole;
 
@@ -65,6 +69,10 @@ struct SRasterScreenVertex
 //keeps what is at the pivot's depth under the pointer, and zooming by moving the eye (so a very close eye can cut
 //off triangles, see Project).
 //
+//SetNearDistance is how near the eye a vertex may be and still be drawn (RASTER_NEAR_DISTANCE, 1,024, unless set): a
+//triangle with a corner nearer isn't drawn.  It's no less than RASTER_MIN_NEAR_DISTANCE, as a depth (RASTER_DEPTH_NUMERATOR
+//over the distance) must fit 31 bits.
+//
 //FitOrbit is for a view that spins by itself: a box turns around its middle with SetOrbit's yaw and stays on the screen.
 //A mesh is y up (SupportLib's Mesh.h), so SetOrbit's yaw turns it around its Y and its pitch tilts it around the screen's X.
 //
@@ -81,6 +89,7 @@ protected:
 	int32				miDistance;
 	int32				miInitialDistance;  //What the limits on zooming are relative to.
 	int32				miFocalLength;  //Pixels.
+	int32				miNearDistance;
 	SFixed<int64, int64, 32>	msOrthographicScale;  //Pixels per unit.  At the pivot both projections are the same size.
 	SRasterSubpixelVec2	msScreenCentre;
 	SRasterAxisVec3		masAxes[3];  //What the mesh's position is dotted with for the screen's x (right), y (up) and z (out).
@@ -98,6 +107,7 @@ public:
 	void				Resize(int32 iHeight);
 	void				SetView(SFloat4x4* psRotation, SInt32Vec3* psPivot, int32 iDistance);
 	void				SetFocalLength(int32 iFocalLength);
+	void				SetNearDistance(int32 iNearDistance);
 
 	void				Drag(int32 iLastX, int32 iLastY, int32 iX, int32 iY, int32 iWidth, int32 iHeight);
 	void				Pan(int32 iRight, int32 iDown);
@@ -115,6 +125,7 @@ public:
 	SInt32Vec2*			GetPan(void);
 	int32				GetDistance(void) const;
 	int32				GetFocalLength(void) const;
+	int32				GetNearDistance(void) const;
 	size				NumChanges(void) const;
 
 protected:

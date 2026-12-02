@@ -873,6 +873,45 @@ void TestRasterFrameFarFirst(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A triangle 0.6 units in front of the camera, nearer than the rasteriser's
+// own near plane (RASTER_NEAR_DISTANCE, 1.024 units at a scale of 1,000):
+// drawn with the scene camera's near plane at 0.1, and not with none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterFrameNearPlane(void)
+{
+	Ptr<CScene>		pScene;
+	SFloat4x4		sWorld;
+	uint32			auiPixels[TEST_FRAME_SIZE * TEST_FRAME_SIZE];
+	int				i;
+	int				iDrawn;
+
+	pScene = TestFrameParticleScene();
+	Float4x4Translation(&sWorld, -0.1f, -0.1f, 1.4f);
+	TestFrameAddInstance(pScene, &sWorld);
+
+	pScene->mapCameras.Get(0)->mfNear = 0.1f;
+	TestFrameDraw(pScene, auiPixels);
+	iDrawn = 0;
+	for (i = 0; i < TEST_FRAME_SIZE * TEST_FRAME_SIZE; i++)
+	{
+		iDrawn += (auiPixels[i] != 0xFF101010) ? 1 : 0;
+	}
+	AssertTrue(iDrawn > 100);
+
+	pScene->mapCameras.Get(0)->mfNear = 0.0f;
+	TestFrameDraw(pScene, auiPixels);
+	iDrawn = 0;
+	for (i = 0; i < TEST_FRAME_SIZE * TEST_FRAME_SIZE; i++)
+	{
+		iDrawn += (auiPixels[i] != 0xFF101010) ? 1 : 0;
+	}
+	AssertInt(0, iDrawn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterFrame(void)
@@ -889,6 +928,7 @@ void TestRasterFrame(void)
 	TestRasterFrameCamera();
 	TestRasterFrameParticles();
 	TestRasterFrameFarFirst();
+	TestRasterFrameNearPlane();
 
 	ObjectsKill(false);
 	NumberKill();

@@ -28,7 +28,6 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //Perspective depth is stored as this divided by the distance from the eye, which is linear across the screen.
 #define RASTER_DEPTH_NUMERATOR		((int64)1 << 40)
-#define RASTER_NEAR_DISTANCE		(1 << 10)
 
 //Keeps orthographic depths positive.
 #define RASTER_ORTHOGRAPHIC_DEPTH	(1 << 27)
@@ -70,6 +69,7 @@ void CRasterCamera::Init(void)
 	miDistance = RASTER_INITIAL_DISTANCE;
 	miInitialDistance = RASTER_INITIAL_DISTANCE;
 	miFocalLength = 1;
+	miNearDistance = RASTER_NEAR_DISTANCE;
 	msOrthographicScale = SFixed<int64, int64, 32>::FromRaw(0);
 	msScreenCentre.Init(SRasterSubpixel::FromRaw(0), SRasterSubpixel::FromRaw(0));
 	masAxes[0].Init(SRasterAxis::FromInt(1), SRasterAxis::FromRaw(0), SRasterAxis::FromRaw(0));
@@ -576,7 +576,7 @@ void CRasterCamera::Project(SRasterScreenVertex* psDest, SInt32Vec3* psPosition)
 	if (meProjection == RP_Perspective)
 	{
 		iEyeDistance = (int64)miDistance - z;
-		if (iEyeDistance < RASTER_NEAR_DISTANCE)
+		if (iEyeDistance < miNearDistance)
 		{
 			psDest->iDepth = 0;
 			return;
@@ -668,6 +668,25 @@ SInt32Vec2* CRasterCamera::GetPan(void)
 int32 CRasterCamera::GetDistance(void) const
 {
 	return miDistance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How near the eye a vertex may be and be drawn, no less than
+// RASTER_MIN_NEAR_DISTANCE.  Not a change NumChanges counts: it's the
+// scene camera's, not something the controls move.
+//
+//////////////////////////////////////////////////////////////////////////
+void CRasterCamera::SetNearDistance(int32 iNearDistance)
+{
+	miNearDistance = (iNearDistance < RASTER_MIN_NEAR_DISTANCE) ? RASTER_MIN_NEAR_DISTANCE : iNearDistance;
+}
+
+
+int32 CRasterCamera::GetNearDistance(void) const
+{
+	return miNearDistance;
 }
 
 
