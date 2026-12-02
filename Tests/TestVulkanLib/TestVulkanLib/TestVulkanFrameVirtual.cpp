@@ -350,15 +350,15 @@ void TestVulkanFrameVirtualBC7(CVulkanRenderFactory* pcFactory, bool bLit)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A camera moving across the plane and past its sides with a cache of nine
-// pages, then still with a cache of four, too small for the view, drawn by
-// both renderers: Vulkan's cache never holds more, pages are let go and
-// loaded again, a page wanted again is read from the database, not baked
-// again (12 loaded by each, 11 baked), the small cache loads nothing more
+// A camera moving across the plane close in with a cache of nine pages,
+// then still with a cache of four, too small for the view, as
+// TestRasterFrameVirtualMoving's, drawn by both: Vulkan's cache never holds
+// more, pages are let go and loaded again, a page wanted again is read
+// from the database, not baked again, the small cache loads nothing more
 // once it's full (SupportLibPlan.txt Q7), and after every frame both caches
-// hold the same pages.  Not as close in as TestRasterFrameVirtualMoving:
-// at 0.8 units the two renderers want different pages (as they did before
-// Q7, so not from it), still to be looked into.
+// hold the same pages.  At 0.7 units both draw from level 0 (each changes
+// from level 1 at 0.7875 units, since RasterLog2 is exact enough; before,
+// the rasteriser did at 0.8075).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVulkanFrameVirtualMoving(void)
@@ -414,10 +414,10 @@ void TestVulkanFrameVirtualMoving(void)
 	pRasterFrame->SetVirtualCache(3, 2);
 	pEye = pScene->mapCameras.Get(0)->mpConnection;
 
-	//Across and back, twice.
+	//Close in, across and back, twice.
 	for (iStep = 0; iStep < 16; iStep++)
 	{
-		Float4x4Translation(&pEye->msLocalMatrix, (float32)((iStep % 8) - 4) * 0.75f, 0.0f, 1.2f);
+		Float4x4Translation(&pEye->msLocalMatrix, (float32)((iStep % 8) - 4) * 0.25f, 0.0f, 0.7f);
 		pEye->msWorldMatrix = pEye->msLocalMatrix;
 		for (iFrame = 0; iFrame < 3; iFrame++)
 		{

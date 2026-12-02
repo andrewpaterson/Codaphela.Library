@@ -323,12 +323,13 @@ void TestRasterFrameVirtualAsImages(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A camera moving across the plane close in with a cache of nine pages: the
-// cache never holds more, pages are let go and loaded again, and with a
-// database a page wanted again is read from it, not baked again.  Then a
-// cache of four, too small for the view, keeps what it has once it's full
-// rather than loading pages over pages it's drawing (SupportLibPlan.txt
-// Q7): a frame after, nothing more is loaded, however long the camera stays.
+// A camera moving across the plane close in (0.7 units, drawn from level
+// 0) with a cache of nine pages: the cache never holds more, pages are let
+// go and loaded again, and with a database a page wanted again is read
+// from it, not baked again.  Then a cache of four, too small for the view,
+// keeps what it has once it's full rather than loading pages over pages
+// it's drawing (SupportLibPlan.txt Q7): a frame after, nothing more is
+// loaded, however long the camera stays.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRasterFrameVirtualMoving(void)
@@ -376,7 +377,7 @@ void TestRasterFrameVirtualMoving(void)
 	//Close in, across and back, twice.
 	for (iStep = 0; iStep < 16; iStep++)
 	{
-		Float4x4Translation(&pEye->msLocalMatrix, (float32)((iStep % 8) - 4) * 0.25f, 0.0f, 0.8f);
+		Float4x4Translation(&pEye->msLocalMatrix, (float32)((iStep % 8) - 4) * 0.25f, 0.0f, 0.7f);
 		pEye->msWorldMatrix = pEye->msLocalMatrix;
 		for (iFrame = 0; iFrame < 3; iFrame++)
 		{

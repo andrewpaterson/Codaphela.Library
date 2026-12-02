@@ -2644,13 +2644,18 @@ struct SRasterTextured
 //////////////////////////////////////////////////////////////////////////
 //
 // The log base 2 of a number, RASTER_LOD_BITS of fraction (0 for 0): its
-// highest bit and, as the fraction, the bits after it, which is near
-// enough the log between powers of two for picking a mip level.
+// highest bit, and the log of the 16 bits after it (x, 0 to 1) as
+// x + x(1 - x)(0.4230 - 0.1593x), within 1/350 of the log (rounded, a
+// step of the fraction).  The bits themselves as the fraction were up to
+// 0.086 low, enough for the rasteriser to pick a finer level than Vulkan's
+// shader (which takes an exact log2) near where they change.
 //
 //////////////////////////////////////////////////////////////////////////
 static FORCE_INLINE int32 RasterLog2(uint64 uiValue)
 {
 	uint64	uiHigh;
+	int64	iFraction;
+	int64	iCurve;
 	int32	iBit;
 	int32	iStep;
 
@@ -2668,7 +2673,10 @@ static FORCE_INLINE int32 RasterLog2(uint64 uiValue)
 			iBit += iStep;
 		}
 	}
-	return (iBit << RASTER_LOD_BITS) + (int32)(((uiValue << (63 - iBit)) >> (63 - RASTER_LOD_BITS)) & (RASTER_LOD_ONE - 1));
+	iFraction = (int64)(((uiValue << (63 - iBit)) >> (63 - 16)) & 0xFFFF);
+	iCurve = (iFraction * (65536 - iFraction)) >> 16;
+	iFraction += (iCurve * (110875 + ((-41750 * iFraction) >> 16))) >> 18;
+	return (iBit << RASTER_LOD_BITS) + (int32)((iFraction + (1 << (15 - RASTER_LOD_BITS))) >> (16 - RASTER_LOD_BITS));
 }
 
 
