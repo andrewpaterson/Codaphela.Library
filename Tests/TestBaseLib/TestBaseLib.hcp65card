@@ -2,6 +2,7 @@
 <Card Image="TestBaseLib\Output\HCP65Card.img" Base="..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\SDCard.img">
   <Program File="Output\$(Platform)\$(Configuration)\TESTBASE.EXE" Path="\TESTBASE\TESTBASE.EXE"/>
   <Program File="..\..\..\HCP65\Kernal\Output\HCP65C816\Release\OS.SYS" Path="\OS\OS.SYS" Lines="Kernel"/>
+  <Program File="..\..\..\HCP65\Kernal\Output\HCP65C816\Release\OS2.SYS" Path="\OS\OS2.SYS"/>
   <Folder Source="TestBaseLib\Input" Path="\TESTBASE\Input"/>
   <Folder Source="TestBaseLib\Finder" Path="\TESTBASE\Finder"/>
   <Folder Source="TestBaseLib\InFile" Path="\TESTBASE\InFile"/>
