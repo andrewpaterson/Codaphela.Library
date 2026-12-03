@@ -39,6 +39,7 @@ void CDebugServer::Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool
 	mbQuit = false;
 	muiRequest = 0;
 	muiMotionRequest = 0;
+	muiBreakAddress = 0;
 	masRanges.Init();
 	masDataBreakpoints.Init();
 	mbOver = false;
@@ -737,7 +738,8 @@ void CDebugServer::SendModule(SDebugModule* psModule)
 //
 // The processes started and ended and the modules loaded since the last
 // tick, to the debugger.  One started or loaded while running stops it
-// before it runs, so the debugger can give it its breakpoints.
+// before it runs, so the debugger can give it its breakpoints.  A process
+// that failed a check stops it too (DS_Break), before the process ends.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::SendEvents(void)
@@ -771,6 +773,11 @@ void CDebugServer::SendEvents(void)
 		{
 			Send(DM_ModulesCleared, 0, 0);
 		}
+	}
+	if (mbConnected && mpcTarget->TakeBreak(&sProcess, &muiBreakAddress))
+	{
+		eStop = DS_Break;
+		bStop = true;
 	}
 	if (bStop && (meState == DSS_Running))
 	{
@@ -1442,6 +1449,10 @@ void CDebugServer::Stop(EDebugStop eReason)
 	psStopped->uiSpace = mpcTarget->GetCurrentSpace();
 	psStopped->uiProcess = mpcTarget->GetCurrentProcess();
 	psStopped->uiUserProcess = mpcTarget->GetUserProcess();
+	if (eReason == DS_Break)
+	{
+		psStopped->uiDataAddress = muiBreakAddress;
+	}
 	psBreakpoint = (eReason == DS_DataBreakpoint) ? FindDataBreakpointHit() : NULL;
 	if (psBreakpoint)
 	{

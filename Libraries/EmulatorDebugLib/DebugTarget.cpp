@@ -244,6 +244,7 @@ size CDebugTarget::NumProcesses(void) const							{ return 0; }
 bool CDebugTarget::GetProcess(size uiIndex, SDebugProcess* psDest)	{ return false; }
 void CDebugTarget::WatchEvents(bool bWatch)						{ }
 bool CDebugTarget::TakeProcessEvent(EDebugProcessEvent* peEvent, SDebugProcess* psDest)	{ return false; }
+bool CDebugTarget::TakeBreak(SDebugProcess* psProcess, uint32* puiAddress)	{ return false; }
 
 
 //////////////////////////////////////////////////////////////////////////

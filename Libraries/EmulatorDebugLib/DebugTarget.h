@@ -154,8 +154,9 @@ enum EDebugModuleEvent
 //
 //A target that runs processes (HasProcesses) tells of each one started and ended while events are watched
 //(WatchEvents), and can keep breakpoints of a space for one process (GetProcessBreakpoints): they stop only while that
-//process runs.  Its processes' breakpoints go when the process ends (its ID may be given to another).  A target that
-//loads modules (HasModules) tells of each one loaded, and of them all going, while events are watched.
+//process runs.  Its processes' breakpoints go when the process ends (its ID may be given to another), and a process
+//that failed a check is told of while events are watched (TakeBreak: the process and its break call's address), before
+//it ends.  A target that loads modules (HasModules) tells of each one loaded, and of them all going, while events are watched.
 class CDebugTarget
 {
 public:
@@ -191,6 +192,7 @@ public:
 	virtual bool				GetProcess(size uiIndex, SDebugProcess* psDest);
 	virtual void				WatchEvents(bool bWatch);
 	virtual bool				TakeProcessEvent(EDebugProcessEvent* peEvent, SDebugProcess* psDest);
+	virtual bool				TakeBreak(SDebugProcess* psProcess, uint32* puiAddress);
 	virtual bool				HasModules(void) const;
 	virtual size				NumModules(void) const;
 	virtual bool				GetModule(size uiIndex, SDebugModule* psDest);

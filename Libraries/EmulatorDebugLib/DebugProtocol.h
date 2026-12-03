@@ -61,7 +61,11 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //DBK_Write or DBK_ReadWrite watches uiBytes from its address in its space (and process), and the processor stops
 //after the instruction that wrote (or read) one of them (DS_DataBreakpoint, with the address and whether it was a
 //write).  Only the processor's own accesses are watched, not a device's.  Instruction fetches never are.
-#define DEBUG_PROTOCOL_VERSION		8
+//
+//A process that fails a check (a kernal program's BREAK(): the kernal's break call, which ends it) stops it while
+//running (DS_Break) where the operating system is told, before the process ends: the stop's uiDataAddress is the
+//address of the process's call, in the process uiUserProcess, whose calls a stack walk goes on into.
+#define DEBUG_PROTOCOL_VERSION		9
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
@@ -129,6 +133,7 @@ enum EDebugStop
 	DS_Process,		//A process was started (DM_ProcessStarted): it hasn't run yet.
 	DS_Module,		//A module was loaded (DM_ModuleLoaded): it hasn't run yet.
 	DS_DataBreakpoint,	//An instruction read or wrote a data breakpoint's address (SDebugStopped::uiDataAddress); it has run.
+	DS_Break,		//A process failed a check (its break call at SDebugStopped::uiDataAddress): it ends when it goes on.
 };
 
 
@@ -299,7 +304,7 @@ struct SDebugStopped
 	uint32	uiProcess;		//The process it is in, DEBUG_PROCESS_ANY if none is kept apart there (a kernel's code).
 	uint32	uiUserProcess;	//Whose memory user mode's is now: the process it is in, or the one whose call or interrupt a
 							//kernel is in; DEBUG_PROCESS_ANY if none.
-	uint32	uiDataAddress;	//DS_DataBreakpoint's: the watched address read or written,
+	uint32	uiDataAddress;	//DS_Break's: the process's break call.  DS_DataBreakpoint's: the watched address read or written,
 	uint32	uiDataWrite;	//1 if it was written,
 	uint32	uiDataBreakpoint;	//the data breakpoint's address,
 	uint32	uiDataBytes;	//and its bytes, as they are now:

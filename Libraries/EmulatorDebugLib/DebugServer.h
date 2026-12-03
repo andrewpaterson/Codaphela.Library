@@ -67,6 +67,7 @@ protected:
 	bool				mbClosed;		//The channel closed or the debugger detached.
 	bool				mbQuit;
 	uint32				muiRequest;			//The ID of the request being handled.
+	uint32				muiBreakAddress;	//The last DS_Break's process's break call.
 	uint32				muiMotionRequest;	//The ID of the last request that moved the processor: its state messages have it.
 
 	CArrayDebugRanges	masRanges;		//A DM_StepRange's.
