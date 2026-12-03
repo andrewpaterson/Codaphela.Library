@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Card Image="TestBaseLib\Output\HCP65Card.img" Base="..\..\..\HCP65\HCP65-Emulator\TestHCP65Lib\TestHCP65Lib\Output\SDCard.img">
+  <Program File="Output\$(Platform)\$(Configuration)\TESTBASE.EXE" Path="\TESTBASE\TESTBASE.EXE"/>
+  <Program File="..\..\..\HCP65\Kernal\Output\HCP65C816\Release\OS.SYS" Path="\OS\OS.SYS" Lines="Kernel"/>
+  <Folder Source="TestBaseLib\Input" Path="\TESTBASE\Input"/>
+  <Folder Source="TestBaseLib\Finder" Path="\TESTBASE\Finder"/>
+  <Folder Source="TestBaseLib\InFile" Path="\TESTBASE\InFile"/>
+  <Folder Source="TestBaseLib\PackFile" Path="\TESTBASE\PackFile"/>
+  <File Source="TestBaseLib\External.xml" Path="\TESTBASE\External.xml"/>
+  <File Source="TestBaseLib\File.xml" Path="\TESTBASE\File.xml"/>
+  <File Source="TestBaseLib\First.xml" Path="\TESTBASE\First.xml"/>
+  <File Source="TestBaseLib\FirstExpected.xml" Path="\TESTBASE\FirstExpected.xml"/>
+  <File Source="TestBaseLib\Second.xml" Path="\TESTBASE\Second.xml"/>
+  <File Source="TestBaseLib\Third.xml" Path="\TESTBASE\Third.xml"/>
+</Card>
