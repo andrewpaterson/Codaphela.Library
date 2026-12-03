@@ -483,6 +483,82 @@ void TestFat16FindNotADirectory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A full root directory ends at its last sector.  The sector after it is
+// the first of the data (cluster 2's): a file of zeros there looks like
+// free directory entries, and isn't written to as if it were more of the
+// root.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat16RootDirectoryEnd(void)
+{
+	CMemoryDrive			cDrive;
+	bool					bDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	SFatDirectoryEntry		sEntry;
+	SFatDirectoryEntry*		psNewEntry;
+	EFatCode				eResult;
+	uint8					auiZeros[512];
+	uint8					auiRead[512];
+	lsize					uiRead;
+	char					szName[16];
+	int						i;
+
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+
+	//The volume's first file has its first cluster: the sector after the root directory's last.
+	memset(auiZeros, 0, sizeof(auiZeros));
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\ZEROS.DAT", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(auiZeros, sizeof(auiZeros)));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\ZEROS.DAT", &sEntry));
+	AssertInt((uint32)2, GetFirstClusterFromFatEntry(&sEntry.sRaw, false));
+
+	//The root takes its entries less the volume label's and the file's, and no more.
+	psNewEntry = (SFatDirectoryEntry*)malloc(sizeof(SFatDirectoryEntry));
+	eResult = FAT_SUCCESS;
+	for (i = 0; i < TEST_FAT16_ROOT_ENTRIES + 32; i++)
+	{
+		strcpy(szName, "F");
+		szName[1] = (char)('A' + (i / 26 / 26) % 26);
+		szName[2] = (char)('A' + (i / 26) % 26);
+		szName[3] = (char)('A' + i % 26);
+		szName[4] = '\0';
+		eResult = cVolume.CreateFATEntry(NULL, szName, FAT_ATTR_ARCHIVE, 0, psNewEntry);
+		if (eResult != FAT_SUCCESS)
+		{
+			break;
+		}
+	}
+	free(psNewEntry);
+	AssertInt(FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED, eResult);
+	AssertInt(TEST_FAT16_ROOT_ENTRIES - 2, i);
+
+	//The file is as it was written.
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\ZEROS.DAT", FAT_FILE_ACCESS_READ));
+	uiRead = 0;
+	memset(auiRead, 0xFF, sizeof(auiRead));
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, sizeof(auiRead), &uiRead));
+	AssertInt((uint32)sizeof(auiRead), (uint32)uiRead);
+	AssertInt(0, memcmp(auiRead, auiZeros, sizeof(auiRead)));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat16(void)
@@ -494,6 +570,7 @@ void TestFat16(void)
 	TestFat16GivenCacheAndRemoveDirectory();
 	TestFat16DotNames();
 	TestFat16FindNotADirectory();
+	TestFat16RootDirectoryEnd();
 
 	TestStatistics();
 }

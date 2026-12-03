@@ -5018,7 +5018,8 @@ IncrementDirectorySectorDone:
 		rts
 
 
-; Carry set if WE_SECTOR is past the FAT16 root directory (> WE_FIRST + muiRootDirectorySectors).
+; Carry set if WE_SECTOR is past the FAT16 root directory (>= WE_FIRST + muiRootDirectorySectors: its sectors are
+; WE_FIRST to WE_FIRST + muiRootDirectorySectors - 1, and the next one is the first of the data).
 RootLimit:
 		.width (A, X), 16
 		ldy CFatVolume_muiRootDirectorySectors
@@ -5033,8 +5034,9 @@ RootLimit:
 		lda [D + F_WORK]
 		cmp [D + WE_SECTOR]
 RootLimitCompared:
-		; Carry clear if WE_FIRST + sectors < WE_SECTOR: past it.
+		; Carry clear if WE_FIRST + sectors < WE_SECTOR, Z set if they are equal: past it.
 		bcc RootLimitPast
+		beq RootLimitPast
 		clc
 		rts
 RootLimitPast:

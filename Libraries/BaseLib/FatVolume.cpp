@@ -2535,7 +2535,7 @@ EFatCode CFatVolume::FindEnoughEntries(fatEntry* puiLastDirectoryCluster, fatEnt
 
 			if (IsRootDirectoryCluster(uiDirectoryCluster))
 			{
-				if (uiSector > uiFirstSectorOfCluster + GetRootDirectorySectors())
+				if (uiSector >= uiFirstSectorOfCluster + GetRootDirectorySectors())
 				{
 					return FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED;
 				}
@@ -2685,7 +2685,7 @@ EFatCode CFatVolume::IncrementDirectorySector(uint32* puiSector, uint32 uiFirstS
 
 	if (IsRootDirectoryCluster(uiDirectoryCluster))
 	{
-		if ((*puiSector) > uiFirstSectorOfCluster + GetRootDirectorySectors())
+		if ((*puiSector) >= uiFirstSectorOfCluster + GetRootDirectorySectors())
 		{
 			return FAT_ROOT_DIRECTORY_LIMIT_EXCEEDED;
 		}
