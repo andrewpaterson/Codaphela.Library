@@ -1320,6 +1320,13 @@ _CFatFile__Write:
 		bcc WriteValid
 		jmp Leave
 WriteValid:
+		; Nothing to write: nothing changes (an empty file has no cluster to write into).
+		lda [D + F_ARGUMENT + 4]
+		ora [D + F_ARGUMENT + 6]
+		bne WriteSome
+		lda FAT_SUCCESS
+		jmp Leave
+WriteSome:
 		; PotentiallyAllocateClusters(uiLength): clusters for the position + uiLength bytes, then Seek to the position.
 		ldy SFatFile_uiFilePosition
 		ldx F_POSITION

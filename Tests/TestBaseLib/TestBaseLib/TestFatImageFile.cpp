@@ -1,5 +1,6 @@
 #include <string.h>
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/Chars.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/MemoryDrive.h"
 #include "BaseLib/Fat32.h"
@@ -257,6 +258,118 @@ void TestFatImageFileAbstractReplace(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The entries of the folder szFolder on the volume in szImage, "." and
+// ".." left out, in the order FAT lists them, separated by spaces, a
+// folder's name ending in "\".
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFatImageFileList(const char* szImage, const char* szFolder, CChars* pszDest)
+{
+	CFatImage				cImage;
+	CMemoryDrive			cDrive;
+	CFatVolume				cVolume;
+	CDiskFile				cFile;
+	SFatFileSystemQuery		sQuery;
+	SFatDirectoryEntry*		psEntry;
+	EFatCode				eResult;
+	filePos					iSize;
+
+	pszDest->Set("");
+	cFile.Init(szImage);
+	AssertTrue(cFile.Open(EFM_Read));
+	iSize = cFile.Size();
+	AssertTrue(cDrive.Init((uint64)iSize, 512));
+	AssertTrue(cFile.Read(cDrive.GetMemory(), (lsize)iSize, 1) == 1);
+	cFile.Close();
+	cFile.Kill();
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	sQuery.Init();
+	eResult = cVolume.FindFirstFATEntry((char*)szFolder, 0, &psEntry, &sQuery);
+	while ((eResult == FAT_SUCCESS) && (psEntry->szName[0] != '\0'))
+	{
+		if ((strcmp((char*)psEntry->szName, ".") != 0) && (strcmp((char*)psEntry->szName, "..") != 0))
+		{
+			if (!pszDest->Empty())
+			{
+				pszDest->Append(' ');
+			}
+			pszDest->Append((char*)psEntry->szName);
+			if (psEntry->uiAttributes & FAT_ATTR_DIRECTORY)
+			{
+				pszDest->Append('\\');
+			}
+		}
+		eResult = cVolume.FindNextFATEntry(&psEntry, &sQuery);
+	}
+	sQuery.Kill(cVolume.GetSectorCache());
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A folder of this computer's put on an image with what it holds, its
+// files listed on the volume in this computer's order then its folders
+// (an empty one too), and the image saved to another file: the first is
+// unchanged.  More can be put after a save.  A folder that isn't there
+// can't be put; nothing can be put on an image that isn't open.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatImageFileFolder(void)
+{
+	CFileUtil	cFileUtil;
+	CFatImage	cImage;
+	CChars		szList;
+	void*		pvRead;
+	size		uiRead;
+
+	cFileUtil.RemoveDir("Output" _FS_ "ImageFolder");
+	AssertTrue(cFileUtil.MakeDirs(true, "Output" _FS_ "ImageFolder" _FS_ "Sub", "Output" _FS_ "ImageFolder" _FS_ "Empty", NULL));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "ImageFolder" _FS_ "b.txt"));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "ImageFolder" _FS_ "a.txt"));
+	AssertTrue(cFileUtil.Touch("Output" _FS_ "ImageFolder" _FS_ "Sub" _FS_ "deep.txt"));
+	AssertTrue(cFileUtil.Copy("Output" _FS_ "Song.mod", "Output" _FS_ "ImageFolder" _FS_ "Song.mod"));
+	AssertTrue(cFileUtil.Copy(TEST_FAT_IMAGE_FILE, "Output" _FS_ "FatImageBase.img"));
+
+	cImage.Init();
+	AssertFalse(cImage.PutFile("\\a.txt", (void*)"a", 1));
+	AssertFalse(cImage.Open("Output" _FS_ "Missing.img"));
+	AssertTrue(cImage.Open("Output" _FS_ "FatImageBase.img"));
+	AssertTrue(cImage.PutDiskFolder("\\TESTBASE\\Input", "Output" _FS_ "ImageFolder"));
+	AssertFalse(cImage.PutDiskFolder("\\TESTBASE\\Missing", "Output" _FS_ "NoSuchFolder"));
+	AssertTrue(cImage.Save("Output" _FS_ "FatImageCopy.img"));
+	AssertTrue(cImage.PutFile("\\TESTBASE\\After.txt", (void*)"After", 5));
+	AssertTrue(cImage.Save("Output" _FS_ "FatImageCopy.img"));
+	cImage.Close();
+	AssertFalse(cImage.PutFile("\\a.txt", (void*)"a", 1));
+	cImage.Kill();
+
+	szList.Init();
+	TestFatImageFileList("Output" _FS_ "FatImageCopy.img", "\\TESTBASE\\Input", &szList);
+	AssertString("a.txt b.txt Song.mod Empty\\ Sub\\", szList.Text());
+	TestFatImageFileList("Output" _FS_ "FatImageCopy.img", "\\TESTBASE\\Input\\Sub", &szList);
+	AssertString("deep.txt", szList.Text());
+	TestFatImageFileList("Output" _FS_ "FatImageCopy.img", "\\TESTBASE", &szList);
+	AssertString("Input\\ After.txt", szList.Text());
+	szList.Kill();
+
+	pvRead = NULL;
+	uiRead = 0;
+	AssertTrue(FatGetFileFromImage("Output" _FS_ "FatImageCopy.img", "\\TESTBASE\\Input\\Song.mod", &pvRead, &uiRead));
+	AssertSize(3000, uiRead);
+	free(pvRead);
+	AssertTrue(FatGetFileFromImage("Output" _FS_ "FatImageCopy.img", "\\TESTBASE\\After.txt", &pvRead, &uiRead));
+	AssertSize(5, uiRead);
+	AssertMemory("After", pvRead, 5);
+	free(pvRead);
+	AssertFalse(FatGetFileFromImage("Output" _FS_ "FatImageBase.img", "\\TESTBASE\\After.txt", &pvRead, &uiRead));
+	AssertFalse(FatGetFileFromImage("Output" _FS_ "FatImageBase.img", "\\TESTBASE\\Input\\a.txt", &pvRead, &uiRead));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFatImageFile(void)
@@ -266,6 +379,7 @@ void TestFatImageFile(void)
 	TestFatImageFileRemount();
 	TestFatImageFileAbstractReplace();
 	TestFatImageFilePut();
+	TestFatImageFileFolder();
 
 	TestStatistics();
 }

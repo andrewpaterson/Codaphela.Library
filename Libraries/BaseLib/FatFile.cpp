@@ -519,6 +519,11 @@ EFatCode CFatFile::Write(uint8* pvSource, lsize uiLength) noexcept
 	{
 		return FAT_INVALID_PARAMETERS;
 	}
+	if (uiLength == 0)
+	{
+		//Nothing changes.  An empty file has no cluster: the cache would write into cluster 0's sectors.
+		return FAT_SUCCESS;
+	}
 
 	eResult = PotentiallyAllocateClusters((uint32)uiLength);
 	RETURN_ON_FAT_FAILURE(eResult);

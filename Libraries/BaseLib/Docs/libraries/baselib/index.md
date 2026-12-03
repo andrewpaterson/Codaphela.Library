@@ -22,7 +22,7 @@ The project's filter tree ([`BaseLib/BaseLib.vcxproj.filters`]) groups the files
 | Memory | Mallocators, the general and data memories, free lists, slabs, the TLSF allocator ([`CTrueMallocator`]) and the allocators built on it, memory caches, leak tracking.  See [Memory](memory.md). |
 | Object life cycle | Constructors, [`CKillable`], life cycles. |
 | Files | File chains (disk, memory, buffered, hashing), readers and writers, chunked and packed files, CSV, text, Intel hex, properties and XML files, durable files, log files, the indexed data files under the Codabase. |
-| File systems | FAT16 and FAT32 (also written by hand as W65C816 assembly, [`BaseLib/FatVolumeW65C816.asm`] and its neighbours), over a file or memory drive. |
+| File systems | FAT16 and FAT32 (also written by hand as W65C816 assembly, [`BaseLib/FatVolumeW65C816.asm`] and its neighbours), over a file or memory drive; [`CFatImage`] puts host files and folders on a card image in one pass. |
 | Database | The Codabase and sequences: see [The Codabase](codabase.md). |
 | Text | [`CTextParser`] and its configurations, the XML, JSON and YAML parsers and the markup tree they make, Unicode encodings, a plain text editor.  See [Parsers and Markup](parsers-and-markup.md). |
 | Math | Integer, float, character and fixed point helpers, arbitrary precision numbers ([`CNumber`]), random numbers, a calculator. |

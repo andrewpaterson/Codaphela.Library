@@ -242,7 +242,8 @@ void TestFat16NoFat12(void)
 //
 // A file given its cluster's buffer (CFatFile::SetCache) caches in it and
 // leaves it to its owner, and RemoveDirectory removes only an empty
-// directory, giving its clusters back.  Here (not only in TestFat32) so the
+// directory, giving its clusters back; writing nothing to an empty file
+// changes nothing.  Here (not only in TestFat32) so the
 // W65C816's FAT assembly runs them in the 65 suites.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -295,6 +296,17 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.RemoveDirectory("\\Given\\Cached.bin"));
 	AssertInt(FAT_DIRECTORY_DOES_NOT_EXIST, cVolume.RemoveDirectory("\\Missing"));
 	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Given\\Cached.bin"));
+
+	//Writing nothing to an empty file leaves it empty and the volume as it was: it has no cluster to write into.
+	TestFat16Write(&cVolume, "\\Given\\Other.bin", 1500, 9);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Given\\Empty.bin", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(puiExpected, 0));
+	AssertInt(0, (uint32)cFile.Size());
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	TestFat16Read(&cVolume, "\\Given\\Other.bin", 1500, 9);
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Given\\Empty.bin"));
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Given\\Other.bin"));
 	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Given"));
 	AssertFalse(TestFat16Exists(&cVolume, "\\Given"));
 	AssertInt(uiFreeClusters, cVolume.GetTotalFreeClusters());

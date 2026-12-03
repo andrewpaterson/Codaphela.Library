@@ -5,7 +5,75 @@
 #include "MemoryDrive.h"
 #include "FatVolume.h"
 #include "FatFile.h"
+#include "ArrayChars.h"
 #include "FatImageFile.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFatImage::Init(void)
+{
+	muiSize = 0;
+	mbOpen = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFatImage::Kill(void)
+{
+	Close();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads the image file szImage into memory and mounts its volume.  False
+// if it can't be read or has no FAT volume.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFatImage::Open(const char* szImage)
+{
+	CDiskFile	cImage;
+	filePos		iSize;
+	bool		bResult;
+
+	Close();
+	cImage.Init(szImage);
+	if (!cImage.Open(EFM_Read))
+	{
+		cImage.Kill();
+		return false;
+	}
+	iSize = cImage.Size();
+	bResult = (iSize > 0) && mcDrive.Init((uint64)iSize, 512);
+	if (bResult)
+	{
+		muiSize = (uint64)iSize;
+		bResult = cImage.Read(mcDrive.GetMemory(), (lsize)iSize, 1) == 1;
+		if (bResult)
+		{
+			bResult = mcVolume.Mount(&mcDrive) == FAT_SUCCESS;
+			if (!bResult)
+			{
+				//Unmount frees the sector cache Mount made, even after a mount that failed.
+				mcVolume.Unmount();
+			}
+		}
+		if (!bResult)
+		{
+			mcDrive.Kill();
+		}
+	}
+	cImage.Close();
+	cImage.Kill();
+	mbOpen = bResult;
+	return bResult;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -15,7 +83,7 @@
 // its name).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool FatMakeFolders(CFatVolume* pcVolume, const char* szName)
+bool CFatImage::MakeFolders(const char* szName)
 {
 	char		szFolder[FAT_MAX_PATH + 1];
 	size		uiLength;
@@ -35,7 +103,7 @@ static bool FatMakeFolders(CFatVolume* pcVolume, const char* szName)
 		}
 		memcpy(szFolder, szName, i);
 		szFolder[i] = '\0';
-		eResult = pcVolume->CreateDirectory(szFolder);
+		eResult = mcVolume.CreateDirectory(szFolder);
 		if ((eResult != FAT_SUCCESS) && (eResult != FAT_FILENAME_ALREADY_EXISTS))
 		{
 			return false;
@@ -47,53 +115,191 @@ static bool FatMakeFolders(CFatVolume* pcVolume, const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The folder szName and those it is in, made if they aren't there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFatImage::MakeFolder(const char* szName)
+{
+	EFatCode	eResult;
+
+	if (!mbOpen || !MakeFolders(szName))
+	{
+		return false;
+	}
+	eResult = mcVolume.CreateDirectory((char*)szName);
+	return (eResult == FAT_SUCCESS) || (eResult == FAT_FILENAME_ALREADY_EXISTS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiSize bytes as the file szName, replacing it if it is there.  False
+// if it can't be written (the volume is full, a folder it is in is a
+// file).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFatImage::PutFile(const char* szName, void* pvData, size uiSize)
+{
+	CFatFile	cFile;
+	bool		bResult;
+
+	if (!mbOpen)
+	{
+		return false;
+	}
+	cFile.Init(&mcVolume);
+	bResult = MakeFolders(szName);
+	bResult = bResult && cFile.Open(szName, FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_OVERWRITE | FAT_FILE_ACCESS_WRITE) == FAT_SUCCESS;
+	bResult = bResult && (cFile.Write((uint8*)pvData, uiSize) == FAT_SUCCESS);
+	bResult &= cFile.Close() == FAT_SUCCESS;
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bytes of the file szFile on this computer as szName.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFatImage::PutDiskFile(const char* szName, const char* szFile)
+{
+	CFileUtil	cFileUtil;
+	size		uiSize;
+	void*		pvData;
+	bool		bResult;
+
+	pvData = cFileUtil.ReadAll(szFile, &uiSize);
+	if (pvData == NULL)
+	{
+		return false;
+	}
+	bResult = PutFile(szName, pvData, uiSize);
+	free(pvData);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The folder szFolder on this computer, with every file and folder in
+// it, as the folder szName: its files in the order this computer lists
+// them (CFileUtil's: by name), so FAT lists them in that order too, then
+// its folders.  Files already there are replaced; others are left.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFatImage::PutDiskFolder(const char* szName, const char* szFolder)
+{
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+	CArrayChars	aszFolders;
+	CChars		szPath;
+	CChars		szEntry;
+	CChars		szDirectory;
+	size		i;
+	bool		bResult;
+
+	if (!cFileUtil.IsDirectory(szFolder) || !MakeFolder(szName))
+	{
+		return false;
+	}
+	aszFiles.Init();
+	aszFolders.Init();
+	bResult = cFileUtil.FindAllFiles(szFolder, &aszFiles, false, true);
+	cFileUtil.FindAllDirectories(szFolder, &aszFolders, true);
+	szEntry.Init();
+	szDirectory.Init();
+	for (i = 0; bResult && (i < aszFiles.NumElements()); i++)
+	{
+		szEntry.Clear();
+		szDirectory.Clear();
+		cFileUtil.SplitPath(aszFiles.GetText(i), &szEntry, &szDirectory);  //It appends.
+		szPath.Init(szName)->Append('\\')->Append(szEntry);
+		bResult = PutDiskFile(szPath.Text(), aszFiles.GetText(i));
+		szPath.Kill();
+	}
+	for (i = 0; bResult && (i < aszFolders.NumElements()); i++)
+	{
+		szEntry.Clear();
+		szDirectory.Clear();
+		cFileUtil.SplitPath(aszFolders.GetText(i), &szEntry, &szDirectory);  //It appends.
+		szPath.Init(szName)->Append('\\')->Append(szEntry);
+		bResult = PutDiskFolder(szPath.Text(), aszFolders.GetText(i));
+		szPath.Kill();
+	}
+	szDirectory.Kill();
+	szEntry.Kill();
+	aszFolders.Kill();
+	aszFiles.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The image as it is now written to the file szImage, replacing it.  The
+// volume is unmounted first, which writes FAT32's free cluster count and
+// every changed sector, and mounted again after for more Puts.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFatImage::Save(const char* szImage)
+{
+	CDiskFile	cImage;
+	bool		bResult;
+
+	if (!mbOpen)
+	{
+		return false;
+	}
+	bResult = mcVolume.Unmount() == FAT_SUCCESS;
+	if (bResult)
+	{
+		cImage.Init(szImage);
+		bResult = cImage.Open(EFM_Write_Replace);
+		bResult = bResult && (cImage.Write(mcDrive.GetMemory(), (lsize)muiSize, 1) == 1);
+		bResult &= cImage.Close();
+		cImage.Kill();
+	}
+	if (mcVolume.Mount(&mcDrive) != FAT_SUCCESS)
+	{
+		mcVolume.Unmount();
+		mcDrive.Kill();
+		mbOpen = false;
+		return false;
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFatImage::Close(void)
+{
+	if (mbOpen)
+	{
+		mcVolume.Unmount();
+		mcDrive.Kill();
+		mbOpen = false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // False if the image can't be read or written, has no FAT volume, or the
 // file can't be written on it (the image is then left as it was).
 //
 //////////////////////////////////////////////////////////////////////////
 bool FatPutFileOnImage(const char* szImage, const char* szName, void* pvData, size uiSize)
 {
-	CDiskFile		cImage;
-	CMemoryDrive	cDrive;
-	CFatVolume		cVolume;
-	CFatFile		cFile;
-	filePos			iSize;
-	bool			bResult;
+	CFatImage	cImage;
+	bool		bResult;
 
-	cImage.Init(szImage);
-	if (!cImage.Open(EFM_Read))
-	{
-		cImage.Kill();
-		return false;
-	}
-	iSize = cImage.Size();
-	bResult = (iSize > 0) && cDrive.Init((uint64)iSize, 512);
-	bResult = bResult && (cImage.Read(cDrive.GetMemory(), (lsize)iSize, 1) == 1);
-	cImage.Close();
-
-	if (bResult)
-	{
-		bResult = cVolume.Mount(&cDrive) == FAT_SUCCESS;
-		if (bResult)
-		{
-			cFile.Init(&cVolume);
-			bResult = FatMakeFolders(&cVolume, szName);
-			bResult = bResult && cFile.Open(szName, FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_OVERWRITE | FAT_FILE_ACCESS_WRITE) == FAT_SUCCESS;
-			bResult = bResult && (cFile.Write((uint8*)pvData, uiSize) == FAT_SUCCESS);
-			bResult &= cFile.Close() == FAT_SUCCESS;
-		}
-
-		//Even after a mount that failed: Unmount frees the sector cache Mount made (and writes nothing then).
-		bResult &= cVolume.Unmount() == FAT_SUCCESS;
-	}
-
-	if (bResult)
-	{
-		bResult = cImage.Open(EFM_Write_Replace);
-		bResult = bResult && (cImage.Write(cDrive.GetMemory(), (lsize)iSize, 1) == 1);
-		bResult &= cImage.Close();
-	}
-	cDrive.Kill();
+	cImage.Init();
+	bResult = cImage.Open(szImage);
+	bResult = bResult && cImage.PutFile(szName, pvData, uiSize);
+	bResult = bResult && cImage.Save(szImage);
 	cImage.Kill();
 	return bResult;
 }
