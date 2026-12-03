@@ -2245,6 +2245,25 @@ MountFound:
 		beq MountLabelled
 		jmp Leave
 MountLabelled:
+		; Without a FAT32 information sector (a FAT16 volume has none): no cluster to start looking from, and all but
+		; one taken as free.  They were left as whatever the volume's memory held.
+		lda 0xFFFF
+		sta [D + F_WORK]
+		sta [D + F_WORK + 2]
+		ldy CFatVolume_muiNextFreeCluster
+		ldx F_WORK
+		jsr SetMember32
+		ldy CFatVolume_muiNoOfClusters
+		jsr LoadMember32
+		sec
+		sbc 1
+		sta [D + F_WORK]
+		txa
+		sbc 0
+		sta [D + F_WORK + 2]
+		ldy CFatVolume_muiTotalFreeClusters
+		ldx F_WORK
+		jsr SetMember32
 		; A valid FAT32 information sector gives the free clusters.
 		jsr IsFat32
 		bne MountMounted

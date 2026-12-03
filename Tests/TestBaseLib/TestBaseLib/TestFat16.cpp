@@ -133,9 +133,13 @@ void TestFat16Volume(void)
 		return;
 	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	memset((void*)&cVolume, 0xA5, sizeof(CFatVolume));		//What Mount doesn't set is seen (the volume is on the stack).
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 	AssertInt((int)FAT_FS_TYPE_FAT16, (int)cVolume.GetFileSystemType());
 	AssertString("Sixteen", cVolume.GetLabel());
+	//A FAT16 volume has no file system info sector: no cluster to start looking from, and all but one taken as free.
+	AssertInt((uint32)0xFFFFFFFF, cVolume.GetNextFreeCluster());
+	AssertInt(cVolume.GetNumClusters() - 1, cVolume.GetTotalFreeClusters());
 	AssertInt(TEST_FAT16_SECTORS_PER_CLUSTER, (int)cVolume.NumSectorsPerCluster());
 	AssertTrue(cVolume.GetNumClusters() > FAT12_MAX_CLUSTERS);
 	AssertTrue(cVolume.GetNumClusters() <= FAT16_MAX_CLUSTERS);
