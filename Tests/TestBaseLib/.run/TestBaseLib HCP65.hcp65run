@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Arguments="--machine Machines/Large.xml" Card="TestBaseLib.hcp65card" KeepCard="TestBaseLib\Output\HCP65Kept.img">
+<RunConfiguration Name="TestBaseLib HCP65" Configuration="Release|HCP65C816" Arguments="--machine Machines/Large.xml --fast" Card="TestBaseLib.hcp65card" KeepCard="TestBaseLib\Output\HCP65Kept.img">
   <Load File="..\..\..\HCP65\Boot\Output\HCP65C816\Release\Boot.rom" Address="0x0"/>
   <StartUp Line="\OS\INIT.EXE"/>
   <StartUp Line="console uart"/>
