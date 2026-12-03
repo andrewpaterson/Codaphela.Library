@@ -83,6 +83,10 @@ bool CVisualStudioProject::Read(const char* szProjectFile)
 		{
 			break;
 		}
+		if (IsExcluded(szEnd, strstr(szEnd, "</ClCompile>")))
+		{
+			continue;
+		}
 		szSource.Init();
 		szSource.Append((char*)szStart, (int)(szEnd - szStart));
 		szSource.Replace('\\', FILE_SEPARATOR[0]);
@@ -92,6 +96,48 @@ bool CVisualStudioProject::Read(const char* szProjectFile)
 	}
 	cFile.Kill();
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the ClCompile item from szItem (after its Include) is excluded
+// from the Win32 build: an ExcludedFromBuild of true with no Condition or
+// one naming Win32, before szItemEnd (its </ClCompile>).  A self-closed
+// item has no settings.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVisualStudioProject::IsExcluded(const char* szItem, const char* szItemEnd)
+{
+	const char*	szClose;
+	const char*	szExcluded;
+	const char*	szValue;
+	const char*	szCondition;
+
+	szClose = strchr(szItem, '>');
+	if (!szClose || (szClose[-1] == '/'))
+	{
+		return false;
+	}
+	for (szExcluded = strstr(szClose, "<ExcludedFromBuild"); szExcluded && (!szItemEnd || (szExcluded < szItemEnd)); szExcluded = strstr(szExcluded + 1, "<ExcludedFromBuild"))
+	{
+		szValue = strchr(szExcluded, '>');
+		if (!szValue || (strncmp(szValue + 1, "true", 4) != 0))
+		{
+			continue;
+		}
+		szCondition = strstr(szExcluded, "Condition=");
+		if (!szCondition || (szCondition > szValue))
+		{
+			return true;
+		}
+		szCondition = strstr(szCondition, "Win32'");
+		if (szCondition && (szCondition < szValue))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 

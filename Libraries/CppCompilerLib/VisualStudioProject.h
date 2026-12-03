@@ -24,8 +24,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayChars.h"
 
 
-//The C++ sources of a Visual Studio project (its <ClCompile Include="..."/> entries).  Their names are the files' on
-//disk: Visual Studio's need not match their case.
+//The C++ sources of a Visual Studio project (its <ClCompile Include="..."/> entries) that its Win32 configurations
+//build: one ExcludedFromBuild for Win32 (or for every platform) is left out, as the HCP65 platform's own units are
+//(TestBaseLib's UserLib start up: HCP65-IDE's TestBaseLibOnHCP65Plan.txt T1).  Their names are the files' on disk:
+//Visual Studio's need not match their case.
 class CVisualStudioProject
 {
 protected:
@@ -44,6 +46,7 @@ public:
 
 protected:
 	void		MatchCase(CChars* pszSource);
+	bool		IsExcluded(const char* szItem, const char* szItemEnd);
 };
 
 
