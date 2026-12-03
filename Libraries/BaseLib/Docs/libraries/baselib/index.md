@@ -50,7 +50,9 @@ The environment variable `BASELIB_BREAK` decides for one run without building ag
 | `1` | breaks on errors and warnings | breaks |
 
 So a run that has to get through its failures (a sweep, `ctest`) sets `BASELIB_BREAK=0`, and one that should stop at
-the first is left alone.  A program for the HCP65 has no environment and breaks as built.
+the first is left alone.  A program for the HCP65 has no environment and breaks as built, but a TestLib program
+([`InitTotalStatistics`]) asks Libc65 for a failed assert to stop only under a debugger: run without one, its
+failures are counted and the run goes on to its totals, as with `BASELIB_BREAK=0`.
 
 ## Sizes on every target
 

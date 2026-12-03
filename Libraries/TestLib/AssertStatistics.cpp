@@ -2,6 +2,7 @@
 #include "BaseLib/Timer.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/NumberControl.h"
+#include "BaseLib/Validation.h"
 #include "AssertStatistics.h"
 
 
@@ -283,6 +284,11 @@ void PrivateTestStatistics(void)
 void InitTotalStatistics(void)
 {
 	gcAssertStatistics.Init();
+
+#ifdef __LIBC65__
+	//The HCP65 has no BASELIB_BREAK: a failed assert stops under a debugger and is counted without one.
+	__BreakGoesOnUnwatched(true);
+#endif // __LIBC65__
 }
 
 

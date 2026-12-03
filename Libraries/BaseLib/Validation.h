@@ -20,6 +20,9 @@
 #ifdef __LIBC65__
 //Libc65's: under the HCP65 kernal it ends the program (exit code -1, the debugger told where), else it stops the processor.
 extern "C" void __Break(void) noexcept;
+//Libc65's: true and under the HCP65 kernal __Break goes on when no debugger watches (TestLib's, so a run counts its
+//failures).
+extern "C" void __BreakGoesOnUnwatched(bool bGoOn) noexcept;
 #define BREAK()	__Break();
 #endif // __LIBC65__
 
