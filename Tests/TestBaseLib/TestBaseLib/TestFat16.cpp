@@ -5,11 +5,18 @@
 #include "TestLib/Assert.h"
 
 
-//An 8MB drive (16384 sectors of 512 bytes: it fits in the W65C816's memory) formatted FAT16 with 1KB clusters: 16K
-//clusters, a fixed 512 entry root directory.  FAT12 isn't supported.
+//A drive formatted FAT16, with a fixed 512 entry root directory.  FAT12 isn't supported, so it has at least 4085
+//clusters.  On the hosts and the 65C64 an 8MB drive (16384 sectors of 512 bytes) with 1KB clusters, about 8K of them.
+//On the W65C816 a 2.25MB drive (4608 sectors) with 512 byte clusters, about 4.5K of them: a whole TestBaseLib run on
+//the HCP65 has about 4.3MB of heap (TestBaseLibOnHCP65Plan.txt, question 14).
+#if defined(__W65C816__)
+#define TEST_FAT16_SECTORS				4608
+#define TEST_FAT16_SECTORS_PER_CLUSTER	1
+#else
 #define TEST_FAT16_SECTORS				16384
 #define TEST_FAT16_SECTORS_PER_CLUSTER	2
-#define TEST_FAT16_BIG					70000			//Bytes: 69 clusters.
+#endif
+#define TEST_FAT16_BIG					70000			//Bytes: 69 clusters of 1KB, 137 of 512 bytes.
 #define TEST_FAT16_ROOT_ENTRIES			512
 
 
@@ -271,6 +278,7 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 	lsize			uiRead;
 	uint32			uiFreeClusters;
 	uint32			uiClusterSize;
+	uint32			uiLastCluster;
 
 	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
 	AssertTrue(bDrive);
@@ -282,7 +290,8 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 	uiFreeClusters = cVolume.GetTotalFreeClusters();
 	uiClusterSize = cVolume.GetClusterSize();
-	AssertInt((uint32)1024, uiClusterSize);
+	AssertInt((uint32)(TEST_FAT16_SECTORS_PER_CLUSTER * 512), uiClusterSize);
+	uiLastCluster = (3000 / uiClusterSize) * uiClusterSize;
 
 	puiCache = (uint8*)malloc(uiClusterSize);
 	puiData = (uint8*)malloc(3000);
@@ -296,8 +305,9 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 	AssertInt(FAT_SUCCESS, cFile.Write(puiExpected, 3000));
 	AssertInt(FAT_SUCCESS, cFile.Close());
 
-	//The last cluster (bytes 2048 to 2999) went through the buffer, which is still the caller's.
-	AssertInt(0, memcmp(puiCache, &puiExpected[2048], 952));
+	//The last cluster (bytes 2048 to 2999 of 1KB clusters, 2560 to 2999 of 512 byte ones) went through the buffer,
+	//which is still the caller's.
+	AssertInt(0, memcmp(puiCache, &puiExpected[uiLastCluster], 3000 - uiLastCluster));
 
 	memset(puiCache, 0xAA, uiClusterSize);
 	cFile.Init(&cVolume);
