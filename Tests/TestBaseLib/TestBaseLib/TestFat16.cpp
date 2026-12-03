@@ -321,6 +321,74 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Names starting with a dot (".gitignore", Linux's hidden files) are
+// files and directories like any other, with long names; a name ending
+// with one isn't allowed ("." and ".." are a directory's own entries).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat16DotNames(void)
+{
+	CMemoryDrive			cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	SFatFileSystemQuery		sQuery;
+	SFatDirectoryEntry*		psEntry;
+	EFatCode				eResult;
+	uint32					uiFreeClusters;
+	int						iFound;
+
+	cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	uiFreeClusters = cVolume.GetTotalFreeClusters();
+
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dots"));
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dots\\.Folder"));
+	TestFat16Write(&cVolume, "\\Dots\\.Hidden.txt", 1500, 5);
+	TestFat16Write(&cVolume, "\\Dots\\.Folder\\.profile", 10, 6);
+	TestFat16Read(&cVolume, "\\Dots\\.Hidden.txt", 1500, 5);
+	TestFat16Read(&cVolume, "\\Dots\\.Folder\\.profile", 10, 6);
+
+	iFound = 0;
+	sQuery.Init();
+	eResult = cVolume.FindFirstFATEntry("\\Dots", 0, &psEntry, &sQuery);
+	while ((eResult == FAT_SUCCESS) && (psEntry->szName[0] != '\0'))
+	{
+		if ((strcmp((char*)psEntry->szName, ".Folder") == 0) && (psEntry->uiAttributes & FAT_ATTR_DIRECTORY))
+		{
+			iFound |= 1;
+		}
+		else if ((strcmp((char*)psEntry->szName, ".Hidden.txt") == 0) && (psEntry->uiSize == 1500))
+		{
+			iFound |= 2;
+		}
+		eResult = cVolume.FindNextFATEntry(&psEntry, &sQuery);
+	}
+	sQuery.Kill(cVolume.GetSectorCache());
+	AssertInt(FAT_SUCCESS, eResult);
+	AssertInt(3, iFound);
+
+	cFile.Init(&cVolume);
+	AssertInt(FAT_INVALID_FILENAME, cFile.Open("\\Dots\\Ends.", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	cFile.Close();
+	AssertInt(FAT_INVALID_FILENAME, cVolume.CreateDirectory("\\Dots\\Ends."));
+	AssertFalse(TestFat16Exists(&cVolume, "\\Dots\\Ends."));
+
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Dots\\.Hidden.txt"));
+	AssertFalse(TestFat16Exists(&cVolume, "\\Dots\\.Hidden.txt"));
+	AssertInt(FAT_DIRECTORY_NOT_EMPTY, cVolume.RemoveDirectory("\\Dots\\.Folder"));
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Dots\\.Folder\\.profile"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Dots\\.Folder"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Dots"));
+	AssertInt(uiFreeClusters, cVolume.GetTotalFreeClusters());
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat16(void)
@@ -330,6 +398,7 @@ void TestFat16(void)
 	TestFat16Volume();
 	TestFat16NoFat12();
 	TestFat16GivenCacheAndRemoveDirectory();
+	TestFat16DotNames();
 
 	TestStatistics();
 }

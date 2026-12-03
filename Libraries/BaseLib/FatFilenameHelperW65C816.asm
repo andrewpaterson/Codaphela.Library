@@ -906,18 +906,15 @@ II_LENGTH		= F_ARGUMENT + 4
 _IsIllegalFilename__FPKcj:
 		.width (A, X), 16
 		jsr Enter
-		lda II_NAME
-		ldx F_STRING
-		jsr Copy32
-		ldy 0
-		jsr FindDot
-		cmp 0
-		beq IllegalNameYes
-		sta [D + F_WORK]
 		lda [D + II_LENGTH]
+		beq IllegalNameCharacters
 		dec A
-		cmp [D + F_WORK]
+		tay
+		lda [[D + II_NAME]:24 + Y]
+		and 0xFF
+		cmp '.'
 		beq IllegalNameYes
+IllegalNameCharacters:
 		ldy 0
 IllegalNameCharacter:
 		cpy [D + II_LENGTH]

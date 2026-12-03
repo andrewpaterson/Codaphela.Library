@@ -526,9 +526,9 @@ bool IsIllegalFilename(const char* szName, uint16 uiLength) noexcept
 {
 	size		uiCharIndex;
 
-	uiCharIndex = FindCharIndex('.', szName, 0);
-
-	if (uiCharIndex == 0 || uiCharIndex == ((size)uiLength - 1))
+	//A name can't end with a dot ("." and ".." are the directory's own entries).  It can start with one (".gitignore"),
+	//as on Windows' and Linux's FAT.
+	if ((uiLength > 0) && (szName[uiLength - 1] == '.'))
 	{
 		return true;
 	}
