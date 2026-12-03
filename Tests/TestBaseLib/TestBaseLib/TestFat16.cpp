@@ -107,6 +107,7 @@ static bool TestFat16Exists(CFatVolume* pcVolume, const char* szName)
 void TestFat16Volume(void)
 {
 	CMemoryDrive			cDrive;
+	bool					bDrive;
 	CFatVolume				cVolume;
 	SFatFileSystemQuery		sQuery;
 	SFatDirectoryEntry*		psEntry;
@@ -118,7 +119,12 @@ void TestFat16Volume(void)
 	char					szName[16];
 	int						i;
 
-	cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);		//The drive's memory: a machine without it fails here instead of formatting nothing.
+	if (!bDrive)
+	{
+		return;
+	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 	AssertInt((int)FAT_FS_TYPE_FAT16, (int)cVolume.GetFileSystemType());
@@ -226,9 +232,15 @@ void TestFat16Volume(void)
 void TestFat16NoFat12(void)
 {
 	CMemoryDrive	cDrive;
+	bool			bDrive;
 	CFatVolume		cVolume;
 
-	cDrive.Init((uint64)4096 * 512, 512);
+	bDrive = cDrive.Init((uint64)4096 * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
 	AssertInt(FAT_INVALID_FORMAT_PARAMETERS, FatFormat(FAT_FS_TYPE_FAT12, "Twelve", 1, &cDrive));
 	AssertInt(FAT_INVALID_FORMAT_PARAMETERS, FatFormat(FAT_FS_TYPE_UNSPECIFIED, "Twelve", 0, &cDrive));
 	AssertInt(FAT_INVALID_FORMAT_PARAMETERS, FatFormat(FAT_FS_TYPE_FAT16, "Twelve", 1, &cDrive));
@@ -250,6 +262,7 @@ void TestFat16NoFat12(void)
 void TestFat16GivenCacheAndRemoveDirectory(void)
 {
 	CMemoryDrive	cDrive;
+	bool			bDrive;
 	CFatVolume		cVolume;
 	CFatFile		cFile;
 	uint8*			puiCache;
@@ -259,7 +272,12 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 	uint32			uiFreeClusters;
 	uint32			uiClusterSize;
 
-	cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 	uiFreeClusters = cVolume.GetTotalFreeClusters();
@@ -329,6 +347,7 @@ void TestFat16GivenCacheAndRemoveDirectory(void)
 void TestFat16DotNames(void)
 {
 	CMemoryDrive			cDrive;
+	bool					bDrive;
 	CFatVolume				cVolume;
 	CFatFile				cFile;
 	SFatFileSystemQuery		sQuery;
@@ -337,7 +356,12 @@ void TestFat16DotNames(void)
 	uint32					uiFreeClusters;
 	int						iFound;
 
-	cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 	uiFreeClusters = cVolume.GetTotalFreeClusters();
@@ -396,13 +420,19 @@ void TestFat16DotNames(void)
 void TestFat16FindNotADirectory(void)
 {
 	CMemoryDrive			cDrive;
+	bool					bDrive;
 	CFatVolume				cVolume;
 	CFatFile				cFile;
 	SFatFileSystemQuery		sQuery;
 	SFatDirectoryEntry*		psEntry;
 	EFatCode				eResult;
 
-	cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	bDrive = cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertTrue(bDrive);
+	if (!bDrive)
+	{
+		return;
+	}
 	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 
