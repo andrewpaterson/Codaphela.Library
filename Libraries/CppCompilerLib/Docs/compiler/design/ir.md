@@ -219,6 +219,10 @@ Beyond the count:
   function stays a call).  No function grows past `IR_INLINE_MAX_CALLER` (4096) instructions: a W65C816 function
   must fit in a bank.
 - A function that calls itself is inlined once into a caller; variadic functions are not inlined.
+- A callee whose slots hold more than `IR_INLINE_RECURSIVE_SLOTS` (256) bytes is not copied into a function that
+  recurses ([`CIRInterprocedural::IsRecursive`]): every level of the recursion would carry its buffer.
+  `CIndexTreeFile::DiagnosticEvictCallback`'s 2 KB buffer in `RecurseKill` took the frame from 36 to 2,140 bytes a
+  level and overflowed TestNamedIndexes' stack as soon as the limits were raised by a fifth (2026-12-03).
 - A callee that takes its parameters' addresses (an object passed by value) gets a slot in the caller laid out as
   its parameters, with the arguments stored to it.
 - A callee that may throw is inlined where its call is tested: its throws jump straight to the caller's landing

@@ -44,6 +44,8 @@ typedef CArrayTemplate<SIRInlineReturn>	CArrayIRInlineReturns;
 #define IR_INLINE_THUNK_INSTRUCTIONS	2	//A callee no bigger than a forwarder (its arguments, a 'this' moved and the call, or a load).
 #define IR_INLINE_MAX_CALLER		4096	//No function grows past this many instructions by inlining (a W65C816 function
 //must fit in a 64KB bank).
+#define IR_INLINE_RECURSIVE_SLOTS	256		//A callee with more bytes of slots than this isn't copied into a function that may call
+//itself: every level of the recursion would carry them (CIRInliner::CanInline).
 
 
 //How often calls were made, from a profile of the program (CAsm65Profile): what a profile guided inliner asks.
@@ -140,6 +142,7 @@ public:
 
 	static size		NumInstructions(CIRFunction* pcFunction);
 	static bool		CallsItself(CIRFunction* pcFunction);
+	static size		SlotBytes(CIRFunction* pcFunction);
 	bool			InlinedRecursive(CIRFunction* pcCallee);
 	bool			CanInline(CIRFunction* pcCallee, bool bInLoop, CIRBlock* pcCallBlock = NULL, size uiCall = 0, size uiHotLimit = 0);
 	bool			InlineCalls(CIRFunction* pcCaller);

@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <stdio.h>
 #include "IRLoops.h"
+#include "IRInterprocedural.h"
 #include "IRInliner.h"
 
 
@@ -151,10 +152,46 @@ bool CIRInliner::CallsItself(CIRFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bytes of pcFunction's slots: what it keeps in its frame (arrays,
+// objects and the locals whose address is taken).
+//
+//////////////////////////////////////////////////////////////////////////
+size CIRInliner::SlotBytes(CIRFunction* pcFunction)
+{
+	CIRBlock*		pcBlock;
+	SIRInstruction*	psInstruction;
+	size			ui;
+	size			uiInstruction;
+	size			uiBytes;
+
+	uiBytes = 0;
+	for (ui = 0; ui < pcFunction->NumBlocks(); ui++)
+	{
+		pcBlock = pcFunction->GetBlock(ui);
+		for (uiInstruction = 0; uiInstruction < pcBlock->masInstructions.NumElements(); uiInstruction++)
+		{
+			psInstruction = pcBlock->masInstructions.Get(uiInstruction);
+			if ((psInstruction->uiOpcode == IRO_Slot) && psInstruction->asArguments[0].IsConstant())
+			{
+				uiBytes += (size)pcFunction->GetConstant(psInstruction->asArguments[0])->ulliBits;
+			}
+		}
+	}
+	return uiBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // True if calls of pcCallee (from mpcCaller) may be replaced by its body:
 // a call in a loop by a larger one, and a call (the one at uiCall in
 // pcBlock, if given) passing constants the callee compares by a larger one
-// again, as those comparisons fold.
+// again, as those comparisons fold.  A callee with a big frame (a buffer
+// on the stack: more than IR_INLINE_RECURSIVE_SLOTS bytes of slots) stays a
+// call in a caller that may call itself: copied, every level of the
+// recursion would carry the buffer, used or not, and the stack runs out
+// (CIndexTreeFile::RecurseKill with DiagnosticEvictCallback's 2KB went from
+// 36 bytes a level to 2,140).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIRInliner::CanInline(CIRFunction* pcCallee, bool bInLoop, CIRBlock* pcCallBlock, size uiCall, size uiHotLimit)
@@ -173,6 +210,10 @@ bool CIRInliner::CanInline(CIRFunction* pcCallee, bool bInLoop, CIRBlock* pcCall
 	{
 		//A recursive function's calls of itself would be inlined again in the next round, and again: the caller
 		//doubles each round.  It is inlined once.
+		return false;
+	}
+	if ((SlotBytes(pcCallee) > IR_INLINE_RECURSIVE_SLOTS) && CIRInterprocedural::IsRecursive(mpcModule, mpcCaller))
+	{
 		return false;
 	}
 	uiLimit = bInLoop ? muiMaxLoopInstructions : muiMaxInstructions;

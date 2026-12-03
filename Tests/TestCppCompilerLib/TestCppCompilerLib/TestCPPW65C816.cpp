@@ -1280,6 +1280,51 @@ void TestCPP816Thunks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A function with a buffer on the stack isn't copied into one that calls
+// itself, small as it is: each level of the recursion would carry the
+// buffer (CIRInliner::CanInline, IR_INLINE_RECURSIVE_SLOTS).  Into a
+// function that doesn't recurse it is copied as ever.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP816InlineBufferIntoRecursion(void)
+{
+	static const char*	aszNone[] = { NULL };
+	CChars				szListing;
+
+	AssertInt(30, TestCPP816RunListed(
+		"static int Fill(int i)\n"
+		"{\n"
+		"\tvolatile char ac[600];\n"
+		"\n"
+		"\tac[i & 255] = (char)i;\n"
+		"\treturn ac[i & 255];\n"
+		"}\n"
+		"\n"
+		"int Walk(int i)\n"
+		"{\n"
+		"\tif (i == 0)\n"
+		"\t{\n"
+		"\t\treturn 0;\n"
+		"\t}\n"
+		"\treturn Fill(i) + Walk(i - 1);\n"
+		"}\n"
+		"\n"
+		"int Once(int i)\n"
+		"{\n"
+		"\treturn Fill(i) + Fill(i + 1) + 4;\n"
+		"}\n"
+		"\n"
+		"int main(void)\n"
+		"{\n"
+		"\treturn Walk(5) + Once(5);\n"
+		"}\n", aszNone, &szListing, NULL, 0, true));
+	AssertTrue(szListing.Contains("jsl _Fill"));
+	szListing.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // 64 bit counts read the runtime's tables, however many there are, not a table
 // of their own each.  A big array's rest is zeroed all at once.
 //
@@ -7069,6 +7114,7 @@ void TestCPP816(void)
 	TEST_PART(TestCPP816DelegatingConstructors());
 	TEST_PART(TestCPP816BitFields());
 	TEST_PART(TestCPP816Thunks());
+	TEST_PART(TestCPP816InlineBufferIntoRecursion());
 	TEST_PART(TestCPP816OverloadedComma());
 	TEST_PART(TestCPP816WideStrings());
 	TEST_PART(TestCPP816RawStrings());
