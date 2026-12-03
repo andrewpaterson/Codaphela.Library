@@ -240,6 +240,75 @@ void TestFat16NoFat12(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file given its cluster's buffer (CFatFile::SetCache) caches in it and
+// leaves it to its owner, and RemoveDirectory removes only an empty
+// directory, giving its clusters back.  Here (not only in TestFat32) so the
+// W65C816's FAT assembly runs them in the 65 suites.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat16GivenCacheAndRemoveDirectory(void)
+{
+	CMemoryDrive	cDrive;
+	CFatVolume		cVolume;
+	CFatFile		cFile;
+	uint8*			puiCache;
+	uint8*			puiData;
+	uint8*			puiExpected;
+	lsize			uiRead;
+	uint32			uiFreeClusters;
+	uint32			uiClusterSize;
+
+	cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	uiFreeClusters = cVolume.GetTotalFreeClusters();
+	uiClusterSize = cVolume.GetClusterSize();
+	AssertInt((uint32)1024, uiClusterSize);
+
+	puiCache = (uint8*)malloc(uiClusterSize);
+	puiData = (uint8*)malloc(3000);
+	puiExpected = (uint8*)malloc(3000);
+	TestFat16Fill(puiExpected, 3000, 4);
+
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Given"));
+	cFile.Init(&cVolume);
+	cFile.SetCache(puiCache);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Given\\Cached.bin", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(puiExpected, 3000));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+
+	//The last cluster (bytes 2048 to 2999) went through the buffer, which is still the caller's.
+	AssertInt(0, memcmp(puiCache, &puiExpected[2048], 952));
+
+	memset(puiCache, 0xAA, uiClusterSize);
+	cFile.Init(&cVolume);
+	cFile.SetCache(puiCache);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Given\\Cached.bin", FAT_FILE_ACCESS_READ));
+	uiRead = 0;
+	AssertInt(FAT_SUCCESS, cFile.Read(puiData, 3000, &uiRead));
+	AssertInt(3000, (uint32)uiRead);
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	AssertInt(0, memcmp(puiData, puiExpected, 3000));
+	TestFat16Read(&cVolume, "\\Given\\Cached.bin", 3000, 4);
+
+	AssertInt(FAT_DIRECTORY_NOT_EMPTY, cVolume.RemoveDirectory("\\Given"));
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.RemoveDirectory("\\Given\\Cached.bin"));
+	AssertInt(FAT_DIRECTORY_DOES_NOT_EXIST, cVolume.RemoveDirectory("\\Missing"));
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Given\\Cached.bin"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Given"));
+	AssertFalse(TestFat16Exists(&cVolume, "\\Given"));
+	AssertInt(uiFreeClusters, cVolume.GetTotalFreeClusters());
+
+	free(puiExpected);
+	free(puiData);
+	free(puiCache);
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat16(void)
@@ -248,6 +317,7 @@ void TestFat16(void)
 
 	TestFat16Volume();
 	TestFat16NoFat12();
+	TestFat16GivenCacheAndRemoveDirectory();
 
 	TestStatistics();
 }

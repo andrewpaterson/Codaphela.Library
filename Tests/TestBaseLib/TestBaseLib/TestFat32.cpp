@@ -2576,6 +2576,135 @@ void TestFat32TruncateToZero(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A FAT32 volume of 65600 one sector clusters on a blank drive.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFat32NewVolume(CFatTestDrive* pcDrive, CFatVolume* pcVolume)
+{
+	pcDrive->Init((uint64)65600 + 4096);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT32, "FAT32", 1, pcDrive));
+	AssertInt(FAT_SUCCESS, pcVolume->Mount(pcDrive));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes uiSize bytes of puiData to the new file szName, cached in
+// puiCache (NULL: the file mallocs its own).
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFat32WriteFile(CFatVolume* pcVolume, const char* szName, uint8* puiData, uint32 uiSize, uint8* puiCache)
+{
+	CFatFile	cFile;
+
+	cFile.Init(pcVolume);
+	cFile.SetCache(puiCache);
+	AssertInt(FAT_SUCCESS, cFile.Open(szName, FAT_FILE_ACCESS_WRITE | FAT_FILE_ACCESS_CREATE_OR_OVERWRITE));
+	AssertInt(FAT_SUCCESS, cFile.Write(puiData, uiSize));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// RemoveDirectory removes only an empty directory, and gives its clusters
+// back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat32RemoveDirectory(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	SFatDirectoryEntry	sEntry;
+	uint8				auiData[100];
+	uint32				uiFree;
+
+	TestFat32NewVolume(&cDrive, &cVolume);
+	memset(auiData, 7, 100);
+	uiFree = cVolume.GetTotalFreeClusters();
+
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dir"));
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dir\\Sub"));
+	TestFat32WriteFile(&cVolume, "\\Dir\\Sub\\A file.txt", auiData, 100, NULL);
+
+	AssertInt(FAT_DIRECTORY_NOT_EMPTY, cVolume.RemoveDirectory("\\Dir"));
+	AssertInt(FAT_DIRECTORY_NOT_EMPTY, cVolume.RemoveDirectory("\\Dir\\Sub"));
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.RemoveDirectory("\\Dir\\Sub\\A file.txt"));
+	AssertInt(FAT_DIRECTORY_DOES_NOT_EXIST, cVolume.RemoveDirectory("\\Missing"));
+
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Dir\\Sub\\A file.txt"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Dir\\Sub"));
+	AssertInt(FAT_SUCCESS, cVolume.GetFileEntry("\\Dir\\Sub", &sEntry));
+	AssertInt(0, sEntry.szName[0]);
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Dir"));
+	AssertInt(uiFree, cVolume.GetTotalFreeClusters());
+
+	//The name can be used again.
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dir"));
+	TestFat32WriteFile(&cVolume, "\\Dir\\Again.txt", auiData, 100, NULL);
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Dir\\Again.txt"));
+	AssertInt(FAT_SUCCESS, cVolume.RemoveDirectory("\\Dir"));
+	AssertInt(uiFree, cVolume.GetTotalFreeClusters());
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file given its cluster's buffer (SetCache) caches in it, and leaves it
+// to its owner when it closes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat32FileGivenCache(void)
+{
+	CFatTestDrive	cDrive;
+	CFatVolume		cVolume;
+	CFatFile		cFile;
+	uint8			auiData[1000];
+	uint8			auiRead[1000];
+	uint8			auiCache[512];
+	lsize			uiRead;
+	int				i;
+
+	TestFat32NewVolume(&cDrive, &cVolume);
+	AssertInt(512, cVolume.GetClusterSize());
+	for (i = 0; i < 1000; i++)
+	{
+		auiData[i] = (uint8)(i * 3 + 1);
+	}
+	memset(auiCache, 0xAA, 512);
+	TestFat32WriteFile(&cVolume, "\\Given.bin", auiData, 1000, auiCache);
+
+	//The file's last cluster (bytes 512 to 999) went through the buffer, which is still the caller's.
+	AssertInt(0, memcmp(auiCache, &auiData[512], 488));
+
+	memset(auiCache, 0xAA, 512);
+	cFile.Init(&cVolume);
+	cFile.SetCache(auiCache);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Given.bin", FAT_FILE_ACCESS_READ));
+	AssertInt(1000, cFile.Size());
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, 1000, &uiRead));
+	AssertInt(1000, (int)uiRead);
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	AssertInt(0, memcmp(auiData, auiRead, 1000));
+
+	//Init forgets a buffer an earlier Open was given.
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Given.bin", FAT_FILE_ACCESS_READ));
+	memset(auiRead, 0, 1000);
+	AssertInt(FAT_SUCCESS, cFile.Read(auiRead, 1000, &uiRead));
+	AssertInt(FAT_SUCCESS, cFile.Close());
+	AssertInt(0, memcmp(auiData, auiRead, 1000));
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat32(void)
@@ -2611,6 +2740,8 @@ void TestFat32(void)
 	TestFat32OpenOverwrite();
 	TestFat32TruncateToSmall();
 	TestFat32TruncateToZero();
+	TestFat32RemoveDirectory();
+	TestFat32FileGivenCache();
 	TestFat32PartionsMount();
 	TestFat32FailedMountAfterMount();
 

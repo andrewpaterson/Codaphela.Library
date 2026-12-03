@@ -29,9 +29,12 @@ protected:
 	uint16			muiSectorSizeShift;		//muiSectorSize is 1 << muiSectorSizeShift.
 
 	CFileDrive*		mpcDrive;
+	bool			mbOwnCache;				//Init malloc'ed msCluster.pvCache, so Kill frees it.
 
 public:
-	void	Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize) noexcept;
+	//puiCache is the cluster's buffer (uiClusterSize bytes the caller keeps until Kill), or NULL to malloc it: the
+	//HCP65 kernal gives its open files buffers in main memory (HCP65-IDE's TestBaseLibOnHCP65Plan.txt T4).
+	void	Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache = NULL) noexcept;
 	void	Kill(void) noexcept;
 
 	bool	Read(uint8* pvDestination, uint32 uiCluster, uint32 uiClusterFirstSector, uint16 uiOffset, uint32* puiLength, uint16 uiMaximumOffset) noexcept;

@@ -25,9 +25,11 @@ protected:
 	CFatVolume*			mpcVolume;
 	CFatClusterCache	mcCache;
 	char				mszName[FAT_MAX_FILENAME];
+	uint8*				mpuiCache;			//SetCache's, or NULL.
 
 public:
 	void		Init(CFatVolume* pcVolume) noexcept;
+	void		SetCache(uint8* puiCache) noexcept;
 	EFatCode	Open(const char* szFilename, uint8 uiAccessFlags) noexcept;
 	EFatCode	Open(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept;
 	EFatCode	Close(void) noexcept;

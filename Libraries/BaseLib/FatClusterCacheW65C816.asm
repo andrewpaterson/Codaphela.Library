@@ -278,7 +278,7 @@ PushSector:
 		rts
 
 
-; void CFatClusterCache::Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize)
+; void CFatClusterCache::Init(CFileDrive* pcDrive, uint16 uiClusterSize, uint16 uiSectorSize, uint8* puiCache)
 		.global _CFatClusterCache__Init
 _CFatClusterCache__Init:
 		jsr Enter
@@ -319,9 +319,38 @@ InitDivided:
 		ldy CFatClusterCache_mpcDrive + 2
 		sta [[D + F_THIS]:24 + Y]
 		jsr ThisCluster
+		; puiCache (F_ARGUMENT3) is the cluster's buffer, zeroed, and mbOwnCache false; without one it is malloc'ed.
+		lda [D + F_ARGUMENT3]
+		ora [D + F_ARGUMENT3 + 2]
+		beq InitMalloc
+		lda [D + F_ARGUMENT3]
+		ldy SClusterCache_pvCache
+		sta [[D + F_CLUSTER]:24 + Y]
+		iny
+		iny
+		lda [D + F_ARGUMENT3 + 2]
+		sta [[D + F_CLUSTER]:24 + Y]
+		pei [D + F_ARGUMENT2]
+		pea 0
+		pei [D + F_ARGUMENT3 + 2]
+		pei [D + F_ARGUMENT3]
+		jsl _memset
+		tsc
+		clc
+		adc 8
+		tcs
+		lda 0
+		bra InitOwned
+InitMalloc:
 		lda [D + F_ARGUMENT2]
 		ldy SClusterCache_pvCache
 		jsr AllocateZeroed
+		lda 1
+InitOwned:
+		ldy CFatClusterCache_mbOwnCache
+		sep m
+		sta [[D + F_THIS]:24 + Y]
+		rep m
 		ldy CFatClusterCache_muiBytesForBits
 		lda [[D + F_THIS]:24 + Y]
 		ldy CACHED
@@ -379,8 +408,19 @@ _CFatClusterCache__Kill:
 		jsr FreePointer
 		ldy CACHED
 		jsr FreePointer
+		ldy CFatClusterCache_mbOwnCache
+		lda [[D + F_THIS]:24 + Y]
 		ldy SClusterCache_pvCache
+		and 0xFF
+		beq KillGiven
 		jsr FreePointer
+		jmp Leave
+KillGiven:
+		; A buffer Init was given is the caller's: only forgotten.
+		sta [[D + F_CLUSTER]:24 + Y]
+		iny
+		iny
+		sta [[D + F_CLUSTER]:24 + Y]
 		jmp Leave
 
 
@@ -1261,7 +1301,7 @@ _CFatClusterCache__Init.axssy:
 		.width (A, X), 16
 		phy
 		ldy _CFatClusterCache__Init & 0xFFFF
-		brl RegisterEntry_axssy_3
+		brl RegisterEntry_axssy_5
 
 _CFatClusterCache__Kill.ax:
 		.width (A, X), 16
@@ -1355,31 +1395,36 @@ _CFatClusterCache__SetDirtySector.axy:
 		ldy _CFatClusterCache__SetDirtySector & 0xFFFF
 		brl RegisterEntry_axy_1
 
-RegisterEntry_axssy_3:
+; Init's: pcDrive and uiSectorSize pushed, uiClusterSize in Y, then puiCache pushed.
+RegisterEntry_axssy_5:
 		.width (A, X), 16
 		pha
-		lda [S + 12]
+		lda [S + 16]
 		pha
-		lda [S + 5]
+		lda [S + 16]
 		pha
-		lda [S + 14]
+		lda [S + 16]
 		pha
-		lda [S + 14]
+		lda [S + 9]
+		pha
+		lda [S + 18]
+		pha
+		lda [S + 18]
 		pha
 		phx
-		lda [S + 11]
+		lda [S + 15]
 		pha
 		phk
-		per RegisterEntry_axssy_3_Return - 1
+		per RegisterEntry_axssy_5_Return - 1
 		dey
 		phy
 		rts
-RegisterEntry_axssy_3_Return:
+RegisterEntry_axssy_5_Return:
 		.width (A, X), 16
 		tay
 		tsc
 		clc
-		adc 16
+		adc 20
 		tcs
 		tya
 		rtl

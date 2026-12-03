@@ -47,6 +47,7 @@ public:
 	EFatCode				CreateDirectory(const char* szDirectory) noexcept;
 	EFatCode				Rename(const char* szOriginalFilename, const char* szNewFilename) noexcept;
 	EFatCode				Delete(const char* szFilename) noexcept;
+	EFatCode				RemoveDirectory(const char* szDirectory) noexcept;
 
 	EFatCode				AllocateClusters(uint32 uiClustersNeeded, uint32 uiCursorClusterInVolume, uint32* puiNewClusterInVolume, uint32 uiPreviousCluster) noexcept;
 	EFatCode				FreeDirectoryEntry(SFatDirectoryEntry* psEntry) noexcept;

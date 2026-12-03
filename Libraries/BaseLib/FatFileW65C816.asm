@@ -368,6 +368,12 @@ InitClear:
 		iny
 		lda [D + F_ARGUMENT + 2]
 		sta [[D + F_THIS]:24 + Y]
+		lda 0
+		ldy CFatFile_mpuiCache
+		sta [[D + F_THIS]:24 + Y]
+		iny
+		iny
+		sta [[D + F_THIS]:24 + Y]
 		jmp Leave
 
 
@@ -423,9 +429,15 @@ FindBackslashNoPath:
 		jmp Leave
 
 
-; mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize()).
+; mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache).
 CacheInitialise:
 		.width (A, X), 16
+		ldy CFatFile_mpuiCache + 2
+		lda [[D + F_THIS]:24 + Y]
+		pha
+		ldy CFatFile_mpuiCache
+		lda [[D + F_THIS]:24 + Y]
+		pha
 		ldy CFatVolume_muiBytesPerSector
 		lda [[D + F_VOLUME]:24 + Y]
 		pha
@@ -443,7 +455,7 @@ CacheInitialise:
 		pei [D + F_ADDRESS + 2]
 		pei [D + F_ADDRESS]
 		jsl _CFatClusterCache__Init
-		ldx 12
+		ldx 16
 		jsr Drop
 		rts
 

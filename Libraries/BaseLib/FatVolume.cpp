@@ -3265,3 +3265,75 @@ CFatInfoSectorCache* CFatVolume::GetSectorCache(void) noexcept { return &mcSecto
 
 #endif // __W65C816_ASSEMBLY__
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Removes the directory szDirectory if it is empty (but for "." and
+// ".."): FAT_DIRECTORY_NOT_EMPTY if it isn't, FAT_NOT_A_DIRECTORY for a
+// file.  Its entry is made a file's on the card, then Delete frees its
+// clusters and its entries as a file's.  Outside the W65C816's assembly,
+// which has the functions it calls.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::RemoveDirectory(const char* szDirectory) noexcept
+{
+	SFatDirectoryEntry		sEntry;
+	SFatDirectoryEntry*		psChild;
+	SFatFileSystemQuery		sQuery;
+	SFatCache				sBuffer;
+	EFatCode				eResult;
+	bool					bEmpty;
+	const char*				szName;
+
+	eResult = GetFileEntry(szDirectory, &sEntry);
+	if (eResult != FAT_SUCCESS)
+	{
+		return eResult;
+	}
+	if (sEntry.szName[0] == '\0')
+	{
+		return FAT_DIRECTORY_DOES_NOT_EXIST;
+	}
+	if (!(sEntry.uiAttributes & FAT_ATTR_DIRECTORY) || (sEntry.uiSectorAddress == 0))
+	{
+		return FAT_NOT_A_DIRECTORY;
+	}
+
+	sQuery.Init();
+	bEmpty = true;
+	eResult = FindFirstFATEntry(szDirectory, 0, &psChild, &sQuery);
+	while (eResult == FAT_SUCCESS)
+	{
+		szName = (const char*)psChild->szName;
+		if (szName[0] == '\0')
+		{
+			break;
+		}
+		if ((strcmp(szName, ".") != 0) && (strcmp(szName, "..") != 0))
+		{
+			bEmpty = false;
+			break;
+		}
+		eResult = FindNextFATEntry(&psChild, &sQuery);
+	}
+	sQuery.Kill(GetSectorCache());
+	if (eResult != FAT_SUCCESS)
+	{
+		return eResult;
+	}
+	if (!bEmpty)
+	{
+		return FAT_DIRECTORY_NOT_EMPTY;
+	}
+
+	sBuffer = mcSectorCache.ReadSector(sEntry.uiSectorAddress);
+	if (!sBuffer.IsValid())
+	{
+		return FAT_CANNOT_READ_MEDIA;
+	}
+	sEntry.sRaw.uEntry.sFatRawCommon.uiAttributes = (uint8)(sEntry.sRaw.uEntry.sFatRawCommon.uiAttributes & ~FAT_ATTR_DIRECTORY);
+	memcpy(sBuffer.Get() + sEntry.uiSectorOffset, &sEntry.sRaw, sizeof(sEntry.sRaw));
+	DirtySector(sBuffer);
+	return Delete(szDirectory);
+}
+

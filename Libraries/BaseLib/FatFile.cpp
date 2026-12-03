@@ -40,6 +40,7 @@ void CFatFile::Init(CFatVolume* pcVolume) noexcept
 {
 	memset(&msFile, 0, sizeof(SFatFile));
 	mpcVolume = pcVolume;
+	mpuiCache = NULL;
 }
 
 
@@ -89,7 +90,7 @@ EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags) noexcept
 	EFatCode			eResult;
 
 	memset(mszName, 0, FAT_MAX_FILENAME);
-	mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize());
+	mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
 
 	if (szFilename == 0 || strlen(szFilename) > FAT_MAX_PATH)
 	{
@@ -157,7 +158,7 @@ EFatCode CFatFile::Open(const char* szFilename, uint8 uiAccessFlags) noexcept
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatFile::Open(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept
 {
-	mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize());
+	mcCache.Init(mpcVolume->GetFileDrive(), mpcVolume->GetClusterSize(), mpcVolume->GetSectorSize(), mpuiCache);
 
 	return OpenFileByEntry(psEntry, uiAccessFlags);
 }
@@ -924,4 +925,18 @@ bool CFatFile::IsBusy(void) const noexcept { return msFile.bBusy; }
 uint8 CFatFile::GetAccessFlags(void) const noexcept { return msFile.uiAccessFlags; }
 
 #endif // __W65C816_ASSEMBLY__
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The buffer the next Open caches a cluster in: the volume's
+// GetClusterSize bytes, kept until the file is closed.  NULL (as after
+// Init) mallocs it.  Outside the W65C816's assembly, which reads
+// mpuiCache when it opens.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFatFile::SetCache(uint8* puiCache) noexcept
+{
+	mpuiCache = puiCache;
+}
 
