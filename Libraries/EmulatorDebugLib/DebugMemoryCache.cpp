@@ -129,6 +129,26 @@ size CDebugMemoryCache::TakeWanted(SDebugMemoryRange* asRanges, size uiMax)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether every page read has come: none is wanted or asked for.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugMemoryCache::IsFilled(void)
+{
+	size	ui;
+
+	for (ui = 0; ui < masPages.NumElements(); ui++)
+	{
+		if (masPages.Get(ui)->uiState != DMP_Read)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A range of a DM_Memory reply, puiBytes its bytes: the page asked for.
 //
 //////////////////////////////////////////////////////////////////////////

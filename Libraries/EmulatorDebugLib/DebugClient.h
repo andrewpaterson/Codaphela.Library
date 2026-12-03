@@ -53,6 +53,7 @@ struct SDebugProcessEvent
 //
 //Memory is read from what has come since the target last stopped (CDebugMemoryCache): ReadMemory is false for what
 //hasn't, FetchMemory asks for all of that in one DM_Memory, and NumMemoryReplies goes up when it has come.
+//IsMemoryFilled says whether everything read has come.
 //
 //A request that moves the processor is always answered by its state (DM_Stopped or DM_Running) or an error, so
 //IsBusy says whether the last such request is still to be answered: no other should be sent until it has been.
@@ -177,6 +178,7 @@ public:
 	size				NumRegisterReplies(void);
 
 	size				NumMemoryReplies(void);
+	bool				IsMemoryFilled(void);
 
 	size				NumInstructions(void) const;
 	SDebugInstruction*	GetInstruction(size uiIndex);

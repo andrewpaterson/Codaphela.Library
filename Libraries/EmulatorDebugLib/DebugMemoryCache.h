@@ -62,6 +62,7 @@ public:
 	bool				Read(uint32 uiSpace, uint32 uiAddress, void* pvDest, size uiSize);
 	size				TakeWanted(SDebugMemoryRange* asRanges, size uiMax);
 	void				Fill(SDebugMemoryRange* psRange, uint8* puiBytes);
+	bool				IsFilled(void);
 
 protected:
 	SDebugMemoryPage*	Find(uint32 uiSpace, uint32 uiAddress);

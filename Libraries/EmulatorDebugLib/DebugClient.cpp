@@ -1022,6 +1022,7 @@ uint32 CDebugClient::GetStopDataBreakpoint(void) const			{ return muiStopDataBre
 size CDebugClient::NumStops(void)						{ return muiNumStops; }
 size CDebugClient::NumRegisterReplies(void)				{ return muiNumRegisterReplies; }
 size CDebugClient::NumMemoryReplies(void)				{ return muiNumMemoryReplies; }
+bool CDebugClient::IsMemoryFilled(void)					{ return mcMemory.IsFilled(); }
 size CDebugClient::NumInstructions(void) const				{ return muiNumInstructions; }
 uint32 CDebugClient::GetDisassemblyRequest(void) const		{ return muiDisassemblyRequest; }
 size CDebugClient::NumDisassemblies(void)				{ return muiNumDisassemblies; }
