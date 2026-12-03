@@ -2157,6 +2157,14 @@ EFatCode CFatVolume::FindFirstFATEntry(const char* szParentPath, uint8 uiAttribu
 	{
 		eResult = GetFileEntry(szParentPath, &sParentEntry);
 		RETURN_ON_FAT_FAILURE(eResult);
+		if (sParentEntry.szName[0] == '\0')
+		{
+			return FAT_DIRECTORY_DOES_NOT_EXIST;		//Not there: its empty entry would query the root directory.
+		}
+		if (!(sParentEntry.uiAttributes & FAT_ATTR_DIRECTORY))
+		{
+			return FAT_NOT_A_DIRECTORY;					//An empty file has no first cluster either.
+		}
 
 		eResult = QueryFirstEntry(&sParentEntry.sRaw, uiAttributes, &psQuery->sQuery, 0);
 		RETURN_ON_FAT_FAILURE(eResult);

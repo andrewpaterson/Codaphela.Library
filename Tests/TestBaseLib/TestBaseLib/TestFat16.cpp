@@ -389,6 +389,56 @@ void TestFat16DotNames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Listing a folder that isn't there, or a file, is refused: an entry with
+// no first cluster isn't the root directory.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat16FindNotADirectory(void)
+{
+	CMemoryDrive			cDrive;
+	CFatVolume				cVolume;
+	CFatFile				cFile;
+	SFatFileSystemQuery		sQuery;
+	SFatDirectoryEntry*		psEntry;
+	EFatCode				eResult;
+
+	cDrive.Init((uint64)TEST_FAT16_SECTORS * 512, 512);
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT16, "Sixteen", TEST_FAT16_SECTORS_PER_CLUSTER, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Folder"));
+	TestFat16Write(&cVolume, "\\Folder\\Full.txt", 700, 7);
+	cFile.Init(&cVolume);
+	AssertInt(FAT_SUCCESS, cFile.Open("\\Folder\\Empty.txt", FAT_FILE_ACCESS_CREATE | FAT_FILE_ACCESS_WRITE));
+	cFile.Close();
+
+	sQuery.Init();
+	AssertInt(FAT_DIRECTORY_DOES_NOT_EXIST, cVolume.FindFirstFATEntry("\\Missing", 0, &psEntry, &sQuery));
+	sQuery.Kill(cVolume.GetSectorCache());
+	sQuery.Init();
+	AssertInt(FAT_DIRECTORY_DOES_NOT_EXIST, cVolume.FindFirstFATEntry("\\Folder\\Missing", 0, &psEntry, &sQuery));
+	sQuery.Kill(cVolume.GetSectorCache());
+	sQuery.Init();
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.FindFirstFATEntry("\\Folder\\Full.txt", 0, &psEntry, &sQuery));
+	sQuery.Kill(cVolume.GetSectorCache());
+	sQuery.Init();
+	AssertInt(FAT_NOT_A_DIRECTORY, cVolume.FindFirstFATEntry("\\Folder\\Empty.txt", 0, &psEntry, &sQuery));
+	sQuery.Kill(cVolume.GetSectorCache());
+	sQuery.Init();
+	eResult = cVolume.FindFirstFATEntry("\\", 0, &psEntry, &sQuery);
+	sQuery.Kill(cVolume.GetSectorCache());
+	AssertInt(FAT_SUCCESS, eResult);
+	AssertInt(FAT_DIRECTORY_DOES_NOT_EXIST, cVolume.RemoveDirectory("\\Missing"));
+	AssertTrue(TestFat16Exists(&cVolume, "\\Folder\\Full.txt"));
+	TestFat16Read(&cVolume, "\\Folder\\Full.txt", 700, 7);
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFat16(void)
@@ -399,6 +449,7 @@ void TestFat16(void)
 	TestFat16NoFat12();
 	TestFat16GivenCacheAndRemoveDirectory();
 	TestFat16DotNames();
+	TestFat16FindNotADirectory();
 
 	TestStatistics();
 }

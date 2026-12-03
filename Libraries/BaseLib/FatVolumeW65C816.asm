@@ -2932,6 +2932,21 @@ FindFirstParent:
 		beq FindFirstParentFound
 		jmp Leave
 FindFirstParentFound:
+		; Not there (an empty name) or not a directory: its entry has no first cluster, which would query the root.
+		ldy SFatDirectoryEntry_szName
+		lda [[D + FF_PARENT]:24 + Y]
+		and 0xFF
+		bne FindFirstParentNamed
+		lda FAT_DIRECTORY_DOES_NOT_EXIST
+		jmp Leave
+FindFirstParentNamed:
+		ldy SFatDirectoryEntry_uiAttributes
+		lda [[D + FF_PARENT]:24 + Y]
+		and FAT_ATTR_DIRECTORY
+		bne FindFirstParentDirectory
+		lda FAT_NOT_A_DIRECTORY
+		jmp Leave
+FindFirstParentDirectory:
 		lda [D + FF_PARENT]
 		clc
 		adc SFatDirectoryEntry_sRaw
