@@ -1280,6 +1280,37 @@ void TestCPP816Thunks(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pointer that is a constant (a device's registers) is read and written
+// at its long address, as a global is: no pointer is made in the scratch
+// bytes for each access (CIRW65C816Selector::PointerPlace).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP816ConstantPointers(void)
+{
+	static const char*	aszNone[] = { NULL };
+	CChars				szListing;
+
+	AssertInt(0x17, TestCPP816RunListed(
+		"int main(void)\n"
+		"{\n"
+		"\tvolatile unsigned char* puiRegisters = (volatile unsigned char*)0x1F0000;\n"
+		"\tvolatile long* piWide = (volatile long*)0x1F0010;\n"
+		"\n"
+		"\tpuiRegisters[3] = 5;\n"
+		"\t*piWide = 0x12345678;\n"
+		"\treturn (int)(puiRegisters[3] + (*piWide >> 24));\n"
+		"}\n", aszNone, &szListing, NULL, 0, true));
+	AssertTrue(szListing.Contains("sta [0x1f0003 + 0]:24"));
+	AssertTrue(szListing.Contains("lda [0x1f0003 + 0]:24"));
+	AssertTrue(szListing.Contains("sta [0x1f0010 + 2]:24"));
+	AssertTrue(szListing.Contains("lda [0x1f0010 + 2]:24"));
+	AssertFalse(szListing.Contains("[[D + 1]:24"));
+	szListing.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function with a buffer on the stack isn't copied into one that calls
 // itself, small as it is: each level of the recursion would carry the
 // buffer (CIRInliner::CanInline, IR_INLINE_RECURSIVE_SLOTS).  Into a
@@ -7114,6 +7145,7 @@ void TestCPP816(void)
 	TEST_PART(TestCPP816DelegatingConstructors());
 	TEST_PART(TestCPP816BitFields());
 	TEST_PART(TestCPP816Thunks());
+	TEST_PART(TestCPP816ConstantPointers());
 	TEST_PART(TestCPP816InlineBufferIntoRecursion());
 	TEST_PART(TestCPP816OverloadedComma());
 	TEST_PART(TestCPP816WideStrings());

@@ -34,6 +34,7 @@ class CIRW65C816Selector
 {
 protected:
 	CIRW65C816Backend*	mpcBackend;
+	char				mszAddress[12];	//A constant pointer's address as PointerPlace's symbol ("0x100000").
 
 public:
 	void	Init(CIRW65C816Backend* pcBackend);

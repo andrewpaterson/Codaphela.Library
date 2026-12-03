@@ -349,12 +349,19 @@ void CIRW65C816Selector::PushFrameAddress(int32 iOffset)
 //////////////////////////////////////////////////////////////////////////
 //
 // Where a load or store's pointer is: a symbol (long addresses) or a place in the direct page ([d],y needs it within
-// the first 256 bytes, else it is copied to the scratch pointer), and the constant a folded pointer adds to it.
+// the first 256 bytes, else it is copied to the scratch pointer), and the constant a folded pointer adds to it.  A
+// constant pointer (a device's registers, (volatile uint8*)0x100000) is its 24 bit address as a symbol is its name:
+// a long address, with no pointer made in the scratch bytes for each access.  Not one with an index in Y, which
+// needs the pointer in the direct page.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIRW65C816Selector::PointerPlace(SIRReference sPointer, int32* piPlace, char** pszSymbol, int32* piOffset)
 {
+	CChars	sz;
+	bool	bIndexed;
+
 	*piOffset = 0;
+	bIndexed = !mpcBackend->mcFolds.FoldedIndex(sPointer).IsNone();
 	if (!mpcBackend->mcFolds.FoldedBase(sPointer).Equals(sPointer))
 	{
 		*piOffset = mpcBackend->masTemporaries.Get(sPointer.Index())->iFoldOffset;
@@ -365,6 +372,16 @@ void CIRW65C816Selector::PointerPlace(SIRReference sPointer, int32* piPlace, cha
 	if (sPointer.IsSymbol())
 	{
 		*pszSymbol = mpcBackend->mpcModule->GetSymbolName(sPointer.Index());
+		return;
+	}
+	if (sPointer.IsConstant() && !bIndexed)
+	{
+		sz.Init(CIRW65C816Backend::GetScratch());
+		sz.Append("0x");
+		sz.Append((uint32)(mpcBackend->mpcFunction->GetConstant(sPointer)->ulliBits & 0xFFFFFF), 16);
+		StrCpySafe(mszAddress, sz.Text(), sizeof(mszAddress));
+		sz.Kill();
+		*pszSymbol = mszAddress;
 		return;
 	}
 	if (sPointer.IsTemporary() && IR816PointerOnDirectPage(mpcBackend->mcPlaces.OffsetOf(sPointer)))

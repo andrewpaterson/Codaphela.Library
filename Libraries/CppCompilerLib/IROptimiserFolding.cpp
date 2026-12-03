@@ -61,6 +61,16 @@ bool CIRFoldingPasses::Fold(SIRInstruction* psInstruction, uint64* pulliResult)
 	a = mpcFunction->GetConstant(psInstruction->asArguments[0])->ulliBits;
 	b = (psOpcode->NumOperands() == 2) ? mpcFunction->GetConstant(psInstruction->asArguments[1])->ulliBits : 0;
 	iBits = sType.IsPointer() ? 8 * mpcModule->GetPointerSize(sType.uiSpace) : sType.IntegerBits();
+	if (psInstruction->uiOpcode == IRO_PtrAdd)
+	{
+		//A constant address and a constant offset (a device's register, puiRegisters[3]): the address itself.
+		*pulliResult = a + (uint64)IRSignExtend(mpcFunction->TypeOf(psInstruction->asArguments[1]), b);
+		if (iBits < 64)
+		{
+			*pulliResult &= ((uint64)1 << iBits) - 1;
+		}
+		return true;
+	}
 	return IRFoldInteger(psInstruction->uiOpcode, sType, sFrom, iBits, a, b, pulliResult);
 }
 
