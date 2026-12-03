@@ -117,6 +117,8 @@ public:
 	void					SetLazy(uint32 uiSectorSize, uint32 uiFirstSector);
 	void					SetLimit(uint32 uiLimit);
 	void					SetTextAddress(uint32 uiTextAddress);
+	void					SetLate(uint32 uiStart, uint32 uiEnd);
+	void					AddLateEntry(const char* szName);
 
 	bool					AddStartUp(void);
 	bool					AddSource(const char* szName, const char* szSource);

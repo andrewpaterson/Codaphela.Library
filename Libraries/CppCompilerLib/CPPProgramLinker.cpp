@@ -38,6 +38,10 @@ void CCPPProgramLinker::Init(CCPPBuild* pcBuild, CChars* pszErrors, CCPPCompileS
 	macLinkLibraries.Init();
 	muiLimit = CPP65_HEAP_ADDRESS;
 	muiTextAddress = CPP65_PROGRAM_ADDRESS;
+	mbLate = false;
+	muiLateStart = 0;
+	muiLateEnd = 0;
+	maszLateEntries.Init();
 	mbStubMissing = true;
 	mbRemoveUnused = true;
 	mbLazy = false;
@@ -65,6 +69,7 @@ void CCPPProgramLinker::Kill(void)
 	mapcCompiled.Kill();
 	maszTested.Kill();
 	mcLinker.Kill();
+	maszLateEntries.Kill();
 	mcLinkWithObjects.Kill();
 	macObjects.Kill();
 	mcObjects.Kill();
@@ -263,6 +268,32 @@ void CCPPProgramLinker::SetLimit(uint32 uiLimit)
 void CCPPProgramLinker::SetTextAddress(uint32 uiTextAddress)
 {
 	muiTextAddress = uiTextAddress;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The code only a late entry leads to goes from uiStart up to uiEnd, for
+// the program to load itself (CAsm65Linker::SetLate).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPProgramLinker::SetLate(uint32 uiStart, uint32 uiEnd)
+{
+	mbLate = true;
+	muiLateStart = uiStart;
+	muiLateEnd = uiEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function the program calls only once it has loaded its late code
+// (CAsm65Linker::AddLateEntry).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPProgramLinker::AddLateEntry(const char* szName)
+{
+	maszLateEntries.Add(szName);
 }
 
 
@@ -502,6 +533,14 @@ bool CCPPProgramLinker::LinkObjects(void)
 	mcLinker.SetAddress(ASK65_Text, muiTextAddress);
 	mcLinker.SetLimit(muiLimit);
 	mcLinker.SetBankSize(mpcBuild->GetTarget()->GetBankSize());
+	if (mbLate)
+	{
+		mcLinker.SetLate(muiLateStart, muiLateEnd);
+		for (i = 0; i < maszLateEntries.NumElements(); i++)
+		{
+			mcLinker.AddLateEntry(maszLateEntries.GetText(i));
+		}
+	}
 	if (mpcBuild->GetTarget()->GetStubOpcode() >= 0)
 	{
 		mcLinker.SetStubOpcode((uint8)mpcBuild->GetTarget()->GetStubOpcode());

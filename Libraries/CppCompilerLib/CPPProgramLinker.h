@@ -67,6 +67,10 @@ protected:
 	CArrayCPP65LinkLibraries		macLinkLibraries;
 	uint32							muiLimit;
 	uint32							muiTextAddress;
+	bool							mbLate;
+	uint32							muiLateStart;
+	uint32							muiLateEnd;
+	CArrayChars						maszLateEntries;	//CAsm65Linker::SetLate's, kept as the linker is made again for each link.
 	bool							mbStubMissing;
 	bool							mbRemoveUnused;
 	bool							mbLazy;
@@ -88,6 +92,8 @@ public:
 	void				SetLazy(uint32 uiSectorSize, uint32 uiFirstSector);
 	void				SetLimit(uint32 uiLimit);
 	void				SetTextAddress(uint32 uiTextAddress);
+	void				SetLate(uint32 uiStart, uint32 uiEnd);
+	void				AddLateEntry(const char* szName);
 	void				ForbidFloats(void);
 
 	void				AddLinkLibrary(CLibrary* pcLibrary, const char* szName);
