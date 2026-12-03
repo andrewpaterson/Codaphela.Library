@@ -49,6 +49,12 @@ A program per test, rather than the whole test project as one program, because t
 the 65C64 (2026-10-24) and doesn't fit below the stack.  It also means a test that crashes or runs out of
 instructions costs only itself, and each program's failure is reported on its own.
 
+The whole of TestBaseLib does run as one program on the HCP65, under the kernal (HCP65-IDE's
+TestBaseLibOnHCP65Plan.txt): `TESTBASE.EXE`, 4.6MB, linked up to 0xFB0000 and run by its shared run configuration,
+TestBaseLib HCP65, in the emulator's Large machine ([Building](../../ide/building.md#running-a-test-suite-on-the-hcp65)).
+The guards leave out the same calls there.  With the whole program loaded about 4.3MB of heap is left, too little for
+TestLayeredConnection's Codabases and TestFat16's 8MB drive.
+
 On the 65C64 a program may go up to 0x1C0000 ([`CCPP65Builder::SetLimit`]), under the stack, which starts at
 001F:FFFF.  The W65C816's code is bigger, and its programs may go to 0080:0000.  For the W65C816 the 65C64 assembly
 units of Libc65 are replaced by their W65C816 assembly (`XW65C816.asm` and `XW65C816_16.asm` for `X.asm`) where
@@ -284,6 +290,8 @@ cycles.
 
 ## Not done
 
+- On the HCP65 a whole TestBaseLib run ends at TestLayeredConnection, which needs more heap than the Large machine
+  has left beside `TESTBASE.EXE`, as TestFat16 does (TestBaseLibOnHCP65Plan.txt question 14).
 - The tests left out above run only by hand (`TEST_PROJECT65_ONLY` with `TEST_PROJECT65_STEPS`); TestImageCombiner
   and the W65C816's TestListVariable and TestSceneGoober can't pass at all in these memories.
 - The 65 suites aren't in the ASan sweep; on 2026-11-09 that had hidden use-after-frees in the compiler, which a
