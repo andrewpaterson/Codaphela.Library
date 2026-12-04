@@ -46,6 +46,18 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPDesugarings::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcTypes = pcUnit->GetTypes();
+	mpcTree = pcUnit->GetTree();
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcBinder = pcUnit->GetBinder();
+	mpcStrings = pcUnit->GetStrings();
+	mpcFolder = pcUnit->GetFolder();
+	mpcTypeChecker = pcUnit->GetTypeChecker();
+	mpcInstantiator = pcUnit->GetInstantiator();
+	mpcDeclarators = pcUnit->GetDeclarators();
+	mpcInitializerList = NULL;
+	mapcHiddenSymbols.Init();
 	mcRangeFors.Init();
 	mcLiteralCalls.Init();
 	mcMemory.Init(4096);
@@ -63,6 +75,13 @@ void CCPPDesugarings::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPDesugarings::Kill(void)
 {
+	size	i;
+
+	for (i = 0; i < mapcHiddenSymbols.NumElements(); i++)
+	{
+		free(mapcHiddenSymbols.GetPtr(i));
+	}
+	mapcHiddenSymbols.Kill();
 	mcRangeFors.Kill();
 	mcLiteralCalls.Kill();
 	mcMemory.Kill();
@@ -70,6 +89,16 @@ void CCPPDesugarings::Kill(void)
 	mcImplicitAssignments.Kill();
 	mcImplicitValues.Kill();
 	masBracedLists.Kill();
+	mpcDeclarators = NULL;
+	mpcInstantiator = NULL;
+	mpcTypeChecker = NULL;
+	mpcFolder = NULL;
+	mpcStrings = NULL;
+	mpcBinder = NULL;
+	mpcTokeniser = NULL;
+	mpcTree = NULL;
+	mpcTypes = NULL;
+	mpcDiagnostics = NULL;
 	mpcUnit = NULL;
 }
 
@@ -109,7 +138,7 @@ SCPPRangeFor* CCPPDesugarings::GetRangeFor(CCPPSyntaxRangeForStatement* pcFor)
 		return *ppsRangeFor;
 	}
 
-	pcMemory = mpcUnit->mpcTree->GetMemory();
+	pcMemory = mpcTree->GetMemory();
 	sRangeFor.pcRange = NewHiddenVariable("__range", pcFor);
 	sRangeFor.pcBegin = NewHiddenVariable("__begin", pcFor);
 	sRangeFor.pcEnd = NewHiddenVariable("__end", pcFor);
@@ -152,8 +181,8 @@ CCPPSymbol* CCPPDesugarings::NewHiddenVariable(const char* szName, CCPPSyntaxRan
 	CCPPSymbol*	pcSymbol;
 
 	pcSymbol = NewMalloc<CCPPSymbol>();
-	pcSymbol->Init(mpcUnit->mpcTokeniser->GetIdentifierID((char*)szName), CPPSK_Variable, pcFor, pcFor->mpcScope);
-	mpcUnit->mapcHiddenSymbols.Add(pcSymbol);
+	pcSymbol->Init(mpcTokeniser->GetIdentifierID((char*)szName), CPPSK_Variable, pcFor, pcFor->mpcScope);
+	mapcHiddenSymbols.Add(pcSymbol);
 	return pcSymbol;
 }
 
@@ -171,7 +200,7 @@ CCPPSyntaxIdExpression* CCPPDesugarings::NewHiddenName(CCPPSymbol* pcSymbol, CCP
 	CCPPSyntaxName*				pcName;
 	CCPPSyntaxNameComponent*	pcComponent;
 
-	pcMemory = mpcUnit->mpcTree->GetMemory();
+	pcMemory = mpcTree->GetMemory();
 	pcId = pcMemory->Create<CCPPSyntaxIdExpression>(pcParent);
 	pcId->SetTokens(pcParent->miFirstToken, pcParent->miFirstToken);
 	pcName = pcMemory->Create<CCPPSyntaxName>(pcId);
@@ -219,22 +248,22 @@ bool CCPPDesugarings::RangeForLocals(CCPPSyntaxRangeForStatement* pcFor)
 	}
 	else
 	{
-		bRvalue = mpcUnit->GetTypeChecker()->IsRvalue(pcFor->mpcRange);
-		psRanged = bRvalue ? NULL : mpcUnit->GetTypeChecker()->PlaceOf(pcFor->mpcRange);
+		bRvalue = mpcTypeChecker->IsRvalue(pcFor->mpcRange);
+		psRanged = bRvalue ? NULL : mpcTypeChecker->PlaceOf(pcFor->mpcRange);
 		if (!psRanged)
 		{
 			//A temporary's member array, Make().a, is an array, not the pointer its value would be.  [stmt.ranged] 1
-			psRanged = bRvalue ? mpcUnit->GetTypeChecker()->PlaceOf(pcFor->mpcRange) : NULL;
+			psRanged = bRvalue ? mpcTypeChecker->PlaceOf(pcFor->mpcRange) : NULL;
 			psRanged = (psRanged && psRanged->IsArray()) ? psRanged : NULL;
 		}
-		psRanged = psRanged ? psRanged : mpcUnit->GetTypeChecker()->ValueTypeOf(pcFor->mpcRange);
+		psRanged = psRanged ? psRanged : mpcTypeChecker->ValueTypeOf(pcFor->mpcRange);
 	}
 	if (!psRanged)
 	{
-		mpcUnit->GetTypeChecker()->ReportTypeOf(pcFor->mpcRange);
+		mpcTypeChecker->ReportTypeOf(pcFor->mpcRange);
 		return false;
 	}
-	mpcUnit->AddVariable(mpcUnit->GetLocals(), psRangeFor->pcRange, mpcUnit->mcTypes.Reference(psRanged, bRvalue), CPPVS_Local, 0);
+	mpcUnit->AddVariable(mpcUnit->GetLocals(), psRangeFor->pcRange, mpcTypes->Reference(psRanged, bRvalue), CPPVS_Local, 0);
 
 	if (!RangeIterators(pcFor, &psBegin, &psEnd, NULL, NULL, NULL))
 	{
@@ -244,10 +273,10 @@ bool CCPPDesugarings::RangeForLocals(CCPPSyntaxRangeForStatement* pcFor)
 	mpcUnit->AddVariable(mpcUnit->GetLocals(), psRangeFor->pcEnd, psEnd, CPPVS_Local, 0);
 
 	pcName = pcFor->mpcDeclarator->GetName();
-	psType = mpcUnit->mcDeclarators.GetType(pcFor->mpcSpecifiers, pcFor->mpcDeclarator, pcFor, psRangeFor->pcElement);
+	psType = mpcDeclarators->GetType(pcFor->mpcSpecifiers, pcFor->mpcDeclarator, pcFor, psRangeFor->pcElement);
 	if (!psType || !pcName || !pcName->mpcSymbol)
 	{
-		return psType ? mpcUnit->mcDiagnostics.Error(pcFor, "This declaration is not supported by the compiler yet") : false;
+		return psType ? mpcDiagnostics->Error(pcFor, "This declaration is not supported by the compiler yet") : false;
 	}
 	psElement = psType->ElementType();
 	if (psElement->IsClass() && !mpcUnit->GetClasses()->CompleteObjectClass(psElement->pcClass, pcFor))
@@ -284,29 +313,29 @@ bool CCPPDesugarings::RangeIterators(CCPPSyntaxRangeForStatement* pcFor, SCPP65T
 	{
 		if (psRanged->iCount <= 0)
 		{
-			return mpcUnit->mcDiagnostics.Error(pcFor->mpcRange, "An array that is a range must have a length");
+			return mpcDiagnostics->Error(pcFor->mpcRange, "An array that is a range must have a length");
 		}
-		*ppsBegin = mpcUnit->mcTypes.Pointer(psRanged->psBase);
+		*ppsBegin = mpcTypes->Pointer(psRanged->psBase);
 		*ppsEnd = *ppsBegin;
 	}
 	else
 	{
 		if (!psRanged->IsClass() || !mpcUnit->GetClasses()->CompleteClass(psRanged->pcClass, pcFor->mpcRange))
 		{
-			return mpcUnit->mcDiagnostics.Error(pcFor->mpcRange, "A range must be an array or an object with begin and end");
+			return mpcDiagnostics->Error(pcFor->mpcRange, "A range must be an array or an object with begin and end");
 		}
-		bMember = mpcUnit->GetNames()->HasMember(psRanged->pcClass, mpcUnit->mpcTokeniser->GetIdentifierID((char*)"begin")) || mpcUnit->GetNames()->HasMember(psRanged->pcClass, mpcUnit->mpcTokeniser->GetIdentifierID((char*)"end"));
-		pcBegin = mpcUnit->mcBinder.BindRangeFunction(mpcUnit->mpcTokeniser->GetIdentifierID((char*)"begin"), bMember ? psRanged->pcClass : NULL, psRangeFor->pcRangeOfBegin, pcFor);
-		pcEnd = mpcUnit->mcBinder.BindRangeFunction(mpcUnit->mpcTokeniser->GetIdentifierID((char*)"end"), bMember ? psRanged->pcClass : NULL, psRangeFor->pcRangeOfEnd, pcFor);
+		bMember = mpcUnit->GetNames()->HasMember(psRanged->pcClass, mpcTokeniser->GetIdentifierID((char*)"begin")) || mpcUnit->GetNames()->HasMember(psRanged->pcClass, mpcTokeniser->GetIdentifierID((char*)"end"));
+		pcBegin = mpcBinder->BindRangeFunction(mpcTokeniser->GetIdentifierID((char*)"begin"), bMember ? psRanged->pcClass : NULL, psRangeFor->pcRangeOfBegin, pcFor);
+		pcEnd = mpcBinder->BindRangeFunction(mpcTokeniser->GetIdentifierID((char*)"end"), bMember ? psRanged->pcClass : NULL, psRangeFor->pcRangeOfEnd, pcFor);
 		if (!pcBegin || !pcEnd)
 		{
-			return mpcUnit->mcDiagnostics.Error(pcFor->mpcRange, "A range must be an array or an object with begin and end");
+			return mpcDiagnostics->Error(pcFor->mpcRange, "A range must be an array or an object with begin and end");
 		}
 		*ppsBegin = pcBegin->mpsReturn->WithoutReference()->Unqualified();
 		*ppsEnd = pcEnd->mpsReturn->WithoutReference()->Unqualified();
 		if (!(*ppsBegin)->IsScalar() && !(*ppsBegin)->IsClass())
 		{
-			return mpcUnit->mcDiagnostics.Error(pcFor->mpcRange, "begin of a range must give a pointer or an object");
+			return mpcDiagnostics->Error(pcFor->mpcRange, "begin of a range must give a pointer or an object");
 		}
 	}
 	if (ppcBegin)
@@ -332,14 +361,14 @@ CCTUserLiteral* CCPPDesugarings::UserLiteralToken(CCPPSyntax* pcLiteral)
 
 	if (pcLiteral->GetKind() == CPPS_LiteralExpression)
 	{
-		pcToken = mpcUnit->mpcTokeniser->Get(((CCPPSyntaxLiteralExpression*)pcLiteral)->miLiteral);
+		pcToken = mpcTokeniser->Get(((CCPPSyntaxLiteralExpression*)pcLiteral)->miLiteral);
 		return pcToken->IsUserLiteral() ? (CCTUserLiteral*)pcToken : NULL;
 	}
 	if (pcLiteral->GetKind() == CPPS_StringExpression)
 	{
 		for (iToken = pcLiteral->miFirstToken; iToken <= pcLiteral->miLastToken; iToken++)
 		{
-			pcToken = mpcUnit->mpcTokeniser->Get(iToken);
+			pcToken = mpcTokeniser->Get(iToken);
 			if (pcToken->IsUserString())
 			{
 				return (CCTUserLiteral*)pcToken;
@@ -389,53 +418,53 @@ SCPPLiteralCall* CCPPDesugarings::GetLiteralCall(CCPPSyntax* pcLiteral)
 	}
 
 	sCall.pcFunction = NULL;
-	sCall.pcArguments = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxParenthesisedInitializer>(pcLiteral);
+	sCall.pcArguments = mpcTree->GetMemory()->Create<CCPPSyntaxParenthesisedInitializer>(pcLiteral);
 	sCall.pcArguments->SetTokens(pcLiteral->miFirstToken, pcLiteral->miLastToken);
 	papcArguments = &sCall.pcArguments->macpElements;
 	lliName = CPP_LITERAL_NAME(pcUser->miSuffix);
 	if (pcLiteral->GetKind() == CPPS_StringExpression)
 	{
 		auiBytes.Init();
-		if (mpcUnit->mcStrings.DecodeString(pcLiteral, &auiBytes))
+		if (mpcStrings->DecodeString(pcLiteral, &auiBytes))
 		{
-			LiteralArgument(pcLiteral, mpcUnit->mcTypes.Pointer(mpcUnit->mcTypes.Const(mpcUnit->mcStrings.StringElementType(pcLiteral))), papcArguments)->mpcString = pcLiteral;
-			pcArgument = LiteralArgument(pcLiteral, mpcUnit->mcTypes.Size(), papcArguments);
+			LiteralArgument(pcLiteral, mpcTypes->Pointer(mpcTypes->Const(mpcStrings->StringElementType(pcLiteral))), papcArguments)->mpcString = pcLiteral;
+			pcArgument = LiteralArgument(pcLiteral, mpcTypes->Size(), papcArguments);
 			pcArgument->mbConstant = true;
-			pcArgument->mlliValue = (int64)(auiBytes.NumElements() / mpcUnit->mcStrings.StringElementBytes(pcLiteral));
-			sCall.pcFunction = mpcUnit->mcBinder.FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
+			pcArgument->mlliValue = (int64)(auiBytes.NumElements() / mpcStrings->StringElementBytes(pcLiteral));
+			sCall.pcFunction = mpcBinder->FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
 		}
 		auiBytes.Kill();
 	}
-	else if (mpcUnit->GetTypeChecker()->CharacterTokenType(pcUser->mpcLiteral))
+	else if (mpcTypeChecker->CharacterTokenType(pcUser->mpcLiteral))
 	{
 		//'c'_x is given a char, L'c'_x a wchar_t, u'c'_x a char16_t and U'c'_x a char32_t.  [lex.ext] 6
-		pcArgument = LiteralArgument(pcLiteral, mpcUnit->GetTypeChecker()->CharacterTokenType(pcUser->mpcLiteral), papcArguments);
-		pcArgument->mbConstant = mpcUnit->mcFolder.TokenConstant(pcUser->mpcLiteral, &pcArgument->mlliValue);
-		sCall.pcFunction = mpcUnit->mcBinder.FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
+		pcArgument = LiteralArgument(pcLiteral, mpcTypeChecker->CharacterTokenType(pcUser->mpcLiteral), papcArguments);
+		pcArgument->mbConstant = mpcFolder->TokenConstant(pcUser->mpcLiteral, &pcArgument->mlliValue);
+		sCall.pcFunction = mpcBinder->FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
 	}
 	else if (pcUser->mpcLiteral->IsNumber())
 	{
 		psFloat = NULL;
 		dValue = 0;
-		if (mpcUnit->mcFolder.TokenConstant(pcUser->mpcLiteral, &lliValue))
+		if (mpcFolder->TokenConstant(pcUser->mpcLiteral, &lliValue))
 		{
-			pcArgument = LiteralArgument(pcLiteral, &mpcUnit->mcTypes.msUnsignedLongLong, papcArguments);
+			pcArgument = LiteralArgument(pcLiteral, &mpcTypes->msUnsignedLongLong, papcArguments);
 			pcArgument->mlliValue = lliValue;
 		}
 		else
 		{
-			pcArgument = LiteralArgument(pcLiteral, mpcUnit->mcTypes.LongDouble(), papcArguments);
-			pcArgument->mdValue = mpcUnit->mcFolder.TokenFloat(pcUser->mpcLiteral, &dValue, &psFloat) ? dValue : 0;
+			pcArgument = LiteralArgument(pcLiteral, mpcTypes->LongDouble(), papcArguments);
+			pcArgument->mdValue = mpcFolder->TokenFloat(pcUser->mpcLiteral, &dValue, &psFloat) ? dValue : 0;
 		}
 		pcArgument->mbConstant = true;
-		sCall.pcFunction = mpcUnit->mcBinder.FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
+		sCall.pcFunction = mpcBinder->FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
 
 		//The raw operator, given the literal's spelling.
 		if (!sCall.pcFunction)
 		{
 			papcArguments->ReInit();
-			LiteralArgument(pcLiteral, mpcUnit->mcTypes.Pointer(mpcUnit->mcTypes.Const(&mpcUnit->mcTypes.msChar)), papcArguments)->miSpelling = ((CCPPSyntaxLiteralExpression*)pcLiteral)->miLiteral;
-			sCall.pcFunction = mpcUnit->mcBinder.FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
+			LiteralArgument(pcLiteral, mpcTypes->Pointer(mpcTypes->Const(&mpcTypes->msChar)), papcArguments)->miSpelling = ((CCPPSyntaxLiteralExpression*)pcLiteral)->miLiteral;
+			sCall.pcFunction = mpcBinder->FindLiteralOperator(lliName, NULL, papcArguments, pcLiteral);
 		}
 
 		//The template operator, given its characters as its arguments.
@@ -447,11 +476,11 @@ SCPPLiteralCall* CCPPDesugarings::GetLiteralCall(CCPPSyntax* pcLiteral)
 			UserLiteralSpelling(((CCPPSyntaxLiteralExpression*)pcLiteral)->miLiteral, &szSpelling);
 			for (i = 0; i < szSpelling.Length(); i++)
 			{
-				pcArgument = LiteralArgument(pcLiteral, &mpcUnit->mcTypes.msChar, &apcExplicit);
+				pcArgument = LiteralArgument(pcLiteral, &mpcTypes->msChar, &apcExplicit);
 				pcArgument->mbConstant = true;
 				pcArgument->mlliValue = szSpelling.GetChar(i);
 			}
-			sCall.pcFunction = mpcUnit->mcBinder.FindLiteralOperator(lliName, &apcExplicit, papcArguments, pcLiteral);
+			sCall.pcFunction = mpcBinder->FindLiteralOperator(lliName, &apcExplicit, papcArguments, pcLiteral);
 			szSpelling.Kill();
 			apcExplicit.Kill();
 		}
@@ -473,7 +502,7 @@ CCPPSyntaxImplicitArgument* CCPPDesugarings::LiteralArgument(CCPPSyntax* pcLiter
 {
 	CCPPSyntaxImplicitArgument*	pcArgument;
 
-	pcArgument = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxImplicitArgument>(NULL);
+	pcArgument = mpcTree->GetMemory()->Create<CCPPSyntaxImplicitArgument>(NULL);
 	pcArgument->SetTokens(pcLiteral->miFirstToken, pcLiteral->miLastToken);
 	pcArgument->mpsType = psType;
 	papcArguments->Add(pcArgument);
@@ -493,12 +522,12 @@ void CCPPDesugarings::UserLiteralSpelling(int32 iToken, CChars* pszSpelling)
 	SPreprocessedToken*	psSource;
 	int					iSuffix;
 
-	pcToken = mpcUnit->mpcTokeniser->Get(iToken);
-	psSource = mpcUnit->mpcTokeniser->GetSource(pcToken);
+	pcToken = mpcTokeniser->Get(iToken);
+	psSource = mpcTokeniser->GetSource(pcToken);
 	iSuffix = 0;
 	if (pcToken->IsUserLiteral())
 	{
-		mpcUnit->mpcTokeniser->GetIdentifier(((CCTUserLiteral*)pcToken)->miSuffix, &iSuffix);
+		mpcTokeniser->GetIdentifier(((CCTUserLiteral*)pcToken)->miSuffix, &iSuffix);
 	}
 	pszSpelling->Append(psSource->szText, (int)psSource->uiLength - iSuffix);
 }
@@ -523,11 +552,11 @@ CCPPSyntax* CCPPDesugarings::BracedFor(SCPP65Type* psType, CCPPSyntax* pcList)
 	size						uiNext;
 	size						i;
 
-	if (!pcList || (pcList->GetKind() != CPPS_InitializerList) || !mpcUnit->GetTypeChecker()->IsAggregate(psType))
+	if (!pcList || (pcList->GetKind() != CPPS_InitializerList) || !mpcTypeChecker->IsAggregate(psType))
 	{
 		return pcList;
 	}
-	papcElements = mpcUnit->GetInstantiator()->ListElements(pcList);
+	papcElements = mpcInstantiator->ListElements(pcList);
 	if (!ElidesBraces(psType, papcElements))
 	{
 		return pcList;
@@ -541,7 +570,7 @@ CCPPSyntax* CCPPDesugarings::BracedFor(SCPP65Type* psType, CCPPSyntax* pcList)
 		}
 	}
 
-	pcBraced = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxInitializerList>(pcList->mpcParent);
+	pcBraced = mpcTree->GetMemory()->Create<CCPPSyntaxInitializerList>(pcList->mpcParent);
 	pcBraced->SetTokens(pcList->miFirstToken, pcList->miLastToken);
 	uiNext = 0;
 	Regroup(psType, papcElements, &uiNext, pcBraced);
@@ -571,11 +600,11 @@ bool CCPPDesugarings::InitialisesWhole(SCPP65Type* psMember, CCPPSyntax* pcValue
 
 	if (psMember->IsArray())
 	{
-		return psMember->psBase->IsInteger() && mpcUnit->GetTypeChecker()->IsStringLiteral(CPPSkipParentheses(pcValue));
+		return psMember->psBase->IsInteger() && mpcTypeChecker->IsStringLiteral(CPPSkipParentheses(pcValue));
 	}
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	psValue = mpcUnit->GetTypeChecker()->ValueTypeOf(pcValue);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->BeginQuiet();
+	psValue = mpcTypeChecker->ValueTypeOf(pcValue);
+	mpcDiagnostics->EndQuiet();
 	return psValue && psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psMember->pcClass, NULL);
 }
 
@@ -595,13 +624,13 @@ bool CCPPDesugarings::ElidesBraces(SCPP65Type* psType, CArraySyntax* papcElement
 
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
-		psMember = mpcUnit->GetTypeChecker()->AggregateMember(psType, i);
+		psMember = mpcTypeChecker->AggregateMember(psType, i);
 		pcValue = papcElements->GetPtr(i);
 		if (!psMember)
 		{
 			return false;
 		}
-		if (mpcUnit->GetTypeChecker()->IsAggregate(psMember) && (pcValue->GetKind() != CPPS_InitializerList) && !InitialisesWhole(psMember, pcValue))
+		if (mpcTypeChecker->IsAggregate(psMember) && (pcValue->GetKind() != CPPS_InitializerList) && !InitialisesWhole(psMember, pcValue))
 		{
 			return true;
 		}
@@ -627,19 +656,19 @@ void CCPPDesugarings::Regroup(SCPP65Type* psType, CArraySyntax* papcElements, si
 
 	for (uiMember = 0; *puiNext < papcElements->NumElements(); uiMember++)
 	{
-		psMember = mpcUnit->GetTypeChecker()->AggregateMember(psType, uiMember);
+		psMember = mpcTypeChecker->AggregateMember(psType, uiMember);
 		if (!psMember)
 		{
 			return;
 		}
 		pcValue = papcElements->GetPtr(*puiNext);
-		if (!mpcUnit->GetTypeChecker()->IsAggregate(psMember) || (pcValue->GetKind() == CPPS_InitializerList) || InitialisesWhole(psMember, pcValue))
+		if (!mpcTypeChecker->IsAggregate(psMember) || (pcValue->GetKind() == CPPS_InitializerList) || InitialisesWhole(psMember, pcValue))
 		{
 			pcInto->macpElements.Add(pcValue);
 			(*puiNext)++;
 			continue;
 		}
-		pcInner = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxInitializerList>(pcInto);
+		pcInner = mpcTree->GetMemory()->Create<CCPPSyntaxInitializerList>(pcInto);
 		pcInner->miFirstToken = pcValue->miFirstToken;
 		Regroup(psMember, papcElements, puiNext, pcInner);
 		pcInner->miLastToken = papcElements->GetPtr(*puiNext - 1)->miLastToken;
@@ -678,7 +707,7 @@ CCPPSyntaxIdExpression* CCPPDesugarings::DecltypeMember(CCPPSyntaxTypeId* pcType
 	{
 		return *ppcMember;
 	}
-	pcMember = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxIdExpression>(pcType->mpcParent);
+	pcMember = mpcTree->GetMemory()->Create<CCPPSyntaxIdExpression>(pcType->mpcParent);
 	pcMember->SetTokens(pcType->miFirstToken, pcType->miLastToken);
 	pcMember->mpcName = pcName;
 	mcDecltypeMembers.Put((int64)(size)pcType, &pcMember);
@@ -715,7 +744,7 @@ CCPPSyntaxBinaryExpression* CCPPDesugarings::ImplicitAssignment(CCPPSyntaxCallEx
 	{
 		return *ppcAssignment;
 	}
-	psType = mpcUnit->GetTypeChecker()->ValueTypeOf(pcMember->mpcObject);
+	psType = mpcTypeChecker->ValueTypeOf(pcMember->mpcObject);
 	if (!psType || !psType->IsClass() || !mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcCall))
 	{
 		return NULL;
@@ -727,7 +756,7 @@ CCPPSyntaxBinaryExpression* CCPPDesugarings::ImplicitAssignment(CCPPSyntaxCallEx
 			return NULL;
 		}
 	}
-	pcAssignment = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxBinaryExpression>(pcCall);
+	pcAssignment = mpcTree->GetMemory()->Create<CCPPSyntaxBinaryExpression>(pcCall);
 	pcAssignment->SetTokens(pcCall->miFirstToken, pcCall->miLastToken);
 	pcAssignment->meOperator = CT_Assignment;
 	pcAssignment->mpcLeft = pcMember->mpcObject;
@@ -759,7 +788,7 @@ CCPPSyntaxImplicitArgument* CCPPDesugarings::ImplicitValue(CCPPSyntax* pcFor, SC
 	{
 		return *ppcValue;
 	}
-	pcValue = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxImplicitArgument>(NULL);
+	pcValue = mpcTree->GetMemory()->Create<CCPPSyntaxImplicitArgument>(NULL);
 	pcValue->mpsType = psType;
 	mcImplicitValues.Put(lliKey, &pcValue);
 	return pcValue;
@@ -776,8 +805,8 @@ CCPPSyntax* CCPPDesugarings::ImplicitZero(void)
 {
 	if (!mpcImplicitZero)
 	{
-		mpcImplicitZero = mpcUnit->mpcTree->GetMemory()->Create<CCPPSyntaxImplicitArgument>(NULL);
-		mpcImplicitZero->mpsType = &mpcUnit->mcTypes.msInt;
+		mpcImplicitZero = mpcTree->GetMemory()->Create<CCPPSyntaxImplicitArgument>(NULL);
+		mpcImplicitZero->mpsType = &mpcTypes->msInt;
 		mpcImplicitZero->mbConstant = true;
 	}
 	return mpcImplicitZero;
@@ -795,19 +824,19 @@ CCPPTemplate* CCPPDesugarings::InitializerListTemplate(void)
 	CCPPTemplate*	pcTemplate;
 	size			i;
 
-	for (i = 0; !mpcUnit->mpcInitializerList && (i < mpcUnit->mapcTemplates.NumElements()); i++)
+	for (i = 0; !mpcInitializerList && (i < mpcUnit->GetTemplates()->NumElements()); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
 		if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->mpcSymbol || (pcTemplate->mpcSymbol->mlliName < 0))
 		{
 			continue;
 		}
-		if (mpcUnit->mcBinder.IsStdName(pcTemplate->mpcSymbol->mlliName, pcTemplate->mpcNamespace, "initializer_list"))
+		if (mpcBinder->IsStdName(pcTemplate->mpcSymbol->mlliName, pcTemplate->mpcNamespace, "initializer_list"))
 		{
-			mpcUnit->mpcInitializerList = pcTemplate;
+			mpcInitializerList = pcTemplate;
 		}
 	}
-	return mpcUnit->mpcInitializerList;
+	return mpcInitializerList;
 }
 
 
@@ -822,7 +851,7 @@ SCPP65Type* CCPPDesugarings::InitializerListElement(SCPP65Type* psType)
 
 	psType = psType ? psType->WithoutReference() : NULL;
 	pcClass = (psType && psType->IsClass()) ? psType->pcClass : NULL;
-	if (!pcClass || !pcClass->mpcTemplate || !InitializerListTemplate() || (pcClass->mpcTemplate->mpcPrimary != mpcUnit->mpcInitializerList) || !pcClass->mpcBindings || (pcClass->mpcBindings->macBindings.NumElements() != 1))
+	if (!pcClass || !pcClass->mpcTemplate || !InitializerListTemplate() || (pcClass->mpcTemplate->mpcPrimary != mpcInitializerList) || !pcClass->mpcBindings || (pcClass->mpcBindings->macBindings.NumElements() != 1))
 	{
 		return NULL;
 	}
@@ -845,14 +874,14 @@ SCPP65Type* CCPPDesugarings::InitializerListOf(SCPP65Type* psElement, CCPPSyntax
 
 	if (!InitializerListTemplate())
 	{
-		mpcUnit->mcDiagnostics.Error(pcNode, "A list in braces is a std::initializer_list, which needs <initializer_list>");
+		mpcDiagnostics->Error(pcNode, "A list in braces is a std::initializer_list, which needs <initializer_list>");
 		return NULL;
 	}
 	apsDeduced.Init();
 	apsDeduced.Add(psElement);
 	szArguments.Init();
-	pcBindings = mpcUnit->mcInstantiator.BindArguments(mpcUnit->mpcInitializerList->mpcDeclaration, NULL, &apsDeduced, &szArguments, pcNode);
-	pcClass = pcBindings ? mpcUnit->mcInstantiator.InstanceOfClass(mpcUnit->mpcInitializerList, pcBindings, &szArguments, pcNode) : NULL;
+	pcBindings = mpcInstantiator->BindArguments(mpcInitializerList->mpcDeclaration, NULL, &apsDeduced, &szArguments, pcNode);
+	pcClass = pcBindings ? mpcInstantiator->InstanceOfClass(mpcInitializerList, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
 	apsDeduced.Kill();
 	return pcClass ? pcClass->mpsType : NULL;
@@ -873,26 +902,26 @@ SCPP65Type* CCPPDesugarings::BracedListType(CCPPSyntax* pcList, CCPPSyntax* pcNo
 	SCPP65Type*		psType;
 	size			i;
 
-	papcElements = mpcUnit->GetInstantiator()->ListElements(pcList);
+	papcElements = mpcInstantiator->ListElements(pcList);
 	if (papcElements->NumElements() == 0)
 	{
-		mpcUnit->mcDiagnostics.Error(pcNode, "auto can't be worked out from {}");
+		mpcDiagnostics->Error(pcNode, "auto can't be worked out from {}");
 		return NULL;
 	}
 	psElement = NULL;
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
-		psType = mpcUnit->mcTypeChecker.ValueTypeOf(papcElements->GetPtr(i));
+		psType = mpcTypeChecker->ValueTypeOf(papcElements->GetPtr(i));
 		if (!psType)
 		{
-			mpcUnit->mcTypeChecker.ReportTypeOf(papcElements->GetPtr(i));
+			mpcTypeChecker->ReportTypeOf(papcElements->GetPtr(i));
 			return NULL;
 		}
-		psType = (psType->IsArray() || psType->IsFunction()) ? mpcUnit->mcTypes.Pointer(psType->ElementType()) : psType;
+		psType = (psType->IsArray() || psType->IsFunction()) ? mpcTypes->Pointer(psType->ElementType()) : psType;
 		psType = psType->Unqualified();
 		if (psElement && !psElement->Same(psType))
 		{
-			mpcUnit->mcDiagnostics.Error(papcElements->GetPtr(i), "The values in braces aren't all of the same type, which auto needs");
+			mpcDiagnostics->Error(papcElements->GetPtr(i), "The values in braces aren't all of the same type, which auto needs");
 			return NULL;
 		}
 		psElement = psType;

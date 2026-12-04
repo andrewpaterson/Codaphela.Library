@@ -139,7 +139,6 @@ class CCPPUnit : public CCPPRuntimeWriter
 {
 friend class CCPPClassData;
 friend class CCPPCheck;
-friend class CCPPDesugarings;
 friend class CCPPInstantiator;
 protected:
 	CCPPInstantiator		mcInstantiator;		//The templates and their instances.
@@ -169,9 +168,7 @@ protected:
 	CMapCPPFunctionsOfNames	mcFunctionsOfNames;	//mapcFunctions by name (FirstFunctionOfName).
 	CArrayCPPTemplates		mapcTemplates;
 	CArrayCPPTemplateArguments	mapcAllBindings;
-	CArrayCPPSymbols		mapcHiddenSymbols;	//The symbols of the variables made for range-for statements.
 	CHashMapLongTemplate<char>	mcExplicitInstances;	//The classes and functions explicitly instantiated (ExplicitlyInstantiatedOnce).
-	CCPPTemplate*			mpcInitializerList;	//std::initializer_list, once it is found (InitializerListTemplate).
 	CArrayCPPVariables		mapcVariableInstances;	//Variable templates' instances (VariableInstance), in mapcGlobals too.
 	CArrayCPPFunctions		mapcQueue;			//Functions to generate, first queued first...
 	size					muiQueueNext;		//...from this one: those before it have been.

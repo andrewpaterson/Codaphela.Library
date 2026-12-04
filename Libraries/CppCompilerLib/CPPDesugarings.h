@@ -26,11 +26,23 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "CPPSyntaxes.h"
+#include "CPPSymbol.h"
 
 
 class CCPPUnit;
+class CCPPDiagnostics;
+class CCPP65Types;
+class CCPPSyntaxTree;
+class CCPPTokeniser;
+class CCPPBinder;
+class CCPPStrings;
+class CCPPConstantFolder;
+class CCPP65TypeChecker;
+class CCPPInstantiator;
+class CCPPDeclarators;
 class CCPPSymbol;
 class CCPPFunction;
+class CCPPTemplate;
 class CCTUserLiteral;
 struct SCPP65Type;
 
@@ -87,6 +99,18 @@ class CCPPDesugarings
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPDiagnostics*		mpcDiagnostics;
+	CCPP65Types*			mpcTypes;
+	CCPPSyntaxTree*			mpcTree;
+	CCPPTokeniser*			mpcTokeniser;
+	CCPPBinder*				mpcBinder;
+	CCPPStrings*			mpcStrings;
+	CCPPConstantFolder*		mpcFolder;
+	CCPP65TypeChecker*		mpcTypeChecker;
+	CCPPInstantiator*		mpcInstantiator;
+	CCPPDeclarators*		mpcDeclarators;
+	CCPPTemplate*			mpcInitializerList;	//std::initializer_list, once it is found (InitializerListTemplate).
+	CArrayCPPSymbols		mapcHiddenSymbols;	//The symbols of the variables made for range-for statements (NewHiddenVariable).
 	CMapCPPRangeFors		mcRangeFors;		//What each range-for statement is made of, by its node.
 	CMapCPPLiteralCalls		mcLiteralCalls;		//The call each user-defined literal is, by its node.
 	CMemoryStackExtended	mcMemory;			//The range-fors and literal calls, where they don't move.

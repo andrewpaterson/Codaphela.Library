@@ -354,11 +354,9 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
 	mcMangler.Init(mpcTokeniser, mcClasses.GetClassList(), &mcFunctionsOfNames);
 	mapcTemplates.Init();
 	mapcAllBindings.Init();
-	mapcHiddenSymbols.Init();
 	mcExplicitInstances.Init();
 	mcEnums.Init(this);
 	mcAttributes.Init(this);
-	mpcInitializerList = NULL;
 	mcClosures.Init(this);
 	mcClassData.Init(this);
 	mcStrings.Init(this);
@@ -432,11 +430,6 @@ void CCPPUnit::Kill(void)
 		SafeFree(pcBindings);
 	}
 	mapcAllBindings.Kill();
-	for (i = 0; i < mapcHiddenSymbols.NumElements(); i++)
-	{
-		free(mapcHiddenSymbols.GetPtr(i));
-	}
-	mapcHiddenSymbols.Kill();
 	mcExplicitInstances.Kill();
 	mcEnums.Kill();
 	mcAttributes.Kill();
