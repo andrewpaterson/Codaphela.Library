@@ -435,12 +435,19 @@ void CCPPUnit::Kill(void)
 	mcAttributes.Kill();
 	mcClosures.Kill();
 	mcDesugarings.Kill();
+	mcExceptions.Kill();
+	mcBuiltins.Kill();
+	mcWarnings.Kill();
+	mcCheck.Kill();
+	mcStrings.Kill();
+	mcFolder.Kill();
 	mapcQueue.Kill();
 	maszEmitted.Kill();
 	FreeVariables(&mapcGlobals);
 	mapcGlobals.Kill();
 
 	mcDiagnostics.Kill();
+	mcOwnStatistics.Kill();
 	maszRuntime.Kill();
 	mcClassData.Kill();
 	mszCode.Kill();
