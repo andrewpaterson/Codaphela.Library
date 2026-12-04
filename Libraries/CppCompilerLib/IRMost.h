@@ -28,14 +28,33 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define IR_MOST_DEPTH			8		//The most blocks a bound from a branch is looked for above a use.
 
 
+//The signed range of an integer value: from lliMin to lliMax.
+struct SIRValueRange
+{
+	int64	lliMin;
+	int64	lliMax;
+};
+
+
+//What InstructionRange knows of an instruction's signed range.
+enum EIRRangeRule
+{
+	IRRR_Unknown,		//No rule gives it: what asks may look elsewhere (the largest it can be as unsigned).
+	IRRR_Known,			//*psRange.
+	IRRR_Wraps,			//x + c whose range is known, but may wrap: nothing narrower than the type is known.
+};
+
+
 //The rules for the largest an integer value can be, read as unsigned (so how many of its low bits may be set): what
 //each opcode gives from the largest its operands can be, and what a branch says of a value on one of its edges.
 //What asks says how large an operand is: CIRMost from the table it is filling, the optimiser's UpperBound by asking
-//of the definition one further back.
+//of the definition one further back.  Beside them the rules for the signed range (InstructionRange), from the
+//ranges of the operands as what asks says them (the optimiser's SignedRange, with the branches to the block).
 class CIRMostRules
 {
 public:
 	uint64					InstructionMost(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock);
+	EIRRangeRule			InstructionRange(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock, SIRValueRange* psRange);
 	uint64					EdgeMost(SIRReference sValue, CIRBlock* pcFrom, CIRBlock* pcTo, uint64 ulliMost);
 	static uint64			FullMost(SIRType sType);
 
@@ -43,8 +62,12 @@ protected:
 	virtual uint64			Most(SIRReference sValue) = 0;
 	virtual uint64			MostAt(SIRReference sValue, CIRBlock* pcBlock);
 	virtual SIRInstruction*	Definition(SIRReference sValue) = 0;
+	virtual bool			OperandRange(SIRReference sOperand, CIRBlock* pcBlock, SIRValueRange* psRange);
+	virtual bool			NotLessAt(CIRBlock* pcBlock, SIRReference sLeft, SIRReference sRight);
 	bool					Names(SIRReference sOperand, SIRReference sValue);
 	uint64					OperandMost(SIRReference sOperand, CIRBlock* pcBlock);
+	bool					ArithmeticRange(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock, SIRValueRange* psRange);
+	bool					DivisionRange(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock, SIRValueRange* psRange);
 };
 
 

@@ -301,3 +301,21 @@ TestCppCompilerLib passes (278,432: TestIRTargetOpcodes' asserts went).
 	sized by it).  TestIRModuleOpcodes is what is left of the test: names and numbers, and nothing past the
 	table.  ir.md's paragraph on the first design's machine level says they went.
 
+Stage 6 (2026-12-04): the signed range rules are CIRMostRules', beside the unsigned ones.  Same code: the 4,263
+listings are the baseline's.  TestCppCompilerLib passes (278,432).
+
+	CIRMostRules::InstructionRange gives an instruction's signed range from its operands' (a sext, x + c and
+	x - c, x + y, x - y, x * c, shifts, divides and remainders by a constant: ArithmeticRange and DivisionRange,
+	moved from CIRRanges), asking OperandRange and NotLessAt of what drives it; Known, Unknown or Wraps (an x + c
+	whose range is known but may wrap, where nothing narrower is known and the unsigned bound isn't asked).
+	SIRValueRange moved to IRMost.h.  CIRRanges::SignedRange drives them through CIRRangeOperands (its operands by
+	RangeAt, one definition fewer back, narrowed by the branches when uiNarrowBy asks), and keeps the phi's walk,
+	a sext with no depth left and the fallback on UpperBound.  The two drivers stay two, as the plan says.
+	The cross-check (step b): a build with IR_RANGE_CROSS_CHECK kept the old SignedRange, ArithmeticRange and
+	DivisionRange beside the new, and at each outermost SignedRange call ran the whole old walk and the whole new
+	one, printing any difference to stderr (a print, not an assert, so that one run counts them all; comparing
+	only at the outermost call keeps the work from doubling at each depth).  Over TestCppCompilerLib (278,432 run,
+	0 failed) and the compiles of all three suites on both processors (4,263 units) it printed none.  The old
+	functions and the check were then deleted.
+	ir.md: the Not done line becomes a decision ("One table of rules, two drivers"), and stage 2's line on the
+	counter passes walking every block, which stage 2 should have taken out, goes too, as a decision.

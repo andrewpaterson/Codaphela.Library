@@ -21,14 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __I_R_RANGES_H__
 #define __I_R_RANGES_H__
 #include "IRPassAnalysis.h"
-
-
-//The signed range of an integer value: from lliMin to lliMax.
-struct SIRValueRange
-{
-	int64	lliMin;
-	int64	lliMax;
-};
+#include "IRMost.h"
 
 
 //What a value's range is narrowed by, beyond what its definition says (CIRRanges::RangeAt).
@@ -41,11 +34,13 @@ struct SIRValueRange
 
 
 //How big an integer value can be, and whether a pointer is null: what the passes ask.  The largest it can be as
-//unsigned is UpperBound (the rules are CIRMostRules', which the 65C64's back end asks too); its range as signed
-//is SignedRange, and RangeAt narrows that by the branches to a block.  The context's definitions must be found
-//(and its dominators worked out, for IR_RANGE_DOMINATORS).
+//unsigned is UpperBound and its range as signed is SignedRange, each walking the definitions and asking
+//CIRMostRules' rules (which the 65C64's back end asks too) of each instruction; RangeAt narrows the signed range by
+//the branches to a block.  The context's definitions must be found (and its dominators worked out, for
+//IR_RANGE_DOMINATORS).
 class CIRRanges : public CIRPassAnalysis
 {
+friend class CIRRangeOperands;
 public:
 	bool			RangeAt(CIRBlock* pcBlock, SIRReference sValue, SIRValueRange* psRange, uint8 uiNarrowBy, int iDepth = IR_SIGNED_RANGE_DEPTH, CIRBlock* pcTo = NULL);
 	bool			SignedRange(SIRReference sValue, SIRValueRange* psRange, uint8 uiNarrowBy, int iDepth = IR_SIGNED_RANGE_DEPTH);
@@ -60,8 +55,6 @@ protected:
 	void			BranchRange(CIRBlock* pcFrom, CIRBlock* pcTo, SIRReference sValue, SIRValueRange* psRange);
 	bool			DominatingNotLess(CIRBlock* pcBlock, SIRReference sLeft, SIRReference sRight, uint8 uiNarrowBy);
 	CIRBlock*		RangeStep(CIRBlock* pcTo, uint8 uiNarrowBy, bool* pbBranch);
-	bool			DivisionRange(SIRInstruction* psInstruction, SIRValueRange* psRange, uint8 uiNarrowBy, int iDepth);
-	bool			ArithmeticRange(SIRInstruction* psInstruction, SIRValueRange* psRange, uint8 uiNarrowBy, int iDepth);
 };
 
 

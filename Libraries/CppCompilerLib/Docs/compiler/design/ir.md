@@ -152,7 +152,7 @@ flags; a pass says it changed the function by what it returns).
 | [`CIRDefinitions`] | Each temporary's defining instruction or phi, its block, and its number of uses: the one use count. |
 | [`CIRLoops`] | Natural loops, outer before inner: head, blocks, latches, the entering block and whether it is a preheader, exits, depths; makes preheaders ([`CIRLoops::Preheader`]). |
 | [`CIRRanges`] | How big a value can be ([`SIRValueRange`], narrowed by branches or dominators as the question says). |
-| [`CIRMostRules`] | The unsigned largest-value rules, one table shared with the 65C64 back end's [`CIRMost`]. |
+| [`CIRMostRules`] | The rules each opcode gives, one table shared with the 65C64 back end's [`CIRMost`]: the largest a value can be as unsigned ([`CIRMostRules::InstructionMost`]) and its signed range ([`CIRMostRules::InstructionRange`]). |
 | [`CIRAddresses`] | What an address is of: root and offset, aliasing, own frame. |
 
 What several passes need is written once: [`SIREdgeCondition`] (what a branch says on one way out, with a chosen
@@ -347,10 +347,21 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   recomputed after every change, and no pass asks twice between changes.
 - **The quotient of a division by a constant stays `add q, 0`, not `copy`** (stage 10): a copy is a back end's
   place of its own, which no pass removes.
+- **One table of rules, two drivers** (OptimiserFollowUpPlan stage 6, the user's choice): the signed range rules
+  (a sext, x + c, x - c, x + y, x - y, x * c, shifts, divides and remainders by a constant) are
+  [`CIRMostRules::InstructionRange`], beside the unsigned ones, so finding 63's third list is gone.  What drives
+  them stays two: the back end's [`CIRMost`] fills a table to a fixed point, and [`CIRRanges::SignedRange`] and
+  UpperBound ask on demand, some definitions back, narrowing operands by the branches to the block.  A
+  cross-check build ran the old and the new rules side by side over TestCppCompilerLib and the three *65 suites'
+  units and found no difference.
+- **Each loop's blocks are kept in the function's order** (stage 2): the counter passes walk only the loop's
+  blocks ([`CIRLoops::GetBlockInOrder`]), in the order they had walking the whole function, so new
+  instructions are made in the same order and the code is the same.
 
 ## Not done
 
-Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-12-04); none is built yet.
+Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-12-04); an item goes when its stage is
+built.
 
 - **`x / 255` as `(x + (x >> 8) + 1) >> 8`** in 16 bits, for an x of at most 65279 (above that the sum needs a
   seventeenth bit, and at 65535 the result is wrong): about 20 cycles and 11 bytes against about 140 and 63 for the
@@ -358,11 +369,6 @@ Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-1
   cycles.
 - **Carrying nowrites to other modules** (stage 3): sound, and one line (`IRSA_Carried`), but it changes the code;
   not asked for.
-- **The signed range rules in the shared table**: [`CIRRanges::SignedRange`] with its arithmetic and division
-  ranges is still a list of its own over the unsigned rules (finding 63's third list), and the unsigned rules have
-  two drivers (the back end's table to a fixed point, UpperBound on demand).
-- **ReduceDivisions, ReduceStrength and ReduceMultiplies** still look through every block of the function for the
-  loop's (the order is the order new instructions are made in, so changing it isn't "same code").
 - **The W65C816 cycles after the zero extended counter fix** (2026-10-31) were not re-measured.
 - **Pointer aliasing versioning from a profile**, and per-call costs, caller to callee edges, argument values and
   branch outcomes from a profile for inlining and layout: discussed, not built.  Interrupts aren't modelled in the

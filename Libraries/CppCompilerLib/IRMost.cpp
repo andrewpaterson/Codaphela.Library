@@ -336,6 +336,243 @@ uint64 CIRMostRules::InstructionMost(CIRFunction* pcFunction, SIRInstruction* ps
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The signed range of an operand of an instruction in pcBlock, as what
+// asks knows it (with the branches to pcBlock; NULL: anywhere).  False if
+// nothing narrower than its type is known: unless what asks says more.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRMostRules::OperandRange(SIRReference sOperand, CIRBlock* pcBlock, SIRValueRange* psRange)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if a branch on the way to pcBlock says sLeft >= sRight: unless what
+// asks knows the branches, nothing is.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRMostRules::NotLessAt(CIRBlock* pcBlock, SIRReference sLeft, SIRReference sRight)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The signed range an instruction in pcBlock works out, as an integer of
+// its type, from its operands' (OperandRange): x + c's is x's moved by c
+// (IRRR_Wraps when that leaves the type); a divide's or remainder's by a
+// constant (DivisionRange); x + y's, x - y's, x * c's, shifts' by a
+// constant and a trunc's (ArithmeticRange); a sext's is the narrower
+// value's (anywhere, not narrowed by the branches) or the narrower type's.
+// IRRR_Unknown for anything else, or when an operand's range isn't known.
+// (The rules were CIRRanges' own until OptimiserFollowUpPlan.txt stage 6.)
+//
+//////////////////////////////////////////////////////////////////////////
+EIRRangeRule CIRMostRules::InstructionRange(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock, SIRValueRange* psRange)
+{
+	SIRType	sType;
+	SIRType	sNarrow;
+	int64	lliConstant;
+	int		iBits;
+
+	sType = psInstruction->sType;
+	if (!sType.IsInteger() || (sType.IntegerBits() > 32))
+	{
+		return IRRR_Unknown;
+	}
+	iBits = sType.IntegerBits();
+	if ((psInstruction->uiOpcode == IRO_Add) && psInstruction->asArguments[1].IsConstant() && OperandRange(psInstruction->asArguments[0], pcBlock, psRange))
+	{
+		//x + c: x's range moved, when it can't wrap.  ArithmeticRange's would be the same, but one that may wrap isn't
+		//then the largest as unsigned (x - c and c - x are ArithmeticRange's: that rule knows nothing of a sub).
+		lliConstant = IRSignExtend(sType, pcFunction->GetConstant(psInstruction->asArguments[1])->ulliBits);
+		psRange->lliMin += lliConstant;
+		psRange->lliMax += lliConstant;
+		return ((psRange->lliMin >= IRSignedMin(iBits)) && (psRange->lliMax <= IRSignedMax(iBits))) ? IRRR_Known : IRRR_Wraps;
+	}
+	if (DivisionRange(pcFunction, psInstruction, pcBlock, psRange) || ArithmeticRange(pcFunction, psInstruction, pcBlock, psRange))
+	{
+		return IRRR_Known;
+	}
+	if (psInstruction->uiOpcode == IRO_SExt)
+	{
+		sNarrow = pcFunction->TypeOf(psInstruction->asArguments[0]);
+		if (sNarrow.IsInteger() && (sNarrow.IntegerBits() < iBits))
+		{
+			if (!OperandRange(psInstruction->asArguments[0], NULL, psRange))
+			{
+				psRange->lliMin = IRSignedMin(sNarrow.IntegerBits());
+				psRange->lliMax = IRSignedMax(sNarrow.IntegerBits());
+			}
+			return IRRR_Known;
+		}
+	}
+	return IRRR_Unknown;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The signed range of x + y, x - y (both ranges known; x - y is 0 or more
+// when neither is negative and a branch on the way says x >= y,
+// NotLessAt), x * c, x << c, x >> c (arithmetic, or logical of an x never
+// negative; of any x when its range isn't known) and a trunc of x that
+// fits the narrower type, when it can't wrap.  False for anything else.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRMostRules::ArithmeticRange(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock, SIRValueRange* psRange)
+{
+	SIRType			sType;
+	uint16			uiOpcode;
+	SIRValueRange	sFirst;
+	SIRValueRange	sSecond;
+	int64			lliConstant;
+	int				iBits;
+
+	uiOpcode = psInstruction->uiOpcode;
+	sType = psInstruction->sType;
+	if (((uiOpcode != IRO_Add) && (uiOpcode != IRO_Sub) && (uiOpcode != IRO_Mul) && (uiOpcode != IRO_Shl) && (uiOpcode != IRO_AShr) &&
+		 (uiOpcode != IRO_LShr) && (uiOpcode != IRO_Trunc)) || !sType.IsInteger() || (sType.IntegerBits() > 32) || !psInstruction->sResult.IsTemporary())
+	{
+		return false;
+	}
+	iBits = sType.IntegerBits();
+	if (!OperandRange(psInstruction->asArguments[0], pcBlock, &sFirst))
+	{
+		//A shift right narrows any value: x is any of its type's (as signed for ashr, unsigned for lshr).
+		if (((uiOpcode != IRO_AShr) && (uiOpcode != IRO_LShr)) || !psInstruction->asArguments[1].IsConstant())
+		{
+			return false;
+		}
+		sFirst.lliMin = (uiOpcode == IRO_AShr) ? IRSignedMin(iBits) : 0;
+		sFirst.lliMax = (uiOpcode == IRO_AShr) ? IRSignedMax(iBits) : IRUnsignedMax(iBits);
+	}
+	if (uiOpcode == IRO_Trunc)
+	{
+		psRange->lliMin = sFirst.lliMin;
+		psRange->lliMax = sFirst.lliMax;
+	}
+	else if ((uiOpcode == IRO_Add) || (uiOpcode == IRO_Sub))
+	{
+		if (!OperandRange(psInstruction->asArguments[1], pcBlock, &sSecond))
+		{
+			return false;
+		}
+		psRange->lliMin = (uiOpcode == IRO_Add) ? sFirst.lliMin + sSecond.lliMin : sFirst.lliMin - sSecond.lliMax;
+		psRange->lliMax = (uiOpcode == IRO_Add) ? sFirst.lliMax + sSecond.lliMax : sFirst.lliMax - sSecond.lliMin;
+		if ((uiOpcode == IRO_Sub) && (psRange->lliMin < 0) && (sFirst.lliMin >= 0) && (sSecond.lliMin >= 0) &&
+			NotLessAt(pcBlock, psInstruction->asArguments[0], psInstruction->asArguments[1]))
+		{
+			//x - y where a branch on the way says x >= y (index - first, after index >= first): never negative.
+			psRange->lliMin = 0;
+		}
+	}
+	else
+	{
+		if (!psInstruction->asArguments[1].IsConstant())
+		{
+			return false;
+		}
+		lliConstant = pcFunction->GetSigned(psInstruction->asArguments[1]);
+		if ((uiOpcode != IRO_Mul) && ((lliConstant < 0) || (lliConstant >= iBits)))
+		{
+			return false;
+		}
+		if (uiOpcode == IRO_Shl)
+		{
+			lliConstant = (int64)1 << lliConstant;
+		}
+		if ((uiOpcode == IRO_Mul) || (uiOpcode == IRO_Shl))
+		{
+			if ((lliConstant > 0xFFFFFFFFLL) || (lliConstant < -0xFFFFFFFFLL))
+			{
+				return false;
+			}
+			psRange->lliMin = (lliConstant >= 0) ? sFirst.lliMin * lliConstant : sFirst.lliMax * lliConstant;
+			psRange->lliMax = (lliConstant >= 0) ? sFirst.lliMax * lliConstant : sFirst.lliMin * lliConstant;
+		}
+		else if ((uiOpcode == IRO_AShr) || (sFirst.lliMin >= 0))
+		{
+			psRange->lliMin = sFirst.lliMin >> lliConstant;
+			psRange->lliMax = sFirst.lliMax >> lliConstant;
+		}
+		else
+		{
+			return false;
+		}
+	}
+	return (psRange->lliMin >= IRSignedMin(iBits)) && (psRange->lliMax <= IRSignedMax(iBits));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The signed range of a divide or remainder by a constant c (at least 2):
+// x / c's is x's range divided (the type's when x's isn't known); x % c's
+// is within c - 1 of 0 on x's side of it, and x's own when that is nearer.
+// An unsigned x that may be negative as signed is any of the type's
+// unsigned values.  False for anything else.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRMostRules::DivisionRange(CIRFunction* pcFunction, SIRInstruction* psInstruction, CIRBlock* pcBlock, SIRValueRange* psRange)
+{
+	SIRConstantDivision	sDivision;
+	SIRType				sType;
+	SIRValueRange		sDividend;
+	int64				lliDivisor;
+	int					iBits;
+	bool				bSigned;
+
+	sType = psInstruction->sType;
+	if (!sDivision.Init(pcFunction, psInstruction) || (sType.IntegerBits() > 32))
+	{
+		return false;
+	}
+	iBits = sType.IntegerBits();
+	bSigned = sDivision.bSigned;
+	lliDivisor = sDivision.lliDivisor;
+	if (lliDivisor < 2)
+	{
+		return false;
+	}
+	if (!OperandRange(psInstruction->asArguments[0], pcBlock, &sDividend))
+	{
+		sDividend.lliMin = IRSignedMin(iBits);
+		sDividend.lliMax = IRSignedMax(iBits);
+	}
+	if (!bSigned && (sDividend.lliMin < 0))
+	{
+		sDividend.lliMin = 0;
+		sDividend.lliMax = IRUnsignedMax(iBits);
+	}
+	if (!sDivision.bRemainder)
+	{
+		//Rounding towards 0 keeps the order.
+		psRange->lliMin = sDividend.lliMin / lliDivisor;
+		psRange->lliMax = sDividend.lliMax / lliDivisor;
+	}
+	else
+	{
+		psRange->lliMin = (sDividend.lliMin < 0) ? ((sDividend.lliMin > -lliDivisor) ? sDividend.lliMin : -(lliDivisor - 1)) : 0;
+		psRange->lliMax = (sDividend.lliMax > 0) ? ((sDividend.lliMax < lliDivisor) ? sDividend.lliMax : lliDivisor - 1) : 0;
+		if ((sDividend.lliMin >= 0) && (sDividend.lliMax < lliDivisor))
+		{
+			psRange->lliMin = sDividend.lliMin;
+		}
+		if ((sDividend.lliMax <= 0) && (sDividend.lliMin > -lliDivisor))
+		{
+			psRange->lliMax = sDividend.lliMax;
+		}
+	}
+	return psRange->lliMax <= IRSignedMax(iBits);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CIRMost::Init(void)
