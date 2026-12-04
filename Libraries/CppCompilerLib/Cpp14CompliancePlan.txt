@@ -464,9 +464,16 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
          member).  Errors both now find are reported once (CCPPUnit::ErrorOnce; ReportOnce in the IR front end).
 
 B. Gaps that are known.  Each was probed against g++; none is common.
-   1. A union's inactive member read in a constant, on the 65C64: accepted where the two members are the same size
-      (the constant interpreter keeps bytes, not which member was last given a value).  It is the one case in the
-      lists (ConstantInactiveUnionMemberRefused).  The user, 2026-11-20: "no I don't want item 2".  Leave it.
+   1. A union's inactive member read in a constant is accepted wherever the bytes read were all written: the
+      constant interpreter keeps bytes and which of them were written, not which member was last given a value.
+      Probed 2026-12-04: reading a member no wider than the one set is accepted on both processors (int set, long
+      read on the 65C64, where both are 4 bytes; long set, int read on both), and the checker accepts every form.
+      Only a read past the bytes set is refused, on the W65C816 for int set and long read, and then as "reads a
+      variable that has no value yet", not as the inactive member.  The value is the bytes, as the same read gives
+      at run time, so no valid program is affected; only a program g++ refuses compiles.  It is the one case in the
+      lists (ConstantInactiveUnionMemberRefused, on the 65C64).  The user, 2026-11-20: "no I don't want item 2", and
+      again 2026-12-04 after the above: leave it.  A fix would have the front end mark a union member's loads and
+      stores so the interpreter keeps each union's active member.
    2. Done 2026-11-22: a member template whose parameters are its class's pack and then its own (Mix(A... a, B...
       b) in template<class... A> struct Pair) is matched: deduction skips as many arguments as the class's pack has
       (CCPPDeduction::KnownPackSize, in the class's bindings), and a pack anywhere lets a call have more arguments
