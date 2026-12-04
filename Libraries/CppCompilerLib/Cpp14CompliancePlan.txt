@@ -583,6 +583,18 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       expression runs, as g++ 13 does; N4140 [stmt.for] 1 makes for (; C c{k}; e) s; while (C c{k}) { s e; }, so
       [stmt.while] 2 keeps c alive through e, as MSVC does.  Wrong code only where e or the variable's destructor
       sees the other.  StmtConditionObjectLifetimes asks for g++'s order (seen == 0) and changes with the fix.
+      Planned with the user 2026-12-04 (a plan, not a go-ahead to build):
+        a. Follow the standard, as MSVC does (seen == 2); g++ 13 then differs, recorded as its bug.
+        b. CCPP65IRFrontEnd::ForStatement: the body's end runs the step and then destroys what the condition
+           declared; continue keeps it (its living count is that after the condition) and jumps to the step; break
+           and a false condition destroy it as now.  A throw from the step destroys it (it is still among
+           mcCleanups' locals); the step's temporaries go first, at the end of its full expression.  A for with no
+           condition, or one declaring no class object, is unchanged.
+        c. Cases: StmtConditionObjectLifetimes changed in place (seen == 2, its header saying g++ 13 destroys the
+           object before the step), with checks beside it for a continue keeping the object into the step, a break
+           skipping the step, a step that throws (the object destroyed once), and a step's temporary destroyed
+           before the object.
+        d. Checks: the whole TestCppCompilerLib, Clause06 on both processors, the 65 suites, the HCP65 checker.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (the user: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
