@@ -54,7 +54,9 @@ typedef CArrayTemplate<SDebugBreakpoint>	CArrayDebugBreakpoints;
 //
 //Data breakpoints are the server's (masDataBreakpoints): it fills the target's watches from them, and a watched
 //access stops only if one of them is for the space and process the target is in, so the target can watch
-//addresses more widely (one set for a mode's every process).
+//addresses more widely (one set for a mode's every process).  An access in a space that is only aliases (another
+//bus master's, CDebugTarget::GetOtherWatchHit) stops if it is an alias of one.  The watches are filled again when
+//the target's aliases move (CDebugTarget::TakeWatchAliasesChanged).
 class CDebugServer
 {
 protected:
@@ -103,8 +105,10 @@ protected:
 	void				FillWatches(void);
 	void				Watch(size uiSpace, uint32 uiAddress, bool bReads);
 	bool				IsDataBreakpointHit(void);
-	SDebugBreakpoint*	FindDataBreakpointHit(void);
-	bool				Covers(SDebugBreakpoint* psBreakpoint, size uiSpace, uint32 uiProcess, uint32 uiAddress);
+	SDebugBreakpoint*	FindDataBreakpointHit(uint32* puiAddress = NULL, bool* pbWrite = NULL);
+	SDebugBreakpoint*	FindDataBreakpointHitIn(const SDataWatchHit* psHit, size uiSpace, uint32 uiProcess, uint32* puiAddress);
+	bool				Covers(SDebugBreakpoint* psBreakpoint, size uiSpace, uint32 uiProcess, uint32 uiAddress, uint32* puiByte);
+	void				CheckWatchAliases(void);
 	void				SendProcess(uint32 uiType, SDebugProcess* psProcess);
 	void				SendModule(SDebugModule* psModule);
 	void				SendEvents(void);

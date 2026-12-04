@@ -997,6 +997,161 @@ static void TestDebugServerDataBreakpoints(void)
 }
 
 
+//A W65C816 with another bus master (a device's DMA) that sees its memory at muiOffset higher: a watch space of its own
+//(space 1, only aliases of space 0's) that the test's DMA write (muiDma, made at the start of each Run or Step)
+//reaches.  The test moves the offset (Move), as a computer's memory map changes.
+class CTestDebugAliasTarget : public CFlatW65C816DebugTarget
+{
+public:
+	CDataWatches	mcShadow;
+	SDataWatchHit	msShadowHit;
+	uint32			muiOffset;
+	uint32			muiDma;		//0 for none.
+	bool			mbMoved;
+
+	void Init(uint32 uiMemorySize)
+	{
+		CFlatW65C816DebugTarget::Init(uiMemorySize);
+		mcShadow.Init();
+		msShadowHit.Clear();
+		muiOffset = 0x10000;
+		muiDma = 0;
+		mbMoved = false;
+	}
+
+	void Kill(void)
+	{
+		mcShadow.Kill();
+		CFlatW65C816DebugTarget::Kill();
+	}
+
+	void Move(uint32 uiOffset)
+	{
+		muiOffset = uiOffset;
+		mbMoved = true;
+	}
+
+	CDataWatches* GetSpaceWatches(size uiSpace) override
+	{
+		return (uiSpace == 1) ? &mcShadow : CFlatW65C816DebugTarget::GetSpaceWatches(uiSpace);
+	}
+
+	size NumWatchSpaces(void) const override
+	{
+		return 2;
+	}
+
+	bool GetWatchAlias(size uiSpace, uint32 uiProcess, uint32 uiAddress, size* puiAliasSpace, uint32* puiAlias) override
+	{
+		if (uiSpace != 0)
+		{
+			return false;
+		}
+		*puiAliasSpace = 1;
+		*puiAlias = uiAddress + muiOffset;
+		return true;
+	}
+
+	const SDataWatchHit* GetOtherWatchHit(size* puiSpace) const override
+	{
+		*puiSpace = 1;
+		return &msShadowHit;
+	}
+
+	bool TakeWatchAliasesChanged(void) override
+	{
+		bool	bMoved;
+
+		bMoved = mbMoved;
+		mbMoved = false;
+		return bMoved;
+	}
+
+	bool Dma(void)
+	{
+		msShadowHit.Clear();
+		if (muiDma != 0)
+		{
+			mcShadow.Access(muiDma, 1, true, &msShadowHit);
+		}
+		return msShadowHit.bHit;
+	}
+
+	void Run(uint64 uiBudget) override
+	{
+		if (!Dma())
+		{
+			CFlatW65C816DebugTarget::Run(uiBudget);
+		}
+	}
+
+	bool Step(void) override
+	{
+		return !Dma() && CFlatW65C816DebugTarget::Step();
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A data breakpoint seen by another bus master (CDebugTarget::
+// GetOtherWatchHit): on $2000, which the loop of TestDebugServer-
+// DataBreakpoints never touches, a DMA write to its alias stops the run,
+// named as the breakpoint's byte.  Once the alias moves, a write to where
+// it was doesn't stop (and the watches are filled again: TakeWatch-
+// AliasesChanged), and one to where it is now does, a step too.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestDebugServerAliasSpace(void)
+{
+	CTestDebugAliasTarget	cTarget;
+	STestDebugLink			sLink;
+	STestDebugLink*			psLink;
+	CDebugClient*			pcClient;
+	SDebugBreakpoint		sWatch;
+	static uint8			auiLoop[] = { 0xE8, 0x8E, 0x00, 0x30, 0xAD, 0x01, 0x30, 0x80, 0xF7 };
+
+	cTarget.Init(TEST_DEBUG_W65C816_MEMORY);
+	psLink = &sLink;
+	AssertTrue(TestDebugLinkInit(psLink, TDT_SharedMemory, &cTarget));
+	pcClient = &psLink->cClient;
+	AssertTrue(pcClient->Hello());
+	TestDebugWaitForStop(psLink, DS_Start, 0);
+	AssertTrue(pcClient->Load(0x1000, auiLoop, sizeof(auiLoop)));
+	AssertTrue(pcClient->SetProgramAddress(0x1000));
+
+	sWatch.Init(0x2000, true, DEBUG_SPACE_ANY, DEBUG_PROCESS_ANY, DBK_Write, 2);
+	AssertTrue(pcClient->ChangeBreakpoint(DM_AddBreakpoint, &sWatch));
+	TestDebugSync(psLink);
+	AssertTrue(cTarget.mcShadow.GetWrites()->IsEnabled(0x12001));
+
+	//The DMA writes the breakpoint's second byte where it sees it.
+	cTarget.muiDma = 0x12001;
+	AssertTrue(pcClient->Continue());
+	TestDebugWaitForStop(psLink, DS_DataBreakpoint, 0x1000);
+	AssertIntHex(0x2001, pcClient->GetStopDataAddress());
+	AssertIntHex(0x2000, pcClient->GetStopDataBreakpoint());
+	AssertTrue(pcClient->IsStopDataWrite());
+
+	//Moved: where it was isn't the breakpoint's any more, and the watches follow.
+	cTarget.Move(0x20000);
+	AssertTrue(pcClient->Continue());
+	TestDebugRunThenPause(psLink);
+	AssertFalse(cTarget.mcShadow.GetWrites()->IsEnabled(0x12001));
+	AssertTrue(cTarget.mcShadow.GetWrites()->IsEnabled(0x22001));
+	cTarget.muiDma = 0x22000;
+	AssertTrue(pcClient->Step(1));
+	TestDebugWaitForStop(psLink, DS_DataBreakpoint, pcClient->GetStopAddress());
+	AssertIntHex(0x2000, pcClient->GetStopDataAddress());
+	AssertTrue(pcClient->Continue());
+	TestDebugWaitForStop(psLink, DS_DataBreakpoint, pcClient->GetStopAddress());
+	cTarget.muiDma = 0;
+
+	TestDebugLinkKill(psLink, TDT_SharedMemory);
+	cTarget.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Stepping over a line of a function that calls itself (DebuggerFixes-
@@ -1057,6 +1212,7 @@ void TestDebugServer(void)
 	TestDebugServerAttach();
 	TestDebugServerResetTarget();
 	TestDebugServerDataBreakpoints();
+	TestDebugServerAliasSpace();
 	TestDebugServerStepOverRecursion();
 
 	TestStatistics();

@@ -213,6 +213,43 @@ bool CDebugTarget::GetWatchAlias(size uiSpace, uint32 uiProcess, uint32 uiAddres
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The spaces that have watches: the breakpoint spaces, then any that are
+// only aliases (as here, none).
+//
+//////////////////////////////////////////////////////////////////////////
+size CDebugTarget::NumWatchSpaces(void) const
+{
+	return NumBreakpointSpaces();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last Run or Step's watched access in a space other than the one the
+// processor is in (one only of aliases, NumWatchSpaces), and that space;
+// NULL (as here) if none.
+//
+//////////////////////////////////////////////////////////////////////////
+const SDataWatchHit* CDebugTarget::GetOtherWatchHit(size* puiSpace) const
+{
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether where an alias is (GetWatchAlias) may have changed since this was
+// last asked.  A target whose aliases don't move: never.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugTarget::TakeWatchAliasesChanged(void)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDebugTarget::CanWatch(void)
@@ -223,13 +260,21 @@ bool CDebugTarget::CanWatch(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the last Run or Step made a watched access, in the processor's
+// space or another (GetOtherWatchHit).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDebugTarget::IsAtWatch(void) const
 {
 	const SDataWatchHit*	psHit;
+	size					uiSpace;
 
 	psHit = GetWatchHit();
+	if ((psHit != NULL) && psHit->bHit)
+	{
+		return true;
+	}
+	psHit = GetOtherWatchHit(&uiSpace);
 	return (psHit != NULL) && psHit->bHit;
 }
 

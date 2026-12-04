@@ -150,7 +150,10 @@ enum EDebugModuleEvent
 //A target that can watch memory (GetSpaceWatches isn't NULL) takes data breakpoints: the server fills each space's
 //watches and calls WatchesChanged; Run and Step then return after an instruction that read or wrote a watched address
 //(GetWatchHit).  The same byte may be seen at another address in another space (a kernel's view of a process's
-//memory, GetWatchAlias), so a data breakpoint in one is watched in the other too.
+//memory, GetWatchAlias), so a data breakpoint in one is watched in the other too.  A target may keep watch spaces
+//that aren't breakpoint spaces (NumWatchSpaces: physical memory, which every bus master's access reaches), only ever
+//aliases; an access there ends a Run or Step too (GetOtherWatchHit).  Where an alias is can change as the target runs
+//(a process given memory): TakeWatchAliasesChanged says so, and the server fills the watches again.
 //
 //A target that runs processes (HasProcesses) tells of each one started and ended while events are watched
 //(WatchEvents), and can keep breakpoints of a space for one process (GetProcessBreakpoints): they stop only while that
@@ -184,6 +187,9 @@ public:
 	virtual void					WatchesChanged(void);
 	virtual const SDataWatchHit*	GetWatchHit(void) const;
 	virtual bool					GetWatchAlias(size uiSpace, uint32 uiProcess, uint32 uiAddress, size* puiAliasSpace, uint32* puiAlias);
+	virtual size					NumWatchSpaces(void) const;
+	virtual const SDataWatchHit*	GetOtherWatchHit(size* puiSpace) const;
+	virtual bool					TakeWatchAliasesChanged(void);
 	bool							CanWatch(void);
 	bool							IsAtWatch(void) const;
 

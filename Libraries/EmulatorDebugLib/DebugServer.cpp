@@ -94,6 +94,7 @@ void CDebugServer::Tick(uint64 uiBudget)
 	{
 		mpcTarget->Run(uiBudget);
 		CheckRun();
+		CheckWatchAliases();
 	}
 	else if (meState == DSS_Stepping)
 	{
@@ -563,8 +564,7 @@ void CDebugServer::FillWatches(void)
 	{
 		return;
 	}
-	uiSpaces = mpcTarget->NumBreakpointSpaces();
-	for (uiSpace = 0; uiSpace < uiSpaces; uiSpace++)
+	for (uiSpace = 0; uiSpace < mpcTarget->NumWatchSpaces(); uiSpace++)
 	{
 		pcWatches = mpcTarget->GetSpaceWatches(uiSpace);
 		if (pcWatches)
@@ -572,6 +572,7 @@ void CDebugServer::FillWatches(void)
 			pcWatches->Clear();
 		}
 	}
+	uiSpaces = mpcTarget->NumBreakpointSpaces();
 
 	for (i = 0; i < masDataBreakpoints.NumElements(); i++)
 	{
@@ -640,29 +641,67 @@ bool CDebugServer::IsDataBreakpointHit(void)
 //
 // The data breakpoint the target's last watched access is: of its kind,
 // in the space and process the target is in (or seen there through an
-// alias).  NULL if none: the target may watch more widely than that.
+// alias), or failing that the access in a space only of aliases
+// (GetOtherWatchHit) seen through one of the breakpoint's.  NULL if none:
+// the target may watch more widely than that.  puiAddress is the byte as the
+// breakpoint names it, pbWrite whether it was written.
 //
 //////////////////////////////////////////////////////////////////////////
-SDebugBreakpoint* CDebugServer::FindDataBreakpointHit(void)
+SDebugBreakpoint* CDebugServer::FindDataBreakpointHit(uint32* puiAddress, bool* pbWrite)
 {
 	const SDataWatchHit*	psHit;
 	SDebugBreakpoint*		psBreakpoint;
 	size					uiSpace;
-	uint32					uiProcess;
-	size					i;
+	uint32					uiAddress;
 
-	if (!mpcTarget->IsAtWatch())
-	{
-		return NULL;
-	}
 	psHit = mpcTarget->GetWatchHit();
-	uiSpace = (mpcTarget->GetCurrentSpace() == DEBUG_SPACE_ANY) ? 0 : (size)(mpcTarget->GetCurrentSpace() - 1);
-	uiProcess = mpcTarget->GetCurrentProcess();
+	psBreakpoint = NULL;
+	if ((psHit != NULL) && psHit->bHit)
+	{
+		uiSpace = (mpcTarget->GetCurrentSpace() == DEBUG_SPACE_ANY) ? 0 : (size)(mpcTarget->GetCurrentSpace() - 1);
+		psBreakpoint = FindDataBreakpointHitIn(psHit, uiSpace, mpcTarget->GetCurrentProcess(), &uiAddress);
+	}
+	if (psBreakpoint == NULL)
+	{
+		psHit = mpcTarget->GetOtherWatchHit(&uiSpace);
+		if ((psHit != NULL) && psHit->bHit)
+		{
+			psBreakpoint = FindDataBreakpointHitIn(psHit, uiSpace, DEBUG_PROCESS_ANY, &uiAddress);
+		}
+	}
+	if (psBreakpoint != NULL)
+	{
+		if (puiAddress)
+		{
+			*puiAddress = uiAddress;
+		}
+		if (pbWrite)
+		{
+			*pbWrite = psHit->bWrite;
+		}
+	}
+	return psBreakpoint;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The data breakpoint the watched access psHit in the space uiSpace (an
+// index), by uiProcess there, is: of its kind, and its byte, NULL if none.
+//
+//////////////////////////////////////////////////////////////////////////
+SDebugBreakpoint* CDebugServer::FindDataBreakpointHitIn(const SDataWatchHit* psHit, size uiSpace, uint32 uiProcess, uint32* puiAddress)
+{
+	SDebugBreakpoint*	psBreakpoint;
+	uint32				uiByte;
+	size				i;
+
 	for (i = 0; i < masDataBreakpoints.NumElements(); i++)
 	{
 		psBreakpoint = masDataBreakpoints.Get(i);
-		if (psBreakpoint->uiEnabled && (psHit->bWrite || (psBreakpoint->uiKind == DBK_ReadWrite)) && Covers(psBreakpoint, uiSpace, uiProcess, psHit->uiAddress))
+		if (psBreakpoint->uiEnabled && (psHit->bWrite || (psBreakpoint->uiKind == DBK_ReadWrite)) && Covers(psBreakpoint, uiSpace, uiProcess, psHit->uiAddress, &uiByte))
 		{
+			*puiAddress = psBreakpoint->uiAddress + uiByte;
 			return psBreakpoint;
 		}
 	}
@@ -672,12 +711,27 @@ SDebugBreakpoint* CDebugServer::FindDataBreakpointHit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a data breakpoint watches uiAddress as uiProcess sees it in the
-// space uiSpace (an index): its own bytes in its space and process, or an
-// alias of them there.
+// The target's aliases moved (a process was given memory): the watches are
+// filled again, if there are any.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDebugServer::Covers(SDebugBreakpoint* psBreakpoint, size uiSpace, uint32 uiProcess, uint32 uiAddress)
+void CDebugServer::CheckWatchAliases(void)
+{
+	if (mpcTarget->TakeWatchAliasesChanged() && (masDataBreakpoints.NumElements() != 0))
+	{
+		FillWatches();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a data breakpoint watches uiAddress as uiProcess sees it in the
+// space uiSpace (an index): its own bytes in its space and process, or an
+// alias of them there.  puiByte is which of its bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::Covers(SDebugBreakpoint* psBreakpoint, size uiSpace, uint32 uiProcess, uint32 uiAddress, uint32* puiByte)
 {
 	size	uiOwnSpace;
 	size	uiAliasSpace;
@@ -695,11 +749,13 @@ bool CDebugServer::Covers(SDebugBreakpoint* psBreakpoint, size uiSpace, uint32 u
 			if ((uiOwnSpace == uiSpace) && (psBreakpoint->uiAddress + (uint32)j == uiAddress) &&
 				((psBreakpoint->uiProcess == DEBUG_PROCESS_ANY) || (psBreakpoint->uiProcess == uiProcess)))
 			{
+				*puiByte = (uint32)j;
 				return true;
 			}
 			if (mpcTarget->GetWatchAlias(uiOwnSpace, psBreakpoint->uiProcess, psBreakpoint->uiAddress + (uint32)j, &uiAliasSpace, &uiAlias) &&
 				(uiAliasSpace == uiSpace) && (uiAlias == uiAddress))
 			{
+				*puiByte = (uint32)j;
 				return true;
 			}
 		}
@@ -1336,11 +1392,11 @@ void CDebugServer::Detach(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDebugServer::TargetStep(void)
 {
-	if (mpcTarget->Step())
-	{
-		return true;
-	}
-	return mpcTarget->IsAtWatch() && !IsDataBreakpointHit();
+	bool	bStepped;
+
+	bStepped = mpcTarget->Step() || (mpcTarget->IsAtWatch() && !IsDataBreakpointHit());
+	CheckWatchAliases();
+	return bStepped;
 }
 
 
@@ -1434,6 +1490,8 @@ void CDebugServer::Stop(EDebugStop eReason)
 {
 	SDebugStopped*		psStopped;
 	SDebugBreakpoint*	psBreakpoint;
+	uint32				uiDataAddress;
+	bool				bDataWrite;
 
 	meState = DSS_Stopped;
 	mbStepped = eReason == DS_Step;
@@ -1453,11 +1511,11 @@ void CDebugServer::Stop(EDebugStop eReason)
 	{
 		psStopped->uiDataAddress = muiBreakAddress;
 	}
-	psBreakpoint = (eReason == DS_DataBreakpoint) ? FindDataBreakpointHit() : NULL;
+	psBreakpoint = (eReason == DS_DataBreakpoint) ? FindDataBreakpointHit(&uiDataAddress, &bDataWrite) : NULL;
 	if (psBreakpoint)
 	{
-		psStopped->uiDataAddress = mpcTarget->GetWatchHit()->uiAddress;
-		psStopped->uiDataWrite = mpcTarget->GetWatchHit()->bWrite;
+		psStopped->uiDataAddress = uiDataAddress;
+		psStopped->uiDataWrite = bDataWrite;
 		psStopped->uiDataBreakpoint = psBreakpoint->uiAddress;
 		psStopped->uiDataBytes = (uint32)mpcTarget->PeekIn(psBreakpoint->uiSpace, psBreakpoint->uiAddress, psStopped->auiData, psBreakpoint->uiBytes);
 	}
