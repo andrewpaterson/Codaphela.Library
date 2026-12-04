@@ -2092,6 +2092,75 @@ void TestDockingMoveToWindow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A context menu made in the main window for a pane's content opens in
+// the floating window the pane is floated in, where it was asked to (a
+// position in that window), and in the main window again once the pane is
+// docked: CComponent::MoveToWindow doesn't find a menu behind its
+// CContextMenu, so the menu moves as it opens.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDockingContextMenuFloating(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		SDockTest				sTest;
+		Ptr<CCanvas>			pContent;
+		Ptr<CMenuContainer>		pMenu;
+		Ptr<CDockPane>			pPane;
+		Ptr<CWindow>			pFloatingWindow;
+		Ptr<CPopup>				pPopup;
+		CInt32Rect				cRect;
+		SInt32Vec2				sPosition;
+
+		pNativeFactory = SDockTest::NewFactory();
+		sTest.Init(&pNativeFactory);
+		pContent = CreateTabbedPage(sTest.pWindow);
+		pMenu = OMalloc<CMenuContainer>(sTest.pWindow, sTest.pTheme);
+		pMenu->AddItem("Copy");
+		pContent->SetContextMenu(pMenu);
+		pPane = sTest.pManager->AddPane("Menu", "Menu", NULL, pContent, DPK_Tool);
+
+		cRect.Init(100, 100, 400, 400);
+		sTest.pManager->Float(pPane, &cRect);
+		pFloatingWindow = sTest.pManager->GetFloating(0)->GetWindow();
+		pFloatingWindow->Layout();
+		AssertTrue(pContent->GetWindow() == pFloatingWindow);
+		AssertTrue(pMenu->GetWindow() == sTest.pWindow);
+		sPosition.Init(20, 30);
+		AssertTrue(pContent->OpenContextMenu(sPosition));
+		AssertTrue(pMenu->GetWindow() == pFloatingWindow);
+		AssertTrue(pFloatingWindow->IsPopupOpen(pMenu));
+		AssertFalse(sTest.pWindow->IsPopupOpen(pMenu));
+		pPopup = pFloatingWindow->GetPopup(pMenu);
+		AssertInt(pFloatingWindow->GetPosition().x + 20, pPopup->GetPosition().x);
+		AssertInt(pFloatingWindow->GetPosition().y + 30, pPopup->GetPosition().y);
+		pPopup = NULL;
+		pMenu->Close();
+		AssertFalse(pFloatingWindow->IsPopupOpen(pMenu));
+
+		sTest.pManager->Dock(pPane);
+		AssertTrue(pContent->GetWindow() == sTest.pWindow);
+		AssertTrue(pContent->OpenContextMenu(sPosition));
+		AssertTrue(pMenu->GetWindow() == sTest.pWindow);
+		AssertTrue(sTest.pWindow->IsPopupOpen(pMenu));
+		pMenu->Close();
+
+		pContent = NULL;
+		pMenu = NULL;
+		pPane = NULL;
+		pFloatingWindow = NULL;
+		sTest.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The layout written, read back and written again is the same, with a
 // floating window, auto hidden and hidden panes; documents named in it
 // are made by the listener.
@@ -2652,6 +2721,7 @@ void TestDocking(void)
 	TestDockingScreen();
 	TestDockingDialogOverFloating();
 	TestDockingMoveToWindow();
+	TestDockingContextMenuFloating();
 	TestDockingLayoutFile();
 	TestDockingLayoutFileAreaEdge();
 	TestDockingFloatingInput();

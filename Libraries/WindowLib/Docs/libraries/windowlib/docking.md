@@ -81,7 +81,10 @@ group, default place, restore record, floating rectangle and auto hide side and 
 
 A pane's content is a child of whichever group, flyout or floating window shows it; it is never in two places.  When
 a pane moves to another window its content moves with [`CComponent::MoveToWindow`], which also moves what the content
-points to that belongs to the old window but isn't in its tree (pages of tabs not shown, menus, scroll bars).
+points to that belongs to the old window but isn't in its tree (pages of tabs not shown, menus, scroll bars).  A
+component's context menu is held by its [`CContextMenu`], which isn't a component, so the walk doesn't reach it: the
+menu moves to its component's window when it opens instead ([`CContextMenu::Open`]), which also serves one menu shared
+by components in several windows.
 
 ### Trees and sizes
 

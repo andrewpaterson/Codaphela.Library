@@ -146,9 +146,19 @@ bool CContextMenu::Open(SInt32Vec2 sPosition)
 		return false;
 	}
 
+	//The menu opens in its component's window, at a position there.  One of another window (made in the main window for
+	//a pane floated since, which CComponent::MoveToWindow doesn't find behind this context menu; or one menu shared by
+	//components of several windows) moves there first, closed: it was drawn in its own window at the component's
+	//window's position.
+	pWindow = mpComponent->GetWindow();
+	if (mpMenu->GetWindow() != pWindow)
+	{
+		mpMenu->Close();
+		mpMenu->MoveToWindow(pWindow);
+	}
+
 	//Opened again while open, the keys still go back to where they were before it first opened.  Opening it closes it
 	//first, which gives them back and forgets them.
-	pWindow = mpComponent->GetWindow();
 	pFocus = IsOpen() ? mpFocusBefore : pWindow->GetFocus()->GetFocussedComponent();
 	if (mbText)
 	{
