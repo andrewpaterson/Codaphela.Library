@@ -308,7 +308,6 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
 	mcTypes.Init(mpcTarget->GetIntBytes(), mpcTarget->GetPointerBytes());
 
 	mszCode.Init();
-	mszThunks.Init();
 	maszRuntime.Init();
 	mcBackendScratch.Init((size)CPP65_BACKEND_SCRATCH_CHUNK);
 	mpcImports = NULL;
@@ -370,7 +369,6 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
 	mapcQueue.Init();
 	muiQueueNext = 0;
 	maszEmitted.Init();
-	mbPureVirtual = false;
 	mbBadCast = false;
 	mbRecursiveInit = false;
 
@@ -443,7 +441,7 @@ void CCPPUnit::Kill(void)
 
 	mcDiagnostics.Kill();
 	maszRuntime.Kill();
-	mszThunks.Kill();
+	mcClassData.Kill();
 	mszCode.Kill();
 	mauiCodePieces.Kill();
 	mcMemorySpillStore.Kill();
@@ -578,7 +576,7 @@ bool CCPPUnit::GenerateAfterTurn(CCPP65Assembly* pcDest)
 	mcData.AppendStrings(&szStrings);
 	pszText = pcDest->GetText();
 	pszText->Append(mszCode.Text(), mszCode.Length());
-	pszText->Append(mszThunks.Text(), mszThunks.Length());
+	pszText->Append(mcClassData.GetThunks()->Text(), mcClassData.GetThunks()->Length());
 	pszText->Append(mcData.GetText()->Text(), mcData.GetText()->Length());
 	pszText->Append(szStrings.Text(), szStrings.Length());
 	szStrings.Kill();
@@ -1760,7 +1758,7 @@ void CCPPUnit::AppendRuntime(void)
 {
 	CChars	szLabel;
 
-	if (mbPureVirtual && BeginRuntime("R_Pure"))
+	if (mcClassData.HasPureVirtual() && BeginRuntime("R_Pure"))
 	{
 		//A pure virtual function was called: std::terminate, in a program built with exceptions that has their
 		//runtime; a stop without.

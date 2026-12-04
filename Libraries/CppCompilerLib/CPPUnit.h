@@ -137,7 +137,6 @@ class CCPPTokenMarks;
 //going past what it can't type (CCPPCheck).
 class CCPPUnit : public CCPPRuntimeWriter
 {
-friend class CCPPClassData;
 friend class CCPPCheck;
 friend class CCPPInstantiator;
 protected:
@@ -159,7 +158,6 @@ protected:
 	CCPPTarget*				mpcTarget;
 
 	CChars					mszCode;
-	CChars					mszThunks;			//Adjust this, then jump to a virtual function.
 	CArrayChars				maszRuntime;		//The runtime routines' labels the unit calls: linked (soft float), or written into the unit (AppendRuntime).
 	CCPPDiagnostics			mcDiagnostics;		//The errors, the warnings, and when nothing is said.
 
@@ -173,7 +171,6 @@ protected:
 	CArrayCPPFunctions		mapcQueue;			//Functions to generate, first queued first...
 	size					muiQueueNext;		//...from this one: those before it have been.
 	CArrayChars				maszEmitted;		//Labels of the functions, vtables, thunks and runtime routines written.
-	bool					mbPureVirtual;
 	bool					mbBadCast;			//A dynamic_cast to a reference calls R_BadCast (UseBadCast).
 	bool					mbRecursiveInit;	//A guarded static local calls R_RecursiveInit if it is reached again while being made.
 

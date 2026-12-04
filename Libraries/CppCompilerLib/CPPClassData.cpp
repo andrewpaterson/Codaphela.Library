@@ -29,6 +29,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPClassData::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcData = pcUnit->GetData();
+	mpcMangler = pcUnit->GetMangler();
+	mpcTarget = pcUnit->GetTarget();
+	mpiLabels = pcUnit->GetLabelCounter();
+	mszThunks.Init();
+	mbPureVirtual = false;
 }
 
 
@@ -38,8 +44,31 @@ void CCPPClassData::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPClassData::Kill(void)
 {
+	mszThunks.Kill();
+	mpiLabels = NULL;
+	mpcTarget = NULL;
+	mpcMangler = NULL;
+	mpcData = NULL;
 	mpcUnit = NULL;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The thunks written (AsmRoutine, AppendThunkLabel), which the unit writes
+// after its functions' code.
+//
+//////////////////////////////////////////////////////////////////////////
+CChars* CCPPClassData::GetThunks(void) { return &mszThunks; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if a vtable written has a pure virtual function, so the unit has the
+// R_Pure routine it calls (CCPPUnit::AppendRuntime).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClassData::HasPureVirtual(void) const { return mbPureVirtual; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -63,7 +92,7 @@ void CCPPClassData::EnsureVtable(CCPPClass* pcClass)
 	//Each unit that makes one of a class's objects writes its vtable in a COMDAT section
 	//(the linker keeps one); a class without a name has its own.
 	szLabel.Init();
-	mpcUnit->mcMangler.AppendVtableLabel(&szLabel, pcClass);
+	mpcMangler->AppendVtableLabel(&szLabel, pcClass);
 	if (!mpcUnit->Emit(&szLabel))
 	{
 		szLabel.Kill();
@@ -71,15 +100,15 @@ void CCPPClassData::EnsureVtable(CCPPClass* pcClass)
 	}
 	if (pcClass->IsUnnamed())
 	{
-		CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, NULL);
+		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
 	}
 	else
 	{
-		CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcUnit->mcData.GetText(), &szLabel);
+		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
+		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
 	}
-	mpcUnit->mcData.GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
+	mpcData->GetText()->AppendNewLine();
 
 	asEntries.Init();
 	pcClass->mcVtable.GetEntries(&asEntries);
@@ -109,8 +138,8 @@ void CCPPClassData::AppendVtableParts(CCPPClass* pcClass, CChars* pszLabel, CArr
 		psEntry = pasEntries->Get(i);
 		if (psEntry->eKind == CPPVE_Offset)
 		{
-			mpcUnit->mcData.GetText()->Append("\t\t.long ")->Append(psEntry->iAdjust);
-			mpcUnit->mcData.GetText()->AppendNewLine();
+			mpcData->GetText()->Append("\t\t.long ")->Append(psEntry->iAdjust);
+			mpcData->GetText()->AppendNewLine();
 			continue;
 		}
 		if (psEntry->eKind == CPPVE_Header)
@@ -123,9 +152,9 @@ void CCPPClassData::AppendVtableParts(CCPPClass* pcClass, CChars* pszLabel, CArr
 		}
 		if (!bLabelled)
 		{
-			mpcUnit->mcData.GetText()->Append(*pszLabel);
-			mpcUnit->mcData.GetText()->Append(':');
-			mpcUnit->mcData.GetText()->AppendNewLine();
+			mpcData->GetText()->Append(*pszLabel);
+			mpcData->GetText()->Append(':');
+			mpcData->GetText()->AppendNewLine();
 			bLabelled = true;
 		}
 	}
@@ -151,7 +180,7 @@ void CCPPClassData::EnsureVTT(CCPPClass* pcClass)
 	size				i;
 
 	szLabel.Init();
-	mpcUnit->mcMangler.AppendVTTLabel(&szLabel, pcClass);
+	mpcMangler->AppendVTTLabel(&szLabel, pcClass);
 	if (!mpcUnit->Emit(&szLabel))
 	{
 		szLabel.Kill();
@@ -162,7 +191,7 @@ void CCPPClassData::EnsureVTT(CCPPClass* pcClass)
 	//The construction vtables are written first, each in its own section.
 	szWords.Init();
 	szWords.Append("\t\t.long ");
-	mpcUnit->mcMangler.AppendVtableLabel(&szWords, pcClass);
+	mpcMangler->AppendVtableLabel(&szWords, pcClass);
 	szWords.AppendNewLine();
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
@@ -183,19 +212,19 @@ void CCPPClassData::EnsureVTT(CCPPClass* pcClass)
 
 	if (pcClass->IsUnnamed())
 	{
-		CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, NULL);
+		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
 	}
 	else
 	{
-		CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcUnit->mcData.GetText(), &szLabel);
+		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
+		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
 	}
-	mpcUnit->mcData.GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcData.GetText()->Append(szLabel);
-	mpcUnit->mcData.GetText()->Append(':');
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcData.GetText()->Append(szWords);
+	mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
+	mpcData->GetText()->AppendNewLine();
+	mpcData->GetText()->Append(szLabel);
+	mpcData->GetText()->Append(':');
+	mpcData->GetText()->AppendNewLine();
+	mpcData->GetText()->Append(szWords);
 	szWords.Kill();
 	szLabel.Kill();
 }
@@ -217,7 +246,7 @@ void CCPPClassData::AppendVTTEntries(CCPPClass* pcComplete, CCPPClass* pcClass, 
 	size					i;
 
 	szLabel.Init();
-	mpcUnit->mcMangler.AppendConstructionVtableLabel(&szLabel, pcComplete, pcClass, iOffset);
+	mpcMangler->AppendConstructionVtableLabel(&szLabel, pcComplete, pcClass, iOffset);
 	pszWords->Append("\t\t.long ");
 	pszWords->Append(szLabel);
 	pszWords->AppendNewLine();
@@ -225,15 +254,15 @@ void CCPPClassData::AppendVTTEntries(CCPPClass* pcComplete, CCPPClass* pcClass, 
 	{
 		if (pcComplete->IsUnnamed())
 		{
-			CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, NULL);
+			CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
 		}
 		else
 		{
-			CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, ", comdat");
-			CCPPUnitData::AppendGlobal(mpcUnit->mcData.GetText(), &szLabel);
+			CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
+			CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
 		}
-		mpcUnit->mcData.GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
-		mpcUnit->mcData.GetText()->AppendNewLine();
+		mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
+		mpcData->GetText()->AppendNewLine();
 		cVtable.Init();
 		cVtable.LayoutConstruction(pcClass, pcComplete, iOffset);
 		asEntries.Init();
@@ -335,12 +364,12 @@ int CCPPClassData::VTTIndex(CCPPClass* pcClass, CCPPClass* pcBase)
 //////////////////////////////////////////////////////////////////////////
 void CCPPClassData::AppendVtableHeader(CCPPClass* pcClass, int iVtablePointer)
 {
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
-	mpcUnit->mcData.GetText()->Append(-iVtablePointer);
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
-	mpcUnit->mcMangler.AppendTypeInfoLabel(mpcUnit->mcData.GetText(), pcClass);
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long ");
+	mpcData->GetText()->Append(-iVtablePointer);
+	mpcData->GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long ");
+	mpcMangler->AppendTypeInfoLabel(mpcData->GetText(), pcClass);
+	mpcData->GetText()->AppendNewLine();
 }
 
 
@@ -371,7 +400,7 @@ void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
 	pcClass->mbTypeInfo = true;
 
 	szLabel.Init();
-	mpcUnit->mcMangler.AppendTypeInfoLabel(&szLabel, pcClass);
+	mpcMangler->AppendTypeInfoLabel(&szLabel, pcClass);
 	if (!mpcUnit->Emit(&szLabel))
 	{
 		szLabel.Kill();
@@ -381,19 +410,19 @@ void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
 	AppendTypeInfoName(&szLabel, pcClass->mpsType, !pcClass->IsUnnamed(), &szName);
 	if (pcClass->IsUnnamed())
 	{
-		CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, NULL);
+		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, NULL);
 	}
 	else
 	{
-		CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcUnit->mcData.GetText(), &szLabel);
+		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
+		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
 	}
 	szLabel.Kill();
-	mpcUnit->mcData.GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcMangler.AppendTypeInfoLabel(mpcUnit->mcData.GetText(), pcClass);
-	mpcUnit->mcData.GetText()->Append(':');
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
+	mpcData->GetText()->AppendNewLine();
+	mpcMangler->AppendTypeInfoLabel(mpcData->GetText(), pcClass);
+	mpcData->GetText()->Append(':');
+	mpcData->GetText()->AppendNewLine();
 	AppendTypeInfoHeader(&szName, CPP65TIK_Class);
 	uiVtable = 0;
 	if (pcClass->IsPolymorphic() || (pcClass->macVirtualBases.NumElements() > 0))
@@ -407,8 +436,8 @@ void CCPPClassData::EnsureTypeInfo(CCPPClass* pcClass)
 		AppendTypeInfoBases(pcVirtual, pcClass->macVirtualBases.Get(i)->iOffset, CPP65_TYPE_INFO_VIRTUAL | (mpcUnit->GetClasses()->IsPublicBase(pcClass, pcVirtual) ? CPP65_TYPE_INFO_PUBLIC : 0),
 							((uint32)pcClass->GetVirtualBaseIndex(pcVirtual) + 1) << CPP65_TYPE_INFO_IN_VIRTUAL_SHIFT);
 	}
-	mpcUnit->mcData.GetText()->Append("\t\t.long 0");
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long 0");
+	mpcData->GetText()->AppendNewLine();
 	szName.Kill();
 
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
@@ -433,15 +462,15 @@ void CCPPClassData::AppendTypeInfoBases(CCPPClass* pcClass, int iOffset, uint32 
 	SCPPBase*	psBase;
 	size		i;
 
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
-	mpcUnit->mcMangler.AppendTypeInfoLabel(mpcUnit->mcData.GetText(), pcClass);
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
-	mpcUnit->mcData.GetText()->Append(iOffset);
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
-	mpcUnit->mcData.GetText()->Append((int)(uiFlags | uiHigh));
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long ");
+	mpcMangler->AppendTypeInfoLabel(mpcData->GetText(), pcClass);
+	mpcData->GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long ");
+	mpcData->GetText()->Append(iOffset);
+	mpcData->GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long ");
+	mpcData->GetText()->Append((int)(uiFlags | uiHigh));
+	mpcData->GetText()->AppendNewLine();
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
 		psBase = pcClass->macBases.Get(i);
@@ -462,12 +491,12 @@ void CCPPClassData::AppendTypeInfoBases(CCPPClass* pcClass, int iOffset, uint32 
 //////////////////////////////////////////////////////////////////////////
 void CCPPClassData::AppendTypeInfoHeader(CChars* pszName, uint32 uiKind)
 {
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
-	mpcUnit->mcData.GetText()->Append(pszName);
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
-	mpcUnit->mcData.GetText()->Append((int)uiKind);
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long ");
+	mpcData->GetText()->Append(pszName);
+	mpcData->GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.long ");
+	mpcData->GetText()->Append((int)uiKind);
+	mpcData->GetText()->AppendNewLine();
 }
 
 
@@ -484,26 +513,26 @@ void CCPPClassData::AppendTypeInfoName(CChars* pszInfo, SCPP65Type* psType, bool
 	CCPPTypeWriter	cWriter;
 	size			i;
 
-	mpcUnit->mcMangler.AppendTypeNameLabel(pszName, pszInfo->Text());
+	mpcMangler->AppendTypeNameLabel(pszName, pszInfo->Text());
 	szText.Init();
 	cWriter.Init(mpcUnit, CPPTW_Shown);
 	cWriter.AppendType(psType, &szText);
-	CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", pszName, bShared ? ", comdat" : NULL);
+	CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", pszName, bShared ? ", comdat" : NULL);
 	if (bShared)
 	{
-		CCPPUnitData::AppendGlobal(mpcUnit->mcData.GetText(), pszName);
+		CCPPUnitData::AppendGlobal(mpcData->GetText(), pszName);
 	}
-	mpcUnit->mcData.GetText()->Append(pszName);
-	mpcUnit->mcData.GetText()->Append(':');
-	mpcUnit->mcData.GetText()->AppendNewLine();
-	mpcUnit->mcData.GetText()->Append("\t\t.byte ");
+	mpcData->GetText()->Append(pszName);
+	mpcData->GetText()->Append(':');
+	mpcData->GetText()->AppendNewLine();
+	mpcData->GetText()->Append("\t\t.byte ");
 	for (i = 0; i < szText.Length(); i++)
 	{
-		mpcUnit->mcData.GetText()->Append((int)(uint8)szText.GetChar(i));
-		mpcUnit->mcData.GetText()->Append(", ");
+		mpcData->GetText()->Append((int)(uint8)szText.GetChar(i));
+		mpcData->GetText()->Append(", ");
 	}
-	mpcUnit->mcData.GetText()->Append('0');
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append('0');
+	mpcData->GetText()->AppendNewLine();
 	szText.Kill();
 }
 
@@ -518,9 +547,9 @@ void CCPPClassData::AppendTypeInfoName(CChars* pszInfo, SCPP65Type* psType, bool
 void CCPPClassData::AsmRoutine(const char* szText, CChars* pszLabel)
 {
 	pszLabel->Append("__asm");
-	pszLabel->Append(mpcUnit->miLabels++);
-	mpcUnit->mszThunks.Append(pszLabel)->Append(":\n");
-	mpcUnit->mpcTarget->AppendAsmRoutine(&mpcUnit->mszThunks, szText);
+	pszLabel->Append((*mpiLabels)++);
+	mszThunks.Append(pszLabel)->Append(":\n");
+	mpcTarget->AppendAsmRoutine(&mszThunks, szText);
 }
 
 
@@ -535,31 +564,31 @@ void CCPPClassData::AppendVtableEntry(CCPPFunction* pcFunction, int iAdjust)
 	CChars	szLabel;
 	CChars	szFunction;
 
-	mpcUnit->mcData.GetText()->Append("\t\t.long ");
+	mpcData->GetText()->Append("\t\t.long ");
 	if (pcFunction->mbPure)
 	{
-		mpcUnit->mcMangler.AppendVtableEntryLabel(mpcUnit->mcData.GetText(), pcFunction, iAdjust);
-		mpcUnit->mbPureVirtual = true;
-		mpcUnit->mcData.GetText()->AppendNewLine();
+		mpcMangler->AppendVtableEntryLabel(mpcData->GetText(), pcFunction, iAdjust);
+		mbPureVirtual = true;
+		mpcData->GetText()->AppendNewLine();
 		return;
 	}
 
 	mpcUnit->RequireFunction(pcFunction);
 	szLabel.Init();
-	mpcUnit->mcMangler.AppendVtableEntryLabel(&szLabel, pcFunction, iAdjust);
+	mpcMangler->AppendVtableEntryLabel(&szLabel, pcFunction, iAdjust);
 	if (iAdjust != 0)
 	{
 		if (mpcUnit->Emit(&szLabel))
 		{
 			AppendThunkLabel(&szLabel, !pcFunction->IsUnitFunction());
 			szFunction.Init();
-			mpcUnit->mcMangler.AppendFunctionLabel(&szFunction, pcFunction);
-			mpcUnit->mpcTarget->AppendAdjustThunk(&mpcUnit->mszThunks, iAdjust, szFunction.Text());
+			mpcMangler->AppendFunctionLabel(&szFunction, pcFunction);
+			mpcTarget->AppendAdjustThunk(&mszThunks, iAdjust, szFunction.Text());
 			szFunction.Kill();
 		}
 	}
-	mpcUnit->mcData.GetText()->Append(szLabel);
-	mpcUnit->mcData.GetText()->AppendNewLine();
+	mpcData->GetText()->Append(szLabel);
+	mpcData->GetText()->AppendNewLine();
 	szLabel.Kill();
 }
 
@@ -578,11 +607,11 @@ void CCPPClassData::AppendVirtualCallThunk(CChars* psz, CCPPFunction* pcFunction
 	CChars	szLabel;
 
 	szLabel.Init();
-	mpcUnit->mcMangler.AppendVirtualCallLabel(&szLabel, pcFunction->mpcClass->mcVtable.miPointerOffset, pcFunction->miSlot);
+	mpcMangler->AppendVirtualCallLabel(&szLabel, pcFunction->mpcClass->mcVtable.miPointerOffset, pcFunction->miSlot);
 	if (mpcUnit->Emit(&szLabel))
 	{
 		AppendThunkLabel(&szLabel, true);
-		mpcUnit->mpcTarget->AppendVirtualCallThunk(&mpcUnit->mszThunks, pcFunction->mpcClass->mcVtable.miPointerOffset, CPP65_VTABLE_ENTRY_BYTES * pcFunction->miSlot);
+		mpcTarget->AppendVirtualCallThunk(&mszThunks, pcFunction->mpcClass->mcVtable.miPointerOffset, CPP65_VTABLE_ENTRY_BYTES * pcFunction->miSlot);
 	}
 	psz->Append(szLabel);
 	szLabel.Kill();
@@ -599,16 +628,16 @@ void CCPPClassData::AppendThunkLabel(CChars* pszLabel, bool bComdat)
 {
 	if (bComdat)
 	{
-		CCPPUnitData::AppendSection(&mpcUnit->mszThunks, "text", pszLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(&mpcUnit->mszThunks, pszLabel);
+		CCPPUnitData::AppendSection(&mszThunks, "text", pszLabel, ", comdat");
+		CCPPUnitData::AppendGlobal(&mszThunks, pszLabel);
 	}
 	else
 	{
-		CCPPUnitData::AppendSection(&mpcUnit->mszThunks, "text", pszLabel, NULL);
+		CCPPUnitData::AppendSection(&mszThunks, "text", pszLabel, NULL);
 	}
-	mpcUnit->mszThunks.Append(*pszLabel);
-	mpcUnit->mszThunks.Append(':');
-	mpcUnit->mszThunks.AppendNewLine();
+	mszThunks.Append(*pszLabel);
+	mszThunks.Append(':');
+	mszThunks.AppendNewLine();
 }
 
 
@@ -636,11 +665,11 @@ void CCPPClassData::AppendTypeidLabel(CChars* psz, SCPP65Type* psType)
 	if (psType->IsClass())
 	{
 		EnsureTypeInfo(psType->pcClass);
-		mpcUnit->mcMangler.AppendTypeInfoLabel(psz, psType->pcClass);
+		mpcMangler->AppendTypeInfoLabel(psz, psType->pcClass);
 		return;
 	}
 	szLabel.Init();
-	mpcUnit->mcMangler.AppendTypeInfoLabel(&szLabel, psType);
+	mpcMangler->AppendTypeInfoLabel(&szLabel, psType);
 	if (mpcUnit->Emit(&szLabel))
 	{
 		szFirst.Init();
@@ -666,23 +695,23 @@ void CCPPClassData::AppendTypeidLabel(CChars* psz, SCPP65Type* psType)
 		}
 		szName.Init();
 		AppendTypeInfoName(&szLabel, psType, true, &szName);
-		CCPPUnitData::AppendSection(mpcUnit->mcData.GetText(), "rodata", &szLabel, ", comdat");
-		CCPPUnitData::AppendGlobal(mpcUnit->mcData.GetText(), &szLabel);
-		mpcUnit->mcData.GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
-		mpcUnit->mcData.GetText()->AppendNewLine();
-		mpcUnit->mcData.GetText()->Append(&szLabel);
-		mpcUnit->mcData.GetText()->Append(':');
-		mpcUnit->mcData.GetText()->AppendNewLine();
+		CCPPUnitData::AppendSection(mpcData->GetText(), "rodata", &szLabel, ", comdat");
+		CCPPUnitData::AppendGlobal(mpcData->GetText(), &szLabel);
+		mpcData->GetText()->Append("\t\t.align ")->Append(CPP65_VTABLE_ENTRY_BYTES);
+		mpcData->GetText()->AppendNewLine();
+		mpcData->GetText()->Append(&szLabel);
+		mpcData->GetText()->Append(':');
+		mpcData->GetText()->AppendNewLine();
 		AppendTypeInfoHeader(&szName, (uint32)eKind | uiPointee);
 		if (szFirst.Length() > 0)
 		{
-			mpcUnit->mcData.GetText()->Append("\t\t.long ")->Append(&szFirst);
-			mpcUnit->mcData.GetText()->AppendNewLine();
+			mpcData->GetText()->Append("\t\t.long ")->Append(&szFirst);
+			mpcData->GetText()->AppendNewLine();
 		}
 		if (szSecond.Length() > 0)
 		{
-			mpcUnit->mcData.GetText()->Append("\t\t.long ")->Append(&szSecond);
-			mpcUnit->mcData.GetText()->AppendNewLine();
+			mpcData->GetText()->Append("\t\t.long ")->Append(&szSecond);
+			mpcData->GetText()->AppendNewLine();
 		}
 		szName.Kill();
 		szSecond.Kill();

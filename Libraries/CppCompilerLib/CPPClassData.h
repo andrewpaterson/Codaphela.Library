@@ -25,6 +25,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPUnitData;
+class CCPPMangler;
+class CCPPTarget;
 class CCPPClass;
 class CCPPFunction;
 struct SCPP65Type;
@@ -37,10 +40,18 @@ class CCPPClassData
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPUnitData*			mpcData;
+	CCPPMangler*			mpcMangler;
+	CCPPTarget*				mpcTarget;
+	int*					mpiLabels;			//The unit's label counter, which the IR back end counts with too (CCPPUnit::GetLabelCounter).
+	CChars					mszThunks;			//Adjust this, then jump to a virtual function: written after the unit's code.
+	bool					mbPureVirtual;		//A vtable has a pure virtual function, which calls R_Pure (CCPPUnit::AppendRuntime).
 
 public:
 	void					Init(CCPPUnit* pcUnit);
 	void					Kill(void);
+	CChars*					GetThunks(void);
+	bool					HasPureVirtual(void) const;
 
 	void					EnsureVtable(CCPPClass* pcClass);
 	void					AppendVtableParts(CCPPClass* pcClass, CChars* pszLabel, CArrayCPPVtableEntries* pasEntries);
