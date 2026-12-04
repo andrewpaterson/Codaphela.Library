@@ -431,6 +431,7 @@ void CIRCounterPasses::RewriteNarrowCounter(size uiLoop, CIRBlock* pcBlock, SIRN
 	{
 	}
 	sNarrowStepped = InsertInstruction(pcStepBlock, uiStep + 1, IRO_Add, sNarrowType, sNarrowCounter, mpcFunction->AddInteger(sNarrowType, psNarrow->lliStep));
+	pcStepBlock->masInstructions.Get(uiStep + 1)->uiFlags |= IRF_NoSignedWrap;	//Its values were shown to fit 16 bits.
 	sWideStepped = InsertInstruction(pcStepBlock, uiStep + 2, IRO_SExt, sWide, sNarrowStepped, IRNone());
 	pcHead->AddPhiArgument(psNarrowPhi, pcOutside, sNarrowInitial);
 	pcHead->AddPhiArgument(psNarrowPhi, pcInside, sNarrowStepped);
@@ -733,7 +734,7 @@ bool CIRCounterPasses::ReduceMultiplies(void)
 
 				if (FindMultiplyWeb(uiLoop, sType, sCounter, asValues, &uiValues))
 				{
-					RewriteMultiplyWeb(uiLoop, sType, sFactor, sResult, asValues, uiValues);
+					RewriteMultiplyWeb(uiLoop, sType, sFactor, sResult, asValues, uiValues, (psMul->uiFlags & IRF_NoSignedWrap) != 0);
 					return true;
 				}
 			}
@@ -802,10 +803,13 @@ bool CIRCounterPasses::FindMultiplyWeb(size uiLoop, SIRType sType, SIRReference 
 //
 // The rewriting for ReduceMultiplies: a product p = v * w for each value
 // v of the web, worked out before the loop or kept beside v in it, and the
-// mul replaced by i's product.
+// mul replaced by i's product.  The products' adds are nsw when the mul
+// and every add of the web were and each w * c is a constant that fits:
+// each product is then exactly v * w, which the mul showed fits where it
+// is used (so a pointer stepped beside it, ReduceStrength, is right).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIRCounterPasses::RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReference sFactor, SIRReference sResult, SIRReference* pasValues, size uiValues)
+void CIRCounterPasses::RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReference sFactor, SIRReference sResult, SIRReference* pasValues, size uiValues, bool bNoSignedWrap)
 {
 	size			ui;
 	size			uj;
@@ -819,6 +823,7 @@ void CIRCounterPasses::RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReferen
 	SIRReference	sValue;
 	SIRReference	sProduct;
 	int32			iIndex;
+	int64			lliStep;
 
 	//A product for each value: made first (phis' arguments may come later), then filled in.
 	pcPreheader = mpcContext->mcLoops.GetLoop(uiLoop)->pcPreheader;
@@ -826,6 +831,17 @@ void CIRCounterPasses::RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReferen
 	{
 		pcPreheader = mpcContext->mcLoops.AddPreheader(uiLoop);
 		FindDefinitions();
+	}
+	bNoSignedWrap &= sFactor.IsConstant();
+	for (ui = 0; ui < uiValues; ui++)
+	{
+		pcValue = pasValues[ui].IsTemporary() ? mpcContext->mcDefinitions.Block(pasValues[ui]) : NULL;
+		psAdd = ((pcValue != NULL) && mpcContext->mcLoops.Contains(uiLoop, pcValue) && !mpcContext->mcDefinitions.Phi(pasValues[ui])) ? mpcContext->mcDefinitions.Instruction(pasValues[ui]) : NULL;
+		if (psAdd)
+		{
+			lliStep = bNoSignedWrap ? mpcFunction->GetSigned(sFactor) * mpcFunction->GetSigned(psAdd->asArguments[1]) : 0;
+			bNoSignedWrap &= (psAdd->uiFlags & IRF_NoSignedWrap) && (lliStep == IRSignExtend(sType, IRTruncate(sType, (uint64)lliStep)));
+		}
 	}
 	for (ui = 0; ui < uiValues; ui++)
 	{
@@ -873,6 +889,10 @@ void CIRCounterPasses::RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReferen
 				mpcFunction->Add(pcPreheader, IRO_Mul, sType, sFactor, psAdd->asArguments[1]);
 			iIndex = mpcContext->mcDefinitions.Index(pasValues[ui]);
 			InsertInstruction(pcValue, (size)iIndex + 1, IRO_Add, sType, asProducts[ui], asProducts[uj], sProduct, psAdd->uiSource);
+			if (bNoSignedWrap)
+			{
+				pcValue->masInstructions.Get((size)iIndex + 1)->uiFlags |= IRF_NoSignedWrap;
+			}
 			FindDefinitions();
 		}
 	}
@@ -885,13 +905,14 @@ void CIRCounterPasses::RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReferen
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The counter sCounter if sValue is it (bExtended false) or it sign
-// extended (bExtended true), or zero extended when bZeroExtends, for
-// ReduceStrength; IRNone otherwise.  *puiExtend is the extension (IRO_SExt
-// or IRO_ZExt), IRO_Copy when there is none.
+// The counter sCounter if sValue is it (bExtended false), or it extended
+// (bExtended true) in a way that steps with it: sign extended when
+// bSignExtends, zero extended when bZeroExtends; for ReduceStrength.
+// IRNone otherwise.  *puiExtend is the extension (IRO_SExt or IRO_ZExt),
+// IRO_Copy when there is none.
 //
 //////////////////////////////////////////////////////////////////////////
-SIRReference CIRCounterPasses::ExtendedCounter(SIRReference sValue, SIRReference sCounter, bool bExtended, bool bZeroExtends, uint16* puiExtend)
+SIRReference CIRCounterPasses::ExtendedCounter(SIRReference sValue, SIRReference sCounter, bool bExtended, bool bSignExtends, bool bZeroExtends, uint16* puiExtend)
 {
 	SIRInstruction*	psExtend;
 
@@ -901,7 +922,7 @@ SIRReference CIRCounterPasses::ExtendedCounter(SIRReference sValue, SIRReference
 		return sValue.Equals(sCounter) ? sCounter : IRNone();
 	}
 	psExtend = sValue.IsTemporary() ? mpcContext->mcDefinitions.Instruction(sValue) : NULL;
-	if ((psExtend == NULL) || ((psExtend->uiOpcode != IRO_SExt) && ((psExtend->uiOpcode != IRO_ZExt) || !bZeroExtends)) || !psExtend->sType.Is(IRTK_I32) || !psExtend->asArguments[0].Equals(sCounter))
+	if ((psExtend == NULL) || (((psExtend->uiOpcode != IRO_SExt) || !bSignExtends) && ((psExtend->uiOpcode != IRO_ZExt) || !bZeroExtends)) || !psExtend->sType.Is(IRTK_I32) || !psExtend->asArguments[0].Equals(sCounter))
 	{
 		return IRNone();
 	}
@@ -962,6 +983,22 @@ bool CIRCounterPasses::UnsignedMaximum(CIRBlock* pcBlock, CIRBlock* pcStay, SIRR
 	*psBound = sB;
 	*puiCompare = uiCompare;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if counter *psCounter's step (sNext = sPhi + lliStep) is nsw
+// (IRF_NoSignedWrap): it doesn't overflow as a signed number, so its sign
+// extension steps with it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRCounterPasses::StepNoWrap(SIRLoopCounter* psCounter)
+{
+	SIRInstruction*	psStep;
+
+	psStep = psCounter->sNext.IsTemporary() ? mpcContext->mcDefinitions.Instruction(psCounter->sNext) : NULL;
+	return psStep && ((psStep->uiOpcode == IRO_Add) || (psStep->uiOpcode == IRO_Sub)) && (psStep->uiFlags & IRF_NoSignedWrap);
 }
 
 
@@ -1238,10 +1275,11 @@ void CIRCounterPasses::AddDivisorCounters(size uiLoop, CIRBlock* pcHead, CIRBloc
 // pointer of its own: p + init * k before the loop, stepped by c * k going
 // round.  The shift or multiply and the add each time round become one
 // add.  A counter narrower than 32 bits is the target's int (mpcContext->msLibraryInt,
-// the W65C816's 16 bits) sign extended in the index: an int stepped past
-// its end is undefined, so its extension steps with it.  An unsigned one is
-// zero extended, and only steps with it when the loop's tests keep it from
-// wrapping (CounterUnwrapped).
+// the W65C816's 16 bits) extended in the index.  Sign extended, it steps
+// with its extension when its step is nsw (StepNoWrap: a signed int's, whose
+// overflow is undefined; the IR's add wraps, and an unsigned counter may be
+// sign extended as a short).  Zero extended, when the loop's tests keep it
+// from wrapping (CounterUnwrapped).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIRCounterPasses::ReduceStrength(void)
@@ -1271,6 +1309,7 @@ bool CIRCounterPasses::ReduceStrength(void)
 	uint16					uiExtend;
 	bool					bChanged;
 	bool					bExtended;
+	bool					bSignExtends;
 	bool					bZeroExtends;
 
 	NeedLoops();
@@ -1295,6 +1334,7 @@ bool CIRCounterPasses::ReduceStrength(void)
 			}
 			sType = IRType(IRTK_I32);
 			ulliMask = bExtended ? (uint64)IRUnsignedMax(psPhi->sType.Bits()) : 0;
+			bSignExtends = bExtended && StepNoWrap(&sLoopCounter);
 			bZeroExtends = bExtended && CounterUnwrapped(uiLoop, pcLatch, &sLoopCounter, ulliMask);
 
 			//Addresses p + (i << s) or p + i * k in the loop (i sign or zero extended when narrower).
@@ -1313,7 +1353,7 @@ bool CIRCounterPasses::ReduceStrength(void)
 						continue;
 					}
 					psScaled = mpcContext->mcDefinitions.Instruction(psAddress->asArguments[1]);
-					sIndex = ExtendedCounter(psAddress->asArguments[1], sCounter, bExtended, bZeroExtends, &uiExtend);
+					sIndex = ExtendedCounter(psAddress->asArguments[1], sCounter, bExtended, bSignExtends, bZeroExtends, &uiExtend);
 					if (sIndex.Equals(sCounter))
 					{
 						//p + i, unless loads and stores add it for nothing.
@@ -1323,7 +1363,7 @@ bool CIRCounterPasses::ReduceStrength(void)
 						}
 						lliScale = 1;
 					}
-					else if ((psScaled == NULL) || (psScaled->uiOpcode == IRO_SExt) || (psScaled->uiOpcode == IRO_ZExt) || !ExtendedCounter(psScaled->asArguments[0], sCounter, bExtended, bZeroExtends, &uiExtend).Equals(sCounter) || !psScaled->asArguments[1].IsConstant())
+					else if ((psScaled == NULL) || (psScaled->uiOpcode == IRO_SExt) || (psScaled->uiOpcode == IRO_ZExt) || !ExtendedCounter(psScaled->asArguments[0], sCounter, bExtended, bSignExtends, bZeroExtends, &uiExtend).Equals(sCounter) || !psScaled->asArguments[1].IsConstant())
 					{
 						continue;
 					}

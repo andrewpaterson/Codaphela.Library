@@ -227,6 +227,7 @@ SIRReference CIRRangePasses::Narrowed(SIRReference sValue, SIRType sType, CArray
 	if (psDefinition && (iDepth < IR_NARROW_DEPTH) && (mpcContext->mcDefinitions.NumUses(sValue) == 1) && IROptimiserNarrows(mpcFunction, psDefinition, sType.IntegerBits()))
 	{
 		sNew = *psDefinition;
+		sNew.uiFlags &= (uint8)~IRF_NoSignedWrap;	//It fitted the wide type, not the narrow one.
 		sNew.asArguments[0] = Narrowed(sNew.asArguments[0], sType, pasNew, iDepth + 1);
 		sNew.asArguments[1] = Narrowed(sNew.asArguments[1], sType, pasNew, iDepth + 1);
 	}
@@ -477,6 +478,7 @@ bool CIRRangePasses::NarrowMultiplies(void)
 		sNarrow = InsertInstruction(pcBlock, uiInstruction, IRO_Mul, sShort, sNarrow, mpcFunction->AddInteger(sShort, (int64)(ulliConstant & 0xFFFF)));
 		psInstruction = pcBlock->masInstructions.Get(uiInstruction + 1);
 		psInstruction->uiOpcode = IRO_ZExt;
+		psInstruction->uiFlags = 0;
 		psInstruction->asArguments[0] = sNarrow;
 		psInstruction->asArguments[1] = IRNone();
 	}
@@ -629,7 +631,7 @@ bool CIRRangePasses::NarrowTruncations(void)
 				(!FreeNarrow(psWide->asArguments[0], sType).IsNone() || !FreeNarrow(psWide->asArguments[1], sType).IsNone()))
 			{
 				sInstruction.uiOpcode = psWide->uiOpcode;
-				sInstruction.uiFlags = psWide->uiFlags;
+				sInstruction.uiFlags = psWide->uiFlags & (uint8)~IRF_NoSignedWrap;	//It fitted the wide type, not the narrow one.
 				sInstruction.asArguments[0] = psWide->asArguments[0];
 				sInstruction.asArguments[1] = psWide->asArguments[1];
 				sInstruction.asArguments[0] = Narrowed(sInstruction.asArguments[0], sType, &asNew, 1);

@@ -40,7 +40,7 @@ an LLVM like text; and "the IR will be a black box to me", so the rest are choic
 | `i1` only for conditions, never in memory or an argument | A comparison can be joined with the branch that reads it, and a W65C816 comparison stays out of the accumulator. |
 | No aggregate types | The front end has already laid out classes and does the calling convention's work. |
 | Floats stay instructions until the back end makes them soft float calls | Folding, value numbering and dead code see them; as calls they would be opaque. |
-| Signed overflow wraps (the user) | No undefined behaviour to reason about in the passes.  Constant expressions are the exception: the front end marks their arithmetic (`IRF_NoSignedWrap`) so [`CIRInterpreter`] can refuse an overflow, as C++ requires. |
+| Signed overflow wraps (the user) | No undefined behaviour to reason about in the passes.  The front end marks the arithmetic of a signed C++ type `nsw` (`IRF_NoSignedWrap`, 2026-12-04): [`CIRInterpreter`] refuses an overflow in a constant expression, as C++ requires, and ReduceStrength may step a pointer for a sign extended counter whose step is `nsw`.  A pass that rewrites an instruction so that it may overflow where it didn't (narrowing it, adding up its constants when they don't fit), or moves it to where it may not have run (hoisting), takes the flag off; nothing else reads it. |
 | No alignment on loads and stores | Neither processor faults on an unaligned access. |
 | Address spaces in the type (`ptr.space`), `spacecast`, and `inbank` on `ptradd` | Kept room for near and far W65C816 pointers.  Neither target uses more than the default space: the front end declares one space of the target's pointer size ([`CIRModule::AddDefaultSpace`]), and the W65C816 went to 4 byte pointers everywhere. |
 | An exception is a flag, not a table: a function is left by `ret` or `throw`, and `thrown` straight after a call reads which | No unwinder and no tables; a program without `throw` compiles to the same bytes.  Both back ends carry the flag in the carry. |
@@ -176,8 +176,12 @@ The rows in `IR_PASSES` and the comments above each pass's function say what eac
 - **Loops.**  RotateLoops copies a short test (`IR_ROTATE_LIMIT`, 8 instructions) to the preheader and the latch,
   so each time round is one branch.  LessLoopTests turns `a <= b` into `a < b + 1` where that can't wrap, as the
   65C64 branches on less in one instruction.  ReduceStrength turns `p + i * size` into a stepped pointer; it takes
-  a counter of the target's `int` sign extended in the index ([`CIRCounterPasses::ExtendedCounter`]), and a zero
-  extended `i16` counter only when [`CIRCounterPasses::CounterUnwrapped`] proves it can't wrap.  NarrowCounters
+  a sign extended `i16` counter only when its step is `nsw` ([`CIRCounterPasses::StepNoWrap`]: a signed `int`'s,
+  whose overflow is undefined, NarrowCounters' proved one, or ReduceMultiplies' product of an `nsw` counter and an
+  `nsw` multiply by a constant), and a zero extended one only when
+  [`CIRCounterPasses::CounterUnwrapped`] proves it can't wrap.  Until 2026-12-04 it took any sign extended counter
+  of the target's `int`, and an `unsigned short` used as a `short` stepped its pointer on past 32767 instead of back
+  (`TestCPP816UnsignedCounterAsShort`).  NarrowCounters
   (W65C816) counts a 32 bit counter in 16 bits when its start and bound fit.
 - **Divisions.**  BoundDivisions makes a divide of a value known to be below c (or 2c) a compare and subtract.
   ConstantDivisions (W65C816) makes `x / c` a multiply by a reciprocal and a shift, checking every x of the known
@@ -359,7 +363,6 @@ Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-1
   two drivers (the back end's table to a fixed point, UpperBound on demand).
 - **ReduceDivisions, ReduceStrength and ReduceMultiplies** still look through every block of the function for the
   loop's (the order is the order new instructions are made in, so changing it isn't "same code").
-- **A sign extended unsigned counter** is reduced by ReduceStrength without a proof that it doesn't wrap.
 - **The W65C816 cycles after the zero extended counter fix** (2026-10-31) were not re-measured.
 - **Pointer aliasing versioning from a profile**, and per-call costs, caller to callee edges, argument values and
   branch outcomes from a profile for inlining and layout: discussed, not built.  Interrupts aren't modelled in the

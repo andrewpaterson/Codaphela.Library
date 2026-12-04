@@ -134,9 +134,12 @@ enum EIRShape
 #define IRF_Hot			0x10		//sdiv, udiv, srem, urem: the profile found it hot (a target may spend memory on it)
 #define IRF_InArray		0x20		//ptradd: the result is in an array of under 64KB that starts at the pointer, so the offset
 //and the bytes read or written through it stay under 64KB
-#define IRF_NumWordFlags	5
-#define IRF_NoSignedWrap	0x80		//add, sub, mul, neg, shl in a constant's IR: signed, so an overflow means it isn't a
-//constant (IRSignedOverflows).  Not written.
+#define IRF_NoSignedWrap	0x80		//add, sub, mul, neg, shl ("nsw"): of a signed C++ type, so it doesn't overflow as a
+//signed number in a program without undefined behaviour.  In a constant's IR an overflow means it isn't a constant
+//(IRSignedOverflows); ReduceStrength lets a counter stepped by one be sign extended (CIRCounterPasses::ExtendedCounter).
+//A pass that rewrites one in place so it may overflow where it didn't, or moves it to where it may not have run,
+//takes the flag off.
+#define IRF_NumWordFlags	6
 #define IRF_FullExpression	0x40		//any: ends a full-expression in a constant's IR (CIRInterpreter counts them).  Not
 //written, and allowed on every opcode.
 

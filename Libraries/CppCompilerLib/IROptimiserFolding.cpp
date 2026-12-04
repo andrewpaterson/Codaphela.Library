@@ -299,6 +299,7 @@ bool CIRFoldingPasses::IntegerOffsets(SIRInstruction* psInstruction)
 	SIRType			sType;
 	int64			lliOffset;
 	int64			lliInner;
+	bool			bNoSignedWrap;
 
 	sType = psInstruction->sType;
 	if (((psInstruction->uiOpcode != IRO_Add) && (psInstruction->uiOpcode != IRO_Sub)) || !psInstruction->asArguments[1].IsConstant() ||
@@ -317,6 +318,9 @@ bool CIRFoldingPasses::IntegerOffsets(SIRInstruction* psInstruction)
 	lliInner = mpcFunction->GetSigned(psInner->asArguments[1]);
 	lliOffset += (psInner->uiOpcode == IRO_Sub) ? -lliInner : lliInner;
 
+	//x + c1 + c2 is nsw if both adds were and c1 + c2 fits: its value is theirs, which didn't overflow.
+	bNoSignedWrap = (psInstruction->uiFlags & psInner->uiFlags & IRF_NoSignedWrap) && (lliOffset == IRSignExtend(sType, IRTruncate(sType, (uint64)lliOffset)));
+
 	//As the type's signed value: a sum that is negative is a sub of what it is below 0 (but the least value, which
 	//has none).
 	lliOffset = IRSignExtend(sType, IRTruncate(sType, (uint64)lliOffset));
@@ -331,6 +335,7 @@ bool CIRFoldingPasses::IntegerOffsets(SIRInstruction* psInstruction)
 	}
 	psInstruction->asArguments[1] = mpcFunction->AddInteger(sType, lliOffset);
 	psInstruction->asArguments[0] = Replacement(psInner->asArguments[0]);
+	psInstruction->uiFlags = bNoSignedWrap ? (uint8)(psInstruction->uiFlags | IRF_NoSignedWrap) : (uint8)(psInstruction->uiFlags & ~IRF_NoSignedWrap);
 	return true;
 }
 
@@ -784,7 +789,8 @@ bool CIRFoldingPasses::ImpliedComparison(CIRBlock* pcBlock, SIRInstruction* psIn
 //////////////////////////////////////////////////////////////////////////
 //
 // True if two instructions work out the same value (either way round for
-// a commutative opcode).
+// a commutative opcode).  IRF_NoSignedWrap doesn't count: the earlier one,
+// which is kept, ran with the same operands.
 //
 //////////////////////////////////////////////////////////////////////////
 bool IROptimiserSameInstruction(CIRFunction* pcFunction, SIRInstruction* psEarlier, SIRInstruction* psInstruction)
@@ -797,7 +803,7 @@ bool IROptimiserSameInstruction(CIRFunction* pcFunction, SIRInstruction* psEarli
 		//Each speaks of its own call.
 		return false;
 	}
-	if ((psEarlier->uiOpcode != psInstruction->uiOpcode) || !psEarlier->sType.Equals(psInstruction->sType) || (psEarlier->uiFlags != psInstruction->uiFlags) ||
+	if ((psEarlier->uiOpcode != psInstruction->uiOpcode) || !psEarlier->sType.Equals(psInstruction->sType) || ((psEarlier->uiFlags ^ psInstruction->uiFlags) & ~IRF_NoSignedWrap) ||
 		!psEarlier->sResult.IsTemporary() || !pcFunction->GetTemporaryType(psEarlier->sResult).Equals(pcFunction->GetTemporaryType(psInstruction->sResult)))
 	{
 		return false;

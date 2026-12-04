@@ -127,6 +127,7 @@ SIRFlagName	gasIRFlagNames[IRF_NumWordFlags] =
 	{ IRF_ThisCall, "thiscall" },
 	{ IRF_Hot, "hot" },
 	{ IRF_InArray, "inarray" },
+	{ IRF_NoSignedWrap, "nsw" },
 };
 
 

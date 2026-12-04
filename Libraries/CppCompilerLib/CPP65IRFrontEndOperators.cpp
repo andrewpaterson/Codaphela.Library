@@ -588,14 +588,15 @@ bool CCPP65IRFrontEnd::Operate(ECppTokens eOperator, SCPP65IRValue* psLeft, SCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The add, sub, mul, neg or shl just written is of psType: in a constant's
-// IR one of a signed type is marked, so that an overflow is no constant
-// (IRF_NoSignedWrap).  [expr] 4
+// The add, sub, mul, neg or shl just written is of psType: one of a signed
+// type is marked, as its overflow is undefined (IRF_NoSignedWrap).  In a
+// constant's IR an overflow is then no constant; in a function's, a
+// counter's step may be sign extended.  [expr] 4
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::MarkSigned(SCPP65Type* psType)
 {
-	if (mbConstants && psType->IsInteger() && psType->bSigned && (mpcBlock->masInstructions.NumElements() > 0))
+	if (psType->IsInteger() && psType->bSigned && (mpcBlock->masInstructions.NumElements() > 0))
 	{
 		mpcBlock->masInstructions.Tail()->uiFlags |= IRF_NoSignedWrap;
 	}

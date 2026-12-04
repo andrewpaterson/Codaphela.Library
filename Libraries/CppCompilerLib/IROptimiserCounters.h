@@ -71,12 +71,13 @@ public:
 
 protected:
 	bool			StepsByOne(SIRReference sStepped, SIRReference sValue);
-	SIRReference	ExtendedCounter(SIRReference sValue, SIRReference sCounter, bool bExtended, bool bZeroExtends, uint16* puiExtend);
+	SIRReference	ExtendedCounter(SIRReference sValue, SIRReference sCounter, bool bExtended, bool bSignExtends, bool bZeroExtends, uint16* puiExtend);
+	bool			StepNoWrap(SIRLoopCounter* psCounter);
 	bool			CounterUnwrapped(size uiLoop, CIRBlock* pcLatch, SIRLoopCounter* psCounter, uint64 ulliMask);
 	bool			UnsignedMaximum(CIRBlock* pcBlock, CIRBlock* pcStay, SIRReference sValue, uint64 ulliMask, uint64* pulliMax, SIRReference* psBound, uint16* puiCompare);
 	void			AddDivisorCounters(size uiLoop, CIRBlock* pcHead, CIRBlock* pcLatch, SIRType sType, SIRLoopCounter* psCounter, uint64 ulliMask, SIRCounterDivisor* pasDivisors, size uiDivisors);
 	bool			FindMultiplyWeb(size uiLoop, SIRType sType, SIRReference sCounter, SIRReference* pasValues, size* puiValues);
-	void			RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReference sFactor, SIRReference sResult, SIRReference* pasValues, size uiValues);
+	void			RewriteMultiplyWeb(size uiLoop, SIRType sType, SIRReference sFactor, SIRReference sResult, SIRReference* pasValues, size uiValues, bool bNoSignedWrap);
 	bool			NarrowCounter(size uiLoop, CIRBlock* pcBlock);
 	bool			FindNarrowCounter(size uiLoop, CIRBlock* pcBlock, SIRNarrowCounter* psNarrow);
 	bool			CheckNarrowCounter(size uiLoop, CIRBlock* pcBlock, SIRNarrowCounter* psNarrow);

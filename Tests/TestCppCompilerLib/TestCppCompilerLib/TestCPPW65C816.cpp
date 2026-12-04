@@ -1238,6 +1238,40 @@ void TestCPP816GuardedIndices(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// An unsigned short counter used as a short: p + (short)u goes from
+// p + 32767 to p - 32768 as u goes from 32767 to 32768, which is defined.
+// ReduceStrength may only step a pointer for a sign extended counter whose
+// step can't overflow (a signed int's), so these addresses must go back.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP816UnsignedCounterAsShort(void)
+{
+	AssertInt(1 + 20 + 300, TestCPP816Run(
+		"char gac[4];\n"
+		"char* gapc[16];\n"
+		"void Fill(char* p, unsigned short uiStart)\n"
+		"{\n"
+		"\tunsigned short\tu;\n"
+		"\tfor (u = uiStart; u < (unsigned short)(uiStart + 16); u++)\n"
+		"\t{\n"
+		"\t\tgapc[u - uiStart] = p + (short)u;\n"
+		"\t}\n"
+		"}\n"
+		"int main(void)\n"
+		"{\n"
+		"\tint\tiResult;\n"
+		"\tiResult = 0;\n"
+		"\tFill(gac, 32760);\n"
+		"\tif ((long)gapc[0] - (long)gac == 32760L) { iResult += 1; }\n"
+		"\tif ((long)gapc[7] - (long)gac == 32767L) { iResult += 20; }\n"
+		"\tif ((long)gapc[8] - (long)gac == -32768L) { iResult += 300; }\n"
+		"\treturn iResult;\n"
+		"}\n"));
+}
+
+
 int32 TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* pszListing, uint32* puiResults, size uiResults, bool bReturns);
 
 
@@ -7157,6 +7191,7 @@ void TestCPP816(void)
 	TEST_PART(TestCPP816Statements());
 	TEST_PART(TestCPP816NarrowSubscripts());
 	TEST_PART(TestCPP816GuardedIndices());
+	TEST_PART(TestCPP816UnsignedCounterAsShort());
 	TEST_PART(TestCPP816ZeroWords());
 	TEST_PART(TestCPP816PointerCallsAndOrder());
 	TEST_PART(TestCPP816CounterDivisions());

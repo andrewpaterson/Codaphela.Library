@@ -674,6 +674,7 @@ bool CIRLoopPasses::HoistCommon(void)
 	size			uiSecond;
 	size			uiInsert;
 	int				iArgument;
+	uint8			uiSecondFlags;
 	bool			bOutside;
 	bool			bChanged;
 
@@ -724,10 +725,12 @@ bool CIRLoopPasses::HoistCommon(void)
 				continue;
 			}
 
-			//Before the comparison the brif reads, if that is last.
+			//Before the comparison the brif reads, if that is last.  It runs both ways now, so it is nsw only if both were.
 			Replace(psSecond->sResult, psFirst->sResult);
+			uiSecondFlags = psSecond->uiFlags;
 			pcElse->RemoveInstruction(uiSecond);
 			sMoved = *psFirst;
+			sMoved.uiFlags &= (uint8)(uiSecondFlags | ~IRF_NoSignedWrap);
 			pcThen->RemoveInstruction(uiFirst);
 			uiInsert = pcBlock->masInstructions.NumElements();
 			if ((uiInsert > 0) && pcBlock->masInstructions.Get(uiInsert - 1)->sResult.Equals(pcBlock->msJump.sArgument) &&
@@ -933,7 +936,9 @@ bool CIRLoopPasses::HoistInvariants(void)
 					pcEntering = mpcContext->mcLoops.AddPreheader(uiLoop);
 					bPreheader = false;
 				}
+				//Before the loop it may run where it didn't (the loop's block not entered): no longer nsw.
 				sMoved = *psInstruction;
+				sMoved.uiFlags &= (uint8)~IRF_NoSignedWrap;
 				pcBlock->RemoveInstruction(uiInstruction);
 				pcEntering->InsertInstruction(&sMoved, pcEntering->masInstructions.NumElements());
 				uiInstruction--;

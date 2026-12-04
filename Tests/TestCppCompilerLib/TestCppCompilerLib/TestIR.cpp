@@ -2377,6 +2377,202 @@ void TestIROptimiserZeroExtendedCounters(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Strength reduction of an i16 counter (the W65C816's int) sign extended in
+// an address: p + (sext i << 2) becomes a stepped pointer only when i's step
+// is nsw (a signed int's, whose overflow is undefined).  The IR's add wraps,
+// so an unsigned counter used as a short goes from 32767 to -32768 and its
+// address must go back with it: it stays.  ReduceMultiplies' product of an
+// nsw counter and an nsw mul by a constant steps nsw too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIROptimiserSignExtendedCounters(void)
+{
+	//i stepped by an nsw add: the pointer steps by 4.
+	AssertIROptimised(
+		"space default 4\n"
+		"\n"
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\t%0 = ult i16 0, %n\n"
+		"\tbrif %0, l, x\n"
+		"l:\n"
+		"\t%1 = phi i16 [l, %j], [b, 0]\n"
+		"\t%2 = phi i32 [l, %s2], [b, 0]\n"
+		"\t%3 = phi ptr [l, %4], [b, %p]\n"
+		"\t%v = load i32 %3\n"
+		"\t%s2 = add i32 %2, %v\n"
+		"\t%j = add nsw i16 %1, 1\n"
+		"\t%4 = ptradd ptr %3, 4\n"
+		"\t%5 = ult i16 %j, %n\n"
+		"\tbrif %5, l, x\n"
+		"x:\n"
+		"\t%6 = phi i32 [b, 0], [l, %s2]\n"
+		"\tret i32 %6\n"
+		"}\n",
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\tjmp t\n"
+		"t:\n"
+		"\t%i = phi i16 [b, 0], [l, %j]\n"
+		"\t%s = phi i32 [b, 0], [l, %s2]\n"
+		"\t%c = ult i16 %i, %n\n"
+		"\tbrif %c, l, x\n"
+		"l:\n"
+		"\t%e = sext i16 %i to i32\n"
+		"\t%o = shl i32 %e, 2\n"
+		"\t%a = ptradd ptr %p, %o\n"
+		"\t%v = load i32 %a\n"
+		"\t%s2 = add i32 %s, %v\n"
+		"\t%j = add nsw i16 %i, 1\n"
+		"\tjmp t\n"
+		"x:\n"
+		"\tret i32 %s\n"
+		"}\n", false, true);
+
+	//The same stepped by an add that may wrap: the address stays worked out from i.
+	AssertIROptimised(
+		"space default 4\n"
+		"\n"
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\t%0 = ult i16 0, %n\n"
+		"\tbrif %0, l, x\n"
+		"l:\n"
+		"\t%1 = phi i16 [b, 0], [l, %j]\n"
+		"\t%2 = phi i32 [b, 0], [l, %s2]\n"
+		"\t%e = sext i16 %1 to i32\n"
+		"\t%o = shl i32 %e, 2\n"
+		"\t%a = ptradd ptr %p, %o\n"
+		"\t%v = load i32 %a\n"
+		"\t%s2 = add i32 %2, %v\n"
+		"\t%j = add i16 %1, 1\n"
+		"\t%3 = ult i16 %j, %n\n"
+		"\tbrif %3, l, x\n"
+		"x:\n"
+		"\t%4 = phi i32 [b, 0], [l, %s2]\n"
+		"\tret i32 %4\n"
+		"}\n",
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\tjmp t\n"
+		"t:\n"
+		"\t%i = phi i16 [b, 0], [l, %j]\n"
+		"\t%s = phi i32 [b, 0], [l, %s2]\n"
+		"\t%c = ult i16 %i, %n\n"
+		"\tbrif %c, l, x\n"
+		"l:\n"
+		"\t%e = sext i16 %i to i32\n"
+		"\t%o = shl i32 %e, 2\n"
+		"\t%a = ptradd ptr %p, %o\n"
+		"\t%v = load i32 %a\n"
+		"\t%s2 = add i32 %s, %v\n"
+		"\t%j = add i16 %i, 1\n"
+		"\tjmp t\n"
+		"x:\n"
+		"\tret i32 %s\n"
+		"}\n", false, true);
+	//i * 3 of an nsw counter and an nsw mul: its product steps by 3, nsw, so the pointer beside it steps by 12.
+	AssertIROptimised(
+		"space default 4\n"
+		"\n"
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\t%0 = slt i16 0, %n\n"
+		"\tbrif %0, l, x\n"
+		"l:\n"
+		"\t%1 = phi i16 [l, %j], [b, 0]\n"
+		"\t%2 = phi i32 [l, %s2], [b, 0]\n"
+		"\t%3 = phi ptr [l, %4], [b, %p]\n"
+		"\t%v = load i32 %3\n"
+		"\t%s2 = add i32 %2, %v\n"
+		"\t%j = add nsw i16 %1, 1\n"
+		"\t%4 = ptradd ptr %3, 12\n"
+		"\t%5 = slt i16 %j, %n\n"
+		"\tbrif %5, l, x\n"
+		"x:\n"
+		"\t%6 = phi i32 [b, 0], [l, %s2]\n"
+		"\tret i32 %6\n"
+		"}\n",
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\tjmp t\n"
+		"t:\n"
+		"\t%i = phi i16 [b, 0], [l, %j]\n"
+		"\t%s = phi i32 [b, 0], [l, %s2]\n"
+		"\t%c = slt i16 %i, %n\n"
+		"\tbrif %c, l, x\n"
+		"l:\n"
+		"\t%m = mul nsw i16 %i, 3\n"
+		"\t%e = sext i16 %m to i32\n"
+		"\t%o = shl i32 %e, 2\n"
+		"\t%a = ptradd ptr %p, %o\n"
+		"\t%v = load i32 %a\n"
+		"\t%s2 = add i32 %s, %v\n"
+		"\t%j = add nsw i16 %i, 1\n"
+		"\tjmp t\n"
+		"x:\n"
+		"\tret i32 %s\n"
+		"}\n", false, true);
+
+	//The same with a mul that may wrap (an unsigned one): the product's step isn't nsw and its address stays.
+	AssertIROptimised(
+		"space default 4\n"
+		"\n"
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\t%0 = slt i16 0, %n\n"
+		"\tbrif %0, l, x\n"
+		"l:\n"
+		"\t%1 = phi i16 [l, %j], [b, 0]\n"
+		"\t%2 = phi i32 [l, %s2], [b, 0]\n"
+		"\t%3 = phi i16 [l, %4], [b, 0]\n"
+		"\t%e = sext i16 %3 to i32\n"
+		"\t%o = shl i32 %e, 2\n"
+		"\t%a = ptradd ptr %p, %o\n"
+		"\t%v = load i32 %a\n"
+		"\t%s2 = add i32 %2, %v\n"
+		"\t%j = add nsw i16 %1, 1\n"
+		"\t%4 = add i16 %3, 3\n"
+		"\t%5 = slt i16 %j, %n\n"
+		"\tbrif %5, l, x\n"
+		"x:\n"
+		"\t%6 = phi i32 [b, 0], [l, %s2]\n"
+		"\tret i32 %6\n"
+		"}\n",
+		"function i32 @_S(ptr %p, i16 %n)\n"
+		"{\n"
+		"b:\n"
+		"\tjmp t\n"
+		"t:\n"
+		"\t%i = phi i16 [b, 0], [l, %j]\n"
+		"\t%s = phi i32 [b, 0], [l, %s2]\n"
+		"\t%c = slt i16 %i, %n\n"
+		"\tbrif %c, l, x\n"
+		"l:\n"
+		"\t%m = mul i16 %i, 3\n"
+		"\t%e = sext i16 %m to i32\n"
+		"\t%o = shl i32 %e, 2\n"
+		"\t%a = ptradd ptr %p, %o\n"
+		"\t%v = load i32 %a\n"
+		"\t%s2 = add i32 %s, %v\n"
+		"\t%j = add nsw i16 %i, 1\n"
+		"\tjmp t\n"
+		"x:\n"
+		"\tret i32 %s\n"
+		"}\n", false, true);
+
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A loop counting c from 0 up to n beside x going up by 1 too tests x
 // against x0 + n instead, and c goes, when the loop is only entered when
 // 0 < n.  Unguarded (n may be 0: once round, where != would go round
@@ -4595,7 +4791,7 @@ void TestIROptimiserNarrowCounters(void)
 		"\t%o = shl i32 %2, 2\n"
 		"\t%a = ptradd ptr %p, %o\n"
 		"\tstore i32 7, %a\n"
-		"\t%3 = add i16 %1, 1\n"
+		"\t%3 = add nsw i16 %1, 1\n"
 		"\t%4 = slt i16 %3, %n\n"
 		"\tbrif %4, body, exit\n"
 		"exit:\n"
@@ -6939,6 +7135,7 @@ void TestIR(void)
 	TestIRInlineRecursive();
 	TestIROptimiserLoopCounters();
 	TestIROptimiserZeroExtendedCounters();
+	TestIROptimiserSignExtendedCounters();
 	TestIROptimiserSharedDivisions();
 	TestIROptimiserSinkLoads();
 	TestIROptimiserSplitSlotNames();

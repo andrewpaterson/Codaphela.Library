@@ -235,3 +235,46 @@ Order of work
 	stage before), then 7 and 8 (measuring and reading, which can run beside the others on a private build),
 	then 9 (an edit of ir.md).  When everything is done, ir.md's "Not done" and decisions say what happened, and
 	this file is kept as the record if code cites it by stage, otherwise deleted (DocsPlan.txt decision 17).
+
+
+The record
+==========
+
+Stage 0 (2026-12-04): the baseline.  CommonLibraries 2249efb10 and HCP65 84258da, from git archive into
+Codaphela/build/OptFollowUp/src, built Release 64 bit (Linux).  TestCppCompilerLib: 278,414 run, 0 failed.
+Listings (CompilerProof.py listings, one unit at a time): 4,263, as TestBaseLib65 620 and 619, TestStandardLib65 615
+and 614, TestSupportLib65 899 and 898 (65C64 and W65C816).  Cycles and bytes (CompilerMeasure.py), every suite
+passing:
+
+	Suite              CPU               Cycles        Bytes
+	TestBaseLib65      65C64         6643699877     19022188
+	TestBaseLib65      W65C816      23998691103     81652364
+	TestStandardLib65  65C64        13938473692     27310886
+	TestStandardLib65  W65C816      22389798700     66516633
+	TestSupportLib65   65C64        36760277883     35150334
+	TestSupportLib65   W65C816     114711121366     78491025
+
+Stage 1 (2026-12-04): a sign extended counter that may wrap.  Same code: the 4,263 listings are the baseline's.
+TestCppCompilerLib passes (278,438 run).
+
+	The bug was real.  TestCPP816UnsignedCounterAsShort, without the fix, returned 21 and not 321: an
+	unsigned short counter from 32760, as p + (short)u, gave p + 32768 at 32768 where it is p - 32768.
+
+	As planned: the front end marks every signed add, sub, mul, neg and shl nsw (MarkSigned, no longer only in
+	constants' IR); the printer writes "nsw" and the parser reads it (a sixth word flag); ExtendedCounter takes a
+	sext of the counter only when StepNoWrap finds its step nsw.  What takes the flag off: NarrowArithmetic and
+	Narrowed (an add that fitted 32 bits may not fit 16), NarrowMultiplies' mul made a zext, HoistInvariants (it
+	may run where it didn't), HoistCommon (nsw only if both arms' were), IntegerOffsets (nsw only if both adds
+	were and the constants' sum fits).  Common subexpressions don't count the flag: the earlier one, kept, ran
+	with the same operands.  The verifier caught the one missed at first (NarrowMultiplies' zext).
+
+	Not as planned, found by the listings: two passes make counters that ReduceStrength took before and now
+	needed the flag, or five W65C816 listings of SupportLib's meshes changed (index * NUM_FACE_CORNERS).
+	NarrowCounters' 16 bit step is nsw (its values were shown to fit), and ReduceMultiplies' product of a counter
+	is nsw when the mul and every add of the web were and each w * c is a constant that fits (its value is then
+	exactly the product C++ worked out where it is used).  TestIROptimiserSignExtendedCounters has both of the
+	counter and both of the product.  The signed form of CounterUnwrapped wasn't needed and wasn't written.
+
+	A function's fingerprint (CCPP65IRFrontEnd::Fingerprint, a hash of its printed IR) now includes "nsw", so a
+	profile taken before this commit finds every caller's fingerprint changed once and falls back to line counts.
+
