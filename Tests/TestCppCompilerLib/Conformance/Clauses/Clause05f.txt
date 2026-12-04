@@ -1177,3 +1177,45 @@ int main()
 	if (sizeof(s.F()) == sizeof(short) && sizeof(S::sl) == sizeof(long)) r += 8;
 	return r;
 }
+
+### ExprCastToIncompleteClassPointer | 31 | 5.4 [expr.cast] p4, p6: a cast to a pointer to a class only declared is a reinterpret_cast
+struct B { int b; };
+struct C { int c; };
+struct D;
+B* Get(B* p) { return p; }
+int main()
+{
+	int r = 0;
+	B b = { 7 };
+	D* p = (D*)Get(&b);
+	if (((B*)p)->b == 7) r += 1;
+	D& d = (D&)b;
+	if (((B&)d).b == 7) r += 2;
+	C* q = (C*)&b;
+	if ((void*)q == (void*)&b) r += 4;
+	const D* k = (const D*)&b;
+	if ((const void*)k == (const void*)&b) r += 8;
+	C& c = (C&)b;
+	if (&c == q && reinterpret_cast<C&>(b).c == 7) r += 16;
+	return r;
+}
+
+### ExprStaticCastToIncompleteClassPointerRefused | REFUSED | 5.2.9 [expr.static.cast] p11: static_cast doesn't go to a class it doesn't know to be derived
+struct B { int b; };
+struct D;
+int main() { B b = { 3 }; D* p = static_cast<D*>(&b); return p != 0; }
+
+### ExprReinterpretCastReferenceToBaseKeepsAddress | 3 | 5.2.10 [expr.reinterpret.cast] p11: reinterpret_cast<T&>(x) is *reinterpret_cast<T*>(&x), which moves no pointer
+struct A { int a; };
+struct B { int b; };
+struct D : A, B { };
+int main()
+{
+	int r = 0;
+	D d;
+	d.a = 1;
+	d.b = 2;
+	if ((void*)&reinterpret_cast<B&>(d) == (void*)&d) r += 1;
+	if (&static_cast<B&>(d) == &(B&)d && static_cast<B&>(d).b == 2) r += 2;
+	return r;
+}

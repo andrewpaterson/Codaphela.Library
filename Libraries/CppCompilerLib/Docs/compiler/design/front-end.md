@@ -199,7 +199,9 @@ What the check is known to get wrong of the conformance cases is listed in
 `Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformanceChecked.h` (none on 2026-12-04).  A
 template's instance that a checked call evaluates is checked aloud, as a build instantiates it ([temp.inst] 3); one
 only made quietly (an unevaluated operand, a trial) is checked quietly.  A `constexpr` local's value is worked out by the check as by a build
-([`CCPP65TypeChecker::CheckConstexprLocal`], from [`CCPPCheck::CheckLocal`]).  The semantic layer plan's next large step is to work out what an expression is (its type,
+([`CCPP65TypeChecker::CheckConstexprLocal`], from [`CCPPCheck::CheckLocal`]).  A cast between pointers (or references) to
+two classes neither of which is the other's base, or one only declared, is a `reinterpret_cast` in both
+([`CCPP65TypeChecker::CastReachesBase`], [`CCPP65IRFrontEnd::ReferenceCastPlace`]).  The semantic layer plan's next large step is to work out what an expression is (its type,
 whether it is an object, an rvalue, a place) once, in the type checker, and have everything else read it.
 
 ## Declarations, and what is checked where

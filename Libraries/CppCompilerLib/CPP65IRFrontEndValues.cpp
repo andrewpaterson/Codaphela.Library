@@ -1063,6 +1063,13 @@ bool CCPP65IRFrontEnd::ReferenceCastPlace(CCPPSyntax* pcCast, SCPP65Type* psRefe
 		psPlace->sAddress = sOperand.sAddress;
 		return DerivedAddress(&psPlace->sAddress, sOperand.psType->pcClass, psReference->psBase->pcClass, false, pcCast);
 	}
+	if (IsReinterpretCast(pcCast) || (sOperand.psType->IsClass() && !(psReference->psBase->IsClass() && mpcUnit->GetClasses()->IsDerived(sOperand.psType->pcClass, psReference->psBase->pcClass, NULL))))
+	{
+		//reinterpret_cast<T&>(x), and (T&)x of an object whose class has no T base, is *(T*)&x: x's own place,
+		//as the type checker has it (ReferenceCast).  [expr.reinterpret.cast] 11, [expr.cast] 4
+		psPlace->sAddress = sOperand.sAddress;
+		return true;
+	}
 	return ReferenceAddress(&sOperand, psReference, &psPlace->sAddress);
 }
 

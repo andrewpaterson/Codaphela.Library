@@ -9024,6 +9024,54 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//5.4 [expr.cast] p4, p6: a cast to a pointer to a class only declared is a reinterpret_cast
+	{
+		"ExprCastToIncompleteClassPointer", 31,
+		"struct B { int b; };\n"
+		"struct C { int c; };\n"
+		"struct D;\n"
+		"B* Get(B* p) { return p; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	B b = { 7 };\n"
+		"	D* p = (D*)Get(&b);\n"
+		"	if (((B*)p)->b == 7) r += 1;\n"
+		"	D& d = (D&)b;\n"
+		"	if (((B&)d).b == 7) r += 2;\n"
+		"	C* q = (C*)&b;\n"
+		"	if ((void*)q == (void*)&b) r += 4;\n"
+		"	const D* k = (const D*)&b;\n"
+		"	if ((const void*)k == (const void*)&b) r += 8;\n"
+		"	C& c = (C&)b;\n"
+		"	if (&c == q && reinterpret_cast<C&>(b).c == 7) r += 16;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//5.2.9 [expr.static.cast] p11: static_cast doesn't go to a class it doesn't know to be derived
+	{
+		"ExprStaticCastToIncompleteClassPointerRefused", CONFORMANCE_REFUSED,
+		"struct B { int b; };\n"
+		"struct D;\n"
+		"int main() { B b = { 3 }; D* p = static_cast<D*>(&b); return p != 0; }\n"
+	},
+	//5.2.10 [expr.reinterpret.cast] p11: reinterpret_cast<T&>(x) is *reinterpret_cast<T*>(&x), which moves no pointer
+	{
+		"ExprReinterpretCastReferenceToBaseKeepsAddress", 3,
+		"struct A { int a; };\n"
+		"struct B { int b; };\n"
+		"struct D : A, B { };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	D d;\n"
+		"	d.a = 1;\n"
+		"	d.b = 2;\n"
+		"	if ((void*)&reinterpret_cast<B&>(d) == (void*)&d) r += 1;\n"
+		"	if (&static_cast<B&>(d) == &(B&)d && static_cast<B&>(d).b == 2) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
 };
 
 

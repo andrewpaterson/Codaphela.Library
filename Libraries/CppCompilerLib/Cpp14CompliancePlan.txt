@@ -657,6 +657,15 @@ beside them, in TestCPPConformanceCases.h's Exceptions group: GotoWithinTryAndOu
 ConstructorHandlerLambdaReturns, ThrowAccessibleCopies, ThrowLocalOutsideTryCopiedRefused and
 ThrowHandlerParameterCopiedRefused.  Not done: throw N(); is accepted where N's copy constructor is private (C++14 asks
 that it can be called though the copy is elided, [except.throw] 5; g++ refuses it).
+The checker run over the three libraries (TEST_PROJECT65_CHECK=1) found 416 errors, all of one bug that the compiler
+had too: (T*)p, with T a class only declared, was refused ("The class has not been defined": CCPP65TypeChecker::
+CastReachesBase asked T to be complete when neither class was the other's base).  Fixed 2026-12-04 (the user: "Fix the
+cast to incomplete class, then 1 and 3"): a C-style cast between pointers to classes neither of which is the other's
+base (or one only declared) is a reinterpret_cast ([expr.cast] 4, 6), and (T&)x and reinterpret_cast<T&>(x) of such an
+object are x's place in the IR front end too (CCPP65IRFrontEnd::ReferenceCastPlace: it had looked for a conversion
+function and said "not supported"; reinterpret_cast<B&> of a derived object had moved to the base).  Cases in
+Clause05f.txt: ExprCastToIncompleteClassPointer, ExprStaticCastToIncompleteClassPointerRefused,
+ExprReinterpretCastReferenceToBaseKeepsAddress.
 
 Checking a change on dev7 (Linux), in private copies so other sessions' runs and Output folders aren't touched:
   - TestCppCompilerLib: build ../build/TestCppCompilerLib64Release, copy Tests/TestCppCompilerLib to a private tree with

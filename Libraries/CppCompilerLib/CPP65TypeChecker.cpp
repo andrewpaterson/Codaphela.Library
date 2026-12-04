@@ -3171,8 +3171,9 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 // classes (a reference's cast), pointers to two or pointers to members of
 // two, and one class is the other's base: the base is in the derived class
 // once, and may be reached there, which only (T)x doesn't ask.  True for
-// any other types, and for reinterpret_cast, which makes no use of the
-// classes.  [expr.static.cast] 2, 11, 12; [expr.cast] 4
+// any other types, for two classes neither of which is the other's base,
+// and for reinterpret_cast, which makes no use of the classes.
+// [expr.static.cast] 2, 11, 12; [expr.cast] 4, 6
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::CastReachesBase(SCPP65Type* psFrom, SCPP65Type* psTo, CCPPSyntax* pcNode)
@@ -3203,7 +3204,20 @@ bool CCPP65TypeChecker::CastReachesBase(SCPP65Type* psFrom, SCPP65Type* psTo, CC
 	{
 		return true;
 	}
-	pcDerived = mpcUnit->GetClasses()->IsDerived(pcFrom, pcTo, NULL) ? pcFrom : pcTo;
+	if (mpcUnit->GetClasses()->IsDerived(pcFrom, pcTo, NULL))
+	{
+		pcDerived = pcFrom;
+	}
+	else if (mpcUnit->GetClasses()->IsDerived(pcTo, pcFrom, NULL))
+	{
+		pcDerived = pcTo;
+	}
+	else
+	{
+		//Neither class is the other's base (or one is only declared, so its bases aren't known): (T*)p is then
+		//reinterpret_cast<T*>(p), which makes no use of the classes.  [expr.cast] 4, 6
+		return true;
+	}
 	if ((pcDerived == pcTo) && !psFrom->IsMemberPointer() && !(pcNamed && (pcNamed->meCast == CT_dynamic_cast)) && mpcUnit->GetClasses()->CompleteClass(pcTo, pcNode) && mpcUnit->GetClasses()->IsDerived(pcTo, pcFrom, &iOffset) && (iOffset == CPP_VIRTUAL_PATH))
 	{
 		//A virtual base is nowhere fixed in the class: only dynamic_cast goes from it to the derived class.
