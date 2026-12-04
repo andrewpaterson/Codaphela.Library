@@ -3,8 +3,8 @@ CppCompilerLib: the optimiser's outstanding fixes and optimisations
 
 A plan for every item in the "Not done" list of Docs/compiler/design/ir.md, which took over OptimiserPlan.txt's
 open items when that plan finished (2026-11-26).  Written 2026-12-04 at the user's request ("Plan all the
-outstanding fixes and optimisations").  Nothing here is built yet: it waits for the user's answers (section
-"Questions") and a go-ahead.
+outstanding fixes and optimisations").  Finished 2026-12-04: every stage is built or decided (see the note at the
+end).
 
 On 2026-12-04, earlier in the day, the user closed the search for compiler speed-ups (W65C816SpeedPlan, and
 MixedModelPlan.txt).  This plan doesn't reopen anything that search measured and closed.  Its speed items are
@@ -13,9 +13,10 @@ the ones ir.md left "the user's to ask for", and each one is a question below.
 
 Where it is
 
-	Planned, and every question but 4 answered (2026-12-04); not built.  Stage 1 is a correctness fix.  Stages
-	2, 3 and 6 should leave the code the same.  Stages 4 and 5 change the code.  Stage 7 only measures.  Stage 8
-	is reading, then a recommendation.  Stage 9 is an edit of ir.md.
+	Finished (2026-12-04): stages 1 to 6 built and committed, 7 to 9 measured and recorded; question 4 didn't
+	arise.  Stage 1 is a correctness fix.  Stages 2, 3 and 6 leave the code the same.  Stages 4 and 5 change
+	the code (stage 5 makes TestBaseLib65 on the 65C64 worse, which the user accepted).  Stage 7 only measures.
+	Stage 8 was reading.  Stage 9 is an edit of ir.md.
 
 
 The rules (OptimiserPlan.txt's, which the user set on 2026-11-21 and which still hold)
@@ -343,7 +344,8 @@ Stage 4 (2026-12-04): x / 255 as (x + (x >> 8) + 1) >> 8.  Changes the code; Tes
 	TestSupportLib65 on the W65C816: 114,711,121,366 to 114,703,330,635 cycles (-7,790,731) and 78,491,025 to
 	78,490,548 bytes (-477).  The other five totals are the baseline's.
 
-Stage 5 (2026-12-04): built and measured, not committed: it breaks the rules on one suite.
+Stage 5 (2026-12-04): built, measured and committed.  It breaks the rules on one suite; the user ruled to
+break them ("Break the rule, it's the 65C64 it is not that important").
 
 	IRSA_Carried takes IRSA_NoWrites too.  The check before it: MarkNoWrites runs in InlineUnit, before the unit's
 	turn exports (FinishUnit), and nothing takes a mark back after.  The check found a hole: Export copied what was
@@ -362,7 +364,7 @@ Stage 5 (2026-12-04): built and measured, not committed: it breaks the rules on 
 	65C64 is worse: a load kept across a call there is a frame slot (stored before the call, read after, the frame
 	4 bytes bigger in XMLParser), which costs more than the reload it saves (FloatPrinter, TestFloat32Plane,
 	XMLParser).  Within one unit nowrites already makes that trade; carrying it makes it in more places.  The
-	rules say no suite gets worse, so the change waits for the user.
+	rules say no suite gets worse; the user accepted it for the 65C64.
 
 Stage 7 (2026-12-04): the two measurements, at stage 4.
 
@@ -384,5 +386,8 @@ divide table.  The table already holds q and r in one word.  Nothing to save, so
 decisions say so.
 
 Stage 9 (2026-12-04): the three profile ideas are ir.md decisions, won't do, with the plan's numbers.  ir.md's Not
-done list has only stage 5's line left.
+done list has only stage 5's line left, which went with stage 5.
 
+
+Finished (2026-12-04).  Every stage is built or decided, and ir.md's Not done list is empty.  The plan is kept as
+the record code, tests and ir.md cite by stage, and isn't added to.

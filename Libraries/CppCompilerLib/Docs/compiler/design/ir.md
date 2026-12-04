@@ -44,7 +44,7 @@ an LLVM like text; and "the IR will be a black box to me", so the rest are choic
 | No alignment on loads and stores | Neither processor faults on an unaligned access. |
 | Address spaces in the type (`ptr.space`), `spacecast`, and `inbank` on `ptradd` | Kept room for near and far W65C816 pointers.  Neither target uses more than the default space: the front end declares one space of the target's pointer size ([`CIRModule::AddDefaultSpace`]), and the W65C816 went to 4 byte pointers everywhere. |
 | An exception is a flag, not a table: a function is left by `ret` or `throw`, and `thrown` straight after a call reads which | No unwinder and no tables; a program without `throw` compiles to the same bytes.  Both back ends carry the flag in the carry. |
-| Symbol attributes as one bit set ([`CIRModule::SetSymbolAttributes`]): restrict, local, regcall, nowrites, nothrow | One parse, one print, one copy rule.  Restrict, regcall and nothrow are carried when a function is copied into another module (`IRSA_Carried`); local must not be, and nowrites is not (see Not done). |
+| Symbol attributes as one bit set ([`CIRModule::SetSymbolAttributes`]): restrict, local, regcall, nowrites, nothrow | One parse, one print, one copy rule.  Restrict, regcall, nowrites and nothrow are carried when a function is copied into another module (`IRSA_Carried`); local must not be, and a unit exports no mark of its own local symbols ([`CIRImports::IsLocalSymbol`]). |
 | Debug value markers ([`SIRDebugValue`]) kept beside a block's instructions, not among them | No pass counts or uses them, so the code is the same with and without a debugger's information. |
 | The text prints and parses back exactly ([`CIRPrinter`], [`CIRParser`], floats as their bits) | A pass is tested with IR text in and the IR text expected out. |
 
@@ -378,14 +378,17 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   divisor was found worth it.  The W65C816 only, through its costs; the 65C64's code is the same.  It took back
   the bytes stage 11's switch cost: TestSupportLib65 on the W65C816 477 bytes smaller and 7,790,731 cycles faster
   (four units changed); the other suites the same.
+- **Nowrites is carried to other modules** (OptimiserFollowUpPlan stage 5, 2026-12-04, the user's ruling: "it's
+  the 65C64 it is not that important").  It breaks the rule that no suite gets worse: TestBaseLib65 on the 65C64 is
+  156 cycles slower and 142 bytes bigger, as a load kept across a call there is a frame slot, dearer than the
+  reload it saves.  The rest are the same or better; TestSupportLib65 on the W65C816 55,463 cycles faster and 4,249
+  bytes smaller.  Export leaves out a unit's local symbols: a static function's symbol is its plain name, so its
+  marks would have reached another unit's external function of that name (a hole nothrow had already).
 - **Each loop's blocks are kept in the function's order** (stage 2): the counter passes walk only the loop's
   blocks ([`CIRLoops::GetBlockInOrder`]), in the order they had walking the whole function, so new
   instructions are made in the same order and the code is the same.
 
 ## Not done
 
-Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-12-04); an item goes when its stage is
-built.
-
-- **Carrying nowrites to other modules** (stage 3): sound, and one line (`IRSA_Carried`), but it changes the code;
-  not asked for.
+Nothing.  The last items were `CppCompilerLib/OptimiserFollowUpPlan.txt`'s, each built or decided (finished
+2026-12-04; the plan is kept as the record its stages are cited by).

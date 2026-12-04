@@ -88,9 +88,11 @@ protected:
 #define IRSA_NoThrow		0x10	//A function that is never left with an exception (SetNoThrow).
 
 //Those that go with a function into another unit's module (CopySymbolAttributes: the imports, the inliner), being
-//true of the symbol wherever it is named.  Not Local: another unit's symbol of the name is another thing.  Not
-//NoWrites: it is worked out for a unit's own functions, and was never carried (OptimiserPlan.txt stage 3).
-#define IRSA_Carried		(IRSA_Restrict | IRSA_RegisterCall | IRSA_NoThrow)
+//true of the symbol wherever it is named.  NoWrites too: a unit works it out for its own functions before it
+//exports any (CIRInterprocedural::MarkNoWrites, then CIRImports::Export in its turn), and it is a fact of the
+//function's one definition.  Not Local: another unit's symbol of the name is another thing (and what is known of
+//a unit's local symbols isn't exported).
+#define IRSA_Carried		(IRSA_Restrict | IRSA_RegisterCall | IRSA_NoWrites | IRSA_NoThrow)
 
 
 //The attributes written as lines of their own before the globals ("restrict @name"), in the order they are printed.

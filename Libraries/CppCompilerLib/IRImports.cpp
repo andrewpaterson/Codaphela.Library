@@ -391,19 +391,26 @@ void CIRImports::SetForceMisses(bool bForceMisses)
 //////////////////////////////////////////////////////////////////////////
 bool CIRImports::IsLocalSymbol(CIRModule* pcModule, SIRReference sValue)
 {
+	return sValue.IsSymbol() && IsLocalSymbol(pcModule, sValue.Index());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcModule's symbol uiSymbol is local to its unit (as above).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRImports::IsLocalSymbol(CIRModule* pcModule, uint32 uiSymbol)
+{
 	CIRGlobal*		pcGlobal;
 	CIRFunction*	pcFunction;
 
-	if (!sValue.IsSymbol())
-	{
-		return false;
-	}
-	if (pcModule->IsLocal(sValue.Index()))
+	if (pcModule->IsLocal(uiSymbol))
 	{
 		return true;
 	}
-	pcGlobal = pcModule->FindGlobal(sValue.Index());
-	pcFunction = pcModule->FindFunction(sValue.Index());
+	pcGlobal = pcModule->FindGlobal(uiSymbol);
+	pcFunction = pcModule->FindFunction(uiSymbol);
 	return (pcGlobal && (pcGlobal->muiAttributes & IRA_Local)) || (pcFunction && (pcFunction->muiAttributes & IRA_Local));
 }
 
@@ -495,10 +502,13 @@ bool CIRImports::Export(CIRModule* pcModule, CIRFunction* pcFunction)
 	szText.Kill();
 
 	//What goes with the function's symbols into this module (IRSA_Carried): its restrict symbols stay restrict, the
-	//functions it calls in registers are called in them, and those that never throw (itself too) still don't.
+	//functions it calls in registers are called in them, those that write nothing (itself too) still write nothing,
+	//and those that never throw still don't.  Not what is known of the unit's local symbols: another unit's symbol
+	//of the name (a static function of the same name, or an external one) is another thing, and a mark once here
+	//stays (CopySymbolAttributes adds).
 	for (ui = 0; ui < pcModule->maszSymbols.NumElements(); ui++)
 	{
-		iSymbol = (pcModule->GetSymbolAttributes((uint32)ui) & IRSA_Carried) ? mcModule.FindSymbol(pcModule->GetSymbolName((uint32)ui)) : -1;
+		iSymbol = ((pcModule->GetSymbolAttributes((uint32)ui) & IRSA_Carried) && !IsLocalSymbol(pcModule, (uint32)ui)) ? mcModule.FindSymbol(pcModule->GetSymbolName((uint32)ui)) : -1;
 		if (iSymbol >= 0)
 		{
 			mcModule.CopySymbolAttributes((uint32)iSymbol, pcModule, (uint32)ui, IRSA_Carried);

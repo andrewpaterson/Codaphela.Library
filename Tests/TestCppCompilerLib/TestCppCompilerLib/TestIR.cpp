@@ -1415,7 +1415,7 @@ void TestIREdgeCondition(void)
 // away on its own, the restrict symbols are counted for HasRestrict, the
 // written ones are printed a line each with all of one attribute before
 // the next, and what goes with a symbol into another module is
-// IRSA_Carried and no more (not local, and not nowrites).
+// IRSA_Carried and no more (not local).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIRSymbolAttributes(void)
@@ -1462,14 +1462,14 @@ void TestIRSymbolAttributes(void)
 	AssertTrue(cModule.IsNoThrow(uiA));
 	cModule.SetNoWrites(uiA, true);
 
-	//Into another module go the three that are true of the symbol wherever it is named.
+	//Into another module go the four that are true of the symbol wherever it is named.
 	cOther.Init();
 	uiOther = cOther.AddSymbol("a");
 	cOther.CopySymbolAttributes(uiOther, &cModule, uiA, IRSA_Carried);
-	AssertInt(IRSA_Restrict | IRSA_RegisterCall | IRSA_NoThrow, cOther.GetSymbolAttributes(uiOther));
+	AssertInt(IRSA_Restrict | IRSA_RegisterCall | IRSA_NoWrites | IRSA_NoThrow, cOther.GetSymbolAttributes(uiOther));
 	AssertTrue(cOther.HasRestrict());
 	cOther.CopySymbolAttributes(uiOther, &cModule, uiB, IRSA_Carried);
-	AssertInt(IRSA_Restrict | IRSA_RegisterCall | IRSA_NoThrow, cOther.GetSymbolAttributes(uiOther));
+	AssertInt(IRSA_Restrict | IRSA_RegisterCall | IRSA_NoWrites | IRSA_NoThrow, cOther.GetSymbolAttributes(uiOther));
 	cOther.Kill();
 
 	//Printed in the table's order (restrict, regcall, nowrites, nothrow), every symbol that has one before the next.
@@ -3401,6 +3401,138 @@ static void TestIRImportsInlineAndPrint(CIRModule* pcCaller, CIRImports* pcImpor
 	cPrinter.Init(pcCaller, pszPrinted);
 	cPrinter.PrintModule();
 	cPrinter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Inlines pcCaller's first function with pcImports and optimises it, then
+// prints its module.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestIRImportsInlineOptimiseAndPrint(CIRModule* pcCaller, CIRImports* pcImports, CChars* pszPrinted)
+{
+	CIRInliner		cInliner;
+	CIROptimiser	cOptimiser;
+	CArrayChars		aszMissing;
+	CIRPrinter		cPrinter;
+
+	aszMissing.Init();
+	cInliner.Init(pcCaller, 16, 16, 4);
+	cInliner.SetImports(pcImports, &aszMissing);
+	AssertTrue(cInliner.InlineCalls(pcCaller->GetFunction(0)));
+	cInliner.Kill();
+	aszMissing.Kill();
+	cOptimiser.Init(pcCaller);
+	cOptimiser.Optimise(pcCaller->GetFunction(0));
+	cOptimiser.Kill();
+
+	pszPrinted->Init();
+	cPrinter.Init(pcCaller, pszPrinted);
+	cPrinter.PrintModule();
+	cPrinter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function that writes nothing (nowrites, MarkNoWrites') still writes
+// nothing in the units a function calling it is inlined into: a caller
+// that loads @G, calls a forwarder of another unit to it and loads @G
+// again loads it once.  What a unit knows of its local symbols isn't
+// exported: unit A's static _Helper__Fs writes nothing, but the
+// _Helper__Fs of unit C's exported function is another, external one,
+// and a caller of that loads @G twice.  An inline function defined in two
+// units is one function (the ODR), so the mark one unit worked out holds
+// in a unit that exports a function calling it and didn't mark it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIRImportsNoWrites(void)
+{
+	CIRModule		cUnitA;
+	CIRModule		cUnitB;
+	CIRModule		cUnitC;
+	CIRModule		cCaller;
+	CCPPErrors		cErrors;
+	CIRParser		cParser;
+	CIRImports		cImports;
+	CChars			szPrinted;
+	int				iSymbol;
+	const char*		szFound;
+
+	cErrors.Init();
+	cImports.Init(16);
+
+	//Unit C exports a caller of the external _Helper__Fs, which it doesn't know to write nothing.
+	cUnitC.Init();
+	cParser.Init(&cUnitC, &cErrors);
+	AssertTrue(cParser.Parse("space default 4\n\n"
+		"function i16 @_UsesHelper__Fs(i16 %x)\n{\nentry:\n\t%r = call i16 @_Helper__Fs(i16 %x)\n\tret i16 %r\n}\n"));
+	cParser.Kill();
+	AssertTrue(cImports.Export(&cUnitC, cUnitC.GetFunction(0)));
+
+	//Unit A: _Peek__Fs and the inline _Inline__Fs write nothing, and so does its static _Helper__Fs.
+	cUnitA.Init();
+	cParser.Init(&cUnitA, &cErrors);
+	AssertTrue(cParser.Parse("space default 4\nnowrites @_Peek__Fs\nnowrites @_Helper__Fs\nnowrites @_Inline__Fs\n\n"
+		"function i16 @_Peek__Fs(i16 %x)\n{\nentry:\n\t%a = mul i16 %x, 3\n\tret i16 %a\n}\n\n"
+		"function i16 @_Helper__Fs(i16 %x), local\n{\nentry:\n\t%a = mul i16 %x, 5\n\tret i16 %a\n}\n\n"
+		"function i16 @_Fwd__Fs(i16 %x)\n{\nentry:\n\t%r = call i16 @_Peek__Fs(i16 %x)\n\tret i16 %r\n}\n\n"
+		"function i16 @_UsesInline__Fs(i16 %x)\n{\nentry:\n\t%r = call i16 @_Inline__Fs(i16 %x)\n\tret i16 %r\n}\n"));
+	cParser.Kill();
+	AssertTrue(cImports.Export(&cUnitA, cUnitA.GetFunction(2)));
+	AssertTrue(cImports.Export(&cUnitA, cUnitA.GetFunction(3)));
+
+	iSymbol = cImports.GetModule()->FindSymbol("_Peek__Fs");
+	AssertTrue(iSymbol >= 0);
+	AssertTrue(cImports.GetModule()->IsNoWrites((uint32)iSymbol));
+	iSymbol = cImports.GetModule()->FindSymbol("_Helper__Fs");
+	AssertTrue(iSymbol >= 0);
+	AssertFalse(cImports.GetModule()->IsNoWrites((uint32)iSymbol));
+
+	//Unit B calls the same inline function and didn't mark it: its export takes nothing away.
+	cUnitB.Init();
+	cParser.Init(&cUnitB, &cErrors);
+	AssertTrue(cParser.Parse("space default 4\n\n"
+		"function i16 @_AlsoUsesInline__Fs(i16 %x)\n{\nentry:\n\t%r = call i16 @_Inline__Fs(i16 %x)\n\t%s = add i16 %r, 1\n\tret i16 %s\n}\n"));
+	cParser.Kill();
+	AssertTrue(cImports.Export(&cUnitB, cUnitB.GetFunction(0)));
+	iSymbol = cImports.GetModule()->FindSymbol("_Inline__Fs");
+	AssertTrue(iSymbol >= 0);
+	AssertTrue(cImports.GetModule()->IsNoWrites((uint32)iSymbol));
+
+	//Across the forwarder's copy (a call of _Peek__Fs, marked here too) @G is loaded once.
+	cCaller.Init();
+	cParser.Init(&cCaller, &cErrors);
+	AssertTrue(cParser.Parse("space default 4\n\nfunction i16 @_F__Fs(i16 %n)\n{\nentry:\n\t%a = load i16 @G\n"
+		"\t%r = call i16 @_Fwd__Fs(i16 %n)\n\t%b = load i16 @G\n\t%s = add i16 %a, %b\n\t%t = add i16 %s, %r\n\tret i16 %t\n}\n"));
+	cParser.Kill();
+	TestIRImportsInlineOptimiseAndPrint(&cCaller, &cImports, &szPrinted);
+	AssertTrue(strstr(szPrinted.Text(), "nowrites @_Peek__Fs") != NULL);
+	szFound = strstr(szPrinted.Text(), "load i16 @G");
+	AssertTrue((szFound != NULL) && (strstr(szFound + 1, "load i16 @G") == NULL));
+	szPrinted.Kill();
+	cCaller.Kill();
+
+	//Across the copy of unit C's function (a call of the external _Helper__Fs) it is loaded again.
+	cCaller.Init();
+	cParser.Init(&cCaller, &cErrors);
+	AssertTrue(cParser.Parse("space default 4\n\nfunction i16 @_F__Fs(i16 %n)\n{\nentry:\n\t%a = load i16 @G\n"
+		"\t%r = call i16 @_UsesHelper__Fs(i16 %n)\n\t%b = load i16 @G\n\t%s = add i16 %a, %b\n\t%t = add i16 %s, %r\n\tret i16 %t\n}\n"));
+	cParser.Kill();
+	TestIRImportsInlineOptimiseAndPrint(&cCaller, &cImports, &szPrinted);
+	AssertTrue(strstr(szPrinted.Text(), "nowrites") == NULL);
+	szFound = strstr(szPrinted.Text(), "load i16 @G");
+	AssertTrue((szFound != NULL) && (strstr(szFound + 1, "load i16 @G") != NULL));
+	szPrinted.Kill();
+	cCaller.Kill();
+
+	AssertString("", cErrors.Text());
+	cUnitB.Kill();
+	cUnitA.Kill();
+	cUnitC.Kill();
+	cImports.Kill();
+	cErrors.Kill();
 }
 
 
@@ -7352,6 +7484,7 @@ void TestIR(void)
 	TestIROptimiserRestrictParameters();
 	TestIRInlineLocations();
 	TestIRImportsRestrict();
+	TestIRImportsNoWrites();
 	TestIRImportsCalls();
 	TestIRInlineForwarders();
 	TestIRInlineRecursive();

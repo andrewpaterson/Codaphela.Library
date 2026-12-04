@@ -116,6 +116,7 @@ protected:
 	bool			AnyFound(CArrayChars* paszNames);
 	void			Exported(const char* szName);
 	bool			IsLocalSymbol(CIRModule* pcModule, SIRReference sValue);
+	bool			IsLocalSymbol(CIRModule* pcModule, uint32 uiSymbol);
 };
 
 
