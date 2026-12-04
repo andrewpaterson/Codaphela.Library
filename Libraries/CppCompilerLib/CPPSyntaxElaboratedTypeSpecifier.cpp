@@ -31,6 +31,9 @@ void CCPPSyntaxElaboratedTypeSpecifier::Init(CCPPSyntaxTree* pcTree, CCPPSyntax*
 	meKey = CT_class;
 	macpAttributes.Init(NodeArrayMallocator());
 	mpcName = NULL;
+	mbScoped = false;
+	meScopeKey = CT_class;
+	mpcBase = NULL;
 }
 
 
@@ -52,6 +55,11 @@ void CCPPSyntaxElaboratedTypeSpecifier::Kill(void)
 void CCPPSyntaxElaboratedTypeSpecifier::PrettyPrint(CChars* pszDest, int iDepth)
 {
 	PrintKeyword(pszDest, meKey);
+	if (mbScoped)
+	{
+		pszDest->Append(' ');
+		PrintKeyword(pszDest, meScopeKey);
+	}
 	if (macpAttributes.NumElements() > 0)
 	{
 		pszDest->Append(' ');
@@ -59,6 +67,11 @@ void CCPPSyntaxElaboratedTypeSpecifier::PrettyPrint(CChars* pszDest, int iDepth)
 	}
 	pszDest->Append(' ');
 	PrintNode(pszDest, mpcName, iDepth);
+	if (mpcBase)
+	{
+		pszDest->Append(" : ");
+		mpcBase->PrettyPrint(pszDest, iDepth);
+	}
 }
 
 
@@ -71,5 +84,8 @@ void CCPPSyntaxElaboratedTypeSpecifier::VisitFields(CCPPSyntaxFields* pcFields)
 	pcFields->Enum(&meKey);
 	pcFields->Children(&macpAttributes);
 	pcFields->Child(&mpcName);
+	pcFields->Bool(&mbScoped);
+	pcFields->Enum(&meScopeKey);
+	pcFields->Child(&mpcBase);
 }
 

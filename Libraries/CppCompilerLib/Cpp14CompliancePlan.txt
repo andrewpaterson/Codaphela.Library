@@ -504,6 +504,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       are multiples of 4, and a double or long long local was at one while alignof said 8.  CCPPTarget65C64::
       GetObjectAlignmentLimit answers the frame's alignment, so alignof says 4 of them (and of a class that holds
       one); no class layout changed.  BasicAlignmentLocals has 8 byte locals now.
+  10. Found 2026-12-04 (fixing E's opaque enum), not started: a class template's member enum is one type for every
+      instance.  CCPPEnums::EnumType keeps an enum's type by its symbol (CCPP65Types::FindEnum), and an instance's
+      members are the template's symbols worked out with the instance's bindings, so the first instance to make it
+      decides it for all.  Enumerator values that depend on T are right (enum { N = sizeof(T) }); what goes wrong:
+        - wrong code: template<class T> struct S { enum class E : T { A }; E e; }; with S<char> made first, S<long>'s e
+          is 1 byte.  Named only from outside (sizeof(S<long>::E), nothing of S<long> made before), the type
+          underneath is worked out with no bindings: an int (2 bytes on the W65C816; 4 by luck on the 65C64).
+        - refused though valid: int f(S<char>::K); and int f(S<long>::K); are "defined twice"; S<long>::E e =
+          S<long>::E::A; is "a template parameter used outside an instantiation".
+      The fix keeps an instance's enum type by the symbol and the instance (its class's bindings), as nested classes
+      are kept.  Plan it with the user before building it.
 
 C. Checks that are owed.
    1. A Microsoft build of CppCompilerLib and TestCppCompilerLib.  Everything since 2026-11-19 was built with g++
@@ -540,12 +551,13 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
 
 E. Small things noted long ago and not looked at again (2026-10-21 to 2026-11-08; check each against the code before
    believing it).
-   - class X; and enum X; leave one node out of the syntax tree: the specifier made before it is known to be
-     elaborated (CCPPParser::ParseClassSpecifier and ParseEnumSpecifier, checked 2026-12-04: only memory, the tree's
-     own).  Found beside it, 2026-12-04: an opaque enum's underlying type is lost with that node, so until its
-     enumerators are seen it is an int.  enum E : long; and enum class F : char; give sizeof(E) 2 and sizeof(F) 2
-     on the W65C816 (g++: 4 and 1), and a unit that sees only the opaque declaration lays E out differently from
-     one that sees the definition.
+   - Done 2026-12-04: class X; and enum X; leave the specifier made before it is known to be elaborated
+     (CCPPParser::ParseClassSpecifier and ParseEnumSpecifier).  It stays, as the tree's memory is freed only with the
+     tree; its attributes, and an enum's scope key and type underneath, move to the elaborated specifier.  They had
+     been lost: an enum only declared opaquely was an unscoped int, so enum E : long; and enum class F : char; were
+     2 bytes on the W65C816, a call made before the definition passed the wrong width, and enum class E; converted
+     to an int.  CCPPEnums::EnumType reads them (syntax blocks CSB4).  DclEnumOpaqueOnlyUnderlyingType,
+     DclEnumOpaqueCallBeforeDefinition, DclEnumOpaqueMember, DclEnumOpaqueScopedToIntRefused.
    - #define with nothing after it is reported with no position (still so 2026-12-04: "Test.cpp: Expected
      identifier"; #define 5 has its position).  (The note beside it, that an error in an uncalled
      template instance doesn't fail CCPPSemanticPass::Check, was right as it is: such an instance isn't made, [temp.inst]

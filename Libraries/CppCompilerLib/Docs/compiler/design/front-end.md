@@ -476,9 +476,11 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
 - Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from the
   others, `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a jump
   (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
-- Small things noted from 2026-10-21 to 11-08, checked again 2026-12-04 (the plan's E): `class X;` and `enum X;` leave
-  a node out of the tree, and with it an opaque enum's underlying type (`enum E : long;` is an `int` until its
-  enumerators are seen); `#define` with nothing after it has no position; and the IDE's colours and navigation for
-  `using Base<M>::x;`, names in `offsetof` and `goto` labels haven't been looked at (the compiler gets them right).
+- Small things noted from 2026-10-21 to 11-08, checked again 2026-12-04 (the plan's E): `#define` with nothing after it
+  has no position; and the IDE's colours and navigation for `using Base<M>::x;`, names in `offsetof` and `goto` labels
+  haven't been looked at (the compiler gets them right).
+- A class template's member enum is one type for every instance: [`CCPPEnums::EnumType`] keeps it by its symbol, so
+  the first instance decides a dependent underlying type for all, and `f(S<char>::K)` and `f(S<long>::K)` clash (the
+  plan's B10, not started).
 - Some comments are older than the code: [`CCPPAccess`]'s says the protected rule ([class.protected]) isn't checked,
   but [`CCPPAccess::CheckProtectedObject`] checks it; [`CCPPErrors`]'s names a "65C64 generator" stage that is gone.

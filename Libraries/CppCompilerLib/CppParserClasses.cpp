@@ -24,6 +24,23 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes pcParent the parent of each node in papcNodes (moved to it from a
+// specifier that is left).
+//
+//////////////////////////////////////////////////////////////////////////
+static void SetParents(CArraySyntax* papcNodes, CCPPSyntax* pcParent)
+{
+	size	i;
+
+	for (i = 0; i < papcNodes->NumElements(); i++)
+	{
+		papcNodes->GetPtr(i)->mpcParent = pcParent;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, ECPPDeclarationContext eContext, bool bFriend)
@@ -106,10 +123,12 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, E
 			Error("Expected a class name or a class body.");
 			return NULL;
 		}
+		//The class specifier made before its body was looked for is left: the tree's memory is freed only with the tree.
 		pcElaborated = mpcMemory->Create<CCPPSyntaxElaboratedTypeSpecifier>(pcParent);
 		pcElaborated->miFirstToken = iFirstToken;
 		pcElaborated->meKey = eKey;
 		pcElaborated->macpAttributes.InsertArrayAfterEnd(&pcClass->macpAttributes);
+		SetParents(&pcElaborated->macpAttributes, pcElaborated);
 		pcElaborated->mpcName = pcClass->mpcName;
 		pcClass->mpcName->mpcParent = pcElaborated;
 
@@ -540,11 +559,21 @@ CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent, EC
 			//An unscoped enum declared without its body gives its type: enum E : int;  [dcl.enum] 2
 			ErrorAt(pcEnum->miFirstToken, (char*)"An enum declared without its enumerators is a scoped one, or gives its underlying type");
 		}
+		//The enum specifier made before its body was looked for is left: the tree's memory is freed only with the tree.
 		pcElaborated = mpcMemory->Create<CCPPSyntaxElaboratedTypeSpecifier>(pcParent);
 		pcElaborated->miFirstToken = pcEnum->miFirstToken;
 		pcElaborated->meKey = CT_enum;
+		pcElaborated->mbScoped = pcEnum->mbScoped;
+		pcElaborated->meScopeKey = pcEnum->meScopeKey;
+		pcElaborated->macpAttributes.InsertArrayAfterEnd(&pcEnum->macpAttributes);
+		SetParents(&pcElaborated->macpAttributes, pcElaborated);
 		pcElaborated->mpcName = pcEnum->mpcName;
 		pcEnum->mpcName->mpcParent = pcElaborated;
+		pcElaborated->mpcBase = pcEnum->mpcBase;
+		if (pcElaborated->mpcBase)
+		{
+			pcElaborated->mpcBase->mpcParent = pcElaborated;
+		}
 		if ((lliName != -1) && !pcEnum->mpcName->mpcSymbol)
 		{
 			pcEnum->mpcName->mpcSymbol = Declare(lliName, pcComponent->miName, CPPSK_Enum, pcElaborated, pcDeclarationScope);

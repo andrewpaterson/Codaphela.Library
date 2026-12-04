@@ -10673,6 +10673,48 @@ static const SConformanceCase gasConformanceClause7[] =
 		"enum class E : short { X };\n"
 		"int main() { return 0; }\n"
 	},
+	//7.2 [dcl.enum] p3, p5: an enum only declared opaquely has the underlying type it gives
+	{
+		"DclEnumOpaqueOnlyUnderlyingType", 3,
+		"enum E : long;\n"
+		"enum class F : char;\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (sizeof(E) == sizeof(long)) r += 1;\n"
+		"	if (sizeof(F) == 1) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//7.2 [dcl.enum] p3, p5: a call made where only the opaque declaration is seen passes the underlying type
+	{
+		"DclEnumOpaqueCallBeforeDefinition", 3,
+		"enum class G : long;\n"
+		"long Get(G g);\n"
+		"int main() { return (Get(static_cast<G>(70000L)) == 70000L) ? 3 : 4; }\n"
+		"enum class G : long { };\n"
+		"long Get(G g) { return static_cast<long>(g); }\n"
+	},
+	//7.2 [dcl.enum] p3, p5: a class's member enum declared opaquely, defined outside the class
+	{
+		"DclEnumOpaqueMember", 3,
+		"struct C { enum class K : char; enum U : unsigned long; };\n"
+		"enum class C::K : char { A = 1 };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (sizeof(C::U) == sizeof(unsigned long)) r += 1;\n"
+		"	if ((sizeof(C::K) == 1) && (static_cast<int>(C::K::A) == 1)) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//7.2 [dcl.enum] p2, p10: an enum declared opaquely as enum class is scoped before its definition
+	{
+		"DclEnumOpaqueScopedToIntRefused", CONFORMANCE_REFUSED,
+		"enum class E;\n"
+		"int Get(E e) { return e; }\n"
+		"int main() { return 0; }\n"
+	},
 	//7.2 [dcl.enum] p5: an enumerator's value fits a fixed underlying type
 	{
 		"DclEnumValueNotFitRefused", CONFORMANCE_REFUSED,

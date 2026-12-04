@@ -24,6 +24,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPSyntaxName;
+class CCPPSyntaxTypeId;
 
 
 class CCPPSyntaxElaboratedTypeSpecifier : public CCPPSyntaxTypeSpecifier
@@ -32,6 +33,9 @@ public:
 	ECppTokens				meKey;
 	CArraySyntax			macpAttributes;
 	CCPPSyntaxName*			mpcName;
+	bool					mbScoped;		//An opaque enum declaration's (enum class E : char;): enum class or struct, and the
+	ECppTokens				meScopeKey;		//type underneath, which the enum keeps before its enumerators are seen.  [dcl.enum] 2, 3
+	CCPPSyntaxTypeId*		mpcBase;
 
 	void					Init(CCPPSyntaxTree* pcTree, CCPPSyntax* pcParent) override;
 	void					Kill(void) override;

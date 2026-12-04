@@ -62,19 +62,21 @@ void CCPPEnums::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier)
 {
-	SCPP65Type*				psType;
-	SCPP65Type*				psBase;
-	CCPPSyntaxEnumerator*	pcEnumerator;
-	CCPPSymbol**			ppcMember;
-	SMapIterator			sIter;
-	CCPPSyntax*				pcDeclaration;
-	int64					lliValue;
-	int64					lliMin;
-	int64					lliMax;
-	int						iBytes;
-	bool					bSigned;
-	bool					bNonNegative;
-	size					i;
+	SCPP65Type*							psType;
+	SCPP65Type*							psBase;
+	CCPPSyntaxEnumerator*				pcEnumerator;
+	CCPPSymbol**						ppcMember;
+	SMapIterator						sIter;
+	CCPPSyntax*							pcDeclaration;
+	CCPPSyntaxElaboratedTypeSpecifier*	pcOpaque;
+	int64								lliValue;
+	int64								lliMin;
+	int64								lliMax;
+	int									iBytes;
+	bool								bSigned;
+	bool								bNonNegative;
+	bool								bScoped;
+	size								i;
 
 	bNonNegative = false;
 	if (pcEnum)
@@ -108,6 +110,19 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 	iBytes = mpcTypes->msInt.iBytes;
 	bSigned = true;
 	psBase = NULL;
+	bScoped = pcSpecifier && pcSpecifier->mbScoped;
+	if (!pcSpecifier && pcEnum && pcEnum->mpcDeclaration && (pcEnum->mpcDeclaration->GetKind() == CPPS_ElaboratedTypeSpecifier))
+	{
+		//Only an opaque declaration seen (enum class E : char;): its key and type underneath are the enum's, and the
+		//definition must agree with them.  [dcl.enum] 2, 3, 5
+		pcOpaque = (CCPPSyntaxElaboratedTypeSpecifier*)pcEnum->mpcDeclaration;
+		bScoped = pcOpaque->mbScoped;
+		if (pcOpaque->mpcBase)
+		{
+			psBase = mpcUnit->GetDeclarators()->GetTypeIdType(pcOpaque->mpcBase);
+			psBase = (psBase && psBase->IsInteger()) ? psBase->Unqualified() : NULL;
+		}
+	}
 	if (pcSpecifier && pcSpecifier->mpcBase)
 	{
 		//Fixed: enum E : short is a short underneath, though int is as wide.  Each value given is one of that type's.
@@ -173,7 +188,7 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 
 	if (pcEnum)
 	{
-		psType = mpcTypes->Enum(pcEnum, psBase ? psBase : mpcTypes->Integer(iBytes, bSigned), pcSpecifier && pcSpecifier->mbScoped);
+		psType = mpcTypes->Enum(pcEnum, psBase ? psBase : mpcTypes->Integer(iBytes, bSigned), bScoped);
 		psType->bNonNegativeEnum = bNonNegative;
 		mpcUnit->GetObserver()->EnumMade(mpcUnit, psType);
 		return psType;

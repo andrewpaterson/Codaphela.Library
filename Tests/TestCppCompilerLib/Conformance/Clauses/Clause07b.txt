@@ -72,6 +72,40 @@ enum class E : int;
 enum class E : short { X };
 int main() { return 0; }
 
+### DclEnumOpaqueOnlyUnderlyingType | 3 | 7.2 [dcl.enum] p3, p5: an enum only declared opaquely has the underlying type it gives
+enum E : long;
+enum class F : char;
+int main()
+{
+	int r = 0;
+	if (sizeof(E) == sizeof(long)) r += 1;
+	if (sizeof(F) == 1) r += 2;
+	return r;
+}
+
+### DclEnumOpaqueCallBeforeDefinition | 3 | 7.2 [dcl.enum] p3, p5: a call made where only the opaque declaration is seen passes the underlying type
+enum class G : long;
+long Get(G g);
+int main() { return (Get(static_cast<G>(70000L)) == 70000L) ? 3 : 4; }
+enum class G : long { };
+long Get(G g) { return static_cast<long>(g); }
+
+### DclEnumOpaqueMember | 3 | 7.2 [dcl.enum] p3, p5: a class's member enum declared opaquely, defined outside the class
+struct C { enum class K : char; enum U : unsigned long; };
+enum class C::K : char { A = 1 };
+int main()
+{
+	int r = 0;
+	if (sizeof(C::U) == sizeof(unsigned long)) r += 1;
+	if ((sizeof(C::K) == 1) && (static_cast<int>(C::K::A) == 1)) r += 2;
+	return r;
+}
+
+### DclEnumOpaqueScopedToIntRefused | REFUSED | 7.2 [dcl.enum] p2, p10: an enum declared opaquely as enum class is scoped before its definition
+enum class E;
+int Get(E e) { return e; }
+int main() { return 0; }
+
 ### DclEnumValueNotFitRefused | REFUSED | 7.2 [dcl.enum] p5: an enumerator's value fits a fixed underlying type
 enum E : unsigned char { X = 256 };
 int main() { return 0; }
