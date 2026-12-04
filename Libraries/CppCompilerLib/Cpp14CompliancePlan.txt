@@ -571,8 +571,9 @@ Before a commit, all of these, on both targets:
   2. The conformance lists unchanged but for the cases the change was for.
   3. TestBaseLib65, TestStandardLib65 and TestSupportLib65: the three libraries compile and their tests pass.
   4. TestLibc65.
-  5. The twenty HCP65 projects build (hcp65build <project>.hcp65build -config "Release|W65C816"), where the change
-     could refuse or change real code.
+  5. The twenty HCP65 programs build (hcp65build <program>.sln -config "Release|HCP65C816": every .sln in HCP65 but
+     Tests, Website, DeviceROM, HCP65-Emulator, HCP65-Tester and X65C64-Emulator), where the change could refuse or
+     change real code.
 A new language rule gets a case, g++ checked, in the clause it belongs to; a new refusal gets a Refused case and a
 valid one beside it that must still compile.  Release builds, x64.
 
@@ -637,7 +638,7 @@ Checking a change on dev7 (Linux), in private copies so other sessions' runs and
   - The *65 compiles: ../build/Test{BaseLib,StandardLib,SupportLib}65_64Release with TEST_PROJECT65_ONLY=NoSuchTest
     (TEST_PROJECT65_WARN_NARROWING=1 for the narrowing warnings), mirroring Tests/<Suite>65/<Suite>65 with
     Tests/TestBaseLib and the others symlinked beside it (40 to 70 s each).
-  - The kernal and ModPlay: hcp65build HCP65Kernal.hcp65build -config "Debug|W65C816" in HCP65/Kernal; the sum of the
+  - The kernal and ModPlay: hcp65build HCP65Kernal.sln -config "Debug|HCP65C816" in HCP65/Kernal; the sum of the
     "Segment ..., N bytes" lines is the size.  Build hcp65build and HCP65IDERef privately from HCP65-IDE/HCP65IDE: the
     ../build/HCP65IDERelease ones go stale.
   - TestHCP65Lib (about 20 minutes) and TestBuildLib the same way, mirroring only the test's own folder.  IDE checks:
