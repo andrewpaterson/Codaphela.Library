@@ -579,12 +579,41 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       in a template's local class (Count<char>()::n undefined), so that one has no case; ours gives the right value.
       Cases TempLocalClass* (6, one refused) in Clause14c.txt, TempArgumentLocalEnumsOfTwoFunctions in
       Clause14b.txt, ClassLocalSameNames in Clause09.txt.
+  12. Found 2026-12-04 by C2, not started: a for statement's condition variable is destroyed before the increment
+      expression runs, as g++ 13 does; N4140 [stmt.for] 1 makes for (; C c{k}; e) s; while (C c{k}) { s e; }, so
+      [stmt.while] 2 keeps c alive through e, as MSVC does.  Wrong code only where e or the variable's destructor
+      sees the other.  StmtConditionObjectLifetimes asks for g++'s order (seen == 0) and changes with the fix.
 
 C. Checks that are owed.
-   1. A Microsoft build of CppCompilerLib and TestCppCompilerLib.  Everything since 2026-11-19 was built with g++
-      only.  CPPFunctionPacks.cpp and .h are new in CppCompilerLib.vcxproj and its filters.
-   2. The cases against the Microsoft compiler: Conformance/hostcheck.py, on Windows.  The cases added since
-      2026-11-19 were checked with g++ alone (-std=c++14 -pedantic-errors, -m32 and -m64).
+   1. Done 2026-12-04 (the user: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
+      Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings
+      but /Z7's D9025, and the program, run under Wine through RunParallel.py (a script that execs wine), passes:
+      278590 run, 0 failed.  Wine's own runtime, not Microsoft's, so the run is evidence and the build the check.
+   2. Done 2026-12-04, under Wine: hostcheck.py runs there now (msvc-wine's cl; a program's value through Wine's cmd,
+      as Wine's exit status keeps 8 bits), as C++14 with /Zc:trigraphs, /Zc:__cplusplus and /Zc:preprocessor (it had
+      been C++17, which took 12 C++14 rules away).  Of 2034 cases MSVC differs on 96 (the other 1938 agree):
+        - Two cases were wrong and are mended: BasicAllocationFirstParameterRefused's unsigned long long is size_t on
+          64-bit Windows (int now), and DclDefaultedAndDeleted read a field a constructor defaulted outside its class
+          leaves uninitialised (it is user-provided; the field has = 0 now).
+        - One shows the compiler wrong, with g++: B12.
+        - Not for MSVC: six cases declare their own std::initializer_list, whose constructor is the implementation's
+          (until Libc65 has <initializer_list>, D1); asm declarations (MSVC x64 has none).
+        - Refusing is allowed, not required, so MSVC may accept: TempExplicitInstantiationTwiceRefused ([temp.spec] 5,
+          no diagnostic required) and DclConstexprStaticMemberOfTemplateNeverInitialisedRefused ([temp.res] 8).
+        - Valid by a defect report after N4140: DclDefaultArgumentUnevaluatedLocal (CWG 2082); MSVC follows N4140.
+          BasicLinkageTypedefNameForUnnamedClass is valid C++14, which MSVC refuses by P1766 (C++20, as a DR).
+        - The rest are MSVC's: 22 refusals it only warns about, 33 it accepts silently (goto past a declaration,
+          narrowing in constants, constexpr pointers to locals, extra tokens after #else and #endif, typeid without
+          <typeinfo>, an implicit function pointer to void* ...), a line splice inside a number, unfixed enums wider
+          than int, unsigned bit-fields promoting to unsigned, an enum bit-field read back negative, a copy lambda's
+          decltype((x)), a sized operator delete[] given the wrong size, a temporary's member in a range for not
+          kept alive, reinterpret_cast<int>(int), decltype of a call returning an incomplete class, a conditional of
+          two bit-fields as an lvalue, captured packs beside other captures, s.operator I() with I a member typedef,
+          a member found by several paths named ambiguous, a template defined later whose default arguments use its
+          first declaration's parameter names, a member variable template partially specialised outside its class
+          with another parameter name, and the Exceptions group's known ones (its comment).
+      The run: TEST_CPP_CONFORMANCE_EXPORT=<dir> TestCppCompilerLib -only TestCPPConformance -part 0/100 (it
+      exports before it runs), then python3 hostcheck.py <dir> (about 15 minutes for all, 12 at once).
    3. The IDE's build configurations dialog: the rows for the three build switches (the string literal warning,
       multi word casts, C conversions) were written and never looked at on a screen.
 

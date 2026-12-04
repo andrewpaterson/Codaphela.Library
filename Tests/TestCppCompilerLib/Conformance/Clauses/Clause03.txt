@@ -31,8 +31,8 @@ int main()
 	return r;
 }
 
-### BasicAllocationFirstParameterRefused | REFUSED | 3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function's first parameter has type std::size_t
-void* operator new(unsigned long long n);
+### BasicAllocationFirstParameterRefused | REFUSED | 3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function's first parameter has type std::size_t (int, which no size_t is)
+void* operator new(int n);
 int main() { return 0; }
 
 ### BasicAllocationReturnRefused | REFUSED | 3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function returns void*

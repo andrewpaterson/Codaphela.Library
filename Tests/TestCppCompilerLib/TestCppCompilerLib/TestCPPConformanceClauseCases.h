@@ -707,10 +707,10 @@ static const SConformanceCase gasConformanceClause3[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function's first parameter has type std::size_t
+	//3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function's first parameter has type std::size_t (int, which no size_t is)
 	{
 		"BasicAllocationFirstParameterRefused", CONFORMANCE_REFUSED,
-		"void* operator new(unsigned long long n);\n"
+		"void* operator new(int n);\n"
 		"int main() { return 0; }\n"
 	},
 	//3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function returns void*
@@ -11535,7 +11535,7 @@ static const SConformanceCase gasConformanceClause8[] =
 		"	D& operator=(const D&) = default;\n"
 		"	~D() = default;\n"
 		"};\n"
-		"struct OutOfClass { int v; OutOfClass(); OutOfClass(const OutOfClass& o); };\n"
+		"struct OutOfClass { int v = 0; OutOfClass(); OutOfClass(const OutOfClass& o); };\n"
 		"OutOfClass::OutOfClass() = default;\n"
 		"OutOfClass::OutOfClass(const OutOfClass& o) = default;\n"
 		"struct NoCopy { int v; NoCopy(int x) : v(x) { } NoCopy(const NoCopy&) = delete; NoCopy& operator=(const NoCopy&) = delete; };\n"

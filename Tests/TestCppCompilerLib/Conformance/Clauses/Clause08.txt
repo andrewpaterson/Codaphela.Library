@@ -357,7 +357,7 @@ struct D
 	D& operator=(const D&) = default;
 	~D() = default;
 };
-struct OutOfClass { int v; OutOfClass(); OutOfClass(const OutOfClass& o); };
+struct OutOfClass { int v = 0; OutOfClass(); OutOfClass(const OutOfClass& o); };
 OutOfClass::OutOfClass() = default;
 OutOfClass::OutOfClass(const OutOfClass& o) = default;
 struct NoCopy { int v; NoCopy(int x) : v(x) { } NoCopy(const NoCopy&) = delete; NoCopy& operator=(const NoCopy&) = delete; };

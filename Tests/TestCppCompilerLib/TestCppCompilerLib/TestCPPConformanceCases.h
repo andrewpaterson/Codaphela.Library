@@ -2909,7 +2909,8 @@ static const SConformanceCase gasConformanceStage10[] =
 //what the standard says and what at least one of the two does; where one differs:
 //  - the Microsoft compiler: a handler for a pointer doesn't catch nullptr (CatchNullPointer); copying the exception to a
 //    handler's parameter may throw (CatchCopyThrowsTerminates); a handler for an rvalue reference is accepted
-//    (CatchRvalueReferenceRefused); as C++17 it has no std::unexpected (the five cases that set its handler).
+//    (CatchRvalueReferenceRefused); it never calls std::unexpected (the five cases that set its handler), and as C++17 has
+//    none; a thrown temporary's copy constructor is linked though it is moved (ThrowTemporaryMovedAccessible).
 //  - g++: a class's operator delete with no specification isn't noexcept in a delete expression (DeallocationNoexcept); a
 //    redeclaration with another specification and try in a constexpr function are only warned about
 //    (RedeclaredDifferentRefused, ConstexprTryRefused).
