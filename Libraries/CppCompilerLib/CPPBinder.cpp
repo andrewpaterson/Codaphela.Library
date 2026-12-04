@@ -493,16 +493,26 @@ bool CCPPBinder::ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBound
 //
 // object.~T() or pointer->~T() of a psType that isn't a class, as a
 // template writes for any T: it does nothing but work the object out.  T
-// is the object's type, and nothing is in the brackets.  [expr.pseudo]
+// is the object's type (a template's T the type it is bound to), and
+// nothing is in the brackets.  [expr.pseudo]
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPBinder::ResolvePseudoDestructor(CCPPSyntaxMemberExpression* pcMember, SCPP65Type* psType, CCPPBoundCall* pcBound)
 {
-	CCPPSymbol*	pcNamed;
-	SCPP65Type*	psNamed;
+	CCPPSymbol*		pcNamed;
+	SCPP65Type*		psNamed;
+	SCPPBinding*	psBinding;
 
 	pcNamed = pcMember->mpcName->GetLast()->mpcSymbol;
-	psNamed = pcNamed ? mpcUnit->GetDeclarators()->GetSymbolType(pcNamed, pcMember) : NULL;
+	if (pcNamed && (pcNamed->meKind == CPPSK_TypeParameter))
+	{
+		psBinding = mpcUnit->GetInstantiator()->FindBinding(pcNamed);
+		psNamed = psBinding ? psBinding->psType : NULL;
+	}
+	else
+	{
+		psNamed = pcNamed ? mpcUnit->GetDeclarators()->GetSymbolType(pcNamed, pcMember) : NULL;
+	}
 	if (psNamed && !psNamed->Unqualified()->Same(psType->Unqualified()))
 	{
 		mpcDiagnostics->Error(pcMember, "The destructor's name is not the type of the object");

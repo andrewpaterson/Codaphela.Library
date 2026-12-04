@@ -17735,6 +17735,32 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class T> struct Bad { typename T::Missing m; };\n"
 		"int main() { Bad<int> b; return 0; }\n"
 	},
+	//14.7.1 [temp.inst] p2, p11: a member function that is never used isn't instantiated, so its error is none
+	{
+		"TempInstUncalledMemberNotChecked", 1,
+		"template<class T> struct A { int F() { return T::Missing; } int G() { return 1; } };\n"
+		"int main() { A<int> a; return a.G(); }\n"
+	},
+	//14.7.1 [temp.inst] p3: a function template called only from a member function that isn't instantiated isn't instantiated either
+	{
+		"TempInstCalledOnlyFromUncalledMember", 2,
+		"template<class T> int Bad(T t) { return t.m; }\n"
+		"template<class T> struct W { int F() { return Bad(T()); } int G() { return 2; } };\n"
+		"int main() { W<int> w; return w.G(); }\n"
+	},
+	//14.7.1 [temp.inst] p3, 5 [expr] p8: a call in an unevaluated operand needs no definition, so the function template isn't instantiated
+	{
+		"TempInstUnevaluatedCallNotInstantiated", 3,
+		"template<class T> int H(T t) { return t.m; }\n"
+		"int main() { return (sizeof(H(1)) == sizeof(int)) ? 3 : 4; }\n"
+	},
+	//14.7.1 [temp.inst] p3: instances called from a used member function and from main are instantiated and checked, and are valid
+	{
+		"TempInstCalledInstanceChecked", 8,
+		"template<class T> T Twice(T v) { return v + v; }\n"
+		"template<class T> struct Box { T v; T Get() const { return Twice(v); } };\n"
+		"int main() { Box<short> b = { 3 }; return b.Get() + Twice(1); }\n"
+	},
 	//14.7.2 [temp.explicit] p1-p4, p10: explicit instantiations of a class template, a function template (its arguments given or deduced) and a member function, and an explicit instantiation declaration
 	{
 		"TempExplicitInstantiation", 15,

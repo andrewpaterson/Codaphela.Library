@@ -638,7 +638,15 @@ constructor); sizeof of an expression that has no type says why (CheckedSizeofTy
 does); a return's value is converted to the function's type as an initialiser is (ImplicitConvert, in CheckNode's
 return), and a derived object returned as a base has that base once (CheckReturn, HasOneBase).  NotAPlace's last
 message was "Only variables are supported by the compiler here yet" for an undeclared name and for a template's value
-parameter changed: each has its own.
+parameter changed: each has its own.  Group 2 done 2026-12-04, 5 left (the exceptions'): a template's instance that a
+checked call evaluates (not quietly, not in an unevaluated operand) is required (CCPP65TypeChecker::Call asks
+CCPPUnit::RequireFunction), so CheckDefinitions checks it aloud, as a build instantiates it ([temp.inst] 3); an
+instance only made quietly is still checked quietly.  sizeof of a type that is none (a pack not expanded) asks the
+type again to say why (CheckedSizeofType).  Cases beside them in Clause14c.txt: TempInstUncalledMemberNotChecked,
+TempInstCalledOnlyFromUncalledMember, TempInstUnevaluatedCallNotInstantiated, TempInstCalledInstanceChecked.  Two
+errors a build made quietly showed then: a member initializer's list is checked with its pack expansions expanded
+(CCPPCheck::CheckMemberInitializer; PackMembers), and p->~T() of a T that is no class finds T's type through the
+instance's bindings (CCPPBinder::ResolvePseudoDestructor; PseudoDestructor).
 
 Checking a change on dev7 (Linux), in private copies so other sessions' runs and Output folders aren't touched:
   - TestCppCompilerLib: build ../build/TestCppCompilerLib64Release, copy Tests/TestCppCompilerLib to a private tree with

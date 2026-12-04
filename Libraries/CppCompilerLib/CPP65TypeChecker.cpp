@@ -2162,6 +2162,13 @@ SCPP65Type* CCPP65TypeChecker::Call(CCPPFunction* pcFunction, CArraySyntax* papc
 	{
 		return NULL;
 	}
+	if (mpcUnit->GetSemanticPass() && pcFunction->mpcBindings && !mpcUnit->GetContext()->IsQuiet() && !mpcUnit->GetContext()->IsUnevaluated())
+	{
+		//A template's instance a checked call evaluates is instantiated: it is checked as a build writes it (the IR
+		//front end requires what it calls), saying what is wrong, not quietly as a class template's members nothing
+		//calls are.  [temp.inst] 3
+		mpcUnit->RequireFunction(pcFunction);
+	}
 	return pcFunction->mpsReturn;
 }
 
@@ -3365,6 +3372,12 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 			//An expression that has no type is wrong though it isn't worked out (s.T of a member type): its value is
 			//asked for to say why, as SizeofError asks.
 			Value(pcExpression->mpcOperand);
+			return NULL;
+		}
+		if (!psType && pcExpression->mpcType)
+		{
+			//So is a type that is none (a pack not expanded): asked for again to say why.
+			OperandType(pcExpression->mpcType, NULL);
 			return NULL;
 		}
 		if (psType && psType->IsFunction())

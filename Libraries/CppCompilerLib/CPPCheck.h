@@ -77,6 +77,7 @@ public:
 	void					SwitchCases(CCPPSyntax* pcNode, CArraySyntax* papcCases);
 	bool					SwitchJumps(CCPPSyntax* pcNode, bool* pbInScope);
 	bool					CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement* pcReturn);
+	void					CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitializer);
 	void					CheckChildren(CCPPSyntax* pcNode);
 	void					CheckExpression(CCPPSyntax* pcExpression);
 	void					CheckLambdas(CCPPSyntax* pcNode);

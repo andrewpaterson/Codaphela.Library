@@ -258,7 +258,9 @@ void CCPPCheck::UndeclaredType(CCPPSyntaxNamedTypeSpecifier* pcNamed)
 // instances, a class's members), so it is done until it returns false.
 // A member of a class template's instance that nothing calls isn't
 // instantiated in C++, so what is wrong in it isn't an error: it is
-// checked quietly, only for its names.
+// checked quietly, only for its names.  An instance a checked call
+// evaluates is queued (CCPP65TypeChecker::Call) and checked as any
+// function is.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPCheck::CheckDefinitions(void)
@@ -273,7 +275,7 @@ bool CCPPCheck::CheckDefinitions(void)
 		pcFunction = mpcUnit->mapcFunctions.GetPtr(i);
 		if (pcFunction->mpcDefinition && !pcFunction->mbGenerated && !pcFunction->mbImplicit)
 		{
-			if (pcFunction->mpcBindings)
+			if (pcFunction->mpcBindings && !pcFunction->mbQueued)
 			{
 				mpcUnit->mcDiagnostics.BeginQuiet();
 				mpcUnit->GenerateFunction(pcFunction);
@@ -366,10 +368,37 @@ void CCPPCheck::CheckFunction(CCPPFunction* pcFunction)
 	mpcUnit->AllocateLocals(pcDefinition->mpcBody);
 	for (i = 0; i < pcDefinition->macpMemberInitializers.NumElements(); i++)
 	{
-		CheckChildren(pcDefinition->macpMemberInitializers.GetPtr(i));
+		CheckMemberInitializer((CCPPSyntaxMemberInitializer*)pcDefinition->macpMemberInitializers.GetPtr(i));
 	}
 	CheckNode(pcDefinition->mpcBody);
 	mpcUnit->LeaveFunction();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A member initializer's values, its list's pack expansions expanded as
+// the constructor expands them: Base(t...) in an instance is Base(a, b).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPCheck::CheckMemberInitializer(CCPPSyntaxMemberInitializer* pcInitializer)
+{
+	CCPPSyntax*		pcList;
+	CArraySyntax*	papcElements;
+	size			i;
+
+	CheckNode(pcInitializer->mpcName);
+	pcList = pcInitializer->mpcInitializer;
+	if (!pcList || ((pcList->GetKind() != CPPS_ParenthesisedInitializer) && (pcList->GetKind() != CPPS_InitializerList)))
+	{
+		CheckNode(pcList);
+		return;
+	}
+	papcElements = mpcUnit->GetInstantiator()->ListElements(pcList);
+	for (i = 0; i < papcElements->NumElements(); i++)
+	{
+		CheckNode(papcElements->GetPtr(i));
+	}
 }
 
 
