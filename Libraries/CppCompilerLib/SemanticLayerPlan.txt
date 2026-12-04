@@ -1799,8 +1799,8 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	  debug writer            0        -         -        -         -         -
 	  all                   524      353        48       13        78        32
 
-	  Classes it holds: the classes beside each other, asked through the unit's getters (GetClasses 128,
-	  GetInstantiator 41, GetClosures 28, GetCheck 23, GetTypeChecker 29, GetFolder 15, and fourteen more).  By
+	  Classes it holds: the classes beside each other, asked through the unit's getters (GetClasses 132,
+	  GetInstantiator 41, GetClosures 24, GetCheck 23, GetTypeChecker 29, GetFolder 15, and fourteen more).  By
 	  24c's rule a class is given only what it reached past a getter for; what it only ever asked through a getter
 	  stays asked, so the type checker and the binder, the two that never left the unit, ask most.  Giving each
 	  its neighbours in Init is a step further than finding 44 asked, and not this plan's.
