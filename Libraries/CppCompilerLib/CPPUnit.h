@@ -143,7 +143,6 @@ friend class CCPPClassData;
 friend class CCPPCheck;
 friend class CCPPDesugarings;
 friend class CCPPInstantiator;
-friend class CCPP65TypeChecker;
 protected:
 	CCPPInstantiator		mcInstantiator;		//The templates and their instances.
 	CCPPDesugarings			mcDesugarings;		//What the compiler makes once for a node.
@@ -175,7 +174,6 @@ protected:
 	CArrayCPPSymbols		mapcHiddenSymbols;	//The symbols of the variables made for range-for statements.
 	CHashMapLongTemplate<char>	mcExplicitInstances;	//The classes and functions explicitly instantiated (ExplicitlyInstantiatedOnce).
 	CCPPTemplate*			mpcInitializerList;	//std::initializer_list, once it is found (InitializerListTemplate).
-	CCPPClass*				mpcTypeInfo;		//std::type_info, once it is found (TypeInfoClass).
 	CArrayCPPVariables		mapcVariableInstances;	//Variable templates' instances (VariableInstance), in mapcGlobals too.
 	CArrayCPPFunctions		mapcQueue;			//Functions to generate, first queued first...
 	size					muiQueueNext;		//...from this one: those before it have been.

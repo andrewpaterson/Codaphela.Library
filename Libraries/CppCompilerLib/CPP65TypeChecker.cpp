@@ -45,6 +45,12 @@ void CCPP65TypeChecker::Init(CCPPUnit* pcUnit)
 	mpcUnit = pcUnit;
 	mpcDiagnostics = pcUnit->GetDiagnostics();
 	mpcTypes = pcUnit->GetTypes();
+	mpcContext = pcUnit->GetContext();
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcBinder = pcUnit->GetBinder();
+	mpcDeclarators = pcUnit->GetDeclarators();
+	mpcDesugarings = pcUnit->GetDesugarings();
+	mpcTypeInfo = NULL;
 	mapcNone.Init();
 	mcFacts.Init();
 	mcFactsMemory.Init(16384);
@@ -118,7 +124,7 @@ SCPPExpressionFacts* CCPP65TypeChecker::FactsEntry(CCPPSyntax* pcExpression)
 	CCPPContext*			pcContext;
 	bool					bAdded;
 
-	pcContext = mpcUnit->GetContext();
+	pcContext = mpcContext;
 	ppsFacts = mcFacts.FindOrAdd((int64)(size)pcExpression, &bAdded);
 	if (bAdded)
 	{
@@ -151,7 +157,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceFact(CCPPSyntax* pcExpression)
 	SCPP65Type*				psPlace;
 	bool					bEvaluated;
 
-	bEvaluated = !mpcUnit->GetContext()->IsUnevaluated();
+	bEvaluated = !mpcContext->IsUnevaluated();
 	psFacts = bEvaluated ? FactsEntry(pcExpression) : NULL;
 	if (psFacts && psFacts->bPlaced)
 	{
@@ -189,7 +195,7 @@ ECPPValueCategory CCPP65TypeChecker::Category(CCPPSyntax* pcExpression)
 	ECPPValueCategory		eCategory;
 	bool					bEvaluated;
 
-	bEvaluated = !mpcUnit->GetContext()->IsUnevaluated();
+	bEvaluated = !mpcContext->IsUnevaluated();
 	psFacts = bEvaluated ? FactsEntry(pcExpression) : NULL;
 	if (psFacts && psFacts->bCategorised)
 	{
@@ -239,14 +245,14 @@ ECPPValueCategory CCPP65TypeChecker::WorkOutCategory(CCPPSyntax* pcExpression)
 		return PlaceFact(pcExpression) ? CPPVC_Lvalue : CPPVC_Prvalue;
 
 	case CPPS_StringExpression:
-		return mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression) ? DeclaredCategory(pcExpression) : CPPVC_Lvalue;
+		return mpcDesugarings->UserLiteralToken(pcExpression) ? DeclaredCategory(pcExpression) : CPPVC_Lvalue;
 
 	case CPPS_LiteralExpression:
-		return mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression) ? DeclaredCategory(pcExpression) : CPPVC_Prvalue;
+		return mpcDesugarings->UserLiteralToken(pcExpression) ? DeclaredCategory(pcExpression) : CPPVC_Prvalue;
 
 	case CPPS_MemberExpression:
 		pcMember = (CCPPSyntaxMemberExpression*)pcExpression;
-		if (!mpcUnit->GetBinder()->BindMemberOf(pcMember, &cBound) || (cBound.meWhat != CPPBN_Field))
+		if (!mpcBinder->BindMemberOf(pcMember, &cBound) || (cBound.meWhat != CPPBN_Field))
 		{
 			//A static member is an lvalue, an enumerator a prvalue.
 			return PlaceFact(pcExpression) ? CPPVC_Lvalue : CPPVC_Prvalue;
@@ -283,7 +289,7 @@ ECPPValueCategory CCPP65TypeChecker::WorkOutCategory(CCPPSyntax* pcExpression)
 
 	case CPPS_BinaryExpression:
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		if ((pcBinary->meOperator == CT_Comma) && !mpcUnit->GetBinder()->IsOverloadedComma(pcBinary))
+		if ((pcBinary->meOperator == CT_Comma) && !mpcBinder->IsOverloadedComma(pcBinary))
 		{
 			return Category(pcBinary->mpcRight);
 		}
@@ -432,18 +438,18 @@ SCPP65Type* CCPP65TypeChecker::ValueFor(CCPPSyntax* pcExpression, SCPP65Type* ps
 		//{} is zero and {value} the value, not narrowed.  [dcl.init.list] 3
 		return Construct(psTo, NULL, pcExpression, pcExpression) ? psTo : NULL;
 	}
-	pcFunctionName = mpcUnit->GetBinder()->FunctionNameFor(pcExpression, psTo);
+	pcFunctionName = mpcBinder->FunctionNameFor(pcExpression, psTo);
 	if (pcFunctionName)
 	{
 		return FunctionAddress(pcFunctionName, pcFunctionName->mpcName->mpcSymbol->mlliName, psTo->psBase) ? psTo : NULL;
 	}
-	pcFunctionName = mpcUnit->GetBinder()->MemberFunctionNameFor(pcExpression, psTo);
+	pcFunctionName = mpcBinder->MemberFunctionNameFor(pcExpression, psTo);
 	if (pcFunctionName && MemberAddress(pcFunctionName, psTo->psBase, &psMember))
 	{
 		return psMember;
 	}
 
-	mpcUnit->GetBinder()->BindConversion(pcExpression, psTo, bExplicit, &cBound);
+	mpcBinder->BindConversion(pcExpression, psTo, bExplicit, &cBound);
 	if (cBound.meHow == CPPBV_Function)
 	{
 		psConverted = ObjectCall(pcExpression, cBound.mpcFunction, NULL, pcExpression);
@@ -517,7 +523,7 @@ void CCPP65TypeChecker::VisitSubscriptExpression(CCPPSyntaxSubscriptExpression* 
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::VisitLiteralExpression(CCPPSyntaxLiteralExpression* pcNode)
 {
-	mpsResult = mpcUnit->GetDesugarings()->UserLiteralToken(pcNode) ? LiteralCall(pcNode) : ConstantValue(pcNode);
+	mpsResult = mpcDesugarings->UserLiteralToken(pcNode) ? LiteralCall(pcNode) : ConstantValue(pcNode);
 }
 
 
@@ -527,7 +533,7 @@ void CCPP65TypeChecker::VisitLiteralExpression(CCPPSyntaxLiteralExpression* pcNo
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::VisitStringExpression(CCPPSyntaxStringExpression* pcNode)
 {
-	mpsResult = mpcUnit->GetDesugarings()->UserLiteralToken(pcNode) ? LiteralCall(pcNode) : StringLiteral(pcNode);
+	mpsResult = mpcDesugarings->UserLiteralToken(pcNode) ? LiteralCall(pcNode) : StringLiteral(pcNode);
 }
 
 
@@ -542,7 +548,7 @@ SCPP65Type* CCPP65TypeChecker::LiteralCall(CCPPSyntax* pcLiteral)
 	SCPPLiteralCall*	psCall;
 	CCPPFunction*		pcFunction;
 
-	psCall = mpcUnit->GetDesugarings()->GetLiteralCall(pcLiteral);
+	psCall = mpcDesugarings->GetLiteralCall(pcLiteral);
 	if (!psCall)
 	{
 		Error(pcLiteral, "No literal operator takes the literal");
@@ -627,7 +633,7 @@ void CCPP65TypeChecker::VisitMemberExpression(CCPPSyntaxMemberExpression* pcNode
 	CCPPClass*	pcClass;
 
 	//object.Enumerator is the enumerator, the object worked out first; anything else is a field or a static member.
-	pcEnumerator = mpcUnit->GetBinder()->MemberEnumerator(pcNode, &pcClass);
+	pcEnumerator = mpcBinder->MemberEnumerator(pcNode, &pcClass);
 	if (pcEnumerator)
 	{
 		mpsResult = Value(pcNode->mpcObject) ? mpcUnit->GetEnums()->EnumeratorType(pcEnumerator, pcClass) : NULL;
@@ -718,7 +724,7 @@ void CCPP65TypeChecker::VisitNamedCastExpression(CCPPSyntaxNamedCastExpression* 
 	if (pcNode->meCast == CT_dynamic_cast)
 	{
 		//Its pointer or reference type (CCPP65IRFrontEnd::DynamicCastExpression checks what the operand is).
-		psResult = mpcUnit->GetDeclarators()->GetTypeIdType(pcNode->mpcType);
+		psResult = mpcDeclarators->GetTypeIdType(pcNode->mpcType);
 		mpsResult = (psResult && DynamicCastAllowed(pcNode, psResult)) ? psResult : NULL;
 		return;
 	}
@@ -768,9 +774,9 @@ void CCPP65TypeChecker::VisitNoexceptExpression(CCPPSyntaxNoexceptExpression* pc
 {
 	SCPP65Type*	psOperand;
 
-	mpcUnit->GetContext()->EnterUnevaluated();
+	mpcContext->EnterUnevaluated();
 	psOperand = Value(pcNode->mpcOperand);
-	mpcUnit->GetContext()->LeaveUnevaluated();
+	mpcContext->LeaveUnevaluated();
 	mpsResult = psOperand ? &mpcTypes->msBool : NULL;
 }
 
@@ -1008,7 +1014,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 		mpcDiagnostics->ReportOnce(pcId, "The name is ambiguous: it finds more than one thing");
 		return NULL;
 	}
-	mpcUnit->GetBinder()->BindName(pcId, &cBound);
+	mpcBinder->BindName(pcId, &cBound);
 	mpcUnit->GetAttributes()->WarnDeprecatedSymbol(cBound.mpcSymbol, pcId);
 	switch (cBound.meWhat)
 	{
@@ -1028,7 +1034,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 			return NULL;
 		}
 		pcParameter = (CCPPSyntaxParameter*)cBound.mpcSymbol->mpcDeclaration;
-		psType = (pcParameter && (pcParameter->GetKind() == CPPS_Parameter)) ? mpcUnit->GetDeclarators()->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter) : NULL;
+		psType = (pcParameter && (pcParameter->GetKind() == CPPS_Parameter)) ? mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter) : NULL;
 		return (psType && (psType->IsInteger() || psType->IsNullPointer())) ? psType : &mpcTypes->msInt;
 	case CPPBN_Function:
 		return FunctionAddress(pcId, cBound.mpcSymbol->mlliName, NULL);
@@ -1066,7 +1072,7 @@ SCPP65Type* CCPP65TypeChecker::FunctionAddress(CCPPSyntax* pcNode, int64 lliName
 	bool				bOverloaded;
 
 	pcName = (pcNode && (pcNode->GetKind() == CPPS_IdExpression)) ? ((CCPPSyntaxIdExpression*)pcNode)->mpcName : NULL;
-	pcFound = mpcUnit->GetBinder()->FindAddressedFunction(pcName, lliName, psTarget, pcNode, &bOverloaded);
+	pcFound = mpcBinder->FindAddressedFunction(pcName, lliName, psTarget, pcNode, &bOverloaded);
 	if (bOverloaded)
 	{
 		Error(pcNode, "The address of an overloaded function needs the type of the function it is for");
@@ -1143,7 +1149,7 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 	{
 		return true;
 	}
-	pcFunction = mpcUnit->GetBinder()->FindMemberFunction(pcClass, lliName, psTarget, &pcFoundClass, &bOverloaded);
+	pcFunction = mpcBinder->FindMemberFunction(pcClass, lliName, psTarget, &pcFoundClass, &bOverloaded);
 	if (bOverloaded)
 	{
 		Error(pcId, "The address of an overloaded function needs the type of the function it is for");
@@ -1160,7 +1166,7 @@ bool CCPP65TypeChecker::MemberAddress(CCPPSyntaxIdExpression* pcId, SCPP65Type* 
 	{
 		return false;
 	}
-	if (psField->pcSymbol && !mpcUnit->GetBinder()->ReachesMember(psField->pcSymbol, pcClass, pcId))
+	if (psField->pcSymbol && !mpcBinder->ReachesMember(psField->pcSymbol, pcClass, pcId))
 	{
 		//&B::m is named as a member of B.  [expr.unary.op] 3, [class.protected] 1
 		return true;
@@ -1178,7 +1184,7 @@ SCPP65Type* CCPP65TypeChecker::ThisExpression(CCPPSyntax* pcThis)
 {
 	CCPPClass*	pcClass;
 
-	pcClass = mpcUnit->GetContext()->HasThis() ? mpcUnit->GetClosures()->ThisClass() : NULL;
+	pcClass = mpcContext->HasThis() ? mpcUnit->GetClosures()->ThisClass() : NULL;
 	if (!pcClass)
 	{
 		Error(pcThis, mpcUnit->GetClosures()->WritingLambda() ? "The lambda doesn't capture this" : "this is only in member functions");
@@ -1209,7 +1215,7 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 	case CT_Decrement:
 		return IncrementExpression(pcUnary);
 	case CT_LogicalNot:
-		if (mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcUnit->GetBinder()->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
+		if (mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcBinder->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
 		{
 			//!object: its operator! (the object's or one that is no class's), whatever it returns.  [over.match.oper] 2
 			return OperatorExpression(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary);
@@ -1233,11 +1239,11 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 		{
 			pcId = (CCPPSyntaxIdExpression*)pcOperand;
 			pcSymbol = pcId->mpcName->mpcSymbol;
-			if (mpcUnit->GetBinder()->MemberPointerName(pcUnary) && MemberAddress(pcId, NULL, &psType))
+			if (mpcBinder->MemberPointerName(pcUnary) && MemberAddress(pcId, NULL, &psType))
 			{
 				return psType;
 			}
-			if (!mpcUnit->GetBinder()->MemberPointerName(pcUnary) && !mpcUnit->GetClosures()->ThisClass() && QualifiedFieldType(pcId))
+			if (!mpcBinder->MemberPointerName(pcUnary) && !mpcUnit->GetClosures()->ThisClass() && QualifiedFieldType(pcId))
 			{
 				//&(Class::field), which is no pointer to a member, where there is no object for the field to be in.
 				Error(pcUnary, "A pointer to a member is &Class::member, with no brackets about the name");
@@ -1275,14 +1281,14 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 		Error(pcUnary, "This operator is not supported by the compiler yet");
 		return NULL;
 	}
-	if (!IsObject(pcUnary->mpcOperand) && mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcUnit->GetBinder()->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
+	if (!IsObject(pcUnary->mpcOperand) && mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcBinder->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
 	{
 		//An enum's operand with an operator function that takes it.
 		return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary);
 	}
 	if (IsObject(pcUnary->mpcOperand))
 	{
-		if (mpcUnit->GetBinder()->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
+		if (mpcBinder->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
 		{
 			return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary);
 		}
@@ -1336,7 +1342,7 @@ SCPP65Type* CCPP65TypeChecker::IncrementExpression(CCPPSyntaxUnaryExpression* pc
 	if (IsObject(pcUnary->mpcOperand))
 	{
 		//++object, --object, and object++ and object-- with an int 0: the object's operator.  [over.inc] 1
-		return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, pcUnary->mbPostfix ? mpcUnit->GetDesugarings()->ImplicitZero() : NULL, pcUnary);
+		return OperatorExpression(pcUnary->meOperator, pcUnary->mpcOperand, pcUnary->mbPostfix ? mpcDesugarings->ImplicitZero() : NULL, pcUnary);
 	}
 	psType = Place(pcUnary->mpcOperand);
 	if (!psType || !CanChange(psType, pcUnary))
@@ -1402,7 +1408,7 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 	case CT_MemberFunctionPointerIndirection:
 		return Load(Place(pcBinary), pcBinary);
 	case CT_Comma:
-		if (mpcUnit->GetBinder()->IsOverloadedComma(pcBinary))
+		if (mpcBinder->IsOverloadedComma(pcBinary))
 		{
 			return OperatorExpression(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary);
 		}
@@ -1475,7 +1481,7 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 			//x = {1, 2} is x = X{1, 2}: a temporary made from the list.  [expr.ass] 9
 			return TemporaryObject(psPlace->Unqualified(), pcBinary->mpcRight, pcBinary) ? psPlace : NULL;
 		}
-		if (!IsObject(pcBinary->mpcRight) && mpcUnit->GetBinder()->ConvertsByConstructor(psPlace->pcClass, pcBinary->mpcRight))
+		if (!IsObject(pcBinary->mpcRight) && mpcBinder->ConvertsByConstructor(psPlace->pcClass, pcBinary->mpcRight))
 		{
 			//x = 6 is x = X(6): a temporary made by a constructor that isn't explicit.  [over.match.oper] 3, [class.conv.ctor] 1
 			return TemporaryObject(psPlace->Unqualified(), pcBinary->mpcRight, pcBinary) ? psPlace : NULL;
@@ -1546,8 +1552,8 @@ bool CCPP65TypeChecker::HasOperatorFunction(CCPPSyntaxBinaryExpression* pcBinary
 {
 	CCPPBoundCall	cBound;
 
-	return (mpcUnit->GetBinder()->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcUnit->GetBinder()->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) &&
-		   mpcUnit->GetBinder()->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false);
+	return (mpcBinder->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcBinder->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) &&
+		   mpcBinder->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false);
 }
 
 
@@ -1584,7 +1590,7 @@ SCPP65Type* CCPP65TypeChecker::BuiltinOperand(CCPPSyntax* pcOperand, ECPPContext
 	{
 		return Operand(pcOperand);
 	}
-	psType = mpcUnit->GetBinder()->ContextualType(pcOperand, eWanted);
+	psType = mpcBinder->ContextualType(pcOperand, eWanted);
 	return psType ? ValueFor(pcOperand, psType, false) : NULL;
 }
 
@@ -1971,7 +1977,7 @@ bool CCPP65TypeChecker::Condition(CCPPSyntax* pcExpression)
 	if (pcExpression->GetKind() == CPPS_UnaryExpression)
 	{
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		if ((pcUnary->meOperator == CT_LogicalNot) && mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcUnit->GetBinder()->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false))
+		if ((pcUnary->meOperator == CT_LogicalNot) && mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, CT_LogicalNot) && mpcBinder->BindOperator(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary, &cOperatorCall, false))
 		{
 			return Truth(OperatorExpression(CT_LogicalNot, pcUnary->mpcOperand, NULL, pcUnary), pcUnary);
 		}
@@ -1999,7 +2005,7 @@ bool CCPP65TypeChecker::Condition(CCPPSyntax* pcExpression)
 	}
 
 	//A condition is a conversion to bool that an explicit conversion function may make.
-	mpcUnit->GetBinder()->BindConversion(pcExpression, &mpcTypes->msBool, true, &cBound);
+	mpcBinder->BindConversion(pcExpression, &mpcTypes->msBool, true, &cBound);
 	if (cBound.meHow == CPPBV_Function)
 	{
 		return Truth(ObjectCall(pcExpression, cBound.mpcFunction, NULL, pcExpression), pcExpression);
@@ -2045,11 +2051,11 @@ SCPP65Type* CCPP65TypeChecker::CallExpression(CCPPSyntaxCallExpression* pcCall)
 	SCPP65Type*		psType;
 	size			uiErrors;
 
-	if (mpcUnit->GetDesugarings()->ImplicitAssignment(pcCall))
+	if (mpcDesugarings->ImplicitAssignment(pcCall))
 	{
-		return Assignment(mpcUnit->GetDesugarings()->ImplicitAssignment(pcCall));
+		return Assignment(mpcDesugarings->ImplicitAssignment(pcCall));
 	}
-	if (!mpcUnit->GetBinder()->Bind(pcCall, &cBound, true))
+	if (!mpcBinder->Bind(pcCall, &cBound, true))
 	{
 		return NULL;
 	}
@@ -2164,7 +2170,7 @@ SCPP65Type* CCPP65TypeChecker::Call(CCPPFunction* pcFunction, CArraySyntax* papc
 		//[[deprecated]]: it can still be called, and the program is told.  [dcl.attr.deprecated] 4
 		mpcUnit->GetAttributes()->WarnDeprecated(pcNode, "function", pcFunction->miDeprecated);
 	}
-	if (pcFunction->mpcTemplate && !pcFunction->mpcDefinition && pcFunction->mpcTemplate->mbMemberTemplate && !mpcUnit->GetContext()->IsUnevaluated())
+	if (pcFunction->mpcTemplate && !pcFunction->mpcDefinition && pcFunction->mpcTemplate->mbMemberTemplate && !mpcContext->IsUnevaluated())
 	{
 		//A template only declared can be named in sizeof and decltype, not called.  [basic.def.odr] 4
 		Error(pcNode, "The member template has not been defined");
@@ -2244,9 +2250,9 @@ bool CCPP65TypeChecker::Arguments(CArrayCPP65Types* papsParameters, CArraySyntax
 	//The parameters given none take their default arguments, the last first.  Those are written where the function is
 	//declared: a template's instance's with its template arguments (T b = T(6)).  [dcl.fct.default] 5
 	uiGiven = (uiArguments < uiParameters) ? uiArguments : uiParameters;
-	mpcUnit->GetContext()->EnterBindings(pcDefaultBindings ? pcDefaultBindings : mpcUnit->GetContext()->GetBindings());
+	mpcContext->EnterBindings(pcDefaultBindings ? pcDefaultBindings : mpcContext->GetBindings());
 	bResult = ParameterArguments(papsParameters, papcDefaults, uiParameters, uiGiven, pcNode);
-	mpcUnit->GetContext()->LeaveBindings();
+	mpcContext->LeaveBindings();
 	if (!bResult || !ParameterArguments(papsParameters, papcArguments, uiGiven, 0, pcNode))
 	{
 		return false;
@@ -2277,7 +2283,7 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 			return Error(pcNode, "The number of arguments does not match the function");
 		}
 		psParameter = papsParameters->GetPtr(i - 1);
-		if (psParameter->IsReference() && mpcUnit->GetBinder()->BindsToTemporary(psParameter, pcArgument))
+		if (psParameter->IsReference() && mpcBinder->BindsToTemporary(psParameter, pcArgument))
 		{
 			//It is checked as an argument to a parameter of the type referred to.
 			psParameter = psParameter->psBase->Unqualified();
@@ -2484,7 +2490,7 @@ SCPP65Type* CCPP65TypeChecker::OperatorCall(CCPPSyntax* pcObject, ECppTokens eOp
 {
 	CCPPBoundCall	cBound;
 
-	if (!mpcUnit->GetBinder()->BindOwnOperator(eOperator, pcObject, (papcArguments->NumElements() > 0) ? papcArguments->GetPtr(0) : NULL, pcNode, &cBound, true))
+	if (!mpcBinder->BindOwnOperator(eOperator, pcObject, (papcArguments->NumElements() > 0) ? papcArguments->GetPtr(0) : NULL, pcNode, &cBound, true))
 	{
 		return NULL;
 	}
@@ -2505,7 +2511,7 @@ SCPP65Type* CCPP65TypeChecker::OperatorExpression(ECppTokens eOperator, CCPPSynt
 	SCPP65Type*		psType;
 	CArraySyntax	apcArguments;
 
-	if (!mpcUnit->GetBinder()->BindOperator(eOperator, pcLeft, pcRight, pcNode, &cBound, true))
+	if (!mpcBinder->BindOperator(eOperator, pcLeft, pcRight, pcNode, &cBound, true))
 	{
 		Error(pcNode, "No operator matches the operands");
 		return NULL;
@@ -2548,7 +2554,7 @@ SCPP65Type* CCPP65TypeChecker::ArrowPointer(CCPPSyntax* pcObject, CCPPSyntax* pc
 	{
 		//An operator-> that returns an object (or a reference to one): its operator-> is applied, until one returns a
 		//pointer.  [over.ref] 1
-		pcFunction = mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcNode) ? mpcUnit->GetBinder()->FindArrowOperator(psType->pcClass, NULL, pcNode) : NULL;
+		pcFunction = mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcNode) ? mpcBinder->FindArrowOperator(psType->pcClass, NULL, pcNode) : NULL;
 		psType = pcFunction ? Call(pcFunction, NULL, pcNode) : NULL;
 		psType = (psType && psType->IsReference() && psType->psBase->IsClass()) ? psType->psBase : psType;
 	}
@@ -2619,7 +2625,7 @@ SCPP65Type* CCPP65TypeChecker::MemberPlace(CCPPSyntaxMemberExpression* pcMember)
 	}
 
 	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
-	if (!mpcUnit->GetBinder()->BindMember(psType->pcClass, pcMember->mpcName, pcMember, &cBound))
+	if (!mpcBinder->BindMember(psType->pcClass, pcMember->mpcName, pcMember, &cBound))
 	{
 		if (mpcDiagnostics->GetErrors()->NumErrors() == uiErrors)
 		{
@@ -2699,7 +2705,7 @@ SCPP65Type* CCPP65TypeChecker::MemberPointerObject(CCPPSyntaxBinaryExpression* p
 			Error(pcBinary, "The object isn't of the class the pointer to a member is of, or of a class derived from it");
 			return NULL;
 		}
-		if (!mpcUnit->GetBinder()->ReachesBase(pcClass, psMember->pcClass, pcBinary))
+		if (!mpcBinder->ReachesBase(pcClass, psMember->pcClass, pcBinary))
 		{
 			return NULL;
 		}
@@ -2821,10 +2827,10 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			mpcDiagnostics->ReportOnce(pcId, "The name is ambiguous: it finds more than one thing");
 			return NULL;
 		}
-		mpcUnit->GetBinder()->BindName(pcId, &cBound);
+		mpcBinder->BindName(pcId, &cBound);
 		if (cBound.meWhat == CPPBN_Variable)
 		{
-			if ((cBound.mpcVariable->meStorage != CPPVS_Global) && !mpcUnit->GetContext()->IsUnevaluated() && pcId->DefaultArgumentOf())
+			if ((cBound.mpcVariable->meStorage != CPPVS_Global) && !mpcContext->IsUnevaluated() && pcId->DefaultArgumentOf())
 			{
 				//A default argument is worked out where the function is called.  [dcl.fct.default] 7, 9
 				mpcDiagnostics->ReportOnce(pcId, "A default argument can't use a variable or a parameter of a function");
@@ -2849,7 +2855,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			{
 				return cBound.mpsField->psType->psBase;
 			}
-			return FieldType(cBound.mpsField, mpcUnit->GetContext()->GetFunction()->mbConstThis, false);
+			return FieldType(cBound.mpsField, mpcContext->GetFunction()->mbConstThis, false);
 		}
 		if (cBound.meWhat != CPPBN_Field)
 		{
@@ -2860,7 +2866,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			}
 			if (cBound.meWhat == CPPBN_EnclosingConstant)
 			{
-				if (mpcUnit->GetContext()->IsUnevaluated())
+				if (mpcContext->IsUnevaluated())
 				{
 					//decltype((c)) names the variable, which nothing reads.
 					return mpcUnit->GetClosures()->EnclosingConstantObjectType(cBound.mpcSymbol);
@@ -2870,14 +2876,14 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 				return NULL;
 			}
 			//S::m with no object, in an operand that isn't evaluated: nothing is read.  [expr.prim.general] 13
-			psType = mpcUnit->GetContext()->IsUnevaluated() ? QualifiedFieldType(pcExpression) : NULL;
+			psType = mpcContext->IsUnevaluated() ? QualifiedFieldType(pcExpression) : NULL;
 			if (!psType)
 			{
 				Error(pcExpression, NotAPlace(((CCPPSyntaxIdExpression*)pcExpression)->mpcName));
 			}
 			return psType;
 		}
-		if (!mpcUnit->GetContext()->HasThis() && !mpcUnit->GetContext()->IsUnevaluated())
+		if (!mpcContext->HasThis() && !mpcContext->IsUnevaluated())
 		{
 			Error(pcExpression, "A field needs an object");
 			return NULL;
@@ -2942,7 +2948,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			//(x = y) and (x op= y) are x, once it is assigned.  [expr.ass] 1
 			return Assignment(pcBinary) ? Place(pcLeft) : NULL;
 		}
-		if ((pcBinary->meOperator == CT_Comma) && !mpcUnit->GetBinder()->IsOverloadedComma(pcBinary))
+		if ((pcBinary->meOperator == CT_Comma) && !mpcBinder->IsOverloadedComma(pcBinary))
 		{
 			//(x, y) is y, once x is worked out.  [expr.comma] 1
 			return Value(pcBinary->mpcLeft) ? Place(pcBinary->mpcRight) : NULL;
@@ -3116,7 +3122,7 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 	SCPP65Type*				psFrom;
 	CCPPSyntaxIdExpression*	pcFunction;
 
-	psTo = mpcUnit->GetDeclarators()->GetTypeIdType(pcTypeId);
+	psTo = mpcDeclarators->GetTypeIdType(pcTypeId);
 	if (!psTo)
 	{
 		return NULL;
@@ -3130,7 +3136,7 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 		return ReferenceCast(psTo, pcOperand, pcNode);
 	}
 
-	pcFunction = mpcUnit->GetBinder()->FunctionNameFor(pcOperand, psTo);
+	pcFunction = mpcBinder->FunctionNameFor(pcOperand, psTo);
 	if (pcFunction && !pcFunction->mpcName->IsQualifiedByClass())
 	{
 		return FunctionAddress(pcFunction, pcFunction->mpcName->mpcSymbol->mlliName, psTo->psBase) ? psTo : NULL;
@@ -3232,9 +3238,9 @@ bool CCPP65TypeChecker::CastReachesBase(SCPP65Type* psFrom, SCPP65Type* psTo, CC
 	}
 	if (pcNamed)
 	{
-		return mpcUnit->GetBinder()->ReachesBase(pcDerived, (pcDerived == pcFrom) ? pcTo : pcFrom, pcNode);
+		return mpcBinder->ReachesBase(pcDerived, (pcDerived == pcFrom) ? pcTo : pcFrom, pcNode);
 	}
-	return mpcUnit->GetBinder()->HasOneBase(pcDerived, (pcDerived == pcFrom) ? pcTo : pcFrom, pcNode);
+	return mpcBinder->HasOneBase(pcDerived, (pcDerived == pcFrom) ? pcTo : pcFrom, pcNode);
 }
 
 
@@ -3256,7 +3262,7 @@ SCPP65Type* CCPP65TypeChecker::ConstructExpression(CCPPSyntaxConstructExpression
 		Error(pcConstruct, "A cast written as a type and brackets has a type of one word: unsigned(3) or (unsigned int)3, not unsigned int(3)");
 		return NULL;
 	}
-	psType = mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType);
+	psType = mpcDeclarators->GetTypeIdType(pcConstruct->mpcType);
 	if (psType && psType->IsClass())
 	{
 		return mpcUnit->GetClasses()->CompleteObjectClass(psType->pcClass, pcConstruct) ? TemporaryObject(psType, pcConstruct->mpcInitializer, pcConstruct) : NULL;
@@ -3292,7 +3298,7 @@ SCPP65Type* CCPP65TypeChecker::SizeofExpression(CCPPSyntax* pcSizeof)
 	int64		lliBytes;
 
 	pcOperand = (pcSizeof->GetKind() == CPPS_SizeofExpression) ? ((CCPPSyntaxSizeofExpression*)pcSizeof)->mpcOperand : NULL;
-	if (pcOperand && mpcUnit->GetBinder()->BitFieldOf(pcOperand))
+	if (pcOperand && mpcBinder->BitFieldOf(pcOperand))
 	{
 		Error(pcSizeof, "sizeof can't be applied to a bit-field");
 		return NULL;
@@ -3429,7 +3435,7 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 	}
 	pcTrait = (CCPPSyntaxTypeTraitExpression*)pcSizeof;
 	szTrait.Init();
-	mpcUnit->GetTokeniser()->GetSource(mpcUnit->GetTokeniser()->Get(pcTrait->miName))->Append(&szTrait);
+	mpcTokeniser->GetSource(mpcTokeniser->Get(pcTrait->miName))->Append(&szTrait);
 	psType = &mpcTypes->msBool;
 	if (szTrait.Equals("__builtin_va_arg"))
 	{
@@ -3437,7 +3443,7 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 		if ((pcTrait->macpArguments.NumElements() == 2) && (pcTrait->macpArguments.GetPtr(1)->GetKind() == CPPS_TypeId))
 		{
 			Value(pcTrait->macpArguments.GetPtr(0));
-			psType = mpcUnit->GetDeclarators()->GetTypeIdType((CCPPSyntaxTypeId*)pcTrait->macpArguments.GetPtr(1));
+			psType = mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcTrait->macpArguments.GetPtr(1));
 		}
 	}
 	else if (szTrait.Equals("__builtin_offsetof"))
@@ -3479,7 +3485,7 @@ SCPP65Type* CCPP65TypeChecker::NewExpression(CCPPSyntaxNewExpression* pcNew)
 
 	apcArguments.Init();
 	NewArguments(pcNew, &apcArguments);
-	pcAllocation = mpcUnit->GetBinder()->FindAllocation(pcNew, psType, &apcArguments, &bFailed);
+	pcAllocation = mpcBinder->FindAllocation(pcNew, psType, &apcArguments, &bFailed);
 	psResult = pcAllocation ? Call(pcAllocation, &apcArguments, pcNew) : &mpcTypes->msVoid;
 	apcArguments.Kill();
 	if (bFailed)
@@ -3578,7 +3584,7 @@ bool CCPP65TypeChecker::NewArrayBound(CCPPSyntax* pcBound)
 	SCPP65Type*	psBound;
 	int64		lliBound;
 
-	psBound = mpcUnit->GetBinder()->ContextualType(pcBound, CPPXT_Integer);
+	psBound = mpcBinder->ContextualType(pcBound, CPPXT_Integer);
 	if (psBound && !psBound->IsInteger())
 	{
 		Error(pcBound, "A new array's bound must be an integer");
@@ -3605,7 +3611,7 @@ SCPP65Type* CCPP65TypeChecker::DeleteExpression(CCPPSyntaxDeleteExpression* pcDe
 	SCPP65Type*		psType;
 
 	//A pointer, or an object that converts to one.  [expr.delete] 1
-	psPointer = mpcUnit->GetBinder()->ContextualType(pcDelete->mpcOperand, CPPXT_ObjectPointer);
+	psPointer = mpcBinder->ContextualType(pcDelete->mpcOperand, CPPXT_ObjectPointer);
 	psPointer = psPointer ? ValueFor(pcDelete->mpcOperand, psPointer, false) : NULL;
 	if (!psPointer)
 	{
@@ -3617,7 +3623,7 @@ SCPP65Type* CCPP65TypeChecker::DeleteExpression(CCPPSyntaxDeleteExpression* pcDe
 		return NULL;
 	}
 	psType = psPointer->psBase;
-	if (psType->IsClass() && !(mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcDelete) && mpcUnit->GetBinder()->ReachesDestructor(psType->pcClass, pcDelete)))
+	if (psType->IsClass() && !(mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcDelete) && mpcBinder->ReachesDestructor(psType->pcClass, pcDelete)))
 	{
 		return NULL;
 	}
@@ -3813,7 +3819,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	{
 		papcArguments = &apcArguments;
 	}
-	pcInitialiser = mpcUnit->GetDesugarings()->BracedFor(psType, pcInitialiser);
+	pcInitialiser = mpcDesugarings->BracedFor(psType, pcInitialiser);
 	bBraced = pcInitialiser && (pcInitialiser->GetKind() == CPPS_InitializerList);
 	pcList = bBraced ? pcInitialiser : NULL;
 	if (pcInitialiser && ((pcInitialiser->GetKind() == CPPS_ParenthesisedInitializer) || (pcInitialiser->GetKind() == CPPS_InitializerList)))
@@ -3903,8 +3909,8 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	{
 		//A std::initializer_list is made from the list's elements; a class with an initializer-list constructor
 		//that takes the list, by it.  [dcl.init.list] 3 and 5
-		psElement = mpcUnit->GetDesugarings()->InitializerListElement(psType);
-		pcConstructor = psElement ? NULL : mpcUnit->GetBinder()->InitializerListConstructor(pcClass, pcList);
+		psElement = mpcDesugarings->InitializerListElement(psType);
+		pcConstructor = psElement ? NULL : mpcBinder->InitializerListConstructor(pcClass, pcList);
 		if (psElement || pcConstructor)
 		{
 			apcArguments.ReInit();
@@ -3916,7 +3922,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 	}
 
 	//(object) copies it, as = object does, when no copy constructor of the class's own is to be called.
-	if (!pcInitialiser && (papcArguments->NumElements() == 1) && !mpcUnit->GetBinder()->CopiesByConstructor(pcClass, papcArguments->GetPtr(0)))
+	if (!pcInitialiser && (papcArguments->NumElements() == 1) && !mpcBinder->CopiesByConstructor(pcClass, papcArguments->GetPtr(0)))
 	{
 		psSource = ObjectType(papcArguments->GetPtr(0));
 		if (psSource && mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL))
@@ -3930,7 +3936,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 		if (pcInitialiser->GetKind() == CPPS_ConstructExpression)
 		{
 			pcConstruct = (CCPPSyntaxConstructExpression*)pcInitialiser;
-			if ((mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
+			if ((mpcDeclarators->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
 			{
 				bResult = ConstructClass(pcClass, &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements, pcNode) && ElidedCopy(pcClass, pcInitialiser, pcNode);
 				apcArguments.Kill();
@@ -3948,7 +3954,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 		}
 
 		//= an object of another class whose conversion function makes one.  [over.match.copy]
-		pcConversion = mpcUnit->GetBinder()->ConversionToClass(pcClass, pcInitialiser, pcNode);
+		pcConversion = mpcBinder->ConversionToClass(pcClass, pcInitialiser, pcNode);
 		if (pcConversion)
 		{
 			bResult = ObjectCall(pcInitialiser, pcConversion, NULL, pcNode) != NULL;
@@ -3958,7 +3964,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 		apcArguments.Add(pcInitialiser);
 		papcArguments = &apcArguments;
 	}
-	bResult = (pcList || mpcUnit->GetBinder()->ConstructsWithoutBraces(pcClass, papcArguments, pcNode)) && ConstructClass(pcClass, papcArguments, pcNode);
+	bResult = (pcList || mpcBinder->ConstructsWithoutBraces(pcClass, papcArguments, pcNode)) && ConstructClass(pcClass, papcArguments, pcNode);
 	apcArguments.Kill();
 	return bResult;
 }
@@ -3979,7 +3985,7 @@ bool CCPP65TypeChecker::InitializerListElements(SCPP65Type* psType, SCPP65Type* 
 	bool		bEnd;
 	bool		bResult;
 
-	if (!mpcUnit->GetDesugarings()->InitializerListLayout(psType->pcClass, &bEnd))
+	if (!mpcDesugarings->InitializerListLayout(psType->pcClass, &bEnd))
 	{
 		return Error(pcNode, "This std::initializer_list isn't laid out as the compiler fills one: a pointer to its elements, then their count or end");
 	}
@@ -4012,7 +4018,7 @@ bool CCPP65TypeChecker::ConstructClass(CCPPClass* pcClass, CArraySyntax* papcArg
 	bool					bResult;
 
 	papcArguments = mpcUnit->GetInstantiator()->ExpandArguments(papcArguments);
-	if (!papcArguments || !mpcUnit->GetBinder()->BindConstruction(pcClass, papcArguments, pcNode, &cBound, true))
+	if (!papcArguments || !mpcBinder->BindConstruction(pcClass, papcArguments, pcNode, &cBound, true))
 	{
 		return false;
 	}
@@ -4041,9 +4047,9 @@ bool CCPP65TypeChecker::ConstructClass(CCPPClass* pcClass, CArraySyntax* papcArg
 			}
 			continue;
 		}
-		mpcUnit->GetContext()->EnterObject(pcClass);
+		mpcContext->EnterObject(pcClass);
 		bResult &= Construct(psField->psType, NULL, psField->pcInitialiser, pcNode);
-		mpcUnit->GetContext()->LeaveObject();
+		mpcContext->LeaveObject();
 	}
 	return bResult;
 }
@@ -4060,7 +4066,7 @@ bool CCPP65TypeChecker::CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, 
 	CArraySyntax	apcArguments;
 	bool			bResult;
 
-	if (mpcUnit->GetBinder()->CopiesByConstructor(pcClass, pcSource))
+	if (mpcBinder->CopiesByConstructor(pcClass, pcSource))
 	{
 		apcArguments.Init();
 		apcArguments.Add(pcSource);
@@ -4068,7 +4074,7 @@ bool CCPP65TypeChecker::CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, 
 		apcArguments.Kill();
 		return bResult;
 	}
-	if (IsRvalue(pcSource) ? mpcUnit->GetBinder()->IsMoveDeleted(pcClass) : mpcUnit->GetBinder()->IsCopyDeleted(pcClass))
+	if (IsRvalue(pcSource) ? mpcBinder->IsMoveDeleted(pcClass) : mpcBinder->IsCopyDeleted(pcClass))
 	{
 		return Error(pcNode, "The class's copy constructor is deleted: a member or base of it can't be copied");
 	}
@@ -4130,7 +4136,7 @@ bool CCPP65TypeChecker::CopyObject(CCPPClass* pcClass, CCPPSyntax* pcSource, CCP
 	{
 		return Error(pcNode, "The object cannot be copied to that class");
 	}
-	return mpcUnit->GetBinder()->ReachesBase(psSource->pcClass, pcClass, pcNode);
+	return mpcBinder->ReachesBase(psSource->pcClass, pcClass, pcNode);
 }
 
 
@@ -4235,7 +4241,7 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 
 	if (psType->IsReference())
 	{
-		pcFunctionName = psType->psBase->IsFunction() ? mpcUnit->GetBinder()->FunctionNameOf(pcInitialiser) : NULL;
+		pcFunctionName = psType->psBase->IsFunction() ? mpcBinder->FunctionNameOf(pcInitialiser) : NULL;
 		if (pcFunctionName && pcFunctionName->mpcName->mpcSymbol)
 		{
 			//int (&f)(int) = F; binds to the overload of F of the type.  [over.over] 1
@@ -4245,7 +4251,7 @@ bool CCPP65TypeChecker::Initialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser
 		{
 			return false;
 		}
-		if (mpcUnit->GetBinder()->BindsToTemporary(psType, pcInitialiser))
+		if (mpcBinder->BindsToTemporary(psType, pcInitialiser))
 		{
 			//It refers to a temporary holding the value: an object made from it (const S& r = 4;), or the value converted.
 			if (psType->psBase->IsClass())
@@ -4505,7 +4511,7 @@ bool CCPP65TypeChecker::ConvertsPointer(SCPP65Type* psFrom, SCPP65Type* psTo, CC
 		}
 		if (psFrom->psBase->IsClass() && psTo->psBase->IsClass() && mpcUnit->GetClasses()->IsDerived(psFrom->psBase->pcClass, psTo->psBase->pcClass, NULL))
 		{
-			return mpcUnit->GetBinder()->ReachesBase(psFrom->psBase->pcClass, psTo->psBase->pcClass, pcNode);
+			return mpcBinder->ReachesBase(psFrom->psBase->pcClass, psTo->psBase->pcClass, pcNode);
 		}
 		if (psFrom->psBase->IsVoid() && !psTo->psBase->IsFunction() && mpcUnit->IsCSource())
 		{
@@ -4516,7 +4522,7 @@ bool CCPP65TypeChecker::ConvertsPointer(SCPP65Type* psFrom, SCPP65Type* psTo, CC
 	}
 	if (psFrom->IsMemberPointer() && psTo->IsMemberPointer() && psFrom->psBase->Equals(psTo->psBase) && mpcUnit->GetClasses()->IsDerived(psTo->pcClass, psFrom->pcClass, NULL))
 	{
-		return mpcUnit->GetBinder()->ReachesBase(psTo->pcClass, psFrom->pcClass, pcNode);
+		return mpcBinder->ReachesBase(psTo->pcClass, psFrom->pcClass, pcNode);
 	}
 	return ConversionError(pcNode, psFrom, psTo);
 }
@@ -4566,7 +4572,7 @@ bool CCPP65TypeChecker::LosesPointerQualifiers(SCPP65Type* psFrom, SCPP65Type* p
 {
 	if (psFrom->psBase->Equals(psTo->psBase))
 	{
-		return !mpcUnit->GetBinder()->KeepsQualifiers(psTo, psFrom);
+		return !mpcBinder->KeepsQualifiers(psTo, psFrom);
 	}
 	return !psTo->psBase->HasQualifiersOf(psFrom->psBase);
 }
@@ -4659,7 +4665,7 @@ bool CCPP65TypeChecker::DynamicCastAllowed(CCPPSyntaxNamedCastExpression* pcCast
 	}
 	if (psFrom->IsClass() && psTo->IsClass() && mpcUnit->GetClasses()->IsDerived(psFrom->pcClass, psTo->pcClass, NULL))
 	{
-		return mpcUnit->GetBinder()->ReachesBase(psFrom->pcClass, psTo->pcClass, pcCast);
+		return mpcBinder->ReachesBase(psFrom->pcClass, psTo->pcClass, pcCast);
 	}
 	return true;
 }
@@ -4839,10 +4845,10 @@ bool CCPP65TypeChecker::IsBitField(CCPPSyntax* pcExpression)
 	{
 	case CPPS_IdExpression:
 		pcSymbol = ((CCPPSyntaxIdExpression*)pcExpression)->mpcName->mpcSymbol;
-		return pcSymbol && (pcSymbol->meKind == CPPSK_Field) && (mpcUnit->GetBinder()->BitFieldOf(pcExpression) != NULL);
+		return pcSymbol && (pcSymbol->meKind == CPPSK_Field) && (mpcBinder->BitFieldOf(pcExpression) != NULL);
 	case CPPS_MemberExpression:
 	case CPPS_ConditionalExpression:
-		return mpcUnit->GetBinder()->BitFieldOf(pcExpression) != NULL;
+		return mpcBinder->BitFieldOf(pcExpression) != NULL;
 	default:
 		return false;
 	}
@@ -4870,7 +4876,7 @@ bool CCPP65TypeChecker::BitFieldError(CCPPSyntax* pcNode)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::BindsCategory(SCPP65Type* psReference, CCPPSyntax* pcValue, CCPPSyntax* pcNode)
 {
-	return !psReference->bRvalue || IsRvalue(pcValue) || mpcUnit->GetBinder()->BindsToTemporary(psReference, pcValue) || Error(pcNode, "A reference declared && cannot be bound to something with a name");
+	return !psReference->bRvalue || IsRvalue(pcValue) || mpcBinder->BindsToTemporary(psReference, pcValue) || Error(pcNode, "A reference declared && cannot be bound to something with a name");
 }
 
 
@@ -4895,7 +4901,7 @@ bool CCPP65TypeChecker::CanBind(SCPP65Type* psReference, SCPP65Type* psPlace, CC
 	}
 	if (psPlace->IsClass() && !(psReferred->IsClass() && mpcUnit->GetClasses()->IsDerived(psPlace->pcClass, psReferred->pcClass, NULL)))
 	{
-		mpcUnit->GetBinder()->BindObjectConversion(psPlace->pcClass, psReference, false, pcNode, &cBound);
+		mpcBinder->BindObjectConversion(psPlace->pcClass, psReference, false, pcNode, &cBound);
 		return cBound.mpcFunction || TypesError(pcNode, "A reference to ", psReferred, " doesn't bind to ", psPlace, "");
 	}
 	if (!psReferred->HasQualifiersOf(psPlace))
@@ -4904,7 +4910,7 @@ bool CCPP65TypeChecker::CanBind(SCPP65Type* psReference, SCPP65Type* psPlace, CC
 	}
 	if (psPlace->IsClass())
 	{
-		return mpcUnit->GetBinder()->ReachesBase(psPlace->pcClass, psReferred->pcClass, pcNode);
+		return mpcBinder->ReachesBase(psPlace->pcClass, psReferred->pcClass, pcNode);
 	}
 	if (psReferred->IsFunction())
 	{
@@ -4943,10 +4949,10 @@ bool CCPP65TypeChecker::KeepsQualifiers(CCPPSyntax* pcValue, SCPP65Type* psTo)
 			//T& binds to an lvalue (or what a conversion function returns as one).  [dcl.init.ref] 5
 			return Error(pcValue, "A reference that isn't const binds to an object: the value has no place to refer to");
 		}
-		return BindsCategory(psTo, pcValue, pcValue) && (mpcUnit->GetBinder()->BindsToTemporary(psTo, pcValue) || CanBind(psTo, psValue, pcValue));
+		return BindsCategory(psTo, pcValue, pcValue) && (mpcBinder->BindsToTemporary(psTo, pcValue) || CanBind(psTo, psValue, pcValue));
 	}
 	psValue = psValue->IsArray() ? mpcTypes->Pointer(psValue->psBase) : psValue;
-	if (!mpcUnit->GetBinder()->FunctionNameFor(pcValue, psTo) && !ConvertsPointer(psValue, psTo, pcValue, pcValue))
+	if (!mpcBinder->FunctionNameFor(pcValue, psTo) && !ConvertsPointer(psValue, psTo, pcValue, pcValue))
 	{
 		//(A function's name for a pointer to a function is the overload of that type, whatever type it is alone.)
 		return false;
@@ -4993,7 +4999,7 @@ SCPP65Type* CCPP65TypeChecker::CompositePointee(SCPP65Type* psLeft, SCPP65Type* 
 	}
 	else if (bFirstLevel && (psLeft->IsVoid() || psRight->IsVoid()) && !psLeft->IsFunction() && !psRight->IsFunction())
 	{
-		psCommon = &mpcUnit->mcTypes.msVoid;
+		psCommon = &mpcTypes->msVoid;
 	}
 	else if (pcBase)
 	{
@@ -5002,10 +5008,10 @@ SCPP65Type* CCPP65TypeChecker::CompositePointee(SCPP65Type* psLeft, SCPP65Type* 
 	else if (psLeft->IsPointer() && psRight->IsPointer())
 	{
 		psInner = CompositePointee(psLeft->psBase, psRight->psBase, false);
-		psCommon = psInner ? mpcUnit->mcTypes.Pointer(psInner) : NULL;
+		psCommon = psInner ? mpcTypes->Pointer(psInner) : NULL;
 		bConst = true;
 	}
-	return psCommon ? mpcUnit->mcTypes.Qualified(psCommon->Unqualified(), bConst, psLeft->bVolatile || psRight->bVolatile) : NULL;
+	return psCommon ? mpcTypes->Qualified(psCommon->Unqualified(), bConst, psLeft->bVolatile || psRight->bVolatile) : NULL;
 }
 
 
@@ -5041,14 +5047,14 @@ SCPP65Type* CCPP65TypeChecker::CompositePointerType(SCPP65Type* psLeft, SCPP65Ty
 	if (psLeft->IsPointer() && psRight->IsPointer())
 	{
 		psPointee = CompositePointee(psLeft->psBase, psRight->psBase, true);
-		return psPointee ? mpcUnit->mcTypes.Pointer(psPointee) : NULL;
+		return psPointee ? mpcTypes->Pointer(psPointee) : NULL;
 	}
 	if (psLeft->IsMemberPointer() && psRight->IsMemberPointer())
 	{
 		//A pointer to a base's member is one to the derived class's.  [conv.mem] 2
 		pcDerived = mpcUnit->GetClasses()->IsDerived(psLeft->pcClass, psRight->pcClass, NULL) ? psLeft->pcClass : (mpcUnit->GetClasses()->IsDerived(psRight->pcClass, psLeft->pcClass, NULL) ? psRight->pcClass : NULL);
 		psPointee = CompositePointee(psLeft->psBase, psRight->psBase, false);
-		return (pcDerived && psPointee) ? mpcUnit->mcTypes.MemberPointer(pcDerived, psPointee) : NULL;
+		return (pcDerived && psPointee) ? mpcTypes->MemberPointer(pcDerived, psPointee) : NULL;
 	}
 	return NULL;
 }
@@ -5067,7 +5073,7 @@ SCPP65Type* CCPP65TypeChecker::ConditionalType(SCPP65Type* psTrue, SCPP65Type* p
 {
 	if (psTrue->IsVoid() || psFalse->IsVoid())
 	{
-		return &mpcUnit->mcTypes.msVoid;
+		return &mpcTypes->msVoid;
 	}
 	if (psTrue->Unqualified()->Same(psFalse->Unqualified()))
 	{
@@ -5075,11 +5081,11 @@ SCPP65Type* CCPP65TypeChecker::ConditionalType(SCPP65Type* psTrue, SCPP65Type* p
 	}
 	if (psTrue->IsFloat() || psFalse->IsFloat())
 	{
-		return ((psTrue->IsFloat() || psTrue->IsInteger()) && (psFalse->IsFloat() || psFalse->IsInteger())) ? mpcUnit->mcTypes.FloatArithmetic(psTrue, psFalse) : NULL;
+		return ((psTrue->IsFloat() || psTrue->IsInteger()) && (psFalse->IsFloat() || psFalse->IsInteger())) ? mpcTypes->FloatArithmetic(psTrue, psFalse) : NULL;
 	}
 	if (psTrue->IsInteger() && psFalse->IsInteger())
 	{
-		return mpcUnit->mcTypes.Arithmetic(psTrue, psFalse);
+		return mpcTypes->Arithmetic(psTrue, psFalse);
 	}
 	return CompositePointerType(psTrue, psFalse);
 }
@@ -5132,7 +5138,7 @@ SCPP65Type* CCPP65TypeChecker::ConditionalLvalueType(CCPPSyntaxConditionalExpres
 	}
 	if (psTrue->Unqualified()->Same(psFalse->Unqualified()))
 	{
-		return mpcUnit->mcTypes.Qualified(psTrue->Unqualified(), psTrue->bConst || psFalse->bConst, psTrue->bVolatile || psFalse->bVolatile);
+		return mpcTypes->Qualified(psTrue->Unqualified(), psTrue->bConst || psFalse->bConst, psTrue->bVolatile || psFalse->bVolatile);
 	}
 	pcClass = ConditionalClass(psTrue, psFalse);
 	if (!pcClass)
@@ -5216,23 +5222,23 @@ SCPP65Type* CCPP65TypeChecker::VariadicArgumentType(SCPP65Type* psType)
 {
 	if (psType->IsFloat())
 	{
-		return &mpcUnit->mcTypes.msDouble;
+		return &mpcTypes->msDouble;
 	}
 	if (psType->IsInteger())
 	{
-		return mpcUnit->mcTypes.Promote(psType);
+		return mpcTypes->Promote(psType);
 	}
 	if (psType->IsArray())
 	{
-		return mpcUnit->mcTypes.Pointer(psType->psBase);
+		return mpcTypes->Pointer(psType->psBase);
 	}
 	if (psType->IsFunction())
 	{
-		return mpcUnit->mcTypes.Pointer(psType);
+		return mpcTypes->Pointer(psType);
 	}
 	if (psType->IsNullPointer())
 	{
-		return mpcUnit->mcTypes.Pointer(&mpcUnit->mcTypes.msVoid);
+		return mpcTypes->Pointer(&mpcTypes->msVoid);
 	}
 	return (psType->IsPointer() || psType->IsMemberPointer()) ? psType : NULL;
 }
@@ -5252,7 +5258,7 @@ SCPP65Type* CCPP65TypeChecker::CalleePointerType(CCPPSyntax* pcCallee)
 	psType = TypeOf(pcCallee);
 	if (psType && psType->IsFunction())
 	{
-		psType = mpcUnit->mcTypes.Pointer(psType);
+		psType = mpcTypes->Pointer(psType);
 	}
 	return (psType && psType->IsPointer() && psType->psBase->IsFunction()) ? psType : NULL;
 }
@@ -5309,11 +5315,11 @@ SCPP65Type* CCPP65TypeChecker::PlaceTypeOf(CCPPSyntax* pcExpression)
 {
 	SCPP65Type*	psType;
 
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	mpcUnit->mpcStatistics->Begin(CPPCP_Types);
+	mpcDiagnostics->BeginQuiet();
+	mpcUnit->GetStatistics()->Begin(CPPCP_Types);
 	psType = Place(pcExpression);
-	mpcUnit->mpcStatistics->End(CPPCP_Types);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcUnit->GetStatistics()->End(CPPCP_Types);
+	mpcDiagnostics->EndQuiet();
 	return psType;
 }
 
@@ -5334,9 +5340,9 @@ SCPP65Type* CCPP65TypeChecker::UnevaluatedTypeOf(CCPPSyntax* pcExpression)
 {
 	SCPP65Type*	psType;
 
-	mpcUnit->mcContext.EnterUnevaluated();
+	mpcContext->EnterUnevaluated();
 	pcExpression = CPPSkipParentheses(pcExpression);
-	psType = mpcUnit->mcDeclarators.EntityType(pcExpression);
+	psType = mpcDeclarators->EntityType(pcExpression);
 	if (!psType)
 	{
 		psType = PlaceTypeOf(pcExpression);
@@ -5345,7 +5351,7 @@ SCPP65Type* CCPP65TypeChecker::UnevaluatedTypeOf(CCPPSyntax* pcExpression)
 	{
 		psType = TypeOf(pcExpression);
 	}
-	mpcUnit->mcContext.LeaveUnevaluated();
+	mpcContext->LeaveUnevaluated();
 	return psType;
 }
 
@@ -5362,7 +5368,7 @@ SCPP65Type* CCPP65TypeChecker::UnevaluatedTypeOf(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::ReportTypeOf(CCPPSyntax* pcExpression)
 {
-	mpcUnit->mcDiagnostics.Report(Facts(pcExpression)->pcErrors);
+	mpcDiagnostics->Report(Facts(pcExpression)->pcErrors);
 }
 
 
@@ -5380,7 +5386,7 @@ void CCPP65TypeChecker::ReportTypeOf(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::IsRvalue(CCPPSyntax* pcExpression)
 {
-	mpcUnit->mpcStatistics->Count(CPPCC_IsRvalue);
+	mpcUnit->GetStatistics()->Count(CPPCC_IsRvalue);
 	pcExpression = CommaResult(pcExpression);
 	if ((pcExpression->GetKind() == CPPS_IdExpression) && IsReturnedLocal((CCPPSyntaxIdExpression*)pcExpression))
 	{
@@ -5401,7 +5407,7 @@ bool CCPP65TypeChecker::IsObjectLvalue(CCPPSyntax* pcExpression)
 {
 	ECPPValueCategory	eCategory;
 
-	mpcUnit->mpcStatistics->Count(CPPCC_IsObjectLvalue);
+	mpcUnit->GetStatistics()->Count(CPPCC_IsObjectLvalue);
 	eCategory = Category(pcExpression);
 	return (eCategory == CPPVC_Lvalue) || (eCategory == CPPVC_Xvalue);
 }
@@ -5416,7 +5422,7 @@ bool CCPP65TypeChecker::IsObjectLvalue(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::MakesObject(CCPPSyntax* pcExpression)
 {
-	mpcUnit->mpcStatistics->Count(CPPCC_MakesObject);
+	mpcUnit->GetStatistics()->Count(CPPCC_MakesObject);
 	return Category(pcExpression) == CPPVC_ClassPrvalue;
 }
 
@@ -5450,7 +5456,7 @@ bool CCPP65TypeChecker::IsObject(CCPPSyntax* pcExpression)
 {
 	SCPP65Type*	psType;
 
-	mpcUnit->mpcStatistics->Count(CPPCC_IsObject);
+	mpcUnit->GetStatistics()->Count(CPPCC_IsObject);
 	psType = ValueTypeOf(pcExpression);
 	return psType && psType->IsClass();
 }
@@ -5478,7 +5484,7 @@ CCPPClass* CCPP65TypeChecker::ObjectClass(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::PlaceOf(CCPPSyntax* pcExpression)
 {
-	mpcUnit->mpcStatistics->Count(CPPCC_PlaceOf);
+	mpcUnit->GetStatistics()->Count(CPPCC_PlaceOf);
 	return PlaceFact(pcExpression);
 }
 
@@ -5498,7 +5504,7 @@ CCPPSyntax* CCPP65TypeChecker::CommaResult(CCPPSyntax* pcExpression)
 	{
 		pcExpression = CPPSkipParentheses(pcExpression);
 		pcBinary = (pcExpression->GetKind() == CPPS_BinaryExpression) ? (CCPPSyntaxBinaryExpression*)pcExpression : NULL;
-		if (!pcBinary || (pcBinary->meOperator != CT_Comma) || mpcUnit->GetBinder()->IsOverloadedComma(pcBinary))
+		if (!pcBinary || (pcBinary->meOperator != CT_Comma) || mpcBinder->IsOverloadedComma(pcBinary))
 		{
 			return pcExpression;
 		}
@@ -5531,7 +5537,7 @@ bool CCPP65TypeChecker::IsReturnedLocal(CCPPSyntaxIdExpression* pcId)
 	{
 		return false;
 	}
-	mpcUnit->mcBinder.BindName(pcId, &cBound);
+	mpcBinder->BindName(pcId, &cBound);
 	return (cBound.meWhat == CPPBN_Variable) && ((cBound.mpcVariable->meStorage == CPPVS_Local) || (cBound.mpcVariable->meStorage == CPPVS_Parameter)) && cBound.mpcVariable->mpsType->IsClass();
 }
 
@@ -5551,7 +5557,7 @@ bool CCPP65TypeChecker::IsThrownLocal(CCPPSyntaxIdExpression* pcId, CCPPSyntax* 
 	CCPPSyntax*		pcRegion;
 	CCPPBoundName	cBound;
 
-	mpcUnit->mcBinder.BindName(pcId, &cBound);
+	mpcBinder->BindName(pcId, &cBound);
 	if ((cBound.meWhat != CPPBN_Variable) || (cBound.mpcVariable->meStorage != CPPVS_Local) || !cBound.mpcVariable->mpsType->IsClass() || !cBound.mpcVariable->mpcSymbol || !cBound.mpcVariable->mpcSymbol->mpcDeclaration)
 	{
 		return false;
@@ -5601,17 +5607,17 @@ SCPP65Type* CCPP65TypeChecker::OperandType(CCPPSyntaxTypeId* pcType, CCPPSyntax*
 
 	if (!pcType)
 	{
-		return mpcUnit->mcTypeChecker.UnevaluatedTypeOf(pcOperand);
+		return UnevaluatedTypeOf(pcOperand);
 	}
-	pcMember = mpcUnit->mcDesugarings.DecltypeMember(pcType);
+	pcMember = mpcDesugarings->DecltypeMember(pcType);
 	if (!pcMember)
 	{
-		return mpcUnit->mcDeclarators.GetTypeIdType(pcType);
+		return mpcDeclarators->GetTypeIdType(pcType);
 	}
-	mpcUnit->mcDiagnostics.BeginSilent();
-	psType = mpcUnit->mcDeclarators.GetTypeIdType(pcType);
-	mpcUnit->mcDiagnostics.EndSilent();
-	return psType ? psType : mpcUnit->mcTypeChecker.UnevaluatedTypeOf(pcMember);
+	mpcDiagnostics->BeginSilent();
+	psType = mpcDeclarators->GetTypeIdType(pcType);
+	mpcDiagnostics->EndSilent();
+	return psType ? psType : UnevaluatedTypeOf(pcMember);
 }
 
 
@@ -5629,8 +5635,8 @@ SCPP65Type* CCPP65TypeChecker::OperandType(SCPP65Type* psType, CCPPSyntax* pcExp
 {
 	SCPPField*	psField;
 
-	psField = psType->IsInteger() ? mpcUnit->mcBinder.BitFieldOf(pcExpression) : NULL;
-	return psField ? mpcUnit->mcTypes.PromoteBitField(psType, psField->iBitWidth) : psType;
+	psField = psType->IsInteger() ? mpcBinder->BitFieldOf(pcExpression) : NULL;
+	return psField ? mpcTypes->PromoteBitField(psType, psField->iBitWidth) : psType;
 }
 
 
@@ -5655,9 +5661,9 @@ bool CCPP65TypeChecker::IsAggregate(SCPP65Type* psType)
 		return false;
 	}
 	pcClass = psType->pcClass;
-	mpcUnit->mcDiagnostics.BeginQuiet();
+	mpcDiagnostics->BeginQuiet();
 	bComplete = mpcUnit->GetClasses()->CompleteClass(pcClass, NULL);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->EndQuiet();
 	return bComplete && !pcClass->mbConstructors && !pcClass->mpsLambda && (pcClass->macBases.NumElements() == 0) && !pcClass->IsPolymorphic();
 }
 
@@ -5694,15 +5700,15 @@ CCPPClass* CCPP65TypeChecker::TypeInfoClass(void)
 	CCPPClass*	pcClass;
 	size		i;
 
-	for (i = 0; !mpcUnit->mpcTypeInfo && (i < mpcUnit->GetClasses()->GetClassList()->NumElements()); i++)
+	for (i = 0; !mpcTypeInfo && (i < mpcUnit->GetClasses()->GetClassList()->NumElements()); i++)
 	{
 		pcClass = mpcUnit->GetClasses()->GetClassList()->GetPtr(i);
-		if (!pcClass->mpcTemplate && pcClass->mpcSymbol && mpcUnit->mcBinder.IsStdName(pcClass->mlliName, pcClass->mpcSymbol->mpcScope, "type_info"))
+		if (!pcClass->mpcTemplate && pcClass->mpcSymbol && mpcBinder->IsStdName(pcClass->mlliName, pcClass->mpcSymbol->mpcScope, "type_info"))
 		{
-			mpcUnit->mpcTypeInfo = pcClass;
+			mpcTypeInfo = pcClass;
 		}
 	}
-	return mpcUnit->mpcTypeInfo;
+	return mpcTypeInfo;
 }
 
 
@@ -5736,7 +5742,7 @@ SCPP65Type* CCPP65TypeChecker::TypeidType(CCPPSyntaxTypeidExpression* pcTypeid, 
 	psType = psType ? psType->WithoutReference() : NULL;
 	if (!pcTypeid->mpcType)
 	{
-		*pbDynamic = psType && psType->IsClass() && mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcTypeid) && psType->pcClass->IsPolymorphic() && mpcUnit->mcTypeChecker.IsObjectLvalue(pcTypeid->mpcOperand);
+		*pbDynamic = psType && psType->IsClass() && mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcTypeid) && psType->pcClass->IsPolymorphic() && IsObjectLvalue(pcTypeid->mpcOperand);
 	}
 	return psType ? psType->Unqualified() : NULL;
 }
@@ -5766,7 +5772,7 @@ CCPPFunction* CCPP65TypeChecker::ThisFunction(void)
 {
 	CCPPFunction*	pcFunction;
 
-	pcFunction = mpcUnit->GetContext()->GetFunction();
+	pcFunction = mpcContext->GetFunction();
 	while (mpcUnit->GetClosures()->BodyLambda(pcFunction))
 	{
 		pcFunction = mpcUnit->GetClosures()->BodyLambda(pcFunction)->pcEnclosing;
@@ -5781,10 +5787,10 @@ CCPPFunction* CCPP65TypeChecker::ThisFunction(void)
 // function: its this points to an object that is.  [class.this] 1
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::IsConstThis(void) { return !mpcUnit->GetContext()->GetObject() && ThisFunction() && ThisFunction()->mbConstThis; }
+bool CCPP65TypeChecker::IsConstThis(void) { return !mpcContext->GetObject() && ThisFunction() && ThisFunction()->mbConstThis; }
 
 
-bool CCPP65TypeChecker::IsVolatileThis(void) { return !mpcUnit->GetContext()->GetObject() && ThisFunction() && ThisFunction()->mbVolatileThis; }
+bool CCPP65TypeChecker::IsVolatileThis(void) { return !mpcContext->GetObject() && ThisFunction() && ThisFunction()->mbVolatileThis; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -5902,7 +5908,7 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	bool				bResult;
 
 	szTrait.Init();
-	mpcUnit->GetTokeniser()->GetSource(mpcUnit->GetTokeniser()->Get(pcTrait->miName))->Append(&szTrait);
+	mpcTokeniser->GetSource(mpcTokeniser->Get(pcTrait->miName))->Append(&szTrait);
 	eTrait = CPP65FindTypeTrait(&szTrait);
 	szTrait.Kill();
 	if (eTrait == CPP65TT_None)
@@ -5914,7 +5920,7 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	bResult = pcTrait->macpArguments.NumElements() >= 1;
 	for (i = 0; bResult && (i < pcTrait->macpArguments.NumElements()); i++)
 	{
-		psType = (pcTrait->macpArguments.GetPtr(i)->GetKind() == CPPS_TypeId) ? mpcUnit->GetDeclarators()->GetTypeIdType((CCPPSyntaxTypeId*)pcTrait->macpArguments.GetPtr(i)) : NULL;
+		psType = (pcTrait->macpArguments.GetPtr(i)->GetKind() == CPPS_TypeId) ? mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcTrait->macpArguments.GetPtr(i)) : NULL;
 		pcClass = (psType && psType->WithoutReference()->IsClass()) ? psType->WithoutReference()->pcClass : NULL;
 		bResult = psType && (!pcClass || mpcUnit->GetClasses()->CompleteClass(pcClass, pcTrait));
 		if (bResult)
@@ -5972,18 +5978,18 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes)
 		//A class is its own base here.  [meta.rel] Table 49
 		return pcClass && psOther->IsClass() && ((pcClass == psOther->pcClass) || mpcUnit->GetClasses()->IsDerived(psOther->pcClass, pcClass, NULL));
 	case CPP65TT_ConvertibleTo:
-		return mpcUnit->GetBinder()->IsConvertible(psOther, psType);
+		return mpcBinder->IsConvertible(psOther, psType);
 	case CPP65TT_Constructible:
 		apsArguments.Init();
 		for (i = 1; i < papsTypes->NumElements(); i++)
 		{
 			apsArguments.Add(papsTypes->GetPtr(i));
 		}
-		bResult = mpcUnit->GetBinder()->IsConstructible(psType, &apsArguments);
+		bResult = mpcBinder->IsConstructible(psType, &apsArguments);
 		apsArguments.Kill();
 		return bResult;
 	case CPP65TT_Assignable:
-		return mpcUnit->GetBinder()->IsAssignable(psType, psOther);
+		return mpcBinder->IsAssignable(psType, psOther);
 	default:
 		return false;
 	}
@@ -6078,12 +6084,12 @@ SCPP65Type* CCPP65TypeChecker::NewElementType(CCPPSyntaxNewExpression* pcNew)
 
 	//new auto(x) is of x's type: the one thing in its brackets.  [expr.new] 2
 	pcInitialiser = NULL;
-	if (mpcUnit->GetDeclarators()->IsAuto(pcNew->mpcType->mpcSpecifiers) && pcNew->mpcInitializer)
+	if (mpcDeclarators->IsAuto(pcNew->mpcType->mpcSpecifiers) && pcNew->mpcInitializer)
 	{
 		papcElements = mpcUnit->GetInstantiator()->ListElements(pcNew->mpcInitializer);
 		pcInitialiser = (papcElements->NumElements() == 1) ? papcElements->GetPtr(0) : NULL;
 	}
-	psType = pcInitialiser ? mpcUnit->GetDeclarators()->GetType(pcNew->mpcType->mpcSpecifiers, pcNew->mpcType->mpcDeclarator, pcNew->mpcType, pcInitialiser) : mpcUnit->GetDeclarators()->GetTypeIdType(pcNew->mpcType);
+	psType = pcInitialiser ? mpcDeclarators->GetType(pcNew->mpcType->mpcSpecifiers, pcNew->mpcType->mpcDeclarator, pcNew->mpcType, pcInitialiser) : mpcDeclarators->GetTypeIdType(pcNew->mpcType);
 	for (i = pcNew->macpArraySizes.NumElements(); psType && (i > 1); i--)
 	{
 		if (!mpcUnit->GetFolder()->Constant(pcNew->macpArraySizes.GetPtr(i - 1), &lliCount) || (lliCount <= 0))
@@ -6109,12 +6115,12 @@ SCPP65Type* CCPP65TypeChecker::NewTypeIdArray(CCPPSyntaxNewExpression* pcNew)
 {
 	SCPP65Type*	psType;
 
-	if ((pcNew->macpArraySizes.NumElements() > 0) || mpcUnit->GetDeclarators()->IsAuto(pcNew->mpcType->mpcSpecifiers))
+	if ((pcNew->macpArraySizes.NumElements() > 0) || mpcDeclarators->IsAuto(pcNew->mpcType->mpcSpecifiers))
 	{
 		return NULL;
 	}
 	mpcDiagnostics->BeginQuiet();
-	psType = mpcUnit->GetDeclarators()->GetTypeIdType(pcNew->mpcType);
+	psType = mpcDeclarators->GetTypeIdType(pcNew->mpcType);
 	mpcDiagnostics->EndQuiet();
 	return (psType && psType->IsArray()) ? psType : NULL;
 }
@@ -6158,7 +6164,7 @@ void CCPP65TypeChecker::NewArguments(CCPPSyntaxNewExpression* pcNew, CArraySynta
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntax* CCPP65TypeChecker::NewSize(CCPPSyntaxNewExpression* pcNew)
 {
-	return mpcUnit->GetDesugarings()->ImplicitValue(pcNew, mpcTypes->Size());
+	return mpcDesugarings->ImplicitValue(pcNew, mpcTypes->Size());
 }
 
 
@@ -6171,7 +6177,7 @@ SCPP65Type* CCPP65TypeChecker::Literal(CCPPSyntaxLiteralExpression* pcLiteral)
 {
 	CCPPToken*		pcToken;
 
-	pcToken = mpcUnit->GetTokeniser()->Get(pcLiteral->miLiteral);
+	pcToken = mpcTokeniser->Get(pcLiteral->miLiteral);
 	if (pcToken->IsUserLiteral())
 	{
 		mpcDiagnostics->Error(pcLiteral, "No literal operator takes the literal");
@@ -6279,7 +6285,7 @@ SCPP65Type* CCPP65TypeChecker::CharacterTokenType(CCPPToken* pcToken)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::IsStringLiteral(CCPPSyntax* pcExpression)
 {
-	return pcExpression && (pcExpression->GetKind() == CPPS_StringExpression) && !mpcUnit->GetDesugarings()->UserLiteralToken(pcExpression);
+	return pcExpression && (pcExpression->GetKind() == CPPS_StringExpression) && !mpcDesugarings->UserLiteralToken(pcExpression);
 }
 
 
@@ -6299,7 +6305,7 @@ bool CCPP65TypeChecker::IsNullPointerConstant(CCPPSyntax* pcExpression)
 	{
 		return false;
 	}
-	pcToken = mpcUnit->GetTokeniser()->Get(((CCPPSyntaxLiteralExpression*)pcExpression)->miLiteral);
+	pcToken = mpcTokeniser->Get(((CCPPSyntaxLiteralExpression*)pcExpression)->miLiteral);
 	if (pcToken->Is(CT_nullptr))
 	{
 		return true;
@@ -6367,14 +6373,14 @@ bool CCPP65TypeChecker::CheckDeclared(SCPP65Type* psType, CCPPSyntaxInitDeclarat
 	{
 		return false;
 	}
-	if (psType->IsClass() && !mpcUnit->GetBinder()->CopyInitialises(psType->pcClass, pcInit))
+	if (psType->IsClass() && !mpcBinder->CopyInitialises(psType->pcClass, pcInit))
 	{
 		return false;
 	}
 	psElement = psType->InnermostElement();
 	pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
 	bExtern = pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_EXTERN);
-	if (psElement->IsClass() && !bExtern && mpcUnit->GetClasses()->CompleteClass(psElement->pcClass, pcInit) && !mpcUnit->GetBinder()->ReachesDestructor(psElement->pcClass, pcInit))
+	if (psElement->IsClass() && !bExtern && mpcUnit->GetClasses()->CompleteClass(psElement->pcClass, pcInit) && !mpcBinder->ReachesDestructor(psElement->pcClass, pcInit))
 	{
 		//The object is destroyed where it ends.  [class.dtor] 11
 		return false;

@@ -359,7 +359,6 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
 	mcEnums.Init(this);
 	mcAttributes.Init(this);
 	mpcInitializerList = NULL;
-	mpcTypeInfo = NULL;
 	mcClosures.Init(this);
 	mcClassData.Init(this);
 	mcStrings.Init(this);

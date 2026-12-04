@@ -29,6 +29,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPContext;
+class CCPPTokeniser;
+class CCPPBinder;
+class CCPPDeclarators;
+class CCPPDesugarings;
 class CCPPDiagnostics;
 struct SCPPField;
 class CCPPClass;
@@ -82,6 +87,12 @@ protected:
 	CCPPUnit*			mpcUnit;
 	CCPPDiagnostics*	mpcDiagnostics;	//Where its errors go: the unit's.
 	CCPP65Types*		mpcTypes;
+	CCPPContext*		mpcContext;
+	CCPPTokeniser*		mpcTokeniser;
+	CCPPBinder*			mpcBinder;
+	CCPPDeclarators*	mpcDeclarators;
+	CCPPDesugarings*	mpcDesugarings;
+	CCPPClass*			mpcTypeInfo;	//std::type_info, once it is found (TypeInfoClass).
 	CArraySyntax		mapcNone;		//No arguments.
 	CMapCPPExpressionFacts	mcFacts;	//What is known of each expression, by its node (Facts)...
 	CMemoryStackExtended	mcFactsMemory;	//...kept here, where it doesn't move.
