@@ -72,6 +72,9 @@ static bool IsBuiltinNamed(const char* szName, int iLength, const char* szBuilti
 void CCPPBuiltins::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcTypes = pcUnit->GetTypes();
+	mpcFolder = pcUnit->GetFolder();
 }
 
 
@@ -81,6 +84,9 @@ void CCPPBuiltins::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPBuiltins::Kill(void)
 {
+	mpcFolder = NULL;
+	mpcTypes = NULL;
+	mpcTokeniser = NULL;
 	mpcUnit = NULL;
 }
 
@@ -100,7 +106,7 @@ bool CCPPBuiltins::IsIntrinsic(int64 lliName)
 	{
 		return false;
 	}
-	szName = mpcUnit->mpcTokeniser->GetIdentifier(lliName, &iLength);
+	szName = mpcTokeniser->GetIdentifier(lliName, &iLength);
 	return szName && (iLength > 2) && (szName[0] == '_') && (szName[1] == '_');
 }
 
@@ -119,7 +125,7 @@ bool CCPPBuiltins::IsBuiltin(int64 lliName)
 	{
 		return false;
 	}
-	szName = mpcUnit->mpcTokeniser->GetIdentifier(lliName, &iLength);
+	szName = mpcTokeniser->GetIdentifier(lliName, &iLength);
 	return szName && (iLength > CPP65_BUILTIN_PREFIX_LENGTH) && (memcmp(szName, CPP65_BUILTIN_PREFIX, CPP65_BUILTIN_PREFIX_LENGTH) == 0);
 }
 
@@ -161,9 +167,9 @@ SCPP65Type* CCPPBuiltins::BuiltinOperandType(const SCPPBuiltin* psBuiltin)
 {
 	switch (psBuiltin->eOperand)
 	{
-	case CPPBO_UnsignedInt:		return &mpcUnit->mcTypes.msUnsignedInt;
-	case CPPBO_UnsignedLong:		return mpcUnit->mcTypes.Long(false);
-	case CPPBO_UnsignedLongLong:	return &mpcUnit->mcTypes.msUnsignedLongLong;
+	case CPPBO_UnsignedInt:		return &mpcTypes->msUnsignedInt;
+	case CPPBO_UnsignedLong:		return mpcTypes->Long(false);
+	case CPPBO_UnsignedLongLong:	return &mpcTypes->msUnsignedLongLong;
 	default:						return NULL;
 	}
 }
@@ -178,7 +184,7 @@ char* CCPPBuiltins::BuiltinName(int64 lliName, int* piLength)
 {
 	char*	szName;
 
-	szName = mpcUnit->mpcTokeniser->GetIdentifier(lliName, piLength);
+	szName = mpcTokeniser->GetIdentifier(lliName, piLength);
 	*piLength -= CPP65_BUILTIN_PREFIX_LENGTH;
 	return szName + CPP65_BUILTIN_PREFIX_LENGTH;
 }
@@ -195,11 +201,11 @@ bool CCPPBuiltins::IsInlineMemcpy(int64 lliName, CArraySyntax* papcArguments)
 {
 	int64	lliBytes;
 
-	if (((lliName != mpcUnit->mpcTokeniser->mlliMemcpy) && (lliName != mpcUnit->mpcTokeniser->mlliBuiltinMemcpy)) || (papcArguments->NumElements() != 3))
+	if (((lliName != mpcTokeniser->mlliMemcpy) && (lliName != mpcTokeniser->mlliBuiltinMemcpy)) || (papcArguments->NumElements() != 3))
 	{
 		return false;
 	}
-	return mpcUnit->mcFolder.Constant(papcArguments->GetPtr(2), &lliBytes) && (lliBytes > 0) && (lliBytes <= (mpcUnit->mpcOptions->PrefersSize() ? CPP65_INLINE_MEMCPY_SIZE : CPP65_INLINE_MEMCPY));
+	return mpcFolder->Constant(papcArguments->GetPtr(2), &lliBytes) && (lliBytes > 0) && (lliBytes <= (mpcUnit->GetOptions()->PrefersSize() ? CPP65_INLINE_MEMCPY_SIZE : CPP65_INLINE_MEMCPY));
 }
 
 

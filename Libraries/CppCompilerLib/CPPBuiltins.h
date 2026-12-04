@@ -25,6 +25,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPTokeniser;
+class CCPP65Types;
+class CCPPConstantFolder;
 struct SCPP65Type;
 
 
@@ -67,11 +70,15 @@ struct SCPPBuiltin
 
 //The compiler's builtins (CCPPUnit::GetBuiltins): GCC's __builtin_ functions it does (gasCPP65Builtins), the floating
 //point constants math.h makes of them (FloatBuiltinValue), memcpy copied in place, and the host compiler's
-//intrinsics that no header declares.
+//intrinsics that no header declares.  It is given the unit's pieces it works with (Init), and asks the unit only for
+//the options, which are set after it is made (CCPPUnit::SetOptions).
 class CCPPBuiltins
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPTokeniser*			mpcTokeniser;
+	CCPP65Types*			mpcTypes;
+	CCPPConstantFolder*		mpcFolder;
 
 public:
 	void					Init(CCPPUnit* pcUnit);

@@ -143,7 +143,6 @@ friend class CCPPClassData;
 friend class CCPPStrings;
 friend class CCPPCheck;
 friend class CCPPWarnings;
-friend class CCPPBuiltins;
 friend class CCPPExceptions;
 friend class CCPPDesugarings;
 friend class CCPPInstantiator;
