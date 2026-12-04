@@ -513,8 +513,28 @@ B. Gaps that are known.  Each was probed against g++; none is common.
           underneath is worked out with no bindings: an int (2 bytes on the W65C816; 4 by luck on the 65C64).
         - refused though valid: int f(S<char>::K); and int f(S<long>::K); are "defined twice"; S<long>::E e =
           S<long>::E::A; is "a template parameter used outside an instantiation".
-      The fix keeps an instance's enum type by the symbol and the instance (its class's bindings), as nested classes
-      are kept.  Plan it with the user before building it.
+      Probed further 2026-12-04: an enum local to a function template is the same (template<class T> int Size() {
+      enum E : T { A }; return sizeof(E); } gives 1 for Size<long>() after Size<char>()), and so is one in a member
+      class of a class template; overloading picks the wrong function (Which(S<long>::M) calls Which(S<char>::K)),
+      as SCPP65Type::Equals, the mangler and the type writer know an enum by its symbol alone.
+      Planned with the user 2026-12-04 (a plan, not a go-ahead to build; the user chose both kinds of enum):
+        a. An enum's type is kept by its symbol and the bindings of the instance it belongs to: a class template's
+           instance (or a member class of one) for a member, a function template's for a local enum; NULL bindings
+           for an enum in no template, as now.  SCPP65Type keeps them, and Equals compares them.
+        b. CCPPEnums::EnumType finds those bindings among the ones in use, as CCPPClasses::GetUnnamedClass does, and
+           works out the type underneath with them.
+        c. Named from outside (S<long>::E, and the enumerator S<long>::A), the member is found through the instance
+           (CCPPNames::QualifiedMember) and its bindings entered, as a member typedef's are.
+        d. The mangler and the type writer name an instance's enum through its class (S<long>::E), as a member
+           class is named, so the instances' functions link apart.
+        e. Every other reader of SCPP65Type::pcEnum is gone through (argument-dependent lookup, the debug writer,
+           CCPPUnit, CCPPNames): about ten.
+        f. Cases, g++ checked: the probes above (sizes, a call, overloads, the two valid ones refused now, the
+           local enum, the member class's) and a refusal beside them, S<char>::K given S<long>::M.  Then the usual
+           checks.  About a day; the risk is code that relies on enums being equal by symbol (e).
+  11. Found 2026-12-04 with 10, not started: a local class of a function template that uses its parameters is
+      refused (template<class T> int Size() { struct L { T t; }; return sizeof(L); }: "A template parameter used
+      outside an instantiation"), as g++ accepts it.  A typedef there is right.
 
 C. Checks that are owed.
    1. A Microsoft build of CppCompilerLib and TestCppCompilerLib.  Everything since 2026-11-19 was built with g++
