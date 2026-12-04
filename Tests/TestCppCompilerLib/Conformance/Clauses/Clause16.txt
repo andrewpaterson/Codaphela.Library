@@ -298,6 +298,15 @@ int main() { return 0; }
 ### CppMacroDuplicateParameterRefused | REFUSED | 16.3 [cpp.replace] p6: a macro's parameters have different names
 #define F(a, a) a
 int main() { return 0; }
+### CppMacroNoNameRefused | REFUSED | 16.3 [cpp.replace] p1, p9: #define names a macro
+#define
+int main() { return 0; }
+### CppUndefNoNameRefused | REFUSED | 16.3.5 [cpp.scope] p2: #undef names a macro
+#undef
+int main() { return 0; }
+### CppUndefNumberRefused | REFUSED | 16.3.5 [cpp.scope] p2: what #undef names is an identifier
+#undef 5
+int main() { return 0; }
 ### CppStringize | 63 | 16.3.2 [cpp.stringize]: # makes its argument a string, spaces between tokens as one, \ and " of strings and characters escaped
 #define STR(x) #x
 #define XSTR(x) STR(x)

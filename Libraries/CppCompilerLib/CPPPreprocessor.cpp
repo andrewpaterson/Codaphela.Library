@@ -1022,6 +1022,11 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPrepro
 
 	cCursor.Init(pacTokens);
 	MarkPositionForError(&cCursor, &sPos);
+	if (!cCursor.Peek() && pcDirective)
+	{
+		//#define with nothing after it: the error is at the directive.
+		MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
+	}
 
 	bResult = cCursor.GetIdentifier(&cIdentifier);
 	if (bResult)
@@ -1094,7 +1099,8 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPrepro
 	}
 	else
 	{
-		return Error(&sPos, "Expected identifier");
+		//[cpp.replace] 1
+		return Error(&sPos, "Expected the macro's name after #define.");
 	}
 }
 
@@ -1250,16 +1256,24 @@ bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CArrayPreproc
 {
 	CPreprocessedTokenCursor	cCursor;
 	CExternalString				cIdentifier;
+	SPreprocessorPosition		sPos;
 
 	cCursor.Init(pacTokens);
-	if (cCursor.GetIdentifier(&cIdentifier))
+	MarkPositionForError(&cCursor, &sPos);
+	if (!cCursor.GetIdentifier(&cIdentifier))
 	{
-		mcDefines.Remove(&cIdentifier);
-		if (masRecorders.NumElements() > 0)
+		//#undef names a macro.  [cpp.scope] 2
+		if (!cCursor.Peek())
 		{
-			NoteDefined(cIdentifier.msz, cIdentifier.miLen);
-			NoteEvent(PPHE_Undef, mcSources.GetCurrentFile(), pcDirective);
+			MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
 		}
+		return Error(&sPos, "Expected the macro's name after #undef.");
+	}
+	mcDefines.Remove(&cIdentifier);
+	if (masRecorders.NumElements() > 0)
+	{
+		NoteDefined(cIdentifier.msz, cIdentifier.miLen);
+		NoteEvent(PPHE_Undef, mcSources.GetCurrentFile(), pcDirective);
 	}
 	return true;
 }

@@ -18649,6 +18649,24 @@ static const SConformanceCase gasConformanceClause16[] =
 		"#define F(a, a) a\n"
 		"int main() { return 0; }\n"
 	},
+	//16.3 [cpp.replace] p1, p9: #define names a macro
+	{
+		"CppMacroNoNameRefused", CONFORMANCE_REFUSED,
+		"#define\n"
+		"int main() { return 0; }\n"
+	},
+	//16.3.5 [cpp.scope] p2: #undef names a macro
+	{
+		"CppUndefNoNameRefused", CONFORMANCE_REFUSED,
+		"#undef\n"
+		"int main() { return 0; }\n"
+	},
+	//16.3.5 [cpp.scope] p2: what #undef names is an identifier
+	{
+		"CppUndefNumberRefused", CONFORMANCE_REFUSED,
+		"#undef 5\n"
+		"int main() { return 0; }\n"
+	},
 	//16.3.2 [cpp.stringize]: # makes its argument a string, spaces between tokens as one, \ and " of strings and characters escaped
 	{
 		"CppStringize", 63,

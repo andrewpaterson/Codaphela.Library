@@ -1773,6 +1773,24 @@ void TestPreprocessorErrors(void)
 	AssertString("Errors.cpp (1, 4): Cannot evaluate \"10_km\".  User-defined literal in a preprocessor expression at column 6.\n", szErrors.Text());
 	szErrors.Kill();
 
+	//#define and #undef name a macro: with nothing after them the error is at the directive.
+	szErrors.Init();
+	PreprocessErrors("#define\n", &szErrors);
+	AssertString("Errors.cpp (1, 8): Expected the macro's name after #define.\n", szErrors.Text());
+	szErrors.Kill();
+	szErrors.Init();
+	PreprocessErrors("#undef\n", &szErrors);
+	AssertString("Errors.cpp (1, 7): Expected the macro's name after #undef.\n", szErrors.Text());
+	szErrors.Kill();
+	szErrors.Init();
+	PreprocessErrors("#undef 5\n", &szErrors);
+	AssertString("Errors.cpp (1, 8): Expected the macro's name after #undef.\n", szErrors.Text());
+	szErrors.Kill();
+	szErrors.Init();
+	AssertTrue(PreprocessErrors("#define X 1\n#undef X\n#undef Y\n", &szErrors));
+	AssertString("", szErrors.Text());
+	szErrors.Kill();
+
 	//A function-like macro's parameters are identifiers separated by commas, "..." last.
 	szErrors.Init();
 	AssertTrue(PreprocessErrors("#define F(a, b, ...) a\n#define G() 1\n#define H(a...) a\n", &szErrors));
