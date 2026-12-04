@@ -1145,7 +1145,7 @@ void CDebugServer::StepRange(size uiMaxSteps)
 			}
 		}
 
-		uiKind = mbOver ? NextInstructionKind() : DI_Other;
+		uiKind = mbOver ? NextInstructionKind() : (uint8)DI_Other;
 		if (!TargetStep())
 		{
 			Stop(StopReason(DS_Stopped));
