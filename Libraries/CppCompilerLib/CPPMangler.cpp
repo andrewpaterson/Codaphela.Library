@@ -663,8 +663,23 @@ void CCPPMangler::AppendType(CChars* psz, SCPP65Type* psType)
 	case CPP65TK_Integer:
 		if (psType->pcEnum)
 		{
+			//An instance's enum is its own, named for its class or function (S<long>::E, an enum local to f<long>), so
+			//instances' functions and template arguments differ.  [temp.inst] 1
 			szClass.Init();
-			AppendScopeNames(&szClass, psType->pcEnum->mpcScope);
+			if (psType->pcEnumClass)
+			{
+				AppendClassName(&szClass, psType->pcEnumClass);
+				szClass.Append("__");
+			}
+			else if (psType->pcEnumFunction && psType->pcEnumBindings)
+			{
+				AppendFunctionLabel(&szClass, psType->pcEnumFunction, false);
+				szClass.Append("__");
+			}
+			else
+			{
+				AppendScopeNames(&szClass, psType->pcEnum->mpcScope);
+			}
 			szIdentifier = mpcTokeniser->GetIdentifier(psType->pcEnum->mlliName, &iLength);
 			szClass.Append(szIdentifier, iLength);
 			psz->Append('N');

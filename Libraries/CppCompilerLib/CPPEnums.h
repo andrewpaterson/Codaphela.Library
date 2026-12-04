@@ -28,6 +28,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCPPUnit;
 class CCPPDiagnostics;
 class CCPP65Types;
+class CCPPClass;
+class CCPPTemplateArguments;
 struct SCPP65Type;
 
 
@@ -55,7 +57,9 @@ public:
 	void					ForgetEnumeratorBodyTypes(CCPPSyntaxEnumSpecifier* pcSpecifier);
 	bool					EnumeratorValue(CCPPSymbol* pcSymbol, int64* plliValue);
 	SCPP65Type*				EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier);
-	SCPP65Type*				EnumeratorType(CCPPSymbol* pcSymbol);
+	CCPPTemplateArguments*	InstanceOf(CCPPSymbol* pcEnum, CCPPClass** ppcClass);
+	SCPP65Type*				MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier, CCPPTemplateArguments* pcBindings);
+	SCPP65Type*				EnumeratorType(CCPPSymbol* pcSymbol, CCPPClass* pcClass = NULL);
 };
 
 

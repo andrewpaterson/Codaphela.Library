@@ -72,6 +72,8 @@ const char*	IntegerKindName(ECPP65IntegerKind eInteger);
 
 class CCPPClass;
 class CCPPSymbol;
+class CCPPFunction;
+class CCPPTemplateArguments;
 
 
 //The type of a value the compiler works with.  Integers are 1, 2, 4 or 8 bytes (int is 4 bytes on the 65C64 and 2
@@ -95,6 +97,10 @@ struct SCPP65Type
 	bool			bLongDouble;	//long double: a double, but a type of its own.
 	bool			bRvalue;		//A reference: T&&, which binds to what has no name or is about to go; else T&.
 	CCPPSymbol*		pcEnum;			//An enum: an integer (int unless its values need more), but a type of its own.
+	CCPPTemplateArguments*	pcEnumBindings;	//...in a template, the instance's bindings: each instance's enum is its own.
+	CCPPClass*		pcEnumClass;	//...a member of a class template's instance (or of a member class of one): that class.
+	CCPPFunction*	pcEnumFunction;	//...an enum local to a function: the function (its instance, in a template).
+	SCPP65Type*		psNextEnum;		//The next instance's type of the same enum (CCPP65Types::FindEnum).
 	bool			bScopedEnum;	//...an enum class: no value of it becomes another type, or another type's it, without a cast.
 	bool			bNonNegativeEnum;	//...an enum with no fixed type and no negative value: a bit-field of it is unsigned.  [class.bit] 4
 	bool			bConst;			//const T: a copy of psUnqualified that can't be written through.
@@ -176,7 +182,7 @@ protected:
 	CHashMapLongTemplate<SCPP65TypeChain>	mcByBase;		//The types made of a kind and base (Add, MemberPointer).
 	CHashSetTemplate<SCPP65Type*, SHashOfFunction>	mcFunctions;	//The function types (Function), each made once.
 	CHashMapLongTemplate<SCPP65Type*>		mcClasses;		//A class's type, by its CCPPClass.
-	CHashMapLongTemplate<SCPP65Type*>		mcEnums;		//An enum's type, by its symbol.
+	CHashMapLongTemplate<SCPP65Type*>		mcEnums;		//An enum's types, by its symbol: one for each instance (psNextEnum).
 	CHashMapLongTemplate<SCPP65Type*>		mcQualified;	//A type's const and volatile copies, by the unqualified type and the qualifiers (QualifiedKey).
 	int										miPointerBytes;	//The target's pointers, references and pointers to members.
 
@@ -215,8 +221,8 @@ public:
 	SCPP65Type*			Function(SCPP65Type* psReturn, CArrayTemplatePtr<SCPP65Type>* papsParameters, bool bVariadic, bool bConstFunction = false, bool bVolatileFunction = false);
 	SCPP65Type*			Reference(SCPP65Type* psBase, bool bRvalue = false);
 	SCPP65Type*			MemberPointer(CCPPClass* pcClass, SCPP65Type* psMember);
-	SCPP65Type*			Enum(CCPPSymbol* pcEnum, SCPP65Type* psUnderlying, bool bScoped);
-	SCPP65Type*			FindEnum(CCPPSymbol* pcEnum);
+	SCPP65Type*			Enum(CCPPSymbol* pcEnum, CCPPTemplateArguments* pcBindings, SCPP65Type* psUnderlying, bool bScoped);
+	SCPP65Type*			FindEnum(CCPPSymbol* pcEnum, CCPPTemplateArguments* pcBindings);
 	SCPP65Type*			Float(int iBytes);
 	SCPP65Type*			LongDouble(void);
 	SCPP65Type*			Class(CCPPClass* pcClass);

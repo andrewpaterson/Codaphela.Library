@@ -354,7 +354,16 @@ bool CCPPTypeWriter::Named(SCPP65Type* psType, CChars* pszDest)
 	case CPP65TK_Integer:
 		if (psType->pcEnum)
 		{
-			bResult = ScopeName(psType->pcEnum->mpcScope, pszDest);
+			if (psType->pcEnumClass)
+			{
+				//An instance's enum, through its class: S<long>::E.
+				bResult = ClassName(psType->pcEnumClass, pszDest);
+				pszDest->Append("::");
+			}
+			else
+			{
+				bResult = ScopeName(psType->pcEnum->mpcScope, pszDest);
+			}
 			if (psType->pcEnum->mlliName < 0)
 			{
 				return Unnamed("(unnamed enum)", pszDest) && bResult;

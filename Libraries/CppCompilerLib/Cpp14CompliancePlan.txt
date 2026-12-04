@@ -504,8 +504,8 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       are multiples of 4, and a double or long long local was at one while alignof said 8.  CCPPTarget65C64::
       GetObjectAlignmentLimit answers the frame's alignment, so alignof says 4 of them (and of a class that holds
       one); no class layout changed.  BasicAlignmentLocals has 8 byte locals now.
-  10. Found 2026-12-04 (fixing E's opaque enum), not started: a class template's member enum is one type for every
-      instance.  CCPPEnums::EnumType keeps an enum's type by its symbol (CCPP65Types::FindEnum), and an instance's
+  10. Done 2026-12-04 (the user: "Build B10, commit as you go"), found fixing E's opaque enum: a class template's
+      member enum was one type for every instance.  CCPPEnums::EnumType keeps an enum's type by its symbol (CCPP65Types::FindEnum), and an instance's
       members are the template's symbols worked out with the instance's bindings, so the first instance to make it
       decides it for all.  Enumerator values that depend on T are right (enum { N = sizeof(T) }); what goes wrong:
         - wrong code: template<class T> struct S { enum class E : T { A }; E e; }; with S<char> made first, S<long>'s e
@@ -532,6 +532,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
         f. Cases, g++ checked: the probes above (sizes, a call, overloads, the two valid ones refused now, the
            local enum, the member class's) and a refusal beside them, S<char>::K given S<long>::M.  Then the usual
            checks.  About a day; the risk is code that relies on enums being equal by symbol (e).
+      Built as planned: CCPPEnums::InstanceOf finds the instance (a local enum's is its function's, OuterFunction,
+      not the innermost bindings in use, which are another template's while deducing Id(A)), CCPPDeclarators::
+      NamedEnumType and CCPPNames::EnumQualifiedEnumerator (S<long>::E::A) and DecltypeEnumerator name it through the
+      instance, and the mangler names it for its class, or for its function in a template.  The mangled name is
+      also how an instance is found by its arguments, so Id(S<char>::M) and Id(S<long>::M) had been one instance.
+      Of (e) only decltype(e)::A needed its instance; argument-dependent lookup takes an enum's namespace alone, as
+      before ([basic.lookup.argdep] 2's associated class of a member enum isn't added, for any class).  A generic
+      lambda's local enum is its enclosing function's, not each lambda instance's.  Cases TempMemberEnum* (9) and
+      TempLocalEnum* (2) in Clause14c.txt, and TestCPP65GeneratorTypesFoundAgain's instances.
   11. Found 2026-12-04 with 10, not started: a local class of a function template that uses its parameters is
       refused (template<class T> int Size() { struct L { T t; }; return sizeof(L); }: "A template parameter used
       outside an instantiation"), as g++ accepts it.  A typedef there is right.

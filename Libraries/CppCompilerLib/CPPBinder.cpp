@@ -2642,17 +2642,24 @@ bool CCPPBinder::BindMemberOf(CCPPSyntaxMemberExpression* pcMember, CCPPBoundNam
 //////////////////////////////////////////////////////////////////////////
 //
 // The enumerator that object.name or pointer->name names, a member of the
-// object's class (s.E is S::E, once s is worked out), or NULL.
-// [expr.ref] 4
+// object's class (s.E is S::E, once s is worked out), or NULL; in ppcClass
+// the class that declares it (an instance's enum is its own).  [expr.ref] 4
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSymbol* CCPPBinder::MemberEnumerator(CCPPSyntaxMemberExpression* pcMember)
+CCPPSymbol* CCPPBinder::MemberEnumerator(CCPPSyntaxMemberExpression* pcMember, CCPPClass** ppcClass)
 {
 	CCPPClass*	pcClass;
 	CCPPClass*	pcDeclaring;
+	CCPPSymbol*	pcEnumerator;
 
 	pcClass = MemberObjectClass(pcMember);
-	return (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcMember)) ? pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcMember->mpcName->GetLast()), CPPSK_Enumerator, &pcDeclaring) : NULL;
+	pcDeclaring = NULL;
+	pcEnumerator = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcMember)) ? pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcMember->mpcName->GetLast()), CPPSK_Enumerator, &pcDeclaring) : NULL;
+	if (ppcClass)
+	{
+		*ppcClass = pcEnumerator ? pcDeclaring : NULL;
+	}
+	return pcEnumerator;
 }
 
 

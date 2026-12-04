@@ -624,12 +624,13 @@ void CCPP65TypeChecker::VisitCallExpression(CCPPSyntaxCallExpression* pcNode)
 void CCPP65TypeChecker::VisitMemberExpression(CCPPSyntaxMemberExpression* pcNode)
 {
 	CCPPSymbol*	pcEnumerator;
+	CCPPClass*	pcClass;
 
 	//object.Enumerator is the enumerator, the object worked out first; anything else is a field or a static member.
-	pcEnumerator = mpcUnit->GetBinder()->MemberEnumerator(pcNode);
+	pcEnumerator = mpcUnit->GetBinder()->MemberEnumerator(pcNode, &pcClass);
 	if (pcEnumerator)
 	{
-		mpsResult = Value(pcNode->mpcObject) ? mpcUnit->GetEnums()->EnumeratorType(pcEnumerator) : NULL;
+		mpsResult = Value(pcNode->mpcObject) ? mpcUnit->GetEnums()->EnumeratorType(pcEnumerator, pcClass) : NULL;
 		return;
 	}
 	mpsResult = Load(Place(pcNode), pcNode);
@@ -919,6 +920,7 @@ SCPP65Type* CCPP65TypeChecker::ConstantValue(CCPPSyntax* pcExpression)
 {
 	SCPP65Type*		psType;
 	CCPPSymbol*		pcSymbol;
+	CCPPSymbol*		pcQualified;
 	CCPPClass*		pcClass;
 	int64			lliValue;
 	double			dValue;
@@ -927,12 +929,15 @@ SCPP65Type* CCPP65TypeChecker::ConstantValue(CCPPSyntax* pcExpression)
 	pcExpression = CPPSkipParentheses(pcExpression);
 	if (pcExpression->GetKind() == CPPS_IdExpression)
 	{
+		//S<long>::A is S<long>'s enum's: the class a qualifier finds it in is asked for where it may be an instance's.
 		pcSymbol = ((CCPPSyntaxIdExpression*)pcExpression)->mpcName->mpcSymbol;
-		if (!pcSymbol)
+		pcClass = NULL;
+		if (!pcSymbol || ((pcSymbol->meKind == CPPSK_Enumerator) && !CCPPEnums::IsOutsideTemplates(pcSymbol->mpcDeclaration)))
 		{
-			pcSymbol = mpcUnit->GetNames()->QualifiedEnumerator(((CCPPSyntaxIdExpression*)pcExpression)->mpcName, pcExpression, &pcClass);
+			pcQualified = mpcUnit->GetNames()->QualifiedEnumerator(((CCPPSyntaxIdExpression*)pcExpression)->mpcName, pcExpression, &pcClass);
+			pcSymbol = pcQualified ? pcQualified : pcSymbol;
 		}
-		psType = mpcUnit->GetEnums()->EnumeratorType(pcSymbol);
+		psType = mpcUnit->GetEnums()->EnumeratorType(pcSymbol, pcClass);
 	}
 	else
 	{

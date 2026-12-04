@@ -437,3 +437,93 @@ template<> struct Sum<> { enum { value = 0 }; };
 template<class P, class... Ps> struct Sum<P, Ps...> { enum { value = P::value + Sum<Ps...>::value }; };
 template<class... Ts> struct Outer { enum { value = Sum<Pair<Ts, Count<Ts...>>...>::value }; };
 int main() { return Outer<char, short>::value; }
+### TempMemberEnumEachInstance | 7 | 14.7.1 [temp.inst] p1, 7.2 [dcl.enum] p5: a class template's member enum is each instance's own, with the type underneath the instance's arguments give it
+template<class T> struct S { enum class E : T { A }; E e; };
+int main()
+{
+	S<char> c;
+	S<long> l;
+	int r = 0;
+	if (sizeof(c.e) == 1) r += 1;
+	if (sizeof(l.e) == sizeof(long)) r += 2;
+	if (sizeof(S<long>) == sizeof(long)) r += 4;
+	return r;
+}
+### TempMemberEnumThroughInstance | 31 | 14.7.1 [temp.inst] p1, 5.1.1 [expr.prim.general] p8: an instance's member enum and its enumerators named through the instance, with nothing of the instance made before
+template<class T> struct S { enum class E : T { A }; enum U : T { B = 1 }; };
+int main()
+{
+	S<long>::E e = S<long>::E::A;
+	int r = 0;
+	if (sizeof(S<long>::E) == sizeof(long)) r += 1;
+	if (sizeof(e) == sizeof(long)) r += 2;
+	if (sizeof(S<char>::B) == 1) r += 4;
+	if (sizeof(S<long>::B) == sizeof(long)) r += 8;
+	if (S<long>::B == 1) r += 16;
+	return r;
+}
+### TempMemberEnumMemberClass | 3 | 14.5.1.2 [temp.mem.class], 14.7.1 [temp.inst] p1: an enum of a class template's member class is each instance's own
+template<class T> struct S { struct N { enum E : T { A }; }; };
+int main()
+{
+	int r = 0;
+	if (sizeof(S<char>::N::E) == 1) r += 1;
+	if (sizeof(S<long>::N::E) == sizeof(long)) r += 2;
+	return r;
+}
+### TempMemberEnumOverloads | 9 | 14.7.1 [temp.inst] p1, 13.1 [over.load]: two instances' member enums are different types, so functions taking each overload
+template<class T> struct S { enum K { M = 1 }; };
+int F(S<char>::K) { return 1; }
+int F(S<long>::K) { return 2; }
+int main() { return F(S<char>::M) + F(S<long>::M) * 4; }
+### TempMemberEnumOtherInstanceOverload | 6 | 14.7.1 [temp.inst] p1, 13.3.3 [over.match.best]: a function taking one instance's member enum isn't called with another's
+template<class T> struct S { enum K { M = 1 }; };
+template<class T> int Which(T) { return 1; }
+int Which(S<char>::K) { return 2; }
+int main() { return Which(S<char>::M) + Which(S<long>::M) * 4; }
+### TempMemberEnumOtherInstanceRefused | REFUSED | 14.7.1 [temp.inst] p1, 4 [conv] p3: one instance's member enum isn't another's
+template<class T> struct S { enum K { M = 1 }; };
+int main() { S<char>::K k = S<long>::M; return k; }
+### TempMemberEnumInFunctions | 15 | 14.7.1 [temp.inst] p1: an instance's member enum in its static member functions, its objects' enumerators and the values that depend on the instance's arguments
+template<class T> struct S { enum E : T { A = sizeof(T) }; E e; static E Get() { return A; } static T Value() { return (T)A; } };
+int main()
+{
+	S<char> c;
+	S<long> l;
+	int r = 0;
+	if ((sizeof(S<char>::Get()) == 1) && (sizeof(S<long>::Get()) == sizeof(long))) r += 1;
+	if ((c.A == 1) && (l.A == sizeof(long))) r += 2;
+	if (sizeof(l.A) == sizeof(long)) r += 4;
+	if (S<long>::Value() == sizeof(long)) r += 8;
+	return r;
+}
+### TempMemberEnumDecltype | 3 | 14.7.1 [temp.inst] p1, 7.1.6.2 [dcl.type.simple] p4: decltype of an instance's member enum object names that instance's enumerators
+template<class T> struct S { enum class E : T { A = 1 }; E e; };
+int main()
+{
+	S<long> l;
+	S<char> c;
+	auto a = decltype(l.e)::A;
+	auto b = decltype(c.e)::A;
+	int r = 0;
+	if (sizeof(a) == sizeof(long)) r += 1;
+	if (sizeof(b) == 1) r += 2;
+	return r;
+}
+### TempMemberEnumTemplateArgument | 35 | 14.7.1 [temp.inst] p1, 14.4 [temp.type]: two instances' member enums are two template arguments
+template<class E> int Id(E e) { return (int)e + ((sizeof(E) == sizeof(long)) ? 16 : 0); }
+template<class T> struct S { enum K : T { M = 1 }; };
+int main() { return Id(S<char>::M) + Id(S<long>::M) * 2; }
+### TempLocalEnumEachInstance | 3 | 14.7.1 [temp.inst] p1, 9.8 [class.local]: an enum local to a function template is each instance's own
+template<class T> int Size() { enum E : T { A }; return sizeof(E); }
+int main()
+{
+	int r = 0;
+	if (Size<char>() == 1) r += 1;
+	if (Size<long>() == sizeof(long)) r += 2;
+	return r;
+}
+### TempLocalEnumTemplateArgument | 70 | 14.7.1 [temp.inst] p1, 14.4 [temp.type]: two instances' local enums are two template arguments
+template<class E> int Id(E e) { return (int)e + ((sizeof(E) == sizeof(long)) ? 16 : 0); }
+template<class T> int Local() { enum L : T { A = 1 }; L x = A; return Id(A) + Id(x); }
+int main() { return Local<char>() + Local<long>() * 2; }

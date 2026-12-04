@@ -54,6 +54,7 @@ public:
 	CCPPClass*		GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		NameQualifierClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		QualifiersClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
+	CCPPClass*		ComponentsClass(CCPPSyntaxName* pcName, size uiComponents, CCPPSyntax* pcNode);
 	CCPPClass*		QualifiedClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode);
 	CCPPClass*		GetComponentClass(CCPPSyntaxNameComponent* pcComponent, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPClass* pcContext = NULL);
 	CCPPScope*		ComponentLookup(CCPPSyntaxNameComponent* pcComponent);
@@ -63,6 +64,7 @@ public:
 
 	CCPPSymbol*		QualifiedMember(CCPPSyntaxName* pcName, ECPPSymbolKind eKind, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	CCPPSymbol*		QualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
+	CCPPSymbol*		EnumQualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass);
 	bool			IsAmbiguousName(CCPPSyntaxName* pcName);
 	bool			HasMember(CCPPClass* pcClass, int64 lliName);
 	bool			HasOperator(CCPPClass* pcClass, int64 lliName, size uiArguments);
@@ -72,7 +74,7 @@ public:
 protected:
 	CCPPClass*		MemberClass(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode);
 	CCPPClass*		FindBaseInstance(CCPPClass* pcClass, CCPPTemplate* pcTemplate);
-	CCPPSymbol*		DecltypeEnumerator(CCPPSyntaxName* pcName);
+	CCPPSymbol*		DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass = NULL);
 	void			FindInBases(CCPPClass* pcClass, int64 lliName, CArrayCPPClasses* papcFound);
 };
 

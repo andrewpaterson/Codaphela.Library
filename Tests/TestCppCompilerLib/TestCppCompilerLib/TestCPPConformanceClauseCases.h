@@ -18241,6 +18241,129 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class... Ts> struct Outer { enum { value = Sum<Pair<Ts, Count<Ts...>>...>::value }; };\n"
 		"int main() { return Outer<char, short>::value; }\n"
 	},
+	//14.7.1 [temp.inst] p1, 7.2 [dcl.enum] p5: a class template's member enum is each instance's own, with the type underneath the instance's arguments give it
+	{
+		"TempMemberEnumEachInstance", 7,
+		"template<class T> struct S { enum class E : T { A }; E e; };\n"
+		"int main()\n"
+		"{\n"
+		"	S<char> c;\n"
+		"	S<long> l;\n"
+		"	int r = 0;\n"
+		"	if (sizeof(c.e) == 1) r += 1;\n"
+		"	if (sizeof(l.e) == sizeof(long)) r += 2;\n"
+		"	if (sizeof(S<long>) == sizeof(long)) r += 4;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 5.1.1 [expr.prim.general] p8: an instance's member enum and its enumerators named through the instance, with nothing of the instance made before
+	{
+		"TempMemberEnumThroughInstance", 31,
+		"template<class T> struct S { enum class E : T { A }; enum U : T { B = 1 }; };\n"
+		"int main()\n"
+		"{\n"
+		"	S<long>::E e = S<long>::E::A;\n"
+		"	int r = 0;\n"
+		"	if (sizeof(S<long>::E) == sizeof(long)) r += 1;\n"
+		"	if (sizeof(e) == sizeof(long)) r += 2;\n"
+		"	if (sizeof(S<char>::B) == 1) r += 4;\n"
+		"	if (sizeof(S<long>::B) == sizeof(long)) r += 8;\n"
+		"	if (S<long>::B == 1) r += 16;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.5.1.2 [temp.mem.class], 14.7.1 [temp.inst] p1: an enum of a class template's member class is each instance's own
+	{
+		"TempMemberEnumMemberClass", 3,
+		"template<class T> struct S { struct N { enum E : T { A }; }; };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (sizeof(S<char>::N::E) == 1) r += 1;\n"
+		"	if (sizeof(S<long>::N::E) == sizeof(long)) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 13.1 [over.load]: two instances' member enums are different types, so functions taking each overload
+	{
+		"TempMemberEnumOverloads", 9,
+		"template<class T> struct S { enum K { M = 1 }; };\n"
+		"int F(S<char>::K) { return 1; }\n"
+		"int F(S<long>::K) { return 2; }\n"
+		"int main() { return F(S<char>::M) + F(S<long>::M) * 4; }\n"
+	},
+	//14.7.1 [temp.inst] p1, 13.3.3 [over.match.best]: a function taking one instance's member enum isn't called with another's
+	{
+		"TempMemberEnumOtherInstanceOverload", 6,
+		"template<class T> struct S { enum K { M = 1 }; };\n"
+		"template<class T> int Which(T) { return 1; }\n"
+		"int Which(S<char>::K) { return 2; }\n"
+		"int main() { return Which(S<char>::M) + Which(S<long>::M) * 4; }\n"
+	},
+	//14.7.1 [temp.inst] p1, 4 [conv] p3: one instance's member enum isn't another's
+	{
+		"TempMemberEnumOtherInstanceRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct S { enum K { M = 1 }; };\n"
+		"int main() { S<char>::K k = S<long>::M; return k; }\n"
+	},
+	//14.7.1 [temp.inst] p1: an instance's member enum in its static member functions, its objects' enumerators and the values that depend on the instance's arguments
+	{
+		"TempMemberEnumInFunctions", 15,
+		"template<class T> struct S { enum E : T { A = sizeof(T) }; E e; static E Get() { return A; } static T Value() { return (T)A; } };\n"
+		"int main()\n"
+		"{\n"
+		"	S<char> c;\n"
+		"	S<long> l;\n"
+		"	int r = 0;\n"
+		"	if ((sizeof(S<char>::Get()) == 1) && (sizeof(S<long>::Get()) == sizeof(long))) r += 1;\n"
+		"	if ((c.A == 1) && (l.A == sizeof(long))) r += 2;\n"
+		"	if (sizeof(l.A) == sizeof(long)) r += 4;\n"
+		"	if (S<long>::Value() == sizeof(long)) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 7.1.6.2 [dcl.type.simple] p4: decltype of an instance's member enum object names that instance's enumerators
+	{
+		"TempMemberEnumDecltype", 3,
+		"template<class T> struct S { enum class E : T { A = 1 }; E e; };\n"
+		"int main()\n"
+		"{\n"
+		"	S<long> l;\n"
+		"	S<char> c;\n"
+		"	auto a = decltype(l.e)::A;\n"
+		"	auto b = decltype(c.e)::A;\n"
+		"	int r = 0;\n"
+		"	if (sizeof(a) == sizeof(long)) r += 1;\n"
+		"	if (sizeof(b) == 1) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 14.4 [temp.type]: two instances' member enums are two template arguments
+	{
+		"TempMemberEnumTemplateArgument", 35,
+		"template<class E> int Id(E e) { return (int)e + ((sizeof(E) == sizeof(long)) ? 16 : 0); }\n"
+		"template<class T> struct S { enum K : T { M = 1 }; };\n"
+		"int main() { return Id(S<char>::M) + Id(S<long>::M) * 2; }\n"
+	},
+	//14.7.1 [temp.inst] p1, 9.8 [class.local]: an enum local to a function template is each instance's own
+	{
+		"TempLocalEnumEachInstance", 3,
+		"template<class T> int Size() { enum E : T { A }; return sizeof(E); }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (Size<char>() == 1) r += 1;\n"
+		"	if (Size<long>() == sizeof(long)) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 14.4 [temp.type]: two instances' local enums are two template arguments
+	{
+		"TempLocalEnumTemplateArgument", 70,
+		"template<class E> int Id(E e) { return (int)e + ((sizeof(E) == sizeof(long)) ? 16 : 0); }\n"
+		"template<class T> int Local() { enum L : T { A = 1 }; L x = A; return Id(A) + Id(x); }\n"
+		"int main() { return Local<char>() + Local<long>() * 2; }\n"
+	},
 };
 
 

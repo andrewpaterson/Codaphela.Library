@@ -296,7 +296,7 @@ bool SCPP65Type::Equals(SCPP65Type* psOther)
 	{
 		return true;
 	}
-	if ((eKind != psOther->eKind) || (iBytes != psOther->iBytes) || (bSigned != psOther->bSigned) || (eInteger != psOther->eInteger) || (iCount != psOther->iCount) || (pcClass != psOther->pcClass) || (bLongDouble != psOther->bLongDouble) || (pcEnum != psOther->pcEnum) || (bRvalue != psOther->bRvalue))
+	if ((eKind != psOther->eKind) || (iBytes != psOther->iBytes) || (bSigned != psOther->bSigned) || (eInteger != psOther->eInteger) || (iCount != psOther->iCount) || (pcClass != psOther->pcClass) || (bLongDouble != psOther->bLongDouble) || (pcEnum != psOther->pcEnum) || (pcEnumBindings != psOther->pcEnumBindings) || (bRvalue != psOther->bRvalue))
 	{
 		return false;
 	}
@@ -608,6 +608,10 @@ void CCPP65Types::InitBuiltin(SCPP65Type* psType, ECPP65TypeKind eKind, int iByt
 	psType->bLongDouble = false;
 	psType->bRvalue = false;
 	psType->pcEnum = NULL;
+	psType->pcEnumBindings = NULL;
+	psType->pcEnumClass = NULL;
+	psType->pcEnumFunction = NULL;
+	psType->psNextEnum = NULL;
 	psType->bScopedEnum = false;
 	psType->bNonNegativeEnum = false;
 	psType->bConst = false;
@@ -1081,14 +1085,17 @@ SCPP65Type* CCPP65Types::MemberPointer(CCPPClass* pcClass, SCPP65Type* psMember)
 //////////////////////////////////////////////////////////////////////////
 //
 // An enum: an integer of its underlying type's size that is a type of its own, for
-// overloads and templates.
+// overloads and templates.  An enum in a template is a different type in each
+// instance (pcBindings, the instance's; NULL for an enum in no template).
+// [temp.inst] 1
 //
 //////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPP65Types::Enum(CCPPSymbol* pcEnum, SCPP65Type* psUnderlying, bool bScoped)
+SCPP65Type* CCPP65Types::Enum(CCPPSymbol* pcEnum, CCPPTemplateArguments* pcBindings, SCPP65Type* psUnderlying, bool bScoped)
 {
-	SCPP65Type*	psType;
+	SCPP65Type*		psType;
+	SCPP65Type*		psFirst;
 
-	psType = FindEnum(pcEnum);
+	psType = FindEnum(pcEnum, pcBindings);
 	if (psType)
 	{
 		return psType;
@@ -1098,21 +1105,41 @@ SCPP65Type* CCPP65Types::Enum(CCPPSymbol* pcEnum, SCPP65Type* psUnderlying, bool
 	psType->bSigned = psUnderlying->bSigned;
 	psType->eInteger = psUnderlying->eInteger;
 	psType->pcEnum = pcEnum;
+	psType->pcEnumBindings = pcBindings;
 	psType->bScopedEnum = bScoped;
 	AddType(psType);
-	mcEnums.Put(GetPointerKey(pcEnum), &psType);
+	psFirst = GetMapped(&mcEnums, pcEnum);
+	if (psFirst)
+	{
+		psType->psNextEnum = psFirst->psNextEnum;
+		psFirst->psNextEnum = psType;
+	}
+	else
+	{
+		mcEnums.Put(GetPointerKey(pcEnum), &psType);
+	}
 	return psType;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The enum's type if it has been made, or NULL.
+// The enum's type in the instance pcBindings are of (NULL for an enum in no
+// template) if it has been made, or NULL.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPP65Types::FindEnum(CCPPSymbol* pcEnum)
+SCPP65Type* CCPP65Types::FindEnum(CCPPSymbol* pcEnum, CCPPTemplateArguments* pcBindings)
 {
-	return GetMapped(&mcEnums, pcEnum);
+	SCPP65Type*	psType;
+
+	for (psType = GetMapped(&mcEnums, pcEnum); psType; psType = psType->psNextEnum)
+	{
+		if (psType->pcEnumBindings == pcBindings)
+		{
+			return psType;
+		}
+	}
+	return NULL;
 }
 
 

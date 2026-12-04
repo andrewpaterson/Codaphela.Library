@@ -578,7 +578,7 @@ static void TestCPP65GeneratorManyFunctionTypes(CCPP65Types* pcTypes)
 void TestCPP65GeneratorTypesFoundAgain(void)
 {
 	CCPP65Types						cTypes;
-	char							acKeys[4];
+	char							acKeys[6];
 	CCPPClass*					pcFirstClass;
 	CCPPClass*					pcSecondClass;
 	CCPPSymbol*						pcFirstEnum;
@@ -586,6 +586,9 @@ void TestCPP65GeneratorTypesFoundAgain(void)
 	SCPP65Type*						psClass;
 	SCPP65Type*						psVolatileClass;
 	SCPP65Type*						psEnum;
+	SCPP65Type*						psInstanceEnum;
+	CCPPTemplateArguments*			pcFirstInstance;
+	CCPPTemplateArguments*			pcSecondInstance;
 	SCPP65Type*						psMemberPointer;
 	SCPP65Type*						psFunction;
 	SCPP65Type*						psVolatileFirst;
@@ -600,6 +603,8 @@ void TestCPP65GeneratorTypesFoundAgain(void)
 	pcSecondClass = (CCPPClass*)&acKeys[1];
 	pcFirstEnum = (CCPPSymbol*)&acKeys[2];
 	pcSecondEnum = (CCPPSymbol*)&acKeys[3];
+	pcFirstInstance = (CCPPTemplateArguments*)&acKeys[4];
+	pcSecondInstance = (CCPPTemplateArguments*)&acKeys[5];
 	cTypes.Init(4, 4);
 
 	psClass = cTypes.Class(pcFirstClass);
@@ -613,13 +618,25 @@ void TestCPP65GeneratorTypesFoundAgain(void)
 	AssertPointer(psVolatileClass, cTypes.Volatile(psVolatileClass));
 	AssertPointer(psClass, cTypes.Class(pcFirstClass));
 
-	AssertNull(cTypes.FindEnum(pcFirstEnum));
-	psEnum = cTypes.Enum(pcFirstEnum, &cTypes.msUnsignedShort, false);
-	AssertPointer(psEnum, cTypes.FindEnum(pcFirstEnum));
-	AssertPointer(psEnum, cTypes.Enum(pcFirstEnum, &cTypes.msUnsignedShort, false));
-	AssertNull(cTypes.FindEnum(pcSecondEnum));
+	AssertNull(cTypes.FindEnum(pcFirstEnum, NULL));
+	psEnum = cTypes.Enum(pcFirstEnum, NULL, &cTypes.msUnsignedShort, false);
+	AssertPointer(psEnum, cTypes.FindEnum(pcFirstEnum, NULL));
+	AssertPointer(psEnum, cTypes.Enum(pcFirstEnum, NULL, &cTypes.msUnsignedShort, false));
+	AssertNull(cTypes.FindEnum(pcSecondEnum, NULL));
 	AssertTrue(cTypes.Volatile(psEnum) != psEnum);
-	AssertPointer(psEnum, cTypes.FindEnum(pcFirstEnum));
+	AssertPointer(psEnum, cTypes.FindEnum(pcFirstEnum, NULL));
+
+	//An enum in a template is each instance's own type, of its own size.
+	AssertNull(cTypes.FindEnum(pcFirstEnum, pcFirstInstance));
+	psInstanceEnum = cTypes.Enum(pcFirstEnum, pcFirstInstance, &cTypes.msLong, false);
+	AssertTrue(psInstanceEnum != psEnum);
+	AssertInt(4, psInstanceEnum->iBytes);
+	AssertPointer(psInstanceEnum, cTypes.FindEnum(pcFirstEnum, pcFirstInstance));
+	AssertPointer(psEnum, cTypes.FindEnum(pcFirstEnum, NULL));
+	AssertNull(cTypes.FindEnum(pcFirstEnum, pcSecondInstance));
+	AssertTrue(cTypes.Enum(pcFirstEnum, pcSecondInstance, &cTypes.msChar, false) != psInstanceEnum);
+	AssertPointer(psInstanceEnum, cTypes.FindEnum(pcFirstEnum, pcFirstInstance));
+	AssertFalse(psInstanceEnum->Equals(psEnum));
 	AssertTrue(psEnum != &cTypes.msUnsignedShort);
 	AssertPointer(&cTypes.msUnsignedShort, cTypes.Integer(2, false));
 

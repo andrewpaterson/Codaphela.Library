@@ -57,10 +57,94 @@ void CCPPEnums::Kill(void)
 // or else [dcl.enum] the first of int, unsigned int, long, unsigned long and
 // long long that holds all its enumerators: TRIERROR = 0xffffffff makes
 // TRISTATE an unsigned long on the W65C816, where int is 16 bits.
-// pcSpecifier can be NULL or a forward declaration.
+// pcSpecifier can be NULL or a forward declaration.  An enum in a template is
+// each instance's own, worked out with the instance's bindings (InstanceOf).
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier)
+{
+	SCPP65Type*				psType;
+	CCPPTemplateArguments*	pcBindings;
+	CCPPClass*				pcClass;
+	bool					bEnter;
+
+	pcBindings = NULL;
+	pcClass = NULL;
+	if (pcEnum)
+	{
+		pcBindings = InstanceOf(pcEnum, &pcClass);
+		psType = mpcTypes->FindEnum(pcEnum, pcBindings);
+		if (psType)
+		{
+			return psType;
+		}
+	}
+
+	bEnter = pcBindings && (pcBindings != mpcUnit->GetContext()->GetBindings());
+	if (bEnter)
+	{
+		mpcUnit->GetContext()->EnterBindings(pcBindings);
+	}
+	psType = MakeEnumType(pcEnum, pcSpecifier, pcBindings);
+	if (bEnter)
+	{
+		mpcUnit->GetContext()->LeaveBindings();
+	}
+	if (pcEnum && psType)
+	{
+		psType->pcEnumClass = pcClass;
+		if (pcEnum->mpcScope && ((pcEnum->mpcScope->meKind == CPPSC_Function) || (pcEnum->mpcScope->meKind == CPPSC_Block)) && !psType->pcEnumFunction)
+		{
+			//A local enum is named for its function (CCPPMangler::AppendType).
+			psType->pcEnumFunction = mpcUnit->GetClosures()->OuterFunction();
+		}
+	}
+	return psType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bindings of the template instance pcEnum is in (in ppcClass the class
+// it is a member of, if it is one), or NULL for an enum in no template.  A
+// member of a class template, or of a member class of one, is its instance's
+// (CCPPNames::EnclosingInstance); an enum local to a function in a template
+// is the instance of the function being written's.  Without an instance in
+// use it is the template's own, NULL.  [temp.inst] 1, [temp.mem.class]
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPEnums::InstanceOf(CCPPSymbol* pcEnum, CCPPClass** ppcClass)
+{
+	CCPPScope*		pcScope;
+	CCPPClass*		pcClass;
+	CCPPFunction*	pcFunction;
+
+	*ppcClass = NULL;
+	pcScope = pcEnum->mpcScope;
+	if (!pcScope || (pcScope->meKind == CPPSC_Namespace) || IsOutsideTemplates(pcEnum->mpcDeclaration))
+	{
+		return NULL;
+	}
+	if (pcScope->meKind == CPPSC_Class)
+	{
+		pcClass = mpcUnit->GetNames()->EnclosingInstance(pcEnum);
+		*ppcClass = pcClass;
+		return pcClass ? pcClass->mpcBindings : NULL;
+	}
+
+	//A local enum is its function's, though another template's bindings are in use (deducing Id(A)'s E).
+	pcFunction = mpcUnit->GetClosures()->OuterFunction();
+	return pcFunction ? pcFunction->mpcBindings : mpcUnit->GetContext()->GetBindings();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The enum's type (EnumType), made with the bindings in use, the instance's
+// (pcBindings).
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPEnums::MakeEnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcSpecifier, CCPPTemplateArguments* pcBindings)
 {
 	SCPP65Type*							psType;
 	SCPP65Type*							psBase;
@@ -79,15 +163,6 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 	size								i;
 
 	bNonNegative = false;
-	if (pcEnum)
-	{
-		psType = mpcTypes->FindEnum(pcEnum);
-		if (psType)
-		{
-			return psType;
-		}
-	}
-
 	//The specifier with the enumerators: the symbol's declaration, or the parent of one of its enumerators.
 	if ((!pcSpecifier || !pcSpecifier->mbBody) && pcEnum)
 	{
@@ -188,7 +263,7 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 
 	if (pcEnum)
 	{
-		psType = mpcTypes->Enum(pcEnum, psBase ? psBase : mpcTypes->Integer(iBytes, bSigned), bScoped);
+		psType = mpcTypes->Enum(pcEnum, pcBindings, psBase ? psBase : mpcTypes->Integer(iBytes, bSigned), bScoped);
 		psType->bNonNegativeEnum = bNonNegative;
 		mpcUnit->GetObserver()->EnumMade(mpcUnit, psType);
 		return psType;
@@ -201,15 +276,17 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 //
 // An enumerator's type: its enum's (an unnamed enum's is its underlying
 // type).  While EnumType is working the enum's out, the one its value has
-// (SetEnumeratorBodyType), as before the enum's closing brace.
-// [dcl.enum] 5
+// (SetEnumeratorBodyType), as before the enum's closing brace.  pcClass is
+// the class a name finds it in (S<long>::A, s.A), whose instance's enum it
+// is.  [dcl.enum] 5, [temp.inst] 1
 //
 //////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPPEnums::EnumeratorType(CCPPSymbol* pcSymbol)
+SCPP65Type* CCPPEnums::EnumeratorType(CCPPSymbol* pcSymbol, CCPPClass* pcClass)
 {
 	CCPPSyntax*					pcEnumerator;
 	CCPPSyntaxEnumSpecifier*	pcSpecifier;
 	SCPP65Type**				ppsBodyType;
+	SCPP65Type*					psType;
 
 	pcEnumerator = pcSymbol->mpcDeclaration;
 	if (!pcEnumerator || !pcEnumerator->mpcParent || (pcEnumerator->mpcParent->GetKind() != CPPS_EnumSpecifier))
@@ -222,7 +299,14 @@ SCPP65Type* CCPPEnums::EnumeratorType(CCPPSymbol* pcSymbol)
 		return *ppsBodyType;
 	}
 	pcSpecifier = (CCPPSyntaxEnumSpecifier*)pcEnumerator->mpcParent;
-	return EnumType(pcSpecifier->mpcSymbol, pcSpecifier);
+	if (!pcClass || !pcClass->mpcBindings)
+	{
+		return EnumType(pcSpecifier->mpcSymbol, pcSpecifier);
+	}
+	mpcUnit->GetContext()->EnterBindings(pcClass->mpcBindings);
+	psType = EnumType(pcSpecifier->mpcSymbol, pcSpecifier);
+	mpcUnit->GetContext()->LeaveBindings();
+	return psType;
 }
 
 

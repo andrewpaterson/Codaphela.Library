@@ -644,16 +644,29 @@ bool CCPP65IRFrontEnd::StringLiteral(CCPPSyntax* pcString, SCPP65IRValue* psValu
 bool CCPP65IRFrontEnd::MemberEnumerator(CCPPSyntaxMemberExpression* pcMember, SCPP65IRValue* psValue)
 {
 	CCPPSymbol*		pcEnumerator;
+	CCPPClass*		pcClass;
 	SCPP65IRValue	sObject;
 	int64			lliValue;
+	bool			bValue;
 
-	pcEnumerator = mpcUnit->GetBinder()->MemberEnumerator(pcMember);
+	pcEnumerator = mpcUnit->GetBinder()->MemberEnumerator(pcMember, &pcClass);
 	if (!Value(pcMember->mpcObject, &sObject))
 	{
 		return false;
 	}
-	psValue->psType = mpcUnit->GetEnums()->EnumeratorType(pcEnumerator);
-	if (!psValue->psType || !mpcUnit->GetEnums()->EnumeratorValue(pcEnumerator, &lliValue))
+	psValue->psType = mpcUnit->GetEnums()->EnumeratorType(pcEnumerator, pcClass);
+	if (pcClass && pcClass->mpcBindings)
+	{
+		//Its value can depend on the instance's template arguments (enum { N = sizeof(T) }).
+		mpcUnit->GetContext()->EnterBindings(pcClass->mpcBindings);
+		bValue = mpcUnit->GetEnums()->EnumeratorValue(pcEnumerator, &lliValue);
+		mpcUnit->GetContext()->LeaveBindings();
+	}
+	else
+	{
+		bValue = mpcUnit->GetEnums()->EnumeratorValue(pcEnumerator, &lliValue);
+	}
+	if (!psValue->psType || !bValue)
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}

@@ -114,12 +114,24 @@ CCPPClass* CCPPNames::NameQualifierClass(CCPPSyntaxName* pcName, CCPPSyntax* pcN
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPNames::QualifiersClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 {
+	return ComponentsClass(pcName, pcName->macpComponents.NumElements() - 1, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class pcName's first uiComponents components name, as QualifiersClass
+// walks them.  NULL if one isn't a class.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPClass* CCPPNames::ComponentsClass(CCPPSyntaxName* pcName, size uiComponents, CCPPSyntax* pcNode)
+{
 	CCPPSyntaxNameComponent*	pcComponent;
 	CCPPClass*					pcClass;
 	size						i;
 
 	pcClass = NULL;
-	for (i = 0; i + 1 < pcName->macpComponents.NumElements(); i++)
+	for (i = 0; i < uiComponents; i++)
 	{
 		pcComponent = (CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(i);
 		if (pcComponent->mpcSymbol && (pcComponent->mpcSymbol->meKind == CPPSK_Namespace))
@@ -513,7 +525,46 @@ CCPPSymbol* CCPPNames::QualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* p
 	if (!pcSymbol)
 	{
 		*ppcClass = NULL;
-		pcSymbol = DecltypeEnumerator(pcName);
+		pcSymbol = EnumQualifiedEnumerator(pcName, pcNode, ppcClass);
+	}
+	if (!pcSymbol)
+	{
+		pcSymbol = DecltypeEnumerator(pcName, ppcClass);
+	}
+	return pcSymbol;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Class::E::A, the enumerator of a member enum named through its class (a
+// scoped enum's are named so), and in ppcClass the class that declares the
+// enum: S<long>::E::A is S<long>'s.  NULL if the name isn't one.
+// [dcl.enum] 11, [temp.inst] 1
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSymbol* CCPPNames::EnumQualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPClass** ppcClass)
+{
+	CCPPSyntaxNameComponent*	pcEnum;
+	CCPPSymbol*					pcSymbol;
+	CCPPClass*					pcClass;
+	size						uiComponents;
+
+	uiComponents = pcName->macpComponents.NumElements();
+	pcEnum = (uiComponents >= 3) ? pcName->GetQualifier() : NULL;
+	pcSymbol = pcName->mpcSymbol;
+	if (!pcEnum || !pcEnum->mpcSymbol || (pcEnum->mpcSymbol->meKind != CPPSK_Enum) || !pcSymbol || (pcSymbol->meKind != CPPSK_Enumerator))
+	{
+		return NULL;
+	}
+	mpcDiagnostics->BeginSilent();
+	pcClass = ComponentsClass(pcName, uiComponents - 2, pcNode);
+	pcClass = (pcClass && mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode) && pcClass->FindMemberSymbol(mpcUnit->GetComponentName(pcEnum), CPPSK_Enum, ppcClass)) ? *ppcClass : NULL;
+	mpcDiagnostics->EndSilent();
+	if (!pcClass)
+	{
+		*ppcClass = NULL;
+		return NULL;
 	}
 	return pcSymbol;
 }
@@ -522,11 +573,14 @@ CCPPSymbol* CCPPNames::QualifiedEnumerator(CCPPSyntaxName* pcName, CCPPSyntax* p
 //////////////////////////////////////////////////////////////////////////
 //
 // decltype(e)::name where e is of an enumeration: the enumeration's
-// enumerator of the name, or NULL.  [dcl.type.simple] 4, [dcl.enum] 11
+// enumerator of the name, or NULL; in ppcClass (if given) the class
+// instance the enumeration is a member of, whose own it is.
+// [dcl.type.simple] 4, [dcl.enum] 11
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSymbol* CCPPNames::DecltypeEnumerator(CCPPSyntaxName* pcName)
+CCPPSymbol* CCPPNames::DecltypeEnumerator(CCPPSyntaxName* pcName, CCPPClass** ppcClass)
 {
+	SCPP65Type*	psEnum;
 	SCPP65Type*	psType;
 	CCPPSymbol*	pcEnum;
 	CCPPSymbol*	pcSymbol;
@@ -538,7 +592,8 @@ CCPPSymbol* CCPPNames::DecltypeEnumerator(CCPPSyntaxName* pcName)
 	mpcDiagnostics->BeginSilent();
 	psType = mpcDeclarators->GetTypeIdType(((CCPPSyntaxNameComponent*)pcName->macpComponents.GetPtr(0))->mpcType);
 	mpcDiagnostics->EndSilent();
-	pcEnum = psType ? psType->WithoutReference()->pcEnum : NULL;
+	psEnum = psType ? psType->WithoutReference()->Unqualified() : NULL;
+	pcEnum = psEnum ? psEnum->pcEnum : NULL;
 	if (!pcEnum)
 	{
 		return NULL;
@@ -547,8 +602,16 @@ CCPPSymbol* CCPPNames::DecltypeEnumerator(CCPPSyntaxName* pcName)
 	//A scoped enumeration's enumerators are its members; one that isn't scoped has them in the scope it is in too.
 	pcSymbol = pcEnum->mpcMembers ? pcEnum->mpcMembers->FindHere(mpcUnit->GetComponentName(pcName->GetLast())) : NULL;
 	pcSymbol = pcSymbol ? pcSymbol : (pcEnum->mpcScope ? pcEnum->mpcScope->FindHere(mpcUnit->GetComponentName(pcName->GetLast())) : NULL);
-	psType = (pcSymbol && (pcSymbol->meKind == CPPSK_Enumerator)) ? mpcUnit->GetEnums()->EnumeratorType(pcSymbol) : NULL;
-	return (psType && (psType->pcEnum == pcEnum)) ? pcSymbol : NULL;
+	psType = (pcSymbol && (pcSymbol->meKind == CPPSK_Enumerator)) ? mpcUnit->GetEnums()->EnumeratorType(pcSymbol, psEnum->pcEnumClass) : NULL;
+	if (!psType || (psType->pcEnum != pcEnum))
+	{
+		return NULL;
+	}
+	if (ppcClass)
+	{
+		*ppcClass = psEnum->pcEnumClass;
+	}
+	return pcSymbol;
 }
 
 

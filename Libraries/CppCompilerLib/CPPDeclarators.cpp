@@ -711,6 +711,37 @@ SCPP65Type* CCPPDeclarators::AliasTemplateType(CCPPSyntaxName* pcName, CCPPSynta
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type of the enum pcSymbol that pcName names.  A member of a class
+// template's instance named through it (S<long>::E) is that instance's, so
+// it is worked out with the instance's bindings, as a member typedef is.
+// [temp.inst] 1
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPDeclarators::NamedEnumType(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode)
+{
+	CCPPSymbol*		pcMember;
+	CCPPClass*		pcMemberClass;
+	SCPP65Type*		psType;
+
+	if (CCPPEnums::IsOutsideTemplates(pcSymbol->mpcDeclaration))
+	{
+		return mpcUnit->GetEnums()->EnumType(pcSymbol, NULL);
+	}
+	pcMemberClass = NULL;
+	pcMember = mpcUnit->GetNames()->QualifiedMember(pcName, CPPSK_Enum, pcNode, &pcMemberClass);
+	if (!pcMember || !pcMemberClass || !pcMemberClass->mpcBindings)
+	{
+		return mpcUnit->GetEnums()->EnumType(pcMember ? pcMember : pcSymbol, NULL);
+	}
+	mpcUnit->GetContext()->EnterBindings(pcMemberClass->mpcBindings);
+	psType = mpcUnit->GetEnums()->EnumType(pcMember, NULL);
+	mpcUnit->GetContext()->LeaveBindings();
+	return psType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The type the specifiers name.  long is 4 bytes, as on Windows.  char is signed.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -766,7 +797,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 			if (pcElaborated->meKey == CT_enum)
 			{
 				pcSymbol = pcElaborated->mpcName->mpcSymbol;
-				return (pcSymbol && (pcSymbol->meKind == CPPSK_Enum)) ? mpcUnit->GetEnums()->EnumType(pcSymbol, NULL) : &mpcUnit->GetTypes()->msInt;
+				return (pcSymbol && (pcSymbol->meKind == CPPSK_Enum)) ? NamedEnumType(pcElaborated->mpcName, pcSymbol, pcNode) : &mpcUnit->GetTypes()->msInt;
 			}
 			//struct timsort names the class even when a function timsort was declared first.
 			pcSymbol = pcElaborated->mpcName->mpcSymbol;
@@ -808,7 +839,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 				switch (pcName->mpcSymbol->meKind)
 				{
 				case CPPSK_Enum:
-					return mpcUnit->GetEnums()->EnumType(pcName->mpcSymbol, NULL);
+					return NamedEnumType(pcName, pcName->mpcSymbol, pcNode);
 				case CPPSK_Typedef:
 					return GetSymbolType(pcName->mpcSymbol, pcNode);
 				case CPPSK_AliasTemplate:

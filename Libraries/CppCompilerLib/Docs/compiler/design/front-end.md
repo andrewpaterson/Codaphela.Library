@@ -277,6 +277,16 @@ capture, an `operator()` that is `const` unless the lambda is `mutable`, and for
 conversion to a function pointer through a static invoker.  A closure in an inline function or a template is one type
 in every unit: its functions and static locals are COMDAT, named for the function and the lambda's number in it.
 
+An instance's members are the template's own symbols worked out with the instance's bindings, so what is each
+instance's own is kept by the instance: a member class ([`CCPPClasses::GetClass`], by its enclosing instance), an
+unnamed class (by the bindings), and an enum.  An enum in a template is a type for each instance
+([`CCPPEnums::EnumType`], [`CCPPEnums::InstanceOf`]): a class template's member, or a member class's, is its
+instance's; one local to a function in a template is that function instance's.  [`SCPP65Type`] keeps the instance's
+bindings, and the class or function the mangler and [`CCPPTypeWriter`] name it through (`S<long>::E`), so instances'
+functions and template arguments differ.  Named through an instance (`S<long>::E`, `S<long>::E::A`, `s.A`,
+`decltype(s.e)::A`), it is worked out with that instance's bindings ([`CCPPDeclarators::NamedEnumType`],
+[`CCPPNames::QualifiedEnumerator`]).
+
 ## Constant expressions
 
 A constant is worked out two ways, the quick one first ([`CCPPConstantFolder`]):
@@ -478,8 +488,5 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
   (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
 - The IDE's colours and navigation for `using Base<M>::x;`, names in `offsetof` and `goto` labels haven't been looked
   at (the compiler gets them right; the plan's E).
-- A class template's member enum is one type for every instance: [`CCPPEnums::EnumType`] keeps it by its symbol, so
-  the first instance decides a dependent underlying type for all, and `f(S<char>::K)` and `f(S<long>::K)` clash (the
-  plan's B10, not started).
 - Some comments are older than the code: [`CCPPAccess`]'s says the protected rule ([class.protected]) isn't checked,
   but [`CCPPAccess::CheckProtectedObject`] checks it; [`CCPPErrors`]'s names a "65C64 generator" stage that is gone.
