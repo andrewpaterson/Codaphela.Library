@@ -36,6 +36,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPContext;
+class CCPP65Types;
+class CCPPTokeniser;
+class CCPP65TypeChecker;
 class CCPPDiagnostics;
 
 
@@ -183,6 +187,10 @@ class CCPPBinder
 protected:
 	CCPPUnit*			mpcUnit;
 	CCPPDiagnostics*	mpcDiagnostics;	//Where its errors go: the unit's.
+	CCPPContext*		mpcContext;
+	CCPP65Types*		mpcTypes;
+	CCPPTokeniser*		mpcTokeniser;
+	CCPP65TypeChecker*	mpcTypeChecker;
 	CCPPOverloads		mcOverloads;	//Chooses between the functions of a name; only the binder asks it.
 	CCPPAccess			mcAccess;		//Says whether what was chosen may be named where it is.
 	CCPPNames			mcNames;		//What a name means as a class or a member.

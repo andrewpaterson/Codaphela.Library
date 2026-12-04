@@ -55,6 +55,10 @@ void CCPPBinder::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
 	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcContext = pcUnit->GetContext();
+	mpcTypes = pcUnit->GetTypes();
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcTypeChecker = pcUnit->GetTypeChecker();
 	mcOverloads.Init(pcUnit);
 	mcAccess.Init(pcUnit);
 	mcNames.Init(pcUnit, this);
@@ -73,6 +77,10 @@ void CCPPBinder::Kill(void)
 	mcBound.Kill();
 	mcOverloads.Kill();
 	mcNames.Kill();
+	mpcTypeChecker = NULL;
+	mpcTokeniser = NULL;
+	mpcTypes = NULL;
+	mpcContext = NULL;
 	mpcUnit = NULL;
 }
 
@@ -115,7 +123,7 @@ bool CCPPBinder::Bind(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound, 
 
 	mpcUnit->GetStatistics()->Count(CPPCC_BoundCalls);
 	pcRemembered = mcBound.Get((int64)(size)pcCall);
-	if (pcRemembered && (pcRemembered->mpcBindings == mpcUnit->GetContext()->GetBindings()) && (pcRemembered->mpcIn == mpcUnit->GetContext()->GetFunction()))
+	if (pcRemembered && (pcRemembered->mpcBindings == mpcContext->GetBindings()) && (pcRemembered->mpcIn == mpcContext->GetFunction()))
 	{
 		if ((pcRemembered->meHow != CPPBC_Failed) || !bReport)
 		{
@@ -126,8 +134,8 @@ bool CCPPBinder::Bind(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound, 
 
 	mpcUnit->GetStatistics()->Count(CPPCC_BoundCallsResolved);
 	pcBound->Init();
-	pcBound->mpcBindings = mpcUnit->GetContext()->GetBindings();
-	pcBound->mpcIn = mpcUnit->GetContext()->GetFunction();
+	pcBound->mpcBindings = mpcContext->GetBindings();
+	pcBound->mpcIn = mpcContext->GetFunction();
 	pcBound->mpapcArguments = mpcUnit->GetInstantiator()->ExpandArguments(&pcCall->macpArguments);
 	if (pcBound->mpapcArguments)
 	{
@@ -425,7 +433,7 @@ bool CCPPBinder::ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBound
 	bool			bAmbiguous;
 
 	mpcDiagnostics->BeginQuiet();
-	psType = mpcUnit->GetTypeChecker()->ValueTypeOf(pcBound->mpcCallee);
+	psType = mpcTypeChecker->ValueTypeOf(pcBound->mpcCallee);
 	mpcDiagnostics->EndQuiet();
 	if (!psType || !psType->IsClass())
 	{
@@ -571,11 +579,11 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	if (pcCallee->GetKind() == CPPS_MemberExpression)
 	{
 		pcMember = (CCPPSyntaxMemberExpression*)pcCallee;
-		psType = mpcUnit->GetTypeChecker()->TypeOf(pcMember->mpcObject);
+		psType = mpcTypeChecker->TypeOf(pcMember->mpcObject);
 		if (!psType)
 		{
 			//Its errors.
-			mpcUnit->GetTypeChecker()->Value(pcMember->mpcObject);
+			mpcTypeChecker->Value(pcMember->mpcObject);
 			return;
 		}
 		bArrow = pcMember->mbArrow;
@@ -673,7 +681,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	//object.pf() calls through a field that points to a function.
 	if (pcObject && !mcNames.HasMember(pcLookup, lliName) && pcLookup->FindField(lliName, &iOffset))
 	{
-		psType = mpcUnit->GetTypeChecker()->TypeOf(pcCallee);
+		psType = mpcTypeChecker->TypeOf(pcCallee);
 		if (psType && psType->IsPointer() && psType->psBase->IsFunction())
 		{
 			pcBound->meHow = CPPBC_Pointer;
@@ -814,7 +822,7 @@ bool CCPPBinder::ConvertsByConstructor(CCPPClass* pcClass, CCPPSyntax* pcSource)
 {
 	SCPP65Type*	psSource;
 
-	psSource = mpcUnit->GetTypeChecker()->TypeOf(pcSource);
+	psSource = mpcTypeChecker->TypeOf(pcSource);
 	psSource = psSource ? psSource->WithoutReference() : NULL;
 	return psSource && !psSource->IsClass() && mcOverloads.HasConvertingConstructor(pcClass, psSource, pcSource);
 }
@@ -892,7 +900,7 @@ bool CCPPBinder::BindAnOperator(ECppTokens eOperator, CCPPSyntax* pcLeft, CCPPSy
 	mpcUnit->GetStatistics()->Count(CPPCC_BoundCalls);
 	pcRemembered = mcOperators.Get((int64)(size)pcLeft);
 	if (pcRemembered && (pcRemembered->mpcLeft == pcLeft) && (pcRemembered->mpcRight == pcRight) && (pcRemembered->mlliName == lliName) && (pcRemembered->mbOwnOnly == bOwnOnly) &&
-		(pcRemembered->mpcBindings == mpcUnit->GetContext()->GetBindings()) && (pcRemembered->mpcIn == mpcUnit->GetContext()->GetFunction()))
+		(pcRemembered->mpcBindings == mpcContext->GetBindings()) && (pcRemembered->mpcIn == mpcContext->GetFunction()))
 	{
 		if ((pcRemembered->meHow != CPPBC_Failed) || !bReport)
 		{
@@ -903,8 +911,8 @@ bool CCPPBinder::BindAnOperator(ECppTokens eOperator, CCPPSyntax* pcLeft, CCPPSy
 
 	mpcUnit->GetStatistics()->Count(CPPCC_BoundCallsResolved);
 	pcBound->Init();
-	pcBound->mpcBindings = mpcUnit->GetContext()->GetBindings();
-	pcBound->mpcIn = mpcUnit->GetContext()->GetFunction();
+	pcBound->mpcBindings = mpcContext->GetBindings();
+	pcBound->mpcIn = mpcContext->GetFunction();
 	pcBound->mpcLeft = pcLeft;
 	pcBound->mpcRight = pcRight;
 	pcBound->mlliName = lliName;
@@ -935,7 +943,7 @@ void CCPPBinder::ResolveOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound)
 	CArraySyntax	apcArguments;
 	int				iBetter;
 
-	psType = mpcUnit->GetTypeChecker()->ValueTypeOf(pcBound->mpcLeft);
+	psType = mpcTypeChecker->ValueTypeOf(pcBound->mpcLeft);
 	apcArguments.Init();
 	pcMember = NULL;
 	if (psType && psType->IsClass() && mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcNode) && mcNames.HasOperator(psType->pcClass, pcBound->mlliName, pcBound->mpcRight ? 1 : 0))
@@ -1000,7 +1008,7 @@ void CCPPBinder::ResolveOwnOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound)
 	CArraySyntax	apcArguments;
 	size			uiErrors;
 
-	psType = mpcUnit->GetTypeChecker()->ValueTypeOf(pcBound->mpcLeft);
+	psType = mpcTypeChecker->ValueTypeOf(pcBound->mpcLeft);
 	if (!psType || !psType->IsClass())
 	{
 		mpcDiagnostics->Error(pcNode, "An operator call needs an object");
@@ -1137,8 +1145,8 @@ bool CCPPBinder::ListConverts(SCPP65Type* psElement, CCPPSyntax* pcList)
 	for (i = 0; i < papcElements->NumElements(); i++)
 	{
 		pcValue = papcElements->GetPtr(i);
-		psValue = (pcValue->GetKind() == CPPS_InitializerList) ? NULL : mpcUnit->GetTypeChecker()->TypeOf(pcValue);
-		if (psValue ? (mcOverloads.ConversionRank(psElement, psValue, pcValue) == CPPCR_None) : !mpcUnit->GetTypeChecker()->CanInitialise(psElement, pcValue))
+		psValue = (pcValue->GetKind() == CPPS_InitializerList) ? NULL : mpcTypeChecker->TypeOf(pcValue);
+		if (psValue ? (mcOverloads.ConversionRank(psElement, psValue, pcValue) == CPPCR_None) : !mpcTypeChecker->CanInitialise(psElement, pcValue))
 		{
 			return false;
 		}
@@ -1179,7 +1187,7 @@ CCPPFunction* CCPPBinder::FindAllocation(CCPPSyntaxNewExpression* pcNew, SCPP65T
 	int64			lliName;
 
 	*pbFailed = false;
-	lliName = mpcUnit->GetOperatorName(CT_new, mpcUnit->GetTypeChecker()->IsArrayNew(pcNew));
+	lliName = mpcUnit->GetOperatorName(CT_new, mpcTypeChecker->IsArrayNew(pcNew));
 	pcClass = (psType->IsClass() && !pcNew->mbGlobal) ? psType->pcClass : NULL;
 	if (pcClass && mcNames.HasMember(pcClass, lliName))
 	{
@@ -1239,7 +1247,7 @@ bool CCPPBinder::IsBuiltinPlacement(CArraySyntax* papcArguments)
 	{
 		return false;
 	}
-	psAddress = mpcUnit->GetTypeChecker()->TypeOf(papcArguments->GetPtr(1));
+	psAddress = mpcTypeChecker->TypeOf(papcArguments->GetPtr(1));
 	return psAddress && psAddress->WithoutReference()->IsPointer();
 }
 
@@ -1338,7 +1346,7 @@ bool CCPPBinder::IsUsualDeallocation(CCPPFunction* pcFunction)
 	size	uiParameters;
 
 	uiParameters = pcFunction->mapsParameters.NumElements();
-	return (uiParameters == 1) || ((uiParameters == 2) && pcFunction->mapsParameters.GetPtr(1)->Unqualified()->Equals(mpcUnit->GetTypes()->Size()));
+	return (uiParameters == 1) || ((uiParameters == 2) && pcFunction->mapsParameters.GetPtr(1)->Unqualified()->Equals(mpcTypes->Size()));
 }
 
 
@@ -1395,7 +1403,7 @@ CCPPFunction* CCPPBinder::ConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSo
 	int				iConstructor;
 	int				iConversion;
 
-	psSource = mpcUnit->GetTypeChecker()->TypeOf(pcSource);
+	psSource = mpcTypeChecker->TypeOf(pcSource);
 	psSource = psSource ? psSource->WithoutReference() : NULL;
 	if (!psSource || !psSource->IsClass() || mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL))
 	{
@@ -1504,7 +1512,7 @@ bool CCPPBinder::TakesAsTheyAre(CCPPFunction* pcFunction, CArraySyntax* papcArgu
 	}
 	for (i = 0; i < papcArguments->NumElements(); i++)
 	{
-		psArgument = mpcUnit->GetTypeChecker()->ValueTypeOf(papcArguments->GetPtr(i));
+		psArgument = mpcTypeChecker->ValueTypeOf(papcArguments->GetPtr(i));
 		if (!psArgument || !pcFunction->mapsParameters.GetPtr(i)->WithoutReference()->Unqualified()->Equals(psArgument->Unqualified()))
 		{
 			return false;
@@ -1713,14 +1721,14 @@ ECPPCalledObject CCPPBinder::CalledObject(CCPPSyntax* pcObject, bool bArrow)
 
 	if (!pcObject)
 	{
-		return CPPCalledObject(mpcUnit->GetTypeChecker()->IsConstThis(), mpcUnit->GetTypeChecker()->IsVolatileThis());
+		return CPPCalledObject(mpcTypeChecker->IsConstThis(), mpcTypeChecker->IsVolatileThis());
 	}
-	psType = mpcUnit->GetTypeChecker()->ValueTypeOf(pcObject);
+	psType = mpcTypeChecker->ValueTypeOf(pcObject);
 	if (bArrow)
 	{
 		psType = (psType && psType->IsPointer()) ? psType->psBase : NULL;
 	}
-	return CPPCalledObject(psType && psType->bConst, psType && psType->bVolatile, !bArrow && mpcUnit->GetTypeChecker()->IsRvalue(pcObject));
+	return CPPCalledObject(psType && psType->bConst, psType && psType->bVolatile, !bArrow && mpcTypeChecker->IsRvalue(pcObject));
 }
 
 
@@ -2362,7 +2370,7 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* p
 	if ((papcArguments == &apcValue) && !CopiesByConstructor(pcClass, pcInit->mpcInitializer))
 	{
 		//= an object of the class, which no constructor of its own copies: it is copied as its parts or bytes are.
-		psValue = mpcUnit->GetTypeChecker()->ValueTypeOf(pcInit->mpcInitializer);
+		psValue = mpcTypeChecker->ValueTypeOf(pcInit->mpcInitializer);
 		psValue = psValue ? psValue->WithoutReference() : NULL;
 		if (psValue && psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, pcClass, NULL))
 		{
@@ -2373,7 +2381,7 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntaxInitDeclarator* p
 	bResult = true;
 	if ((papcArguments->NumElements() > 0) && BindConstruction(pcClass, papcArguments, pcInit, &cBound, false) && (cBound.meHow == CPPBO_Constructor))
 	{
-		psValue = (papcArguments == &apcValue) ? mpcUnit->GetTypeChecker()->ValueTypeOf(pcInit->mpcInitializer) : NULL;
+		psValue = (papcArguments == &apcValue) ? mpcTypeChecker->ValueTypeOf(pcInit->mpcInitializer) : NULL;
 		psParameter = (cBound.mpcConstructor->mapsParameters.NumElements() > 0) ? cBound.mpcConstructor->mapsParameters.GetPtr(0)->WithoutReference() : NULL;
 		if (cBound.mpcConstructor->mbExplicit)
 		{
@@ -2419,9 +2427,9 @@ void CCPPBinder::BindConversion(CCPPSyntax* pcExpression, SCPP65Type* psTo, bool
 	pcBound->meHow = CPPBV_AsItIs;
 	pcBound->mpcFunction = NULL;
 	pcBound->mpcClass = NULL;
-	if (psTo && !psTo->IsClass() && !psTo->IsReference() && !psTo->IsVoid() && mpcUnit->GetTypeChecker()->IsObject(pcExpression))
+	if (psTo && !psTo->IsClass() && !psTo->IsReference() && !psTo->IsVoid() && mpcTypeChecker->IsObject(pcExpression))
 	{
-		BindObjectConversion(mpcUnit->GetTypeChecker()->ObjectClass(pcExpression), psTo, bExplicit, pcExpression, pcBound);
+		BindObjectConversion(mpcTypeChecker->ObjectClass(pcExpression), psTo, bExplicit, pcExpression, pcBound);
 	}
 }
 
@@ -2460,11 +2468,11 @@ SCPP65Type* CCPPBinder::ContextualType(CCPPSyntax* pcExpression, ECPPContextualT
 	const char*		szNone;
 	bool			bAmbiguous;
 
-	if (!mpcUnit->GetTypeChecker()->IsObject(pcExpression))
+	if (!mpcTypeChecker->IsObject(pcExpression))
 	{
-		return mpcUnit->GetTypeChecker()->ValueTypeOf(pcExpression);
+		return mpcTypeChecker->ValueTypeOf(pcExpression);
 	}
-	pcConversion = mcOverloads.FindContextualConversion(mpcUnit->GetTypeChecker()->ObjectClass(pcExpression), eWanted, pcExpression, &bAmbiguous);
+	pcConversion = mcOverloads.FindContextualConversion(mpcTypeChecker->ObjectClass(pcExpression), eWanted, pcExpression, &bAmbiguous);
 	if (!pcConversion)
 	{
 		szNone = (eWanted == CPPXT_ObjectPointer) ? "The object doesn't convert to a pointer" : ((eWanted == CPPXT_Integer) ? "The object doesn't convert to an integer" : "The object doesn't convert to a number");
@@ -2608,9 +2616,9 @@ CCPPClass* CCPPBinder::MemberObjectClass(CCPPSyntaxMemberExpression* pcMember)
 {
 	SCPP65Type*	psObject;
 
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	psObject = pcMember->mbArrow ? mpcUnit->GetClasses()->ArrowType(pcMember->mpcObject, pcMember) : mpcUnit->mcTypeChecker.ValueTypeOf(pcMember->mpcObject);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->BeginQuiet();
+	psObject = pcMember->mbArrow ? mpcUnit->GetClasses()->ArrowType(pcMember->mpcObject, pcMember) : mpcTypeChecker->ValueTypeOf(pcMember->mpcObject);
+	mpcDiagnostics->EndQuiet();
 	if (psObject && pcMember->mbArrow)
 	{
 		psObject = psObject->IsPointer() ? psObject->psBase : NULL;
@@ -2632,9 +2640,9 @@ bool CCPPBinder::BindMemberOf(CCPPSyntaxMemberExpression* pcMember, CCPPBoundNam
 	bool		bBound;
 
 	pcClass = MemberObjectClass(pcMember);
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	bBound = pcClass && mpcUnit->mcBinder.BindMember(pcClass, pcMember->mpcName, pcMember, pcBound);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->BeginQuiet();
+	bBound = pcClass && BindMember(pcClass, pcMember->mpcName, pcMember, pcBound);
+	mpcDiagnostics->EndQuiet();
 	return bBound;
 }
 
@@ -2686,9 +2694,9 @@ SCPPField* CCPPBinder::BitFieldOf(CCPPSyntax* pcExpression)
 	}
 	if (pcExpression->GetKind() == CPPS_IdExpression)
 	{
-		mpcUnit->mcDiagnostics.BeginQuiet();
-		mpcUnit->mcBinder.BindName((CCPPSyntaxIdExpression*)pcExpression, &cBound);
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->BeginQuiet();
+		BindName((CCPPSyntaxIdExpression*)pcExpression, &cBound);
+		mpcDiagnostics->EndQuiet();
 	}
 	else if ((pcExpression->GetKind() == CPPS_MemberExpression) && !BindMemberOf((CCPPSyntaxMemberExpression*)pcExpression, &cBound))
 	{
@@ -2724,10 +2732,10 @@ CCPPSyntax* CCPPBinder::BoundInitialiser(SCPP65Type* psReference, CCPPSyntax* pc
 	{
 		return pcInitialiser;
 	}
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	psElement = mpcUnit->mcTypeChecker.PlaceOf(pcElement);
-	psElement = psElement ? psElement : mpcUnit->mcTypeChecker.ValueTypeOf(pcElement);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->BeginQuiet();
+	psElement = mpcTypeChecker->PlaceOf(pcElement);
+	psElement = psElement ? psElement : mpcTypeChecker->ValueTypeOf(pcElement);
+	mpcDiagnostics->EndQuiet();
 	psElement = psElement ? psElement->WithoutReference()->Unqualified() : NULL;
 	psReferred = psReference->psBase->Unqualified();
 	if (psElement && (psElement->Equals(psReferred) || (psElement->IsClass() && psReferred->IsClass() && mpcUnit->GetClasses()->IsDerived(psElement->pcClass, psReferred->pcClass, NULL))))
@@ -2765,15 +2773,15 @@ bool CCPPBinder::BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgumen
 	}
 	if (psReference->psBase->IsClass())
 	{
-		psValue = mpcUnit->mcTypeChecker.ValueTypeOf(pcArgument);
+		psValue = mpcTypeChecker->ValueTypeOf(pcArgument);
 		return psValue && !(psValue->IsClass() && ((psValue->pcClass == psReference->psBase->pcClass) || mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReference->psBase->pcClass, NULL)));
 	}
-	psValue = mpcUnit->mcTypeChecker.ValueTypeOf(pcArgument);
+	psValue = mpcTypeChecker->ValueTypeOf(pcArgument);
 	if (psValue && psValue->IsClass() && !psReference->bRvalue)
 	{
 		//const T& binds to what the object's operator T& returns, itself; a temporary only holds what another
 		//conversion function's result converts to.  [dcl.init.ref] 5.1.2, [over.match.ref]
-		mpcUnit->mcBinder.BindObjectConversion(psValue->pcClass, psReference, false, NULL, &cConversion);
+		BindObjectConversion(psValue->pcClass, psReference, false, NULL, &cConversion);
 		return !cConversion.mpcFunction || !cConversion.mpcFunction->mpsReturn->IsLvalueReference() ||
 			   !psReference->psBase->Unqualified()->Equals(cConversion.mpcFunction->mpsReturn->psBase->Unqualified()) || !psReference->psBase->HasQualifiersOf(cConversion.mpcFunction->mpsReturn->psBase);
 	}
@@ -2781,10 +2789,10 @@ bool CCPPBinder::BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgumen
 	{
 		//A constant a lambda doesn't capture has no object in it to refer to: binding a reference to it odr-uses it.
 		//[basic.def.odr] 3
-		mpcUnit->mcDiagnostics.ReportOnce(pcArgument, "The lambda doesn't capture the variable");
+		mpcDiagnostics->ReportOnce(pcArgument, "The lambda doesn't capture the variable");
 		return true;
 	}
-	psPlace = mpcUnit->mcTypeChecker.PlaceOf(pcArgument);
+	psPlace = mpcTypeChecker->PlaceOf(pcArgument);
 	return !psPlace || !psReference->psBase->Equals(psPlace->WithoutReference());
 }
 
@@ -2805,7 +2813,7 @@ bool CCPPBinder::IsUncapturedConstant(CCPPSyntax* pcExpression)
 	{
 		return false;
 	}
-	mpcUnit->mcBinder.BindName((CCPPSyntaxIdExpression*)pcExpression, &cBound);
+	BindName((CCPPSyntaxIdExpression*)pcExpression, &cBound);
 	return cBound.meWhat == CPPBN_EnclosingConstant;
 }
 
@@ -2822,13 +2830,13 @@ bool CCPPBinder::IsOverloadedComma(CCPPSyntaxBinaryExpression* pcBinary)
 	CCPPBoundCall	cBound;
 	bool			bOverloaded;
 
-	if (!mpcUnit->mcTypeChecker.IsObject(pcBinary->mpcLeft) && !mpcUnit->mcTypeChecker.IsObject(pcBinary->mpcRight))
+	if (!mpcTypeChecker->IsObject(pcBinary->mpcLeft) && !mpcTypeChecker->IsObject(pcBinary->mpcRight))
 	{
 		return false;
 	}
-	mpcUnit->mcDiagnostics.BeginSilent();
-	bOverloaded = mpcUnit->mcBinder.BindOperator(CT_Comma, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false);
-	mpcUnit->mcDiagnostics.EndSilent();
+	mpcDiagnostics->BeginSilent();
+	bOverloaded = BindOperator(CT_Comma, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false);
+	mpcDiagnostics->EndSilent();
 	return bOverloaded;
 }
 
@@ -2845,7 +2853,7 @@ bool CCPPBinder::IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperato
 {
 	SCPP65Type*	psType;
 
-	psType = mpcUnit->mcTypeChecker.ValueTypeOf(pcExpression);
+	psType = mpcTypeChecker->ValueTypeOf(pcExpression);
 	if (!psType)
 	{
 		return false;
@@ -2854,7 +2862,7 @@ bool CCPPBinder::IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperato
 	{
 		return true;
 	}
-	return psType->pcEnum && mpcUnit->mcBinder.HasFreeOperator(mpcUnit->GetOperatorName(eOperator, false));
+	return psType->pcEnum && HasFreeOperator(mpcUnit->GetOperatorName(eOperator, false));
 }
 
 
@@ -2872,7 +2880,7 @@ bool CCPPBinder::IsNamed(int64 lliName, const char* szName)
 	{
 		return false;
 	}
-	szIdentifier = mpcUnit->mpcTokeniser->GetIdentifier(lliName, &iLength);
+	szIdentifier = mpcTokeniser->GetIdentifier(lliName, &iLength);
 	return ((size)iLength == strlen(szName)) && (memcmp(szIdentifier, szName, iLength) == 0);
 }
 

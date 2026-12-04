@@ -146,7 +146,6 @@ friend class CCPPExceptions;
 friend class CCPPDesugarings;
 friend class CCPPInstantiator;
 friend class CCPP65TypeChecker;
-friend class CCPPBinder;
 protected:
 	CCPPInstantiator		mcInstantiator;		//The templates and their instances.
 	CCPPDesugarings			mcDesugarings;		//What the compiler makes once for a node.
