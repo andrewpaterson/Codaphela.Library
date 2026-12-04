@@ -10398,6 +10398,58 @@ static const SConformanceCase gasConformanceClause7[] =
 		"struct S { static constexpr int a; };\n"
 		"int main() { return S::a; }\n"
 	},
+	//7.1.5 [dcl.constexpr] p9, 8.5 [dcl.init] p7: constexpr objects and arrays of a class, global and local, made by its constexpr default constructor with no initialiser written, are constants
+	{
+		"DclConstexprObjectsDefaultConstructedConstants", 15,
+		"struct P { constexpr P() : x(1), y(2) {} int x; int y; };\n"
+		"constexpr P g;\n"
+		"constexpr P ga[2];\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	constexpr P p;\n"
+		"	constexpr P pa[3];\n"
+		"	int b[p.x + g.y + ga[1].x];\n"
+		"	static_assert(pa[2].y == 2, \"\");\n"
+		"	if (p.x == 1) r += 1;\n"
+		"	if (g.y == 2) r += 2;\n"
+		"	if (sizeof(b) / sizeof(b[0]) == 4) r += 4;\n"
+		"	if (ga[0].x + pa[2].y == 3) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//7.1.5 [dcl.constexpr] p9: a constexpr object with no initialiser is made by a default constructor that is constexpr
+	{
+		"DclConstexprDefaultNotConstexprRefused", CONFORMANCE_REFUSED,
+		"struct Q { Q() : x(1) {} int x; };\n"
+		"int main() { constexpr Q q; return q.x; }\n"
+	},
+	//7.1.5 [dcl.constexpr] p9, 3.9 [basic.types] p10: nor is a global one's, whose class isn't then a literal type
+	{
+		"DclConstexprGlobalDefaultNotConstexprRefused", CONFORMANCE_REFUSED,
+		"struct Q { Q() : x(1) {} int x; };\n"
+		"constexpr Q q;\n"
+		"int main() { return q.x; }\n"
+	},
+	//7.1.5 [dcl.constexpr] p9, 8.5 [dcl.init] p7: a constexpr object is const, and one of a class with no constructor to give its member a value has an initialiser
+	{
+		"DclConstexprDefaultUninitialisedRefused", CONFORMANCE_REFUSED,
+		"struct R { int x; };\n"
+		"int main() { constexpr R r; return r.x; }\n"
+	},
+	//7.1.5 [dcl.constexpr] p9, 9.4.2 [class.static.data] p3: a class template's constexpr static member has its initialiser in the class, though no instance is made
+	{
+		"DclConstexprStaticMemberOfTemplateNeverInitialisedRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct S { static constexpr T a; };\n"
+		"int main() { return 0; }\n"
+	},
+	//9.4.2 [class.static.data] p3: a constexpr static member initialised in its class, beside a const one defined outside it
+	{
+		"DclConstexprStaticMemberInitialisedInClass", 3,
+		"struct S { static constexpr int a = 1; static const int b; };\n"
+		"const int S::b = 2;\n"
+		"int main() { return S::a + S::b; }\n"
+	},
 	//7.1.5 [dcl.constexpr] p9, 5.19 [expr.const] p2: a constexpr variable's initialiser can't be the variable's own value, which it has not got yet
 	{
 		"DclConstexprOwnValueRefused", CONFORMANCE_REFUSED,

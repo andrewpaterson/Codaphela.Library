@@ -47,7 +47,7 @@ static const SConformanceChecked gasConformanceChecked[] =
 	{ "Clause6",
 		"" },
 	{ "Clause7",
-		"DclConstexprStaticMemberNeverInitialisedRefused(M) " },
+		"DclConstexprDefaultNotConstexprRefused(M) " },
 	{ "Clause8",
 		"DclReturnCopyRepeatedBaseRefused(M) " },
 	{ "Clause9",

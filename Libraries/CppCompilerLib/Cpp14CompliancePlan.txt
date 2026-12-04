@@ -613,10 +613,17 @@ Status from Claude's notes (2026-11-26)
 What the compliance session's private notes held that this file didn't, still true on 2026-11-26.  The design, the
 rulings and what is done are in Docs/compiler/design/front-end.md.
 
-Where the conformance lists stand (TestCPPConformance.cpp, 2026-11-26): every group empty but Clause5 on the 65C64
-(ConstantInactiveUnionMemberRefused, B 1) and Clause7 on both targets (DclConstexprObjectDefaultConstructed(C), a
-constexpr object of a class with a constexpr default constructor refused; DclConstexprStaticMemberNeverInitialisedRefused
-(A)): both found by SemanticLayerPlan.txt's stage 0 (2026-11-22) and left to its stage 11, which didn't take them.
+Where the conformance lists stand (TestCPPConformance.cpp, 2026-12-04): every group empty but Clause5 on the 65C64
+(ConstantInactiveUnionMemberRefused, B 1).  Clause7's two (found by SemanticLayerPlan.txt's stage 0, 2026-11-22, and
+left by its stage 11) were fixed 2026-12-04 (the user: "Fix the two Clause 7 constexpr cases"): constexpr P p; with no
+initialiser is made by P's default constructor and is a constant where that is constexpr (CCPPConstants::
+DefaultConstructs, for globals, locals and arrays of them); a constexpr static data member with no initialiser in its
+class is refused by the parser (CCPPParser::CheckClassMembers), in a class template too.  Cases beside them in
+Clause07a.txt: DclConstexprObjectsDefaultConstructedConstants, DclConstexprDefaultNotConstexprRefused,
+DclConstexprGlobalDefaultNotConstexprRefused, DclConstexprDefaultUninitialisedRefused,
+DclConstexprStaticMemberOfTemplateNeverInitialisedRefused, DclConstexprStaticMemberInitialisedInClass.  The
+semantic pass now finds the static member's refusal, and misses DclConstexprDefaultNotConstexprRefused, which needs a
+constructor run as a constant (one of the 20 below that need constant evaluation, so there are still 37).
 TestCPPConformanceChecked.h lists 37 cases the semantic pass gets wrong: 20 need constant evaluation, 6 are templates',
 5 exceptions' and the rest one-offs.
 

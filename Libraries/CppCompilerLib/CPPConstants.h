@@ -98,6 +98,7 @@ public:
 	bool			CheckDefinition(CCPPFunction* pcFunction);
 	bool			IsLiteralType(SCPP65Type* psType);
 	bool			IsConstantVariable(CCPPVariable* pcVariable);
+	bool			DefaultConstructs(SCPP65Type* psType);
 
 	void			NoteFunction(const char* szLabel, CCPPFunction* pcFunction);
 	void			NoteVariable(const char* szLabel, CCPPVariable* pcVariable);

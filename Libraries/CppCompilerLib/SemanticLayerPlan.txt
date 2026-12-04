@@ -760,9 +760,10 @@ Stage 0 (2026-11-22): the baseline, the kit, and what reading suspected, run.
 	  and become cases.
 	- constexpr P p; of a class with a constexpr default constructor is refused ("A constexpr variable needs an
 	  initialiser"); it is valid.  Case DclConstexprObjectDefaultConstructed(C), on Clause7's lists until
-	  stage 11.
+	  stage 11.  Fixed 2026-12-04 (Cpp14CompliancePlan.txt's status).
 	- struct S { static constexpr int a; }; with no definition outside is accepted, and fails only at the link.
-	  Case DclConstexprStaticMemberNeverInitialisedRefused(A), and (M) for the semantic pass; stage 11.
+	  Case DclConstexprStaticMemberNeverInitialisedRefused(A), and (M) for the semantic pass; stage 11.  Fixed
+	  2026-12-04: the parser refuses it, for the semantic pass too.
 	- Errors said twice at one place, for stage 4 to say once: "A class template needs template arguments"
 	  (sizeof(S) of a template), "A variable template is named with its template arguments" (twice, and then
 	  "Only variables are supported by the compiler here yet").

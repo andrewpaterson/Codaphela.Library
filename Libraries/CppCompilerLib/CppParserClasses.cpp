@@ -1206,8 +1206,9 @@ void CCPPParser::CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpec
 // union has no base and no virtual function; a local class has no static
 // data member and no member template; a static member function isn't
 // const, volatile or ref-qualified; a static data member doesn't have the
-// class's name; and a data member is declared once.  [class.union] 2,
-// [class.local] 4, [temp.mem] 2, [class.static.mfct] 2, [class.mem] 1, 13
+// class's name, nor is it constexpr without an initialiser; and a data
+// member is declared once.  [class.union] 2, [class.local] 4, [temp.mem] 2,
+// [class.static.mfct] 2, [class.static.data] 3, [class.mem] 1, 13
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPParser::CheckClassMembers(CCPPSyntaxClassSpecifier* pcClass)
@@ -1296,6 +1297,10 @@ void CCPPParser::CheckClassMembers(CCPPSyntaxClassSpecifier* pcClass)
 					if (pcClass->mpcSymbol && (lliName == pcClass->mpcSymbol->mlliName))
 					{
 						ErrorAt(pcDeclarator->miFirstToken, (char*)"A static data member doesn't have its class's name");
+					}
+					if ((pcSpecifiers->muiFlags & CPPDS_CONSTEXPR) && !pcInit->mpcInitializer)
+					{
+						ErrorAt(pcDeclarator->miFirstToken, (char*)"A constexpr static data member is initialised in its class");
 					}
 				}
 				if (alliNames.Contains(&lliName))

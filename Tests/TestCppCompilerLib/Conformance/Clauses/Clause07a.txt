@@ -461,6 +461,46 @@ int main() { constexpr P p; return p.x; }
 struct S { static constexpr int a; };
 int main() { return S::a; }
 
+### DclConstexprObjectsDefaultConstructedConstants | 15 | 7.1.5 [dcl.constexpr] p9, 8.5 [dcl.init] p7: constexpr objects and arrays of a class, global and local, made by its constexpr default constructor with no initialiser written, are constants
+struct P { constexpr P() : x(1), y(2) {} int x; int y; };
+constexpr P g;
+constexpr P ga[2];
+int main()
+{
+	int r = 0;
+	constexpr P p;
+	constexpr P pa[3];
+	int b[p.x + g.y + ga[1].x];
+	static_assert(pa[2].y == 2, "");
+	if (p.x == 1) r += 1;
+	if (g.y == 2) r += 2;
+	if (sizeof(b) / sizeof(b[0]) == 4) r += 4;
+	if (ga[0].x + pa[2].y == 3) r += 8;
+	return r;
+}
+
+### DclConstexprDefaultNotConstexprRefused | REFUSED | 7.1.5 [dcl.constexpr] p9: a constexpr object with no initialiser is made by a default constructor that is constexpr
+struct Q { Q() : x(1) {} int x; };
+int main() { constexpr Q q; return q.x; }
+
+### DclConstexprGlobalDefaultNotConstexprRefused | REFUSED | 7.1.5 [dcl.constexpr] p9, 3.9 [basic.types] p10: nor is a global one's, whose class isn't then a literal type
+struct Q { Q() : x(1) {} int x; };
+constexpr Q q;
+int main() { return q.x; }
+
+### DclConstexprDefaultUninitialisedRefused | REFUSED | 7.1.5 [dcl.constexpr] p9, 8.5 [dcl.init] p7: a constexpr object is const, and one of a class with no constructor to give its member a value has an initialiser
+struct R { int x; };
+int main() { constexpr R r; return r.x; }
+
+### DclConstexprStaticMemberOfTemplateNeverInitialisedRefused | REFUSED | 7.1.5 [dcl.constexpr] p9, 9.4.2 [class.static.data] p3: a class template's constexpr static member has its initialiser in the class, though no instance is made
+template<class T> struct S { static constexpr T a; };
+int main() { return 0; }
+
+### DclConstexprStaticMemberInitialisedInClass | 3 | 9.4.2 [class.static.data] p3: a constexpr static member initialised in its class, beside a const one defined outside it
+struct S { static constexpr int a = 1; static const int b; };
+const int S::b = 2;
+int main() { return S::a + S::b; }
+
 ### DclConstexprOwnValueRefused | REFUSED | 7.1.5 [dcl.constexpr] p9, 5.19 [expr.const] p2: a constexpr variable's initialiser can't be the variable's own value, which it has not got yet
 constexpr int a = a + 1;
 int main() { return a; }

@@ -373,11 +373,10 @@ paragraph by paragraph from N4140, every case checked against `g++ -std=c++14 -p
 clause was done: measure, show the user the list worst first (wrong code, valid code refused, invalid code accepted),
 fix what the user picks.  Where g++ and the standard's text disagree, g++ was followed and the case left out.
 
-| Groups | State on 2026-11-26 |
+| Groups | State on 2026-12-04 |
 |---|---|
-| Clauses 2, 3, 4, 6, 8 to 14 and 16 | Every case passes on both processors. |
+| Clauses 2, 3, 4, 6 to 14 and 16 | Every case passes on both processors. |
 | Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; the user didn't want it fixed). |
-| Clause 7 | All but two on both: `constexpr P p;` with a `constexpr` default constructor is refused, and a `constexpr` static member never defined is accepted (found by the semantic layer plan's stage 0, 2026-11-22). |
 | Clause 15 (the Exceptions group, built with the option on) | All 180 pass. |
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
 

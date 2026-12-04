@@ -576,9 +576,14 @@ bool CCPPConstants::IsConstantVariable(CCPPVariable* pcVariable)
 	SCPP65Type*	psType;
 	uint32		uiFlags;
 
-	if (((pcVariable->meStorage != CPPVS_Global) && (pcVariable->meStorage != CPPVS_Local)) || !VariableInitialiser(pcVariable, &uiFlags))
+	if ((pcVariable->meStorage != CPPVS_Global) && (pcVariable->meStorage != CPPVS_Local))
 	{
 		return false;
+	}
+	if (!VariableInitialiser(pcVariable, &uiFlags))
+	{
+		//constexpr P p; is made by P's default constructor.
+		return (uiFlags & CPPDS_CONSTEXPR) && DefaultConstructs(pcVariable->mpsType);
 	}
 	if (uiFlags & CPPDS_CONSTEXPR)
 	{
@@ -586,6 +591,22 @@ bool CCPPConstants::IsConstantVariable(CCPPVariable* pcVariable)
 	}
 	psType = pcVariable->mpsType;
 	return (pcVariable->meStorage == CPPVS_Global) && psType->bConst && !psType->bVolatile && (psType->IsInteger() || (psType->eKind == CPP65TK_Bool));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a variable of psType declared with no initialiser is given its
+// value all the same: an object of a class (or an array of them) is made
+// by its default constructor, so constexpr P p; is a constant where that
+// constructor is constexpr and gives every member a value.  Whether the
+// class may be const with no initialiser is the type checker's question
+// (NeedsNoInitialiser).  [dcl.constexpr] 9, [dcl.init] 7
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstants::DefaultConstructs(SCPP65Type* psType)
+{
+	return !psType->IsReference() && psType->InnermostElement()->IsClass();
 }
 
 
@@ -705,7 +726,8 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 //////////////////////////////////////////////////////////////////////////
 //
 // A variable declared constexpr must be initialised with a constant
-// expression: its value is worked out when it is defined, and an error
+// expression, or be an object its default constructor makes a constant
+// (DefaultConstructs): its value is worked out when it is defined, and an error
 // where it can't be.  An initialiser the front end can't write for the
 // interpreter yet is let be: its start up routine makes it at run time,
 // as before.  [dcl.constexpr] 9
@@ -717,7 +739,7 @@ bool CCPPConstants::CheckVariable(CCPPVariable* pcVariable, CCPPSyntax* pcNode)
 	uint32		uiFlags;
 	bool		bResult;
 
-	if (!VariableInitialiser(pcVariable, &uiFlags))
+	if (!VariableInitialiser(pcVariable, &uiFlags) && !DefaultConstructs(pcVariable->mpsType))
 	{
 		return mpcDiagnostics->ReportError(pcNode, "A constexpr variable needs an initialiser");
 	}
