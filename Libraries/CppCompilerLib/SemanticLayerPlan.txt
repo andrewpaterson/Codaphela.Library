@@ -11,8 +11,8 @@ left; stage 7 was tried and taken back; its last table is at the end.  Part two 
 2026-11-23) is what it left; its questions (6 to 10) are answered.  It was checked against the code on
 2026-11-24 and planned again: every item still applies, 37 functions no stage took were given homes, and
 questions 11 and 12 were asked and answered as assumed.  Stages 17 to 23 are done (2026-11-24, their
-records at the end; 23e's place question was tried and taken back); 24 is next.  24a to 24i are done
-(2026-12-04, their record at the end); 24j is next.  The user on 2026-11-22: "Finish and commit,
+records at the end; 23e's place question was tried and taken back); 24 is next.  24a to 24l are done
+(2026-12-04, their record at the end): the unit has no friends; 24m is next.  The user on 2026-11-22: "Finish and commit,
 continue with all fixes in the semantic layer as planned.  Commit and clean-up as you go along."
 
 
@@ -1749,3 +1749,29 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	           Kill than before, and with free alone, so nothing reads them).  The templates are asked through
 	           GetTemplates: whose they are is 24l's question.  Same code.  The unit has three friends: the class
 	           data, CCPPCheck and the instantiator.
+	cb5493615  24j.  The class data keeps the data writer, the mangler, the target and the unit's label counter (a
+	           pointer to it: the IR back end counts with it too).  The thunks and whether a vtable has a pure
+	           virtual function, which only it writes and the unit only read at its end, are its own (mszThunks,
+	           mbPureVirtual; GetThunks and HasPureVirtual for the unit's Write and AppendRuntime).  The unit
+	           never killed the class data; it does now, as its thunks are there.  Same code.
+	68e7e5c9f  24k.  CCPPCheck keeps the diagnostics, the tokeniser, the context, the tree, the type checker, the
+	           types, the folder, the binder, the constants, the strings and the closures.  Whether a check is kept
+	           (mbRemember), which only it set and read, is its own.  The semantic pass and the observer it set on
+	           the unit at a check's start and end are set through one function of the unit's, SetSemanticPass
+	           (the observer is the pass, or the unit's own that hears nothing), and are asked for each time; the
+	           unit gives its functions through GetFunctions.  Its file's four visitors call it through the unit's
+	           GetCheck as before: the step's first build made those calls its own by mistake, and failed.  Same
+	           code.
+	d6597ce76  24l.  The instantiator keeps the diagnostics, the context, the mangler, the declarators, the
+	           tokeniser, the tree, the folder and the types.  The question the plan left to this step: the
+	           templates are the instantiator's.  Only it adds and finds them; the unit only made and freed them
+	           and gave them out, and its GetTemplates now gives the instantiator's (as GetNames gives the
+	           binder's), so the desugarings and CCPPCheck ask as they did.  The bindings, the explicit instances
+	           and the variable templates' instances, which only it used, are its own too.  The queue stays the
+	           unit's: the one place the instantiator took a waiting function back out is the unit's Unqueue.  The
+	           unit's globals are asked through GetGlobalVariables.  The unit never killed the instantiator, so
+	           its packs, expanded argument lists and pack symbols were never freed; its Kill now runs where the
+	           unit freed the templates and bindings.  Same code.  CPPUnit.h has no friend lines.
+	4e6b52f31  After 24l.  The unit's Kill missed more of the parts its Init inits: the exceptions (the thrown
+	           objects' destroyers' list was never freed), the builtins, the warnings, the check, the strings, the
+	           folder and its own statistics.  Each is killed now.  Same code.
