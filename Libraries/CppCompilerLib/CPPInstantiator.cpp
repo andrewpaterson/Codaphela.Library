@@ -32,6 +32,14 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcContext = pcUnit->GetContext();
+	mpcMangler = pcUnit->GetMangler();
+	mpcDeclarators = pcUnit->GetDeclarators();
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcTree = pcUnit->GetTree();
+	mpcFolder = pcUnit->GetFolder();
+	mpcTypes = pcUnit->GetTypes();
 	masOutsideDefinitions.Init();
 	muiRefusedArguments = 0;
 	mapapsPacks.Init();
@@ -39,6 +47,10 @@ void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 	mapcPackSymbols.Init();
 	masPackElements.Init();
 	masExpandedArguments.Init();
+	mapcTemplates.Init();
+	mapcAllBindings.Init();
+	mcExplicitInstances.Init();
+	mapcVariableInstances.Init();
 }
 
 
@@ -51,8 +63,24 @@ void CCPPInstantiator::Kill(void)
 	CArrayCPP65Types*	papsPack;
 	CArrayInt64*		palliPack;
 	CArraySyntax*		papcExpanded;
+	CCPPTemplateArguments*	pcBindings;
 	size				i;
 
+	mapcVariableInstances.Kill();
+	mcExplicitInstances.Kill();
+	for (i = 0; i < mapcAllBindings.NumElements(); i++)
+	{
+		pcBindings = mapcAllBindings.GetPtr(i);
+		pcBindings->Kill();
+		SafeFree(pcBindings);
+	}
+	mapcAllBindings.Kill();
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
+	{
+		mapcTemplates.GetPtr(i)->Kill();
+		free(mapcTemplates.GetPtr(i));
+	}
+	mapcTemplates.Kill();
 	masOutsideDefinitions.Kill();
 	for (i = 0; i < mapapsPacks.NumElements(); i++)
 	{
@@ -84,6 +112,15 @@ void CCPPInstantiator::Kill(void)
 	mapcPackSymbols.Kill();
 	mpcUnit = NULL;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every template of the unit: the primaries and their specialisations, in
+// the order they were declared.
+//
+//////////////////////////////////////////////////////////////////////////
+CArrayCPPTemplates* CCPPInstantiator::GetTemplates(void) { return &mapcTemplates; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -191,9 +228,9 @@ bool CCPPInstantiator::DefineInstanceStatics(bool* pbResult)
 				//Only a member that is used is instantiated, its initialiser with it.  [temp.inst] 1, 2
 				continue;
 			}
-			mpcUnit->mcContext.EnterBindings(RenameBindings(pcClass, pcDeclaration));
+			mpcContext->EnterBindings(RenameBindings(pcClass, pcDeclaration));
 			*pbResult &= mpcUnit->GetGlobals()->GlobalDeclaration(pcSimple, pcVariable);
-			mpcUnit->mcContext.LeaveBindings();
+			mpcContext->LeaveBindings();
 			bDefined = true;
 		}
 	}
@@ -243,16 +280,16 @@ bool CCPPInstantiator::DefineVariableInstances(bool* pbResult)
 	bool			bDefined;
 
 	bDefined = false;
-	for (i = 0; i < mpcUnit->mapcVariableInstances.NumElements(); i++)
+	for (i = 0; i < mapcVariableInstances.NumElements(); i++)
 	{
-		pcVariable = mpcUnit->mapcVariableInstances.GetPtr(i);
+		pcVariable = mapcVariableInstances.GetPtr(i);
 		if (pcVariable->mbDefined)
 		{
 			continue;
 		}
-		mpcUnit->mcContext.EnterBindings(pcVariable->mpcBindings);
+		mpcContext->EnterBindings(pcVariable->mpcBindings);
 		*pbResult &= mpcUnit->GetGlobals()->GlobalDeclaration((CCPPSyntaxSimpleDeclaration*)pcVariable->mpcTemplate->mpcDefinition, pcVariable);
-		mpcUnit->mcContext.LeaveBindings();
+		mpcContext->LeaveBindings();
 		pcVariable->mbDefined = true;
 		bDefined = true;
 	}
@@ -356,9 +393,9 @@ CCPPTemplate* CCPPInstantiator::ClassVariableTemplate(CCPPSymbol* pcSymbol, CCPP
 	CCPPTemplate*	pcTemplate;
 	size			i;
 
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if (!pcTemplate->mbMember && (pcTemplate->mpcPrimary == pcTemplate) && (pcTemplate->mpcSymbol == pcSymbol) && (pcTemplate->mpcClass == pcClass))
 		{
 			return pcTemplate;
@@ -490,17 +527,17 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 	pcTemplate = VariableTemplate(pcSymbol, pcNode, pcClass);
 	if (!pcTemplate || !pcComponent || !pcComponent->mbTemplateArguments)
 	{
-		mpcUnit->mcDiagnostics.Error(pcNode, "A variable template is named with its template arguments");
+		mpcDiagnostics->Error(pcNode, "A variable template is named with its template arguments");
 		return NULL;
 	}
 	szArguments.Init();
 	pcBindings = BindArguments(pcTemplate->mpcDeclaration, &pcComponent->macpTemplateArguments, NULL, &szArguments, pcNode);
 	pcVariable = NULL;
-	for (i = 0; pcBindings && !pcVariable && (i < mpcUnit->mapcVariableInstances.NumElements()); i++)
+	for (i = 0; pcBindings && !pcVariable && (i < mapcVariableInstances.NumElements()); i++)
 	{
-		if ((mpcUnit->mapcVariableInstances.GetPtr(i)->mpcSymbol == pcSymbol) && (mpcUnit->mapcVariableInstances.GetPtr(i)->mpcClass == pcTemplate->mpcClass) && mpcUnit->mapcVariableInstances.GetPtr(i)->mszArguments.Equals(&szArguments))
+		if ((mapcVariableInstances.GetPtr(i)->mpcSymbol == pcSymbol) && (mapcVariableInstances.GetPtr(i)->mpcClass == pcTemplate->mpcClass) && mapcVariableInstances.GetPtr(i)->mszArguments.Equals(&szArguments))
 		{
-			pcVariable = mpcUnit->mapcVariableInstances.GetPtr(i);
+			pcVariable = mapcVariableInstances.GetPtr(i);
 		}
 	}
 	if (!pcBindings || pcVariable)
@@ -519,17 +556,17 @@ CCPPVariable* CCPPInstantiator::ClassVariableInstance(CCPPSymbol* pcSymbol, CCPP
 	}
 	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcSource->mpcDefinition;
 	pcInit = (CCPPSyntaxInitDeclarator*)pcSimple->macpDeclarators.GetPtr(0);
-	mpcUnit->mcContext.EnterBindings(pcBindings);
-	psType = mpcUnit->mcDeclarators.GetType(pcSimple->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
-	mpcUnit->mcContext.LeaveBindings();
+	mpcContext->EnterBindings(pcBindings);
+	psType = mpcDeclarators->GetType(pcSimple->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
+	mpcContext->LeaveBindings();
 	if (psType)
 	{
-		pcVariable = mpcUnit->AddVariable(&mpcUnit->mapcGlobals, pcSymbol, psType, CPPVS_Global, 0);
+		pcVariable = mpcUnit->AddVariable(mpcUnit->GetGlobalVariables(), pcSymbol, psType, CPPVS_Global, 0);
 		pcVariable->mpcClass = pcTemplate->mpcClass;
 		pcVariable->mpcTemplate = pcSource;
 		pcVariable->mpcBindings = pcBindings;
 		pcVariable->mszArguments.Append(&szArguments);
-		mpcUnit->mapcVariableInstances.Add(pcVariable);
+		mapcVariableInstances.Add(pcVariable);
 	}
 	szArguments.Kill();
 	return pcVariable;
@@ -562,9 +599,9 @@ CCPPVariable* CCPPInstantiator::OwnStatic(CCPPClass* pcClass, CCPPSymbol* pcSymb
 	CCPPVariable*	pcVariable;
 	size			i;
 
-	for (i = 0; i < mpcUnit->mapcGlobals.NumElements(); i++)
+	for (i = 0; i < mpcUnit->GetGlobalVariables()->NumElements(); i++)
 	{
-		pcVariable = mpcUnit->mapcGlobals.GetPtr(i);
+		pcVariable = mpcUnit->GetGlobalVariables()->GetPtr(i);
 		if ((pcVariable->mpcClass == pcClass) && (pcVariable->mpcSymbol == pcSymbol))
 		{
 			return pcVariable;
@@ -596,10 +633,10 @@ bool CCPPInstantiator::TemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemp
 	{
 		return ExplicitInstantiation(pcTemplateDeclaration->mpcDeclaration, pcTemplateDeclaration->mbExtern);
 	}
-	if (mpcUnit->mcContext.IsCLinkage() && (pcTemplateDeclaration->macpParameters.NumElements() > 0))
+	if (mpcContext->IsCLinkage() && (pcTemplateDeclaration->macpParameters.NumElements() > 0))
 	{
 		//[temp] 4
-		return mpcUnit->mcDiagnostics.Error(pcTemplateDeclaration, "A template has no C linkage: it is declared outside extern \"C\"");
+		return mpcDiagnostics->Error(pcTemplateDeclaration, "A template has no C linkage: it is declared outside extern \"C\"");
 	}
 	switch (ClassifyTemplateDeclaration(pcTemplateDeclaration, &sForm))
 	{
@@ -842,9 +879,9 @@ void CCPPInstantiator::GiveMemberVariableTemplates(SCPPTemplateForm* psForm, boo
 	CCPPTemplate*	pcTemplate;
 	size			i;
 
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if (pcTemplate->mbMember || !pcTemplate->mpcClass || (pcTemplate->mpcSymbol != psForm->pcName->mpcSymbol))
 		{
 			continue;
@@ -958,7 +995,7 @@ void CCPPInstantiator::FunctionSpecialisation(SCPPTemplateForm* psForm)
 	{
 		if (FindFunctionSpecialisation(pcTemplate->mpcPrimary, &pcTemplate->mpcPrimary->mapcInstances.GetPtr(i)->mszArguments, pcFunction) == pcTemplate)
 		{
-			mpcUnit->mcDiagnostics.Error(pcFunction->mpcDeclarator, "The explicit specialisation is declared after a use of it that made the template's instance");
+			mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The explicit specialisation is declared after a use of it that made the template's instance");
 			break;
 		}
 	}
@@ -983,7 +1020,7 @@ bool CCPPInstantiator::FunctionTemplateDefinition(SCPPTemplateForm* psForm)
 		SameReturnWritten(((CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition)->mpcSpecifiers, pcFunction->mpcSpecifiers) && pcTemplate->mpcDeclaration &&
 		(pcTemplate->mpcDeclaration->macpParameters.NumElements() == psForm->pcDeclaration->macpParameters.NumElements()) && TemplateParametersMatch(pcTemplate->mpcDeclaration, psForm->pcDeclaration))
 	{
-		return mpcUnit->mcDiagnostics.Error(pcFunction->mpcDeclarator, "The function template is defined twice: one with an equivalent signature is defined already");
+		return mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The function template is defined twice: one with an equivalent signature is defined already");
 	}
 	if (pcTemplate && !pcTemplate->mpcDefinition)
 	{
@@ -1123,7 +1160,7 @@ void CCPPInstantiator::NoDefaultArguments(CCPPSyntaxDeclarator* pcDeclarator, co
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
 		if ((pcParameter->GetKind() == CPPS_Parameter) && pcParameter->mpcDefault)
 		{
-			mpcUnit->mcDiagnostics.Error(pcParameter->mpcDefault, szError);
+			mpcDiagnostics->Error(pcParameter->mpcDefault, szError);
 		}
 	}
 }
@@ -1162,7 +1199,7 @@ void CCPPInstantiator::DeclaredDefaultArguments(CCPPSyntaxTemplateDeclaration* p
 		{
 			continue;
 		}
-		cCopier.Init(mpcUnit->mpcTree->GetMemory());
+		cCopier.Init(mpcTree->GetMemory());
 		for (j = 0; (j < pcDeclared->macpParameters.NumElements()) && (j < pcDefined->macpParameters.NumElements()); j++)
 		{
 			cCopier.Substitute(pcDeclared->ParameterSymbol(j), pcDefined->ParameterSymbol(j));
@@ -1194,15 +1231,15 @@ CCPPTemplate* CCPPInstantiator::FindFunctionTemplate(CCPPSymbol* pcSymbol, CCPPS
 	szSignature.Init();
 	FunctionTemplateSignature(pcDeclaration, pcDeclarator, &szSignature);
 	pcFound = NULL;
-	for (i = 0; !pcFound && (i < mpcUnit->mapcTemplates.NumElements()); i++)
+	for (i = 0; !pcFound && (i < mapcTemplates.NumElements()); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if (pcTemplate->mbMember || (pcTemplate->mpcPrimary != pcTemplate) || !pcTemplate->IsFunction() || ((pcTemplate->mpcSymbol != NULL) != (pcSymbol != NULL)))
 		{
 			continue;
 		}
 		if (pcSymbol ? ((pcTemplate->mpcSymbol->mlliName != pcSymbol->mlliName) || (pcTemplate->mpcSymbol->mpcScope != pcSymbol->mpcScope)) :
-			((pcTemplate->mpcNamespace != mpcUnit->mcContext.GetNamespace()) || (mpcUnit->GetFunctionName(pcTemplate->FunctionDeclarator()->GetName()->GetLast()) != lliName)))
+			((pcTemplate->mpcNamespace != mpcContext->GetNamespace()) || (mpcUnit->GetFunctionName(pcTemplate->FunctionDeclarator()->GetName()->GetLast()) != lliName)))
 		{
 			//An operator template, which has no symbol, is one of its operator in its namespace.
 			continue;
@@ -1240,7 +1277,7 @@ void CCPPInstantiator::FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* 
 	bool			bNamed;
 
 	szWritten.Init();
-	cKey.Init(mpcUnit->mpcTokeniser, mpcUnit->mpcTree);
+	cKey.Init(mpcTokeniser, mpcTree);
 	cKey.GetSignature(pcDeclarator->GetFunctionSuffix(), &szWritten);
 	cKey.Kill();
 
@@ -1263,7 +1300,7 @@ void CCPPInstantiator::FunctionTemplateSignature(CCPPSyntaxTemplateDeclaration* 
 		{
 			pcParameter = pcDeclaration->macpParameters.GetPtr(i);
 			pcSymbol = (pcParameter->GetKind() == CPPS_TypeParameter) ? ((CCPPSyntaxTypeParameter*)pcParameter)->mpcSymbol : ((pcParameter->GetKind() == CPPS_Parameter) ? ((CCPPSyntaxParameter*)pcParameter)->mpcSymbol : NULL);
-			szName = pcSymbol ? mpcUnit->mpcTokeniser->GetIdentifier(pcSymbol->mlliName, &iLength) : NULL;
+			szName = pcSymbol ? mpcTokeniser->GetIdentifier(pcSymbol->mlliName, &iLength) : NULL;
 			if (szName && ((size)iLength == uiEnd - uiStart) && (memcmp(szName, &szText[uiStart], iLength) == 0))
 			{
 				pszDest->Append('$');
@@ -1359,10 +1396,10 @@ CCPPTemplate* CCPPInstantiator::Specialisation(CCPPSymbol* pcSymbol, CCPPSyntaxT
 	{
 		return NULL;
 	}
-	if (mpcUnit->mcContext.GetNamespace() && !mpcUnit->mcContext.GetNamespace()->Encloses(pcPrimary->mpcNamespace))
+	if (mpcContext->GetNamespace() && !mpcContext->GetNamespace()->Encloses(pcPrimary->mpcNamespace))
 	{
 		//[temp.expl.spec] 2, [temp.class.spec] 6
-		mpcUnit->mcDiagnostics.Error(pcDefinition, "A specialisation is declared in a namespace that encloses its template");
+		mpcDiagnostics->Error(pcDefinition, "A specialisation is declared in a namespace that encloses its template");
 		return NULL;
 	}
 	pcTemplate = NewTemplate(pcPrimary->mpcSymbol, pcDeclaration, pcDefinition, false);
@@ -1423,9 +1460,9 @@ CCPPTemplate* CCPPInstantiator::OutsideMemberOwner(CCPPTemplate* pcPrimary, CCPP
 
 	szClass.Init();
 	pcClass->PrettyPrint(&szClass, 0);
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if ((pcTemplate->mpcPrimary != pcPrimary) || (pcTemplate == pcPrimary) || !pcTemplate->mpcPattern)
 		{
 			continue;
@@ -1455,8 +1492,8 @@ CCPPTemplate* CCPPInstantiator::NewTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemp
 	CCPPTemplate*	pcTemplate;
 
 	pcTemplate = NewMalloc<CCPPTemplate>();
-	pcTemplate->Init(pcSymbol, pcDeclaration, pcDefinition, bMember, mpcUnit->mcContext.GetNamespace());
-	mpcUnit->mapcTemplates.Add(pcTemplate);
+	pcTemplate->Init(pcSymbol, pcDeclaration, pcDefinition, bMember, mpcContext->GetNamespace());
+	mapcTemplates.Add(pcTemplate);
 	return pcTemplate;
 }
 
@@ -1498,7 +1535,7 @@ bool CCPPInstantiator::ExplicitInstantiation(CCPPSyntax* pcDeclaration, bool bEx
 	}
 	if (!pcType || (pcSimple->macpDeclarators.NumElements() != 0) || ((pcType->GetKind() != CPPS_ElaboratedTypeSpecifier) && (pcType->GetKind() != CPPS_NamedTypeSpecifier)))
 	{
-		return mpcUnit->mcDiagnostics.Error(pcDeclaration, "Only explicit instantiations of class templates and function templates are supported by the compiler yet");
+		return mpcDiagnostics->Error(pcDeclaration, "Only explicit instantiations of class templates and function templates are supported by the compiler yet");
 	}
 	pcName = (pcType->GetKind() == CPPS_ElaboratedTypeSpecifier) ? ((CCPPSyntaxElaboratedTypeSpecifier*)pcType)->mpcName : ((CCPPSyntaxNamedTypeSpecifier*)pcType)->mpcName;
 	pcClass = mpcUnit->GetNames()->GetNameClass(pcName, pcDeclaration);
@@ -1545,15 +1582,7 @@ bool CCPPInstantiator::ExplicitInstantiation(CCPPSyntax* pcDeclaration, bool bEx
 		pcFunction = apcDefined.GetPtr(i);
 		if (pcFunction->mbQueued && !pcFunction->mbGenerated)
 		{
-			for (j = mpcUnit->muiQueueNext; j < mpcUnit->mapcQueue.NumElements(); j++)
-			{
-				if (mpcUnit->mapcQueue.GetPtr(j) == pcFunction)
-				{
-					mpcUnit->mapcQueue.RemoveAt(j);
-					break;
-				}
-			}
-			pcFunction->mbQueued = false;
+			mpcUnit->Unqueue(pcFunction);
 		}
 		mpcUnit->RequireFunction(pcFunction);
 	}
@@ -1573,12 +1602,12 @@ bool CCPPInstantiator::ExplicitlyInstantiatedOnce(void* pvInstance, CCPPSyntax* 
 {
 	char	c;
 
-	if (mpcUnit->mcExplicitInstances.Get((int64)(size)pvInstance))
+	if (mcExplicitInstances.Get((int64)(size)pvInstance))
 	{
-		return mpcUnit->mcDiagnostics.Error(pcNode, "The specialisation is explicitly instantiated twice");
+		return mpcDiagnostics->Error(pcNode, "The specialisation is explicitly instantiated twice");
 	}
 	c = 1;
-	mpcUnit->mcExplicitInstances.Put((int64)(size)pvInstance, &c);
+	mcExplicitInstances.Put((int64)(size)pvInstance, &c);
 	return true;
 }
 
@@ -1604,14 +1633,14 @@ bool CCPPInstantiator::ExplicitMemberInstantiation(CCPPSyntaxInitDeclarator* pcI
 	pcClass = mpcUnit->GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcInit);
 	if (!pcClass || !pcClass->mpcTemplate || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcInit))
 	{
-		return mpcUnit->mcDiagnostics.Error(pcInit, "The explicit instantiation names no member of a class template's instance");
+		return mpcDiagnostics->Error(pcInit, "The explicit instantiation names no member of a class template's instance");
 	}
 	lliName = mpcUnit->GetFunctionName(pcName->GetLast());
-	mpcUnit->mcContext.EnterBindings(pcClass->mpcBindings);
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	psType = mpcUnit->mcDeclarators.GetType(NULL, pcInit->mpcDeclarator, pcInit);
-	mpcUnit->mcDiagnostics.EndQuiet();
-	mpcUnit->mcContext.LeaveBindings();
+	mpcContext->EnterBindings(pcClass->mpcBindings);
+	mpcDiagnostics->BeginQuiet();
+	psType = mpcDeclarators->GetType(NULL, pcInit->mpcDeclarator, pcInit);
+	mpcDiagnostics->EndQuiet();
+	mpcContext->LeaveBindings();
 	pcFound = NULL;
 	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
 	{
@@ -1627,7 +1656,7 @@ bool CCPPInstantiator::ExplicitMemberInstantiation(CCPPSyntaxInitDeclarator* pcI
 	}
 	if (!pcFound)
 	{
-		return mpcUnit->mcDiagnostics.Error(pcInit, "The explicit instantiation names no member function of the instance");
+		return mpcDiagnostics->Error(pcInit, "The explicit instantiation names no member function of the instance");
 	}
 	pcFound->mbExternInstance = bExtern;
 	if (!bExtern && pcFound->mpcDefinition)
@@ -1693,7 +1722,7 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	}
 	if (!pcName || !pcSuffix || pcName->IsQualifiedByClass())
 	{
-		return mpcUnit->mcDiagnostics.Error(pcInit, "Only explicit instantiations of class templates, their member functions and function templates are supported by the compiler yet");
+		return mpcDiagnostics->Error(pcInit, "Only explicit instantiations of class templates, their member functions and function templates are supported by the compiler yet");
 	}
 	pcComponent = pcName->GetLast();
 	pcTemplate = pcName->mpcSymbol ? GetTemplate(pcName->mpcSymbol) : NULL;
@@ -1704,16 +1733,16 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	}
 	if (!pcTemplate)
 	{
-		return mpcUnit->mcDiagnostics.Error(pcInit, "The explicit instantiation names no function template");
+		return mpcDiagnostics->Error(pcInit, "The explicit instantiation names no function template");
 	}
 
 	//The parameters' types are the deduced arguments' (as FindFunctionSpecialisation deduces them).
-	mpcUnit->mcContext.EnterBindings(NULL);
+	mpcContext->EnterBindings(NULL);
 	apsParameters.Init();
 	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		psType = mpcUnit->mcDeclarators.GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+		psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
 		apsParameters.Add(psType ? psType->WithoutReference() : NULL);
 	}
 	cDeduction.Init(mpcUnit, pcTemplate);
@@ -1722,7 +1751,7 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	pcBindings = BindArguments(pcTemplate->mpcDeclaration, pcComponent->mbTemplateArguments ? &pcComponent->macpTemplateArguments : NULL, cDeduction.GetTypes(), &szArguments, pcInit, cDeduction.GetValues());
 	cDeduction.Kill();
 	apsParameters.Kill();
-	mpcUnit->mcContext.LeaveBindings();
+	mpcContext->LeaveBindings();
 
 	pcFunction = pcBindings ? InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcInit) : NULL;
 	szArguments.Kill();
@@ -1758,7 +1787,7 @@ bool CCPPInstantiator::IsInstantiatedElsewhere(CCPPFunction* pcFunction)
 	CCPPSyntaxName*					pcName;
 
 	pcDefinition = pcFunction->mpcDefinition;
-	if (mpcUnit->mpcSemanticPass || !pcDefinition || pcFunction->mbImplicit)
+	if (mpcUnit->GetSemanticPass() || !pcDefinition || pcFunction->mbImplicit)
 	{
 		return false;
 	}
@@ -1799,9 +1828,9 @@ CCPPTemplate* CCPPInstantiator::MemberClassTemplate(CCPPSymbol* pcSymbol, CCPPCl
 	{
 		return NULL;
 	}
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if (!pcTemplate->mbMember && (pcTemplate->mpcPrimary == pcTemplate) && (pcTemplate->mpcClass == pcClass) && (pcTemplate->mpcSymbol == pcSymbol))
 		{
 			return pcTemplate;
@@ -1835,9 +1864,9 @@ CCPPTemplate* CCPPInstantiator::GetTemplate(CCPPSymbol* pcSymbol)
 		{
 			continue;
 		}
-		for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+		for (i = 0; i < mapcTemplates.NumElements(); i++)
 		{
-			pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+			pcTemplate = mapcTemplates.GetPtr(i);
 			if (!pcTemplate->mbMember && (pcTemplate->mpcPrimary == pcTemplate) && (pcTemplate->mpcSymbol == pcDeclaration))
 			{
 				return pcTemplate;
@@ -1861,9 +1890,9 @@ CCPPTemplate* CCPPInstantiator::GetTemplateByName(int64 lliName, ECPPSyntax eDef
 	size			i;
 
 	pcFound = NULL;
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if (!pcTemplate->mbMember && (pcTemplate->mpcPrimary == pcTemplate) && pcTemplate->mpcSymbol && (pcTemplate->mpcSymbol->mlliName == lliName) && (pcTemplate->DefinitionKind() == eDefinition))
 		{
 			if (pcTemplate->mpcSymbol->mpcScope->Encloses(pcLookup))
@@ -1918,7 +1947,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 	if (bResult && (asArguments.NumElements() > pcTemplate->macpParameters.NumElements()) && !IsPackParameter(pcTemplate, pcTemplate->macpParameters.NumElements() - 1))
 	{
 		//[temp.arg] 1, [temp.deduct] 2
-		bResult = mpcUnit->mcDiagnostics.Error(pcNode, "More template arguments than the template has parameters");
+		bResult = mpcDiagnostics->Error(pcNode, "More template arguments than the template has parameters");
 	}
 	pcBindings = NewBindings();
 	for (i = 0; bResult && (i < pcTemplate->macpParameters.NumElements()); i++)
@@ -1960,7 +1989,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 				{
 					//In C++14 a template template argument's parameters are the parameter's, kind for kind: one with a
 					//defaulted parameter more isn't a template<class> class.  [temp.arg.template] 3
-					bResult = mpcUnit->mcDiagnostics.Error(psArgument ? psArgument->pcArgument : pcNode, "The template argument's parameters aren't the template template parameter's");
+					bResult = mpcDiagnostics->Error(psArgument ? psArgument->pcArgument : pcNode, "The template argument's parameters aren't the template template parameter's");
 				}
 				if (!bResult)
 				{
@@ -1980,19 +2009,19 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 			else if (pcType->mpcDefault)
 			{
 				//A default can use the parameters before it.
-				pcBindings->mpcOuter = mpcUnit->mcContext.GetBindings();
-				mpcUnit->mcContext.EnterBindings(pcBindings);
-				psBinding->psType = mpcUnit->mcDeclarators.GetTypeIdType(pcType->mpcDefault);
-				mpcUnit->mcContext.LeaveBindings();
+				pcBindings->mpcOuter = mpcContext->GetBindings();
+				mpcContext->EnterBindings(pcBindings);
+				psBinding->psType = mpcDeclarators->GetTypeIdType(pcType->mpcDefault);
+				mpcContext->LeaveBindings();
 				pcBindings->mpcOuter = NULL;
 			}
 			if (!psBinding->psType)
 			{
-				bResult = mpcUnit->mcDiagnostics.Error(psArgument ? psArgument->pcArgument : pcNode, "The template argument is not a type the compiler supports");
+				bResult = mpcDiagnostics->Error(psArgument ? psArgument->pcArgument : pcNode, "The template argument is not a type the compiler supports");
 				break;
 			}
 			pszArguments->Append('_');
-			mpcUnit->mcMangler.AppendType(pszArguments, psBinding->psType);
+			mpcMangler->AppendType(pszArguments, psBinding->psType);
 		}
 		else if (pcParameter->GetKind() == CPPS_Parameter)
 		{
@@ -2026,19 +2055,19 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 			}
 			else if (!pcValue->mpcDefault)
 			{
-				bResult = mpcUnit->mcDiagnostics.Error(pcNode, "The template argument must be a constant");
+				bResult = mpcDiagnostics->Error(pcNode, "The template argument must be a constant");
 			}
 			else
 			{
 				//A default can use the parameters before it: int N = sizeof(T).  [basic.scope.temp] 1
-				pcBindings->mpcOuter = mpcUnit->mcContext.GetBindings();
-				mpcUnit->mcContext.EnterBindings(pcBindings);
-				bResult = mpcUnit->mcFolder.Constant(pcValue->mpcDefault, &psBinding->lliValue);
-				mpcUnit->mcContext.LeaveBindings();
+				pcBindings->mpcOuter = mpcContext->GetBindings();
+				mpcContext->EnterBindings(pcBindings);
+				bResult = mpcFolder->Constant(pcValue->mpcDefault, &psBinding->lliValue);
+				mpcContext->LeaveBindings();
 				pcBindings->mpcOuter = NULL;
 				if (!bResult)
 				{
-					mpcUnit->mcFolder.ConstantError(pcNode, "The template argument must be a constant");
+					mpcFolder->ConstantError(pcNode, "The template argument must be a constant");
 				}
 			}
 			if (!bResult)
@@ -2050,7 +2079,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 		}
 		else
 		{
-			bResult = mpcUnit->mcDiagnostics.Error(pcParameter, "This template parameter is not supported by the compiler yet");
+			bResult = mpcDiagnostics->Error(pcParameter, "This template parameter is not supported by the compiler yet");
 		}
 	}
 	asArguments.Kill();
@@ -2076,18 +2105,18 @@ bool CCPPInstantiator::ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPE
 	{
 		return true;
 	}
-	mpcUnit->mcContext.EnterBindings(pcBindings);
-	mpcUnit->mcDiagnostics.BeginSilent();
-	psType = mpcUnit->mcDeclarators.GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
-	mpcUnit->mcDiagnostics.EndSilent();
-	mpcUnit->mcContext.LeaveBindings();
+	mpcContext->EnterBindings(pcBindings);
+	mpcDiagnostics->BeginSilent();
+	psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+	mpcDiagnostics->EndSilent();
+	mpcContext->LeaveBindings();
 	if (!psType || ConstantFits(psType, lliValue))
 	{
 		return true;
 	}
 	//Said again where the instance is named for good (CCPP65TypeChecker::ConstantValue): this may only be a try.
 	muiRefusedArguments++;
-	return mpcUnit->mcDiagnostics.ReportOnce(psArgument->pcArgument, "The constant's value isn't one of the type it is converted to");
+	return mpcDiagnostics->ReportOnce(psArgument->pcArgument, "The constant's value isn't one of the type it is converted to");
 }
 
 
@@ -2099,7 +2128,7 @@ bool CCPPInstantiator::ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPE
 //////////////////////////////////////////////////////////////////////////
 bool CCPPInstantiator::ConstantFits(SCPP65Type* psType, int64 lliValue)
 {
-	return !psType->IsInteger() || psType->pcEnum || (psType->eKind == CPP65TK_Bool) || (mpcUnit->mcFolder.ConstantOfType(psType, lliValue) == lliValue);
+	return !psType->IsInteger() || psType->pcEnum || (psType->eKind == CPP65TK_Bool) || (mpcFolder->ConstantOfType(psType, lliValue) == lliValue);
 }
 
 
@@ -2119,7 +2148,7 @@ SCPP65Type* CCPPInstantiator::ValueParameterType(CCPPSymbol* pcParameter, SCPP65
 	{
 		return psOtherwise;
 	}
-	psType = mpcUnit->mcDeclarators.GetType(pcDeclaration->mpcSpecifiers, pcDeclaration->mpcDeclarator, pcDeclaration);
+	psType = mpcDeclarators->GetType(pcDeclaration->mpcSpecifiers, pcDeclaration->mpcDeclarator, pcDeclaration);
 	return psType ? psType : psOtherwise;
 }
 
@@ -2166,12 +2195,12 @@ bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* 
 		pcClass = mpcUnit->GetNames()->GetComponentClass(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetQualifier(), NULL, pcEntity);
 		if (!pcClass)
 		{
-			return mpcUnit->mcDiagnostics.Error(psArgument->pcArgument, "The template argument must name a member of a class");
+			return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a member of a class");
 		}
 		psBinding->pcArgument = psArgument->pcArgument;
 		pszArguments->Append("_XM");
-		mpcUnit->mcMangler.AppendType(pszArguments, pcClass->mpsType);
-		mpcUnit->mcMangler.AppendFunctionName(pszArguments, mpcUnit->GetComponentName(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetLast()));
+		mpcMangler->AppendType(pszArguments, pcClass->mpsType);
+		mpcMangler->AppendFunctionName(pszArguments, mpcUnit->GetComponentName(((CCPPSyntaxIdExpression*)pcEntity)->mpcName->GetLast()));
 		pszArguments->Append('E');
 		return true;
 	}
@@ -2185,17 +2214,17 @@ bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* 
 	pcVariable = pcSymbol ? mpcUnit->GetVariable(pcSymbol) : NULL;
 	if (!(pcVariable && (pcVariable->meStorage == CPPVS_Global)) && !(pcSymbol && (pcSymbol->meKind == CPPSK_Function)))
 	{
-		return mpcUnit->mcDiagnostics.Error(psArgument->pcArgument, "The template argument must name a global or a function");
+		return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a global or a function");
 	}
 	psBinding->pcArgument = psArgument->pcArgument;
 	pszArguments->Append(bAddress ? "_XA" : "_X");
 	if (pcVariable)
 	{
-		mpcUnit->mcMangler.AppendGlobalLabel(pszArguments, pcVariable);
+		mpcMangler->AppendGlobalLabel(pszArguments, pcVariable);
 	}
 	else
 	{
-		mpcUnit->mcMangler.AppendFunctionName(pszArguments, pcSymbol->mlliName);
+		mpcMangler->AppendFunctionName(pszArguments, pcSymbol->mlliName);
 	}
 	pszArguments->Append('E');
 	return true;
@@ -2243,12 +2272,12 @@ bool CCPPInstantiator::BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgume
 	}
 	if (!psBinding->pcTemplate && !psBinding->pcAlias)
 	{
-		return mpcUnit->mcDiagnostics.Error(pcArgument ? pcArgument : pcNode, "The template argument must be a class template or an alias template");
+		return mpcDiagnostics->Error(pcArgument ? pcArgument : pcNode, "The template argument must be a class template or an alias template");
 	}
 	pszArguments->Append("_Y");
 	pcSymbol = psBinding->pcTemplate ? psBinding->pcTemplate->mpcSymbol : psBinding->pcAlias;
-	mpcUnit->mcMangler.AppendScopeNames(pszArguments, pcSymbol->mpcScope);
-	szName = mpcUnit->mpcTokeniser->GetIdentifier(pcSymbol->mlliName, &iLength);
+	mpcMangler->AppendScopeNames(pszArguments, pcSymbol->mpcScope);
+	szName = mpcTokeniser->GetIdentifier(pcSymbol->mlliName, &iLength);
 	pszArguments->Append(szName, iLength);
 	pszArguments->Append('E');
 	return true;
@@ -2273,7 +2302,7 @@ bool CCPPInstantiator::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArg
 		psType = ExpandedArgumentType(pasArguments->Get(j));
 		if (!psType)
 		{
-			return mpcUnit->mcDiagnostics.Error(pasArguments->Get(j)->pcArgument, "The template argument is not a type the compiler supports");
+			return mpcDiagnostics->Error(pasArguments->Get(j)->pcArgument, "The template argument is not a type the compiler supports");
 		}
 		psBinding->papsPack->Add(psType);
 	}
@@ -2287,7 +2316,7 @@ bool CCPPInstantiator::BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArg
 	pszArguments->Append("_J");
 	for (j = 0; j < psBinding->papsPack->NumElements(); j++)
 	{
-		mpcUnit->mcMangler.AppendType(pszArguments, psBinding->papsPack->GetPtr(j));
+		mpcMangler->AppendType(pszArguments, psBinding->papsPack->GetPtr(j));
 	}
 	pszArguments->Append('E');
 	return true;
@@ -2407,7 +2436,7 @@ bool CCPPInstantiator::BindDeducedPack(SCPPBinding* psBinding, CArrayCPPDeducedP
 			for (j = 0; j < psPack->papsTypes->NumElements(); j++)
 			{
 				psBinding->papsPack->Add(psPack->papsTypes->GetPtr(j));
-				mpcUnit->mcMangler.AppendType(pszArguments, psPack->papsTypes->GetPtr(j));
+				mpcMangler->AppendType(pszArguments, psPack->papsTypes->GetPtr(j));
 			}
 		}
 		else
@@ -2476,7 +2505,7 @@ void CCPPInstantiator::AppendMangledValue(CChars* pszArguments, int64 lliValue)
 //////////////////////////////////////////////////////////////////////////
 SCPPBinding* CCPPInstantiator::FindBinding(CCPPSymbol* pcParameter)
 {
-	return mpcUnit->mcContext.GetBindings() ? mpcUnit->mcContext.GetBindings()->Find(pcParameter) : NULL;
+	return mpcContext->GetBindings() ? mpcContext->GetBindings()->Find(pcParameter) : NULL;
 }
 
 
@@ -2589,7 +2618,7 @@ CCPPClass* CCPPInstantiator::PlaceholderClass(CCPPSymbol* pcParameter)
 	pcClass->mbPlaceholder = true;
 	pcClass->mbEmpty = true;
 	pcClass->meState = CPPCS_Complete;
-	mpcUnit->mcTypes.SetClassBytes(pcClass->mpsType, 1);
+	mpcTypes->SetClassBytes(pcClass->mpsType, 1);
 	return pcClass;
 }
 
@@ -2638,7 +2667,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 			{
 				break;
 			}
-			apsTypes.Add(&mpcUnit->mcTypes.msInt);
+			apsTypes.Add(&mpcTypes->msInt);
 			alliValues.Add(1);
 		}
 		else
@@ -2650,9 +2679,9 @@ CCPPTemplateArguments* CCPPInstantiator::BindAsItself(CCPPSyntaxTemplateDeclarat
 	pcBindings = NULL;
 	if (bBound)
 	{
-		mpcUnit->mcDiagnostics.BeginQuiet();
+		mpcDiagnostics->BeginQuiet();
 		pcBindings = BindArguments(pcDeclaration, NULL, &apsTypes, pszArguments, pcNode, &alliValues);
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->EndQuiet();
 	}
 	if (pcBindings)
 	{
@@ -2703,9 +2732,9 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionAsItself(CCPPTemplate* pcTemp
 
 	if (pcTemplate->mpcClass)
 	{
-		mpcUnit->mcDiagnostics.BeginQuiet();
+		mpcDiagnostics->BeginQuiet();
 		DefineMemberTemplate(pcTemplate, pcTemplate->mpcDeclaration);
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->EndQuiet();
 	}
 	if (!pcTemplate->mpcDefinition || (pcTemplate->mpcDefinition->GetKind() != CPPS_FunctionDefinition))
 	{
@@ -2802,9 +2831,9 @@ CCPPTemplate* CCPPInstantiator::FindSpecialisation(CCPPTemplate* pcPrimary, CCPP
 	apcMatched.Init();
 	apcDeduced.Init();
 	aiScores.Init();
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if ((pcTemplate->mpcPrimary != pcPrimary) || (pcTemplate == pcPrimary) || !pcTemplate->mpcPattern)
 		{
 			continue;
@@ -2861,7 +2890,7 @@ CCPPTemplate* CCPPInstantiator::FindSpecialisation(CCPPTemplate* pcPrimary, CCPP
 	if (bAmbiguous)
 	{
 		//Kept (Defer): an instance is made once, and often where errors are dropped.
-		mpcUnit->mcDiagnostics.Defer(pcNode ? pcNode->miFirstToken : -1, "More than one specialisation of the template matches, and none is more specialised than the others");
+		mpcDiagnostics->Defer(pcNode ? pcNode->miFirstToken : -1, "More than one specialisation of the template matches, and none is more specialised than the others");
 	}
 	*ppcBindings = pcBestDeduced;
 	return pcBest;
@@ -2887,15 +2916,15 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	bMatches = false;
 	pcArguments = NULL;
 	szArguments.Init();
-	mpcUnit->mcDiagnostics.BeginTrial();
+	mpcDiagnostics->BeginTrial();
 	pcSelf = BindAsItself(pcFirst->mpcDeclaration, &szArguments, pcNode);
 	szArguments.Clear();
 	if (pcSelf)
 	{
-		pcSelf->mpcOuter = mpcUnit->mcContext.GetBindings();
-		mpcUnit->mcContext.EnterBindings(pcSelf);
+		pcSelf->mpcOuter = mpcContext->GetBindings();
+		mpcContext->EnterBindings(pcSelf);
 		pcArguments = BindArguments(pcPrimary->mpcDeclaration, &pcFirst->mpcPattern->macpTemplateArguments, NULL, &szArguments, pcNode);
-		mpcUnit->mcContext.LeaveBindings();
+		mpcContext->LeaveBindings();
 		pcSelf->mpcOuter = NULL;
 	}
 	if (pcArguments)
@@ -2904,7 +2933,7 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 		bMatches = cMatch.Match(&pcSecond->mpcPattern->macpTemplateArguments, pcArguments);
 		cMatch.Kill();
 	}
-	*pbKnown = mpcUnit->mcDiagnostics.EndTrial() && (pcArguments != NULL);
+	*pbKnown = mpcDiagnostics->EndTrial() && (pcArguments != NULL);
 	szArguments.Kill();
 	return bMatches;
 }
@@ -2921,7 +2950,7 @@ CCPPTemplateArguments* CCPPInstantiator::NewBindings(void)
 
 	pcBindings = NewMalloc<CCPPTemplateArguments>();
 	pcBindings->Init();
-	mpcUnit->mapcAllBindings.Add(pcBindings);
+	mapcAllBindings.Add(pcBindings);
 	return pcBindings;
 }
 
@@ -2959,7 +2988,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunction(CCPPTemplate* pcTemplate, CA
 	if (cDeduction.HasConflict() && !papcExplicit)
 	{
 		cDeduction.Kill();
-		mpcUnit->mcDiagnostics.Error(pcNode, "The arguments deduce one template parameter as two types");
+		mpcDiagnostics->Error(pcNode, "The arguments deduce one template parameter as two types");
 		return NULL;
 	}
 
@@ -2993,7 +3022,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	{
 		return NULL;
 	}
-	mpcUnit->mcDiagnostics.BeginSilent();
+	mpcDiagnostics->BeginSilent();
 	apsArguments.Init();
 	for (i = 0; psFunction->papsParameters && (i < psFunction->papsParameters->NumElements()); i++)
 	{
@@ -3007,7 +3036,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	cDeduction.Kill();
 	pcFunction = pcBindings ? InstanceOfFunction(pcTemplate, pcBindings, &szArguments, pcNode) : NULL;
 	szArguments.Kill();
-	mpcUnit->mcDiagnostics.EndSilent();
+	mpcDiagnostics->EndSilent();
 	if (pcFunction && !psFunction->Equals(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction)))
 	{
 		return NULL;
@@ -3056,16 +3085,16 @@ CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCP
 	}
 	else
 	{
-		pcBindings->mpcOuter = mpcUnit->mcContext.GetBindings();
+		pcBindings->mpcOuter = mpcContext->GetBindings();
 	}
 	//A member template only declared has instances only declared.
 	pcDeclarator = pcDefinition ? pcDefinition->mpcDeclarator : pcTemplate->FunctionDeclarator();
 	pcSpecifiers = pcDefinition ? pcDefinition->mpcSpecifiers : pcTemplate->FunctionSpecifiers();
-	mpcUnit->mcContext.EnterBindings(pcBindings);
-	mpcUnit->mcContext.EnterNamespace(pcTemplate->mpcNamespace);
+	mpcContext->EnterBindings(pcBindings);
+	mpcContext->EnterNamespace(pcTemplate->mpcNamespace);
 	pcFunction = mpcUnit->GetFunctionDeclarer()->DeclareInstance(pcSpecifiers, pcDeclarator, pcTemplate, pszArguments, pcDefinition ? CPPDA_Definition : CPPDA_Declaration);
-	mpcUnit->mcContext.LeaveNamespace();
-	mpcUnit->mcContext.LeaveBindings();
+	mpcContext->LeaveNamespace();
+	mpcContext->LeaveBindings();
 	if (!pcTemplate->mpcClass)
 	{
 		pcBindings->mpcOuter = NULL;
@@ -3128,9 +3157,9 @@ void CCPPInstantiator::AddMemberTemplateSpecialisations(CCPPTemplate* pcPrimary)
 			continue;
 		}
 		bMade = false;
-		for (j = 0; !bMade && (j < mpcUnit->mapcTemplates.NumElements()); j++)
+		for (j = 0; !bMade && (j < mapcTemplates.NumElements()); j++)
 		{
-			pcTemplate = mpcUnit->mapcTemplates.GetPtr(j);
+			pcTemplate = mapcTemplates.GetPtr(j);
 			bMade = (pcTemplate->mpcPrimary == pcPrimary) && (pcTemplate->mpcDefinition == pcDefinition);
 		}
 		if (bMade || !QualifierIsInstance(pcName->GetQualifier(), pcPrimary->mpcClass, pcDefinition))
@@ -3166,9 +3195,9 @@ CCPPTemplate* CCPPInstantiator::FindFunctionSpecialisation(CCPPTemplate* pcPrima
 	{
 		AddMemberTemplateSpecialisations(pcPrimary);
 	}
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mapcTemplates.GetPtr(i);
 		if ((pcTemplate->mpcPrimary != pcPrimary) || (pcTemplate == pcPrimary) || (pcTemplate->mpcDefinition->GetKind() != CPPS_FunctionDefinition))
 		{
 			continue;
@@ -3176,14 +3205,14 @@ CCPPTemplate* CCPPInstantiator::FindFunctionSpecialisation(CCPPTemplate* pcPrima
 		if (!pcTemplate->mbArguments)
 		{
 			pcTemplate->mbArguments = true;
-			mpcUnit->mcContext.EnterBindings(NULL);
-			mpcUnit->mcDiagnostics.BeginQuiet();
+			mpcContext->EnterBindings(NULL);
+			mpcDiagnostics->BeginQuiet();
 			apsParameters.Init();
 			pcSuffix = ((CCPPSyntaxFunctionDefinition*)pcTemplate->mpcDefinition)->mpcDeclarator->GetFunctionSuffix();
 			for (j = 0; pcSuffix && (j < pcSuffix->macpParameters.NumElements()); j++)
 			{
 				pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(j);
-				psType = mpcUnit->mcDeclarators.GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+				psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
 				apsParameters.Add(psType ? psType->WithoutReference() : NULL);
 			}
 			cDeduction.Init(mpcUnit, pcPrimary);
@@ -3194,8 +3223,8 @@ CCPPTemplate* CCPPInstantiator::FindFunctionSpecialisation(CCPPTemplate* pcPrima
 			}
 			cDeduction.Kill();
 			apsParameters.Kill();
-			mpcUnit->mcDiagnostics.EndQuiet();
-			mpcUnit->mcContext.LeaveBindings();
+			mpcDiagnostics->EndQuiet();
+			mpcContext->LeaveBindings();
 		}
 		if (!pcTemplate->mszArguments.Empty() && pcTemplate->mszArguments.Equals(pszArguments))
 		{
@@ -3388,7 +3417,7 @@ bool CCPPInstantiator::MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDecl
 		if (VariableTemplateName((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->GetLast()->mbTemplateArguments)
 		{
 			//A member variable template is specialised outside its class, as g++ has it.  [temp.class.spec] 5
-			return mpcUnit->mcDiagnostics.Defer(pcDeclaration->miFirstToken, "A member variable template is specialised outside its class");
+			return mpcDiagnostics->Defer(pcDeclaration->miFirstToken, "A member variable template is specialised outside its class");
 		}
 		//template<class T> static const int size = sizeof(T); in a class: a variable template that is its static member.
 		pcTemplate = NewTemplate(VariableTemplateName((CCPPSyntaxSimpleDeclaration*)pcDeclaration)->mpcSymbol, pcTemplateDeclaration, pcDeclaration, false);
@@ -3474,16 +3503,16 @@ bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate, CCPPSyntax
 	}
 	pcClassSymbol = pcTemplate->mpcClass->mpcTemplate ? pcTemplate->mpcClass->mpcTemplate->mpcSymbol : pcTemplate->mpcClass->mpcSymbol;
 	pcSuffix = pcTemplate->mpcDeclarator->GetFunctionSuffix();
-	cKey.Init(mpcUnit->mpcTokeniser, mpcUnit->mpcTree);
+	cKey.Init(mpcTokeniser, mpcTree);
 	szSignature.Init();
 	if (pcSuffix)
 	{
 		cKey.GetSignature(pcSuffix, &szSignature);
 	}
 	pcFound = NULL;
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mapcTemplates.NumElements(); i++)
 	{
-		pcOutside = mpcUnit->mapcTemplates.GetPtr(i);
+		pcOutside = mapcTemplates.GetPtr(i);
 		if (!pcOutside->mbMemberTemplate || pcOutside->mpcClass || (pcOutside->mpcSymbol != pcClassSymbol) || (pcOutside->mlliName != pcTemplate->mlliName))
 		{
 			continue;
@@ -3660,9 +3689,9 @@ bool CCPPInstantiator::QualifierIsInstance(CCPPSyntaxNameComponent* pcQualifier,
 		return false;
 	}
 	szArguments.Init();
-	mpcUnit->GetDiagnostics()->BeginQuiet();
+	mpcDiagnostics->BeginQuiet();
 	bSame = BindArguments(pcOwner->mpcDeclaration, &pcQualifier->macpTemplateArguments, NULL, &szArguments, pcNode, NULL) && szArguments.Equals(&pcClass->mszArguments);
-	mpcUnit->GetDiagnostics()->EndQuiet();
+	mpcDiagnostics->EndQuiet();
 	szArguments.Kill();
 	return bSame;
 }
@@ -3684,11 +3713,11 @@ void CCPPInstantiator::SpecialiseMember(CCPPClass* pcClass, CCPPSyntaxFunctionDe
 		return;
 	}
 
-	mpcUnit->GetContext()->EnterBindings(pcClass->mpcBindings);
-	mpcUnit->GetDiagnostics()->BeginQuiet();
+	mpcContext->EnterBindings(pcClass->mpcBindings);
+	mpcDiagnostics->BeginQuiet();
 	pcFunction = mpcUnit->GetFunctionDeclarer()->Declare(pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, pcClass, CPPDA_Definition);
-	mpcUnit->GetDiagnostics()->EndQuiet();
-	mpcUnit->GetContext()->LeaveBindings();
+	mpcDiagnostics->EndQuiet();
+	mpcContext->LeaveBindings();
 	if (pcFunction && (pcDefinition->meBody == CPPFB_Body))
 	{
 		pcFunction->mpcDefinition = pcDefinition;
@@ -3718,11 +3747,11 @@ void CCPPInstantiator::DefineOutsideMember(CCPPClass* pcClass, CCPPTemplate* pcM
 
 	pcMemberBindings = RenameBindings(pcClass, pcMember->mpcDeclaration);
 	pcDefinition = (CCPPSyntaxFunctionDefinition*)pcMember->mpcDefinition;
-	mpcUnit->GetContext()->EnterBindings(pcMemberBindings);
-	mpcUnit->GetDiagnostics()->BeginQuiet();
+	mpcContext->EnterBindings(pcMemberBindings);
+	mpcDiagnostics->BeginQuiet();
 	pcFunction = mpcUnit->GetFunctionDeclarer()->Declare(pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator, pcClass, CPPDA_Definition);
-	mpcUnit->GetDiagnostics()->EndQuiet();
-	mpcUnit->GetContext()->LeaveBindings();
+	mpcDiagnostics->EndQuiet();
+	mpcContext->LeaveBindings();
 	if (pcFunction && (pcDefinition->meBody == CPPFB_Body) && !pcFunction->mpcDefinition)
 	{
 		pcFunction->mpcDefinition = pcDefinition;
@@ -3776,9 +3805,9 @@ void CCPPInstantiator::DefineOutsideMembers(CCPPTemplate* pcMember)
 		pcClass = mpcUnit->GetClasses()->GetClassList()->GetPtr(i);
 		if (IsOutsideMemberOf(pcMember, pcClass) && pcClass->IsComplete())
 		{
-			mpcUnit->GetContext()->EnterBindings(pcClass->mpcBindings);
+			mpcContext->EnterBindings(pcClass->mpcBindings);
 			DefineOutsideMember(pcClass, pcMember);
-			mpcUnit->GetContext()->LeaveBindings();
+			mpcContext->LeaveBindings();
 		}
 	}
 }

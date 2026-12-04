@@ -253,7 +253,7 @@ bool CCPPInstantiator::PackExpansionLength(CArrayCPPBindingPtrs* papsPacks, CArr
 	{
 		if (bFound && (FindFunctionPack(papcFunctionPacks->GetPtr(i))->apcElements.NumElements() != *puiElements))
 		{
-			return mpcUnit->GetDiagnostics()->Error(pcNode, "The packs the pack expansion expands have different lengths");
+			return mpcDiagnostics->Error(pcNode, "The packs the pack expansion expands have different lengths");
 		}
 		*puiElements = FindFunctionPack(papcFunctionPacks->GetPtr(i))->apcElements.NumElements();
 		bFound = true;
@@ -262,12 +262,12 @@ bool CCPPInstantiator::PackExpansionLength(CArrayCPPBindingPtrs* papsPacks, CArr
 	{
 		if (bFound && (papsPacks->GetPtr(i)->PackSize() != *puiElements))
 		{
-			return mpcUnit->GetDiagnostics()->Error(pcNode, "The packs the pack expansion expands have different lengths");
+			return mpcDiagnostics->Error(pcNode, "The packs the pack expansion expands have different lengths");
 		}
 		*puiElements = papsPacks->GetPtr(i)->PackSize();
 		bFound = true;
 	}
-	return bFound || mpcUnit->GetDiagnostics()->Error(pcNode, "The pack expansion names no parameter pack");
+	return bFound || mpcDiagnostics->Error(pcNode, "The pack expansion names no parameter pack");
 }
 
 
@@ -323,7 +323,7 @@ bool CCPPInstantiator::ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent
 
 	for (k = 0; bResult && (k < uiElements); k++)
 	{
-		cCopier.Init(mpcUnit->GetTree()->GetMemory());
+		cCopier.Init(mpcTree->GetMemory());
 		for (i = 0; i < apcFunctionPacks.NumElements(); i++)
 		{
 			psFunctionPack = FindFunctionPack(apcFunctionPacks.GetPtr(i));
@@ -332,7 +332,7 @@ bool CCPPInstantiator::ExpandPattern(CCPPSyntax* pcPattern, CCPPSyntax* pcParent
 		for (i = 0; bResult && (i < asPacks.NumElements()); i++)
 		{
 			pcElement = PackElement(asPacks.Get(i), k);
-			bResult = (pcElement != NULL) || mpcUnit->GetDiagnostics()->Error(pcPattern, "The pack expansion is not where the compiler can expand it yet");
+			bResult = (pcElement != NULL) || mpcDiagnostics->Error(pcPattern, "The pack expansion is not where the compiler can expand it yet");
 			cCopier.Substitute(asPacks.Get(i)->pcParameter, pcElement);
 		}
 		if (bResult)
@@ -363,7 +363,7 @@ CCPPSymbol* CCPPInstantiator::PackElement(SCPPBinding* psPack, size k)
 	CCPPSymbol*				pcSymbol;
 	size					i;
 
-	pcBindings = mpcUnit->GetContext()->GetBindings();
+	pcBindings = mpcContext->GetBindings();
 	if (!pcBindings || !psPack->pcParameter)
 	{
 		return NULL;
@@ -470,12 +470,12 @@ bool CCPPInstantiator::ExpandTemplateArguments(CArraySyntax* papcArguments, CArr
 			ExpandedArgument(psExpanded, pcArgument, true);
 			if (pcPattern->GetKind() == CPPS_TypeId)
 			{
-				psExpanded->psType = mpcUnit->GetDeclarators()->GetTypeIdType((CCPPSyntaxTypeId*)pcPattern);
-				bResult = (psExpanded->psType != NULL) || mpcUnit->GetDiagnostics()->Error(pcArgument, "The template argument is not a type the compiler supports");
+				psExpanded->psType = mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcPattern);
+				bResult = (psExpanded->psType != NULL) || mpcDiagnostics->Error(pcArgument, "The template argument is not a type the compiler supports");
 			}
 			else
 			{
-				bResult = mpcUnit->GetFolder()->Constant(pcPattern, &psExpanded->lliValue) || mpcUnit->GetFolder()->ConstantError(pcArgument, "The template argument must be a constant");
+				bResult = mpcFolder->Constant(pcPattern, &psExpanded->lliValue) || mpcFolder->ConstantError(pcArgument, "The template argument must be a constant");
 			}
 		}
 		cElements.Kill();
@@ -497,7 +497,7 @@ SCPP65Type* CCPPInstantiator::ExpandedArgumentType(SCPPExpandedArgument* psArgum
 	{
 		return psArgument->psType;
 	}
-	return (psArgument->pcArgument->GetKind() == CPPS_TypeId) ? mpcUnit->GetDeclarators()->GetTypeIdType((CCPPSyntaxTypeId*)psArgument->pcArgument) : NULL;
+	return (psArgument->pcArgument->GetKind() == CPPS_TypeId) ? mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)psArgument->pcArgument) : NULL;
 }
 
 
@@ -513,9 +513,9 @@ bool CCPPInstantiator::ExpandedArgumentValue(SCPPExpandedArgument* psArgument, i
 	if (psArgument->bExpanded)
 	{
 		*plliValue = psArgument->lliValue;
-		return !psArgument->psType || mpcUnit->GetDiagnostics()->Error(psArgument->pcArgument, "The template argument must be a constant");
+		return !psArgument->psType || mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must be a constant");
 	}
-	return mpcUnit->GetFolder()->Constant(psArgument->pcArgument, plliValue) || mpcUnit->GetFolder()->ConstantError(psArgument->pcArgument, "The template argument must be a constant");
+	return mpcFolder->Constant(psArgument->pcArgument, plliValue) || mpcFolder->ConstantError(psArgument->pcArgument, "The template argument must be a constant");
 }
 
 
@@ -578,7 +578,7 @@ CArraySyntax* CCPPInstantiator::ExpandArguments(CArraySyntax* papcArguments)
 	for (i = 0; i < masExpandedArguments.NumElements(); i++)
 	{
 		psExpanded = masExpandedArguments.Get(i);
-		if ((psExpanded->papcArguments == papcArguments) && (psExpanded->pcBindings == mpcUnit->GetContext()->GetBindings()) && (psExpanded->pcIn == mpcUnit->GetContext()->GetFunction()))
+		if ((psExpanded->papcArguments == papcArguments) && (psExpanded->pcBindings == mpcContext->GetBindings()) && (psExpanded->pcIn == mpcContext->GetFunction()))
 		{
 			return psExpanded->papcExpanded;
 		}
@@ -610,8 +610,8 @@ CArraySyntax* CCPPInstantiator::ExpandArguments(CArraySyntax* papcArguments)
 	}
 	psExpanded = masExpandedArguments.Add();
 	psExpanded->papcArguments = papcArguments;
-	psExpanded->pcBindings = mpcUnit->GetContext()->GetBindings();
-	psExpanded->pcIn = mpcUnit->GetContext()->GetFunction();
+	psExpanded->pcBindings = mpcContext->GetBindings();
+	psExpanded->pcIn = mpcContext->GetFunction();
 	psExpanded->papcExpanded = papcExpanded;
 	return papcExpanded;
 }

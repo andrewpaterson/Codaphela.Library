@@ -371,9 +371,6 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
 	mcGlobals.Init(this);
 	mcClasses.Init(this);
 	mcMangler.Init(mpcTokeniser, mcClasses.GetClassList(), &mcFunctionsOfNames);
-	mapcTemplates.Init();
-	mapcAllBindings.Init();
-	mcExplicitInstances.Init();
 	mcEnums.Init(this);
 	mcAttributes.Init(this);
 	mcClosures.Init(this);
@@ -385,7 +382,6 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
 	mcExceptions.Init(this);
 	mcDesugarings.Init(this);
 	mcInstantiator.Init(this);
-	mapcVariableInstances.Init();
 	mapcQueue.Init();
 	muiQueueNext = 0;
 	maszEmitted.Init();
@@ -406,7 +402,6 @@ void CCPPUnit::Kill(void)
 {
 	size					i;
 	CCPPFunction*			pcFunction;
-	CCPPTemplateArguments*	pcBindings;
 
 	mcTypeChecker.Kill();
 	SafeKill(mpcConstants);
@@ -435,25 +430,11 @@ void CCPPUnit::Kill(void)
 	mcContext.Kill();
 	mcFunctionsOfNames.Kill();
 	mapcFunctions.Kill();
-	for (i = 0; i < mapcTemplates.NumElements(); i++)
-	{
-		mapcTemplates.GetPtr(i)->Kill();
-		free(mapcTemplates.GetPtr(i));
-	}
-	mapcTemplates.Kill();
-	for (i = 0; i < mapcAllBindings.NumElements(); i++)
-	{
-		pcBindings = mapcAllBindings.GetPtr(i);
-		pcBindings->Kill();
-		SafeFree(pcBindings);
-	}
-	mapcAllBindings.Kill();
-	mcExplicitInstances.Kill();
+	mcInstantiator.Kill();
 	mcEnums.Kill();
 	mcAttributes.Kill();
 	mcClosures.Kill();
 	mcDesugarings.Kill();
-	mapcVariableInstances.Kill();
 	mapcQueue.Kill();
 	maszEmitted.Kill();
 	FreeVariables(&mapcGlobals);
@@ -1058,6 +1039,29 @@ void CCPPUnit::RequireFunction(CCPPFunction* pcFunction)
 		pcFunction->mbQueued = true;
 		mapcQueue.Add(pcFunction);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A queued function not generated yet leaves the queue (its definition was
+// seen after it was called, and it waits again in that order: the
+// instantiator's outside definitions).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnit::Unqueue(CCPPFunction* pcFunction)
+{
+	size	i;
+
+	for (i = muiQueueNext; i < mapcQueue.NumElements(); i++)
+	{
+		if (mapcQueue.GetPtr(i) == pcFunction)
+		{
+			mapcQueue.RemoveAt(i);
+			break;
+		}
+	}
+	pcFunction->mbQueued = false;
 }
 
 
@@ -1915,7 +1919,7 @@ CCPPUnitData* CCPPUnit::GetData(void) { return &mcData; }
 CCPP65DebugWriter* CCPPUnit::GetDebugWriter(void) { return &mcDebugWriter; }
 CCPP65TypeChecker* CCPPUnit::GetTypeChecker(void) { return &mcTypeChecker; }
 CChars* CCPPUnit::GetCode(void) { return &mszCode; }
-CArrayCPPTemplates* CCPPUnit::GetTemplates(void) { return &mapcTemplates; }
+CArrayCPPTemplates* CCPPUnit::GetTemplates(void) { return mcInstantiator.GetTemplates(); }
 CArrayCPPVariables* CCPPUnit::GetLocals(void) { return &mapsFunctionScopes.GetPtr(mapsFunctionScopes.NumElements() - 1)->apcLocals; }
 CCPPFunctionPacks* CCPPUnit::GetFunctionPacks(void) { return &mapsFunctionScopes.GetPtr(mapsFunctionScopes.NumElements() - 1)->cFunctionPacks; }
 CArrayLargeTemplate<uint16>* CCPPUnit::GetCodePieces(void) { return &mauiCodePieces; }

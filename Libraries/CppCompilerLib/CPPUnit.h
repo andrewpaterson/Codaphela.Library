@@ -137,7 +137,6 @@ class CCPPTokenMarks;
 //going past what it can't type (CCPPCheck).
 class CCPPUnit : public CCPPRuntimeWriter
 {
-friend class CCPPInstantiator;
 protected:
 	CCPPInstantiator		mcInstantiator;		//The templates and their instances.
 	CCPPDesugarings			mcDesugarings;		//What the compiler makes once for a node.
@@ -163,10 +162,6 @@ protected:
 	CArrayCPPVariables		mapcGlobals;
 	CArrayCPPFunctions		mapcFunctions;
 	CMapCPPFunctionsOfNames	mcFunctionsOfNames;	//mapcFunctions by name (FirstFunctionOfName).
-	CArrayCPPTemplates		mapcTemplates;
-	CArrayCPPTemplateArguments	mapcAllBindings;
-	CHashMapLongTemplate<char>	mcExplicitInstances;	//The classes and functions explicitly instantiated (ExplicitlyInstantiatedOnce).
-	CArrayCPPVariables		mapcVariableInstances;	//Variable templates' instances (VariableInstance), in mapcGlobals too.
 	CArrayCPPFunctions		mapcQueue;			//Functions to generate, first queued first...
 	size					muiQueueNext;		//...from this one: those before it have been.
 	CArrayChars				maszEmitted;		//Labels of the functions, vtables, thunks and runtime routines written.
@@ -308,6 +303,7 @@ public:
 	CCPPFunction*			AddFunction(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn);
 	CCPPFunction*			FirstFunctionOfName(int64 lliName);
 	void					RequireFunction(CCPPFunction* pcFunction);
+	void					Unqueue(CCPPFunction* pcFunction);
 	bool					Emit(CChars* pszLabel);
 	bool					Declarations(CArraySyntax* papcDeclarations);
 	bool					IsScopeDeclaration(CCPPSyntax* pcDeclaration);

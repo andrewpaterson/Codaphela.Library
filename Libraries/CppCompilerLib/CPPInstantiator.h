@@ -23,10 +23,20 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/Chars.h"
 #include "BaseLib/PrimitiveTypes.h"
 #include "CPPSyntaxes.h"
+#include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "CPPTemplate.h"
+#include "CPPVariable.h"
 
 
 class CCPPUnit;
+class CCPPDiagnostics;
+class CCPPContext;
+class CCPPMangler;
+class CCPPDeclarators;
+class CCPPTokeniser;
+class CCPPSyntaxTree;
+class CCPPConstantFolder;
+class CCPP65Types;
 class CCPPClass;
 class CCPPFunction;
 class CCPPSymbol;
@@ -142,6 +152,14 @@ class CCPPInstantiator
 {
 protected:
 	CCPPUnit*						mpcUnit;
+	CCPPDiagnostics*				mpcDiagnostics;
+	CCPPContext*					mpcContext;
+	CCPPMangler*					mpcMangler;
+	CCPPDeclarators*				mpcDeclarators;
+	CCPPTokeniser*					mpcTokeniser;
+	CCPPSyntaxTree*					mpcTree;
+	CCPPConstantFolder*				mpcFolder;
+	CCPP65Types*					mpcTypes;
 	CArrayCPPOutsideDefinitions		masOutsideDefinitions;	//The definitions written outside their class template, in the order seen, to give each instance.
 	CArrayCPPPacks					mapapsPacks;			//The packs' types (NewPack).
 	CArrayCPPValuePacks				mapalliPacks;			//The non-type packs' values (NewValuePack).
@@ -149,10 +167,15 @@ protected:
 	CArrayCPPPackElements			masPackElements;		//Template parameter packs' elements in each bindings (PackElement), and function ones' in each function.
 	CArrayCPPExpandedArgumentLists	masExpandedArguments;	//Argument lists with their packs expanded (ExpandArguments).
 	size							muiRefusedArguments;	//Template arguments whose values weren't of their parameters' types (ValueArgumentFits), all told.
+	CArrayCPPTemplates				mapcTemplates;			//Every template of the unit, primaries and specialisations (CCPPUnit::GetTemplates).
+	CArrayCPPTemplateArguments		mapcAllBindings;		//Every bindings made (NewBindings), killed with the instantiator.
+	CHashMapLongTemplate<char>		mcExplicitInstances;	//The classes and functions explicitly instantiated (ExplicitlyInstantiatedOnce).
+	CArrayCPPVariables				mapcVariableInstances;	//Variable templates' instances (VariableInstance), in the unit's globals too.
 
 public:
 	void					Init(CCPPUnit* pcUnit);
 	void					Kill(void);
+	CArrayCPPTemplates*		GetTemplates(void);
 	size					NumRefusedArguments(void) const;
 
 	bool					IsStaticMemberDefinition(CCPPSyntaxSimpleDeclaration* pcSimple);
