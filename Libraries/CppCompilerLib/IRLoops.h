@@ -69,6 +69,7 @@ protected:
 	CIRDominators*			mpcDominators;
 	CArrayIRLoops			masLoops;
 	CArrayIRBlocks			mapcBlocks;
+	CArrayIRBlocks			mapcOrdered;		//mapcBlocks with each loop's in the function's order (GetBlockInOrder).
 	CArrayIRBlocks			mapcLatches;
 	CArrayIRBlockNumbers	maiInnermost;		//Per block index: the innermost loop it is in, -1 for none.
 	CArrayIRBlocks			mapcStack;
@@ -89,6 +90,7 @@ public:
 
 	size		NumBlocks(size uiLoop);
 	CIRBlock*	GetBlock(size uiLoop, size uiIndex);
+	CIRBlock*	GetBlockInOrder(size uiLoop, size uiIndex);
 	size		NumLatches(size uiLoop);
 	CIRBlock*	GetLatch(size uiLoop, size uiIndex);
 	void		GetExits(size uiLoop, CArrayIRLoopExits* pasExits);
@@ -102,6 +104,7 @@ public:
 
 protected:
 	void		AddLoop(CIRBlock* pcHead);
+	void		OrderBlocks(void);
 };
 
 

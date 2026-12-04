@@ -120,10 +120,10 @@ bool CIRLoopPasses::LessLoopTests(void)
 	bChanged = false;
 	for (uiLoop = 0; uiLoop < mpcContext->mcLoops.NumLoops(); uiLoop++)
 	{
-		for (uiBlock = 0; uiBlock < mpcFunction->NumBlocks(); uiBlock++)
+		for (uiBlock = 0; uiBlock < mpcContext->mcLoops.NumBlocks(uiLoop); uiBlock++)
 		{
-			pcBlock = mpcFunction->GetBlock(uiBlock);
-			if (!mpcContext->mcLoops.Contains(uiLoop, pcBlock) || (pcBlock->msJump.uiKind != IRJ_Branch) || !pcBlock->msJump.sArgument.IsTemporary())
+			pcBlock = mpcContext->mcLoops.GetBlockInOrder(uiLoop, uiBlock);
+			if ((pcBlock->msJump.uiKind != IRJ_Branch) || !pcBlock->msJump.sArgument.IsTemporary())
 			{
 				continue;
 			}
@@ -879,13 +879,9 @@ bool CIRLoopPasses::HoistInvariants(void)
 		//What the loop writes.
 		bCalls = false;
 		asStores.FakeSetUsedElements(0);
-		for (uiBlock = 0; uiBlock < mpcFunction->NumBlocks(); uiBlock++)
+		for (uiBlock = 0; uiBlock < mpcContext->mcLoops.NumBlocks(uiLoop); uiBlock++)
 		{
-			pcBlock = mpcFunction->GetBlock(uiBlock);
-			if (!mpcContext->mcLoops.Contains(uiLoop, pcBlock))
-			{
-				continue;
-			}
+			pcBlock = mpcContext->mcLoops.GetBlockInOrder(uiLoop, uiBlock);
 			for (uiInstruction = 0; uiInstruction < pcBlock->masInstructions.NumElements(); uiInstruction++)
 			{
 				psInstruction = pcBlock->masInstructions.Get(uiInstruction);

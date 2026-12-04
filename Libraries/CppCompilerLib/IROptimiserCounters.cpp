@@ -1118,11 +1118,11 @@ bool CIRCounterPasses::ReduceDivisions(void)
 			uiDivisors = 0;
 			for (iPass = 0; iPass < 2; iPass++)
 			{
-				for (uiBlock = 0; uiBlock < mpcFunction->NumBlocks(); uiBlock++)
+				for (uiBlock = 0; uiBlock < mpcContext->mcLoops.NumBlocks(uiLoop); uiBlock++)
 				{
-					pcBlock = mpcFunction->GetBlock(uiBlock);
+					pcBlock = mpcContext->mcLoops.GetBlockInOrder(uiLoop, uiBlock);
 					//Kept for a divide every way round passes; then a divide anywhere in the loop takes what is kept.
-					if (!mpcContext->mcLoops.Contains(uiLoop, pcBlock) || ((iPass == 0) && !mpcContext->mcDominators.Dominates(pcBlock, pcLatch)))
+					if ((iPass == 0) && !mpcContext->mcDominators.Dominates(pcBlock, pcLatch))
 					{
 						continue;
 					}
@@ -1338,13 +1338,9 @@ bool CIRCounterPasses::ReduceStrength(void)
 			bZeroExtends = bExtended && CounterUnwrapped(uiLoop, pcLatch, &sLoopCounter, ulliMask);
 
 			//Addresses p + (i << s) or p + i * k in the loop (i sign or zero extended when narrower).
-			for (uiBlock = 0; uiBlock < mpcFunction->NumBlocks(); uiBlock++)
+			for (uiBlock = 0; uiBlock < mpcContext->mcLoops.NumBlocks(uiLoop); uiBlock++)
 			{
-				pcBlock = mpcFunction->GetBlock(uiBlock);
-				if (!mpcContext->mcLoops.Contains(uiLoop, pcBlock))
-				{
-					continue;
-				}
+				pcBlock = mpcContext->mcLoops.GetBlockInOrder(uiLoop, uiBlock);
 				for (uiInstruction = 0; uiInstruction < pcBlock->masInstructions.NumElements(); uiInstruction++)
 				{
 					psAddress = pcBlock->masInstructions.Get(uiInstruction);

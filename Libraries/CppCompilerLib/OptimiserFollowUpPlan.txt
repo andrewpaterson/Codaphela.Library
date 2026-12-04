@@ -278,3 +278,18 @@ TestCppCompilerLib passes (278,438 run).
 	A function's fingerprint (CCPP65IRFrontEnd::Fingerprint, a hash of its printed IR) now includes "nsw", so a
 	profile taken before this commit finds every caller's fingerprint changed once and falls back to line counts.
 
+Stage 2 (2026-12-04): the counter passes walk only the loop's blocks.  Same code: the 4,263 listings are the
+baseline's.  TestCppCompilerLib passes (278,450).
+
+	CIRLoops keeps a second copy of its loops' blocks, each loop's sorted into the function's order when the
+	loops are computed (OrderBlocks, an insertion sort: loops are short and mostly in order), and gives them
+	with GetBlockInOrder.  A block added later (a preheader) is in no loop, as before, so the order holds while
+	a pass changes the function.  It is walked by ReduceDivisions, ReduceStrength, LessLoopTests and
+	HoistInvariants' look for the loop's stores, which went through every block of the function asking
+	Contains.  ReduceMultiplies already walked the loop's own blocks.  HoistInvariants' moving walk goes in
+	reverse post order and stays.  TestIRLoops has both orders.
+
+	"Optimise" for TestSupportLib65's project, a unit at a time (CompilerMeasure.py --compile --serial),
+	milliseconds on the 65C64 and the W65C816, two runs each: 1,761 and 1,913, 1,765 and 1,913 at the baseline;
+	1,747 and 1,901, 1,746 and 1,902 with stages 1 and 2.  Under 1%, the same both runs.
+

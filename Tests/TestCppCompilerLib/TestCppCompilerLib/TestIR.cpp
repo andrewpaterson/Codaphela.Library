@@ -906,7 +906,8 @@ void TestIRDominators(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // a heads a loop (latch d) with c a loop of its own inside it; x is
-// unreachable.  %x is worked out before both loops, %y in the outer one.
+// unreachable.  The loop's blocks are found back from the latch (a, d, c,
+// b) and given in the function's order too (a, b, c, d).  %x is worked out before both loops, %y in the outer one.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIRLoops(void)
@@ -976,6 +977,11 @@ void TestIRLoops(void)
 	AssertInt(1, psLoop->iDepth);
 	AssertSize(4, cLoops.NumBlocks(0));
 	AssertPointer(pcA, cLoops.GetBlock(0, 0));
+	AssertPointer(pcD, cLoops.GetBlock(0, 1));
+	AssertPointer(pcA, cLoops.GetBlockInOrder(0, 0));
+	AssertPointer(pcB, cLoops.GetBlockInOrder(0, 1));
+	AssertPointer(pcC, cLoops.GetBlockInOrder(0, 2));
+	AssertPointer(pcD, cLoops.GetBlockInOrder(0, 3));
 	AssertSize(1, cLoops.NumLatches(0));
 	AssertPointer(pcD, cLoops.GetLatch(0, 0));
 
@@ -986,6 +992,7 @@ void TestIRLoops(void)
 	AssertInt(0, psLoop->iParent);
 	AssertInt(2, psLoop->iDepth);
 	AssertSize(1, cLoops.NumBlocks(1));
+	AssertPointer(pcC, cLoops.GetBlockInOrder(1, 0));
 	AssertPointer(pcC, cLoops.GetLatch(1, 0));
 
 	AssertTrue(cLoops.Contains(0, pcC));

@@ -31,6 +31,7 @@ void CIRLoops::Init(void)
 	mpcDominators = NULL;
 	masLoops.Init();
 	mapcBlocks.Init();
+	mapcOrdered.Init();
 	mapcLatches.Init();
 	maiInnermost.Init();
 	mapcStack.Init();
@@ -46,6 +47,7 @@ void CIRLoops::Kill(void)
 	mapcStack.Kill();
 	maiInnermost.Kill();
 	mapcLatches.Kill();
+	mapcOrdered.Kill();
 	mapcBlocks.Kill();
 	masLoops.Kill();
 	mpcDominators = NULL;
@@ -74,6 +76,45 @@ void CIRLoops::Compute(CIRFunction* pcFunction, CIRDominators* pcDominators)
 	for (ui = 0; ui < pcDominators->NumReachable(); ui++)
 	{
 		AddLoop(pcDominators->GetReversePostOrder(ui));
+	}
+	OrderBlocks();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// mapcOrdered: each loop's blocks as mapcBlocks has them, sorted into the
+// function's order (by muiIndex), for passes whose changes depend on the
+// order they meet the loop's blocks in (GetBlockInOrder).  A block added
+// to the function later is in no loop, so the order stays right.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRLoops::OrderBlocks(void)
+{
+	size		uiLoop;
+	size		ui;
+	size		uj;
+	SIRLoop*	psLoop;
+	CIRBlock*	pcBlock;
+
+	mapcOrdered.FakeSetUsedElements(0);
+	for (ui = 0; ui < mapcBlocks.NumElements(); ui++)
+	{
+		mapcOrdered.Add(mapcBlocks.GetPtr(ui));
+	}
+	for (uiLoop = 0; uiLoop < masLoops.NumElements(); uiLoop++)
+	{
+		//An insertion sort of the loop's range: loops are short, and mostly in order already.
+		psLoop = masLoops.Get(uiLoop);
+		for (ui = 1; ui < (size)psLoop->iNumBlocks; ui++)
+		{
+			pcBlock = mapcOrdered.GetPtr(psLoop->iFirstBlock + ui);
+			for (uj = ui; (uj > 0) && (mapcOrdered.GetPtr(psLoop->iFirstBlock + uj - 1)->muiIndex > pcBlock->muiIndex); uj--)
+			{
+				mapcOrdered.SetPtr(psLoop->iFirstBlock + uj, mapcOrdered.GetPtr(psLoop->iFirstBlock + uj - 1));
+			}
+			mapcOrdered.SetPtr(psLoop->iFirstBlock + uj, pcBlock);
+		}
 	}
 }
 
@@ -282,6 +323,19 @@ size CIRLoops::NumBlocks(size uiLoop)
 CIRBlock* CIRLoops::GetBlock(size uiLoop, size uiIndex)
 {
 	return mapcBlocks.GetPtr(masLoops.Get(uiLoop)->iFirstBlock + uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A loop's blocks in the function's order: the same blocks GetBlock
+// gives, as a walk of the function's blocks keeping those in the loop
+// would meet them.
+//
+//////////////////////////////////////////////////////////////////////////
+CIRBlock* CIRLoops::GetBlockInOrder(size uiLoop, size uiIndex)
+{
+	return mapcOrdered.GetPtr(masLoops.Get(uiLoop)->iFirstBlock + uiIndex);
 }
 
 
