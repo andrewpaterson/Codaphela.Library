@@ -3,12 +3,12 @@
 A mesh with no UVs (an isosurface, a procedural mesh) is given a UV layer so it can have a texture of its own, and
 that texture is baked from materials that give a colour at any point in space.  The aim is a single megatexture, as
 Rage's (id Tech 5's MegaTexture): every surface its own texels, nothing tiled, kept as pages of which only those in
-view are in memory.  This page is the unwrap as built (charts, flattening, packing, baking), the virtual texture as
-planned, and the user's decisions.
+view are in memory.  This page is the unwrap and the virtual texture as built (charts, flattening, packing, baking,
+pages), and the user's decisions.
 
-Both plans are being built from.  [`SupportLib/UnwrapPlan.txt`] has steps 1 to 8 built and 9 (the virtual texture)
-and 10 (loaded textures) not started.  [`SupportLib/VirtualTexturePlan.txt`] is an outline: nothing in it is built,
-and only what the unwrap plan records as decided is decided.  The texture generators a bake reads came first, in
+[`SupportLib/UnwrapPlan.txt`] built steps 1 to 8; its steps 9 (the virtual texture) and 10 (loaded textures) were
+built as SupportLibPlan.txt's Parts D and C, which also took up [`SupportLib/VirtualTexturePlan.txt`], the virtual
+texture's outline.  Both plans are kept as the record.  The texture generators a bake reads came first, in
 [`ProceduralLib/TexturePlan.txt`].
 
 ## UV layers and layouts

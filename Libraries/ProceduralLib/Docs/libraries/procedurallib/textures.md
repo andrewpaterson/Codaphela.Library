@@ -205,6 +205,4 @@ plans and HCP65-Sculpt's plan cite its sections and steps, so it is kept as that
 - Relief makes level 0 take four samples a texel where it took one, about five times the samples; a texture with no
   height gains nothing (set [`CMeshBake::mfRelief`] to 0). A graph can't tell the bake from its top what it needs
   (whether it has height, whether it averages itself), so the bake's samples are the same for every texture.
-- The virtual texture, whose pages are baked from these ([`SupportLib/VirtualTexturePlan.txt`]), and loaded textures on
-  a second UV layer ([`SupportLib/UnwrapPlan.txt`], step 10).
 - Bricks on slanted surfaces and text, which would bring in 2D operators projected by the normal: not planned.
