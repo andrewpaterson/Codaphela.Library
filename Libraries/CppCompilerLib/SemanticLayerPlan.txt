@@ -1707,17 +1707,17 @@ ConsolidationPlan's stages 10 and 11 among it, has moved the listings since stag
 the proof's builds at -j4, and the suite at 4 jobs.  Each proof: the 8,737 listings and dumps the same, what is said
 of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 failed.
 
-	5e73e912b  24a.  The shape, settled on the builtins: a class keeps the unit's pieces it works with as members of
+	22740217c  24a.  The shape, settled on the builtins: a class keeps the unit's pieces it works with as members of
 	           its own, taken from the unit's getters in its Init, as CCPP65TypeChecker, CCPPEnums and CCPPNames
 	           already do; it keeps the unit only for what is still the unit's.  A piece the unit takes after Init
 	           (the options, SetOptions; the statistics, SetStatistics) can't be kept, so it is asked of the unit,
 	           through its getter, each time it is wanted.  The builtins keep the tokeniser, the types and the folder,
 	           and ask the unit only for the options (IsInlineMemcpy).  Same code.
-	6c0085cff  24b.  The strings keep the tokeniser, the types, the diagnostics, the context and the mangler (the
+	65447f470  24b.  The strings keep the tokeniser, the types, the diagnostics, the context and the mangler (the
 	           nineteenth of the count); its eleven getter uses of the tokeniser and the context are its own
 	           members' too.  They ask the unit what a name is: GetVariable and GetComponentName (IsFunctionName).
 	           Same code.  The unit has ten friends.
-	02e043c86  24c.  The binder keeps the context, the types, the tokeniser and the type checker; it kept the
+	813877076  24c.  The binder keeps the context, the types, the tokeniser and the type checker; it kept the
 	           diagnostics already but reached past them eleven times, and its six calls of the unit's binder are
 	           calls of its own functions.  The rule the steps follow from here: a piece a class is given replaces
 	           its getter uses too, and a piece it isn't given (it only ever used the getter) stays asked through
@@ -1725,36 +1725,36 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	           instantiator (13), the check (8) and a few more, the names (GetOperatorName, GetComponentName,
 	           GetFunctionName, GetVariable, FirstFunctionOfName), and what is set after Init (the statistics, the
 	           semantic pass): none of it needs friendship.  Same code.
-	3b7efc672  24d.  The exceptions keep the diagnostics, the binder, the declarators, the tokeniser, the types and
+	851ae9d93  24d.  The exceptions keep the diagnostics, the binder, the declarators, the tokeniser, the types and
 	           the folder, and ask for the options each time.  Still asked of the unit, through public functions:
 	           the type checker, the classes, the instantiator, and writing a thrown object's destroyer
 	           (EnterFunction, AddParameters, AddVariable, Emit, LeaveFunction).  Same code.
-	edef312ba  24e.  The warnings keep the diagnostics, the context, the types and the folder, and ask for the
+	d5ed23b21  24e.  The warnings keep the diagnostics, the context, the types and the folder, and ask for the
 	           options each time and the type checker through its getter (6).  Same code.
-	953537378  24f.  The type checker keeps the context, the tokeniser, the binder, the declarators and the
+	1a4f5980d  24f.  The type checker keeps the context, the tokeniser, the binder, the declarators and the
 	           desugarings beside the diagnostics and the types it kept; its three calls of the unit's type checker
 	           are its own, and its getter uses of those pieces (the binder's 71, the context's 21, the
 	           desugarings' 13, the declarators' 12, the tokeniser's 6) are its members'.  std::type_info, which
 	           only TypeInfoClass finds and the unit only held, is the type checker's (mpcTypeInfo): the unit's
 	           member is gone.  The statistics are asked each time.  Same code.
-	f44baf294  24g.  The closures keep the diagnostics, the context, the declarators, the types, the folder, the
+	e91929d59  24g.  The closures keep the diagnostics, the context, the declarators, the types, the folder, the
 	           tree, the tokeniser and the mangler, and ask for the type checker through its getter (3).  Same code.
-	eda13c44c  24h.  The folder keeps the diagnostics, the context, the types, the constants (made before the
+	9d7af8ffb  24h.  The folder keeps the diagnostics, the context, the types, the constants (made before the
 	           folder's Init), the binder, the declarators and the tokeniser, and asks for the statistics each time
 	           and the type checker through its getter (9).  Same code.
-	0dc82c1f9  24i.  The desugarings keep the diagnostics, the types, the tree, the tokeniser, the binder, the
+	3fb23d04b  24i.  The desugarings keep the diagnostics, the types, the tree, the tokeniser, the binder, the
 	           strings, the folder, the type checker, the instantiator and the declarators.  std::initializer_list
 	           and the range-fors' hidden symbols, which only they make and the unit only held and freed, are
 	           theirs (mpcInitializerList, mapcHiddenSymbols, freed in their Kill: a few lines later in the unit's
 	           Kill than before, and with free alone, so nothing reads them).  The templates are asked through
 	           GetTemplates: whose they are is 24l's question.  Same code.  The unit has three friends: the class
 	           data, CCPPCheck and the instantiator.
-	cb5493615  24j.  The class data keeps the data writer, the mangler, the target and the unit's label counter (a
+	900f4daeb  24j.  The class data keeps the data writer, the mangler, the target and the unit's label counter (a
 	           pointer to it: the IR back end counts with it too).  The thunks and whether a vtable has a pure
 	           virtual function, which only it writes and the unit only read at its end, are its own (mszThunks,
 	           mbPureVirtual; GetThunks and HasPureVirtual for the unit's Write and AppendRuntime).  The unit
 	           never killed the class data; it does now, as its thunks are there.  Same code.
-	68e7e5c9f  24k.  CCPPCheck keeps the diagnostics, the tokeniser, the context, the tree, the type checker, the
+	fc85baf90  24k.  CCPPCheck keeps the diagnostics, the tokeniser, the context, the tree, the type checker, the
 	           types, the folder, the binder, the constants, the strings and the closures.  Whether a check is kept
 	           (mbRemember), which only it set and read, is its own.  The semantic pass and the observer it set on
 	           the unit at a check's start and end are set through one function of the unit's, SetSemanticPass
@@ -1762,7 +1762,7 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	           unit gives its functions through GetFunctions.  Its file's four visitors call it through the unit's
 	           GetCheck as before: the step's first build made those calls its own by mistake, and failed.  Same
 	           code.
-	d6597ce76  24l.  The instantiator keeps the diagnostics, the context, the mangler, the declarators, the
+	ccff66a38  24l.  The instantiator keeps the diagnostics, the context, the mangler, the declarators, the
 	           tokeniser, the tree, the folder and the types.  The question the plan left to this step: the
 	           templates are the instantiator's.  Only it adds and finds them; the unit only made and freed them
 	           and gave them out, and its GetTemplates now gives the instantiator's (as GetNames gives the
@@ -1772,13 +1772,13 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	           unit's globals are asked through GetGlobalVariables.  The unit never killed the instantiator, so
 	           its packs, expanded argument lists and pack symbols were never freed; its Kill now runs where the
 	           unit freed the templates and bindings.  Same code.  CPPUnit.h has no friend lines.
-	4e6b52f31  After 24l.  The unit's Kill missed more of the parts its Init inits: the exceptions (the thrown
+	4cb31487a  After 24l.  The unit's Kill missed more of the parts its Init inits: the exceptions (the thrown
 	           objects' destroyers' list was never freed), the builtins, the warnings, the check, the strings, the
 	           folder and its own statistics.  Each is killed now.  Same code.
-	640098e24  24m.  The debug writer keeps the types, the enums and the tokeniser, its three asks; it keeps the unit
+	ebbd1f0fa  24m.  The debug writer keeps the types, the enums and the tokeniser, its three asks; it keeps the unit
 	           only for the type writers it makes (CCPPTypeWriter::Init takes the unit).  Same code.
 
-	24n, the count at the end (2026-12-04, at 640098e24; mpcUnit-> in each class's files, by what is asked):
+	24n, the count at the end (2026-12-04, at ebbd1f0fa; mpcUnit-> in each class's files, by what is asked):
 	CPPUnit.h has no friend lines, and no class reaches the unit's protected members: everything below is
 	through its public functions.  At the 2026-11-25 count 728 asks needed friendship; none do now.
 
@@ -1816,3 +1816,12 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 
 	  For stage 25: CCPPUnit has 124 functions (CPPUnit.cpp 121, CPPUnitLabels.cpp 3), 54 of them getters taking
 	  nothing; the plan's end expected about 115.
+
+	Rebased (2026-12-04) onto origin's 4510d1cff, 21 commits made beside stage 24 (the semantic pass's checks, the
+	optimiser's follow-ups), so the hashes above are the rebased ones.  Origin's new code reached the unit's
+	members where stage 24 had taken the friendship away: one line of the type checker (BindName, made the
+	given binder's in 24f) and five of CCPPCheck (the diagnostics and the binder, in 24k, where CheckNode's
+	return also conflicted: origin's CheckHandlerReturn, ImplicitConvert and undeduced return taken, in 24k's
+	form).  No rebased commit's former friend reaches a member.  Proved against a build of 4510d1cff itself:
+	the 8,737 listings and dumps the same, what is said of the 5,981 conformance cases the same,
+	TestCppCompilerLib 278,508 run, 0 failed.
