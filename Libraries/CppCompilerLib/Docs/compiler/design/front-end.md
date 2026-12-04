@@ -196,8 +196,9 @@ gives the IDE what it needs to refactor: the type of each expression and how its
 ([`CCPPUnitObserver`] is the hook; a build's observer hears nothing).
 
 What the check is known to get wrong of the conformance cases is listed in
-`Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformanceChecked.h` (37 cases on 2026-11-26: 20 need
-constant evaluation, 6 are templates', 5 exceptions').  The semantic layer plan's next large step is to work out what an expression is (its type,
+`Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformanceChecked.h` (16 cases on 2026-12-04: 6 are templates',
+5 exceptions' and 5 one-offs).  A `constexpr` local's value is worked out by the check as by a build
+([`CCPP65TypeChecker::CheckConstexprLocal`], from [`CCPPCheck::CheckLocal`]).  The semantic layer plan's next large step is to work out what an expression is (its type,
 whether it is an object, an rvalue, a place) once, in the type checker, and have everything else read it.
 
 ## Declarations, and what is checked where

@@ -1328,7 +1328,8 @@ void CCPPCheck::CheckLambda(CCPPSyntaxLambdaExpression* pcLambda)
 //////////////////////////////////////////////////////////////////////////
 //
 // A local (or static local) variable's initialiser, as the IR front end
-// initialises it.  If it can't be, its expressions are typed on their own.
+// initialises it, and a constexpr local's value worked out as it is there.
+// If it can't be, its expressions are typed on their own.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
@@ -1352,6 +1353,12 @@ void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
 	mpcUnit->GetClasses()->AlignasAlignment(&pcInit->mpcDeclarator->macpAttributes);
 	if (pcVariable && mpcUnit->GetTypeChecker()->CheckDeclared(pcVariable->mpsType, pcInit, pcInit->mpcInitializer))
 	{
+		if ((pcVariable->meStorage == CPPVS_Local) && pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR))
+		{
+			//Its value is worked out as the IR front end works it out (the interpreter), so what isn't a constant is
+			//an error here too.  [dcl.constexpr] 9
+			mpcUnit->GetTypeChecker()->CheckConstexprLocal(pcVariable, pcInit);
+		}
 		return;
 	}
 	if (pcInit->mpcInitializer)
