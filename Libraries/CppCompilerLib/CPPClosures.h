@@ -77,7 +77,7 @@ public:
 	bool					IsEnclosingConstant(CCPPSymbol* pcSymbol, SCPPLambda* psLambda);
 	bool					IsOuterLocal(CCPPSymbol* pcSymbol);
 	bool					IsOuterConstant(CCPPSymbol* pcSymbol);
-	CCPPVariable*			EnclosingStatic(CCPPSymbol* pcSymbol);
+	CCPPVariable*			EnclosingStatic(CCPPSymbol* pcSymbol, CCPPTemplateArguments* pcBindings);
 	SCPP65Type*				EnclosingConstantType(CCPPSymbol* pcSymbol);
 	SCPP65Type*				EnclosingConstantObjectType(CCPPSymbol* pcSymbol);
 	bool					IsOdrUse(CCPPSyntax* pcNode);
@@ -99,6 +99,8 @@ public:
 	SCPPLambda*				BodyLambda(CCPPFunction* pcFunction);
 	SCPPLambdaCapture*		FindCapture(CCPPSymbol* pcSymbol);
 	CCPPFunction*			OuterFunction(void);
+	CCPPFunction*			LocalFunction(CCPPSyntax* pcDeclaration);
+	CCPPTemplateArguments*	LocalBindings(CCPPSymbol* pcSymbol, bool* pbLocal);
 	CCPPClass*				ThisClass(void);
 	SCPP65Type*				LambdaType(CCPPSyntaxLambdaExpression* pcSyntax);
 	void					FreeLambdas(void);

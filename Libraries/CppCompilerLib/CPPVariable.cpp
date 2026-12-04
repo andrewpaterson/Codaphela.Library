@@ -47,6 +47,7 @@ void CCPPVariable::Init(CCPPSymbol* pcSymbol, SCPP65Type* psType, ECPPStorage eS
 	mbThreadLocal = false;
 	mbExitNode = false;
 	mpcSharedIn = NULL;
+	mpcLocalBindings = NULL;
 	mpcAnonymous = NULL;
 	mpcAnonymousObject = NULL;
 	mpcTemplate = NULL;

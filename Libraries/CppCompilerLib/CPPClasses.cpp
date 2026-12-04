@@ -123,20 +123,30 @@ CCPPClass* CCPPClasses::NewClass(CCPPSymbol* pcSymbol, int64 lliName)
 // defined, or only through pointers, is laid out when it is first needed whole.
 // A member class of a class template is each instance's own, with the instance's
 // template arguments: the instance's (pcEnclosing) that is given or that the
-// bindings in use are of (EnclosingInstance).  [temp.mem.class]
+// bindings in use are of (EnclosingInstance).  [temp.mem.class]  A local
+// class in a template is each instance's of its function, with the
+// function's bindings (CCPPClosures::LocalBindings).  [temp.inst] 1
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPClasses::GetClass(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPClass* pcEnclosing)
 {
-	CCPPClass*	pcClass;
-	size		i;
+	CCPPClass*				pcClass;
+	CCPPTemplateArguments*	pcLocalBindings;
+	bool					bLocal;
+	size					i;
 
 	pcEnclosing = pcEnclosing ? pcEnclosing : mpcUnit->GetNames()->EnclosingInstance(pcSymbol);
+	bLocal = false;
+	pcLocalBindings = pcEnclosing ? NULL : mpcUnit->GetClosures()->LocalBindings(pcSymbol, &bLocal);
 	for (i = 0; i < mapcClasses.NumElements(); i++)
 	{
 		pcClass = mapcClasses.GetPtr(i);
-		if ((pcClass->mpcSymbol == pcSymbol) && !pcClass->mpcTemplate && (pcClass->mpcEnclosing == pcEnclosing))
+		if ((pcClass->mpcSymbol == pcSymbol) && !pcClass->mpcTemplate && (pcClass->mpcEnclosing == pcEnclosing) && (!bLocal || (pcClass->mpcBindings == pcLocalBindings)))
 		{
+			if (bLocal && !pcClass->mpcLocalFunction)
+			{
+				pcClass->mpcLocalFunction = mpcUnit->GetClosures()->LocalFunction(pcSymbol->mpcDeclaration);
+			}
 			return pcClass;
 		}
 	}
@@ -145,6 +155,11 @@ CCPPClass* CCPPClasses::GetClass(CCPPSymbol* pcSymbol, CCPPSyntax* pcNode, CCPPC
 	{
 		pcClass->mpcEnclosing = pcEnclosing;
 		pcClass->mpcBindings = pcEnclosing->mpcBindings;
+	}
+	else if (bLocal)
+	{
+		pcClass->mpcBindings = pcLocalBindings;
+		pcClass->mpcLocalFunction = mpcUnit->GetClosures()->LocalFunction(pcSymbol->mpcDeclaration);
 	}
 	return pcClass;
 }

@@ -509,18 +509,22 @@ bool CCPPClosures::IsOuterConstant(CCPPSymbol* pcSymbol)
 //
 // A static local as its function last defined it: a local class's member
 // function names it while its function's variables aren't the ones being
-// made.  NULL for a symbol that isn't one.
+// made.  In a template it is the static of the function's instance whose
+// bindings are pcBindings (the local class's).  NULL for a symbol that
+// isn't one.  [temp.inst] 1
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPVariable* CCPPClosures::EnclosingStatic(CCPPSymbol* pcSymbol)
+CCPPVariable* CCPPClosures::EnclosingStatic(CCPPSymbol* pcSymbol, CCPPTemplateArguments* pcBindings)
 {
-	size	i;
+	CCPPVariable*	pcVariable;
+	size			i;
 
 	for (i = mpcUnit->GetGlobals()->GetStaticLocals()->NumElements(); i > 0; i--)
 	{
-		if (mpcUnit->GetGlobals()->GetStaticLocals()->GetPtr(i - 1)->mpcSymbol == pcSymbol)
+		pcVariable = mpcUnit->GetGlobals()->GetStaticLocals()->GetPtr(i - 1);
+		if ((pcVariable->mpcSymbol == pcSymbol) && (pcVariable->mpcLocalBindings == pcBindings))
 		{
-			return mpcUnit->GetGlobals()->GetStaticLocals()->GetPtr(i - 1);
+			return pcVariable;
 		}
 	}
 	return NULL;
@@ -1129,6 +1133,58 @@ CCPPFunction* CCPPClosures::OuterFunction(void)
 		pcFunction = BodyLambda(pcFunction)->pcEnclosing;
 	}
 	return pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function a local class or enum (pcDeclaration) is in, which names it,
+// if it is the one being written (OuterFunction: a lambda's in it is its
+// own), else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPClosures::LocalFunction(CCPPSyntax* pcDeclaration)
+{
+	CCPPFunction*	pcFunction;
+	CCPPSyntax*		pcParent;
+
+	pcFunction = OuterFunction();
+	if (!pcFunction || !pcFunction->mpcDefinition)
+	{
+		return NULL;
+	}
+	for (pcParent = pcDeclaration; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent == pcFunction->mpcDefinition)
+		{
+			return pcFunction;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcSymbol (a class or an enum) is local to a function (pbLocal),
+// and if so the bindings of the instance it is each instance's own in: in
+// a template, the function being written's (a class template's member
+// function's are its class's), though another template's bindings are in
+// use (deducing Id(L())); NULL outside templates.  [temp.inst] 1,
+// [class.local]
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTemplateArguments* CCPPClosures::LocalBindings(CCPPSymbol* pcSymbol, bool* pbLocal)
+{
+	CCPPFunction*	pcFunction;
+
+	*pbLocal = pcSymbol && pcSymbol->mpcScope && ((pcSymbol->mpcScope->meKind == CPPSC_Function) || (pcSymbol->mpcScope->meKind == CPPSC_Block));
+	if (!*pbLocal || CCPPEnums::IsOutsideTemplates(pcSymbol->mpcDeclaration))
+	{
+		return NULL;
+	}
+	pcFunction = OuterFunction();
+	return pcFunction ? pcFunction->mpcBindings : mpcContext->GetBindings();
 }
 
 

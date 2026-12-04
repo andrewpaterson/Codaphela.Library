@@ -525,6 +525,11 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 		AppendClassName(psz, pcClass->mpcEnclosing);
 		psz->Append("__");
 	}
+	else if (pcClass->mpcLocalFunction && pcClass->mpcSpecifier)
+	{
+		//A local class is its function's (f__T_l's L), as two functions' may share a name.  [class.local]
+		AppendLocalScope(psz, pcClass->mpcLocalFunction, pcClass->mpcSpecifier, pcClass->mlliName);
+	}
 	else if (pcClass->mpcSymbol)
 	{
 		AppendScopeNames(psz, pcClass->mpcSymbol->mpcScope);
@@ -536,6 +541,73 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 		psz->Append("__T");
 		psz->Append(&pcClass->mszArguments);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a local class or enum's name follows: its function's label, and
+// after the first of its name in the function (in another block) its
+// number among them, D1 and on, each followed by __.  Written the same in
+// every unit, as a closure's name is (CCPPClosures::NameLambda).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPMangler::AppendLocalScope(CChars* psz, CCPPFunction* pcFunction, CCPPSyntax* pcDeclaration, int64 lliName)
+{
+	size	uiNumber;
+
+	AppendFunctionLabel(psz, pcFunction, false);
+	psz->Append("__");
+	uiNumber = 0;
+	if (pcFunction->mpcDefinition && LocalTypeNumber(pcFunction->mpcDefinition, pcDeclaration, lliName, &uiNumber) && (uiNumber > 0))
+	{
+		psz->Append('D');
+		psz->Append((int)uiNumber);
+		psz->Append("__");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if pcDeclaration is in pcNode, with *puiNumber the classes and enums
+// named lliName defined before it (in the order they are written).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPMangler::LocalTypeNumber(CCPPSyntax* pcNode, CCPPSyntax* pcDeclaration, int64 lliName, size* puiNumber)
+{
+	CCPPSymbol*	pcSymbol;
+	size		i;
+
+	if (!pcNode)
+	{
+		return false;
+	}
+	if (pcNode == pcDeclaration)
+	{
+		return true;
+	}
+	pcSymbol = NULL;
+	if (pcNode->GetKind() == CPPS_ClassSpecifier)
+	{
+		pcSymbol = ((CCPPSyntaxClassSpecifier*)pcNode)->mpcSymbol;
+	}
+	else if (pcNode->GetKind() == CPPS_EnumSpecifier)
+	{
+		pcSymbol = ((CCPPSyntaxEnumSpecifier*)pcNode)->mpcSymbol;
+	}
+	if (pcSymbol && (pcSymbol->mlliName == lliName))
+	{
+		(*puiNumber)++;
+	}
+	for (i = 0; i < pcNode->NumChildren(); i++)
+	{
+		if (LocalTypeNumber(pcNode->GetChild(i), pcDeclaration, lliName, puiNumber))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -671,10 +743,9 @@ void CCPPMangler::AppendType(CChars* psz, SCPP65Type* psType)
 				AppendClassName(&szClass, psType->pcEnumClass);
 				szClass.Append("__");
 			}
-			else if (psType->pcEnumFunction && psType->pcEnumBindings)
+			else if (psType->pcEnumFunction && psType->pcEnum->mpcDeclaration)
 			{
-				AppendFunctionLabel(&szClass, psType->pcEnumFunction, false);
-				szClass.Append("__");
+				AppendLocalScope(&szClass, psType->pcEnumFunction, psType->pcEnum->mpcDeclaration, psType->pcEnum->mlliName);
 			}
 			else
 			{

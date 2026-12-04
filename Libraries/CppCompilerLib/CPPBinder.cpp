@@ -1859,8 +1859,9 @@ void CCPPBinder::ResolveName(CCPPSyntaxIdExpression* pcId, CCPPBoundName* pcBoun
 	}
 	if (!pcBound->mpcVariable && pcSymbol && (pcSymbol->meKind == CPPSK_Variable))
 	{
-		//A static local of the function a local class is in, named in one of the class's member functions.
-		pcBound->mpcVariable = mpcUnit->GetClosures()->EnclosingStatic(pcSymbol);
+		//A static local of the function a local class is in, named in one of the class's member functions: the static of the class's instance of its function.
+		pcIn = mpcUnit->GetClosures()->OuterFunction();
+		pcBound->mpcVariable = mpcUnit->GetClosures()->EnclosingStatic(pcSymbol, (pcIn && pcIn->mpcClass) ? pcIn->mpcClass->mpcBindings : NULL);
 	}
 	if (pcBound->mpcVariable)
 	{

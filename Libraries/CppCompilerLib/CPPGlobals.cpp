@@ -884,6 +884,7 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	bool				bInitialise;
 	bool				bObject;
 	CCPPFunction*		pcShared;
+	CCPPTemplateArguments*	pcBindings;
 	const char*			szOptions;
 	size				uiData;
 	bool				bFirst;
@@ -919,10 +920,12 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	pcVariable->mbDefined = true;
 	pcVariable->mbThreadLocal = (pcSpecifiers->muiFlags & CPPDS_THREAD_LOCAL) != 0;
 	pcVariable->mpcSharedIn = pcShared;
-	pcKept = mpcUnit->GetClosures()->EnclosingStatic(pcInit->mpcSymbol);
+	pcBindings = mpcUnit->GetClosures()->OuterFunction() ? mpcUnit->GetClosures()->OuterFunction()->mpcBindings : NULL;
+	pcKept = mpcUnit->GetClosures()->EnclosingStatic(pcInit->mpcSymbol, pcBindings);
 	if (!pcKept)
 	{
 		pcKept = mpcUnit->AddVariable(&mapcStaticLocals, pcInit->mpcSymbol, psType, CPPVS_Static, iNumber);
+		pcKept->mpcLocalBindings = pcBindings;
 	}
 	pcKept->miOffset = iNumber;
 	pcKept->mpsType = psType;

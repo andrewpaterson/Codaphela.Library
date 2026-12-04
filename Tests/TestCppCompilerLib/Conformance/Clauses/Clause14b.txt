@@ -151,6 +151,18 @@ int main()
 	return r;
 }
 
+### TempArgumentLocalEnumsOfTwoFunctions | 3 | 14.3.1 [temp.arg.type] p1, 14.4 [temp.type]: two functions' local enums of one name are two template arguments
+template<class E> int Id(E e) { return (int)e + (int)sizeof(E) * 16; }
+int Plain() { enum E : char { A = 3 }; return Id(A); }
+int Other() { enum E : long { A = 7 }; return Id(A); }
+int main()
+{
+	int r = 0;
+	if (Plain() == 3 + 16) r += 1;
+	if (Other() == 7 + (int)sizeof(long) * 16) r += 2;
+	return r;
+}
+
 ### TempNonTypeArguments | 63 | 14.3.2 [temp.arg.nontype] p1: an argument is a constant expression, the address of an object or function with linkage (& left off for a function or an array), a null pointer, or an object with linkage for a reference
 int ga[3] = { 1, 2, 3 };
 int g = 5;

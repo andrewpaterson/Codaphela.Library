@@ -64,6 +64,7 @@ public:
 	bool			mbGuarded;				//A static local initialised the first time its declaration is reached, its guard beside it.
 	bool			mbThreadLocal;			//thread_local: static storage (there is one thread), destroyed from the thread's exit list.
 	CCPPFunction*	mpcSharedIn;			//A static local of a function every unit may write: labelled for it, its data COMDAT (one object).
+	CCPPTemplateArguments*	mpcLocalBindings;	//A static local kept for its function's local classes (CCPPClosures::EnclosingStatic): its function's instance's bindings.
 	bool			mbExitNode;				//A guarded static local destroyed when the program ends: its node (Label__ExitNode) is pushed when it is made.
 	CCPPClass*		mpcAnonymous;			//The anonymous union or struct declared in a function that this local is a member of.
 	CCPPVariable*	mpcAnonymousObject;		//A member of a namespace scope anonymous union: the first member's variable, whose label is the union's object.

@@ -13230,6 +13230,22 @@ static const SConformanceCase gasConformanceClause9[] =
 		"	return 0;\n"
 		"}\n"
 	},
+	//9.8 [class.local]: local classes of one name in two functions, or in two blocks of one, are different classes, with their own member functions and virtual tables
+	{
+		"ClassLocalSameNames", 7,
+		"struct B { virtual int F() const = 0; virtual ~B() {} };\n"
+		"int Plain() { struct L : B { int a; static int Get() { return 3; } int F() const { return a; } }; static L l; l.a = 1; return L::Get() + l.F(); }\n"
+		"int Other() { struct L : B { int a, b; static int Get() { return 7; } int F() const { return a + b; } }; static L l; l.a = 2; l.b = 3; return L::Get() + l.F(); }\n"
+		"int Blocks() { int r = 0; { struct L { static int Get() { return 1; } }; r += L::Get(); } { struct L { static int Get() { return 2; } }; r += L::Get(); } return r; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (Plain() == 4) r += 1;\n"
+		"	if (Other() == 12) r += 2;\n"
+		"	if (Blocks() == 3) r += 4;\n"
+		"	return r;\n"
+		"}\n"
+	},
 };
 
 
@@ -17227,6 +17243,20 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//14.3.1 [temp.arg.type] p1, 14.4 [temp.type]: two functions' local enums of one name are two template arguments
+	{
+		"TempArgumentLocalEnumsOfTwoFunctions", 3,
+		"template<class E> int Id(E e) { return (int)e + (int)sizeof(E) * 16; }\n"
+		"int Plain() { enum E : char { A = 3 }; return Id(A); }\n"
+		"int Other() { enum E : long { A = 7 }; return Id(A); }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (Plain() == 3 + 16) r += 1;\n"
+		"	if (Other() == 7 + (int)sizeof(long) * 16) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
 	//14.3.2 [temp.arg.nontype] p1: an argument is a constant expression, the address of an object or function with linkage (& left off for a function or an array), a null pointer, or an object with linkage for a reference
 	{
 		"TempNonTypeArguments", 63,
@@ -18363,6 +18393,97 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class E> int Id(E e) { return (int)e + ((sizeof(E) == sizeof(long)) ? 16 : 0); }\n"
 		"template<class T> int Local() { enum L : T { A = 1 }; L x = A; return Id(A) + Id(x); }\n"
 		"int main() { return Local<char>() + Local<long>() * 2; }\n"
+	},
+	//14.7.1 [temp.inst] p1, 9.8 [class.local]: a class local to a function template, or to a class template's member function, is each instance's own
+	{
+		"TempLocalClassEachInstance", 15,
+		"template<class T> int Size() { struct L { T t; }; return sizeof(L); }\n"
+		"template<class T> int Same() { struct L { char c; }; return sizeof(L); }\n"
+		"template<class T> struct S { int Size() { struct L { T t; }; return sizeof(L); } };\n"
+		"int main()\n"
+		"{\n"
+		"	S<char> c;\n"
+		"	S<long> l;\n"
+		"	int r = 0;\n"
+		"	if (Size<char>() == 1) r += 1;\n"
+		"	if (Size<long>() == sizeof(long)) r += 2;\n"
+		"	if (Same<char>() + Same<long>() == 2) r += 4;\n"
+		"	if ((c.Size() == 1) && (l.Size() == sizeof(long))) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 9.8 [class.local] p1: a local class's member functions, static, virtual or using T, are each instance's, and use their instance's static locals
+	{
+		"TempLocalClassMemberFunctions", 3,
+		"struct B { virtual int F() const { return 0; } virtual ~B() {} };\n"
+		"template<class T> int Members()\n"
+		"{\n"
+		"	static int n = 0;\n"
+		"	struct L : B\n"
+		"	{\n"
+		"		T t;\n"
+		"		static int Next() { return ++n; }\n"
+		"		int Get() const { return (int)sizeof(t); }\n"
+		"		int F() const { return (int)sizeof(T); }\n"
+		"	};\n"
+		"	L l;\n"
+		"	const B& b = l;\n"
+		"	return L::Next() * 64 + l.Get() * 8 + b.F();\n"
+		"}\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	Members<char>();\n"
+		"	if (Members<char>() == 2 * 64 + 1 * 8 + 1) r += 1;\n"
+		"	if (Members<long>() == 1 * 64 + (int)sizeof(long) * 9) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 9.7 [class.nested]: a class and an enum nested in a local class are its instance's
+	{
+		"TempLocalClassNestedTypes", 3,
+		"template<class T> int Nested() { struct L { struct N { T t; }; enum E : T { A = 1 }; N n; E e; }; return (int)sizeof(typename L::N) + (int)sizeof(typename L::E) * 4 + L::A * 16; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (Nested<char>() == 1 + 4 + 16) r += 1;\n"
+		"	if (Nested<long>() == (int)sizeof(long) * 5 + 16) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 14.4 [temp.type]: two instances' local classes are two template arguments
+	{
+		"TempLocalClassTemplateArgument", 3,
+		"template<class E> int Id(E) { return sizeof(E); }\n"
+		"template<class T> int Local() { struct L { T t; }; return Id(L()); }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (Local<char>() == 1) r += 1;\n"
+		"	if (Local<long>() == sizeof(long)) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 7.1.6.4 [dcl.spec.auto] p2: an instance declared auto returns its own local class
+	{
+		"TempLocalClassReturned", 15,
+		"template<class T> auto Make() { struct L { T t; int Get() const { return (int)sizeof(t); } }; return L(); }\n"
+		"int main()\n"
+		"{\n"
+		"	decltype(Make<char>()) c = Make<char>();\n"
+		"	int r = 0;\n"
+		"	if (Make<char>().Get() == 1) r += 1;\n"
+		"	if (Make<long>().Get() == sizeof(long)) r += 2;\n"
+		"	if (sizeof(Make<long>()) == sizeof(long)) r += 4;\n"
+		"	if (c.Get() == 1) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.7.1 [temp.inst] p1, 14.4 [temp.type]: one instance's local class is not another's
+	{
+		"TempLocalClassOtherInstanceRefused", CONFORMANCE_REFUSED,
+		"template<class T> auto Make() { struct L { int i; }; return L(); }\n"
+		"int main() { decltype(Make<char>()) a = Make<long>(); return a.i; }\n"
 	},
 };
 

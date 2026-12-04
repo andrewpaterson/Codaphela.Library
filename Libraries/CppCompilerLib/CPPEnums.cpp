@@ -76,6 +76,10 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 		psType = mpcTypes->FindEnum(pcEnum, pcBindings);
 		if (psType)
 		{
+			if (!psType->pcEnumFunction && pcEnum->mpcScope && ((pcEnum->mpcScope->meKind == CPPSC_Function) || (pcEnum->mpcScope->meKind == CPPSC_Block)))
+			{
+				psType->pcEnumFunction = mpcUnit->GetClosures()->LocalFunction(pcEnum->mpcDeclaration);
+			}
 			return psType;
 		}
 	}
@@ -96,7 +100,7 @@ SCPP65Type* CCPPEnums::EnumType(CCPPSymbol* pcEnum, CCPPSyntaxEnumSpecifier* pcS
 		if (pcEnum->mpcScope && ((pcEnum->mpcScope->meKind == CPPSC_Function) || (pcEnum->mpcScope->meKind == CPPSC_Block)) && !psType->pcEnumFunction)
 		{
 			//A local enum is named for its function (CCPPMangler::AppendType).
-			psType->pcEnumFunction = mpcUnit->GetClosures()->OuterFunction();
+			psType->pcEnumFunction = mpcUnit->GetClosures()->LocalFunction(pcEnum->mpcDeclaration);
 		}
 	}
 	return psType;
@@ -117,7 +121,7 @@ CCPPTemplateArguments* CCPPEnums::InstanceOf(CCPPSymbol* pcEnum, CCPPClass** ppc
 {
 	CCPPScope*		pcScope;
 	CCPPClass*		pcClass;
-	CCPPFunction*	pcFunction;
+	bool			bLocal;
 
 	*ppcClass = NULL;
 	pcScope = pcEnum->mpcScope;
@@ -133,8 +137,7 @@ CCPPTemplateArguments* CCPPEnums::InstanceOf(CCPPSymbol* pcEnum, CCPPClass** ppc
 	}
 
 	//A local enum is its function's, though another template's bindings are in use (deducing Id(A)'s E).
-	pcFunction = mpcUnit->GetClosures()->OuterFunction();
-	return pcFunction ? pcFunction->mpcBindings : mpcUnit->GetContext()->GetBindings();
+	return mpcUnit->GetClosures()->LocalBindings(pcEnum, &bLocal);
 }
 
 

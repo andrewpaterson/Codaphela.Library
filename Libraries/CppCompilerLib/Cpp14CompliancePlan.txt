@@ -541,7 +541,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       before ([basic.lookup.argdep] 2's associated class of a member enum isn't added, for any class).  A generic
       lambda's local enum is its enclosing function's, not each lambda instance's.  Cases TempMemberEnum* (9) and
       TempLocalEnum* (2) in Clause14c.txt, and TestCPP65GeneratorTypesFoundAgain's instances.
-  11. Found 2026-12-04 with 10, not started: a local class of a function template that uses its parameters is
+  11. Done 2026-12-04 (the user: "Build B11, commit as you go"), found with 10: a local class of a function template that uses its parameters is
       refused (template<class T> int Size() { struct L { T t; }; return sizeof(L); }: "A template parameter used
       outside an instantiation"), as g++ accepts it.  A typedef there is right.
       Probed 2026-12-04: a local class is one CCPPClass for its symbol (CCPPClasses::GetClass keys a class by its
@@ -565,6 +565,20 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            an inline or template function.
         d. Cases, g++ checked: the probes above, the plain functions' clashes, and a refusal beside them; then the
            usual checks.  About a day.
+      Built as planned: CCPPClasses::GetClass keeps a local class by CCPPClosures::LocalBindings (the bindings of the
+      function being written, OuterFunction, as a local enum's) and gives it its function (CCPPClass::
+      mpcLocalFunction, CCPPClosures::LocalFunction); the mangler names a local class or enum through that function
+      (CCPPMangler::AppendLocalScope: its label, __, and D<n>__ for the n-th later local type of the name).  Three
+      more were wrong and are fixed with it: a class or enum nested in a template's local class was one for all
+      instances (CCPPNames::EnclosingInstance takes a class with bindings as an instance); a static local named in a
+      local class's member function was the last instance's (CCPPClosures::EnclosingStatic keeps one per
+      instance's bindings); and an instance declared auto that returns its local class deduced void (wrong before
+      too: CCPPFunctionDeclarer::Declare gives an instance its bindings and definition before ResolveReturn).  A
+      generic lambda's local types are its enclosing function's; a local type first named where its function isn't
+      being written keeps the old naming by scope.  g++ 13 fails to link a static local named from a class nested
+      in a template's local class (Count<char>()::n undefined), so that one has no case; ours gives the right value.
+      Cases TempLocalClass* (6, one refused) in Clause14c.txt, TempArgumentLocalEnumsOfTwoFunctions in
+      Clause14b.txt, ClassLocalSameNames in Clause09.txt.
 
 C. Checks that are owed.
    1. A Microsoft build of CppCompilerLib and TestCppCompilerLib.  Everything since 2026-11-19 was built with g++

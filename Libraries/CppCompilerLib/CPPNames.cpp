@@ -384,9 +384,9 @@ CCPPClass* CCPPNames::FindBaseInstance(CCPPClass* pcClass, CCPPTemplate* pcTempl
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The class template's instance, or the member class of one, that a symbol
-// is a member of with the bindings in use, or NULL if it is a member of
-// neither.
+// The class template's instance, the member class of one or the local class
+// of a function template's instance (its bindings), that a symbol is a member
+// of with the bindings in use, or NULL if it is a member of none.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPNames::EnclosingInstance(CCPPSymbol* pcSymbol)
@@ -394,7 +394,7 @@ CCPPClass* CCPPNames::EnclosingInstance(CCPPSymbol* pcSymbol)
 	CCPPClass*	pcClass;
 
 	pcClass = MemberScopeClass(pcSymbol);
-	return (pcClass && (pcClass->mpcTemplate || pcClass->mpcEnclosing)) ? pcClass : NULL;
+	return (pcClass && (pcClass->mpcTemplate || pcClass->mpcEnclosing || pcClass->mpcBindings)) ? pcClass : NULL;
 }
 
 

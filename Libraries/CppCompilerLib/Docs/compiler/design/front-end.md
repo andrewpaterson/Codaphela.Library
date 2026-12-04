@@ -285,7 +285,12 @@ instance's; one local to a function in a template is that function instance's.  
 bindings, and the class or function the mangler and [`CCPPTypeWriter`] name it through (`S<long>::E`), so instances'
 functions and template arguments differ.  Named through an instance (`S<long>::E`, `S<long>::E::A`, `s.A`,
 `decltype(s.e)::A`), it is worked out with that instance's bindings ([`CCPPDeclarators::NamedEnumType`],
-[`CCPPNames::QualifiedEnumerator`]).
+[`CCPPNames::QualifiedEnumerator`]).  A local class in a template is a class for each instance of its function, kept
+by the function's bindings ([`CCPPClosures::LocalBindings`]), with what is nested in it and the static locals its
+member functions name ([`CCPPClosures::EnclosingStatic`]).  Every local class and local enum, in a template or not,
+is named through the function it is in, as a closure is: the function's label, then its number among the function's
+local types of its name ([`CCPPMangler::AppendLocalScope`]), so two functions' `struct L` have their own member
+functions and vtables.
 
 ## Constant expressions
 

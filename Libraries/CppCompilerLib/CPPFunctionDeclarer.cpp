@@ -116,9 +116,21 @@ CCPPFunction* CCPPFunctionDeclarer::Declare(SCPPSignature* psSignature)
 	{
 		pcFunction = AddDeclared(psSignature);
 	}
-	if ((pcFunction->mpsReturn == &mpcTypes->msUndeduced) && !ResolveReturn(pcFunction, psSignature->pcSpecifiers, psSignature->pcWritten))
+	if (pcFunction->mpsReturn == &mpcTypes->msUndeduced)
 	{
-		return NULL;
+		if (psSignature->pcTemplate)
+		{
+			//An instance deduces with its bindings and definition, as it is written: a local class it returns is its own.
+			pcFunction->mpcBindings = mpcContext->GetBindings();
+			if (psSignature->pcWritten->mpcParent && (psSignature->pcWritten->mpcParent->GetKind() == CPPS_FunctionDefinition))
+			{
+				pcFunction->mpcDefinition = (CCPPSyntaxFunctionDefinition*)psSignature->pcWritten->mpcParent;
+			}
+		}
+		if (!ResolveReturn(pcFunction, psSignature->pcSpecifiers, psSignature->pcWritten))
+		{
+			return NULL;
+		}
 	}
 	return pcFunction;
 }

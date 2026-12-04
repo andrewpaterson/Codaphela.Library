@@ -163,6 +163,7 @@ public:
 	CCPPSyntaxClassSpecifier*	mpcSpecifier;		//The definition, NULL until it is seen.
 	CCPPTemplate*				mpcTemplate;		//The class template this is an instance of.
 	CCPPClass*					mpcEnclosing;		//A member class of a class template's instance (or of a member class of one): the class it is in.  Each instance has its own.  [temp.mem.class]
+	CCPPFunction*				mpcLocalFunction;	//A local class: the function it is in (in a template, each instance of it has its own), which names it.  [class.local]
 	CCPPTemplateArguments*		mpcBindings;
 	CChars						mszArguments;		//The instance's template arguments, mangled for its label.
 	bool						mbExternInstance;	//extern template class Name<Arguments>; names it: its members defined outside it

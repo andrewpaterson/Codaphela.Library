@@ -68,6 +68,8 @@ protected:
 public:
 	void				AppendClassName(CChars* psz, CCPPClass* pcClass);
 	void				AppendScopeNames(CChars* psz, CCPPScope* pcScope);
+	void				AppendLocalScope(CChars* psz, CCPPFunction* pcFunction, CCPPSyntax* pcDeclaration, int64 lliName);
+	bool				LocalTypeNumber(CCPPSyntax* pcNode, CCPPSyntax* pcDeclaration, int64 lliName, size* puiNumber);
 	void				AppendFunctionName(CChars* psz, int64 lliName);
 	void				AppendType(CChars* psz, SCPP65Type* psType);
 
