@@ -74,7 +74,7 @@ bool GetImageTexels(CImage* pcImage, uint32* puiTexels)
 	for (j = 0; j < uiNumChannels; j++)
 	{
 		pcChannel = pcImage->GetChannelAtIndex(j);
-		aiShift[j] = RenderTexelShift(pcChannel->iChannel);
+		aiShift[j] = RenderTexelShift((int)pcChannel->iChannel);
 	}
 
 	uiNumPixels = (size)pcImage->GetWidth() * pcImage->GetHeight();
