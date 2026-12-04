@@ -59,6 +59,7 @@ public:
 
 protected:
 	void	InitGenerator(void);
+	void	CheckUnit(void);
 	void	StartGenerating(void);
 	void	Finish(bool bGenerated);
 };

@@ -66,6 +66,7 @@ Suites](design/test-suites.md) has how both are designed):
 | `TEST_PROJECT65_TRACE=1` | Run one instruction at a time, and print where the program was when it went wrong. |
 | `TEST_PROJECT65_THREADS=<n>`, `TEST_PROJECT65_SERIAL=1` | Compile on n threads, or on one. |
 | `TEST_PROJECT65_NO_HEADER_CACHE=1` | Preprocess every header in every unit (it builds the same). |
+| `TEST_PROJECT65_CHECK=1` | Also check each unit as the IDE checks it ([`CCPPSemanticPass`]) and print what that finds as warnings that start `Checked: `: the IDE's false errors in code that compiles (it builds the same). |
 
 ## Profiling
 

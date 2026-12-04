@@ -75,6 +75,7 @@ protected:
 	bool							mbLineTable;			//Units are compiled with .line and .fingerprint (SetLineTable)...
 	int64							mlliCompileTime;		//...from when SetLineTable was called (seconds since 1970).
 	bool							mbNoFloats;				//No floating point (SetNoFloats).
+	bool							mbCheckUnits;			//Each unit is also checked as the IDE checks it (SetCheckUnits).
 	bool							mbLazyHeaders;			//Header declarations are parsed when a unit first uses them (SetLazyHeaders).
 	CChars*							mpszWarnings;			//Where Generate's warnings go, or NULL...
 	CArrayChars*					mpaszExternals;			//...the labels it uses but doesn't define...
@@ -107,6 +108,8 @@ public:
 	void					AddLayouts(CArrayChars* paszLayouts);
 	void					SetLineTable(bool bLineTable);
 	bool					HasLineTable(void);
+	void					SetCheckUnits(bool bCheckUnits);
+	bool					HasCheckUnits(void);
 	int64					GetCompileTime(void);
 	void					SetNoFloats(bool bNoFloats);
 	bool					HasNoFloats(void);

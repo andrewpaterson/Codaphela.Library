@@ -62,6 +62,7 @@ void CCPPBuild::Init(void)
 	mbLineTable = false;
 	mlliCompileTime = 0;
 	mbNoFloats = false;
+	mbCheckUnits = false;
 	mbLazyHeaders = true;
 	mpszWarnings = NULL;
 	mpaszExternals = NULL;
@@ -424,6 +425,24 @@ bool CCPPBuild::HasLineTable(void)
 {
 	return mbLineTable;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each unit, the first time it is compiled, is also parsed again and
+// checked by the semantic pass (CCPPSemanticPass, the IDE's checker), and
+// what that finds is a warning of the unit's, each line "Checked: " and
+// the error: a measure of what the IDE would show of code that compiles.
+// The code is the same as without.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBuild::SetCheckUnits(bool bCheckUnits)
+{
+	mbCheckUnits = bCheckUnits;
+}
+
+
+bool CCPPBuild::HasCheckUnits(void) { return mbCheckUnits; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -99,6 +99,7 @@ public:
 	size					NumImportsParked(void) const;
 	void					SetForceImportsMissed(bool bForce);
 	void					SetLineTable(bool bLineTable);
+	void					SetCheckUnits(bool bCheckUnits);
 	void					SetNoFloats(bool bNoFloats);
 	void					SetMathTables(bool bMathTables);
 	CAsm65LineTable*		GetLineTable(void);

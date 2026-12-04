@@ -1040,6 +1040,9 @@ void TestProject65RunTests(STestProject65* psProject)
 	//TEST_PROJECT65_FORCE_MISSES=1: every unit is generated a second time in its turn, as if it had missed an
 	//imported function inlining before it (it builds the same).
 	cBuilder.SetForceImportsMissed(getenv("TEST_PROJECT65_FORCE_MISSES") != NULL);
+	//TEST_PROJECT65_CHECK=1: each unit is also checked as the IDE checks it, and what that finds is a warning that starts
+	//"Checked: " (CCPP65Builder::SetCheckUnits): the IDE's false errors in code that compiles.
+	cBuilder.SetCheckUnits(getenv("TEST_PROJECT65_CHECK") != NULL);
 	//TEST_PROJECT65_NO_HEADER_CACHE=1: every unit preprocesses every header it includes (it builds the same).
 	cBuilder.SetHeaderCache(getenv("TEST_PROJECT65_NO_HEADER_CACHE") == NULL);
 	//TEST_PROJECT65_CPP=1: the W65C816 build compiles the C++ of units that have XW65C816.asm, not the assembly.

@@ -855,6 +855,18 @@ void CCPP65Builder::SetLineTable(bool bLineTable)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each unit is also checked as the IDE checks it, and what that finds is
+// a warning, "Checked: " and the error (CCPPBuild::SetCheckUnits).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65Builder::SetCheckUnits(bool bCheckUnits)
+{
+	mcBuild.SetCheckUnits(bCheckUnits);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A program with no floating point (the HCP65's kernal): floating point
 // in the code of a unit not linked as a library is an error at its
 // statement (CCPPUnit::SetNoFloats), and a used function of any

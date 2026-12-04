@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "Project.h"
+#include "CPPSemanticPass.h"
 #include "CPPUnitCompiler.h"
 
 
@@ -101,8 +102,49 @@ void CCPPUnitCompiler::Compile(void)
 	mpsUnit->cStatistics.End(CPPCP_Parse);
 	mpsUnit->szErrors.Append(mcTree.GetErrors()->Text());
 	mbResult = bResult;
+	if (mbFirst && bResult && mpcBuild->HasCheckUnits())
+	{
+		CheckUnit();
+	}
 
 	StartGenerating();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit, parsed again on its own from its preprocessed tokens, checked
+// by the semantic pass as the IDE checks it, with the options its library
+// is compiled with: each error is a warning of the unit's, "Checked: " and
+// the error (CCPPBuild::SetCheckUnits).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitCompiler::CheckUnit(void)
+{
+	CCPPTokeniser		cTokeniser;
+	CCPPSyntaxTree		cTree;
+	CCPPParser			cParser;
+	CCPPSemanticPass	cPass;
+	CCPPErrors*			pcErrors;
+	size				i;
+
+	cTokeniser.Init();
+	cTokeniser.Tokenise(mpsUnit->pcFile->GetTokens());
+	cTree.Init(&cTokeniser);
+	cParser.Init(&cTokeniser, &cTree);
+	cParser.Parse();
+	cParser.Kill();
+	cPass.Init();
+	cPass.SetOptions(mpcBuild->LibraryOptions(mpsUnit->pcFile->GetLibrary()));
+	cPass.Check(&cTree, mpcBuild->GetTarget()->GetTarget(), false);
+	pcErrors = cPass.GetErrors();
+	for (i = 0; i < pcErrors->NumErrors(); i++)
+	{
+		mpsUnit->szWarnings.Append("Checked: ")->Append(pcErrors->Get(i))->AppendNewLine();
+	}
+	cPass.Kill();
+	cTree.Kill();
+	cTokeniser.Kill();
 }
 
 
