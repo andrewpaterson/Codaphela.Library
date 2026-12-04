@@ -629,7 +629,16 @@ TestCPPConformanceChecked.h listed 37 cases the semantic pass gets wrong: 20 nee
 templates', 5 exceptions' and the rest one-offs.  The user, 2026-12-04: "Implement all of them group 1, 3, 2 and 4 in
 order" (the groups: 1 constexpr locals, 2 template instances checked quietly, 3 one-offs, 4 exceptions).  Group 1
 done 2026-12-04: CCPPCheck::CheckLocal asks CheckConstexprLocal of a constexpr local, as the IR front end does, so the
-21 constant cases are found; 16 are left.
+21 constant cases are found; 16 are left.  Group 3 done 2026-12-04, 11 left: the check completes the classes nested
+in the classes it completes (CCPPCheck::CheckClasses), so their member functions are checked; a class that declares
+no constructor and has a base or a member (without a default member initialiser) that can't be made with no
+arguments has its implicit default constructor deleted (CCPPBinder::HasPartNotMadeByDefault, beside the union's rule
+in BindConstruction: the compiler says it too, where it said "No function matches the arguments" while writing the
+constructor); sizeof of an expression that has no type says why (CheckedSizeofType asks its value, as SizeofError
+does); a return's value is converted to the function's type as an initialiser is (ImplicitConvert, in CheckNode's
+return), and a derived object returned as a base has that base once (CheckReturn, HasOneBase).  NotAPlace's last
+message was "Only variables are supported by the compiler here yet" for an undeclared name and for a template's value
+parameter changed: each has its own.
 
 Checking a change on dev7 (Linux), in private copies so other sessions' runs and Output folders aren't touched:
   - TestCppCompilerLib: build ../build/TestCppCompilerLib64Release, copy Tests/TestCppCompilerLib to a private tree with

@@ -3360,6 +3360,13 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 		psType = OperandType(pcExpression->mpcType, pcExpression->mpcOperand);
 		bComplete = !psType || !psType->IsClass() || mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcSizeof);
 		mpcDiagnostics->EndQuiet();
+		if (!psType && pcExpression->mpcOperand)
+		{
+			//An expression that has no type is wrong though it isn't worked out (s.T of a member type): its value is
+			//asked for to say why, as SizeofError asks.
+			Value(pcExpression->mpcOperand);
+			return NULL;
+		}
 		if (psType && psType->IsFunction())
 		{
 			Error(pcSizeof, (pcExpression->meKeyword == CT_sizeof) ? "sizeof can't be applied to a function" : "alignof can't be applied to a function");
@@ -3679,8 +3686,9 @@ bool CCPP65TypeChecker::ConstantNotNarrowed(CCPPSyntax* pcSource, SCPP65Type* ps
 //////////////////////////////////////////////////////////////////////////
 //
 // What is wrong with a name that is used as an object and names none:
-// Class::name where the class has no such member, or a member that isn't
-// static, which only an object has ([expr.prim.general] 13).
+// Class::name where the class has no such member, a member that isn't
+// static, which only an object has ([expr.prim.general] 13), a name not
+// declared, or a template's value parameter.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CCPP65TypeChecker::NotAPlace(CCPPSyntaxName* pcName)
@@ -3702,6 +3710,15 @@ const char* CCPP65TypeChecker::NotAPlace(CCPPSyntaxName* pcName)
 	{
 		//[class.local] 1
 		return "A local class can't use an automatic variable of the function it is in, other than a constant's value";
+	}
+	if (!pcName->mpcSymbol)
+	{
+		return "The name has not been declared";
+	}
+	if (pcName->mpcSymbol->meKind == CPPSK_ValueParameter)
+	{
+		//[temp.param] 6
+		return "A template's value parameter is a value, not an object: it can't be changed, nor its address taken";
 	}
 	return "Only variables are supported by the compiler here yet";
 }

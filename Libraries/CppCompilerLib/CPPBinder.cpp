@@ -2232,6 +2232,74 @@ bool CCPPBinder::UsingReaches(CCPPSymbol* pcSymbol, CCPPSyntax* pcUsing)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a base of a class that declares no constructor, or a field
+// without a default member initialiser, is an object of a class that can't
+// be made with no arguments (IsMadeByDefault): the class's implicit
+// default constructor is then deleted.  A union's members have a rule of
+// their own (HasMemberMadeByCode).  [class.ctor] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
+{
+	SCPPField*		psField;
+	SCPP65Type*		psType;
+	size			i;
+
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		if (!IsMadeByDefault(pcClass->macBases.Get(i)->pcClass, pcNode))
+		{
+			return true;
+		}
+	}
+	for (i = 0; i < pcClass->macFields.NumElements(); i++)
+	{
+		psField = pcClass->macFields.Get(i);
+		if (!psField->pcSymbol || psField->pcInitialiser)
+		{
+			continue;
+		}
+		psType = psField->psType->InnermostElement();
+		if (psType->IsClass() && !IsMadeByDefault(psType->pcClass, pcNode))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object of the class can be made with no arguments: by a
+// constructor that takes none (not a deleted one) or, where it declares
+// none, as its own parts can be.  Asked quietly.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode)
+{
+	CArraySyntax	apcNone;
+	CCPPFunction*	pcConstructor;
+
+	if (pcClass->mbUnion || pcClass->mpsLambda || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode))
+	{
+		return true;
+	}
+	if (!pcClass->mbConstructors)
+	{
+		return !HasPartNotMadeByDefault(pcClass, pcNode);
+	}
+	apcNone.Init();
+	mpcDiagnostics->BeginQuiet();
+	pcConstructor = mcOverloads.FindConstructor(pcClass, &apcNone, pcNode, false);
+	mpcDiagnostics->EndQuiet();
+	apcNone.Kill();
+	return pcConstructor && !pcConstructor->mbDeleted;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a field of the class (a union's, say) is an object that making
 // it runs code: a constructor of its class, or what NeedsConstructor says.
 //
@@ -2474,6 +2542,11 @@ bool CCPPBinder::BindConstruction(CCPPClass* pcClass, CArraySyntax* papcArgument
 	{
 		//(An anonymous union's members are its class's, which its constructor makes or not.)  [class.union] 2, [class.ctor] 4
 		return mpcDiagnostics->ReportOnce(pcNode, "The union's default constructor is deleted: a member of it is made by a constructor, which the union can't choose to call");
+	}
+	if (!pcClass->mbUnion && !pcClass->mbConstructors && (papcArguments->NumElements() == 0) && HasPartNotMadeByDefault(pcClass, pcNode))
+	{
+		//[class.ctor] 4
+		return mpcDiagnostics->ReportOnce(pcNode, "The class's default constructor is deleted: a member or base of it has no default constructor");
 	}
 	if (pcClass->mbConstructors || (papcArguments->NumElements() == 0))
 	{

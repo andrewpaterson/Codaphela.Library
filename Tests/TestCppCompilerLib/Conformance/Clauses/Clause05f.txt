@@ -1161,3 +1161,19 @@ struct S { int v; };
 int f(S&) { return 1; }
 int f(S&&) { return 2; }
 int main() { S a = { 1 }; S b = { 2 }; bool c = a.v == 1; (c ? a : b).v = 5; return f(c ? a : b) * 10 + a.v; }
+
+### ExprSizeofUndeclaredRefused | REFUSED | 5.3.3 [expr.sizeof] p1, 3.4.1 [basic.lookup.unqual]: sizeof's operand isn't worked out, but its names are declared
+int main() { return (int)sizeof(missing + 1); }
+
+### ExprSizeofOperandsKept | 15 | 5.3.3 [expr.sizeof] p1: sizeof of members, a member type, a call and a static member
+struct S { typedef int T; int m; char c[3]; short F() { return 1; } static long sl; };
+int main()
+{
+	int r = 0;
+	S s = { 1, { 0, 0, 0 } };
+	if (sizeof(s.m) == sizeof(int)) r += 1;
+	if (sizeof(S::T) == sizeof(int)) r += 2;
+	if (sizeof s.c == 3) r += 4;
+	if (sizeof(s.F()) == sizeof(short) && sizeof(S::sl) == sizeof(long)) r += 8;
+	return r;
+}

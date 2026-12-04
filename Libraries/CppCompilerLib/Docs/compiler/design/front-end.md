@@ -196,8 +196,8 @@ gives the IDE what it needs to refactor: the type of each expression and how its
 ([`CCPPUnitObserver`] is the hook; a build's observer hears nothing).
 
 What the check is known to get wrong of the conformance cases is listed in
-`Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformanceChecked.h` (16 cases on 2026-12-04: 6 are templates',
-5 exceptions' and 5 one-offs).  A `constexpr` local's value is worked out by the check as by a build
+`Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformanceChecked.h` (11 cases on 2026-12-04: 6 are templates' and
+5 exceptions').  A `constexpr` local's value is worked out by the check as by a build
 ([`CCPP65TypeChecker::CheckConstexprLocal`], from [`CCPPCheck::CheckLocal`]).  The semantic layer plan's next large step is to work out what an expression is (its type,
 whether it is an object, an rvalue, a place) once, in the type checker, and have everything else read it.
 
@@ -458,7 +458,7 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
   configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`] C).
 - The freestanding headers and then the standard library (the plan's D), waiting for the user's word.
-- Clause 7's two cases and the semantic pass's list in `TestCPPConformanceChecked.h` (above).
+- The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - A non-template inline function in a system header is never written (bodies are skimmed).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
 - The declarations phase, after 2026-11-21's work, has small costs no one has chased (question 3 of that plan, the

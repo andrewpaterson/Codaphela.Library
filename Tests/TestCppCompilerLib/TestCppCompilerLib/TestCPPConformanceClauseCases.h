@@ -9004,6 +9004,26 @@ static const SConformanceCase gasConformanceClause5[] =
 		"int f(S&&) { return 2; }\n"
 		"int main() { S a = { 1 }; S b = { 2 }; bool c = a.v == 1; (c ? a : b).v = 5; return f(c ? a : b) * 10 + a.v; }\n"
 	},
+	//5.3.3 [expr.sizeof] p1, 3.4.1 [basic.lookup.unqual]: sizeof's operand isn't worked out, but its names are declared
+	{
+		"ExprSizeofUndeclaredRefused", CONFORMANCE_REFUSED,
+		"int main() { return (int)sizeof(missing + 1); }\n"
+	},
+	//5.3.3 [expr.sizeof] p1: sizeof of members, a member type, a call and a static member
+	{
+		"ExprSizeofOperandsKept", 15,
+		"struct S { typedef int T; int m; char c[3]; short F() { return 1; } static long sl; };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	S s = { 1, { 0, 0, 0 } };\n"
+		"	if (sizeof(s.m) == sizeof(int)) r += 1;\n"
+		"	if (sizeof(S::T) == sizeof(int)) r += 2;\n"
+		"	if (sizeof s.c == 3) r += 4;\n"
+		"	if (sizeof(s.F()) == sizeof(short) && sizeof(S::sl) == sizeof(long)) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
 };
 
 
@@ -9797,6 +9817,54 @@ static const SConformanceCase gasConformanceClause6[] =
 		"StmtStaticLocalFromField", 8,
 		"struct S { int m; int f() { static int s = m + 1; return s; } };\n"
 		"int main() { S a; a.m = 3; S b; b.m = 9; return a.f() + b.f(); }\n"
+	},
+	//6.6.3 [stmt.return] p2, 4 [conv]: return converts as an initialiser does: 0 and nullptr to pointers, &S::n, an enum, a pointer to bool, a double to int, a derived object to its base (one through virtual bases too), and a reference to a base
+	{
+		"StmtReturnConversionsKept", 31,
+		"struct S { int m; int n; };\n"
+		"struct A { int a; };\n"
+		"struct V1 : virtual A { };\n"
+		"struct V2 : virtual A { };\n"
+		"struct VD : V1, V2 { };\n"
+		"struct B : A { };\n"
+		"enum E { E1 = 2 };\n"
+		"int* Null() { return 0; }\n"
+		"int S::* NullMember() { return nullptr; }\n"
+		"int S::* Member() { return &S::n; }\n"
+		"int FromEnum() { return E1; }\n"
+		"bool FromPointer(int* p) { return p; }\n"
+		"int FromDouble() { return 3.5; }\n"
+		"long FromChar() { return 'a' - 'a' + 4; }\n"
+		"A FromDerived(B& b) { return b; }\n"
+		"A FromVirtualDiamond(VD& v) { return v; }\n"
+		"const A& RefFromDerived(B& b) { return b; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	S s = { 1, 2 };\n"
+		"	B b; b.a = 5;\n"
+		"	VD v; v.a = 6;\n"
+		"	if (!Null() && !NullMember()) r += 1;\n"
+		"	if (s.*Member() == 2) r += 2;\n"
+		"	if (FromEnum() + FromDouble() == 5 && FromPointer(&r)) r += 4;\n"
+		"	if (FromChar() == 4 && FromDerived(b).a == 5) r += 8;\n"
+		"	if (FromVirtualDiamond(v).a == 6 && RefFromDerived(b).a == 5) r += 16;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//6.6.3 [stmt.return] p2, 4 [conv]: a pointer isn't returned as a number
+	{
+		"StmtReturnPointerAsNumberRefused", CONFORMANCE_REFUSED,
+		"int gi;\n"
+		"long Address() { return &gi; }\n"
+		"int main() { return Address() ? 1 : 2; }\n"
+	},
+	//6.6.3 [stmt.return] p2, 7.2 [dcl.enum] p10: nor a scoped enum's value as an int
+	{
+		"StmtReturnScopedEnumRefused", CONFORMANCE_REFUSED,
+		"enum class C { A = 1 };\n"
+		"int Value() { return C::A; }\n"
+		"int main() { return Value(); }\n"
 	},
 };
 
@@ -13015,6 +13083,28 @@ static const SConformanceCase gasConformanceClause9[] =
 		"struct Outer { int v; struct In { int Get() { return v; } }; };\n"
 		"int main() { return 0; }\n"
 	},
+	//9.7 [class.nest] p1: nor has a class nested two deep, though nothing uses it
+	{
+		"ClassNestedDeeperNoOuterThisRefused", CONFORMANCE_REFUSED,
+		"struct Outer { int v; struct In { struct Deeper { int Get() { return v; } }; }; };\n"
+		"int main() { return 0; }\n"
+	},
+	//9.7 [class.nest] p1, p4: nested classes' member functions use the enclosing class's static members and enumerators
+	{
+		"ClassNestedMembersChecked", 13,
+		"struct Outer\n"
+		"{\n"
+		"	static int Twice(int v) { return v * 2; }\n"
+		"	enum { K = 3 };\n"
+		"	struct In\n"
+		"	{\n"
+		"		int v;\n"
+		"		int Get() { return Twice(v) + K; }\n"
+		"		struct Deeper { int Get() { return Twice(K); } };\n"
+		"	};\n"
+		"};\n"
+		"int main() { Outer::In i = { 2 }; Outer::In::Deeper d; return i.Get() + d.Get(); }\n"
+	},
 	//9.9 [class.nested.type]: a nested type named with its class outside it, alone inside
 	{
 		"ClassNestedTypeNames", 3,
@@ -14395,6 +14485,63 @@ static const SConformanceCase gasConformanceClause12[] =
 		"struct M { M(int) { } };\n"
 		"struct S { M m; };\n"
 		"int main() { S s; return 0; }\n"
+	},
+	//12.1 [class.ctor] p4: nor is there one where a base has no default constructor
+	{
+		"SpecialDefaultConstructorBaseRefused", CONFORMANCE_REFUSED,
+		"struct B { B(int) { } };\n"
+		"struct D : B { };\n"
+		"int main() { D d; return 0; }\n"
+	},
+	//12.1 [class.ctor] p4: or an array member's elements have none
+	{
+		"SpecialDefaultConstructorArrayMemberRefused", CONFORMANCE_REFUSED,
+		"struct M { M(int) { } };\n"
+		"struct S { int a; M am[2]; };\n"
+		"int main() { S s; return 0; }\n"
+	},
+	//12.1 [class.ctor] p4: or a member's own implicit default constructor is deleted
+	{
+		"SpecialDefaultConstructorInnerPartRefused", CONFORMANCE_REFUSED,
+		"struct M { M(int) { } };\n"
+		"struct Inner { M m; };\n"
+		"struct Outer { Inner i; };\n"
+		"int main() { Outer o; return 0; }\n"
+	},
+	//12.1 [class.ctor] p4, 8.4.3 [dcl.fct.def.delete] p2: or a member's default constructor is deleted
+	{
+		"SpecialDefaultConstructorDeletedMemberRefused", CONFORMANCE_REFUSED,
+		"struct M { M() = delete; M(int) { } };\n"
+		"struct S { M m; };\n"
+		"int main() { S s; return 0; }\n"
+	},
+	//12.1 [class.ctor] p4, 12.6.2 [class.base.init] p8: a member made by a default argument or a default member initialiser, a constructor that makes its members and bases, and parts with implicit default constructors leave the implicit one
+	{
+		"SpecialDefaultConstructorPartsKept", 15,
+		"struct M { M(int v = 1) : v(v) { } int v; };\n"
+		"struct N { N(int v) : v(v) { } int v; };\n"
+		"struct Plain { int x; };\n"
+		"struct HasDefault { M m; };\n"
+		"struct Initialised { N n = N(2); };\n"
+		"struct Made { N n; Made() : n(4) { } };\n"
+		"struct Base { Base(int) { } };\n"
+		"struct Derived : Base { Derived() : Base(1) { } };\n"
+		"struct Holder { HasDefault h; M am[2]; Plain p; };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	HasDefault a;\n"
+		"	Initialised b;\n"
+		"	Made c;\n"
+		"	Derived d;\n"
+		"	Holder e;\n"
+		"	if (a.m.v == 1) r += 1;\n"
+		"	if (b.n.v == 2) r += 2;\n"
+		"	if (c.n.v == 4) r += 4;\n"
+		"	if (e.am[1].v + e.h.m.v == 2) r += 8;\n"
+		"	(void)d;\n"
+		"	return r;\n"
+		"}\n"
 	},
 	//12.1 [class.ctor] p4: a class that declares a constructor has no implicit default constructor
 	{

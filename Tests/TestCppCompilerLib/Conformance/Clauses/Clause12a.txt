@@ -26,6 +26,53 @@ struct M { M(int) { } };
 struct S { M m; };
 int main() { S s; return 0; }
 
+### SpecialDefaultConstructorBaseRefused | REFUSED | 12.1 [class.ctor] p4: nor is there one where a base has no default constructor
+struct B { B(int) { } };
+struct D : B { };
+int main() { D d; return 0; }
+
+### SpecialDefaultConstructorArrayMemberRefused | REFUSED | 12.1 [class.ctor] p4: or an array member's elements have none
+struct M { M(int) { } };
+struct S { int a; M am[2]; };
+int main() { S s; return 0; }
+
+### SpecialDefaultConstructorInnerPartRefused | REFUSED | 12.1 [class.ctor] p4: or a member's own implicit default constructor is deleted
+struct M { M(int) { } };
+struct Inner { M m; };
+struct Outer { Inner i; };
+int main() { Outer o; return 0; }
+
+### SpecialDefaultConstructorDeletedMemberRefused | REFUSED | 12.1 [class.ctor] p4, 8.4.3 [dcl.fct.def.delete] p2: or a member's default constructor is deleted
+struct M { M() = delete; M(int) { } };
+struct S { M m; };
+int main() { S s; return 0; }
+
+### SpecialDefaultConstructorPartsKept | 15 | 12.1 [class.ctor] p4, 12.6.2 [class.base.init] p8: a member made by a default argument or a default member initialiser, a constructor that makes its members and bases, and parts with implicit default constructors leave the implicit one
+struct M { M(int v = 1) : v(v) { } int v; };
+struct N { N(int v) : v(v) { } int v; };
+struct Plain { int x; };
+struct HasDefault { M m; };
+struct Initialised { N n = N(2); };
+struct Made { N n; Made() : n(4) { } };
+struct Base { Base(int) { } };
+struct Derived : Base { Derived() : Base(1) { } };
+struct Holder { HasDefault h; M am[2]; Plain p; };
+int main()
+{
+	int r = 0;
+	HasDefault a;
+	Initialised b;
+	Made c;
+	Derived d;
+	Holder e;
+	if (a.m.v == 1) r += 1;
+	if (b.n.v == 2) r += 2;
+	if (c.n.v == 4) r += 4;
+	if (e.am[1].v + e.h.m.v == 2) r += 8;
+	(void)d;
+	return r;
+}
+
 ### SpecialNoImplicitDefaultRefused | REFUSED | 12.1 [class.ctor] p4: a class that declares a constructor has no implicit default constructor
 struct S { S(int) { } };
 int main() { S s; return 0; }

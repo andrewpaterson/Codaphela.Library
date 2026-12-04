@@ -214,6 +214,8 @@ public:
 	bool			IsCopyInitialiser(CCPPSyntax* pcValue);
 	bool			ConstructsWithoutBraces(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			HasMemberMadeByCode(CCPPClass* pcClass);
+	bool			HasPartNotMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool			IsMadeByDefault(CCPPClass* pcClass, CCPPSyntax* pcNode);
 	bool			IsCopyDeleted(CCPPClass* pcClass);
 	bool			IsMoveDeleted(CCPPClass* pcClass);
 	bool			ReachesMember(CCPPSymbol* pcSymbol, CCPPClass* pcNaming, CCPPSyntax* pcNode);

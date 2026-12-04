@@ -292,9 +292,10 @@ bool CCPPCheck::CheckDefinitions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Completes every class the declarations define (in namespaces and
-// extern "C" too), so their member functions are declared and those
-// defined in the class are checked, whether or not the unit uses them.
+// Completes every class the declarations define (in namespaces, extern
+// "C" and other classes too), so their member functions are declared and
+// those defined in the class are checked, whether or not the unit uses
+// them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::CheckClasses(CArraySyntax* papcDeclarations)
@@ -323,6 +324,8 @@ void CCPPCheck::CheckClasses(CArraySyntax* papcDeclarations)
 			{
 				pcClass = mpcUnit->GetClasses()->GetClass(pcSymbol, pcClassSpecifier);
 				mpcUnit->GetClasses()->CompleteClass(pcClass, pcClassSpecifier);
+				//And the classes defined in it, whose member functions are checked as its are.  [class.nest]
+				CheckClasses(&pcClassSpecifier->macpMembers);
 			}
 			break;
 		case CPPS_LinkageSpecification:
@@ -474,6 +477,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 {
 	CCPPSyntax*	pcValue;
 	SCPP65Type*	psValue;
+	SCPP65Type*	psReturn;
 
 	if (!pcNode)
 	{
@@ -518,7 +522,8 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 			return;
 		}
 
-		//What is returned is the function's type's: an enum class's value isn't another's without a cast.
+		//What is returned becomes the function's type as an initialiser would, without a cast (an enum class's
+		//value isn't another's, int* isn't int S::*); a reference keeps its enum.  [stmt.return] 2
 		CheckChildren(pcNode);
 		if (mpcUnit->mcContext.GetFunction())
 		{
@@ -526,9 +531,17 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		}
 		pcValue = ((CCPPSyntaxReturnStatement*)pcNode)->mpcValue;
 		psValue = (pcValue && mpcUnit->mcContext.GetFunction() && mpcUnit->mcContext.GetFunction()->mpsReturn) ? mpcUnit->GetTypeChecker()->TypeOf(pcValue) : NULL;
-		if (psValue && !psValue->IsClass() && !mpcUnit->mcContext.GetFunction()->mpsReturn->IsClass() && !mpcUnit->mcContext.GetFunction()->mpsReturn->IsVoid())
+		psReturn = psValue ? mpcUnit->mcContext.GetFunction()->mpsReturn : NULL;
+		if (psValue && !psValue->IsClass() && !psReturn->IsClass() && !psReturn->IsVoid() && (psReturn != &mpcUnit->mcTypes.msUndeduced))
 		{
-			mpcUnit->mcTypeChecker.KeepsEnum(psValue, mpcUnit->mcContext.GetFunction()->mpsReturn, pcValue);
+			if (psReturn->IsReference())
+			{
+				mpcUnit->mcTypeChecker.KeepsEnum(psValue, psReturn, pcValue);
+			}
+			else
+			{
+				mpcUnit->mcTypeChecker.ImplicitConvert(psValue, psReturn, pcValue, pcValue);
+			}
 		}
 		return;
 	case CPPS_IfStatement:
@@ -1215,8 +1228,9 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 		psValue = psValue ? psValue->WithoutReference() : NULL;
 		if (!psValue || (psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReturn->pcClass, NULL)))
 		{
+			//An object of a derived class is copied as its one base of the type.  [class.mi] 4
 			apcValue.Kill();
-			return true;
+			return !psValue || (psValue->pcClass == psReturn->pcClass) || mpcUnit->mcBinder.HasOneBase(psValue->pcClass, psReturn->pcClass, pcReturn);
 		}
 	}
 	bResult = true;

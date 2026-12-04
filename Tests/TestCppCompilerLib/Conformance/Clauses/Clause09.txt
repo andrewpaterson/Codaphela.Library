@@ -499,6 +499,24 @@ int main()
 struct Outer { int v; struct In { int Get() { return v; } }; };
 int main() { return 0; }
 
+### ClassNestedDeeperNoOuterThisRefused | REFUSED | 9.7 [class.nest] p1: nor has a class nested two deep, though nothing uses it
+struct Outer { int v; struct In { struct Deeper { int Get() { return v; } }; }; };
+int main() { return 0; }
+
+### ClassNestedMembersChecked | 13 | 9.7 [class.nest] p1, p4: nested classes' member functions use the enclosing class's static members and enumerators
+struct Outer
+{
+	static int Twice(int v) { return v * 2; }
+	enum { K = 3 };
+	struct In
+	{
+		int v;
+		int Get() { return Twice(v) + K; }
+		struct Deeper { int Get() { return Twice(K); } };
+	};
+};
+int main() { Outer::In i = { 2 }; Outer::In::Deeper d; return i.Get() + d.Get(); }
+
 ### ClassNestedTypeNames | 3 | 9.9 [class.nested.type]: a nested type named with its class outside it, alone inside
 struct S { typedef int I; enum E { A = 1 }; I Get() { return A; } };
 int main()
