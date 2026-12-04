@@ -922,7 +922,7 @@ void CIRFunction::PlainKeptAccesses(void)
 		return;
 	}
 	apsDefinitions.Init();
-	apsDefinitions.GrowToAtLeastNumElements(NumTemporaries(), true, NULL);
+	apsDefinitions.GrowToAtLeastNumElements(NumTemporaries(), true, 0);
 	for (uiBlock = 0; uiBlock < NumBlocks(); uiBlock++)
 	{
 		pcBlock = GetBlock(uiBlock);
