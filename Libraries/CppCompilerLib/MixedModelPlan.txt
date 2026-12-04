@@ -83,6 +83,27 @@ unit, two frame shapes and a new way to read the wrong data silently.  The 34.3M
 pointers are the one thing here that was not known; they are section 9's zero pointers, not this plan's.
 
 
+Near data access, looked at after (the user, 2026-12-04: "Look at near data access optimisations", then
+"mark this as finished, not worth the effort").  FINISHED: nothing to build, don't offer it again without a new
+idea.  Where compiled code's data accesses land, the same suite, shares of the compiled cycles:
+
+	Direct page (the frame)										42.9%	1,542M accesses
+	Through a far pointer, the bank varying at the site			 7.7%	  167M
+	Through a far pointer, always one heap bank					 3.6%	   79M
+	Through a far pointer, always bank 0 (the stack)			 3.25%	   72M
+	Stack relative												 1.8%	   60M
+	A long address with a bank 0 base, indexed by X				 1.25%	   34M	(26M in a function's first 64 bytes)
+	A long address, devices and other constants					 1.1%	   30M
+	A long address, a global or constant						 0.5%	   15M
+	Through a far pointer, always the globals' or constants' bank	 0.24%	    5M
+
+	The ldy before the accesses through pointers is another 3.8%.  The heap's bank isn't known when compiling
+	(57 of the 186 programs kept to one heap bank).  The one group of any size whose bank could be known is
+	bank 0, the addresses of locals and stack objects passed on: at most 0.65% with the data bank register
+	fixed at 0, perhaps 1% to 2% with such a pointer kept in X under a long base, a guess from counts.  "Always"
+	is what a site did in the run; how much of it the compiler could prove was not measured.
+
+
 1. The answer first
 -------------------
 
