@@ -655,8 +655,9 @@ Construct: a private copy constructor is refused).  With that, throw of a local 
 the innermost try around the throw), so a class that only moves is thrown; the compiler refused that before.  Cases
 beside them, in TestCPPConformanceCases.h's Exceptions group: GotoWithinTryAndOutOfHandler, SwitchCaseHoldsWholeTry,
 ConstructorHandlerLambdaReturns, ThrowAccessibleCopies, ThrowLocalOutsideTryCopiedRefused and
-ThrowHandlerParameterCopiedRefused.  Not done: throw N(); is accepted where N's copy constructor is private (C++14 asks
-that it can be called though the copy is elided, [except.throw] 5; g++ refuses it).
+ThrowHandlerParameterCopiedRefused.  throw N(); where N's copy constructor is private was accepted (C++14 asks that it can
+be called though the copy is elided, [except.throw] 5; g++ refuses it); fixed 2026-12-04 with the other copies left out
+(below).
 The checker run over the three libraries (TEST_PROJECT65_CHECK=1) found 416 errors, all of one bug that the compiler
 had too: (T*)p, with T a class only declared, was refused ("The class has not been defined": CCPP65TypeChecker::
 CastReachesBase asked T to be complete when neither class was the other's base).  Fixed 2026-12-04 (the user: "Fix the
@@ -666,6 +667,18 @@ object are x's place in the IR front end too (CCPP65IRFrontEnd::ReferenceCastPla
 function and said "not supported"; reinterpret_cast<B&> of a derived object had moved to the base).  Cases in
 Clause05f.txt: ExprCastToIncompleteClassPointer, ExprStaticCastToIncompleteClassPointerRefused,
 ExprReinterpretCastReferenceToBaseKeepsAddress.
+A copy left out is one that could be made ([class.copy] 31, [class.temporary] 1), done 2026-12-04 (the same request,
+its 1): return N();, throw N(); and N n = N(); were accepted where the copy (or move) constructor they leave out is
+private or deleted (only N n = N(); with a private one was refused).  CCPP65TypeChecker::ElidedCopy asks for that
+constructor, from Construct (an object made in place from a temporary of its class), CCPPCheck::CheckReturn (a temporary
+returned; aloud, the front end working quietly) and CCPP65IRFrontEnd::ThrowExpression (aloud).  The check also asks, as
+the build does, that a returned object that isn't a temporary can be copied (or a local moved) there (CheckReturn, the
+semantic pass only).  Cases: SpecialElidedCopyStillCallable, SpecialElidedReturnPrivateCopyRefused,
+SpecialElidedReturnDeletedCopyRefused, SpecialElidedReturnDeletedMoveRefused,
+SpecialElidedInitialiserDeletedCopyRefused, SpecialReturnGlobalPrivateCopyRefused (Clause12b.txt);
+ThrowTemporaryPrivateCopyRefused, ThrowTemporaryDeletedCopyRefused, ThrowTemporaryMoveAssignmentOnlyRefused,
+ThrowTemporaryMovedAccessible (the Exceptions group).  Stage2's MoveAssignment wasn't C++14 (g++ refuses it: its S
+declared a move assignment, so return S(); needed a deleted copy constructor); its S has a move constructor now.
 
 Checking a change on dev7 (Linux), in private copies so other sessions' runs and Output folders aren't touched:
   - TestCppCompilerLib: build ../build/TestCppCompilerLib64Release, copy Tests/TestCppCompilerLib to a private tree with

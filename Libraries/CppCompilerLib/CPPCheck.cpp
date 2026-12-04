@@ -1259,8 +1259,23 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 		psValue = psValue ? psValue->WithoutReference() : NULL;
 		if (!psValue || (psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReturn->pcClass, NULL)))
 		{
-			//An object of a derived class is copied as its one base of the type.  [class.mi] 4
+			//An object of a derived class is copied as its one base of the type.  [class.mi] 4  A temporary of the class
+			//is made where the result is, but the copy it stands for must be one that could be made (said aloud: the
+			//front end works quietly).  [class.copy] 31
 			apcValue.Kill();
+			if (psValue && (psValue->pcClass == psReturn->pcClass) && mpcUnit->GetTypeChecker()->IsMadeObject(pcReturn->mpcValue, psReturn->pcClass))
+			{
+				mpcUnit->mcDiagnostics.BeginLoud();
+				bResult = mpcUnit->GetTypeChecker()->ElidedCopy(psReturn->pcClass, pcReturn->mpcValue, pcReturn);
+				mpcUnit->mcDiagnostics.EndLoud();
+				return bResult;
+			}
+			if (psValue && mpcUnit->GetSemanticPass())
+			{
+				//The result is made from the object as the front end makes it: a local by its move constructor, any other
+				//object by its copy constructor, which must be one that can be called there.  [class.copy] 32
+				return mpcUnit->GetTypeChecker()->Construct(psReturn->Unqualified(), NULL, pcReturn->mpcValue, pcReturn);
+			}
 			return !psValue || (psValue->pcClass == psReturn->pcClass) || mpcUnit->mcBinder.HasOneBase(psValue->pcClass, psReturn->pcClass, pcReturn);
 		}
 	}

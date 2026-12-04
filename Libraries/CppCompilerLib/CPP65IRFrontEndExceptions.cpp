@@ -958,6 +958,18 @@ bool CCPP65IRFrontEnd::ThrowExpression(CCPPSyntaxThrowExpression* pcThrow, SCPP6
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
+	if (psType->IsClass() && mpcUnit->GetTypeChecker()->IsMadeObject(pcThrow->mpcOperand, psType->pcClass))
+	{
+		//A temporary is made where the exception object is, but the copy it stands for must be one that could be made.
+		//[except.throw] 5
+		mpcDiagnostics->BeginLoud();
+		bThrown = mpcUnit->GetTypeChecker()->ElidedCopy(psType->pcClass, pcThrow->mpcOperand, pcThrow);
+		mpcDiagnostics->EndLoud();
+		if (!bThrown)
+		{
+			return Unsupported(__FILE__, __LINE__);
+		}
+	}
 
 	asTypes[0] = IRTypeOf(&mpcTypes->msUnsignedInt);
 	asArguments[0] = mpcFunction->AddConstant(asTypes[0], (uint64)psType->iBytes);

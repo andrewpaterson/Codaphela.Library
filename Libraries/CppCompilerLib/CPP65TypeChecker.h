@@ -94,6 +94,7 @@ protected:
 
 public:
 	bool			CanInitialise(SCPP65Type* psType, CCPPSyntax* pcInitialiser);
+	bool			Construct(SCPP65Type* psType, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 	const char*		NotAPlace(CCPPSyntaxName* pcName);
 	void			VisitDefault(CCPPSyntax* pcNode) override;
 	void			VisitLiteralExpression(CCPPSyntaxLiteralExpression* pcNode) override;
@@ -171,6 +172,7 @@ public:
 	bool					IsObjectLvalue(CCPPSyntax* pcExpression);
 	bool					MakesObject(CCPPSyntax* pcExpression);
 	bool					IsMadeObject(CCPPSyntax* pcExpression, CCPPClass* pcClass);
+	bool					ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool					IsObject(CCPPSyntax* pcExpression);
 	CCPPClass*				ObjectClass(CCPPSyntax* pcExpression);
 	SCPP65Type*				PlaceOf(CCPPSyntax* pcExpression);
@@ -288,7 +290,6 @@ protected:
 	SCPP65Type*		FieldType(SCPPField* psField, bool bConst, bool bVolatile);
 	bool			CanChange(SCPP65Type* psPlace, CCPPSyntax* pcNode);
 	SCPP65Type*		TemporaryObject(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
-	bool			Construct(SCPP65Type* psType, CArraySyntax* papcArguments, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode);
 	bool			ConstructClass(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool			CopyObject(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);

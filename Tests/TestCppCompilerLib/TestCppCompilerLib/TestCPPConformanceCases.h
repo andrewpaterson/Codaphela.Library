@@ -785,13 +785,13 @@ static const SConformanceCase gasConformanceStage2[] =
 		"int main() { S a; S b(a); S c(Move(a)); return b.v + c.v * 10 + a.v * 1000; }\n"
 	},
 	{
-		"MoveAssignment", 213,
+		"MoveAssignment", 213,	//S has a move constructor: a declared move assignment deletes the copy constructor, which return S(); needs (12.8/7, 31)
 		"template<class T> struct RemoveRef { typedef T Type; };\n"
 		"template<class T> struct RemoveRef<T&> { typedef T Type; };\n"
 		"template<class T> struct RemoveRef<T&&> { typedef T Type; };\n"
 		"template<class T> typename RemoveRef<T>::Type&& Move(T&& t) { return static_cast<typename RemoveRef<T>::Type&&>(t); }\n"
 		"template<class T> T&& Forward(typename RemoveRef<T>::Type& t) { return static_cast<T&&>(t); }\n"
-		"struct S { int v; S() : v(1) {} S& operator=(const S& o) { v = o.v + 10; return *this; } S& operator=(S&& o) { v = o.v + 100; return *this; } };\n"
+		"struct S { int v; S() : v(1) {} S(S&& o) : v(o.v) {} S& operator=(const S& o) { v = o.v + 10; return *this; } S& operator=(S&& o) { v = o.v + 100; return *this; } };\n"
 		"S make() { return S(); }\n"
 		"int main() { S a; S b; S c; b = a; c = Move(a); a = make(); return b.v + c.v + a.v; }\n"
 	},
@@ -3829,6 +3829,26 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"struct M { M() {} M(M&&) {} M(const M&) = delete; };\n"
 		"int F() { try { throw M(); } catch (M m) { throw m; } return 1; }\n"
 		"int main() { return 1; }\n"
+	},
+	{
+		"ThrowTemporaryMoveAssignmentOnlyRefused", CONFORMANCE_REFUSED,	//15.1/5, 12.8/7, 12.8/31
+		"struct N { N() {} N& operator=(N&&) { return *this; } };\n"
+		"int main() { try { throw N(); } catch (...) { } return 1; }\n"
+	},
+	{
+		"ThrowTemporaryPrivateCopyRefused", CONFORMANCE_REFUSED,	//15.1/5, 12.8/31
+		"struct N { N() {} private: N(const N&); };\n"
+		"int main() { try { throw N(); } catch (...) { } return 1; }\n"
+	},
+	{
+		"ThrowTemporaryDeletedCopyRefused", CONFORMANCE_REFUSED,	//15.1/5, 8.4.3/2
+		"struct N { N() {} N(const N&) = delete; };\n"
+		"int main() { try { throw N(); } catch (...) { } return 1; }\n"
+	},
+	{
+		"ThrowTemporaryMovedAccessible", 7,	//15.1/5, 12.8/31
+		"struct N { int v; N(int a) : v(a) {} N(N&& o) : v(o.v) {} private: N(const N&); };\n"
+		"int main() { try { throw N(7); } catch (N& e) { return e.v; } return 0; }\n"
 	},
 	{
 		"TryWithoutHandlerRefused", CONFORMANCE_REFUSED,	//15/1

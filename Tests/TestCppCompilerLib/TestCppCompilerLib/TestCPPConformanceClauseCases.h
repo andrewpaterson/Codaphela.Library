@@ -15247,6 +15247,60 @@ static const SConformanceCase gasConformanceClause12[] =
 		"U Make() { U u(5); return u; }\n"
 		"int main() { U t = Make(); return (t.v == 5) ? 1 : 0; }\n"
 	},
+	//12.8 [class.copy] p31, p32, 12.2 [class.temporary] p1: a copy left out is one that could be made: by an accessible move constructor where the copy constructor is private
+	{
+		"SpecialElidedCopyStillCallable", 15,
+		"struct N { int v; N(int x) : v(x) { } N(N&& o) : v(o.v + 1) { } private: N(const N&); };\n"
+		"N Temporary() { return N(1); }\n"
+		"N Local() { N n(2); return n; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	N a = N(3);\n"
+		"	if (a.v == 3 || a.v == 4) r += 1;\n"
+		"	if (Temporary().v >= 1) r += 2;\n"
+		"	N b = Local();\n"
+		"	if (b.v >= 2) r += 4;\n"
+		"	N c = Temporary();\n"
+		"	if (c.v >= 1) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//12.8 [class.copy] p31, 12.2 [class.temporary] p1: return of a temporary needs the copy constructor it leaves out
+	{
+		"SpecialElidedReturnPrivateCopyRefused", CONFORMANCE_REFUSED,
+		"struct N { N() { } private: N(const N&); };\n"
+		"N Make() { return N(); }\n"
+		"int main() { return 0; }\n"
+	},
+	//12.8 [class.copy] p31, 8.4.3 [dcl.fct.def.delete] p2: a copy left out can't be a deleted one
+	{
+		"SpecialElidedReturnDeletedCopyRefused", CONFORMANCE_REFUSED,
+		"struct N { N() { } N(const N&) = delete; };\n"
+		"N Make() { return N(); }\n"
+		"int main() { return 0; }\n"
+	},
+	//12.8 [class.copy] p31, 8.4.3 [dcl.fct.def.delete] p2: a temporary is moved, so a deleted move constructor is chosen, though a copy constructor would do
+	{
+		"SpecialElidedReturnDeletedMoveRefused", CONFORMANCE_REFUSED,
+		"struct N { N() { } N(N&&) = delete; N(const N&) { } };\n"
+		"N Make() { return N(); }\n"
+		"int main() { return 0; }\n"
+	},
+	//12.8 [class.copy] p31, 8.5 [dcl.init] p17: = a temporary of the class needs the copy constructor it leaves out
+	{
+		"SpecialElidedInitialiserDeletedCopyRefused", CONFORMANCE_REFUSED,
+		"struct N { N() { } N(const N&) = delete; };\n"
+		"int main() { N n = N(); return 0; }\n"
+	},
+	//12.8 [class.copy] p32, 11 [class.access]: an object that isn't a local is copied by return
+	{
+		"SpecialReturnGlobalPrivateCopyRefused", CONFORMANCE_REFUSED,
+		"struct N { N() { } private: N(const N&); };\n"
+		"N g;\n"
+		"N Make() { return g; }\n"
+		"int main() { return 0; }\n"
+	},
 	//8.4.3 [dcl.fct.def.delete] p2: a deleted copy constructor isn't used
 	{
 		"SpecialDeletedCopyRefused", CONFORMANCE_REFUSED,

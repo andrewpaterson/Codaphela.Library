@@ -201,7 +201,10 @@ template's instance that a checked call evaluates is checked aloud, as a build i
 only made quietly (an unevaluated operand, a trial) is checked quietly.  A `constexpr` local's value is worked out by the check as by a build
 ([`CCPP65TypeChecker::CheckConstexprLocal`], from [`CCPPCheck::CheckLocal`]).  A cast between pointers (or references) to
 two classes neither of which is the other's base, or one only declared, is a `reinterpret_cast` in both
-([`CCPP65TypeChecker::CastReachesBase`], [`CCPP65IRFrontEnd::ReferenceCastPlace`]).  The semantic layer plan's next large step is to work out what an expression is (its type,
+([`CCPP65TypeChecker::CastReachesBase`], [`CCPP65IRFrontEnd::ReferenceCastPlace`]).  A copy left out (a temporary
+of the class that initialises an object, is returned or is thrown) must be one that could be made: its constructor is
+asked for, accessible and not deleted ([`CCPP65TypeChecker::ElidedCopy`], from `Construct`, [`CCPPCheck::CheckReturn`]
+and [`CCPP65IRFrontEnd::ThrowExpression`]; [class.copy] 31, [except.throw] 5).  The semantic layer plan's next large step is to work out what an expression is (its type,
 whether it is an object, an rvalue, a place) once, in the type checker, and have everything else read it.
 
 ## Declarations, and what is checked where

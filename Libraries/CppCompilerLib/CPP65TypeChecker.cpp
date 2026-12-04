@@ -781,7 +781,8 @@ void CCPP65TypeChecker::VisitNoexceptExpression(CCPPSyntaxNoexceptExpression* pc
 // ([expr.throw] 1) and what is thrown must be something that can be
 // (CCPPUnit::CheckThrown).  The checker also asks that the thrown object
 // can be made from the operand, as the front end makes it: by a constructor
-// that can be called there.  [except.throw] 3, 5
+// that can be called there (CCPP65IRFrontEnd::ThrowExpression asks it of
+// a temporary, whose copy it doesn't make).  [except.throw] 3, 5
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::VisitThrowExpression(CCPPSyntaxThrowExpression* pcNode)
@@ -3926,7 +3927,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 			pcConstruct = (CCPPSyntaxConstructExpression*)pcInitialiser;
 			if ((mpcUnit->GetDeclarators()->GetTypeIdType(pcConstruct->mpcType) == psType) && pcConstruct->mpcInitializer && (pcConstruct->mpcInitializer->GetKind() == CPPS_ParenthesisedInitializer))
 			{
-				bResult = ConstructClass(pcClass, &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements, pcNode);
+				bResult = ConstructClass(pcClass, &((CCPPSyntaxParenthesisedInitializer*)pcConstruct->mpcInitializer)->macpElements, pcNode) && ElidedCopy(pcClass, pcInitialiser, pcNode);
 				apcArguments.Kill();
 				return bResult;
 			}
@@ -3936,7 +3937,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 		psSource = ObjectType(pcInitialiser);
 		if (psSource && mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL))
 		{
-			bResult = IsMadeObject(pcInitialiser, pcClass) ? (Value(pcInitialiser) != NULL) : CopyConstruct(pcClass, pcInitialiser, pcNode);
+			bResult = IsMadeObject(pcInitialiser, pcClass) ? ((Value(pcInitialiser) != NULL) && ElidedCopy(pcClass, pcInitialiser, pcNode)) : CopyConstruct(pcClass, pcInitialiser, pcNode);
 			apcArguments.Kill();
 			return bResult;
 		}
@@ -4071,6 +4072,36 @@ bool CCPP65TypeChecker::CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, 
 		return Place(pcSource) != NULL;
 	}
 	return CopyObject(pcClass, pcSource, pcNode);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the copy that pcSource, a temporary of pcClass made where the
+// object it initialises is, stands for could be made: the constructor that
+// would move or copy it can be called there (it isn't deleted, and it is
+// accessible), though the copy isn't made.  [class.temporary] 1,
+// [class.copy] 31, [except.throw] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode)
+{
+	CArraySyntax	apcArguments;
+	bool			bResult;
+
+	if (mpcUnit->GetBinder()->CopiesByConstructor(pcClass, pcSource))
+	{
+		apcArguments.Init();
+		apcArguments.Add(pcSource);
+		bResult = ConstructClass(pcClass, &apcArguments, pcNode);
+		apcArguments.Kill();
+		return bResult;
+	}
+	if (mpcUnit->GetBinder()->IsMoveDeleted(pcClass))
+	{
+		return Error(pcNode, "The copy left out here must be one that could be made, and the class can't be moved or copied: a move it declares deletes its copy constructor, or a member or base can't be copied");
+	}
+	return true;
 }
 
 

@@ -222,6 +222,48 @@ struct U { int v; U(int x) : v(x) { } U(U&& o) : v(o.v) { } U(const U&) = delete
 U Make() { U u(5); return u; }
 int main() { U t = Make(); return (t.v == 5) ? 1 : 0; }
 
+### SpecialElidedCopyStillCallable | 15 | 12.8 [class.copy] p31, p32, 12.2 [class.temporary] p1: a copy left out is one that could be made: by an accessible move constructor where the copy constructor is private
+struct N { int v; N(int x) : v(x) { } N(N&& o) : v(o.v + 1) { } private: N(const N&); };
+N Temporary() { return N(1); }
+N Local() { N n(2); return n; }
+int main()
+{
+	int r = 0;
+	N a = N(3);
+	if (a.v == 3 || a.v == 4) r += 1;
+	if (Temporary().v >= 1) r += 2;
+	N b = Local();
+	if (b.v >= 2) r += 4;
+	N c = Temporary();
+	if (c.v >= 1) r += 8;
+	return r;
+}
+
+### SpecialElidedReturnPrivateCopyRefused | REFUSED | 12.8 [class.copy] p31, 12.2 [class.temporary] p1: return of a temporary needs the copy constructor it leaves out
+struct N { N() { } private: N(const N&); };
+N Make() { return N(); }
+int main() { return 0; }
+
+### SpecialElidedReturnDeletedCopyRefused | REFUSED | 12.8 [class.copy] p31, 8.4.3 [dcl.fct.def.delete] p2: a copy left out can't be a deleted one
+struct N { N() { } N(const N&) = delete; };
+N Make() { return N(); }
+int main() { return 0; }
+
+### SpecialElidedReturnDeletedMoveRefused | REFUSED | 12.8 [class.copy] p31, 8.4.3 [dcl.fct.def.delete] p2: a temporary is moved, so a deleted move constructor is chosen, though a copy constructor would do
+struct N { N() { } N(N&&) = delete; N(const N&) { } };
+N Make() { return N(); }
+int main() { return 0; }
+
+### SpecialElidedInitialiserDeletedCopyRefused | REFUSED | 12.8 [class.copy] p31, 8.5 [dcl.init] p17: = a temporary of the class needs the copy constructor it leaves out
+struct N { N() { } N(const N&) = delete; };
+int main() { N n = N(); return 0; }
+
+### SpecialReturnGlobalPrivateCopyRefused | REFUSED | 12.8 [class.copy] p32, 11 [class.access]: an object that isn't a local is copied by return
+struct N { N() { } private: N(const N&); };
+N g;
+N Make() { return g; }
+int main() { return 0; }
+
 ### SpecialDeletedCopyRefused | REFUSED | 8.4.3 [dcl.fct.def.delete] p2: a deleted copy constructor isn't used
 struct S { S() { } S(const S&) = delete; };
 int main() { S a; S b = a; return 0; }
