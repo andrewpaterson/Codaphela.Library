@@ -32,6 +32,14 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPClosures::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcContext = pcUnit->GetContext();
+	mpcDeclarators = pcUnit->GetDeclarators();
+	mpcTypes = pcUnit->GetTypes();
+	mpcFolder = pcUnit->GetFolder();
+	mpcTree = pcUnit->GetTree();
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcMangler = pcUnit->GetMangler();
 	mapsLambdas.Init();
 }
 
@@ -43,6 +51,14 @@ void CCPPClosures::Init(CCPPUnit* pcUnit)
 void CCPPClosures::Kill(void)
 {
 	FreeLambdas();
+	mpcMangler = NULL;
+	mpcTokeniser = NULL;
+	mpcTree = NULL;
+	mpcFolder = NULL;
+	mpcTypes = NULL;
+	mpcDeclarators = NULL;
+	mpcContext = NULL;
+	mpcDiagnostics = NULL;
 	mpcUnit = NULL;
 }
 
@@ -67,11 +83,11 @@ SCPPLambda* CCPPClosures::GetLambda(CCPPSyntaxLambdaExpression* pcSyntax)
 	for (i = 0; i < mapsLambdas.NumElements(); i++)
 	{
 		psLambda = mapsLambdas.GetPtr(i);
-		if ((psLambda->pcSyntax == pcSyntax) && (psLambda->pcEnclosing == mpcUnit->mcContext.GetFunction()) && (psLambda->pcBindings == mpcUnit->mcContext.GetBindings()))
+		if ((psLambda->pcSyntax == pcSyntax) && (psLambda->pcEnclosing == mpcContext->GetFunction()) && (psLambda->pcBindings == mpcContext->GetBindings()))
 		{
 			if (psLambda->bFailed)
 			{
-				mpcUnit->mcDiagnostics.Report(psLambda->pcErrors);
+				mpcDiagnostics->Report(psLambda->pcErrors);
 				return NULL;
 			}
 			return psLambda;
@@ -80,8 +96,8 @@ SCPPLambda* CCPPClosures::GetLambda(CCPPSyntaxLambdaExpression* pcSyntax)
 
 	psLambda = NewMalloc<SCPPLambda>();
 	psLambda->pcSyntax = pcSyntax;
-	psLambda->pcEnclosing = mpcUnit->mcContext.GetFunction();
-	psLambda->pcBindings = mpcUnit->mcContext.GetBindings();
+	psLambda->pcEnclosing = mpcContext->GetFunction();
+	psLambda->pcBindings = mpcContext->GetBindings();
 	psLambda->asCaptures.Init();
 	psLambda->bThis = false;
 	psLambda->cFunctionPacks.Init();
@@ -102,21 +118,21 @@ SCPPLambda* CCPPClosures::GetLambda(CCPPSyntaxLambdaExpression* pcSyntax)
 	for (i = 0; i < pcSuffix->macpParameters.NumElements(); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		psLambda->bGeneric |= (pcParameter->GetKind() == CPPS_Parameter) && mpcUnit->mcDeclarators.IsAuto(pcParameter->mpcSpecifiers);
+		psLambda->bGeneric |= (pcParameter->GetKind() == CPPS_Parameter) && mpcDeclarators->IsAuto(pcParameter->mpcSpecifiers);
 	}
 
 	//What is said making the closure is the closure's: it is said now, and again where the closure is asked for again.
-	mpcUnit->mcDiagnostics.BeginKeeping();
+	mpcDiagnostics->BeginKeeping();
 	psLambda->bFailed = !LambdaCaptures(psLambda) || !LayoutClosure(psLambda) || (!psLambda->bGeneric && !LambdaCall(psLambda));
-	if (psLambda->bFailed && !mpcUnit->mcDiagnostics.HasKept())
+	if (psLambda->bFailed && !mpcDiagnostics->HasKept())
 	{
 		//Nothing said why.
-		mpcUnit->mcDiagnostics.ReportError(pcSyntax, "The lambda's closure can't be made");
+		mpcDiagnostics->ReportError(pcSyntax, "The lambda's closure can't be made");
 	}
-	psLambda->pcErrors = mpcUnit->mcDiagnostics.EndKeeping();
+	psLambda->pcErrors = mpcDiagnostics->EndKeeping();
 	if (psLambda->bFailed)
 	{
-		mpcUnit->mcDiagnostics.Report(psLambda->pcErrors);
+		mpcDiagnostics->Report(psLambda->pcErrors);
 		return NULL;
 	}
 	return psLambda;
@@ -140,7 +156,7 @@ void CCPPClosures::NameLambda(SCPPLambda* psLambda)
 	{
 		return;
 	}
-	mpcUnit->mcMangler.AppendFunctionLabel(&psLambda->szName, psLambda->pcEnclosing);
+	mpcMangler->AppendFunctionLabel(&psLambda->szName, psLambda->pcEnclosing);
 	psLambda->szName.Append("__L");
 	psLambda->szName.Append((int)uiNumber);
 }
@@ -217,7 +233,7 @@ bool CCPPClosures::LambdaCaptures(SCPPLambda* psLambda)
 			psPack = pcSymbol ? psLambda->cFunctionPacks.Find(pcSymbol) : NULL;
 			if (!psPack)
 			{
-				bResult &= mpcUnit->mcDiagnostics.ReportOnce(pcCapture, "Only the parameter pack of the function the lambda is in can be captured as a pack");
+				bResult &= mpcDiagnostics->ReportOnce(pcCapture, "Only the parameter pack of the function the lambda is in can be captured as a pack");
 				continue;
 			}
 			bResult &= CapturePack(psLambda, psPack, pcCapture->mpcName, pcCapture->meKind == CPPLC_Reference, pcCapture);
@@ -225,12 +241,12 @@ bool CCPPClosures::LambdaCaptures(SCPPLambda* psLambda)
 		}
 		if (!IsEnclosingLocal(pcSymbol, psLambda))
 		{
-			bResult &= mpcUnit->mcDiagnostics.ReportOnce(pcCapture, "Only a variable of the function the lambda is in can be captured");
+			bResult &= mpcDiagnostics->ReportOnce(pcCapture, "Only a variable of the function the lambda is in can be captured");
 			continue;
 		}
 		if (FindLambdaCapture(psLambda, pcSymbol))
 		{
-			bResult &= mpcUnit->mcDiagnostics.ReportOnce(pcCapture, "The variable is captured twice");
+			bResult &= mpcDiagnostics->ReportOnce(pcCapture, "The variable is captured twice");
 			continue;
 		}
 		bResult &= AddCapture(psLambda, pcSymbol, pcCapture->mpcName, pcCapture->meKind == CPPLC_Reference, false, pcCapture);
@@ -239,7 +255,7 @@ bool CCPPClosures::LambdaCaptures(SCPPLambda* psLambda)
 	if (bResult && (psLambda->asCaptures.NumElements() > 0) && psLambda->pcSyntax->DefaultArgumentOf())
 	{
 		//[expr.prim.lambda] 13
-		return mpcUnit->mcDiagnostics.ReportOnce(psLambda->pcSyntax, "A lambda in a default argument can't capture anything");
+		return mpcDiagnostics->ReportOnce(psLambda->pcSyntax, "A lambda in a default argument can't capture anything");
 	}
 	return bResult;
 }
@@ -279,7 +295,7 @@ bool CCPPClosures::UsedCaptures(SCPPLambda* psLambda, CCPPSyntax* pcNode)
 			}
 			if (psLambda->pcSyntax->meDefault == CPPLC_None)
 			{
-				return mpcUnit->mcDiagnostics.ReportOnce(pcNode, "The lambda doesn't capture the parameter pack");
+				return mpcDiagnostics->ReportOnce(pcNode, "The lambda doesn't capture the parameter pack");
 			}
 			return CapturePack(psLambda, psPack, (CCPPSyntaxIdExpression*)pcNode, psLambda->pcSyntax->meDefault == CPPLC_Reference, pcNode);
 		}
@@ -293,7 +309,7 @@ bool CCPPClosures::UsedCaptures(SCPPLambda* psLambda, CCPPSyntax* pcNode)
 
 			if (psLambda->pcSyntax->meDefault == CPPLC_None)
 			{
-				return mpcUnit->mcDiagnostics.ReportOnce(pcNode, "The lambda doesn't capture the variable");
+				return mpcDiagnostics->ReportOnce(pcNode, "The lambda doesn't capture the variable");
 			}
 			return AddCapture(psLambda, pcSymbol, pcNode, psLambda->pcSyntax->meDefault == CPPLC_Reference, false, pcNode);
 		}
@@ -329,13 +345,13 @@ bool CCPPClosures::CapturePack(SCPPLambda* psLambda, SCPPFunctionPack* psPack, C
 
 	if (IsPackCaptured(psLambda, psPack) && (psPack->apcElements.NumElements() > 0))
 	{
-		return mpcUnit->mcDiagnostics.ReportOnce(pcNode, "The variable is captured twice");
+		return mpcDiagnostics->ReportOnce(pcNode, "The variable is captured twice");
 	}
 	bResult = true;
 	for (k = 0; bResult && (k < psPack->apcElements.NumElements()); k++)
 	{
 		pcElement = psPack->apcElements.GetPtr(k);
-		cCopier.Init(mpcUnit->mpcTree->GetMemory());
+		cCopier.Init(mpcTree->GetMemory());
 		cCopier.Substitute(psPack->pcPack, pcElement);
 		pcElementName = cCopier.Copy(pcName, pcName->mpcParent);
 		cCopier.Kill();
@@ -371,7 +387,7 @@ bool CCPPClosures::UseThis(SCPPLambda* psLambda, CCPPSyntax* pcNode)
 	}
 	if (psLambda->pcSyntax->meDefault == CPPLC_None)
 	{
-		return mpcUnit->mcDiagnostics.ReportOnce(pcNode, "The lambda doesn't capture this");
+		return mpcDiagnostics->ReportOnce(pcNode, "The lambda doesn't capture this");
 	}
 	return AddThisCapture(psLambda, pcNode);
 }
@@ -428,7 +444,7 @@ bool CCPPClosures::IsEnclosingConstant(CCPPSymbol* pcSymbol, SCPPLambda* psLambd
 		return false;
 	}
 	pcInit = (CCPPSyntaxInitDeclarator*)pcSymbol->mpcDeclaration;
-	return mpcUnit->mcFolder.Constant(pcInit->mpcInitializer, &lliValue);
+	return mpcFolder->Constant(pcInit->mpcInitializer, &lliValue);
 }
 
 
@@ -485,7 +501,7 @@ bool CCPPClosures::IsOuterConstant(CCPPSymbol* pcSymbol)
 	{
 		return false;
 	}
-	return mpcUnit->mcFolder.Constant(((CCPPSyntaxInitDeclarator*)pcSymbol->mpcDeclaration)->mpcInitializer, &lliValue);
+	return mpcFolder->Constant(((CCPPSyntaxInitDeclarator*)pcSymbol->mpcDeclaration)->mpcInitializer, &lliValue);
 }
 
 
@@ -534,7 +550,7 @@ SCPP65Type* CCPPClosures::EnclosingConstantType(CCPPSymbol* pcSymbol)
 	{
 		return NULL;
 	}
-	psType = mpcUnit->mcDeclarators.GetType(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
+	psType = mpcDeclarators->GetType(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
 	if (!psType || psType->bVolatile || !psType->IsInteger())
 	{
 		return NULL;
@@ -552,7 +568,7 @@ SCPP65Type* CCPPClosures::EnclosingConstantType(CCPPSymbol* pcSymbol)
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPClosures::EnclosingConstantObjectType(CCPPSymbol* pcSymbol)
 {
-	return mpcUnit->mcTypes.Qualified(EnclosingConstantType(pcSymbol), true, false);
+	return mpcTypes->Qualified(EnclosingConstantType(pcSymbol), true, false);
 }
 
 
@@ -596,7 +612,7 @@ bool CCPPClosures::IsOdrUse(CCPPSyntax* pcNode)
 		{
 			return false;
 		}
-		psType = mpcUnit->mcDeclarators.GetType(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
+		psType = mpcDeclarators->GetType(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
 		return psType && psType->IsReference();
 	}
 	return false;
@@ -665,13 +681,13 @@ bool CCPPClosures::AddCapture(SCPPLambda* psLambda, CCPPSymbol* pcSymbol, CCPPSy
 		if (!psType)
 		{
 			mpcUnit->GetTypeChecker()->ReportTypeOf(pcInitialiser);
-			return mpcUnit->mcDiagnostics.ReportOnce(pcNode, "What the lambda captures can't be worked out");
+			return mpcDiagnostics->ReportOnce(pcNode, "What the lambda captures can't be worked out");
 		}
-		psType = bReference ? mpcUnit->mcTypes.Reference(psType) : psType;
+		psType = bReference ? mpcTypes->Reference(psType) : psType;
 	}
 	else
 	{
-		psType = mpcUnit->mcDeclarators.DeduceAuto(psLambda->pcSyntax->mpcDefinition->mpcSpecifiers, NULL, pcInitialiser, pcNode);
+		psType = mpcDeclarators->DeduceAuto(psLambda->pcSyntax->mpcDefinition->mpcSpecifiers, NULL, pcInitialiser, pcNode);
 		if (!psType)
 		{
 			return false;
@@ -709,10 +725,10 @@ bool CCPPClosures::AddThisCapture(SCPPLambda* psLambda, CCPPSyntax* pcNode)
 	{
 		return true;
 	}
-	pcThisClass = mpcUnit->mcContext.HasThis() ? ThisClass() : NULL;
+	pcThisClass = mpcContext->HasThis() ? ThisClass() : NULL;
 	if (!pcThisClass)
 	{
-		return mpcUnit->mcDiagnostics.ReportOnce(pcNode, "Only a lambda in a member function can capture this");
+		return mpcDiagnostics->ReportOnce(pcNode, "Only a lambda in a member function can capture this");
 	}
 	psCapture = psLambda->asCaptures.Add();
 	psCapture->pcSymbol = NULL;
@@ -779,7 +795,7 @@ bool CCPPClosures::LambdaCall(SCPPLambda* psLambda)
 	for (i = 0; bResult && (i < pcSuffix->macpParameters.NumElements()); i++)
 	{
 		pcParameter = (CCPPSyntaxParameter*)pcSuffix->macpParameters.GetPtr(i);
-		psType = (pcParameter->GetKind() == CPPS_Parameter) ? mpcUnit->mcDeclarators.GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter) : NULL;
+		psType = (pcParameter->GetKind() == CPPS_Parameter) ? mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter) : NULL;
 		if (psType && psType->IsVoid() && (pcSuffix->macpParameters.NumElements() == 1))
 		{
 			break;
@@ -813,13 +829,13 @@ void CCPPClosures::AddLambdaConversion(SCPPLambda* psLambda, CCPPFunction* pcCal
 	CCPPFunction*	pcInvoker;
 	CCPPFunction*	pcConversion;
 
-	if ((psLambda->asCaptures.NumElements() != 0) || (pcCall->mpsReturn == &mpcUnit->mcTypes.msUndeduced))
+	if ((psLambda->asCaptures.NumElements() != 0) || (pcCall->mpsReturn == &mpcTypes->msUndeduced))
 	{
 		return;
 	}
-	pcInvoker = AddLambdaFunction(psLambda, mpcUnit->mpcTokeniser->GetIdentifierID((char*)"__invoke"), &pcCall->mapsParameters, pcCall->mpsReturn);
+	pcInvoker = AddLambdaFunction(psLambda, mpcTokeniser->GetIdentifierID((char*)"__invoke"), &pcCall->mapsParameters, pcCall->mpsReturn);
 	pcInvoker->mbStatic = true;
-	pcConversion = mpcUnit->GetFunctionDeclarer()->AddImplicit(psLambda->pcClass, CPP_CONVERSION_NAME, CPPFK_Function, mpcUnit->mcTypes.Pointer(mpcUnit->mcTypes.Function(pcCall->mpsReturn, &pcCall->mapsParameters, false)), true);
+	pcConversion = mpcUnit->GetFunctionDeclarer()->AddImplicit(psLambda->pcClass, CPP_CONVERSION_NAME, CPPFK_Function, mpcTypes->Pointer(mpcTypes->Function(pcCall->mpsReturn, &pcCall->mapsParameters, false)), true);
 	pcConversion->mbConstThis = true;
 	pcConversion->mpcAddressOf = pcInvoker;
 }
@@ -837,7 +853,7 @@ CCPPFunction* CCPPClosures::LambdaFunction(SCPPLambda* psLambda, CArrayCPP65Type
 	CCPPSyntaxFunctionDefinition*	pcDefinition;
 
 	pcDefinition = psLambda->pcSyntax->mpcDefinition;
-	pcFunction = AddLambdaFunction(psLambda, mpcUnit->GetOperatorName(CT_OpenRoundBracket, false), papsParameters, &mpcUnit->mcTypes.msUndeduced);
+	pcFunction = AddLambdaFunction(psLambda, mpcUnit->GetOperatorName(CT_OpenRoundBracket, false), papsParameters, &mpcTypes->msUndeduced);
 	pcFunction->mbConstThis = !psLambda->bMutable;
 	if (!mpcUnit->GetFunctionDeclarer()->ResolveReturn(pcFunction, pcDefinition->mpcSpecifiers, pcDefinition->mpcDeclarator))
 	{
@@ -873,7 +889,7 @@ CCPPFunction* CCPPClosures::AddLambdaFunction(SCPPLambda* psLambda, int64 lliNam
 	pcFunction->mpcBindings = psLambda->pcBindings;
 	//[]() noexcept { }: the lambda's declarator is its operator()'s.  [expr.prim.lambda] 5
 	mpcUnit->GetExceptions()->SetDeclaredExceptions(pcFunction, pcFunction->mpcDeclarator);
-	pcFunction->mpcNamespace = psLambda->pcEnclosing ? psLambda->pcEnclosing->mpcNamespace : mpcUnit->mcContext.GetNamespace();
+	pcFunction->mpcNamespace = psLambda->pcEnclosing ? psLambda->pcEnclosing->mpcNamespace : mpcContext->GetNamespace();
 	pcFunction->mbDefined = true;
 	pcFunction->mbInline = true;
 	return pcFunction;
@@ -915,9 +931,9 @@ void CCPPClosures::GenericLambdaCall(SCPPLambda* psLambda, CArraySyntax* papcArg
 		pcParameter = pcSuffix->ArgumentParameter(i);
 		pcArgument = (i < papcArguments->NumElements()) ? papcArguments->GetPtr(i) : NULL;
 		psType = NULL;
-		if ((pcParameter->GetKind() == CPPS_Parameter) && (pcArgument || !mpcUnit->mcDeclarators.IsAuto(pcParameter->mpcSpecifiers)))
+		if ((pcParameter->GetKind() == CPPS_Parameter) && (pcArgument || !mpcDeclarators->IsAuto(pcParameter->mpcSpecifiers)))
 		{
-			psType = mpcUnit->mcDeclarators.GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter, pcArgument);
+			psType = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter, pcArgument);
 		}
 		if (!psType)
 		{
@@ -1000,9 +1016,9 @@ void CCPPClosures::GenericLambdaConversion(SCPPLambda* psLambda, SCPP65Type* psF
 			return;
 		}
 	}
-	mpcUnit->mcDiagnostics.BeginQuiet();
+	mpcDiagnostics->BeginQuiet();
 	pcCall = GenericLambdaInstance(psLambda, psFunction->papsParameters);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->EndQuiet();
 	if (pcCall && pcCall->mpsReturn->Same(psFunction->psBase))
 	{
 		AddLambdaConversion(psLambda, pcCall);
@@ -1028,9 +1044,9 @@ bool CCPPClosures::ParameterTakesType(CCPPSyntaxParameter* pcParameter, SCPP65Ty
 	{
 		return false;
 	}
-	if (!mpcUnit->mcDeclarators.IsAuto(pcParameter->mpcSpecifiers))
+	if (!mpcDeclarators->IsAuto(pcParameter->mpcSpecifiers))
 	{
-		psDeclared = mpcUnit->mcDeclarators.GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
+		psDeclared = mpcDeclarators->GetType(pcParameter->mpcSpecifiers, pcParameter->mpcDeclarator, pcParameter);
 		return psDeclared && mpcUnit->GetFunctionDeclarer()->ParameterType(psDeclared)->Same(psType);
 	}
 	uiPointers = pcParameter->mpcDeclarator ? pcParameter->mpcDeclarator->NumPointers() : 0;
@@ -1061,7 +1077,7 @@ bool CCPPClosures::ParameterTakesType(CCPPSyntaxParameter* pcParameter, SCPP65Ty
 //////////////////////////////////////////////////////////////////////////
 SCPPLambda* CCPPClosures::WritingLambda(void)
 {
-	return BodyLambda(mpcUnit->mcContext.GetFunction());
+	return BodyLambda(mpcContext->GetFunction());
 }
 
 
@@ -1107,7 +1123,7 @@ CCPPFunction* CCPPClosures::OuterFunction(void)
 {
 	CCPPFunction*	pcFunction;
 
-	pcFunction = mpcUnit->mcContext.GetFunction();
+	pcFunction = mpcContext->GetFunction();
 	while (BodyLambda(pcFunction))
 	{
 		pcFunction = BodyLambda(pcFunction)->pcEnclosing;
@@ -1127,12 +1143,12 @@ CCPPClass* CCPPClosures::ThisClass(void)
 {
 	CCPPFunction*	pcFunction;
 
-	if (mpcUnit->mcContext.GetObject())
+	if (mpcContext->GetObject())
 	{
 		//An aggregate being filled is this for its default member initialisers.
-		return mpcUnit->mcContext.GetObject();
+		return mpcContext->GetObject();
 	}
-	pcFunction = mpcUnit->mcContext.GetFunction();
+	pcFunction = mpcContext->GetFunction();
 	while (BodyLambda(pcFunction))
 	{
 		if (!BodyLambda(pcFunction)->bThis)

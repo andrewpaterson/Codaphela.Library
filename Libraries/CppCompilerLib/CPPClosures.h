@@ -24,6 +24,14 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPDiagnostics;
+class CCPPContext;
+class CCPPDeclarators;
+class CCPP65Types;
+class CCPPConstantFolder;
+class CCPPSyntaxTree;
+class CCPPTokeniser;
+class CCPPMangler;
 class CCPPClass;
 class CCPPFunction;
 class CCPPSymbol;
@@ -43,6 +51,14 @@ class CCPPClosures
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPDiagnostics*		mpcDiagnostics;
+	CCPPContext*			mpcContext;
+	CCPPDeclarators*		mpcDeclarators;
+	CCPP65Types*			mpcTypes;
+	CCPPConstantFolder*		mpcFolder;
+	CCPPSyntaxTree*			mpcTree;
+	CCPPTokeniser*			mpcTokeniser;
+	CCPPMangler*			mpcMangler;
 	CArrayCPPLambdas		mapsLambdas;		//Every lambda's closure, as each function it is in makes it.
 
 public:

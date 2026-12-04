@@ -138,7 +138,6 @@ class CCPPTokenMarks;
 class CCPPUnit : public CCPPRuntimeWriter
 {
 friend class CCPPConstantFolder;
-friend class CCPPClosures;
 friend class CCPPClassData;
 friend class CCPPCheck;
 friend class CCPPDesugarings;
