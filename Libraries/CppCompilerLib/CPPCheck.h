@@ -28,6 +28,17 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPDiagnostics;
+class CCPPTokeniser;
+class CCPPContext;
+class CCPPSyntaxTree;
+class CCPP65TypeChecker;
+class CCPP65Types;
+class CCPPConstantFolder;
+class CCPPBinder;
+class CCPPConstants;
+class CCPPStrings;
+class CCPPClosures;
 class CCPPSemanticPass;
 class CCPPFunction;
 class CCPPSymbol;
@@ -46,6 +57,18 @@ class CCPPCheck
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPDiagnostics*		mpcDiagnostics;
+	CCPPTokeniser*			mpcTokeniser;
+	CCPPContext*			mpcContext;
+	CCPPSyntaxTree*			mpcTree;
+	CCPP65TypeChecker*		mpcTypeChecker;
+	CCPP65Types*			mpcTypes;
+	CCPPConstantFolder*		mpcFolder;
+	CCPPBinder*				mpcBinder;
+	CCPPConstants*			mpcConstants;
+	CCPPStrings*			mpcStrings;
+	CCPPClosures*			mpcClosures;
+	bool					mbRemember;			//A kept check: the pass is told each expression's type and what changes its place too.
 
 public:
 	void					Init(CCPPUnit* pcUnit);

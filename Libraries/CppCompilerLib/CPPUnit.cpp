@@ -179,6 +179,27 @@ void CCPPUnit::SetOptions(CCPPCompileOptions* pcOptions)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The semantic pass a check tells what names resolved to, which is the
+// unit's observer too (CCPPCheck::Check); NULL when the check ends, and
+// nothing hears.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnit::SetSemanticPass(CCPPSemanticPass* pcPass)
+{
+	mpcSemanticPass = pcPass;
+	if (pcPass)
+	{
+		mpcObserver = pcPass;
+	}
+	else
+	{
+		mpcObserver = &mcNoObserver;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPCompileOptions* CCPPUnit::GetOptions(void) const
@@ -325,7 +346,6 @@ void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
 	mauiCodePieces.Init();
 	mpcSemanticPass = NULL;
 	mpcObserver = &mcNoObserver;
-	mbRemember = false;
 	mcOwnStatistics.Init();
 	mpcStatistics = &mcOwnStatistics;
 	mpcOptions = GetDefaultCPPCompileOptions();
@@ -1888,6 +1908,7 @@ CCPPEnums* CCPPUnit::GetEnums(void) { return &mcEnums; }
 CCPPAttributes* CCPPUnit::GetAttributes(void) { return &mcAttributes; }
 bool CCPPUnit::IsCompiledBefore(void) const { return mbCompiledBefore; }
 CArrayCPPVariables* CCPPUnit::GetGlobalVariables(void) { return &mapcGlobals; }
+CArrayCPPFunctions* CCPPUnit::GetFunctions(void) { return &mapcFunctions; }
 CCPP65IRFrontEnd* CCPPUnit::GetIRFrontEnd(void) const { return mpcIRFrontEnd; }
 CCPPMangler* CCPPUnit::GetMangler(void) { return &mcMangler; }
 CCPPUnitData* CCPPUnit::GetData(void) { return &mcData; }

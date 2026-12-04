@@ -122,6 +122,18 @@ public:
 void CCPPCheck::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcContext = pcUnit->GetContext();
+	mpcTree = pcUnit->GetTree();
+	mpcTypeChecker = pcUnit->GetTypeChecker();
+	mpcTypes = pcUnit->GetTypes();
+	mpcFolder = pcUnit->GetFolder();
+	mpcBinder = pcUnit->GetBinder();
+	mpcConstants = pcUnit->GetConstants();
+	mpcStrings = pcUnit->GetStrings();
+	mpcClosures = pcUnit->GetClosures();
+	mbRemember = false;
 }
 
 
@@ -131,6 +143,17 @@ void CCPPCheck::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::Kill(void)
 {
+	mpcClosures = NULL;
+	mpcStrings = NULL;
+	mpcConstants = NULL;
+	mpcBinder = NULL;
+	mpcFolder = NULL;
+	mpcTypes = NULL;
+	mpcTypeChecker = NULL;
+	mpcTree = NULL;
+	mpcContext = NULL;
+	mpcTokeniser = NULL;
+	mpcDiagnostics = NULL;
 	mpcUnit = NULL;
 }
 
@@ -165,10 +188,9 @@ bool CCPPCheck::Check(CCPPSemanticPass* pcPass, bool bRemember)
 {
 	CCPPSyntaxTranslationUnit*	pcRoot;
 
-	mpcUnit->mpcSemanticPass = pcPass;
-	mpcUnit->mpcObserver = pcPass;
-	mpcUnit->mbRemember = bRemember;
-	pcRoot = mpcUnit->mpcTree->GetRoot();
+	mpcUnit->SetSemanticPass(pcPass);
+	mbRemember = bRemember;
+	pcRoot = mpcTree->GetRoot();
 	if (pcRoot)
 	{
 		mpcUnit->Declarations(&pcRoot->macpDeclarations);
@@ -176,20 +198,19 @@ bool CCPPCheck::Check(CCPPSemanticPass* pcPass, bool bRemember)
 	}
 	do
 	{
-		if (mpcUnit->mbRemember || pcPass->IsTemplatesAsThemselves())
+		if (mbRemember || pcPass->IsTemplatesAsThemselves())
 		{
 			CheckTemplatesAsThemselves();
 		}
 	}
 	while (CheckDefinitions());
-	mpcUnit->mcDiagnostics.ReportDeferred();
+	mpcDiagnostics->ReportDeferred();
 	ReportUndeclaredTypes();
 	ReportNamedInstances();
 	mpcUnit->CheckContext();
-	mpcUnit->mpcSemanticPass = NULL;
-	mpcUnit->mpcObserver = &mpcUnit->mcNoObserver;
-	mpcUnit->mbRemember = false;
-	return mpcUnit->mcDiagnostics.GetErrors()->NumErrors() == 0;
+	mpcUnit->SetSemanticPass(NULL);
+	mbRemember = false;
+	return mpcDiagnostics->GetErrors()->NumErrors() == 0;
 }
 
 
@@ -205,11 +226,11 @@ void CCPPCheck::ReportUndeclaredTypes(void)
 {
 	CCPPUndeclaredTypeFinder	cFinder;
 
-	if (mpcUnit->mpcTree->GetRoot())
+	if (mpcTree->GetRoot())
 	{
 		cFinder.mpcUnit = mpcUnit;
 		cFinder.miTemplates = 0;
-		mpcUnit->mpcTree->GetRoot()->VisitFields(&cFinder);
+		mpcTree->GetRoot()->VisitFields(&cFinder);
 	}
 }
 
@@ -234,20 +255,20 @@ void CCPPCheck::UndeclaredType(CCPPSyntaxNamedTypeSpecifier* pcNamed)
 		return;
 	}
 	iToken = pcNamed->mpcName->miFirstToken;
-	pcToken = (iToken >= 0) ? mpcUnit->mpcTokeniser->Get((size)iToken) : NULL;
-	psSource = pcToken ? mpcUnit->mpcTokeniser->GetSource(pcToken) : NULL;
+	pcToken = (iToken >= 0) ? mpcTokeniser->Get((size)iToken) : NULL;
+	psSource = pcToken ? mpcTokeniser->GetSource(pcToken) : NULL;
 	if (!psSource || (psSource->pcFile && psSource->pcFile->IsSystemFile()))
 	{
 		return;
 	}
-	for (i = 0; i < mpcUnit->mcDiagnostics.GetErrors()->NumErrors(); i++)
+	for (i = 0; i < mpcDiagnostics->GetErrors()->NumErrors(); i++)
 	{
-		if (mpcUnit->mcDiagnostics.GetErrors()->GetToken(i) == iToken)
+		if (mpcDiagnostics->GetErrors()->GetToken(i) == iToken)
 		{
 			return;
 		}
 	}
-	mpcUnit->mcDiagnostics.ErrorAt(iToken, "This type is not declared");
+	mpcDiagnostics->ErrorAt(iToken, "This type is not declared");
 }
 
 
@@ -270,16 +291,16 @@ bool CCPPCheck::CheckDefinitions(void)
 	bool			bChecked;
 
 	bChecked = mpcUnit->GenerateQueued();
-	for (i = 0; i < mpcUnit->mapcFunctions.NumElements(); i++)
+	for (i = 0; i < mpcUnit->GetFunctions()->NumElements(); i++)
 	{
-		pcFunction = mpcUnit->mapcFunctions.GetPtr(i);
+		pcFunction = mpcUnit->GetFunctions()->GetPtr(i);
 		if (pcFunction->mpcDefinition && !pcFunction->mbGenerated && !pcFunction->mbImplicit)
 		{
 			if (pcFunction->mpcBindings && !pcFunction->mbQueued)
 			{
-				mpcUnit->mcDiagnostics.BeginQuiet();
+				mpcDiagnostics->BeginQuiet();
 				mpcUnit->GenerateFunction(pcFunction);
-				mpcUnit->mcDiagnostics.EndQuiet();
+				mpcDiagnostics->EndQuiet();
 			}
 			else
 			{
@@ -418,7 +439,7 @@ void CCPPCheck::CheckUncalledFunctions(void)
 	CCPPClass*		pcClass;
 	size			i;
 
-	if (mpcUnit->mpcSemanticPass)
+	if (mpcUnit->GetSemanticPass())
 	{
 		return;
 	}
@@ -438,9 +459,9 @@ void CCPPCheck::CheckUncalledFunctions(void)
 	}
 	mpcUnit->GenerateQueued();
 
-	for (i = 0; i < mpcUnit->mapcFunctions.NumElements(); i++)
+	for (i = 0; i < mpcUnit->GetFunctions()->NumElements(); i++)
 	{
-		pcFunction = mpcUnit->mapcFunctions.GetPtr(i);
+		pcFunction = mpcUnit->GetFunctions()->GetPtr(i);
 		if (!pcFunction->mpcDefinition || pcFunction->mbGenerated || pcFunction->mbImplicit || pcFunction->mbDeleted || pcFunction->mpcTemplate || pcFunction->mpcBindings ||
 			(pcFunction->mpcDefinition->meBody == CPPFB_Default) || (pcFunction->mpcDefinition->meBody == CPPFB_Delete) || !pcFunction->mpcDefinition->mpcBody)
 		{
@@ -456,9 +477,9 @@ void CCPPCheck::CheckUncalledFunctions(void)
 			continue;
 		}
 		pcFunction->mbGenerated = true;
-		mpcUnit->mcContext.EnterBindings(pcFunction->mpcBindings);
+		mpcContext->EnterBindings(pcFunction->mpcBindings);
 		CheckFunction(pcFunction);
-		mpcUnit->mcContext.LeaveBindings();
+		mpcContext->LeaveBindings();
 	}
 }
 
@@ -476,8 +497,8 @@ bool CCPPCheck::IsInSourceFile(CCPPSyntax* pcNode)
 	CCPPToken*			pcToken;
 	SPreprocessedToken*	psSource;
 
-	pcToken = (pcNode->miFirstToken >= 0) ? mpcUnit->mpcTokeniser->Get((size)pcNode->miFirstToken) : NULL;
-	psSource = pcToken ? mpcUnit->mpcTokeniser->GetSource(pcToken) : NULL;
+	pcToken = (pcNode->miFirstToken >= 0) ? mpcTokeniser->Get((size)pcNode->miFirstToken) : NULL;
+	psSource = pcToken ? mpcTokeniser->GetSource(pcToken) : NULL;
 	return psSource && psSource->pcFile && IsSourceFileName(psSource->pcFile->FullName());
 }
 
@@ -544,41 +565,41 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		//A try block (and a function-try-block) is refused where the program is built without exceptions, as throw is.
 		if (!mpcUnit->GetOptions()->mbExceptions)
 		{
-			mpcUnit->mcDiagnostics.ReportOnce(pcNode, CPP_EXCEPTIONS_OFF_TRY);
+			mpcDiagnostics->ReportOnce(pcNode, CPP_EXCEPTIONS_OFF_TRY);
 		}
 		break;
 	case CPPS_ReturnStatement:
 		//An overloaded function's name returned as a pointer to (or a reference to) a function is the overload of
 		//that type, chosen by the function's return type.  [over.over] 1
 		pcValue = ((CCPPSyntaxReturnStatement*)pcNode)->mpcValue;
-		psValue = (pcValue && mpcUnit->mcContext.GetFunction() && mpcUnit->mcContext.GetFunction()->mpsReturn) ? mpcUnit->mcContext.GetFunction()->mpsReturn : NULL;
-		psValue = (psValue && psValue->IsReference() && psValue->psBase->IsFunction()) ? mpcUnit->mcTypes.Pointer(psValue->psBase) : psValue;
-		if (psValue && mpcUnit->GetBinder()->FunctionNameFor(pcValue, psValue))
+		psValue = (pcValue && mpcContext->GetFunction() && mpcContext->GetFunction()->mpsReturn) ? mpcContext->GetFunction()->mpsReturn : NULL;
+		psValue = (psValue && psValue->IsReference() && psValue->psBase->IsFunction()) ? mpcTypes->Pointer(psValue->psBase) : psValue;
+		if (psValue && mpcBinder->FunctionNameFor(pcValue, psValue))
 		{
-			mpcUnit->mcTypeChecker.ValueFor(pcValue, psValue, false);
+			mpcTypeChecker->ValueFor(pcValue, psValue, false);
 			return;
 		}
 
 		//What is returned becomes the function's type as an initialiser would, without a cast (an enum class's
 		//value isn't another's, int* isn't int S::*); a reference keeps its enum.  [stmt.return] 2
 		CheckChildren(pcNode);
-		if (mpcUnit->mcContext.GetFunction())
+		if (mpcContext->GetFunction())
 		{
-			CheckHandlerReturn(mpcUnit->mcContext.GetFunction(), pcNode);
-			CheckReturn(mpcUnit->mcContext.GetFunction(), (CCPPSyntaxReturnStatement*)pcNode);
+			CheckHandlerReturn(mpcContext->GetFunction(), pcNode);
+			CheckReturn(mpcContext->GetFunction(), (CCPPSyntaxReturnStatement*)pcNode);
 		}
 		pcValue = ((CCPPSyntaxReturnStatement*)pcNode)->mpcValue;
-		psValue = (pcValue && mpcUnit->mcContext.GetFunction() && mpcUnit->mcContext.GetFunction()->mpsReturn) ? mpcUnit->GetTypeChecker()->TypeOf(pcValue) : NULL;
-		psReturn = psValue ? mpcUnit->mcContext.GetFunction()->mpsReturn : NULL;
-		if (psValue && !psValue->IsClass() && !psReturn->IsClass() && !psReturn->IsVoid() && (psReturn != &mpcUnit->mcTypes.msUndeduced))
+		psValue = (pcValue && mpcContext->GetFunction() && mpcContext->GetFunction()->mpsReturn) ? mpcTypeChecker->TypeOf(pcValue) : NULL;
+		psReturn = psValue ? mpcContext->GetFunction()->mpsReturn : NULL;
+		if (psValue && !psValue->IsClass() && !psReturn->IsClass() && !psReturn->IsVoid() && (psReturn != &mpcTypes->msUndeduced))
 		{
 			if (psReturn->IsReference())
 			{
-				mpcUnit->mcTypeChecker.KeepsEnum(psValue, psReturn, pcValue);
+				mpcTypeChecker->KeepsEnum(psValue, psReturn, pcValue);
 			}
 			else
 			{
-				mpcUnit->mcTypeChecker.ImplicitConvert(psValue, psReturn, pcValue, pcValue);
+				mpcTypeChecker->ImplicitConvert(psValue, psReturn, pcValue, pcValue);
 			}
 		}
 		return;
@@ -595,16 +616,16 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		case CPPS_DoStatement:		pcValue = ((CCPPSyntaxDoStatement*)pcNode)->mpcCondition;		break;
 		default:					pcValue = ((CCPPSyntaxForStatement*)pcNode)->mpcCondition;		break;
 		}
-		psValue = (pcValue && IsCheckedExpression(pcValue)) ? mpcUnit->GetTypeChecker()->TypeOf(pcValue) : NULL;
+		psValue = (pcValue && IsCheckedExpression(pcValue)) ? mpcTypeChecker->TypeOf(pcValue) : NULL;
 		if (psValue && psValue->IsScopedEnum())
 		{
-			mpcUnit->mcTypeChecker.Truth(psValue, pcValue);
+			mpcTypeChecker->Truth(psValue, pcValue);
 		}
 		psValue = ConditionVariableType(pcValue);
 		if (psValue && psValue->IsArray())
 		{
 			//[stmt.select] 2
-			mpcUnit->mcDiagnostics.ReportError(pcValue, "A condition's variable isn't an array");
+			mpcDiagnostics->ReportError(pcValue, "A condition's variable isn't an array");
 		}
 		return;
 	case CPPS_EnumSpecifier:
@@ -620,7 +641,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 	case CPPS_LambdaExpression:
 		//A lambda alone (return's value, say): typed, then its body checked in its own scope (CheckLambda), not walked
 		//as the function's statements.
-		if (mpcUnit->mcTypeChecker.Value(pcNode))
+		if (mpcTypeChecker->Value(pcNode))
 		{
 			CheckLambdas(pcNode);
 		}
@@ -660,16 +681,16 @@ SCPP65Type* CCPPCheck::SwitchType(CCPPSyntaxSwitchStatement* pcSwitch)
 	{
 		return NULL;
 	}
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	psType = (pcSwitch->mpcCondition->GetKind() == CPPS_SimpleDeclaration) ? ConditionVariableType(pcSwitch->mpcCondition) : mpcUnit->GetTypeChecker()->TypeOf(pcSwitch->mpcCondition);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->BeginQuiet();
+	psType = (pcSwitch->mpcCondition->GetKind() == CPPS_SimpleDeclaration) ? ConditionVariableType(pcSwitch->mpcCondition) : mpcTypeChecker->TypeOf(pcSwitch->mpcCondition);
+	mpcDiagnostics->EndQuiet();
 	psType = psType ? psType->WithoutReference() : NULL;
 	if (psType && psType->IsClass())
 	{
 		//An object is an integer by its class's one conversion function to one that isn't explicit.  [stmt.switch] 2, [conv] 5
-		psType = mpcUnit->mcBinder.ContextualType(pcSwitch->mpcCondition, CPPXT_Integer);
+		psType = mpcBinder->ContextualType(pcSwitch->mpcCondition, CPPXT_Integer);
 	}
-	return (psType && psType->IsInteger()) ? mpcUnit->mcTypes.Promote(psType) : NULL;
+	return (psType && psType->IsInteger()) ? mpcTypes->Promote(psType) : NULL;
 }
 
 
@@ -694,13 +715,13 @@ void CCPPCheck::CheckSwitchValues(CCPPSyntaxSwitchStatement* pcSwitch, SCPP65Typ
 	{
 		return;
 	}
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	psCondition = (pcSwitch->mpcCondition->GetKind() == CPPS_SimpleDeclaration) ? ConditionVariableType(pcSwitch->mpcCondition) : mpcUnit->GetTypeChecker()->TypeOf(pcSwitch->mpcCondition);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->BeginQuiet();
+	psCondition = (pcSwitch->mpcCondition->GetKind() == CPPS_SimpleDeclaration) ? ConditionVariableType(pcSwitch->mpcCondition) : mpcTypeChecker->TypeOf(pcSwitch->mpcCondition);
+	mpcDiagnostics->EndQuiet();
 	psCondition = psCondition ? psCondition->WithoutReference() : NULL;
 	if (psCondition && (psCondition->IsFloat() || psCondition->IsPointer()))
 	{
-		mpcUnit->mcDiagnostics.ReportError(pcSwitch->mpcCondition, "A switch's condition is an integer or an enum");
+		mpcDiagnostics->ReportError(pcSwitch->mpcCondition, "A switch's condition is an integer or an enum");
 		return;
 	}
 	if (!psType)
@@ -712,12 +733,12 @@ void CCPPCheck::CheckSwitchValues(CCPPSyntaxSwitchStatement* pcSwitch, SCPP65Typ
 	for (i = 0; i < apcCases.NumElements(); i++)
 	{
 		pcCase = (CCPPSyntaxCaseStatement*)apcCases.GetPtr(i);
-		mpcUnit->mcDiagnostics.BeginQuiet();
-		bConstant = pcCase->mpcValue && mpcUnit->mcFolder.Constant(pcCase->mpcValue, &lliValue);
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->BeginQuiet();
+		bConstant = pcCase->mpcValue && mpcFolder->Constant(pcCase->mpcValue, &lliValue);
+		mpcDiagnostics->EndQuiet();
 		if (bConstant)
 		{
-			mpcUnit->mcTypeChecker.ConstantNotNarrowed(pcCase->mpcValue, psType);
+			mpcTypeChecker->ConstantNotNarrowed(pcCase->mpcValue, psType);
 		}
 	}
 	apcCases.Kill();
@@ -756,30 +777,30 @@ bool CCPPCheck::CheckSwitch(CCPPSyntaxSwitchStatement* pcSwitch, SCPP65Type* psT
 			uiDefaults++;
 			if (uiDefaults == 2)
 			{
-				bResult = mpcUnit->mcDiagnostics.ReportOnce(pcCase, "A switch has one default label");
+				bResult = mpcDiagnostics->ReportOnce(pcCase, "A switch has one default label");
 			}
 			continue;
 		}
-		mpcUnit->mpcConstants->ClearReason();
-		mpcUnit->mcDiagnostics.BeginQuiet();
-		if (!mpcUnit->mcFolder.Constant(pcCase->mpcValue, &lliValue))
+		mpcConstants->ClearReason();
+		mpcDiagnostics->BeginQuiet();
+		if (!mpcFolder->Constant(pcCase->mpcValue, &lliValue))
 		{
-			mpcUnit->mcDiagnostics.EndQuiet();
+			mpcDiagnostics->EndQuiet();
 			//A case's value is a constant.  [stmt.switch] 2
-			mpcUnit->mcDiagnostics.BeginLoud();
-			bResult = mpcUnit->mcFolder.ConstantError(pcCase->mpcValue, "A case's value is a constant");
-			mpcUnit->mcDiagnostics.EndLoud();
+			mpcDiagnostics->BeginLoud();
+			bResult = mpcFolder->ConstantError(pcCase->mpcValue, "A case's value is a constant");
+			mpcDiagnostics->EndLoud();
 			continue;
 		}
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->EndQuiet();
 		if (!psType)
 		{
 			continue;
 		}
-		lliValue = mpcUnit->mcFolder.ConstantOfType(psType, lliValue);
+		lliValue = mpcFolder->ConstantOfType(psType, lliValue);
 		if (alliValues.Contains(&lliValue))
 		{
-			bResult = mpcUnit->mcDiagnostics.ReportOnce(pcCase, "Two cases of the switch have one value");
+			bResult = mpcDiagnostics->ReportOnce(pcCase, "Two cases of the switch have one value");
 		}
 		alliValues.Add(lliValue);
 	}
@@ -819,12 +840,12 @@ bool CCPPCheck::CheckJump(CCPPSyntax* pcJump, bool bContinue)
 		case CPPS_LambdaExpression:
 		case CPPS_ClassSpecifier:
 		case CPPS_FunctionDefinition:
-			return mpcUnit->mcDiagnostics.ReportError(pcJump, bContinue ? "continue outside a loop" : "break outside a loop or switch");
+			return mpcDiagnostics->ReportError(pcJump, bContinue ? "continue outside a loop" : "break outside a loop or switch");
 		default:
 			break;
 		}
 	}
-	return mpcUnit->mcDiagnostics.ReportError(pcJump, bContinue ? "continue outside a loop" : "break outside a loop or switch");
+	return mpcDiagnostics->ReportError(pcJump, bContinue ? "continue outside a loop" : "break outside a loop or switch");
 }
 
 
@@ -923,8 +944,8 @@ CCPPSyntax* CCPPCheck::FindLabel(CCPPSyntax* pcNode, int iNameToken)
 	}
 	if (pcNode->GetKind() == CPPS_LabelStatement)
 	{
-		pcName = mpcUnit->mpcTokeniser->Get(iNameToken);
-		pcLabel = mpcUnit->mpcTokeniser->Get(((CCPPSyntaxLabelStatement*)pcNode)->miName);
+		pcName = mpcTokeniser->Get(iNameToken);
+		pcLabel = mpcTokeniser->Get(((CCPPSyntaxLabelStatement*)pcNode)->miName);
 		if (pcName && pcLabel && pcName->IsIdentifier() && pcLabel->IsIdentifier() && (((CCTIdentifier*)pcName)->miIdentifier == ((CCTIdentifier*)pcLabel)->miIdentifier))
 		{
 			return pcNode;
@@ -979,7 +1000,7 @@ bool CCPPCheck::CheckGoto(CCPPSyntaxGotoStatement* pcGoto)
 	{
 		if (apcAtGoto.Find(apcAtLabel.GetPtr(i)) == ARRAY_ELEMENT_NOT_FOUND)
 		{
-			bResult = mpcUnit->mcDiagnostics.ReportError(pcGoto, "The goto jumps into the scope of an object it hasn't made: past its declaration, or into its block");
+			bResult = mpcDiagnostics->ReportError(pcGoto, "The goto jumps into the scope of an object it hasn't made: past its declaration, or into its block");
 			break;
 		}
 	}
@@ -1042,7 +1063,7 @@ bool CCPPCheck::CheckCaseInSwitch(CCPPSyntax* pcCase)
 		}
 		break;
 	}
-	return mpcUnit->mcDiagnostics.ReportError(pcCase, ((CCPPSyntaxCaseStatement*)pcCase)->mpcValue ? "A case label is only in a switch" : "A default label is only in a switch");
+	return mpcDiagnostics->ReportError(pcCase, ((CCPPSyntaxCaseStatement*)pcCase)->mpcValue ? "A case label is only in a switch" : "A default label is only in a switch");
 }
 
 
@@ -1063,9 +1084,9 @@ bool CCPPCheck::CheckLocalClass(CCPPSyntax* pcDeclaration)
 	{
 		return true;
 	}
-	mpcUnit->mcDiagnostics.BeginLoud();
+	mpcDiagnostics->BeginLoud();
 	bResult = mpcUnit->GetClasses()->CheckVirtSpecifiers((CCPPSyntaxClassSpecifier*)pcSpecifiers->mpcType);
-	mpcUnit->mcDiagnostics.EndLoud();
+	mpcDiagnostics->EndLoud();
 	return bResult;
 }
 
@@ -1086,9 +1107,9 @@ bool CCPPCheck::CheckBlockDeclaration(CCPPSyntax* pcDeclaration)
 	switch (pcDeclaration->GetKind())
 	{
 	case CPPS_Namespace:
-		return mpcUnit->mcDiagnostics.ReportError(pcDeclaration, "A namespace is declared outside any function");
+		return mpcDiagnostics->ReportError(pcDeclaration, "A namespace is declared outside any function");
 	case CPPS_FunctionDefinition:
-		return mpcUnit->mcDiagnostics.ReportError(pcDeclaration, "A function is defined outside any function: a local class's member functions are defined in the class");
+		return mpcDiagnostics->ReportError(pcDeclaration, "A function is defined outside any function: a local class's member functions are defined in the class");
 	default:
 		return true;
 	}
@@ -1107,7 +1128,7 @@ const char* CCPPCheck::StringArrayError(CCPPSyntax* pcString, SCPP65Type* psElem
 	{
 		return "A string initialises an array of characters only";
 	}
-	return (mpcUnit->mcStrings.StringElementBytes(pcString) == 1) ? "A string without a prefix (or u8) initialises an array of char only" : "A wide string initialises an array of its own kind of character only: wchar_t for L, char16_t for u, char32_t for U";
+	return (mpcStrings->StringElementBytes(pcString) == 1) ? "A string without a prefix (or u8) initialises an array of char only" : "A wide string initialises an array of its own kind of character only: wchar_t for L, char16_t for u, char32_t for U";
 }
 
 
@@ -1164,7 +1185,7 @@ bool CCPPCheck::SwitchJumps(CCPPSyntax* pcNode, bool* pbInScope)
 	case CPPS_CaseStatement:
 		if (*pbInScope)
 		{
-			return mpcUnit->mcDiagnostics.ReportOnce(pcNode, "The case label jumps past an initialised local into its scope: put the local in a block of its own");
+			return mpcDiagnostics->ReportOnce(pcNode, "The case label jumps past an initialised local into its scope: put the local in a block of its own");
 		}
 		return SwitchJumps(((CCPPSyntaxCaseStatement*)pcNode)->mpcStatement, pbInScope);
 
@@ -1228,11 +1249,11 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	bool					bResult;
 
 	psReturn = pcFunction->mpsReturn;
-	if (!pcReturn->mpcValue && psReturn && (psReturn != &mpcUnit->mcTypes.msUndeduced) && (pcFunction->meKind == CPPFK_Function) && !psReturn->IsVoid())
+	if (!pcReturn->mpcValue && psReturn && (psReturn != &mpcTypes->msUndeduced) && (pcFunction->meKind == CPPFK_Function) && !psReturn->IsVoid())
 	{
-		return mpcUnit->mcDiagnostics.ReportOnce(pcReturn, "The function returns a value: return; is for a void function");
+		return mpcDiagnostics->ReportOnce(pcReturn, "The function returns a value: return; is for a void function");
 	}
-	if (!pcReturn->mpcValue || !psReturn || (psReturn == &mpcUnit->mcTypes.msUndeduced) || (pcFunction->meKind != CPPFK_Function))
+	if (!pcReturn->mpcValue || !psReturn || (psReturn == &mpcTypes->msUndeduced) || (pcFunction->meKind != CPPFK_Function))
 	{
 		return true;
 	}
@@ -1240,12 +1261,12 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	{
 		if (pcReturn->mpcValue->GetKind() == CPPS_InitializerList)
 		{
-			return mpcUnit->mcDiagnostics.ReportOnce(pcReturn, "A void function returns no value");
+			return mpcDiagnostics->ReportOnce(pcReturn, "A void function returns no value");
 		}
-		mpcUnit->mcDiagnostics.BeginQuiet();
-		psValue = mpcUnit->GetTypeChecker()->TypeOf(pcReturn->mpcValue);
-		mpcUnit->mcDiagnostics.EndQuiet();
-		return !psValue || psValue->IsVoid() || mpcUnit->mcDiagnostics.ReportOnce(pcReturn, "A void function returns no value");
+		mpcDiagnostics->BeginQuiet();
+		psValue = mpcTypeChecker->TypeOf(pcReturn->mpcValue);
+		mpcDiagnostics->EndQuiet();
+		return !psValue || psValue->IsVoid() || mpcDiagnostics->ReportOnce(pcReturn, "A void function returns no value");
 	}
 	if (!psReturn->IsClass() || !mpcUnit->GetClasses()->CompleteClass(psReturn->pcClass, pcReturn))
 	{
@@ -1260,9 +1281,9 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	}
 	else
 	{
-		mpcUnit->mcDiagnostics.BeginQuiet();
-		psValue = mpcUnit->GetTypeChecker()->TypeOf(pcReturn->mpcValue);
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->BeginQuiet();
+		psValue = mpcTypeChecker->TypeOf(pcReturn->mpcValue);
+		mpcDiagnostics->EndQuiet();
 		psValue = psValue ? psValue->WithoutReference() : NULL;
 		if (!psValue || (psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReturn->pcClass, NULL)))
 		{
@@ -1272,9 +1293,9 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 			apcValue.Kill();
 			if (psValue && (psValue->pcClass == psReturn->pcClass) && mpcUnit->GetTypeChecker()->IsMadeObject(pcReturn->mpcValue, psReturn->pcClass))
 			{
-				mpcUnit->mcDiagnostics.BeginLoud();
+				mpcDiagnostics->BeginLoud();
 				bResult = mpcUnit->GetTypeChecker()->ElidedCopy(psReturn->pcClass, pcReturn->mpcValue, pcReturn);
-				mpcUnit->mcDiagnostics.EndLoud();
+				mpcDiagnostics->EndLoud();
 				return bResult;
 			}
 			if (psValue && mpcUnit->GetSemanticPass())
@@ -1283,22 +1304,22 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 				//object by its copy constructor, which must be one that can be called there.  [class.copy] 32
 				return mpcUnit->GetTypeChecker()->Construct(psReturn->Unqualified(), NULL, pcReturn->mpcValue, pcReturn);
 			}
-			return !psValue || (psValue->pcClass == psReturn->pcClass) || mpcUnit->mcBinder.HasOneBase(psValue->pcClass, psReturn->pcClass, pcReturn);
+			return !psValue || (psValue->pcClass == psReturn->pcClass) || mpcBinder->HasOneBase(psValue->pcClass, psReturn->pcClass, pcReturn);
 		}
 	}
 	bResult = true;
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	if ((papcArguments->NumElements() > 0) && psReturn->pcClass->mbConstructors && mpcUnit->mcBinder.BindConstruction(psReturn->pcClass, papcArguments, pcReturn, &cBound, false) && (cBound.meHow == CPPBO_Constructor))
+	mpcDiagnostics->BeginQuiet();
+	if ((papcArguments->NumElements() > 0) && psReturn->pcClass->mbConstructors && mpcBinder->BindConstruction(psReturn->pcClass, papcArguments, pcReturn, &cBound, false) && (cBound.meHow == CPPBO_Constructor))
 	{
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->EndQuiet();
 		if (cBound.mpcConstructor->mbExplicit)
 		{
-			bResult = mpcUnit->mcDiagnostics.ReportOnce(pcReturn, "An explicit constructor isn't used by return: write the class's name before the value");
+			bResult = mpcDiagnostics->ReportOnce(pcReturn, "An explicit constructor isn't used by return: write the class's name before the value");
 		}
 	}
 	else
 	{
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->EndQuiet();
 	}
 	apcValue.Kill();
 	return bResult;
@@ -1324,7 +1345,7 @@ bool CCPPCheck::CheckHandlerReturn(CCPPFunction* pcFunction, CCPPSyntax* pcRetur
 	{
 		if ((pcParent->GetKind() == CPPS_CatchHandler) && pcParent->mpcParent && (pcParent->mpcParent->GetKind() == CPPS_TryStatement) && ((CCPPSyntaxTryStatement*)pcParent->mpcParent)->IsFunctionBody())
 		{
-			return mpcUnit->mcDiagnostics.ReportOnce(pcReturn, "A handler of a constructor's function-try-block can't return: it ends by rethrowing");
+			return mpcDiagnostics->ReportOnce(pcReturn, "A handler of a constructor's function-try-block can't return: it ends by rethrowing");
 		}
 	}
 	return true;
@@ -1353,14 +1374,14 @@ void CCPPCheck::CheckChildren(CCPPSyntax* pcNode)
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::CheckExpression(CCPPSyntax* pcExpression)
 {
-	if (mpcUnit->mcTypeChecker.Value(pcExpression))
+	if (mpcTypeChecker->Value(pcExpression))
 	{
 		CheckLambdas(pcExpression);
 		return;
 	}
-	mpcUnit->mcDiagnostics.BeginQuiet();
+	mpcDiagnostics->BeginQuiet();
 	CheckChildren(pcExpression);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->EndQuiet();
 }
 
 
@@ -1401,9 +1422,9 @@ void CCPPCheck::CheckLambda(CCPPSyntaxLambdaExpression* pcLambda)
 	SCPPLambda*			psLambda;
 	CCPPFunction*		pcCall;
 
-	mpcUnit->mcDiagnostics.BeginQuiet();
-	psLambda = mpcUnit->mcClosures.GetLambda(pcLambda);
-	mpcUnit->mcDiagnostics.EndQuiet();
+	mpcDiagnostics->BeginQuiet();
+	psLambda = mpcClosures->GetLambda(pcLambda);
+	mpcDiagnostics->EndQuiet();
 	pcCall = psLambda ? psLambda->pcCall : NULL;
 	if (!pcCall || pcCall->mbGenerated)
 	{
@@ -1444,7 +1465,7 @@ void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
 		mpcUnit->GetClasses()->AlignasAlignment(&pcDeclaration->mpcSpecifiers->macpSpecifiers);
 	}
 	mpcUnit->GetClasses()->AlignasAlignment(&pcInit->mpcDeclarator->macpAttributes);
-	if (pcVariable && mpcUnit->GetTypeChecker()->CheckDeclared(pcVariable->mpsType, pcInit, pcInit->mpcInitializer))
+	if (pcVariable && mpcTypeChecker->CheckDeclared(pcVariable->mpsType, pcInit, pcInit->mpcInitializer))
 	{
 		if ((pcVariable->meStorage == CPPVS_Local) && pcDeclaration && (pcDeclaration->GetKind() == CPPS_SimpleDeclaration) && pcDeclaration->mpcSpecifiers && (pcDeclaration->mpcSpecifiers->muiFlags & CPPDS_CONSTEXPR))
 		{
@@ -1456,9 +1477,9 @@ void CCPPCheck::CheckLocal(CCPPSyntaxInitDeclarator* pcInit)
 	}
 	if (pcInit->mpcInitializer)
 	{
-		mpcUnit->mcDiagnostics.BeginQuiet();
+		mpcDiagnostics->BeginQuiet();
 		CheckNode(pcInit->mpcInitializer);
-		mpcUnit->mcDiagnostics.EndQuiet();
+		mpcDiagnostics->EndQuiet();
 	}
 }
 
@@ -1507,7 +1528,7 @@ void CCPPCheck::Resolved(CCPPSyntaxName* pcName, CCPPFunction* pcFunction)
 	{
 		pcSymbol = pcName->mpcSymbol;
 	}
-	mpcUnit->mpcObserver->Resolved(pcName->GetLast()->miName, pcSymbol, pcFunction->mpcDeclarator);
+	mpcUnit->GetObserver()->Resolved(pcName->GetLast()->miName, pcSymbol, pcFunction->mpcDeclarator);
 }
 
 
@@ -1523,7 +1544,7 @@ void CCPPCheck::Resolved(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol)
 	{
 		return;
 	}
-	mpcUnit->mpcObserver->Resolved(pcName->GetLast()->miName, pcSymbol, NULL);
+	mpcUnit->GetObserver()->Resolved(pcName->GetLast()->miName, pcSymbol, NULL);
 }
 
 
@@ -1552,9 +1573,9 @@ void CCPPCheck::CheckTemplatesAsThemselves(void)
 	CCPPClass*		pcClass;
 	size			i;
 
-	for (i = 0; i < mpcUnit->mapcTemplates.NumElements(); i++)
+	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
-		pcTemplate = mpcUnit->mapcTemplates.GetPtr(i);
+		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
 		if (pcTemplate->mbAsItself)
 		{
 			continue;
@@ -1567,21 +1588,21 @@ void CCPPCheck::CheckTemplatesAsThemselves(void)
 
 		if (pcTemplate->mpcDefinition && (pcTemplate->mpcDefinition->GetKind() == CPPS_ClassSpecifier))
 		{
-			mpcUnit->mcDiagnostics.BeginQuiet();
+			mpcDiagnostics->BeginQuiet();
 			pcClass = mpcUnit->GetInstantiator()->InstantiateClassAsItself(pcTemplate);
 			if (pcClass)
 			{
 				mpcUnit->GetClasses()->CompleteClass(pcClass, pcTemplate->mpcDefinition);
 			}
-			mpcUnit->mcDiagnostics.EndQuiet();
+			mpcDiagnostics->EndQuiet();
 		}
 		else if (!pcTemplate->mbMember || (pcTemplate->mbMemberTemplate && pcTemplate->mpcClass && (!pcTemplate->mpcClass->mpcBindings || pcTemplate->mpcClass->mpcBindings->IsSelf())))
 		{
 			//A function template, or a member template in a class that isn't another instance.  A class template's
 			//members defined outside it are declared with its instance (LayoutClass).
-			mpcUnit->mcDiagnostics.BeginQuiet();
+			mpcDiagnostics->BeginQuiet();
 			mpcUnit->GetInstantiator()->InstantiateFunctionAsItself(pcTemplate);
-			mpcUnit->mcDiagnostics.EndQuiet();
+			mpcDiagnostics->EndQuiet();
 		}
 	}
 }
@@ -1598,7 +1619,7 @@ void CCPPCheck::CheckTemplatesAsThemselves(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPCheck::IsCheckedAsWritten(void) const
 {
-	return !mpcUnit->mcContext.GetBindings() || mpcUnit->mcContext.GetBindings()->IsSelf();
+	return !mpcContext->GetBindings() || mpcContext->GetBindings()->IsSelf();
 }
 
 
@@ -1610,9 +1631,9 @@ bool CCPPCheck::IsCheckedAsWritten(void) const
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::Typed(CCPPSyntax* pcExpression, SCPP65Type* psType)
 {
-	if (mpcUnit->mbRemember && IsCheckedAsWritten())
+	if (mbRemember && IsCheckedAsWritten())
 	{
-		mpcUnit->mpcObserver->Typed(pcExpression, psType);
+		mpcUnit->GetObserver()->Typed(pcExpression, psType);
 	}
 }
 
@@ -1624,9 +1645,9 @@ void CCPPCheck::Typed(CCPPSyntax* pcExpression, SCPP65Type* psType)
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::PlaceTyped(CCPPSyntax* pcExpression, SCPP65Type* psType)
 {
-	if (mpcUnit->mbRemember && IsCheckedAsWritten())
+	if (mbRemember && IsCheckedAsWritten())
 	{
-		mpcUnit->mpcObserver->PlaceTyped(pcExpression, psType);
+		mpcUnit->GetObserver()->PlaceTyped(pcExpression, psType);
 	}
 }
 
@@ -1640,9 +1661,9 @@ void CCPPCheck::PlaceTyped(CCPPSyntax* pcExpression, SCPP65Type* psType)
 //////////////////////////////////////////////////////////////////////////
 void CCPPCheck::Changed(CCPPSyntax* pcExpression, uint8 uiChanges)
 {
-	if (mpcUnit->mbRemember)
+	if (mbRemember)
 	{
-		mpcUnit->mpcObserver->Changed(pcExpression, uiChanges);
+		mpcUnit->GetObserver()->Changed(pcExpression, uiChanges);
 	}
 }
 
@@ -1659,9 +1680,9 @@ CCPPFunction* CCPPCheck::FindDeclaredFunction(CCPPSyntaxDeclarator* pcDeclarator
 	CCPPFunction*	pcFunction;
 	size			i;
 
-	for (i = 0; pcDeclarator && (i < mpcUnit->mapcFunctions.NumElements()); i++)
+	for (i = 0; pcDeclarator && (i < mpcUnit->GetFunctions()->NumElements()); i++)
 	{
-		pcFunction = mpcUnit->mapcFunctions.GetPtr(i);
+		pcFunction = mpcUnit->GetFunctions()->GetPtr(i);
 		if (pcFunction->mpcBindings || pcFunction->mpcTemplate)
 		{
 			continue;
@@ -1706,7 +1727,7 @@ void CCPPCheck::ReportNamedInstances(void)
 	CArrayCPPNameClasses	apcClasses;
 	CCPPTokenMarks			cMarks;
 
-	if (!mpcUnit->mpcTree->GetRoot())
+	if (!mpcTree->GetRoot())
 	{
 		return;
 	}
@@ -1719,16 +1740,16 @@ void CCPPCheck::ReportNamedInstances(void)
 	cFinder.muiVisited = 0;
 	cFinder.mbClasses = true;
 	MarkClassKeys(&cMarks);
-	mpcUnit->mpcTree->GetRoot()->VisitFields(&cFinder);
+	mpcTree->GetRoot()->VisitFields(&cFinder);
 	cMarks.Kill();
 	if (apcClasses.NumElements() > 0)
 	{
 		cFinder.mbClasses = false;
 		MarkNameClassBases(&cMarks, &apcClasses);
-		mpcUnit->mpcTree->GetRoot()->VisitFields(&cFinder);
+		mpcTree->GetRoot()->VisitFields(&cFinder);
 		cMarks.Kill();
 	}
-	mpcUnit->mpcStatistics->Count(CPPCC_NamedInstanceNodes, cFinder.muiVisited);
+	mpcUnit->GetStatistics()->Count(CPPCC_NamedInstanceNodes, cFinder.muiVisited);
 	apcClasses.Kill();
 }
 
@@ -1746,11 +1767,11 @@ void CCPPCheck::MarkClassKeys(CCPPTokenMarks* pcMarks)
 	size				uiTokens;
 	size				i;
 
-	uiTokens = mpcUnit->mpcTokeniser->NumTokens();
+	uiTokens = mpcTokeniser->NumTokens();
 	pcMarks->Init(uiTokens);
 	for (i = 0; i < uiTokens; i++)
 	{
-		pcToken = mpcUnit->mpcTokeniser->Get(i);
+		pcToken = mpcTokeniser->Get(i);
 		pcWord = (pcToken && pcToken->IsReservedWord()) ? (CCTReservedWord*)pcToken : NULL;
 		pcMarks->Next(pcWord && ((pcWord->GetToken() == CT_class) || (pcWord->GetToken() == CT_struct) || (pcWord->GetToken() == CT_union)));
 	}
@@ -1780,13 +1801,13 @@ void CCPPCheck::MarkNameClassBases(CCPPTokenMarks* pcMarks, CArrayCPPNameClasses
 	size			i;
 	bool			bAll;
 
-	uiTokens = mpcUnit->mpcTokeniser->NumTokens();
+	uiTokens = mpcTokeniser->NumTokens();
 	aiStarts.Init();
 	bAll = false;
 	for (i = 0; i < papcClasses->NumElements(); i++)
 	{
 		pcBase = ((CCPPSyntaxBaseSpecifier*)papcClasses->GetPtr(i)->macpBases.GetPtr(0))->mpcName;
-		pcToken = ((pcBase->miFirstToken >= 0) && ((size)pcBase->miFirstToken < uiTokens)) ? mpcUnit->mpcTokeniser->Get((size)pcBase->miFirstToken) : NULL;
+		pcToken = ((pcBase->miFirstToken >= 0) && ((size)pcBase->miFirstToken < uiTokens)) ? mpcTokeniser->Get((size)pcBase->miFirstToken) : NULL;
 		if (pcToken && pcToken->IsIdentifier())
 		{
 			aiStarts.AddIfUnique(((CCTIdentifier*)pcToken)->miIdentifier);
@@ -1802,7 +1823,7 @@ void CCPPCheck::MarkNameClassBases(CCPPTokenMarks* pcMarks, CArrayCPPNameClasses
 	pcMarks->Init(uiTokens);
 	for (i = 0; i < uiTokens; i++)
 	{
-		pcToken = mpcUnit->mpcTokeniser->Get(i);
+		pcToken = mpcTokeniser->Get(i);
 		uiLow = 0;
 		uiHigh = (!bAll && pcToken && pcToken->IsIdentifier()) ? aiStarts.NumElements() : 0;
 		iIdentifier = (uiHigh > 0) ? ((CCTIdentifier*)pcToken)->miIdentifier : 0;
@@ -1910,7 +1931,7 @@ void CCPPCheck::NamedInstance(CCPPSyntaxNameComponent* pcComponent, CArrayCPPNam
 		return;
 	}
 	pcName = (CCPPSyntaxName*)pcComponent->mpcParent;
-	psSource = mpcUnit->mpcTokeniser->GetSource(mpcUnit->mpcTokeniser->Get((size)pcName->miFirstToken));
+	psSource = mpcTokeniser->GetSource(mpcTokeniser->Get((size)pcName->miFirstToken));
 	if (!psSource || (psSource->pcFile && psSource->pcFile->IsSystemFile()))
 	{
 		return;
@@ -1933,7 +1954,7 @@ void CCPPCheck::NamedInstance(CCPPSyntaxNameComponent* pcComponent, CArrayCPPNam
 			szMessage.Append(" has the name ");
 			AppendTokensText(pcClass->mpcName->GetLast()->miName, pcClass->mpcName->GetLast()->miName, &szMessage);
 			szMessage.Append(": use the name, which is a type of its own");
-			mpcUnit->mcDiagnostics.Warning(pcName, szMessage.Text());
+			mpcDiagnostics->Warning(pcName, szMessage.Text());
 			szMessage.Kill();
 			szBase.Kill();
 			break;
@@ -1955,9 +1976,9 @@ void CCPPCheck::AppendTokensText(int iFirstToken, int iLastToken, CChars* pszDes
 	SPreprocessedToken*	psSource;
 	int					i;
 
-	for (i = iFirstToken; (i >= 0) && (i <= iLastToken) && ((size)i < mpcUnit->mpcTokeniser->NumTokens()); i++)
+	for (i = iFirstToken; (i >= 0) && (i <= iLastToken) && ((size)i < mpcTokeniser->NumTokens()); i++)
 	{
-		psSource = mpcUnit->mpcTokeniser->GetSource(mpcUnit->mpcTokeniser->Get((size)i));
+		psSource = mpcTokeniser->GetSource(mpcTokeniser->Get((size)i));
 		if (psSource && psSource->szText)
 		{
 			pszDest->Append(psSource->szText, psSource->uiLength);

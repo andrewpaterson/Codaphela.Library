@@ -137,7 +137,6 @@ class CCPPTokenMarks;
 //going past what it can't type (CCPPCheck).
 class CCPPUnit : public CCPPRuntimeWriter
 {
-friend class CCPPCheck;
 friend class CCPPInstantiator;
 protected:
 	CCPPInstantiator		mcInstantiator;		//The templates and their instances.
@@ -205,7 +204,6 @@ protected:
 	CScratchPadAllocator	mcBackendScratch;	//The W65C816 back end's working arrays and strings, for one function at a time (CIRW65C816Backend::SetScratch).
 	CArrayLargeTemplate<uint16>	mauiCodePieces;	//Per function written by the IR front end: how many pieces its code is in.
 	CCPPSemanticPass*		mpcSemanticPass;	//Check only: what names resolved to goes here.  NULL when generating.
-	bool					mbRemember;			//A kept check: the pass is told each expression's type and what changes its place too.
 	CCPPCompileStatistics*	mpcStatistics;		//What compiling the unit is counted and timed in (SetStatistics): the builder's for the unit...
 	CCPPCompileStatistics	mcOwnStatistics;	//...or the unit's own when none is set.
 	CCPPCompileOptions*		mpcOptions;			//How the unit is compiled where there is a choice (SetOptions): the builder's, or the defaults.
@@ -236,6 +234,7 @@ public:
 	CCPPEnums*				GetEnums(void);
 	CCPPAttributes*			GetAttributes(void);
 	CArrayCPPVariables*		GetGlobalVariables(void);
+	CArrayCPPFunctions*		GetFunctions(void);
 	CCPP65IRFrontEnd*		GetIRFrontEnd(void) const;
 	CCPPMangler*			GetMangler(void);
 	CCPPUnitData*			GetData(void);
@@ -288,6 +287,7 @@ public:
 	void					SetSpillStore(CSpillStore* pcStore, uint32 uiUnit = 0);
 	void					SetStatistics(CCPPCompileStatistics* pcStatistics);
 	void					SetOptions(CCPPCompileOptions* pcOptions);
+	void					SetSemanticPass(CCPPSemanticPass* pcPass);
 	CCPPCompileOptions*		GetOptions(void) const;
 	CCPPCompileStatistics*	GetStatistics(void) const;
 	CScratchPadAllocator*	GetBackendScratch(void);
