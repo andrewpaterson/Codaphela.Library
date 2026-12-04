@@ -140,7 +140,6 @@ class CCPPUnit : public CCPPRuntimeWriter
 friend class CCPPConstantFolder;
 friend class CCPPClosures;
 friend class CCPPClassData;
-friend class CCPPStrings;
 friend class CCPPCheck;
 friend class CCPPWarnings;
 friend class CCPPExceptions;

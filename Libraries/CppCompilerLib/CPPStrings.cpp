@@ -45,6 +45,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPStrings::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcTypes = pcUnit->GetTypes();
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcContext = pcUnit->GetContext();
+	mpcMangler = pcUnit->GetMangler();
 }
 
 
@@ -54,6 +59,11 @@ void CCPPStrings::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPStrings::Kill(void)
 {
+	mpcMangler = NULL;
+	mpcContext = NULL;
+	mpcDiagnostics = NULL;
+	mpcTypes = NULL;
+	mpcTokeniser = NULL;
 	mpcUnit = NULL;
 }
 
@@ -131,7 +141,7 @@ bool CCPPStrings::DecodeString(CCPPSyntax* pcString, CArrayUint8* pauiBytes)
 	iElementBytes = StringElementBytes(pcString);
 	for (iToken = pcString->miFirstToken; iToken <= pcString->miLastToken; iToken++)
 	{
-		pcToken = mpcUnit->mpcTokeniser->Get(iToken);
+		pcToken = mpcTokeniser->Get(iToken);
 		if (pcToken->IsString())
 		{
 			if (!DecodeStringToken(pcString, (CCTString*)pcToken, iElementBytes, pauiBytes))
@@ -152,21 +162,21 @@ bool CCPPStrings::DecodeString(CCPPSyntax* pcString, CArrayUint8* pauiBytes)
 		}
 		if (iElementBytes != 1)
 		{
-			return mpcUnit->mcDiagnostics.Error(pcString, "The function's name can't be part of a wide string literal");
+			return mpcDiagnostics->Error(pcString, "The function's name can't be part of a wide string literal");
 		}
-		szIdentifier = pcToken->IsIdentifier() ? mpcUnit->mpcTokeniser->GetIdentifier(((CCTIdentifier*)pcToken)->miIdentifier, &iLength) : NULL;
+		szIdentifier = pcToken->IsIdentifier() ? mpcTokeniser->GetIdentifier(((CCTIdentifier*)pcToken)->miIdentifier, &iLength) : NULL;
 		szName.Init();
-		if (szIdentifier && (((CCTIdentifier*)pcToken)->miIdentifier == mpcUnit->mpcTokeniser->mlliFuncDName))
+		if (szIdentifier && (((CCTIdentifier*)pcToken)->miIdentifier == mpcTokeniser->mlliFuncDName))
 		{
-			if (mpcUnit->mcContext.GetFunction())
+			if (mpcContext->GetFunction())
 			{
-				mpcUnit->mcMangler.AppendFunctionLabel(&szName, mpcUnit->mcContext.GetFunction());
+				mpcMangler->AppendFunctionLabel(&szName, mpcContext->GetFunction());
 			}
 		}
 		else if (!szIdentifier || !FunctionNameText(((CCTIdentifier*)pcToken)->miIdentifier, &szName))
 		{
 			szName.Kill();
-			return mpcUnit->mcDiagnostics.Error(pcString, "This part of a string literal is not supported by the compiler yet");
+			return mpcDiagnostics->Error(pcString, "This part of a string literal is not supported by the compiler yet");
 		}
 		for (i = 0; i < szName.Length(); i++)
 		{
@@ -193,7 +203,7 @@ int CCPPStrings::StringElementBytes(CCPPSyntax* pcString)
 	iBytes = 1;
 	for (iToken = pcString->miFirstToken; iToken <= pcString->miLastToken; iToken++)
 	{
-		pcToken = mpcUnit->mpcTokeniser->Get(iToken);
+		pcToken = mpcTokeniser->Get(iToken);
 		pcToken = pcToken->IsUserString() ? ((CCTUserLiteral*)pcToken)->mpcLiteral : pcToken;
 		if (pcToken->IsString() && (((CCTString*)pcToken)->meEncoding == CTE_UTF32))
 		{
@@ -222,7 +232,7 @@ SCPP65Type* CCPPStrings::StringArrayType(CCPPSyntax* pcString)
 	SCPP65Type*		psArray;
 
 	auiBytes.Init();
-	psArray = DecodeString(pcString, &auiBytes) ? mpcUnit->mcTypes.Array(mpcUnit->mcTypes.Const(StringElementType(pcString)), (int)(auiBytes.NumElements() / StringElementBytes(pcString)) + 1) : NULL;
+	psArray = DecodeString(pcString, &auiBytes) ? mpcTypes->Array(mpcTypes->Const(StringElementType(pcString)), (int)(auiBytes.NumElements() / StringElementBytes(pcString)) + 1) : NULL;
 	auiBytes.Kill();
 	return psArray;
 }
@@ -240,18 +250,18 @@ SCPP65Type* CCPPStrings::StringElementType(CCPPSyntax* pcString)
 	SCPP65Type*		psElement;
 	int				iToken;
 
-	psElement = &mpcUnit->mcTypes.msChar;
+	psElement = &mpcTypes->msChar;
 	for (iToken = pcString->miFirstToken; iToken <= pcString->miLastToken; iToken++)
 	{
-		pcToken = mpcUnit->mpcTokeniser->Get(iToken);
+		pcToken = mpcTokeniser->Get(iToken);
 		pcToken = pcToken->IsUserString() ? ((CCTUserLiteral*)pcToken)->mpcLiteral : pcToken;
 		if (pcToken->IsString())
 		{
 			switch (((CCTString*)pcToken)->meEncoding)
 			{
-			case CTE_UTF32:	return &mpcUnit->mcTypes.msChar32;
-			case CTE_UTF16:	psElement = &mpcUnit->mcTypes.msChar16;	break;
-			case CTE_Wide:	psElement = &mpcUnit->mcTypes.msWChar;		break;
+			case CTE_UTF32:	return &mpcTypes->msChar32;
+			case CTE_UTF16:	psElement = &mpcTypes->msChar16;	break;
+			case CTE_Wide:	psElement = &mpcTypes->msWChar;		break;
 			default:		break;
 			}
 		}
@@ -354,11 +364,11 @@ bool CCPPStrings::DecodeStringToken(CCPPSyntax* pcString, CCTString* pcToken, in
 		cEscape = *sz;
 		if (!DecodeEscape(&sz, szEnd, &uiValue))
 		{
-			return mpcUnit->mcDiagnostics.Error(pcString, "Invalid escape sequence in a string literal");
+			return mpcDiagnostics->Error(pcString, "Invalid escape sequence in a string literal");
 		}
 		if (((cEscape == 'u') || (cEscape == 'U')) && !IsCharacterCodePoint(uiValue))
 		{
-			return mpcUnit->mcDiagnostics.Error(pcString, "The universal character name names no character: a surrogate (D800 to DFFF) or a value past 10FFFF");
+			return mpcDiagnostics->Error(pcString, "The universal character name names no character: a surrogate (D800 to DFFF) or a value past 10FFFF");
 		}
 		if ((cEscape == 'u') || (cEscape == 'U'))
 		{
@@ -373,7 +383,7 @@ bool CCPPStrings::DecodeStringToken(CCPPSyntax* pcString, CCTString* pcToken, in
 		}
 		else if ((iElementBytes < 4) && (uiValue >= ((uint32)1 << (8 * iElementBytes))))
 		{
-			return mpcUnit->mcDiagnostics.Error(pcString, (iElementBytes == 1) ? "The escape sequence's value is too large for a char" : "The escape sequence's value is too large for a wide character");
+			return mpcDiagnostics->Error(pcString, (iElementBytes == 1) ? "The escape sequence's value is too large for a char" : "The escape sequence's value is too large for a wide character");
 		}
 		else
 		{
@@ -397,23 +407,23 @@ bool CCPPStrings::FunctionNameText(int64 lliName, CChars* pszText)
 	int		iLength;
 	bool	bPretty;
 
-	bPretty = (lliName == mpcUnit->GetTokeniser()->mlliPrettyFunction) || (lliName == mpcUnit->GetTokeniser()->mlliFuncSig);
-	if (!bPretty && (lliName != mpcUnit->GetTokeniser()->mlliFunc) && (lliName != mpcUnit->GetTokeniser()->mlliFunction))
+	bPretty = (lliName == mpcTokeniser->mlliPrettyFunction) || (lliName == mpcTokeniser->mlliFuncSig);
+	if (!bPretty && (lliName != mpcTokeniser->mlliFunc) && (lliName != mpcTokeniser->mlliFunction))
 	{
 		return false;
 	}
 
-	if (mpcUnit->GetContext()->GetFunction())
+	if (mpcContext->GetFunction())
 	{
-		if (bPretty && mpcUnit->GetContext()->GetFunction()->mpcClass)
+		if (bPretty && mpcContext->GetFunction()->mpcClass)
 		{
-			szName = mpcUnit->GetTokeniser()->GetIdentifier(mpcUnit->GetContext()->GetFunction()->mpcClass->mlliName, &iLength);
+			szName = mpcTokeniser->GetIdentifier(mpcContext->GetFunction()->mpcClass->mlliName, &iLength);
 			pszText->Append(szName, iLength);
 			pszText->Append("::");
 		}
-		if (!mpcUnit->GetContext()->GetFunction()->IsOperator())
+		if (!mpcContext->GetFunction()->IsOperator())
 		{
-			szName = mpcUnit->GetTokeniser()->GetIdentifier(mpcUnit->GetContext()->GetFunction()->mlliName, &iLength);
+			szName = mpcTokeniser->GetIdentifier(mpcContext->GetFunction()->mlliName, &iLength);
 			pszText->Append(szName, iLength);
 		}
 		else

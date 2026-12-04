@@ -25,6 +25,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPTokeniser;
+class CCPP65Types;
+class CCPPDiagnostics;
+class CCPPContext;
+class CCPPMangler;
 class CCPPSyntax;
 class CCTString;
 struct SCPP65Type;
@@ -32,11 +37,18 @@ struct SCPP65Type;
 
 //Decodes the unit's string literals (CCPPUnit::GetStrings): their bytes in their encoding's elements (narrow, UTF-8,
 //UTF-16, UTF-32, wide), raw strings, adjacent literals joined, and the names MSVC's __FUNCTION__, __FUNCSIG__ and
-//__FUNCDNAME__ stand for, which are the function's being worked out (the unit's context) and its label.
+//__FUNCDNAME__ stand for, which are the function's being worked out (the unit's context) and its label.  It is given
+//the unit's pieces it works with (Init), and asks the unit only what a name is: whether it is a variable, and the
+//name a component has (IsFunctionName).
 class CCPPStrings
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPTokeniser*			mpcTokeniser;
+	CCPP65Types*			mpcTypes;
+	CCPPDiagnostics*		mpcDiagnostics;
+	CCPPContext*			mpcContext;
+	CCPPMangler*			mpcMangler;
 
 public:
 	void					Init(CCPPUnit* pcUnit);
