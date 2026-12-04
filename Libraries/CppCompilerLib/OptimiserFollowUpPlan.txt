@@ -1,0 +1,237 @@
+CppCompilerLib: the optimiser's outstanding fixes and optimisations
+===================================================================
+
+A plan for every item in the "Not done" list of Docs/compiler/design/ir.md, which took over OptimiserPlan.txt's
+open items when that plan finished (2026-11-26).  Written 2026-12-04 at the user's request ("Plan all the
+outstanding fixes and optimisations").  Nothing here is built yet: it waits for the user's answers (section
+"Questions") and a go-ahead.
+
+On 2026-12-04, earlier in the day, the user closed the search for compiler speed-ups (W65C816SpeedPlan, and
+MixedModelPlan.txt).  This plan doesn't reopen anything that search measured and closed.  Its speed items are
+the ones ir.md left "the user's to ask for", and each one is a question below.
+
+
+Where it is
+
+	Planned, and every question but 4 answered (2026-12-04); not built.  Stage 1 is a correctness fix.  Stages
+	2, 3 and 6 should leave the code the same.  Stages 4 and 5 change the code.  Stage 7 only measures.  Stage 8
+	is reading, then a recommendation.  Stage 9 is an edit of ir.md.
+
+
+The rules (OptimiserPlan.txt's, which the user set on 2026-11-21 and which still hold)
+
+  1. A stage that changes the code: every program of the three *65 suites still passes on both processors, and
+     no suite's total of cycles or of bytes gets worse on either.  A stage marked "same code" must leave every
+     unit's listing byte for byte as it was.
+  2. Plan first.  Measure before and after.
+  3. A stage goes to master (commit only, no push) when it has passed.  The work is done in the main checkout,
+     after git status, committing only this plan's own files by path.
+
+
+How a stage is proved
+
+  - TestCppCompilerLib whole (RunParallel.py -jobs 12, Release x64, from a private copy of the folder).
+    TestIR.cpp gets each new helper's own cases.
+  - The listings of the three suites' projects on both processors (TEST_PROJECT65_LISTINGS), compared with the
+    baseline's (stage 0).
+  - For a stage that changes the code, the three suites' totals of cycles and bytes on both processors
+    (Tests/CompilerMeasure.py), against stage 0's.  On 2026-11-22 a run of all of them at once was stopped
+    because the machine ran out of memory.  So run one suite and one processor at a time, and check free with
+    free -g first (125 GB in the machine).
+  - Builds go in private folders under ../build, deleted after (df -h first: each sweep holds about 9 GB).
+
+
+0. The baseline
+
+	git fetch, then read git log HEAD..origin/master for CppCompilerLib.  Build TestCppCompilerLib and the three
+	*65 suites Release x64 from a git archive of HEAD.  Record TestCppCompilerLib's total, every listing, and
+	each suite's cycles and bytes on both processors, with the commit.  Every stage measures against this.  If
+	master moves under the plan (other sessions commit to the front end), take a new baseline before measuring a
+	stage that changes the code.
+
+
+1. A sign extended counter that may wrap (a fix)
+
+	What is wrong.  ReduceStrength (IROptimiserCounters.cpp) turns p + sext(i) * k into a stepped pointer when i
+	is an i16 counter of the target's int (only the W65C816's int is narrower than 32 bits).  ExtendedCounter
+	takes any IRO_SExt of the counter, because "an int stepped past its end is undefined".  But the IR has no
+	signedness, and its add wraps (an ir.md decision).  So the IR doesn't know that the C++ counter was signed.
+	An unsigned short counter used as a short (a[(short)u], or u passed to an int16 parameter that is inlined)
+	is sign extended too.  Stepping it from 32767 to 32768 is defined, and the index goes from +32767 to
+	-32768, but the stepped pointer goes on to +32768.  That writes the wrong code.  A zero extended counter
+	already needs CounterUnwrapped's proof; a sign extended one needs nothing.
+
+	First a test that fails today: an IR program in TestIR.cpp whose i16 counter runs from 32760 to 32775
+	(ult, so unsigned) and indexes p + sext(i) * 2, and compares the interpreter's result with the optimised
+	one's.  Then the same in C++ in TestCppCompilerLib's W65C816 cases, to see whether the front end really
+	gives the shape (a short of an unsigned short counter).
+
+	The fix, the user's choice (question 1, 2026-12-04): carry C++'s "a signed overflow is undefined" into the
+	IR, where today only constants' IR has it.  The flag already exists: IRF_NoSignedWrap on add, sub, mul, neg
+	and shl (IROpcode.h), which CCPP65IRFrontEnd::MarkSigned sets only when mbConstants.
+	  a. MarkSigned marks every signed integer add, sub, mul, neg and shl, in all IR.  The printer writes the
+	     flag ("nsw") and the parser reads it, so IR dumps, the imports and the tests carry it.
+	  b. Every pass that rewrites an arithmetic instruction in place must clear the flag where the new form may
+	     overflow where the old one didn't (reassociation, folding a + c1 + c2, narrowing).  Find each one by
+	     grepping for writes to uiOpcode and asArguments of the IROP_SignedWrapping opcodes.  A new instruction
+	     the builder makes has no flags, so it is safe.  This audit is most of the stage.
+	  c. ExtendedCounter takes an IRO_SExt of the counter only when the counter's step (the instruction that
+	     defines sNext) has IRF_NoSignedWrap, or when a signed form of CounterUnwrapped proves it can't step past
+	     32767.
+	The other way (not recommended): always ask for the proof.  That loses the reductions of CNumber's int16
+	digit loops, whose bounds are variables.  Those loops took TestNumber on the W65C816 from 100.5G to 52.35G
+	cycles (2026-10-30).
+
+	Expected: "same code" for the three suites, because their reduced counters are signed ints (the libraries'
+	unsigned loop counters are zero extended).  Any listing that changes is read: it is either the bug, found
+	in a library, or a lost reduction, which means a gap in (a) or (b).
+	Proof: the new tests, TestCppCompilerLib, the listings, and the suites on the W65C816.
+
+
+2. The counter passes walk only the loop's blocks (same code)
+
+	ReduceDivisions, ReduceStrength and ReduceMultiplies (and the two loops of IROptimiserLoops.cpp at lines 882
+	and 906) go through every block of the function and skip those that aren't in the loop (SmellCheckFindings
+	65).  CIRLoops already keeps each loop's blocks (NumBlocks, GetBlock).  But it keeps them in the order it
+	found them (the head, then backwards from the latches), and the order new instructions are made in sets the
+	temporaries' numbers.  That is why OptimiserPlan didn't change it.
+
+	The way to keep the same code: a CIRLoops helper that gives the loop's blocks in function order (a sorted
+	copy, made when it is asked for and kept until the loops are computed again).  The passes walk that.
+	Proof: the listings are the baseline's.  Time: "optimise" for TestSupportLib65's project compiled one unit
+	at a time, as OptimiserPlan measured it (3,316 and 3,667 ms at its stage 14).  Expect a small gain that may
+	not show above the noise between runs; if so, the stage is a cleanup and the record says that.
+
+
+3. The IR's target opcodes (same code)
+
+	CIRModule::SetTargetOpcodes and the opcodes numbered from IRO_NumGeneric (the IR's "machine level") are used
+	only by TestIR.cpp's gasTestIRTargetOpcodes.  No back end uses them.
+	The user's choice (question 2, 2026-12-04): delete them (CIRModule's two fields and three places, the
+	parser's lookup, the test, and ir.md's line), since the back ends work on their own text.
+	Proof: TestCppCompilerLib, and the listings are the baseline's.
+
+
+4. x / 255 as an add and a shift (changes the code, W65C816)
+
+	(x + (x >> 8) + 1) >> 8 is x / 255 in 16 bits for 0 <= x <= 65279 (checked here for every value, on
+	2026-12-04).  ir.md's line says "under 65536", which is wrong: at x = 65535 the result is wrong, and above
+	65279 the sum needs a seventeenth bit.  The case that matters, (a * b + 127) / 255 of two bytes, is at most
+	65152 (a sum of 65407), so it fits.  By its instructions this is about 20 cycles and 11 bytes, where the
+	multiply by the reciprocal is about 140 cycles and 63 bytes and the runtime's divide 118 to 300 cycles and
+	17 bytes.  ir.md expects it to win back the 419 bytes on TestSupportLib65 and TestFontFamily's cycles,
+	which the switch of stage 11 cost.
+
+	  a. In ChooseConstantDivision (IROptimiserDivisions.cpp): a third way for an unsigned x / 255 or x % 255
+	     whose range's most is at most 65279, checked over the whole range the same way the reciprocals are
+	     (FindReciprocal's check).  x % 255 is x - q * 255, which is x - (q << 8) + q.
+	  b. CIRDivisionCosts gets the form's cost, and IsReciprocalCheaper chooses the cheapest of the three.
+	     x / 255 and x % 255 of one x are still priced together.
+	  c. Only 255 at first.  The same trick works for 2^k - 1 in general (15 in a byte), but the suites'
+	     trace of 2026-11-22 found only 255.  Generalising waits until a trace finds another divisor.
+	  d. The W65C816 only: the 65C64 has a divide, and it isn't a real processor (the user, 2026-12-01).
+	Tests: TestIR.cpp cases that check every x of the range against the interpreter, a range that reaches
+	65280 (must stay a multiply or a call), and the remainder.  Proof: the suites on both processors (the
+	65C64's listings should be the same), with cycles and bytes against stage 0.
+
+
+5. nowrites carried into other modules (changes the code)
+
+	IRSA_Carried (IRModule.h) is restrict, regcall and nothrow.  OptimiserPlan's stage 3 found that carrying
+	nowrites too is sound (it is a proof about the function's one definition).  It lets a unit that inlines or
+	imports another unit's function keep what it knows of memory across the calls that function makes to
+	nowrites functions.  The change is one line.
+	Checked before it goes in:
+	  - CIRInterprocedural::MarkNoWrites has finished for a unit before CIRImports exports from it.  The order
+	    of the turns is CIRImports'.  A mark that is taken back after export would be unsound.
+	  - An inline function defined in several units has one definition by the ODR, so each unit's mark is the
+	    same.  Write a test of two units that both define it.
+	Tests: TestIRSymbolAttributes (the set carried), and an imports test in which a function imported from
+	another unit calls a nowrites function, and a load after the call is removed.  Proof: the suites on both
+	processors, cycles and bytes.
+
+
+6. The signed range rules in the shared table (same code, by a cross-check)
+
+	CIRRanges::SignedRange, with ArithmeticRange and DivisionRange, is still a list of its own over the unsigned
+	rules (CIRMostRules), which it falls back on: finding 63's third list.  OptimiserPlan didn't merge it because
+	one transfer function giving both bounds for every opcode is about 600 lines, and every difference changes
+	the code.
+	The way to merge it without changing the code:
+	  a. Rows in the shared table that give a signed range (both ends), written next to the old functions.
+	  b. A cross-check build (a define, not committed on) in which every SignedRange question is asked both ways,
+	     and any difference fails an assert.  Run TestCppCompilerLib and all three suites' compiles on both
+	     processors under it until there are no differences.
+	  c. Delete the old list.  The listings are the baseline's.
+	The two drivers (the back end's table worked to a fixed point, and UpperBound asked on demand) stay two.
+	OptimiserPlan's reason still holds: a table kept in the pass context would have to be worked out again after
+	every pass that changes the function.  ir.md's line is reworded to say that this is a decision, not
+	something left undone.
+	The user's choice (question 3, 2026-12-04): build it, because it is a cleanup with a proof.
+
+
+7. Two measurements (no code change)
+
+	a. The zero extended counter fix (2026-10-31: ReduceStrength's zero extended i16 counters, proved by
+	   CounterUnwrapped) was never measured on its own.  Measure the three suites on the W65C816 with it and
+	   without it.  Turning it off is a temporary edit in a private build: bZeroExtends = false.  The numbers go
+	   into ir.md's decision on unsigned loop counters.
+	b. FatBench and by-value structs.  On 2026-10-30 profile-guided inlining took TestFatBench on the W65C816 from
+	   490.0M to 484.4M cycles (-1.15%), and callees with by-value struct parameters blocked it.  They are inlined
+	   now (through a slot).  Measure TestFatBench on the W65C816 (TEST_PROJECT65_ONLY, a private test) without
+	   a profile and with one (TEST_PROJECT65_FRAME_PROFILE), and put both numbers in ir.md.
+	Neither one decides anything, so neither needs a go-ahead beyond the plan's.
+
+
+8. The CNumber ideas (read first)
+
+	ir.md has two, noted on 2026-10-30 from CNumber's listings, which have changed a lot since:
+	  - q and r of one byte from one table load: a hot byte divide and its remainder by the same constant
+	    (IRF_Hot, IRW65C816Multiplies.cpp) each read their own table.  One table of pairs, or one index into two
+	    tables, would share the lookup.
+	  - PrivateSubtract's loop (BaseLib/Number.cpp) keeps both indices and both pointers live: after strength
+	    reduction, ReplaceLoopCounters doesn't drop the indices.
+	Step one is to read today's W65C816 listing of both, and count how often each runs in TestNumber's profile.
+	If one of them is still there and would save at least 0.1% of TestNumber's cycles, it becomes a stage like
+	4 (question 4 then).  If not, it goes into ir.md's decisions as measured and not worth building.
+
+
+9. The profile ideas and the 65C64's profile (won't do: the user, 2026-12-04)
+
+	From ir.md's list, discussed on 2026-10-30 and never built:
+	  - Pointer aliasing by guarded versioning from a profile.  The user said "measure first": treating every
+	    pointer parameter as restrict saved at most about 0.2% of the W65C816 suites' cycles (2026-10-31, an
+	    upper bound).
+	  - Per-call costs, caller to callee edges, argument values and branch outcomes from a profile, for inlining
+	    and layout.  The speed search the user closed on 2026-12-04 found that inline limits doubled bought
+	    -0.94% for +5% size, and no code generator change gave more than about 1%.
+	  - Profile-guided passes on the 65C64.  The 65C64 isn't a real processor, and the W65C816 comes first (the
+	    user, 2026-12-01).
+	The user's choice (question 5, 2026-12-04): move all three into ir.md's decisions as won't do, with these
+	numbers, and take them out of "Not done".
+
+
+Questions (each to be put to the user one at a time, the recommended answer first)
+
+	1. Stage 1's fix: (a) mark signed arithmetic no-wrap in all IR and audit the passes that rewrite it
+	   (recommended), or (b) always ask for a proof, which loses CNumber's reductions.
+	   Answered 2026-12-04, the user: "(a)".
+	2. Stage 3: delete the target opcodes (recommended), or keep them.
+	   Answered 2026-12-04, the user: "(a)", delete them.
+	3. Stage 6: build the signed rules into the shared table under a cross-check (recommended), or won't do.
+	   Answered 2026-12-04, the user: "(1)", the first option: build it.
+	4. Stage 8: answered after its reading, if either idea survives.
+	5. Stage 9: won't do for the three profile ideas (recommended), or plan any of them.
+	   Answered 2026-12-04, the user: "(a)", won't do for all three.
+	Stages 2, 4, 5 and 7 have no open question, since ir.md left 4 and 5 for the user to ask for, and this plan
+	is that request.  Questions 1, 2, 3 and 5 are answered; 4 waits for stage 8's reading.  Building still
+	waits for a go-ahead.
+
+
+Order of work
+
+	0, then 1 (a fix comes first), then 2 and 3 (same code: their listings stay comparable with the baseline),
+	then 6 (same code, but large), then 4 and 5 (each measured on its own against the listings and totals of the
+	stage before), then 7 and 8 (measuring and reading, which can run beside the others on a private build),
+	then 9 (an edit of ir.md).  When everything is done, ir.md's "Not done" and decisions say what happened, and
+	this file is kept as the record if code cites it by stage, otherwise deleted (DocsPlan.txt decision 17).

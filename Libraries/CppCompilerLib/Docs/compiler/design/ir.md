@@ -346,9 +346,12 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
 
 ## Not done
 
-- **`x / 255` of an x under 65536 as `(x + (x >> 8) + 1) >> 8`** in 16 bits (about 20 cycles and 11 bytes against
-  about 140 and 63 for the multiply): another way to divide, not a cost; it would take back the 419 bytes and
-  TestFontFamily's cycles.  The user's to ask for.
+Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-12-04); none is built yet.
+
+- **`x / 255` as `(x + (x >> 8) + 1) >> 8`** in 16 bits, for an x of at most 65279 (above that the sum needs a
+  seventeenth bit, and at 65535 the result is wrong): about 20 cycles and 11 bytes against about 140 and 63 for the
+  multiply.  It is another way to divide, not a cost, and would take back the 419 bytes and TestFontFamily's
+  cycles.
 - **Carrying nowrites to other modules** (stage 3): sound, and one line (`IRSA_Carried`), but it changes the code;
   not asked for.
 - **The signed range rules in the shared table**: [`CIRRanges::SignedRange`] with its arithmetic and division
