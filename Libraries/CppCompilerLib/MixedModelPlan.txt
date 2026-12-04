@@ -1,0 +1,353 @@
+The mixed model for the W65C816: near data through the data bank register, near calls placed by the linker
+==========================================================================================================
+
+WON'T DO (the user, 2026-12-04: "Mark the plan won't do").  Step 1 was measured (section 0): setting the data bank
+register in each function saves 0.02% of the compiled cycles at best, near calls 0.18%, and 0.46% in a one bank
+program only with every assembly routine converted.  Nothing was built.  The plan is kept as the record of what
+was measured and why it stopped; don't offer it again without a new idea.
+
+A plan, written 2026-12-04 at the user's request.  It took over two lines of W65C816.txt
+step 7 ("near calls inside an object (jsr), DBR relative globals"); near and zero pointers are not in it (section 9).
+The design it changes is Docs/compiler/design/w65c816.md and Assembler65Lib's Docs/compiler/design/assembler.md.
+
+
+0. Step 1, measured 2026-12-04
+------------------------------
+
+The user answered question 1 ("Per function") and asked for step 1, to see whether the gains are better.  They
+are not: both halves measure well under section 1's bound, and setting the register in each function gains
+least of all.
+
+TestBaseLib65 on the W65C816, the Release 64 bit runner, 186 programs, all passing, CommonLibraries ad3882ac7:
+23.99G cycles, 16.48G of them compiled C++.  Every figure is a share of the compiled cycles.  The tools, the
+runner's patch and the report are in ~/CodaphelaMixed/2026-12-04 (outside the repositories).
+
+Near data.  80.5M long and long,X data accesses ran, but few reach a global:
+
+	34.3M	long,X from a base in bank 0: a pointer known to be in bank 0 (a local's address), indexed
+	29.6M	long, a constant address in bank $FF: the test bus's devices (the tests' own output)
+	14.6M	globals and constants in a section (bss 6.9M, rodata 6.9M, data 0.9M)
+	 2.6M	the maths tables
+
+	The register set in each function that gains, to its best bank			0.01%	(2.5M cycles)
+	The same, with bank 0 and the devices allowed as the bank				0.02%	(3.5M)
+	One bank for the whole program, the best one							0.06%	(9.4M)
+	One bank holding every global (in 185 of 186 programs they fit)			0.09%	(15.6M)
+
+	A function is charged 14 cycles an entry to set and restore the register for its own bank and 20 for
+	another.  2,023 of the 7,197 functions with a near access gain at all, and nearly all the gain is in test
+	functions entered once that loop over a global; in library functions the entries cost more than the
+	accesses save.  The forms with no long version add almost nothing: no load, operation and store of one
+	global ran, 2.5M loads went on to X or Y, 5,814 stores of zero.
+
+Near calls.  44.9M jsl ran from compiled code, 23.0M of them to assembly (the runtime, the float and string
+routines).  No program's text fits a bank (91KB to 546KB, 144KB at the median), so this is the general case:
+
+	Today's order, compiled code only										0.09%
+	Today's order, the assembly's routines near too							0.10%
+	Clusters by call sites, compiled code only								0.13%
+	Clusters by call sites, the assembly too								0.18%	(29.6M cycles)
+	Clusters by calls run (a profile), the assembly too						0.15%
+
+	What keeps a call far is a caller in another bank (29.7M of the jsl run, with the best clusters), not
+	an address taken (1.3M): the routines called most are called from everywhere.  A function is counted
+	near only when every jsl of it in the code, run or not, is in its bank and its address is in no data.
+
+The second assembly: assembling is 6.8 s of the 83.7 s of compile time summed over the threads, 8%.
+
+One bank programs (the user: "Measure a one bank program first").  TestCppCompilerLib's W65C816 programs
+(TestCPP816RunProject: MD5, RedBlackTree, QuickSort, MersenneTwister, new and delete, the sprite and Tide video
+projects, FloatHelper, Quaternion and the test's own sources), 151 programs with a bank of text or less, 105.5M
+cycles, 90.1M compiled:
+
+	The register set in each function that gains							0.02%
+	One data bank for the program											0.05%
+	Near calls, compiled code only											0.05%
+	Near calls, every assembly routine converted too						0.46%
+
+	With one bank every call of a function whose address isn't taken is near, so the last line is the whole
+	of what near calls can give: 204,364 jsl ran from compiled code and 182,484 of them were to assembly (the
+	runtime and string routines), which is why converting the compiled code alone gives a tenth of it.  By
+	program, compiled only and then with the assembly: new and delete 0.39% and 0.70%, RedBlackTree 0.22% and
+	0.30%, MersenneTwister 0.12% and 0.29%, MD5 0.02% and 0.04%, QuickSort and the sprites 0.00% and 0.04%.
+	Small programs written in the test reach 1% to 3%, on a few thousand cycles each.
+
+Limits.  One suite, of programs bigger than a bank whose globals are few, and one file of small programs.
+Nothing was built: these are counts of what ran, each short form priced at its cycle difference.  SHELL.EXE
+(32KB, one bank), which runs under the kernal, was not measured, nor were the kernal and the drivers.
+Calls reached through code that takes an address with immediates are found only when they ran.
+
+My recommendation on these numbers: don't build it.  Per function data bank setting is 0.02% at best, near
+calls 0.18% at best with clusters and every assembly routine converted (0.46% in a one bank program), for a second assembly of every
+unit, two frame shapes and a new way to read the wrong data silently.  The 34.3M accesses through bank 0
+pointers are the one thing here that was not known; they are section 9's zero pointers, not this plan's.
+
+
+1. The answer first
+-------------------
+
+- Both halves need the same new thing.  The linker is the only part that knows which bank a function or a global
+  is in, but an instruction's size is fixed when its unit is assembled (jsl is 4 bytes, jsr 3; a long address 3
+  bytes, an absolute one 2).  So the build becomes: assemble, link once to decide, assemble again with the
+  decisions, link.  The compiler runs once.  The linker moves no bytes inside a section and the object format
+  gains one relocation form and one flag.
+- Near data: one near data bank a link.  The data bank register is set to it once at the start up and at each
+  entry from outside the link, and kept, as the calling convention already says.  A function doesn't set it.
+- Near calls: a function is near when every call of it comes from its own bank and nothing takes its address.
+  It returns with rts, so its return address is 2 bytes and its stack arguments are a byte lower.  The linker
+  groups functions that call each other into banks to make as many near as it can.
+- Every short field is a relocation the final link range checks.  That check is the proof: a wrong decision is a
+  link error, never wrong code.
+- What it can save is small, and the user should see that before any of it is built.  From the histogram of
+  2026-12-03 (TestBaseLib65, W65C816, 186 programs, 16.89G compiled cycles of 24.31G):
+
+	jsl run 44,869,722 times.  A jsr is 2 cycles less; rts and rtl are both 6.
+		Every call near: 89.7M cycles, 0.53% of the compiled cycles.
+	Long and long,X data accesses run about 52.4M times (lda long,X 43.6M of them).  Absolute is 1 cycle less.
+		Every access near: 52.4M cycles, 0.31% of the compiled cycles.
+	jml run 1.36M times: nothing.
+
+  Together 0.84% of the compiled cycles, 0.58% of the suite, as an upper bound.  Some of the long,X reads are the
+  maths tables', which are bigger than a bank and can't be near; the split isn't known.
+- What that bound leaves out, none of it measured: instructions that have no long form (inc, dec, stz, asl, lsr,
+  bit, ldx, ldy, cpx on a global are a load, an operation and a store through A today); a byte saved at every site;
+  and code that uses globals more than BaseLib's tests do (the kernal, drivers).
+- My recommendation: step 1 (measure) and step 2 (the data bank convention, checked on the emulator) first, then
+  near data.  Near calls only if step 1 shows more than this bound suggests: they change the frame, the stack
+  walker, the profiler and the debugger for half a percent at most.
+
+
+2. What is there now
+--------------------
+
+Found on 2026-12-04; each is something the plan leans on.
+
+- Calls are jsl / rtl.  The bytes between a frame and its stack arguments are IR816_LINK_BYTES, 5 (the caller's D
+  and a 3 byte return address), used in IRW65C816Frames.cpp, IRW65C816Places.cpp and IRW65C816Calls.cpp
+  (RegisterStub: "S + 4 + 2k"), and in CPPTargetW65C816.cpp's thunks and virtual calls.
+- A global is read at its long address: CIRW65C816Selector::PointerPlace gives the symbol and the instruction is
+  written "[Symbol + n]:24" or "[Symbol + n + X]:24".
+- The compiler gives every function, global, static local and string literal a section of its own.
+- CAsm65Linker::Layout places the kinds in order (text, rodata, init, fini, data, bss), the objects in the order
+  they were added, each section where it flows to: FlowAddress moves one to the next bank rather than cross a bank's
+  end.  Only a section with an address is in bank 0.
+- The assembler already writes short fields the linker checks: "[Label]" without :24, and jsr / jmp Label, are
+  absolute and relocated ASM65RF_InBank (an error unless the label is in the field's own bank).  .relax is the
+  precedent for a directive that lets the assembler choose an instruction's length.
+- The data bank register is already kept.  W65C816.txt: "D, DBR, S and the mode are kept".  The string routines
+  push and pull it round mvn and mvp.  UserStart sets it (phk / plb).  The kernal's interrupt entry saves and
+  restores it.  The back end writes no mvn, mvp or plb.
+- A build is a whole program in memory: no object is kept between builds, and a unit's assembly is read from a
+  spill store.
+- Exceptions don't read return addresses (a second way out, the carry).  The stack walker, the frame check, the
+  profiler and the debugger do.
+- The rulings it meets: near inside a linker object with a bounce table (2026-10-24, IR.txt "W65C816"); an automatic
+  mixed model chosen by the compiler and linker (2026-10-25); bank 0 is the stack and the direct page only
+  (2026-10-25); function pointers and vtables stay on the stack entry (closed 2026-11-14); the near data model, that
+  is near pointers, won't be done (2026-12-04).
+
+
+3. The mechanism: a trial link between two assemblies
+-----------------------------------------------------
+
+	a.	Compile every unit and assemble it, as now.  Everything is far.
+	b.	The trial link: Include, MarkUsed, PullLibraries and the stubs, as far as the set of placed sections.
+		Then a new step, CAsm65Linker::PlanBanks, decides each text section's bank (section 5.3), the near
+		data bank's sections (4.2) and the near functions (5.1).  It gives a near map: the names that are near
+		data and the names that are near functions.
+	c.	Every object whose source asked for it is assembled again with the map (CAsmW65C816Assembler given the
+		map).  Assembling only: the compiler doesn't run again.
+	d.	The final link, with each section held in the bank the trial gave it.  The short fields are range
+		checked there.
+
+- Near only ever makes code shorter, so what fitted a bank in the trial still fits.
+- One round.  A second could find a little more (code that shrank lets a bank take another function); not planned.
+- A build with nothing to gain (the option off, or a 65C64 build) does a and one link, as now.
+
+Why not the other ways:
+
+- The linker shortening instructions in place.  Every branch, label, line record and debug record after a removed
+  byte would need a relocation, in every section, and the kernal reads this object format.
+- A rule the compiler applies alone (statics near, globals under some size near).  It misses calls between units,
+  which are most of BaseLib's, and the big hot arrays; and the linker would be told, not proving.
+- The bounce table of 2026-10-24.  It makes a call into an object dearer to make calls inside it cheaper.  With the
+  linker's proof a far call costs what it does now.
+
+How the source says it (the syntax is the user's to rule, question 2): a directive, .mixed, to the end of its
+section as .relax is, which the back end writes in each function.  After it:
+
+	jsl Label, jml Label		jsr / jmp when the map says Label is a near function
+	rtl							rts when this section's function is near
+	[Label ...]:24				absolute when the map says Label is near data
+	LinkBytes					a constant, 4 in a near function and 5 in a far one
+
+Assembly without .mixed is assembled exactly as written, so hand assembly is far until it asks.
+
+
+4. Near data
+------------
+
+4.1	The convention.  In compiled code the data bank register is the link's near data bank, always.  The linker
+	defines __near_bank.  It is set by the start ups (CPPTargetW65C816.cpp's, UserStart.asm, the kernal's
+	Start.asm, the boot program's) and by every entry from outside the link:
+
+	- interrupt and COP entries of the kernal: they save and restore it now; they would also load the kernal's
+	- the return to a user program: restored already
+	- a driver module's functions, which the kernal calls through pointers with the kernal's bank (question 4)
+	- anything the kernal calls back in a user program, if there is such a thing (step 2 finds out)
+	- C interrupt handlers, when W65C816.txt step 8 builds them
+
+	The user asked for the register to be set "where setting the DBR is faster".  A function that sets it for
+	itself pays phb, phk, plb and a plb at the end, 14 cycles, when the data is in its own bank, and 20 with a
+	pea when it isn't.  It would win only in a function making more than 14 to 20 near accesses a call, and
+	with a register that is already right nothing pays at all.  So: set at the edges of a link, never inside.
+	A second near bank for one function (a loop over an array in another bank) is the per function case that
+	could pay; it is section 9's, chosen from a profile, after the first is measured.
+
+4.2	What is near.  The linker chooses, in PlanBanks:
+
+	- candidates: data, bss and rodata sections that .mixed code names in an instruction's operand
+	- each weighed by how many such operands name it (or by how often they ran, when the build has a profile, as
+	  aligned frames and the inliner use one)
+	- taken by weight for each byte until the bank is full; if they all fit, all of them
+	- sections reached only through pointers (most string literals, vtables) gain nothing and go in last
+
+	The near bank is an ordinary bank, 1 or above; bank 0 stays the stack and the direct page.  What is left of
+	the bank holds other sections.  In a module (one bank, put anywhere by its loader) everything is near and
+	the bank is the module's own.
+
+4.3	The code.  The back end's text doesn't change beyond .mixed: the assembler shortens "[Symbol + n]:24" and
+	"[Symbol + n + X]:24".  The forms with no long version (inc, stz, ldx on a global) can't be chosen by the
+	assembler, since the back end wrote a load, an operation and a store.  Not in the first build: step 1
+	counts how often such triples run, and they are built only if that is worth it.
+
+4.4	The linker.  A new relocation form, ASM65RF_NearData: the value's low 16 bits, an error unless the value is
+	in __near_bank.  The object version goes up, and the kernal's reader with it.
+
+4.5	The check.  A missed entry is the danger: code that runs with the wrong bank reads the wrong bytes and
+	nothing stops it.  The emulator can catch it: an option of the test bus that fails a run when .mixed code
+	makes an absolute data access with the register not the near bank.  It can be run before any code is
+	short, with the near bank taken as the start up's, to prove the convention holds today (step 2).
+
+
+5. Near calls
+-------------
+
+5.1	The rule.  A function is near when all of these hold:
+
+	a.	Every call of it is a direct call from a section in its own bank.
+	b.	Nothing takes its address: no vtable, function pointer, init or fini table, kept symbol or late entry
+		names it.  A register function's pointer entry is its plain label, a stub that falls into the body, so
+		the body returns to the pointer's caller with rtl: such a function is far.  (A stub that called the
+		body instead would let it be near; not planned, as it slows every call through a pointer.)
+	c.	A function that forwards to it (CIRW65C816Calls::Forwarder, a jml) is in its bank and as near as it is:
+		the forwarder's caller is returned to by the function forwarded to.
+	d.	Its source has .mixed.  The runtime's routines (R816_Mul16 and the rest, 30% of the suite's cycles with
+		the float and string routines) are hand assembly called from every bank, so in a program of more than
+		one bank they stay far.
+
+	The linker must tell a call from an address.  The assembler marks a relocation that is a jsl's or a jml's
+	operand (a flag in SAsm65Relocation, with the same version change as 4.4).
+
+5.2	What changes in a near function.
+
+	- rtl is rts, and its callers' jsl is jsr.
+	- The link bytes are 4, not 5: stack arguments are a byte lower.  Every use of IR816_LINK_BYTES and of
+	  IR816_FRAME_FROM_PHD is written with LinkBytes so the assembler settles it.  Register arguments are
+	  pushed by the prologue, below the link, and don't move.
+	- Calls through pointers are unchanged: what they reach is far.
+	- What reads return addresses must know which functions are near: CAsmW65C816StackWalker,
+	  CAsmW65C816FrameCheck, CAsm65Profile (calls and returns are matched by opcode), the debug records (a
+	  flag for a function) and the IDE's debugger that reads them.
+
+5.3	Placing functions.  Today's order is the order objects were added.  PlanBanks instead:
+
+	- one bank of text or less: nothing to place; every function that passes 5.1 b to d is near
+	- more: the call graph from the marked relocations, each edge weighed by its number of call sites (or by
+	  the profile's call site counts, CAsm65Profile::GetCallSite, when there is one)
+	- clusters: the edges heaviest first, joining two functions' clusters while the two together fit a bank
+	- banks: the clusters largest first, each into the first bank with room; a cluster is never split
+	- ties broken by name, so a build is the same every time
+
+	Kept as they are: sections with an address, late sections, resident sections, the order of the init and
+	fini tables, lazy loading (the 65C64's only).  The text is no longer in object order, so the map says for
+	each function its bank and why it is far ("address taken by ...", "called from bank 3 by ...").
+
+5.4	The proof.  jsr Label and jmp Label are ASM65RF_InBank already: the final link refuses one whose target is
+	in another bank.  One check is added: a relocation that reaches a near function and isn't an in bank call
+	is an error.  Both sides were assembled from one map, so it fires only on a bug or on hand assembly.
+
+
+6. Steps
+--------
+
+Each ends with the suites passing and a number.  The option (CCPPCompileOptions, off by default) and a
+TEST_PROJECT65 switch compare the two models in one binary.
+
+	1.	Measure, changing nothing in the tree:
+		- from the histogram: how much of long,X is the maths tables; how often a load, operation and store
+		  of one global runs
+		- the text, rodata, data and bss sizes of the suites' programs, the kernal and modplay: how many fit
+		  one bank of each
+		- the share of calls run that would be near: with today's order, with 5.3's clusters, and how many go
+		  to functions whose address is taken (a script over the maps and the profile's call sites)
+		- what assembling a suite costs beside compiling it
+		Then the user decides on near calls (question 3).
+	2.	The data bank convention: every entry from outside a link and every plb, mvn, mvp and rti in Libc65,
+		UserLib, the kernal, the drivers, the boot program and BaseLib's assembly; the emulator's check (4.5)
+		run over the suites and the kernal's tests as the code is today; the convention written on the calling
+		convention's page.
+	3.	The linker: PlanBanks for data, __near_bank, ASM65RF_NearData, the map.  TestAssembler65Lib.
+	4.	The assembler and the build: .mixed, the near map, the second assembly in CCPPProgramLinker.
+	5.	The start ups and entries load the register; near data on; all the 65 suites, TestLibc65 and the
+		kernal's tests both ways; cycles A against B.
+	6.	If question 3 says go: the call flag, LinkBytes through the back end, rts, the walker, the frame check,
+		the profiler, the debug records.  The one bank case only.  Measured.
+	7.	5.3's clusters for programs of more than a bank.  Measured.
+	8.	The design pages (w65c816.md, assembler.md, the linking and calling convention pages); this plan folded
+		into them and deleted.
+
+
+7. Questions for the user
+-------------------------
+
+One at a time, the recommended answer first.
+
+	1.	The data bank register: set once for a link and kept (4.1), or set by each function that gains from it?
+		Recommended: once.  Inside a link nothing then pays to set it.
+		Answered (the user, 2026-12-04): "Per function."  Sections 4.1 and 4.5 were written for once a link and
+		are not rewritten: section 0 measured per function first.
+	2.	The syntax: .mixed as section 3 describes, or mnemonics of their own for "call, as near as the linker
+		allows"?  Recommended: .mixed, as .relax already works that way.
+	3.	Near calls: after step 1's numbers, build steps 6 and 7 or stop at near data?  Recommended: decide
+		then.  On today's numbers, stop.
+	4.	A driver module's bank: the kernal loads the register before it calls into a module, or each of the
+		module's pointer entries loads and restores it?  Recommended: the kernal, if step 2 finds it calls
+		drivers from few places.
+	5.	Weights: call sites and operands counted in the code, or a profile when the build has one?
+		Recommended: counted, with the profile used when it is there, as aligned frames do.
+
+
+8. Risks
+--------
+
+- A missed entry runs with the wrong data bank and reads wrong data silently.  The emulator's check finds it in a
+  test; nothing finds it on the board.
+- Every unit is assembled twice.  Step 1 says what that costs.
+- Two kinds of frame (4 and 5 link bytes) in the walker, the profiler and the debugger.
+- Hand assembly that calls or is called by compiled code keeps working only because it is far until it says
+  .mixed; an assembly routine that is given .mixed must use LinkBytes for its stack arguments.
+- Text no longer in object order: anything that relied on it (a test's expected addresses) shows up in step 3.
+- The suites must be run in both models for as long as both exist.
+
+
+9. Not in this plan
+-------------------
+
+- Near and zero pointers (2 bytes), and pointer arithmetic kept in its bank (IRF_InBank).  That is where the 15% of
+  the 2026-12-03 plan's section 6 is, and the user closed it on 2026-12-04.  The near bank made here is the first
+  thing it would need, but it also needs the heap and the stack in that bank, against the bank 0 ruling.
+- A second near bank chosen for one function from a profile (4.1).
+- A copy of the runtime's routines in each bank so that every call of them is near.
+- Operations on a global in memory (4.3), until step 1 counts them.
+- A stub that calls its body, so a function whose address is taken could be near (5.1 b).

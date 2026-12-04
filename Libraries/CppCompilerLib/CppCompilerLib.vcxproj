@@ -746,6 +746,7 @@
     <None Include="DeclarationsSpeedPlan.txt" />
     <None Include="ExceptionsPlan.txt" />
     <None Include="IR.txt" />
+    <None Include="MixedModelPlan.txt" />
     <None Include="OptimiserPlan.txt" />
     <None Include="SemanticLayerPlan.txt" />
     <None Include="Size16Plan.txt" />

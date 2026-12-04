@@ -638,6 +638,8 @@ Each step ends with every 65C64 suite still passing, so the 65C64 doesn't regres
 	  char values instead of widening
 	- near calls inside an object (jsr), DBR relative globals, near and zero pointers
 	  where a pass can prove them, inbank ptradds
+	  (near calls and DBR relative globals: planned, measured and won't be done, MixedModelPlan.txt,
+	  2026-12-04)
 	- inc/dec/asl/lsr/rol/ror and stz on memory, pei/pea, bit, trb/tsb, mvn
 	- softfloatW65C816.asm and stringW65C816.asm
 	- a fixed page for leaf functions without a prologue

@@ -2111,6 +2111,9 @@
     <None Include="IR.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="MixedModelPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="OptimiserPlan.txt">
       <Filter>Plans</Filter>
     </None>
