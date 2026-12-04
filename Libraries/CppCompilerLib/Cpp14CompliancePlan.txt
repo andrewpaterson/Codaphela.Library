@@ -679,6 +679,10 @@ SpecialElidedInitialiserDeletedCopyRefused, SpecialReturnGlobalPrivateCopyRefuse
 ThrowTemporaryPrivateCopyRefused, ThrowTemporaryDeletedCopyRefused, ThrowTemporaryMoveAssignmentOnlyRefused,
 ThrowTemporaryMovedAccessible (the Exceptions group).  Stage2's MoveAssignment wasn't C++14 (g++ refuses it: its S
 declared a move assignment, so return S(); needed a deleted copy constructor); its S has a move constructor now.
+try without exceptions, done 2026-12-04 (its 3): the check refuses a try block and a function-try-block where the
+program is built without exceptions, as throw (CCPPCheck::CheckNode); the compiler said only "not supported" of a
+function-try-block, and says why now (CCPP65IRFrontEnd::FunctionTryBlock).  TestCppSemanticPassExceptionsOff and
+TestCPP65GeneratorErrors' two new lines (exceptions off can't be a conformance case: g++ has no such switch).
 
 Checking a change on dev7 (Linux), in private copies so other sessions' runs and Output folders aren't touched:
   - TestCppCompilerLib: build ../build/TestCppCompilerLib64Release, copy Tests/TestCppCompilerLib to a private tree with

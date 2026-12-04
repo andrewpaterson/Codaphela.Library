@@ -1214,6 +1214,7 @@ bool CCPP65IRFrontEnd::FunctionTryBlock(CCPPFunction* pcFunction, CCPPSyntaxTryS
 
 	if (!mpcUnit->GetOptions()->mbExceptions)
 	{
+		mpcDiagnostics->ReportError(pcTry, CPP_EXCEPTIONS_OFF_TRY);
 		return Unsupported(__FILE__, __LINE__);
 	}
 	bConstructor = pcFunction->meKind == CPPFK_Constructor;

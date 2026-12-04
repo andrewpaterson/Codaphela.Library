@@ -540,6 +540,13 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 	case CPPS_GotoStatement:
 		CheckGoto((CCPPSyntaxGotoStatement*)pcNode);
 		return;
+	case CPPS_TryStatement:
+		//A try block (and a function-try-block) is refused where the program is built without exceptions, as throw is.
+		if (!mpcUnit->GetOptions()->mbExceptions)
+		{
+			mpcUnit->mcDiagnostics.ReportOnce(pcNode, CPP_EXCEPTIONS_OFF_TRY);
+		}
+		break;
 	case CPPS_ReturnStatement:
 		//An overloaded function's name returned as a pointer to (or a reference to) a function is the overload of
 		//that type, chosen by the function's return type.  [over.over] 1

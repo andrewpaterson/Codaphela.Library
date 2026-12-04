@@ -3885,6 +3885,8 @@ void TestCPP65GeneratorErrors(void)
 	//A program built without exceptions (CCPPCompileOptions::mbExceptions, which a program turns on) can't throw or try.
 	AssertCPP65Error("Generated.cpp (1, 12): throw can't be used: the program is built without exceptions (the Exceptions option) [throw]\n", "void f() { throw 1; }");
 	AssertCPP65Error("Generated.cpp (1, 12): try can't be used: the program is built without exceptions (the Exceptions option) [try]\n", "void f() { try { } catch (...) { } }");
+	AssertCPP65Error("Generated.cpp (1, 9): try can't be used: the program is built without exceptions (the Exceptions option) [try]\n", "int f() try { return 1; } catch (...) { return 0; }");
+	AssertCPP65Error("Generated.cpp (1, 23): try can't be used: the program is built without exceptions (the Exceptions option) [try]\n", "struct S { int v; S() try : v(1) { } catch (...) { } }; int f() { S s; return s.v; }");
 }
 
 //////////////////////////////////////////////////////////////////////////

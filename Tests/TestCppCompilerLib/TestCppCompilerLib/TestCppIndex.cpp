@@ -454,6 +454,23 @@ void TestCppSemanticPassDeclarations(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Built without exceptions (the options' default), throw and try are
+// refused as the compiler refuses them: a try block, and a function-try-
+// block of a function or a constructor.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppSemanticPassExceptionsOff(void)
+{
+	AssertTrue(TestCppSemanticPassCheck("int F(int x) { if (x) { return 1; } return 0; }\n"));
+	AssertFalse(TestCppSemanticPassCheck("int F(void) { throw 1; }\n"));
+	AssertFalse(TestCppSemanticPassCheck("int F(void) { try { } catch (...) { } return 1; }\n"));
+	AssertFalse(TestCppSemanticPassCheck("int F(void) try { return 1; } catch (...) { return 0; }\n"));
+	AssertFalse(TestCppSemanticPassCheck("struct S { int v; S() try : v(1) { } catch (...) { } };\n"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A lambda's body is checked where the lambda is, whether or not anything
 // calls it: what is wrong in it is found, a lambda in it too.
 //
@@ -2214,6 +2231,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassQueued();
 	TestCppSemanticPassLambdaBodies();
 	TestCppSemanticPassDeclarations();
+	TestCppSemanticPassExceptionsOff();
 	TestCppSemanticPassUndeclaredTypes();
 	TestCppSemanticPassRecordedEnum();
 	TestCppSemanticPassHost();
