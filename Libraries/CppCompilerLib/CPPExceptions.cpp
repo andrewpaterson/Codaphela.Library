@@ -87,6 +87,12 @@ static CCPPSyntaxDeclarator* DeclaratorOfDeclaration(CCPPSyntax* pcDeclaration)
 void CCPPExceptions::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcBinder = pcUnit->GetBinder();
+	mpcDeclarators = pcUnit->GetDeclarators();
+	mpcTokeniser = pcUnit->GetTokeniser();
+	mpcTypes = pcUnit->GetTypes();
+	mpcFolder = pcUnit->GetFolder();
 	masThrownDestroyers.Init();
 }
 
@@ -99,6 +105,12 @@ void CCPPExceptions::Kill(void)
 {
 	CCPPUnitData::KillRoutines(&masThrownDestroyers);
 	masThrownDestroyers.Kill();
+	mpcFolder = NULL;
+	mpcTypes = NULL;
+	mpcTokeniser = NULL;
+	mpcDeclarators = NULL;
+	mpcBinder = NULL;
+	mpcDiagnostics = NULL;
 	mpcUnit = NULL;
 }
 
@@ -121,7 +133,7 @@ bool CCPPExceptions::CheckThrown(CCPPSyntaxThrowExpression* pcThrow)
 	psType = psType->WithoutReference()->Unqualified();
 	if (psType->IsVoid())
 	{
-		return mpcUnit->mcDiagnostics.Error(pcThrow, "A throw's operand can't be void");
+		return mpcDiagnostics->Error(pcThrow, "A throw's operand can't be void");
 	}
 	if (psType->IsClass())
 	{
@@ -131,7 +143,7 @@ bool CCPPExceptions::CheckThrown(CCPPSyntaxThrowExpression* pcThrow)
 		}
 		if (psType->pcClass->IsAbstract())
 		{
-			return mpcUnit->mcDiagnostics.Error(pcThrow, "An object of an abstract class can't be thrown");
+			return mpcDiagnostics->Error(pcThrow, "An object of an abstract class can't be thrown");
 		}
 	}
 	return true;
@@ -171,7 +183,7 @@ bool CCPPExceptions::CollectTryJumps(CCPPSyntax* pcNode, CCPPSyntax* pcBody, CAr
 		}
 		if (pcSwitch && (pcSwitch->GetKind() == CPPS_SwitchStatement) && TryRegionOf(pcNode, pcSwitch))
 		{
-			bResult = mpcUnit->mcDiagnostics.Error(pcNode, "A switch can't jump into a try block or a handler");
+			bResult = mpcDiagnostics->Error(pcNode, "A switch can't jump into a try block or a handler");
 		}
 	}
 	for (i = 0; i < pcNode->NumChildren(); i++)
@@ -202,7 +214,7 @@ bool CCPPExceptions::CheckTryJumps(CCPPSyntax* pcBody)
 	size			j;
 	bool			bResult;
 
-	if (!mpcUnit->mpcOptions->mbExceptions || !pcBody)
+	if (!mpcUnit->GetOptions()->mbExceptions || !pcBody)
 	{
 		return true;
 	}
@@ -212,11 +224,11 @@ bool CCPPExceptions::CheckTryJumps(CCPPSyntax* pcBody)
 	for (i = 0; i < apcGotos.NumElements(); i++)
 	{
 		pcGoto = apcGotos.GetPtr(i);
-		pcGotoName = mpcUnit->mpcTokeniser->Get(((CCPPSyntaxGotoStatement*)pcGoto)->miLabel);
+		pcGotoName = mpcTokeniser->Get(((CCPPSyntaxGotoStatement*)pcGoto)->miLabel);
 		for (j = 0; j < apcLabels.NumElements(); j++)
 		{
 			pcLabel = apcLabels.GetPtr(j);
-			pcLabelName = mpcUnit->mpcTokeniser->Get(((CCPPSyntaxLabelStatement*)pcLabel)->miName);
+			pcLabelName = mpcTokeniser->Get(((CCPPSyntaxLabelStatement*)pcLabel)->miName);
 			if (!pcGotoName || !pcLabelName || !pcGotoName->IsIdentifier() || !pcLabelName->IsIdentifier() ||
 				(((CCTIdentifier*)pcGotoName)->miIdentifier != ((CCTIdentifier*)pcLabelName)->miIdentifier))
 			{
@@ -228,7 +240,7 @@ bool CCPPExceptions::CheckTryJumps(CCPPSyntax* pcBody)
 			}
 			if (pcRegion && !pcParent)
 			{
-				bResult = mpcUnit->mcDiagnostics.Error(pcGoto, "A goto can't jump into a try block or a handler");
+				bResult = mpcDiagnostics->Error(pcGoto, "A goto can't jump into a try block or a handler");
 			}
 		}
 	}
@@ -270,7 +282,7 @@ void CCPPExceptions::WrittenExceptions(CCPPSyntaxExceptionSpecification* pcSpeci
 	pcDest->SetAnything();
 	if (pcSpecification->mbNoexcept)
 	{
-		if (!pcSpecification->mpcCondition || (mpcUnit->mcFolder.Constant(pcSpecification->mpcCondition, &lliValue) && (lliValue != 0)))
+		if (!pcSpecification->mpcCondition || (mpcFolder->Constant(pcSpecification->mpcCondition, &lliValue) && (lliValue != 0)))
 		{
 			pcDest->SetNothing();
 		}
@@ -284,7 +296,7 @@ void CCPPExceptions::WrittenExceptions(CCPPSyntaxExceptionSpecification* pcSpeci
 	pcDest->mbDynamic = true;
 	for (i = 0; i < pcSpecification->macpTypes.NumElements(); i++)
 	{
-		psType = mpcUnit->mcDeclarators.GetTypeIdType((CCPPSyntaxTypeId*)pcSpecification->macpTypes.GetPtr(i));
+		psType = mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcSpecification->macpTypes.GetPtr(i));
 		if (psType)
 		{
 			pcDest->AddType(mpcUnit->GetFunctionDeclarer()->ParameterType(psType)->Unqualified());
@@ -383,9 +395,9 @@ bool CCPPExceptions::CheckRedeclaredExceptions(CCPPFunction* pcFunction, CCPPSyn
 	if (!bCompatible)
 	{
 		//Declarations are made quietly (one that fails is only an error if it is used); this one is wrong where it is.
-		mpcUnit->mcDiagnostics.BeginLoud();
-		mpcUnit->mcDiagnostics.Error(pcDeclarator, "The function is declared again with a different exception specification");
-		mpcUnit->mcDiagnostics.EndLoud();
+		mpcDiagnostics->BeginLoud();
+		mpcDiagnostics->Error(pcDeclarator, "The function is declared again with a different exception specification");
+		mpcDiagnostics->EndLoud();
 	}
 	return bCompatible;
 }
@@ -716,14 +728,14 @@ bool CCPPExceptions::CheckPointerExceptions(CCPPSyntaxInitDeclarator* pcInit)
 
 	cPointer.Init();
 	WrittenExceptions(pcSpecification, &cPointer);
-	mpcUnit->mcDiagnostics.BeginSilent();
-	psType = mpcUnit->mcDeclarators.GetType(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
+	mpcDiagnostics->BeginSilent();
+	psType = mpcDeclarators->GetType(pcDeclaration->mpcSpecifiers, pcInit->mpcDeclarator, pcInit, pcInit->mpcInitializer);
 	bAllowed = !psType || ValueAllowsOnly(pcValue, psType, &cPointer);
-	mpcUnit->mcDiagnostics.EndSilent();
+	mpcDiagnostics->EndSilent();
 	cPointer.Kill();
 	if (!bAllowed)
 	{
-		return mpcUnit->mcDiagnostics.Error(pcInit, "The pointer is declared to allow fewer exceptions than the function it is given");
+		return mpcDiagnostics->Error(pcInit, "The pointer is declared to allow fewer exceptions than the function it is given");
 	}
 	return true;
 }
@@ -743,17 +755,17 @@ bool CCPPExceptions::CheckAssignedExceptions(CCPPSyntaxBinaryExpression* pcAssig
 
 	cPointer.Init();
 	bAllowed = true;
-	mpcUnit->mcDiagnostics.BeginSilent();
+	mpcDiagnostics->BeginSilent();
 	if (PointerExceptions(pcAssignment->mpcLeft, &cPointer) && !cPointer.IsAnything())
 	{
 		psType = mpcUnit->GetTypeChecker()->TypeOf(pcAssignment->mpcLeft);
 		bAllowed = !psType || ValueAllowsOnly(pcAssignment->mpcRight, psType, &cPointer);
 	}
-	mpcUnit->mcDiagnostics.EndSilent();
+	mpcDiagnostics->EndSilent();
 	cPointer.Kill();
 	if (!bAllowed)
 	{
-		return mpcUnit->mcDiagnostics.Error(pcAssignment, "The pointer is declared to allow fewer exceptions than the function it is given");
+		return mpcDiagnostics->Error(pcAssignment, "The pointer is declared to allow fewer exceptions than the function it is given");
 	}
 	return true;
 }
@@ -776,12 +788,12 @@ bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer,
 
 	if (psPointer->IsReference())
 	{
-		psPointer = mpcUnit->mcTypes.Pointer(psPointer->psBase);
+		psPointer = mpcTypes->Pointer(psPointer->psBase);
 	}
-	pcName = mpcUnit->GetBinder()->FunctionNameFor(pcValue, psPointer);
+	pcName = mpcBinder->FunctionNameFor(pcValue, psPointer);
 	if (pcName)
 	{
-		pcFunction = mpcUnit->mcBinder.FindAddressedFunction(pcName->mpcName, pcName->mpcName->mpcSymbol->mlliName, psPointer->psBase, pcName, &bOverloaded);
+		pcFunction = mpcBinder->FindAddressedFunction(pcName->mpcName, pcName->mpcName->mpcSymbol->mlliName, psPointer->psBase, pcName, &bOverloaded);
 		return !pcFunction || AllowsOnlyWhat(ExceptionsOf(pcFunction), pcPointer);
 	}
 	cValue.Init();
@@ -821,7 +833,7 @@ bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papc
 	}
 	apcNone.Init();
 	bThrows = true;
-	if (mpcUnit->mcBinder.BindConstruction(pcClass, papcArguments ? papcArguments : &apcNone, pcNode, &cBound, false))
+	if (mpcBinder->BindConstruction(pcClass, papcArguments ? papcArguments : &apcNone, pcNode, &cBound, false))
 	{
 		bThrows = (cBound.meHow == CPPBO_Failed) || ((cBound.meHow == CPPBO_Constructor) && (!cBound.mpcConstructor || !IsNoexcept(cBound.mpcConstructor)));
 	}
@@ -869,7 +881,7 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 	}
 	if (psFrom->IsClass())
 	{
-		mpcUnit->mcBinder.BindConversion(pcArgument, psParameter, false, &cConversion);
+		mpcBinder->BindConversion(pcArgument, psParameter, false, &cConversion);
 		return (cConversion.meHow == CPPBV_Function) && (!cConversion.mpcFunction || !IsNoexcept(cConversion.mpcFunction));
 	}
 	return false;
@@ -894,7 +906,7 @@ bool CCPPExceptions::CallMayThrow(CCPPSyntaxCallExpression* pcCall)
 	size				i;
 	bool				bThrows;
 
-	if (!mpcUnit->mcBinder.Bind(pcCall, &cBound, false))
+	if (!mpcBinder->Bind(pcCall, &cBound, false))
 	{
 		return true;
 	}
@@ -955,7 +967,7 @@ bool CCPPExceptions::NewMayThrow(CCPPSyntaxNewExpression* pcNew)
 	bFailed = false;
 	apcArguments.Init();
 	mpcUnit->GetTypeChecker()->NewArguments(pcNew, &apcArguments);
-	pcAllocation = mpcUnit->mcBinder.FindAllocation(pcNew, psType, &apcArguments, &bFailed);
+	pcAllocation = mpcBinder->FindAllocation(pcNew, psType, &apcArguments, &bFailed);
 	apcArguments.Kill();
 	if (bFailed || (pcAllocation ? !IsNoexcept(pcAllocation) : !pcNew->mbPlacement))
 	{
@@ -984,7 +996,7 @@ bool CCPPExceptions::DeleteMayThrow(CCPPSyntaxDeleteExpression* pcDelete)
 	{
 		return false;
 	}
-	pcDeallocation = mpcUnit->mcBinder.FindDeallocation(psType->pcClass, pcDelete->mbArray);
+	pcDeallocation = mpcBinder->FindDeallocation(psType->pcClass, pcDelete->mbArray);
 	return ClassMayThrow(psType->pcClass, CPPSM_Destroy) || (pcDeallocation && !IsNoexcept(pcDeallocation));
 }
 
@@ -1013,7 +1025,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	bool							bThrows;
 
 	bThrows = false;
-	mpcUnit->mcDiagnostics.BeginSilent();
+	mpcDiagnostics->BeginSilent();
 	switch (pcExpression->GetKind())
 	{
 	case CPPS_ThrowExpression:
@@ -1023,18 +1035,18 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	case CPPS_TypeTraitExpression:
 	case CPPS_NoexceptExpression:
 	case CPPS_LambdaExpression:
-		mpcUnit->mcDiagnostics.EndSilent();
+		mpcDiagnostics->EndSilent();
 		return false;
 	case CPPS_CallExpression:
 		bThrows = CallMayThrow((CCPPSyntaxCallExpression*)pcExpression);
 		break;
 	case CPPS_UnaryExpression:
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		bThrows = mpcUnit->GetBinder()->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcUnit->mcBinder.BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false) && cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+		bThrows = mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcBinder->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false) && cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
 		break;
 	case CPPS_BinaryExpression:
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		bThrows = (mpcUnit->GetBinder()->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcUnit->GetBinder()->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) && mpcUnit->mcBinder.BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false) && cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+		bThrows = (mpcBinder->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcBinder->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) && mpcBinder->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false) && cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
 		break;
 	case CPPS_NewExpression:
 		bThrows = NewMayThrow((CCPPSyntaxNewExpression*)pcExpression);
@@ -1045,13 +1057,13 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	case CPPS_ConstructExpression:
 		//T(arguments) and T{arguments}: a temporary of a class.
 		pcConstruct = (CCPPSyntaxConstructExpression*)pcExpression;
-		psType = mpcUnit->mcDeclarators.GetTypeIdType(pcConstruct->mpcType);
+		psType = mpcDeclarators->GetTypeIdType(pcConstruct->mpcType);
 		bThrows = psType && psType->IsClass() && ConstructionMayThrow(psType->pcClass, pcConstruct->mpcInitializer ? mpcUnit->GetInstantiator()->ListElements(pcConstruct->mpcInitializer) : NULL, pcConstruct, true);
 		break;
 	case CPPS_NamedCastExpression:
 		//dynamic_cast<T&> throws std::bad_cast when the object isn't a T.  [expr.dynamic.cast] 9
 		pcCast = (CCPPSyntaxNamedCastExpression*)pcExpression;
-		psType = (pcCast->meCast == CT_dynamic_cast) ? mpcUnit->mcDeclarators.GetTypeIdType(pcCast->mpcType) : NULL;
+		psType = (pcCast->meCast == CT_dynamic_cast) ? mpcDeclarators->GetTypeIdType(pcCast->mpcType) : NULL;
 		bThrows = psType && psType->IsReference();
 		break;
 	case CPPS_TypeidExpression:
@@ -1064,7 +1076,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	default:
 		break;
 	}
-	mpcUnit->mcDiagnostics.EndSilent();
+	mpcDiagnostics->EndSilent();
 	if (bThrows)
 	{
 		return true;
@@ -1113,7 +1125,7 @@ SCPP65Type* CCPPExceptions::HandlerType(CCPPSyntaxCatchHandler* pcHandler)
 	{
 		return NULL;
 	}
-	return mpcUnit->GetDeclarators()->GetType(pcHandler->mpcParameter->mpcSpecifiers, pcHandler->mpcParameter->mpcDeclarator, pcHandler->mpcParameter, NULL);
+	return mpcDeclarators->GetType(pcHandler->mpcParameter->mpcSpecifiers, pcHandler->mpcParameter->mpcDeclarator, pcHandler->mpcParameter, NULL);
 }
 
 
@@ -1137,7 +1149,7 @@ bool CCPPExceptions::HandlerLocal(CCPPSyntaxCatchHandler* pcHandler)
 		pcTry = (pcHandler->mpcParent && (pcHandler->mpcParent->GetKind() == CPPS_TryStatement)) ? (CCPPSyntaxTryStatement*)pcHandler->mpcParent : NULL;
 		if (pcTry && (pcTry->macpHandlers.NumElements() > 0) && (pcTry->macpHandlers.GetPtr(pcTry->macpHandlers.NumElements() - 1) != pcHandler))
 		{
-			return mpcUnit->GetDiagnostics()->Error(pcHandler, "catch (...) must be the last handler of its try");
+			return mpcDiagnostics->Error(pcHandler, "catch (...) must be the last handler of its try");
 		}
 		return true;
 	}
@@ -1148,12 +1160,12 @@ bool CCPPExceptions::HandlerLocal(CCPPSyntaxCatchHandler* pcHandler)
 	}
 	if (psType->IsReference() && psType->bRvalue)
 	{
-		return mpcUnit->GetDiagnostics()->Error(pcHandler->mpcParameter, "A handler's parameter can't be an rvalue reference");
+		return mpcDiagnostics->Error(pcHandler->mpcParameter, "A handler's parameter can't be an rvalue reference");
 	}
 	psObject = psType->WithoutReference()->Unqualified();
 	if (psObject->IsArray() || psObject->IsFunction())
 	{
-		return mpcUnit->GetDiagnostics()->Error(pcHandler->mpcParameter, "A handler of an array or a function is not supported by the compiler yet");
+		return mpcDiagnostics->Error(pcHandler->mpcParameter, "A handler of an array or a function is not supported by the compiler yet");
 	}
 	if (psObject->IsClass() && !mpcUnit->GetClasses()->CompleteObjectClass(psObject->pcClass, pcHandler->mpcParameter))
 	{
@@ -1219,7 +1231,7 @@ bool CCPPExceptions::WriteThrownDestroyers(void)
 		CCPPUnitData::AppendRoutineSection(mpcUnit->GetCode(), &szLabel, true);
 		if (!mpcUnit->GetIRFrontEnd()->ThrownDestroyerRoutine(szLabel.Text(), masThrownDestroyers.Get(i)->psType))
 		{
-			mpcUnit->GetDiagnostics()->ErrorAt(-1, "This thrown object's destruction uses C++ the IR front end doesn't support yet");
+			mpcDiagnostics->ErrorAt(-1, "This thrown object's destruction uses C++ the IR front end doesn't support yet");
 		}
 		szLabel.Kill();
 		bWritten = true;

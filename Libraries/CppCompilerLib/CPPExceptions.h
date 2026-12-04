@@ -28,6 +28,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPDiagnostics;
+class CCPPBinder;
+class CCPPDeclarators;
+class CCPPTokeniser;
+class CCPP65Types;
+class CCPPConstantFolder;
 class CCPPClass;
 struct SCPP65Type;
 
@@ -40,6 +46,12 @@ class CCPPExceptions
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPDiagnostics*		mpcDiagnostics;
+	CCPPBinder*				mpcBinder;
+	CCPPDeclarators*		mpcDeclarators;
+	CCPPTokeniser*			mpcTokeniser;
+	CCPP65Types*			mpcTypes;
+	CCPPConstantFolder*		mpcFolder;
 	CArrayCPPUnitRoutines	masThrownDestroyers;	//The functions that destroy thrown objects, still to write (ThrownDestroyer).
 
 public:
