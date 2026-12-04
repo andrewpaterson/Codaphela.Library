@@ -338,7 +338,10 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   about 92 million cycles slower (0.1%), preferring speed or size; TestStandardLib65 is 18,086 cycles faster.
 - **Signed loop counters became unsigned in the libraries** (the user, 2026-10-30) so the W65C816 compares without
   `eor $8000`; that is why ReduceStrength learnt zero extended counters (2026-10-31, TestIROptimiserZeroExtendedCounters
-  in `TestCppCompilerLib/TestIR.cpp`).
+  in `TestCppCompilerLib/TestIR.cpp`).  Measured on its own on 2026-12-04 (OptimiserFollowUpPlan stage 7, the
+  fix against a build without it, the W65C816): TestBaseLib65 60,152,491 cycles faster (0.25%) and 20,063 bytes
+  bigger, TestStandardLib65 101,294,036 faster (0.45%) and 6,898 bigger, TestSupportLib65 137,909,430 slower
+  (0.12%) and 8,765 bigger.
 - **CNumber's digit indices are [`int16`]** (the user, 2026-10-30), and the compiler, not the source, was fixed for
   what followed: ExtendedCounter, BiasSignedIndices, MergeAddressPhis (the user: "do the compiler fix, not source").
   TestNumber on the W65C816 100.5G to 52.35G cycles over that day's work.
@@ -356,6 +359,20 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   UpperBound ask on demand, some definitions back, narrowing operands by the branches to the block.  A
   cross-check build ran the old and the new rules side by side over TestCppCompilerLib and the three *65 suites'
   units and found no difference.
+- **Profile-guided inlining after by-value struct callees could be inlined** (OptimiserFollowUpPlan stage 7,
+  2026-12-04): TestFatBench on the W65C816 264,421,995 cycles without a profile and 264,121,776 with one (-0.11%;
+  -1.15% on 2026-10-30, when the program was 490.0M); TestNumber 11,043,630,960 and 10,667,877,997 (-3.4%).
+- **The CNumber ideas are gone** (stage 8, 2026-12-04): CNumber became packed BCD, added a word at a time by
+  [`BCDAdd`] and [`BCDSubtract`] (the W65C816's are the runtime's, in decimal mode), so PrivateSubtract has no loop
+  of its own, and it divides no byte: neither TestNumber's nor TestFatBench's build from a profile has a byte
+  divide table.  (The table already holds q and r in one word, read once for each divide or remainder.)
+- **Profile ideas not built** (the user, 2026-12-04, OptimiserFollowUpPlan stage 9): pointer aliasing by guarded
+  versioning from a profile (every pointer parameter taken as restrict saved at most about 0.2% of the W65C816
+  suites' cycles, 2026-10-31, an upper bound); per-call costs, caller to callee edges, argument values and branch
+  outcomes from a profile for inlining and layout (the speed search closed on 2026-12-04 found inline limits
+  doubled bought 0.94% for 5% more bytes, and no code generator change more than about 1%); and profile-guided
+  passes on the 65C64 ([`CCPPTarget::UsesProfile`] is the W65C816's only), which isn't a real processor.
+  Interrupts aren't modelled in the profile, and real hardware can't be profiled.
 - **`x / 255` as `(x + (x >> 8) + 1) >> 8`** (OptimiserFollowUpPlan stage 4, 2026-12-04), for an x of at most
   65279 (above that the sum needs a seventeenth bit, and at 65535 the result is wrong), and only for 255: no other
   divisor was found worth it.  The W65C816 only, through its costs; the 65C64's code is the same.  It took back
@@ -372,12 +389,3 @@ built.
 
 - **Carrying nowrites to other modules** (stage 3): sound, and one line (`IRSA_Carried`), but it changes the code;
   not asked for.
-- **The W65C816 cycles after the zero extended counter fix** (2026-10-31) were not re-measured.
-- **Pointer aliasing versioning from a profile**, and per-call costs, caller to callee edges, argument values and
-  branch outcomes from a profile for inlining and layout: discussed, not built.  Interrupts aren't modelled in the
-  profile, and real hardware can't be profiled.
-- **CNumber ideas**: q and r of one byte from one table load; PrivateSubtract's loop keeps both indices and both
-  pointers.
-- **Callees with by-value struct parameters were a blocker for profile-guided inlining** (2026-10-30); they are
-  inlined now (through a slot), but whether that recovered the FatBench gain wasn't measured.
-- **The 65C64 runs no profile-guided pass**: [`CCPPTarget::UsesProfile`] is the W65C816's only.

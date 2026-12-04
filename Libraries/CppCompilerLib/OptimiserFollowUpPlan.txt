@@ -343,3 +343,46 @@ Stage 4 (2026-12-04): x / 255 as (x + (x >> 8) + 1) >> 8.  Changes the code; Tes
 	TestSupportLib65 on the W65C816: 114,711,121,366 to 114,703,330,635 cycles (-7,790,731) and 78,491,025 to
 	78,490,548 bytes (-477).  The other five totals are the baseline's.
 
+Stage 5 (2026-12-04): built and measured, not committed: it breaks the rules on one suite.
+
+	IRSA_Carried takes IRSA_NoWrites too.  The check before it: MarkNoWrites runs in InlineUnit, before the unit's
+	turn exports (FinishUnit), and nothing takes a mark back after.  The check found a hole: Export copied what was
+	known of every symbol of the unit's module that the imports module names, the unit's own static functions too,
+	and CopySymbolAttributes adds (a mark stays).  A static function's symbol is its plain name, so a static
+	_Helper of one unit that writes nothing would have marked another unit's external _Helper.  Export now leaves
+	out the unit's local symbols (CIRImports::IsLocalSymbol by index).  The same hole was there for nothrow.
+	Tests: TestIRSymbolAttributes (the four carried); TestIRImportsNoWrites (a load after a call of another
+	unit's forwarder to a nowrites function is removed; another unit's external function of a static's name isn't
+	marked; an inline function one unit marked stays marked after a unit that didn't exports a caller of it).
+	Without the change 6 of its asserts fail, and without the local symbols left out 3.  TestCppCompilerLib
+	passes (278,506).  Every program passes on both processors.
+	Against stage 4 (21 listings differ): TestBaseLib65 65C64 +156 cycles and +142 bytes; TestStandardLib65 65C64
+	-734 and -36; TestSupportLib65 65C64 -69,776 and -474; TestBaseLib65 W65C816 the same; TestStandardLib65
+	W65C816 the same cycles and -198 bytes; TestSupportLib65 W65C816 -55,463 and -4,249.  TestBaseLib65 on the
+	65C64 is worse: a load kept across a call there is a frame slot (stored before the call, read after, the frame
+	4 bytes bigger in XMLParser), which costs more than the reload it saves (FloatPrinter, TestFloat32Plane,
+	XMLParser).  Within one unit nowrites already makes that trade; carrying it makes it in more places.  The
+	rules say no suite gets worse, so the change waits for the user.
+
+Stage 7 (2026-12-04): the two measurements, at stage 4.
+
+	a. The zero extended counter fix on its own: a build of the three suites with bZeroExtends = false (a
+	   private edit, gone), on the W65C816, against stage 4.  The fix makes TestBaseLib65 60,152,491 cycles
+	   faster (24,058,843,594 to 23,998,691,103) and 20,063 bytes bigger, TestStandardLib65 101,294,036 faster
+	   (22,491,092,736 to 22,389,798,700) and 6,898 bigger, and TestSupportLib65 137,909,430 slower
+	   (114,565,421,205 to 114,703,330,635) and 8,765 bigger.  Into ir.md's decision on unsigned loop counters.
+	b. TestFatBench on the W65C816 (TEST_PROJECT65_ONLY, TEST_PROJECT65_CYCLES): 264,421,995 cycles built
+	   without a profile, 264,121,776 built with its own (TEST_PROJECT65_PROFILE, then
+	   TEST_PROJECT65_FRAME_PROFILE): -0.11%.  TestNumber the same way: 11,043,630,960 and 10,667,877,997
+	   (-3.4%).  All pass.  Into ir.md's decisions.
+
+Stage 8 (2026-12-04): the CNumber ideas are gone.  CNumber is packed BCD now: PrivateSubtract calls
+PrivateAddWords, which adds a word at a time with BCDAdd and BCDSubtract (the W65C816's are the runtime's, in decimal
+mode), so the loop that kept both indices and both pointers isn't there.  CNumber divides no byte (its one divide,
+an int32 by 10, isn't one), and the builds of TestNumber and TestFatBench from their profiles (stage 7) have no byte
+divide table.  The table already holds q and r in one word.  Nothing to save, so question 4 isn't asked; ir.md's
+decisions say so.
+
+Stage 9 (2026-12-04): the three profile ideas are ir.md decisions, won't do, with the plan's numbers.  ir.md's Not
+done list has only stage 5's line left.
+
