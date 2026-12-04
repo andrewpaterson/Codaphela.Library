@@ -1860,7 +1860,7 @@ static SIR816XOpcode gasIR816XOpcodes[IRO_NumGeneric] =
 //////////////////////////////////////////////////////////////////////////
 static SIR816XOpcode* IR816XOpcode(uint16 uiOpcode)
 {
-	return &gasIR816XOpcodes[(uiOpcode < IRO_NumGeneric) ? uiOpcode : IRO_None];
+	return &gasIR816XOpcodes[(uiOpcode < IRO_NumGeneric) ? uiOpcode : (uint16)IRO_None];
 }
 
 
