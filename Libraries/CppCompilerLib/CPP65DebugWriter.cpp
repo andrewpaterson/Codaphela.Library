@@ -34,6 +34,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPP65DebugWriter::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcTypes = pcUnit->GetTypes();
+	mpcEnums = pcUnit->GetEnums();
+	mpcTokeniser = pcUnit->GetTokeniser();
 	masTypes.Init();
 	mcIndices.Init();
 	mcKeys.Init();
@@ -59,6 +62,10 @@ void CCPP65DebugWriter::Kill(void)
 	mcKeys.Kill();
 	mcIndices.Kill();
 	masTypes.Kill();
+	mpcTokeniser = NULL;
+	mpcEnums = NULL;
+	mpcTypes = NULL;
+	mpcUnit = NULL;
 }
 
 
@@ -144,7 +151,7 @@ void CCPP65DebugWriter::Describe(int32 iIndex, SCPP65Type* psType, CChars* pszKe
 		if (psType->pcEnum)
 		{
 			szKind = "enum";
-			iTarget = TypeIndex(mpcUnit->GetTypes()->IntegerOfKind(psType->eInteger));
+			iTarget = TypeIndex(mpcTypes->IntegerOfKind(psType->eInteger));
 			DescribeEnum(psType->pcEnum, &szMembers);
 			break;
 		}
@@ -278,7 +285,7 @@ void CCPP65DebugWriter::DescribeEnum(CCPPSymbol* pcEnum, CChars* pszMembers)
 	cWriter.Init(mpcUnit, CPPTW_Shown);
 	for (bMore = pcEnum->mpcMembers->mcSymbols.StartIteration(&sIter, NULL, NULL, (void**)&ppcMember, NULL); bMore; bMore = pcEnum->mpcMembers->mcSymbols.Iterate(&sIter, NULL, NULL, (void**)&ppcMember, NULL))
 	{
-		if (!ppcMember || !*ppcMember || ((*ppcMember)->meKind != CPPSK_Enumerator) || !mpcUnit->GetEnums()->EnumeratorValue(*ppcMember, &lliValue))
+		if (!ppcMember || !*ppcMember || ((*ppcMember)->meKind != CPPSK_Enumerator) || !mpcEnums->EnumeratorValue(*ppcMember, &lliValue))
 		{
 			continue;
 		}
@@ -340,7 +347,7 @@ void CCPP65DebugWriter::AppendPlace(int iToken, CChars* pszDest)
 {
 	SPreprocessedToken*	psSource;
 
-	psSource = mpcUnit->GetTokeniser()->GetSource(mpcUnit->GetTokeniser()->Get(iToken));
+	psSource = mpcTokeniser->GetSource(mpcTokeniser->Get(iToken));
 	if (psSource && psSource->pcFile)
 	{
 		pszDest->Append('@')->Append(psSource->pcFile->ShortName())->Append('(')->Append(psSource->iLine + 1)->Append(')');

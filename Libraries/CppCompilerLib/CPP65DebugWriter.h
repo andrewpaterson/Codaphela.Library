@@ -28,6 +28,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPP65Types;
+class CCPPEnums;
+class CCPPTokeniser;
 class CCPPClass;
 class CCPPSymbol;
 class CCPPVariable;
@@ -61,7 +64,10 @@ class CIRWrittenFunction;
 class CCPP65DebugWriter
 {
 protected:
-	CCPPUnit*					mpcUnit;
+	CCPPUnit*					mpcUnit;		//Only for the type writer it makes (CCPPTypeWriter::Init).
+	CCPP65Types*				mpcTypes;
+	CCPPEnums*					mpcEnums;
+	CCPPTokeniser*				mpcTokeniser;
 	CArrayCPP65DebugTypes		masTypes;
 	CHashMapLongTemplate<int32>	mcIndices;		//Each type's index, by its SCPP65Type...
 	CHashMapString<int32>		mcKeys;			//...and by its key: two of the compiler's types can be one (an enum's int and int).
