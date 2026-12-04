@@ -53,10 +53,10 @@ of an opcode: pure, commutative, may trap, signed or unsigned, its unsigned twin
 asks the table ([`IRDivisionPartner`], [`IRUnsignedOpcode`] ...) rather than listing opcodes itself.
 
 The first design had two levels in the same structures, the second being machine IR after instruction selection
-(target opcodes from [`IRO_NumGeneric`], [`CIRModule::SetTargetOpcodes`]), then legalisation and linear scan
-allocation.  That was not how the back ends were built: each lowers the IR straight to assembly text and works on
-the text ([`CIR65Code`], [`CIRW65C816Code`]).  Target opcodes are still in the table and tested, and nothing
-else uses them.
+(target opcodes numbered after the generic ones), then legalisation and linear scan allocation.  That was not how
+the back ends were built: each lowers the IR straight to assembly text and works on the text ([`CIR65Code`],
+[`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04 (the user's choice,
+`OptimiserFollowUpPlan.txt` stage 3): [`IRO_NumGeneric`] is now one past the table.
 
 ## The IR front end
 
@@ -372,4 +372,3 @@ Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-1
 - **Callees with by-value struct parameters were a blocker for profile-guided inlining** (2026-10-30); they are
   inlined now (through a slot), but whether that recovered the FatBench gain wasn't measured.
 - **The 65C64 runs no profile-guided pass**: [`CCPPTarget::UsesProfile`] is the W65C816's only.
-- **Target opcodes** (the IR's machine level) are unused outside the tests.

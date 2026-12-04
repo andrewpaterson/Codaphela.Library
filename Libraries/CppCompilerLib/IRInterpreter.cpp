@@ -870,7 +870,7 @@ bool CIRInterpreter::Step(SIRFrame* psFrame, SIRInstruction* psInstruction)
 	pcFunction = psFrame->pcFunction;
 	pasTemporaries = psFrame->pasTemporaries;
 	psOpcode = GetIROpcode(psInstruction->uiOpcode);
-	if (!psOpcode || (psInstruction->uiOpcode >= IRO_NumGeneric))
+	if (!psOpcode)
 	{
 		return Fail("It is not IR that can be run");
 	}

@@ -23,7 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "IRTypes.h"
 
 
-//The generic (mid level) opcodes.  A target's opcodes come after IRO_NumGeneric (CIRModule::SetTargetOpcodes).
+//The opcodes.  IRO_NumGeneric is one past the last.
 enum EIROpcode
 {
 	IRO_None,
@@ -144,7 +144,7 @@ enum EIRShape
 //written, and allowed on every opcode.
 
 
-//What optimising may do with an opcode's instructions.  A target's opcodes have none, so are left alone.
+//What optimising may do with an opcode's instructions.
 #define IROP_Pure			0x01		//No effect and reads no memory: removed when unused, worked out once, moved.
 #define IROP_Commutative	0x02		//a op b is b op a.
 #define IROP_MayTrap		0x04		//Fails on some operands (division by 0): only moved where it would be done anyway.
@@ -204,7 +204,7 @@ extern SIRFlagName	gasIRFlagNames[IRF_NumWordFlags];
 
 
 SIROpcode*	GetIROpcode(uint16 uiOpcode);
-uint16		FindIROpcode(SIROpcode* pasOpcodes, uint16 uiNumOpcodes, uint16 uiFirst, const char* szName);
+uint16		FindIROpcode(const char* szName);
 bool		IsIRIntegerComparison(uint16 uiOpcode);
 bool		IsIRSignedComparison(uint16 uiOpcode);
 bool		IsIRSwappedComparison(uint16 uiOpcode);

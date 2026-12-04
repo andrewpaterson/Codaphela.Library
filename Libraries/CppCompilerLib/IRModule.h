@@ -124,7 +124,7 @@ typedef CArrayTemplate<uint8>			CArrayIRSpaceSizes;
 
 
 //One translation unit: address spaces, the symbols the functions and globals use (defined here or not), the
-//functions and the globals.  A target's opcodes (machine IR) are numbered from IRO_NumGeneric.
+//functions and the globals.
 //Design page: Docs/compiler/design/ir.md
 class CIRModule
 {
@@ -141,8 +141,6 @@ public:
 	CArrayIRGlobals				mapcGlobals;
 	CArrayIRGlobals				mapcKnown;			//Read only data defined elsewhere (the generator's vtables): never written out.
 
-	SIROpcode*					mpasTargetOpcodes;
-	uint16						muiNumTargetOpcodes;
 
 	uint32						muiSource;			//The source token + 1 instructions added to the module's blocks now are for (0: none, as the optimiser's).
 	CCPPCompileStatistics*		mpcStatistics;		//What compiling the unit's functions is counted and timed in (SetStatistics), or NULL.
@@ -199,7 +197,6 @@ public:
 	CIRGlobal*		AddKnownData(const char* szName, uint32 uiAlign = 1);
 	CIRGlobal*		FindConstantData(uint32 uiSymbol);
 
-	void			SetTargetOpcodes(SIROpcode* pasOpcodes, uint16 uiNumOpcodes);
 	SIROpcode*		GetOpcode(uint16 uiOpcode);
 	uint16			FindOpcode(const char* szName);
 };

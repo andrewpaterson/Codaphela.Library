@@ -190,8 +190,6 @@ void CIRModule::Init(void)
 	mapcFunctions.Init();
 	mapcGlobals.Init();
 	mapcKnown.Init();
-	mpasTargetOpcodes = NULL;
-	muiNumTargetOpcodes = 0;
 	muiSource = 0;
 	mpcStatistics = NULL;
 	mbDebugMarkers = true;
@@ -859,33 +857,12 @@ bool CIRModule::IsDefined(uint32 uiSymbol)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The target's opcodes; pasOpcodes[0] is opcode IRO_NumGeneric.  The table
-// is not copied.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIRModule::SetTargetOpcodes(SIROpcode* pasOpcodes, uint16 uiNumOpcodes)
-{
-	mpasTargetOpcodes = pasOpcodes;
-	muiNumTargetOpcodes = uiNumOpcodes;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A generic or target opcode; NULL if there is none.
+// The opcode's entry in the table; NULL if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
 SIROpcode* CIRModule::GetOpcode(uint16 uiOpcode)
 {
-	if (uiOpcode < IRO_NumGeneric)
-	{
-		return GetIROpcode(uiOpcode);
-	}
-	if (uiOpcode - IRO_NumGeneric < muiNumTargetOpcodes)
-	{
-		return &mpasTargetOpcodes[uiOpcode - IRO_NumGeneric];
-	}
-	return NULL;
+	return GetIROpcode(uiOpcode);
 }
 
 
@@ -896,12 +873,5 @@ SIROpcode* CIRModule::GetOpcode(uint16 uiOpcode)
 //////////////////////////////////////////////////////////////////////////
 uint16 CIRModule::FindOpcode(const char* szName)
 {
-	uint16	uiOpcode;
-
-	uiOpcode = FindIROpcode(NULL, 0, 0, szName);
-	if ((uiOpcode == IRO_None) && mpasTargetOpcodes)
-	{
-		uiOpcode = FindIROpcode(mpasTargetOpcodes, muiNumTargetOpcodes, IRO_NumGeneric, szName);
-	}
-	return uiOpcode;
+	return FindIROpcode(szName);
 }

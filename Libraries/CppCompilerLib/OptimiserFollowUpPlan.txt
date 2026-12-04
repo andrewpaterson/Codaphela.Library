@@ -293,3 +293,11 @@ baseline's.  TestCppCompilerLib passes (278,450).
 	milliseconds on the 65C64 and the W65C816, two runs each: 1,761 and 1,913, 1,765 and 1,913 at the baseline;
 	1,747 and 1,901, 1,746 and 1,902 with stages 1 and 2.  Under 1%, the same both runs.
 
+Stage 3 (2026-12-04): the IR's target opcodes are gone.  Same code: the 4,263 listings are the baseline's.
+TestCppCompilerLib passes (278,432: TestIRTargetOpcodes' asserts went).
+
+	CIRModule loses SetTargetOpcodes and its two fields; GetOpcode and FindOpcode ask the one table, and
+	FindIROpcode takes only the name.  IRO_NumGeneric stays, as one past the table (several tables and tests are
+	sized by it).  TestIRModuleOpcodes is what is left of the test: names and numbers, and nothing past the
+	table.  ir.md's paragraph on the first design's machine level says they went.
+

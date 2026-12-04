@@ -455,46 +455,23 @@ void TestIRRoundTripNumbered(void)
 }
 
 
-SIROpcode	gasTestIRTargetOpcodes[2] =
-{
-	{ "cpya", IRSH_Operands, IRTM_Integer, 0, { IROK_Same, IROK_None }, IRRS_Same, 0, 0 },
-	{ "pshb", IRSH_Operands, IRTM_Integer, 0, { IROK_Same, IROK_None }, IRRS_None, IRF_Volatile, 0 },
-};
-
-
 //////////////////////////////////////////////////////////////////////////
 //
-// A target's opcodes parse, verify and print like the generic ones.
+// A module finds the opcodes by name and number, and nothing past the
+// table (the IR has no target opcodes: OptimiserFollowUpPlan.txt stage 3).
 //
 //////////////////////////////////////////////////////////////////////////
-void TestIRTargetOpcodes(void)
+void TestIRModuleOpcodes(void)
 {
 	CIRModule	cModule;
-	CCPPErrors	cErrors;
-	CChars		szPrinted;
-	const char*	szText;
 
-	szText =
-		"function i32 @f(i32 %x)\n"
-		"{\n"
-		"b:\n"
-		"\t%y = cpya i32 %x\n"
-		"\tpshb volatile i32 %y\n"
-		"\t%z = add i32 %y, 1\n"
-		"\tret i32 %z\n"
-		"}\n";
 	cModule.Init();
-	cModule.SetTargetOpcodes(gasTestIRTargetOpcodes, 2);
-	AssertInt(IRO_NumGeneric + 1, cModule.FindOpcode("pshb"));
-	AssertString("cpya", cModule.GetOpcode(IRO_NumGeneric)->szName);
-	AssertNull(cModule.GetOpcode(IRO_NumGeneric + 2));
-	cErrors.Init();
-	szPrinted.Init();
-	AssertTrue(TestIRParseVerifyPrint(szText, &cModule, &cErrors, &szPrinted));
-	AssertString("", cErrors.Text());
-	AssertString(szText, szPrinted.Text());
-	szPrinted.Kill();
-	cErrors.Kill();
+	AssertInt(IRO_Add, cModule.FindOpcode("add"));
+	AssertInt(IRO_None, cModule.FindOpcode("cpya"));
+	AssertString("add", cModule.GetOpcode(IRO_Add)->szName);
+	AssertNull(cModule.GetOpcode(IRO_None));
+	AssertNull(cModule.GetOpcode(IRO_NumGeneric));
+	AssertNull(cModule.GetOpcode(IRO_NumGeneric + 1));
 	cModule.Kill();
 }
 
@@ -1512,7 +1489,7 @@ void TestIRSymbolAttributes(void)
 //
 // The opcode table's classes and twins, which the passes ask where each
 // kept a list of its own: every class is the opcodes written out here and
-// no other, and a target's opcodes (from IRO_NumGeneric) are in none.
+// no other, and IRO_NumGeneric (one past the table) is in none.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIROpcodeClasses(void)
@@ -7113,7 +7090,7 @@ void TestIR(void)
 	TestIRBuild();
 	TestIRParseForwardReferences();
 	TestIRRoundTripNumbered();
-	TestIRTargetOpcodes();
+	TestIRModuleOpcodes();
 	TestIRLarge();
 	TestIRParserErrors();
 	TestIRVerifierErrors();

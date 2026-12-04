@@ -143,7 +143,8 @@ int SIROpcode::NumOperands(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A generic opcode; NULL for a target's (see CIRModule::GetOpcode).
+// The opcode's entry in the table; NULL for IRO_None or one past the
+// table.
 //
 //////////////////////////////////////////////////////////////////////////
 SIROpcode* GetIROpcode(uint16 uiOpcode)
@@ -158,25 +159,18 @@ SIROpcode* GetIROpcode(uint16 uiOpcode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The opcode called szName in pasOpcodes (the generic table when NULL),
-// whose first entry is opcode uiFirst; IRO_None if there is none.
+// The opcode called szName; IRO_None if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
-uint16 FindIROpcode(SIROpcode* pasOpcodes, uint16 uiNumOpcodes, uint16 uiFirst, const char* szName)
+uint16 FindIROpcode(const char* szName)
 {
 	uint16	ui;
 
-	if (pasOpcodes == NULL)
+	for (ui = 0; ui < IRO_NumGeneric; ui++)
 	{
-		pasOpcodes = gasIROpcodes;
-		uiNumOpcodes = IRO_NumGeneric;
-		uiFirst = IRO_None;
-	}
-	for (ui = 0; ui < uiNumOpcodes; ui++)
-	{
-		if ((pasOpcodes[ui].szName[0] != '\0') && (StringCompare(pasOpcodes[ui].szName, szName) == 0))
+		if ((gasIROpcodes[ui].szName[0] != '\0') && (StringCompare(gasIROpcodes[ui].szName, szName) == 0))
 		{
-			return uiFirst + ui;
+			return ui;
 		}
 	}
 	return IRO_None;
