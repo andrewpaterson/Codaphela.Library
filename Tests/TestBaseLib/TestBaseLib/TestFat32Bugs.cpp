@@ -403,7 +403,7 @@ void TestFatLongNameLengths(void)
 			aszNames[i][j] = (char)(((j % 3) == 2) ? ('0' + (j % 10)) : ('a' + ((j + i) % 26)));
 		}
 		aszNames[i][aiLengths[i]] = '\0';
-		sprintf(szPath, "\\%s", aszNames[i]);
+		sprintf(szPath, "\\%.255s", aszNames[i]);
 		FatBugCreate(&cVolume, szPath, auiData, (uint32)i);
 	}
 	for (i = 0; i < iFiles; i++)
@@ -411,7 +411,7 @@ void TestFatLongNameLengths(void)
 		AssertTrue(FatBugListed(&cVolume, "\\", aszNames[i], &uiSize, &uiCount));
 		AssertInt((uint32)i, uiSize);
 		AssertInt((uint32)iFiles, uiCount);
-		sprintf(szPath, "\\%s", aszNames[i]);
+		sprintf(szPath, "\\%.255s", aszNames[i]);
 		FatBugCheckFile(&cVolume, szPath, auiData, (uint32)i);
 	}
 	FatBugKill(&cDrive, &cVolume);
