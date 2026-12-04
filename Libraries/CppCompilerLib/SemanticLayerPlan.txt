@@ -11,7 +11,8 @@ left; stage 7 was tried and taken back; its last table is at the end.  Part two 
 2026-11-23) is what it left; its questions (6 to 10) are answered.  It was checked against the code on
 2026-11-24 and planned again: every item still applies, 37 functions no stage took were given homes, and
 questions 11 and 12 were asked and answered as assumed.  Stages 17 to 23 are done (2026-11-24, their
-records at the end; 23e's place question was tried and taken back); 24 is next.  The user on 2026-11-22: "Finish and commit,
+records at the end; 23e's place question was tried and taken back); 24 is next.  24a and 24b are done
+(2026-12-04, their record at the end); 24c is next.  The user on 2026-11-22: "Finish and commit,
 continue with all fixes in the semantic layer as planned.  Commit and clean-up as you go along."
 
 
@@ -508,8 +509,8 @@ What this plan takes from the other areas' findings, and what it leaves
   half of 46 that is who ends a function, with 16; the comparison and assignment lists of 39 and 52, with 26.
   Left: 30 to 35, 37, 38 and 40 to 44 (overloads, conversions, the checker and the front end deciding the same
   cascades), all of 45 to 59 but those, and the wrong programs 89 to 91, which are 30's and 31's.  Finding 44
-  ("the classes that left the unit still ask it nearly everything") is not taken but is watched: rule 3 counts
-  it, and it should fall as the jobs they ask for become classes they can be handed.
+  ("the classes that left the unit still ask it nearly everything") was at first only watched (rule 3 counts it);
+  part two takes it as stage 24 (question 10).
 
 
 Questions for the user
@@ -1698,3 +1699,21 @@ Done in the order a, c, d, e, b: b alone may change code.
 	           float variable from one.  Question 7's bar: no listing of the suites' changed (none of their
 	           programs has such a constant), so no suite is worse in cycles or bytes on either processor.
 	           TestCppCompilerLib: 278,107 run, 0 failed.
+
+
+Stage 24 (begun 2026-12-04): the friends given their pieces, each step proved alone (listings, diagnostics, the suite)
+against the one before, and the first against a baseline taken at the HEAD it was made on (d30122433: other work,
+ConsolidationPlan's stages 10 and 11 among it, has moved the listings since stage 23).  Proved on the 7.4 GB machine:
+the proof's builds at -j4, and the suite at 4 jobs.  Each proof: the 8,737 listings and dumps the same, what is said
+of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 failed.
+
+	5e73e912b  24a.  The shape, settled on the builtins: a class keeps the unit's pieces it works with as members of
+	           its own, taken from the unit's getters in its Init, as CCPP65TypeChecker, CCPPEnums and CCPPNames
+	           already do; it keeps the unit only for what is still the unit's.  A piece the unit takes after Init
+	           (the options, SetOptions; the statistics, SetStatistics) can't be kept, so it is asked of the unit,
+	           through its getter, each time it is wanted.  The builtins keep the tokeniser, the types and the folder,
+	           and ask the unit only for the options (IsInlineMemcpy).  Same code.
+	6c0085cff  24b.  The strings keep the tokeniser, the types, the diagnostics, the context and the mangler (the
+	           nineteenth of the count); its eleven getter uses of the tokeniser and the context are its own
+	           members' too.  They ask the unit what a name is: GetVariable and GetComponentName (IsFunctionName).
+	           Same code.  The unit has ten friends.
