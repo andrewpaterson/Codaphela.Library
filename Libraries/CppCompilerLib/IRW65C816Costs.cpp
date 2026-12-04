@@ -276,3 +276,26 @@ int CIRW65C816DivisionCosts::ReciprocalCost(SIRType sType, SIRConstantDivision* 
 	return iCost;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// x / 255 as (x + (x >> 8) + 1) >> 8, in one word: two shifts by 8 (a
+// swap of the bytes each), two adds, and the word made two again for a 32
+// bit x; a remainder is x less q * 255.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIRW65C816DivisionCosts::AddShiftCost(SIRType sType, SIRConstantDivision* psDivision)
+{
+	int		iCost;
+
+	iCost = 2 * IR816RightShiftCycles(1, 8) + IR816ShiftCycles(1, 0, 2);
+	if (sType.IntegerBits() > 16)
+	{
+		iCost += IR816_ZERO_EXTEND;
+	}
+	if (psDivision->bRemainder)
+	{
+		iCost += IR816MultiplyCycles(1, (uint64)psDivision->lliDivisor) + IR816ShiftCycles(1, 0, 1);
+	}
+	return iCost;
+}

@@ -1,6 +1,7 @@
 #include "CppCompilerLib/IRParser.h"
 #include "CppCompilerLib/IRPrinter.h"
 #include "CppCompilerLib/IRVerifier.h"
+#include "CppCompilerLib/IRInterpreter.h"
 #include "CppCompilerLib/IRThrows.h"
 #include "CppCompilerLib/IROptimiserInternal.h"
 #include "CppCompilerLib/IROptimiser.h"
@@ -5120,10 +5121,242 @@ void TestIROptimiserConstantDivisions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Runs @Test of szText (one function of one or two integer arguments) with
+// every a from 0 to lliMostA and b from 0 to lliMostB, and asserts that it
+// returns what plliExpected says for them.  The interpreter's pointers are
+// of 4 bytes (its arguments are stored).
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertIRForEvery(const char* szText, int64 lliMostA, int64 lliMostB, int64 (*plliExpected)(int64 a, int64 b))
+{
+	CIRModule		cModule;
+	CCPPErrors		cErrors;
+	CIRParser		cParser;
+	CIRVerifier		cVerifier;
+	CIRInterpreter	cInterpreter;
+	CIRFunction*	pcFunction;
+	SIRValue		asArguments[2];
+	SIRValue		sResult;
+	CChars			szModule;
+	int64			a;
+	int64			b;
+	int64			lliWrong;
+	int				iSymbol;
+	size			uiArguments;
+
+	cModule.Init();
+	cErrors.Init();
+	cParser.Init(&cModule, &cErrors);
+	szModule.Init("space default 4\n\n");
+	szModule.Append(szText);
+	AssertTrue(cParser.Parse(szModule.Text()));
+	szModule.Kill();
+	cParser.Kill();
+	cVerifier.Init(&cModule, &cErrors);
+	AssertTrue(cVerifier.Verify());
+	cVerifier.Kill();
+	AssertString("", cErrors.Text());
+	cErrors.Kill();
+	iSymbol = cModule.FindSymbol("Test");
+	pcFunction = (iSymbol >= 0) ? cModule.FindFunction((uint32)iSymbol) : NULL;
+	AssertNotNull(pcFunction);
+	if (pcFunction)
+	{
+		uiArguments = pcFunction->masParameters.NumElements();
+		lliWrong = -1;
+		cInterpreter.Init();
+		cInterpreter.SetLimits(IR_INTERPRETER_STEPS, IR_INTERPRETER_DEPTH);
+		for (a = 0; (lliWrong < 0) && (a <= lliMostA); a++)
+		{
+			for (b = 0; (lliWrong < 0) && (b <= lliMostB); b++)
+			{
+				asArguments[0].Set(IRTruncate(pcFunction->TypeOf(*pcFunction->masParameters.Get(0)), (uint64)a));
+				if (uiArguments > 1)
+				{
+					asArguments[1].Set(IRTruncate(pcFunction->TypeOf(*pcFunction->masParameters.Get(1)), (uint64)b));
+				}
+				if (!cInterpreter.Call(&cModule, pcFunction, asArguments, uiArguments, &sResult) ||
+					(IRTruncate(pcFunction->msReturnType, sResult.ulliBits) != IRTruncate(pcFunction->msReturnType, (uint64)plliExpected(a, b))))
+				{
+					lliWrong = a * 0x10000 + b;
+				}
+			}
+		}
+		cInterpreter.Kill();
+		AssertLong(-1, lliWrong);
+	}
+	cModule.Kill();
+}
+
+
+static int64 TestIRByteProductOver255(int64 a, int64 b)
+{
+	return (a * b + 127) / 255;
+}
+
+
+static int64 TestIRWordRemainder255(int64 a, int64)
+{
+	return a % 255;
+}
+
+
+static int64 TestIRWordQuotientAndRemainder255Masked(int64 a, int64)
+{
+	a &= 65279;
+	return a / 255 + a % 255;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// ConstantDivisions with the W65C816's costs: x / 255 of an x of at most
+// 65279 is (x + (x >> 8) + 1) >> 8 in 16 bits, cheaper than the reciprocal
+// (a 32 bit multiply by 32897) or the divide.  A byte times a byte, and
+// 127, over 255 (a 32 bit x, truncated and extended back, then all of it
+// narrowed); x % 255 of a 16 bit x as x less q * 255 (an i16 x has a
+// signed range, so at most 32767); x / 255 and x % 255 of one x share q.
+// Each is run for every x of its range.  An x that may be 65280 is not
+// one: the sum would need a seventeenth bit.  Without the costs (the
+// 65C64) it is never written.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIROptimiserAddShiftDivisions(void)
+{
+	const char*	szProduct;
+	const char*	szRemainder;
+	const char*	szBoth;
+
+	szProduct =
+		"function i32 @Test(i32 %a, i32 %b)\n"
+		"{\n"
+		"entry:\n"
+		"\t%0 = trunc i32 %a to i16\n"
+		"\t%1 = and i16 %0, 255\n"
+		"\t%2 = trunc i32 %b to i16\n"
+		"\t%3 = and i16 %2, 255\n"
+		"\t%4 = mul i16 %1, %3\n"
+		"\t%5 = add i16 %4, 127\n"
+		"\t%6 = lshr i16 %5, 8\n"
+		"\t%7 = add i16 %5, %6\n"
+		"\t%8 = add i16 %7, 1\n"
+		"\t%9 = lshr i16 %8, 8\n"
+		"\t%d = zext i16 %9 to i32\n"
+		"\tret i32 %d\n"
+		"}\n";
+	AssertIROptimisedOptions(szProduct,
+		"function i32 @Test(i32 %a, i32 %b)\n"
+		"{\n"
+		"entry:\n"
+		"\t%x = and i32 %a, 255\n"
+		"\t%y = and i32 %b, 255\n"
+		"\t%p = mul i32 %x, %y\n"
+		"\t%s = add i32 %p, 127\n"
+		"\t%d = udiv i32 %s, 255\n"
+		"\tret i32 %d\n"
+		"}\n", IR_TEST_INDEXED_ADDRESSES | IR_TEST_CONSTANT_DIVISIONS | IR_TEST_DIVISION_COSTS);
+	AssertIRForEvery(szProduct, 255, 255, TestIRByteProductOver255);
+
+	szRemainder =
+		"function i16 @Test(i16 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%a = and i16 %x, 32767\n"
+		"\t%0 = lshr i16 %a, 8\n"
+		"\t%1 = add i16 %a, %0\n"
+		"\t%2 = add i16 %1, 1\n"
+		"\t%3 = lshr i16 %2, 8\n"
+		"\t%4 = mul i16 %3, 255\n"
+		"\t%5 = sub i16 %a, %4\n"
+		"\tret i16 %5\n"
+		"}\n";
+	AssertIROptimisedOptions(szRemainder,
+		"function i16 @Test(i16 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%a = and i16 %x, 32767\n"
+		"\t%r = urem i16 %a, 255\n"
+		"\tret i16 %r\n"
+		"}\n", IR_TEST_INDEXED_ADDRESSES | IR_TEST_CONSTANT_DIVISIONS | IR_TEST_DIVISION_COSTS);
+	AssertIRForEvery(szRemainder, 32767, 0, TestIRWordRemainder255);
+
+	szBoth =
+		"function i32 @Test(i32 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%0 = trunc i32 %x to i16\n"
+		"\t%1 = and i16 %0, -257\n"
+		"\t%2 = lshr i16 %1, 8\n"
+		"\t%3 = add i16 %1, %2\n"
+		"\t%4 = add i16 %3, 1\n"
+		"\t%5 = lshr i16 %4, 8\n"
+		"\t%q = zext i16 %5 to i32\n"
+		"\t%6 = mul i16 %5, 255\n"
+		"\t%7 = sub i16 %1, %6\n"
+		"\t%r = zext i16 %7 to i32\n"
+		"\t%s = add i32 %q, %r\n"
+		"\tret i32 %s\n"
+		"}\n";
+	AssertIROptimisedOptions(szBoth,
+		"function i32 @Test(i32 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%a = and i32 %x, 65279\n"
+		"\t%q = udiv i32 %a, 255\n"
+		"\t%r = urem i32 %a, 255\n"
+		"\t%s = add i32 %q, %r\n"
+		"\tret i32 %s\n"
+		"}\n", IR_TEST_INDEXED_ADDRESSES | IR_TEST_CONSTANT_DIVISIONS | IR_TEST_DIVISION_COSTS);
+	AssertIRForEvery(szBoth, 65535, 0, TestIRWordQuotientAndRemainder255Masked);
+
+	//65280 may be x: the 16 bit sum would wrap, so it stays the reciprocal.
+	AssertIROptimisedOptions(
+		"function i32 @Test(i32 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%a = and i32 %x, 65280\n"
+		"\t%0 = mul i32 %a, 32897\n"
+		"\t%1 = lshr i32 %0, 23\n"
+		"\tret i32 %1\n"
+		"}\n",
+		"function i32 @Test(i32 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%a = and i32 %x, 65280\n"
+		"\t%q = udiv i32 %a, 255\n"
+		"\tret i32 %q\n"
+		"}\n", IR_TEST_INDEXED_ADDRESSES | IR_TEST_CONSTANT_DIVISIONS | IR_TEST_DIVISION_COSTS);
+
+	//Without the costs: the reciprocal.
+	AssertIROptimisedOptions(
+		"function i16 @Test(i16 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%a = and i16 %x, 32767\n"
+		"\t%0 = zext i16 %a to i32\n"
+		"\t%1 = mul i32 %0, 32897\n"
+		"\t%2 = lshr i32 %1, 23\n"
+		"\t%3 = trunc i32 %2 to i16\n"
+		"\tret i16 %3\n"
+		"}\n",
+		"function i16 @Test(i16 %x)\n"
+		"{\n"
+		"entry:\n"
+		"\t%a = and i16 %x, 32767\n"
+		"\t%q = udiv i16 %a, 255\n"
+		"\tret i16 %q\n"
+		"}\n", IR_TEST_INDEXED_ADDRESSES | IR_TEST_CONSTANT_DIVISIONS);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // ConstantDivisions with the W65C816's costs (SetDivisionCosts): a
 // reciprocal is written only where its multiply and shifts cost fewer
 // cycles than the divide's routine.  A byte times a byte, and 127, over 255
-// is a multiply by 32897 (three digits: shifts and adds) and a shift.  x %
+// would be a multiply by 32897 (three digits: shifts and adds) and a shift,
+// but is cheaper still as an add and a shift (narrowed to 16 bits after:
+// TestIROptimiserAddShiftDivisions).  x %
 // 30000 of an x under 131072 has a reciprocal, written without the costs,
 // that needs two 32 bit multiplies by many digits (calls themselves): it
 // stays the divide.  x / 10 of an x under 1024 alone is a multiply; with x
@@ -5142,13 +5375,18 @@ void TestIROptimiserDivisionCosts(void)
 		"function i32 @_D__Fii(i32 %a, i32 %b)\n"
 		"{\n"
 		"entry:\n"
-		"\t%x = and i32 %a, 255\n"
-		"\t%y = and i32 %b, 255\n"
-		"\t%p = mul i32 %x, %y\n"
-		"\t%s = add i32 %p, 127\n"
-		"\t%0 = mul i32 %s, 32897\n"
-		"\t%1 = lshr i32 %0, 23\n"
-		"\tret i32 %1\n"
+		"\t%0 = trunc i32 %a to i16\n"
+		"\t%1 = and i16 %0, 255\n"
+		"\t%2 = trunc i32 %b to i16\n"
+		"\t%3 = and i16 %2, 255\n"
+		"\t%4 = mul i16 %1, %3\n"
+		"\t%5 = add i16 %4, 127\n"
+		"\t%6 = lshr i16 %5, 8\n"
+		"\t%7 = add i16 %5, %6\n"
+		"\t%8 = add i16 %7, 1\n"
+		"\t%9 = lshr i16 %8, 8\n"
+		"\t%d = zext i16 %9 to i32\n"
+		"\tret i32 %d\n"
 		"}\n",
 		"function i32 @_D__Fii(i32 %a, i32 %b)\n"
 		"{\n"
@@ -7135,6 +7373,7 @@ void TestIR(void)
 	TestIROptimiserMergeAddressPhis();
 	TestIROptimiserConstantDivisions();
 	TestIROptimiserDivisionCosts();
+	TestIROptimiserAddShiftDivisions();
 	TestIROptimiserFoldNullTests();
 	TestIROptimiserKnownBranches();
 	TestIROptimiserGuardedMultiples();

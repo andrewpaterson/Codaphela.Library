@@ -30,6 +30,7 @@ enum EIRConstantDivision
 	IRCD_Table,			//A hot one of a byte's range: made an i8 one for the target's table.
 	IRCD_Reciprocal,	//A multiply and a shift (sReciprocal).
 	IRCD_Split,			//A wide divisor 2^k * m: divided by 2^k, then by m.
+	IRCD_AddShift,		//x / 255 as (x + (x >> 8) + 1) >> 8 in 16 bits (IsAddShiftDivision).
 	IRCD_None
 };
 
@@ -79,7 +80,8 @@ public:
 protected:
 	bool			SplitDivisor(SIRType sType, int64 lliDivisor, int64 lliMin, int64 lliMax);
 	bool			FindReciprocal(int64 lliMin, int64 lliMax, int64 lliDivisor, int iBits, bool bSigned, SIRReciprocal* psReciprocal);
-	bool			IsReciprocalCheaper(CIRBlock* pcBlock, SIRInstruction* psInstruction, SIRConstantDivision* psDivision, SIRValueRange* psRange, SIRReciprocal* psReciprocal);
+	uint8			CheapestDivision(CIRBlock* pcBlock, SIRInstruction* psInstruction, SIRConstantDivision* psDivision, SIRValueRange* psRange, SIRReciprocal* psReciprocal, bool bAddShift);
+	bool			IsAddShiftDivision(int64 lliMin, int64 lliMax, int64 lliDivisor, int iBits);
 	bool			LeavesRemainder(SIRInstruction* psRemainder);
 	bool			HasDivision(CIRBlock* pcBlock, uint16 uiOpcode, SIRReference sValue, SIRReference sDivisor);
 	bool			IsByteTableDivision(int64 lliMin, int64 lliMax, int64 lliDivisor);
@@ -89,6 +91,7 @@ protected:
 	void			RewriteSplitDivision(SIRDivisionAt* psAt);
 	void			RewriteTableDivision(SIRDivisionAt* psAt);
 	void			RewriteReciprocalDivision(SIRDivisionAt* psAt);
+	void			RewriteAddShiftDivision(SIRDivisionAt* psAt);
 };
 
 

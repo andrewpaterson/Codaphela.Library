@@ -319,3 +319,27 @@ listings are the baseline's.  TestCppCompilerLib passes (278,432).
 	functions and the check were then deleted.
 	ir.md: the Not done line becomes a decision ("One table of rules, two drivers"), and stage 2's line on the
 	counter passes walking every block, which stage 2 should have taken out, goes too, as a decision.
+
+The new baseline (2026-12-04), before the stages that change the code: master had moved (the front end's semantic
+pass, four commits, and stages 1 to 6).  CommonLibraries 8bb319d28 and HCP65 84258da, built as stage 0's.
+TestCppCompilerLib: 278,462 run, 0 failed.  The 4,263 listings, and every suite's cycles and bytes on both
+processors, are stage 0's to the cycle and the byte (the front end's changes don't change the code).
+
+Stage 4 (2026-12-04): x / 255 as (x + (x >> 8) + 1) >> 8.  Changes the code; TestCppCompilerLib passes (278,484).
+
+	CIRDivisionPasses::IsAddShiftDivision checks every x of the range in 16 bits (as the reciprocals are), for 255
+	and a 16 or 32 bit divide whose x is never negative.  CheapestDivision (IsReciprocalCheaper was) prices the
+	divide, the reciprocal and the add and shift, x / 255 and x % 255 of one x together as before, and takes the
+	cheapest; a target with no costs (the 65C64) gets the reciprocal as before, never the new form.
+	CIRDivisionCosts::AddShiftCost is the W65C816's two shifts by 8, two adds, a zero extend for a 32 bit x, and
+	the multiply back and subtract for a remainder.  RewriteAddShiftDivision works in 16 bits (a 32 bit x is
+	truncated and the result extended), x % 255 as x - q * 255.  An i16 x is at most 32767 here (its range is
+	signed); a 32 bit x reaches 65279, as (a * b + 127) / 255 of two bytes does.
+	Tests: TestIROptimiserAddShiftDivisions (the byte product, a remainder, a quotient and remainder sharing q,
+	each run in the interpreter for every x of its range; an x that may be 65280 stays the reciprocal; no costs,
+	the reciprocal).  TestIROptimiserDivisionCosts' byte product case is now the add and shift.
+	Listings against the new baseline: 4 differ, all TestSupportLib65 on the W65C816 (ColourARGB32, Font,
+	FontColours, TestImageDraw); the 65C64's are the same.  Every program passes on both processors.
+	TestSupportLib65 on the W65C816: 114,711,121,366 to 114,703,330,635 cycles (-7,790,731) and 78,491,025 to
+	78,490,548 bytes (-477).  The other five totals are the baseline's.
+

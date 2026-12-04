@@ -40,6 +40,7 @@ class CIRW65C816DivisionCosts : public CIRDivisionCosts
 public:
 	int		DivideCost(SIRType sType, SIRConstantDivision* psDivision, int64 lliMin, int64 lliMax) override;
 	int		ReciprocalCost(SIRType sType, SIRConstantDivision* psDivision, int64 lliMin, int64 lliMax, SIRReciprocal* psReciprocal) override;
+	int		AddShiftCost(SIRType sType, SIRConstantDivision* psDivision) override;
 
 protected:
 	static int	ValueWords(int64 lliMin, int64 lliMax, uint64 ulliScale, int iMostWords);

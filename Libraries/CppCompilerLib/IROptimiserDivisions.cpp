@@ -308,27 +308,63 @@ bool CIRDivisionPasses::FindReciprocal(int64 lliMin, int64 lliMax, int64 lliDivi
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the reciprocal found for psInstruction (x / c or x % c in
-// pcBlock, x in psRange) costs the target less than its divide does (the
-// target's CIRDivisionCosts).  x / c and x % c of one x in the block are
-// priced together, so that both get the one answer: as a reciprocal they
-// cost what the remainder does (x less the quotient times c: the quotient
-// is in it), and as a divide they are one (the routine leaves the
-// remainder, LeavesRemainder, for ShareDivisions) or two.  True for a
-// target that hasn't said what they cost.
+// Whether x / 255 and x % 255 for x from lliMin to lliMax are (x + (x >>
+// 8) + 1) >> 8 worked out in 16 bits (wrapping as the IR does), and x less
+// that times 255: x is never negative and the sum fits 16 bits, which it
+// does for an x of at most 65279.  Every x is checked, as reciprocals are.
+// Only 255: no other divisor has been found worth it.  For a 16 or 32 bit
+// divide.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIRDivisionPasses::IsReciprocalCheaper(CIRBlock* pcBlock, SIRInstruction* psInstruction, SIRConstantDivision* psDivision, SIRValueRange* psRange, SIRReciprocal* psReciprocal)
+bool CIRDivisionPasses::IsAddShiftDivision(int64 lliMin, int64 lliMax, int64 lliDivisor, int iBits)
+{
+	int64	x;
+	uint16	uiSum;
+
+	if ((lliDivisor != 255) || (iBits < 16) || (lliMin < 0) || (lliMax > 0xFFFF))
+	{
+		return false;
+	}
+	for (x = lliMin; x <= lliMax; x++)
+	{
+		uiSum = (uint16)(x + (x >> 8) + 1);
+		if ((int64)(uiSum >> 8) != x / 255)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cheapest way to the target (its CIRDivisionCosts) of psInstruction
+// (x / c or x % c in pcBlock, x in psRange): its divide (IRCD_None), the
+// reciprocal found (psReciprocal, NULL for none) or the add and shift
+// (bAddShift: IsAddShiftDivision).  x / c and x % c of one x in the block
+// are priced together, so that both get the one answer: as a reciprocal or
+// an add and shift they cost what the remainder does (x less the quotient
+// times c: the quotient is in it), and as a divide they are one (the
+// routine leaves the remainder, LeavesRemainder, for ShareDivisions) or
+// two.  For a target that hasn't said what they cost, the reciprocal if
+// there is one (and never the add and shift).
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CIRDivisionPasses::CheapestDivision(CIRBlock* pcBlock, SIRInstruction* psInstruction, SIRConstantDivision* psDivision, SIRValueRange* psRange, SIRReciprocal* psReciprocal, bool bAddShift)
 {
 	CIRDivisionCosts*	pcCosts;
 	SIRConstantDivision	sPriced;
 	SIRInstruction		sRemainder;
 	int					iDivide;
+	int					iCost;
+	int					iCheapest;
+	uint8				uiKind;
 
 	pcCosts = mpcContext->mpcDivisionCosts;
 	if (!pcCosts)
 	{
-		return true;
+		return psReciprocal ? IRCD_Reciprocal : IRCD_None;
 	}
 	sPriced = *psDivision;
 	iDivide = pcCosts->DivideCost(psInstruction->sType, psDivision, psRange->lliMin, psRange->lliMax);
@@ -342,7 +378,26 @@ bool CIRDivisionPasses::IsReciprocalCheaper(CIRBlock* pcBlock, SIRInstruction* p
 			iDivide *= 2;
 		}
 	}
-	return pcCosts->ReciprocalCost(psInstruction->sType, &sPriced, psRange->lliMin, psRange->lliMax, psReciprocal) < iDivide;
+	uiKind = IRCD_None;
+	iCheapest = iDivide;
+	if (psReciprocal)
+	{
+		iCost = pcCosts->ReciprocalCost(psInstruction->sType, &sPriced, psRange->lliMin, psRange->lliMax, psReciprocal);
+		if (iCost < iCheapest)
+		{
+			uiKind = IRCD_Reciprocal;
+			iCheapest = iCost;
+		}
+	}
+	if (bAddShift)
+	{
+		iCost = pcCosts->AddShiftCost(psInstruction->sType, &sPriced);
+		if (iCost < iCheapest)
+		{
+			uiKind = IRCD_AddShift;
+		}
+	}
+	return uiKind;
 }
 
 
@@ -485,13 +540,15 @@ void SIRDivisionAt::Init(CIRFunction* pcFunction, SIRFoundDivision* psFound)
 // x * m fits it, else in 32 bits (from 16).  For a target whose divides are
 // runtime calls (the multiply and shifts are a few instructions; the
 // multiply by a constant shifts and adds), and only where it says they
-// cost less than the divide (IsReciprocalCheaper: a multiplier of many
+// cost less than the divide (CheapestDivision: a multiplier of many
 // digits in 32 bits is a call itself).  A divide and a remainder of one
 // x get the same q, which common subexpressions make one.  An i8 one the
 // profile finds hot (IsHot) is marked IRF_Hot and left for the target to
 // look up in a table.  x's range is narrowed by the branches to the divide
 // (IR_RANGE_BRANCHES).  A 32 bit divide by a wide c = 2^k * m (m under 65536)
-// that isn't made a multiply is split (SplitDivisor).
+// that isn't made a multiply is split (SplitDivisor).  x / 255 and x % 255
+// of an x of at most 65279 may be an add and a shift instead, where the
+// target's costs say it is the cheapest (IsAddShiftDivision).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIRDivisionPasses::ConstantDivisions(void)
@@ -517,6 +574,10 @@ bool CIRDivisionPasses::ConstantDivisions(void)
 		else if (sAt.uiKind == IRCD_Table)
 		{
 			RewriteTableDivision(&sAt);
+		}
+		else if (sAt.uiKind == IRCD_AddShift)
+		{
+			RewriteAddShiftDivision(&sAt);
 		}
 		else
 		{
@@ -575,8 +636,12 @@ void CIRDivisionPasses::FindConstantDivisions(CArrayTemplate<SIRFoundDivision>* 
 bool CIRDivisionPasses::ChooseConstantDivision(CIRBlock* pcBlock, SIRInstruction* psInstruction, SIRConstantDivision* psDivision, SIRFoundDivision* psFound)
 {
 	SIRValueRange	sRange;
+	SIRReciprocal*	psReciprocal;
 	int64			lliDivisor;
+	int				iBits;
 	bool			bSigned;
+	bool			bRange;
+	bool			bAddShift;
 
 	bSigned = psDivision->bSigned;
 	lliDivisor = psDivision->lliDivisor;
@@ -595,20 +660,26 @@ bool CIRDivisionPasses::ChooseConstantDivision(CIRBlock* pcBlock, SIRInstruction
 		sRange.lliMin = 1;
 		sRange.lliMax = 0;
 	}
-	//The table for a hot one of a byte, else the multiply, else the split.
+	//The table for a hot one of a byte, else the cheapest of the multiply and the add and shift, else the split.
 	psFound->uiKind = IRCD_None;
-	if ((sRange.lliMin <= sRange.lliMax) && IsByteTableDivision(sRange.lliMin, sRange.lliMax, lliDivisor) && IsHot(psInstruction, IR_DIVISION_TABLE_SAVING))
+	bRange = sRange.lliMin <= sRange.lliMax;
+	iBits = psInstruction->sType.IntegerBits();
+	if (bRange && IsByteTableDivision(sRange.lliMin, sRange.lliMax, lliDivisor) && IsHot(psInstruction, IR_DIVISION_TABLE_SAVING))
 	{
 		psFound->uiKind = IRCD_Table;
 	}
-	else if ((sRange.lliMin <= sRange.lliMax) && FindReciprocal(sRange.lliMin, sRange.lliMax, lliDivisor, psInstruction->sType.IntegerBits(), bSigned, &psFound->sReciprocal) &&
-			 IsReciprocalCheaper(pcBlock, psInstruction, psDivision, &sRange, &psFound->sReciprocal))
+	else
 	{
-		psFound->uiKind = IRCD_Reciprocal;
-	}
-	else if (SplitDivisor(psInstruction->sType, lliDivisor, sRange.lliMin, sRange.lliMax))
-	{
-		psFound->uiKind = IRCD_Split;
+		psReciprocal = (bRange && FindReciprocal(sRange.lliMin, sRange.lliMax, lliDivisor, iBits, bSigned, &psFound->sReciprocal)) ? &psFound->sReciprocal : NULL;
+		bAddShift = bRange && IsAddShiftDivision(sRange.lliMin, sRange.lliMax, lliDivisor, iBits);
+		if (psReciprocal || bAddShift)
+		{
+			psFound->uiKind = CheapestDivision(pcBlock, psInstruction, psDivision, &sRange, psReciprocal, bAddShift);
+		}
+		if ((psFound->uiKind == IRCD_None) && SplitDivisor(psInstruction->sType, lliDivisor, sRange.lliMin, sRange.lliMax))
+		{
+			psFound->uiKind = IRCD_Split;
+		}
 	}
 	psFound->sRange = sRange;
 	return psFound->uiKind != IRCD_None;
@@ -757,6 +828,60 @@ void CIRDivisionPasses::RewriteReciprocalDivision(SIRDivisionAt* psAt)
 		psInstruction->uiOpcode = IRO_Sub;
 		psInstruction->asArguments[0] = psAt->sValue;
 		psInstruction->asArguments[1] = sQuotient;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The rewriting of x / 255 as (x + (x >> 8) + 1) >> 8 and x % 255 as x
+// less that times 255, in 16 bits (a 32 bit x truncated, the result
+// extended back): IsAddShiftDivision checked every x of the range.  A
+// divide and a remainder of one x make the same q, which common
+// subexpressions make one.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRDivisionPasses::RewriteAddShiftDivision(SIRDivisionAt* psAt)
+{
+	SIRInstruction*	psInstruction;
+	SIRReference	sWord;
+	SIRReference	sResult;
+	SIRType			sWork;
+	size			uiAt;
+	bool			bWide;
+
+	sWork = IRType(IRTK_I16);
+	bWide = sWork.uiKind != psAt->sType.uiKind;
+	uiAt = psAt->uiInstruction;
+	sWord = psAt->sValue;
+	if (bWide)
+	{
+		sWord = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Trunc, sWork, psAt->sValue, IRNone());
+	}
+	sResult = InsertInstruction(psAt->pcBlock, uiAt++, IRO_LShr, sWork, sWord, mpcFunction->AddInteger(sWork, 8));
+	sResult = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Add, sWork, sWord, sResult);
+	sResult = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Add, sWork, sResult, mpcFunction->AddInteger(sWork, 1));
+	sResult = InsertInstruction(psAt->pcBlock, uiAt++, IRO_LShr, sWork, sResult, mpcFunction->AddInteger(sWork, 8));
+	if (IsIRRemainder(psAt->uiOpcode))
+	{
+		//x - q * 255.
+		sResult = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Mul, sWork, sResult, mpcFunction->AddInteger(sWork, psAt->lliDivisor));
+		sResult = InsertInstruction(psAt->pcBlock, uiAt++, IRO_Sub, sWork, sWord, sResult);
+	}
+	psInstruction = psAt->pcBlock->masInstructions.Get(uiAt);
+	psInstruction->uiFlags = 0;
+	if (bWide)
+	{
+		psInstruction->uiOpcode = IRO_ZExt;
+		psInstruction->asArguments[0] = sResult;
+		psInstruction->asArguments[1] = IRNone();
+	}
+	else
+	{
+		//As an add of 0, as RewriteReciprocalDivision's q.
+		psInstruction->uiOpcode = IRO_Add;
+		psInstruction->asArguments[0] = sResult;
+		psInstruction->asArguments[1] = mpcFunction->AddInteger(psAt->sType, 0);
 	}
 }
 

@@ -33,16 +33,18 @@ struct SIRReciprocal
 };
 
 
-//What a divide or remainder by a constant costs a target two ways: as its divide, and as the multiply and shift that
-//give the same (a reciprocal, with the multiply back and the subtract for a remainder).  The measure is the target's
-//own (the W65C816's is cycles); x, the dividend, is of sType and runs from lliMin to lliMax.  A target whose divides
-//are calls gives the optimiser one (CIROptimiser::SetDivisionCosts), and ConstantDivisions then writes a reciprocal
-//only where it costs less than the divide.
+//What a divide or remainder by a constant costs a target three ways: as its divide, as the multiply and shift that
+//give the same (a reciprocal, with the multiply back and the subtract for a remainder), and for x / 255 of an x of at
+//most 65279 as (x + (x >> 8) + 1) >> 8 in 16 bits (an add and a shift).  The measure is the target's own (the
+//W65C816's is cycles); x, the dividend, is of sType and runs from lliMin to lliMax.  A target whose divides are
+//calls gives the optimiser one (CIROptimiser::SetDivisionCosts), and ConstantDivisions then writes the cheapest way;
+//without one it writes a reciprocal, and never the add and shift.
 class CIRDivisionCosts
 {
 public:
 	virtual int	DivideCost(SIRType sType, SIRConstantDivision* psDivision, int64 lliMin, int64 lliMax) = 0;
 	virtual int	ReciprocalCost(SIRType sType, SIRConstantDivision* psDivision, int64 lliMin, int64 lliMax, SIRReciprocal* psReciprocal) = 0;
+	virtual int	AddShiftCost(SIRType sType, SIRConstantDivision* psDivision) = 0;
 };
 
 

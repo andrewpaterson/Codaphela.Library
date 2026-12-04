@@ -187,7 +187,9 @@ The rows in `IR_PASSES` and the comments above each pass's function say what eac
   ConstantDivisions (W65C816) makes `x / c` a multiply by a reciprocal and a shift, checking every x of the known
   range (up to `IR_DIVISION_RANGE` values) so the reciprocal is exact, and only where the target's
   [`CIRDivisionCosts`] say the multiply costs fewer cycles than its divide routine
-  ([`CIRDivisionPasses::IsReciprocalCheaper`]); `x / c` and `x % c` of one x are priced together.  With a profile,
+  ([`CIRDivisionPasses::CheapestDivision`]); `x / c` and `x % c` of one x are priced together.  `x / 255` of an x
+  of at most 65279 has a third way, cheaper than both, `(x + (x >> 8) + 1) >> 8` in 16 bits
+  ([`CIRDivisionPasses::IsAddShiftDivision`], every x checked); only where a target prices it.  With a profile,
   a hot byte divide is marked `hot` (`IRF_Hot`) and the W65C816 back end reads a table instead.  ShareDivisions
   gives `x / d` and `x % d` one divide where the target's divide leaves the remainder.
 - **Addresses (W65C816).**  BiasSignedIndices makes `p + sext(x)` of an `i16` x `(p - 32768) + zext(x ^ 32768)`,
@@ -354,6 +356,11 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   UpperBound ask on demand, some definitions back, narrowing operands by the branches to the block.  A
   cross-check build ran the old and the new rules side by side over TestCppCompilerLib and the three *65 suites'
   units and found no difference.
+- **`x / 255` as `(x + (x >> 8) + 1) >> 8`** (OptimiserFollowUpPlan stage 4, 2026-12-04), for an x of at most
+  65279 (above that the sum needs a seventeenth bit, and at 65535 the result is wrong), and only for 255: no other
+  divisor was found worth it.  The W65C816 only, through its costs; the 65C64's code is the same.  It took back
+  the bytes stage 11's switch cost: TestSupportLib65 on the W65C816 477 bytes smaller and 7,790,731 cycles faster
+  (four units changed); the other suites the same.
 - **Each loop's blocks are kept in the function's order** (stage 2): the counter passes walk only the loop's
   blocks ([`CIRLoops::GetBlockInOrder`]), in the order they had walking the whole function, so new
   instructions are made in the same order and the code is the same.
@@ -363,10 +370,6 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
 Every item here is planned in `CppCompilerLib/OptimiserFollowUpPlan.txt` (2026-12-04); an item goes when its stage is
 built.
 
-- **`x / 255` as `(x + (x >> 8) + 1) >> 8`** in 16 bits, for an x of at most 65279 (above that the sum needs a
-  seventeenth bit, and at 65535 the result is wrong): about 20 cycles and 11 bytes against about 140 and 63 for the
-  multiply.  It is another way to divide, not a cost, and would take back the 419 bytes and TestFontFamily's
-  cycles.
 - **Carrying nowrites to other modules** (stage 3): sound, and one line (`IRSA_Carried`), but it changes the code;
   not asked for.
 - **The W65C816 cycles after the zero extended counter fix** (2026-10-31) were not re-measured.
