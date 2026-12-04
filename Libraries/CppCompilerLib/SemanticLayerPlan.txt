@@ -11,8 +11,8 @@ left; stage 7 was tried and taken back; its last table is at the end.  Part two 
 2026-11-23) is what it left; its questions (6 to 10) are answered.  It was checked against the code on
 2026-11-24 and planned again: every item still applies, 37 functions no stage took were given homes, and
 questions 11 and 12 were asked and answered as assumed.  Stages 17 to 23 are done (2026-11-24, their
-records at the end; 23e's place question was tried and taken back); 24 is next.  24a and 24b are done
-(2026-12-04, their record at the end); 24c is next.  The user on 2026-11-22: "Finish and commit,
+records at the end; 23e's place question was tried and taken back); 24 is next.  24a to 24i are done
+(2026-12-04, their record at the end); 24j is next.  The user on 2026-11-22: "Finish and commit,
 continue with all fixes in the semantic layer as planned.  Commit and clean-up as you go along."
 
 
@@ -1717,3 +1717,35 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	           nineteenth of the count); its eleven getter uses of the tokeniser and the context are its own
 	           members' too.  They ask the unit what a name is: GetVariable and GetComponentName (IsFunctionName).
 	           Same code.  The unit has ten friends.
+	02e043c86  24c.  The binder keeps the context, the types, the tokeniser and the type checker; it kept the
+	           diagnostics already but reached past them eleven times, and its six calls of the unit's binder are
+	           calls of its own functions.  The rule the steps follow from here: a piece a class is given replaces
+	           its getter uses too, and a piece it isn't given (it only ever used the getter) stays asked through
+	           the getter.  So the binder still asks the unit for the classes (29), the closures (14), the
+	           instantiator (13), the check (8) and a few more, the names (GetOperatorName, GetComponentName,
+	           GetFunctionName, GetVariable, FirstFunctionOfName), and what is set after Init (the statistics, the
+	           semantic pass): none of it needs friendship.  Same code.
+	3b7efc672  24d.  The exceptions keep the diagnostics, the binder, the declarators, the tokeniser, the types and
+	           the folder, and ask for the options each time.  Still asked of the unit, through public functions:
+	           the type checker, the classes, the instantiator, and writing a thrown object's destroyer
+	           (EnterFunction, AddParameters, AddVariable, Emit, LeaveFunction).  Same code.
+	edef312ba  24e.  The warnings keep the diagnostics, the context, the types and the folder, and ask for the
+	           options each time and the type checker through its getter (6).  Same code.
+	953537378  24f.  The type checker keeps the context, the tokeniser, the binder, the declarators and the
+	           desugarings beside the diagnostics and the types it kept; its three calls of the unit's type checker
+	           are its own, and its getter uses of those pieces (the binder's 71, the context's 21, the
+	           desugarings' 13, the declarators' 12, the tokeniser's 6) are its members'.  std::type_info, which
+	           only TypeInfoClass finds and the unit only held, is the type checker's (mpcTypeInfo): the unit's
+	           member is gone.  The statistics are asked each time.  Same code.
+	f44baf294  24g.  The closures keep the diagnostics, the context, the declarators, the types, the folder, the
+	           tree, the tokeniser and the mangler, and ask for the type checker through its getter (3).  Same code.
+	eda13c44c  24h.  The folder keeps the diagnostics, the context, the types, the constants (made before the
+	           folder's Init), the binder, the declarators and the tokeniser, and asks for the statistics each time
+	           and the type checker through its getter (9).  Same code.
+	0dc82c1f9  24i.  The desugarings keep the diagnostics, the types, the tree, the tokeniser, the binder, the
+	           strings, the folder, the type checker, the instantiator and the declarators.  std::initializer_list
+	           and the range-fors' hidden symbols, which only they make and the unit only held and freed, are
+	           theirs (mpcInitializerList, mapcHiddenSymbols, freed in their Kill: a few lines later in the unit's
+	           Kill than before, and with free alone, so nothing reads them).  The templates are asked through
+	           GetTemplates: whose they are is 24l's question.  Same code.  The unit has three friends: the class
+	           data, CCPPCheck and the instantiator.
