@@ -11,8 +11,8 @@ left; stage 7 was tried and taken back; its last table is at the end.  Part two 
 2026-11-23) is what it left; its questions (6 to 10) are answered.  It was checked against the code on
 2026-11-24 and planned again: every item still applies, 37 functions no stage took were given homes, and
 questions 11 and 12 were asked and answered as assumed.  Stages 17 to 23 are done (2026-11-24, their
-records at the end; 23e's place question was tried and taken back); 24 is next.  24a to 24l are done
-(2026-12-04, their record at the end): the unit has no friends; 24m is next.  The user on 2026-11-22: "Finish and commit,
+records at the end; 23e's place question was tried and taken back); 24 is next.  Stage 24 is done
+(2026-12-04, its record at the end): the unit has no friends; 25 is next.  The user on 2026-11-22: "Finish and commit,
 continue with all fixes in the semantic layer as planned.  Commit and clean-up as you go along."
 
 
@@ -1775,3 +1775,44 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	4e6b52f31  After 24l.  The unit's Kill missed more of the parts its Init inits: the exceptions (the thrown
 	           objects' destroyers' list was never freed), the builtins, the warnings, the check, the strings, the
 	           folder and its own statistics.  Each is killed now.  Same code.
+	640098e24  24m.  The debug writer keeps the types, the enums and the tokeniser, its three asks; it keeps the unit
+	           only for the type writers it makes (CCPPTypeWriter::Init takes the unit).  Same code.
+
+	24n, the count at the end (2026-12-04, at 640098e24; mpcUnit-> in each class's files, by what is asked):
+	CPPUnit.h has no friend lines, and no class reaches the unit's protected members: everything below is
+	through its public functions.  At the 2026-11-25 count 728 asks needed friendship; none do now.
+
+	                        all   classes  set after  queue  names and  the walk
+	                              it holds    Init             tables
+	  type checker          165      129        23        -         4         9
+	  binder                 99       76         5        -        18         -
+	  instantiator           75       46         3        8        18         -
+	  CCPPCheck              60       24         9        4        12        11
+	  folder                 39       30         5        -         4         -
+	  exceptions             26       18         1        -         2         5
+	  closures               21       16         -        -         5         -
+	  desugarings            20        7         -        -        13         -
+	  class data              9        1         -        1         -         7
+	  warnings                7        6         1        -         -         -
+	  strings                 2        -         -        -         2         -
+	  builtins                1        -         1        -         -         -
+	  debug writer            0        -         -        -         -         -
+	  all                   524      353        48       13        78        32
+
+	  Classes it holds: the classes beside each other, asked through the unit's getters (GetClasses 128,
+	  GetInstantiator 41, GetClosures 28, GetCheck 23, GetTypeChecker 29, GetFolder 15, and fourteen more).  By
+	  24c's rule a class is given only what it reached past a getter for; what it only ever asked through a getter
+	  stays asked, so the type checker and the binder, the two that never left the unit, ask most.  Giving each
+	  its neighbours in Init is a step further than finding 44 asked, and not this plan's.
+	  Set after Init: the options, the statistics, the observer and the semantic pass (and CCPPCheck sets the
+	  pass, SetSemanticPass).  The queue: RequireFunction, Unqueue, GenerateQueued, GenerateFunction.  Names and
+	  tables: the variables (GetVariable, AddVariable, GetLocals, GetGlobalVariables), the functions
+	  (GetFunctions, AddFunction, FirstFunctionOfName, GetFunctionPacks), the templates (GetTemplates, the
+	  instantiator's, given on), and the names the unit makes (GetFunctionName, GetComponentName,
+	  GetOperatorName).  The walk: Declarations, CheckContext, StaticAssert, Supported, IsCSource, a function's
+	  frame (EnterFunction, AddParameters, AllocateLocals, LeaveFunction) and its code (Emit, GetCode).
+	  So what each still asks the unit is the unit's own, as the stage's end asked: the queue, the options and
+	  the rest set after Init, the unit's tables, the walk, and the getters of the classes it holds.
+
+	  For stage 25: CCPPUnit has 124 functions (CPPUnit.cpp 121, CPPUnitLabels.cpp 3), 54 of them getters taking
+	  nothing; the plan's end expected about 115.
