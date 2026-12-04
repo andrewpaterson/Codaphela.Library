@@ -26,6 +26,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPDiagnostics;
+class CCPPContext;
+class CCPP65Types;
+class CCPPConstantFolder;
 class CCPPSymbol;
 struct SCPP65Type;
 
@@ -37,6 +41,10 @@ class CCPPWarnings
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPDiagnostics*		mpcDiagnostics;
+	CCPPContext*			mpcContext;
+	CCPP65Types*			mpcTypes;
+	CCPPConstantFolder*		mpcFolder;
 
 public:
 	void					Init(CCPPUnit* pcUnit);

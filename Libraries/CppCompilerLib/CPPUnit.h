@@ -141,7 +141,6 @@ friend class CCPPConstantFolder;
 friend class CCPPClosures;
 friend class CCPPClassData;
 friend class CCPPCheck;
-friend class CCPPWarnings;
 friend class CCPPDesugarings;
 friend class CCPPInstantiator;
 friend class CCPP65TypeChecker;

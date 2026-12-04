@@ -43,6 +43,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPWarnings::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcContext = pcUnit->GetContext();
+	mpcTypes = pcUnit->GetTypes();
+	mpcFolder = pcUnit->GetFolder();
 }
 
 
@@ -52,6 +56,10 @@ void CCPPWarnings::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPWarnings::Kill(void)
 {
+	mpcFolder = NULL;
+	mpcTypes = NULL;
+	mpcContext = NULL;
+	mpcDiagnostics = NULL;
 	mpcUnit = NULL;
 }
 
@@ -74,27 +82,27 @@ void CCPPWarnings::ConversionOverflow(CCPPSyntax* pcExpression, SCPP65Type* psTo
 	bool		bConstant;
 	CChars		szMessage;
 
-	if (!psTo || !psTo->IsInteger() || (psTo->eKind == CPP65TK_Bool) || !mpcUnit->mcContext.EnterWorking(CPPWK_Warning, NULL))
+	if (!psTo || !psTo->IsInteger() || (psTo->eKind == CPP65TK_Bool) || !mpcContext->EnterWorking(CPPWK_Warning, NULL))
 	{
 		return;
 	}
 	psFrom = mpcUnit->GetTypeChecker()->TypeOf(pcExpression);
-	mpcUnit->mcContext.LeaveWorking();
+	mpcContext->LeaveWorking();
 	if (!psFrom || !psFrom->IsInteger())
 	{
 		return;
 	}
 
 	//Most expressions aren't constant; looking must not leave an error.
-	bConstant = mpcUnit->GetFolder()->QuietConstant(pcExpression, &lliValue);
+	bConstant = mpcFolder->QuietConstant(pcExpression, &lliValue);
 	if (!bConstant)
 	{
 		WideningArithmetic(pcExpression, psFrom, psTo);
-		if (mpcUnit->mpcOptions->mbWarnNarrowing && (psFrom->eKind == CPP65TK_Integer) && (psFrom->iBytes > psTo->iBytes))
+		if (mpcUnit->GetOptions()->mbWarnNarrowing && (psFrom->eKind == CPP65TK_Integer) && (psFrom->iBytes > psTo->iBytes))
 		{
 			szMessage.Init("Integer conversion narrows: a ");
 			szMessage.Append(psFrom->iBytes * 8)->Append(" bit value is converted to the ")->Append(psTo->iBytes * 8)->Append(" bit type and may be truncated.");
-			mpcUnit->mcDiagnostics.Warning(pcExpression, szMessage.Text());
+			mpcDiagnostics->Warning(pcExpression, szMessage.Text());
 			szMessage.Kill();
 		}
 		return;
@@ -112,7 +120,7 @@ void CCPPWarnings::ConversionOverflow(CCPPSyntax* pcExpression, SCPP65Type* psTo
 
 	szMessage.Init("Integer conversion overflow: the constant ");
 	szMessage.Append(lliValue)->Append(" doesn't fit the ")->Append(psTo->iBytes * 8)->Append(" bit type it is converted to and is truncated.");
-	mpcUnit->mcDiagnostics.Warning(pcExpression, szMessage.Text());
+	mpcDiagnostics->Warning(pcExpression, szMessage.Text());
 	szMessage.Kill();
 }
 
@@ -135,7 +143,7 @@ void CCPPWarnings::WideningArithmetic(CCPPSyntax* pcExpression, SCPP65Type* psFr
 	int64						lliValue;
 	bool						bConstant;
 
-	if ((psFrom->eKind != CPP65TK_Integer) || (psTo->eKind != CPP65TK_Integer) || (psTo->iBytes <= psFrom->iBytes) || mpcUnit->mcContext.IsWorking(CPPWK_Warning, NULL))
+	if ((psFrom->eKind != CPP65TK_Integer) || (psTo->eKind != CPP65TK_Integer) || (psTo->iBytes <= psFrom->iBytes) || mpcContext->IsWorking(CPPWK_Warning, NULL))
 	{
 		return;
 	}
@@ -145,7 +153,7 @@ void CCPPWarnings::WideningArithmetic(CCPPSyntax* pcExpression, SCPP65Type* psFr
 		return;
 	}
 
-	bConstant = mpcUnit->GetFolder()->QuietConstant(pcBinary, &lliValue);
+	bConstant = mpcFolder->QuietConstant(pcBinary, &lliValue);
 	if (bConstant)
 	{
 		return;
@@ -154,7 +162,7 @@ void CCPPWarnings::WideningArithmetic(CCPPSyntax* pcExpression, SCPP65Type* psFr
 	szMessage.Init("Integer arithmetic widened after it may have wrapped: the ");
 	szMessage.Append(psFrom->iBytes * 8)->Append(" bit result of '")->Append((pcBinary->meOperator == CT_Multiply) ? "*" : "<<");
 	szMessage.Append("' is converted to the ")->Append(psTo->iBytes * 8)->Append(" bit type.  Convert an operand first to do it in ")->Append(psTo->iBytes * 8)->Append(" bits.");
-	mpcUnit->mcDiagnostics.Warning(pcExpression, szMessage.Text());
+	mpcDiagnostics->Warning(pcExpression, szMessage.Text());
 	szMessage.Kill();
 }
 
@@ -174,11 +182,11 @@ void CCPPWarnings::ShiftCount(CCPPSyntaxBinaryExpression* pcBinary, int iBits)
 	int64	lliCount;
 	bool	bConstant;
 
-	if (mpcUnit->mcContext.IsWorking(CPPWK_Warning, NULL))
+	if (mpcContext->IsWorking(CPPWK_Warning, NULL))
 	{
 		return;
 	}
-	bConstant = mpcUnit->GetFolder()->QuietConstant(pcBinary->mpcRight, &lliCount);
+	bConstant = mpcFolder->QuietConstant(pcBinary->mpcRight, &lliCount);
 	if (!bConstant || (lliCount < iBits))
 	{
 		return;
@@ -186,7 +194,7 @@ void CCPPWarnings::ShiftCount(CCPPSyntaxBinaryExpression* pcBinary, int iBits)
 
 	szMessage.Init("Shift count ");
 	szMessage.Append(lliCount)->Append(" is not less than the ")->Append(iBits)->Append(" bit width of the value shifted, so the result is undefined.  Convert the operand first to shift in a wider type.");
-	mpcUnit->mcDiagnostics.Warning(pcBinary, szMessage.Text());
+	mpcDiagnostics->Warning(pcBinary, szMessage.Text());
 	szMessage.Kill();
 }
 
@@ -227,9 +235,9 @@ CCPPSyntaxBinaryExpression* CCPPWarnings::NarrowMultiply(CCPPSyntax* pcExpressio
 	//Only a side already the type the whole is done in: a wider side would have made the whole wider.
 	for (i = 0; i < 2; i++)
 	{
-		mpcUnit->mcContext.EnterWorking(CPPWK_Warning, NULL);
+		mpcContext->EnterWorking(CPPWK_Warning, NULL);
 		psSide = mpcUnit->GetTypeChecker()->TypeOf((i == 0) ? pcBinary->mpcLeft : pcBinary->mpcRight);
-		mpcUnit->mcContext.LeaveWorking();
+		mpcContext->LeaveWorking();
 		if (!psSide || (psSide->eKind != CPP65TK_Integer) || (psSide->iBytes != psType->iBytes))
 		{
 			continue;
@@ -258,7 +266,7 @@ void CCPPWarnings::LoopCounterWidth(CCPPSyntaxForStatement* pcFor)
 {
 	CArrayVoidPtr	apcCounters;
 
-	if (!pcFor->mpcCondition || !pcFor->mpcIncrement || mpcUnit->mcContext.IsWorking(CPPWK_Warning, NULL))
+	if (!pcFor->mpcCondition || !pcFor->mpcIncrement || mpcContext->IsWorking(CPPWK_Warning, NULL))
 	{
 		return;
 	}
@@ -374,29 +382,29 @@ void CCPPWarnings::LoopCounterComparisons(CCPPSyntax* pcCondition, CArrayVoidPtr
 		pcBound = pcBinary->mpcLeft;
 	}
 
-	mpcUnit->mcContext.EnterWorking(CPPWK_Warning, NULL);
+	mpcContext->EnterWorking(CPPWK_Warning, NULL);
 	psCounter = mpcUnit->GetTypeChecker()->TypeOf(pcCounter);
 	psBound = mpcUnit->GetTypeChecker()->TypeOf(pcBound);
-	mpcUnit->mcContext.LeaveWorking();
+	mpcContext->LeaveWorking();
 	if (!psCounter || !psBound || (psCounter->eKind != CPP65TK_Integer) || (psBound->eKind != CPP65TK_Integer) || (psBound->iBytes <= psCounter->iBytes))
 	{
 		return;
 	}
 
 	//A constant bound is ComparisonRange's, and a choice of constants (b ? 7 : 3) is two of them.
-	mpcUnit->mcDiagnostics.BeginTrial();
+	mpcDiagnostics->BeginTrial();
 	pcInner = CPPSkipParentheses(pcBound);
 	if (pcInner && (pcInner->GetKind() == CPPS_ConditionalExpression))
 	{
-		bConstant = mpcUnit->mcFolder.Constant(((CCPPSyntaxConditionalExpression*)pcInner)->mpcTrue, &lliValue) &&
-					mpcUnit->mcFolder.Constant(((CCPPSyntaxConditionalExpression*)pcInner)->mpcFalse, &lliValue);
+		bConstant = mpcFolder->Constant(((CCPPSyntaxConditionalExpression*)pcInner)->mpcTrue, &lliValue) &&
+					mpcFolder->Constant(((CCPPSyntaxConditionalExpression*)pcInner)->mpcFalse, &lliValue);
 	}
 	else
 	{
-		bConstant = mpcUnit->mcFolder.Constant(pcBound, &lliValue);
+		bConstant = mpcFolder->Constant(pcBound, &lliValue);
 	}
-	mpcUnit->mcDiagnostics.EndTrial();
-	if (bConstant || mpcUnit->mcDiagnostics.HasWarning(pcBinary, "Loop counter"))
+	mpcDiagnostics->EndTrial();
+	if (bConstant || mpcDiagnostics->HasWarning(pcBinary, "Loop counter"))
 	{
 		return;
 	}
@@ -404,7 +412,7 @@ void CCPPWarnings::LoopCounterComparisons(CCPPSyntax* pcCondition, CArrayVoidPtr
 	szMessage.Init("Loop counter narrower than its bound: the ");
 	szMessage.Append(psCounter->iBytes * 8)->Append(" bit counter is compared with a ")->Append(psBound->iBytes * 8);
 	szMessage.Append(" bit value and wraps before it can pass one that doesn't fit.  Widen the counter, or convert the bound if it always fits.");
-	mpcUnit->mcDiagnostics.Warning(pcBinary, szMessage.Text());
+	mpcDiagnostics->Warning(pcBinary, szMessage.Text());
 	szMessage.Kill();
 }
 
@@ -458,47 +466,47 @@ void CCPPWarnings::ComparisonRange(CCPPSyntaxBinaryExpression* pcBinary)
 	bool			bAlways;
 	CChars			szMessage;
 
-	if (!mpcUnit->mcContext.EnterWorking(CPPWK_Warning, NULL))
+	if (!mpcContext->EnterWorking(CPPWK_Warning, NULL))
 	{
 		return;
 	}
 	psLeft = mpcUnit->GetTypeChecker()->TypeOf(pcBinary->mpcLeft);
 	psRight = mpcUnit->GetTypeChecker()->TypeOf(pcBinary->mpcRight);
-	mpcUnit->mcContext.LeaveWorking();
+	mpcContext->LeaveWorking();
 	if (!psLeft || !psRight || (psLeft->eKind != CPP65TK_Integer) || (psRight->eKind != CPP65TK_Integer))
 	{
 		return;
 	}
 
 	//Most comparisons have no constant side; looking must not leave an error.
-	mpcUnit->mcDiagnostics.BeginTrial();
+	mpcDiagnostics->BeginTrial();
 	pcConstant = pcBinary->mpcRight;
 	psVariable = psLeft;
-	bConstant = mpcUnit->mcFolder.Constant(pcConstant, &lliValue);
+	bConstant = mpcFolder->Constant(pcConstant, &lliValue);
 	if (!bConstant)
 	{
 		pcConstant = pcBinary->mpcLeft;
 		psVariable = psRight;
-		bConstant = mpcUnit->mcFolder.Constant(pcConstant, &lliValue) && !mpcUnit->mcFolder.Constant(pcBinary->mpcRight, &lliMin);
+		bConstant = mpcFolder->Constant(pcConstant, &lliValue) && !mpcFolder->Constant(pcBinary->mpcRight, &lliMin);
 	}
-	else if (mpcUnit->mcFolder.Constant(pcBinary->mpcLeft, &lliMin))
+	else if (mpcFolder->Constant(pcBinary->mpcLeft, &lliMin))
 	{
 		bConstant = false;
 	}
-	mpcUnit->mcDiagnostics.EndTrial();
+	mpcDiagnostics->EndTrial();
 	if (!bConstant)
 	{
 		return;
 	}
 
-	psCommon = mpcUnit->mcTypes.Arithmetic(psLeft, psRight);
+	psCommon = mpcTypes->Arithmetic(psLeft, psRight);
 	if (!psCommon || (psCommon->iBytes >= 8) || (psVariable->bSigned && !psCommon->bSigned) || (!psVariable->bSigned && psCommon->bSigned && (psCommon->iBytes <= psVariable->iBytes)))
 	{
 		return;
 	}
 
 	//The constant as the comparison's type sees it.
-	lliValue = mpcUnit->mcFolder.ConstantOfType(psCommon, lliValue);
+	lliValue = mpcFolder->ConstantOfType(psCommon, lliValue);
 
 	lliMin = psVariable->Least();
 	lliMax = psVariable->Most();
@@ -522,7 +530,7 @@ void CCPPWarnings::ComparisonRange(CCPPSyntaxBinaryExpression* pcBinary)
 
 	szMessage.Init("Comparison is always ");
 	szMessage.Append(bAlways ? "true" : "false")->Append(": the constant ")->Append(lliValue)->Append(" is out of the range of the ")->Append(psVariable->iBytes * 8)->Append(" bit ")->Append(psVariable->bSigned ? "signed" : "unsigned")->Append(" value it is compared with.");
-	mpcUnit->mcDiagnostics.Warning(pcBinary, szMessage.Text());
+	mpcDiagnostics->Warning(pcBinary, szMessage.Text());
 	szMessage.Kill();
 }
 
@@ -573,7 +581,7 @@ void CCPPWarnings::ComparisonAtLimit(CCPPSyntaxBinaryExpression* pcBinary, CCPPS
 	szMessage.Init("Comparison is always ");
 	szMessage.Append(bAlways ? "true" : "false")->Append(": the constant ")->Append(lliValue)->Append(" is the ")->Append((lliValue == lliMax) ? "largest" : "smallest");
 	szMessage.Append(" value of the ")->Append(psVariable->iBytes * 8)->Append(" bit ")->Append(psVariable->bSigned ? "signed" : "unsigned")->Append(" value it is compared with.");
-	mpcUnit->mcDiagnostics.Warning(pcBinary, szMessage.Text());
+	mpcDiagnostics->Warning(pcBinary, szMessage.Text());
 	szMessage.Kill();
 }
 
