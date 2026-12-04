@@ -579,7 +579,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       in a template's local class (Count<char>()::n undefined), so that one has no case; ours gives the right value.
       Cases TempLocalClass* (6, one refused) in Clause14c.txt, TempArgumentLocalEnumsOfTwoFunctions in
       Clause14b.txt, ClassLocalSameNames in Clause09.txt.
-  12. Found 2026-12-04 by C2, not started: a for statement's condition variable is destroyed before the increment
+  12. Done 2026-12-04 (the user: "Build B12, commit as you go").  Found by C2: a for statement's condition variable is destroyed before the increment
       expression runs, as g++ 13 does; N4140 [stmt.for] 1 makes for (; C c{k}; e) s; while (C c{k}) { s e; }, so
       [stmt.while] 2 keeps c alive through e, as MSVC does.  Wrong code only where e or the variable's destructor
       sees the other.  StmtConditionObjectLifetimes asks for g++'s order (seen == 0) and changes with the fix.
@@ -595,6 +595,10 @@ B. Gaps that are known.  Each was probed against g++; none is common.
            skipping the step, a step that throws (the object destroyed once), and a step's temporary destroyed
            before the object.
         d. Checks: the whole TestCppCompilerLib, Clause06 on both processors, the 65 suites, the HCP65 checker.
+      Built as planned.  The case for a throwing step is the Exceptions group's ForConditionObjectStepUnwinds (clause
+      cases are built without exceptions); the others are StmtForConditionObjectBreak and
+      StmtForConditionObjectStepTemporary in Clause06.txt.  g++ 13 differs on StmtConditionObjectLifetimes (3) and
+      StmtForConditionObjectStepTemporary (0), as their headers say; MSVC agrees with all four.
 
 C. Checks that are owed.
    1. Done 2026-12-04 (the user: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln

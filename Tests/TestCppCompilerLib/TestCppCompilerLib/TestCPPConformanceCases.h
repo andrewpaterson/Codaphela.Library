@@ -3272,6 +3272,13 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { try { f(); } catch (int) { t(4); } return g == 1274 ? 73 : 1; }\n"
 	},
 	{
+		"ForConditionObjectStepUnwinds", 130,	//6.5.3/1, 15.2/1
+		"int g; void t(int k) { g = g * 10 + k; }\n"
+		"struct C { int k; C(int a) : k(a) {} ~C() { t(k); } explicit operator bool() const { return k > 0; } };\n"
+		"int step(int k) { if (k == 1) throw 0; return k - 1; }\n"
+		"int main() { int k = 2; try { for (; C c{k}; k = step(k)) { } } catch (int) { t(4); } return g == 214 ? 130 : 1; }\n"
+	},
+	{
 		"OperatorThrows", 78,	//15.2/1
 		"int g; void t(int k) { g = g * 10 + k; }\n"
 		"struct V { int v; V(int a) : v(a) {} ~V() { t(v); } V operator+(const V& o) const { if (o.v == 2) throw 0; return V(v + o.v); } };\n"

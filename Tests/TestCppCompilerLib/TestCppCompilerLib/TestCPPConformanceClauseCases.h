@@ -9488,7 +9488,7 @@ static const SConformanceCase gasConformanceClause6[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//6.4 [stmt.select] p3, 6.5.1 [stmt.while] p2, 6.5.3 [stmt.for] p1: a condition's object lives to the end of an if; a while's is destroyed each time round, by continue and break too; a for's is destroyed before its step (as g++ does)
+	//6.4 [stmt.select] p3, 6.5.1 [stmt.while] p2, 6.5.3 [stmt.for] p1: a condition's object lives to the end of an if; a while's is destroyed each time round, by continue and break too; a for's lives through its step, which a continue goes to (g++ 13 destroys it before the step: it returns 3)
 	{
 		"StmtConditionObjectLifetimes", 7,
 		"int giMade = 0;\n"
@@ -9511,7 +9511,42 @@ static const SConformanceCase gasConformanceClause6[] =
 		"	int k = 2;\n"
 		"	int seen = 0;\n"
 		"	for (; C c{k}; seen += giMade - giGone, k--) { if (k == 2) continue; }\n"
-		"	if (seen == 0 && giMade == 3 && giGone == 3) r += 4;\n"
+		"	if (seen == 2 && giMade == 3 && giGone == 3) r += 4;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//6.5.3 [stmt.for] p1, 6.6.1 [stmt.break]: a break leaves a for without its step, destroying the body's objects and then the condition's
+	{
+		"StmtForConditionObjectBreak", 3,
+		"int giGone = 0;\n"
+		"int giOrder = 0;\n"
+		"struct C { int v; C(int x) : v(x) { } ~C() { giGone++; giOrder = giOrder * 10 + v; } explicit operator bool() const { return v > 0; } };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	int steps = 0;\n"
+		"	int k = 3;\n"
+		"	for (; C c{k}; steps++, k--) { if (k == 2) break; }\n"
+		"	if (steps == 1 && giGone == 2) r += 1;\n"
+		"	giOrder = 0;\n"
+		"	k = 2;\n"
+		"	for (; C c{k}; k--) { C d{9}; break; }\n"
+		"	if (giOrder == 92) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//6.5.3 [stmt.for] p1, 12.2 [class.temporary] p3: a step's temporary is destroyed at the end of the step, before the condition's object (g++ 13 destroys the object first: it returns 0)
+	{
+		"StmtForConditionObjectStepTemporary", 1,
+		"int giOrder = 0;\n"
+		"struct C { int v; C(int x) : v(x) { } ~C() { giOrder = giOrder * 10 + v; } explicit operator bool() const { return v > 0; } };\n"
+		"int Use(const C& t) { return t.v - 2; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	int k = 1;\n"
+		"	for (; C c{k}; k -= Use(C{3})) { }\n"
+		"	if (giOrder == 310) r += 1;\n"
 		"	return r;\n"
 		"}\n"
 	},

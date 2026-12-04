@@ -1041,8 +1041,9 @@ bool CCPP65IRFrontEnd::ForStatement(CCPPSyntaxForStatement* pcFor)
 	JumpTo(pcTest);
 	StartBlock(pcTest);
 
-	//What the condition declares is made each time round and destroyed at the end of the body, by a break and a
-	//continue too, before the step (as g++ does), and when the condition is false.  [stmt.for] 1
+	//What the condition declares is made each time round and destroyed after the step (a continue goes to the step
+	//with it living), by a break, and when the condition is false: for (; C c{k}; e) s is while (C c{k}) { s e; }.
+	//[stmt.for] 1, [stmt.while] 2.  g++ 13 destroys it before the step.
 	uiCondition = mcCleanups.NumLocals();
 	if (pcFor->mpcCondition)
 	{
@@ -1056,7 +1057,7 @@ bool CCPP65IRFrontEnd::ForStatement(CCPPSyntaxForStatement* pcFor)
 		JumpTo(pcBody);
 	}
 	StartBlock(pcBody);
-	bResult = JumpStatement(pcFor->mpcBody, pcEnd, pcNext, uiCondition, uiCondition) && DestroyLiving(uiCondition);
+	bResult = JumpStatement(pcFor->mpcBody, pcEnd, pcNext, uiCondition);
 	if (!bResult)
 	{
 		return false;
@@ -1064,6 +1065,10 @@ bool CCPP65IRFrontEnd::ForStatement(CCPPSyntaxForStatement* pcFor)
 	JumpTo(pcNext);
 	StartBlock(pcNext);
 	if (pcFor->mpcIncrement && !FullExpression(pcFor->mpcIncrement, &sValue))
+	{
+		return false;
+	}
+	if (!DestroyLiving(uiCondition))
 	{
 		return false;
 	}
