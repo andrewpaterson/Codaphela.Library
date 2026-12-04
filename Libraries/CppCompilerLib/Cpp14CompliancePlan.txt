@@ -646,7 +646,17 @@ type again to say why (CheckedSizeofType).  Cases beside them in Clause14c.txt: 
 TempInstCalledOnlyFromUncalledMember, TempInstUnevaluatedCallNotInstantiated, TempInstCalledInstanceChecked.  Two
 errors a build made quietly showed then: a member initializer's list is checked with its pack expansions expanded
 (CCPPCheck::CheckMemberInitializer; PackMembers), and p->~T() of a T that is no class finds T's type through the
-instance's bindings (CCPPBinder::ResolvePseudoDestructor; PseudoDestructor).
+instance's bindings (CCPPBinder::ResolvePseudoDestructor; PseudoDestructor).  Group 4 done 2026-12-04, none left: the
+check asks CCPPExceptions::CheckTryJumps of each function's body (a goto or a case into a try block or a handler), a
+return in a handler of a constructor's function-try-block is refused (CCPPCheck::CheckHandlerReturn, the front end's
+message), and a thrown object must be made from the operand as the front end makes it (VisitThrowExpression asks
+Construct: a private copy constructor is refused).  With that, throw of a local is an rvalue where [class.copy] 32 says
+(CCPP65TypeChecker::IsThrownLocal, from IsReturnedLocal: a local, not a parameter or a handler's, whose scope ends in
+the innermost try around the throw), so a class that only moves is thrown; the compiler refused that before.  Cases
+beside them, in TestCPPConformanceCases.h's Exceptions group: GotoWithinTryAndOutOfHandler, SwitchCaseHoldsWholeTry,
+ConstructorHandlerLambdaReturns, ThrowAccessibleCopies, ThrowLocalOutsideTryCopiedRefused and
+ThrowHandlerParameterCopiedRefused.  Not done: throw N(); is accepted where N's copy constructor is private (C++14 asks
+that it can be called though the copy is elided, [except.throw] 5; g++ refuses it).
 
 Checking a change on dev7 (Linux), in private copies so other sessions' runs and Output folders aren't touched:
   - TestCppCompilerLib: build ../build/TestCppCompilerLib64Release, copy Tests/TestCppCompilerLib to a private tree with

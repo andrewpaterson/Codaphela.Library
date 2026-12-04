@@ -176,6 +176,7 @@ public:
 	SCPP65Type*				PlaceOf(CCPPSyntax* pcExpression);
 	CCPPSyntax*				CommaResult(CCPPSyntax* pcExpression);
 	bool					IsReturnedLocal(CCPPSyntaxIdExpression* pcId);
+	bool					IsThrownLocal(CCPPSyntaxIdExpression* pcId, CCPPSyntax* pcThrow);
 	SCPP65Type*				OperandType(SCPP65Type* psType, CCPPSyntax* pcExpression);
 	SCPP65Type*				OperandType(CCPPSyntaxTypeId* pcType, CCPPSyntax* pcOperand);
 	bool					IsAggregate(SCPP65Type* psType);

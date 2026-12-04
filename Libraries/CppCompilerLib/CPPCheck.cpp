@@ -366,6 +366,7 @@ void CCPPCheck::CheckFunction(CCPPFunction* pcFunction)
 	mpcUnit->GetFunctionDeclarer()->CheckAbstractSignature(pcFunction, pcDefinition->mpcDeclarator);
 	mpcUnit->GetFunctionDeclarer()->CheckMemberInitialisers(pcFunction);
 	mpcUnit->AllocateLocals(pcDefinition->mpcBody);
+	mpcUnit->GetExceptions()->CheckTryJumps(pcDefinition->mpcBody);
 	for (i = 0; i < pcDefinition->macpMemberInitializers.NumElements(); i++)
 	{
 		CheckMemberInitializer((CCPPSyntaxMemberInitializer*)pcDefinition->macpMemberInitializers.GetPtr(i));
@@ -556,6 +557,7 @@ void CCPPCheck::CheckNode(CCPPSyntax* pcNode)
 		CheckChildren(pcNode);
 		if (mpcUnit->mcContext.GetFunction())
 		{
+			CheckHandlerReturn(mpcUnit->mcContext.GetFunction(), pcNode);
 			CheckReturn(mpcUnit->mcContext.GetFunction(), (CCPPSyntaxReturnStatement*)pcNode);
 		}
 		pcValue = ((CCPPSyntaxReturnStatement*)pcNode)->mpcValue;
@@ -1278,6 +1280,32 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	}
 	apcValue.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A return in a handler of a constructor's function-try-block: there is
+// no object to return to, so the handler ends by rethrowing.  A lambda's
+// return is its own function's.  [except.handle] 14
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPCheck::CheckHandlerReturn(CCPPFunction* pcFunction, CCPPSyntax* pcReturn)
+{
+	CCPPSyntax*	pcParent;
+
+	if (pcFunction->meKind != CPPFK_Constructor)
+	{
+		return true;
+	}
+	for (pcParent = pcReturn->mpcParent; pcParent && (pcParent->GetKind() != CPPS_LambdaExpression); pcParent = pcParent->mpcParent)
+	{
+		if ((pcParent->GetKind() == CPPS_CatchHandler) && pcParent->mpcParent && (pcParent->mpcParent->GetKind() == CPPS_TryStatement) && ((CCPPSyntaxTryStatement*)pcParent->mpcParent)->IsFunctionBody())
+		{
+			return mpcUnit->mcDiagnostics.ReportOnce(pcReturn, "A handler of a constructor's function-try-block can't return: it ends by rethrowing");
+		}
+	}
+	return true;
 }
 
 

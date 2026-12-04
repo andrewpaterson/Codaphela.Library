@@ -3798,6 +3798,39 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { return 1; }\n"
 	},
 	{
+		"GotoWithinTryAndOutOfHandler", 3,	//15/2
+		"int main() { int x = 0; try { goto In; x = 9; In: x += 1; } catch (...) { goto Out; } Out: x += 2; return x; }\n"
+	},
+	{
+		"SwitchCaseHoldsWholeTry", 4,	//15/2
+		"int main() { int x = 1; switch (x) { case 0: x = 7; break; case 1: try { x = 4; } catch (...) { x = 5; } break; } return x; }\n"
+	},
+	{
+		"ConstructorHandlerLambdaReturns", 7,	//15.3/14
+		"struct S { int v; S(int a) try : v(a) { } catch (...) { auto f = []() { return 1; }; f(); } };\n"
+		"int g(int a) try { return a; } catch (...) { return 0; }\n"
+		"int main() { S s(3); return s.v + g(4); }\n"
+	},
+	{
+		"ThrowAccessibleCopies", 19,	//15.1/5, 12.8/32
+		"struct N { int v; N(int a) : v(a) {} N(const N& o) : v(o.v + 1) {} };\n"
+		"struct M { int v; M(int a) : v(a) {} M(M&& o) : v(o.v + 10) {} M(const M&) = delete; };\n"
+		"int F(int k) { try { if (k) { N n(k); throw n; } M m(5); throw m; } catch (N& e) { return e.v; } catch (M& e) { return e.v; } }\n"
+		"int main() { return F(3) + F(0); }\n"
+	},
+	{
+		"ThrowLocalOutsideTryCopiedRefused", CONFORMANCE_REFUSED,	//12.8/32
+		"struct M { M() {} M(M&&) {} M(const M&) = delete; };\n"
+		"int F() { M m; try { throw m; } catch (...) { } return 1; }\n"
+		"int main() { return F(); }\n"
+	},
+	{
+		"ThrowHandlerParameterCopiedRefused", CONFORMANCE_REFUSED,	//12.8/32
+		"struct M { M() {} M(M&&) {} M(const M&) = delete; };\n"
+		"int F() { try { throw M(); } catch (M m) { throw m; } return 1; }\n"
+		"int main() { return 1; }\n"
+	},
+	{
 		"TryWithoutHandlerRefused", CONFORMANCE_REFUSED,	//15/1
 		"int main() { try { } return 1; }\n"
 	},

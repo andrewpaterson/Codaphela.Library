@@ -779,14 +779,24 @@ void CCPP65TypeChecker::VisitNoexceptExpression(CCPPSyntaxNoexceptExpression* pc
 // throw, and throw with an operand.  A program built without exceptions
 // (CCPPCompileOptions::mbExceptions) can't have one; with them it is void
 // ([expr.throw] 1) and what is thrown must be something that can be
-// (CCPPUnit::CheckThrown).
+// (CCPPUnit::CheckThrown).  The checker also asks that the thrown object
+// can be made from the operand, as the front end makes it: by a constructor
+// that can be called there.  [except.throw] 3, 5
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::VisitThrowExpression(CCPPSyntaxThrowExpression* pcNode)
 {
+	SCPP65Type*	psThrown;
+
 	if (mpcUnit->GetOptions()->mbExceptions)
 	{
 		mpsResult = (!pcNode->mpcOperand || (Value(pcNode->mpcOperand) && mpcUnit->GetExceptions()->CheckThrown(pcNode))) ? &mpcTypes->msVoid : NULL;
+		psThrown = (mpsResult && pcNode->mpcOperand && mpcUnit->GetSemanticPass()) ? TypeOf(pcNode->mpcOperand) : NULL;
+		psThrown = psThrown ? psThrown->WithoutReference()->Unqualified() : NULL;
+		if (psThrown && psThrown->IsClass() && !Construct(psThrown, NULL, pcNode->mpcOperand, pcNode))
+		{
+			mpsResult = NULL;
+		}
 	}
 	else
 	{
@@ -5451,7 +5461,8 @@ CCPPSyntax* CCPP65TypeChecker::CommaResult(CCPPSyntax* pcExpression)
 //
 // True if pcId is return object; of one of the function's own objects (a
 // local or a parameter, not a reference): it is going, so it is moved to
-// the result if its class has a move.  [class.copy] 32
+// the result if its class has a move.  So is throw object; of a local
+// (CCPP65TypeChecker::IsThrownLocal).  [class.copy] 32
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::IsReturnedLocal(CCPPSyntaxIdExpression* pcId)
@@ -5462,12 +5473,65 @@ bool CCPP65TypeChecker::IsReturnedLocal(CCPPSyntaxIdExpression* pcId)
 	for (pcParent = pcId->mpcParent; pcParent && (pcParent->GetKind() == CPPS_ParenthesisedExpression); pcParent = pcParent->mpcParent)
 	{
 	}
+	if (pcParent && (pcParent->GetKind() == CPPS_ThrowExpression))
+	{
+		return IsThrownLocal(pcId, pcParent);
+	}
 	if (!pcParent || (pcParent->GetKind() != CPPS_ReturnStatement))
 	{
 		return false;
 	}
 	mpcUnit->mcBinder.BindName(pcId, &cBound);
 	return (cBound.meWhat == CPPBN_Variable) && ((cBound.mpcVariable->meStorage == CPPVS_Local) || (cBound.mpcVariable->meStorage == CPPVS_Parameter)) && cBound.mpcVariable->mpsType->IsClass();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True if pcId, pcThrow's operand, names a local object (not a reference,
+// a parameter or a handler's parameter) that is going: its scope ends
+// within the innermost try block around the throw, or there is none in
+// the function.  [class.copy] 32
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::IsThrownLocal(CCPPSyntaxIdExpression* pcId, CCPPSyntax* pcThrow)
+{
+	CCPPSyntax*		pcParent;
+	CCPPSyntax*		pcChild;
+	CCPPSyntax*		pcRegion;
+	CCPPBoundName	cBound;
+
+	mpcUnit->mcBinder.BindName(pcId, &cBound);
+	if ((cBound.meWhat != CPPBN_Variable) || (cBound.mpcVariable->meStorage != CPPVS_Local) || !cBound.mpcVariable->mpsType->IsClass() || !cBound.mpcVariable->mpcSymbol || !cBound.mpcVariable->mpcSymbol->mpcDeclaration)
+	{
+		return false;
+	}
+	for (pcParent = cBound.mpcVariable->mpcSymbol->mpcDeclaration; pcParent; pcParent = pcParent->mpcParent)
+	{
+		if (pcParent->GetKind() == CPPS_Parameter)
+		{
+			return false;
+		}
+	}
+	pcRegion = NULL;
+	pcChild = pcThrow;
+	for (pcParent = pcThrow->mpcParent; pcParent && (pcParent->GetKind() != CPPS_FunctionDefinition) && (pcParent->GetKind() != CPPS_LambdaExpression); pcParent = pcParent->mpcParent)
+	{
+		if ((pcParent->GetKind() == CPPS_TryStatement) && (((CCPPSyntaxTryStatement*)pcParent)->mpcBlock == pcChild))
+		{
+			pcRegion = pcChild;
+			break;
+		}
+		pcChild = pcParent;
+	}
+	if (!pcRegion)
+	{
+		return true;
+	}
+	for (pcParent = cBound.mpcVariable->mpcSymbol->mpcDeclaration; pcParent && (pcParent != pcRegion); pcParent = pcParent->mpcParent)
+	{
+	}
+	return pcParent != NULL;
 }
 
 

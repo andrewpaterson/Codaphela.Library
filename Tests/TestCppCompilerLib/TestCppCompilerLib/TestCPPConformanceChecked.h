@@ -35,7 +35,7 @@ static const SConformanceChecked gasConformanceChecked[] =
 	{ "Stage10",
 		"" },
 	{ "Exceptions",
-		"GotoIntoTryRefused(M) GotoIntoHandlerRefused(M) SwitchIntoTryRefused(M) ConstructorFunctionTryReturnRefused(M) ThrowPrivateCopyRefused(M) " },
+		"" },
 	{ "Clause2",
 		"" },
 	{ "Clause3",
