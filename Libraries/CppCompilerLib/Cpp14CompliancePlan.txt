@@ -544,6 +544,27 @@ B. Gaps that are known.  Each was probed against g++; none is common.
   11. Found 2026-12-04 with 10, not started: a local class of a function template that uses its parameters is
       refused (template<class T> int Size() { struct L { T t; }; return sizeof(L); }: "A template parameter used
       outside an instantiation"), as g++ accepts it.  A typedef there is right.
+      Probed 2026-12-04: a local class is one CCPPClass for its symbol (CCPPClasses::GetClass keys a class by its
+      enclosing instance, and a local class has none), laid out without the instance's bindings.  Refused as g++
+      accepts them: a field of T, in a function template or a class template's member function; a member function
+      using T, a virtual one too; L::Do(v), a static member function ("The class has no member function of that
+      name"); L as a template argument ("not a type the compiler supports").  One that doesn't use T works, one class
+      for all instances.  Lambdas are right: a closure is made per lambda, function and bindings.
+      Found beside it, wrong code outside templates: the mangler names a class by the namespaces and classes it is
+      in, not the function a local class is in, so two functions' local struct L with a member Get() share labels and
+      Other()'s L::Get calls Plain()'s, a virtual call too; and two blocks of one function each with an L the same.
+      Two functions' local enums given as template arguments share an instance (Id(A) refused in the second).
+      Planned with the user 2026-12-04 (a plan, not a go-ahead to build; the user chose to fix every local type):
+        a. A local class in a template is a CCPPClass for each instance of its function, kept by the function's
+           bindings, as B10's local enums are; the class keeps its function and takes the function's bindings, which
+           its layout (CCPPClasses) and member functions (CCPPFunction) already enter.
+        b. L::Do and L as a template argument traced once each instance has its class.
+        c. Every local class and local enum, in a template or not, is named through its function's label and its
+           number among the function's local types of that name (two blocks' L), as a closure is named for its
+           function: its member functions, vtable and type info have their own labels, the same in every unit for
+           an inline or template function.
+        d. Cases, g++ checked: the probes above, the plain functions' clashes, and a refusal beside them; then the
+           usual checks.  About a day.
 
 C. Checks that are owed.
    1. A Microsoft build of CppCompilerLib and TestCppCompilerLib.  Everything since 2026-11-19 was built with g++
