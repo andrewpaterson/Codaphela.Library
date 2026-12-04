@@ -137,7 +137,6 @@ class CCPPTokenMarks;
 //going past what it can't type (CCPPCheck).
 class CCPPUnit : public CCPPRuntimeWriter
 {
-friend class CCPPConstantFolder;
 friend class CCPPClassData;
 friend class CCPPCheck;
 friend class CCPPDesugarings;

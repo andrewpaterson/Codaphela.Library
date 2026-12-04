@@ -27,6 +27,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 class CCPPUnit;
+class CCPPDiagnostics;
+class CCPPContext;
+class CCPP65Types;
+class CCPPConstants;
+class CCPPBinder;
+class CCPPDeclarators;
+class CCPPTokeniser;
 class CCPPToken;
 class CCPPFunction;
 
@@ -61,6 +68,13 @@ class CCPPConstantFolder
 {
 protected:
 	CCPPUnit*				mpcUnit;
+	CCPPDiagnostics*		mpcDiagnostics;
+	CCPPContext*			mpcContext;
+	CCPP65Types*			mpcTypes;
+	CCPPConstants*			mpcConstants;
+	CCPPBinder*				mpcBinder;
+	CCPPDeclarators*		mpcDeclarators;
+	CCPPTokeniser*			mpcTokeniser;
 
 public:
 	void					Init(CCPPUnit* pcUnit);

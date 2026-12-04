@@ -49,6 +49,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPPConstantFolder::Init(CCPPUnit* pcUnit)
 {
 	mpcUnit = pcUnit;
+	mpcDiagnostics = pcUnit->GetDiagnostics();
+	mpcContext = pcUnit->GetContext();
+	mpcTypes = pcUnit->GetTypes();
+	mpcConstants = pcUnit->GetConstants();
+	mpcBinder = pcUnit->GetBinder();
+	mpcDeclarators = pcUnit->GetDeclarators();
+	mpcTokeniser = pcUnit->GetTokeniser();
 }
 
 
@@ -58,6 +65,13 @@ void CCPPConstantFolder::Init(CCPPUnit* pcUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPConstantFolder::Kill(void)
 {
+	mpcTokeniser = NULL;
+	mpcDeclarators = NULL;
+	mpcBinder = NULL;
+	mpcConstants = NULL;
+	mpcTypes = NULL;
+	mpcContext = NULL;
+	mpcDiagnostics = NULL;
 	mpcUnit = NULL;
 }
 
@@ -74,18 +88,18 @@ bool CCPPConstantFolder::Evaluate(CCPPSyntax* pcExpression, SCPPConstant* psValu
 {
 	ECPPFold	eFold;
 
-	mpcUnit->mpcConstants->ClearReason();
-	mpcUnit->mpcStatistics->Count(CPPCC_Constants);
+	mpcConstants->ClearReason();
+	mpcUnit->GetStatistics()->Count(CPPCC_Constants);
 	eFold = Fold(pcExpression, psValue);
 	if (eFold == CPPFO_Folded)
 	{
-		mpcUnit->mpcStatistics->Count(CPPCC_ConstantsFolded);
+		mpcUnit->GetStatistics()->Count(CPPCC_ConstantsFolded);
 		return true;
 	}
 	psValue->psFloat = NULL;
 	if ((eFold == CPPFO_Run) && RunConstant(pcExpression, psValue))
 	{
-		mpcUnit->mpcStatistics->Count(CPPCC_ConstantsRun);
+		mpcUnit->GetStatistics()->Count(CPPCC_ConstantsRun);
 		return true;
 	}
 	return false;
@@ -125,12 +139,12 @@ bool CCPPConstantFolder::FloatConstant(CCPPSyntax* pcExpression, double* pdValue
 {
 	SCPPConstant	sValue;
 
-	mpcUnit->mpcStatistics->Count(CPPCC_FloatConstants);
+	mpcUnit->GetStatistics()->Count(CPPCC_FloatConstants);
 	if (!Evaluate(pcExpression, &sValue) || !sValue.psFloat)
 	{
 		return false;
 	}
-	mpcUnit->mpcStatistics->Count(CPPCC_FloatConstantsFolded);
+	mpcUnit->GetStatistics()->Count(CPPCC_FloatConstantsFolded);
 	*pdValue = sValue.dValue;
 	return true;
 }
@@ -222,7 +236,7 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 		{
 			return false;
 		}
-		pcToken = mpcUnit->mpcTokeniser->Get(((CCPPSyntaxLiteralExpression*)pcExpression)->miLiteral);
+		pcToken = mpcTokeniser->Get(((CCPPSyntaxLiteralExpression*)pcExpression)->miLiteral);
 		if (TokenFloat(pcToken, &dValue, &psType))
 		{
 			psValue->psFloat = psType;
@@ -302,7 +316,7 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 	case CPPS_ConstructExpression:
 		pcConstruct = (CCPPSyntaxConstructExpression*)pcExpression;
 		*pbRunnable = true;
-		psType = mpcUnit->mcDeclarators.GetTypeIdType(pcConstruct->mpcType);
+		psType = mpcDeclarators->GetTypeIdType(pcConstruct->mpcType);
 		papcElements = mpcUnit->GetTypeChecker()->ConstructElements(pcConstruct);
 		if (!psType || !(psType->IsInteger() || psType->IsPointer()) || !papcElements || (papcElements->NumElements() > 1))
 		{
@@ -382,10 +396,10 @@ bool CCPPConstantFolder::BinaryFloat(ECppTokens eOperator, SCPPConstant* psLeft,
 	dRight = psRight->AsDouble();
 	switch (eOperator)
 	{
-	case CT_Add:		psValue->SetFloat(mpcUnit->mcTypes.FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft + dRight);	return true;
-	case CT_Subtract:	psValue->SetFloat(mpcUnit->mcTypes.FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft - dRight);	return true;
-	case CT_Multiply:	psValue->SetFloat(mpcUnit->mcTypes.FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft * dRight);	return true;
-	case CT_Divide:		psValue->SetFloat(mpcUnit->mcTypes.FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft / dRight);	return true;
+	case CT_Add:		psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft + dRight);	return true;
+	case CT_Subtract:	psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft - dRight);	return true;
+	case CT_Multiply:	psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft * dRight);	return true;
+	case CT_Divide:		psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft / dRight);	return true;
 	default:			return false;
 	}
 }
@@ -405,7 +419,7 @@ bool CCPPConstantFolder::CastConstant(CCPPSyntaxTypeId* pcType, CCPPSyntax* pcOp
 	SCPP65Type*		psType;
 	SCPPConstant	sOperand;
 
-	psType = mpcUnit->mcDeclarators.GetTypeIdType(pcType);
+	psType = mpcDeclarators->GetTypeIdType(pcType);
 	if (!psType || !Evaluate(pcOperand, &sOperand))
 	{
 		return false;
@@ -449,7 +463,7 @@ bool CCPPConstantFolder::ConstexprFloat(CCPPSyntaxIdExpression* pcId, SCPPConsta
 	}
 	else
 	{
-		mpcUnit->mcBinder.BindName(pcId, &cBound);
+		mpcBinder->BindName(pcId, &cBound);
 		pcVariable = (cBound.meWhat == CPPBN_Variable) ? cBound.mpcVariable : NULL;
 	}
 	if (!pcVariable || !pcVariable->mpsType->IsFloat())
@@ -511,9 +525,9 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 		pcEnumerator = mpcUnit->GetNames()->QualifiedEnumerator(pcId->mpcName, pcId, &pcClass);
 		if (pcEnumerator)
 		{
-			mpcUnit->mcContext.EnterBindings(pcClass ? pcClass->mpcBindings : mpcUnit->mcContext.GetBindings());
+			mpcContext->EnterBindings(pcClass ? pcClass->mpcBindings : mpcContext->GetBindings());
 			bResult = mpcUnit->GetEnums()->EnumeratorValue(pcEnumerator, plliValue);
-			mpcUnit->mcContext.LeaveBindings();
+			mpcContext->LeaveBindings();
 			return bResult;
 		}
 		if (mpcUnit->GetInstantiator()->NumRefusedArguments() != uiRefused)
@@ -600,18 +614,18 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 		return false;
 	}
 	//The variable's value is its initialiser's, which can't be the variable's again (constexpr int a = a + 1).
-	mpcUnit->mcContext.EnterBindings(pcClass ? pcBindings : mpcUnit->mcContext.GetBindings());
-	bResult = mpcUnit->mcContext.EnterWorking(CPPWK_Initialiser, pcInitialiser);
+	mpcContext->EnterBindings(pcClass ? pcBindings : mpcContext->GetBindings());
+	bResult = mpcContext->EnterWorking(CPPWK_Initialiser, pcInitialiser);
 	if (bResult)
 	{
 		bResult = Constant(pcInitialiser, plliValue);
-		mpcUnit->mcContext.LeaveWorking();
+		mpcContext->LeaveWorking();
 	}
 	else
 	{
-		mpcUnit->mpcConstants->SetReason("It needs its own value");
+		mpcConstants->SetReason("It needs its own value");
 	}
-	mpcUnit->mcContext.LeaveBindings();
+	mpcContext->LeaveBindings();
 	return bResult;
 }
 
@@ -642,7 +656,7 @@ bool CCPPConstantFolder::UnaryConstant(CCPPSyntaxUnaryExpression* pcUnary, int64
 		//A signed one that overflows is no constant.  [expr] 4
 		if (psType && psType->IsInteger() && psType->bSigned && IRSignedOverflows(IRO_Neg, psType->iBytes * 8, (uint64)lliOperand, 0, (uint64)*plliValue))
 		{
-			mpcUnit->mpcConstants->SetReason("Its signed arithmetic overflows");
+			mpcConstants->SetReason("Its signed arithmetic overflows");
 			return false;
 		}
 		break;
@@ -668,7 +682,7 @@ bool CCPPConstantFolder::ConstantError(CCPPSyntax* pcNode, const char* szMessage
 
 	szError.Init();
 	ConstantMessage(szMessage, &szError);
-	bResult = mpcUnit->mcDiagnostics.Error(pcNode, szError.Text());
+	bResult = mpcDiagnostics->Error(pcNode, szError.Text());
 	szError.Kill();
 	return bResult;
 }
@@ -683,10 +697,10 @@ bool CCPPConstantFolder::ConstantError(CCPPSyntax* pcNode, const char* szMessage
 void CCPPConstantFolder::ConstantMessage(const char* szMessage, CChars* pszDest)
 {
 	pszDest->Append(szMessage);
-	if (mpcUnit->mpcConstants->GetReason()[0] != '\0')
+	if (mpcConstants->GetReason()[0] != '\0')
 	{
 		pszDest->Append(": ");
-		pszDest->Append(mpcUnit->mpcConstants->GetReason());
+		pszDest->Append(mpcConstants->GetReason());
 	}
 }
 
@@ -728,7 +742,7 @@ bool CCPPConstantFolder::RunConstant(CCPPSyntax* pcExpression, SCPPConstant* psV
 	psType = ObjectConstantType(pcExpression);
 	if (psType)
 	{
-		return mpcUnit->mpcConstants->Value(pcExpression, psType, psValue);
+		return mpcConstants->Value(pcExpression, psType, psValue);
 	}
 	if (!NamesConstexpr(pcExpression))
 	{
@@ -736,17 +750,17 @@ bool CCPPConstantFolder::RunConstant(CCPPSyntax* pcExpression, SCPPConstant* psV
 	}
 	//Its type, which may ask for its constant (a static member's, to see that it needs no definition): that asking
 	//is answered no, and the type comes back.
-	if (!mpcUnit->mcContext.EnterWorking(CPPWK_RunType, pcExpression))
+	if (!mpcContext->EnterWorking(CPPWK_RunType, pcExpression))
 	{
 		return false;
 	}
 	psType = mpcUnit->GetTypeChecker()->TypeOf(pcExpression);
-	mpcUnit->mcContext.LeaveWorking();
+	mpcContext->LeaveWorking();
 	if (!psType || !IsRunnableType(psType))
 	{
 		return false;
 	}
-	return mpcUnit->mpcConstants->Value(pcExpression, psType, psValue);
+	return mpcConstants->Value(pcExpression, psType, psValue);
 }
 
 
@@ -762,16 +776,16 @@ SCPP65Type* CCPPConstantFolder::ObjectConstantType(CCPPSyntax* pcExpression)
 	CCPPFunction*	pcConversion;
 	SCPP65Type*		psType;
 
-	if (!mpcUnit->mcContext.EnterWorking(CPPWK_ObjectConstant, pcExpression))
+	if (!mpcContext->EnterWorking(CPPWK_ObjectConstant, pcExpression))
 	{
 		//Its type is being worked out, which asked whether it is a constant: it isn't known to be an object.
 		return NULL;
 	}
-	mpcUnit->mcDiagnostics.BeginQuiet();
+	mpcDiagnostics->BeginQuiet();
 	psType = mpcUnit->GetTypeChecker()->ValueTypeOf(pcExpression);
-	pcConversion = (psType && psType->IsClass()) ? mpcUnit->mcBinder.FindIntegerConversion(psType->pcClass, pcExpression) : NULL;
-	mpcUnit->mcDiagnostics.EndQuiet();
-	mpcUnit->mcContext.LeaveWorking();
+	pcConversion = (psType && psType->IsClass()) ? mpcBinder->FindIntegerConversion(psType->pcClass, pcExpression) : NULL;
+	mpcDiagnostics->EndQuiet();
+	mpcContext->LeaveWorking();
 	return (pcConversion && pcConversion->mbConstexpr) ? pcConversion->mpsReturn->WithoutReference()->Unqualified() : NULL;
 }
 
@@ -825,12 +839,12 @@ SCPP65Type* CCPPConstantFolder::ConstantTypeOf(CCPPSyntax* pcExpression)
 {
 	SCPP65Type*	psType;
 
-	if (!mpcUnit->mcContext.EnterWorking(CPPWK_ConstantType, pcExpression))
+	if (!mpcContext->EnterWorking(CPPWK_ConstantType, pcExpression))
 	{
 		return NULL;
 	}
 	psType = mpcUnit->GetTypeChecker()->TypeOf(pcExpression);
-	mpcUnit->mcContext.LeaveWorking();
+	mpcContext->LeaveWorking();
 	return psType;
 }
 
@@ -848,9 +862,9 @@ bool CCPPConstantFolder::ConstexprCall(CCPPSyntaxCallExpression* pcCall, SCPPCon
 	CCPPBoundCall	cBound;
 	bool			bBound;
 
-	mpcUnit->mcDiagnostics.BeginSilent();
-	bBound = mpcUnit->mcBinder.Bind(pcCall, &cBound, false);
-	mpcUnit->mcDiagnostics.EndSilent();
+	mpcDiagnostics->BeginSilent();
+	bBound = mpcBinder->Bind(pcCall, &cBound, false);
+	mpcDiagnostics->EndSilent();
 	return bBound && ConstexprResult(cBound.mpcFunction, pcCall, psValue);
 }
 
@@ -878,7 +892,7 @@ bool CCPPConstantFolder::ConstexprResult(CCPPFunction* pcFunction, CCPPSyntax* p
 	{
 		return false;
 	}
-	return mpcUnit->mpcConstants->Value(pcExpression, psType, psValue);
+	return mpcConstants->Value(pcExpression, psType, psValue);
 }
 
 
@@ -945,7 +959,7 @@ bool CCPPConstantFolder::BinaryConstant(CCPPSyntaxBinaryExpression* pcBinary, in
 		psRight = ConstantTypeOf(pcBinary->mpcRight);
 		psLeft = psLeft ? psLeft->WithoutReference() : NULL;
 		psRight = psRight ? psRight->WithoutReference() : NULL;
-		psOperands = (psLeft && psRight && psLeft->IsInteger() && psRight->IsInteger()) ? mpcUnit->mcTypes.Arithmetic(psLeft, psRight) : NULL;
+		psOperands = (psLeft && psRight && psLeft->IsInteger() && psRight->IsInteger()) ? mpcTypes->Arithmetic(psLeft, psRight) : NULL;
 	}
 	bUnsigned = psOperands && psOperands->IsInteger() && !psOperands->bSigned;
 	lliLeft = ConstantOfType(psOperands, lliLeft);
@@ -1003,7 +1017,7 @@ bool CCPPConstantFolder::BinaryConstant(CCPPSyntaxBinaryExpression* pcBinary, in
 	//divided by -1 is one.  [expr] 4, [expr.shift] 2
 	if (!bUnsigned && psOperands && psOperands->IsInteger() && psOperands->bSigned && IsSignedOverflow(pcBinary->meOperator, psOperands->iBytes * 8, lliLeft, lliRight, lliResult))
 	{
-		mpcUnit->mpcConstants->SetReason(((pcBinary->meOperator == CT_Divide) || (pcBinary->meOperator == CT_Modulus)) ? "It divides by zero, or the least number by -1" : "Its signed arithmetic overflows");
+		mpcConstants->SetReason(((pcBinary->meOperator == CT_Divide) || (pcBinary->meOperator == CT_Modulus)) ? "It divides by zero, or the least number by -1" : "Its signed arithmetic overflows");
 		return false;
 	}
 	*plliValue = ConstantOfType(psResult, lliResult);
@@ -1049,12 +1063,12 @@ void CCPPConstantFolder::ConstantOverflow(CCPPSyntax* pcExpression, int64 lliVal
 	int64		lliMax;
 	CChars		szMessage;
 
-	if (!mpcUnit->mcContext.EnterWorking(CPPWK_Warning, NULL))
+	if (!mpcContext->EnterWorking(CPPWK_Warning, NULL))
 	{
 		return;
 	}
 	psType = mpcUnit->GetTypeChecker()->TypeOf(pcExpression);
-	mpcUnit->mcContext.LeaveWorking();
+	mpcContext->LeaveWorking();
 	if (!psType || !psType->IsInteger() || (psType->iBytes >= 8))
 	{
 		return;
@@ -1072,7 +1086,7 @@ void CCPPConstantFolder::ConstantOverflow(CCPPSyntax* pcExpression, int64 lliVal
 
 	szMessage.Init("Integer overflow: the constant expression is ");
 	szMessage.Append(lliValue)->Append(", which doesn't fit its ")->Append(psType->iBytes * 8)->Append(" bit ")->Append(psType->bSigned ? "signed" : "unsigned")->Append(" type.");
-	mpcUnit->mcDiagnostics.Warning(pcExpression, szMessage.Text());
+	mpcDiagnostics->Warning(pcExpression, szMessage.Text());
 	szMessage.Kill();
 }
 
@@ -1141,15 +1155,15 @@ bool CCPPConstantFolder::TokenFloat(CCPPToken* pcToken, double* pdValue, SCPP65T
 	{
 	case CTNT_Float:
 		*pdValue = ((CCTFloat*)pcToken)->mcValue;
-		*ppsType = mpcUnit->mcTypes.Float(4);
+		*ppsType = mpcTypes->Float(4);
 		return true;
 	case CTNT_Double:
 		*pdValue = ((CCTDouble*)pcToken)->mcValue;
-		*ppsType = mpcUnit->mcTypes.Float(8);
+		*ppsType = mpcTypes->Float(8);
 		return true;
 	case CTNT_LongDouble:
 		*pdValue = (double)((CCTLongDouble*)pcToken)->mcValue;
-		*ppsType = mpcUnit->mcTypes.LongDouble();
+		*ppsType = mpcTypes->LongDouble();
 		return true;
 	default:
 		return false;
@@ -1187,7 +1201,7 @@ bool CCPPConstantFolder::FloatBuiltin(CCPPSyntax* pcExpression, double* pdValue,
 	{
 		return false;
 	}
-	*ppsType = bFloat ? &mpcUnit->mcTypes.msFloat : &mpcUnit->mcTypes.msDouble;
+	*ppsType = bFloat ? &mpcTypes->msFloat : &mpcTypes->msDouble;
 	return true;
 }
 
@@ -1263,9 +1277,9 @@ bool CCPPConstantFolder::QuietConstant(CCPPSyntax* pcExpression, int64* plliValu
 {
 	bool	bConstant;
 
-	mpcUnit->GetDiagnostics()->BeginTrial();
+	mpcDiagnostics->BeginTrial();
 	bConstant = Constant(pcExpression, plliValue);
-	mpcUnit->GetDiagnostics()->EndTrial();
+	mpcDiagnostics->EndTrial();
 	return bConstant;
 }
 
@@ -1295,9 +1309,9 @@ bool CCPPConstantFolder::VariableTemplateValue(CCPPSyntaxIdExpression* pcId, int
 	{
 		return false;
 	}
-	mpcUnit->GetContext()->EnterBindings(pcVariable->mpcBindings);
+	mpcContext->EnterBindings(pcVariable->mpcBindings);
 	bResult = Constant(pcInit->mpcInitializer, plliValue);
-	mpcUnit->GetContext()->LeaveBindings();
+	mpcContext->LeaveBindings();
 	if (bResult)
 	{
 		*plliValue = ConstantOfType(pcVariable->mpsType, *plliValue);
