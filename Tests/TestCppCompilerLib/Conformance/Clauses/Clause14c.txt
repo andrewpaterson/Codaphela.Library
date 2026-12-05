@@ -600,3 +600,12 @@ int main()
 ### TempLocalClassOtherInstanceRefused | REFUSED | 14.7.1 [temp.inst] p1, 14.4 [temp.type]: one instance's local class is not another's
 template<class T> auto Make() { struct L { int i; }; return L(); }
 int main() { decltype(Make<char>()) a = Make<long>(); return a.i; }
+### TempPartialOrderingPackLast | 29 | 14.5.5.2 [temp.class.order] p1, 14.8.2.5 [temp.deduct.type] p9: a partial specialisation that ends in a pack is less specialised than one without it that also matches
+template<bool B, class T, class... Args> struct N { enum { V = 1 }; };
+template<class T, class... Args> struct N<true, T, Args...> { enum { V = 2 }; };
+template<class T> struct N<true, T> { enum { V = 4 }; };
+template<class T, class U> struct N<true, T, U> { enum { V = 8 }; };
+int main()
+{
+	return N<false, int>::V + N<true, int>::V + N<true, int, char>::V + N<true, int, char, long>::V * 8;
+}

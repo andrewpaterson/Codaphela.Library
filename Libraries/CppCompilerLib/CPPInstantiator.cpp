@@ -2907,10 +2907,35 @@ CCPPTemplate* CCPPInstantiator::FindSpecialisation(CCPPTemplate* pcPrimary, CCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a template argument list expands a pack: T..., T*... or N....
+//
+//////////////////////////////////////////////////////////////////////////
+static bool ArgumentsExpandPack(CArraySyntax* papcArguments)
+{
+	CCPPSyntax*	pcArgument;
+	size		i;
+
+	for (i = 0; i < papcArguments->NumElements(); i++)
+	{
+		pcArgument = papcArguments->GetPtr(i);
+		if ((pcArgument->GetKind() == CPPS_PackExpansionExpression) || ((pcArgument->GetKind() == CPPS_TypeId) && ((CCPPSyntaxTypeId*)pcArgument)->mbPack))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the partial specialisation pcFirst is at least as specialised as
 // pcSecond: pcSecond's pattern matches pcFirst's arguments with pcFirst's
-// parameters standing for types and values of their own.  *pbKnown false
-// if that couldn't be worked out.  [temp.class.order] 1
+// parameters standing for types and values of their own.  A pack standing
+// for itself is no list of arguments a pattern without a pack matches, so
+// <T, Args...> is not as specialised as <T> (bound as itself, Args would
+// be empty).  *pbKnown false if that couldn't be worked out.
+// [temp.class.order] 1, [temp.deduct.type] 9
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTemplate* pcSecond, CCPPTemplate* pcPrimary, CCPPSyntax* pcNode, bool* pbKnown)
@@ -2920,6 +2945,12 @@ bool CCPPInstantiator::SpecialisationAtLeastAs(CCPPTemplate* pcFirst, CCPPTempla
 	CCPPTemplateArguments*	pcArguments;
 	CChars					szArguments;
 	bool					bMatches;
+
+	if (ArgumentsExpandPack(&pcFirst->mpcPattern->macpTemplateArguments) && !ArgumentsExpandPack(&pcSecond->mpcPattern->macpTemplateArguments))
+	{
+		*pbKnown = true;
+		return false;
+	}
 
 	bMatches = false;
 	pcArguments = NULL;

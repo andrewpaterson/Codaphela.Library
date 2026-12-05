@@ -18571,6 +18571,18 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class T> auto Make() { struct L { int i; }; return L(); }\n"
 		"int main() { decltype(Make<char>()) a = Make<long>(); return a.i; }\n"
 	},
+	//14.5.5.2 [temp.class.order] p1, 14.8.2.5 [temp.deduct.type] p9: a partial specialisation that ends in a pack is less specialised than one without it that also matches
+	{
+		"TempPartialOrderingPackLast", 29,
+		"template<bool B, class T, class... Args> struct N { enum { V = 1 }; };\n"
+		"template<class T, class... Args> struct N<true, T, Args...> { enum { V = 2 }; };\n"
+		"template<class T> struct N<true, T> { enum { V = 4 }; };\n"
+		"template<class T, class U> struct N<true, T, U> { enum { V = 8 }; };\n"
+		"int main()\n"
+		"{\n"
+		"	return N<false, int>::V + N<true, int>::V + N<true, int, char>::V + N<true, int, char, long>::V * 8;\n"
+		"}\n"
+	},
 };
 
 
