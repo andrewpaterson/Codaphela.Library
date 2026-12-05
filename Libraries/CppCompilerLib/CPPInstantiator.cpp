@@ -2493,8 +2493,16 @@ bool CCPPInstantiator::BindValuePack(SCPPBinding* psBinding, CArrayCPPExpandedAr
 //////////////////////////////////////////////////////////////////////////
 void CCPPInstantiator::AppendMangledValue(CChars* pszArguments, int64 lliValue)
 {
-	pszArguments->Append((lliValue < 0) ? "n" : "");
-	pszArguments->Append((lliValue < 0) ? -lliValue : lliValue);
+	//A negative value is n and its magnitude, worked out unsigned: the smallest long long has no positive int64.
+	if (lliValue < 0)
+	{
+		pszArguments->Append("n");
+		pszArguments->Append((uint64)0 - (uint64)lliValue);
+	}
+	else
+	{
+		pszArguments->Append(lliValue);
+	}
 }
 
 

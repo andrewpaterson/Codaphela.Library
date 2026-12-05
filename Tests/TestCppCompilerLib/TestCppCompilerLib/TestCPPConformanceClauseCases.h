@@ -17625,6 +17625,21 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class T> struct A<T, int> { enum { V = 4 }; };\n"
 		"int main() { return A<int, int>::V; }\n"
 	},
+	//14.3.2 [temp.arg.nontype] p1, 14.4 [temp.type] p1: a value parameter of long long takes the smallest and the largest, and unsigned long long the largest, each its own instance with functions of its own
+	{
+		"TempValueArgumentExtremes", 15,
+		"template<long long N> struct S { static long long Get() { return N; } };\n"
+		"template<unsigned long long N> struct U { static unsigned long long Get() { return N; } };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (S<-9223372036854775807LL - 1>::Get() < 0) r += 1;\n"
+		"	if (S<9223372036854775807LL>::Get() > 0) r += 2;\n"
+		"	if (U<18446744073709551615ULL>::Get() + 1 == 0) r += 4;\n"
+		"	if (S<-1>::Get() == -1 && U<1>::Get() == 1) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
 	//14.5.5.1 [temp.class.spec.match] p2, 14.8.2.5 [temp.deduct.type] p1, p8: const T matches only a const type and volatile T only a volatile one, T taking the rest of the qualifiers, and const volatile T is more specialised than either
 	{
 		"TempPartialSpecialisationCv", 127,
