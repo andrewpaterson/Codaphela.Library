@@ -3929,7 +3929,7 @@ void TestCPP65GeneratorSemanticErrors(void)
 	AssertCPP65Error("Generated.cpp (1, 32): A member function declared by a type that depends on a template parameter is not supported by the compiler yet [f]\n", "template<class T> struct S { T f; }; S<int()> s; int main() { return 0; }");
 	AssertCPP65Error("Generated.cpp (1, 23): A bit-field can't be static [a]\n", "struct S { static int a : 3; }; int main() { return 0; }");
 	AssertCPP65Error("Generated.cpp (1, 18): A bit-field must be an integer, bool or enum [a]\n", "struct S { float a : 3; }; int main() { return 0; }");
-	AssertCPP65Error("Generated.cpp (1, 10): The type trait needs more types [__is_base_of]\nGenerated.cpp (1, 10): This sizeof or type trait is not supported by the compiler yet [__is_base_of]\n", "bool b = __is_base_of(int); int main() { return b; }");
+	AssertCPP65Error("Generated.cpp (1, 10): The type trait needs more types [__is_base_of]\n", "bool b = __is_base_of(int); int main() { return b; }");
 	AssertCPP65Error("Generated.cpp (1, 29): The function's name can't be part of a wide string literal [L\"a\"]\n", "const wchar_t* f() { return L\"a\" __FUNCTION__; } int main() { return 0; }");
 	AssertCPP65Error("Generated.cpp (1, 57): Only the parameter pack of the function the lambda is in can be captured as a pack [v]\n", "template<class... A> int f(A... a) { int v = 0; return [v...]{ return 0; }(); } int main() { return f(1); }");
 	AssertCPP65Error("Generated.cpp (1, 85): The lambda doesn't capture the parameter pack [a]\n", "int g(int x) { return x; } template<class... A> int f(A... a) { return []{ return g(a...); }(); } int main() { return f(1); }");
