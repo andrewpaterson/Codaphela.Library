@@ -678,7 +678,8 @@ bool CIRInterpreter::Integer(CIRModule* pcModule, CIRFunction* pcFunction, SIRIn
 //////////////////////////////////////////////////////////////////////////
 //
 // A floating point instruction, worked out with the host's float and
-// double.
+// double.  A float's NaN is widened by its bits (sign, quiet bit and
+// payload), as the host's conversion would quieten a signalling one.
 //
 //////////////////////////////////////////////////////////////////////////
 double IRInterpreterFloat(SIRType sType, uint64 ulliBits)
@@ -686,10 +687,17 @@ double IRInterpreterFloat(SIRType sType, uint64 ulliBits)
 	float	fValue;
 	double	dValue;
 	uint32	uiBits;
+	uint64	ulliWide;
 
 	if (sType.Is(IRTK_F32))
 	{
 		uiBits = (uint32)ulliBits;
+		if (((uiBits & 0x7F800000) == 0x7F800000) && ((uiBits & 0x007FFFFF) != 0))
+		{
+			ulliWide = ((uint64)(uiBits & 0x80000000) << 32) | 0x7FF0000000000000ULL | ((uint64)(uiBits & 0x007FFFFF) << 29);
+			memcpy(&dValue, &ulliWide, sizeof(dValue));
+			return dValue;
+		}
 		memcpy(&fValue, &uiBits, sizeof(fValue));
 		return fValue;
 	}
@@ -710,6 +718,13 @@ static uint64 IRInterpreterFloatBits(SIRType sType, double dValue)
 
 	if (sType.Is(IRTK_F32))
 	{
+		if (dValue != dValue)
+		{
+			//A NaN narrowed by its bits, as IRInterpreterFloat widens it.
+			memcpy(&ulliBits, &dValue, sizeof(ulliBits));
+			uiBits = (uint32)((ulliBits & 0x000FFFFFFFFFFFFFULL) >> 29);
+			return (uint32)((ulliBits >> 32) & 0x80000000) | 0x7F800000 | (uiBits ? uiBits : 1);
+		}
 		fValue = (float)dValue;
 		memcpy(&uiBits, &fValue, sizeof(uiBits));
 		return uiBits;
