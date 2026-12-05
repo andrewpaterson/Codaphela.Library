@@ -18754,6 +18754,23 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class T> int g(T* p, T t) { return 1; }\n"
 		"int main() { int* x = 0; return g(&x, 0); }\n"
 	},
+	//14.8.2.5 [temp.deduct.type] p8, p9, 13.3.3.2 [over.ics.rank] p3: T is deduced from a template argument's form (T of A<T*> from A<int*>); of two templates that both match, the one whose parameter is less qualified is chosen for an argument that isn't volatile
+	{
+		"TempDeductionTemplateArgumentForm", 42,
+		"template<class T> struct A { T v; };\n"
+		"template<class T> int f(volatile A<T*>* p, int i) { return 1; }\n"
+		"template<class T> int f(A<T*>* p, int i) { return 2; }\n"
+		"template<class T> int k(volatile A<T>* p) { return 1; }\n"
+		"template<class T> int k(A<T>* p) { return 2; }\n"
+		"int main() { A<int*> pi = { 0 }; A<int> n = { 7 }; return f(&pi, 0) + k(&pi) * 4 + k(&n) * 16; }\n"
+	},
+	//14.8.2.5 [temp.deduct.type] p8: A<T*> isn't A<int>: nothing is deduced
+	{
+		"TempDeductionTemplateArgumentFormRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct A { T v; };\n"
+		"template<class T> int f(A<T*>* p) { return 1; }\n"
+		"int main() { A<int> n = { 7 }; return f(&n); }\n"
+	},
 };
 
 

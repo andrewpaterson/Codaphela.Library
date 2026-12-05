@@ -72,6 +72,7 @@ protected:
 	SCPP65Type*			ForwardedType(SCPP65Type* psArgument, CCPPSyntax* pcArgument);
 	void				DeduceMemberPointer(CCPPSyntaxDeclarator* pcDeclarator, SCPP65Type* psArgument);
 	bool				IsConflict(SCPP65Type* psType, SCPP65Type* psDeduced);
+	void				DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psType);
 	void				DeduceFromInstance(CCPPSyntaxNameComponent* pcComponent, SCPP65Type* psArgument);
 	CCPPTemplateArguments*	ArgumentsFor(CCPPSymbol* pcTemplate, SCPP65Type* psType);
 	CCPPTemplateArguments*	AliasArguments(CCPPSymbol* pcTemplate, SCPP65Type* psType);

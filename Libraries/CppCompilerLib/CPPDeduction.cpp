@@ -685,7 +685,43 @@ void CCPPDeduction::DeduceFromInstance(CCPPSyntaxNameComponent* pcComponent, SCP
 		{
 			DeduceValue(pcSymbol, psBinding->lliValue);
 		}
+		else if (psBinding->psType && (CPPSkipParentheses(pcComponent->macpTemplateArguments.GetPtr(i))->GetKind() == CPPS_TypeId))
+		{
+			//A<T*> of A<int*>: the parameters the argument's type is made of.  [temp.deduct.type] 8
+			DeduceFromTypeId((CCPPSyntaxTypeId*)CPPSkipParentheses(pcComponent->macpTemplateArguments.GetPtr(i)), psBinding->psType);
+		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Deduces the template parameters a template argument's type (T* of A<T*>)
+// is made of from the type the instance has for it (CCPPPatternMatch).
+// [temp.deduct.type] 8
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psType)
+{
+	CCPPPatternMatch		cMatch;
+	CCPPTemplateArguments*	pcDeduced;
+	SCPPBinding*			psBinding;
+	size					i;
+
+	cMatch.Init(mpcUnit, mpcTemplate->mpcDeclaration);
+	if (cMatch.MatchTypeId(pcTypeId, psType))
+	{
+		pcDeduced = cMatch.GetDeduced();
+		for (i = 0; i < pcDeduced->macBindings.NumElements(); i++)
+		{
+			psBinding = pcDeduced->macBindings.Get(i);
+			if (psBinding->psType && psBinding->pcParameter)
+			{
+				DeduceType(psBinding->pcParameter, psBinding->psType);
+			}
+		}
+	}
+	cMatch.Kill();
 }
 
 
