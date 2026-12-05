@@ -282,6 +282,7 @@ void CJewelTheme::SetImages(Ptr<CWindowTheme> pTheme, Ptr<CWindow> pWindow)
 	pTheme->SetImage(TI_ShowHidden, CJewelImageGenerator::CreateEye(JEWEL_ICON, &cFormat));
 	pTheme->SetImage(TI_MoreRight, CJewelImageGenerator::CreateDoubleChevron(JEWEL_ICON, false, &cFormat));
 	pTheme->SetImage(TI_MoreDown, CJewelImageGenerator::CreateDoubleChevron(JEWEL_ICON, true, &cFormat));
+	pTheme->SetImage(TI_Tick, CJewelImageGenerator::CreateTick(JEWEL_ICON, &cFormat));
 	pTheme->SetMenuBarButtonImages(CJewelImageGenerator::CreateFlatButtonImages(JEWEL_BAR_BACKGROUND, JEWEL_HOVER, JEWEL_HOVER, &cFormat));
 }
 

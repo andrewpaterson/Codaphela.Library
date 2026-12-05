@@ -35,6 +35,7 @@ void CImageCanvasDraw::Init(Ptr<CImageCel> pCel, bool bStretch)
 	mbStretch = bStretch;
 	meHorizontal = CSH_Left;
 	meVertical = CSV_Top;
+	mpBacking = NULL;
 	PostInit();
 }
 
@@ -50,6 +51,7 @@ void CImageCanvasDraw::Class(void)
 	U_Bool(mbStretch);
 	U_Enum(meHorizontal);
 	U_Enum(meVertical);
+	M_Pointer(mpBacking);
 }
 
 
@@ -88,7 +90,18 @@ bool CImageCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	Ptr<CImage>			pImage;
 	Ptr<CImageBlitter>	pBlitter;
 
-	if (!pCanvas->IsValid() || mpCel.IsNull())
+	if (!pCanvas->IsValid())
+	{
+		return true;
+	}
+	if (mpBacking.IsNotNull())
+	{
+		if (!mpBacking->Draw(pCanvas))
+		{
+			return false;
+		}
+	}
+	if (mpCel.IsNull())
 	{
 		return true;
 	}
@@ -138,6 +151,15 @@ void CImageCanvasDraw::SetCel(Ptr<CImageCel> pCel)
 {
 	mpCel = pCel;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pBacking is drawn on the canvas before the cel; NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageCanvasDraw::SetBacking(Ptr<CCanvasDraw> pBacking) { mpBacking = pBacking; }
+Ptr<CCanvasDraw> CImageCanvasDraw::GetBacking(void) const { return mpBacking; }
 
 
 //////////////////////////////////////////////////////////////////////////

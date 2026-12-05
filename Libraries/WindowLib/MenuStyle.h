@@ -46,6 +46,7 @@ protected:
 	Ptr<CFont>			mpDimFont;  //Of disabled items and shortcuts, the font until set.
 	Ptr<CButtonImages>	mpBarButtonImages;
 	Ptr<CImageCel>		mpChevron;
+	Ptr<CImageCel>		mpTick;  //In the icon column of an item with no icon that is on.
 	ARGB32				msBarBackground;
 	ARGB32				msMenuBackground;
 	ARGB32				msMenuBorder;
@@ -74,6 +75,7 @@ public:
 	void				SetDimFont(Ptr<CFont> pDimFont);
 	Ptr<CButtonImages>	GetBarButtonImages(void) const;
 	Ptr<CImageCel>		GetChevron(void) const;
+	Ptr<CImageCel>		GetTick(void) const;
 	ARGB32				GetBarBackground(void) const;
 	ARGB32				GetMenuBackground(void) const;
 	ARGB32				GetMenuBorder(void) const;

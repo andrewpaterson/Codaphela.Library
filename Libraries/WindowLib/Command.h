@@ -77,7 +77,7 @@ public:
 //knows its keys, so a key given there that it has moves from it.
 //
 //A command that turns something on and off (Group by Project) says which it is (SetCheckedCheck): a toolbar shows its
-//button on while it is.
+//button on while it is, and a menu item made from it its tick or its icon framed (CMenuItem::SetChecked).
 //
 //A posted command (CCommandSet::AddPosted) doesn't run when it is run: it posts its run to its window (CWindow::Post),
 //to be made at the window's next tick, outside the input that ran it, as a command that shows a dialog must be (see

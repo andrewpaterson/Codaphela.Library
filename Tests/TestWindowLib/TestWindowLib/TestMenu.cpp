@@ -1495,6 +1495,186 @@ void TestMenuCommandItems(void)
 }
 
 
+//An on/off command for the menu tests.
+class CTestMenuToggle
+{
+public:
+	bool	mbOn;
+
+	void Toggle(void) { mbOn = !mbOn; }
+	bool IsOn(void) { return mbOn; }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many pixels of the window in pcRect aren't sColour.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour)
+{
+	uint8*	puiPixels;
+	uint8*	puiPixel;
+	int32	iWidth;
+	int32	x;
+	int32	y;
+	int32	iCount;
+
+	puiPixels = pWindow->GetCanvas()->GetPixelData();
+	iWidth = pWindow->GetCanvas()->GetActualSize().x;
+	iCount = 0;
+	for (y = pcRect->GetTop(); y < pcRect->GetBottom(); y++)
+	{
+		for (x = pcRect->GetLeft(); x < pcRect->GetRight(); x++)
+		{
+			puiPixel = &puiPixels[(y * iWidth + x) * 3];
+			if ((puiPixel[0] != Get8BitRedColour(sColour)) || (puiPixel[1] != Get8BitGreenColour(sColour)) || (puiPixel[2] != Get8BitBlueColour(sColour)))
+			{
+				iCount++;
+			}
+		}
+	}
+	return iCount;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A menu item shows that it is on, as IntelliJ's: one with no icon has a
+// tick in its icon column, one with an icon keeps it in a rounded frame of
+// the menu bar's hover colour (a toolbar button's look when on).  An item
+// made from a command is set from its IsChecked as the menu opens; the
+// item's own icon is still its icon while the tick shows.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMenuCheckedItems(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>		pTestWindow;
+		Ptr<CWindowTheme>	pTheme;
+		Ptr<CMenuContainer>	pMenu;
+		Ptr<CMenuItem>		pWrap;
+		Ptr<CMenuItem>		pPreview;
+		Ptr<CMenuItem>		pHand;
+		Ptr<CCommandSet>	pCommands;
+		Ptr<CImageCel>		pIcon;
+		CTestMenuToggle		cWrap;
+		CTestMenuToggle		cPreview;
+		CPointer			pNull;
+		CInt32Rect			cWrapIcon;
+		CInt32Rect			cPreviewIcon;
+		CInt32Rect			cFrameEdge;
+		ARGB32				sBackground;
+		ARGB32				sHover;
+		int32				iPreviewPixels;
+		int32				iLeft;
+		int32				iTop;
+
+		cWrap.mbOn = false;
+		cPreview.mbOn = false;
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OMalloc<CWindow>("Menu Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
+		sBackground = pTheme->GetColour(TC_MenuBackground);
+		sHover = pTheme->GetColour(TC_MenuHover);
+		pIcon = pTheme->GetImage(TI_Refresh);
+
+		pCommands = OMalloc<CCommandSet>();
+		pCommands->Add("Wrap", "Soft Wrap", "", Ptr<CImageCel>(), &cWrap, &CTestMenuToggle::Toggle)->SetCheckedCheck(&cWrap, &CTestMenuToggle::IsOn);
+		pCommands->Add("Preview", "Preview", "", pIcon, &cPreview, &CTestMenuToggle::Toggle)->SetCheckedCheck(&cPreview, &CTestMenuToggle::IsOn);
+
+		pMenu = OMalloc<CMenuContainer>(pTestWindow, pTheme);
+		pWrap = pMenu->AddItem(pCommands->Find("Wrap"));
+		pPreview = pMenu->AddItem(pCommands->Find("Preview"));
+		pHand = pMenu->AddItem("By Hand", Ptr<CImageCel>());
+
+		//Off: nothing in the empty icon column, the icon on its own.
+		pMenu->Open(SInt32Vec2(10, 10), NULL, false);
+		AssertFalse(pWrap->IsChecked());
+		AssertFalse(pPreview->IsChecked());
+		AssertTrue(pWrap->GetIconComponent()->GetCel().IsNull());
+		AssertTrue(pPreview->GetIconComponent()->GetCel() == pIcon);
+		AssertTrue(pPreview->GetIconComponent()->GetBacking().IsNull());
+		pTestWindow->Paint();
+		pPreview->GetIconComponent()->GetDrawnArea(&cPreviewIcon);
+		AssertTrue(cPreviewIcon.GetWidth() > 0);
+		iPreviewPixels = CountPixelsNot(pTestWindow, &cPreviewIcon, sBackground);
+		pMenu->Close();
+
+		//On, as the menu opens: the tick, and the icon framed.
+		cWrap.mbOn = true;
+		cPreview.mbOn = true;
+		pMenu->Open(SInt32Vec2(10, 10), NULL, false);
+		AssertTrue(pWrap->IsChecked());
+		AssertTrue(pPreview->IsChecked());
+		AssertTrue(pWrap->GetIconComponent()->GetCel() == pTheme->GetImage(TI_Tick));
+		AssertTrue(pWrap->GetIcon().IsNull());
+		AssertTrue(pPreview->GetIconComponent()->GetCel() == pIcon);
+		AssertTrue(pPreview->GetIcon() == pIcon);
+		AssertTrue(pPreview->GetIconComponent()->GetBacking().IsNotNull());
+		pTestWindow->Paint();
+		pWrap->GetIconComponent()->GetDrawnArea(&cWrapIcon);
+		AssertTrue(CountPixelsNot(pTestWindow, &cWrapIcon, sBackground) > 0);
+
+		//The frame: the row just above the icon, inside the frame's padding, is the hover colour across the icon's
+		//width, and the framed icon has more pixels that aren't the menu's background than the bare one.
+		iLeft = cPreviewIcon.GetLeft() + (cPreviewIcon.GetWidth() - pIcon->GetSubImage()->GetFullWidth()) / 2;
+		iTop = cPreviewIcon.GetTop() + (cPreviewIcon.GetHeight() - pIcon->GetSubImage()->GetFullHeight()) / 2 - 1;
+		cFrameEdge.Init(iLeft, iTop, iLeft + pIcon->GetSubImage()->GetFullWidth(), iTop + 1);
+		AssertInt(0, CountPixelsNot(pTestWindow, &cFrameEdge, sHover));
+		AssertTrue(CountPixelsNot(pTestWindow, &cPreviewIcon, sBackground) > iPreviewPixels);
+		pMenu->Close();
+
+		//Off again: the column empty, the frame gone.
+		cWrap.mbOn = false;
+		cPreview.mbOn = false;
+		pMenu->Open(SInt32Vec2(10, 10), NULL, false);
+		AssertTrue(pWrap->GetIconComponent()->GetCel().IsNull());
+		AssertTrue(pPreview->GetIconComponent()->GetBacking().IsNull());
+		pTestWindow->Paint();
+		AssertInt(0, CountPixelsNot(pTestWindow, &cWrapIcon, sBackground));
+		AssertInt(iPreviewPixels, CountPixelsNot(pTestWindow, &cPreviewIcon, sBackground));
+		pMenu->Close();
+
+		//An item made by hand is on while it is set on; with no command, the menu opening leaves it as it is.
+		pHand->SetChecked(true);
+		pMenu->Open(SInt32Vec2(10, 10), NULL, false);
+		AssertTrue(pHand->IsChecked());
+		AssertTrue(pHand->GetIconComponent()->GetCel() == pTheme->GetImage(TI_Tick));
+		pHand->SetChecked(false);
+		AssertTrue(pHand->GetIconComponent()->GetCel().IsNull());
+
+		//An icon given while on is framed; taken away while on, the tick shows.
+		pHand->SetChecked(true);
+		pHand->SetIcon(pIcon);
+		AssertTrue(pHand->GetIconComponent()->GetCel() == pIcon);
+		AssertTrue(pHand->GetIconComponent()->GetBacking().IsNotNull());
+		pHand->SetIcon(Ptr<CImageCel>());
+		AssertTrue(pHand->GetIconComponent()->GetCel() == pTheme->GetImage(TI_Tick));
+		AssertTrue(pHand->GetIconComponent()->GetBacking().IsNull());
+		pMenu->Close();
+
+		pIcon = NULL;
+		pHand = NULL;
+		pPreview = NULL;
+		pWrap = NULL;
+		pCommands = NULL;
+		pMenu = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A posted command's functions, and the log each writes.
@@ -2402,6 +2582,7 @@ void TestMenu(void)
 	TestMenuEnabledAndShortcuts();
 	TestMenuItemAndRowEnabledAgree();
 	TestMenuCommandItems();
+	TestMenuCheckedItems();
 	TestMenuPostedCommands();
 	TestMenuItemClickEvent();
 	TestMenuItemShortcutFromCommand();

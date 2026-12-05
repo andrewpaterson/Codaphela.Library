@@ -26,7 +26,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Draws its cel at the top left of the canvas, or where its alignment puts it, or stretched (or shrunk) to the whole
-//canvas.
+//canvas.  A backing draw, if it has one, is drawn first, under the cel (a menu item's frame round its icon when on).
 class CImageCanvasDraw : public CBlitCanvasDraw
 {
 CONSTRUCTABLE(CImageCanvasDraw);
@@ -36,6 +36,7 @@ protected:
 	bool						mbStretch;
 	EContainerStyleHorizontal	meHorizontal;  //Where the cel sits across the canvas when it isn't stretched.
 	EContainerStyleVertical		meVertical;
+	Ptr<CCanvasDraw>			mpBacking;  //Drawn before the cel, NULL for none.
 
 public:
 	void		Init(Ptr<CImageCel> pCel, bool bStretch = false);
@@ -48,6 +49,8 @@ public:
 	void			SetCel(Ptr<CImageCel> pCel);
 	Ptr<CImageCel>	GetCel(void) const;
 	void			SetCelAlignment(EContainerStyleHorizontal eHorizontal, EContainerStyleVertical eVertical);
+	void			SetBacking(Ptr<CCanvasDraw> pBacking);
+	Ptr<CCanvasDraw>	GetBacking(void) const;
 	SInt32Vec2		GetDesiredSize(void) override;
 };
 

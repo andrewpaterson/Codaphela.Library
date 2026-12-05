@@ -44,6 +44,8 @@ public:
 	void			SetCel(Ptr<CImageCel> pCel);
 	Ptr<CImageCel>	GetCel(void);
 	void			SetCelAlignment(EContainerStyleHorizontal eHorizontal, EContainerStyleVertical eVertical);
+	void			SetBacking(Ptr<CCanvasDraw> pBacking);
+	Ptr<CCanvasDraw>	GetBacking(void);
 
 	SInt32Vec2		GetDesiredSize(void) override;
 };

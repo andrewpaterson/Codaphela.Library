@@ -35,12 +35,17 @@ class CMenuContainer;
 //Between an item's label and its shortcut, in the shortcut's label.
 #define MENU_ITEM_SHORTCUT_GAP	"      "
 
+//Between an icon and the frame round it when its item is on.
+#define MENU_ITEM_FRAME_PADDING	3
+
 
 //One row of a menu: an icon on the left, a label in the middle, the shortcut of what it does, Ctrl+Z say, right aligned
 //in the style's dim font as IntelliJ's and, if the item opens another menu, a chevron on the right.  They are four
 //columns of a grid; the icon and chevron columns are the style's fixed widths, so the labels of
 //every item in a menu line up, and the label's column takes whatever width the menu has spare.  An item with no icon
-//leaves its icon column empty.
+//leaves its icon column empty.  An item that is on (SetChecked, or its command's IsChecked as its menu opens) shows a
+//tick in its icon column if it has no icon, and its icon in a rounded frame, as a toolbar button that is on, if it has
+//one.
 class CMenuItem : public CGridContainer
 {
 CONSTRUCTABLE(CMenuItem);
@@ -49,6 +54,9 @@ friend class CMenuContainer;
 protected:
 	Ptr<CMenuStyle>				mpStyle;
 	Ptr<CIconComponent>			mpIcon;
+	Ptr<CImageCel>				mpOwnIcon;  //The item's icon, NULL for none: mpIcon shows the tick in its place when on.
+	Ptr<CCanvasDraw>			mpFrame;  //Round the icon when on, made when first needed.
+	bool						mbChecked;
 	Ptr<CLabel>					mpLabel;
 	Ptr<CLabel>					mpShortcut;
 	Ptr<CIconComponent>			mpChevron;
@@ -77,6 +85,8 @@ public:
 	const char*					GetShortcut(void);
 	void						SetEnabled(bool bEnabled);
 	bool						IsEnabled(void) const;
+	void						SetChecked(bool bChecked);
+	bool						IsChecked(void) const;
 	void						SetTag(int32 iTag);
 	int32						GetTag(void) const;
 	bool						HasSubMenu(void) const;
@@ -90,6 +100,7 @@ public:
 
 protected:
 	void					ShowEnabled(bool bEnabled);
+	void					ShowChecked(void);
 	void					SetShortcutCommand(EComponentInputCommand eCommand);
 	void					UpdateOpeningListener(void);
 	void					ShowShortcut(const char* szShortcut);

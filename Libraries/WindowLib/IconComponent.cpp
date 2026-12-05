@@ -105,6 +105,24 @@ void CIconComponent::SetCelAlignment(EContainerStyleHorizontal eHorizontal, ECon
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pBacking is drawn under the cel (CImageCanvasDraw::SetBacking), NULL for
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIconComponent::SetBacking(Ptr<CCanvasDraw> pBacking)
+{
+	mpCelDraw->SetBacking(pBacking);
+
+	//What it shows has changed.
+	InvalidateLayout();
+}
+
+
+Ptr<CCanvasDraw> CIconComponent::GetBacking(void) { return mpCelDraw->GetBacking(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Unlike a plain canvas each axis is worked out on its own, so a fixed
 // width doesn't make the height variable.
 //

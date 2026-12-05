@@ -53,6 +53,7 @@ void CMenuStyle::Init(Ptr<CWindowTheme> pTheme)
 	miSeparatorInset = pTheme->GetMetric(TM_MenuSeparatorInset);
 	mpBarButtonImages = pTheme->GetMenuBarButtonImages();
 	mpChevron = pTheme->GetImage(TI_Chevron);
+	mpTick = pTheme->GetImage(TI_Tick);
 
 	PostInit();
 }
@@ -68,6 +69,7 @@ void CMenuStyle::Class(void)
 	M_Pointer(mpDimFont);
 	M_Pointer(mpBarButtonImages);
 	M_Pointer(mpChevron);
+	M_Pointer(mpTick);
 	U_UInt32(msBarBackground);
 	U_UInt32(msMenuBackground);
 	U_UInt32(msMenuBorder);
@@ -146,6 +148,7 @@ Ptr<CFont> CMenuStyle::GetFont(void) const { return mpFont; }
 Ptr<CFont> CMenuStyle::GetDimFont(void) const { return mpDimFont; }
 Ptr<CButtonImages> CMenuStyle::GetBarButtonImages(void) const { return mpBarButtonImages; }
 Ptr<CImageCel> CMenuStyle::GetChevron(void) const { return mpChevron; }
+Ptr<CImageCel> CMenuStyle::GetTick(void) const { return mpTick; }
 ARGB32 CMenuStyle::GetBarBackground(void) const { return msBarBackground; }
 ARGB32 CMenuStyle::GetMenuBackground(void) const { return msMenuBackground; }
 ARGB32 CMenuStyle::GetMenuBorder(void) const { return msMenuBorder; }

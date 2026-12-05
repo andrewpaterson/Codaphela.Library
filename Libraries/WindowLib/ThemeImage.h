@@ -43,6 +43,7 @@ enum EThemeImage
 	TI_ShowHidden,			//Show hidden files and folders.
 	TI_MoreRight,			//A double chevron pointing right: a toolbar's commands that don't fit.
 	TI_MoreDown,			//A double chevron pointing down: a vertical toolbar's commands that don't fit.
+	TI_Tick,				//A menu item with no icon whose command is on.
 
 	TI_NumImages,
 };

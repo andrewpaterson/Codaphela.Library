@@ -24,6 +24,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MenuItem.h"
 #include "ComponentInput.h"
 #include "Window.h"
+#include "RoundedBoxCanvasDraw.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -47,6 +48,9 @@ void CMenuItem::Init(Ptr<CWindow> pWindow, Ptr<CMenuStyle> pStyle, const char* s
 	mbEnabled = true;
 	meShortcut = CIC_Ignored;
 	mpCommand = NULL;
+	mpOwnIcon = pIcon;
+	mpFrame = NULL;
+	mbChecked = false;
 
 	//The label is a line of the font high, the icon column is as tall as that with the padding above and below it, so
 	//every item is the same height whether or not it has an icon.
@@ -84,6 +88,9 @@ void CMenuItem::Class(void)
 
 	M_Pointer(mpStyle);
 	M_Pointer(mpIcon);
+	M_Pointer(mpOwnIcon);
+	M_Pointer(mpFrame);
+	U_Bool(mbChecked);
 	M_Pointer(mpLabel);
 	M_Pointer(mpShortcut);
 	M_Pointer(mpChevron);
@@ -152,10 +159,9 @@ void CMenuItem::SetText(const char* szText)
 //////////////////////////////////////////////////////////////////////////
 void CMenuItem::SetIcon(Ptr<CImageCel> pIcon)
 {
-	mpIcon->SetCel(pIcon);
-
-	//What it is laid out from has changed.
-	LayoutChanged();
+	mpOwnIcon = pIcon;
+	mpFrame = NULL;
+	ShowChecked();
 }
 
 
@@ -164,13 +170,14 @@ void CMenuItem::SetIcon(Ptr<CImageCel> pIcon)
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CMenuItem::GetText(void) { return mpLabel->GetText(); }
-Ptr<CImageCel> CMenuItem::GetIcon(void) { return mpIcon->GetCel(); }
+Ptr<CImageCel> CMenuItem::GetIcon(void) { return mpOwnIcon; }
 Ptr<CMenuContainer> CMenuItem::GetSubMenu(void) const { return mpSubMenu; }
 bool CMenuItem::HasSubMenu(void) const { return mpSubMenu.IsNotNull(); }
 Ptr<CIconComponent> CMenuItem::GetIconComponent(void) const { return mpIcon; }
 Ptr<CLabel> CMenuItem::GetLabel(void) const { return mpLabel; }
 Ptr<CLabel> CMenuItem::GetShortcutLabel(void) const { return mpShortcut; }
 bool CMenuItem::IsEnabled(void) const { return mbEnabled; }
+bool CMenuItem::IsChecked(void) const { return mbChecked; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -219,7 +226,8 @@ void CMenuItem::SetShortcutCommand(EComponentInputCommand eCommand)
 //////////////////////////////////////////////////////////////////////////
 //
 // The item is brought up to date as its menu opens when it shows a
-// command's keys or runs an application command.
+// command's keys or runs an application command: its keys, whether it is
+// enabled and whether it is on.
 //
 //////////////////////////////////////////////////////////////////////////
 void CMenuItem::UpdateOpeningListener(void)
@@ -265,6 +273,7 @@ void CMenuItem::MenuOpening(void)
 	if (mpCommand.IsNotNull())
 	{
 		SetEnabled(mpCommand->IsEnabled());
+		SetChecked(mpCommand->IsChecked());
 		mpCommand->AppendKeysText(&szKeys, pcInput);
 	}
 	else if ((meShortcut != CIC_Ignored) && (pcInput != NULL))
@@ -335,6 +344,75 @@ void CMenuItem::SetEnabled(bool bEnabled)
 	{
 		ShowEnabled(bEnabled);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An item that is on shows it, as IntelliJ's menus do: a tick in its icon
+// column if it has no icon, else its icon in a rounded frame of the menu
+// bar's hover colour, the look of a toolbar button whose command is on.
+// An item made from a command is set from the command's IsChecked as its
+// menu opens.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMenuItem::SetChecked(bool bChecked)
+{
+	if (mbChecked != bChecked)
+	{
+		mbChecked = bChecked;
+		ShowChecked();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The icon column as the item's icon and on state say.  The frame is a
+// square round the icon, MENU_ITEM_FRAME_PADDING wider on each side,
+// centred in the column as the icon is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMenuItem::ShowChecked(void)
+{
+	SInt32Vec2	sColumn;
+	SInt32Vec2	sCel;
+	SInsets		sInsets;
+	int32		iLeft;
+	int32		iTop;
+
+	if (mbChecked && mpOwnIcon.IsNull())
+	{
+		mpIcon->SetCel(mpStyle->GetTick());
+		mpIcon->SetBacking(NULL);
+	}
+	else
+	{
+		mpIcon->SetCel(mpOwnIcon);
+		if (mbChecked)
+		{
+			if (mpFrame.IsNull())
+			{
+				sColumn = mpIcon->GetDesiredSize();
+				sCel.x = mpOwnIcon->GetSubImage()->GetFullWidth() + MENU_ITEM_FRAME_PADDING * 2;
+				sCel.y = mpOwnIcon->GetSubImage()->GetFullHeight() + MENU_ITEM_FRAME_PADDING * 2;
+				sCel.x = (sCel.x < sColumn.x) ? sCel.x : sColumn.x;
+				sCel.y = (sCel.y < sColumn.y) ? sCel.y : sColumn.y;
+				iLeft = (sColumn.x - sCel.x) / 2;
+				iTop = (sColumn.y - sCel.y) / 2;
+				sInsets.Init(iTop, sColumn.x - sCel.x - iLeft, sColumn.y - sCel.y - iTop, iLeft);
+				mpFrame = OMalloc<CRoundedBoxCanvasDraw>(mpStyle->GetHover(), mpStyle->GetSelectionRadius(), &sInsets);
+			}
+			mpIcon->SetBacking(mpFrame);
+		}
+		else
+		{
+			mpIcon->SetBacking(NULL);
+		}
+	}
+
+	//What it is laid out from has changed.
+	LayoutChanged();
 }
 
 

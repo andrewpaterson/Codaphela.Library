@@ -191,6 +191,11 @@ Behaviour, as IntelliJ's:
   it.  The opening event ([`CMenuContainer::GetOpeningEvent`]) is called before the menu is laid out, so items can be
   enabled for what can be done now.  During that event only, [`CMenuContainer::GetOpener`] says what the menu is
   opening for: one menu can serve many owners (every tab of a dock group) without holding any of them.
+- An item that is on shows it, as IntelliJ's: one with no icon has a tick in its icon column (the theme's
+  [`TI_Tick`]), one with an icon keeps it in a rounded frame of [`TC_MenuHover`], the look of a toolbar button whose
+  command is on.  An item made from a command is set from [`CCommand::IsChecked`] as its menu opens, as its enabled
+  state is; one made by hand is set with [`CMenuItem::SetChecked`].  The frame is drawn under the icon by its image
+  draw ([`CImageCanvasDraw::SetBacking`]).  A group of which one is on ticks that one too: there are no radio items.
 - An item can carry a number ([`CMenuItem::SetTag`]) so a handler can tell items apart without matching their text.
 - A bar too narrow for its buttons cuts the last ones off at its right edge; the buttons keep their sizes (they sit in
   a [`CFlowContainer`] that continues past the edge).
@@ -332,10 +337,8 @@ the toolbar is long enough again, the buttons come back and the more button goes
 [`CBarContainer::SetOverflow`]: it records every appended item ([`CBarContainer::NumItems`],
 [`CBarContainer::GetItem`]), lays out as many as fit with the overflow component and the end gap
 ([`CBarContainer::NumShown`]), and asks only for the overflow component's length.  A bar with no overflow component
-shrinks every cell in proportion, as a grid does.
-
-WindowLib's menus have no ticked items, so a command that is on doesn't show as on in the more menu.  IntelliJ's
-does.
+shrinks every cell in proportion, as a grid does.  The more menu's items show which of their commands are on, as every
+menu's do.
 
 A [`CStatusBar`] runs along the bottom of a window as IntelliJ's: fields of text ([`CStatusBar::AddField`], a width in
 pixels or -1 for as wide as its text), separator lines, and the message field ([`CStatusBar::AddMessageField`]), the

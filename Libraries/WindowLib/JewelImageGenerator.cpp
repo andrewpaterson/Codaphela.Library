@@ -401,6 +401,29 @@ Ptr<CImageCel> CJewelImageGenerator::CreateDoubleChevron(ARGB32 sColour, bool bD
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The tick of a menu item that is on: the check box's tick (DrawCheckBox)
+// moved onto a 16 x 16 cel, so it matches the ticked box.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::CreateTick(ARGB32 sColour, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>	pImage;
+	CImageDraw	cDraw;
+
+	pImage = CreateClearImage(16, 16);
+
+	cDraw.Init(&pImage);
+	cDraw.SetColour(sColour);
+	cDraw.DrawStroke(4.0, 8.0, 6.5, 10.5, 1.75);
+	cDraw.DrawStroke(6.5, 10.5, 12.0, 5.0, 1.75);
+	cDraw.Kill();
+
+	return FinishCel(pImage, pcFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // IntelliJ IDEA's previous and next difference arrows: a stem down the
 // middle of a 16 x 16 cel with a head at the top (bUp) or the bottom,
 // anti-aliased strokes.
