@@ -699,6 +699,15 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            and is_iec559 stay true; the constant must be made from its bits (a host double's conversion to float
            quietens it).  Checked on both processors: every specialisation against the macros, infinity, the NaNs
            and denorm_min by their bits, a static_assert of a member; the host check; a conformance case.
+        l. <type_traits> (new in both; told to the user): Libc65/type_traits, header only.  A trait the compiler knows
+           wraps its builtin (gasCPP65TypeTraits: __is_class ... __is_constructible, __is_assignable,
+           __underlying_type); the nothrow traits and is_destructible are the noexcept operator and SFINAE over
+           declval; the rest (about 60) are templates.  Builtins added (decided): __has_virtual_destructor (no C++
+           can tell), __is_trivially_assignable, and __is_trivially_constructible taking its argument types (today
+           it answers for the default constructor only), from the binder's choice and whether the chosen function
+           is trivial.  <exception>'s __RemoveReference then uses the header's reserved helper.  Checked: a
+           conformance case for each group of traits (tried with g++), static_asserts in TestLibc65 on both
+           processors.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
