@@ -220,5 +220,6 @@ Decided
  6. The coverage check takes TestCppCompilerLib and TestLibc65.
  7. The IDE's parts (the index, the highlighter, the syntax blocks, the error list, the parser's recovery) are
     written up in the IDE's pages, not here, and left out of the coverage check (the user chose this over the
-    front end's design page, which was recommended).
+    front end's design page, which was recommended).  That work is HCP65-IDE's NextIDEWork.txt item 15 (added
+    2026-12-05 at the user's word, not planned).
  8. N4140's implementation-defined index: answered where a test or the code shows the answer, the rest listed.
