@@ -2225,6 +2225,83 @@ int Pi(void) { return gmPi<int>; }\n", true);
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A label is a symbol of its function (its scope, [stmt.label] 1): its
+// labelled statement declares it, and each goto, before it or after, is a
+// reference.  Another function's label of the same name, and a lambda's
+// own, are other symbols.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintCppIndexLabels(CCPPIndex* pcIndex, const char* szName, CChars* pszDest)
+{
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	size				i;
+	size				j;
+	CChars				szEnd;
+
+	szEnd.Init();
+	szEnd.Append(':');
+	szEnd.Append(szName);
+	for (i = 0; i < pcIndex->NumSymbols(); i++)
+	{
+		pcSymbol = pcIndex->GetSymbol(i);
+		if (!pcSymbol->mszKey.EndsWith(szEnd.Text()))
+		{
+			continue;
+		}
+		pszDest->Append(pcSymbol->meKind == CPPSK_Label ? "label" : "other");
+		for (j = 0; j < pcSymbol->NumLocations(); j++)
+		{
+			psLocation = pcSymbol->GetLocation(j);
+			pszDest->Append(' ');
+			pszDest->Append(psLocation->iLine);
+			pszDest->Append(':');
+			pszDest->Append(psLocation->iColumn);
+			pszDest->Append((psLocation->uiRole == CPPIR_Reference) ? "r" : "d");
+		}
+		pszDest->Append("\n");
+	}
+	szEnd.Kill();
+}
+
+
+void TestCppIndexLabels(void)
+{
+	CCPPIndex	cIndex;
+	CChars		szPlaces;
+
+	cIndex.Init();
+	IndexText(&cIndex, "L.cpp", "\
+int Find(int* pai, int iCount)\n\
+{\n\
+	int i;\n\
+again:\n\
+	for (i = 0; i < iCount; i++) { if (pai[i] == 0) goto found; if (pai[i] < 0) goto again; }\n\
+	return -1;\n\
+found:\n\
+	return i;\n\
+}\n\
+int Scan(int* pai)\n\
+{\n\
+	auto f = [](int i) { if (i) goto found; return 0; found: return 1; };\n\
+	if (pai[0] == 0) goto found;\n\
+	return f(pai[1]);\n\
+found:\n\
+	return 1;\n\
+}\n", true);
+
+	szPlaces.Init();
+	PrintCppIndexLabels(&cIndex, "again", &szPlaces);
+	PrintCppIndexLabels(&cIndex, "found", &szPlaces);
+	AssertString("label 3:0d 4:82r\nlabel 4:54r 6:0d\nlabel 11:34r 11:51d\nlabel 12:23r 14:0d\n", szPlaces.Text());
+	szPlaces.Kill();
+
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // offsetof's member (__builtin_offsetof, as MinGW's and g++'s <stddef.h>
 // write it) is a use of the field, each name of a path (p.a[1]) a use of
 // its own class's field, and a read.
@@ -2288,6 +2365,7 @@ void TestCppIndex(void)
 	TestCppIndexRemoveFileHierarchy();
 	TestCppIndexVariableTemplateSpecialisation();
 	TestCppIndexOffsetof();
+	TestCppIndexLabels();
 
 	TestStatistics();
 }

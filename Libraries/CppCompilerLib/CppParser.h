@@ -73,6 +73,15 @@ typedef CArrayTemplate<SCPPDeferredBody>	CArrayDeferredBodies;
 
 //An enum's first declaration: whether it is scoped, and its underlying type's tokens (-1 for none), which every later
 //declaration gives again.  [dcl.enum] 5
+//Where a function body's labels and gotos start in the parser's lists (CCPPParser::BeginLabels), and the enclosing
+//body's, put back when it ends.
+struct SCPPLabelsStart
+{
+	size	uiLabels;
+	size	uiGotos;
+};
+
+
 struct SCPPEnumFirst
 {
 	bool	bScoped;
@@ -141,8 +150,11 @@ protected:
 	bool					mbDeclaringTemplate;	//The declaration directly in a template declaration declares a template.
 	int						miTemplates;			//Templates being parsed, nested: their bodies are parsed in a system header too (ParseFunctionDefinition).
 	CMapEnumFirsts			mcEnumFirsts;			//Each enum's first declaration (CheckEnumRedeclaration).
-	CArrayInt64				malliLabels;			//The labels of the function bodies being parsed, from muiLabelsStart the innermost's.
+	CArrayInt64				malliLabels;			//The labels of the function bodies being parsed, from muiLabelsStart the innermost's...
+	CArrayTemplate<CCPPSymbol*>	mapcLabels;		//...each one's symbol (CPPSK_Label), its function's, in no scope (a label's name isn't an ordinary name).
 	size					muiLabelsStart;
+	CArrayInt				maiGotos;				//The label tokens of the gotos of the function bodies being parsed, resolved to their labels as each body ends...
+	size					muiGotosStart;			//...from this one the innermost's.
 	CArrayDeferredBodies	macDeferred;			//The bodies of member functions to parse once their class is complete, first found first...
 	size					muiDeferredNext;		//...from this one: those before it have been.
 	int						miErrors;
@@ -286,8 +298,8 @@ protected:
 	bool							Clash(CCPPScope* pcScope, int64 lliName, ECPPSymbolKind eKind, bool bExtern);
 	bool							OuterDeclares(CCPPScope* pcScope, int64 lliName, bool bParameters);
 	bool							IsExternDeclaration(CCPPSymbol* pcSymbol);
-	size							BeginLabels(void);
-	void							EndLabels(size uiStart);
+	void							BeginLabels(SCPPLabelsStart* psStart);
+	void							EndLabels(SCPPLabelsStart* psStart);
 	CCPPSyntaxExpression*			ParseLambdaExpression(CCPPSyntax* pcParent);
 	CCPPSyntaxLambdaCapture*		ParseLambdaCapture(CCPPSyntaxLambdaExpression* pcLambda);
 	CCPPSyntaxParameter*			ParseParameter(CCPPSyntax* pcParent);

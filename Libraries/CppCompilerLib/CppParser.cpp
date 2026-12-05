@@ -55,8 +55,11 @@ void CCPPParser::Init(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree)
 	miTemplates = 0;
 	macDeferred.Init();
 	malliLabels.Init();
+	mapcLabels.Init();
+	maiGotos.Init();
 	mcEnumFirsts.Init();
 	muiLabelsStart = 0;
+	muiGotosStart = 0;
 	muiDeferredNext = 0;
 	miErrors = 0;
 	miSkimmedErrors = 0;
@@ -86,6 +89,8 @@ void CCPPParser::Kill(void)
 	mcFirstClassTemplates.Kill();
 	maiPacks.Kill();
 	macDeferred.Kill();
+	maiGotos.Kill();
+	mapcLabels.Kill();
 	malliLabels.Kill();
 	mcEnumFirsts.Kill();
 	mpcScope = NULL;

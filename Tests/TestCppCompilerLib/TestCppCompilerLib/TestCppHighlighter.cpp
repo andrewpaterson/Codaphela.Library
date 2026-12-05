@@ -129,7 +129,7 @@ void TestCppHighlighterSource(void)
 18:18 1 operator\n\
 18:19 1 operator\n\
 18:22 8 comment\n\
-19:1 4 label\n\
+19:1 4 label declaration\n\
 19:5 1 operator\n\
 20:2 6 keyword\n\
 20:9 1 variable\n\

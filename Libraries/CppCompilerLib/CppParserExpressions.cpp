@@ -993,7 +993,7 @@ CCPPSyntaxExpression* CCPPParser::ParseLambdaExpression(CCPPSyntax* pcParent)
 	bool							bDeclaringTemplate;
 	bool							bNoGreater;
 	bool							bLambdaDeclarator;
-	size							uiLabels;
+	SCPPLabelsStart					sLabels;
 
 	pcLambda = mpcMemory->Create<CCPPSyntaxLambdaExpression>(pcParent);
 	pcLambda->miFirstToken = CurrentToken();
@@ -1070,9 +1070,9 @@ CCPPSyntaxExpression* CCPPParser::ParseLambdaExpression(CCPPSyntax* pcParent)
 	mbDeclaringTemplate = false;
 	bNoGreater = mbNoGreater;
 	mbNoGreater = false;
-	uiLabels = BeginLabels();
+	BeginLabels(&sLabels);
 	pcDefinition->mpcBody = Is(CT_OpenCurlyBracket) ? ParseCompoundStatement(pcDefinition, true) : NULL;
-	EndLabels(uiLabels);
+	EndLabels(&sLabels);
 	mbNoGreater = bNoGreater;
 	mbDeclaringTemplate = bDeclaringTemplate;
 	mpcScope = pcSaved;

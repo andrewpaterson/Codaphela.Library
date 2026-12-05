@@ -87,6 +87,7 @@ CCPPSyntaxStatement* CCPPParser::ParseStatement(CCPPSyntax* pcParent)
 	int								iErrors;
 	int64							lliLabel;
 	size							uiLabel;
+	CCPPSymbol*						pcLabelSymbol;
 
 	//[stmt.stmt]  A statement that can't be parsed is skipped and kept as its tokens.
 	sStart = Mark();
@@ -168,6 +169,11 @@ CCPPSyntaxStatement* CCPPParser::ParseStatement(CCPPSyntax* pcParent)
 			if (IsIdentifier())
 			{
 				pcGoto->miLabel = CurrentToken();
+				if (miTentative == 0)
+				{
+					//Its label may come after it: it is resolved as the function body ends (EndLabels).
+					maiGotos.Add(pcGoto->miLabel);
+				}
 				Next();
 				if (Expect(CT_SemiColon))
 				{
@@ -205,7 +211,11 @@ CCPPSyntaxStatement* CCPPParser::ParseStatement(CCPPSyntax* pcParent)
 							break;
 						}
 					}
+					//Its symbol is the function's, found by the gotos alone: in no scope.  [stmt.label] 1
 					malliLabels.Add(lliLabel);
+					pcLabelSymbol = mpcSymbols->CreateSymbol(lliLabel, CPPSK_Label, pcLabel, mpcScope);
+					mapcLabels.Add(&pcLabelSymbol);
+					Resolve(pcLabel->miName, pcLabelSymbol, CPPTR_Declaration);
 				}
 				Next();
 				Next();
@@ -792,27 +802,50 @@ CCPPSyntaxStatement* CCPPParser::ParseTryStatement(CCPPSyntax* pcParent, CCPPSyn
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A function body's labels start (a lambda's are its own): returns what
-// EndLabels puts back.
+// A function body's labels and gotos start (a lambda's are its own):
+// *psStart keeps the enclosing body's, which EndLabels puts back.
 //
 //////////////////////////////////////////////////////////////////////////
-size CCPPParser::BeginLabels(void)
+void CCPPParser::BeginLabels(SCPPLabelsStart* psStart)
 {
-	size	uiStart;
-
-	uiStart = muiLabelsStart;
+	psStart->uiLabels = muiLabelsStart;
+	psStart->uiGotos = muiGotosStart;
 	muiLabelsStart = malliLabels.NumElements();
-	return uiStart;
+	muiGotosStart = maiGotos.NumElements();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The function body has ended: each of its gotos is a reference to the
+// label of its name, the first if it is declared twice (none if it is
+// declared nowhere, which the checker reports).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPParser::EndLabels(size uiStart)
+void CCPPParser::EndLabels(SCPPLabelsStart* psStart)
 {
+	size	i;
+	size	j;
+	int		iToken;
+	int64	lliName;
+
+	for (i = muiGotosStart; i < maiGotos.NumElements(); i++)
+	{
+		iToken = maiGotos.GetValue(i);
+		lliName = ((CCTIdentifier*)mpcTokeniser->Get(iToken))->miIdentifier;
+		for (j = muiLabelsStart; j < malliLabels.NumElements(); j++)
+		{
+			if (malliLabels.GetValue(j) == lliName)
+			{
+				Resolve(iToken, *mapcLabels.Get(j), CPPTR_Reference);
+				break;
+			}
+		}
+	}
+	maiGotos.SetUsedElements(muiGotosStart);
 	malliLabels.SetUsedElements(muiLabelsStart);
-	muiLabelsStart = uiStart;
+	mapcLabels.SetUsedElements(muiLabelsStart);
+	muiLabelsStart = psStart->uiLabels;
+	muiGotosStart = psStart->uiGotos;
 }
 

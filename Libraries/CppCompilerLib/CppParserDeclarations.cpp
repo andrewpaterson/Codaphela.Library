@@ -851,14 +851,14 @@ bool CCPPParser::SkipFunctionBody(void)
 bool CCPPParser::ParseFunctionBody(CCPPSyntaxFunctionDefinition* pcFunction)
 {
 	CCPPScope*	pcSaved;
-	bool		bDeclaringTemplate;
-	size		uiLabels;
+	bool				bDeclaringTemplate;
+	SCPPLabelsStart		sLabels;
 
 	pcSaved = mpcScope;
 	mpcScope = pcFunction->mpcScope;
 	bDeclaringTemplate = mbDeclaringTemplate;
 	mbDeclaringTemplate = false;
-	uiLabels = BeginLabels();
+	BeginLabels(&sLabels);
 
 	if (Is(CT_try))
 	{
@@ -873,7 +873,7 @@ bool CCPPParser::ParseFunctionBody(CCPPSyntaxFunctionDefinition* pcFunction)
 			{
 				mpcScope = pcSaved;
 				mbDeclaringTemplate = bDeclaringTemplate;
-				EndLabels(uiLabels);
+				EndLabels(&sLabels);
 				return false;
 			}
 		}
@@ -882,7 +882,7 @@ bool CCPPParser::ParseFunctionBody(CCPPSyntaxFunctionDefinition* pcFunction)
 
 	mpcScope = pcSaved;
 	mbDeclaringTemplate = bDeclaringTemplate;
-	EndLabels(uiLabels);
+	EndLabels(&sLabels);
 	if (!pcFunction->mpcBody)
 	{
 		return false;

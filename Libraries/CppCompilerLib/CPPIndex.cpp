@@ -877,13 +877,19 @@ ECPPUsageType CCPPIndex::GetDeclarationUsageType(CCPPSyntax* pcNode, ECPPUsageSc
 //////////////////////////////////////////////////////////////////////////
 //
 // A type named in an expression (CFoo(1), (CFoo*)p) constructs or casts
-// to it: it isn't read, written or called.
+// to it: it isn't read, written or called.  A label's goto is none of the
+// kinds.
 //
 //////////////////////////////////////////////////////////////////////////
 ECPPUsageType CCPPIndex::GetSymbolUsageType(CCPPSymbol* pcSymbol, ECPPUsageType eUsage)
 {
 	ECPPSymbolKind	eKind;
 
+	if (pcSymbol && (pcSymbol->meKind == CPPSK_Label))
+	{
+		//A goto: no kind of use the others are (not its function's declaration, which it is in).
+		return CPPUT_Other;
+	}
 	if ((pcSymbol == NULL) || ((eUsage != CPPUT_Read) && (eUsage != CPPUT_Write) && (eUsage != CPPUT_Call)))
 	{
 		return eUsage;
