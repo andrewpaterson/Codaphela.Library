@@ -727,6 +727,16 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            malloc), and Atomic.h gets a comment saying it isn't safe against interrupt handlers and that data a
            handler shares uses <atomic>.  Checked: TestLibc65 on both processors, an interrupt raised inside a
            routine on the simulators, a conformance case.
+        Order agreed 2026-12-05: 1 the plain <c...> wrappers, 2 float.h and numeric_limits, 3 <cstdlib> (j, d), 4
+        <initializer_list> (m), 5 the trait builtins and <type_traits> (l), 6 <atomic> (n).
+        Built 2026-12-05: 1 (cstddef, climits, cstdint, cstdarg, cstdbool, ciso646, cstdalign), i (float.h, <cfloat>)
+        and k (<limits>, __builtin_nans).  k differs from the plan in one way: the values are in class templates the
+        specialisations derive from, so the static members' definitions are templates in the header and there is no
+        limits.cpp.  Fixed on the way: __builtin_inf was taken for the float form of "in"; a NaN narrowed to a float,
+        or run through the IR interpreter, kept its signalling bit only by its bits; volatile T in a partial
+        specialisation matched any type; the smallest long long mangled with a minus sign.  Checked: TestLibc65 on
+        both processors (TestLibc65Freestanding), FreestandingHostCheck.py, conformance Clause 18 (g++ -m32 and -m64).
+        Next: 3.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
