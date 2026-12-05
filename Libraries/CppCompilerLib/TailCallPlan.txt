@@ -60,6 +60,10 @@ Step 4.  W65C816: CIRW65C816Backend::TailCalls, after DropFrame.  A call noted i
 	only keeps its result (TailPath), the exit the frame's or DropFrame's (pld, or nothing), is the exit and jml.
 	The callee's registers kept through the exit: A in X when the callee takes Y; not jumped to when it takes A, X
 	and Y.  A function that jumps out isn't aligned (AlignFrame).  The forwarders are left as they were.
+	Off by default since step 0's numbers (CCPPCompileOptions::mbW65C816TailCalls, TEST_PROJECT65_W65C816_TAIL_CALLS):
+	the user, 2026-12-05, "Switch them off by default and keep steps 2 and 3".
+	Measured so (all passing): the 65C64's as with them on; the W65C816's against before tail calls, TestBaseLib65
+	-0.013% cycles (the loops), TestStandardLib65 -0.0001%, TestSupportLib65 the same to the cycle and byte.
 
 Step 5.  (Not planned.)  Pushed arguments: the callee's words written over the function's own arguments when they fit,
 	the caller still removing what it pushed; the register stubs that push again could jump too.

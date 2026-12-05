@@ -92,6 +92,7 @@ static bool TestIR816Assemble(CAsm65Object* pcObject, const char* szName, const 
 static CAsm65Library*	gapcTestIR816Runtime[2] = { NULL, NULL };
 extern bool				gbTestIRExceptions;		//TestIR65Backend.cpp: the run helpers build with exceptions on.
 static bool				gbTestIR816MathSafe = false;	//TestIR816Run links [1] and the back end reads no table.
+static bool				gbTestIR816TailCalls = false;	//TestIR816Run's code has the W65C816's tail calls (mbW65C816TailCalls).
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -254,6 +255,7 @@ int64 TestIR816RunW65C816(const char* szIR, bool bLockstep, CChars* pszAssembly)
 	cBackend.Init(&cModule, &iLabels);
 	cOptions = *GetDefaultCPPCompileOptions();
 	cOptions.mbExceptions = gbTestIRExceptions;
+	cOptions.mbW65C816TailCalls = gbTestIR816TailCalls;
 	cBackend.SetOptions(&cOptions);
 	cBackend.SetMathTables(!gbTestIR816MathSafe);
 	AssertTrue(cBackend.GenerateModule(&szCode, &cErrors));
@@ -3274,13 +3276,27 @@ static void TestIR816BackendExceptions(void)
 // the last thing a function does, with its arguments in registers, is the
 // function's exit and a jump to the callee, on both processors.  Calls
 // many levels deep need no more stack.  Not when the callee could see the
-// caller's frame, nor when arguments are pushed, nor without the option.
+// caller's frame, nor when arguments are pushed, nor without the option:
+// the W65C816's are off unless asked for (mbW65C816TailCalls).
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestIR816BackendTailCalls(void)
 {
 	CChars	sz816;
 	CChars	sz65;
+
+	//The W65C816's by default: calls, the 65C64's still jumps.
+	sz816.Init();
+	sz65.Init();
+	AssertLong(0, TestIR816RunW65C816(TEST_IR_EVEN_ODD "function i32 @_main()\n{\nb:\n\t%r = call i16 @_Even__Fs(i16 101)\n\t%w = sext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz816));
+	AssertLong(0, TestIR65Run65C64(TEST_IR_EVEN_ODD "function i32 @_main()\n{\nb:\n\t%r = call i16 @_Even__Fs(i16 101)\n\t%w = sext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz65));
+	AssertTrue(sz816.Contains("\t\tjsl _Odd__Fs.a\n"));
+	AssertFalse(sz816.Contains("jml _Odd__Fs"));
+	AssertTrue(sz65.Contains("\t\tjmp _Odd__Fs.a\n"));
+	sz65.Kill();
+	sz816.Kill();
+
+	gbTestIR816TailCalls = true;
 
 	//Mutual recursion 3001 deep.
 	sz816.Init();
@@ -3398,6 +3414,7 @@ static void TestIR816BackendTailCalls(void)
 	sz65.Kill();
 	sz816.Kill();
 	gbTestIRExceptions = false;
+	gbTestIR816TailCalls = false;
 }
 
 

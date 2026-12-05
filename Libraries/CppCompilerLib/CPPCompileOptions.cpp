@@ -40,6 +40,7 @@ static CCPPCompileOptions	gcCPPDefaultCompileOptions =
 	true,						//mbHomeB
 	true,						//mbMathTables
 	true,						//mbTailCalls
+	false,						//mbW65C816TailCalls (the user, 2026-12-05: "Switch them off by default and keep steps 2 and 3").
 	CPP_CONSTANT_STEPS,			//muiConstantSteps
 	CPP_CONSTANT_DEPTH,			//muiConstantDepth
 	false,						//mbExceptions: a program opts in (the user, 2026-11-18).

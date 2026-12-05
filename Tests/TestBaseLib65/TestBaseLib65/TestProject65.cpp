@@ -1052,6 +1052,8 @@ void TestProject65RunTests(STestProject65* psProject)
 	//TEST_PROJECT65_NO_TAIL_CALLS=1: a call that is the last thing a function does stays a call, and a function calling
 	//itself so isn't made a loop (CCPPCompileOptions::mbTailCalls off), to compare.
 	cBuilder.GetOptions()->mbTailCalls = getenv("TEST_PROJECT65_NO_TAIL_CALLS") == NULL;
+	//TEST_PROJECT65_W65C816_TAIL_CALLS=1: the W65C816's tail calls too (CCPPCompileOptions::mbW65C816TailCalls, off by default).
+	cBuilder.GetOptions()->mbW65C816TailCalls = getenv("TEST_PROJECT65_W65C816_TAIL_CALLS") != NULL;
 	//TEST_PROJECT65_FRAME_V=1: the 65C64's V is only ever the frame's register (CCPPCompileOptions::mbHomeV off), to compare.
 	cBuilder.GetOptions()->mbHomeV = getenv("TEST_PROJECT65_FRAME_V") == NULL;
 	//TEST_PROJECT65_ZERO_W=1: the 65C64's W is always 0 (CCPPCompileOptions::mbHomeW off), to compare.

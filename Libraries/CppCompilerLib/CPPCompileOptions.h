@@ -60,6 +60,8 @@ public:
 	bool		mbMathTables;			//The W65C816's code may read Garth Wilson's product table (MathMult) in place: it is in memory when the code runs.
 	bool		mbTailCalls;			//A call that is the last thing a function does is a jump to the callee once the function's frame is gone
 									//(CIRTailCalls); off to compare.  Never in code for a debugger (mbDebuggable).
+	bool		mbW65C816TailCalls;		//With mbTailCalls, the W65C816's too (CIRW65C816Backend::TailCalls).  Off: they were 0.1% to 0.7% of the
+									//calls the 65 suites ran, for no gain measured, and cost a frame in the call stack and the aligned frame.
 	size		muiConstantSteps;		//Full-expressions evaluated to work out one constant expression before it is given up on (CCPPConstants).
 	size		muiConstantDepth;		//How deep constexpr calls may go inside one another for a constant.
 	bool		mbExceptions;			//throw, try and catch are compiled (ExceptionsPlan.txt); without it they are errors and nothing pays for them.

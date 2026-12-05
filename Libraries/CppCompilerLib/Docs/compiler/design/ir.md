@@ -228,9 +228,12 @@ are, for the optimiser and both back ends (`TailCallPlan.txt` steps 1 to 4):
 - **What it bought** (2026-12-05, the three `65` suites, Release, before and after in folders of one path length):
   the 65C64's programs 0.195% fewer cycles (112.0M of 57.3G) and 0.114% bigger (each tail call has its own copy of
   the epilogue, where calls shared the return); the W65C816's 0.005% fewer cycles (7.3M of 161.1G) and 0.005%
-  smaller.  Few W65C816 calls in tail position take all their arguments in registers.  The gain that matters is
-  the stack: a chain of calls in tail position, or a function calling itself last, needs no more of it however
-  deep (`TestIR816BackendTailCalls` recurses 3001 deep).
+  smaller.  Profiled runs found 6.9% to 10% of the calls the 65C64's programs ran went through a tail jump, and at
+  most 0.1% to 0.7% of the W65C816's (`TailCallPlan.txt` step 0).  The tail recursion made loops is little of the
+  calls run: its gain is the stack, a function calling itself last needing no more of it however deep.
+- **The W65C816's are off** by default ([`CCPPCompileOptions::mbW65C816TailCalls`]; the user, 2026-12-05): for so
+  few calls they cost a frame in a Release call stack and the function's aligned frame.  Steps 2 and 3 stay on: the
+  W65C816's tail recursion is still a loop.  `TEST_PROJECT65_W65C816_TAIL_CALLS` turns them on, to measure.
 - **Off** with [`CCPPCompileOptions::mbTailCalls`] (`TEST_PROJECT65_NO_TAIL_CALLS`, to compare), and always in code
   for a debugger, which would lose the calls' frames.
 

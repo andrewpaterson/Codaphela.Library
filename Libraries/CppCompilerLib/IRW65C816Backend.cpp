@@ -503,7 +503,7 @@ bool CIRW65C816Backend::GenerateFunction(CIRFunction* pcFunction, const char* sz
 	mcMarkers.Clear();
 	cCode.SetMarkers(&mcMarkers);
 
-	BeginTailCalls(pcFunction);
+	BeginTailCalls(pcFunction, mpcOptions->mbW65C816TailCalls);
 	ExpandMultiplies();
 	CopyAddressedParameters();
 	pcFunction->Renumber();

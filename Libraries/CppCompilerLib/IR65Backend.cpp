@@ -158,7 +158,7 @@ bool CIR65Backend::GenerateFunction(CIRFunction* pcFunction, const char* szLabel
 	mbResult = true;
 	uiStart = pszDest->Length();
 	muiSource = 0;
-	BeginTailCalls(pcFunction);
+	BeginTailCalls(pcFunction, true);
 
 	ExpandMultiplies();
 	mcBackendPasses.IsolateThrowns(pcFunction);

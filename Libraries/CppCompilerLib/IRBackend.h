@@ -167,7 +167,7 @@ protected:
 	virtual void	MarkerLine(const char* szMarker);
 	int32			NewLabel(void);
 	void			UseRuntime(const char* szName);
-	void			BeginTailCalls(CIRFunction* pcFunction);
+	void			BeginTailCalls(CIRFunction* pcFunction, bool bAllowed);
 	void			NoteTailCall(CIRBlock* pcBlock, size uiCall, int32 iPushed, const char* szCallee);
 	bool			IsTailCallee(const char* szCallee, size uiLength);
 	SIRInstruction*	BranchComparison(CIRBlock* pcBlock);
