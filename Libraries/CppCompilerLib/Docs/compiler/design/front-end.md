@@ -1,5 +1,18 @@
 # Front End Design
 
+<!-- tests-planned
+TestCPP65DeclarationsCounts TestCPP65DeclarationsHeaderAssignment TestCPP65DeclarationsHeaderClass
+TestCPP65GeneratorLazy TestCPP65GeneratorLockstep TestCPP65GeneratorQueueOrder TestCPP65GeneratorTypesFoundAgain
+TestCPP65HeaderCacheBaseLib TestCPP65HeaderCacheNamespaces TestCPP65HeaderCacheProject TestCPP65LazyHeadersFriends
+TestCPP65LazyHeadersIndex TestCPP65LazyHeadersMembers TestCPP65LazyHeadersNamespaces TestCPP65LazyHeadersSame
+TestCPPContextFunction TestCPPContextUnevaluatedAndQuiet TestCPPContextWorking TestCppParserSkimmedErrors
+TestCppParserTentativeClassDefinition TestCppParserTentativeMemory TestCppParserTreeWalk TestCppParserWorkspace
+TestDefineMapAddRemove TestFNVHash TestPreprocessorDirectiveMap TestPreprocessorHeaderCacheForget
+TestPreprocessorHeaderCacheIncludeNext TestPreprocessorHeaderCacheIncludersDirectories
+TestPreprocessorHeaderCacheNotKept TestPreprocessorHeaderCacheRawStrings TestPreprocessorHeaderCacheReplayed
+TestPreprocessorLocations
+-->
+
 The front end is everything between a `.cpp` file and the IR: the preprocessor, the tokeniser, the parser and its
 syntax tree, and the semantic layer that decides what the C++ means (classes, templates, overloads, constants, types)
 for the [IR front end](ir.md) to write.  [Inside the Compiler](../inside.md) lists the stages and

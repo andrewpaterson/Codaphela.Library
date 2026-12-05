@@ -738,6 +738,38 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\compiler\design\test-suites.md" />
+    <None Include="Docs\compiler\reference\access.md" />
+    <None Include="Docs\compiler\reference\basic.md" />
+    <None Include="Docs\compiler\reference\calling.md" />
+    <None Include="Docs\compiler\reference\casts-and-memory.md" />
+    <None Include="Docs\compiler\reference\classes.md" />
+    <None Include="Docs\compiler\reference\constants.md" />
+    <None Include="Docs\compiler\reference\conversions.md" />
+    <None Include="Docs\compiler\reference\data.md" />
+    <None Include="Docs\compiler\reference\debug.md" />
+    <None Include="Docs\compiler\reference\declarations.md" />
+    <None Include="Docs\compiler\reference\declarators.md" />
+    <None Include="Docs\compiler\reference\derived.md" />
+    <None Include="Docs\compiler\reference\diagnostics.md" />
+    <None Include="Docs\compiler\reference\exceptions.md" />
+    <None Include="Docs\compiler\reference\expressions.md" />
+    <None Include="Docs\compiler\reference\extensions.md" />
+    <None Include="Docs\compiler\reference\index.md" />
+    <None Include="Docs\compiler\reference\lexical.md" />
+    <None Include="Docs\compiler\reference\library.md" />
+    <None Include="Docs\compiler\reference\listings.md" />
+    <None Include="Docs\compiler\reference\names.md" />
+    <None Include="Docs\compiler\reference\objects.md" />
+    <None Include="Docs\compiler\reference\operators.md" />
+    <None Include="Docs\compiler\reference\options.md" />
+    <None Include="Docs\compiler\reference\output.md" />
+    <None Include="Docs\compiler\reference\overloading.md" />
+    <None Include="Docs\compiler\reference\runtime.md" />
+    <None Include="Docs\compiler\reference\special.md" />
+    <None Include="Docs\compiler\reference\startup.md" />
+    <None Include="Docs\compiler\reference\statements.md" />
+    <None Include="Docs\compiler\reference\templates.md" />
+    <None Include="Docs\compiler\reference\unwinding.md" />
   </ItemGroup>
   <ItemGroup>
     <None Include="CodeGenerationHandoff.txt" />

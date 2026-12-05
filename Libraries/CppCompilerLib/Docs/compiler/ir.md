@@ -1,5 +1,18 @@
 # Intermediate Representation
 
+<!-- tests-planned
+TestCPP65IRAnonymousLocals TestCPP65IRArithmetic TestCPP65IRBlockFunctions TestCPP65IRCalls TestCPP65IRClassMembers
+TestCPP65IRControl TestCPP65IRDeferredBodies TestCPP65IRMembers TestCPP65IRMemory TestCPP65IRObjectPlaces
+TestCPP65IRScalarConstruct TestCPP65IRTemplateInstances TestCPP65IRZeroedArrays TestIRBuild TestIRCompareIntegers
+TestIRComparisonColumns TestIRComparisonOpcodes TestIRCopyFunction TestIRDefaultSpace TestIRDominanceFrontiers
+TestIRDominators TestIREdgeCondition TestIRInterpreterControl TestIRInterpreterFloats TestIRInterpreterIntegers
+TestIRInterpreterMemory TestIRInterpreterPointers TestIRInterpreterThrow TestIRLarge TestIRLiveness TestIRLoops
+TestIRModuleOpcodes TestIRNoThrow TestIROpcodeClasses TestIRParseForwardReferences TestIRParserErrors
+TestIRRoundTripEverything TestIRRoundTripFlags TestIRRoundTripLoop TestIRRoundTripNoWrites TestIRRoundTripNumbered
+TestIRRoundTripRegisterCall TestIRRoundTripSpaces TestIRSSAUpdater TestIRSymbolAttributes TestIRThrow TestIRThrown
+TestIRVerifierBroken TestIRVerifierErrors TestIRVerifierFlagErrors TestIRVerifierUnusedOperand
+-->
+
 Between the C++ and the processors is an intermediate representation (IR).  The front end writes
 it, the [optimiser](optimiser.md) improves it, and each back end turns it into its processor's
 assembly, which the back end's own [peephole passes](peephole.md) then tidy.  The IR is the same

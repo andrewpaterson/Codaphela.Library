@@ -2036,6 +2036,9 @@
     <Filter Include="Docs\compiler">
       <UniqueIdentifier>{0b0bd5ee-2c7e-44a0-8833-2231a20859d1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Docs\compiler\reference">
+      <UniqueIdentifier>{0bcbff52-1c43-4dbf-b054-cc31e61689d0}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\compiler\index.md">
@@ -2090,6 +2093,102 @@
   <ItemGroup>
     <None Include="Docs\compiler\design\test-suites.md">
       <Filter>Docs\compiler\design</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\access.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\basic.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\calling.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\casts-and-memory.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\classes.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\constants.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\conversions.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\data.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\debug.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\declarations.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\declarators.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\derived.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\diagnostics.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\exceptions.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\expressions.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\extensions.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\index.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\lexical.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\library.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\listings.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\names.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\objects.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\operators.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\options.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\output.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\overloading.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\runtime.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\special.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\startup.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\statements.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\templates.md">
+      <Filter>Docs\compiler\reference</Filter>
+    </None>
+    <None Include="Docs\compiler\reference\unwinding.md">
+      <Filter>Docs\compiler\reference</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

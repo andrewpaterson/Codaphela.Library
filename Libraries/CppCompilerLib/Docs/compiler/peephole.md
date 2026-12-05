@@ -1,5 +1,14 @@
 # Peephole Passes
 
+<!-- tests-planned
+TestIR65BackendPeepholeBranchesToNext TestIR65BackendPeepholeCopies TestIR65BackendPeepholeJumps
+TestIR65BackendPeepholeLoopBodyFirst TestIR65BackendPeepholeValues TestIR65BackendPeepholeWidths
+TestIR816BackendPeephole TestIR816BackendPeepholeBranches TestIR816BackendPeepholeMasks
+TestIR816BackendPeepholeRegisters TestIR816BackendPeepholeStores TestIR816BackendPeepholeTransfers
+TestIR816BackendRemoveDeadStores TestIR816BackendRemoveFlowDeadStores TestIR816BackendRemoveUnreadStores
+TestIR816BackendTidyExits
+-->
+
 Each back end turns a function's optimised [IR](ir.md) into its processor's assembly, one IR
 instruction at a time.  Written that way, the code repeats itself where one instruction's result
 meets the next one's operands: a value stored and loaded straight back, a register loaded with what

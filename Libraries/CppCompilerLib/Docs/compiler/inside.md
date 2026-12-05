@@ -1,5 +1,9 @@
 # Inside the Compiler
 
+<!-- tests-planned
+TestCPP65JobsBaseLib TestCPP65JobsFullPathSources TestCPP65JobsProject TestCPP65JobsUnitReports
+-->
+
 A unit (one `.cpp` file) goes through these stages.  Everything up to the back end is the same
 for both processors.
 
