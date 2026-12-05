@@ -630,8 +630,14 @@ C. Checks that are owed.
           with another parameter name, and the Exceptions group's known ones (its comment).
       The run: TEST_CPP_CONFORMANCE_EXPORT=<dir> TestCppCompilerLib -only TestCPPConformance -part 0/100 (it
       exports before it runs), then python3 hostcheck.py <dir> (about 15 minutes for all, 12 at once).
-   3. The IDE's build configurations dialog: the rows for the three build switches (the string literal warning,
-      multi word casts, C conversions) were written and never looked at on a screen.
+   3. Done 2026-12-05 (the user: "Do C3 in Xephyr"): the IDE's build configurations dialog, the rows for the three
+      build switches (the string literal warning, multi word casts, C conversions), looked at in Xephyr: each shows its
+      value and place, ticks, saves to the project's HCP65C816 group, reads back, and reaches the IDE's checker (the
+      editor marks a void* made an int*, a number made an enum and unsigned int(3) with them off, nothing with them
+      on).  The two that had no checks have them (HCP65-IDE 523e2fc).  Seen there, not in these rows: a drop-down's
+      long text runs over its arrow, the scroll bar covers the rows' right edges, the include rows of an HCP65C816
+      configuration say "every Win32 configuration", and Find Usages' empty pane draws its toolbar squashed; put to
+      the user.
 
 D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-11-22, and waits for a go-ahead).
    1. The freestanding headers ([compliance] 17.6.1.3, Table 16).  Libc65 has <new>, <exception> and <typeinfo>.
