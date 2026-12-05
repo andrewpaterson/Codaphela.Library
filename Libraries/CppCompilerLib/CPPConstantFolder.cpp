@@ -318,6 +318,16 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 		*pbRunnable = true;
 		psType = mpcDeclarators->GetTypeIdType(pcConstruct->mpcType);
 		papcElements = mpcUnit->GetTypeChecker()->ConstructElements(pcConstruct);
+		if (psType && psType->IsFloat() && papcElements && (papcElements->NumElements() <= 1))
+		{
+			//float(-1) as (float)-1 is; float() is 0.
+			if ((papcElements->NumElements() == 1) && !Evaluate(papcElements->GetPtr(0), &sLeft))
+			{
+				return false;
+			}
+			psValue->SetFloat(psType, (papcElements->NumElements() == 1) ? sLeft.AsDouble() : 0.0);
+			return true;
+		}
 		if (!psType || !(psType->IsInteger() || psType->IsPointer()) || !papcElements || (papcElements->NumElements() > 1))
 		{
 			return false;
@@ -383,8 +393,9 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 //////////////////////////////////////////////////////////////////////////
 //
 // left op right where either is a floating point constant: + - * / in
-// their common floating point type, rounded as it keeps it.  Any other
-// operator isn't one the folder works out.
+// their common floating point type, rounded as it keeps it; a comparison,
+// && and || an int, 1 or 0 (a NaN compares unequal to everything).  Any
+// other operator isn't one the folder works out.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstantFolder::BinaryFloat(ECppTokens eOperator, SCPPConstant* psLeft, SCPPConstant* psRight, SCPPConstant* psValue)
@@ -400,6 +411,14 @@ bool CCPPConstantFolder::BinaryFloat(ECppTokens eOperator, SCPPConstant* psLeft,
 	case CT_Subtract:	psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft - dRight);	return true;
 	case CT_Multiply:	psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft * dRight);	return true;
 	case CT_Divide:		psValue->SetFloat(mpcTypes->FloatArithmetic(psLeft->psFloat, psRight->psFloat), dLeft / dRight);	return true;
+	case CT_LessThan:				psValue->SetInteger(dLeft < dRight);	return true;
+	case CT_GreaterThan:			psValue->SetInteger(dLeft > dRight);	return true;
+	case CT_LessThanEqualTo:		psValue->SetInteger(dLeft <= dRight);	return true;
+	case CT_GreaterThanEqualTo:		psValue->SetInteger(dLeft >= dRight);	return true;
+	case CT_EqualTo:				psValue->SetInteger(dLeft == dRight);	return true;
+	case CT_NotEqualTo:				psValue->SetInteger(dLeft != dRight);	return true;
+	case CT_LogicalAnd:				psValue->SetInteger((dLeft != 0) && (dRight != 0));	return true;
+	case CT_LogicalOr:				psValue->SetInteger((dLeft != 0) || (dRight != 0));	return true;
 	default:			return false;
 	}
 }

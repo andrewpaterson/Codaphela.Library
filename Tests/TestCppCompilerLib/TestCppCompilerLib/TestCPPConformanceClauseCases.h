@@ -9072,6 +9072,18 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//5.19 [expr.const] p2, p3: a comparison, && and || of floating constants, and a floating type's T(-1) and T(), are integral constant expressions: a template argument, an enumerator
+	{
+		"ExprFloatComparisonConstants", 63,
+		"template<bool B> struct X { enum { V = B ? 4 : 1 }; };\n"
+		"template<class T> struct Y : X<T(-1) < T(0)> {};\n"
+		"template<class T> struct Z : X<(T() == 0) && (T(1) / 2 > 0)> {};\n"
+		"enum { E = (1.0f < 2.0f) ? 2 : 0, F = (2.5 >= 2.5 && 1.0 != 2.0) ? 8 : 0, G = (0.0 || 0.5) ? 16 : 0 };\n"
+		"int main()\n"
+		"{\n"
+		"	return Y<double>::V + E + F + G + (Z<float>::V == 4) * 32 + (Y<unsigned>::V == 1);\n"
+		"}\n"
+	},
 };
 
 
