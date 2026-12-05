@@ -1,0 +1,216 @@
+The compiler's documentation as a specification (plan, 2026-12-05)
+===================================================================
+
+The user (2026-12-05): "Plan out documentation (for the website) for the entierity of the C++ compiler, every feature
+that every test documents."  And while it was being planned: "By the end it should be complete enough that someone
+else should be able to write another C++ compiler using this documentation as the spec."
+
+This is a plan, not a go-ahead.  Nothing under "Proposed" is decided; the questions at the end go to the user one at a
+time, the recommendation first, and their answers are written into "Decided" as they come.
+
+
+What "a spec" asks of the pages
+-------------------------------
+
+A second compiler built from the pages alone must, for every program the tests hold:
+  - accept what this compiler accepts and refuse what it refuses (an error, not a particular message: Q4);
+  - give the same results on both processors, the W65C816 and the 65C64;
+  - write code that links and runs with this compiler's code: the same names, data layouts, calling conventions,
+    runtime routines, start-up, exception unwinding and debug records, so a unit from either compiler and Libc65 make
+    one program the IDE's debugger can read.
+How this compiler gets there (the IR, the optimiser, the peepholes, the header cache, the jobs) is not part of that:
+those pages stay, marked informative (Q1).
+
+The standard is used by reference: the spec says "C++14 as N4140 says" and then gives only what N4140 leaves to the
+implementation, what this compiler does differently, and what it adds.  N4140's text isn't copied (it is ISO's, and
+1300 pages); each rule cites its section as [stable.name] p (Q2).
+
+
+What there is (surveyed 2026-12-05)
+-----------------------------------
+
+Pages.  CppCompilerLib/Docs: compiler/index, language (the user's summary: types, what is supported, extensions,
+predefined macros, what isn't supported, exceptions, floating point), inside, ir, optimiser, peephole, w65c816,
+65c64, testing, the design pages (front-end, ir, w65c816, 65c64, self-hosting, test-suites) and
+65c64/calling-convention: 4061 lines.  Elsewhere in the compiler's section: building (HCP65-IDE/HCP65Build/Docs),
+assembler-w65c816, linker and design/assembler (Assembler65Lib), libc65 and design/libc65 (Libc65), and Libc65's
+hcp65/runtime/w65c816: about 1500 lines.
+
+What a spec needs and the pages don't have:
+  - Names: calling-convention.md's "Names" is six rows; the mangler (CCPPMangler) also names templates and their
+    arguments, operators, nested and local types (D<n>__), thunks, closures, type info, guards and extern "C".
+  - Runtime structures: vtable layout, type_info, dynamic_cast's search, virtual base offsets, thunks, static local
+    guards, new[]'s count, member pointers and initializer_list are told in design pages, as how they were built.
+  - The exception ABI (how a throw finds its handler, what each frame records) is in design/front-end.md only.
+  - The runtime routines the code calls (R_ and R816_ names, soft float, multiply, divide, shift): only the W65C816's,
+    in Libc65's runtime page, without each one's registers in and out.
+  - The extensions table has 11 rows; the compiler knows 38 builtin names (CPPBuiltins.cpp, the __is_ traits
+    among them).  The predefined macros table has 4 rows; the preprocessor defines __cplusplus, the feature macros,
+    __has_cpp_attribute's values and __STDCPP_DEFAULT_NEW_ALIGNMENT__ besides.
+  - The debug records (.dtype, .fingerprint and the rest, in the .exe.debug file the IDE reads): part of linker.md.
+  - The compile options (CCPPCompileOptions, 21 of them): some change the ABI (register arguments, soft float
+    operands in the frame), some the language (exceptions, C conversions, multi word casts); building.md lists
+    hcp65build's switches but not what each means to the code.
+  - C sources (CCPPUnit::IsCSource: tentative definitions, the C conversions): which C is taken isn't written down.
+  - Implementation-defined behaviour: language.md answers sizes and a few more; most entries of N4140's index of
+    implementation-defined behaviour are unanswered.
+
+Tests (TestCppCompilerLib unless named):
+  - The clause cases (Tests/TestCppCompilerLib/Conformance/Clauses, 26 files): 1492 cases, 791 of them REFUSED, each
+    with its N4140 section and paragraph (309 sections cited).  By clause: 2 62, 3 105, 4 68, 5 412 (05a to 05f), 6 58,
+    7 112, 8 124, 9 68, 10 66, 11 46, 12 82, 13 74, 14 150, 16 50, 18 9, 20 3, 29 3.
+  - The hand written cases (TestCPPConformanceCases.h): 601 in 12 groups, Works, Stage1 to Stage10 and Exceptions,
+    named by feature (Constexpr 34, Virtual 26, Lambda 23, Throw 22 ...), without a section.
+  - About 640 test functions in 38 files.  What each documents, roughly:
+      language and its targets' answers: TestCPP65Generator (50), TestCPP65IR (59), TestCPPW65C816 (117, many of
+        them code shapes), TestCPPOverloads, TestCPPClassLayout, TestCPP65ForwardingReferences, TestUnit1 to 4;
+      lexing and preprocessing: TestPreprocessor (61), TestCppTokeniser (17), TestDefineMap;
+      the ABI: the mangled names, vtables, thunks, dynamic_cast across units, register arguments, exit order,
+        guards (in the generator, IR and W65C816 files);
+      debug records: TestCPP65Debug (16); listings and profiles: TestCPP65ListingIndex, CPP65Profile and the
+        profile-guided tests;
+      volatile: TestCPPW65C816Volatile (each access made as written, which is observable);
+      warnings: CPP816Warnings and the other seven warning tests, TestCPP65Generator's Errors and SemanticErrors;
+      informative only: TestIR (77), TestIR65Backend (32), TestIRW65C816Backend (40), the interprocedural and
+        imports tests, TestCPP65Jobs, LazyHeaders, HeaderCache, Declarations, Spill, TestPreprocessorHeaderCache;
+      the IDE's: TestCppIndex (29), TestCppHighlighter, TestCPPSyntaxBlock, TestCppErrors, TestCppParser's recovery.
+  - HCP65: TestLibc65 (the freestanding headers, the runtime routines, soft float), TestAssembler65Lib (the
+    assembler and linker); HCP65-IDE: TestBuildLib (hcp65build), TestIndexLib.  The 65 suites compile the libraries
+    and run their tests: they document the whole, not a feature.
+
+
+Proposed
+--------
+
+1. Where the spec lives.  A new section of the compiler's pages, compiler/spec/, in CppCompilerLib/Docs, items of
+   CppCompilerLib.vcxproj, its own nav group "Specification".  Pages that already say part of it (the two calling
+   convention pages, the runtime page, linker.md's debug info) either move into it or are cited from it, one place
+   for each rule (Q5).  language.md stays the user's summary and links into the spec for the detail (Q6).
+
+2. The pages.  Normative unless marked; about thirty.
+
+   Front matter
+     spec/index.md          What the spec binds (above), how to read it (must, may, N4140's [names]), the two
+                            processors, the options that change the language or the ABI, how its coverage is checked.
+     spec/diagnostics.md    What an error and a warning are, when a program must be refused (every REFUSED case is an
+                            instance), the warnings and their switches, the form an error is written in ("Generated.cpp (1, 33): message [token]").
+     spec/extensions.md     Every builtin and __is_ trait, attributes, __restrict, the __func__ family, asm, #pragma
+                            pack, and C sources.
+     spec/options.md        Each compile option: what it changes in the language, the code or the ABI.
+
+   The language, one page a clause of N4140 (clause 5 in four)
+     spec/lexical.md        Clauses 2 and 16: source encoding, phases, trigraphs, literals and their values,
+                            user-defined literals, the include search, pragmas, every predefined macro and its value,
+                            #line, the limits.
+     spec/basic.md          Clause 3: lookup, linkage across units, storage duration, start-up and termination order,
+                            and each type's size, alignment and range on each processor.
+     spec/conversions.md    Clause 4.
+     spec/expressions.md, spec/operators.md, spec/casts-and-memory.md, spec/constants.md   Clause 5: what each
+                            operator gives where N4140 leaves it open (shifts of negatives, signed overflow, division
+                            signs, pointer and integer conversions, floats as the soft float does them), and constant
+                            expressions with the interpreter's limits.
+     spec/statements.md, declarations.md, declarators.md, classes.md, derived.md, access.md, special.md,
+     overloading.md, templates.md      Clauses 6 to 14.
+     spec/exceptions.md     Clause 15, and the program built without exceptions.
+     spec/library.md        Clauses 18, 20 and 29: what the compiler needs of the library (operator new and delete,
+                            std::type_info, std::terminate, std::initializer_list's layout) and the freestanding
+                            headers Libc65 gives.
+   Each language page: what N4140 leaves to the implementation and this compiler's answer; where it differs from
+   N4140 (B1's union rule; where g++ was followed over the text; CWG resolutions taken) and why; what is refused that
+   N4140 doesn't require to be (no diagnostic required); what isn't supported.
+
+   The ABI, each for both processors
+     spec/data.md           Byte order, integer and float formats, bool, pointers, enums' types, class layout,
+                            bit-fields (MSVC's), alignment (the W65C816's alignof 1, the 65C64's cap of 4), #pragma
+                            pack, empty classes and bases, virtual bases, member pointers.
+     spec/calling.md        Register and stack arguments exactly, variadic calls, objects passed and returned by value
+                            (who makes and who destroys), this, what a call keeps and may change, the stack-argument
+                            entry of function pointers and vtables, frames as far as a caller or debugger sees them.
+     spec/names.md          The whole mangling grammar, with a worked name for each production.
+     spec/objects.md        Vtables, type_info and typeid's name, dynamic_cast, thunks, static local guards, new[]'s
+                            count, closures, initializer_list.
+     spec/unwinding.md      The exception ABI: what a throw calls, how a handler is found and matched, what each frame
+                            records, std::terminate.
+     spec/runtime.md        Every routine the code may call: its name, its arguments and results in registers or
+                            frame, what it may change.  How Libc65 writes them stays Libc65's.
+     spec/startup.md        Start-up and exit: the start-up code's work, global constructors' order across units,
+                            atexit and exit, main's return.
+     spec/output.md         What a unit's assembly holds: the directives used, labels made public or kept, how inline,
+                            template and extern template functions shared by units are merged, strings, the assembly
+                            units that replace C++ (XW65C816.asm).  The assembler's syntax stays on its pages.
+     spec/debug.md          The debug records and the .exe.debug file, as the IDE's debugger reads them.
+     spec/listings.md       The listing and the profile file, as the IDE and profile-guided builds read them.
+
+   Informative: inside, ir, optimiser, peephole, the non-ABI parts of w65c816 and 65c64, and the design pages, marked
+   as how this compiler does it, not what another must do.
+
+3. Every test has a home: the coverage check.  "Every feature that every test documents" made mechanical:
+   a. A section of a page names the tests it states, in a hidden comment under its heading, as the cpp comment is:
+      <!-- tests DclStaticAssert* StmtFor* TestCPP65IR:CPP65IRMangledNames -->  (case names, with *, and test
+      functions as File:Function).
+   b. Website/tools/test_coverage.py, in web.sh build: reads the clause files, TestCPPConformanceCases.h's names and
+      the test functions of TestCppCompilerLib.vcxproj's files (and TestLibc65's); every case and function must be
+      named by exactly one section, and every name a section gives must match one.  Until the spec is finished it
+      prints what is left, by page; then a test with no home fails the build, so a new test needs its rule written.
+   c. `#!case DclStaticAssert` in a page's text: a link to the case's line on GitHub, checked as `#!kicad` is.  A
+      rule's proof is its cases, cited beside it.
+   d. The same check counts N4140's index of implementation-defined behaviour: every entry answered on some page, or
+      marked "not applicable" with why (Q3).
+
+4. Examples.  A ```cpp block compiles as it does now.  An example of a refused program is ```{.cpp .no-check} and
+   cites its REFUSED case.  An answer that depends on the processor (a size, a mangled name, a register) gives both.
+
+5. How each page is written.
+   a. test_coverage.py lists the tests the page will own (the map: clause files by section, test functions by the
+      list above).
+   b. Each test read, and the rule it shows written down; where the rule isn't plain from the test, the code is read.
+   c. A rule the code or a test contradicts is listed for the user, not fixed in passing (the compliance plan's way).
+   d. An answer the spec needs and no test gives (an implementation-defined entry, an ABI corner) gets a test: a
+      conformance case where both processors and g++ agree, else a TestCPP65Generator or TestCPPW65C816 check.
+   e. web.sh build, then commit: one page a commit, its new tests with it.
+   Pages never cite plan or notes files (.txt); a decision goes into the page or its design page.
+
+6. Order.
+   1. test_coverage.py and `#!case`, and the empty pages with their nav: from then on the build says how much is
+      left.
+   2. index, diagnostics, extensions, options.
+   3. The ABI pages: the least written down and what a second compiler most needs to link with this one.
+   4. The language pages: 2 and 16, 3, 4, 5, then 6 to 15, then the library.
+   5. The informative pages' coverage comments (their tests' homes).
+   6. N4140's implementation-defined index, every entry answered.
+   7. The reader's check (Q7): someone with only the pages predicts what the compiler does with a sample of cases and
+      declarations (results, refusals, mangled names, layouts); each miss is a gap, mended and sampled again.
+   8. language.md trimmed to a summary that links into the spec; this plan deleted, its record a section of
+      design/front-end.md (DocsPlan.txt decision 17).
+
+7. Size.  About 2100 cases and 640 test functions to give homes, and perhaps 8000 to 12000 lines of pages.  Step 1 is
+   a session; each ABI page a session or two (names and unwinding the largest); clause 5 several; the rest one or two
+   clauses a session.
+
+
+Decided
+-------
+
+(none yet)
+
+
+Questions for the user (one at a time, the recommendation first)
+-----------------------------------------------------------------
+
+Q1. What the spec binds.  Recommended: what a program sees and what links with it (the language, diagnostics, ABI,
+    runtime, output, debug records); the IR, the optimiser and the rest informative.  Or: all of it, so a second
+    compiler must also have the same IR and passes.
+Q2. N4140 by reference, its text not copied (recommended), or a spec that stands alone.
+Q3. Beyond the tests, every entry of N4140's implementation-defined index answered (recommended: a second compiler
+    can't be written without them), or the tests' features only, as first asked.
+Q4. Diagnostics: that a program is refused is binding, the message's words aren't (recommended), or the messages too
+    (TestCPP65Generator's Errors and SemanticErrors compare them word for word).
+Q5. One place for each rule: the calling convention, runtime and debug-record pages move into compiler/spec/
+    (recommended), or stay where they are and the spec cites them.
+Q6. language.md stays the user's summary pointing into the spec (recommended), or is folded into it.
+Q7. The reader's check in step 7 is done by agents given only the pages (recommended; it spends tokens: ask before
+    running), or by the user.
+Q8. Which tests count: TestCppCompilerLib and TestLibc65 (recommended), or also TestAssembler65Lib, TestBuildLib and
+    TestIndexLib (the assembler, hcp65build and the IDE's index, which have their own pages).
+Q9. The IDE's index, highlighter and semantic pass (TestCppIndex and the rest): informative pages of the front end
+    (recommended), or out of the spec's pages altogether, left to the IDE's docs.

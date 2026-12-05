@@ -741,6 +741,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="CodeGenerationHandoff.txt" />
+    <None Include="CompilerSpecPlan.txt" />
     <None Include="ConsolidationPlan.txt" />
     <None Include="ConstexprPlan.txt" />
     <None Include="Cpp14CompliancePlan.txt" />
