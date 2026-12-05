@@ -640,12 +640,17 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	pcBound->mpcClass = pcClass;
 	pcBound->mbArrow = bArrow;
 
-	//p->~X(), o.~X(), p->X::~X() or ~X() (this's): nothing if the class has no destructor.
+	//p->~X(), o.~X(), p->X::~X() or ~X() (this's): nothing if the class has no destructor; an error if it is deleted
+	//or can't be named here.  [class.dtor] 11
 	if (pcName->GetLast()->meKind == CPPNC_Destructor)
 	{
 		if (!pcClass || (pcBound->mpapcArguments->NumElements() != 0) || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcCallee))
 		{
 			mpcDiagnostics->Error(pcCallee, "This destructor call is not supported by the compiler yet");
+			return;
+		}
+		if (!ReachesDestructor(pcClass, pcCallee))
+		{
 			return;
 		}
 		if (pcClass->mpcDestructor)

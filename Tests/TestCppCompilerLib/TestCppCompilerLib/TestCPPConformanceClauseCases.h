@@ -15579,6 +15579,27 @@ static const SConformanceCase gasConformanceClause12[] =
 		"struct D : B { using B::B; D(const int* p) : B((int*)0) { v = 2; } };\n"
 		"int main() { int x; int* p = &x; D d(p); return d.v; }\n"
 	},
+	//12.4 [class.dtor] p11, 8.4.3 [dcl.fct.def.delete] p2, 14.8.2 [temp.deduct] p8: an explicit call of a deleted or inaccessible destructor is no substitution: a trait can ask whether a class can be destroyed
+	{
+		"SpecialDestructorCallDeletedSubstitution", 7,
+		"template<class T> T& Ref() noexcept;\n"
+		"template<class T, class = void> struct D { enum { V = 0 }; };\n"
+		"template<class T> struct D<T, decltype(Ref<T>().~T())> { enum { V = 1 }; };\n"
+		"struct SHere { ~SHere() {} };\n"
+		"struct SGone { ~SGone() = delete; };\n"
+		"class SPrivate { ~SPrivate() {} };\n"
+		"int main()\n"
+		"{\n"
+		"	return D<SHere>::V + (D<SGone>::V ? 0 : 2) + (D<SPrivate>::V ? 0 : 4);\n"
+		"}\n"
+	},
+	//12.4 [class.dtor] p11, 8.4.3 [dcl.fct.def.delete] p2: calling a deleted destructor explicitly is an error
+	{
+		"SpecialDestructorCallDeletedRefused", CONFORMANCE_REFUSED,
+		"struct SGone { ~SGone() = delete; };\n"
+		"void Gone(SGone* p) { p->~SGone(); }\n"
+		"int main() { return 0; }\n"
+	},
 };
 
 
