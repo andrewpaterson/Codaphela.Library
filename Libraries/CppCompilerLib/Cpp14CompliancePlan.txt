@@ -678,6 +678,15 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            long double IEEE double, to nearest, FLT_EVAL_METHOD 0, decimal literals.  <cfloat> includes it.  Checked:
            each limit's bits on both processors (which checks the literals' conversion too), 1 + FLT_EPSILON != 1 and
            1 + FLT_EPSILON / 2 == 1 on the soft float, the host check, a conformance case.
+        j. quick_exit and at_quick_exit (told to the user; no choice in it): they wrap stdlib.cpp's exit lists, not the
+           draft's array: at_quick_exit pushes an SExitNode from a pool of its own (32, [support.start.term] 11) on a
+           second list head, nonzero when full; quick_exit runs it with RunExitList, last first, then _Exit (which
+           under the kernal flushes the console, UserStart.asm's UserExit), and not the atexit functions or the
+           destructors ([support.start.term] 12).  noexcept, quick_exit not returning.  One at_quick_exit, not the
+           extern "C" and "C++" pair, as atexit (the compiler doesn't make linkage part of a type).  <cstdlib> puts
+           abort, atexit, exit, at_quick_exit and quick_exit in std.  Checked on both processors: the order, the
+           atexit functions and a global's destructor not run, the 33rd refused, output before it seen; the host
+           check; a conformance case for <cstdlib>.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
