@@ -636,12 +636,45 @@ bool CCPPDiagnostics::Defer(int iToken, const char* szMessage)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The errors deferred are said, and kept no longer.
+// Errors that were kept, deferred (as Defer): each unless it is deferred or
+// said already.  False if there were none to defer.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDiagnostics::DeferKept(CCPPErrors* pcKept)
+{
+	CCPPErrors	cNew;
+	size		i;
+	bool		bAny;
+
+	if (!pcKept)
+	{
+		return false;
+	}
+	cNew.Init();
+	pcKept->AppendTo(&cNew);
+	bAny = cNew.NumErrors() > 0;
+	for (i = cNew.NumErrors(); i > 0; i--)
+	{
+		if (mcDeferred.Has(cNew.Get(i - 1)) || mcErrors.Has(cNew.Get(i - 1)))
+		{
+			cNew.Remove(i - 1);
+		}
+	}
+	cNew.AppendTo(&mcDeferred);
+	cNew.Kill();
+	return bAny;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The errors deferred are said (each unless it has been already), and kept
+// no longer.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPDiagnostics::ReportDeferred(void)
 {
-	mcDeferred.AppendTo(&mcErrors);
+	Report(&mcDeferred);
 	mcDeferred.Clear();
 }
 

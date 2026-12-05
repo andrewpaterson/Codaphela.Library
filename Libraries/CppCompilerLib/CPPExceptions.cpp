@@ -322,7 +322,29 @@ void CCPPExceptions::DeclaredExceptions(CCPPFunction* pcFunction, CCPPSyntaxDecl
 	mpcUnit->EnterFunction(pcFunction);
 	mpcUnit->AddParameters(pcFunction, pcDeclarator);
 	WrittenExceptions(pcSpecification, pcDest);
+	if (pcSpecification->mbNoexcept && !pcFunction->mpcTemplate && !pcFunction->mpcBindings && !(pcFunction->mpcClass && (pcFunction->mpcClass->mpcTemplate || pcFunction->mpcClass->mpcEnclosing || pcFunction->mpcClass->mpcLocalFunction)))
+	{
+		//noexcept(e)'s e is a constant: one that is ill formed is an error where the function is declared.  An
+		//instance's is worked out when it is needed, where what is wrong is only that it isn't noexcept.
+		//[except.spec] 1, 13
+		CheckCondition(pcSpecification->mpcCondition);
+	}
 	mpcUnit->LeaveFunction();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// noexcept(e)'s e: a constant, which may only be worked out as the
+// function is declared (errors dropped), so what is wrong is deferred.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPExceptions::CheckCondition(CCPPSyntax* pcCondition)
+{
+	int64	lliValue;
+	bool	bConstant;
+
+	mpcFolder->DeferredConstant(pcCondition, "noexcept's expression must be a constant", &lliValue, &bConstant);
 }
 
 

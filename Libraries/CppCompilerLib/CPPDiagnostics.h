@@ -101,6 +101,7 @@ public:
 	void		Repeat(CCPPErrors* pcKept);
 
 	bool		Defer(int iToken, const char* szMessage);
+	bool		DeferKept(CCPPErrors* pcKept);
 	void		ReportDeferred(void);
 	bool		HasDeferred(void);
 

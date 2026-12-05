@@ -90,6 +90,7 @@ public:
 	bool					NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliValue);
 	bool					UnaryConstant(CCPPSyntaxUnaryExpression* pcUnary, int64 lliOperand, int64* plliValue);
 	bool					ConstantError(CCPPSyntax* pcNode, const char* szMessage);
+	bool					DeferredConstant(CCPPSyntax* pcExpression, const char* szMessage, int64* plliValue, bool* pbConstant);
 	void					ConstantMessage(const char* szMessage, CChars* pszDest);
 	bool					RunConstant(CCPPSyntax* pcExpression, SCPPConstant* psValue);
 	bool					IsRunnableType(SCPP65Type* psType);

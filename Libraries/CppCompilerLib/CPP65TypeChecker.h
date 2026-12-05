@@ -179,6 +179,7 @@ public:
 	SCPP65Type*				PlaceTypeOf(CCPPSyntax* pcExpression);
 	SCPP65Type*				UnevaluatedTypeOf(CCPPSyntax* pcExpression);
 	void					ReportTypeOf(CCPPSyntax* pcExpression);
+	bool					DeferTypeOf(CCPPSyntax* pcExpression);
 	bool					IsRvalue(CCPPSyntax* pcExpression);
 	bool					IsObjectLvalue(CCPPSyntax* pcExpression);
 	bool					MakesObject(CCPPSyntax* pcExpression);

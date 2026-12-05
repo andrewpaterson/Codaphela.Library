@@ -2819,6 +2819,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 	CCPPSyntaxBinaryExpression*	pcBinary;
 	SCPP65Type*					psType;
 	CCPPSyntax*					pcLeft;
+	CCPPSyntaxName*				pcName;
 
 	pcExpression = CPPSkipParentheses(pcExpression);
 	switch (pcExpression->GetKind())
@@ -2881,9 +2882,15 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 			}
 			//S::m with no object, in an operand that isn't evaluated: nothing is read.  [expr.prim.general] 13
 			psType = mpcContext->IsUnevaluated() ? QualifiedFieldType(pcExpression) : NULL;
+			pcName = ((CCPPSyntaxIdExpression*)pcExpression)->mpcName;
+			if (!psType && pcName->IsQualifiedByClass() && pcName->GetQualifier()->mbTemplateArguments && !mpcUnit->GetNames()->GetComponentClass(pcName->GetQualifier(), NULL, pcExpression))
+			{
+				//C<Undeclared>::v: what is wrong is the class's template arguments, which GetComponentClass said.
+				return NULL;
+			}
 			if (!psType)
 			{
-				Error(pcExpression, NotAPlace(((CCPPSyntaxIdExpression*)pcExpression)->mpcName));
+				Error(pcExpression, NotAPlace(pcName));
 			}
 			return psType;
 		}
@@ -5380,6 +5387,19 @@ SCPP65Type* CCPP65TypeChecker::UnevaluatedTypeOf(CCPPSyntax* pcExpression)
 void CCPP65TypeChecker::ReportTypeOf(CCPPSyntax* pcExpression)
 {
 	mpcDiagnostics->Report(Facts(pcExpression)->pcErrors);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// ReportTypeOf's errors, deferred (CCPPDiagnostics::Defer), for what is
+// worked out where errors are dropped (a class laid out).  False if TypeOf
+// kept none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::DeferTypeOf(CCPPSyntax* pcExpression)
+{
+	return mpcDiagnostics->DeferKept(Facts(pcExpression)->pcErrors);
 }
 
 

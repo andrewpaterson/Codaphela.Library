@@ -265,6 +265,27 @@ constexpr double S::d;
 double Twice(const double& r) { return r * 2; }
 int main() { return (int)(Twice(S::d) * 4 + S::f * 2); }
 
+### ClassStaticInClassConstantForms | 19 | 9.4.2 [class.static.data] p3, 8.5.4 [dcl.init.list] p3: a const integer static member's initialiser in its class is a constant expression, in braces too, naming the members and enumerators declared before it
+struct A
+{
+	enum { E = 1 };
+	static const int a = 2;
+	static const int b = a * 3;
+	static constexpr long c = sizeof(int) + b;
+	static const int d{E + 1};
+	static const int e = {a + d + 1};
+};
+const int gk{4};
+int main() { char x[A::d + gk]; return A::b + A::d + A::e + (int)sizeof(x) + (A::c - (long)sizeof(int)) - 6; }
+
+### ClassStaticInClassNotDeclaredRefused | REFUSED | 9.4.2 [class.static.data] p3: the initialiser in its class is a constant expression, whose names are declared, though the member is never used
+struct A { static const int b = Undeclared; };
+int main() { return 0; }
+
+### ClassStaticInClassLaterMemberRefused | REFUSED | 9.4.2 [class.static.data] p3, 3.3.7 [basic.scope.class] p1: the initialiser in its class sees only the members declared before it
+struct A { static const int b = c; static const int c = 1; };
+int main() { return A::b; }
+
 ### ClassStaticInClassInitialiserRefused | REFUSED | 9.4.2 [class.static.data] p3: only a const integer or a constexpr static member is initialised in its class
 struct S { static int n = 1; };
 int main() { return S::n; }

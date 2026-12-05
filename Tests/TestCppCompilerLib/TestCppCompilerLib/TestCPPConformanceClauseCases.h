@@ -5941,6 +5941,49 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//5.3.7 [expr.unary.noexcept], 15.4 [except.spec] p1: noexcept's value as a template argument, in a static_assert and in a function's exception specification, which may name its parameters
+	{
+		"NoexceptConstantContexts", 15,
+		"void Never() noexcept;\n"
+		"void May();\n"
+		"template<bool B> struct C { static const int V = B ? 1 : 2; };\n"
+		"struct S { void k(int x) noexcept(noexcept(Never()) && sizeof(x) == sizeof(int)); };\n"
+		"void S::k(int x) noexcept(noexcept(Never()) && sizeof(x) == sizeof(int)) {}\n"
+		"void g() noexcept(noexcept(May()));\n"
+		"void g() {}\n"
+		"static_assert(noexcept(Never()) && !noexcept(May()), \"noexcept\");\n"
+		"int main()\n"
+		"{\n"
+		"	S s;\n"
+		"	int r = 0;\n"
+		"	s.k(1);\n"
+		"	g();\n"
+		"	r += C<noexcept(Never())>::V + C<noexcept(May())>::V;\n"
+		"	r += (noexcept(s.k(1)) && !noexcept(g())) * 4;\n"
+		"	r += sizeof(char[noexcept(s.k(2)) ? 8 : 1]);\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//5.3.7 [expr.unary.noexcept] p1, 5 [expr] p8: an operand that isn't evaluated is still an expression, whose names are declared
+	{
+		"NoexceptOperandUndeclaredRefused", CONFORMANCE_REFUSED,
+		"static_assert(!noexcept(Undeclared()), \"noexcept\");\n"
+		"int main() { return 0; }\n"
+	},
+	//5.3.7 [expr.unary.noexcept] p1, 5 [expr] p8: noexcept of a call that no function matches, as a template argument
+	{
+		"NoexceptOperandTemplateArgumentRefused", CONFORMANCE_REFUSED,
+		"template<bool B> struct C { static const int V = B; };\n"
+		"int f(int);\n"
+		"int main() { return C<noexcept(f(1, 2))>::V; }\n"
+	},
+	//15.4 [except.spec] p1: noexcept's expression in a function's exception specification is a constant expression, whose names are declared
+	{
+		"NoexceptSpecificationUndeclaredRefused", CONFORMANCE_REFUSED,
+		"void g() noexcept(noexcept(Undeclared()));\n"
+		"void g() {}\n"
+		"int main() { g(); return 0; }\n"
+	},
 	//5.4 [expr.cast]: explicit type conversion, cast notation
 	{
 		"CastNotation", 255,
@@ -12967,6 +13010,33 @@ static const SConformanceCase gasConformanceClause9[] =
 		"constexpr double S::d;\n"
 		"double Twice(const double& r) { return r * 2; }\n"
 		"int main() { return (int)(Twice(S::d) * 4 + S::f * 2); }\n"
+	},
+	//9.4.2 [class.static.data] p3, 8.5.4 [dcl.init.list] p3: a const integer static member's initialiser in its class is a constant expression, in braces too, naming the members and enumerators declared before it
+	{
+		"ClassStaticInClassConstantForms", 19,
+		"struct A\n"
+		"{\n"
+		"	enum { E = 1 };\n"
+		"	static const int a = 2;\n"
+		"	static const int b = a * 3;\n"
+		"	static constexpr long c = sizeof(int) + b;\n"
+		"	static const int d{E + 1};\n"
+		"	static const int e = {a + d + 1};\n"
+		"};\n"
+		"const int gk{4};\n"
+		"int main() { char x[A::d + gk]; return A::b + A::d + A::e + (int)sizeof(x) + (A::c - (long)sizeof(int)) - 6; }\n"
+	},
+	//9.4.2 [class.static.data] p3: the initialiser in its class is a constant expression, whose names are declared, though the member is never used
+	{
+		"ClassStaticInClassNotDeclaredRefused", CONFORMANCE_REFUSED,
+		"struct A { static const int b = Undeclared; };\n"
+		"int main() { return 0; }\n"
+	},
+	//9.4.2 [class.static.data] p3, 3.3.7 [basic.scope.class] p1: the initialiser in its class sees only the members declared before it
+	{
+		"ClassStaticInClassLaterMemberRefused", CONFORMANCE_REFUSED,
+		"struct A { static const int b = c; static const int c = 1; };\n"
+		"int main() { return A::b; }\n"
 	},
 	//9.4.2 [class.static.data] p3: only a const integer or a constexpr static member is initialised in its class
 	{

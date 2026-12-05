@@ -729,6 +729,10 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 				pcVariable = mpcUnit->AddVariable(mpcUnit->GetGlobalVariables(), pcInit->mpcSymbol, psType, CPPVS_Global, 0);
 				pcVariable->mpcClass = pcClass;
 				pcVariable->mpcInClassInitialiser = pcInit->mpcInitializer;
+				if (pcInit->mpcInitializer)
+				{
+					bResult &= CheckInClassInitialiser(pcClass, pcVariable, pcInit->mpcInitializer);
+				}
 				continue;
 			}
 
@@ -1378,6 +1382,40 @@ int CCPPClasses::AlignasAlignment(CArraySyntax* papcSpecifiers, bool bClass)
 		}
 	}
 	return iAlign;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A static data member's initialiser in its class is a constant expression,
+// as an enumerator's is: one that is ill formed, or never a constant, is an
+// error where the member is declared, used or not.  An instance's (or a
+// member class's of one) is checked where its value is used, as its
+// initialiser is instantiated only then.  [class.static.data] 3,
+// [temp.inst] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::CheckInClassInitialiser(CCPPClass* pcClass, CCPPVariable* pcVariable, CCPPSyntax* pcInitialiser)
+{
+	CArraySyntax*	papcElements;
+	int64			lliValue;
+	bool			bConstant;
+
+	if (pcClass->mpcTemplate || pcClass->mpcEnclosing || pcClass->mpcLocalFunction || pcClass->mbPlaceholder || !pcVariable->mpsType->IsInteger())
+	{
+		return true;
+	}
+	if (pcInitialiser->GetKind() == CPPS_InitializerList)
+	{
+		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		if (papcElements->NumElements() != 1)
+		{
+			return true;
+		}
+		pcInitialiser = papcElements->GetPtr(0);
+	}
+	//A class is laid out where errors may be dropped: what is wrong is deferred.
+	return mpcUnit->GetFolder()->DeferredConstant(pcInitialiser, "A static member's initialiser in its class must be a constant", &lliValue, &bConstant);
 }
 
 

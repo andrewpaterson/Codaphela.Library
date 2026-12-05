@@ -343,6 +343,12 @@ bool CCPPConstantFolder::FoldTree(CCPPSyntax* pcExpression, SCPPConstant* psValu
 		return mpcUnit->GetTypeChecker()->TypeTrait((CCPPSyntaxTypeTraitExpression*)pcExpression, &psValue->lliValue);
 
 	case CPPS_NoexceptExpression:
+		//The operand is unevaluated, but it must still be well formed: noexcept(f(1, 2)) of an f that takes one
+		//argument is an error where it is a constant too (a static_assert, a template argument).  [expr.unary.noexcept] 1
+		if (!mpcUnit->GetTypeChecker()->UnevaluatedTypeOf(((CCPPSyntaxNoexceptExpression*)pcExpression)->mpcOperand))
+		{
+			return false;
+		}
 		psValue->lliValue = !mpcUnit->GetExceptions()->MayThrow(((CCPPSyntaxNoexceptExpression*)pcExpression)->mpcOperand);
 		return true;
 
@@ -632,6 +638,11 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 		//(A volatile const's value is read when the program runs.  [expr.const] 2)
 		return false;
 	}
+	if ((pcInitialiser->GetKind() == CPPS_InitializerList) && (mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->NumElements() == 1))
+	{
+		//const int k{4}; and static const int d = {e + 1};: the one element is the value.  [dcl.init.list] 3
+		pcInitialiser = mpcUnit->GetInstantiator()->ListElements(pcInitialiser)->GetPtr(0);
+	}
 	//The variable's value is its initialiser's, which can't be the variable's again (constexpr int a = a + 1).
 	mpcContext->EnterBindings(pcClass ? pcBindings : mpcContext->GetBindings());
 	bResult = mpcContext->EnterWorking(CPPWK_Initialiser, pcInitialiser);
@@ -704,6 +715,48 @@ bool CCPPConstantFolder::ConstantError(CCPPSyntax* pcNode, const char* szMessage
 	bResult = mpcDiagnostics->Error(pcNode, szError.Text());
 	szError.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An expression that must be a constant, where errors may be dropped (a
+// class laid out, a function declared): its value if it has one
+// (*pbConstant).  If it is ill formed, or can never be a constant, why is
+// deferred (CCPPDiagnostics::Defer), the type checker's errors or
+// szMessage with the reason, and false is returned.  What the compiler
+// can't work out yet is no error.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstantFolder::DeferredConstant(CCPPSyntax* pcExpression, const char* szMessage, int64* plliValue, bool* pbConstant)
+{
+	const char*	szReason;
+	CChars		szError;
+
+	*pbConstant = false;
+	if (!mpcUnit->GetTypeChecker()->TypeOf(pcExpression))
+	{
+		if (!mpcUnit->GetTypeChecker()->DeferTypeOf(pcExpression))
+		{
+			mpcDiagnostics->Defer(pcExpression->miFirstToken, szMessage);
+		}
+		return false;
+	}
+
+	mpcConstants->ClearReason();
+	mpcDiagnostics->BeginQuiet();
+	*pbConstant = Constant(pcExpression, plliValue);
+	mpcDiagnostics->EndQuiet();
+	szReason = mpcConstants->GetReason();
+	if (!*pbConstant && (szReason[0] != '\0') && (strncmp(szReason, "It uses what", 12) != 0) && (strncmp(szReason, "Its initialiser uses what", 25) != 0))
+	{
+		szError.Init();
+		ConstantMessage(szMessage, &szError);
+		mpcDiagnostics->Defer(pcExpression->miFirstToken, szError.Text());
+		szError.Kill();
+		return false;
+	}
+	return true;
 }
 
 

@@ -583,6 +583,37 @@ int main()
 	if (sizeof(sized) == 3 && !noexcept(Never(), May()) && noexcept(true ? Value() : 2) && !noexcept(i ? Value() : Other())) r += 64;
 	return r;
 }
+### NoexceptConstantContexts | 15 | 5.3.7 [expr.unary.noexcept], 15.4 [except.spec] p1: noexcept's value as a template argument, in a static_assert and in a function's exception specification, which may name its parameters
+void Never() noexcept;
+void May();
+template<bool B> struct C { static const int V = B ? 1 : 2; };
+struct S { void k(int x) noexcept(noexcept(Never()) && sizeof(x) == sizeof(int)); };
+void S::k(int x) noexcept(noexcept(Never()) && sizeof(x) == sizeof(int)) {}
+void g() noexcept(noexcept(May()));
+void g() {}
+static_assert(noexcept(Never()) && !noexcept(May()), "noexcept");
+int main()
+{
+	S s;
+	int r = 0;
+	s.k(1);
+	g();
+	r += C<noexcept(Never())>::V + C<noexcept(May())>::V;
+	r += (noexcept(s.k(1)) && !noexcept(g())) * 4;
+	r += sizeof(char[noexcept(s.k(2)) ? 8 : 1]);
+	return r;
+}
+### NoexceptOperandUndeclaredRefused | REFUSED | 5.3.7 [expr.unary.noexcept] p1, 5 [expr] p8: an operand that isn't evaluated is still an expression, whose names are declared
+static_assert(!noexcept(Undeclared()), "noexcept");
+int main() { return 0; }
+### NoexceptOperandTemplateArgumentRefused | REFUSED | 5.3.7 [expr.unary.noexcept] p1, 5 [expr] p8: noexcept of a call that no function matches, as a template argument
+template<bool B> struct C { static const int V = B; };
+int f(int);
+int main() { return C<noexcept(f(1, 2))>::V; }
+### NoexceptSpecificationUndeclaredRefused | REFUSED | 15.4 [except.spec] p1: noexcept's expression in a function's exception specification is a constant expression, whose names are declared
+void g() noexcept(noexcept(Undeclared()));
+void g() {}
+int main() { g(); return 0; }
 ### CastNotation | 255 | 5.4 [expr.cast]: explicit type conversion, cast notation
 @SAME@
 struct A { int a; };
