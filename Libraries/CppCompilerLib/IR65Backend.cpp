@@ -25,6 +25,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "IR65BackendInternal.h"
 #include "CPP65DebugWriter.h"
 #include "IRPipeline.h"
+#include "IRTailCalls.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -157,6 +158,7 @@ bool CIR65Backend::GenerateFunction(CIRFunction* pcFunction, const char* szLabel
 	mbResult = true;
 	uiStart = pszDest->Length();
 	muiSource = 0;
+	BeginTailCalls(pcFunction);
 
 	ExpandMultiplies();
 	mcBackendPasses.IsolateThrowns(pcFunction);
@@ -261,7 +263,7 @@ struct SIR65Pass
 
 //The passes over a 65C64 function's body, in the order they run.  The stores read straight back first (the
 //selector's code as it was written); then the compares whose flags are set, the registers' widths, the copies and
-//jumps; last the pseudo registers written without W.
+//jumps; then the pseudo registers written without W; last the tail calls, which no pass after them has to know.
 static const SIR65Pass gasIR65Passes[] =
 {
 	{ "65C64StoreLoads", &CIR65Backend::RunStoreLoads },
@@ -269,6 +271,7 @@ static const SIR65Pass gasIR65Passes[] =
 	{ "65C64Widths", &CIR65Backend::RunWidths },
 	{ "65C64Peephole", &CIR65Backend::RunPeephole },
 	{ "65C64PseudoWithoutW", &CIR65Backend::RunPseudoWithoutW },
+	{ "65C64TailCalls", &CIR65Backend::RunTailCalls },
 };
 
 
@@ -401,6 +404,318 @@ bool CIR65Backend::RunPeephole(void)
 bool CIR65Backend::RunPseudoWithoutW(void)
 {
 	return IR65PseudoWithoutW(&mcCode);
+}
+
+
+//A call RunTailCalls makes a jump: its jsr's line, the bras of its thrown after it (or the jsr's line, for none), and
+//the epilogue's lines it is given (muiCount of RunTailCalls' list from muiFirst).
+struct SIR65TailCall
+{
+	size	uiCall;
+	size	uiThrown;
+	size	uiFirst;
+	size	uiCount;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calls in tail position (TailCallPlan.txt step 3): a jsr of a callee
+// noted in tail position (CIRBackend::NoteTailCall: the IR's
+// CIRTailCalls::IsTailCall, with nothing pushed for it), followed by nothing but the function's
+// epilogue (TailEpilogue) and ret, is the epilogue and a jmp to the
+// callee, which then returns to this function's caller.  What only
+// keeps the result may come first (IsTailResultLine): the caller of a
+// function returning a narrow type makes it narrow itself.  A thrown's bras
+// after the jsr goes too when the way it goes is the same epilogue
+// throwing (cmp S, S): the callee leaves the carry as the function would
+// have.  The lines that only the jsr went on to go; a label and what is
+// after it stay, for the other ways in.  Run last: no pass after it knows
+// a jmp.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR65Backend::RunTailCalls(void)
+{
+	CArrayTemplate<SIR65TailCall>	asCalls;
+	CArrayTemplate<size>			auiLines;
+	CArrayTemplate<size>			auiThrowLines;
+	SIR65TailCall*					psCall;
+	CChars							szLabel;
+	CChars*							pszText;
+	size							uiNext;
+	size							uiLabel;
+	size							uiCalls;
+	size							ui;
+	size							uj;
+	size							uk;
+	bool							bThrow;
+	bool							bSame;
+	bool							bDead;
+
+	if (!mbTailCalls || (maszTailCallees.NumElements() == 0))
+	{
+		return false;
+	}
+	asCalls.Init();
+	auiLines.Init();
+	auiThrowLines.Init();
+	for (ui = 0; ui < mcCode.NumLines(); ui++)
+	{
+		if (mcCode.IsRemoved(ui) || (mcCode.WrittenMnemonic(ui) != IR65M_Jsr) || !IsTailCallee(mcCode.LineText(ui)->Text(), mcCode.LineText(ui)->Length()))
+		{
+			continue;
+		}
+		uiNext = ui + 1;
+		uiLabel = MAX_SIZE;
+		if ((uiNext < mcCode.NumLines()) && (mcCode.WrittenMnemonic(uiNext) == IR65M_Bras) && mcCode.LineText(uiNext)->StartsWith("c, "))
+		{
+			szLabel.Init(mcCode.LineText(uiNext)->Text(3));
+			uiLabel = LabelLine(&szLabel);
+			szLabel.Kill();
+			if (uiLabel == MAX_SIZE)
+			{
+				continue;
+			}
+			uiNext++;
+		}
+		//The result made as narrow as its type (the function returns the same type, which its caller makes narrow), and
+		//copied to a register a call may change (B, X, Y, W), which nothing reads before the ret.
+		while ((uiNext < mcCode.NumLines()) && !mcCode.IsRemoved(uiNext) && IsTailResultLine(uiNext))
+		{
+			uiNext++;
+		}
+		uiCalls = auiLines.NumElements();
+		if (!TailEpilogue(uiNext, &auiLines, &bThrow) || bThrow)
+		{
+			auiLines.FakeSetUsedElements(uiCalls);
+			continue;
+		}
+		if (uiLabel != MAX_SIZE)
+		{
+			//The way the thrown goes must be the same epilogue, throwing.  An add S, 0 only clears the carry.
+			auiThrowLines.FakeSetUsedElements(0);
+			bSame = TailEpilogue(uiLabel + 1, &auiThrowLines, &bThrow) && bThrow;
+			uj = uiCalls;
+			uk = 0;
+			while (bSame)
+			{
+				while ((uj < auiLines.NumElements()) && mcCode.LineText(*auiLines.Get(uj))->Equals("S, 0"))
+				{
+					uj++;
+				}
+				while ((uk < auiThrowLines.NumElements()) && mcCode.LineText(*auiThrowLines.Get(uk))->Equals("S, 0"))
+				{
+					uk++;
+				}
+				if ((uj == auiLines.NumElements()) || (uk == auiThrowLines.NumElements()))
+				{
+					bSame = (uj == auiLines.NumElements()) && (uk == auiThrowLines.NumElements());
+					break;
+				}
+				bSame = mcCode.SameInstruction(*auiLines.Get(uj), *auiThrowLines.Get(uk));
+				uj++;
+				uk++;
+			}
+			if (!bSame)
+			{
+				auiLines.FakeSetUsedElements(uiCalls);
+				continue;
+			}
+		}
+		psCall = asCalls.Add();
+		psCall->uiCall = ui;
+		psCall->uiThrown = (uiLabel != MAX_SIZE) ? ui + 1 : ui;
+		psCall->uiFirst = uiCalls;
+		psCall->uiCount = auiLines.NumElements() - uiCalls;
+	}
+
+	if (asCalls.NumElements() > 0)
+	{
+		mcCode.BeginLines();
+		uj = 0;
+		bDead = false;
+		for (ui = 0; ui < mcCode.NumLines(); ui++)
+		{
+			psCall = asCalls.SafeGet(uj);
+			if (psCall && (ui == psCall->uiCall))
+			{
+				for (uk = 0; uk < psCall->uiCount; uk++)
+				{
+					uiLabel = *auiLines.Get(psCall->uiFirst + uk);
+					mcCode.AddLine(mcCode.WrittenMnemonic(uiLabel), mcCode.LineText(uiLabel)->Text());
+				}
+				mcCode.AddLine(IR65M_Jmp, mcCode.LineText(ui)->Text());
+				ui = psCall->uiThrown;
+				uj++;
+				bDead = true;
+				continue;
+			}
+			pszText = mcCode.LineText(ui);
+			if (bDead && (mcCode.WrittenMnemonic(ui) == IR65M_Unknown) && pszText->EndsWith(":"))
+			{
+				//Another way in: what follows is run again.
+				bDead = false;
+			}
+			if (!bDead)
+			{
+				mcCode.KeepLine(ui);
+			}
+		}
+		mcCode.EndLines();
+	}
+	auiThrowLines.Kill();
+	auiLines.Kill();
+	uiCalls = asCalls.NumElements();
+	asCalls.Kill();
+	return uiCalls > 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether line uiLine, after a call in tail position, only does with the
+// callee's result what its return needs no more: makes it as narrow as
+// its type (and A, 255 or 65535) or copies it to a register a call may
+// change (B, X, Y or W).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR65Backend::IsTailResultLine(size uiLine)
+{
+	CChars*	pszText;
+
+	pszText = mcCode.LineText(uiLine);
+	switch (mcCode.WrittenMnemonic(uiLine))
+	{
+	case IR65M_And:
+		return pszText->Equals("A, 255") || pszText->Equals("A, 65535");
+	case IR65M_Cpy:
+		return pszText->Equals("B, A") || pszText->Equals("X, A") || pszText->Equals("Y, A") || pszText->Equals("W, A");
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the code from line uiFrom on, through labels and the bras it
+// goes by, is only the function's epilogue up to its ret: the kept pseudo
+// registers pulled ([n]), V pulled and S added to by the frame's bytes,
+// no more (no arguments removed: a call that pushed them isn't in tail
+// position).  pauiLines gets the epilogue's lines; pbThrow whether a cmp
+// S, S sets the carry before the ret (a throw's epilogue), a line not
+// added.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIR65Backend::TailEpilogue(size uiFrom, CArrayTemplate<size>* pauiLines, bool* pbThrow)
+{
+	size		uiLine;
+	size		uiTarget;
+	int			iSteps;
+	int			iJumps;
+	int32		iAdded;
+	CChars*		pszText;
+	const char*	sz;
+
+	*pbThrow = false;
+	iAdded = 0;
+	iJumps = 0;
+	uiLine = uiFrom;
+	for (iSteps = 0; iSteps < IR65_TAIL_EPILOGUE_LINES; iSteps++, uiLine++)
+	{
+		if (uiLine >= mcCode.NumLines())
+		{
+			return false;
+		}
+		if (mcCode.IsRemoved(uiLine))
+		{
+			continue;
+		}
+		pszText = mcCode.LineText(uiLine);
+		switch (mcCode.WrittenMnemonic(uiLine))
+		{
+		case IR65M_Unknown:
+			if (!pszText->Empty() && !pszText->EndsWith(":"))
+			{
+				return false;
+			}
+			break;
+
+		case IR65M_Ret:
+			return iAdded == (msFrame.bFrameless ? 0 : msFrame.iFrameBytes);
+
+		case IR65M_Bra:
+			uiTarget = LabelLine(pszText);
+			iJumps++;
+			if ((uiTarget == MAX_SIZE) || (iJumps > IR65_TAIL_EPILOGUE_JUMPS))
+			{
+				return false;
+			}
+			uiLine = uiTarget;
+			break;
+
+		case IR65M_Pul:
+			if (!pszText->Equals("V"))
+			{
+				//A kept pseudo register: [n].
+				sz = pszText->Text();
+				if ((sz[0] != '[') || !pszText->EndsWith("]") || pszText->Contains(" ") || pszText->Contains("+"))
+				{
+					return false;
+				}
+			}
+			pauiLines->Add(&uiLine);
+			break;
+
+		case IR65M_Add:
+			if (!pszText->StartsWith("S, "))
+			{
+				return false;
+			}
+			iAdded += (int32)atoi(pszText->Text(3));
+			pauiLines->Add(&uiLine);
+			break;
+
+		case IR65M_Cmp:
+			if (!pszText->Equals("S, S"))
+			{
+				return false;
+			}
+			*pbThrow = true;
+			break;
+
+		default:
+			return false;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of the code's label pszLabel (without its colon), MAX_SIZE for
+// none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIR65Backend::LabelLine(CChars* pszLabel)
+{
+	size	ui;
+	CChars*	pszText;
+
+	for (ui = 0; ui < mcCode.NumLines(); ui++)
+	{
+		if (mcCode.IsRemoved(ui) || (mcCode.WrittenMnemonic(ui) != IR65M_Unknown))
+		{
+			continue;
+		}
+		pszText = mcCode.LineText(ui);
+		if ((pszText->Length() == pszLabel->Length() + 1) && pszText->StartsWith(pszLabel->Text()) && pszText->EndsWith(":"))
+		{
+			return ui;
+		}
+	}
+	return MAX_SIZE;
 }
 
 
@@ -581,6 +896,7 @@ bool CIR65Backend::WriteBody(const char* szLabel, size uiStart)
 	}
 	miReturnLabel = NewLabel();
 	masChunks.FakeSetUsedElements(0);
+	maszTailCallees.ReInit();
 	muiSource = 0;
 	mcHead.Clear();
 	mcCode.Clear();

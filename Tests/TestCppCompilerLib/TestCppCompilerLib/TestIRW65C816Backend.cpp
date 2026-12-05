@@ -3261,6 +3261,146 @@ static void TestIR816BackendExceptions(void)
 }
 
 
+//Even and odd by calling each other as the last thing they do, with the argument in a register.
+#define TEST_IR_EVEN_ODD \
+	"regcall @_Even__Fs\nregcall @_Odd__Fs\n\n" \
+	"function i16 @_Even__Fs(i16 %n)\n{\nentry:\n\t%z = eq i16 %n, 0\n\tbrif %z, yes, no\nyes:\n\tret i16 1\nno:\n\t%m = sub i16 %n, 1\n\t%r = call i16 @_Odd__Fs(i16 %m)\n\tret i16 %r\n}\n\n" \
+	"function i16 @_Odd__Fs(i16 %n)\n{\nentry:\n\t%z = eq i16 %n, 0\n\tbrif %z, yes, no\nyes:\n\tret i16 0\nno:\n\t%m = sub i16 %n, 1\n\t%r = call i16 @_Even__Fs(i16 %m)\n\tret i16 %r\n}\n\n"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Calls in tail position (TailCallPlan.txt steps 3 and 4): a call that is
+// the last thing a function does, with its arguments in registers, is the
+// function's exit and a jump to the callee, on both processors.  Calls
+// many levels deep need no more stack.  Not when the callee could see the
+// caller's frame, nor when arguments are pushed, nor without the option.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestIR816BackendTailCalls(void)
+{
+	CChars	sz816;
+	CChars	sz65;
+
+	//Mutual recursion 3001 deep.
+	sz816.Init();
+	sz65.Init();
+	AssertLong(0, TestIR816RunW65C816(TEST_IR_EVEN_ODD "function i32 @_main()\n{\nb:\n\t%r = call i16 @_Even__Fs(i16 3001)\n\t%w = sext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz816));
+	AssertLong(0, TestIR65Run65C64(TEST_IR_EVEN_ODD "function i32 @_main()\n{\nb:\n\t%r = call i16 @_Even__Fs(i16 3001)\n\t%w = sext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz65));
+	AssertTrue(sz816.Contains("\t\tjml _Odd__Fs.a\n"));
+	AssertTrue(sz816.Contains("\t\tjml _Even__Fs.a\n"));
+	AssertFalse(sz816.Contains("\t\tjsl _Odd__Fs"));
+	AssertTrue(sz65.Contains("\t\tjmp _Odd__Fs.a\n"));
+	AssertTrue(sz65.Contains("\t\tjmp _Even__Fs.a\n"));
+	AssertFalse(sz65.Contains("\t\tjsr _Odd__Fs"));
+	sz65.Kill();
+	sz816.Kill();
+	AssertIR816(1, TEST_IR_EVEN_ODD "function i32 @_main()\n{\nb:\n\t%r = call i16 @_Odd__Fs(i16 777)\n\t%w = sext i16 %r to i32\n\tret i32 %w\n}\n");
+
+	//A function calling itself (the back end alone: the optimiser would make it a loop), two and three arguments in
+	//registers (the W65C816's callee then takes Y too), and a result of two words.
+	AssertIR816(5050,
+		"regcall @_Sum__Fss\n\n"
+		"function i16 @_Sum__Fss(i16 %n, i16 %a)\n{\nentry:\n\t%z = eq i16 %n, 0\n\tbrif %z, yes, no\nyes:\n\tret i16 %a\n"
+		"no:\n\t%m = sub i16 %n, 1\n\t%b = add i16 %a, %n\n\t%r = call i16 @_Sum__Fss(i16 %m, i16 %b)\n\tret i16 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i16 @_Sum__Fss(i16 100, i16 0)\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n");
+	AssertIR816((0 + 2) + (10 + 1),
+		"regcall @_Three__Fsss\n\n"
+		"function i16 @_Three__Fsss(i16 %n, i16 %a, i16 %b)\n{\nentry:\n\t%z = eq i16 %n, 0\n\tbrif %z, yes, no\nyes:\n\t%s = add i16 %a, %b\n\tret i16 %s\n"
+		"no:\n\t%m = sub i16 %n, 1\n\t%c = add i16 %a, %n\n\t%r = call i16 @_Three__Fsss(i16 %m, i16 %b, i16 %c)\n\tret i16 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i16 @_Three__Fsss(i16 3, i16 7, i16 0)\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n");
+	AssertIR816(100000 + 5,
+		"regcall @_Wide__Fi\nregcall @_Pass__Fi\n\n"
+		"function i32 @_Wide__Fi(i32 %x)\n{\nentry:\n\t%y = add i32 %x, 100000\n\tret i32 %y\n}\n\n"
+		"function i32 @_Pass__Fi(i32 %x)\n{\nentry:\n\t%y = add i32 %x, 2\n\t%r = call i32 @_Wide__Fi(i32 %y)\n\tret i32 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i32 @_Pass__Fi(i32 3)\n\tret i32 %r\n}\n");
+
+	//A frame kept (a volatile local) whose exit moves S back: the callee's register arguments kept through it.
+	sz816.Init();
+	AssertLong(12 + 3 + 4,
+		TestIR816Run(
+		"regcall @_Add3__Fsss\nregcall @_Kept__Fsss\n\n"
+		"function i16 @_Add3__Fsss(i16 %a, i16 %b, i16 %c)\n{\nentry:\n\t%s = add i16 %a, %b\n\t%t = add i16 %s, %c\n\tret i16 %t\n}\n\n"
+		"function i16 @_Kept__Fsss(i16 %a, i16 %b, i16 %c)\n{\nentry:\n\t%p = slot ptr 2, 2\n\tstore volatile i16 %a, %p\n\t%v = load volatile i16 %p\n"
+		"\t%w = add i16 %v, 2\n\t%r = call i16 @_Add3__Fsss(i16 %w, i16 %b, i16 %c)\n\tret i16 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i16 @_Kept__Fsss(i16 10, i16 3, i16 4)\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n", true, &sz816));
+	sz816.Kill();
+
+	//A function returning nothing.
+	AssertIR816(42,
+		"regcall @_Set__Fs\nregcall @_Go__Fs\n\n"
+		"global @_gValue, align 2 { i16 0 }\n\n"
+		"function void @_Set__Fs(i16 %v)\n{\nentry:\n\tstore i16 %v, @_gValue\n\tret\n}\n\n"
+		"function void @_Go__Fs(i16 %v)\n{\nentry:\n\t%w = add i16 %v, 1\n\tcall void @_Set__Fs(i16 %w)\n\tret\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\tcall void @_Go__Fs(i16 41)\n\t%r = load i16 @_gValue\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n");
+
+	//A local whose address the callee is given: the frame must stay while it runs.
+	sz816.Init();
+	sz65.Init();
+	AssertLong(5 + 1,
+		TestIR816RunW65C816(
+		"regcall @_Read__Fp\nregcall @_Local__Fs\n\n"
+		"function i16 @_Read__Fp(ptr %p)\n{\nentry:\n\t%v = load i16 %p\n\t%w = add i16 %v, 1\n\tret i16 %w\n}\n\n"
+		"function i16 @_Local__Fs(i16 %x)\n{\nentry:\n\t%s = slot ptr 2, 2\n\tstore i16 %x, %s\n\t%r = call i16 @_Read__Fp(ptr %s)\n\tret i16 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i16 @_Local__Fs(i16 5)\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz816));
+	AssertLong(5 + 1,
+		TestIR65Run65C64(
+		"regcall @_Read__Fp\nregcall @_Local__Fs\n\n"
+		"function i16 @_Read__Fp(ptr %p)\n{\nentry:\n\t%v = load i16 %p\n\t%w = add i16 %v, 1\n\tret i16 %w\n}\n\n"
+		"function i16 @_Local__Fs(i16 %x)\n{\nentry:\n\t%s = slot ptr 2, 2\n\tstore i16 %x, %s\n\t%r = call i16 @_Read__Fp(ptr %s)\n\tret i16 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i16 @_Local__Fs(i16 5)\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz65));
+	AssertFalse(sz816.Contains("jml _Read"));
+	AssertFalse(sz65.Contains("jmp _Read"));
+	sz65.Kill();
+	sz816.Kill();
+
+	//Arguments pushed (the W65C816's fourth word; the 65C64's, not a register function): the caller removes them after
+	//the call, so it stays a call.
+	sz816.Init();
+	sz65.Init();
+	AssertLong(6 + 3, TestIR816RunW65C816(
+		"function i16 @_Pushed__Fssss(i16 %a, i16 %b, i16 %c, i16 %d)\n{\nentry:\n\t%w = add i16 %a, %d\n\tret i16 %w\n}\n\n"
+		"function i16 @_Caller__Fs(i16 %x)\n{\nentry:\n\t%r = call i16 @_Pushed__Fssss(i16 %x, i16 1, i16 2, i16 3)\n\tret i16 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i16 @_Caller__Fs(i16 6)\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz816));
+	AssertLong(6 + 3, TestIR65Run65C64(
+		"function i16 @_Pushed__Fssss(i16 %a, i16 %b, i16 %c, i16 %d)\n{\nentry:\n\t%w = add i16 %a, %d\n\tret i16 %w\n}\n\n"
+		"function i16 @_Caller__Fs(i16 %x)\n{\nentry:\n\t%r = call i16 @_Pushed__Fssss(i16 %x, i16 1, i16 2, i16 3)\n\tret i16 %r\n}\n\n"
+		"function i32 @_main()\n{\nb:\n\t%r = call i16 @_Caller__Fs(i16 6)\n\t%w = zext i16 %r to i32\n\tret i32 %w\n}\n", false, &sz65));
+	AssertTrue(sz816.Contains("\t\tjsl _Pushed__Fssss"));
+	AssertFalse(sz816.Contains("jml _Pushed__Fssss"));
+	AssertTrue(sz65.Contains("\t\tjsr _Pushed__Fssss\n"));
+	AssertFalse(sz65.Contains("jmp _Pushed__Fssss"));
+	sz65.Kill();
+	sz816.Kill();
+
+	//With exceptions: a tested call whose exception goes straight on is a jump too; the callee's carry is the caller's.
+	gbTestIRExceptions = true;
+	sz816.Init();
+	sz65.Init();
+	AssertLong(10 + 100,
+		TestIR816RunW65C816(
+		"regcall @_Throws__Fi\nregcall @_On__Fi\n\n"
+		TEST_IR_THROWS
+		"function i32 @_On__Fi(i32 %x)\n{\nentry:\n\t%r = call i32 @_Throws__Fi(i32 %x)\n\t%t = thrown i1\n\tbrif %t, land, on\nland:\n\tthrow\non:\n\tret i32 %r\n}\n\n"
+		"function i32 @_main()\n{\nentry:\n\t%a = call i32 @_On__Fi(i32 5)\n\t%t = thrown i1\n\tbrif %t, wrong, next\n"
+		"next:\n\t%b = call i32 @_On__Fi(i32 -5)\n\t%u = thrown i1\n\tbrif %u, threw, wrong\n"
+		"threw:\n\t%c = add i32 %a, 100\n\tret i32 %c\nwrong:\n\tret i32 -1\n}\n", false, &sz816));
+	AssertLong(10 + 100,
+		TestIR65Run65C64(
+		"regcall @_Throws__Fi\nregcall @_On__Fi\n\n"
+		TEST_IR_THROWS
+		"function i32 @_On__Fi(i32 %x)\n{\nentry:\n\t%r = call i32 @_Throws__Fi(i32 %x)\n\t%t = thrown i1\n\tbrif %t, land, on\nland:\n\tthrow\non:\n\tret i32 %r\n}\n\n"
+		"function i32 @_main()\n{\nentry:\n\t%a = call i32 @_On__Fi(i32 5)\n\t%t = thrown i1\n\tbrif %t, wrong, next\n"
+		"next:\n\t%b = call i32 @_On__Fi(i32 -5)\n\t%u = thrown i1\n\tbrif %u, threw, wrong\n"
+		"threw:\n\t%c = add i32 %a, 100\n\tret i32 %c\nwrong:\n\tret i32 -1\n}\n", false, &sz65));
+	AssertTrue(sz816.Contains("\t\tjml _Throws__Fi"));
+	AssertTrue(sz65.Contains("\t\tjmp _Throws__Fi"));
+	sz65.Kill();
+	sz816.Kill();
+	gbTestIRExceptions = false;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -3315,6 +3455,7 @@ void TestIR816Backend(void)
 	TEST_PART(TestIR816BackendInlineMultiply());
 	TEST_PART(TestIR816BackendRuntimeRoutines());
 	TEST_PART(TestIR816BackendExceptions());
+	TEST_PART(TestIR816BackendTailCalls());
 
 	SafeKill(gapcTestIR816Runtime[0]);
 	SafeKill(gapcTestIR816Runtime[1]);

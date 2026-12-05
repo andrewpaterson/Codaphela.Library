@@ -166,6 +166,9 @@ void CIRW65C816Calls::Call(CIRBlock* pcBlock, SIRInstruction* psInstruction)
 			mpcBackend->AppendRegisterSuffix(&sz, &asArguments, IR816_REGISTER_LETTERS);
 		}
 		mpcBackend->Line(IR816M_Jsl, sz.Text());
+
+		//The last thing the function does, with nothing to remove after it: TailCalls may make it a jump.
+		mpcBackend->NoteTailCall(pcBlock, (size)(psInstruction - pcBlock->masInstructions.Get(0)), iBytes, sz.Text());
 	}
 	else
 	{

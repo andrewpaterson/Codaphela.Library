@@ -584,6 +584,450 @@ void CIRW65C816Backend::DropFrame(void)
 }
 
 
+//What TailCalls knows a register or a direct page word holds, from a call to the function's exit: nothing it knows, or
+//the callee's result's low word (A after the jsl) or high word (X).
+#define IR816_TAIL_UNKNOWN		0
+#define IR816_TAIL_RESULT_LOW	1
+#define IR816_TAIL_RESULT_HIGH	2
+
+//The exits TailCalls finds after a call (TailExit): the frame's (IR816AddFrameExit), DropFrame's (pld, or nothing), or
+//none it knows (-1).
+#define IR816_TAIL_EXIT_FRAME	0
+#define IR816_TAIL_EXIT_PLD		1
+#define IR816_TAIL_EXIT_NONE	2
+
+#define IR816_TAIL_LINES		64		//The most lines TailPath follows from a call to the exit...
+#define IR816_TAIL_JUMPS		4		//...and the most bras.
+#define IR816_TAIL_WORDS		16		//The most direct page words it keeps what they hold.
+
+
+//A call TailCalls makes a jump: its jsl's line, the bcs of its thrown after it (or the jsl's line, for none), and the
+//exit it is given.
+struct SIR816TailCall
+{
+	size	uiCall;
+	size	uiThrown;
+	int		iExit;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The registers a call (psCall, a jsl) gives its callee arguments in: the
+// letters of its register suffix (after the last '.', a, x and y).
+//
+//////////////////////////////////////////////////////////////////////////
+static void IR816TailRegisters(SIRW65C816Line* psCall, bool* pbA, bool* pbX, bool* pbY)
+{
+	size	ui;
+
+	*pbA = false;
+	*pbX = false;
+	*pbY = false;
+	for (ui = psCall->uiOperand; (ui > 0) && (psCall->szOperand[ui - 1] != '.'); ui--)
+	{
+	}
+	for (; (ui > 0) && (ui < psCall->uiOperand); ui++)
+	{
+		*pbA |= psCall->szOperand[ui] == 'a';
+		*pbX |= psCall->szOperand[ui] == 'x';
+		*pbY |= psCall->szOperand[ui] == 'y';
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first instruction line at or after uiLine, or NumLines.
+//
+//////////////////////////////////////////////////////////////////////////
+static size IR816TailNextLine(CIRW65C816Code* pcCode, size uiLine)
+{
+	for (; uiLine < pcCode->NumLines(); uiLine++)
+	{
+		if (pcCode->IsInstructionLine(uiLine))
+		{
+			return uiLine;
+		}
+	}
+	return uiLine;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calls in tail position (TailCallPlan.txt step 4): a jsl of a callee
+// noted in tail position (CIRBackend::NoteTailCall: the IR's
+// CIRTailCalls::IsTailCall, nothing pushed for it) that goes on to the
+// function's exit, doing nothing on the way but keep its result for the
+// return (TailPath), is the exit and a jml to the callee, which then
+// returns to this function's caller.  The exit keeps the registers the
+// callee takes (its register suffix): the frame's exit keeps A in Y, so a
+// callee taking Y has A kept in X, or not at all when it doesn't take A,
+// and one taking A, X and Y isn't jumped to.  DropFrame's exits (pld, or
+// nothing) keep every register.  A thrown's bcs after the jsl goes too
+// when its exit is the same throwing (sec before rtl): the callee leaves
+// the carry as the function would have.  The lines only the jsl went on to
+// go; a label and what is after it stay, for the other ways in.  After
+// DropFrame (its exits are then known), before the exits are marked for
+// AlignFrame, which leaves a function that jumps out (KeepFacts).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRW65C816Backend::TailCalls(void)
+{
+	CArrayTemplate<SIR816TailCall>	asCalls;
+	SIR816TailCall					sCall;
+	SIR816TailCall*					psCall;
+	SIRW65C816Line					sLine;
+	SIRW65C816Line					sBranch;
+	CIRW65C816Code					cOut;
+	CIRW65C816Code					cExit;
+	CChars							szCallee;
+	size							uiNext;
+	size							uiLabel;
+	size							uiExit;
+	size							ui;
+	size							uj;
+	int								iExit;
+	bool							bA;
+	bool							bX;
+	bool							bY;
+	bool							bDead;
+
+	if (!mbTailCalls || (maszTailCallees.NumElements() == 0) || (msFrame.iHiddenResult >= 0))
+	{
+		return;
+	}
+	asCalls.Init();
+	for (ui = 0; ui < mpcCode->NumLines(); ui++)
+	{
+		if (!mpcCode->IsInstructionLine(ui) || !mpcCode->Decoded(ui, &sLine) || (sLine.uiMnemonic != IR816M_Jsl) || !IsTailCallee(sLine.szOperand, sLine.uiOperand))
+		{
+			continue;
+		}
+
+		IR816TailRegisters(&sLine, &bA, &bX, &bY);
+
+		//A thrown in the carry, tested straight after.
+		uiNext = ui + 1;
+		uiLabel = MAX_SIZE;
+		if (mpcOptions->mbExceptions && (uiNext < mpcCode->NumLines()) && mpcCode->Decoded(uiNext, &sBranch) && (sBranch.uiMnemonic == IR816M_Bcs))
+		{
+			uiLabel = LabelLine(sBranch.szOperand, sBranch.uiOperand);
+			if (uiLabel == MAX_SIZE)
+			{
+				continue;
+			}
+			uiNext++;
+		}
+
+		iExit = TailPath(uiNext, &uiExit);
+		if ((iExit < 0) || ((iExit == IR816_TAIL_EXIT_FRAME) && bA && bX && bY))
+		{
+			continue;
+		}
+		if ((uiLabel != MAX_SIZE) && (TailExit(IR816TailNextLine(mpcCode, uiLabel + 1), true) != iExit))
+		{
+			continue;
+		}
+		sCall.uiCall = ui;
+		sCall.uiThrown = (uiLabel != MAX_SIZE) ? ui + 1 : ui;
+		sCall.iExit = iExit;
+		asCalls.Add(&sCall);
+	}
+
+	if (asCalls.NumElements() > 0)
+	{
+		cOut.Init();
+		cExit.Init();
+		IR816AddFrameExit(&cExit, msFrame.iFrameBytes);
+		uj = 0;
+		bDead = false;
+		for (ui = 0; ui < mpcCode->NumLines(); ui++)
+		{
+			psCall = asCalls.SafeGet(uj);
+			if (psCall && (ui == psCall->uiCall))
+			{
+				mpcCode->Decoded(ui, &sLine);
+				IR816TailRegisters(&sLine, &bA, &bX, &bY);
+				if (psCall->iExit == IR816_TAIL_EXIT_FRAME)
+				{
+					if (!bY)
+					{
+						for (uiExit = 0; uiExit < cExit.NumLines(); uiExit++)
+						{
+							cOut.AppendLine(&cExit, uiExit);
+						}
+					}
+					else
+					{
+						//Y is the callee's: A is kept in X (when the callee takes it), else not kept.
+						if (bA)
+						{
+							cOut.AppendInstruction(IR816M_Tax);
+						}
+						cOut.AppendInstruction(IR816M_Tdc);
+						cOut.AppendInstruction(IR816M_Clc);
+						cOut.AppendInstruction(IR816M_Adc, msFrame.iFrameBytes);
+						cOut.AppendInstruction(IR816M_Tcs);
+						if (bA)
+						{
+							cOut.AppendInstruction(IR816M_Txa);
+						}
+						cOut.AppendInstruction(IR816M_Pld);
+					}
+				}
+				else if (psCall->iExit == IR816_TAIL_EXIT_PLD)
+				{
+					cOut.AppendInstruction(IR816M_Pld);
+				}
+				szCallee.Init(CIRW65C816Backend::GetScratch());
+				szCallee.AppendSubString(sLine.szOperand, sLine.uiOperand);
+				cOut.AppendInstruction(IR816M_Jml, szCallee.Text());
+				szCallee.Kill();
+				ui = psCall->uiThrown;
+				uj++;
+				bDead = true;
+				continue;
+			}
+			if (bDead && mpcCode->IsLabel(ui))
+			{
+				//Another way in: what follows is run again.
+				bDead = false;
+			}
+			if (!bDead || !mpcCode->IsInstructionLine(ui))
+			{
+				cOut.AppendLine(mpcCode, ui);
+			}
+		}
+		mpcCode->Take(&cOut);
+		cExit.Kill();
+		cOut.Kill();
+	}
+	asCalls.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Follows the code from line uiFrom, just after a call, through labels and
+// bras, to the function's exit (TailExit), knowing what A, X, Y and the
+// direct page words stored on the way hold: only stores to the direct page
+// (the frame's or the arguments', gone with the function), loads of them
+// or of numbers, and transfers between A, X and Y.  At the exit A (and X,
+// for a result of two words) must hold the callee's result, unless the
+// function returns nothing in A.  Returns the exit (IR816_TAIL_EXIT_) and
+// its line in puiExit, or -1.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIRW65C816Backend::TailPath(size uiFrom, size* puiExit)
+{
+	SIRW65C816Line	sLine;
+	int32			aiOffsets[IR816_TAIL_WORDS];
+	uint8			auiWords[IR816_TAIL_WORDS];
+	uint8			auiRegisters[3];
+	uint8*			puiRegister;
+	uint8			uiValue;
+	size			uiLine;
+	size			uiTarget;
+	int				iWords;
+	int				iSteps;
+	int				iJumps;
+	int				iExit;
+	int				iWord;
+	int				iResultWords;
+	size			uiOperand;
+
+	auiRegisters[0] = IR816_TAIL_RESULT_LOW;
+	auiRegisters[1] = IR816_TAIL_RESULT_HIGH;
+	auiRegisters[2] = IR816_TAIL_UNKNOWN;
+	iWords = 0;
+	iJumps = 0;
+	uiLine = uiFrom;
+	for (iSteps = 0; iSteps < IR816_TAIL_LINES; iSteps++, uiLine++)
+	{
+		uiLine = IR816TailNextLine(mpcCode, uiLine);
+		if (uiLine >= mpcCode->NumLines())
+		{
+			return -1;
+		}
+		iExit = TailExit(uiLine, false);
+		if (iExit >= 0)
+		{
+			iResultWords = (msFrame.bNoResult || mpcFunction->msReturnType.IsNone()) ? 0 : Words(mpcFunction->msReturnType);
+			if (((iResultWords >= 1) && (auiRegisters[0] != IR816_TAIL_RESULT_LOW)) || ((iResultWords >= 2) && (auiRegisters[1] != IR816_TAIL_RESULT_HIGH)) || (iResultWords > 2))
+			{
+				return -1;
+			}
+			*puiExit = uiLine;
+			return iExit;
+		}
+		if (!mpcCode->IsInstructionLine(uiLine) || !mpcCode->Instruction(uiLine, &sLine))
+		{
+			return -1;
+		}
+		switch (sLine.uiMnemonic)
+		{
+		case IR816M_Tax:	auiRegisters[1] = auiRegisters[0];	break;
+		case IR816M_Txa:	auiRegisters[0] = auiRegisters[1];	break;
+		case IR816M_Tay:	auiRegisters[2] = auiRegisters[0];	break;
+		case IR816M_Tya:	auiRegisters[0] = auiRegisters[2];	break;
+		case IR816M_Txy:	auiRegisters[2] = auiRegisters[1];	break;
+		case IR816M_Tyx:	auiRegisters[1] = auiRegisters[2];	break;
+
+		case IR816M_Sta:
+		case IR816M_Stx:
+		case IR816M_Sty:
+		case IR816M_Stz:
+			if (!sLine.bDirect)
+			{
+				return -1;
+			}
+			uiValue = (sLine.uiMnemonic == IR816M_Sta) ? auiRegisters[0] : (sLine.uiMnemonic == IR816M_Stx) ? auiRegisters[1] :
+					  (sLine.uiMnemonic == IR816M_Sty) ? auiRegisters[2] : IR816_TAIL_UNKNOWN;
+			for (iWord = 0; (iWord < iWords) && (aiOffsets[iWord] != sLine.iOffset); iWord++)
+			{
+			}
+			if (iWord == iWords)
+			{
+				if (iWords == IR816_TAIL_WORDS)
+				{
+					return -1;
+				}
+				aiOffsets[iWords] = sLine.iOffset;
+				iWords++;
+			}
+			auiWords[iWord] = uiValue;
+			//A word stored over half of another: that one is no longer known.
+			for (iWord = 0; iWord < iWords; iWord++)
+			{
+				if ((aiOffsets[iWord] == sLine.iOffset - 1) || (aiOffsets[iWord] == sLine.iOffset + 1))
+				{
+					auiWords[iWord] = IR816_TAIL_UNKNOWN;
+				}
+			}
+			break;
+
+		case IR816M_Lda:
+		case IR816M_Ldx:
+		case IR816M_Ldy:
+			puiRegister = &auiRegisters[(sLine.uiMnemonic == IR816M_Lda) ? 0 : (sLine.uiMnemonic == IR816M_Ldx) ? 1 : 2];
+			if (sLine.bDirect)
+			{
+				*puiRegister = IR816_TAIL_UNKNOWN;
+				for (iWord = 0; iWord < iWords; iWord++)
+				{
+					if (aiOffsets[iWord] == sLine.iOffset)
+					{
+						*puiRegister = auiWords[iWord];
+					}
+				}
+			}
+			else if (mpcCode->IsNumberLine(uiLine, sLine.uiMnemonic, "", ""))
+			{
+				*puiRegister = IR816_TAIL_UNKNOWN;
+			}
+			else
+			{
+				return -1;
+			}
+			break;
+
+		case IR816M_Bra:
+		case IR816M_Brl:
+			uiOperand = sLine.uiOperand;
+			if (mpcCode->IsRound(uiLine) && (uiOperand >= StrLen(IR816_ROUND)))
+			{
+				uiOperand -= StrLen(IR816_ROUND);
+			}
+			uiTarget = LabelLine(sLine.szOperand, uiOperand);
+			iJumps++;
+			if ((uiTarget == MAX_SIZE) || (iJumps > IR816_TAIL_JUMPS))
+			{
+				return -1;
+			}
+			uiLine = uiTarget;
+			break;
+
+		default:
+			return -1;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The exit that starts at line uiLine (IR816_TAIL_EXIT_): the frame's
+// (IR816AddFrameExit), pld or nothing (DropFrame's), then rtl, and with
+// bThrow a sec before the rtl.  -1 for none.
+//
+//////////////////////////////////////////////////////////////////////////
+int CIRW65C816Backend::TailExit(size uiLine, bool bThrow)
+{
+	CIRW65C816Code	cExit;
+	int				iExit;
+	size			uiNext;
+
+	if (uiLine >= mpcCode->NumLines())
+	{
+		return -1;
+	}
+	cExit.Init();
+	IR816AddFrameExit(&cExit, msFrame.iFrameBytes);
+	if (mpcCode->LinesAt(uiLine, &cExit))
+	{
+		iExit = IR816_TAIL_EXIT_FRAME;
+		uiNext = uiLine + cExit.NumLines();
+	}
+	else if (mpcCode->IsBare(uiLine, IR816M_Pld))
+	{
+		iExit = IR816_TAIL_EXIT_PLD;
+		uiNext = uiLine + 1;
+	}
+	else
+	{
+		iExit = IR816_TAIL_EXIT_NONE;
+		uiNext = uiLine;
+	}
+	cExit.Kill();
+	if (bThrow)
+	{
+		if ((uiNext >= mpcCode->NumLines()) || !mpcCode->IsBare(uiNext, IR816M_Sec))
+		{
+			return -1;
+		}
+		uiNext++;
+	}
+	if ((uiNext >= mpcCode->NumLines()) || !mpcCode->IsBare(uiNext, IR816M_Rtl))
+	{
+		return -1;
+	}
+	return iExit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line of the label szLabel (uiLength long), MAX_SIZE for none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CIRW65C816Backend::LabelLine(const char* szLabel, size uiLength)
+{
+	size	ui;
+
+	for (ui = 0; ui < mpcCode->NumLines(); ui++)
+	{
+		if (mpcCode->IsLabelNamed(ui, szLabel, uiLength))
+		{
+			return ui;
+		}
+	}
+	return MAX_SIZE;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The lines in szText (each ending with a new line).
@@ -621,7 +1065,8 @@ int32 SIRW65C816Frame::SavedS(void) const
 // kept of it, pcWritten) D on a page, where its direct page accesses cost a cycle less,
 // when it's worth it: estimated, or measured by pcProfile (IRW65C816Backend.h).
 // Never when it may recurse (bRecursive: in a cycle of calls the unit can
-// see; or calling itself), nor when variadic (its arguments are walked past
+// see; or calling itself), nor when it jumps to another function (a tail
+// call: TailCalls' exits aren't the ones it rewrites), nor when variadic (its arguments are walked past
 // the named ones).  D (and S) go down to the page below the frame, the
 // arguments and the link bytes; the arguments are copied up to the frame
 // (from X, S as it was) where they were, and S as it was is kept where the
@@ -695,7 +1140,8 @@ bool CIRW65C816Backend::AlignFrame(CChars* pszCode, const char* szLabel, CIRW65C
 	}
 
 	//A call of itself is recursion: of its body, for a register function (its stub, before the body, calls it too).
-	if (((iRegisterWords > 0) && !psFacts->bBody) || psFacts->bCallsItself)
+	//A jump to another function (TailCalls) leaves by an exit AlignFrame doesn't rewrite.
+	if (((iRegisterWords > 0) && !psFacts->bBody) || psFacts->bCallsItself || psFacts->bJumpsOut)
 	{
 		return false;
 	}

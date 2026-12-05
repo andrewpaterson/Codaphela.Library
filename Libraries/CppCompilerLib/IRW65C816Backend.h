@@ -137,6 +137,7 @@ struct SIRW65C816Facts
 	uint8	abRead[IR816_DIRECT_PAGE];	//The direct page bytes the code reads (IR816FindReads)...
 	bool	bAllRead;			//...or any of them.
 	bool	bCallsItself;		//A jsl of the function (of its body, for a register function).
+	bool	bJumpsOut;			//A jml leaves it for another function (a tail call, TailCalls, or a forwarder): AlignFrame leaves it.
 	bool	bBody;				//A register function's body label was found (the name is CIRW65C816Written's).
 	int32	iDescribeBody;		//The line after the function's label (after its body's, for a register function), or -1...
 	int32	iDescribeAfter;		//...the line after its frame's entry when its code starts with one (phd to tcd), or -1...
@@ -289,6 +290,10 @@ public:
 	void			Lines(CIRW65C816Code* pcFrom);
 	void			KeepSlots(CIRW65C816Code* pcCode);
 	void			DropFrame(void);
+	void			TailCalls(void);
+	int				TailPath(size uiFrom, size* puiExit);
+	int				TailExit(size uiLine, bool bThrow);
+	size			LabelLine(const char* szLabel, size uiLength);
 	bool			ReturnsNothingInA(void);
 	void			GrowTemporaries(void);
 	void			FindSingleUses(void);

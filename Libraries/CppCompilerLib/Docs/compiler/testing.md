@@ -61,6 +61,7 @@ Suites](design/test-suites.md) has how both are designed):
 | `TEST_PROJECT65_FRAME_PROFILE=<file>` | Build the W65C816 code with a measured profile for its aligned frames. |
 | `TEST_PROJECT65_PREFER_SIZE=1` | Prefer size to speed. |
 | `TEST_PROJECT65_STACK_ARGUMENTS=1` | Push every W65C816 argument, with no register arguments, to compare. |
+| `TEST_PROJECT65_NO_TAIL_CALLS=1` | Keep calls in tail position as calls, and don't make a function that calls itself last a loop, to compare. |
 | `TEST_PROJECT65_CPP=1` | Compile the C++ of units that have hand written W65C816 assembly, not the assembly. |
 | `TEST_PROJECT65_STEPS=<millions>` | Give a slow program longer. |
 | `TEST_PROJECT65_TRACE=1` | Run one instruction at a time, and print where the program was when it went wrong. |

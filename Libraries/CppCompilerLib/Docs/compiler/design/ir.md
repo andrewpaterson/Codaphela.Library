@@ -199,6 +199,41 @@ The rows in `IR_PASSES` and the comments above each pass's function say what eac
   counts of 16 bytes or fewer (`IR_IDIOM_MIN_BYTES`), stay loops.  The idioms are a table ([`EIRIdiom`]) with a
   32 bit count form for a target whose [`size_t`] is 16 bits.
 
+## Tail calls
+
+A call that is the last thing its function does needn't come back to it.  [`CIRTailCalls`] says which calls those
+are, for the optimiser and both back ends (`TailCallPlan.txt` steps 1 to 4):
+
+- **The shape.**  The call's result is returned as it is (or the function returns nothing), by its own block or
+  through a block of no instructions that returns it, perhaps as a phi's argument; with exceptions the call may be
+  tested (`thrown`, then a `brif` whose throwing way goes to a block that only throws).  The callee is named, not
+  variadic, and with exceptions a function of the unit: a jump to it returns its carry as the caller's, which only
+  a function compiled here is known to leave clear when nothing was thrown.
+- **The frame.**  [`CIRTailCalls::FrameEscapes`]: when an address in the function's frame (a slot or an argaddr,
+  through adds and copies) is used as anything but the address a load or store uses, a callee could reach the
+  frame, which a tail call takes away first.  Then no call of the function is one.
+- **A call of itself** becomes a loop in the IR (EliminateTailRecursion, [Optimiser](../optimiser.md)).  The
+  function gets a new first block that jumps to the old one, whose phis are the parameters.  It runs in the rounds,
+  so a call that inlining or folding leaves last is taken too.
+- **A call of another function** stays a call in the IR, and becomes a jump as the back end writes it: the
+  back end notes each call in tail position that pushes nothing ([`CIRBackend::NoteTailCall`]); its last pass over
+  the code makes such a call the function's exit followed by a jump to the callee, when the code after the call is
+  only that exit ([`CIR65Backend::RunTailCalls`], [`CIRW65C816Backend::TailCalls`], see each back end's page).  A
+  call that pushed arguments isn't one: the caller removes them after it returns.
+- **No IR mark.**  The plan had a `tail` flag on the call, but an instruction's flags have no bit to spare; the
+  question is cheap to ask again, so the back ends ask the analysis.
+- **A call stack** in a Release build skips the frame a tail call took away: the function the jump went to returns
+  to its caller.  The stack walkers read a `jmp` or `jml` out of a function as the end of its exit, as a `ret` or
+  `rtl` ([`CAsm65C64StackWalker`], [`CAsmW65C816StackWalker`]).
+- **What it bought** (2026-12-05, the three `65` suites, Release, before and after in folders of one path length):
+  the 65C64's programs 0.195% fewer cycles (112.0M of 57.3G) and 0.114% bigger (each tail call has its own copy of
+  the epilogue, where calls shared the return); the W65C816's 0.005% fewer cycles (7.3M of 161.1G) and 0.005%
+  smaller.  Few W65C816 calls in tail position take all their arguments in registers.  The gain that matters is
+  the stack: a chain of calls in tail position, or a function calling itself last, needs no more of it however
+  deep (`TestIR816BackendTailCalls` recurses 3001 deep).
+- **Off** with [`CCPPCompileOptions::mbTailCalls`] (`TEST_PROJECT65_NO_TAIL_CALLS`, to compare), and always in code
+  for a debugger, which would lose the calls' frames.
+
 ## Inlining
 
 [`CIRInliner`] replaces a call by a copy of the callee's blocks: the call's block is split, the arguments become

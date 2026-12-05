@@ -55,7 +55,7 @@ enum EIR65CodeKind
 	IR65CK_Multiply,	//mul: A x B -> Y.
 	IR65CK_Divide,		//div: Y / A -> Y, remainder in B.
 	IR65CK_Call,		//jsr.
-	IR65CK_Return,		//ret and stp.
+	IR65CK_Return,		//ret, stp and jmp (a tail call).
 	IR65CK_Branch,		//bras, brac, brasa and braso: may fall through.
 	IR65CK_Jump,		//bra.
 };
@@ -87,6 +87,7 @@ enum EIR65Mnemonic
 	IR65M_Jsr,
 	IR65M_Ret,
 	IR65M_Stp,
+	IR65M_Jmp,			//A tail call (CIR65Backend::RunTailCalls): it leaves the function, as ret does.
 	IR65M_Bra,
 	IR65M_Bras,
 	IR65M_Brac,

@@ -55,7 +55,8 @@ void CIR65Calls::Kill(void)
 // ones go last first (PushArguments), the callee is found (CalleeOperand),
 // the registers and a thiscall's this in X are loaded
 // (LoadRegisterArguments), then jsr and the caller removes what it pushed
-// and keeps the result (CallerCleanUp).
+// and keeps the result (CallerCleanUp).  A call in tail position that
+// pushed nothing is noted for RunTailCalls.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIR65Calls::Call(CIRBlock* pcBlock, size uiIndex)
@@ -97,6 +98,11 @@ bool CIR65Calls::Call(CIRBlock* pcBlock, size uiIndex)
 		LoadRegisterArguments(pcBlock, uiFirst, bThisCall, &asArguments);
 	}
 	mpcBackend->Line(IR65M_Jsr)->Append(szCallee);
+	if (psCall->asArguments[0].IsSymbol())
+	{
+		//The last thing the function does, with nothing to remove after it: RunTailCalls may make it a jump.
+		mpcBackend->NoteTailCall(pcBlock, uiIndex, iBytes, szCallee.Text());
+	}
 	szCallee.Kill();
 	asArguments.Kill();
 

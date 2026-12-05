@@ -100,7 +100,8 @@ typedef CArrayTemplate<SIRRegisterArgument>	CArrayIRRegisterArguments;
 //What the 65C64 (CIR65Backend) and W65C816 (CIRW65C816Backend) back ends share: the module and the label counter, the
 //function being written and the text it goes to, its source markers, errors and block labels, the runtime routines
 //its code calls, the order of the phis' copies on a jump (ParallelCopy), multiplies by constants as shifts and adds
-//when the target says they cost less (ExpandMultiplies), and writing a module as sections (each function and global a section of its own), its globals'
+//when the target says they cost less (ExpandMultiplies), the calls in tail position a back end may make jumps
+//(NoteTailCall), and writing a module as sections (each function and global a section of its own), its globals'
 //data, labels and errors.
 class CIRBackend
 {
@@ -121,6 +122,8 @@ protected:
 	CArrayTemplate<int32>	maiBlockLabels;		//Per block index.
 	CArrayChars				maszRuntime;		//The runtime routines' labels the code calls (UseRuntime), once each.
 	CCPPCompileOptions*		mpcOptions;			//How the code is to be written where there is a choice (SetOptions); the defaults unless set.
+	bool					mbTailCalls;		//The function may end in tail calls (BeginTailCalls)...
+	CArrayChars				maszTailCallees;	//...and the callees, as the call names them, of the calls in tail position it has (NoteTailCall).
 
 public:
 	//A back end is made once for a unit (CCPPTarget::NewBackend) and, for each function, initialised, given its
@@ -164,6 +167,9 @@ protected:
 	virtual void	MarkerLine(const char* szMarker);
 	int32			NewLabel(void);
 	void			UseRuntime(const char* szName);
+	void			BeginTailCalls(CIRFunction* pcFunction);
+	void			NoteTailCall(CIRBlock* pcBlock, size uiCall, int32 iPushed, const char* szCallee);
+	bool			IsTailCallee(const char* szCallee, size uiLength);
 	SIRInstruction*	BranchComparison(CIRBlock* pcBlock);
 	bool			IsRegisterCall(SIRReference sCallee);
 	bool			ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasSteps);

@@ -39,7 +39,7 @@ struct SIR65CodeMnemonic
 {
 	const char*	szName;
 	uint8		uiKind;
-	bool		bReadsFirst;	//An Alu reading its first operand; stp reading all four.
+	bool		bReadsFirst;	//An Alu reading its first operand; stp and jmp reading all four.
 	bool		bWritesFirst;	//An Alu writing its first operand.
 	bool		bShift;
 	bool		bResultFlags;	//n and z are the value written.
@@ -74,6 +74,7 @@ static const SIR65CodeMnemonic gasIR65CodeMnemonics[] =
 	{ "jsr",	IR65CK_Call,		false,	false,	false,	false,	IR65_FLAGS_ALL },
 	{ "ret",	IR65CK_Return,		false,	false,	false,	false,	0 },
 	{ "stp",	IR65CK_Return,		true,	false,	false,	false,	0 },
+	{ "jmp",	IR65CK_Return,		true,	false,	false,	false,	0 },
 	{ "bra",	IR65CK_Jump,		false,	false,	false,	false,	0 },
 	{ "bras",	IR65CK_Branch,		false,	false,	false,	false,	0 },
 	{ "brac",	IR65CK_Branch,		false,	false,	false,	false,	0 },
@@ -1331,8 +1332,11 @@ bool CIR65Code::DecodeInstruction(uint8 uiMnemonic, const char* szOperands, SIR6
 
 	case IR65CK_Multiply:
 	case IR65CK_Divide:
-	case IR65CK_Return:
 		return iOperands == 0;
+
+	case IR65CK_Return:
+		//A tail call's jmp names its callee.
+		return iOperands == ((uiMnemonic == IR65M_Jmp) ? 1 : 0);
 
 	case IR65CK_Call:
 		if (iOperands != 1)
@@ -1515,7 +1519,8 @@ void CIR65Code::Effect(size uiLine, SIR65Widths* psWidths, SIR65Widths* psReads,
 		break;
 
 	case IR65CK_Return:
-		//The result is A, all of it for a 64 bit one; stp may be looked at by anything.
+		//The result is A, all of it for a 64 bit one; stp may be looked at by anything, and a tail call's jmp passes
+		//its arguments in any of them.
 		*puiUses = IR65_CODE_ALL;
 		psReads->auiRegisters[IR65CR_A] = Bands(64);
 		if (psLine->bReadsFirst)

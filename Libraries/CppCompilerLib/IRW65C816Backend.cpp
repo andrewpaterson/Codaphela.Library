@@ -503,6 +503,7 @@ bool CIRW65C816Backend::GenerateFunction(CIRFunction* pcFunction, const char* sz
 	mcMarkers.Clear();
 	cCode.SetMarkers(&mcMarkers);
 
+	BeginTailCalls(pcFunction);
 	ExpandMultiplies();
 	CopyAddressedParameters();
 	pcFunction->Renumber();
@@ -562,6 +563,7 @@ bool CIRW65C816Backend::GenerateFunction(CIRFunction* pcFunction, const char* sz
 	{
 		DropFrame();
 	}
+	TailCalls();
 
 	if (mpcOptions->mbExceptions)
 	{
@@ -804,7 +806,7 @@ void CIRW65C816Backend::MarkExits(void)
 // finished code, kept before it is printed (TakeWritten gives it to
 // them): where the frame's entry is, the exits AlignFrame rewrites (their
 // move of S back, MarkExits, and their rtl), the bytes the code reads,
-// whether the function calls itself, a register function's body label,
+// whether it jumps to another function, whether the function calls itself, a register function's body label,
 // and where a debugger's frame directives go.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -861,6 +863,11 @@ void CIRW65C816Backend::KeepFacts(const char* szLabel)
 		sExit.bClearBefore = false;
 		for (uj = ui + 3; uj < mpcCode->NumLines(); uj++)
 		{
+			if (mpcCode->Decoded(uj, &sLine) && (sLine.uiMnemonic == IR816M_Jml))
+			{
+				//A tail call's exit (TailCalls): no rtl.
+				break;
+			}
 			if (mpcCode->IsBare(uj, IR816M_Rtl))
 			{
 				sExit.iReturn = (int32)uj;
@@ -872,8 +879,16 @@ void CIRW65C816Backend::KeepFacts(const char* szLabel)
 		masExits.Add(&sExit);
 	}
 
-	//What it reads.
+	//What it reads, and whether it jumps to another function.
 	msFacts.bAllRead = IR816FindReads(mpcCode, 0, msFacts.abRead);
+	for (ui = 0; ui < mpcCode->NumLines(); ui++)
+	{
+		if (mpcCode->IsInstructionLine(ui) && mpcCode->Decoded(ui, &sLine) && (sLine.uiMnemonic == IR816M_Jml))
+		{
+			msFacts.bJumpsOut = true;
+			break;
+		}
+	}
 
 	//Whether it calls itself (a register function its body: its stub calls the body too).
 	uiLabel = StrLen(szLabel);

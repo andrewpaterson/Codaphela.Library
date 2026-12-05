@@ -186,6 +186,8 @@ typedef CArrayTemplate<SIR65Weight>	CArrayIR65Weights;
 #define IR65_V_WEIGHT			3			//The least weight of a class not live across a call that is worth saving V for.
 #define IR65_INLINE_RETURN		3			//The most instructions an epilogue has to be written at each return rather than jumped to.
 #define IR65_HOME_B_TRIES		3			//The most times a function's code is written again with B as a home (GenerateFunction).
+#define IR65_TAIL_EPILOGUE_LINES	64			//The most lines RunTailCalls looks through from a call to the ret it ends in...
+#define IR65_TAIL_EPILOGUE_JUMPS	4			//...and the most bras.
 #define IR65_HOME_PSEUDO		IR65R_Count
 #define IR65_HOME_SAVED			(IR65_HOME_PSEUDO + IR65_PSEUDO_UNITS)
 #define IR65_HOME_FRAME			(IR65_HOME_SAVED + IR65_PSEUDO_UNITS)
@@ -327,6 +329,7 @@ public:
 	bool				RunWidths(void);
 	bool				RunPeephole(void);
 	bool				RunPseudoWithoutW(void);
+	bool				RunTailCalls(void);
 
 protected:
 	void				GrowTemporaries(void);
@@ -344,6 +347,9 @@ protected:
 	bool				DebugPlace(SIRReference sValue, CChars* pszPlace) override;
 	void				Epilogue(void);
 	void				ReturnCode(bool bThrow = false);
+	bool				TailEpilogue(size uiFrom, CArrayTemplate<size>* pauiLines, bool* pbThrow);
+	bool				IsTailResultLine(size uiLine);
+	size				LabelLine(CChars* pszLabel);
 	int					ReturnInstructions(void);
 	CChars*				Line(uint8 uiMnemonic, const char* szOperands = NULL);
 	void				Branch(uint8 uiMnemonic, const char* szCondition, int32 iLabel);

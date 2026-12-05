@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "IRBackend.h"
+#include "IRTailCalls.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -45,6 +46,8 @@ void CIRBackend::InitBackend(CIRModule* pcModule, int* piLabels, CMallocator* pc
 	mbResult = true;
 	maiBlockLabels.Init();
 	maszRuntime.Init(pcMallocator);
+	mbTailCalls = false;
+	maszTailCallees.Init(pcMallocator);
 }
 
 
@@ -54,12 +57,76 @@ void CIRBackend::InitBackend(CIRModule* pcModule, int* piLabels, CMallocator* pc
 //////////////////////////////////////////////////////////////////////////
 void CIRBackend::Kill(void)
 {
+	maszTailCallees.Kill();
 	maszRuntime.Kill();
 	maiBlockLabels.Kill();
 	masDebugValues.Kill();
 	maszDebugPlaces.Kill();
 	mcDebugPlaces.Kill();
 	mcMarkers.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before a function is written: whether it may end in tail calls
+// (TailCallPlan.txt steps 3 and 4), allowed (CCPPCompileOptions::
+// mbTailCalls, never for a debugger) and with no address in its frame
+// seen outside it (CIRTailCalls::FrameEscapes: a callee could reach the
+// frame, which a tail call takes away first), and none noted yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRBackend::BeginTailCalls(CIRFunction* pcFunction)
+{
+	mbTailCalls = mpcOptions->mbTailCalls && !mpcOptions->mbDebuggable && !CIRTailCalls::FrameEscapes(pcFunction);
+	maszTailCallees.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The call at uiCall in pcBlock, just written as a call of szCallee (its
+// label as the call names it), pushing iPushed bytes, is noted when the
+// function may end in tail calls (BeginTailCalls), nothing was pushed for
+// it (the caller would have to remove it after) and the IR has it in tail
+// position (CIRTailCalls::IsTailCall).  The back end's last look at the
+// code makes such a call a jump where it is followed by nothing but the
+// function's exit.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRBackend::NoteTailCall(CIRBlock* pcBlock, size uiCall, int32 iPushed, const char* szCallee)
+{
+	if (!mbTailCalls || (iPushed != 0) || IsTailCallee(szCallee, StrLen(szCallee)))
+	{
+		return;
+	}
+	if (CIRTailCalls::IsTailCall(mpcModule, mpcFunction, pcBlock, uiCall, mpcOptions->mbExceptions))
+	{
+		maszTailCallees.Add(szCallee);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a call of szCallee (uiLength characters) was noted in tail
+// position (NoteTailCall).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRBackend::IsTailCallee(const char* szCallee, size uiLength)
+{
+	size	ui;
+	CChars*	psz;
+
+	for (ui = 0; ui < maszTailCallees.NumElements(); ui++)
+	{
+		psz = maszTailCallees.Get(ui);
+		if ((psz->Length() == uiLength) && (strncmp(psz->Text(), szCallee, uiLength) == 0))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
