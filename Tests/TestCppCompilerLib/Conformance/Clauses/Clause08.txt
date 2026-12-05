@@ -447,7 +447,7 @@ int main()
 	if (m.a == 3 && m.b == 0 && braced == 0 && bracedObject.d == 0.0 && bracedArray[2] == 0) r += 32;
 	return r;
 }
-### DclConstNeedsInitialiserRefused | REFUSED | 8.5 [dcl.init] p7: a const object is initialised
+### DclConstLocalNeedsInitialiserRefused | REFUSED | 8.5 [dcl.init] p7: a const local object is initialised
 int main() { const int x; return 1; }
 ### DclConstClassNeedsConstructorRefused | REFUSED | 8.5 [dcl.init] p7: a const object is initialised
 struct P { int a; };

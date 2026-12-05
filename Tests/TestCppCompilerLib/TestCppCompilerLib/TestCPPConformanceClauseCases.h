@@ -11757,11 +11757,12 @@ static const SConformanceCase gasConformanceClause8[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//8.5 [dcl.init] p7: a const object is initialised
+	//8.5 [dcl.init] p7: a const local object is initialised
 	{
-		"DclConstNeedsInitialiserRefused", CONFORMANCE_REFUSED,
+		"DclConstLocalNeedsInitialiserRefused", CONFORMANCE_REFUSED,
 		"int main() { const int x; return 1; }\n"
 	},
+	//8.5 [dcl.init] p7: a const object is initialised
 	{
 		"DclConstClassNeedsConstructorRefused", CONFORMANCE_REFUSED,
 		"struct P { int a; };\n"

@@ -253,11 +253,11 @@ Proposed
         every test has a planned home.  Clause cases go by the first section their reference cites (22 cite another
         clause than their file's); hand written cases by name; test functions by entry point, then by name.  The
         ABI pages own few tests (names 4, unwinding 3, startup 8, output 8): most of what they will say no test shows.
-   Found on the way, not changed (for the user):
-     - Two clause cases share a name, DclConstNeedsInitialiserRefused (Clause07a.txt, 7.1.6.1, and Clause08.txt, 8.5):
-       anything that goes by name (the conformance lists, a page's comment, `#!case`) can't tell them apart.  Both are
-       homed on declarations.md for now; `#!case` refuses the name.  Renaming one needs clauses.py header and the
-       conformance run.
+   Found on the way:
+     - Two clause cases shared a name, DclConstNeedsInitialiserRefused (Clause07a.txt, 7.1.6.1, a global, and
+       Clause08.txt, 8.5, a local): anything that goes by name (the conformance lists, a page's comment, `#!case`)
+       couldn't tell them apart.  Clause08.txt's is now DclConstLocalNeedsInitialiserRefused (the user asked), on
+       declarators.md.
 
 7. Size.  About 2100 cases and 640 test functions to give homes.  With every rule restated (decision 2) the
    language pages are most of the work: perhaps 20000 to 30000 lines of pages in all.  Step 1 is a session; each ABI
