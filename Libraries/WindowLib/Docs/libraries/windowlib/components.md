@@ -323,6 +323,20 @@ command that is on (one with a checked state) highlighted, and one that can't ru
 given one.  Its sizes are the [`TM_ToolbarThickness`], [`TM_ToolbarInset`], [`TM_ToolbarSeparatorSpace`] and
 [`TM_ToolbarSeparatorLength`] metrics.
 
+A toolbar too short for its buttons overflows as IntelliJ's do.  The buttons keep their size: those that fit stay, and
+a more button (a double chevron, the theme's [`TI_MoreDown`] on a vertical toolbar, [`TI_MoreRight`] on a row) goes
+right after them ([`CToolbar::GetMoreButton`]).  Clicking it opens a menu of the hidden buttons' commands
+([`CToolbar::GetMoreMenu`]), below the button, or to its right on a vertical toolbar.  A hidden separator between two
+hidden commands is a separator in the menu.  The menu's items run their commands and then refresh the toolbar.  When
+the toolbar is long enough again, the buttons come back and the more button goes.  The bar does this through
+[`CBarContainer::SetOverflow`]: it records every appended item ([`CBarContainer::NumItems`],
+[`CBarContainer::GetItem`]), lays out as many as fit with the overflow component and the end gap
+([`CBarContainer::NumShown`]), and asks only for the overflow component's length.  A bar with no overflow component
+shrinks every cell in proportion, as a grid does.
+
+WindowLib's menus have no ticked items, so a command that is on doesn't show as on in the more menu.  IntelliJ's
+does.
+
 A [`CStatusBar`] runs along the bottom of a window as IntelliJ's: fields of text ([`CStatusBar::AddField`], a width in
 pixels or -1 for as wide as its text), separator lines, and the message field ([`CStatusBar::AddMessageField`]), the
 stretch.  [`CStatusBar::ShowMessage`] shows a message for a time from now; it asks the window for a tick at the

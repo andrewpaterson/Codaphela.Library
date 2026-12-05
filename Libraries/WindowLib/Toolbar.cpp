@@ -19,6 +19,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ClassDefines.h"
+#include "ThemeImage.h"
 #include "Toolbar.h"
 
 
@@ -36,7 +37,24 @@ void CToolbar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, bool bVertic
 	mpTheme = pTheme;
 	maButtons.Init();
 	maDisabledIcons.Init();
+	maSeparators.Init();
 	AddGap(pTheme->GetMetric(TM_ToolbarInset));
+
+	//The more button, flat with its double chevron, or ">>" in a theme without one.
+	if (pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight).IsNotNull())
+	{
+		mpMore = OMalloc<CButton>(pWindow, pTheme, BL_Flat, pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight), (const char*)NULL);
+		mpMore->SetPadding(0, 0);
+	}
+	else
+	{
+		mpMore = OMalloc<CButton>(pWindow, pTheme, ">>");
+	}
+	mpMore->SetAlignment(CSH_Center, CSV_Center);
+	mpMore->GetClickEvent()->Add(this, &CToolbar::MoreClicked);
+	mpMoreMenu = OMalloc<CMenuContainer>(pWindow, pTheme);
+	mpMoreMenu->GetItemClickEvent()->Add(this, &CToolbar::MoreItemClicked);
+	SetOverflow(mpMore);
 
 	PostInit();
 }
@@ -52,6 +70,9 @@ void CToolbar::Class(void)
 	M_Pointer(mpTheme);
 	M_Embedded(maButtons);
 	M_Embedded(maDisabledIcons);
+	M_Embedded(maSeparators);
+	M_Pointer(mpMore);
+	M_Pointer(mpMoreMenu);
 }
 
 
@@ -71,6 +92,14 @@ void CToolbar::Free(void)
 		{
 			maButtons.Get(i)->GetClickEvent()->Remove(this);
 		}
+	}
+	if (mpMore.IsNotNull())
+	{
+		mpMore->GetClickEvent()->Remove(this);
+	}
+	if (mpMoreMenu.IsNotNull())
+	{
+		mpMoreMenu->GetItemClickEvent()->Remove(this);
 	}
 	CBarContainer::Free();
 }
@@ -176,5 +205,105 @@ bool CToolbar::IsShownDisabled(size uiIndex)
 void CToolbar::AddSeparator(void)
 {
 	AppendLine(mpTheme->GetMetric(TM_ToolbarSeparatorSpace), mpTheme->GetMetric(TM_ToolbarSeparatorLength), mpTheme->GetColour(TC_Separator));
+	maSeparators.Add(GetItem(NumItems() - 1));
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The commands of the buttons off the toolbar, in their order, with a
+// separator for each group's line between them, opened below the more
+// button (beside it on a vertical toolbar).
+//
+//////////////////////////////////////////////////////////////////////////
+void CToolbar::OpenMoreMenu(void)
+{
+	size			i;
+	size			j;
+	Ptr<CComponent>	pItem;
+	SInt32Vec2		sPosition;
+	bool			bSeparator;
+
+	mpMoreMenu->RemoveAllItems();
+	bSeparator = false;
+	for (i = NumShown(); i < NumItems(); i++)
+	{
+		pItem = GetItem(i);
+		for (j = 0; j < maButtons.NumElements(); j++)
+		{
+			if (pItem == maButtons.Get(j))
+			{
+				if (bSeparator && (mpMoreMenu->NumItems() > 0))
+				{
+					mpMoreMenu->AddSeparator();
+				}
+				bSeparator = false;
+				mpMoreMenu->AddItem(maButtons.Get(j)->GetCommand());
+				break;
+			}
+		}
+		if ((j == maButtons.NumElements()) && IsSeparator(pItem))
+		{
+			bSeparator = true;
+		}
+	}
+	if (mpMoreMenu->NumItems() == 0)
+	{
+		return;
+	}
+	sPosition = mpMore->GetPosition();
+	if (mbVertical)
+	{
+		sPosition.x += mpMore->GetActualSize().x;
+	}
+	else
+	{
+		sPosition.y += mpMore->GetActualSize().y;
+	}
+	mpMoreMenu->Open(sPosition, mpMore, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CToolbar::MoreClicked(CButton* pcButton)
+{
+	OpenMoreMenu();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The item ran its command, which may have changed what the buttons'
+// commands are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CToolbar::MoreItemClicked(CMenuItem* pcItem)
+{
+	Refresh();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CToolbar::IsSeparator(Ptr<CComponent> pItem)
+{
+	size	i;
+
+	for (i = 0; i < maSeparators.NumElements(); i++)
+	{
+		if (maSeparators.Get(i) == pItem)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+Ptr<CButton> CToolbar::GetMoreButton(void) const { return mpMore; }
+Ptr<CMenuContainer> CToolbar::GetMoreMenu(void) const { return mpMoreMenu; }

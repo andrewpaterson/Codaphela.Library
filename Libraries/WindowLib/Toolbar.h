@@ -24,6 +24,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowTheme.h"
 #include "Button.h"
 #include "Command.h"
+#include "MenuContainer.h"
 
 
 //A toolbar, or a column of tool buttons like IntelliJ's tool window stripes: the buttons of commands and any other
@@ -32,7 +33,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //A command's button looks as its command is (Refresh, called by whoever knows it changed, and after each click of one
 //of the toolbar's buttons): on while a command that is on or off is on, and with its disabled icon, if it was given
 //one, while the command can't run.
-//The sizes are the theme's TM_Toolbar metrics; see CBarContainer for the stretch.
+//A toolbar too short for its buttons keeps them at their size, as IntelliJ's does: those that don't fit are off it and
+//a more button (a double chevron, the theme's TI_MoreRight or TI_MoreDown) at its end opens a menu of their commands,
+//each with its caption, keys and whether it can run.  Components that aren't commands' buttons aren't in the menu.
+//The sizes are the theme's TM_Toolbar metrics; see CBarContainer for the stretch and the overflow.
 class CToolbar : public CBarContainer
 {
 CONSTRUCTABLE(CToolbar);
@@ -41,6 +45,9 @@ protected:
 	Ptr<CWindowTheme>	mpTheme;
 	CArray<CButton>		maButtons;  //The commands' buttons.
 	CArray<CImageCel>	maDisabledIcons;  //Each one's icon while its command can't run, NULL for the same.
+	CArray<CComponent>	maSeparators;  //The separators' spaces, to tell them from other items.
+	Ptr<CButton>		mpMore;  //After the buttons that fit when they don't all fit (CBarContainer::SetOverflow).
+	Ptr<CMenuContainer>	mpMoreMenu;  //The commands of the buttons that don't fit.
 
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, bool bVertical);
@@ -54,6 +61,14 @@ public:
 	bool				IsShownDisabled(size uiIndex);
 	void				ButtonClicked(CButton* pcButton);
 	void				AddSeparator(void);
+	Ptr<CButton>		GetMoreButton(void) const;
+	Ptr<CMenuContainer>	GetMoreMenu(void) const;
+	void				OpenMoreMenu(void);
+	void				MoreClicked(CButton* pcButton);
+	void				MoreItemClicked(CMenuItem* pcItem);
+
+protected:
+	bool				IsSeparator(Ptr<CComponent> pItem);
 };
 
 

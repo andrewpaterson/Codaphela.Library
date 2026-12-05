@@ -364,6 +364,43 @@ Ptr<CImageCel> CJewelImageGenerator::CreateDownChevron(ARGB32 sColour, CColourFo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// IntelliJ IDEA's more button, on a toolbar whose commands don't all fit:
+// two chevrons side by side pointing right (or down, bDown, on a vertical
+// toolbar) in a 16 x 16 cel, anti-aliased strokes.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImageCel> CJewelImageGenerator::CreateDoubleChevron(ARGB32 sColour, bool bDown, CColourFormatHelper* pcFormat)
+{
+	Ptr<CImage>			pImage;
+	CImageDraw			cDraw;
+	float64				afAlong[2] = { 4.0, 8.5 };
+	int					i;
+
+	pImage = CreateClearImage(16, 16);
+
+	cDraw.Init(&pImage);
+	cDraw.SetColour(sColour);
+	for (i = 0; i < 2; i++)
+	{
+		if (bDown)
+		{
+			cDraw.DrawStroke(4.0, afAlong[i], 8.0, afAlong[i] + 3.5, 1.25);
+			cDraw.DrawStroke(8.0, afAlong[i] + 3.5, 12.0, afAlong[i], 1.25);
+		}
+		else
+		{
+			cDraw.DrawStroke(afAlong[i], 4.0, afAlong[i] + 3.5, 8.0, 1.25);
+			cDraw.DrawStroke(afAlong[i] + 3.5, 8.0, afAlong[i], 12.0, 1.25);
+		}
+	}
+	cDraw.Kill();
+
+	return FinishCel(pImage, pcFormat);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // IntelliJ IDEA's previous and next difference arrows: a stem down the
 // middle of a 16 x 16 cel with a head at the top (bUp) or the bottom,
 // anti-aliased strokes.

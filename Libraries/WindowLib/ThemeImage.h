@@ -41,6 +41,8 @@ enum EThemeImage
 	TI_Delete,				//Delete what's selected.
 	TI_Refresh,				//Read again what's shown.
 	TI_ShowHidden,			//Show hidden files and folders.
+	TI_MoreRight,			//A double chevron pointing right: a toolbar's commands that don't fit.
+	TI_MoreDown,			//A double chevron pointing down: a vertical toolbar's commands that don't fit.
 
 	TI_NumImages,
 };

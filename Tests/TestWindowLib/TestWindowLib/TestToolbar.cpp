@@ -394,6 +394,140 @@ void TestToolbarCommandStates(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A vertical toolbar too short for its buttons keeps them at their size:
+// those that fit from the top, then the more button, whose menu has the
+// commands of the rest, a separator where a group's line was between them.
+// Long enough again, every button is back and the more button gone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestToolbarOverflow(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pWindow;
+		Ptr<CWindowTheme>		pTheme;
+		Ptr<CFillContainer>		pFill;
+		Ptr<CToolbar>			pToolbar;
+		Ptr<CCommandSet>		pCommands;
+		Ptr<CButton>			pA;
+		Ptr<CButton>			pB;
+		Ptr<CButton>			pC;
+		Ptr<CButton>			pMore;
+		Ptr<CMenuContainer>		pMenu;
+		CTestToolbarCommands	cCommands;
+		CPointer				pNull;
+		CChars					szLog;
+		CInt32Rect				cB;
+		CInt32Rect				cMore;
+		int32					iLength;
+		int32					iThickness;
+
+		szLog.Init();
+		cCommands.mpszLog = &szLog;
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 400, (char*)NULL);
+		pWindow = OMalloc<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pWindow);
+		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
+		iThickness = pTheme->GetMetric(TM_ToolbarThickness);
+
+		pCommands = OMalloc<CCommandSet>();
+		pCommands->Add("A", "Alpha", "", pTheme->GetImage(TI_NextArrow), &cCommands, &CTestToolbarCommands::Run);
+		pCommands->Add("B", "Beta", "", pTheme->GetImage(TI_PreviousArrow), &cCommands, &CTestToolbarCommands::Run);
+		pCommands->Add("C", "Gamma", "", pTheme->GetImage(TI_Refresh), &cCommands, &CTestToolbarCommands::Run);
+		pCommands->Add("D", "Delta", "F5", pTheme->GetImage(TI_Home), &cCommands, &CTestToolbarCommands::Build);
+		pCommands->Add("E", "Epsilon", "", pTheme->GetImage(TI_Delete), &cCommands, &CTestToolbarCommands::Run);
+
+		pToolbar = OMalloc<CToolbar>(pWindow, pTheme, true);
+		pA = pToolbar->AddCommand(pCommands->Find("A"));
+		pB = pToolbar->AddCommand(pCommands->Find("B"));
+		pToolbar->AddSeparator();
+		pC = pToolbar->AddCommand(pCommands->Find("C"));
+		pToolbar->AddSeparator();
+		pToolbar->AddCommand(pCommands->Find("D"));
+		pToolbar->AddCommand(pCommands->Find("E"));
+		pMore = pToolbar->GetMoreButton();
+		pMenu = pToolbar->GetMoreMenu();
+		AssertTrue(pMore->GetIcon() == pTheme->GetImage(TI_MoreDown));
+		AssertTrue(pToolbar->GetOverflow() == pMore);
+		AssertSize(8, pToolbar->NumItems());
+
+		pFill = OMalloc<CFillContainer>(pWindow);
+		pToolbar->SetAlignment(CSH_Left, CSV_Stretch);
+		pFill->AddComponent(pToolbar);
+		pWindow->SetContainer(pFill);
+		pWindow->Layout();
+
+		//Tall enough: every button, no more button.
+		AssertFalse(pToolbar->IsOverflowing());
+		AssertSize(8, pToolbar->NumShown());
+		AssertTrue(pMore->GetParent().IsNull());
+		pB->GetActualBounds(&cB);
+
+		//Just long enough for the inset, A and B, the more button and the end gap: the rest are off the bar.  The
+		//buttons keep their size and the more button follows B.
+		iLength = cB.GetBottom() + pMore->GetDesiredSize().y + pTheme->GetMetric(TM_ToolbarInset);
+		pToolbar->Layout(SInt32Vec2(0, 0), SInt32Vec2(iThickness, iLength));
+		AssertTrue(pToolbar->IsOverflowing());
+		AssertSize(3, pToolbar->NumShown());
+		AssertTrue(pMore->GetParent() == pToolbar);
+		AssertTrue(pC->GetParent().IsNull());
+		AssertInt(cB.GetHeight(), pB->GetActualSize().y);
+		pMore->GetActualBounds(&cMore);
+		AssertInt(cB.GetBottom(), cMore.GetTop());
+		AssertTrue(cMore.GetBottom() <= iLength);
+
+		//A pixel shorter, B goes too.
+		pToolbar->Layout(SInt32Vec2(0, 0), SInt32Vec2(iThickness, iLength - 1));
+		AssertSize(2, pToolbar->NumShown());
+		pToolbar->Layout(SInt32Vec2(0, 0), SInt32Vec2(iThickness, iLength));
+		AssertSize(3, pToolbar->NumShown());
+
+		//The more menu: C, a separator for the line between C and D, D with its keys, E; choosing one runs it.
+		pToolbar->OpenMoreMenu();
+		AssertTrue(pMenu->IsOpen());
+		AssertSize(3, pMenu->NumItems());
+		AssertInt(4, pMenu->NumRows());
+		AssertString("Gamma", pMenu->GetItem(0)->GetText());
+		AssertString("Delta", pMenu->GetItem(1)->GetText());
+		AssertString("Epsilon", pMenu->GetItem(2)->GetText());
+		AssertInt(0, pMenu->GetItemRow(pMenu->GetItem(0)));
+		AssertInt(2, pMenu->GetItemRow(pMenu->GetItem(1)));
+		AssertTrue(pMenu->GetItem(1)->GetCommand() == pCommands->Find("D"));
+		pMenu->Click(pMenu->GetItem(1));
+		AssertString("Build;", szLog.Text());
+		AssertFalse(pMenu->IsOpen());
+
+		//Long enough again: every button, no more button; it needs only the more button and the end gap.
+		pToolbar->Layout(SInt32Vec2(0, 0), SInt32Vec2(iThickness, 400));
+		AssertFalse(pToolbar->IsOverflowing());
+		AssertTrue(pMore->GetParent().IsNull());
+		AssertTrue(pC->GetParent() == pToolbar);
+		pToolbar->SetRequiredSize();
+		AssertInt(pMore->GetDesiredSize().y + pTheme->GetMetric(TM_ToolbarInset), pToolbar->GetRequiredSize().y);
+
+		pMenu = NULL;
+		pMore = NULL;
+		pC = NULL;
+		pB = NULL;
+		pA = NULL;
+		pToolbar = NULL;
+		pFill = NULL;
+		pCommands = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pWindow);
+		pWindow = NULL;
+		szLog.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestToolbar(void)
@@ -405,6 +539,7 @@ void TestToolbar(void)
 	TestToolbarVertical();
 	TestToolbarCommandToolTips();
 	TestToolbarCommandStates();
+	TestToolbarOverflow();
 
 	ObjectsFlush();
 	ObjectsKill();

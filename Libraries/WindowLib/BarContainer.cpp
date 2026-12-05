@@ -40,6 +40,10 @@ void CBarContainer::Init(Ptr<CWindow> pWindow, bool bVertical, int32 iThickness,
 	mbStretched = false;
 	miNextCell = 0;
 	miEndGap = iEndGap;
+	maItems.Init();
+	mpStretch = NULL;
+	mpOverflow = NULL;
+	muiShown = 0;
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	SetDesiredSize(bVertical ? iThickness : -1, bVertical ? -1 : iThickness);
 	mpEnd = OMalloc<CFillContainer>(pWindow);
@@ -62,6 +66,10 @@ void CBarContainer::Class(void)
 	U_Int32(miEndGap);
 	U_Bool(mbVertical);
 	U_Bool(mbStretched);
+	M_Embedded(maItems);
+	M_Pointer(mpStretch);
+	M_Pointer(mpOverflow);
+	U_Size(muiShown);
 }
 
 
@@ -93,6 +101,15 @@ bool CBarContainer::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CBarContainer::Append(Ptr<CComponent> pComponent)
 {
+	if (muiShown < maItems.NumElements())
+	{
+		//Off the bar, after those that didn't fit, until it is laid out again.
+		maItems.Add(pComponent);
+		LayoutChanged();
+		return;
+	}
+	maItems.Add(pComponent);
+	muiShown++;
 	AddAt(pComponent, miNextCell, 0);
 	miNextCell++;
 	PlaceEnd();
@@ -141,6 +158,15 @@ bool CBarContainer::AppendStretch(Ptr<CComponent> pComponent)
 		return false;
 	}
 	mbStretched = true;
+	mpStretch = pComponent;
+	if (muiShown < maItems.NumElements())
+	{
+		maItems.Add(pComponent);
+		LayoutChanged();
+		return true;
+	}
+	maItems.Add(pComponent);
+	muiShown++;
 	AddAt(pComponent, miNextCell, 1);
 	miNextCell++;
 	PlaceEnd();
@@ -200,6 +226,169 @@ void CBarContainer::AddAt(Ptr<CComponent> pComponent, int32 iCell, int iLengthWe
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// pOverflow goes after the items that fit when they don't all fit; NULL
+// puts every item back on the bar.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBarContainer::SetOverflow(Ptr<CComponent> pOverflow)
+{
+	mpOverflow = pOverflow;
+	PlaceItems(maItems.NumElements());
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first uiShown items in their cells, then the overflow component if
+// not all of them are shown, then the end: the stretch's space left over
+// is the end's when the stretch is off the bar.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBarContainer::PlaceItems(size uiShown)
+{
+	size	i;
+	int32	iCell;
+	bool	bStretchShown;
+
+	RemoveAllComponents();
+	bStretchShown = false;
+	for (i = 0; i < uiShown; i++)
+	{
+		if (maItems.Get(i) == mpStretch)
+		{
+			bStretchShown = true;
+		}
+		AddAt(maItems.Get(i), (int32)i, (maItems.Get(i) == mpStretch) ? 1 : 0);
+	}
+	iCell = (int32)uiShown;
+	if ((uiShown < maItems.NumElements()) && mpOverflow.IsNotNull())
+	{
+		AddAt(mpOverflow, iCell, 0);
+		iCell++;
+	}
+	AddAt(mpEnd, iCell, bStretchShown ? 0 : 1);
+	muiShown = uiShown;
+	miNextCell = (int32)uiShown;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pComponent's length along the bar, nothing for one that has none.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CBarContainer::GetLength(Ptr<CComponent> pComponent)
+{
+	SInt32Vec2	sSize;
+	int32		iLength;
+
+	sSize = GetMeasuredSize(pComponent);
+	iLength = mbVertical ? sSize.y : sSize.x;
+	return (iLength < 0) ? 0 : iLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many items, from the first, go on a bar iLength long: every one if
+// they and the end gap fit, else those that fit with the overflow
+// component and the end gap.  The stretch needs nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+size CBarContainer::CountFitting(int32 iLength)
+{
+	size	i;
+	int32	iUsed;
+	int32	iAvailable;
+	size	uiShown;
+
+	iUsed = miEndGap;
+	for (i = 0; i < maItems.NumElements(); i++)
+	{
+		if (maItems.Get(i) != mpStretch)
+		{
+			iUsed += GetLength(maItems.Get(i));
+		}
+	}
+	if (iUsed <= iLength)
+	{
+		return maItems.NumElements();
+	}
+
+	iAvailable = iLength - miEndGap - GetLength(mpOverflow);
+	iUsed = 0;
+	uiShown = 0;
+	for (i = 0; i < maItems.NumElements(); i++)
+	{
+		if (maItems.Get(i) != mpStretch)
+		{
+			iUsed += GetLength(maItems.Get(i));
+		}
+		if (iUsed > iAvailable)
+		{
+			break;
+		}
+		uiShown++;
+	}
+	return uiShown;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With an overflow component a bar needs only it and the end gap along
+// itself, so what it is in can make it shorter than its items.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBarContainer::SetRequiredSize(void)
+{
+	CGridContainer::SetRequiredSize();
+	if (mpOverflow.IsNotNull())
+	{
+		if (mbVertical)
+		{
+			msRequiredSize.y = GetLength(mpOverflow) + miEndGap;
+		}
+		else
+		{
+			msRequiredSize.x = GetLength(mpOverflow) + miEndGap;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With an overflow component, only the items that fit go on the bar.  Laid
+// out with no length (a pane not shown yet) the items stay as they are.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBarContainer::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
+{
+	int32	iLength;
+	size	uiShown;
+
+	iLength = mbVertical ? sAreaSize.y : sAreaSize.x;
+	if (mpOverflow.IsNotNull() && (iLength > 0))
+	{
+		uiShown = CountFitting(iLength);
+		if (uiShown != muiShown)
+		{
+			PlaceItems(uiShown);
+		}
+	}
+	CGridContainer::Layout(sPosition, sAreaSize);
+}
+
+
+Ptr<CComponent> CBarContainer::GetOverflow(void) const { return mpOverflow; }
+size CBarContainer::NumItems(void) { return maItems.NumElements(); }
+Ptr<CComponent> CBarContainer::GetItem(size uiIndex) { return maItems.Get(uiIndex); }
+size CBarContainer::NumShown(void) const { return muiShown; }
+bool CBarContainer::IsOverflowing(void) { return muiShown < maItems.NumElements(); }
 bool CBarContainer::IsVertical(void) const { return mbVertical; }
 bool CBarContainer::IsStretched(void) const { return mbStretched; }
 
