@@ -153,7 +153,7 @@ both.  A host build checks the W65C816's size model with `g++ -m32 -DBASELIB_SIZ
 | `__builtin_trap` | Stops the processor (`stp`). |
 | `__builtin_alloca` | Memory from the stack, freed when the function returns. |
 | `__builtin_memcpy` | A constant count of up to 64 bytes is copied in place. |
-| `__builtin_huge_val`, `__builtin_inf`, `__builtin_nan` | Floating point constants. |
+| `__builtin_huge_val`, `__builtin_inf`, `__builtin_nan`, `__builtin_nans` | Floating point constants (and their `f` forms, float): infinity, a quiet NaN and a signalling one. |
 | `__builtin_bcd_add`, `__builtin_bcd_subtract` | Packed BCD arithmetic in the W65C816's decimal mode. |
 | `__restrict` | On a global pointer or a pointer parameter: what it points at isn't reached any other way.  Lets loads leave loops. |
 | `__attribute__((used))` | Keeps a global the program never names, so its constructor runs. |

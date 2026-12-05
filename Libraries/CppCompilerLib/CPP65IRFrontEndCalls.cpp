@@ -220,6 +220,7 @@ bool CCPP65IRFrontEnd::Builtin(CCPPSyntaxCallExpression* pcCall, CArraySyntax* p
 	const SCPPBuiltin*	psBuiltin;
 	char*			szLabel;
 	double			dValue;
+	int64			lliBits;
 	SCPP65Type*		psType;
 	SCPP65IRValue	sArgument;
 	SIRType			sType;
@@ -242,7 +243,9 @@ bool CCPP65IRFrontEnd::Builtin(CCPPSyntaxCallExpression* pcCall, CArraySyntax* p
 
 	if (mpcUnit->GetFolder()->FloatBuiltin(pcCall, &dValue, &psType))
 	{
-		psValue->sValue = (psType->iBytes == 4) ? mpcFunction->AddFloat((float)dValue) : mpcFunction->AddDouble(dValue);
+		//Its bits as the folder makes them: a signalling NaN stays signalling as a float.
+		lliBits = mpcUnit->GetFolder()->FloatBits(psType, dValue);
+		psValue->sValue = (psType->iBytes == 4) ? mpcFunction->AddConstant(IRType(IRTK_F32), (uint32)lliBits) : mpcFunction->AddConstant(IRTypeOf(psType), (uint64)lliBits);
 		psValue->psType = psType;
 		return true;
 	}

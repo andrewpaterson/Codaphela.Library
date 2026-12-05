@@ -158,3 +158,37 @@ int main()
 	r += (not false and (b or false) and (5 bitand 4) == 4 and (1 bitor 2) == 3 and (6 xor 3) == 5 and (compl 0) == -1 and (3 not_eq 4)) * 10000;
 	return r;
 }
+### SupportFloatBuiltins | 63 | 18.3.2.4 [numeric.limits.members] p40 (infinity), p41 (quiet_NaN), p42 (signaling_NaN): GCC's builtins numeric_limits is made of give infinity, a quiet NaN and a signalling one (quiet bit clear, the next set), double and float, by their bits, in a global, a local and a constexpr function's result
+#include <string.h>
+unsigned long FloatBits(float f)
+{
+	unsigned long	ul = 0;
+
+	memcpy(&ul, &f, 4);
+	return ul;
+}
+unsigned long long DoubleBits(double d)
+{
+	unsigned long long	ull = 0;
+
+	memcpy(&ull, &d, 8);
+	return ull;
+}
+constexpr float SignallingFloat() { return __builtin_nansf(""); }
+constexpr double SignallingDouble() { return __builtin_nans(""); }
+float	gfSignalling = __builtin_nansf("");
+double	gdSignalling = __builtin_nans("");
+int main()
+{
+	float	fSignalling = SignallingFloat();
+	double	dSignalling = SignallingDouble();
+	int		r = 0;
+
+	r += (DoubleBits(__builtin_nans("")) == 0x7FF4000000000000ULL && DoubleBits(gdSignalling) == 0x7FF4000000000000ULL);
+	r += (FloatBits(__builtin_nansf("")) == 0x7FA00000UL && FloatBits(gfSignalling) == 0x7FA00000UL) * 2;
+	r += (FloatBits(fSignalling) == 0x7FA00000UL && DoubleBits(dSignalling) == 0x7FF4000000000000ULL) * 4;
+	r += (DoubleBits(__builtin_nan("")) == 0x7FF8000000000000ULL && FloatBits(__builtin_nanf("")) == 0x7FC00000UL) * 8;
+	r += (DoubleBits(__builtin_inf()) == 0x7FF0000000000000ULL && FloatBits(__builtin_inff()) == 0x7F800000UL && DoubleBits(__builtin_huge_val()) == 0x7FF0000000000000ULL) * 16;
+	r += (gfSignalling != gfSignalling && gdSignalling != gdSignalling) * 32;
+	return r;
+}

@@ -55,13 +55,47 @@ static const SCPPBuiltin gasCPP65Builtins[] =
 //////////////////////////////////////////////////////////////////////////
 //
 // GCC's floating point constant builtins (math.h's HUGE_VAL, INFINITY and NAN):
-// __builtin_huge_val, __builtin_inf and __builtin_nan("") are double, and their f
-// forms float.  NaNs are quiet and positive; a payload string is ignored.
+// __builtin_huge_val, __builtin_inf, __builtin_nan("") and __builtin_nans("")
+// are double, and their f forms float.  NaNs are positive, quiet but for
+// nans's (numeric_limits' signaling_NaN); a payload string is ignored.
 //
 //////////////////////////////////////////////////////////////////////////
 static bool IsBuiltinNamed(const char* szName, int iLength, const char* szBuiltin)
 {
 	return ((size)iLength == strlen(szBuiltin)) && (memcmp(szName, szBuiltin, iLength) == 0);
+}
+
+
+enum EFloatBuiltinKind
+{
+	FBK_None,
+	FBK_Infinity,
+	FBK_QuietNaN,
+	FBK_SignallingNaN,
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of the floating point constant builtins a name without "__builtin_"
+// and without its float form's f is.
+//
+//////////////////////////////////////////////////////////////////////////
+static EFloatBuiltinKind FloatBuiltinKind(const char* szName, int iLength)
+{
+	if (IsBuiltinNamed(szName, iLength, "huge_val") || IsBuiltinNamed(szName, iLength, "inf"))
+	{
+		return FBK_Infinity;
+	}
+	if (IsBuiltinNamed(szName, iLength, "nan"))
+	{
+		return FBK_QuietNaN;
+	}
+	if (IsBuiltinNamed(szName, iLength, "nans"))
+	{
+		return FBK_SignallingNaN;
+	}
+	return FBK_None;
 }
 
 
@@ -214,40 +248,46 @@ bool CCPPBuiltins::IsInlineMemcpy(int64 lliName, CArraySyntax* papcArguments)
 // The value of a call of GCC's floating point constant builtins (math.h's
 // HUGE_VAL, INFINITY and NAN) named lliName, with uiArguments: __builtin_
 // huge_val and __builtin_inf are infinity, __builtin_nan("") a quiet
-// positive NaN (its payload string ignored), double, and *pbFloat for
-// their f forms, float.  False for any other call.
+// positive NaN and __builtin_nans("") a signalling one (the payload string
+// ignored), double, and *pbFloat for their f forms, float.  The signalling
+// NaN is made from its bits, the quiet bit clear and the next set, as GCC's
+// (CCPPConstantFolder::FloatBits keeps it signalling as a float).  False for
+// any other call.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBuiltins::FloatBuiltinValue(int64 lliName, size uiArguments, double* pdValue, bool* pbFloat)
 {
-	char*	szName;
-	int		iLength;
-	bool	bNaN;
+	char*				szName;
+	int					iLength;
+	EFloatBuiltinKind	eKind;
+	uint64				ulliBits;
 
 	if (!IsBuiltin(lliName))
 	{
 		return false;
 	}
 	szName = BuiltinName(lliName, &iLength);
-	*pbFloat = (iLength > 0) && (szName[iLength - 1] == 'f');
-	iLength -= *pbFloat ? 1 : 0;
-	if (IsBuiltinNamed(szName, iLength, "huge_val") || IsBuiltinNamed(szName, iLength, "inf"))
+	//The double form first: __builtin_inf ends in an f of its own.
+	*pbFloat = false;
+	eKind = FloatBuiltinKind(szName, iLength);
+	if ((eKind == FBK_None) && (iLength > 0) && (szName[iLength - 1] == 'f'))
 	{
-		bNaN = false;
+		*pbFloat = true;
+		eKind = FloatBuiltinKind(szName, iLength - 1);
 	}
-	else if (IsBuiltinNamed(szName, iLength, "nan"))
+	if ((eKind == FBK_None) || (uiArguments != ((eKind == FBK_Infinity) ? 0 : 1)))
 	{
-		bNaN = true;
+		return false;
+	}
+	if (eKind == FBK_SignallingNaN)
+	{
+		ulliBits = 0x7FF4000000000000ULL;
+		memcpy(pdValue, &ulliBits, sizeof(double));
 	}
 	else
 	{
-		return false;
+		*pdValue = (eKind == FBK_QuietNaN) ? (double)NAN : (double)INFINITY;
 	}
-	if (uiArguments != (bNaN ? 1 : 0))
-	{
-		return false;
-	}
-	*pdValue = bNaN ? (double)NAN : (double)INFINITY;
 	return true;
 }
 

@@ -1209,6 +1209,8 @@ bool CCPPConstantFolder::FloatBuiltin(CCPPSyntax* pcExpression, double* pdValue,
 //////////////////////////////////////////////////////////////////////////
 //
 // The bits of a floating point value of psType (as a 32 bit value for a float).
+// A NaN narrowed to a float keeps its sign, its quiet bit and the top of its
+// payload, as the host's conversion would quieten a signalling one.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CCPPConstantFolder::FloatBits(SCPP65Type* psType, double dValue)
@@ -1219,6 +1221,13 @@ int64 CCPPConstantFolder::FloatBits(SCPP65Type* psType, double dValue)
 
 	if (psType->iBytes == 4)
 	{
+		if (dValue != dValue)
+		{
+			memcpy(&ulliBits, &dValue, sizeof(uint64));
+			uiBits = (uint32)((ulliBits & 0x000FFFFFFFFFFFFFULL) >> 29);
+			uiBits = (uint32)((ulliBits >> 32) & 0x80000000) | 0x7F800000 | (uiBits ? uiBits : 1);
+			return (int64)(int32)uiBits;
+		}
 		fValue = (float)dValue;
 		memcpy(&uiBits, &fValue, sizeof(uint32));
 		return (int64)(int32)uiBits;
@@ -1242,13 +1251,15 @@ double SCPPConstant::AsDouble(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // Makes the constant a floating point one of psType (float, double or
-// long double), dValue rounded as the type keeps it.
+// long double), dValue rounded as the type keeps it.  A NaN is kept as it
+// is: the host's float would quieten a signalling one, and FloatBits makes
+// the float's bits of it.
 //
 //////////////////////////////////////////////////////////////////////////
 void SCPPConstant::SetFloat(SCPP65Type* psType, double d)
 {
 	psFloat = psType;
-	dValue = (psType->iBytes == 4) ? (double)(float)d : d;
+	dValue = ((psType->iBytes == 4) && (d == d)) ? (double)(float)d : d;
 	lliValue = 0;
 }
 
