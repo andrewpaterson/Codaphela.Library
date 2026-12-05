@@ -792,8 +792,11 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         static.  Checked: conformance Clauses 5 and 9 (g++), the whole TestCppCompilerLib, TestLibc65 on both
         processors, FreestandingHostCheck.py, TestBaseLib65 and TestStandardLib65 on both processors.  Still open:
         object[i] through a conversion function to a pointer; a class template instance's static member whose
-        initialiser in its class is ill formed is refused only by the linker (its label is missing); the kernal check
-        that output written before quick_exit is seen (asked of the user).
+        initialiser in its class is ill formed is refused only by the linker (its label is missing).  The kernal check
+        of quick_exit is built (TestHCP65Lib's TestHCP65KernalPrint, print.exe's argument 4): under the kernal its exit
+        code, the at_quick_exit functions last registered first, the line the last of them left not ended written
+        as the program ends (UserStart.asm's UserExit), and not the atexit function or a global's destructor; it fails
+        with UserExit's flush taken out.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
