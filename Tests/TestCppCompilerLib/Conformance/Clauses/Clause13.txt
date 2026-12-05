@@ -842,3 +842,26 @@ template<class T> int k(A<T>* p) { return 2; }
 template<class T> int m(const A<T>* p) { return 1; }
 template<class T> int m(A<T>* p) { return 2; }
 int main() { A<int> n = { 7 }; return k(&n) + m(&n) * 4; }
+### OverBuiltDereferenceConversion | 227 | 13.6 [over.built] p6, 13.3.1.2 [over.match.oper] p3, p7: *object of a class with no operator* is the built-in * of the pointer its conversion function gives, an lvalue (an object pointer's) or a function (a function pointer's); a class's own operator* is chosen first
+typedef int (*PF)();
+struct P { int* p; operator int*() const { return p; } };
+struct F { PF f; operator PF() const { return f; } };
+struct D { int* p; operator int*() const { return p; } int operator*() const { return 7; } };
+int Two() { return 2; }
+int main()
+{
+	int a[2] = { 1, 2 };
+	P q = { a };
+	F g = { Two };
+	D d = { a };
+	*q += 1;
+	int& r = *q;
+	r += 1;
+	return *q + *(q + 1) * 16 + (*g)() * 32 + (*d == 7) * 128;
+}
+### OverBuiltDereferenceNoPointerRefused | REFUSED | 13.6 [over.built] p6, 13.3.1.2 [over.match.oper] p3: *object of a class that converts to no pointer has no operator to call
+struct N { int i; operator int() const { return i; } };
+int main() { N n = { 1 }; return *n; }
+### OverBuiltDereferenceAmbiguousRefused | REFUSED | 13.6 [over.built] p6, 13.3.3 [over.match.best] p2: *object of a class with conversions to two pointer types is ambiguous
+struct T { int* p; operator int*() const { return p; } operator char*() const { return 0; } };
+int main() { int i = 1; T t = { &i }; return *t; }

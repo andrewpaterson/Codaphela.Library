@@ -376,6 +376,10 @@ bool CCPP65TypeChecker::IsOperatorCall(CCPPSyntax* pcExpression)
 	switch (pcExpression->GetKind())
 	{
 	case CPPS_UnaryExpression:
+		if (((CCPPSyntaxUnaryExpression*)pcExpression)->meOperator == CT_Multiply)
+		{
+			return IsObjectDereference((CCPPSyntaxUnaryExpression*)pcExpression);
+		}
 		return IsObject(((CCPPSyntaxUnaryExpression*)pcExpression)->mpcOperand);
 	case CPPS_BinaryExpression:
 		return IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcLeft) || IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcRight);
@@ -1222,9 +1226,9 @@ SCPP65Type* CCPP65TypeChecker::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnar
 		}
 		return ConditionValue(pcUnary);
 	case CT_Multiply:
-		if (IsObject(pcUnary->mpcOperand))
+		if (IsObjectDereference(pcUnary))
 		{
-			//*object: the object's operator.
+			//*object: the object's operator (with none, and no conversion to a pointer, says there is none).
 			return OperatorExpression(CT_Multiply, pcUnary->mpcOperand, NULL, pcUnary);
 		}
 		return Load(Place(pcUnary), pcUnary);
@@ -2904,12 +2908,13 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 		{
 			break;
 		}
-		if (IsObject(pcUnary->mpcOperand))
+		if (IsObjectDereference(pcUnary))
 		{
 			//*object: what its operator's reference refers to, or the object it returns.
 			return ResultPlace(Result(pcExpression), pcExpression);
 		}
-		psType = Value(pcUnary->mpcOperand);
+		//*pointer, or *object with no operator* of its own: the pointer its conversion function gives.  [over.built] 6
+		psType = IsObject(pcUnary->mpcOperand) ? BuiltinOperand(pcUnary->mpcOperand, CPPXT_Pointer) : Value(pcUnary->mpcOperand);
 		if (!psType)
 		{
 			return NULL;
@@ -5465,6 +5470,34 @@ bool CCPP65TypeChecker::IsObject(CCPPSyntax* pcExpression)
 	mpcUnit->GetStatistics()->Count(CPPCC_IsObject);
 	psType = ValueTypeOf(pcExpression);
 	return psType && psType->IsClass();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether *object is a call of an operator* (the object's, or one that is no
+// class's), and not the built-in * of the pointer the object's conversion
+// function gives.  With neither it is the call, which says there is none.
+// [over.match.oper] 3, [over.built] 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::IsObjectDereference(CCPPSyntaxUnaryExpression* pcUnary)
+{
+	CCPPBoundCall	cBound;
+	SCPP65Type*		psPointer;
+
+	if (!IsObject(pcUnary->mpcOperand))
+	{
+		return false;
+	}
+	if (mpcBinder->BindOperator(CT_Multiply, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
+	{
+		return true;
+	}
+	mpcDiagnostics->BeginSilent();
+	psPointer = mpcBinder->ContextualType(pcUnary->mpcOperand, CPPXT_Pointer);
+	mpcDiagnostics->EndSilent();
+	return psPointer == NULL;
 }
 
 

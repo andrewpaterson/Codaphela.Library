@@ -54,7 +54,7 @@ bool CCPP65IRFrontEnd::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnary, SCPP6
 		}
 		return ConditionValue(pcUnary, psValue);
 	case CT_Multiply:
-		if (mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand))
+		if (mpcUnit->GetTypeChecker()->IsObjectDereference(pcUnary))
 		{
 			//*object: the object's operator, and what a reference it returns refers to.
 			if (!OperatorExpression(CT_Multiply, pcUnary->mpcOperand, NULL, psValue))

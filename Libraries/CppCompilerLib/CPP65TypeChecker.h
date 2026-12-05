@@ -185,6 +185,7 @@ public:
 	bool					IsMadeObject(CCPPSyntax* pcExpression, CCPPClass* pcClass);
 	bool					ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool					IsObject(CCPPSyntax* pcExpression);
+	bool					IsObjectDereference(CCPPSyntaxUnaryExpression* pcUnary);
 	CCPPClass*				ObjectClass(CCPPSyntax* pcExpression);
 	SCPP65Type*				PlaceOf(CCPPSyntax* pcExpression);
 	CCPPSyntax*				CommaResult(CCPPSyntax* pcExpression);

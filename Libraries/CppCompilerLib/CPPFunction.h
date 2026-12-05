@@ -84,6 +84,7 @@ enum ECPPContextualTypes
 	CPPXT_Float = 2,
 	CPPXT_ObjectPointer = 4,	//delete's operand.
 	CPPXT_FunctionPointer = 8,
+	CPPXT_Pointer = CPPXT_ObjectPointer | CPPXT_FunctionPointer,									//*object
 	CPPXT_Arithmetic = CPPXT_Integer | CPPXT_Float,												//-object
 	CPPXT_ArithmeticOrPointer = CPPXT_Arithmetic | CPPXT_ObjectPointer | CPPXT_FunctionPointer,	//+object
 };

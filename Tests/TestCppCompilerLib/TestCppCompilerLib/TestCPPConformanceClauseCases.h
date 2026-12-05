@@ -16609,6 +16609,38 @@ static const SConformanceCase gasConformanceClause13[] =
 		"template<class T> int m(A<T>* p) { return 2; }\n"
 		"int main() { A<int> n = { 7 }; return k(&n) + m(&n) * 4; }\n"
 	},
+	//13.6 [over.built] p6, 13.3.1.2 [over.match.oper] p3, p7: *object of a class with no operator* is the built-in * of the pointer its conversion function gives, an lvalue (an object pointer's) or a function (a function pointer's); a class's own operator* is chosen first
+	{
+		"OverBuiltDereferenceConversion", 227,
+		"typedef int (*PF)();\n"
+		"struct P { int* p; operator int*() const { return p; } };\n"
+		"struct F { PF f; operator PF() const { return f; } };\n"
+		"struct D { int* p; operator int*() const { return p; } int operator*() const { return 7; } };\n"
+		"int Two() { return 2; }\n"
+		"int main()\n"
+		"{\n"
+		"	int a[2] = { 1, 2 };\n"
+		"	P q = { a };\n"
+		"	F g = { Two };\n"
+		"	D d = { a };\n"
+		"	*q += 1;\n"
+		"	int& r = *q;\n"
+		"	r += 1;\n"
+		"	return *q + *(q + 1) * 16 + (*g)() * 32 + (*d == 7) * 128;\n"
+		"}\n"
+	},
+	//13.6 [over.built] p6, 13.3.1.2 [over.match.oper] p3: *object of a class that converts to no pointer has no operator to call
+	{
+		"OverBuiltDereferenceNoPointerRefused", CONFORMANCE_REFUSED,
+		"struct N { int i; operator int() const { return i; } };\n"
+		"int main() { N n = { 1 }; return *n; }\n"
+	},
+	//13.6 [over.built] p6, 13.3.3 [over.match.best] p2: *object of a class with conversions to two pointer types is ambiguous
+	{
+		"OverBuiltDereferenceAmbiguousRefused", CONFORMANCE_REFUSED,
+		"struct T { int* p; operator int*() const { return p; } operator char*() const { return 0; } };\n"
+		"int main() { int i = 1; T t = { &i }; return *t; }\n"
+	},
 };
 
 

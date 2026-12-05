@@ -1305,7 +1305,7 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 			psPlace->psType = sAddress.psType;
 			return true;
 		}
-		if (mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand))
+		if (mpcUnit->GetTypeChecker()->IsObjectDereference(pcUnary))
 		{
 			//*object: what its operator's reference refers to, or the object it returns.
 			if (!OperatorExpression(CT_Multiply, pcUnary->mpcOperand, NULL, &sAddress))
@@ -1316,11 +1316,11 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 			psPlace->psType = sAddress.psType->WithoutReference();
 			return sAddress.psType->IsReference() || sAddress.psType->IsClass() || Unsupported(__FILE__, __LINE__);
 		}
-		if (!Value(pcUnary->mpcOperand, &sPointer))
+		if (!(mpcUnit->GetTypeChecker()->IsObject(pcUnary->mpcOperand) ? ContextualValue(pcUnary->mpcOperand, CPPXT_Pointer, &sPointer) : Value(pcUnary->mpcOperand, &sPointer)))
 		{
 			return false;
 		}
-		//*pointer; a function's is the function, which is its pointer again as a value, so (**f)() is f().
+		//*pointer (or what an object's conversion function gives); a function's is the function, which is its pointer again as a value, so (**f)() is f().
 		if (!sPointer.psType->IsPointer() || sPointer.psType->psBase->IsVoid() || !(IsPlaceType(sPointer.psType->psBase) || sPointer.psType->psBase->IsFunction()))
 		{
 			return Unsupported(__FILE__, __LINE__);
