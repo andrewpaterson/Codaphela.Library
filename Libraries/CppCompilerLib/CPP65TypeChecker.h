@@ -214,6 +214,9 @@ public:
 	bool					IsArrayNew(CCPPSyntaxNewExpression* pcNew);
 	void					NewArguments(CCPPSyntaxNewExpression* pcNew, CArraySyntax* papcArguments);
 	bool					TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64* plliValue);
+	bool					OffsetofMember(CCPPSyntaxTypeTraitExpression* pcTrait, int64* plliOffset);
+	bool					OffsetofDesignator(SCPP65Type* psClass, CCPPSyntax* pcDesignator, SCPP65Type** ppsType, int64* plliOffset);
+	bool					OffsetofField(SCPP65Type* psClass, CCPPSyntaxName* pcName, SCPP65Type** ppsType, int64* plliOffset);
 	bool					TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes);
 	bool					IsTriviallyCopyableType(SCPP65Type* psType);
 	bool					IsStandardLayoutType(SCPP65Type* psType);

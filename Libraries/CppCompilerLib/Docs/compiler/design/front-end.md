@@ -491,7 +491,8 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
 - Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from the
   others, `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a jump
   (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
-- The IDE's colours and navigation for `using Base<M>::x;`, names in `offsetof` and `goto` labels haven't been looked
-  at (the compiler gets them right; the plan's E).
+- `goto` labels are no symbols, so the IDE can't go from a `goto` to its label (the compiler gets them right; the plan's
+  E, HCP65-IDE's NextIDEWork.txt item 14).  `__builtin_offsetof`'s member is looked up as a field
+  ([`CCPP65TypeChecker::OffsetofMember`]) since 2026-12-05.
 - Some comments are older than the code: [`CCPPAccess`]'s says the protected rule ([class.protected]) isn't checked,
   but [`CCPPAccess::CheckProtectedObject`] checks it; [`CCPPErrors`]'s names a "65C64 generator" stage that is gone.

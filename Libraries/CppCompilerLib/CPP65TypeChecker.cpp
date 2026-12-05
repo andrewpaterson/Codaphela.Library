@@ -3296,6 +3296,7 @@ SCPP65Type* CCPP65TypeChecker::SizeofExpression(CCPPSyntax* pcSizeof)
 {
 	CCPPSyntax*	pcOperand;
 	int64		lliBytes;
+	size		uiErrors;
 
 	pcOperand = (pcSizeof->GetKind() == CPPS_SizeofExpression) ? ((CCPPSyntaxSizeofExpression*)pcSizeof)->mpcOperand : NULL;
 	if (pcOperand && mpcBinder->BitFieldOf(pcOperand))
@@ -3308,9 +3309,13 @@ SCPP65Type* CCPP65TypeChecker::SizeofExpression(CCPPSyntax* pcSizeof)
 		//Only checking: the value isn't needed, only the type (__builtin_va_arg(ap, T) is a T).
 		return CheckedSizeofType(pcSizeof);
 	}
+	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
 	if (!mpcUnit->GetFolder()->Constant(pcSizeof, &lliBytes))
 	{
-		SizeofError(pcSizeof);
+		if (mpcDiagnostics->GetErrors()->NumErrors() == uiErrors)
+		{
+			SizeofError(pcSizeof);
+		}
 		return NULL;
 	}
 	return (pcSizeof->GetKind() == CPPS_SizeofExpression) ? mpcTypes->Size() : &mpcTypes->msBool;
@@ -3385,6 +3390,7 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 	CChars							szTrait;
 	SCPP65Type*						psType;
 	bool							bComplete;
+	int64							lliOffset;
 
 	if (pcSizeof->GetKind() == CPPS_SizeofExpression)
 	{
@@ -3448,7 +3454,7 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 	}
 	else if (szTrait.Equals("__builtin_offsetof"))
 	{
-		psType = mpcTypes->Size();
+		psType = OffsetofMember(pcTrait, &lliOffset) ? mpcTypes->Size() : NULL;
 	}
 	szTrait.Kill();
 	return psType;
@@ -5910,6 +5916,11 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	szTrait.Init();
 	mpcTokeniser->GetSource(mpcTokeniser->Get(pcTrait->miName))->Append(&szTrait);
 	eTrait = CPP65FindTypeTrait(&szTrait);
+	if (szTrait.Equals("__builtin_offsetof"))
+	{
+		szTrait.Kill();
+		return OffsetofMember(pcTrait, plliValue) && ((*plliValue >= 0) || mpcDiagnostics->Error(pcTrait, "offsetof's member must be at a place known when compiling: its indexes constants"));
+	}
 	szTrait.Kill();
 	if (eTrait == CPP65TT_None)
 	{
@@ -5938,6 +5949,159 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	}
 	apsTypes.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// __builtin_offsetof(T, m), which <stddef.h>'s offsetof is for g++ and
+// MinGW: m is looked up as a member of T, and a path to a member further in,
+// a.b or a[2] (as g++ takes it), each name in the class of the field before
+// it; each name is a use of its member.  *plliOffset is the bytes from a T
+// to the member, -1 if an index isn't a constant.  False, with the error at
+// the name, if a name is no field of its class.  [support.types] 4
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::OffsetofMember(CCPPSyntaxTypeTraitExpression* pcTrait, int64* plliOffset)
+{
+	SCPP65Type*	psType;
+	SCPP65Type*	psMember;
+
+	*plliOffset = 0;
+	if ((pcTrait->macpArguments.NumElements() != 2) || (pcTrait->macpArguments.GetPtr(0)->GetKind() != CPPS_TypeId))
+	{
+		return mpcDiagnostics->Error(pcTrait, "offsetof needs a type and a member of it");
+	}
+	psType = mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcTrait->macpArguments.GetPtr(0));
+	if (!psType)
+	{
+		//The type has said why.
+		return false;
+	}
+	if (!psType->IsClass())
+	{
+		return mpcDiagnostics->Error(pcTrait->macpArguments.GetPtr(0), "offsetof needs a class, struct or union");
+	}
+	return OffsetofDesignator(psType, pcTrait->macpArguments.GetPtr(1), &psMember, plliOffset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The member offsetof's pcDesignator names in psClass: its type in
+// *ppsType, and its offset added to *plliOffset (left -1 once an index
+// isn't a constant).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::OffsetofDesignator(SCPP65Type* psClass, CCPPSyntax* pcDesignator, SCPP65Type** ppsType, int64* plliOffset)
+{
+	CCPPSyntaxMemberExpression*		pcMember;
+	CCPPSyntaxSubscriptExpression*	pcSubscript;
+	SCPP65Type*						psObject;
+	SCPP65Type*						psIndex;
+	int64							lliIndex;
+
+	switch (pcDesignator->GetKind())
+	{
+	case CPPS_IdExpression:
+		return OffsetofField(psClass, ((CCPPSyntaxIdExpression*)pcDesignator)->mpcName, ppsType, plliOffset);
+	case CPPS_MemberExpression:
+		pcMember = (CCPPSyntaxMemberExpression*)pcDesignator;
+		if (pcMember->mbArrow)
+		{
+			break;
+		}
+		if (!OffsetofDesignator(psClass, pcMember->mpcObject, &psObject, plliOffset))
+		{
+			return false;
+		}
+		if (!psObject->IsClass())
+		{
+			return mpcDiagnostics->Error(pcMember, ". in offsetof's member needs a member that is an object");
+		}
+		return OffsetofField(psObject, pcMember->mpcName, ppsType, plliOffset);
+	case CPPS_SubscriptExpression:
+		pcSubscript = (CCPPSyntaxSubscriptExpression*)pcDesignator;
+		if (!OffsetofDesignator(psClass, pcSubscript->mpcArray, &psObject, plliOffset))
+		{
+			return false;
+		}
+		if (!psObject->IsArray())
+		{
+			return mpcDiagnostics->Error(pcSubscript, "[] in offsetof's member needs a member that is an array");
+		}
+		psIndex = TypeOf(pcSubscript->mpcIndex);
+		if (!psIndex)
+		{
+			//The index has said why.
+			return false;
+		}
+		if (!psIndex->WithoutReference()->IsInteger())
+		{
+			return mpcDiagnostics->Error(pcSubscript->mpcIndex, "An index in offsetof's member must be an integer");
+		}
+		if ((*plliOffset >= 0) && mpcUnit->GetFolder()->Constant(pcSubscript->mpcIndex, &lliIndex))
+		{
+			*plliOffset += lliIndex * psObject->psBase->iBytes;
+		}
+		else
+		{
+			*plliOffset = -1;
+		}
+		*ppsType = psObject->psBase;
+		return true;
+	default:
+		break;
+	}
+	return mpcDiagnostics->Error(pcDesignator, "offsetof's member must be a name, followed by .name or [index] for one further in");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The field pcName names in psClass, the class complete: a use of it, its
+// type in *ppsType and its offset added to *plliOffset (unless that is -1).
+// A static data member, a function, a bit-field or a member of a virtual
+// base is no place in each object offsetof can give.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::OffsetofField(SCPP65Type* psClass, CCPPSyntaxName* pcName, SCPP65Type** ppsType, int64* plliOffset)
+{
+	CCPPBoundName	cBound;
+	size			uiErrors;
+
+	if (!mpcUnit->GetClasses()->CompleteClass(psClass->pcClass, pcName))
+	{
+		return mpcDiagnostics->Error(pcName, "offsetof needs a class that is defined");
+	}
+	uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
+	if (!mpcBinder->BindMember(psClass->pcClass, pcName, pcName, &cBound))
+	{
+		if (mpcDiagnostics->GetErrors()->NumErrors() == uiErrors)
+		{
+			mpcDiagnostics->Error(pcName, "The class has no member of that name");
+		}
+		return false;
+	}
+	mpcUnit->GetCheck()->Resolved(pcName, cBound.mpcSymbol);
+	if (cBound.meWhat != CPPBN_Field)
+	{
+		return mpcDiagnostics->Error(pcName, "offsetof's member must be a data member that isn't static");
+	}
+	if (cBound.mpsField->IsBitField())
+	{
+		return mpcDiagnostics->Error(pcName, "offsetof's member can't be a bit-field");
+	}
+	if (cBound.mpcVirtualBase)
+	{
+		return mpcDiagnostics->Error(pcName, "offsetof's member can't be in a virtual base");
+	}
+	*ppsType = cBound.mpsField->psType;
+	if (*plliOffset >= 0)
+	{
+		*plliOffset += cBound.miOffset;
+	}
+	return true;
 }
 
 

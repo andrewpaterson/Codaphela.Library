@@ -2785,6 +2785,28 @@ static const SConformanceCase gasConformanceStage10[] =
 		"int main() { int ai[4]; int* p = &ai[3]; int* q = &ai[0];\n"
 		" return Same<decltype(sizeof(int)), size_t>::V + Same<decltype(p - q), ptrdiff_t>::V * 2 + Same<decltype(offsetof(S, b)), size_t>::V * 4 + (p - q == 3) * 8; }\n"
 	},
+	//18.2/4: offsetof(T, m) as g++ and MinGW write it, __builtin_offsetof, its member a path as g++ takes it (p.a[2]): each
+	//name looked up in the class of the field before it, a constant.
+	{
+		"OffsetofBuiltinMember", 15,
+		"struct P { char c; int a[3]; };\n"
+		"struct S { int i; P p; char t; };\n"
+		"static_assert(__builtin_offsetof(S, p.a[1]) > __builtin_offsetof(S, p), \"\");\n"
+		"int main() { return (__builtin_offsetof(S, i) == 0) + (__builtin_offsetof(S, p) == sizeof(int)) * 2 +\n"
+		" (__builtin_offsetof(S, p.a[2]) == __builtin_offsetof(S, p) + __builtin_offsetof(P, a) + 2 * sizeof(int)) * 4 +\n"
+		" (__builtin_offsetof(S, t) == __builtin_offsetof(S, p) + sizeof(P)) * 8; }\n"
+	},
+	//A name that is no member of the class, or a static data member (no place in each object), is refused.
+	{
+		"OffsetofBuiltinNoMember", CONFORMANCE_REFUSED,
+		"struct S { int i; };\n"
+		"int main() { return (int)__builtin_offsetof(S, j); }\n"
+	},
+	{
+		"OffsetofBuiltinStatic", CONFORMANCE_REFUSED,
+		"struct S { int i; static int s; };\n"
+		"int main() { return (int)__builtin_offsetof(S, s); }\n"
+	},
 	//A new expression's size is a std::size_t ([expr.new] 10): a program's own operator new and new[] are given it.
 	{
 		"NewSizeIsSizeT", 7,

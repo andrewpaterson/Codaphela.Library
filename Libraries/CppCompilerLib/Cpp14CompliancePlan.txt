@@ -681,6 +681,11 @@ E. Small things noted long ago and not looked at again (2026-10-21 to 2026-11-08
    - Name lookup in the parser: "using Base<M>::x;" naming a member of a template base class; field names inside
      offsetof(...); goto labels.  The compiler gets all three right (probed 2026-12-04).  Probed in the IDE
      2026-12-05: the first works; offsetof's member and labels are planned as HCP65-IDE's NextIDEWork.txt item 14.
+     Done 2026-12-05: __builtin_offsetof's member (CCPP65TypeChecker::OffsetofMember) is looked up in the class, a
+     path (a.b, a[2]) as g++ takes it, each name a use of its field that the index records, and the offset worked out
+     as a constant (it wasn't: the 65 targets could compile only Libc65's ((T*)0)->m).  A name that is no data member
+     of its class is refused at the name.  OffsetofBuiltinMember, OffsetofBuiltinNoMember, OffsetofBuiltinStatic;
+     TestCppIndexOffsetof.
 
 
 How the cases are kept

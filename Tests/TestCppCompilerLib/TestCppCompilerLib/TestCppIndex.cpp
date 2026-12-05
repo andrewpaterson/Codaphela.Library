@@ -2183,13 +2183,30 @@ void UseD(void)\n\
 // Find Usages want (a variable's definition is a declaration too).
 //
 //////////////////////////////////////////////////////////////////////////
-void TestCppIndexVariableTemplateSpecialisation(void)
+static void PrintCppIndexPlaces(CCPPIndex* pcIndex, const char* szKey, CChars* pszDest)
 {
-	CCPPIndex			cIndex;
 	CCPPIndexSymbol*	pcSymbol;
 	SCPPIndexLocation*	psLocation;
-	CChars				szPlaces;
 	size				i;
+
+	pcSymbol = pcIndex->FindSymbol(szKey);
+	AssertNotNull(pcSymbol);
+	for (i = 0; pcSymbol && (i < pcSymbol->NumLocations()); i++)
+	{
+		psLocation = pcSymbol->GetLocation(i);
+		pszDest->Append(psLocation->iLine);
+		pszDest->Append(':');
+		pszDest->Append(psLocation->iColumn);
+		pszDest->Append((psLocation->uiRole == CPPIR_Definition) ? " definition" : ((psLocation->uiRole == CPPIR_Declaration) ? " declaration" : " reference"));
+		pszDest->Append("\n");
+	}
+}
+
+
+void TestCppIndexVariableTemplateSpecialisation(void)
+{
+	CCPPIndex	cIndex;
+	CChars		szPlaces;
 
 	cIndex.Init();
 	IndexText(&cIndex, "A.cpp", "\
@@ -2197,20 +2214,42 @@ template<class M> M gmPi = M(3.14159265);\n\
 template<> int gmPi<int> = 3;\n\
 int Pi(void) { return gmPi<int>; }\n", true);
 
-	pcSymbol = cIndex.FindSymbol("gmPi");
-	AssertNotNull(pcSymbol);
 	szPlaces.Init();
-	for (i = 0; i < pcSymbol->NumLocations(); i++)
-	{
-		psLocation = pcSymbol->GetLocation(i);
-		szPlaces.Append(psLocation->iLine);
-		szPlaces.Append(':');
-		szPlaces.Append(psLocation->iColumn);
-		szPlaces.Append((psLocation->uiRole == CPPIR_Definition) ? " definition" : ((psLocation->uiRole == CPPIR_Declaration) ? " declaration" : " reference"));
-		szPlaces.Append("\n");
-	}
+	PrintCppIndexPlaces(&cIndex, "gmPi", &szPlaces);
 	AssertString("0:20 declaration\n1:15 declaration\n2:22 reference\n", szPlaces.Text());
 	szPlaces.Kill();
+
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// offsetof's member (__builtin_offsetof, as MinGW's and g++'s <stddef.h>
+// write it) is a use of the field, each name of a path (p.a[1]) a use of
+// its own class's field, and a read.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexOffsetof(void)
+{
+	CCPPIndex	cIndex;
+	CChars		szPlaces;
+
+	cIndex.Init();
+	IndexText(&cIndex, "O.cpp", "\
+struct SInner { char c; int ai[3]; };\n\
+struct SOuter { int iTop; SInner sIn; };\n\
+int Offsets(void) { return (int)__builtin_offsetof(SOuter, iTop) + (int)__builtin_offsetof(SOuter, sIn.ai[1]); }\n", true);
+
+	szPlaces.Init();
+	PrintCppIndexPlaces(&cIndex, "SOuter::iTop", &szPlaces);
+	szPlaces.Append("-\n");
+	PrintCppIndexPlaces(&cIndex, "SOuter::sIn", &szPlaces);
+	szPlaces.Append("-\n");
+	PrintCppIndexPlaces(&cIndex, "SInner::ai", &szPlaces);
+	AssertString("1:20 declaration\n2:59 reference\n-\n1:33 declaration\n2:99 reference\n-\n0:28 declaration\n2:103 reference\n", szPlaces.Text());
+	szPlaces.Kill();
+	AssertInt(CPPUT_Read, GetCppIndexUsage(cIndex.FindSymbol("SOuter::iTop"), 2, 0));
 
 	cIndex.Kill();
 }
@@ -2248,6 +2287,7 @@ void TestCppIndex(void)
 	TestCppIndexRemoveFile();
 	TestCppIndexRemoveFileHierarchy();
 	TestCppIndexVariableTemplateSpecialisation();
+	TestCppIndexOffsetof();
 
 	TestStatistics();
 }
