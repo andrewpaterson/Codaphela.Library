@@ -58,6 +58,8 @@ public:
 	bool		mbHomeW;				//The 65C64's W is a fourth register for values between calls, multiplies and divides (IR65R_W).
 	bool		mbHomeB;				//The 65C64's B is a fifth register, for values whose code doesn't work in B while they are live (IR65R_B).
 	bool		mbMathTables;			//The W65C816's code may read Garth Wilson's product table (MathMult) in place: it is in memory when the code runs.
+	bool		mbTailCalls;			//A call that is the last thing a function does is a jump to the callee once the function's frame is gone
+									//(CIRTailCalls); off to compare.  Never in code for a debugger (mbDebuggable).
 	size		muiConstantSteps;		//Full-expressions evaluated to work out one constant expression before it is given up on (CCPPConstants).
 	size		muiConstantDepth;		//How deep constexpr calls may go inside one another for a constant.
 	bool		mbExceptions;			//throw, try and catch are compiled (ExceptionsPlan.txt); without it they are errors and nothing pays for them.

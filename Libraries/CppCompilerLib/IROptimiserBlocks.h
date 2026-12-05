@@ -39,6 +39,7 @@ public:
 	bool			RemoveTrivialPhis(void);
 	bool			RemoveDeadCode(void);
 	bool			SinkComparisons(void);
+	bool			EliminateTailRecursion(void);
 	bool			RemoveUnreachable(void);
 	bool			OnlyUsedInBlock(CIRBlock* pcBlock, bool bSuccessorPhis = false);
 	bool			OnlyUsedIn(CArrayIRBlocks* papcBlocks, bool bSuccessorPhis, CArrayIRReferences* pasAllowed = NULL);

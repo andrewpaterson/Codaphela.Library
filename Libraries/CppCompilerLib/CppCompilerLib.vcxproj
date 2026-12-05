@@ -175,6 +175,7 @@
     <ClCompile Include="IRParser.cpp" />
     <ClCompile Include="IRPrinter.cpp" />
     <ClCompile Include="IRTypes.cpp" />
+    <ClCompile Include="IRTailCalls.cpp" />
     <ClCompile Include="IRThrows.cpp" />
     <ClCompile Include="IRVerifier.cpp" />
     <ClCompile Include="CPPBuild.cpp" />
@@ -485,6 +486,7 @@
     <ClInclude Include="IRParser.h" />
     <ClInclude Include="IRPrinter.h" />
     <ClInclude Include="IRTypes.h" />
+    <ClInclude Include="IRTailCalls.h" />
     <ClInclude Include="IRThrows.h" />
     <ClInclude Include="IRVerifier.h" />
     <ClInclude Include="CPPBuild.h" />
@@ -752,6 +754,7 @@
     <None Include="SemanticLayerPlan.txt" />
     <None Include="Size16Plan.txt" />
     <None Include="SmellCheckFindings.txt" />
+    <None Include="TailCallPlan.txt" />
     <None Include="W65C816.txt" />
     <None Include="W65C816AlignmentPlan.txt" />
   </ItemGroup>

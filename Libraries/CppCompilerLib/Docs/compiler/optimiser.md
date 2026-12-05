@@ -49,6 +49,9 @@ choices depend on whether the build prefers speed or size:
 | Preferring speed | Every pass. | Every pass but DivisibilityTests, ReduceDivisions, MergeAddressPhis, NarrowCounters and BiasSignedIndices: the 65C64 has a divide instruction, 32 bit registers and indexed addresses, so these don't pay. |
 | Preferring size | Not RotateLoops or UnswitchLoops: they copy code. | As preferring speed, and also not ConstantDivisions, NarrowMultiplies, RotateLoops or UnswitchLoops. |
 
+Neither target runs EliminateTailRecursion in code for a debugger, nor with tail calls turned off
+([`CCPPCompileOptions::mbTailCalls`], on by default): a debugger would lose the calls' frames.
+
 The target also tells the passes what they need to know: whether a load can add a pointer and an
 index for nothing (the 65C64's indexed addresses), which divides leave their remainder too, and,
 on the W65C816, how many cycles each runtime divide costs, so a division by a constant becomes a
@@ -61,13 +64,14 @@ multiply only where that is cheaper.
 | 1 | SimplifyCFG | [Blocks](#blocks-and-dead-code) |
 | 2 to 4 | UnifySlotTypes, SplitSlots, PromoteSlots | [Slots and promotion](#slots-and-promotion) |
 | 5 | RemoveTrivialPhis | [Blocks](#blocks-and-dead-code) |
-| 6 | FoldConstants | [Folding](#folding-and-shared-work) |
-| 7, 8 | FoldNullTests, NarrowTruncations | [Ranges](#what-a-known-range-allows) |
-| 9 to 14 | BoundDivisions, SignedPowerDivisions, ReduceDivisions, DivisibilityTests, ConstantDivisions, ShareDivisions | [Divisions](#divisions) |
-| 15, 16 | RemoveCommonSubexpressions, RemoveRedundantLoads | [Folding](#folding-and-shared-work), [Memory](#memory) |
-| 17 | MergeAddressPhis | [Addresses](#addresses) |
-| 18 to 31 | RotateLoops, LessLoopTests, ReplaceLoopCounters, NarrowCounters, ReduceMultiplies, ReplaceExitValues, DeleteDeadLoops, ReduceStrength, SplitLoopAddresses, HoistInvariants, SinkLoads, HoistCommon, UnswitchLoops, ReplaceLoopIdioms | [Loops](#loops), [Counters](#loop-counters), [Idioms](#loop-idioms) |
-| 32, 33 | RemoveDeadCode, SinkComparisons | [Blocks](#blocks-and-dead-code) |
+| 6 | EliminateTailRecursion | [Blocks](#blocks-and-dead-code) |
+| 7 | FoldConstants | [Folding](#folding-and-shared-work) |
+| 8, 9 | FoldNullTests, NarrowTruncations | [Ranges](#what-a-known-range-allows) |
+| 10 to 15 | BoundDivisions, SignedPowerDivisions, ReduceDivisions, DivisibilityTests, ConstantDivisions, ShareDivisions | [Divisions](#divisions) |
+| 16, 17 | RemoveCommonSubexpressions, RemoveRedundantLoads | [Folding](#folding-and-shared-work), [Memory](#memory) |
+| 18 | MergeAddressPhis | [Addresses](#addresses) |
+| 19 to 32 | RotateLoops, LessLoopTests, ReplaceLoopCounters, NarrowCounters, ReduceMultiplies, ReplaceExitValues, DeleteDeadLoops, ReduceStrength, SplitLoopAddresses, HoistInvariants, SinkLoads, HoistCommon, UnswitchLoops, ReplaceLoopIdioms | [Loops](#loops), [Counters](#loop-counters), [Idioms](#loop-idioms) |
+| 33, 34 | RemoveDeadCode, SinkComparisons | [Blocks](#blocks-and-dead-code) |
 
 After the rounds: NarrowMultiplies (then FoldConstants and RemoveDeadCode), and BiasSignedIndices
 (then RemoveCommonSubexpressions, HoistInvariants and RemoveDeadCode).
@@ -85,6 +89,36 @@ After the rounds: NarrowMultiplies (then FoldConstants and RemoveDeadCode), and 
 
 **RemoveTrivialPhis**: a phi whose arguments are all one value is that value, and a phi the same as
 an earlier phi of its block is that phi.
+
+**EliminateTailRecursion**: a function that calls itself as the last thing it does goes back to
+its start instead, with the call's arguments as its parameters.  Each parameter becomes a phi at the
+start, of the parameter on the way in and of each such call's argument:
+
+```text
+function i32 @Sum(i32 %n, i32 %a)          function i32 @Sum(i32 %n, i32 %a)
+{                                          {
+entry:                                     0:
+    %z = eq i32 %n, 0                          jmp entry
+    brif %z, yes, no                       entry:
+yes:                                           %n1 = phi i32 [0, %n], [no, %m]
+    ret i32 %a                                 %a1 = phi i32 [0, %a], [no, %b]
+no:                                            %z = eq i32 %n1, 0
+    %m = sub i32 %n, 1                         brif %z, yes, no
+    %b = add i32 %a, %n                    yes:
+    %r = call i32 @Sum(i32 %m, i32 %b)         ret i32 %a1
+    ret i32 %r                             no:
+}                                              %m = sub i32 %n1, 1
+                                               %b = add i32 %a1, %n1
+                                               jmp entry
+                                           }
+```
+
+The last thing a function does is a call whose result it returns as it is (or, for a function that
+returns nothing, any call before its `ret`), perhaps through a block that only returns it; with
+exceptions the call may also be tested, its exception going straight on.  Not when an address in
+the function's frame may be seen outside it (passed, stored, returned): the call that is gone may
+have been reading it.  A call of another function in that place becomes a jump in the
+[back ends](design/ir.md#tail-calls).
 
 **RemoveDeadCode**: an instruction without effects whose result nothing uses goes.
 

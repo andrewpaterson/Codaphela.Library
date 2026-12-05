@@ -431,7 +431,8 @@ void CCPPTarget::PrepareForThreads(void)
 // aren't rotated (the test copied before the loop) or unswitched (the loop
 // copied for each way of a branch): the user's choice, 2026-11-30, measured
 // 0.4% to 1% smaller for at most 1.8% more cycles (ConsolidationPlan.txt
-// step 11a).
+// step 11a).  Without tail calls (mbTailCalls), or for a debugger, tail
+// recursion stays recursion.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPTarget::BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOptions)
@@ -441,6 +442,10 @@ void CCPPTarget::BuildPipeline(CIRPipeline* pcPipeline, CCPPCompileOptions* pcOp
 	{
 		pcPipeline->Remove(IRP_RotateLoops);
 		pcPipeline->Remove(IRP_UnswitchLoops);
+	}
+	if (!pcOptions->mbTailCalls || pcOptions->mbDebuggable)
+	{
+		pcPipeline->Remove(IRP_EliminateTailRecursion);
 	}
 }
 

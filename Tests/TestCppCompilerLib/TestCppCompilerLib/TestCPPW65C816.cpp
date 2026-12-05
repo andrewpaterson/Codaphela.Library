@@ -6014,6 +6014,36 @@ void TestCPP816ProfileRegisterEntries(void)
 // defines (stubbed with stp) are left in gszTestCPP816Missing.
 //
 //////////////////////////////////////////////////////////////////////////
+//
+// Whether the listing has a label (a line of its own) that starts with
+// szPrefix and ends with szSuffix and its colon.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestCPP816Label(const char* szListing, const char* szPrefix, const char* szSuffix)
+{
+	CChars		szLabel;
+	const char*	szAt;
+	const char*	szEnd;
+	size		uiSuffix;
+
+	szLabel.Init("\n");
+	szLabel.Append(szPrefix);
+	uiSuffix = strlen(szSuffix);
+	for (szAt = strstr(szListing, szLabel.Text()); szAt; szAt = strstr(szAt + 1, szLabel.Text()))
+	{
+		szEnd = strchr(szAt + 1, '\n');
+		if (szEnd && ((size)(szEnd - szAt) > uiSuffix + 1) && (szEnd[-1] == ':') && (strncmp(szEnd - 1 - uiSuffix, szSuffix, uiSuffix) == 0))
+		{
+			szLabel.Kill();
+			return true;
+		}
+	}
+	szLabel.Kill();
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
 char	gszTestCPP816Missing[1024];
 
 
@@ -6182,7 +6212,8 @@ void TestCPP816RegisterArguments(void)
 	//The definitions' register labels (the plain labels are the stubs the function pointers call).
 	AssertTrue(szListing.Contains("\n_CAdd.axy:\n"));
 	AssertTrue(szListing.Contains("\n_CAdd:\n"));
-	AssertTrue(TestCPP816Calls(szListing.Text(), "_Recurse__", ".axy"));
+	//Recurse calls itself last, so it is a loop (TailCallPlan.txt step 2) and may be inlined: its register label.
+	AssertTrue(TestCPP816Label(szListing.Text(), "_Recurse__", ".axy"));
 	AssertTrue(szListing.Contains(".axy:\n"));
 	AssertTrue(szListing.Contains(".axssy:\n"));
 	AssertTrue(szListing.Contains(".axssssy:\n"));

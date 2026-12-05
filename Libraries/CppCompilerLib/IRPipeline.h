@@ -26,7 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //The optimiser's passes, a row each: its name (IRP_Name in the enum, and the function of that name in its group),
 //the group that has it (CIROptimiser's member, and the group's class), and what it does.  Everything that lists
 //the passes is made from these rows: the enum, the names, the optimiser's CIRPass for each.  The enum's order is the
-//rows' (ReduceDivisions, the last added, is last); the order the passes run in is a pipeline's
+//rows' (EliminateTailRecursion, the last added, is last); the order the passes run in is a pipeline's
 //(CIRPipeline::SetStandard), which a target takes passes out of (CCPPTarget::BuildPipeline).
 #define IR_PASSES(X) \
 	X(SimplifyCFG, mcBlockPasses, CIRBlockPasses, \
@@ -98,7 +98,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 	X(BiasSignedIndices, mcAddressPasses, CIRAddressPasses, \
 		"p + sext(x), x an i16, is (p - 32768) + zext(x ^ 32768), which the target adds in a register as it loads.") \
 	X(ReduceDivisions, mcCounterPasses, CIRCounterPasses, \
-		"A loop's counter divided by a constant each time round has its quotient and its remainder stepped beside it.")
+		"A loop's counter divided by a constant each time round has its quotient and its remainder stepped beside it.") \
+	X(EliminateTailRecursion, mcBlockPasses, CIRBlockPasses, \
+		"A function that calls itself as the last thing it does goes back to its start with the call's arguments as its parameters.")
 
 
 enum EIRPass

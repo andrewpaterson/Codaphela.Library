@@ -561,6 +561,9 @@
     <ClCompile Include="IRTypes.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
+    <ClCompile Include="IRTailCalls.cpp">
+      <Filter>Source\IR</Filter>
+    </ClCompile>
     <ClCompile Include="IRThrows.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
@@ -1484,6 +1487,9 @@
     <ClInclude Include="IRTypes.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
+    <ClInclude Include="IRTailCalls.h">
+      <Filter>Source\IR</Filter>
+    </ClInclude>
     <ClInclude Include="IRThrows.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
@@ -2127,6 +2133,9 @@
       <Filter>Plans</Filter>
     </None>
     <None Include="SmellCheckFindings.txt">
+      <Filter>Plans</Filter>
+    </None>
+    <None Include="TailCallPlan.txt">
       <Filter>Plans</Filter>
     </None>
     <None Include="W65C816.txt">

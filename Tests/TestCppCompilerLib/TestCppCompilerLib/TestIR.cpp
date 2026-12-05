@@ -3,6 +3,7 @@
 #include "CppCompilerLib/IRVerifier.h"
 #include "CppCompilerLib/IRInterpreter.h"
 #include "CppCompilerLib/IRThrows.h"
+#include "CppCompilerLib/IRTailCalls.h"
 #include "CppCompilerLib/IROptimiserInternal.h"
 #include "CppCompilerLib/IROptimiser.h"
 #include "CppCompilerLib/IRLoops.h"
@@ -1308,7 +1309,8 @@ void TestIRPassTable(void)
 	AssertString("SimplifyCFG", CIRPipeline::GetPassName(IRP_SimplifyCFG));
 	AssertString("ConstantDivisions", CIRPipeline::GetPassName(IRP_ConstantDivisions));
 	AssertString("ReduceDivisions", CIRPipeline::GetPassName(IRP_ReduceDivisions));
-	AssertInt(IRP_NumPasses - 1, IRP_ReduceDivisions);
+	AssertString("EliminateTailRecursion", CIRPipeline::GetPassName(IRP_EliminateTailRecursion));
+	AssertInt(IRP_NumPasses - 1, IRP_EliminateTailRecursion);
 	for (iPass = 0; iPass < IRP_NumPasses; iPass++)
 	{
 		AssertTrue(CIRPipeline::GetPassName((EIRPass)iPass)[0] != '\0');
@@ -7447,6 +7449,112 @@ void TestIRInlineThrows(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////
+//
+// The index of the first call in pcBlock (its arguments' arg instructions
+// are before it).
+//
+//////////////////////////////////////////////////////////////////////////
+static size TestIRFirstCall(CIRBlock* pcBlock)
+{
+	size	ui;
+
+	for (ui = 0; ui < pcBlock->masInstructions.NumElements(); ui++)
+	{
+		if (pcBlock->masInstructions.Get(ui)->uiOpcode == IRO_Call)
+		{
+			return ui;
+		}
+	}
+	return MAX_SIZE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// EliminateTailRecursion (TailCallPlan.txt step 2): a function that calls
+// itself as the last thing it does goes back to its start, its parameters
+// phis of the arguments; a tested call whose exception goes straight on
+// too.  Not when an address in its frame may be seen outside it, nor a
+// call that isn't the last thing, nor a variadic function.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIROptimiserTailRecursion(void)
+{
+	CIRModule		cModule;
+	CCPPErrors		cErrors;
+	CIRParser		cParser;
+	CIRFunction*	pcFunction;
+
+	//The analysis: a call returned, through a block that only returns, and tested.
+	cModule.Init();
+	cErrors.Init();
+	cParser.Init(&cModule, &cErrors);
+	AssertTrue(cParser.Parse(
+		"function i32 @F(i32 %n)\n{\nentry:\n\t%r = call i32 @F(i32 %n)\n\tret i32 %r\n}\n\n"
+		"function i32 @G(i32 %n)\n{\nentry:\n\t%r = call i32 @F(i32 %n)\n\tjmp out\nout:\n\t%p = phi i32 [entry, %r]\n\tret i32 %p\n}\n\n"
+		"function i32 @H(i32 %n)\n{\nentry:\n\t%r = call i32 @F(i32 %n)\n\t%t = thrown i1\n\tbrif %t, land, out\nland:\n\tthrow\nout:\n\tret i32 %r\n}\n\n"
+		"function i32 @J(i32 %n)\n{\nentry:\n\t%r = call i32 @F(i32 %n)\n\t%s = add i32 %r, 1\n\tret i32 %s\n}\n\n"
+		"function i16 @K(i32 %n)\n{\nentry:\n\t%r = call i32 @F(i32 %n)\n\tret i16 0\n}\n\n"
+		"function void @L(i32 %n)\n{\nentry:\n\t%r = call i32 @F(i32 %n)\n\tret\n}\n\n"
+		"function i32 @M(i32 %n)\n{\nentry:\n\t%s = slot ptr 4, 4\n\tstore i32 %n, %s\n\t%r = call i32 @F(i32 %n)\n\t%v = load i32 %s\n\tret i32 %r\n}\n\n"
+		"function i32 @N(i32 %n)\n{\nentry:\n\t%s = slot ptr 4, 4\n\tstore i32 %n, %s\n\t%r = call i32 @P(ptr %s)\n\tret i32 %r\n}\n\n"
+		"function i32 @P(ptr %p)\n{\nentry:\n\t%s = slot ptr 4, 4\n\t%q = ptradd ptr %s, 2\n\tstore ptr %q, %p\n\tret i32 0\n}\n"));
+	cParser.Kill();
+	AssertString("", cErrors.Text());
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("F"));
+	AssertTrue(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
+	AssertTrue(CIRTailCalls::IsSelfTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0))));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("G"));
+	AssertTrue(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
+	AssertFalse(CIRTailCalls::IsSelfTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0))));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("H"));
+	AssertTrue(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), true));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("J"));
+	AssertFalse(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("K"));
+	AssertFalse(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("L"));
+	AssertTrue(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("M"));
+	AssertFalse(CIRTailCalls::FrameEscapes(pcFunction));
+	AssertFalse(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("N"));
+	AssertTrue(CIRTailCalls::FrameEscapes(pcFunction));
+	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("P"));
+	AssertTrue(CIRTailCalls::FrameEscapes(pcFunction));
+	cErrors.Kill();
+	cModule.Kill();
+
+	//Sum to n, as a loop (RotateLoops then copies its test to the start).
+	AssertIROptimised(
+		"function i32 @Sum(i32 %n, i32 %a)\n{\n0:\n\t%0 = eq i32 %n, 0\n\tbrif %0, yes, no\nyes:\n\t%1 = phi i32 [0, %a], [no, %b]\n\tret i32 %1\n"
+		"no:\n\t%2 = phi i32 [0, %n], [no, %m]\n\t%3 = phi i32 [0, %a], [no, %b]\n\t%m = sub i32 %2, 1\n\t%b = add i32 %3, %2\n\t%4 = eq i32 %m, 0\n\tbrif %4, yes, no\n}\n",
+		"function i32 @Sum(i32 %n, i32 %a)\n{\nentry:\n\t%z = eq i32 %n, 0\n\tbrif %z, yes, no\nyes:\n\tret i32 %a\n"
+		"no:\n\t%m = sub i32 %n, 1\n\t%b = add i32 %a, %n\n\t%r = call i32 @Sum(i32 %m, i32 %b)\n\tret i32 %r\n}\n");
+
+	//A function returning nothing, calling itself from two places.
+	AssertIROptimised(
+		"global @g, align 4 { i32 0 }\n\n"
+		"function void @Walk(i32 %n)\n{\n0:\n\tjmp entry\nentry:\n\t%0 = phi i32 [0, %n], [even, %h], [odd, %m]\n\t%z = eq i32 %0, 0\n\tbrif %z, done, more\ndone:\n\tret\n"
+		"more:\n\t%o = and i32 %0, 1\n\t%e = eq i32 %o, 0\n\tbrif %e, even, odd\neven:\n\t%h = lshr i32 %0, 1\n\tjmp entry\n"
+		"odd:\n\tstore i32 %0, @g\n\t%m = sub i32 %0, 1\n\tjmp entry\n}\n",
+		"global @g, align 4 { i32 0 }\n\n"
+		"function void @Walk(i32 %n)\n{\nentry:\n\t%z = eq i32 %n, 0\n\tbrif %z, done, more\ndone:\n\tret\n"
+		"more:\n\t%o = and i32 %n, 1\n\t%e = eq i32 %o, 0\n\tbrif %e, even, odd\n"
+		"even:\n\t%h = udiv i32 %n, 2\n\tcall void @Walk(i32 %h)\n\tret\n"
+		"odd:\n\tstore i32 %n, @g\n\t%m = sub i32 %n, 1\n\tcall void @Walk(i32 %m)\n\tret\n}\n");
+
+	//Not when its frame's address is passed on: the callee may still be reading it.
+	AssertIROptimised(
+		"space default 4\n\n"
+		"function i32 @Escapes(i32 %n, ptr %p)\n{\nentry:\n\t%s = slot ptr 4, 4\n\tstore i32 %n, %s\n\t%z = eq i32 %n, 0\n\tbrif %z, yes, no\nyes:\n\t%v = load i32 %p\n\tret i32 %v\n"
+		"no:\n\t%m = sub i32 %n, 1\n\t%r = call i32 @Escapes(i32 %m, ptr %s)\n\tret i32 %r\n}\n",
+		"function i32 @Escapes(i32 %n, ptr %p)\n{\nentry:\n\t%s = slot ptr 4, 4\n\tstore i32 %n, %s\n\t%z = eq i32 %n, 0\n\tbrif %z, yes, no\nyes:\n\t%v = load i32 %p\n\tret i32 %v\n"
+		"no:\n\t%m = sub i32 %n, 1\n\t%r = call i32 @Escapes(i32 %m, ptr %s)\n\tret i32 %r\n}\n");
+}
+
+
 void TestIR(void)
 {
 	BeginTests();
@@ -7493,6 +7601,7 @@ void TestIR(void)
 	TestIROptimiserSignExtendedCounters();
 	TestIROptimiserSharedDivisions();
 	TestIROptimiserSinkLoads();
+	TestIROptimiserTailRecursion();
 	TestIROptimiserSplitSlotNames();
 	TestIROptimiserSplitSlots();
 	TestIROptimiserNoWritesCalls();

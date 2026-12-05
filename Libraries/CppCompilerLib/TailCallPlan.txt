@@ -1,0 +1,60 @@
+Tail calls (2026-12-05)
+=======================
+
+A call that is the last thing its function does needn't come back to it: the function's frame can go first and the
+call be a jump, the callee returning to the function's caller.  The plan the user was given on 2026-12-05 had steps
+0 to 7; they chose to build steps 0 to 4 ("Do steps 0 to 4").  Step 5 (pushed arguments) waits on step 0's numbers.
+Design: Docs/compiler/design/ir.md (Tail calls), 65c64.md (the passes over the code), w65c816.md (Calls, Tail
+calls), Docs/compiler/optimiser.md (EliminateTailRecursion).
+
+What was there before: the W65C816's forwarders (CIRW65C816Calls::Forwarder: a function that only passes its own
+arguments on is a jml), and the inliner's CIRInliner::IsForwarder beside it.  The profiler already counts a jump to a
+function's label as a call of it.
+
+Step 0.  Measure while the programs run: how many of the calls the 65 suites' programs make are in tail position, by
+	kind, on both processors.  Profiled runs (TEST_PROJECT65_PROFILE) and listings; the jumps the new code makes
+	matched with the profile's call sites (by callee, file and line).  Also the before and after table of cycles and
+	sizes (CompilerMeasure.py), from builds in folders of the same path length.
+
+	Before and after (2026-12-05, the three suites, Release 32-bit builds in build/tailcall, base-src and work-src):
+	                        cycles before     cycles after    change      bytes before  bytes after
+	  TestBaseLib65     65C64      6,644,958,495    6,630,288,809  -0.221%       19,026,462   19,039,798
+	  TestBaseLib65     W65C816   24,002,313,828   23,996,709,921  -0.023%       81,656,380   81,657,348
+	  TestStandardLib65 65C64     13,939,130,329   13,904,480,056  -0.249%       27,323,238   27,358,168
+	  TestStandardLib65 W65C816   22,393,420,526   22,390,535,375  -0.013%       66,528,719   66,524,116
+	  TestSupportLib65  65C64     36,759,965,859   36,697,289,352  -0.171%       35,163,116   35,207,428
+	  TestSupportLib65  W65C816  114,703,729,132  114,704,928,575  +0.001%       78,498,851   78,491,579
+	All pass, both.
+
+Step 1.  The IR's question, shared by the optimiser and both back ends: CIRTailCalls.  A call is in tail position when
+	its result is returned as it is (or the function returns nothing), by its block or through a block of no
+	instructions that returns it (a phi's argument too); with exceptions it may be tested, its throwing way going
+	to a block that only throws.  Named, not variadic; with exceptions a function of the unit (a jump returns the
+	callee's carry).  FrameEscapes: no address of the function's frame used but as a load's or store's address.
+	Planned as a tail mark on the call in the IR; not built so (an instruction's flags have no bit free), the
+	back ends ask the analysis.
+
+Step 2.  EliminateTailRecursion, a round pass after RemoveTrivialPhis: a call of the function itself in tail position
+	is a jump back to its start, the parameters phis of the arguments.
+
+Step 3.  65C64: CIR65Backend::RunTailCalls, the last pass over the code.  A call noted in tail position that pushed
+	nothing (CIRBackend::NoteTailCall), followed only by the epilogue (pul [n], pul V, add S of the frame) and
+	ret, is the epilogue and jmp; and with exceptions its bras c when that goes to the same epilogue throwing.
+	The result's narrowing (and A, 255 or 65535) and a copy of it to B, X, Y or W may be between.
+
+Step 4.  W65C816: CIRW65C816Backend::TailCalls, after DropFrame.  A call noted in tail position whose way to the exit
+	only keeps its result (TailPath), the exit the frame's or DropFrame's (pld, or nothing), is the exit and jml.
+	The callee's registers kept through the exit: A in X when the callee takes Y; not jumped to when it takes A, X
+	and Y.  A function that jumps out isn't aligned (AlignFrame).  The forwarders are left as they were.
+
+Step 5.  (Not planned.)  Pushed arguments: the callee's words written over the function's own arguments when they fit,
+	the caller still removing what it pushed; the register stubs that push again could jump too.
+
+Step 6.  Tools.  Built so far: the stack walkers (CAsm65C64StackWalker, CAsmW65C816StackWalker) read a jmp or jml
+	out of a function as the end of its exit, as a ret or rtl (the frame checks TestCppCompilerLib's programs run
+	under found the exits the tail calls moved).  A Release call stack skips the frames a tail call removed.  Not
+	looked at: DebugLib's stack walk.
+
+Step 7.  Verification and documentation, for steps 1 to 4: TestCppCompilerLib (TestIROptimiserTailRecursion,
+	TestIR816BackendTailCalls), the 65 suites on both processors, TestLibc65; the design pages.
+	TEST_PROJECT65_NO_TAIL_CALLS turns it off (CCPPCompileOptions::mbTailCalls), to compare.

@@ -101,6 +101,7 @@ void CIRPipeline::SetStandard(void)
 	AddRound(IRP_SplitSlots);
 	AddRound(IRP_PromoteSlots);
 	AddRound(IRP_RemoveTrivialPhis);
+	AddRound(IRP_EliminateTailRecursion);
 	AddRound(IRP_FoldConstants);
 	AddRound(IRP_FoldNullTests);
 	AddRound(IRP_NarrowTruncations);

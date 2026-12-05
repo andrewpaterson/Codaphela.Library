@@ -19,10 +19,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "IROptimiserInternal.h"
+#include "IRTailCalls.h"
 
 
 //The optimiser's control flow passes: unreachable and empty blocks removed, known branches folded and threaded, blocks
-//joined, trivial phis and dead code removed.
+//joined, trivial phis and dead code removed, and tail recursion made a loop.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1002,4 +1003,154 @@ bool CIRBlockPasses::RemoveDeadCode(void)
 	asWork.Kill();
 	abLive.Kill();
 	return bChanged;
+}
+
+
+//A call EliminateTailRecursion makes a jump back: its block, its first arg and the call.
+struct SIRSelfTailCall
+{
+	CIRBlock*	pcBlock;
+	size		uiFirst;
+	size		uiCall;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function that calls itself as the last thing it does (CIRTailCalls::
+// IsSelfTailCall) goes back to its start instead (TailCallPlan.txt step
+// 2): a new entry goes to the old one, which gets a phi for each parameter
+// (the parameter from the new entry, the call's argument from each block
+// that called), the parameters' uses become the phis', and each such block
+// jumps back rather than calling.  Then the function isn't recursive: it
+// may be inlined, and run with no more stack the more it repeats.  Only
+// when its parameters are values (no argaddr is left, so nothing reads
+// where they were passed) and its frame's addresses aren't seen outside it
+// (FrameEscapes: a call may not have kept one, which the next time round
+// would share with it), and not for a variadic function.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRBlockPasses::EliminateTailRecursion(void)
+{
+	CArrayTemplate<SIRSelfTailCall>	asCalls;
+	SIRSelfTailCall*			psCall;
+	CIRBlock*					pcBlock;
+	CIRBlock*					pcHead;
+	CIRBlock*					pcEntry;
+	CIRBlock*					pcReturn;
+	CIRBlock*					pcThrow;
+	CArrayIRBlocks				apcOrder;
+	SIRInstruction*				psInstruction;
+	SIRReference				sParameter;
+	SIRReference				sPhi;
+	size						uiParameters;
+	size						uiFirst;
+	size						uiCall;
+	size						ui;
+	size						uj;
+	bool						bValid;
+
+	if ((mpcFunction->muiAttributes & IRA_Variadic) || (mpcFunction->NumBlocks() == 0))
+	{
+		return false;
+	}
+
+	//The calls, each with an argument of its parameter's type for each parameter.
+	uiParameters = mpcFunction->masParameters.NumElements();
+	asCalls.Init();
+	bValid = true;
+	for (ui = 0; bValid && (ui < mpcFunction->NumBlocks()); ui++)
+	{
+		pcBlock = mpcFunction->GetBlock(ui);
+		for (uj = 0; uj < pcBlock->masInstructions.NumElements(); uj++)
+		{
+			psInstruction = pcBlock->masInstructions.Get(uj);
+			if (psInstruction->uiOpcode == IRO_ArgAddress)
+			{
+				bValid = false;
+				break;
+			}
+			if (!CIRTailCalls::IsSelfTailCall(mpcModule, mpcFunction, pcBlock, uj))
+			{
+				continue;
+			}
+			for (uiFirst = uj; (uiFirst > 0) && (pcBlock->masInstructions.Get(uiFirst - 1)->uiOpcode == IRO_Arg); uiFirst--)
+			{
+			}
+			if (uj - uiFirst != uiParameters)
+			{
+				bValid = false;
+				break;
+			}
+			for (uiCall = uiFirst; uiCall < uj; uiCall++)
+			{
+				sParameter = *mpcFunction->masParameters.Get(uiCall - uiFirst);
+				if (!mpcFunction->GetTemporaryType(sParameter).Equals(pcBlock->masInstructions.Get(uiCall)->sType))
+				{
+					bValid = false;
+				}
+			}
+			psCall = asCalls.Add();
+			psCall->uiFirst = uiFirst;
+			psCall->pcBlock = pcBlock;
+			psCall->uiCall = uj;
+		}
+	}
+	pcHead = mpcFunction->GetEntry();
+	if (!bValid || (asCalls.NumElements() == 0) || (pcHead->masPhis.NumElements() != 0) || CIRTailCalls::FrameEscapes(mpcFunction))
+	{
+		asCalls.Kill();
+		return false;
+	}
+
+	//A new entry, first, going to the old one.
+	pcEntry = mpcFunction->AddBlock();
+	pcEntry->Jump(pcHead);
+	apcOrder.Init();
+	apcOrder.Add(pcEntry);
+	for (ui = 0; ui < mpcFunction->NumBlocks(); ui++)
+	{
+		if (mpcFunction->GetBlock(ui) != pcEntry)
+		{
+			apcOrder.Add(mpcFunction->GetBlock(ui));
+		}
+	}
+	mpcFunction->SetBlockOrder(&apcOrder);
+	apcOrder.Kill();
+
+	//A phi for each parameter, used wherever the parameter was.
+	for (ui = 0; ui < uiParameters; ui++)
+	{
+		sParameter = *mpcFunction->masParameters.Get(ui);
+		sPhi = mpcFunction->AddTemporary(mpcFunction->GetTemporaryType(sParameter));
+		mpcFunction->ReplaceUses(sParameter, sPhi);
+		pcHead->AddPhi(mpcFunction->GetTemporaryType(sParameter), sPhi);
+		pcHead->AddPhiArgument(pcHead->masPhis.Get(ui), pcEntry, sParameter);
+	}
+
+	//Each call a jump back, its arguments the phis'.
+	for (ui = 0; ui < asCalls.NumElements(); ui++)
+	{
+		psCall = asCalls.Get(ui);
+		pcBlock = psCall->pcBlock;
+		for (uj = 0; uj < uiParameters; uj++)
+		{
+			pcHead->AddPhiArgument(pcHead->masPhis.Get(uj), pcBlock, pcBlock->masInstructions.Get(psCall->uiFirst + uj)->asArguments[0]);
+		}
+		pcReturn = CIRTailCalls::ReturnBlock(pcBlock, psCall->uiCall);
+		pcThrow = CIRTailCalls::ThrowBlock(pcBlock, psCall->uiCall);
+		if (pcReturn != pcBlock)
+		{
+			pcReturn->RemovePhiArguments(pcBlock);
+		}
+		if (pcThrow)
+		{
+			pcThrow->RemovePhiArguments(pcBlock);
+		}
+		pcBlock->TruncateInstructions(psCall->uiFirst);
+		pcBlock->Jump(pcHead);
+	}
+	mpcFunction->ComputePredecessors();
+	asCalls.Kill();
+	return true;
 }
