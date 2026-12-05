@@ -464,7 +464,7 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
          member).  Errors both now find are reported once (CCPPUnit::ErrorOnce; ReportOnce in the IR front end).
 
 B. Gaps that are known.  Each was probed against g++; none is common.
-   1. A union's inactive member read in a constant is accepted wherever the bytes read were all written: the
+   1. Won't do (the user, 2026-11-20 and 2026-12-04): a union's inactive member read in a constant is accepted wherever the bytes read were all written: the
       constant interpreter keeps bytes and which of them were written, not which member was last given a value.
       Probed 2026-12-04: reading a member no wider than the one set is accepted on both processors (int set, long
       read on the 65C64, where both are 4 bytes; long set, int read on both).  Only a read past the bytes set is
