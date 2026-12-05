@@ -5833,6 +5833,9 @@ enum ECPP65TypeTrait
 	CPP65TT_ConvertibleTo,
 	CPP65TT_Constructible,
 	CPP65TT_Assignable,
+	CPP65TT_TriviallyConstructible,
+	CPP65TT_TriviallyAssignable,
+	CPP65TT_VirtualDestructor,
 };
 
 
@@ -5851,7 +5854,7 @@ static SCPP65TypeTraitName gasCPP65TypeTraits[] =
 	{ "__is_empty", CPP65TT_Empty },
 	{ "__is_polymorphic", CPP65TT_Polymorphic },
 	{ "__is_abstract", CPP65TT_Abstract },
-	{ "__is_trivially_constructible", CPP65TT_TrivialConstructor },
+	{ "__is_trivially_constructible", CPP65TT_TriviallyConstructible },
 	{ "__has_trivial_constructor", CPP65TT_TrivialConstructor },
 	{ "__is_trivially_destructible", CPP65TT_TrivialDestructor },
 	{ "__has_trivial_destructor", CPP65TT_TrivialDestructor },
@@ -5869,6 +5872,8 @@ static SCPP65TypeTraitName gasCPP65TypeTraits[] =
 	{ "__is_convertible", CPP65TT_ConvertibleTo },
 	{ "__is_constructible", CPP65TT_Constructible },
 	{ "__is_assignable", CPP65TT_Assignable },
+	{ "__is_trivially_assignable", CPP65TT_TriviallyAssignable },
+	{ "__has_virtual_destructor", CPP65TT_VirtualDestructor },
 };
 
 
@@ -5939,7 +5944,7 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 			apsTypes.Add(psType);
 		}
 	}
-	if (bResult && (apsTypes.NumElements() < (size)(((eTrait == CPP65TT_BaseOf) || (eTrait == CPP65TT_ConvertibleTo) || (eTrait == CPP65TT_Assignable)) ? 2 : 1)))
+	if (bResult && (apsTypes.NumElements() < (size)(((eTrait == CPP65TT_BaseOf) || (eTrait == CPP65TT_ConvertibleTo) || (eTrait == CPP65TT_Assignable) || (eTrait == CPP65TT_TriviallyAssignable)) ? 2 : 1)))
 	{
 		bResult = mpcDiagnostics->Error(pcTrait, "The type trait needs more types");
 	}
@@ -6154,9 +6159,77 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes)
 		return bResult;
 	case CPP65TT_Assignable:
 		return mpcBinder->IsAssignable(psType, psOther);
+	case CPP65TT_TriviallyConstructible:
+		apsArguments.Init();
+		for (i = 1; i < papsTypes->NumElements(); i++)
+		{
+			apsArguments.Add(papsTypes->GetPtr(i));
+		}
+		bResult = mpcBinder->IsConstructible(psType, &apsArguments) && IsTrivialConstruction(psType, &apsArguments);
+		apsArguments.Kill();
+		return bResult;
+	case CPP65TT_TriviallyAssignable:
+		return mpcBinder->IsAssignable(psType, psOther) && IsTrivialAssignment(psType, psOther);
+	case CPP65TT_VirtualDestructor:
+		return pcClass && pcClass->HasVirtualDestructor();
 	default:
 		return false;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether making a psType of papsArguments (which it can be made of) runs
+// no constructor the program or the compiler writes: anything but a class,
+// a class's default construction when it needs no constructor, and its copy
+// or move from its own type when copying it is its bytes.  A constructor
+// taking anything else is the program's.  [meta.unary.prop] Table 49
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments)
+{
+	CCPPClass*	pcClass;
+	SCPP65Type*	psFrom;
+
+	psType = psType->InnermostElement();
+	if (!psType->IsClass())
+	{
+		return true;
+	}
+	pcClass = psType->pcClass;
+	if (papsArguments->NumElements() == 0)
+	{
+		return !pcClass->NeedsConstructor();
+	}
+	if (papsArguments->NumElements() > 1)
+	{
+		return false;
+	}
+	psFrom = papsArguments->GetPtr(0)->WithoutReference();
+	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyCopyable() && !pcClass->IsPolymorphic();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether assigning a psFrom to psTo (which it can be) calls no operator=
+// the program or the compiler writes: anything but a class, and a class
+// from its own type when assigning it is its bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom)
+{
+	CCPPClass*	pcClass;
+
+	psTo = psTo->WithoutReference();
+	if (!psTo->IsClass())
+	{
+		return true;
+	}
+	pcClass = psTo->pcClass;
+	psFrom = psFrom->WithoutReference();
+	return psFrom->IsClass() && (psFrom->pcClass == pcClass) && pcClass->IsTriviallyAssignable() && !pcClass->IsPolymorphic();
 }
 
 

@@ -219,6 +219,8 @@ public:
 	bool					OffsetofField(SCPP65Type* psClass, CCPPSyntaxName* pcName, SCPP65Type** ppsType, int64* plliOffset);
 	bool					TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes);
 	bool					IsTriviallyCopyableType(SCPP65Type* psType);
+	bool					IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments);
+	bool					IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom);
 	bool					IsStandardLayoutType(SCPP65Type* psType);
 	bool					IsNullPointerConstant(CCPPSyntax* pcExpression);
 	SCPP65Type*				QualifiedFieldType(CCPPSyntax* pcExpression);

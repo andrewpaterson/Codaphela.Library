@@ -19596,3 +19596,41 @@ static const SConformanceCase gasConformanceClause18[] =
 		"}\n"
 	},
 };
+
+
+//Clause 20, general utilities library [utilities].
+static const SConformanceCase gasConformanceClause20[] =
+{
+	//20.10.4.3 [meta.unary.prop] Table 49: the compiler's __is_trivially_constructible takes the argument types (a copy, a move, a constructor of the program's), __is_trivially_assignable says whether assigning runs the program's operator=, and __has_virtual_destructor whether a class's destructor, its own or a base's, is virtual
+	{
+		"MetaBuiltinTrivialTraits", 255,
+		"struct SPlain { int i; };\n"
+		"struct SMade { int i; SMade() : i(1) {} SMade(int j) : i(j) {} };\n"
+		"struct SCopied { int i; SCopied() {} SCopied(const SCopied& c) : i(c.i) {} SCopied& operator=(const SCopied& c) { i = c.i; return *this; } };\n"
+		"struct SBase { virtual ~SBase() {} };\n"
+		"struct SDerived : SBase {};\n"
+		"struct SVirtual { virtual void f() {} };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	r += (__is_trivially_constructible(SPlain) && __is_trivially_constructible(SPlain, const SPlain&) && __is_trivially_constructible(SPlain, SPlain&&) && __is_trivially_constructible(int, int) && __is_trivially_constructible(int, char));\n"
+		"	r += (!__is_trivially_constructible(SMade) && !__is_trivially_constructible(SMade, int) && __is_trivially_constructible(SMade, const SMade&)) * 2;\n"
+		"	r += (!__is_trivially_constructible(SCopied) && !__is_trivially_constructible(SCopied, const SCopied&) && !__is_trivially_constructible(SPlain, int) && !__is_trivially_constructible(SVirtual, const SVirtual&)) * 4;\n"
+		"	r += (__is_trivially_assignable(SPlain&, const SPlain&) && __is_trivially_assignable(int&, int) && __is_trivially_assignable(int&, char)) * 8;\n"
+		"	r += (!__is_trivially_assignable(SCopied&, const SCopied&) && !__is_trivially_assignable(int, int) && !__is_trivially_assignable(const int&, int) && !__is_trivially_assignable(SPlain&, int)) * 16;\n"
+		"	r += (__has_virtual_destructor(SBase) && __has_virtual_destructor(SDerived) && !__has_virtual_destructor(SVirtual) && !__has_virtual_destructor(SPlain) && !__has_virtual_destructor(int)) * 32;\n"
+		"	r += (__is_trivially_constructible(int[3]) && __is_trivially_constructible(SPlain[2]) && !__is_trivially_constructible(SMade[2])) * 64;\n"
+		"	r += (__is_trivially_constructible(int*, int*) && !__is_trivially_constructible(int*, int) && __is_trivially_constructible(int&, int&)) * 128;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//20.10.4.3 [meta.unary.prop] Table 49 (is_constructible), 12.8 [class.copy] p7: a class with constructors of its own still has the copy the compiler writes, from an lvalue or an rvalue of it, and it is trivial
+	{
+		"MetaConstructibleImplicitCopy", 31,
+		"struct SMade { int i; SMade() : i(1) {} SMade(int j) : i(j) {} };\n"
+		"int main()\n"
+		"{\n"
+		"	return __is_constructible(SMade, const SMade&) + __is_constructible(SMade, SMade&&) * 2 + __is_trivially_constructible(SMade, const SMade&) * 4 + __is_constructible(SMade, int) * 8 + (__is_constructible(SMade, int*) ? 0 : 16);\n"
+		"}\n"
+	},
+};
