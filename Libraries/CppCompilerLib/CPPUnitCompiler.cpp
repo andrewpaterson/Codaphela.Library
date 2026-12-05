@@ -93,6 +93,7 @@ void CCPPUnitCompiler::Compile(void)
 	mpsUnit->szErrors.Append(mcTokeniser.GetErrors()->Text());
 	mcTree.Init(&mcTokeniser, mpcWorkspace->GetSyntaxTreeMallocators());
 	mcParser.Init(&mcTokeniser, &mcTree);
+	mcParser.SetSystemBodies(true);
 	if (mpcBuild->HasLazyHeaders())
 	{
 		mcParser.SetHeaderIndex(&mpcSchedule->mcHeaderIndex);

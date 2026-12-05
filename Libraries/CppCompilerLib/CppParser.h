@@ -124,7 +124,7 @@ enum ECPPDeclaratorKind
 
 //C++14 recursive descent parser.  Names are looked up as they are parsed so types can be told from values.  Member
 //function bodies are parsed when their class is complete.  Declarations in system headers are only skimmed: their
-//function bodies are skipped and parse errors in them are ignored.
+//function bodies are skipped (unless the unit is compiled, SetSystemBodies) and parse errors in them are ignored.
 //Design page: Docs/compiler/design/front-end.md
 class CCPPParser : public CCPPLazyLoader, protected CCPPTokenCursor
 {
@@ -160,6 +160,7 @@ protected:
 	int						miErrors;
 	int						miSkimmedErrors;
 	bool					mbReportSkimmed;
+	bool					mbSystemBodies;			//Function bodies in system headers are parsed, as templates' are: the unit is compiled (SetSystemBodies).
 	int64					mlliFunction;
 	int64					mlliFuncsig;
 	int64					mlliFuncdname;
@@ -182,6 +183,7 @@ public:
 	int								NumErrors(void) const;
 	int								NumSkimmedErrors(void) const;
 	void							ReportSkimmedErrors(bool bReport);
+	void							SetSystemBodies(bool bSystemBodies);
 	void							SetHeaderIndex(CCPPHeaderIndex* pcIndex);
 	void							LoadLazy(CCPPScope* pcScope, int64 lliName) override;
 	size							NumLazySkipped(void) const;

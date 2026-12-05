@@ -120,8 +120,9 @@ A unit includes far more than it uses, so the parser avoids most of it:
 
 - **System headers are skimmed** ([`CCPPParser::IsSkimming`]): declarations are read, function bodies skipped and parse
   errors ignored.  The bodies of templates are parsed even there ([`CCPPParser::miTemplates`]): an instance of a
-  skipped body was an empty function (`std::make_exception_ptr` returned null).  A non-template inline function in a
-  system header is still never written, so Libc65's headers define nothing inline that isn't a template.
+  skipped body was an empty function (`std::make_exception_ptr` returned null).  A unit that is compiled parses every
+  body in its system headers ([`CCPPParser::SetSystemBodies`]), so an inline function in Libc65's headers is written
+  as one anywhere else is; the IDE's checks and index still skip them.
 - **Lazy declarations.**  [`CCPPHeaderIndex`] remembers, for every header declaration a unit has parsed, where it
   starts.  A later unit whose tokens there are the same skips it and declares its names as lazy symbols
   ([`CCPPSyntaxLazyDeclaration`]); the first lookup of one parses it ([`CCPPParser::LoadLazy`]).  So a unit parses only
@@ -488,7 +489,6 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
   configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`] C).
 - The freestanding headers and then the standard library (the plan's D), waiting for the user's word.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
-- A non-template inline function in a system header is never written (bodies are skimmed).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
 - The declarations phase, after 2026-11-21's work, has small costs no one has chased (question 3 of that plan, the
   recommendation being to stop): [`CCPPFunctionDeclarer`] walking every function of a name rather than its class's

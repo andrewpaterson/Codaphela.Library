@@ -778,6 +778,7 @@ bool CCPPBuild::Generate(const char* szName, const char* szSource, bool bProgram
 
 	cTree.Init(&cTokeniser);
 	cParser.Init(&cTokeniser, &cTree);
+	cParser.SetSystemBodies(true);
 	bResult &= cParser.Parse();
 	pszErrors->Append(cTree.GetErrors()->Text());
 	cParser.Kill();

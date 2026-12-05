@@ -64,6 +64,7 @@ void CCPPParser::Init(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree)
 	miErrors = 0;
 	miSkimmedErrors = 0;
 	mbReportSkimmed = false;
+	mbSystemBodies = false;
 	mlliFunction = pcTokeniser->GetIdentifierID("__FUNCTION__");
 	mlliFuncsig = pcTokeniser->GetIdentifierID("__FUNCSIG__");
 	mlliFuncdname = pcTokeniser->GetIdentifierID("__FUNCDNAME__");
@@ -158,6 +159,20 @@ void CCPPParser::ReportSkimmedErrors(bool bReport)
 {
 	//Errors in system headers are normally only counted.
 	mbReportSkimmed = bReport;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A unit that is compiled has the bodies of the functions in its system
+// headers parsed, so an inline function there is written as anywhere else.
+// Others (the IDE's checks and index) skip them: a system header's code is
+// only declarations to them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPParser::SetSystemBodies(bool bSystemBodies)
+{
+	mbSystemBodies = bSystemBodies;
 }
 
 
