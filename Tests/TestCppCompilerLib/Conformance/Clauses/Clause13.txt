@@ -835,3 +835,10 @@ R operator""_r(unsigned long long v) { R r = { v }; return r; }
 int f(R&) { return 1; }
 int f(R&&) { return 2; }
 int main() { return f(5_r); }
+### OverTemplateLessQualifiedParameter | 10 | 13.3.3 [over.match.best] p1, 13.3.3.2 [over.ics.rank] p3: of two function templates whose parameters take the argument equally well but for the pointee's qualifiers, the one whose parameter is less qualified is chosen for an argument that isn't const or volatile
+template<class T> struct A { T v; };
+template<class T> int k(volatile A<T>* p) { return 1; }
+template<class T> int k(A<T>* p) { return 2; }
+template<class T> int m(const A<T>* p) { return 1; }
+template<class T> int m(A<T>* p) { return 2; }
+int main() { A<int> n = { 7 }; return k(&n) + m(&n) * 4; }

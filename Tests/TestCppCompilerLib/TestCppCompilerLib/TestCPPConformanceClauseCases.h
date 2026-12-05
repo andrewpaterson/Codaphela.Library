@@ -16599,6 +16599,16 @@ static const SConformanceCase gasConformanceClause13[] =
 		"int f(R&&) { return 2; }\n"
 		"int main() { return f(5_r); }\n"
 	},
+	//13.3.3 [over.match.best] p1, 13.3.3.2 [over.ics.rank] p3: of two function templates whose parameters take the argument equally well but for the pointee's qualifiers, the one whose parameter is less qualified is chosen for an argument that isn't const or volatile
+	{
+		"OverTemplateLessQualifiedParameter", 10,
+		"template<class T> struct A { T v; };\n"
+		"template<class T> int k(volatile A<T>* p) { return 1; }\n"
+		"template<class T> int k(A<T>* p) { return 2; }\n"
+		"template<class T> int m(const A<T>* p) { return 1; }\n"
+		"template<class T> int m(A<T>* p) { return 2; }\n"
+		"int main() { A<int> n = { 7 }; return k(&n) + m(&n) * 4; }\n"
+	},
 };
 
 

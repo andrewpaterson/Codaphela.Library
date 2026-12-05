@@ -75,42 +75,6 @@ void CCPPCandidates::Add(CCPPFunction* pcFunction, CCPPTemplate* pcTemplate)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// 1 if the first candidate's arguments convert better (none worse, one better), -1
-// if the second's do, 0 if neither.
-//
-//////////////////////////////////////////////////////////////////////////
-int CCPPCandidates::Compare(size uiFirst, size uiSecond)
-{
-	int*	aiFirst;
-	int*	aiSecond;
-	size	i;
-	bool	bFirst;
-	bool	bSecond;
-
-	aiFirst = NextRanks() - (masCandidates.NumElements() - uiFirst) * muiArguments;
-	aiSecond = NextRanks() - (masCandidates.NumElements() - uiSecond) * muiArguments;
-	bFirst = false;
-	bSecond = false;
-	for (i = 0; i < muiArguments; i++)
-	{
-		bFirst |= aiFirst[i] > aiSecond[i];
-		bSecond |= aiSecond[i] > aiFirst[i];
-	}
-	if (bFirst && !bSecond)
-	{
-		return 1;
-	}
-	if (bSecond && !bFirst)
-	{
-		return -1;
-	}
-	return 0;
-}
-
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::Init(CCPPUnit* pcUnit)
@@ -1449,8 +1413,8 @@ CCPPFunction* CCPPOverloads::AddressedInstance(CCPPSyntaxName* pcName, int64 lli
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether pcFirst is a better function for the arguments than pcSecond: it
-// converts one of them better and none worse (as CCPPCandidates::Compare
-// has it).  A template's instance must be, to be called rather than a
+// converts one of them better and none worse (as CompareTemplates has
+// it).  A template's instance must be, to be called rather than a
 // function of the name that isn't a template's.  [over.match.best] 1
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2216,6 +2180,53 @@ int CCPPOverloads::CompareCandidates(CCPPCandidates* pcCandidates, size uiFirst,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Which of two function templates that take a call's arguments converts
+// them better (ChooseTemplate), as CompareCandidates compares functions:
+// by the ranks, and conversions of one rank by the parameter types their
+// instances would have (papsParameters, a candidate's after another's), as
+// f(const W<T>*) before f(const volatile W<T>*) for a W<int>*.  1 if the
+// first does, -1 if the second does, 0 if neither.  [over.ics.rank] 3
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPOverloads::CompareTemplates(CCPPCandidates* pcTaken, CArrayCPP65Types* papsParameters, size uiFirst, size uiSecond, CArraySyntax* papcArguments)
+{
+	SCPP65Type*	psFirst;
+	SCPP65Type*	psSecond;
+	size		uiArguments;
+	size		i;
+	int			iFirst;
+	int			iSecond;
+	int			iCompared;
+	bool		bFirst;
+	bool		bSecond;
+
+	uiArguments = papcArguments->NumElements();
+	bFirst = false;
+	bSecond = false;
+	for (i = 0; i < uiArguments; i++)
+	{
+		iFirst = pcTaken->Rank(uiFirst, i);
+		iSecond = pcTaken->Rank(uiSecond, i);
+		iCompared = (iFirst > iSecond) ? 1 : ((iFirst < iSecond) ? -1 : 0);
+		if (iCompared == 0)
+		{
+			psFirst = papsParameters->GetPtr(uiFirst * uiArguments + i);
+			psSecond = papsParameters->GetPtr(uiSecond * uiArguments + i);
+			iCompared = (psFirst && psSecond) ? CompareParameters(psFirst, psSecond, papcArguments->GetPtr(i)) : 0;
+		}
+		bFirst |= iCompared > 0;
+		bSecond |= iCompared < 0;
+	}
+	if (bFirst != bSecond)
+	{
+		return bFirst ? 1 : -1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How two member functions take the object they are called on (eObject):
 // an object that is going is taken by f() && before f() const &, as T&&
 // before const T&; else f() before f() const for one that isn't const, as
@@ -2258,20 +2269,28 @@ int CCPPOverloads::CompareObjects(CCPPFunction* pcFirst, CCPPFunction* pcSecond,
 //////////////////////////////////////////////////////////////////////////
 int CCPPOverloads::CompareArgument(CCPPFunction* pcFirst, CCPPFunction* pcSecond, size uiArgument, CCPPSyntax* pcArgument)
 {
-	SCPP65Type*	psFirst;
-	SCPP65Type*	psSecond;
+	if ((uiArgument >= pcFirst->mapsParameters.NumElements()) || (uiArgument >= pcSecond->mapsParameters.NumElements()))
+	{
+		return 0;
+	}
+	return CompareParameters(pcFirst->mapsParameters.GetPtr(uiArgument), pcSecond->mapsParameters.GetPtr(uiArgument), pcArgument);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CompareArgument's comparison of an argument's conversions to the
+// parameter types psFirst and psSecond, of one rank.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPOverloads::CompareParameters(SCPP65Type* psFirst, SCPP65Type* psSecond, CCPPSyntax* pcArgument)
+{
 	SCPP65Type*	psFirstBase;
 	SCPP65Type*	psSecondBase;
 	bool		bConstBetter;
 	bool		bFirstList;
 	bool		bSecondList;
 
-	if ((uiArgument >= pcFirst->mapsParameters.NumElements()) || (uiArgument >= pcSecond->mapsParameters.NumElements()))
-	{
-		return 0;
-	}
-	psFirst = pcFirst->mapsParameters.GetPtr(uiArgument);
-	psSecond = pcSecond->mapsParameters.GetPtr(uiArgument);
 	if (pcArgument->GetKind() == CPPS_InitializerList)
 	{
 		bFirstList = mpcUnit->GetDesugarings()->InitializerListElement(psFirst->WithoutReference()) != NULL;
@@ -2511,6 +2530,7 @@ void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CCPPSyntaxCallExpress
 CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, ECPPCalledObject eObject, CArraySyntax* papcExplicit, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments)
 {
 	CCPPCandidates				cTaken;
+	CArrayCPP65Types			apsParameters;
 	CArrayCPPTemplates			apcChosen;
 	CArrayCPPTemplates*			papcChosen;
 	CCPPTemplate*				pcTemplate;
@@ -2523,10 +2543,15 @@ CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, 
 	apcChosen.Init();
 	uiArguments = pcCall ? papcArguments->NumElements() : 0;
 	cTaken.Init(uiArguments);
+	apsParameters.Init();
 	for (i = 0; pcCall && (papcCandidates->NumElements() > 1) && (i < papcCandidates->NumElements()); i++)
 	{
 		pcTemplate = papcCandidates->GetPtr(i);
-		if (TemplateTakes(pcTemplate, papcExplicit, papcArguments, pcCall, cTaken.NextRanks()))
+		while (apsParameters.NumElements() < (cTaken.NumElements() + 1) * uiArguments)
+		{
+			apsParameters.Add(NULL);
+		}
+		if (TemplateTakes(pcTemplate, papcExplicit, papcArguments, pcCall, cTaken.NextRanks(), (uiArguments > 0) ? apsParameters.Get(cTaken.NumElements() * uiArguments) : NULL))
 		{
 			cTaken.Add(NULL, pcTemplate);
 		}
@@ -2537,7 +2562,7 @@ CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, 
 	{
 		for (uiBetter = 0; uiBetter < cTaken.NumElements(); uiBetter++)
 		{
-			if (cTaken.Compare(uiBetter, i) > 0)
+			if (CompareTemplates(&cTaken, &apsParameters, uiBetter, i, papcArguments) > 0)
 			{
 				break;
 			}
@@ -2572,6 +2597,7 @@ CCPPTemplate* CCPPOverloads::ChooseTemplate(CArrayCPPTemplates* papcCandidates, 
 			break;
 		}
 	}
+	apsParameters.Kill();
 	cTaken.Kill();
 	apcChosen.Kill();
 	return pcTemplate;
@@ -2787,7 +2813,7 @@ bool CCPPOverloads::TemplateParameterTypes(CCPPTemplate* pcTemplate, CCPPTemplat
 // Nothing is reported; a template the call can't use is passed over.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, int* aiRanks)
+bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcExplicit, CArraySyntax* papcArguments, CCPPSyntax* pcNode, int* aiRanks, SCPP65Type** apsParameters)
 {
 	CArrayCPP65Types			apsArguments;
 	CCPPDeduction				cDeduction;
@@ -2866,6 +2892,10 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 				if (aiRanks)
 				{
 					aiRanks[i] = iRank;
+				}
+				if (apsParameters)
+				{
+					apsParameters[i] = psParameter;
 				}
 			}
 		}
