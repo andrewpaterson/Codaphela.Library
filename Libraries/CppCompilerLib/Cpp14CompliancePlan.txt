@@ -708,6 +708,12 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            is trivial.  <exception>'s __RemoveReference then uses the header's reserved helper.  Checked: a
            conformance case for each group of traits (tried with g++), static_asserts in TestLibc65 on both
            processors.
+        m. <initializer_list> (told to the user; no choice in it): the class the compiler fills already
+           (CCPPDesugarings::InitializerListLayout: a pointer to the elements, then a count or an end), declared as a
+           pointer and a size_t count (6 bytes on the W65C816, 8 with an end; the form the 13 test cases that declare
+           their own use), constexpr size, begin and end, and std::begin and std::end for it ([support.initlist.range]).
+           Those cases stay (a program may declare it); a new conformance case includes the header and runs on the
+           hosts too.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
