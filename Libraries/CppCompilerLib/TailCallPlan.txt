@@ -26,6 +26,20 @@ Step 0.  Measure while the programs run: how many of the calls the 65 suites' pr
 	  TestSupportLib65  W65C816  114,703,729,132  114,704,928,575  +0.001%       78,498,851   78,491,579
 	All pass, both.
 
+	The calls run through a tail jump (profiled runs of the after build, all passing; its jmp or jml lines matched
+	with the profile's call sites by callee, file and line; the W65C816's include the forwarders' jml, so are at
+	most):
+	                        calls run     through a jump
+	  TestBaseLib65     65C64      56,699,860    5,667,630  10.00%
+	  TestStandardLib65 65C64     114,607,599   11,032,557   9.63%
+	  TestSupportLib65  65C64     226,999,400   15,562,385   6.86%
+	  TestBaseLib65     W65C816    58,414,597      297,996   0.51%
+	  TestStandardLib65 W65C816    52,452,090      380,950   0.73%
+	  TestSupportLib65  W65C816   193,148,472      230,870   0.12%
+	The calls made loops (step 2) are few: the before build ran 8,164 more calls in TestBaseLib65 on the 65C64,
+	23,849 on the W65C816, and almost none more elsewhere.  The W65C816's calls in tail position weren't counted;
+	that the 65C64's same programs run 7% to 10% of their calls as jumps suggests step 4's limits turn most away.
+
 Step 1.  The IR's question, shared by the optimiser and both back ends: CIRTailCalls.  A call is in tail position when
 	its result is returned as it is (or the function returns nothing), by its block or through a block of no
 	instructions that returns it (a phi's argument too); with exceptions it may be tested, its throwing way going
