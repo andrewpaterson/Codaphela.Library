@@ -18677,6 +18677,25 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return (C<const int[2]>::V == 2) + (C<const int[3]>::V == 4) * 2 + (C<int[2]>::V == 1) * 4 + (C<const int[2][2]>::V == 2) * 8 + Same<R<const int[2]>::type, int[2]>::V * 16 + Same<R<volatile int[2][3]>::type, char>::V * 32;\n"
 		"}\n"
 	},
+	//14.6.2.1 [temp.dep.type] p8, 10 [class.derived] p2: a base named by a dependent typedef (Cond<B, X, Y>::type, I<T>::type) is the class it names in each instance
+	{
+		"TempDependentTypedefBase", 13,
+		"template<bool B, class T, class F> struct Cond { typedef T type; };\n"
+		"template<class T, class F> struct Cond<false, T, F> { typedef F type; };\n"
+		"struct One { int V() const { return 1; } };\n"
+		"struct Two { int V() const { return 2; } };\n"
+		"template<class T> struct I { typedef One type; };\n"
+		"template<class T> struct C : Cond<(sizeof(T) > 1), One, Two>::type {};\n"
+		"template<class T> struct D : I<T>::type { int W() const { return this->V() * 8; } };\n"
+		"int main() { C<int> c; C<char> d; D<long> e; return c.V() + d.V() * 2 + e.W(); }\n"
+	},
+	//10 [class.derived] p2: a dependent typedef base that names int in the instance is no class
+	{
+		"TempDependentTypedefBaseNotClassRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct I { typedef int type; };\n"
+		"template<class T> struct D : I<T>::type {};\n"
+		"int main() { D<int> d; return 0; }\n"
+	},
 };
 
 

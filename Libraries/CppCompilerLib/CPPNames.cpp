@@ -53,14 +53,32 @@ void CCPPNames::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 CCPPClass* CCPPNames::GetNameClass(CCPPSyntaxName* pcName, CCPPSyntax* pcNode)
 {
-	CCPPSymbol*	pcSymbol;
-	CCPPClass*	pcClass;
+	CCPPSymbol*		pcSymbol;
+	CCPPSymbol*		pcMember;
+	CCPPClass*		pcClass;
+	CCPPClass*		pcMemberClass;
+	SCPP65Type*		psType;
 
 	//P<char>::Q<long>: P<char>'s member class template's instance.
 	pcSymbol = pcName->mpcSymbol;
 	if (pcName->GetQualifier() && pcSymbol && (pcSymbol->meKind == CPPSK_ClassTemplate) && pcSymbol->mpcScope && (pcSymbol->mpcScope->meKind == CPPSC_Class))
 	{
 		return QualifiedClass(pcName, pcNode);
+	}
+	if (pcName->GetQualifier() && (!pcSymbol || (pcSymbol->meKind == CPPSK_Typedef)))
+	{
+		//conditional<B, T, F>::type and I<T>::type: the typedef of that instance, worked out with its bindings (the
+		//parser found the template's, or none).  [temp.dep.type]
+		mpcDiagnostics->BeginSilent();
+		pcMember = QualifiedMember(pcName, CPPSK_Typedef, pcNode, &pcMemberClass);
+		mpcDiagnostics->EndSilent();
+		if (pcMember)
+		{
+			mpcContext->EnterBindings(pcMemberClass->mpcBindings);
+			psType = mpcDeclarators->GetSymbolType(pcMember, pcNode);
+			mpcContext->LeaveBindings();
+			return (psType && psType->IsClass()) ? psType->pcClass : NULL;
+		}
 	}
 	if (pcSymbol && (pcSymbol->meKind == CPPSK_Class) && pcName->IsQualifiedByInstance())
 	{
