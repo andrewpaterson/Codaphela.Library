@@ -162,12 +162,12 @@ Proposed
    a. A section of a page names the tests it states, in a hidden comment under its heading, as the cpp comment is:
       <!-- tests DclStaticAssert* StmtFor* TestCPP65IR:CPP65IRMangledNames -->  (case names, with *, and test
       functions as File:Function).
-   b. Website/tools/test_coverage.py, in web.sh build: reads the clause files, TestCPPConformanceCases.h's names and
-      the test functions of TestCppCompilerLib's and TestLibc65's files (decision 6); every case and function must be
-      named by exactly one section, and every name a section gives must match one.  Left out, by a list in the tool:
-      the IDE's parts (decision 7: TestCppIndex, TestCppHighlighter, TestCPPSyntaxBlock, TestCppErrors and the
-      parser's recovery tests), which the IDE's pages describe.  Until the pages are finished it
-      prints what is left, by page; then a test with no home fails the build, so a new test needs its rule written.
+   b. Website/tools/check_test_coverage.py, in web.sh build: reads the clause files, TestCPPConformanceCases.h's names
+      and the test functions of TestCppCompilerLib's and TestLibc65's files (decision 6); every case and function must
+      be named by exactly one section, and every name a section gives must match one.  Left out, by a list in the tool:
+      the IDE's parts (decision 7: TestCppIndex, TestCppHighlighter, TestCPPSyntaxBlock, TestCppErrors and the parser's
+      recovery tests), which the IDE's pages describe.  Until the pages are finished it prints what is left, by page;
+      then a test with no home fails the build, so a new test needs its rule written.
    c. `#!case DclStaticAssert` in a page's text: a link to the case's line on GitHub, checked as `#!kicad` is.  A
       rule's proof is its cases, cited beside it.
    d. The same check lists N4140's index of implementation-defined behaviour: an entry a test or the code shows is
@@ -177,8 +177,8 @@ Proposed
    cites its REFUSED case.  An answer that depends on the processor (a size, a mangled name, a register) gives both.
 
 5. How each page is written.
-   a. test_coverage.py lists the tests the page will own (the map: clause files by section, test functions by the
-      list above).
+   a. check_test_coverage.py -page lists the tests the page will own (the map: clause files by section, test
+      functions by the list above).
    b. Each test read, and the rule it shows written down; where the rule isn't plain from the test, the code is read.
    c. A rule the code or a test contradicts is listed for the user, not fixed in passing (the compliance plan's way).
    d. A rule a page states and no test shows is written as the code does it and listed for the user, who decides
@@ -190,8 +190,8 @@ Proposed
 6. Order: the steps, one piece of work each (the user asked for them as one list, 2026-12-05).  Each page is written
    as 5 says, a commit a page.
    Setting up
-     1  test_coverage.py: TestCppCompilerLib's and TestLibc65's cases and test functions, the IDE's parts left out,
-        what has no home printed by page.
+     1  check_test_coverage.py: TestCppCompilerLib's and TestLibc65's cases and test functions, the IDE's parts left
+        out, what has no home printed by page.
      2  `#!case Name`: a link to the case's line on GitHub, checked by the site build.
      3  The empty compiler/reference/ pages in the nav and CppCompilerLib.vcxproj, each with the tests it will own.
    Front matter
@@ -237,6 +237,27 @@ Proposed
      38 The coverage check made strict: a test with no home fails the build.
      39 language.md trimmed to a summary that links into the reference (decision 5).
      40 This plan deleted, its record a section of design/front-end.md (DocsPlan.txt decision 17).
+
+   Built 2026-12-05 (the user: "Build 1, 2 and 3; commit as you go note any bugs or issues in the compiler as you go"):
+     1  HCP65 06a7155.  Website/tools/compiler_tests.py reads the tests: 1492 clause cases, 601 hand written cases and
+        615 test functions (TestCppCompilerLib's 40 of the IDE's parts left out), 2708 in all.  A test function is one
+        an entry point calls with no arguments (TEST_PART too), followed down through functions that call more; an
+        entry point whose tests are a table (TestCPP65ForwardingReferences) is one test.  check_test_coverage.py (not
+        test_coverage.py: a tools/test_*.py is a tool's unit test) runs in web.sh's checks and prints what is written
+        up, planned and left, page by page; -page <page> lists a page's tests with where each is written, -left the
+        homeless ones, -strict (step 38) makes planned and homeless tests errors.  A home being written is
+        <!-- tests-planned ... -->, beside the <!-- tests ... --> of one that is written.
+     2  HCP65 6fd5736.  `#!case Name` takes a case's or a test function's name (Website/tools/case_references.py).
+     3  The 32 pages, each with a tests-planned comment, and the same comment under the title of the pages on how
+        the compiler works (ir, optimiser, peephole, w65c816, 65c64, inside, design/front-end, and Libc65's libc65):
+        every test has a planned home.  Clause cases go by the first section their reference cites (22 cite another
+        clause than their file's); hand written cases by name; test functions by entry point, then by name.  The
+        ABI pages own few tests (names 4, unwinding 3, startup 8, output 8): most of what they will say no test shows.
+   Found on the way, not changed (for the user):
+     - Two clause cases share a name, DclConstNeedsInitialiserRefused (Clause07a.txt, 7.1.6.1, and Clause08.txt, 8.5):
+       anything that goes by name (the conformance lists, a page's comment, `#!case`) can't tell them apart.  Both are
+       homed on declarations.md for now; `#!case` refuses the name.  Renaming one needs clauses.py header and the
+       conformance run.
 
 7. Size.  About 2100 cases and 640 test functions to give homes.  With every rule restated (decision 2) the
    language pages are most of the work: perhaps 20000 to 30000 lines of pages in all.  Step 1 is a session; each ABI
