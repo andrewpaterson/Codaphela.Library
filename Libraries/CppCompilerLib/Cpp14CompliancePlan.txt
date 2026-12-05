@@ -687,6 +687,18 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            abort, atexit, exit, at_quick_exit and quick_exit in std.  Checked on both processors: the order, the
            atexit functions and a global's destructor not run, the 33rd refused, output before it seen; the host
            check; a conformance case for <cstdlib>.
+        k. numeric_limits (the template is new in both; told to the user): Libc65/limits, its values from limits.h,
+           stdint.h, float.h and the compiler's float builtins.  float_round_style, float_denorm_style, the primary
+           template (is_specialized false) and cv forms forwarding ([numeric.limits] 2); the 19 arithmetic types.
+           Integers: char signed, wchar_t and char16_t 16 bit unsigned, char32_t 32 bit; is_modulo for unsigned only;
+           traps false (the W65C816 runtime's divide by zero gives all ones, R816_UDiv16_Zero; check the 65C64's).
+           Floats: round_to_nearest, denorm_present, is_iec559, max_digits10 9 and 17, denorm_min as decimal literals,
+           long double as double, tinyness_before as RoundPack does it (read it then).  constexpr throughout; the
+           static members' definitions in a limits.cpp, linked when used.  Signalling NaN (decided): GCC's
+           __builtin_nans and __builtin_nansf are added to CCPPBuiltins beside __builtin_nan, so has_signaling_NaN
+           and is_iec559 stay true; the constant must be made from its bits (a host double's conversion to float
+           quietens it).  Checked on both processors: every specialisation against the macros, infinity, the NaNs
+           and denorm_min by their bits, a static_assert of a member; the host check; a conformance case.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
