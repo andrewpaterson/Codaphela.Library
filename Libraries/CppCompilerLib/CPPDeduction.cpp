@@ -730,8 +730,8 @@ void CCPPDeduction::DeduceFromTypeId(CCPPSyntaxTypeId* pcTypeId, SCPP65Type* psT
 // The template arguments a type has for the template a parameter names
 // (Name of Name<M, J>), or NULL if it has none:
 // - a class template's: those of the type's class if it is an instance of
-//   it, or else of the first of its bases that is.  Only instances of the
-//   primary template are looked in.
+//   it, or else of the first of its bases that is; the primary template's
+//   (A<int*>'s int*, not A<T*>'s T int).
 // - a template template parameter's (C of C<T>): those of the type's class,
 //   whose class template C then is.  [temp.deduct.type] 8
 // - an alias template's: those that make its type the type (int for
@@ -758,9 +758,14 @@ CCPPTemplateArguments* CCPPDeduction::ArgumentsFor(CCPPSymbol* pcTemplate, SCPP6
 	{
 		pcInstance = FindInstanceBase(psType->pcClass, pcTemplate);
 	}
-	if (!pcInstance || (pcInstance->mpcTemplate->mpcPrimary != pcInstance->mpcTemplate) || !pcInstance->mpcBindings)
+	if (!pcInstance || !pcInstance->mpcBindings)
 	{
 		return NULL;
+	}
+	if (pcInstance->mpcTemplate->mpcPrimary != pcInstance->mpcTemplate)
+	{
+		//A partial specialisation's instance.
+		return (pcTemplate->meKind == CPPSK_TemplateTemplateParameter) ? NULL : pcInstance->mpcPrimaryBindings;
 	}
 	if (pcTemplate->meKind == CPPSK_TemplateTemplateParameter)
 	{

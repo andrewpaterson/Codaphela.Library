@@ -670,3 +670,18 @@ int main() { A<int*> pi = { 0 }; A<int> n = { 7 }; return f(&pi, 0) + k(&pi) * 4
 template<class T> struct A { T v; };
 template<class T> int f(A<T*>* p) { return 1; }
 int main() { A<int> n = { 7 }; return f(&n); }
+### TempDeductionPartialSpecialisationInstance | 15 | 14.8.2.5 [temp.deduct.type] p8, 14.5.5 [temp.class.spec] p1: an instance of a partial specialisation is the class template's specialisation for its arguments: S<int*> deduces S<T>'s T as int* and S<T*>'s as int
+@SAME@
+template<class T> struct S { T v; };
+template<class T> struct S<T*> { T* p; };
+template<class T> int f(S<T>* s) { return Same<T, int*>::V; }
+template<class T> int g(S<T*>* s) { return Same<T, int>::V * 2; }
+template<class T> int h(S<T>* s, T t) { return 4; }
+template<class T> int k(S<T>* s) { return 8; }
+template<class T> int k(S<T*>* s) { return 8 + 16; }
+int main() { S<int*> s; s.p = 0; return f(&s) + g(&s) + h(&s, (int*)0) + (k(&s) == 24) * 8; }
+### TempDeductionPartialSpecialisationInstanceRefused | REFUSED | 14.8.2.5 [temp.deduct.type] p2: S<int*> deduces T as int*, which a literal 1 doesn't
+template<class T> struct S { T v; };
+template<class T> struct S<T*> { T* p; };
+template<class T> int h(S<T>* s, T t) { return 4; }
+int main() { S<int*> s; s.p = 0; return h(&s, 1); }

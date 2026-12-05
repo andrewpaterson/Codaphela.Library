@@ -2547,6 +2547,7 @@ CCPPClass* CCPPInstantiator::InstantiateClass(CCPPTemplate* pcTemplate, CArraySy
 CCPPClass* CCPPInstantiator::InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTemplateArguments* pcBindings, CChars* pszArguments, CCPPSyntax* pcNode)
 {
 	CCPPTemplateArguments*	pcSpecialised;
+	CCPPTemplateArguments*	pcPrimary;
 	CCPPTemplate*	pcSpecialisation;
 	CCPPClass*		pcClass;
 	size			i;
@@ -2561,10 +2562,12 @@ CCPPClass* CCPPInstantiator::InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTempl
 	}
 
 	pcSpecialised = NULL;
+	pcPrimary = NULL;
 	pcSpecialisation = pcBindings->mbSelf ? NULL : FindSpecialisation(pcTemplate, pcBindings, &pcSpecialised, pcNode);
 	if (pcSpecialisation)
 	{
 		pcTemplate = pcSpecialisation;
+		pcPrimary = pcBindings;
 		pcBindings = pcSpecialised;
 	}
 	if (pcTemplate->mpcPrimary->mpcClass && !pcBindings->mpcOuter)
@@ -2593,6 +2596,7 @@ CCPPClass* CCPPInstantiator::InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTempl
 	pcClass->mpcTemplate = pcTemplate;
 	pcClass->mpcSpecifier = pcTemplate->IsDeclaredClass() ? NULL : (CCPPSyntaxClassSpecifier*)pcTemplate->mpcDefinition;
 	pcClass->mpcBindings = pcBindings;
+	pcClass->mpcPrimaryBindings = pcPrimary;
 	pcBindings->mpcClass = pcClass;
 	pcClass->mszArguments.Append(pszArguments);
 	return pcClass;

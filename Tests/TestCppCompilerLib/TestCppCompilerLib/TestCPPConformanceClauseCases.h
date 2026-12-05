@@ -18771,6 +18771,28 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class T> int f(A<T*>* p) { return 1; }\n"
 		"int main() { A<int> n = { 7 }; return f(&n); }\n"
 	},
+	//14.8.2.5 [temp.deduct.type] p8, 14.5.5 [temp.class.spec] p1: an instance of a partial specialisation is the class template's specialisation for its arguments: S<int*> deduces S<T>'s T as int* and S<T*>'s as int
+	{
+		"TempDeductionPartialSpecialisationInstance", 15,
+		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
+		"template<class T> struct Same<T, T> { enum { V = 1 }; };\n"
+		"template<class T> struct S { T v; };\n"
+		"template<class T> struct S<T*> { T* p; };\n"
+		"template<class T> int f(S<T>* s) { return Same<T, int*>::V; }\n"
+		"template<class T> int g(S<T*>* s) { return Same<T, int>::V * 2; }\n"
+		"template<class T> int h(S<T>* s, T t) { return 4; }\n"
+		"template<class T> int k(S<T>* s) { return 8; }\n"
+		"template<class T> int k(S<T*>* s) { return 8 + 16; }\n"
+		"int main() { S<int*> s; s.p = 0; return f(&s) + g(&s) + h(&s, (int*)0) + (k(&s) == 24) * 8; }\n"
+	},
+	//14.8.2.5 [temp.deduct.type] p2: S<int*> deduces T as int*, which a literal 1 doesn't
+	{
+		"TempDeductionPartialSpecialisationInstanceRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct S { T v; };\n"
+		"template<class T> struct S<T*> { T* p; };\n"
+		"template<class T> int h(S<T>* s, T t) { return 4; }\n"
+		"int main() { S<int*> s; s.p = 0; return h(&s, 1); }\n"
+	},
 };
 
 

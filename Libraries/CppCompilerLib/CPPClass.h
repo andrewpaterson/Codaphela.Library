@@ -165,6 +165,7 @@ public:
 	CCPPClass*					mpcEnclosing;		//A member class of a class template's instance (or of a member class of one): the class it is in.  Each instance has its own.  [temp.mem.class]
 	CCPPFunction*				mpcLocalFunction;	//A local class: the function it is in (in a template, each instance of it has its own), which names it.  [class.local]
 	CCPPTemplateArguments*		mpcBindings;
+	CCPPTemplateArguments*		mpcPrimaryBindings;	//The primary template's arguments, where mpcBindings are a partial specialisation's (A<int*>'s int* where A<T*>'s T is int), else NULL.
 	CChars						mszArguments;		//The instance's template arguments, mangled for its label.
 	bool						mbExternInstance;	//extern template class Name<Arguments>; names it: its members defined outside it
 													//that aren't inline are another unit's (CCPPUnit::IsInstantiatedElsewhere).
