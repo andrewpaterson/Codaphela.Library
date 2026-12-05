@@ -685,7 +685,9 @@ E. Small things noted long ago and not looked at again (2026-10-21 to 2026-11-08
      path (a.b, a[2]) as g++ takes it, each name a use of its field that the index records, and the offset worked out
      as a constant (it wasn't: the 65 targets could compile only Libc65's ((T*)0)->m).  A name that is no data member
      of its class is refused at the name.  OffsetofBuiltinMember, OffsetofBuiltinNoMember, OffsetofBuiltinStatic;
-     TestCppIndexOffsetof.
+     TestCppIndexOffsetof.  Done 2026-12-05: a goto label is a symbol of its function (CPPSK_Label, in no scope: a
+     label's name isn't an ordinary name), declared by its labelled statement; each goto, before or after it, is a
+     reference, resolved as the function body ends (CCPPParser::EndLabels).  TestCppIndexLabels.
 
 
 How the cases are kept

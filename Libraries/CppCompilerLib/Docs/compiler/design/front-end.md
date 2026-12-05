@@ -100,6 +100,13 @@ Some ambiguities need types the parser hasn't got.  `(decltype(d)::k) + 1` is a 
 (`d` a variable declared with a class's name, or `f()` whose declarations all return one:
 [`CCPPParser::DeclaredClassMemberIsType`]) and otherwise guesses from what follows the `)`.
 
+Two kinds of name aren't looked up in scopes.  A `goto` label's scope is its function ([stmt.label] 1), and it may be
+used before it is declared: the labelled statement makes a symbol of kind `CPPSK_Label` that no scope holds, and each
+`goto` is resolved to it as the body ends ([`CCPPParser::EndLabels`]).  `__builtin_offsetof`'s member (MinGW's and
+g++'s `offsetof`) is an expression to the parser; the type checker looks its names up in the class, a path (`a.b`,
+`a[2]`) as g++ takes it ([`CCPP65TypeChecker::OffsetofMember`]), and the constant folder gives its offset.  Both are
+then uses the index has (2026-12-05, HCP65-IDE's NextIDEWork.txt item 14).
+
 The tree's nodes are one class for each construct ([`CCPPSyntax`] and its `CCPPSyntax...` subclasses), each knowing its
 first and last token ([`CCPPSyntax::miFirstToken`]), so the IDE can map any node back to the text.  They are allocated
 in an arena ([`CCPPSyntaxMemory`]) and freed together, not made as BaseLib objects.  Types are not syntax: they are
@@ -491,8 +498,5 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
 - Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from the
   others, `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a jump
   (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
-- `goto` labels are no symbols, so the IDE can't go from a `goto` to its label (the compiler gets them right; the plan's
-  E, HCP65-IDE's NextIDEWork.txt item 14).  `__builtin_offsetof`'s member is looked up as a field
-  ([`CCPP65TypeChecker::OffsetofMember`]) since 2026-12-05.
 - Some comments are older than the code: [`CCPPAccess`]'s says the protected rule ([class.protected]) isn't checked,
   but [`CCPPAccess::CheckProtectedObject`] checks it; [`CCPPErrors`]'s names a "65C64 generator" stage that is gone.
