@@ -131,7 +131,10 @@ A [`CComboBox`] shows the chosen item and a chevron, and opens its list below it
 style (a narrower icon column, [`TM_ComboMenuIconWidth`], so the text lines up with the combo box's).  Pressing opens
 or closes the list, space opens it, escape closes it, and up and down choose the item before or after while it is
 closed.  Choosing another item calls the selection event ([`CComboBox::GetSelectionEvent`]).  It is as wide as its
-widest item plus the chevron.
+widest item plus the chevron.  Made narrower, the chevron still shows and the chosen item's text is shortened with an
+ellipsis, as IntelliJ's is: its label stretches across its cell and shortens ([`CLabel::SetShortens`]), cutting the
+text at a character, leaving off the spaces before the cut and ending with the font's ellipsis, or "..." in a font
+without one.
 
 The combo box doesn't listen to its menu: a menu's item click calls [`CComponent::PopupItemClicked`] on the popup's
 owner, found before the popup closes.  So nothing has to remove a listener when the combo box goes, which matters

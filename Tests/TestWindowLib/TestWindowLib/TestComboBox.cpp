@@ -355,6 +355,68 @@ void TestComboBoxFrames(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Made narrower than its widest item, a combo box still shows its chevron
+// at its right and shortens the chosen item's text; an item that fits is
+// shown whole.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestComboBoxNarrow(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CComboBox>			pCombo;
+		Ptr<CLabel>				pText;
+		CPointer				pNull;
+		const char*				szShown;
+		size					uiLength;
+		int32					iRight;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OMalloc<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		pCombo = CreateTestComboBox(pTestWindow);
+		pCombo->AddItem("Shared.props, 2 projects, every HCP65C816 configuration");
+		pCombo->Select(4);
+		pCombo->SetDesiredSize(120, -1);
+		pTestWindow->Layout();
+
+		//The text ends in three full stops (the test's font has no ellipsis) and is left of the chevron, which is
+		//inside the combo box.
+		pText = pCombo->GetTextLabel();
+		AssertString("Shared.props, 2 projects, every HCP65C816 configuration", pText->GetText());
+		szShown = pText->GetShownText();
+		uiLength = strlen(szShown);
+		AssertTrue(uiLength > 3);
+		AssertString("...", &szShown[uiLength - 3]);
+		AssertTrue(strncmp(szShown, "Shared.props", uiLength - 3 < 12 ? uiLength - 3 : 12) == 0);
+		iRight = pCombo->GetPosition().x + pCombo->GetActualSize().x;
+		AssertTrue(pCombo->GetChevron()->GetPosition().x + pCombo->GetChevron()->GetActualSize().x <= iRight);
+		AssertTrue(pText->GetPosition().x + (int32)pText->GetFont()->CalculateWidth(szShown) <= pCombo->GetChevron()->GetPosition().x);
+
+		//A short item is shown whole.
+		pCombo->Select(1);
+		pTestWindow->Layout();
+		AssertString("East", pText->GetShownText());
+
+		ValidateLabelObjects();
+
+		pText = NULL;
+		pCombo = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestComboBox(void)
@@ -365,6 +427,7 @@ void TestComboBox(void)
 	TestComboBoxChoosing();
 	TestComboBoxDisabled();
 	TestComboBoxFrames();
+	TestComboBoxNarrow();
 
 	ObjectsFlush();
 	ObjectsKill();

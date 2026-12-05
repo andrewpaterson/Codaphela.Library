@@ -46,6 +46,9 @@ void CLabel::Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText)
 	mpMaps->AddMap(mpSpriteMap);
 	mpMaps->SetViewportPosition(0, 0);
 	msRequiredSize.Init(0, 0);
+	mbShortens = false;
+	mszShown.Init();
+	miShortenedFor = -1;
 
 	//The text is drawn over whatever is behind the label.
 	pDraw = OMalloc<CMapsCanvasDraw>(mpMaps);
@@ -64,6 +67,7 @@ void CLabel::Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText)
 //////////////////////////////////////////////////////////////////////////
 void CLabel::Free(void)
 {
+	mszShown.Kill();
 	mszText.Kill();
 	CCanvas::Free();
 }
@@ -85,6 +89,9 @@ void CLabel::Class(void)
 	M_Pointer(mpFontDraw);
 	M_Pointer(mpMaps);
 	U_2Int32(msRequiredSize);
+	U_Bool(mbShortens);
+	U_String(mszShown);
+	U_Int32(miShortenedFor);
 }
 
 
@@ -156,15 +163,34 @@ void CLabel::SetFontAndText(Ptr<CFont> pFont, const char* szText)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Places a sprite for each glyph and works out the size they need.
+// Places a sprite for each glyph and works out the size they need.  A
+// label that shortens fits the text again when it is next laid out.
 //
 //////////////////////////////////////////////////////////////////////////
 void CLabel::LayoutText(void)
 {
+	msRequiredSize.x = LayoutGlyphs(mszText.Text());
+	mszShown.Set(mszText);
+	miShortenedFor = -1;
+
+	//Even a label with no text is a line high.
+	msRequiredSize.y = mpFont->GetLineHeight();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Places a sprite for each glyph of szText, which may be the text or a
+// shortened one, and returns its width.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CLabel::LayoutGlyphs(const char* szText)
+{
 	CSimpleTextReader	cReader;
 	CUTF8				cUTF8;
+	int32				iWidth;
 
-	cUTF8.Init(mszText.Text());
+	cUTF8.Init(szText);
 	cReader.Init(&mpFont);
 	mpText = cReader.Read(&cUTF8, false);
 	cReader.Kill();
@@ -174,16 +200,145 @@ void CLabel::LayoutText(void)
 	if (mpText.IsNotNull())
 	{
 		mpLayout->Layout(mpFontDraw, mpText);
-		msRequiredSize.x = mpLayout->GetSize().x;
+		iWidth = mpLayout->GetSize().x;
 	}
 	else
 	{
-		msRequiredSize.x = 0;
+		iWidth = 0;
 	}
 	mpFontDraw->End();
+	return iWidth;
+}
 
-	//Even a label with no text is a line high.
-	msRequiredSize.y = mpFont->GetLineHeight();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The width of szText's glyphs, each its step; a character the font has
+// no glyph for adds nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CLabel::GlyphsWidth(const char* szText)
+{
+	CUTF8			cUTF8;
+	Ptr<CGlyph>		pGlyph;
+	size			uiUTFLength;
+	int32			iWidth;
+
+	cUTF8.Init(szText);
+	iWidth = 0;
+	for (;;)
+	{
+		uiUTFLength = cUTF8.PeekUTFBytes();
+		if ((uiUTFLength == 0) || (uiUTFLength == cUTF8.GetError()))
+		{
+			break;
+		}
+		pGlyph = mpFont->GetGlyph(&cUTF8);
+		if (pGlyph.IsNotNull())
+		{
+			iWidth += pGlyph->GetStep();
+		}
+	}
+	cUTF8.Kill();
+	return iWidth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Shows as much of the text as fits iWidth, cut at a character with the
+// spaces before the cut left off, then an ellipsis: the font's if it has
+// one, else three full stops.  Too narrow even for the ellipsis, it shows
+// nothing.  Wide enough, it shows the whole text.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLabel::Shorten(int32 iWidth)
+{
+	CUTF8			cUTF8;
+	Ptr<CGlyph>		pGlyph;
+	const char*		szEllipsis;
+	size			uiUTFLength;
+	size			uiCut;
+	size			uiPosition;
+	int32			iEllipsis;
+	int32			iPen;
+	bool			bShown;
+
+	if (iWidth == miShortenedFor)
+	{
+		return;
+	}
+	miShortenedFor = iWidth;
+	if (iWidth >= msRequiredSize.x)
+	{
+		if (!mszShown.Equals(mszText))
+		{
+			mszShown.Set(mszText);
+			LayoutGlyphs(mszShown.Text());
+		}
+		return;
+	}
+
+	//The font's ellipsis, U+2026, if it has a glyph for it.
+	szEllipsis = "\xE2\x80\xA6";
+	cUTF8.Init(szEllipsis);
+	pGlyph = mpFont->GetGlyph(&cUTF8);
+	cUTF8.Kill();
+	if (pGlyph.IsNull())
+	{
+		szEllipsis = "...";
+	}
+	iEllipsis = GlyphsWidth(szEllipsis);
+
+	//The last character boundary where what is before it and the ellipsis fit.
+	uiCut = 0;
+	iPen = 0;
+	cUTF8.Init(mszText.Text());
+	for (;;)
+	{
+		uiUTFLength = cUTF8.PeekUTFBytes();
+		if ((uiUTFLength == 0) || (uiUTFLength == cUTF8.GetError()))
+		{
+			break;
+		}
+		pGlyph = mpFont->GetGlyph(&cUTF8);
+		if (pGlyph.IsNotNull())
+		{
+			iPen += pGlyph->GetStep();
+		}
+		if (iPen + iEllipsis > iWidth)
+		{
+			break;
+		}
+		uiCut = cUTF8.GetPosition();
+	}
+	cUTF8.Kill();
+
+	//Laid out, the text may be wider than its glyphs' steps: cut back a character at a time until it fits.
+	for (;;)
+	{
+		uiPosition = uiCut;
+		while ((uiPosition > 0) && (mszText.GetChar(uiPosition - 1) == ' '))
+		{
+			uiPosition--;
+		}
+		bShown = iEllipsis <= iWidth;
+		mszShown.Clear();
+		if (bShown)
+		{
+			mszShown.Append(mszText.Text(), uiPosition);
+			mszShown.Append(szEllipsis);
+		}
+		if ((LayoutGlyphs(mszShown.Text()) <= iWidth) || (uiCut == 0))
+		{
+			break;
+		}
+		do
+		{
+			uiCut--;
+		}
+		while ((uiCut > 0) && ((mszText.GetChar(uiCut) & 0xC0) == 0x80));
+	}
 }
 
 
@@ -219,5 +374,40 @@ SInt32Vec2 CLabel::GetDesiredSize(void)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// A label that shortens fits its text to the width it is laid out at.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLabel::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
+{
+	CCanvas::Layout(sPosition, sAreaSize);
+	if (mbShortens)
+	{
+		Shorten(sAreaSize.x);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Off again, the whole text is shown.
+//
+//////////////////////////////////////////////////////////////////////////
+void CLabel::SetShortens(bool bShortens)
+{
+	mbShortens = bShortens;
+	miShortenedFor = -1;
+	if (!mbShortens && !mszShown.Equals(mszText))
+	{
+		mszShown.Set(mszText);
+		LayoutGlyphs(mszShown.Text());
+	}
+	InvalidateLayout();
+}
+
+
+bool CLabel::IsShortens(void) const { return mbShortens; }
+const char* CLabel::GetShownText(void) const { return mszShown.Text(); }
 const char* CLabel::GetText(void) const { return mszText.Text(); }
 Ptr<CFont> CLabel::GetFont(void) const { return mpFont; }

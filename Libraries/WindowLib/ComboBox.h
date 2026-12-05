@@ -40,7 +40,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //Choosing an item closes the list and, if it is another item, calls the selection event.  Up and down choose the item
 //before or after while the list is closed.  It doesn't want enter, so enter still clicks the window's default button.
 //
-//It is as wide as its widest item, plus the chevron, unless a desired width is set.
+//It is as wide as its widest item, plus the chevron, unless a desired width is set.  Made narrower than that, the
+//chevron still shows and the chosen item's text is shortened with an ellipsis, as IntelliJ's is.
 class CComboBox : public CImageBorderContainer
 {
 CONSTRUCTABLE(CComboBox);
@@ -80,6 +81,7 @@ public:
 	bool				IsEnabled(void) const;
 	Ptr<CMenuContainer>	GetMenu(void) const;
 	Ptr<CLabel>			GetTextLabel(void) const;
+	Ptr<CIconComponent>	GetChevron(void) const;
 
 	CComponentEvent<CComboBox>*	GetSelectionEvent(void);
 

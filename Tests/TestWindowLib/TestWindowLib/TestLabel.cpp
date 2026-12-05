@@ -14,6 +14,9 @@
 #include "DataTestRefWindow.h"
 
 
+Ptr<CFont>	GenerateMenuFont(Ptr<CWindow> pWindow);
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Inter Regular at 14 points, white, written by TestSupportLib.  The
@@ -344,6 +347,105 @@ void TestLabelRedraw(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Lays pLabel out iWidth wide and checks it shows szShown, which fits.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertLabelShown(Ptr<CFont> pFont, Ptr<CLabel> pLabel, int32 iWidth, const char* szShown)
+{
+	pLabel->Layout(SInt32Vec2(0, 0), SInt32Vec2(iWidth, 24));
+	AssertString(szShown, pLabel->GetShownText());
+	AssertTrue((int32)pFont->CalculateWidth(pLabel->GetShownText()) <= iWidth);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A label that shortens shows as much of its text as fits, cut at a
+// character with the spaces before the cut left off, then an ellipsis:
+// the font's if it has one, else three full stops.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLabelShortens(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CFont>				pFont;
+		Ptr<CLabel>				pLabel;
+		CPointer				pNull;
+		int32					iFull;
+		int32					iEllipsis;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTestWindow = OMalloc<CWindow>("Label Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+
+		//Inter has an ellipsis.
+		pFont = ReadLabelFont();
+		iEllipsis = (int32)pFont->CalculateWidth("\xE2\x80\xA6");
+		AssertTrue(iEllipsis > 0);
+		pLabel = OMalloc<CLabel>(pTestWindow, pFont, "Shared.props, 2 projects");
+		iFull = pLabel->GetRequiredSize().x;
+		AssertInt((int32)pFont->CalculateWidth("Shared.props, 2 projects"), iFull);
+
+		//Not shortening, it shows its whole text however narrow it is.
+		AssertFalse(pLabel->IsShortens());
+		AssertLabelShown(pFont, pLabel, iFull, "Shared.props, 2 projects");
+		pLabel->Layout(SInt32Vec2(0, 0), SInt32Vec2(iFull / 2, 24));
+		AssertString("Shared.props, 2 projects", pLabel->GetShownText());
+
+		//Shortening: wide enough, the whole text; narrower, as many characters as fit with the ellipsis, and a pixel
+		//less loses one more.  It still needs its whole text's width.
+		pLabel->SetShortens(true);
+		AssertTrue(pLabel->IsShortens());
+		AssertLabelShown(pFont, pLabel, iFull, "Shared.props, 2 projects");
+		AssertLabelShown(pFont, pLabel, (int32)pFont->CalculateWidth("Shared.props, 2 pro") + iEllipsis, "Shared.props, 2 pro\xE2\x80\xA6");
+		AssertLabelShown(pFont, pLabel, (int32)pFont->CalculateWidth("Shared.props, 2 pro") + iEllipsis - 1, "Shared.props, 2 pr\xE2\x80\xA6");
+		AssertInt(iFull, pLabel->GetRequiredSize().x);
+		AssertString("Shared.props, 2 projects", pLabel->GetText());
+
+		//Cut just after "props,": the space before the cut is left off, and with a pixel less "," goes too.
+		AssertLabelShown(pFont, pLabel, (int32)pFont->CalculateWidth("Shared.props, ") + iEllipsis, "Shared.props,\xE2\x80\xA6");
+		AssertLabelShown(pFont, pLabel, (int32)pFont->CalculateWidth("Shared.props,") + iEllipsis - 1, "Shared.props\xE2\x80\xA6");
+
+		//Just the ellipsis; narrower than that, nothing.
+		AssertLabelShown(pFont, pLabel, iEllipsis, "\xE2\x80\xA6");
+		AssertLabelShown(pFont, pLabel, iEllipsis - 1, "");
+
+		//Wide again, the whole text; new text is fitted again at the same width.
+		AssertLabelShown(pFont, pLabel, iFull + 10, "Shared.props, 2 projects");
+		pLabel->SetText("Shared.props, 2 projects, every HCP65C816");
+		AssertLabelShown(pFont, pLabel, pLabel->GetRequiredSize().x, "Shared.props, 2 projects, every HCP65C816");
+		AssertLabelShown(pFont, pLabel, (int32)pFont->CalculateWidth("Shared.props, 2 projects,") + iEllipsis, "Shared.props, 2 projects,\xE2\x80\xA6");
+		pLabel->SetText("Shared.props, 2 projects, every HCP65C816 configuration");
+		AssertLabelShown(pFont, pLabel, (int32)pFont->CalculateWidth("Shared.props, 2 projects,") + iEllipsis, "Shared.props, 2 projects,\xE2\x80\xA6");
+
+		//Turned off, the whole text again.
+		pLabel->SetShortens(false);
+		AssertString("Shared.props, 2 projects, every HCP65C816 configuration", pLabel->GetShownText());
+
+		//A font without an ellipsis: three full stops.
+		pFont = GenerateMenuFont(pTestWindow);
+		pLabel = OMalloc<CLabel>(pTestWindow, pFont, "Every configuration");
+		pLabel->SetShortens(true);
+		AssertLabelShown(pFont, pLabel, (int32)pFont->CalculateWidth("Every..."), "Every...");
+
+		ValidateLabelObjects();
+
+		pLabel = NULL;
+		pFont = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+	}
+
+	pNativeFactory = NULL;
+	AssertLabelObjectsRemoved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestLabel(void)
@@ -354,6 +456,7 @@ void TestLabel(void)
 	TestLabelRequiredSize();
 	TestLabelFillContainerAlignments();
 	TestLabelRedraw();
+	TestLabelShortens();
 
 	ObjectsFlush();
 	ObjectsKill();

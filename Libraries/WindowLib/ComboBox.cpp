@@ -49,8 +49,11 @@ void CComboBox::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpContent->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPadded->AddComponent(mpContent);
 
+	//The text stretches across its cell, the chevron's column keeping its width: given less room than it needs, the
+	//text is shortened with an ellipsis rather than pushing the chevron out.
 	mpText = OMalloc<CLabel>(pWindow, mpFont, "");
-	mpText->SetAlignment(CSH_Left, CSV_Center);
+	mpText->SetAlignment(CSH_Stretch, CSV_Center);
+	mpText->SetShortens(true);
 	mpContent->AddComponent(mpText, 0, 0, 1, 1, 1, 0);
 	mpChevron = OMalloc<CIconComponent>(pWindow, pTheme->GetImage(TI_DownChevron), pTheme->GetMetric(TM_ComboChevronWidth));
 	mpChevron->SetCelAlignment(CSH_Right, CSV_Center);
@@ -466,4 +469,5 @@ void CComboBox::Down(void)
 int32 CComboBox::GetSelected(void) const { return miSelected; }
 Ptr<CMenuContainer> CComboBox::GetMenu(void) const { return mpMenu; }
 Ptr<CLabel> CComboBox::GetTextLabel(void) const { return mpText; }
+Ptr<CIconComponent> CComboBox::GetChevron(void) const { return mpChevron; }
 

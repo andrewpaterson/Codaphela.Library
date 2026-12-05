@@ -32,6 +32,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //A single line of text drawn in one font with a CMapsCanvasDraw.  The label is a transparent canvas so the text is
 //drawn over whatever is behind it.  Its required size is the size of the laid out text and the line height of the font.  The text is always drawn at the top left of the label; a label is aligned by the
 //container it is in, so put it in a CFillContainer to place it with its alignment.
+//
+//A label that shortens (SetShortens) and is laid out narrower than its text shows as much of the text as fits, cut at a
+//character, then an ellipsis (the font's, or "..." if it has none), as IntelliJ's labels do; laid out wide enough it
+//shows the whole text again.  It still needs its whole text's width, so give it the room by stretching it in its cell.
 class CLabel : public CCanvas
 {
 CONSTRUCTABLE(CLabel);
@@ -45,6 +49,9 @@ protected:
 	Ptr<CMapFontDraw>	mpFontDraw;
 	Ptr<CMaps>			mpMaps;
 	SInt32Vec2			msRequiredSize;
+	bool				mbShortens;
+	CChars				mszShown;  //What is laid out: the text, or the text shortened to miShortenedFor.
+	int32				miShortenedFor;  //The width the text was last fitted to, -1 if it is to be fitted again.
 
 public:
 	void			Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText);
@@ -60,11 +67,19 @@ public:
 	void			SetFontAndText(Ptr<CFont> pFont, const char* szText);
 	Ptr<CFont>		GetFont(void) const;
 
+	void			SetShortens(bool bShortens);
+	bool			IsShortens(void) const;
+	const char*		GetShownText(void) const;
+
 	SInt32Vec2		GetRequiredSize(void) const;
 	SInt32Vec2		GetDesiredSize(void) override;
+	void			Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize) override;
 
 protected:
 	virtual void	LayoutText(void);
+	int32			LayoutGlyphs(const char* szText);
+	void			Shorten(int32 iWidth);
+	int32			GlyphsWidth(const char* szText);
 };
 
 
