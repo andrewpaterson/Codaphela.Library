@@ -1066,6 +1066,10 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		psType = (pcCast->meCast == CT_dynamic_cast) ? mpcDeclarators->GetTypeIdType(pcCast->mpcType) : NULL;
 		bThrows = psType && psType->IsReference();
 		break;
+	case CPPS_PackExpansionExpression:
+		//a...: each element's copy of the pattern, the pattern itself naming the pack and no element.  [temp.variadic] 5
+		mpcDiagnostics->EndSilent();
+		return PackExpansionMayThrow((CCPPSyntaxPackExpansionExpression*)pcExpression);
 	case CPPS_TypeidExpression:
 		//typeid of an object of a polymorphic class throws std::bad_typeid for *null.  [expr.typeid] 2
 		pcTypeid = (CCPPSyntaxTypeidExpression*)pcExpression;
@@ -1085,6 +1089,31 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	cFinder.Init(this);
 	pcExpression->VisitFields(&cFinder);
 	return cFinder.mbThrows;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an element of a pack expansion may throw, the pattern copied for
+// each (CCPPInstantiator::ExpandPattern).  True if it can't be expanded.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::PackExpansionMayThrow(CCPPSyntaxPackExpansionExpression* pcPack)
+{
+	CArraySyntax	apcElements;
+	size			i;
+	bool			bThrows;
+
+	apcElements.Init();
+	mpcDiagnostics->BeginSilent();
+	bThrows = !mpcUnit->GetInstantiator()->ExpandPattern(pcPack->mpcPattern, pcPack->mpcParent, &apcElements);
+	mpcDiagnostics->EndSilent();
+	for (i = 0; !bThrows && (i < apcElements.NumElements()); i++)
+	{
+		bThrows = MayThrow(apcElements.GetPtr(i));
+	}
+	apcElements.Kill();
+	return bThrows;
 }
 
 

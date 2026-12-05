@@ -9084,6 +9084,21 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return Y<double>::V + E + F + G + (Z<float>::V == 4) * 32 + (Y<unsigned>::V == 1);\n"
 		"}\n"
 	},
+	//5.3.7 [expr.unary.noexcept] p3, 14.5.3 [temp.variadic] p4: noexcept of an expression with a pack expansion asks of each element: a functional cast to a class and to int, and a call
+	{
+		"ExprNoexceptPackExpansion", 63,
+		"template<class T> T&& Make() noexcept;\n"
+		"struct SThrows { SThrows(int) noexcept(false) {} SThrows(int, int) {} };\n"
+		"struct SQuiet { SQuiet(int) noexcept {} SQuiet(int, char) noexcept {} };\n"
+		"void Quiet(int, int) noexcept;\n"
+		"void Loud(int, int);\n"
+		"template<class T, class... A> struct Nothrow { enum { V = noexcept(T(Make<A>()...)) }; };\n"
+		"template<class... A> struct Calls { enum { V = noexcept(Quiet(Make<A>()...)), W = noexcept(Loud(Make<A>()...)) }; };\n"
+		"int main()\n"
+		"{\n"
+		"	return Nothrow<int, int>::V + !Nothrow<SThrows, int>::V * 2 + Nothrow<SQuiet, int>::V * 4 + Nothrow<SQuiet, int, char>::V * 8 + !Nothrow<SThrows, int, int>::V * 16 + (Calls<int, int>::V && !Calls<int, int>::W) * 32;\n"
+		"}\n"
+	},
 };
 
 

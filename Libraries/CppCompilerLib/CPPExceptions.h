@@ -83,6 +83,7 @@ public:
 	bool					NewMayThrow(CCPPSyntaxNewExpression* pcNew);
 	bool					DeleteMayThrow(CCPPSyntaxDeleteExpression* pcDelete);
 	bool					MayThrow(CCPPSyntax* pcExpression);
+	bool					PackExpansionMayThrow(CCPPSyntaxPackExpansionExpression* pcPack);
 
 	CCPPSyntax*				TryRegionOf(CCPPSyntax* pcNode, CCPPSyntax* pcStop);
 	SCPP65Type*				HandlerType(CCPPSyntaxCatchHandler* pcHandler);
