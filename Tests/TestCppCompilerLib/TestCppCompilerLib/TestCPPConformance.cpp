@@ -168,7 +168,7 @@ static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool b
 // Builds a case's program for a target: the start up code, the program,
 // Libc65's string routines, and its soft float (softfloat.cpp, and the
 // target's assembly of it), its operator new and delete (new.cpp, with
-// malloc) and <atomic>'s routines (atomic.cpp and the target's assembly)
+// malloc) and <atomic>'s routines (the target's assembly)
 // only for a program that calls them, as linking them into every case would
 // double the time a case takes.
 //
@@ -211,13 +211,13 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 	bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, bAtomic, &szErrors);
 	for (iTry = 0; !bBuilt && (iTry < 3); iTry++)
 	{
-		//A missing label of soft float, of <atomic>'s (its routines, atomic_flag's functions and the fences), or of the
-		//library's (operator new and delete, stdlib.cpp's functions): built again with them.
+		//A missing label of soft float, of <atomic>'s routines, or of the library's (operator new and delete, stdlib.cpp's
+		//functions): built again with them.
 		if (!bSoftFloat && strstr(szErrors.Text(), "_Soft"))
 		{
 			bSoftFloat = true;
 		}
-		else if (!bAtomic && (strstr(szErrors.Text(), "___Atomic") || strstr(szErrors.Text(), "atomic_")))
+		else if (!bAtomic && strstr(szErrors.Text(), "___Atomic"))
 		{
 			bAtomic = true;
 		}
@@ -253,7 +253,7 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 	static const char*	aszString65C64[] = { "Libc65/string.asm", NULL };
 	static const char*	aszStringW65C816[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
 	static const char*	aszSoftFloat[] = { "Libc65/softfloat.cpp", "Libc65/softfloat.asm", "Libc65/softfloatW65C816.asm", NULL };
-	static const char*	aszAtomic[] = { "Libc65/atomic.cpp", "Libc65/atomic.asm", "Libc65/atomicW65C816.asm", NULL };
+	static const char*	aszAtomic[] = { "Libc65/atomic.asm", "Libc65/atomicW65C816.asm", NULL };
 	static const char*	aszExceptions[] = { "Libc65", "exception.cpp", "Libc65", "stdlib.cpp", "Libc65", "string.cpp", "Libc65", "ctype.cpp", "Libc65", "new.cpp", "BaseLib", "TrueMallocator.cpp", NULL };
 	static const char*	aszExceptionsW65C816[] = { "BaseLib", "BankMallocator.cpp", "Libc65", "stdlibW65C816.asm", NULL };	//malloc's heap by banks.
 	CFileUtil			cFileUtil;

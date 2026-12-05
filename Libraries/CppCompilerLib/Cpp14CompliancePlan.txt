@@ -775,6 +775,25 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         from finishing by a handler that changes the object more often than the loop takes to go round (seen with
         the line raised every 1 to 16 instructions; real interrupts are far rarer).
         D1's agreed order (1 to 6) is built.
+        Followed up 2026-12-05, on the user's answers to the steps' questions.  A unit that is compiled parses the
+        function bodies in its system headers (CCPPParser::SetSystemBodies; the IDE's checks and index still skim
+        them), so <atomic> is header only (atomic.cpp is gone: atomic_flag is a plain struct, its free functions and
+        the fences inline) and <cstdlib>'s abs and div overloads are inline.  An 8 or 16 bit exchange or fetch
+        operation is a routine of its own on both processors (__AtomicExchange8, __AtomicFetchAdd16 ...: on the 65C64
+        one each, as the 32 and 64 bit ones; on the W65C816 entries to AtomicOperation, whose 8 bit objects go a byte
+        path), not a loop of compare and exchange, so a handler can't keep it from finishing.  The interrupt test
+        raises the line 1 to 16 instructions after each time the handler runs, adds an atomic<signed char>, and fails
+        with the 8 bit fetch_add's masking taken out.  Best practice for an ill-formed noexcept operand: an error.
+        noexcept(e) as a constant checks e (CCPPConstantFolder); noexcept(e) in a function's exception specification,
+        and a const integer static member's initialiser in its class (which was never checked: static const int b =
+        Undeclared; compiled), are checked where they are declared, their errors deferred
+        (CCPPConstantFolder::DeferredConstant), not an instance's, which are worked out when needed.  Found on the
+        way: a one-element braced initialiser (static const int d{1};) wasn't a constant, and C<bad>::v said v wasn't
+        static.  Checked: conformance Clauses 5 and 9 (g++), the whole TestCppCompilerLib, TestLibc65 on both
+        processors, FreestandingHostCheck.py, TestBaseLib65 and TestStandardLib65 on both processors.  Still open:
+        object[i] through a conversion function to a pointer; a class template instance's static member whose
+        initialiser in its class is ill formed is refused only by the linker (its label is missing); the kernal check
+        that output written before quick_exit is seen (asked of the user).
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
