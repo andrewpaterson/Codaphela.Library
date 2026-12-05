@@ -19645,4 +19645,16 @@ static const SConformanceCase gasConformanceClause20[] =
 		"	return __is_constructible(SMade, const SMade&) + __is_constructible(SMade, SMade&&) * 2 + __is_trivially_constructible(SMade, const SMade&) * 4 + __is_constructible(SMade, int) * 8 + (__is_constructible(SMade, int*) ? 0 : 16);\n"
 		"}\n"
 	},
+	//20.10.4.3 [meta.unary.prop] Table 49, 14.5.3 [temp.variadic] p4: a compiler type trait takes a pack expansion as its arguments, Args... and Args&&..., so is_constructible<T, Args...> can be written with it
+	{
+		"MetaTraitPackArguments", 127,
+		"template<class T, class... A> struct Constructible { enum { V = __is_constructible(T, A...) }; };\n"
+		"template<class T, class... A> struct Trivial { enum { V = __is_trivially_constructible(T, A...) }; };\n"
+		"template<class T, class... A> struct FromRvalues { enum { V = __is_constructible(T, A&&...) }; };\n"
+		"struct S { S(int, char) {} S(S&&) {} };\n"
+		"int main()\n"
+		"{\n"
+		"	return Constructible<S, int, char>::V + !Constructible<S, int>::V * 2 + Constructible<int>::V * 4 + Trivial<int, int>::V * 8 + !Trivial<S, int, char>::V * 16 + Constructible<int, const int&>::V * 32 + FromRvalues<S, S>::V * 64;\n"
+		"}\n"
+	},
 };

@@ -1285,12 +1285,23 @@ CCPPSyntaxExpression* CCPPParser::ParseTypeTraitExpression(CCPPSyntax* pcParent)
 		{
 			BeginTentative(&sTentative);
 			pcType = ParseTypeId(pcTrait);
-			bType = EndTentative(&sTentative, pcType && (Is(CT_Comma) || Is(CT_CloseRoundBracket)));
+			bType = EndTentative(&sTentative, pcType && (Is(CT_Comma) || Is(CT_CloseRoundBracket) || Is(CT_Elipsis) || (pcType->mpcDeclarator && pcType->mpcDeclarator->mbPack)));
 		}
 		pcArgument = bType ? (CCPPSyntax*)ParseTypeId(pcTrait) : (CCPPSyntax*)ParseAssignmentExpression(pcTrait);
 		if (!pcArgument)
 		{
 			return NULL;
+		}
+
+		//Args... and Args&...: each of a pack's types, as in a template argument list.  [temp.variadic] 5
+		if (bType && ((CCPPSyntaxTypeId*)pcArgument)->mpcDeclarator && ((CCPPSyntaxTypeId*)pcArgument)->mpcDeclarator->mbPack)
+		{
+			((CCPPSyntaxTypeId*)pcArgument)->mpcDeclarator->mbPack = false;
+			((CCPPSyntaxTypeId*)pcArgument)->mbPack = true;
+		}
+		if (bType && Accept(CT_Elipsis))
+		{
+			((CCPPSyntaxTypeId*)pcArgument)->mbPack = true;
 		}
 		pcTrait->macpArguments.Add(pcArgument);
 		if (!Accept(CT_Comma))

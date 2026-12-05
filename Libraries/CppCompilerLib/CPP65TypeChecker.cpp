@@ -5910,13 +5910,14 @@ static ECPP65TypeTrait CPP65FindTypeTrait(CChars* pszName)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64* plliValue)
 {
-	CArrayCPP65Types	apsTypes;
-	SCPP65Type*			psType;
-	CCPPClass*			pcClass;
-	CChars				szTrait;
-	ECPP65TypeTrait		eTrait;
-	size				i;
-	bool				bResult;
+	CArrayCPPExpandedArguments	asArguments;
+	CArrayCPP65Types			apsTypes;
+	SCPP65Type*					psType;
+	CCPPClass*					pcClass;
+	CChars						szTrait;
+	ECPP65TypeTrait				eTrait;
+	size						i;
+	bool						bResult;
 
 	szTrait.Init();
 	mpcTokeniser->GetSource(mpcTokeniser->Get(pcTrait->miName))->Append(&szTrait);
@@ -5932,11 +5933,13 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 		return false;
 	}
 
+	//Its arguments with their packs expanded, __is_constructible(T, Args...) in a template.
 	apsTypes.Init();
-	bResult = pcTrait->macpArguments.NumElements() >= 1;
-	for (i = 0; bResult && (i < pcTrait->macpArguments.NumElements()); i++)
+	asArguments.Init();
+	bResult = (pcTrait->macpArguments.NumElements() >= 1) && mpcUnit->GetInstantiator()->ExpandTemplateArguments(&pcTrait->macpArguments, &asArguments);
+	for (i = 0; bResult && (i < asArguments.NumElements()); i++)
 	{
-		psType = (pcTrait->macpArguments.GetPtr(i)->GetKind() == CPPS_TypeId) ? mpcDeclarators->GetTypeIdType((CCPPSyntaxTypeId*)pcTrait->macpArguments.GetPtr(i)) : NULL;
+		psType = mpcUnit->GetInstantiator()->ExpandedArgumentType(asArguments.Get(i));
 		pcClass = (psType && psType->WithoutReference()->IsClass()) ? psType->WithoutReference()->pcClass : NULL;
 		bResult = psType && (!pcClass || mpcUnit->GetClasses()->CompleteClass(pcClass, pcTrait));
 		if (bResult)
@@ -5952,6 +5955,7 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	{
 		*plliValue = TypeTraitValue(eTrait, &apsTypes);
 	}
+	asArguments.Kill();
 	apsTypes.Kill();
 	return bResult;
 }
