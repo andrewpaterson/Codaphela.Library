@@ -463,6 +463,7 @@ void TestToolbarOverflow(void)
 		AssertSize(8, pToolbar->NumShown());
 		AssertTrue(pMore->GetParent().IsNull());
 		pB->GetActualBounds(&cB);
+		pWindow->GetFocus()->SetFocus(pA);
 
 		//Just long enough for the inset, A and B, the more button and the end gap: the rest are off the bar.  The
 		//buttons keep their size and the more button follows B.
@@ -476,6 +477,10 @@ void TestToolbarOverflow(void)
 		pMore->GetActualBounds(&cMore);
 		AssertInt(cB.GetBottom(), cMore.GetTop());
 		AssertTrue(cMore.GetBottom() <= iLength);
+
+		//A button that stays on the bar isn't taken off and put back: it keeps the focus (a tool window's toolbar lost it
+		//as the window was first laid out).
+		AssertTrue(pWindow->GetFocus()->GetFocussedComponent() == pA);
 
 		//A pixel shorter, B goes too.
 		pToolbar->Layout(SInt32Vec2(0, 0), SInt32Vec2(iThickness, iLength - 1));

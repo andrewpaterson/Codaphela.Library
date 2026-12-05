@@ -244,7 +244,10 @@ void CBarContainer::SetOverflow(Ptr<CComponent> pOverflow)
 //
 // The first uiShown items in their cells, then the overflow component if
 // not all of them are shown, then the end: the stretch's space left over
-// is the end's when the stretch is off the bar.
+// is the end's when the stretch is off the bar.  Only the items that come
+// or go are added or removed: one that stays keeps the focus if it has
+// it (all of them taken off and put back, a toolbar's focussed button
+// lost the focus as its tool window was first laid out).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBarContainer::PlaceItems(size uiShown)
@@ -253,7 +256,19 @@ void CBarContainer::PlaceItems(size uiShown)
 	int32	iCell;
 	bool	bStretchShown;
 
-	RemoveAllComponents();
+	RemoveComponent(mpEnd);
+	if (mpOverflow.IsNotNull())
+	{
+		RemoveComponent(mpOverflow);
+	}
+	for (i = uiShown; i < muiShown; i++)
+	{
+		RemoveComponent(maItems.Get(i));
+	}
+	for (i = muiShown; i < uiShown; i++)
+	{
+		AddAt(maItems.Get(i), (int32)i, (maItems.Get(i) == mpStretch) ? 1 : 0);
+	}
 	bStretchShown = false;
 	for (i = 0; i < uiShown; i++)
 	{
@@ -261,7 +276,6 @@ void CBarContainer::PlaceItems(size uiShown)
 		{
 			bStretchShown = true;
 		}
-		AddAt(maItems.Get(i), (int32)i, (maItems.Get(i) == mpStretch) ? 1 : 0);
 	}
 	iCell = (int32)uiShown;
 	if ((uiShown < maItems.NumElements()) && mpOverflow.IsNotNull())
