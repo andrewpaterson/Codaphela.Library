@@ -99,6 +99,7 @@ static const SConformanceGroup gasConformanceGroups[] =
 	CONFORMANCE_GROUP(Clause13, "", ""),
 	CONFORMANCE_GROUP(Clause14, "", ""),
 	CONFORMANCE_GROUP(Clause16, "", ""),
+	CONFORMANCE_GROUP(Clause18, "", ""),
 };
 
 
