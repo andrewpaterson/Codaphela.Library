@@ -750,7 +750,31 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         that output written before quick_exit is seen isn't built (it needs TestHCP65Lib).  Checked: TestLibc65 on
         both processors, FreestandingHostCheck.py, conformance Clauses 18 and 20 (g++), the whole TestCppCompilerLib,
         TestBaseLib65 and TestStandardLib65 on both processors.
-        Next: 6.
+        Built 2026-12-05: 6 (<atomic>).  It differs from n in three ways.  The routines are __AtomicLoad32,
+        __AtomicFetchAdd64 and so on: __atomic_ names are g++'s built-ins, so the header couldn't be checked with g++.
+        Each takes one pointer to its arguments (__SAtomicArguments: the object, the expected value, the value, where
+        the result goes), one convention for every size on both processors.  The 65C64's 32 and 64 bit load and store
+        are one instruction each and leave the interrupts as they are; the rest hold them off (psh P, sep (e, l) ...
+        pul P), and the W65C816's all share one body (php, sei ... plp).  An 8 or 16 bit exchange or fetch operation is
+        a compare and exchange loop in the header, and a size other than 1, 2, 4 or 8 is refused by a static_assert
+        (there is no lock to fall back on).  atomic_flag's free functions and the fences are atomic.cpp's (a
+        non-template body in a system header is skipped), and atomic_flag has its members from a template base.  The
+        W65C816 target's Libc65 units (CCPPTargetW65C816::GetLibc65Units) and the conformance build (a missing
+        ___Atomic or atomic_ name) link atomic.cpp and the processor's assembly.  BaseLib/Atomic.h says it isn't safe
+        against a handler.  Fixed on the way: a base named by a dependent typedef (conditional<...>::type) wasn't
+        found; of two function templates that match equally well, the one whose parameter is less qualified wasn't
+        chosen (CCPPOverloads::CompareTemplates); *object didn't use the class's conversion function to a pointer;
+        T deduced as a pointer by one argument and as int by a 0 wasn't a conflict; T wasn't deduced from a template
+        argument's form (A<T*> of A<int*>); and a partial specialisation's instance (atomic<int*>) gave deduction its
+        own arguments (T int) where the primary template's (int*) were wanted.  Checked: TestLibc65 on both processors
+        (the atomic.cpp program, and an interrupt test that raises the line 1 to 256 instructions after each time the
+        handler runs while main adds to the objects the handler adds to; with the masking taken out it fails),
+        FreestandingHostCheck.py, conformance Clauses 13, 14 and 29 (g++), the whole TestCppCompilerLib,
+        TestBaseLib65 and TestStandardLib65 on both processors.  Still open: object[i] through a conversion function
+        to a pointer (the built-in [] of what it gives) isn't done.  An 8 or 16 bit fetch operation's loop can be kept
+        from finishing by a handler that changes the object more often than the loop takes to go round (seen with
+        the line raised every 1 to 16 instructions; real interrupts are far rarer).
+        D1's agreed order (1 to 6) is built.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 

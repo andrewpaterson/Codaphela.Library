@@ -44,7 +44,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 //The sizes' Load and Store promise neither: they are for a value one thread writes and others only need some whole
 //value of.
 //
-//The 65C64 and the W65C816 run one thread, so there they are plain reads and writes.
+//The 65C64 and the W65C816 run one thread, so there they are plain reads and writes.  That isn't safe against an
+//interrupt handler: one that runs between an Exchange's, an Add's or a CompareExchange's read and its write has what
+//it wrote lost.  Data that a handler shares with the code it interrupts uses Libc65's <atomic>, whose operations hold
+//the interrupts off.
 
 
 #if defined(__LIBC65__)
