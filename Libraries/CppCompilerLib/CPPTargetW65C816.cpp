@@ -273,7 +273,7 @@ const char* CCPPTargetW65C816::GetAssemblyUnitSuffix(void)
 //////////////////////////////////////////////////////////////////////////
 const char** CCPPTargetW65C816::GetLibc65Units(void)
 {
-	static const char*	aszUnits[] = { "string.cpp", "stdlib.cpp", "ctype.cpp", "time.cpp", "math.cpp", "softfloat.cpp", "new.cpp", "exception.cpp", "signal.cpp", "stdio.cpp", "host.cpp", "stringW65C816.asm", "stringW65C816_16.asm", "softfloatW65C816.asm", "stdlibW65C816.asm", NULL };
+	static const char*	aszUnits[] = { "string.cpp", "stdlib.cpp", "ctype.cpp", "time.cpp", "math.cpp", "softfloat.cpp", "new.cpp", "exception.cpp", "signal.cpp", "stdio.cpp", "host.cpp", "stringW65C816.asm", "stringW65C816_16.asm", "softfloatW65C816.asm", "stdlibW65C816.asm", "atomic.cpp", "atomicW65C816.asm", NULL };
 
 	return aszUnits;
 }

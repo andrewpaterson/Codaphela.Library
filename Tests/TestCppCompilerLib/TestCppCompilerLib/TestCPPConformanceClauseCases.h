@@ -19880,3 +19880,46 @@ static const SConformanceCase gasConformanceClause20[] =
 		"}\n"
 	},
 };
+
+
+//Clause 29, atomic operations library [atomics].
+static const SConformanceCase gasConformanceClause29[] =
+{
+	//29.2 [atomics.syn], 29.5 [atomics.types.generic] p4, p5, p6, 29.6 [atomics.types.operations], 29.7 [atomics.flag], 17.6.1.3 [compliance] Table 16: <atomic>'s operations on an integer, a long long, a char and a pointer, its operators, compare and exchange, atomic_flag, the free functions and a lock-free macro
+	{
+		"AtomicsOperations", 127,
+		"#include <atomic>\n"
+		"int main()\n"
+		"{\n"
+		"	std::atomic<int>		i(5);\n"
+		"	std::atomic<long long>	ll(1);\n"
+		"	std::atomic<char>		c('a');\n"
+		"	int						a[3] = { 1, 2, 3 };\n"
+		"	std::atomic<int*>		p(a);\n"
+		"	std::atomic_flag		f = ATOMIC_FLAG_INIT;\n"
+		"	int						e = 6;\n"
+		"	int						r = 0;\n"
+		"\n"
+		"	r += (i.fetch_add(2) == 5 && i == 7);\n"
+		"	r += (!i.compare_exchange_strong(e, 1) && e == 7 && i.compare_exchange_strong(e, 1) && i.load() == 1) * 2;\n"
+		"	r += (ll.fetch_add(0xFFFFFFFFLL) == 1 && ll == 0x100000000LL && (ll ^= 1) == 0x100000001LL) * 4;\n"
+		"	r += (c.exchange('b') == 'a' && ++c == 'c') * 8;\n"
+		"	r += ((p += 2) == a + 2 && *p == 3 && p.fetch_sub(1) == a + 2 && *p == 2) * 16;\n"
+		"	r += (!f.test_and_set() && f.test_and_set() && (f.clear(), !std::atomic_flag_test_and_set(&f))) * 32;\n"
+		"	r += (std::atomic_load(&i) == 1 && std::atomic_exchange(&i, 9) == 1 && i == 9 && ATOMIC_INT_LOCK_FREE == 2) * 64;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//29.5 [atomics.types.generic] p4: an atomic object isn't copied
+	{
+		"AtomicsCopyRefused", CONFORMANCE_REFUSED,
+		"#include <atomic>\n"
+		"int main() { std::atomic<int> a(1); std::atomic<int> b(a); return b.load(); }\n"
+	},
+	//29.5 [atomics.types.generic] p4, p5: atomic<double> has no fetch_add, which only the integers and pointers have
+	{
+		"AtomicsFloatFetchAddRefused", CONFORMANCE_REFUSED,
+		"#include <atomic>\n"
+		"int main() { std::atomic<double> d(1.0); d.fetch_add(1.0); return 0; }\n"
+	},
+};

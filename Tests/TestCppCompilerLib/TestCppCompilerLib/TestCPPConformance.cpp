@@ -101,6 +101,7 @@ static const SConformanceGroup gasConformanceGroups[] =
 	CONFORMANCE_GROUP(Clause16, "", ""),
 	CONFORMANCE_GROUP(Clause18, "", ""),
 	CONFORMANCE_GROUP(Clause20, "", ""),
+	CONFORMANCE_GROUP(Clause29, "", ""),
 };
 
 
@@ -166,12 +167,13 @@ static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool b
 //
 // Builds a case's program for a target: the start up code, the program,
 // Libc65's string routines, and its soft float (softfloat.cpp, and the
-// target's assembly of it) and its operator new and delete (new.cpp, with
-// malloc) only for a program that calls them, as linking them into every
-// case would double the time a case takes.
+// target's assembly of it), its operator new and delete (new.cpp, with
+// malloc) and <atomic>'s routines (atomic.cpp and the target's assembly)
+// only for a program that calls them, as linking them into every case would
+// double the time a case takes.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, CChars* pszErrors);
+static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors);
 
 
 //What a program missing one of is built again with the library for (stdlib.cpp's, new.cpp's).
@@ -199,19 +201,25 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 	bool	bBuilt;
 	bool	bSoftFloat;
 	bool	bLibrary;
+	bool	bAtomic;
 	int		iTry;
 
 	szErrors.Init();
 	bSoftFloat = false;
 	bLibrary = false;
-	bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, &szErrors);
-	for (iTry = 0; !bBuilt && (iTry < 2); iTry++)
+	bAtomic = false;
+	bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, bAtomic, &szErrors);
+	for (iTry = 0; !bBuilt && (iTry < 3); iTry++)
 	{
-		//A missing label of soft float, or of the library's (operator new and delete, stdlib.cpp's functions): built
-		//again with them.
+		//A missing label of soft float, of <atomic>'s (its routines, atomic_flag's functions and the fences), or of the
+		//library's (operator new and delete, stdlib.cpp's functions): built again with them.
 		if (!bSoftFloat && strstr(szErrors.Text(), "_Soft"))
 		{
 			bSoftFloat = true;
+		}
+		else if (!bAtomic && (strstr(szErrors.Text(), "___Atomic") || strstr(szErrors.Text(), "atomic_")))
+		{
+			bAtomic = true;
 		}
 		else if (!bLibrary && !bExceptions && ConformanceNeedsLibrary(szErrors.Text()))
 		{
@@ -224,7 +232,7 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 		pcBuilder->Kill();
 		pcBuilder->Init();
 		szErrors.Clear();
-		bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, &szErrors);
+		bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, bAtomic, &szErrors);
 	}
 	pszErrors->Append(&szErrors);
 	szErrors.Kill();
@@ -234,16 +242,18 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// ConformanceBuild's build, with soft float or without, and Libc65's units
-// that operator new and the exceptions' runtime stand on as a library
-// (bLibrary, and always with exceptions) or without.
+// ConformanceBuild's build, with soft float or without, with <atomic>'s
+// units or without, and Libc65's units that operator new and the
+// exceptions' runtime stand on as a library (bLibrary, and always with
+// exceptions) or without.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, CChars* pszErrors)
+static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors)
 {
 	static const char*	aszString65C64[] = { "Libc65/string.asm", NULL };
 	static const char*	aszStringW65C816[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
 	static const char*	aszSoftFloat[] = { "Libc65/softfloat.cpp", "Libc65/softfloat.asm", "Libc65/softfloatW65C816.asm", NULL };
+	static const char*	aszAtomic[] = { "Libc65/atomic.cpp", "Libc65/atomic.asm", "Libc65/atomicW65C816.asm", NULL };
 	static const char*	aszExceptions[] = { "Libc65", "exception.cpp", "Libc65", "stdlib.cpp", "Libc65", "string.cpp", "Libc65", "ctype.cpp", "Libc65", "new.cpp", "BaseLib", "TrueMallocator.cpp", NULL };
 	static const char*	aszExceptionsW65C816[] = { "BaseLib", "BankMallocator.cpp", "Libc65", "stdlibW65C816.asm", NULL };	//malloc's heap by banks.
 	CFileUtil			cFileUtil;
@@ -273,6 +283,10 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 	if (bSoftFloat)
 	{
 		TestCPP65AddUnits(pcBuilder, aszSoftFloat, eTarget != CPPT_W65C816);
+	}
+	if (bAtomic)
+	{
+		TestCPP65AddUnits(pcBuilder, aszAtomic, eTarget != CPPT_W65C816);
 	}
 	if (bExceptions || bLibrary)
 	{
