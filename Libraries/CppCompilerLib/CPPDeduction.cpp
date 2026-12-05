@@ -1401,22 +1401,23 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 	}
 	if (pcSpecifiers->muiFlags & CPPDS_CONST)
 	{
-		//const T matches a const type, T the type without its const.
-		if (!psType->bConst)
+		//const T matches a const type, T the type without its const.  An array of const elements is const: const T
+		//matches const int[2], T taking int[2].  [basic.type.qualifier] 3
+		if (!ElementType(psType)->bConst)
 		{
 			return false;
 		}
-		psType = mpcUnit->GetTypes()->Qualified(psType, false, psType->bVolatile);
+		psType = WithoutQualifiers(psType, true, false);
 		miScore++;
 	}
 	if (pcSpecifiers->muiFlags & CPPDS_VOLATILE)
 	{
 		//And volatile T a volatile type (numeric_limits<const volatile T> doesn't match const int).
-		if (!psType->bVolatile)
+		if (!ElementType(psType)->bVolatile)
 		{
 			return false;
 		}
-		psType = mpcUnit->GetTypes()->Qualified(psType, psType->bConst, false);
+		psType = WithoutQualifiers(psType, false, true);
 		miScore++;
 	}
 
@@ -1446,6 +1447,38 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 	psDeferred->psArgument = psArgument;
 	miScore += 2;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type whose const and volatile a type's are: an array's innermost
+// element's, any other type itself.  [basic.type.qualifier] 3
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPPatternMatch::ElementType(SCPP65Type* psType)
+{
+	while (psType->IsArray())
+	{
+		psType = psType->psBase;
+	}
+	return psType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The type without const (bConst) or volatile (bVolatile), an array's
+// taken off its innermost elements.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPPatternMatch::WithoutQualifiers(SCPP65Type* psType, bool bConst, bool bVolatile)
+{
+	if (psType->IsArray())
+	{
+		return mpcUnit->GetTypes()->Array(WithoutQualifiers(psType->psBase, bConst, bVolatile), psType->iCount);
+	}
+	return mpcUnit->GetTypes()->Qualified(psType, psType->bConst && !bConst, psType->bVolatile && !bVolatile);
 }
 
 

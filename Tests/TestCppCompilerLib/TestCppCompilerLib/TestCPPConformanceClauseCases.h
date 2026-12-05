@@ -18625,6 +18625,22 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return P<int*>::V + P<int* const>::V + P<int* volatile>::V + (P<const int*>::V == 2) * 32 + (Q<int* const>::V == 1) * 64 + (M<int S::* const>::V == 1 && M<int S::*>::V == 2) * 128;\n"
 		"}\n"
 	},
+	//3.9.3 [basic.type.qualifier] p5 (CWG 1059), 14.5.5.1 [temp.class.spec.match] p2: an array of const elements is a const type, which const T matches (T the array of the elements without const), and const T[3] more closely
+	{
+		"TempPartialConstArray", 63,
+		"template<class T> struct C { enum { V = 1 }; };\n"
+		"template<class T> struct C<const T> { enum { V = 2 }; };\n"
+		"template<class T> struct C<const T[3]> { enum { V = 4 }; };\n"
+		"template<class T> struct R { typedef T type; };\n"
+		"template<class T> struct R<const T> { typedef T type; };\n"
+		"template<class T> struct R<volatile T> { typedef char type; };\n"
+		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
+		"template<class T> struct Same<T, T> { enum { V = 1 }; };\n"
+		"int main()\n"
+		"{\n"
+		"	return (C<const int[2]>::V == 2) + (C<const int[3]>::V == 4) * 2 + (C<int[2]>::V == 1) * 4 + (C<const int[2][2]>::V == 2) * 8 + Same<R<const int[2]>::type, int[2]>::V * 16 + Same<R<volatile int[2][3]>::type, char>::V * 32;\n"
+		"}\n"
+	},
 };
 
 

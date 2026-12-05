@@ -134,6 +134,8 @@ protected:
 	bool					IsDeduced(void);
 	bool					MatchDeferred(void);
 	bool					Deduce(SCPPBinding* psBinding, SCPP65Type* psType);
+	SCPP65Type*				ElementType(SCPP65Type* psType);
+	SCPP65Type*				WithoutQualifiers(SCPP65Type* psType, bool bConst, bool bVolatile);
 	void					FlattenArguments(CCPPTemplateArguments* pcArguments, CArrayCPPBindings* pasArguments);
 	bool					PatternParts(CCPPSyntax* pcPattern, CCPPSyntaxDeclSpecifiers** ppcSpecifiers, CCPPSyntaxDeclarator** ppcDeclarator);
 	bool					IsPackExpansion(CCPPSyntax* pcPattern);
