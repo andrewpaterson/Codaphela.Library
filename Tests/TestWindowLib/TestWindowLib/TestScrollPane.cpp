@@ -869,6 +869,83 @@ void TestScrollPaneDraws(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Content beside the bar, a form's rows, is laid out narrower by the
+// vertical bar and its margins while that bar is shown, so none of it is
+// under the bar; without the option, or with no vertical bar, it gets the
+// whole width.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestScrollPaneBesideBar(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CFillContainer>		pFill;
+		Ptr<CScrollPane>		pScrollPane;
+		Ptr<CCanvas>			pContent;
+		Ptr<CScrollBar>			pVertical;
+		SInt32Vec2				sVec;
+		CPointer				pNull;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTestWindow = OMalloc<CWindow>("Scroll Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+
+		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pFill->AddComponent(pScrollPane);
+		pContent = OMalloc<CCanvas>(pTestWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)90, (uint8)30, (uint8)30)));
+		pContent->SetDesiredSize(-1, 300);
+		pScrollPane->SetContent(pContent);
+		pVertical = pScrollPane->GetScrollBar(SBO_Vertical);
+
+		//Over the content, the bar covers its right edge.
+		AssertFalse(pScrollPane->IsBesideBar());
+		pTestWindow->Layout();
+		AssertTrue(pVertical->IsShown());
+		sVec = pContent->GetActualSize();
+		AssertInt32Vec2(200, 300, &sVec);
+		sVec = pVertical->GetPosition();
+		AssertInt32Vec2(190, 2, &sVec);
+
+		//Beside it, the content stops a margin before the bar, which is a margin from the edge; no horizontal bar.
+		pScrollPane->SetBesideBar(true);
+		AssertTrue(pScrollPane->IsBesideBar());
+		pTestWindow->Layout();
+		sVec = pContent->GetActualSize();
+		AssertInt32Vec2(188, 300, &sVec);
+		sVec = pVertical->GetPosition();
+		AssertInt32Vec2(190, 2, &sVec);
+		AssertFalse(pScrollPane->GetScrollBar(SBO_Horizontal)->IsShown());
+
+		//Short enough to need no vertical bar, it gets the whole width.
+		pContent->SetDesiredSize(-1, 80);
+		pTestWindow->Layout();
+		AssertFalse(pVertical->IsShown());
+		sVec = pContent->GetActualSize();
+		AssertInt32Vec2(200, 80, &sVec);
+
+		ValidateLabelObjects();
+
+		pVertical = NULL;
+		pContent = NULL;
+		pScrollPane = NULL;
+		pFill = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 //
@@ -1059,6 +1136,7 @@ void TestScrollPane(void)
 	TestScrollPaneMarks();
 	TestScrollPaneWheel();
 	TestScrollPaneScrollEvent();
+	TestScrollPaneBesideBar();
 	TestScrollPaneDraws();
 
 	ObjectsFlush();

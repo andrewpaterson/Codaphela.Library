@@ -55,6 +55,10 @@ typedef CComponentValueEvent<CScrollPane, SInt32Vec2>	CScrollEvent;
 //limited because the content got smaller.  Its functions can scroll other scroll panes then, while the window is being
 //laid out.
 //
+//A scroll pane whose content goes beside its vertical scroll bar (SetBesideBar), as a form's rows should, lays the
+//content out narrower by the bar and its margins while that bar is shown, so nothing of the content is under the bar.
+//Lists and editors keep the bar over their content.
+//
 //A note (SetNote) is a small component shown over the view's top right corner, inside the vertical scroll bar, at its
 //desired size, whatever the scroll position: what a list shows what is being typed to find a row in.
 class CScrollPane : public CContainer
@@ -73,6 +77,7 @@ protected:
 	SInt32Vec2			msLaidOutScroll;  //The scroll position the content was last laid out at.
 	int32				miMargin;  //Between a scroll bar and the edge of the scroll pane.
 	int32				miWheelStep;  //How far one notch of the wheel scrolls.
+	bool				mbBesideBar;  //The content is laid out beside the vertical scroll bar, not under it.
 	CScrollEvent		mcScrolled;
 
 public:
@@ -91,6 +96,8 @@ public:
 
 	void				SetPolicy(EScrollBarOrientation eOrientation, EScrollPanePolicy ePolicy);
 	EScrollPanePolicy	GetPolicy(EScrollBarOrientation eOrientation);
+	void				SetBesideBar(bool bBesideBar);
+	bool				IsBesideBar(void) const;
 	void				SetWheelStep(int32 iWheelStep);
 	int32				GetWheelStep(void) const;
 

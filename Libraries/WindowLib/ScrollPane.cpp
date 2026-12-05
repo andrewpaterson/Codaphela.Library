@@ -43,6 +43,7 @@ void CScrollPane::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	msLaidOutScroll.Init(0, 0);
 	miMargin = 2;
 	miWheelStep = 48;
+	mbBesideBar = false;
 	mcScrolled.Init();
 
 	//The scroll bars are the last children so they are drawn over the content and hit before it.
@@ -91,6 +92,7 @@ void CScrollPane::Class(void)
 	U_2Int32(msLaidOutScroll);
 	U_Int32(miMargin);
 	U_Int32(miWheelStep);
+	U_Bool(mbBesideBar);
 	U_Unknown(CScrollEvent, mcScrolled);
 }
 
@@ -382,7 +384,9 @@ int32 CScrollPane::GetContentLength(int32 iDesired, int32 iView, EScrollPanePoli
 //
 // The view is the whole area.  The content is laid out first, moved by the
 // scroll position, then the scroll bars over it.  The scroll event is
-// called if the content was laid out at a new scroll position.
+// called if the content was laid out at a new scroll position.  Content
+// beside the bar is laid out narrower by the vertical bar and its margins
+// while that bar is shown, which its height alone decides.
 //
 //////////////////////////////////////////////////////////////////////////
 void CScrollPane::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
@@ -396,17 +400,27 @@ void CScrollPane::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	SInt32Vec2	sNotePosition;
 	SInt32Vec2	sNoteSize;
 	int32		iThickness;
+	int32		iBesideWidth;
 	bool		bHorizontal;
 	bool		bVertical;
 
 	SetContainerBounds(sPosition, sAreaSize);
 	SetActualBounds(sPosition, sAreaSize);
 
+	mpHorizontal->SetRequiredSize();
+	iThickness = mpHorizontal->GetRequiredSize().y;
+
 	if (mpContent.IsNotNull())
 	{
 		sDesired = mpContent->GetDesiredSize();
-		msContentSize.x = GetContentLength(sDesired.x, sAreaSize.x, meHorizontalPolicy);
 		msContentSize.y = GetContentLength(sDesired.y, sAreaSize.y, meVerticalPolicy);
+		iBesideWidth = sAreaSize.x;
+		if (mbBesideBar && (msContentSize.y > sAreaSize.y))
+		{
+			iBesideWidth -= iThickness + miMargin * 2;
+			iBesideWidth = (iBesideWidth < 0) ? 0 : iBesideWidth;
+		}
+		msContentSize.x = GetContentLength(sDesired.x, iBesideWidth, meHorizontalPolicy);
 	}
 	else
 	{
@@ -429,8 +443,6 @@ void CScrollPane::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	bVertical = mpVertical->IsShown();
 
 	//Each track is inset by the margin and leaves the corner to the other when both are shown.
-	mpHorizontal->SetRequiredSize();
-	iThickness = mpHorizontal->GetRequiredSize().y;
 
 	sTrackPosition.Init(sPosition.x + miMargin, sPosition.y + sAreaSize.y - iThickness - miMargin);
 	sTrackSize.Init(sAreaSize.x - miMargin * 2 - (bVertical ? iThickness + miMargin : 0), iThickness);
@@ -661,6 +673,8 @@ CScrollEvent* CScrollPane::GetScrollEvent(void)
 
 Ptr<CComponent> CScrollPane::GetContent(void) const { return mpContent; }
 void CScrollPane::SetWheelStep(int32 iWheelStep) { miWheelStep = iWheelStep; }
+void CScrollPane::SetBesideBar(bool bBesideBar) { mbBesideBar = bBesideBar; InvalidateLayout(); }
+bool CScrollPane::IsBesideBar(void) const { return mbBesideBar; }
 int32 CScrollPane::GetWheelStep(void) const { return miWheelStep; }
 SInt32Vec2 CScrollPane::GetContentSize(void) const { return msContentSize; }
 

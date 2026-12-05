@@ -191,6 +191,10 @@ The scroll pane's required size is nothing: it can be as small as its container 
 - on an axis whose policy is [`SPP_AsNeeded`] (the default), to its desired size, or the view's where its desired size
   is -1 or smaller than the view.  So a word wrapped text area gets the view's width and its own height.
 
+Content beside the bar ([`CScrollPane::SetBesideBar`]), a form's rows, is laid out narrower by the vertical bar and
+its margins while that bar is shown (its height alone decides), so none of it is under the bar; lists and editors
+keep the bar over their content.
+
 Content smaller than the view on an axis and not stretched keeps its size and is placed by its alignment.  The
 content is moved by the scroll position and laid out at its full size, however little of it shows; its canvases only
 hold the part that shows (see [Drawing and Speed](drawing.md)).
