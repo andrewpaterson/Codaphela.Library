@@ -2096,7 +2096,7 @@
     <None Include="CodeGenerationHandoff.txt">
       <Filter>Plans</Filter>
     </None>
-    <None Include="CompilerSpecPlan.txt">
+    <None Include="CompilerDocsPlan.txt">
       <Filter>Plans</Filter>
     </None>
     <None Include="ConsolidationPlan.txt">
