@@ -714,6 +714,19 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            their own use), constexpr size, begin and end, and std::begin and std::end for it ([support.initlist.range]).
            Those cases stay (a program may declare it); a new conformance case includes the header and runs on the
            hosts too.
+        n. <atomic> needs what doesn't exist (told to the user): BaseLib/Atomic.h has only int32, lsize and pointer
+           functions, and on __LIBC65__ they are plain reads and writes, not safe against an interrupt (the kernal
+           calls C++ handlers, KernalInterrupts.cpp).  asm("...") can't hold interrupts off around generated code
+           (its text is a routine of its own, called, with no operands).  Decided: Libc65 assembly routines,
+           atomic.asm and atomicW65C816.asm beside the string routines, reserved __atomic_ names: load, store,
+           exchange, compare-exchange and fetch_add/sub/and/or/xor for 32 and 64 bit values, compare-exchange for 8
+           and 16 bit; each holds interrupts off while it runs only (W65C816 php, sei ... plp; 65C64 the e and l
+           flags).  <atomic>'s templates call them; an 8 or 16 bit load or store is a plain volatile access (decision
+           c).  memory_order is accepted and every order acts as seq_cst (one processor).  Decided too: BaseLib's
+           __LIBC65__ branch stays plain (its users run in processes, never in a handler; no call and mask on every
+           malloc), and Atomic.h gets a comment saying it isn't safe against interrupt handlers and that data a
+           handler shares uses <atomic>.  Checked: TestLibc65 on both processors, an interrupt raised inside a
+           routine on the simulators, a conformance case.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
