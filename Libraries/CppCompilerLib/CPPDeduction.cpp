@@ -132,7 +132,7 @@ void CCPPDeduction::DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType)
 			{
 				mapsDeduced.SetPtr(j, psType);
 			}
-			else if (psType && IsPlainType(psType) && IsPlainType(mapsDeduced.GetPtr(j)) && !psType->Unqualified()->Same(mapsDeduced.GetPtr(j)->Unqualified()))
+			else if (psType && IsConflict(psType, mapsDeduced.GetPtr(j)))
 			{
 				//One parameter deduced as two types: no deduction.  [temp.deduct.type] 2
 				mbConflict = true;
@@ -388,9 +388,9 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 		{
 			mapsDeduced.SetPtr(j, psArgument);
 		}
-		else if (psArgument && IsPlainType(psArgument) && IsPlainType(mapsDeduced.GetPtr(j)) && !psArgument->Unqualified()->Same(mapsDeduced.GetPtr(j)->Unqualified()))
+		else if (psArgument && IsConflict(psArgument, mapsDeduced.GetPtr(j)))
 		{
-			//F(T, T) of 1 and 2L: T can't be both.  [temp.deduct.type] 2
+			//F(T, T) of 1 and 2L, or of a pointer and 0: T can't be both.  [temp.deduct.type] 2
 			mbConflict = true;
 		}
 	}
@@ -407,6 +407,29 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 bool CCPPDeduction::IsPlainType(SCPP65Type* psType)
 {
 	return psType->IsInteger() || psType->IsFloat() || psType->IsClass();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether one parameter deduced as two types is no deduction: two numbers
+// or objects that differ, or one of them and a pointer to an object (T of
+// a pointer and of 0).  An array, a function or a pointer to one might be
+// what the other becomes, and isn't said to differ.  [temp.deduct.type] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeduction::IsConflict(SCPP65Type* psType, SCPP65Type* psDeduced)
+{
+	bool	bPlain;
+	bool	bDeducedPlain;
+
+	bPlain = IsPlainType(psType);
+	bDeducedPlain = IsPlainType(psDeduced);
+	if (bPlain && bDeducedPlain)
+	{
+		return !psType->Unqualified()->Same(psDeduced->Unqualified());
+	}
+	return (bPlain && psDeduced->IsPointer() && !psDeduced->psBase->IsFunction()) || (bDeducedPlain && psType->IsPointer() && !psType->psBase->IsFunction());
 }
 
 

@@ -649,3 +649,13 @@ int main() { C<int> c; C<char> d; D<long> e; return c.V() + d.V() * 2 + e.W(); }
 template<class T> struct I { typedef int type; };
 template<class T> struct D : I<T>::type {};
 int main() { D<int> d; return 0; }
+### TempDeductionConflictPointerAndInteger | 10 | 14.8.2.5 [temp.deduct.type] p2, 14.8.3 [temp.over] p1: T deduced as a pointer from one argument and as int from a literal 0 is no deduction, so the template is no candidate
+template<class T> struct A { T v; };
+template<class T> int g(T* p, T t) { return 1; }
+int g(...) { return 2; }
+template<class T> int h(A<T>* p, T t) { return 1; }
+int h(...) { return 2; }
+int main() { int* x = 0; A<int*> a = { 0 }; return g(&x, 0) + h(&a, 0) * 4; }
+### TempDeductionConflictPointerAndIntegerRefused | REFUSED | 14.8.2.5 [temp.deduct.type] p2: T can't be both int* and int
+template<class T> int g(T* p, T t) { return 1; }
+int main() { int* x = 0; return g(&x, 0); }
