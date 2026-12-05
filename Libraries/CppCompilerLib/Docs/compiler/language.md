@@ -178,11 +178,9 @@ compiler's own file and line, which says which construct it was.
 | Not supported | Notes |
 |---|---|
 | Exceptions without the build switch | `try`, `catch` and `throw` are compiled only for a program built with `Exceptions="true"` (see [Exceptions](#exceptions)); without it they are errors. |
-| `(decltype(f())::name) + 1` | Read as a cast, where `decltype`'s operand isn't the name of a variable or a parameter declared with a class's name: the parser can't tell what the member is.  `(decltype(d)::name) + 1` for such a `d` is the member's value. |
-| A member template whose parameters are its class's pack and then its own | `template<class... B> static int Mix(A... a, B... b)` in `template<class... A> struct Pair`: the call isn't matched. |
-| A partial specialisation, outside the class, of a class template's member variable template | The template itself, defined in the class or outside it, is each instance's own. |
+| `(decltype(o.f())::name) + 1` | Read as a cast where `decltype`'s operand is a member call or another expression: the parser can't tell what the member is.  `(decltype(d)::name) + 1`, for a variable or parameter `d` declared with a class's name, and `(decltype(f())::name) + 1`, where every declaration of `f` returns a class by its name, are the member's value. |
 | A union's inactive member in a constant | Reading the member that wasn't the last given a value is refused only where the two differ in size. |
-| The C++ standard library | Libc65 has the C library and `<new>`, `<exception>` and `<typeinfo>` only. |
+| The C++ standard library | Libc65 has the C library and, of the freestanding headers, `<new>`, `<exception>`, `<typeinfo>`, `<limits>`, `<cstddef>`, `<cstdint>`, `<climits>`, `<cfloat>`, `<cstdarg>`, `<cstdbool>`, `<ciso646>` and `<cstdalign>`.  `<cstdlib>`, `<initializer_list>`, `<type_traits>` and `<atomic>` aren't there yet. |
 
 A member's name that two base classes each declare is ambiguous wherever it is used
 (`c.v`, `c.F()`, `C::Type`), unless one of them hides the other's or the name says whose
