@@ -444,6 +444,27 @@ template<class T> struct A<T, T> { enum { V = 2 }; };
 template<class T> struct A<T, int> { enum { V = 4 }; };
 int main() { return A<int, int>::V; }
 
+### TempPartialSpecialisationCv | 127 | 14.5.5.1 [temp.class.spec.match] p2, 14.8.2.5 [temp.deduct.type] p1, p8: const T matches only a const type and volatile T only a volatile one, T taking the rest of the qualifiers, and const volatile T is more specialised than either
+@SAME@
+template<class T> struct L { enum { V = 1 }; };
+template<class T> struct L<const T> { enum { V = 2 }; };
+template<class T> struct L<volatile T> { enum { V = 4 }; };
+template<class T> struct L<const volatile T> { enum { V = 8 }; };
+template<class T> struct K { typedef void Type; };
+template<class T> struct K<volatile T> { typedef T Type; };
+int main()
+{
+	int r = 0;
+	if (L<int>::V == 1) r += 1;
+	if (L<const int>::V == 2) r += 2;
+	if (L<volatile int>::V == 4) r += 4;
+	if (L<const volatile int>::V == 8) r += 8;
+	if (L<const int*>::V == 1) r += 16;
+	if (L<int* volatile>::V == 4) r += 32;
+	r += Same<K<const volatile int>::Type, const int>::V * 64;
+	return r;
+}
+
 ### TempPartialSpecialisationDependentTypeRefused | REFUSED | 14.5.5 [temp.class.spec] p8: a specialised non-type argument's parameter has no type that depends on the partial specialisation's parameters
 template<class T, T V> struct C {};
 template<class T> struct C<T, 1> {};

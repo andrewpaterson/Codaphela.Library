@@ -17625,6 +17625,30 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class T> struct A<T, int> { enum { V = 4 }; };\n"
 		"int main() { return A<int, int>::V; }\n"
 	},
+	//14.5.5.1 [temp.class.spec.match] p2, 14.8.2.5 [temp.deduct.type] p1, p8: const T matches only a const type and volatile T only a volatile one, T taking the rest of the qualifiers, and const volatile T is more specialised than either
+	{
+		"TempPartialSpecialisationCv", 127,
+		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
+		"template<class T> struct Same<T, T> { enum { V = 1 }; };\n"
+		"template<class T> struct L { enum { V = 1 }; };\n"
+		"template<class T> struct L<const T> { enum { V = 2 }; };\n"
+		"template<class T> struct L<volatile T> { enum { V = 4 }; };\n"
+		"template<class T> struct L<const volatile T> { enum { V = 8 }; };\n"
+		"template<class T> struct K { typedef void Type; };\n"
+		"template<class T> struct K<volatile T> { typedef T Type; };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (L<int>::V == 1) r += 1;\n"
+		"	if (L<const int>::V == 2) r += 2;\n"
+		"	if (L<volatile int>::V == 4) r += 4;\n"
+		"	if (L<const volatile int>::V == 8) r += 8;\n"
+		"	if (L<const int*>::V == 1) r += 16;\n"
+		"	if (L<int* volatile>::V == 4) r += 32;\n"
+		"	r += Same<K<const volatile int>::Type, const int>::V * 64;\n"
+		"	return r;\n"
+		"}\n"
+	},
 	//14.5.5 [temp.class.spec] p8: a specialised non-type argument's parameter has no type that depends on the partial specialisation's parameters
 	{
 		"TempPartialSpecialisationDependentTypeRefused", CONFORMANCE_REFUSED,

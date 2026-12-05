@@ -1373,7 +1373,8 @@ bool CCPPPatternMatch::MatchBound(CCPPSyntax* pcSize, int iCount)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a pattern for a type matches a type argument: T, const T, a
+// Whether a pattern for a type matches a type argument: T, const T,
+// volatile T, const volatile T, a
 // class template's instance X<T>, and what a declarator makes of one (T*,
 // T&, T[N], T[], R(A...), R (*)(A), M C::*, R (C::*)(A...) const), each of
 // the parameters taking what stands where it is written.
@@ -1406,6 +1407,16 @@ bool CCPPPatternMatch::MatchType(CCPPSyntax* pcPattern, SCPP65Type* psArgument)
 			return false;
 		}
 		psType = mpcUnit->GetTypes()->Qualified(psType, false, psType->bVolatile);
+		miScore++;
+	}
+	if (pcSpecifiers->muiFlags & CPPDS_VOLATILE)
+	{
+		//And volatile T a volatile type (numeric_limits<const volatile T> doesn't match const int).
+		if (!psType->bVolatile)
+		{
+			return false;
+		}
+		psType = mpcUnit->GetTypes()->Qualified(psType, psType->bConst, false);
 		miScore++;
 	}
 
