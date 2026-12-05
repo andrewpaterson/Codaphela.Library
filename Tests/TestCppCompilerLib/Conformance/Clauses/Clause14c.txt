@@ -609,3 +609,17 @@ int main()
 {
 	return N<false, int>::V + N<true, int>::V + N<true, int, char>::V + N<true, int, char, long>::V * 8;
 }
+### TempPartialPointerQualifiers | 238 | 14.5.5.1 [temp.class.spec.match] p2, 14.8.2.5 [temp.deduct.type] p1: T* matches a pointer that isn't const or volatile, T* const a const one; the pointee's qualifiers are T's
+template<class T> struct P { enum { V = 1 }; };
+template<class T> struct P<T*> { enum { V = 2 }; };
+template<class T> struct P<T* const> { enum { V = 4 }; };
+template<class T> struct P<T* volatile> { enum { V = 8 }; };
+template<class T> struct Q { enum { V = 1 }; };
+template<class T> struct Q<T*> { enum { V = 2 }; };
+struct S { int i; };
+template<class T> struct M { enum { V = 1 }; };
+template<class T, class C> struct M<T C::*> { enum { V = 2 }; };
+int main()
+{
+	return P<int*>::V + P<int* const>::V + P<int* volatile>::V + (P<const int*>::V == 2) * 32 + (Q<int* const>::V == 1) * 64 + (M<int S::* const>::V == 1 && M<int S::*>::V == 2) * 128;
+}

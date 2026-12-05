@@ -1522,11 +1522,19 @@ bool CCPPPatternMatch::MatchDeclarator(CCPPSyntaxDeclarator* pcDeclarator, SCPP6
 //
 // Whether the type is what a pointer operator of a pattern makes: a
 // pointer, a reference of its kind, or a pointer to a member of the class
-// the operator names (MatchClass).
+// the operator names (MatchClass).  A pointer's const and volatile are the
+// operator's: T* doesn't match int* const, T* const does.
+// [temp.deduct.type] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPPatternMatch::MatchPointer(CCPPSyntaxPointerOperator* pcOperator, SCPP65Type* psType)
 {
+	if (((pcOperator->meKind == CPPP_Pointer) || (pcOperator->meKind == CPPP_MemberPointer)) &&
+		((psType->bConst != CPPHasKeyword(&pcOperator->macpQualifiers, CT_const, CT___const__)) || (psType->bVolatile != CPPHasKeyword(&pcOperator->macpQualifiers, CT_volatile, CT___volatile__))))
+	{
+		return false;
+	}
+
 	switch (pcOperator->meKind)
 	{
 	case CPPP_Pointer:

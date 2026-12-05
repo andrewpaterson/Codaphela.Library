@@ -627,8 +627,8 @@ bool CCPPUnit::IsRestrictPointer(CCPPSyntaxDeclarator* pcDeclarator)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// psType with a pointer operator's qualifiers (T* const p, T* volatile p):
-// the pointer itself is const or volatile.
+// psType with a pointer operator's qualifiers (T* const p, T* volatile p,
+// T C::* const p): the pointer itself is const or volatile.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPUnit::QualifiedPointer(SCPP65Type* psType, CCPPSyntaxPointerOperator* pcPointer)
@@ -1176,7 +1176,7 @@ SCPP65Type* CCPPUnit::ParameterVariableType(SCPP65Type* psType, CCPPSyntaxParame
 	if (pcDeclarator && (pcDeclarator->NumPointers() > 0))
 	{
 		pcPointer = pcDeclarator->GetPointer(pcDeclarator->NumPointers() - 1);
-		return (pcPointer->meKind == CPPP_Pointer) ? QualifiedPointer(psType, pcPointer) : psType;
+		return ((pcPointer->meKind == CPPP_Pointer) || (pcPointer->meKind == CPPP_MemberPointer)) ? QualifiedPointer(psType, pcPointer) : psType;
 	}
 	uiFlags = pcParameter->mpcSpecifiers ? pcParameter->mpcSpecifiers->muiFlags : 0;
 	return mcTypes.Qualified(psType, (uiFlags & CPPDS_CONST) != 0, (uiFlags & CPPDS_VOLATILE) != 0);

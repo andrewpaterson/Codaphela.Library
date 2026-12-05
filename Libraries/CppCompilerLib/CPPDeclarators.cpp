@@ -183,7 +183,7 @@ SCPP65Type* CCPPDeclarators::GetDeclaratorType(SCPP65Type* psType, CCPPSyntaxDec
 				mpcDiagnostics->Error(pcNode, "The class of a pointer to a member is not supported by the compiler yet");
 				return NULL;
 			}
-			psType = mpcUnit->GetTypes()->MemberPointer(pcClass, psType);
+			psType = mpcUnit->QualifiedPointer(mpcUnit->GetTypes()->MemberPointer(pcClass, psType), pcPointer);
 			break;
 		default:
 			mpcDiagnostics->Error(pcNode, "This declarator is not supported by the compiler yet");

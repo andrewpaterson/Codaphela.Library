@@ -1125,3 +1125,22 @@ int main() { return S::Mul(4); }
 template<class C> struct W { int F(int a, int b); template<class T> T G(T a, T b); };
 template<class C> int W<C>::F(int a, int b = 2) { return a + b; }
 int main() { W<int> w; return w.F(1); }
+### DclMemberPointerConst | 7 | 8.3.3 [dcl.mptr] p1, 3.9.3 [basic.type.qualifier] p1: T C::* const is a const pointer to a member, which is read but not assigned; one that isn't const is assigned
+struct S { int i; int j; };
+int main()
+{
+	S s = { 1, 2 };
+	int S::* const pc = &S::j;
+	int S::* p = &S::i;
+	int r = s.*p;
+	p = pc;
+	return r + s.*p * 3;
+}
+### DclMemberPointerConstAssignedRefused | REFUSED | 8.3.3 [dcl.mptr] p1, 5.17 [expr.ass] p1: a const pointer to a member isn't assigned
+struct S { int i; int j; };
+int main()
+{
+	int S::* const p = &S::i;
+	p = &S::j;
+	return 0;
+}

@@ -12596,6 +12596,31 @@ static const SConformanceCase gasConformanceClause8[] =
 		"template<class C> int W<C>::F(int a, int b = 2) { return a + b; }\n"
 		"int main() { W<int> w; return w.F(1); }\n"
 	},
+	//8.3.3 [dcl.mptr] p1, 3.9.3 [basic.type.qualifier] p1: T C::* const is a const pointer to a member, which is read but not assigned; one that isn't const is assigned
+	{
+		"DclMemberPointerConst", 7,
+		"struct S { int i; int j; };\n"
+		"int main()\n"
+		"{\n"
+		"	S s = { 1, 2 };\n"
+		"	int S::* const pc = &S::j;\n"
+		"	int S::* p = &S::i;\n"
+		"	int r = s.*p;\n"
+		"	p = pc;\n"
+		"	return r + s.*p * 3;\n"
+		"}\n"
+	},
+	//8.3.3 [dcl.mptr] p1, 5.17 [expr.ass] p1: a const pointer to a member isn't assigned
+	{
+		"DclMemberPointerConstAssignedRefused", CONFORMANCE_REFUSED,
+		"struct S { int i; int j; };\n"
+		"int main()\n"
+		"{\n"
+		"	int S::* const p = &S::i;\n"
+		"	p = &S::j;\n"
+		"	return 0;\n"
+		"}\n"
+	},
 };
 
 
@@ -18581,6 +18606,23 @@ static const SConformanceCase gasConformanceClause14[] =
 		"int main()\n"
 		"{\n"
 		"	return N<false, int>::V + N<true, int>::V + N<true, int, char>::V + N<true, int, char, long>::V * 8;\n"
+		"}\n"
+	},
+	//14.5.5.1 [temp.class.spec.match] p2, 14.8.2.5 [temp.deduct.type] p1: T* matches a pointer that isn't const or volatile, T* const a const one; the pointee's qualifiers are T's
+	{
+		"TempPartialPointerQualifiers", 238,
+		"template<class T> struct P { enum { V = 1 }; };\n"
+		"template<class T> struct P<T*> { enum { V = 2 }; };\n"
+		"template<class T> struct P<T* const> { enum { V = 4 }; };\n"
+		"template<class T> struct P<T* volatile> { enum { V = 8 }; };\n"
+		"template<class T> struct Q { enum { V = 1 }; };\n"
+		"template<class T> struct Q<T*> { enum { V = 2 }; };\n"
+		"struct S { int i; };\n"
+		"template<class T> struct M { enum { V = 1 }; };\n"
+		"template<class T, class C> struct M<T C::*> { enum { V = 2 }; };\n"
+		"int main()\n"
+		"{\n"
+		"	return P<int*>::V + P<int* const>::V + P<int* volatile>::V + (P<const int*>::V == 2) * 32 + (Q<int* const>::V == 1) * 64 + (M<int S::* const>::V == 1 && M<int S::*>::V == 2) * 128;\n"
 		"}\n"
 	},
 };
