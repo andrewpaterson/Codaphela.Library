@@ -661,6 +661,23 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            the IEEE formats Libc65's soft float has; a <cxxx> header includes its <xxx.h> and puts the names in std.
         f. Checked as the rest is: TestLibc65 on both processors, the draft's host check against g++, and a
            conformance case for each header.
+      Planned again with the user 2026-12-05 ("the free standing headers should be wrappers around existing
+      functionality"; tell the user before building anything that needs what doesn't exist yet):
+        g. Layering.  Libc65's headers include nothing of BaseLib; BaseLib, compiled for a 65 target, includes Libc65's
+           C headers (PrimitiveTypes.h, under __LIBC65__); Libc65's code may use BaseLib's, as stdlib.cpp's malloc is
+           BaseLib's CTrueMallocator and CBankMallocator.  Native builds never see Libc65.  So the headers stay in
+           Libc65 and wrap Libc65's C headers; where BaseLib has the code, a Libc65 .cpp uses it as malloc does; no
+           header shows BaseLib's names (only std:: and reserved __ names); nothing moves out of BaseLib.  Once a new
+           piece exists (the interrupt safe atomics), BaseLib's __LIBC65__ branches may use it rather than their own.
+        h. Missing in both, to be raised with the user one at a time before each is built: float limits,
+           quick_exit and at_quick_exit, numeric_limits, the type traits, the initializer_list class, std::atomic<T>
+           beyond BaseLib's int32, size and pointer functions (and those are plain reads and writes on 65, not safe
+           against an interrupt).
+        i. Float limits (decided): Libc65/float.h with C99's set only (C++14's <cfloat>; C11's FLT_TRUE_MIN,
+           FLT_DECIMAL_DIG and FLT_HAS_SUBNORM wait for C++17), as the draft has it: float IEEE single, double and
+           long double IEEE double, to nearest, FLT_EVAL_METHOD 0, decimal literals.  <cfloat> includes it.  Checked:
+           each limit's bits on both processors (which checks the literals' conversion too), 1 + FLT_EPSILON != 1 and
+           1 + FLT_EPSILON / 2 == 1 on the soft float, the host check, a conformance case.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
