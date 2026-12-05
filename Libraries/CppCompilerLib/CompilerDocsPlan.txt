@@ -7,8 +7,8 @@ else should be able to write another C++ compiler using this documentation as th
 "Now relax the second compiler requirement, I was being a bit hyperbolic.  But still I want to be pretty complete"
 (decision 1).
 
-This is a plan, not a go-ahead.  Nothing under "Proposed" is decided; the questions at the end go to the user one at a
-time, the recommendation first, and their answers are written into "Decided" as they come.
+This is a plan, not a go-ahead.  The user's answers are under "Decided" (all of the questions were answered
+2026-12-05); "Proposed" is written to agree with them.
 
 
 What "complete" means
@@ -25,9 +25,10 @@ It isn't a specification another compiler is held to (decision 1): there is no r
 normative, and the pages on how the compiler works inside (the IR, the optimiser, the peepholes, the header cache,
 the jobs) stay as they are, the tests of those parts given their homes there.
 
-The standard is used by reference: a page says "as N4140 says" and then gives what N4140 leaves to the
-implementation, what this compiler does differently, and what it adds.  N4140's text isn't copied (it is ISO's, and
-about 1300 pages); each rule cites its section as [stable.name] p (Q1).
+The pages stand alone (decision 2): each rule of C++14 the compiler follows is stated in the pages' own words, with
+its N4140 section as [stable.name] p, beside what N4140 leaves to the implementation, what this compiler does
+differently, and what it adds.  N4140's text isn't copied (it is ISO's): its rules are written again, plainly, and its
+examples replaced by the tests' cases.
 
 
 What there is (surveyed 2026-12-05)
@@ -89,7 +90,8 @@ Proposed
 1. Where the pages live.  A new section of the compiler's pages, compiler/reference/, in CppCompilerLib/Docs, items
    of CppCompilerLib.vcxproj, its own nav group "Reference".  Pages that already say part of it (the two calling
    convention pages, the runtime page, linker.md's debug info) either move into it or are cited from it, one place
-   for each rule (Q4).  language.md stays the user's summary and links into the reference for the detail (Q5).
+   for each rule (decision 4: the old pages keep a short summary and a link, and links to what moved are changed).
+   language.md stays the user's summary, each row linking to its reference page (decision 5).
 
 2. The pages, about thirty, all in compiler/reference/.
 
@@ -98,7 +100,8 @@ Proposed
                             processors, the options that change the language or the ABI, how its coverage is checked.
      diagnostics.md         What an error and a warning are, when a program must be refused (every REFUSED case is an
                             instance), the warnings and their switches, the form an error is written in
-                            ("Generated.cpp (1, 33): message [token]").
+                            ("Generated.cpp (1, 33): message [token]").  Messages are quoted as examples only, not
+                            promised (decision 3).
      extensions.md          Every builtin and __is_ trait, attributes, __restrict, the __func__ family, asm, #pragma
                             pack, and C sources.
      options.md             Each compile option: what it changes in the language, the code or the ABI.
@@ -111,9 +114,9 @@ Proposed
                             and each type's size, alignment and range on each processor.
      conversions.md         Clause 4.
      expressions.md, operators.md, casts-and-memory.md, constants.md
-                            Clause 5: what each operator gives where N4140 leaves it open (shifts of negatives, signed overflow, division
-                            signs, pointer and integer conversions, floats as the soft float does them), and constant
-                            expressions with the interpreter's limits.
+                            Clause 5: what each operator gives where N4140 leaves it open (shifts of negatives,
+                            signed overflow, division signs, pointer and integer conversions, floats as the soft
+                            float does them), and constant expressions with the interpreter's limits.
      statements.md, declarations.md, declarators.md, classes.md, derived.md, access.md, special.md,
      overloading.md, templates.md
                             Clauses 6 to 14.
@@ -121,9 +124,10 @@ Proposed
      library.md             Clauses 18, 20 and 29: what the compiler needs of the library (operator new and delete,
                             std::type_info, std::terminate, std::initializer_list's layout) and the freestanding
                             headers Libc65 gives.
-   Each language page: what N4140 leaves to the implementation and this compiler's answer; where it differs from
-   N4140 (B1's union rule; where g++ was followed over the text; CWG resolutions taken) and why; what is refused that
-   N4140 doesn't require to be (no diagnostic required); what isn't supported.
+   Each language page: every rule of its clause in the page's own words (decision 2), a program that breaks one
+   being refused; what N4140 leaves to the implementation and this compiler's answer; where it differs from N4140
+   (B1's union rule; where g++ was followed over the text; CWG resolutions taken) and why; what is refused that N4140
+   doesn't require to be (no diagnostic required); what isn't supported.
 
    The ABI, each for both processors (written as far as the tests and the code show it, decision 1)
      data.md                Byte order, integer and float formats, bool, pointers, enums' types, class layout,
@@ -146,6 +150,9 @@ Proposed
                             units that replace C++ (XW65C816.asm).  The assembler's syntax stays on its pages.
      debug.md               The debug records and the .exe.debug file, as the IDE's debugger reads them.
      listings.md            The listing and the profile file, as the IDE and profile-guided builds read them.
+   Moved into them (decision 4): 65c64/calling-convention.md and compiler/w65c816.md's calling convention into
+   calling.md (and the names table into names.md), Libc65's hcp65/runtime/w65c816.md into runtime.md, linker.md's
+   "Debug info" into debug.md.  Pages owned by Libc65 and Assembler65Lib give up those parts to CppCompilerLib's.
 
    How the compiler works stays where it is: inside, ir, optimiser, peephole, the rest of w65c816 and 65c64, and the
    design pages.  The tests of the IR, the optimiser, the back ends' code shapes and the header cache have their
@@ -156,13 +163,15 @@ Proposed
       <!-- tests DclStaticAssert* StmtFor* TestCPP65IR:CPP65IRMangledNames -->  (case names, with *, and test
       functions as File:Function).
    b. Website/tools/test_coverage.py, in web.sh build: reads the clause files, TestCPPConformanceCases.h's names and
-      the test functions of TestCppCompilerLib.vcxproj's files (and TestLibc65's); every case and function must be
-      named by exactly one section, and every name a section gives must match one.  Until the pages are finished it
+      the test functions of TestCppCompilerLib's and TestLibc65's files (decision 6); every case and function must be
+      named by exactly one section, and every name a section gives must match one.  Left out, by a list in the tool:
+      the IDE's parts (decision 7: TestCppIndex, TestCppHighlighter, TestCPPSyntaxBlock, TestCppErrors and the
+      parser's recovery tests), which the IDE's pages describe.  Until the pages are finished it
       prints what is left, by page; then a test with no home fails the build, so a new test needs its rule written.
    c. `#!case DclStaticAssert` in a page's text: a link to the case's line on GitHub, checked as `#!kicad` is.  A
       rule's proof is its cases, cited beside it.
-   d. If Q2 asks for it, the same check counts N4140's index of implementation-defined behaviour, each entry
-      answered on some page or marked unanswered.
+   d. The same check lists N4140's index of implementation-defined behaviour: an entry a test or the code shows is
+      answered on some page, the rest listed on reference/index.md as not yet answered (decision 8).
 
 4. Examples.  A ```cpp block compiles as it does now.  An example of a refused program is ```{.cpp .no-check} and
    cites its REFUSED case.  An answer that depends on the processor (a size, a mangled name, a register) gives both.
@@ -172,8 +181,9 @@ Proposed
       list above).
    b. Each test read, and the rule it shows written down; where the rule isn't plain from the test, the code is read.
    c. A rule the code or a test contradicts is listed for the user, not fixed in passing (the compliance plan's way).
-   d. An answer a page needs and no test gives (an implementation-defined entry, an ABI corner) gets a test: a
-      conformance case where both processors and g++ agree, else a TestCPP65Generator or TestCPPW65C816 check.
+   d. A rule a page states and no test shows is written as the code does it and listed for the user, who decides
+      whether it gets a test (a conformance case where both processors and g++ agree, else a TestCPP65Generator or
+      TestCPPW65C816 check).
    e. web.sh build, then commit: one page a commit, its new tests with it.
    Pages never cite plan or notes files (.txt); a decision goes into the page or its design page.
 
@@ -185,13 +195,13 @@ Proposed
    4. The language pages: 2 and 16, 3, 4, 5, then 6 to 15, then the library.
    5. The coverage comments of the pages on how the compiler works (their tests' homes), adding what a test shows
       that they don't say.
-   6. If Q2 asks for it, N4140's implementation-defined index.
+   6. N4140's implementation-defined index: the entries shown answered, the rest listed (decision 8).
    7. language.md trimmed to a summary that links into the reference; this plan deleted, its record a section of
       design/front-end.md (DocsPlan.txt decision 17).
 
-7. Size.  About 2100 cases and 640 test functions to give homes, and perhaps 8000 to 12000 lines of pages.  Step 1 is
-   a session; each ABI page a session or two (names and unwinding the largest); clause 5 several; the rest one or two
-   clauses a session.
+7. Size.  About 2100 cases and 640 test functions to give homes.  With every rule restated (decision 2) the
+   language pages are most of the work: perhaps 20000 to 30000 lines of pages in all.  Step 1 is a session; each ABI
+   page a session or two (names and unwinding the largest); clause 5 several; the rest a clause a session or two.
 
 
 Decided
@@ -201,21 +211,14 @@ Decided
     compiler requirement, I was being a bit hyperbolic.  But still I want to be pretty complete").  So no reader's
     check and no normative marking; every feature a test shows is still written down, ABI pages included.  (This
     settled the first question asked, what the pages bind.)
-
-
-Questions for the user (one at a time, the recommendation first)
------------------------------------------------------------------
-
-Q1. N4140 by reference, its text not copied (recommended), or pages that stand alone.
-Q2. N4140's index of implementation-defined behaviour.  Recommended: answered where a test or the code shows the
-    answer, the rest left (the pages answer what the tests show, as asked).  Or every entry answered, writing tests
-    for those no test touches.
-Q3. Diagnostics: which programs are refused is written down, the messages' words aren't (recommended), or the messages
-    too (TestCPP65Generator's Errors and SemanticErrors compare them word for word).
-Q4. One place for each rule: the calling convention, runtime and debug-record pages move into compiler/reference/
-    (recommended), or stay where they are and the reference cites them.
-Q5. language.md stays the user's summary pointing into the reference (recommended), or is folded into it.
-Q6. Which tests count: TestCppCompilerLib and TestLibc65 (recommended), or also TestAssembler65Lib, TestBuildLib and
-    TestIndexLib (the assembler, hcp65build and the IDE's index, which have their own pages).
-Q7. The IDE's index, highlighter and semantic pass (TestCppIndex and the rest): homes in the front end's design page
-    (recommended), or left to the IDE's docs.
+ 2. The pages restate the standard's rules in their own words and stand alone, rather than citing N4140 for what the
+    compiler follows (the user, 2026-12-05, choosing it over citing, which was recommended).
+ 3. Which programs are refused is written down; the messages' words aren't promised.
+ 4. One place for each rule: the calling conventions, the runtime page and linker.md's debug info move into
+    compiler/reference/, the old pages keeping a summary and a link.
+ 5. language.md stays the short summary, linking into the reference.
+ 6. The coverage check takes TestCppCompilerLib and TestLibc65.
+ 7. The IDE's parts (the index, the highlighter, the syntax blocks, the error list, the parser's recovery) are
+    written up in the IDE's pages, not here, and left out of the coverage check (the user chose this over the
+    front end's design page, which was recommended).
+ 8. N4140's implementation-defined index: answered where a test or the code shows the answer, the rest listed.
