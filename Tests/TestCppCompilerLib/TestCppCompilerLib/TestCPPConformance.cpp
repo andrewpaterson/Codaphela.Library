@@ -173,6 +173,25 @@ static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool b
 static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, CChars* pszErrors);
 
 
+//What a program missing one of is built again with the library for (stdlib.cpp's, new.cpp's).
+static const char*	gaszConformanceLibraryNames[] = { "_opNew", "_opDelete", "_malloc", "_free", "_exit", "_atexit", "_quick_exit", "_abs", "_labs", "_div", "_ldiv", "_lldiv", "_ato", "_strto", "_qsort", "_bsearch", NULL };
+
+
+static bool ConformanceNeedsLibrary(const char* szErrors)
+{
+	size	i;
+
+	for (i = 0; gaszConformanceLibraryNames[i]; i++)
+	{
+		if (strstr(szErrors, gaszConformanceLibraryNames[i]))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
 static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, CChars* pszErrors)
 {
 	CChars	szErrors;
@@ -187,12 +206,13 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 	bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, &szErrors);
 	for (iTry = 0; !bBuilt && (iTry < 2); iTry++)
 	{
-		//A missing label of soft float, or of the library's operator new and delete: built again with them.
+		//A missing label of soft float, or of the library's (operator new and delete, stdlib.cpp's functions): built
+		//again with them.
 		if (!bSoftFloat && strstr(szErrors.Text(), "_Soft"))
 		{
 			bSoftFloat = true;
 		}
-		else if (!bLibrary && !bExceptions && (strstr(szErrors.Text(), "_opNew") || strstr(szErrors.Text(), "_opDelete")))
+		else if (!bLibrary && !bExceptions && ConformanceNeedsLibrary(szErrors.Text()))
 		{
 			bLibrary = true;
 		}

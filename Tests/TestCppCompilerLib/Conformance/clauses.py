@@ -78,7 +78,9 @@ def host(c, tmp):
             continue
         try:
             r = subprocess.run([exe], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=10)
-            out.append((r.stdout.strip() or ('exit %d' % r.returncode), ''))
+            # A program that ends in _Exit (quick_exit's functions) prints nothing: its status is its value.  A crash's
+            # is negative, which no case expects.
+            out.append((r.stdout.strip() or str(r.returncode), ''))
         except subprocess.TimeoutExpired:
             out.append(('TIMEOUT', ''))
     return out
