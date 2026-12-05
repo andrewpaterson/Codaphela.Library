@@ -736,7 +736,21 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         or run through the IR interpreter, kept its signalling bit only by its bits; volatile T in a partial
         specialisation matched any type; the smallest long long mangled with a minus sign.  Checked: TestLibc65 on
         both processors (TestLibc65Freestanding), FreestandingHostCheck.py, conformance Clause 18 (g++ -m32 and -m64).
-        Next: 3.
+        Built 2026-12-05: 3 (<cstdlib>: div, llabs, atoll, bsearch, at_quick_exit with 32 places, quick_exit), 4
+        (<initializer_list>) and 5 (<type_traits>, every C++14 trait, header only; __is_trivially_constructible takes
+        its argument types, __is_trivially_assignable and __has_virtual_destructor are new).  A non-template function's
+        body in a system header is skipped (CCPPParser::IsSkimming), so <cstdlib>'s abs(long) and div(long, long)
+        overloads are defined in stdlib.cpp, and every function in <type_traits> is a template's; <exception> keeps its
+        own __RemoveReference so a program that includes <new> doesn't parse <type_traits>.  Fixed on the way: float
+        comparisons and T(-1) weren't constants; a trait's arguments couldn't expand a pack; <T, Args...> was as
+        specialised as <T>; T* matched int* const, and T C::* const lost its const; const T didn't match an array of
+        const; noexcept of a pack expansion took it to throw; an explicit call of a deleted destructor compiled; the
+        implicit copy constructor was missed by __is_constructible beside the class's own constructors.  Still open:
+        an ill-formed noexcept operand (a name that isn't declared) gives false instead of an error.  The kernal check
+        that output written before quick_exit is seen isn't built (it needs TestHCP65Lib).  Checked: TestLibc65 on
+        both processors, FreestandingHostCheck.py, conformance Clauses 18 and 20 (g++), the whole TestCppCompilerLib,
+        TestBaseLib65 and TestStandardLib65 on both processors.
+        Next: 6.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
