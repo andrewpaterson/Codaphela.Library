@@ -1,4 +1,4 @@
-### DclEnumUnderlyingType | 15 | 7.2 [dcl.enum] p5, p6, 4.5 [conv.prom] p4: an enum's underlying type, fixed or big enough for its values; a fixed one's values promoted
+### DclEnumUnderlyingType | 15 | 7.2 [dcl.enum] p5, p7, 4.5 [conv.prom] p4: an enum's underlying type, fixed or big enough for its values; a fixed one's values promoted
 @SAME@
 enum A : unsigned char { A1 };
 enum class B { B1 };
@@ -63,11 +63,11 @@ int main()
 	return r;
 }
 
-### DclEnumOpaqueNoBaseRefused | REFUSED | 7.2 [dcl.enum] p3: an unscoped enum's opaque declaration gives its underlying type
+### DclEnumOpaqueNoBaseRefused | REFUSED | 7.2 [dcl.enum] p2: an unscoped enum's opaque declaration gives its underlying type
 enum F;
 int main() { return 0; }
 
-### DclEnumOtherBaseRefused | REFUSED | 7.2 [dcl.enum] p5: an enum declared again has the same underlying type
+### DclEnumOtherBaseRefused | REFUSED | 7.2 [dcl.enum] p3: an enum declared again has the same underlying type
 enum class E : int;
 enum class E : short { X };
 int main() { return 0; }
@@ -222,11 +222,11 @@ using N::F;
 int F(int) { return 2; }
 int main() { return F(1); }
 
-### DclUsingDeclarationVariableConflictRefused | REFUSED | 7.3.3 [namespace.udecl] p10: a using-declaration of a name declared in the block already
+### DclUsingDeclarationVariableConflictRefused | REFUSED | 7.3.3 [namespace.udecl] p13: a using-declaration of a name declared in the block already
 namespace N { int x = 1; }
 int main() { int x = 2; using N::x; return x; }
 
-### DclUsingDeclarationInClass | 7 | 7.3.3 [namespace.udecl] p3, p15, p19: a class's using-declaration brings a base's overloads, with the declaration's access
+### DclUsingDeclarationInClass | 7 | 7.3.3 [namespace.udecl] p3, p15, p18: a class's using-declaration brings a base's overloads, with the declaration's access
 struct B { int F(int) { return 1; } protected: int G() { return 4; } };
 struct D : B { using B::F; int F(char) { return 2; } using B::G; };
 int main()

@@ -1,4 +1,4 @@
-### DclStaticAssert | 3 | 7 [dcl.dcl] p4: static_assert at namespace, class and block scope
+### DclStaticAssert | 3 | 7 [dcl.dcl] p6: static_assert at namespace, class and block scope
 static_assert(sizeof(char) == 1, "char is a byte");
 struct S { static_assert(true, "in a class"); int v; };
 int main()
@@ -12,20 +12,20 @@ int main()
 	return r;
 }
 
-### DclStaticAssertFalseRefused | REFUSED | 7 [dcl.dcl] p4: a static_assert whose constant is false
+### DclStaticAssertFalseRefused | REFUSED | 7 [dcl.dcl] p6: a static_assert whose constant is false
 static_assert(sizeof(char) == 0, "never");
 int main() { return 0; }
 
-### DclStaticAssertNotConstantRefused | REFUSED | 7 [dcl.dcl] p4: a static_assert's expression is a constant
+### DclStaticAssertNotConstantRefused | REFUSED | 7 [dcl.dcl] p6: a static_assert's expression is a constant
 int n = 1;
 static_assert(n == 1, "not a constant");
 int main() { return 0; }
 
-### DclDeclaresNothingRefused | REFUSED | 7 [dcl.dcl] p3: a simple declaration declares something
+### DclDeclaresNothingRefused | REFUSED | 7 [dcl.dcl] p5: a simple declaration declares something
 int;
 int main() { return 0; }
 
-### DclEmptyDeclaration | 1 | 7 [dcl.dcl] p1: an empty declaration at namespace scope
+### DclEmptyDeclaration | 1 | 7 [dcl.dcl] p1, p7: an empty declaration at namespace scope
 ;
 int F() { return 1; };
 int main() { return F(); }
@@ -145,7 +145,7 @@ struct S { int v; };
 typedef int S;
 int main() { return 0; }
 
-### DclTypedefSameClass | 1 | 7.1.3 [dcl.typedef] p6: typedef struct S S; names S
+### DclTypedefSameClass | 1 | 7.1.3 [dcl.typedef] p3: typedef struct S S; names S
 struct S { int v; };
 typedef struct S S;
 int main() { S s; s.v = 1; return s.v; }
@@ -369,10 +369,10 @@ int main()
 ### DclAutoDifferentTypesRefused | REFUSED | 7.1.6.4 [dcl.spec.auto] p8: they deduce one type
 int main() { auto a = 1, b = 2.0; return a; }
 
-### DclAutoNoInitialiserRefused | REFUSED | 7.1.6.4 [dcl.spec.auto] p3: auto needs an initialiser
+### DclAutoNoInitialiserRefused | REFUSED | 7.1.6.4 [dcl.spec.auto] p4: auto needs an initialiser
 int main() { auto a; return 0; }
 
-### DclAutoSelfRefused | REFUSED | 7.1.6.4 [dcl.spec.auto] p3: an auto variable isn't named in its own initialiser
+### DclAutoSelfRefused | REFUSED | 7.1.6.4 [dcl.spec.auto] p11: an auto variable isn't named in its own initialiser
 int main() { auto a = a + 1; return 0; }
 
 ### DclAutoReturnType | 15 | 7.1.6.4 [dcl.spec.auto] p2, p9, p11: a return type deduced from the returns; a recursive call after one; a member; a declaration then its definition
@@ -402,7 +402,7 @@ auto F();
 int main() { return F(); }
 auto F() { return 1; }
 
-### DclAutoReturnVoid | 1 | 7.1.6.4 [dcl.spec.auto] p9: a function with no return deduces void
+### DclAutoReturnVoid | 1 | 7.1.6.4 [dcl.spec.auto] p10: a function with no return deduces void
 @SAME@
 int g = 0;
 auto Set() { g = 1; }

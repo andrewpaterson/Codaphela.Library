@@ -306,7 +306,7 @@ int main()
 	return r;
 }
 
-### ClassUnionInitialiser | 1 | 8.5.1 [dcl.init.aggr] p16, 9.5 [class.union]: a union's braced initialiser initialises its first member
+### ClassUnionInitialiser | 1 | 8.5.1 [dcl.init.aggr] p15, 9.5 [class.union]: a union's braced initialiser initialises its first member
 union U { int i; char c; };
 int main() { U u = { 3 }; return (u.i == 3) ? 1 : 0; }
 

@@ -196,7 +196,7 @@ struct B;
 struct D : B { };
 int main() { return 0; }
 
-### DerivedBaseNotClassRefused | REFUSED | 10 [class.derived] p1: a base is a class
+### DerivedBaseNotClassRefused | REFUSED | 10 [class.derived] p2: a base is a class
 typedef int I;
 struct D : I { };
 int main() { return 0; }
@@ -657,7 +657,7 @@ int main()
 	if (sizeof(D::U) == sizeof(int)) r += 32;
 	return r;
 }
-### DerivedNestedFinalBaseRefused | REFUSED | 10.3 [class.virtual] p3, 9 [class] p3: a class nested in another, with nothing using it, doesn't derive from a final class
+### DerivedNestedFinalBaseRefused | REFUSED | 9 [class] p3: a class nested in another, with nothing using it, doesn't derive from a final class
 struct O { struct B final { int x; }; struct D : B { }; };
 int main() { return 0; }
 ### DerivedNestedOverrideNothingRefused | REFUSED | 10.3 [class.virtual] p5: override, in a nested class nothing uses, overrides a virtual function

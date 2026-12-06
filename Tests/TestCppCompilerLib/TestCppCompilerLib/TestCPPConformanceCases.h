@@ -342,7 +342,7 @@ static const SConformanceCase gasConformanceWorks[] =
 		"int main() { int r = make().v() + T().v(); return r + g; }\n"
 	},
 	{
-		"VirtualThroughReferenceName", 1 + 2 + 4 + 8 + 16,	//10.3/7: a reference's name isn't an object's
+		"VirtualThroughReferenceName", 1 + 2 + 4 + 8 + 16,	//10.3 [class.virtual] p9: a reference's name isn't an object's
 		"struct B { virtual int f() const { return 1; } int operator+(int i) const { return g() + i; } virtual int g() const { return 10; } virtual ~B() {} };\n"
 		"struct D : B { int f() const override { return 17; } int g() const override { return 20; } };\n"
 		"struct H { const B& r; B o; H(const B& b) : r(b), o(b) {} int viaRef() const { return r.f(); } int viaObject() const { return o.f(); } };\n"

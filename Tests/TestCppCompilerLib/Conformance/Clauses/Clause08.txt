@@ -976,14 +976,14 @@ int main()
 	if (hu.u.i == 65 && hu.v == 2) r += 64;
 	return r;
 }
-### DclAggregateTooManyElidedRefused | REFUSED | 8.5.1 [dcl.init.aggr] p6, p16: more values than the elements take, braces left out
+### DclAggregateTooManyElidedRefused | REFUSED | 8.5.1 [dcl.init.aggr] p6, p11: more values than the elements take, braces left out
 struct P { int a; int b; };
 int main() { P a[1] = { 1, 2, 3 }; return a[0].a; }
-### DclAggregateTooManyNestedRefused | REFUSED | 8.5.1 [dcl.init.aggr] p6, p16: more values than the members take, braces left out
+### DclAggregateTooManyNestedRefused | REFUSED | 8.5.1 [dcl.init.aggr] p6, p11: more values than the members take, braces left out
 struct P { int a; int b; };
 struct N { P p; int c; };
 int main() { N n = { 1, 2, 3, 4 }; return n.c; }
-### DclUnionTwoValuesRefused | REFUSED | 8.5.1 [dcl.init.aggr] p6, p16: a union is given one value, its first member's
+### DclUnionTwoValuesRefused | REFUSED | 8.5.1 [dcl.init.aggr] p15: a union is given one value, its first member's
 union U { int i; char c; };
 int main() { U u = { 1, 2 }; return u.i; }
 

@@ -10026,7 +10026,7 @@ static const SConformanceCase gasConformanceClause6[] =
 //Clause 7, declarations [dcl.dcl].
 static const SConformanceCase gasConformanceClause7[] =
 {
-	//7 [dcl.dcl] p4: static_assert at namespace, class and block scope
+	//7 [dcl.dcl] p6: static_assert at namespace, class and block scope
 	{
 		"DclStaticAssert", 3,
 		"static_assert(sizeof(char) == 1, \"char is a byte\");\n"
@@ -10042,26 +10042,26 @@ static const SConformanceCase gasConformanceClause7[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//7 [dcl.dcl] p4: a static_assert whose constant is false
+	//7 [dcl.dcl] p6: a static_assert whose constant is false
 	{
 		"DclStaticAssertFalseRefused", CONFORMANCE_REFUSED,
 		"static_assert(sizeof(char) == 0, \"never\");\n"
 		"int main() { return 0; }\n"
 	},
-	//7 [dcl.dcl] p4: a static_assert's expression is a constant
+	//7 [dcl.dcl] p6: a static_assert's expression is a constant
 	{
 		"DclStaticAssertNotConstantRefused", CONFORMANCE_REFUSED,
 		"int n = 1;\n"
 		"static_assert(n == 1, \"not a constant\");\n"
 		"int main() { return 0; }\n"
 	},
-	//7 [dcl.dcl] p3: a simple declaration declares something
+	//7 [dcl.dcl] p5: a simple declaration declares something
 	{
 		"DclDeclaresNothingRefused", CONFORMANCE_REFUSED,
 		"int;\n"
 		"int main() { return 0; }\n"
 	},
-	//7 [dcl.dcl] p1: an empty declaration at namespace scope
+	//7 [dcl.dcl] p1, p7: an empty declaration at namespace scope
 	{
 		"DclEmptyDeclaration", 1,
 		";\n"
@@ -10213,7 +10213,7 @@ static const SConformanceCase gasConformanceClause7[] =
 		"typedef int S;\n"
 		"int main() { return 0; }\n"
 	},
-	//7.1.3 [dcl.typedef] p6: typedef struct S S; names S
+	//7.1.3 [dcl.typedef] p3: typedef struct S S; names S
 	{
 		"DclTypedefSameClass", 1,
 		"struct S { int v; };\n"
@@ -10500,12 +10500,12 @@ static const SConformanceCase gasConformanceClause7[] =
 		"DclAutoDifferentTypesRefused", CONFORMANCE_REFUSED,
 		"int main() { auto a = 1, b = 2.0; return a; }\n"
 	},
-	//7.1.6.4 [dcl.spec.auto] p3: auto needs an initialiser
+	//7.1.6.4 [dcl.spec.auto] p4: auto needs an initialiser
 	{
 		"DclAutoNoInitialiserRefused", CONFORMANCE_REFUSED,
 		"int main() { auto a; return 0; }\n"
 	},
-	//7.1.6.4 [dcl.spec.auto] p3: an auto variable isn't named in its own initialiser
+	//7.1.6.4 [dcl.spec.auto] p11: an auto variable isn't named in its own initialiser
 	{
 		"DclAutoSelfRefused", CONFORMANCE_REFUSED,
 		"int main() { auto a = a + 1; return 0; }\n"
@@ -10544,7 +10544,7 @@ static const SConformanceCase gasConformanceClause7[] =
 		"int main() { return F(); }\n"
 		"auto F() { return 1; }\n"
 	},
-	//7.1.6.4 [dcl.spec.auto] p9: a function with no return deduces void
+	//7.1.6.4 [dcl.spec.auto] p10: a function with no return deduces void
 	{
 		"DclAutoReturnVoid", 1,
 		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
@@ -10686,7 +10686,7 @@ static const SConformanceCase gasConformanceClause7[] =
 		"template<> struct F<0> { static constexpr int v = 1; };\n"
 		"int main() { return F<2>::v; }\n"
 	},
-	//7.2 [dcl.enum] p5, p6, 4.5 [conv.prom] p4: an enum's underlying type, fixed or big enough for its values; a fixed one's values promoted
+	//7.2 [dcl.enum] p5, p7, 4.5 [conv.prom] p4: an enum's underlying type, fixed or big enough for its values; a fixed one's values promoted
 	{
 		"DclEnumUnderlyingType", 15,
 		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
@@ -10766,13 +10766,13 @@ static const SConformanceCase gasConformanceClause7[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//7.2 [dcl.enum] p3: an unscoped enum's opaque declaration gives its underlying type
+	//7.2 [dcl.enum] p2: an unscoped enum's opaque declaration gives its underlying type
 	{
 		"DclEnumOpaqueNoBaseRefused", CONFORMANCE_REFUSED,
 		"enum F;\n"
 		"int main() { return 0; }\n"
 	},
-	//7.2 [dcl.enum] p5: an enum declared again has the same underlying type
+	//7.2 [dcl.enum] p3: an enum declared again has the same underlying type
 	{
 		"DclEnumOtherBaseRefused", CONFORMANCE_REFUSED,
 		"enum class E : int;\n"
@@ -10961,13 +10961,13 @@ static const SConformanceCase gasConformanceClause7[] =
 		"int F(int) { return 2; }\n"
 		"int main() { return F(1); }\n"
 	},
-	//7.3.3 [namespace.udecl] p10: a using-declaration of a name declared in the block already
+	//7.3.3 [namespace.udecl] p13: a using-declaration of a name declared in the block already
 	{
 		"DclUsingDeclarationVariableConflictRefused", CONFORMANCE_REFUSED,
 		"namespace N { int x = 1; }\n"
 		"int main() { int x = 2; using N::x; return x; }\n"
 	},
-	//7.3.3 [namespace.udecl] p3, p15, p19: a class's using-declaration brings a base's overloads, with the declaration's access
+	//7.3.3 [namespace.udecl] p3, p15, p18: a class's using-declaration brings a base's overloads, with the declaration's access
 	{
 		"DclUsingDeclarationInClass", 7,
 		"struct B { int F(int) { return 1; } protected: int G() { return 4; } };\n"
@@ -12471,20 +12471,20 @@ static const SConformanceCase gasConformanceClause8[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//8.5.1 [dcl.init.aggr] p6, p16: more values than the elements take, braces left out
+	//8.5.1 [dcl.init.aggr] p6, p11: more values than the elements take, braces left out
 	{
 		"DclAggregateTooManyElidedRefused", CONFORMANCE_REFUSED,
 		"struct P { int a; int b; };\n"
 		"int main() { P a[1] = { 1, 2, 3 }; return a[0].a; }\n"
 	},
-	//8.5.1 [dcl.init.aggr] p6, p16: more values than the members take, braces left out
+	//8.5.1 [dcl.init.aggr] p6, p11: more values than the members take, braces left out
 	{
 		"DclAggregateTooManyNestedRefused", CONFORMANCE_REFUSED,
 		"struct P { int a; int b; };\n"
 		"struct N { P p; int c; };\n"
 		"int main() { N n = { 1, 2, 3, 4 }; return n.c; }\n"
 	},
-	//8.5.1 [dcl.init.aggr] p6, p16: a union is given one value, its first member's
+	//8.5.1 [dcl.init.aggr] p15: a union is given one value, its first member's
 	{
 		"DclUnionTwoValuesRefused", CONFORMANCE_REFUSED,
 		"union U { int i; char c; };\n"
@@ -13066,7 +13066,7 @@ static const SConformanceCase gasConformanceClause9[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//8.5.1 [dcl.init.aggr] p16, 9.5 [class.union]: a union's braced initialiser initialises its first member
+	//8.5.1 [dcl.init.aggr] p15, 9.5 [class.union]: a union's braced initialiser initialises its first member
 	{
 		"ClassUnionInitialiser", 1,
 		"union U { int i; char c; };\n"
@@ -13690,7 +13690,7 @@ static const SConformanceCase gasConformanceClause10[] =
 		"struct D : B { };\n"
 		"int main() { return 0; }\n"
 	},
-	//10 [class.derived] p1: a base is a class
+	//10 [class.derived] p2: a base is a class
 	{
 		"DerivedBaseNotClassRefused", CONFORMANCE_REFUSED,
 		"typedef int I;\n"
@@ -14248,7 +14248,7 @@ static const SConformanceCase gasConformanceClause10[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//10.3 [class.virtual] p3, 9 [class] p3: a class nested in another, with nothing using it, doesn't derive from a final class
+	//9 [class] p3: a class nested in another, with nothing using it, doesn't derive from a final class
 	{
 		"DerivedNestedFinalBaseRefused", CONFORMANCE_REFUSED,
 		"struct O { struct B final { int x; }; struct D : B { }; };\n"
