@@ -40,6 +40,7 @@ struct SVulkanFrameInstance
 	VkDescriptorSet		hSkin;
 	uint32				uiPaletteOffset;
 	bool				bMirrored;
+	bool				bUnlit;  //Particles: every submesh drawn unlit, as an unlit material's is.
 };
 
 

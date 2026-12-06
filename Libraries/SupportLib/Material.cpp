@@ -82,6 +82,7 @@ void CMaterial::Class(void)
 	U_Float32(msProperties.mfShininessPower);
 	U_Float32(msProperties.mfShininessBase);
 	U_Bool(msProperties.mbLit);
+	U_Bool(msProperties.mbUnlit);
 	U_Enum(msProperties.meOpacity);
 	M_Embedded(msDiffuse);
 	M_Embedded(msDiffuseLevel);

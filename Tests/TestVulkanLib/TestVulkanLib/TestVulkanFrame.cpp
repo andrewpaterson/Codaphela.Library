@@ -923,6 +923,114 @@ void TestVulkanFrameBump(CVulkanRenderFactory* pcFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The scene lit dimly (0.1 ambient and 0.3 from a light far away straight
+// at the square), drawn by both renderers as TestVulkanFrameTexture's
+// camera sees it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestVulkanDrawDim(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScene, ERenderBumps eBumps, uint32* puiRaster, uint32* puiVulkan)
+{
+	Ptr<CCamera>	pCamera;
+	Ptr<CLight>		pLight;
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Ambient;
+	pLight->mfIntensity = 0.1f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pScene->mapLights.Add(pLight);
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Directional;
+	pLight->mfIntensity = 0.3f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pLight->mpConnection = OMalloc<CConnection>();
+	pLight->mpConnection->msWorldMatrix.Identity();
+	pScene->mapLights.Add(pLight);
+
+	pCamera = OMalloc<CCamera>();
+	pCamera->mfFOV = 3.14159265f / 2.0f;
+	pCamera->mfNear = 0.1f;
+	pCamera->mfFar = 10.0f;
+	pCamera->mpConnection = OMalloc<CConnection>();
+	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
+	pScene->mapCameras.Add(pCamera);
+
+	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, puiRaster, puiVulkan, eBumps);
+	pScene->mapLights.RemoveAll();
+	pScene->mapCameras.RemoveAll();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A material marked unlit (mbUnlit) is drawn as particles are, its colour
+// its own whatever the lights, in both renderers: the bumped square, white,
+// is white all over however its bumps are lit, where lit it's dim.  In a
+// mesh with a lit and an unlit material, only the unlit one's triangles
+// are: the textured square's lower right (white) unlit, its upper left
+// (red) lit dimly, though they share two corners.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameUnlit(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMaterial>		pLit;
+	Ptr<CMaterial>		pUnlit;
+	SFloat4x4			sWorld;
+	uint32				auiRaster[68 * 68];
+	uint32				auiVulkan[68 * 68];
+	uint32*				apuiPixels[2];
+	ERenderBumps		aeBumps[3] = { REB_None, REB_FarLights, REB_AllLights };
+	int					i;
+	int					j;
+
+	apuiPixels[0] = auiRaster;
+	apuiPixels[1] = auiVulkan;
+	sWorld.Identity();
+
+	pScene = OMalloc<CScene>();
+	pEditor = TestVulkanBumpedSquare();
+	AddTestVulkanInstance(pScene, pEditor, &sWorld);
+	TestVulkanDrawDim(pcFactory, pScene, REB_FarLights, auiRaster, auiVulkan);
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue((apuiPixels[i][34 * 68 + 25] & 0xFF) < 160);
+	}
+
+	pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.mbUnlit = true;
+	for (j = 0; j < 3; j++)
+	{
+		TestVulkanDrawDim(pcFactory, pScene, aeBumps[j], auiRaster, auiVulkan);
+		for (i = 0; i < 2; i++)
+		{
+			AssertTestVulkanColour(0xFFFFFFFF, apuiPixels[i][34 * 68 + 25]);
+			AssertTestVulkanColour(0xFFFFFFFF, apuiPixels[i][34 * 68 + 42]);
+		}
+	}
+
+	pScene = OMalloc<CScene>();
+	pEditor = TestVulkanTexturedSquare();
+	pLit = pEditor->mpMesh->mcMaterials.mapMaterials.Get(0);
+	pUnlit = OMalloc<CMaterial>();
+	pUnlit->msProperties = pLit->msProperties;
+	pUnlit->msProperties.mbUnlit = true;
+	pUnlit->GetImage(MI_Diffuse)->mpImage = pLit->GetImage(MI_Diffuse)->mpImage;
+	pEditor->mpMesh->mcMaterials.mapMaterials.Add(pUnlit);
+	pEditor->mpMesh->mcMaterials.mcFaces.SetValue(0, 1);
+	AddTestVulkanInstance(pScene, pEditor, &sWorld);
+	TestVulkanDrawDim(pcFactory, pScene, REB_FarLights, auiRaster, auiVulkan);
+	for (i = 0; i < 2; i++)
+	{
+		AssertTestVulkanColour(0xFFFFFFFF, apuiPixels[i][42 * 68 + 42]);
+		AssertTrue(abs((int)((apuiPixels[i][25 * 68 + 25] >> 16) & 0xFF) - 102) <= 6);
+		AssertInt(0, (int)(apuiPixels[i][25 * 68 + 25] & 0xFF));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The bumped square in front of a camera as TestVulkanFrameTexture's, with
 // a little ambient light: its two texels' pixels, by each renderer.
 //
@@ -1257,6 +1365,8 @@ void TestVulkanFrame(void)
 		TestVulkanFrameBumpNone(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBumpSkinned(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameUnlit(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameTexturesFreed(&cFactory);
 		ObjectsFlush();

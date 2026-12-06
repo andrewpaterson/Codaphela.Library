@@ -25,7 +25,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define RASTER_MESH_FILE_MAGIC		0x48534D52  //RMSH.
-#define RASTER_MESH_FILE_VERSION	5  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles, 5 runs' bumps.
+#define RASTER_MESH_FILE_VERSION	6  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles, 5 runs' bumps, 6 unlit vertices.
 
 
 struct SRasterMeshFileHeader
@@ -46,7 +46,7 @@ struct SRasterMeshFileHeader
 	uint32		uiNumTransparentRuns;
 	uint32		uiNumAdditive;
 	uint32		uiNumAdditiveRuns;
-	uint32		uiPad;
+	uint32		uiFirstUnlit;
 };
 
 
@@ -65,6 +65,7 @@ void CRasterMesh::Init(void)
 	masSkinVertices.Init();
 	masSkinWeights.Init();
 	muiNumMatrices = 0;
+	muiFirstUnlit = RASTER_ALL_LIT;
 	mbVirtual = false;
 	msMin.Init(0, 0, 0);
 	msMax.Init(0, 0, 0);
@@ -111,6 +112,7 @@ void CRasterMesh::Class(void)
 	U_Unknown(CArrayRasterSkinVertex, masSkinVertices);
 	U_Unknown(CArrayRasterSkinWeight, masSkinWeights);
 	U_UInt32(muiNumMatrices);
+	U_UInt32(muiFirstUnlit);
 	U_Bool(mbVirtual);
 	U_3Int32(msMin);
 	U_3Int32(msMax);
@@ -135,6 +137,7 @@ void CRasterMesh::Clear(void)
 	masSkinVertices.ReInit();
 	masSkinWeights.ReInit();
 	muiNumMatrices = 0;
+	muiFirstUnlit = RASTER_ALL_LIT;
 	mbVirtual = false;
 	msMin.Init(0, 0, 0);
 	msMax.Init(0, 0, 0);
@@ -444,6 +447,7 @@ bool CRasterMesh::WriteFile(const char* szFilename, uint64 uiSource)
 	sHeader.uiNumTransparentRuns = (uint32)masTransparentRuns.NumElements();
 	sHeader.uiNumAdditive = (uint32)masAdditive.NumElements();
 	sHeader.uiNumAdditiveRuns = (uint32)masAdditiveRuns.NumElements();
+	sHeader.uiFirstUnlit = muiFirstUnlit;
 
 	cFile.Init(szFilename);
 	if (!cFile.Open(EFM_Write_Replace))
@@ -502,6 +506,7 @@ bool CRasterMesh::ReadFile(const char* szFilename, uint64 uiSource)
 		masAdditive.Resize(sHeader.uiNumAdditive);
 		masAdditiveRuns.Resize(sHeader.uiNumAdditiveRuns);
 		muiNumMatrices = sHeader.uiNumMatrices;
+		muiFirstUnlit = sHeader.uiFirstUnlit;
 		bResult = (sHeader.uiNumVertices == 0) || (cFile.Read(masVertices.GetData(), sizeof(SRasterVertex), sHeader.uiNumVertices) == sHeader.uiNumVertices);
 		bResult = bResult && ((sHeader.uiNumOpaque == 0) || (cFile.Read(masOpaque.GetData(), sizeof(SRasterTriangle), sHeader.uiNumOpaque) == sHeader.uiNumOpaque));
 		bResult = bResult && ((sHeader.uiNumTransparent == 0) || (cFile.Read(masTransparent.GetData(), sizeof(SRasterTriangle), sHeader.uiNumTransparent) == sHeader.uiNumTransparent));

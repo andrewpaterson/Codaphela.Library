@@ -126,13 +126,45 @@ static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, siz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An unlit submesh's copy of cooked vertex uiVertex, made the first time
+// it's asked for after the raster vertices made from the cooked ones (so
+// at or after the mesh's muiFirstUnlit).  paiCopyOf is each cooked
+// vertex's copy, -1 for none yet, and paiCookedOf each copy's cooked
+// vertex.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 CopyRasterUnlitVertex(CRasterMesh* pcRaster, CCookedMesh* pcCooked, CArrayCookedInt* paiCopyOf, CArrayCookedInt* paiCookedOf, uint32 uiVertex)
+{
+	SRasterVertex	sVertex;
+	int32			iCopy;
+
+	iCopy = paiCopyOf->GetValue(uiVertex);
+	if (iCopy < 0)
+	{
+		iCopy = (int32)pcRaster->masVertices.NumElements();
+		sVertex = *pcRaster->masVertices.Get(uiVertex);
+		pcRaster->masVertices.Add(&sVertex);
+		if (pcCooked->IsSkinned())
+		{
+			AddRasterSkinVertex(pcRaster, pcCooked, uiVertex);
+		}
+		paiCopyOf->SetValue(uiVertex, iCopy);
+		paiCookedOf->Add((int32)uiVertex);
+	}
+	return iCopy;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A triangle's colour is its first corner's if the mesh has vertex colours,
 // and its submesh's if not.  It's additive if its submesh is, and otherwise
 // transparent if its colour is or its submesh is.  Each goes in its list's
-// run of iTexture.
+// run of iTexture.  With paiCopyOf its corners are the unlit copies of the
+// cooked vertices (CopyRasterUnlitVertex).
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCookedSubmesh* psSubmesh, int32 iTexture, int32 iBump)
+static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCookedSubmesh* psSubmesh, int32 iTexture, int32 iBump, CArrayCookedInt* paiCopyOf, CArrayCookedInt* paiCookedOf)
 {
 	SRasterTriangle*		psTriangle;
 	uint32*					puiIndices;
@@ -164,7 +196,7 @@ static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCo
 		psTriangle = pasTriangles->Add();
 		for (k = 0; k < 3; k++)
 		{
-			psTriangle->aiVertex[k] = (int32)puiIndices[i + k];
+			psTriangle->aiVertex[k] = paiCopyOf ? CopyRasterUnlitVertex(pcRaster, pcCooked, paiCopyOf, paiCookedOf, puiIndices[i + k]) : (int32)puiIndices[i + k];
 		}
 		psTriangle->uiColour = uiColour;
 		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture, iBump);
@@ -174,21 +206,24 @@ static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCo
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The cooked mesh's UVs, or all 0 if it has none.
+// The cooked mesh's UVs, then the unlit copies' (their cooked vertices'
+// in paiCookedOf), or all 0 if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddRasterUVs(CRasterMesh* pcRaster, CCookedMesh* pcCooked)
+static void AddRasterUVs(CRasterMesh* pcRaster, CCookedMesh* pcCooked, CArrayCookedInt* paiCookedOf)
 {
 	SFloat32Vec2*	psUV;
 	SInt32Vec2*		psRasterUV;
 	size			i;
+	size			uiCooked;
 
-	for (i = 0; i < pcCooked->NumVertices(); i++)
+	for (i = 0; i < pcCooked->NumVertices() + paiCookedOf->NumElements(); i++)
 	{
 		psRasterUV = pcRaster->masUVs.Add();
 		if (pcCooked->HasUVs())
 		{
-			psUV = pcCooked->masUVs.Get(i);
+			uiCooked = (i < pcCooked->NumVertices()) ? i : (size)paiCookedOf->GetValue(i - pcCooked->NumVertices());
+			psUV = pcCooked->masUVs.Get(uiCooked);
 			psRasterUV->Init(FloatToIntScaled(psUV->x, RASTER_UV_ONE), FloatToIntScaled(psUV->y, RASTER_UV_ONE));
 		}
 		else
@@ -203,7 +238,11 @@ static void AddRasterUVs(CRasterMesh* pcRaster, CCookedMesh* pcCooked)
 //
 // The cooked mesh's vertices, moved by -psCentre and with iScale units to
 // each of the mesh's, and its triangles.  A submesh with a bump image and
-// no diffuse image is textured white, so its bump lights it.
+// no diffuse image is textured white, so its bump lights it.  An unlit
+// submesh's triangles (its material's mbUnlit) have no bump, and their
+// vertices are from the mesh's muiFirstUnlit on: all of them if every
+// submesh is unlit, and otherwise copies of the vertices they'd share with
+// the lit ones, put after them.
 //
 //////////////////////////////////////////////////////////////////////////
 static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SFloat32Vec3* psCentre, int32 iScale, CRasterRenderer* pcRenderer)
@@ -211,9 +250,14 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	SFloat32Vec3*	psPosition;
 	SFloat32Vec3*	psNormal;
 	SRasterVertex*	psVertex;
+	SCookedSubmesh*	psSubmesh;
+	CArrayCookedInt	aiCopyOf;
+	CArrayCookedInt	aiCookedOf;
 	size			i;
+	size			uiUnlit;
 	int32			iTexture;
 	int32			iBump;
+	bool			bCopies;
 
 	for (i = 0; i < pcCooked->NumVertices(); i++)
 	{
@@ -230,16 +274,39 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	}
 	pcRaster->muiNumMatrices = pcCooked->IsSkinned() ? pcCooked->muiNumMatrices : 0;
 
+	uiUnlit = 0;
 	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)
 	{
+		uiUnlit += pcCooked->masSubmeshes.Get(i)->bUnlit ? 1 : 0;
+	}
+	bCopies = (uiUnlit > 0) && (uiUnlit < pcCooked->masSubmeshes.NumElements());
+	pcRaster->muiFirstUnlit = (uiUnlit == 0) ? RASTER_ALL_LIT : (bCopies ? (uint32)pcRaster->masVertices.NumElements() : 0);
+	aiCopyOf.Init();
+	aiCookedOf.Init();
+	if (bCopies)
+	{
+		aiCopyOf.Resize(pcCooked->NumVertices());
+		aiCopyOf.SetArrayValues(-1);
+	}
+
+	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)
+	{
+		psSubmesh = pcCooked->masSubmeshes.Get(i);
 		iTexture = FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Diffuse);
-		iBump = FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump);
+		iBump = psSubmesh->bUnlit ? RASTER_NO_TEXTURE : FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump);
 		if ((iBump != RASTER_NO_TEXTURE) && (iTexture == RASTER_NO_TEXTURE))
 		{
 			//Bumped with no diffuse image: textured white, so its pixels are lit by its bump.
 			iTexture = pcRaster->AddTexture(OMalloc<CRasterTexture>(1, 1, (uint64)0));
 		}
-		AddRasterTriangles(pcRaster, pcCooked, pcCooked->masSubmeshes.Get(i), iTexture, iBump);
+		if (bCopies && psSubmesh->bUnlit)
+		{
+			AddRasterTriangles(pcRaster, pcCooked, psSubmesh, iTexture, iBump, &aiCopyOf, &aiCookedOf);
+		}
+		else
+		{
+			AddRasterTriangles(pcRaster, pcCooked, psSubmesh, iTexture, iBump, NULL, NULL);
+		}
 	}
 
 	//A mesh with no textures has no runs and no UVs, unless the virtual texture textures it.
@@ -252,8 +319,10 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	pcRaster->mbVirtual = pcCooked->mbVirtual && pcCooked->HasUVs();
 	if ((pcRaster->mapTextures.NumElements() > 0) || pcRaster->mbVirtual)
 	{
-		AddRasterUVs(pcRaster, pcCooked);
+		AddRasterUVs(pcRaster, pcCooked, &aiCookedOf);
 	}
+	aiCookedOf.Kill();
+	aiCopyOf.Kill();
 
 	pcRaster->RemoveDegenerate();
 	pcRaster->UpdateBounds();

@@ -37,6 +37,7 @@ void CMaterialProperties::Init(void)
 	mfShininessPower = 0.0f;
 	mfShininessBase = 0.0f;
 	mbLit = false;
+	mbUnlit = false;
 	meOpacity = MO_Unknown;
 }
 
@@ -63,6 +64,7 @@ bool CMaterialProperties::Save(CFileWriter* pcFile)
 	ReturnOnFalse(pcFile->WriteFloat(mfShininessPower));
 	ReturnOnFalse(pcFile->WriteFloat(mfShininessBase));
 	ReturnOnFalse(pcFile->WriteBool(mbLit));
+	ReturnOnFalse(pcFile->WriteBool(mbUnlit));
 	ReturnOnFalse(pcFile->WriteSInt(meOpacity));
 	return true;
 }
@@ -81,6 +83,7 @@ bool CMaterialProperties::Load(CFileReader* pcFile)
 	ReturnOnFalse(pcFile->ReadFloat(&mfShininessPower));
 	ReturnOnFalse(pcFile->ReadFloat(&mfShininessBase));
 	ReturnOnFalse(pcFile->ReadBool(&mbLit));
+	ReturnOnFalse(pcFile->ReadBool(&mbUnlit));
 	ReturnOnFalse(pcFile->ReadSInt((int*)&meOpacity));
 	return true;
 }

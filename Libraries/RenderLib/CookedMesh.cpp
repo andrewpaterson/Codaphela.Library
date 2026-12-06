@@ -402,6 +402,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 	psSubmesh->uiNumIndices = 0;
 	psSubmesh->bTransparent = psKind->bTransparent;
 	psSubmesh->bAdditive = psKind->bAdditive;
+	psSubmesh->bUnlit = (pcMaterial != NULL) && pcMaterial->msProperties.mbUnlit;
 	pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? pcMesh->mcMaterials.mapMaterials.Get((size)psKind->iSlot) : Ptr<CMaterial>());
 	return pcCooked->masSubmeshes.NumElements() - 1;
 }

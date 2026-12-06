@@ -212,6 +212,15 @@ material's diffuse image tinted by its colour times its intensity, unlit, and bl
 with no material is drawn with a white disc; [`MakeParticleMaterial`] makes it, and the soft additive glow Goober's
 stars are given in the tests.
 
+A material marked unlit ([`CMaterialProperties`]' mbUnlit) is drawn as particles are, its colour its own whatever the
+lights and its bump image unused: Vulkan marks each of its submeshes' draws as it marks particles' (aafNormal[1][3]),
+and the rasteriser shades its vertices the most.  mbLit isn't it: nothing reads it and it's false by default, so
+honouring it would make every material unlit.  The rasteriser shades at vertices, so an unlit material's triangles get
+their own copies of the vertices they'd share with lit ones, from [`CRasterMesh`]'s muiFirstUnlit on (every vertex,
+with no copies, when every material is unlit; the raster mesh file is version 6).  A bake of normals as colours is
+drawn unlit ([Unwrapping](unwrapping.md)).  TestVulkanFrameUnlit checks both renderers' pixels, and
+TestRasterMeshBuildUnlit the copies.
+
 Each renderer subclasses [`CRenderMesh`] directly.  A [`CCanvas`] has a native object beneath it because it has a lot
 of logic that doesn't depend on the host; a render mesh has little, and a native object couldn't hold a [`Ptr`].
 

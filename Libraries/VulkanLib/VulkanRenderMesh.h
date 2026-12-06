@@ -38,6 +38,7 @@ struct SVulkanSubmesh
 	VkDescriptorSet	hBump;  //VK_NULL_HANDLE for none.
 	bool			bTransparent;
 	bool			bAdditive;
+	bool			bUnlit;  //Its material's mbUnlit: drawn as particles are, whatever the lights.
 };
 
 

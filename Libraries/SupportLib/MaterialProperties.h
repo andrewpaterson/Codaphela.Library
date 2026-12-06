@@ -49,7 +49,8 @@ public:
 	CImageColourARGB	mcSpecularColour;
 	float32				mfShininessPower;
 	float32				mfShininessBase;
-	bool				mbLit;
+	bool				mbLit;  //Read by nothing, and false by default.
+	bool				mbUnlit;  //Drawn unlit, its colour its own whatever the lights, as particles are (a bake of normals as colours).
 	EMaterialOpacity	meOpacity;
 
 	void	Init(void);

@@ -344,7 +344,7 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 		sInstance.pcMesh = &pRenderMesh;
 		memcpy(sInstance.sDraw.afWorld, &sIdentity, sizeof(sInstance.sDraw.afWorld));
 		VulkanNormalRows(sInstance.sDraw.aafNormal, &sIdentity);
-		sInstance.sDraw.aafNormal[1][3] = 1.0f;
+		sInstance.bUnlit = true;
 		mapMeshes.Add(pRenderMesh);
 		masInstances.Add(&sInstance);
 	}
@@ -655,6 +655,7 @@ void CVulkanFrame::DrawSubmeshes(CVulkanRenderer* pcRenderer, EVulkanBlend eBlen
 			psInstance->sDraw.afColour[3] = (float32)(psSubmesh->uiColour >> 24) / 255.0f;
 			pcRenderer->UseTexture(psSubmesh->hTexture);
 			pcRenderer->UseBump(psSubmesh->hBump ? psSubmesh->hBump : pcRenderer->GetWhite());
+			psInstance->sDraw.aafNormal[1][3] = (psInstance->bUnlit || psSubmesh->bUnlit) ? 1.0f : 0.0f;
 			psInstance->sDraw.aafNormal[2][3] = 0.0f;
 			psInstance->sDraw.afWorld[3] = bVirtual ? 1.0f : 0.0f;
 			if ((psSubmesh->hBump || bVirtual) && (psInstance->sDraw.aafNormal[1][3] == 0.0f) && (eBumps != REB_None))

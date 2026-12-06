@@ -5,6 +5,8 @@
 #include "BaseLib/NumberControl.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ColourARGB32.h"
+#include "SupportLib/Image.h"
+#include "SupportLib/Material.h"
 #include "SupportLib/Mesh.h"
 #include "RasterLib/RasterMesh.h"
 #include "RasterRenderLib/RasterMeshBuild.h"
@@ -311,6 +313,123 @@ void TestRasterMeshPadding(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A textured square of two triangles sharing two corners, the first drawn
+// with a material unlit or not and the second with another.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestRasterMeshUnlitSquare(CMesh* pcMesh, bool bFirstUnlit, bool bSecondUnlit)
+{
+	Ptr<CImage>		pImage;
+	Ptr<CMaterial>	apMaterials[2];
+	CMeshUVLayer*	pcLayer;
+	uint8			auiTexel[3] = { 255, 255, 255 };
+	int				aiFaces[2][3] = { { 0, 1, 2 }, { 0, 2, 3 } };
+	int				i;
+	int				k;
+
+	pImage = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	memcpy(pImage->GetData(), auiTexel, sizeof(auiTexel));
+	for (i = 0; i < 2; i++)
+	{
+		apMaterials[i] = OMalloc<CMaterial>();
+		apMaterials[i]->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+		apMaterials[i]->GetImage(MI_Diffuse)->mpImage = pImage;
+	}
+	apMaterials[0]->msProperties.mbUnlit = bFirstUnlit;
+	apMaterials[1]->msProperties.mbUnlit = bSecondUnlit;
+
+	pcMesh->Init();
+	pcMesh->mcNormals.mbInUse = true;
+	pcMesh->mcUVs.mbInUse = true;
+	pcMesh->mcUVs.AddLayer(pcMesh->GetConnectivity());
+	pcMesh->mcMaterials.mbInUse = true;
+	pcMesh->mcMaterials.mapMaterials.Add(apMaterials[0]);
+	pcMesh->mcMaterials.mapMaterials.Add(apMaterials[1]);
+	pcMesh->AddCorner(0.0f, 0.0f, 0.0f);
+	pcMesh->AddCorner(2.0f, 0.0f, 0.0f);
+	pcMesh->AddCorner(2.0f, 2.0f, 0.0f);
+	pcMesh->AddCorner(0.0f, 2.0f, 0.0f);
+	pcMesh->AddFace(aiFaces[0][0], aiFaces[0][1], aiFaces[0][2]);
+	pcMesh->AddFace(aiFaces[1][0], aiFaces[1][1], aiFaces[1][2]);
+
+	pcLayer = pcMesh->mcUVs.mcLayers.Get(0);
+	pcLayer->mcUVs.Add()->Init(0.0f, 0.0f);
+	pcLayer->mcUVs.Add()->Init(1.0f, 0.0f);
+	pcLayer->mcUVs.Add()->Init(1.0f, 1.0f);
+	pcLayer->mcUVs.Add()->Init(0.0f, 1.0f);
+	//One corner normal, after the two flat ones, so the triangles share corners 0 and 2.
+	pcMesh->AddNormal(0.0f, 0.0f, 1.0f);
+	for (i = 0; i < 2; i++)
+	{
+		pcMesh->mcMaterials.mcFaces.SetValue((size)i, i);
+		for (k = 0; k < 3; k++)
+		{
+			pcLayer->mcFaces.Get(i)->aiUVs[k] = aiFaces[i][k];
+			pcMesh->mcNormals.mcFaces.Get(i)->aiCornerNormals[k] = 2;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An unlit material's triangles (mbUnlit) get their own copies of the
+// vertices they share with lit ones, put from muiFirstUnlit on, with the
+// same positions, normals and UVs.  A mesh all unlit has no copies, every
+// vertex from 0 unlit, and one all lit has RASTER_ALL_LIT.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterMeshBuildUnlit(void)
+{
+	CMesh				cMesh;
+	Ptr<CRasterMesh>	pRaster;
+	SRasterTriangle*	psLit;
+	SRasterTriangle*	psUnlit;
+	SRasterVertex*		psVertex;
+	SRasterVertex*		psCopy;
+	int					k;
+
+	TestRasterMeshUnlitSquare(&cMesh, false, true);
+	pRaster = OMalloc<CRasterMesh>();
+	BuildRasterMesh(&pRaster, &cMesh);
+	AssertSize(7, pRaster->masVertices.NumElements());
+	AssertSize(7, pRaster->masUVs.NumElements());
+	AssertInt(4, (int32)pRaster->muiFirstUnlit);
+	AssertSize(2, pRaster->masOpaque.NumElements());
+	psLit = pRaster->masOpaque.Get(0);
+	psUnlit = pRaster->masOpaque.Get(1);
+	AssertInt(0, psLit->aiVertex[0]);
+	AssertInt(2, psLit->aiVertex[2]);
+	for (k = 0; k < 3; k++)
+	{
+		AssertTrue(psUnlit->aiVertex[k] >= 4);
+	}
+	AssertInt(4, psUnlit->aiVertex[0]);
+	psVertex = pRaster->masVertices.Get(2);
+	psCopy = pRaster->masVertices.Get(5);
+	AssertInt(psVertex->sPosition.x, psCopy->sPosition.x);
+	AssertInt(psVertex->sPosition.y, psCopy->sPosition.y);
+	AssertInt(psVertex->sNormal.z.miRaw, psCopy->sNormal.z.miRaw);
+	AssertInt(pRaster->masUVs.Get(2)->x, pRaster->masUVs.Get(5)->x);
+	AssertInt(pRaster->masUVs.Get(2)->y, pRaster->masUVs.Get(5)->y);
+	cMesh.Kill();
+
+	TestRasterMeshUnlitSquare(&cMesh, true, true);
+	BuildRasterMesh(&pRaster, &cMesh);
+	AssertSize(4, pRaster->masVertices.NumElements());
+	AssertInt(0, (int32)pRaster->muiFirstUnlit);
+	cMesh.Kill();
+
+	TestRasterMeshUnlitSquare(&cMesh, false, false);
+	BuildRasterMesh(&pRaster, &cMesh);
+	AssertSize(4, pRaster->masVertices.NumElements());
+	AssertIntHex((int32)RASTER_ALL_LIT, (int32)pRaster->muiFirstUnlit);
+	cMesh.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What's saved loads the same, but not as the mesh of another source, nor
 // from no file.
 //
@@ -330,6 +449,7 @@ void TestRasterMeshFile(void)
 	TestRasterAddTriangle(&pRaster->masTransparent, 0, 2, 1, 0x80445566);
 	pRaster->msMin.Init(0, 0, 0);
 	pRaster->msMax.Init(100, 100, 3);
+	pRaster->muiFirstUnlit = 2;
 	AssertTrue(pRaster->WriteFile("Output" _FS_ "Mesh.rastermesh", 0x1234567812345678ULL));
 
 	pLoaded = OMalloc<CRasterMesh>();
@@ -344,6 +464,7 @@ void TestRasterMeshFile(void)
 	AssertIntHex((int32)0xFF112233, (int32)pLoaded->masOpaque.Get(0)->uiColour);
 	AssertIntHex((int32)0x80445566, (int32)pLoaded->masTransparent.Get(0)->uiColour);
 	AssertInt(100, pLoaded->msMax.x);
+	AssertInt(2, (int32)pLoaded->muiFirstUnlit);
 	cFileUtil.Delete("Output" _FS_ "Mesh.rastermesh");
 }
 
@@ -361,6 +482,7 @@ void TestRasterMesh(void)
 	ObjectsInit();
 
 	TestRasterMeshBuild();
+	TestRasterMeshBuildUnlit();
 	TestRasterMeshDifferentNormals();
 	TestRasterMeshEmpty();
 	TestRasterMeshBuildScaled();

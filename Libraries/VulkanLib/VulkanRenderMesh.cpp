@@ -156,6 +156,7 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		psSubmesh->uiColour = pcCooked->HasColours() ? VULKAN_WHITE : psCooked->uiColour;
 		psSubmesh->bTransparent = psCooked->bTransparent;
 		psSubmesh->bAdditive = psCooked->bAdditive;
+		psSubmesh->bUnlit = psCooked->bUnlit;
 		pMaterial = pcCooked->mapMaterials.Get(i);
 		if (mbVirtual)
 		{

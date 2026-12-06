@@ -74,6 +74,10 @@ struct SRasterSkinVertex
 };
 
 
+//A mesh's muiFirstUnlit when none of its vertices are unlit.
+#define RASTER_ALL_LIT	0xFFFFFFFF
+
+
 //A texture run's iTexture for triangles with none.
 #define RASTER_NO_TEXTURE	-1
 
@@ -117,6 +121,10 @@ typedef CArray<CRasterTexture>				CArrayRasterTexture;
 //masTransparentRuns and masAdditiveRuns), each textured by one of mapTextures or by none, that cover every triangle of their list in order.  A mesh
 //with no textures has no UVs and no runs.  A triangle's colour is multiplied by its texture's, as the Vulkan renderer does.  Its
 //textures aren't in its file: they're given again after ReadFile, and a run of a texture it hasn't got is drawn with none.
+//
+//Its vertices from muiFirstUnlit on are shaded the most whatever the lights, as an unlit instance's are (particles): they're
+//an unlit material's (CMaterialProperties' mbUnlit), whose triangles BuildRasterMesh gives their own copies of the vertices
+//they'd share with the rest, put after them.
 //How a triangle is drawn over what's behind it: solid, writing its depth; blended by its colour's alpha; or added to it.  The
 //last two don't write their depth.
 enum ERasterBlend
@@ -139,6 +147,7 @@ public:
 	CArrayRasterSkinVertex	masSkinVertices;  //One for each vertex if it's skinned.
 	CArrayRasterSkinWeight	masSkinWeights;
 	uint32					muiNumMatrices;
+	uint32					muiFirstUnlit;  //Its vertices from this one on are drawn unlit (RASTER_ALL_LIT for none).
 	SInt32Vec3				msMin;  //The bounds of its vertices.
 	SInt32Vec3				msMax;
 	CArrayInt32Vec2			masUVs;  //One for each vertex if it's textured.

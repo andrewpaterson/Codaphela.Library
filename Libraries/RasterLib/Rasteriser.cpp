@@ -1135,7 +1135,8 @@ static bool RasterQuarterTurn(SInt32Vec3* psAxis, int32* piFrom, int32* piSign)
 // space by the light axes, once, is the same as turning every normal out of
 // it.  A board's vertices often have the normal of the one before, and so its
 // shade from them.  A point light is worked out at each vertex, from the
-// normal turned out by the light axes.
+// normal turned out by the light axes.  An unlit instance's vertices, and
+// its mesh's from muiFirstUnlit, are shaded the most.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pcCamera, uint64 uiPointLights, SRasterScreenVertex* psScreen, size uiFirst, size uiNumVertices, SRasterInstanceLight* psLight)
@@ -1206,7 +1207,7 @@ void CRasteriser::ProjectInstance(SRasterInstance* psInstance, CRasterCamera* pc
 		{
 			psLight->psMoved[i] = sMoved;
 		}
-		if (psInstance->bUnlit)
+		if (psInstance->bUnlit || (i >= psInstance->pcMesh->muiFirstUnlit))
 		{
 			psScreen[i].aiShade[0] = RASTER_MAX_SHADE;
 			psScreen[i].aiShade[1] = RASTER_MAX_SHADE;
