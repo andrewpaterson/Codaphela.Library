@@ -865,3 +865,24 @@ int main() { N n = { 1 }; return *n; }
 ### OverBuiltDereferenceAmbiguousRefused | REFUSED | 13.6 [over.built] p6, 13.3.3 [over.match.best] p2: *object of a class with conversions to two pointer types is ambiguous
 struct T { int* p; operator int*() const { return p; } operator char*() const { return 0; } };
 int main() { int i = 1; T t = { &i }; return *t; }
+### OverBuiltSubscriptConversion | 122 | 13.6 [over.built] p13, 13.3.1.2 [over.match.oper] p3, p7: object[i] of a class with no operator[] is the built-in [] of the pointer its conversion function gives, an lvalue, either way round; an index whose class converts to an integer takes the built-in [] too; a class's own operator[] is chosen first
+struct P { int* p; operator int*() const { return p; } };
+struct I { int i; operator int() const { return i; } };
+struct D { int* p; operator int*() const { return p; } int operator[](int) const { return 9; } };
+int main()
+{
+	int a[3] = { 1, 2, 3 };
+	P q = { a };
+	I x = { 1 };
+	D d = { a };
+	q[0] += 1;
+	int& r = q[2];
+	r += 4;
+	return q[0] + 1[q] * 4 + (q[2] == 7) * 16 + (a[x] == 2) * 32 + (d[1] == 9) * 64;
+}
+### OverBuiltSubscriptNoPointerRefused | REFUSED | 13.6 [over.built] p13, 13.3.1.2 [over.match.oper] p3: object[i] of a class that converts to no pointer has no operator to call
+struct N { int i; operator int() const { return i; } };
+int main() { N n = { 1 }; return n[0]; }
+### OverBuiltSubscriptAmbiguousRefused | REFUSED | 13.6 [over.built] p13, 13.3.3 [over.match.best] p2: object[i] of a class with conversions to two pointer types is ambiguous
+struct T { int* p; operator int*() const { return p; } operator char*() const { return 0; } };
+int main() { int i = 1; T t = { &i }; return t[0]; }

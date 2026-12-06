@@ -187,6 +187,8 @@ public:
 	bool					ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool					IsObject(CCPPSyntax* pcExpression);
 	bool					IsObjectDereference(CCPPSyntaxUnaryExpression* pcUnary);
+	bool					IsObjectSubscript(CCPPSyntaxSubscriptExpression* pcSubscript);
+	ECPPContextualTypes		SubscriptOperandType(CCPPSyntaxSubscriptExpression* pcSubscript, bool bIndex);
 	CCPPClass*				ObjectClass(CCPPSyntax* pcExpression);
 	SCPP65Type*				PlaceOf(CCPPSyntax* pcExpression);
 	CCPPSyntax*				CommaResult(CCPPSyntax* pcExpression);
@@ -256,7 +258,7 @@ protected:
 	bool			CompletePointee(SCPP65Type* psPointer, CCPPSyntax* pcNode);
 	bool			BitFieldError(CCPPSyntax* pcNode);
 	bool			IsBitField(CCPPSyntax* pcExpression);
-	bool			Operands(CCPPSyntax* pcLeft, CCPPSyntax* pcRight, SCPP65Type** ppsLeft, SCPP65Type** ppsRight);
+	bool			SubscriptOperands(CCPPSyntaxSubscriptExpression* pcSubscript, SCPP65Type** ppsArray, SCPP65Type** ppsIndex);
 	SCPP65Type*		Operand(CCPPSyntax* pcExpression);
 	SCPP65Type*		ConditionalExpression(CCPPSyntaxConditionalExpression* pcConditional);
 	bool			ConditionalResultsFit(CCPPSyntaxConditionalExpression* pcConditional, SCPP65Type* psTrue, SCPP65Type* psFalse);

@@ -1348,7 +1348,7 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 			return Unsupported(__FILE__, __LINE__);
 		}
 		//The array before the index.  [expr.sub] 1
-		if (!ArrayValue(pcSubscript->mpcArray, &sPointer, &psArray) || !Value(pcSubscript->mpcIndex, &sIndex))
+		if (!SubscriptOperands(pcSubscript, &sPointer, &psArray, &sIndex))
 		{
 			return false;
 		}
@@ -1695,15 +1695,46 @@ bool CCPP65IRFrontEnd::FieldAt(SIRReference sObject, SCPPField* psField, int iOf
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether array[index] subscripts an object (a call of its operator[]).
+// Whether array[index] subscripts an object (a call of its operator[]), not
+// the built-in [] of what its conversion function gives.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::IsObjectSubscript(CCPPSyntaxSubscriptExpression* pcSubscript)
 {
-	SCPP65Type*	psType;
+	return mpcUnit->GetTypeChecker()->IsObjectSubscript(pcSubscript);
+}
 
-	psType = mpcUnit->GetTypeChecker()->ValueTypeOf(pcSubscript->mpcArray);
-	return psType && psType->IsClass();
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The built-in []'s operands, the array's value then the index's (and in
+// *ppsArray, as ArrayValue gives it, the array's own type).  An object is
+// what its conversion function to a pointer, or beside a pointer to an
+// integer, gives.  [over.built] 13
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::SubscriptOperands(CCPPSyntaxSubscriptExpression* pcSubscript, SCPP65IRValue* psPointer, SCPP65Type** ppsArray, SCPP65IRValue* psIndex)
+{
+	CCPP65TypeChecker*	pcTypeChecker;
+
+	pcTypeChecker = mpcUnit->GetTypeChecker();
+	if (pcTypeChecker->IsObject(pcSubscript->mpcArray))
+	{
+		*ppsArray = NULL;
+		if (!ContextualValue(pcSubscript->mpcArray, pcTypeChecker->SubscriptOperandType(pcSubscript, false), psPointer))
+		{
+			return false;
+		}
+	}
+	else if (!ArrayValue(pcSubscript->mpcArray, psPointer, ppsArray))
+	{
+		return false;
+	}
+	if (pcTypeChecker->IsObject(pcSubscript->mpcIndex))
+	{
+		return ContextualValue(pcSubscript->mpcIndex, pcTypeChecker->SubscriptOperandType(pcSubscript, true), psIndex);
+	}
+	return Value(pcSubscript->mpcIndex, psIndex);
 }
 
 

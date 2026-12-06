@@ -580,6 +580,7 @@ protected:
 	bool			BoundOperatorCall(CCPPBoundCall* pcBound, ECppTokens eOperator, SCPP65IRValue* psValue);
 	bool			OperatorExpression(ECppTokens eOperator, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, SCPP65IRValue* psValue);
 	bool			IsObjectSubscript(CCPPSyntaxSubscriptExpression* pcSubscript);
+	bool			SubscriptOperands(CCPPSyntaxSubscriptExpression* pcSubscript, SCPP65IRValue* psPointer, SCPP65Type** ppsArray, SCPP65IRValue* psIndex);
 	bool			ArrayValue(CCPPSyntax* pcArray, SCPP65IRValue* psPointer, SCPP65Type** ppsArray);
 	bool			NarrowSubscript(SCPP65Type* psArray, SCPP65IRValue* psPointer, SCPP65IRValue* psIndex, SCPP65IRValue* psAddress);
 	void			PrintIR(CIRFunction* pcFunction);

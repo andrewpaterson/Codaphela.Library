@@ -16712,6 +16712,36 @@ static const SConformanceCase gasConformanceClause13[] =
 		"struct T { int* p; operator int*() const { return p; } operator char*() const { return 0; } };\n"
 		"int main() { int i = 1; T t = { &i }; return *t; }\n"
 	},
+	//13.6 [over.built] p13, 13.3.1.2 [over.match.oper] p3, p7: object[i] of a class with no operator[] is the built-in [] of the pointer its conversion function gives, an lvalue, either way round; an index whose class converts to an integer takes the built-in [] too; a class's own operator[] is chosen first
+	{
+		"OverBuiltSubscriptConversion", 122,
+		"struct P { int* p; operator int*() const { return p; } };\n"
+		"struct I { int i; operator int() const { return i; } };\n"
+		"struct D { int* p; operator int*() const { return p; } int operator[](int) const { return 9; } };\n"
+		"int main()\n"
+		"{\n"
+		"	int a[3] = { 1, 2, 3 };\n"
+		"	P q = { a };\n"
+		"	I x = { 1 };\n"
+		"	D d = { a };\n"
+		"	q[0] += 1;\n"
+		"	int& r = q[2];\n"
+		"	r += 4;\n"
+		"	return q[0] + 1[q] * 4 + (q[2] == 7) * 16 + (a[x] == 2) * 32 + (d[1] == 9) * 64;\n"
+		"}\n"
+	},
+	//13.6 [over.built] p13, 13.3.1.2 [over.match.oper] p3: object[i] of a class that converts to no pointer has no operator to call
+	{
+		"OverBuiltSubscriptNoPointerRefused", CONFORMANCE_REFUSED,
+		"struct N { int i; operator int() const { return i; } };\n"
+		"int main() { N n = { 1 }; return n[0]; }\n"
+	},
+	//13.6 [over.built] p13, 13.3.3 [over.match.best] p2: object[i] of a class with conversions to two pointer types is ambiguous
+	{
+		"OverBuiltSubscriptAmbiguousRefused", CONFORMANCE_REFUSED,
+		"struct T { int* p; operator int*() const { return p; } operator char*() const { return 0; } };\n"
+		"int main() { int i = 1; T t = { &i }; return t[0]; }\n"
+	},
 };
 
 

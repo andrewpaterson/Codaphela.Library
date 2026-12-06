@@ -384,7 +384,7 @@ bool CCPP65TypeChecker::IsOperatorCall(CCPPSyntax* pcExpression)
 	case CPPS_BinaryExpression:
 		return IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcLeft) || IsObject(((CCPPSyntaxBinaryExpression*)pcExpression)->mpcRight);
 	case CPPS_SubscriptExpression:
-		return IsObject(((CCPPSyntaxSubscriptExpression*)pcExpression)->mpcArray);
+		return IsObjectSubscript((CCPPSyntaxSubscriptExpression*)pcExpression);
 	default:
 		return false;
 	}
@@ -499,7 +499,9 @@ void CCPP65TypeChecker::VisitDefault(CCPPSyntax* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// object[index] is a call to the object's operator[], which may return a value.
+// object[index] is a call to the object's operator[], which may return a value;
+// with none, the built-in [] of what its conversion function gives
+// (IsObjectSubscript).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65TypeChecker::VisitSubscriptExpression(CCPPSyntaxSubscriptExpression* pcNode)
@@ -507,8 +509,7 @@ void CCPP65TypeChecker::VisitSubscriptExpression(CCPPSyntaxSubscriptExpression* 
 	CArraySyntax	apcIndex;
 	SCPP65Type*		psType;
 
-	psType = TypeOf(pcNode->mpcArray);
-	if (psType && psType->IsClass())
+	if (IsObjectSubscript(pcNode))
 	{
 		apcIndex.Init();
 		apcIndex.Add(pcNode->mpcIndex);
@@ -1529,18 +1530,45 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The types of a binary operator's operands' values, left then right.
+// The types of the built-in []'s operands' values, the array's then the
+// index's: a pointer (or array) and an integer, either way round.  An object
+// is what its class's conversion function to the one it must be gives: an
+// integer beside a pointer, else an object pointer (and the array's, of two
+// objects).  [over.built] 13
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65TypeChecker::Operands(CCPPSyntax* pcLeft, CCPPSyntax* pcRight, SCPP65Type** ppsLeft, SCPP65Type** ppsRight)
+bool CCPP65TypeChecker::SubscriptOperands(CCPPSyntaxSubscriptExpression* pcSubscript, SCPP65Type** ppsArray, SCPP65Type** ppsIndex)
 {
-	*ppsLeft = Operand(pcLeft);
-	if (!*ppsLeft)
+	*ppsArray = IsObject(pcSubscript->mpcArray) ? BuiltinOperand(pcSubscript->mpcArray, SubscriptOperandType(pcSubscript, false)) : Operand(pcSubscript->mpcArray);
+	if (!*ppsArray)
 	{
 		return false;
 	}
-	*ppsRight = Operand(pcRight);
-	return *ppsRight != NULL;
+	*ppsIndex = IsObject(pcSubscript->mpcIndex) ? BuiltinOperand(pcSubscript->mpcIndex, SubscriptOperandType(pcSubscript, true)) : Operand(pcSubscript->mpcIndex);
+	return *ppsIndex != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an object for an operand of the built-in [] (the index's if bIndex,
+// else the array's) must convert to: an integer where the other operand is a
+// pointer (or array), else an object pointer; of two objects the array's is
+// the pointer.  [over.built] 13
+//
+//////////////////////////////////////////////////////////////////////////
+ECPPContextualTypes CCPP65TypeChecker::SubscriptOperandType(CCPPSyntaxSubscriptExpression* pcSubscript, bool bIndex)
+{
+	CCPPSyntax*		pcOther;
+	SCPP65Type*		psOther;
+
+	pcOther = bIndex ? pcSubscript->mpcArray : pcSubscript->mpcIndex;
+	if (IsObject(pcOther))
+	{
+		return bIndex ? CPPXT_Integer : CPPXT_ObjectPointer;
+	}
+	psOther = Operand(pcOther);
+	return (psOther && psOther->IsPointer()) ? CPPXT_Integer : CPPXT_ObjectPointer;
 }
 
 
@@ -3013,7 +3041,8 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 //
 // array[index] (or index[array]) of a pointer or an array and an integer: the
 // element.  object[index] is what the object's operator[] returns, which must be a
-// reference (or an object).
+// reference (or an object); of a class with none, the built-in [] of what its
+// conversion functions give (SubscriptOperands).
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::SubscriptPlace(CCPPSyntaxSubscriptExpression* pcSubscript)
@@ -3023,8 +3052,7 @@ SCPP65Type* CCPP65TypeChecker::SubscriptPlace(CCPPSyntaxSubscriptExpression* pcS
 	SCPP65Type*		psIndex;
 	CArraySyntax	apcIndex;
 
-	psType = TypeOf(pcSubscript->mpcArray);
-	if (psType && psType->IsClass())
+	if (IsObjectSubscript(pcSubscript))
 	{
 		apcIndex.Init();
 		apcIndex.Add(pcSubscript->mpcIndex);
@@ -3039,7 +3067,7 @@ SCPP65Type* CCPP65TypeChecker::SubscriptPlace(CCPPSyntaxSubscriptExpression* pcS
 		return NULL;
 	}
 
-	if (!Operands(pcSubscript->mpcArray, pcSubscript->mpcIndex, &psArray, &psIndex))
+	if (!SubscriptOperands(pcSubscript, &psArray, &psIndex))
 	{
 		return NULL;
 	}
@@ -5518,6 +5546,37 @@ bool CCPP65TypeChecker::IsObjectDereference(CCPPSyntaxUnaryExpression* pcUnary)
 	psPointer = mpcBinder->ContextualType(pcUnary->mpcOperand, CPPXT_Pointer);
 	mpcDiagnostics->EndSilent();
 	return psPointer == NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether object[index] is a call of the object's operator[], and not the
+// built-in [] of the pointer (or integer) its conversion function gives.
+// With neither it is the call, which says there is none.  A list in braces
+// is an index only for an operator[].  [over.match.oper] 3, [over.built] 13,
+// [expr.sub] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::IsObjectSubscript(CCPPSyntaxSubscriptExpression* pcSubscript)
+{
+	CCPPBoundCall	cBound;
+	SCPP65Type*		psArray;
+	SCPP65Type*		psIndex;
+	bool			bBuiltin;
+
+	if (!IsObject(pcSubscript->mpcArray))
+	{
+		return false;
+	}
+	if ((pcSubscript->mpcIndex->GetKind() == CPPS_InitializerList) || mpcBinder->BindOwnOperator(CT_OpenSquareBracket, pcSubscript->mpcArray, pcSubscript->mpcIndex, pcSubscript, &cBound, false))
+	{
+		return true;
+	}
+	mpcDiagnostics->BeginSilent();
+	bBuiltin = SubscriptOperands(pcSubscript, &psArray, &psIndex);
+	mpcDiagnostics->EndSilent();
+	return !bBuiltin;
 }
 
 
