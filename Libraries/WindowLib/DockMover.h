@@ -49,6 +49,7 @@ public:
 	void						Dock(Ptr<CDockPane> pPane);
 	void						DockAsDocument(Ptr<CDockPane> pPane);
 	void						AutoHide(Ptr<CDockPane> pPane);
+	void						AutoHideHidden(Ptr<CDockPane> pPane);
 	void						AutoHideGroup(Ptr<CDockGroup> pGroup);
 	void						ToggleFloat(Ptr<CDockPane> pPane);
 	void						ToggleFloatGroup(Ptr<CDockGroup> pGroup);

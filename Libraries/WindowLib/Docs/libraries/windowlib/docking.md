@@ -16,7 +16,7 @@ like IntelliJ IDEA's Islands theme.  The HCP65 IDE and LogiCim use it: their too
 | Dock area | The root of one window's tree ([`CDockArea`]) and, in the main window, the four auto hide strips. |
 | Floating | A pane or a whole group in a window of its own ([`CDockFloatingWindow`]), which holds a dock area of its own, so panes can be docked together in it. |
 | Auto hide | A pane collapsed to a tab on one of the main window's edges ([`CAutoHideStrip`]); resting on or pressing the tab slides it out ([`CAutoHideFlyout`]). |
-| Hidden | A closed tool pane.  It keeps where it was, so showing it again puts it back. |
+| Hidden | A closed tool pane.  It keeps where it was and how, so showing it again puts it back: docked, floating or auto hidden. |
 
 [`EDockPaneState`] is a pane's state: [`DPS_Docked`], [`DPS_Floating`], [`DPS_AutoHidden`], [`DPS_Hidden`].
 
@@ -194,6 +194,13 @@ neighbour (`DOCK_WELL_NEIGHBOUR`), and one beside a node holding the well and mo
 docks beside that ([`CDockTree::ClimbToSplit`]).  A floating group docked back gives up its own ID so its panes go
 back to their group, rather than each making one.
 
+A pane being hidden also records what it was ([`CDockRestorer::RecordState`]): docked, floating, or auto hidden.  A
+floating one records its window's rectangle and another pane of that window as its floating neighbour.  Showing a
+hidden pane ([`CDockManager::Show`]) puts it back so ([`CDockRestorer::Reopen`]): docked as above; floating, as a tab
+of its floating neighbour's group if that pane is floating, else in a window of its own at its rectangle; or on its
+auto hide edge's strip, slid out.  Panes of one floating window, hidden and shown again, share one window again.
+Dock always docks.
+
 ## Layout file
 
 The layout is XML, written with [`CXMLWriter`] and read through [`CXMLFile`] and [`CMarkupTag`], as Visual Studio keeps
@@ -230,8 +237,13 @@ a project's per user settings beside it.  The application chooses the file; the 
 ```
 
 It has only layout: windows, splits, sizes, groups, which panes are where and selected, auto hidden panes, and in
-`<Panes>` every pane's state, where it goes back to, where it last floated and its auto hide edge and size.  It has
-no pane's contents (an editor's caret, a tree's expansion); an application that wants those writes them itself.  A
+`<Panes>` every pane's state, where it goes back to, where it last floated and its auto hide edge and size.  A hidden
+pane's `RestoreState` is what it was when it was hidden (`Floating` or `AutoHidden`, left out for docked), and its
+`RestoreFloatNeighbour` a pane of the floating window it was in.  It has no pane's contents (an editor's caret, a
+tree's expansion); an application that wants those writes them itself, or adds tags of its own at the end of
+`<DockLayout>`: the listener's [`CDockManagerListener::LayoutWriting`] writes them and
+[`CDockManagerListener::LayoutRead`] is given the root after a layout is read and placed.  [`WriteDockRestore`] and
+[`ReadDockRestore`] write and read a restore place as a pane's attributes, for an application that keeps its own.  A
 node's size is its dock size along its parent split, left out when 0.  Positions are screen pixels of client areas.
 The comment at the top of [`WindowLib/DockLayoutFile.cpp`] is the format's reference.
 
@@ -293,6 +305,9 @@ outside the main window, Escape, Control, live sash drags, the floating border, 
   area's window aren't hidden under it.  The other ways were a translucent dragged window (needs a compositor on
   Linux) and guides in top-level windows of their own.
 - **Docking looks like IntelliJ IDEA's Islands** (2026-11-23: "make it similar to IDEA").
+- **A hidden pane comes back as it was hidden: floating or auto hidden, not only docked**, as IntelliJ IDEA's tool
+  windows keep their mode (2026-12-06, built for the HCP65 IDE's Hide All Tool Windows; HCP65-IDE's
+  `NavigationGapsPlan.txt` stage D).
 - **The active tool group's title bar stays highlighted blue**, though IntelliJ's islands have no highlighted header
   (2026-11-23: keep it).
 - **Not planned** (2026-11-05): Ctrl+Tab's window switcher, pinned tabs, the preview tab, tab colours by project; more

@@ -64,20 +64,25 @@ struct SDockPlace
 
 //Where a pane goes back to when it is docked again: the group it was in (by ID) and its tab's place there, and a pane
 //near it (by ID, or DOCK_WELL_NEIGHBOUR or DOCK_AROUND_WELL_NEIGHBOUR) with the side of that pane's node it was on, centre for in its group, and its
-//size along that side.  bInWell if it was in the document well.
+//size along that side.  bInWell if it was in the document well.  A hidden pane also keeps what it was when it was
+//hidden, so Show puts it back so: docked, floating (at its float rectangle, with a pane it shared its floating window
+//with, by ID) or auto hidden (on its auto hide side).
 struct SDockRestore
 {
-	int32		iGroup;  //0 for none.
-	int32		iIndex;
-	CChars		szNeighbour;  //Empty for none.
-	EDockSide	eSide;
-	int32		iSize;  //0 for the default.
-	bool		bInWell;
+	int32			iGroup;  //0 for none.
+	int32			iIndex;
+	CChars			szNeighbour;  //Empty for none.
+	EDockSide		eSide;
+	int32			iSize;  //0 for the default.
+	bool			bInWell;
+	EDockPaneState	eState;  //DPS_Docked, DPS_Floating or DPS_AutoHidden: what it was when it was hidden.
+	CChars			szFloatNeighbour;  //A pane of the floating window it was in, empty for none.
 
 	void	Init(void);
 	void	Kill(void);
 	void	Copy(SDockRestore* psSource);
 	void	SetNeighbour(const char* szNeighbour);
+	void	SetFloatNeighbour(const char* szNeighbour);
 	bool	IsSet(void) const;
 	bool	IsBesideWell(void);
 	bool	IsAroundWell(void);
@@ -174,6 +179,7 @@ protected:
 
 
 const char*		DockPaneStateToString(EDockPaneState eState);
+EDockPaneState	StringToDockPaneState(const char* szState, EDockPaneState eDefault);
 
 
 #endif // __DOCK_PANE_H__

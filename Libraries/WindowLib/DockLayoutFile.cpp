@@ -71,7 +71,10 @@ static const char* gaszRectangleParts[4] = { "X", "Y", "Width", "Height" };
 //  </DockLayout>
 //
 //A node's Size is its dock size along its parent split, left out when 0.  <Panes> has every pane's state and where it
-//goes back to, where it last floated and its auto hide edge and size.  Positions are screen pixels of client areas.
+//goes back to, where it last floated and its auto hide edge and size; a hidden pane's RestoreState is what it was when
+//it was hidden (Floating or AutoHidden; left out for Docked), its RestoreFloatNeighbour a pane of its floating window.
+//The application's own tags (CDockManagerListener::LayoutWriting) come last.  Positions are screen pixels of client
+//areas.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -172,6 +175,64 @@ bool CDockLayoutWriter::Save(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where a pane goes back to, as attributes of the tag being written (see
+// the comment at the top of this file); ReadDockRestore reads them.
+//
+//////////////////////////////////////////////////////////////////////////
+void WriteDockRestore(CXMLWriter* pcWriter, SDockRestore* psRestore)
+{
+	if (psRestore->iGroup != 0)
+	{
+		pcWriter->Attribute("RestoreGroup", psRestore->iGroup);
+		pcWriter->Attribute("RestoreIndex", psRestore->iIndex);
+	}
+	if (!psRestore->szNeighbour.Empty())
+	{
+		pcWriter->Attribute("RestoreNeighbour", psRestore->szNeighbour.Text());
+	}
+	if (psRestore->eSide != DS_None)
+	{
+		pcWriter->Attribute("RestoreSide", DockSideToString(psRestore->eSide));
+	}
+	if (psRestore->iSize > 0)
+	{
+		pcWriter->Attribute("RestoreSize", psRestore->iSize);
+	}
+	if (psRestore->bInWell)
+	{
+		pcWriter->Attribute("RestoreInWell", true);
+	}
+	if (psRestore->eState != DPS_Docked)
+	{
+		pcWriter->Attribute("RestoreState", DockPaneStateToString(psRestore->eState));
+	}
+	if (!psRestore->szFloatNeighbour.Empty())
+	{
+		pcWriter->Attribute("RestoreFloatNeighbour", psRestore->szFloatNeighbour.Text());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// WriteDockRestore's attributes; psRestore must be Init'ed.
+//
+//////////////////////////////////////////////////////////////////////////
+void ReadDockRestore(CMarkupTag* pcTag, SDockRestore* psRestore)
+{
+	pcTag->GetInt32Attribute("RestoreGroup", &psRestore->iGroup);
+	pcTag->GetInt32Attribute("RestoreIndex", &psRestore->iIndex);
+	pcTag->GetInt32Attribute("RestoreSize", &psRestore->iSize);
+	pcTag->GetBoolAttribute("RestoreInWell", &psRestore->bInWell);
+	psRestore->SetNeighbour(pcTag->GetStringAttribute("RestoreNeighbour"));
+	psRestore->eSide = StringToDockSide(pcTag->GetStringAttribute("RestoreSide"));
+	psRestore->eState = StringToDockPaneState(pcTag->GetStringAttribute("RestoreState"), DPS_Docked);
+	psRestore->SetFloatNeighbour(pcTag->GetStringAttribute("RestoreFloatNeighbour"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The whole layout, see the comment at the top of this file.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -193,6 +254,10 @@ void CDockLayoutWriter::Write(CXMLWriter* pcWriter)
 	}
 	pcWriter->End();
 
+	if (mpcState->GetListener())
+	{
+		mpcState->GetListener()->LayoutWriting(pcWriter);
+	}
 	pcWriter->End();
 }
 
@@ -391,33 +456,11 @@ void CDockLayoutWriter::WritePaneID(CXMLWriter* pcWriter, Ptr<CDockPane> pPane)
 void CDockLayoutWriter::WriteRestore(CXMLWriter* pcWriter, Ptr<CDockPane> pPane)
 {
 	CInt32Rect		cRect;
-	SDockRestore*	psRestore;
 
 	pcWriter->Begin("Pane");
 	pcWriter->Attribute("ID", pPane->GetID());
 	pcWriter->Attribute("State", DockPaneStateToString(pPane->GetState()));
-	psRestore = pPane->GetRestore();
-	if (psRestore->iGroup != 0)
-	{
-		pcWriter->Attribute("RestoreGroup", psRestore->iGroup);
-		pcWriter->Attribute("RestoreIndex", psRestore->iIndex);
-	}
-	if (!psRestore->szNeighbour.Empty())
-	{
-		pcWriter->Attribute("RestoreNeighbour", psRestore->szNeighbour.Text());
-	}
-	if (psRestore->eSide != DS_None)
-	{
-		pcWriter->Attribute("RestoreSide", DockSideToString(psRestore->eSide));
-	}
-	if (psRestore->iSize > 0)
-	{
-		pcWriter->Attribute("RestoreSize", psRestore->iSize);
-	}
-	if (psRestore->bInWell)
-	{
-		pcWriter->Attribute("RestoreInWell", true);
-	}
+	WriteDockRestore(pcWriter, pPane->GetRestore());
 	if (pPane->GetFloatRectangle(&cRect))
 	{
 		WriteRectangle(pcWriter, &cRect, "Float");
@@ -538,6 +581,10 @@ bool CDockLayoutReader::Read(CMarkupTag* pcRoot)
 	aHidden.Kill();
 	aMentioned.Kill();
 	mpcManager->LayoutChanged();
+	if (mpcState->GetListener())
+	{
+		mpcState->GetListener()->LayoutRead(pcRoot);
+	}
 	return true;
 }
 
@@ -1011,12 +1058,7 @@ void CDockLayoutReader::ReadRestore(CMarkupTag* pcTag, Ptr<CDockPane> pPane)
 	CInt32Rect		cRect;
 
 	sRestore.Init();
-	pcTag->GetInt32Attribute("RestoreGroup", &sRestore.iGroup);
-	pcTag->GetInt32Attribute("RestoreIndex", &sRestore.iIndex);
-	pcTag->GetInt32Attribute("RestoreSize", &sRestore.iSize);
-	pcTag->GetBoolAttribute("RestoreInWell", &sRestore.bInWell);
-	sRestore.SetNeighbour(pcTag->GetStringAttribute("RestoreNeighbour"));
-	sRestore.eSide = StringToDockSide(pcTag->GetStringAttribute("RestoreSide"));
+	ReadDockRestore(pcTag, &sRestore);
 	pPane->SetRestore(&sRestore);
 	sRestore.Kill();
 	if (ReadRectangle(pcTag, &cRect, "Float"))

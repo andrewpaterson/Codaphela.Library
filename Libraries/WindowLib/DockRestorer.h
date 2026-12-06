@@ -45,8 +45,10 @@ public:
 	void						Kill(void);
 
 	void						Record(Ptr<CDockPane> pPane);
+	void						RecordState(Ptr<CDockPane> pPane);
 	void						GiveToGroup(Ptr<CDockGroup> pGroup);
 	void						Restore(Ptr<CDockPane> pPane);
+	void						Reopen(Ptr<CDockPane> pPane);
 	void						DockDefault(Ptr<CDockPane> pPane, int32 iGroup = 0);
 
 protected:

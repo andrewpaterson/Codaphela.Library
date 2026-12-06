@@ -2,6 +2,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/XMLWriter.h"
+#include "BaseLib/MarkupTag.h"
 #include "BaseLib/TextFile.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
@@ -45,6 +46,8 @@ public:
 	int				miActiveChanges;
 	int				miLayoutChanges;
 	int				miDocumentMenus;  //Document menus made, each given an item of the application's.
+	char			mszAppValue[64];  //Written in the layout as the application's own tag, <App Value="..."/>.
+	char			mszAppRead[64];  //The <App> tag's value from the last layout read.
 	CDockPane*		mpcActive;
 	CDockPane*		mpcDocument;
 	CDockManager*	mpcManager;
@@ -59,6 +62,8 @@ public:
 		miActiveChanges = 0;
 		miLayoutChanges = 0;
 		miDocumentMenus = 0;
+		mszAppValue[0] = '\0';
+		mszAppRead[0] = '\0';
 		mpcActive = NULL;
 		mpcDocument = NULL;
 		mpcManager = pcManager;
@@ -102,6 +107,28 @@ public:
 	{
 		miDocumentMenus++;
 		pMenu->AddItem("Rename File...")->SetTag(-1);
+	}
+	void LayoutWriting(CXMLWriter* pcWriter) override
+	{
+		if (mszAppValue[0] != '\0')
+		{
+			pcWriter->Begin("App");
+			pcWriter->Attribute("Value", mszAppValue);
+			pcWriter->End();
+		}
+	}
+	void LayoutRead(CMarkupTag* pcRoot) override
+	{
+		CMarkupTag*	pcApp;
+		char*		szValue;
+
+		mszAppRead[0] = '\0';
+		pcApp = pcRoot->GetTag("App", (STagIterator*)NULL);
+		szValue = (pcApp != NULL) ? pcApp->GetStringAttribute("Value") : NULL;
+		if (szValue != NULL)
+		{
+			strcpy(mszAppRead, szValue);
+		}
 	}
 };
 
@@ -623,6 +650,115 @@ void TestDockingHideFloatAutoHide(void)
 		AssertFalse(sTest.pExplorer->GetGroup()->IsDocumentGroup());
 
 		pOutputGroup = NULL;
+		pStrip = NULL;
+		sTest.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pane hidden while floating or auto hidden comes back so when shown:
+// floating at its window's rectangle, with the panes it shared that window
+// with; auto hidden on its side, slid out.  Dock still docks it.  The
+// layout file keeps what a hidden pane was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDockingHiddenKeepsState(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	CFileUtil					cFileUtil;
+
+	cFileUtil.MakeDir("Output" _FS_ "Docking");
+	{
+		SDockTest					sTest;
+		Ptr<CDockFloatingWindow>	pFloating;
+		Ptr<CAutoHideStrip>			pStrip;
+		CInt32Rect					cRect;
+		CInt32Rect					cBounds;
+
+		pNativeFactory = SDockTest::NewFactory();
+		sTest.Init(&pNativeFactory);
+
+		//Properties floating, hidden and shown: floating again where it was.
+		cRect.Init(300, 200, 500, 400);
+		sTest.pManager->Float(sTest.pProperties, &cRect);
+		sTest.pManager->Hide(sTest.pProperties);
+		AssertInt(DPS_Hidden, sTest.pProperties->GetState());
+		AssertInt(DPS_Floating, sTest.pProperties->GetRestore()->eState);
+		AssertSize(0, sTest.pManager->NumFloating());
+		sTest.pManager->Show(sTest.pProperties);
+		AssertInt(DPS_Floating, sTest.pProperties->GetState());
+		AssertSize(1, sTest.pManager->NumFloating());
+		sTest.pManager->GetFloating(0)->GetRectangle(&cBounds);
+		AssertInt(300, cBounds.GetLeft());
+		AssertInt(200, cBounds.GetTop());
+		AssertInt(200, cBounds.GetWidth());
+
+		//Hidden again, Dock docks it.
+		sTest.pManager->Hide(sTest.pProperties);
+		sTest.pManager->Dock(sTest.pProperties);
+		AssertInt(DPS_Docked, sTest.pProperties->GetState());
+		AssertSize(0, sTest.pManager->NumFloating());
+
+		//Output's group (Output and Errors) floating together, both hidden: shown, they share one window again.
+		sTest.pManager->FloatGroup(sTest.pOutput->GetGroup());
+		AssertSize(1, sTest.pManager->NumFloating());
+		sTest.pManager->Hide(sTest.pErrors);
+		sTest.pManager->Hide(sTest.pOutput);
+		AssertString("Output", sTest.pErrors->GetRestore()->szFloatNeighbour.Text());
+		AssertString("", sTest.pOutput->GetRestore()->szFloatNeighbour.Text());
+		sTest.pManager->Show(sTest.pOutput);
+		sTest.pManager->Show(sTest.pErrors);
+		AssertInt(DPS_Floating, sTest.pOutput->GetState());
+		AssertInt(DPS_Floating, sTest.pErrors->GetState());
+		AssertSize(1, sTest.pManager->NumFloating());
+		AssertTrue(sTest.pOutput->GetGroup() == sTest.pErrors->GetGroup());
+		AssertTrue(sTest.pErrors->GetContent()->GetWindow() == sTest.pManager->GetFloating(0)->GetWindow());
+		sTest.pManager->Dock(sTest.pOutput);
+		sTest.pManager->Dock(sTest.pErrors);
+		AssertSize(0, sTest.pManager->NumFloating());
+
+		//Explorer auto hidden, hidden and shown: back on its strip, slid out.
+		sTest.pManager->AutoHide(sTest.pExplorer);
+		AssertInt(DS_Left, sTest.pExplorer->GetAutoHideSide());
+		sTest.pManager->Hide(sTest.pExplorer);
+		pStrip = sTest.pManager->GetArea()->GetStrip(DS_Left);
+		AssertSize(0, pStrip->NumTabs());
+		AssertInt(DPS_AutoHidden, sTest.pExplorer->GetRestore()->eState);
+		sTest.pManager->Show(sTest.pExplorer);
+		AssertInt(DPS_AutoHidden, sTest.pExplorer->GetState());
+		AssertSize(1, pStrip->NumTabs());
+		AssertTrue(sTest.pManager->GetFlyout().IsNotNull());
+		AssertTrue(sTest.pExplorer->GetContent()->GetParent() == sTest.pManager->GetFlyout());
+		sTest.pManager->CloseFlyout();
+
+		//What hidden panes were is kept in the layout file, with the application's own tags.
+		strcpy(sTest.cListener.mszAppValue, "Kept");
+		sTest.pManager->Hide(sTest.pExplorer);
+		sTest.pManager->Float(sTest.pProperties, &cRect);
+		sTest.pManager->Hide(sTest.pProperties);
+		AssertTrue(sTest.pManager->SaveLayout("Output" _FS_ "Docking" _FS_ "HiddenState.xml"));
+		sTest.pManager->ResetLayout();
+		AssertInt(DPS_Docked, sTest.pProperties->GetRestore()->eState);
+		AssertTrue(sTest.pManager->LoadLayout("Output" _FS_ "Docking" _FS_ "HiddenState.xml"));
+		AssertInt(DPS_Hidden, sTest.pProperties->GetState());
+		AssertInt(DPS_Floating, sTest.pProperties->GetRestore()->eState);
+		AssertInt(DPS_AutoHidden, sTest.pExplorer->GetRestore()->eState);
+		AssertString("Kept", sTest.cListener.mszAppRead);
+		sTest.pManager->Show(sTest.pProperties);
+		AssertInt(DPS_Floating, sTest.pProperties->GetState());
+		sTest.pManager->GetFloating(0)->GetRectangle(&cBounds);
+		AssertInt(300, cBounds.GetLeft());
+		sTest.pManager->Show(sTest.pExplorer);
+		AssertInt(DPS_AutoHidden, sTest.pExplorer->GetState());
+		sTest.pManager->CloseFlyout();
+
+		pFloating = NULL;
 		pStrip = NULL;
 		sTest.Kill();
 	}
@@ -2705,6 +2841,7 @@ void TestDocking(void)
 	TestDockingTabbedContainer();
 	TestDockingDefaults();
 	TestDockingHideFloatAutoHide();
+	TestDockingHiddenKeepsState();
 	TestDockingPaneVisible();
 	TestDockingHiddenGroupShownApart();
 	TestDockingDrag();

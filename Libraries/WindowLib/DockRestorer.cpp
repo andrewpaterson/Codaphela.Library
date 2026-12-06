@@ -198,6 +198,97 @@ void CDockRestorer::GiveToGroup(Ptr<CDockGroup> pGroup)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What a pane about to be hidden is, for Reopen: docked, floating, with
+// a pane of its floating window as its neighbour there, or auto hidden.
+// Where it was docked is Record's, as it leaves a group.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockRestorer::RecordState(Ptr<CDockPane> pPane)
+{
+	SDockRestore*				psRestore;
+	Ptr<CDockFloatingWindow>	pFloating;
+	CArray<CDockPane>			aPanes;
+	CInt32Rect					cRect;
+	size						i;
+
+	psRestore = pPane->GetRestore();
+	psRestore->SetFloatNeighbour(NULL);
+	switch (pPane->GetState())
+	{
+	case DPS_Floating:
+		psRestore->eState = DPS_Floating;
+		pFloating = mpcManager->FindFloating(pPane);
+		if (pFloating.IsNotNull() && pFloating->GetRoot().IsNotNull())
+		{
+			pFloating->GetRectangle(&cRect);
+			pPane->SetFloatRectangle(&cRect);
+			aPanes.Init();
+			pFloating->GetRoot()->GetPanes(&aPanes);
+			for (i = 0; i < aPanes.NumElements(); i++)
+			{
+				if (aPanes.Get(i) != pPane)
+				{
+					psRestore->SetFloatNeighbour(aPanes.Get(i)->GetID());
+					break;
+				}
+			}
+			aPanes.Kill();
+		}
+		break;
+	case DPS_AutoHidden:
+		psRestore->eState = DPS_AutoHidden;
+		break;
+	default:
+		psRestore->eState = DPS_Docked;
+		break;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts a hidden pane back as it was when it was hidden (RecordState):
+// docked where it was (Restore); floating, in its neighbour's floating
+// window if that is floating, else in a window of its own at its float
+// rectangle; or on its auto hide side's strip.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockRestorer::Reopen(Ptr<CDockPane> pPane)
+{
+	SDockRestore*	psRestore;
+	Ptr<CDockPane>	pNeighbour;
+	CInt32Rect		cRect;
+
+	psRestore = pPane->GetRestore();
+	if (psRestore->eState == DPS_Floating)
+	{
+		pNeighbour = mpcManager->GetPane(psRestore->szFloatNeighbour.Text());
+		if (pNeighbour.IsNotNull() && (pNeighbour != pPane) && (pNeighbour->GetState() == DPS_Floating) && pNeighbour->GetGroup().IsNotNull())
+		{
+			pPane->GetContent()->MoveToWindow(pNeighbour->GetGroup()->GetWindow());
+			mpcManager->PlaceInGroup(pNeighbour->GetGroup(), pPane, pNeighbour->GetGroup()->NumPanes());
+		}
+		else if (pPane->GetFloatRectangle(&cRect))
+		{
+			mpcManager->Float(pPane, &cRect);
+		}
+		else
+		{
+			mpcManager->Float(pPane);
+		}
+		return;
+	}
+	if ((psRestore->eState == DPS_AutoHidden) && (pPane->GetAutoHideSide() != DS_None) && !pPane->IsDocument())
+	{
+		mpcState->GetMover()->AutoHideHidden(pPane);
+		return;
+	}
+	Restore(pPane);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Puts a pane that isn't shown back where it was last docked: its group
 // if it is still docked, else beside or with its neighbour, else in the
 // well if it was there, else its default place.

@@ -70,6 +70,8 @@ Ptr<CDockPane>	CDockManagerListener::CreatePane(const char* szID) { return NULL;
 void			CDockManagerListener::LayoutChanged(void) {}
 bool			CDockManagerListener::IsPaneModified(CDockPane* pcPane) { return false; }
 void			CDockManagerListener::DocumentMenuCreated(Ptr<CMenuContainer> pMenu) {}
+void			CDockManagerListener::LayoutWriting(CXMLWriter* pcWriter) {}
+void			CDockManagerListener::LayoutRead(CMarkupTag* pcRoot) {}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -353,8 +355,10 @@ void CDockManager::RemoveFloating(Ptr<CDockFloatingWindow> pFloating)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Shows the pane where it was: docked back, slid out, or the floating
-// window raised.  Its tab is selected.
+// Shows the pane where it was: a hidden one back as it was hidden
+// (CDockRestorer::Reopen), docked, floating, or auto hidden and slid out;
+// an auto hidden one slid out, or the floating window raised.  Its tab is
+// selected.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockManager::Show(Ptr<CDockPane> pPane)
@@ -368,8 +372,12 @@ void CDockManager::Show(Ptr<CDockPane> pPane)
 	switch (pPane->GetState())
 	{
 	case DPS_Hidden:
-		mpState->GetRestorer()->Restore(pPane);
+		mpState->GetRestorer()->Reopen(pPane);
 		LayoutChanged();
+		if (pPane->GetState() == DPS_AutoHidden)
+		{
+			ShowFlyout(pPane);
+		}
 		break;
 	case DPS_AutoHidden:
 		ShowFlyout(pPane);
@@ -453,7 +461,9 @@ void CDockManager::RestoreFocus(Ptr<CWindow> pWindow)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A tool is hidden; it remembers where it was.  A document is closed.
+// A tool is hidden; it remembers where it was and whether it was docked,
+// floating or auto hidden (CDockRestorer::RecordState), so Show puts it
+// back so.  A document is closed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDockManager::Hide(Ptr<CDockPane> pPane)
@@ -462,6 +472,7 @@ void CDockManager::Hide(Ptr<CDockPane> pPane)
 	{
 		return;
 	}
+	mpState->GetRestorer()->RecordState(pPane);
 	mpState->GetMover()->TakeOut(pPane, true);
 	if (mpState->GetFocus()->GetActivePane() == pPane)
 	{

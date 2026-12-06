@@ -82,6 +82,8 @@ public:
 	virtual void			LayoutChanged(void);
 	virtual bool			IsPaneModified(CDockPane* pcPane);  //A document with changes, kept by Close Unmodified.
 	virtual void			DocumentMenuCreated(Ptr<CMenuContainer> pMenu);  //A group's documents' menu, for the application's own items (see GetMenuPane).
+	virtual void			LayoutWriting(CXMLWriter* pcWriter);  //The application's own tags, written last in <DockLayout>.
+	virtual void			LayoutRead(CMarkupTag* pcRoot);  //A layout was read and placed: its <DockLayout>, for the application's own tags.
 };
 
 

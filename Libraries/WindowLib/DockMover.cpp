@@ -204,7 +204,6 @@ void CDockMover::AutoHide(Ptr<CDockPane> pPane)
 	EDockSide				eSide;
 	int32					iSize;
 	SInt32Vec2				sSize;
-	Ptr<CAutoHideStrip>		pStrip;
 
 	if (pPane.IsNull() || pPane->IsDocument() || (pPane->GetState() != DPS_Docked))
 	{
@@ -220,7 +219,20 @@ void CDockMover::AutoHide(Ptr<CDockPane> pPane)
 	iSize = IsHorizontalDockSide(eSide) ? sSize.x : sSize.y;
 	TakeOut(pPane, true);
 	pPane->SetAutoHide(eSide, (iSize > DOCK_MINIMUM_SIZE) ? iSize : DOCK_DEFAULT_SIZE);
-	pStrip = mpcState->GetArea()->GetStrip(eSide);
+	AutoHideHidden(pPane);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hidden pane put on its auto hide side's strip, at the size it has.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDockMover::AutoHideHidden(Ptr<CDockPane> pPane)
+{
+	Ptr<CAutoHideStrip>	pStrip;
+
+	pStrip = mpcState->GetArea()->GetStrip(pPane->GetAutoHideSide());
 	pStrip->AddPane(pPane);
 	pPane->SetState(DPS_AutoHidden);
 	mpcState->GetArea()->StripsChanged();

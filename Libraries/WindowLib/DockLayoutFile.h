@@ -26,8 +26,18 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 class CDockManager;
 class CDockState;
+class CAutoHideStrip;
+class CDockSplit;
+class CDockGroup;
+class CDocumentWell;
+class CDockPane;
 class CXMLWriter;
 class CMarkupTag;
+struct SDockRestore;
+
+
+void	WriteDockRestore(CXMLWriter* pcWriter, SDockRestore* psRestore);
+void	ReadDockRestore(CMarkupTag* pcTag, SDockRestore* psRestore);
 
 
 //Writes a dock manager's layout as XML: its windows, trees, auto hidden panes and every pane's state and where it goes

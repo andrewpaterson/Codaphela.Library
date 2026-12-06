@@ -90,6 +90,8 @@ void SDockRestore::Init(void)
 	eSide = DS_None;
 	iSize = 0;
 	bInWell = false;
+	eState = DPS_Docked;
+	szFloatNeighbour.Init();
 }
 
 
@@ -99,6 +101,7 @@ void SDockRestore::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void SDockRestore::Kill(void)
 {
+	szFloatNeighbour.Kill();
 	szNeighbour.Kill();
 }
 
@@ -116,6 +119,8 @@ void SDockRestore::Copy(SDockRestore* psSource)
 	eSide = psSource->eSide;
 	iSize = psSource->iSize;
 	bInWell = psSource->bInWell;
+	eState = psSource->eState;
+	SetFloatNeighbour(psSource->szFloatNeighbour.Text());
 }
 
 
@@ -131,6 +136,22 @@ void SDockRestore::SetNeighbour(const char* szNew)
 	if (szNew)
 	{
 		szNeighbour.Append(szNew);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+void SDockRestore::SetFloatNeighbour(const char* szNew)
+{
+	szFloatNeighbour.Kill();
+	szFloatNeighbour.Init();
+	if (szNew)
+	{
+		szFloatNeighbour.Append(szNew);
 	}
 }
 
@@ -250,6 +271,8 @@ void CDockPane::Class(void)
 	U_Enum(msRestore.eSide);
 	U_Int32(msRestore.iSize);
 	U_Bool(msRestore.bInWell);
+	U_Enum(msRestore.eState);
+	U_String(msRestore.szFloatNeighbour);
 	U_Data(CInt32Rect, mcFloatRectangle);
 	U_Enum(meAutoHideSide);
 	U_Int32(miAutoHideSize);
@@ -461,6 +484,31 @@ const char* DockPaneStateToString(EDockPaneState eState)
 	default:
 		return "Removed";
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// DockPaneStateToString's names back; eDefault for NULL or another name.
+//
+//////////////////////////////////////////////////////////////////////////
+EDockPaneState StringToDockPaneState(const char* szState, EDockPaneState eDefault)
+{
+	EDockPaneState	aeStates[] = { DPS_Docked, DPS_Floating, DPS_AutoHidden, DPS_Hidden, DPS_Removed };
+	size			i;
+
+	if (szState == NULL)
+	{
+		return eDefault;
+	}
+	for (i = 0; i < sizeof(aeStates) / sizeof(aeStates[0]); i++)
+	{
+		if (StringCompare(szState, DockPaneStateToString(aeStates[i])) == 0)
+		{
+			return aeStates[i];
+		}
+	}
+	return eDefault;
 }
 
 
