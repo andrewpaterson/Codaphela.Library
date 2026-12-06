@@ -17,6 +17,7 @@ Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
 
 
 Ptr<CFont> ReadLabelFont(void);
+Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
 int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour);
 
 
