@@ -40,6 +40,17 @@ enum EMaterialOpacity
 };
 
 
+//The space a material's bump image's normals are in (x, y and z as red, green and blue, -1 at 0 to 1 at 255).  Tangent:
+//across the surface, x along its U, y up the image (against V, which runs down it), z out of it, as normal maps made by
+//other programs are; a scene file's bump image is one unless the file says (BumpSpace).  Mesh: the mesh's own space, as
+//CMeshBake makes them.  Its values are in files.
+enum EBumpSpace
+{
+	BS_Tangent,
+	BS_Mesh,
+};
+
+
 class CMaterialProperties
 {
 public:
@@ -50,6 +61,7 @@ public:
 	float32				mfShininessPower;
 	float32				mfShininessBase;
 	bool				mbLit;  //Read by nothing, and false by default.
+	EBumpSpace			meBumpSpace;
 	bool				mbUnlit;  //Drawn unlit, its colour its own whatever the lights, as particles are (a bake of normals as colours).
 	EMaterialOpacity	meOpacity;
 

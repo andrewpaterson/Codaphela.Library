@@ -664,6 +664,39 @@ void TestSceneAmbientLight(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A material's bump image is in tangent space unless its file says, as
+// the sample's is; one in the mesh's space keeps it through a file, in a
+// BumpSpace chunk, and a tangent space one has none written.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneBumpSpace(void)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMaterial>		pRed;
+	Ptr<CMaterial>		pOther;
+	Ptr<CInstanceMesh>	pInstanceMesh;
+
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_SAMPLE));
+	pInstanceMesh = pScene->mapInstances.Get(0)->mapMeshes.Get(0);
+	pRed = pInstanceMesh->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(1);
+	pOther = pInstanceMesh->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(0);
+	AssertTrue(pRed->GetImage(MI_Bump)->mpImage.IsNotNull());
+	AssertInt(BS_Tangent, pRed->msProperties.meBumpSpace);
+	AssertInt(BS_Tangent, pOther->msProperties.meBumpSpace);
+	pRed->msProperties.meBumpSpace = BS_Mesh;
+	AssertTrue(pScene->WriteFile(SCENE_OUTPUT_A));
+
+	pScene = OMalloc<CScene>();
+	AssertTrue(pScene->ReadFile(SCENE_OUTPUT_A));
+	pInstanceMesh = pScene->mapInstances.Get(0)->mapMeshes.Get(0);
+	AssertInt(BS_Mesh, pInstanceMesh->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(1)->msProperties.meBumpSpace);
+	AssertInt(BS_Tangent, pInstanceMesh->mpEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->msProperties.meBumpSpace);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A spot light's cone is kept in a Cone chunk; a spot without one has none
 // written, and reads back as a spot with no cone, lighting every way.  An
 // omni's angles aren't written.
@@ -923,6 +956,7 @@ void TestScene(void)
 	TestSceneSpotCone();
 	TestSceneParticleMaterial();
 	TestSceneTexelDensity();
+	TestSceneBumpSpace();
 
 	sLogConfig = gcLogger.SetSilent();
 	TestSceneFailures();

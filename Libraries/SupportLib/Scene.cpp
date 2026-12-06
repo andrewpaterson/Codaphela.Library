@@ -476,6 +476,7 @@ bool CSceneFileLoad::ReadMaterials(void)
 		}
 		mcReader.ReadShininess(&psProperties->mfShininessPower, &psProperties->mfShininessBase);
 		psProperties->meOpacity = (EMaterialOpacity)mcReader.GetMaterialOpacity(MO_Unknown);
+		psProperties->meBumpSpace = (EBumpSpace)mcReader.GetMaterialBumpSpace(BS_Tangent);
 		if (mcReader.ReadMaterialUVSources(aiSources, MI_NumImages))
 		{
 			for (j = 0; j < MI_NumImages; j++)
@@ -1119,6 +1120,10 @@ void CSceneFileSave::WriteMaterials(void)
 		if (psProperties->meOpacity != MO_Unknown)
 		{
 			mcWriter.WriteMaterialOpacity(psProperties->meOpacity);
+		}
+		if (psProperties->meBumpSpace != BS_Tangent)
+		{
+			mcWriter.WriteMaterialBumpSpace(psProperties->meBumpSpace);
 		}
 		bSources = false;
 		for (j = 0; j < MI_NumImages; j++)

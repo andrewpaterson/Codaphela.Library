@@ -813,6 +813,7 @@ static Ptr<CMeshEditor> TestVulkanBumpedSquare(void)
 	pBump = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
 	memcpy(pBump->GetData(), auiNormals, sizeof(auiNormals));
 	pMaterial->GetImage(MI_Bump)->mpImage = pBump;
+	pMaterial->msProperties.meBumpSpace = BS_Mesh;
 	return pEditor;
 }
 

@@ -126,6 +126,21 @@ static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, siz
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a submesh's material's bump image is in the mesh's space, which
+// is all that's drawn yet: a tangent space one isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool RasterMeshBumpInMeshSpace(CCookedMesh* pcCooked, size uiSubmesh)
+{
+	Ptr<CMaterial>	pMaterial;
+
+	pMaterial = pcCooked->mapMaterials.Get(uiSubmesh);
+	return pMaterial.IsNotNull() && (pMaterial->msProperties.meBumpSpace == BS_Mesh);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An unlit submesh's copy of cooked vertex uiVertex, made the first time
 // it's asked for after the raster vertices made from the cooked ones (so
 // at or after the mesh's muiFirstUnlit).  paiCopyOf is each cooked
@@ -293,7 +308,7 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	{
 		psSubmesh = pcCooked->masSubmeshes.Get(i);
 		iTexture = FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Diffuse);
-		iBump = psSubmesh->bUnlit ? RASTER_NO_TEXTURE : FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump);
+		iBump = (psSubmesh->bUnlit || !RasterMeshBumpInMeshSpace(pcCooked, i)) ? RASTER_NO_TEXTURE : FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump);
 		if ((iBump != RASTER_NO_TEXTURE) && (iTexture == RASTER_NO_TEXTURE))
 		{
 			//Bumped with no diffuse image: textured white, so its pixels are lit by its bump.

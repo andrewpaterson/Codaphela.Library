@@ -851,6 +851,19 @@ bool CSceneFileWriter::WriteMaterialOpacity(int32 iOpacity)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Only for a material whose bump image isn't in tangent space: none reads
+// as BS_Tangent.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneFileWriter::WriteMaterialBumpSpace(int32 iSpace)
+{
+	ReturnOnFalse(InBlock(SFB_Material));
+	return WriteInt32Chunk(SCENE_CHUNK_BUMP_SPACE, iSpace);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Only for a material one of whose images reads a layer other than the
 // first.
 //

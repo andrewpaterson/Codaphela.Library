@@ -871,6 +871,7 @@ void TestMeshBakeModifierNormals(void)
 	pMaterial = pMesh->mcMaterials.mapMaterials.Get(0);
 	AssertNotNull(&pMaterial->GetImage(MI_Bump)->mpImage);
 	AssertTrue(&pMaterial->GetImage(MI_Bump)->mpImage == &pBake->mpNormals);
+	AssertInt(BS_Mesh, pMaterial->msProperties.meBumpSpace);
 	AssertInt((int)pBake->mpImage->GetWidth(), (int)pBake->mpNormals->GetWidth());
 	AssertInt((int)pBake->mpImage->GetHeight(), (int)pBake->mpNormals->GetHeight());
 	AssertSize(pMaterial->GetImage(MI_Diffuse)->mapLevels.NumElements(), pMaterial->GetImage(MI_Bump)->mapLevels.NumElements());

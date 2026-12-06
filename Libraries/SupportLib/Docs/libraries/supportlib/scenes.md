@@ -279,6 +279,12 @@ only the point lights whose reach meets the triangle's corners' box.  A bumped p
 lights, four frames (Release x64, callgrind): 124M instructions with no bump image or REB_None, 154M with
 REB_FarLights, 285M with REB_AllLights, the cost of a square root and divides at each pixel for each light.
 
+A bump image's normals are in the space its material says ([`EBumpSpace`], the scene file's BumpSpace chunk):
+the mesh's, as a bake makes them, or tangent space (across the surface: x along U, y up the image, z out of it), as
+normal maps made by other programs are and a scene file's are unless it says.  Goober's (goober_n) is tangent space:
+read as the mesh's, from 2026-12-01 until this was found on 2026-12-06, its every pixel was lit as if it faced the
+mesh's +z.  Until tangents are worked out neither renderer draws a tangent space bump image.
+
 A material with a bump image and no diffuse image is textured white, so its bump still lights it.  A posed (skinned)
 instance's bumps are turned by its bones: [`CRasterPosed::Pose`] keeps each vertex's blended rotation when its mesh has
 bumps ([`SRasterRotation`]), and each triangle is turned by its corners' rotations averaged, once a triangle, not at

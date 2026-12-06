@@ -173,7 +173,11 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		{
 			psSubmesh->hTexture = pcRenderer->GetWhite();
 		}
-		pBump = pcRenderer->GetTexture(pMaterial.IsNull() ? NULL : pMaterial->GetImage(MI_Bump));
+		pBump = NULL;
+		if (pMaterial.IsNotNull() && (pMaterial->msProperties.meBumpSpace == BS_Mesh))  //Tangent space isn't drawn yet.
+		{
+			pBump = pcRenderer->GetTexture(pMaterial->GetImage(MI_Bump));
+		}
 		if (pBump.IsNotNull())
 		{
 			mapTextures.Add(pBump);

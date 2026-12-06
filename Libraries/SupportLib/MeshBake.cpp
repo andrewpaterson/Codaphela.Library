@@ -920,6 +920,7 @@ Ptr<CMesh> CMeshBake::Modify(Ptr<CMesh> pMesh)
 	sSettings.pcJobs = mpcJobs;
 	sSettings.piStop = mpiStop;
 	pMaterial->msProperties.mbUnlit = mbNormalColours;
+	pMaterial->msProperties.meBumpSpace = BS_Mesh;
 	do
 	{
 		if (mbNormalColours)
