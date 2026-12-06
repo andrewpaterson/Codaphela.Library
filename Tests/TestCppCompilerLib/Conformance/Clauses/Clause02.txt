@@ -348,7 +348,7 @@ int main() { return s[0]; }
 ### LexRawStringDelimiterSpaceRefused | REFUSED | 2.14.5 [lex.string] p2: a raw string's delimiter has no space, \, ( or )
 const char* s = R"a b(x)a b";
 int main() { return s[0]; }
-### LexStringConcatenation | 63 | 2.14.5 [lex.string] p13: joined strings take the prefix one has; u8 joins with none
+### LexStringConcatenation | 63 | 2.14.5 [lex.string] p14: joined strings take the prefix one has; u8 joins with none
 @SAME@
 int main()
 {
@@ -361,9 +361,9 @@ int main()
 	if (sizeof(R"(a)" "b") == 3) r += 32;
 	return r;
 }
-### LexStringConcatenationMixedRefused | REFUSED | 2.14.5 [lex.string] p13: u and U strings aren't joined
+### LexStringConcatenationMixedRefused | REFUSED | 2.14.5 [lex.string] p14: u and U strings aren't joined
 int main() { return sizeof(u"a" U"b"); }
-### LexStringConcatenationUtf8WideRefused | REFUSED | 2.14.5 [lex.string] p13: a UTF-8 string isn't joined with a wide one
+### LexStringConcatenationUtf8WideRefused | REFUSED | 2.14.5 [lex.string] p14: a UTF-8 string isn't joined with a wide one
 int main() { return sizeof(u8"a" L"b"); }
 ### LexStringUnterminatedRefused | REFUSED | 2.14.5 [lex.string] p1: a string ends on its line
 int main() { const char* s = "abc;
