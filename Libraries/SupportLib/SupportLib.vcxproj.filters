@@ -82,6 +82,9 @@
     <Filter Include="Source\Connection">
       <UniqueIdentifier>{b0d31fec-7e9c-4ec2-a08d-2164b66b3ea8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Graph">
+      <UniqueIdentifier>{f39a94fe-1f1d-4041-922c-769e4b0de1a8}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\CopyPaste">
       <UniqueIdentifier>{32c45086-f007-41d2-a630-41d51a809f48}</UniqueIdentifier>
     </Filter>
@@ -608,6 +611,9 @@
     </ClInclude>
     <ClInclude Include="ConvexHull.h">
       <Filter>Source\Shape</Filter>
+    </ClInclude>
+    <ClInclude Include="GraphLayout.h">
+      <Filter>Source\Graph</Filter>
     </ClInclude>
     <ClInclude Include="HalfSpace.h">
       <Filter>Source\Shape</Filter>
@@ -1448,6 +1454,9 @@
     <ClCompile Include="ConvexHull.cpp">
       <Filter>Source\Shape</Filter>
     </ClCompile>
+    <ClCompile Include="GraphLayout.cpp">
+      <Filter>Source\Graph</Filter>
+    </ClCompile>
     <ClCompile Include="HalfSpace.cpp">
       <Filter>Source\Shape</Filter>
     </ClCompile>
@@ -1964,6 +1973,9 @@
       <Filter>Docs\libraries\supportlib</Filter>
     </None>
     <None Include="Docs\libraries\supportlib\unwrapping.md">
+      <Filter>Docs\libraries\supportlib</Filter>
+    </None>
+    <None Include="Docs\libraries\supportlib\graph-layout.md">
       <Filter>Docs\libraries\supportlib</Filter>
     </None>
   </ItemGroup>

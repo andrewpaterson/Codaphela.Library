@@ -63,6 +63,7 @@ void TestShape(void);
 void TestRevolvedShape(void);
 void TestShapeCombination(void);
 void TestConvexHull(void);
+void TestGraphLayout(void);
 void TestMeshUVMeasures(void);
 void TestBitmapPacker(void);
 void TestMeshUVConformal(void);
@@ -186,6 +187,7 @@ int __cdecl main(void)
 	TestRevolvedShape();
 	TestShapeCombination();
 	TestConvexHull();
+	TestGraphLayout();
 	TestMeshUVMeasures();
 	TestBitmapPacker();
 	TestMeshUVConformal();
