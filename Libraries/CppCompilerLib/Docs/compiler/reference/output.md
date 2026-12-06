@@ -84,7 +84,7 @@ _gTotal:
 
 ## Sections
 
-<!-- tests TestCPP65GeneratorLazy -->
+<!-- tests TestCPP65GeneratorLazy TestCPPOutputSectionKinds TestCPPOutputStartUpSections -->
 
 A section's name is its kind, a dot and the label of what it holds.  The kinds the compiler uses:
 
@@ -99,7 +99,9 @@ A section's name is its kind, a dot and the label of what it holds.  The kinds t
 
 Vtables here include VTTs and construction vtables, and type infos their names.  A
 `const` or `constexpr` global is in `data`, not `rodata`: only what the compiler makes for itself
-and string literals are read-only data.
+and string literals are read-only data (`#!case TestCPPOutputSectionKinds`).  This is on purpose.
+C++14 says nothing of sections, and a program that writes to a `const` object, through a cast,
+breaks [dcl.type.cv] p4 wherever the object is.
 
 The options after a section's name:
 
@@ -111,12 +113,13 @@ The options after a section's name:
 | `resident` | The runtime routines a unit writes but `R_RunExitLists`, and the 65C64's start-up |
 | `at address` | Only in the W65C816's own start-up: its reset vector and stub in bank 0 |
 
-A resident section stays in memory when the 65C64 loads functions lazily: the runtime routines
-are called with registers wider than the lazy loader keeps.  Programs whose functions are loaded
-from a drive as they are first called give the results they give loaded whole, and only the units
-a run calls are loaded (`#!case TestCPP65GeneratorLazy`).  `KeepUnusedObjects` is on
-[Compile Options](options.md#unused-objects).  What the start-up does with `init`, `fini` and
-`bss` is on [Start-up and Exit](startup.md).
+Each is in `#!case TestCPPOutputSectionKinds`, and the start-ups' in
+`#!case TestCPPOutputStartUpSections`.  A resident section stays in memory when the 65C64 loads
+functions lazily: the runtime routines are called with registers wider than the lazy loader keeps.
+Programs whose functions are loaded from a drive as they are first called give the results they give
+loaded whole, and only the units a run calls are loaded (`#!case TestCPP65GeneratorLazy`).
+`KeepUnusedObjects` is on [Compile Options](options.md#unused-objects).  What the start-up does with
+`init`, `fini` and `bss` is on [Start-up and Exit](startup.md).
 
 ### The two processors
 
@@ -143,6 +146,8 @@ node is aligned to 4 on both, so on the W65C816 none crosses the end of a bank.
 
 ## Directives
 
+<!-- tests TestCPPOutputDirectives -->
+
 The compiler writes these directives, and no others:
 
 | Directive | Where |
@@ -157,13 +162,14 @@ The compiler writes these directives, and no others:
 | `.relax` | W65C816 only: after it, so a branch too far for its byte is made long |
 | `.line`, `.fingerprint`, `.dfunction` and the other `.d` records | With debug records ([Debug Records](debug.md)) |
 
-`.extern` is never written: a label a unit uses and doesn't define is an external one.  A listing
+`.extern` is never written: a label a unit uses and doesn't define is an external one
+(`#!case TestCPPOutputDirectives`).  A listing
 adds comment lines, `; Test.cpp(14): ...`, before the code of each source line.  An `asm` statement
 puts its own text in the unit ([Extensions](extensions.md)).
 
 ## Labels: public and local
 
-<!-- tests TestCPP816NullPointerLabel -->
+<!-- tests TestCPP816NullPointerLabel TestCPPOutputLabelBindings -->
 
 A label is public (`.global`) when another unit may name what it labels, and local to the object
 otherwise:
@@ -185,7 +191,8 @@ otherwise:
 | A place in a function's code (`L1`) | local |
 
 A reference bound to a temporary has the temporary at a label of its own, `__Bound` after the
-reference's (`_r__Bound`), public as the reference is.
+reference's (`_r__Bound`), public as the reference is: `.global` for a global reference, local for
+a `static` one (`#!case TestCPPOutputLabelBindings`).
 
 A namespace-scope `const` or `constexpr` variable that isn't `static` is `.global`, where C++14
 gives it internal linkage ([basic.link] p3).  So two units that each define `const int kSize = 3;`
@@ -199,7 +206,7 @@ pointer is, and is a null one.
 
 A unit names a routine weakly (`.weak _opDelete`) when its code calls the routine only if the
 program has one: a deleting destructor's `operator delete`, in a program that may never delete.
-Such a name the program doesn't define is 0.
+Such a name the program doesn't define is 0 (`#!case TestCPPOutputLabelBindings`).
 
 ## What units share
 
@@ -261,7 +268,7 @@ inline ones: it uses another unit's, whose explicit instantiation writes them al
 
 ## Globals
 
-<!-- tests TestCPP65GeneratorGlobals TestCPP816Globals -->
+<!-- tests TestCPP65GeneratorGlobals TestCPP816Globals TestCPPOutputGlobalValues -->
 
 A global's value is written into its data when the unit is compiled, as far as it is a constant
 ([Start-up and Exit](startup.md#initialising-globals) says which are):
@@ -278,16 +285,16 @@ A global's value is written into its data when the unit is compiled, as far as i
 | Anything that isn't a constant | zeros, and an `init` entry for the routine that works it out |
 
 Pointers are 4 bytes on both processors ([Data Layout](data.md#pointers-and-references)), so a
-pointer is a `.long` on the W65C816 too.  A function's address in data is its plain label, the
-entry that takes every argument pushed.  The W65C816 writes `int` values as `.word`, as `int` is 2
-bytes there.
+pointer is a `.long` on the W65C816 too.  A function's address in data is its plain label, the entry
+that takes every argument pushed (`#!case TestCPPOutputGlobalValues`).  The W65C816 writes `int`
+values as `.word`, as `int` is 2 bytes there.
 
 A global made at start-up (a class object with a constructor, or a scalar whose initialiser isn't
 a constant) is zeros in the data, or bss, with an `init` entry associated with it, and if it has a
 destructor an exit node.  The routines run before `main` in the order of the definitions, and the
 destructors after it, so they can't change what `main` returned `#!case TestCPP816Globals`.  For
 `T gt(4);`, `T` with a `constexpr` constructor and a destructor, there is no `init` entry but a
-`fini` one.
+`fini` one, and `gt` is written as `.byte`s (`#!case TestCPPOutputGlobalValues`).
 
 A definition is refused when `#!case TestCPP65GeneratorGlobals`:
 
@@ -307,9 +314,12 @@ one object labelled for its first member.
 
 ## Extern and unused objects
 
-An `extern` declaration writes nothing.  A unit that uses the variable or function names its label,
-and the linker finds the definition in another object or in a library; a name no object defines is
-a link error ([Linker and Outputs](../linker.md#missing-names)).
+<!-- tests TestCPPOutputExtern -->
+
+An `extern` declaration writes nothing (`#!case TestCPPOutputExtern`).  A unit that uses the
+variable or function names its label, and the linker finds the definition in another object or in a
+library; a name no object defines is a link error
+([Linker and Outputs](../linker.md#missing-names)).
 
 A unit writes every function and global it defines, used or not, `static` ones too: the linker
 removes what nothing refers to
@@ -320,12 +330,12 @@ removes isn't made or destroyed either ([Start-up and Exit](startup.md#unused-ob
 
 ## String literals
 
-<!-- tests TestCPP816MergedStrings -->
+<!-- tests TestCPP816MergedStrings TestCPPOutputStringLiterals -->
 
 A string literal is a `rodata` section of its own with a label local to the unit, `Str` and a
 number, holding its bytes and its terminating zero as one `.byte` line.  A wide literal's
 characters are little-endian and so is its zero: `u"hi"` is `.byte 104, 0, 105, 0, 0, 0` and
-`L"w"` (`wchar_t` is 2 bytes) `.byte 119, 0, 0, 0`.
+`L"w"` (`wchar_t` is 2 bytes) `.byte 119, 0, 0, 0` (`#!case TestCPPOutputStringLiterals`).
 
 A unit writes each string once.  Two literals with the same bytes, in one function, in two, or in
 a global's initialiser, are one string at one address, however long
@@ -338,10 +348,11 @@ Str0:
 ```
 
 Bytes that differ only after a zero are another string: `"a\0b"` and `"a"` are two.  A literal is
-never made the tail of another.  Different units have their own strings, so two units' `"merged"`
-are at two addresses: whether distinct literals are distinct objects is the implementation's to
-say ([lex.string] p12).  A string in an inline function is one address from every unit, as the
-program has one copy of the function.
+never made the tail of another.  Different units have their own strings, local to each and not
+COMDAT, so two units' `"merged"` are at two addresses (`#!case TestCPPOutputStringLiterals`):
+whether distinct literals are distinct objects is the implementation's to say ([lex.string] p12).  A
+string in an inline function is one address from every unit, as the program has one copy of the
+function.
 
 A local array initialised by a string is filled by code, and no string literal is written:
 `char sz[256] = "x";` stores the `x` and zeroes the rest at once (`#!case TestCPP816SharedTables`).

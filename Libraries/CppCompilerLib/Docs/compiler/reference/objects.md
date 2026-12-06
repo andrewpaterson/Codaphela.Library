@@ -76,6 +76,8 @@ _CC__2:
 
 ### The function entries
 
+<!-- tests TestCPPObjectsFunctionEntries -->
+
 A class's own part starts as its first base's, when that base isn't virtual and the class shares
 its vtable pointer ([Data Layout](data.md#the-vtable-pointer)): the same slots, in the same order.
 A function of the class that overrides one there takes its slot.  The class's other virtual
@@ -103,7 +105,7 @@ part.
 For `struct A { int a; virtual int F(); virtual ~A(); virtual int G() = 0; };` and
 `struct B : A { int G() override; virtual int H(); };`, `A`'s vtable is `_A__F`, `_A__1` (the
 destructor), `R_Pure`, `_A__opDeleting`, and `B`'s is `_A__F`, `_B__1`, `_B__G`, `_B__opDeleting`,
-`_B__H`, on both processors.
+`_B__H`, on both processors (`#!case TestCPPObjectsFunctionEntries`).
 
 ### Secondary parts
 
@@ -119,6 +121,8 @@ A virtual call through a pointer to `CB` reads the `CB` part as it would read `C
 and the thunk in it gives the overrider the `CC` it expects.
 
 ### Virtual bases
+
+<!-- tests TestCPPObjectsConstructionVtables -->
 
 A class with virtual bases has a part for each virtual base that is polymorphic, and for each of
 that base's secondary parts, each once, where the complete object puts it.  Its slots hold the
@@ -152,7 +156,7 @@ bases, the complete class has a **construction vtable**, `_Complete__5_offset_Ba
 `_D__5_8_C` on the 65C64): the base's vtable, with the base's overriders and type info, its offsets
 and headers measured from that subobject in that complete class.  In `_D__5_8_C` the `A` part's
 offset to the top is -12 (-8 on the W65C816) and its slot holds `_A__f`, as `C` doesn't override
-it.
+it (`#!case TestCPPObjectsConstructionVtables`).
 
 The **VTT**, `_Class__4`, lists them: the class's own vtable, then for each non-virtual base that
 has virtual bases its construction vtable and those of its own non-virtual bases with virtual bases,
@@ -227,13 +231,15 @@ The arguments stay where the caller pushed them (`#!case ThunkThrows` and
 
 ### Covariant thunks
 
+<!-- tests TestCPPObjectsCovariantThunk -->
+
 An override whose result must be moved to be the overridden function's result, a pointer or
-reference to a class whose base is at a nonzero offset in it, gets a thunk with the override's
-label and `__CV` and the offset: `_R__Me__CV8` calls `R::Me` and adds 8 to what it returns unless
-it is null.  The slot of the overridden function holds that thunk, or a this-adjusting thunk of it
+reference to a class whose base is at a nonzero offset in it, gets a thunk with the override's label
+and `__CV` and the offset: `_R__Me__CV8` calls `R::Me` and adds 8 to what it returns unless it is
+null.  The slot of the overridden function holds that thunk, or a this-adjusting thunk of it
 (`_R__Me__CV8__t8`), and the override has a slot of its own that returns its own result
-(`#!case DerivedCovariantAdjusted`).  A base reached through a virtual base is at no fixed offset,
-and no thunk is made for it.
+(`#!case DerivedCovariantAdjusted`, `#!case TestCPPObjectsCovariantThunk`).  A base reached through
+a virtual base is at no fixed offset, and no thunk is made for it.
 
 ### Pointers to virtual member functions
 
@@ -255,13 +261,17 @@ it.
 
 ### Calling a pointer to a member function
 
+<!-- tests TestCPPObjectsNullMemberFunctionPointer -->
+
 A pointer to a member function is two words ([Data Layout](data.md#pointers-to-members)): the
 function's address and the amount added to the object's address to make its `this`.
 `(object.*p)(arguments)` and `(pointer->*p)(arguments)` work out the object's address, add the
 second word to it, and call the first word with that `this`, as a call through a function pointer
 is made: every argument on the stack on the W65C816, and on the 65C64 `this` in X.  The object and
 the pointer are worked out before the arguments.  A null pointer to a member function isn't
-checked: calling one goes to address 0.
+checked: nothing compares it with null before the call, so calling one goes to address 0
+(`#!case TestCPPObjectsNullMemberFunctionPointer`).  C++14 leaves such a call undefined
+([expr.mptr.oper] p6).
 
 ## Type information
 
@@ -274,6 +284,8 @@ only declares them.
 
 ### A type info's words
 
+<!-- tests TestCPPObjectsTypeInfoWords -->
+
 | Offset | Holds |
 |---|---|
 | 0 | the address of the type's name, a string ending in a zero byte |
@@ -284,7 +296,7 @@ The kind word's low byte is the kind.  For a pointer and a pointer to a member, 
 if what it points to is `const`, and bit 9 if it is `volatile`.  After it a pointer's type info has
 the type info of the type it points to, without its `const` and `volatile`; a pointer to a
 member's has the member's type's type info then the class's; a class's has its entries; any other
-has nothing more.
+has nothing more (`#!case TestCPPObjectsTypeInfoWords`).
 
 | Kind | |
 |---|---|
@@ -330,17 +342,22 @@ _D__3:
 
 ### Labels, and equality across units
 
+<!-- tests TestCPPObjectsTypeInfoOrder -->
+
 A class's type info is `_Class__3`; any other type's is `_3` and the type's mangled name (`_3i` for
-`int`, `_3PKc` for `const char*`).  The name string's label is the type info's with `__Name`.
-Each unit writes the ones it uses, each in its COMDAT section with a global label, and the linker
-keeps one of each, so a type's type info has one address in the program.  `typeid(T) == typeid(U)`
+`int`, `_3PKc` for `const char*`).  The name string's label is the type info's with `__Name`.  Each
+unit writes the ones it uses, each in its COMDAT section with a global label, and the linker keeps
+one of each, so a type's type info has one address in the program.  `typeid(T) == typeid(U)`
 compares the two addresses; `!=` too; `before` compares them as unsigned numbers, an order that
-depends on the link; and `hash_code` is the address.  A class without a name has a type info local
-to its unit, but such a class is a different type in each unit anyway.  A class in an unnamed
-namespace is a different type in each unit too, but its vtable and type info are labelled as a
-named class's, `_Unnamed0__Hidden__2` and `_Unnamed0__Hidden__3`, global and COMDAT, so two units
-that each have a class of the same name in their unnamed namespace share one of each.  C++14 makes
-them two types ([basic.link] p4).
+depends on the link; and `hash_code` is the address as a [`size_t`], so on the W65C816 its low 16
+bits, which two type infos 64 KB apart share (`#!case TestCPPObjectsTypeInfoOrder`).  Libc65's
+`<typeinfo>` doesn't declare `hash_code`, so a program that calls it is refused unless it declares
+[`std::type_info`] itself; C++14 declares it ([type.info]).  A class without a name has a type info
+local to its unit, but such a class is a different type in each unit anyway.  A class in an unnamed
+namespace is a different type in each unit too, but its vtable and type info are labelled as a named
+class's, `_Unnamed0__Hidden__2` and `_Unnamed0__Hidden__3`, global and COMDAT, so two units that
+each have a class of the same name in their unnamed namespace share one of each.  C++14 makes them
+two types ([basic.link] p4).
 
 `typeid` of a type or of an expression that isn't a glvalue of a polymorphic class is the type
 info of its type, without a reference and without `const` or `volatile` at the top:
@@ -354,12 +371,15 @@ without them stops the program at `R_BadCast` (`#!case BadTypeid`).
 
 ### Names
 
+<!-- tests TestCPPObjectsTypeInfoNames -->
+
 `typeid(...).name()` is the type written as a program would write it: `int`, `unsigned char`,
 `N::A`, `N::Box<double>`, `const char*`, `char* const*`, `int (*)[3]`, `void (*)(int)`,
 `int N::A::*`, `std::nullptr_t`.  Each integer type has its own name as declared, whatever its
 width: `long`, `signed char`, `char16_t`, `unsigned short`, `wchar_t*`
 (`#!case TestCPP65GeneratorTypeNames`, `#!case TestCPP816TypeNames`).  C++14 leaves the name to
-the implementation ([type.info] p9).  Some kinds of class have names no program can write:
+the implementation ([type.info] p9).  Some kinds of class have names no program can write
+(`#!case TestCPPObjectsTypeInfoNames`):
 
 | Class | Name |
 |---|---|
@@ -371,7 +391,7 @@ the implementation ([type.info] p9).  Some kinds of class have names no program 
 ## dynamic_cast
 
 <!-- tests TestCPP65IRDynamicCast TestCPP816DynamicCast TestCPP65IRDynamicCastUnits
-TestCPP816DynamicCastUnits -->
+TestCPP816DynamicCastUnits TestCPPObjectsDynamicCastArguments -->
 
 `dynamic_cast<T*>(p)` is done in one of three ways:
 
@@ -395,7 +415,8 @@ void* R_DynamicCast(void* object, const void* from, const void* to, long place);
 target class's; `place` is where a `from` is in a `to`, when `from` is a base of `to` exactly once,
 publicly and through no virtual base, and -1 otherwise.  The fourth argument is 4 bytes on both
 processors.  In `#!case TestCPP65IRDynamicCast`'s cast of a `CB*` to a `CC*` it is 8 on the 65C64
-and 6 on the W65C816.  The routine:
+and 6 on the W65C816, and a cast from a `CA*` across to a `CB*` passes -1
+(`#!case TestCPPObjectsDynamicCastArguments`).  The routine:
 
 1. Gives null for a null `object`.
 2. Reads the place of `from`'s vtable pointer from the first entry of `from`'s type info (bits 16 to
@@ -425,7 +446,7 @@ cast sees the object as that class (`#!case SpecialDynamicCastInConstructor`).
 
 ## Static local guards
 
-<!-- tests TestCPP65GeneratorStaticLocalGuard -->
+<!-- tests TestCPP65GeneratorStaticLocalGuard TestCPPObjectsGuardReset -->
 
 A static local is data with a label of its own.  One whose type is a class, or a reference, or
 whose initialiser isn't a constant, is made the first time its declaration is reached, and has a
@@ -433,7 +454,9 @@ guard: one byte, labelled `G` and the static local's number and name (`G0_v`, fo
 `S0_v`), in zeroed data local to the unit.  A static local of a scalar type with a constant
 initialiser is in initialised data and has no guard and no check.  A static local of a class type
 is guarded even when its initialiser is constant (`static P p(3);` with a `constexpr` constructor):
-it is made the first time its declaration is reached.
+it is made the first time its declaration is reached, on purpose.  C++14 has such an object
+constant initialised before its block is first entered ([stmt.dcl] p4); the difference shows only
+in the guard's test each time and in a declaration reached again while the object is made.
 
 The guard holds 0 before the object is made, 1 while it is being made and 2 once it is.  Reaching
 the declaration:
@@ -448,7 +471,7 @@ the declaration:
    ([stmt.dcl] p4).
 
 If the initialiser throws, the guard is set back to 0, and the next time the declaration is
-reached the object is made again (`#!case StaticLocalRetried`).
+reached the object is made again (`#!case StaticLocalRetried`, `#!case TestCPPObjectsGuardReset`).
 
 Nothing makes the guard safe for threads: it is read and written as a byte, without a lock.  A
 second thread that reaches the declaration while the first is making the object stops the program
@@ -457,15 +480,18 @@ has the second wait for the first.
 
 A static local of an inline function or a template's instance is one object in the whole
 program: its object and its guard are labelled for the function (`_h__Fi__S0_w` and
-`_h__Fi__G0_w`), global, in COMDAT sections.
+`_h__Fi__G0_w`), global, in COMDAT sections (`#!case TestCPPObjectsGuardReset`).
 
 ## new[] and delete[]
+
+<!-- tests TestCPPObjectsArrayCount -->
 
 `new T[n]` keeps the count in front of the elements when `T` is a class that has a destructor, or
 whose class `operator delete[]` takes a size ([`CCPPBinder::KeepsArrayCount`]).  The count is a 4
 byte unsigned integer on both processors, the word before the first element.  The allocation
 function is asked for `n × sizeof(T) + 4` bytes; the count is stored at the start of what it gives
-and the result is 4 bytes after it.  An array of any other type has no count.
+and the result is 4 bytes after it.  An array of any other type has no count
+(`#!case TestCPPObjectsArrayCount`).
 
 When `n × sizeof(T)`, with the count, is more than a [`size_t`] holds (16 bits on the W65C816,
 32 on the 65C64), no allocation function is called and nothing is made: the result is null, or in a
@@ -484,16 +510,19 @@ each of the n × m elements ([expr.new] p17, [expr.delete] p6).
 
 ## Closures
 
+<!-- tests TestCPPObjectsClosureFields -->
+
 A lambda's closure is a class without a name.  Its fields are what it captures, in the order
 captured: the captures written in the lambda's brackets in the order written, then what a default
 capture (`=` or `&`) takes, in the order the body first uses it.  A variable captured by copy is a
 field of its type (an init-capture's is its deduced type), one captured by reference is a reference
-field, 4 bytes, and `this` is a pointer field.  The closure is laid out as a class whose members
-are those fields ([Data Layout](data.md#class-layout)), except that on the W65C816 each field is
-placed at a multiple of its size up to 4, as on the 65C64: `[c, l]` with a `char c` and a `long l`
-is 8 bytes on both processors with `l` at 4, where a `struct { char c; long l; }` is 6 bytes on the
-W65C816.  A closure that captures nothing is empty, 1 byte (`#!case LambdaClosureType`,
-`#!case LambdaCaptureTypes`).
+field, 4 bytes, and `this` is a pointer field.  The closure is laid out as a class whose members are
+those fields ([Data Layout](data.md#class-layout)), except that on the W65C816 each field is placed
+at a multiple of its size up to 4, as on the 65C64: `[c, l]` with a `char c` and a `long l` is 8
+bytes on both processors with `l` at 4, where a `struct { char c; long l; }` is 6 bytes on the
+W65C816 (`#!case TestCPPObjectsClosureFields`).  The compiler keeps this on purpose: on the W65C816
+a closure isn't laid out as a class with the same members is.  A closure that captures nothing is
+empty, 1 byte (`#!case LambdaClosureType`, `#!case LambdaCaptureTypes`).
 
 The lambda's body is the closure's `operator()`, an inline member function, `const` unless the
 lambda is `mutable`; the captures are read through its `this`.  A lambda that captures nothing has a
@@ -505,6 +534,8 @@ unit; any other lambda's closure is its unit's own.  The labels are on [Names](n
 
 ## std::initializer_list
 
+<!-- tests TestCPPObjectsInitializerListLayout -->
+
 A list in braces that initialises a `std::initializer_list<E>` is an array of `E`, which the
 compiler makes and then fills the list from.  The compiler fills a class with two non-static data
 members, no bases and no virtual functions: the first a pointer to the first element, the second
@@ -512,7 +543,8 @@ either their count (an integer) or a pointer past the last
 ([`CCPPDesugarings::InitializerListLayout`]).
 Libc65's `<initializer_list>` has the pointer then a [`size_t`] count: 6 bytes on the W65C816 (the
 count at 4, 16 bits) and 8 on the 65C64.  A program whose `std::initializer_list` is laid out any
-other way is refused where a list would be made for it.
+other way is refused where a list would be made for it, and taken where none is
+(`#!case TestCPPObjectsInitializerListLayout`).
 
 The array is in the frame of the function that makes the list, each element copy initialised from
 its expression without narrowing.  For a local list its elements live as long as the list; for

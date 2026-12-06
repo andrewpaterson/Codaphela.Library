@@ -46,9 +46,13 @@ The sections below give the whole grammar, a production at a time, each with a w
 
 ## Characters and length
 
+<!-- tests TestCPPNamesLength -->
+
 A label is made of letters, digits, `_` and `.`, and the bytes of characters past ASCII; it never
 starts with a digit.  The assembler takes any of those in a label, at any length: no label is cut
-short and none is refused for its length ([Assembler](../assembler-w65c816.md)).  A long name
+short and none is refused for its length ([Assembler](../assembler-w65c816.md)).  A function whose
+name is 2004 characters long is compiled, assembled, linked and called on both processors
+(`#!case TestCPPNamesLength`).  A long name
 makes a long label: a function of a class template's instance taking two instances of it has
 each instance's name written out in full in its parameters.
 
@@ -175,6 +179,8 @@ A member that isn't overloaded has none of these: `int S::V() volatile` alone is
 
 ## Types
 
+<!-- tests TestCPPNamesTypeCodes -->
+
 A type in a label (a parameter, a template argument, a type info's) is written by
 [`CCPPMangler::AppendType`].  A `volatile` type starts with `V` and a `const` one with `K`, `V`
 first when it is both; then the type.
@@ -208,7 +214,7 @@ Each type has its own code however wide it is on the processor, so the codes are
 both: `int` is `i` though it is 16 bits on the W65C816 and 32 on the 65C64, and `long double` is
 `e` though it is a `double` in its bits ([Data layout](data.md)).  `std::size_t` is
 `unsigned int` on both processors, so it is `j`: `operator"" _len(const char*, size_t)` is
-`_opLiteral_len__FPKcj`.
+`_opLiteral_len__FPKcj` (`#!case TestCPPNamesTypeCodes`).
 
 ### Compound types
 
@@ -236,9 +242,12 @@ different classes are different types and have different labels:
 
 ## Members
 
+<!-- tests TestCPPNamesMembers -->
+
 A member's label is `_`, its class's name, `__` and the member's name.  The class's name is its
 own name after the classes and namespaces it is in, each followed by `__`
-([Namespaces](#namespaces), [Nested and local classes](#nested-and-local-classes)).
+([Namespaces](#namespaces), [Nested and local classes](#nested-and-local-classes),
+`#!case TestCPPNamesMembers`).
 
 | Member | Label | Example |
 |---|---|---|
@@ -258,7 +267,7 @@ another class, which build or destroy everything but its virtual bases: their la
 
 ## Operators
 
-<!-- tests TestCPP65IROperatorLabels -->
+<!-- tests TestCPP65IROperatorLabels TestCPPNamesConversionAndLiteralOperators -->
 
 An operator function's name is `op` and the operator's code.  A member is `_O__opIndex`; one
 that isn't a member has its parameters as any function does: `int operator+(O, O)` is
@@ -303,7 +312,8 @@ A conversion function is `opConvert_` and the type it converts to: `operator con
 `_P__opConvert_PKc`.  It has no parameters, so a class's conversion functions are told apart by
 their types, and as they are overloads of each other a `const` one has `__K`:
 `operator int() const` is `_P__opConvert_i__K` and `explicit operator bool() const` is
-`_P__opConvert_b__K` beside `_P__opConvert_PKc` ([class.conv.fct] p1).
+`_P__opConvert_b__K` beside `_P__opConvert_PKc` ([class.conv.fct] p1,
+`#!case TestCPPNamesConversionAndLiteralOperators`).
 
 ### Literal operators
 
@@ -361,6 +371,8 @@ The global `main` is `_main`, but a function named `main` in a namespace is an o
 
 ## Nested and local classes
 
+<!-- tests TestCPPNamesLocalClasses -->
+
 A class's name in a label is its own name after its enclosing classes, each followed by `__`:
 `struct CA { struct CIn { int Get(); }; }` has `_CA__CIn__Get`, apart from `CB::CIn`'s
 `_CB__CIn__Get` (`#!case TestCPP65IRMangledNames`).  A class in a class template's instance has
@@ -377,12 +389,12 @@ name.  The function's label starts with `_`, so a local class's member has two:
 | `int F() { struct L { ... }; }`, `L::Get` | `__F__L__Get` |
 | `int F() { enum K { A }; ... }`, `K` as a type | `N5_F__K` |
 
-A second local class or enumeration of the same name in one function, in another block, has
-`D`, a number and `__` before its name, the number counting those of the name written before it
-in the function.  The first has no number and the numbers go up in twos: the classes `L` in
-three blocks of `int F()` are `__F__L__Get`, `__F__D2__L__Get` and `__F__D4__L__Get`, and a
-second `enum K` is `N9_F__D2__K`.  The numbering is the same in every unit, so a local class of
-an inline function is one class in all of them.
+A second local class or enumeration of the same name in one function, in another block, has `D`, a
+number and `__` before its name, the number counting those of the name written before it in the
+function.  The first has no number and the numbers go up in twos: the classes `L` in three blocks of
+`int F()` are `__F__L__Get`, `__F__D2__L__Get` and `__F__D4__L__Get`, and a second `enum K` is
+`N9_F__D2__K` (`#!case TestCPPNamesLocalClasses`).  The numbering is the same in every unit, so a
+local class of an inline function is one class in all of them.
 
 A class without a name, `typedef struct { int Get(); } Anon;`, is `Unnamed` and its place among
 the unit's classes, `_Unnamed5__Get`: its labels are local to the unit's object, as a typedef
@@ -390,10 +402,12 @@ name doesn't name it for linkage here.
 
 ## Templates
 
+<!-- tests TestCPPNamesTemplates -->
+
 A template's instance has `__T` and its arguments after its name: a class template's instance
 in its class name, so in every member's label, and a function template's instance before its
 parameters.  Every argument is written, defaults included: `Box<int>` of
-`template<class T, class U = char> struct Box` is `Box__T_i_c`.
+`template<class T, class U = char> struct Box` is `Box__T_i_c` (`#!case TestCPPNamesTemplates`).
 
 | Production | Argument | Example |
 |---|---|---|
@@ -420,7 +434,7 @@ The other templates:
 | C++ | Label |
 |---|---|
 | A member function template's instance, `H::Tm<int>(int)` | `_H__Tm__T_i__Fi` |
-| A member class template's instance, `Box<char>::In<long>::Get` | `_Box__T_c__In__T_l__Get` |
+| A member class template's instance, `Box<char>::In<long>::Get` | `_Box__T_c_c__In__T_l__Get` |
 | A variable template's instance, `gVar<int>` | `_gVar__T_i` |
 | A class template's static data member, `Cnt<char>::sCount` | `_Cnt__T_c__sCount` |
 | An explicit specialisation, `template<> int Add<int>(int, int)` | `_Add__T_i__Fii`, the instance's own label |
@@ -430,6 +444,8 @@ same function written as `Fn` and as `&Fn` gives two different arguments.  Both 
 C++14: see [Labels that can meet](#labels-that-can-meet).
 
 ## Closures
+
+<!-- tests TestCPPNamesClosures -->
 
 A lambda's closure is a class without a name ([expr.prim.lambda] p3).  Its function call
 operator is the closure's `opCall` member, and a lambda that captures nothing has a conversion
@@ -449,7 +465,7 @@ classes, and its labels are local to the unit's object.  In a function that ever
 one type in every unit ([basic.def.odr] p6): the function's label, `__L` and the lambda's number
 among the lambdas in the function's definition, from 0, in the order they are written (see
 [`CCPPClosures::NameLambda`]).  The two lambdas of `inline int Lam()` are `__Lam__L0__opCall` and
-`__Lam__L1__opCall`.
+`__Lam__L1__opCall` (`#!case TestCPPNamesClosures`).
 
 ## Variables
 
@@ -469,6 +485,8 @@ on the list of what is destroyed at exit ([Start-up and exit](startup.md)).
 
 ### Static locals
 
+<!-- tests TestCPPNamesStaticLocals -->
+
 A static local variable is `S`, a number, `_` and its name, and the flag that says it has been
 made (its guard) is `G`, the same number, `_` and the name ([stmt.dcl] p4):
 
@@ -484,7 +502,7 @@ made (its guard) is `G`, the same number, `_` and the name ([stmt.dcl] p4):
 
 A static local with a destructor has an exit node as a global does, `S0_w__ExitNode` or
 `_Shared__Fi__S0_w__ExitNode`, and the routine that destroys it is `R_Finalise` and its label,
-`R_FinaliseS0_w` or `R_Finalise_Shared__Fi__S0_w`.
+`R_FinaliseS0_w` or `R_Finalise_Shared__Fi__S0_w` (`#!case TestCPPNamesStaticLocals`).
 
 ### Strings and constants
 
@@ -494,6 +512,8 @@ strings are written; two that are the same bytes are one string.  `const char* g
 values folded into the code and types have no labels.
 
 ## Vtables, type info and thunks
+
+<!-- tests TestCPPNamesTablesAndThunks -->
 
 | Label | What | Example |
 |---|---|---|
@@ -506,7 +526,8 @@ values folded into the code and types have no labels.
 
 A type info's `name()` is the type as C++ writes it, not its label: `"int"`, `"int*"`,
 `"const volatile char*"`, `"N::S"`, `"N::Box<const char*>"`, `"int (*)(long, ...)"`,
-`"int M::*"`, `"std::nullptr_t"`.  The same on both processors.  What a vtable and a type info
+`"int M::*"`, `"std::nullptr_t"`.  The same on both processors
+(`#!case TestCPPNamesTablesAndThunks`).  What a vtable and a type info
 hold is in [Objects at run time](objects.md).
 
 ### Thunks

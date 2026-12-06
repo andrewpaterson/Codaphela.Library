@@ -19,9 +19,12 @@ allocation of bit-fields ([class.bit] p1).  The answers are below.
 
 ## Byte order
 
+<!-- tests TestCPPDataByteOrder -->
+
 Both processors are little endian: a value of more than one byte has its least significant byte
 at the lowest address.  A 64 bit value, a `long long` or a `double`, is two 32 bit words, the low
-word first, so its eight bytes are in the order a PC has them.  A program can read an object's
+word first, so its eight bytes are in the order a PC has them: `1.0` is `00 00 00 00 00 00 F0 3F`
+(`#!case TestCPPDataByteOrder`).  A program can read an object's
 bytes through an `unsigned char*`, and an object's representation is its `sizeof` bytes
 ([basic.types] p4, `#!case BasicObjectRepresentation`).
 
@@ -74,12 +77,15 @@ distinct types (`#!case DistinctWideChars`).  How their literals are encoded is 
 
 ### bool
 
+<!-- tests TestCPPDataBoolBytes -->
+
 A `bool` is a byte that holds 0 for `false` and 1 for `true`; a conversion to `bool` writes one of
-the two, whatever the value converted.  A `bool` bit-field is one bit ([Bit-fields](#bit-fields)).
+the two, whatever the value converted: `0x100`, whose low byte is 0, is 1
+(`#!case TestCPPDataBoolBytes`).  A `bool` bit-field is one bit ([Bit-fields](#bit-fields)).
 
 ### Floating point
 
-<!-- tests TestCPP65GeneratorFloat -->
+<!-- tests TestCPP65GeneratorFloat TestCPPDataNaNBits -->
 
 Neither processor has floating point instructions: `float` and `double` are worked out by
 Libc65's soft float routines ([Libc65](../libc65.md#floating-point)).  What they hold is IEEE 754's
@@ -92,7 +98,8 @@ formats, bit for bit as a PC holds them:
 
 Subnormals, both zeros, both infinities and NaNs are held.  `1.0f` is `0x3F800000`, stored as the
 bytes `00 00 80 3F`; `1.0` is `0x3FF0000000000000`.  A NaN that an operation makes (`0.0f / 0.0f`)
-is `0xFFC00000` for a `float`, the one SSE makes.  Converting each integer type to `float` and
+is `0xFFC00000` for a `float`, the one SSE makes, and so is the constant `0.0f / 0.0f` folded
+(`#!case TestCPPDataNaNBits`).  Converting each integer type to `float` and
 `double` and back, and each operator on a set of values, gives the bits a PC gives
 (`#!case TestCPP65GeneratorFloat`); constants are folded to the same bits.
 
@@ -101,16 +108,21 @@ build can refuse floating point altogether ([Compile Options](options.md)).
 
 ## Pointers and references
 
-A pointer is 4 bytes on both processors, a pointer to a function too.  On the W65C816 it holds a
-24 bit address, the bank in its third byte and a zero fourth byte; on the 65C64 it is a 32 bit
-address.  The null pointer is all zero bits, whatever the type pointed to, so memory that is
-zeroed holds null pointers.  A pointer to a `const` or `volatile` type is a pointer's size, and
-`void*` holds any object pointer and gives it back (`#!case BasicCompoundTypes`).
+<!-- tests TestCPPDataNullPointerBits -->
+
+A pointer is 4 bytes on both processors, a pointer to a function too.  On the W65C816 it holds a 24
+bit address, the bank in its third byte and a zero fourth byte; on the 65C64 it is a 32 bit address.
+The null pointer is all zero bits, whatever the type pointed to, so memory that is zeroed holds null
+pointers (`#!case TestCPPDataNullPointerBits`).  A pointer to a `const` or `volatile` type is a
+pointer's size, and `void*` holds any object pointer and gives it back
+(`#!case BasicCompoundTypes`).
 
 A reference that a class holds, or that is passed, is the address of what it refers to, a
 pointer's 4 bytes.  `sizeof` of a reference type is the size of the type referred to.
 
 ## Pointers to members
+
+<!-- tests TestCPPDataMemberPointerBits -->
 
 A pointer to a data member is 4 bytes: the member's offset in its class, plus 1.  The null one is
 0, so it is no member's, the first member's too, and zeroed memory holds null ones
@@ -132,9 +144,9 @@ A pointer to a member function is 8 bytes, two words:
   a base somewhere other than at its start.
 
 The null pointer to a member function is 8 zero bytes.  In the example above, `&S::f` for a member
-function `f` of `S` has 0 in its second word, and converted to an `int (U::*)()` it has 4, where
-`S` is in `U`, on both processors.  How such a pointer is called is on the
-[Objects at Run Time](objects.md) page.
+function `f` of `S` has 0 in its second word, and converted to an `int (U::*)()` it has 4, where `S`
+is in `U`, on both processors (`#!case TestCPPDataMemberPointerBits`).  How such a pointer is called
+is on the [Objects at Run Time](objects.md) page.
 
 ## std::nullptr_t
 
@@ -144,10 +156,12 @@ bytes.  It is a type of its own, and converts to any pointer or pointer to a mem
 
 ## Enumerations
 
+<!-- tests TestCPPDataEnumSizes -->
+
 An enumeration with no fixed underlying type takes the first of `int`, `unsigned int`, `long`,
 `unsigned long` and `long long` that holds all its enumerators' values ([dcl.enum] p7).  Since
 `int` is 16 bits on the W65C816, an enum's size there depends on its values sooner than on the
-65C64:
+65C64 (`#!case TestCPPDataEnumSizes`):
 
 | Enumerators | W65C816 | 65C64 |
 |---|---|---|
@@ -187,6 +201,8 @@ A class's member alignment is the strictest of its bases', its vtable pointer's 
 
 ### Objects
 
+<!-- tests TestCPPDataGlobalPlaces -->
+
 `alignof` gives what an object is placed at (`#!case BasicAlignment`).  On the W65C816 it is 1 for
 every type, classes too; on the 65C64 it is at most 4.  An object can be promised no more than
 that, because that is what the places in a frame are multiples of: 4 bytes on the 65C64, any byte
@@ -205,7 +221,8 @@ Locals are placed in their function's frame at their type's alignment, at any de
 (`#!case BasicAlignmentLocals`).  Globals and statics are placed one after another in the order a
 unit declares them: on the W65C816 with nothing between them, on the 65C64 at a multiple of 4 for
 4 bytes or more and of 2 for 2 bytes.  So `char ga; long gb; char gc;` puts `gb` 1 byte after `ga`
-on the W65C816 and 4 bytes after it on the 65C64.  `operator new` and [`malloc`] give memory aligned
+on the W65C816 and 4 bytes after it on the 65C64 (`#!case TestCPPDataGlobalPlaces`).
+`operator new` and [`malloc`] give memory aligned
 to 8 bytes on both, and `__STDCPP_DEFAULT_NEW_ALIGNMENT__` is `8UL`
 (`#!case BasicAllocationAligned`).
 
@@ -248,11 +265,12 @@ An `alignas` weaker than the alignment the declaration would have without it
 
 ### #pragma pack
 
-<!-- tests TestCPPClassLayoutPackAndAlignas -->
+<!-- tests TestCPPClassLayoutPackAndAlignas TestCPPDataPragmaPackStack -->
 
 `#pragma pack(n)` limits the member alignment of the classes defined after it to `n`:
 `pack(n)` sets it, `pack()` removes the limit, `pack(push, n)` and `pack(push)` keep the one in
-force on a stack first, and `pack(pop)` takes it back.  A member is aligned to the least of its
+force on a stack first, and `pack(pop)` takes it back (`#!case TestCPPDataPragmaPackStack`).  A
+member is aligned to the least of its
 member alignment, the pack and, on the W65C816, 2.  So `pack` only ever lowers an alignment:
 `pack(1)` packs to a byte on both processors, while `pack(4)` and `pack(8)` change nothing on the
 W65C816.  The vtable pointer is a member for this.  [Extensions](extensions.md) has the pragma
@@ -319,6 +337,19 @@ vtable of the class.  What a vtable holds is on the [Objects at Run Time](object
 `A` holds a `char`, and `Q` is as `P`.  Only the first base written can share its pointer: in
 `struct Y : E, P { virtual int g(); };`, with `E` empty, `Y` has a pointer of its own after `P`'s.
 
+The 65C64 places members as MSVC does ([Alignment](#alignment)), but these three shapes are laid
+out by the rule above, on purpose, and not as MSVC lays them out:
+
+- `N`, whose only base has no vtable pointer, has its own pointer after the base; MSVC puts it at
+  0 and the base after it.
+- `D`, whose first base has no pointer and whose second has, keeps its bases in the order written,
+  `A` at 0; MSVC puts `P` first, so that `D` shares its pointer.
+- `Y`, whose empty first base can't share a pointer, has a second pointer of its own; MSVC shares
+  `P`'s.
+
+A class that must have MSVC's layout, to be shared with a program MSVC built, should have its
+polymorphic base first, or no polymorphic base at all.
+
 ### Empty classes and empty bases
 
 A class is empty when it has no non-static data members (bit-fields of width 0 included), no
@@ -336,7 +367,8 @@ gives two objects of the same type different addresses ([intro.object] p6), whic
 
 ## Bit-fields
 
-<!-- tests TestCPPClassLayoutBitFields TestCPP816BitFields -->
+<!-- tests TestCPPClassLayoutBitFields TestCPP816BitFields TestCPPDataBitFieldUnits
+TestCPPDataBitFieldSigns -->
 
 Bit-fields are laid out as MSVC lays them out:
 
@@ -352,7 +384,8 @@ Bit-fields are laid out as MSVC lays them out:
 - A member that isn't a bit-field ends the unit, and so does a bit-field of width 0, which must
   have no name.  A width 0 bit-field takes no space and doesn't align what follows; one before any
   other bit-field does nothing.
-- An unnamed bit-field of a width above 0 takes its bits, as padding.
+- An unnamed bit-field of a width above 0 takes its bits, as padding
+  (`#!case TestCPPDataBitFieldUnits`).
 
 | | W65C816 | 65C64 |
 |---|---|---|
@@ -363,14 +396,14 @@ Bit-fields are laid out as MSVC lays them out:
 | `struct L { long long x : 40; char c; };` | 10 | 16 |
 | `struct Q { char a : 3; short b : 3; };` | 4: `b` in a 2 byte unit at 2 | 4 |
 
-A bit-field holds its value in two's complement or unsigned binary, its lowest bit at the bit it
-is placed at: for `struct T { unsigned char x : 4; unsigned char y : 4; };` with `x` 5 and `y` 12
-the byte is `0xC5`.  A plain `char`, `short`, `int`, `long` or `long long` bit-field is signed,
-as `char` is; reading a signed one extends its top bit, so an `int c : 4` holding 9 reads -7
-([class.bit] p3).  A `bool` bit-field holds 0 or 1.  An enumeration's bit-field has its underlying
-type, but one of an enumeration with no fixed type and no negative enumerator is unsigned, so that
-a bit-field wide enough for its values holds them ([class.bit] p4,
-`#!case ClassBitFieldBoolAndEnum`).
+A bit-field holds its value in two's complement or unsigned binary, its lowest bit at the bit it is
+placed at: for `struct T { unsigned char x : 4; unsigned char y : 4; };` with `x` 5 and `y` 12 the
+byte is `0xC5`.  A plain `char`, `short`, `int`, `long` or `long long` bit-field is signed, as
+`char` is; reading a signed one extends its top bit, so an `int c : 4` holding 9 reads -7
+([class.bit] p3, `#!case TestCPPDataBitFieldSigns`).  A `bool` bit-field holds 0 or 1.  An
+enumeration's bit-field has its underlying type, but one of an enumeration with no fixed type and no
+negative enumerator is unsigned, so that a bit-field wide enough for its values holds them
+([class.bit] p4, `#!case ClassBitFieldBoolAndEnum`).
 
 Writing a bit-field keeps the other bits of its unit, and an assignment's value is what the
 bit-field keeps: after `x = (s.b = 33)` with `b` 5 bits wide, `x` is 1 (`#!case ClassBitFields`).
@@ -396,7 +429,8 @@ up to a multiple of that (`#!case ClassUnion`).
 
 ## Virtual bases
 
-<!-- tests TestCPP65GeneratorVirtualBaseLayouts TestCPPClassBasePaths -->
+<!-- tests TestCPP65GeneratorVirtualBaseLayouts TestCPPClassBasePaths
+TestCPPDataVirtualBaseOffsets -->
 
 A virtual base is placed as the Itanium C++ ABI places one (the sizes and offsets are those of g++
 for a 32 bit PC on the 65C64): after the class's own part (its non-virtual bases, its vtable
@@ -408,7 +442,8 @@ bases before it.  An empty virtual base takes no space and is at offset 0.
 A class with a virtual base has a vtable pointer, though it has no virtual functions.  Its vtable
 holds the distance from the object to each of its virtual bases, in the words before the vtable's
 header: a program finds a virtual base through it, since where the base is depends on the complete
-object's class.  [Objects at Run Time](objects.md) has the vtable's words.
+object's class (`#!case TestCPPDataVirtualBaseOffsets`).  [Objects at Run Time](objects.md) has the
+vtable's words.
 
 A non-virtual base reached by two paths is two subobjects, each at its own place; one reached
 through a virtual base is in that base.  With `struct A { int a; virtual int f(); };`, `B` and `C`
@@ -423,21 +458,25 @@ each `: virtual A` with an `int` of their own, and `struct D : B, C { int d; };`
 | `A` in `D` | 14 | 20 |
 | `struct P : virtual A2 { int b; }` (`A2` has an `int`): size, `b`, `A2` | 8, 4, 6 | 12, 4, 8 |
 
-Unlike Itanium's, a virtual base that holds nothing but its vtable pointer doesn't share the
-class's pointer: with `struct A { virtual int f(); };` and `struct B : virtual A { int b; };`,
-`B` is 12 bytes on the 65C64 with `A` at 8, where g++ makes it 8
-(`#!case TestCPP65GeneratorVirtualBaseLayouts`).
+A virtual base that holds nothing but its vtable pointer isn't made the class's primary base, as
+Itanium makes it: it doesn't share the class's pointer, and is placed by the rule above like any
+other.  With `struct A { virtual int f(); };` and `struct B : virtual A { int b; };`, `B` is 12
+bytes on the 65C64 with `A` at 8, where g++ makes it 8
+(`#!case TestCPP65GeneratorVirtualBaseLayouts`).  This is the compiler's rule, and it differs from
+g++'s on purpose.
 
 ## Arrays
 
-<!-- tests TestCPP65IRConstClassSize -->
+<!-- tests TestCPP65IRConstClassSize DclMemberArrayZeroBoundRefused
+ClassMemberFlexibleArrayRefused -->
 
-An array of n elements is n times its element's size, with nothing between the elements or after
-the last, and is aligned as its element: `alignof(S[5])` is `alignof(S)`.  Since a class's size is
-a multiple of its member alignment, each element is aligned as the first.  An array has a bound
-above zero: `char d[0]` and a class's last member `char d[]` are refused.  A `const` class type
-named before the class is defined has the class's size once it is, so an array of it is laid out
-by that size.
+An array of n elements is n times its element's size, with nothing between the elements or after the
+last, and is aligned as its element: `alignof(S[5])` is `alignof(S)`.  Since a class's size is a
+multiple of its member alignment, each element is aligned as the first.  An array has a bound above
+zero: `char d[0]` and a class's last member `char d[]` are refused, as C++14 refuses them
+(`#!case DclMemberArrayZeroBoundRefused`, `#!case ClassMemberFlexibleArrayRefused`).  A `const`
+class type named before the class is defined has the class's size once it is, so an array of it is
+laid out by that size.
 
 | | W65C816 | 65C64 |
 |---|---|---|
