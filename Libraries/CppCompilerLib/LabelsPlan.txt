@@ -48,10 +48,10 @@ Step 2 (D).  A function and its address given as a template argument are one arg
 
 Step 3 (B).  The unit's own scopes get a name no program can declare: a name that starts with _ and a capital letter
 	is the implementation's ([global.names] p1), so an unnamed namespace is _Unnamed0 and its x is __Unnamed0__x, and
-	an unnamed class and a closure _Unnamed2.  A lambda in a function every unit may write
-	keeps its function's name (CCPPMangler's mpsLambda).  Tests: namespace { int x; } beside namespace Unnamed0 {
-	int x; } in one unit, and a class named Unnamed2 beside a closure, compiled and run; TestCPP65IRNamespaceLabels'
-	and TestCPPNamesClosures' labels.
+	an unnamed class and a closure _Unnamed2.  A lambda in a function every unit may write keeps its function's name
+	(CCPPMangler's mpsLambda).  Tests: namespace { int x; } beside namespace Unnamed0 { int x; } in one unit, and a
+	class named Unnamed2 beside a closure, compiled and run; TestCPP65IRNamespaceLabels' and TestCPPNamesClosures'
+	labels.
 	Question 1, answered 2026-12-06: _Unnamed0, so the labels keep to letters, digits and _ (not a character no name
 	can hold, such as Unnamed.0: . is what the register entries' .ab and .ax follow).
 
