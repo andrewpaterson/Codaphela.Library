@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/UTF8.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageReader.h"
@@ -591,7 +592,16 @@ Ptr<CComponent> CRichView::MakeTable(CRichBlock* pcBlock, int32 iDepth)
 	}
 
 	pGrid = OMalloc<CGridContainer>(mpWindow);
-	pGrid->SetAlignment((GetColumnWeight(&aiWeights, 0, (int)aiWeights.NumElements()) > 0) ? CSH_Stretch : CSH_Left, CSV_Top);
+	//A table of short columns only is as wide as they are, at the left (a grid without weights centres its columns).
+	if (GetColumnWeight(&aiWeights, 0, (int)aiWeights.NumElements()) > 0)
+	{
+		pGrid->SetAlignment(CSH_Stretch, CSV_Top);
+	}
+	else
+	{
+		pGrid->SetAlignment(CSH_Left, CSV_Top);
+		pGrid->SetSizedByContent(true);
+	}
 	for (uiRow = 0; uiRow < pcBlock->NumChildren(); uiRow++)
 	{
 		pcRow = pcBlock->GetChild(uiRow);
@@ -897,23 +907,20 @@ Ptr<CCanvas> CRichView::MakeFill(ARGB32 sColour, int32 iWidth, int32 iHeight)
 const char* CRichView::ChooseSymbol(const char* szSymbol, const char* szPlain)
 {
 	Ptr<CFontColours>	pColours;
-	size				uiLength;
+	CUTF8				cUTF8;
+	bool				bHas;
 
 	pColours = mpFamily->GetColours(FS_Regular, mpFamily->GetDefaultPixelSize());
 	if (pColours.IsNull())
 	{
 		return szPlain;
 	}
-	uiLength = 1;
-	while (((uint8)szSymbol[uiLength] & 0xC0) == 0x80)
-	{
-		uiLength++;
-	}
-	if (pColours->GetWhite()->GetGlyph((uint8*)szSymbol, uiLength).IsNull())
-	{
-		return szPlain;
-	}
-	return szSymbol;
+
+	//A font's glyphs are found by their code points, read from the UTF-8.
+	cUTF8.Init(szSymbol);
+	bHas = pColours->GetWhite()->GetGlyph(&cUTF8).IsNotNull();
+	cUTF8.Kill();
+	return bHas ? szSymbol : szPlain;
 }
 
 
