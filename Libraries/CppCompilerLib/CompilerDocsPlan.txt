@@ -881,6 +881,9 @@ in passing; each says what was done with it, if anything.
     TestCPP65GeneratorLockstep on testing.md, TestCPP65IRBlockFunctions on basic.md, TestCPP65SpillMemoryStore and
     TestCPP65SpillUnits on design/self-hosting.md, TestCPP65IRTestedAssemblies on unwinding.md,
     TestIR65BackendDescribeFrame on debug.md): every one of the 2709 tests has a written home.
+240. Bug 42 again, with <type_traits>: the try harness's IDE check says "the parser's or preprocessor's errors" for a
+    program using aligned_storage<4, 32>, which both processors compile and run (returning 348). Found writing the
+    implementation-defined index (step 37).
 
 
 Questions for me
@@ -1243,3 +1246,10 @@ and whether each gets a test (5d), and anything else only I can decide.  Each sa
 137. w65c816.md, Calls between functions: the exception exits' sequences are from the asserts; no program test checks
     the "thrown made a word in Y" path beyond the strings it matches. 65c64.md's Sum example wasn't checked again
     against the compiler (the try harness keeps only the W65C816's listing).
+138. reference/index.md, Implementation-defined behaviour, [reentrancy]: which library functions may be reentered (from
+    an interrupt or a signal handler) is answered by no page, and the code gives no clear answer. Which are?
+139. reference/index.md, Implementation-defined behaviour, [intro.execution]: "what an interactive device is" is
+    answered as the console, read from libc65.md's Input and output, which doesn't say "interactive". Right?
+140. reference/index.md, Implementation-defined behaviour, [using.linkage]: the C library's names have C linkage but
+    signal, raise (signal.h) and errno (errno.h), which have C++'s (from the code; the pages named only signal and
+    raise). Is errno's meant?
