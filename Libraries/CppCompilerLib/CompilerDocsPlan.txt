@@ -1007,6 +1007,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
     - 124: an instantiation depth limit, 1024 unless an option says otherwise; past it an error naming the chain.
       Built 2026-12-06 (CCPPCompileOptions::muiInstantiationDepth).
     - 128: Libc65 gets <utility> (move, forward, move_if_noexcept, declval, swap); <typeinfo> stays as it is.
+      Built 2026-12-06 (TestLibc65FreestandingHeaders' utility.cpp).
     - 136: a virtual call through a final class or a final function is a direct call.  Built 2026-12-06.
     - 138: the Libc65 functions that may be reentered are worked out and listed (no state, no code that changes
       itself), with a test calling some from an interrupt.

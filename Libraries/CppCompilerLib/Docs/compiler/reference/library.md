@@ -4,10 +4,11 @@ This page says the parts of C++14's library that the language leans on: clause 1
 support library (the types of `<cstddef>`, the limits of `<limits>`, `<climits>` and `<cfloat>`,
 `<cstdint>`, starting and ending a program, `<new>`'s allocation functions, `<typeinfo>`,
 `<exception>`, `<initializer_list>`, and `<cstdarg>` and the other runtime headers), the parts of
-clause 20 a program writes beside the language (`std::move`, `std::forward`, `std::declval` and
-`<type_traits>`), and clause 29, `<atomic>`.  Each rule is given in this page's own words with its
-N4140 section; then what N4140 leaves to the implementation and the answer here, where the
-compiler and Libc65 differ from C++14, and what isn't supported.
+clause 20 a program writes beside the language (`<utility>`'s `std::move`, `std::forward`,
+`std::declval` and `std::swap`, and `<type_traits>`), and clause 29, `<atomic>`.  Each rule is
+given in this page's own words with its N4140 section; then what N4140 leaves to the
+implementation and the answer here, where the compiler and Libc65 differ from C++14, and what
+isn't supported.
 
 The library is [Libc65](../libc65.md), the C library both processors' programs are built with:
 its headers are the system headers the compiler searches, and its units are linked as a library,
@@ -50,6 +51,7 @@ each as a hosted implementation has it, with the exceptions this page gives:
 | `<initializer_list>` | [Initializer lists](#initializer-lists-initializer_list) | `initializer_list`, `begin`, `end` |
 | `<cstdarg>`, `<cstdbool>`, `<cstdalign>`, `<ciso646>` | [Other runtime support](#other-runtime-support) | [`va_list`] and its macros; two macros; nothing |
 | `<type_traits>` | [Type traits](#type-traits-type_traits) | every trait of C++14 |
+| `<utility>` | [Moving and forwarding](#moving-and-forwarding-utility) | `move`, `forward`, `move_if_noexcept`, `declval`, `swap` |
 | `<atomic>` | [Atomics](#atomics-atomic) | `atomic`, `atomic_flag`, the free functions |
 
 Each of these headers is checked by a program of its own, compiled with Libc65's headers for
@@ -61,10 +63,10 @@ tests.
 Beside them Libc65 has C's headers `assert.h`, `ctype.h`, `errno.h`, `float.h`, `inttypes.h`,
 `iso646.h`, `limits.h`, `math.h`, `signal.h`, `stdalign.h`, `stdarg.h`, `stdbool.h`, `stddef.h`,
 `stdint.h`, `stdio.h`, `stdlib.h`, `string.h` and `time.h`, and its own `malloc.h`, `memory.h`
-and `host.h`.  It has no other C++ header: not `<utility>`, `<memory>`, `<string>`, the
+and `host.h`.  It has no other C++ header: not `<memory>`, `<string>`, the
 containers, the algorithms or the streams, and not the `<c...>` forms of the C headers past
 Table 16 (`<cstring>`, `<cstdio>`, `<cmath>`, `<csignal>`, `<csetjmp>`, `<ctime>` and the rest).
-A program includes the `.h` form instead, whose names are global.  `#include <utility>` and
+A program includes the `.h` form instead, whose names are global.  `#include <memory>` and
 `#include <csetjmp>` are refused as files that can't be found `#!case TestCPPLibraryMissingRefused`.
 
 `__STDC_HOSTED__` is 1 ([Lexical Conventions](lexical.md#predefined-macros)), which says the
@@ -535,25 +537,20 @@ C's.
 
 There is no `setjmp` and `longjmp`: a program built with exceptions uses `throw` instead.
 
-## Utilities: `std::move`, `std::forward` and `std::declval`
+## Moving and forwarding: `<utility>`
 
-C++14's `<utility>` has `std::forward`, `std::move` and `std::move_if_noexcept` ([forward] p1 to
-p9), and `std::declval` ([declval] p1 to p3).  Each is a cast or a declaration a program can write
-itself, and the compiler needs none of them: a function's local returned by name is moved without
-`std::move`, and a forwarding reference is forwarded with `static_cast<T&&>(t)`.
+Libc65's `<utility>` has the parts of clause 20 the language leans on, as C++14 defines them
+([utility]): `std::move(t)`, `t` as an rvalue, and `std::forward<T>(t)`, `t` as `T` was deduced,
+both `constexpr` and `noexcept` ([forward] p2, p6); `std::move_if_noexcept(t)`, an rvalue unless
+moving may throw and copying can be done instead ([forward] p7); `std::declval<T>()`, declared and
+never defined, for where nothing is evaluated ([declval] p1); and `std::swap` of two objects and
+of two arrays, `noexcept` when moving is ([utility.swap]).  Forwarding an rvalue as an lvalue is
+refused by a `static_assert` ([forward] p3).  Its program in `#!case TestLibc65FreestandingHeaders`
+uses each, and returns what g++ gives with the host's headers.
 
-Libc65 has no `<utility>`, so none of these is there.  A program writes them itself, as C++14
-defines them:
-
-| C++14's | Written as |
-|---|---|
-| `std::move(t)` | `static_cast<typename std::remove_reference<T>::type&&>(t)` |
-| `std::forward<T>(t)` | `static_cast<T&&>(t)` |
-| `std::declval<T>()` | a function declared and never defined, `template<class T> typename std::add_rvalue_reference<T>::type declval() noexcept;`, used only where nothing is evaluated |
-
-Libc65's `<type_traits>` has a `declval` of its own, `__declval`, for its traits; it isn't
-`std::declval`.  `std::swap`, `std::exchange`, `std::pair` and the rest of `<utility>` aren't
-there either.
+`std::exchange`, `std::pair`, `std::make_pair`, `std::integer_sequence` and the `rel_ops`
+operators aren't there.  Libc65's `<type_traits>` keeps a `declval` of its own, `__declval`, for its
+traits, so it needn't include `<utility>`.
 
 ## Type traits: `<type_traits>`
 
@@ -713,7 +710,7 @@ They differ from C++14 in these places, each said in its section:
 
 Of clause 18: `<csetjmp>` (`setjmp` and `longjmp`), the `<c...>` forms `<csignal>` and `<ctime>`
 (their `.h` forms are there), and `<cstdlib>`'s `getenv`, `system` and multibyte functions.  Of
-clause 20: `<utility>`, so `std::move`, `std::forward`, `std::declval` and `std::swap`, and the
-rest of the general utilities.  Of clause 29: atomic objects of other sizes than 1, 2, 4 and 8
+clause 20: all of `<utility>` but `std::move`, `std::forward`, `std::move_if_noexcept`,
+`std::declval` and `std::swap`, and the rest of the general utilities.  Of clause 29: atomic objects of other sizes than 1, 2, 4 and 8
 bytes.  The rest of the library past these clauses, the strings, containers, algorithms, streams,
 `<memory>` and `<thread>`, isn't there.

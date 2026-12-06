@@ -602,7 +602,7 @@ void TestCPPLibrarySizedDeleteReplaced(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // What Libc65 lacks is refused: type_info's hash_code() ([type.info] p7),
-// a member its <typeinfo> doesn't declare; <utility> and <csetjmp>, files
+// a member its <typeinfo> doesn't declare; <memory> and <csetjmp>, files
 // that can't be found; and std::atomic of a 3 byte class, whose load is
 // refused where it is used (Libc65's atomics are of 1, 2, 4 and 8 bytes).
 // C++14 takes each.
@@ -613,8 +613,8 @@ void TestCPPLibraryMissingRefused(void)
 	AssertCPPOverloadsRefused("no member function of that name",
 		"#include <typeinfo>\n"
 		"int main() { return typeid(int).hash_code() != 0; }\n", false);
-	AssertCPPOverloadsRefused("<utility>",
-		"#include <utility>\n"
+	AssertCPPOverloadsRefused("<memory>",
+		"#include <memory>\n"
 		"int main() { return 0; }\n", false);
 	AssertCPPOverloadsRefused("<csetjmp>",
 		"#include <csetjmp>\n"

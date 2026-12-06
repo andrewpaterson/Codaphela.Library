@@ -152,7 +152,7 @@ refused as not supported, naming the place in the compiler that stopped it
 | Some range-based `for`s | A range whose expression makes another temporary ([Statements](reference/statements.md#not-supported)), or whose `begin` returns a reference to a pointer ([Diagnostics](reference/diagnostics.md#ill-formed-or-not-supported)). |
 | Handlers of arrays and functions | `catch (int a[3])` is refused ([Exception Handling](reference/exceptions.md#not-supported)). |
 | The preprocessor past C++14 | `__VA_OPT__`, `$` in names, `_Pragma` that does anything ([Lexical Conventions](reference/lexical.md#what-isnt-supported)). |
-| The C++ standard library | Libc65 has the C library and every freestanding header, `<cstdlib>`, `<initializer_list>`, `<type_traits>` and `<atomic>` among them; not `<utility>` (so no `std::move`), `<csetjmp>`, strings, containers, algorithms or streams ([Language Support Library](reference/library.md#what-isnt-supported)). |
+| The C++ standard library | Libc65 has the C library and every freestanding header, `<cstdlib>`, `<initializer_list>`, `<type_traits>` and `<atomic>` among them, and `<utility>`'s `std::move`, `std::forward`, `std::declval` and `std::swap`; not `<csetjmp>`, strings, containers, algorithms or streams ([Language Support Library](reference/library.md#what-isnt-supported)). |
 | Threads | One thread: a `thread_local` variable is a global ([Basic Concepts](reference/basic.md#where-the-compiler-differs)). |
 
 Each reference page also says, under "Where the compiler differs", what the compiler accepts that
