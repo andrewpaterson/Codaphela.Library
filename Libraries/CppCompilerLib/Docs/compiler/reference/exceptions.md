@@ -623,10 +623,9 @@ A program built without the `Exceptions` option can't throw or catch:
   ([Casts, typeid, new and delete](casts-and-memory.md#when-there-is-no-memory)).  A
   `dynamic_cast` to a reference that fails, and `typeid(*p)` of a null `p`, stop the program
   ([Objects at Run Time](objects.md#dynamic_cast)).
-- Libc65's `exception.cpp` compiles without the option too, all but what throws, so
-  [`std::terminate`], [`std::set_terminate`], [`std::uncaught_exception`] and [`std::exception`]'s
-  members are there when the build links it.  The compiler's tests link it only into a program
-  built with exceptions, and in them a program built without that calls one of these fails to link
+- Libc65's `exception.cpp` compiles without the option too, all but what throws, and is linked
+  whatever the option, so [`std::terminate`], [`std::set_terminate`], [`std::uncaught_exception`]
+  and [`std::exception`]'s members are there
   ([Language Support Library](library.md#exception-handling-exception)).
 
 What the option changes in the code and the ABI is on

@@ -178,8 +178,9 @@ static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool b
 static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors);
 
 
-//What a program missing one of is built again with the library for (stdlib.cpp's, new.cpp's).
-static const char*	gaszConformanceLibraryNames[] = { "_opNew", "_opDelete", "_malloc", "_free", "_exit", "_atexit", "_quick_exit", "_abs", "_labs", "_div", "_ldiv", "_lldiv", "_ato", "_strto", "_qsort", "_bsearch", NULL };
+//What a program missing one of is built again with the library for (stdlib.cpp's, new.cpp's, and exception.cpp's
+//std:: names: std::terminate, std::exception's members, which a program built without exceptions has too).
+static const char*	gaszConformanceLibraryNames[] = { "_std__", "_opNew", "_opDelete", "_malloc", "_free", "_exit", "_atexit", "_quick_exit", "_abs", "_labs", "_div", "_ldiv", "_lldiv", "_ato", "_strto", "_qsort", "_bsearch", NULL };
 
 
 static bool ConformanceNeedsLibrary(const char* szErrors)

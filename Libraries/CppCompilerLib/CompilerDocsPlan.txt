@@ -795,6 +795,7 @@ in passing; each says what was done with it, if anything.
     Fixed (question 117): such a handler matches by Libc65's __MatchExact; PointerReferenceHandlerExact.
 203. exceptions.md: without exceptions <exception> doesn't link at all: std::terminate, set_terminate,
     uncaught_exception and std::exception's members are missing.
+    Fixed (question 118): only the compiler's tests left exception.cpp out; SupportExceptionWithoutThrowing.
 204. exceptions.md: hand-written case citations fixed against N4140 (534185174): CatchByReferenceChanges and
     CatchByValueIsACopy 15.3/16 to 15.3/17; GotoOutOfTry, SwitchInsideTry, GotoIntoTryRefused, GotoIntoHandlerRefused,
     SwitchIntoTryRefused, GotoWithinTryAndOutOfHandler, SwitchCaseHoldsWholeTry 15/2 to 15/3; HandlerBreakContinue 15/1
@@ -986,6 +987,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
     - 109: inline variables, as C++17: written COMDAT, one kept.
     - 117: catch (B*&) catches only a thrown B*, as C++14 says.  Built 2026-12-06 (Libc65's __MatchExact).
     - 118: a build without exceptions links exception.cpp: std::terminate, set_terminate and std::exception are there.
+      Built 2026-12-06: every build linked it already; the compiler's tests now do too.
     - 123: explicit instantiation of variable templates and static data members.
     - 124: an instantiation depth limit, 1024 unless an option says otherwise; past it an error naming the chain.
     - 128: Libc65 gets <utility> (move, forward, move_if_noexcept, declval, swap); <typeinfo> stays as it is.

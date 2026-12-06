@@ -439,7 +439,7 @@ program built with exceptions; without them each stops the program
 
 ## Exception handling: `<exception>`
 
-<!-- tests TestCPPLibraryWhatStrings -->
+<!-- tests TestCPPLibraryWhatStrings SupportExceptionWithoutThrowing -->
 
 `<exception>` has [`std::exception`], the base of the library's exceptions, with a virtual
 destructor and a virtual `what()` ([exception] p1); [`std::bad_exception`]; the terminate and
@@ -462,12 +462,10 @@ unexpected handlers and [`std::terminate`], [`std::unexpected`] and [`std::uncau
   there only in a program built with exceptions.
 
 The functions that don't throw, [`std::terminate`] and the handlers among them, are compiled in a
-program built without exceptions too: Libc65's `exception.cpp` leaves out only what throws, and a
-build that links it has them, as a W65C816 project's build links Libc65's units whatever the
-option.  The compiler's own tests, on purpose, link `exception.cpp` only into a program built with
-exceptions or one that calls `operator new` or another of `stdlib.cpp`'s functions: in them a
-program built without exceptions that calls [`std::terminate`] or [`std::set_terminate`], or uses
-[`std::exception`]'s members, fails to link, the names missing.
+program built without exceptions too: Libc65's `exception.cpp` leaves out only what throws, and
+every build links it, whatever the option: [`std::set_terminate`], [`std::get_terminate`],
+[`std::uncaught_exception`] and [`std::exception`]'s `what()` work in a program that throws nothing
+(`#!case SupportExceptionWithoutThrowing`).
 
 ## Initializer lists: `<initializer_list>`
 

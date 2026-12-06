@@ -21500,6 +21500,20 @@ static const SConformanceCase gasConformanceClause18[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//18.8.3.2 [set.terminate] p1, p3, 18.8.3.3 [get.terminate] p1, 18.8.4 [uncaught] p1: <exception> is there in a program that throws nothing (a build without exceptions too): set_terminate gives the old handler and get_terminate the new, std::exception says what it is, and no exception is being thrown
+	{
+		"SupportExceptionWithoutThrowing", 7,
+		"#include <exception>\n"
+		"#include <string.h>\n"
+		"void Handler() { }\n"
+		"int main()\n"
+		"{\n"
+		"	std::terminate_handler pfOld = std::set_terminate(Handler);\n"
+		"	int r = (std::get_terminate() == Handler) + (strcmp(std::exception().what(), \"std::exception\") == 0) * 2 + !std::uncaught_exception() * 4;\n"
+		"	std::set_terminate(pfOld);\n"
+		"	return r;\n"
+		"}\n"
+	},
 };
 
 
