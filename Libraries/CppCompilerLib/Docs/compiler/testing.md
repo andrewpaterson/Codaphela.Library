@@ -26,7 +26,7 @@ _Sum__FPKij:
 ```
 
 The code is the same with or without listings; `.line` and `.fingerprint` are for the
-[line table](linker.md#debug-info).  [W65C816 Code](w65c816.md#an-example) and
+[line table](reference/debug.md#the-line-table).  [W65C816 Code](w65c816.md#an-example) and
 [65C64 Code](65c64.md#an-example) walk through one.
 
 ## The test suites
@@ -76,7 +76,7 @@ Suites](design/test-suites.md) has how both are designed):
 [`CAsm65ProfiledCore`]) and counts the cycles in each function and each source line, through the line
 table; its report also gives each line's *call sites*, the cycles
 inside the calls made from that line with everything they called.  The same profile, saved, guides
-the W65C816's [aligned frames](w65c816.md#aligned-frames).
+the W65C816's [aligned frames](reference/calling.md#aligned-frames).
 
 `CommonLibraries/Tests/CompilerMeasure.py` collects the suites' cycles, sizes and compile statistics
 into tables, including each optimiser pass's runs and changes.
