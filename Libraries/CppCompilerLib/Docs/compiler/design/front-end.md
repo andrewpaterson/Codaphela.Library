@@ -178,8 +178,11 @@ semantic layer plan has been moving each job into a part of its own that the uni
 | [`CCPPGlobals`], [`CCPPClassData`], [`CCPPMangler`], [`CCPPUnitData`] | Static data, start-up and exit lists; vtables, VTTs and type infos; labels; the unit's assembly other than code. |
 | [`CCPPCheck`], [`CCPPWarnings`] | The checks of a unit as written (for the IDE, and the source file's unused code); the W65C816's 16 bit `int` warnings. |
 
-What is left of the move, and the next stage (stage 24: the parts stop being the unit's friends, each given a narrow
-interface), is [`CppCompilerLib/SemanticLayerPlan.txt`].  Its source, the code review of 2026-11-21, is
+The plan finished on 2026-12-06 ([`CppCompilerLib/SemanticLayerPlan.txt`], kept as the record its stages are cited
+by).  The unit is now 124 functions: the walk of the declarations, the queue of functions, the options, its tables
+of variables and functions, the names it makes, and the getters of the parts it holds.  No part is its friend: each
+keeps the pieces it works with (the diagnostics, the context, the types, the tokeniser), given in its `Init`, and
+asks the unit only through its public functions.  Its source, the code review of 2026-11-21, is
 [`CppCompilerLib/SmellCheckFindings.txt`], which also feeds [`CppCompilerLib/ConsolidationPlan.txt`].
 
 ### Quiet code, trials and when an error is said
@@ -495,8 +498,10 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
 
 ## Not done
 
-- The semantic layer plan's stages 24 and 25 ([`CppCompilerLib/SemanticLayerPlan.txt`]), and the expression-once
-  rework after them.
+- What the semantic layer plan left (its stage 25): the parts still ask each other through the unit's getters, not
+  given their neighbours in `Init`; [`CCPPNames`]' `GetNameClass` keeps its own rules for a name's last component;
+  the error list is still counted to learn whether a trial failed (findings 32 and 36); and the expression record's
+  cost in the types phase isn't won back.  The expression-once rework is still to come.
 - The compliance plan's owed checks: a Microsoft build of the compiler and its tests, the cases run against the
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
   configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`] C).

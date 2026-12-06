@@ -375,6 +375,14 @@ words in most of the files. All findings below were read in the code; nothing wa
    expression is the type checker's (15e).  The unit went from 605 functions in 13 files and 22,117 lines to 307 in
    six and 9,900.  Not the about 60 this finding put the walk and the queue at: declaring functions (finding 23's
    signature), the globals' data, class layout, which class a name means (22), packs and bases remain the unit's.
+   Since: SemanticLayerPlan part two (stages 17 to 24, 2026-11-24 to 12-04): declaring a function
+   (CCPPFunctionDeclarer, 17), which class a name means (CCPPNames, 18), static data, start-up and exit (CCPPGlobals,
+   19), the classes, their layout and their bases (CCPPClasses, 20 and 21), the packs (the instantiator's, 21), the
+   enums and the attributes (CCPPEnums, CCPPAttributes, 22) left the unit, and no class is its friend (24).  The unit
+   is 124 functions in CPPUnit.cpp and CPPUnitLabels.cpp (2,045 lines): the walk of the declarations, the queue of
+   functions, the options, its tables of variables and functions, the names it makes, and the getters of the classes
+   it holds (54 of its functions are getters taking nothing).  About 60 was this finding's guess; part two's was
+   about 115.
 
 16. "Where the compiler is" still lives in unit members handled by hand
    Kind: state saved and put back by hand; hidden arguments and results.
@@ -471,6 +479,9 @@ words in most of the files. All findings below were read in the code; nothing wa
    Since: SemanticLayerPlan stage 11: one walk folds integer and floating point constants with one value
    (SCPPConstant), a named cast and ?: of floats with them; one opcode table (CPPArithmeticOpcode); the folder is
    CCPPConstantFolder.  Left: RunConstant's ladder, and floating point constants aren't run.
+   Since: SemanticLayerPlan stage 23: Fold answers folded, not a constant, or only running gives it (ECPPFold), and
+   RunConstant's own ladder is gone (23a); a floating point constant the tree can't fold is run by the interpreter,
+   so float gk = Twice(1.25f); is data where it was code run at start-up (23b).  What stage 11 left is done.
 
 19. A type is printed as C++ source by two separate printers
    Kind: same idea written twice in different words.
@@ -510,6 +521,7 @@ words in most of the files. All findings below were read in the code; nothing wa
    Confidence: high.
    Since: SemanticLayerPlan stage 5: one way through a parameter pack: CCPPPackElements, and CCPPPackFinder skips the
    expansions nested in it.
+   Since: SemanticLayerPlan stage 21: the packs and their state are CCPPInstantiator's (CPPInstantiatorPacks.cpp).
 
 21. Nine recursive walks of the base list, in four classes
    Kind: two functions answering the same question; long output-parameter lists.
@@ -532,6 +544,8 @@ words in most of the files. All findings below were read in the code; nothing wa
    Confidence: high.
    Since: SemanticLayerPlan stage 6: a class lists its base paths once (CCPPClass::BasePaths) and the questions about
    its bases read the list: a third fewer walks.
+   Since: SemanticLayerPlan stage 21: the questions of a class's bases are CCPPClasses' (CPPClassesBases.cpp), beside
+   the ResolveBases they ask.
 
 22. "Which class does this name mean" has about fifteen entry points, and callers pick by the name's shape
    Kind: family of near-identical functions; symbol-kind ladders.
@@ -551,6 +565,11 @@ words in most of the files. All findings below were read in the code; nothing wa
    Confidence: high for the family, medium for the overlap with CCPPDeclarators.
    Since: SemanticLayerPlan stage 7 tried one rule for the qualifier's class and took it back: three conformance cases
    showed the two rules differ for a reason.  One resolver, the binder's, is finding 32's shape and isn't done.
+   Since: SemanticLayerPlan stage 18: the class a name means is CCPPNames', the binder's, and the rule is said once
+   (NameQualifierClass, which QualifiedMember asks), proved first by working out both rules at every call over the
+   corpus.  The instance rule had been wrong where the corpus never went (W<C>::Type::F(), conformance case
+   TypedefOfInstanceCall).  Left: GetNameClass's own rules for the last component, and CCPPDeclarators' ladder on a
+   symbol's kind.
 
 23. Declaring a function: seven parameters, and its small steps re-written at each caller
    Kind: long parameter list with flags; special cases piled up; one rule in several places.
@@ -582,6 +601,9 @@ words in most of the files. All findings below were read in the code; nothing wa
    Confidence: high.
    Since: SemanticLayerPlan stage 8: SCPPField::Init, AddImplicitFunction, CCPPFunction::TakesParameters (the six
    loops), DeclareQuietly (stage 4).  Left: the signature object and DeclareFunction's seven parameters.
+   Since: SemanticLayerPlan stage 17: SCPPSignature is read once from a declaration and CCPPFunctionDeclarer declares
+   from it (Declare takes four parameters, DeclareFunction took seven); IsDeclaredBy, Adopt and Redeclare are the
+   function's.  Stage 8's leftover is done.
 
 24. Out-of-class template definitions are classified by a 200-line ladder and kept as four untyped lists
    Kind: special cases piled up; GetKind and cast; the same derivation repeated.
@@ -602,6 +624,9 @@ words in most of the files. All findings below were read in the code; nothing wa
    Since: SemanticLayerPlan stage 9: one typed list (SCPPOutsideDefinition) for the six untyped ones, each record's
    pieces worked out once; the templates are CCPPInstantiator (stage 15f).  Left: TemplateDeclaration's classifying
    arms.
+   Since: SemanticLayerPlan stage 20: the member specialisations and the definitions outside a class template are
+   CCPPInstantiator's.  Stage 23d: ClassifyTemplateDeclaration says what a template declaration is
+   (ECPPTemplateForm), and the long arms are functions of their own.  Stage 9's leftover is done.
 
 25. Class data, labels and exit bookkeeping are still written by the unit
    Kind: job in the wrong class; label conventions repeated as strings; parallel arrays; loop used as a branch.
@@ -630,6 +655,9 @@ words in most of the files. All findings below were read in the code; nothing wa
    write at the end is one record (SCPPUnitRoutine); GlobalStartUpRoutines is two calls of StartUpRoutine; the exit
    node's size and alignment are named once; the string decoders are CCPPStrings; writing a label doesn't mark a
    global used (CCPPVariable::Refer).  Left: BoundTemporary's two answers.
+   Since: SemanticLayerPlan stage 19: static data, start-up and exit are CCPPGlobals', and the try blocks' and
+   handlers' functions CCPPExceptions'; BoundTemporary answers once (ECPPBoundTemporary).  Stage 13's leftover is
+   done.
 
 26. More operator, range and name ladders like the assignment-operator list
    Kind: one list in several places; magic numbers.
@@ -687,6 +715,8 @@ words in most of the files. All findings below were read in the code; nothing wa
    Confidence: high.
    Since: SemanticLayerPlan stage 14: EnumType tells the semantic pass it made an enum (EnumMade); the check is
    CCPPCheck; what the unit tells whoever checks it goes to a CCPPUnitObserver, which hears nothing when code is made.
+   Since: SemanticLayerPlan stage 22b: the enum casts' record is the observer's; the unit's RecordEnumCast and
+   IsRecordedEnum are gone.
 
 29. Dead code, stale names and comments that contradict the code
    Kind: dead code; stale comments.
@@ -1023,6 +1053,12 @@ The IDE-side classes (CCPPIndex, CCPPHighlighter, CCPPSemanticPass) each do two 
 already has.
 
 Paths are relative to D:\gameengine\CommonLibraries\Libraries\CppCompilerLib unless they start with HCP65-IDE.
+   Since: SemanticLayerPlan stage 24: no class is the unit's friend (it had twelve, the type checker and the binder
+   among them).  Each keeps the pieces it works with (the diagnostics, the context, the types, the tokeniser and so
+   on), taken in its Init.  The 728 asks that needed friendship (2026-11-25) are none; 524 asks of the unit's public
+   functions are left (the plan's stage 24n table): the queue, the options and what else is set after Init, the
+   unit's tables, the walk, and 353 asks of the getters of the classes beside each other.  Giving each class its
+   neighbours in Init would take those, and the plan left it.
 
 45. Call takes 11 parameters and three more through members
    - Kind: hidden arguments; state set and cleared by hand around a call; long parameter list.

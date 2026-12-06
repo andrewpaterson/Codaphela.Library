@@ -40,7 +40,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 - Plans still being built from are text files beside their code; list them with
   `find Libraries Tests -name "*.txt" -not -path "*/Input/*" -not -path "*/Output/*"`.  The larger ones:
   `Libraries/CppCompilerLib/Cpp14CompliancePlan.txt`, `Libraries/CppCompilerLib/W65C816.txt`,
-  `Libraries/CppCompilerLib/SemanticLayerPlan.txt`, `Libraries/CppCompilerLib/CodeGenerationHandoff.txt` (rulings),
+  `Libraries/CppCompilerLib/CodeGenerationHandoff.txt` (rulings),
   `Libraries/BaseLib/CodabaseLayers.txt`, `Libraries/MicroprocessorLib/65C64Simulator.txt` (the 65C64 simulators'
   rulings), `Libraries/WindowLib/Vulkan.txt`.
 

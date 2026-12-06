@@ -6,13 +6,11 @@ the user's "Plan fixes for the semantic layer".  The findings say where each thi
 would be, and are not repeated here.  ConsolidationPlan.txt's stages 3 to 5 are where this layer got its shape;
 this plan finishes what they left and what has been added since.
 
-Where it is (2026-11-24): the first part's stages (0 to 16) are done, but for what each stage's record says it
-left; stage 7 was tried and taken back; its last table is at the end.  Part two (stages 17 to 25, planned
-2026-11-23) is what it left; its questions (6 to 10) are answered.  It was checked against the code on
-2026-11-24 and planned again: every item still applies, 37 functions no stage took were given homes, and
-questions 11 and 12 were asked and answered as assumed.  Stages 17 to 23 are done (2026-11-24, their
-records at the end; 23e's place question was tried and taken back); 24 is next.  Stage 24 is done
-(2026-12-04, its record at the end): the unit has no friends; 25 is next.  The user on 2026-11-22: "Finish and commit,
+Where it is (2026-12-06): finished.  Every stage is done but stage 7 (tried and taken back, as was 23e's place
+question); stage 25's record, at the end, has part two's last table and what is left, and the note after it says
+what this file is now.  Part one (stages 0 to 16, 2026-11-22 and 23) and part two (17 to 25, planned 2026-11-23,
+checked and planned again 2026-11-24, built 2026-11-24 to 12-06) each have their questions answered.  The user on
+2026-11-22: "Finish and commit,
 continue with all fixes in the semantic layer as planned.  Commit and clean-up as you go along."
 
 
@@ -1830,3 +1828,64 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	MemberEnumerator the class it is in, and 24f asks the type checker's own binder (mpcBinder->MemberEnumerator(
 	pcNode, &pcClass)).  No rebased commit's former friend reaches a member, and the compiler's 27 files either side
 	changed compile.
+
+
+Stage 25 (2026-12-06): the end.
+
+	Findings 15, 18, 20 to 25, 28 and 44 have part two's "Since:" lines (SmellCheckFindings.txt), by stage, not
+	commit, as stage 16's were: the hashes changed each time other work was rebased under them.  Finding 36's rest
+	and 32 (question 6) were not this plan's, and their lines are as stage 16 left them.  No code changed.
+
+	The last table.  The unit through both parts (functions in CCPPUnit's .cpp files, counted by definition; the
+	end's lines are those files' without CPPUnit.h, which is 347.  Stages 0 and 16 counted lines their own way:
+	by this count stage 16's commit, d9157795e, has 9,493):
+
+	                                     functions   files   lines
+	  CCPPUnit at stage 0                      605      13   22,117
+	  CCPPUnit at stage 16                     307       6    9,900
+	  CCPPUnit at part two's start             308       6
+	  after stage 17                           283
+	  after stage 19                           241
+	  after stage 22a                          157
+	  after stage 22                           122       2
+	  after stage 23d                          121
+	  CCPPUnit at the end                      124       2    2,045
+
+	The three more at the end are stage 24's: what a former friend reached past the unit's interface is asked
+	through a public function now (GetFunctions and SetSemanticPass for CCPPCheck in 24k, Unqueue for the
+	instantiator in 24l).  The plan's end expected about 115; the 124 are the walk of the declarations, the queue,
+	the options and what is set after Init, the unit's tables of variables and functions, the names it makes
+	(CPPUnitLabels.cpp), and 54 getters taking nothing.
+
+	  stage   what it did
+	  17      declaring a function: CCPPFunctionDeclarer, SCPPSignature read once (finding 23)
+	  18      which class a name means: CCPPNames, the binder's, and the rule said once (finding 22)
+	  19      static data, start-up and exit: CCPPGlobals; the handlers' functions CCPPExceptions'
+	  20      the unit's classes: CCPPClasses; the outside definitions the instantiator's; CPPUnitClasses.cpp gone
+	  21      a class's bases CCPPClasses', this the type checker's, the packs the instantiator's
+	  22      the expressions' file: the type checker's, CCPPEnums, CCPPAttributes, the syntax's own questions;
+	          CPPUnitExpressions.cpp gone
+	  23      the mechanisms' leftovers: Fold's three answers, float constants run, the refused arguments counted,
+	          template declarations classified once; 23e tried and taken back
+	  24      no friends: each class keeps the pieces it works with, given in Init (finding 44)
+	  25      the findings' "Since:" lines and this table
+
+	What is left, and whose it is:
+	  - Finding 44's rest: 353 asks of the unit are getters of the classes beside each other (stage 24n's table).
+	    Giving each class its neighbours in Init is a step further than the finding asked, and not this plan's.
+	  - Finding 22's rest: GetNameClass's own rules for the last component, and CCPPDeclarators' ladder on a
+	    symbol's kind.
+	  - Finding 36's rest and finding 32 (the error list counted, one resolver returning "none, and why"): a plan
+	    for names and calls (question 6).
+	  - The cost of the expression record in the types phase (15e, 23e): not won back; it wants a profiler.
+	  - Found in stage 17 and left as designs: a declaration the compiler can't take is said only where the
+	    function is used (DeclareQuietly).
+
+	Not measured at the end: the compile's time, which the plan only watches (stage 23e's measurements are its
+	last); the listings, the diagnostics and the suite were proved at each of stage 24's steps, and stage 25 changed
+	no code.
+
+The plan is finished, at the commit that adds stage 25's record and this note.  What the semantic layer is now is
+the compiler's design page front-end.md (Docs/compiler/design, "The semantic layer").  The code, its tests and
+CompilerProof.py cite this plan by its stages and questions, so it is kept as their record (CLAUDE.md, DocsPlan.txt
+decision 17), and nothing more is added to it.

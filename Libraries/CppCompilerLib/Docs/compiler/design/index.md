@@ -15,6 +15,7 @@ does; these pages don't repeat them.
 | [Libc65](libc65.md) | The C library and runtime: soft float, string routines, the maths tables, the heap, FAT in assembly. |
 | [The 65 Test Suites](test-suites.md) | The libraries' own tests compiled for and run on the simulators: the harness, each suite and its exclusions. |
 
-The plans the compiler is still being built from stay beside its code: [`CppCompilerLib/Cpp14CompliancePlan.txt`],
-[`CppCompilerLib/W65C816.txt`] and [`CppCompilerLib/SemanticLayerPlan.txt`].  `ConsolidationPlan.txt` (finished
-2026-12-01) and `OptimiserFollowUpPlan.txt` (finished 2026-12-04) are kept as the records their steps are cited by.
+The plans the compiler is still being built from stay beside its code: [`CppCompilerLib/Cpp14CompliancePlan.txt`] and
+[`CppCompilerLib/W65C816.txt`].  `ConsolidationPlan.txt` (finished 2026-12-01), `OptimiserFollowUpPlan.txt`
+(finished 2026-12-04) and [`CppCompilerLib/SemanticLayerPlan.txt`] (finished 2026-12-06) are kept as the records
+their steps are cited by.
