@@ -455,7 +455,8 @@ int Switch(UMOrN& u)
 <!-- tests ClassAnonymousUnion AnonymousUnion ClassAnonymousUnionNotStaticRefused
 ClassAnonymousUnionFunctionRefused ClassAnonymousUnionMemberWithConstructor
 ClassAnonymousUnionPrivateRefused ClassAnonymousUnionStaticRefused
-ClassAnonymousUnionNestedTypeRefused TestCPPAnonymousStruct -->
+ClassAnonymousUnionNestedTypeRefused TestCPPAnonymousStruct
+TestCPPAnonymousUnionUnnamedNamespace -->
 
 `union { ... };`, with no name and no object declared, is an *anonymous union*: an unnamed object
 whose members are named as if declared in the scope around it, sharing one place ([class.union]
@@ -469,11 +470,11 @@ nested type (`#!case ClassAnonymousUnionNestedTypeRefused`), a `private` or `pro
 A union that declares an object, `union { int aa; } obj;`, isn't anonymous, and `aa` alone is
 refused.
 
-At namespace scope an anonymous union is declared `static` ([class.union] p6): without it it is
-refused (`#!case ClassAnonymousUnionNotStaticRefused`).  The compiler asks for `static` in an
-unnamed namespace too, as g++ does, though C++14 asks for it only in a named namespace or the
-global one.  In a block it may be `static` or not; in a class it is a member and has no storage
-class.
+In a named namespace or the global one an anonymous union is declared `static` ([class.union]
+p6): without it it is refused (`#!case ClassAnonymousUnionNotStaticRefused`).  Directly in an
+unnamed namespace it needn't be, as C++14 has it, though g++ refuses it there; in a named
+namespace inside an unnamed one it must be (`#!case TestCPPAnonymousUnionUnnamedNamespace`).  In
+a block it may be `static` or not; in a class it is a member and has no storage class.
 
 C++14 asks for an anonymous union's members to have names that nothing else in the scope has
 ([class.union] p5).  The compiler doesn't check it: `struct T { int x; union { int x; }; };` is
@@ -653,8 +654,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It refuses what C++14 takes:
   - a bit-field wider than its type, and an unnamed bit-field after another in one declaration
     ([bit-fields](#bit-fields));
-  - an anonymous union in an unnamed namespace without `static`
-    ([anonymous unions](#anonymous-unions));
   - `sizeof` of an enclosing class's member in a nested class's member function
     ([nested classes](#nested-classes));
   - a nested class of a local class defined after it in the block ([local classes](#local-classes)).

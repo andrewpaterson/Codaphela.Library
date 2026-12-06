@@ -1392,8 +1392,9 @@ void CCPPParser::CheckSpecialMember(CCPPSyntaxClassSpecifier* pcClass, CCPPSynta
 //////////////////////////////////////////////////////////////////////////
 //
 // union { ... }; is an anonymous union: it has only public data members
-// that aren't static, and at namespace scope it is static (in an unnamed
-// namespace too, as g++ has it).  [class.union] 5
+// that aren't static, and in a named namespace or the global one it is
+// static; directly in an unnamed namespace it needn't be (g++ refuses it
+// there).  [class.union] 5, 6
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPParser::CheckAnonymousUnion(CCPPSyntaxDeclSpecifiers* pcSpecifiers, ECPPDeclarationContext eContext)
@@ -1415,7 +1416,7 @@ void CCPPParser::CheckAnonymousUnion(CCPPSyntaxDeclSpecifiers* pcSpecifiers, ECP
 	{
 		return;
 	}
-	if ((eContext == CPPDC_Namespace) && !(pcSpecifiers->muiFlags & CPPDS_STATIC))
+	if ((eContext == CPPDC_Namespace) && !(pcSpecifiers->muiFlags & CPPDS_STATIC) && !(mpcScope && mpcScope->IsUnnamedNamespace()))
 	{
 		ErrorAt(pcSpecifiers->miFirstToken, (char*)"An anonymous union at namespace scope is static");
 	}

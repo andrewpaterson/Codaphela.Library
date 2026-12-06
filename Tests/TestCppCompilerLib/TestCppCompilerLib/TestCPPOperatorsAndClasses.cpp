@@ -702,6 +702,31 @@ void TestCPPAnonymousStruct(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An anonymous union directly in an unnamed namespace needn't be static:
+// C++14 asks it of one in a named namespace or the global one only
+// ([class.union] p6).  g++ refuses it, so this isn't a clause case.  One in
+// a named namespace inside an unnamed one is still refused without it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPAnonymousUnionUnnamedNamespace(void)
+{
+	const char*	szSource =
+		"namespace { union { int gi; char gc; }; }\n"
+		"namespace { namespace N { static union { int a; char b; }; } }\n"
+		"int main() { gi = 3; N::a = 4; return gi + N::a * 10 + (sizeof(gc) == 1) * 100; }\n";
+	const char*	szNamed =
+		"namespace { namespace N { union { int a; char b; }; } }\n"
+		"int main() { N::a = 4; return N::a; }\n";
+
+	AssertInt(143, TestCPP65Main(szSource));
+	AssertInt(143, TestCPP816Run(szSource, false));
+	AssertOperatorsAndClassesRefused("An anonymous union at namespace scope is static", szNamed, CPPT_65C64);
+	AssertOperatorsAndClassesRefused("An anonymous union at namespace scope is static", szNamed, CPPT_W65C816);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPPOperatorsAndClasses(void)
@@ -722,6 +747,7 @@ void TestCPPOperatorsAndClasses(void)
 	TestCPPStaticMemberNotDefined();
 	TestCPPMemberOrderAcrossAccess();
 	TestCPPAnonymousStruct();
+	TestCPPAnonymousUnionUnnamedNamespace();
 
 	TestStatistics();
 }

@@ -981,7 +981,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
     - 60: the IDE records a profile as a program runs in the emulator, and the build uses it (HCP65-IDE's work list).
     - 87: an operator function C++14 finds ambiguous with a built-in operator is still called, with a warning, as g++.
     - 93: without exceptions, new T tests what operator new gives and makes no object for null.
-    - 100: an anonymous union in an unnamed namespace needs no static, as C++14 says.
+    - 100: an anonymous union in an unnamed namespace needs no static, as C++14 says.  Built 2026-12-06.
     - 109: inline variables, as C++17: written COMDAT, one kept.
     - 117: catch (B*&) catches only a thrown B*, as C++14 says.
     - 118: a build without exceptions links exception.cpp: std::terminate, set_terminate and std::exception are there.
