@@ -74,6 +74,7 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	masViewRedo.Init();
 	mbBoundsStale = false;
 	mbWalking = false;
+	mszWalking.Init();
 	PlaceCamera();
 
 	mbPlaying = true;
@@ -124,6 +125,7 @@ void CSceneCanvasDraw::Class(void)
 	U_Unknown(CArrayTurntable, masViewRedo);
 	U_Bool(mbBoundsStale);
 	U_Bool(mbWalking);
+	U_String(mszWalking);
 	U_Bool(mbPlaying);
 	U_Int64(miLastFrame);
 	U_Float64(mfDrawMilliseconds);
@@ -163,6 +165,7 @@ void CSceneCanvasDraw::Free(void)
 	mcVulkanFactory.Kill();
 	masViewRedo.Kill();
 	masViewUndo.Kill();
+	mszWalking.Kill();
 	mszName.Kill();
 	CCanvasDraw::Free();
 }
@@ -770,9 +773,10 @@ void CSceneCanvasDraw::Walk(float32 fForward, float32 fRight, float32 fUp)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::SetWalking(bool bWalking)
+void CSceneCanvasDraw::SetWalking(bool bWalking, const char* szHow)
 {
 	mbWalking = bWalking;
+	mszWalking.Set(bWalking && (szHow != NULL) ? szHow : "");
 	SetStatus();
 }
 
@@ -886,7 +890,13 @@ void CSceneCanvasDraw::SetStatus(void)
 	}
 	if (mbWalking)
 	{
-		szStatus.Append(", walking (W, A, S, D or the arrows; Space rises, the right button falls; Q, E roll; drag to look; Esc ends)");
+		szStatus.Append(", walking");
+		if (!mszWalking.Empty())
+		{
+			szStatus.Append(" (");
+			szStatus.Append(mszWalking);
+			szStatus.Append(')');
+		}
 	}
 	if (mpScene->mapCameras.NumElements() > 0)
 	{

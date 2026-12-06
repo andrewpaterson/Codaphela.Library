@@ -77,6 +77,8 @@ enum ESceneViewAxis
 //undoes); the walking keys are held commands, told when they go down and up.  The commands run this view: one SVB_Max
 //view to a set.  The mouse isn't in the keymap: the right button falls while walking as an input action.  With
 //SVB_LeftTurns R and Home are input actions, and there are no commands.
+//AppendHelp is a line of help saying the commands' keys as they are now, and the status says the walking keys while
+//it walks; after a keymap changes them, KeysChanged says the new ones in the status (the line's holder makes it again).
 class CSceneView : public CCanvas
 {
 CONSTRUCTABLE(CSceneView);
@@ -130,6 +132,9 @@ public:
 	bool							CanStartWalkCommand(void);
 
 	bool							IsWalking(void) const;
+	void							AppendHelp(CChars* pszDest);
+	void							AppendWalkingHelp(CChars* pszDest);
+	void							KeysChanged(void);
 	float32							GetWalkStep(void);
 	void							SetLookSpeed(float32 fSpeed);
 	float32							GetLookSpeed(void) const;

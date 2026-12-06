@@ -715,7 +715,7 @@ public:
 		CProgramInput*	pcProgram;
 		Ptr<CInput>		pInput;
 		size			i;
-		const char*		aszKeys[] = { "Left Shift", "Left Control", "Left Alt", "W", "Z", "Y", "[", "]", "Space", "Cursor Up", "Escape" };
+		const char*		aszKeys[] = { "Left Shift", "Left Control", "Left Alt", "W", "I", "Z", "Y", "[", "]", "Space", "Cursor Up", "Escape" };
 
 		mpcComponentInput = NULL;
 		pInput = OMalloc<CInput>((CNativeInput*)NULL);
@@ -752,7 +752,8 @@ public:
 // starts walking and then walks forward, W walks while it's held, Z is
 // Zoom Extents and, walking, slower; Alt+[ puts the step back; Shift+Z
 // undoes while walking too; Esc ends it.  With Control the keys are
-// someone else's.
+// someone else's.  The help says the keys, and a key changed walks in
+// place of the old one, which does nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneViewKeys(void)
@@ -779,6 +780,8 @@ void TestSceneViewKeys(void)
 		STurntable				sStart;
 		STurntable				sNow;
 		float32					fStep;
+		CChars					szHelp;
+		CArrayChars				aszKeys;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
 		pWindow = OMalloc<CWindow>("Scene View Keys", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
@@ -860,6 +863,39 @@ void TestSceneViewKeys(void)
 		sNow = pDraw->GetView();
 		pView->WalkStep();
 		AssertFloat(sNow.sTarget.z, pDraw->GetView().sTarget.z, 4);
+
+		//The help and the walking status say the commands' keys.
+		szHelp.Init();
+		pView->AppendHelp(&szHelp);
+		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, Up walks, R switches the renderer.", szHelp.Text());
+		szHelp.Clear();
+		pView->AppendWalkingHelp(&szHelp);
+		AssertString("W or Up, S or Down, A or Left, D or Right walk; Escape ends; Space or Shift+Up rises, C or Shift+Down falls; the right button falls; Q rolls left, E rolls right; drag to look; Z walks slower, ] lengthens the step, [ shortens the step, Alt+[ resets the step, Shift+Space looks level", szHelp.Text());
+
+		//Walk Forward changed to I, as a keymap does: I walks, W does nothing, and the help says I.  A command with no keys isn't said.
+		aszKeys.Init();
+		aszKeys.Add("I");
+		pCommands->Find("Walk.Forward")->SetKeys(&aszKeys);
+		aszKeys.Kill();
+		pCommands->Find("View.SwitchRenderer")->ClearKeys();
+		AssertTrue(pCommands->BindKeys(&cInput));
+		pView->KeysChanged();
+		sNow = pDraw->GetView();
+		cKeyboard.Press("W");
+		pView->WalkStep();
+		cKeyboard.Release("W");
+		AssertFloat(sNow.sTarget.z, pDraw->GetView().sTarget.z, 4);
+		cKeyboard.Press("I");
+		pView->WalkStep();
+		cKeyboard.Release("I");
+		AssertTrue(pDraw->GetView().sTarget.z < sNow.sTarget.z - fStep / 2);
+		szHelp.Clear();
+		pView->AppendWalkingHelp(&szHelp);
+		AssertTrue(szHelp.StartsWith("I, S or Down, A or Left"));
+		szHelp.Clear();
+		pView->AppendHelp(&szHelp);
+		AssertTrue(szHelp.EndsWith("Home resets, Up walks."));
+		szHelp.Kill();
 
 		//Esc ends it; W is nothing again.
 		cKeyboard.Tap("Escape");

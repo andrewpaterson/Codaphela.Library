@@ -123,6 +123,63 @@ static SSceneViewCommand* SceneViewCommand(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A phrase of help for each named command that has keys, in its order:
+// its keys ("W or Up") and then, if szSaid isn't NULL, what they do
+// ("walks"), szBetween before each but the first.  Those with no keys are
+// left out.  False, and nothing appended, if none has any.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool SceneViewPhrases(CChars* pszDest, CCommandSet* pcCommands, const char** aszNames, const char** aszSaid, const char* szBetween)
+{
+	size			i;
+	Ptr<CCommand>	pCommand;
+	bool			bAny;
+	CChars			szKeys;
+
+	bAny = false;
+	for (i = 0; aszNames[i] != NULL; i++)
+	{
+		pCommand = pcCommands->Find(aszNames[i]);
+		if (pCommand.IsNull())
+		{
+			continue;
+		}
+		szKeys.Init();
+		if (pCommand->AppendAllKeysText(&szKeys, " or "))
+		{
+			if (bAny)
+			{
+				pszDest->Append(szBetween);
+			}
+			pszDest->Append(szKeys);
+			if ((aszSaid != NULL) && (aszSaid[i] != NULL))
+			{
+				pszDest->Append(' ');
+				pszDest->Append(aszSaid[i]);
+			}
+			bAny = true;
+		}
+		szKeys.Kill();
+	}
+	return bAny;
+}
+
+
+static const char*	gaszSceneViewHelpNames[] = { "View.ZoomExtents", "View.Undo", "View.Redo", "View.Home", "Walk.Start", "View.SwitchRenderer", NULL };
+static const char*	gaszSceneViewHelpSaid[] = { "fits", "undoes", "redoes", "resets", "walks", "switches the renderer", NULL };
+static const char*	gaszSceneViewWalkNames[] = { "Walk.Forward", "Walk.Back", "Walk.Left", "Walk.Right", NULL };
+static const char*	gaszSceneViewRiseNames[] = { "Walk.Rise", "Walk.Fall", NULL };
+static const char*	gaszSceneViewRiseSaid[] = { "rises", "falls", NULL };
+static const char*	gaszSceneViewRollNames[] = { "Walk.RollLeft", "Walk.RollRight", NULL };
+static const char*	gaszSceneViewRollSaid[] = { "rolls left", "rolls right", NULL };
+static const char*	gaszSceneViewEndNames[] = { "Walk.End", NULL };
+static const char*	gaszSceneViewEndSaid[] = { "ends", NULL };
+static const char*	gaszSceneViewStepNames[] = { "Walk.Slower", "Walk.LongerStep", "Walk.ShorterStep", "Walk.ResetStep", "Walk.Level", NULL };
+static const char*	gaszSceneViewStepSaid[] = { "walks slower", "lengthens the step", "shortens the step", "resets the step", "looks level", NULL };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // pcStatus is the label the draw says what it's drawing on, which whoever
 // holds the view holds: NULL for none.
 //
@@ -803,7 +860,7 @@ void CSceneView::StartWalk(void)
 	muiWalkKeys = 0;
 	mbSlower = false;
 	mbClick = false;
-	mpDraw->SetWalking(true);
+	KeysChanged();
 }
 
 
@@ -815,7 +872,7 @@ void CSceneView::EndWalk(void)
 {
 	mbWalking = false;
 	muiWalkKeys = 0;
-	mpDraw->SetWalking(false);
+	mpDraw->SetWalking(false, NULL);
 }
 
 
@@ -826,6 +883,109 @@ void CSceneView::EndWalk(void)
 bool CSceneView::IsWalking(void) const
 {
 	return mbWalking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view's line of help (SVB_Max), saying the keys its commands have
+// now: "Middle drag pans, ...; wheel zooms.  Z fits, Shift+Z undoes,
+// ...".  A command with no keys is left out.  Without commands (not
+// added, or SVB_LeftTurns) only the mouse is said.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::AppendHelp(CChars* pszDest)
+{
+	Ptr<CCommandSet>	pCommands;
+
+	if (meButtons != SVB_Max)
+	{
+		pszDest->Append("Left drag turns, middle or right drag pans; wheel zooms.");
+		return;
+	}
+	pszDest->Append("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.");
+	if (mwCommands.IsNull())
+	{
+		return;
+	}
+	pCommands = mwCommands.Get();
+	pszDest->Append("  ");
+	if (SceneViewPhrases(pszDest, &pCommands, gaszSceneViewHelpNames, gaszSceneViewHelpSaid, ", "))
+	{
+		pszDest->Append('.');
+	}
+	else
+	{
+		pszDest->RemoveFromEnd(2);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the status says of walking, saying the keys its commands have now:
+// "W or Up, S or Down, A or Left, D or Right walk; Escape ends; Space or
+// Shift+Up rises, ...; drag to look; ...", the most wanted first, as the
+// end of the line may not show.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::AppendWalkingHelp(CChars* pszDest)
+{
+	Ptr<CCommandSet>	pCommands;
+	CChars				szSteps;
+
+	if (mwCommands.IsNull())
+	{
+		pszDest->Append("drag to look");
+		return;
+	}
+	pCommands = mwCommands.Get();
+	if (SceneViewPhrases(pszDest, &pCommands, gaszSceneViewWalkNames, NULL, ", "))
+	{
+		pszDest->Append(" walk; ");
+	}
+	if (SceneViewPhrases(pszDest, &pCommands, gaszSceneViewEndNames, gaszSceneViewEndSaid, ", "))
+	{
+		pszDest->Append("; ");
+	}
+	if (SceneViewPhrases(pszDest, &pCommands, gaszSceneViewRiseNames, gaszSceneViewRiseSaid, ", "))
+	{
+		pszDest->Append("; ");
+	}
+	pszDest->Append("the right button falls; ");
+	if (SceneViewPhrases(pszDest, &pCommands, gaszSceneViewRollNames, gaszSceneViewRollSaid, ", "))
+	{
+		pszDest->Append("; ");
+	}
+	pszDest->Append("drag to look");
+	szSteps.Init();
+	if (SceneViewPhrases(&szSteps, &pCommands, gaszSceneViewStepNames, gaszSceneViewStepSaid, ", "))
+	{
+		pszDest->Append("; ");
+		pszDest->Append(szSteps);
+	}
+	szSteps.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The commands' keys were changed (a keymap's): while walking, the status
+// says the new ones.  Whoever shows AppendHelp's line makes it again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::KeysChanged(void)
+{
+	CChars	szHelp;
+
+	if (!mbWalking)
+	{
+		return;
+	}
+	szHelp.Init();
+	AppendWalkingHelp(&szHelp);
+	mpDraw->SetWalking(true, szHelp.Text());
+	szHelp.Kill();
 }
 
 
