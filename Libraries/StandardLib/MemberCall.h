@@ -186,11 +186,22 @@ void SMemberCall::Init(O* pcObject, void(M::*fFunction)(A*, V))
 // thunk is given the object as M, the function's class, so it can cast
 // the void* straight back to it.
 //
+// MSVC x64 pads a pointer to a member function of a class with more than
+// one base (CObject's, through CUnknown) from 12 bytes to 16, and leaves
+// the padding as whatever was on the stack, so Equals would find two of
+// one function different.  Each byte whose clearing leaves the function
+// the same is cleared.  (The 65 targets don't define _MSC_VER.)
+//
 //////////////////////////////////////////////////////////////////////////
 template<class M, class O, class F>
 void SMemberCall::Init(O* pcObject, F fFunction, MemberCallThunk fCaller)
 {
-	M*	pcCalled;
+	M*		pcCalled;
+#if defined(_MSC_VER) && defined(_WIN64)
+	F		fCleared;
+	size	i;
+	uint8	uiByte;
+#endif
 
 	static_assert(sizeof(F) <= MEMBER_CALL_FUNCTION_SIZE, "MEMBER_CALL_FUNCTION_SIZE is too small for this member function pointer.");
 
@@ -200,6 +211,19 @@ void SMemberCall::Init(O* pcObject, F fFunction, MemberCallThunk fCaller)
 	pvCalled = (void*)pcCalled;
 	fThunk = fCaller;
 	memcpy(aucFunction, &fFunction, sizeof(F));
+
+#if defined(_MSC_VER) && defined(_WIN64)
+	for (i = 0; i < sizeof(F); i++)
+	{
+		uiByte = aucFunction[i];
+		aucFunction[i] = 0;
+		memcpy(&fCleared, aucFunction, sizeof(F));
+		if (!(fCleared == fFunction))
+		{
+			aucFunction[i] = uiByte;
+		}
+	}
+#endif
 }
 
 
