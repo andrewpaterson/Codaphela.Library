@@ -13,6 +13,8 @@ What is here is the compiler's: it is the same on both processors unless a secti
 
 ## Builtin functions
 
+<!-- tests TestCPPExtensionsRefusedBuiltins -->
+
 A call of a name that starts `__builtin_` is a call of the builtin, whether or not anything
 declares the name; a declaration of it (a header's, for g++) changes nothing.  The compiler knows
 these:
@@ -41,6 +43,7 @@ it; another count is refused.  Any other `__builtin_` name (`__builtin_bswap16`,
 `__builtin_va_start` ...) is refused as a builtin the compiler doesn't have, and so is
 `__builtin_alloca`: a frame's size is fixed when the function is compiled, and the W65C816's stack
 is small, so memory that lives as long as a call is [`malloc`]'s.
+`#!case TestCPPExtensionsRefusedBuiltins` has each refusal on both processors.
 
 ### Counting bits
 
@@ -81,14 +84,19 @@ runtime routine the compiler doesn't run.
 
 ### `__builtin_expect`, `__builtin_unreachable` and `__builtin_trap`
 
+<!-- tests TestCPPExtensionsTrapAndPause -->
+
 `__builtin_expect(e, c)` is `e`, promoted (an `int` from a `bool`).  `c`, which g++ takes as the
-value `e` most likely has, is not evaluated and changes nothing: the compiler doesn't lay code out
-by it.  It is a constant expression when `e` is one.
+value `e` most likely has, is never evaluated and changes nothing: the compiler doesn't lay code
+out by it.  This is on purpose, so a `c` with side effects has none here.  It is a constant
+expression when `e` is one.
 
 `__builtin_unreachable()` and `__builtin_trap()` are the same: where either is reached the
-processor stops (`stp`, on both processors).
+processor stops (`stp`, on both processors).  g++ takes `__builtin_unreachable()` as a promise and
+writes nothing for it.
 
 `__builtin_ia32_pause()`, which code for x86 spins with, is no code at all.
+`#!case TestCPPExtensionsTrapAndPause` shows the three on both processors.
 
 ### `__builtin_memcpy` and `#!text memcpy` copied in place
 
@@ -128,12 +136,15 @@ BaseLib's functions.
 
 ### Floating point constants
 
+<!-- tests TestCPPExtensionsFloatConstants -->
+
 `__builtin_huge_val()` and `__builtin_inf()` are `double` infinity, `__builtin_nan("")` a quiet NaN
 and `__builtin_nans("")` a signalling one; their `f` forms are `float`.  Each is a constant.  The
 NaNs are positive: the quiet one is `0x7FF8000000000000` (`0x7FC00000` as a `float`), and the
-signalling one has the quiet bit clear and the bit below it set, `0x7FF4000000000000`
-(`0x7FA00000` as a `float`), as g++'s has.  The string, a payload in g++, is ignored.  Libc65's
-`<math.h>` makes `HUGE_VAL`, `HUGE_VALF`, `INFINITY` and `NAN` of them.
+signalling one has the quiet bit clear and the bit below it set, `0x7FF4000000000000` (`0x7FA00000`
+as a `float`), as g++'s has.  The string, a payload in g++, is ignored: `__builtin_nan("5")` is the
+same quiet NaN.  `#!case TestCPPExtensionsFloatConstants` checks each one's bits on both processors.
+Libc65's `<math.h>` makes `HUGE_VAL`, `HUGE_VALF`, `INFINITY` and `NAN` of them.
 
 ## Type traits
 
@@ -193,7 +204,7 @@ enumeration is refused where it is used.
 
 ## `offsetof`
 
-<!-- tests OffsetofBuiltin* -->
+<!-- tests OffsetofBuiltin* TestCPPExtensionsOffsetof -->
 
 `__builtin_offsetof(T, m)` is the bytes from the start of a `T` to its member `m`, a [`size_t`]
 constant, as g++'s ([support.types] p4).  `T` is a defined class, struct or union, and `m` a data
@@ -205,16 +216,20 @@ too.  Refused:
 - a name that is no member of the class (`#!case OffsetofBuiltinNoMember`), a member function, or
   a static data member, which has no place in each object (`#!case OffsetofBuiltinStatic`);
 - a bit-field, and a member of a virtual base, whose place differs from object to object;
-- an index that isn't a constant.
+- an index that isn't a constant (`#!case TestCPPExtensionsOffsetof` has these three).
 
 An offset depends on the processor: for `struct S { char c; long l; short a[3]; }`,
-`offsetof(S, l)` is 2 on the W65C816 and 4 on the 65C64 ([Data Layout](data.md)).
+`offsetof(S, l)` is 2 on the W65C816 and 4 on the 65C64, and `offsetof(S, a[2])` 10 and 12
+([Data Layout](data.md)).
 
 Libc65's `<stddef.h>` defines `offsetof(type, member)` in C's old way, as the address of the member
 of an object at address 0.  The compiler works that out as the same constant, so it too can be
-used in a constant expression.
+used in a constant expression: `#!case TestCPPExtensionsOffsetof` uses it in `static_assert` and as
+an array's bound.
 
 ## Attributes
+
+<!-- tests TestCPPExtensionsAttributes -->
 
 An attribute can be written as C++11's `[[name]]` (or `[[gnu::name]]`), as g++'s
 `__attribute__((name))` or as the Microsoft compiler's `__declspec(name)`, and `__name__` is the
@@ -230,18 +245,20 @@ change what the compiler makes:
 | `weak` | On a function: its label is weak (`.weak`), so a definition of it in another unit takes its place when the program is linked.  Libc65's replaceable `operator new` and `operator delete` are defined this way, so a program's own replace them ([replacement.functions]). |
 
 Every other attribute is taken and does nothing ([dcl.attr.grammar] p5): `noreturn`,
-`carries_dependency`, `fallthrough`, `nodiscard` and `maybe_unused` among the standard ones
-(`#!case DclAttributeNoreturn`, `#!case DclAttributeUnknownIgnored`), and g++'s `packed`,
-`aligned`, `always_inline`, `section`, and the Microsoft compiler's `align`, `dllexport` and the
-rest.  So a class's layout is changed only by `alignas` and [`#pragma pack`](#pragma-pack), never by
-an attribute.  g++'s asm labels, `int f(void) __asm__("_f");`, are taken and ignored too: the
-function keeps its own label.
+`carries_dependency`, `fallthrough`, `nodiscard` and `maybe_unused` among the standard ones (`#!case
+DclAttributeNoreturn`, `#!case DclAttributeUnknownIgnored`), and g++'s `packed`, `aligned`,
+`always_inline`, `section`, and the Microsoft compiler's `align`, `dllexport` and the rest.  So a
+class's layout is changed only by `alignas` and [`#pragma pack`](#pragma-pack), never by an
+attribute.  `#!case TestCPPExtensionsAttributes` runs a global marked `used` in each spelling, a
+weak function replaced by another unit's and kept without it, and classes with `packed` and
+`aligned` that are the size and alignment they are without.  g++'s asm labels,
+`int f(void) __asm__("_f");`, are taken and ignored too: the function keeps its own label.
 
 `__extension__`, which g++'s headers put before declarations and expressions, is ignored.
 
 ## `__restrict`
 
-<!-- tests TestCPP816Restrict TestCPP816RestrictParameter -->
+<!-- tests TestCPP816Restrict TestCPP816RestrictParameter TestCPPExtensionsRestrictIgnored -->
 
 `__restrict` (or `__restrict__`) after the `*` of a pointer, `T* __restrict p`, is C's `restrict`:
 while the pointer is in use, what is reached through it is reached no other way, by another
@@ -259,11 +276,14 @@ It is taken on:
   (`#!case TestCPP816RestrictParameter`).  A function inlined into its caller loses it.
 
 Anywhere else, on a local pointer, a member, a reference or the pointer a pointer points at, it is
-taken and ignored.  It isn't part of the type: `int* __restrict` is `int*`, for overloading,
-templates and `decltype`.  C's own spelling, `restrict`, is not a keyword, even in
-[C sources](#c-sources).
+taken and ignored: `#!case TestCPPExtensionsRestrictIgnored` breaks the promise through a local and
+through a member, and gets `0x100` as without it.  It isn't part of the type: `int* __restrict` is
+`int*`, for overloading, templates and `decltype`.  C's own spelling, `restrict`, is not a keyword,
+even in [C sources](#c-sources).
 
 ## Other compilers' keywords
+
+<!-- tests TestCPPExtensionsKeywords -->
 
 The tokeniser knows these keywords of g++ and the Microsoft compiler:
 
@@ -275,11 +295,14 @@ The tokeniser knows these keywords of g++ and the Microsoft compiler:
 | `__nullptr`, `__wchar_t` | `nullptr`, `wchar_t`. |
 | `__int8`, `__int16`, `__int64` | `char`, `short`, `long long`, with `signed` and `unsigned` as those take them. |
 | `__int32` | The type of 4 bytes: `int` on the 65C64, `long` on the W65C816. |
-| `__typeof__(x)`, `__typeof(x)` | `decltype(x)`.  Of an expression in brackets it is a reference, as `decltype` is: g++'s `typeof` isn't. |
+| `__typeof__(x)`, `__typeof(x)` | `decltype(x)`, on purpose.  Of an expression in brackets it is a reference, as `decltype` is: `__typeof__((i))` of an `int i` is `int&`, where g++'s is `int`. |
 | `__asm`, `__asm__`, `_asm` | `asm` ([below](#asm)). |
 | `__attribute__`, `__declspec`, `__extension__` | See [Attributes](#attributes). |
 | `__pragma(...)` | The Microsoft compiler's `#pragma` in a macro: [below](#pragma-pack). |
 | `__cdecl`, `__stdcall`, `__fastcall`, `__thiscall`, `__vectorcall` (and `_cdecl` ...), `__w64`, `__ptr32`, `__ptr64`, `__unaligned` | Taken and ignored: a call is always the processor's one convention ([Calling Conventions](calling.md)). |
+
+`#!case TestCPPExtensionsKeywords` checks the integer types on both processors, and calls functions
+declared `__cdecl`, `__stdcall` and `__fastcall`, one through a `__cdecl` pointer.
 
 `__alignof` and `__alignof__` are known but refused where they are used: write `alignof`.
 `__uuidof` is refused.  `__int128` and `__float128` are names of types, so system headers parse,
@@ -299,6 +322,8 @@ p8 has `__func__`; the others are g++'s and the Microsoft compiler's):
 `#!case TestCPP65GeneratorConversions` checks each of them.  A constructor's and a destructor's
 name is the class's (`"S"`, without the `~`), an operator function's and a lambda's is
 `"operator"`, and a function template's instance's is the template's name, without its arguments.
+This is on purpose, and differs from g++, whose `__func__` is `"~S"` in the destructor and
+`"operator+"` in `operator+`.
 Outside any function each is `""`.
 
 `__FUNCTION__`, `__FUNCSIG__` and `__FUNCDNAME__` are string literals, as the Microsoft compiler
@@ -311,6 +336,8 @@ refuses.
 
 ## `asm`
 
+<!-- tests TestCPPExtensionsAsm -->
+
 `asm("text");` (or `__asm__`, with `volatile` after it or not) in a function's body is assembly
 ([dcl.asm] p1 leaves its meaning to the implementation).  The text, its adjacent narrow strings
 joined, becomes a routine of its own, written after the unit's functions, which the statement
@@ -320,7 +347,9 @@ with A and X 16 bits wide (`.width (A, X), 16`) and ends with `rtl`; on the 65C6
 call may ([Calling Conventions](calling.md)) and keeps what a call keeps.  The assembly is apart
 from the function's code, so it can't name the function's locals, and what it leaves in the
 registers is lost.
-`#!case DclAsmStatements` has statements of joined strings and `asm volatile`.
+`#!case DclAsmStatements` has statements of joined strings and `asm volatile`;
+`#!case TestCPPExtensionsAsm` checks the routine's code and its call on both processors (a line
+after a `;` keeps the space that followed it).
 
 ```{.cpp .no-check}
 void Wait(void)
@@ -330,7 +359,7 @@ void Wait(void)
 ```
 
 Refused: an `asm` declaration outside a function, and g++'s extended `asm` with operands after a
-`:`.
+`:` (`#!case TestCPPExtensionsAsm`).
 
 ## Pragmas
 
@@ -340,6 +369,8 @@ is the preprocessor's, and `#pragma pack`.  Any other is ignored, unknown ones t
 p1 allows, and so is any pragma written with `_Pragma`, `pack` too.
 
 ### `#pragma pack`
+
+<!-- tests TestCPPExtensionsPragmaPack -->
 
 `#pragma pack(n)` limits the alignment of each member of the classes defined after it to `n`
 bytes, as the Microsoft compiler does; a member already aligned to less is left as it is.  Its
@@ -362,10 +393,12 @@ aligned to its size, so `#pragma pack(1)`, `(2)` and `(4)` change classes with w
 `struct { char c; long l; }` is 5 bytes with `pack(1)`, 6 with `pack(2)` and 8 without.  On the
 W65C816 no member is aligned to more than 2 bytes, so only `#pragma pack(1)` changes anything:
 the same class is 5 bytes with it and 6 without, and `pack(4)` or `pack(8)` do nothing.
+`#!case TestCPPExtensionsPragmaPack` takes each form, and `_Pragma("pack(1)")`, through such a
+class on both processors.
 
 ## C sources
 
-<!-- tests TestCPP816CConversions -->
+<!-- tests TestCPP816CConversions TestCPPExtensionsCSources -->
 
 A source written in C is compiled by the same compiler, as C++14, with C's conversions added.
 Which sources are C is a project's compile option, `CConversions`
@@ -381,12 +414,16 @@ compiled this way, and a `.c` file in a project without it is C++ ([`CCPPUnit::I
 | A pointer is compared with `0` by `<`, `<=`, `>` and `>=`: `p > 0`. | [expr.rel] p2 |
 | A value in braces is converted though it narrows: `char ac[] = { 300 };`. | [dcl.init.list] p3 |
 | A `char` array initialised by a string one longer than the array drops the string's zero: `char a[3] = "abc";`. | [dcl.init.string] p2 |
-| A global declared twice without `extern`, `int x; int x;`, is one variable: C's tentative definitions (C11 6.9.2).  In C++ that is two definitions. | [basic.def.odr] p1 |
 
 `#!case TestCPP816CConversions` checks the first four are refused without the option and taken with
-it.  Everything else is C++14's: a function must be declared before it is called, C++'s keywords
-are keywords, and C's own additions (`restrict`, designated initialisers, variable length arrays)
-are not there.
+it, and `#!case TestCPPExtensionsCSources` the last two, on both processors.  Everything else is
+C++14's: a function must be declared before it is called, C++'s keywords are keywords, and C's own
+additions (`restrict`, designated initialisers, variable length arrays) are not there.
+
+C's tentative definitions (C11 6.9.2), a global declared twice without `extern` (`int x; int x;`),
+are meant to be one variable.  The compiler takes them, but writes the variable twice, so the unit
+then fails to assemble (its label is defined twice).  Without the option the second is refused as a
+second definition, as [basic.def.odr] p1 has it.
 
 ## Casts of more than one word
 
@@ -402,7 +439,9 @@ compile option `MultiWordCasts` ([Building Programs](../building.md)).
 ## Asking the preprocessor
 
 `__has_builtin(x)`, `__has_attribute(x)`, `__has_feature(x)` and `__has_extension(x)` are 0 for
-every `x`: a header that asks them takes the compiler to have none, and uses its portable code.
+every `x`, even for the builtins and attributes the compiler has.  This is on purpose: a header
+that asks them takes the compiler to have none, and uses its portable code.  g++'s are 1 for what
+it has.
 `__has_cpp_attribute(x)` is the year and month of a standard attribute
 ([Lexical Conventions](lexical.md)).
 

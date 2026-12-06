@@ -83,7 +83,7 @@ signed and more unsigned, and `0x1FF` equals `0xFF` ([`IRCompareIntegers`],
 
 ### Flags
 
-<!-- tests TestIRRoundTripFlags TestIRVerifierFlagErrors -->
+<!-- tests TestIRRoundTripFlags TestIRVerifierFlagErrors TestCPPIRNoSignedWrap -->
 
 Flags follow the opcode in the text form:
 
@@ -98,7 +98,9 @@ Flags follow the opcode in the text form:
 
 A flag on an opcode that the table doesn't allow it on (`add hot`, `load inbank`, `ptradd volatile`)
 is an error of the verifier's `#!case TestIRVerifierFlagErrors`, and every allowed one prints and
-parses back as it was `#!case TestIRRoundTripFlags`.
+parses back as it was `#!case TestIRRoundTripFlags`.  `nsw` is allowed by the opcode rather than
+the table's flags: `#!case TestCPPIRNoSignedWrap` prints and parses `add nsw i32 %a, %b` and the
+other four, and has `udiv nsw` refused.
 
 ### Jumps
 

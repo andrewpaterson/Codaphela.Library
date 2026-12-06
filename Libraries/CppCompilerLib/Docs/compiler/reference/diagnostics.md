@@ -197,6 +197,11 @@ ill-formed:
 - `unsigned int(3)`, and C's conversions of `void*` and of numbers to enums, in a build whose
   options ask for them (`MultiWordCasts` and `CConversions`, see [Extensions](extensions.md)).
   Without the options they are refused, as C++14 has it.
+- An enumerator whose value isn't a constant, in an enumeration none of whose enumerators is used:
+  `int g; enum { E = g };`, `enum { E = 1 / 0 };` and `enum { E = 1 << 40 };` are accepted when
+  nothing names `E`, on both processors.  An enumerator is worked out when it is first used, and
+  one that never is isn't checked; C++14 requires each enumerator's value to be a constant
+  ([dcl.enum] p5).  [Constant Expressions](constants.md#where-a-constant-is-needed) has the detail.
 
 ## Ill-formed or not supported
 
@@ -237,10 +242,13 @@ supported yet is listed in [Supported C++](../language.md#what-isnt-supported-ye
 
 ## Warnings
 
+<!-- tests TestCPPDiagnosticsPragmas -->
+
 Every warning, what it is given for, and what turns it on or off.  The ones with no option are
 always on.  No `#pragma` turns a warning on or off: `#pragma warning(...)` and `#pragma GCC
-diagnostic` are ignored, as other pragmas the compiler doesn't know are
-([Lexical Conventions and the Preprocessor](lexical.md)).
+diagnostic` are ignored, without a warning, as other pragmas the compiler doesn't know are
+([Lexical Conventions and the Preprocessor](lexical.md)).  `#!case TestCPPDiagnosticsPragmas` has
+both, and a pragma no compiler knows, before a deprecated function whose use is still warned of.
 
 | Warning | Its message starts | Default | Switch |
 |---|---|---|---|
@@ -270,7 +278,7 @@ widths, so the 65C64 gives them too where its types differ in width, but less of
 
 ### Constants that don't fit
 
-<!-- tests TestCPP816Warnings -->
+<!-- tests TestCPP816Warnings TestCPPDiagnosticsSystemHeaderNames -->
 
 A constant expression whose value doesn't fit its type is warned of: `12000 * 6`, `30000 + 30000`
 and `1 << 15` are `int`s too big for 16 bits on the W65C816, and `40000u * 2` an `unsigned int`.
@@ -286,12 +294,15 @@ as signed or as unsigned is a bit pattern and isn't: `-1` to an `unsigned`, `0xF
 the enum's own type, which is as wide as its values need, so `TRI_ERROR = 0xffffffff` and its uses
 aren't warned of.
 
-A class whose only base is a template's instance, and which has nothing but constructors of its
-own, is that instance's name (`class CTank : public CTankTemplate<CGauge>`).  The instance written
-out after the class, outside a template and outside a system header, is warned of at each place it
-is written: `CTankTemplate<CGauge> has the name CTank: use the name, which is a type of its own`.
+A class whose only base is a template's instance, and which has nothing but constructors of its own,
+is that instance's name (`class CTank : public CTankTemplate<CGauge>`).  The instance written out
+after the class, outside a template and outside a system header, is warned of at each place it is
+written: `CTankTemplate<CGauge> has the name CTank: use the name, which is a type of its own`.
 Written before the class, in a template, or for a class that adds a member or has another base, it
-isn't.
+isn't.  A system header is one found in a system include directory:
+`#!case TestCPPDiagnosticsSystemHeaderNames` includes one header with the class and a function that
+writes the instance, from a system directory (one warning, the unit's own) and from a plain one
+(two).
 
 ### Widened arithmetic and shifts
 
@@ -336,7 +347,9 @@ The optimiser finds more once it follows the values: a 32 bit variable given a 1
 result and compared with `0xFFFFFFFFUL` can't be equal to it.  That is warned of at the function's
 definition, `In this function, once the values are followed: Comparison is always true: a 16 bit
 value, zero extended, is compared with 4294967295` `#!case TestCPP816SizeLsizeBugs`, unless the
-function has a warning of a comparison already.  A project built `Unoptimised` doesn't get it.
+function has a warning of a comparison already.  A project built `Unoptimised` doesn't get it, on
+purpose: the warning is the optimiser's, and such a build has no optimiser, so the same source
+warns in one build and not in the other.
 
 `Integer conversion narrows` is the warning for a value that isn't constant converted implicitly
 to a narrower integer type: a `long` stored in, passed as or returned as an `int` on the W65C816.

@@ -241,12 +241,13 @@ A store to a word a debugger reads (a variable's slot) is always kept.
 
 <!-- tests TestIR816BackendTidyExits -->
 
-After the passes, the function's exits are tidied.  An exit keeps the result in Y while S moves
-back (`tay` before the frame is dropped, `tya` after it).  With nothing returned in A the `tay` and
-`tya` go.  A constant result is loaded once S is back instead, and a result that is a direct page
-word is loaded straight into Y before (it can't be read once S is back: an interrupt may push over
-it).  A result worked out in A, loaded through a pointer or reached through a label is left as it
-is (`#!case TestIR816BackendTidyExits`).
+After the passes, the function's exits are tidied.  This isn't one of the eleven passes, and isn't
+in the table: it runs once, after the last of them, as it works on the exits the passes have left.
+An exit keeps the result in Y while S moves back (`tay` before the frame is dropped, `tya` after
+it).  With nothing returned in A the `tay` and `tya` go.  A constant result is loaded once S is back
+instead, and a result that is a direct page word is loaded straight into Y before (it can't be read
+once S is back: an interrupt may push over it).  A result worked out in A, loaded through a pointer
+or reached through a label is left as it is (`#!case TestIR816BackendTidyExits`).
 
 ## 65C64
 
@@ -353,10 +354,14 @@ last pass writes each as `[n]`.
 
 ### Tail calls
 
-[`CIR65Backend::RunTailCalls`]: a `jsr` that the function's epilogue and `ret` follow, of a call
-the IR found in tail position, becomes the epilogue and a `jmp` to the callee, which then returns
-to this function's caller (see [tail calls](design/ir.md#tail-calls)).  It runs last, so no pass
-before it has to know a `jmp`.
+<!-- tests TestCPPPeepholeTailCalls -->
+
+[`CIR65Backend::RunTailCalls`]: a `jsr` that the function's epilogue and `ret` follow, of a call the
+IR found in tail position, becomes the epilogue and a `jmp` to the callee, which then returns to
+this function's caller (see [tail calls](design/ir.md#tail-calls)).  It runs last, so no pass before
+it has to know a `jmp`.  A function that saved V ends `pul V` then `jmp _Callee__Fi.a`; one that
+saved nothing, the `jmp` alone.  With [`CCPPCompileOptions::mbTailCalls`] off the `jsr` stays, and
+the program gives the same result `#!case TestCPPPeepholeTailCalls`.
 
 ## More
 

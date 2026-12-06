@@ -8,8 +8,8 @@ for both processors.
 | Preprocess | [`CCPPPreprocessor`], [`CPPHeaderCache`] | Includes, macros and conditional compilation, to a token stream. |
 | Tokenise and parse | [`CCPPTokeniser`], [`CCPPParser`] | C++ tokens to a syntax tree ([`CCPPSyntaxTree`]), with names resolved to scopes and symbols. |
 | Declarations and types | [`CCPPUnit`], [`CCPP65TypeChecker`] | Classes laid out, templates instantiated, overloads chosen, each expression's type worked out. |
-| IR front end | [`CCPP65IRFrontEnd`] | Each function body written as [IR](ir.md), already in SSA form. |
-| Inline and optimise | [`CIRInliner`], [`CIROptimiser`], [`CIRInterprocedural`] | The IR made smaller and faster, the same for both processors. |
+| IR front end | [`CCPP65IRFrontEnd`] | Each function body written as [IR](ir.md), every local a frame slot. |
+| Inline and optimise | [`CIRInliner`], [`CIROptimiser`], [`CIRInterprocedural`] | Slots whose address doesn't escape promoted to SSA temporaries; the IR made smaller and faster, the same for both processors. |
 | Back end | [`CIRW65C816Backend`], [`CIR65Backend`] | IR to the processor's assembly text, with its own passes over the code. |
 | Assemble | [`CAsmW65C816Assembler`], [`CAsm65C64Assembler`] | Assembly text to an object, in memory. |
 | Link | [`CAsm65Linker`] | Every unit's object, Libc65 and the runtime, to the output file. |

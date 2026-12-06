@@ -22,11 +22,15 @@ them with [`CCPP65Builder::SetListingDirectory`], and for the line table with
 `TEST_PROJECT65_LISTINGS` and `TEST_CPP_CONFORMANCE_LISTINGS`.
 
 A listing is named for its unit: the unit's file name with `.lst` in place of its extension, so
-`Listed.cpp` is listed as `Listed.lst` `#!case TestCPP65GeneratorListing`.  Every listing of a
-build is in the one directory, with no sub directories.  Every way a unit reaches the builder is
-listed: a project's units, a source given as text, and a unit linked in with
-[`CCPP65Builder::LinkWith`].  A unit that compiles to no code (all of it left out by `#if`) has no
-listing, and neither has a unit of assembly, such as Libc65's `.asm` files.
+`Listed.cpp` is listed as `Listed.lst` `#!case TestCPP65GeneratorListing`.  Every listing of a build
+is in the one directory, with no sub directories.  So two units of one name in different directories
+(`A/Util.cpp` and `B/Util.cpp`) are both listed as `Util.lst`, and the one written last is the one
+kept.  This is on purpose: units of one name have to be given other names for both to be listed.
+Every way a unit reaches the builder is listed: a project's units, a source given as text, and a
+unit linked in with [`CCPP65Builder::LinkWith`].  A unit that compiles to no code (all of it left
+out by `#if`) has no listing, and neither has a unit of assembly, such as Libc65's `.asm` files.  A
+unit that `#error` stops still has its listing, of the code of the functions before the `#error`,
+though the build fails.
 
 A listing isn't one of the [compile options](options.md): it changes nothing in the code.  The
 listing is the assembly the unit compiles to, with comment lines added; without the comments it is
@@ -72,6 +76,8 @@ code being built ([The profile file](#the-profile-file)).
 
 ## Source lines
 
+<!-- tests TestCPPListingLineDirective -->
+
 Where the source of the code changes to another line, the listing has a comment line: two tabs, a
 semicolon, the source file's name without its directory, the line's number from 1 in brackets, a
 colon, and the line's text without its indent.  With the line table on, a `.line` directive comes
@@ -89,7 +95,8 @@ backslash) and the same number.  Code is listed under the comment before it.
   left, a statement the optimiser removed.
 - **A line of a header** is listed by the header's name, `Head.h(10)`, in each unit whose code it
   is in: an inline function's, a template's.
-- **The numbers are the file's own lines**: a `#line` directive doesn't change them.
+- **The numbers are the file's own lines**: a `#line` directive doesn't change them, nor the file's
+  name, though it changes `__LINE__` `#!case TestCPPListingLineDirective`.
 
 This program's `Sum`, on each processor:
 
@@ -260,7 +267,8 @@ but labels between them and it, are its line's: they are where its code is jumpe
 of the line before.  Code before a function's first `.line` (its prologue) is no line's.  A `.line`
 that isn't a quoted name, a comma and a number of 1 or more ends the range and starts none.  A
 range with no code, or before any `.section`, is dropped.  The debug records after a function's
-code, before its `.fingerprint`, are in the range of its last line.
+code, before its `.fingerprint`, are in the range of its last line, on purpose: they are
+directives, so the IDE shows them under that line with the code.
 
 In this listing (its own line numbers on the left, from 0), `A.cpp`'s line 3 is in two pieces of
 `_f`, lines 6 to 7 and 14 to 15; its line 4 is lines 8 to 11, the label `L1` first; `Head.h`'s line
@@ -387,6 +395,8 @@ code (another hash) is measured again from nothing.
 
 ### The profile file
 
+<!-- tests TestCPPListingProfileFile -->
+
 [`CAsm65Profile::Write`] writes a profile as text, a record a line, each a word and its fields
 separated by spaces:
 
@@ -410,8 +420,10 @@ have spaces.  The lines and call sites are sorted as text, not by number.
 
 [`CAsm65Profile::Read`] adds a file's records to the profile it has, so several runs' files can be
 added together.  A `function` whose hash isn't 0 and differs from the one already held for its
-label is of other code: it replaces what was held, lines too.  An older profile's line,
-`<label> <direct page> <calls> <recursive>`, is still read, as a function with no lines.
+label is of other code: it replaces what was held, lines too; with the same hash it is added to.
+An older profile's line, `<label> <direct page> <calls> <recursive>`, is still read, as a function
+with no lines.  `#!case TestCPPListingProfileFile` reads a file of each record, writes it back, and
+reads a function again with another hash and with the same one.
 
 ### The report
 
@@ -439,7 +451,7 @@ W65C816's build uses it; the 65C64's is the same with a profile or without.  Wha
 | A `line`'s entries, in the calling function | How often a call or a byte division on that line ran: the inliner inlines hot calls first, and larger callees for them; a hot byte division reads a table. |
 | A `function`'s hash | Whether the profile is of the caller as it is now: if the caller's hash isn't 0 and isn't its fingerprint, its calls' counts are unknown, and none of them is hot. |
 | A line's entries in every function | The count of a call in a function the profile doesn't have, or in code inlined from another function. |
-| A `function`'s direct page accesses, calls and recursion | Whether its frame is aligned to a page ([Aligned frames](calling.md#aligned-frames)). |
+| A `function`'s direct page accesses, calls and recursion | Whether its frame is aligned to a page ([Aligned frames](calling.md#aligned-frames)).  The function is looked up by its register entry's label first, then by its plain label; a run names each function by its text section, so only the plain label is ever in a profile. |
 
 A call the profiled build inlined left its line no code of its own: its count is then how often
 the profiled build entered the callee's copy there, the most entries of the callee's first lines in

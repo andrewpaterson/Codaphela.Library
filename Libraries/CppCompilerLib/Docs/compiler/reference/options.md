@@ -56,15 +56,19 @@ the rest is optimised.
 
 ### Exceptions
 
+<!-- tests TestCPPOptionsExceptionsMacro -->
+
 Without `Exceptions`, `throw` and `try` are errors (`throw can't be used: the program is built
 without exceptions (the Exceptions option)`), a function-try-block too
 `#!case TestCPP65GeneratorErrors`, and no code pays for exceptions.  With it, they are compiled as
-[Exception Handling](exceptions.md) says, and `__cpp_exceptions` is defined as `199711`.
+[Exception Handling](exceptions.md) says, and `__cpp_exceptions` is defined as `199711`; without it
+`__cpp_exceptions` isn't defined (`#!case TestCPPOptionsExceptionsMacro`, on both processors).
 
 It changes the ABI on both processors: a function built with exceptions returns with the carry flag
 clear, or set when an exception is leaving it, and its callers test the flag after a call that may
-throw.  [Calling Conventions](calling.md) and [Exception Unwinding](unwinding.md) have the detail.
-It is the whole program's.
+throw (`#!case TestCPPCallsCarryClearAtReturn`).  Assembly that C++ calls must keep the rule too:
+[Calling Conventions](calling.md#the-carry-flag) says how, and
+[Exception Unwinding](unwinding.md) has the detail.  It is the whole program's.
 
 ### No floating point
 
@@ -94,12 +98,15 @@ project's own.  [Extensions](extensions.md) has them in full.
 
 ### Constant expressions
 
+<!-- tests TestCPPOptionsConstantLimits -->
+
 A constant expression is worked out by running it while the program is compiled.  One that takes
 more than 1,048,576 full-expressions to work out, or whose `constexpr` calls go more than 512 deep,
 is given up on, and where a constant is needed the program is refused: `It takes too long to work
 out`, `Its calls go too deep to be worked out` `#!case TestCPP65GeneratorErrors`.  The two limits
 are [`CCPPCompileOptions::muiConstantSteps`] and [`CCPPCompileOptions::muiConstantDepth`], which
-only a program driving the compiler sets.  Both are at least what C++14's annex B suggests
+only a program driving the compiler sets: `#!case TestCPPOptionsConstantLimits` checks the defaults,
+and that lower limits give up sooner.  Both are at least what C++14's annex B suggests
 ([implimits]).  [Constant Expressions](constants.md) says how constants are worked out.
 
 ### Unused objects
@@ -147,12 +154,17 @@ how each is called.  The 65C64 has no assembly units, and the option changes not
 
 ### Speed or size
 
+<!-- tests TestCPPOptionsPreferSize -->
+
 `PreferSize` asks for smaller code where faster code would be bigger.  On both processors smaller
 functions are inlined, a [`memcpy`] (or `__builtin_memcpy`) of a constant count is copied in place
 up to 8 bytes rather than 64, and loops aren't rotated or unswitched.  On the 65C64 divisions by a
 constant aren't made multiplies, multiplies aren't narrowed, and a function's short return code is
 jumped to rather than written at each return.  The program does the same either way.  It is the
-whole program's.
+whole program's.  `#!case TestCPPOptionsPreferSize` compiles one unit both ways on both processors:
+a function inlined preferring speed is called preferring size, a 16 byte `__builtin_memcpy` becomes
+a call of [`memcpy`] while an 8 byte one stays in place, and on the 65C64 `x / 10` of an
+`unsigned short` is a multiply preferring speed and the runtime's division preferring size.
 
 ### The optimiser and the debugger
 
@@ -201,9 +213,14 @@ imports from the kernal when it is loaded.
 
 ### For work on the compiler
 
-[`CCPPCompileOptions::mbPrintIR`] prints each function's IR as it is compiled, and
-[`CCPPCompileOptions::muiFunctionLimit`] writes only a unit's first so many functions, to find one
-that is compiled wrongly; either compiles the units one at a time.
+<!-- tests TestCPPOptionsPrintIR TestCPPOptionsFunctionLimit -->
+
+[`CCPPCompileOptions::mbPrintIR`] prints each function's IR to the standard error as it is
+compiled, each after a line `#!text Function 1`, `#!text Function 2` and so on, and changes no code
+(`#!case TestCPPOptionsPrintIR`).  [`CCPPCompileOptions::muiFunctionLimit`] writes only a unit's
+first so many functions, to find one that is compiled wrongly: each function after them is refused
+as C++ the compiler doesn't support (`#!case TestCPPOptionsFunctionLimit`).  Either compiles the
+units one at a time.
 [`CCPPCompileOptions::mbDebugMarkers`] (on) leaves markers in the IR that tell a debugger where a
 variable's value is once it has left its frame slot; off, the code is the same
 `#!case TestCPP65DebugMarkersChangeNoCode`.

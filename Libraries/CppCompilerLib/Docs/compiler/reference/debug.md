@@ -21,7 +21,7 @@ are the same on both processors but for the registers they name and the bytes a 
 
 ## Compiling with debug information
 
-<!-- tests TestCPP65DebugMarkersChangeNoCode -->
+<!-- tests TestCPP65DebugMarkersChangeNoCode TestCPPDebugLineTableChangesNoCode -->
 
 A unit is compiled with its debug information when the build has a line table
 ([`CCPP65Builder`]'s `SetLineTable`).  `hcp65build`, and so the IDE, always sets it, for every
@@ -37,7 +37,9 @@ is taken out before any choice is made from the code's text.  This is checked:
 the two units line by line, leaving out only the lines the markers make (`.dvariable`, `.drange`,
 `.dinline`, `.dinspan`, `.dtype`, `.dmember`, `.fingerprint`, the `__dbg` labels and comments).  A
 line that differs is an error.  Release programs whose variables are promoted out of memory, on
-both processors, give the same code `#!case TestCPP65DebugMarkersChangeNoCode`.
+both processors, give the same code `#!case TestCPP65DebugMarkersChangeNoCode`.  A unit compiled
+with the line table and without has the same code too, once the lines the line table adds are left
+out (`.line` as well as those above) `#!case TestCPPDebugLineTableChangesNoCode`.
 
 How a project is optimised for the debugger is a separate choice, the `Debug` and `Unoptimised`
 options ([Compile Options](options.md#the-optimiser-and-the-debugger),
@@ -252,12 +254,14 @@ the frame: it is described where its value is, and its members are read through 
 
 <!-- tests TestCPP65DebugReleaseInlined -->
 
-Each call inlined into a function has a `.dinline`, in the order the inliner made them; an
-inline's index is its place among its function's `.dinline`s, from 0.  `parent` is the inline the
-call was in, -1 for the function itself, so calls inlined into an inlined function nest.  The name
-is the inlined function's as `.dfunction` gives it, or, for a function the unit didn't write
-(inlined from another unit's code), its label (`_Triple__Fii`).  The file and line are those of the
-call.  Its `.dinspan` lines are the code that is its, which may be in several pieces.
+Each call inlined into a function has a `.dinline`, in the order the inliner made them; an inline's
+index is its place among its function's `.dinline`s, from 0.  `parent` is the inline the call was
+in, -1 for the function itself, so calls inlined into an inlined function nest.  The name is the
+inlined function's as `.dfunction` gives it, or, for a function the unit didn't write (inlined from
+another unit's code), its label (`_Triple__Fii`).  This is on purpose: the unit has the label of
+such a function and not its C++ name, so the IDE's call stack shows the label for an inlined call of
+one.  The file and line are those of the call.  Its `.dinspan` lines are the code that is its, which
+may be in several pieces.
 
 The inlined function's variables are `.dvariable`s of the function it was inlined into, with the
 inline's index last, and its static locals `.dstatic`s with the index.  So a debugger shows an
@@ -282,9 +286,13 @@ them out at every level, so `char*` and `const char*` are one type, in a unit an
 program, named as the first of them described: a debugger may show one as the other.  Each has:
 
 - **key**: what names it the same in every unit.  A class or an enum is its name and where it is
-  declared, `CAbstractFile@AbstractFile.h(30)` (the file's short name and the line), so two local
-  classes of one name are different types; a pointer is `*` and its target's key, a reference `&`
-  or `&&` and its target's, an array `[n]` and its element's; any other type is its name.
+  defined, or declared in a unit that only declares it, `CAbstractFile@AbstractFile.h(30)` (the
+  file's short name and the line), so two local classes of one name are different types.  A class
+  declared in a header and defined in a unit is two types: `SPair@Pair.h(1)` in the units that see
+  only the declaration and `SPair@Main.cpp(2)` in the one that defines it.  A template's instance is
+  keyed by the template's place, so it is one type in every unit; a pointer is `*` and its target's
+  key, a reference `&` or `&&` and its target's, an array `[n]` and its element's; any other type is
+  its name.
 - **name**: as C++ writes it (`CShape*`, `int[3]`).  A `typedef` isn't a type of its own.
 - **kind**: `void`, `bool`, `integer`, `float`, `enum`, `pointer`, `reference`, `array`, `class` or
   `function`.  A pointer to a member and `std::nullptr_t` are `pointer`s with no target.
@@ -414,6 +422,8 @@ some point of the same program built Debug `#!case TestCPP65DebugValuesEverywher
 
 ## How the linker gathers them
 
+<!-- tests TestCPPDebugLinkedRecords -->
+
 [`CAsm65Linker::BuildDebugInfo`] makes a program's debug information from its objects once it has
 placed their sections:
 
@@ -426,6 +436,14 @@ placed their sections:
 - every type, kept once however many units describe it, by its key.  A class only declared where
   one unit described it is replaced by another unit's full description.  Type indices are the
   program's, not the unit's.
+
+`#!case TestCPPDebugLinkedRecords` links two units on both processors: the line 0 at the end of a
+function's section, no record of a function the linker left out, and a template's instance that
+one unit uses only by a pointer (only declared there) kept once, with the other unit's members.
+
+Where two sections of one object are placed one after the other, the line 0 at the end of the
+first and the first line of the second are at the same address, and the line 0 wins: the second
+function's first instruction has no line, so a debugger finds no line there.
 
 The program's records are for the processor its objects were assembled for.  A module's are
 written as if it were loaded at 0, and the IDE moves them to where the kernal loaded it
