@@ -53,7 +53,7 @@ postfix operators bind tighter than all of these, so `*p++` is `*(p++)` and `-a[
 
 ## Arithmetic on each processor
 
-<!-- tests TestCPP65GeneratorOperatorTypes -->
+<!-- tests TestCPP65GeneratorOperatorTypes TestCPP65GeneratorOperators -->
 
 The binary operators `*`, `/`, `%`, `+`, `-`, the comparisons, `&`, `^` and `|` bring two arithmetic
 operands to one type by the usual arithmetic conversions ([expr] p10): the rules and the table of

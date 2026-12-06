@@ -610,8 +610,9 @@ C++14 leaves the choice between the two global forms open for the last two rows
 ([expr.delete] p10).  A class's own `operator new[]` and `operator delete[]` make and free its
 arrays, and are inherited (`T` derived from `S` in `#!case DeleteArraySizedClass`); `::delete[]`
 and a class without them use the global ones (`#!case DeleteArrayClassOwn`,
-`#!case DeleteArraySizedNoDestructor`).  Libc65's sized `operator delete` calls the unsized one,
-so a program that replaces only the unsized one has replaced both.
+`#!case DeleteArraySizedNoDestructor`).  Libc65's sized `operator delete` is written to call the
+unsized one, but the compiler inlines it, weak as it is, so it calls [`free`] itself: a program that
+replaces only the unsized one doesn't see sized deletes ([Replacing them](library.md#replacing-them)).
 
 ## Left to the implementation
 
