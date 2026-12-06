@@ -794,6 +794,7 @@
     <None Include="SemanticLayerPlan.txt" />
     <None Include="Size16Plan.txt" />
     <None Include="SmellCheckFindings.txt" />
+    <None Include="LabelsPlan.txt" />
     <None Include="TailCallPlan.txt" />
     <None Include="W65C816.txt" />
     <None Include="W65C816AlignmentPlan.txt" />

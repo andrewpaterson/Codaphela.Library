@@ -994,7 +994,9 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
     - 16: a WarnNarrowing project setting, off, read by hcp65build and the IDE's configurations dialog.
       Built 2026-12-06: a project's own (CCPPCompileOptions::SetOwn), hcp65build -warn-narrowing, the dialog's row.
     - 36: the five labels that clash are fixed, the naming scheme changed (planned first).
+      Planned 2026-12-06 (LabelsPlan.txt, steps 0 to 7); its questions 1 and 2 and a go-ahead first.
     - 60: the IDE records a profile as a program runs in the emulator, and the build uses it (HCP65-IDE's work list).
+      Added 2026-12-06 to HCP65-IDE's NextIDEWork.txt as item 17, to plan there.
     - 87: an operator function C++14 finds ambiguous with a built-in operator is still called, with a warning, as g++.
       Built 2026-12-06; one where C++14 chooses the built-in operator is warned about too.
     - 93: without exceptions, new T tests what operator new gives and makes no object for null.  Built 2026-12-06.
