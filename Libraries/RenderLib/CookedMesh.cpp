@@ -37,6 +37,7 @@ struct SCookedCorner
 	int32	iLayer;  //The UV layer iUV is of: the one its face's material's diffuse image reads.
 	int32	iUV;
 	int32	iColour;
+	int32	iHand;  //Which way round its face's UVs are, 1 or -1, if the mesh has tangents, else 0 (see CCookedMesh::masTangents).
 };
 
 
@@ -60,6 +61,7 @@ void CCookedMesh::Init(void)
 	masPositions.Init();
 	masNormals.Init();
 	masUVs.Init();
+	masTangents.Init();
 	mauiColours.Init();
 	maiCorners.Init();
 	masSkinVertices.Init();
@@ -88,6 +90,7 @@ void CCookedMesh::Free(void)
 	masSkinVertices.Kill();
 	maiCorners.Kill();
 	mauiColours.Kill();
+	masTangents.Kill();
 	masUVs.Kill();
 	masNormals.Kill();
 	masPositions.Kill();
@@ -103,6 +106,7 @@ void CCookedMesh::Class(void)
 	U_Unknown(CArrayCookedVec3, masPositions);
 	U_Unknown(CArrayCookedVec3, masNormals);
 	U_Unknown(CArrayCookedVec2, masUVs);
+	U_Unknown(CArrayCookedVec4, masTangents);
 	U_Unknown(CArrayCookedUint, mauiColours);
 	U_Unknown(CArrayCookedInt, maiCorners);
 	U_Unknown(CArrayCookedSkinVertex, masSkinVertices);
@@ -204,6 +208,7 @@ static void GetCookedCorner(CMesh* pcMesh, int iFace, int k, bool bUVs, SCookedC
 	psCorner->iLayer = 0;
 	psCorner->iUV = -1;
 	psCorner->iColour = -1;
+	psCorner->iHand = 0;
 	if (pcMesh->mcNormals.InUse())
 	{
 		psNormalFace = pcMesh->mcNormals.mcFaces.Get(iFace);
@@ -222,6 +227,145 @@ static void GetCookedCorner(CMesh* pcMesh, int iFace, int k, bool bUVs, SCookedC
 	{
 		psCorner->iColour = pcMesh->mcColours.mcFaces.Get(iFace)->aiCornerColours[k];
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a material's bump image is in tangent space, and drawn: an
+// unlit material's isn't.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool CookedTangentBump(CMaterial* pcMaterial)
+{
+	if ((pcMaterial == NULL) || pcMaterial->msProperties.mbUnlit || (pcMaterial->msProperties.meBumpSpace != BS_Tangent))
+	{
+		return false;
+	}
+	return pcMaterial->GetImage(MI_Bump)->mpImage.IsNotNull();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether any of a mesh's materials has a bump image in tangent space.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool CookedMeshTangentBump(CMesh* pcMesh)
+{
+	size	i;
+
+	if (!pcMesh->mcMaterials.InUse())
+	{
+		return false;
+	}
+	for (i = 0; i < pcMesh->mcMaterials.mapMaterials.NumElements(); i++)
+	{
+		if (CookedTangentBump(&pcMesh->mcMaterials.mapMaterials.Get(i)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The way U grows across a triangle, psTangent, made as long as the
+// triangle's area so that a vertex's faces add up weighted by it, and
+// which way round its UVs are: 1 if up its image (against V) is the
+// normal psNormal crossed with the tangent, -1 if it's the other way.  A
+// triangle whose UVs have no area has no tangent, and is 1.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 CookedTriangleTangent(SFloat32Vec3* psTangent, SFloat32Vec3* psNormal, SFloat32Vec3* psP0, SFloat32Vec3* psP1, SFloat32Vec3* psP2, SFloat32Vec2* psUV0, SFloat32Vec2* psUV1, SFloat32Vec2* psUV2)
+{
+	SFloat32Vec3	sEdge1;
+	SFloat32Vec3	sEdge2;
+	SFloat32Vec3	sAlongU;
+	SFloat32Vec3	sAlongV;
+	SFloat32Vec3	sScaled;
+	SFloat32Vec3	sCross;
+	SFloat32Vec3	sFace;
+	float32			fDU1;
+	float32			fDV1;
+	float32			fDU2;
+	float32			fDV2;
+	float32			fArea;
+	float32			fLength;
+
+	psTangent->Zero();
+	Float32Vec3Subtract(&sEdge1, psP1, psP0);
+	Float32Vec3Subtract(&sEdge2, psP2, psP0);
+	fDU1 = psUV1->x - psUV0->x;
+	fDV1 = psUV1->y - psUV0->y;
+	fDU2 = psUV2->x - psUV0->x;
+	fDV2 = psUV2->y - psUV0->y;
+	fArea = fDU1 * fDV2 - fDU2 * fDV1;
+	if (fabs(fArea) < 1e-12f)
+	{
+		return 1;
+	}
+
+	//dP/dU and dP/dV, both over the UVs' area, whose sign doesn't matter to which way round they are.
+	Float32Vec3Scale(&sAlongU, &sEdge1, fDV2);
+	Float32Vec3Scale(&sScaled, &sEdge2, fDV1);
+	Float32Vec3Subtract(&sAlongU, &sAlongU, &sScaled);
+	Float32Vec3Scale(&sAlongU, &sAlongU, 1.0f / fArea);
+	Float32Vec3Scale(&sAlongV, &sEdge2, fDU1);
+	Float32Vec3Scale(&sScaled, &sEdge1, fDU2);
+	Float32Vec3Subtract(&sAlongV, &sAlongV, &sScaled);
+	Float32Vec3Scale(&sAlongV, &sAlongV, 1.0f / fArea);
+
+	fLength = sAlongU.Magnitude();
+	if (fLength > 0.0f)
+	{
+		Float32Vec3Cross(&sFace, &sEdge1, &sEdge2);
+		Float32Vec3Scale(psTangent, &sAlongU, sFace.Magnitude() / fLength);
+	}
+	Float32Vec3Cross(&sCross, psNormal, &sAlongU);
+	return (Float32Vec3Dot(&sCross, &sAlongV) > 0.0f) ? -1 : 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which way round a face's UVs are (see CookedTriangleTangent), by its
+// corners' normals, or by its winding if they've none.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 GetCookedFaceHand(CMesh* pcMesh, SCookedCorner* asCorners)
+{
+	SFloat32Vec3	asPositions[3];
+	SFloat32Vec2	asUVs[3];
+	SFloat32Vec3	sNormal;
+	SFloat32Vec3	sEdge1;
+	SFloat32Vec3	sEdge2;
+	SFloat32Vec3	sTangent;
+	int				k;
+
+	sNormal.Zero();
+	for (k = 0; k < 3; k++)
+	{
+		if (asCorners[k].iUV < 0)
+		{
+			return 1;
+		}
+		asPositions[k] = *pcMesh->GetPosition(asCorners[k].iCorner);
+		asUVs[k] = *pcMesh->mcUVs.mcLayers.Get((size)asCorners[k].iLayer)->mcUVs.Get((size)asCorners[k].iUV);
+		if (asCorners[k].iNormal >= 0)
+		{
+			Float32Vec3Add(&sNormal, &sNormal, pcMesh->mcNormals.mcNormals.Get((size)asCorners[k].iNormal));
+		}
+	}
+	if (sNormal.SquareMagnitude() == 0.0f)
+	{
+		Float32Vec3Subtract(&sEdge1, &asPositions[1], &asPositions[0]);
+		Float32Vec3Subtract(&sEdge2, &asPositions[2], &asPositions[0]);
+		Float32Vec3Cross(&sNormal, &sEdge1, &sEdge2);
+	}
+	return CookedTriangleTangent(&sTangent, &sNormal, &asPositions[0], &asPositions[1], &asPositions[2], &asUVs[0], &asUVs[1], &asUVs[2]);
 }
 
 
@@ -341,7 +485,7 @@ static void AddCookedSkinVertex(CCookedMesh* pcCooked, CMeshSkinVert* pcSkinVert
 // A new vertex for a face corner.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner* psCorner, bool bUVs, bool bSkinned)
+static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner* psCorner, bool bUVs, bool bSkinned, bool bTangents)
 {
 	SFloat32Vec3*	psNormal;
 	SFloat32Vec2*	psUV;
@@ -362,6 +506,10 @@ static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner*
 			*psUV = *pcMesh->mcUVs.mcLayers.Get((size)psCorner->iLayer)->mcUVs.Get((size)psCorner->iUV);
 		}
 	}
+	if (bTangents)
+	{
+		pcCooked->masTangents.Add()->Init(0.0f, 0.0f, 0.0f, (float32)psCorner->iHand);
+	}
 	if (pcMesh->mcColours.InUse())
 	{
 		pcCooked->mauiColours.Add((psCorner->iColour >= 0) ? CookedVertexColour(pcMesh->mcColours.mcColours.GetValue((size)psCorner->iColour)) : COOKED_DEFAULT_COLOUR);
@@ -380,7 +528,7 @@ static void AddCookedVertex(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedCorner*
 // so submeshes are in the order their first faces are.
 //
 //////////////////////////////////////////////////////////////////////////
-static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceKind* psKind)
+static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceKind* psKind, bool bTangents)
 {
 	SCookedSubmesh*	psSubmesh;
 	CMaterial*		pcMaterial;
@@ -403,6 +551,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 	psSubmesh->bTransparent = psKind->bTransparent;
 	psSubmesh->bAdditive = psKind->bAdditive;
 	psSubmesh->bUnlit = (pcMaterial != NULL) && pcMaterial->msProperties.mbUnlit;
+	psSubmesh->bTangentBump = bTangents && CookedTangentBump(pcMaterial);
 	pcCooked->mapMaterials.Add((psKind->iSlot >= 0) ? pcMesh->mcMaterials.mapMaterials.Get((size)psKind->iSlot) : Ptr<CMaterial>());
 	return pcCooked->masSubmeshes.NumElements() - 1;
 }
@@ -412,12 +561,14 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 //
 // A vertex for each different corner of each face, and each face's
 // submesh.  A corner's vertices are found by going through those made for
-// it, as a corner has only a few.
+// it, as a corner has only a few.  With tangents, the faces a vertex is on
+// all have their UVs the same way round.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes)
 {
-	SCookedCorner					sCorner;
+	SCookedCorner					asCorners[3];
+	SCookedCorner*					psCorner;
 	SCookedCorner*					psMade;
 	SCookedFaceKind					sKind;
 	CArrayCookedInt					aiCornerFirst;
@@ -428,9 +579,12 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, 
 	int32							iVertex;
 	bool							bUVs;
 	bool							bSkinned;
+	bool							bTangents;
+	int32							iHand;
 
 	bUVs = pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0);
 	bSkinned = pcMesh->mcSkin.InUse() && (pcMesh->mcSkin.mcSkinVerts.NumElements() >= (size)pcMesh->NumCorners());
+	bTangents = bUVs && CookedMeshTangentBump(pcMesh);
 	if (bSkinned)
 	{
 		muiNumMatrices = (uint32)pcMesh->mcSkin.mcInverseSkinMatricies.NumElements();
@@ -444,14 +598,26 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, 
 	for (i = 0; i < pcMesh->NumFaces(); i++)
 	{
 		GetCookedFaceKind(pcMesh, i, &sKind);
-		paiFaceSubmeshes->Add((int32)FindCookedSubmesh(this, pcMesh, &sKind));
+		paiFaceSubmeshes->Add((int32)FindCookedSubmesh(this, pcMesh, &sKind, bTangents));
 		for (k = 0; k < 3; k++)
 		{
-			GetCookedCorner(pcMesh, i, k, bUVs, &sCorner);
-			for (iVertex = aiCornerFirst.GetValue((size)sCorner.iCorner); iVertex >= 0; iVertex = aiVertexNext.GetValue((size)iVertex))
+			GetCookedCorner(pcMesh, i, k, bUVs, &asCorners[k]);
+		}
+		if (bTangents)
+		{
+			iHand = GetCookedFaceHand(pcMesh, asCorners);
+			for (k = 0; k < 3; k++)
+			{
+				asCorners[k].iHand = iHand;
+			}
+		}
+		for (k = 0; k < 3; k++)
+		{
+			psCorner = &asCorners[k];
+			for (iVertex = aiCornerFirst.GetValue((size)psCorner->iCorner); iVertex >= 0; iVertex = aiVertexNext.GetValue((size)iVertex))
 			{
 				psMade = asMade.Get((size)iVertex);
-				if ((psMade->iNormal == sCorner.iNormal) && (psMade->iLayer == sCorner.iLayer) && (psMade->iUV == sCorner.iUV) && (psMade->iColour == sCorner.iColour))
+				if ((psMade->iNormal == psCorner->iNormal) && (psMade->iLayer == psCorner->iLayer) && (psMade->iUV == psCorner->iUV) && (psMade->iColour == psCorner->iColour) && (psMade->iHand == psCorner->iHand))
 				{
 					break;
 				}
@@ -459,10 +625,10 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, 
 			if (iVertex < 0)
 			{
 				iVertex = (int32)asMade.NumElements();
-				asMade.Add(&sCorner);
-				aiVertexNext.Add(aiCornerFirst.GetValue((size)sCorner.iCorner));
-				aiCornerFirst.SetValue((size)sCorner.iCorner, iVertex);
-				AddCookedVertex(this, pcMesh, &sCorner, bUVs, bSkinned);
+				asMade.Add(psCorner);
+				aiVertexNext.Add(aiCornerFirst.GetValue((size)psCorner->iCorner));
+				aiCornerFirst.SetValue((size)psCorner->iCorner, iVertex);
+				AddCookedVertex(this, pcMesh, psCorner, bUVs, bSkinned, bTangents);
 			}
 			paiFaceVertices->Add(iVertex);
 		}
@@ -506,6 +672,88 @@ void CCookedMesh::CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Each vertex's tangent: its triangles' added up, weighted by their
+// areas, made at right angles to its normal and of length one.  A vertex
+// none of whose triangles has a tangent, or with no normal, has one at
+// right angles to its normal anyway.  Its w is already set.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCookedMesh::CookTangents(void)
+{
+	SFloat32Vec4*	psTangent;
+	SFloat32Vec3	sTangent;
+	SFloat32Vec3	sAlong;
+	SFloat32Vec3	sNormal;
+	SFloat32Vec3	sAxis;
+	uint32*			puiCorners;
+	size			i;
+	int				k;
+	float32			fLength;
+
+	if (masTangents.NumElements() == 0)
+	{
+		return;
+	}
+	for (i = 0; i < mauiIndices.NumElements(); i += 3)
+	{
+		puiCorners = mauiIndices.Get(i);
+		sNormal = *masNormals.Get(puiCorners[0]);
+		Float32Vec3Add(&sNormal, &sNormal, masNormals.Get(puiCorners[1]));
+		Float32Vec3Add(&sNormal, &sNormal, masNormals.Get(puiCorners[2]));
+		CookedTriangleTangent(&sTangent, &sNormal, masPositions.Get(puiCorners[0]), masPositions.Get(puiCorners[1]), masPositions.Get(puiCorners[2]), masUVs.Get(puiCorners[0]), masUVs.Get(puiCorners[1]), masUVs.Get(puiCorners[2]));
+		for (k = 0; k < 3; k++)
+		{
+			psTangent = masTangents.Get(puiCorners[k]);
+			psTangent->x += sTangent.x;
+			psTangent->y += sTangent.y;
+			psTangent->z += sTangent.z;
+		}
+	}
+
+	for (i = 0; i < masTangents.NumElements(); i++)
+	{
+		psTangent = masTangents.Get(i);
+		sNormal = *masNormals.Get(i);
+		fLength = sNormal.Magnitude();
+		if (fLength > 0.0f)
+		{
+			Float32Vec3Scale(&sNormal, &sNormal, 1.0f / fLength);
+		}
+		else
+		{
+			sNormal.Init(0.0f, 0.0f, 1.0f);
+		}
+		sTangent.Init(psTangent->x, psTangent->y, psTangent->z);
+		for (k = 0; k < 2; k++)
+		{
+			Float32Vec3Scale(&sAlong, &sNormal, Float32Vec3Dot(&sNormal, &sTangent));
+			Float32Vec3Subtract(&sTangent, &sTangent, &sAlong);
+			fLength = sTangent.Magnitude();
+			if (fLength > 1e-6f)
+			{
+				break;
+			}
+			//None, or along the normal: any way at right angles to it.
+			if (fabs(sNormal.x) < 0.9f)
+			{
+				sAxis.Init(1.0f, 0.0f, 0.0f);
+			}
+			else
+			{
+				sAxis.Init(0.0f, 1.0f, 0.0f);
+			}
+			sTangent = sAxis;
+		}
+		Float32Vec3Scale(&sTangent, &sTangent, 1.0f / fLength);
+		psTangent->x = sTangent.x;
+		psTangent->y = sTangent.y;
+		psTangent->z = sTangent.z;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCookedMesh::CookBounds(void)
@@ -541,6 +789,7 @@ void CCookedMesh::Cook(CMesh* pcMesh)
 	masPositions.ReInit();
 	masNormals.ReInit();
 	masUVs.ReInit();
+	masTangents.ReInit();
 	mauiColours.ReInit();
 	maiCorners.ReInit();
 	masSkinVertices.ReInit();
@@ -554,6 +803,7 @@ void CCookedMesh::Cook(CMesh* pcMesh)
 	aiFaceSubmeshes.Init();
 	CookVertices(pcMesh, &aiFaceVertices, &aiFaceSubmeshes);
 	CookIndices(&aiFaceVertices, &aiFaceSubmeshes);
+	CookTangents();
 	CookBounds();
 	aiFaceSubmeshes.Kill();
 	aiFaceVertices.Kill();
@@ -569,4 +819,5 @@ size CCookedMesh::NumTriangles(void) const { return mauiIndices.NumElements() / 
 bool CCookedMesh::IsSkinned(void) const { return masSkinVertices.NumElements() > 0; }
 bool CCookedMesh::HasColours(void) const { return mauiColours.NumElements() > 0; }
 bool CCookedMesh::HasUVs(void) const { return masUVs.NumElements() > 0; }
+bool CCookedMesh::HasTangents(void) const { return masTangents.NumElements() > 0; }
 

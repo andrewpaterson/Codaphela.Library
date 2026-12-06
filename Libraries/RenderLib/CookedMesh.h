@@ -23,6 +23,7 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePrimitive.h"
 #include "BaseLib/Float32Vec2.h"
+#include "BaseLib/Float32Vec4.h"
 #include "BaseLib/GeometricTypes.h"
 #include "StandardLib/Object.h"
 #include "SupportLib/Material.h"
@@ -34,7 +35,8 @@ class CMesh;
 //The triangles of a mesh drawn with one material, opaque, transparent (blended by alpha) or additive (added to what's behind): uiNumIndices of the cooked mesh's indices from
 //uiFirstIndex, three to a triangle.  iSlot is the mesh's material slot, SCENE_FILE_NONE's -1 for none, and uiColour the colour
 //a triangle is with no vertex colours, 0xAARRGGBB: the material's diffuse colour, or a grey with none.  bUnlit is the
-//material's mbUnlit: its triangles are drawn as particles are, their colour their own whatever the lights.
+//material's mbUnlit: its triangles are drawn as particles are, their colour their own whatever the lights.  bTangentBump is a
+//material with a bump image in tangent space (CMaterialProperties' meBumpSpace) on a mesh with UVs: its vertices have tangents.
 struct SCookedSubmesh
 {
 	int32	iSlot;
@@ -44,6 +46,7 @@ struct SCookedSubmesh
 	bool	bTransparent;
 	bool	bAdditive;
 	bool	bUnlit;
+	bool	bTangentBump;
 };
 
 
@@ -65,6 +68,7 @@ struct SCookedSkinWeight
 
 typedef CArrayTemplate<SFloat32Vec3>			CArrayCookedVec3;
 typedef CArrayTemplate<SFloat32Vec2>			CArrayCookedVec2;
+typedef CArrayTemplate<SFloat32Vec4>			CArrayCookedVec4;
 typedef CArrayTemplatePrimitive<uint32>			CArrayCookedUint;
 typedef CArrayTemplatePrimitive<int32>			CArrayCookedInt;
 typedef CArrayTemplate<SCookedSubmesh>			CArrayCookedSubmesh;
@@ -80,6 +84,12 @@ typedef CArrayTemplate<SCookedSkinWeight>		CArrayCookedSkinWeight;
 //mesh's corner each vertex is, for updating it in place.  A stream the mesh has nothing for is empty: no UVs, no colours, no skin.
 //A vertex with no normal has a zero one.
 //
+//A mesh with a submesh whose bump image is in tangent space (bTangentBump) has a tangent for each vertex, as a tangent space
+//normal's x, y and z are along the tangent, up its image and the normal.  A tangent's xyz is the way U grows across the surface,
+//at right angles to the vertex's normal, and its w is 1 or -1: up the image (against V, as UV 0, 0 is its top left) is w times
+//the normal crossed with the tangent.  A vertex is only on faces whose UVs are the same way round, so a mesh with mirrored UVs has
+//the vertices on the mirror line twice, one with each w.  A mesh with none has no tangents.
+//
 //A triangle is transparent if its first corner's colour is, or its material's diffuse colour is.  A skinned mesh's vertices are
 //where it was bound, each with its position's weights, made to add up to one, most first, and none of nothing.
 //
@@ -92,6 +102,7 @@ public:
 	CArrayCookedVec3		masPositions;
 	CArrayCookedVec3		masNormals;
 	CArrayCookedVec2		masUVs;
+	CArrayCookedVec4		masTangents;
 	CArrayCookedUint		mauiColours;
 	CArrayCookedInt			maiCorners;
 	CArrayCookedSkinVertex	masSkinVertices;
@@ -115,10 +126,12 @@ public:
 	bool	IsSkinned(void) const;
 	bool	HasColours(void) const;
 	bool	HasUVs(void) const;
+	bool	HasTangents(void) const;
 
 protected:
 	void	CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
 	void	CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
+	void	CookTangents(void);
 	void	CookBounds(void);
 };
 

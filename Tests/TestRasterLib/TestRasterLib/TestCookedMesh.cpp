@@ -305,6 +305,161 @@ void TestCookedMeshUVLayers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A strip of two squares facing +z, from x 0 to 2, whose UVs are mirrored
+// at x 1: U grows along +x on the left and along -x on the right, and up
+// the image is +y on both.  Every corner has the one normal, tilted
+// towards +x if bTilted, and every face is pMaterial.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCookedMirroredStrip(CMesh* pcMesh, Ptr<CMaterial> pMaterial, bool bTilted)
+{
+	CMeshUVLayer*	pcLayer;
+	int				aiFaces[4][3] = { { 0, 1, 4 }, { 0, 4, 3 }, { 1, 2, 5 }, { 1, 5, 4 } };
+	int				i;
+	int				k;
+	int				x;
+
+	pcMesh->mcNormals.mbInUse = true;
+	pcMesh->mcUVs.mbInUse = true;
+	pcMesh->mcUVs.AddLayer(pcMesh->GetConnectivity());
+	pcMesh->mcMaterials.mbInUse = true;
+	pcMesh->mcMaterials.mapMaterials.Add(pMaterial);
+	for (i = 0; i < 6; i++)
+	{
+		pcMesh->AddCorner((float32)(i % 3), (float32)(i / 3), 0.0f);
+	}
+	for (i = 0; i < 4; i++)
+	{
+		pcMesh->AddFace(aiFaces[i][0], aiFaces[i][1], aiFaces[i][2]);
+	}
+
+	pcLayer = pcMesh->mcUVs.mcLayers.Get(0);
+	for (i = 0; i < 6; i++)
+	{
+		x = i % 3;
+		pcLayer->mcUVs.Add()->Init((float32)((x <= 1) ? x : 2 - x), 1.0f - (float32)(i / 3));
+	}
+	//One corner normal, after the four flat ones.
+	if (bTilted)
+	{
+		pcMesh->AddNormal(0.6f, 0.0f, 0.8f);
+	}
+	else
+	{
+		pcMesh->AddNormal(0.0f, 0.0f, 1.0f);
+	}
+	for (i = 0; i < 4; i++)
+	{
+		pcMesh->mcMaterials.mcFaces.SetValue((size)i, 0);
+		for (k = 0; k < 3; k++)
+		{
+			pcLayer->mcFaces.Get(i)->aiUVs[k] = aiFaces[i][k];
+			pcMesh->mcNormals.mcFaces.Get(i)->aiCornerNormals[k] = 4;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A material whose bump image is in eSpace.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMaterial> TestCookedBumpMaterial(EBumpSpace eSpace, bool bUnlit)
+{
+	Ptr<CMaterial>	pMaterial;
+	Ptr<CImage>		pImage;
+
+	pImage = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	memset(pImage->GetData(), 128, 3);
+	pMaterial = TestCookedMaterial(1.0f, 1.0f, 1.0f);
+	pMaterial->GetImage(MI_Bump)->mpImage = pImage;
+	pMaterial->msProperties.meBumpSpace = eSpace;
+	pMaterial->msProperties.mbUnlit = bUnlit;
+	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each vertex's tangent is the way U grows, at right angles to its normal,
+// and w says up the image is the normal crossed with it (1) or the other
+// way (-1).  The corners on the mirror line are two vertices each, one
+// with each w.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestCookedTangents(bool bTilted)
+{
+	Ptr<CMesh>			pMesh;
+	Ptr<CCookedMesh>	pCooked;
+	SFloat32Vec4*		psTangent;
+	SFloat32Vec3*		psNormal;
+	size				i;
+	float32				fX;
+	float32				fZ;
+	float32				fSide;
+
+	pMesh = OMalloc<CMesh>();
+	TestCookedMirroredStrip(&pMesh, TestCookedBumpMaterial(BS_Tangent, false), bTilted);
+	pCooked = OMalloc<CCookedMesh>();
+	pCooked->Cook(&pMesh);
+
+	AssertTrue(pCooked->HasTangents());
+	AssertTrue(pCooked->masSubmeshes.Get(0)->bTangentBump);
+	AssertSize(8, pCooked->NumVertices());
+	AssertSize(8, pCooked->masTangents.NumElements());
+	fX = bTilted ? 0.8f : 1.0f;
+	fZ = bTilted ? -0.6f : 0.0f;
+	for (i = 0; i < 12; i++)
+	{
+		fSide = (i < 6) ? 1.0f : -1.0f;
+		psTangent = pCooked->masTangents.Get(pCooked->mauiIndices.GetValue(i));
+		AssertFloat(fSide * fX, psTangent->x, 3);
+		AssertFloat(0.0f, psTangent->y, 3);
+		AssertFloat(fSide * fZ, psTangent->z, 3);
+		AssertFloat(fSide, psTangent->w, 3);
+		psNormal = pCooked->masNormals.Get(pCooked->mauiIndices.GetValue(i));
+		AssertFloat(0.0f, psNormal->x * psTangent->x + psNormal->y * psTangent->y + psNormal->z * psTangent->z, 3);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Only a mesh with a bump image in tangent space, drawn lit, has tangents;
+// the others' corners on the mirror line are one vertex each.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestCookedNoTangents(EBumpSpace eSpace, bool bUnlit)
+{
+	Ptr<CMesh>			pMesh;
+	Ptr<CCookedMesh>	pCooked;
+
+	pMesh = OMalloc<CMesh>();
+	TestCookedMirroredStrip(&pMesh, TestCookedBumpMaterial(eSpace, bUnlit), false);
+	pCooked = OMalloc<CCookedMesh>();
+	pCooked->Cook(&pMesh);
+	AssertFalse(pCooked->HasTangents());
+	AssertFalse(pCooked->masSubmeshes.Get(0)->bTangentBump);
+	AssertSize(6, pCooked->NumVertices());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCookedMeshTangents(void)
+{
+	AssertTestCookedTangents(false);
+	AssertTestCookedTangents(true);
+	AssertTestCookedNoTangents(BS_Mesh, false);
+	AssertTestCookedNoTangents(BS_Tangent, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCookedMesh(void)
@@ -319,6 +474,7 @@ void TestCookedMesh(void)
 	TestCookedMeshColours();
 	TestCookedMeshSkin();
 	TestCookedMeshUVLayers();
+	TestCookedMeshTangents();
 
 	ObjectsKill(false);
 	NumberKill();
