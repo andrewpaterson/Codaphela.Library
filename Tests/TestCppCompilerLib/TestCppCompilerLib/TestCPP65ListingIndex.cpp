@@ -67,7 +67,7 @@ void AssertListingRange(size uiFirstLine, size uiEndLine, CCPP65ListingIndex* pc
 //////////////////////////////////////////////////////////////////////////
 //
 // A source line's code is from the line after its .line to the next
-// directive that isn't an instruction, less blank lines; its places are
+// .line, .section or .fingerprint, less blank lines; its places are
 // a function in a listing each, the pieces of a function together.
 //
 //////////////////////////////////////////////////////////////////////////
