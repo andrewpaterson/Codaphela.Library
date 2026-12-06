@@ -51,6 +51,7 @@ void TestRevealingUndo(void);
 void TestTabbedContainer(void);
 void TestDocking(void);
 void TestComponentInputWinRaw(void);
+void TestComponentInputGamepad(void);
 void TestInputSourceChannel(void);
 void TestButton(void);
 void TestButtonBar(void);
@@ -130,6 +131,7 @@ void RunWindowTests(void)
 	TestTabbedContainer();
 	TestDocking();
 	TestComponentInputWinRaw();
+	TestComponentInputGamepad();
 	TestInputSourceChannel();
 	TestButton();
 	TestButtonBar();

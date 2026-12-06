@@ -168,6 +168,9 @@
     <ClCompile Include="NativeDetail.cpp">
       <Filter>Source\Native</Filter>
     </ClCompile>
+    <ClCompile Include="EvdevGamepad.cpp">
+      <Filter>Source\Native</Filter>
+    </ClCompile>
     <ClCompile Include="ProgramDeviceDetail.cpp">
       <Filter>Source\Native\Program</Filter>
     </ClCompile>
@@ -309,6 +312,9 @@
       <Filter>Source\Variable</Filter>
     </ClInclude>
     <ClInclude Include="NativeDetail.h">
+      <Filter>Source\Native</Filter>
+    </ClInclude>
+    <ClInclude Include="EvdevGamepad.h">
       <Filter>Source\Native</Filter>
     </ClInclude>
     <ClInclude Include="ProgramDeviceDetail.h">

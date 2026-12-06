@@ -115,7 +115,12 @@ Input is faked as Windows raw input.  [`X11Lib/X11Input.h`] turns X's key codes 
 input event code plus 8) into raw input keyboard records, with Windows' virtual key, make code and E0 and E1 flags,
 and X's buttons into raw input's mouse button flags and wheel, so WinInputLib's standard keyboard and mouse
 descriptions and [`CComponentInput`] work unchanged.  Raw input gives the numpad's keys as if num lock were off, and
-so does the fake.  X merges every keyboard and every mouse into one of each, so there is one of each.  Detectable
+so does the fake.  X merges every keyboard and every mouse into one of each, so there is one of each.  Game controllers aren't X's: each
+is read from the kernel's event device (`/dev/input/event*`, those with a gamepad's buttons, opened without blocking)
+and turned into XInput's state by InputLib's [`CEvdevGamepad`], so WinInputLib's standard gamepad describes it as it
+does a Windows one; its buttons and sticks are named "Gamepad A", "Gamepad Left Stick Up" on both.  The event devices
+are readable only by the `input` group, or the seat's user where udev gives them, so a controller the user can't open
+isn't there, and only those there when the input starts are found.  Detectable
 auto repeat makes a held key's repeats presses only, as raw input's are, and InputLib gives a held key one press
 (WindowLib repeats keys itself, [Input](input.md#key-repeat)).  The window also gives the input the pointer's moves
 as deltas, and on activation reads the locks from XKB.

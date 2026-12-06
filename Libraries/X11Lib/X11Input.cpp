@@ -21,7 +21,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "InputLib/InputDevices.h"
 #include "X11Input.h"
-#include <linux/input-event-codes.h>
+#include <linux/input.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <sys/ioctl.h>
 
 
 //Windows raw input keyboard flags.
@@ -45,6 +49,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //An X server using evdev or libinput gives each key the Linux input event code plus 8.
 #define X11_KEYCODE_OFFSET              8
+
+#define X11_MAX_EVENT_DEVICES           64	//The kernel's event devices looked at for game controllers.
+#define X11_GAMEPAD_DESCRIPTION         "XInput Gamepad: Standard XBox 360 Gamepad"
 
 
 struct SX11KeyTranslation
@@ -178,6 +185,7 @@ void CX11Input::Init(void)
 	masEvents.Init();
 	miKeyboard = -1;
 	miMouse = -1;
+	masGamepads.Init();
 }
 
 
@@ -187,6 +195,16 @@ void CX11Input::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CX11Input::Kill(void)
 {
+	size			i;
+	SX11Gamepad*	psGamepad;
+
+	for (i = 0; i < masGamepads.NumElements(); i++)
+	{
+		psGamepad = masGamepads.Get(i);
+		close(psGamepad->iFile);
+		psGamepad->cGamepad.Kill();
+	}
+	masGamepads.Kill();
 	masEvents.Kill();
 }
 
@@ -224,6 +242,79 @@ void CX11Input::AddDevicesTo(CInputDevices* pcDevices)
 	{
 		gcLogger.Error2(__METHOD__, " The standard mouse has not been described.  Has WinInputLib's XML been read?", NULL);
 	}
+
+	AddGamepads(pcDevices);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every event device that can be opened and has a gamepad's buttons.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Input::AddGamepads(CInputDevices* pcDevices)
+{
+	int				i;
+	int				iFile;
+	char			szPath[32];
+	unsigned char	aucKeys[KEY_MAX / 8 + 1];
+
+	for (i = 0; i < X11_MAX_EVENT_DEVICES; i++)
+	{
+		snprintf(szPath, sizeof(szPath), "/dev/input/event%i", i);
+		iFile = open(szPath, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+		if (iFile < 0)
+		{
+			continue;
+		}
+		memset(aucKeys, 0, sizeof(aucKeys));
+		if ((ioctl(iFile, EVIOCGBIT(EV_KEY, sizeof(aucKeys)), aucKeys) >= 0) && (aucKeys[BTN_GAMEPAD / 8] & (1 << (BTN_GAMEPAD % 8))))
+		{
+			if (AddGamepad(pcDevices, iFile))
+			{
+				continue;
+			}
+		}
+		close(iFile);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A game controller read from iFile, an event device opened without
+// blocking, which is closed with the input.  False if the standard
+// gamepad isn't described; iFile is then the caller's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CX11Input::AddGamepad(CInputDevices* pcDevices, int iFile)
+{
+	CInputDevice*			pcDevice;
+	CInputDeviceDesc*		pcDesc;
+	SX11Gamepad*			psGamepad;
+	struct input_absinfo	sInfo;
+	uint16					uiCode;
+
+	pcDesc = pcDevices->GetDescription(X11_GAMEPAD_DESCRIPTION);
+	if (!pcDesc)
+	{
+		return gcLogger.Error2(__METHOD__, " The standard gamepad has not been described.  Has WinInputLib's XML been read?", NULL);
+	}
+	pcDevice = pcDevices->CreateDevice(pcDesc);
+	pcDevice->GenerateRestState();
+
+	psGamepad = masGamepads.Add();
+	psGamepad->iFile = iFile;
+	psGamepad->iDevice = pcDevice->GetDeviceID();
+	psGamepad->cGamepad.Init();
+	for (uiCode = 0; uiCode < EVDEV_ABS_COUNT; uiCode++)
+	{
+		if (ioctl(iFile, EVIOCGABS(uiCode), &sInfo) >= 0)  //Not an event device (a test's pipe), or no such axis: the standard range.
+		{
+			psGamepad->cGamepad.SetAxisRange(uiCode, sInfo.minimum, sInfo.maximum);
+		}
+	}
+	return true;
 }
 
 
@@ -262,6 +353,44 @@ void CX11Input::Update(CInputDevices* pcDevices, uint32 uiSequence)
 		}
 	}
 	asEvents.Kill();
+
+	for (i = 0; i < masGamepads.NumElements(); i++)
+	{
+		UpdateGamepad(pcDevices, masGamepads.Get(i), uiSequence);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Everything the controller sent since the last update, its state given
+// to its device at the end of each report that changed it.  A controller
+// unplugged reads nothing more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Input::UpdateGamepad(CInputDevices* pcDevices, SX11Gamepad* psGamepad, uint32 uiSequence)
+{
+	struct input_event	asRead[64];
+	ssize_t				iRead;
+	size				i;
+	size				uiNumEvents;
+
+	for (;;)
+	{
+		iRead = read(psGamepad->iFile, asRead, sizeof(asRead));
+		if (iRead <= 0)
+		{
+			return;  //EAGAIN: nothing more now.
+		}
+		uiNumEvents = (size)iRead / sizeof(struct input_event);
+		for (i = 0; i < uiNumEvents; i++)
+		{
+			if (psGamepad->cGamepad.Event(asRead[i].type, asRead[i].code, asRead[i].value))
+			{
+				pcDevices->GetDevice(psGamepad->iDevice)->Process(psGamepad->cGamepad.GetState(), uiSequence);
+			}
+		}
+	}
 }
 
 

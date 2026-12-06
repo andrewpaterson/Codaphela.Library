@@ -22,6 +22,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ArrayTemplate.h"
 #include "InputLib/NativeInput.h"
+#include "InputLib/EvdevGamepad.h"
 
 
 //The X keyboard and mouse events are turned into Windows raw input events so that the standard keyboard and mouse
@@ -65,12 +66,29 @@ struct SX11InputEvent
 typedef CArrayTemplate<SX11InputEvent> CArrayX11InputEvent;
 
 
+//A game controller X doesn't see: the kernel's event device, read directly.
+struct SX11Gamepad
+{
+	int				iFile;
+	int				iDevice;  //Its CInputDevice's ID.
+	CEvdevGamepad	cGamepad;
+};
+
+
+typedef CArrayTemplate<SX11Gamepad> CArrayX11Gamepad;
+
+
+//Game controllers aren't X's: each is the kernel's event device (/dev/input/event*) that has a gamepad's buttons, read
+//without blocking and described by WinInputLib's standard gamepad, as XInput's are (CEvdevGamepad).  The devices are
+//readable only by the input group, or the seat's user where udev gives it them: a controller that can't be opened isn't
+//there.  Only the controllers there when the devices are added are found.
 class CX11Input : public CNativeInput
 {
 protected:
 	CArrayX11InputEvent		masEvents;
 	int						miKeyboard;
 	int						miMouse;
+	CArrayX11Gamepad		masGamepads;
 
 public:
 	void	Init(void);
@@ -78,6 +96,7 @@ public:
 
 	void	AddDevicesTo(CInputDevices* pcDevices) override;
 	void	Update(CInputDevices* pcDevices, uint32 uiSequence) override;
+	bool	AddGamepad(CInputDevices* pcDevices, int iFile);
 
 	void	Key(unsigned int uiKeyCode, bool bPressed);
 	void	MouseButton(unsigned int uiButton, bool bPressed);
@@ -85,6 +104,8 @@ public:
 
 protected:
 	SX11RawMouseEvent*	AddMouseEvent(void);
+	void				AddGamepads(CInputDevices* pcDevices);
+	void				UpdateGamepad(CInputDevices* pcDevices, SX11Gamepad* psGamepad, uint32 uiSequence);
 };
 
 

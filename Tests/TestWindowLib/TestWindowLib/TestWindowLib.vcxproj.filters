@@ -37,6 +37,9 @@
     <ClCompile Include="TestFillContainer.cpp">
       <Filter>Source\Component\Container</Filter>
     </ClCompile>
+    <ClCompile Include="TestComponentInputGamepad.cpp">
+      <Filter>Source\Component\Window</Filter>
+    </ClCompile>
     <ClCompile Include="TestComponentInputWinRaw.cpp">
       <Filter>Source\Component\Window</Filter>
     </ClCompile>

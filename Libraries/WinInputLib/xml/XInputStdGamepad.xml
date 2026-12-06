@@ -6,12 +6,12 @@
     <Format Type="Named">XInput Gamepad</Format>
 
     <Source Type="State">
-      <Friendly>Button A</Friendly>
+      <Friendly>Gamepad A</Friendly>
       <Generic>B1</Generic>
       <Generic>Select</Generic>
       <State>
         <Channel Name="wButtons[12]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -24,12 +24,12 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Button B</Friendly>
+      <Friendly>Gamepad B</Friendly>
       <Generic>B2</Generic>
       <Generic>Cancel</Generic>
       <State>
         <Channel Name="wButtons[13]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -42,11 +42,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Button X</Friendly>
+      <Friendly>Gamepad X</Friendly>
       <Generic>B3</Generic>
       <State>
         <Channel Name="wButtons[14]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -59,11 +59,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Button Y</Friendly>
+      <Friendly>Gamepad Y</Friendly>
       <Generic>B4</Generic>
       <State>
         <Channel Name="wButtons[15]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -76,11 +76,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>DPad Up</Friendly>
+      <Friendly>Gamepad Up</Friendly>
       <Generic>Up</Generic>
       <State>
         <Channel Name="wButtons[0]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -93,11 +93,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>DPad Down</Friendly>
+      <Friendly>Gamepad Down</Friendly>
       <Generic>Down</Generic>
       <State>
         <Channel Name="wButtons[1]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -110,11 +110,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>DPad Left</Friendly>
+      <Friendly>Gamepad Left</Friendly>
       <Generic>Left</Generic>
       <State>
         <Channel Name="wButtons[2]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -127,11 +127,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>DPad Right</Friendly>
+      <Friendly>Gamepad Right</Friendly>
       <Generic>Right</Generic>
       <State>
         <Channel Name="wButtons[3]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -144,11 +144,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Start</Friendly>
+      <Friendly>Gamepad Start</Friendly>
       <Generic>Select</Generic>
       <State>
         <Channel Name="wButtons[4]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -161,11 +161,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Back</Friendly>
+      <Friendly>Gamepad Back</Friendly>
       <Generic>Cancel</Generic>
       <State>
         <Channel Name="wButtons[5]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -178,10 +178,10 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Left Thumb</Friendly>
+      <Friendly>Gamepad Left Stick Button</Friendly>
       <State>
         <Channel Name="wButtons[6]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -194,10 +194,10 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Right Thumb</Friendly>
+      <Friendly>Gamepad Right Stick Button</Friendly>
       <State>
         <Channel Name="wButtons[7]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -210,11 +210,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Left Bumper</Friendly>
+      <Friendly>Gamepad Left Bumper</Friendly>
       <Generic>B5</Generic>
       <State>
         <Channel Name="wButtons[8]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -227,11 +227,11 @@
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Right Bumper</Friendly>
+      <Friendly>Gamepad Right Bumper</Friendly>
       <Generic>B6</Generic>
       <State>
         <Channel Name="wButtons[9]">
-          <Equals>255</Equals>
+          <Equals>1</Equals>
         </Channel>
         <Value Type="Numeric">1.0</Value>
       </State>
@@ -245,127 +245,127 @@
     </Source>
 
     <Source Type="State">
-      <Friendly>Left Tigger</Friendly>
+      <Friendly>Gamepad Left Trigger</Friendly>
       <State>
         <Channel Name="bLeftTrigger">
           <AlwaysValid/>
         </Channel>
         <Value Type="Channel">bLeftTrigger</Value>
-        <Max>255</Max>
+        <Max>1.0</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Right Tigger</Friendly>
+      <Friendly>Gamepad Right Trigger</Friendly>
       <State>
         <Channel Name="bRightTrigger">
           <AlwaysValid/>
         </Channel>
         <Value Type="Channel">bRightTrigger</Value>
-        <Max>255</Max>
+        <Max>1.0</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
 
     <Source Type="State">
-      <Friendly>Left Axis</Friendly>
+      <Friendly>Gamepad Left Stick Left</Friendly>
       <Generic>Left</Generic>
       <State>
         <Channel Name="sThumbLX">
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLX</Value>
-        <Max>-32768</Max>
+        <Max>-0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Right Axis</Friendly>
+      <Friendly>Gamepad Left Stick Right</Friendly>
       <Generic>Right</Generic>
       <State>
         <Channel Name="sThumbLX">
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLX</Value>
-        <Max>32767</Max>
+        <Max>0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Down Axis</Friendly>
+      <Friendly>Gamepad Left Stick Down</Friendly>
       <Generic>Down</Generic>
       <State>
         <Channel Name="sThumbLY">
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLY</Value>
-        <Max>-32768</Max>
+        <Max>-0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Up Axis</Friendly>
+      <Friendly>Gamepad Left Stick Up</Friendly>
       <Generic>Up</Generic>
       <State>
         <Channel Name="sThumbLY">
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbLY</Value>
-        <Max>32767</Max>
+        <Max>0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
 
     <Source Type="State">
-      <Friendly>Left Axis 2</Friendly>
+      <Friendly>Gamepad Right Stick Left</Friendly>
       <State>
         <Channel Name="sThumbRX">
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRX</Value>
-        <Max>-32768</Max>
+        <Max>-0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Right Axis 2</Friendly>
+      <Friendly>Gamepad Right Stick Right</Friendly>
       <State>
         <Channel Name="sThumbRX">
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRX</Value>
-        <Max>32767</Max>
+        <Max>0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Down Axis 2</Friendly>
+      <Friendly>Gamepad Right Stick Down</Friendly>
       <State>
         <Channel Name="sThumbRY">
           <LessThanOrEquals>0</LessThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRY</Value>
-        <Max>-32768</Max>
+        <Max>-0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
-      <Friendly>Up Axis 2</Friendly>
+      <Friendly>Gamepad Right Stick Up</Friendly>
       <State>
         <Channel Name="sThumbRY">
           <GreaterThanOrEquals>0</GreaterThanOrEquals>
         </Channel>
         <Value Type="Channel">sThumbRY</Value>
-        <Max>32767</Max>
+        <Max>0.5</Max>
         <Min>0</Min>
       </State>
       <Rest Type="Numeric">0.0</Rest>
