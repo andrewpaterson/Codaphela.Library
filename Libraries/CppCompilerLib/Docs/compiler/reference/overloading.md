@@ -1,42 +1,933 @@
 # Overloading
 
-<!-- tests-planned
-AmbiguousCall ArrowReturnsObject BracedListOverloads BuiltinOperatorObjectNoConversionRefused
-BuiltinOperatorObjectTwoConversionsRefused BuiltinOperatorPointerObjectTimesRefused BuiltinOperatorsOnObjects
-CallOperator CallOperatorOnCopy ClassRefQualifierMixedRefused ClassRvalueOnLvalueRefused CommaAndLogicalOverloads
-ConstMemberOverload ConstPointerOverload ConstReferenceAndRvalueOverload DeletedOverloadNotChosen DereferenceObject
-LexUserDefinedLiteralBadParametersRefused LiteralOperatorForms LiteralOperatorMissing LiteralOperatorRaw
-LiteralOperators NullPointerArgument NullPointerOverload OperatorChain Operators OverAddressByTarget
-OverAddressNoMatchRefused OverAddressNoTargetRefused OverAddressTemplates OverBestAmbiguousRefused
-OverBestEachArgumentNoWorse OverBestTemplateAndNonTemplate OverBuiltDereferenceAmbiguousRefused
-OverBuiltDereferenceConversion OverBuiltDereferenceNoPointerRefused OverCallObjectAmbiguousRefused
-OverCallObjectSurrogate OverConvFunctionAmbiguousRefused OverConvFunctionNonClass OverConvFunctionReference
-OverCopyInitConversionAmbiguousRefused OverCopyInitConversionFunctionChosen OverCtorCopyInitialisationConverting
-OverDclAccessAfterChoice OverDclAccessAfterChoiceRefused OverDclBlockDeclaration OverDclBlockDeclarationHidesRefused
-OverDclDerivedHides OverDclDerivedHidesBaseRefused OverFuncsConstObjectRefused OverFuncsImplicitObjectParameter
-OverFuncsRvalueOnLvalueQualifiedRefused OverFuncsStaticContext OverFuncsStaticContextRefused
-OverListInitExplicitDirect OverListInitExplicitRefused OverListInitInitializerListFirst OverListInitNarrowingRefused
-OverLiteralBadParametersRefused OverLiteralOperators OverLoadArrayPointerRedefinitionRefused
-OverLoadConstParameterRedefinitionRefused OverLoadDefaultArgumentAmbiguousRefused OverLoadDefaultArgumentOverloads
-OverLoadDistinctQualifiedParameters OverLoadEquivalentDeclarations OverLoadReturnTypeOnlyRefused
-OverLoadStaticMemberOverloads OverLoadStaticMemberRefused OverOperatorAmbiguousRefused OverOperatorArityRefused
-OverOperatorArrowChain OverOperatorArrowNonMemberRefused OverOperatorAssignmentHiddenRefused
-OverOperatorAssignmentNonMemberRefused OverOperatorCallDefaultArgument OverOperatorCallNonMemberRefused
-OverOperatorCandidates OverOperatorDefaultArgumentRefused OverOperatorImplicitAssignmentByName OverOperatorIncrement
-OverOperatorIncrementLongRefused OverOperatorInherited OverOperatorMemberLeftOperandRefused
-OverOperatorNoClassOperandRefused OverOperatorSubscript OverOperatorSubscriptNonMemberRefused
-OverOperatorUnaryAndBinary OverRankConversionsAmbiguousRefused OverRankExactMatchCategory OverRankListInitialisation
-OverRankLiteralByValueBindsRvalue OverRankPointerConversions OverRankPromotionsAndConversions
-OverRankReferenceBindings OverRankUserDefined OverRankUserDefinedAmbiguousRefused OverTemplateLessQualifiedParameter
-OverViableArgumentCounts OverloadedFunctionAddress PointerToOverloadedMember PostfixOnObjects
-PrimThisQualifierAmbiguousRefused RvalueOverload TestCPP65GeneratorMemberTemplateCallsPlainOverload
-TestCPP65GeneratorOperators TestCPP65GeneratorOverloadRanking TestCPP65IRConstOverloads TestCPP65IROverloadedComma
-TestCPP65IROverloadedFunctionPointers TestCPP816MemberTemplateCallsPlainOverload TestCPP816OverloadedComma
-TestCPP816OverloadedFunctionPointers TestCPPDeduction TestCPPOverloadsBasesAndConversions TestCPPOverloadsBest
-TestCPPOverloadsCalledObject TestCPPOverloadsQualifiers TestCPPOverloadsTemplates TestCPPSpecialisationMatch
-TestCppParserOperatorNames TestCppParserOperators
--->
+This page says C++14's clause 13: which function declarations may share a name, when two
+declarations are the same function, how a call chooses among the functions of a name (the
+candidates of each kind of call, the viable ones, and the ranking of the conversions that picks the
+best), the address of an overloaded function, operator functions, the built-in operators as
+candidates, and literal operators.  Each rule is given in this page's own words with its N4140
+section; then what N4140 leaves to the implementation and the compiler's answer, where the compiler
+differs from C++14, and what it doesn't support.
 
-Not written yet.  This page of the [reference](index.md) will say what can be overloaded, overload
-resolution and its ranking, the address of an overloaded function, operator functions and
-user-defined literals.
+The conversions an argument may need, and their names (promotion, qualification conversion and the
+rest), are on [Standard Conversions](conversions.md); how a call passes its arguments on
+[Calling Conventions](calling.md); what an operator does once it is the built-in one on
+[Operators](operators.md); how a user-defined literal is written and which literal operator form it
+calls on [Lexical Conventions](lexical.md#user-defined-literals); function templates' deduction and
+partial ordering on [Templates](templates.md); constructors and conversion functions themselves on
+[Special Member Functions](special.md).
+
+Overload resolution chooses the same function on both processors, but for one thing: `int` is 16
+bits on the W65C816 and 32 on the 65C64, so an `unsigned short`, a `wchar_t`, a `char16_t`, a
+`char32_t` and some enumerations promote to different types, and a call that is a promotion on one
+processor is a conversion on the other ([Left to the implementation](#left-to-the-implementation)).
+
+## Overloadable declarations
+
+<!-- tests OverLoadReturnTypeOnlyRefused OverLoadStaticMemberRefused OverLoadStaticMemberOverloads
+ClassRefQualifierMixedRefused OverLoadEquivalentDeclarations OverLoadArrayPointerRedefinitionRefused
+OverLoadConstParameterRedefinitionRefused OverLoadDistinctQualifiedParameters
+OverLoadDefaultArgumentAmbiguousRefused OverLoadDefaultArgumentOverloads -->
+
+A name declared more than once in one scope with different types is *overloaded*; only functions and
+function templates may be ([over] p1).  A call of an overloaded name is resolved to one of them by
+the arguments' types ([over] p2, [Overload resolution](#overload-resolution)).
+
+Some declarations can't be overloads of each other, and two of them in one scope are refused
+([over.load] p1, p2):
+
+- Functions that differ only in their return type: `int F(int)` and `long F(int)`
+  `#!case OverLoadReturnTypeOnlyRefused`.
+- Member functions with the same parameters where one is `static`: `static int F(int)` and
+  `int F(int)` `#!case OverLoadStaticMemberRefused`.  The `const` or `volatile` of the others
+  doesn't count.  With other parameters they overload: `static int F(int)` beside `int F(long)`, and
+  `int G() const` beside `static int G(int)` `#!case OverLoadStaticMemberOverloads`.
+- Member functions with the same parameters where some have a ref-qualifier (`&` or `&&`) and some
+  don't: `int F() &` beside `int F()` `#!case ClassRefQualifierMixedRefused`.
+
+Two parameter lists that are the same once each parameter's type is adjusted declare the same
+function, not two ([over.load] p3, a note restating [dcl.fct] p5).  These are the same:
+
+| Written | The same as |
+|---|---|
+| A typedef of a type | The type: `int A(Int)` and `int A(int)` |
+| An array | A pointer to its element: `int B(int a[])` and `int B(int*)` |
+| An array's first bound | Any other: `int G(int a[3])` and `int G(int a[5])` |
+| A function type | A pointer to it: `int C(int f(int))` and `int C(int (*f)(int))` |
+| `const` or `volatile` on the parameter itself | None: `int D(const int)` and `int D(int)` |
+| A default argument | None: `int E(int, int)` and `int E(int, int b = 4)` |
+
+`#!case OverLoadEquivalentDeclarations` declares each pair and calls the one function.  So defining
+both of a pair defines one function twice, which is refused: `int B(int a[])` and `int B(int* a)`
+`#!case OverLoadArrayPointerRedefinitionRefused`, `int D(int)` and `int D(const int)`
+`#!case OverLoadConstParameterRedefinitionRefused`.  `const` or `volatile` under a pointer or a
+reference is part of the type, so `F(int*)` and `F(const int*)` are two functions, as are `G(int&)`
+and `G(const int&)`, and a `const` argument calls the `const` one
+`#!case OverLoadDistinctQualifiedParameters`.  An enumeration is a type of its own, so `G(int)` and
+`G(EColour)` overload (`#!case TestCPP65GeneratorOverloadRanking`, under
+[Standard conversion sequences](#standard-conversion-sequences)).
+
+Functions told apart only by a parameter that has a default argument are overloads, and a call that
+both take is ambiguous: with `int F(int)` and `int F(int, int b = 2)`, `F(1)` is refused
+`#!case OverLoadDefaultArgumentAmbiguousRefused`, while `F(1, 2)` and `int (*p)(int) = F` each
+have one choice `#!case OverLoadDefaultArgumentOverloads`.
+
+## Declaration matching
+
+<!-- tests OverDclDerivedHidesBaseRefused OverDclDerivedHides OverDclBlockDeclarationHidesRefused
+OverDclBlockDeclaration OverDclAccessAfterChoiceRefused OverDclAccessAfterChoice
+TestCPPOverloadsBasesAndConversions -->
+
+Two declarations of a name are the same function when they are in the same scope and their
+parameters are the same in the sense above ([over.dcl] p1).  A derived class's member function is
+not in its base's scope, so it hides the base's functions of its name rather than overloading them:
+with `B::F(int)` and `D::F(const char*)`, `d.F(1)` is refused, as the only `F` found is `D`'s
+`#!case OverDclDerivedHidesBaseRefused`.  The base's are reached by a qualified name, `d.B::F(1)`,
+or made overloads of the derived class's by a using-declaration, `using B::F;`, after which
+`u.F(1L)` calls `B::F(long)` `#!case OverDclDerivedHides`.  Where the derived class declares no
+function of the name, the base's are found: `F(1)` in `D` calls `B::F(int)`.  Where it declares one
+that doesn't take the arguments, the call is refused rather than passed to the base; where it
+declares one that takes them by converting, `d.F(1000)` calls `D::F(char)` though `B::F(int)` would
+match exactly, and with `using B::F;` it calls `B::F(int)`
+`#!case TestCPPOverloadsBasesAndConversions`.
+
+A function declared in a block is in that block's scope, and hides the functions of its name
+outside it: in a block that declares `extern int F(const char*);`, `F(1)` is refused though an
+`F(int)` is declared at namespace scope `#!case OverDclBlockDeclarationHidesRefused`.  Outside that
+block the outer functions are found again `#!case OverDclBlockDeclaration` ([over.dcl] p2).
+
+Overloads may have different access ([over.dcl] p3), and access is checked on the function chosen,
+after it is chosen ([class.access] p4, [over.match] p3): a `private` `F(long)` makes `s.F(1L)` an
+error `#!case OverDclAccessAfterChoiceRefused`, but not `s.F(1)` or `s.F((short)1)`, which choose
+`public` overloads `#!case OverDclAccessAfterChoice`.
+
+## Overload resolution
+
+<!-- tests TestCPPOverloadsBest AmbiguousCall DeletedOverloadNotChosen -->
+
+Overload resolution chooses the function a use of a name means from a set of *candidate functions*,
+given the list of arguments ([over.match] p1).  Each context that resolves overloads says what its
+candidates and its argument list are: a call of a named function, a call of an object, an operator
+in an expression, a constructor for a direct initialisation, a conversion for a copy initialisation
+of a class, a conversion function for an object that isn't a class, and a conversion function for a
+reference bound directly (p2, and [Candidate functions](#candidate-functions)).  Then, the same in
+every context:
+
+1. The *viable* functions are chosen from the candidates: those that take as many arguments as are
+   given, and to whose parameters each argument has an implicit conversion
+   ([Viable functions](#viable-functions)).
+2. The best viable function is chosen by comparing those conversions
+   ([The best viable function](#the-best-viable-function)).
+
+If there is exactly one best, it is the answer; otherwise the use is refused (p3).  Where the
+candidates are declared makes no difference: `F(1000)` with `F(char)`, `F(int)` and
+`F(long long)` calls `F(int)` in each of three orders, and `F(1, 1)` with
+`F(int, long long)`, `F(long long, int)` and `F(char, char)` is ambiguous in each order
+`#!case TestCPPOverloadsBest`.  `f(1)` with `f(unsigned char)` and `f(char)` is ambiguous, both
+being integral conversions `#!case AmbiguousCall`.  A call that no candidate takes is refused,
+*"No function matches the arguments"*, the message naming the arguments' types and, where the name
+has one function, its parameters'.
+
+A deleted function is a candidate as any is, and the use is refused only if it is chosen: with
+`void f(char) = delete;` and `int f(long)`, `f(1L)` calls `f(long)`
+`#!case DeletedOverloadNotChosen`, while `f('a')` chooses the deleted one and is refused (tried).
+
+The compiler does all of this in [`CCPPOverloads`]: [`CCPPOverloads::FindFunction`] gathers the
+candidates of a name, [`CCPPOverloads::ConversionRank`] ranks each argument's conversion, and
+[`CCPPOverloads::CompareCandidates`] compares two candidates.
+
+## Candidate functions
+
+The candidates of each context, and its argument list ([over.match.funcs]).
+
+### The implicit object parameter
+
+<!-- tests OverFuncsImplicitObjectParameter OverFuncsConstObjectRefused
+OverFuncsRvalueOnLvalueQualifiedRefused ClassRvalueOnLvalueRefused ConstMemberOverload
+TestCPPOverloadsCalledObject PrimThisQualifierAmbiguousRefused -->
+
+A member function is compared with other candidates as if it had an extra first parameter, the
+*implicit object parameter*, and the call an extra first argument, the object it is called on
+([over.match.funcs] p2, p3).  For a non-static member function of a class `X` the parameter is
+([over.match.funcs] p4):
+
+- `cv X&`, without a ref-qualifier or with `&`, `cv` being the function's `const` and `volatile`;
+- `cv X&&` with `&&`.
+
+So a `const` object takes only `const` member functions, and an object that isn't `const` prefers
+the one that isn't, as an argument would bind `X&` better than `const X&`.  An rvalue object binds a
+member function without a ref-qualifier though its parameter is `X&` (p5), but not one declared `&`;
+and of `F() &` and `F() &&`, an lvalue calls the first and an rvalue the second.  A static member
+function's implicit object parameter matches any object, neither better nor worse than another
+function's ([over.match.funcs] p4, [over.match.best] p1).  `#!case OverFuncsImplicitObjectParameter`
+shows each: `s.F()` and `S().F()` call `&` and `&&`; `s.G()` and `cs.G()` the plain and the
+`const` one; `S().H()` a `const` function on an rvalue; `s.K(1)` a static `K(int)` over a
+non-static `K(long)`; and `S().G()` the function that isn't `const` on an rvalue.  `s.f()` and
+`c.f()` of a `const` object call different overloads `#!case ConstMemberOverload`, and so do a
+`const` reference, a pointer to `const`, an `operator[]` overloaded on `const`, and a call inside a
+`const` member function, which is on a `const` `*this` `#!case TestCPPOverloadsCalledObject`.
+
+These are refused: a `const` object's call of a member function that isn't `const`
+`#!case OverFuncsConstObjectRefused` (the message says the object is `const`
+`#!case TestCPPOverloadsCalledObject`); an rvalue's call of a `&` member function
+`#!case OverFuncsRvalueOnLvalueQualifiedRefused`; an lvalue's call of a `&&` one
+`#!case ClassRvalueOnLvalueRefused`.  The object is an argument like the others, so
+`s.G(1)` with `G(long long)` and `G(int) const` is ambiguous: the object binds better to the first,
+the argument converts better for the second `#!case TestCPPOverloadsCalledObject`.  And `const` and
+`volatile` are neither better than the other: `s.f()` with `f() const` and `f() volatile` is
+ambiguous ([over.ics.rank] p3) `#!case PrimThisQualifierAmbiguousRefused`.
+
+### Calls of named functions
+
+<!-- tests OverFuncsStaticContext OverFuncsStaticContextRefused -->
+
+A call `f(args)`, `obj.f(args)` or `p->f(args)` has as candidates the functions its name's lookup
+finds ([over.call.func] p1).  For `obj.f(args)` and `p->f(args)` they are the members of the
+object's class, and the object is the implied object argument (p2).  For an unqualified `f(args)`
+they are either all functions that aren't members, and the arguments are the call's, or all
+members of a class; then the object is `*this` where there is one of that class, and otherwise a
+made-up object that matches any candidate, the call being refused only if a non-static member
+function is chosen (p3).  So in a static member function, `F(1)` calls the static `F(int)` though a
+non-static `F(long)` is a candidate too `#!case OverFuncsStaticContext`, and `F(1L)` there is
+refused, choosing the non-static one with no object `#!case OverFuncsStaticContextRefused`.
+
+How names are looked up, including in the arguments' namespaces, is on [Basic Concepts](basic.md).
+A call that names a function through `&` or brackets, `(&f)(1L)`, is a call of the overloaded name
+too ([over.match.call] p2); the compiler refuses `(&f)(...)` when `f` is overloaded (tried),
+while `(f)(1)` works ([Where the compiler differs](#where-the-compiler-differs)).
+
+### Function templates among the candidates
+
+<!-- tests TestCPPOverloadsTemplates TestCPP65GeneratorMemberTemplateCallsPlainOverload
+TestCPP816MemberTemplateCallsPlainOverload -->
+
+Where the name is a function template's, its arguments are deduced from the call, and the instance
+they make is a candidate like any function; a template whose arguments can't be deduced makes no
+candidate ([over.match.funcs] p7).  Member templates overloaded on their parameters,
+`Get<int>(1)` and `Get<int>("a")`, or on `const`, call the one the arguments and the object fit
+`#!case TestCPPOverloadsTemplates`.  A template found twice, through a using-declaration and in its
+own namespace, or by a using-directive and by its argument's namespace, is one candidate, not two
+that are ambiguous; two different templates of the name as good as each other are ambiguous
+`#!case TestCPPOverloadsTemplates`.
+
+Inside a member template `template<class M> Ptr<M> Get(const char*)`, the call `Get(szName)`
+can't deduce `M`, so the templates drop out and the plain `Get(const char*)` of the same class is
+called, on both processors (`#!case TestCPP65GeneratorMemberTemplateCallsPlainOverload`,
+`#!case TestCPP816MemberTemplateCallsPlainOverload`).
+
+The compiler first chooses one template's instance from the templates of the name, by how well each
+takes the arguments and then by which is more specialised, and puts that instance beside the
+functions that aren't templates.  For calls of named functions this chooses as C++14 does: with
+`F(T, int)`, `F(int, T)` and `F(int, int)`, `F(1, 1)` calls `F(int, int)`, though the two templates
+are ambiguous with each other (tried).  For operators it doesn't
+([Operators in expressions](#operators-in-expressions)).
+
+### Calls of objects
+
+<!-- tests OverCallObjectSurrogate OverCallObjectAmbiguousRefused -->
+
+A call `obj(args)` of an object of a class `T` has as candidates `T`'s `operator()` functions
+([over.call.object] p1) and, for each conversion function of `T` (or a base) that isn't `explicit`,
+isn't less qualified than the object, and gives a pointer or reference to a function, a *surrogate*
+function that takes that pointer and the call's arguments and calls through it (p2).  The object
+is the first argument: it binds to `operator()`'s implicit object parameter, or is converted by the
+conversion function to the surrogate's first parameter (p4).  If a surrogate is chosen, the
+conversion function is called and then the function it gives (p3).
+
+`p(3)` of a class whose only member is `operator FI() const` calls `Twice` through the pointer, and
+so does a `const` object's `cp(4)`; with both `operator()(int)` and `operator FI()`, `q(1)` calls
+`operator()`, which takes the object without a conversion `#!case OverCallObjectSurrogate`.  With
+`operator()(long)` and `operator FI()` of `int (*)(int)`, `q(2)` is ambiguous: `operator()` takes
+the object better, the surrogate the argument `#!case OverCallObjectAmbiguousRefused`.  The
+compiler chooses the best surrogate, then compares it with the best `operator()` as C++14 does: the
+surrogate wins only where it takes some argument better and none worse
+([`CCPPOverloads::FindSurrogate`]).
+
+### Operators in expressions
+
+<!-- tests OverOperatorCandidates OverOperatorAmbiguousRefused
+OverOperatorMemberLeftOperandRefused -->
+
+An operator none of whose operands is a class or an enumeration is the built-in operator
+([over.match.oper] p1).  Otherwise it may be an operator function's call: `@a` is `a.operator@()` or
+`operator@(a)`, `a@b` is `a.operator@(b)` or `operator@(a, b)`, `a=b`, `a[b]` and `a->` are calls
+of the left operand's member functions only, and `a@` (postfix) is `a.operator@(0)` or
+`operator@(a, 0)` (p2).  The candidates are (p3):
+
+- the *member candidates*: the left operand's class's `operator@` functions, if it is a complete
+  class;
+- the *non-member candidates*: the `operator@` functions an unqualified call would find, in the
+  scopes around the expression and the operands' namespaces, ignoring members; where no operand is
+  a class, only those with a parameter of an operand's enumeration type;
+- the *built-in candidates* ([Built-in operators as candidates](#built-in-operators-as-candidates)),
+  but none for `,`, unary `&` and `->`.
+
+The best of them all is chosen (p6), and if it is a built-in one the operands are converted to its
+parameters and the built-in operator done (p7).  `#!case OverOperatorCandidates` shows each kind:
+`s + 1` calls the member `operator+(int)`, `s + 1L` the non-member `operator+(const S&, long)` that
+takes `1L` exactly, `1 - s` a non-member whose class operand is on the right, `A | B` of an
+enumeration's values a non-member `operator|(E, E)`, `c + 1` the built-in `+` on what
+`operator int()` gives, and `A + B` the built-in `+`, no `operator+` taking an `E`.  A member and a
+non-member taking the operands as well as each other are ambiguous
+`#!case OverOperatorAmbiguousRefused`, and a member operator function is never found for the right
+operand: `1 + s` with only `S::operator+(int)` is refused
+`#!case OverOperatorMemberLeftOperandRefused`.
+
+The compiler differs from this in five ways ([`CCPPBinder::BindOperator`]):
+
+- It looks at the built-in operators only when no operator function takes the operands, so an
+  operator function is chosen where C++14 finds it ambiguous with a built-in operator
+  ([Operators](operators.md#operands-of-class-type)).
+- `&&` and `||` never call an operator function
+  ([Operators](operators.md#operands-of-class-type)).
+- Unary `&` calls only a member `operator&`; an `operator&(const S&)` that isn't a member is never
+  called, and `&s` is the built-in address (tried: `S* p = &s;` is accepted, `int r = &s;` refused).
+- An operator function that is no class's member is found in the namespaces around the expression
+  (and those a using-directive at namespace scope names) and in the operands' namespaces, but not
+  through a using-declaration: with `using O::operator+;`, `s + 2` is refused (tried).
+- Operator function templates aren't compared: an operator function that isn't a template and
+  takes the operands is chosen before any template's instance, and of the templates the first
+  declared whose instance takes the operands.  With `operator+(S, long)` and
+  `template<class T> operator+(S, T)`, `s + 1` calls the first, where C++14 calls the template's
+  instance, an exact match; with `template<class T> operator+(S, T)` declared before
+  `template<class T> operator+(S, T*)`, `s + &i` calls the first, where C++14 calls the more
+  specialised second (tried; g++ gives the C++14 answers).
+
+### Initialisation by constructor
+
+<!-- tests OverCtorCopyInitialisationConverting -->
+
+A class object initialised directly, or copy initialised from an object of its class or a derived
+class, is made by a constructor chosen by overload resolution: for a direct initialisation every
+constructor is a candidate, for a copy initialisation only the converting ones, those not
+`explicit` ([over.match.ctor] p1).  With `explicit S(int)` and `S(long)`, `S a(1)` calls
+`S(int)`, `S b = 1` calls `S(long)`, the only converting one, and `S c = S(1)` copies an
+`S(int)` `#!case OverCtorCopyInitialisationConverting`.
+
+### Copy initialisation of a class by conversion
+
+<!-- tests OverCopyInitConversionFunctionChosen OverCopyInitConversionAmbiguousRefused -->
+
+A class `S` copy initialised from an object of another class `T` is made by a user-defined
+conversion, and the candidates are `S`'s converting constructors and the conversion functions of
+`T` and its bases that aren't `explicit` and give an `S` or a class derived from it, or a
+reference to one ([over.match.copy] p1).  The argument is the initialiser, bound to a
+constructor's first parameter or a conversion function's implicit object parameter (p2).  With
+`S(const T&)` and `T::operator S()`, `S a = t` of a `T` that isn't `const` calls the conversion
+function, as `t` binds better to `T&` than to `const T&` ([over.ics.rank] p3), and `S b = ct` of a
+`const T` calls the constructor, the conversion function not taking a `const` object
+`#!case OverCopyInitConversionFunctionChosen`.  With `operator S() const` both bind `const T&`,
+and the initialisation is ambiguous `#!case OverCopyInitConversionAmbiguousRefused`.
+
+An `explicit` conversion function is no candidate here, nor for an argument or a value returned:
+with `operator int()` and `explicit operator long long()`, `long long a = s`, `F(s)` of an
+`F(long long)` and `return s;` from a `long long` function all use `operator int()`; a cast,
+`(long long)s`, and a condition, `if (s)` with an `explicit operator bool`, use the `explicit`
+ones `#!case TestCPPOverloadsBasesAndConversions`.
+
+### Initialisation by conversion function
+
+<!-- tests OverConvFunctionNonClass OverConvFunctionAmbiguousRefused OverConvFunctionReference -->
+
+An object of a type that isn't a class, initialised from a class object, is given what a conversion
+function returns ([over.match.conv] p1).  The candidates are the conversion functions of the class
+and its bases that aren't `explicit` and give the type or one a standard conversion takes to it (a
+reference giving what it refers to, `const` dropped); for a direct initialisation the `explicit`
+ones that give the type or one a qualification conversion takes to it are candidates too.  The
+argument is the initialiser, bound to the implicit object parameter (p2).  Of two candidates that
+take the object as well as each other, the one whose result converts better to the type wanted is
+the better ([over.match.best] p1): with `operator int()`, `operator double()` and `operator char()`,
+`int i = s`, `double d = s`, `char c = s` and `(int)s` each call the one of their type
+`#!case OverConvFunctionNonClass`, and with `operator char*()` beside `operator int()`, `int a = s`
+calls `operator int()` `#!case TestCPPOverloadsBasesAndConversions`.  A `long` from `operator int()`
+or `operator double()`, a conversion after either, is ambiguous
+`#!case OverConvFunctionAmbiguousRefused`.
+
+The compiler doesn't take the `explicit` ones in a direct initialisation: `bool b(s);` with only
+an `explicit operator bool` is refused, which C++14 takes
+([Standard Conversions](conversions.md#conversion-sequences)).
+
+A reference may bind directly to what a conversion function returns ([over.match.ref] p1): the
+candidates are the conversion functions that give an lvalue reference (for an lvalue reference) or
+a value or rvalue reference (for an rvalue reference) to a type the reference can bind to.  With
+`operator int&()` returning a global, `int& ri = s` refers to the global, and `const int& cr = s`
+too `#!case OverConvFunctionReference`.  More of reference binding through conversion functions is
+on [Declarators](declarators.md#through-conversion-functions).
+
+### List initialisation
+
+<!-- tests OverListInitInitializerListFirst OverListInitNarrowingRefused OverListInitExplicitRefused
+OverListInitExplicitDirect -->
+
+A class that isn't an aggregate, initialised by a list in braces, has its constructor chosen in two
+rounds ([over.match.list] p1): first its *initializer-list constructors* (those whose first
+parameter is a `std::initializer_list<E>` or a reference to one, the rest defaulted) with the list
+as one argument; then, if none is viable, all its constructors with the list's elements as the
+arguments.  An empty list for a class with a default constructor skips the first round.  With a
+default constructor, `S(int, int)` and `S(std::initializer_list<int>)`: `S a{}` calls the default
+constructor, `S b{ 1, 2 }` and `S d = { 3 }` the `initializer_list` one, and `S c(1, 2)`, not a
+list, `S(int, int)` `#!case OverListInitInitializerListFirst`.  Since the first round's choice
+stands, `S b{ 1.5, 2 }` with `S(double, int)` beside `S(std::initializer_list<int>)` chooses the
+second and is refused for narrowing `1.5` to `int` `#!case OverListInitNarrowingRefused`.
+
+Every constructor is a candidate in both kinds of list initialisation, but a copy list
+initialisation (after `=`) that chooses an `explicit` one is refused (p1): `E e = { 1 }` with
+`explicit E(int)` `#!case OverListInitExplicitRefused`, where `E e{ 1 }` and `E f(2)` are taken
+`#!case OverListInitExplicitDirect`.  What a list does for every other type is on
+[Declarators](declarators.md#list-initialisation).
+
+## Viable functions
+
+<!-- tests OverViableArgumentCounts -->
+
+A candidate is viable when it can take the arguments ([over.match.viable]).  First the number: with
+`m` arguments, a function of exactly `m` parameters; one of fewer if it ends with `...`, the
+arguments past its parameters matching the ellipsis; and one of more if the parameter after the
+`m`th has a default argument, the parameters past `m` then being left out (p2).  Then each argument
+must have an implicit conversion to its parameter, and a reference parameter must be able to bind
+to its argument: an lvalue reference that isn't to `const` not to an rvalue, an rvalue reference
+not to an lvalue (p3).
+
+`F(1)` calls `F(int)`, and `F(1, 2, 3, 4)` the `F(int, int, ...)` that takes the extra two in its
+ellipsis; `G(1)` calls `G(long)` over `G(...)`, an ellipsis being the worst match
+([over.ics.rank] p2); `G()` calls `G(...)`; and `H(1)` calls `H(int a, int b = 15)`
+`#!case OverViableArgumentCounts`.
+
+## The best viable function
+
+<!-- tests OverBestTemplateAndNonTemplate OverBestAmbiguousRefused OverBestEachArgumentNoWorse
+OverTemplateLessQualifiedParameter -->
+
+Of two viable functions, `F1` is better than `F2` when no argument's conversion is worse for `F1`
+than for `F2` (the implicit object argument of a static member function compared as neither better
+nor worse), and then ([over.match.best] p1):
+
+1. some argument's conversion is better for `F1`; or, if not,
+2. in an initialisation by a conversion function, `F1`'s result converts better to the type wanted
+   ([Initialisation by conversion function](#initialisation-by-conversion-function)); or, if not,
+3. `F1` isn't a template's instance and `F2` is; or, if not,
+4. both are templates' instances and `F1`'s template is more specialised ([temp.func.order]).
+
+The function better than every other is chosen; with none, the call is ambiguous and refused (p2).
+`F(1, 1)` with `F(int, long)` and `F(long, int)` is ambiguous, each better for one argument
+`#!case OverBestAmbiguousRefused`; with `F(int, long)` and `F(long, long)` it calls the first, no
+worse for either argument and better for one, and `F(1L, 1)` the second
+`#!case OverBestEachArgumentNoWorse`.
+
+With `template<class T> F(T)` and `F(int)`, `F(1)` calls `F(int)`, the arguments converting as well
+for both; `F('a')` calls the template's `F<char>`, an exact match where `F(int)` needs a promotion;
+and `F<>(1)`, naming a template, calls `F<int>`.  With `G(T)` and `G(T*)`, `G(&i)` calls the more
+specialised `G(T*)` `#!case OverBestTemplateAndNonTemplate`.  Two templates' instances whose
+arguments convert differently are told apart by the conversions before specialisation: with
+`k(volatile A<T>*)` and `k(A<T>*)`, and `m(const A<T>*)` and `m(A<T>*)`, an `A<int>*` calls the
+less qualified of each `#!case OverTemplateLessQualifiedParameter`.
+
+A function whose default argument made it viable, found by two declarations that each give that
+default (`extern "C" int f(int = 5)` in two namespaces, both named by using-declarations), makes
+`f()` ill-formed ([over.match.best] p3).  The compiler takes it, using the default (tried; g++
+takes it too).
+
+## Implicit conversion sequences
+
+An *implicit conversion sequence* is what converts an argument to its parameter's type, as
+initialising the parameter from the argument would ([over.best.ics] p1).  It looks only at the
+argument's type, `const` and value category: a bit-field, for example, has a sequence to `int&`
+and is refused only if that function is chosen (p2).  There are three kinds (p3):
+
+- a *standard conversion sequence*: at most one of each of an lvalue to rvalue, array to pointer or
+  function to pointer conversion; a promotion or conversion; a qualification conversion
+  ([over.ics.scs]);
+- a *user-defined conversion sequence*: a standard conversion sequence, then one constructor or
+  conversion function, then a second standard conversion sequence ([over.ics.user] p1);
+- an *ellipsis conversion sequence*, an argument matching `...` ([over.ics.ellipsis] p1).
+
+Only one user-defined conversion may be used: where a constructor's first parameter or a conversion
+function's object is being initialised by a user-defined conversion already, another isn't tried
+([over.best.ics] p4).  So `Y y1 = A();` with `Y(int)` and `A::operator int()` is refused, *"=
+converts the value by one constructor or conversion function of the program's, not two"* (tried).
+An argument with two different user-defined conversions to its parameter has the *ambiguous
+conversion sequence*, ranked as a user-defined one, and choosing a function that needs it is an
+error (p10): `G(t)` of `G(double)` with `T::operator int()` and `T::operator long()`
+`#!case OverRankUserDefinedAmbiguousRefused`.
+
+A parameter of class type initialised from an object of that class is an identity conversion, and
+from a derived class a derived to base *Conversion*, a rank of its own below the others
+([over.best.ics] p6).  A reference that binds directly to its argument is an identity conversion,
+or derived to base for a derived class's object ([over.ics.ref] p1); one bound to a temporary has
+the sequence that converts the argument to the referred type (p2).
+
+### Standard conversion sequences
+
+<!-- tests OverRankPromotionsAndConversions OverRankConversionsAmbiguousRefused
+OverRankExactMatchCategory TestCPP65GeneratorOverloadRanking NullPointerArgument
+NullPointerOverload -->
+
+Each standard conversion has a rank ([over.ics.scs] p3): the lvalue to rvalue, array to pointer,
+function to pointer and qualification conversions are *Exact Match*; the integral and floating
+point promotions are *Promotion*; every other (integral, floating, floating-integral, pointer,
+pointer to member and boolean conversions) is *Conversion*.  A sequence's rank is its worst step's.
+An Exact Match is better than a Promotion, which is better than a Conversion; two sequences of the
+same rank are as good as each other but for the rules below ([over.ics.rank] p4).
+
+So `F('a')`, `F(sh)` of a `short`, `F(true)`, `F(A)` of an enumerator and `F(uc)` of an
+`unsigned char` call `F(int)` over `F(long)`; `F(1L)` calls `F(long)`; `G(1.0f)` calls `G(double)`
+over `G(int)`, `float` to `double` being a promotion; `G(sh)` calls `G(int)`; and `H(1.0f)` calls
+`H(double)` over `H(long)` `#!case OverRankPromotionsAndConversions`.  `H(1)` of `H(long)` and
+`H(double)`, two Conversions, is ambiguous `#!case OverRankConversionsAmbiguousRefused`.  An array
+to pointer conversion and a function to pointer conversion are exact: `F(arr)` of a `char[2]`
+calls `F(const char*)` over `F(bool)`, and `G(Fn)` calls `G(int (*)(int))` over `G(bool)`
+`#!case OverRankExactMatchCategory`.
+
+On the 65C64, `F((short)1)` and `F((unsigned short)1)` call `F(int)` over `F(unsigned int)`,
+`F(long long)` and `F(char)`; `F('c')` calls `F(char)`; `F(1u)` and `F(2LL)` their own types; an
+enumerator calls `G(EColour)` over `G(int)`, and `(int)Red` calls `G(int)`; and a cast to a pointer
+to a function chooses the overload of that type `#!case TestCPP65GeneratorOverloadRanking`.
+
+A null pointer constant converts to any pointer, a Conversion: `f(nullptr)` passes a null `int*`
+and `S*` `#!case NullPointerArgument`.  With `f(int*)` and `f(int)`, `f(nullptr)` calls `f(int*)`,
+`nullptr` not converting to `int`, and `f(0)` calls `f(int)`, an exact match
+`#!case NullPointerOverload`.  A `std::nullptr_t` doesn't convert to `bool` in an argument, so
+`f(bool)` doesn't take it.
+
+### Ranking within a rank
+
+<!-- tests OverRankReferenceBindings RvalueOverload ConstReferenceAndRvalueOverload
+ConstPointerOverload TestCPPOverloadsQualifiers TestCPP65IRConstOverloads
+OverRankLiteralByValueBindsRvalue OverRankPointerConversions -->
+
+Two standard conversion sequences of the same rank are still told apart ([over.ics.rank] p3, p4).
+`S1` is better than `S2` when:
+
+- `S1` is a part of `S2`, lvalue transformations aside: no conversion is better than a qualification
+  conversion, so `F(&i)` calls `F(int*)` over `F(const int*)` (p3);
+- both bind references, neither to a member function's object without a ref-qualifier, and `S1`
+  binds an rvalue reference to an rvalue where `S2` binds an lvalue reference: `F(1)` calls
+  `F(int&&)` over `F(const int&)`;
+- both bind references to a function lvalue, `S1` an lvalue reference and `S2` an rvalue one:
+  `f(g)` calls `f(void (&)())` over `f(void (&&)())` (tried);
+- they differ only in a qualification conversion and `S1`'s result has a subset of `S2`'s `const`
+  and `volatile`: `H(&i)` calls `H(const int*)` over `H(const volatile int*)`
+  `#!case OverRankExactMatchCategory`;
+- both bind references to the same type but for its own `const` and `volatile`, and `S2`'s has
+  more: `G(i)` calls `G(int&)` over `G(const int&)`.
+
+`#!case OverRankReferenceBindings` shows the rvalue and lvalue cases, `G(ci)` of a `const int`
+calling `G(const int&)` (`G(int&)` isn't viable), `G(1)` calling `G(const int&)`, and `H(&i)` and
+`H(&ci)` choosing between `H(int*)` and `H(const int*)`.  `f(int&)` and `f(int&&)` are called for
+an lvalue and an rvalue `#!case RvalueOverload`, and so are `f(const int&)` and `f(int&&)`
+`#!case ConstReferenceAndRvalueOverload`.  `f(&a)` and `f(&b)` choose `f(int*)` and
+`f(const int*)` `#!case ConstPointerOverload`.  A class's prvalue made by a call, `F(Make())`, by a
+constructor, `F(S())`, or as `F(S(4))`, calls `F(const S&)` over `F(S&)`, while a named `S` calls
+`F(S&)` `#!case TestCPPOverloadsQualifiers`.  A user-defined literal whose literal operator returns
+a class by value is a prvalue, so `f(5_r)` calls `f(R&&)` over `f(R&)`
+`#!case OverRankLiteralByValueBindsRvalue`.
+
+A qualification conversion is still Exact Match, better than any Conversion: `Convert(&a)` calls
+`Convert(const int*)` over `Convert(void*)`.  An `int*` binds a function taking only a
+`const int*`, a `const int*` converts to `const void*` but not `void*`, a `D*` and a `const D*`
+choose between `P(B*)` and `P(const B*)` of a base `B`, `R(B&)` and `R(const B&)` alike, and a
+`const char` array calls `A(const char*)` over `A(char*)` `#!case TestCPP65IRConstOverloads`.
+
+Among Conversions, where `B` is derived from `A` and `C` from `B` ([over.ics.rank] p4):
+
+- a conversion of a pointer or pointer to member to `bool` is worse than any other;
+- `B*` to `A*` is better than `B*` to `void*`, and `A*` to `void*` than `B*` to `void*`;
+- `C*` to `B*` is better than `C*` to `A*`, a `C` bound to `B&` better than to `A&`, a `C` copied
+  to a `B` better than to an `A`;
+- `A::*` to `B::*` is better than `A::*` to `C::*`;
+- with the source varying (comparing the second conversions of user-defined sequences), `B*` to
+  `A*` is better than `C*` to `A*`, and so on for references, objects and pointers to members.
+
+`#!case OverRankPointerConversions` shows the first four: `F(&c)` calls `F(const void*)` over
+`F(bool)`; `G(&c)` and `G(&b)` call `G(A*)` over `G(void*)`; `H(&c)` calls `H(B*)` over `H(A*)`;
+`K(c)` calls `K(B&)` over `K(A&)`; and `M(&A::m)` calls `M(int B::*)` over `M(int C::*)`.  With
+`f(A)` and `f(const B&)`, a `B` calls the second, an identity binding where the first is a derived
+to base Conversion (tried).
+
+An unscoped enumeration with a fixed underlying type promotes both to that type and to what that
+type promotes to, and the first is the better ([over.ics.rank] p4).  The compiler gets this wrong:
+with `enum E : short`, `f(A)` calls `f(int)` over `f(short)`, where C++14 calls `f(short)` (tried).
+
+### User-defined and ellipsis conversions
+
+<!-- tests OverRankUserDefined OverRankUserDefinedAmbiguousRefused -->
+
+A standard conversion sequence is better than a user-defined one, and a user-defined one better
+than an ellipsis ([over.ics.rank] p2).  Two user-defined sequences are told apart only when they use
+the same constructor or conversion function, by their second standard conversions (p3): with
+`S::operator short()`, `F(s)` calls `F(int)` over `F(double)`, `short` to `int` being a promotion
+and `short` to `double` a conversion.  `H(1)` calls `H(long)`, a standard Conversion, over `H(U)`
+through `U(int)`; and `K(1)` calls `K(U)` over `K(...)` `#!case OverRankUserDefined`.  Two
+conversion functions that both reach the parameter make an ambiguous conversion
+`#!case OverRankUserDefinedAmbiguousRefused`, and so do two constructors of different classes:
+`f(1)` with `f(A)` and `f(B)`, `A(int)` and `B(long)`, is refused (tried).
+
+The compiler tells apart user-defined sequences that use different functions too, which C++14
+doesn't: a conversion function whose result matches the parameter or promotes to it, or a
+converting constructor, is better than a conversion function whose result needs a Conversion.  So
+with `S::operator int()` and `S::operator char*()`, `f(s)` calls `f(const char*)` over `f(long)`,
+and with `S::operator int()` and `T(S)`, `f(s)` calls `f(T)` over `f(double)`; C++14 (and g++)
+find both ambiguous (tried).
+
+### Lists in braces
+
+<!-- tests OverRankListInitialisation BracedListOverloads -->
+
+A list in braces as an argument converts to its parameter as the parameter would be initialised by
+it ([over.ics.list]): to a `std::initializer_list<X>`, by the worst of its elements' conversions to
+`X` (p2); to a class that isn't an aggregate, by the constructor [over.match.list] chooses, a
+user-defined conversion (p4); to an aggregate it can initialise, a user-defined conversion (p5); to
+a reference, as for the referred type (p6); to a type that isn't a class, a list of one element
+converts as the element and an empty list is an identity conversion (p7).  Of two list conversions,
+one to a `std::initializer_list` is better than one that isn't ([over.ics.rank] p3).
+
+`F({ 1, 2 })` and `F({ 1 })` call `F(std::initializer_list<int>)` over `F(int)`; `G({ 1, 2 })`
+calls `G(P)` of an aggregate `P`, which `int` can't take; `G({ 1 })` calls `G(int)`, an identity
+conversion over a user-defined one `#!case OverRankListInitialisation`.  `f({9, 4})` binds a
+`const S&` to an aggregate made from the list, `g({1, 2})` calls `g(S)` and `g({7})` `g(int)`,
+`h({5})` calls `h(long)` over `h(const char*)`, `k({2, 3})` makes a `P` by `P(int, int)`, and
+`m({})` passes a `double` 0 `#!case BracedListOverloads`.
+
+### The ranks the compiler uses
+
+[`CCPPOverloads::ConversionRank`] gives each argument one rank of a single list, best first:
+
+| Rank | What it is |
+|---|---|
+| Exact | The same type; array or function to pointer; a string literal to `const char*` |
+| An rvalue to a `const` reference | A class prvalue bound to `const T&` (an rvalue reference to it is Exact) |
+| Qualification | Exact but for `const` or `volatile` added |
+| Promotion | An integral or floating point promotion |
+| Conversion | Every other standard conversion, derived to base included |
+| Boolean | A pointer or pointer to member to `bool` |
+| User-defined, exact | A converting constructor, or a conversion function whose result matches or promotes |
+| User-defined | A conversion function whose result then needs a Conversion |
+| Ellipsis | An argument matching `...` |
+
+Two arguments of the same rank are then compared by the rules above, the pointer and reference rules
+in [`CCPPOverloads::CompareParameters`].  For standard conversions this orders sequences as C++14
+does; for user-defined ones it is the difference [above](#user-defined-and-ellipsis-conversions).
+A string literal is an array of `const char`, so `f("x")` calls `f(const char*)` over `f(char*)`
+(tried); `char* p = "x"` is still accepted ([Lexical Conventions](lexical.md#string-literals)).
+
+## The address of an overloaded function
+
+<!-- tests OverAddressByTarget OverAddressTemplates OverAddressNoMatchRefused
+OverAddressNoTargetRefused OverloadedFunctionAddress PointerToOverloadedMember
+TestCPP65IROverloadedFunctionPointers TestCPP816OverloadedFunctionPointers -->
+
+An overloaded function's name used without a call, with or without `&`, means the overload whose
+type is the type its *target* wants ([over.over] p1).  The target is a pointer or reference being
+initialised or assigned, a parameter, a function's result, a cast, or a template's non-type
+parameter.  `#!case OverAddressByTarget` shows `int (*p)(long) = F` taking `F(long)`, `q = &F`
+taking `F(int)`, `Call(F)` the overload of `Call`'s parameter, `return F;` the overload of the
+result, `(int (*)(long))F` and `static_cast<int (*)(int)>(F)` the cast's, `&S::G` of a member's
+overloads the pointer to member's, and `int (&ref)(int) = F` the reference's.  The same is shown
+for a global pointer, a `volatile` one, a local, an argument, a result and casts on both
+processors, whichever overload is declared first (`#!case TestCPP65IROverloadedFunctionPointers`,
+`#!case TestCPP816OverloadedFunctionPointers`).  `int (*p)(long) = f` with `f(char)` beside
+`f(long)` takes `f(long)` `#!case OverloadedFunctionAddress`.  A non-static member function matches
+a pointer to member, and a static one or a function that isn't a member a pointer to a function
+(p3): `int (S::*p)(long) = &S::f` and `int (*r)(long) = &S::g` of a static `g`
+`#!case PointerToOverloadedMember`.
+
+A function template's name is the set of its instances: one is deduced from the target's type and
+added to the overloads (p2).  If both a function that isn't a template and a template's instance
+match, the first is taken, and of two templates' instances the more specialised's (p4).  With
+`template<class T> H(T)` and `H(int)`, an `int (*)(int)` takes `H(int)` and an `int (*)(char)`
+`H<char>`; `&H<char>` names the instance; and `int (*d)(int*) = K` deduces `K(T*)`'s `T`
+`#!case OverAddressTemplates`.  With `K(T)` and `K(T*)` both, an `int (*)(int*)` takes `K(T*)`
+(tried).
+
+No overload of the target's type is refused, `int (*p)(double) = F` of `F(int)` and `F(long)`
+`#!case OverAddressNoMatchRefused`; and so is a use with no target, `auto p = F`
+`#!case OverAddressNoTargetRefused`.  There are no conversions between pointers to functions, so
+the type must be the overload's exactly (p7).
+
+## Overloaded operators
+
+<!-- tests TestCppParserOperatorNames TestCppParserOperators OverOperatorNoClassOperandRefused
+OverOperatorDefaultArgumentRefused OverOperatorArityRefused OverOperatorInherited
+OverOperatorImplicitAssignmentByName Operators OperatorChain -->
+
+A function named `operator@` is an *operator function*, a function template so named an operator
+function template ([over.oper] p1).  `@` is one of `new`, `delete`, `new[]`, `delete[]`, `+ - * /
+% ^ & | ~ ! = < >`, the compound assignments, `<< >> <<= >>= == != <= >= && || ++ -- , ->* ->`,
+`()` and `[]`; the unary and binary forms of `+`, `-`, `*` and `&` may both be overloaded (p2).
+`.`, `.*`, `::` and `?:` can't be (p3).  So `operator->*`, `operator->`, `operator,`,
+`operator()`, `operator[]`, `operator<<=` and `operator new[]` are declared, while `operator.*`,
+`operator.`, `operator::`, `operator?`, `operator...`, `operator)` and `operator]` don't parse
+`#!case TestCppParserOperatorNames`.  `operator()`, `operator new`, `operator delete`, conversion
+functions (`operator int()`, `explicit operator bool()`) and a defaulted `operator=` parse as
+members `#!case TestCppParserOperators`.  `operator new` and `operator delete` follow their own
+rules ([Basic Concepts](basic.md)), not this section's (p5).
+
+An operator function is called by the operator it implements, or by its name: `s.operator-()`,
+`operator!(s)` (p4, `#!case OverOperatorUnaryAndBinary`).  The copy assignment operator the
+compiler declares is called by name as a declared one is: `s.operator=(t)`
+`#!case OverOperatorImplicitAssignmentByName`.  It is a non-static member function, or a function
+that isn't a member with a parameter of a class or enumeration type, or a reference to one (p6):
+`int operator+(int, int)` is refused `#!case OverOperatorNoClassOperandRefused`.  Precedence,
+grouping and the number of operands are the built-in operator's.  It is inherited as other members
+are: `d + 1` calls a base's `operator+` `#!case OverOperatorInherited`.  The identities of the
+built-in operators (`++a` as `a += 1`) needn't hold, nor need an operand be an lvalue (p7).  It
+has no default arguments, but for `operator()` `#!case OverOperatorDefaultArgumentRefused`, and as
+many parameters as its operator has operands, less one for a member (p8): a member
+`operator+(int, int)` is refused `#!case OverOperatorArityRefused`.  These are checked where it is
+declared ([`CCPPFunctionDeclarer::CheckOperatorSignature`]).
+
+`#!case Operators` defines `+`, `+=`, `==`, `[]` and unary `-` as members and `*` as a function that
+isn't a member, and uses each; `s << 2 << 3` chains a member `operator<<` returning `S&`
+`#!case OperatorChain`.
+
+### Unary and binary operators
+
+<!-- tests OverOperatorUnaryAndBinary DereferenceObject CommaAndLogicalOverloads
+TestCPP65IROverloadedComma TestCPP816OverloadedComma -->
+
+A prefix unary operator is a member with no parameter or a function that isn't a member with one
+([over.unary] p1); a binary operator a member with one parameter or a function that isn't a member
+with two ([over.binary] p1).  Which of the two forms is called, when both are declared, is [overload
+resolution](#operators-in-expressions).  `#!case OverOperatorUnaryAndBinary` declares unary and
+binary `-` as members, unary `*` as a member, and `!`, binary `*` and binary `&` as functions that
+aren't members.  `*` of an object may return a value, an `int&` that is assigned through and bound,
+or a `P&` whose member is changed `#!case DereferenceObject`.  `operator,`, `operator!` and
+`operator~` are called for `(a, b)`, `!a` and `~b` `#!case CommaAndLogicalOverloads`.
+
+A comma whose left operand is an object calls an `operator,` that takes its operands: a member, a
+function that isn't one with the object on either side, a `const` member on a `const` object, one
+returning an object that is the left operand of the next comma, and one as an argument
+(`Twice((s, 1))`); where none takes them, as for an object of a class with none or an `int` where
+its only one takes a `char*`, it is the built-in comma ([over.match.oper] p9), in a `for`
+statement's third part too.  Both processors give the same (`#!case TestCPP65IROverloadedComma`,
+`#!case TestCPP816OverloadedComma`).  The operands of a function that isn't a member are worked out
+the right first, as any call's arguments are ([Expressions](expressions.md#order-of-evaluation)),
+so an overloaded comma, `&&` or `||` doesn't keep the built-in operator's order.
+
+Unary `&` with a member `operator&` calls it, and with none is the built-in address
+([over.match.oper] p9).  An `operator&` that isn't a member is never called
+([Operators in expressions](#operators-in-expressions)).
+
+### Assignment
+
+<!-- tests OverOperatorAssignmentHiddenRefused OverOperatorAssignmentNonMemberRefused -->
+
+An assignment operator is a non-static member function with one parameter ([over.ass] p1):
+`S& operator=(S&, int)` that isn't a member is refused
+`#!case OverOperatorAssignmentNonMemberRefused`.  Every class has a copy assignment operator,
+declared by the compiler if not by the class ([class.copy] p18), and it hides a base's `operator=`:
+with `B::operator=(int)`, `d = 5` of a `D` is refused `#!case OverOperatorAssignmentHiddenRefused`,
+while `d.B::operator=(5)` works `#!case OverOperatorInherited`.  An assignment operator may be
+virtual (p2), and `*p = 99` through a `B*` calls a derived class's overrider (tried).  An
+`operator=` may return anything: `t = 5` returning an `int` (tried).
+
+### Function call
+
+<!-- tests OverOperatorCallDefaultArgument OverOperatorCallNonMemberRefused CallOperator
+CallOperatorOnCopy -->
+
+`operator()` is a non-static member function with any number of parameters, and may have default
+arguments ([over.call] p1).  `obj(args)` calls the `operator()` overload resolution chooses
+([Calls of objects](#calls-of-objects)).  With `operator()(int a, int b = 2)` and `operator()()`,
+`s(1)`, `s(3, 3)` and `s()` each call the one that fits `#!case OverOperatorCallDefaultArgument`;
+an `operator()` that isn't a member is refused `#!case OverOperatorCallNonMemberRefused`.
+`a(5, 6)` calls a `const` member with two arguments `#!case CallOperator`, and so does a call of an
+object made by other operator functions, `c(10, 20)` of `c = -(b * 2)` `#!case CallOperatorOnCopy`.
+
+### Subscripting
+
+<!-- tests OverOperatorSubscript OverOperatorSubscriptNonMemberRefused -->
+
+`operator[]` is a non-static member function with one parameter, and `x[y]` (or `x[{...}]`) is
+`x.operator[](y)` ([over.sub] p1).  It overloads on `const` and on its parameter's type:
+`s[1] = 1` assigns through `int& operator[](int)`, `cs[1]` of a `const` reference calls the `const`
+one, and `s["x"]` an `operator[](const char*)` `#!case OverOperatorSubscript`.  One that isn't a
+member is refused `#!case OverOperatorSubscriptNonMemberRefused`.  A list in braces is an argument
+too: `s[{2}]` passes 2 (tried).
+
+### Class member access
+
+<!-- tests OverOperatorArrowChain OverOperatorArrowNonMemberRefused ArrowReturnsObject -->
+
+`operator->` is a non-static member function with no parameters, and `x->m` is `(x.operator->())->m`
+([over.ref] p1).  What it returns is used with `->` again: a pointer gives its member, and an object
+of a class calls that class's `operator->` in turn, until a pointer is given ([over.match.oper] p8).
+`p->v` through `A* operator->()`, and `q->v` and `q->F()` through `P& operator->()` whose `P` then
+gives an `A*` `#!case OverOperatorArrowChain`; `q->v++` through a `P` returned by value
+`#!case ArrowReturnsObject`.  One that isn't a member is refused
+`#!case OverOperatorArrowNonMemberRefused`, and one that returns neither a pointer nor such an
+object is refused where it is used, *"operator-> must return a pointer, or an object whose
+operator-> does"* (tried).
+
+### Increment and decrement
+
+<!-- tests OverOperatorIncrement OverOperatorIncrementLongRefused PostfixOnObjects -->
+
+`operator++` as a member with no parameter, or a function that isn't a member with one, is prefix
+`++`; as a member with one `int` parameter, or a function that isn't a member with a second `int`,
+it is postfix `++`, and `a++` passes it 0 ([over.inc] p1).  Called by name, it is given what is
+written.  `--` is the same (p2).  `#!case OverOperatorIncrement` shows prefix and postfix `++` as
+members, prefix and postfix `--` as functions that aren't, `s.operator++(4)` passing 4, and
+`(++s).v` of the returned reference.  A postfix one whose extra parameter isn't an `int`,
+`operator++(long)`, is refused `#!case OverOperatorIncrementLongRefused`.  `s++`, `++s` and `s--`
+each call their own `#!case PostfixOnObjects`.
+
+## Built-in operators as candidates
+
+<!-- tests BuiltinOperatorsOnObjects BuiltinOperatorObjectNoConversionRefused
+BuiltinOperatorObjectTwoConversionsRefused BuiltinOperatorPointerObjectTimesRefused
+OverBuiltDereferenceConversion OverBuiltDereferenceNoPointerRefused
+OverBuiltDereferenceAmbiguousRefused -->
+
+Each built-in operator is a set of candidate functions, one for each type it takes, used only in the
+overload resolution of an operator ([over.built] p1).  For example, for every pair of *promoted
+arithmetic types* `L` and `R` (the floating types, and the integer types integral promotion leaves
+as they are, `int` and `long` but not `char`) there is an `LR operator+(L, R)`, `LR` the type the
+usual arithmetic conversions give, and the comparisons alike (p2, p12); for every object type `T`,
+`T& operator*(T*)` (p6) and for every function type `T& operator*(T*)` (p7); `T* operator+(T*,
+std::ptrdiff_t)` and its kin for pointer arithmetic (p13); `operator%`, `&`, `^`, `|`, `<<` and `>>`
+for pairs of promoted integral types (p17); and the assignments, for an arithmetic left operand and
+a promoted arithmetic right one (p18).  So a class object reaches a built-in operator through a
+conversion function to a type it takes.
+
+`#!case BuiltinOperatorsOnObjects` shows the arithmetic, shift, bitwise, comparison and logical
+operators, pointer arithmetic and compound assignments on objects of classes with
+`operator int()`, `operator long()` and `operator int*()`: `t + 1`, `t * t`, `t - u` in `long`,
+`t / 2.0`, `q + 1` and `q - p` as pointers, `x += t` and `p += t`.  It is refused when no
+conversion gives a type the operator takes: a class with none
+`#!case BuiltinOperatorObjectNoConversionRefused`, and `q * 2` of a class that converts only to a
+pointer `#!case BuiltinOperatorPointerObjectTimesRefused`.  It is refused when two conversions
+give types it takes, `x + 1` with `operator int()` and `operator double()`
+`#!case BuiltinOperatorObjectTwoConversionsRefused`.
+
+`*` of a class with no `operator*` is the built-in `*` of the pointer its conversion function gives:
+an lvalue to add to and bind `int&` to for an `int*`, a function to call for a function pointer; and
+a class's own `operator*` is chosen before its conversion `#!case OverBuiltDereferenceConversion`.
+It is refused for a class whose conversion is to no pointer
+`#!case OverBuiltDereferenceNoPointerRefused`, and for one with conversions to two pointer types
+`#!case OverBuiltDereferenceAmbiguousRefused`.  The unary operators on objects are on
+[Operators](operators.md#operands-of-class-type).
+
+The compiler considers these candidates only after the operator functions, and only if none takes
+the operands ([Operators in expressions](#operators-in-expressions)).
+
+## User-defined literals
+
+<!-- tests OverLiteralOperators OverLiteralBadParametersRefused
+LexUserDefinedLiteralBadParametersRefused LiteralOperators LiteralOperatorRaw LiteralOperatorForms
+LiteralOperatorMissing -->
+
+A function named `operator"" X` (or `operator""X`) is a *literal operator*, and a function template
+so named a *literal operator template*; `X` is its *literal suffix identifier* ([over.literal] p1,
+p2).  How a user-defined literal such as `12_k` finds and calls one is on
+[Lexical Conventions](lexical.md#user-defined-literals).  A literal operator's parameters are one of
+these lists (p3):
+
+| Parameters | Called for |
+|---|---|
+| `const char*` | An integer or floating literal's characters: the *raw* literal operator (p4) |
+| `unsigned long long` | An integer literal's value |
+| `long double` | A floating literal's value |
+| `char`, `wchar_t`, `char16_t` or `char32_t` | A character literal of that type |
+| `const char*, std::size_t`, and the `wchar_t`, `char16_t` and `char32_t` pointers | A string literal and its length |
+
+A literal operator template has no parameters and one template parameter, a pack of `char` values,
+which an integer or floating literal's characters are given to (p5).  `#!case OverLiteralOperators`
+calls each kind: `1_k`, `1.5_f`, `"abc"_s` with a length of 3, `'x'_c`, `12_raw` given `"12"`, and
+`123_t` given three characters.  `2_k` returning a `long long`, `5.0_half` a `long double`,
+`"abcd"_len` and `'c'_c` `#!case LiteralOperators`; a raw operator counting `12345_digits` and
+`0x1F_digits`, and a template's `sizeof...(C)` `#!case LiteralOperatorRaw`; a literal operator
+returning a class, `"ab" "cd"_len` of joined strings, `L"xyz"_wlen` with `const wchar_t*`, and
+`1.25_raw` given `"1.25"` `#!case LiteralOperatorForms`.  A parameter of another type, `int`, is
+refused (`#!case OverLiteralBadParametersRefused`,
+`#!case LexUserDefinedLiteralBadParametersRefused`), and so is a literal with no literal operator of
+its suffix, `12_nothere` `#!case LiteralOperatorMissing`.
+
+Otherwise a literal operator is an ordinary function, looked up and overloaded as one (p7): it may
+be `inline` or `constexpr`, so `4_k` of a `constexpr` one is a constant expression, an array's
+bound and a `static_assert`'s condition (tried); and several of one suffix overload, `2_k`, `1.5_k`
+and `0x10_k` calling the `unsigned long long`, the `long double` and that one again (tried).  A
+literal operator found through a `using namespace` at namespace scope is used, and one in a
+namespace by a literal in that namespace (tried).
+
+The compiler differs here:
+
+- It refuses a literal operator named as an expression, `operator"" _k(4)` or its address, which
+  C++14 takes (p7, [Expressions](expressions.md#names)).
+- It doesn't find a literal operator brought in by a using-declaration, `using N::operator"" _k;`,
+  or by a `using namespace` in a block: `3_k` is then refused, *"No literal operator takes the
+  literal"* (tried).
+- It accepts these, which C++14 refuses: a default argument on a literal operator's parameter
+  (p3); a literal operator that is a class's member (p2); one declared `extern "C"` (p6); a literal
+  operator template with parameters, `template<char...> int operator"" _j(const char*)`, or whose
+  template parameter isn't a `char` pack, `template<class T> int operator"" _j()` (p5).  g++
+  refuses all but the first (tried).
+
+## Left to the implementation
+
+Clause 13 leaves nothing to the implementation: the transformations it describes are only a way of
+saying which function is chosen, and an implementation needn't make them ([over.match.funcs] p1).
+What does differ is the processor, as a promotion's result depends on the size of `int`
+([Standard Conversions](conversions.md#integral-promotions)).  With overloads `f(int)`,
+`f(unsigned int)`, `f(long)` and `f(unsigned long)`:
+
+| Argument | W65C816 | 65C64 |
+|---|---|---|
+| `unsigned short` | `f(unsigned int)` | `f(int)` |
+| `wchar_t`, `char16_t` | `f(unsigned int)` | `f(int)` |
+| `char32_t` | `f(unsigned long)` | `f(unsigned int)` |
+
+(tried; `#!case ConvPromotionOverload` on [Standard Conversions](conversions.md) shows the first
+two rows.)  A call with only `f(int)` and `f(unsigned int)` and an `unsigned short` argument is so a
+promotion on both processors but chooses differently, and a call that is ambiguous on one may not be
+on the other.
+
+## Where the compiler differs
+
+The compiler accepts these, which C++14 refuses:
+
+- A class prvalue bound to an lvalue reference that isn't `const`: `F(S{3})` and `F(Make())` of an
+  `F(S&)`, and `S& r = S{3};`, as MSVC takes them (tried; [over.ics.ref] p3, [dcl.init.ref] p5).
+  Where a `const S&` or `S&&` overload is beside it, that one is still chosen
+  ([Ranking within a rank](#ranking-within-a-rank)).
+- Two user-defined conversion sequences that use different functions, told apart by their second
+  conversions ([User-defined and ellipsis conversions](#user-defined-and-ellipsis-conversions)).
+- An operator function where C++14 finds it ambiguous with a built-in operator
+  ([Operators in expressions](#operators-in-expressions)).
+- A default argument found twice that made the function viable
+  ([The best viable function](#the-best-viable-function)).
+- Literal operators declared with a default argument, as members, `extern "C"`, or as templates of
+  the wrong form ([User-defined literals](#user-defined-literals)).
+
+It refuses these, which C++14 takes:
+
+- `(&f)(args)` of an overloaded `f` ([Calls of named functions](#calls-of-named-functions)).
+- An operator function found only through a using-declaration, and a literal operator found through
+  a using-declaration or a `using namespace` in a block ([Operators in
+  expressions](#operators-in-expressions), [User-defined literals](#user-defined-literals)).
+- A literal operator named as an expression ([User-defined literals](#user-defined-literals)).
+- A direct initialisation of a type that isn't a class by an `explicit` conversion function
+  ([Initialisation by conversion function](#initialisation-by-conversion-function)).
+- An object of a class whose only `operator&&` or `operator||` takes it, used with `&&` or `||`
+  ([Operators](operators.md#operands-of-class-type)).
+- A move of a class whose defaulted move constructor is defined as deleted: such a constructor is no
+  candidate, and the copy constructor is used ([over.match.funcs] p8).  With a member whose move
+  constructor is deleted, `Y b = static_cast<Y&&>(a)` is refused, *"The class's copy constructor is
+  deleted"*, where C++14 copies (tried).
+
+And it chooses another function here:
+
+- An overloaded `&&` or `||` of a class that also converts to `bool` isn't called: the operands are
+  converted and the built-in operator done ([Operators](operators.md#operands-of-class-type)).
+- An `operator&` that isn't a member is never called; `&s` is the built-in address
+  ([Operators in expressions](#operators-in-expressions)).
+- Operator function templates: a non-template operator function that takes the operands is chosen
+  over a template's better instance, and the first template declared over a more specialised one
+  ([Operators in expressions](#operators-in-expressions)).
+- An enumeration with a fixed underlying type calls `f(int)` over `f(short)` for `enum E : short`
+  ([Ranking within a rank](#ranking-within-a-rank)).
+
+## Not supported
+
+Every part of clause 13 is supported, with the differences above.  The conversion of an operand of
+`?:`, which uses this clause's rules ([over.match.oper] p1), is on
+[Operators](operators.md#class-operands).
