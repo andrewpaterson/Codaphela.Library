@@ -381,6 +381,17 @@ void TestSceneViewMax(void)
 		AssertSize(1, pDraw->NumViewUndos());
 		AssertFloat(sWheeled.fDistance, pDraw->GetView().fDistance, 4);
 
+		//Put where a file kept it: a change kept for undoing, as any other.
+		sView = sStart;
+		sView.fYaw += 0.5f;
+		pDraw->SetView(&sView);
+		AssertSize(2, pDraw->NumViewUndos());
+		AssertFloat(sStart.fYaw + 0.5f, pDraw->GetView().fYaw, 4);
+		AssertTrue(TestSceneViewRun(pView, "View.Undo"));
+		AssertFloat(sWheeled.fDistance, pDraw->GetView().fDistance, 4);
+		AssertFloat(sWheeled.fYaw, pDraw->GetView().fYaw, 4);
+		AssertSize(1, pDraw->NumViewUndos());
+
 		//The middle button pans: one drag, one change.
 		sView = pDraw->GetView();
 		pView->DragHeld(10, 0, false, true, false, false, false, false);

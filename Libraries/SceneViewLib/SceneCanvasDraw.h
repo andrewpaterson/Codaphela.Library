@@ -143,6 +143,7 @@ public:
 	bool		RedoView(void);
 	size		NumViewUndos(void) const;
 	STurntable	GetView(void) const;
+	void		SetView(STurntable* psView);
 	float32		GetRadius(void);
 	void		Look(float32 fRight, float32 fDown);
 	void		Level(void);

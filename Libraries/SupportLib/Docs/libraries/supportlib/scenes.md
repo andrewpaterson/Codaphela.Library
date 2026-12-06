@@ -335,7 +335,9 @@ button is one of Walk.Fall's keys, in the Walking context only, so it can be mov
 commands have now, not the defaults: [`CSceneView::AppendHelp`] is a line of it ("Z fits, Shift+Z undoes, ..."), and
 while walking the status says the walking keys, Escape first as the end of the line may not show
 ([`CSceneView::AppendWalkingHelp`]); a command with no keys is left out.  After a keymap changes them
-[`CSceneView::KeysChanged`] says the new ones in the status.  HCP65-Sculpt uses it.
+[`CSceneView::KeysChanged`] says the new ones in the status.  A file can keep the view: [`CSceneCanvasDraw::GetView`]
+says where it is and [`CSceneCanvasDraw::SetView`] puts it back, a change kept for undoing as any other.  HCP65-Sculpt
+uses it.
 
 ## Test scenes
 

@@ -692,6 +692,20 @@ STurntable CSceneCanvasDraw::GetView(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The view is put where psView says, as a file kept it (GetView).  It's
+// a change to the view kept for UndoView, as any other.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetView(STurntable* psView)
+{
+	KeepView();
+	msView = *psView;
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How far the scene goes from its middle, its bounds found again if it
 // changed (as ZoomExtents finds them).
 //
