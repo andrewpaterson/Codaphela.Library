@@ -9533,7 +9533,7 @@ static const SConformanceCase gasConformanceClause6[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//6.5.3 [stmt.for] p1: a for's first part's names end with it
+	//6.5.3 [stmt.for] p3: a for's first part's names end with it
 	{
 		"StmtForInitNameEndsRefused", CONFORMANCE_REFUSED,
 		"int main()\n"
@@ -9834,7 +9834,7 @@ static const SConformanceCase gasConformanceClause6[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//6.8 [stmt.ambig] p1: one that can't be a declaration is an expression: T(a)->v = 7; T(a)++;
+	//6.8 [stmt.ambig] p1, p2: one that can't be a declaration is an expression: T(a)->v = 7; T(a)++;
 	{
 		"StmtAmbiguityExpression", 3,
 		"int g = 0;\n"

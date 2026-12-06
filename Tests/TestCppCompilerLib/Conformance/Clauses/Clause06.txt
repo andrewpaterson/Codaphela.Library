@@ -326,7 +326,7 @@ int main()
 	return r;
 }
 
-### StmtForInitNameEndsRefused | REFUSED | 6.5.3 [stmt.for] p1: a for's first part's names end with it
+### StmtForInitNameEndsRefused | REFUSED | 6.5.3 [stmt.for] p3: a for's first part's names end with it
 int main()
 {
 	for (int i = 0; i < 2; i++) { }
@@ -589,7 +589,7 @@ int main()
 	return r;
 }
 
-### StmtAmbiguityExpression | 3 | 6.8 [stmt.ambig] p1: one that can't be a declaration is an expression: T(a)->v = 7; T(a)++;
+### StmtAmbiguityExpression | 3 | 6.8 [stmt.ambig] p1, p2: one that can't be a declaration is an expression: T(a)->v = 7; T(a)++;
 int g = 0;
 struct T { int v; T(int x) : v(x) { } T* operator->() { g += 1; return this; } T operator++(int) { g += 2; return *this; } };
 int a = 5;
