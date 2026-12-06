@@ -1,9 +1,5 @@
 # Inside the Compiler
 
-<!-- tests-planned
-TestCPP65JobsBaseLib TestCPP65JobsFullPathSources TestCPP65JobsProject TestCPP65JobsUnitReports
--->
-
 A unit (one `.cpp` file) goes through these stages.  Everything up to the back end is the same
 for both processors.
 
@@ -21,11 +17,28 @@ for both processors.
 [`CCPP65Builder`] runs these for every unit of a program, on several threads (one unit a thread),
 then links them.
 
+## Building a program
+
+<!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources -->
+
+A program compiled a unit at a time and one compiled by four threads are the same: the same map,
+errors, warnings and bytes, on both processors `#!case TestCPP65JobsProject`
+`#!case TestCPP65JobsBaseLib`.  Units parsed at the same time find fewer of their headers'
+declarations already parsed by another unit, so they leave fewer of them [lazy](#preprocessor),
+but write the same code.  A unit that called another's small function before that function was
+kept is compiled again at the end (below), however the units were shared out between the threads.
+
+Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
+again `#!case TestCPP65JobsUnitReports`.  A project's sources may be named relative to its
+directory, by their full paths, or by a path out of the directory and back: each is the same unit
+([`CCPP65Builder::AddProjectSources`], `#!case TestCPP65JobsFullPathSources`).
+
 ## Preprocessor
 
 The preprocessor works on lines, as a C preprocessor does, and has most of C++17's: `__has_include`,
 `_Pragma`, `__VA_ARGS__` with the `, ##` rule, digit separators, binary literals and hexadecimal
-floats.  Raw string literals are the main gap.
+floats.  Raw string literals are preprocessed as one token however many lines they take
+(`#!case LexRawStrings`).
 
 Two things make compiling a whole library quick:
 

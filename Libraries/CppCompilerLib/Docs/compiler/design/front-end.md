@@ -1,18 +1,5 @@
 # Front End Design
 
-<!-- tests-planned
-TestCPP65DeclarationsCounts TestCPP65DeclarationsHeaderAssignment TestCPP65DeclarationsHeaderClass
-TestCPP65GeneratorLazy TestCPP65GeneratorLockstep TestCPP65GeneratorQueueOrder TestCPP65GeneratorTypesFoundAgain
-TestCPP65HeaderCacheBaseLib TestCPP65HeaderCacheNamespaces TestCPP65HeaderCacheProject TestCPP65LazyHeadersFriends
-TestCPP65LazyHeadersIndex TestCPP65LazyHeadersMembers TestCPP65LazyHeadersNamespaces TestCPP65LazyHeadersSame
-TestCPPContextFunction TestCPPContextUnevaluatedAndQuiet TestCPPContextWorking TestCppParserSkimmedErrors
-TestCppParserTentativeClassDefinition TestCppParserTentativeMemory TestCppParserTreeWalk TestCppParserWorkspace
-TestDefineMapAddRemove TestFNVHash TestPreprocessorDirectiveMap TestPreprocessorHeaderCacheForget
-TestPreprocessorHeaderCacheIncludeNext TestPreprocessorHeaderCacheIncludersDirectories
-TestPreprocessorHeaderCacheNotKept TestPreprocessorHeaderCacheRawStrings TestPreprocessorHeaderCacheReplayed
-TestPreprocessorLocations
--->
-
 The front end is everything between a `.cpp` file and the IR: the preprocessor, the tokeniser, the parser and its
 syntax tree, and the semantic layer that decides what the C++ means (classes, templates, overloads, constants, types)
 for the [IR front end](ir.md) to write.  [Inside the Compiler](../inside.md) lists the stages and
@@ -43,6 +30,12 @@ compiler's own sanity checks, not for errors in the source.
 
 ## The preprocessor
 
+<!-- tests TestPreprocessorLocations TestPreprocessorDirectiveMap TestDefineMapAddRemove TestFNVHash
+TestPreprocessorHeaderCacheReplayed TestPreprocessorHeaderCacheRawStrings TestPreprocessorHeaderCacheNotKept
+TestPreprocessorHeaderCacheIncludeNext TestPreprocessorHeaderCacheIncludersDirectories
+TestPreprocessorHeaderCacheForget TestCPP65HeaderCacheProject TestCPP65HeaderCacheNamespaces
+TestCPP65HeaderCacheBaseLib -->
+
 [`CCPPPreprocessor`] works a line at a time, as a C preprocessor does, but its macro expansion was rewritten on
 2026-10-21 (my choice over mending the old one, which had no rescanning or hide sets and crashed on the
 C standard's 6.10.3.5 examples).  It reads from a stack of sources, [`SPPSource`]: a file, a macro's replacement or an
@@ -61,11 +54,17 @@ from, innermost last: the files, the macros being expanded and their arguments, 
 friend.  [`CPPIncludes`] finds what an `#include` names.  [`CCPPPreprocessor`] keeps the directives, a table of
 handlers by type ([`CCPPPreprocessor::GetDirectiveHandler`]), each given the directive's preprocessed tokens: a
 macro's replacement list is kept as them from its `#define`, the macros touching its literals parted at its first
-expansion.  `#if` is evaluated from its tokens too ([`SPPExpressionToken`]).
+expansion.  `#if` is evaluated from its tokens too ([`SPPExpressionToken`]).  The directives are found by name in a
+[`CDirectiveMap`], from which one can be taken without the others `#!case TestPreprocessorDirectiveMap`.  The macros
+are a [`CDefineMap`], a hash table of their names (FNV-1a, [`FNVHash32`] `#!case TestFNVHash`): a name defined
+already isn't added again, and one `#undef`'d and defined again is a new macro with a new ID
+`#!case TestDefineMapAddRemove`.
 
 Its output keeps what the IDE needs beside the tokens: [`SMacroExpansion`] for each expansion, [`SInactiveRegion`] for
 skipped groups, [`SDirectiveLine`] for directives, and the comments in [`CSourceFile::GetComments`].  The highlighter
-([`CCPPHighlighter`]) is built from those side tables and the tokens.
+([`CCPPHighlighter`]) is built from those side tables and the tokens.  A token from the source is where it was written;
+one from a macro's replacement is where the `#define` wrote it and names the expansion that made it; and an argument's
+tokens keep the places they had in the call `#!case TestPreprocessorLocations`.
 
 Phase 1's trigraphs are replaced in the file before it is tokenised ([`CSourceFile::ReplaceTrigraphs`]), skipping raw
 strings; a column after a trigraph on its line is two less than the source's.  `%:` and `%:%:` are `#` and `##`, spelt
@@ -78,6 +77,20 @@ A unit's headers are mostly the same as the last unit's, so [`CPPHeaderCache`] k
 for every unit the builder compiles.  It is keyed by what the header saw: a recorder ([`SPPRecorder`]) notes each
 name the header looks up or defines, and only a name's first lookup depends on who included it.  A header is made
 whole before it is published to the cache and never changes after, so threads share it under a lock.
+
+Built with the cache, a program is the same as without it (its map, errors, warnings and bytes), on both processors,
+compiled a unit at a time or by four threads `#!case TestCPP65HeaderCacheProject`
+`#!case TestCPP65HeaderCacheNamespaces` `#!case TestCPP65HeaderCacheBaseLib`.  A header replays what it did whatever it
+did with macros: an include guard and the macro it defines, an `#undef` and `#define` of a macro of the unit's (a
+header that undefines a name before it reads it doesn't depend on it), and a nested header's `#if` on a macro of the
+unit's `#!case TestPreprocessorHeaderCacheReplayed`.  A raw string over several lines, in a macro's replacement too,
+is replayed as it was preprocessed, and the lines after it counted `#!case TestPreprocessorHeaderCacheRawStrings`.
+`#include_next` goes on from the directory the header was found in `#!case TestPreprocessorHeaderCacheIncludeNext`,
+and a quoted `#include` in a header looks in its includers' directories, so a unit in another directory doesn't replay
+what one in the first kept `#!case TestPreprocessorHeaderCacheIncludersDirectories`.  A header that uses
+`__COUNTER__`, or ends in a function-like macro's name whose arguments are in the unit after it, is never kept
+`#!case TestPreprocessorHeaderCacheNotKept`.  A header whose text changes is forgotten with the headers that depend on
+it ([`CPPHeaderCache::Forget`]), and the others are kept `#!case TestPreprocessorHeaderCacheForget`.
 
 How it was proved, 2026-10-21: every one of the 1,573 units of the libraries preprocessed and compared token by token
 with `i686-w64-mingw32-g++ -E`.  The differences left were expected ones: `__has_builtin` answering 0, g++ dropping
@@ -100,13 +113,21 @@ labels.
 
 ## The parser and the syntax tree
 
+<!-- tests TestCppParserTreeWalk TestCppParserTentativeMemory TestCppParserTentativeClassDefinition
+TestCPP65IRDeferredBodies -->
+
 [`CCPPParser`] is hand-written recursive descent with precedence climbing for binary operators
 ([`CCPPParser::ParseBinaryExpression`]).  It looks every name up as it parses, in [`CCPPScope`]s owned by the unit's
 [`CCPPSymbolTable`], because C++ can't be parsed without knowing which names are types.  Where the standard's
 ambiguity rules need it ([stmt.ambig], [dcl.ambig.res]) it parses tentatively ([`CCPPParser::BeginTentative`]), recording
 nothing until it knows.  The first `>` of a `>>` closes a template argument list and the second is left.  Member
 function bodies, and default arguments that name later members, are parsed again once their class is complete
-([`CCPPParser::ParseDeferredBodies`]).
+([`CCPPParser::ParseDeferredBodies`]).  What a lookahead parsed is taken back, so no node is left out of the tree
+however many lookaheads the code needs `#!case TestCppParserTentativeMemory`, and a class a lookahead defines
+(`sizeof(struct N::S { int a; })`) doesn't change the class declared before it
+`#!case TestCppParserTentativeClassDefinition`.  The bodies wait in the order they were found; a class in one of them
+finishes those waiting, and its own, at its end, and the classes after it still have theirs parsed
+`#!case TestCPP65IRDeferredBodies`.
 
 Some ambiguities need types the parser hasn't got.  `(decltype(d)::k) + 1` is a cast or an addition depending on what
 `k` is: [`CCPPParser::IsCastAhead`] asks [`CCPPParser::IsDecltypeMemberCast`], which looks the member up where it can
@@ -114,20 +135,25 @@ Some ambiguities need types the parser hasn't got.  `(decltype(d)::k) + 1` is a 
 [`CCPPParser::DeclaredClassMemberIsType`]) and otherwise guesses from what follows the `)`.
 
 Two kinds of name aren't looked up in scopes.  A `goto` label's scope is its function ([stmt.label] 1), and it may be
-used before it is declared: the labelled statement makes a symbol of kind `CPPSK_Label` that no scope holds, and each
+used before it is declared: the labelled statement makes a symbol of kind [`CPPSK_Label`] that no scope holds, and each
 `goto` is resolved to it as the body ends ([`CCPPParser::EndLabels`]).  `__builtin_offsetof`'s member (MinGW's and
 g++'s `offsetof`) is an expression to the parser; the type checker looks its names up in the class, a path (`a.b`,
 `a[2]`) as g++ takes it ([`CCPP65TypeChecker::OffsetofMember`]), and the constant folder gives its offset.  Both are
 then uses the index has (2026-12-05, HCP65-IDE's NextIDEWork.txt item 14).
 
 The tree's nodes are one class for each construct ([`CCPPSyntax`] and its `CCPPSyntax...` subclasses), each knowing its
-first and last token ([`CCPPSyntax::miFirstToken`]), so the IDE can map any node back to the text.  They are allocated
-in an arena ([`CCPPSyntaxMemory`]) and freed together, not made as BaseLib objects.  Types are not syntax: they are
+first and last token ([`CCPPSyntax::miFirstToken`]), so the IDE can map any node back to the text: a function's
+definition, its declaration specifiers, declarator and body, down to each name and literal
+`#!case TestCppParserTreeWalk`.  They are allocated in an arena ([`CCPPSyntaxMemory`]) and freed together, not made
+as BaseLib objects.  Types are not syntax: they are
 [`SCPP65Type`]s, made unique by [`CCPP65Types`].  Every node prints itself back as source ([`CCPPSyntax::PrettyPrint`]):
 the parser's acceptance test on 2026-10-21 was every library unit parsed with no errors and printed back token for
 token.  The node classes were first generated by a script that was never committed; they are kept by hand now.
 
 ### Headers: skimmed, lazy and read back
+
+<!-- tests TestCppParserSkimmedErrors TestCPP65LazyHeadersSame TestCPP65LazyHeadersFriends TestCPP65LazyHeadersMembers
+TestCPP65LazyHeadersNamespaces TestCPP65LazyHeadersIndex TestCppParserWorkspace -->
 
 A unit includes far more than it uses, so the parser avoids most of it:
 
@@ -135,18 +161,27 @@ A unit includes far more than it uses, so the parser avoids most of it:
   errors ignored.  The bodies of templates are parsed even there ([`CCPPParser::miTemplates`]): an instance of a
   skipped body was an empty function (`std::make_exception_ptr` returned null).  A unit that is compiled parses every
   body in its system headers ([`CCPPParser::SetSystemBodies`]), so an inline function in Libc65's headers is written
-  as one anywhere else is; the IDE's checks and index still skip them.
+  as one anywhere else is; the IDE's checks and index still skip them.  A skimmed header's parse errors aren't
+  counted; asked for, they are said marked `(skimmed)` `#!case TestCppParserSkimmedErrors`.
 - **Lazy declarations.**  [`CCPPHeaderIndex`] remembers, for every header declaration a unit has parsed, where it
   starts.  A later unit whose tokens there are the same skips it and declares its names as lazy symbols
   ([`CCPPSyntaxLazyDeclaration`]); the first lookup of one parses it ([`CCPPParser::LoadLazy`]).  So a unit parses only
-  the header code it uses.
+  the header code it uses.  Lazy or not, the program is the same, map and bytes `#!case TestCPP65LazyHeadersSame`:
+  with a class that others declare forward and befriend `#!case TestCPP65LazyHeadersFriends`, members defined outside
+  their classes and a header included twice with other macros `#!case TestCPP65LazyHeadersMembers`, and namespaces
+  whose members other units define `#!case TestCPP65LazyHeadersNamespaces`.  A class declared forward and by a friend
+  declaration, whose members are defined outside it, stays parsed, and an enumerator named before its enum is a name
+  of the enum's declaration in the index.  A unit that names nothing of a header parses none of it.  The index finds a
+  declaration only at its own file, line and column (the file's name as it was given); the same tokens published there
+  again are the one declaration, and other tokens there a second beside it `#!case TestCPP65LazyHeadersIndex`.
 - **Syntax blocks.**  A declaration already parsed by another unit is read back as bytes rather than parsed again
   ([`CCPPSyntaxBlockWriter`], [`CCPPSyntaxBlockReader`]; the format is in [`CppCompilerLib/CPPSyntaxBlock.h`]): nodes,
   scopes and symbols by 16 bit indices, tokens relative to the declaration's first, so a block fits any tree with the
   same tokens.
 
 Each thread that compiles units keeps one [`CCPP65UnitWorkspace`], an arena and allocators emptied for each unit, so a
-unit's memory isn't allocated afresh and threads don't wait for each other's allocations.
+unit's memory isn't allocated afresh and threads don't wait for each other's allocations.  A unit parsed with one gives
+the same tree as without, and parsing the same unit again needs no more memory `#!case TestCppParserWorkspace`.
 
 ### What the parser checks
 
@@ -158,6 +193,8 @@ came from the clause sweeps (2026-11-20 and 21): several invalid programs were a
 the class or function that was wrong.
 
 ## The semantic layer
+
+<!-- tests TestCPPContextFunction TestCPPContextWorking -->
 
 [`CCPPUnit`] is one translation unit's meaning.  It was one class of a dozen jobs (605 functions on 2026-11-22); the
 semantic layer plan has been moving each job into a part of its own that the unit holds and hands out:
@@ -178,6 +215,12 @@ semantic layer plan has been moving each job into a part of its own that the uni
 | [`CCPPGlobals`], [`CCPPClassData`], [`CCPPMangler`], [`CCPPUnitData`] | Static data, start-up and exit lists; vtables, VTTs and type infos; labels; the unit's assembly other than code. |
 | [`CCPPCheck`], [`CCPPWarnings`] | The checks of a unit as written (for the IDE, and the source file's unused code); the W65C816's 16 bit `int` warnings. |
 
+A function entered in [`CCPPContext`] inside another gives the first back when it is left, with whether it has a
+`this`; code written with no `this` inside a member function gets it back only when that is left, whatever is entered
+and left inside it `#!case TestCPPContextFunction`.  What is being worked out is known by its kind, what it is of and
+the template arguments there are: entering the same again is refused, and the same with other template arguments is
+another thing.  A warning's check is one at a time, whatever the arguments `#!case TestCPPContextWorking`.
+
 The plan finished on 2026-12-06 ([`CppCompilerLib/SemanticLayerPlan.txt`], kept as the record its stages are cited
 by).  The unit is now 124 functions: the walk of the declarations, the queue of functions, the options, its tables
 of variables and functions, the names it makes, and the getters of the parts it holds.  No part is its friend: each
@@ -186,6 +229,8 @@ asks the unit only through its public functions.  Its source, the code review of
 [`CppCompilerLib/SmellCheckFindings.txt`], which also feeds [`CppCompilerLib/ConsolidationPlan.txt`].
 
 ### Quiet code, trials and when an error is said
+
+<!-- tests TestCPPContextUnevaluatedAndQuiet -->
 
 Much of the semantic layer asks questions that may fail without the program being wrong: does this overload take
 these arguments, is this a constant, can this template be instantiated (SFINAE).  So errors depend on where the
@@ -202,6 +247,11 @@ compiler is ([`CCPPContext::BeginQuiet`], [`CCPPDiagnostics`]):
 - What is worked out once and remembered keeps its errors with it ([`CCPPDiagnostics::BeginKeeping`]) and says them
   when the answer is wanted for good.  What is worked out once where errors are dropped (a class laid out, an
   instance made) **defers** them to the end of the unit ([`CCPPDiagnostics::Defer`]).
+
+Quiet code begun inside quiet code is the same quiet code, failed when anything in it fails; a trial inside it fails
+on its own.  An unevaluated operand inside another is the same operand.  Each is left in the order it was entered: one
+left that wasn't the last thing entered breaks the context, which the unit reports
+`#!case TestCPPContextUnevaluatedAndQuiet`.
 
 ### The type checker and the IR front end
 
@@ -234,17 +284,25 @@ whether it is an object, an rvalue, a place) once, in the type checker, and have
 
 ## Declarations, and what is checked where
 
+<!-- tests TestCPP65DeclarationsCounts TestCPP65DeclarationsHeaderClass TestCPP65DeclarationsHeaderAssignment
+TestCPP65GeneratorQueueOrder -->
+
 The front end works as a C++ compiler on a large program must: it does only what is used.
 
 - A class is laid out the first time it is needed whole (an object, `sizeof`, a member, a base); one used only
   through pointers never is.  Laying out declares every member function, which is the costly part
   ([`CCPPFunctionDeclarer`]).
-- A function defined in a class, an inline function or a template is generated when first called.
+- A function defined in a class, an inline function or a template is generated when first called.  They wait in the
+  order they were first called, the functions each calls after everything already waiting
+  `#!case TestCPP65GeneratorQueueOrder`.
 - A class written in the unit's own source file is laid out where it is defined, so its `final` and `override` are
   checked even if nothing uses it ([`CCPPClasses::CheckVirtSpecifiers`], [`CCPPCheck::IsInSourceFile`]); a class in a
   header is checked by the first unit that needs it whole.  The same goes for function bodies:
   [`CCPPCheck::CheckUncalledFunctions`] checks the source file's uncalled definitions, never a header's, so a library's
-  unused inline functions cost nothing.
+  unused inline functions cost nothing.  A header's class that a unit only names isn't laid out there, so its wrong
+  `override` is refused by the unit that makes one `#!case TestCPP65DeclarationsHeaderClass`.  Whatever asks a class
+  about its members lays it out first: an assignment from its base, with the base's `operator=` taken by a `using`
+  declaration, can be the first thing a unit does with the class `#!case TestCPP65DeclarationsHeaderAssignment`.
 - A unit the builder compiles a second time (to inline across units) has already said everything it will say, so it
   skips the checks that only report ([`CCPPUnit::SetCompiledBefore`]).
 - [`CCPPCheck::ReportNamedInstances`], the warning about classes that only name a template's instance, walks only the
@@ -267,10 +325,13 @@ header mentioned to check `override`.  Measured compiling TestSupportLib65's pro
 
 The code written was the same byte for byte (4,201 listings compared), and every warning was still given, by fewer
 units.  `TestCPP65Declarations` compiles a small project on both processors and asserts the layouts, nodes and quiet
-trials as exact numbers, so a change that lays classes out early or walks the tree again fails a test.  The plan,
+trials as exact numbers, so a change that lays classes out early or walks the tree again fails a test
+`#!case TestCPP65DeclarationsCounts`.  The plan,
 [`CppCompilerLib/DeclarationsSpeedPlan.txt`], is finished; it is kept only as the record code cites by step.
 
 ## Types
+
+<!-- tests TestCPP65GeneratorTypesFoundAgain -->
 
 Each fundamental type is a type of its own however wide ([`SCPP65Type`] has its integer kind): `int` and `long` are
 different on the 65C64 though both are 32 bits, as are `short` and `int` on the W65C816.  Until 2026-11-18 the
@@ -279,12 +340,16 @@ templates, are caught and named apart, and labels use the Itanium codes ([Names]
 and the usual arithmetic conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).
 `std::nullptr_t` is a type of its own too ([`CPP65TK_NullPointer`]), converting to any pointer and to `bool` only where
 it directly initialises one or is tested ([`CCPP65TypeChecker::KeepsNullPointer`]).  [`CCPPTypeWriter`] is the one
-writer of a type as C++ text, for messages, `typeid` names and the IDE.
+writer of a type as C++ text, for messages, `typeid` names and the IDE.  A type asked for again is the one made first,
+not a copy: a class, an enum, a pointer to a member, a function type and the `volatile` of each.  Function types
+that differ only in a parameter's `volatile` are one type `#!case TestCPP65GeneratorTypesFoundAgain`.
 
 A string literal is an array of `const` characters.  Its conversion to `char*` is still accepted, since the libraries'
 g++ builds use `-Wno-write-strings`; the warning is a build switch, off by default.
 
 ## Templates, overloads and lambdas
+
+<!-- tests TestCPP65IRTemplateInstances -->
 
 Overloads are [`CCPPOverloads`]: candidates compared argument by argument ([`CCPPOverloads::CompareCandidates`],
 [`CCPPOverloads::CompareArgument`] with [over.ics.rank]'s tie-breaks), a template's instance competing with the declared
@@ -294,7 +359,9 @@ constructor templates), function templates ordered by [`CCPPOverloads::MostSpeci
 [`CCPPPatternMatch`], which defers what can't be deduced (`typename T::Type`) until the parameters are known.  SFINAE is
 an instance declared on trial.  Two-phase lookup in an instance limits the overloads to those declared before the
 template ([`CCPPOverloadScopes::LimitTo`]), and a name found only in a dependent base is refused
-([`CCPPBinder::InDependentBase`]).
+([`CCPPBinder::InDependentBase`]).  A function template's instances are kept by the template: the same arguments are
+the one instance however often it is called, and an explicit specialisation stands for its arguments
+`#!case TestCPP65IRTemplateInstances`.
 
 A closure is an unnamed class made the first time its lambda is typed ([`CCPPClosures::GetLambda`]): a field for each
 capture, an `operator()` that is `const` unless the lambda is `mutable`, and for a lambda that captures nothing a
@@ -348,6 +415,8 @@ step.
 
 ## Classes, vtables, `typeid` and `dynamic_cast`
 
+<!-- tests TestCPP65IRClassMembers -->
+
 Classes without virtual bases are laid out as MSVC lays them out ([`CCPPClassLayout`]), because BaseLib reads and writes
 its classes as raw bytes.  Virtual bases (2026-11-16) are laid out the Itanium ABI's way, offsets in the
 vtable and not a pointer in the object, which is usually smaller: after the class's own part, once each, with
@@ -355,6 +424,11 @@ complete and base versions of constructors and destructors and a cut-down VTT, s
 its own virtual functions.  One difference from Itanium was kept: a nearly empty virtual base isn't made a primary base
 sharing the vtable pointer, which would complicate construction vtables and thunks to save 4 bytes in rare classes.
 Layouts were compared with `g++ -m32`'s and kept in `TestCPP65GeneratorVirtualBaseLayouts`.
+
+A class keeps its own member functions ([`CCPPClass::mapcMembers`]), so another class's declared between them doesn't
+hide its copy or converting constructor, an `explicit` constructor isn't a conversion, and its virtual functions
+override in its vtable and a secondary base's.  Constructors inherited with `using B::B;` are the base's, but for those
+whose parameters the class declares a constructor of its own `#!case TestCPP65IRClassMembers`.
 
 Every vtable part ([`CCPPVtable`]) has two words before it: the distance from that vtable pointer to the object's start,
 and the class's type info; before those, the distances to the part's virtual bases.  The vtable pointer still points at
