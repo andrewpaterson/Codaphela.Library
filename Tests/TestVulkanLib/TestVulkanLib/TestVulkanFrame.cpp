@@ -1053,6 +1053,107 @@ void TestVulkanFrameBumpGreen(CVulkanRenderFactory* pcFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The bumped square laid flat, facing up (+y or -y as the turn makes it)
+// from z 0 to 2, seen from 0.5 above it at z 2: its corners at z 2 are
+// level with the camera, behind the near plane, so every triangle is cut
+// there (CRasteriser::DrawClipped) and the pieces carry the corners' bump
+// light and tangent spaces.  Lit by a little ambient and a light far away
+// leaning to fSide's x, the half whose normals lean that way is bright and
+// the other dark, at z 0.5, in both renderers and in either space alike.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestVulkanBumpNear(CVulkanRenderFactory* pcFactory, float32 fSide)
+{
+	Ptr<CScene>		pScene;
+	Ptr<CCamera>	pCamera;
+	Ptr<CLight>		pLight;
+	SFloat4x4		sWorld;
+	SFloat4x4*		psLight;
+	uint32			auiRaster[68 * 68];
+	uint32			auiVulkan[68 * 68];
+	uint32*			apuiPixels[2];
+	int				aaiLeft[2][2];
+	int				aaiRight[2][2];
+	int				i;
+	int				j;
+	int				iRow;
+	float32			fUp;
+	EBumpSpace		aeSpaces[2] = { BS_Mesh, BS_Tangent };
+
+	for (j = 0; j < 2; j++)
+	{
+		pScene = OMalloc<CScene>();
+		Float4x4RotationX(&sWorld, -1.57079633f);
+		sWorld.pos.z = 1.0f;
+		AssertFloat(1.0f, fabsf(sWorld.y.z), 3);
+		fUp = (sWorld.z.y > 0.0f) ? 1.0f : -1.0f;
+		AddTestVulkanInstance(pScene, TestVulkanBumpedSquare(aeSpaces[j]), &sWorld);
+
+		pLight = OMalloc<CLight>();
+		pLight->meType = LT_Ambient;
+		pLight->mfIntensity = 0.2f;
+		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+		pScene->mapLights.Add(pLight);
+
+		//A directional light shines down its -z, so its z is towards it: half way between the square's normal and x.
+		pLight = OMalloc<CLight>();
+		pLight->meType = LT_Directional;
+		pLight->mfIntensity = 0.8f;
+		pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+		pLight->mpConnection = OMalloc<CConnection>();
+		psLight = &pLight->mpConnection->msWorldMatrix;
+		psLight->Identity();
+		psLight->z.Init(fSide * 0.70710678f, fUp * 0.70710678f, 0.0f, 0.0f);
+		psLight->x.Init(0.0f, 0.0f, 1.0f, 0.0f);
+		psLight->y.Init(fUp * 0.70710678f, -fSide * 0.70710678f, 0.0f, 0.0f);
+		pScene->mapLights.Add(pLight);
+
+		pCamera = OMalloc<CCamera>();
+		pCamera->mfFOV = 3.14159265f / 2.0f;
+		pCamera->mfNear = 0.1f;
+		pCamera->mfFar = 10.0f;
+		pCamera->mpConnection = OMalloc<CConnection>();
+		Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.5f * fUp, 2.0f);
+		pScene->mapCameras.Add(pCamera);
+
+		//(x 0.5, z 0.5) is 0.5 across, 0.5 down and 1.5 in front: a third of the half frame across and down.
+		iRow = (fUp > 0.0f) ? 45 : 22;
+		TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, auiRaster, auiVulkan);
+		apuiPixels[0] = auiRaster;
+		apuiPixels[1] = auiVulkan;
+		for (i = 0; i < 2; i++)
+		{
+			aaiLeft[j][i] = (int)(apuiPixels[i][iRow * 68 + 23] & 0xFF);
+			aaiRight[j][i] = (int)(apuiPixels[i][iRow * 68 + 45] & 0xFF);
+			//0.2 + 0.8 * 0.99 is all of it, 0.2 + 0.8 * 0.141 is 80.  Seen this slantwise Vulkan samples a coarser level
+			//of the 2x1 bump, which blends its two normals a little; the rasteriser takes the triangle's level.
+			AssertTrue(((fSide > 0.0f) ? aaiRight[j][i] : aaiLeft[j][i]) >= 245);
+			AssertTrue(abs(((fSide > 0.0f) ? aaiLeft[j][i] : aaiRight[j][i]) - 80) <= ((i == 0) ? 4 : 12));
+		}
+		AssertTrue(abs(aaiLeft[j][0] - aaiLeft[j][1]) <= 12);
+		AssertTrue(abs(aaiRight[j][0] - aaiRight[j][1]) <= 12);
+	}
+	for (i = 0; i < 2; i++)
+	{
+		AssertTrue(abs(aaiLeft[0][i] - aaiLeft[1][i]) <= 3);
+		AssertTrue(abs(aaiRight[0][i] - aaiRight[1][i]) <= 3);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameBumpNear(CVulkanRenderFactory* pcFactory)
+{
+	AssertTestVulkanBumpNear(pcFactory, 1.0f);
+	AssertTestVulkanBumpNear(pcFactory, -1.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The scene lit dimly (0.1 ambient and 0.3 from a light far away straight
 // at the square), drawn by both renderers as TestVulkanFrameTexture's
 // camera sees it.
@@ -1515,6 +1616,8 @@ void TestVulkanFrame(void)
 		TestVulkanFrameBump(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBumpGreen(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameBumpNear(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBumpPoint(&cFactory);
 		ObjectsFlush();
