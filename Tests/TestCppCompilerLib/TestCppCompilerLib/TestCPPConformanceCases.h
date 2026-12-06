@@ -2955,11 +2955,11 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { int r = 0; try { r = f(4); r += 5; } catch (int) { r = 100; } return r; }\n"
 	},
 	{
-		"CatchByReferenceChanges", 12,	//15.3/16
+		"CatchByReferenceChanges", 12,	//15.3/17
 		"int main() { try { try { throw 5; } catch (int& e) { e += 7; throw; } } catch (int e) { return e; } return 1; }\n"
 	},
 	{
-		"CatchByValueIsACopy", 5,	//15.3/16
+		"CatchByValueIsACopy", 5,	//15.3/17
 		"struct T { int v; };\n"
 		"int main() { try { try { T t; t.v = 5; throw t; } catch (T e) { e.v = 9; throw; } } catch (T& e) { return e.v; } return 1; }\n"
 	},
@@ -3168,7 +3168,7 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { g = 9; try { try { throw T(); } catch (T&) { throw 1; } } catch (int) { g = live; } return g + 42; }\n"
 	},
 	{
-		"HandlerBreakContinue", 123,	//15/1
+		"HandlerBreakContinue", 123,	//15/3
 		"int main() { int s = 0; for (int i = 0; i < 5; i++) { try { if (i == 1) continue; if (i == 3) break; throw i; } catch (int e) { s += e + 10; if (e == 2) continue; s += 1; } s += 100; } return s; }\n"
 	},
 	{
@@ -3191,16 +3191,16 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { int a = 1, b = 2, c = 3, d = 4, e = 5, f = 6; int r = 0; try { r = thrower(a, b, c); } catch (int v) { r = v; } return a + b + c + d + e + f + r + 19; }\n"
 	},
 	{
-		"GotoOutOfTry", 148,	//15/2
+		"GotoOutOfTry", 148,	//15/3
 		"int main() { int r = 140; try { r += 8; goto done; } catch (...) { r = 1; } r = 2; done: return r; }\n"
 	},
 	{
-		"SwitchInsideTry", 149,	//15/2
+		"SwitchInsideTry", 149,	//15/3
 		"int f(int x) { try { switch (x) { case 1: throw 100; case 2: throw 'c'; default: return 3; } } catch (int e) { return e + 49; } catch (char) { return 5; } }\n"
 		"int main() { return f(1); }\n"
 	},
 	{
-		"ReturnFromTryDestroys", 52,	//15.2/1
+		"ReturnFromTryDestroys", 52,	//15/3
 		"int g; void t(int k) { g = g * 10 + k; }\n"
 		"struct T { int k; T(int a) : k(a) {} ~T() { t(k); } };\n"
 		"int f() { try { T a(1); return 5; } catch (...) { return 6; } }\n"
@@ -3550,7 +3550,7 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { return f(100); }\n"
 	},
 	{
-		"FunctionTryParameters", 102,	//15.3/13
+		"FunctionTryParameters", 102,	//15.3/12
 		"int f(int a, int b) try { throw a; } catch (int e) { return e + b; }\n"
 		"int main() { return f(100, 2); }\n"
 	},
@@ -3572,7 +3572,7 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { try { S s; } catch (int e) { return g * 10 + e + 50; } return 1; }\n"
 	},
 	{
-		"ConstructorFunctionTryCatchesBase", 106,	//15.3/13
+		"ConstructorFunctionTryCatchesBase", 106,	//15/4
 		"int g;\n"
 		"struct B { B() { throw 6; } };\n"
 		"struct S : B { S() try { } catch (int e) { g = e; } };\n"
@@ -3746,7 +3746,7 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { return 1; }\n"
 	},
 	{
-		"RedeclaredDifferentRefused", CONFORMANCE_REFUSED,	//15.4/3
+		"RedeclaredDifferentRefused", CONFORMANCE_REFUSED,	//15.4/4
 		"void f() noexcept;\n"
 		"void f();\n"
 		"int main() { return 1; }\n"
@@ -3796,15 +3796,15 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { D d; try { g(d); } catch (...) { } return 1; }\n"
 	},
 	{
-		"GotoIntoTryRefused", CONFORMANCE_REFUSED,	//15/2
+		"GotoIntoTryRefused", CONFORMANCE_REFUSED,	//15/3
 		"int main() { goto L; try { L: ; } catch (...) { } return 1; }\n"
 	},
 	{
-		"GotoIntoHandlerRefused", CONFORMANCE_REFUSED,	//15/2
+		"GotoIntoHandlerRefused", CONFORMANCE_REFUSED,	//15/3
 		"int main() { goto L; try { } catch (...) { L: ; } return 1; }\n"
 	},
 	{
-		"SwitchIntoTryRefused", CONFORMANCE_REFUSED,	//15/2
+		"SwitchIntoTryRefused", CONFORMANCE_REFUSED,	//15/3
 		"int main() { int x = 1; switch (x) { case 0: try { case 1: x = 2; } catch (...) { } } return x; }\n"
 	},
 	{
@@ -3828,11 +3828,11 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { return 1; }\n"
 	},
 	{
-		"GotoWithinTryAndOutOfHandler", 3,	//15/2
+		"GotoWithinTryAndOutOfHandler", 3,	//15/3
 		"int main() { int x = 0; try { goto In; x = 9; In: x += 1; } catch (...) { goto Out; } Out: x += 2; return x; }\n"
 	},
 	{
-		"SwitchCaseHoldsWholeTry", 4,	//15/2
+		"SwitchCaseHoldsWholeTry", 4,	//15/3
 		"int main() { int x = 1; switch (x) { case 0: x = 7; break; case 1: try { x = 4; } catch (...) { x = 5; } break; } return x; }\n"
 	},
 	{
@@ -3915,7 +3915,7 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { std::set_unexpected(bye); try { f(); } catch (...) { return 1; } return 2; }\n"
 	},
 	{
-		"UnexpectedThrowsAllowed", 152,	//15.5.2/2
+		"UnexpectedThrowsAllowed", 152,	//15.5.2/3
 		"#include <exception>\n"
 		"void un() { throw 152; }\n"
 		"void f() throw(int) { throw 'a'; }\n"
@@ -3963,7 +3963,7 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { try { Big* p = new Big; return p ? 1 : 2; } catch (std::bad_alloc& e) { return e.what() ? 157 : 3; } }\n"
 	},
 	{
-		"NothrowNewNull", 158,	//5.3.4/13
+		"NothrowNewNull", 158,	//5.3.4/15
 		"#include <new>\n"
 		"#include <stdlib.h>\n"
 		"#include <stddef.h>\n"
@@ -3973,7 +3973,7 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { C* p = new (std::nothrow) C; return p == 0 && g == 0 ? 158 : 1; }\n"
 	},
 	{
-		"ClassNewNoexceptNull", 159,	//5.3.4/13
+		"ClassNewNoexceptNull", 159,	//5.3.4/15
 		"#include <stdlib.h>\n"
 		"#include <stddef.h>\n"
 		"int g;\n"
