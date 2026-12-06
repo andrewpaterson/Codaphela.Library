@@ -1005,6 +1005,19 @@ void TestKeymapCommands(void)
 	AssertString("Ctrl+W", szKeys.Text());
 	szKeys.Kill();
 
+	//All of them, each said once, for a line of help; none, nothing.
+	AssertTrue(pFirst->AddKeys("Cursor Up"));
+	AssertTrue(pFirst->AddKeys("Control+W", "Elsewhere"));
+	szKeys.Init();
+	AssertTrue(pFirst->AppendAllKeysText(&szKeys, " or "));
+	AssertString("Ctrl+W or Up", szKeys.Text());
+	pFirst->ClearKeys();
+	szKeys.Clear();
+	AssertFalse(pFirst->AppendAllKeysText(&szKeys, " or "));
+	AssertString("", szKeys.Text());
+	szKeys.Kill();
+	AssertTrue(pFirst->AddKeys("Control+W"));
+
 	//Swapped in one go, and off the standard chord, which has its own back.
 	aszKeys.Init();
 	aszKeys.Add("F5");

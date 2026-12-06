@@ -664,3 +664,45 @@ bool CCommand::AppendKeysText(CChars* pszDest, CComponentInput* pcInput)
 	return false;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends every key the command has, in every context, as a menu shows
+// them, szOr between them ("W or Up"): for a line of help that says the
+// user's keys.  The same keys in two contexts are said once.  False, and
+// nothing appended, if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCommand::AppendAllKeysText(CChars* pszDest, const char* szOr)
+{
+	size	i;
+	size	j;
+	bool	bSaid;
+	bool	bAny;
+
+	bAny = false;
+	for (i = 0; i < mcKeys.NumKeys(); i++)
+	{
+		bSaid = false;
+		for (j = 0; j < i; j++)
+		{
+			if (StringCompare(mcKeys.GetKeys(i), mcKeys.GetKeys(j)) == 0)
+			{
+				bSaid = true;
+				break;
+			}
+		}
+		if (bSaid)
+		{
+			continue;
+		}
+		if (bAny)
+		{
+			pszDest->Append(szOr);
+		}
+		CComponentInput::AppendShortcutText(pszDest, mcKeys.GetKeys(i));
+		bAny = true;
+	}
+	return bAny;
+}
+

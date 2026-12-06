@@ -182,6 +182,7 @@ public:
 	void				Unbind(CComponentInput* pcInput);
 	Ptr<CImageCel>		GetIcon(void) const;
 	bool				AppendKeysText(CChars* pszDest, CComponentInput* pcInput);
+	bool				AppendAllKeysText(CChars* pszDest, const char* szOr);
 
 protected:
 	void				Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, SMemberCall* psRun, bool bRunAsks, bool bHeld);
