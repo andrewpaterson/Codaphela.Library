@@ -21,6 +21,8 @@ them.
 
 ## The carry flag
 
+<!-- tests TestCPPCallsExceptionCarry -->
+
 Every function in a program built with exceptions returns with the carry flag clear, unless an
 exception is leaving it, when the carry is set.  That is true of every function the compiler
 writes, whether or not it can throw: one declared `noexcept`, a constructor, a destructor, a
@@ -28,6 +30,8 @@ thunk, a function written for a lambda and the routines the compiler writes for 
 of them may be called through a pointer, and such a call is tested.  A function that returns
 with the carry set has no result: A, X and a returned object's memory hold nothing meaningful
 (`#!case HiddenResultThrows`, `#!case LongLongFunctionThrows`, `#!case FloatFunctionThrows`).
+Assembly that calls a function that throws sees the carry set straight after the call
+(`#!case TestCPPCallsExceptionCarry`).
 
 | | 65C64 | W65C816 |
 |---|---|---|
@@ -44,7 +48,9 @@ an exit that needs one; [`CIR65Backend::ReturnCode`] writes the 65C64's exits).
 A call is tested when it may throw: a call of a function not declared with a non-throwing
 exception specification, by name or as a virtual call, and every call through a pointer to a
 function, even one whose type is `noexcept` (`#!case VirtualCallThrows`,
-`#!case FunctionPointerThrows`, `#!case NoexceptFunctionPointer`).  A call of a function declared
+`#!case FunctionPointerThrows`, `#!case NoexceptFunctionPointer`).  So assembly that throws and
+returns with the carry set, reached through a `noexcept` pointer, has its exception caught by the
+caller's handler (`#!case TestCPPCallsExceptionCarry`).  A call of a function declared
 `noexcept` (or `throw()`) isn't tested: what the carry holds after it is ignored.  A call in tail
 position may become a jump when the way an exception goes from it is the same exit with the carry
 set: the callee's carry is then the function's ([Compile Options](options.md#tail-calls)).
@@ -194,9 +200,11 @@ bytes, so that [`std::bad_alloc`] can still be thrown; with neither, it calls [`
 (`#!case TestLibc65ExceptionStacks`).  N4140 leaves how the memory is allocated open
 ([except.throw] p4).
 
-The header (Libc65's `SException`) is 26 bytes on the W65C816 and 32 on the 65C64, so the
-object is that far from the start of the block.  A debugger can read it at the object's address
-less 26 or 32:
+The header (Libc65's `SException`) is Libc65's own, not part of the ABI: compiled code never
+reads it, and assembly reaches an exception only through the routines below.  Its size and
+fields may change with Libc65.  Today it is 26 bytes on the W65C816 and 32 on the 65C64, so the
+object is that far from the start of the block, and a debugger can read it at the object's
+address less 26 or 32:
 
 | Field | W65C816 offset | 65C64 offset | What it is |
 |---|---|---|---|
@@ -432,6 +440,8 @@ Libc65's, in `<exception>`.
 
 ## Exception specifications
 
+<!-- tests TestCPPCallsUnwoundBeforeTerminate -->
+
 A function no exception may leave has no exit with the carry set: a function declared `noexcept`
 or `throw()` with no list, a destructor not declared `noexcept(false)`, and the routines the
 compiler writes for itself (a global's initialiser run at start-up, a finaliser, a thrown
@@ -445,7 +455,8 @@ called ([except.terminate] p2).  Here, an exception that leaves `main`, with no 
 has unwound everything: each function on the way has destroyed its locals, `main`'s too, before
 the start-up calls [`std::terminate`].  An exception stopped by a function no exception may leave
 has unwound the functions it came through, but not the stopping function's own locals, which
-aren't destroyed.
+aren't destroyed, nor those of the functions that called it
+(`#!case TestCPPCallsUnwoundBeforeTerminate`).
 
 A dynamic exception specification `throw(A, B)` gives the function an exit that checks the
 exception before it leaves ([`CCPP65IRFrontEnd::UnexpectedBlock`], [except.unexpected]):
@@ -526,13 +537,18 @@ for an exception nobody caught, which C++14 says is false there: [except.handle]
 
 ## The runtime's routines
 
+<!-- tests TestCPPCallsRuntimeFromAssembly -->
+
 The routines are C functions in Libc65's `exception.cpp` (and `new.cpp`), declared at the end of
 `<exception>` and `<new>`.  A program doesn't call them; assembly that throws or catches does.
 Each label is the name with an underscore in front (`___Throw` for [`__Throw`]).  They are called
 as compiled C functions are on each processor ([Calling Conventions](calling.md)): from assembly,
-by the label (the entry that takes every argument on the stack), each argument pushed as 4 bytes,
-the last first, the caller removing them; a pointer is returned in A on the 65C64, in A (low
-word) and X (high word) on the W65C816.  [`size_t`] is 2 bytes on the W65C816 and 4 on the 65C64.
+by the label (the entry that takes every argument on the stack), each argument pushed at its
+size, the last first, the caller removing them; a pointer is 4 bytes, and [`size_t`] is 2 bytes
+on the W65C816 and 4 on the 65C64.  A pointer is returned in A on the 65C64, in A (low word) and
+X (high word) on the W65C816.  `#!case TestCPPCallsRuntimeFromAssembly` throws an `int` and
+catches it in assembly this way: [`__AllocateException`], [`__Throw`], [`__Match`] with `_3i`,
+[`__BeginCatch`] and [`__EndCatch`].
 
 | Routine | Arguments | Returns | What it does |
 |---|---|---|---|
@@ -556,7 +572,10 @@ throw, whose calls are; none of them returns without throwing.
 
 <!-- tests TestCPP65IRTestedAssemblies -->
 
-Hand-written assembly takes part as compiled code does, through the carry flag:
+Hand-written assembly takes part as compiled code does, through the carry flag.  The rules below
+are the design, not only advice: the carry is the one way an exception crosses between compiled
+code and assembly, and the build refuses the one mistake it can see, a tested call by name of
+assembly:
 
 - **Assembly called by name from C++** must be declared `noexcept` (or `throw()`) in its C++
   declaration: assembly leaves the carry as it falls, and a tested call would take it for an
@@ -574,8 +593,9 @@ Hand-written assembly takes part as compiled code does, through the carry flag:
   the carry set, if its own caller tests) or ends it: [`__Match`] to choose, then
   [`__BeginCatch`] and [`__EndCatch`] to handle it, or [`__Terminate`].
 - **Assembly that throws** calls [`__AllocateException`], writes the object, calls [`__Throw`] and
-  returns with the carry set, which only a caller that tests sees, so only through a pointer.
-  Assembly called by name returns an error to a C++ function instead, which throws.
+  returns with the carry set, which only a caller that tests sees, so only through a pointer
+  (`#!case TestCPPCallsExceptionCarry`).  Assembly called by name returns an error to a C++
+  function instead, which throws.
 - **Interrupt handlers and kernal calls**: nothing catches an exception there.  Assembly that
   calls C++ from an interrupt must call only `noexcept` functions, or end any exception itself.
 

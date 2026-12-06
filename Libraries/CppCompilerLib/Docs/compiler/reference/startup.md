@@ -173,13 +173,18 @@ it is in a COMDAT section, so a program has one.
 
 ### Order within a unit and across units
 
+<!-- tests TestCPPCallsTemplateStaticOrder TestCPPCallsUnitOrder -->
+
 Within a unit the dynamic initialisations are done in the order of the definitions
 (`#!case BasicDynamicInitialisationOrder`), as [basic.start.init] p2 requires.  A static data
 member of an instance of a class template, whose initialisation C++14 leaves unordered, is made
-after the unit's own globals, where the unit writes its instances.
+after all of the unit's own globals, where the unit writes its instances, even when a global
+defined before others reads it: that global reads 0 (`#!case TestCPPCallsTemplateStaticOrder`).
+g++ makes it first there.
 
 Across units the init table is in link order: the program's own units in the order they are given
-to the linker, then the library units the link pulls in, which come after them.  C++14 doesn't
+to the linker, then the library units the link pulls in, which come after them however they were
+given (`#!case TestCPPCallsUnitOrder`).  C++14 doesn't
 order the units ([basic.start.init] p2), and a program shouldn't rely on this one: a global that
 another unit's initialiser needs is best made by a function that returns a static local, which is
 made the first time it is asked for.  Every dynamic initialisation is done before `main` is called,
@@ -187,13 +192,19 @@ which [basic.start.init] p4 allows but doesn't require.
 
 ### Exceptions at start-up
 
+<!-- tests TestCPPCallsStartUpExceptions -->
+
 The routines in the init and fini tables let no exception out.  An exception that leaves a
 global's constructor, or the destructor of an object being destroyed at exit, calls
 [`std::terminate`] ([except.terminate] p1), which by default ends the program as [`abort`] does: the
-program's status is 1.  A program built without exceptions can't throw ([Exception
-Handling](exceptions.md)).
+program's status is 1.  That holds for a global made dynamically, one constant initialised and a
+static local, and a terminate handler set is called instead
+(`#!case TestCPPCallsStartUpExceptions`).  A program built without exceptions can't throw
+([Exception Handling](exceptions.md)).
 
 ## main
+
+<!-- tests TestCPPCallsMainWithoutReturn -->
 
 `main` is called by the start-up, and is named `_main` on both processors whatever its
 parameters: its name isn't mangled.  The start-up calls it with `jsr` on the 65C64 and `jsl` on the
@@ -207,7 +218,8 @@ W65C816.
 Under the kernal the exit code is the 16 bits of A, which the program that ran it gets from
 [`KernalExecute`].
 
-A `main` that ends without a `return` returns 0 ([basic.start.main] p5).  Its result is then what
+A `main` that ends without a `return` returns 0 ([basic.start.main] p5), whatever A held
+before (`#!case TestCPPCallsMainWithoutReturn`).  Its result is then what
 [`exit`] is given ([Returning from main](#returning-from-main)): a result wider than `int`'s bits
 loses its upper bits, so `return 70000;` gives 4464 on the W65C816.
 
@@ -283,6 +295,12 @@ Each node is taken off its list before its routine is called, so a routine that 
 function or makes another static local has it run too.  The constant initialised globals are
 destroyed last because they were made first, before any code ran.
 
+A global of a class with a destructor and no initialiser, whose constructor does nothing (`S gs;`
+with a trivial default constructor), is treated as dynamically made, on purpose and on both
+processors: it has an `R_Initialise<n>` that only puts it on the exit list, so it is destroyed from
+there in its place among the dynamically made globals, not from the fini table.  It starts as zero
+bits, in the data on the 65C64 and in the bss on the W65C816.
+
 `#!case TestCPP816ExitOrder` makes, in this order, `ga` and `gb` dynamically, the `thread_local`
 `gt` between them, a static local `s` in `main`, and `gc` by a `constexpr` constructor.  They are
 made in the order `ga`, `gt`, `gb`, `s` (`gc` is data), and destroyed in the order `gt`, `s`, `gb`,
@@ -290,7 +308,7 @@ made in the order `ga`, `gt`, `gb`, `s` (`gc` is data), and destroyed in the ord
 
 ### Returning from main
 
-<!-- tests TestLibc65StdlibExit -->
+<!-- tests TestLibc65StdlibExit TestCPPCallsExitFromConstructor -->
 
 Returning from `main` destroys `main`'s automatic objects, as any return does, and then does what
 `exit(result)` does ([basic.start.main] p5).  Calling [`exit`] destroys the objects with static
@@ -299,7 +317,8 @@ argument as the status.  It doesn't return, and no automatic object of any funct
 is destroyed, `main`'s included ([basic.start.main] p4): a call of `exit(3)` five calls deep
 returns from none of them, runs the destructors of globals, and ends the program with 3
 `#!case TestLibc65StdlibExit`.  [`exit`] called by a global's constructor at start-up destroys the
-globals already made and ends the program then; `main` isn't called.
+globals already made and ends the program then; `main` isn't called, and the globals after it
+aren't made `#!case TestCPPCallsExitFromConstructor`.
 
 [`exit`] is Libc65's: it runs the exit lists with `__RunAtExit`, calls the fini table backwards,
 and calls [`_Exit`].  `EXIT_SUCCESS` is 0 and `EXIT_FAILURE` 1; the status is passed on as it is,
@@ -307,7 +326,7 @@ so any other value means what whatever ran the program makes of it.
 
 ### atexit
 
-<!-- tests TestLibc65StdlibAtExit -->
+<!-- tests TestLibc65StdlibAtExit TestCPPCallsAtExitDuringExit -->
 
 [`atexit`] registers a function to be called when the program ends by returning from `main` or by
 [`exit`], and returns 0; at most 32 can be registered, and the 33rd call returns -1
@@ -320,7 +339,8 @@ made after them is destroyed and before any made before them:
 - a static local made between two registrations is destroyed between the two functions.
 
 [`_Exit`] runs none of them.  A function registered while the lists are being run, by another
-[`atexit`] function or a destructor, is run too, before those already on the list.
+[`atexit`] function or a destructor, is run too, before those already on the list, and so is one
+that it registers in turn `#!case TestCPPCallsAtExitDuringExit`.
 
 ### _Exit
 
@@ -352,9 +372,12 @@ raises no `SIGABRT`, so a handler that [`signal`] set for it isn't called.
 
 ### quick_exit and at_quick_exit
 
+<!-- tests TestCPPCallsQuickExit -->
+
 [`at_quick_exit`] registers a function for [`quick_exit`], at most 32, on a list of its own.
 [`quick_exit`] calls those functions, last registered first, and then [`_Exit`]: no destructor and
-no [`atexit`] function runs ([support.start.term] p12, `#!case SupportCstdlib`).
+no [`atexit`] function runs ([support.start.term] p12, `#!case SupportCstdlib`,
+`#!case TestCPPCallsQuickExit`).
 
 ## Unused objects
 

@@ -420,7 +420,9 @@ same: filling memory is [`memset`], copying it [`memmove`], measuring a string [
 comparing [`memcmp`], and looking for a byte [`memchr`] or [`strchr`].  The library's own versions
 of those functions keep their loops, and a loop over a known count of 16 bytes or fewer stays a
 loop, as the call would cost more.  A copy up into memory it overlaps repeats the first bytes, as
-the loop does, so it stays a loop (`#!case TestCPP816LoopIdioms`).
+the loop does, so it stays a loop (`#!case TestCPP816LoopIdioms`).  On the W65C816 [`memset`]
+and [`memmove`] aren't reentrant, so an interrupt handler mustn't have such a loop while the
+program may be in one ([Runtime Routines](reference/runtime.md#memory-and-string-functions)).
 
 ## Inlining
 

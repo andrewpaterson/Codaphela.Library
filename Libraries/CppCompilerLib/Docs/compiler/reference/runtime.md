@@ -148,7 +148,7 @@ files ([Which file holds each](#which-file-holds-each)).
 
 ### Divides and remainders
 
-<!-- tests TestCPP816Divide64 -->
+<!-- tests TestCPP816Divide64 TestCPPCallsDivideEdges -->
 
 | Routine | Operands | Result | Called for |
 |---|---|---|---|
@@ -161,9 +161,17 @@ files ([Which file holds each](#which-file-holds-each)).
 
 A signed quotient is rounded towards zero, and a remainder has the dividend's sign, so that
 `(a / b) * b + a % b` is `a` ([expr.mul] p4; `#!case TestCPP816Divide64` checks the four sign
-combinations at 64 bits).  The most negative value divided by -1 gives itself and a remainder of
-0, on both processors; C++ leaves it undefined.  A divide by 0 neither stops nor traps, and what it
-gives differs by width and processor.
+combinations at 64 bits).  C++ leaves the rest undefined ([expr.mul] p4); here it is as
+`#!case TestCPPCallsDivideEdges` shows.  The most negative value divided by -1 gives itself and a
+remainder of 0, at every width on both processors.  A divide by 0 neither stops nor traps:
+
+| Divide by 0 | 65C64, every width | W65C816, 16 bits | W65C816, 32 bits | W65C816, 64 bits |
+|---|---|---|---|---|
+| unsigned `/` | all ones | all ones | all ones | depends on the dividend |
+| signed `/` | -1, or 1 for a negative dividend | the same | the same | depends on the dividend |
+| `%` | the dividend | the dividend | the low byte of the dividend's magnitude, with its sign | the dividend |
+
+The 8 and 16 bit types are divided as `int`: 32 bits on the 65C64, 16 on the W65C816.
 
 Every divide (`UDiv` and `SDiv`) also leaves the remainder at the caller's D + 5: 2, 4 or 8 bytes,
 the 64 bit ones too, though they work in a frame of their own.  When `x % d` comes straight after
@@ -190,12 +198,16 @@ six.
 
 ### Counting zeros
 
+<!-- tests TestCPPCallsZeroCountRoutines -->
+
 | Routine | Argument | Result | Called for |
 |---|---|---|---|
 | `R816_Clz16`, `R816_Ctz16` | pushed: the value, 2 bytes | A | `__builtin_clz`, `__builtin_ctz` |
 | `R816_Clz32`, `R816_Ctz32` | pushed: the value, 4 bytes | A | `__builtin_clzl`, `__builtin_ctzl` |
 
-The count of 0 is the width, 16 or 32.  The 64 bit counts (`__builtin_clzll`, `__builtin_ctzll`)
+The value is pushed and the caller removes it after the call (`ply`), as for a C function;
+`#!case TestCPPCallsZeroCountRoutines` calls both this way from assembly.  The count of 0 is the
+width, 16 or 32.  The 64 bit counts (`__builtin_clzll`, `__builtin_ctzll`)
 are in line: the value is narrowed by halves to the byte the count ends in, whose count is read
 from `R816_Clz8` or `R816_Ctz8` ([Tables the code reads](#tables-the-code-reads)).
 `__builtin_popcount` is a loop in line.  [Extensions](extensions.md#counting-bits) has what each
@@ -203,13 +215,17 @@ gives.
 
 ### Packed BCD
 
+<!-- tests TestCPPCallsBcdRoutines -->
+
 | Routine | Arguments | Result | Called for |
 |---|---|---|---|
 | `R816_BcdAdd` | pushed: `d`, `s`, `w`, `c` | A: the carry out | `__builtin_bcd_add` |
 | `R816_BcdSubtract` | as `R816_BcdAdd`, the borrow for the carry | A: the borrow out | `__builtin_bcd_subtract` |
 
-They work in decimal mode and return with it off.  The builtins are the W65C816's only; the 65C64
-refuses them ([Extensions](extensions.md#packed-bcd)).
+They are called as C functions: `c` pushed first, then `w`, then the pointers `s` and `d` as 4
+bytes each, so `d` is first above the return address, and the caller removes the 12 bytes.  They
+work in decimal mode and return with it off (`#!case TestCPPCallsBcdRoutines`).  The builtins are
+the W65C816's only; the 65C64 refuses them ([Extensions](extensions.md#packed-bcd)).
 
 ### Tables the code reads
 
@@ -252,6 +268,8 @@ of the other two, chosen by [`CCPP65Builder::SetMathTables`] (the `MathTables` o
 
 ## The 65C64's signed divides
 
+<!-- tests TestCPPCallsSignedDivideRoutines -->
+
 | Routine | Operands | Result | Called for |
 |---|---|---|---|
 | `R_DivideSigned` | the dividend in A, the divisor in B | the quotient in A, the remainder in B | 8 to 32 bits |
@@ -262,7 +280,8 @@ magnitudes and gives the quotient and remainder their signs, rounded as the W65C
 is called with `jsr` and returns with `ret`; it may change A, B, X, Y, W and the flags, keeps V
 and S, and uses no pseudo registers.  The 64 bit caller makes A and B 64 bits wide before the call
 and 32 after.  Each unit that calls one writes it, in a COMDAT section of its name.  `%` takes
-the remainder from B.
+the remainder from B.  Assembly may call one as the compiled code does, in a unit that divides
+(`#!case TestCPPCallsSignedDivideRoutines`).
 
 ```text
 		cpy B, A				; the divisor
@@ -354,7 +373,7 @@ that calls these functions by name; the compiler's float operations call the pla
 
 ### On the W65C816
 
-<!-- tests TestCPP816FrameOperandFloats -->
+<!-- tests TestCPP816FrameOperandFloats TestCPPCallsSoftFloatFrame -->
 
 With the assembly units (on, [Compile Options](options.md#assembly-units-and-the-soft-float))
 the routines are `softfloatW65C816.asm`'s, and the compiler calls their **frame operand entries**,
@@ -371,8 +390,10 @@ A.  Nothing is pushed or removed.  An operand that isn't in the frame (a constan
 copied there first, the first to D + 5 and the second to D + 15, and an integer narrower than 32
 bits is extended to 32 at D + 5 before a conversion from it.  The routine keeps D, the data bank
 and the 16 bit widths, may change A, X, Y and the flags, and changes nothing of the caller's
-frame but a 64 bit result's place.  It makes a frame of its own of 186 bytes or more, rounded down
-to a page boundary, so a call takes up to about 450 bytes of stack.  The multiply and divide read
+frame but a 64 bit result's place, its scratch bytes and operands included.  It makes a frame of
+its own of 186 bytes or more, rounded down to a page boundary, so a call takes up to about 450
+bytes of stack (`#!case TestCPPCallsSoftFloatFrame`, a `double` divide from assembly with a
+direct page of its own).  The multiply and divide read
 MathMult, and the divide MathInvertHigh, whichever math file the program has.
 
 ```text
@@ -394,7 +415,7 @@ through a pointer pushed after them.
 
 ### On the W65C816, without the assembly units
 
-<!-- tests TestCPP816RegisterFloats -->
+<!-- tests TestCPP816RegisterFloats TestCPPCallsSoftFloatWithoutAssembly -->
 
 Without the assembly units `softfloat.cpp` is compiled, and each routine is called as the C
 function it is ([Calling Conventions](calling.md)): at its register entry when an argument goes in
@@ -402,7 +423,9 @@ a register, the rest pushed, a 64 bit result through a hidden pointer that comes
 `_SoftFloatAdd.ax` takes a in A and X and b pushed, `_SoftDoubleAdd.ax` the result's pointer in A
 and X and both operands pushed, and `_SoftDoubleCompare`, whose operands are each too wide for the
 registers, is called at its plain label with both pushed (`#!case TestCPP816RegisterFloats`).  A
-conversion from an integer of 32 bits or fewer pushes it as 32 bits and calls the plain label.
+conversion from an integer of 32 bits or fewer pushes it extended to 32 bits, sign or zero: to a
+`float` at the plain label (`_SoftFloatFromInt`), to a `double` at `_SoftDoubleFromInt.ax`, whose
+result pointer is in A and X (`#!case TestCPPCallsSoftFloatWithoutAssembly`).
 Without register arguments ([`CCPPCompileOptions::mbRegisterArguments`] off) every routine is
 called at its plain label with everything pushed.  The caller removes what it pushed, and a call
 may change what any call may.
@@ -434,7 +457,9 @@ On the 65C64 [`size_t`] is 32 bits and there is one form.
 
 The W65C816's [`memcpy`], [`memmove`] and [`memset`], and their 32 bit forms, change their own
 code (a block move's banks), so they aren't reentrant: an interrupt handler mustn't call one, or
-have a loop that becomes one, while the program may be in one.
+have a loop the optimiser turns into one, while the program may be in one.  Write such a loop in
+a handler so that it isn't one of the idioms ([Optimiser](../optimiser.md#loop-idioms)), or copy
+in assembly.
 
 Libc65's functions written in assembly have both entries, as compiled functions do: the register
 entry that C++ calls by name, and the plain label that a call through a pointer reaches with every

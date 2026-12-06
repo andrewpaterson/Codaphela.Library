@@ -17,7 +17,7 @@ take (`__cdecl`, `__stdcall`, `__fastcall` ...) are accepted and ignored
 ([Extensions](extensions.md)).  N4140 leaves all of this to the implementation; the only part
 of the language it touches is the order in which a call's arguments are worked out, which it
 leaves unspecified ([expr.call] p8): the compiler works them out right to left, the order they
-are pushed.
+are pushed, whether the call is by name or through a pointer (`#!case TestCPPCallsArgumentOrder`).
 
 One compile option changes the convention: `RegisterArguments`
 ([`CCPPCompileOptions::mbRegisterArguments`], on) passes a call's first arguments in registers.
@@ -42,6 +42,8 @@ unit and library of a program is built with the same convention.
 
 ## Registers
 
+<!-- tests TestCPPCallsKeptRegisters -->
+
 ### The 65C64
 
 | Register | Use | Across a call |
@@ -58,11 +60,12 @@ A, B, X and Y are 32 bits wide at every call and return.  Code that changes a wi
 back.  Values of 8 or 16 bits are read and written with [`cpyx`](../../65c64/instructions/cpyx.md),
 which extends them into the 32 bit register.  A holds 64 bits: a 64 bit value is worked on with A
 64 bits wide (`wth A, 64`), and a 64 bit result is all of A, though A is 32 bits wide at the
-return.
+return: the caller makes A 64 bits wide to read it all (`#!case TestCPPCallsKeptRegisters`).
 
 A function that needs no frame may keep a value of its own in V; it pushes V first and pulls it
 before it returns, so V is kept either way.  W and B may hold a function's values between calls
-([Compile Options](options.md#the-65c64s-v-w-and-b)).
+([Compile Options](options.md#the-65c64s-v-w-and-b)).  That V is kept is the whole promise, and
+it is meant to be: with those options or without them, W and B may change across any call.
 
 #### W
 
@@ -89,7 +92,9 @@ a register, but quicker to reach than the frame.  They are written `[n]`, whatev
 | `[$00]` to `[$7F]` | May change |
 | `[$80]` to `[$FF]` | Kept: a function that uses one pushes it in its prologue and pulls it before it returns |
 
-The runtime routines use no pseudo registers.
+A function without a frame keeps values that live across its calls in `[$80]` up, and works in
+`[$00]` up: assembly that calls one finds the first half as it left it and can't count on the
+second (`#!case TestCPPCallsKeptRegisters`).  The runtime routines use no pseudo registers.
 
 ### The W65C816
 
@@ -105,8 +110,12 @@ The runtime routines use no pseudo registers.
 
 A, X and Y are 16 bits wide (`rep (m, x)`) at every function's entry and exit.  Code that wants 8
 bits switches to them around the instruction and back.  Compiled code's `adc` and `sbc` are
-binary: the decimal flag is clear, as the processor's reset leaves it.  The carry flag at a
-return means something only in a program built with exceptions ([below](#the-carry-flag)).
+binary: the decimal flag is clear, as the processor's reset leaves it.  Nothing clears it: neither
+the start-up nor compiled code has a `cld` (or a `sed`), so it is clear when `main` is entered only
+because reset left it so, and assembly that sets it must clear it before it calls compiled code
+or returns to it.  Compiled code never changes the data bank, so a call keeps whatever B the
+caller set (`#!case TestCPPCallsKeptRegisters`).  The carry flag at a return means something only
+in a program built with exceptions ([below](#the-carry-flag)).
 
 A function's frame is its own direct page ([Frames](#the-w65c816s-frames)), so it saves and
 restores D, and nothing else of its caller's frame needs saving: a call doesn't touch its caller's
@@ -115,7 +124,8 @@ direct page, except a runtime routine's, which works in its caller's scratch byt
 
 ## Arguments
 
-<!-- tests TestCPP65GeneratorConvention TestIR816BackendParameterPlaces -->
+<!-- tests TestCPP65GeneratorConvention TestIR816BackendParameterPlaces
+TestCPPCallsArgumentOrder -->
 
 A call's arguments are converted to their parameters' types, then passed in the order of the
 parameters, with the hidden ones first:
@@ -225,11 +235,21 @@ always made at the register entry.
 
 ### Narrow arguments and results in registers
 
-On the 65C64 a register argument narrower than 32 bits is in the register's low bits and the bits
-above are not defined: the called function reads only the argument's own bits, extending them
-itself.  A narrow result is the same: the caller reads only its bits.  On the W65C816 a register
-argument of 8 bits is zero extended in its word, as on the stack, and the called function counts
-on that; a narrow result is masked by its caller, so its high byte is not counted on.
+<!-- tests TestCPPCallsNarrowArguments -->
+
+A caller zero extends a register argument narrower than its register: on the 65C64 an 8 or 16 bit
+argument fills the 32 bit register with zeros above it, and on the W65C816 an 8 bit argument has a
+high byte of 0 in its word, as on the stack.  The called function counts on that.  An unsigned
+argument is used as it came: `int WidenU(unsigned char c) { return c; }` called by assembly with
+`$ABCDEFFD` in A on the 65C64 returns all of it, and with `$12FD` on the W65C816 returns `$12FD`.  A
+signed one is sign extended by the called function: on the 65C64 from the argument's own bits, so
+the bits above don't matter; on the W65C816 from its word, on the assumption that the high byte is
+0, so a `signed char` given `$12FD` comes out `$11FD`, not -3.  Assembly that calls compiled code
+passes narrow arguments zero extended.
+
+A narrow result is the other way: the caller extends or masks it itself and reads only its own
+bits, so a function written in assembly may return a `char` with anything above it
+(`#!case TestCPPCallsNarrowArguments`).
 
 ### The stack entry
 
@@ -327,7 +347,7 @@ for a trivially copyable class ([expr.call] p7).
 
 ## Objects passed by value
 
-<!-- tests TestCPP65IRObjectsByValue TestCPP816ObjectArguments -->
+<!-- tests TestCPP65IRObjectsByValue TestCPP816ObjectArguments TestCPPCallsParameterLifetimes -->
 
 How an object is passed depends on its class:
 
@@ -345,9 +365,12 @@ How an object is passed depends on its class:
   address, and destroys the copy at the end of the full expression, as the Itanium C++ ABI does.
   The called function works on the caller's copy.
 
-N4140 leaves it to the implementation whether a parameter's lifetime ends when the function
-returns or at the end of the full expression with the call ([expr.call] p4): here it is the first
-for an object passed as its bytes and the second for one passed by address.  An object argument
+A parameter passed as its bytes is destroyed as the function returns, before the rest of the
+full expression with the call; a copy passed by address is destroyed at the end of that full
+expression (`#!case TestCPPCallsParameterLifetimes`).  N4140 ends a parameter's lifetime when
+the function returns ([expr.call] p4), so the second differs from C++14's text; later standards
+leave the choice to the implementation, and g++ destroys both at the end of the full expression,
+as the Itanium C++ ABI has it.  An object argument
 is copied when it is worked out, so an argument to its left that changes it doesn't change the
 copy (`#!case TestCPP65IRObjectsByValue`).  A copy constructor with more
 parameters, all with defaults, is a copy constructor here too.
@@ -378,7 +401,7 @@ A lambda's function's `this` is its closure.
 
 ## Results
 
-<!-- tests TestCPP816ReturnedObjectSlots -->
+<!-- tests TestCPP816ReturnedObjectSlots TestCPPCallsObjectResultAddress -->
 
 | Result | 65C64 | W65C816 |
 |---|---|---|
@@ -395,7 +418,9 @@ writes the value through it.  The caller passes the address of a place in its ow
 
 Every object is returned through memory, however small: there is no return in registers.  The
 caller passes the address of the memory the result is to be made in, as the argument after
-`this` (and the VTT pointer), and the function makes the result there, then returns that address.
+`this` (and the VTT pointer), and the function makes the result there, then returns that address,
+in A on the 65C64 and in A and X on the W65C816, a member function too
+(`#!case TestCPPCallsObjectResultAddress`).
 For an object initialised from the call (`SPair p = Make();`) the address is the object's own,
 so it is made in place; otherwise it is a temporary of the caller's, which the caller destroys
 at the end of the full expression.  A function may make a trivially copyable result in its own
@@ -602,11 +627,18 @@ _Sum__FPKstl.axy:
 
 ## The carry flag
 
+<!-- tests TestCPPCallsCarryClearAtReturn -->
+
 In a program built with exceptions every function returns with the carry flag clear, or set
-when an exception is leaving it, and a caller tests it after a call that may throw.  Assembly
-called from C++ must follow the rule: [Exception Unwinding](unwinding.md#the-carry-flag) has it,
-and [Assembly and exceptions](unwinding.md#assembly-and-exceptions) what assembly must do.
-Without exceptions the carry at a return means nothing.
+when an exception is leaving it, and a caller tests it after a call that may throw.  A function
+compiled from C++ clears it whatever it was when the function was called, a `noexcept` one too
+(`#!case TestCPPCallsCarryClearAtReturn`).  Assembly called from C++ must follow the rule as
+well: called through a pointer, it returns with the carry clear (a `clc` before its `rtl` on the
+W65C816, `add S, 0` before its `ret` on the 65C64) unless it passes on an exception; called by
+name, it is declared `noexcept`, so its caller ignores the carry.
+[Exception Unwinding](unwinding.md#the-carry-flag) has the rule, and
+[Assembly and exceptions](unwinding.md#assembly-and-exceptions) what assembly must do.  Without
+exceptions the carry at a return means nothing.
 
 ## Tail calls and forwarders
 
@@ -626,4 +658,8 @@ change and what the interrupted code counts on: on the 65C64 A, B, X, Y and W (a
 and the pseudo registers `[$00]` to `[$7F]`; on the W65C816 A, X and Y.  It calls in the state a
 call wants: on the 65C64 the registers 32 bits wide; on the W65C816 native mode, m and x clear and
 the decimal flag clear.  It must not let an exception leave the C++ it calls
-([Exception Unwinding](unwinding.md#assembly-and-exceptions)).
+([Exception Unwinding](unwinding.md#assembly-and-exceptions)), and on the W65C816 it must not
+call [`memcpy`], [`memmove`] or [`memset`] while the program may be in one
+([Runtime Routines](runtime.md#memory-and-string-functions)).  This is all the support there is,
+and it is meant to be: what a handler saves is the handler's to decide, and the compiler adds
+nothing to the functions it calls.
