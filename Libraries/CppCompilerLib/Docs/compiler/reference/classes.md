@@ -1,31 +1,634 @@
 # Classes
 
-<!-- tests-planned
-AnonymousUnion BitFields ClassAnonymousUnion ClassAnonymousUnionFunctionRefused
-ClassAnonymousUnionMemberWithConstructor ClassAnonymousUnionNotStaticRefused ClassBitFieldAddressRefused
-ClassBitFieldBoolAndEnum ClassBitFieldConstReference ClassBitFieldNegativeRefused ClassBitFieldReferenceRefused
-ClassBitFieldStaticRefused ClassBitFieldZeroNamedRefused ClassBitFields ClassCompleteInMemberBodies
-ClassConstFunctionChangesMemberRefused ClassConstMemberFunctions ClassDefaultMemberInitialisers ClassEmptyClassSize
-ClassFinalAllowed ClassFinalBaseRefused ClassFinalBaseUnusedRefused ClassFinalNotVirtualRefused
-ClassFinalTemplateBaseRefused ClassLocalMemberDefinedOutsideRefused ClassLocalMemberTemplateRefused
-ClassLocalSameNames ClassLocalStaticMemberRefused ClassMemberAddressOrder ClassMemberDeclaredTwiceRefused
-ClassMemberFunctionDeclaredTwiceRefused ClassMemberFunctionDefinedOutside ClassMemberFunctionDefinedTwiceRefused
-ClassMemberFunctionUndeclaredRefused ClassMemberIncompleteRefused ClassMemberNamedAsClassRefused
-ClassMemberOfOwnTypeRefused ClassMemberRulesKept ClassNestedCallsEnclosingMemberRefused
-ClassNestedCallsEnclosingStatic ClassNestedClass ClassNestedDeeperNoOuterThisRefused ClassNestedMembersChecked
-ClassNestedNoOuterThisRefused ClassNestedPrivateAccess ClassNestedTypeNames ClassNestedTypeUnqualifiedRefused
-ClassNonConstOnConstRefused ClassRefQualifiers ClassStandardLayoutFirstMember ClassStaticConstexprFloat
-ClassStaticDataMember ClassStaticFunctionConstRefused ClassStaticFunctionUsesMemberRefused
-ClassStaticInClassConstantForms ClassStaticInClassInitialiserRefused ClassStaticInClassLaterMemberRefused
-ClassStaticInClassNotDeclaredRefused ClassStaticMemberFunction ClassStaticMemberOfOwnType ClassThis
-ClassTriviallyCopyable ClassUnion ClassUnionAsBaseRefused ClassUnionBaseRefused ClassUnionClassMember
-ClassUnionClassMemberDeletedRefused ClassUnionCommonInitialSequence ClassUnionMemberFunctions
-ClassUnionReferenceMemberRefused ClassUnionVirtualRefused DclConstexprStaticMemberInitialisedInClass
-DerivedLocalFinalBaseRefused LocalClass PrimThisVolatileObjectRefused RefQualifiedMembers StaticMemberAddress
-StaticMemberDefinedOutside StaticMembers TestCPP65GeneratorClasses TestCPP65GeneratorLateMemberDefinitions
-TestCPP65GeneratorStaticConstMembers TestCPP816StaticConstMembers TestCppParserClassAlignas TestCppParserClasses
-TestCppParserOutOfLineMembers UnionWithConstructor
+This page is clause 9 of C++14, classes, as the compiler takes them: how a class is defined and
+named, its members, member functions and `this`, static members, unions, bit-fields, nested and
+local classes, and the kinds of class the language names (trivial, standard layout).  Each rule is
+said in the page's own words with its N4140 section, and beside it the cases that show it.  How a
+class's bases, access, and special members (constructors, destructors, copying) work are on
+[Derived Classes](derived.md), [Member Access Control](access.md) and [Special Member
+Functions](special.md).
+
+The rules here are the same on both processors; every case on this page returns the same value on
+the W65C816 and the 65C64.  Where the bytes of a class go, its members, bit-fields, unions and
+empty classes, differs between them and is on [Data Layout](data.md); a class's vtable and type
+info are on [Objects at Run Time](objects.md), and the labels of its members on
+[Names](names.md#members).
+
+What C++14 leaves to the implementation in this clause, and the compiler's answers, are gathered
+at the end in [Left to the implementation](#left-to-the-implementation), and where the compiler
+differs from C++14 in [Where the compiler differs](#where-the-compiler-differs).
+
+## Class definitions
+
+<!-- tests TestCppParserClassAlignas ClassEmptyClassSize -->
+
+A class is a type, defined by a class specifier: `class`, `struct` or `union`, attributes, its
+name, then its bases and its members in braces ([class] p1).  `struct` and `class` differ only in
+the access their members and bases have when none is written ([Member Access
+Control](access.md)).  An `alignas` and attributes go between the key and the name:
+`struct alignas(8) S`, `struct alignas(S) [[deprecated]] T` and the declaration
+`class alignas(4) U;` are taken `#!case TestCppParserClassAlignas`; what `alignas` does to the
+layout is on [Data Layout](data.md#alignas).
+
+A class's name is declared as soon as it is seen, so its members may name it, and the class is
+defined at its closing brace ([class] p2).  Each class definition is a new type: two classes with
+the same members are different types, two functions taking them are overloads, and one can't be
+assigned to the other ([class.name] p1).  A class is defined once in a unit; a second definition
+is refused ([Basic Concepts](basic.md#the-one-definition-rule)), and `struct S;` before or after
+the definition only declares it again.
+
+A class's name hides a variable or function of the same name in an enclosing scope; declared in
+the same scope as a variable, function or enumerator of its name, the class is then named only as
+`struct S` ([class.name] p2): `struct stat s; stat(&s);` calls the function `stat` on the class
+`stat`.  `struct S;` in a block declares a new class there, hiding an outer `S`.  How
+`struct S` finds a name is on [Basic Concepts](basic.md#elaborated-type-specifiers).
+
+A class written as `struct A::S { ... }` defines a class declared before in `A`, and C++14 asks
+for the definition to be in a namespace enclosing `A` ([class] p11).  The compiler doesn't check
+where it is: `namespace B { struct A::S { int v; }; }` is taken.  A typedef's name can't be the name
+in a class head ([class.name] p5); the compiler takes `typedef S T; struct T { int w; };` without
+a word and drops the definition, `T` still naming `S`.
+
+An object of a class has a size above zero, so that two objects have different addresses
+([class] p4, `#!case ClassEmptyClassSize`): a class with no data members is 1 byte
+([Data Layout](data.md#empty-classes-and-empty-bases)).
+
+## final
+
+<!-- tests ClassFinalAllowed ClassFinalBaseRefused ClassFinalBaseUnusedRefused
+ClassFinalTemplateBaseRefused DerivedLocalFinalBaseRefused ClassFinalNotVirtualRefused -->
+
+A class declared `final` after its name can't be a base class ([class] p3).  Deriving from one is
+refused, whether or not anything uses the derived class (`#!case ClassFinalBaseRefused`,
+`#!case ClassFinalBaseUnusedRefused`), and so is deriving from an instance of a class template
+declared `final` (`#!case ClassFinalTemplateBaseRefused`) or, in a function, from a local class
+declared `final` (`#!case DerivedLocalFinalBaseRefused`).  A class declared `final` may itself
+derive from another (`#!case ClassFinalAllowed`).  `final` after the name is always taken as this
+specifier when a `:` or `{` follows, so `struct A final { };` defines `A`, and
+`struct B final : C { };` in a class defines a nested class rather than a bit-field named `final`.
+
+On a member function, `final` and `override` are allowed only on a virtual function, each at most
+once ([class.mem] p8): `int h() final;` of a function that isn't virtual is refused
+(`#!case ClassFinalNotVirtualRefused`).  What `final` and `override` mean for overriding is on
+[Derived Classes](derived.md).
+
+## Trivial and standard layout classes
+
+<!-- tests ClassTriviallyCopyable ClassStandardLayoutFirstMember ClassUnionCommonInitialSequence -->
+
+C++14 names some kinds of class by what they have ([class] p6 to p10):
+
+| Kind | A class that |
+|---|---|
+| Trivially copyable | Has no copy or move constructor, copy or move assignment, or destructor of its own that does anything: each is the compiler's, and the compiler's does only what copying or destroying the bytes would. |
+| Trivial | Is trivially copyable, and has a default constructor that is the compiler's and does nothing. |
+| Standard layout | Has no virtual functions or virtual bases, no reference members, the same access for all its non-static data members, members and bases that are standard layout, its non-static data members in only one class of its hierarchy, and no base of the type of its first member. |
+| POD | Is trivial and standard layout, and so are its members. |
+
+None of these has a vtable.  The type traits `__is_trivially_copyable`, `__is_trivial`,
+`__is_standard_layout` and `__is_pod` answer them ([Extensions](extensions.md#type-traits)).
+
+An object of a trivially copyable class may be copied as its bytes: copying `sizeof(T)` bytes
+from one into another gives the second the first's value ([basic.types] p3,
+`#!case ClassTriviallyCopyable`).
+
+A standard layout object with data members is at its first member's address, and one without is
+at its first base's ([class.mem] p19): `*reinterpret_cast<int*>(&s)` reads `s`'s first `int`, and a
+class derived from a standard layout class, adding no members, is at the address of its base's
+first member (`#!case ClassStandardLayoutFirstMember`).  So no padding comes before the first
+member.
+
+Two standard layout structs are layout compatible when their non-static data members, in order,
+are of layout compatible types ([class.mem] p16), and two unions when their members are, in any
+order (p17).  The members two structs begin with that pair up so are their *common initial
+sequence*; bit-fields pair up only with bit-fields of the same width.  When a standard layout union
+holds one of several standard layout structs, the common initial sequence of any of them may be
+read ([class.mem] p18): a union of `struct A { int tag; int x; }` and
+`struct B { int tag; char c; }` written through `a.tag` reads the same through `b.tag`
+(`#!case ClassUnionCommonInitialSequence`).
+The compiler lays a member out by its type alone ([Data Layout](data.md#class-layout)), so any two
+such structs agree there.
+
+## Members
+
+<!-- tests ClassMemberDeclaredTwiceRefused ClassMemberFunctionDeclaredTwiceRefused
+ClassMemberNamedAsClassRefused ClassMemberRulesKept ClassMemberAddressOrder
+TestCPP65GeneratorClasses -->
+
+A class's members are what its braces declare: data members, member functions, nested types
+(classes, enumerations and typedefs), and the enumerators of an unscoped enumeration defined in
+it.  Data members and member functions are static or not ([class.mem] p1).  No member can be added
+to a class after its closing brace.  A member declaration declares at least one member (`int;` is
+refused), except a `friend`, an unnamed bit-field, a `using` declaration of a base's member, or a
+lone `;`.
+
+A member is declared once in its class: a second `int a;` is refused
+(`#!case ClassMemberDeclaredTwiceRefused`), and so is a second declaration of a member function
+with the same parameters (`#!case ClassMemberFunctionDeclaredTwiceRefused`).  A nested class may be
+declared in the class and defined later.  Member functions of one name with different parameters
+or qualifiers are overloads ([Overloading](overloading.md)).
+
+A member can't be declared `extern` or `register` ([class.mem] p5); the compiler takes both, the
+member being an ordinary data member.  `mutable` is on [Declarations](declarations.md).
+
+No static data member, member function, nested type, enumerator of an unscoped member enumeration,
+or member of an anonymous union of a class `T` may be named `T`, and neither may a non-static
+data member when `T` has a constructor the program declares ([class.mem] p14, p15).  A member
+function named `T` is a constructor, so `int S();` is refused as a constructor with a return
+type.  Of the rest, the compiler refuses only a static data member: `static int S;` in `S`
+(`#!case ClassMemberNamedAsClassRefused`).  It takes `typedef int S;`, `enum { S };` and
+`union { int S; };` in `S`, and `int S;` in an `S` with a constructor.
+
+`#!case ClassMemberRulesKept` gathers what these rules leave allowed: `const` and `&`/`&&`
+overloads of one name, a `static const int` and a `static constexpr double` given their values in
+the class, a static member function, a member function defined outside, an anonymous union, a
+union with a member function, and a local class with one.
+
+Non-static data members of one access are at increasing addresses in an object, in the order they
+are declared ([class.mem] p13, `#!case ClassMemberAddressOrder`).  C++14 leaves the order of
+members of different access open; the compiler places every member in the order it is declared,
+whatever its access, and pads between them as [Data Layout](data.md#class-layout) says.
+
+`#!case TestCPP65GeneratorClasses` runs classes on the 65C64 as a program uses them: objects
+passed and returned by value, a class whose members have copy constructors, a class template with
+operators, member functions called through `.` and `->`, constructors and destructors, polymorphic
+classes with several bases (their vtables are on [Objects at Run Time](objects.md#vtables)), a
+member of an unnamed struct type, and an unnamed union in a class template, which is a different
+class in each instance.
+
+### Default member initialisers
+
+<!-- tests ClassDefaultMemberInitialisers -->
+
+A non-static data member may have an initialiser in its class, after `=` or in braces: a *default
+member initialiser* ([class.mem] p4).  A constructor that doesn't initialise the member in its
+member initialisers initialises it from this; one that does ignores it ([class.base.init] p9).  An
+initialiser may use the members declared before it, as they are initialised first:
+`int a = 1; int b = a + 1;` gives `b` 2, and 11 when a constructor gives `a` 10
+(`#!case ClassDefaultMemberInitialisers`).  In one, the class is complete, so `sizeof` of it is
+taken, and `this` is the object being made ([Expressions](expressions.md#this)).
+
+A class with default member initialisers is still an aggregate in C++14: `S s = { 2 };` gives the
+first member 2 and the rest their initialisers.  The order of initialisation, and what a
+constructor does with these, is on [Special Member Functions](special.md).
+
+## Complete and incomplete classes
+
+<!-- tests ClassCompleteInMemberBodies TestCppParserClasses ClassMemberOfOwnTypeRefused
+ClassMemberIncompleteRefused -->
+
+A class is complete after its closing brace.  Inside its braces it is incomplete, but complete in
+its member functions' bodies, their default arguments and exception specifications, and its
+default member initialisers, nested classes' included ([class.mem] p2).  So a member function's body
+may take `sizeof` of its class, which counts the members declared after the function
+(`#!case ClassCompleteInMemberBodies`), and a body may use members declared after it: a
+constructor's member initialiser and a function's body naming `miValue` declared at the class's
+end find it (`#!case TestCppParserClasses`).  An array member `char a[sizeof(S)];` in `S` is
+refused, as `S` isn't complete there.
+
+A non-static data member is of a complete type ([class.mem] p9): a class can't hold a member of
+itself (`#!case ClassMemberOfOwnTypeRefused`) or of a class only declared
+(`#!case ClassMemberIncompleteRefused`).  A pointer or reference to either is a member like any
+other, and a static data member, a member function's parameter or result may be of an incomplete
+class (`struct T; struct S { T* p; static T t; T F(T); };` is taken).  What may be done with an
+incomplete class elsewhere is on [Basic Concepts](basic.md#incomplete-types).
+
+## Member functions
+
+<!-- tests ClassMemberFunctionDefinedOutside ClassMemberFunctionDefinedTwiceRefused
+ClassMemberFunctionUndeclaredRefused TestCppParserOutOfLineMembers
+TestCPP65GeneratorLateMemberDefinitions -->
+
+A function declared in a class without `friend` is a member function, static or not
+([class.mfct] p1).  It may be defined in the class, which makes it inline, or declared there and
+defined outside ([class.mfct] p2).  One defined outside is named with its class, `S::F`
+([class.mfct] p5), and after that name the class's members are in scope: its parameters' types
+and its body name the class's typedefs and static members without `S::`, as `S::I S::F(I x)`
+returning `x + k` does (`#!case ClassMemberFunctionDefinedOutside`; the lookup is on
+[Basic Concepts](basic.md#class-scope)).  A class in a namespace, or a class template, has its
+members defined outside with the whole qualified name, conversion functions and operators too:
+`void geran::CFood<M>::DoStuff(void)` and `geran::CFood<M>::operator float* ()`
+(`#!case TestCppParserOutOfLineMembers`).
+
+A member function defined outside is inline if either declaration says `inline` ([class.mfct] p3).
+A non-inline member function is defined at most once in a program ([class.mfct] p4): a second
+definition in the unit is refused, also when the first was in the class
+(`#!case ClassMemberFunctionDefinedTwiceRefused`); two units defining it fail to link ([Basic
+Concepts](basic.md#across-units)).  A `static` local in a member function is one object, whichever
+object the function is called on ([class.mfct] p6).
+
+A member function defined outside its class must have been declared in it ([class.mfct] p2,
+[class.mem] p1).  The compiler refuses a definition whose name the class doesn't have
+(`#!case ClassMemberFunctionUndeclaredRefused`), but doesn't match the rest of its declaration:
+
+- `int S::Get() { ... }` for `int Get() const;` is taken as `Get`'s definition, though it isn't
+  `const`.
+- `int S::Get(long)` for `int Get(int);` is taken as a function of its own, and the link fails on
+  `Get(int)`'s missing label when it is called.
+
+C++14 refuses both.  The compiler also takes what C++14 refuses in two more places: a member
+function declared again outside its class after its definition (`int S::F();`), and a member
+function defined in a namespace that doesn't enclose its class (`namespace N { int S::F() { ... } }`
+for a global `S`).
+
+A class template's member functions may be defined outside it after an instance of it has been
+used: `SLate<int>`'s `Get`, defined after a function calls it, is the instance's, and an explicit
+instantiation after the definitions generates them
+(`#!case TestCPP65GeneratorLateMemberDefinitions`; templates are on [Templates](templates.md)).
+
+### Non-static member functions and this
+
+<!-- tests ClassThis ClassConstMemberFunctions ClassNonConstOnConstRefused
+ClassConstFunctionChangesMemberRefused PrimThisVolatileObjectRefused ClassRefQualifiers
+RefQualifiedMembers -->
+
+A non-static member function is called on an object of its class or of a class derived from it,
+with `.` or `->`, or by its name alone in another member function of the class, where it is called
+on `*this` ([class.mfct.non-static] p1, p3).  A non-static member named alone in a member function
+is `this->m` likewise.  In its body `this` is a pointer to the object it was called on
+([class.this] p1): `Self()` returning `this` gives `&s`, and `this->v` and `v` are the same member
+(`#!case ClassThis`).  What `this` is as an expression is on [Expressions](expressions.md#this), and
+where a call keeps it on [Calling Conventions](calling.md#this).
+
+A non-static member function may be declared `const`, `volatile` or both ([class.mfct.non-static]
+p4).  The qualifiers are part of its type and of `this`'s: in a member function of `S` declared
+`const`, `this` is a `const S*` (`#!case ClassConstMemberFunctions`), so it can't change the
+object's members (`#!case ClassConstFunctionChangesMemberRefused`), other than `mutable` ones, nor
+give `this` to an `S*`.  In a `volatile` one, the members are reached as `volatile`
+([class.this] p2).
+
+A member function can be called on an object only if the function is qualified at least as the
+object is ([class.this] p3): a member function that isn't `const` can't be called on a `const`
+object (`#!case ClassNonConstOnConstRefused`), nor one that isn't `volatile` on a `volatile`
+object (`#!case PrimThisVolatileObjectRefused`).  `const` and plain overloads of one name are told
+apart by the object: `c.Get()` on a `const S` calls `Get() const`, `s.Get()` the other, and a
+`volatile S` calls its `volatile` function (`#!case ClassConstMemberFunctions`).  A
+`const volatile` function takes a `const volatile` object.
+
+C++14 refuses a constructor or destructor declared `const` or `volatile` ([class.this] p4); the
+compiler takes `S() const { }`, and the constructor runs as any other.
+
+A non-static member function may have a ref-qualifier, `&` or `&&` ([class.mfct.non-static] p5):
+`&` is called on an lvalue and `&&` on an rvalue, so `s.Which()` calls the `&` one and
+`Make().Which()` the `&&` one, and `const &` is taken by a `const` object
+(`#!case ClassRefQualifiers`, `#!case RefQualifiedMembers`).  How the call is chosen, and the rule
+that all overloads of one name have a ref-qualifier if one does, are on
+[Overloading](overloading.md).
+
+## Static members
+
+A member declared `static` is the class's, not each object's ([class.static] p1).  It is named
+`S::s`, or through an object, `o.s` or `p->s`, in which case the object's expression is still
+worked out: `G().R()`, for a static `R`, calls `G` ([class.static] p2).  In the class's own member
+functions, and in a derived class's, it is named alone, as if `S::` were written ([class.static]
+p3): `int Y::i = g();` in `struct Y : X` calls the static `X::g`.
+
+### Static member functions
+
+<!-- tests ClassStaticMemberFunction ClassStaticFunctionUsesMemberRefused
+ClassStaticFunctionConstRefused -->
+
+A static member function has no `this` ([class.static.mfct] p2).  It is called as `S::Get()` or
+`s.Get()`, and its address is an ordinary pointer to a function, `int (*)(int)` for
+`&S::Twice` (`#!case ClassStaticMemberFunction`).  It can't name a non-static member without an
+object (`#!case ClassStaticFunctionUsesMemberRefused`), and can't be `const`, `volatile`, `&` or
+`&&`, having no object for them to qualify (`#!case ClassStaticFunctionConstRefused`).  A static
+and a non-static member function of the same name and parameters can't both be declared
+([over.load] p2): `static int F(); int F();` is refused as `F` declared twice.
+
+C++14 refuses a static member function declared `virtual` ([class.static.mfct] p2); the compiler
+takes `static virtual int F();`.
+
+### Static data members
+
+<!-- tests ClassStaticDataMember StaticMembers StaticMemberDefinedOutside ClassStaticMemberOfOwnType
+StaticMemberAddress -->
+
+A static data member is one object, not part of any object of its class ([class.static.data] p1):
+`a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
+(`#!case ClassStaticDataMember`, `#!case StaticMembers`).  Its declaration in the class isn't a
+definition, and may be of an incomplete type, its own class's included: `static S zero;` in `S`
+(`#!case ClassStaticMemberOfOwnType`).  It is defined at namespace scope, in a namespace enclosing
+the class, named with its class: `int S::n = 1;`, or `int N::S::s = 5;` for a class in a
+namespace (`#!case StaticMemberDefinedOutside`), and its initialiser there is in the class's scope
+([class.static.data] p2).  A definition without an initialiser is zero, as a global is.  It is
+initialised and destroyed as a global is ([class.static.data] p6, [Start-up and
+Exit](startup.md#initialising-globals)), and its label is the class's name and its own
+([Names](names.md#members)).
+
+A static data member is defined once in the program, if it is odr-used ([class.static.data] p4):
+one that is used and never defined fails at link, its label missing, as any variable does
+([Basic Concepts](basic.md#across-units)).  Each has one address, a class template's instance's
+too: `&ic<int, 5>::value` compared with itself is equal, and `constexpr`, `const` and plain static
+members of classes and class templates bound to references or pointed to read and change the one
+object (`#!case StaticMemberAddress`).
+
+A class without a name, and a class inside one, can't have static data members
+([class.static.data] p4); the compiler takes `struct { static int n; } g;`.  A local class can't
+have them either ([Local classes](#local-classes)).
+
+### Initialised in the class
+
+<!-- tests ClassStaticInClassConstantForms ClassStaticInClassNotDeclaredRefused
+ClassStaticInClassLaterMemberRefused ClassStaticInClassInitialiserRefused ClassStaticConstexprFloat
+DclConstexprStaticMemberInitialisedInClass TestCPP65GeneratorStaticConstMembers
+TestCPP816StaticConstMembers -->
+
+A static data member that is a `const` integer or enumeration may be given its value in the class,
+after `=` or in braces, and the value is a constant expression; a `constexpr` static data member,
+of any literal type, must be given its value there ([class.static.data] p3).  Any other static data
+member given a value in the class is refused, `static int n = 1;` and
+`static const float f = 1.5f;` among them (`#!case ClassStaticInClassInitialiserRefused`), and
+so is a `constexpr` one without a value.
+
+The member is then a constant wherever its value is used: an array's bound, a template argument,
+a `case` label, a `static` local's initialiser, a condition.  It may be named by its class, by a
+template parameter that stands for its class (`SIZE::Max`), and alone in its class, where it may
+depend on the template's arguments; each instance of a class template has its own
+(`#!case TestCPP65GeneratorStaticConstMembers`, `#!case TestCPP816StaticConstMembers`, which runs
+it and two other programs on the W65C816).  The initialiser may name enumerators and static
+members declared before it in the class, in braces too (`#!case ClassStaticInClassConstantForms`),
+but not a member declared after it (`#!case ClassStaticInClassLaterMemberRefused`), and a name
+declared nowhere is refused though the member is never used
+(`#!case ClassStaticInClassNotDeclaredRefused`).  A `constexpr` member of a floating type is a
+constant as well (`#!case ClassStaticConstexprFloat`).
+
+A member given its value in the class still needs a definition at namespace scope if it is
+odr-used, and that definition has no initialiser ([class.static.data] p3): binding `S::d` to a
+`const double&` needs `constexpr double S::d;` (`#!case ClassStaticConstexprFloat`).  Without it
+the link fails on the missing label.  A `const` member may instead be declared in the class and
+given its value in its definition (`#!case DclConstexprStaticMemberInitialisedInClass`); it is
+then a constant after that definition.
+
+C++14 refuses two things here that the compiler takes: a definition that repeats an initialiser
+(`const int S::k = 4;` for `static const int k = 3;`, where the compiler keeps 3), and a
+`volatile const` integer member given its value in the class, which C++14 allows only to one
+that isn't `volatile`.
+
+## Unions
+
+<!-- tests ClassUnion ClassUnionMemberFunctions ClassUnionBaseRefused ClassUnionAsBaseRefused
+ClassUnionVirtualRefused ClassUnionReferenceMemberRefused -->
+
+A union is a class whose non-static data members share one place: at most one of them holds a
+value at a time, the one last written, and the union is big enough for its largest ([class.union]
+p1, `#!case ClassUnion`).  Every member is at the union's address; the sizes and alignments are
+on [Data Layout](data.md#unions).  Reading a member other than the one last written is undefined
+in C++14, but for the common initial sequence of standard layout structs
+([above](#trivial-and-standard-layout-classes)); the compiler reads the bytes there, as written
+by the other member.
+
+A union may have member functions, constructors and a destructor
+(`#!case ClassUnionMemberFunctions`), and static data members, but ([class.union] p2):
+
+- no virtual function (`#!case ClassUnionVirtualRefused`);
+- no base class, and it is no base class (`#!case ClassUnionBaseRefused`,
+  `#!case ClassUnionAsBaseRefused`);
+- no reference member (`#!case ClassUnionReferenceMemberRefused`).
+
+A union without a constructor of its own is initialised from braces by its first member
+([Declarators](declarators.md)).
+
+### Members with constructors
+
+<!-- tests ClassUnionClassMember UnionWithConstructor ClassUnionClassMemberDeletedRefused -->
+
+A union's member may be of a class with constructors, a destructor or copy operations of its own.
+The union then doesn't make or destroy that member itself: the union's special member function of
+the same kind must be the program's, or it is deleted ([class.union] p2).  A union's constructor
+makes the member it names in its member initialisers, `U() : m(3) { }`, and its destructor
+destroys it if it calls `m.~M()` (`#!case ClassUnionClassMember`, `#!case UnionWithConstructor`).
+A union with such a member and no constructor of its own has its default constructor deleted, so
+making one is refused ([class.ctor] p4, `#!case ClassUnionClassMemberDeletedRefused`).
+
+The compiler follows this only for the default constructor.  A member's copy constructor or
+destructor doesn't delete the union's ([class.copy] p11, [class.dtor] p5), and C++14 refuses
+both of these, which the compiler takes:
+
+- Copying a union whose members have copy constructors, and which has none of its own, runs every
+  such member's copy constructor in turn, each over the same place, whichever member holds the
+  value: with members `int i`, `M m` and `N n`, the copy is `n` copied from what `m`'s copy
+  constructor left.
+- A union whose member has a destructor, and which has none of its own, is destroyed doing
+  nothing.
+
+To change which member holds the value, the program destroys the one and makes the other in its
+place with placement `new` ([class.union] p4):
+
+<!-- cpp
+#include <new>
 -->
 
-Not written yet.  This page of the [reference](index.md) will say class members, member functions,
-static members, unions, bit-fields, nested and local classes.
+```cpp
+struct SUnionM { int v; SUnionM(int x) : v(x) { } ~SUnionM() { } };
+struct SUnionN { int w; SUnionN() : w(9) { } };
+union UMOrN { SUnionM m; SUnionN n; UMOrN() : m(3) { } ~UMOrN() { } };
+
+int Switch(UMOrN& u)
+{
+	u.m.~SUnionM();
+	new (&u.n) SUnionN;
+	return u.n.w;
+}
+```
+
+### Anonymous unions
+
+<!-- tests ClassAnonymousUnion AnonymousUnion ClassAnonymousUnionNotStaticRefused
+ClassAnonymousUnionFunctionRefused ClassAnonymousUnionMemberWithConstructor -->
+
+`union { ... };`, with no name and no object declared, is an *anonymous union*: an unnamed object
+whose members are named as if declared in the scope around it, sharing one place ([class.union]
+p5).  It may be in a block, a class or a namespace (`#!case ClassAnonymousUnion`): a class's
+members `long i` and `char c[4]` in one are read as `s.i` and `s.c`, and on both processors
+`c[0]` holds `i`'s lowest byte (`#!case AnonymousUnion`).  An anonymous union has only public
+non-static data members: a member function (`#!case ClassAnonymousUnionFunctionRefused`), a
+nested type, a `private` member or a static data member in one is refused ([class.union] p5, p6).
+A union that declares an object, `union { int aa; } obj;`, isn't anonymous, and `aa` alone is
+refused.
+
+At namespace scope an anonymous union is declared `static` ([class.union] p6): without it it is
+refused (`#!case ClassAnonymousUnionNotStaticRefused`).  The compiler asks for `static` in an
+unnamed namespace too, as g++ does, though C++14 asks for it only in a named namespace or the
+global one.  In a block it may be `static` or not; in a class it is a member and has no storage
+class.
+
+C++14 asks for an anonymous union's members to have names that nothing else in the scope has
+([class.union] p5).  The compiler doesn't check it: `struct T { int x; union { int x; }; };` is
+taken.
+
+A union, or a class with an anonymous union as a member, is *union-like*, and the anonymous
+union's members are the class's *variant members* ([class.union] p8).  A variant member may have a
+default member initialiser, which the class's constructor uses: `union { int a = 4; int b; };`
+in a class makes `a` 4.  At most one variant member of a union may have one; the compiler takes two,
+and runs both, the last written holding.  A variant member of a class with a constructor is made
+only if the class's constructor names it; one that names another leaves it unmade
+(`#!case ClassAnonymousUnionMemberWithConstructor`: `S() : tag(0) { i = 3; }` doesn't make the
+member `m` of class `M`).  C++14 deletes the default constructor of a union-like class with a
+variant member whose default constructor isn't trivial ([class.ctor] p4); the compiler gives such a
+class a default constructor that makes no variant member.
+
+The compiler also takes an anonymous struct, `struct { int y; };` in a class, whose members are the
+class's, as g++ and the Microsoft compiler do ([Supported C++](../language.md#what-is-supported)).
+
+## Bit-fields
+
+<!-- tests ClassBitFields BitFields ClassBitFieldBoolAndEnum ClassBitFieldAddressRefused
+ClassBitFieldReferenceRefused ClassBitFieldConstReference ClassBitFieldStaticRefused
+ClassBitFieldNegativeRefused ClassBitFieldZeroNamedRefused -->
+
+A member declared `type name : width;` is a bit-field: it holds a value in `width` bits
+([class.bit] p1).  The width is an integer constant expression of 0 or more: a negative one is
+refused (`#!case ClassBitFieldNegativeRefused`), and so is one that isn't a constant.  A bit-field
+is of an integer type, `bool` or an enumeration, not a floating type, and isn't static
+([class.bit] p3, `#!case ClassBitFieldStaticRefused`).
+
+A bit-field keeps its value to its width: an unsigned one stores its value modulo 2 to the width,
+so `a = 9` in a 3 bit field reads 1, and 15 in 4 bits incremented reads 0 (`#!case ClassBitFields`,
+`#!case BitFields`).  A signed one stores the low bits, its top bit the sign: 4 in an `int b : 3`
+reads -4.  A `bool` bit-field holds `true` and `false` at any width, and an enumeration's holds
+every value of the enumeration when it is wide enough for them ([class.bit] p4,
+`#!case ClassBitFieldBoolAndEnum`).  When a bit-field's value is used, it promotes to `int` if
+`int` holds every value of its width ([Standard Conversions](conversions.md#integral-promotions)).
+
+A bit-field without a name takes its bits and is no member: it can't be initialised or named
+([class.bit] p2).  One of width 0 ends the allocation unit, so the next bit-field starts a new one;
+only a bit-field without a name may have width 0 (`#!case ClassBitFieldZeroNamedRefused`).  How
+the bits are placed in a class, and in which unit, is left to the implementation ([class.bit] p1):
+the compiler places them as MSVC does, on [Data Layout](data.md#bit-fields).
+
+A bit-field has no address ([class.bit] p3): `&s.b` is refused
+(`#!case ClassBitFieldAddressRefused`), and so is binding an `int&` to it
+(`#!case ClassBitFieldReferenceRefused`).  A `const int&` bound to it is bound to a temporary
+holding its value, which keeps that value when the bit-field changes
+(`#!case ClassBitFieldConstReference`).  `sizeof` of a bit-field is refused ([expr.sizeof] p1).
+
+The compiler differs from C++14 here:
+
+- It refuses a bit-field wider than its type, `unsigned a : 40;` of a 32 bit `unsigned`, where
+  C++14 makes the extra bits padding ([Data Layout](data.md#bit-fields)).  An `int` is 16 bits on
+  the W65C816, so `unsigned a : 31;` is refused there and taken on the 65C64.
+- It takes a pointer to member of a bit-field, `int S::* p = &S::b;`, and reading through it reads
+  the bit-field; C++14 refuses it, `&` not being applied to a bit-field.
+- It takes a default member initialiser on a bit-field, `int a : 3 = 1;`, which is C++20.
+- It refuses an unnamed bit-field after another in one declaration, `unsigned a : 4, : 4, b : 4;`,
+  which C++14 takes.  Each unnamed bit-field in a declaration of its own is taken.
+
+## Nested classes
+
+<!-- tests ClassNestedClass ClassNestedCallsEnclosingStatic ClassNestedCallsEnclosingMemberRefused
+ClassNestedPrivateAccess ClassNestedNoOuterThisRefused ClassNestedDeeperNoOuterThisRefused
+ClassNestedMembersChecked -->
+
+A class declared in another is a nested class: its name belongs to the enclosing class, and its
+own scope is inside the enclosing class's ([class.nest] p1).  So its members name the enclosing
+class's types, enumerators and static members without qualification: a nested class's default
+member initialiser `Int v = k;`, and a function `Sum()` returning `k + Get()`, use the enclosing
+class's typedef, static constant and static member function (`#!case ClassNestedClass`,
+`#!case ClassNestedCallsEnclosingStatic`), a class nested two deep too
+(`#!case ClassNestedMembersChecked`).  A nested class is a member of the enclosing class, so it
+may use the enclosing class's private members ([Member Access Control](access.md),
+`#!case ClassNestedPrivateAccess`).
+
+A nested class's member functions have no object of the enclosing class: a `this` of their own
+class only.  A non-static member of the enclosing class named alone in one is refused, a data
+member (`#!case ClassNestedNoOuterThisRefused`), a member function
+(`#!case ClassNestedCallsEnclosingMemberRefused`), and one two classes out, though nothing uses the
+function (`#!case ClassNestedDeeperNoOuterThisRefused`).  Through an object of the enclosing
+class, `p->x`, it may be used.
+
+C++14 lets such a member be named where it isn't worked out: `sizeof(x)` in the nested class's
+function is the size of the enclosing class's member `x` ([class.nest] p1,
+[expr.prim.general] p13).  The compiler refuses it there as a member used without an object,
+though it takes `sizeof(S::m)` in a function that isn't a member
+([Expressions](expressions.md#members-named-without-an-object)).
+
+A nested class may be declared in its class and defined later, in the class or at namespace scope
+after it, `struct Outer::In { ... };` (`#!case ClassNestedClass`), and its member functions and
+static data members may be defined at namespace scope: `int E::In::x = 4;`
+([class.nest] p2, p3).  How a nested class's labels are made is on
+[Names](names.md#nested-and-local-classes).
+
+## Local classes
+
+<!-- tests LocalClass ClassLocalSameNames ClassLocalMemberTemplateRefused
+ClassLocalMemberDefinedOutsideRefused ClassLocalStaticMemberRefused -->
+
+A class defined in a function is a local class: its name is known in its block only, and its
+member functions are defined in it (`#!case LocalClass`).  It sees what the function sees, its
+types, static locals and constants, but may not odr-use an automatic variable of the function
+([class.local] p1): a member function reading one is refused, and one reading a constant's value
+or a static local is taken (`#!case BasicOdrLocalClassUsesAutomaticRefused`,
+`#!case BasicOdrConstantNotOdrUsed`, on [Basic Concepts](basic.md#the-one-definition-rule)).
+
+Local classes of one name in two functions, or in two blocks of one function, are different
+classes, each with its own member functions, static member functions and vtable
+(`#!case ClassLocalSameNames`); their labels are told apart on
+[Names](names.md#nested-and-local-classes).  A local class may be a template argument: a function
+template called with an object of one is an instance for that class.
+
+A local class's rules ([class.local] p2, p4, [temp.mem] p2):
+
+- Its member functions are defined in the class: one declared there and defined after it in the
+  function is refused (`#!case ClassLocalMemberDefinedOutsideRefused`).
+- It has no static data members (`#!case ClassLocalStaticMemberRefused`).  Static member
+  functions it may have.
+- It has no member templates (`#!case ClassLocalMemberTemplateRefused`).
+
+A class nested in a local class is a local class as well ([class.local] p3).  C++14 lets it be
+declared in the local class and defined after it in the same block, `struct L::In { ... };`; the
+compiler refuses an object of it as of a class not defined.  Defined in the local class it works.
+
+## Nested type names
+
+<!-- tests ClassNestedTypeNames ClassNestedTypeUnqualifiedRefused -->
+
+A type declared in a class, a typedef, an enumeration or a class, is named alone in its class and
+with its class outside it ([class.nested.type] p1): `S::I` and `S::A` in `main`, `A` in a member
+function (`#!case ClassNestedTypeNames`).  `I` alone outside the class is refused
+(`#!case ClassNestedTypeUnqualifiedRefused`).
+
+## Left to the implementation
+
+What C++14 leaves to the implementation in this clause, and the compiler's answer:
+
+| N4140 | Left open | The compiler |
+|---|---|---|
+| [class.mem] p13 | The order of non-static data members of different access, and the padding between members | The order they are declared, whatever their access; padding as [Data Layout](data.md#class-layout) says |
+| [class.bit] p1 | How bit-fields are allocated in a class, and their alignment | As MSVC does ([Data Layout](data.md#bit-fields)) |
+| [class.mfct] p4 | A non-inline member function defined twice in a program (no diagnostic required) | Refused in one unit; across units the link fails ([Basic Concepts](basic.md#across-units)) |
+| [class.static.data] p3, p4 | A static data member odr-used and not defined (no diagnostic required) | The link fails on its missing label |
+
+## Where the compiler differs
+
+The compiler differs from C++14 in this clause in these places, each said in its section:
+
+- It accepts what C++14 refuses:
+  - a class defined in a namespace that doesn't enclose its declaration, and a typedef's name as a
+    class's name ([class definitions](#class-definitions));
+  - `extern` and `register` members, and members other than static data members named as their
+    class ([members](#members));
+  - a member function definition that differs from its declaration in its `const` or its
+    parameters, a member function declared again outside its class, and one defined in a
+    namespace that doesn't enclose its class ([member functions](#member-functions));
+  - a `const` or `volatile` constructor ([non-static member functions and
+    this](#non-static-member-functions-and-this));
+  - a `static virtual` member function ([static member functions](#static-member-functions)), and
+    a static data member of a class without a name ([static data members](#static-data-members));
+  - an initialiser repeated in a static data member's definition, and a `volatile const` member
+    given its value in the class ([initialised in the class](#initialised-in-the-class));
+  - copying or destroying a union whose member's copy constructor or destructor isn't trivial
+    (copying runs every member's copy constructor over the one place), default making a class
+    whose anonymous union has a member with a default constructor of its own, two variant
+    members with default member initialisers, and an anonymous union member named as another
+    member of its class ([unions](#unions));
+  - a pointer to member of a bit-field, and a bit-field's default member initialiser
+    ([bit-fields](#bit-fields)).
+- It refuses what C++14 takes:
+  - a bit-field wider than its type, and an unnamed bit-field after another in one declaration
+    ([bit-fields](#bit-fields));
+  - an anonymous union in an unnamed namespace without `static`
+    ([anonymous unions](#anonymous-unions));
+  - `sizeof` of an enclosing class's member in a nested class's member function
+    ([nested classes](#nested-classes));
+  - a nested class of a local class defined after it in the block ([local classes](#local-classes)).
