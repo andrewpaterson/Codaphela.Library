@@ -115,6 +115,9 @@ typedef CArrayTemplate<SComponentInputContext>	CArrayComponentInputContext;
 //(AddContext), read only when a key is read in that context (Translate's szContext).  The focus reads a key in the
 //context of the component it's for (CComponent::GetKeyContext: a text area's is Editor) in a window that isn't a
 //dialog, so what is done to a context's keys can't stop a dialog working (see CFocus::FindKeyComponent).
+//A mouse's buttons, but the left one, can be bound too, only in a context, where they replace what the button gives
+//(the right one's context menu): "Button 2" or "Control+Button 2" (IsMouseKeys, IsBindableMouseKeys).  Everywhere else
+//the button is the window's.
 //
 //A held key repeats here, not from the platform (InputLib gives a held key one press however often the platform sends
 //it): with SetRepeat, once a key has been held for the delay the command or printable its press gave is given again to
@@ -207,6 +210,8 @@ public:
 	static bool			IsWidgetCommand(EComponentInputCommand eCommand);
 	static bool			IsRepeatCommand(EComponentInputCommand eCommand);
 	static bool			NameKeys(const char* szKeys, CChars* pszDest);
+	static bool			IsMouseKeys(const char* szKeys);
+	static bool			IsBindableMouseKeys(const char* szKeys);
 	static void			AppendShortcutText(CChars* pszDest, const char* szKeys);
 
 protected:
@@ -214,6 +219,7 @@ protected:
 	CComponentInputDevice*			GetDevice(CInputDevice* pcDevice);
 	size							AddDevices(const char* szCategory, bool bKeyboard);
 	void							AddKeyboardChords(CComponentInputDevice* pcKeyboard);
+	CComponentInputDevice*			FindMouseWithKey(const char* szKey);
 	void							AddMouseChords(CComponentInputDevice* pcKeyboard, CComponentInputDevice* pcMouse);
 	void							AddChordCommands(CComponentInputDevice* pcKeyboard, CComponentInputDevice* pcKeyDevice, bool bControl, bool bShift, bool bAlt, const char* szKey, EComponentInputCommand ePressed, EComponentInputCommand eReleased);
 	void							AddSequenceChordCommands(CComponentInputDevice* pcKeyboard, bool bShift, const char* szFirstKey, const char* szSecondKey, EComponentInputCommand eCommand, uint32 uiEvictionMilliseconds);
@@ -233,7 +239,7 @@ protected:
 	bool							IsTypingBinding(SComponentInputBinding* psBinding);
 	void							ApplyBinding(CComponentInputDevice* pcKeyboard, SComponentInputBinding* psBinding);
 	void							ApplyContextBinding(CComponentInputDevice* pcKeyboard, SComponentInputBinding* psBinding);
-	void							KillBinding(SComponentInputBinding* psBinding);
+	static void						KillBinding(SComponentInputBinding* psBinding);
 	void							KillContext(SComponentInputContext* psContext);
 	SComponentInputChordCommand*	GetChordCommand(const char* szName);
 	bool							IsKeyDown(EComponentInputKey eKey);

@@ -26,7 +26,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //A field that shows the keys pressed in it rather than typing them: a key or a chord of control, alt and shift with a
 //key, as CComponentInput::BindKeys reads them.  It has them before they can mean anything else, so a command bound to
 //them doesn't run.  Modifiers pressed alone are waited through.  Plain escape and enter go on, to the dialog's Cancel
-//and OK.
+//and OK.  A mouse's button pressed in it is captured too ("Button 2"), but the left one and the wheel, the pointer's.
 class CKeyCaptureField : public CTextField
 {
 CONSTRUCTABLE(CKeyCaptureField);

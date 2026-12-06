@@ -41,6 +41,7 @@ static SKeymapTestCommand	gasKeymapTestCommands[] =
 	{ CIC_Up, "Up" }, { CIC_Enter, "Enter" }, { CIC_Space, "Space" }, { CIC_Tab, "Tab" }, { CIC_Copy, "Copy" }, { CIC_Cut, "Cut" }, { CIC_Paste, "Paste" },
 	{ CIC_Undo, "Undo" }, { CIC_Redo, "Redo" }, { CIC_SelectAll, "SelectAll" }, { CIC_ExtendSelection, "ExtendSelection" }, { CIC_Duplicate, "Duplicate" },
 	{ CIC_ClearSelection, "Escape" }, { CIC_NextDifference, "NextDifference" }, { CIC_CloseDocument, "CloseDocument" }, { CIC_JumpToSource, "JumpToSource" },
+	{ CIC_ContextMenu, "ContextMenu" },
 };
 
 
@@ -114,12 +115,14 @@ public:
 };
 
 
-//A keyboard with the keys these tests use.
+//A keyboard with the keys these tests use, and a mouse with three buttons (added to a component input by a test that
+//wants it).
 class CKeymapTestDevices
 {
 public:
 	CInput*					mpcInput;  //Held by the root from Init to Kill.
 	CProgramDeviceDetail*	mpcKeyboard;
+	CProgramDeviceDetail*	mpcMouse;
 	CComponentInput*		mpcComponentInput;
 
 	void Init(void)
@@ -133,7 +136,9 @@ public:
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
+		pcProgram->AddDetail("Programmatic: Mouse", "Test Mouse");
 		mpcKeyboard = pcProgram->macPDeviceDetails.Get(0);
+		mpcMouse = pcProgram->macPDeviceDetails.Get(1);
 		mpcKeyboard->AddSource("Left Shift");
 		mpcKeyboard->AddSource("Right Shift");
 		mpcKeyboard->AddSource("Left Control");
@@ -162,6 +167,9 @@ public:
 		mpcKeyboard->AddSource("F5");
 		mpcKeyboard->AddSource("F6");
 		mpcKeyboard->AddSource("F7");
+		mpcMouse->AddSource("Button 1");
+		mpcMouse->AddSource("Button 2");
+		mpcMouse->AddSource("Button 3");
 		mpcInput->AddProgramInput();
 	}
 
@@ -172,6 +180,10 @@ public:
 	}
 
 	CInputDevice* GetKeyboard(void) { return mpcInput->GetDevices()->GetDevice(mpcKeyboard->miUniqueID); }
+	CInputDevice* GetMouse(void) { return mpcInput->GetDevices()->GetDevice(mpcMouse->miUniqueID); }
+	void MousePress(char* szButton) { mpcMouse->AddEvent(szButton, 1.0f); mpcComponentInput->Update(); }
+	void MouseRelease(char* szButton) { mpcMouse->AddEvent(szButton, 0.0f); mpcComponentInput->Update(); }
+	void MouseTap(char* szButton) { MousePress(szButton); MouseRelease(szButton); }
 	void Press(char* szKey) { mpcKeyboard->AddEvent(szKey, 1.0f); mpcComponentInput->Update(); }
 	void Release(char* szKey) { mpcKeyboard->AddEvent(szKey, 0.0f); mpcComponentInput->Update(); }
 	void Tap(char* szKey) { Press(szKey); Release(szKey); }
@@ -1676,6 +1688,139 @@ void TestKeymapKeyQueries(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A mouse's button as a command's key: bound in a context it gives the
+// command there, held while it's down, and with Control as a chord; out of
+// the context it's the button's own (the right one's context menu).  Not
+// bound globally, nor the left button or the wheel anywhere.  Shown as
+// "Right Button"; refused for a command that works everywhere; captured
+// by Add Shortcut's field, but the left button.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKeymapMouseButtons(void)
+{
+	CChars					szLog;
+	CKeymapTestWindow		cTest;
+	CKeymapTestCommands		cRun;
+	Ptr<CCommandSet>		pCommands;
+	Ptr<CCommand>			pFall;
+	Ptr<CCommand>			pDrop;
+	Ptr<CCommand>			pEverywhere;
+	Ptr<CKeyCaptureField>	pField;
+	CChars					szText;
+	SLogConfig				sLogConfig;
+	SInt32Vec2				sAt;
+
+	szLog.Init();
+	cTest.Init(&szLog);
+	cRun.mpszLog = &szLog;
+	cRun.mbEnabled = true;
+	AssertTrue(cTest.cInput.AddContext("Walking", NULL, true));
+
+	//Bound before the mouse is added: its chord is made when it is.
+	pCommands = OMalloc<CCommandSet>();
+	cTest.pWindow->SetCommands(pCommands);
+	pFall = pCommands->AddHeld("Fall", "Fall", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Held);
+	pFall->SetContext("Walking");
+	pFall->AddDefaultKeys("Button 2");
+	pDrop = pCommands->Add("Drop", "Drop", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
+	pDrop->SetContext("Walking");
+	pDrop->AddDefaultKeys("Control+Button 3");
+	pEverywhere = pCommands->Add("Everywhere", "Everywhere", "F7", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
+	AssertTrue(pCommands->BindKeys(&cTest.cInput));
+	AssertTrue(cTest.cInput.AddMouse(cTest.cDevices.GetMouse()));
+	cTest.pWindow->PointerMoved(48, 16);
+	cTest.FocusField();
+
+	//Out of the context the right button is the context menu.
+	cTest.cDevices.MouseTap("Button 2");
+	AssertLog("ContextMenu;");
+
+	//In it, the command, held while the button is down; Control with the middle button is a chord.
+	cTest.pField->mszContext = "Walking";
+	cTest.cDevices.MousePress("Button 2");
+	AssertLog("Fall(down);");
+	AssertTrue(pFall->IsDown());
+	cTest.cDevices.MouseRelease("Button 2");
+	AssertLog("Fall(up);");
+	AssertFalse(pFall->IsDown());
+	cTest.cDevices.Press("Left Control");
+	cTest.cDevices.MouseTap("Button 3");
+	cTest.cDevices.Release("Left Control");
+	AssertLog("Drop;");
+	cTest.pField->mszContext = NULL;
+	cTest.cDevices.MouseTap("Button 2");
+	AssertLog("ContextMenu;");
+
+	//A mouse's keys, by name; not bound globally, and not the left button or the wheel anywhere.
+	AssertTrue(CComponentInput::IsMouseKeys("Control+Button 2"));
+	AssertTrue(CComponentInput::IsMouseKeys("Wheel Forward"));
+	AssertFalse(CComponentInput::IsMouseKeys("B"));
+	AssertTrue(CComponentInput::IsBindableMouseKeys("Shift+Button 3"));
+	AssertFalse(CComponentInput::IsBindableMouseKeys("Button 1"));
+	AssertFalse(CComponentInput::IsBindableMouseKeys("Wheel Backward"));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cTest.cInput.BindKeys("Button 2", CIC_Command, NULL));
+	AssertFalse(cTest.cInput.BindKeys("Button 1", CIC_Command, "Walking"));
+	AssertFalse(cTest.cInput.BindKeys("Wheel Forward", CIC_Command, "Walking"));
+	gcLogger.SetConfig(&sLogConfig);
+	cTest.cDevices.MouseTap("Button 2");
+	AssertLog("ContextMenu;");
+
+	//Shown by where the button is, at the start of a key's name only.
+	szText.Init();
+	CComponentInput::AppendShortcutText(&szText, "Control+Button 2");
+	AssertString("Ctrl+Right Button", szText.Text());
+	szText.Clear();
+	CComponentInput::AppendShortcutText(&szText, "Button 3");
+	AssertString("Middle Button", szText.Text());
+	szText.Clear();
+	CComponentInput::AppendShortcutText(&szText, "Joystick Button 1");
+	AssertString("Joystick Button 1", szText.Text());
+	szText.Clear();
+	AssertTrue(pFall->AppendAllKeysText(&szText, " or "));
+	AssertString("Right Button", szText.Text());
+
+	//The keymap's checks: not for a command that works everywhere, and never the left button.
+	szText.Clear();
+	AssertFalse(CheckCommandKeys(&pEverywhere, COMPONENT_INPUT_GLOBAL_CONTEXT, pEverywhere->GetKeyList(), "Button 2", &cTest.cInput, &szText));
+	AssertString("Right Button is a mouse button: it can only be a shortcut over a part of the window, as a view's.", szText.Text());
+	AssertFalse(CheckCommandKeys(&pFall, "Walking", pFall->GetKeyList(), "Button 1", &cTest.cInput, &szText));
+	AssertString("Left Button is the pointer's: use another button.", szText.Text());
+	AssertTrue(CheckCommandKeys(&pFall, "Walking", pFall->GetKeyList(), "Shift+Button 3", &cTest.cInput, &szText));
+	AssertString("Shift+Middle Button is free.", szText.Text());
+	szText.Kill();
+
+	//Add Shortcut's field: a button pressed over it, the right or middle, is captured; the left one isn't.
+	pField = OMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
+	AssertTrue(cTest.pGrid->AddComponent(pField, 0, 1, 2, 1, 1, 1));
+	cTest.pWindow->Layout();
+	sAt = pField->GetPosition();
+	cTest.pWindow->PointerMoved(sAt.x + pField->GetActualSize().x / 2, sAt.y + pField->GetActualSize().y / 2);
+	cTest.pWindow->GetFocus()->SetFocus(pField);
+	cTest.cDevices.MouseTap("Button 1");
+	AssertString("", pField->GetKeys());
+	cTest.cDevices.MouseTap("Button 2");
+	AssertString("Button 2", pField->GetKeys());
+	AssertString("Right Button", pField->GetText());
+	cTest.cDevices.Press("Left Shift");
+	cTest.cDevices.MouseTap("Button 3");
+	cTest.cDevices.Release("Left Shift");
+	AssertString("Shift+Button 3", pField->GetKeys());
+	AssertLog("");
+
+	pField = NULL;
+	pEverywhere = NULL;
+	pDrop = NULL;
+	pFall = NULL;
+	cTest.pWindow->SetCommands(NULL);
+	pCommands = NULL;
+	cTest.Kill();
+	szLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKeymap(void)
@@ -1693,6 +1838,7 @@ void TestKeymap(void)
 	TestKeymapDialog();
 	TestKeymapCommands();
 	TestKeymapHeldCommands();
+	TestKeymapMouseButtons();
 	TestKeymapWindowCommands();
 	TestKeymapEditCommands();
 	TestKeymapEditCommandsStandard();

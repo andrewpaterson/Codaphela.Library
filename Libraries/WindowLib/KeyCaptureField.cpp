@@ -106,8 +106,8 @@ void CKeyCaptureField::SetKeys(const char* szKeys)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A key that isn't part of a chord the keyboard knows.  Its modifiers are
-// read as it goes down.
+// A key that isn't part of a chord the keyboard knows, or a mouse's
+// button but the left one.  Its modifiers are read as it goes down.
 //
 //////////////////////////////////////////////////////////////////////////
 void CKeyCaptureField::KeyDownAction(SComponentInputEvent* psEvent)
@@ -124,6 +124,10 @@ void CKeyCaptureField::KeyDownAction(SComponentInputEvent* psEvent)
 		{
 			return;
 		}
+	}
+	if (CComponentInput::IsMouseKeys(psEvent->szName) && !CComponentInput::IsBindableMouseKeys(psEvent->szName))
+	{
+		return;  //The left button clicks in the field; the wheel scrolls.
 	}
 
 	bControl = psEvent->bControl;
@@ -152,6 +156,10 @@ void CKeyCaptureField::KeyDownAction(SComponentInputEvent* psEvent)
 //////////////////////////////////////////////////////////////////////////
 void CKeyCaptureField::ChordAction(SComponentInputEvent* psEvent)
 {
+	if (CComponentInput::IsMouseKeys(psEvent->szName) && !CComponentInput::IsBindableMouseKeys(psEvent->szName))
+	{
+		return;  //Control with the left button selects; with the wheel it scrolls.
+	}
 	SetKeys(psEvent->szName);
 }
 

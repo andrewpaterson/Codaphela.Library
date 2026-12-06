@@ -304,6 +304,8 @@ bool CComponentInput::AddMouse(CInputDevice* pcDevice)
 	CComponentInputDevice*	pcInputDevice;
 	CComponentInputDevice*	pcKeyboard;
 	size					i;
+	size					j;
+	size					k;
 	size					uiNumElements;
 
 	pcInputDevice = AddDevice(pcDevice);
@@ -321,6 +323,13 @@ bool CComponentInput::AddMouse(CInputDevice* pcDevice)
 		if (!pcKeyboard->IsMouse())
 		{
 			AddMouseChords(pcKeyboard, macDevices.Get(uiNumElements - 1));
+			for (j = 0; j < masContexts.NumElements(); j++)
+			{
+				for (k = 0; k < masContexts.Get(j)->asBindings.NumElements(); k++)
+				{
+					ApplyContextBinding(pcKeyboard, masContexts.Get(j)->asBindings.Get(k));  //A button's chord bound before the mouse came.
+				}
+			}
 		}
 	}
 	return true;
@@ -628,6 +637,11 @@ bool CComponentInput::BindGlobalKeys(const char* szKeys, EComponentInputCommand 
 	{
 		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] can't be bound: give a key, a chord like Control+Shift+B, or two keys like Control+K, C.", NULL);
 	}
+	if (IsMouseKeys(sParsed.szKeys.Text()))
+	{
+		KillBinding(&sParsed);
+		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] are a mouse's, which can only be bound in a context: everywhere else its buttons are the window's.", NULL);
+	}
 
 	psBinding = GetBinding(sParsed.szKeys.Text());
 	if (psBinding)
@@ -758,6 +772,11 @@ bool CComponentInput::BindContextKeys(const char* szKeys, EComponentInputCommand
 	{
 		KillBinding(&sParsed);
 		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] type a character and can't be bound in context [", psContext->szName.Text(), "].", NULL);
+	}
+	if (IsMouseKeys(sParsed.szKeys.Text()) && !IsBindableMouseKeys(sParsed.szKeys.Text()))
+	{
+		KillBinding(&sParsed);
+		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] are the pointer's (the left button or the wheel) and can't be bound.", NULL);
 	}
 
 	psBinding = GetContextBinding(psContext, sParsed.szKeys.Text());
@@ -1154,6 +1173,74 @@ bool CComponentInput::IsTypingKeys(const char* szKeys)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szKeys' key is a mouse's, a button ("Button 2", "Control+Button
+// 2") or the wheel, by its name, as InputLib names a mouse's sources.  A
+// mouse's keys mean what the window does with the pointer everywhere, so
+// they're bound only in a context (BindContextKeys), where they replace
+// the button's own command; see IsBindableMouseKeys.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::IsMouseKeys(const char* szKeys)
+{
+	SComponentInputBinding	sParsed;
+	bool					bResult;
+
+	if (StrEmpty(szKeys) || !ParseKeys(szKeys, &sParsed))
+	{
+		return false;
+	}
+	bResult = sParsed.szSecondKey.Empty() && (sParsed.szKey.StartsWith("Button ") || sParsed.szKey.StartsWith("Wheel "));
+	KillBinding(&sParsed);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szKeys are a mouse's button that can be bound in a context:
+// any but the left button (Button 1), which points and clicks, and the
+// wheel, which scrolls.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::IsBindableMouseKeys(const char* szKeys)
+{
+	SComponentInputBinding	sParsed;
+	bool					bResult;
+
+	if (!IsMouseKeys(szKeys) || !ParseKeys(szKeys, &sParsed))
+	{
+		return false;
+	}
+	bResult = sParsed.szKey.StartsWith("Button ") && !sParsed.szKey.Equals("Button 1");
+	KillBinding(&sParsed);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first mouse with a source named szKey, NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+CComponentInputDevice* CComponentInput::FindMouseWithKey(const char* szKey)
+{
+	size					i;
+	CComponentInputDevice*	pcDevice;
+
+	for (i = 0; i < macDevices.NumElements(); i++)
+	{
+		pcDevice = macDevices.Get(i);
+		if (pcDevice->IsMouse() && (pcDevice->GetSource(szKey) != NULL))
+		{
+			return pcDevice;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What keys mean read in szContext: what the innermost context out from
 // it binds them to (psDest is told which context); otherwise nothing, if
 // what they normally mean is an editor command an editor context's keys
@@ -1490,13 +1577,17 @@ bool CComponentInput::IsTypingBinding(SComponentInputBinding* psBinding)
 //////////////////////////////////////////////////////////////////////////
 //
 // A chord has to be there for a keyboard to say it was pressed, so one
-// only a context means anything by is made, giving nothing elsewhere.
+// only a context means anything by is made, giving nothing elsewhere: of
+// the keyboard's modifiers and a mouse's button for a button's chord, if a
+// mouse has the button (AddMouse makes it for a mouse added later).
 // One key, or a key that types with shift, needs nothing made: it's looked
 // for as it is pressed, and still types everywhere else.
 //
 //////////////////////////////////////////////////////////////////////////
 void CComponentInput::ApplyContextBinding(CComponentInputDevice* pcKeyboard, SComponentInputBinding* psBinding)
 {
+	CComponentInputDevice*	pcMouse;
+
 	if ((!psBinding->bControl && !psBinding->bAlt && !psBinding->bShift) || IsTypingBinding(psBinding))
 	{
 		return;
@@ -1504,7 +1595,15 @@ void CComponentInput::ApplyContextBinding(CComponentInputDevice* pcKeyboard, SCo
 
 	if (!pcKeyboard->HasChord(psBinding->szKeys.Text()))
 	{
-		if (psBinding->szSecondKey.Empty())
+		if (IsMouseKeys(psBinding->szKeys.Text()))
+		{
+			pcMouse = FindMouseWithKey(psBinding->szKey.Text());
+			if (pcMouse != NULL)
+			{
+				AddChordCommands(pcKeyboard, pcMouse, psBinding->bControl, psBinding->bShift, psBinding->bAlt, psBinding->szKey.Text(), CIC_Ignored, CIC_Ignored);
+			}
+		}
+		else if (psBinding->szSecondKey.Empty())
 		{
 			AddChordCommands(pcKeyboard, pcKeyboard, psBinding->bControl, psBinding->bShift, psBinding->bAlt, psBinding->szKey.Text(), CIC_Ignored, CIC_Ignored);
 		}
@@ -1589,18 +1688,54 @@ SComponentInputChordCommand* CComponentInput::GetChordCommand(const char* szName
 }
 
 
+static const char*	gaszComponentInputButtons[][2] = { { "Button 1", "Left Button" }, { "Button 2", "Right Button" }, { "Button 3", "Middle Button" } };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mouse's first three buttons at *pszKeys, the start of a key's name,
+// as a menu shows them ("Right Button" for Button 2), with *pszKeys moved
+// past it.  False if it isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool AppendButtonText(CChars* pszDest, const char** pszKeys)
+{
+	size		i;
+	size		uiLength;
+	const char*	szButton;
+
+	for (i = 0; i < sizeof(gaszComponentInputButtons) / sizeof(gaszComponentInputButtons[0]); i++)
+	{
+		szButton = gaszComponentInputButtons[i][0];
+		uiLength = strlen(szButton);
+		if ((strncmp(*pszKeys, szButton, uiLength) == 0) && !((*pszKeys)[uiLength] >= '0' && (*pszKeys)[uiLength] <= '9'))
+		{
+			pszDest->Append(gaszComponentInputButtons[i][1]);
+			*pszKeys += uiLength;
+			return true;
+		}
+	}
+	return false;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A key's or chord's name written as IntelliJ writes it in its menus:
-// "Control+Shift+Cursor Left" is "Ctrl+Shift+Left".
+// "Control+Shift+Cursor Left" is "Ctrl+Shift+Left", and a mouse's
+// first three buttons by where they are, "Right Button".
 //
 //////////////////////////////////////////////////////////////////////////
 void CComponentInput::AppendShortcutText(CChars* pszDest, const char* szKeys)
 {
-	CChars	szLook;
+	CChars		szLook;
+	const char*	szStart;
+	bool		bKeyStart;
 
+	szStart = szKeys;
 	while (*szKeys != '\0')
 	{
+		bKeyStart = (szKeys == szStart) || (szKeys[-1] == '+') || ((szKeys - szStart >= 2) && (szKeys[-1] == ' ') && (szKeys[-2] == ','));
 		szLook.Fake((char*)szKeys);
 		if (szLook.StartsWith("Control"))
 		{
@@ -1611,7 +1746,7 @@ void CComponentInput::AppendShortcutText(CChars* pszDest, const char* szKeys)
 		{
 			szKeys += 7;
 		}
-		else
+		else if (!(bKeyStart && AppendButtonText(pszDest, &szKeys)))
 		{
 			pszDest->Append(*szKeys);
 			szKeys++;

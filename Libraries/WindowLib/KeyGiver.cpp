@@ -350,6 +350,14 @@ bool CheckCommandKeys(CCommand* pcCommand, const char* szContext, CCommandKeyLis
 	{
 		pszMessage->Append(" is already its shortcut.");
 	}
+	else if (CComponentInput::IsMouseKeys(szName.Text()) && !CComponentInput::IsBindableMouseKeys(szName.Text()))
+	{
+		pszMessage->Append(" is the pointer's: use another button.");
+	}
+	else if (CComponentInput::IsMouseKeys(szName.Text()) && (StrEmpty(szContext) || (StringCompare(szContext, COMPONENT_INPUT_GLOBAL_CONTEXT) == 0)))
+	{
+		pszMessage->Append(" is a mouse button: it can only be a shortcut over a part of the window, as a view's.");
+	}
 	else if (pcInput->IsTypingKeys(szName.Text()) && !pcInput->IsTypingContext(szContext))
 	{
 		pszMessage->Append(" types a character: add Ctrl or Alt.");

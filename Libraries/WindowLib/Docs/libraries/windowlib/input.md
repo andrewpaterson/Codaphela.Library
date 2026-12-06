@@ -248,6 +248,12 @@ is bound as "Shift+A"); an unbound one still types.  Once an editor context has 
 commands (caret, selection, editing; [`CComponentInput::IsEditorCommand`]) are its own: one it doesn't bind gives
 nothing, so a key moved off Duplicate really stops duplicating in the editor.
 
+A mouse button other than the pointer's (Button 1) can be a key in a context, "Button 2" alone or in a chord,
+"Control+Button 3": a press over a component reading that context gives its command, as a key would, and its release
+ends a held one.  It can't be a global key, as it would stop the button working everywhere, and the wheel can't be a
+key at all ([`CComponentInput::IsBindableMouseKeys`]).  Keys say a button as the user knows it: "Right Button",
+"Middle Button" ([`CComponentInput::AppendShortcutText`]).
+
 The Editor context is always there ([`CComponentInput::Init`] adds it, an editor context inside the global keys).
 LogiCim adds "Circuit", a typing context inside the global keys.
 
@@ -314,7 +320,8 @@ same everywhere: Settings' Keymap, its Add Shortcut, and LogiCim's component cho
 - [`CheckCommandKeys`] refuses keys the command can't have in that context: a context the command doesn't allow,
   keys it already has there, a key that types outside a typing context ("types a character: add Ctrl or Alt"), and
   outside the Editor context a key dialogs and text fields need ([`CComponentInput::IsWidgetCommand`]), as the global
-  keys reach dialogs and text fields too.
+  keys reach dialogs and text fields too; the pointer's button ("is the pointer's: use another button") and, outside a
+  context, any mouse button.
 - [`CKeyGiver::Describe`] says what giving them would mean: free, refused, moved from another command, or shadowing.
   Shadowing is said both ways and refused neither: keys given in a context that a global command has ("It shadows
   Open Project there."), and global keys an inner context's command keeps ("Editor Actions: Duplicate keeps it over
@@ -333,7 +340,7 @@ as they are added, so a clash asks then, not at OK.
 
 Add Shortcut is a [`CKeyCaptureDialog`]: a [`CKeyCaptureField`] shows the keys pressed in it rather than typing them
 (it has them before they can mean anything else, so a command bound to them doesn't run; plain Escape and Enter go on
-to Cancel and OK), a Where combo box for a command that may have keys in more than one context, and what giving them
+to Cancel and OK; the middle and right buttons pressed in it are captured, the left button and the wheel aren't), a Where combo box for a command that may have keys in more than one context, and what giving them
 would mean, from its [`CKeyCaptureDescriber`].  OK isn't allowed for keys that can't be given.
 
 For the checks, [`CKeymapPage::ApplyEdits`] does what a user would, separated by semicolons: `select:<name>`,
