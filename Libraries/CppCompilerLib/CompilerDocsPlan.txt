@@ -853,6 +853,34 @@ in passing; each says what was done with it, if anything.
     copy path. That path is memcpy32's (stringW65C816.asm:107), which the test never calls: the small path is untested.
 229. Stale comments naming stringW65C816.asm where the 16 bit functions are now in stringW65C816_16.asm:
     TestLibc65String.cpp:177 and :232, Libc65/string.cpp:4.
+230. ir.md said "Signed overflow wraps around: there is no undefined behaviour for a pass to reason about"; the front
+    end marks signed arithmetic nsw (CPP65IRFrontEndOperators.cpp:597) and the interpreter and counter passes read it
+    (IROpcode.h:137), and the Flags table lacked it. Corrected (design/ir.md was right).
+231. inside.md said raw string literals are the main gap; they are supported (TestPreprocessorHeaderCacheRawStrings,
+    LexRawStrings). Corrected.
+232. TestCPP65IR.cpp, TestCPP65IRMemory (131-150): its comments cite [expr.sub] 1, [expr.ass] 1, [expr.call] 8 and
+    [over.match.oper] 2 as requiring an evaluation order; none of them sets one in N4140 ([expr.call] p8 makes the
+    callee and arguments unsequenced). The order expected is C++17's, which C++14 allows. The page says so; the comments
+    need correcting.
+233. w65c816.md's Assembly units section said the assembly is built instead of the C++; XW65C816.asm is built beside the
+    unit, which leaves out the functions it replaces (#ifndef __W65C816_ASSEMBLY__; CPP65Builder.cpp:430-466,
+    CPPTargetW65C816.cpp:164-176), on by default. Corrected.
+234. w65c816.md's example no longer matched the compiler (the return loads the low word with ldy [D + 31], not lda then
+    tay). Corrected from a fresh listing.
+235. TestIR65Backend.cpp:1708's comment says a pointer live across calls is in a kept pseudo register though the
+    function has a frame; design/65c64.md says such values go in the frame, and the test's asserts check neither.
+236. language.md (step 39): nested exceptions: exceptions.md and library.md describe std::throw_with_nested and
+    rethrow_if_nested with no limits, but Libc65's exception header (141-150) doesn't tell a final class, or one already
+    a nested_exception, apart, and rethrow_if_nested needs a polymorphic class (design/front-end.md:511 says so); no
+    reference page states the limits.
+237. language.md (step 39): "Don't let an exception leave an interrupt handler or a kernal call" is said only there, not
+    on unwinding.md or exceptions.md.
+238. language.md (step 39): a range-based for whose begin returns a reference to a pointer is only an example in
+    diagnostics.md, not in statements.md's Not supported.
+239. Step 36: seven tests the pages on how the compiler works left out were homed (TestCPP65GeneratorLazy on output.md,
+    TestCPP65GeneratorLockstep on testing.md, TestCPP65IRBlockFunctions on basic.md, TestCPP65SpillMemoryStore and
+    TestCPP65SpillUnits on design/self-hosting.md, TestCPP65IRTestedAssemblies on unwinding.md,
+    TestIR65BackendDescribeFrame on debug.md): every one of the 2709 tests has a written home.
 
 
 Questions for me
@@ -1206,3 +1234,12 @@ and whether each gets a test (5d), and anything else only I can decide.  Each sa
     off the page. Say them? Test them?
 132. libc65.md, Memory: the 4 byte alignment is stated from a test that checks one block only.
 133. libc65.md, Headers table: float.h, iso646.h and stdalign.h exist but aren't listed. Add them?
+134. ir.md, Flags: no ir.md test shows nsw itself (TestIROptimiserSignExtendedCounters, on optimiser.md, is cited). A
+    round-trip test printing nsw?
+135. inside.md: its stage table says the IR front end writes each body "already in SSA form", where ir.md says the front
+    end writes slots that promotion turns into SSA. Reword?
+136. w65c816.md, Calls between functions: a virtual call through a final class still goes through the vtable
+    (TestCPP816ArrayLayers expects bits 2048 and 4096 to fail). Stated as a limit. Planned?
+137. w65c816.md, Calls between functions: the exception exits' sequences are from the asserts; no program test checks
+    the "thrown made a word in Y" path beyond the strings it matches. 65c64.md's Sum example wasn't checked again
+    against the compiler (the try harness keeps only the W65C816's listing).
