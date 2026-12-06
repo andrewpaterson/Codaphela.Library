@@ -555,6 +555,36 @@ void TestCPPLibraryWhatStrings(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A program that replaces only the unsized operator delete has replaced
+// the sized one too ([new.delete.single] p16, [replacement.functions] p3):
+// Libc65's sized form calls the unsized one, and isn't inlined, weak as
+// it is, so delete p and ::operator delete(p, sizeof(int)) both reach the
+// program's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPLibrarySizedDeleteReplaced(void)
+{
+	static const char*	szSource =
+		"#include <new>\n"
+		"#include <stdlib.h>\n"
+		"int giCalls = 0;\n"
+		"void operator delete(void* p) noexcept { giCalls++; free(p); }\n"
+		"int main()\n"
+		"{\n"
+		"\tint* p = new int(1);\n"
+		"\tdelete p;\n"
+		"\tint* q = new int(2);\n"
+		"\t::operator delete(q, sizeof(int));\n"
+		"\treturn giCalls;\n"
+		"}\n";
+
+	AssertInt(2, TestCPPOverloadsRun(szSource, CPPT_65C64, false));
+	AssertInt(2, TestCPPOverloadsRun(szSource, CPPT_W65C816, false));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What Libc65 lacks is refused: type_info's hash_code() ([type.info] p7),
 // a member its <typeinfo> doesn't declare; <utility> and <csetjmp>, files
 // that can't be found; and std::atomic of a 3 byte class, whose load is
@@ -618,6 +648,7 @@ void TestCPPOverloadsAndTemplates(void)
 	TestCPPTemplatesExternTemplateUnlinked();
 	TestCPPLibraryNewHandler();
 	TestCPPLibraryWhatStrings();
+	TestCPPLibrarySizedDeleteReplaced();
 	TestCPPLibraryMissingRefused();
 	TestCPPLibraryAlignAndVaList();
 

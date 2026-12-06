@@ -383,6 +383,8 @@ last: a handler that sets itself to null on its third call is called three times
 
 ### Replacing them
 
+<!-- tests TestCPPLibrarySizedDeleteReplaced -->
+
 A program may define any of the allocation and deallocation functions above but the placement
 ones, and its definition is used instead of Libc65's ([replacement.functions] p2, p3).  Libc65's
 are weak ([Assembly Output](output.md)), so a program's definition replaces them in the link; the
@@ -396,13 +398,13 @@ ones, and the sized forms the unsized ones ([new.delete.single] p8, p16, p24,
 [new.delete.array] p4, p8, p15, p21).  Libc65's don't: each calls [`malloc`] or [`free`] itself.
 So a program that replaces only `operator new(size_t)` has its function called by `new T` alone,
 not by `new T[n]` or `new (std::nothrow) T`; and one that replaces only `operator delete(void*)`
-has its function called by `delete p` only where the unsized form is called.  Libc65's sized
-`operator delete` is written to call the unsized one, but the compiler puts the unsized one's
-body in its place, so it calls [`free`] too: with `<new>` included, `delete p` of an object whose
-size is known calls the sized form
-([deallocation functions and sizes](casts-and-memory.md#deallocation-functions-and-sizes)), and a
-program's own unsized `operator delete` isn't called.  A program that replaces one form replaces
-every form it uses.
+has its function called by `delete p` only where the unsized form is called.  The sized
+`operator delete` is the exception: Libc65's calls the unsized one, and a weak function is never
+inlined ([attributes](extensions.md#attributes)), so a program's own unsized `operator delete` is
+called by `delete p` of an object whose size is known, which calls the sized form
+([deallocation functions and sizes](casts-and-memory.md#deallocation-functions-and-sizes)), and by
+`::operator delete(p, sizeof(int))` (`#!case TestCPPLibrarySizedDeleteReplaced`).  A program that
+replaces one of the others replaces every form it uses.
 
 ## Type identification: `<typeinfo>`
 

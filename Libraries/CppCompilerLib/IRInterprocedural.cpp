@@ -325,7 +325,9 @@ bool CIRInterprocedural::IsRecursive(CIRModule* pcModule, CIRFunction* pcFunctio
 // calling one that failed fails the next time round, and functions that
 // call each other and can all have it keep it.  With bKeepMarked those
 // that had it before keep it whatever pfLoses says (a front end's mark,
-// from a declaration).
+// from a declaration).  A weak function isn't given it: another unit's
+// definition may take its place when the program is linked, so its body
+// says nothing of what a call does.
 //
 //////////////////////////////////////////////////////////////////////////
 void CIRInterprocedural::MarkOptimistically(uint8 uiAttribute, bool bKeepMarked, FIRSummaryTest pfLoses)
@@ -342,7 +344,7 @@ void CIRInterprocedural::MarkOptimistically(uint8 uiAttribute, bool bKeepMarked,
 		pcFunction = mpcUnit->GetUnitFunction(ui);
 		bMarked = bKeepMarked && pcFunction && ((mpcModule->GetSymbolAttributes(pcFunction->muiSymbol) & uiAttribute) != 0);
 		abMarked.Add(&bMarked);
-		if (pcFunction)
+		if (pcFunction && !(pcFunction->muiAttributes & IRA_Weak))
 		{
 			mpcModule->SetSymbolAttributes(pcFunction->muiSymbol, uiAttribute, true);
 		}

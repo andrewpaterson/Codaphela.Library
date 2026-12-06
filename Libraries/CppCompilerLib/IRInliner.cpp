@@ -186,10 +186,12 @@ size CIRInliner::SlotBytes(CIRFunction* pcFunction)
 // True if calls of pcCallee (from mpcCaller) may be replaced by its body:
 // a call in a loop by a larger one, and a call (the one at uiCall in
 // pcBlock, if given) passing constants the callee compares by a larger one
-// again, as those comparisons fold.  A callee with a big frame (a buffer
-// on the stack: more than IR_INLINE_RECURSIVE_SLOTS bytes of slots) stays a
-// call in a caller that may call itself: copied, every level of the
-// recursion would carry the buffer, used or not, and the stack runs out
+// again, as those comparisons fold.  A weak callee is never inlined: another
+// unit's definition may take its place when the program is linked (as
+// g++).  A callee with a big frame (a buffer on the stack: more than
+// IR_INLINE_RECURSIVE_SLOTS bytes of slots) stays a call in a caller that
+// may call itself: copied, every level of the recursion would carry the
+// buffer, used or not, and the stack runs out
 // (CIndexTreeFile::RecurseKill with DiagnosticEvictCallback's 2KB went from
 // 36 bytes a level to 2,140).
 //
@@ -202,7 +204,7 @@ bool CIRInliner::CanInline(CIRFunction* pcCallee, bool bInLoop, CIRBlock* pcCall
 	CIRBlock*		pcBlock;
 	bool			bReturns;
 
-	if ((pcCallee == NULL) || (pcCallee == mpcCaller) || (pcCallee->muiAttributes & (IRA_Variadic | IRA_NoInline)) || (pcCallee->NumBlocks() == 0))
+	if ((pcCallee == NULL) || (pcCallee == mpcCaller) || (pcCallee->muiAttributes & (IRA_Variadic | IRA_NoInline | IRA_Weak)) || (pcCallee->NumBlocks() == 0))
 	{
 		return false;
 	}

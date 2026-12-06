@@ -839,6 +839,8 @@ in passing; each says what was done with it, if anything.
     Libc65's sized operator delete (new.cpp:130) becomes jml _free.ax, so with <new> included a program replacing only
     the unsized operator delete never sees it called (delete p and ::operator delete(p, sizeof(int)) both 0 calls on
     both); [new.delete.single] p16, [replacement.functions] p3. casts-and-memory.md said the opposite; corrected.
+    Fixed (questions 7 and 129): the inliner skips weak callees, and MarkOptimistically gives a weak function no
+    summary; TestCPPLibrarySizedDeleteReplaced, TestCPPExtensionsAttributes.
 220. library.md, Libc65 new.cpp: the array and nothrow forms call malloc and free directly instead of operator new and
     delete ([new.delete.single] p8, p24; [new.delete.array] p4, p8, p15, p21): replacing only operator new gave 1 call
     for new int; new int[3]; new(nothrow) int, where C++14 gives 3. <new> also lacks the two sized nothrow delete forms.
@@ -972,8 +974,8 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
   - Decided, kept: 33 ((void)gs; keeps nothing); 76 (__STDC_HOSTED__ stays 1).
   - Decided, to build:
     - 5: only the property traits need a complete class; is_class and the other category traits answer for one only
-      declared.
-    - 7 and 129: a weak function is never inlined (as g++).
+      declared.  Built 2026-12-06 (Clause20w.txt; is_base_of needs only its derived class).
+    - 7 and 129: a weak function is never inlined (as g++).  Built 2026-12-06, nor is anything assumed from its body.
     - 16: a WarnNarrowing project setting, off, read by hcp65build and the IDE's configurations dialog.
     - 36: the five labels that clash are fixed, the naming scheme changed (planned first).
     - 60: the IDE records a profile as a program runs in the emulator, and the build uses it (HCP65-IDE's work list).

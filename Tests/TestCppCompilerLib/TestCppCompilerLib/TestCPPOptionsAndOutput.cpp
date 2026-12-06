@@ -727,7 +727,9 @@ void TestCPPExtensionsCSources(void)
 // The attributes that change what the compiler makes, and the rest that
 // don't.  used, in each spelling, links a global nothing names, so its
 // constructor runs; without it the global goes.  weak makes a function's
-// label .weak, and a definition in another unit takes its place.  packed,
+// label .weak, and a definition in another unit takes its place, whether
+// the function is called through a pointer or directly: a weak function
+// is never inlined, nor its body taken to say what a call does.  packed,
 // aligned, align, section, always_inline, nodiscard and an unknown one
 // change nothing.
 //
@@ -742,7 +744,14 @@ void TestCPPExtensionsAttributes(void)
 		"__attribute__((weak)) int Pick(void) { return 1; }\n"
 		"int (* volatile gpfPick)(void) = Pick;\n"
 		"int main(void) { return gpfPick(); }\n";
+	static const char*	szWeakCalled =
+		"__attribute__((weak)) int Pick(void) { return 1; }\n"
+		"__attribute__((weak)) int Count(int* p) { return *p; }\n"
+		"int main(void) { int i = 2; int r = Pick() + Count(&i) * 10; return r + i * 100; }\n";
 	static const char*	szStrong = "int Pick(void) { return 4; }\n";
+	static const char*	szStrongBoth =
+		"int Pick(void) { return 4; }\n"
+		"int Count(int* p) { *p = 5; return 3; }\n";
 	static const char*	szIgnored =
 		"struct Plain { char c; long l; };\n"
 		"struct __attribute__((packed)) P { char c; long l; };\n"
@@ -791,6 +800,8 @@ void TestCPPExtensionsAttributes(void)
 		szAssembly.Kill();
 		AssertInt(1, TestCPPOutputMain(aeTargets[j], &cOptions, szWeak));
 		AssertInt(4, TestCPPOutputMain(aeTargets[j], &cOptions, szWeak, szStrong));
+		AssertInt(221, TestCPPOutputMain(aeTargets[j], &cOptions, szWeakCalled));
+		AssertInt(534, TestCPPOutputMain(aeTargets[j], &cOptions, szWeakCalled, szStrongBoth));
 
 		AssertInt(31, TestCPPOutputMain(aeTargets[j], &cOptions, szIgnored));
 	}
