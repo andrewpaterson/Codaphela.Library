@@ -139,7 +139,7 @@ IDE checks the same passes and failures) as a run in one process.
    CWorkerThreadJobs (CCPP65Builder::SetJobs), as TestProject65's compile has: they are 54 s and 35 s now, the file
    125 s, and RunParallel 156 s -> 124 s (its longest process is no longer TestCPP816TestBaseLibBugs).  Nothing tested
    less, no lockstep run touched: 268694 passed as before.  The object cache across those eight builds would save
-   ~40 s of CPU but not of wall time (other files are the longest processes now): not done.
+   ~40 s of CPU but not of wall time (other files are the longest processes now): won't do (the user, 2026-12-06).
 
 5. The sweep: build while the last suite runs                                        ~3.5 h -> ~1.5 h with 1 and 6
    Planned in detail 2026-11-19 (the user: "Plan step 5 please").
