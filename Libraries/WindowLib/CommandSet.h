@@ -44,6 +44,8 @@ class CComponentInput;
 //
 //Commands whose keys aren't the user's (CCommand::SetKeptByKeymap(false), a project's) aren't written there, nor read.
 //
+//A held command (AddHeld) is told when its keys go down and come up (RunKeys, ReleaseKeys; see CCommand).
+//
 //A command that shows a dialog is added with AddPosted: its run is posted to the set's post window (SetPostWindow),
 //made at the window's next tick rather than from the key or click that ran it (see CCommand).  The set is told its
 //window in so many words, not by being given to it (CWindow::SetCommands): a dialog may be given its program's set.
@@ -68,6 +70,8 @@ public:
 	Ptr<CCommand>		Add(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, bool(M::*fRun)(void));
 	template<class M, class O>
 	Ptr<CCommand>		Add(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*));
+	template<class M, class O>
+	Ptr<CCommand>		AddHeld(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*, bool));
 	Ptr<CCommand>		Add(Ptr<CCommand> pCommand);
 	template<class M, class O>
 	Ptr<CCommand>		AddPosted(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(void));
@@ -85,6 +89,8 @@ public:
 	bool				BindKeys(CComponentInput* pcInput);
 	bool				Run(const char* szName);
 	bool				RunKeys(const char* szKeys, const char* szContext = NULL);
+	bool				ReleaseKeys(const char* szKeys, const char* szContext = NULL);
+	void				ReleaseHeld(void);
 
 	bool				ReadKeys(const char* szFile);
 	bool				WriteKeys(const char* szFile);
@@ -118,6 +124,22 @@ Ptr<CCommand> CCommandSet::Add(const char* szName, const char* szCaption, const 
 //////////////////////////////////////////////////////////////////////////
 template<class M, class O>
 Ptr<CCommand> CCommandSet::Add(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, bool(M::*fRun)(void))
+{
+	Ptr<CCommand>	pCommand;
+
+	pCommand = OMalloc<CCommand>(szName, szCaption, szKeys, pIcon, pcObject, fRun);
+	return Add(pCommand);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new held command (see CCommand): fRun is given the command and true
+// when its keys go down, false when they come up.  Several can share it.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class O>
+Ptr<CCommand> CCommandSet::AddHeld(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*, bool))
 {
 	Ptr<CCommand>	pCommand;
 

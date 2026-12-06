@@ -166,10 +166,11 @@ char* CCommandKeyList::GetContext(size uiIndex) { return maszContexts.GetText(ui
 //////////////////////////////////////////////////////////////////////////
 //
 // szKeys (Global keys unless the command is told otherwise, see
-// SetContext) are its defaults.
+// SetContext) are its defaults.  bHeld for a held command, whose psRun
+// takes the command and whether its keys are down.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCommand::Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, SMemberCall* psRun, bool bRunAsks)
+void CCommand::Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, SMemberCall* psRun, bool bRunAsks, bool bHeld)
 {
 	PreInit();
 	mszName.Init(szName);
@@ -190,6 +191,8 @@ void CCommand::Init(const char* szName, const char* szCaption, const char* szKey
 	msChecked.Clear();
 	meStandard = CIC_Ignored;
 	mbPosted = false;
+	mbHeld = bHeld;
+	mbDown = false;
 	mwPostWindow = (CEmbeddedObject*)NULL;
 	PostInit();
 }
@@ -217,6 +220,8 @@ void CCommand::Class(void)
 	U_Enum(meStandard);
 	U_Bool(mbRunAsks);
 	U_Bool(mbPosted);
+	U_Bool(mbHeld);
+	U_Bool(mbDown);
 	W_Pointer(mwPostWindow);
 }
 
@@ -274,11 +279,20 @@ bool CCommand::IsChecked(void) { return msChecked.IsSet() && msChecked.Ask(); }
 //
 // False, and nothing is run, if the command can't run now.  A posted
 // command posts its run, made at its window's next tick (see SetPosted);
-// if its window has gone it runs now.
+// if its window has gone it runs now.  A held command is pressed and let
+// go (a menu's or a script's run); one already down is left down.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCommand::Run(void)
 {
+	if (mbHeld)
+	{
+		if (mbDown)
+		{
+			return true;
+		}
+		return Press() && Release();
+	}
 	if (!IsEnabled())
 	{
 		return false;
@@ -291,6 +305,63 @@ bool CCommand::Run(void)
 	RunNow();
 	return true;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A held command's keys went down: it's told so.  False, and it isn't, if
+// it can't run now.  A command that isn't held runs (Run).  Pressed again
+// before it's let go, it's told nothing more.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCommand::Press(void)
+{
+	if (!mbHeld)
+	{
+		return Run();
+	}
+	if (mbDown)
+	{
+		return true;
+	}
+	if (!IsEnabled())
+	{
+		return false;
+	}
+	mbDown = true;
+	CallHeld(true);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A held command's keys came up: it's told so, enabled or not.  False if
+// it isn't held or wasn't down.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCommand::Release(void)
+{
+	if (!mbHeld || !mbDown)
+	{
+		return false;
+	}
+	mbDown = false;
+	CallHeld(false);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCommand::CallHeld(bool bDown)
+{
+	msRun.Call(this, &bDown);
+}
+bool CCommand::IsHeld(void) const { return mbHeld; }
+bool CCommand::IsDown(void) const { return mbDown; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -554,12 +625,15 @@ bool CCommand::Bind(CComponentInput* pcInput)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Takes back from pcInput the keys Bind gave it.
+// Takes back from pcInput the keys Bind gave it.  A held command that's
+// down is let go, as its keys may not be the ones it's bound to next.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCommand::Unbind(CComponentInput* pcInput)
 {
 	size	i;
+
+	Release();
 
 	for (i = 0; i < mcBoundKeys.NumKeys(); i++)
 	{

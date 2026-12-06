@@ -83,6 +83,12 @@ public:
 //to be made at the window's next tick, outside the input that ran it, as a command that shows a dialog must be (see
 //CWindow::ShowModal).  Whether it is enabled is asked when it is run, not again at the tick, and run twice before the
 //tick it runs once.  It holds its window weakly, and a posted command freed before its run is made takes it back.
+//
+//A held command (CCommandSet::AddHeld: walking forward while W is held) is told when its keys go down and when they come
+//up: its function is given the command and true, then false (Press, Release).  Whether it's enabled is asked as they go
+//down only, so a key let go always ends it, and its keys don't repeat.  It ends too if its keys are bound again while
+//down (Unbind) or the window loses the keys (CWindow::ReleaseHeldCommands).  Run from a menu or a script it is pressed
+//and let go at once.  It isn't posted.
 //Design page: Docs/libraries/windowlib/input.md
 class CCommand : public CObject
 {
@@ -105,6 +111,8 @@ protected:
 	EComponentInputCommand	meStandard;  //The component command it stands for (an Edit menu's copy), whose keys it shows; CIC_Ignored if none.
 	bool					mbRunAsks;  //msRun returns whether it did anything, which isn't needed.
 	bool					mbPosted;  //Run posts its run to mwPostWindow rather than making it (SetPosted).
+	bool					mbHeld;  //Told when its keys go down and up: msRun takes the command and whether they're down.
+	bool					mbDown;  //A held command's keys are down: it was pressed and hasn't been let go.
 	Weak<CWindow>			mwPostWindow;  //Where a posted command's run is posted; NULL once the window is freed.
 
 public:
@@ -114,6 +122,8 @@ public:
 	void				Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, bool(M::*fRun)(void));
 	template<class M, class O>
 	void				Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*));
+	template<class M, class O>
+	void				Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*, bool));
 	void				Class(void) override;
 	void				Free(void) override;
 	bool				Save(CObjectWriter* pcFile) override;
@@ -127,6 +137,10 @@ public:
 	bool					IsCheckable(void) const;
 	bool					IsChecked(void);
 	bool					Run(void);
+	bool					Press(void);
+	bool					Release(void);
+	bool					IsHeld(void) const;
+	bool					IsDown(void) const;
 	void					SetPosted(Ptr<CWindow> pWindow);
 	bool					IsPosted(void) const;
 	void					SetStandardCommand(EComponentInputCommand eStandard);
@@ -170,7 +184,8 @@ public:
 	bool				AppendKeysText(CChars* pszDest, CComponentInput* pcInput);
 
 protected:
-	void				Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, SMemberCall* psRun, bool bRunAsks);
+	void				Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, SMemberCall* psRun, bool bRunAsks, bool bHeld);
+	void				CallHeld(bool bDown);
 	const char*			ToContext(const char* szContext);
 	void				RunNow(void);
 	bool				NameKeys(const char* szKeys, CChars* pszDest);
@@ -188,7 +203,7 @@ void CCommand::Init(const char* szName, const char* szCaption, const char* szKey
 	SMemberCall	sRun;
 
 	sRun.Init(pcObject, fRun);
-	Init(szName, szCaption, szKeys, pIcon, &sRun, false);
+	Init(szName, szCaption, szKeys, pIcon, &sRun, false, false);
 }
 
 
@@ -204,7 +219,7 @@ void CCommand::Init(const char* szName, const char* szCaption, const char* szKey
 	SMemberCall	sRun;
 
 	sRun.Init(pcObject, fRun);
-	Init(szName, szCaption, szKeys, pIcon, &sRun, true);
+	Init(szName, szCaption, szKeys, pIcon, &sRun, true, false);
 }
 
 
@@ -220,7 +235,23 @@ void CCommand::Init(const char* szName, const char* szCaption, const char* szKey
 	SMemberCall	sRun;
 
 	sRun.Init(pcObject, fRun);
-	Init(szName, szCaption, szKeys, pIcon, &sRun, false);
+	Init(szName, szCaption, szKeys, pIcon, &sRun, false, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A held command: fRun is given the command and true when its keys go
+// down, and false when they come up.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class M, class O>
+void CCommand::Init(const char* szName, const char* szCaption, const char* szKeys, Ptr<CImageCel> pIcon, O* pcObject, void(M::*fRun)(CCommand*, bool))
+{
+	SMemberCall	sRun;
+
+	sRun.Init(pcObject, fRun);
+	Init(szName, szCaption, szKeys, pIcon, &sRun, false, true);
 }
 
 

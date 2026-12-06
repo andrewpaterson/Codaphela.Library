@@ -146,6 +146,8 @@ void CComponentInput::Init(CWindowInputSource* pcSource, CWindow* pcWindow)
 	mpcRepeatComponent = NULL;
 	miRepeatDue = 0;
 	miClock = -1;
+	mszReleasedKeys[0] = '\0';
+	mszReleasedContext[0] = '\0';
 }
 
 
@@ -1769,6 +1771,14 @@ size CComponentInput::Translate(SWindowInputEvent* psWindowEvent, SComponentInpu
 		}
 		asDest[1].szName = psWindowEvent->szChord;
 		asDest[1].eCommand = eCommand;
+		if (eCommand == CIC_Command)
+		{
+			if (psChordCommand->eReleased == CIC_Ignored)
+			{
+				AddPressed(psWindowEvent->pcSource, CIC_Ignored);
+			}
+			SetPressedCommand(psWindowEvent->pcSource, &asDest[1]);
+		}
 		return 2;
 	}
 	else if (psWindowEvent->eType == WIET_Delta)
@@ -1944,6 +1954,7 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 				return false;
 			}
 			psDest->eCommand = eCommand;
+			SetPressedCommand(pcSource, psDest);
 			return true;
 		}
 		if (bEditorKeys && GetKey(pcRemapped))
@@ -1960,6 +1971,7 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 		InitEvent(psDest, CIET_Command, psWindowEvent);
 		psDest->szName = pcRemapped->GetFriendlyName();
 		psDest->eCommand = psCommand->meCommand;
+		SetPressedCommand(pcSource, psDest);
 		return true;
 	}
 
@@ -1976,7 +1988,11 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Returns true if psDest is set to the command letting go gives.
+// Returns true if psDest is set to the command letting go gives: for a
+// key whose press ran an application's command, CIC_CommandReleased with
+// the keys and context it ran (a held command ends however the keys are
+// let go: Shift+Cursor Up's when Cursor Up is, Shift let go first or
+// not).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CComponentInput::Released(SWindowInputEvent* psWindowEvent, SComponentInputEvent* psDest)
@@ -1987,6 +2003,16 @@ bool CComponentInput::Released(SWindowInputEvent* psWindowEvent, SComponentInput
 	{
 		//Pressed before this was listening, used up by a chord, or a lock.
 		return false;
+	}
+	if (sPressed.szCommandKeys[0] != '\0')
+	{
+		StrCpySafe(mszReleasedKeys, sPressed.szCommandKeys, COMPONENT_INPUT_PRESSED_KEYS);
+		StrCpySafe(mszReleasedContext, sPressed.szCommandContext, COMPONENT_INPUT_PRESSED_KEYS);
+		InitEvent(psDest, CIET_Command, psWindowEvent);
+		psDest->eCommand = CIC_CommandReleased;
+		psDest->szName = mszReleasedKeys;
+		psDest->szContext = (mszReleasedContext[0] != '\0') ? mszReleasedContext : NULL;
+		return true;
 	}
 	if (sPressed.eReleased == CIC_Ignored)
 	{
@@ -2031,12 +2057,17 @@ bool CComponentInput::PressedKey(CComponentInputKey* psKey)
 //////////////////////////////////////////////////////////////////////////
 //
 // For when the window loses focus.  Keys released while another window
-// had focus are never seen so they are all treated as released now.  The
-// locks are left as they are.
+// had focus are never seen so they are all treated as released now, and
+// held commands end (CWindow::ReleaseHeldCommands).  The locks are left
+// as they are.
 //
 //////////////////////////////////////////////////////////////////////////
 void CComponentInput::ReleaseAll(void)
 {
+	if (mpcWindow)
+	{
+		mpcWindow->ReleaseHeldCommands();
+	}
 	StopRepeat();
 	masPressed.ReInit();
 	mpcSource->ForgetDown();
@@ -2072,6 +2103,45 @@ void CComponentInput::AddPressed(CInputSourceDesc* pcSource, EComponentInputComm
 	psPressed = masPressed.Add();
 	psPressed->pcSource = pcSource;
 	psPressed->eReleased = eReleased;
+	psPressed->szCommandKeys[0] = '\0';
+	psPressed->szCommandContext[0] = '\0';
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcSource, just pressed (AddPressed), ran psCommand: if it's an
+// application's command (CIC_Command) its release is to say so.  Keys or
+// a context too long to keep (COMPONENT_INPUT_PRESSED_KEYS) aren't kept,
+// logged.
+//
+//////////////////////////////////////////////////////////////////////////
+void CComponentInput::SetPressedCommand(CInputSourceDesc* pcSource, SComponentInputEvent* psCommand)
+{
+	SComponentInputPressed*	psPressed;
+	size					i;
+	const char*				szContext;
+
+	if ((psCommand->eCommand != CIC_Command) || StrEmpty(psCommand->szName))
+	{
+		return;
+	}
+	szContext = (psCommand->szContext != NULL) ? psCommand->szContext : "";
+	if ((strlen(psCommand->szName) >= COMPONENT_INPUT_PRESSED_KEYS) || (strlen(szContext) >= COMPONENT_INPUT_PRESSED_KEYS))
+	{
+		gcLogger.Error2(__METHOD__, " Keys [", psCommand->szName, "] are too long for their release to be given.", NULL);
+		return;
+	}
+	for (i = 0; i < masPressed.NumElements(); i++)
+	{
+		psPressed = masPressed.Get(i);
+		if (psPressed->pcSource == pcSource)
+		{
+			strcpy(psPressed->szCommandKeys, psCommand->szName);
+			strcpy(psPressed->szCommandContext, szContext);
+			return;
+		}
+	}
 }
 
 

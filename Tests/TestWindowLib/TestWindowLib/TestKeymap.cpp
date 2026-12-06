@@ -249,17 +249,26 @@ public:
 };
 
 
-//Counts the commands run, by the command's name.
+//Counts the commands run, by the command's name, and held commands' keys going down and up.
 class CKeymapTestCommands
 {
 public:
 	CChars*		mpszLog;
+	bool		mbEnabled;
 
 	void Run(CCommand* pcCommand)
 	{
 		mpszLog->Append(pcCommand->GetName());
 		mpszLog->Append(';');
 	}
+
+	void Held(CCommand* pcCommand, bool bDown)
+	{
+		mpszLog->Append(pcCommand->GetName());
+		mpszLog->Append(bDown ? "(down);" : "(up);");
+	}
+
+	bool IsEnabled(void) { return mbEnabled; }
 };
 
 
@@ -1037,6 +1046,135 @@ void TestKeymapCommands(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A held command is told when its keys go down and when they come up: a
+// key, a chord let go in either order, a key in a context.  Other keys
+// meanwhile don't end it.  Not enabled, its press is refused and its
+// release isn't told.  Let go when the window loses the keys, when its
+// keys are bound again, and when the window's commands change.  Run by
+// name it's pressed and let go.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKeymapHeldCommands(void)
+{
+	CChars				szLog;
+	CKeymapTestWindow	cTest;
+	CKeymapTestCommands	cRun;
+	Ptr<CCommandSet>	pCommands;
+	Ptr<CCommand>		pWalk;
+	Ptr<CCommand>		pRise;
+	Ptr<CCommand>		pForward;
+	Ptr<CCommand>		pOther;
+
+	szLog.Init();
+	cTest.Init(&szLog);
+	cRun.mpszLog = &szLog;
+	cRun.mbEnabled = true;
+	AssertTrue(cTest.cInput.AddContext("Walking", NULL, true));
+
+	pCommands = OMalloc<CCommandSet>();
+	cTest.pWindow->SetCommands(pCommands);
+	pWalk = pCommands->AddHeld("Walk", "Walk", "F5", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Held);
+	pRise = pCommands->AddHeld("Rise", "Rise", "Shift+Cursor Up", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Held);
+	pForward = pCommands->AddHeld("Forward", "Forward", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Held);
+	pForward->SetContext("Walking");
+	pForward->AddDefaultKeys("W");
+	pOther = pCommands->Add("Other", "Other", "F6", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
+	AssertTrue(pCommands->BindKeys(&cTest.cInput));
+	AssertTrue(pWalk->IsHeld());
+	AssertFalse(pOther->IsHeld());
+	cTest.FocusField();
+
+	//A key: down, then up.  A command that isn't held runs once, and nothing more as it's let go.
+	cTest.cDevices.Tap("F5");
+	AssertLog("Walk(down);Walk(up);");
+	cTest.cDevices.Tap("F6");
+	AssertLog("Other;");
+
+	//Held while other keys go down and up.
+	cTest.cDevices.Press("F5");
+	AssertTrue(pWalk->IsDown());
+	cTest.cDevices.Tap("F6");
+	cTest.cDevices.Tap("A");
+	AssertLog("Walk(down);Other;a;");
+	cTest.cDevices.Release("F5");
+	AssertFalse(pWalk->IsDown());
+	AssertLog("Walk(up);");
+
+	//A chord ends when its key is let go, shift let go first or after.
+	cTest.cDevices.Press("Left Shift");
+	cTest.cDevices.Press("Cursor Up");
+	AssertLog("Rise(down);");
+	cTest.cDevices.Release("Left Shift");
+	AssertLog("");
+	cTest.cDevices.Release("Cursor Up");
+	AssertLog("Rise(up);");
+	cTest.cDevices.Press("Left Shift");
+	cTest.cDevices.Press("Cursor Up");
+	cTest.cDevices.Release("Cursor Up");
+	cTest.cDevices.Release("Left Shift");
+	AssertLog("Rise(down);Rise(up);");
+
+	//A key in a context, only there: elsewhere it types.
+	cTest.pField->mszContext = "Walking";
+	cTest.cDevices.Press("W");
+	AssertLog("Forward(down);");
+	cTest.cDevices.Release("W");
+	AssertLog("Forward(up);");
+	cTest.pField->mszContext = NULL;
+	cTest.cDevices.Tap("W");
+	AssertLog("w;");
+
+	//Not enabled: nothing, down or up.
+	cRun.mbEnabled = false;
+	pWalk->SetEnabledCheck(&cRun, &CKeymapTestCommands::IsEnabled);
+	cTest.cDevices.Tap("F5");
+	AssertLog("");
+
+	//Enabled as it goes down, not as it comes up: it's always told it's let go.
+	cRun.mbEnabled = true;
+	cTest.cDevices.Press("F5");
+	cRun.mbEnabled = false;
+	cTest.cDevices.Release("F5");
+	AssertLog("Walk(down);Walk(up);");
+	cRun.mbEnabled = true;
+
+	//The window lost the keys: let go now, and not again when the key comes up.
+	cTest.cDevices.Press("F5");
+	cTest.cInput.ReleaseAll();
+	AssertLog("Walk(down);Walk(up);");
+	cTest.cDevices.Release("F5");
+	AssertLog("");
+
+	//Bound again while down.
+	cTest.cDevices.Press("F5");
+	AssertTrue(pCommands->BindKeys(&cTest.cInput));
+	AssertLog("Walk(down);Walk(up);");
+	cTest.cDevices.Release("F5");
+	AssertLog("");
+
+	//Run by name, as a menu or script runs it.
+	AssertTrue(pCommands->Run("Walk"));
+	AssertLog("Walk(down);Walk(up);");
+
+	//The window's commands changed while down.
+	cTest.cDevices.Press("F5");
+	cTest.pWindow->SetCommands(NULL);
+	AssertLog("Walk(down);Walk(up);");
+	cTest.cDevices.Release("F5");
+	AssertLog("");
+
+	pCommands = NULL;
+	pWalk = NULL;
+	pRise = NULL;
+	pForward = NULL;
+	pOther = NULL;
+	cTest.Kill();
+	szLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The keys of a window's standard action can be changed for good: the
 // keys it had stop giving it, a default put back gives it again.
 //
@@ -1541,6 +1679,7 @@ void TestKeymap(void)
 	TestKeymapInsert();
 	TestKeymapDialog();
 	TestKeymapCommands();
+	TestKeymapHeldCommands();
 	TestKeymapWindowCommands();
 	TestKeymapEditCommands();
 	TestKeymapEditCommandsStandard();

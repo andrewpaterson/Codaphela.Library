@@ -147,7 +147,8 @@ dragging, and while a key is dispatched, the component under the pointer it is f
 4. Everything else goes to the focussed component, or the component under the pointer if the key was read in its
    context (see [Contexts](#contexts)), then up its parents to the first with an action that takes it.
 5. A command nothing took ([`CFocus::DispatchUnhandledCommand`]): keys bound to an application's command
-   ([`CIC_Command`]) run it from the window's command set, or its owner's; Tab and Shift+Tab in a dialog move the
+   ([`CIC_Command`]) run it from the window's command set, or its owner's, and their release
+   ([`CIC_CommandReleased`]) ends it if it's held (see [Commands](#commands)); Tab and Shift+Tab in a dialog move the
    focus to the next or previous tab stop ([`CComponent::IsTabStop`]) in the window's tree, round from the last to the
    first; otherwise the window's content is offered it, then the content of the window a tool window floats over, so
    an application's keys work wherever the keys are.
@@ -192,6 +193,18 @@ twice before the tick it runs once.  The command and the set hold the window by 
 freed before its run is made takes it back ([`CWindow::CancelPosted`]) if its window is still there, and one whose
 window has gone runs at once.  Added posted before the set has a window, it says so in the log and runs as an
 [`CCommandSet::Add`]'s.
+
+A held command ([`CCommandSet::AddHeld`]) is told when its keys go down and when they come up, for what goes on while a
+key is held: walking forward while W is held, in SceneViewLib's view.  Its function is given the command and true, then
+false ([`CCommand::Press`], [`CCommand::Release`]).  Letting go of keys whose press ran an application's command gives
+[`CIC_CommandReleased`] with the same keys and context ([`CComponentInput`] keeps them with the pressed key), which the
+focus gives the command set as it gave the press ([`CCommandSet::ReleaseKeys`]); a command that isn't held ignores it.
+A chord ends when its key is let go, whether Shift went first or not.  Whether it can run is asked as its keys go down,
+not as they come up, so it's always told it was let go.  It is let go too when the window loses the keys
+([`CComponentInput::ReleaseAll`] calls [`CWindow::ReleaseHeldCommands`], for the window's set and its owners'), when its
+keys are bound again ([`CCommand::Unbind`]) and when the window is given another set; the key's release after that
+does nothing.  Its keys don't repeat ([`CIC_Command`] isn't a repeat command).  Run by name, from a menu or a script, it
+is pressed and let go at once.  It isn't posted.
 
 A command can stand for a component's standard command ([`CCommand::SetStandardCommand`]), as the Edit menu's Copy
 stands for [`CIC_Copy`]: it shows that command's keys, and with [`CCommand::SetGivesStandard`] its keys give the

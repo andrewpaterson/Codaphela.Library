@@ -26,11 +26,17 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ComponentInputEvent.h"
 
 
-//A key or button that went down with the command its release gives, if any.
+#define COMPONENT_INPUT_PRESSED_KEYS	64	//The longest keys and context a pressed source keeps for its release, with the 0.
+
+
+//A key or button that went down with the command its release gives, if any.  If its press ran an application's command
+//(CIC_Command), the keys and context it was bound in, so letting go gives CIC_CommandReleased for them; "" if not.
 struct SComponentInputPressed
 {
 	CInputSourceDesc*		pcSource;
 	EComponentInputCommand	eReleased;
+	char					szCommandKeys[COMPONENT_INPUT_PRESSED_KEYS];
+	char					szCommandContext[COMPONENT_INPUT_PRESSED_KEYS];
 };
 
 
@@ -146,6 +152,8 @@ protected:
 	CComponent*							mpcRepeatComponent;  //Not held, only compared: what took it.
 	int64								miRepeatDue;  //When it is next given (GetDebugTickCount).
 	int64								miClock;  //What Now gives, -1 for the clock (SetClock).
+	char								mszReleasedKeys[COMPONENT_INPUT_PRESSED_KEYS];  //The last CIC_CommandReleased's keys, which its event points to.
+	char								mszReleasedContext[COMPONENT_INPUT_PRESSED_KEYS];
 
 public:
 	void		Init(CWindowInputSource* pcSource, CWindow* pcWindow);
@@ -240,6 +248,7 @@ protected:
 	template<class M>
 	M*							FindInDevices(M* (CComponentInputDevice::*fFind)(CInputSourceDesc*), CInputSourceDesc* pcSource);
 	void						AddPressed(CInputSourceDesc* pcSource, EComponentInputCommand eReleased);
+	void						SetPressedCommand(CInputSourceDesc* pcSource, SComponentInputEvent* psCommand);
 	bool						RemovePressed(CInputSourceDesc* pcSource, SComponentInputPressed* psDest);
 };
 

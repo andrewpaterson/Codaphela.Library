@@ -337,8 +337,8 @@ void CFocus::SetFocus(Ptr<CComponent> pComponent)
 // dispatches the events it means.  Returns true if the window needn't be
 // laid out again after it: a key typing a character
 // (CComponentInput::IsTyping), an event taken by actions that keep the
-// layout, or a key's release nothing took.  A click that moved the focus
-// lays it out.
+// layout, or a key's release nothing took (an application's command's
+// release too).  A click that moved the focus lays it out.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponentInput)
@@ -377,6 +377,10 @@ bool CFocus::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcComponen
 	if (psTaken)
 	{
 		return psTaken->bLayoutKept;
+	}
+	if ((uiNumEvents == 2) && (asEvents[1].eCommand == CIC_CommandReleased))
+	{
+		return true;
 	}
 	return (uiNumEvents == 1) && (asEvents[0].eType == CIET_KeyUp);
 }
@@ -564,7 +568,8 @@ bool CFocus::DispatchEvent(SComponentInputEvent* psEvent)
 // content (with nothing focussed, or from a popup, it wasn't asked), then
 // to the window a tool window floats over, so the application's commands
 // work wherever the keys are.  Keys bound to an application's command
-// (CIC_Command) run it, from the window's commands or its owner's.
+// (CIC_Command) run it, from the window's commands or its owner's, and
+// let go (CIC_CommandReleased) end it if it's held.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFocus::DispatchUnhandledCommand(SComponentInputEvent* psEvent)
@@ -575,6 +580,10 @@ bool CFocus::DispatchUnhandledCommand(SComponentInputEvent* psEvent)
 	if (psEvent->eCommand == CIC_Command)
 	{
 		return RunCommand(mpWindow, psEvent->szName, psEvent->szContext);
+	}
+	if (psEvent->eCommand == CIC_CommandReleased)
+	{
+		return ReleaseCommand(mpWindow, psEvent->szName, psEvent->szContext);
 	}
 	if (((psEvent->eCommand == CIC_Tab) || (psEvent->eCommand == CIC_BackTab)) && mpWindow->IsModal())
 	{
@@ -693,6 +702,29 @@ bool CFocus::RunCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* sz
 		if (pCommands.IsNotNull() && pCommands->FindKeys(szKeys, szContext).IsNotNull())
 		{
 			return pCommands->RunKeys(szKeys, szContext);
+		}
+		pWindow = pWindow->GetOwner();
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The held command bound to szKeys in szContext, found as RunCommand
+// finds it, is let go.  False if there is none that was down.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFocus::ReleaseCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* szContext)
+{
+	Ptr<CCommandSet>	pCommands;
+
+	while (pWindow.IsNotNull())
+	{
+		pCommands = pWindow->GetCommands();
+		if (pCommands.IsNotNull() && pCommands->FindKeys(szKeys, szContext).IsNotNull())
+		{
+			return pCommands->ReleaseKeys(szKeys, szContext);
 		}
 		pWindow = pWindow->GetOwner();
 	}

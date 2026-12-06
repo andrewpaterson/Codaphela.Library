@@ -108,6 +108,7 @@ enum EComponentInputCommand
 
 	//Components
 	CIC_Command,  //Keys bound to an application's command (CCommand); the event's szName is the keys.
+	CIC_CommandReleased,  //Those keys let go, with the same szName and szContext: a held command's (CCommand::IsHeld) ends.
 	CIC_ActivateComponent,
 	CIC_ExecuteComponent,
 	CIC_ContextMenu,  //The right button: a click, so the component under the pointer is focussed first.

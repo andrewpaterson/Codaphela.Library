@@ -215,6 +215,7 @@ public:
 	CComponentInput*		GetComponentInput(void) const;
 	void					SetCommands(Ptr<CCommandSet> pCommands);
 	Ptr<CCommandSet>		GetCommands(void) const;
+	void					ReleaseHeldCommands(void);
 	void					SetToolTips(Ptr<CToolTips> pToolTips);
 	Ptr<CToolTips>			GetToolTips(void) const;
 	bool					ShowToolTip(int64 iNow);

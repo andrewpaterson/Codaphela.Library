@@ -435,8 +435,9 @@ bool CCommandSet::Run(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Runs the command bound to szKeys.  False if there is none or it can't
-// run now, so the keys go on.
+// Runs the command bound to szKeys, as they go down: a held command is
+// pressed (CCommand::Press).  False if there is none or it can't run now,
+// so the keys go on.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCommandSet::RunKeys(const char* szKeys, const char* szContext)
@@ -444,7 +445,40 @@ bool CCommandSet::RunKeys(const char* szKeys, const char* szContext)
 	Ptr<CCommand>	pCommand;
 
 	pCommand = FindKeys(szKeys, szContext);
-	return pCommand.IsNotNull() && pCommand->Run();
+	return pCommand.IsNotNull() && pCommand->Press();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// szKeys, which ran a command as they went down, came up: a held command
+// bound to them is let go (CCommand::Release).  False if there is none
+// that was down.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCommandSet::ReleaseKeys(const char* szKeys, const char* szContext)
+{
+	Ptr<CCommand>	pCommand;
+
+	pCommand = FindKeys(szKeys, szContext);
+	return pCommand.IsNotNull() && pCommand->Release();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every held command that's down is let go: the window lost the keys, so
+// their release won't be seen.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCommandSet::ReleaseHeld(void)
+{
+	size	i;
+
+	for (i = 0; i < maCommands.NumElements(); i++)
+	{
+		maCommands.Get(i)->Release();
+	}
 }
 
 

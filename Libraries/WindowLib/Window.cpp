@@ -1774,8 +1774,44 @@ Ptr<CClipboard>			CWindow::GetClipboard(void) const { return mpClipboard; }
 Ptr<CButton>			CWindow::GetDefaultButton(void) const { return mpDefaultButton; }
 Ptr<CButton>			CWindow::GetCancelButton(void) const { return mpCancelButton; }
 CComponentInput*		CWindow::GetComponentInput(void) const { return mpcComponentInput; }
-void					CWindow::SetCommands(Ptr<CCommandSet> pCommands) { mpCommands = pCommands; }  //Keys nothing focused takes run these; see CFocus::DispatchUnhandledCommand.
 Ptr<CCommandSet>		CWindow::GetCommands(void) const { return mpCommands; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keys nothing focused takes run these; see CFocus::DispatchUnhandledCommand.
+// The held commands of a set given before are let go.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::SetCommands(Ptr<CCommandSet> pCommands)
+{
+	if (mpCommands.IsNotNull() && (mpCommands != pCommands))
+	{
+		mpCommands->ReleaseHeld();
+	}
+	mpCommands = pCommands;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The held commands that are down, of the window's commands and its
+// owners' (whose keys reach them, see CFocus::RunCommand), are let go: the
+// keys went elsewhere (CComponentInput::ReleaseAll).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::ReleaseHeldCommands(void)
+{
+	CWindow*	pcWindow;
+
+	for (pcWindow = this; pcWindow != NULL; pcWindow = &pcWindow->mpOwner)
+	{
+		if (pcWindow->mpCommands.IsNotNull())
+		{
+			pcWindow->mpCommands->ReleaseHeld();
+		}
+	}
+}
 void					CWindow::SetToolTips(Ptr<CToolTips> pToolTips) { mpToolTips = pToolTips; }  //Made for this window; NULL shows none.
 Ptr<CToolTips>			CWindow::GetToolTips(void) const { return mpToolTips; }
 Ptr<CContainer>			CWindow::GetContainer(void) { return mpCanvas->GetContainer(); }
