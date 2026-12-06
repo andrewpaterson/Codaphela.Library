@@ -722,7 +722,7 @@ bool CCPPConstantFolder::ConstantError(CCPPSyntax* pcNode, const char* szMessage
 //
 // An expression that must be a constant, where errors may be dropped (a
 // class laid out, a function declared): its value if it has one
-// (*pbConstant).  If it is ill formed, or can never be a constant, why is
+// (*pbConstant; a floating point one's truncated).  If it is ill formed, or can never be a constant, why is
 // deferred (CCPPDiagnostics::Defer), the type checker's errors or
 // szMessage with the reason, and false is returned.  What the compiler
 // can't work out yet is no error.
@@ -754,6 +754,7 @@ bool CCPPConstantFolder::ReportedConstant(CCPPSyntax* pcExpression, const char* 
 bool CCPPConstantFolder::CheckedConstant(CCPPSyntax* pcExpression, const char* szMessage, int64* plliValue, bool* pbConstant, bool bDefer)
 {
 	CCPP65TypeChecker*	pcTypeChecker;
+	SCPPConstant		sValue;
 	const char*			szReason;
 	CChars				szError;
 	bool				bKept;
@@ -772,13 +773,18 @@ bool CCPPConstantFolder::CheckedConstant(CCPPSyntax* pcExpression, const char* s
 
 	mpcConstants->ClearReason();
 	mpcDiagnostics->BeginQuiet();
-	*pbConstant = Constant(pcExpression, plliValue);
+	*pbConstant = Evaluate(pcExpression, &sValue);
 	if (!*pbConstant && (mpcConstants->GetReason()[0] == '\0'))
 	{
 		//What the tree can't fold, run (as a static_assert's is), says why it is none: a call of what isn't constexpr.
-		*pbConstant = mpcConstants->Value(pcExpression, pcTypeChecker->ValueTypeOf(pcExpression), plliValue);
+		*pbConstant = mpcConstants->Value(pcExpression, pcTypeChecker->ValueTypeOf(pcExpression), &sValue);
 	}
 	mpcDiagnostics->EndQuiet();
+	if (*pbConstant)
+	{
+		//(A floating point constant's value as an integer, truncated.)
+		*plliValue = sValue.psFloat ? (int64)sValue.dValue : sValue.lliValue;
+	}
 	szReason = mpcConstants->GetReason();
 	if (!*pbConstant && (szReason[0] != '\0') && (strncmp(szReason, "It uses what", 12) != 0) && (strncmp(szReason, "Its initialiser uses what", 25) != 0))
 	{

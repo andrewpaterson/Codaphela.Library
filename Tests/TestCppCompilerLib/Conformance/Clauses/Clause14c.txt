@@ -699,3 +699,17 @@ int main() { int i = C<S>::v; return i; }
 struct S { static const int x = 2; };
 template<class T> struct C { static const int v = T::x + 3; };
 int main() { return C<S>::v; }
+### TempInstStaticConstexprFloatUsedValid | 7 | 14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's constexpr float static member whose in-class initialiser is valid is its value where it is used
+struct S { static constexpr float x = 4.0f; };
+template<class T> struct C { static constexpr float f = T::x * 0.5f + 1.5f; };
+int main() { return (int)(C<S>::f * 2.0f); }
+### TempInstStaticConstexprFloatUnusedValid | 3 | 14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's constexpr float static member's in-class initialiser is instantiated only where the member is used
+template<class T> struct C { static constexpr float f = T::x; int k; };
+int main() { C<int> c = { 3 }; return c.k; }
+### TempInstStaticConstexprFloatUsedRefused | REFUSED | 14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's constexpr float static member used for its value has its in-class initialiser instantiated, and its error is one
+template<class T> struct C { static constexpr float f = T::x; };
+int main() { return (int)C<int>::f; }
+### TempInstStaticConstexprFloatNotConstantRefused | REFUSED | 14.7.1 [temp.inst] p3, 7.1.5 [dcl.constexpr] p9: an instance's constexpr float static member's in-class initialiser that is no constant is an error where the member is used
+struct S { static float g() { return 2.0f; } };
+template<class T> struct C { static constexpr float f = T::g(); };
+int main() { float v = C<S>::f; return (int)v; }

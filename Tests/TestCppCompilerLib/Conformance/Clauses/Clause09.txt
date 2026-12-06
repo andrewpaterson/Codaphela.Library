@@ -586,3 +586,11 @@ int main() { int i = C::v; return i; }
 struct S { static constexpr int f() { return 2; } };
 struct C { static const int v = S::f() * 3; };
 int main() { int a[C::v]; return sizeof(a) / sizeof(a[0]); }
+### ClassStaticConstexprFloatCallNotConstexprRefused | REFUSED | 9.4.2 [class.static.data] p3, 7.1.5 [dcl.constexpr] p9: a constexpr float static member's initialiser in its class that calls a function that isn't constexpr is no constant
+struct S { static float g() { return 2.0f; } };
+struct C { static constexpr float f = S::g(); };
+int main() { float v = C::f; return (int)v; }
+### ClassStaticConstexprFloatUnusedNotConstantRefused | REFUSED | 9.4.2 [class.static.data] p3, 7.1.5 [dcl.constexpr] p9: a constexpr float static member's initialiser in its class is a constant expression though the member is never used
+struct S { static float g() { return 2.0f; } };
+struct C { static constexpr float f = S::g(); };
+int main() { return 0; }

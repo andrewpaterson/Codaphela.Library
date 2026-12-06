@@ -13418,6 +13418,20 @@ static const SConformanceCase gasConformanceClause9[] =
 		"struct C { static const int v = S::f() * 3; };\n"
 		"int main() { int a[C::v]; return sizeof(a) / sizeof(a[0]); }\n"
 	},
+	//9.4.2 [class.static.data] p3, 7.1.5 [dcl.constexpr] p9: a constexpr float static member's initialiser in its class that calls a function that isn't constexpr is no constant
+	{
+		"ClassStaticConstexprFloatCallNotConstexprRefused", CONFORMANCE_REFUSED,
+		"struct S { static float g() { return 2.0f; } };\n"
+		"struct C { static constexpr float f = S::g(); };\n"
+		"int main() { float v = C::f; return (int)v; }\n"
+	},
+	//9.4.2 [class.static.data] p3, 7.1.5 [dcl.constexpr] p9: a constexpr float static member's initialiser in its class is a constant expression though the member is never used
+	{
+		"ClassStaticConstexprFloatUnusedNotConstantRefused", CONFORMANCE_REFUSED,
+		"struct S { static float g() { return 2.0f; } };\n"
+		"struct C { static constexpr float f = S::g(); };\n"
+		"int main() { return 0; }\n"
+	},
 };
 
 
@@ -18933,6 +18947,32 @@ static const SConformanceCase gasConformanceClause14[] =
 		"struct S { static const int x = 2; };\n"
 		"template<class T> struct C { static const int v = T::x + 3; };\n"
 		"int main() { return C<S>::v; }\n"
+	},
+	//14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's constexpr float static member whose in-class initialiser is valid is its value where it is used
+	{
+		"TempInstStaticConstexprFloatUsedValid", 7,
+		"struct S { static constexpr float x = 4.0f; };\n"
+		"template<class T> struct C { static constexpr float f = T::x * 0.5f + 1.5f; };\n"
+		"int main() { return (int)(C<S>::f * 2.0f); }\n"
+	},
+	//14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's constexpr float static member's in-class initialiser is instantiated only where the member is used
+	{
+		"TempInstStaticConstexprFloatUnusedValid", 3,
+		"template<class T> struct C { static constexpr float f = T::x; int k; };\n"
+		"int main() { C<int> c = { 3 }; return c.k; }\n"
+	},
+	//14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's constexpr float static member used for its value has its in-class initialiser instantiated, and its error is one
+	{
+		"TempInstStaticConstexprFloatUsedRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct C { static constexpr float f = T::x; };\n"
+		"int main() { return (int)C<int>::f; }\n"
+	},
+	//14.7.1 [temp.inst] p3, 7.1.5 [dcl.constexpr] p9: an instance's constexpr float static member's in-class initialiser that is no constant is an error where the member is used
+	{
+		"TempInstStaticConstexprFloatNotConstantRefused", CONFORMANCE_REFUSED,
+		"struct S { static float g() { return 2.0f; } };\n"
+		"template<class T> struct C { static constexpr float f = T::g(); };\n"
+		"int main() { float v = C<S>::f; return (int)v; }\n"
 	},
 };
 

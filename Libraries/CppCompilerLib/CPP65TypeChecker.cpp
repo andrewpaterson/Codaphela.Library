@@ -1013,6 +1013,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 	CCPPSyntaxParameter*	pcParameter;
 	SCPP65Type*				psType;
 	int64					lliValue;
+	double					dValue;
 
 	if (mpcUnit->GetNames()->IsAmbiguousName(pcId->mpcName))
 	{
@@ -1053,7 +1054,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 		//SIZE::Max's value is the constant its class gives it: it needs no definition.  [class.static.data] 4
 		if (mpcUnit->GetClasses()->IsConstantMember(cBound.mpcVariable))
 		{
-			if (cBound.mpcVariable->mpsType->IsFloat() || mpcUnit->GetFolder()->Constant(pcId, &lliValue))
+			if (cBound.mpcVariable->mpsType->IsFloat() ? mpcUnit->GetFolder()->FloatConstant(pcId, &dValue) : mpcUnit->GetFolder()->Constant(pcId, &lliValue))
 			{
 				return Load(cBound.mpcVariable->mpsType, pcId);
 			}
@@ -5444,8 +5445,8 @@ bool CCPP65TypeChecker::RepeatTypeOf(CCPPSyntax* pcExpression)
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the in-class initialiser of an instance's static const integer
-// member (or a member class's of one) that is used for its value and isn't
-// a constant is one the compiler can't work out yet.  It is instantiated
+// or constexpr float member (or a member class's of one) that is used for
+// its value and isn't a constant is one the compiler can't work out yet.  It is instantiated
 // where the member is used (CCPPClasses::CheckInClassInitialiser leaves an
 // instance's), so what is wrong with it is an error here, worked out with
 // the instance's bindings.  True for any other member.  [temp.inst] 3,
@@ -5463,7 +5464,7 @@ bool CCPP65TypeChecker::InstanceInClassInitialiser(CCPPVariable* pcVariable)
 
 	pcClass = pcVariable->mpcClass;
 	pcInitialiser = pcVariable->mpcInClassInitialiser;
-	if (!(pcClass->mpcTemplate || pcClass->mpcEnclosing) || !pcVariable->mpsType->IsInteger())
+	if (!(pcClass->mpcTemplate || pcClass->mpcEnclosing) || !(pcVariable->mpsType->IsInteger() || pcVariable->mpsType->IsFloat()))
 	{
 		return true;
 	}

@@ -1387,9 +1387,10 @@ int CCPPClasses::AlignasAlignment(CArraySyntax* papcSpecifiers, bool bClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A static data member's initialiser in its class is a constant expression,
-// as an enumerator's is: one that is ill formed, or never a constant, is an
-// error where the member is declared, used or not.  An instance's (or a
+// A static data member's initialiser in its class (a const integer's or a
+// constexpr float's) is a constant expression, as an enumerator's is: one
+// that is ill formed, or never a constant, is an error where the member is
+// declared, used or not.  An instance's (or a
 // member class's of one) is checked where its value is used, as its
 // initialiser is instantiated only then.  [class.static.data] 3,
 // [temp.inst] 3
@@ -1401,7 +1402,7 @@ bool CCPPClasses::CheckInClassInitialiser(CCPPClass* pcClass, CCPPVariable* pcVa
 	int64			lliValue;
 	bool			bConstant;
 
-	if (pcClass->mpcTemplate || pcClass->mpcEnclosing || pcClass->mpcLocalFunction || pcClass->mbPlaceholder || !pcVariable->mpsType->IsInteger())
+	if (pcClass->mpcTemplate || pcClass->mpcEnclosing || pcClass->mpcLocalFunction || pcClass->mbPlaceholder || !(pcVariable->mpsType->IsInteger() || pcVariable->mpsType->IsFloat()))
 	{
 		return true;
 	}
