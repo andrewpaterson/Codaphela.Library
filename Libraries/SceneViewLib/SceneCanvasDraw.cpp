@@ -30,7 +30,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define SCENE_FRAME_MILLISECONDS	16		//Between frames while it plays, about 60 a second.
-#define SCENE_STATUS_MILLISECONDS	500		//Between changes to the status's frame time while it plays.
+#define SCENE_STATUS_MILLISECONDS	500		//After a frame, when the status shows its time.
 #define SCENE_LONGEST_STEP			0.1f	//Seconds the animations move on by at most in a frame, after a pause say.
 #define SCENE_RASTER_UNITS			(1 << 20)	//The raster renderer's units the scene's radius is.
 
@@ -74,11 +74,12 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mbPlaying = true;
 	miLastFrame = 0;
 	mfDrawMilliseconds = 0;
-	miStatusTime = 0;
+	mbSceneChanged = false;
 	mpcStatus = pcStatus;
 	mpcCanvas = NULL;
 	mpcWindow = NULL;
 	mbPosted = false;
+	mbStatusPosted = false;
 
 	PostInit();
 }
@@ -117,11 +118,12 @@ void CSceneCanvasDraw::Class(void)
 	U_Bool(mbPlaying);
 	U_Int64(miLastFrame);
 	U_Float64(mfDrawMilliseconds);
-	U_Int64(miStatusTime);
+	U_Bool(mbSceneChanged);
 	U_Pointer(mpcStatus);
 	U_Pointer(mpcCanvas);
 	U_Pointer(mpcWindow);
 	U_Bool(mbPosted);
+	U_Bool(mbStatusPosted);
 }
 
 
@@ -133,7 +135,7 @@ void CSceneCanvasDraw::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::Free(void)
 {
-	if (mbPosted)
+	if (mbPosted || mbStatusPosted)
 	{
 		mpcWindow->CancelPosted(this);
 	}
@@ -253,6 +255,7 @@ void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName)
 void CSceneCanvasDraw::SceneChanged(const char* szName)
 {
 	mszName.Set(szName);
+	mbSceneChanged = true;
 	SetStatus();
 	Changed();
 }
@@ -617,11 +620,20 @@ void CSceneCanvasDraw::Changed(void)
 void CSceneCanvasDraw::NextFrame(void)
 {
 	mbPosted = false;
-	if (GetDebugTickCount() - miStatusTime >= SCENE_STATUS_MILLISECONDS)
-	{
-		SetStatus();
-	}
 	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Posted by Draw, SCENE_STATUS_MILLISECONDS after a frame: the status
+// shows the last frame's time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::PostedStatus(void)
+{
+	mbStatusPosted = false;
+	SetStatus();
 }
 
 
@@ -633,7 +645,6 @@ void CSceneCanvasDraw::SetStatus(void)
 {
 	CChars	szStatus;
 
-	miStatusTime = GetDebugTickCount();
 	if (mpcStatus == NULL)
 	{
 		return;
@@ -760,7 +771,20 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 		bDrawn = DrawRaster();
 	}
 	fMilliseconds = (float64)(GetDebugTickCount() - iStart);
-	mfDrawMilliseconds = (mfDrawMilliseconds > 0) ? (mfDrawMilliseconds * 0.9 + fMilliseconds * 0.1) : fMilliseconds;
+	if (mbSceneChanged)
+	{
+		//The frame that first shows a changed scene makes and copies its meshes: not the time to turn the view.
+		mbSceneChanged = false;
+	}
+	else
+	{
+		mfDrawMilliseconds = fMilliseconds;
+	}
+	if (!mbStatusPosted)
+	{
+		mpcWindow->PostAfter(SCENE_STATUS_MILLISECONDS, this, &CSceneCanvasDraw::PostedStatus);
+		mbStatusPosted = true;
+	}
 
 	if (mbPlaying && !mbPosted && (mapPlayers.NumElements() > 0))
 	{

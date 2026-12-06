@@ -94,12 +94,13 @@ protected:
 
 	bool						mbPlaying;
 	int64						miLastFrame;  //When it was last drawn, 0 if it hasn't been.
-	float64						mfDrawMilliseconds;  //Smoothed, what drawing a frame takes.
-	int64						miStatusTime;  //When the status was last set.
+	float64						mfDrawMilliseconds;  //What drawing the last frame took, leaving out one that first showed a changed scene.
+	bool						mbSceneChanged;  //The next frame is the first to show a changed scene: its time isn't kept.
 	CLabel*						mpcStatus;  //The page's: not held.
 	CCanvas*					mpcCanvas;  //What it last drew, which holds it, and its window: not held.
 	CWindow*					mpcWindow;
 	bool						mbPosted;  //The next frame is posted to mpcWindow.
+	bool						mbStatusPosted;  //PostedStatus is posted to mpcWindow.
 
 public:
 	void		Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus);
@@ -117,6 +118,7 @@ public:
 	Ptr<CImage>	GetImage(void) const;
 	bool		Draw(Ptr<CCanvas> pCanvas) override;
 	void		NextFrame(void);
+	void		PostedStatus(void);
 
 	void		SwitchRenderer(void);
 	void		SwitchPlaying(void);
