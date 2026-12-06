@@ -9067,7 +9067,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//5.4 [expr.cast] p4, p6: a cast to a pointer to a class only declared is a reinterpret_cast
+	//5.4 [expr.cast] p4, p5: a cast to a pointer to a class only declared is a reinterpret_cast
 	{
 		"ExprCastToIncompleteClassPointer", 31,
 		"struct B { int b; };\n"
@@ -10095,7 +10095,7 @@ static const SConformanceCase gasConformanceClause7[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//7.1.1 [dcl.stc] p11: a mutable member can be changed through a const object
+	//7.1.1 [dcl.stc] p10: a mutable member can be changed through a const object
 	{
 		"DclMutable", 3,
 		"struct C { mutable int n; int v; void Touch() const { n++; } };\n"
@@ -10110,13 +10110,13 @@ static const SConformanceCase gasConformanceClause7[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//7.1.1 [dcl.stc] p11: a mutable member isn't const
+	//7.1.1 [dcl.stc] p9: a mutable member isn't const
 	{
 		"DclMutableConstRefused", CONFORMANCE_REFUSED,
 		"struct C { mutable const int n = 1; };\n"
 		"int main() { C c; return c.n; }\n"
 	},
-	//7.1.1 [dcl.stc] p11: a mutable member isn't static
+	//7.1.1 [dcl.stc] p9: a mutable member isn't static
 	{
 		"DclMutableStaticRefused", CONFORMANCE_REFUSED,
 		"struct C { mutable static int n; };\n"
@@ -17216,14 +17216,14 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.7.3 [temp.expl.spec] p21: an explicit specialisation of a function template is given no default argument
+	//14.7.3 [temp.expl.spec] p19: an explicit specialisation of a function template is given no default argument
 	{
 		"TempExplicitSpecialisationDefaultArgumentRefused", CONFORMANCE_REFUSED,
 		"template<class T> int Size(T t) { return sizeof(T); }\n"
 		"template<> int Size<char>(char c = 'a') { return 7; }\n"
 		"int main() { return Size('c'); }\n"
 	},
-	//14.7.3 [temp.expl.spec] p21: nor is one of a class template's member function
+	//14.7.3 [temp.expl.spec] p19: nor is one of a class template's member function
 	{
 		"TempMemberSpecialisationDefaultArgumentRefused", CONFORMANCE_REFUSED,
 		"template<class C> struct W { int F(int a); };\n"
@@ -18044,7 +18044,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.5.7 [temp.alias] p4: an alias template's type doesn't name the alias template
+	//14.5.7 [temp.alias] p3: an alias template's type doesn't name the alias template
 	{
 		"TempAliasSelfReferenceRefused", CONFORMANCE_REFUSED,
 		"template<class T> struct S {};\n"
@@ -18757,7 +18757,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.7.1 [temp.inst] p1, 9.7 [class.nested]: a class and an enum nested in a local class are its instance's
+	//14.7.1 [temp.inst] p1, 9.7 [class.nest]: a class and an enum nested in a local class are its instance's
 	{
 		"TempLocalClassNestedTypes", 3,
 		"template<class T> int Nested() { struct L { struct N { T t; }; enum E : T { A = 1 }; N n; E e; }; return (int)sizeof(typename L::N) + (int)sizeof(typename L::E) * 4 + L::A * 16; }\n"
@@ -19680,7 +19680,7 @@ static const SConformanceCase gasConformanceClause18[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//18.4 [cstdint] p1, p2; 17.6.1.3 [compliance] Table 16: <cstdint>'s types in std, their limits and the constant macros
+	//18.4.1 [cstdint.syn] p1, p2; 17.6.1.3 [compliance] Table 16: <cstdint>'s types in std, their limits and the constant macros
 	{
 		"SupportCstdint", 255,
 		"#include <cstdint>\n"
@@ -19799,7 +19799,7 @@ static const SConformanceCase gasConformanceClause18[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//18.3.2 [limits] p1, 18.3.2.3 [numeric.limits] p1, p2, 18.3.2.4 [numeric.limits.members], 18.3.2.5 [round.style], 18.3.2.6 [denorm.style], 18.3.2.7 [numeric.special]: numeric_limits for every arithmetic type, its cv forms and a type it isn't specialised for
+	//18.3.2.1 [limits.numeric] p1, 18.3.2.3 [numeric.limits] p1, p2, 18.3.2.4 [numeric.limits.members], 18.3.2.5 [round.style], 18.3.2.6 [denorm.style], 18.3.2.7 [numeric.special]: numeric_limits for every arithmetic type, its cv forms and a type it isn't specialised for
 	{
 		"SupportNumericLimits", 32767,
 		"#include <limits>\n"
@@ -19904,7 +19904,7 @@ static const SConformanceCase gasConformanceClause18[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//18.5 [support.start.term] p5, p11, p12, p13, 26.8 [c.math] p7, 25.5 [alg.c.library], 17.6.1.3 [compliance] Table 16: <cstdlib>'s functions in std, abs and div for each integer type, bsearch, and quick_exit running the at_quick_exit functions last first, not the atexit ones or a global's destructor
+	//18.5 [support.start.term] p5, p9, p11, p12, 26.8 [c.math] p7, 25.5 [alg.c.library], 17.6.1.3 [compliance] Table 16: <cstdlib>'s functions in std, abs and div for each integer type, bsearch, and quick_exit running the at_quick_exit functions last first, not the atexit ones or a global's destructor
 	{
 		"SupportCstdlib", 255,
 		"#include <cstdlib>\n"

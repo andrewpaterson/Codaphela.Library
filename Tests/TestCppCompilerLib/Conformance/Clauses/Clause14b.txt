@@ -591,7 +591,7 @@ int main()
 	return r;
 }
 
-### TempAliasSelfReferenceRefused | REFUSED | 14.5.7 [temp.alias] p4: an alias template's type doesn't name the alias template
+### TempAliasSelfReferenceRefused | REFUSED | 14.5.7 [temp.alias] p3: an alias template's type doesn't name the alias template
 template<class T> struct S {};
 template<class T> using A = S<A<T>>;
 int main() { return 0; }

@@ -566,7 +566,7 @@ int main()
 	if (Members<long>() == 1 * 64 + (int)sizeof(long) * 9) r += 2;
 	return r;
 }
-### TempLocalClassNestedTypes | 3 | 14.7.1 [temp.inst] p1, 9.7 [class.nested]: a class and an enum nested in a local class are its instance's
+### TempLocalClassNestedTypes | 3 | 14.7.1 [temp.inst] p1, 9.7 [class.nest]: a class and an enum nested in a local class are its instance's
 template<class T> int Nested() { struct L { struct N { T t; }; enum E : T { A = 1 }; N n; E e; }; return (int)sizeof(typename L::N) + (int)sizeof(typename L::E) * 4 + L::A * 16; }
 int main()
 {

@@ -1178,7 +1178,7 @@ int main()
 	return r;
 }
 
-### ExprCastToIncompleteClassPointer | 31 | 5.4 [expr.cast] p4, p6: a cast to a pointer to a class only declared is a reinterpret_cast
+### ExprCastToIncompleteClassPointer | 31 | 5.4 [expr.cast] p4, p5: a cast to a pointer to a class only declared is a reinterpret_cast
 struct B { int b; };
 struct C { int c; };
 struct D;

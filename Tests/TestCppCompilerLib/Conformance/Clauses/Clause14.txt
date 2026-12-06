@@ -389,11 +389,11 @@ int main()
 	return r;
 }
 
-### TempExplicitSpecialisationDefaultArgumentRefused | REFUSED | 14.7.3 [temp.expl.spec] p21: an explicit specialisation of a function template is given no default argument
+### TempExplicitSpecialisationDefaultArgumentRefused | REFUSED | 14.7.3 [temp.expl.spec] p19: an explicit specialisation of a function template is given no default argument
 template<class T> int Size(T t) { return sizeof(T); }
 template<> int Size<char>(char c = 'a') { return 7; }
 int main() { return Size('c'); }
-### TempMemberSpecialisationDefaultArgumentRefused | REFUSED | 14.7.3 [temp.expl.spec] p21: nor is one of a class template's member function
+### TempMemberSpecialisationDefaultArgumentRefused | REFUSED | 14.7.3 [temp.expl.spec] p19: nor is one of a class template's member function
 template<class C> struct W { int F(int a); };
 template<> int W<char>::F(int a = 2) { return a; }
 int main() { W<char> w; return w.F(1); }

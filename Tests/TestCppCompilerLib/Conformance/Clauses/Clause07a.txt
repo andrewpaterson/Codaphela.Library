@@ -52,7 +52,7 @@ int main()
 	return r;
 }
 
-### DclMutable | 3 | 7.1.1 [dcl.stc] p11: a mutable member can be changed through a const object
+### DclMutable | 3 | 7.1.1 [dcl.stc] p10: a mutable member can be changed through a const object
 struct C { mutable int n; int v; void Touch() const { n++; } };
 int main()
 {
@@ -65,11 +65,11 @@ int main()
 	return r;
 }
 
-### DclMutableConstRefused | REFUSED | 7.1.1 [dcl.stc] p11: a mutable member isn't const
+### DclMutableConstRefused | REFUSED | 7.1.1 [dcl.stc] p9: a mutable member isn't const
 struct C { mutable const int n = 1; };
 int main() { C c; return c.n; }
 
-### DclMutableStaticRefused | REFUSED | 7.1.1 [dcl.stc] p11: a mutable member isn't static
+### DclMutableStaticRefused | REFUSED | 7.1.1 [dcl.stc] p9: a mutable member isn't static
 struct C { mutable static int n; };
 int main() { return 0; }
 
