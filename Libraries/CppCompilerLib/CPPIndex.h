@@ -61,6 +61,9 @@ enum ECPPUsageType
 	CPPUT_Function,				//In a function's declaration or definition: its return type, or its class in C::F.
 	CPPUT_Alias,				//In a typedef, an alias or a using declaration.
 	CPPUT_Documentation,		//Named by a reference in a documentation page, [`CShape::Init`] (HCP65/Website/DocsPlan.txt E3).
+	CPPUT_MacroUse,				//A macro expanded, or named in another macro's replacement list.
+	CPPUT_MacroTest,			//A macro tested by #ifdef, #ifndef or defined().
+	CPPUT_MacroUndef,			//A macro #undef'd.
 	CPPUT_NumUsageTypes
 };
 
@@ -264,6 +267,7 @@ public:
 	char*				Print(CChars* pszDest);
 
 protected:
+	static void			GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint8 uiFlags, CCPPIndexUnit* pcDest);
 	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);
 	static void			GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint8 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);

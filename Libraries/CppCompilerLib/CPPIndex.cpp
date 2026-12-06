@@ -410,6 +410,10 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	pcContainer = NULL;
 	szContainer.Init();
 	pcDest->SetContainer(NULL, CPPSK_Class);
+
+	//The macros first: where a macro declares a class (ARRAY_BLOCK), the text there is the macro's name.
+	GatherMacros(pcTokeniser, pcDest, pcIndexed);
+
 	for (i = 0; i < uiNumTokens; i++)
 	{
 		pcToken = pcTokeniser->Get(i);
@@ -491,6 +495,101 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	szContainer.Kill();
 	cKeys.Kill();
 	asTokens.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The macros: each place the preprocessor saw a macro's name written
+// (SMacroPlace) is a place of the macro's symbol, "#NAME" (one symbol
+// for a name, every #define of it a definition).  A place is added once,
+// however many expansions put it there; a file another unit indexed is
+// left out as Gather leaves its names out; a name made by ## pasting is
+// written nowhere.  No macro is in a class or a function.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
+{
+	CPreprocessedTokens*		pcSource;
+	SMacroPlace*				psPlace;
+	SPreprocessedToken			sName;
+	CHashMapLongTemplate<int32>	cSeen;
+	CChars						szKey;
+	CSourceFile*				pcLastFile;
+	bool						bLastIndexed;
+	int64						lliPlace;
+	int32						iSeen;
+	int							iFile;
+	int							iKey;
+	size						i;
+	ECPPIndexRole				eRole;
+	ECPPUsageType				eUsage;
+
+	pcSource = pcTokeniser->mpcSource;
+	if ((pcSource == NULL) || (pcSource->NumMacroPlaces() == 0))
+	{
+		return;
+	}
+	cSeen.Init();
+	szKey.Init();
+	pcLastFile = NULL;
+	bLastIndexed = false;
+	iSeen = 1;
+	for (i = 0; i < pcSource->NumMacroPlaces(); i++)
+	{
+		psPlace = pcSource->GetMacroPlace(i);
+		if (psPlace->pcFile == NULL)
+		{
+			continue;
+		}
+		if (pcIndexed)
+		{
+			if (psPlace->pcFile != pcLastFile)
+			{
+				pcLastFile = psPlace->pcFile;
+				bLastIndexed = pcIndexed->IsIndexed(pcLastFile);
+			}
+			if (bLastIndexed)
+			{
+				continue;
+			}
+		}
+		iFile = pcDest->AddFile(psPlace->pcFile);
+		lliPlace = GetCPPIndexLocationKey((uint32)iFile, psPlace->iLine, psPlace->iColumn);
+		if (cSeen.Get(lliPlace))
+		{
+			continue;
+		}
+		cSeen.Put(lliPlace, &iSeen);
+
+		szKey.Clear();
+		szKey.Append('#');
+		szKey.Append(psPlace->szName, psPlace->uiNameLength);
+		iKey = pcDest->AddKey(szKey.Text(), CPPSK_Macro);
+		sName.Init(PTK_Identifier, psPlace->szName, psPlace->uiNameLength, psPlace->pcFile, psPlace->iLine, psPlace->iColumn);
+		switch (psPlace->uiKind)
+		{
+		case MPK_Definition:
+			eRole = CPPIR_Definition;
+			eUsage = CPPUT_Other;
+			break;
+		case MPK_Undefinition:
+			eRole = CPPIR_Reference;
+			eUsage = CPPUT_MacroUndef;
+			break;
+		case MPK_Test:
+			eRole = CPPIR_Reference;
+			eUsage = CPPUT_MacroTest;
+			break;
+		default:
+			eRole = CPPIR_Reference;
+			eUsage = CPPUT_MacroUse;
+			break;
+		}
+		pcDest->AddEntry(iKey, &sName, eRole, 0, eUsage);
+	}
+	szKey.Kill();
+	cSeen.Kill();
 }
 
 

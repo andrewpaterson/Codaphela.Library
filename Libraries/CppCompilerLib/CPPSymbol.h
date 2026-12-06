@@ -44,6 +44,7 @@ enum ECPPSymbolKind
 	CPPSK_BuiltinType,			//Compiler types with identifier names, like __builtin_va_list.
 	CPPSK_VariableTemplate,		//template<class T> T pi = T(3);  [temp] 1
 	CPPSK_TemplateTemplateParameter,	//template<template<class> class C> ...: C, bound to a class template.  [temp.param] 1
+	CPPSK_Macro,				//A preprocessor macro: only the index has these (CCPPIndex::GatherMacros), keyed "#NAME".
 };
 
 

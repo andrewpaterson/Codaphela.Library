@@ -350,6 +350,7 @@ ECPPHighlight CCPPHighlighter::GetIdentifierKind(CCPPTokeniser* pcTokeniser, CCP
 	case CPPSK_ValueParameter:		return CPPH_Parameter;
 	case CPPSK_Enumerator:			return CPPH_Enumerator;
 	case CPPSK_Label:				return CPPH_Label;
+	case CPPSK_Macro:				return CPPH_Macro;
 	}
 	return CPPH_Identifier;
 }

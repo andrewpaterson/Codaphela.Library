@@ -813,6 +813,15 @@ CArrayBlock gcBlock;\n");
 	sz.Init();
 	cIndex.Print(&sz);
 	AssertString("\
+#ARRAY_BLOCK\n\
+  M.cpp:1:9 definition\n\
+  M.cpp:3:7 reference\n\
+  M.cpp:8:8 reference\n\
+  M.cpp:9:9 definition\n\
+  M.cpp:10:7 reference\n\
+#MAKE_COUNT\n\
+  M.cpp:2:9 definition\n\
+  M.cpp:6:2 reference\n\
 CArrayBlock\n\
   M.cpp:3:7 definition macro\n\
   M.cpp:13:1 reference\n\
@@ -847,11 +856,80 @@ gcBlock\n\
 		AssertInt(CPPIF_MACRO, psLocation->uiFlags);
 	}
 
-	//Go to Definition on the macro's name finds the class it made there.
-	AssertTrue(cIndex.FindSymbolAt(cIndex.GetFileName(0), 2, 8) == cIndex.FindSymbol("CArrayBlock"));
+	//The text written there is the macro's name: the macro comes first at the place.
+	AssertTrue(cIndex.FindSymbolAt(cIndex.GetFileName(0), 2, 8) == cIndex.FindSymbol("#ARRAY_BLOCK"));
 
 	cIndex.Kill();
 }
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every place a macro's name is written is a place of "#NAME": the
+// #define a definition, the rest references with their usage type.  A
+// use in another macro's body is placed once, however often that macro
+// is expanded.
+//
+//////////////////////////////////////////////////////////////////////////
+static const char* gaszMacroUsages[] = {"other", "use", "test", "undef"};
+void TestCppIndexMacroPlaces(void)
+{
+	CCPPIndex			cIndex;
+	CChars				sz;
+	CCPPIndexSymbol*	pcSymbol;
+	SCPPIndexLocation*	psLocation;
+	size				i;
+
+	cIndex.Init();
+	IndexText(&cIndex, "P.cpp", "\
+#define SIZE 4\n\
+#define TWICE (SIZE * 2)\n\
+#ifdef SIZE\n\
+int	gaiOne[TWICE];\n\
+#endif\n\
+#if defined(SIZE)\n\
+int	gaiTwo[TWICE];\n\
+#endif\n\
+#undef SIZE\n");
+
+	pcSymbol = cIndex.FindSymbol("#SIZE");
+	AssertNotNull(pcSymbol);
+	sz.Init();
+	if (pcSymbol)
+	{
+		for (i = 0; i < pcSymbol->masLocations.NumElements(); i++)
+		{
+			psLocation = pcSymbol->masLocations.Get(i);
+			sz.Append(psLocation->iLine + 1);
+			sz.Append(':');
+			sz.Append(psLocation->iColumn + 1);
+			sz.Append(' ');
+			sz.Append(psLocation->uiRole == CPPIR_Definition ? "definition" : "reference");
+			sz.Append(' ');
+			sz.Append(gaszMacroUsages[(psLocation->uiUsage >= CPPUT_MacroUse) ? psLocation->uiUsage - CPPUT_MacroUse + 1 : 0]);
+			sz.Append(" length ");
+			sz.Append(psLocation->iLength);
+			sz.Append(" in ");
+			sz.Append(psLocation->iContainer);
+			sz.AppendNewLine();
+		}
+	}
+	AssertString("\
+1:9 definition other length 4 in -1\n\
+2:16 reference use length 4 in -1\n\
+3:8 reference test length 4 in -1\n\
+6:13 reference test length 4 in -1\n\
+9:8 reference undef length 4 in -1\n\
+", sz.Text());
+	sz.Kill();
+
+	pcSymbol = cIndex.FindSymbol("#TWICE");
+	AssertNotNull(pcSymbol);
+	AssertSize(3, pcSymbol ? pcSymbol->masLocations.NumElements() : 0);
+	AssertTrue(cIndex.FindSymbolAt(cIndex.GetFileName(0), 3, 12) == pcSymbol);
+
+	cIndex.Kill();
+}
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -2356,6 +2434,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassTemplateAsItself();
 	TestCppIndexTemplateInstances();
 	TestCppIndexMacroNames();
+	TestCppIndexMacroPlaces();
 	TestCppIndexCLinkage();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();
