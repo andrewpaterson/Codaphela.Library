@@ -3,8 +3,8 @@ Labels that can meet (2026-12-06)
 
 Names (Docs/compiler/reference/names.md, Labels that can meet) lists five places where two different things get one
 label, or one thing two.  CompilerDocsPlan.txt question 36 asked whether fixing them should change the scheme; I
-decided: the five are fixed, and the scheme changes where they need it, planned first.  This is that plan.  Nothing
-here is built yet.
+decided: the five are fixed, and the scheme changes where they need it, planned first.  This is that plan.  Its two
+questions are answered (2026-12-06); nothing is built until I say so.
 
 The five, as they are now:
 	A. extern "C" int F(int) and int F() are both _F: two overloads in C++14 ([dcl.link] p6), but the unit is
@@ -52,17 +52,16 @@ Step 3 (B).  The unit's own scopes get a name no program can declare: a name tha
 	keeps its function's name (CCPPMangler's mpsLambda).  Tests: namespace { int x; } beside namespace Unnamed0 {
 	int x; } in one unit, and a class named Unnamed2 beside a closure, compiled and run; TestCPP65IRNamespaceLabels'
 	and TestCPPNamesClosures' labels.
-	Question 1: _Unnamed0 (recommended: the labels keep to letters, digits and _), or a character no name can hold,
-	such as Unnamed.0 (shorter, but . is what the register entries' .ab and .ax follow, so a reader of labels that
-	splits at the first . would be wrong).
+	Question 1, answered 2026-12-06: _Unnamed0, so the labels keep to letters, digits and _ (not a character no name
+	can hold, such as Unnamed.0: . is what the register entries' .ab and .ax follow).
 
 Step 4 (A).  A C++ function at global scope without parameters is _, its name and __Fv: int F() is _F__Fv, so it can't
 	be extern "C" int F(int)'s _F.  main stays _main.  A function in a namespace or a class without parameters
 	(_N__F, _Shape__Area) can't meet a C name, which has no __, and keeps its label.  Tests: extern "C" int F(int) and
 	int F() in one unit, each called, on both processors; names.md's examples.  Profiles held by label lose the
 	entries of the functions renamed until they are made again.
-	Question 2: only global functions without parameters (recommended: the fewest labels change, and only they can
-	meet a C name), or every function without parameters (one rule for all, members included: _Shape__Area__Fv).
+	Question 2, answered 2026-12-06: only global functions without parameters, as only they can meet a C name and
+	the fewest labels change (not every function without parameters, members included: _Shape__Area__Fv).
 
 Step 5 (E).  A namespace-scope const variable that isn't extern or inline (internal linkage) gets a label local to its
 	unit's object, as a static one does.  A C unit (CConversions) keeps its .global: C gives a file-scope const
