@@ -75,8 +75,9 @@ enum ESceneViewAxis
 //them in a set, AddContexts gives a component input their contexts, and UseWindowCommands does both for the window.
 //The view's key context is SCENE_VIEW_CONTEXT, or SCENE_VIEW_WALKING_CONTEXT while it walks (inside it, so Shift+Z still
 //undoes); the walking keys are held commands, told when they go down and up.  The commands run this view: one SVB_Max
-//view to a set.  The mouse isn't in the keymap: the right button falls while walking as an input action.  With
-//SVB_LeftTurns R and Home are input actions, and there are no commands.
+//view to a set.  The right button is one of Walk.Fall's keys, in the walking context only, so everywhere else it's what
+//it always is; the drags and the wheel aren't in the keymap.  With SVB_LeftTurns R and Home are input actions, and there
+//are no commands.
 //AppendHelp is a line of help saying the commands' keys as they are now, and the status says the walking keys while
 //it walks; after a keymap changes them, KeysChanged says the new ones in the status (the line's holder makes it again).
 class CSceneView : public CCanvas
@@ -94,7 +95,7 @@ protected:
 	ESceneViewAxis				meAxis;  //Which way this drag's turn is kept to with Shift held.
 	int64						miLastWheel;  //When the wheel last rolled in a run kept as one change, 0 if the run has ended.
 	bool						mbWalking;  //Max's Walkthrough is on (SVB_Max).
-	uint32						muiWalkKeys;  //Bits of the ways to walk that are held: its held commands' and the right button (SVWK_*).
+	uint32						muiWalkKeys;  //Bits of the ways to walk that are held: its held commands' (SVWK_*).
 	bool						mbWalkPosted;  //WalkStep is posted to the window.
 	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_SLOWER times shorter.
 	float32						mfStepScale;  //] and [ double and halve it, Alt+[ puts it back to 1.
@@ -119,8 +120,6 @@ public:
 	void							RendererAction(SComponentInputEvent* psEvent);
 	void							HomeAction(SComponentInputEvent* psEvent);
 	void							MiddleReleaseAction(SComponentInputEvent* psEvent);
-	void							RightPressAction(SComponentInputEvent* psEvent);
-	void							RightReleaseAction(SComponentInputEvent* psEvent);
 
 	bool							AddCommands(Ptr<CCommandSet> pCommands);
 	static bool						AddContexts(CComponentInput* pcInput);

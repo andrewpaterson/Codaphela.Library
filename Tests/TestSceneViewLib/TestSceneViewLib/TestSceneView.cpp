@@ -490,7 +490,8 @@ static SFloat32Vec3 TestSceneViewEye(Ptr<CSceneCanvasDraw> pDraw)
 //
 // Walking through the box's view, as 3D Studio Max's Walkthrough, by its
 // commands: those of walking can't run until the up arrow's starts it;
-// then W, D, Space, the right button and C step, Q and E roll, Z, ] and [
+// then W, D, Space and C (whose keys the right button is one of) step, Q
+// and E roll, Z, ] and [
 // change the step, the left button's drag looks about from the eye,
 // Shift+Space looks level and unrolled, a press isn't a click; Esc ends
 // it, and the walk is undone as one change.
@@ -590,7 +591,7 @@ void TestSceneViewWalk(void)
 		AssertTrue(TestSceneViewRun(pView, "Walk.ResetStep"));
 		AssertFloat(fStep, pView->GetWalkStep(), 4);
 
-		//D steps right (+x), Space (and Shift+up, the same command) rises, the right button and C fall.  A key
+		//D steps right (+x), Space (and Shift+up, the same command) rises, C (and the right button) falls.  A key
 		//pressed while a step is posted (which no tick runs here) steps with it.
 		sView = pDraw->GetView();
 		pRight = TestSceneViewCommand(pView, "Walk.Right");
@@ -607,12 +608,11 @@ void TestSceneViewWalk(void)
 		pView->WalkStep();
 		sNow = pDraw->GetView();
 		AssertFloat3(SFloat32Vec3(sView.sTarget.x + fStep, sView.sTarget.y + 2 * fStep, sView.sTarget.z), &sNow.sTarget, 4);
-		sEvent = TestSceneViewEvent(10, 20, 0);
-		pView->RightPressAction(&sEvent);
-		AssertTrue(sEvent.bPass);  //Still the context menu's, if there is one.
-		AssertTrue(pView->IsWalking());  //The right button doesn't end it.
+		AssertString("Button 2", pFall->GetDefaultKeys(2));  //The right button, in the walking context only.
+		AssertString(SCENE_VIEW_WALKING_CONTEXT, pFall->GetDefaultKeysContext(2));
+		pFall->Press();
 		pView->WalkStep();
-		pView->RightReleaseAction(&sEvent);
+		pFall->Release();
 		pFall->Press();
 		pView->WalkStep();
 		pFall->Release();
@@ -702,12 +702,13 @@ void TestSceneViewWalk(void)
 }
 
 
-//A keyboard with the keys the view's tests press.
+//A keyboard with the keys the view's tests press, and a mouse.
 class CTestSceneViewKeyboard
 {
 public:
 	CInput*					mpcInput;  //Held by the root from Init to Kill.
 	CProgramDeviceDetail*	mpcKeyboard;
+	CProgramDeviceDetail*	mpcMouse;
 	CComponentInput*		mpcComponentInput;
 
 	void Init(void)
@@ -723,11 +724,16 @@ public:
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
+		pcProgram->AddDetail("Programmatic: Mouse", "Test Mouse");
 		mpcKeyboard = pcProgram->macPDeviceDetails.Get(0);
+		mpcMouse = pcProgram->macPDeviceDetails.Get(1);
 		for (i = 0; i < sizeof(aszKeys) / sizeof(aszKeys[0]); i++)
 		{
 			mpcKeyboard->AddSource((char*)aszKeys[i]);
 		}
+		mpcMouse->AddSource("Button 1");
+		mpcMouse->AddSource("Button 2");
+		mpcMouse->AddSource("Button 3");
 		mpcInput->AddProgramInput();
 	}
 
@@ -738,6 +744,9 @@ public:
 	}
 
 	CInputDevice* GetKeyboard(void) { return mpcInput->GetDevices()->GetDevice(mpcKeyboard->miUniqueID); }
+	CInputDevice* GetMouse(void) { return mpcInput->GetDevices()->GetDevice(mpcMouse->miUniqueID); }
+	void PressButton(const char* szButton) { mpcMouse->AddEvent((char*)szButton, 1.0f); mpcComponentInput->Update(); }
+	void ReleaseButton(const char* szButton) { mpcMouse->AddEvent((char*)szButton, 0.0f); mpcComponentInput->Update(); }
 	void Press(const char* szKey) { mpcKeyboard->AddEvent((char*)szKey, 1.0f); mpcComponentInput->Update(); }
 	void Release(const char* szKey) { mpcKeyboard->AddEvent((char*)szKey, 0.0f); mpcComponentInput->Update(); }
 	void Tap(const char* szKey) { Press(szKey); Release(szKey); }
@@ -804,6 +813,7 @@ void TestSceneViewKeys(void)
 		cInput.Init(&pInputSource, &pWindow);
 		cKeyboard.mpcComponentInput = &cInput;
 		AssertTrue(cInput.AddKeyboard(cKeyboard.GetKeyboard()));
+		AssertTrue(cInput.AddMouse(cKeyboard.GetMouse()));
 		pWindow->SetComponentInput(&cInput);
 		AssertTrue(pView->UseWindowCommands());
 		pView->FocusView();
@@ -857,7 +867,16 @@ void TestSceneViewKeys(void)
 		AssertSize(1, pDraw->NumViewUndos());
 		AssertTrue(pView->IsWalking());
 
-		//W held when the window loses the keys stops.
+		//The right button falls while it's held, as Walk.Fall's key in the walking context.
+		sNow = pDraw->GetView();
+		cKeyboard.PressButton("Button 2");
+		pView->WalkStep();
+		cKeyboard.ReleaseButton("Button 2");
+		pView->WalkStep();
+		AssertTrue(pDraw->GetView().sTarget.y < sNow.sTarget.y - fStep / 2);
+		AssertTrue(pView->IsWalking());
+
+				//W held when the window loses the keys stops.
 		cKeyboard.Press("W");
 		cInput.ReleaseAll();
 		sNow = pDraw->GetView();
@@ -870,7 +889,7 @@ void TestSceneViewKeys(void)
 		AssertString("Middle drag pans, Alt turns, Control+Alt zooms; wheel zooms.  Z fits, Shift+Z undoes, Shift+Y redoes, Home resets, Up walks, R switches the renderer.", szHelp.Text());
 		szHelp.Clear();
 		pView->AppendWalkingHelp(&szHelp);
-		AssertString("W or Up, S or Down, A or Left, D or Right walk; Escape ends; Space or Shift+Up rises, C or Shift+Down falls; the right button falls; Q rolls left, E rolls right; drag to look; Z walks slower, ] lengthens the step, [ shortens the step, Alt+[ resets the step, Shift+Space looks level", szHelp.Text());
+		AssertString("W or Up, S or Down, A or Left, D or Right walk; Escape ends; Space or Shift+Up rises, C or Shift+Down or Right Button falls; Q rolls left, E rolls right; drag to look; Z walks slower, ] lengthens the step, [ shortens the step, Alt+[ resets the step, Shift+Space looks level", szHelp.Text());
 
 		//Walk Forward changed to I, as a keymap does: I walks, W does nothing, and the help says I.  A command with no keys isn't said.
 		aszKeys.Init();
