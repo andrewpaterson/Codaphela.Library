@@ -454,12 +454,15 @@ bool CCPP65IRFrontEnd::MemberCall(CCPPBoundCall* pcBound, SCPP65IRValue* psValue
 //
 // The address a member function is called with in *psObject: pcObject's
 // (. or ->), sGivenObject, or this; moved to the function's class if that
-// is a base.  A virtual call's *psCallee is the object's vtable's entry.
+// is a base.  A virtual call's *psCallee is the object's vtable's entry,
+// unless the function it runs is known without it (KnownOverrider): then
+// that is called directly, the object moved to its class.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ThisObject(CCPPFunction* pcFunction, CCPPSyntax* pcObject, bool bArrow, CCPPClass* pcObjectClass, bool bVirtual, SIRReference sGivenObject, SIRReference* psObject, SIRReference* psCallee)
 {
 	SIRReference	sVtable;
+	CCPPFunction*	pcOverrider;
 
 	if (pcObject)
 	{
@@ -485,6 +488,13 @@ bool CCPP65IRFrontEnd::ThisObject(CCPPFunction* pcFunction, CCPPSyntax* pcObject
 			return Unsupported(__FILE__, __LINE__);
 		}
 	}
+	pcOverrider = (bVirtual && pcFunction && pcFunction->mbVirtual) ? KnownOverrider(pcFunction, pcObjectClass) : NULL;
+	if (pcOverrider)
+	{
+		*psObject = BaseAddress(*psObject, pcObjectClass, pcOverrider->mpcClass, false);
+		*psCallee = FunctionSymbol(pcOverrider);
+		return true;
+	}
 	if (pcFunction)
 	{
 		*psObject = BaseAddress(*psObject, pcObjectClass, pcFunction->mpcClass, false);
@@ -495,6 +505,93 @@ bool CCPP65IRFrontEnd::ThisObject(CCPPFunction* pcFunction, CCPPSyntax* pcObject
 		*psCallee = mpcFunction->Load(mpcBlock, IRType(IRTK_Pointer), AddressAt(sVtable, CPP65_VTABLE_ENTRY_BYTES * pcFunction->miSlot));
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function a virtual call of pcFunction on an object of pcObjectClass
+// runs, when that is known without the object's vtable: pcFunction if it
+// is final, or, when pcObjectClass is final (the object is one of it, not
+// a base of a bigger one's), the final overrider of pcFunction in it.
+// NULL if it isn't known, or is pure, a destructor, or returns another
+// type than pcFunction (a covariant result the vtable's thunk moves).
+// [class.virtual] 2, 4
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPP65IRFrontEnd::KnownOverrider(CCPPFunction* pcFunction, CCPPClass* pcObjectClass)
+{
+	CCPPFunction*	pcOverrider;
+	bool			bAmbiguous;
+
+	if (pcFunction->meKind != CPPFK_Function)
+	{
+		return NULL;
+	}
+	pcOverrider = NULL;
+	if (pcFunction->mbFinal)
+	{
+		pcOverrider = pcFunction;
+	}
+	else if (pcObjectClass && pcObjectClass->mpcSpecifier && pcObjectClass->mpcSpecifier->mbFinal)
+	{
+		bAmbiguous = false;
+		pcOverrider = OverriderIn(pcObjectClass, pcFunction, &bAmbiguous);
+		pcOverrider = bAmbiguous ? NULL : pcOverrider;
+	}
+	if (!pcOverrider || pcOverrider->mbPure || (pcOverrider->mpsReturn != pcFunction->mpsReturn))
+	{
+		return NULL;
+	}
+	return pcOverrider;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The final overrider of pcFunction in pcClass and its bases: pcClass's
+// own function that is it or overrides it, else the one of the bases' that
+// the others' classes are bases of.  *pbAmbiguous if no one is.  NULL if
+// none.  [class.virtual] 2
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPP65IRFrontEnd::OverriderIn(CCPPClass* pcClass, CCPPFunction* pcFunction, bool* pbAmbiguous)
+{
+	CCPPFunction*	pcMember;
+	CCPPFunction*	pcFound;
+	CCPPFunction*	pcBase;
+	size			i;
+
+	if ((pcClass != pcFunction->mpcClass) && !mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL))
+	{
+		return NULL;
+	}
+	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
+	{
+		pcMember = pcClass->mapcMembers.GetPtr(i);
+		if ((pcMember == pcFunction) || (pcMember->mbVirtual && !pcMember->mbStatic && pcMember->Overrides(pcFunction)))
+		{
+			return pcMember;
+		}
+	}
+	pcFound = NULL;
+	for (i = 0; i < pcClass->macBases.NumElements(); i++)
+	{
+		pcBase = OverriderIn(pcClass->macBases.Get(i)->pcClass, pcFunction, pbAmbiguous);
+		if (!pcBase || (pcBase == pcFound))
+		{
+			continue;
+		}
+		if (!pcFound || mpcUnit->GetClasses()->IsDerived(pcBase->mpcClass, pcFound->mpcClass, NULL))
+		{
+			pcFound = pcBase;
+		}
+		else if (!mpcUnit->GetClasses()->IsDerived(pcFound->mpcClass, pcBase->mpcClass, NULL))
+		{
+			*pbAmbiguous = true;
+		}
+	}
+	return pcFound;
 }
 
 

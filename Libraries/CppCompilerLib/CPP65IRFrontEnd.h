@@ -547,6 +547,8 @@ protected:
 								   SCPP65IRMade* psReturned, CArrayIRReferences* pasPieces);
 	void			CallResult(SCPP65Type* psReturn, SIRReference sMade, SIRReference sResult, SCPP65IRValue* psValue);
 	bool			ThisObject(CCPPFunction* pcFunction, CCPPSyntax* pcObject, bool bArrow, CCPPClass* pcObjectClass, bool bVirtual, SIRReference sGivenObject, SIRReference* psObject, SIRReference* psCallee);
+	CCPPFunction*	KnownOverrider(CCPPFunction* pcFunction, CCPPClass* pcObjectClass);
+	CCPPFunction*	OverriderIn(CCPPClass* pcClass, CCPPFunction* pcFunction, bool* pbAmbiguous);
 	bool			CastExpression(CCPPSyntax* pcCast, CCPPSyntaxTypeId* pcTypeId, CCPPSyntax* pcOperand, SCPP65IRValue* psValue);
 	bool			IsReinterpretCast(CCPPSyntax* pcCast);
 	bool			DerivedAddress(SIRReference* psAddress, CCPPClass* pcFrom, CCPPClass* pcTo, bool bNull, CCPPSyntax* pcCast);

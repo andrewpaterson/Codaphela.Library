@@ -765,6 +765,90 @@ void TestCPPCallsObjectResultAddress(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether the code of the function labelled szLabel (to the next section)
+// in szListing has szText in it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestCPPCallsBodyHas(const char* szListing, const char* szLabel, const char* szText)
+{
+	CChars		szStart;
+	const char*	szBody;
+	const char*	szEnd;
+	const char*	szFound;
+
+	szStart.Init("\n");
+	szStart.Append(szLabel);
+	szStart.Append(":");
+	szBody = strstr(szListing, szStart.Text());
+	szStart.Kill();
+	if (!szBody)
+	{
+		return false;
+	}
+	szEnd = strstr(szBody, "\t\t.section");
+	szFound = strstr(szBody, szText);
+	return szFound && (!szEnd || (szFound < szEnd));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// w65c816.md, Calls between functions: a virtual call is a direct call
+// when the function it runs is known without the vtable: through a class
+// declared final (the object is one of it), the class's final overrider,
+// the object moved to its class (a second base, a virtual base); and a
+// function declared final, which is then inlined like any other.  A call
+// through a base that isn't final still reads the vtable.  The overriders
+// are noinline, so that their calls are seen.  [class.virtual]
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPCallsFinalDirect(void)
+{
+	static const char*	szSource =
+		"struct B { virtual int F() { return 1; } virtual int G() { return 2; } int k = 0; };\n"
+		"struct M { virtual int H() { return 30; } int m = 5; };\n"
+		"struct D : M, B { __attribute__((noinline)) int F() override { return 10 + k; } int G() final { return 20; } };\n"
+		"struct E final : D { __attribute__((noinline)) int H() override { return 300 + m; } };\n"
+		"struct V { virtual int W() { return 4000; } };\n"
+		"struct X final : virtual V, B { __attribute__((noinline)) int W() override { return 5000 + k; } };\n"
+		"__attribute__((noinline)) int CallF(E* p) { return p->F(); }\n"
+		"__attribute__((noinline)) int CallG(D* p) { return p->G(); }\n"
+		"__attribute__((noinline)) int CallH(E& e) { return e.H(); }\n"
+		"__attribute__((noinline)) int CallW(X* p) { return p->W(); }\n"
+		"__attribute__((noinline)) int CallBF(B* p) { return p->F(); }\n"
+		"int main()\n"
+		"{\n"
+		"\tE e;\n"
+		"\te.k = 1;\n"
+		"\tX x;\n"
+		"\tx.k = 2;\n"
+		"\tint w = 0;\n"
+		"\tif (CallF(&e) != 11) w |= 1;\n"
+		"\tif (CallG(&e) != 20) w |= 2;\n"
+		"\tif (CallH(e) != 305) w |= 4;\n"
+		"\tif (CallW(&x) != 5002) w |= 8;\n"
+		"\tif (CallBF(&e) != 11) w |= 16;\n"
+		"\treturn w;\n"
+		"}\n";
+	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	CChars				szListing;
+	size				i;
+
+	for (i = 0; i < 2; i++)
+	{
+		AssertInt(0, TestCPPCallsRun(szSource, aeTargets[i], 0, &szListing));
+		AssertTrue(TestCPPCallsBodyHas(szListing.Text(), "_CallF__FPC1E", "_D__F"));
+		AssertTrue(TestCPPCallsBodyHas(szListing.Text(), "_CallH__FRC1E", "_E__H"));
+		AssertTrue(TestCPPCallsBodyHas(szListing.Text(), "_CallW__FPC1X", "_X__W"));
+		AssertFalse(TestCPPCallsBodyHas(szListing.Text(), "_CallBF__FPC1B", "_D__F"));
+		AssertFalse(TestCPPCallsBodyHas(szListing.Text(), "_CallBF__FPC1B", "_B__F"));
+		szListing.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // calling.md, Arguments: a call's arguments are worked out right to left
 // ([expr.call] p8 leaves the order unspecified), by name and through a
 // pointer.
@@ -1263,6 +1347,7 @@ void TestCPPCallsAndRuntime(void)
 	TestCPPCallsExitFromConstructor();
 	TestCPPCallsNarrowArguments();
 	TestCPPCallsObjectResultAddress();
+	TestCPPCallsFinalDirect();
 	TestCPPCallsArgumentOrder();
 	TestCPPCallsKeptRegisters();
 	TestCPPCallsParameterLifetimes();

@@ -440,12 +440,11 @@ static void TestCPP816ReadListing(CChars* pszDest, const char* szDirectory, cons
 // isn't checked: the constants its callee takes are pushed (as
 // TestCPP816Forwarders' FwdThree).
 //
-// Expected now: 2048 and 4096 (6144) aren't done yet: a call through a
-// final class goes through the vtable.  Clear each bit from
-// the expected value as the compiler does it, until it is 0.
+// Expected now: all done (2048 and 4096 since a call through a final
+// class is a direct call).
 //
 //////////////////////////////////////////////////////////////////////////
-#define TEST_CPP816_ARRAY_LAYERS_NOT_DONE	(2048 | 4096)
+#define TEST_CPP816_ARRAY_LAYERS_NOT_DONE	0
 
 //With exceptions on (ExceptionsPlan.txt stage 9): what the tests after calls cost the layers.  A forwarder to a function
 //of another unit is a tested call, not a jump, when the option is on, and so is one through a member it adjusts to.

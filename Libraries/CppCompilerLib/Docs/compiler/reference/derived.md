@@ -385,7 +385,7 @@ isn't accessible.  The pointer is converted to the first of the two bases.
 
 ### override and final
 
-<!-- tests ClassOverrideAndFinal ClassOverrideUnusedRefused ClassOverridesFinalUnusedRefused
+<!-- tests TestCPPCallsFinalDirect ClassOverrideAndFinal ClassOverrideUnusedRefused ClassOverridesFinalUnusedRefused
 ClassOverridesFinalIndirectRefused OverrideFinal DerivedNestedFinalBaseRefused
 DerivedNestedOverrideNothingRefused DerivedLocalOverrideNothingRefused
 DerivedNestedAndLocalVirtSpecifiers -->
@@ -401,6 +401,14 @@ name isn't virtual.  A virtual function declared `final` can't be overridden
 and an override can be `final` itself, in a class that is `final` too `#!case ClassOverrideAndFinal`
 `#!case OverrideFinal`.  `final` on a function that isn't virtual is refused
 ([Classes](classes.md)).
+
+So where `final` says which function a virtual call runs, the call doesn't read the vtable: a
+call of a function declared `final` calls it, and a call through a class declared `final` (the
+object is one of it, not a base of a bigger one) calls the class's final overrider, the object
+moved to the overrider's class, through a second base or a virtual one; each may then be inlined
+as any direct call.  A call through a base that isn't `final` reads the vtable
+(`#!case TestCPPCallsFinalDirect`).  An overrider with a covariant result is still called through
+the vtable, whose entry moves the result.
 
 The compiler checks these, and a base declared `final`, where the class is defined, though nothing
 uses the class: in a class nested in another `#!case DerivedNestedOverrideNothingRefused`
