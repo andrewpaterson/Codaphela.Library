@@ -1,13 +1,13 @@
 The compiler's documentation, complete (plan, 2026-12-05)
 =========================================================
 
-The user (2026-12-05): "Plan out documentation (for the website) for the entierity of the C++ compiler, every feature
-that every test documents."  And while it was being planned: "By the end it should be complete enough that someone
-else should be able to write another C++ compiler using this documentation as the spec."  Then, on reading the plan:
-"Now relax the second compiler requirement, I was being a bit hyperbolic.  But still I want to be pretty complete"
+What I asked for (2026-12-05): "Plan out documentation (for the website) for the entierity of the C++ compiler, every
+feature that every test documents."  And while it was being planned: "By the end it should be complete enough that
+someone else should be able to write another C++ compiler using this documentation as the spec."  Then, on reading the
+plan: "Now relax the second compiler requirement, I was being a bit hyperbolic.  But still I want to be pretty complete"
 (decision 1).
 
-This is a plan, not a go-ahead.  The user's answers are under "Decided" (all of the questions were answered
+This is a plan, not a go-ahead.  My answers are under "Decided" (all of the questions were answered
 2026-12-05); "Proposed" is written to agree with them.
 
 
@@ -34,7 +34,7 @@ examples replaced by the tests' cases.
 What there is (surveyed 2026-12-05)
 -----------------------------------
 
-Pages.  CppCompilerLib/Docs: compiler/index, language (the user's summary: types, what is supported, extensions,
+Pages.  CppCompilerLib/Docs: compiler/index, language (my summary: types, what is supported, extensions,
 predefined macros, what isn't supported, exceptions, floating point), inside, ir, optimiser, peephole, w65c816,
 65c64, testing, the design pages (front-end, ir, w65c816, 65c64, self-hosting, test-suites) and
 65c64/calling-convention: 4061 lines.  Elsewhere in the compiler's section: building (HCP65-IDE/HCP65Build/Docs),
@@ -91,7 +91,7 @@ Proposed
    of CppCompilerLib.vcxproj, its own nav group "Reference".  Pages that already say part of it (the two calling
    convention pages, the runtime page, linker.md's debug info) either move into it or are cited from it, one place
    for each rule (decision 4: the old pages keep a short summary and a link, and links to what moved are changed).
-   language.md stays the user's summary, each row linking to its reference page (decision 5).
+   language.md stays my summary, each row linking to its reference page (decision 5).
 
 2. The pages, about thirty, all in compiler/reference/.
 
@@ -180,14 +180,14 @@ Proposed
    a. check_test_coverage.py -page lists the tests the page will own (the map: clause files by section, test
       functions by the list above).
    b. Each test read, and the rule it shows written down; where the rule isn't plain from the test, the code is read.
-   c. A rule the code or a test contradicts is listed for the user, not fixed in passing (the compliance plan's way).
-   d. A rule a page states and no test shows is written as the code does it and listed for the user, who decides
+   c. A rule the code or a test contradicts is listed for me, not fixed in passing (the compliance plan's way).
+   d. A rule a page states and no test shows is written as the code does it and listed for me, and I decide
       whether it gets a test (a conformance case where both processors and g++ agree, else a TestCPP65Generator or
       TestCPPW65C816 check).
    e. web.sh build, then commit: one page a commit, its new tests with it.
    Pages never cite plan or notes files (.txt); a decision goes into the page or its design page.
 
-6. Order: the steps, one piece of work each (the user asked for them as one list, 2026-12-05).  Each page is written
+6. Order: the steps, one piece of work each (as one list, 2026-12-05).  Each page is written
    as 5 says, a commit a page.
    Setting up
      1  check_test_coverage.py: TestCppCompilerLib's and TestLibc65's cases and test functions, the IDE's parts left
@@ -238,7 +238,7 @@ Proposed
      39 language.md trimmed to a summary that links into the reference (decision 5).
      40 This plan deleted, its record a section of design/front-end.md (DocsPlan.txt decision 17).
 
-   Built 2026-12-05 (the user: "Build 1, 2 and 3; commit as you go note any bugs or issues in the compiler as you go"):
+   Built 2026-12-05 ("Build 1, 2 and 3; commit as you go note any bugs or issues in the compiler as you go"):
      1  HCP65 06a7155.  Website/tools/compiler_tests.py reads the tests: 1492 clause cases, 601 hand written cases and
         615 test functions (TestCppCompilerLib's 40 of the IDE's parts left out), 2708 in all.  A test function is one
         an entry point calls with no arguments (TEST_PART too), followed down through functions that call more; an
@@ -253,11 +253,6 @@ Proposed
         every test has a planned home.  Clause cases go by the first section their reference cites (22 cite another
         clause than their file's); hand written cases by name; test functions by entry point, then by name.  The
         ABI pages own few tests (names 4, unwinding 3, startup 8, output 8): most of what they will say no test shows.
-   Found on the way:
-     - Two clause cases shared a name, DclConstNeedsInitialiserRefused (Clause07a.txt, 7.1.6.1, a global, and
-       Clause08.txt, 8.5, a local): anything that goes by name (the conformance lists, a page's comment, `#!case`)
-       couldn't tell them apart.  Clause08.txt's is now DclConstLocalNeedsInitialiserRefused (the user asked), on
-       declarators.md.
 
 7. Size.  About 2100 cases and 640 test functions to give homes.  With every rule restated (decision 2) the
    language pages are most of the work: perhaps 20000 to 30000 lines of pages in all.  Step 1 is a session; each ABI
@@ -267,19 +262,43 @@ Proposed
 Decided
 -------
 
- 1. Not a specification for a second compiler, but pretty complete (the user, 2026-12-05: "Now relax the second
+ 1. Not a specification for a second compiler, but pretty complete (2026-12-05: "Now relax the second
     compiler requirement, I was being a bit hyperbolic.  But still I want to be pretty complete").  So no reader's
     check and no normative marking; every feature a test shows is still written down, ABI pages included.  (This
     settled the first question asked, what the pages bind.)
  2. The pages restate the standard's rules in their own words and stand alone, rather than citing N4140 for what the
-    compiler follows (the user, 2026-12-05, choosing it over citing, which was recommended).
+    compiler follows (2026-12-05, chosen over citing, which was recommended).
  3. Which programs are refused is written down; the messages' words aren't promised.
  4. One place for each rule: the calling conventions, the runtime page and linker.md's debug info move into
     compiler/reference/, the old pages keeping a summary and a link.
  5. language.md stays the short summary, linking into the reference.
  6. The coverage check takes TestCppCompilerLib and TestLibc65.
  7. The IDE's parts (the index, the highlighter, the syntax blocks, the error list, the parser's recovery) are
-    written up in the IDE's pages, not here, and left out of the coverage check (the user chose this over the
+    written up in the IDE's pages, not here, and left out of the coverage check (chosen over the
     front end's design page, which was recommended).  That work is HCP65-IDE's NextIDEWork.txt item 15 (added
-    2026-12-05 at the user's word, not planned).
+    2026-12-05, not planned).
  8. N4140's implementation-defined index: answered where a test or the code shows the answer, the rest listed.
+
+
+Bugs and issues found
+---------------------
+
+Found while the pages are written (5c): in the compiler, its tests or the pages, each with where it shows.  Not fixed
+in passing; each says what was done with it, if anything.
+
+ 1. Two clause cases shared a name, DclConstNeedsInitialiserRefused (Clause07a.txt, 7.1.6.1, a global, and
+    Clause08.txt, 8.5, a local): anything that goes by name (the conformance lists, a page's comment, `#!case`)
+    couldn't tell them apart.  Fixed 2026-12-06: Clause08.txt's is DclConstLocalNeedsInitialiserRefused.
+ 2. The forwarding references test's table (TestCPP65ForwardingReferences) has cases named as hand written ones,
+    ConstPointerOverload and ReferenceCollapsing.  Harmless while that test is one test; confusing when searching.
+ 3. 22 clause cases cite a section of another clause than their file's (Clause10.txt has 6 from clause 9).  A case
+    goes to the page of the first section it cites, so nothing breaks.
+
+
+Questions for me
+----------------
+
+Asked while the pages are written: rules the code or a test contradicts (5c), rules a page states that no test shows
+and whether each gets a test (5d), and anything else only I can decide.  Each says which page and what it holds up.
+
+(none yet)
