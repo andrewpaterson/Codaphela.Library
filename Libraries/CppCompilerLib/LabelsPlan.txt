@@ -29,6 +29,13 @@ __FUNCDNAME__, the listings, and the tests that expect labels.  The hand-written
 name (the C library, the soft float, the kernal's calls, main), so none calls a C++ function without parameters by
 its label.
 
+Order (2026-12-06): this plan is built before HCP65-IDE's NextIDEWork.txt item 17 (profiles recorded in the
+emulator).  Its profile files, kept in git, are by label, and its step 0 compares the Lib65 suites' profiles byte for
+byte before and after, so the labels must not move under it.  Within this plan the steps go in their order: step 0's
+survey before any code; steps 1 and 2 one after the other, as both change how a template argument is written; then
+3, 4 and 5 (5 is the one that can break a link rather than rename, so step 0 says first whether anything relies on
+it); step 7's runs are item 17's starting point.
+
 
 Step 0.  Survey what each change moves, before building it: the tests and pages that expect a label of a C++ function
 	without parameters at global scope (A); those that expect Unnamed (B: 17 in TestCppCompilerLib's sources, and
