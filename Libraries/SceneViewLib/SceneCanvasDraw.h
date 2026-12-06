@@ -96,6 +96,7 @@ protected:
 	STurntable					msStart;  //Where ResetView puts the view.
 	STurntable					msView;  //Where it is.
 	CArrayTurntable				masViewUndo;  //Where it was before each change kept (KeepView), the last most recent.
+	bool						mbWalking;  //The view is walking (CSceneView's SVB_Max): the status says so.
 	bool						mbBoundsStale;  //The scene changed since its bounds were found: ZoomExtents finds them again.
 	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
@@ -141,11 +142,17 @@ public:
 	bool		RedoView(void);
 	size		NumViewUndos(void) const;
 	STurntable	GetView(void) const;
+	float32		GetRadius(void);
+	void		Look(int32 iRight, int32 iDown);
+	void		Level(void);
+	void		Walk(float32 fForward, float32 fRight, float32 fUp);
+	void		SetWalking(bool bWalking);
 
 protected:
 	void		MakePlayers(void);
 	void		Advance(int64 iNow);
 	void		FindBounds(void);
+	void		FindChangedBounds(void);
 	void		StartView(void);
 	bool		StartFromCamera(Ptr<CCamera> pCamera);
 	void		StartFramed(void);

@@ -29,6 +29,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_VIEW_CLICK_PIXELS		4		//How far the pointer may move between pressing and letting go of the left button for a click.
 #define SCENE_VIEW_DRAG_ZOOM		1.01f	//For each pixel dragged up, with SVB_Max's Control+Alt and the middle button.
 #define SCENE_VIEW_WHEEL_RUN		500		//Milliseconds between rolls of the wheel that are one change to the view for undoing.
+#define SCENE_VIEW_WALK_STEP		0.02f	//Of the scene's radius, what walking moves each step (SVB_Max).
+#define SCENE_VIEW_WALK_MILLISECONDS	16		//Between steps while a key to walk with is held.
+#define SCENE_VIEW_WALK_FASTER		4.0f	//Q's step, times the step, and Z's divided by it.
 
 
 //Which buttons move the view.
@@ -56,6 +59,12 @@ enum ESceneViewAxis
 //With SVB_Max, as 3D Studio Max's: the wheel zooms about the point under the pointer, Shift held while turning keeps the
 //turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
 //wheel, Z and Home is kept to be undone by Shift+Z and redone by Shift+Y (CSceneCanvasDraw::KeepView).
+//The up arrow starts walking, as Max's Walkthrough: W or the up arrow walks forward, S or the down arrow back, A or the
+//left arrow left, D or the right arrow right, E or Shift+up up and C or Shift+down down, a step every
+//SCENE_VIEW_WALK_MILLISECONDS while a key is held.  The left button's drag looks about from where the eye is, with
+//Space held only across; Shift+Space looks level.  Q and Z toggle walking faster and slower, ] and [ double and
+//halve the step and Alt+[ puts it back.  A right click or Esc ends it; the walk is one change for undoing, and the
+//left button doesn't click while walking.
 class CSceneView : public CCanvas
 {
 CONSTRUCTABLE(CSceneView);
@@ -70,6 +79,13 @@ protected:
 	bool						mbDragKept;  //The view was kept before this drag of the middle button changed it.
 	ESceneViewAxis				meAxis;  //Which way this drag's turn is kept to with Shift held.
 	int64						miLastWheel;  //When the wheel last rolled in a run kept as one change, 0 if the run has ended.
+	bool						mbWalking;  //Max's Walkthrough is on (SVB_Max).
+	uint32						muiWalkKeys;  //Bits of the keys to walk with that are held (see gasSceneViewWalkKeys).
+	bool						mbWalkPosted;  //WalkStep is posted to the window.
+	bool						mbFaster;  //Q: each step SCENE_VIEW_WALK_FASTER times as far.
+	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_FASTER times shorter.
+	float32						mfStepScale;  //] and [ double and halve it, Alt+[ puts it back to 1.
+	bool						mbLookAcross;  //Space is held while walking: looking about only turns across.
 	CComponentEvent<CSceneView>	mcClicked;
 
 public:
@@ -89,6 +105,13 @@ public:
 	void							RendererAction(SComponentInputEvent* psEvent);
 	void							HomeAction(SComponentInputEvent* psEvent);
 	void							MiddleReleaseAction(SComponentInputEvent* psEvent);
+	void							WalkKeyDownAction(SComponentInputEvent* psEvent);
+	void							WalkKeyUpAction(SComponentInputEvent* psEvent);
+	void							WalkChordAction(SComponentInputEvent* psEvent);
+	void							EndWalkAction(SComponentInputEvent* psEvent);
+	bool							IsWalking(void) const;
+	float32							GetWalkStep(void);
+	void							WalkStep(void);
 	void							ZAction(SComponentInputEvent* psEvent);
 	void							YAction(SComponentInputEvent* psEvent);
 	void							DragHeld(int32 iRight, int32 iDown, bool bLeft, bool bMiddle, bool bRight, bool bShift, bool bControl, bool bAlt);
@@ -97,6 +120,8 @@ public:
 protected:
 	void							Drag(int32 iRight, int32 iDown);
 	void							KeepDrag(void);
+	void							StartWalk(void);
+	void							EndWalk(void);
 };
 
 

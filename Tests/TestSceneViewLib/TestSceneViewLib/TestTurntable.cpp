@@ -275,6 +275,64 @@ void TestTurntableFitAndZoomAbout(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Looking about keeps the eye where it is and the distance; Level looks
+// level from there; walking moves the eye and the target together, level
+// forward and across however the view is pitched, and up along y.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTurntableLookAndWalk(void)
+{
+	STurntable		sView;
+	SFloat4x4		sWorld;
+	SFloat32Vec3	sEye;
+	SFloat32Vec3	sAfter;
+	SFloat32Vec3	sTarget;
+	SFloat32Vec3	sOut;
+
+	sView.Init();
+	sView.sTarget.Init(1, 2, 3);
+	sView.fDistance = 5.0f;
+	sView.Orbit(30, 20);
+	sView.World(&sWorld);
+	sEye = TurntableRow(&sWorld.pos);
+
+	sView.Look(0.3f, -0.1f);
+	AssertFloat(-30 * TURNTABLE_ORBIT_RADIANS + 0.3f, sView.fYaw, 4);
+	AssertFloat(20 * TURNTABLE_ORBIT_RADIANS - 0.1f, sView.fPitch, 4);
+	AssertFloat(5.0f, sView.fDistance, 4);
+	sView.World(&sWorld);
+	sAfter = TurntableRow(&sWorld.pos);
+	AssertFloat3(sEye, &sAfter, 4);
+	sOut = sView.sTarget - sEye;
+	AssertFloat(5.0f, sOut.Magnitude(), 4);
+
+	sView.Look(0, 10.0f);  //Kept short of straight down.
+	AssertFloat(TURNTABLE_PITCH_LIMIT, sView.fPitch, 4);
+	sView.Level();
+	AssertFloat(0.0f, sView.fPitch, 4);
+	sView.World(&sWorld);
+	sAfter = TurntableRow(&sWorld.pos);
+	AssertFloat3(sEye, &sAfter, 4);
+
+	sView.Init();
+	sView.Orbit(0, 40);  //Looking down: walking forward stays level.
+	sView.Walk(2.0f, 0, 0);
+	AssertFloat3(SFloat32Vec3(0, 0, -2), &sView.sTarget, 4);
+	sView.Walk(0, 3.0f, 0);
+	AssertFloat3(SFloat32Vec3(3, 0, -2), &sView.sTarget, 4);
+	sView.Walk(0, 0, -1.0f);
+	AssertFloat3(SFloat32Vec3(3, -1, -2), &sView.sTarget, 4);
+
+	sView.Init();
+	sView.fYaw = -1.5707963f;  //Looking along +x: forward is +x and right is +z.
+	sTarget = sView.sTarget;
+	sView.Walk(1.0f, 2.0f, 0);
+	AssertFloat3(SFloat32Vec3(sTarget.x + 1, 0, sTarget.z + 2), &sView.sTarget, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTurntable(void)
@@ -288,6 +346,7 @@ void TestTurntable(void)
 	TestTurntablePanAndZoom();
 	TestTurntableScreenToPlane();
 	TestTurntableFitAndZoomAbout();
+	TestTurntableLookAndWalk();
 
 	TestStatistics();
 }

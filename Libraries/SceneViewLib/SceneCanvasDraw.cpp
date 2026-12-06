@@ -73,6 +73,7 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	masViewUndo.Init();
 	masViewRedo.Init();
 	mbBoundsStale = false;
+	mbWalking = false;
 	PlaceCamera();
 
 	mbPlaying = true;
@@ -122,6 +123,7 @@ void CSceneCanvasDraw::Class(void)
 	U_Unknown(CArrayTurntable, masViewUndo);
 	U_Unknown(CArrayTurntable, masViewRedo);
 	U_Bool(mbBoundsStale);
+	U_Bool(mbWalking);
 	U_Bool(mbPlaying);
 	U_Int64(miLastFrame);
 	U_Float64(mfDrawMilliseconds);
@@ -595,19 +597,13 @@ void CSceneCanvasDraw::ZoomAbout(float32 fFactor, int32 x, int32 y)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Looking the way it does at all of the scene (STurntable::Fit).  Its
-// bounds are found again if it changed (SceneChanged), when the meshes'
-// editors hold their outputs (as SceneChanged's caller has given them),
-// so nothing is made again.
+// Looking the way it does at all of the scene (STurntable::Fit), its
+// bounds found again if it changed (FindChangedBounds).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneCanvasDraw::ZoomExtents(void)
 {
-	if (mbBoundsStale)
-	{
-		FindBounds();
-		mbBoundsStale = false;
-	}
+	FindChangedBounds();
 	msView.Fit(&msCentre, mfRadius, msSize.x, msSize.y);
 	Changed();
 }
@@ -688,6 +684,83 @@ size CSceneCanvasDraw::NumViewUndos(void) const
 STurntable CSceneCanvasDraw::GetView(void) const
 {
 	return msView;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far the scene goes from its middle, its bounds found again if it
+// changed (as ZoomExtents finds them).
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CSceneCanvasDraw::GetRadius(void)
+{
+	FindChangedBounds();
+	return mfRadius;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bounds found again if the scene changed (SceneChanged), when the
+// meshes' editors hold their outputs (as SceneChanged's caller has given
+// them), so nothing is made again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::FindChangedBounds(void)
+{
+	if (mbBoundsStale)
+	{
+		FindBounds();
+		mbBoundsStale = false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A drag right looks right and down looks down, the eye staying where it
+// is (STurntable::Look).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::Look(int32 iRight, int32 iDown)
+{
+	msView.Look(-iRight * TURNTABLE_ORBIT_RADIANS, iDown * TURNTABLE_ORBIT_RADIANS);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::Level(void)
+{
+	msView.Level();
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// STurntable::Walk.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::Walk(float32 fForward, float32 fRight, float32 fUp)
+{
+	msView.Walk(fForward, fRight, fUp);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetWalking(bool bWalking)
+{
+	mbWalking = bWalking;
+	SetStatus();
 }
 
 
@@ -797,6 +870,10 @@ void CSceneCanvasDraw::SetStatus(void)
 	if (mapPlayers.NumElements() > 0)
 	{
 		szStatus.Append(mbPlaying ? ", playing" : ", paused");
+	}
+	if (mbWalking)
+	{
+		szStatus.Append(", walking (W, A, S, D, E, C and the arrows; drag to look; right click ends)");
 	}
 	if (mpScene->mapCameras.NumElements() > 0)
 	{

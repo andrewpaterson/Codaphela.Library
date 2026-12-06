@@ -191,6 +191,61 @@ bool STurntable::ZoomAbout(float32 fFactor, int32 x, int32 y, int32 iWidth, int3
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Turns the view by fYaw and fPitch radians (as Orbit adds them) about the
+// eye, which stays where it is: the target moves round it, as far away as
+// it was.  3D Studio Max's Walkthrough looks about this way.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::Look(float32 fYawBy, float32 fPitchBy)
+{
+	SFloat4x4		sWorld;
+	SFloat32Vec3	sEye;
+	SFloat32Vec3	sBack;
+
+	World(&sWorld);
+	sEye.Init(sWorld.pos.x, sWorld.pos.y, sWorld.pos.z);
+	fYaw += fYawBy;
+	fPitch += fPitchBy;
+	fPitch = fmaxf(-TURNTABLE_PITCH_LIMIT, fminf(TURNTABLE_PITCH_LIMIT, fPitch));
+	World(&sWorld);
+	sBack.Init(sWorld.z.x, sWorld.z.y, sWorld.z.z);
+	sTarget = sEye - (sBack * fDistance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Looking level, the eye where it is: Max's Walkthrough's Level.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::Level(void)
+{
+	Look(0, -fPitch);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The eye and the target move together: fForward the way the view looks
+// but level, fRight across it, and fUp along y, as walking (and climbing)
+// does.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::Walk(float32 fForward, float32 fRight, float32 fUp)
+{
+	float32	fSinYaw;
+	float32	fCosYaw;
+
+	fSinYaw = sinf(fYaw);
+	fCosYaw = cosf(fYaw);
+	sTarget.x += -fSinYaw * fForward + fCosYaw * fRight;
+	sTarget.y += fUp;
+	sTarget.z += -fCosYaw * fForward - fSinYaw * fRight;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The camera's matrix: its z, which it looks away from, is towards it
 // from the target, its x is level and its y is z across x.
 //

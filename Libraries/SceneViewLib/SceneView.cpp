@@ -20,12 +20,77 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include <stdlib.h>
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/ComponentInput.h"
 #include "WindowLib/Window.h"
 #include "SceneView.h"
+
+
+//The keys to walk with, each a bit of muiWalkKeys while it's held.  The up and down arrows with Shift are chords.
+#define SVWK_Forward	0x0001
+#define SVWK_Back		0x0002
+#define SVWK_Left		0x0004
+#define SVWK_Right		0x0008
+#define SVWK_Up			0x0010
+#define SVWK_Down		0x0020
+#define SVWK_ArrowUp	0x0100
+#define SVWK_ArrowDown	0x0200
+#define SVWK_ArrowLeft	0x0400
+#define SVWK_ArrowRight	0x0800
+#define SVWK_ShiftUp	0x1000
+#define SVWK_ShiftDown	0x2000
+
+
+struct SSceneViewWalkKey
+{
+	const char*	szName;
+	uint32		uiBit;
+	bool		bChord;  //With Shift, which comes as a chord.
+};
+
+
+static SSceneViewWalkKey	gasSceneViewWalkKeys[] =
+{
+	{ "W",						SVWK_Forward,		false },
+	{ "S",						SVWK_Back,			false },
+	{ "A",						SVWK_Left,			false },
+	{ "D",						SVWK_Right,			false },
+	{ "E",						SVWK_Up,			false },
+	{ "C",						SVWK_Down,			false },
+	{ "Cursor Up",				SVWK_ArrowUp,		false },
+	{ "Cursor Down",			SVWK_ArrowDown,		false },
+	{ "Cursor Left",			SVWK_ArrowLeft,		false },
+	{ "Cursor Right",			SVWK_ArrowRight,	false },
+	{ "Shift+Cursor Up",		SVWK_ShiftUp,		true },
+	{ "Shift+Cursor Down",		SVWK_ShiftDown,		true },
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The bit of the key or chord named, 0 if it isn't one to walk with.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint32 SceneViewWalkBit(const char* szName)
+{
+	size	i;
+
+	if (szName == NULL)
+	{
+		return 0;
+	}
+	for (i = 0; i < sizeof(gasSceneViewWalkKeys) / sizeof(SSceneViewWalkKey); i++)
+	{
+		if (StringCompare(gasSceneViewWalkKeys[i].szName, szName) == 0)
+		{
+			return gasSceneViewWalkKeys[i].uiBit;
+		}
+	}
+	return 0;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -36,6 +101,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons)
 {
+	size	i;
+
 	PreInit();
 
 	mpDraw = OMalloc<CSceneCanvasDraw>(pTheme, pcStatus);
@@ -48,6 +115,13 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	mbDragKept = false;
 	meAxis = SVA_Either;
 	miLastWheel = 0;
+	mbWalking = false;
+	muiWalkKeys = 0;
+	mbWalkPosted = false;
+	mbFaster = false;
+	mbSlower = false;
+	mfStepScale = 1.0f;
+	mbLookAcross = false;
 	mcClicked.Init();
 
 	SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -63,6 +137,26 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 		AddInputAction(IAF_KeyUp, "Button 3", this, &CSceneView::MiddleReleaseAction);
 		AddInputAction(IAF_KeyDown, "Z", this, &CSceneView::ZAction);
 		AddInputAction(IAF_KeyDown, "Y", this, &CSceneView::YAction);
+		for (i = 0; i < sizeof(gasSceneViewWalkKeys) / sizeof(SSceneViewWalkKey); i++)
+		{
+			if (gasSceneViewWalkKeys[i].bChord)
+			{
+				AddInputAction(IAF_Chord, gasSceneViewWalkKeys[i].szName, this, &CSceneView::WalkChordAction);
+			}
+			else
+			{
+				AddInputAction(IAF_KeyDown, gasSceneViewWalkKeys[i].szName, this, &CSceneView::WalkKeyDownAction);
+				AddInputAction(IAF_KeyUp, gasSceneViewWalkKeys[i].szName, this, &CSceneView::WalkKeyUpAction);
+			}
+		}
+		AddInputAction(IAF_KeyDown, "Q", this, &CSceneView::WalkKeyDownAction);
+		AddInputAction(IAF_KeyDown, "[", this, &CSceneView::WalkKeyDownAction);
+		AddInputAction(IAF_KeyDown, "]", this, &CSceneView::WalkKeyDownAction);
+		AddInputAction(IAF_KeyDown, "Space", this, &CSceneView::WalkKeyDownAction);
+		AddInputAction(IAF_KeyUp, "Space", this, &CSceneView::WalkKeyUpAction);
+		AddInputAction(IAF_Chord, "Shift+Space", this, &CSceneView::WalkChordAction);
+		AddInputAction(IAF_KeyDown, "Button 2", this, &CSceneView::EndWalkAction);
+		AddInputAction(IAF_KeyDown, "Escape", this, &CSceneView::EndWalkAction);
 	}
 
 	PostInit();
@@ -86,6 +180,13 @@ void CSceneView::Class(void)
 	U_Bool(mbDragKept);
 	U_Enum(meAxis);
 	U_Int64(miLastWheel);
+	U_Bool(mbWalking);
+	U_UInt32(muiWalkKeys);
+	U_Bool(mbWalkPosted);
+	U_Bool(mbFaster);
+	U_Bool(mbSlower);
+	U_Float32(mfStepScale);
+	U_Bool(mbLookAcross);
 	U_Unknown(CComponentEvent<CSceneView>, mcClicked);
 }
 
@@ -96,6 +197,10 @@ void CSceneView::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::Free(void)
 {
+	if (mbWalkPosted)
+	{
+		GetWindow()->CancelPosted(this);
+	}
 	mcClicked.Kill();
 	CCanvas::Free();
 }
@@ -218,6 +323,11 @@ void CSceneView::DragHeld(int32 iRight, int32 iDown, bool bLeft, bool bMiddle, b
 		return;
 	}
 
+	if (mbWalking && bLeft && !bMiddle)
+	{
+		mpDraw->Look(iRight, mbLookAcross ? 0 : iDown);
+		return;
+	}
 	if (!bMiddle)
 	{
 		mbMiddle = false;
@@ -330,7 +440,7 @@ void CSceneView::PressAction(SComponentInputEvent* psEvent)
 {
 	msPressed.Init(psEvent->x, psEvent->y);
 	msLastPointer.Init(psEvent->x, psEvent->y);
-	mbClick = mcClicked.NumCalls() > 0;
+	mbClick = !mbWalking && (mcClicked.NumCalls() > 0);
 	psEvent->bPass = true;
 }
 
@@ -406,11 +516,268 @@ void CSceneView::ZAction(SComponentInputEvent* psEvent)
 	{
 		mpDraw->UndoView();
 	}
+	else if (mbWalking)
+	{
+		mbSlower = !mbSlower;
+		mbFaster = false;
+	}
 	else
 	{
 		mpDraw->KeepView();
 		mpDraw->ZoomExtents();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The up arrow starts walking.  While walking, a key to walk with starts
+// stepping, Q is faster, ] and [ change the step and Space held keeps
+// looking about across.  Otherwise they're someone else's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::WalkKeyDownAction(SComponentInputEvent* psEvent)
+{
+	uint32	uiBit;
+
+	if (!mbWalking)
+	{
+		if ((psEvent->szName != NULL) && (StringCompare(psEvent->szName, "Cursor Up") == 0) && !psEvent->bControl && !psEvent->bAlt)
+		{
+			StartWalk();
+		}
+		else
+		{
+			psEvent->bPass = true;
+		}
+		return;
+	}
+	if (psEvent->bControl)
+	{
+		psEvent->bPass = true;
+		return;
+	}
+
+	if (StringCompare(psEvent->szName, "Q") == 0)
+	{
+		mbFaster = !mbFaster;
+		mbSlower = false;
+	}
+	else if (StringCompare(psEvent->szName, "]") == 0)
+	{
+		mfStepScale *= 2.0f;
+	}
+	else if (StringCompare(psEvent->szName, "[") == 0)
+	{
+		mfStepScale = psEvent->bAlt ? 1.0f : (mfStepScale * 0.5f);
+	}
+	else if (StringCompare(psEvent->szName, "Space") == 0)
+	{
+		mbLookAcross = true;
+	}
+	else
+	{
+		uiBit = SceneViewWalkBit(psEvent->szName);
+		if ((uiBit != 0) && !psEvent->bAlt)
+		{
+			muiWalkKeys |= uiBit;
+			if (!mbWalkPosted)
+			{
+				WalkStep();
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A key to walk with let go; the up or down arrow let go ends its walking
+// up or down with Shift too.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::WalkKeyUpAction(SComponentInputEvent* psEvent)
+{
+	psEvent->bPass = true;
+	if (psEvent->szName == NULL)
+	{
+		return;
+	}
+	if (StringCompare(psEvent->szName, "Space") == 0)
+	{
+		mbLookAcross = false;
+		return;
+	}
+	muiWalkKeys &= ~SceneViewWalkBit(psEvent->szName);
+	if (StringCompare(psEvent->szName, "Cursor Up") == 0)
+	{
+		muiWalkKeys &= ~SVWK_ShiftUp;
+	}
+	else if (StringCompare(psEvent->szName, "Cursor Down") == 0)
+	{
+		muiWalkKeys &= ~SVWK_ShiftDown;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// While walking: Shift+up and Shift+down walk up and down, Shift+Space
+// looks level.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::WalkChordAction(SComponentInputEvent* psEvent)
+{
+	if (!mbWalking || (psEvent->szName == NULL))
+	{
+		psEvent->bPass = true;
+		return;
+	}
+	if (StringCompare(psEvent->szName, "Shift+Space") == 0)
+	{
+		mpDraw->Level();
+		return;
+	}
+	muiWalkKeys |= SceneViewWalkBit(psEvent->szName);
+	if (!mbWalkPosted)
+	{
+		WalkStep();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A right click or Esc ends walking.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::EndWalkAction(SComponentInputEvent* psEvent)
+{
+	if (!mbWalking)
+	{
+		psEvent->bPass = true;
+		return;
+	}
+	EndWalk();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The walk is one change for undoing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::StartWalk(void)
+{
+	mpDraw->KeepView();
+	miLastWheel = 0;
+	mbWalking = true;
+	muiWalkKeys = 0;
+	mbFaster = false;
+	mbSlower = false;
+	mbLookAcross = false;
+	mbClick = false;
+	mpDraw->SetWalking(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::EndWalk(void)
+{
+	mbWalking = false;
+	muiWalkKeys = 0;
+	mbLookAcross = false;
+	mpDraw->SetWalking(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneView::IsWalking(void) const
+{
+	return mbWalking;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far a step goes: SCENE_VIEW_WALK_STEP of the scene's radius, by the
+// step's scale, faster or slower.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CSceneView::GetWalkStep(void)
+{
+	float32	fStep;
+
+	fStep = mpDraw->GetRadius() * SCENE_VIEW_WALK_STEP * mfStepScale;
+	if (mbFaster)
+	{
+		fStep *= SCENE_VIEW_WALK_FASTER;
+	}
+	else if (mbSlower)
+	{
+		fStep /= SCENE_VIEW_WALK_FASTER;
+	}
+	return fStep;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A step the ways the held keys say, and the next posted while any is
+// held.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::WalkStep(void)
+{
+	float32	fStep;
+	float32	fForward;
+	float32	fRight;
+	float32	fUp;
+
+	mbWalkPosted = false;
+	if (!mbWalking || (muiWalkKeys == 0))
+	{
+		return;
+	}
+
+	fStep = GetWalkStep();
+	fForward = 0;
+	fRight = 0;
+	fUp = 0;
+	if (muiWalkKeys & (SVWK_Forward | SVWK_ArrowUp))
+	{
+		fForward += fStep;
+	}
+	if (muiWalkKeys & (SVWK_Back | SVWK_ArrowDown))
+	{
+		fForward -= fStep;
+	}
+	if (muiWalkKeys & (SVWK_Right | SVWK_ArrowRight))
+	{
+		fRight += fStep;
+	}
+	if (muiWalkKeys & (SVWK_Left | SVWK_ArrowLeft))
+	{
+		fRight -= fStep;
+	}
+	if (muiWalkKeys & (SVWK_Up | SVWK_ShiftUp))
+	{
+		fUp += fStep;
+	}
+	if (muiWalkKeys & (SVWK_Down | SVWK_ShiftDown))
+	{
+		fUp -= fStep;
+	}
+	mpDraw->Walk(fForward, fRight, fUp);
+
+	GetWindow()->PostAfter(SCENE_VIEW_WALK_MILLISECONDS, this, &CSceneView::WalkStep);
+	mbWalkPosted = true;
 }
 
 

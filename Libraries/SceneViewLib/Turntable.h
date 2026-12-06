@@ -49,6 +49,9 @@ struct STurntable
 	void	Pan(int32 iRight, int32 iDown, int32 iWidth);
 	void	Zoom(float32 fFactor);
 	bool	ZoomAbout(float32 fFactor, int32 x, int32 y, int32 iWidth, int32 iHeight);
+	void	Look(float32 fYaw, float32 fPitch);
+	void	Level(void);
+	void	Walk(float32 fForward, float32 fRight, float32 fUp);
 
 	void	World(SFloat4x4* psWorld);
 	bool	ScreenToPlane(int32 x, int32 y, int32 iWidth, int32 iHeight, SFloat32Vec3* psDest);
