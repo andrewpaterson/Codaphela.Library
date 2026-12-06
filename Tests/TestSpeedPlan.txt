@@ -246,3 +246,10 @@ IDE checks the same passes and failures) as a run in one process.
 
 Order: 1 and 5 (the biggest win, small and safe), then 3, then 2 (a to c, then d after the user's answer), then 4 (measure,
 then the user decides on lockstep).  Each step is announced to the other sessions before its runs.
+
+Finished 2026-12-06: every step is built or ruled out (step 4's object cache: won't do, the user, 2026-12-06).  Kept as
+the record that Sweep.py, RunParallel.py, TestProject65.cpp and HCP65-IDE's IDEChecks.py cite by step; not added to.
+Since step 5 was written, the user's rewrite of Sweep.py (a6905d72b, 2026-11-26) overlaps builds and runs by default
+(-builds 3, -cores 12; -builds 1 -cores 1 does one thing at a time), so -overlap is gone.  The design is on the
+compiler's test-suites page (Libraries/CppCompilerLib/Docs/compiler/design/test-suites.md) and the IDE's checks page
+(HCP65-IDE/HCP65IDE/HCP65IDE/Docs/ide/design/checks.md).
