@@ -1,53 +1,893 @@
 # Declarators
 
-<!-- tests-planned
-AccessMemberPointerResults AggregateMemberInitialisers BraceConstructor BraceInitialisation BracedListArgument
-BracedTemporaryArgument ClassUnionInitialiser DclAggregateElision DclAggregatePrivateMemberRefused
-DclAggregateReferenceMissingRefused DclAggregateTooManyElidedRefused DclAggregateTooManyNestedRefused
-DclAggregateTooManyRefused DclAggregateWithBaseRefused DclAggregateWithConstructorRefused DclAggregates
-DclAmbiguityFunctionOrObject DclAmbiguityInitialisers DclAmbiguityStatement DclAmbiguityTypeId
-DclArrayAssignedRefused DclArrayNegativeBoundRefused DclArrayNoBoundNoInitialiserRefused DclArrayOfFunctionsRefused
-DclArrayOfReferencesRefused DclArrayOfVoidRefused DclArraySecondBoundMissingRefused DclArrayTooManyRefused
-DclArrayZeroBoundRefused DclArrays DclCharacterArrayTooLongRefused DclCharacterArrayWideMismatchRefused
-DclCharacterArrays DclConstClassNeedsConstructorRefused DclConstClassWithConstructor DclConstFreeFunctionRefused
-DclConstLocalNeedsInitialiserRefused DclConstPointerAssignedRefused DclConstReferenceQualifierRefused
-DclConstReferenceToBitField DclCopyFromPrivateBaseRefused DclCopyFromRepeatedBaseRefused
-DclCopyInitialisationExplicitRefused DclCopyInitialisationTwoConversionsRefused
-DclDefaultArgumentAddedBeforeDefinitionRefused DclDefaultArgumentAddedToTemplateRefused
-DclDefaultArgumentClassTemplateMemberOutsideRefused DclDefaultArgumentGapRefused DclDefaultArgumentLocalRefused
-DclDefaultArgumentMemberTemplateOutsideRefused DclDefaultArgumentParameterRefused
-DclDefaultArgumentStaticLocalRefused DclDefaultArgumentThisRefused DclDefaultArgumentTwiceRefused
-DclDefaultArgumentUnevaluatedLocal DclDefaultArgumentWrongTypeRefused DclDefaultArguments
-DclDefaultArgumentsOutsideClass DclDefaultedAndDeleted DclDefaultedNotSpecialRefused DclDefaultedOutsideClass
-DclDefaultedOutsideMoves DclDefaultedWithDefaultArgumentRefused DclDeletedAfterDeclaredRefused
-DclDeletedConversionCalledRefused DclDeletedTemplateInstanceRefused DclDirectAndCopyInitialisation
-DclFunctionDeclaredInBlock DclFunctionDefinedInBlockRefused DclFunctionDefinedTwiceRefused DclFunctionMemberTypes
-DclFunctionNotObject DclFunctionRedeclaredDifferentReturnRefused DclFunctionReturnsArrayRefused
-DclFunctionReturnsFunctionRefused DclFunctionTypes DclFunctionsByTypedef DclGlobalArrayNarrowingRefused
-DclInitListObjectsDestroyed DclInitListReferenceBinds DclIntArrayFromStringRefused DclListEmptyNoDefaultRefused
-DclListExplicitCopyRefused DclListInitialisation DclListNarrowingArgumentRefused DclListNarrowingConstantRefused
-DclListNarrowingDoubleRefused DclListNarrowingInAggregateRefused DclListNarrowingIntToFloatRefused
-DclListNarrowingNegativeRefused DclListNarrowingToFloatRefused DclListNarrowingVariableRefused
-DclListNoConstructorRefused DclListTooManyForScalarRefused DclMemberPointerConst
-DclMemberPointerConstAssignedRefused DclMemberPointerToConstFunctionRefused DclMemberPointerToStaticRefused
-DclMemberPointers DclParenthesesCommaForScalar DclParenthesesTooManyForScalarRefused DclPointerToConstWrittenRefused
-DclPointerToReferenceRefused DclPointers DclReferenceArgumentRepeatedBaseRefused DclReferenceBinding
-DclReferenceConversionFunction DclReferenceConversionResults DclReferenceDropsConstRefused
-DclReferenceNoInitialiserRefused DclReferenceToBaseFromUnrelatedRefused DclReferenceToBitFieldRefused
-DclReferenceToCallValueRefused DclReferenceToEnumRefused DclReferenceToOtherCharRefused
-DclReferenceToOtherTypeRefused DclReferenceToPrivateBaseRefused DclReferenceToReferenceRefused
-DclReferenceToRepeatedBaseRefused DclReferenceToRvalueRefused DclReferenceToVoidRefused DclReferences
-DclReturnCopyRepeatedBaseRefused DclRvalueReferenceToLvalueRefused DclTypeNames DclUnionTwoValuesRefused
-DclVoidParameterNamedRefused DclVoidParameterWithOthersRefused DclVolatileFreeFunctionRefused
-DclWideArrayNarrowStringRefused DclZeroAndDefaultInitialisation DefaultedFunctions DeletedAssignment DeletedCopy
-DeletedFunctionCalled DerivedDefaultArgumentStaticType FunctionPointerArray InitializerList InitializerListForms
-InitializerListPreferred InitializerListRangeFor NamedRvalueIsLvalue NarrowingFloating NarrowingVariable
-NotNarrowing ReferenceCollapsing ReferenceResultRead ReferenceToValue RvalueBindsVariable RvalueDistinctType
-RvalueLocal RvalueMember RvalueReturn SpecialDeletedConstructorRefused SpecialDeletedCopyRefused
-TemporaryToConstReference TestCPP65GeneratorFunctionDeclarations TestCPP65IRFunctionsReturningFunctions
-TestCppParserParameterCounts
--->
+This page is clause 8 of C++14 as the compiler takes it: how a declarator gives a name its type
+(pointers, references, pointers to members, arrays and functions), how a declaration that could be
+read two ways is read, default arguments, function definitions with `= default` and `= delete`,
+and initialisation: zero, default and value initialisation, aggregates, character arrays,
+references and lists in braces, with the narrowing conversions a list refuses.  Each rule is said
+in the page's own words with its N4140 section, and beside it the cases that show it.
 
-Not written yet.  This page of the [reference](index.md) will say declarators, function definitions,
-default arguments, = default and = delete, and initialisation: aggregates, references, lists and
-narrowing.
+What a declaration's specifiers mean (`const`, `auto`, `constexpr`, `typedef`, linkage) is on
+[Declarations](declarations.md); the conversions an initialiser makes on
+[Standard Conversions](conversions.md); which constructor a list or a value picks on
+[Overloading](overloading.md); constructors, destructors, member initialisers and the lifetime of
+temporaries on [Special Member Functions](special.md).  How references, arrays and pointers to
+members are laid out in memory is on [Data Layout](data.md).
+
+The two processors differ here where `int` does: it is 16 bits on the W65C816 and 32 on the 65C64
+([Data Layout](data.md#fundamental-types)).  So some conversions in braces narrow on one processor
+and not the other ([Narrowing](#narrowing)), and the largest array differs
+([The largest array](#the-largest-array)).  Every case on this page returns the same value on
+both.  What C++14 leaves to the implementation is gathered in
+[Left to the implementation](#left-to-the-implementation), and where the compiler differs from
+C++14 in [Where the compiler differs](#where-the-compiler-differs).
+
+## Declarators and type names
+
+<!-- tests DclTypeNames TestCPP65IRFunctionsReturningFunctions -->
+
+A simple declaration is specifiers, then one or more declarators, each with an optional
+initialiser.  Each declarator is taken as if it were declared alone with the same specifiers
+([dcl.decl] p3): in `int *a, b, *c;` only `a` and `c` are pointers (`#!case DclPointers`).  A
+declarator is read from its name outwards: `*` makes a pointer, `&` and `&&` a reference, `C::*`
+a pointer to a member, `[n]` an array and `(parameters)` a function, with brackets to bind them
+otherwise ([dcl.meaning] p6).  `int* a[3]` is an array of three pointers, `int (*a)[3]` a pointer to
+an array of three; `int* f()` is a function returning a pointer, `int (*f)()` a pointer to a
+function.  Brackets round the name alone change nothing: `int (Bracketed)(int a)` and
+`int ((Twice))(int a)` are functions (`#!case TestCPP65IRFunctionsReturningFunctions`).
+
+A function may return a pointer to a function or to a member without a typedef:
+`int (*Pick(int i))(int)` takes an `int` and returns an `int (*)(int)`, as a free function, a
+member function and a static one (`#!case TestCPP65IRFunctionsReturningFunctions`,
+`#!case AccessMemberPointerResults`).
+
+A type is named where no object is declared (in a cast, `sizeof`, `new`, a template argument) by a
+declaration with the name left out, a *type-id* ([dcl.name] p1).  The type is the one the
+declarator would give the name: `int (*)[3]` is a pointer to an array of three `int`, `int* [3]`
+an array of three pointers, `int (*)(double)` a pointer to a function.  A typedef names the same
+type as the type-id it stands for ([dcl.name] p2): with `typedef int Row[3]`, `Row*` is
+`int (*)[3]`, and a cast to a pointer to a function or to an array works as written
+(`#!case DclTypeNames`).
+
+## Ambiguity resolution
+
+<!-- tests DclAmbiguityFunctionOrObject DclAmbiguityStatement DclAmbiguityTypeId
+DclAmbiguityInitialisers -->
+
+A declaration whose initialiser is in brackets can sometimes be read as a function's declaration
+with a parameter list.  Whatever can be a declaration of a function is one ([dcl.ambig.res] p1):
+
+| Declaration | Is |
+|---|---|
+| `S x(int(a));` | A function `x` taking an `int` named `a`, returning `S` |
+| `S w(S());` | A function `w` taking a pointer to a function returning `S` |
+| `S y((int)a);` | An object made from `a`: `(int)a` can't be a parameter |
+| `S z(int(ga) + 1);` | An object: no parameter goes on with `+` |
+| `S p(int(a) * 2);`, `S t(S(a).Plus(1));` | Objects |
+| `S (w)(7);`, `Int (k)(a + 1);` | Objects whose names are in brackets |
+| `Int f(Int(a));` | A function, `Int` being a type |
+
+(`#!case DclAmbiguityFunctionOrObject`, `#!case DclAmbiguityInitialisers`.)  A statement that may be
+an expression or a declaration is a declaration (`int(x);` declares `x`, `T(b)(4);` makes `b`),
+and one that can't be, `T(a)->m = 7;` or `int(Call(3));`, is an expression
+(`#!case DclAmbiguityStatement`); the rules for statements are on
+[Statements](statements.md#expression-or-declaration).
+
+Where a type-id and an expression look alike, as a template argument or in `sizeof`, what can be a
+type is one ([dcl.ambig.res] p2): `Holder<int()>` is given the type of a function returning `int`,
+not the value `int()` (`#!case DclAmbiguityTypeId`).
+
+A parameter's declarator in brackets is read the same way ([dcl.ambig.res] p7): with `T` a type,
+`int f(int(T))` takes a pointer to a function taking a `T`, and `int g(int(x))` an `int` named `x`
+(tried; no case shows it).
+
+## Pointers
+
+<!-- tests DclPointers DclConstPointerAssignedRefused DclPointerToConstWrittenRefused
+DclPointerToReferenceRefused -->
+
+`*` followed by `const` or `volatile` makes a pointer that is itself `const` or `volatile`; the
+qualifiers before the `*` belong to what is pointed to ([dcl.ptr] p1).  So `int* const cp` can't
+be pointed elsewhere but writes through `*cp`, `const int* pc` can be pointed elsewhere but not
+written through, and `int* const* pcp` points to a `const` pointer.  `decltype(*pc)` is
+`const int&` (`#!case DclPointers`).  Assigning to a `const` pointer is refused
+(`#!case DclConstPointerAssignedRefused`), and so is writing through a pointer to `const`
+(`#!case DclPointerToConstWrittenRefused`).
+
+There are no pointers to references: `int&* p` is refused ([dcl.ref] p5,
+`#!case DclPointerToReferenceRefused`).  A pointer is 4 bytes on both processors
+([Data Layout](data.md#pointers-and-references)).
+
+## References
+
+<!-- tests DclReferences DclReferenceNoInitialiserRefused DclReferenceToVoidRefused
+DclArrayOfReferencesRefused DclReferenceToReferenceRefused DclConstReferenceQualifierRefused
+RvalueDistinctType -->
+
+`&` makes an lvalue reference and `&&` an rvalue reference ([dcl.ref] p1, p2); the two are
+different types, so `int&` and `int&&` are told apart by a template's specialisations
+(`#!case RvalueDistinctType`).  A reference names the object it is bound to: assigning through it,
+taking its address, or passing it on reaches that object.  A reference to an array keeps the
+array's bound, so `sizeof` of an `int (&ra)[3]` is the array's, and a reference to a pointer
+repoints the pointer (`#!case DclReferences`).  How a reference is bound is under
+[Binding references](#binding-references).
+
+Refused:
+
+- A reference with no initialiser ([dcl.ref] p5, `#!case DclReferenceNoInitialiserRefused`).  It
+  may be left out only for a parameter, a return type, a class member, and a declaration
+  `extern`.
+- A reference to `void` ([dcl.ref] p1, `#!case DclReferenceToVoidRefused`).
+- A reference to a reference, `int& & r` ([dcl.ref] p5, `#!case DclReferenceToReferenceRefused`),
+  and an array of references (`#!case DclArrayOfReferencesRefused`).
+- `const` or `volatile` after the `&`, `int& const r` ([dcl.ref] p1,
+  `#!case DclConstReferenceQualifierRefused`).  The same qualifier brought in by a typedef is
+  ignored: with `typedef int& A`, `const A r = i;` is an `int&` (tried).
+
+### Reference collapsing
+
+<!-- tests ReferenceCollapsing -->
+
+A reference to a reference can be formed through a typedef, a template parameter or `decltype`,
+and is then collapsed into one ([dcl.ref] p6): an lvalue reference to either kind of reference is
+an lvalue reference, and an rvalue reference to a reference is that reference.  So with
+`typedef int& LRef` and `typedef int&& RRef`, `LRef&`, `LRef&&` and `RRef&` are `int&`, and
+`RRef&&` is `int&&` (`#!case DclReferences`); `T&&` with `T` an `int&` is `int&`
+(`#!case ReferenceCollapsing`).  This is what makes a forwarding reference work, on
+[Templates](templates.md).
+
+## Pointers to members
+
+<!-- tests DclMemberPointers DclMemberPointerToStaticRefused DclMemberPointerToConstFunctionRefused
+DclMemberPointerConst DclMemberPointerConstAssignedRefused AccessMemberPointerResults -->
+
+`C::*` makes a pointer to a member of the class `C` ([dcl.mptr] p1): `int S::* pa` points to an
+`int` member, `int (S::*pf)()` to a member function, and `int (S::*pg)() const` to a `const` one.
+`&S::a` is such a pointer, and `s.*pa` and `(s.*pf)()` reach the member of an object `s`.  A
+`const` member gives a pointer to a `const` member, `const int S::*`; `int S::*` is a type of its
+own, not `int*`; and a pointer to a member function keeps the function's `const`, so
+`int (S::*)()` and `int (S::*)() const` are different types.  Pointers to members may be held in
+arrays and named by a typedef (`#!case DclMemberPointers`).
+
+A static member isn't reached through an object, so `&S::s` of a static member is a plain
+pointer, `int*`, and a pointer to a member can't point to one ([dcl.mptr] p3,
+`#!case DclMemberPointerToStaticRefused`).  A `const` member function's address isn't converted to
+a pointer to a member function that isn't `const` (`#!case DclMemberPointerToConstFunctionRefused`).
+
+`int S::* const pc` is a `const` pointer to a member: it is read, and copied into one that isn't
+`const`, but not assigned (`#!case DclMemberPointerConst`,
+`#!case DclMemberPointerConstAssignedRefused`).  What `.*` and `->*` do is on
+[Operators](operators.md); a pointer to a member's bits are on
+[Data Layout](data.md#pointers-to-members).
+
+## Arrays
+
+<!-- tests DclArrays DclArrayNegativeBoundRefused DclArrayZeroBoundRefused DclArrayOfVoidRefused
+DclArrayOfFunctionsRefused DclArraySecondBoundMissingRefused DclArrayNoBoundNoInitialiserRefused
+DclArrayAssignedRefused FunctionPointerArray -->
+
+`[n]` makes an array of `n` elements ([dcl.array] p1).  The bound is a constant expression of an
+integer type greater than zero: a `const int`, an enumerator, `sizeof`, or a `constexpr` call, as in
+`char sized[gSize * 2 + Five]` (`#!case DclArrays`).  A bound that is negative
+(`#!case DclArrayNegativeBoundRefused`), zero (`#!case DclArrayZeroBoundRefused`), not a constant
+(a variable: the compiler has no variable length arrays) or not an integer (`int a[2.5]`) is
+refused.  The elements are no `void` (`#!case DclArrayOfVoidRefused`), functions
+(`#!case DclArrayOfFunctionsRefused`), references, or objects of an abstract class.  An array of
+pointers to functions is written with the pointer's type, by typedef or in full
+(`#!case FunctionPointerArray`).
+
+Arrays of arrays are multidimensional arrays, stored a row after another: in `int m[2][3]`, `m[1]`
+is an `int[3]` and `m[1][2]` its last element; `&m` is an `int (*)[2][3]`, and `m` converted to a
+pointer is an `int (*)[3]` to its first row ([dcl.array] p3, p7).  An array of `const` elements is
+an array of `const`: `decltype(c[0])` of a `const int c[2]` is `const int&`.  `sizeof` an array is
+its elements' bytes, with nothing between them (`#!case DclArrays`).
+
+An array isn't assigned: `a = b;` of two arrays is refused ([dcl.array] p5,
+`#!case DclArrayAssignedRefused`), and an array isn't initialised from another array,
+`int a[2] = b;` (refused as something the compiler doesn't support).  An array inside a class is
+copied with it.
+
+### Arrays of unknown bound
+
+Only the first bound may be left out: `int n[][2] = {...}` is taken and `int a[2][]` refused
+([dcl.array] p3, `#!case DclArraySecondBoundMissingRefused`).  A bound left out is worked out from
+the initialiser's elements: `int a[] = { 1, 2, 3 }` has three, `int n[][2]` with three pairs is
+`int[3][2]`, and a typedef of an array of unknown bound takes its bound from each initialiser it is
+used with (`#!case DclArrays`).  With no initialiser the bound must be given
+(`#!case DclArrayNoBoundNoInitialiserRefused`), but an `extern` array may be declared without one
+and used before it is defined with one: `extern int gLater[];`, then `int gLater[3] = {...}`, after
+which `sizeof(gLater)` is the whole array's.
+
+A parameter's array type becomes a pointer, so a parameter may have no first bound either
+([Functions](#parameter-lists)).  A pointer or a reference to an array of unknown bound,
+`int (*p)[]`, is refused, which C++14 takes as a type ([Where the compiler
+differs](#where-the-compiler-differs)).
+
+### The largest array
+
+C++14 leaves how big an array may be to the implementation.  The compiler sets no limit of its own
+on an array with static storage, but [`size_t`] is `unsigned int`, 16 bits on the W65C816:
+
+| | W65C816 | 65C64 |
+|---|---|---|
+| A global or static array | Any size the memory holds; `char ga[100000]` works, reached by a `long` index | Any size the memory holds |
+| `sizeof` of 65536 bytes or more | Given modulo 65536: `sizeof` of `char ga[0x30000]` is 0 | Right |
+| A local array | Its frame is at most 48KB: `char a[50000]` is refused | `char a[100000]` works |
+
+(Tried.)  On the W65C816 an `int` index reaches 32767 elements at most, so a bigger array is
+indexed by a `long`.  The frame's limit is on
+[Calling Conventions](calling.md#the-w65c816s-frames), and `sizeof` beyond 65535 on
+[Operators](operators.md#sizeof).
+
+## Functions
+
+<!-- tests DclFunctionTypes DclFunctionReturnsArrayRefused DclFunctionReturnsFunctionRefused
+DclVoidParameterWithOthersRefused DclVoidParameterNamedRefused
+DclFunctionRedeclaredDifferentReturnRefused DclFunctionsByTypedef TestCppParserParameterCounts -->
+
+`(parameters)` after a name makes a function ([dcl.fct] p1).  A function's type is its return type
+and its parameters' types, adjusted as below, with whether it is variadic ([dcl.fct] p5).  Every
+declaration of one function agrees on all of them: a second declaration with another return type
+is refused (`#!case DclFunctionRedeclaredDifferentReturnRefused`), as the return type doesn't tell
+overloads apart.  A function returns no array and no function, even through a typedef
+([dcl.fct] p8, `#!case DclFunctionReturnsArrayRefused`, `#!case DclFunctionReturnsFunctionRefused`);
+it returns a pointer to one instead (`int (*Returned(int which))(int)`, `#!case DclFunctionTypes`).
+
+A typedef or alias of a function type declares functions: `Binary Add;` declares
+`int Add(int, int)`, defined later in full.  It declares member functions too, a `const` one from
+`typedef int Getter() const`, a static one and a virtual one, and a parameter, which becomes a
+pointer ([dcl.fct] p10, `#!case DclFunctionsByTypedef`).  It can't define a function: `F f { ... }`
+is refused.
+
+### Parameter lists
+
+The parameter list says the arguments a call gives ([dcl.fct] p4):
+
+- `()` and `(void)` take nothing.  `void` is allowed only as the whole list, unnamed:
+  `(void, int v)` and `(void v)` are refused (`#!case DclVoidParameterWithOthersRefused`,
+  `#!case DclVoidParameterNamedRefused`).
+- A list ending in `...` is variadic: `int Variadic(int n, ...)` takes `n` and any more, of any
+  type (`#!case DclFunctionTypes`).  `(int n...)` is `(int n, ...)`, and `(...)` takes any
+  arguments at all (tried).  How the extra arguments are passed and read is on
+  [Calling Conventions](calling.md#variadic-functions).
+- A parameter needn't be named: `int Unnamed(int, int b)`.
+
+A call gives at least the parameters that have no default argument, and at most all of them unless
+the function is variadic: `void None(void)` and `void Empty()` take none,
+`int Defaults(int a, int b = 2, int c = 3)` one to three, and `int Print(const char* sz, ...)` one
+or more (`#!case TestCppParserParameterCounts`).
+
+Each parameter's type is adjusted, and the function's type has the adjusted types ([dcl.fct] p5):
+
+- an array of `T` becomes a pointer to `T`: `int a[10]` is an `int*`, whose `sizeof` is a
+  pointer's;
+- a function becomes a pointer to it: `int f(int)` is an `int (*)(int)`;
+- `const` and `volatile` on the parameter itself are dropped from the function's type:
+  `int ConstParameter(const int v)` and `int ConstParameter(int v)` are one function.  Inside the
+  definition the parameter keeps them.
+
+So `decltype(ArrayParameter)` is `int(int*)` and `decltype(Variadic)` is `int(int, ...)`
+(`#!case DclFunctionTypes`).
+
+Each parameter is in scope from its declarator to the end of the function, and C++14 allows a later
+parameter to name it where it isn't evaluated, as in `decltype(a)` ([dcl.fct] p5,
+[basic.scope.pdecl] p1).  The compiler refuses that: `int f(int a, decltype(a) b)` gives *"Only
+variables are supported by the compiler here yet"*, in a lambda's parameters too.
+
+### Trailing return types
+
+`auto` before the name and `-> type` after the parameters gives the return type after them
+([dcl.fct] p2): `auto Trailing(int v) -> long` returns a `long` (`#!case DclFunctionTypes`).  The
+parameters are in scope in the trailing type, so it may use them in `decltype`.  `auto` with no
+trailing type has the type worked out from the function's `return` statements, on
+[Declarations](declarations.md).
+
+### Member functions' qualifiers
+
+<!-- tests DclFunctionMemberTypes DclConstFreeFunctionRefused DclVolatileFreeFunctionRefused -->
+
+A non-static member function may be declared `const` or `volatile` after its parameters, and `&`
+or `&&` ([dcl.fct] p6).  `const` makes `this` a pointer to `const`, so a `const` object calls the
+`const` overload and others the other: `cs.Get()` and `s.Get()` call different functions.  `&`
+restricts a function to lvalue objects and `&&` to rvalue ones, so `s.Ref()` and `S().Ref()` call
+different ones; `const &` takes both, as a `const&` parameter would.  The qualifiers are part of
+the function's type: `int (S::*)()` and `int (S::*)() const` differ, and a typedef of
+`int() const` declares a `const` member (`#!case DclFunctionMemberTypes`).
+
+Only a member function has these: `int f() const` and `int f() volatile` outside a class are
+refused (`#!case DclConstFreeFunctionRefused`, `#!case DclVolatileFreeFunctionRefused`), and so is
+a static member function with any of them.  Where one overload with the same parameters is
+declared `&` or `&&`, each one must be (`#!case TestCPP65GeneratorFunctionDeclarations`).  How the
+qualifiers choose among overloads is on [Overloading](overloading.md).
+
+### What a function's declaration is checked for
+
+<!-- tests TestCPP65GeneratorFunctionDeclarations -->
+
+`#!case TestCPP65GeneratorFunctionDeclarations` checks the rules a declaration of a function must
+keep, each refused with its own message.  Those of this clause: the same function declared again
+with another return type; a default argument given twice, or a parameter without one after a
+parameter with one; `const` or `volatile` on a function that isn't a member; `&` and `&&` on some
+overloads of a list and not others; a function's `auto` returns giving different types; a function
+deleted after its first declaration; `= default` on what isn't a special member function, or with
+a default argument.  It also checks rules of other clauses: the forms of `operator new` and
+`operator delete` ([Basic Concepts](basic.md)), operator functions' parameters and default
+arguments ([Overloading](overloading.md)), a literal operator's parameters
+([Lexical Conventions](lexical.md)), a parameter or result of an abstract class
+([Derived Classes](derived.md)), two `extern "C"` functions of one name with different parameters
+([Declarations](declarations.md)), a function defined in a namespace that doesn't enclose its
+declaration, and member initialisers ([Special Member Functions](special.md)).  A conversion
+function outside a class is refused as something the compiler doesn't support.
+
+## Default arguments
+
+<!-- tests DclDefaultArguments DclDefaultArgumentGapRefused DclDefaultArgumentTwiceRefused
+DclDefaultArgumentLocalRefused DclDefaultArgumentParameterRefused DclDefaultArgumentThisRefused
+DclDefaultArgumentWrongTypeRefused DclDefaultArgumentUnevaluatedLocal
+DclDefaultArgumentStaticLocalRefused DclDefaultArgumentsOutsideClass
+DclDefaultArgumentAddedToTemplateRefused DclDefaultArgumentAddedBeforeDefinitionRefused
+DclDefaultArgumentMemberTemplateOutsideRefused DclDefaultArgumentClassTemplateMemberOutsideRefused
+DerivedDefaultArgumentStaticType -->
+
+A parameter given `= expression` has a default argument, used by a call that leaves the argument
+out ([dcl.fct.default] p1): `One(1)`, `One(1, 5)` and `One(1, 5, 6)` of
+`int One(int a, int b = 2, int c = 3)` (`#!case DclDefaultArguments`).  Only the last arguments can
+be left out, so each parameter after one with a default argument has one too, in that declaration
+or an earlier one ([dcl.fct.default] p4, `#!case DclDefaultArgumentGapRefused`).
+
+The expression is converted to the parameter's type as an argument would be, and is refused where
+it can't be: `int* p = 5` (p5, `#!case DclDefaultArgumentWrongTypeRefused`).  Its names are looked
+up where the function is declared, but it is worked out at each call that uses it, in the caller
+(p9): `Global()` sees `gBase` as it is at the call, and `Counted()` calls `Next()` once each time
+(`#!case DclDefaultArguments`).  A member function's default argument may name its class's static
+members.  The order default arguments are worked out in, and their place among the arguments given,
+is on [Expressions](expressions.md#order-of-evaluation).
+
+A default argument may not use:
+
+- a local variable of an enclosing function, from a local class's member function
+  (p7, `#!case DclDefaultArgumentLocalRefused`), a static local too
+  (`#!case DclDefaultArgumentStaticLocalRefused`).  Where it isn't evaluated, in `sizeof(c)`, a
+  local is taken (`#!case DclDefaultArgumentUnevaluatedLocal`);
+- `this`, or a non-static member through it: `int f(int a = m)` (p8,
+  `#!case DclDefaultArgumentThisRefused`);
+- another parameter: `int f(int a, int b = a)` (p9, `#!case DclDefaultArgumentParameterRefused`).
+
+Later declarations in the same scope may add default arguments to a function that isn't a template,
+each parameter's given once (p4): `int Later(int a, int b);` then `int Later(int a, int b = 5);`,
+and `More` given `c`'s then `b`'s (`#!case DclDefaultArguments`).  A default given again, even the
+same, is refused (`#!case DclDefaultArgumentTwiceRefused`).  A declaration in a block may give
+other defaults, used by calls in that block only (tried).  A member function defined outside its
+class may add defaults there (p6); a member template's, a class template's member's and a function
+template's later declarations may not, and keep the defaults their first declaration gave
+(`#!case DclDefaultArgumentsOutsideClass`, `#!case DclDefaultArgumentAddedToTemplateRefused`,
+`#!case DclDefaultArgumentAddedBeforeDefinitionRefused`,
+`#!case DclDefaultArgumentMemberTemplateOutsideRefused`,
+`#!case DclDefaultArgumentClassTemplateMemberOutsideRefused`).  A function template's default
+argument is worked out for each instance: `T b = T(6)` is 6 and 6.0 (`#!case DclDefaultArguments`).
+
+A virtual function's call takes the default arguments of the function its object's static type
+names, while the function called is the override ([dcl.fct.default] p10): `pb->F()` through a
+`B*` gives `B`'s default to `D`'s override (`#!case DclDefaultArguments`,
+`#!case DerivedDefaultArgumentStaticType`).
+
+A default argument belongs only on a function's own parameters (p3).  The compiler also takes one
+on the parameter of a pointer to a function, `int (*p)(int a = 3)`, which C++14 refuses.  Lambdas'
+default arguments are on [Expressions](expressions.md#default-arguments).
+
+## Function definitions
+
+<!-- tests DclFunctionDefinedTwiceRefused DclFunctionDefinedInBlockRefused
+DclFunctionDeclaredInBlock -->
+
+A function is defined by its declaration with a body ([dcl.fct.def.general] p1), once in a program
+(`#!case DclFunctionDefinedTwiceRefused`), and only in a namespace or a class: a function defined
+in a block is refused ([dcl.fct.def.general] p2, `#!case DclFunctionDefinedInBlockRefused`).  A
+function may be declared in a block, and is then the namespace's function defined after it; a local
+class's member functions are defined in the class (`#!case DclFunctionDeclaredInBlock`).
+
+Inside a function body `__func__` is its name.  What the string is, and the compiler's other names
+for it, are on [Extensions](extensions.md#the-functions-name-__func__-and-its-family).
+
+### = default
+
+<!-- tests DclDefaultedAndDeleted DclDefaultedNotSpecialRefused
+DclDefaultedWithDefaultArgumentRefused DclDefaultedOutsideClass DclDefaultedOutsideMoves
+DefaultedFunctions -->
+
+`= default` instead of a body asks for the function the compiler would have made
+([dcl.fct.def.default] p1): a default constructor, a copy or move constructor, a copy or move
+assignment, or a destructor.  The default constructor leaves members without initialisers as the
+implicit one does, the copies copy each member, and `D zero = D()` of a class whose constructor is
+defaulted in the class zeroes it (`#!case DclDefaultedAndDeleted`, `#!case DefaultedFunctions`).
+Defaulted functions don't throw: `noexcept(D())` and `noexcept(D(a))` are true.  `= default` on
+any other function, or on one with a default argument, is refused
+(`#!case DclDefaultedNotSpecialRefused`, `#!case DclDefaultedWithDefaultArgumentRefused`).
+
+A function defaulted at its first declaration, in the class, isn't user-provided; one declared in
+the class and defaulted after it is user-provided, and is defined where it is defaulted
+([dcl.fct.def.default] p5).  So `OutOfClass` with a constructor defaulted outside leaves `v` to its
+default member initialiser (`#!case DclDefaultedAndDeleted`).  A copy constructor or copy assignment
+defaulted after its class is still the function called by code written before it, and copies each
+member with its own copy (`#!case DclDefaultedOutsideClass`).  A move constructor and move
+assignment defaulted after the class move the members that have a move and copy the others, and a
+class with a virtual base moves its base's members once (`#!case DclDefaultedOutsideMoves`).
+Which special member functions a class gets without asking is on
+[Special Member Functions](special.md).
+
+### = delete
+
+<!-- tests DclDeletedConversionCalledRefused DclDeletedTemplateInstanceRefused
+DclDeletedAfterDeclaredRefused DeletedFunctionCalled DeletedCopy DeletedAssignment
+SpecialDeletedConstructorRefused SpecialDeletedCopyRefused -->
+
+`= delete` instead of a body declares a function that a program may not use
+([dcl.fct.def.delete] p1, p2).  A deleted function takes part in overload resolution, and a call
+that chooses it is refused (`#!case DeletedFunctionCalled`).  So `int Only(double) = delete;` beside
+`int Only(int)` refuses `Only(1.5)`, which would otherwise convert to `int`, but takes `Only(5)` and
+`Only('a')` (`#!case DclDefaultedAndDeleted`, `#!case DclDeletedConversionCalledRefused`); and a
+deleted function template beside a function refuses every argument type but the function's
+(`#!case DclDeletedTemplateInstanceRefused`).  A deleted function named in `sizeof`, which doesn't
+call it, is refused too (tried).
+
+A class with a deleted copy constructor or copy assignment can't be copied or assigned; it may still
+be referred to (`#!case DeletedCopy`, `#!case SpecialDeletedCopyRefused`,
+`#!case DeletedAssignment`); one with a deleted default constructor can't be made without
+arguments (`#!case SpecialDeletedConstructorRefused`).
+
+A function is deleted at its first declaration: `int f(int v);` then `int f(int v) = delete;` is
+refused ([dcl.fct.def.delete] p4, `#!case DclDeletedAfterDeclaredRefused`).  A deleted virtual
+function can't be linked ([Objects at Run Time](objects.md#the-function-entries)).
+
+## Initialisers
+
+An initialiser gives a declared object its first value.  It is written `= expression`,
+`= { list }`, `( expressions )` or `{ list }` ([dcl.init] p1).  `=` makes copy initialisation and
+the others direct initialisation (p15, p16); a list in braces makes list initialisation, whichever
+it is ([List initialisation](#list-initialisation)).  A variable declared `extern` in a block can't
+have an initialiser (p5; tried).
+
+### Zero, default and value initialisation
+
+<!-- tests DclZeroAndDefaultInitialisation DclConstLocalNeedsInitialiserRefused
+DclConstClassNeedsConstructorRefused DclConstClassWithConstructor DclFunctionNotObject -->
+
+There are three ways an object is given a value without an expression for it ([dcl.init] p6-p8):
+
+| | A scalar | A class with a user-provided default constructor | Another class | An array |
+|---|---|---|---|---|
+| Zero initialised | 0, a null pointer, 0.0 | Each member and base zeroed, padding too | The same | Each element |
+| Default initialised | Not given a value | Its default constructor | Its implicit default constructor | Each element |
+| Value initialised | Zero | Its default constructor | Zeroed, then its implicit default constructor if it is non-trivial | Each element |
+
+An object with static storage (a global, a static member, a static local) is zeroed before anything
+else happens to it, so `int gi;`, `P gs;` and `static int s;` are all zero
+(`#!case DclZeroAndDefaultInitialisation`).  A local or a member given no initialiser is default
+initialised ([dcl.init] p12): a class's constructor runs, `C c` and each element of `C ca[2]`, and a
+scalar holds whatever its frame's bytes held.
+
+`()` value initialises: `int()`, `P()`, and `Outer()`, whose `C` member is made by its constructor
+and the rest zeroed; a class with default member initialisers keeps them, and the rest are zero,
+`M()` (p11).  An empty list in braces does the same: `int braced{}`, `P bracedObject{}`,
+`int bracedArray[3]{}` (`#!case DclZeroAndDefaultInitialisation`).  But `C notAnObject();` declares
+a function, not an object ([dcl.init] p11, [Ambiguity resolution](#ambiguity-resolution));
+`C object;` and `C braced{}` are objects (`#!case DclFunctionNotObject`).
+
+A `const` object must be given its value: a `const int x;` with no initialiser is refused, and so
+is `const P p;` of a class without a user-provided default constructor, which would leave it
+without one ([dcl.init] p7, `#!case DclConstLocalNeedsInitialiserRefused`,
+`#!case DclConstClassNeedsConstructorRefused`).  A `const C c;` whose class has one is taken
+(`#!case DclConstClassWithConstructor`).
+
+### Direct and copy initialisation
+
+<!-- tests DclDirectAndCopyInitialisation DclCopyInitialisationExplicitRefused
+DclCopyInitialisationTwoConversionsRefused DclParenthesesTooManyForScalarRefused
+DclParenthesesCommaForScalar DclCopyFromRepeatedBaseRefused DclCopyFromPrivateBaseRefused
+DclReturnCopyRepeatedBaseRefused -->
+
+What an initialiser that isn't a list does depends on the type initialised ([dcl.init] p17):
+
+- A class from an object of the class, or of a class derived from it, or by direct initialisation:
+  a constructor is chosen by overload resolution and called with the expressions.  `FromInt b(2)`,
+  `FromInt c = FromInt(3)`, `Explicit x(6)`, and `Wrapper w2(2)`, which converts 2 to the
+  `FromInt` its constructor takes.
+- A class by copy initialisation from another type: the value is converted by one user-defined
+  conversion, a converting constructor or a conversion function, which isn't `explicit`:
+  `FromInt a = 1`, `Take(10)` and `return 9;` from a function returning `FromInt`.
+- Not a class, from an object of a class: its conversion function: `int fromObject = t`,
+  `int direct(t)`, `long widened = t` with a conversion to `int`.
+- Otherwise the value converted by standard conversions: `int i(3.9)` and `int j = 3.9` are 3,
+  `bool flag = 5` is `true` (`#!case DclDirectAndCopyInitialisation`).
+
+Refused: copy initialisation by an `explicit` constructor, `Explicit e = 1`
+(`#!case DclCopyInitialisationExplicitRefused`); two user-defined conversions in one copy
+initialisation, `Wrapper w = 1` through `FromInt`
+(`#!case DclCopyInitialisationTwoConversionsRefused`);
+an object made from a derived class's object through a base it has twice, as a variable or a
+returned value (`#!case DclCopyFromRepeatedBaseRefused`, `#!case DclReturnCopyRepeatedBaseRefused`),
+or through a private base (`#!case DclCopyFromPrivateBaseRefused`).
+
+A scalar is given one expression: `int x(1, 2)` is refused
+(`#!case DclParenthesesTooManyForScalarRefused`), and `int x((1, 2))`, a comma expression in its own
+brackets, is 2 (`#!case DclParenthesesCommaForScalar`).  A class isn't given a list in brackets
+for its members: `P q(1, 2)` of an aggregate is refused, as C++14 refuses it (tried).
+
+## Aggregates
+
+<!-- tests DclAggregates DclAggregateTooManyRefused DclArrayTooManyRefused
+DclAggregateWithBaseRefused DclAggregateWithConstructorRefused DclAggregatePrivateMemberRefused
+DclAggregateReferenceMissingRefused AggregateMemberInitialisers BraceInitialisation
+BracedTemporaryArgument -->
+
+An aggregate is an array, or a class with no user-provided constructors, no private or protected
+non-static data members, no bases and no virtual functions ([dcl.init.aggr] p1).  C++14 lets it have
+default member initialisers (`#!case AggregateMemberInitialisers`).  A class with a base
+(`#!case DclAggregateWithBaseRefused`), a constructor (`#!case DclAggregateWithConstructorRefused`)
+or a private member (`#!case DclAggregatePrivateMemberRefused`) isn't one, so a list in braces for
+its members is refused.
+
+A list in braces gives an aggregate's elements, or its non-static data members in the order they
+are declared, their values, each copy initialised from its expression (p2): `P full = { 1, 2 }`,
+`S s{1, 2}`, `S{1, 2}` as an argument (`#!case BraceInitialisation`,
+`#!case BracedTemporaryArgument`).  A static member and an unnamed bit-field aren't members for
+this (p5): `WithStatic ws = { 1, 2 }` gives `a` and `b`.  An array of unknown bound has as many
+elements as its list gives (p4): `P pa[] = { { 1, 2 }, { 3, 4 }, { 5 } }` has three
+(`#!case DclAggregates`).
+
+More values than elements is refused (p6, `#!case DclAggregateTooManyRefused`,
+`#!case DclArrayTooManyRefused`).  Fewer is taken (p7): each member left is given its default member
+initialiser, which may name the members before it (`int b = a + 1`), or, without one, is
+initialised from an empty list, so zero for a scalar: `P partial = { 1 }` leaves `b` 0,
+`int a[5] = { 1, 2 }` leaves three zeros, `WithDefaults d2 = { 10 }` makes `b` 11
+(`#!case DclAggregates`, `#!case DclAggregateElision`).  A reference member must be given a value,
+so `W w = { 1 }` that leaves `int& r` without one is refused (p9,
+`#!case DclAggregateReferenceMissingRefused`); `WithReference wr = { gi, 2 }` binds it to `gi`.  An
+empty class member is given `{ }` (`#!case DclAggregates`).
+
+A multidimensional array's values go a row after another, the last index changing fastest (p10):
+`int m[2][3] = { 1, 2, 3, 4 }` puts 4 in `m[1][0]` (`#!case DclAggregateElision`).
+
+A reference member of an aggregate binds only to an lvalue: `A a = { 5, 1 }` with a
+`const int& r` member is refused, and a temporary of a class bound to a `const T&` member is
+destroyed at once.  C++14 binds both, and keeps the temporary as long as the aggregate
+([class.temporary] p5; tried).
+
+### Brace elision
+
+<!-- tests DclAggregateElision DclAggregateTooManyElidedRefused DclAggregateTooManyNestedRefused -->
+
+A member that is itself an aggregate may have its braces left out ([dcl.init.aggr] p11).  Then it
+takes as many values from the list as it has elements, and the rest go on to the members after it:
+`Nested elided = { 1, 2, 3, 4, 5, 6, 7 }` fills `p`, `c` and both of `q`,
+`P flat[] = { 1, 2, 3, 4 }` has two elements, and `Nested arr[2]` with nine values fills `arr[0]`
+and the first two of `arr[1]` (`#!case DclAggregates`, `#!case DclAggregateElision`).  Braces may
+be left out at one level and written at another, as in
+`Deep e = { { p, 3, MakeP(), 6, 7 }, { 'x', 'y' }, 8 }`.
+
+An expression that can initialise the member itself does, with no elision (p12): in
+`Deep d = { 1, 2, 3, 4, 5, 6, 7, "abc", p }` the string fills `name` and `p` fills `last`
+(`#!case DclAggregateElision`).  With braces left out, values beyond what all the elements take
+are refused as more than the aggregate has (`#!case DclAggregateTooManyElidedRefused`,
+`#!case DclAggregateTooManyNestedRefused`).
+
+### Unions
+
+<!-- tests DclUnionTwoValuesRefused ClassUnionInitialiser -->
+
+A list in braces for a union gives its first member's value, and only that: `U u = { 65 }` sets
+`u.i` (`#!case ClassUnionInitialiser`, `#!case DclAggregates`), and `U u = { 1, 2 }` is refused
+([dcl.init.aggr] p15, `#!case DclUnionTwoValuesRefused`).  A union inside another aggregate may
+have its braces left out: `HasUnion hu = { 65, 2 }` gives `u.i` 65 and `v` 2 (p16,
+`#!case DclAggregateElision`).
+
+### Designators
+
+C++14 has no designated initialisers.  `P p = { .a = 1, .b = 2 }` is refused (tried); C99's
+designators and C++20's aren't taken, in C sources either.
+
+## Character arrays
+
+<!-- tests DclCharacterArrays DclCharacterArrayTooLongRefused DclCharacterArrayWideMismatchRefused
+DclWideArrayNarrowStringRefused DclIntArrayFromStringRefused -->
+
+An array of `char`, `signed char` or `unsigned char` may be initialised from a narrow string
+literal, a `wchar_t` array from an `L` literal, `char16_t` from `u` and `char32_t` from `U`; the
+string may be in braces ([dcl.init.string] p1).  Its characters fill the elements, its zero too,
+and an array of unknown bound has the string's length and the zero: `char a[] = "abc"` is 4 bytes,
+`char c[] = { "xyz" }` too, and `const char e[] = "a" "b" "c"` is the joined string's 4.  Elements
+the string doesn't reach are zero (p3): `char b[6] = "ab"` ends in four zeros, `char32_t U[3] = U""`
+is three (`#!case DclCharacterArrays`).  The array is a copy, which the program may change.
+
+Refused: a string with more characters than the array, its zero not counted: `char a[3] = "abc"`
+(p2, `#!case DclCharacterArrayTooLongRefused`), which C takes and the compiler takes in a C source
+([Extensions](extensions.md#c-sources)); a string of the wrong kind, `char a[] = L"abc"` or
+`wchar_t a[] = "abc"` (`#!case DclCharacterArrayWideMismatchRefused`,
+`#!case DclWideArrayNarrowStringRefused`); and a string for an array that isn't of characters,
+`int a[] = "abc"` (`#!case DclIntArrayFromStringRefused`).
+
+## Binding references
+
+<!-- tests DclReferenceBinding DclReferenceToRvalueRefused DclReferenceToOtherTypeRefused
+DclReferenceDropsConstRefused DclRvalueReferenceToLvalueRefused DclReferenceToBitFieldRefused
+DclReferenceToCallValueRefused DclReferenceToEnumRefused DclReferenceToOtherCharRefused
+DclConstReferenceToBitField ReferenceToValue RvalueBindsVariable RvalueLocal RvalueMember
+RvalueReturn NamedRvalueIsLvalue ReferenceResultRead TemporaryToConstReference -->
+
+A reference is bound once, when it is initialised, and is never made to refer to anything else;
+assigning to it assigns to what it refers to ([dcl.init.ref] p2).  Its initialiser may be left out
+only where [References](#references) says (p3).  Types are *reference-related* when they are the
+same, or one is a base of the other, whatever their `const` and `volatile`; *reference-compatible*
+when also the reference's type has at least the qualifiers of the other's (p4).
+
+A reference to `T` is bound to an expression of type `U` like this ([dcl.init.ref] p5):
+
+1. An lvalue reference to an lvalue that is reference-compatible binds directly to it:
+   `int& ri = i`, `B& rb = d` to `d`'s base, `const B& crb = d`, `const int& chain = ri`,
+   `const volatile int& cv = i`.  So do references to arrays and functions:
+   `int (&ra)[2] = a`, `const int (&cra)[2] = a`, `int (&rf)() = Value`
+   (`#!case DclReferenceBinding`).
+2. An lvalue reference to a class's object whose conversion function gives such an lvalue binds to
+   what it gives ([Through conversion functions](#through-conversion-functions)).
+3. Otherwise an lvalue reference must be to `const` and not `volatile`, or be an rvalue reference.
+   An rvalue reference-compatible with it, a temporary or a member of one, binds directly; and
+   anything else is converted to a temporary of `T`, which the reference binds to.
+   `const int& toTemporary = 5`, `const long& widened = i` (a `long` copy of `i`),
+   `const int& fromCall = Value()`, `int&& rvalue = 7`, `int&& fromSum = i + 1`, and
+   `int&& moved = static_cast<int&&>(i)`, which is bound to `i` itself
+   (`#!case DclReferenceBinding`, `#!case RvalueLocal`, `#!case TemporaryToConstReference`).
+
+So these are refused:
+
+| Binding | Why | Case |
+|---|---|---|
+| `int& r = 5;`, `int& r = Value();`, `f(3)` to an `int&` | An lvalue reference to non-`const` binds to an lvalue | `#!case DclReferenceToRvalueRefused`, `#!case DclReferenceToCallValueRefused`, `#!case ReferenceToValue` |
+| `long& r = i;`, `int& r = e;` of an enum, `signed char& r = c;` of a `char` | Not reference-related: `char` and `signed char` are different types | `#!case DclReferenceToOtherTypeRefused`, `#!case DclReferenceToEnumRefused`, `#!case DclReferenceToOtherCharRefused` |
+| `int& r = i;` of a `const int i` | The reference has fewer qualifiers | `#!case DclReferenceDropsConstRefused` |
+| `int&& r = i;` of a variable | An rvalue reference doesn't bind to an lvalue | `#!case DclRvalueReferenceToLvalueRefused`, `#!case RvalueBindsVariable` |
+| `int& r = s.b;` of a bit-field | Nothing points into a bit-field | `#!case DclReferenceToBitFieldRefused` |
+
+A `const int&` bound to a bit-field binds to a temporary copy of its value, so changing the
+bit-field after leaves the reference as it was (`#!case DclConstReferenceToBitField`).
+
+A named rvalue reference is an lvalue: in `int h(int&& x)`, `f(x)` calls the `int&` overload
+(`#!case NamedRvalueIsLvalue`).  A function returning `int&&` gives an xvalue a reference binds to,
+`int&& r = f()` reaching `g` (`#!case RvalueReturn`), and a member of an rvalue is an rvalue:
+`f(Move(s).v)` and `f(make().v)` call the `int&&` overload (`#!case RvalueMember`).  A call
+returning a reference is an lvalue of what it refers to, whose value is read where a value is
+wanted: `int x = v.at(1)`, `long m = same()`, and a reference to a pointer followed by `*ptr()`
+(`#!case ReferenceResultRead`).
+
+### Through conversion functions
+
+<!-- tests DclReferenceConversionFunction DclReferenceConversionResults -->
+
+An object of a class with a conversion function to an lvalue reference may bind a reference to
+what the function gives ([dcl.init.ref] p5, [over.match.ref] p1): with `operator int&()` and
+`operator A&()`, `int& ri = w` and `A& ra = w` refer to `w`'s members, and assigning through them
+changes `w` (`#!case DclReferenceConversionFunction`).  The same happens for a reference parameter
+(`TakeI(w)` changes `w.v`), a reference to a base of the type given (`A& ra = w` from
+`operator B&()`), a `const` object's `const` conversion (`const long& rl = cw`), and a returned
+reference (`GiveI(w) = 4`).  A conversion function giving a value instead binds a `const` or rvalue
+reference to a temporary of it: `const int& rc = n` and `int&& rr = n` from `operator int()`.  An
+`int&&` bound to a `short` is to a converted temporary, so assigning through it leaves the `short`
+as it was (`#!case DclReferenceConversionResults`).
+
+### Bases
+
+<!-- tests DclReferenceToRepeatedBaseRefused DclReferenceToPrivateBaseRefused
+DclReferenceArgumentRepeatedBaseRefused DclReferenceToBaseFromUnrelatedRefused -->
+
+A reference to a base binds to a derived class's object only through a base it has once, and that
+the code may reach ([dcl.init.ref] p4): `A& r = d` where `D` has `A` through both `B` and `C` is
+refused, as a variable or a parameter (`#!case DclReferenceToRepeatedBaseRefused`,
+`#!case DclReferenceArgumentRepeatedBaseRefused`); so is `const A& r = p` through a private base
+(`#!case DclReferenceToPrivateBaseRefused`).  A reference to an unrelated class is refused, even to
+`const`, unless a conversion makes one (`#!case DclReferenceToBaseFromUnrelatedRefused`).
+
+### Temporaries and their lifetime
+
+A temporary a reference is bound to lives as long as the reference ([dcl.init.ref] p6,
+[class.temporary] p5), as does the whole temporary when the reference is bound to a member of it:
+
+- `const T& kept = T(3)` and `T&& alsoKept = T(4)` are destroyed at the end of their block, not of
+  their statement (`#!case DclReferenceBinding`); so are `const int& k = S(5).m`, a `const S&` bound
+  to a function's returned object, and one bound to `c ? S(1) : S(2)` (tried).
+- A `D` temporary bound to `const B&` or `B&&` is kept whole and destroyed as a `D`.
+- A temporary bound to a reference member by a constructor's member initialiser lives until the
+  constructor returns; one bound to a reference parameter until the call's full expression ends;
+  and one bound to a returned reference isn't kept (tried; [Special Member Functions](special.md)).
+
+The compiler doesn't keep a temporary bound to an aggregate's reference member
+([Aggregates](#aggregates)).
+
+## List initialisation
+
+<!-- tests DclListInitialisation DclListTooManyForScalarRefused DclListExplicitCopyRefused
+DclListNoConstructorRefused DclListEmptyNoDefaultRefused DclInitListReferenceBinds BraceConstructor
+BracedListArgument -->
+
+A list in braces initialises in every place an initialiser may be written ([dcl.init.list] p1):
+a variable (`int a{ 5 }`, `int b = { 6 }`), a `new` expression (`new int{ 12 }`), a `return`
+(`return { 3, 4 }`), a function's argument (`SumP({ 1, 2 })`), a temporary (`P{ 5, 6 }`,
+`int{ 3 }`), the right of an assignment (`a = { 9 }`, `p = { 7, 8 }`), a member initialiser and a
+default member initialiser (`#!case DclListInitialisation`, `#!case BracedListArgument`).
+Written after `=`, or as an argument or returned, it is copy list initialisation; otherwise direct.
+
+What a list does depends on the type it initialises ([dcl.init.list] p3), in this order:
+
+1. An aggregate takes it as its members' values ([Aggregates](#aggregates)): `P p{ 1, 2 }`,
+   `int arr[]{ 1, 2, 3 }`.
+2. An empty list for a class with a default constructor value initialises it: `C none{ }`
+   (`#!case DclListInitialisation`); for a class without one it is refused
+   (`#!case DclListEmptyNoDefaultRefused`).
+3. A `std::initializer_list<E>` is made from it ([below](#stdinitializer_list)).
+4. Another class is made by a constructor, chosen by overload resolution with the list's values as
+   its arguments, a constructor taking a `std::initializer_list` first: `C two{ 8, 9 }`,
+   `C copy = { 2, 3 }`, `return { 5, 6 }` and `ValueOf({ 4, 5 })` all call `C(int, int)`
+   (`#!case DclListInitialisation`, `#!case BraceConstructor`).  No constructor taking the values is
+   refused (`#!case DclListNoConstructorRefused`), and copy list initialisation by an `explicit`
+   constructor is refused (`#!case DclListExplicitCopyRefused`).
+5. A list of one value whose type a reference can bind to, or for a type that isn't a class,
+   initialises from that value: `double d{ 1.5 }`, `long widened{ a }`.  A reference so bound is
+   bound to the value itself: `int& lr{x}`, `const int& lc{x}`, `B& b{d}` to `d`'s base,
+   `int (&ra)[3]{a}` refer to `x`, `d` and `a`; a global `int& gr{gx}` too; and so does `auto&`.
+6. Another reference binds to a temporary made from the list: `const long& ll{x}` holds a copy of
+   `x` (`#!case DclInitListReferenceBinds`).
+7. An empty list for anything else value initialises it: `int c{ }` is 0, `int* null{ }` null.
+8. Anything else is refused: `int x{ 1, 2 }` (`#!case DclListTooManyForScalarRefused`).
+
+The compiler refuses a reference to an array bound to a list, `const int (&a)[2] = { 3, 4 }`,
+which C++14 binds to a temporary array (tried).
+
+### std::initializer_list
+
+<!-- tests InitializerList InitializerListPreferred InitializerListRangeFor InitializerListForms
+DclInitListObjectsDestroyed -->
+
+A constructor whose first parameter is a `std::initializer_list<E>`, or a reference to one, and
+whose other parameters all have default arguments, is an initializer-list constructor
+([dcl.init.list] p2).  A list in braces calls one before any other constructor: `V b{ 1, 2 }` calls
+`V(std::initializer_list<int>)`, where `V a(1, 2)` calls `V(int, int)`; a class without one,
+`W c{ 1, 2 }`, takes the other constructor; and an empty list calls the default constructor
+(`#!case InitializerListPreferred`, `#!case InitializerListForms`).  A function taking a
+`std::initializer_list` is called with a list (`sum({ 1, 2 })`), and a range-based `for` and
+`auto l = { 4, 5 }` make one (`#!case InitializerList`, `#!case InitializerListRangeFor`).
+`auto x{5}` is an `int` (`#!case InitializerListForms`), as N3922 later made C++14 (N4140 makes it a
+`std::initializer_list<int>`); `auto x{1, 2}` is refused.
+
+`std::initializer_list` isn't built in: a list that would make one, `auto l = { 1, 2 }` or
+`for (int x : { 1, 2, 3 })`, is refused unless `<initializer_list>` has been included (p2).  The
+list is an array of `E` that the list refers to, its elements copy initialised from the list's
+values, which mustn't narrow (p5), and lives as a temporary of its full expression, or as long as
+the `std::initializer_list` variable it initialises (p6): the objects made for `Sum({ D(1), D(2) })`
+are destroyed when the call's statement ends, and those of a local `std::initializer_list` at the
+end of its block (`#!case DclInitListObjectsDestroyed`).  Where the array is put, the layouts of
+`std::initializer_list` the compiler fills, and the two ways it differs from C++14 (a
+`std::initializer_list` at namespace scope, and a static local one) are on
+[Objects at Run Time](objects.md#stdinitializer_list).
+
+### Narrowing
+
+<!-- tests DclListNarrowing* DclGlobalArrayNarrowingRefused NarrowingVariable NarrowingFloating
+NotNarrowing -->
+
+A value in braces mustn't be narrowed by the conversion to the type it initialises
+([dcl.init.list] p3, p7).  A narrowing conversion is one of:
+
+- a floating point value to an integer type: `int x{ 2.5 }` (`#!case DclListNarrowingDoubleRefused`,
+  `#!case NarrowingFloating`);
+- a `double` or `long double` to a smaller floating type, unless the value is a constant:
+  `float f{ d }` (`#!case DclListNarrowingToFloatRefused`);
+- an integer to a floating type, unless the value is a constant: `float f{ big }`
+  (`#!case DclListNarrowingIntToFloatRefused`), where `float fromInt{ 16 }` is taken;
+- an integer to an integer type that can't hold every value of the source's type, unless the value
+  is a constant the type holds: `int x{ l }` of a `long long`
+  (`#!case DclListNarrowingVariableRefused`), `char c{l}` of a `long` (`#!case NarrowingVariable`),
+  `unsigned char c{ 300 }` (`#!case DclListNarrowingConstantRefused`), `unsigned int u{ -1 }`
+  (`#!case DclListNarrowingNegativeRefused`).  `char fits{ k }` of a `const int k = 100` and
+  `unsigned char fromConstant{ 200 }` are taken (`#!case DclListInitialisation`), and so are
+  `char c{65}`, `S s{66, 3}` and `long l{c}` (`#!case NotNarrowing`).
+
+The rule is checked on a variable, a scalar argument, `new`, an assignment, a member initialiser,
+a default member initialiser, each value of an aggregate's list, a global array's too, and each
+element of a `std::initializer_list` (`#!case DclListNarrowingInAggregateRefused`,
+`#!case DclListNarrowingArgumentRefused`, `#!case DclGlobalArrayNarrowingRefused`).  Conversions
+inside the values aren't checked, only the last one to the element: `{ f(2.0) }` with an
+`int f(int)` is taken.  A narrowing is refused with *"The conversion could lose some of the value,
+which an initialiser in braces may not"*; a C source has no such rule
+([Extensions](extensions.md#c-sources)).
+
+Whether an integer conversion narrows depends on the processor, as `int` is 16 bits on the W65C816
+and 32 on the 65C64 (tried):
+
+| In braces | W65C816 | 65C64 |
+|---|---|---|
+| `int x{ l }` of a `long` | Refused | Taken: the same 32 bits |
+| `int x{ u }` of an `unsigned short` | Refused | Taken |
+| `int i{ 70000 }` | Refused | Taken |
+| `int x{ l }` of a `long long` | Refused | Refused |
+
+[`CCPP65TypeChecker::Narrows`] decides, by the two types' sizes and signedness and, for a constant,
+its value.  It is short of C++14's rule in these places, all taken where C++14 refuses them:
+
+- A constructor's arguments in braces aren't checked: `C c{ 2.5 }`, `C{ 2.5 }`, `C c = { 1, 2.5 }`
+  and `Take({ 2.5 })` with `C(int)` or `C(int, int)` are taken (tried).
+- A `return` of a list in braces isn't checked: `return { d };` from a function returning `int`
+  ([Statements](statements.md#where-the-compiler-differs)).
+- An enumeration's values aren't checked, nor conversions to `bool`: `char c{A}` with an enumerator
+  `A` of 300, and `bool b{2}`, are taken.
+- A floating point constant is never narrowing: `float f{ 1e300 }`, out of `float`'s range, and
+  `float f{ 16777217 }`, which a `float` can't hold exactly, are taken.
+
+The compiler can warn of an integer narrowed outside braces too (`mbWarnNarrowing`, off), on
+[Diagnostics](diagnostics.md#warnings).
+
+## The order initialisers are worked out
+
+A declaration's declarators are initialised one after another, first to last, each before the next
+is declared, so `int a = N(1), b = N(2) + a` calls `N(1)` first and gives `b` the new `a`
+([dcl.decl] p3; tried).  The values of a list in braces are worked out first to last, each with its
+side effects before the next ([dcl.init.list] p4).  The compiler does so for an aggregate, its
+members made in order and destroyed the last first, and for a `std::initializer_list`'s array
+(tried).
+
+A list in braces that calls a constructor is worked out the last first: in `C d{ N(1), N(2) }`,
+`C{ N(1), N(2) }` and `C d = { N(3), N(4) }`, `N(2)` and `N(4)` are called first, on both
+processors.  The list's values become the constructor's arguments, which the compiler works out
+the last first as for any call ([`CCPP65IRFrontEnd::GatherArguments`];
+[Expressions](expressions.md#order-of-evaluation)).  C++14 requires the first first here too.  The
+arguments of `C c(N(1), N(2))`, in brackets, are a call's, whose order C++14 leaves open.
+
+## Left to the implementation
+
+What clause 8 leaves to the implementation, and the compiler's answer:
+
+| N4140 | Left open | The compiler |
+|---|---|---|
+| [dcl.ref] p4 | Whether a reference takes storage | A reference member is a pointer's 4 bytes: `sizeof` of `struct R { int& r; }` is 4 on both ([Data Layout](data.md#pointers-and-references)) |
+| Annex B | The largest array (a limit of the implementation) | [The largest array](#the-largest-array) |
+| [dcl.fct.default] p9 | The order default arguments are worked out in | The last first, before the arguments given ([Expressions](expressions.md#order-of-evaluation)) |
+| [dcl.fct.def.general] p8 | `__func__`'s string, and whether it has an address of its own | [Extensions](extensions.md#the-functions-name-__func__-and-its-family) |
+| [dcl.init] p12 | The value of an automatic object not initialised (indeterminate) | What its frame's bytes held |
+| [dcl.init.list] p6 | Whether a list's array is in read-only memory | It is made in the frame at run time ([Objects at Run Time](objects.md#stdinitializer_list)) |
+
+## Where the compiler differs
+
+The compiler accepts these, which C++14 refuses:
+
+- Narrowing conversions in braces in a constructor's arguments, a `return`, from an enumeration,
+  to `bool`, and of floating point constants ([Narrowing](#narrowing)).
+- A class defined in a parameter's type, `int f(struct T { int a; } t)` ([dcl.fct] p9; tried).
+- A default argument on a pointer to a function's parameter
+  ([Default arguments](#default-arguments)).
+- A scoped enumerator as an array's bound, `int a[E::B]`, and a pointer to an array of an abstract
+  class, `A (*q)[2]` ([dcl.array] p1; tried).
+
+It refuses these, which C++14 takes:
+
+- A parameter named in a later parameter's `decltype` ([Parameter lists](#parameter-lists)).
+- A pointer or a reference to an array of unknown bound, `int (*p)[] = &a` ([dcl.array] p3, tried).
+- An array passed to a reference to an array parameter of a function that isn't a template:
+  `int G(int (&r)[3])` called as `G(a)` gives *"No function matches the arguments (int\*)"*.  A
+  reference to an array as a variable, and a template's `T (&)[N]`, work.
+- A reference to an array bound to a list in braces ([List initialisation](#list-initialisation)).
+- A `const` reference member of an aggregate given a value that isn't an lvalue
+  ([Aggregates](#aggregates)).
+
+And it does these differently:
+
+- A list in braces calling a constructor is worked out the last first
+  ([The order initialisers are worked out](#the-order-initialisers-are-worked-out)).
+- A class temporary bound to an aggregate's reference member is destroyed at the end of its full
+  expression, leaving the reference dangling ([Aggregates](#aggregates)).
+- It follows later resolutions of C++14 that g++ follows too: `auto x{5}` is an `int` (N3922), and a
+  default argument may name a local where it isn't evaluated (CWG 2082,
+  `#!case DclDefaultArgumentUnevaluatedLocal`).
+
+## Not supported
+
+- An array initialised from another array, `int a[2] = b;`, is refused as something the compiler
+  doesn't support yet; C++14 refuses it too ([dcl.init] p17).
+- Variable length arrays, a g++ extension: an array's bound must be a constant.
+- Designated initialisers ([Designators](#designators)).
