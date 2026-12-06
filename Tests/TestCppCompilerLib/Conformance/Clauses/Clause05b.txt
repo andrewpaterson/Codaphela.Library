@@ -847,7 +847,7 @@ int main()
 int main() { const int i = 1; long* p = const_cast<long*>(&i); return p ? 1 : 2; }
 ### ConstCastToValueRefused | REFUSED | 5.2.11 [expr.const.cast] p1: a pointer, reference or pointer to member
 int main() { const int i = 1; return const_cast<int>(i); }
-### ConstCastFunctionPointerRefused | REFUSED | 5.2.11 [expr.const.cast] p2: not function pointers
+### ConstCastFunctionPointerRefused | REFUSED | 5.2.11 [expr.const.cast] p12: not function pointers
 int f() { return 1; }
 int main() { int (*p)() = f; return const_cast<int (*)()>(p)(); }
 ### ConstCastRvalueToLvalueReferenceRefused | REFUSED | 5.2.11 [expr.const.cast] p4: a prvalue only to an rvalue reference of class type

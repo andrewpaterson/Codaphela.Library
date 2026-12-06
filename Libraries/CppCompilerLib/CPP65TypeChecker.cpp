@@ -3233,7 +3233,7 @@ SCPP65Type* CCPP65TypeChecker::CastExpression(CCPPSyntaxTypeId* pcTypeId, CCPPSy
 // once, and may be reached there, which only (T)x doesn't ask.  True for
 // any other types, for two classes neither of which is the other's base,
 // and for reinterpret_cast, which makes no use of the classes.
-// [expr.static.cast] 2, 11, 12; [expr.cast] 4, 6
+// [expr.static.cast] 2, 11, 12; [expr.cast] 4, 5
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::CastReachesBase(SCPP65Type* psFrom, SCPP65Type* psTo, CCPPSyntax* pcNode)
@@ -3275,7 +3275,7 @@ bool CCPP65TypeChecker::CastReachesBase(SCPP65Type* psFrom, SCPP65Type* psTo, CC
 	else
 	{
 		//Neither class is the other's base (or one is only declared, so its bases aren't known): (T*)p is then
-		//reinterpret_cast<T*>(p), which makes no use of the classes.  [expr.cast] 4, 6
+		//reinterpret_cast<T*>(p), which makes no use of the classes.  [expr.cast] 4, 5
 		return true;
 	}
 	if ((pcDerived == pcTo) && !psFrom->IsMemberPointer() && !(pcNamed && (pcNamed->meCast == CT_dynamic_cast)) && mpcUnit->GetClasses()->CompleteClass(pcTo, pcNode) && mpcUnit->GetClasses()->IsDerived(pcTo, pcFrom, &iOffset) && (iOffset == CPP_VIRTUAL_PATH))

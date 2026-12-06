@@ -606,7 +606,7 @@ int main() { Bits b; b.x = 1; b.y = 2; unsigned* p = &(b.x ? b.x : b.y); return 
 ### ConditionalBothConvertRefused | REFUSED | 5.16 [expr.cond] p3: each operand converts to the other's type
 struct X { X(int v) : v(v) { } operator int() const { return v; } int v; };
 int main() { X x(1); bool c = true; return (c ? x : 2) == 1; }
-### ConstantLocalObjects | 7 | 5.19 [expr.const] p2, p5, 7.1.5 [dcl.constexpr] p9: a constexpr local of a class, a floating or a pointer type is a constant, read by what follows
+### ConstantLocalObjects | 7 | 5.19 [expr.const] p2, p4, 7.1.5 [dcl.constexpr] p9: a constexpr local of a class, a floating or a pointer type is a constant, read by what follows
 struct P { int x; int y; constexpr int Sum() const { return x + y; } };
 constexpr double Half(double v) { return v / 2; }
 int gA = 5;
@@ -631,7 +631,7 @@ int main()
 	if (q.x == 4 && q.y == 6 && *ps == 9) r += 4;
 	return r;
 }
-### ConstantMemberFunctionPointerData | 6 | 5.19 [expr.const] p5: a constexpr pointer to a member function that nothing else names
+### ConstantMemberFunctionPointerData | 6 | 5.19 [expr.const] p4: a constexpr pointer to a member function that nothing else names
 struct S { int m; int f() const { return m; } };
 S gs = { 6 };
 constexpr int (S::*gpmf)() const = &S::f;

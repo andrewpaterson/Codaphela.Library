@@ -4895,7 +4895,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"ConstCastToValueRefused", CONFORMANCE_REFUSED,
 		"int main() { const int i = 1; return const_cast<int>(i); }\n"
 	},
-	//5.2.11 [expr.const.cast] p2: not function pointers
+	//5.2.11 [expr.const.cast] p12: not function pointers
 	{
 		"ConstCastFunctionPointerRefused", CONFORMANCE_REFUSED,
 		"int f() { return 1; }\n"
@@ -5646,6 +5646,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"void operator delete[](void* p, size_t) noexcept { if (p) giDeletes++; }\n"
 		"int main() { int* p = new int(1, 2); return *p; }\n"
 	},
+	//5.3.4 [expr.new] p17, p19: the object is initialised by the initialiser
 	{
 		"NewPrivateConstructorRefused", CONFORMANCE_REFUSED,
 		"typedef decltype(sizeof(0)) size_t;\n"
@@ -5683,7 +5684,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"struct S { static void* operator new(size_t n) = delete; };\n"
 		"int main() { S* p = new S; return p ? 1 : 2; }\n"
 	},
-	//5.3.4 [expr.new] p12: the placement arguments choose the allocation function
+	//5.3.4 [expr.new] p13: the placement arguments choose the allocation function
 	{
 		"NewNoMatchingPlacementRefused", CONFORMANCE_REFUSED,
 		"typedef decltype(sizeof(0)) size_t;\n"
@@ -5853,7 +5854,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"struct H { operator int*() const { return 0; } operator long*() const { return 0; } };\n"
 		"int main() { H h; delete h; return 1; }\n"
 	},
-	//5.3.5 [expr.delete] p10: the destructor is accessible
+	//5.3.5 [expr.delete] p12: the destructor is accessible
 	{
 		"DeletePrivateDestructorRefused", CONFORMANCE_REFUSED,
 		"typedef decltype(sizeof(0)) size_t;\n"
@@ -7251,7 +7252,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"ConstantArrayBoundFloatRefused", CONFORMANCE_REFUSED,
 		"int main() { int a[2.0]; return sizeof(a) ? 1 : 2; }\n"
 	},
-	//5.19 [expr.const] p3: a class with a constexpr conversion function
+	//5.19 [expr.const] p6: a class with a constexpr conversion function
 	{
 		"ConstantClassConversion", 15,
 		"struct Three { constexpr operator int() const { return 3; } };\n"
@@ -7406,7 +7407,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"struct S { int m; int f() { constexpr S* p = this; return p->m; } };\n"
 		"int main() { S s = { 1 }; return s.f(); }\n"
 	},
-	//5.19 [expr.const] p5: address and reference constant expressions
+	//5.19 [expr.const] p4: address and reference constant expressions
 	{
 		"ConstantAddresses", 127,
 		"struct S { int m; int a[3]; int f() const { return m; } };\n"
@@ -7450,12 +7451,12 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//5.19 [expr.const] p5: an address constant is of an object with static storage
+	//5.19 [expr.const] p4: an address constant is of an object with static storage
 	{
 		"ConstantAddressOfLocalRefused", CONFORMANCE_REFUSED,
 		"int main() { int local = 1; constexpr int* p = &local; return *p; }\n"
 	},
-	//5.19 [expr.const] p5: a reference constant refers to an object with static storage
+	//5.19 [expr.const] p4: a reference constant refers to an object with static storage
 	{
 		"ConstantReferenceToLocalRefused", CONFORMANCE_REFUSED,
 		"int main() { int local = 1; constexpr int& r = local; return r; }\n"
@@ -7541,7 +7542,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//5.19 [expr.const] p4: a constant has the value the expression has when the program runs
+	//5.19 [expr.const] p5: a constant has the value the expression has when the program runs
 	{
 		"ConstantAgreesWithRunTime", 1023,
 		"constexpr int Div(int a, int b) { return a / b; }\n"
@@ -8419,7 +8420,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"struct X { X(int v) : v(v) { } operator int() const { return v; } int v; };\n"
 		"int main() { X x(1); bool c = true; return (c ? x : 2) == 1; }\n"
 	},
-	//5.19 [expr.const] p2, p5, 7.1.5 [dcl.constexpr] p9: a constexpr local of a class, a floating or a pointer type is a constant, read by what follows
+	//5.19 [expr.const] p2, p4, 7.1.5 [dcl.constexpr] p9: a constexpr local of a class, a floating or a pointer type is a constant, read by what follows
 	{
 		"ConstantLocalObjects", 7,
 		"struct P { int x; int y; constexpr int Sum() const { return x + y; } };\n"
@@ -8447,7 +8448,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//5.19 [expr.const] p5: a constexpr pointer to a member function that nothing else names
+	//5.19 [expr.const] p4: a constexpr pointer to a member function that nothing else names
 	{
 		"ConstantMemberFunctionPointerData", 6,
 		"struct S { int m; int f() const { return m; } };\n"

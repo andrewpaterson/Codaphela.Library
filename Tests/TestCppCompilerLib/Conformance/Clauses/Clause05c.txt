@@ -440,7 +440,7 @@ int main() { auto p = new auto; return p ? 1 : 2; }
 ### NewTooManyInitialisersRefused | REFUSED | 5.3.4 [expr.new] p17: the object is initialised by the initialiser
 @NEW@
 int main() { int* p = new int(1, 2); return *p; }
-### NewPrivateConstructorRefused | REFUSED | 5.3.4 [expr.new] p17: the object is initialised by the initialiser
+### NewPrivateConstructorRefused | REFUSED | 5.3.4 [expr.new] p17, p19: the object is initialised by the initialiser
 @NEW@
 struct S { private: S() { } };
 int main() { S* p = new S; return p ? 1 : 2; }
@@ -448,7 +448,7 @@ int main() { S* p = new S; return p ? 1 : 2; }
 @NEW@
 struct S { static void* operator new(size_t n) = delete; };
 int main() { S* p = new S; return p ? 1 : 2; }
-### NewNoMatchingPlacementRefused | REFUSED | 5.3.4 [expr.new] p12: the placement arguments choose the allocation function
+### NewNoMatchingPlacementRefused | REFUSED | 5.3.4 [expr.new] p13: the placement arguments choose the allocation function
 @NEW@
 struct T { };
 int main() { T t; int* p = new (t) int; return p ? 1 : 2; }
@@ -528,7 +528,7 @@ int main() { int (*p)() = f; delete p; return 1; }
 @NEW@
 struct H { operator int*() const { return 0; } operator long*() const { return 0; } };
 int main() { H h; delete h; return 1; }
-### DeletePrivateDestructorRefused | REFUSED | 5.3.5 [expr.delete] p10: the destructor is accessible
+### DeletePrivateDestructorRefused | REFUSED | 5.3.5 [expr.delete] p12: the destructor is accessible
 @NEW@
 struct S { private: ~S() { } };
 int main() { S* p = new S; delete p; return 1; }

@@ -115,7 +115,7 @@ int main() { return E0 + 1; }
 int main() { unsigned int v = 1; switch (v) { case -1: return 1; } return 2; }
 ### ConstantArrayBoundFloatRefused | REFUSED | 5.19 [expr.const] p3: a converted constant expression is not converted from floating point
 int main() { int a[2.0]; return sizeof(a) ? 1 : 2; }
-### ConstantClassConversion | 15 | 5.19 [expr.const] p3: a class with a constexpr conversion function
+### ConstantClassConversion | 15 | 5.19 [expr.const] p6: a class with a constexpr conversion function
 struct Three { constexpr operator int() const { return 3; } };
 struct Count { constexpr Count(int x) : v(x) { } constexpr operator unsigned char() const { return v; } unsigned char v; };
 template<int N> struct Size { enum { V = N }; };
@@ -215,7 +215,7 @@ int main() { constexpr bool less = &ga < &gb; return less ? 1 : 2; }
 ### ConstantThisOutsideRefused | REFUSED | 5.19 [expr.const] p2: this, outside a constexpr member function being evaluated
 struct S { int m; int f() { constexpr S* p = this; return p->m; } };
 int main() { S s = { 1 }; return s.f(); }
-### ConstantAddresses | 127 | 5.19 [expr.const] p5: address and reference constant expressions
+### ConstantAddresses | 127 | 5.19 [expr.const] p4: address and reference constant expressions
 struct S { int m; int a[3]; int f() const { return m; } };
 int gi = 5;
 int ga[4] = { 1, 2, 3, 4 };
@@ -256,9 +256,9 @@ int main()
 	if (**gpp == 10 && *gpp == &gi) r += 64;
 	return r;
 }
-### ConstantAddressOfLocalRefused | REFUSED | 5.19 [expr.const] p5: an address constant is of an object with static storage
+### ConstantAddressOfLocalRefused | REFUSED | 5.19 [expr.const] p4: an address constant is of an object with static storage
 int main() { int local = 1; constexpr int* p = &local; return *p; }
-### ConstantReferenceToLocalRefused | REFUSED | 5.19 [expr.const] p5: a reference constant refers to an object with static storage
+### ConstantReferenceToLocalRefused | REFUSED | 5.19 [expr.const] p4: a reference constant refers to an object with static storage
 int main() { int local = 1; constexpr int& r = local; return r; }
 ### ConstantObjects | 255 | 5.19 [expr.const] p2: literal objects and their subobjects are read
 struct P { int a; int b; };
@@ -335,7 +335,7 @@ int main()
 	if (SumTo(n) == 55 && Fibonacci(n) == 55 && LocalArray(n) == 100 && ThroughReference(n) == 24 && LocalObject(n) == 2221) r += 128;
 	return r;
 }
-### ConstantAgreesWithRunTime | 1023 | 5.19 [expr.const] p4: a constant has the value the expression has when the program runs
+### ConstantAgreesWithRunTime | 1023 | 5.19 [expr.const] p5: a constant has the value the expression has when the program runs
 constexpr int Div(int a, int b) { return a / b; }
 constexpr int Mod(int a, int b) { return a % b; }
 constexpr long ShiftRight(long v, int n) { return v >> n; }
