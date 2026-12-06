@@ -699,6 +699,160 @@ in passing; each says what was done with it, if anything.
 170. access.md: CPPAccess.h's header comment says a protected member isn't refused when taken from an object of the
     base; out of date (CheckProtectedObject does it now).
 171. access.md: C++98's access declaration B::v; is refused, rightly, with "This type is not supported".
+172. special.md, wrong code: implicit moves: a class declaring a destructor or a copy assignment is still moved member
+    by member (C++14 copies it, [class.copy] p9); one declaring a copy constructor is move assigned (C++14 copy assigns,
+    p20); return s; of such a class moves too. The type checker follows C++14 (CPPBinder.cpp:2193 IsMoveDeleted); code
+    generation uses CCPPClass::GetPartCopier (CPPClass.cpp:582, from CPP65IRFrontEndObjects.cpp:2594 and :2736).
+173. special.md, wrong value: a temporary bound to a reference member in a member initialiser is destroyed at the end of
+    that initialiser ([class.temporary] p5 keeps it until the constructor exits): H() : r(T(4)), seen(giDestroyed) sees
+    1 on both (tried, 2026-12-06). declarators.md said otherwise; corrected (318b06c2a).
+174. special.md: temporaries made by default arguments of an array's elements' default constructor are destroyed after
+    the whole array, not before the next element ([class.temporary] p4).
+175. special.md: a member with a deleted destructor: S s; fails only at link (_M__1), and new S is accepted; C++14
+    refuses both ([class.ctor] p4, [class.dtor] p5, p11).
+176. special.md: a member initialiser naming a class that is both a direct and a virtual base is accepted
+    ([class.base.init] p4).
+177. special.md: ambiguous conversion functions are accepted: if (y) with X::operator int and Y::operator char
+    ([class.conv] p5).
+178. special.md: misdeclared members accepted: a static conversion function ([class.conv.fct] p6), a virtual class
+    operator delete ([class.free] p6), a constructor S(S) ([class.copy] p6).
+179. special.md: a class whose member's copy constructor takes M& is copied from a const object ([class.copy] p8).
+180. special.md: inheriting constructors: a private base constructor is inherited as public; a deleted one fails at link
+    (_B__0__Fl) instead of being refused ([class.inhctor] p4); a second using B2::B2; replaces the first; constructor
+    templates aren't inherited; using T::T; in a class template is refused.
+181. special.md: operator X() inside X is a parse error ("Expected an operator").
+182. special.md: __has_trivial_constructor is false for S() = default with trivial members; __is_trivially_copyable is
+    true with a volatile member ([class.copy] p12.2).
+183. special.md: citations fixed against N4140 (a5cae3ebb): SpecialConstructorVirtualRefused,
+    SpecialConstructorStaticRefused [class.ctor] p4 to p1, SpecialConstructorReturnTypeRefused p6 to p1,
+    SpecialImplicitDefaultConstructor p7 to p5; SpecialArrayDestroyedLastFirst [class.dtor] p10 to p8,
+    SpecialDestructorParameterRefused p2 to p1; SpecialArrayOfObjects [class.init] p2 to p3;
+    SpecialVirtualBaseMostDerived [class.base.init] p10 to p11, SpecialMemInitialiserTwiceRefused p4 to p5,
+    ParameterNamedAsMember p15 to p13; SpecialInheritingExplicitRefused, SpecialInheritingConstexpr [class.inhctor] p4
+    to p2, p3; SpecialSizedClassDelete adds [expr.delete] p10; SpecialClassOperatorNewArray [class.free] p2 to p1, p2;
+    TemporariesReverseOrder's 12.2/3 to [class.temporary] p5.
+184. overloading.md: an operator& that isn't a member is never called: &s is the built-in address (S* p = &s; accepted,
+    int r = &s; refused); only a member operator& is looked for (CPP65TypeChecker.cpp:1238); [over.match.oper] p3 makes
+    it a candidate.
+185. overloading.md, wrong function: operator function templates aren't ranked against each other or non-templates
+    (FindFreeOperator, CPPOverloads.cpp:604): with operator+(S, long) and template<class T> operator+(S, T), s + 1 gives
+    1 where C++14 gives 2; with template operator+(S, T) declared before operator+(S, T*), s + &i calls the first
+    declared, not the more specialised. Calls of named functions get both right.
+186. overloading.md: an operator function brought in only by a using-declaration isn't found (using O::operator+; then s
+    + 2 refused; [over.match.oper] p3.2).
+187. overloading.md: a literal operator brought in by using N::operator"" _k;, or by using namespace in a block, isn't
+    found ("No literal operator takes the literal"); a namespace scope using-directive works.
+188. overloading.md: (&f)(1L) with an overloaded f is refused ("needs the type of the function it is for"), where (f)(1)
+    works ([over.match.call] p2).
+189. overloading.md, wrong function: with enum E : short, f(A) calls f(int) over f(short); [over.ics.rank] p4.2 chooses
+    f(short).
+190. overloading.md, wrong function: two user-defined conversion sequences using different functions are told apart by
+    their second conversions ([over.ics.rank] p3.2 forbids it; both ambiguous in C++14 and g++): operator int() beside
+    operator char*() makes f(s) call f(const char*) over f(long); operator int() beside a constructor T(S) makes f(s)
+    call f(T) over f(double).
+191. overloading.md: a non-const lvalue reference binds a class prvalue (F(S{3}) with F(S&), S& r = S{3};), as MSVC
+    allows (CPPOverloads.cpp ConversionRank: "T& takes it too, as MSVC lets it"); C++14 refuses it, and declarators.md
+    doesn't say so.
+192. overloading.md: a defaulted move constructor defined as deleted isn't dropped from the candidates
+    ([over.match.funcs] p8): Y b = static_cast<Y&&>(a) is refused, wrongly saying "copy constructor is deleted"; C++14
+    copies.
+193. overloading.md: literal operator declarations C++14 refuses are accepted: a default argument (p3; g++ takes it
+    too), one as a class member (p2), extern "C" (p6), template<char...> int operator"" _j(const char*) and
+    template<class T> int operator"" _j() (p5); CheckOperatorSignature (CPPFunctionDeclarer.cpp:874) checks only
+    non-template parameter lists.
+194. overloading.md: extern "C" int f(int = 5) declared in two namespaces, both named by using-declarations, makes f()
+    accepted; [over.match.best] p3 refuses it (g++ takes it too).
+195. overloading.md: citations fixed against N4140 (a5cae3ebb): OverRankLiteralByValueBindsRvalue [over.ics.rank] p3,
+    2.13.8 [lex.ext] to [over.ics.ref] p3, 2.14.8 [lex.ext]; OverViableArgumentCounts adds [over.ics.rank] p2;
+    OverBuiltDereferenceConversion [over.built] p6 to p6, p7. TestCPP65GeneratorOperators homed on operators.md;
+    TestCPPDeduction and TestCPPSpecialisationMatch sent to templates.md.
+196. exceptions.md: struct I; void f(I* p) { throw p; } and catch (I*) are accepted; C++14 refuses both ([except.throw]
+    p3, [except.handle] p1). CCPPExceptions::CheckThrown (CPPExceptions.cpp:124) and HandlerLocal (about :1191) check
+    only class objects, though their comments say pointers too (g++ refuses).
+197. exceptions.md: throwing a class whose destructor is private is accepted; [except.throw] p5 refuses it (g++
+    refuses).
+198. exceptions.md: int g(); void f() noexcept(g()) {} is accepted even when f is called; [except.spec] p1 needs a
+    constant. The error is deferred and never reported (CheckCondition, CPPExceptions.cpp:342).
+199. exceptions.md: typedef void (*pf)() throw(int); and void f() throw(I); with I incomplete are accepted;
+    [except.spec] p2 refuses both.
+200. exceptions.md, wrong code: template<class... T> void f(int) throw(T...) drops the pack and becomes throw():
+    f<int,char>(15) throwing an int calls std::unexpected, and noexcept(f<int>(1)) is true. WrittenExceptions
+    (CPPExceptions.cpp:276); [except.spec] p17.
+201. exceptions.md: void (S::*pm)() noexcept = &S::f; and void (&r)() noexcept = f; with a function that isn't noexcept
+    are accepted; [except.spec] p5 refuses them (g++ takes them; the IDE's checker refuses the reference, the compiler
+    takes it).
+202. exceptions.md: catch (B*& r) takes a thrown D*, and catch (const int*& r) an int*; [except.handle] p3 matches
+    neither (g++ agrees with the compiler). The handler's reference is dropped before matching (ThrownType in
+    TryHandlers).
+203. exceptions.md: without exceptions <exception> doesn't link at all: std::terminate, set_terminate,
+    uncaught_exception and std::exception's members are missing.
+204. exceptions.md: hand-written case citations fixed against N4140 (45d22ad43): CatchByReferenceChanges and
+    CatchByValueIsACopy 15.3/16 to 15.3/17; GotoOutOfTry, SwitchInsideTry, GotoIntoTryRefused, GotoIntoHandlerRefused,
+    SwitchIntoTryRefused, GotoWithinTryAndOutOfHandler, SwitchCaseHoldsWholeTry 15/2 to 15/3; HandlerBreakContinue 15/1
+    and ReturnFromTryDestroys 15.2/1 to 15/3; FunctionTryParameters 15.3/13 to 15.3/12;
+    ConstructorFunctionTryCatchesBase 15.3/13 to 15/4; RedeclaredDifferentRefused 15.4/3 to 15.4/4;
+    UnexpectedThrowsAllowed 15.5.2/2 to 15.5.2/3; NothrowNewNull and ClassNewNoexceptNull 5.3.4/13 to 5.3.4/15. Left
+    loose: HandlerParameterShadows 15.3/16 ([basic.scope.block] p3 fits) and DestructorThrows 15.2/3 (it doesn't throw
+    during unwinding).
+205. templates.md, crash: no instantiation depth limit and no option for one: D : D<N+1> crashes the compiler (SIGSEGV
+    after 18 s); F<N+1>() never ends.
+206. templates.md: recursion through a class constant (enum { V = 1 + D<N-1>::V } or static const int) grows about 4 to
+    5 times a level on both: depth 8 takes 16 s and 720 MB, depth 9 over 30 s and 3.3 GB.
+207. templates.md, wrong value: member partial specialisations are ignored: template<class T> template<class U> struct
+    A<T>::B<U*> gives 11 where g++ gives 21 ([temp.class.spec] p5's own example's form); one written inside the class is
+    ignored too.
+208. templates.md, wrong function: template<> int F(int*) with F(T) and F(T*) declared specialises F(T) (21; g++ 31;
+    [temp.deduct.decl] p1).
+209. templates.md: template<int I> struct A<I+5, I*2> is accepted and never chosen; [temp.class.spec] p8 refuses it.
+210. templates.md, SFINAE: a failing static_assert in a class named by the return type is a soft failure (g++: a hard
+    error); a private T::Type in a parameter type isn't a failure (1; g++ 2); a zero array bound in a parameter type is
+    refused where it should be soft (g++ 21).
+211. templates.md: template<class... T, class U> int F(U) gives "A template parameter used outside an instantiation";
+    [temp.param] p11 allows it.
+212. templates.md: template<class T, class T> is accepted ([temp.local] p6).
+213. templates.md: entry 38 (Call() templates over int(*)(int) and long(*)(long) refused as defined twice) confirmed.
+214. templates.md: citations fixed against N4140: TempConstructorTemplate, TempConstructorTemplateCopies and
+    TempConstructorTemplateCopiesForms cited [temp.mem] p5 (conversion function templates), now [class.copy] p2;
+    TempVariadicUnexpandedRefused [temp.variadic] p5 to p6; TempVariadicClassPackTooFewRefused p5 to p7 and
+    [over.match.viable] p2; TempFunctionOrderingAmbiguousRefused [temp.func.order] p5 to p2;
+    TempExplicitArgumentsTooManyRefused [temp.arg.explicit] p8 dropped (only [temp.deduct] p2);
+    TempExplicitSpecialisations [temp.expl.spec] p18 to p14. TempMemberVariableTemplatePartialInClassRefused follows g++
+    where C++14 is unclear.
+215. peephole.md said the 65C64 runs five passes; IR65Backend.cpp:267 (gasIR65Passes) has six, the sixth 65C64TailCalls.
+    Corrected, with a table row and a Tail calls section citing CIR65Backend::RunTailCalls.
+216. TestCPP816MergeLoop's comment (TestCPPW65C816.cpp about 4740) says the W65C816 keeps blocks in the order they were
+    made; IRW65C816Backend.cpp calls OrderBlocks(pcFunction, true), reverse post order with loops kept together. Comment
+    out of date; the test's home is w65c816.md.
+217. TestCPP816SharedDivisions' header (TestCPPW65C816.cpp:1584) says the remainder is x - q * d; the test's second half
+    asserts it comes from what the divide left at D + 5, with no remainder call.
+218. TestIR.cpp: the comment describing TestIROptimiserMergeAddressPhis sits above TestIROptimiserSharedDivisions (about
+    5025), and TestIROptimiserMergeAddressPhis (5143) has an empty header.
+219. library.md, wrong code: the inliner inlines weak functions (IRInliner.cpp:205 doesn't skip IRA_Weak callees):
+    Libc65's sized operator delete (new.cpp:130) becomes jml _free.ax, so with <new> included a program replacing only
+    the unsized operator delete never sees it called (delete p and ::operator delete(p, sizeof(int)) both 0 calls on
+    both); [new.delete.single] p16, [replacement.functions] p3. casts-and-memory.md said the opposite; corrected.
+220. library.md, Libc65 new.cpp: the array and nothrow forms call malloc and free directly instead of operator new and
+    delete ([new.delete.single] p8, p24; [new.delete.array] p4, p8, p15, p21): replacing only operator new gave 1 call
+    for new int; new int[3]; new(nothrow) int, where C++14 gives 3. <new> also lacks the two sized nothrow delete forms.
+221. library.md, Libc65 <typeinfo>: no hash_code(), so a call is refused (the compiler would handle it,
+    CPP65IRFrontEndCalls.cpp:654); no virtual destructor, so is_polymorphic<type_info> is false.
+222. library.md, Libc65 stdint.h: INT_LEASTn and INT_FASTn _MIN and _MAX, WCHAR_MIN and WCHAR_MAX, WINT_* and
+    SIG_ATOMIC_* are missing ([cstdint.syn] p1); on the 65C64 INT32_C and UINT32_C give long and unsigned long, where
+    int_least32_t is int.
+223. library.md, Libc65 signal.h: signal and raise have C++ linkage.
+224. library.md: language.md:183 says <cstdlib>, <initializer_list>, <type_traits> and <atomic> "aren't there yet" (for
+    step 39); libc65.md's "There is no C++ standard library beyond <new>" (sent to its step 36 agent).
+225. library.md: the try harness's IDE check reports preprocessor errors for every Libc65 header tried (<cstddef>,
+    <limits>, <atomic>, <cstdint>), not only <stdarg.h> (entry 42).
+226. library.md: citations fixed against N4140: SupportFloatBuiltins [numeric.limits.members] p40, p41, p42 to p47, p49,
+    p51; AtomicsCopyRefused [atomics.types.generic] p4 to p3.
+227. libc65.md said TestLibc65 tests printf; none does (the only printf is the host's cycle printout,
+    TestLibc65SoftFloat.cpp:836). Corrected.
+228. TestCPP816AssemblyMemcpySizes' comment (TestCPPW65C816Assembly.cpp:373) says stringW65C816.asm's memcpy copies up
+    to 32 bytes itself; its calls take 16 bit counts, so they reach stringW65C816_16.asm's memcpy, which has no small
+    copy path. That path is memcpy32's (stringW65C816.asm:107), which the test never calls: the small path is untested.
+229. Stale comments naming stringW65C816.asm where the 16 bit functions are now in stringW65C816_16.asm:
+    TestLibc65String.cpp:177 and :232, Libc65/string.cpp:4.
 
 
 Questions for me
@@ -1003,3 +1157,52 @@ and whether each gets a test (5d), and anything else only I can decide.  Each sa
     argument, templates checked when instantiated, local classes and lambdas. Which get tests? And REFUSED cases for the
     private type, friend by name, private base and unchecked member pointer bugs above, and a case from
     [class.protected] p1's example?
+113. special.md, Copy elision: the compiler doesn't do the named return value optimisation; it moves the temporary in
+    direct initialisation (T x(T(1)), new T(T(1))) and for braced temporaries (T{1}). Keep it, and a test recording the
+    table?
+114. special.md: rules from trying, untested: conversion function templates; a conversion to a base class never used;
+    X(const X&, int = 1) a copy constructor; a copy constructor taking X& won't copy a const X; a const member deletes
+    the copy assignment; a class's placement operator new hides the global one; a constructor delegating to itself
+    accepted; pack expansion and typedef base initialisers; an explicit default constructor still default and value
+    initialises; a local reference bound through a returned reference to a temporary with a destructor refused as not
+    supported (CPP65IRFrontEndStatements.cpp:495). Which get tests?
+115. overloading.md: rules from trying, untested: the reference to function rule [over.ics.rank] p3.1.4; the unsigned
+    short, wchar_t, char16_t and char32_t table by processor; virtual operator=; s[{2}]; the operator-> result error; a
+    deleted function chosen; Y y1 = A() refused; a constexpr literal operator; a non-member operator's operands worked
+    out right first (no test for an overloaded comma, && or ||). Which get tests?
+116. exceptions.md, Function-try-blocks: no test shows that a destructor's handler which returns ends the exception, or
+    that an int function's or main's handler falling off returns 0 (tried). Cases?
+117. exceptions.md, Which handler is chosen: is catch (B*&) taking a D* (bug above) deliberate, following g++? The page
+    states it as a difference.
+118. exceptions.md, Built without exceptions: should std::terminate and std::exception be there in such a build?
+119. exceptions.md: rules from trying, untested: the redeclaration and override checks with throw(...); noexcept(false)
+    agreeing with no specification; pointer to member and nullptr handlers; throw 0 not caught by a pointer handler;
+    unwinding before std::terminate. Tests?
+120. templates.md, Point of instantiation: a function template's instances see functions declared after the call, to the
+    end of the unit. A case?
+121. templates.md: export refused; a member template in a local class refused; "More template arguments than the
+    template has parameters" for a class template; an explicit instantiation of a class template only declared refused;
+    extern template with no unit making the instance fails to link. Cases?
+122. templates.md, Two-phase lookup: non-dependent type errors in a template never instantiated (int* p = 1;, a call
+    with too few arguments) are accepted (no diagnostic required). Should the compiler check them?
+123. templates.md, Not supported: explicit instantiation of variable templates and of static data members is refused as
+    not supported. Planned?
+124. templates.md, Limits: an instantiation depth option (the crash and slowdown above)?
+125. peephole.md, Tail calls: no peephole test covers RunTailCalls. Add one?
+126. peephole.md, Exits: the exit tidying runs after the eleven passes and isn't in gasIR816Passes, so it has a section
+    of its own rather than a row in the passes table. Right place?
+127. library.md: rules from the code and runs, untested: the new handler loop (one that nulls itself on its third call
+    is called 3 times, then null comes back), set_new_handler and get_new_handler, the what() strings; hash_code()
+    refused; <utility> and <csetjmp> not found; atomic of a 3 byte type refused; a braced list refused without
+    <initializer_list>; max_align_t 8 bytes, aligned to 1 on the W65C816 and 4 on the 65C64; va_list 4 bytes. Which get
+    tests?
+128. library.md: should Libc65 get a <utility> with move, forward and declval, and hash_code() and a virtual destructor
+    in <typeinfo>?
+129. library.md: the weak inlining bug: should the inliner refuse weak callees, or Libc65's sized delete be noinline?
+130. library.md: the try harness doesn't link exception.cpp without exceptions (TestCPPConformance.cpp:257), so
+    std::terminate and set_terminate fail to link in such a try run, though exception.cpp compiles both ways. Meant?
+131. libc65.md, Headers: "signals 1 to 15" is from signal.cpp (SIGNAL_MAX 16); the test shows only 0 and 99 refused.
+    qsort is an insertion sort (stable, quadratic) and strtol and its kin set errno to ERANGE on overflow: no test, left
+    off the page. Say them? Test them?
+132. libc65.md, Memory: the 4 byte alignment is stated from a test that checks one block only.
+133. libc65.md, Headers table: float.h, iso646.h and stdalign.h exist but aren't listed. Add them?
