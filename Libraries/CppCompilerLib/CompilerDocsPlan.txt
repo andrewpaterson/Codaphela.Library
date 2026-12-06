@@ -806,6 +806,7 @@ in passing; each says what was done with it, if anything.
     during unwinding).
 205. templates.md, crash: no instantiation depth limit and no option for one: D : D<N+1> crashes the compiler (SIGSEGV
     after 18 s); F<N+1>() never ends.
+    Fixed (question 124): instances are limited to 1024 deep; TestCPPOptionsInstantiationDepth.
 206. templates.md: recursion through a class constant (enum { V = 1 + D<N-1>::V } or static const int) grows about 4 to
     5 times a level on both: depth 8 takes 16 s and 720 MB, depth 9 over 30 s and 3.3 GB.
 207. templates.md, wrong value: member partial specialisations are ignored: template<class T> template<class U> struct
@@ -991,6 +992,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
       Built 2026-12-06: every build linked it already; the compiler's tests now do too.
     - 123: explicit instantiation of variable templates and static data members.
     - 124: an instantiation depth limit, 1024 unless an option says otherwise; past it an error naming the chain.
+      Built 2026-12-06 (CCPPCompileOptions::muiInstantiationDepth).
     - 128: Libc65 gets <utility> (move, forward, move_if_noexcept, declval, swap); <typeinfo> stays as it is.
     - 136: a virtual call through a final class or a final function is a direct call.  Built 2026-12-06.
     - 138: the Libc65 functions that may be reentered are worked out and listed (no state, no code that changes

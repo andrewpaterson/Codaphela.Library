@@ -1054,13 +1054,26 @@ on [Overloading](overloading.md).
 
 ## Limits
 
+<!-- tests TestCPPOptionsInstantiationDepth -->
+
 The depth to which instances may make others is left to the implementation ([temp.inst] p17), as
-is what an instantiation that never ends does.  The compiler sets no limit, and has no option for
-one: an instantiation that never ends is never stopped.  A class template deriving from its next
-instance, `template<int N> struct D : D<N + 1> { };`, stops the compiler when its stack runs out;
-a function template calling its next instance, `F<N + 1>()`, compiles until it is stopped.
-Recursion that ends is limited by time and memory: 500 levels of a function or a base take a
-fraction of a second.
+is what an instantiation that never ends does.  The compiler allows 1024: an instance needed by
+code that isn't a template's is 1 deep, and one needed by an instance's definition or body one
+deeper than it.  A member function of a class template's instance, and a class inside one, is as
+deep as the instance.  The compile option [`CCPPCompileOptions::muiInstantiationDepth`] sets
+another limit.  Past it the instance isn't made, and the error names the instances that needed it,
+the nearest eight and the first:
+
+```text
+Template instances need one another more than 10 deep (the instantiation depth option): an
+instance of D, needed by D<9>, needed by D<8>, ..., needed by D<0>
+```
+
+So an instantiation that never ends stops: a class template deriving from its next instance,
+`template<int N> struct D : D<N + 1> { };`, a function template calling its next instance,
+`F<N + 1>()`, and a member function calling its next instance's
+(`#!case TestCPPOptionsInstantiationDepth`).  Recursion that ends is limited by time and memory as
+well: 500 levels of a function or a base take a fraction of a second.
 
 A recursion through a class's constant member, `enum { V = 1 + D<N - 1>::V };` or
 `static const int V = ...`, is slow: its time and memory grow about fourfold to fivefold for each
@@ -1073,7 +1086,7 @@ What C++14 leaves to the implementation in this clause, and the compiler's answe
 
 | N4140 | Left open | The compiler |
 |---|---|---|
-| [temp.inst] p17 | The limit on the depth of recursive instantiation; an infinite recursion is undefined | No limit; one that never ends runs until the compiler's stack or the time runs out ([Limits](#limits)) |
+| [temp.inst] p17 | The limit on the depth of recursive instantiation; an infinite recursion is undefined | 1024, or what the compile option sets; past it an error naming the chain ([Limits](#limits)) |
 | [temp.res] p8 | A template no argument could make valid, never instantiated: no diagnostic required | Refused for an undeclared name that isn't dependent; other such errors are accepted ([Two-phase lookup](#two-phase-lookup)) |
 | [temp.point] p8 | Which of a function template instance's points of instantiation is used: the end of the unit is one | The end of the unit ([Point of instantiation](#point-of-instantiation)) |
 | [temp.explicit] p11 | An entity explicitly instantiated in one unit and only declared `extern template` in another, with no definition anywhere: no diagnostic required | The link fails, the instance's functions missing |

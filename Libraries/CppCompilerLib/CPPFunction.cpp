@@ -30,6 +30,20 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Not an instance yet, held by pcClass or pcFunction.
+//
+//////////////////////////////////////////////////////////////////////////
+void SCPPNeededBy::Init(CCPPClass* pcClass, CCPPFunction* pcFunction)
+{
+	psBy = NULL;
+	this->pcClass = pcClass;
+	this->pcFunction = pcFunction;
+	uiDepth = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type* psReturn)
@@ -75,6 +89,7 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	mbCalled = false;
 	mpcTemplate = NULL;
 	mszArguments.Init();
+	msNeeded.Init(NULL, this);
 	mbExternInstance = false;
 	mpcNextOfName = NULL;
 }

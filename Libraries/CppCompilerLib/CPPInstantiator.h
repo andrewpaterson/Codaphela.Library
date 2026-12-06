@@ -171,12 +171,20 @@ protected:
 	CArrayCPPTemplateArguments		mapcAllBindings;		//Every bindings made (NewBindings), killed with the instantiator.
 	CHashMapLongTemplate<char>		mcExplicitInstances;	//The classes and functions explicitly instantiated (ExplicitlyInstantiatedOnce).
 	CArrayCPPVariables				mapcVariableInstances;	//Variable templates' instances (VariableInstance), in the unit's globals too.
+	SCPPNeededBy*					mpsNeeding;				//The instance whose definition or body is being worked on: it needs those made now.
 
 public:
 	void					Init(CCPPUnit* pcUnit);
 	void					Kill(void);
 	CArrayCPPTemplates*		GetTemplates(void);
 	size					NumRefusedArguments(void) const;
+	SCPPNeededBy*			EnterNeeding(SCPPNeededBy* psInstance);
+	SCPPNeededBy*			EnterFunctionNeeding(CCPPFunction* pcFunction);
+	SCPPNeededBy*			ClassNeeded(CCPPClass* pcClass);
+	void					LeaveNeeding(SCPPNeededBy* psPrevious);
+	bool					CanInstantiate(CCPPTemplate* pcTemplate, CCPPSyntax* pcNode);
+	void					Needed(SCPPNeededBy* psInstance);
+	void					AppendNeededBy(CChars* psz, SCPPNeededBy* psInstance);
 
 	bool					IsStaticMemberDefinition(CCPPSyntaxSimpleDeclaration* pcSimple);
 	bool					DefineInstanceData(void);

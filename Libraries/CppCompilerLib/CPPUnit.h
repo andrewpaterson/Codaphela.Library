@@ -313,6 +313,7 @@ public:
 
 	bool					Function(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPClass* pcClass);
 	void					GenerateFunction(CCPPFunction* pcFunction);
+	void					GenerateFunctionAsNeeded(CCPPFunction* pcFunction);
 	bool					GenerateQueued(void);
 	bool					GenerateDefinition(CCPPFunction* pcFunction);
 	bool					WriteBody(CCPPFunction* pcFunction);

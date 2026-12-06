@@ -238,6 +238,9 @@ CCPPClass* CCPPClasses::FindClass(int64 lliName, CCPPScope* pcLookup)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPClasses::CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
 {
+	SCPPNeededBy*	psPrevious;
+	bool			bResult;
+
 	if (pcClass->IsComplete())
 	{
 		return true;
@@ -250,7 +253,12 @@ bool CCPPClasses::CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
 	{
 		return mpcDiagnostics->Error(pcNode, "The class has not been defined");
 	}
-	return LayoutClass(pcClass, pcNode);
+
+	//The instances a class template's instance's definition needs are needed by it.  [temp.inst] 17
+	psPrevious = mpcUnit->GetInstantiator()->EnterNeeding(mpcUnit->GetInstantiator()->ClassNeeded(pcClass));
+	bResult = LayoutClass(pcClass, pcNode);
+	mpcUnit->GetInstantiator()->LeaveNeeding(psPrevious);
+	return bResult;
 }
 
 
@@ -284,6 +292,7 @@ bool CCPPClasses::CompleteObjectClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
 bool CCPPClasses::ResolveBases(CCPPClass* pcClass, CCPPSyntax* pcNode)
 {
 	CCPPSyntaxBaseSpecifier*	pcBaseSpecifier;
+	SCPPNeededBy*				psPrevious;
 	size						i;
 	bool						bResult;
 
@@ -298,6 +307,7 @@ bool CCPPClasses::ResolveBases(CCPPClass* pcClass, CCPPSyntax* pcNode)
 
 	pcClass->meState = CPPCS_ResolvingBases;
 	mpcContext->EnterBindings(pcClass->mpcBindings);
+	psPrevious = mpcUnit->GetInstantiator()->EnterNeeding(mpcUnit->GetInstantiator()->ClassNeeded(pcClass));
 	bResult = true;
 	for (i = 0; i < pcClass->mpcSpecifier->macpBases.NumElements(); i++)
 	{
@@ -306,6 +316,7 @@ bool CCPPClasses::ResolveBases(CCPPClass* pcClass, CCPPSyntax* pcNode)
 	}
 	pcClass->mpcBase = (pcClass->macBases.NumElements() > 0) ? pcClass->macBases.Get(0)->pcClass : NULL;
 	pcClass->meState = CPPCS_BasesKnown;
+	mpcUnit->GetInstantiator()->LeaveNeeding(psPrevious);
 	mpcContext->LeaveBindings();
 	return bResult;
 }
@@ -325,6 +336,11 @@ bool CCPPClasses::AddBase(CCPPClass* pcClass, CCPPSyntaxBaseSpecifier* pcBaseSpe
 	bool		bResult;
 
 	pcBaseClass = mpcUnit->GetNames()->GetNameClass(pcName, pcBaseSpecifier);
+	if (!pcBaseClass && mpcDiagnostics->HasErrorAt(pcBaseSpecifier))
+	{
+		//Why it isn't there has been said (an instance too deep, CCPPInstantiator::CanInstantiate).
+		return false;
+	}
 	if (!pcBaseClass)
 	{
 		//[class.derived] 2

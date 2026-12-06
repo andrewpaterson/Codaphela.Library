@@ -167,6 +167,7 @@ public:
 	CCPPTemplateArguments*		mpcBindings;
 	CCPPTemplateArguments*		mpcPrimaryBindings;	//The primary template's arguments, where mpcBindings are a partial specialisation's (A<int*>'s int* where A<T*>'s T is int), else NULL.
 	CChars						mszArguments;		//The instance's template arguments, mangled for its label.
+	SCPPNeededBy				msNeeded;			//The instance needed it.
 	bool						mbExternInstance;	//extern template class Name<Arguments>; names it: its members defined outside it
 													//that aren't inline are another unit's (CCPPUnit::IsInstantiatedElsewhere).
 	SCPPLambda*					mpsLambda;			//The lambda this is the closure of, or NULL (CCPPUnit::GetLambda).

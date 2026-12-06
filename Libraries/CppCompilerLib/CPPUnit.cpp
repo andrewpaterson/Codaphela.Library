@@ -1272,11 +1272,27 @@ bool CCPPUnit::WriteBody(CCPPFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Generates a function (GenerateFunctionAsNeeded): the instances its body
+// needs are needed by it, if it is an instance.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnit::GenerateFunction(CCPPFunction* pcFunction)
+{
+	SCPPNeededBy*	psPrevious;
+
+	psPrevious = mcInstantiator.EnterFunctionNeeding(pcFunction);
+	GenerateFunctionAsNeeded(pcFunction);
+	mcInstantiator.LeaveNeeding(psPrevious);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Generates a function from its definition, or a constructor or destructor the
 // generator writes, with the template arguments it was made with.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPUnit::GenerateFunction(CCPPFunction* pcFunction)
+void CCPPUnit::GenerateFunctionAsNeeded(CCPPFunction* pcFunction)
 {
 	CChars			szLabel;
 	bool			bShared;

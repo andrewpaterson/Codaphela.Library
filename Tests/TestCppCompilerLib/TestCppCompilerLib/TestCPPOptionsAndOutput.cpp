@@ -1028,6 +1028,76 @@ void TestCPPOptionsFunctionLimit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Compiles szSource for the 65C64 with template instances limited to
+// uiDepth deep; true if it compiles, its errors in pszErrors.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestCPPOptionsInstantiates(size uiDepth, const char* szSource, CChars* pszErrors)
+{
+	CCPPCompileOptions	cOptions;
+	CChars				szAssembly;
+	bool				bResult;
+
+	cOptions = *GetDefaultCPPCompileOptions();
+	cOptions.muiInstantiationDepth = uiDepth;
+	szAssembly.Init();
+	pszErrors->Init();
+	bResult = TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource, &szAssembly, pszErrors);
+	szAssembly.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Template instances may need one another 1024 deep by default; a build may
+// set another limit.  Past it the instance isn't made, with an error naming
+// the chain that needed it: the nearest eight and the first.  An
+// instantiation that never ends, a class deriving from its next instance or
+// a function calling its next, then stops.  [temp.inst] 17
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPOptionsInstantiationDepth(void)
+{
+	static const char*	szEnds = "template<int N> struct E : E<N - 1> { };\ntemplate<> struct E<0> { int v; };\nE<20> e;\n";
+	static const char*	szBases = "template<int N> struct D : D<N + 1> { };\nD<0> d;\n";
+	static const char*	szCalls = "template<int N> int F() { return F<N + 1>() + 1; }\nint G() { return F<0>(); }\n";
+	static const char*	szMembers = "template<int N> struct M { struct In { int H() { return M<N + 1>::In().H(); } }; };\nint G() { return M<0>::In().H(); }\n";
+	CChars				szErrors;
+
+	AssertSize(1024, GetDefaultCPPCompileOptions()->muiInstantiationDepth);
+
+	AssertTrue(TestCPPOptionsInstantiates(21, szEnds, &szErrors));
+	AssertString("", szErrors.Text());
+	szErrors.Kill();
+	AssertFalse(TestCPPOptionsInstantiates(20, szEnds, &szErrors));
+	AssertTrue(szErrors.Contains("Template instances need one another more than 20 deep (the instantiation depth option): an instance of E, needed by E<1>, needed by E<2>, "));
+	AssertTrue(szErrors.Contains(", needed by E<8>, ..., needed by E<20>"));
+	szErrors.Kill();
+
+	AssertFalse(TestCPPOptionsInstantiates(10, szBases, &szErrors));
+	AssertTrue(szErrors.Contains("more than 10 deep (the instantiation depth option): an instance of D, needed by D<9>, needed by D<8>, "));
+	AssertTrue(szErrors.Contains(", ..., needed by D<0>"));
+	szErrors.Kill();
+	AssertFalse(TestCPPOptionsInstantiates(1024, szBases, &szErrors));
+	AssertTrue(szErrors.Contains("more than 1024 deep"));
+	szErrors.Kill();
+
+	AssertFalse(TestCPPOptionsInstantiates(10, szCalls, &szErrors));
+	AssertTrue(szErrors.Contains("more than 10 deep (the instantiation depth option): an instance of F, needed by "));
+	szErrors.Kill();
+	AssertFalse(TestCPPOptionsInstantiates(1024, szCalls, &szErrors));
+	AssertTrue(szErrors.Contains("more than 1024 deep"));
+	szErrors.Kill();
+
+	AssertFalse(TestCPPOptionsInstantiates(10, szMembers, &szErrors));
+	AssertTrue(szErrors.Contains("more than 10 deep (the instantiation depth option): an instance of M, needed by "));
+	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The constant limits: 1,048,576 full-expressions and 512 constexpr calls
 // deep by default, and a build that sets lower ones gives up sooner.
 //
@@ -1728,6 +1798,7 @@ void TestCPPOptionsAndOutput(void)
 	TestCPPOptionsPrintIR();
 	TestCPPOptionsFunctionLimit();
 	TestCPPOptionsConstantLimits();
+	TestCPPOptionsInstantiationDepth();
 	TestCPPDiagnosticsPragmas();
 	TestCPPDiagnosticsSystemHeaderNames();
 	TestCPPDebugLineTableChangesNoCode();

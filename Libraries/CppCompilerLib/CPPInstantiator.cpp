@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxCopier.h"
 #include "CPPSymbolKey.h"
 #include "CPPInstantiator.h"
+#include "CPPTypeWriter.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -51,6 +52,183 @@ void CCPPInstantiator::Init(CCPPUnit* pcUnit)
 	mapcAllBindings.Init();
 	mcExplicitInstances.Init();
 	mapcVariableInstances.Init();
+	mpsNeeding = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instances made from now on are needed by psInstance (its class's
+// definition is being worked on, or its function's body), until
+// LeaveNeeding is given what this returns; with none, by what needs them
+// now.  Code that isn't an instance's needs them itself: they are 1 deep.
+// [temp.inst] 17
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPNeededBy* CCPPInstantiator::EnterNeeding(SCPPNeededBy* psInstance)
+{
+	SCPPNeededBy*	psPrevious;
+
+	psPrevious = mpsNeeding;
+	if (psInstance)
+	{
+		mpsNeeding = psInstance;
+	}
+	return psPrevious;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instance a class's definition is part of: its own if it is an
+// instance, else that of the class or function it is in (a member class of
+// a class template's instance, a local class of a function template's), or
+// NULL for none.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPNeededBy* CCPPInstantiator::ClassNeeded(CCPPClass* pcClass)
+{
+	while (pcClass)
+	{
+		if (pcClass->msNeeded.uiDepth > 0)
+		{
+			return &pcClass->msNeeded;
+		}
+		if (pcClass->mpcLocalFunction)
+		{
+			if (pcClass->mpcLocalFunction->msNeeded.uiDepth > 0)
+			{
+				return &pcClass->mpcLocalFunction->msNeeded;
+			}
+			pcClass = pcClass->mpcLocalFunction->mpcClass;
+		}
+		else
+		{
+			pcClass = pcClass->mpcEnclosing;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// EnterNeeding for a function's body.  A member function of a class
+// template's instance (or of a class in one) is as deep as that instance,
+// which needed it.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPNeededBy* CCPPInstantiator::EnterFunctionNeeding(CCPPFunction* pcFunction)
+{
+	SCPPNeededBy*	psClass;
+
+	if ((pcFunction->msNeeded.uiDepth == 0) && pcFunction->mpcClass)
+	{
+		psClass = ClassNeeded(pcFunction->mpcClass);
+		if (psClass)
+		{
+			pcFunction->msNeeded.psBy = psClass;
+			pcFunction->msNeeded.uiDepth = psClass->uiDepth;
+		}
+	}
+	return EnterNeeding((pcFunction->msNeeded.uiDepth > 0) ? &pcFunction->msNeeded : NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::LeaveNeeding(SCPPNeededBy* psPrevious)
+{
+	mpsNeeding = psPrevious;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an instance of pcTemplate may be made where it is needed now: not
+// if it would be deeper than CCPPCompileOptions::muiInstantiationDepth, an
+// error that names the chain of instances that needed it.  It is said when
+// the unit ends too (CCPPDiagnostics::Defer), if it hasn't been: a name
+// looked up in a silent trial whose instance isn't made may be taken for
+// another without an error.  An instantiation that never ends then stops.
+// [temp.inst] 17
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::CanInstantiate(CCPPTemplate* pcTemplate, CCPPSyntax* pcNode)
+{
+	CCPPTypeWriter	cWriter;
+	CChars			szError;
+	SCPPNeededBy*	psBy;
+	size			uiDepth;
+	size			uiLimit;
+	size			uiNamed;
+
+	uiDepth = mpsNeeding ? (mpsNeeding->uiDepth + 1) : 1;
+	uiLimit = mpcUnit->GetOptions()->muiInstantiationDepth;
+	if (uiDepth <= uiLimit)
+	{
+		return true;
+	}
+
+	szError.Init("Template instances need one another more than ");
+	szError.Append((uint64)uiLimit);
+	szError.Append(" deep (the instantiation depth option): an instance of ");
+	cWriter.Init(mpcUnit);
+	cWriter.AppendIdentifier(pcTemplate->mpcSymbol->mlliName, &szError);
+	uiNamed = 0;
+	for (psBy = mpsNeeding; psBy; psBy = psBy->psBy)
+	{
+		if ((uiNamed < 8) || !psBy->psBy)
+		{
+			szError.Append(", needed by ");
+			AppendNeededBy(&szError, psBy);
+		}
+		else if (uiNamed == 8)
+		{
+			szError.Append(", ...");
+		}
+		uiNamed++;
+	}
+	mpcDiagnostics->Error(pcNode, szError.Text());
+	mpcDiagnostics->Defer(pcNode->miFirstToken, szError.Text());
+	szError.Kill();
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new instance is needed by the instance being worked on, one deeper.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::Needed(SCPPNeededBy* psInstance)
+{
+	psInstance->psBy = mpsNeeding;
+	psInstance->uiDepth = mpsNeeding ? (mpsNeeding->uiDepth + 1) : 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The class or function that holds an instance's place in the chain, as
+// it is written.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPInstantiator::AppendNeededBy(CChars* psz, SCPPNeededBy* psInstance)
+{
+	CCPPTypeWriter	cWriter;
+
+	cWriter.Init(mpcUnit);
+	if (psInstance->pcClass)
+	{
+		cWriter.AppendClass(psInstance->pcClass, psz);
+	}
+	else
+	{
+		cWriter.AppendFunction(psInstance->pcFunction, psz);
+	}
 }
 
 
@@ -2576,6 +2754,11 @@ CCPPClass* CCPPInstantiator::InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTempl
 		pcBindings->mpcOuter = MemberTemplateClassBindings(pcTemplate->mpcPrimary);
 	}
 
+	if (!CanInstantiate(pcTemplate, pcNode))
+	{
+		return NULL;
+	}
+
 	//An instance used before the template was defined (UndefinedInstance) becomes this instance.
 	pcClass = NULL;
 	for (i = 0; i < mpcUnit->GetClasses()->GetClassList()->NumElements(); i++)
@@ -2594,6 +2777,7 @@ CCPPClass* CCPPInstantiator::InstanceOfClass(CCPPTemplate* pcTemplate, CCPPTempl
 		pcClass = mpcUnit->GetClasses()->NewClass(pcTemplate->mpcSymbol, pcTemplate->mpcSymbol->mlliName);
 	}
 	pcClass->mpcTemplate = pcTemplate;
+	Needed(&pcClass->msNeeded);
 	pcClass->mpcSpecifier = pcTemplate->IsDeclaredClass() ? NULL : (CCPPSyntaxClassSpecifier*)pcTemplate->mpcDefinition;
 	pcClass->mpcBindings = pcBindings;
 	pcClass->mpcPrimaryBindings = pcPrimary;
@@ -3115,6 +3299,10 @@ CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCP
 		}
 	}
 
+	if (!CanInstantiate(pcTemplate, pcNode))
+	{
+		return NULL;
+	}
 	pcSpecialisation = pcBindings->mbSelf ? NULL : FindFunctionSpecialisation(pcTemplate, pszArguments, pcNode);
 	if (pcSpecialisation)
 	{
@@ -3150,6 +3338,7 @@ CCPPFunction* CCPPInstantiator::InstanceOfFunction(CCPPTemplate* pcTemplate, CCP
 		pcFunction->mpcBindings = pcBindings;
 		pcFunction->mbInline = true;
 		pcFunction->mbStatic |= pcTemplate->mbStatic;
+		Needed(&pcFunction->msNeeded);
 
 		//A member template defined outside its class has its default arguments in the class.  [dcl.fct.default]
 		pcInClass = (pcTemplate->mpcDeclarator && (pcTemplate->mpcDeclarator != pcDeclarator)) ? pcTemplate->mpcDeclarator->GetFunctionSuffix() : NULL;

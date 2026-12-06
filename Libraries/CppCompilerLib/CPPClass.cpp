@@ -62,6 +62,7 @@ void CCPPClass::Init(CCPPSymbol* pcSymbol, int64 lliName)
 	mpcBindings = NULL;
 	mpcPrimaryBindings = NULL;
 	mszArguments.Init();
+	msNeeded.Init(this, NULL);
 	mbExternInstance = false;
 	mbPlaceholder = false;
 	mpsLambda = NULL;

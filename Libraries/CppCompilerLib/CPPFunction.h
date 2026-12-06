@@ -161,6 +161,20 @@ class CCPPTemplateArguments;
 struct SCPPSignature;
 
 
+//Which template instance needed an instance (a class or a function, which holds it) to be made, and how deep it is:
+//one needed by code that isn't an instance's is 1 deep.  NULL and 0 for what isn't an instance.  How deep instances
+//may need one another is limited (CCPPCompileOptions::muiInstantiationDepth).  [temp.inst] 17
+struct SCPPNeededBy
+{
+	SCPPNeededBy*	psBy;
+	CCPPClass*		pcClass;		//What holds it: a class...
+	CCPPFunction*	pcFunction;		//...or a function.
+	size			uiDepth;
+
+	void	Init(CCPPClass* pcClass, CCPPFunction* pcFunction);
+};
+
+
 //A function's signature, from its definition or a declaration, and its definition.  Inline, in class and
 //template functions are generated when they are first called; others when their definition is reached.
 class CCPPFunction
@@ -207,6 +221,7 @@ public:
 	bool							mbCalled;
 	CCPPTemplate*					mpcTemplate;	//The function template this is an instance of.
 	CChars							mszArguments;	//The instance's template arguments, mangled for its label.
+	SCPPNeededBy					msNeeded;		//The instance (or a member of a class's instance) needed it.
 	bool							mbExternInstance;	//A function template's instance extern template names: another unit's.
 	CCPPFunction*					mpcNextOfName;	//The next function added with the same mlliName (see CCPPUnit::FirstFunctionOfName).
 

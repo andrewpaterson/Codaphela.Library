@@ -34,6 +34,7 @@ enum ECPPPrefer
 #define CPP_NO_FUNCTION_LIMIT	((size)-1)
 #define CPP_CONSTANT_STEPS		1048576		//Full-expressions evaluated to work out one constant, by default.  [implimits]
 #define CPP_CONSTANT_DEPTH		512			//constexpr calls inside calls, by default.  [implimits]
+#define CPP_INSTANTIATION_DEPTH	1024		//Template instances needed by one another, by default.  [implimits], [temp.inst] 17
 
 
 //How a build's units are compiled, where there is a choice.  A builder has one (CCPP65Builder::GetOptions), set before
@@ -64,6 +65,7 @@ public:
 									//calls the 65 suites ran, for no gain measured, and cost a frame in the call stack and the aligned frame.
 	size		muiConstantSteps;		//Full-expressions evaluated to work out one constant expression before it is given up on (CCPPConstants).
 	size		muiConstantDepth;		//How deep constexpr calls may go inside one another for a constant.
+	size		muiInstantiationDepth;	//How deep template instances may need one another (CCPPInstantiator::CanInstantiate).
 	bool		mbExceptions;			//throw, try and catch are compiled (ExceptionsPlan.txt); without it they are errors and nothing pays for them.
 	bool		mbKeepUnusedObjects;	//A global whose making or destroying runs code (R_Initialise, R_Finalise) is linked though
 									//nothing refers to it ([basic.stc.static] 2); off, it goes with the rest of what is unused.
