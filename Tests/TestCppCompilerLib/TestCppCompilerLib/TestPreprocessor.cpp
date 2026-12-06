@@ -1714,6 +1714,11 @@ static void PrintMacroPlaces(CPreprocessedTokens* pcTokens, CChars* psz)
 		{
 			psz->Append('-');
 		}
+		if (psPlace->bPasted)
+		{
+			psz->Append(" pasted, at ");
+			psz->Append((int)psPlace->uiPlaceLength);
+		}
 		psz->AppendNewLine();
 	}
 }
@@ -1726,7 +1731,7 @@ static void PrintMacroPlaces(CPreprocessedTokens* pcTokens, CChars* psz)
 // expansions (and the expansion of a name a replacement list had, at the
 // same place), #ifdef, #ifndef and defined() of a defined macro and of a
 // name that isn't, #undef, a redefinition, and a name made by ## pasting
-// (no place).  An #undef doesn't say which #define it undoes.  The skipped
+// (at the macro use that made it, its length that use's).  An #undef doesn't say which #define it undoes.  The skipped
 // group's aren't seen.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1780,7 +1785,7 @@ void TestPreprocessorMacroPlaces(void)
 		"D CAT 11:8 11:8\n"
 		"D AB 12:8 12:8\n"
 		"U CAT 13:8 11:8\n"
-		"U AB -1:-1 12:8\n"
+		"U AB 13:8 12:8 pasted, at 3\n"
 		"T NOTHING 14:8 -\n", szDest.Text());
 	szDest.Kill();
 

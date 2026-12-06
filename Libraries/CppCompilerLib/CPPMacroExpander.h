@@ -67,10 +67,10 @@ protected:
 	bool				CollectArguments(CDefine* pcDefine, SPreprocessedToken* psName, CArrayPreprocessedTokenArrays* pacArguments);
 	bool				ExpandMacro(CDefine* pcDefine, SPreprocessedToken* psName, CArrayPreprocessedTokenArrays* pacArguments);
 	bool				SubstituteParameters(CDefine* pcDefine, CArrayPreprocessedTokenArrays* pacArguments, int iExpansion, CArrayPreprocessedTokens* pacResult);
-	void				PasteTokens(CArrayPreprocessedTokens* pacTokens, CArrayPreprocessedTokens* pacFinal);
+	void				PasteTokens(CArrayPreprocessedTokens* pacTokens, int iExpansion, CArrayPreprocessedTokens* pacFinal);
 	void				ExpandArgument(CArrayPreprocessedTokens* pacRaw, CArrayPreprocessedTokens* pacExpanded);
 	void				Stringify(CArrayPreprocessedTokens* pacArgument, SPreprocessedToken* psResult);
-	bool				Paste(SPreprocessedToken* psLeft, SPreprocessedToken* psRight, SPreprocessedToken* psResult);
+	bool				Paste(SPreprocessedToken* psLeft, SPreprocessedToken* psRight, int iExpansion, SPreprocessedToken* psResult);
 	void				ExpandSpecial(CDefine* pcDefine, SPreprocessedToken* psToken);
 	bool				SkipPragmaOperator(void);
 	void				PartBody(CDefine* pcDefine);

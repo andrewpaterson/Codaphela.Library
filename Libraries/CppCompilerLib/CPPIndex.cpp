@@ -502,10 +502,12 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 //
 // The macros: each place the preprocessor saw a macro's name written
 // (SMacroPlace) is a place of the macro's symbol, "#NAME" (one symbol
-// for a name, every #define of it a definition).  A place is added once,
-// however many expansions put it there; a file another unit indexed is
-// left out as Gather leaves its names out; a name made by ## pasting is
-// written nowhere.  No macro is in a class or a function.
+// for a name, every #define of it a definition).  A place is added once
+// for a macro, however many expansions put it there; a file another unit
+// indexed is left out as Gather leaves its names out.  A name made by ##
+// pasting is placed at the macro use that made it, flagged CPPIF_MACRO
+// (its name is made by a macro there).  No macro is in a class or a
+// function.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
@@ -518,7 +520,7 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 	CSourceFile*				pcLastFile;
 	bool						bLastIndexed;
 	int64						lliPlace;
-	int32						iSeen;
+	int32*						piSeen;
 	int							iFile;
 	int							iKey;
 	size						i;
@@ -534,7 +536,6 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 	szKey.Init();
 	pcLastFile = NULL;
 	bLastIndexed = false;
-	iSeen = 1;
 	for (i = 0; i < pcSource->NumMacroPlaces(); i++)
 	{
 		psPlace = pcSource->GetMacroPlace(i);
@@ -554,19 +555,23 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 				continue;
 			}
 		}
-		iFile = pcDest->AddFile(psPlace->pcFile);
-		lliPlace = GetCPPIndexLocationKey((uint32)iFile, psPlace->iLine, psPlace->iColumn);
-		if (cSeen.Get(lliPlace))
-		{
-			continue;
-		}
-		cSeen.Put(lliPlace, &iSeen);
-
 		szKey.Clear();
 		szKey.Append('#');
 		szKey.Append(psPlace->szName, psPlace->uiNameLength);
 		iKey = pcDest->AddKey(szKey.Text(), CPPSK_Macro);
-		sName.Init(PTK_Identifier, psPlace->szName, psPlace->uiNameLength, psPlace->pcFile, psPlace->iLine, psPlace->iColumn);
+
+		//The same macro at a place again (another expansion of the macro whose body it is in) adds nothing.  Another
+		//at it (a pasted name, at the use that made it) goes on to the index, which keeps each symbol's place once.
+		iFile = pcDest->AddFile(psPlace->pcFile);
+		lliPlace = GetCPPIndexLocationKey((uint32)iFile, psPlace->iLine, psPlace->iColumn);
+		piSeen = cSeen.Get(lliPlace);
+		if (piSeen && (*piSeen == iKey))
+		{
+			continue;
+		}
+		cSeen.Put(lliPlace, &iKey);
+
+		sName.Init(PTK_Identifier, psPlace->szName, psPlace->uiPlaceLength, psPlace->pcFile, psPlace->iLine, psPlace->iColumn);
 		switch (psPlace->uiKind)
 		{
 		case MPK_Definition:
@@ -586,7 +591,7 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 			eUsage = CPPUT_MacroUse;
 			break;
 		}
-		pcDest->AddEntry(iKey, &sName, eRole, 0, eUsage);
+		pcDest->AddEntry(iKey, &sName, eRole, psPlace->bPasted ? CPPIF_MACRO : 0, eUsage);
 	}
 	szKey.Kill();
 	cSeen.Kill();

@@ -117,8 +117,9 @@ enum EMacroPlaceKind
 //A place a macro's name is written: what CCPPIndex makes macros' symbols from.  The macro is known by where its
 //#define's name is (pcDefineFile NULL for one the configuration or the compiler defines, for a test of a name that
 //isn't defined, and for an #undef, whose macro depends on the includer as a kept header doesn't): unlike a CDefine's
-//ID that is the same in every unit.  A name made by ## pasting has no place of its
-//own (pcFile NULL).  Places in skipped groups aren't seen.
+//ID that is the same in every unit.  A name made by ## pasting isn't written anywhere: its place is that of the macro
+//use, written in the file, whose expansion made it (bPasted), and with no such use it has none (pcFile NULL).  Places
+//in skipped groups aren't seen.
 struct SMacroPlace
 {
 	const char*		szName;			//Not NULL terminated.
@@ -126,7 +127,9 @@ struct SMacroPlace
 	CSourceFile*	pcFile;
 	int32			iLine;			//0 based.
 	int32			iColumn;		//0 based.
+	uint32			uiPlaceLength;	//The length of the name written at the place: uiNameLength unless bPasted.
 	uint8			uiKind;			//EMacroPlaceKind.
+	bool			bPasted;
 	CSourceFile*	pcDefineFile;
 	int32			iDefineLine;
 	int32			iDefineColumn;

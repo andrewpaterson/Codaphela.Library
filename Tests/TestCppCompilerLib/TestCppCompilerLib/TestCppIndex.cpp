@@ -867,7 +867,7 @@ gcBlock\n\
 // Every place a macro's name is written is a place of "#NAME": the
 // #define a definition, the rest references with their usage type.  A
 // use in another macro's body is placed once, however often that macro
-// is expanded.
+// is expanded; a pasted name is placed at the use that made it.
 //
 //////////////////////////////////////////////////////////////////////////
 static const char* gaszMacroUsages[] = {"other", "use", "test", "undef"};
@@ -926,7 +926,28 @@ int	gaiTwo[TWICE];\n\
 	AssertNotNull(pcSymbol);
 	AssertSize(3, pcSymbol ? pcSymbol->masLocations.NumElements() : 0);
 	AssertTrue(cIndex.FindSymbolAt(cIndex.GetFileName(0), 3, 12) == pcSymbol);
+	cIndex.Kill();
 
+	//A name made by ## pasting is placed at the use that made it, as made by a macro; the use itself comes first there.
+	cIndex.Init();
+	IndexText(&cIndex, "Q.cpp", "\
+#define CAT(a, b) a ## b\n\
+#define AB 4\n\
+int giCat = CAT(A, B);\n");
+	pcSymbol = cIndex.FindSymbol("#AB");
+	AssertNotNull(pcSymbol);
+	AssertSize(2, pcSymbol ? pcSymbol->masLocations.NumElements() : 0);
+	psLocation = pcSymbol ? pcSymbol->masLocations.Get(1) : NULL;
+	AssertNotNull(psLocation);
+	if (psLocation)
+	{
+		AssertInt(2, psLocation->iLine);
+		AssertInt(12, psLocation->iColumn);
+		AssertInt(3, psLocation->iLength);
+		AssertInt(CPPIF_MACRO, psLocation->uiFlags);
+		AssertInt(CPPUT_MacroUse, psLocation->uiUsage);
+	}
+	AssertTrue(cIndex.FindSymbolAt(cIndex.GetFileName(0), 2, 13) == cIndex.FindSymbol("#CAT"));
 	cIndex.Kill();
 }
 

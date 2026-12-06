@@ -390,7 +390,7 @@ bool CPPMacroExpander::ExpandMacro(CDefine* pcDefine, SPreprocessedToken* psName
 		return false;
 	}
 	acFinal.Init();
-	PasteTokens(&acResult, &acFinal);
+	PasteTokens(&acResult, iExpansion, &acFinal);
 	acResult.Kill();
 
 	if (mbInCondition && (acFinal.NumElements() == 0) && !pcDefine->IsBracketed())
@@ -558,10 +558,11 @@ bool CPPMacroExpander::SubstituteParameters(CDefine* pcDefine, CArrayPreprocesse
 //////////////////////////////////////////////////////////////////////////
 //																		//
 // The tokens with each ## done and the placemarkers gone, in pacFinal.	//
-// ## is only an operator if it came from the body.  [cpp.concat]		//
+// ## is only an operator if it came from the body.  A token pasted is	//
+// made by expansion iExpansion.  [cpp.concat]							//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CPPMacroExpander::PasteTokens(CArrayPreprocessedTokens* pacTokens, CArrayPreprocessedTokens* pacFinal)
+void CPPMacroExpander::PasteTokens(CArrayPreprocessedTokens* pacTokens, int iExpansion, CArrayPreprocessedTokens* pacFinal)
 {
 	CArrayPreprocessedTokens	acPasted;
 	SPreprocessedToken*			psToken;
@@ -579,7 +580,7 @@ void CPPMacroExpander::PasteTokens(CArrayPreprocessedTokens* pacTokens, CArrayPr
 			if ((acPasted.NumElements() > 0) && (i + 1 < pacTokens->NumElements()))
 			{
 				psLeft = acPasted.Tail();
-				if (Paste(psLeft, pacTokens->Get(i + 1), &sToken))
+				if (Paste(psLeft, pacTokens->Get(i + 1), iExpansion, &sToken))
 				{
 					*psLeft = sToken;
 				}
@@ -806,7 +807,7 @@ static int LexSingleToken(const char* sz, size uiLength)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CPPMacroExpander::Paste(SPreprocessedToken* psLeft, SPreprocessedToken* psRight, SPreprocessedToken* psResult)
+bool CPPMacroExpander::Paste(SPreprocessedToken* psLeft, SPreprocessedToken* psRight, int iExpansion, SPreprocessedToken* psResult)
 {
 	CChars	sz;
 	int		iKind;
@@ -840,6 +841,7 @@ bool CPPMacroExpander::Paste(SPreprocessedToken* psLeft, SPreprocessedToken* psR
 	psResult->uiLength = (uint32)sz.Length();
 	psResult->uiKind = (uint8)iKind;
 	psResult->uiFlags = (psLeft->uiFlags & PTF_LEADING_SPACE) | PTF_OUTPUT_TEXT;
+	psResult->iExpansion = iExpansion;
 	sz.Kill();
 	return true;
 }

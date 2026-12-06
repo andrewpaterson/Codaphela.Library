@@ -2701,7 +2701,9 @@ CPreprocessedTokens* CCPPPreprocessor::GetOutput(void)
 //////////////////////////////////////////////////////////////////////////
 void CCPPPreprocessor::AddMacroPlace(EMacroPlaceKind eKind, SPreprocessedToken* psName, CDefine* pcDefine)
 {
-	SMacroPlace	sPlace;
+	SMacroPlace			sPlace;
+	SMacroExpansion*	psExpansion;
+	int					iExpansion;
 
 	if (mbReplaying)
 	{
@@ -2712,16 +2714,32 @@ void CCPPPreprocessor::AddMacroPlace(EMacroPlaceKind eKind, SPreprocessedToken* 
 	sPlace.pcFile = psName->pcFile;
 	sPlace.iLine = psName->iLine;
 	sPlace.iColumn = psName->iColumn;
+	sPlace.uiPlaceLength = psName->uiLength;
 	sPlace.uiKind = (uint8)eKind;
+	sPlace.bPasted = false;
 	sPlace.pcDefineFile = pcDefine ? pcDefine->GetFile() : NULL;
 	sPlace.iDefineLine = pcDefine ? pcDefine->GetLine() : -1;
 	sPlace.iDefineColumn = pcDefine ? pcDefine->GetColumn() : -1;
 	if ((sPlace.pcFile == NULL) || (psName->uiFlags & PTF_OUTPUT_TEXT))
 	{
-		//Made by the preprocessor (## pasting): it isn't written anywhere.
+		//Made by the preprocessor (## pasting): it isn't written anywhere, so it is placed where the outermost macro
+		//use whose expansion made it is.
 		sPlace.pcFile = NULL;
 		sPlace.iLine = -1;
 		sPlace.iColumn = -1;
+		sPlace.bPasted = true;
+		psExpansion = NULL;
+		for (iExpansion = psName->iExpansion; iExpansion >= 0; iExpansion = psExpansion->iParent)
+		{
+			psExpansion = mpcOutput->GetExpansion((size)iExpansion);
+		}
+		if (psExpansion && psExpansion->pcFile)
+		{
+			sPlace.pcFile = psExpansion->pcFile;
+			sPlace.iLine = psExpansion->iLine;
+			sPlace.iColumn = psExpansion->iColumn;
+			sPlace.uiPlaceLength = psExpansion->uiNameLength;
+		}
 	}
 	mpcOutput->AddMacroPlace(&sPlace);
 }
