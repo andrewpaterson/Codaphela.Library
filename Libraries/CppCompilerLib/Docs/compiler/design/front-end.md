@@ -34,7 +34,7 @@ compiler's own sanity checks, not for errors in the source.
 TestPreprocessorHeaderCacheReplayed TestPreprocessorHeaderCacheRawStrings TestPreprocessorHeaderCacheNotKept
 TestPreprocessorHeaderCacheIncludeNext TestPreprocessorHeaderCacheIncludersDirectories
 TestPreprocessorHeaderCacheForget TestCPP65HeaderCacheProject TestCPP65HeaderCacheNamespaces
-TestCPP65HeaderCacheBaseLib -->
+TestCPP65HeaderCacheBaseLib TestPreprocessorMacroPlaces -->
 
 [`CCPPPreprocessor`] works a line at a time, as a C preprocessor does, but its macro expansion was rewritten on
 2026-10-21 (my choice over mending the old one, which had no rescanning or hide sets and crashed on the
@@ -64,7 +64,12 @@ Its output keeps what the IDE needs beside the tokens: [`SMacroExpansion`] for e
 skipped groups, [`SDirectiveLine`] for directives, and the comments in [`CSourceFile::GetComments`].  The highlighter
 ([`CCPPHighlighter`]) is built from those side tables and the tokens.  A token from the source is where it was written;
 one from a macro's replacement is where the `#define` wrote it and names the expansion that made it; and an argument's
-tokens keep the places they had in the call `#!case TestPreprocessorLocations`.
+tokens keep the places they had in the call `#!case TestPreprocessorLocations`.  [`SMacroPlace`] is each place a
+macro's name is written in active code: its `#define`, an `#undef`, an `#ifdef`, `#ifndef` or `defined()` test, an
+expansion, and a name in a `#define`'s replacement list that is a macro there (whether or not it is ever expanded).
+A name `##` pasting makes is placed at the outermost use of the macro whose expansion made it, and marked pasted
+`#!case TestPreprocessorMacroPlaces`.  The index makes each macro one symbol from them ([`CCPPIndex::GatherMacros`],
+on the IDE's code model page) `#!case TestCppIndexMacroPlaces`.
 
 Phase 1's trigraphs are replaced in the file before it is tokenised ([`CSourceFile::ReplaceTrigraphs`]), skipping raw
 strings; a column after a trigraph on its line is two less than the source's.  `%:` and `%:%:` are `#` and `##`, spelt

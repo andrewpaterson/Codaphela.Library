@@ -30,7 +30,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 - Name code in a page with a reference: [`CTextArea`], [`CTextArea::ReplaceRanges`], [`CShape::Init(int)`] or
   [`BaseLib/Chars.h`].  The site build links it to its line on GitHub and fails on one that names nothing; a plain
   `CTextArea` naming a real class is a warning.  A span that isn't C++ but looks it is written `#!text abs`.  A macro
-  (a `#define` constant) is never a reference, as the symbol table has no macros: write it plain, `MESH_UNWRAP_PAGE`.
+  is a reference by its name, [`MESH_UNWRAP_PAGE`], linking to its `#define`; one only the configuration or the
+  compiler defines has no `#define`, so is written plain.
 - A ```` ```cpp ```` block in a page compiles (the site build checks it, `hcp65index -examples`, as the project the
   page is an item of compiles): a hidden comment under the page's title, `<!-- cpp`, then the `#include`s and the
   declarations its examples use without declaring, then `-->`, goes before each block; a block of statements is
