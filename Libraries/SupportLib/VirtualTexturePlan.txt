@@ -1,6 +1,10 @@
 Virtual texture plan
 ====================
 
+Built, but for step 6 (baked lighting), on 2026-12-01 and 02 as SupportLibPlan.txt's Part D.  The virtual texture as built,
+its decisions and what isn't done are in Docs/libraries/supportlib/unwrapping.md.  This file is the outline it started from,
+kept as the record that pages cite: "nothing here is built" below was so when it was written.
+
 A single megatexture, as Rage's (id Tech 5's MegaTexture): one texture over every surface of a scene, its texels unique, nothing
 tiled, kept as pages of which only those in view are in memory.  It builds on the unwrap (UnwrapPlan.txt), which gives each mesh
 a layout of texels, and on the object database, which already loads objects when they're wanted and lets them go.  This is an
