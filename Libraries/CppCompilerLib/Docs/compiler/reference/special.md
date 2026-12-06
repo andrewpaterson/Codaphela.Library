@@ -1,43 +1,732 @@
 # Special Member Functions
 
-<!-- tests-planned
-ArrayMemberCopy ArraysOfObjects AssignMembersToBaseSubobject AssignToBaseSubobject BaseInitialisationOrder
-ClassUnionConstructorMakesNamedMember ConditionalTemporaryOrder ConversionFunctions ConvertingConstructors
-CopyKeepsDerivedVtable DelegatingConstructor DerivedVirtualDestructor ExplicitConstructorImplicit
-ExplicitConversionOperator ExplicitDestructor GlobalReferenceTemporaries ImplicitCopyAndAssign
-ImplicitDestructorOrder ImplicitMove InheritedConstructor InheritingConstructors MemberInitialisers MoveAssignment
-MoveConstructor MoveOnlyCopied MoveOnlyReturned ParameterNamedAsMember ReferenceBoundToTemporary
-ReferenceMemberAndGlobal ReferenceTemporaryScopes ReturnedObjects SpecialArrayDestroyedLastFirst
-SpecialArrayOfObjects SpecialAssignDeletedByReferenceRefused SpecialAssignThroughExplicitRefused
-SpecialClassOperatorNew SpecialClassOperatorNewArray SpecialConstMemberUninitialisedRefused
-SpecialConstexprImplicitConstructor SpecialConstructorReturnTypeRefused SpecialConstructorStaticRefused
-SpecialConstructorVirtualRefused SpecialConversionFunction SpecialConversionFunctionParameterRefused
-SpecialConversionFunctionReturnTypeRefused SpecialConvertingConstructor SpecialCopyAssignmentResult
-SpecialCopyDeclaredNoImplicitMove SpecialCopyDeletedByMemberRefused SpecialDefaultConstructorArrayMemberRefused
-SpecialDefaultConstructorBaseRefused SpecialDefaultConstructorConstRefused
-SpecialDefaultConstructorDeletedMemberRefused SpecialDefaultConstructorInnerPartRefused
-SpecialDefaultConstructorMemberRefused SpecialDefaultConstructorPartsKept SpecialDefaultConstructorReferenceRefused
-SpecialDefaultedConstructor SpecialDelegatingConstructor SpecialDelegatingWithOthersRefused
-SpecialDeletedDestructorRefused SpecialDestructionOrder SpecialDestructorCallDeletedRefused
-SpecialDestructorCallDeletedSubstitution SpecialDestructorParameterRefused SpecialDynamicCastInConstructor
-SpecialElidedCopyStillCallable SpecialElidedInitialiserDeletedCopyRefused SpecialElidedReturnDeletedCopyRefused
-SpecialElidedReturnDeletedMoveRefused SpecialElidedReturnPrivateCopyRefused SpecialExplicitArgumentRefused
-SpecialExplicitConversionCopyInitialisationRefused SpecialExplicitConversionFunction
-SpecialExplicitCopyInitialisationRefused SpecialExplicitDestructorCall SpecialExplicitDirect SpecialImplicitCopy
-SpecialImplicitCopyCallsMembers SpecialImplicitDefaultConstructor SpecialImplicitMove
-SpecialInheritingConstBelowNotHidden SpecialInheritingConstexpr SpecialInheritingConstructors
-SpecialInheritingCopyNotInheritedRefused SpecialInheritingDefault SpecialInheritingExplicitRefused
-SpecialMemInitialiserNotMemberRefused SpecialMemInitialiserOrder SpecialMemInitialiserOverDefault
-SpecialMemInitialiserTwiceRefused SpecialMemInitialiserUsesEarlier SpecialMemberRulesKept
-SpecialMoveAssignDeletesCopyAssignRefused SpecialMoveDeletesCopyRefused SpecialMoveOnlyReturned
-SpecialNoImplicitDefaultRefused SpecialPureVirtualDestructor SpecialReferenceMemberUninitialisedRefused
-SpecialReturnGlobalPrivateCopyRefused SpecialReturnLocalMoved SpecialSelfAssignment SpecialSizedClassDelete
-SpecialTemporaryBoundToReference SpecialTemporaryLifetime SpecialTwoUserConversionsRefused
-SpecialUserThenStandardConversion SpecialVirtualBaseMostDerived SpecialVirtualBasesFirst
-SpecialVirtualCallInConstructor SpecialVirtualDestructorDeleteOperator TemporariesDestroyed TemporariesReverseOrder
-TestCPP65IRConstructors TestCPP816DelegatingConstructors TestCPP816DestructorCalls VirtualBaseTypeidInConstruction
--->
+This page says C++14's clause 12: constructors, temporary objects, conversions by constructors and
+conversion functions, destructors, a class's own `operator new` and `operator delete`, how bases
+and members are initialised, what an object is while it is made and destroyed, copying and moving,
+and inheriting constructors.  Each rule is given in this page's own words with its N4140 section;
+then what N4140 leaves to the implementation and the compiler's answer, where the compiler differs
+from C++14, and what it doesn't support.
 
-Not written yet.  This page of the [reference](index.md) will say constructors, temporaries,
-conversions, destructors, a class's operator new and delete, initialisation of bases and members,
-copying, moving and inheriting constructors.
+What the compiler builds to make these work, vtables and construction vtables, the deleting
+destructor and the count `new[]` keeps, is on [Objects at Run Time](objects.md); where bases and
+members are in the object on [Data Layout](data.md).  How an object is passed and returned by value,
+who makes and who destroys it, is on [Calling Conventions](calling.md#objects-passed-by-value).
+Unions with members that have constructors are on [Classes](classes.md#members-with-constructors),
+virtual bases' construction on [Derived Classes](derived.md#making-copying-and-destroying-them),
+`= default` and `= delete` on [Declarators](declarators.md#default), and `new` and `delete`
+themselves on [Casts, typeid, new and delete](casts-and-memory.md#new).
+
+Every case on this page returns the same value on both processors.
+
+## Special member functions
+
+<!-- tests SpecialMemberRulesKept -->
+
+The default constructor, the copy and move constructors, the copy and move assignment operators
+and the destructor are the *special member functions*: when a class doesn't declare one, and the
+program needs it, the compiler declares and defines it ([special] p1).  The compiler's own are
+`inline` and `public`, and they may be named, called and have their address taken as the program's
+are ([special] p2).  The program's special member functions obey access as any member does
+([special] p4, [Member Access Control](access.md)).
+
+A class's *potentially constructed subobjects* are its non-static data members, its direct bases
+that aren't virtual and, unless it is abstract, its virtual bases ([special] p5).  Whether the
+compiler's special member functions are deleted, or trivial, depends on them.
+
+What the refusals in the sections below leave allowed works: a reference and a `const` member given
+values by a constructor's member initialisers, a `const` member with a default member initialiser,
+a delegating constructor, an `explicit` conversion function used as a condition, `~S(void)`, an
+aggregate with a reference and a `const` member, a class whose member can only be moved being
+moved, and one whose copy constructor is the program's though its member can't be copied
+(`#!case SpecialMemberRulesKept`).
+
+## Constructors
+
+<!-- tests SpecialConstructorVirtualRefused SpecialConstructorStaticRefused
+SpecialConstructorReturnTypeRefused TestCPP65IRConstructors -->
+
+A constructor is declared with its class's name and a parameter list.  It has no name of its own,
+so name lookup never finds it; a functional notation conversion, `S(1, 2)`, makes an object with it
+([class.ctor] p1, p2).  The only specifiers a constructor's declaration may have are `friend`,
+`inline`, `explicit` and `constexpr` ([class.ctor] p1): a `virtual` or a `static` constructor is
+refused (`#!case SpecialConstructorVirtualRefused`, `#!case SpecialConstructorStaticRefused`), and
+so is one with a return type, `int S()` (`#!case SpecialConstructorReturnTypeRefused`).
+
+A constructor makes its object in this order: the bases, then the members, then its body runs
+([class.base.init] p11, [order of initialisation](#the-order-of-initialisation)).  An object
+`S(...)` made in an expression has no name; how long it lives is in
+[Temporary objects](#temporary-objects) ([class.ctor] p9, p10).  `#!case TestCPP65IRConstructors`
+shows the order a base, a member and the constructor's body run in, and the destructors after
+them in the reverse order; it also checks objects destroyed by `return`, `break` and `continue`,
+temporaries in a `for` statement's step and a `switch`'s condition, `new` and `delete` through a
+virtual destructor, and placement `new`.
+
+C++14 refuses `return 5;` in a constructor ([class.ctor] p8); the compiler accepts it and throws
+the value away ([Statements](statements.md)).
+
+### Default constructors
+
+<!-- tests SpecialImplicitDefaultConstructor SpecialDefaultConstructorReferenceRefused
+SpecialDefaultConstructorConstRefused SpecialDefaultConstructorMemberRefused
+SpecialDefaultConstructorBaseRefused SpecialDefaultConstructorArrayMemberRefused
+SpecialDefaultConstructorInnerPartRefused SpecialDefaultConstructorDeletedMemberRefused
+SpecialDefaultConstructorPartsKept SpecialNoImplicitDefaultRefused SpecialDefaultedConstructor
+SpecialConstexprImplicitConstructor -->
+
+A *default constructor* is one that can be called with no arguments: no parameters, or defaults for
+all of them ([class.ctor] p4).  A class that declares no constructor at all gets one from the
+compiler.  It does what a constructor with no member initialisers and an empty body would: members
+with constructors are made by their default constructors, members with default member initialisers
+from those, and other members are left as default initialisation leaves them
+([class.ctor] p5, `#!case SpecialImplicitDefaultConstructor`).  `S()` and `S{}` value initialise:
+the other members are zero ([dcl.init] p8, the same case).
+
+A class that declares any constructor gets no default constructor from the compiler, so `S s;` with
+only `S(int)` is refused (`#!case SpecialNoImplicitDefaultRefused`).  `S() = default;` asks for the
+compiler's one beside the program's others (`#!case SpecialDefaultedConstructor`).
+
+The compiler's default constructor is deleted, and making an object with it refused, when it
+couldn't make every part ([class.ctor] p4):
+
+| The class has | Refused |
+|---|---|
+| a reference member without a default member initialiser | `#!case SpecialDefaultConstructorReferenceRefused` |
+| a `const` member without a default member initialiser, of a type without a default constructor the program wrote (`const int k;`) | `#!case SpecialDefaultConstructorConstRefused` |
+| a member, or an array member's elements, of a class without a default constructor | `#!case SpecialDefaultConstructorMemberRefused`, `#!case SpecialDefaultConstructorArrayMemberRefused` |
+| a base without one | `#!case SpecialDefaultConstructorBaseRefused` |
+| a member whose class's own default constructor is deleted, by these rules or `= delete` | `#!case SpecialDefaultConstructorInnerPartRefused`, `#!case SpecialDefaultConstructorDeletedMemberRefused` |
+| a union member whose default constructor isn't trivial, and no constructor of its own | [Classes](classes.md#members-with-constructors) |
+
+A part made some other way doesn't delete it: a member whose constructor has defaults for all its
+parameters, one with a default member initialiser, a base or member whose class's constructor makes
+its own parts, and parts whose classes have compiler-made default constructors
+(`#!case SpecialDefaultConstructorPartsKept`).
+
+C++14 also deletes it when a part's destructor is deleted or can't be reached ([class.ctor] p4).
+The compiler doesn't: with `struct M { ~M() = delete; }; struct S { M m; };`, `new S` is accepted,
+and `S s;` fails only at link, on `M`'s destructor's missing label (tried).
+
+The compiler's default constructor is `constexpr` when a constructor the program wrote doing the
+same could be: `constexpr P p = P();` of a class whose members have constant default member
+initialisers is a constant (`#!case SpecialConstexprImplicitConstructor`).
+
+A default constructor is *trivial* when the compiler wrote it and it has nothing to do: the class
+has no virtual functions or virtual bases, no default member initialisers, and its bases and class
+members have trivial default constructors too ([class.ctor] p4).  A trivial one runs no code.  Which
+classes the compiler counts as having one, and the traits that ask, are on
+[Extensions](extensions.md); `__has_trivial_constructor` of a class whose constructor is
+`= default` in the class is false, though C++14 counts that constructor trivial.
+
+### Members a constructor leaves alone
+
+A member that a constructor doesn't initialise, and whose type has no constructor, has an
+indeterminate value ([class.base.init] p8).  The compiler leaves such a member as the memory held
+it, but for a member that is an array of scalars, which every constructor that runs zeroes: with
+`struct S { int a[3]; int x; S() { } };` made where the memory held 7s, `a` is zeros and `x` is
+still 7 (tried).  A constructor the compiler wrote or one that is `= default` does the same; a class
+whose default constructor is trivial runs nothing, so its arrays aren't zeroed.  The zeroing costs
+the array's size in time each time an object is made.
+
+## Temporary objects
+
+<!-- tests SpecialTemporaryLifetime TemporariesDestroyed TemporariesReverseOrder
+ConditionalTemporaryOrder SpecialTemporaryBoundToReference ReferenceBoundToTemporary
+ReferenceMemberAndGlobal ReferenceTemporaryScopes GlobalReferenceTemporaries -->
+
+A temporary object of a class is made when a reference is bound to a prvalue, a prvalue is
+returned, a conversion makes a prvalue, an exception is thrown, and by some initialisations
+([class.temporary] p1).  When a copy or move of one is left out
+([copy elision](#copy-elision)), what the left out copy would need must still be allowed: its
+constructor and the destructor must be accessible and not deleted (the same paragraph).
+
+A temporary is destroyed as the last step of the full expression it was made in, an exception
+leaving that expression too ([class.temporary] p3): `make().v() + T().v()` has destroyed both by
+the next statement (`#!case TemporariesDestroyed`), and `T(3).Get()` is destroyed after the
+whole initialiser it is in is worked out (`#!case SpecialTemporaryLifetime`).  Temporaries of one
+full expression are destroyed in the reverse of the order they were made ([class.temporary] p5):
+`f(S(T(1)))` destroys the `S`, then the `T` (`#!case TemporariesReverseOrder`), also in an operand
+of `?:` that is worked out only sometimes (`#!case ConditionalTemporaryOrder`).  A call's arguments
+are worked out last first ([Calling Conventions](calling.md#arguments)), so `Sum(T(1), T(2))` makes
+`T(2)` first and destroys `T(1)` first (tried; the case takes either order).  A `for` statement's
+step and a `switch`'s condition are full expressions of their own
+(`#!case TestCPP65IRConstructors`).
+
+A temporary bound to a reference lives as long as the reference; so does the whole temporary when
+the reference is bound to a part of it ([class.temporary] p5): `const T& a = T(1)`,
+`T&& b = T(2)` and `const T& c = H(3).t` keep their temporaries until the block ends
+(`#!case SpecialTemporaryBoundToReference`), as do `const S& r = make()` and `const int& i = 4`
+(`#!case ReferenceBoundToTemporary`).  A derived class's temporary bound to a reference to its base
+is kept whole and destroyed as the derived class.  The kept temporaries are destroyed with the other
+objects of their block, the last made first, and one in a loop's body each time round
+(`#!case ReferenceTemporaryScopes`).  A namespace scope reference bound to a temporary keeps it to
+the end of the program: `const S& g1 = make();`, `const S& g2 = 4;` (made by `S(int)`),
+`const S& g3 = D();` and `const long& g4 = 7;` (`#!case GlobalReferenceTemporaries`).  A reference
+member bound by a constructor to its parameter refers to what the argument was
+(`#!case ReferenceMemberAndGlobal`).
+
+C++14 makes exceptions to these rules ([class.temporary] p4, p5).  A temporary bound to a reference
+parameter lives until the call's full expression ends, and one bound to the value a `return` gives
+isn't kept: the compiler does both.  It differs in the others:
+
+- A temporary bound to a reference member in a constructor's member initialiser lives, in C++14,
+  until the constructor returns.  The compiler destroys it at the end of that member initialiser:
+  with `H() : r(T(4)), seen(giGone) { }` the later initialiser already sees it destroyed (tried).
+  The reference is left dangling either way once the constructor returns.
+- A temporary made by a default argument of the default constructor that makes an array's element
+  is destroyed, in C++14, before the next element is made.  The compiler destroys them all after
+  the last element is made: `E a[2];` with `E(const T& t = T(1))` makes, then destroys, each `T`
+  in the order `T`, `E`, `T`, `E`, `~T`, `~T` (tried).
+- An aggregate's reference member doesn't keep a class temporary bound to it
+  ([Declarators](declarators.md#aggregates)).
+
+A local reference bound through a returned reference to a temporary that has a destructor,
+`const T& r = Pass(T(5));` with `const T& Pass(const T&)`, or `const S& r = S(1).Self();`, is
+refused as not supported, where C++14 takes it and leaves the reference dangling.
+
+## Conversions
+
+<!-- tests SpecialTwoUserConversionsRefused SpecialUserThenStandardConversion -->
+
+A class's constructors and its conversion functions convert values to and from it: these are the
+*user-defined conversions*.  They are used for implicit conversions, for initialisation and for
+explicit conversions ([class.conv] p1), only where one is unambiguous, and access is checked after
+the choice is made ([class.conv] p2).
+
+At most one user-defined conversion is applied to a value implicitly ([class.conv] p4): `Take(1)`
+with `Take(B)`, `B(A)` and `A(int)` would need two and is refused
+(`#!case SpecialTwoUserConversionsRefused`).  Standard conversions may come before and after it:
+`Get(m)` with `long Get(long)` and `M::operator short()` converts `m` to `short`, then to `long`
+(`#!case SpecialUserThenStandardConversion`, [Overloading](overloading.md)).
+
+A derived class's conversion function hides a base's only when the two convert to the same type
+([class.conv] p5): with `X::operator int()` and `Y : X` with `operator long()`, `int a = y` uses
+`X`'s and `long b = y` `Y`'s, and `Z::operator int()` hides `X`'s (tried).  Where the two are
+equally good, C++14 refuses the conversion as ambiguous; the compiler takes one: `if (y)` with
+`X::operator int()` and `Y::operator char()` is accepted (tried).
+
+### Conversion by constructor
+
+<!-- tests SpecialConvertingConstructor ConvertingConstructors SpecialAssignThroughExplicitRefused
+SpecialExplicitCopyInitialisationRefused SpecialExplicitArgumentRefused ExplicitConstructorImplicit
+SpecialExplicitDirect -->
+
+A constructor declared without `explicit` is a *converting constructor*: it converts its
+parameters' types to its class ([class.conv.ctor] p1).  One taking a single argument converts in a
+copy initialisation, `N a = 4;`, for an argument, `Get(5)` with `Get(N)`, and for an assignment,
+`a = 6;`, through a temporary (`#!case SpecialConvertingConstructor`).  So does one from a
+`const char*`, one to a class whose constructor takes another class, and a `return 4;` from a
+function returning the class (`#!case ConvertingConstructors`).  A copy or move constructor that
+isn't `explicit` converts too ([class.conv.ctor] p3).
+
+An `explicit` constructor makes objects only where direct initialisation or a cast is written
+([class.conv.ctor] p2): `N a(4)` and `static_cast<N>(5)` (`#!case SpecialExplicitDirect`), not
+`N a = 4;` (`#!case SpecialExplicitCopyInitialisationRefused`), an argument
+(`#!case SpecialExplicitArgumentRefused`, `#!case ExplicitConstructorImplicit`) or the temporary of
+an assignment (`#!case SpecialAssignThroughExplicitRefused`).  An `explicit` default constructor
+still default and value initialises: `Z a;`, `Z b{};` and `Z c = Z();` (tried).
+
+### Conversion functions
+
+<!-- tests SpecialConversionFunction ConversionFunctions SpecialExplicitConversionFunction
+ExplicitConversionOperator SpecialExplicitConversionCopyInitialisationRefused
+SpecialConversionFunctionReturnTypeRefused SpecialConversionFunctionParameterRefused -->
+
+A member function `operator T()` is a *conversion function*: it converts its class to `T`
+([class.conv.fct] p1).  It has no return type written and no parameters: `int operator int()` and
+`operator int(int)` are refused (`#!case SpecialConversionFunctionReturnTypeRefused`,
+`#!case SpecialConversionFunctionParameterRefused`).  It converts for an initialisation, an
+operand of arithmetic and an argument (`#!case SpecialConversionFunction`); `T` may be a class, a
+reference (`operator int&()` binds `int& r = b` to the member it returns) or a pointer
+(`#!case ConversionFunctions`).  A conversion to the class itself, to a base of it or to `void` is
+never used: `B c = x;` with `X : B` and `X::operator B()` copies `x`'s `B` part (tried).
+Conversion functions are inherited and may be virtual ([class.conv.fct] p4, p5): `int i = b;`
+through a `B&` to a `D` calls `D`'s (tried).  A conversion function template,
+`template<class T> operator T()`, converts to each type asked for (tried).
+
+A conversion function may be `explicit`; it is then used only for direct initialisation and the
+casts ([class.conv.fct] p2), and where a value is converted to `bool` as a condition ([conv] p4):
+`if (b)`, `!B{0}` and `static_cast<bool>(b)` (`#!case SpecialExplicitConversionFunction`), and
+`s ? 1 : 0` (`#!case ExplicitConversionOperator`); `bool x = b;` is refused
+(`#!case SpecialExplicitConversionCopyInitialisationRefused`).  The compiler refuses a direct
+initialisation of a non-class type by one, `bool t(e);`, which C++14 takes
+([Standard Conversions](conversions.md#conversion-sequences)).
+
+C++14 refuses a `static` conversion function ([class.conv.fct] p6); the compiler accepts one
+(tried).  A conversion function to the class's own type, `operator X()` in `X`, isn't parsed
+("Expected an operator"); C++14 takes the declaration, though it is never used.
+
+## Destructors
+
+<!-- tests SpecialDestructorParameterRefused SpecialDeletedDestructorRefused
+SpecialDestructorCallDeletedRefused SpecialDestructorCallDeletedSubstitution -->
+
+A destructor is declared as `~` and its class's name, with no parameters ([class.dtor] p1):
+`~S(int)` is refused (`#!case SpecialDestructorParameterRefused`); `~S(void)` is taken.  A class
+that declares none gets one from the compiler, `inline` and `public` ([class.dtor] p4), which
+destroys the bases and members.  It is deleted when a part's destructor is deleted or can't be
+reached, or a union member's isn't trivial ([class.dtor] p5); the compiler deletes it only for
+`= delete` on the class's own (see [default constructors](#default-constructors) and
+[Classes](classes.md#members-with-constructors)).  It is *trivial* when the compiler wrote it, it
+isn't virtual, and the bases' and class members' are trivial (the same paragraph); a trivial
+destructor runs no code.
+
+A destructor that is deleted or can't be reached where an object would be destroyed refuses the
+program ([class.dtor] p11): `S s;` with `~S() = delete;` (`#!case SpecialDeletedDestructorRefused`),
+and `p->~SGone()` (`#!case SpecialDestructorCallDeletedRefused`).  In a template's argument
+deduction such a call is a failure, not an error, so a trait can ask whether a class can be
+destroyed: `decltype(Ref<T>().~T())` picks a partial specialisation for a class with a public
+destructor, and not for one whose destructor is deleted or private
+(`#!case SpecialDestructorCallDeletedSubstitution`, [Templates](templates.md)).
+
+### When a destructor runs, and the order
+
+<!-- tests SpecialDestructionOrder ImplicitDestructorOrder SpecialArrayDestroyedLastFirst
+ArraysOfObjects -->
+
+A destructor runs for an object of static storage duration at the program's end
+([Start-up and Exit](startup.md)), for an automatic object when its block is left, by any way out,
+`return`, `break` and `continue` too, for a temporary when its life ends, and for an object made
+by `new` when `delete` is given it ([class.dtor] p11, `#!case TestCPP65IRConstructors`).
+
+It runs its body, then destroys the class's members, the last declared first, then its direct
+bases, the last first, and, for the complete object's class only, its virtual bases
+([class.dtor] p8): `S : B1, B2` with members `a` and `b` runs `~S`, `~b`, `~a`, `~B2`, `~B1`
+(`#!case SpecialDestructionOrder`, `#!case ImplicitDestructorOrder`).  These calls are as if
+qualified: an override in a more derived class isn't called.  An array's elements are destroyed
+the last first (`#!case SpecialArrayDestroyedLastFirst`), and a local array of objects is made and
+destroyed whole (`#!case ArraysOfObjects`).  Virtual bases are on
+[Derived Classes](derived.md#making-copying-and-destroying-them).
+
+### Virtual destructors
+
+<!-- tests SpecialPureVirtualDestructor DerivedVirtualDestructor -->
+
+A destructor may be virtual or pure virtual ([class.dtor] p9).  A class whose base has a virtual
+destructor has a virtual destructor, its own or the compiler's, and `delete` through a pointer to
+the base runs the derived class's, then the base's (`#!case DerivedVirtualDestructor`).  A pure
+virtual destructor must still be defined, as each derived class's destructor calls it:
+`A::~A() { }` after `virtual ~A() = 0;` (`#!case SpecialPureVirtualDestructor`).  How the vtable
+holds a virtual destructor and the deleting destructor `delete` calls is on
+[Objects at Run Time](objects.md#the-function-entries).
+
+### Calling a destructor
+
+<!-- tests SpecialExplicitDestructorCall ExplicitDestructor TestCPP816DestructorCalls -->
+
+A destructor may be called by name, `p->~S()`, `(*p).~S()` or `p->S::~S()`, usually for an object
+made by placement `new` ([class.dtor] p13, p14, `#!case ExplicitDestructor`).  Called through a
+pointer to a base with a virtual destructor, the most derived class's runs; a qualified call runs
+the class named.  For a class whose destructor is trivial the call does nothing
+(`#!case TestCPP816DestructorCalls`).  A union's member with a destructor is destroyed this way
+(`#!case SpecialExplicitDestructorCall`).  After the call the object no longer exists: calling it
+again, or leaving the block of an automatic object destroyed so, is undefined ([class.dtor] p15).
+`~` written on a scalar type is a pseudo destructor call ([Expressions](expressions.md)).
+
+## A class's operator new and delete
+
+<!-- tests SpecialClassOperatorNew SpecialClassOperatorNewArray
+SpecialVirtualDestructorDeleteOperator SpecialSizedClassDelete -->
+
+A class may declare its own `operator new`, `operator delete`, `operator new[]` and
+`operator delete[]`.  Each is a static member, whether or not `static` is written
+([class.free] p1, p5).  `new S` and `delete p` of the class use its own, other types and
+`::new` and `::delete` the global ones (`#!case SpecialClassOperatorNew`); `new S[3]` and
+`delete[] p` its array forms (`#!case SpecialClassOperatorNewArray`).  A class's `operator new`
+hides the global one: with only `operator new(size_t, void*)` declared, `new B` is refused
+(tried, [class.free] p2's example).
+
+`delete` through a pointer to a base whose destructor is virtual uses the `operator delete` of the
+object's own class, found where its destructor is defined ([class.free] p4, p6,
+`#!case SpecialVirtualDestructorDeleteOperator`).  A class's `operator delete` with a second
+[`size_t`] parameter is given the object's size (`#!case SpecialSizedClassDelete`).  Which function
+is called, and the sizes, in full: [Casts, typeid, new and delete](casts-and-memory.md#delete).
+
+As they are static, C++14 refuses a virtual one ([class.free] p6); the compiler accepts
+`virtual void operator delete(void*)` (tried).
+
+## Initialisation
+
+<!-- tests SpecialArrayOfObjects -->
+
+An object of a class is initialised as [Declarators](declarators.md#initialisers) says: with no
+initialiser or `()`, by its default constructor or value initialisation; with arguments in
+parentheses, by the constructor they choose; with `=` and a value, by copy initialisation; with a
+list in braces, by list initialisation ([class.init] p1, p2, [class.expl.init] p1, p2).  The
+elements of an array of objects are made in order of their index, each by the constructor its
+initialiser chooses, and those without one by the default constructor ([class.init] p3):
+`E a[3] = { 5, 6 };` makes two with `E(int)` and the third with `E()`
+(`#!case SpecialArrayOfObjects`).
+
+### Member initialisers
+
+<!-- tests MemberInitialisers SpecialMemInitialiserNotMemberRefused
+SpecialMemInitialiserTwiceRefused SpecialMemInitialiserOverDefault SpecialMemInitialiserUsesEarlier
+ParameterNamedAsMember SpecialReferenceMemberUninitialisedRefused
+SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember -->
+
+A constructor's definition may list, after `:`, initialisers of its direct bases, its virtual
+bases and its non-static data members, each with arguments in parentheses or a list in braces
+([class.base.init] p1).  Each is a direct initialisation of its part, and a full expression of its
+own ([class.base.init] p7).
+
+- A name in the list is looked up in the class first; it must name a non-static data member, a
+  direct or virtual base, or the class itself: `S() : b(1)` without a `b` is refused
+  ([class.base.init] p2, `#!case SpecialMemInitialiserNotMemberRefused`).  A base may be named by a
+  typedef of it, and `M(v)...` initialises each base of a pack expansion ([class.base.init] p3,
+  p16; tried).
+- A part named twice is refused ([class.base.init] p5,
+  `#!case SpecialMemInitialiserTwiceRefused`).  C++14 refuses a name that is both a direct base and
+  a virtual base of a base ([class.base.init] p4); the compiler accepts it (tried).
+- A member's initialiser replaces its default member initialiser, which isn't worked out at all
+  (`#!case SpecialMemInitialiserOverDefault`, [class.base.init] p9).  Members neither names are
+  initialised by their default member initialisers, or default initialised
+  ([class.base.init] p8, `#!case MemberInitialisers`).  A reference member, and a `const` member of
+  a type without a default constructor the program wrote, must be initialised by one or the other:
+  `S() { }` is refused for `int& r;` and for `const int k;`
+  (`#!case SpecialReferenceMemberUninitialisedRefused`,
+  `#!case SpecialConstMemberUninitialisedRefused`).
+- A union's constructor initialises at most one member, the one it names, and none if it names none
+  ([class.base.init] p8, `#!case ClassUnionConstructorMakesNamedMember`).
+- The initialisers' expressions are worked out in the constructor's scope: a parameter hides the
+  member of its name, so `S(int v) : v(v)` gives the member the parameter, and `this->v` names the
+  member ([class.base.init] p13, `#!case ParameterNamedAsMember`).  An initialiser may use the
+  members made before it: `a(x), b(a * 2)` (`#!case SpecialMemInitialiserUsesEarlier`).
+
+Calling a member function, or using `typeid` or `dynamic_cast` on the object, in an initialiser
+before the bases are all made is undefined ([class.base.init] p14).
+
+### The order of initialisation
+
+<!-- tests SpecialMemInitialiserOrder BaseInitialisationOrder SpecialVirtualBasesFirst
+SpecialVirtualBaseMostDerived -->
+
+A constructor that doesn't delegate makes the object in this order, whatever the order of its
+member initialisers ([class.base.init] p11):
+
+1. For the complete object's class only, the virtual bases, in the order a depth first, left to
+   right walk of the bases meets them.
+2. The direct bases, in the order they are written in the class's base list.
+3. The non-static data members, in the order they are declared.
+4. The constructor's body.
+
+`S() : b(2), a(1)` makes the base, then `a`, then `b` (`#!case SpecialMemInitialiserOrder`);
+`C() : B(2), A(1), c(a + b)` makes `A` before `B` (`#!case BaseInitialisationOrder`); `D : A, B`
+with `B : virtual V` makes `V`, `A`, `B`, then `D` (`#!case SpecialVirtualBasesFirst`).  The
+destructor undoes them in the reverse order ([destructors](#when-a-destructor-runs-and-the-order)).
+
+A virtual base is made by the constructor of the complete object's class: an initialiser for it in
+a base class's constructor is ignored when that class is a base of another
+([class.base.init] p7, p11).  `D() : V(3)` gives `D`'s `V` 3 though `A` and `B` name `V(1)` and
+`V(2)`, and `E` that names none gets `V`'s default (`#!case SpecialVirtualBaseMostDerived`).  More
+on [Derived Classes](derived.md#making-copying-and-destroying-them).
+
+### Delegating constructors
+
+<!-- tests DelegatingConstructor SpecialDelegatingConstructor SpecialDelegatingWithOthersRefused
+TestCPP816DelegatingConstructors -->
+
+A constructor whose member initialiser names its own class delegates to the constructor that
+initialiser chooses, the *target* ([class.base.init] p6).  That initialiser must be the only one:
+`S() : S(1), a(2)` is refused (`#!case SpecialDelegatingWithOthersRefused`).  The target makes the
+whole object, and the delegating constructor's body runs after it returns; delegations may chain,
+and the object is made, so its destructor runs, once the first target returns
+(`#!case SpecialDelegatingConstructor`, `#!case DelegatingConstructor`).  A delegation in a class
+with a base, a virtual function and a default member initialiser works on both processors
+(`#!case TestCPP816DelegatingConstructors`); one in a class with a virtual base is on
+[Derived Classes](derived.md#making-copying-and-destroying-them).
+
+A constructor that delegates to itself, directly or through others, is ill-formed with no
+diagnostic required ([class.base.init] p6): the compiler accepts `S(int x) : S(x + 1) { }` without
+a word (tried).
+
+## Construction and destruction
+
+<!-- tests SpecialVirtualCallInConstructor SpecialDynamicCastInConstructor
+VirtualBaseTypeidInConstruction -->
+
+Using an object's non-static members or bases before its constructor starts, or after its
+destructor ends, is undefined ([class.cdtor] p1, p3).  While a constructor or destructor runs, and
+in what it calls, the object is of the constructor's or destructor's class:
+
+- A virtual call on the object calls the final overrider in that class, not one in a class derived
+  from it, whose part isn't made yet or is already destroyed ([class.cdtor] p4): `B`'s constructor
+  and destructor call `B::Id` when a `D` is made and destroyed
+  (`#!case SpecialVirtualCallInConstructor`).
+- `typeid` of the object gives that class, and `dynamic_cast` treats it as a complete object of that
+  class ([class.cdtor] p5, p6): in `B`'s constructor `dynamic_cast<D*>(this)` is null
+  (`#!case SpecialDynamicCastInConstructor`); with a virtual base, `typeid(*a)` in `B`'s
+  constructor is `B` and in `D`'s `D` (`#!case VirtualBaseTypeidInConstruction`).
+
+The compiler does this by storing the class's vtable, or a construction vtable, in each vtable
+pointer as each constructor and destructor starts ([Objects at Run Time](objects.md#virtual-bases)).
+A pure virtual function called this way stops the program in the runtime's `R_Pure`.
+
+## Copying and moving
+
+<!-- tests SpecialImplicitCopy SpecialImplicitCopyCallsMembers ImplicitCopyAndAssign ArrayMemberCopy
+CopyKeepsDerivedVtable MoveConstructor -->
+
+An object of a class is copied or moved by initialisation, an argument and a returned value too,
+and by assignment; the constructor or assignment operator doing it is the class's copy or move
+constructor or assignment ([class.copy] p1).
+
+- A *copy constructor* of `X` is one, not a template, whose first parameter is `X&`, `const X&`,
+  `volatile X&` or `const volatile X&` and whose other parameters have defaults ([class.copy] p2):
+  `X(const X& o, int k = 1)` copies `X b = a;` (tried).  A *move constructor* is the same with
+  `X&&` ([class.copy] p3).  A constructor template is never used to copy: `S a(g)` with
+  `template<class T> S(T)` copies with the copy constructor (tried, [class.copy] p6).
+- A *copy assignment* is an `operator=`, not a template, with one parameter of `X`, `X&` or a
+  `const` or `volatile` `X&`; a *move assignment* one of `X&&` ([class.copy] p17, p19).
+
+The copy constructor the compiler writes copies each base and member in the order a constructor
+makes them, an array element by element, and its copy assignment assigns them in the same order;
+each class part by its own copy constructor or assignment, as if qualified, each scalar by its
+bytes ([class.copy] p15, p28, `#!case SpecialImplicitCopy`,
+`#!case SpecialImplicitCopyCallsMembers`, `#!case ImplicitCopyAndAssign`).  An array member's
+elements of a class are each copied by the class's copy constructor (`#!case ArrayMemberCopy`).
+A class's move constructor and move assignment do the same, moving each part that has a move
+([class.copy] p15, p28).  A union's copy copies its bytes ([class.copy] p16, p29), but the
+compiler runs each member's copy constructor when members have them
+([Classes](classes.md#members-with-constructors)).
+
+Copying an object doesn't change the copy's class: a copy of a `C` made from a `C` keeps `C`'s
+vtable (`#!case CopyKeepsDerivedVtable`), and assigning to a base part through a pointer leaves the
+object's vtable as it was ([assignment](#assignment)).  `S c(Move(a))` calls the move constructor
+and `S b(a)` the copy (`#!case MoveConstructor`).
+
+### Which the compiler declares
+
+<!-- tests SpecialMoveDeletesCopyRefused SpecialMoveAssignDeletesCopyAssignRefused MoveOnlyCopied
+SpecialCopyDeclaredNoImplicitMove SpecialImplicitMove ImplicitMove SpecialCopyDeletedByMemberRefused
+SpecialAssignDeletedByReferenceRefused -->
+
+What C++14 says ([class.copy] p7, p9, p18, p20):
+
+| The class declares | Copy constructor | Move constructor | Copy assignment | Move assignment |
+|---|---|---|---|---|
+| none of these | the compiler's | the compiler's | the compiler's | the compiler's |
+| a move constructor or move assignment | deleted | its own, or none | deleted | its own, or none |
+| a copy constructor | its own | none | the compiler's | none |
+| a copy assignment | the compiler's | none | its own | none |
+| a destructor | the compiler's | none | the compiler's | none |
+
+So a class that declares a move constructor can't be copied: `S b(a)` is refused
+(`#!case SpecialMoveDeletesCopyRefused`, `#!case MoveOnlyCopied`), nor, with a move assignment,
+assigned from an lvalue (`#!case SpecialMoveAssignDeletesCopyAssignRefused`).  Where a class has
+no move constructor, an rvalue is copied: `S b(static_cast<S&&>(a))` with only a copy constructor
+calls it (`#!case SpecialCopyDeclaredNoImplicitMove`).  The compiler's move constructor moves each
+member by the member's own move constructor; its copy constructor still copies an lvalue
+(`#!case SpecialImplicitMove`, `#!case ImplicitMove`, which moves and copies members both by
+construction and assignment).
+
+The compiler differs from the table in the last three rows' "none": it refuses what C++14 refuses
+there, as the type checker follows the table ([`CCPPBinder::IsMoveDeleted`]), but when it makes the
+code, a class that declares no move of its own is moved part by part wherever a move is asked for,
+unless it declares a copy constructor (for a move construction) or a copy assignment (for a move
+assignment).  So with a member `M` that has both a copy and a move constructor:
+
+- `struct S { M m; ~S() { } };` moved, `S b(static_cast<S&&>(a))` or `return s;`, moves `m`, and
+  a move assignment of `S` move assigns it; C++14 copies it.
+- A class that declares a copy assignment and is move constructed moves `m`; C++14 copies it.
+- A class that declares a copy constructor and is move assigned move assigns `m`; C++14 copy
+  assigns it.
+
+(All tried.)  A program whose members' copies and moves do the same thing sees no difference.
+
+The compiler's copy constructor is deleted when a part can't be copied: its copy constructor is
+deleted, can't be reached, or is ambiguous, or the part's destructor is deleted or can't be
+reached, or it is an rvalue reference member ([class.copy] p11): `S b(a)` with a member whose copy
+constructor is deleted is refused (`#!case SpecialCopyDeletedByMemberRefused`).  The compiler's
+copy assignment is deleted for a `const` member of a type that isn't a class, a reference member,
+or a part that can't be assigned ([class.copy] p23): `a = b` is refused with a reference member
+(`#!case SpecialAssignDeletedByReferenceRefused`) and with `const int k;` (tried).  A move that the
+compiler would write but deletes is left out of overload resolution, so the copy is used instead
+([class.copy] p11, p23).
+
+The compiler's copy constructor takes `const X&` when every class part's copy constructor takes a
+`const` reference, and `X&` otherwise ([class.copy] p8); the copy assignment the same
+([class.copy] p18).  A class whose only copy constructor takes `X&` can't copy a `const X`: the
+compiler refuses that (tried).  But it doesn't apply the rule to its own copy constructor: a class
+whose member's copy constructor takes `M&` is still copied from a `const` object (tried), which
+C++14 refuses.  A constructor whose only parameter is `X` itself, `S(S s)`, is refused by C++14
+([class.copy] p6); the compiler accepts it (tried).
+
+A copy or move constructor or assignment is *trivial* when the compiler wrote it (or it is
+`= default` in the class), the class has no virtual functions and no virtual bases, and each part's
+is trivial ([class.copy] p12, p25).  The compiler copies a trivially copyable class by its bytes.
+C++14 also counts a `volatile` member as making the copy non-trivial; the compiler doesn't
+(`__is_trivially_copyable` of a class with a `volatile int` is true; tried).  The traits are on
+[Extensions](extensions.md).
+
+### Assignment
+
+<!-- tests SpecialSelfAssignment SpecialCopyAssignmentResult AssignToBaseSubobject
+AssignMembersToBaseSubobject MoveAssignment -->
+
+The compiler's copy and move assignment return the object assigned to, as `X&`
+([class.copy] p22): `a = b = c` assigns `c` to both, and `&(a = b)` is `&a`
+(`#!case SpecialCopyAssignmentResult`).  It assigns the bases first, in the order of the base list,
+then the members in the order they are declared ([class.copy] p28); an object assigned to itself
+keeps its value (`#!case SpecialSelfAssignment`).  Whether a virtual base is assigned more than once
+C++14 leaves open; the compiler assigns it once
+([Derived Classes](derived.md#making-copying-and-destroying-them)).
+
+Assigning through a pointer to a base, `*p = y` with `p` pointing into a `D`, assigns the base's
+parts only and leaves the object's vtable pointers alone, so the object is still a `D`
+(`#!case AssignToBaseSubobject`), also when the base's members have assignments of their own
+(`#!case AssignMembersToBaseSubobject`).  A class with copy and move assignment calls the copy for
+an lvalue and the move for an rvalue, a returned object too (`#!case MoveAssignment`).
+
+### Copy elision
+
+<!-- tests SpecialElidedCopyStillCallable SpecialElidedReturnPrivateCopyRefused
+SpecialElidedReturnDeletedCopyRefused SpecialElidedReturnDeletedMoveRefused
+SpecialElidedInitialiserDeletedCopyRefused SpecialReturnGlobalPrivateCopyRefused
+SpecialReturnLocalMoved SpecialMoveOnlyReturned MoveOnlyReturned ReturnedObjects -->
+
+C++14 lets an implementation leave out a copy or move of an object, even when the constructor and
+destructor do something the program can see ([class.copy] p31): the object copied from and the one
+copied to are then one object, destroyed when the later of the two would have been.  It may leave
+out the copy of a temporary to an object of the same class, the copy of a named local into the
+value a `return` gives, and two copies of exceptions ([Exception Handling](exceptions.md)).  Which
+copies are left out C++14 leaves open; the compiler's answer (tried, counting the copies and moves):
+
+| The copy | Left out |
+|---|---|
+| `T x = T(args);`, `T x = f();` with `f` returning `T`, `T x = c ? T(1) : T(2);` | yes: the object is made in `x` |
+| `return T(args);`, `return f();`, `return { args };` | yes: made where the caller's result is |
+| an argument by value from `T(args)`, `f()`, `{ args }` or a value a converting constructor takes | yes: made in the parameter |
+| `return local;` (the named return value) | no: the local is moved, or copied when the class has no move |
+| `return parameter;` | no: moved, or copied (C++14 doesn't allow leaving it out) |
+| `T x(T(args))`, `T x(f())`, `T x{ T(args) }`, `new T(T(args))` | no: the temporary is moved, or copied |
+| a temporary written in braces, `T x = T{ args };`, `return T{ args };`, `F(T{ args })` | no: moved, or copied |
+| `static_cast<T>(T(args))` | no: it makes a second temporary |
+
+Where calls return objects, the caller passes the address to make the result at: the temporary's,
+or the object initialised ([Calling Conventions](calling.md#objects-returned-by-value)).
+`ReturnedObjects` returns an object both into a declaration and into an assignment, which needs a
+temporary (`#!case ReturnedObjects`).
+
+A copy left out must still be one that could be made: the constructor it would call must be
+accessible and not deleted ([class.temporary] p1, [class.copy] p31).  `return N();` and
+`N n = N();` are refused when `N`'s copy constructor is private or deleted and it has no move
+(`#!case SpecialElidedReturnPrivateCopyRefused`, `#!case SpecialElidedReturnDeletedCopyRefused`,
+`#!case SpecialElidedInitialiserDeletedCopyRefused`).  A temporary is an rvalue, so a move
+constructor is chosen for it, a deleted one too, though a copy constructor would do
+(`#!case SpecialElidedReturnDeletedMoveRefused`).  A class with a private copy constructor and a
+public move constructor is returned and initialised from temporaries
+(`#!case SpecialElidedCopyStillCallable`).  The compiler checks this in
+[`CCPP65TypeChecker::ElidedCopy`].
+
+A `return` of a local, or a parameter, of the function's class first chooses the constructor as if
+the local were an rvalue; only if that finds no constructor taking an rvalue reference to the class
+is it chosen as an lvalue ([class.copy] p32).  So a returned local is moved, never copied, when the
+class has a move constructor (`#!case SpecialReturnLocalMoved`), and a local of a class that can
+only be moved can be returned (`#!case SpecialMoveOnlyReturned`, `#!case MoveOnlyReturned`).  An
+object that isn't a local, a global for one, is copied: `return g;` with a private copy constructor
+is refused (`#!case SpecialReturnGlobalPrivateCopyRefused`).
+
+## Inheriting constructors
+
+<!-- tests InheritedConstructor InheritingConstructors SpecialInheritingConstructors
+SpecialInheritingDefault SpecialInheritingCopyNotInheritedRefused SpecialInheritingExplicitRefused
+SpecialInheritingConstexpr SpecialInheritingConstBelowNotHidden -->
+
+`using B::B;` in a class derived from `B` inherits `B`'s constructors ([class.inhctor] p1, p3): the
+class gets a constructor for each of `B`'s that takes the same parameters, calls `B`'s with them and
+makes the rest of the object as its default constructor would, members by their default member
+initialisers (`#!case InheritedConstructor`, `#!case InheritingConstructors`,
+`#!case SpecialInheritingConstructors`).  A constructor with defaults gives one for each number of
+arguments it may be called with: `D d(1)` and `D e(2, 3)` from `B(int x, int y = 7)`
+(`#!case SpecialInheritingConstructors`).
+
+Not inherited ([class.inhctor] p3):
+
+- `B`'s default constructor, copy constructor and move constructor.  `D` keeps its own default
+  constructor, the compiler's (`#!case SpecialInheritingDefault`), and its own copies: `D d(b)`
+  from a `B` is refused (`#!case SpecialInheritingCopyNotInheritedRefused`).  `D d;` is refused
+  when `B` has no default constructor, and `D d(1.0)` when a member of `D` has none (tried).
+- One with the same parameters as a constructor `D` declares.  Only the same parameters count:
+  `D(const int*)` doesn't stand in for `B(int*)`, so `D d(p)` with an `int* p` calls the inherited
+  one (`#!case SpecialInheritingConstBelowNotHidden`).
+
+An inherited constructor is `explicit` and `constexpr` as `B`'s is ([class.inhctor] p2, p3):
+`D d = 1;` is refused for an `explicit B(int)` (`#!case SpecialInheritingExplicitRefused`), and a
+`constexpr D d(3)` is a constant (`#!case SpecialInheritingConstexpr`).
+[`CCPPClasses::InheritConstructors`] writes them.
+
+The compiler differs from [class.inhctor] in these:
+
+- An inherited constructor is public whatever its access in `B`: `D d(3)` with `B(int)` private is
+  accepted, and one that is deleted in `B` fails at link, on its missing label, instead of being
+  refused ([class.inhctor] p4; both tried).
+- A class inherits from one base only: with `using B1::B1; using B2::B2;` the second replaces the
+  first (C++14 refuses the pair when both declare a constructor with the same parameters,
+  [class.inhctor] p7; a constructor `D` declares itself with those parameters is taken, as C++14
+  does).
+- The defaults are kept on the inherited constructor, rather than one constructor made for each
+  number of arguments; calls find the same constructor.
+
+## Left to the implementation
+
+What C++14 leaves to the implementation in this clause, and the compiler's answer:
+
+| N4140 | Left open | The compiler |
+|---|---|---|
+| [class.copy] p31 | Which copies and moves are left out | The table in [copy elision](#copy-elision): temporaries of the class initialising an object of it with `=`, returned or passed; not a named return value, a direct initialisation from a temporary, or a braced temporary |
+| [class.temporary] p2 | Whether an argument or result is made in a temporary first | Made in place where the copy is left out (the same table) |
+| [class.base.init] p8 | The value of a member a constructor doesn't initialise | What the memory held, but an array of scalars is zeroed |
+| [class.copy] p28 | Whether a virtual base is assigned more than once by the compiler's assignment | Once |
+| [class.base.init] p6 | A constructor that delegates to itself (no diagnostic required) | Accepted without a diagnostic |
+| [class.cdtor] p1, p3, [class.base.init] p14 | Using a part of an object before it is made or after it is destroyed (undefined) | What the memory holds; virtual calls follow the vtable pointer as it is then |
+
+## Where the compiler differs
+
+The compiler differs from C++14 in this clause in these places, each said in its section:
+
+- It accepts what C++14 refuses:
+  - a constructor returning a value ([constructors](#constructors));
+  - making an object whose part has a deleted destructor (refused only at link, or not at all with
+    `new`) ([default constructors](#default-constructors));
+  - a member initialiser naming a class that is both a direct and a virtual base, and two
+    equally good conversion functions of a base and a derived class
+    ([member initialisers](#member-initialisers), [conversions](#conversions));
+  - a `static` conversion function ([conversion functions](#conversion-functions)), and a
+    `virtual` class `operator delete` ([a class's operator new and
+    delete](#a-classs-operator-new-and-delete));
+  - a constructor `S(S)`, and copying a `const` object of a class whose member's copy constructor
+    takes a reference that isn't `const`
+    ([which the compiler declares](#which-the-compiler-declares));
+  - an inherited constructor that is private or deleted in the base, and two using-declarations
+    inheriting constructors with the same parameters ([inheriting
+    constructors](#inheriting-constructors));
+  - copying or destroying a union whose member's copy constructor or destructor isn't trivial
+    ([Classes](classes.md#members-with-constructors)).
+- It refuses what C++14 takes:
+  - a direct initialisation of a non-class type by an `explicit` conversion function, and a
+    conversion function to its own class ([conversion functions](#conversion-functions));
+  - a local reference bound through a returned reference to a temporary with a destructor
+    ([temporary objects](#temporary-objects)).
+- It gives other results:
+  - a class that declares a destructor or a copy assignment is moved, its members by their move
+    constructors, where C++14 copies it, and one that declares a copy constructor is move assigned
+    ([which the compiler declares](#which-the-compiler-declares));
+  - a temporary bound to a reference member in a member initialiser is destroyed at the end of that
+    initialiser, and default arguments' temporaries of an array's elements after the whole array;
+    a class temporary bound to an aggregate's reference member is destroyed at once
+    ([temporary objects](#temporary-objects));
+  - a constructor zeroes a member array of scalars it leaves alone
+    ([members a constructor leaves alone](#members-a-constructor-leaves-alone));
+  - `__has_trivial_constructor` is false for a constructor `= default` in its class, and
+    `__is_trivially_copyable` true for a class with a `volatile` member
+    ([default constructors](#default-constructors), [which the compiler
+    declares](#which-the-compiler-declares)).
+
+## Not supported
+
+- Inheriting constructor templates: `using B::B;` leaves out `B`'s constructor templates, so a call
+  that needs one is refused.
+- `using T::T;` in a class template whose base is its parameter `T`: making an object with it is
+  refused ("These initialisers do not match the class").
+- A local reference bound through a function's returned reference while the full expression made a
+  temporary with a destructor ([temporary objects](#temporary-objects)).
