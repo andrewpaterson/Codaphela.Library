@@ -113,7 +113,7 @@ such structs agree there.
 
 <!-- tests ClassMemberDeclaredTwiceRefused ClassMemberFunctionDeclaredTwiceRefused
 ClassMemberNamedAsClassRefused ClassMemberRulesKept ClassMemberAddressOrder
-TestCPP65GeneratorClasses -->
+TestCPP65GeneratorClasses TestCPPMemberOrderAcrossAccess -->
 
 A class's members are what its braces declare: data members, member functions, nested types
 (classes, enumerations and typedefs), and the enumerators of an unscoped enumeration defined in
@@ -147,7 +147,9 @@ union with a member function, and a local class with one.
 Non-static data members of one access are at increasing addresses in an object, in the order they
 are declared ([class.mem] p13, `#!case ClassMemberAddressOrder`).  C++14 leaves the order of
 members of different access open; the compiler places every member in the order it is declared,
-whatever its access, and pads between them as [Data Layout](data.md#class-layout) says.
+whatever its access, and pads between them as [Data Layout](data.md#class-layout) says: `char`
+members declared `public`, `private`, `public` and `protected` are at offsets 0 to 3 on both
+processors `#!case TestCPPMemberOrderAcrossAccess`.
 
 `#!case TestCPP65GeneratorClasses` runs classes on the 65C64 as a program uses them: objects
 passed and returned by value, a class whose members have copy constructors, a class template with
@@ -197,7 +199,8 @@ incomplete class elsewhere is on [Basic Concepts](basic.md#incomplete-types).
 
 <!-- tests ClassMemberFunctionDefinedOutside ClassMemberFunctionDefinedTwiceRefused
 ClassMemberFunctionUndeclaredRefused TestCppParserOutOfLineMembers
-TestCPP65GeneratorLateMemberDefinitions -->
+TestCPP65GeneratorLateMemberDefinitions ClassMemberFunctionInlineEitherDeclaration
+ClassMemberFunctionStaticLocalShared -->
 
 A function declared in a class without `friend` is a member function, static or not
 ([class.mfct] p1).  It may be defined in the class, which makes it inline, or declared there and
@@ -210,12 +213,13 @@ members defined outside with the whole qualified name, conversion functions and 
 `void geran::CFood<M>::DoStuff(void)` and `geran::CFood<M>::operator float* ()`
 (`#!case TestCppParserOutOfLineMembers`).
 
-A member function defined outside is inline if either declaration says `inline` ([class.mfct] p3).
+A member function defined outside is inline if either declaration says `inline` ([class.mfct] p3,
+`#!case ClassMemberFunctionInlineEitherDeclaration`).
 A non-inline member function is defined at most once in a program ([class.mfct] p4): a second
 definition in the unit is refused, also when the first was in the class
 (`#!case ClassMemberFunctionDefinedTwiceRefused`); two units defining it fail to link ([Basic
 Concepts](basic.md#across-units)).  A `static` local in a member function is one object, whichever
-object the function is called on ([class.mfct] p6).
+object the function is called on ([class.mfct] p6, `#!case ClassMemberFunctionStaticLocalShared`).
 
 A member function defined outside its class must have been declared in it ([class.mfct] p2,
 [class.mem] p1).  The compiler refuses a definition whose name the class doesn't have
@@ -277,11 +281,14 @@ that all overloads of one name have a ref-qualifier if one does, are on
 
 ## Static members
 
+<!-- tests ClassStaticThroughObjectEvaluated ClassStaticDefinitionFindsBase -->
+
 A member declared `static` is the class's, not each object's ([class.static] p1).  It is named
-`S::s`, or through an object, `o.s` or `p->s`, in which case the object's expression is still
-worked out: `G().R()`, for a static `R`, calls `G` ([class.static] p2).  In the class's own member
-functions, and in a derived class's, it is named alone, as if `S::` were written ([class.static]
-p3): `int Y::i = g();` in `struct Y : X` calls the static `X::g`.
+`S::s`, or through an object, `o.s` or `p->s`, in which case the object's expression is still worked
+out: `G().R()`, for a static `R`, calls `G` ([class.static] p2,
+`#!case ClassStaticThroughObjectEvaluated`).  In the class's own member functions, and in a derived
+class's, it is named alone, as if `S::` were written ([class.static] p3): `int Y::i = g();` in
+`struct Y : X` calls the static `X::g`, not a global `g` `#!case ClassStaticDefinitionFindsBase`.
 
 ### Static member functions
 
@@ -302,7 +309,7 @@ takes `static virtual int F();`.
 ### Static data members
 
 <!-- tests ClassStaticDataMember StaticMembers StaticMemberDefinedOutside ClassStaticMemberOfOwnType
-StaticMemberAddress -->
+StaticMemberAddress TestCPPStaticMemberNotDefined -->
 
 A static data member is one object, not part of any object of its class ([class.static.data] p1):
 `a.n = 5` is seen as `b.n` and `S::n`, and `sizeof(S)` doesn't count it
@@ -316,12 +323,12 @@ initialised and destroyed as a global is ([class.static.data] p6, [Start-up and
 Exit](startup.md#initialising-globals)), and its label is the class's name and its own
 ([Names](names.md#members)).
 
-A static data member is defined once in the program, if it is odr-used ([class.static.data] p4):
-one that is used and never defined fails at link, its label missing, as any variable does
-([Basic Concepts](basic.md#across-units)).  Each has one address, a class template's instance's
-too: `&ic<int, 5>::value` compared with itself is equal, and `constexpr`, `const` and plain static
-members of classes and class templates bound to references or pointed to read and change the one
-object (`#!case StaticMemberAddress`).
+A static data member is defined once in the program, if it is odr-used ([class.static.data] p4): one
+that is used and never defined compiles and fails at link, its label missing, as any variable does
+([Basic Concepts](basic.md#across-units), `#!case TestCPPStaticMemberNotDefined`).  Each has one
+address, a class template's instance's too: `&ic<int, 5>::value` compared with itself is equal, and
+`constexpr`, `const` and plain static members of classes and class templates bound to references or
+pointed to read and change the one object (`#!case StaticMemberAddress`).
 
 A class without a name, and a class inside one, can't have static data members
 ([class.static.data] p4); the compiler takes `struct { static int n; } g;`.  A local class can't
@@ -362,12 +369,12 @@ one though it is never used (`#!case ClassStaticConstexprFloatUnusedNotConstantR
 class template the initialiser is checked where an instance's member is used
 ([Implicit instantiation](templates.md#implicit-instantiation)).
 
-A member given its value in the class still needs a definition at namespace scope if it is
-odr-used, and that definition has no initialiser ([class.static.data] p3): binding `S::d` to a
-`const double&` needs `constexpr double S::d;` (`#!case ClassStaticConstexprFloat`).  Without it
-the link fails on the missing label.  A `const` member may instead be declared in the class and
-given its value in its definition (`#!case DclConstexprStaticMemberInitialisedInClass`); it is
-then a constant after that definition.
+A member given its value in the class still needs a definition at namespace scope if it is odr-used,
+and that definition has no initialiser ([class.static.data] p3): binding `S::d` to a `const double&`
+needs `constexpr double S::d;` (`#!case ClassStaticConstexprFloat`).  Without it the link fails on
+the missing label `#!case TestCPPStaticMemberNotDefined`.  A `const` member may instead be declared
+in the class and given its value in its definition
+(`#!case DclConstexprStaticMemberInitialisedInClass`); it is then a constant after that definition.
 
 C++14 refuses two things here that the compiler takes: a definition that repeats an initialiser
 (`const int S::k = 4;` for `static const int k = 3;`, where the compiler keeps 3), and a
@@ -377,7 +384,7 @@ that isn't `volatile`.
 ## Unions
 
 <!-- tests ClassUnion ClassUnionMemberFunctions ClassUnionBaseRefused ClassUnionAsBaseRefused
-ClassUnionVirtualRefused ClassUnionReferenceMemberRefused -->
+ClassUnionVirtualRefused ClassUnionReferenceMemberRefused ClassUnionStaticMembers -->
 
 A union is a class whose non-static data members share one place: at most one of them holds a
 value at a time, the one last written, and the union is big enough for its largest ([class.union]
@@ -388,7 +395,8 @@ in C++14, but for the common initial sequence of standard layout structs
 by the other member.
 
 A union may have member functions, constructors and a destructor
-(`#!case ClassUnionMemberFunctions`), and static data members, but ([class.union] p2):
+(`#!case ClassUnionMemberFunctions`), and static data members, which aren't in its objects
+(`#!case ClassUnionStaticMembers`), but ([class.union] p2):
 
 - no virtual function (`#!case ClassUnionVirtualRefused`);
 - no base class, and it is no base class (`#!case ClassUnionBaseRefused`,
@@ -400,7 +408,8 @@ A union without a constructor of its own is initialised from braces by its first
 
 ### Members with constructors
 
-<!-- tests ClassUnionClassMember UnionWithConstructor ClassUnionClassMemberDeletedRefused -->
+<!-- tests ClassUnionClassMember UnionWithConstructor ClassUnionClassMemberDeletedRefused
+ClassUnionSwitchMember -->
 
 A union's member may be of a class with constructors, a destructor or copy operations of its own.
 The union then doesn't make or destroy that member itself: the union's special member function of
@@ -422,7 +431,7 @@ both of these, which the compiler takes:
   nothing.
 
 To change which member holds the value, the program destroys the one and makes the other in its
-place with placement `new` ([class.union] p4):
+place with placement `new` ([class.union] p4, `#!case ClassUnionSwitchMember`):
 
 <!-- cpp
 #include <new>
@@ -444,7 +453,9 @@ int Switch(UMOrN& u)
 ### Anonymous unions
 
 <!-- tests ClassAnonymousUnion AnonymousUnion ClassAnonymousUnionNotStaticRefused
-ClassAnonymousUnionFunctionRefused ClassAnonymousUnionMemberWithConstructor -->
+ClassAnonymousUnionFunctionRefused ClassAnonymousUnionMemberWithConstructor
+ClassAnonymousUnionPrivateRefused ClassAnonymousUnionStaticRefused
+ClassAnonymousUnionNestedTypeRefused TestCPPAnonymousStruct -->
 
 `union { ... };`, with no name and no object declared, is an *anonymous union*: an unnamed object
 whose members are named as if declared in the scope around it, sharing one place ([class.union]
@@ -452,7 +463,9 @@ p5).  It may be in a block, a class or a namespace (`#!case ClassAnonymousUnion`
 members `long i` and `char c[4]` in one are read as `s.i` and `s.c`, and on both processors
 `c[0]` holds `i`'s lowest byte (`#!case AnonymousUnion`).  An anonymous union has only public
 non-static data members: a member function (`#!case ClassAnonymousUnionFunctionRefused`), a
-nested type, a `private` member or a static data member in one is refused ([class.union] p5, p6).
+nested type (`#!case ClassAnonymousUnionNestedTypeRefused`), a `private` or `protected` member
+(`#!case ClassAnonymousUnionPrivateRefused`) or a static data member
+(`#!case ClassAnonymousUnionStaticRefused`) in one is refused ([class.union] p5, p6).
 A union that declares an object, `union { int aa; } obj;`, isn't anonymous, and `aa` alone is
 refused.
 
@@ -478,7 +491,9 @@ variant member whose default constructor isn't trivial ([class.ctor] p4); the co
 class a default constructor that makes no variant member.
 
 The compiler also takes an anonymous struct, `struct { int y; };` in a class, whose members are the
-class's, as g++ and the Microsoft compiler do ([Supported C++](../language.md#what-is-supported)).
+class's, as g++ and the Microsoft compiler do ([Supported C++](../language.md#what-is-supported),
+`#!case TestCPPAnonymousStruct`).  C++14 refuses it: a member declaration declares a member
+([class.mem] p1).
 
 ## Bit-fields
 
@@ -561,7 +576,7 @@ static data members may be defined at namespace scope: `int E::In::x = 4;`
 ## Local classes
 
 <!-- tests LocalClass ClassLocalSameNames ClassLocalMemberTemplateRefused
-ClassLocalMemberDefinedOutsideRefused ClassLocalStaticMemberRefused -->
+ClassLocalMemberDefinedOutsideRefused ClassLocalStaticMemberRefused ClassLocalTemplateArgument -->
 
 A class defined in a function is a local class: its name is known in its block only, and its
 member functions are defined in it (`#!case LocalClass`).  It sees what the function sees, its
@@ -574,7 +589,8 @@ Local classes of one name in two functions, or in two blocks of one function, ar
 classes, each with its own member functions, static member functions and vtable
 (`#!case ClassLocalSameNames`); their labels are told apart on
 [Names](names.md#nested-and-local-classes).  A local class may be a template argument: a function
-template called with an object of one is an instance for that class.
+template called with an object of one is an instance for that class, and so is a class template
+named with one ([temp.arg.type] p2, `#!case ClassLocalTemplateArgument`).
 
 A local class's rules ([class.local] p2, p4, [temp.mem] p2):
 
@@ -630,7 +646,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
     (copying runs every member's copy constructor over the one place), default making a class
     whose anonymous union has a member with a default constructor of its own, two variant
     members with default member initialisers, and an anonymous union member named as another
-    member of its class ([unions](#unions));
+    member of its class ([unions](#unions)), and an anonymous struct in a class
+    ([anonymous unions](#anonymous-unions));
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).
 - It refuses what C++14 takes:

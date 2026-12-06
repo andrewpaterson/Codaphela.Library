@@ -181,7 +181,7 @@ class's own `operator&` is on the [Overloading](overloading.md) page.
 
 ## Unary plus and minus
 
-<!-- tests UnaryPlusMinus UnaryMinusPointerRefused UnaryPlusClassRefused -->
+<!-- tests UnaryPlusMinus UnaryMinusPointerRefused UnaryPlusClassRefused TestCPPNegateLeast -->
 
 Unary `+` takes an arithmetic value, an unscoped enumeration's or a pointer, and gives its value,
 promoted ([expr.unary.op] p7).  Unary `-` takes an arithmetic value or an unscoped enumeration's,
@@ -201,7 +201,7 @@ conversion `#!case UnaryPlusClassRefused`.
 Since an `unsigned short` promotes to `unsigned int` on the W65C816, `-us` is unsigned there and
 negative on the 65C64.  The negative of the most negative value of a signed type doesn't fit, which
 C++14 leaves undefined; the compiler gives the value itself: `-x` of an `int` -32768 on the W65C816,
-and of a `long` -2147483648 on both, is `x` (tried).
+and of a `long` -2147483648 and the least `long long` on both, is `x` `#!case TestCPPNegateLeast`.
 
 ## Logical negation
 
@@ -454,8 +454,10 @@ in a constant expression it is refused, `constexpr int z = 1 / 0;`
 
 ### Division by zero and overflow at run time
 
+<!-- tests TestCPPDivisionByZero -->
+
 The compiler neither refuses nor warns of a divide by zero outside a constant expression, and the
-code doesn't stop or trap.  What it gives (tried on both processors, no case):
+code doesn't stop or trap.  What it gives (`#!case TestCPPDivisionByZero`):
 
 | | 65C64, every width; W65C816, 8 and 16 bits | W65C816, 32 and 64 bits |
 |---|---|---|
@@ -507,10 +509,10 @@ they are ([expr.add] p6).  `#!case AdditivePointers` shows:
 - `p += 2` and `p -= idx` move `p` (as `p = p + 2`), and `"abc" + 1` points at `'b'`.
 
 A pointer's arithmetic is done on all its bits, so on the W65C816 it carries into the bank byte: a
-`long*` at `0xFFFC` plus 1 is `0x10000` (tried).  An index narrower than a pointer is extended by
-its sign, or by zeros if it is unsigned, before it is multiplied by the element's size.  A result
-outside the array, one past the end apart, is undefined in C++14 ([expr.add] p5); the compiler works
-it out all the same, and nothing checks it.
+`long*` at `0xFFFC` plus 1 is `0x10000` `#!case TestCPPPointerComparisons`.  An index narrower than
+a pointer is extended by its sign, or by zeros if it is unsigned, before it is multiplied by the
+element's size.  A result outside the array, one past the end apart, is undefined in C++14
+([expr.add] p5); the compiler works it out all the same, and nothing checks it.
 
 The difference is a [`ptrdiff_t`], whose type C++14 leaves to the implementation ([expr.add] p6):
 `long` on the W65C816, where a 16 bit `int` can't hold the distance between two addresses, and `int`
@@ -531,7 +533,8 @@ Refused:
 
 ## Shift operators
 
-<!-- tests ShiftRules ShiftFloatRefused ShiftByFloatRefused ShiftPointerRefused -->
+<!-- tests ShiftRules ShiftFloatRefused ShiftByFloatRefused ShiftPointerRefused
+TestCPPShiftsTooFar -->
 
 `<<` and `>>` group left to right, and take integer or unscoped enumeration operands, each promoted
 on its own ([expr.shift] p1).  The result's type is the promoted left operand's, whatever the right
@@ -559,7 +562,7 @@ can't hold ([expr.shift] p1, p2).  The compiler shifts the bits all the same: `-
 | negative, constant | the same | refused by the assembler (`A shift amount cannot be negative`) |
 
 The width is the promoted left operand's, so on the W65C816 `1 << 16` of an `int` is 0 and on the
-65C64 65536 (all tried on both processors; no case).  A constant count too far is warned of
+65C64 65536 `#!case TestCPPShiftsTooFar`.  A constant count too far is warned of
 ([Diagnostics](diagnostics.md#widened-arithmetic-and-shifts)), and in a constant expression either
 kind of shift is refused ([Constant Expressions](constants.md)).  How the W65C816's routines shift
 by a count not known until the program runs is on [Runtime Routines](runtime.md#shifts).
@@ -570,7 +573,8 @@ A floating point value is refused on either side (`#!case ShiftFloatRefused`,
 ## Relational operators
 
 <!-- tests RelationalRules RelationalPointerIntegerRefused RelationalUnrelatedPointersRefused
-RelationalMemberPointersRefused RelationalClassRefused RelationalNullPointerRefused -->
+RelationalMemberPointersRefused RelationalClassRefused RelationalNullPointerRefused
+TestCPPPointerComparisons -->
 
 `<`, `>`, `<=` and `>=` group left to right and give a `bool` ([expr.rel] p1).  Their operands are
 arithmetic, enumerations' values or pointers.  Arithmetic operands are brought to one type by the
@@ -585,7 +589,11 @@ is less), of 64 bit values, of `char`s, enumerators and `bool`s, and of pointers
 - Pointers into one array order as their indexes do, one past the end too, and members of one object
   order as they are declared, a member's address after its object's start ([expr.rel] p3).
 - Any two pointers to objects compare by their addresses, as unsigned numbers of 32 bits on both
-  processors (on the W65C816 the bank byte the highest): `(int*)0x10 < (int*)0x80000000` (tried).
+  processors (on the W65C816 the bank byte the highest): `(int*)0x10 < (int*)0x10000` and
+  `(int*)0x10000 < (int*)0xFF0000` on both, and `(int*)0x10 < (int*)0x80000000` on the 65C64.
+  The W65C816 keeps 24 bits of an address, so there `(int*)0x80000000` is null
+  ([Pointers and integers](casts-and-memory.md#pointers-and-integers),
+  `#!case TestCPPPointerComparisons`).
   C++14 leaves the order of pointers to unrelated objects unspecified ([expr.rel] p4); this is the
   compiler's answer, and two pointers to functions order the same way.
 
@@ -623,9 +631,9 @@ shows:
 C++14 leaves unspecified whether two pointers to virtual member functions are equal ([expr.eq] p3).
 Such a pointer holds a thunk named for the vtable slot it calls through ([Objects at Run
 Time](objects.md#pointers-to-virtual-member-functions)), so two pointers to the same virtual
-function are equal, and pointers to two virtual functions of one class aren't (tried).  A null
-pointer to a data member is 0, and no member's pointer is ([Data
-Layout](data.md#pointers-to-members)).
+function are equal, and pointers to two virtual functions of one class aren't
+`#!case TestCPPPointerComparisons`.  A null pointer to a data member is 0, and no member's pointer
+is ([Data Layout](data.md#pointers-to-members)).
 
 Refused: a pointer and an integer that isn't a null pointer constant
 `#!case EqualityPointerIntegerRefused`; pointers to unrelated types

@@ -51,7 +51,8 @@ program runs: `Pick(0)` and `Guarded(-1)`, which reads a global, give 7 and the 
 <!-- tests ConstantConstVariables ConstantRunTimeConstRefused ConstantNonConstVariableRefused
 ConstantConstDoubleRefused ConstantVolatileRefused ConstantStaticMemberOutside
 ConstantClassTemplateStaticMember ConstantObjects ConstantLocalObjects ConstexprNotConstant
-ConstexprAggregate ConstexprArray ConstexprString ConstexprReferencesAndPointers -->
+ConstexprAggregate ConstexprArray ConstexprString ConstexprReferencesAndPointers
+ConstantReadBeforeInitialiserRefused ConstantConstClassObjectRefused -->
 
 Reading the value of an object (the lvalue to rvalue conversion) is allowed in a constant
 expression only for these objects ([expr.const] p2.7):
@@ -65,7 +66,8 @@ expression only for these objects ([expr.const] p2.7):
   template's member defined after the class (`template<class T> const int W<T>::k = 3;`) is one in
   each instance, an explicit specialisation's own value included
   `#!case ConstantClassTemplateStaticMember`.  A `const int` read before its initialiser is no
-  constant: `extern const int k; int a[k]; const int k = 3;` is refused (tried, no case).
+  constant: `extern const int k; int a[k]; const int k = 3;` is refused
+  `#!case ConstantReadBeforeInitialiserRefused`.
 - An object defined `constexpr`, or a part of one that isn't `mutable`.  This is how a constant
   of a floating point or class type, an array or a pointer is read: `gp.b`, `gl.to.b`,
   `gt[1][2]`, `gpp->b`, `(*gpp).a`, `gc.Sum()` and a copy of a `constexpr` object
@@ -84,10 +86,10 @@ Anything else isn't read in a constant: a variable that isn't `const`
 (`#!case ConstantNonConstVariableRefused`, `#!case ConstexprNotConstant`), a `const int` whose
 initialiser isn't a constant (`const int n = Get();`, `#!case ConstantRunTimeConstRefused`), a
 `const double`, which isn't `constexpr` `#!case ConstantConstDoubleRefused`, and anything
-`volatile`, `const` or not `#!case ConstantVolatileRefused`.  A `const` object of a class type is
-no constant either, even when its initialiser is a constant: `const P gp = { 1 };` makes `gp.a`
-no enumerator's value (tried), and an object constant initialised that isn't `constexpr` isn't
-read `#!case BasicConstantInitialisedIsNoConstantRefused`.
+`volatile`, `const` or not `#!case ConstantVolatileRefused`.  A `const` object of a class type is no
+constant either, even when its initialiser is a constant: `const P gp = { 1 };` makes `gp.a` no
+enumerator's value `#!case ConstantConstClassObjectRefused`, and an object constant initialised that
+isn't `constexpr` isn't read `#!case BasicConstantInitialisedIsNoConstantRefused`.
 
 The compiler differs in one thing: a `mutable` member of a `constexpr` object is read as a
 constant (`struct S { int a; mutable int m; };` with `constexpr S s = { 1, 2 };` makes
@@ -133,25 +135,28 @@ worked out [R816_Clz16]`.
 ConstantSignedProductOverflows ConstantLeastDividedByMinusOne ConstexprCallOverflows
 ConstexprLoopOverflows ConstantShiftTooFarRefused ConstantNegativeShiftRefused
 ConstexprDivisionByZero ConstexprOutOfBounds ConstantNullDereferenceRefused
-SignedOverflowAtRunTimeCompiles -->
+SignedOverflowAtRunTimeCompiles ConstantNegateLeastRefused ConstantDanglingLocalRefused
+ConstantFloatDivideByZeroRefused -->
 
 An operation whose behaviour C++14 leaves undefined is no constant ([expr.const] p2.5).  The
 compiler finds these:
 
 - A signed `+`, `-` or `*` whose value its type can't hold ([expr] p4)
   (`#!case ConstantSignedSumOverflows`, `#!case ConstantSignedProductOverflows`), and unary `-`
-  of the least value (`-L` of the least `int`, tried).
+  of the least value (`-L` of the least `long long`, `#!case ConstantNegateLeastRefused`).
 - A division or remainder by 0, and the least value divided by -1 ([expr.mul] p4)
   (`#!case ConstexprDivisionByZero`, `#!case ConstantLeastDividedByMinusOne`).
 - A shift by a negative count, or by the width of the promoted left operand or more
   ([expr.shift] p1) (`#!case ConstantShiftTooFarRefused`, `#!case ConstantNegativeShiftRefused`).
 - A left shift of a negative value, or one whose value the unsigned type of the same width can't
-  hold ([expr.shift] p2): `-1 << 1` on both processors, `3 << 30` on the W65C816 (tried).
+  hold ([expr.shift] p2): `-1 << 1` on both processors, `3 << 30` on the W65C816
+  `#!case TestCPPConstantsOnEachProcessor`.
 - A read or write outside an object, an array's element past its end ([expr.add] p5)
   `#!case ConstexprOutOfBounds`, or through a null pointer `#!case ConstantNullDereferenceRefused`.
 - A read or write of a local of a function that has returned ([basic.life] p6): `*F()` of an
-  `F` that returns the address of its local (tried).
-- A floating point division by 0 ([expr.mul] p4): `constexpr double d = 1.0 / 0.0;` (tried).
+  `F` that returns the address of its local `#!case ConstantDanglingLocalRefused`.
+- A floating point division by 0 ([expr.mul] p4): `constexpr double d = 1.0 / 0.0;`
+  `#!case ConstantFloatDivideByZeroRefused`.
 - A floating point value converted to an integer type that can't hold it ([conv.fpint] p1):
   `constexpr long x = (long)1e30;` (tried).
 
@@ -200,13 +205,15 @@ undefined ([dcl.type.cv] p4).
 ### Casts, this, new and comparisons
 
 <!-- tests ConstantReinterpretCastRefused ConstantAddressAsNumberRefused ConstantNamedCast
-ConstantThisOutsideRefused ConstantNewRefused ConstantUnrelatedPointerCompareRefused -->
+ConstantThisOutsideRefused ConstantNewRefused ConstantUnrelatedPointerCompareRefused
+ConstantDynamicCastRefused TestCPPConstantThrowRefused ConstantDifferentObjectsEqual -->
 
 - `reinterpret_cast` is no constant ([expr.const] p2.13) `#!case ConstantReinterpretCastRefused`,
   and neither is an address cast to an integer in the cast notation, which is a
   `reinterpret_cast`: where an object is isn't known until the program is linked
   `#!case ConstantAddressAsNumberRefused`.
-- `dynamic_cast` is no constant ([expr.const] p2.12); it calls the runtime (tried).
+- `dynamic_cast` is no constant ([expr.const] p2.12); it calls the runtime
+  `#!case ConstantDynamicCastRefused`.
 - `static_cast` of a constant to an integer type is a constant, as the cast notation is:
   `static_cast<int>(7.9)` is 7 and `static_cast<unsigned char>(300)` 44 `#!case ConstantNamedCast`.
   A `static_cast` from `void*` to a pointer to an object is accepted (`static_cast<int*>((void*)
@@ -217,12 +224,13 @@ ConstantThisOutsideRefused ConstantNewRefused ConstantUnrelatedPointerCompareRef
   `#!case ConstantThisOutsideRefused`.
 - `new` and `delete` are no constants ([expr.const] p2.17, p2.18) `#!case ConstantNewRefused`,
   and neither is `throw` ([expr.const] p2.20): a `constexpr` function that reaches a `throw` is
-  no constant (tried, in a build with exceptions).
-- A relational comparison whose result C++14 leaves unspecified is no constant
-  ([expr.const] p2.19, [expr.rel] p4): `&ga < &gb` of two globals is refused, `It compares
-  pointers to different objects` `#!case ConstantUnrelatedPointerCompareRefused`.  Pointers into
-  one array compare by their places in it.  `==` and `!=` of two different objects are defined:
-  `&ga == &gb` is false (tried).  A pointer compared with a number that isn't 0 is refused.
+  no constant, in a build with exceptions, and one whose `throw` isn't reached is
+  `#!case TestCPPConstantThrowRefused`.
+- A relational comparison whose result C++14 leaves unspecified is no constant ([expr.const] p2.19,
+  [expr.rel] p4): `&ga < &gb` of two globals is refused, `It compares pointers to different objects`
+  `#!case ConstantUnrelatedPointerCompareRefused`.  Pointers into one array compare by their places
+  in it.  `==` and `!=` of two different objects are defined: `&ga == &gb` is false
+  `#!case ConstantDifferentObjectsEqual`.  A pointer compared with a number that isn't 0 is refused.
 
 ## Constant expressions
 
@@ -435,9 +443,13 @@ no number until the program is linked`.
 
 A `constexpr` variable whose initialiser the compiler can't yet write as IR is not refused: it is
 made by the start-up code, as a global with a dynamic initialiser is, and is no constant to what
-reads it.
+reads it.  This is on purpose, so that such a program still builds.  C++14 has a `constexpr`
+variable's initialiser be a constant expression ([dcl.constexpr] p9): where it is one, the variable
+is a constant there, and a constant expression that reads it, which C++14 takes, is refused here.
 
 ### Limits
+
+<!-- tests TestCPPConstantLimits -->
 
 C++14 lets an implementation limit what it works out ([expr.const] p2.4, [implimits]).  The
 compiler gives up on a constant that evaluates more than 1,048,576 full-expressions, or whose
@@ -446,7 +458,8 @@ full-expressions do nothing is stopped too: the interpreter runs at most 64 inst
 full-expression it allows.  Where a constant is needed the program is then refused, `It takes too
 long to work out, in L(long)`, `Its calls go too deep to be worked out, in D(int), called from
 itself 511 times` (`#!case TestCPP65GeneratorErrors`).  A recursion 512 calls deep is worked out,
-and 513 isn't (tried on both processors).  The limits are
+and 513 isn't, on both processors; and allowed one full-expression, the interpreter runs 63
+instructions and a return, and not 64 `#!case TestCPPConstantLimits`.  The limits are
 [`CCPPCompileOptions::muiConstantSteps`] and [`CCPPCompileOptions::muiConstantDepth`]
 ([Compile Options](options.md#constant-expressions)).
 
@@ -478,7 +491,7 @@ unsigned negation, 64 bit multiplies and divides, `(int)-3.99` (-3), `long long`
 
 ### Constants on each processor
 
-<!-- tests TestCPP816NestedConstants TestCPP65IRConstantTypes -->
+<!-- tests TestCPP816NestedConstants TestCPP65IRConstantTypes TestCPPConstantsOnEachProcessor -->
 
 A constant's type is the type C++ gives the expression on the processor built for, so an
 expression of `int` or `unsigned int` is worked out in 16 bits on the W65C816 and 32 on the 65C64:
@@ -495,10 +508,10 @@ expression of `int` or `unsigned int` is worked out in 16 bits on the W65C816 an
 | `-1 < 1u` | false | false |
 | `(unsigned char)255 + 1` | 256 | 256 |
 
-(Tried on both processors; `#!case TestCPP65IRConstantTypes` shows the 65C64's.)  So a template
-argument may pick another specialisation: `A<65535u + 1>` is `A<0>` on the W65C816, and the
-`long long` it then names makes `((A<65535u + 1>::T)1 + 65535u) >> 8` 256 there, as the `char`
-of `A<65536>` makes it 256 on the 65C64 `#!case TestCPP816NestedConstants`:
+(`#!case TestCPPConstantsOnEachProcessor`; `#!case TestCPP65IRConstantTypes` shows more of the
+65C64's.)  So a template argument may pick another specialisation: `A<65535u + 1>` is `A<0>` on the
+W65C816, and the `long long` it then names makes `((A<65535u + 1>::T)1 + 65535u) >> 8` 256 there, as
+the `char` of `A<65536>` makes it 256 on the 65C64 `#!case TestCPP816NestedConstants`:
 
 ```cpp
 template<long N> struct ANested { typedef char T; };
@@ -566,9 +579,10 @@ section:
   ([Undefined behaviour](#undefined-behaviour)); a floating point cast or division by 0 folded as
   an integral constant ([Floating point](#floating-point)); an enumerator that isn't a constant
   when nothing uses its enumeration ([Where a constant is needed](#where-a-constant-is-needed)).
-- It refuses what C++14 takes: a reference variable bound to an object with static storage, read
-  in a constant ([Reading a variable](#reading-a-variable)); a builtin called straight in an
-  array's bound, a `case` or a template argument, and on the W65C816 `__builtin_clz` and
-  `__builtin_ctz` anywhere ([Calls](#calls)).
+- It refuses what C++14 takes: a reference variable bound to an object with static storage, read in
+  a constant ([Reading a variable](#reading-a-variable)); a builtin called straight in an array's
+  bound, a `case` or a template argument, and on the W65C816 `__builtin_clz` and `__builtin_ctz`
+  anywhere ([Calls](#calls)); a constant expression reading a `constexpr` variable whose initialiser
+  the compiler can't yet write as IR ([The interpreter](#the-interpreter)).
 - `noexcept` of a call that is a constant expression is false ([Where a constant is
   needed](#where-a-constant-is-needed)).

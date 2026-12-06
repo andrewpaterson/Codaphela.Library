@@ -86,7 +86,7 @@ cast sees it as the class whose constructor or destructor is running.
 ## typeid
 
 <!-- tests Typeid TypeidForms TypeidRules TypeidOfOtherTypes NullPointerTypeid
-TypeidIncompleteRefused TypeidWithoutHeaderRefused -->
+TypeidIncompleteRefused TypeidWithoutHeaderRefused ExprTypeidPolymorphicPrvalueUnevaluated -->
 
 `typeid(type)` and `typeid(expression)` give an lvalue of type `const std::type_info` that
 describes a type ([expr.typeid] p1).  The [`std::type_info`] object lasts the whole program: it
@@ -104,8 +104,9 @@ is read-only data, never made or destroyed.
   (`#!case BadTypeid`).
 - Of any other expression, `typeid` gives the expression's static type, and the expression isn't
   evaluated ([expr.typeid] p3): `typeid(rn)` of an `N&` bound to an `M` is `N` when `N` has no
-  virtual function, a function returning `N&` isn't called, and nor is one returning a
-  polymorphic class by value (`#!case TypeidRules`).
+  virtual function, a function returning `N&` isn't called (`#!case TypeidRules`), and nor is one
+  returning a polymorphic class by value, a prvalue
+  (`#!case ExprTypeidPolymorphicPrvalueUnevaluated`).
 - Of a type, `typeid` gives that type; a reference type gives the type referred to
   ([expr.typeid] p4), and `const` and `volatile` at the top are dropped ([expr.typeid] p5):
   `typeid(int&)`, `typeid(const int)` and `typeid(int)` are equal, and so are `typeid(crp)` and
@@ -127,7 +128,8 @@ StaticCastNullPointer StaticCastNullPointerToNumberRefused StaticCastAwayConstRe
 StaticCastVoidAwayConstRefused StaticCastUnrelatedPointersRefused StaticCastIntToPointerRefused
 StaticCastPointerToIntRefused StaticCastUnrelatedClassesRefused StaticCastPrivateBaseRefused
 StaticCastFromPrivateBaseRefused StaticCastAmbiguousBaseRefused DerivedVirtualBaseDowncastRefused
-ExprStaticCastToIncompleteClassPointerRefused StaticCastNonConstReferenceToValueRefused -->
+ExprStaticCastToIncompleteClassPointerRefused StaticCastNonConstReferenceToValueRefused
+TestCPPEnumOutOfRange -->
 
 `static_cast<T>(e)` makes the conversions that could be made without it, and their ways back.  Its
 result is an lvalue for an lvalue reference `T`, an xvalue for an rvalue reference to an object,
@@ -149,7 +151,7 @@ and a prvalue otherwise ([expr.static.cast] p1).  It never takes `const` or `vol
   `static_cast<E>(C::A)` (`#!case StaticCastForms`).  A value that the enumeration's enumerators
   don't cover is kept if the underlying type holds it, `static_cast<E>(3)` being 3; one that it
   doesn't hold is converted to it, as an integer would be ([Left to the
-  implementation](#left-to-the-implementation)).
+  implementation](#left-to-the-implementation), `#!case TestCPPEnumOutOfRange`).
 - `void*` converts to a pointer to an object type with at least its `const` and `volatile`
   ([expr.static.cast] p13): `static_cast<int*>(v)`, `static_cast<const int*>(cv)`.
 - `nullptr` converts to any pointer, pointer to member, `std::nullptr_t` or `bool`
@@ -203,7 +205,7 @@ are refused.  C++14 takes them, each binding the reference to a temporary, as `T
 ReinterpretCastPointerToSmallIntegerRefused ReinterpretCastFloatRefused
 ReinterpretCastIntToLongRefused ReinterpretCastToNullptrRefused ReinterpretCastClassRefused
 ReinterpretCastMemberToObjectPointerRefused ReinterpretCastRvalueToReferenceRefused
-ExprReinterpretCastReferenceToBaseKeepsAddress NullPointerCasts -->
+ExprReinterpretCastReferenceToBaseKeepsAddress NullPointerCasts TestCPPPointerIntegerMapping -->
 
 `reinterpret_cast<T>(e)` makes a value of one type from the bits of another.  Only these
 conversions are made; anything else is refused ([expr.reinterpret.cast] p1):
@@ -248,19 +250,21 @@ first on both processors (`#!case ReinterpretCastBytes`, [Data Layout](data.md#b
 
 How a pointer and an integer map to each other is the implementation's to say
 ([expr.reinterpret.cast] p4, p5).  The compiler's mapping is the pointer's 4 bytes as an unsigned
-number, the same on both processors:
+number.  The 65C64 keeps all 32 bits of an address; the W65C816 keeps 24, the bank in bits 16 to 23,
+and an integer converted to a pointer has its top byte zeroed:
 
 | Conversion | Gives |
 |---|---|
-| a pointer to a 4 byte integer | its bits: on the W65C816 the bank in bits 16 to 23 and a zero top byte, on the 65C64 the 32 bit address |
+| a pointer to a 4 byte integer | its 4 bytes as they are: on the W65C816 the top byte is zero for a pointer a conversion made, but one whose bytes were written another way (through a union) keeps its top byte |
 | a pointer to `long long` or `unsigned long long` | the 4 bytes, zero extended |
-| a 4 byte integer to a pointer | its bits |
-| a smaller integer to a pointer | extended to 4 bytes as its type is: a signed one with its sign (`int` -1 gives `0xFFFFFFFF` on the W65C816 too), an unsigned one with zeros |
-| a `long long` to a pointer | its low 4 bytes |
+| a 4 byte integer to a pointer | its bits, on the W65C816 with the top byte zeroed: `(int*)0x81234567` is `0x234567` |
+| a smaller integer to a pointer | extended to 4 bytes as its type is, a signed one with its sign and an unsigned one with zeros, then as a 4 byte one: `int` -1 gives `0xFFFFFFFF` on the 65C64 and `0x00FFFFFF` on the W65C816 |
+| a `long long` to a pointer | its low 4 bytes, and on the W65C816 its low 3 |
 | a null pointer to an integer | 0 |
 | 0 to a pointer | the null pointer |
 
-(`#!case ReinterpretCastForms`; the extensions and the cut were tried, and no case shows them.)  A
+(`#!case ReinterpretCastForms`, `#!case TestCPPPointerIntegerMapping`.)  So on the W65C816
+`(int*)0x80000000` is null ([Relational operators](operators.md#relational-operators)).  A
 pointer to a function converts to a pointer to an object and back, `void*` too, with its address
 unchanged: C++14 leaves the conversion to the implementation ([expr.reinterpret.cast] p8), and
 this compiler makes it.  A pointer to a function is the address of its entry for stack arguments
@@ -269,7 +273,8 @@ this compiler makes it.  A pointer to a function is the address of its entry for
 ## const_cast
 
 <!-- tests ConstCastForms ConstCastChangesTypeRefused ConstCastToValueRefused
-ConstCastFunctionPointerRefused ConstCastRvalueToLvalueReferenceRefused ConstCastDerivedRefused -->
+ConstCastFunctionPointerRefused ConstCastRvalueToLvalueReferenceRefused ConstCastDerivedRefused
+ConstCastRvalueToRvalueReferenceRefused -->
 
 `const_cast<T>(e)` changes only `const` and `volatile`, at any level, and nothing else
 ([expr.const.cast] p1):
@@ -281,7 +286,7 @@ ConstCastFunctionPointerRefused ConstCastRvalueToLvalueReferenceRefused ConstCas
   reference, `const_cast<int&&>(i)`; a class prvalue an rvalue reference
   ([expr.const.cast] p4).  A prvalue of any other type is refused:
   `const_cast<int&>(5)` (`#!case ConstCastRvalueToLvalueReferenceRefused`), and
-  `const_cast<int&&>(5)` too.
+  `const_cast<int&&>(5)` too (`#!case ConstCastRvalueToRvalueReferenceRefused`).
 - A pointer to a data member changes its member's qualifiers: `const_cast<int S::*>(cpm)`
   ([expr.const.cast] p5).
 - A value of a type that isn't a pointer, a pointer to member or a reference is refused:
@@ -353,7 +358,7 @@ A type in parentheses followed by an expression is a cast, and a name in parenth
 
 <!-- tests NewInitialisation NewAbstractRefused NewIncompleteRefused NewReferenceRefused
 NewVoidRefused NewAutoNoInitialiserRefused NewTooManyInitialisersRefused
-NewPrivateConstructorRefused TestCPP65GeneratorNewDelete -->
+NewPrivateConstructorRefused TestCPP65GeneratorNewDelete TestCPPNewOrderAndDelete -->
 
 `new T` makes an object of type `T` in memory that an allocation function gives, and is a pointer
 to it ([expr.new] p1).  `T` is a complete object type, not an abstract class: `new A` of a class
@@ -384,13 +389,17 @@ The object is initialised as a declaration would initialise it ([expr.new] p17,
 | `new M()` of that class | the member initialisers, the rest zero |
 
 A class without constructors of its own is zeroed before its members' constructors run, however big
-it is (`#!case TestCPP65GeneratorNewDelete`).  Two values for a scalar, `new int(1, 2)`, are refused
-(`#!case NewTooManyInitialisersRefused`); a constructor must be accessible where `new` is: a
-private one is refused (`#!case NewPrivateConstructorRefused`).
+it is (`#!case TestCPP65GeneratorNewDelete`).  A constructor of its own that leaves a member array
+of scalars uninitialised zeroes the array all the same, on purpose: `new` of an object whose
+constructor doesn't name its 30000 byte array zeroes 30000 bytes each time.  A scalar member left so
+isn't touched.  C++14 leaves both with indeterminate values ([dcl.init] p12), so a program sees no
+difference but the time it takes.  Two values for a scalar, `new int(1, 2)`, are refused
+(`#!case NewTooManyInitialisersRefused`); a constructor must be accessible where `new` is: a private
+one is refused (`#!case NewPrivateConstructorRefused`).
 
 The allocation function is called first and the initialiser's arguments worked out after it:
-`new C(Arg())` calls `operator new` before `Arg` (tried; C++14 leaves the order open,
-[expr.new] p18).
+`new C(Arg())` calls `operator new` before `Arg`, and `new int(Two())` before `Two`
+(`#!case TestCPPNewOrderAndDelete`; C++14 leaves the order open, [expr.new] p18).
 
 ### Arrays
 
@@ -550,14 +559,16 @@ each element of an array `new[]` made.  The result is `void` ([expr.delete] p1,
   `#!case DeleteTwoConversionsRefused`).  A pointer to `const` is deleted as any other.
 - A null pointer does nothing: no destructor and no deallocation function is called
   ([expr.delete] p2, p6, p7; `delete null`, `delete[] null` and `delete (C*)0` in
-  `#!case DeleteForms` and `#!case TestCPP65GeneratorNewDelete`).
+  `#!case DeleteForms`, `#!case TestCPP65GeneratorNewDelete` and
+  `#!case TestCPPNewOrderAndDelete`).
 - A class's destructor runs first, and must be accessible: a private one is refused
   ([expr.delete] p12, `#!case DeletePrivateDestructorRefused`).  `delete[]` destroys the elements
   last first, `321` for three elements made 1, 2, 3 ([expr.delete] p6).
 - A pointer to a class only declared is refused, `The class has not been defined`.  C++14 takes it,
   and leaves it undefined only when the class turns out to have a destructor or deallocation
   function of its own ([expr.delete] p5).
-- `delete` of a `void*` is taken: no destructor runs, and `operator delete` is given the pointer.
+- `delete` of a `void*` is taken: no destructor runs, and `operator delete` is given the pointer,
+  the sized one with a size of 0 when the program declares it (`#!case TestCPPNewOrderAndDelete`).
   C++14 leaves it undefined.
 
 ### Deleting through a base

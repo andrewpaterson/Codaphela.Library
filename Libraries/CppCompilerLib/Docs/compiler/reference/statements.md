@@ -67,7 +67,7 @@ happens to a block's objects when it is left is under [Leaving a block](#leaving
 
 <!-- tests StmtSubstatementIsBlock StmtSubstatementNameEndsRefused StmtIfConditionScope
 StmtConditionContextual StmtConditionArrayRefused StmtWhileConditionNameEndsRefused
-StmtConditionObjectLifetimes -->
+StmtConditionObjectLifetimes StmtDoConditionDeclarationRefused -->
 
 The statement an `if`, `else`, `switch`, `while`, `do` or `for` controls is a block of its own even
 without braces ([stmt.select] p1, [stmt.iter] p2): `if (x) int x = 2;` declares an `x` that ends
@@ -77,7 +77,8 @@ name so declared can't be used after the statement `#!case StmtSubstatementNameE
 The condition of an `if`, `switch`, `while` or `for` is an expression, or a declaration of one
 variable with an initialiser written after `=` or in braces ([stmt.select] p1, p2).  The variable
 isn't an array or a function `#!case StmtConditionArrayRefused`.  The condition of a `do` is an
-expression only: `while (int x = 0)` after a `do` is refused.
+expression only: `while (int x = 0)` after a `do` is refused ([stmt.iter] p1,
+`#!case StmtDoConditionDeclarationRefused`).
 
 A variable declared in a condition is known from its declaration to the end of the statement,
 both of an `if`'s branches included ([stmt.select] p3, `#!case StmtIfConditionScope`), and not
@@ -109,7 +110,8 @@ one, when it is false ([stmt.if] p1).  An `else` belongs to the nearest `if` bef
 <!-- tests StmtSwitchPromotion StmtSwitchDuplicateCaseRefused StmtSwitchDuplicateConvertedRefused
 StmtSwitchTwoDefaultsRefused StmtSwitchNonConstantCaseRefused StmtSwitchDeclaredObjectCondition
 StmtSwitchNestedCases StmtSwitchConditionOnce StmtSwitchScopedEnum StmtSwitchClassCondition
-BasicSwitchFloatConditionRefused SwitchLongLong -->
+BasicSwitchFloatConditionRefused SwitchLongLong StmtSwitchCaseNegativeUnsignedRefused
+StmtSwitchCaseWiderThanCondition StmtCaseRangeRefused -->
 
 ### The condition
 
@@ -133,9 +135,12 @@ temporaries are destroyed before it is compared with the cases `#!case StmtSwitc
 Each `case` value is a constant expression, converted to the promoted type of the condition
 ([stmt.switch] p2).  A value that isn't a constant is refused
 `#!case StmtSwitchNonConstantCaseRefused`,
-and so is one that the conversion would change: `case -1:` in a `switch` on an `unsigned int`.
-A value the promoted type holds is taken though the condition's own type can't: `case 300:` in a
-`switch` on a `char` is compared with the `char` promoted to `int`, so it never matches.
+and so is one that the conversion would change: `case -1:` in a `switch` on an `unsigned int`
+`#!case StmtSwitchCaseNegativeUnsignedRefused`.  A value the promoted type holds is taken though the
+condition's own type can't: `case 300:` in a `switch` on a `char` is compared with the `char`
+promoted to `int`, so it never matches `#!case StmtSwitchCaseWiderThanCondition`.  A `case` has one
+value: g++'s case ranges, `case 1 ... 3:`, are refused ([stmt.label] p1,
+`#!case StmtCaseRangeRefused`).
 
 No two case values of one `switch` may be equal once converted, so `case 1:` and `case 1u:` in a
 `switch` on a `long` clash (`#!case StmtSwitchDuplicateCaseRefused`,
@@ -208,7 +213,8 @@ A `for` whose counter is compared with a wider variable can be warned of
 <!-- tests StmtRangeForArray StmtRangeForMembers StmtRangeForFreeFunctions
 StmtRangeForInitializerList StmtRangeForTemporary StmtRangeForNoBeginRefused RangeForArray
 RangeForClass RangeForFreeBegin RangeForIterator RangeForBreakContinue RangeForObjects
-RangeForTemporary TestCppParserRangeForNewAndDelete -->
+RangeForTemporary TestCppParserRangeForNewAndDelete StmtRangeForUnknownBoundRefused
+StmtRangeForOneMemberRefused -->
 
 `for (declaration : range) statement` runs the statement once for each element of the range
 ([stmt.ranged] p1).  It is the loop below, where `__range`, `__begin` and `__end` are variables no
@@ -227,11 +233,12 @@ program can name, and `begin-expr` and `end-expr` are chosen by the range's type
 
 - An array: `__range` and `__range + N`, N its number of elements (`#!case StmtRangeForArray`,
   `#!case RangeForArray`).  An array whose length isn't known where the loop is (`extern int a[];`)
-  is refused.  An array of arrays gives its rows, which a nested loop can walk
-  `#!case RangeForObjects`.
+  is refused `#!case StmtRangeForUnknownBoundRefused`.  An array of arrays gives its rows, which a
+  nested loop can walk `#!case RangeForObjects`.
 - A class with a member named `begin` or one named `end`: `__range.begin()` and `__range.end()`,
   each overloaded on `const` as any call is (`#!case StmtRangeForMembers`, `#!case RangeForClass`).
-  A class with only one of the two members is refused, even when the other is a free function.
+  A class with only one of the two members is refused, even when the other is a free function
+  `#!case StmtRangeForOneMemberRefused`.
 - Any other class: `begin(__range)` and `end(__range)`, found in the namespaces of the range's type
   (`#!case StmtRangeForFreeFunctions`, `#!case RangeForFreeBegin`).
 - A list in braces: a `std::initializer_list` of its elements, which needs `<initializer_list>`
@@ -287,7 +294,8 @@ in a loop is the loop's.  One that is in no loop, in a `switch` only, is refused
 
 <!-- tests StmtReturnConversion StmtReturnExplicitRefused StmtReturnVoidExpression
 StmtReturnValueInVoidRefused StmtReturnNoValueRefused StmtReturnConversionsKept
-StmtReturnPointerAsNumberRefused StmtReturnScopedEnumRefused -->
+StmtReturnPointerAsNumberRefused StmtReturnScopedEnumRefused StmtReturnListExplicitRefused
+TestCPPFallingOffTheEnd -->
 
 A `return` ends the function and goes back to its caller ([stmt.return] p1).  In a function that
 returns a value it has an expression or a list in braces, which initialises the result as a copy
@@ -304,7 +312,7 @@ initialisation would initialise a variable of the function's type ([stmt.return]
   class whose constructor from `int` is explicit is refused `#!case StmtReturnExplicitRefused`,
   while `return Q(8);` is taken `#!case StmtJumpRulesKept`.  The same holds for a list:
   `return { 4 };` uses the class's constructor `#!case StmtJumpRulesKept`, and is refused when that
-  constructor is explicit.
+  constructor is explicit `#!case StmtReturnListExplicitRefused`.
 - A list in braces initialises the result as `T t = { ... };` would: an aggregate's members
   `#!case StmtReturnConversion`, a class through its constructor, and a number or pointer from one
   value, or `{}` for zero.
@@ -320,11 +328,12 @@ of a constructor's function-try-block can't return (`#!case ConstructorFunctionT
 [Exception Handling](exceptions.md)).
 
 A function whose end is reached without a `return` returns as `return;` does.  N4140 leaves what a
-function returning a value then gives undefined; the compiler returns 0 for a number, a null
-pointer for a pointer, and makes no object for a class, and says nothing.  `main` returns 0 so, as
-C++14 says ([Start-up and Exit](startup.md#returning-from-main)).
-How a result is returned, an object by value included, is on
-[Calling Conventions](calling.md#results).
+function returning a value then gives undefined; the compiler returns 0 for a number, a null pointer
+for a pointer, and makes no object for a class, and says nothing: on both processors an `int`, a
+`long`, a `long long` and a pointer so returned are 0 though the function left other values about
+`#!case TestCPPFallingOffTheEnd`.  `main` returns 0 so, as C++14 says ([Start-up and
+Exit](startup.md#returning-from-main)).  How a result is returned, an object by value included, is
+on [Calling Conventions](calling.md#results).
 
 ### goto
 
@@ -476,7 +485,8 @@ It refuses this, which C++14 takes: `T(a), g++;`, which the parser reads as a de
 
 ## Not supported
 
-- A range whose expression makes a temporary that isn't the range itself, such as
-  `for (int x : Make().Self())` where `Self` returns a reference: the compiler refuses it as
-  something it doesn't support yet.
-- g++'s case ranges (`case 1 ... 3:`) and computed `goto`.
+- A range whose expression makes a temporary with a destructor that isn't the range itself, such
+  as `for (int x : Make().Self())` where `Self` returns a reference: the compiler refuses it as
+  something it doesn't support yet.  C++14 destroys that temporary at the end of the range's
+  full-expression, before the loop runs.
+- g++'s case ranges (`case 1 ... 3:`, [above](#case-values)) and computed `goto`.
