@@ -68,7 +68,7 @@ with PyYAML's (SafeLoader, its Python tags kept as text), printed the same way: 
 ## Decisions
 
 - The YAML parser is built on the XML and JSON parsers' design ([`CBaseParser`], the markup tree in JSON's shape)
-  rather than as a reader of its own (the user, 2026-11-24: "build the YAML parser (with tests) based on the
+  rather than as a reader of its own (2026-11-24: "build the YAML parser (with tests) based on the
   existing CXMLParser and CJSONParser", once the page-to-repository map was to go in `mkdocs.yml`'s `extra.sources`,
   DocsPlan.txt decision 13).
 - [`CTextParser::SkipUTF8BOM`] was fixed at the source rather than worked round in the YAML parser: it skipped white

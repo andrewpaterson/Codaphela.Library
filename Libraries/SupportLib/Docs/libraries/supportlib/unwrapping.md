@@ -4,7 +4,7 @@ A mesh with no UVs (an isosurface, a procedural mesh) is given a UV layer so it 
 that texture is baked from materials that give a colour at any point in space.  The aim is a single megatexture, as
 Rage's (id Tech 5's MegaTexture): every surface its own texels, nothing tiled, kept as pages of which only those in
 view are in memory.  This page is the unwrap and the virtual texture as built (charts, flattening, packing, baking,
-pages), and the user's decisions.
+pages), and my decisions.
 
 [`SupportLib/UnwrapPlan.txt`] built steps 1 to 8; its steps 9 (the virtual texture) and 10 (loaded textures) were
 built as SupportLibPlan.txt's Parts D and C, which also took up [`SupportLib/VirtualTexturePlan.txt`], the virtual
@@ -192,13 +192,13 @@ jobs held back or on threads of their own, the same bytes as baked at once.
 
 ## Decisions
 
-The user said texturing is outside their expertise, so choices here are explained and a recommendation made each
+I said texturing is outside my expertise, so choices here are explained and a recommendation made each
 time (2026-11-15).
 
-1. Unwrapping lives in SupportLib: it is for any mesh, not only isosurfaces (the user, 2026-11-15).
-2. Textures will be both baked and loaded; baked first (the user, 2026-11-15).
-3. The texturing is a megatexture, as Rage's, on the object database (the user, 2026-11-15).
-4. The user took every recommendation for it (2026-11-15):
+1. Unwrapping lives in SupportLib: it is for any mesh, not only isosurfaces (2026-11-15).
+2. Textures will be both baked and loaded; baked first (2026-11-15).
+3. The texturing is a megatexture, as Rage's, on the object database (2026-11-15).
+4. I took every recommendation for it (2026-11-15):
     - texel density is one setting for the whole scene, texels per world unit, chosen by eye; every chart is laid out
       at its true size in texels, not scaled to fill an image;
     - every mip level is baked from the materials, not shrunk from the level above, and each level's gutters dilated;
@@ -210,7 +210,7 @@ time (2026-11-15).
     - materials give a colour at a 3D point and are scaled in world units;
     - an instance that bakes lighting has texels of its own; small repeated props share their mesh's;
     - UVs are made ready for the virtual texture now, but the first textures are ordinary images, one a mesh.
-5. After steps 1 to 8, asked one at a time (the user, 2026-11-16): the layout's size is kept on the UV layer; solid
+5. After steps 1 to 8, asked one at a time (2026-11-16): the layout's size is kept on the UV layer; solid
    textures have a placement; every mip level is baked; a bake keeps a face's old colour as a tint; grown charts by
    LSCM stay the default; the solver is made faster and TestMeshUnwrap runs on the W65C816 again with coarser meshes
    there; ARAP is built (it became the default); the textured scene's three hundredths allowance stays and FMA stays
@@ -219,44 +219,44 @@ time (2026-11-15).
    iterations as a chart has UVs, and TestMeshUnwrap fell from 12.5G to 3.66G cycles on the 65C64 and from 60.7G to
    13.5G on the W65C816 (with spheres of 16 by 8 and tori of 24 by 8 there), inside its 4G instructions.
 7. Texel density, first look (2026-11-16): spheres of radius 1 with a quarter unit checker in WindowInputTester's
-   isosurface tab looked "much better" to the user at 128 texels to the unit than at 64.  Settled as decision 9.
+   isosurface tab looked "much better" to me at 128 texels to the unit than at 64.  Settled as decision 9.
 
 The rest were asked one at a time on 2026-12-01 and 02, when what was left of the four plans was planned again
-(SupportLibPlan.txt), each with a recommendation the user took unless it says otherwise.
+(SupportLibPlan.txt), each with a recommendation I took unless it says otherwise.
 
 8. A chart wider or taller than 1,024 texels (eight pages) is split; the reason is a layout's image before the virtual
-   texture and tighter packing, not the cache, which fetches only the pages on screen (the user, 2026-12-01: "1024
+   texture and tighter packing, not the cache, which fetches only the pages on screen (2026-12-01: "1024
    texels").
 9. The texel density is the scene's, 128 texels to a unit when it doesn't say, and every unwrap and bake of its meshes
-   reads it (the user, 2026-12-01: "Per scene, default 128").
+   reads it (2026-12-01: "Per scene, default 128").
 10. Pages of 128 texels with a 4 texel border, 120 used; a cache 4,096 texels square (1,024 pages), a setting a small
-    machine or the rasteriser can make 2,048 (the user, 2026-12-01: "128 page, 4096 cache").
+    machine or the rasteriser can make 2,048 (2026-12-01: "128 page, 4096 cache").
 11. A page has two layers, colour (ARGB) and normals (x, y and z in the mesh's space), each a cache of its own sharing
-    one page table; shine, gloss and glow become a third layer when a renderer reads them (the user, 2026-12-01:
+    one page table; shine, gloss and glow become a third layer when a renderer reads them (2026-12-01:
     "Colour + normal").
-12. A page is encoded once, when it is baked, and stored so: both layers BC7 (the user, 2026-12-01: "BC7 stored").
+12. A page is encoded once, when it is baked, and stored so: both layers BC7 (2026-12-01: "BC7 stored").
     The normals can't be BC5, which keeps two channels and rebuilds z as positive: these are in the mesh's space and
     point any way.  Vulkan copies the blocks in as they are; the rasteriser decodes a page as it enters its cache.
     Storage is lossy, and a page is made exact again only by baking it again.
 13. The codec is Richard Geldreich's bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo (b943862,
-    2026-07-30), ported into the house style (the user: "see if you can use Rich Geldreich['s] version, refactored for
+    2026-07-30), ported into the house style ("see if you can use Rich Geldreich['s] version, refactored for
     compatibility and style with these projects"), taken under its public domain choice (its licence is MIT or the
     Unlicense), and proved block for block against the original before tidying.  Not bc7e.ispc (it needs Intel's ISPC)
-    nor Basis Universal's scalar port (Apache 2.0, machine-derived).  It is left out of the 65 suites (the user: "Leave
+    nor Basis Universal's scalar port (Apache 2.0, machine-derived).  It is left out of the 65 suites ("Leave
     it out of their test suites (unless it proves good exercise / testing for the compilers)"): tried once through
     the HCP65 compiler, it passed on both processors and found no compiler fault (2026-12-02).
 14. An opaque block decodes with alpha 255 exactly ([`SBC7Settings`]'s bOpaqueAlpha, the default): bc7enc chose mode
     6's p bits for colour alone, so about 8% of opaque texels came out 254, and neither it nor bc7e.ispc guards
-    against that.  With it off the port is bc7enc's block for block (the user, 2026-12-02: implement it and test it).
+    against that.  With it off the port is bc7enc's block for block (2026-12-02: implement it and test it).
 15. A chart no bigger than a page sits within one page, and a bigger one starts at a page's corner where that takes the
     layout no more than a quarter of a page higher: within one page keeps a small chart's pages to one (2026-12-01).
-16. Each of the rasteriser's workers notes the pages it samples in a bitmap of its own, joined after the frame (the
-    user, 2026-12-01: "Note as it draws").  Vulkan's fragment shader marks them with an atomicOr as it draws, rather than
+16. Each of the rasteriser's workers notes the pages it samples in a bitmap of its own, joined after the frame
+    (2026-12-01: "Note as it draws").  Vulkan's fragment shader marks them with an atomicOr as it draws, rather than
     in a feedback draw of its own, so a device needs fragmentStoresAndAtomics, which every desktop one has; one without
-    isn't chosen (the user, 2026-12-02: "Yes, accept the new GPU requirement").
+    isn't chosen (2026-12-02: "Yes, accept the new GPU requirement").
 17. Jobs never touch the object system, which isn't yet safe to use from several threads: a job bakes through plain
     pointers gathered on the scene's thread, and that thread makes, stores and reads the page objects (2026-12-02).
-18. A cache never lets go a page its frame used (the user, 2026-12-02: "Build it").  Letting go the one used least
+18. A cache never lets go a page its frame used (2026-12-02: "Build it").  Letting go the one used least
     lately, as it did, meant that once the view wanted more than the cache held every slot tied and each frame's 16
     loads went into one slot, each over the last (in Vulkan each waiting for the GPU); preferring a slot not filled
     that frame stopped that but let go pages in use, so 16 areas of the picture swapped between fine and blurred every
@@ -265,7 +265,7 @@ The rest were asked one at a time on 2026-12-01 and 02, when what was left of th
 19. The rasteriser's log2 ([`RasterLib/Rasteriser.cpp`]'s RasterLog2) is exact to within 1/350, so the rasteriser picks
     the level Vulkan's shader does: taking the bits after the highest as the fraction, it was up to 0.086 low, and near
     where a view changes level the two renderers' caches held different pages (2026-12-02).
-20. Baked lighting not yet (the user, 2026-12-01: "Not yet"): every light stays live in the renderers, lit per pixel
+20. Baked lighting not yet (2026-12-01: "Not yet"): every light stays live in the renderers, lit per pixel
     from the baked normals, and every instance shares its mesh's texels.  Direct light baked without shadows or bounced
     light would only repeat what the renderers work out, at the cost of a private copy of texels for each lit
     instance.  When shadows, ambient occlusion or bounced light are wanted it takes the shape decision 4 gave: light in

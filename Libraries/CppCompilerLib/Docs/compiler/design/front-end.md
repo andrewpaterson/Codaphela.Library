@@ -20,7 +20,7 @@ for the [IR front end](ir.md) to write.  [Inside the Compiler](../inside.md) lis
 someone who will change it.
 
 The library started on 2026-10-21 as CppParserLib, a parser for the IDE's syntax highlighting, and grew into the
-compiler.  The user's decisions that day still shape it: a hand-written recursive descent parser that looks names up
+compiler.  My decisions that day still shape it: a hand-written recursive descent parser that looks names up
 as it parses, a semantic pass kept apart from the parser, a syntax tree that keeps where each node came from in the
 tokens, and the IDE as the first consumer.  The same code runs in a build and in the IDE's check of a file
 ([`CCPPSemanticPass`]), so anything the front end gets wrong shows in both.
@@ -35,7 +35,7 @@ tokens, and the IDE as the first consumer.  The same code runs in a build and in
 | Mean | [`CCPPUnit`] and its parts, [`CCPPBinder`], [`CCPP65TypeChecker`] | Classes laid out, templates instantiated, calls bound, each expression typed. |
 
 Each stage keeps its own [`CCPPErrors`]: a list of "File (line, column): message [token]" lines with the file, line,
-column and token of each.  The user asked for one error class shared by the stages, with an instance each, not one
+column and token of each.  I asked for one error class shared by the stages, with an instance each, not one
 list for all (2026-10-23).  The preprocessor's tokens are its own (an entry's token is -1), the tokeniser's are
 preprocessed token indices, the parser's and the unit's C++ token indices.  The unit's list belongs to
 [`CCPPDiagnostics`], which also decides when an error is said at all (below).  [`gcUserError`] is left for the
@@ -44,7 +44,7 @@ compiler's own sanity checks, not for errors in the source.
 ## The preprocessor
 
 [`CCPPPreprocessor`] works a line at a time, as a C preprocessor does, but its macro expansion was rewritten on
-2026-10-21 (the user's choice over mending the old one, which had no rescanning or hide sets and crashed on the
+2026-10-21 (my choice over mending the old one, which had no rescanning or hide sets and crashed on the
 C standard's 6.10.3.5 examples).  It reads from a stack of sources, [`SPPSource`]: a file, a macro's replacement or an
 argument, so a macro's expansion is read before the rest of the line that invoked it and rescanning crosses lines.
 A macro being expanded is disabled while its source is read, and a token that named a disabled macro is marked
@@ -274,7 +274,7 @@ trials as exact numbers, so a change that lays classes out early or walks the tr
 
 Each fundamental type is a type of its own however wide ([`SCPP65Type`] has its integer kind): `int` and `long` are
 different on the 65C64 though both are 32 bits, as are `short` and `int` on the W65C816.  Until 2026-11-18 the
-compiler's types were its sizes; the user asked for each to have its own identity, so they overload, specialise
+compiler's types were its sizes; I asked for each to have its own identity, so they overload, specialise
 templates, are caught and named apart, and labels use the Itanium codes ([Names](../inside.md#names)).  Promotions
 and the usual arithmetic conversions go by rank ([`CCPP65Types::Promote`], [`CCPP65Types::Arithmetic`]).
 `std::nullptr_t` is a type of its own too ([`CPP65TK_NullPointer`]), converting to any pointer and to `bool` only where
@@ -327,7 +327,7 @@ A constant is worked out two ways, the quick one first ([`CCPPConstantFolder`]):
    arguments, in IR, with front ends of its own that generate no code, and [`CIRInterpreter`] runs it, writing each
    `constexpr` function it calls the same way when asked and keeping it.
 
-The user's ruling (2026-11-15) was to run the IR rather than teach the tree folder C++14's statements one at a time:
+My ruling (2026-11-15) was to run the IR rather than teach the tree folder C++14's statements one at a time:
 the IR already says loops, locals, assignments and returns, and the front end already writes it.  The interpreter
 keeps memory as objects and pointers as an object and an offset, so it catches a read of what was never written or a
 store outside its object.  Its integer arithmetic is the optimiser's folding, so the two can't disagree.
@@ -349,7 +349,7 @@ step.
 ## Classes, vtables, `typeid` and `dynamic_cast`
 
 Classes without virtual bases are laid out as MSVC lays them out ([`CCPPClassLayout`]), because BaseLib reads and writes
-its classes as raw bytes.  Virtual bases (the user, 2026-11-16) are laid out the Itanium ABI's way, offsets in the
+its classes as raw bytes.  Virtual bases (2026-11-16) are laid out the Itanium ABI's way, offsets in the
 vtable and not a pointer in the object, which is usually smaller: after the class's own part, once each, with
 complete and base versions of constructors and destructors and a cut-down VTT, so a base being made or destroyed sees
 its own virtual functions.  One difference from Itanium was kept: a nearly empty virtual base isn't made a primary base
@@ -364,18 +364,18 @@ offset, and flags: reached publicly, virtual).  All of it is written by [`CCPPCl
 unit, so a type info's address is its identity across units.  It costs 8 bytes a vtable part and a type info per
 polymorphic class whether or not any `dynamic_cast` is used; the names cost the kernal 1,021 bytes (2026-11-18).
 
-`dynamic_cast` (asked for by the user 2026-11-03, first to make BaseLib's [`Ptr::IsInstanceOfTemplateClass`] cheap) is
+`dynamic_cast` (I asked for it 2026-11-03, first to make BaseLib's [`Ptr::IsInstanceOfTemplateClass`] cheap) is
 a conversion when it casts to a base, and `dynamic_cast<void*>` reads the distance to the top in place.  Otherwise it
 calls `R_DynamicCast`, a routine written once into each unit that casts ([`CCPP65IRFrontEnd::DynamicCastRoutine`],
 [`CCPPGlobals::WriteDynamicCast`]) in a section the linker keeps one of, so no library has to be linked.  It searches
 the object's class's entries for the target, refusing a base reached through a private one or found twice.  The
-first version wrote the search inline at every cast; the user chose the routine after seeing the sizes (2026-11-20): a
+first version wrote the search inline at every cast; I chose the routine after seeing the sizes (2026-11-20): a
 function with one cast went from 423 to 451 bytes to 59 on the W65C816, and from 188 to 202 to 34 on the 65C64.  A
 failed `dynamic_cast<T&>` traps without exceptions and throws [`std::bad_cast`] with them.
 
 A class whose destructor is virtual has one more virtual function, its deleting destructor
 ([`CCPP65IRFrontEnd::DeletingDestructor`], [`CCPPClass::mpcDeleting`]), so `delete` through a base frees with the right
-class's `operator delete` and size (the user chose it over type info at run time, 2026-11-20).  Its call of the global
+class's `operator delete` and size (I chose it over type info at run time, 2026-11-20).  Its call of the global
 `operator delete` is a weak reference, so a program with virtual destructors and no heap still links.
 
 ## Exceptions
@@ -412,18 +412,18 @@ as the record code cites by step.
 
 ## C++14 compliance
 
-The aim (the user, 2026-11-19) is a freestanding C++14 implementation first and the standard library after.  It is
+The aim (2026-11-19) is a freestanding C++14 implementation first and the standard library after.  It is
 measured by `Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformance.cpp`: groups of small programs, each
 returning a number made of bits or required to be refused, run on both processors.  The clause groups were written
 paragraph by paragraph from N4140, every case checked against `g++ -std=c++14 -pedantic-errors` first
 (`Tests/TestCppCompilerLib/Conformance/clauses.py`), the older stage groups against the Microsoft compiler.  The way a
-clause was done: measure, show the user the list worst first (wrong code, valid code refused, invalid code accepted),
-fix what the user picks.  Where g++ and the standard's text disagree, g++ was followed and the case left out.
+clause was done: measure, show me the list worst first (wrong code, valid code refused, invalid code accepted),
+fix what I pick.  Where g++ and the standard's text disagree, g++ was followed and the case left out.
 
 | Groups | State on 2026-12-04 |
 |---|---|
 | Clauses 2, 3, 4, 6 to 14 and 16 | Every case passes on both processors. |
-| Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; the user didn't want it fixed). |
+| Clause 5 | All but ConstantInactiveUnionMemberRefused on the 65C64 (the interpreter keeps bytes, not which union member is active; I didn't want it fixed). |
 | Clause 15 (the Exceptions group, built with the option on) | All 180 pass. |
 | Stage1 to Stage10, Works | The hand-written cases of the first C++11 and C++14 work: all pass. |
 
@@ -432,7 +432,7 @@ What is left (owed checks on Windows, the freestanding headers, a few small thin
 each stage was built, [`CppCompilerLib/CppParserTodo.txt`], is kept only as the record the sources cite by number;
 its rulings are below, by those numbers.
 
-Deliberately not as the standard says (the user accepted each, 2026-11-16 unless dated):
+Deliberately not as the standard says (I accepted each, 2026-11-16 unless dated):
 
 - Access control allows a little more: a class template's instances are one class, and a friend function is known
   by its name alone.
@@ -446,26 +446,26 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
 
 ## Decisions
 
-- The front end (the user, 2026-10-21): replace the old raw-text parser and keep the tokeniser; C++14 (N4140); a
+- The front end (2026-10-21): replace the old raw-text parser and keep the tokeniser; C++14 (N4140); a
   hand-written recursive descent parser with name lookup as it parses, tentative parsing and precedence climbing; the
   semantic pass separate; nodes in an arena with first and last tokens, types separate from syntax; the highlighter its
   first consumer.  Windows system headers are skimmed, not compiled.
 - The macro expansion core was rewritten, not mended; the project, library, header maps, directive tokenising and
-  conditional stack were kept (the user, 2026-10-21).
-- One error class, [`CCPPErrors`], an instance for each stage (the user, 2026-10-23).
+  conditional stack were kept (2026-10-21).
+- One error class, [`CCPPErrors`], an instance for each stage (2026-10-23).
 - A function that overrides a base class's virtual function without `override` or `final` is warned about, as
   g++'s `-Wsuggest-override` does, and the warning is on by default (`mbWarnMissingOverride` in
-  [`CCPPCompileOptions`]; the user, 2026-11-16).  A destructor isn't warned about.
+  [`CCPPCompileOptions`]; 2026-11-16).  A destructor isn't warned about.
 - `__cplusplus` is `201402L` (2026-11-15).  `"%"PRId64` with no space is read as g++ reads it.
-- Access control is enforced, and what it broke in BaseLib and HCP65 was fixed with it (the user, 2026-11-15).
-- `constexpr` by running the IR, planned on its own (the user, 2026-11-15).
+- Access control is enforced, and what it broke in BaseLib and HCP65 was fixed with it (2026-11-15).
+- `constexpr` by running the IR, planned on its own (2026-11-15).
 - Virtual inheritance in scope and tested thoroughly (2026-11-15), laid out Itanium's way (question 9, 2026-11-16).
-- A failed `dynamic_cast<T&>` traps when there are no exceptions (the user, 2026-11-15).
+- A failed `dynamic_cast<T&>` traps when there are no exceptions (2026-11-15).
 - Exceptions: built, off by default, programs opt in (question 1; "Keep it off by default, programs opt in",
   2026-11-18).  The second-way-out scheme, assembly declared `noexcept`, the runtime in Libc65, `throw(...)` lists
   built, no exception across an interrupt or a kernal call, every function returning with the carry clear: the plan's
   assumed answers, accepted ("Your assumed answers are fine", 2026-11-18).  Speed-ups only past 5% in size or 2% in
-  time; the user stopped them after the 65C64's stubs were shared ("Stop the speed ups here please", 2026-11-20).  The
+  time; I stopped them after the 65C64's stubs were shared ("Stop the speed ups here please", 2026-11-20).  The
   IDE checks a file with its build configuration's options, made by the build's own code (2026-11-20).
 - The library (question 2, 2026-11-19): "I don't use the C++ Std Libs, and don't want to include the library with
   their source code in any of my projects"; Libc65 stays; "a freestanding C++14 implementation first, then the
@@ -489,7 +489,7 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
   constructor templates later (built in the re-plan of that day); `R_DynamicCast` as a routine ("Build the runtime
   function").
 - A union's inactive member read in a constant on the 65C64 is left accepted ("no I don't want item 2", 2026-11-20).
-- A sweep is measured and shown as a list before anything is fixed; the user picks what is fixed (2026-11-19).
+- A sweep is measured and shown as a list before anything is fixed; I pick what is fixed (2026-11-19).
 - `override` and `final` in a header's class are checked by the unit that first needs the class whole, not by every
   unit that names it (DeclarationsSpeedPlan question 1, 2026-11-21).
 - Rules go where both the type checker and the IR front end ask them (the clause sweeps, 2026-11-21): the checker and
@@ -505,7 +505,7 @@ Deliberately not as the standard says (the user accepted each, 2026-11-16 unless
 - The compliance plan's owed checks: a Microsoft build of the compiler and its tests, the cases run against the
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
   configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`] C).
-- The freestanding headers and then the standard library (the plan's D), waiting for the user's word.
+- The freestanding headers and then the standard library (the plan's D), waiting for my word.
 - The semantic pass's list in `TestCPPConformanceChecked.h` (above).
 - `__cplusplus` was to have a setting for `201703L` (2026-11-15); there is none.
 - The declarations phase, after 2026-11-21's work, has small costs no one has chased (question 3 of that plan, the

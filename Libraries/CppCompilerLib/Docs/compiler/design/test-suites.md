@@ -14,7 +14,7 @@ files list, with the test projects that already pass natively.  The same test pa
 is the widest check there is that compiled code does what the C++ says, and a test that fails on one only points
 straight at the compiler (or at a library assuming a host).
 
-The user asked for them on 2026-10-24 ("same as compiling and running all BaseLib tests for the 65C64, make the
+I asked for them on 2026-10-24 ("same as compiling and running all BaseLib tests for the 65C64, make the
 compiler support all tests in StandardLib"), and for TestSupportLib's the same day.  They paid for themselves at
 once.  Making them pass found, among others: by-value `operator[]` on an object, qualified member calls
 (`obj.Base::f`), local anonymous unions, `alignof` and `static_assert` in functions, a virtual function dropped
@@ -42,7 +42,7 @@ as a test, and links each as its own program: the same file with only that call 
 ([`CCPP65Builder::LinkWith`]).  A call inside `#ifndef NO_65X`, `NO_816` or `NO_65C64` ... `#endif` is left out on
 the processors the guard names ([`TestLib/Assert.h`] defines `NO_65X` for both, from the compiler's `__W65C816__`
 and `__65C64__`, so native builds see every call); any other directive inside `main` fails the suite.  The guards
-were TestBaseLib65Tests.cpp's lists until HCP65-IDE's TestBaseLibOnHCP65Plan.txt (T2, the user's choice, 2026-12-02):
+were TestBaseLib65Tests.cpp's lists until HCP65-IDE's TestBaseLibOnHCP65Plan.txt (T2, my choice, 2026-12-02):
 in `main` they also leave the calls out of the whole test project built as one HCP65 program.
 
 A program per test, rather than the whole test project as one program, because the whole TestBaseLib was 3.4MB on
@@ -225,7 +225,7 @@ looped for ever until the start up grew an [`_Exit`] that stops at once ([`CppCo
 ## The W65C816 ports
 
 All four suites took the W65C816 as their second processor once the back end could run them; TestSupportLib65 was
-ported last (2026-10-30, the user asked), and passed with 44 programs and 12,258 asserts that day.  The work is how
+ported last (2026-10-30, I asked), and passed with 44 programs and 12,258 asserts that day.  The work is how
 the libraries became correct at a 16 bit `int` and, later, a 16 bit [`size`]; the rules themselves are in [W65C816
 Back End Design](w65c816.md#widths-int-size-and-lsize).
 
@@ -233,8 +233,8 @@ What the libraries changed, from SupportLib's port:
 
 - **Counts past 64KB are [`lsize`]**: [`CChannels`]' size, positions and byte sizes, its data a
   [`CArrayLargeChar`], [`CChannelsCopier`] and bit offsets; [`CImage::GetByteSize`] and pixel sizes; the PNG, TGA,
-  BMP, RAD, WAV, SFT and TrueType file offsets; [`CSound`]'s byte sizes, and later its frames (2026-10-30, the user
-  asked: as [`size`] a sound stopped at 65,535 frames and TestModPlayer failed on the `BASELIB_SIZE16` host build).
+  BMP, RAD, WAV, SFT and TrueType file offsets; [`CSound`]'s byte sizes, and later its frames (2026-10-30, I asked: as
+  [`size`] a sound stopped at 65,535 frames and TestModPlayer failed on the `BASELIB_SIZE16` host build).
   Channel IDs stay [`size`].
 - **32 bit values say so**: packers' coordinates, image resampler sizes, tile layer positions and BMP/TGA/PNG
   widths became [`int32`], and their loop counters with them; [`CInt32Rect`]'s [`int64`] initialiser was removed.
@@ -256,8 +256,8 @@ Codabase, a 32 bit LCG in TestTransactionConcurrency).  None of them sees a wrap
 uiRowFrames` both [`size`]): the last TestModPlayer bug was one.
 
 Profiling the ported suite on the W65C816 (2026-10-30) put the [`CChannels`] accessors under 0.5% of its cycles and
-C++ soft float at about 90%, most of it 64 bit shifts by a variable count.  So variable shifts were made fast (the
-user asked): a count below 5 loops a bit at a time, a larger one moves whole bytes and words first and then jumps
+C++ soft float at about 90%, most of it 64 bit shifts by a variable count.  So variable shifts were made fast (I asked):
+a count below 5 loops a bit at a time, a larger one moves whole bytes and words first and then jumps
 into 7 unrolled one bit steps ([`CIRW65C816Selector::ShiftInA`]); 64 bit shifts and far frames do the same in
 memory ([`CIRW65C816Selector::ShiftInMemory`]), which took TestSupportLib65 on the W65C816 from 77.0G to 54.2G
 cycles.
@@ -265,28 +265,28 @@ cycles.
 ## Decisions
 
 - Libc65 is tested on the 65C64, not natively; the Libc65 tests already in TestCppCompilerLib stay, and new ones go
-  in TestLibc65 (the user, 2026-10-23).
-- The libraries' real tests run on the simulators, from the libraries' real sources (the user, 2026-10-24).
+  in TestLibc65 (2026-10-23).
+- The libraries' real tests run on the simulators, from the libraries' real sources (2026-10-24).
 - One program per test: the whole of TestBaseLib (3.4MB) doesn't fit below the 65C64's stack (2026-10-24).
 - Free C++ functions are labelled with their parameter types (`_Sum__FPKij`); `extern "C"` functions, `main` and
-  the global `new` and `delete` are plain (2026-10-24, my choice for the libraries' overloads; the user hasn't
+  the global `new` and `delete` are plain (2026-10-24, Claude's choice for the libraries' overloads; I haven't
   ruled on it).
-- The 65C64's heap is above 2MB, past the devices when there is more than 16MB (2026-10-24, my choice; the user
-  hasn't ruled on it).
+- The 65C64's heap is above 2MB, past the devices when there is more than 16MB (2026-10-24, Claude's choice; I
+  haven't ruled on it).
 - A test too slow for 4G instructions is left out with the count it took, not given a longer limit: a whole run
   stays minutes (2026-10-24).  Speeding the library up instead is preferred where it is the library's cost
   (TestSetUnknown, 2026-10-24).
-- [`CChannels`] counts in [`lsize`]; a "natural + large" choice inside [`CImage`] was tried and dropped by the user
+- [`CChannels`] counts in [`lsize`]; a "natural + large" choice inside [`CImage`] was tried and dropped
   (2026-10-30): the accessors were under 0.5% of the W65C816's cycles.  Pixel speed is to come from W65C816
-  blitters over image cels, not from the generic accessors (the user, 2026-10-30: "The real optimisation is going
+  blitters over image cels, not from the generic accessors (2026-10-30: "The real optimisation is going
   to be needed when we start using ImageCels to do rendering ... 816 specific blitters").
-- [`CSound`]'s frames are [`lsize`] (the user, 2026-10-30).
-- A variable shift loops below 5 bits (the user's choice, 2026-10-30).
+- [`CSound`]'s frames are [`lsize`] (2026-10-30).
+- A variable shift loops below 5 bits (my choice, 2026-10-30).
 - Programs run side by side on workers, each with its own copy of the folder (TestSpeedPlan.txt step 3,
   2026-11-19).
 - Each processor writes its own `Output/<target>`, and an unknown argument exits 2 instead of quietly running the
   65C64 (2026-11-14).
-- The 65 suites are built and run in Release only, on both processors (the user, 2026-11-08 and 2026-11-19).
+- The 65 suites are built and run in Release only, on both processors (2026-11-08 and 2026-11-19).
 
 ## Not done
 

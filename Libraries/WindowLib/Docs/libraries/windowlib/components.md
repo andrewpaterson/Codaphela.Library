@@ -377,54 +377,53 @@ is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the
 
 ## Decisions
 
-- **A label is a canvas** (2026-10-20): the user asked for a label extending [`CComponent`] drawn with
+- **A label is a canvas** (2026-10-20): I asked for a label extending [`CComponent`] drawn with
   [`CMapsCanvasDraw`]; it extends [`CCanvas`] because that draw draws onto a canvas.
-- **A label's text is drawn at its top left; alignment comes only from the container it is in** (the user,
-  2026-10-20).
-- **Transparency is opt-in; canvases are opaque by default**, for speed (the user chose this option, 2026-10-20).
+- **A label's text is drawn at its top left; alignment comes only from the container it is in** (2026-10-20).
+- **Transparency is opt-in; canvases are opaque by default**, for speed (I chose this option, 2026-10-20).
 - **A button is a container of parts**, not one canvas drawing itself; **a click is an event**, not a virtual to
-  override; **its look's priority is pushed, then mouse over, then focussed, then normal** (the user, 2026-10-21).
+  override; **its look's priority is pushed, then mouse over, then focussed, then normal** (2026-10-21).
 - **A button image's cels are cropped to their opaque pixels but keep the tile's size**, rather than blitting empty
-  pixels (the user, 2026-10-21).
+  pixels (2026-10-21).
 - **A window has one default button clicked by enter unless the focussed component wants enter**, and a button drawn
-  with default images while it is the default (the user's choices, 2026-10-21).
+  with default images while it is the default (my choices, 2026-10-21).
 - **The Jewel images are drawn at runtime** ([`CJewelImageGenerator`], moved into WindowLib from the button test) and
-  the PNG strips deleted (the user, 2026-10-21); their pixels matched the PNGs to within one level in a few
-  focussed-state pixels, re-accepted by the user.
+  the PNG strips deleted (2026-10-21); their pixels matched the PNGs to within one level in a few
+  focussed-state pixels, re-accepted by me.
 - **The old blue button images stay as PNG test input**, converted from BMP, and edges stretch through
-  [`CImageCanvasDraw`]'s stretch option rather than a test's own class (the user, 2026-10-19).
+  [`CImageCanvasDraw`]'s stretch option rather than a test's own class (2026-10-19).
 - **Menus are [`CMenuBar`], [`CMenuContainer`] (a [`CListContainer`]) and [`CMenuItem`], with bar items that are
-  buttons and item columns aligned by a grid** (the user named them, 2026-10-22).  CList, CMenu and CImageCelCanvas
-  were renamed [`CListContainer`], [`CMenuContainer`] and [`CIconComponent`] at the user's request the same day.
-- **Menus look like IntelliJ's**: a smaller Inter font and rounded highlights (the user, 2026-10-22), the highlight a
-  [`CRoundedBoxCanvasDraw`] holding an image draw rather than a subclass of one (the user chose composition).
-- **Popup corners stay square**, as IntelliJ's on Linux (the user, 2026-10-22).
-- **Menus that don't fit on the bar are cut off on the right, not squashed** (the user, 2026-11-23).
+  buttons and item columns aligned by a grid** (I named them, 2026-10-22).  CList, CMenu and CImageCelCanvas
+  were renamed [`CListContainer`], [`CMenuContainer`] and [`CIconComponent`] at my request the same day.
+- **Menus look like IntelliJ's**: a smaller Inter font and rounded highlights (2026-10-22), the highlight a
+  [`CRoundedBoxCanvasDraw`] holding an image draw rather than a subclass of one (I chose composition).
+- **Popup corners stay square**, as IntelliJ's on Linux (2026-10-22).
+- **Menus that don't fit on the bar are cut off on the right, not squashed** (2026-11-23).
 - **Tall menus scroll in a scroll pane; a bar's menus stay below the bar**, cut to the space there, rather than move up
-  (the user, 2026-11-23).
+  (2026-11-23).
 - **Every widget takes the theme and its content** in its Init, never images or colours of its own ("theme
-  everywhere", the user, 2026-10-23).  The theme's own rules are in [WindowLib](index.md).
+  everywhere", 2026-10-23).  The theme's own rules are in [WindowLib](index.md).
 - **A combo box hears its list's clicks through [`CComponent::PopupItemClicked`] on the popup's owner**, not by
-  listening to the menu, so [`CBaseObject::Free`] touches no other object (the user chose this over changing how
+  listening to the menu, so [`CBaseObject::Free`] touches no other object (I chose this over changing how
   objects are freed, 2026-10-23).
-- **Dialogs are real native windows** (the user, 2026-10-23), shown modally from a tick, never from input, because
+- **Dialogs are real native windows** (2026-10-23), shown modally from a tick, never from input, because
   input isn't re-entrant.
-- **A form of rows is a component, [`CForm`], a grid** (the user, 2026-11-29: "Plan the form component", "A grid",
+- **A form of rows is a component, [`CForm`], a grid** (2026-11-29: "Plan the form component", "A grid",
   "CForm."; the HCP65 IDE's CleanupPlan2 questions 3 to 3l): there was no form outside [`CDialog`], so the IDE and the
   emulator wrote its rules again by hand.  Every form's gaps are [`TM_DialogLabelGap`] beside labels and before a
   further pair, with no setting; a row may have several pairs, a right part being a pair with no label; rows hide
   and show; a settings page gives its own row gap.  [`CFileChooser`] isn't one: its list, a row that takes the
   height, and its gaps of 8 would bend it.
-- **Dialogs are watched from their look** (the user, 2026-11-29: "The dialog's look (Recommended)", then
+- **Dialogs are watched from their look** (2026-11-29: "The dialog's look (Recommended)", then
   "SDialogLook::Init (Recommended)"; the HCP65 IDE's CleanupPlan2 questions 5 and 11): the IDE's features each told
   its script of the dialog they were about to show, 45 of them, and stopped it in 27; the look every dialog already
   has carries the watcher, so every dialog is watched and stopped.  The look has [`SDialogLook::Init`], so a program
   that fills one in can't leave the watcher unset.
 - **[`CDialog`] and [`CFileChooser`] live in WindowLib** (moved from the HCP65 tester, 2026-10-27); the chooser follows
   JFileChooser's Metal layout with IntelliJ's toolbar icons.
-- **[`CMessageDialog`] and dock groups' shared tab menus** were the user's WindowLib cleanup items 5 and 6
+- **[`CMessageDialog`] and dock groups' shared tab menus** were my WindowLib cleanup items 5 and 6
   (2026-11-07).
-- **Toolbars, status bars and tool tips are WindowLib classes** shared by LogiCim and the IDE (the user, 2026-11-08).
+- **Toolbars, status bars and tool tips are WindowLib classes** shared by LogiCim and the IDE (2026-11-08).
 
 ## Not done
 

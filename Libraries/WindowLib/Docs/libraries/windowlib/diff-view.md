@@ -137,9 +137,9 @@ difference.  [`TestStandardLib/TestTextDiff.cpp`] covers the diff, the line mapp
 
 ## Decisions
 
-- Unaligned, as IntelliJ's default (the user, 2026-11-05): no blank spacers; each side shows its own text and line
+- Unaligned, as IntelliJ's default (2026-11-05): no blank spacers; each side shows its own text and line
   numbers, scrolling maps lines through the blocks, and the divider's curved shapes join the blocks.
-- Read only first (the user, 2026-11-05): both sides selectable and copyable, not editable; an editable right side
+- Read only first (2026-11-05): both sides selectable and copyable, not editable; an editable right side
   later.
 - The view only reads [`CSimpleTextDiff`] (its mutators are for [`CTextDiffProducer`] only) and reuses
   [`CScrollPane`] and [`CCodeEditor`] unchanged; what it needed went into them as general features (2026-11-05).

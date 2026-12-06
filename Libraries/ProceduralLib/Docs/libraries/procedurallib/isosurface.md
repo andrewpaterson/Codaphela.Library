@@ -143,7 +143,7 @@ round right up to its rim. A face corner whose normal would be more than 45 degr
 normal. A mesh with UVs, skin or materials is left as it was ([`CMeshModifier::CanRebuild`]).
 
 [`CMeshFlatFaces`] then [`CMeshMergeNormals`] were used first. Merging at 30 degrees split corners wherever coarse
-faces fanned through more (4 of 5300 corners on five spheres smoothly joined), which showed as creases; the user found
+faces fanned through more (4 of 5300 corners on five spheres smoothly joined), which showed as creases; I found
 the shape's normals much better (2026-11-15).
 
 ## What it measured
@@ -194,15 +194,15 @@ record.
 ## Decisions
 
 - Dual contouring on an octree with a plane fit for each vertex, not plain marching cubes, so a V, a mitred elbow or
-  a cube's edge keeps its crease; detail goes where the shape needs it (the user, 2026-11-15).
-- Spheres, cylinders, cubes and convex hulls must all work, and so must what is made by joining and cutting them (the
-  user, 2026-11-15).
+  a cube's edge keeps its crease; detail goes where the shape needs it (2026-11-15).
+- Spheres, cylinders, cubes and convex hulls must all work, and so must what is made by joining and cutting them
+  (2026-11-15).
 - Marching cubes is built as the baseline, without MC33's cases (2026-11-15).
-- The shape is a [`CShape`] and the isosurface takes a `Ptr<CShape>` (the user's decision in ShapePlan).
-- The 3x3 symmetric Jacobi solver is in BaseLib (the user, 2026-11-15).
+- The shape is a [`CShape`] and the isosurface takes a `Ptr<CShape>` (my decision in ShapePlan).
+- The 3x3 symmetric Jacobi solver is in BaseLib (2026-11-15).
 - The fit's cut off is a hundredth of A'A's largest eigenvalue, and the vertex stays clamped in its cell
   (2026-11-15, measured).
-- Normals come from the shape (CMeshShapeNormals). The user first took [`CMeshMergeNormals`] after flat faces
+- Normals come from the shape (CMeshShapeNormals). I first took [`CMeshMergeNormals`] after flat faces
   (2026-11-15), then judged the shape's normals much better the same day.
 - A closed [`CMesh`] as a shape (closest triangle through a spatial index) waits until something needs it: it is far
   slower than the shapes above.

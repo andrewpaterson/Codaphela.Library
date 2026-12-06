@@ -75,7 +75,7 @@ parentheses as parse back to the same tree. Strings escape `%`, `*`, `\`, `,` in
 CExcellonWriter always writes METRIC: inch coordinates and diameters are multiplied by 25.4 (exact, in [`CNumber`]),
 coordinates always have a `.`, and KiCad's FORMAT comment is updated to match.
 
-Every Gerber and drill file of the user's 658-Computer boards (1426 Gerber and 336 drill files) round-tripped (write,
+Every Gerber and drill file of my 658-Computer boards (1426 Gerber and 336 drill files) round-tripped (write,
 parse, write identical, the same interpreter events), and gerbonara 1.6.3 read the originals and the written files
 identically, 1.05 million objects (2026-10-21). gerbonara can't read AB block apertures at all.
 
@@ -139,7 +139,7 @@ marked `G04 Board <name>` and followed by `%TD*%`. CExcellonDrillMerger merges d
 diameter and TA.AperFunction, smallest first, slots canned (G85), and takes the mouse bites as extra holes.
 CGerberPanelFiles writes `<panel>-<KiCad suffix>` files.
 
-The tabs follow the user's rulings, as CGerberPanelTabs' defaults:
+The tabs follow my rulings, as CGerberPanelTabs' defaults:
 
 | Rule | Value |
 |---|---|
@@ -183,16 +183,15 @@ Renders were checked with librsvg (through Python's gi Rsvg): cairosvg ignores S
 
 ## Decisions
 
-- Keep the Ucamco files and the official grammar's structure (the user, 2026-10-21).
+- Keep the Ucamco files and the official grammar's structure (2026-10-21).
 - GerberLib may depend on SupportLib and its images; the coverage rasteriser moved out of BaseLib into SupportLib
-  (the user, 2026-10-21).
-- The vector code is shared with SupportLib's [`CImageDraw`] and font rasteriser: the user's "do them all" for the
+  (2026-10-21).
+- The vector code is shared with SupportLib's [`CImageDraw`] and font rasteriser: my "do them all" for the
   shared vector drawing (2026-10-21).
 - Panels: boards are merged into one panel per layer with mouse bites; boards turn in 90 degree steps, exactly (swap
-  and negate; R and O swap sizes, P's rotation, macros as rotated copies rather than LR) (the user, 2026-10-21).
-- The packing outline is the centre line of the edge cuts (the board's edge) and the gap is the router bit (the user,
-  2026-10-22).
-- The tab rulings in the table above (the user, 2026-10-22; one tab per 30 mm changed to the user's request the same
+  and negate; R and O swap sizes, P's rotation, macros as rotated copies rather than LR) (2026-10-21).
+- The packing outline is the centre line of the edge cuts (the board's edge) and the gap is the router bit (2026-10-22).
+- The tab rulings in the table above (2026-10-22; one tab per 30 mm changed to my request the same
   day).
 
 ## Not done

@@ -271,30 +271,30 @@ outside the main window, Escape, Control, live sash drags, the floating border, 
 ## Decisions
 
 - **Visual Studio's docking**: guides (the compass and edge markers) while dragging, tool window title bars with the
-  window position menu, pin and close, tool tabs along the bottom of their group, document tabs along the top (the
-  user, 2026-11-05).
+  window position menu, pin and close, tool tabs along the bottom of their group, document tabs along the top
+  (2026-11-05).
 - **The layout is kept as XML** through [`CXMLWriter`] and [`CXMLFile`], **not with [`CObject`] Save and Load**, as
-  Visual Studio keeps its per user state beside a project (the user, 2026-11-05).  Components still save and load
+  Visual Studio keeps its per user state beside a project (2026-11-05).  Components still save and load
   as before; that isn't how a layout is kept.
-- **Sashes resize live**, since layout is cached (the user took the recommendation, 2026-11-05; the fallback was
+- **Sashes resize live**, since layout is cached (I took the recommendation, 2026-11-05; the fallback was
   Visual Studio's bar that resizes on release).
 - **Floating windows have no platform frame**; WindowLib draws it, so a floating window's drag is one WindowLib sees and
-  can show guides for, alike on X11 and Windows (the user took the recommendation, 2026-11-05).
+  can show guides for, alike on X11 and Windows (I took the recommendation, 2026-11-05).
 - **Documents are in the layout file**, reopened by the application through the unknown pane event, as Visual Studio
-  reopens a solution's files (the user took the recommendation, 2026-11-05).
-- **Documents can float** (the user, 2026-11-05).
+  reopens a solution's files (I took the recommendation, 2026-11-05).
+- **Documents can float** (2026-11-05).
 - **A pulled tab or title bar floats straight away** and every drag is of a floating window, as Visual Studio does;
   Escape docks a torn off pane back (2026-11-05).
 - **The layout file lists every pane's state and restore place in one `<Panes>` list** rather than separate hidden and
   restore lists (2026-11-05).
 - **The manager's shared state is a [`CDockState`] holding the parts; no friend classes; panes keep their own placement
-  records** (the user chose this option, and agreed panes keep their records, 2026-11-07).
+  records** (I chose this option, and agreed panes keep their records, 2026-11-07).
 - **A dragged floating window shrinks to its title while guides show** (2026-11-09), so the guides drawn in the dock
   area's window aren't hidden under it.  The other ways were a translucent dragged window (needs a compositor on
   Linux) and guides in top-level windows of their own.
-- **Docking looks like IntelliJ IDEA's Islands** (the user, 2026-11-23: "make it similar to IDEA").
+- **Docking looks like IntelliJ IDEA's Islands** (2026-11-23: "make it similar to IDEA").
 - **The active tool group's title bar stays highlighted blue**, though IntelliJ's islands have no highlighted header
-  (the user, 2026-11-23: keep it).
+  (2026-11-23: keep it).
 - **Not planned** (2026-11-05): Ctrl+Tab's window switcher, pinned tabs, the preview tab, tab colours by project; more
   than one main window or document well; saved named layouts (the file format allows them later).
 
@@ -303,7 +303,7 @@ The plan this was built from, `WindowLib/Docking.txt`, is in the history up to c
 ## Not done
 
 - Nothing has been run on Windows: the WinGDI side (frameless windows, cursors, pointer capture, screen rectangles) is
-  written and compiles with MinGW.  The user has an 11-step checklist for trying it.
+  written and compiles with MinGW.  I have an 11-step checklist for trying it.
 - A floating window keeps its docked size (cut to the screen when the screen's area is known), so one floated from a
   wide group is wide.
 - [`CComponent::MoveToWindow`] finds what to move by a heuristic: it walks the content's pointers for components of

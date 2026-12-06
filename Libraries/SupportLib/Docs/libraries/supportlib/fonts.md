@@ -120,7 +120,7 @@ rooted. Hence fonts are rooted, sprites are plain data ([Images and Drawing](ima
 objects are made only for characters used.
 
 Lazy glyphs were then measured to save at most about 0.5 ms per HCP65 font (4 to 7 ms with the 586 character set);
-the user chose them anyway.  A rooted family of 4 faces in 7 sizes went from 6.39 to 0.54 ms, and a colour of each
+I chose them anyway.  A rooted family of 4 faces in 7 sizes went from 6.39 to 0.54 ms, and a colour of each
 from 1.26 to 0.04 ms.
 
 ## Laying out text
@@ -158,21 +158,20 @@ freetype-py and comparing.
 
 ## Decisions
 
-- Integer and fixed point rasterising, so Release builds draw what Debug builds draw (the user asked, 2026-10-21,
+- Integer and fixed point rasterising, so Release builds draw what Debug builds draw (I asked, 2026-10-21,
   after floats gave different pixels in Release).
-- One class per file for the TrueType code (the user, 2026-10-20).
-- Points mean pixels at 96 DPI where a size is given in points: Inter at 14 pt is 14 × 96 / 72 px (the user,
-  2026-10-20).
-- Colour-independent descriptions shared by one font per colour, so per-colour fonts don't repeat glyph data (the
-  user asked for the shared description, 2026-10-22; the name [`CFontDescription`], the index with an array of
+- One class per file for the TrueType code (2026-10-20).
+- Points mean pixels at 96 DPI where a size is given in points: Inter at 14 pt is 14 × 96 / 72 px (2026-10-20).
+- Colour-independent descriptions shared by one font per colour, so per-colour fonts don't repeat glyph data (I asked
+  for the shared description, 2026-10-22; the name [`CFontDescription`], the index with an array of
   glyphs, and the describe and rasterise split were proposed and accepted).
-- Coloured text (the user's decisions, 2026-10-22): a white font recoloured; [`ARGB32`] colours; a family of faces
+- Coloured text (my decisions, 2026-10-22): a white font recoloured; [`ARGB32`] colours; a family of faces
   and sizes keyed by style and size; bold and italic as flags with one TrueType file per face, not weights; sizes
   in pixels; a missing face is an error with no fallback; superscript and subscript as a smaller size and a
   baseline shift; decorations in the text's colour, strike-through included, drawn as geometry; one line for a
   decorated stretch of mixed sizes.  Built in that order: colours and spans, baseline-aligned lines, families,
   script metrics, then the geometry map and decorations.
-- Lazy rasterising, a full-size image drawn into glyph by glyph (the user's choice, 2026-10-22, after the
+- Lazy rasterising, a full-size image drawn into glyph by glyph (my choice, 2026-10-22, after the
   measurements above showed it would save little).
 - Variable fonts follow FreeType's roundings so outlines match it (2026-11-06).
 

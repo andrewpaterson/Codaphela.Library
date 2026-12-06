@@ -2,7 +2,7 @@
 
 The libraries read and write PNG images with their own code: deflate and inflate (zlib's format) in StandardLib,
 the PNG reader and writer in SupportLib.  They replaced ImageLib, a copy of libpng 1.2 and zlib, which was deleted on
-2026-10-16 (CommonLibraries 3904a75b1) because the user wants no third-party image or compression code in the
+2026-10-16 (CommonLibraries 3904a75b1) because I want no third-party image or compression code in the
 libraries.  Being our own code, they also compile for the 65C64 and the W65C816: TestStandardLib65 and
 TestSupportLib65 run the same compression and PNG tests there.
 
@@ -88,8 +88,7 @@ them again.
 
 ## Decisions
 
-- No third-party image or compression code: libpng and zlib replaced by our own, and ImageLib deleted (the user,
-  2026-10-16).
+- No third-party image or compression code: libpng and zlib replaced by our own, and ImageLib deleted (2026-10-16).
 - Deflate in StandardLib, which any library can use; PNG in SupportLib beside the other image readers (2026-10-16).
 - Deterministic output, so expected files compare byte for byte (2026-10-16).
 - Reading behaves as the libpng-based reader did where images depended on it: the same import into the image's

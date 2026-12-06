@@ -12,7 +12,7 @@ they are kept only as the record code and other plans cite by step.
 ## Why there is an IR
 
 Until 2026-10-24 [`CCPPUnit`] walked the syntax tree and wrote 65C64 assembly as it went: every value ended in A,
-every local had its own place in the frame and nothing saw further than one expression.  The user asked for an IR
+every local had its own place in the frame and nothing saw further than one expression.  I asked for an IR
 so the compiler could optimise.  The generator kept all its C++ work (overloads, conversions, templates,
 temporaries, destructors, `this` adjustments, class layout, labels) and the IR front end took over only the code
 inside functions, one kind of C++ at a time, with every suite passing at each step: a function the IR front end
@@ -26,7 +26,7 @@ which says which construct to support next.
 
 ## The IR's choices
 
-The user's rulings of 2026-10-24 were: a variant of QBE, in this library; phi instructions; signed overflow wraps;
+My rulings of 2026-10-24 were: a variant of QBE, in this library; phi instructions; signed overflow wraps;
 an LLVM like text; and "the IR will be a black box to me", so the rest are choices made while building it.
 
 | Choice | Why |
@@ -40,7 +40,7 @@ an LLVM like text; and "the IR will be a black box to me", so the rest are choic
 | `i1` only for conditions, never in memory or an argument | A comparison can be joined with the branch that reads it, and a W65C816 comparison stays out of the accumulator. |
 | No aggregate types | The front end has already laid out classes and does the calling convention's work. |
 | Floats stay instructions until the back end makes them soft float calls | Folding, value numbering and dead code see them; as calls they would be opaque. |
-| Signed overflow wraps (the user) | No undefined behaviour to reason about in the passes.  The front end marks the arithmetic of a signed C++ type `nsw` (`IRF_NoSignedWrap`, 2026-12-04): [`CIRInterpreter`] refuses an overflow in a constant expression, as C++ requires, and ReduceStrength may step a pointer for a sign extended counter whose step is `nsw`.  A pass that rewrites an instruction so that it may overflow where it didn't (narrowing it, adding up its constants when they don't fit), or moves it to where it may not have run (hoisting), takes the flag off; nothing else reads it. |
+| Signed overflow wraps (my ruling) | No undefined behaviour to reason about in the passes.  The front end marks the arithmetic of a signed C++ type `nsw` (`IRF_NoSignedWrap`, 2026-12-04): [`CIRInterpreter`] refuses an overflow in a constant expression, as C++ requires, and ReduceStrength may step a pointer for a sign extended counter whose step is `nsw`.  A pass that rewrites an instruction so that it may overflow where it didn't (narrowing it, adding up its constants when they don't fit), or moves it to where it may not have run (hoisting), takes the flag off; nothing else reads it. |
 | No alignment on loads and stores | Neither processor faults on an unaligned access. |
 | Address spaces in the type (`ptr.space`), `spacecast`, and `inbank` on `ptradd` | Kept room for near and far W65C816 pointers.  Neither target uses more than the default space: the front end declares one space of the target's pointer size ([`CIRModule::AddDefaultSpace`]), and the W65C816 went to 4 byte pointers everywhere. |
 | An exception is a flag, not a table: a function is left by `ret` or `throw`, and `thrown` straight after a call reads which | No unwinder and no tables; a program without `throw` compiles to the same bytes.  Both back ends carry the flag in the carry. |
@@ -55,7 +55,7 @@ asks the table ([`IRDivisionPartner`], [`IRUnsignedOpcode`] ...) rather than lis
 The first design had two levels in the same structures, the second being machine IR after instruction selection
 (target opcodes numbered after the generic ones), then legalisation and linear scan allocation.  That was not how
 the back ends were built: each lowers the IR straight to assembly text and works on the text ([`CIR65Code`],
-[`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04 (the user's choice,
+[`CIRW65C816Code`]).  The target opcodes, which only a test used, were taken out on 2026-12-04 (my choice,
 `OptimiserFollowUpPlan.txt` stage 3): [`IRO_NumGeneric`] is now one past the table.
 
 ## The IR front end
@@ -231,7 +231,7 @@ are, for the optimiser and both back ends (`TailCallPlan.txt` steps 1 to 4):
   smaller.  Profiled runs found 6.9% to 10% of the calls the 65C64's programs ran went through a tail jump, and at
   most 0.1% to 0.7% of the W65C816's (`TailCallPlan.txt` step 0).  The tail recursion made loops is little of the
   calls run: its gain is the stack, a function calling itself last needing no more of it however deep.
-- **The W65C816's are off** by default ([`CCPPCompileOptions::mbW65C816TailCalls`]; the user, 2026-12-05): for so
+- **The W65C816's are off** by default ([`CCPPCompileOptions::mbW65C816TailCalls`]; 2026-12-05): for so
   few calls they cost a frame in a Release call stack and the function's aligned frame.  Steps 2 and 3 stay on: the
   W65C816's tail recursion is still a loop.  `TEST_PROJECT65_W65C816_TAIL_CALLS` turns them on, to measure.
 - **Off** with [`CCPPCompileOptions::mbTailCalls`] (`TEST_PROJECT65_NO_TAIL_CALLS`, to compare), and always in code
@@ -323,7 +323,7 @@ To get one: [`CCPP65Builder::SetListingDirectory`] (a `.lst` per unit with code)
 The profile is taken outside the program: [`CAsm65Profile`] runs a linked program on an emulated processor
 ([`CAsm65ProfiledCore`]) and counts each function's calls and each source line's entries and cycles through the
 line table ([`CAsm65LineTable`]; the `.line` directives).  Nothing is added to the program, so a profiled build is
-the build.  The user confirmed (2026-10-30) that emulator-level profiling is what they wanted.
+the build.  I confirmed (2026-10-30) that emulator-level profiling is what I wanted.
 
 Each function is fingerprinted: a hash of its IR as written, before optimising ([`CCPP65IRFrontEnd::Fingerprint`]),
 written with the compile time as `.fingerprint`.  The profile keeps them, and [`CCPP65IRFrontEnd::CallCount`] only
@@ -344,53 +344,53 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
 
 ## Decisions
 
-- **An IR, QBE-like, in this library, with phis, wrapping signed overflow and LLVM like text** (the user,
-  2026-10-24).  The rest was left to Claude ("the IR will be a black box to me").
-- **Floats stay IR instructions until the back end** (the user's "pick whichever will optimise best").
-- **Callee saved pseudo registers** (the user, 2026-10-24): a 65C64 calling convention matter, see
+- **An IR, QBE-like, in this library, with phis, wrapping signed overflow and LLVM like text** (2026-10-24).  The rest
+  was left to Claude ("the IR will be a black box to me").
+- **Floats stay IR instructions until the back end** (my "pick whichever will optimise best").
+- **Callee saved pseudo registers** (2026-10-24): a 65C64 calling convention matter, see
   [65C64 back end](65c64.md).
 - **Move to the IR one kind of C++ at a time, with every suite passing** (2026-10-24); the direct generator was
   removed once everything went through the IR.
-- **Optimiser order, as the user set it for the first rounds** (2026-10-25): measure, then inlining and cheaper
+- **Optimiser order, as I set it for the first rounds** (2026-10-25): measure, then inlining and cheaper
   calls, then loops.
 - **Specialised copies, not cloning on demand**: interprocedural constant propagation copies a function only the
   unit calls, for at most 3 values a parameter.
 - **Inline limits per target, by measurement** (2026-11-13, numbers above).
 - **A "very hot" inlining tier above the hot one** was tried and removed (2026-10-30): worse or no effect.
 - **PGO: speed first, the W65C816 first, the FAT code to train on; a profile's staleness is told by fingerprints
-  and compile time; mapping code to IR is Claude's call** (the user, 2026-10-30).
-- **Pointer aliasing from a profile only by guarded versioning, never assumed** (the user, 2026-10-30).  Then not
+  and compile time; mapping code to IR is Claude's call** (2026-10-30).
+- **Pointer aliasing from a profile only by guarded versioning, never assumed** (2026-10-30).  Then not
   built: treating every pointer parameter as restrict saved only about 0.2% of the W65C816 suites' cycles
-  (2026-10-31, an upper bound); the user chose "measure first".
+  (2026-10-31, an upper bound); I chose "measure first".
 - **Replacing a loop counter only tested by a test of a pointer stepped with it** was tried and taken out
   (2026-10-29): TestBaseLib65 on the W65C816 0.4% slower with the counter worked out on the way out, 0.1% without
   (CNumber's loops go round 2 or 3 times).  ReplaceLoopCounters, which swaps one integer counter for another going
   up beside it, is a different pass.
 - **Full range `i16` reciprocals** were slower than the runtime's 16 bit divide (2026-10-30); since 2026-11-22 the
   cost rule decides each one.
-- **Divide by constant costs** (the user, 2026-11-22: "Take it and give ConstantDivisions a cost rule for 32-bit
+- **Divide by constant costs** (2026-11-22: "Take it and give ConstantDivisions a cost rule for 32-bit
   reciprocals on the W65C816 first"): stage 11's switch of UpperBound to the shared rules went to master with
   [`CIRDivisionCosts`].  Without the rule the switch cost TestSupportLib65 on the W65C816 419 bytes for 2,253,142
   fewer cycles; with it, 16 kinds of 32 bit reciprocal are calls again.  Measured on 2026-11-30 against the
   W65C816 suites without it: without the rule every suite is bigger (9,807 to 28,201 bytes) and TestSupportLib65
   about 92 million cycles slower (0.1%), preferring speed or size; TestStandardLib65 is 18,086 cycles faster.
-- **Signed loop counters became unsigned in the libraries** (the user, 2026-10-30) so the W65C816 compares without
+- **Signed loop counters became unsigned in the libraries** (2026-10-30) so the W65C816 compares without
   `eor $8000`; that is why ReduceStrength learnt zero extended counters (2026-10-31, TestIROptimiserZeroExtendedCounters
   in `TestCppCompilerLib/TestIR.cpp`).  Measured on its own on 2026-12-04 (OptimiserFollowUpPlan stage 7, the
   fix against a build without it, the W65C816): TestBaseLib65 60,152,491 cycles faster (0.25%) and 20,063 bytes
   bigger, TestStandardLib65 101,294,036 faster (0.45%) and 6,898 bigger, TestSupportLib65 137,909,430 slower
   (0.12%) and 8,765 bigger.
-- **CNumber's digit indices are [`int16`]** (the user, 2026-10-30), and the compiler, not the source, was fixed for
-  what followed: ExtendedCounter, BiasSignedIndices, MergeAddressPhis (the user: "do the compiler fix, not source").
+- **CNumber's digit indices are [`int16`]** (2026-10-30), and the compiler, not the source, was fixed for
+  what followed: ExtendedCounter, BiasSignedIndices, MergeAddressPhis ("do the compiler fix, not source").
   TestNumber on the W65C816 100.5G to 52.35G cycles over that day's work.
-- **The OptimiserPlan rules** (the user, 2026-11-21): the code may change if every *65 program still passes on both
+- **The OptimiserPlan rules** (2026-11-21): the code may change if every *65 program still passes on both
   processors and no suite's cycles or bytes get worse; a stage that only moves code must leave every listing the
   same; plan first, measure before and after.
 - **Analyses are matchers asked of a phi, not kept lists** (OptimiserPlan stage 6): a kept list would be
   recomputed after every change, and no pass asks twice between changes.
 - **The quotient of a division by a constant stays `add q, 0`, not `copy`** (stage 10): a copy is a back end's
   place of its own, which no pass removes.
-- **One table of rules, two drivers** (OptimiserFollowUpPlan stage 6, the user's choice): the signed range rules
+- **One table of rules, two drivers** (OptimiserFollowUpPlan stage 6, my choice): the signed range rules
   (a sext, x + c, x - c, x + y, x - y, x * c, shifts, divides and remainders by a constant) are
   [`CIRMostRules::InstructionRange`], beside the unsigned ones, so finding 63's third list is gone.  What drives
   them stays two: the back end's [`CIRMost`] fills a table to a fixed point, and [`CIRRanges::SignedRange`] and
@@ -404,7 +404,7 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   [`BCDAdd`] and [`BCDSubtract`] (the W65C816's are the runtime's, in decimal mode), so PrivateSubtract has no loop
   of its own, and it divides no byte: neither TestNumber's nor TestFatBench's build from a profile has a byte
   divide table.  (The table already holds q and r in one word, read once for each divide or remainder.)
-- **Profile ideas not built** (the user, 2026-12-04, OptimiserFollowUpPlan stage 9): pointer aliasing by guarded
+- **Profile ideas not built** (2026-12-04, OptimiserFollowUpPlan stage 9): pointer aliasing by guarded
   versioning from a profile (every pointer parameter taken as restrict saved at most about 0.2% of the W65C816
   suites' cycles, 2026-10-31, an upper bound); per-call costs, caller to callee edges, argument values and branch
   outcomes from a profile for inlining and layout (the speed search closed on 2026-12-04 found inline limits
@@ -416,7 +416,7 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   divisor was found worth it.  The W65C816 only, through its costs; the 65C64's code is the same.  It took back
   the bytes stage 11's switch cost: TestSupportLib65 on the W65C816 477 bytes smaller and 7,790,731 cycles faster
   (four units changed); the other suites the same.
-- **Nowrites is carried to other modules** (OptimiserFollowUpPlan stage 5, 2026-12-04, the user's ruling: "it's
+- **Nowrites is carried to other modules** (OptimiserFollowUpPlan stage 5, 2026-12-04, my ruling: "it's
   the 65C64 it is not that important").  It breaks the rule that no suite gets worse: TestBaseLib65 on the 65C64 is
   156 cycles slower and 142 bytes bigger, as a load kept across a call there is a frame slot, dearer than the
   reload it saves.  The rest are the same or better; TestSupportLib65 on the W65C816 55,463 cycles faster and 4,249

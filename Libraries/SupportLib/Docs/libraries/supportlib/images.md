@@ -187,28 +187,28 @@ is a subclass named after its vector, `C<Type>Rect`.
 ## Decisions
 
 - One vector path and coverage rasteriser for Gerber panel checking and WindowLib's widget images; new 2D drawing
-  goes through [`CVectorPath`] and [`CImageDraw::DrawPath`], never another arc flattener (the user asked for the
+  goes through [`CVectorPath`] and [`CImageDraw::DrawPath`], never another arc flattener (I asked for the
   shared drawing, 2026-10-21).
 - Blends round exactly (/255 to the nearest) in one place, [`SupportLib/ColourBlend.h`] (2026-10-21).  Changing the
   blitters' rounding moved many expected PNGs by 1, which were written again.
 - Coverage arithmetic is integer, so Debug, Release and every target draw the same pixels (2026-10-21, after
-  Release builds drew different pixels with floats; the user prefers fixed point for anything that must match
+  Release builds drew different pixels with floats; I prefer fixed point for anything that must match
   across builds).
 - Each destination image owns its blitter cache, so its death frees its blitters with it; any global lookup must
-  not keep anything (the user's direction, 2026-10-17).  The user said a field on the image isn't clean and will
+  not keep anything (my direction, 2026-10-17).  I said a field on the image isn't clean and will
   need rework if another cache needs attaching to images.
-- Cels can outlive their destinations, and destinations their cels (the user, 2026-10-17).  The cel and the cache
+- Cels can outlive their destinations, and destinations their cels (2026-10-17).  The cel and the cache
   first kept raw lists of each other, each `Free` unhooking the other side; since 2026-11-16 the blitter holds its
   cel by a weak reference instead.
-- Sprite maps made like geometry maps, plain sprites and a table of cels, rather than making cels plain data (the
-  user's choice, 2026-10-24): one object per glyph made the object system's distance walks the cost of laying text
+- Sprite maps made like geometry maps, plain sprites and a table of cels, rather than making cels plain data (my choice,
+  2026-10-24): one object per glyph made the object system's distance walks the cost of laying text
   out ([Fonts](fonts.md#what-text-costs)).
-- One rectangle template for pixels and real units, with an overflow-safe area (the user, 2026-10-22).
+- One rectangle template for pixels and real units, with an overflow-safe area (2026-10-22).
 
 ## Not done
 
 - A global map of blitter caches (by destination, or destination and cel), which would make the sprite and tile
-  layers' blitter pointers and [`CBlockMap::ClearCelBlitters`] unnecessary.  The user is designing it; eviction and
+  layers' blitter pointers and [`CBlockMap::ClearCelBlitters`] unnecessary.  I am designing it; eviction and
   lifetimes come first.
 - Formats without a row blitter have no blitter at all: an accessor based fallback is a stub in
   [`CImageBlitter::CreateImageRowBlitters`].

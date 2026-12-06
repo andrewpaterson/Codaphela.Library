@@ -15,7 +15,7 @@ the IDE, WindowInputTester) calls [`ObjectsInit(void)`] with no data connection 
 
 ## What it is for
 
-The user wants one database for three uses, often at the same time:
+I want one database for three uses, often at the same time:
 
 | Use | Example | Needs |
 |---|---|---|
@@ -319,73 +319,71 @@ The design, step by step, is in [`BaseLib/CodabaseTransactions.txt`].  Every ste
 
 ## Decisions
 
-- **Fully ACID transactions on the Codabase** (the user, 2026-10-17).  The old ones (CoreLib's Transaction,
+- **Fully ACID transactions on the Codabase** (2026-10-17).  The old ones (CoreLib's Transaction,
   SubTransaction, TransactionController, a database per transaction holding copies of what others wrote) were removed
   in 2016 (commits b17537b5, fa534136): writers had to copy old values into every concurrent reader's database and
   phantoms couldn't be prevented.  Now there is one store of old versions and a private write set per transaction.
-- **Read-only or write transactions; writers lock pessimistically, per object, by [`OIndex`] only** (the user,
-  2026-10-17).  Optimistic validation for writers is not to be proposed again.
+- **Read-only or write transactions; writers lock pessimistically, per object, by [`OIndex`] only** (2026-10-17).
+  Optimistic validation for writers is not to be proposed again.
 - **The second transaction to create a name fails when it creates it**, through a reservation table that never waits
-  (the user, 2026-10-17, confirmed).
-- **Threads only: one process owns a Codabase**, others reach it by IPC; no shared memory (the user, 2026-10-17).
-- **Wait-die, with shared, update and exclusive modes** chosen by the caller (the user, 2026-10-17).
-- **MVCC with strict serialisability** (the user, 2026-10-17); the first version's guarantee covers only what is
-  accessed by [`OIndex`], not writers' failed name lookups or iteration phantoms (the user decided).
-- **Old versions in two maps in memory, not a second indexed store**; spilling to disk only when needed (the user,
-  2026-10-17).
-- **No nested transactions** (the user: the old SubTransaction was a bad idea).  **[`CObjects`] is not in scope for the
+  (2026-10-17, confirmed).
+- **Threads only: one process owns a Codabase**, others reach it by IPC; no shared memory (2026-10-17).
+- **Wait-die, with shared, update and exclusive modes** chosen by the caller (2026-10-17).
+- **MVCC with strict serialisability** (2026-10-17); the first version's guarantee covers only what is
+  accessed by [`OIndex`], not writers' failed name lookups or iteration phantoms (I decided).
+- **Old versions in two maps in memory, not a second indexed store**; spilling to disk only when needed (2026-10-17).
+- **No nested transactions** (the old SubTransaction was a bad idea).  **[`CObjects`] is not in scope for the
   first version**; name edge cases (remove and re-add, uncommitted remove) are ignored for now (2026-10-17).
-- **The direct API is one implicit write transaction from Open to Close**, keeping today's behaviour (the user,
-  2026-10-17); it is the oldest under wait-die and waits, never dies (2026-10-18).
-- **The write-through modes are left alone** in the first version: the user is unsure they are still worth having, and
+- **The direct API is one implicit write transaction from Open to Close**, keeping today's behaviour (2026-10-17); it is
+  the oldest under wait-die and waits, never dies (2026-10-18).
+- **The write-through modes are left alone** in the first version: I am unsure they are still worth having, and
   [`IWT_Yes`] also drives [`CObjects::LogicalDirty`] (2026-10-17).
-- **fsync is chosen per Codabase and sequence ([`EDurableSync`]), not globally** (the user, 2026-10-17).
+- **fsync is chosen per Codabase and sequence ([`EDurableSync`]), not globally** (2026-10-17).
 - **A durable bracket is always open; a commit that fails part way leaves the Codabase read-only until restarted**
   (2026-10-18).  [`CNativeThread`] and [`CConditionVariable`] moved into BaseLib (2026-10-18).
-- **The cache counts and NumIndices include the session's changes** (the user chose, 2026-10-18).
-- **Lists of [`OIndex`] are [`CArrayOIndex`]**, not [`CArrayInt64`] (the user, 2026-10-19).
-- **A dirty object is flushed before it is freed** (the user, 2026-11-05).  The other option was to accept that
+- **The cache counts and NumIndices include the session's changes** (I chose, 2026-10-18).
+- **Lists of [`OIndex`] are [`CArrayOIndex`]**, not [`CArrayInt64`] (2026-10-19).
+- **A dirty object is flushed before it is freed** (2026-11-05).  The other option was to accept that
   freeing an unsaved object discards it, with write-through as the way to keep changes.  Only garbage (objects nothing
   in the store can reach) may be dropped unsaved.  This became a problem once loaded objects stopped taking their
   distance to the root from the file: before, they leaked until Flush, which saved them.
 - **Objects that reached the database are stored, and stored objects are saved without a path to the root**
-  (option A, the user, 2026-11-06; commits dff91473f, bbbe1f66a).  The others were loading the holders all the way to
-  the root so the distance is real (the user's first intent, which the user called "potentially a terrible idea") and
+  (option A, 2026-11-06; commits dff91473f, bbbe1f66a).  The others were loading the holders all the way to
+  the root so the distance is real (my first intent, which I called "potentially a terrible idea") and
   hollows with phantom pointers (rejected: every from must hold a pointer to the object, which
-  [`CEmbeddedObject::ValidateFrom`] checks).  The user's concern stays true: many transient objects are made and
+  [`CEmbeddedObject::ValidateFrom`] checks).  My concern stays true: many transient objects are made and
   collected without ever reaching the database, and they are freed as before.
-- **Eviction saves dirty stored and rooted objects first** (the user, 2026-11-06).
+- **Eviction saves dirty stored and rooted objects first** (2026-11-06).
 - **[`ObjectsKill`] doesn't save: [`ObjectsFlush`] or [`ObjectsDiscard`] first**, and Kill reports what is still dirty
-  (the user, 2026-11-06).
-- **Kill frees from memory; Destroy deletes from the database** (the user, 2026-11-06).  Destroy deletes only the
-  object; what it held is left to the database's garbage collection, not destroyed with it (the user, who had leaned
+  (2026-11-06).
+- **Kill frees from memory; Destroy deletes from the database** (2026-11-06).  Destroy deletes only the
+  object; what it held is left to the database's garbage collection, not destroyed with it (I had leaned
   towards destroying it too).  A stored object's holders keep pointing at it through a hollow, not NULL, and Kill
   doesn't make them dirty.
-- **A pointer to an [`OIndex`] the database lacks is a programming error**: logged and not loaded, not made NULL (the
-  user, 2026-11-06).
-- **Every object converted from an external source is named**, its relative path with its extension (the user,
-  2026-11-06): that is how Codabase objects refer to it.
-- **Layering is one [`CDataConnection`], not a list of connections in [`CObjects`]** (option A, the user,
-  2026-11-06); the writable layer is a second [`CCodabase`], not a write set that spills; the top layer wins; names
+- **A pointer to an [`OIndex`] the database lacks is a programming error**: logged and not loaded, not made NULL
+  (2026-11-06).
+- **Every object converted from an external source is named**, its relative path with its extension (2026-11-06): that
+  is how Codabase objects refer to it.
+- **Layering is one [`CDataConnection`], not a list of connections in [`CObjects`]** (option A, 2026-11-06); the
+  writable layer is a second [`CCodabase`], not a write set that spills; the top layer wins; names
   resolve top down.  It lives below [`CObjects`] so that saving before a free stays "write to the connection".  The
   external sources couldn't hold the databases: they are found by name only and nothing is written to them.
 - **Lookup is memory, the writable database, the read-only databases, then external sources; a changed object keeps
   its [`OIndex`]** (2026-11-06).
-- **No database ID in the [`OIndex`]** (decided 2026-11-05, dropped by the user 2026-11-06 as "not worth it"): the
+- **No database ID in the [`OIndex`]** (decided 2026-11-05, dropped 2026-11-06 as "not worth it"): the
   top 8 bits would only have said where an object was made, and the lookup order finds it without them.  An
   [`OIndex`] stays a plain sequence counter.
 - **The layered connection owns one sequence, started above every lower layer's own; sequences reserve ranges for
-  the game's sub-sequence** (the user, 2026-11-06).  **Tombstones go in a second small Codabase** (the user,
-  2026-11-06).
+  the game's sub-sequence** (2026-11-06).  **Tombstones go in a second small Codabase** (2026-11-06).
 - **Save games: their own database, written by serialisation of what is reachable from a list of named roots**,
-  unchanged level objects as references, changed and new ones copied (the user, 2026-11-05).
-- **Database garbage collection** (the user, 2026-11-05): named objects are not roots; a subroot (typically a large
+  unchanged level objects as references, changed and new ones copied (2026-11-05).
+- **Database garbage collection** (2026-11-05): named objects are not roots; a subroot (typically a large
   store; a saved flag on collections) is always alive and is a collection boundary; collection runs on demand,
   offline, and may take days over tens of billions of objects, so a full mark and sweep in one go isn't practical.
 
 ## Not done
 
-The user's open questions:
+My open questions:
 
 - **What a read-only database does with a refused write.**  The options: fail when the object is marked dirty
   (earliest, pointing at the code making the change); fail at flush or free and discard the change; keep the dirty
@@ -407,7 +405,7 @@ The user's open questions:
 - **Save games**, proposed with them: transient pointer fields (say `M_TransientPointer`) the save walk doesn't follow,
   loading as NULL; loading a save as a read-only layer between the virtual memory layer and the level, so loading
   needs no replay.
-- **Finding dirty objects without SetDirty** (the user liked it, not decided): hash each object's unmanaged fields
+- **Finding dirty objects without SetDirty** (I liked it, not decided): hash each object's unmanaged fields
   when it is loaded or saved and re-hash clean ones at flush and free; or a debug-only check that catches a missed
   SetDirty.
 

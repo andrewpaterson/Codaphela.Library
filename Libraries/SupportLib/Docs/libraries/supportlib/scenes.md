@@ -347,57 +347,54 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 3. Polygons and smoothing groups are opt-in details of [`CMesh`]; edge visibility and selections stay on the editor
    (2026-11-09).
 4. An instance's axes may scale and mirror; its light axes are their rotation; the shade is clamped at 256; an uneven
-   scale shades as if the normals were only turned (the user, 2026-11-10).
+   scale shades as if the normals were only turned (2026-11-10).
 5. The camera is the scene camera and the viewer's controls write back to it; the field of view across the target's
-   width makes the focal length (the user, 2026-11-10).
-6. Ambient is a light, and ambient lights add up; point lights reach only as far as they would add a shade (the user,
-   2026-11-10).
-7. The board scene is in millimetres, one size for every mesh, and its pixels needn't stay byte-identical (the user,
-   2026-11-10).
-8. Keys are local matrices, blended by decomposing, the rotation by slerp; tracks hold [`Ptr`]s (the user,
-   2026-11-10).
+   width makes the focal length (2026-11-10).
+6. Ambient is a light, and ambient lights add up; point lights reach only as far as they would add a shade (2026-11-10).
+7. The board scene is in millimetres, one size for every mesh, and its pixels needn't stay byte-identical (2026-11-10).
+8. Keys are local matrices, blended by decomposing, the rotation by slerp; tracks hold [`Ptr`]s (2026-11-10).
 9. Skeletons are shared, bones known by identity not place, animations of two kinds never mixed, and the file holds
    a Skeleton chunk with the version raised to 2; a walk on another skeleton needs a bone map, which waits until
-   something needs it (the user, 2026-11-14).
+   something needs it (2026-11-14).
 10. Raster skinning is a pass of its own, with any number of weights a vertex, not at most four; a missing bone stops
     the mesh drawing and is logged once; a mirroring bone is an error logged once.  A CLogger "error once" was
-    offered and not added (the user, 2026-11-14).
-11. The raster renderer needn't draw the same bytes once built from cooked data (the user, 2026-11-14).
+    offered and not added (2026-11-14).
+11. The raster renderer needn't draw the same bytes once built from cooked data (2026-11-14).
 12. Vulkan: the LunarG SDK for headers, glslc and validation; the library loaded at run time so a built app needs only
     the driver; offscreen and read back for now; skinning in the vertex shader with any number of weights; physics
     poses in floats in SupportLib, not from the renderer; it lights as the rasteriser does and draws the diffuse
-    texture; proved by TestVulkanLib against the rasteriser (the user, 2026-11-14).
-13. Textured triangles in the rasteriser have their own filler (the user, 2026-11-14).
+    texture; proved by TestVulkanLib against the rasteriser (2026-11-14).
+13. Textured triangles in the rasteriser have their own filler (2026-11-14).
 14. Mipmaps in both renderers: the rasteriser picks a level per triangle moved by each pixel's distance, with
-    nearest, bilinear and trilinear filters as an option (the user, 2026-11-16).
+    nearest, bilinear and trilinear filters as an option (2026-11-16).
 15. Mesh modifiers are [`CObject`]s (2026-11-15).
 16. Positions are set (to a place) or moved (by an offset), by functions of each name; removing a corner removes the
     faces that use it and leaves the hole; [`CMeshEditor::Scale`] stays an edit of the editor's own mesh
-    (the user, 2026-12-01: "Both, by name", "Remove its faces", "Keep, document").
+    (2026-12-01: "Both, by name", "Remove its faces", "Keep, document").
 17. Every mesh is right handed with y up and -z forward, as a scene file is: readers of other conventions turn what
-    they read (the VRML reader turns KiCad's z up), and [`CRasterCamera::SetOrbit`] yaws about y (the user,
-    2026-12-01: "Right-handed, y up").  The user's look at the emulator's Board Configuration is taken as done: "It's
+    they read (the VRML reader turns KiCad's z up), and [`CRasterCamera::SetOrbit`] yaws about y (2026-12-01:
+    "Right-handed, y up").  My look at the emulator's Board Configuration is taken as done: "It's
     probably right but I can't check it now and I'll re-open if it's a problem".
-18. A modifier stack saves its cached output with the rest, so a loaded editor draws without running its stack (the
-    user, 2026-12-01: "Save the output too").
-19. Both renderers light in colour (the user, 2026-12-01: "Both"), white lights keeping the old bytes.  It cost the
-    rasteriser 11% of a grey-lit frame's instructions, and the user had that won back (2026-12-01: "Win it back now"):
+18. A modifier stack saves its cached output with the rest, so a loaded editor draws without running its stack
+    (2026-12-01: "Save the output too").
+19. Both renderers light in colour (2026-12-01: "Both"), white lights keeping the old bytes.  It cost the
+    rasteriser 11% of a grey-lit frame's instructions, and I had that won back (2026-12-01: "Win it back now"):
     a grey frame works out one shade a vertex again.
 20. A spot light has an inner and an outer angle (the scene file's Cone chunk, written only for a spot with a cone); a
-    spot without one is drawn as a point light, as before (the user, 2026-12-01: "Re-convert old files").  Melee, the
+    spot without one is drawn as a point light, as before (2026-12-01: "Re-convert old files").  Melee, the
     one old file with a .max to read cones from, turned out to have no spot lights, so no file was converted again.
-21. Particles are textured sprites, a material each set (the user, 2026-12-01: "Textured sprite (material)"), blended
-    as their material's opacity says, which gained [`MO_Additive`] (the user: "New opacity MO_Additive"); a material
+21. Particles are textured sprites, a material each set (2026-12-01: "Textured sprite (material)"), blended
+    as their material's opacity says, which gained [`MO_Additive`] ("New opacity MO_Additive"); a material
     that doesn't say keeps the old rule, so every file looks as it did.
 22. Transparent things are sorted by instance, farthest first, in both renderers, the additive ones after in any order
-    (the user, 2026-12-01: "By instance, both").
-23. Both renderers read the bump image (the user, 2026-12-01: "Both now"), and a material baked with normals is baked
+    (2026-12-01: "By instance, both").
+23. Both renderers read the bump image (2026-12-01: "Both now"), and a material baked with normals is baked
     with no relief in its colour, or its bumps would be lit twice.  How bumps light is a setting, and none of the first
-    build's limits stays (the user, 2026-12-01: "Obviously make this optional (at whatever level fits best) and aim to
+    build's limits stays (2026-12-01: "Obviously make this optional (at whatever level fits best) and aim to
     optimise rendering speed on the software rasteriser"): point and spot lights at each pixel, a bump without a diffuse
     image, and skinned meshes are all bumped.
-24. No shadows now (the user, 2026-12-01: "Not now at all"): mbCastShadows stays in files and does nothing.
-25. No 3ds Max exporter or glTF reader now (the user, 2026-12-01: "Not now"): new content is procedural or OBJ, and
+24. No shadows now (2026-12-01: "Not now at all"): mbCastShadows stays in files and does nothing.
+25. No 3ds Max exporter or glTF reader now (2026-12-01: "Not now"): new content is procedural or OBJ, and
     either is asked about again when hand-made content is needed.
 
 ## Not done

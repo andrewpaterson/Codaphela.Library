@@ -182,10 +182,10 @@ plans and HCP65-Sculpt's plan cite its sections and steps, so it is kept as that
 
 ## Decisions
 
-- Texture generators before the virtual texture (the user, 2026-11-16).
+- Texture generators before the virtual texture (2026-11-16).
 - Solid textures only, every texture a function of a 3D point. A family of 2D operators, as .werkkzeug's, waits until a
-  scene needs what a solid can't do (the user, 2026-11-16).
-- A sample holds colour, height, shine, gloss and glow; gloss and glow were the user's picks from the recommendations
+  scene needs what a solid can't do (2026-11-16).
+- A sample holds colour, height, shine, gloss and glow; gloss and glow were my picks from the recommendations
   (2026-11-16).
 - Noise in BaseLib; [`CSolidTexture`], the sample and the bake in SupportLib; generators, operators and materials in
   ProceduralLib.

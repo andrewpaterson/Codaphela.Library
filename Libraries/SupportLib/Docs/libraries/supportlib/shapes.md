@@ -177,9 +177,9 @@ W65C816 in their `65` suites.
 
 ## Decisions
 
-1. The base is [`CShape`]; it is a [`CObject`], and every shape extends it (the user, 2026-11-15).
-2. The 2009 collision classes are not repaired: the five-layer model replaces them and they are deleted (the user,
-   2026-11-15).  Asked what Claude would do given a free hand, the user took the model whole.
+1. The base is [`CShape`]; it is a [`CObject`], and every shape extends it (2026-11-15).
+2. The 2009 collision classes are not repaired: the five-layer model replaces them and they are deleted (2026-11-15).
+   I asked what Claude would do given a free hand and took the model whole.
 3. Value geometry is plain classes in BaseLib with no pointers and no [`CObject`], so arrays, free lists, per-frame
    render data and RasterLib can hold them (2026-11-15).
 4. Distance is negative inside, positive outside, and exactly zero is outside, for the value classes and the shapes

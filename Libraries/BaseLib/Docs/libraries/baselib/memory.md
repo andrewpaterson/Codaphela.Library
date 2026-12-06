@@ -104,18 +104,18 @@ bit scans and [`memcpy`].
 ## Decisions
 
 - [`CTrueMallocator`] is standalone, not a [`CMallocator`], so that a program using only Libc65 doesn't pull in the
-  rest of BaseLib (Claude's choice, 2026-10-24, not ruled on by the user; the user had asked for "a proper
+  rest of BaseLib (Claude's choice, 2026-10-24, not ruled on by me; I had asked for "a proper
   TrueMallocator (malloc) in BaseLib that Libc65 malloc can use").  A [`CMallocator`] over it could be added.
 - The free list rework, in four parts (O(1) counts, the params index, slabs, empty lists kept until Compact), was
-  the user's choice of the options profiling offered (2026-10-21).
+  my choice of the options profiling offered (2026-10-21).
 - [`CDataMemory`] isn't slabbed: a slab per size class is too much for one memory per container (2026-10-21).
 - A debugging walk of the evicted data written for the descriptor cache bug (WriteEvictedData3) was removed with all
-  its pass-throughs at the user's request (2026-10-21).
+  its pass-throughs at my request (2026-10-21).
 
 ## Not done
 
 - StandardLib's CIterableList::Remove is a linear scan (128 microseconds a Kill at 200,000 objects), but only test
-  classes are iterable: left for the user to decide (2026-10-21).
+  classes are iterable: left for me to decide (2026-10-21).
 - TestStandardLib65 still leaves out four tests that take more than its 4G instructions a program
   (TestCompressionZLib, TestArrayObject, TestSetObject, TestMapObject), and two more on the W65C816 (TestSetUnknown,
   TestMapUnknownUnknown): [`Tests/TestStandardLib65/TestStandardLib65/TestStandardLib65Tests.cpp`].

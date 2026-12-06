@@ -182,30 +182,29 @@ textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker
 ## Decisions
 
 - The array classes made by including one text twice between macros (`ARRAY_BLOCK`, `CHARS` and the rest) became
-  real templates, so the HCP65 IDE can index and refactor them: code a macro makes has no source of its own (the
-  user, 2026-11-15).  Done in five steps the same day; sizeof every array class, and the cycles and bytes of every
+  real templates, so the HCP65 IDE can index and refactor them: code a macro makes has no source of its own
+  (2026-11-15).  Done in five steps the same day; sizeof every array class, and the cycles and bytes of every
   65 test program, were the same before and after.
 - The converted text compiles under both g++ and MSVC: `typename` and `using` (or `this->`) wherever a template
-  needs them (the user, 2026-11-15).
+  needs them (2026-11-15).
 - Where the CPP65 compiler didn't honour something the templates need (`extern template`, explicit function template
-  instantiation, `static const` members as constants), the compiler was fixed, not worked around (the user,
-  2026-11-15).
-- An array's shrink and free behaviour stays as it is (the user, 2026-11-15).
-- The Class and Code `.inl` files were folded into the `.h` and `.cpp` that included them (the user's choice,
+  instantiation, `static const` members as constants), the compiler was fixed, not worked around (2026-11-15).
+- An array's shrink and free behaviour stays as it is (2026-11-15).
+- The Class and Code `.inl` files were folded into the `.h` and `.cpp` that included them (my choice,
   2026-11-15).
 - Each template has a `Count` typedef, and [`CChars`]'s `Count(char)` became [`CCharsBase::Occurrences(char)`] for
-  it (the user's choice, 2026-11-15); a typedef of a type doesn't conflict with the IDE's rule that instances are
+  it (my choice, 2026-11-15); a typedef of a type doesn't conflict with the IDE's rule that instances are
   named by deriving classes.
 - On the 65C64 one difference remains from the conversion: [`CCharsBase::AppendData`] inlines four callees fewer,
   because the policy's forwarders each take one of the 32 calls the 65C64 inlines into a function
-  (TestIndexTreeEvicting 416 cycles more, +0.0007%).  The user, 2026-11-15: leave it, it isn't significant.
+  (TestIndexTreeEvicting 416 cycles more, +0.0007%).  Decided 2026-11-15: leave it, it isn't significant.
 - A hash map and a set, the set being the map with no value; after a Remove the last entry moves into the gap;
   pointers last until the next Put or Remove; the kept hash is a [`uint32`] on every target, so a map written on a
-  PC reads on the W65C816; at most half full; no multimap mode (the user, 2026-11-23, taking every recommendation).
-- WeakFroms and MapUnknownUnknown don't need a consistent order (the user, 2026-11-23).
+  PC reads on the W65C816; at most half full; no multimap mode (2026-11-23, taking every recommendation).
+- WeakFroms and MapUnknownUnknown don't need a consistent order (2026-11-23).
 - The queue is [`CQueueTemplate`], the bounded histories use it too though they gain no speed (each says what it
-  is), and it compacts when the dead front outnumbers the live elements and is at least 8 (the user, 2026-11-23).
-- A failed grow leaves an array as it was, rather than emptying it and leaking its memory (the user, 2026-11-23; it
+  is), and it compacts when the dead front outnumbers the live elements and is at least 8 (2026-11-23).
+- A failed grow leaves an array as it was, rather than emptying it and leaking its memory (2026-11-23; it
   was found on the W65C816, where memory runs out before `MAX_SIZE`).
 - The red-black tree's elements never move, and its removal is CLRS's rather than Logicim's (at the port,
   2026-10-23).

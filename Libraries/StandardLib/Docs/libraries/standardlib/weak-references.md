@@ -135,7 +135,7 @@ crashes without the Nes pointer) and `TestSoundMixerFactoryOutlivesMixers`.
 
 ## Decisions
 
-The user took each proposal on 2026-11-16:
+I took each proposal on 2026-11-16:
 
 1. Weak froms are kept in a map in [`CObjects`] behind a flag (`OBJECT_FLAGS_WEAKLY_HELD`, 0x1000), not in a pointer
    in every object as [`CEmbeddedObject::mpsHub`] is: an object never weakly held pays one bit, not four bytes on the
@@ -148,9 +148,9 @@ The user took each proposal on 2026-11-16:
    while it is used.
 5. The names: [`Weak`], `W_Pointer`, [`CArrayWeakObject`], [`CWeakPointerField`].
 
-Then the user said to do every item left as not done (2026-11-16): printing, the blitter cache, and the window
-factory as an object, which the user chose over detaching what was left or only reporting it.  The sound factory
-followed on the user's request.
+Then I said to do every item left as not done (2026-11-16): printing, the blitter cache, and the window
+factory as an object, which I chose over detaching what was left or only reporting it.  The sound factory
+followed on my request.
 
 ## Not done
 

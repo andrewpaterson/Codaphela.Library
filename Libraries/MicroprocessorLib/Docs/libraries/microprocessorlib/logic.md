@@ -1,9 +1,9 @@
 # Logic Simulation
 
-MicroprocessorLib has a C++ port of Logicim's simulation domain (Logicim is the user's Java circuit simulator,
+MicroprocessorLib has a C++ port of Logicim's simulation domain (Logicim is my Java circuit simulator,
 `net.logicim.domain`): a timeline of events, voltages and logic families, analog traces and the ports on them,
 chips and the circuits they make.  The processors of [The Processor Simulators](simulators.md) can be chips in
-these circuits, so a program runs with real propagation times.  It was ported on 2026-10-23 at the user's request,
+these circuits, so a program runs with real propagation times.  It was ported on 2026-10-23 at my request,
 class by class, and checked against every Java class and method.  It is the simulation only: drawing and editing
 circuits belong to LogiCim.
 
@@ -17,7 +17,7 @@ exactly ([`MicroprocessorLib/LongTime.h`]: [`NanosecondsToTime`], [`FrequencyToT
 
 A [`CEvent`] happens at a time.  [`CTimeline`] keeps the events at each time in a [`CSimultaneousEvents`], in the
 order they were added, which is the order they run in, and keeps those in BaseLib's red-black tree keyed by time
-(the user asked for the tree, 2026-10-23).  Running moves time on to the earliest events and executes them; an
+(I asked for the tree, 2026-10-23).  Running moves time on to the earliest events and executes them; an
 executing event can add events, but only later ones.
 
 The timeline owns what is added to it: an event is killed and freed once it has executed or been removed.  An owner
@@ -240,24 +240,23 @@ The test circuits are built on a board in [`TestMicroprocessorLib/TestCircuitBoa
 ## Decisions
 
 - Port Logicim's timeline, events and simultaneous events into MicroprocessorLib, the events kept in BaseLib's
-  red-black tree (the user, 2026-10-23).
+  red-black tree (2026-10-23).
 - The voltage model, then a separate analog trace and port layer, with the processors' pins able to sit on either
-  ideal traces or analog ports (the user's choice, 2026-10-23).  The signal classes lost their W65 prefix then:
-  they belong to no processor (the user, 2026-10-23).
+  ideal traces or analog ports (my choice, 2026-10-23).  The signal classes lost their W65 prefix then:
+  they belong to no processor (2026-10-23).
 - A logic level (TTL or CMOS) in the propagation times file applies to its own VCC only; Logicim carried it to the
   family's later VCCs, so LVT's TTL configuration became 3.3V (2026-10-23).
-- An undriven trace taking a level, low or high, is a transition (the user: "Treat undriven to low (and maybe high)
+- An undriven trace taking a level, low or high, is a transition ("Treat undriven to low (and maybe high)
   as a transition", 2026-10-23).
-- Connecting a port in a running circuit tells the ports what changed, not a firing of every connection event (the
-  user, 2026-10-23, replacing `#!text FireConnectionEvents`); a driver removed so its trace goes undriven is seen
-  the same way (the user asked for a solution, 2026-10-23).
-- Power comes and goes: a chip starts and stops with it, and works only from its family's lowest VCC (the user: "the
+- Connecting a port in a running circuit tells the ports what changed, not a firing of every connection event
+  (2026-10-23, replacing `#!text FireConnectionEvents`); a driver removed so its trace goes undriven is seen
+  the same way (I asked for a solution, 2026-10-23).
+- Power comes and goes: a chip starts and stops with it, and works only from its family's lowest VCC ("the
   way power works in Logicim is a bit weird / broken.  Power is instantaneously applied on connection", 2026-11-26;
   `PowerPlan.txt`).
-- What a chip remembers at power up is a setting of the simulation: Random from a seed, Zero, or Half supply (the
-  user, 2026-11-26).
-- Undriven inputs are unknown only: there is no per-family rule that a floating TTL input reads high (the user,
-  2026-10-23).
+- What a chip remembers at power up is a setting of the simulation: Random from a seed, Zero, or Half supply
+  (2026-11-26).
+- Undriven inputs are unknown only: there is no per-family rule that a floating TTL input reads high (2026-10-23).
 - Things returned by pointer are allocated one by one ([`CArrayTemplatePtr`] and [`NewMalloc`]), never pointers
   into a by-value array, which move on the next add: a test found such a pointer dangling (2026-10-23).
 

@@ -211,7 +211,7 @@ Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md))
 ## The allocator
 
 Nearly half of an OMalloc and free (15400 instructions in callgrind, 2026-11-17) was glibc malloc, realloc and free
-under [`gcSystemAllocator`], for the memory index's nodes and scratch arrays.  The user's ruling (decision 5) was to
+under [`gcSystemAllocator`], for the memory index's nodes and scratch arrays.  My ruling (decision 5) was to
 make [`CTrueMallocator`] faster than malloc and safe for threads, or fall back to a lock.  It could be:
 [`CThreadMallocator`] ([`BaseLib/ThreadMallocator.h`]) gives each thread an arena, a [`CTrueMallocator`] over 4 MB
 aligned chunks from the system, so a block's arena is found from its address.  In front of each arena are lists per
@@ -289,7 +289,7 @@ killed, the locking off again, when nothing is loading ([`CBoardSceneDraw::StopL
 exports took 21 s on 4 loaders (72 s summed) and 0.9 s from saved .DRG files.  Moving the cooking and render meshes
 onto the loaders too ([`CRenderScene::SetMesh`], [`CBoardSceneDraw::GiveRenderMesh`]) took the longest gap between
 window ticks from 406-452 ms to 140-144 ms.  It proved adoption of large graphs and the start-stop of locking
-around a burst of work.  At the user's ruling it has no test of its own; it was checked with a scratch harness under
+around a burst of work.  At my ruling it has no test of its own; it was checked with a scratch harness under
 ASan and ThreadSanitizer.
 
 **LogiCim's KiCad import** (LogiCim, `Libraries/KicadImporterLib/KicadSchemBoards.h`): an import is built on the
@@ -328,7 +328,7 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 
 ## Decisions
 
-The user's, asked one at a time with measurements.
+Mine, asked one at a time with measurements.
 
 1. The contract: the object system protects itself and lifetimes; a class protects its own fields (2026-11-17).
 2. Level 1 first, a spinning lock, not [`CMutex`]; then level 2's per-thread stack froms (2026-11-17).
@@ -344,8 +344,8 @@ The user's, asked one at a time with measurements.
 8. Allocation off the lock (plan step 21) is not built (2026-11-18): every free is a writer, so allocating as a reader
    can't let threads make and free more objects, and a lock of the memory index's own is too wide a change for 1.3
    to 1.5 times.  Level 3 is the way to build objects in parallel.
-9. The global unknowns go onto the new allocator, "Switch anyway", for the 16% on OMalloc and free (2026-11-18).  The
-   user was first told a tree's build and free would be 17 and 23% slower; measured like for like (one commit, the
+9. The global unknowns go onto the new allocator, "Switch anyway", for the 16% on OMalloc and free (2026-11-18).
+   I was first told a tree's build and free would be 17 and 23% slower; measured like for like (one commit, the
    whole test program, instruction counts and a cache simulation) they are about the same.  There is no follow-up
    to "keep same-sized blocks together": the cache simulation refuted the need.
 10. Sets and maps are ordered by object index, not address, so a load never changes an order; fat hollows retired
@@ -356,7 +356,7 @@ The user's, asked one at a time with measurements.
     the worker, which carries on (2026-11-18).
 13. A worker's object system has no database: its objects take their indexes from the main sequence and are saved
     when the main one flushes after Adopt (2026-11-18).
-14. A name clash is found at Adopt, which refuses the whole graph, not at creation (the user's choice against the
+14. A name clash is found at Adopt, which refuses the whole graph, not at creation (my choice against the
     recommendation, 2026-11-18).
 15. The memory index is replaced before level 3 is built on it (2026-11-18).
 16. In the applications (2026-11-19): Sculpt's baker on by default with the locking on while the app runs; Sculpt's

@@ -89,7 +89,7 @@ command); they are run on Windows.
 
 ## X11: X11Lib
 
-X11Lib is plain Xlib: the user asked for a simple library, and Xlib was chosen over SDL, GLFW and xcb.  It isn't in
+X11Lib is plain Xlib: I asked for a simple library, and Xlib was chosen over SDL, GLFW and xcb.  It isn't in
 any Visual Studio solution; its `X11Lib.vcxproj` is only there so CMake can read its list of sources.  It is built
 64-bit only, as there is no 32-bit libX11 on the Linux machine, and needs libx11-dev and libxext-dev.  The X headers
 `#define` `None`, `#!text Bool`, `True`, `Status` and more, so only X11Lib's `.cpp` files include them, after everything
@@ -170,7 +170,7 @@ program runs).
 draw blits onto the window's canvas, which GDI copies to the screen; Goober's frame takes about 40 ms that way in
 WindowInputTester, not yet broken down (the readback's copy from uncached memory is the suspect).
 
-The user's decisions (2026-11-14): a window presents all of its client area through a Vulkan swapchain, not a child
+My decisions (2026-11-14): a window presents all of its client area through a Vulkan swapchain, not a child
 window per 3D view, which would cover WindowLib's popups, menus, tool tips and docking guides; Vulkan becomes the
 renderer for every native canvas, with the software backends kept for machines without Vulkan 1.3 and for tests; and
 nothing outside a native canvas touches its pixels ([`CNativeCanvas::GetImageOrNull`] goes): a drawer draws its own
@@ -191,13 +191,13 @@ that reads or misses pixels; its open questions are listed there.
 
 ## Decisions
 
-- Raw input on Windows, not window messages, for keys and buttons (the user, 2026-10-21).
-- X11Lib is plain Xlib, a simple library (the user, 2026-10-22, Xlib chosen over SDL, GLFW and xcb).
+- Raw input on Windows, not window messages, for keys and buttons (2026-10-21).
+- X11Lib is plain Xlib, a simple library (2026-10-22, Xlib chosen over SDL, GLFW and xcb).
 - X input is faked as Windows raw input, so one set of device descriptions and one keyboard map serve every platform.
 - Canvases are memory WindowLib draws into directly, never the platform's drawing; the platform only presents.
 - The window factory is an object, held by everything it made, so it is freed after them.
 - Vulkan as the renderer of every native canvas, presenting through a swapchain per window, with the software
-  backends kept (the user, 2026-11-14; not built).
+  backends kept (2026-11-14; not built).
 
 ## Not done
 

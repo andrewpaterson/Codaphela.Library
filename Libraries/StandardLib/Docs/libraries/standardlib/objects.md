@@ -32,7 +32,7 @@ drops `Init`'s result, so a class whose setting up can fail has `Init(void)` and
 [`CIDEContent::Setup`] does.
 
 A [`Ptr`] (a [`CPointer`]) is either a field of a [`CObject`] or, briefly, a local variable on the stack; nowhere
-else (the user's ruling, written at the top of [`StandardLib/PointerObject.h`]).  So a class that holds a [`Ptr`], an
+else (my ruling, written at the top of [`StandardLib/PointerObject.h`]).  So a class that holds a [`Ptr`], an
 object or a collection is itself a [`CObject`], even when it is made on the stack.  Stack pointers are for using
 objects, not keeping them.  A stack pointer is known to its object by its address, so one that has been moved (an
 element of an array that grew) dangles; [`CEmbeddedObject::ValidateFroms`] reports a stack from that no longer points
@@ -122,7 +122,7 @@ and objects found through the window were given longer distances.  `TestDistToRo
 [`TestStandardLib/TestDistToRootCalculator.cpp`] is the repro.)  What is still cleared at the end is unattached.
 
 Distances aren't saved.  They describe the objects in memory, so an object loaded from the database starts unattached
-until a from attaches it, or takes the in-memory distance of the hollow it replaces (the user, 2026-11-04).
+until a from attaches it, or takes the in-memory distance of the hollow it replaces (2026-11-04).
 
 ## Holding from the stack
 
@@ -135,7 +135,7 @@ up its froms, something held from the stack or attached to the root.  Only other
 held and older (a smaller index) than it ([`CBaseObject::IsKnownHeldFromStack`]); following older froms always ends at
 something held from the stack.  It is kept in the distance, as `HELD_FROM_STACK_DIST_TO_ROOT`.  Objects are built
 from older ones (a child added to its parent, a chain grown at its tail), so letting go of the stack pointer that held
-an object while it was built leaves it known held through the older one, with no walk.  The user asked for a distance
+an object while it was built leaves it known held through the older one, with no walk.  I asked for a distance
 to the stack instead; it was tried first, but distances renumber whole subtrees as short-lived stack pointers come and
 go: building an unrooted tree went from 30 to 119 ms.  Age ordering took building an unrooted tree beside a hub from
 302 to 5 ms (2026-11-05, TestDistToRootUpdate speed tests on the host).
@@ -231,8 +231,8 @@ index order, ignoring Nes pointers: a window could be freed before its canvas, w
 ### Objects and collections apart
 
 Loading a big collection was quadratic: remapping a hollow's froms onto the loaded object, and validating froms,
-asked each holder whether it pointed at the object, and a collection answered by scanning all its elements.  The
-user's design (2026-10-22) was to split an object's heap froms into froms from objects and froms from collections,
+asked each holder whether it pointed at the object, and a collection answered by scanning all its elements.  My design
+(2026-10-22) was to split an object's heap froms into froms from objects and froms from collections,
 and later to have the collections know where each member is.  The split came first
 (`TestObjectHeapFromsObjectsAndCollections` in [`TestStandardLib/TestObject.cpp`]).
 
@@ -247,7 +247,7 @@ every location with each change, the array says its members have moved ([`CColle
 locations are made again when next wanted.
 
 Before it, killing the members of an index that was still alive took 289, 1096 and 4817 ms for 4K, 8K and 16K
-members (2026-11-05, host): quadratic.  The user chose these collection-side tables over a hint on each object of
+members (2026-11-05, host): quadratic.  I chose these collection-side tables over a hint on each object of
 where it is in its collection.
 
 An object that is in one collection several times has a from for each entry; removing the entries removes that many
@@ -260,7 +260,7 @@ heap froms it gets an [`SHeapFromHub`] ([`CEmbeddedObject::mpsHub`]): where each
 one isn't a search, and a from that was closer to the root the last time one was asked for
 ([`CBaseObject::HasHeapFromCloserThan`] starts there and stops at the first).  It goes again below 32 froms.
 Profiling showed the cost was mostly [`CDistCalculator::HasCloserFrom`] scanning every from (about 56%), more than the
-unlinking (about 35%).  The user chose one pointer on every object for this (2026-11-05), which made every object 8
+unlinking (about 35%).  I chose one pointer on every object for this (2026-11-05), which made every object 8
 bytes bigger on 64-bit hosts.  At depth 9 of the speed tests, letting go of a hub went from 533 to 1 ms and freeing a
 batch from 4966 to 1776 ms (2026-11-05, host).
 
@@ -310,7 +310,7 @@ into objects ([`CCircuitSimulation`] and LogiCim's editor classes, dialogs, the 
 kept image no longer outlives them; and found the native window factory killed before [`ObjectsKill`], fixed by making
 the factories objects (2026-11-16).
 
-**Speeding up the distances** (2026-11-03, the user: as fast as possible, keeping them exact).  Each change was kept
+**Speeding up the distances** (2026-11-03: as fast as possible, keeping them exact).  Each change was kept
 only if a test failed without it or it was measured faster.  On a focus sweep over a three-way window tree
 (RelWithDebInfo):
 
@@ -326,7 +326,7 @@ only if a test failed without it or it was measured faster.  On a focus sweep ov
 Hovering in a 200-row WindowLib list went from 262 ms to 0.6 ms per move.  The random freeing test found a map that
 added a second key from when a key was put again, so the key was never freed.
 
-**The cleanup of 2026-11-04 and 2026-11-05** (the user: "memory management code is becoming a bit tangled").  Each
+**The cleanup of 2026-11-04 and 2026-11-05** ("memory management code is becoming a bit tangled").  Each
 container writes one walk of its pointers ([`CEmbeddedObject::BaseGetPointerTos`]) instead of about ten; the walks
 moved from the objects into one [`CDistCalculator`], the objects keeping only access to their froms, pointers,
 distances and flags; walk stamps replaced the walk flags; [`CObjects::FromRemoved`] replaced seven free entry points;
@@ -335,20 +335,20 @@ copies; and the hubs, member locations and known-held distances above were added
 
 ## Decisions
 
-- Distances to the root stay exact shortest paths; no "any valid path" relaxation (the user, 2026-11-03).
-- A [`Ptr`] lives on the stack or as a field of a [`CObject`], nowhere else, and whatever holds one is an object (the
-  user, 2026-11-03).
+- Distances to the root stay exact shortest paths; no "any valid path" relaxation (2026-11-03).
+- A [`Ptr`] lives on the stack or as a field of a [`CObject`], nowhere else, and whatever holds one is an object
+  (2026-11-03).
 - Froms from objects and from collections are kept apart, and collections know where their members are; sorted
-  lookup in sets and maps instead was rejected as too complex (the user, 2026-10-22).  The locations are kept on the
-  collection side, not as hints on the objects (the user, 2026-11-05).
-- Hubs get one pointer on every object, rather than a table elsewhere (the user, 2026-11-05).
+  lookup in sets and maps instead was rejected as too complex (2026-10-22).  The locations are kept on the
+  collection side, not as hints on the objects (2026-11-05).
+- Hubs get one pointer on every object, rather than a table elsewhere (2026-11-05).
 - Known held from the stack is by age, not a distance to the stack: distances renumber subtrees (2026-11-05, after
-  the user asked for a distance and it was measured).
-- `DIRTY` is the container's: embedded objects share it (the user, 2026-11-05).
-- Loaded objects start unattached and distances aren't in the file format (the user, 2026-11-04: "Remove the unused
+  I asked for a distance and it was measured).
+- `DIRTY` is the container's: embedded objects share it (2026-11-05).
+- Loaded objects start unattached and distances aren't in the file format (2026-11-04: "Remove the unused
   distances from the written file").
 - Objects are freed in the order found, not by address, so `Free`s run in the same order everywhere (2026-11-05).
-- Makers of native resources are objects, held by Nes [`Ptr`] from what they make (the user, 2026-11-16, choosing
+- Makers of native resources are objects, held by Nes [`Ptr`] from what they make (2026-11-16, I chose
   "factory as an object").
 
 ## Not done

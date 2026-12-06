@@ -461,22 +461,22 @@ editor-paste-history), with a detached clipboard; LogiCim's check which command 
 
 ## Decisions
 
-- Events, not listener interfaces (the user, 2026-11-05): a component offers a [`CComponentEvent`] per thing that
+- Events, not listener interfaces (2026-11-05): a component offers a [`CComponentEvent`] per thing that
   happens ([`CButton::GetClickEvent`], [`CScrollPane::GetScrollEvent`]); a handler is added with the object and its
   member function and removed by the object before it goes.  The listener classes were taken out.
-- Raw input on Windows, not window messages, for the keys and buttons (the user, 2026-10-21): one stream for every
+- Raw input on Windows, not window messages, for the keys and buttons (2026-10-21): one stream for every
   device, with the device it came from, as InputLib wants.
 - Clicking the background, where nothing under the pointer can take the focus, clears the focus; a pointer event's
-  coordinates are relative to the top left of the component it is given to (the user, 2026-10-21).
-- An application's commands and keymap are its own (the user, 2026-11-07): WindowLib knows nothing of Build, leaving
+  coordinates are relative to the top left of the component it is given to (2026-10-21).
+- An application's commands and keymap are its own (2026-11-07): WindowLib knows nothing of Build, leaving
   a sheet, the debugger's keys or Go to Class; it has only the standard widget commands.
-- Commands are "hybrid D" (the user, 2026-11-07): [`CCommand`] objects per window for the application's commands
+- Commands are "hybrid D" (2026-11-07): [`CCommand`] objects per window for the application's commands
   (name, caption, icon, default keys, enabled and run callbacks), menu items and tool buttons made from them, and a
   bridge ([`CComponent::CanDoCommand`]) for Undo, Redo, Cut, Copy, Paste and Select All to whatever has the keys.
   Widgets keep their input actions and the generic command enum.
-- The keys are IntelliJ IDEA's (the user, 2026-11-07): Redo is Control+Shift+Z, not Control+Y; Control+Y is Delete
+- The keys are IntelliJ IDEA's (2026-11-07): Redo is Control+Shift+Z, not Control+Y; Control+Y is Delete
   Line; Cut Line is Control+X with nothing selected, with no key of its own.
-- Keymap contexts (the user, 2026-11-14):
+- Keymap contexts (2026-11-14):
   - Contexts are real: what a key does depends on the focussed component and on the component under the pointer.
   - Over a context that takes bare keys (the circuit canvas), its keys work wherever the focus is, unless the focus
     is in a text field, which keeps typing; elsewhere the focussed component decides.
@@ -494,16 +494,16 @@ editor-paste-history), with a detached clipboard; LogiCim's check which command 
   - A menu item shows a command's global key if it has one, else its context key, plain.
 - In a dialog keys are always read in the global keys, so nothing done to a context's keys can stop a dialog
   working; and keys dialogs and text fields need can't be given globally, as the global keys reach them.
-- Clipboard history (the user, 2026-11-12, asking for it "as close to IntelliJ as possible"): block copies paste as
+- Clipboard history (2026-11-12, I asked for it "as close to IntelliJ as possible"): block copies paste as
   a column; the preview isn't syntax coloured; LogiCim and WindowInputTester get the chooser too.  The limit of 20,
-  a constant, and the digits choosing a row while nothing is typed were defaults the user didn't answer.
+  a constant, and the digits choosing a row while nothing is typed were defaults I didn't answer.
 - The history is made the first time it is wanted, not with every clipboard: many TestWindowLib tests count the
   objects a window makes.
 - The chooser is the application's to give, as every dialog's look is; WindowLib gives one it can use.
 - A command that shows a dialog is told it is posted by how it is added ([`CCommandSet::AddPosted`]), its set told its
-  window once ([`CCommandSet::SetPostWindow`]) (the user, 2026-11-28; the HCP65 IDE's CleanupPlan2 P1), so the
-  program's one-line functions that only posted the real one went.  It holds its window weakly (the user,
-  2026-11-29): a weak pointer is cleared before the `Free` of anything freed with the window, so the command's `Free`
+  window once ([`CCommandSet::SetPostWindow`]) (2026-11-28; the HCP65 IDE's CleanupPlan2 P1), so the
+  program's one-line functions that only posted the real one went.  It holds its window weakly (2026-11-29): a weak
+  pointer is cleared before the `Free` of anything freed with the window, so the command's `Free`
   can take its run back whatever order they go in.
 - Keys repeat in WindowLib, not from the platform (2026-11-23): only the command or printable repeats, so components
   that read keys going down and up see one press, and the repeat is the same on every platform.

@@ -150,16 +150,15 @@ when written (libopenmpt pans MOD channels 75/25, so compare one channel at a ti
 ## Decisions
 
 - Sound lives in SupportLib, not a library of its own; samples are interleaved channels, a frame like a pixel; the
-  sample rate is a [`uint32`] (the user, 2026-10-23).
-- The resampler is a sound modifier, following [`CImageResampler`] and [`CImageModifierStack`] (the user,
-  2026-10-23).
-- Bit sized and packed samples kept, though the HCP65's DAC turned out to be 8 bits (the user, 2026-10-23).  The
-  DAC's samples are two's complement [`int8`], 0 silence and -128 -1.0 (the user, 2026-10-23); the sound board
+  sample rate is a [`uint32`] (2026-10-23).
+- The resampler is a sound modifier, following [`CImageResampler`] and [`CImageModifierStack`] (2026-10-23).
+- Bit sized and packed samples kept, though the HCP65's DAC turned out to be 8 bits (2026-10-23).  The
+  DAC's samples are two's complement [`int8`], 0 silence and -128 -1.0 (2026-10-23); the sound board
   itself takes unsigned bytes with $80 the middle ([`SModUnsigned8`]).
-- A MOD player first, XM later (the user asked for "a MOD (or XM) player", 2026-10-23).  It follows ProTracker
+- A MOD player first, XM later (I asked for "a MOD (or XM) player", 2026-10-23).  It follows ProTracker
   2.3D, not libopenmpt, where they differ.
-- Fixed point mixing on every target (the user, 2026-10-31).
-- The mixer stays C++ that the code generator can optimise, no assembly (the user, 2026-10-31).
+- Fixed point mixing on every target (2026-10-31).
+- The mixer stays C++ that the code generator can optimise, no assembly (2026-10-31).
 
 ## Not done
 

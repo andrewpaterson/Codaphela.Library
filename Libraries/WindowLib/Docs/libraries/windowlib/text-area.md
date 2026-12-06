@@ -299,31 +299,29 @@ a [`CTextMarksCanvasDraw`]; its caret, like the text area's, is drawn by the win
 
 ## Decisions
 
-- Word wrap is off by default (the user, 2026-10-21).
-- A text area's required size is its laid out text's; word wrapped, its required width is -1 (the user,
-  2026-10-21).
+- Word wrap is off by default (2026-10-21).
+- A text area's required size is its laid out text's; word wrapped, its required width is -1 (2026-10-21).
 - Decorations on tiles are drawn where [`CTextLayout::DecorateLine`] puts them, running into the next cells, not cut
-  to the cell (the user, 2026-11-03).
+  to the cell (2026-11-03).
 - Tiles are plain data in a deduplicated cel table, not a [`Ptr`] per tile: setting a tile with pointers was
   quadratic (2026-11-03).
-- The full split (the user, 2026-11-07): [`CTextDocument`] and [`CTextEditing`] in BaseLib, graphics-free like
+- The full split (2026-11-07): [`CTextDocument`] and [`CTextEditing`] in BaseLib, graphics-free like
   [`CTextUndo`] and [`CTextNavigation`], shared by [`CTextArea`] and [`CTextField`] with one input-action list;
   [`CTextAreaLayout`] for rows, sprites and tiles; the canvas thin.  The old `CPlainTextEditor` and `CTextEditor`
   were deleted.  Style payloads stay in WindowLib, keyed by range.  The public [`CTextArea`] API used by the IDE,
   LogiCim and WindowInputTester was kept.  Reason: 4,100 lines doing seven jobs, and the text field duplicating
   undo, caret, editing and input.
-- [`CTextField`] behaves as the text area does (the user, 2026-11-07, accepting the changes): smart Home,
+- [`CTextField`] behaves as the text area does (2026-11-07, I accepted the changes): smart Home,
   Control+Backspace and Control+Delete delete a selection, overwrite replaces a tab character, a right press outside
   the selection moves the caret, and pointer positions step by whole UTF-8 characters.
-- Editing keys (the user, 2026-11-07): Redo is Control+Shift+Z, as IntelliJ's; Control+Y is Delete Line, never Redo;
+- Editing keys (2026-11-07): Redo is Control+Shift+Z, as IntelliJ's; Control+Y is Delete Line, never Redo;
   Cut Line has no key of its own, it is Control+X with nothing selected.  Applications supply their own keymaps.
-- The tile writer caches tile values in 256-code-point pages for all of Unicode, not an ASCII table (the user,
-  2026-11-07).
+- The tile writer caches tile values in 256-code-point pages for all of Unicode, not an ASCII table (2026-11-07).
 - Typing cost: the tile rewrite was fixed (a key in a 9.9 KB file 19.6 to 3.2 ms, of which the tile write 17.4 to
   0.8 ms; 104 KB file 187 to 18.5 ms; Release, median of 100 keys, 2026-11-07), then the stop starts
   ([`CTextAreaLayout::FindStopStarts`], 104 KB file 7.4 to 4.6 ms at full clock).  Writing only the changed tile
   rows would save at most 0.8 of 3.3 ms, and incremental text layout isn't needed while 99% of the repositories'
-  sources are under 47 KB: the user chose the stop starts fix and neither of the others (2026-11-07).
+  sources are under 47 KB: I chose the stop starts fix and neither of the others (2026-11-07).
 - Rows are redrawn by comparing hashes of what each row draws, not by tracking edits: the IDE clears and re-adds
   every span when it recolours, and the gutter its backgrounds, so exact edit tracking would redraw everything
   anyway (2026-11-07).

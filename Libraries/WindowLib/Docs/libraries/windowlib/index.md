@@ -97,7 +97,7 @@ Linux.  See [Backends](backends.md).
 
 ## Decisions
 
-These hold for every widget (the user, 2026-11-07):
+These hold for every widget (2026-11-07):
 
 - Every pixel size and colour a widget uses belongs in a [`CWindowTheme`]: no sizes as `#define`s in generic
   widgets, no Jewel colours outside [`CJewelTheme`], no colours read once and kept.

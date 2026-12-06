@@ -1,6 +1,6 @@
 # Self-Hosting
 
-The user's goal (2026-10-31): "the C++ compiler needs to be self hosted on an '816".  The compiler is
+My goal (2026-10-31): "the C++ compiler needs to be self hosted on an '816".  The compiler is
 CppCompilerLib, Assembler65Lib's assembler and linker, and the BaseLib under them; self-hosted, the same program
 that compiles for the W65C816 on a PC is compiled for the W65C816 and runs there.  There is no plan file: this page
 is the goal's design, where it stands and what is left.  How the W65C816 target itself is built is [W65C816 Back
@@ -38,7 +38,7 @@ image's hash and its map compared before and after.
   index tree file ([`CIndexTreeSpillStore`], records padded to 1KB size classes, committed after more than the
   cache size has been put).  A unit's assembly ([`CCPP65Assembly`]) keeps only its skeleton in memory, each
   function's code in pieces in the store ([`CCPP65Assembly::PutCode`]); [`CCPP65Builder::SetSpillDirectory`] gives
-  it a directory.  The user plans to put the index tree on the SDRAM block device.
+  it a directory.  I plan to put the index tree on the SDRAM block device.
 - **A unit is preprocessed just before it is compiled**, and its tokens and file are let go after
   ([`CProject::ProcessUnit`]).
 - **Lazy headers** ([`CCPPHeaderIndex`], [`CCPPSyntaxLazyDeclaration`], [`CCPPScope::LoadLazy`]): a header's
@@ -75,7 +75,7 @@ goes through the simulator's host file device ([`HostOpen`] ...).  On the machin
 
 To fit the machine:
 
-4. **Code size**: 3.37MB linked against 512KB of ROM.  This is the biggest decision left, and the user's: code
+4. **Code size**: 3.37MB linked against 512KB of ROM.  This is the biggest decision left, and mine: code
 loaded on demand (overlays, or from the SDRAM or the card), or a smaller compiler (without the 65C64 back end and
 the optimiser's less essential passes), or both.  5. **Data per unit**: the biggest unit still holds about 46MB
 when parsed (2026-10-31), then its IR, assembly and object.  Candidates: - the header cache's tokens on the spill
@@ -97,16 +97,16 @@ against new.  The process's peak on the host was 212MB before the lazy header wo
 
 ## Decisions
 
-- The goal is the compiler self-hosted on the W65C816 (the user, 2026-10-31).
+- The goal is the compiler self-hosted on the W65C816 (2026-10-31).
 - Memory and code size come first: language support is already enough (2026-10-31).
-- The spill store's index tree is meant to live on the planned 128MB SDRAM block device (the user, 2026-10-31).
+- The spill store's index tree is meant to live on the planned 128MB SDRAM block device (2026-10-31).
 - Lazy headers are on by default (2026-10-31).
 - Changes to make the compiler smaller must leave its output byte for byte the same (2026-10-31).
 
 ## Not done
 
-- Nothing has been run on a W65C816.  The next step offered to the user (2026-10-31, not taken up yet): a smoke
+- Nothing has been run on a W65C816.  The next step offered to me (2026-10-31, not taken up yet): a smoke
   test, a compiler driver ([`CCPP65Builder`] compiling one small unit) built for the W65C816 and run on the
   simulator with 16MB or more, so the list above becomes a list of failures.
-- Every item under [What blocks it](#what-blocks-it), and the user's decision on code size (item 4).
+- Every item under [What blocks it](#what-blocks-it), and my decision on code size (item 4).
 - The survey program isn't in a repository.

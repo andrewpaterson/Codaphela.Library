@@ -96,13 +96,13 @@ that [`CObject`]'s destructor relies on (the reasons are in each test's `CMakeLi
 ## Decisions
 
 - BaseLib and the libraries above it build 32 and 64 bit, with Visual Studio's x64 targets mirroring its Win32 ones
-  (the user, 2026-10-21; before that the rule had been 32 bit only, Linux built with `-m32`).
-- One file format in both builds: sizes are written as four bytes and container headers in the 32 bit layout (the
-  user's choice, 2026-10-21).
+  (2026-10-21; before that the rule had been 32 bit only, Linux built with `-m32`).
+- One file format in both builds: sizes are written as four bytes and container headers in the 32 bit layout (my choice,
+  2026-10-21).
 - New code stays 64 bit clean: [`size`] for sizes and counts, explicit casts to fixed width types for file and API
   fields.  MSVC x64 treats narrowing a [`size_t`] (C4267) as an error, where Win32 only warns at level 4
   (2026-10-21).
-- Codaphela compiles under both g++ and MSVC (the user, 2026-11-15).
+- Codaphela compiles under both g++ and MSVC (2026-11-15).
 
 The list of parts above replaces `BaseLib/LibraryBreakdown.txt`, which is in the history up to CommonLibraries
 533f71ec5.

@@ -78,10 +78,10 @@ Where the port differs from Logicim:
 
 ## Decisions
 
-- [`CNumber`] is packed BCD (the user, 2026-10-30, on being reminded that the W65C816 has a decimal mode), chosen
+- [`CNumber`] is packed BCD (2026-10-30, on being reminded that the W65C816 has a decimal mode), chosen
   over assembly helpers or a compiler idiom for the old layout of a digit a char; then "keep the packed BCD and
   continue tuning its C++".
-- The line geometry is a port of Logicim's package into BaseLib (the user, 2026-10-23: "required for creating Traces
+- The line geometry is a port of Logicim's package into BaseLib (2026-10-23: "required for creating Traces
   and the only outstanding common classes"), keeping its names and its iteration orders.
 
 ## Not done

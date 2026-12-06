@@ -278,43 +278,43 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
 ## Decisions
 
 - Required size is the container's alone, worked out from its children; it never writes the desired size.  A
-  component that isn't a container gives its natural size as its desired size, never a required size (the user,
-  2026-10-16 and 2026-10-17).  WindowLib_Old's "best size" design isn't used.
-- A canvas with a desired size of -1, -1 takes its draw's ([`CCanvasDraw::GetDesiredSize`]) (the user, 2026-10-17).
-- A desired size overrides the required size, on each axis it is set on (the user, 2026-10-17).
+  component that isn't a container gives its natural size as its desired size, never a required size (2026-10-16 and
+  2026-10-17).  WindowLib_Old's "best size" design isn't used.
+- A canvas with a desired size of -1, -1 takes its draw's ([`CCanvasDraw::GetDesiredSize`]) (2026-10-17).
+- A desired size overrides the required size, on each axis it is set on (2026-10-17).
 - A component with a desired size of -1 on an axis is variable sized and takes all the space it is given; a fixed size
   one keeps its natural size and is placed by its own alignment, centred by default.  Which one a component is follows
-  from its content: image cels and labels are fixed, text areas variable (the user, 2026-10-17).
+  from its content: image cels and labels are fixed, text areas variable (2026-10-17).
 - Alignment is the component's, not its container's or its cell's (2026-10-18).  Stretch on an axis fills it, as -1
-  does (Claude's choice, not confirmed by the user).  Unknown places at the left or top.
+  does (Claude's choice, not confirmed by me).  Unknown places at the left or top.
 - Actual bounds are the whole area the parent gave, insets included and not clipped; the area inside the insets,
-  clipped, is the container bounds.  A container sets both once it has laid its children out (the user, 2026-10-18).
-- The fill container is an overlay only, with no split modes (the user, 2026-10-17; the split modes were removed
+  clipped, is the container bounds.  A container sets both once it has laid its children out (2026-10-18).
+- The fill container is an overlay only, with no split modes (2026-10-17; the split modes were removed
   2026-10-18).  It logically holds one component.
-- A flow wraps, and runs off the end when there isn't room; it doesn't shrink its children (the user, 2026-10-17).
+- A flow wraps, and runs off the end when there isn't room; it doesn't shrink its children (2026-10-17).
   Each child's own alignment places it within its line; the container's alignment only places the block of wrapped
-  lines (the user, 2026-10-19).
+  lines (2026-10-19).
 - A grid cell has a position and a span in grid units, and weights: 0 means the cell gets its required size, a
-  positive weight shares the space left over in proportion to the other positive weights (the user, 2026-10-17).
-- The rest of the grid follows GridBagLayout (Claude's proposal, built 2026-10-17, not confirmed by the user): one
+  positive weight shares the space left over in proportion to the other positive weights (2026-10-17).
+- The rest of the grid follows GridBagLayout (Claude's proposal, built 2026-10-17, not confirmed by me): one
   weight per axis; a track's weight is the largest of its single span cells'; spare space goes only to weighted
   tracks, and with none the grid keeps its required size; a span's shortfall with no weights goes to the last track
   (GridBag's quirk; evenly was the alternative); cells may overlap, drawn in the order added; no minimum sizes, so too
   little space is taken from the weighted tracks first, then from all in proportion.
 - Pixels left over from any sharing in proportion are handed out or taken one at a time, each to the largest track
-  that hasn't had one yet, ties to the first (the user, 2026-10-17).
-- In a border layout the top left component sits at the bottom right of its cell (the user, 2026-10-19); the other
+  that hasn't had one yet, ties to the first (2026-10-17).
+- In a border layout the top left component sits at the bottom right of its cell (2026-10-19); the other
   outer cells' alignments, towards the centre, were extrapolated from it.
 - Every container clips its children to its container bounds unless told not to; a scroll pane always clips; a point
-  outside a clipping container's bounds finds the container (the user, 2026-10-22).
-- A label draws its text at its top left; it is aligned only by the container it is in (the user, 2026-10-20).
+  outside a clipping container's bounds finds the container (2026-10-22).
+- A label draws its text at its top left; it is aligned only by the container it is in (2026-10-20).
 - A container measures a container child without a desired size by its required size, in the fill, the flow and an
   unweighted grid track (2026-11-07, from the WindowLib review); a container without a desired size still fills the
   area it is laid out in.
 - Scroll panes are IntelliJ IDEA's: translucent thumbs over the content; both axes, each with a policy of as needed or
   never; a bar shown whenever its content overflows, with no fading; dragging the thumb and
   [`CScrollPane::SetScrollPosition`]; a press on the track jumps the thumb there and drags it; the wheel goes to the
-  component under the pointer (the user, 2026-10-21).
+  component under the pointer (2026-10-21).
 
 ## Not done
 
@@ -323,7 +323,7 @@ The tests are in [`TestWindowLib/TestFillContainer.cpp`], [`TestWindowLib/TestFl
   then all of them in proportion, but a fixed size component in a shrunk cell keeps its size and is clipped; a fill
   container never makes a fixed size component smaller.  Shrinking variable components first, with whether a component
   is variable a property of its content (likely on [`CCanvasDraw`]), was proposed on 2026-10-17 and not built.
-- Two grid choices are still the user's to confirm: a span's shortfall with no weights going to its last track rather
+- Two grid choices are still mine to confirm: a span's shortfall with no weights going to its last track rather
   than shared evenly, and whether components should have a minimum size.
 - [`CScrollPane::SetScrollPosition`] invalidates the scroll pane's layout and content, so scrolling draws the whole
   pane again.

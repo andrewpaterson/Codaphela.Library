@@ -174,11 +174,11 @@ times about three times with the clock: compare builds on pinned cores.
 ## Decisions
 
 - The caret blinks as IntelliJ's, every 500 ms, forever, drawn by the window as an overlay and blinked by patching
-  its pixels (the user asked, 2026-11-06).
-- Partial redraw (the user asked, 2026-11-07): damage areas, retained canvases, verify mode.  On in every application
+  its pixels (I asked, 2026-11-06).
+- Partial redraw (I asked, 2026-11-07): damage areas, retained canvases, verify mode.  On in every application
   since 2026-11-07.
-- Printable keys don't lay the window out; commands, chords, buttons, the wheel and modifiers still do (the user,
-  2026-11-07; the old rule that every key lays out was dropped for typed characters only).
+- Printable keys don't lay the window out; commands, chords, buttons, the wheel and modifiers still do (2026-11-07; the
+  old rule that every key lays out was dropped for typed characters only).
 - Text area rows are found by hashing bands, not by tracking edits (2026-11-07; reason above).
 - Not done because they wouldn't pay (2026-11-07): culling sprite maps (the maps draw in 1 ms with the visible
   canvas), passing the clip down further (2% of paint time), writing only the changed tile rows (0.8 of 3.3 ms a
