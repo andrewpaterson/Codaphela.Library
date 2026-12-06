@@ -42,6 +42,8 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	muiNextRequest = 1;
 	muiMotionSent = 0;
 	muiMotionAnswered = 0;
+	muiHelloRequest = 0;
+	mbRefused = false;
 
 	memset(&msWelcome, 0, sizeof(msWelcome));
 	memset(masRegisters, 0, sizeof(masRegisters));
@@ -95,16 +97,33 @@ void CDebugClient::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Answered by the welcome and the state, so it is a request that is
-// waited for, as one that moves the processor is.
+// waited for, as one that moves the processor is.  An emulator that
+// doesn't speak this version answers it with DM_Error, and the client is
+// refused (IsRefused, GetError says why): it stays connecting, and
+// nothing more will come.
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CDebugClient::Hello(void)
 {
+	return HelloVersion(DEBUG_PROTOCOL_VERSION);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Hello as a client of another version would say it, for a test of a
+// server refusing it.
+//
+//////////////////////////////////////////////////////////////////////////
+uint32 CDebugClient::HelloVersion(uint32 uiVersion)
+{
 	SDebugHello	sHello;
 
-	sHello.uiVersion = DEBUG_PROTOCOL_VERSION;
+	sHello.uiVersion = uiVersion;
 	meState = DCS_Connecting;
-	return SendMotion(DM_Hello, &sHello, sizeof(sHello));
+	mbRefused = false;
+	muiHelloRequest = SendMotion(DM_Hello, &sHello, sizeof(sHello));
+	return muiHelloRequest;
 }
 
 
@@ -800,6 +819,10 @@ void CDebugClient::Error(uint32 uiRequest, void* pvData, size uiSize)
 	mszError.Kill();
 	mszError.Init(psError->szText);
 	muiNumErrors++;
+	if ((psError->uiType == DM_Hello) && (muiHelloRequest != 0) && (uiRequest == muiHelloRequest) && (meState == DCS_Connecting))
+	{
+		mbRefused = true;
+	}
 	if (uiRequest == muiMotionSent)
 	{
 		Answered(uiRequest);
@@ -954,6 +977,7 @@ bool CDebugClient::IsStopped(void) const						{ return meState == DCS_Stopped; }
 bool CDebugClient::IsRunning(void) const						{ return meState == DCS_Running; }
 bool CDebugClient::IsStepping(void) const						{ return (meState == DCS_Running) && mbStepping; }
 bool CDebugClient::IsBusy(void) const							{ return muiMotionAnswered < muiMotionSent; }
+bool CDebugClient::IsRefused(void) const						{ return mbRefused; }
 const char* CDebugClient::GetProcessorName(void) const		{ return msWelcome.szProcessor; }
 size CDebugClient::NumAddressBits(void) const					{ return msWelcome.uiAddressBits; }
 EDebugAddressFormat CDebugClient::GetAddressFormat(void) const	{ return (EDebugAddressFormat)msWelcome.uiAddressFormat; }

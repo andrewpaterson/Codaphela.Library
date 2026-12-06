@@ -67,6 +67,8 @@ protected:
 	uint32				muiNextRequest;
 	uint32				muiMotionSent;		//The ID of the last request sent that moves the processor.
 	uint32				muiMotionAnswered;	//The ID of the last one answered.
+	uint32				muiHelloRequest;	//The ID of the last DM_Hello sent, 0 for none (IDs start at 1).
+	bool				mbRefused;			//The emulator answered it with DM_Error: it doesn't speak this version.
 
 	SDebugWelcome		msWelcome;
 	SDebugRegister		masRegisters[DEBUG_MAX_REGISTERS];
@@ -109,6 +111,7 @@ public:
 	void				Kill(void);
 
 	uint32				Hello(void);
+	uint32				HelloVersion(uint32 uiVersion);
 	uint32				SetBreakpoints(SDebugBreakpoint* asBreakpoints, size uiCount);
 	uint32				AddBreakpoint(uint32 uiAddress, bool bEnabled, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY);
 	uint32				RemoveBreakpoint(uint32 uiAddress, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY);
@@ -140,6 +143,7 @@ public:
 	bool				IsRunning(void) const;
 	bool				IsStepping(void) const;
 	bool				IsBusy(void) const;
+	bool				IsRefused(void) const;
 
 	const char*			GetProcessorName(void) const;
 	size				NumAddressBits(void) const;

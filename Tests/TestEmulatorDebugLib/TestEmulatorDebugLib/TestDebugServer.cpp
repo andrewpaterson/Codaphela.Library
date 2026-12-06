@@ -679,7 +679,8 @@ static void TestDebugServer65C64(ETestDebugTransport eTransport)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A message before DM_Hello, and a version the server doesn't speak.
+// A message before DM_Hello, and a version the server doesn't speak: the
+// client's own hello in one is refused (CDebugClient::IsRefused).
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestDebugServerHello(void)
@@ -720,10 +721,24 @@ static void TestDebugServerHello(void)
 	AssertTrue(TestDebugWait(psLink, &CDebugClient::NumErrors, 3));
 	AssertString("Message too short.", pcClient->GetError());
 	AssertFalse(psLink->cServer.IsConnected());
+	AssertFalse(pcClient->IsRefused());
+
+	//The client's own hello refused: it knows, and stays unconnected, until a hello the server speaks.
+	uiRequest = pcClient->HelloVersion(DEBUG_PROTOCOL_VERSION + 1);
+	AssertTrue(TestDebugWait(psLink, &CDebugClient::NumErrors, 4));
+	AssertInt(DM_Hello, pcClient->GetErrorType());
+	AssertInt(uiRequest, pcClient->GetErrorRequest());
+	AssertString("Protocol version not supported.", pcClient->GetError());
+	AssertTrue(pcClient->IsRefused());
+	AssertFalse(pcClient->IsBusy());
+	AssertInt(DCS_Connecting, pcClient->GetState());
+	AssertFalse(psLink->cServer.IsConnected());
 
 	AssertTrue(pcClient->Hello());
+	AssertFalse(pcClient->IsRefused());
 	TestDebugWaitForStop(psLink, DS_Start, 0);
 	AssertTrue(psLink->cServer.IsConnected());
+	AssertFalse(pcClient->IsRefused());
 
 	TestDebugLinkKill(psLink, TDT_SharedMemory);
 	cTarget.Kill();
