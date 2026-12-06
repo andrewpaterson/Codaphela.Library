@@ -694,9 +694,11 @@ A temporary a reference is bound to lives as long as the reference ([dcl.init.re
   their statement (`#!case DclReferenceBinding`); so are `const int& k = S(5).m`, a `const S&` bound
   to a function's returned object, and one bound to `c ? S(1) : S(2)` (tried).
 - A `D` temporary bound to `const B&` or `B&&` is kept whole and destroyed as a `D`.
-- A temporary bound to a reference member by a constructor's member initialiser lives until the
-  constructor returns; one bound to a reference parameter until the call's full expression ends;
-  and one bound to a returned reference isn't kept (tried; [Special Member Functions](special.md)).
+- A temporary bound to a reference member by a constructor's member initialiser is destroyed at the
+  end of that initialiser, before the next member is made; C++14 keeps it until the constructor
+  returns ([class.temporary] p5).  One bound to a reference parameter lives until the call's full
+  expression ends, and one bound to a returned reference isn't kept (tried;
+  [Special Member Functions](special.md)).
 
 The compiler doesn't keep a temporary bound to an aggregate's reference member
 ([Aggregates](#aggregates)).
