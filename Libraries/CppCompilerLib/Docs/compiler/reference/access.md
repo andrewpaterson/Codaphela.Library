@@ -157,7 +157,7 @@ derived from `D` names `s` alone.  C++14 refuses them ([class.access.base] p3). 
 <!-- tests AccessInaccessibleBaseConversionRefused AccessBaseConversionInside
 AccessPrivateBaseReferenceRefused AccessPrivateBaseStaticCastRefused
 AccessPrivateBaseMemberPointerRefused AccessCastNotationInaccessibleBase
-AccessDynamicCastPrivateBaseNull -->
+AccessDynamicCastPrivateBaseNull PrivateBaseHandlerSkipped -->
 
 A base is accessible where an invented public member of it could be named as a member of the
 derived class ([class.access.base] p4): a public base everywhere, a private or protected one in the
@@ -178,8 +178,9 @@ The cast notation converts to an inaccessible base all the same ([expr.cast] p4)
 `(::B*)this` in a class derived from `D : private B` is taken, as is `(B*)&d` outside
 `#!case AccessCastNotationInaccessibleBase`.  Elsewhere an inaccessible base is treated as no base:
 an exception of the derived class isn't caught by a handler of a private base
-([except.handle] p3), and `dynamic_cast` from a private base to the derived class gives a null
-pointer ([expr.dynamic.cast] p8, `#!case AccessDynamicCastPrivateBaseNull`).
+([except.handle] p3, `#!case PrivateBaseHandlerSkipped`), and `dynamic_cast` from a private base
+to the derived class gives a null pointer ([expr.dynamic.cast] p8,
+`#!case AccessDynamicCastPrivateBaseNull`).
 
 ### A base's own name
 
@@ -406,16 +407,23 @@ are laid out in is left open by [class.mem] p13, and given on [Classes](classes.
 
 ## Where the compiler differs
 
+<!-- tests AccessFriendByNameOnlyRefused AccessPrivateBaseMembersRefused
+AccessMemberPointerPrivateRefused AccessPrivateTypeInMemberDefinitions -->
+
+Each has a case giving what C++14 asks, which the compiler doesn't pass yet.
+
 The compiler accepts these, which C++14 refuses:
 
 - A class template's instances are one class for access: `Box<int>` names `Box<char>`'s private
   members, and a friend `Box<int>` makes every instance a friend.
 - A friend function is known by its name: every function of that name is a friend
-  ([How the compiler knows a friend](#how-the-compiler-knows-a-friend)).
+  ([How the compiler knows a friend](#how-the-compiler-knows-a-friend),
+  `#!case AccessFriendByNameOnlyRefused`).
 - A type, static data member or enumerator that a class has from a private or protected base,
-  named through the class ([Base classes](#base-classes)).
+  named through the class ([Base classes](#base-classes), `#!case AccessPrivateBaseMembersRefused`).
 - The address of a private or protected member function, `&C::F`, and a private conversion
-  function used for an implicit conversion ([Names, not entities](#names-not-entities)).
+  function used for an implicit conversion ([Names, not entities](#names-not-entities),
+  `#!case AccessMemberPointerPrivateRefused`).
 - A protected constructor of a base making an object of the base in a member of the derived class
   ([Protected members](#protected-members)).
 - A private or protected nested class as a base of a class with no right to it, and a private
@@ -431,7 +439,8 @@ The compiler accepts these, which C++14 refuses:
 It refuses these, which C++14 takes:
 
 - A private type named in the declaration of a member defined outside its class, or of a friend:
-  its return type, a static member's type, its parameters ([class.access] p6).
+  its return type, a static member's type, its parameters ([class.access] p6,
+  `#!case AccessPrivateTypeInMemberDefinitions`).
 - The uses a friend `typedef` of a class or a friend template parameter would allow
   ([class.friend] p3).
 - A base's protected static member named by a friend function of the derived class

@@ -55,7 +55,7 @@ static const SConformanceChecked gasConformanceChecked[] =
 	{ "Clause10",
 		"" },
 	{ "Clause11",
-		"" },
+		"AccessPrivateTypeInMemberDefinitions(F) AccessFriendByNameOnlyRefused(M) AccessPrivateBaseMembersRefused(M) AccessMemberPointerPrivateRefused(M) " },
 	{ "Clause12",
 		"" },
 	{ "Clause13",

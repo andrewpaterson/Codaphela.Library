@@ -15943,6 +15943,39 @@ static const SConformanceCase gasConformanceClause11[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//11 [class.access] p6, p7: a member defined outside its class, and a friend, name the class's private type in their declarations
+	{
+		"AccessPrivateTypeInMemberDefinitions", 213,
+		"int h(int p);\n"
+		"class A { typedef int I; I f(); static I x; int g(I p); friend I h(I p); public: int Run() { return f() + x + g(1) + h(2); } };\n"
+		"A::I A::f() { return 1; }\n"
+		"A::I A::x = 2;\n"
+		"int A::g(I p) { return p * 10; }\n"
+		"A::I h(A::I p) { return p * 100; }\n"
+		"int main() { A a; return a.Run(); }\n"
+	},
+	//11.3 [class.friend] p1: a friend declaration names one function, not every overload of its name
+	{
+		"AccessFriendByNameOnlyRefused", CONFORMANCE_REFUSED,
+		"class C { int v = 1; friend int Peek(const C&); };\n"
+		"int Peek(const C& c) { return c.v; }\n"
+		"int Peek(const C& c, int k) { return c.v + k; }\n"
+		"int main() { C c; return Peek(c) + Peek(c, 1); }\n"
+	},
+	//11.2 [class.access.base] p1: a private base's public type, static member and enumerator are private members of the derived class
+	{
+		"AccessPrivateBaseMembersRefused", CONFORMANCE_REFUSED,
+		"struct B { typedef int T; static int s; enum { K = 1 }; };\n"
+		"int B::s = 2;\n"
+		"class D : private B { };\n"
+		"int main() { D::T x = D::s + D::K; return x; }\n"
+	},
+	//11 [class.access] p4: taking a pointer to a private member function outside its class is refused
+	{
+		"AccessMemberPointerPrivateRefused", CONFORMANCE_REFUSED,
+		"class C { int F() { return 1; } public: int v = 0; };\n"
+		"int main() { int (C::*p)() = &C::F; return p ? 1 : 0; }\n"
+	},
 };
 
 

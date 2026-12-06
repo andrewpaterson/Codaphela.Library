@@ -311,3 +311,28 @@ int main()
 	if (sizeof(D2) == sizeof(int)) r += 16;
 	return r;
 }
+
+### AccessPrivateTypeInMemberDefinitions | 213 | 11 [class.access] p6, p7: a member defined outside its class, and a friend, name the class's private type in their declarations
+int h(int p);
+class A { typedef int I; I f(); static I x; int g(I p); friend I h(I p); public: int Run() { return f() + x + g(1) + h(2); } };
+A::I A::f() { return 1; }
+A::I A::x = 2;
+int A::g(I p) { return p * 10; }
+A::I h(A::I p) { return p * 100; }
+int main() { A a; return a.Run(); }
+
+### AccessFriendByNameOnlyRefused | REFUSED | 11.3 [class.friend] p1: a friend declaration names one function, not every overload of its name
+class C { int v = 1; friend int Peek(const C&); };
+int Peek(const C& c) { return c.v; }
+int Peek(const C& c, int k) { return c.v + k; }
+int main() { C c; return Peek(c) + Peek(c, 1); }
+
+### AccessPrivateBaseMembersRefused | REFUSED | 11.2 [class.access.base] p1: a private base's public type, static member and enumerator are private members of the derived class
+struct B { typedef int T; static int s; enum { K = 1 }; };
+int B::s = 2;
+class D : private B { };
+int main() { D::T x = D::s + D::K; return x; }
+
+### AccessMemberPointerPrivateRefused | REFUSED | 11 [class.access] p4: taking a pointer to a private member function outside its class is refused
+class C { int F() { return 1; } public: int v = 0; };
+int main() { int (C::*p)() = &C::F; return p ? 1 : 0; }

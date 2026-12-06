@@ -3094,6 +3094,13 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { try { throw 2.5; } catch (float) { return 1; } catch (double d) { return (int)(d * 2) + 28; } return 2; }\n"
 	},
 	{
+		"PrivateBaseHandlerSkipped", 3,	//15.3/3
+		"struct B { int v = 1; };\n"
+		"class D : private B { public: int w = 2; };\n"
+		"int Throw(int k) { try { if (k) throw D(); return 0; } catch (B&) { return 1; } catch (D& d) { return 2 + d.w; } }\n"
+		"int main() { int r = 0; try { Throw(1) == 4 ? r += 3 : r; } catch (...) { r = 9; } return r; }\n"
+	},
+	{
 		"ThrowLongLong", 35,	//15.1/3
 		"int main() { try { throw 0x100000022LL; } catch (long long v) { return (int)(v & 0xFF) + (int)(v >> 32); } return 2; }\n"
 	},

@@ -674,18 +674,20 @@ in passing; each says what was done with it, if anything.
     p16 to p6, p11.
 157. access.md: a private type in a declaration written outside the class is refused ("The member is private"): A::I
     A::f(), A::I A::x = 2;, int A::f(I p), a friend A::I g(A::I); [class.access] p6, p7 allow them.
+    Case AccessPrivateTypeInMemberDefinitions, not passing.
 158. access.md: a class template's instances are one class for access (CPPAccess.h's comment says so): Box<int> reads
     Box<char>'s private members, and friend struct Box<int>; makes every Box a friend.
 159. access.md: a friend function is known by its name alone (CCPPAccess::IsFriendFunction): every function of that name
     is a friend, another overload, N::Peek, and another class's O::Get for friend int M::Get(...) ([class.friend] p5).
+    Case AccessFriendByNameOnlyRefused, not passing.
 160. access.md: friend Ct; (a typedef of a class) and friend T; in a class template are accepted but make no friend
     ([class.friend] p3).
 161. access.md: types, static members and enumerators inherited through a private base are checked against the class
     declaring them, so D::T, D::s, D::K, and s used alone in a class derived from D, are accepted ([class.access.base]
-    p3).
+    p3).  Case AccessPrivateBaseMembersRefused, not passing.
 162. access.md: not checked at all ([class.access] p4, [class.protected] p1): &C::F of a private member function, static
     or not; &B::F of a protected member function taken in a derived class; a private conversion function used implicitly
-    (int i = c;, if (c)).
+    (int i = c;, if (c)).  Case AccessMemberPointerPrivateRefused (&C::F), not passing.
 163. access.md: in a derived class's member B b; is accepted when B's constructor is protected (g++ and clang refuse
     it).
 164. access.md: a friend function of D2 can't name B::j or D2::j (protected and static); N4140's own [class.protected]
