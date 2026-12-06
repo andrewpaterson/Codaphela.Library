@@ -554,15 +554,17 @@ throw, whose calls are; none of them returns without throwing.
 
 ## Assembly and exceptions
 
+<!-- tests TestCPP65IRTestedAssemblies -->
+
 Hand-written assembly takes part as compiled code does, through the carry flag:
 
 - **Assembly called by name from C++** must be declared `noexcept` (or `throw()`) in its C++
   declaration: assembly leaves the carry as it falls, and a tested call would take it for an
   exception.  The build refuses a program in which C++ makes a tested call by name of a function
   that no compiled unit defines (*"f is assembly and is called by C++ that tests for an exception:
-  declare it noexcept"*, [`CCPPProgramLinker::CheckTested`]).  Such a routine must never return
-  with an exception in flight: its caller doesn't look.  Libc65's, BaseLib's and the kernal's
-  assembly are declared so.
+  declare it noexcept"*, [`CCPPProgramLinker::CheckTested`],
+  `#!case TestCPP65IRTestedAssemblies`).  Such a routine must never return with an exception in
+  flight: its caller doesn't look.  Libc65's, BaseLib's and the kernal's assembly are declared so.
 - **Assembly reached through a pointer** (a callback, an entry of a vtable written by hand) is
   always tested.  It returns with the carry clear (a `clc` before its `ret` or `rtl`), or with
   it set to pass on an exception that a call it made left.

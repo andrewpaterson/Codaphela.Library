@@ -84,6 +84,8 @@ _gTotal:
 
 ## Sections
 
+<!-- tests TestCPP65GeneratorLazy -->
+
 A section's name is its kind, a dot and the label of what it holds.  The kinds the compiler uses:
 
 | Kind | Holds |
@@ -110,7 +112,9 @@ The options after a section's name:
 | `at address` | Only in the W65C816's own start-up: its reset vector and stub in bank 0 |
 
 A resident section stays in memory when the 65C64 loads functions lazily: the runtime routines
-are called with registers wider than the lazy loader keeps.  `KeepUnusedObjects` is on
+are called with registers wider than the lazy loader keeps.  Programs whose functions are loaded
+from a drive as they are first called give the results they give loaded whole, and only the units
+a run calls are loaded (`#!case TestCPP65GeneratorLazy`).  `KeepUnusedObjects` is on
 [Compile Options](options.md#unused-objects).  What the start-up does with `init`, `fini` and
 `bss` is on [Start-up and Exit](startup.md).
 

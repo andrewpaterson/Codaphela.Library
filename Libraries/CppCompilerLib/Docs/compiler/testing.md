@@ -31,6 +31,8 @@ The code is the same with or without listings; `.line` and `.fingerprint` are fo
 
 ## The test suites
 
+<!-- tests TestCPP65GeneratorLockstep -->
+
 | Suite | Tests |
 |---|---|
 | `CommonLibraries/Tests/TestCppCompilerLib` | The preprocessor, parser, highlighter, generator, IR, optimiser and both back ends: IR programs run on both processors, C++ programs run on the emulators, exact assembly where it matters. |
@@ -42,7 +44,8 @@ The code is the same with or without listings; `.line` and `.fingerprint` are fo
 The Lib65 suites are the widest check that compiled code does what the C++ says, since the same
 tests pass natively.  They are slow, so they are built in Release only.  Compiled programs can run
 in *lockstep* on the instruction level emulator and the cycle level simulator together, so a
-difference between the two shows the moment it happens.
+difference between the two shows the moment it happens: BaseLib's projects, one with soft float,
+run so (`#!case TestCPP65GeneratorLockstep`).
 
 ## Running the Lib65 suites
 

@@ -144,7 +144,7 @@ the declaration ([basic.scope.pdecl] p3, p7, `#!case BasicPointOfDeclarationClas
 ### Block scope
 
 <!-- tests BasicBlockScopes BasicSwitchDeclarationCondition BasicForBodyRedeclaresRefused
-BasicConditionRedeclaredRefused BasicParameterRedeclaredRefused -->
+BasicConditionRedeclaredRefused BasicParameterRedeclaredRefused TestCPP65IRBlockFunctions -->
 
 A name declared in a block is in scope from its declaration to the end of the block
 ([basic.scope.block] p1).  A name declared in a `for`'s first part or in the condition of an `if`,
@@ -157,6 +157,9 @@ Such a name can't be declared again in the outermost block of the statement's bo
 and a parameter's name can't be declared again in the outermost block of its function
 ([basic.scope.block] p2, `#!case BasicParameterRedeclaredRefused`).  A block nested one deeper may
 declare any of them again.
+
+A function declared in a block is its namespace's function: a definition after the block is the
+same function, however the block is reached (`#!case TestCPP65IRBlockFunctions`).
 
 ### Function parameter scope
 

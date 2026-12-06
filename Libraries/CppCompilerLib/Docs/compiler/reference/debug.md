@@ -151,7 +151,7 @@ variables are the body's `#!case TestCPP65C64DebugFrames`.
 ### Frames
 
 <!-- tests TestCPP65C64DebugFrames TestCPP65DebugFramelessParameters
-TestCPP65DebugEpilogueVariables -->
+TestCPP65DebugEpilogueVariables TestIR65BackendDescribeFrame -->
 
 A call's **frame address** is S as its caller had it just before the call: the return address is
 just below it.  It doesn't move while the call runs, so whatever a function keeps in memory is at

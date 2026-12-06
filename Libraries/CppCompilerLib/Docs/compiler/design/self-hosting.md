@@ -29,6 +29,8 @@ So memory and code size decide self-hosting, not the language: everything the co
 
 ## What is built
 
+<!-- tests TestCPP65SpillMemoryStore TestCPP65SpillUnits -->
+
 Each change was checked by the output staying byte for byte the same: the whole compiler built for the W65C816, its
 image's hash and its map compared before and after.
 
@@ -38,7 +40,9 @@ image's hash and its map compared before and after.
   index tree file ([`CIndexTreeSpillStore`], records padded to 1KB size classes, committed after more than the
   cache size has been put).  A unit's assembly ([`CCPP65Assembly`]) keeps only its skeleton in memory, each
   function's code in pieces in the store ([`CCPP65Assembly::PutCode`]); [`CCPP65Builder::SetSpillDirectory`] gives
-  it a directory.  I plan to put the index tree on the SDRAM block device.
+  it a directory.  A Put replaces a key's blob and a Remove takes it away (`#!case TestCPP65SpillMemoryStore`);
+  units sharing a store keep their functions' code under keys of their own (`#!case TestCPP65SpillUnits`).  I
+  plan to put the index tree on the SDRAM block device.
 - **A unit is preprocessed just before it is compiled**, and its tokens and file are let go after
   ([`CProject::ProcessUnit`]).
 - **Lazy headers** ([`CCPPHeaderIndex`], [`CCPPSyntaxLazyDeclaration`], [`CCPPScope::LoadLazy`]): a header's
