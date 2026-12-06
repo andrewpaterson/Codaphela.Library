@@ -535,6 +535,13 @@
     <Import Project="..\..\Common.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <!-- Precise, not Common.props' Fast: an undriven trace's voltage is NaN, and /fp:fast compares NaN as a number
+       (NaN <= x true), so the simulation would differ from g++'s, which has no fast-math. -->
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <PropertyGroup>
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
   </PropertyGroup>
