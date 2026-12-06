@@ -440,7 +440,8 @@ uses it.
 25. No 3ds Max exporter or glTF reader now (2026-12-01: "Not now"): new content is procedural or OBJ, and
     either is asked about again when hand-made content is needed.
 26. Tangent space bumps are drawn by both renderers, green down the image (the way V grows), as 3ds Max and DirectX
-    make them (2026-12-06, taken from Goober, not asked).  Goober's goober_n, the one tangent space map there is, is
+    make them (2026-12-06, taken from Goober, then confirmed by the user's look at the renders: "Green down is
+    correct").  Goober's goober_n, the one tangent space map there is, is
     a surface read that way and isn't read the other: the mean squared curl of its slopes is 0.0014 green down
     against 0.0052 green up, and lit from above its knee pads and belly plate are lit on top green down and from
     below green up.  A map made green up (Blender, OpenGL) needs its green inverted; a material's switch for it
