@@ -15,6 +15,7 @@ Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
 
 
 Ptr<CFont> ReadLabelFont(void);
+Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
 
 
 Ptr<CScrollBarImages> CreateScrollBarImages(void);
@@ -445,6 +446,106 @@ void TestTreeRowComponents(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A struck node's row has a line across the middle of its name, from the
+// name's first label to the end of its last, and with a struck font each
+// of its labels is in it.  A row given a node that isn't struck draws no
+// line.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeStruckNodes(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTreeRow>			pRow;
+		Ptr<CFont>				pFont;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CPointer				pNull;
+		Ptr<CWindowTheme>		pTheme;
+		Ptr<CCanvas>			pStrike;
+		Ptr<CFont>				pStruckFont;
+		int32					iFile;
+		int32					iFound;
+		int32					iOther;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMalloc<CWindow>("Tree Struck Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+
+		pFont = ReadLabelFont();
+		pTheme = CreateTestTheme(pFont);
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTestWindow->SetContainer(pTree);
+
+		iFile = pTree->AddNode(TREE_NO_NODE, "Main.cpp");
+		iFound = pTree->AddNode(iFile, "12: int F(void)");
+		iOther = pTree->AddNode(iFile, "14: int G(void)");
+		AssertTrue(pTree->AddNodeRange(iFound, 0, 3, pFont));
+		pTree->ExpandAll();
+		AssertFalse(pTree->IsNodeStruck(iFound));
+		pTree->SetNodeStruck(iFound, true);
+		AssertTrue(pTree->IsNodeStruck(iFound));
+		AssertFalse(pTree->IsNodeStruck(iOther));
+		AssertFalse(pTree->IsNodeStruck(99));
+		pTestWindow->Layout();
+
+		pRow = pTree->GetRowComponent(1);
+		AssertInt(iFound, pRow->GetNode());
+		AssertTrue(pRow->IsStruck());
+		pStrike = pRow->GetStrike();
+		AssertTrue(pStrike.IsNotNull());
+		AssertTrue(pRow->IsChildDrawn(pStrike));
+		AssertSize(2, pRow->NumLabels());
+		AssertInt(pRow->GetLabel(0)->GetPosition().x, pStrike->GetPosition().x);
+		AssertInt(pRow->GetLabel(1)->GetPosition().x + pRow->GetLabel(1)->GetActualSize().x, pStrike->GetPosition().x + pStrike->GetActualSize().x);
+		AssertInt(pRow->GetPosition().y + pRow->GetActualSize().y / 2, pStrike->GetPosition().y);
+		AssertInt(1, pStrike->GetActualSize().y);
+		AssertFalse(pTree->GetRowComponent(2)->IsStruck());
+		AssertFalse(pTree->GetRowComponent(0)->IsStruck());
+		AssertTrue(pRow->GetLabel(0)->GetFont() == pFont);
+		AssertTrue(pRow->GetLabel(1)->GetFont() == pTheme->GetFont());
+
+		//With a struck font, all of the struck name is in it; the other rows keep theirs.
+		pStruckFont = GenerateMenuFont(pTestWindow);
+		AssertFalse(pStruckFont == pFont);
+		pTree->SetStruckFont(pStruckFont);
+		pTestWindow->Layout();
+		pRow = pTree->GetRowComponent(1);
+		AssertTrue(pRow->GetLabel(0)->GetFont() == pStruckFont);
+		AssertTrue(pRow->GetLabel(1)->GetFont() == pStruckFont);
+		AssertTrue(pTree->GetRowComponent(2)->GetLabel(0)->GetFont() == pTheme->GetFont());
+
+		//Not struck again, the row draws no line.
+		pTree->SetNodeStruck(iFound, false);
+		pTestWindow->Layout();
+		pRow = pTree->GetRowComponent(1);
+		AssertFalse(pRow->IsStruck());
+		AssertFalse(pRow->IsChildDrawn(pStrike));
+
+		pStrike = NULL;
+		pStruckFont = NULL;
+		pRow = NULL;
+		pFont = NULL;
+		pTree = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A hundred thousand nodes, all open, in a scroll pane: the tree is as
 // tall as all of them, but has no more components than the rows the
 // scroll pane shows, however far it is scrolled.  Rows are found, shown
@@ -798,6 +899,7 @@ void TestTree(void)
 
 	TestTreeNodes();
 	TestTreeRowComponents();
+	TestTreeStruckNodes();
 	TestTreeManyRows();
 	TestTreeTypeToFind();
 	TestTreeExpandedEvent();

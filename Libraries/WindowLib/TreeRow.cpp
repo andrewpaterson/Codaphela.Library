@@ -49,6 +49,7 @@ void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth,
 	miRowHeight = iRowHeight;
 	mbChevron = false;
 	mbIcon = false;
+	mbStruck = false;
 
 	mpChevron = OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), iChevronWidth, iRowHeight);
 	mpChevron->SetCelAlignment(CSH_Center, CSV_Center);
@@ -83,6 +84,9 @@ void CTreeRow::Class(void)
 	U_Int32(miRowHeight);
 	U_Bool(mbChevron);
 	U_Bool(mbIcon);
+	M_Pointer(mpStrike);
+	M_Pointer(mpStrikeDraw);
+	U_Bool(mbStruck);
 }
 
 
@@ -314,6 +318,8 @@ void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	SInt32Vec2		sCellSize;
 	Ptr<CLabel>		pLabel;
 	size			i;
+	int32			iNameLeft;
+	int32			iNameRight;
 
 	sOrigin = sPosition;
 	sArea = sAreaSize;
@@ -338,6 +344,13 @@ void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 		sCellSize.x = pLabel->GetDesiredSize().x;
 		LayoutLabel(pLabel, sCellPosition, sArea.y, (miNameWidth > 0) ? sOrigin.x + miNameWidth - sCellPosition.x : sCellSize.x);
 		sCellPosition.x += sCellSize.x;
+	}
+
+	if (mbStruck)
+	{
+		iNameLeft = sOrigin.x + miIndent + miChevronWidth + (mbIcon ? miIconWidth : 0);
+		iNameRight = (miNameWidth > 0) && (sOrigin.x + miNameWidth < sCellPosition.x) ? sOrigin.x + miNameWidth : sCellPosition.x;
+		mpStrike->Layout(SInt32Vec2(iNameLeft, sOrigin.y + sArea.y / 2), SInt32Vec2((iNameRight > iNameLeft) ? iNameRight - iNameLeft : 0, 1));
 	}
 
 	for (i = 0; (i < maCells.NumElements()) && (i < maiCellLefts.NumElements()); i++)
@@ -395,6 +408,10 @@ bool CTreeRow::IsChildDrawn(Ptr<CComponent> pChild)
 	{
 		return mbIcon;
 	}
+	if (pChild == mpStrike)
+	{
+		return mbStruck;
+	}
 	for (i = 0; i < muiNumLabels; i++)
 	{
 		if (pChild == maLabels.Get(i))
@@ -413,7 +430,36 @@ bool CTreeRow::IsChildDrawn(Ptr<CComponent> pChild)
 }
 
 
+//////////////////////////////////////////////////////////////////////////
+//
+// The node's name struck through in sColour, or not.  The line is made
+// the first time it is needed; it is one pixel high, so it doesn't
+// matter whether a label is drawn over or under it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeRow::SetStruck(bool bStruck, ARGB32 sColour)
+{
+	mbStruck = bStruck;
+	if (!bStruck)
+	{
+		return;
+	}
+	if (mpStrike.IsNull())
+	{
+		mpStrikeDraw = OMalloc<CClearCanvasDraw>(sColour);
+		mpStrike = OMalloc<CCanvas>(mpWindow, mpStrikeDraw);
+		CContainer::AddComponent(mpStrike);
+	}
+	else
+	{
+		mpStrikeDraw->SetColour(sColour);
+	}
+}
+
+
 int32 CTreeRow::GetNode(void) const { return miNode; }
+bool CTreeRow::IsStruck(void) const { return mbStruck; }
+Ptr<CCanvas> CTreeRow::GetStrike(void) const { return mpStrike; }
 size CTreeRow::NumLabels(void) const { return muiNumLabels; }
 bool CTreeRow::HasChevron(void) const { return mbChevron; }
 bool CTreeRow::HasIcon(void) const { return mbIcon; }

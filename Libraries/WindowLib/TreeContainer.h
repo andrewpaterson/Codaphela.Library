@@ -46,6 +46,7 @@ struct STreeNode
 	size	uiNumRanges;
 	int32	iWidth;			//What its row needs across, -1 until it is worked out (GetNodeWidth).
 	bool	bExpanded;
+	bool	bStruck;		//Its name is drawn struck through (SetNodeStruck).
 };
 
 
@@ -81,7 +82,9 @@ typedef CArrayTemplate<STreeNodeRange>	CArrayTreeNodeRange;
 //A tree, as Solution Explorer's: nodes with a chevron that opens and closes them when they have children, an icon and
 //a name, each indented by its depth.  A node's name is in the theme's font unless it is given its own (SetNodeFont),
 //like a file's in its version control status's colour.  Parts of a name can each have a font of their own
-//(AddNodeRange), as a found line's has its line number dim and the text found bold.  The rows of the list are the nodes that can be seen: those at the top and those
+//(AddNodeRange), as a found line's has its line number dim and the text found bold.  A node's name can be struck
+//through (SetNodeStruck), as a result left out is, a line across it in the theme's dim text colour, and all of it in
+//the struck font if the tree has one (SetStruckFont), whatever fonts its parts have.  The rows of the list are the nodes that can be seen: those at the top and those
 //in open nodes.  A double click (or enter) on a node with children opens or closes it; on one without, the listeners
 //are told it was activated.  A press on the chevron opens or closes its node.  Whoever wants to know that a node was
 //opened (to find its children only then, say) hears the expanded event; ExpandAll doesn't call it.  A tree whose
@@ -108,6 +111,7 @@ protected:
 	CArray<CFont>		maFonts;		//One for each node, NULL for the theme's.
 	CArrayTreeNodeRange	masRanges;		//The nodes' ranges, each node's together in the order of its text.
 	CArray<CFont>		maRangeFonts;	//The ranges' fonts, each once.
+	Ptr<CFont>			mpStruckFont;	//A struck node's name's, NULL for its own fonts.
 	CArrayInt			maiRowNodes;	//The node of each row.
 	CArrayInt			maiTopNodes;	//The nodes at the top, in order.
 	size				muiNumColumns;	//After the name.
@@ -142,6 +146,9 @@ public:
 	int64			GetNodeData(int32 iNode);
 	void			SetNodeFont(int32 iNode, Ptr<CFont> pFont);
 	Ptr<CFont>		GetNodeFont(int32 iNode);
+	void			SetNodeStruck(int32 iNode, bool bStruck);
+	bool			IsNodeStruck(int32 iNode);
+	void			SetStruckFont(Ptr<CFont> pFont);
 	Ptr<CImageCel>	GetNodeIcon(int32 iNode);
 	bool			AddNodeRange(int32 iNode, size uiStart, size uiLength, Ptr<CFont> pFont);
 	size			NumNodeRanges(int32 iNode);

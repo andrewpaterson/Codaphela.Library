@@ -26,6 +26,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Container.h"
 #include "IconComponent.h"
 #include "Label.h"
+#include "Canvas.h"
+#include "ClearCanvasDraw.h"
 
 
 #define TREE_NO_NODE	-1
@@ -33,7 +35,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What shows one row of a tree: the chevron (a gap for a node without children), the icon if the node has one, and
 //the name in a label, or with parts in fonts of their own a label for each part.  They are laid out from the left,
-//the chevron as far in as the node is deep, each across the row's middle.
+//the chevron as far in as the node is deep, each across the row's middle.  A struck node's name has a line across its
+//middle (SetStruck).
 //
 //A tree only has rows for the nodes in view (see CTreeContainer::LayoutRows), and gives each another node to show as
 //it is scrolled: the row keeps its components, and only what differs from the node it showed is changed.  A row
@@ -48,6 +51,8 @@ DESTRUCTABLE(CTreeRow);
 protected:
 	Ptr<CIconComponent>	mpChevron;
 	Ptr<CIconComponent>	mpIcon;
+	Ptr<CCanvas>		mpStrike;		//The line across a struck name, made when one is first struck.
+	Ptr<CClearCanvasDraw>	mpStrikeDraw;
 	CArray<CLabel>		maLabels;		//As many as any node shown has needed: the first muiNumLabels are the node's.
 	size				muiNumLabels;
 	CArray<CLabel>		maCells;		//As many as the tree has columns after the name.
@@ -61,6 +66,7 @@ protected:
 	int32				miRowHeight;
 	bool				mbChevron;		//The node has children.
 	bool				mbIcon;
+	bool				mbStruck;
 
 public:
 	void			Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth, int32 iRowHeight);
@@ -76,6 +82,9 @@ public:
 	void			SetIcon(Ptr<CImageCel> pCel);
 	void			SetLabel(size uiIndex, Ptr<CFont> pFont, const char* szText);
 	void			SetNumLabels(size uiNumLabels);
+	void			SetStruck(bool bStruck, ARGB32 sColour);
+	bool			IsStruck(void) const;
+	Ptr<CCanvas>	GetStrike(void) const;
 	size			NumLabels(void) const;
 	Ptr<CLabel>		GetLabel(size uiIndex);
 	void			SetCell(size uiIndex, Ptr<CFont> pFont, const char* szText);
