@@ -61,8 +61,8 @@ enum ESceneViewAxis
 //wheel, Z and Home is kept to be undone by Shift+Z and redone by Shift+Y (CSceneCanvasDraw::KeepView).
 //The up arrow starts walking, as Max's Walkthrough: W or the up arrow walks forward, S or the down arrow back, A or the
 //left arrow left, D or the right arrow right, E or Shift+up up and C or Shift+down down, a step every
-//SCENE_VIEW_WALK_MILLISECONDS while a key is held.  The left button's drag looks about from where the eye is, with
-//Space held only across; Shift+Space looks level.  Q and Z toggle walking faster and slower, ] and [ double and
+//SCENE_VIEW_WALK_MILLISECONDS while a key is held.  The left button's drag looks about from where the eye is (as fast
+//as SetLookSpeed says), with Space held only across; Shift+Space looks level.  Q and Z toggle walking faster and slower, ] and [ double and
 //halve the step and Alt+[ puts it back.  A right click or Esc ends it; the walk is one change for undoing, and the
 //left button doesn't click while walking.
 class CSceneView : public CCanvas
@@ -86,6 +86,7 @@ protected:
 	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_FASTER times shorter.
 	float32						mfStepScale;  //] and [ double and halve it, Alt+[ puts it back to 1.
 	bool						mbLookAcross;  //Space is held while walking: looking about only turns across.
+	float32						mfLookSpeed;  //Looking about while walking turns by this times what orbiting does for a drag.
 	CComponentEvent<CSceneView>	mcClicked;
 
 public:
@@ -111,6 +112,8 @@ public:
 	void							EndWalkAction(SComponentInputEvent* psEvent);
 	bool							IsWalking(void) const;
 	float32							GetWalkStep(void);
+	void							SetLookSpeed(float32 fSpeed);
+	float32							GetLookSpeed(void) const;
 	void							WalkStep(void);
 	void							ZAction(SComponentInputEvent* psEvent);
 	void							YAction(SComponentInputEvent* psEvent);

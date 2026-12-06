@@ -719,13 +719,14 @@ void CSceneCanvasDraw::FindChangedBounds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A drag right looks right and down looks down, the eye staying where it
-// is (STurntable::Look).
+// A drag right looks right and down looks down, by TURNTABLE_ORBIT_RADIANS
+// a pixel, the eye staying where it is (STurntable::Look).  The pixels
+// may be scaled, so are fractions.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneCanvasDraw::Look(int32 iRight, int32 iDown)
+void CSceneCanvasDraw::Look(float32 fRight, float32 fDown)
 {
-	msView.Look(-iRight * TURNTABLE_ORBIT_RADIANS, iDown * TURNTABLE_ORBIT_RADIANS);
+	msView.Look(-fRight * TURNTABLE_ORBIT_RADIANS, fDown * TURNTABLE_ORBIT_RADIANS);
 	Changed();
 }
 

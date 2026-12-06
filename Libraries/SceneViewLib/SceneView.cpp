@@ -122,6 +122,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	mbSlower = false;
 	mfStepScale = 1.0f;
 	mbLookAcross = false;
+	mfLookSpeed = 1.0f;
 	mcClicked.Init();
 
 	SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -187,6 +188,7 @@ void CSceneView::Class(void)
 	U_Bool(mbSlower);
 	U_Float32(mfStepScale);
 	U_Bool(mbLookAcross);
+	U_Float32(mfLookSpeed);
 	U_Unknown(CComponentEvent<CSceneView>, mcClicked);
 }
 
@@ -325,7 +327,7 @@ void CSceneView::DragHeld(int32 iRight, int32 iDown, bool bLeft, bool bMiddle, b
 
 	if (mbWalking && bLeft && !bMiddle)
 	{
-		mpDraw->Look(iRight, mbLookAcross ? 0 : iDown);
+		mpDraw->Look(iRight * mfLookSpeed, mbLookAcross ? 0.0f : (iDown * mfLookSpeed));
 		return;
 	}
 	if (!bMiddle)
@@ -724,6 +726,29 @@ float32 CSceneView::GetWalkStep(void)
 		fStep /= SCENE_VIEW_WALK_FASTER;
 	}
 	return fStep;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How fast looking about turns while walking: 1 is what orbiting turns
+// for a drag (TURNTABLE_ORBIT_RADIANS a pixel), as Max's Rotation
+// Sensitivity.  A speed not more than 0 is ignored.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::SetLookSpeed(float32 fSpeed)
+{
+	mfLookSpeed = (fSpeed > 0.0f) ? fSpeed : mfLookSpeed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CSceneView::GetLookSpeed(void) const
+{
+	return mfLookSpeed;
 }
 
 

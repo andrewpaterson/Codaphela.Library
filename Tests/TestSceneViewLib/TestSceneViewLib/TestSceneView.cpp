@@ -645,6 +645,18 @@ void TestSceneViewWalk(void)
 		sAfter = TestSceneViewEye(pDraw);
 		AssertFloat3(sEye, &sAfter, 4);
 
+		//The look speed scales looking about; one not more than 0 is ignored.
+		AssertFloat(1.0f, pView->GetLookSpeed(), 4);
+		pView->SetLookSpeed(0.5f);
+		pView->SetLookSpeed(0.0f);
+		AssertFloat(0.5f, pView->GetLookSpeed(), 4);
+		sView = pDraw->GetView();
+		pView->DragHeld(10, 6, true, false, false, false, false, false);
+		sNow = pDraw->GetView();
+		AssertFloat(sView.fYaw - 5 * TURNTABLE_ORBIT_RADIANS, sNow.fYaw, 4);
+		AssertFloat(sView.fPitch + 3 * TURNTABLE_ORBIT_RADIANS, sNow.fPitch, 4);
+		pView->SetLookSpeed(1.0f);
+
 		//Walking, a press of the left button isn't a click.
 		sClicks.iClicks = 0;
 		pView->GetClickEvent()->Add(&sClicks, &STestSceneViewClicks::Clicked);

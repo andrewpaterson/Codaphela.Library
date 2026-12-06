@@ -143,7 +143,7 @@ public:
 	size		NumViewUndos(void) const;
 	STurntable	GetView(void) const;
 	float32		GetRadius(void);
-	void		Look(int32 iRight, int32 iDown);
+	void		Look(float32 fRight, float32 fDown);
 	void		Level(void);
 	void		Walk(float32 fForward, float32 fRight, float32 fUp);
 	void		SetWalking(bool bWalking);
