@@ -1069,7 +1069,7 @@ know is ignored `#!case CppPragmas`.  The compiler acts on two:
 Every other pragma is ignored: `#pragma warning(...)`, `#pragma GCC ...`, `#pragma STDC ...` and
 names no compiler knows.  A pragma's tokens are not macro replaced.
 
-`_Pragma("tokens")` is the same as a `#pragma` line in C++14 ([cpp.pragma.op] p1), and can be
+`_Pragma("tokens")` is the same as a `#pragma` line in C++14 ([cpp.pragma.op]), and can be
 made by a macro.  The compiler takes it anywhere, in a macro's replacement too, and ignores it,
 whatever it holds `#!case CppPragmas`: `_Pragma("once")` and `_Pragma("pack(1)")` do nothing,
 where `#pragma once` and `#pragma pack(1)` do.  The Microsoft compiler's `__pragma(...)` is read
