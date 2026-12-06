@@ -90,6 +90,11 @@ Step 4 (A).  A C++ function at global scope without parameters is _, its name an
 	entries of the functions renamed until they are made again.
 	Question 2, answered 2026-12-06: only global functions without parameters, as only they can meet a C name and
 	the fewest labels change (not every function without parameters, members included: _Shape__Area__Fv).
+	Started 2026-12-06 and stopped before its suite finished: the mangler's __Fv, Clause07w's
+	DclLinkageCBesideCppOverload (3 on both processors, as g++) and names.md's Functions are a patch kept outside
+	git on this machine (build/labelsplan/step4-wip.patch, with step 5's prepared change, step5.py).  Left: the
+	suite's failures, which are the tests and pages whose labels moved (local classes of int F(), output.md's
+	Counter and Twice, names.md's Lam closures), then a commit.
 
 Step 5 (E).  A namespace-scope const variable that isn't extern or inline (internal linkage) gets a label local to its
 	unit's object, as a static one does.  A C unit (CConversions) keeps its .global: C gives a file-scope const
