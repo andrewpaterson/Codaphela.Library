@@ -37,7 +37,7 @@ public:
 	ERGBAlphaBits				meDestAlphaBits;
 	EColourOpacity				meSourceOpacity;
 
-	void Init(void);
+	void	Init(void);
 };
 
 

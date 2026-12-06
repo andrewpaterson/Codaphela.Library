@@ -11,9 +11,9 @@ protected:
 	CIndexTreeEvictionCallback*		mpcCallback2;
 
 public:
-	void Init(CIndexTreeEvictionCallback* pcCallback1, CIndexTreeEvictionCallback* pcCallback2);
+	void	Init(CIndexTreeEvictionCallback* pcCallback1, CIndexTreeEvictionCallback* pcCallback2);
 
-	bool IndexTreeNodeEvicted(void* pvKey, size iKeySize, void* pvData, size iDataSize) override;
+	bool	IndexTreeNodeEvicted(void* pvKey, size iKeySize, void* pvData, size iDataSize) override;
 };
 
 

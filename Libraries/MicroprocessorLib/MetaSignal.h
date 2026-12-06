@@ -6,7 +6,7 @@
 class CMetaSignal
 {
 public:
-	void Append0x(CChars* psz, bool bAppend0x);
+	void	Append0x(CChars* psz, bool bAppend0x);
 };
 
 

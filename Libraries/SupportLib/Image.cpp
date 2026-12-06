@@ -1411,7 +1411,7 @@ ERGBAlphaBits CImage::GetAlphaBits(void)
 		}
 		else if (eOpacityType == PT_crumb)
 		{
-			return 	ARGB_2bit;
+			return ARGB_2bit;
 		}
 	}
 	if (eIgnoredType != PT_Undefined)
@@ -1426,7 +1426,7 @@ ERGBAlphaBits CImage::GetAlphaBits(void)
 		}
 		else if (eIgnoredType == PT_crumb)
 		{
-			return 	ARGB_2bit;
+			return ARGB_2bit;
 		}
 	}
 	return ARGB_Unknown;

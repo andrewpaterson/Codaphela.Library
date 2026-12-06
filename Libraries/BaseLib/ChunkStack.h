@@ -15,7 +15,7 @@ public:
 	CChunkIndex				cChunkIndex;
 	SMD5Context				sMD5Context;
 
-	void Init(filePos iFilePos);
+	void	Init(filePos iFilePos);
 };
 
 

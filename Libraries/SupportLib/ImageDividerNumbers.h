@@ -45,7 +45,7 @@ public:
 	void	InitFromSingle(int iLeftOffset = 0, int iTopOffset = 0, int iRightOffset = 0, int iBottomOffset = 0);
 
 protected:
-	void Calculate(int iImageWidth, int iImageHeight);
+	void	Calculate(int iImageWidth, int iImageHeight);
 };
 
 

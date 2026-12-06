@@ -35,7 +35,7 @@ struct SChunkIndex
 	filePos		miChunkSize;	//Size of data in this chunk
 	filePos		miChunkDataPos;	//Position of chunk data in file
 
-	void Init(filePos iChunkDataPos, chunkName iName, filePos iChunkSize);
+	void	Init(filePos iChunkDataPos, chunkName iName, filePos iChunkSize);
 };
 
 

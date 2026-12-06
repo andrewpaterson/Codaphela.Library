@@ -54,7 +54,7 @@ public:
 	int				iOrder;
 	bool			bRestEmitted;
 
-	void Init(CInputDevice* pcDevice, CInputSourceDesc* pcSource, float fValue, uint32 uiSequence, bool bRestEmitted, int iOrder);
+	void	Init(CInputDevice* pcDevice, CInputSourceDesc* pcSource, float fValue, uint32 uiSequence, bool bRestEmitted, int iOrder);
 };
 
 

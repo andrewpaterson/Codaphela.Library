@@ -35,7 +35,7 @@ typedef CArrayTemplatePtr<CCalcObject> __CCalcObjectArray;
 class CCalcObjectArray : public __CCalcObjectArray
 {
 public:
-	void Kill(void);
+	void	Kill(void);
 };
 
 

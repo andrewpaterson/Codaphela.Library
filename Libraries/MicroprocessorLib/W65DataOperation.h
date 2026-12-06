@@ -16,7 +16,7 @@ protected:
 	bool	mbReady;
 
 public:
-	void Init(bool bValidProgramAddress, bool bValidDataAddress, NotMemoryLock bNotMemoryLock, bool bRead, bool bNotVectorPull);
+	void	Init(bool bValidProgramAddress, bool bValidDataAddress, NotMemoryLock bNotMemoryLock, bool bRead, bool bNotVectorPull);
 
 	bool	IsData(void) const override;
 	bool	IsRead(void) const;

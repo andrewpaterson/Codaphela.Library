@@ -9,7 +9,7 @@ public:
 	uint16	muiValue;
 	bool	mbCarry;
 
-	void Init(uint16 uiValue, bool bCarry);
+	void	Init(uint16 uiValue, bool bCarry);
 };
 
 

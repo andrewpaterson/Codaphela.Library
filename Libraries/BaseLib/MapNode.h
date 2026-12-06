@@ -11,7 +11,7 @@ struct SMNode
 	size			iValueSize;
 	DataCompare		fKeyCompare;
 
-	int KeyCompare(const void* arg1, const void* arg2);
+	int	KeyCompare(const void* arg1, const void* arg2);
 };
 
 

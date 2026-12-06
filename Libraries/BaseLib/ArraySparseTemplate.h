@@ -76,7 +76,7 @@ template<class M>
 class CArraySparseTemplate : public __CArraySparseTemplate<M>
 {
 public:
-	void Init(void);
+	void	Init(void);
 };
 
 

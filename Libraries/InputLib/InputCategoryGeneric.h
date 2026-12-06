@@ -37,7 +37,7 @@ public:
 	void	Init(const char* szName);
 	void	Kill(void);
 
-	bool Is(const char* szName);
+	bool	Is(const char* szName);
 };
 
 

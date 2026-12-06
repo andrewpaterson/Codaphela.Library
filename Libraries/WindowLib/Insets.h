@@ -42,7 +42,7 @@ struct SInsets
 	int	GetLeftAndRight(void) const;
 	int	GetTopAndBottom(void) const;
 
-	void Inset(SInt32Vec2* psPosition, SInt32Vec2* psSize);
+	void	Inset(SInt32Vec2* psPosition, SInt32Vec2* psSize);
 };
 
 

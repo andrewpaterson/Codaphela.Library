@@ -30,7 +30,7 @@ struct SChannel
 	EPrimitiveType	eType;
 	bool			bReverse;
 
-	void Init(size iChannel, EPrimitiveType eType, bool bReverse);
+	void	Init(size iChannel, EPrimitiveType eType, bool bReverse);
 };
 
 

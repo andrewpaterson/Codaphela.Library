@@ -71,9 +71,9 @@ public:
 	Class*		PostMalloc(Class* pv, lsize iNumElements, lsize iStride);
 
 	template<class Subclass>
-	Class* 		PostMalloc(Subclass* pv);
+	Class*		PostMalloc(Subclass* pv);
 	template<class Subclass>
-	Class* 		PostMalloc(Subclass* pv, lsize iNumElements, lsize iStride);
+	Class*		PostMalloc(Subclass* pv, lsize iNumElements, lsize iStride);
 
 	bool		RequiresVirtualFunctionTable(void);
 };

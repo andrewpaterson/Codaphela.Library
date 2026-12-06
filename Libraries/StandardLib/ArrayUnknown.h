@@ -28,7 +28,7 @@ class CArrayUnknown : public CArrayCommonUnknown
 {
 CONSTRUCTABLE(CArrayUnknown)
 public:
-	void 		Init(void);
+	void		Init(void);
 	void		Kill(void) override;
 
 	template<class M>

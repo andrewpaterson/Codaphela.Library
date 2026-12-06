@@ -66,7 +66,7 @@ public:
 	void	PushIf(bool bEvaluated);
 	void	PopEndIf(void);
 
-	void Push(EConditionalType eType, bool bEvaluated, bool bElseIfPassed);
+	void	Push(EConditionalType eType, bool bEvaluated, bool bElseIfPassed);
 };
 
 

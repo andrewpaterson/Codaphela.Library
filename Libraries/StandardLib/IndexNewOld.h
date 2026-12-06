@@ -30,7 +30,7 @@ public:
 	OIndex	moiNew;
 	OIndex	moiOld;
 
-	void Init(OIndex oiNew, OIndex oiOld);
+	void	Init(OIndex oiNew, OIndex oiOld);
 };
 
 

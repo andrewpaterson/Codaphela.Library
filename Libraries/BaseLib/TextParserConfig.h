@@ -20,7 +20,7 @@ struct STextParserConfig
 	TextParserParseExactIdentifier	fParseExactIdentifier;
 	TextParserParseIdentifier		fParseIdentifier;
 
-	void Init(TextParserSkipWhitespace pfSkipWhitespace, TextParserParseString pfParseString, TextParserParseExactIdentifier pfParseExactIdentifier, TextParserParseIdentifier pfParseIdentifier);
+	void	Init(TextParserSkipWhitespace pfSkipWhitespace, TextParserParseString pfParseString, TextParserParseExactIdentifier pfParseExactIdentifier, TextParserParseIdentifier pfParseIdentifier);
 };
 
 

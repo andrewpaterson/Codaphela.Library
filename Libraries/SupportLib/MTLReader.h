@@ -62,7 +62,7 @@ public:
 	void	Init(CMaterial* pcMaterial, char *szFilename);
 	void	Kill(void);
 
-	bool Read(void);
+	bool	Read(void);
 };
 
 

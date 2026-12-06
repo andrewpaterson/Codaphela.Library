@@ -10,9 +10,9 @@ typedef CArrayTemplatePtr<CW65AddressOffset> __CW65AddressOffsetArray;
 class CW65AddressOffsetArray : public __CW65AddressOffsetArray
 {
 public:
-	void Kill(void);
+	void	Kill(void);
 
-	void Print(CChars* psz);
+	void	Print(CChars* psz);
 };
 
 

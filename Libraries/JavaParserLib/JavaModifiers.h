@@ -27,7 +27,7 @@ public:
 	void	Kill(void);
 	void	ReInit(void);
 
-	void Set(EJavaModifier eModifier);
+	void	Set(EJavaModifier eModifier);
 
 	bool	IsNone(void);
 	bool	IsPublic(void);
@@ -41,7 +41,7 @@ public:
 	bool	IsPackageModifier(void);
 	bool	IsValid(void);
 
-	void Print(CChars* pszDest);
+	void	Print(CChars* pszDest);
 };
 
 

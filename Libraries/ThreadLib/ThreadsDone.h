@@ -13,7 +13,7 @@ public:
 	bool	Wait(int iCount, int iTimeoutMilliseconds = ATOMIC_WAIT_FOREVER);
 
 protected:
-	void ThreadStateChanged(CThread* pcThread, EThreadState eState);
+	void	ThreadStateChanged(CThread* pcThread, EThreadState eState);
 };
 
 

@@ -37,9 +37,9 @@ class CLogFileCommandOpen : public CLogFileCommand
 public:
 	EFileMode			eMode;
 
-	void Init(EFileMode eMode);
+	void	Init(EFileMode eMode);
 
-	bool Open(CAbstractFile* pcFile);
+	bool	Open(CAbstractFile* pcFile);
 };
 
 
@@ -60,18 +60,18 @@ public:
 class CLogFileCommandClose : public CLogFileCommand
 {
 public:
-	void Init(void);
+	void	Init(void);
 
-	bool Close(CAbstractFile* pcFile);
+	bool	Close(CAbstractFile* pcFile);
 };
 
 
 class CLogFileCommandDelete : public CLogFileCommand
 {
 public:
-	void Init(void);
+	void	Init(void);
 
-	bool Delete(CAbstractFile* pcFile);
+	bool	Delete(CAbstractFile* pcFile);
 };
 
 
@@ -80,9 +80,9 @@ class CLogFileCommandTruncate : public CLogFileCommand
 public:
 	filePos		iSize;
 
-	void Init(filePos iSize);
+	void	Init(filePos iSize);
 
-	bool Truncate(CAbstractFile* pcFile);
+	bool	Truncate(CAbstractFile* pcFile);
 };
 
 

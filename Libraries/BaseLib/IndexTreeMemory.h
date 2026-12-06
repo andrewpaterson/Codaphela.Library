@@ -34,7 +34,7 @@ struct SIndexIOElement
 	size	iValueSize;
 	void*	pvData;
 
-	void Init(size iKeySize, size iValueSize, void* pvData);
+	void	Init(size iKeySize, size iValueSize, void* pvData);
 };
 
 

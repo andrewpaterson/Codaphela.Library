@@ -110,7 +110,7 @@ template<class M>
 class CArrayDenseTemplate : public __CArrayDenseTemplate<M>
 {
 public:
-	void Init(void);
+	void	Init(void);
 };
 
 

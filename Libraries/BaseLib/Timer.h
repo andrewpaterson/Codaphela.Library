@@ -50,7 +50,7 @@ public:
 	int64	GetUpdateTimeInMillieconds(void) const;
 	int64	GetTotalTimeInMillieconds(void) const;
 
-	void HumanReadable(CChars* psz);
+	void	HumanReadable(CChars* psz);
 };
 
 

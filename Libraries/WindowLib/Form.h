@@ -40,8 +40,8 @@ struct SDialogLook
 	CFont*					pcDimFont;  //For a divider's title, and a form's dim lines.
 	CDialogWatcher*			pcWatcher;  //Told as each dialog made with the look is shown and once it has closed (the HCP65 IDE's script), NULL for none.  Not held.
 
-	void Init(CWindowTheme* pcTheme, CFont* pcDimFont);
-	void Kill(void);
+	void	Init(CWindowTheme* pcTheme, CFont* pcDimFont);
+	void	Kill(void);
 };
 
 

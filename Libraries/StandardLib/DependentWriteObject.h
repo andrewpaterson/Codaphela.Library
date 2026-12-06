@@ -31,7 +31,7 @@ public:
 	bool			mbWritten;
 
 public:
-	void Init(CBaseObject* pcObject, bool bWritten);
+	void	Init(CBaseObject* pcObject, bool bWritten);
 };
 
 

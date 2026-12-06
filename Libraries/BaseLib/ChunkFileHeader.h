@@ -33,7 +33,7 @@ public:
 	uint32		miMagic;
 	uint32		muiEndPadding;
 
-	void WriteInit(void);
+	void	WriteInit(void);
 };
 
 

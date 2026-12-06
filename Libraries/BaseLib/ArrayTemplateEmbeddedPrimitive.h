@@ -36,7 +36,7 @@ protected:
 public:
 	M		GetValue(size iIndex);
 	M		SafeGetValue(size iIndex, M iNotFound);
-	M 		operator[](size iIndex);
+	M		operator[](size iIndex);
 	void	SetValue(size iIndex, M iElement);
 	void	Add(M iElement);
 	void	Add(M* paElements, size iNumElements);

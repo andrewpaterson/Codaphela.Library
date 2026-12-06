@@ -6,7 +6,7 @@
 class CStandAloneThreadStarter : public CThreadStarter
 {
 public:
-	void StartThread(CThread* pcThread);
+	void	StartThread(CThread* pcThread);
 };
 
 

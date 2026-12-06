@@ -39,7 +39,7 @@ typedef CArrayTemplate<CHeaderNameMapDirectory>		__CHeaderNameMapStack;
 class CHeaderNameMapStack : public __CHeaderNameMapStack
 {
 public:
-	void Kill(void);
+	void	Kill(void);
 };
 
 

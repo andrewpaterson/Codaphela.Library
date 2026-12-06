@@ -9,7 +9,7 @@
 class CIndexTreeWriter
 {
 public:
-	bool Write(CIndexTreeMemory* pcIndexTree, char* szDirectory);
+	bool	Write(CIndexTreeMemory* pcIndexTree, char* szDirectory);
 
 protected:
 	void	RecurseAllocate(CIndexTreeNodeMemory* pcNode, CIndexTreeFile* pcFileTree, CIndexTreeNodeFile* pcFileNode);

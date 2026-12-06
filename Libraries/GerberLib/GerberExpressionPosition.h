@@ -25,7 +25,7 @@ typedef CArrayTemplate<CGerberExpressionPosition>	__CArrayGerberExpressionPositi
 class CArrayGerberExpressionPositions : public __CArrayGerberExpressionPositions
 {
 public:
-	void Kill(void);
+	void	Kill(void);
 };
 
 

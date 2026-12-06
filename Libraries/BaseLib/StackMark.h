@@ -30,7 +30,7 @@ struct SStackMark
 	lsize	miUsedMemory;
 	size	miElements;
 
-	void Init(lsize iUsedMemory, size iElements);
+	void	Init(lsize iUsedMemory, size iElements);
 };
 
 
