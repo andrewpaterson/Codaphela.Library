@@ -702,6 +702,37 @@ void TestCPPAnonymousStruct(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Built without exceptions, a new expression tests what the allocation
+// function gave, whatever its exception specification: null makes nothing
+// and is the result, for one object and for an array, of a class (its
+// constructor not run) or with an initialiser.  Built with exceptions, the
+// same program's operator new would throw, so this isn't a clause case.
+// [expr.new] p15
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPNewNullWithoutExceptions(void)
+{
+	const char*	szSource =
+		"typedef decltype(sizeof(0)) size_t;\n"
+		"int giMade;\n"
+		"void* operator new(size_t n) { return nullptr; }\n"
+		"void* operator new[](size_t n) { return nullptr; }\n"
+		"struct C { int v; C() : v(5) { giMade++; } ~C() { } };\n"
+		"int main()\n"
+		"{\n"
+		"	C* p = new C;\n"
+		"	C* q = new C[3];\n"
+		"	int* r = new int(4);\n"
+		"	return (p == 0) + (q == 0) * 2 + (r == 0) * 4 + (giMade == 0) * 8;\n"
+		"}\n";
+
+	AssertInt(15, TestCPP65Main(szSource));
+	AssertInt(15, TestCPP816Run(szSource, false));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An anonymous union directly in an unnamed namespace needn't be static:
 // C++14 asks it of one in a named namespace or the global one only
 // ([class.union] p6).  g++ refuses it, so this isn't a clause case.  One in
@@ -748,6 +779,7 @@ void TestCPPOperatorsAndClasses(void)
 	TestCPPMemberOrderAcrossAccess();
 	TestCPPAnonymousStruct();
 	TestCPPAnonymousUnionUnnamedNamespace();
+	TestCPPNewNullWithoutExceptions();
 
 	TestStatistics();
 }

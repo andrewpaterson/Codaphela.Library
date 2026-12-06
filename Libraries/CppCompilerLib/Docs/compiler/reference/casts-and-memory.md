@@ -517,20 +517,19 @@ Handling](exceptions.md) has the rest of what a throw from a constructor does.
 
 ### When there is no memory
 
+<!-- tests TestCPPNewNullWithoutExceptions -->
+
 An allocation function that has `noexcept` may return a null pointer: then nothing is made, and the
 result is null ([expr.new] p15).  `new (std::nothrow) T` calls one, and gives null when there is no
-memory.  An allocation function without `noexcept` says it has none by throwing, so its result
-isn't tested.  Libc65's `operator new` throws [`std::bad_alloc`] in a program built with exceptions,
-and returns null in one without.  Without exceptions, `new T` of a class or with an initialiser
-then makes its object at address 0:
+memory.  In a program built with exceptions, an allocation function without `noexcept` says it has
+none by throwing, so its result isn't tested; Libc65's `operator new` throws [`std::bad_alloc`].
 
-```{.cpp .no-check}
-S* p = new S;                   // no memory: S's constructor writes at address 0
-S* q = new (std::nothrow) S;    // no memory: null, and nothing is made
-```
-
-A program built without exceptions that may run out of memory uses `new (std::nothrow)` and tests
-the result.
+A program built without exceptions can't throw, so there the result of every allocation function
+is tested, but the reserved placement form's, `new (address) T`: null makes nothing, no
+constructor runs, and the result is null.  Libc65's `operator new` returns null when it has no
+memory, so `new T` and `new T[n]` then give null, as does a program's own allocation function that
+returns null (`#!case TestCPPNewNullWithoutExceptions`).  The test costs a compare and a branch
+for each `new` of a class or with an initialiser.
 
 ### Alignment
 

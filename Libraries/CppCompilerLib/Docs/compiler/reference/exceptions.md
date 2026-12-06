@@ -618,8 +618,8 @@ A program built without the `Exceptions` option can't throw or catch:
   `throw` in the operand of `noexcept`, which isn't worked out.
 - Exception specifications are taken and checked as above, and `noexcept(e)` gives the same values,
   but nothing is done at run time: no exception can reach a function.
-- Libc65's `operator new` returns null when it has no memory, and `new T` doesn't test it, so a
-  constructor then writes at address 0; `new (std::nothrow) T` gives null as it should
+- Libc65's `operator new` returns null when it has no memory, and `new T` tests what any allocation
+  function gives: null makes nothing and is the result
   ([Casts, typeid, new and delete](casts-and-memory.md#when-there-is-no-memory)).  A
   `dynamic_cast` to a reference that fails, and `typeid(*p)` of a null `p`, stop the program
   ([Objects at Run Time](objects.md#dynamic_cast)).

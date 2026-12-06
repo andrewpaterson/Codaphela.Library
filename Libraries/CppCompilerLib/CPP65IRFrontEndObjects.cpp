@@ -1288,7 +1288,7 @@ bool CCPP65IRFrontEnd::NewExpression(CCPPSyntaxNewExpression* pcNew, SCPP65IRVal
 	sPlace.psBitField = NULL;
 	pcNull = NULL;
 	pcEnd = NULL;
-	if (IsNullable(pcAllocation) && (psType->IsClass() || pcNew->mpcInitializer))
+	if (IsNullable(pcNew, pcAllocation) && (psType->IsClass() || pcNew->mpcInitializer))
 	{
 		//NULL: nothing is made.  [expr.new] 13
 		pcNull = mpcBlock;
@@ -1415,7 +1415,7 @@ bool CCPP65IRFrontEnd::CallWithValue(CCPPFunction* pcFunction, CArraySyntax* pap
 // less memory than is then used ([expr.new] 7).  With exceptions on that
 // is where std::bad_array_new_length is thrown (the user, 2026-11-19:
 // null, and "It should throw if exceptions are enabled"; ExceptionsPlan.txt
-// stage 8).  An allocation function declared noexcept that gives NULL
+// stage 8).  An allocation function that may give NULL (IsNullable)
 // makes nothing, and the result is NULL.  [expr.new] 13
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1525,7 +1525,7 @@ bool CCPP65IRFrontEnd::NewArray(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psTy
 	}
 	pcNull = NULL;
 	pcNullEnd = NULL;
-	if (IsNullable(pcAllocation))
+	if (IsNullable(pcNew, pcAllocation))
 	{
 		//NULL: nothing is made.  [expr.new] 13
 		pcNull = mpcBlock;

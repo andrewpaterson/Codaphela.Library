@@ -428,7 +428,7 @@ protected:
 	void			MatchListed(CCPPExceptionSpec* pcSpec, CIRBlock* pcAllowed);
 	void			TestedRoutine(const char* szLabel, CIRBlock* pcThrown, CIRBlock* pcReturned);
 	void			ThrowRoutine(const char* szLabel);
-	bool			IsNullable(CCPPFunction* pcAllocation);
+	bool			IsNullable(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation);
 	bool			PartsWanted(void);
 	bool			NeedsDestroying(SCPP65Type* psType);
 	void			PushDestroyPart(SIRReference sAddress, SCPP65Type* psType, CCPPClass* pcBaseObject, size uiAt = MAX_SIZE);

@@ -794,20 +794,23 @@ void CCPP65IRFrontEnd::ThrowRoutine(const char* szLabel)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a new expression's allocation function may give it NULL, so that
-// nothing is made and the result is NULL: one with a non-throwing exception
-// specification.  Not the reserved placement form, new (address) Type,
-// which is given its address back (one that is NULL is the program's
-// mistake: CWG 1748).  [expr.new] 13
+// Whether a new expression's allocation function (pcAllocation, NULL for
+// the runtime's operator new or new[]) may give it NULL, so that nothing is
+// made and the result is NULL: one with a non-throwing exception
+// specification, or any in a program built without exceptions, which can't
+// say it has no memory by throwing (Libc65's operator new then returns
+// NULL).  Not the reserved placement form, new (address) Type, which is
+// given its address back (one that is NULL is the program's mistake: CWG
+// 1748).  [expr.new] 13
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::IsNullable(CCPPFunction* pcAllocation)
+bool CCPP65IRFrontEnd::IsNullable(CCPPSyntaxNewExpression* pcNew, CCPPFunction* pcAllocation)
 {
 	SCPP65Type*	psSecond;
 
-	if (!pcAllocation || !mpcUnit->GetExceptions()->IsNoexcept(pcAllocation))
+	if (!pcAllocation)
 	{
-		return false;
+		return !mpcUnit->GetOptions()->mbExceptions && !pcNew->mbPlacement;
 	}
 	if (!pcAllocation->mpcClass && (pcAllocation->mapsParameters.NumElements() == 2))
 	{
@@ -817,7 +820,7 @@ bool CCPP65IRFrontEnd::IsNullable(CCPPFunction* pcAllocation)
 			return false;
 		}
 	}
-	return true;
+	return !mpcUnit->GetOptions()->mbExceptions || mpcUnit->GetExceptions()->IsNoexcept(pcAllocation);
 }
 
 

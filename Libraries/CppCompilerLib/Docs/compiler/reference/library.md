@@ -361,9 +361,9 @@ tries again, until [`malloc`] gives memory or there is no handler ([new.delete.s
 
 - in a program built with exceptions it throws [`std::bad_alloc`];
 - in a program built without them it returns a null pointer, which C++14 doesn't allow
-  ([new.delete.single] p3).  `new T` then makes its object at address 0: the compiler doesn't test
-  the pointer ([Casts, typeid, new and delete](casts-and-memory.md#when-there-is-no-memory)).  A
-  program built without exceptions that may run out of memory uses `new (std::nothrow)`.
+  ([new.delete.single] p3).  `new T` then makes nothing and gives null: without exceptions the
+  compiler tests the pointer
+  ([Casts, typeid, new and delete](casts-and-memory.md#when-there-is-no-memory)).
 
 The `nothrow` forms do the same but return a null pointer instead of throwing
 ([new.delete.single] p5, p7).  [`std::set_new_handler`] sets the handler and returns the one before;
@@ -695,10 +695,10 @@ They differ from C++14 in these places, each said in its section:
 
 - `__STDC_HOSTED__` is 1, though the implementation is freestanding
   ([freestanding and hosted](#freestanding-and-hosted)).
-- Built without exceptions, `operator new` returns a null pointer when there is no memory, and
-  `new` of an object doesn't test it ([when there is no memory](#when-there-is-no-memory)).
+- Built without exceptions, `operator new` returns a null pointer when there is no memory
+  ([when there is no memory](#when-there-is-no-memory)).
 - Libc65's allocation and deallocation functions each call [`malloc`] or [`free`] themselves, so
-  replacing one doesn't change the others, and its sized `operator delete` doesn't call the
+  replacing one doesn't change the others, but for the sized `operator delete`, which calls the
   unsized one ([replacing them](#replacing-them)).
 - [`std::type_info`] has no `hash_code()` and no virtual destructor
   ([type identification](#type-identification-typeinfo)).
