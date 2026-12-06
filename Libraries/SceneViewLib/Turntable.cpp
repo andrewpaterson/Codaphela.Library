@@ -32,6 +32,7 @@ void STurntable::Init(void)
 	sTarget.Init(0, 0, 0);
 	fYaw = 0;
 	fPitch = 0;
+	fRoll = 0;
 	fDistance = 1.0f;
 	fFOV = TURNTABLE_FOV;
 }
@@ -48,6 +49,7 @@ void STurntable::Frame(SFloat32Vec3* psCentre, float32 fRadius)
 	fFOV = TURNTABLE_FOV;
 	fYaw = 0;
 	fPitch = 0;
+	fRoll = 0;
 	Fit(psCentre, fRadius, 4, 3);
 }
 
@@ -110,6 +112,7 @@ bool STurntable::From(SFloat4x4* psWorld, float32 fCameraFOV, SFloat32Vec3* psCe
 		fDistance = fRadius;
 	}
 	fFOV = fCameraFOV;
+	fRoll = 0;
 	fPitch = asinf(fmaxf(-1.0f, fminf(1.0f, sBack.y)));
 	fYaw = atan2f(sBack.x, sBack.z);
 	sTarget = sEye - (sBack * fDistance);
@@ -215,12 +218,26 @@ void STurntable::Look(float32 fYawBy, float32 fPitchBy)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Looking level, the eye where it is: Max's Walkthrough's Level.
+// Looking level and not rolled, the eye where it is: Max's Walkthrough's
+// Level.
 //
 //////////////////////////////////////////////////////////////////////////
 void STurntable::Level(void)
 {
 	Look(0, -fPitch);
+	fRoll = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Rolls the view about the way it looks: more than 0 leans its up left,
+// so what's seen turns clockwise.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::Roll(float32 fRadians)
+{
+	fRoll += fRadians;
 }
 
 
@@ -247,17 +264,22 @@ void STurntable::Walk(float32 fForward, float32 fRight, float32 fUp)
 //////////////////////////////////////////////////////////////////////////
 //
 // The camera's matrix: its z, which it looks away from, is towards it
-// from the target, its x is level and its y is z across x.
+// from the target, its x is level and its y is z across x, both then
+// turned about z by the roll.
 //
 //////////////////////////////////////////////////////////////////////////
 void STurntable::World(SFloat4x4* psWorld)
 {
-	float32		fCosPitch;
-	float32		fBackX;
-	float32		fBackY;
-	float32		fBackZ;
-	float32		fSinYaw;
-	float32		fCosYaw;
+	float32			fCosPitch;
+	float32			fBackX;
+	float32			fBackY;
+	float32			fBackZ;
+	float32			fSinYaw;
+	float32			fCosYaw;
+	float32			fSinRoll;
+	float32			fCosRoll;
+	SFloat32Vec3	sX;
+	SFloat32Vec3	sY;
 
 	fCosPitch = cosf(fPitch);
 	fSinYaw = sinf(fYaw);
@@ -266,8 +288,12 @@ void STurntable::World(SFloat4x4* psWorld)
 	fBackY = sinf(fPitch);
 	fBackZ = fCosPitch * fCosYaw;
 
-	psWorld->x.Init(fCosYaw, 0, -fSinYaw, 0);
-	psWorld->y.Init(-fBackY * fSinYaw, fCosPitch, -fBackY * fCosYaw, 0);
+	sX.Init(fCosYaw, 0, -fSinYaw);
+	sY.Init(-fBackY * fSinYaw, fCosPitch, -fBackY * fCosYaw);
+	fSinRoll = sinf(fRoll);
+	fCosRoll = cosf(fRoll);
+	psWorld->x.Init(sX.x * fCosRoll + sY.x * fSinRoll, sX.y * fCosRoll + sY.y * fSinRoll, sX.z * fCosRoll + sY.z * fSinRoll, 0);
+	psWorld->y.Init(sY.x * fCosRoll - sX.x * fSinRoll, sY.y * fCosRoll - sX.y * fSinRoll, sY.z * fCosRoll - sX.z * fSinRoll, 0);
 	psWorld->z.Init(fBackX, fBackY, fBackZ, 0);
 	psWorld->pos.Init(sTarget.x + fBackX * fDistance, sTarget.y + fBackY * fDistance, sTarget.z + fBackZ * fDistance, 1);
 }

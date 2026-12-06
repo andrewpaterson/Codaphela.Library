@@ -277,7 +277,8 @@ void TestTurntableFitAndZoomAbout(void)
 //
 // Looking about keeps the eye where it is and the distance; Level looks
 // level from there; walking moves the eye and the target together, level
-// forward and across however the view is pitched, and up along y.
+// forward and across however the view is pitched or rolled, and up along
+// y; rolling turns the view's x and y about the way it looks.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTurntableLookAndWalk(void)
@@ -328,6 +329,23 @@ void TestTurntableLookAndWalk(void)
 	sTarget = sView.sTarget;
 	sView.Walk(1.0f, 2.0f, 0);
 	AssertFloat3(SFloat32Vec3(sTarget.x + 1, 0, sTarget.z + 2), &sView.sTarget, 4);
+
+	//Rolled a quarter left, the view's up is the world's left and its right the world's up; it still looks along -z,
+	//and walking right stays level.  Level unrolls it.
+	sView.Init();
+	sView.Roll(1.5707963f);
+	AssertFloat(1.5707963f, sView.fRoll, 4);
+	sView.World(&sWorld);
+	sOut = TurntableRow(&sWorld.x);
+	AssertFloat3(SFloat32Vec3(0, 1, 0), &sOut, 4);
+	sOut = TurntableRow(&sWorld.y);
+	AssertFloat3(SFloat32Vec3(-1, 0, 0), &sOut, 4);
+	sOut = TurntableRow(&sWorld.z);
+	AssertFloat3(SFloat32Vec3(0, 0, 1), &sOut, 4);
+	sView.Walk(0, 1.0f, 0);
+	AssertFloat3(SFloat32Vec3(1, 0, 0), &sView.sTarget, 4);
+	sView.Level();
+	AssertFloat(0.0f, sView.fRoll, 4);
 }
 
 

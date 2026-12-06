@@ -29,14 +29,15 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define TURNTABLE_PITCH_LIMIT		1.55f	//Radians up or down, short of straight, where up would flip.
 
 
-//A view that turns about a point by its yaw and pitch, so up (y) stays up: where it looks at, from which way and how far,
-//and how wide it sees.  It knows nothing of what draws it: World is the camera's matrix, and the pixels it's told of are
+//A view that turns about a point by its yaw and pitch, so up (y) stays up but for its roll: where it looks at, from which
+//way and how far, how it's rolled, and how wide it sees.  It knows nothing of what draws it: World is the camera's matrix, and the pixels it's told of are
 //the view's.
 struct STurntable
 {
 	SFloat32Vec3	sTarget;  //What the view turns about.
 	float32			fYaw;  //Radians about y, 0 looking along -z.
 	float32			fPitch;  //Radians up from level, the view looking down.
+	float32			fRoll;  //Radians about the way it looks, its up leaning left: 0 but when walking rolls it.
 	float32			fDistance;  //From the target.
 	float32			fFOV;  //Radians across the width.
 
@@ -51,6 +52,7 @@ struct STurntable
 	bool	ZoomAbout(float32 fFactor, int32 x, int32 y, int32 iWidth, int32 iHeight);
 	void	Look(float32 fYaw, float32 fPitch);
 	void	Level(void);
+	void	Roll(float32 fRadians);
 	void	Walk(float32 fForward, float32 fRight, float32 fUp);
 
 	void	World(SFloat4x4* psWorld);

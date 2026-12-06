@@ -145,6 +145,7 @@ public:
 	float32		GetRadius(void);
 	void		Look(float32 fRight, float32 fDown);
 	void		Level(void);
+	void		Roll(float32 fRadians);
 	void		Walk(float32 fForward, float32 fRight, float32 fUp);
 	void		SetWalking(bool bWalking);
 

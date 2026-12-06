@@ -31,7 +31,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_VIEW_WHEEL_RUN		500		//Milliseconds between rolls of the wheel that are one change to the view for undoing.
 #define SCENE_VIEW_WALK_STEP		0.02f	//Of the scene's radius, what walking moves each step (SVB_Max).
 #define SCENE_VIEW_WALK_MILLISECONDS	16		//Between steps while a key to walk with is held.
-#define SCENE_VIEW_WALK_FASTER		4.0f	//Q's step, times the step, and Z's divided by it.
+#define SCENE_VIEW_WALK_SLOWER		4.0f	//Z's step while walking: the step divided by it.
+#define SCENE_VIEW_WALK_ROLL		0.02f	//Radians Q and E roll the view each step, by the look speed.
 
 
 //Which buttons move the view.
@@ -60,11 +61,11 @@ enum ESceneViewAxis
 //turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
 //wheel, Z and Home is kept to be undone by Shift+Z and redone by Shift+Y (CSceneCanvasDraw::KeepView).
 //The up arrow starts walking, as Max's Walkthrough: W or the up arrow walks forward, S or the down arrow back, A or the
-//left arrow left, D or the right arrow right, E or Shift+up up and C or Shift+down down, a step every
-//SCENE_VIEW_WALK_MILLISECONDS while a key is held.  The left button's drag looks about from where the eye is (as fast
-//as SetLookSpeed says), with Space held only across; Shift+Space looks level.  Q and Z toggle walking faster and slower, ] and [ double and
-//halve the step and Alt+[ puts it back.  A right click or Esc ends it; the walk is one change for undoing, and the
-//left button doesn't click while walking.
+//left arrow left, D or the right arrow right; Space, or Shift+up, rises and the right button, C or Shift+down falls;
+//Q rolls left and E right; a step every SCENE_VIEW_WALK_MILLISECONDS while a key or the right button is held.  The left
+//button's drag looks about from where the eye is (as fast as SetLookSpeed says); Shift+Space looks level and unrolled.
+//Z toggles walking slower, ] and [ double and halve the step and Alt+[ puts it back.  Esc ends it; the walk is one
+//change for undoing, and the left button doesn't click while walking.
 class CSceneView : public CCanvas
 {
 CONSTRUCTABLE(CSceneView);
@@ -82,10 +83,8 @@ protected:
 	bool						mbWalking;  //Max's Walkthrough is on (SVB_Max).
 	uint32						muiWalkKeys;  //Bits of the keys to walk with that are held (see gasSceneViewWalkKeys).
 	bool						mbWalkPosted;  //WalkStep is posted to the window.
-	bool						mbFaster;  //Q: each step SCENE_VIEW_WALK_FASTER times as far.
-	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_FASTER times shorter.
+	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_SLOWER times shorter.
 	float32						mfStepScale;  //] and [ double and halve it, Alt+[ puts it back to 1.
-	bool						mbLookAcross;  //Space is held while walking: looking about only turns across.
 	float32						mfLookSpeed;  //Looking about while walking turns by this times what orbiting does for a drag.
 	CComponentEvent<CSceneView>	mcClicked;
 

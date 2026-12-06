@@ -744,6 +744,18 @@ void CSceneCanvasDraw::Level(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// STurntable::Roll.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::Roll(float32 fRadians)
+{
+	msView.Roll(fRadians);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // STurntable::Walk.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -874,7 +886,7 @@ void CSceneCanvasDraw::SetStatus(void)
 	}
 	if (mbWalking)
 	{
-		szStatus.Append(", walking (W, A, S, D, E, C and the arrows; drag to look; right click ends)");
+		szStatus.Append(", walking (W, A, S, D or the arrows; Space rises, the right button falls; Q, E roll; drag to look; Esc ends)");
 	}
 	if (mpScene->mapCameras.NumElements() > 0)
 	{

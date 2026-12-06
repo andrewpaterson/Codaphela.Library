@@ -499,11 +499,11 @@ static SFloat32Vec3 TestSceneViewEye(Ptr<CSceneCanvasDraw> pDraw)
 //////////////////////////////////////////////////////////////////////////
 //
 // Walking through the box's view, as 3D Studio Max's Walkthrough: the
-// keys are someone else's until the up arrow starts it; then W, D, E and
-// Shift+up step, Q, Z, ] and [ change the step, the left button's drag
-// looks about from the eye (across only with Space held), Shift+Space
-// looks level, a press isn't a click; a right click ends it, and the walk
-// is undone as one change.
+// keys are someone else's until the up arrow starts it; then W, D, Space,
+// Shift+up, the right button and C step, Q and E roll, Z, ] and [ change
+// the step, the left button's drag looks about from the eye, Shift+Space
+// looks level and unrolled, a press isn't a click; Esc ends it, and the
+// walk is undone as one change.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneViewWalk(void)
@@ -555,8 +555,11 @@ void TestSceneViewWalk(void)
 		sEvent = TestSceneViewNamed("W", false, false, false);
 		pView->WalkKeyDownAction(&sEvent);
 		AssertTrue(sEvent.bPass);
-		sEvent = TestSceneViewNamed("Button 2", false, false, false);
+		sEvent = TestSceneViewNamed("Escape", false, false, false);
 		pView->EndWalkAction(&sEvent);
+		AssertTrue(sEvent.bPass);
+		sEvent = TestSceneViewNamed("Space", false, false, false);
+		pView->WalkKeyDownAction(&sEvent);
 		AssertTrue(sEvent.bPass);
 		AssertFalse(pView->IsWalking());
 
@@ -585,13 +588,10 @@ void TestSceneViewWalk(void)
 		AssertFloat(sStart.sTarget.z - 2 * fStep, sNow.sTarget.z, 4);
 		AssertSize(1, pDraw->NumViewUndos());
 
-		//Q is faster, Z slower; ] and [ double and halve the step, Alt+[ puts it back.
-		sEvent = TestSceneViewNamed("Q", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		AssertFloat(fStep * SCENE_VIEW_WALK_FASTER, pView->GetWalkStep(), 4);
+		//Z is slower; ] and [ double and halve the step, Alt+[ puts it back.
 		sEvent = TestSceneViewNamed("Z", false, false, false);
 		pView->ZAction(&sEvent);
-		AssertFloat(fStep / SCENE_VIEW_WALK_FASTER, pView->GetWalkStep(), 4);
+		AssertFloat(fStep / SCENE_VIEW_WALK_SLOWER, pView->GetWalkStep(), 4);
 		AssertSize(1, pDraw->NumViewUndos());  //Not Zoom Extents while walking.
 		pView->ZAction(&sEvent);
 		AssertFloat(fStep, pView->GetWalkStep(), 4);
@@ -606,13 +606,13 @@ void TestSceneViewWalk(void)
 		pView->WalkKeyDownAction(&sEvent);
 		AssertFloat(fStep, pView->GetWalkStep(), 4);
 
-		//D steps right (+x), E and Shift+up up.  A key pressed while a step is posted (which no tick runs here) steps
-		//with it.
+		//D steps right (+x), Space and Shift+up rise, the right button and C fall.  A key pressed while a step is
+		//posted (which no tick runs here) steps with it.
 		sView = pDraw->GetView();
 		sEvent = TestSceneViewNamed("D", false, false, false);
 		pView->WalkKeyDownAction(&sEvent);
 		pView->WalkKeyUpAction(&sEvent);
-		sEvent = TestSceneViewNamed("E", false, false, false);
+		sEvent = TestSceneViewNamed("Space", false, false, false);
 		pView->WalkKeyDownAction(&sEvent);
 		pView->WalkStep();
 		pView->WalkKeyUpAction(&sEvent);
@@ -624,8 +624,33 @@ void TestSceneViewWalk(void)
 		pView->WalkStep();
 		sNow = pDraw->GetView();
 		AssertFloat3(SFloat32Vec3(sView.sTarget.x + fStep, sView.sTarget.y + 2 * fStep, sView.sTarget.z), &sNow.sTarget, 4);
+		sEvent = TestSceneViewNamed("Button 2", false, false, false);
+		pView->WalkKeyDownAction(&sEvent);
+		AssertTrue(pView->IsWalking());  //The right button doesn't end it.
+		pView->WalkStep();
+		pView->WalkKeyUpAction(&sEvent);
+		sEvent = TestSceneViewNamed("C", false, false, false);
+		pView->WalkKeyDownAction(&sEvent);
+		pView->WalkStep();
+		pView->WalkKeyUpAction(&sEvent);
+		pView->WalkStep();
+		sNow = pDraw->GetView();
+		AssertFloat(sView.sTarget.y - fStep, sNow.sTarget.y, 4);
 
-		//The left button's drag looks about from the eye; with Space held only across.
+		//Q rolls left and E right, by SCENE_VIEW_WALK_ROLL a step.
+		sEvent = TestSceneViewNamed("Q", false, false, false);
+		pView->WalkKeyDownAction(&sEvent);
+		pView->WalkStep();
+		pView->WalkKeyUpAction(&sEvent);
+		pView->WalkStep();
+		AssertFloat(2 * SCENE_VIEW_WALK_ROLL, pDraw->GetView().fRoll, 4);
+		sEvent = TestSceneViewNamed("E", false, false, false);
+		pView->WalkKeyDownAction(&sEvent);
+		pView->WalkKeyUpAction(&sEvent);
+		pView->WalkStep();
+		AssertFloat(SCENE_VIEW_WALK_ROLL, pDraw->GetView().fRoll, 4);
+
+		//The left button's drag looks about from the eye; Shift+Space looks level and unrolled.
 		sEye = TestSceneViewEye(pDraw);
 		sView = pDraw->GetView();
 		pView->DragHeld(10, 5, true, false, false, false, false, false);
@@ -634,14 +659,10 @@ void TestSceneViewWalk(void)
 		AssertFloat(sView.fPitch + 5 * TURNTABLE_ORBIT_RADIANS, sNow.fPitch, 4);
 		sAfter = TestSceneViewEye(pDraw);
 		AssertFloat3(sEye, &sAfter, 4);
-		sEvent = TestSceneViewNamed("Space", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		pView->DragHeld(10, 5, true, false, false, false, false, false);
-		AssertFloat(sNow.fPitch, pDraw->GetView().fPitch, 4);
-		pView->WalkKeyUpAction(&sEvent);
 		sEvent = TestSceneViewNamed("Shift+Space", true, false, false);
 		pView->WalkChordAction(&sEvent);
 		AssertFloat(0.0f, pDraw->GetView().fPitch, 4);
+		AssertFloat(0.0f, pDraw->GetView().fRoll, 4);
 		sAfter = TestSceneViewEye(pDraw);
 		AssertFloat3(sEye, &sAfter, 4);
 
@@ -665,8 +686,8 @@ void TestSceneViewWalk(void)
 		pView->ReleaseAction(&sEvent);
 		AssertInt(0, sClicks.iClicks);
 
-		//A right click ends it; the walk is undone as one change.
-		sEvent = TestSceneViewNamed("Button 2", false, false, false);
+		//Esc ends it; the walk is undone as one change.
+		sEvent = TestSceneViewNamed("Escape", false, false, false);
 		pView->EndWalkAction(&sEvent);
 		AssertFalse(pView->IsWalking());
 		pView->PressAction(&sEvent);
