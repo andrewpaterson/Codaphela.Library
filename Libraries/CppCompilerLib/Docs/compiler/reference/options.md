@@ -24,7 +24,7 @@ settings.  The rest are for the compiler's tests and tools.
 | [Unused objects kept](#unused-objects) | `KeepUnusedObjects` | `-keep-unused-objects` | Off |
 | [Missing override warning](#warnings) | `WarnMissingOverride` | `-no-override-warning` | On |
 | [String literal warning](#warnings) | `WarnStringToPointer` | `-warn-string-to-pointer` | Off |
-| [Narrowing warning](#warnings) | None | None | Off |
+| [Narrowing warning](#warnings) | `WarnNarrowing` | `-warn-narrowing` | Off |
 | [Constant limits](#constant-expressions) | None | None | 1,048,576 and 512 |
 | [Register arguments](#register-arguments) | None | None | On |
 | [Assembly units](#assembly-units-and-the-soft-float) | None | None | On |
@@ -45,8 +45,9 @@ solution's startup project) and every library linked into it is compiled with th
 the runtime too.  So the options that change the ABI are always the same in every unit of a
 program.
 
-Six are each project's own, for its own code: `Debug`, `Unoptimised`, `WarnMissingOverride`,
-`WarnStringToPointer`, `MultiWordCasts` and `CConversions` ([`CCPPCompileOptions::SetOwn`]).
+Seven are each project's own, for its own code: `Debug`, `Unoptimised`, `WarnMissingOverride`,
+`WarnStringToPointer`, `WarnNarrowing`, `MultiWordCasts` and `CConversions`
+([`CCPPCompileOptions::SetOwn`]).
 A project that says nothing of one has the program's; `hcp65build -own <option>=true|false` gives
 one to a project on the plain command line.  A library written in C can so have `CConversions`
 while the program's C++ doesn't, and a library being stepped through can be `Unoptimised` while
@@ -120,9 +121,9 @@ Exit](startup.md) says when globals are made and destroyed.
 
 ### Warnings
 
-`WarnMissingOverride` (on) and `WarnStringToPointer` (off) turn their warnings on or off for a
-project's own code.  [`CCPPCompileOptions::mbWarnNarrowing`] (off) warns of an integer that isn't
-constant implicitly converted to a narrower type; it has no project setting.  The other warnings
+`WarnMissingOverride` (on), `WarnStringToPointer` (off) and `WarnNarrowing` (off) turn their
+warnings on or off for a project's own code.  `WarnNarrowing` ([`CCPPCompileOptions::mbWarnNarrowing`])
+warns of an integer that isn't constant implicitly converted to a narrower type.  The other warnings
 are always on.  [Diagnostics](diagnostics.md#warnings) lists every warning.
 
 ## Options that change the ABI

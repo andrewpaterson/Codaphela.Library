@@ -992,6 +992,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
       declared.  Built 2026-12-06 (Clause20w.txt; is_base_of needs only its derived class).
     - 7 and 129: a weak function is never inlined (as g++).  Built 2026-12-06, nor is anything assumed from its body.
     - 16: a WarnNarrowing project setting, off, read by hcp65build and the IDE's configurations dialog.
+      Built 2026-12-06: a project's own (CCPPCompileOptions::SetOwn), hcp65build -warn-narrowing, the dialog's row.
     - 36: the five labels that clash are fixed, the naming scheme changed (planned first).
     - 60: the IDE records a profile as a program runs in the emulator, and the build uses it (HCP65-IDE's work list).
     - 87: an operator function C++14 finds ambiguous with a built-in operator is still called, with a warning, as g++.

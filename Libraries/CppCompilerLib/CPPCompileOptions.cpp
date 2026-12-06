@@ -86,6 +86,7 @@ void CCPPCompileOptions::SetOwn(CCPPCompileOptions* pcSource)
 {
 	mbWarnMissingOverride = pcSource->mbWarnMissingOverride;
 	mbWarnStringToPointer = pcSource->mbWarnStringToPointer;
+	mbWarnNarrowing = pcSource->mbWarnNarrowing;
 	mbMultiWordCasts = pcSource->mbMultiWordCasts;
 	mbCConversions = pcSource->mbCConversions;
 	mbDebuggable = pcSource->mbDebuggable;

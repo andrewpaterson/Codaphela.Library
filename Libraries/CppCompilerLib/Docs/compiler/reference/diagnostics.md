@@ -257,7 +257,7 @@ both, and a pragma no compiler knows, before a deprecated function whose use is 
 | [Shifts](#widened-arithmetic-and-shifts) | `Shift count` | On | None |
 | [Comparisons](#comparisons) | `Comparison is always true` (or `false`) | On | None |
 | [Comparisons](#comparisons), optimised | `In this function, once the values are followed` | On | `Unoptimised` |
-| [Narrowing](#comparisons) | `Integer conversion narrows` | Off | `mbWarnNarrowing` |
+| [Narrowing](#comparisons) | `Integer conversion narrows` | Off | `WarnNarrowing` |
 | [Loop counters](#loop-counters) | `Loop counter narrower than its bound` | On | None |
 | [Missing override](#missing-override) | `The function overrides a virtual function` | On | `WarnMissingOverride` |
 | [Deprecated names](#deprecated-names) | `The function is deprecated` (or variable ...) | On | None |
@@ -266,11 +266,11 @@ both, and a pragma no compiler knows, before a deprecated function whose use is 
 | `#warning` | `#warning` | On | None |
 | [Missing functions](#functions-defined-nowhere) | `... is used but no unit defines it` | Off | `StubMissing` |
 
-`WarnMissingOverride`, `WarnStringToPointer` and `StubMissing` are settings of a project's
-`HCP65Compile`, or options of `hcp65build` (`-no-override-warning`, `-warn-string-to-pointer`,
-`-stub-missing`).  The first two are each project's own: a library can turn a warning off for its
-own code alone.  [`CCPPCompileOptions::mbWarnNarrowing`] has no project setting; a program that
-drives the compiler sets it.  See [Compile Options](options.md#warnings).
+`WarnMissingOverride`, `WarnStringToPointer`, `WarnNarrowing` and `StubMissing` are settings of a
+project's `HCP65Compile`, or options of `hcp65build` (`-no-override-warning`,
+`-warn-string-to-pointer`, `-warn-narrowing`, `-stub-missing`).  The first three are each
+project's own: a library can turn a warning on or off for its own code alone.  See [Compile
+Options](options.md#warnings).
 
 The integer warnings are for code written for a 32 bit `int` that a 16 bit one makes wrong without
 a word: on the W65C816 `int` is 16 bits ([Basic Concepts](basic.md)).  They look at the types'
@@ -353,8 +353,8 @@ warns in one build and not in the other.
 
 `Integer conversion narrows` is the warning for a value that isn't constant converted implicitly
 to a narrower integer type: a `long` stored in, passed as or returned as an `int` on the W65C816.
-It is off, as code written for a 32 bit `int` has many that are right, and is turned on by
-[`CCPPCompileOptions::mbWarnNarrowing`].  A cast, a widening, a change of sign alone and a constant
+It is off, as code written for a 32 bit `int` has many that are right, and a project's
+`WarnNarrowing` setting turns it on for its own code ([`CCPPCompileOptions::mbWarnNarrowing`]).  A cast, a widening, a change of sign alone and a constant
 (which has its own warning) aren't warned of.
 
 ### Loop counters
