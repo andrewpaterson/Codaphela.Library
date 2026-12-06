@@ -142,7 +142,10 @@ dragging, and while a key is dispatched, the component under the pointer it is f
 2. A drag's start goes to the focussed component ([`CFocus::StartDrag`]); the rest of the drag, wherever the pointer
    goes, to the component that started it, or the one it was handed to ([`CFocus::HandOverDrag`], as a dock
    manager's drag tracker takes a tab's drag).  A select drag held still outside its view is told where the pointer
-   is again every 50 ms, so the selection goes on scrolling.
+   is again every 50 ms, so the selection goes on scrolling.  The left button with Shift or Control is such a start,
+   [`CIC_StartDragSelect`], not a press ([`CIC_ActivateComponent`]): a component that wants a Shift-click takes that
+   command too, as a list and the node editor do ([`CNodeEditor::StartDragSelect`]).  A component whose press starts
+   a drag is then given the same command, and tells it from a Shift-click by knowing it started the drag itself.
 3. Movement and the wheel go to the component under the pointer, then up its parents.
 4. Everything else goes to the focussed component, or the component under the pointer if the key was read in its
    context (see [Contexts](#contexts)), then up its parents to the first with an action that takes it.

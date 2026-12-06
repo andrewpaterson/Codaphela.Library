@@ -300,8 +300,9 @@ void TestNodeEditorLinks(void)
 // With the pointer: a link dragged from an output to an input is made if
 // the listener allows it; an input's link is taken hold of by its end
 // and removed by letting go over nothing, or put on another input; a
-// node is selected and moved by its title; a box selects what it
-// touches; the background selects nothing.
+// node is selected and moved by its title, and with Shift added to the
+// selection or taken out of it; a box selects what it touches; the
+// background selects nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNodeEditorPointer(void)
@@ -397,6 +398,21 @@ void TestNodeEditorPointer(void)
 		//Pressed and let go where it is, another is the selected one and nothing moved.
 		sFrom = TestNodeEditorTitle(sTest.pcOut);
 		DragTestNodeEditor(pWindow, sFrom, sFrom);
+		AssertTrue(sTest.pcOut->IsSelected());
+		AssertFalse(sTest.pcRamp->IsSelected());
+		AssertLog("");
+
+		//Shift and the left button, which a window's input gives as StartDragSelect: Ramp as well as Out, then not.
+		sFrom = TestNodeEditorTitle(sTest.pcRamp);
+		MoveTo(pWindow, sFrom);
+		pWindow->InputCommand(CIC_StartDragSelect, true);
+		AssertInt(NED_Nodes, sTest.pcEditor->GetDrag());
+		pWindow->InputCommand(CIC_StopDragSelect, true);
+		AssertInt(NED_None, sTest.pcEditor->GetDrag());
+		AssertTrue(sTest.pcOut->IsSelected());
+		AssertTrue(sTest.pcRamp->IsSelected());
+		pWindow->InputCommand(CIC_StartDragSelect, true);
+		pWindow->InputCommand(CIC_StopDragSelect, true);
 		AssertTrue(sTest.pcOut->IsSelected());
 		AssertFalse(sTest.pcRamp->IsSelected());
 		AssertLog("");

@@ -163,6 +163,7 @@ void CNodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	msPressed.Init(0, 0);
 	msPointer.Init(0, 0);
 	mbDragged = false;
+	mbPressing = false;
 	mpcLinkNode = NULL;
 	mbLinkInput = false;
 	muiLinkSocket = 0;
@@ -178,6 +179,7 @@ void CNodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	SetCanGetFocus(true);
 	AddInputAction(CIC_ActivateComponent, this, &CNodeEditor::ActivateComponent);
+	AddInputAction(CIC_StartDragSelect, this, &CNodeEditor::StartDragSelect);
 	AddInputAction(CIC_ExecuteComponent, this, &CNodeEditor::ExecuteComponent);
 	AddInputAction(CIC_ContDragSelect, this, &CNodeEditor::ContDragSelect);
 	AddInputAction(CIC_StopDragSelect, this, &CNodeEditor::StopDragSelect);
@@ -213,6 +215,7 @@ void CNodeEditor::Class(void)
 	U_2Int32(msPressed);
 	U_2Int32(msPointer);
 	U_Bool(mbDragged);
+	U_Bool(mbPressing);
 	U_Pointer(mpcLinkNode);
 	U_Bool(mbLinkInput);
 	U_Size(muiLinkSocket);
@@ -695,6 +698,37 @@ bool CNodeEditor::IsShift(void)
 //////////////////////////////////////////////////////////////////////////
 void CNodeEditor::ActivateComponent(int x, int y)
 {
+	Press(x, y, IsShift(), true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The focus's drag has started (CFocus::StartDrag).  Either a press of
+// the editor's own started it, or the left button went down with Shift
+// held (or Control: the window's chords give both this command, not
+// ActivateComponent), which is a press that adds to the selection, the
+// drag already going.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNodeEditor::StartDragSelect(int x, int y)
+{
+	if (!mbPressing)
+	{
+		Press(x, y, true, false);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The left button's gone down at x, y: bExtend adds to the selection, or
+// takes a selected node out of it, in place of choosing it alone.
+// bStartDrag starts the focus's drag, unless it's going already.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNodeEditor::Press(int x, int y, bool bExtend, bool bStartDrag)
+{
 	Ptr<CNodeBox>	pNode;
 	SNodeLink*		psLink;
 	SNodeLink		sLink;
@@ -743,7 +777,7 @@ void CNodeEditor::ActivateComponent(int x, int y)
 		if (pNode.IsNotNull())
 		{
 			meDrag = NED_Nodes;
-			if (IsShift())
+			if (bExtend)
 			{
 				pNode->SetSelected(!pNode->IsSelected());
 			}
@@ -752,13 +786,18 @@ void CNodeEditor::ActivateComponent(int x, int y)
 				Select(pNode, false);
 			}
 		}
-		else if (!IsShift())
+		else if (!bExtend)
 		{
 			SelectNone();
 		}
 	}
 
-	mpWindow->GetFocus()->StartDrag(FD_Select, x, y);
+	if (bStartDrag)
+	{
+		mbPressing = true;
+		mpWindow->GetFocus()->StartDrag(FD_Select, x, y);
+		mbPressing = false;
+	}
 	Changed();
 }
 

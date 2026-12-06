@@ -126,6 +126,16 @@ void TestComponentInputKeyboard(void)
 		cDevices.Tap("A");
 		AssertLog("B:Printable(A,Insert);B:Printable(a,Insert);");
 
+		//Shift stays held through a click, for a Shift+click.
+		cDevices.Press("Left Shift");
+		cDevices.PressButton("Button 1");
+		AssertTrue(cComponentInput.IsShift());
+		cDevices.ReleaseButton("Button 1");
+		AssertTrue(cComponentInput.IsShift());
+		cDevices.Release("Left Shift");
+		AssertFalse(cComponentInput.IsShift());
+		AssertLog("B:StartDragSelect(8,10);B:StopDragSelect(8,10);");
+
 		cDevices.Press("Left Control");
 		cDevices.Tap("A");
 		cDevices.Tap("C");

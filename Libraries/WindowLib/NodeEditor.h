@@ -99,6 +99,8 @@ protected:
 //                       the listener allows it, in place of any the input had.  An input that has a link is taken hold of
 //                       by that link's end: let go over nothing, the link is removed.
 //  on a node            selects it (with Shift, as well as the others, or not if it was), and drags the selected nodes.
+//                       Shift with the left button comes from a window's input as CIC_StartDragSelect, not as a press
+//                       (CIC_ActivateComponent): both are taken.
 //  on the background    selects nothing, and drags a box: the nodes it touches are selected.
 //The middle button's drag pans, and Home frames all the nodes.  X or Delete, Shift+D and Shift+A ask the listener to
 //delete, to duplicate and to add.
@@ -121,6 +123,7 @@ protected:
 	SInt32Vec2				msPressed;  //Where the drag started, in the editor.
 	SInt32Vec2				msPointer;  //Where the pointer was last, in the editor.
 	bool					mbDragged;  //The pointer has moved since it was pressed.
+	bool					mbPressing;  //A press is starting the focus's drag, which tells the editor of it (StartDragSelect).
 	CNodeBox*				mpcLinkNode;  //The socket a link is dragged from.
 	bool					mbLinkInput;
 	size					muiLinkSocket;
@@ -165,6 +168,7 @@ public:
 	bool				GetDraggedBox(CInt32Rect* pcDest);
 
 	void				ActivateComponent(int x, int y);
+	void				StartDragSelect(int x, int y);
 	void				ExecuteComponent(int x, int y);
 	void				ContDragSelect(int x, int y);
 	void				StopDragSelect(int x, int y);
@@ -178,6 +182,7 @@ public:
 
 protected:
 	void				Changed(void);
+	void				Press(int x, int y, bool bExtend, bool bStartDrag);
 	void				DropLink(int x, int y);
 	void				Frame(SInt32Vec2 sSize);
 	uint64				GetPaintedState(SInt32Vec2 sAreaSize);
