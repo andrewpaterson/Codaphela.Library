@@ -408,6 +408,56 @@ in passing; each says what was done with it, if anything.
     (TestBaseLib's listings show both names under one key).
 44. debug.md: linker.md's old table said a fingerprint hashes "the function's code"; it is a 32 bit FNV-1a of the
     function's IR before optimisation (CPP65IRFrontEndUnit.cpp:418). Fixed in the move.
+45. basic.md: struct TA t; with TA a typedef of a class is accepted; [dcl.type.elab] p2 refuses it.
+46. basic.md: enum Undeclared* p = 0; is accepted with no enumeration declared; [basic.lookup.elab] p2 refuses it.
+47. basic.md: extern int b; static int b = 2; and int F(); static int F() {...} are both accepted, [dcl.stc] p7 refusing
+    both; and they disagree: b becomes internal, F keeps .global _F.
+48. basic.md: new of an alignas(16) class gives memory aligned to 8 only, on both processors (4 of 8 allocations not 16
+    aligned); [basic.align] p9 makes an alignment that can't be honoured ill-formed or an allocation failure.
+49. conversions.md: direct initialisation ignores an explicit conversion function: with only explicit operator bool,
+    bool b(s); and bool b{s}; are refused, and with only explicit operator int, int i(s); too, "The object doesn't
+    convert to the type: its class has no conversion function to it that isn't explicit" (CPP65TypeChecker.cpp:4348).
+    C++14 takes them ([over.match.conv] p1; [conv] p4's contextual conversion is bool t(e);). static_cast<bool>(s)
+    works.
+50. conversions.md, wrong value: a floating point cast folded as an integral constant isn't refused
+    (CPPConstantFolder.cpp:461, (int64)sOperand.dValue on the host): enum E : long { X = (long)1e30 }; is accepted with
+    X 0 (at run time the conversion gives 0x80000000), and (short)70000.0 as an enumerator wraps. C++14 refuses them
+    ([expr.const] p2, [conv.fpint] p1); the constexpr path does (IRInterpreter: "It converts a floating point number to
+    an integer that can't hold it").
+51. lexical.md: a hex escape stops after 8 digits (LiteralHelper.cpp DecodeEscape, about line 775):
+    sizeof("\x000000041") is 3 on both processors (\x00000004 then 1); [lex.ccon] p3 sets no limit, so 'A' and 2.
+52. lexical.md: L'ab' is an int; [lex.ccon] p2 makes every L literal a wchar_t.
+53. lexical.md: on the W65C816 a multi-character literal int can't hold is a long ('abc', '\x80\x00'); [lex.ccon] p1
+    says int. May be meant; the page says it as a difference.
+54. lexical.md: #define __VA_ARGS__ 1 is accepted; [cpp.replace] p5 refuses it.
+55. lexical.md: #if departs from C++14 three ways (CPPPreprocessor.cpp ReplaceConditionOperators, about line 2486): a
+    macro defined as nothing is 0 (#if EMPTY false, #if EMPTY > 1997L false; g++ refuses both;
+    TestPreprocessorMacroSubstitution expects it); a name that isn't a macro followed by brackets is 0 (#if EMPTY(1));
+    signed overflow wraps.
+56. lexical.md: __STDCPP_DEFAULT_NEW_ALIGNMENT__ is 8UL, an unsigned long, where size_t is unsigned int on both
+    (CPPTarget65C64.cpp:132, CPPTargetW65C816.cpp:173); C++17 makes it a size_t, so 8U.
+57. lexical.md: CPP65Builder.cpp:86's comment says a system directory is searched only for <file> and the others only
+    for "file"; CPPIncludes::Find searches every directory for both (the flag only marks system headers).
+58. output.md cited [lex.string] p13 for whether distinct literals are distinct objects; that is p12 (p13 is
+    concatenation). Fixed.
+59. expressions.md, wrong order: braced constructor arguments are worked out last to first on both processors: C d{N(1),
+    N(2)}, C{N(1), N(2)} and F({N(1), N(2)}) with C having a constructor work out N(2) first; [dcl.init.list] p4
+    requires first to last (an aggregate's list already is). Constructor arguments go through GatherArguments
+    (CPP65IRFrontEndCalls.cpp:736), which takes the last first. Belongs to declarators.md too.
+60. expressions.md: a literal operator can't be named as an expression: operator"" _k(4) gives "The function has not
+    been declared", and int (*p)(unsigned long long) = operator"" _k; "The name has not been declared"; C++14 allows
+    both ([expr.prim.general] p8).
+61. expressions.md: a constexpr double read in a lambda without a capture is refused ("The lambda doesn't capture the
+    variable"); C++14 takes it, the read isn't an odr-use ([basic.def.odr] p3). The uncaptured constant rule
+    (EnclosingConstantType, CPPClosures.cpp:536) takes only integer, bool and enumeration types.
+62. expressions.md: [&] on a lambda at namespace scope is accepted; C++14 refuses a default capture outside a block
+    ([expr.prim.lambda] p9).
+63. expressions.md: a lambda with C's ... is refused when called: [](int n, ...) {...}(1, 6) gives "No function matches
+    the arguments (int, int): it takes (int)".
+64. expressions.md: explicit template arguments to a generic lambda's operator() don't parse: f.operator()<int>(3) gives
+    "Expected '(' or '{' after the type".
+65. expressions.md: a parameter can't be used in a later parameter's decltype: int f(int a, decltype(a) b) gives "Only
+    variables are supported by the compiler here yet", in lambdas too. For declarators.md.
 
 
 Questions for me
@@ -512,7 +562,7 @@ and whether each gets a test (5d), and anything else only I can decide.  Each sa
 38. output.md: rules written from the code and listings that no test shows. Which get tests? The section kinds and their
     keep, resident, associated and at options; the directive list (no .extern; .width and .relax on the W65C816 only); a
     function's address in data its plain label; constexpr data as .bytes; L"w" 4 bytes; two units' identical literals at
-    two addresses ([lex.string] p13); extern writes nothing; weak unit references (.weak _opDelete); a bound temporary's
+    two addresses ([lex.string] p12); extern writes nothing; weak unit references (.weak _opDelete); a bound temporary's
     __Bound label public as its reference is; a constexpr-constructed global with a destructor gets a fini entry and no
     init entry.
 39. output.md, Sections: const and constexpr globals go in writable data, not rodata (only vtables, type infos, strings
@@ -574,3 +624,62 @@ and whether each gets a test (5d), and anything else only I can decide.  Each sa
 62. listings.md, The profile-guided build: the register entry ("body") label the aligned frame check looks up first
     (IRW65C816Frames.cpp:1153) never seems to be a name in a profile (a run names functions by their text sections), so
     it always falls back to the plain label.
+63. basic.md: Clause03.txt's citations were wrong (checked against N4140, 2026-12-06), now fixed:
+    BasicPointOfDeclaration p1, p3 to p1, p2, p5; BasicEnumeratorPointOfDeclaration p3 to p5;
+    BasicPointOfDeclarationClass p2, p7 to p3, p7; the three allocation and deallocation cases and
+    CPPFunctionDeclarer.cpp:321 from [basic.stc.dynamic] p1 to [basic.stc.dynamic.allocation] p1 and
+    [basic.stc.dynamic.deallocation] p1. No question left.
+64. basic.md, Class scope: a name used in a class then redeclared in it isn't diagnosed (none required): typedef int T;
+    struct S { T a; typedef char T; }; makes the member an int. Meant?
+65. basic.md, volatile: no test of volatile on the 65C64 (from listings every access is kept, one instruction of the
+    type's width); on the W65C816 32 and 64 bit objects are two or four 16 bit accesses, low word first, so an interrupt
+    can see half written. A 65C64 test, and is this the promise?
+66. basic.md, Linkage across units: a variable's type differing between units links silently (a variable's label is its
+    name; a function's leaves out its result); a duplicate definition fails "Symbol is also defined in"
+    (Asm65Linker.cpp:523). From the code, untested.
+67. basic.md, Dynamic storage: an invalid pointer value keeps its bits and pointer safety is relaxed (a pointer
+    XOR-hidden in an integer gives 7 on both); untested.
+68. basic.md, Name lookup: a variable named as the function stops argument-dependent lookup (refused "What is called is
+    no function..."); untested.
+69. conversions.md, Floating to integer: the out of range table (tried on both) has no tests: out of range and NaN give
+    0x80000000 (0x8000000000000000 for 64 bits); a negative to a 32 or 64 bit unsigned the same, but one above -1 gives
+    0; narrower types go through a signed 32 bit conversion and are cut (W65C816: (int)1e30 is 0, (int)-40000.0 25536,
+    (unsigned int)-1.0 65535; 65C64: (unsigned int)-1.0 0x80000000). Tests?
+70. conversions.md, Floating point conversions: (float)1e300 is infinity, (float)1e-300 0, (float)16777217.0 16777216;
+    ConvFloating and ConvIntToFloat accept either neighbour. Test the exact ties-to-even value?
+71. conversions.md, Integral promotions: rows with no case: long e : 16 gives int on both; unsigned long : 16 unsigned
+    int on the W65C816; unsigned long : 17 and long : 20 unsigned long and long on the W65C816; enum { B = 0xFFFF }
+    unsigned int on the W65C816.
+72. conversions.md, Null pointer constants: '\0', an enumerator of 0 and 0.0 are refused as null pointer constants, (0)
+    taken; no cases.
+73. conversions.md, Pointer to member conversions: no case for a private base (refused), a base of a virtual base
+    (refused), or a protected base's conversion in the derived class's member (taken).
+74. conversions.md, Boolean conversions: a NaN converts to true; no test.
+75. conversions.md, Integral conversions: TestCPP65GeneratorConversions runs on the 65C64 only; no W65C816 test of int i
+    = 70000L giving 4464 or unsigned int u = -1 giving 65535.
+76. lexical.md, Predefined macros: __STDC_HOSTED__ is 1, claiming C++14's whole library, where Libc65 has the C library
+    and some freestanding headers. Keep 1, or 0?
+77. lexical.md, Integer literals: the Microsoft suffixes i8, i16 and i32 all give int, 16 bits on the W65C816 (where
+    __int32 is long; MSVC's i8 and i16 are char and short). Meant?
+78. lexical.md: rules stated that no test shows (tried, or read from the code). Which get tests? Source: backslash space
+    newline isn't a splice; lone CR line endings work; $ and @ refused (@ can be stringified); C++20's <=> is <= then >
+    (read only). Literals: u8 character literals and hex floats taken; an unsuffixed decimal above LLONG_MAX is unsigned
+    long long; 'abcde' keeps the last four; L"\U0001F600" a surrogate pair; mixed prefix joins (u8 with u, L with u, L
+    with U) refused; suffixes without _ not refused. Directives: #warning a warning; #undef of a predefined macro taken,
+    #define of one refused; __TIMESTAMP__ the compile time, not the file's; __FILE__ the opened path; __VA_OPT__ just a
+    name; GNU args... with , ## args; #pragma once in the unit's own file does nothing; pragma tokens not expanded. The
+    include search's order in a solution build, and its depth limit of 200 (Annex B recommends 256).
+79. expressions.md, Order of evaluation: no test shows the compiler's order (tried): built-in binary operators and
+    subscripts left first; assignments, built in or a class's operator= and +=, right first; calls the function or
+    object first, then the arguments last first, default arguments before the given ones; non-member overloaded
+    operators right first; i++ + i and j + j++ increment when the operand is worked out. Cases to record it?
+80. expressions.md, Undefined behaviour: untested run time results (tried on both): signed overflow wraps (INT_MAX + 1,
+    -INT_MIN, INT_MIN / -1 as two's complement); x + 1 > x isn't folded to true; float arithmetic keeps only float
+    precision ([expr] p12). Tests?
+81. expressions.md, Discarded values: a discarded v; and (void)v; of a volatile read it, seen only in the W65C816
+    listing; ExprDiscardedValue doesn't check it. A test?
+82. expressions.md, The usual arithmetic conversions: no case checks the table by processor (unsigned short + int is
+    unsigned int on the W65C816 and int on the 65C64; unsigned + long is long and unsigned long). A test?
+83. expressions.md, The closure's members: a closure holding a move-only object can be moved but not copied; tried,
+    untested.
+84. expressions.md, Increment and decrement: bool++ gives no deprecation warning. Should it?
