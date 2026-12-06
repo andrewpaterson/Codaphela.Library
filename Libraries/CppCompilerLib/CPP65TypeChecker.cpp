@@ -1051,9 +1051,16 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 		return (psType && psType->IsNullPointer()) ? mpcUnit->GetInstantiator()->ValueParameterType(cBound.mpcSymbol, psType) : psType;
 	case CPPBN_Variable:
 		//SIZE::Max's value is the constant its class gives it: it needs no definition.  [class.static.data] 4
-		if (mpcUnit->GetClasses()->IsConstantMember(cBound.mpcVariable) && (cBound.mpcVariable->mpsType->IsFloat() || mpcUnit->GetFolder()->Constant(pcId, &lliValue)))
+		if (mpcUnit->GetClasses()->IsConstantMember(cBound.mpcVariable))
 		{
-			return Load(cBound.mpcVariable->mpsType, pcId);
+			if (cBound.mpcVariable->mpsType->IsFloat() || mpcUnit->GetFolder()->Constant(pcId, &lliValue))
+			{
+				return Load(cBound.mpcVariable->mpsType, pcId);
+			}
+			if (!InstanceInClassInitialiser(cBound.mpcVariable))
+			{
+				return NULL;
+			}
 		}
 		return Load(Place(pcId), pcId);
 	default:
@@ -5415,6 +5422,64 @@ SCPP65Type* CCPP65TypeChecker::UnevaluatedTypeOf(CCPPSyntax* pcExpression)
 void CCPP65TypeChecker::ReportTypeOf(CCPPSyntax* pcExpression)
 {
 	mpcDiagnostics->Report(Facts(pcExpression)->pcErrors);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// ReportTypeOf's errors said again here (CCPPDiagnostics::Repeat): in quiet
+// code they only make it fail.  False if TypeOf kept none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::RepeatTypeOf(CCPPSyntax* pcExpression)
+{
+	CCPPErrors*	pcErrors;
+
+	pcErrors = Facts(pcExpression)->pcErrors;
+	mpcDiagnostics->Repeat(pcErrors);
+	return pcErrors != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the in-class initialiser of an instance's static const integer
+// member (or a member class's of one) that is used for its value and isn't
+// a constant is one the compiler can't work out yet.  It is instantiated
+// where the member is used (CCPPClasses::CheckInClassInitialiser leaves an
+// instance's), so what is wrong with it is an error here, worked out with
+// the instance's bindings.  True for any other member.  [temp.inst] 3,
+// [class.static.data] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::InstanceInClassInitialiser(CCPPVariable* pcVariable)
+{
+	CCPPClass*		pcClass;
+	CCPPSyntax*		pcInitialiser;
+	CArraySyntax*	papcElements;
+	int64			lliValue;
+	bool			bConstant;
+	bool			bResult;
+
+	pcClass = pcVariable->mpcClass;
+	pcInitialiser = pcVariable->mpcInClassInitialiser;
+	if (!(pcClass->mpcTemplate || pcClass->mpcEnclosing) || !pcVariable->mpsType->IsInteger())
+	{
+		return true;
+	}
+	if (pcInitialiser->GetKind() == CPPS_InitializerList)
+	{
+		papcElements = mpcUnit->GetInstantiator()->ListElements(pcInitialiser);
+		if (papcElements->NumElements() != 1)
+		{
+			return true;
+		}
+		pcInitialiser = papcElements->GetPtr(0);
+	}
+	mpcContext->EnterBindings(pcClass->mpcBindings);
+	bResult = mpcUnit->GetFolder()->ReportedConstant(pcInitialiser, "A static member's initialiser in its class must be a constant", &lliValue, &bConstant);
+	mpcContext->LeaveBindings();
+	return bResult;
 }
 
 

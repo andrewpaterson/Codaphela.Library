@@ -685,3 +685,17 @@ template<class T> struct S { T v; };
 template<class T> struct S<T*> { T* p; };
 template<class T> int h(S<T>* s, T t) { return 4; }
 int main() { S<int*> s; s.p = 0; return h(&s, 1); }
+### TempInstStaticInClassUnusedValid | 3 | 14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's static member's in-class initialiser is instantiated only where the member is used, so one that would be ill formed is no error while it isn't
+template<class T> struct C { static const int v = T::x; int k; };
+int main() { C<int> c = { 3 }; return c.k; }
+### TempInstStaticInClassUsedRefused | REFUSED | 14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's static member used for its value has its in-class initialiser instantiated, and its error is one
+template<class T> struct C { static const int v = T::x; };
+int main() { return C<int>::v; }
+### TempInstStaticInClassNotConstantRefused | REFUSED | 14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's static member's in-class initialiser that is no constant is an error where the member is used
+struct S { static int f() { return 2; } };
+template<class T> struct C { static const int v = T::f(); };
+int main() { int i = C<S>::v; return i; }
+### TempInstStaticInClassUsedValid | 5 | 14.7.1 [temp.inst] p3, 9.4.2 [class.static.data] p3: an instance's static member whose in-class initialiser is valid is its value where it is used
+struct S { static const int x = 2; };
+template<class T> struct C { static const int v = T::x + 3; };
+int main() { return C<S>::v; }

@@ -578,3 +578,11 @@ int main()
 	if (Blocks() == 3) r += 4;
 	return r;
 }
+### ClassStaticInClassCallNotConstexprRefused | REFUSED | 9.4.2 [class.static.data] p3, 5.19 [expr.const] p2: a static const member's initialiser in its class that calls a function that isn't constexpr is no constant
+struct S { static int f() { return 2; } };
+struct C { static const int v = S::f(); };
+int main() { int i = C::v; return i; }
+### ClassStaticInClassConstexprCall | 6 | 9.4.2 [class.static.data] p3, 5.19 [expr.const] p2: a static const member's initialiser in its class may call a constexpr function
+struct S { static constexpr int f() { return 2; } };
+struct C { static const int v = S::f() * 3; };
+int main() { int a[C::v]; return sizeof(a) / sizeof(a[0]); }

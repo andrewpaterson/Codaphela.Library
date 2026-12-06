@@ -180,6 +180,8 @@ public:
 	SCPP65Type*				UnevaluatedTypeOf(CCPPSyntax* pcExpression);
 	void					ReportTypeOf(CCPPSyntax* pcExpression);
 	bool					DeferTypeOf(CCPPSyntax* pcExpression);
+	bool					RepeatTypeOf(CCPPSyntax* pcExpression);
+	bool					InstanceInClassInitialiser(CCPPVariable* pcVariable);
 	bool					IsRvalue(CCPPSyntax* pcExpression);
 	bool					IsObjectLvalue(CCPPSyntax* pcExpression);
 	bool					MakesObject(CCPPSyntax* pcExpression);

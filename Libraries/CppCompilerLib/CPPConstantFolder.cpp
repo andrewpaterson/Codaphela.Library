@@ -730,15 +730,42 @@ bool CCPPConstantFolder::ConstantError(CCPPSyntax* pcNode, const char* szMessage
 //////////////////////////////////////////////////////////////////////////
 bool CCPPConstantFolder::DeferredConstant(CCPPSyntax* pcExpression, const char* szMessage, int64* plliValue, bool* pbConstant)
 {
-	const char*	szReason;
-	CChars		szError;
+	return CheckedConstant(pcExpression, szMessage, plliValue, pbConstant, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As DeferredConstant, where errors are said: why it is no constant is an
+// error here (in quiet code it only makes it fail).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstantFolder::ReportedConstant(CCPPSyntax* pcExpression, const char* szMessage, int64* plliValue, bool* pbConstant)
+{
+	return CheckedConstant(pcExpression, szMessage, plliValue, pbConstant, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// DeferredConstant (bDefer) or ReportedConstant.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPConstantFolder::CheckedConstant(CCPPSyntax* pcExpression, const char* szMessage, int64* plliValue, bool* pbConstant, bool bDefer)
+{
+	CCPP65TypeChecker*	pcTypeChecker;
+	const char*			szReason;
+	CChars				szError;
+	bool				bKept;
 
 	*pbConstant = false;
-	if (!mpcUnit->GetTypeChecker()->TypeOf(pcExpression))
+	pcTypeChecker = mpcUnit->GetTypeChecker();
+	if (!pcTypeChecker->TypeOf(pcExpression))
 	{
-		if (!mpcUnit->GetTypeChecker()->DeferTypeOf(pcExpression))
+		bKept = bDefer ? pcTypeChecker->DeferTypeOf(pcExpression) : pcTypeChecker->RepeatTypeOf(pcExpression);
+		if (!bKept)
 		{
-			mpcDiagnostics->Defer(pcExpression->miFirstToken, szMessage);
+			bDefer ? mpcDiagnostics->Defer(pcExpression->miFirstToken, szMessage) : mpcDiagnostics->Error(pcExpression, szMessage);
 		}
 		return false;
 	}
@@ -746,13 +773,18 @@ bool CCPPConstantFolder::DeferredConstant(CCPPSyntax* pcExpression, const char* 
 	mpcConstants->ClearReason();
 	mpcDiagnostics->BeginQuiet();
 	*pbConstant = Constant(pcExpression, plliValue);
+	if (!*pbConstant && (mpcConstants->GetReason()[0] == '\0'))
+	{
+		//What the tree can't fold, run (as a static_assert's is), says why it is none: a call of what isn't constexpr.
+		*pbConstant = mpcConstants->Value(pcExpression, pcTypeChecker->ValueTypeOf(pcExpression), plliValue);
+	}
 	mpcDiagnostics->EndQuiet();
 	szReason = mpcConstants->GetReason();
 	if (!*pbConstant && (szReason[0] != '\0') && (strncmp(szReason, "It uses what", 12) != 0) && (strncmp(szReason, "Its initialiser uses what", 25) != 0))
 	{
 		szError.Init();
 		ConstantMessage(szMessage, &szError);
-		mpcDiagnostics->Defer(pcExpression->miFirstToken, szError.Text());
+		bDefer ? mpcDiagnostics->Defer(pcExpression->miFirstToken, szError.Text()) : mpcDiagnostics->Error(pcExpression, szError.Text());
 		szError.Kill();
 		return false;
 	}
