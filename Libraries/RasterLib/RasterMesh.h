@@ -45,6 +45,16 @@ struct SRasterVertex
 };
 
 
+//A vertex's tangent space, which a tangent space bump image's normals are in: sTangent along its U, at right angles to its
+//normal, and sDown down its image (the way V grows), at right angles to both.  A normal's x, y and z there are along sTangent,
+//sDown and the vertex's normal.
+struct SRasterTangent
+{
+	SRasterUnitVec3	sTangent;
+	SRasterUnitVec3	sDown;
+};
+
+
 //A triangle has one colour, 0xAARRGGBB.  The colour of its first corner if the source mesh had more than one.
 struct SRasterTriangle
 {
@@ -82,19 +92,27 @@ struct SRasterSkinVertex
 #define RASTER_NO_TEXTURE	-1
 
 
+//The spaces a texture run's bump's normals can be in.
+#define RASTER_BUMP_MESH	0
+#define RASTER_BUMP_TANGENT	1
+
+
 //uiNumTriangles of a list's triangles from uiFirst, all textured by the mesh's texture iTexture, or by none, and lit per pixel
-//by the normals in the mesh's texture iBump (a bake's normals, x, y and z in the mesh's space as red, green and blue), or by
-//none.
+//by the normals in the mesh's texture iBump, x, y and z as red, green and blue, or by none.  iBumpSpace says the space they're
+//in: the mesh's (RASTER_BUMP_MESH, as a bake makes them) or its vertices' tangent spaces (RASTER_BUMP_TANGENT, see
+//SRasterTangent).
 struct SRasterTextureRun
 {
 	uint32	uiFirst;
 	uint32	uiNumTriangles;
 	int32	iTexture;
 	int32	iBump;
+	int32	iBumpSpace;
 };
 
 
 typedef CArrayTemplate<SRasterVertex>		CArrayRasterVertex;
+typedef CArrayTemplate<SRasterTangent>		CArrayRasterTangent;
 typedef CArrayTemplate<SRasterTriangle>		CArrayRasterTriangle;
 typedef CArrayTemplate<SRasterSkinVertex>	CArrayRasterSkinVertex;
 typedef CArrayTemplate<SRasterSkinWeight>	CArrayRasterSkinWeight;
@@ -121,6 +139,8 @@ typedef CArray<CRasterTexture>				CArrayRasterTexture;
 //masTransparentRuns and masAdditiveRuns), each textured by one of mapTextures or by none, that cover every triangle of their list in order.  A mesh
 //with no textures has no UVs and no runs.  A triangle's colour is multiplied by its texture's, as the Vulkan renderer does.  Its
 //textures aren't in its file: they're given again after ReadFile, and a run of a texture it hasn't got is drawn with none.
+//
+//A mesh with a run whose bump is in tangent space has each vertex's tangent space in masTangents, and one with none has none.
 //
 //Its vertices from muiFirstUnlit on are shaded the most whatever the lights, as an unlit instance's are (particles): they're
 //an unlit material's (CMaterialProperties' mbUnlit), whose triangles BuildRasterMesh gives their own copies of the vertices
@@ -151,6 +171,7 @@ public:
 	SInt32Vec3				msMin;  //The bounds of its vertices.
 	SInt32Vec3				msMax;
 	CArrayInt32Vec2			masUVs;  //One for each vertex if it's textured.
+	CArrayRasterTangent		masTangents;  //One for each vertex if a run's bump is in tangent space.
 	CArrayRasterTextureRun	masOpaqueRuns;
 	CArrayRasterTextureRun	masTransparentRuns;
 	CArrayRasterTextureRun	masAdditiveRuns;
@@ -173,7 +194,7 @@ public:
 	bool			IsSkinned(void) const;
 	bool			IsTextured(void) const;
 	int32			AddTexture(Ptr<CRasterTexture> pTexture);
-	void	AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump = RASTER_NO_TEXTURE);
+	void	AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump = RASTER_NO_TEXTURE, int32 iBumpSpace = RASTER_BUMP_MESH);
 	bool	HasBumps(void);  //A bump image on a textured run, or the virtual texture's normals.
 	CRasterTexture*	GetTexture(int32 iTexture);
 };

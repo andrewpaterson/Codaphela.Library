@@ -40,6 +40,7 @@ void CVulkanRenderMesh::Init(Ptr<CVulkanRenderer> pRenderer, CCookedMesh* pcCook
 	memset(&msNormals, 0, sizeof(SVulkanBuffer));
 	memset(&msColours, 0, sizeof(SVulkanBuffer));
 	memset(&msUVs, 0, sizeof(SVulkanBuffer));
+	memset(&msTangents, 0, sizeof(SVulkanBuffer));
 	memset(&msIndices, 0, sizeof(SVulkanBuffer));
 	memset(&msSkinVertices, 0, sizeof(SVulkanBuffer));
 	memset(&msSkinWeights, 0, sizeof(SVulkanBuffer));
@@ -66,6 +67,7 @@ void CVulkanRenderMesh::Class(void)
 	U_Data(SVulkanBuffer, msNormals);
 	U_Data(SVulkanBuffer, msColours);
 	U_Data(SVulkanBuffer, msUVs);
+	U_Data(SVulkanBuffer, msTangents);
 	U_Data(SVulkanBuffer, msIndices);
 	U_Data(SVulkanBuffer, msSkinVertices);
 	U_Data(SVulkanBuffer, msSkinWeights);
@@ -95,6 +97,7 @@ void CVulkanRenderMesh::Free(void)
 		pRenderer->DestroyBuffer(&msSkinWeights);
 		pRenderer->DestroyBuffer(&msSkinVertices);
 		pRenderer->DestroyBuffer(&msIndices);
+		pRenderer->DestroyBuffer(&msTangents);
 		pRenderer->DestroyBuffer(&msUVs);
 		pRenderer->DestroyBuffer(&msColours);
 		pRenderer->DestroyBuffer(&msNormals);
@@ -125,6 +128,7 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		!pcRenderer->CreateBuffer(&msNormals, uiNumVertices * sizeof(SFloat32Vec3), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
 		!pcRenderer->CreateBuffer(&msColours, uiNumVertices * sizeof(uint32), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
 		!pcRenderer->CreateBuffer(&msUVs, uiNumVertices * sizeof(SFloat32Vec2), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
+		!pcRenderer->CreateBuffer(&msTangents, uiNumVertices * sizeof(SFloat32Vec4), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
 		!pcRenderer->CreateBuffer(&msIndices, pcCooked->mauiIndices.NumElements() * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT))
 	{
 		return false;
@@ -140,6 +144,14 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 	else
 	{
 		memset(msUVs.pvMapped, 0, uiNumVertices * sizeof(SFloat32Vec2));
+	}
+	if (pcCooked->HasTangents())
+	{
+		memcpy(msTangents.pvMapped, pcCooked->masTangents.GetData(), uiNumVertices * sizeof(SFloat32Vec4));
+	}
+	else
+	{
+		memset(msTangents.pvMapped, 0, uiNumVertices * sizeof(SFloat32Vec4));
 	}
 	puiColours = (uint32*)msColours.pvMapped;
 	for (i = 0; i < uiNumVertices; i++)
@@ -157,6 +169,7 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		psSubmesh->bTransparent = psCooked->bTransparent;
 		psSubmesh->bAdditive = psCooked->bAdditive;
 		psSubmesh->bUnlit = psCooked->bUnlit;
+		psSubmesh->bTangentBump = psCooked->bTangentBump;
 		pMaterial = pcCooked->mapMaterials.Get(i);
 		if (mbVirtual)
 		{
@@ -173,11 +186,7 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 		{
 			psSubmesh->hTexture = pcRenderer->GetWhite();
 		}
-		pBump = NULL;
-		if (pMaterial.IsNotNull() && (pMaterial->msProperties.meBumpSpace == BS_Mesh))  //Tangent space isn't drawn yet.
-		{
-			pBump = pcRenderer->GetTexture(pMaterial->GetImage(MI_Bump));
-		}
+		pBump = pcRenderer->GetTexture(pMaterial.IsNull() ? NULL : pMaterial->GetImage(MI_Bump));
 		if (pBump.IsNotNull())
 		{
 			mapTextures.Add(pBump);
@@ -226,16 +235,17 @@ bool CVulkanRenderMesh::MakeSkin(CVulkanRenderer* pcRenderer, CCookedMesh* pcCoo
 void CVulkanRenderMesh::Bind(void)
 {
 	Ptr<CVulkanRenderer>	pRenderer;
-	VkBuffer				ahBuffers[4];
-	VkDeviceSize			auiOffsets[4];
+	VkBuffer				ahBuffers[5];
+	VkDeviceSize			auiOffsets[5];
 
 	pRenderer = mpRenderer;
 	ahBuffers[0] = msPositions.hBuffer;
 	ahBuffers[1] = msNormals.hBuffer;
 	ahBuffers[2] = msColours.hBuffer;
 	ahBuffers[3] = msUVs.hBuffer;
+	ahBuffers[4] = msTangents.hBuffer;
 	memset(auiOffsets, 0, sizeof(auiOffsets));
-	pRenderer->GetFunctions()->vkCmdBindVertexBuffers(pRenderer->GetCommands(), 0, 4, ahBuffers, auiOffsets);
+	pRenderer->GetFunctions()->vkCmdBindVertexBuffers(pRenderer->GetCommands(), 0, 5, ahBuffers, auiOffsets);
 	pRenderer->GetFunctions()->vkCmdBindIndexBuffer(pRenderer->GetCommands(), msIndices.hBuffer, 0, VK_INDEX_TYPE_UINT32);
 }
 

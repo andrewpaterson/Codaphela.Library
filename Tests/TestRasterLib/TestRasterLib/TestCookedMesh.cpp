@@ -306,8 +306,8 @@ void TestCookedMeshUVLayers(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A strip of two squares facing +z, from x 0 to 2, whose UVs are mirrored
-// at x 1: U grows along +x on the left and along -x on the right, and up
-// the image is +y on both.  Every corner has the one normal, tilted
+// at x 1: U grows along +x on the left and along -x on the right, and
+// down the image is -y on both.  Every corner has the one normal, tilted
 // towards +x if bTilted, and every face is pMaterial.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -383,9 +383,10 @@ static Ptr<CMaterial> TestCookedBumpMaterial(EBumpSpace eSpace, bool bUnlit)
 //////////////////////////////////////////////////////////////////////////
 //
 // Each vertex's tangent is the way U grows, at right angles to its normal,
-// and w says up the image is the normal crossed with it (1) or the other
-// way (-1).  The corners on the mirror line are two vertices each, one
-// with each w.
+// and w says down the image is the normal crossed with it (1) or the other
+// way (-1): -1 on the left, where the normal crossed with the tangent is
+// +y, and 1 on the right.  The corners on the mirror line are two
+// vertices each, one with each w.
 //
 //////////////////////////////////////////////////////////////////////////
 static void AssertTestCookedTangents(bool bTilted)
@@ -417,7 +418,7 @@ static void AssertTestCookedTangents(bool bTilted)
 		AssertFloat(fSide * fX, psTangent->x, 3);
 		AssertFloat(0.0f, psTangent->y, 3);
 		AssertFloat(fSide * fZ, psTangent->z, 3);
-		AssertFloat(fSide, psTangent->w, 3);
+		AssertFloat(-fSide, psTangent->w, 3);
 		psNormal = pCooked->masNormals.Get(pCooked->mauiIndices.GetValue(i));
 		AssertFloat(0.0f, psNormal->x * psTangent->x + psNormal->y * psTangent->y + psNormal->z * psTangent->z, 3);
 	}

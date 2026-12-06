@@ -41,8 +41,8 @@ enum EMaterialOpacity
 
 
 //The space a material's bump image's normals are in (x, y and z as red, green and blue, -1 at 0 to 1 at 255).  Tangent:
-//across the surface, x along its U, y up the image (against V, which runs down it), z out of it, as normal maps made by
-//other programs are; a scene file's bump image is one unless the file says (BumpSpace).  Mesh: the mesh's own space, as
+//across the surface, x along its U, y down the image (the way V grows, green down as 3ds Max and DirectX make them), z out
+//of it, as normal maps made by other programs are; a scene file's bump image is one unless the file says (BumpSpace).  Mesh: the mesh's own space, as
 //CMeshBake makes them.  Its values are in files.
 enum EBumpSpace
 {

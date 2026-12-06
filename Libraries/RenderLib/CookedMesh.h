@@ -85,9 +85,9 @@ typedef CArrayTemplate<SCookedSkinWeight>		CArrayCookedSkinWeight;
 //A vertex with no normal has a zero one.
 //
 //A mesh with a submesh whose bump image is in tangent space (bTangentBump) has a tangent for each vertex, as a tangent space
-//normal's x, y and z are along the tangent, up its image and the normal.  A tangent's xyz is the way U grows across the surface,
-//at right angles to the vertex's normal, and its w is 1 or -1: up the image (against V, as UV 0, 0 is its top left) is w times
-//the normal crossed with the tangent.  A vertex is only on faces whose UVs are the same way round, so a mesh with mirrored UVs has
+//normal's x, y and z are along the tangent, down its image and the normal.  A tangent's xyz is the way U grows across the
+//surface, at right angles to the vertex's normal, and its w is 1 or -1: down the image (the way V grows, as UV 0, 0 is its top
+//left) is w times the normal crossed with the tangent.  A vertex is only on faces whose UVs are the same way round, so a mesh with mirrored UVs has
 //the vertices on the mirror line twice, one with each w.  A mesh with none has no tangents.
 //
 //A triangle is transparent if its first corner's colour is, or its material's diffuse colour is.  A skinned mesh's vertices are

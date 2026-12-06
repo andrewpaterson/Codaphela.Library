@@ -136,12 +136,15 @@ struct SRasterInstanceLight
 
 
 //A run of triangles lit per pixel by pcBump's normals: its instance's light, and its first vertex on the screen, which the
-//point shades are parallel to.
+//point shades are parallel to.  Normals in tangent space (RASTER_BUMP_TANGENT) have its mesh's vertices and their tangent
+//spaces, parallel to the screen too, that turn them into the mesh's space; those in the mesh's have NULL.
 struct SRasterBump
 {
 	CRasterTexture*			pcBump;
 	SRasterInstanceLight*	psLight;
 	SRasterScreenVertex*	psScreen;
+	SRasterVertex*			psVertices;
+	SRasterTangent*			psTangents;
 };
 
 

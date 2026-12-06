@@ -25,7 +25,7 @@ along with Codaphela RasterLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define RASTER_MESH_FILE_MAGIC		0x48534D52  //RMSH.
-#define RASTER_MESH_FILE_VERSION	6  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles, 5 runs' bumps, 6 unlit vertices.
+#define RASTER_MESH_FILE_VERSION	7  //Version 2 added skins, 3 UVs and texture runs, 4 additive triangles, 5 runs' bumps, 6 unlit vertices, 7 tangents.
 
 
 struct SRasterMeshFileHeader
@@ -47,6 +47,8 @@ struct SRasterMeshFileHeader
 	uint32		uiNumAdditive;
 	uint32		uiNumAdditiveRuns;
 	uint32		uiFirstUnlit;
+	uint32		uiNumTangents;
+	uint32		uiPad;
 };
 
 
@@ -70,6 +72,7 @@ void CRasterMesh::Init(void)
 	msMin.Init(0, 0, 0);
 	msMax.Init(0, 0, 0);
 	masUVs.Init();
+	masTangents.Init();
 	masOpaqueRuns.Init();
 	masTransparentRuns.Init();
 	masAdditiveRuns.Init();
@@ -88,6 +91,7 @@ void CRasterMesh::Free(void)
 	masTransparentRuns.Kill();
 	masAdditiveRuns.Kill();
 	masOpaqueRuns.Kill();
+	masTangents.Kill();
 	masUVs.Kill();
 	masSkinWeights.Kill();
 	masSkinVertices.Kill();
@@ -117,6 +121,7 @@ void CRasterMesh::Class(void)
 	U_3Int32(msMin);
 	U_3Int32(msMax);
 	U_Unknown(CArrayInt32Vec2, masUVs);
+	U_Unknown(CArrayRasterTangent, masTangents);
 	U_Unknown(CArrayRasterTextureRun, masOpaqueRuns);
 	U_Unknown(CArrayRasterTextureRun, masTransparentRuns);
 	U_Unknown(CArrayRasterTextureRun, masAdditiveRuns);
@@ -142,6 +147,7 @@ void CRasterMesh::Clear(void)
 	msMin.Init(0, 0, 0);
 	msMax.Init(0, 0, 0);
 	masUVs.ReInit();
+	masTangents.ReInit();
 	masOpaqueRuns.ReInit();
 	masTransparentRuns.ReInit();
 	masAdditiveRuns.ReInit();
@@ -230,12 +236,12 @@ int32 CRasterMesh::AddTexture(Ptr<CRasterTexture> pTexture)
 // textured by iTexture.  It's in the last run if that's the same texture.
 //
 //////////////////////////////////////////////////////////////////////////
-void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump)
+void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int32 iTexture, int32 iBump, int32 iBumpSpace)
 {
 	SRasterTextureRun*	psRun;
 
 	psRun = pasRuns->Tail();
-	if ((psRun != NULL) && (psRun->iTexture == iTexture) && (psRun->iBump == iBump) && (psRun->uiFirst + psRun->uiNumTriangles == uiTriangle))
+	if ((psRun != NULL) && (psRun->iTexture == iTexture) && (psRun->iBump == iBump) && (psRun->iBumpSpace == iBumpSpace) && (psRun->uiFirst + psRun->uiNumTriangles == uiTriangle))
 	{
 		psRun->uiNumTriangles++;
 		return;
@@ -245,6 +251,7 @@ void CRasterMesh::AddRun(CArrayRasterTextureRun* pasRuns, uint32 uiTriangle, int
 	psRun->uiNumTriangles = 1;
 	psRun->iTexture = iTexture;
 	psRun->iBump = iBump;
+	psRun->iBumpSpace = iBumpSpace;
 }
 
 
@@ -387,6 +394,8 @@ static size RasterRemoveDegenerate(CRasterMesh* pcMesh, CArrayRasterTriangle* pa
 		{
 			psKeptRun = pasRuns->Get(uiRunsKept);
 			psKeptRun->iTexture = psRun->iTexture;
+			psKeptRun->iBump = psRun->iBump;
+			psKeptRun->iBumpSpace = psRun->iBumpSpace;
 			psKeptRun->uiFirst = (uint32)uiFirstKept;
 			psKeptRun->uiNumTriangles = (uint32)(uiKept - uiFirstKept);
 			uiRunsKept++;
@@ -448,6 +457,7 @@ bool CRasterMesh::WriteFile(const char* szFilename, uint64 uiSource)
 	sHeader.uiNumAdditive = (uint32)masAdditive.NumElements();
 	sHeader.uiNumAdditiveRuns = (uint32)masAdditiveRuns.NumElements();
 	sHeader.uiFirstUnlit = muiFirstUnlit;
+	sHeader.uiNumTangents = (uint32)masTangents.NumElements();
 
 	cFile.Init(szFilename);
 	if (!cFile.Open(EFM_Write_Replace))
@@ -466,6 +476,7 @@ bool CRasterMesh::WriteFile(const char* szFilename, uint64 uiSource)
 	bResult = bResult && ((sHeader.uiNumTransparentRuns == 0) || (cFile.Write(masTransparentRuns.GetData(), sizeof(SRasterTextureRun), sHeader.uiNumTransparentRuns) == sHeader.uiNumTransparentRuns));
 	bResult = bResult && ((sHeader.uiNumAdditive == 0) || (cFile.Write(masAdditive.GetData(), sizeof(SRasterTriangle), sHeader.uiNumAdditive) == sHeader.uiNumAdditive));
 	bResult = bResult && ((sHeader.uiNumAdditiveRuns == 0) || (cFile.Write(masAdditiveRuns.GetData(), sizeof(SRasterTextureRun), sHeader.uiNumAdditiveRuns) == sHeader.uiNumAdditiveRuns));
+	bResult = bResult && ((sHeader.uiNumTangents == 0) || (cFile.Write(masTangents.GetData(), sizeof(SRasterTangent), sHeader.uiNumTangents) == sHeader.uiNumTangents));
 	cFile.Close();
 	cFile.Kill();
 	return bResult;
@@ -505,6 +516,7 @@ bool CRasterMesh::ReadFile(const char* szFilename, uint64 uiSource)
 		masTransparentRuns.Resize(sHeader.uiNumTransparentRuns);
 		masAdditive.Resize(sHeader.uiNumAdditive);
 		masAdditiveRuns.Resize(sHeader.uiNumAdditiveRuns);
+		masTangents.Resize(sHeader.uiNumTangents);
 		muiNumMatrices = sHeader.uiNumMatrices;
 		muiFirstUnlit = sHeader.uiFirstUnlit;
 		bResult = (sHeader.uiNumVertices == 0) || (cFile.Read(masVertices.GetData(), sizeof(SRasterVertex), sHeader.uiNumVertices) == sHeader.uiNumVertices);
@@ -517,6 +529,7 @@ bool CRasterMesh::ReadFile(const char* szFilename, uint64 uiSource)
 		bResult = bResult && ((sHeader.uiNumTransparentRuns == 0) || (cFile.Read(masTransparentRuns.GetData(), sizeof(SRasterTextureRun), sHeader.uiNumTransparentRuns) == sHeader.uiNumTransparentRuns));
 		bResult = bResult && ((sHeader.uiNumAdditive == 0) || (cFile.Read(masAdditive.GetData(), sizeof(SRasterTriangle), sHeader.uiNumAdditive) == sHeader.uiNumAdditive));
 		bResult = bResult && ((sHeader.uiNumAdditiveRuns == 0) || (cFile.Read(masAdditiveRuns.GetData(), sizeof(SRasterTextureRun), sHeader.uiNumAdditiveRuns) == sHeader.uiNumAdditiveRuns));
+		bResult = bResult && ((sHeader.uiNumTangents == 0) || (cFile.Read(masTangents.GetData(), sizeof(SRasterTangent), sHeader.uiNumTangents) == sHeader.uiNumTangents));
 		msMin = sHeader.sMin;
 		msMax = sHeader.sMax;
 	}

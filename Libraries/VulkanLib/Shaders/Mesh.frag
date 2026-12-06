@@ -2,10 +2,13 @@
 //A pixel of its triangle's colour and its texture's times its shade, each channel its own, as CRasteriser draws one.  A transparent
 //triangle's alpha, times its texture's, blends it.  An untextured triangle's texture is white.
 //
-//A bumped triangle (1 or 2 in avNormal[2].w, see Mesh.vert) is lit at each pixel by its bump's normal: x, y and z in the
-//mesh's space in red, green and blue, each from -1 at 0 to 1 at 1, turned into the world by inTurn (its vertices' turns
-//across it).  With 1 its shade from the vertex shader is its point lights' and this adds the ambient light and the lights
-//far away; with 2 this works out every light, point and spot lights from inWorld as Mesh.vert does at a vertex.
+//A bumped triangle (1 or 2 in avNormal[2].w, see Mesh.vert) is lit at each pixel by its bump's normal: x, y and z in red,
+//green and blue, each from -1 at 0 to 1 at 1.  They're in the mesh's space, turned into the world by inTurn (its vertices'
+//turns across it), or, with -1 or -2, in tangent space: along the tangent (inTangent, made at right angles to the normal),
+//down the image (inTangent.w times the normal crossed with the tangent) and along the normal (inNormal), as other programs
+//make normal maps, green down the image as 3ds Max and DirectX have it.  With 1 its shade from the vertex shader is its point
+//lights' and this adds the ambient light and the lights far away; with 2 this works out every light, point and spot lights
+//from inWorld as Mesh.vert does at a vertex.
 //
 //A submesh drawn from the scene's virtual texture (1 in mWorld[0].w, see Mesh.vert) has UVs over the whole of it, and is
 //textured, and bumped, by its page cache (CVulkanVirtual) instead of sTexture and sBump, as CRasterVirtual::Sample does: its
@@ -32,6 +35,8 @@ layout(location = 3) in vec3	inWorld;
 layout(location = 4) in vec3	inTurn0;
 layout(location = 5) in vec3	inTurn1;
 layout(location = 6) in vec3	inTurn2;
+layout(location = 7) in vec3	inNormal;
+layout(location = 8) in vec4	inTangent;
 
 layout(push_constant) uniform SDraw
 {
@@ -189,7 +194,11 @@ void main()
 	vec3	vShade;
 	vec3	vNormal;
 	vec3	vBump;
+	vec3	vSurface;
+	vec3	vAlong;
+	vec3	vDown;
 	vec2	vCache;
+	float	fBump;
 	bool	bVirtual;
 	int		i;
 
@@ -209,14 +218,33 @@ void main()
 		vTexel = texture(sTexture, inUV);
 	}
 	vShade = inShade;
-	if (sDraw.avNormal[2].w > 0.5)
+	fBump = abs(sDraw.avNormal[2].w);
+	if (fBump > 0.5)
 	{
 		if (!bVirtual)
 		{
 			vBump = texture(sBump, inUV).rgb;
 		}
 		vNormal = vBump * 2.0 - 1.0;
-		vNormal = mat3(inTurn0, inTurn1, inTurn2) * vNormal;
+		if (sDraw.avNormal[2].w < 0.0)
+		{
+			vSurface = inNormal;
+			if (dot(vSurface, vSurface) > 0.0)
+			{
+				vSurface = normalize(vSurface);
+			}
+			vAlong = inTangent.xyz - vSurface * dot(vSurface, inTangent.xyz);
+			if (dot(vAlong, vAlong) > 0.0)
+			{
+				vAlong = normalize(vAlong);
+			}
+			vDown = inTangent.w * cross(vSurface, vAlong);
+			vNormal = vAlong * vNormal.x + vDown * vNormal.y + vSurface * vNormal.z;
+		}
+		else
+		{
+			vNormal = mat3(inTurn0, inTurn1, inTurn2) * vNormal;
+		}
 		if (dot(vNormal, vNormal) > 0.0)
 		{
 			vNormal = normalize(vNormal);
@@ -226,7 +254,7 @@ void main()
 		{
 			vShade += max(dot(vNormal, sFrame.asDirectional[i].vTowards.xyz), 0.0) * sFrame.asDirectional[i].vAmount.rgb;
 		}
-		if (sDraw.avNormal[2].w > 1.5)
+		if (fBump > 1.5)
 		{
 			for (i = 0; i < int(sFrame.vLights.z); i++)
 			{

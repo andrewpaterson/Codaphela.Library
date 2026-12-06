@@ -274,8 +274,8 @@ static bool CookedMeshTangentBump(CMesh* pcMesh)
 //
 // The way U grows across a triangle, psTangent, made as long as the
 // triangle's area so that a vertex's faces add up weighted by it, and
-// which way round its UVs are: 1 if up its image (against V) is the
-// normal psNormal crossed with the tangent, -1 if it's the other way.  A
+// which way round its UVs are: 1 if down its image (the way V grows) is
+// the normal psNormal crossed with the tangent, -1 if it's the other way.  A
 // triangle whose UVs have no area has no tangent, and is 1.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -325,7 +325,7 @@ static int32 CookedTriangleTangent(SFloat32Vec3* psTangent, SFloat32Vec3* psNorm
 		Float32Vec3Scale(psTangent, &sAlongU, sFace.Magnitude() / fLength);
 	}
 	Float32Vec3Cross(&sCross, psNormal, &sAlongU);
-	return (Float32Vec3Dot(&sCross, &sAlongV) > 0.0f) ? -1 : 1;
+	return (Float32Vec3Dot(&sCross, &sAlongV) < 0.0f) ? -1 : 1;
 }
 
 

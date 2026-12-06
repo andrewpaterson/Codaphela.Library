@@ -459,12 +459,16 @@ void TestRasterFrameGoober(void)
 	AssertTrue(fWorst > 0.0);
 	AssertTrue(fWorst < fLargest * TEST_GOOBER_PARTS / (1 << RASTER_AXIS_BITS) + 2.0);
 
-	//Textured by its material's diffuse image.
+	//Textured by its material's diffuse image, and bumped by its normal map, which is in tangent space: each vertex has its
+	//tangent space.
 	AssertTrue(psInstance->pcMesh->IsTextured());
 	AssertSize(psInstance->pcMesh->masVertices.NumElements(), psInstance->pcMesh->masUVs.NumElements());
-	AssertSize(1, psInstance->pcMesh->mapTextures.NumElements());
+	AssertSize(2, psInstance->pcMesh->mapTextures.NumElements());
 	AssertInt(2048, psInstance->pcMesh->GetTexture(0)->GetWidth());
 	AssertInt(2048, psInstance->pcMesh->GetTexture(0)->GetHeight());
+	AssertInt(1, psInstance->pcMesh->masOpaqueRuns.Get(0)->iBump);
+	AssertInt(RASTER_BUMP_TANGENT, psInstance->pcMesh->masOpaqueRuns.Get(0)->iBumpSpace);
+	AssertSize(psInstance->pcMesh->masVertices.NumElements(), psInstance->pcMesh->masTangents.NumElements());
 
 	pFrame = NULL;
 	pPlayer = NULL;

@@ -39,17 +39,19 @@ struct SVulkanSubmesh
 	bool			bTransparent;
 	bool			bAdditive;
 	bool			bUnlit;  //Its material's mbUnlit: drawn as particles are, whatever the lights.
+	bool			bTangentBump;  //Its bump's normals are in tangent space (SCookedSubmesh::bTangentBump), not the mesh's.
 };
 
 
 typedef CArrayTemplate<SVulkanSubmesh>	CArrayVulkanSubmesh;
 
 
-//A mesh as the Vulkan renderer draws it, made from a cooked mesh: buffers of its positions, normals, colours, UVs and indices, and
-//its submeshes.  A mesh with no vertex colours has white ones, and its submeshes' colours are its materials'.  One with vertex
+//A mesh as the Vulkan renderer draws it, made from a cooked mesh: buffers of its positions, normals, colours, UVs, tangents and
+//indices, and its submeshes.  A mesh with no vertex colours has white ones, and its submeshes' colours are its materials'.  One with vertex
 //colours draws them, its submeshes white.  A submesh is textured with its material's diffuse image, and white with none.  A
-//submesh whose material has a bump image (normals in the mesh's space, as a bake makes them) is lit per pixel by it, a skinned
-//one's turned by its vertices' bones, as the renderer's bumps (CRenderer::SetBumps) say.  A mesh in its scene's virtual
+//submesh whose material has a bump image is lit per pixel by it, a skinned one's turned by its vertices' bones, as the renderer's
+//bumps (CRenderer::SetBumps) say: its normals are in the mesh's space, as a bake makes them, or in tangent space, along the
+//cooked mesh's tangents (CCookedMesh::masTangents), as other programs make them.  A mesh with no tangents has them all 0.  A mesh in its scene's virtual
 //texture (CCookedMesh::mbVirtual, with UVs) has no textures of its own: a frame drawing from the virtual texture textures and
 //bumps it all over from that (CVulkanFrame), and one that isn't draws it white.  A mesh
 //with no UVs has them all 0.  A skinned mesh has its skin in storage buffers too, with the set that gives them to the shaders, and
@@ -67,6 +69,7 @@ protected:
 	SVulkanBuffer		msNormals;
 	SVulkanBuffer		msColours;
 	SVulkanBuffer		msUVs;
+	SVulkanBuffer		msTangents;
 	SVulkanBuffer		msIndices;
 	SVulkanBuffer		msSkinVertices;
 	SVulkanBuffer		msSkinWeights;

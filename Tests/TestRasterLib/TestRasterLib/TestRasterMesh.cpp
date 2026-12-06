@@ -269,6 +269,40 @@ void TestRasterMeshRemoveDegenerate(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A run that loses all its triangles goes, and those after it keep their
+// textures, bumps and bumps' spaces.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterMeshRemoveDegenerateRuns(void)
+{
+	Ptr<CRasterMesh>	pRaster;
+	SRasterTextureRun*	psRun;
+
+	pRaster = OMalloc<CRasterMesh>();
+	TestRasterAddVertex(&pRaster, 0, 0, 0);
+	TestRasterAddVertex(&pRaster, 100, 0, 0);
+	TestRasterAddVertex(&pRaster, 0, 100, 0);
+	TestRasterAddVertex(&pRaster, 200, 0, 0);
+
+	TestRasterAddTriangle(&pRaster->masOpaque, 0, 1, 3, 0xFF111111);  //In a line.
+	pRaster->AddRun(&pRaster->masOpaqueRuns, 0, 0, 5, RASTER_BUMP_MESH);
+	TestRasterAddTriangle(&pRaster->masOpaque, 0, 1, 2, 0xFF222222);
+	pRaster->AddRun(&pRaster->masOpaqueRuns, 1, 1, 6, RASTER_BUMP_TANGENT);
+	AssertSize(2, pRaster->masOpaqueRuns.NumElements());
+
+	AssertSize(1, pRaster->RemoveDegenerate());
+	AssertSize(1, pRaster->masOpaqueRuns.NumElements());
+	psRun = pRaster->masOpaqueRuns.Get(0);
+	AssertInt(0, (int32)psRun->uiFirst);
+	AssertInt(1, (int32)psRun->uiNumTriangles);
+	AssertInt(1, psRun->iTexture);
+	AssertInt(6, psRun->iBump);
+	AssertInt(RASTER_BUMP_TANGENT, psRun->iBumpSpace);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A vertex's padding after its normal is saved with it, so it's zero
 // whatever was in the memory before.
 //
@@ -430,6 +464,77 @@ void TestRasterMeshBuildUnlit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A bump image in tangent space brings each vertex's tangent space, the
+// unlit copies' too: the square's U runs along +x and its V along +y, so
+// down its images is +y.  Its run says its bump is in tangent space, and
+// both are saved in the file.  A bump in the mesh's space brings none.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterMeshBuildTangents(void)
+{
+	CFileUtil			cFileUtil;
+	CMesh				cMesh;
+	Ptr<CRasterMesh>	pRaster;
+	Ptr<CRasterMesh>	pLoaded;
+	Ptr<CImage>			pBump;
+	Ptr<CMaterial>		pMaterial;
+	SRasterTangent*		psTangent;
+	SRasterTangent*		psLoaded;
+	SRasterTextureRun*	psRun;
+	uint8				auiTexel[3] = { 128, 128, 255 };
+	size				i;
+
+	pBump = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
+	memcpy(pBump->GetData(), auiTexel, sizeof(auiTexel));
+	TestRasterMeshUnlitSquare(&cMesh, false, true);
+	pMaterial = cMesh.mcMaterials.mapMaterials.Get(0);
+	pMaterial->GetImage(MI_Bump)->mpImage = pBump;
+	pRaster = OMalloc<CRasterMesh>();
+	BuildRasterMesh(&pRaster, &cMesh);
+
+	AssertSize(7, pRaster->masVertices.NumElements());
+	AssertSize(7, pRaster->masTangents.NumElements());
+	for (i = 0; i < 7; i++)
+	{
+		psTangent = pRaster->masTangents.Get(i);
+		AssertInt(1 << SRasterUnit::Bits, psTangent->sTangent.x.miRaw);
+		AssertInt(0, psTangent->sTangent.y.miRaw);
+		AssertInt(0, psTangent->sTangent.z.miRaw);
+		AssertInt(0, psTangent->sDown.x.miRaw);
+		AssertInt(1 << SRasterUnit::Bits, psTangent->sDown.y.miRaw);
+		AssertInt(0, psTangent->sDown.z.miRaw);
+	}
+	psRun = pRaster->masOpaqueRuns.Get(0);
+	AssertTrue(psRun->iBump != RASTER_NO_TEXTURE);
+	AssertInt(RASTER_BUMP_TANGENT, psRun->iBumpSpace);
+	AssertInt(RASTER_NO_TEXTURE, pRaster->masOpaqueRuns.Get(1)->iBump);
+	AssertTrue(pRaster->HasBumps());
+
+	cFileUtil.TouchDir("Output");
+	AssertTrue(pRaster->WriteFile("Output" _FS_ "Tangents.rastermesh", 7));
+	pLoaded = OMalloc<CRasterMesh>();
+	AssertTrue(pLoaded->ReadFile("Output" _FS_ "Tangents.rastermesh", 7));
+	AssertSize(7, pLoaded->masTangents.NumElements());
+	for (i = 0; i < 7; i++)
+	{
+		psTangent = pRaster->masTangents.Get(i);
+		psLoaded = pLoaded->masTangents.Get(i);
+		AssertInt(0, memcmp(psTangent, psLoaded, sizeof(SRasterTangent)));
+	}
+	AssertInt(RASTER_BUMP_TANGENT, pLoaded->masOpaqueRuns.Get(0)->iBumpSpace);
+	cFileUtil.Delete("Output" _FS_ "Tangents.rastermesh");
+
+	pMaterial->msProperties.meBumpSpace = BS_Mesh;
+	BuildRasterMesh(&pRaster, &cMesh);
+	AssertSize(0, pRaster->masTangents.NumElements());
+	AssertInt(RASTER_BUMP_MESH, pRaster->masOpaqueRuns.Get(0)->iBumpSpace);
+	pMaterial = NULL;
+	cMesh.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What's saved loads the same, but not as the mesh of another source, nor
 // from no file.
 //
@@ -488,7 +593,9 @@ void TestRasterMesh(void)
 	TestRasterMeshBuildScaled();
 	TestRasterMeshBuildRemovesDegenerate();
 	TestRasterMeshRemoveDegenerate();
+	TestRasterMeshRemoveDegenerateRuns();
 	TestRasterMeshPadding();
+	TestRasterMeshBuildTangents();
 	TestRasterMeshFile();
 
 	ObjectsKill(false);

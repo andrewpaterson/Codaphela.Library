@@ -793,17 +793,22 @@ void TestVulkanFrameTexture(CVulkanRenderFactory* pcFactory)
 //
 // A square two across facing +z, textured white, and bumped by a 2x1 image
 // whose left texel's normal leans to -x and right one's to +x: (-0.6, 0,
-// 0.8) and (0.6, 0, 0.8), as a bake writes them.
+// 0.8) and (0.6, 0, 0.8), as a bake writes them.  Those are in eSpace: in
+// tangent space they're along U and the normal, and as U runs along +x
+// they're the same normals as in the mesh's space.  With bMirrorUVs U runs
+// along -x, so the image's left texel is on the square's right.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMeshEditor> TestVulkanBumpedSquare(void)
+static Ptr<CMeshEditor> TestVulkanBumpedSquare(EBumpSpace eSpace = BS_Mesh, bool bMirrorUVs = false)
 {
 	Ptr<CMeshEditor>	pEditor;
 	Ptr<CImage>			pWhite;
 	Ptr<CImage>			pBump;
 	Ptr<CMaterial>		pMaterial;
+	CMeshUVLayer*		pcLayer;
 	uint8				auiWhite[3] = { 255, 255, 255 };
 	uint8				auiNormals[6] = { 51, 128, 230,  204, 128, 230 };
+	int					i;
 
 	pEditor = TestVulkanTexturedSquare();
 	pMaterial = pEditor->mpMesh->mcMaterials.mapMaterials.Get(0);
@@ -813,7 +818,15 @@ static Ptr<CMeshEditor> TestVulkanBumpedSquare(void)
 	pBump = OMalloc<CImage>(2, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
 	memcpy(pBump->GetData(), auiNormals, sizeof(auiNormals));
 	pMaterial->GetImage(MI_Bump)->mpImage = pBump;
-	pMaterial->msProperties.meBumpSpace = BS_Mesh;
+	pMaterial->msProperties.meBumpSpace = eSpace;
+	if (bMirrorUVs)
+	{
+		pcLayer = pEditor->mpMesh->mcUVs.mcLayers.Get(0);
+		for (i = 0; i < 4; i++)
+		{
+			pcLayer->mcUVs.Get((size)i)->x = 1.0f - pcLayer->mcUVs.Get((size)i)->x;
+		}
+	}
 	return pEditor;
 }
 
@@ -823,10 +836,14 @@ static Ptr<CMeshEditor> TestVulkanBumpedSquare(void)
 // A bumped square lit by a little ambient and a light far away towards
 // (x, 0, 1), as TestVulkanFrameTexture's camera sees it: in both renderers
 // the half whose normals lean towards the light is bright and the other
-// dark, where without its bumps it would be the same all over.
+// dark, where without its bumps it would be the same all over.  Its bump
+// is in eSpace, its UVs mirrored if bMirrorUVs (see
+// TestVulkanBumpedSquare), and with bMirrorWorld it's put in the world
+// mirrored in x, which shows its normals as they are in the mirror: its
+// right half is still the one leaning to +x.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, bool bBumped, bool bDiffuse = true)
+static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, bool bBumped, bool bDiffuse = true, EBumpSpace eSpace = BS_Mesh, bool bMirrorUVs = false, bool bMirrorWorld = false)
 {
 	Ptr<CScene>			pScene;
 	Ptr<CCamera>		pCamera;
@@ -839,10 +856,15 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 	int					aiRight[2];
 	uint32*				apuiPixels[2];
 	int					i;
+	bool				bRightLeans;
 
 	pScene = OMalloc<CScene>();
 	sWorld.Identity();
-	pEditor = TestVulkanBumpedSquare();
+	if (bMirrorWorld)
+	{
+		sWorld.x.x = -1.0f;
+	}
+	pEditor = TestVulkanBumpedSquare(eSpace, bMirrorUVs);
 	if (!bBumped)
 	{
 		pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Bump)->mpImage = NULL;
@@ -879,6 +901,8 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, auiRaster, auiVulkan);
 	apuiPixels[0] = auiRaster;
 	apuiPixels[1] = auiVulkan;
+	//In the mesh's space mirrored UVs put the texel leaning to -x on the right; in tangent space they turn it too.
+	bRightLeans = !(bMirrorUVs && (eSpace == BS_Mesh));
 	for (i = 0; i < 2; i++)
 	{
 		aiLeft[i] = (int)(apuiPixels[i][34 * 68 + 25] & 0xFF);
@@ -889,7 +913,7 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 			AssertTrue(abs(aiLeft[i] - 195) <= 3);
 			AssertTrue(abs(aiRight[i] - 195) <= 3);
 		}
-		else if (fX > 0.0f)
+		else if ((fX > 0.0f) == bRightLeans)
 		{
 			//0.2 + 0.8 * 0.99 is all of it, 0.2 + 0.8 * 0.141 is 80.
 			AssertTrue(aiRight[i] >= 250);
@@ -910,15 +934,120 @@ static void AssertTestVulkanBumps(CVulkanRenderFactory* pcFactory, float32 fX, b
 //
 // The bump's normals light each pixel, and turn the way the light does.  A
 // material with a bump image and no diffuse image is bumped as if white.
+// Tangent space normals are along the tangents: the same as the mesh's
+// space's while U runs along +x, and turned with the UVs when they're
+// mirrored.  Put in the world mirrored, either space's normals are seen
+// mirrored.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVulkanFrameBump(CVulkanRenderFactory* pcFactory)
 {
+	EBumpSpace	eSpace;
+
 	AssertTestVulkanBumps(pcFactory, 1.0f, true);
 	AssertTestVulkanBumps(pcFactory, -1.0f, true);
 	AssertTestVulkanBumps(pcFactory, 1.0f, false);
 	AssertTestVulkanBumps(pcFactory, 1.0f, true, false);
 	AssertTestVulkanBumps(pcFactory, -1.0f, true, false);
+	for (eSpace = BS_Tangent; eSpace <= BS_Mesh; eSpace = (EBumpSpace)(eSpace + 1))
+	{
+		AssertTestVulkanBumps(pcFactory, 1.0f, true, true, eSpace, false, false);
+		AssertTestVulkanBumps(pcFactory, -1.0f, true, true, eSpace, false, false);
+		AssertTestVulkanBumps(pcFactory, 1.0f, true, true, eSpace, true, false);
+		AssertTestVulkanBumps(pcFactory, -1.0f, true, true, eSpace, true, false);
+		AssertTestVulkanBumps(pcFactory, 1.0f, true, true, eSpace, false, true);
+		AssertTestVulkanBumps(pcFactory, -1.0f, true, true, eSpace, false, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A square bumped all over by a normal leaning along green, (0, 0.6, 0.8),
+// lit by a little ambient and a light far away tilted fAngle about x.  In
+// tangent space green is down the image (the way V grows), which on the
+// square is -y; in the mesh's space it's +y.  So in both renderers the
+// square is bright when the light is on the side the normal leans to and
+// dark when it's on the other.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestVulkanBumpGreen(CVulkanRenderFactory* pcFactory, EBumpSpace eSpace, float32 fAngle)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CCamera>		pCamera;
+	Ptr<CLight>			pLight;
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CImage>			pBump;
+	SFloat4x4			sWorld;
+	uint32				auiRaster[68 * 68];
+	uint32				auiVulkan[68 * 68];
+	uint8				auiTexel[3] = { 128, 204, 230 };
+	uint32*				apuiPixels[2];
+	int					aiPixel[2];
+	int					i;
+	bool				bBright;
+
+	pScene = OMalloc<CScene>();
+	sWorld.Identity();
+	pEditor = TestVulkanBumpedSquare(eSpace);
+	pBump = OMalloc<CImage>(1, 1, PT_uint8, IMAGE_NORMAL_X, IMAGE_NORMAL_Y, IMAGE_NORMAL_Z, CHANNEL_STOP);
+	memcpy(pBump->GetData(), auiTexel, sizeof(auiTexel));
+	pEditor->mpMesh->mcMaterials.mapMaterials.Get(0)->GetImage(MI_Bump)->mpImage = pBump;
+	AddTestVulkanInstance(pScene, pEditor, &sWorld);
+
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Ambient;
+	pLight->mfIntensity = 0.2f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pScene->mapLights.Add(pLight);
+	pLight = OMalloc<CLight>();
+	pLight->meType = LT_Directional;
+	pLight->mfIntensity = 0.8f;
+	pLight->msColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pLight->mpConnection = OMalloc<CConnection>();
+	Float4x4RotationX(&pLight->mpConnection->msWorldMatrix, fAngle);
+	pScene->mapLights.Add(pLight);
+
+	pCamera = OMalloc<CCamera>();
+	pCamera->mfFOV = 3.14159265f / 2.0f;
+	pCamera->mfNear = 0.1f;
+	pCamera->mfFar = 10.0f;
+	pCamera->mpConnection = OMalloc<CConnection>();
+	Float4x4Translation(&pCamera->mpConnection->msWorldMatrix, 0.0f, 0.0f, 2.0f);
+	pScene->mapCameras.Add(pCamera);
+
+	//The light's z is towards it.
+	bBright = (pLight->mpConnection->msWorldMatrix.z.y < 0.0f) == (eSpace == BS_Tangent);
+	TestVulkanDrawBoth(pScene, pCamera, pcFactory, 1, 68, 68, auiRaster, auiVulkan);
+	apuiPixels[0] = auiRaster;
+	apuiPixels[1] = auiVulkan;
+	for (i = 0; i < 2; i++)
+	{
+		aiPixel[i] = (int)(apuiPixels[i][34 * 68 + 25] & 0xFF);
+		if (bBright)
+		{
+			//0.2 + 0.8 * 0.99 is all of it, 0.2 + 0.8 * 0.141 is 80.
+			AssertTrue(aiPixel[i] >= 250);
+		}
+		else
+		{
+			AssertTrue(abs(aiPixel[i] - 80) <= 4);
+		}
+	}
+	AssertTrue(abs(aiPixel[0] - aiPixel[1]) <= 3);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameBumpGreen(CVulkanRenderFactory* pcFactory)
+{
+	AssertTestVulkanBumpGreen(pcFactory, BS_Tangent, 0.78539816f);
+	AssertTestVulkanBumpGreen(pcFactory, BS_Tangent, -0.78539816f);
+	AssertTestVulkanBumpGreen(pcFactory, BS_Mesh, 0.78539816f);
+	AssertTestVulkanBumpGreen(pcFactory, BS_Mesh, -0.78539816f);
 }
 
 
@@ -1075,10 +1204,11 @@ static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pS
 // right texel's normal leans towards it and the left one's away.  Lit at
 // each pixel (REB_AllLights) the right half is nearly all the light and
 // the left the ambient alone, in both renderers; lit at the vertices
-// (REB_FarLights) the bumps don't show by it, and the renderers agree.
+// (REB_FarLights) the bumps don't show by it, and the renderers agree.  The
+// same in either space.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestVulkanFrameBumpPoint(CVulkanRenderFactory* pcFactory)
+static void AssertTestVulkanBumpPoint(CVulkanRenderFactory* pcFactory, EBumpSpace eSpace)
 {
 	Ptr<CScene>		pScene;
 	Ptr<CLight>		pLight;
@@ -1089,7 +1219,7 @@ void TestVulkanFrameBumpPoint(CVulkanRenderFactory* pcFactory)
 
 	pScene = OMalloc<CScene>();
 	sWorld.Identity();
-	AddTestVulkanInstance(pScene, TestVulkanBumpedSquare(), &sWorld);
+	AddTestVulkanInstance(pScene, TestVulkanBumpedSquare(eSpace), &sWorld);
 
 	pLight = OMalloc<CLight>();
 	pLight->meType = LT_Omni;
@@ -1115,6 +1245,17 @@ void TestVulkanFrameBumpPoint(CVulkanRenderFactory* pcFactory)
 	AssertTrue(aiLeft[0] > 100);
 	AssertTrue(abs(aiLeft[0] - aiLeft[1]) <= 6);
 	AssertTrue(abs(aiRight[0] - aiRight[1]) <= 6);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameBumpPoint(CVulkanRenderFactory* pcFactory)
+{
+	AssertTestVulkanBumpPoint(pcFactory, BS_Mesh);
+	AssertTestVulkanBumpPoint(pcFactory, BS_Tangent);
 }
 
 
@@ -1169,10 +1310,11 @@ void TestVulkanFrameBumpNone(CVulkanRenderFactory* pcFactory)
 //
 // A skinned bumped square, its root bone turned about y, is lit as a rigid
 // one turned the same way is, in both renderers, by a light far away to
-// one side and, at each pixel, by a point light to the other.
+// one side and, at each pixel, by a point light to the other.  The same in
+// either space.
 //
 //////////////////////////////////////////////////////////////////////////
-void TestVulkanFrameBumpSkinned(CVulkanRenderFactory* pcFactory)
+static void AssertTestVulkanBumpSkinned(CVulkanRenderFactory* pcFactory, EBumpSpace eSpace)
 {
 	Ptr<CScene>			apScenes[2];
 	Ptr<CSkeleton>		pSkeleton;
@@ -1198,7 +1340,7 @@ void TestVulkanFrameBumpSkinned(CVulkanRenderFactory* pcFactory)
 		for (j = 0; j < 2; j++)
 		{
 			apScenes[j] = OMalloc<CScene>();
-			pEditor = TestVulkanBumpedSquare();
+			pEditor = TestVulkanBumpedSquare(eSpace);
 			if (j == 0)
 			{
 				pcSkin = &pEditor->mpMesh->mcSkin;
@@ -1258,6 +1400,17 @@ void TestVulkanFrameBumpSkinned(CVulkanRenderFactory* pcFactory)
 		AssertTrue(abs(aaiLeft[0][0] - aaiLeft[0][1]) <= 6);
 		AssertTrue(abs(aaiRight[0][0] - aaiRight[0][1]) <= 12);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameBumpSkinned(CVulkanRenderFactory* pcFactory)
+{
+	AssertTestVulkanBumpSkinned(pcFactory, BS_Mesh);
+	AssertTestVulkanBumpSkinned(pcFactory, BS_Tangent);
 }
 
 
@@ -1360,6 +1513,8 @@ void TestVulkanFrame(void)
 		TestVulkanFrameTexture(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBump(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameBumpGreen(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameBumpPoint(&cFactory);
 		ObjectsFlush();

@@ -961,8 +961,8 @@ VkShaderModule CVulkanRenderer::CreateShader(const uint32* puiCode, size uiSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A mesh's vertices are a position, a normal, a colour and a UV, each a
-// stream of its own.  Back faces are culled, and which way a front face is wound is
+// A mesh's vertices are a position, a normal, a colour, a UV and a
+// tangent, each a stream of its own.  Back faces are culled, and which way a front face is wound is
 // set for each draw, as a mirrored mesh's are wound the other way.  A
 // transparent triangle tests depth and doesn't write it, and blends.
 // Alpha isn't written: the target's stays as it was cleared, opaque.
@@ -971,8 +971,8 @@ VkShaderModule CVulkanRenderer::CreateShader(const uint32* puiCode, size uiSize)
 VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend)
 {
 	VkPipelineShaderStageCreateInfo				asStages[2];
-	VkVertexInputBindingDescription				asBindings[4];
-	VkVertexInputAttributeDescription			asAttributes[4];
+	VkVertexInputBindingDescription				asBindings[5];
+	VkVertexInputAttributeDescription			asAttributes[5];
 	VkPipelineVertexInputStateCreateInfo		sVertexInput;
 	VkPipelineInputAssemblyStateCreateInfo		sAssembly;
 	VkPipelineViewportStateCreateInfo			sViewport;
@@ -999,7 +999,7 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	asStages[1].module = hFragment;
 	asStages[1].pName = "main";
 
-	for (i = 0; i < 4; i++)
+	for (i = 0; i < 5; i++)
 	{
 		asBindings[i].binding = i;
 		asBindings[i].inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
@@ -1015,11 +1015,13 @@ VkPipeline CVulkanRenderer::CreatePipeline(VkShaderModule hVertex, VkShaderModul
 	asAttributes[2].format = VULKAN_COLOUR_FORMAT;
 	asBindings[3].stride = sizeof(float32) * 2;
 	asAttributes[3].format = VK_FORMAT_R32G32_SFLOAT;
+	asBindings[4].stride = sizeof(float32) * 4;
+	asAttributes[4].format = VK_FORMAT_R32G32B32A32_SFLOAT;
 	memset(&sVertexInput, 0, sizeof(sVertexInput));
 	sVertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-	sVertexInput.vertexBindingDescriptionCount = 4;
+	sVertexInput.vertexBindingDescriptionCount = 5;
 	sVertexInput.pVertexBindingDescriptions = asBindings;
-	sVertexInput.vertexAttributeDescriptionCount = 4;
+	sVertexInput.vertexAttributeDescriptionCount = 5;
 	sVertexInput.pVertexAttributeDescriptions = asAttributes;
 
 	memset(&sAssembly, 0, sizeof(sAssembly));

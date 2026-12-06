@@ -13,14 +13,18 @@ layout(location = 0) in vec3	inPosition;
 layout(location = 1) in vec3	inNormal;
 layout(location = 2) in vec4	inColour;
 layout(location = 3) in vec2	inUV;
+layout(location = 4) in vec4	inTangent;
 
 //mWorld places the mesh.  avNormal are the rows of what turns its normals (its inverse transpose).  vColour multiplies the
 //vertex's colour: the submesh's for a mesh with no vertex colours, and white for one with.  A skinned mesh has a 1 in
 //avNormal[0].w, and is put in the world by its palette, not mWorld.  An unlit one (particles) has a 1 in avNormal[1].w: its
-//shade is the most, whatever the lights.  A bumped one has 1 or 2 in avNormal[2].w: with 1 its vertices' shade is their point
-//lights' only, not clamped, and the fragment shader adds the ambient light and the lights far away on its bump's normals;
-//with 2 the fragment shader works out every light, and the vertices' shade is none.  outTurn is what turns a bump's normal
-//into the world at the vertex (its columns): the normal matrix, or a skinned vertex's bones blended; outWorld is where it is.
+//shade is the most, whatever the lights.  A bumped one has 1 or 2 in avNormal[2].w, negative if its bump is in tangent space:
+//with 1 its vertices' shade is their point lights' only, not clamped, and the fragment shader adds the ambient light and the
+//lights far away on its bump's normals; with 2 the fragment shader works out every light, and the vertices' shade is none.
+//outTurn is what turns a bump's normal into the world at the vertex (its columns): the normal matrix, or a skinned vertex's
+//bones blended; outWorld is where it is.  outNormal is the vertex's normal in the world, and outTangent its tangent (see
+//CCookedMesh::masTangents), turned as the surface is, its w turned round if that mirrors it, so that down the bump's image is
+//still w times the normal crossed with the tangent.
 //A submesh drawn from the virtual texture has a 1 in mWorld[0].w (the world matrix's x.w, 0 in an affine matrix): it's put
 //back to 0 here, and Mesh.frag reads it.
 layout(push_constant) uniform SDraw
@@ -88,6 +92,8 @@ layout(location = 3) out vec3	outWorld;
 layout(location = 4) out vec3	outTurn0;
 layout(location = 5) out vec3	outTurn1;
 layout(location = 6) out vec3	outTurn2;
+layout(location = 7) out vec3	outNormal;
+layout(location = 8) out vec4	outTangent;
 
 
 vec3 PointShade(SPointLight sLight, vec3 vNormal, vec3 vWorld)
@@ -163,12 +169,15 @@ void main()
 	vec3	vNormal;
 	vec3	vShade;
 	mat3	mTurn;
+	mat3	mAlong;
 	mat4	mWorld;
+	float	fBump;
 	int		i;
 
 	if (sDraw.avNormal[0].w > 0.5)
 	{
 		Skin(vWorld, vNormal, mTurn);
+		mAlong = mTurn;
 	}
 	else
 	{
@@ -177,6 +186,7 @@ void main()
 		vWorld = mWorld * vec4(inPosition, 1.0);
 		mTurn = mat3(sDraw.avNormal[0].xyz, sDraw.avNormal[1].xyz, sDraw.avNormal[2].xyz);
 		vNormal = mTurn * inNormal;
+		mAlong = mat3(mWorld);
 	}
 	gl_Position = sFrame.mViewProjection * vWorld;
 	outWorld = vWorld.xyz;
@@ -188,6 +198,9 @@ void main()
 	{
 		vNormal = normalize(vNormal);
 	}
+	outNormal = vNormal;
+	outTangent = vec4(mAlong * inTangent.xyz, (determinant(mAlong) < 0.0) ? -inTangent.w : inTangent.w);
+	fBump = abs(sDraw.avNormal[2].w);
 
 	if (sDraw.avNormal[1].w > 0.5)
 	{
@@ -198,7 +211,7 @@ void main()
 	}
 
 	vShade = vec3(0.0);
-	if (sDraw.avNormal[2].w > 1.5)
+	if (fBump > 1.5)
 	{
 		outShade = vShade;
 		outColour = inColour * sDraw.vColour;
@@ -209,7 +222,7 @@ void main()
 	{
 		vShade += PointShade(sFrame.asPoint[i], vNormal, vWorld.xyz);
 	}
-	if (sDraw.avNormal[2].w > 0.5)
+	if (fBump > 0.5)
 	{
 		outShade = vShade / 256.0;
 		outColour = inColour * sDraw.vColour;

@@ -126,16 +126,28 @@ static int32 FindRasterTexture(CRasterMesh* pcRaster, CCookedMesh* pcCooked, siz
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a submesh's material's bump image is in the mesh's space, which
-// is all that's drawn yet: a tangent space one isn't.
+// The space a submesh's material's bump image's normals are in
+// (RASTER_BUMP_MESH or RASTER_BUMP_TANGENT), or -1 if it isn't drawn: an
+// unlit submesh's isn't, nor one in tangent space on a mesh with no
+// tangents.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool RasterMeshBumpInMeshSpace(CCookedMesh* pcCooked, size uiSubmesh)
+static int32 RasterMeshBumpSpace(CCookedMesh* pcCooked, size uiSubmesh)
 {
 	Ptr<CMaterial>	pMaterial;
+	SCookedSubmesh*	psSubmesh;
 
+	psSubmesh = pcCooked->masSubmeshes.Get(uiSubmesh);
 	pMaterial = pcCooked->mapMaterials.Get(uiSubmesh);
-	return pMaterial.IsNotNull() && (pMaterial->msProperties.meBumpSpace == BS_Mesh);
+	if (psSubmesh->bUnlit || pMaterial.IsNull())
+	{
+		return -1;
+	}
+	if (pMaterial->msProperties.meBumpSpace == BS_Mesh)
+	{
+		return RASTER_BUMP_MESH;
+	}
+	return psSubmesh->bTangentBump ? RASTER_BUMP_TANGENT : -1;
 }
 
 
@@ -175,11 +187,11 @@ static int32 CopyRasterUnlitVertex(CRasterMesh* pcRaster, CCookedMesh* pcCooked,
 // A triangle's colour is its first corner's if the mesh has vertex colours,
 // and its submesh's if not.  It's additive if its submesh is, and otherwise
 // transparent if its colour is or its submesh is.  Each goes in its list's
-// run of iTexture.  With paiCopyOf its corners are the unlit copies of the
+// run of iTexture and iBump, whose normals are in iBumpSpace.  With paiCopyOf its corners are the unlit copies of the
 // cooked vertices (CopyRasterUnlitVertex).
 //
 //////////////////////////////////////////////////////////////////////////
-static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCookedSubmesh* psSubmesh, int32 iTexture, int32 iBump, CArrayCookedInt* paiCopyOf, CArrayCookedInt* paiCookedOf)
+static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCookedSubmesh* psSubmesh, int32 iTexture, int32 iBump, int32 iBumpSpace, CArrayCookedInt* paiCopyOf, CArrayCookedInt* paiCookedOf)
 {
 	SRasterTriangle*		psTriangle;
 	uint32*					puiIndices;
@@ -214,7 +226,7 @@ static void AddRasterTriangles(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SCo
 			psTriangle->aiVertex[k] = paiCopyOf ? CopyRasterUnlitVertex(pcRaster, pcCooked, paiCopyOf, paiCookedOf, puiIndices[i + k]) : (int32)puiIndices[i + k];
 		}
 		psTriangle->uiColour = uiColour;
-		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture, iBump);
+		pcRaster->AddRun(pasRuns, (uint32)(pasTriangles->NumElements() - 1), iTexture, iBump, iBumpSpace);
 	}
 }
 
@@ -251,9 +263,47 @@ static void AddRasterUVs(CRasterMesh* pcRaster, CCookedMesh* pcCooked, CArrayCoo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The cooked mesh's vertices' tangent spaces, then the unlit copies' (see
+// AddRasterUVs): its tangent, and down its image, w times the normal crossed
+// with it (CCookedMesh::masTangents).
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddRasterTangents(CRasterMesh* pcRaster, CCookedMesh* pcCooked, CArrayCookedInt* paiCookedOf)
+{
+	SFloat32Vec4*	psCooked;
+	SFloat32Vec3	sNormal;
+	SFloat32Vec3	sTangent;
+	SFloat32Vec3	sDown;
+	SRasterTangent*	psTangent;
+	size			i;
+	size			uiCooked;
+	float32			fLength;
+
+	for (i = 0; i < pcCooked->NumVertices() + paiCookedOf->NumElements(); i++)
+	{
+		uiCooked = (i < pcCooked->NumVertices()) ? i : (size)paiCookedOf->GetValue(i - pcCooked->NumVertices());
+		psCooked = pcCooked->masTangents.Get(uiCooked);
+		sNormal = *pcCooked->masNormals.Get(uiCooked);
+		sTangent.Init(psCooked->x, psCooked->y, psCooked->z);
+		Float32Vec3Cross(&sDown, &sNormal, &sTangent);
+		fLength = sDown.Magnitude();
+		if (fLength > 0.0f)
+		{
+			Float32Vec3Scale(&sDown, &sDown, psCooked->w / fLength);
+		}
+		psTangent = pcRaster->masTangents.Add();
+		psTangent->sTangent.Init(SRasterUnit::FromFloat(sTangent.x), SRasterUnit::FromFloat(sTangent.y), SRasterUnit::FromFloat(sTangent.z));
+		psTangent->sDown.Init(SRasterUnit::FromFloat(sDown.x), SRasterUnit::FromFloat(sDown.y), SRasterUnit::FromFloat(sDown.z));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The cooked mesh's vertices, moved by -psCentre and with iScale units to
 // each of the mesh's, and its triangles.  A submesh with a bump image and
-// no diffuse image is textured white, so its bump lights it.  An unlit
+// no diffuse image is textured white, so its bump lights it.  A bump in
+// tangent space brings the cooked mesh's tangents.  An unlit
 // submesh's triangles (its material's mbUnlit) have no bump, and their
 // vertices are from the mesh's muiFirstUnlit on: all of them if every
 // submesh is unlit, and otherwise copies of the vertices they'd share with
@@ -272,7 +322,9 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	size			uiUnlit;
 	int32			iTexture;
 	int32			iBump;
+	int32			iBumpSpace;
 	bool			bCopies;
+	bool			bTangents;
 
 	for (i = 0; i < pcCooked->NumVertices(); i++)
 	{
@@ -304,11 +356,18 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 		aiCopyOf.SetArrayValues(-1);
 	}
 
+	bTangents = false;
 	for (i = 0; i < pcCooked->masSubmeshes.NumElements(); i++)
 	{
 		psSubmesh = pcCooked->masSubmeshes.Get(i);
 		iTexture = FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Diffuse);
-		iBump = (psSubmesh->bUnlit || !RasterMeshBumpInMeshSpace(pcCooked, i)) ? RASTER_NO_TEXTURE : FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump);
+		iBumpSpace = RasterMeshBumpSpace(pcCooked, i);
+		iBump = (iBumpSpace < 0) ? RASTER_NO_TEXTURE : FindRasterTexture(pcRaster, pcCooked, i, pcRenderer, MI_Bump);
+		if (iBump == RASTER_NO_TEXTURE)
+		{
+			iBumpSpace = RASTER_BUMP_MESH;
+		}
+		bTangents |= iBumpSpace == RASTER_BUMP_TANGENT;
 		if ((iBump != RASTER_NO_TEXTURE) && (iTexture == RASTER_NO_TEXTURE))
 		{
 			//Bumped with no diffuse image: textured white, so its pixels are lit by its bump.
@@ -316,11 +375,11 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 		}
 		if (bCopies && psSubmesh->bUnlit)
 		{
-			AddRasterTriangles(pcRaster, pcCooked, psSubmesh, iTexture, iBump, &aiCopyOf, &aiCookedOf);
+			AddRasterTriangles(pcRaster, pcCooked, psSubmesh, iTexture, iBump, iBumpSpace, &aiCopyOf, &aiCookedOf);
 		}
 		else
 		{
-			AddRasterTriangles(pcRaster, pcCooked, psSubmesh, iTexture, iBump, NULL, NULL);
+			AddRasterTriangles(pcRaster, pcCooked, psSubmesh, iTexture, iBump, iBumpSpace, NULL, NULL);
 		}
 	}
 
@@ -335,6 +394,10 @@ static void BuildRasterMeshFrom(CRasterMesh* pcRaster, CCookedMesh* pcCooked, SF
 	if ((pcRaster->mapTextures.NumElements() > 0) || pcRaster->mbVirtual)
 	{
 		AddRasterUVs(pcRaster, pcCooked, &aiCookedOf);
+		if (bTangents)
+		{
+			AddRasterTangents(pcRaster, pcCooked, &aiCookedOf);
+		}
 	}
 	aiCookedOf.Kill();
 	aiCopyOf.Kill();

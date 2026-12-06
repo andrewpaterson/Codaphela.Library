@@ -280,10 +280,22 @@ lights, four frames (Release x64, callgrind): 124M instructions with no bump ima
 REB_FarLights, 285M with REB_AllLights, the cost of a square root and divides at each pixel for each light.
 
 A bump image's normals are in the space its material says ([`EBumpSpace`], the scene file's BumpSpace chunk):
-the mesh's, as a bake makes them, or tangent space (across the surface: x along U, y up the image, z out of it), as
+the mesh's, as a bake makes them, or tangent space (across the surface: x along U, y down the image, z out of it), as
 normal maps made by other programs are and a scene file's are unless it says.  Goober's (goober_n) is tangent space:
 read as the mesh's, from 2026-12-01 until this was found on 2026-12-06, its every pixel was lit as if it faced the
-mesh's +z.  Until tangents are worked out neither renderer draws a tangent space bump image.
+mesh's +z.  Green is down the image, the way V grows (decision 26).
+
+The cook works out a tangent for each vertex of a mesh with a tangent space bump image ([`CCookedMesh::masTangents`],
+[`SCookedSubmesh`]'s bTangentBump): the way U grows across each triangle, added up by the triangles' areas and made at
+right angles to the vertex's normal, with in w which way round the triangles' UVs are, down the image being w times
+the normal crossed with the tangent.  A vertex is only on triangles whose UVs are the same way round, so where UVs are
+mirrored the vertices on the mirror line are made twice, one each way; a mesh with no tangent space bump image cooks
+as before.  [`BuildRasterMesh`] gives each vertex its tangent and its way down the image ([`SRasterTangent`],
+[`CRasterMesh::masTangents`], in the raster mesh file from version 7), and a run says its bump's space
+([`SRasterTextureRun`]'s iBumpSpace).  A tangent space pixel's normal is turned into the mesh's space by its tangent
+space, its corners' across the triangle as its UV is, and made a unit by an integer square root; from there it is lit
+as a mesh space one is, so a posed instance's and a mirrored one's are turned as theirs are.  Not measured: it costs
+a divide and a square root at each pixel more than a mesh space bump.
 
 A material with a bump image and no diffuse image is textured white, so its bump still lights it.  A posed (skinned)
 instance's bumps are turned by its bones: [`CRasterPosed::Pose`] keeps each vertex's blended rotation when its mesh has
@@ -315,7 +327,11 @@ logs what it reports.
   default here is REB_AllLights: the vertex shader gives the point lights' shade alone (none with REB_AllLights) and
   what turns a normal into the world (a skinned vertex's bones blended), and the fragment shader adds the ambient light,
   the lights far away and, with REB_AllLights, every point and spot light on the bump's normal turned by it
-  ([`VulkanLib/Shaders/Mesh.frag`], descriptor set 3).  Other textures wait.
+  ([`VulkanLib/Shaders/Mesh.frag`], descriptor set 3).  A tangent space bump's normal is along the vertices' world
+  normal and tangent (a fifth vertex stream, the cooked tangents, 0 for a mesh with none) across the triangle, the
+  tangent made at right angles to the normal at each pixel; the vertex shader turns w round where an instance's or a
+  bone's matrix mirrors.  Its draw says so with a negative bump setting in the push constants (-1 or -2), as they
+  are full.  Other textures wait.
 - A scene's virtual texture is drawn from a page cache the frame keeps ([`CVulkanVirtual`]),
   the GPU's copy of the rasteriser's [`CRasterVirtual`] with the same bookkeeping, so after every frame the two hold
   the same pages: two cache images, colours and normals, 32 pages a side unless [`CVulkanFrame::SetVirtualCache`]
@@ -423,6 +439,12 @@ uses it.
 24. No shadows now (2026-12-01: "Not now at all"): mbCastShadows stays in files and does nothing.
 25. No 3ds Max exporter or glTF reader now (2026-12-01: "Not now"): new content is procedural or OBJ, and
     either is asked about again when hand-made content is needed.
+26. Tangent space bumps are drawn by both renderers, green down the image (the way V grows), as 3ds Max and DirectX
+    make them (2026-12-06, taken from Goober, not asked).  Goober's goober_n, the one tangent space map there is, is
+    a surface read that way and isn't read the other: the mean squared curl of its slopes is 0.0014 green down
+    against 0.0052 green up, and lit from above its knee pads and belly plate are lit on top green down and from
+    below green up.  A map made green up (Blender, OpenGL) needs its green inverted; a material's switch for it
+    waits until there's one.
 
 ## Not done
 
@@ -446,5 +468,7 @@ uses it.
 - Both renderers draw the diffuse texture and the bump image.  Shine, gloss and glow images are read by neither.
 - The rasteriser turns a skinned triangle's bumps by its corners' rotations averaged; Vulkan turns each pixel's by the
   rotations across it.  On a bending triangle the two differ a little.
+- A tangent space bump made green up (Blender, OpenGL) is drawn with its bumps inside out: there's no material
+  switch for it (decision 26).
 - Melee's one channel images aren't the alpha of their PNGs, and what they should do is open.  Arilou Headlights is
   wound the wrong way and left so.

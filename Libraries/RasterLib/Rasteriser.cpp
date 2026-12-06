@@ -808,7 +808,8 @@ static CRasterTexture* RasterRunTexture(CRasterMesh* pcMesh, SRasterTextureRun* 
 //////////////////////////////////////////////////////////////////////////
 //
 // A textured run's bump, filled into *psBump, or NULL if it has none or
-// its instance isn't lit per pixel.
+// its instance isn't lit per pixel.  One in tangent space is drawn only if
+// the mesh has its tangent spaces.
 //
 //////////////////////////////////////////////////////////////////////////
 static SRasterBump* RasterRunBump(CRasterMesh* pcMesh, SRasterTextureRun* psRun, CRasterTexture* pcTexture, SRasterInstanceLight* psLight, SRasterScreenVertex* psScreen, SRasterBump* psBump)
@@ -824,6 +825,17 @@ static SRasterBump* RasterRunBump(CRasterMesh* pcMesh, SRasterTextureRun* psRun,
 	}
 	psBump->psLight = psLight;
 	psBump->psScreen = psScreen;
+	psBump->psVertices = NULL;
+	psBump->psTangents = NULL;
+	if (psRun->iBumpSpace == RASTER_BUMP_TANGENT)
+	{
+		if (pcMesh->masTangents.NumElements() != pcMesh->masVertices.NumElements())
+		{
+			return NULL;
+		}
+		psBump->psVertices = pcMesh->masVertices.GetData();
+		psBump->psTangents = pcMesh->masTangents.GetData();
+	}
 	return psBump;
 }
 
@@ -1025,6 +1037,8 @@ void CRasteriser::AddListJobs(CRasterMesh* pcMesh, SRasterScreenVertex* psScreen
 		sBump.pcBump = NULL;
 		sBump.psLight = psLight;
 		sBump.psScreen = psScreen;
+		sBump.psVertices = NULL;
+		sBump.psTangents = NULL;
 		AddListJobs(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, psUVs, psScreen, pcTarget, eBlend, bMirrored, (psLight != NULL) ? &sBump : NULL, true, ppsDrawables);
 		return;
 	}
@@ -1478,10 +1492,25 @@ bool CRasteriser::ClippedRows(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A corner a triangle's cut at's unit vector: its corners' by their
+// weights.
+//
+//////////////////////////////////////////////////////////////////////////
+static void RasterClipUnitVec3(SRasterUnitVec3* psOut, SRasterUnitVec3* ps0, SRasterUnitVec3* ps1, SRasterUnitVec3* ps2, SRasterClipVertex* psClip)
+{
+	psOut->x.miRaw = (int16)(((int64)ps0->x.miRaw * psClip->aiWeight[0] + (int64)ps1->x.miRaw * psClip->aiWeight[1] + (int64)ps2->x.miRaw * psClip->aiWeight[2]) / RASTER_CLIP_ONE);
+	psOut->y.miRaw = (int16)(((int64)ps0->y.miRaw * psClip->aiWeight[0] + (int64)ps1->y.miRaw * psClip->aiWeight[1] + (int64)ps2->y.miRaw * psClip->aiWeight[2]) / RASTER_CLIP_ONE);
+	psOut->z.miRaw = (int16)(((int64)ps0->z.miRaw * psClip->aiWeight[0] + (int64)ps1->z.miRaw * psClip->aiWeight[1] + (int64)ps2->z.miRaw * psClip->aiWeight[2]) / RASTER_CLIP_ONE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A triangle crossing the near plane, cut, drawn as the one or two
 // triangles it's cut into, between rows iTop and iBottom.  What the
-// corners it's cut at have (UVs, and a bump's point shades, places and
-// rotations) is its corners' by their weights, kept here for the pieces.
+// corners it's cut at have (UVs, and a bump's point shades, places,
+// rotations and tangent spaces) is its corners' by their weights, kept
+// here for the pieces.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psScreen, SRasterTriangle* psTriangle, int32 iSecond, int32 iThird, CRasterTexture* pcTexture, SInt32Vec2* psUVs, bool bVirtual, ERasterBlend eBlend, SRasterBump* psBump, uint32* puiWanted, int32 iTop, int32 iBottom)
@@ -1492,6 +1521,8 @@ void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 	SRasterShade			asPointShades[4];
 	SInt32Vec3				asMoved[4];
 	SRasterRotation			asRotations[4];
+	SRasterVertex			asVertices[4];
+	SRasterTangent			asTangents[4];
 	SRasterInstanceLight	sLight;
 	SRasterBump				sBump;
 	SRasterInstanceLight*	psLight;
@@ -1521,6 +1552,8 @@ void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 		sBump.pcBump = psBump->pcBump;
 		sBump.psLight = &sLight;
 		sBump.psScreen = asScreen;
+		sBump.psVertices = (psBump->psTangents != NULL) ? asVertices : NULL;
+		sBump.psTangents = (psBump->psTangents != NULL) ? asTangents : NULL;
 	}
 
 	for (i = 0; i < sClipped.iNumVertices; i++)
@@ -1583,6 +1616,12 @@ void CRasteriser::DrawClipped(CRasterTarget* pcTarget, SRasterScreenVertex* psSc
 				{
 					asRotations[i].asRows[r].Init((int32)(aiSum[r * 3] / RASTER_CLIP_ONE), (int32)(aiSum[(r * 3) + 1] / RASTER_CLIP_ONE), (int32)(aiSum[(r * 3) + 2] / RASTER_CLIP_ONE));
 				}
+			}
+			if (psBump->psTangents)
+			{
+				RasterClipUnitVec3(&asVertices[i].sNormal, &psBump->psVertices[aiIndex[0]].sNormal, &psBump->psVertices[aiIndex[1]].sNormal, &psBump->psVertices[aiIndex[2]].sNormal, psClip);
+				RasterClipUnitVec3(&asTangents[i].sTangent, &psBump->psTangents[aiIndex[0]].sTangent, &psBump->psTangents[aiIndex[1]].sTangent, &psBump->psTangents[aiIndex[2]].sTangent, psClip);
+				RasterClipUnitVec3(&asTangents[i].sDown, &psBump->psTangents[aiIndex[0]].sDown, &psBump->psTangents[aiIndex[1]].sDown, &psBump->psTangents[aiIndex[2]].sDown, psClip);
 			}
 		}
 	}
@@ -2049,6 +2088,8 @@ void CRasteriser::DrawTriangles(CRasterMesh* pcMesh, SRasterScreenVertex* psScre
 		sBump.pcBump = NULL;
 		sBump.psLight = psLight;
 		sBump.psScreen = psScreen;
+		sBump.psVertices = NULL;
+		sBump.psTangents = NULL;
 		DrawTriangles(pasTriangles->GetData(), pasTriangles->NumElements(), NULL, psUVs, psScreen, pcTarget, eBlend, bMirrored, (psLight != NULL) ? &sBump : NULL, true);
 		return;
 	}
@@ -2625,7 +2666,9 @@ struct SRasterTextured
 	//With a bump, the shades are the point lights' only (none with every light at each pixel), and the rest of the light is
 	//worked out at each pixel.  psTowards are the lights far away in the bump's space (the instance's, or asTowards turned
 	//by a posed triangle's rotation), and asTurn what turns its normals into the space the lights are in.  With every
-	//light, uiLights are those whose reach meets the triangle's corners' box (asCorners).
+	//light, uiLights are those whose reach meets the triangle's corners' box (asCorners).  A bump in tangent space has each
+	//corner's tangent space in the mesh's (aasFrames: its tangent, down and normal, SRasterUnit::Bits of fraction), which turn
+	//its normals into the mesh's space at each pixel, across the triangle as its UV is.
 	SRasterBump*				psBump;
 	CRasterLights*				pcLights;
 	size						uiNumTowards;
@@ -2635,6 +2678,8 @@ struct SRasterTextured
 	SInt32Vec3					asCorners[3];
 	uint64						uiLights;
 	bool						bAllLights;
+	bool						bTangent;
+	SInt64Vec3					aasFrames[3][3];
 
 	//With a virtual texture, it's sampled instead of a texture (and of a bump), noting the pages it wants in puiWanted.
 	CRasterVirtual*				pcVirtual;
@@ -2711,7 +2756,8 @@ static FORCE_INLINE void RasterBumpShades(int64* aiShade, SRasterBump* psBump, S
 // the lights are in (the instance's light axes, after a posed triangle's
 // corners' rotations averaged), the lights far away turned back by it, and
 // with every light at each pixel, its corners and the point lights whose
-// reach meets their box.
+// reach meets their box.  A bump in tangent space has its corners'
+// tangent spaces.
 //
 //////////////////////////////////////////////////////////////////////////
 static void RasterBumpTriangle(SRasterTextured* psTextured, SRasterBump* psBump, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC)
@@ -2771,6 +2817,20 @@ static void RasterBumpTriangle(SRasterTextured* psTextured, SRasterBump* psBump,
 										  (psTextured->asTurn[0].z * psFrame[i].x.miRaw + psTextured->asTurn[1].z * psFrame[i].y.miRaw + psTextured->asTurn[2].z * psFrame[i].z.miRaw) >> RASTER_AXIS_BITS);
 		}
 		psTextured->psTowards = psTextured->asTowards;
+	}
+
+	psTextured->bTangent = psBump->psTangents != NULL;
+	if (psTextured->bTangent)
+	{
+		for (j = 0; j < 3; j++)
+		{
+			psFrame = &psBump->psTangents[aiVertex[j]].sTangent;
+			psTextured->aasFrames[j][0].Init(psFrame->x.miRaw, psFrame->y.miRaw, psFrame->z.miRaw);
+			psFrame = &psBump->psTangents[aiVertex[j]].sDown;
+			psTextured->aasFrames[j][1].Init(psFrame->x.miRaw, psFrame->y.miRaw, psFrame->z.miRaw);
+			psFrame = &psBump->psVertices[aiVertex[j]].sNormal;
+			psTextured->aasFrames[j][2].Init(psFrame->x.miRaw, psFrame->y.miRaw, psFrame->z.miRaw);
+		}
 	}
 
 	psTextured->bAllLights = psLight->bAllLights;
@@ -2844,13 +2904,17 @@ static FORCE_INLINE int64 RasterBumpChannel(uint32 uiByte)
 //
 // A bumped pixel's shade: its point lights' (interpolated into aiShade)
 // with the ambient light and the lights far away on uiTexel's normal (x in
-// red, y in green, z in blue, in the mesh's space), each channel clamped.
+// red, y in green, z in blue), each channel clamped.  The normal is in the
+// mesh's space, or in tangent space: turned into the mesh's by the
+// pixel's tangent space, its corners' across the triangle, and made a
+// unit, as Mesh.frag makes it.
 //
 //////////////////////////////////////////////////////////////////////////
 static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint32 uiTexel, int32* aiShade, int64 iW0, int64 iW1, int64 iW2)
 {
 	SInt64Vec3					sNormal;
 	SInt64Vec3					sTurned;
+	SInt64Vec3					asFrame[3];
 	SInt32Vec3					sPosition;
 	SRasterShade				sShade;
 	SRasterDirectionalLight*	psDirectional;
@@ -2861,10 +2925,42 @@ static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint3
 	int64						iF2;
 	int64						iTotal;
 	uint64						uiLights;
+	uint64						uiLength;
 	size						i;
+	int							k;
 	int							iTurnShift;
 
 	sNormal.Init(RasterBumpChannel((uiTexel >> 16) & 0xFF), RasterBumpChannel((uiTexel >> 8) & 0xFF), RasterBumpChannel(uiTexel & 0xFF));
+
+	//The pixel's place across the triangle as its UV is (by depth with a perspective camera).
+	iF1 = 0;
+	iF2 = 0;
+	if (psTextured->bTangent || (psTextured->uiLights != 0))
+	{
+		iWeight1 = iW1 * psTextured->aiUVDepth[1];
+		iWeight2 = iW2 * psTextured->aiUVDepth[2];
+		iTotal = iW0 * psTextured->aiUVDepth[0] + iWeight1 + iWeight2;
+		iF1 = RasterFraction16(iWeight1, iTotal);
+		iF2 = RasterFraction16(iWeight2, iTotal);
+	}
+	if (psTextured->bTangent)
+	{
+		for (k = 0; k < 3; k++)
+		{
+			asFrame[k].Init(psTextured->aasFrames[0][k].x + (((psTextured->aasFrames[1][k].x - psTextured->aasFrames[0][k].x) * iF1 + (psTextured->aasFrames[2][k].x - psTextured->aasFrames[0][k].x) * iF2) >> 16),
+							psTextured->aasFrames[0][k].y + (((psTextured->aasFrames[1][k].y - psTextured->aasFrames[0][k].y) * iF1 + (psTextured->aasFrames[2][k].y - psTextured->aasFrames[0][k].y) * iF2) >> 16),
+							psTextured->aasFrames[0][k].z + (((psTextured->aasFrames[1][k].z - psTextured->aasFrames[0][k].z) * iF1 + (psTextured->aasFrames[2][k].z - psTextured->aasFrames[0][k].z) * iF2) >> 16));
+		}
+		sTurned.Init((asFrame[0].x * sNormal.x + asFrame[1].x * sNormal.y + asFrame[2].x * sNormal.z) >> SRasterUnit::Bits,
+					 (asFrame[0].y * sNormal.x + asFrame[1].y * sNormal.y + asFrame[2].y * sNormal.z) >> SRasterUnit::Bits,
+					 (asFrame[0].z * sNormal.x + asFrame[1].z * sNormal.y + asFrame[2].z * sNormal.z) >> SRasterUnit::Bits);
+		uiLength = RasterSquareRoot((uint64)Int64Vec3Dot(&sTurned, &sTurned));
+		if (uiLength > 0)
+		{
+			sNormal.Init((sTurned.x * 65536) / (int64)uiLength, (sTurned.y * 65536) / (int64)uiLength, (sTurned.z * 65536) / (int64)uiLength);
+		}
+	}
+
 	sShade = psTextured->pcLights->msAmbient;
 	sShade.r += aiShade[0];
 	sShade.g += aiShade[1];
@@ -2879,17 +2975,11 @@ static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint3
 		}
 	}
 
-	//Every light: the normal turned into the lights' space, a unit as a vertex's is, and the pixel's place there across the
-	//triangle as its UV is (by depth with a perspective camera).
+	//Every light: the normal turned into the lights' space, a unit as a vertex's is, and the pixel's place there.
 	if (psTextured->uiLights != 0)
 	{
 		iTurnShift = RASTER_AXIS_BITS + 16 - SRasterUnit::Bits;
 		sTurned.Init(Int64Vec3Dot(&sNormal, &psTextured->asTurn[0]) >> iTurnShift, Int64Vec3Dot(&sNormal, &psTextured->asTurn[1]) >> iTurnShift, Int64Vec3Dot(&sNormal, &psTextured->asTurn[2]) >> iTurnShift);
-		iWeight1 = iW1 * psTextured->aiUVDepth[1];
-		iWeight2 = iW2 * psTextured->aiUVDepth[2];
-		iTotal = iW0 * psTextured->aiUVDepth[0] + iWeight1 + iWeight2;
-		iF1 = RasterFraction16(iWeight1, iTotal);
-		iF2 = RasterFraction16(iWeight2, iTotal);
 		sPosition.Init(psTextured->asCorners[0].x + (int32)((((int64)psTextured->asCorners[1].x - psTextured->asCorners[0].x) * iF1 + ((int64)psTextured->asCorners[2].x - psTextured->asCorners[0].x) * iF2) >> 16),
 					   psTextured->asCorners[0].y + (int32)((((int64)psTextured->asCorners[1].y - psTextured->asCorners[0].y) * iF1 + ((int64)psTextured->asCorners[2].y - psTextured->asCorners[0].y) * iF2) >> 16),
 					   psTextured->asCorners[0].z + (int32)((((int64)psTextured->asCorners[1].z - psTextured->asCorners[0].z) * iF1 + ((int64)psTextured->asCorners[2].z - psTextured->asCorners[0].z) * iF2) >> 16));
