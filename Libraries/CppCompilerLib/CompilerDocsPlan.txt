@@ -12,7 +12,8 @@ This is a plan, not a go-ahead.  My answers are under "Decided" (all of the ques
 
 Status (2026-12-06): steps 1 to 39 are built, the last at 2edee582b; the record is design/front-end.md's "The
 reference".  Step 40 keeps this plan rather than deleting it: the site's tools cite it by step and decision, and its
-"Bugs and issues found" and "Questions for me" are still open.  Nothing more is added to the steps.
+"Bugs and issues found" are still open.  "Questions for me" were answered 2026-12-06 (under its heading): the tests
+asked for are written, and what I decided to build is listed there, not built yet.  Nothing more is added to the steps.
 
 
 What "complete" means
@@ -889,6 +890,60 @@ in passing; each says what was done with it, if anything.
 240. Bug 42 again, with <type_traits>: the try harness's IDE check says "the parser's or preprocessor's errors" for a
     program using aligned_storage<4, 32>, which both processors compile and run (returning 348). Found writing the
     implementation-defined index (step 37).
+241. overloading.md (tests for question 115): an rvalue reference to a function doesn't bind a function lvalue: void
+    G(){} int H(void(&&)()){return 2;} with void (&&r)() = G; H(G); is refused on both ("A reference declared && cannot
+    be bound to something with a name", CPP65TypeChecker.cpp:4933; "No function matches the arguments"); C++14 takes it
+    ([dcl.init.ref] p5), as g++ does.
+242. exceptions.md (tests for question 119): catch (int (S::*p)()) of throw nullptr gives a p that isn't null (801 on
+    both: p == 0, p == nullptr and !p all false): Libc65's exception.cpp:450-454 hands the handler
+    &psException->pvCaught, a 4 byte void*, for an 8 byte member function pointer. [except.handle] p3 makes it null.
+243. declarators.md (tests for question 111): block scope default arguments leak: with int F(int a, int b = 2) and int
+    Inner() { int F(int a = 5, int b = 7); return F(); }, a later int After() { return F(3); } returns 37 on both; C++14
+    gives 32 ([dcl.fct.default] p4). Calls before Inner get 32.
+244. derived.md (tests for question 105): a covariant return of a class completed later is taken: struct B; struct Y : X
+    { B* F(); }; struct B : A { }; overriding virtual A* F() builds and runs (1); C++14 refuses it ([class.virtual] p8).
+245. special.md (tests for question 114): a local reference bound through a returned reference is refused: const T& r =
+    Pass(T(5)); and const S& r = S(1).Self(); give "not supported (CPP65IRFrontEndStatements.cpp line 499)" on both;
+    C++14 takes them.
+246. statements.md (tests for question 85): for (int x : Make().Self()) with a temporary that has a destructor is
+    refused, "doesn't support yet" (CPP65IRFrontEndStatements.cpp line 55) on both, where g++ gives 166; without a
+    destructor it runs and returns 7, reading the temporary after C++14 has destroyed it.
+247. casts-and-memory.md and operators.md (tests for question 92): the pages said (int*)0x10 < (int*)0x80000000 on the
+    W65C816; a pointer there keeps 24 bits with its top byte zeroed both ways, so (int*)-1 is 0x00FFFFFF and
+    (int*)0x80000000 is null. Corrected. Also found: delete of a void* calls a sized operator delete the program
+    declares, with size 0.
+248. names.md (tests for question 35): the page's label for Box<char>::In<long>::Get was wrong: it is
+    _Box__T_c_c__In__T_l__Get, the default argument written. Corrected.
+249. Bug 42 again: the try harness's IDE check says "the parser's or preprocessor's errors" for any program that
+    includes Libc65's <exception> or <typeinfo>, even a trivial one; both processors compile them.
+250. lexical.md (tests for question 78): an unsuffixed decimal above LLONG_MAX (9223372036854775808) is taken as
+    unsigned long long with no message on both (CppTokeniser.cpp:707); C++14 makes it ill-formed, g++ warns.
+251. lexical.md (question 78): u8'a', hex floats (0x1p-2) and a named variadic macro parameter (args...) are taken with
+    no message; each is ill-formed in C++14 and g++ refuses the first two.
+252. lexical.md (question 78): X<&operator<= > and X<&Y::operator<=> are refused, "The template argument must name a
+    global or a function"; valid C++14 (g++ gives 5).
+253. lexical.md (question 78): #define G(a, ...) X(a , ## __VA_ARGS__) with G(1,) drops the comma ("1", where C++14 and
+    g++ give "1 ,"); TestPreprocessorStandardExample7 relies on it.
+254. constants.md (question 78/95): enum E : long { X = (long)1e30 }; gives 0 and isn't refused; the conversion is
+    undefined, so the enumerator isn't a constant expression and C++14 requires a refusal.
+255. calling.md (tests for question 46): the page cited [expr.call] p4 as leaving a parameter's lifetime to the
+    implementation; N4140's p4 ends it when the function returns. The compiler destroys a copy passed by address at the
+    end of the full expression, as g++ does and later standards allow (CWG 1880). The page now says so.
+256. calling.md (question 41): the page's 65C64 narrow argument rule contradicted the code: on both processors the
+    caller zero extends a narrow argument and a callee with a signed parameter sign extends it (the W65C816 assumes a
+    zero high byte, so $12FD gives $11FD); the caller extends narrow results. Corrected.
+257. extensions.md (question 5): std::is_class<S> and __is_class(S) of a class only declared are refused ("The class has
+    not been defined"): CPP65TypeChecker.cpp:6122 requires a complete class for every trait; [meta.unary.cat] puts no
+    such requirement on is_class.
+258. extensions.md (question 10): C sources' tentative definitions: with CConversions on, int x; int x; writes _x twice
+    and the unit fails to assemble ("Symbol is already defined '_x'"); CPPGlobals.cpp:534-539's RedeclaredVariable
+    returns NULL in C, so AddVariable runs again. C11 6.9.2 makes them one variable.
+259. debug.md (question 54): Asm65Linker.cpp:1769-1776 adds a section's line 0 after the object's own lines, so where
+    one section ends and the next begins at the same address the line 0 wins and FindLine at the second function's first
+    instruction finds nothing (a linked .debug at 0x10008).
+260. The IDE's checker takes __builtin_offsetof(S, c[i]) with an index that isn't constant, which the compiler refuses.
+261. debug.md (question 54): a class's debug key is where it is defined, or where it is declared in a unit that only
+    declares it, so a class declared in a header and defined in a unit is two types, not merged. The page says so.
 
 
 Questions for me
@@ -896,6 +951,42 @@ Questions for me
 
 Asked while the pages are written: rules the code or a test contradicts (5c), rules a page states that no test shows
 and whether each gets a test (5d), and anything else only I can decide.  Each says which page and what it holds up.
+
+Answered 2026-12-06.  My answers: every rule a question says no test shows gets a test; a behaviour a question asks
+"Meant?" or "Keep?" of is kept and the page says so, unless it is a wrong answer; the rest one at a time.
+  - Tests written (TestCppCompilerLib's TestCPPObjectsAndNames, TestCPPCallsAndRuntime, TestCPPOptionsAndOutput,
+    TestCPPBasicAndConversions, TestCPPOperatorsAndClasses, TestCPPDeclarationsAndAccess and
+    TestCPPOverloadsAndTemplates, the clause files ClauseNN[p-v].txt, and TestLibc65Stdlib), each homed on its page:
+    2, 10 to 13, 15, 18, 19, 22 to 24, 28 to 32, 35, 37, 38, 41 to 44, 46 to 50, 53, 54, 57, 61, 65 to 75, 78 to 83,
+    85, 88 to 92, 95, 98 to 106, 108, 111 to 116, 119 to 121, 125, 127, 131, 132, 134 and 137.  The rules that
+    turned out to be wrong answers have no tests: they are bugs, below.
+  - Kept, the page saying so: 1 (the three layouts checked against MSVC 2019, x86: each differs as the page says), 3,
+    4, 6, 8, 9, 14, 17, 20, 21, 25 (Libc65's own detail, not the ABI), 26, 27, 34 (such a global gets an
+    R_Initialise that puts it on the exit list), 39, 45, 52, 55, 56, 58 (the code is right; the test's comment
+    corrected), 59, 62, 64, 77, 84, 86, 94, 96, 107, 110, 113, 122, 126, 130, 139 and 140.
+  - Done on the pages: 51 (said on runtime.md, calling.md and beside the optimiser's loop idioms), 97, 133, 135.
+    63 had no question left.  40: right as it is: start-up calls R_RunExitLists as an ordinary function after main,
+    so it needn't be resident.
+  - Decided, kept: 33 ((void)gs; keeps nothing); 76 (__STDC_HOSTED__ stays 1).
+  - Decided, to build:
+    - 5: only the property traits need a complete class; is_class and the other category traits answer for one only
+      declared.
+    - 7 and 129: a weak function is never inlined (as g++).
+    - 16: a WarnNarrowing project setting, off, read by hcp65build and the IDE's configurations dialog.
+    - 36: the five labels that clash are fixed, the naming scheme changed (planned first).
+    - 60: the IDE records a profile as a program runs in the emulator, and the build uses it (HCP65-IDE's work list).
+    - 87: an operator function C++14 finds ambiguous with a built-in operator is still called, with a warning, as g++.
+    - 93: without exceptions, new T tests what operator new gives and makes no object for null.
+    - 100: an anonymous union in an unnamed namespace needs no static, as C++14 says.
+    - 109: inline variables, as C++17: written COMDAT, one kept.
+    - 117: catch (B*&) catches only a thrown B*, as C++14 says.
+    - 118: a build without exceptions links exception.cpp: std::terminate, set_terminate and std::exception are there.
+    - 123: explicit instantiation of variable templates and static data members.
+    - 124: an instantiation depth limit, 1024 unless an option says otherwise; past it an error naming the chain.
+    - 128: Libc65 gets <utility> (move, forward, move_if_noexcept, declval, swap); <typeinfo> stays as it is.
+    - 136: a virtual call through a final class or a final function is a direct call.
+    - 138: the Libc65 functions that may be reentered are worked out and listed (no state, no code that changes
+      itself), with a test calling some from an interrupt.
 
  1. data.md, The vtable pointer: the layout is said to be MSVC's, but three cases look not to be (not checked
     against MSVC): struct N : A { virtual void h(); char n; } with A not polymorphic puts the vtable pointer after
