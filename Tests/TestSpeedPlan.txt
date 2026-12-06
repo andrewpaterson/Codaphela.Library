@@ -227,6 +227,11 @@ IDE checks the same passes and failures) as a run in one process.
    passing and as fast.  The 798 MB seen during the merged main's run was a single sample, not its peak.  Nothing
    showed it had grown: the exceptions work costs nothing in a build without them, and the system headers' template
    bodies are only <exception>'s.  Whether TestHCP65Lib can go back into the sweep is the user's call.
+   TestHCP65Lib is back in the sweep (the user, 2026-12-06): a sweep runs without -skip TestHCP65Lib.  Sweep.py and
+   the Linux sweep script never dropped it from their lists; only the 2026-11-20 sweep's command line left it out.  Run
+   alone from a git archive of HEAD (CommonLibraries b07ddffa7, HCP65 7bccc70), Release x64 on Linux, on this
+   machine (125 GB now, not 7.9) with other sessions' runs beside it: 3368 passed, 0 failed, 43:43, peak working set
+   1.86 GB.
 
 Order: 1 and 5 (the biggest win, small and safe), then 3, then 2 (a to c, then d after the user's answer), then 4 (measure,
 then the user decides on lockstep).  Each step is announced to the other sessions before its runs.
