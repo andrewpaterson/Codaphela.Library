@@ -577,6 +577,19 @@ void TestSceneViewWalk(void)
 		AssertFloat(sStart.sTarget.z - 2 * fStep, sNow.sTarget.z, 4);
 		AssertSize(1, pDraw->NumViewUndos());
 
+		//A controller's stick pushed half way walks half as far a step; pushed all the way, the next is whole.
+		AssertTrue(pForward->Press(0.5f));
+		sNow = pDraw->GetView();
+		AssertFloat(sStart.sTarget.z - 2.5f * fStep, sNow.sTarget.z, 4);
+		AssertTrue(pForward->Press(1.0f));
+		pView->WalkStep();
+		sNow = pDraw->GetView();
+		AssertFloat(sStart.sTarget.z - 3.5f * fStep, sNow.sTarget.z, 4);
+		AssertTrue(pForward->Release());
+		pView->WalkStep();
+		sView = pDraw->GetView();
+		AssertFloat(sStart.sTarget.z - 3.5f * fStep, sView.sTarget.z, 4);
+
 		//Z is slower; ] and [ double and halve the step, Alt+[ puts it back.
 		AssertTrue(TestSceneViewRun(pView, "Walk.Slower"));
 		AssertFloat(fStep / SCENE_VIEW_WALK_SLOWER, pView->GetWalkStep(), 4);

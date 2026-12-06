@@ -96,6 +96,7 @@ protected:
 	int64						miLastWheel;  //When the wheel last rolled in a run kept as one change, 0 if the run has ended.
 	bool						mbWalking;  //Max's Walkthrough is on (SVB_Max).
 	uint32						muiWalkKeys;  //Bits of the ways to walk that are held: its held commands' (SVWK_*).
+	float32						mafWalkValues[8];  //How far each way's keys are pushed, by its bit's index: 1 for a key, less for a stick part way.
 	bool						mbWalkPosted;  //WalkStep is posted to the window.
 	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_SLOWER times shorter.
 	float32						mfStepScale;  //] and [ double and halve it, Alt+[ puts it back to 1.
@@ -146,7 +147,9 @@ protected:
 	void							KeepDrag(void);
 	void							StartWalk(void);
 	void							EndWalk(void);
-	void							HoldWalk(uint32 uiBit, bool bDown);
+	void							HoldWalk(uint32 uiBit, bool bDown, float32 fValue);
+	static size						WalkIndex(uint32 uiBit);
+	float32							WalkValue(uint32 uiBit);
 	void							RemoveCommands(void);
 };
 

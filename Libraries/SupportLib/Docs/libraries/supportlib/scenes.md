@@ -328,7 +328,8 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 [`SceneViewLib/SceneView.h`] is the canvas with the view's mouse and keys.  With 3D Studio Max's navigation (SVB_Max)
 its keys are commands, View.* and Walk.* ([`CSceneView::AddCommands`]), so a keymap can change them: bound in its key
 contexts, "3D View" and, while walking, "Walking" inside it ([`CSceneView::AddContexts`]); walking's are held
-commands, told when their keys go down and up.  A program with no keymap of its own puts them in its window's set
+commands, told when their keys go down and up and how far they're pushed, so a controller's stick bound to one walks
+as fast as it's pushed ([`CCommand::GetValue`]).  A program with no keymap of its own puts them in its window's set
 ([`CSceneView::UseWindowCommands`]).  One such view to a set.  The mouse's drags aren't commands, but the right
 button is one of Walk.Fall's keys, in the Walking context only, so it can be moved to another command or taken away.  Its help says the keys the
 commands have now, not the defaults: [`CSceneView::AppendHelp`] is a line of it ("Z fits, Shift+Z undoes, ..."), and

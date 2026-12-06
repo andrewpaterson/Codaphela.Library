@@ -38,6 +38,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SVWK_Fall		0x0020
 #define SVWK_RollLeft	0x0040
 #define SVWK_RollRight	0x0080
+#define SVWK_Count		8
 
 
 //What a command of the view does.
@@ -201,6 +202,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	miLastWheel = 0;
 	mbWalking = false;
 	muiWalkKeys = 0;
+	memset(mafWalkValues, 0, sizeof(mafWalkValues));
 	mbWalkPosted = false;
 	mbSlower = false;
 	mfStepScale = 1.0f;
@@ -247,6 +249,7 @@ void CSceneView::Class(void)
 	U_Int64(miLastWheel);
 	U_Bool(mbWalking);
 	U_UInt32(muiWalkKeys);
+	U_Float32Array(mafWalkValues, 8);
 	U_Bool(mbWalkPosted);
 	U_Bool(mbSlower);
 	U_Float32(mfStepScale);
@@ -783,8 +786,40 @@ void CSceneView::HoldCommand(CCommand* pcCommand, bool bDown)
 	psCommand = SceneViewCommand(pcCommand->GetName());
 	if (psCommand != NULL)
 	{
-		HoldWalk(psCommand->uiWalkBit, bDown);
+		HoldWalk(psCommand->uiWalkBit, bDown, pcCommand->GetValue());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of mafWalkValues is uiBit's (one of SVWK_*).
+//
+//////////////////////////////////////////////////////////////////////////
+size CSceneView::WalkIndex(uint32 uiBit)
+{
+	size	i;
+
+	for (i = 0; i < SVWK_Count; i++)
+	{
+		if (uiBit == (1u << i))
+		{
+			return i;
+		}
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far uiBit's way is to be walked this step: the part of a whole step
+// its keys are pushed, 0 if they aren't held.
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CSceneView::WalkValue(uint32 uiBit)
+{
+	return (muiWalkKeys & uiBit) ? mafWalkValues[WalkIndex(uiBit)] : 0.0f;
 }
 
 
@@ -801,10 +836,12 @@ bool CSceneView::CanStartWalkCommand(void) { return !mbWalking; }
 //////////////////////////////////////////////////////////////////////////
 //
 // While walking, uiBit's way is walked from now while bDown, starting
-// the steps if none is posted.  Let go, it stops.
+// the steps if none is posted, each step fValue of a whole one (a stick
+// pushed part way walks slower; a key is 1).  Let go, it stops.  Told
+// again while down, the steps from then are as long as fValue says.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneView::HoldWalk(uint32 uiBit, bool bDown)
+void CSceneView::HoldWalk(uint32 uiBit, bool bDown, float32 fValue)
 {
 	if (!bDown)
 	{
@@ -815,6 +852,7 @@ void CSceneView::HoldWalk(uint32 uiBit, bool bDown)
 	{
 		return;
 	}
+	mafWalkValues[WalkIndex(uiBit)] = (fValue > 1.0f) ? 1.0f : fValue;
 	muiWalkKeys |= uiBit;
 	if (!mbWalkPosted)
 	{
@@ -1027,42 +1065,10 @@ void CSceneView::WalkStep(void)
 	}
 
 	fStep = GetWalkStep();
-	fForward = 0;
-	fRight = 0;
-	fUp = 0;
-	if (muiWalkKeys & SVWK_Forward)
-	{
-		fForward += fStep;
-	}
-	if (muiWalkKeys & SVWK_Back)
-	{
-		fForward -= fStep;
-	}
-	if (muiWalkKeys & SVWK_Right)
-	{
-		fRight += fStep;
-	}
-	if (muiWalkKeys & SVWK_Left)
-	{
-		fRight -= fStep;
-	}
-	if (muiWalkKeys & SVWK_Rise)
-	{
-		fUp += fStep;
-	}
-	if (muiWalkKeys & SVWK_Fall)
-	{
-		fUp -= fStep;
-	}
-	fRoll = 0;
-	if (muiWalkKeys & SVWK_RollLeft)
-	{
-		fRoll += SCENE_VIEW_WALK_ROLL * mfLookSpeed;
-	}
-	if (muiWalkKeys & SVWK_RollRight)
-	{
-		fRoll -= SCENE_VIEW_WALK_ROLL * mfLookSpeed;
-	}
+	fForward = (WalkValue(SVWK_Forward) - WalkValue(SVWK_Back)) * fStep;
+	fRight = (WalkValue(SVWK_Right) - WalkValue(SVWK_Left)) * fStep;
+	fUp = (WalkValue(SVWK_Rise) - WalkValue(SVWK_Fall)) * fStep;
+	fRoll = (WalkValue(SVWK_RollLeft) - WalkValue(SVWK_RollRight)) * SCENE_VIEW_WALK_ROLL * mfLookSpeed;
 	mpDraw->Walk(fForward, fRight, fUp);
 	if (fRoll != 0)
 	{
