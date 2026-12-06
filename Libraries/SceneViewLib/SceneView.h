@@ -27,13 +27,24 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCENE_VIEW_ZOOM_FACTOR		1.1f	//For each roll of the wheel.
 #define SCENE_VIEW_CLICK_PIXELS		4		//How far the pointer may move between pressing and letting go of the left button for a click.
+#define SCENE_VIEW_DRAG_ZOOM		1.01f	//For each pixel dragged up, with SVB_Max's Control+Alt and the middle button.
+#define SCENE_VIEW_WHEEL_RUN		500		//Milliseconds between rolls of the wheel that are one change to the view for undoing.
 
 
 //Which buttons move the view.
 enum ESceneViewButtons
 {
 	SVB_LeftTurns,		//The left button's drag turns the view and the middle or right button's pans.
-	SVB_MiddleTurns,	//The middle button's drag turns the view, and with Shift pans, as Blender's: the left button is left for what's being worked on.
+	SVB_Max,			//As 3D Studio Max's: the middle button's drag pans, with Alt turns the view, with Control+Alt zooms; the left button is left for what's being worked on.
+};
+
+
+//Which way a turn of the view is kept to, with Shift held (SVB_Max).
+enum ESceneViewAxis
+{
+	SVA_Either,		//Not yet chosen: the first movement chooses.
+	SVA_Across,		//Yaw only.
+	SVA_UpDown,		//Pitch only.
 };
 
 
@@ -42,6 +53,9 @@ enum ESceneViewButtons
 //button pressed and let go without moving further than SCENE_VIEW_CLICK_PIXELS is a click, which its click event tells of
 //(GetClick is where); with SVB_LeftTurns anything further is a drag.  What else a page wants of its keys it adds
 //(AddInputAction).
+//With SVB_Max, as 3D Studio Max's: the wheel zooms about the point under the pointer, Shift held while turning keeps the
+//turn to the way it first moved, Z fits the scene to the view the way it looks (Zoom Extents), and each drag, run of the
+//wheel, Z and Home is kept to be undone by Shift+Z and redone by Shift+Y (CSceneCanvasDraw::KeepView).
 class CSceneView : public CCanvas
 {
 CONSTRUCTABLE(CSceneView);
@@ -52,6 +66,10 @@ protected:
 	SInt32Vec2					msLastPointer;  //In the view, at the last movement over it.
 	SInt32Vec2					msPressed;  //Where the left button went down.
 	bool						mbClick;  //The left button is down and hasn't moved far enough to be a drag.
+	bool						mbMiddle;  //The middle button was down at the last movement (SVB_Max).
+	bool						mbDragKept;  //The view was kept before this drag of the middle button changed it.
+	ESceneViewAxis				meAxis;  //Which way this drag's turn is kept to with Shift held.
+	int64						miLastWheel;  //When the wheel last rolled in a run kept as one change, 0 if the run has ended.
 	CComponentEvent<CSceneView>	mcClicked;
 
 public:
@@ -70,9 +88,15 @@ public:
 	void							ReleaseAction(SComponentInputEvent* psEvent);
 	void							RendererAction(SComponentInputEvent* psEvent);
 	void							HomeAction(SComponentInputEvent* psEvent);
+	void							MiddleReleaseAction(SComponentInputEvent* psEvent);
+	void							ZAction(SComponentInputEvent* psEvent);
+	void							YAction(SComponentInputEvent* psEvent);
+	void							DragHeld(int32 iRight, int32 iDown, bool bLeft, bool bMiddle, bool bRight, bool bShift, bool bControl, bool bAlt);
+	void							WheelAt(int32 x, int32 y, bool bForward, int64 iNow);
 
 protected:
 	void							Drag(int32 iRight, int32 iDown);
+	void							KeepDrag(void);
 };
 
 

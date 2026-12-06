@@ -45,12 +45,35 @@ void STurntable::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void STurntable::Frame(SFloat32Vec3* psCentre, float32 fRadius)
 {
-	float32	fHalfFOV;
-
 	fFOV = TURNTABLE_FOV;
-	fHalfFOV = atanf(tanf(fFOV * 0.5f) * 3.0f / 4.0f);
 	fYaw = 0;
 	fPitch = 0;
+	Fit(psCentre, fRadius, 4, 3);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Looking at psCentre the way it looks now, with its field of view, from
+// far enough away to see all of a sphere of fRadius about it across the
+// shorter way of a view iWidth by iHeight (4 by 3 if it has no size): 3D
+// Studio Max's Zoom Extents.
+//
+//////////////////////////////////////////////////////////////////////////
+void STurntable::Fit(SFloat32Vec3* psCentre, float32 fRadius, int32 iWidth, int32 iHeight)
+{
+	float32	fHalfFOV;
+
+	if ((iWidth <= 0) || (iHeight <= 0))
+	{
+		iWidth = 4;
+		iHeight = 3;
+	}
+	fHalfFOV = atanf(tanf(fFOV * 0.5f) * (float32)iHeight / (float32)iWidth);
+	if (iHeight > iWidth)
+	{
+		fHalfFOV = fFOV * 0.5f;
+	}
 	fDistance = fRadius / sinf(fHalfFOV);
 	sTarget = *psCentre;
 }
@@ -139,6 +162,30 @@ void STurntable::Pan(int32 iRight, int32 iDown, int32 iWidth)
 void STurntable::Zoom(float32 fFactor)
 {
 	fDistance /= fFactor;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Closer by fFactor towards the point of the target's plane under the
+// pixel x, y of a view iWidth by iHeight (ScreenToPlane), which stays
+// under that pixel: the eye and the target both move towards it, as 3D
+// Studio Max's wheel zooms about the mouse point.  False, and zoomed
+// towards the target, for a view with no size or no field of view.
+//
+//////////////////////////////////////////////////////////////////////////
+bool STurntable::ZoomAbout(float32 fFactor, int32 x, int32 y, int32 iWidth, int32 iHeight)
+{
+	SFloat32Vec3	sPoint;
+
+	if (!ScreenToPlane(x, y, iWidth, iHeight, &sPoint))
+	{
+		Zoom(fFactor);
+		return false;
+	}
+	sTarget = sPoint + ((sTarget - sPoint) / fFactor);
+	fDistance /= fFactor;
+	return true;
 }
 
 

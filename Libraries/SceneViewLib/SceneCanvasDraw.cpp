@@ -31,6 +31,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCENE_FRAME_MILLISECONDS	16		//Between frames while it plays, about 60 a second.
 #define SCENE_STATUS_MILLISECONDS	500		//After a frame, when the status shows its time.
+#define SCENE_VIEW_HISTORY			100		//Changes to the view kept for UndoView.
 #define SCENE_LONGEST_STEP			0.1f	//Seconds the animations move on by at most in a frame, after a pause say.
 #define SCENE_RASTER_UNITS			(1 << 20)	//The raster renderer's units the scene's radius is.
 
@@ -69,6 +70,9 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	muiView = 0;
 	msStart.Init();
 	msView.Init();
+	masViewUndo.Init();
+	masViewRedo.Init();
+	mbBoundsStale = false;
 	PlaceCamera();
 
 	mbPlaying = true;
@@ -115,6 +119,9 @@ void CSceneCanvasDraw::Class(void)
 	U_Size(muiView);
 	U_Unknown(STurntable, msStart);
 	U_Unknown(STurntable, msView);
+	U_Unknown(CArrayTurntable, masViewUndo);
+	U_Unknown(CArrayTurntable, masViewRedo);
+	U_Bool(mbBoundsStale);
 	U_Bool(mbPlaying);
 	U_Int64(miLastFrame);
 	U_Float64(mfDrawMilliseconds);
@@ -152,6 +159,8 @@ void CSceneCanvasDraw::Free(void)
 		mcRasterFactory.Kill();
 	}
 	mcVulkanFactory.Kill();
+	masViewRedo.Kill();
+	masViewUndo.Kill();
 	mszName.Kill();
 	CCanvasDraw::Free();
 }
@@ -230,6 +239,9 @@ void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName)
 	MakePlayers();
 	Advance(0);
 	FindBounds();
+	mbBoundsStale = false;
+	masViewUndo.ReInit();
+	masViewRedo.ReInit();
 	StartView();
 
 	mbVulkan = false;
@@ -256,6 +268,7 @@ void CSceneCanvasDraw::SceneChanged(const char* szName)
 {
 	mszName.Set(szName);
 	mbSceneChanged = true;
+	mbBoundsStale = true;
 	SetStatus();
 	Changed();
 }
@@ -564,6 +577,117 @@ void CSceneCanvasDraw::Zoom(float32 fFactor)
 {
 	msView.Zoom(fFactor);
 	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// More than 1 is closer, towards what's under the pixel x, y of the view,
+// which stays under it (STurntable::ZoomAbout).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::ZoomAbout(float32 fFactor, int32 x, int32 y)
+{
+	msView.ZoomAbout(fFactor, x, y, msSize.x, msSize.y);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Looking the way it does at all of the scene (STurntable::Fit).  Its
+// bounds are found again if it changed (SceneChanged), when the meshes'
+// editors hold their outputs (as SceneChanged's caller has given them),
+// so nothing is made again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::ZoomExtents(void)
+{
+	if (mbBoundsStale)
+	{
+		FindBounds();
+		mbBoundsStale = false;
+	}
+	msView.Fit(&msCentre, mfRadius, msSize.x, msSize.y);
+	Changed();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keeps where the view is, before a change to it, for UndoView: what was
+// undone can no longer be redone.  The oldest of more than
+// SCENE_VIEW_HISTORY goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::KeepView(void)
+{
+	if (masViewUndo.NumElements() >= SCENE_VIEW_HISTORY)
+	{
+		masViewUndo.RemoveAt(0);
+	}
+	masViewUndo.Add(&msView);
+	masViewRedo.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Back to where the view was before its last kept change.  False if
+// there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneCanvasDraw::UndoView(void)
+{
+	if (masViewUndo.NumElements() == 0)
+	{
+		return false;
+	}
+	masViewRedo.Add(&msView);
+	msView = *masViewUndo.Tail();
+	masViewUndo.RemoveTail();
+	Changed();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// To where the view was before the last UndoView.  False if there's none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneCanvasDraw::RedoView(void)
+{
+	if (masViewRedo.NumElements() == 0)
+	{
+		return false;
+	}
+	masViewUndo.Add(&msView);
+	msView = *masViewRedo.Tail();
+	masViewRedo.RemoveTail();
+	Changed();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CSceneCanvasDraw::NumViewUndos(void) const
+{
+	return masViewUndo.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where the view is.
+//
+//////////////////////////////////////////////////////////////////////////
+STurntable CSceneCanvasDraw::GetView(void) const
+{
+	return msView;
 }
 
 

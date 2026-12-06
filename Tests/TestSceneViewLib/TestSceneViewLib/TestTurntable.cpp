@@ -221,6 +221,60 @@ void TestTurntableScreenToPlane(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Fitted, the view looks the way it did at the centre from as far as
+// Frame would; zoomed about a pixel, what was under it still is, and the
+// distance is divided by the factor.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTurntableFitAndZoomAbout(void)
+{
+	STurntable		sView;
+	STurntable		sFramed;
+	SFloat32Vec3	sCentre;
+	SFloat32Vec3	sPoint;
+	SFloat32Vec3	sAfter;
+
+	sCentre.Init(1, 2, 3);
+	sFramed.Init();
+	sFramed.Frame(&sCentre, 2.0f);
+
+	sView.Init();
+	sView.Orbit(40, -30);
+	sView.Pan(7, 3, 200);
+	sView.Fit(&sCentre, 2.0f, 200, 150);
+	AssertFloat3(SFloat32Vec3(1, 2, 3), &sView.sTarget, 4);
+	AssertFloat(-40 * TURNTABLE_ORBIT_RADIANS, sView.fYaw, 4);
+	AssertFloat(-30 * TURNTABLE_ORBIT_RADIANS, sView.fPitch, 4);
+	AssertFloat(sFramed.fDistance, sView.fDistance, 4);
+	sView.Fit(&sCentre, 2.0f, 0, 0);  //No size is 4 by 3.
+	AssertFloat(sFramed.fDistance, sView.fDistance, 4);
+	sView.Fit(&sCentre, 2.0f, 300, 100);  //Wide, the height is the shorter way.
+	AssertFloat(2.0f / sinf(atanf(tanf(sView.fFOV * 0.5f) / 3.0f)), sView.fDistance, 4);
+	sView.Fit(&sCentre, 2.0f, 100, 300);  //Tall, the width is.
+	AssertFloat(2.0f / sinf(sView.fFOV * 0.5f), sView.fDistance, 4);
+	sView.Fit(&sCentre, 2.0f, 200, 150);
+
+	AssertTrue(sView.ScreenToPlane(30, 20, 200, 100, &sPoint));
+	AssertTrue(sView.ZoomAbout(2.0f, 30, 20, 200, 100));
+	AssertFloat(sFramed.fDistance * 0.5f, sView.fDistance, 4);
+	AssertTrue(sView.ScreenToPlane(30, 20, 200, 100, &sAfter));
+	AssertFloat3(sPoint, &sAfter, 4);
+
+	AssertTrue(sView.ScreenToPlane(170, 90, 200, 100, &sPoint));
+	AssertTrue(sView.ZoomAbout(0.25f, 170, 90, 200, 100));
+	AssertFloat(sFramed.fDistance * 2.0f, sView.fDistance, 4);
+	AssertTrue(sView.ScreenToPlane(170, 90, 200, 100, &sAfter));
+	AssertFloat3(sPoint, &sAfter, 3);
+
+	sCentre = sView.sTarget;
+	AssertFalse(sView.ZoomAbout(2.0f, 0, 0, 0, 100));  //A view with no width zooms towards the target.
+	AssertFloat(sFramed.fDistance, sView.fDistance, 4);
+	AssertFloat3(sCentre, &sView.sTarget, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTurntable(void)
@@ -233,6 +287,7 @@ void TestTurntable(void)
 	TestTurntableOrbit();
 	TestTurntablePanAndZoom();
 	TestTurntableScreenToPlane();
+	TestTurntableFitAndZoomAbout();
 
 	TestStatistics();
 }

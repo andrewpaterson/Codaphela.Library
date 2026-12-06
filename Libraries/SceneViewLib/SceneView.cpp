@@ -18,7 +18,9 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include <stdlib.h>
+#include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/ComponentInput.h"
@@ -42,6 +44,10 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	msLastPointer.Init(0, 0);
 	msPressed.Init(0, 0);
 	mbClick = false;
+	mbMiddle = false;
+	mbDragKept = false;
+	meAxis = SVA_Either;
+	miLastWheel = 0;
 	mcClicked.Init();
 
 	SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -52,6 +58,12 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	AddInputAction(IAF_KeyUp, "Button 1", this, &CSceneView::ReleaseAction);
 	AddInputAction(IAF_KeyDown, "R", this, &CSceneView::RendererAction);
 	AddInputAction(IAF_KeyDown, "Home", this, &CSceneView::HomeAction);
+	if (meButtons == SVB_Max)
+	{
+		AddInputAction(IAF_KeyUp, "Button 3", this, &CSceneView::MiddleReleaseAction);
+		AddInputAction(IAF_KeyDown, "Z", this, &CSceneView::ZAction);
+		AddInputAction(IAF_KeyDown, "Y", this, &CSceneView::YAction);
+	}
 
 	PostInit();
 }
@@ -70,6 +82,10 @@ void CSceneView::Class(void)
 	U_2Int32(msLastPointer);
 	U_2Int32(msPressed);
 	U_Bool(mbClick);
+	U_Bool(mbMiddle);
+	U_Bool(mbDragKept);
+	U_Enum(meAxis);
+	U_Int64(miLastWheel);
 	U_Unknown(CComponentEvent<CSceneView>, mcClicked);
 }
 
@@ -166,19 +182,26 @@ void CSceneView::MovementAction(SComponentInputEvent* psEvent)
 void CSceneView::Drag(int32 iRight, int32 iDown)
 {
 	CComponentInput*	pcInput;
-	bool				bLeft;
-	bool				bMiddle;
-	bool				bRight;
 
 	pcInput = GetWindow()->GetComponentInput();
 	if (pcInput == NULL)
 	{
 		return;
 	}
-	bLeft = pcInput->IsSourceDown("Button 1");
-	bRight = pcInput->IsSourceDown("Button 2");
-	bMiddle = pcInput->IsSourceDown("Button 3");
+	DragHeld(iRight, iDown, pcInput->IsSourceDown("Button 1"), pcInput->IsSourceDown("Button 3"), pcInput->IsSourceDown("Button 2"), pcInput->IsShift(), pcInput->IsControl(), pcInput->IsAlt());
+}
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pointer has moved iRight, iDown with these buttons and keys held.
+// With SVB_Max a drag of the middle button starts when the button is
+// first seen down, so its pressing needn't be told of (with Alt held it
+// may come as a chord).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::DragHeld(int32 iRight, int32 iDown, bool bLeft, bool bMiddle, bool bRight, bool bShift, bool bControl, bool bAlt)
+{
 	if (meButtons == SVB_LeftTurns)
 	{
 		if (bLeft)
@@ -192,18 +215,66 @@ void CSceneView::Drag(int32 iRight, int32 iDown)
 		{
 			mpDraw->Pan(iRight, iDown);
 		}
+		return;
 	}
-	else if (bMiddle)
+
+	if (!bMiddle)
 	{
-		if (pcInput->IsShift())
-		{
-			mpDraw->Pan(iRight, iDown);
-		}
-		else
-		{
-			mpDraw->Orbit(iRight, iDown);
-		}
+		mbMiddle = false;
+		return;
 	}
+	if (!mbMiddle)
+	{
+		mbMiddle = true;
+		mbDragKept = false;
+		meAxis = SVA_Either;
+	}
+
+	KeepDrag();
+	if (bAlt && bControl)
+	{
+		mpDraw->Zoom(powf(SCENE_VIEW_DRAG_ZOOM, (float32)-iDown));
+	}
+	else if (bAlt)
+	{
+		if (bShift)
+		{
+			if (meAxis == SVA_Either)
+			{
+				meAxis = (abs(iRight) >= abs(iDown)) ? SVA_Across : SVA_UpDown;
+			}
+			if (meAxis == SVA_Across)
+			{
+				iDown = 0;
+			}
+			else
+			{
+				iRight = 0;
+			}
+		}
+		mpDraw->Orbit(iRight, iDown);
+	}
+	else
+	{
+		mpDraw->Pan(iRight, iDown);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The first change of a drag keeps the view for undoing, and ends a run
+// of the wheel.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::KeepDrag(void)
+{
+	if (!mbDragKept)
+	{
+		mpDraw->KeepView();
+		mbDragKept = true;
+	}
+	miLastWheel = 0;
 }
 
 
@@ -217,7 +288,35 @@ void CSceneView::WheelAction(SComponentInputEvent* psEvent)
 	bool	bForward;
 
 	bForward = (psEvent->iDown < 0) || (psEvent->iRight < 0);
-	mpDraw->Zoom(bForward ? SCENE_VIEW_ZOOM_FACTOR : (1.0f / SCENE_VIEW_ZOOM_FACTOR));
+	WheelAt(psEvent->x, psEvent->y, bForward, GetDebugTickCount());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A roll of the wheel with the pointer at x, y at the time iNow.  With
+// SVB_Max it zooms about the point under the pointer, and rolls less than
+// SCENE_VIEW_WHEEL_RUN apart are one change for undoing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::WheelAt(int32 x, int32 y, bool bForward, int64 iNow)
+{
+	float32	fFactor;
+
+	fFactor = bForward ? SCENE_VIEW_ZOOM_FACTOR : (1.0f / SCENE_VIEW_ZOOM_FACTOR);
+	if (meButtons == SVB_LeftTurns)
+	{
+		mpDraw->Zoom(fFactor);
+		return;
+	}
+
+	if ((miLastWheel == 0) || (iNow - miLastWheel > SCENE_VIEW_WHEEL_RUN))
+	{
+		mpDraw->KeepView();
+	}
+	miLastWheel = iNow;
+	mbDragKept = false;
+	mpDraw->ZoomAbout(fFactor, x, y);
 }
 
 
@@ -268,6 +367,67 @@ void CSceneView::RendererAction(SComponentInputEvent* psEvent)
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::HomeAction(SComponentInputEvent* psEvent)
 {
+	if (meButtons == SVB_Max)
+	{
+		mpDraw->KeepView();
+		miLastWheel = 0;
+	}
 	mpDraw->ResetView();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The middle button let go ends its drag, if it's told of.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::MiddleReleaseAction(SComponentInputEvent* psEvent)
+{
+	mbMiddle = false;
+	psEvent->bPass = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Z is 3D Studio Max's Zoom Extents, and Shift+Z its Undo Viewport
+// Operation.  With Control or Alt it's someone else's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::ZAction(SComponentInputEvent* psEvent)
+{
+	if (psEvent->bControl || psEvent->bAlt)
+	{
+		psEvent->bPass = true;
+		return;
+	}
+	miLastWheel = 0;
+	if (psEvent->bShift)
+	{
+		mpDraw->UndoView();
+	}
+	else
+	{
+		mpDraw->KeepView();
+		mpDraw->ZoomExtents();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Shift+Y is 3D Studio Max's Redo Viewport Operation.  Without Shift, or
+// with Control or Alt, it's someone else's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::YAction(SComponentInputEvent* psEvent)
+{
+	if (!psEvent->bShift || psEvent->bControl || psEvent->bAlt)
+	{
+		psEvent->bPass = true;
+		return;
+	}
+	miLastWheel = 0;
+	mpDraw->RedoView();
 }
 

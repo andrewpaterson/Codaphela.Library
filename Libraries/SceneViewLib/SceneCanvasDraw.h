@@ -20,6 +20,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCENE_CANVAS_DRAW_H__
 #define __SCENE_CANVAS_DRAW_H__
+#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "RasterLib/Rasteriser.h"
 #include "RasterLib/RasterTarget.h"
@@ -39,6 +40,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CWindow;
+
+
+typedef CArrayTemplate<STurntable>	CArrayTurntable;
 
 
 //Draws a scene read from a scene file with Vulkan, or with the raster renderer (SwitchRenderer), into a cel the size of the
@@ -91,6 +95,9 @@ protected:
 	size						muiView;  //The scene camera the view started from, or the number of cameras for the framed view.
 	STurntable					msStart;  //Where ResetView puts the view.
 	STurntable					msView;  //Where it is.
+	CArrayTurntable				masViewUndo;  //Where it was before each change kept (KeepView), the last most recent.
+	bool						mbBoundsStale;  //The scene changed since its bounds were found: ZoomExtents finds them again.
+	CArrayTurntable				masViewRedo;  //Where it was before each UndoView, the last most recent.
 
 	bool						mbPlaying;
 	int64						miLastFrame;  //When it was last drawn, 0 if it hasn't been.
@@ -127,6 +134,13 @@ public:
 	void		Orbit(int32 iRight, int32 iDown);
 	void		Pan(int32 iRight, int32 iDown);
 	void		Zoom(float32 fFactor);
+	void		ZoomAbout(float32 fFactor, int32 x, int32 y);
+	void		ZoomExtents(void);
+	void		KeepView(void);
+	bool		UndoView(void);
+	bool		RedoView(void);
+	size		NumViewUndos(void) const;
+	STurntable	GetView(void) const;
 
 protected:
 	void		MakePlayers(void);

@@ -1,3 +1,4 @@
+#include <math.h>
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
@@ -267,6 +268,203 @@ void TestSceneViewDrawnAndDriven(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key event, with Shift, Control and Alt as given.
+//
+//////////////////////////////////////////////////////////////////////////
+static SComponentInputEvent TestSceneViewKey(bool bShift, bool bControl, bool bAlt)
+{
+	SComponentInputEvent	sEvent;
+
+	sEvent = TestSceneViewEvent(0, 0, 0);
+	sEvent.bShift = bShift;
+	sEvent.bControl = bControl;
+	sEvent.bAlt = bAlt;
+	return sEvent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A view of the box with 3D Studio Max's buttons (SVB_Max): the wheel
+// zooms about the pointer and rolls close together are one change to
+// undo; Shift+Z and Shift+Y undo and redo; the middle button's drag pans,
+// with Alt turns (with Shift kept to the way it first moved), with
+// Control+Alt zooms; the left button's drag doesn't move the view; Z fits
+// the box to the view the way it looks; Home goes back and can be undone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneViewMax(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	CFileUtil					cFileUtil;
+	char						szDirectory[] = "Output" _FS_ "SceneViewMax";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+
+	ObjectsInit();
+	{
+		Ptr<CWindow>			pWindow;
+		Ptr<CGridContainer>		pGrid;
+		Ptr<CSceneView>			pView;
+		Ptr<CSceneCanvasDraw>	pDraw;
+		Ptr<CWindowTheme>		pTheme;
+		CPointer				pNull;
+		SComponentInputEvent	sEvent;
+		SFloat32Vec3			sPoint;
+		SFloat32Vec3			sAfter;
+		STurntable				sStart;
+		STurntable				sWheeled;
+		STurntable				sView;
+		STurntable				sFitted;
+		STurntable				sNow;
+		SFloat32Vec3			sCentre;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OMalloc<CWindow>("Scene View Max", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pWindow);
+
+		pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
+		pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pDraw = pView->GetDraw();
+		pDraw->UseVulkan(false);
+		pDraw->SetScene(TestSceneViewBox(), "Box");
+		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
+		pWindow->SetContainer(pGrid);
+		pWindow->Show();
+		sStart = pDraw->GetView();
+		AssertSize(0, pDraw->NumViewUndos());
+
+		//The wheel: what's under the pointer stays under it.
+		AssertTrue(pDraw->ScreenToPlane(20, 30, &sPoint));
+		pView->WheelAt(20, 30, true, 1000);
+		AssertTrue(pDraw->ScreenToPlane(20, 30, &sAfter));
+		AssertFloat3(sPoint, &sAfter, 3);
+		AssertFloat(sStart.fDistance / SCENE_VIEW_ZOOM_FACTOR, pDraw->GetView().fDistance, 4);
+		AssertSize(1, pDraw->NumViewUndos());
+		pView->WheelAt(20, 30, true, 1000 + SCENE_VIEW_WHEEL_RUN);
+		AssertSize(1, pDraw->NumViewUndos());
+		sWheeled = pDraw->GetView();
+		pView->WheelAt(20, 30, false, 1001 + 2 * SCENE_VIEW_WHEEL_RUN);
+		AssertSize(2, pDraw->NumViewUndos());
+
+		//Undone and redone.
+		sEvent = TestSceneViewKey(true, false, false);
+		pView->ZAction(&sEvent);
+		AssertSize(1, pDraw->NumViewUndos());
+		AssertFloat(sWheeled.fDistance, pDraw->GetView().fDistance, 4);
+		sNow = pDraw->GetView();
+		AssertFloat3(sWheeled.sTarget, &sNow.sTarget, 4);
+		pView->ZAction(&sEvent);
+		AssertSize(0, pDraw->NumViewUndos());
+		AssertFloat(sStart.fDistance, pDraw->GetView().fDistance, 4);
+		sNow = pDraw->GetView();
+		AssertFloat3(sStart.sTarget, &sNow.sTarget, 4);
+		pView->ZAction(&sEvent);  //Nothing more to undo.
+		AssertSize(0, pDraw->NumViewUndos());
+		sEvent = TestSceneViewKey(true, false, false);
+		pView->YAction(&sEvent);
+		AssertSize(1, pDraw->NumViewUndos());
+		AssertFloat(sWheeled.fDistance, pDraw->GetView().fDistance, 4);
+		sEvent = TestSceneViewKey(false, false, false);
+		pView->YAction(&sEvent);  //Y alone is someone else's.
+		AssertTrue(sEvent.bPass);
+		AssertSize(1, pDraw->NumViewUndos());
+
+		//The middle button pans: one drag, one change.
+		sView = pDraw->GetView();
+		pView->DragHeld(10, 0, false, true, false, false, false, false);
+		pView->DragHeld(10, 5, false, true, false, false, false, false);
+		AssertSize(2, pDraw->NumViewUndos());
+		AssertTrue(pDraw->GetView().sTarget.x < sView.sTarget.x);
+		AssertFloat(sView.fYaw, pDraw->GetView().fYaw, 4);
+		AssertFloat(sView.fDistance, pDraw->GetView().fDistance, 4);
+		pView->DragHeld(3, 0, false, false, false, false, false, false);  //Let go.
+
+		//With Alt it turns; with Shift too, only the way it first moved.
+		sView = pDraw->GetView();
+		pView->DragHeld(6, 2, false, true, false, true, false, true);
+		pView->DragHeld(1, 9, false, true, false, true, false, true);
+		AssertSize(3, pDraw->NumViewUndos());
+		AssertFloat(sView.fYaw - 7 * TURNTABLE_ORBIT_RADIANS, pDraw->GetView().fYaw, 4);
+		AssertFloat(sView.fPitch, pDraw->GetView().fPitch, 4);
+		sNow = pDraw->GetView();
+		AssertFloat3(sView.sTarget, &sNow.sTarget, 4);
+		pView->DragHeld(0, 0, false, false, false, false, false, false);
+		sView = pDraw->GetView();
+		pView->DragHeld(1, 9, false, true, false, true, false, true);
+		AssertSize(4, pDraw->NumViewUndos());
+		AssertFloat(sView.fYaw, pDraw->GetView().fYaw, 4);
+		AssertFloat(sView.fPitch + 9 * TURNTABLE_ORBIT_RADIANS, pDraw->GetView().fPitch, 4);
+		pView->DragHeld(0, 0, false, false, false, false, false, false);
+
+		//With Control+Alt it zooms, up closer.
+		sView = pDraw->GetView();
+		pView->DragHeld(0, -10, false, true, false, false, true, true);
+		AssertSize(5, pDraw->NumViewUndos());
+		AssertFloat(sView.fDistance / powf(SCENE_VIEW_DRAG_ZOOM, 10.0f), pDraw->GetView().fDistance, 4);
+		pView->DragHeld(0, 0, false, false, false, false, false, false);
+
+		//The left button's drag is for what's being worked on.
+		sView = pDraw->GetView();
+		pView->DragHeld(20, 20, true, false, false, false, false, false);
+		AssertSize(5, pDraw->NumViewUndos());
+		AssertFloat(sView.fYaw, pDraw->GetView().fYaw, 4);
+		sNow = pDraw->GetView();
+		AssertFloat3(sView.sTarget, &sNow.sTarget, 4);
+
+		//Z fits the box the way the view looks; Control+Z is someone else's.
+		sEvent = TestSceneViewKey(false, true, false);
+		pView->ZAction(&sEvent);
+		AssertTrue(sEvent.bPass);
+		AssertSize(5, pDraw->NumViewUndos());
+		sEvent = TestSceneViewKey(false, false, false);
+		pView->ZAction(&sEvent);
+		AssertSize(6, pDraw->NumViewUndos());
+		sFitted = pDraw->GetView();
+		sCentre.Init(3, 0, 0);
+		AssertFloat3(sCentre, &sFitted.sTarget, 3);
+		AssertFloat(sStart.fDistance, sFitted.fDistance, 3);
+		AssertFloat(sView.fYaw, sFitted.fYaw, 4);
+		AssertFloat(sView.fPitch, sFitted.fPitch, 4);
+		pDraw->SceneChanged("Box again");  //Its bounds are found again, the same.
+		pView->ZAction(&sEvent);
+		AssertSize(7, pDraw->NumViewUndos());
+		sNow = pDraw->GetView();
+		AssertFloat3(sFitted.sTarget, &sNow.sTarget, 4);
+		AssertFloat(sFitted.fDistance, sNow.fDistance, 4);
+
+		//Home goes back to the start, and is undone.
+		pView->HomeAction(&sEvent);
+		AssertSize(8, pDraw->NumViewUndos());
+		AssertFloat(sStart.fYaw, pDraw->GetView().fYaw, 4);
+		sEvent = TestSceneViewKey(true, false, false);
+		pView->ZAction(&sEvent);
+		AssertFloat(sFitted.fYaw, pDraw->GetView().fYaw, 4);
+		sNow = pDraw->GetView();
+		AssertFloat3(sFitted.sTarget, &sNow.sTarget, 4);
+
+		pDraw = NULL;
+		pView = NULL;
+		pGrid = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pWindow);
+		pWindow = NULL;
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneView(void)
@@ -274,6 +472,7 @@ void TestSceneView(void)
 	BeginTests();
 
 	TestSceneViewDrawnAndDriven();
+	TestSceneViewMax();
 
 	TestStatistics();
 }
