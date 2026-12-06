@@ -194,7 +194,7 @@ int main()
 	return r;
 }
 
-### BasicPointOfDeclaration | 7 | 3.3.2 [basic.scope.pdecl] p1, p3: a name is declared after its complete declarator, before its initialiser; an enumerator after its definition
+### BasicPointOfDeclaration | 7 | 3.3.2 [basic.scope.pdecl] p1, p2, p5: a name is declared after its complete declarator, before its initialiser; an enumerator after its definition
 const int i = 2;
 int main()
 {
@@ -214,7 +214,7 @@ int main()
 	return r;
 }
 
-### BasicEnumeratorPointOfDeclaration | 1 | 3.3.2 [basic.scope.pdecl] p3: an enumerator is declared after its definition, so its initialiser names the constant outside
+### BasicEnumeratorPointOfDeclaration | 1 | 3.3.2 [basic.scope.pdecl] p5: an enumerator is declared after its definition, so its initialiser names the constant outside
 const int x = 12;
 int main()
 {
@@ -226,7 +226,7 @@ int main()
 	return r;
 }
 
-### BasicPointOfDeclarationClass | 7 | 3.3.2 [basic.scope.pdecl] p2, p7: a class is declared after its name in its head; an elaborated type specifier in a function's declaration declares the class in the namespace
+### BasicPointOfDeclarationClass | 7 | 3.3.2 [basic.scope.pdecl] p3, p7: a class is declared after its name in its head; an elaborated type specifier in a function's declaration declares the class in the namespace
 struct Node { Node* next; int v; };
 struct Q* Make(struct Q* p) { return p; }
 struct Q { int q; };
@@ -1053,18 +1053,18 @@ int main()
 	return n;
 }
 
-### BasicAllocationInNamespaceRefused | REFUSED | 3.7.4 [basic.stc.dynamic] p1: an allocation function declared in a namespace other than the global one
+### BasicAllocationInNamespaceRefused | REFUSED | 3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function declared in a namespace other than the global one
 typedef decltype(sizeof(0)) size_t;
 namespace N { void* operator new(size_t n); }
 int main() { return 0; }
 
-### BasicAllocationStaticRefused | REFUSED | 3.7.4 [basic.stc.dynamic] p1: an allocation function declared static at global scope
+### BasicAllocationStaticRefused | REFUSED | 3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function declared static at global scope
 typedef decltype(sizeof(0)) size_t;
 char gacHeap[8];
 static void* operator new(size_t n) { return gacHeap; }
 int main() { return 0; }
 
-### BasicDeallocationInNamespaceRefused | REFUSED | 3.7.4 [basic.stc.dynamic] p1: a deallocation function declared in a namespace other than the global one
+### BasicDeallocationInNamespaceRefused | REFUSED | 3.7.4.2 [basic.stc.dynamic.deallocation] p1: a deallocation function declared in a namespace other than the global one
 namespace N { void operator delete(void* p) noexcept; }
 int main() { return 0; }
 

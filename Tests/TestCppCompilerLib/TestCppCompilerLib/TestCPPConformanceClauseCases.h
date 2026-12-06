@@ -902,7 +902,7 @@ static const SConformanceCase gasConformanceClause3[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//3.3.2 [basic.scope.pdecl] p1, p3: a name is declared after its complete declarator, before its initialiser; an enumerator after its definition
+	//3.3.2 [basic.scope.pdecl] p1, p2, p5: a name is declared after its complete declarator, before its initialiser; an enumerator after its definition
 	{
 		"BasicPointOfDeclaration", 7,
 		"const int i = 2;\n"
@@ -924,7 +924,7 @@ static const SConformanceCase gasConformanceClause3[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//3.3.2 [basic.scope.pdecl] p3: an enumerator is declared after its definition, so its initialiser names the constant outside
+	//3.3.2 [basic.scope.pdecl] p5: an enumerator is declared after its definition, so its initialiser names the constant outside
 	{
 		"BasicEnumeratorPointOfDeclaration", 1,
 		"const int x = 12;\n"
@@ -938,7 +938,7 @@ static const SConformanceCase gasConformanceClause3[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//3.3.2 [basic.scope.pdecl] p2, p7: a class is declared after its name in its head; an elaborated type specifier in a function's declaration declares the class in the namespace
+	//3.3.2 [basic.scope.pdecl] p3, p7: a class is declared after its name in its head; an elaborated type specifier in a function's declaration declares the class in the namespace
 	{
 		"BasicPointOfDeclarationClass", 7,
 		"struct Node { Node* next; int v; };\n"
@@ -1873,14 +1873,14 @@ static const SConformanceCase gasConformanceClause3[] =
 		"	return n;\n"
 		"}\n"
 	},
-	//3.7.4 [basic.stc.dynamic] p1: an allocation function declared in a namespace other than the global one
+	//3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function declared in a namespace other than the global one
 	{
 		"BasicAllocationInNamespaceRefused", CONFORMANCE_REFUSED,
 		"typedef decltype(sizeof(0)) size_t;\n"
 		"namespace N { void* operator new(size_t n); }\n"
 		"int main() { return 0; }\n"
 	},
-	//3.7.4 [basic.stc.dynamic] p1: an allocation function declared static at global scope
+	//3.7.4.1 [basic.stc.dynamic.allocation] p1: an allocation function declared static at global scope
 	{
 		"BasicAllocationStaticRefused", CONFORMANCE_REFUSED,
 		"typedef decltype(sizeof(0)) size_t;\n"
@@ -1888,7 +1888,7 @@ static const SConformanceCase gasConformanceClause3[] =
 		"static void* operator new(size_t n) { return gacHeap; }\n"
 		"int main() { return 0; }\n"
 	},
-	//3.7.4 [basic.stc.dynamic] p1: a deallocation function declared in a namespace other than the global one
+	//3.7.4.2 [basic.stc.dynamic.deallocation] p1: a deallocation function declared in a namespace other than the global one
 	{
 		"BasicDeallocationInNamespaceRefused", CONFORMANCE_REFUSED,
 		"namespace N { void operator delete(void* p) noexcept; }\n"

@@ -318,7 +318,7 @@ bool CCPPFunctionDeclarer::CheckSignature(SCPPSignature* psSignature)
 	}
 	if (!psSignature->pcClass && CPPIsAllocationName(psSignature->lliName))
 	{
-		//An allocation or deallocation function is a class's or the global namespace's, and not static.  [basic.stc.dynamic] 1
+		//An allocation or deallocation function is a class's or the global namespace's, and not static.  [basic.stc.dynamic.allocation] 1, [basic.stc.dynamic.deallocation] 1
 		if (psSignature->pcNamespace && psSignature->pcNamespace->mpcParent)
 		{
 			mpcDiagnostics->ReportOnce(psSignature->pcDeclarator, "An operator new or delete is declared in the global namespace or in a class");
