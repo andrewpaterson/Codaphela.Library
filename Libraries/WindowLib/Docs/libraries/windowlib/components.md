@@ -361,7 +361,7 @@ is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the
 | Class | Is |
 |---|---|
 | [`CListContainer`] | Rows one of which is selected; what menus, combo boxes and lists are made of.  With [`CListContainer::SetMultiSelect`] several can be ([`CListContainer::IsRowSelected`]), Shift and Control with keys and pointer as a list box's, all drawn by one canvas under the rows (so components added later can't go under them). |
-| [`CTreeContainer`] | A tree of rows, optionally with columns after the names.  A node's name can be struck through ([`CTreeContainer::SetNodeStruck`], a line across it in the dim text colour, drawn by its [`CTreeRow`]) and then drawn in the tree's struck font ([`CTreeContainer::SetStruckFont`]), as the IDE's excluded results are. |
+| [`CTreeContainer`] | A tree of rows, optionally with columns after the names.  A node's name can be struck through ([`CTreeContainer::SetNodeStruck`], a line across it in the dim text colour, drawn by its [`CTreeRow`]) and then drawn in the tree's struck font ([`CTreeContainer::SetStruckFont`]), as the IDE's excluded results are.  The first time a node's row is made the tree's showing event ([`CTreeContainer::GetShowingEvent`]) is called, so its owner can give it its parts then ([`CTreeContainer::ClearNodeRanges`]), only for the nodes seen. |
 | [`CTreeTable`] | A tree whose rows have columns under captions, as Visual Studio's Locals and Watch. |
 | [`CTable`] | Captions over a scrolling list of rows of cells. |
 | [`CTabbedContainer`] | Pages under tabs, with a tab side, an overflow menu and tabs that can be dragged off (see [Docking](docking.md)). |

@@ -66,6 +66,8 @@ void CTreeContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	miRowHeight = (pFont.IsNotNull() ? pFont->GetLineHeight() : 16) + pTheme->GetMetric(TM_TreeRowPadding);
 	mbRowsDirty = false;
 	mcExpanded.Init();
+	mcShowing.Init();
+	mbShowingNode = false;
 	mbActivationToggles = true;
 	SetDoubleClickActivates(true);
 	AddInputAction(CIC_Left, this, &CTreeContainer::Left);
@@ -107,6 +109,8 @@ void CTreeContainer::Class(void)
 	U_Bool(mbRowsBound);
 	U_Bool(mbLaidOut);
 	U_Unknown(CTreeNodeEvent, mcExpanded);
+	U_Unknown(CTreeNodeEvent, mcShowing);
+	U_Bool(mbShowingNode);
 	U_Bool(mbActivationToggles);
 }
 
@@ -117,6 +121,7 @@ void CTreeContainer::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CTreeContainer::Free(void)
 {
+	mcShowing.Kill();
 	mcExpanded.Kill();
 	maiColumnWidths.Kill();
 	maiColumnLefts.Kill();
@@ -183,6 +188,7 @@ int32 CTreeContainer::AddNode(int32 iParent, const char* szText, Ptr<CImageCel> 
 	psNode->iWidth = -1;
 	psNode->bExpanded = false;
 	psNode->bStruck = false;
+	psNode->bShown = false;
 	mszTexts.Append(szText);
 	maIcons.Add(pIcon);
 	maFonts.Add(NULL);
@@ -425,6 +431,7 @@ void CTreeContainer::SetExpanded(int32 iNode, bool bExpanded)
 
 
 CTreeNodeEvent* CTreeContainer::GetExpandedEvent(void) { return &mcExpanded; }  //Called when a node is opened, with the node; not by ExpandAll.
+CTreeNodeEvent* CTreeContainer::GetShowingEvent(void) { return &mcShowing; }  //Called the first time a node's row is made, with the node.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -917,7 +924,8 @@ void CTreeContainer::LayoutRows(SInt32Vec2 sOrigin, SInt32Vec2 sArea)
 //
 // The row shows iNode: its chevron, open or closed, if it has children,
 // its icon, and its name, in one label, or with ranges a label for each
-// range and for each run of the text between them.
+// range and for each run of the text between them.  The first time, the
+// showing event is called first, which can give the node its ranges.
 //
 //////////////////////////////////////////////////////////////////////////
 void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
@@ -930,6 +938,14 @@ void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
 	size			uiColumn;
 
 	psNode = masNodes.Get(iNode);
+	if (!psNode->bShown)
+	{
+		psNode->bShown = true;
+		mbShowingNode = true;
+		mcShowing.Call(this, iNode);
+		mbShowingNode = false;
+		psNode = masNodes.Get(iNode);
+	}
 	pRow->SetNode(iNode, psNode->iDepth * miIndent);
 	if (psNode->iFirstChild != TREE_NO_NODE)
 	{
@@ -1078,6 +1094,39 @@ void CTreeContainer::CellChanged(int32 iNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The node's ranges taken away, for AddNodeRange to give it others: its
+// name is in its own font again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::ClearNodeRanges(int32 iNode)
+{
+	STreeNode*	psNode;
+
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return;
+	}
+	psNode = masNodes.Get(iNode);
+	if (psNode->uiNumRanges == 0)
+	{
+		return;
+	}
+	if (psNode->uiFirstRange + psNode->uiNumRanges == masRanges.NumElements())
+	{
+		masRanges.SetUsedElements(psNode->uiFirstRange);
+	}
+	psNode->uiNumRanges = 0;
+	psNode->iWidth = -1;
+	if (!mbShowingNode && IsNodeVisible(iNode))
+	{
+		mbRowsDirty = true;
+		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A part of the node's name, uiLength of it from uiStart, is drawn in
 // pFont.  A node's ranges are added together, before another node's, in
 // the order of its text, and don't overlap.  False if it isn't in the
@@ -1130,7 +1179,7 @@ bool CTreeContainer::AddNodeRange(int32 iNode, size uiStart, size uiLength, Ptr<
 	psRange->uiFont = uiFont;
 	psNode->uiNumRanges++;
 	psNode->iWidth = -1;
-	if (IsNodeVisible(iNode))
+	if (!mbShowingNode && IsNodeVisible(iNode))
 	{
 		mbRowsDirty = true;
 		LayoutChanged();

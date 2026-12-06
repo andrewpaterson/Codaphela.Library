@@ -59,6 +59,19 @@ public:
 			pcTree->AddNode(iNode, "Found");
 		}
 	}
+
+	void NodeShowing(CTreeContainer* pcTree, int32 iNode)
+	{
+		mpszLog->Append("Showing ");
+		mpszLog->Append(iNode);
+		mpszLog->Append(';');
+
+		//A listener can give the node its parts as its row is first made: the first character in the tree's font.
+		pcTree->ClearNodeRanges(iNode);
+		pcTree->AddNodeRange(iNode, 0, 1, mpFont);
+	}
+
+	Ptr<CFont>	mpFont;
 };
 
 
@@ -546,6 +559,116 @@ void TestTreeStruckNodes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The showing event is called the first time each node's row is made,
+// only for the nodes in view, and the ranges its listener gives the
+// node then are the row's labels.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeShowingEvent(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CScrollPane>		pScrollPane;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		CTestTreeListener		cListener;
+		CPointer				pNull;
+		CChars					szLog;
+		CChars					szName;
+		Ptr<CWindowTheme>		pTheme;
+		Ptr<CTreeRow>			pRow;
+		Ptr<CFont>				pFont;
+		int32					i;
+		int32					iFirst;
+
+		szLog.Init();
+		cListener.Init(&szLog);
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMalloc<CWindow>("Tree Showing Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+
+		pFont = ReadLabelFont();
+		pTheme = CreateTestTheme(pFont);
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		cListener.mpFont = GenerateMenuFont(pTestWindow);
+		pScrollPane = OMalloc<CScrollPane>(pTestWindow, CreateScrollPaneTheme(CreateScrollBarImages()));
+		pTestWindow->SetContainer(pScrollPane);
+		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTree->SetAlignment(CSH_Stretch, CSV_Top);
+		pTree->GetShowingEvent()->Add(&cListener, &CTestTreeListener::NodeShowing);
+		pScrollPane->SetContent(pTree);
+
+		iFirst = TREE_NO_NODE;
+		for (i = 0; i < 100; i++)
+		{
+			szName.Init("Node ");
+			szName.Append(i);
+			if (i == 0)
+			{
+				iFirst = pTree->AddNode(TREE_NO_NODE, szName.Text());
+				AssertTrue(pTree->AddNodeRange(iFirst, 5, 1, pFont));
+			}
+			else
+			{
+				pTree->AddNode(TREE_NO_NODE, szName.Text());
+			}
+			szName.Kill();
+		}
+		AssertString("", szLog.Text());
+
+		//Laid out, only the rows in view are made, each node's showing called once; its ranges are the listener's.
+		pTestWindow->Layout();
+		AssertTrue(szLog.StartsWith("Showing 0;Showing 1;"));
+		AssertFalse(szLog.Contains("Showing 99;"));
+		pRow = pTree->GetRowComponent(0);
+		AssertTrue(pRow.IsNotNull());
+		AssertSize(2, pRow->NumLabels());
+		AssertString("N", pRow->GetLabel(0)->GetText());
+		AssertTrue(pRow->GetLabel(0)->GetFont() == cListener.mpFont);
+		AssertString("ode 0", pRow->GetLabel(1)->GetText());
+		szLog.Clear();
+		pTestWindow->Layout();
+		AssertString("", szLog.Text());
+
+		//Scrolled to the end, the nodes come into view are told; those told before aren't again.
+		pScrollPane->SetScrollPosition(0, pTree->GetDesiredSize().y);
+		pTestWindow->Layout();
+		AssertTrue(szLog.Contains("Showing 99;"));
+		AssertFalse(szLog.Contains("Showing 0;"));
+		pScrollPane->SetScrollPosition(0, 0);
+		szLog.Clear();
+		pTestWindow->Layout();
+		AssertString("", szLog.Text());
+
+		//Its ranges cleared, a node's name is in its own font.
+		pTree->ClearNodeRanges(iFirst);
+		pTestWindow->Layout();
+		AssertSize(1, pTree->GetRowComponent(0)->NumLabels());
+
+		pRow = NULL;
+		cListener.mpFont = NULL;
+		pFont = NULL;
+		pTree = NULL;
+		pScrollPane = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+		szLog.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A hundred thousand nodes, all open, in a scroll pane: the tree is as
 // tall as all of them, but has no more components than the rows the
 // scroll pane shows, however far it is scrolled.  Rows are found, shown
@@ -903,6 +1026,7 @@ void TestTree(void)
 	TestTreeManyRows();
 	TestTreeTypeToFind();
 	TestTreeExpandedEvent();
+	TestTreeShowingEvent();
 
 	ObjectsFlush();
 	ObjectsKill();

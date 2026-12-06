@@ -47,6 +47,7 @@ struct STreeNode
 	int32	iWidth;			//What its row needs across, -1 until it is worked out (GetNodeWidth).
 	bool	bExpanded;
 	bool	bStruck;		//Its name is drawn struck through (SetNodeStruck).
+	bool	bShown;			//Its row has been made at least once (the showing event was called).
 };
 
 
@@ -84,7 +85,9 @@ typedef CArrayTemplate<STreeNodeRange>	CArrayTreeNodeRange;
 //like a file's in its version control status's colour.  Parts of a name can each have a font of their own
 //(AddNodeRange), as a found line's has its line number dim and the text found bold.  A node's name can be struck
 //through (SetNodeStruck), as a result left out is, a line across it in the theme's dim text colour, and all of it in
-//the struck font if the tree has one (SetStruckFont), whatever fonts its parts have.  The rows of the list are the nodes that can be seen: those at the top and those
+//the struck font if the tree has one (SetStruckFont), whatever fonts its parts have.  The first time a node's row is
+//made the showing event is called with it, so whoever made it can give its parts their fonts then, for only the
+//nodes seen (ClearNodeRanges, then AddNodeRange), as a results tree colours a line's names from an index.  The rows of the list are the nodes that can be seen: those at the top and those
 //in open nodes.  A double click (or enter) on a node with children opens or closes it; on one without, the listeners
 //are told it was activated.  A press on the chevron opens or closes its node.  Whoever wants to know that a node was
 //opened (to find its children only then, say) hears the expanded event; ExpandAll doesn't call it.  A tree whose
@@ -129,6 +132,8 @@ protected:
 	bool				mbRowsBound;	//The rows' components show their nodes as they are now.
 	bool				mbLaidOut;
 	CTreeNodeEvent		mcExpanded;		//Called when a node is opened (SetExpanded, a chevron's press), with the node.
+	CTreeNodeEvent		mcShowing;		//Called the first time a node's row is made, with the node.
+	bool				mbShowingNode;	//In the showing event: its range changes don't lay the tree out again.
 	bool				mbActivationToggles;	//A double click or enter on a node with children opens or closes it.
 
 public:
@@ -151,6 +156,7 @@ public:
 	void			SetStruckFont(Ptr<CFont> pFont);
 	Ptr<CImageCel>	GetNodeIcon(int32 iNode);
 	bool			AddNodeRange(int32 iNode, size uiStart, size uiLength, Ptr<CFont> pFont);
+	void			ClearNodeRanges(int32 iNode);
 	size			NumNodeRanges(int32 iNode);
 	bool			GetNodeRange(int32 iNode, size uiIndex, size* puiStart, size* puiLength);
 	Ptr<CFont>		GetNodeRangeFont(int32 iNode, size uiIndex);
@@ -176,6 +182,7 @@ public:
 	void			ExpandAll(void);
 	void			CollapseAll(void);
 	CTreeNodeEvent*	GetExpandedEvent(void);
+	CTreeNodeEvent*	GetShowingEvent(void);
 	void			SetActivationToggles(bool bToggles);
 	bool			IsActivationToggles(void) const;
 
