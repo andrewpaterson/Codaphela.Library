@@ -321,7 +321,7 @@ int main()
 	if (Pair<long>::Mix(1L, 'x') == 11) r += 32;
 	return r;
 }
-### TempVariadicClassPackTooFewRefused | REFUSED | 14.5.3 [temp.variadic] p5: the class's pack takes as many arguments as it has
+### TempVariadicClassPackTooFewRefused | REFUSED | 14.5.3 [temp.variadic] p7, 13.3.2 [over.match.viable] p2: the class's pack takes as many arguments as it has
 template<class... A> struct Pair
 {
 	template<class... B> static int Mix(A... a, B... b) { return (int)sizeof...(B); }
@@ -376,7 +376,7 @@ template<class T, class... R> int Sum(T t, R... r) { return t + Sum(r...); }
 template<class... T, int... I> int Pairs(Types<T...>, Ints<I...>) { return Sum((int)sizeof(T) * I...); }
 int main() { return Pairs(Types<char, char>(), Ints<1>()); }
 
-### TempVariadicUnexpandedRefused | REFUSED | 14.5.3 [temp.variadic] p5: a pack is named only in an expansion
+### TempVariadicUnexpandedRefused | REFUSED | 14.5.3 [temp.variadic] p6: a pack is named only in an expansion
 template<class... T> int F(T...) { return sizeof(T); }
 int main() { return F(1); }
 
@@ -548,7 +548,7 @@ int main()
 	return r;
 }
 
-### TempFunctionOrderingAmbiguousRefused | REFUSED | 14.5.6.2 [temp.func.order] p5: neither template more specialised: the call is ambiguous
+### TempFunctionOrderingAmbiguousRefused | REFUSED | 14.5.6.2 [temp.func.order] p2: neither template more specialised: the call is ambiguous
 template<class T> int F(T, int) { return 1; }
 template<class T> int F(int, T) { return 2; }
 int main() { return F(1, 1); }

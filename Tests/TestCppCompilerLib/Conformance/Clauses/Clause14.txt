@@ -113,7 +113,7 @@ int main()
 	return r;
 }
 
-### TempConstructorTemplate | 1023 | 14.5.2 [temp.mem] p5, 12.1 [class.ctor], 12.8 [class.copy] p6: a constructor template's instance constructs and converts, and never copies
+### TempConstructorTemplate | 1023 | 12.1 [class.ctor], 12.8 [class.copy] p2, p6: a constructor template's instance constructs and converts, and never copies
 @NEW@
 struct S { int v; template<class T> S(T t) : v((int)t + 1) { } };
 struct P { int a; int b; P() : a(0), b(0) { } template<class T, class U> P(T t, U u); };
@@ -302,7 +302,7 @@ int main()
 	return r;
 }
 
-### TempConstructorTemplateCopies | 15 | 14.5.2 [temp.mem] p5, 13.3.3 [over.match.best] p1, 12.8 [class.copy] p2: a constructor template's instance competes with the copy constructor for an object of its class: S(T&&) takes one that isn't const, the copy constructor (never a template's instance) a const one and one that is going; S(T) never takes its own class
+### TempConstructorTemplateCopies | 15 | 13.3.3 [over.match.best] p1, 12.8 [class.copy] p2: a constructor template's instance competes with the copy constructor for an object of its class: S(T&&) takes one that isn't const, the copy constructor (never a template's instance) a const one and one that is going; S(T) never takes its own class
 int gCopies = 0;
 struct S { int v; S() : v(1) { } template<class T> S(T&& t) : v(100) { } };
 struct D : S { D() { } };
@@ -324,7 +324,7 @@ int main()
 	return r;
 }
 
-### TempConstructorTemplateCopiesForms | 127 | 14.5.2 [temp.mem] p5, 13.3.3 [over.match.best] p1: the same choice wherever an object is copied: an argument passed by value, a returned object, a member and a base of an object the compiler copies (const, so never the template), new, braces
+### TempConstructorTemplateCopiesForms | 127 | 13.3.3 [over.match.best] p1, 12.8 [class.copy] p2: the same choice wherever an object is copied: an argument passed by value, a returned object, a member and a base of an object the compiler copies (const, so never the template), new, braces
 struct S { int v; S() : v(1) { } template<class T> S(T&& t) : v(100) { } };
 struct O { S s; int k; O() : k(2) { } };
 struct N { int v; N() : v(1) { } N(const N& o) : v(o.v + 10) { } };

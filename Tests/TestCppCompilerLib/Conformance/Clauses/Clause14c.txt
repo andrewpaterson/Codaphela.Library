@@ -192,7 +192,7 @@ template int H<int>(int);
 template int H<int>(int);
 int main() { return H(1); }
 
-### TempExplicitSpecialisations | 63 | 14.7.3 [temp.expl.spec] p1, p16, p18: explicit specialisations of a class template, of a function template (its arguments given or deduced), of a class template's member function and of a member template
+### TempExplicitSpecialisations | 63 | 14.7.3 [temp.expl.spec] p1, p14, p16: explicit specialisations of a class template, of a function template (its arguments given or deduced), of a class template's member function and of a member template
 template<class T> struct A { int F() { return 1; } };
 template<> struct A<int> { int G() { return 2; } };
 template<class T> int H(T) { return 0; }
@@ -247,7 +247,7 @@ int main()
 	return r;
 }
 
-### TempExplicitArgumentsTooManyRefused | REFUSED | 14.8.1 [temp.arg.explicit] p8, 14.8.2 [temp.deduct] p2: more explicit template arguments than parameters
+### TempExplicitArgumentsTooManyRefused | REFUSED | 14.8.2 [temp.deduct] p2: more explicit template arguments than parameters
 template<class T> int F(T) { return 1; }
 int main() { return F<int, int>(1); }
 

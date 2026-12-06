@@ -16907,7 +16907,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.5.2 [temp.mem] p5, 12.1 [class.ctor], 12.8 [class.copy] p6: a constructor template's instance constructs and converts, and never copies
+	//12.1 [class.ctor], 12.8 [class.copy] p2, p6: a constructor template's instance constructs and converts, and never copies
 	{
 		"TempConstructorTemplate", 1023,
 		"typedef decltype(sizeof(0)) size_t;\n"
@@ -17124,7 +17124,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.5.2 [temp.mem] p5, 13.3.3 [over.match.best] p1, 12.8 [class.copy] p2: a constructor template's instance competes with the copy constructor for an object of its class: S(T&&) takes one that isn't const, the copy constructor (never a template's instance) a const one and one that is going; S(T) never takes its own class
+	//13.3.3 [over.match.best] p1, 12.8 [class.copy] p2: a constructor template's instance competes with the copy constructor for an object of its class: S(T&&) takes one that isn't const, the copy constructor (never a template's instance) a const one and one that is going; S(T) never takes its own class
 	{
 		"TempConstructorTemplateCopies", 15,
 		"int gCopies = 0;\n"
@@ -17148,7 +17148,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.5.2 [temp.mem] p5, 13.3.3 [over.match.best] p1: the same choice wherever an object is copied: an argument passed by value, a returned object, a member and a base of an object the compiler copies (const, so never the template), new, braces
+	//13.3.3 [over.match.best] p1, 12.8 [class.copy] p2: the same choice wherever an object is copied: an argument passed by value, a returned object, a member and a base of an object the compiler copies (const, so never the template), new, braces
 	{
 		"TempConstructorTemplateCopiesForms", 127,
 		"struct S { int v; S() : v(1) { } template<class T> S(T&& t) : v(100) { } };\n"
@@ -17725,7 +17725,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.5.3 [temp.variadic] p5: the class's pack takes as many arguments as it has
+	//14.5.3 [temp.variadic] p7, 13.3.2 [over.match.viable] p2: the class's pack takes as many arguments as it has
 	{
 		"TempVariadicClassPackTooFewRefused", CONFORMANCE_REFUSED,
 		"template<class... A> struct Pair\n"
@@ -17790,7 +17790,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class... T, int... I> int Pairs(Types<T...>, Ints<I...>) { return Sum((int)sizeof(T) * I...); }\n"
 		"int main() { return Pairs(Types<char, char>(), Ints<1>()); }\n"
 	},
-	//14.5.3 [temp.variadic] p5: a pack is named only in an expansion
+	//14.5.3 [temp.variadic] p6: a pack is named only in an expansion
 	{
 		"TempVariadicUnexpandedRefused", CONFORMANCE_REFUSED,
 		"template<class... T> int F(T...) { return sizeof(T); }\n"
@@ -17993,7 +17993,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.5.6.2 [temp.func.order] p5: neither template more specialised: the call is ambiguous
+	//14.5.6.2 [temp.func.order] p2: neither template more specialised: the call is ambiguous
 	{
 		"TempFunctionOrderingAmbiguousRefused", CONFORMANCE_REFUSED,
 		"template<class T> int F(T, int) { return 1; }\n"
@@ -18294,7 +18294,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template int H<int>(int);\n"
 		"int main() { return H(1); }\n"
 	},
-	//14.7.3 [temp.expl.spec] p1, p16, p18: explicit specialisations of a class template, of a function template (its arguments given or deduced), of a class template's member function and of a member template
+	//14.7.3 [temp.expl.spec] p1, p14, p16: explicit specialisations of a class template, of a function template (its arguments given or deduced), of a class template's member function and of a member template
 	{
 		"TempExplicitSpecialisations", 63,
 		"template<class T> struct A { int F() { return 1; } };\n"
@@ -18359,7 +18359,7 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//14.8.1 [temp.arg.explicit] p8, 14.8.2 [temp.deduct] p2: more explicit template arguments than parameters
+	//14.8.2 [temp.deduct] p2: more explicit template arguments than parameters
 	{
 		"TempExplicitArgumentsTooManyRefused", CONFORMANCE_REFUSED,
 		"template<class T> int F(T) { return 1; }\n"
