@@ -2421,8 +2421,10 @@ bool CCPPInstantiator::IsEntityParameter(CCPPSyntaxParameter* pcParameter)
 //
 // A pointer or reference parameter takes its argument as it is written:
 // &g or f (a pointer: the address of a global or a function) or g (a
-// reference), which its name then stands for.  Mangled as _X, A for an
-// address, the global's or the function's label, E.  [temp.arg.nontype]
+// reference), which its name then stands for.  Mangled as _X, A for a
+// global's address, the global's or the function's label, E: a function and
+// its address are one argument (Call<Fn> is Call<&Fn>).  [temp.arg.nontype],
+// [temp.type] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments)
@@ -2469,7 +2471,7 @@ bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* 
 		return mpcDiagnostics->Error(psArgument->pcArgument, "The template argument must name a global or a function");
 	}
 	psBinding->pcArgument = psArgument->pcArgument;
-	pszArguments->Append(bAddress ? "_XA" : "_X");
+	pszArguments->Append((bAddress && pcVariable) ? "_XA" : "_X");
 	pcFunction = NULL;
 	if (!pcVariable)
 	{

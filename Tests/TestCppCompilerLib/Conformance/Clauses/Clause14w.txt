@@ -29,3 +29,10 @@ int G(int a) { return a + 1; }
 int G(long a) { return (int)a + 2; }
 template<class T, int (*F)(T)> int Call(T a) { return F(a); }
 int main() { return (Call<int, G>(1) == 2) + (Call<long, G>(1L) == 3) * 2; }
+### TempArgFunctionAndAddressSame | 7 | 14.4 [temp.type] p1: a function and its address given for a pointer parameter are one argument, so K<Fn> and K<&Fn> are one type and Counter<Fn> and Counter<&Fn> one function, each with one static local
+int Fn() { return 1; }
+template<int (*F)()> struct K { static int Count() { static int n = 0; return ++n; } };
+template<int (*F)()> int Counter() { static int n = 0; return ++n; }
+template<class T, class U> struct Same { static const int value = 0; };
+template<class T> struct Same<T, T> { static const int value = 1; };
+int main() { K<Fn>::Count(); Counter<Fn>(); return Same<K<Fn>, K<&Fn> >::value + (K<&Fn>::Count() == 2) * 2 + (Counter<&Fn>() == 2) * 4; }

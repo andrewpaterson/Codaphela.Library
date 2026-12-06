@@ -1494,7 +1494,8 @@ void TestCPPNamesLocalClasses(void)
 //
 // A template's instance has __T and its arguments, defaults included:
 // types, values (n for a negative one), type and value packs, references
-// and pointers to globals, functions by their labels, pointers to data members,
+// and pointers to globals, functions by their labels (a function and its
+// address one argument), pointers to data members,
 // nullptr and templates; member templates, variable templates, static data
 // members of an instance and an explicit specialisation.
 //
@@ -1550,7 +1551,6 @@ void TestCPPNamesTemplates(void)
 		"\n_Ref__T_X_gE:\n",
 		"\n_Ptr__T_XA_gE:\n",
 		"\n_Call__T_X_FnE:\n",
-		"\n_Call__T_XA_FnE:\n",
 		"\n_Call__T_X_S__SfE:\n",
 		"\n_CallR__T_X_FnE:\n",
 		"\n_Mem__T_XMC1SmE__FC1S:\n",
@@ -1565,9 +1565,15 @@ void TestCPPNamesTemplates(void)
 		NULL
 	};
 
+	static const char*	aszNeither[] =
+	{
+		"_Call__T_XA",
+		NULL
+	};
+
 	AssertInt(168, TestCPP65Main(szSource));
 	AssertInt(168, TestCPP816Run(szSource, false));
-	ObjectsAndNamesAssemblyHas(szSource, false, aszBoth, NULL, NULL, NULL);
+	ObjectsAndNamesAssemblyHas(szSource, false, aszBoth, NULL, NULL, aszNeither);
 }
 
 

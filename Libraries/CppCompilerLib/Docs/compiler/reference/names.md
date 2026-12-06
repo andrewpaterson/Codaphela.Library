@@ -103,7 +103,7 @@ enum            ::= (class "__" | local-scope | scopes) identifier
 
 template-args   ::= "__T" template-arg { template-arg }
 template-arg    ::= "_" type | "_L" value | "_J" { type } "E" | "_J" { "L" value "E" } "E"
-                  | "_X" entity "E" | "_XA" entity "E" | "_XM" "C" length class identifier "E"
+                  | "_X" entity "E" | "_XA" variable "E" | "_XM" "C" length class identifier "E"
                   | "_XNE" | "_Y" scopes identifier "E"
 entity          ::= variable | function
 value           ::= number | "n" number
@@ -402,7 +402,7 @@ name doesn't name it for linkage here.
 
 ## Templates
 
-<!-- tests TestCPPNamesTemplates TempArgFunctionByLabel TempArgFunctionOverloadByLabel -->
+<!-- tests TestCPPNamesTemplates TempArgFunctionByLabel TempArgFunctionOverloadByLabel TempArgFunctionAndAddressSame -->
 
 A template's instance has `__T` and its arguments after its name: a class template's instance
 in its class name, so in every member's label, and a function template's instance before its
@@ -418,8 +418,7 @@ parameters.  Every argument is written, defaults included: `Box<int>` of
 | `"_J" {"L" value "E"} "E"` | a value pack | `Sum<1, -2, 3>()` is `_Sum__T_JL1ELn2EL3EE` |
 | `"_X" variable "E"` | a reference to a global | `Ref<g>()` is `_Ref__T_X_gE` |
 | `"_XA" variable "E"` | a pointer to a global | `Ptr<&g>()` is `_Ptr__T_XA_gE` |
-| `"_X" function "E"` | a function | `Call<Fn>()` is `_Call__T_X_FnE`; `Call<S::Sf>()` is `_Call__T_X_S__SfE` |
-| `"_XA" function "E"` | a function's address | `Call<&Fn>()` is `_Call__T_XA_FnE` |
+| `"_X" function "E"` | a function or its address | `Call<Fn>()` and `Call<&Fn>()` are `_Call__T_X_FnE`; `Call<S::Sf>()` is `_Call__T_X_S__SfE` |
 | `"_XM" class identifier "E"` | a pointer to a data member | `Mem<&S::m>(S)` is `_Mem__T_XMC1SmE__FC1S` |
 | `"_XNE"` | `nullptr` for a pointer | `Null<nullptr>()` is `_Null__T_XNE` |
 | `"_Y" scopes identifier "E"` | a template | `TT<Box>()` is `_TT__T_YBoxE` |
@@ -445,9 +444,11 @@ two namespaces or a class are different arguments: `Call<N::Fn>` and `Call<M::Fn
 and each calls its own function (`#!case TempArgFunctionByLabel`).  An overloaded name is the
 overload of the parameter's type, which may use the parameters before it: with
 `template<class T, int (*F)(T)>`, `Call<int, G>` calls `G(int)` and `Call<long, G>` calls
-`G(long)` (`#!case TempArgFunctionOverloadByLabel`).  The same function written as `Fn` and as
-`&Fn` still gives two different arguments, which differs from C++14: see
-[Labels that can meet](#labels-that-can-meet).
+`G(long)` (`#!case TempArgFunctionOverloadByLabel`).  A function and its address are one
+argument, as C++14 says ([temp.type] p1): `K<Fn>` and `K<&Fn>` are one type, and `Counter<Fn>`
+and `Counter<&Fn>` one function with one static local (`#!case TempArgFunctionAndAddressSame`).
+A global and its address are not: `&g` stays `_XA`, as a reference to `g` and a pointer to it
+are arguments of two kinds of parameter.
 
 ## Closures
 
@@ -595,9 +596,6 @@ these exceptions.  Each is where the compiler differs from C++14:
 - An unnamed namespace's labels start `_Unnamed0__`, as do those of a namespace or class named
   `Unnamed0`: `namespace { int x; }` and `namespace Unnamed0 { int x; }` in one unit are both
   `_Unnamed0__x`, and the unit is refused.
-- `Call<Fn>` and `Call<&Fn>` are one specialisation in C++14 ([temp.type] p1), but here two
-  instances with two labels, so their addresses differ, and `K<Fn>` and `K<&Fn>` of a class
-  template are two types.
 - A namespace-scope `const` variable has internal linkage in C++14 ([basic.link] p3), but its
   label is public: `const int kSize = 3;` is `.global _kSize`, so two units that each define a
   `kSize` define the same label.

@@ -20545,6 +20545,16 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template<class T, int (*F)(T)> int Call(T a) { return F(a); }\n"
 		"int main() { return (Call<int, G>(1) == 2) + (Call<long, G>(1L) == 3) * 2; }\n"
 	},
+	//14.4 [temp.type] p1: a function and its address given for a pointer parameter are one argument, so K<Fn> and K<&Fn> are one type and Counter<Fn> and Counter<&Fn> one function, each with one static local
+	{
+		"TempArgFunctionAndAddressSame", 7,
+		"int Fn() { return 1; }\n"
+		"template<int (*F)()> struct K { static int Count() { static int n = 0; return ++n; } };\n"
+		"template<int (*F)()> int Counter() { static int n = 0; return ++n; }\n"
+		"template<class T, class U> struct Same { static const int value = 0; };\n"
+		"template<class T> struct Same<T, T> { static const int value = 1; };\n"
+		"int main() { K<Fn>::Count(); Counter<Fn>(); return Same<K<Fn>, K<&Fn> >::value + (K<&Fn>::Count() == 2) * 2 + (Counter<&Fn>() == 2) * 4; }\n"
+	},
 };
 
 
