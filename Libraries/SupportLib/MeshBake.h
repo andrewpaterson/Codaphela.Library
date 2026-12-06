@@ -152,7 +152,10 @@ Ptr<CImage> BakeMeshTexture(CMesh* pcMesh, int iLayer, CSolidTexture* pcTexture,
 //The texture's height shades its colour (mfRelief, lit from msLight; SMeshBakeSettings says how), which takes two samples
 //each way at level 0 too; with no relief, or a texture with no height, the colour is the texture's own.  With mbNormals the
 //tilted normals are baked as well, the material's bump image and its levels (mpNormals the last level 0), which both
-//renderers light each pixel by, and the colour has no relief, as that would light the bumps twice.
+//renderers light each pixel by, and the colour has no relief, as that would light the bumps twice.  With mbNormalColours
+//the tilted normals are the colour image instead (x, y and z as red, green and blue, -1 at 0 to 1 at 255, as a bump image
+//has them), with no bump image, and the material is unlit (CMaterialProperties' mbUnlit), so they're seen as they are;
+//mbNormals is then not looked at.
 //
 //SetJobs gives it threads to bake on (SMeshBakeSettings, Jobs), and SetStop what stops it early (SMeshBakeSettings,
 //Stopping): a stopped bake's mesh has what levels were baked by then, the last of them not whole.  Neither is saved
@@ -169,6 +172,7 @@ public:
 	float32				mfRelief;
 	SFloat32Vec3		msLight;  //A unit.
 	bool				mbNormals;
+	bool				mbNormalColours;
 	CJobs*				mpcJobs;  //NULL to bake on the caller's thread.
 	int32*				mpiStop;  //NULL for never.
 

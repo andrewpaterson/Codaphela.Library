@@ -744,6 +744,92 @@ void TestMeshBakeModifierSamples(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The box baked with a flat height, its normals as colours: the colour
+// image (and each level) is the bump image a bake with mbNormals makes,
+// byte for byte, there's no bump image, and the material is unlit.  The
+// top's texels face +z, (128, 128, 255), and the +x side's (255, 128,
+// 128).  With mbNormalColours off again it's the colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshBakeModifierNormalColours(void)
+{
+	Ptr<CMeshEditor>	pEditor;
+	Ptr<CMeshBake>		pBake;
+	Ptr<CMaterial>		pMaterial;
+	Ptr<CMaterial>		pBumped;
+	CMaterialImage*		pcBumps;
+	CMaterialImage*		pcColours;
+	Ptr<CImage>			pNormals;
+	uint8*				puiTexel;
+	bool				bSame;
+	bool				bUp;
+	bool				bRight;
+	size				i;
+	size				uiTexels;
+	SFloat32Vec3		sX;
+	SFloat32Vec3		sY;
+	SFloat32Vec3		sZ;
+	SFloat32Vec3		sStart;
+
+	sX.Init(2, 0, 0);
+	sY.Init(0, 1, 0);
+	sZ.Init(0, 0, 0.5f);
+	sStart.Init(-1, -0.5f, -0.25f);
+	pEditor = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pEditor->AddModifier<CMeshBoxEditor>(&sX, &sY, &sZ, &sStart, 1, 1, 1);
+	pEditor->AddModifier<CMeshUnwrap>(TEST_MESH_BAKE_TEXELS_PER_UNIT);
+	pBake = pEditor->AddModifier<CMeshBake>(OMalloc<CTestSolidRise>(0.0f, 0.0f));
+	AssertFalse(pBake->mbNormalColours);
+
+	pBake->mbNormals = true;
+	pEditor->mcModifiers.Touch();
+	pBumped = pEditor->GetOutput()->mcMaterials.mapMaterials.Get(0);
+	AssertFalse(pBumped->msProperties.mbUnlit);
+	pcBumps = pBumped->GetImage(MI_Bump);
+	pNormals = pBake->mpNormals;
+
+	pBake->mbNormalColours = true;
+	pEditor->mcModifiers.Touch();
+	pMaterial = pEditor->GetOutput()->mcMaterials.mapMaterials.Get(0);
+	AssertTrue(pMaterial->msProperties.mbUnlit);
+	AssertNull(&pMaterial->GetImage(MI_Bump)->mpImage);
+	AssertNull(&pBake->mpNormals);
+	pcColours = pMaterial->GetImage(MI_Diffuse);
+	AssertTrue(&pcColours->mpImage == &pBake->mpImage);
+	AssertInt((int)pNormals->GetWidth(), (int)pBake->mpImage->GetWidth());
+	AssertInt((int)pNormals->GetHeight(), (int)pBake->mpImage->GetHeight());
+	uiTexels = (size)pNormals->GetWidth() * (size)pNormals->GetHeight();
+	bSame = memcmp(pNormals->GetData(), pBake->mpImage->GetData(), uiTexels * 3) == 0;
+	AssertTrue(bSame);
+	AssertSize(pcBumps->mapLevels.NumElements(), pcColours->mapLevels.NumElements());
+	for (i = 0; i < pcColours->mapLevels.NumElements(); i++)
+	{
+		bSame = memcmp(pcBumps->mapLevels.Get(i)->GetData(), pcColours->mapLevels.Get(i)->GetData(), (size_t)pcBumps->mapLevels.Get(i)->GetWidth() * (size_t)pcBumps->mapLevels.Get(i)->GetHeight() * 3) == 0;
+		AssertTrue(bSame);
+	}
+
+	bUp = false;
+	bRight = false;
+	puiTexel = (uint8*)pBake->mpImage->GetData();
+	for (i = 0; i < uiTexels; i++)
+	{
+		bUp = bUp || ((puiTexel[i * 3] == 128) && (puiTexel[i * 3 + 1] == 128) && (puiTexel[i * 3 + 2] == 255));
+		bRight = bRight || ((puiTexel[i * 3] == 255) && (puiTexel[i * 3 + 1] == 128) && (puiTexel[i * 3 + 2] == 128));
+	}
+	AssertTrue(bUp);
+	AssertTrue(bRight);
+
+	pBake->mbNormalColours = false;
+	pBake->mbNormals = false;
+	pEditor->mcModifiers.Touch();
+	pMaterial = pEditor->GetOutput()->mcMaterials.mapMaterials.Get(0);
+	AssertFalse(pMaterial->msProperties.mbUnlit);
+	AssertInt(0x80, ((uint8*)pBake->mpImage->GetData())[0] & 0xF0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A bake starts with full relief from a unit light and no normals.  Asked
 // for them, the material's bump image is the normals at the layout's
 // size, with as many levels as the colours have, and the colour loses its
@@ -1090,6 +1176,7 @@ void TestMeshBake(void)
 	TestMeshBakeStopped();
 	TestMeshBakeModifierSamples();
 	TestMeshBakeModifierNormals();
+	TestMeshBakeModifierNormalColours();
 #ifndef __LIBC65__
 	TestMeshBakeJobs();
 #endif // !__LIBC65__

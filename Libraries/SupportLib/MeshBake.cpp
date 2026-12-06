@@ -22,6 +22,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include <string.h>
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayUint32.h"
@@ -757,6 +758,7 @@ void CMeshBake::Init(Ptr<CSolidTexture> pTexture)
 	msLight.Init(MESH_BAKE_LIGHT_X, MESH_BAKE_LIGHT_Y, MESH_BAKE_LIGHT_Z);
 	msLight.Normalize();
 	mbNormals = false;
+	mbNormalColours = false;
 	mpcJobs = NULL;
 	mpiStop = NULL;
 	PostInit();
@@ -777,6 +779,7 @@ void CMeshBake::Class(void)
 	U_Float32(mfRelief);
 	U_3Float32(msLight);
 	U_Bool(mbNormals);
+	U_Bool(mbNormalColours);
 	U_Pointer(mpcJobs);
 	U_Pointer(mpiStop);
 }
@@ -857,6 +860,26 @@ static void MeshBakeAddLevel(CMaterialImage* pcImage, Ptr<CImage> pLevel)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A normal image's bytes as a colour image's, red, green and blue being
+// its x, y and z.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CImage> MeshBakeNormalColours(Ptr<CImage> pNormals)
+{
+	Ptr<CImage>	pColours;
+
+	if (pNormals.IsNull())
+	{
+		return NULL;
+	}
+	pColours = OMalloc<CImage>(pNormals->GetWidth(), pNormals->GetHeight(), PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	memcpy(pColours->GetData(), pNormals->GetData(), (size_t)pNormals->GetWidth() * (size_t)pNormals->GetHeight() * 3);
+	return pColours;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Level 0 at the layout's size, then each level half the one before
 // (rounded up) to 1 by 1, every one baked from the texture.  Level 0 is
 // one sample a texel; each level after has twice as many each way, up to
@@ -892,13 +915,19 @@ Ptr<CMesh> CMeshBake::Modify(Ptr<CMesh> pMesh)
 	pMaterial = OMalloc<CMaterial>();
 	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
 	sSettings.Init();
-	sSettings.fRelief = mbNormals ? 0.0f : mfRelief;  //The renderers light the bump image: shading the colour too lights it twice.
+	sSettings.fRelief = (mbNormals || mbNormalColours) ? 0.0f : mfRelief;  //The renderers light the bump image: shading the colour too lights it twice.
 	sSettings.sLight = msLight;
 	sSettings.pcJobs = mpcJobs;
 	sSettings.piStop = mpiStop;
+	pMaterial->msProperties.mbUnlit = mbNormalColours;
 	do
 	{
-		if (mbNormals)
+		if (mbNormalColours)
+		{
+			BakeMeshTexture(&pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings, pNormals);
+			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), MeshBakeNormalColours(pNormals));
+		}
+		else if (mbNormals)
 		{
 			MeshBakeAddLevel(pMaterial->GetImage(MI_Diffuse), BakeMeshTexture(&pMesh, 0, &mpTexture, iWidth, iHeight, auiTints.GetData(), &sSettings, pNormals));
 			MeshBakeAddLevel(pMaterial->GetImage(MI_Bump), pNormals);

@@ -131,7 +131,9 @@ level baked from the texture at half the size, never shrunk from the level above
 diffuse image and its levels ([`CMaterialImage`]'s mapLevels) the bake is.  Each face's old diffuse colour tints its
 texels.  Since the texture generators it also takes more samples a texel at coarser levels, shades the colour by the
 texture's height, can bake the tilted normals as a bump image (and then gives the colour no relief, as the renderers
-light the bumps), shares its rows among threads
+light the bumps), or bake them as the colour to be looked at (mbNormalColours: x, y and z as red, green and blue,
+-1 at 0 to 1 at 255, no bump image, and the material unlit, so the renderers draw them as they are), shares its rows
+among threads
 ([`CMeshBake::SetJobs`]) and can be stopped early ([`CMeshBake::SetStop`]).  Both renderers draw the baked levels
 ([`CTextureLevels`], [Scenes](scenes.md)), and both light each pixel by the bump image's normals.
 
