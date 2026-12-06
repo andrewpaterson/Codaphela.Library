@@ -249,10 +249,11 @@ bool CCPPBuiltins::IsInlineMemcpy(int64 lliName, CArraySyntax* papcArguments)
 // HUGE_VAL, INFINITY and NAN) named lliName, with uiArguments: __builtin_
 // huge_val and __builtin_inf are infinity, __builtin_nan("") a quiet
 // positive NaN and __builtin_nans("") a signalling one (the payload string
-// ignored), double, and *pbFloat for their f forms, float.  The signalling
-// NaN is made from its bits, the quiet bit clear and the next set, as GCC's
-// (CCPPConstantFolder::FloatBits keeps it signalling as a float).  False for
-// any other call.
+// ignored), double, and *pbFloat for their f forms, float.  The NaNs are
+// made from their bits: the signalling one has the quiet bit clear and the
+// next set, as GCC's (CCPPConstantFolder::FloatBits keeps it signalling as
+// a float), and the quiet one is positive (MSVC's NAN, INFINITY * 0, is
+// x86's negative default NaN).  False for any other call.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBuiltins::FloatBuiltinValue(int64 lliName, size uiArguments, double* pdValue, bool* pbFloat)
@@ -279,14 +280,14 @@ bool CCPPBuiltins::FloatBuiltinValue(int64 lliName, size uiArguments, double* pd
 	{
 		return false;
 	}
-	if (eKind == FBK_SignallingNaN)
+	if ((eKind == FBK_SignallingNaN) || (eKind == FBK_QuietNaN))
 	{
-		ulliBits = 0x7FF4000000000000ULL;
+		ulliBits = (eKind == FBK_SignallingNaN) ? 0x7FF4000000000000ULL : 0x7FF8000000000000ULL;
 		memcpy(pdValue, &ulliBits, sizeof(double));
 	}
 	else
 	{
-		*pdValue = (eKind == FBK_QuietNaN) ? (double)NAN : (double)INFINITY;
+		*pdValue = (double)INFINITY;
 	}
 	return true;
 }

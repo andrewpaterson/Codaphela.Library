@@ -64,6 +64,13 @@
     <Import Project="..\..\Common.props" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
+  <!-- Precise, not Common.props' Fast: the constant folder and the IR interpreter make the targets' floats on the host, NaNs
+       included (FloatBits' dValue != dValue), which /fp:fast folds away; g++ has no fast-math. -->
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <FloatingPointModel>Precise</FloatingPointModel>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <PropertyGroup>
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
     <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
