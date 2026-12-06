@@ -404,7 +404,7 @@ static const SConformanceCase gasConformanceWorks[] =
 		"}\n"
 	},
 	{
-		"TemporariesReverseOrder", 3,	//12.2/3: destroyed in the reverse of the order their construction finished
+		"TemporariesReverseOrder", 3,	//12.2 [class.temporary] p5: destroyed in the reverse of the order their construction finished
 		"int g = 0;\n"
 		"struct T { int n; T(int i) : n(i) {} ~T() { g = g * 10 + n; } };\n"
 		"struct S { int n; S(const T& t) : n(t.n + 1) {} ~S() { g = g * 10 + n; } };\n"

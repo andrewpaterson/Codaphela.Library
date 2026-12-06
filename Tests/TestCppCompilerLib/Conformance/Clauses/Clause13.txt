@@ -390,7 +390,7 @@ int main()
 	return r;
 }
 
-### OverViableArgumentCounts | 31 | 13.3.2 [over.match.viable] p2: a function is viable with as many arguments as parameters, fewer where the rest have defaults, more where it ends with an ellipsis; an ellipsis is the worst match
+### OverViableArgumentCounts | 31 | 13.3.2 [over.match.viable] p2, 13.3.3.2 [over.ics.rank] p2: a function is viable with as many arguments as parameters, fewer where the rest have defaults, more where it ends with an ellipsis; an ellipsis is the worst match
 int F(int) { return 1; }
 int F(int, int, ...) { return 2; }
 int G(long) { return 4; }
@@ -829,7 +829,7 @@ int main()
 	return r;
 }
 
-### OverRankLiteralByValueBindsRvalue | 2 | 13.3.3.2 [over.ics.rank] p3, 2.13.8 [lex.ext] p2: a user-defined literal of a literal operator returning a class by value is a prvalue: it binds R&&, and f(R&&) is chosen over f(R&)
+### OverRankLiteralByValueBindsRvalue | 2 | 13.3.3.1.4 [over.ics.ref] p3, 2.14.8 [lex.ext] p2: a user-defined literal of a literal operator returning a class by value is a prvalue: it binds R&&, and f(R&&) is chosen over f(R&)
 struct R { unsigned long long v; };
 R operator""_r(unsigned long long v) { R r = { v }; return r; }
 int f(R&) { return 1; }
@@ -842,7 +842,7 @@ template<class T> int k(A<T>* p) { return 2; }
 template<class T> int m(const A<T>* p) { return 1; }
 template<class T> int m(A<T>* p) { return 2; }
 int main() { A<int> n = { 7 }; return k(&n) + m(&n) * 4; }
-### OverBuiltDereferenceConversion | 227 | 13.6 [over.built] p6, 13.3.1.2 [over.match.oper] p3, p7: *object of a class with no operator* is the built-in * of the pointer its conversion function gives, an lvalue (an object pointer's) or a function (a function pointer's); a class's own operator* is chosen first
+### OverBuiltDereferenceConversion | 227 | 13.6 [over.built] p6, p7, 13.3.1.2 [over.match.oper] p3, p7: *object of a class with no operator* is the built-in * of the pointer its conversion function gives, an lvalue (an object pointer's) or a function (a function pointer's); a class's own operator* is chosen first
 typedef int (*PF)();
 struct P { int* p; operator int*() const { return p; } };
 struct F { PF f; operator PF() const { return f; } };

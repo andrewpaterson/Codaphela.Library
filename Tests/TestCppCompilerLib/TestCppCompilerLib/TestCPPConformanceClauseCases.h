@@ -7729,7 +7729,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//12.6.2 [class.base.init] p15, 3.3.7 [basic.scope.class]: a parameter hides the member of its name (found by the clause 5 cases)
+	//12.6.2 [class.base.init] p13, 3.3.7 [basic.scope.class]: a parameter hides the member of its name (found by the clause 5 cases)
 	{
 		"ParameterNamedAsMember", 31,
 		"struct S { S(int v) : v(v) { } int v; };\n"
@@ -14743,7 +14743,7 @@ static const SConformanceCase gasConformanceClause11[] =
 //Clause 12, special member functions [special].
 static const SConformanceCase gasConformanceClause12[] =
 {
-	//12.1 [class.ctor] p4, p7, 8.5 [dcl.init] p8: the implicit default constructor makes members with their own constructors; value-initialisation zeroes the rest
+	//12.1 [class.ctor] p4, p5, 8.5 [dcl.init] p8: the implicit default constructor makes members with their own constructors; value-initialisation zeroes the rest
 	{
 		"SpecialImplicitDefaultConstructor", 7,
 		"struct M { int v; M() : v(5) { } };\n"
@@ -14862,19 +14862,19 @@ static const SConformanceCase gasConformanceClause12[] =
 		"struct S { S() = delete; };\n"
 		"int main() { S s; return 0; }\n"
 	},
-	//12.1 [class.ctor] p4: a constructor isn't virtual
+	//12.1 [class.ctor] p1: a constructor isn't virtual
 	{
 		"SpecialConstructorVirtualRefused", CONFORMANCE_REFUSED,
 		"struct S { virtual S() { } };\n"
 		"int main() { return 0; }\n"
 	},
-	//12.1 [class.ctor] p4: nor static
+	//12.1 [class.ctor] p1: nor static
 	{
 		"SpecialConstructorStaticRefused", CONFORMANCE_REFUSED,
 		"struct S { static S() { } };\n"
 		"int main() { return 0; }\n"
 	},
-	//12.1 [class.ctor] p6: nor has a return type
+	//12.1 [class.ctor] p1: nor has a return type
 	{
 		"SpecialConstructorReturnTypeRefused", CONFORMANCE_REFUSED,
 		"struct S { int S() { return 0; } };\n"
@@ -15057,7 +15057,7 @@ static const SConformanceCase gasConformanceClause12[] =
 		"	return (giLog == 5 && gacLog[0] == '9' && gacLog[1] == '2' && gacLog[2] == '1' && gacLog[3] == '8' && gacLog[4] == '7') ? 1 : 0;\n"
 		"}\n"
 	},
-	//12.4 [class.dtor] p10, 12.6 [class.init]: an array's elements are destroyed the last first
+	//12.4 [class.dtor] p8, 12.6 [class.init]: an array's elements are destroyed the last first
 	{
 		"SpecialArrayDestroyedLastFirst", 1,
 		"int giLog = 0;\n"
@@ -15091,7 +15091,7 @@ static const SConformanceCase gasConformanceClause12[] =
 		"struct S { ~S() = delete; };\n"
 		"int main() { S s; return 0; }\n"
 	},
-	//12.4 [class.dtor] p2: a destructor takes no parameter
+	//12.4 [class.dtor] p1: a destructor takes no parameter
 	{
 		"SpecialDestructorParameterRefused", CONFORMANCE_REFUSED,
 		"struct S { ~S(int) { } };\n"
@@ -15145,7 +15145,7 @@ static const SConformanceCase gasConformanceClause12[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//12.5 [class.free] p2: a class's operator new[] and delete[] for its arrays
+	//12.5 [class.free] p1, p2: a class's operator new[] and delete[] for its arrays
 	{
 		"SpecialClassOperatorNewArray", 3,
 		"typedef decltype(sizeof(0)) size_t;\n"
@@ -15199,7 +15199,7 @@ static const SConformanceCase gasConformanceClause12[] =
 		"	return (giWhich == 2) ? 1 : 0;\n"
 		"}\n"
 	},
-	//12.5 [class.free] p5: a class's operator delete with a size is given the object's size
+	//12.5 [class.free] p5, 5.3.5 [expr.delete] p10: a class's operator delete with a size is given the object's size
 	{
 		"SpecialSizedClassDelete", 1,
 		"typedef decltype(sizeof(0)) size_t;\n"
@@ -15224,7 +15224,7 @@ static const SConformanceCase gasConformanceClause12[] =
 		"	return (guiFreed == sizeof(S)) ? 1 : 0;\n"
 		"}\n"
 	},
-	//12.6 [class.init] p2, 8.5.1 [dcl.init.aggr] p7: an array's objects made in order, by the constructors their initialisers choose and the default one for the rest
+	//12.6 [class.init] p3, 8.5.1 [dcl.init.aggr] p7: an array's objects made in order, by the constructors their initialisers choose and the default one for the rest
 	{
 		"SpecialArrayOfObjects", 7,
 		"int giLog = 0;\n"
@@ -15302,7 +15302,7 @@ static const SConformanceCase gasConformanceClause12[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//12.6.2 [class.base.init] p7, p10: a virtual base is made by the most derived class; the classes between's mem-initialisers for it aren't used
+	//12.6.2 [class.base.init] p7, p11: a virtual base is made by the most derived class; the classes between's mem-initialisers for it aren't used
 	{
 		"SpecialVirtualBaseMostDerived", 3,
 		"struct V { int v; V(int x = 0) : v(x) { } };\n"
@@ -15348,7 +15348,7 @@ static const SConformanceCase gasConformanceClause12[] =
 		"struct S { int a; S() : b(1) { } };\n"
 		"int main() { return 0; }\n"
 	},
-	//12.6.2 [class.base.init] p4: a member is named once in the list
+	//12.6.2 [class.base.init] p5: a member is named once in the list
 	{
 		"SpecialMemInitialiserTwiceRefused", CONFORMANCE_REFUSED,
 		"struct S { int a; S() : a(1), a(2) { } };\n"
@@ -15653,14 +15653,14 @@ static const SConformanceCase gasConformanceClause12[] =
 		"struct D : B { using B::B; };\n"
 		"int main() { B b; D d(b); return 0; }\n"
 	},
-	//12.9 [class.inhctor] p4: an inherited constructor is explicit if the base's is
+	//12.9 [class.inhctor] p2, p3: an inherited constructor is explicit if the base's is
 	{
 		"SpecialInheritingExplicitRefused", CONFORMANCE_REFUSED,
 		"struct B { explicit B(int) { } };\n"
 		"struct D : B { using B::B; };\n"
 		"int main() { D d = 1; return 0; }\n"
 	},
-	//12.9 [class.inhctor] p4: an inherited constructor is constexpr if the base's is
+	//12.9 [class.inhctor] p2, p3: an inherited constructor is constexpr if the base's is
 	{
 		"SpecialInheritingConstexpr", 1,
 		"struct B { int v; constexpr B(int x) : v(x) { } };\n"
@@ -16180,7 +16180,7 @@ static const SConformanceCase gasConformanceClause13[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//13.3.2 [over.match.viable] p2: a function is viable with as many arguments as parameters, fewer where the rest have defaults, more where it ends with an ellipsis; an ellipsis is the worst match
+	//13.3.2 [over.match.viable] p2, 13.3.3.2 [over.ics.rank] p2: a function is viable with as many arguments as parameters, fewer where the rest have defaults, more where it ends with an ellipsis; an ellipsis is the worst match
 	{
 		"OverViableArgumentCounts", 31,
 		"int F(int) { return 1; }\n"
@@ -16690,7 +16690,7 @@ static const SConformanceCase gasConformanceClause13[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//13.3.3.2 [over.ics.rank] p3, 2.13.8 [lex.ext] p2: a user-defined literal of a literal operator returning a class by value is a prvalue: it binds R&&, and f(R&&) is chosen over f(R&)
+	//13.3.3.1.4 [over.ics.ref] p3, 2.14.8 [lex.ext] p2: a user-defined literal of a literal operator returning a class by value is a prvalue: it binds R&&, and f(R&&) is chosen over f(R&)
 	{
 		"OverRankLiteralByValueBindsRvalue", 2,
 		"struct R { unsigned long long v; };\n"
@@ -16709,7 +16709,7 @@ static const SConformanceCase gasConformanceClause13[] =
 		"template<class T> int m(A<T>* p) { return 2; }\n"
 		"int main() { A<int> n = { 7 }; return k(&n) + m(&n) * 4; }\n"
 	},
-	//13.6 [over.built] p6, 13.3.1.2 [over.match.oper] p3, p7: *object of a class with no operator* is the built-in * of the pointer its conversion function gives, an lvalue (an object pointer's) or a function (a function pointer's); a class's own operator* is chosen first
+	//13.6 [over.built] p6, p7, 13.3.1.2 [over.match.oper] p3, p7: *object of a class with no operator* is the built-in * of the pointer its conversion function gives, an lvalue (an object pointer's) or a function (a function pointer's); a class's own operator* is chosen first
 	{
 		"OverBuiltDereferenceConversion", 227,
 		"typedef int (*PF)();\n"

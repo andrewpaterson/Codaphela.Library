@@ -103,7 +103,7 @@ int main()
 	if (null && !first && null != first) r += 64;
 	return r;
 }
-### ParameterNamedAsMember | 31 | 12.6.2 [class.base.init] p15, 3.3.7 [basic.scope.class]: a parameter hides the member of its name (found by the clause 5 cases)
+### ParameterNamedAsMember | 31 | 12.6.2 [class.base.init] p13, 3.3.7 [basic.scope.class]: a parameter hides the member of its name (found by the clause 5 cases)
 struct S { S(int v) : v(v) { } int v; };
 struct T { T(int a, int b) : b(a), a(b) { } int a; int b; };
 struct U { U(int v) : twice(v * 2), v(v + 1) { } int v; int twice; };

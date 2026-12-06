@@ -1,4 +1,4 @@
-### SpecialImplicitDefaultConstructor | 7 | 12.1 [class.ctor] p4, p7, 8.5 [dcl.init] p8: the implicit default constructor makes members with their own constructors; value-initialisation zeroes the rest
+### SpecialImplicitDefaultConstructor | 7 | 12.1 [class.ctor] p4, p5, 8.5 [dcl.init] p8: the implicit default constructor makes members with their own constructors; value-initialisation zeroes the rest
 struct M { int v; M() : v(5) { } };
 struct S { M m; int i; };
 int main()
@@ -93,15 +93,15 @@ int main()
 struct S { S() = delete; };
 int main() { S s; return 0; }
 
-### SpecialConstructorVirtualRefused | REFUSED | 12.1 [class.ctor] p4: a constructor isn't virtual
+### SpecialConstructorVirtualRefused | REFUSED | 12.1 [class.ctor] p1: a constructor isn't virtual
 struct S { virtual S() { } };
 int main() { return 0; }
 
-### SpecialConstructorStaticRefused | REFUSED | 12.1 [class.ctor] p4: nor static
+### SpecialConstructorStaticRefused | REFUSED | 12.1 [class.ctor] p1: nor static
 struct S { static S() { } };
 int main() { return 0; }
 
-### SpecialConstructorReturnTypeRefused | REFUSED | 12.1 [class.ctor] p6: nor has a return type
+### SpecialConstructorReturnTypeRefused | REFUSED | 12.1 [class.ctor] p1: nor has a return type
 struct S { int S() { return 0; } };
 int main() { return 0; }
 
@@ -250,7 +250,7 @@ int main()
 	return (giLog == 5 && gacLog[0] == '9' && gacLog[1] == '2' && gacLog[2] == '1' && gacLog[3] == '8' && gacLog[4] == '7') ? 1 : 0;
 }
 
-### SpecialArrayDestroyedLastFirst | 1 | 12.4 [class.dtor] p10, 12.6 [class.init]: an array's elements are destroyed the last first
+### SpecialArrayDestroyedLastFirst | 1 | 12.4 [class.dtor] p8, 12.6 [class.init]: an array's elements are destroyed the last first
 int giLog = 0;
 struct L { int i; ~L() { giLog = giLog * 10 + i; } };
 int main()
@@ -278,7 +278,7 @@ int main()
 struct S { ~S() = delete; };
 int main() { S s; return 0; }
 
-### SpecialDestructorParameterRefused | REFUSED | 12.4 [class.dtor] p2: a destructor takes no parameter
+### SpecialDestructorParameterRefused | REFUSED | 12.4 [class.dtor] p1: a destructor takes no parameter
 struct S { ~S(int) { } };
 int main() { return 0; }
 
@@ -314,7 +314,7 @@ int main()
 	return r;
 }
 
-### SpecialClassOperatorNewArray | 3 | 12.5 [class.free] p2: a class's operator new[] and delete[] for its arrays
+### SpecialClassOperatorNewArray | 3 | 12.5 [class.free] p1, p2: a class's operator new[] and delete[] for its arrays
 @NEW@
 int giArrays = 0;
 struct S { int v; void* operator new[](size_t n) { giArrays++; return Allocate(n); } void operator delete[](void* p) { giArrays += 10; } };
@@ -340,7 +340,7 @@ int main()
 	return (giWhich == 2) ? 1 : 0;
 }
 
-### SpecialSizedClassDelete | 1 | 12.5 [class.free] p5: a class's operator delete with a size is given the object's size
+### SpecialSizedClassDelete | 1 | 12.5 [class.free] p5, 5.3.5 [expr.delete] p10: a class's operator delete with a size is given the object's size
 @NEW@
 size_t guiFreed = 0;
 struct S { int a; int b; void operator delete(void* p, size_t n) { guiFreed = n; } };

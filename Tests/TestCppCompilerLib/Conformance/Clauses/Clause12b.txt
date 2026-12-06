@@ -1,4 +1,4 @@
-### SpecialArrayOfObjects | 7 | 12.6 [class.init] p2, 8.5.1 [dcl.init.aggr] p7: an array's objects made in order, by the constructors their initialisers choose and the default one for the rest
+### SpecialArrayOfObjects | 7 | 12.6 [class.init] p3, 8.5.1 [dcl.init.aggr] p7: an array's objects made in order, by the constructors their initialisers choose and the default one for the rest
 int giLog = 0;
 struct E { int v; E() : v(0) { giLog = giLog * 10 + 1; } E(int x) : v(x) { giLog = giLog * 10 + 2; } };
 int main()
@@ -64,7 +64,7 @@ int main()
 	return r;
 }
 
-### SpecialVirtualBaseMostDerived | 3 | 12.6.2 [class.base.init] p7, p10: a virtual base is made by the most derived class; the classes between's mem-initialisers for it aren't used
+### SpecialVirtualBaseMostDerived | 3 | 12.6.2 [class.base.init] p7, p11: a virtual base is made by the most derived class; the classes between's mem-initialisers for it aren't used
 struct V { int v; V(int x = 0) : v(x) { } };
 struct A : virtual V { A() : V(1) { } };
 struct B : virtual V { B() : V(2) { } };
@@ -100,7 +100,7 @@ int main() { S s; return 0; }
 struct S { int a; S() : b(1) { } };
 int main() { return 0; }
 
-### SpecialMemInitialiserTwiceRefused | REFUSED | 12.6.2 [class.base.init] p4: a member is named once in the list
+### SpecialMemInitialiserTwiceRefused | REFUSED | 12.6.2 [class.base.init] p5: a member is named once in the list
 struct S { int a; S() : a(1), a(2) { } };
 int main() { return 0; }
 
@@ -353,12 +353,12 @@ struct B { B() { } B(const B&) { } };
 struct D : B { using B::B; };
 int main() { B b; D d(b); return 0; }
 
-### SpecialInheritingExplicitRefused | REFUSED | 12.9 [class.inhctor] p4: an inherited constructor is explicit if the base's is
+### SpecialInheritingExplicitRefused | REFUSED | 12.9 [class.inhctor] p2, p3: an inherited constructor is explicit if the base's is
 struct B { explicit B(int) { } };
 struct D : B { using B::B; };
 int main() { D d = 1; return 0; }
 
-### SpecialInheritingConstexpr | 1 | 12.9 [class.inhctor] p4: an inherited constructor is constexpr if the base's is
+### SpecialInheritingConstexpr | 1 | 12.9 [class.inhctor] p2, p3: an inherited constructor is constexpr if the base's is
 struct B { int v; constexpr B(int x) : v(x) { } };
 struct D : B { using B::B; };
 constexpr D d(3);
