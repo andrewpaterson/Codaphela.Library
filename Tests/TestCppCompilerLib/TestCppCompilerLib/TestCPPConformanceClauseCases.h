@@ -9433,6 +9433,20 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return E;\n"
 		"}\n"
 	},
+	//5.1.2 [expr.prim.lambda] p3, 17.6.4.3.2 [global.names] p1: a closure is a class without a name, apart from classes named Unnamed0 to Unnamed3, each with its own function call operator
+	{
+		"LambdaClosureBesideClassesNamedUnnamed", 3,
+		"int Lambda(int a) { auto f = [](int b) { return b + 1; }; return f(a); }\n"
+		"struct Unnamed0 { int operator()(int a) const { return a + 100; } };\n"
+		"struct Unnamed1 { int operator()(int a) const { return a + 100; } };\n"
+		"struct Unnamed2 { int operator()(int a) const { return a + 100; } };\n"
+		"struct Unnamed3 { int operator()(int a) const { return a + 100; } };\n"
+		"int main()\n"
+		"{\n"
+		"	int iSum = Unnamed0()(1) + Unnamed1()(1) + Unnamed2()(1) + Unnamed3()(1);\n"
+		"	return (Lambda(1) == 2) + (iSum == 404) * 2;\n"
+		"}\n"
+	},
 };
 
 
@@ -11535,6 +11549,13 @@ static const SConformanceCase gasConformanceClause7[] =
 		"struct B { int f(int) const { return 1; } };\n"
 		"struct D : B { using B::f; int f(int) { return 2; } };\n"
 		"int main() { const D d = D(); return d.f(0); }\n"
+	},
+	//7.3.1.1 [namespace.unnamed] p1, 17.6.4.3.2 [global.names] p1: an unnamed namespace and a namespace named Unnamed0 are two namespaces in one unit, their x and F two of each
+	{
+		"DclUnnamedNamespaceBesideUnnamed0", 7,
+		"namespace { int x = 1; int F(int a) { return a + 1; } }\n"
+		"namespace Unnamed0 { int x = 2; int F(int a) { return a + 2; } }\n"
+		"int main() { return (x == 1) + (Unnamed0::x == 2) * 2 + (Unnamed0::F(1) - F(1) == 1) * 4; }\n"
 	},
 };
 

@@ -473,7 +473,7 @@ The compiler turns linkage into labels, and the linker joins units by the labels
 | Linkage | What the compiler writes | What the linker does |
 |---|---|---|
 | External | a public (`.global`) label: `_` and the name, with its namespaces, class and, for a function, its parameters' types | joins every unit's use of the label to the one definition; two definitions don't link, unless each is in a COMDAT section (inline functions, templates' instances, vtables), when the first is kept |
-| Internal | the same label, local to the unit's object; an unnamed namespace's names are `Unnamed0__` and the name | never joins it to another object's |
+| Internal | the same label, local to the unit's object; an unnamed namespace's names are `_Unnamed0__` and the name | never joins it to another object's |
 | None | no label for a local or a parameter, which are in the frame; a static local gets a label local to the unit unless its function is shared ([names](names.md#static-locals)) | as internal |
 | `extern "C"` | `_` and the name only | as external |
 
@@ -494,11 +494,9 @@ The compiler differs from C++14 in three places here, each with what it does:
   `const` named as a Libc65 routine (`_memcpy32` on the W65C816).  `static const` links
   ([Assembly Output](output.md#labels-public-and-local)).
 - A class in an unnamed namespace has its member functions local to the unit, but its vtable and
-  type info labels are public and every unit's unnamed namespace is `Unnamed0`, so two units'
+  type info labels are public and every unit's unnamed namespace is `_Unnamed0`, so two units'
   different `namespace { struct H; }` share one vtable
-  ([Objects at Run Time](objects.md#labels-and-equality-across-units)).  And
-  `namespace Unnamed0 { int x; }` beside an unnamed namespace's `x` makes one label twice, which is
-  refused ([Names](names.md#unnamed-namespaces)).
+  ([Objects at Run Time](objects.md#labels-and-equality-across-units)).
 - A name declared `extern` (or plainly, for a function) and then `static` is accepted, which
   C++14 refuses ([dcl.stc] p7): `extern int b; static int b = 2;` makes `b` internal, but
   `int F(); static int F() { ... }` leaves `F`'s label public.

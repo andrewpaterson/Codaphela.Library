@@ -1579,7 +1579,7 @@ void TestCPPNamesTemplates(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A lambda's closure in a function only its unit writes is Unnamed and its
+// A lambda's closure in a function only its unit writes is _Unnamed and its
 // place among the unit's classes, local; a generic lambda's operator() has
 // its qualifiers and parameters; one that captures nothing has opConvert_
 // and __invoke.  In an inline function the closure is the function's label,
@@ -1600,11 +1600,11 @@ void TestCPPNamesClosures(void)
 		"int main() { return Lam2(1) + Lam() - 18; }\n";
 	static const char*	aszBoth[] =
 	{
-		"\n_Unnamed0__opCall:\n",
-		"\n_Unnamed1__opCall__K__Fi:\n",
-		"\n_Unnamed1__opCall__K__Fl:\n",
-		"\n_Unnamed2__opConvert_PFiiE:\n",
-		"\n_Unnamed2____invoke:\n",
+		"\n__Unnamed0__opCall:\n",
+		"\n__Unnamed1__opCall__K__Fi:\n",
+		"\n__Unnamed1__opCall__K__Fl:\n",
+		"\n__Unnamed2__opConvert_PFiiE:\n",
+		"\n__Unnamed2____invoke:\n",
 		"\t\t.section text.__Lam__L0__opCall, comdat\n"
 		"\t\t.global __Lam__L0__opCall\n",
 		"\t\t.global __Lam__L1__opCall\n",
@@ -1612,7 +1612,7 @@ void TestCPPNamesClosures(void)
 	};
 	static const char*	aszNeither[] =
 	{
-		".global _Unnamed",
+		".global __Unnamed",
 		NULL
 	};
 

@@ -355,7 +355,7 @@ bits, which two type infos 64 KB apart share (`#!case TestCPPObjectsTypeInfoOrde
 [`std::type_info`] itself; C++14 declares it ([type.info]).  A class without a name has a type info
 local to its unit, but such a class is a different type in each unit anyway.  A class in an unnamed
 namespace is a different type in each unit too, but its vtable and type info are labelled as a named
-class's, `_Unnamed0__Hidden__2` and `_Unnamed0__Hidden__3`, global and COMDAT, so two units that
+class's, `__Unnamed0__Hidden__2` and `__Unnamed0__Hidden__3`, global and COMDAT, so two units that
 each have a class of the same name in their unnamed namespace share one of each.  C++14 makes them
 two types ([basic.link] p4).
 

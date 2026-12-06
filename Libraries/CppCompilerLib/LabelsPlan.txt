@@ -78,6 +78,10 @@ Step 3 (B).  The unit's own scopes get a name no program can declare: a name tha
 	labels.
 	Question 1, answered 2026-12-06: _Unnamed0, so the labels keep to letters, digits and _ (not a character no name
 	can hold, such as Unnamed.0: . is what the register entries' .ab and .ax follow).
+	Built 2026-12-06: CCPPMangler::AppendScopeNames and AppendClassName write _Unnamed.  Clause07w's
+	DclUnnamedNamespaceBesideUnnamed0 and Clause05w's LambdaClosureBesideClassesNamedUnnamed, checked with g++, each
+	refused before ("Symbol is already defined '_Unnamed0__F__Fi'", '_Unnamed0__opCall'); names.md, basic.md,
+	declarations.md and objects.md.
 
 Step 4 (A).  A C++ function at global scope without parameters is _, its name and __Fv: int F() is _F__Fv, so it can't
 	be extern "C" int F(int)'s _F.  main stays _main.  A function in a namespace or a class without parameters

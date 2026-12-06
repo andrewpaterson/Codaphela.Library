@@ -1164,8 +1164,8 @@ void TestCPP65IRNamespaceLabels(void)
 	static const char*	aszNotNamed[] = { "\n_x:", "\n_F__Fi:", NULL };
 	static const char*	aszPlain[] = { "_N__main:", "\n_main:", "_Exported:", "_y:", "_Global__Fi:", NULL };
 	static const char*	aszNotPlain[] = { "_N__Exported", "_N__y", NULL };
-	static const char*	aszUnnamed[] = { "_x:", "_Unnamed0__x:", "_Unnamed0__F__Fi:", NULL };
-	static const char*	aszNotUnnamed[] = { ".global _Unnamed0__x", ".global _Unnamed0__F__Fi", NULL };
+	static const char*	aszUnnamed[] = { "_x:", "__Unnamed0__x:", "__Unnamed0__F__Fi:", NULL };
+	static const char*	aszNotUnnamed[] = { ".global __Unnamed0__x", ".global __Unnamed0__F__Fi", NULL };
 
 	AssertNamespaceLabels("namespace N { int x = 1; int F(int a) { return a + x; }\nnamespace M { int x = 2; int G(int a) { return a + x; } }\nstruct S { int i; int Get() { return i; } };\nint Take(S s) { return s.Get(); }\ninline namespace Inline { int I(int a) { return a; } } }\nusing namespace N;\nusing namespace N::M;\nint main() { S s; s.i = 1; return F(1) + G(1) + Take(s) + I(1); }", aszNamed, aszNotNamed);
 	AssertNamespaceLabels("namespace N { int main() { return 1; }\nextern \"C\" int Exported(int a) { return a; }\nextern \"C\" { int y = 1; } }\nint Global(int a) { return a; }\nusing N::Exported;\nusing N::y;\nint main() { return Exported(y) + Global(1); }", aszPlain, aszNotPlain);

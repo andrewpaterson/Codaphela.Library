@@ -80,13 +80,13 @@ label           ::= function | variable | static-local | class-part | type-info
 function        ::= "_" owner function-name [template-args] [overload] ["__B"]
 owner           ::= scopes | class "__"
 scopes          ::= { scope "__" }
-scope           ::= identifier | "Unnamed" number
+scope           ::= identifier | "_Unnamed" number
 function-name   ::= identifier | "0" | "1" | "op" operator | "opConvert_" type
                   | "opLiteral" identifier | "opDeleting"
 overload        ::= ["__K"] ["__V"] ["__R" | "__O"] [parameters]
 parameters      ::= "__F" type { type } ["z"] | "__Fz"
 
-class           ::= closure | "Unnamed" number
+class           ::= closure | "_Unnamed" number
                   | [class "__" | local-scope | scopes] identifier [template-args]
 local-scope     ::= function "__" ["D" number "__"]
 closure         ::= function "__L" number
@@ -329,7 +329,7 @@ isn't a member ([over.literal] p1):
 
 ## Namespaces
 
-<!-- tests TestCPP65IRNamespaceLabels TestCPP816Namespaces -->
+<!-- tests TestCPP65IRNamespaceLabels TestCPP816Namespaces DclUnnamedNamespaceBesideUnnamed0 -->
 
 What a namespace declares has the namespace's name and `__` in front of its own name, outermost
 namespace first, and so does a class in a namespace wherever its name is written
@@ -354,12 +354,15 @@ operators and friends in them (`#!case TestCPP816Namespaces`).
 ### Unnamed namespaces
 
 A namespace without a name is the unit's own ([namespace.unnamed] p1): what it declares is
-`Unnamed`, the namespace's number in the unit, and `__` in front of its name, and its labels are
+`_Unnamed`, the namespace's number in the unit, and `__` in front of its name, and its labels are
 local to the unit's object, so another unit's are different things.  The unit's unnamed
-namespace is one namespace however many times it is opened, so it is `Unnamed0`:
-`namespace { int x = 2; int F(int); }` is `_Unnamed0__x` and `_Unnamed0__F__Fi`, and `x` outside
+namespace is one namespace however many times it is opened, so it is `_Unnamed0`:
+`namespace { int x = 2; int F(int); }` is `__Unnamed0__x` and `__Unnamed0__F__Fi`, and `x` outside
 it is still `_x` (`#!case TestCPP65IRNamespaceLabels`).  A class in it is too:
-`namespace { struct Q { int Get(); }; }` is `_Unnamed0__Q__Get`.
+`namespace { struct Q { int Get(); }; }` is `__Unnamed0__Q__Get`.  A name that starts with `_` and
+a capital letter is the implementation's ([global.names] p1), so no program's namespace or class
+is `_Unnamed0`: `namespace Unnamed0 { int x; }` beside `namespace { int x; }` is `_Unnamed0__x`,
+another variable (`#!case DclUnnamedNamespaceBesideUnnamed0`).
 
 ### extern "C"
 
@@ -396,8 +399,8 @@ function.  The first has no number and the numbers go up in twos: the classes `L
 `N9_F__D2__K` (`#!case TestCPPNamesLocalClasses`).  The numbering is the same in every unit, so a
 local class of an inline function is one class in all of them.
 
-A class without a name, `typedef struct { int Get(); } Anon;`, is `Unnamed` and its place among
-the unit's classes, `_Unnamed5__Get`: its labels are local to the unit's object, as a typedef
+A class without a name, `typedef struct { int Get(); } Anon;`, is `_Unnamed` and its place among
+the unit's classes, `__Unnamed5__Get`: its labels are local to the unit's object, as a typedef
 name doesn't name it for linkage here.
 
 ## Templates
@@ -452,7 +455,7 @@ are arguments of two kinds of parameter.
 
 ## Closures
 
-<!-- tests TestCPPNamesClosures -->
+<!-- tests TestCPPNamesClosures LambdaClosureBesideClassesNamedUnnamed -->
 
 A lambda's closure is a class without a name ([expr.prim.lambda] p3).  Its function call
 operator is the closure's `opCall` member, and a lambda that captures nothing has a conversion
@@ -462,12 +465,13 @@ qualifiers and parameters:
 
 | C++ in `int Lam2(int x)` | Label |
 |---|---|
-| `[x](int a) { return a + x; }` | `_Unnamed2__opCall` |
-| `[](auto a) { return a + 1; }` called with `int` and `long` | `_Unnamed3__opCall__K__Fi`, `_Unnamed3__opCall__K__Fl` |
-| `int (*pf)(int) = [](int a) { return a; };` | `_Unnamed4__opConvert_PFiiE`, `_Unnamed4____invoke` |
+| `[x](int a) { return a + x; }` | `__Unnamed2__opCall` |
+| `[](auto a) { return a + 1; }` called with `int` and `long` | `__Unnamed3__opCall__K__Fi`, `__Unnamed3__opCall__K__Fl` |
+| `int (*pf)(int) = [](int a) { return a; };` | `__Unnamed4__opConvert_PFiiE`, `__Unnamed4____invoke` |
 
-In a function that only this unit writes, a closure is `Unnamed` and its place among the unit's
-classes, and its labels are local to the unit's object.  In a function that every unit may write
+In a function that only this unit writes, a closure is `_Unnamed` and its place among the unit's
+classes, and its labels are local to the unit's object; a class named `Unnamed2` is another class
+(`#!case LambdaClosureBesideClassesNamedUnnamed`).  In a function that every unit may write
 (an inline function, a template's instance) a closure is named for the function, so that it is
 one type in every unit ([basic.def.odr] p6): the function's label, `__L` and the lambda's number
 among the lambdas in the function's definition, from 0, in the order they are written (see
@@ -593,9 +597,6 @@ these exceptions.  Each is where the compiler differs from C++14:
 - A function with C linkage and a C++ function without parameters of the same name are both
   `_` and the name.  `extern "C" int F(int)` and `int F()` are two overloads in C++14 ([dcl.link]
   p6), but the assembler refuses the unit: "Symbol is already defined '_F'".
-- An unnamed namespace's labels start `_Unnamed0__`, as do those of a namespace or class named
-  `Unnamed0`: `namespace { int x; }` and `namespace Unnamed0 { int x; }` in one unit are both
-  `_Unnamed0__x`, and the unit is refused.
 - A namespace-scope `const` variable has internal linkage in C++14 ([basic.link] p3), but its
   label is public: `const int kSize = 3;` is `.global _kSize`, so two units that each define a
   `kSize` define the same label.

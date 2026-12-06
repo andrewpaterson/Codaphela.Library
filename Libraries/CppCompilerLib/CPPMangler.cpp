@@ -508,8 +508,9 @@ void CCPPMangler::AppendClassName(CChars* psz, CCPPClass* pcClass)
 	}
 	if (pcClass->IsUnnamed())
 	{
-		//A class without a name is the unit's own (its labels are local to the object).
-		psz->Append("Unnamed");
+		//A class without a name is the unit's own (its labels are local to the object): _Unnamed and a number, which
+		//no program's name can be, as a name that starts with _ and a capital is the implementation's.  [global.names] 1
+		psz->Append("_Unnamed");
 		psz->Append((int)mpapcClasses->Find(pcClass));
 		return;
 	}
@@ -647,7 +648,8 @@ void CCPPMangler::AppendScopeNames(CChars* psz, CCPPScope* pcScope)
 			uiUnnamed = mapcUnnamedNamespaces.NumElements();
 			mapcUnnamedNamespaces.Add(pcScope);
 		}
-		psz->Append("Unnamed");
+		//_Unnamed, as an unnamed class is: namespace Unnamed0 is another namespace.
+		psz->Append("_Unnamed");
 		psz->Append((int)uiUnnamed);
 		psz->Append("__");
 	}
