@@ -2905,6 +2905,40 @@ static FORCE_INLINE int64 RasterBumpChannel(uint32 uiByte)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tangent space pixel's normal turned into the mesh's space (16 bits of
+// fraction) made a unit.  It is nearly one already (its texel's and its
+// frame's rounding, its corners' frames interpolated): there, by two
+// Newton steps for one over its length from one, a few multiplies, within
+// a few parts in ten thousand; otherwise by its length, a square root and
+// three divides.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE void RasterBumpUnit(SInt64Vec3* psNormal, SInt64Vec3* psTurned)
+{
+	int64		iSquared;
+	int64		iInverse;
+	uint64		uiLength;
+
+	//Its length squared, from 0.8 to 1.25.
+	iSquared = Int64Vec3Dot(psTurned, psTurned) >> 16;
+	if ((iSquared >= 52429) && (iSquared <= 81920))
+	{
+		iInverse = (3 * 65536 - iSquared) >> 1;
+		iInverse = (iInverse * (3 * 65536 - ((iSquared * ((iInverse * iInverse) >> 16)) >> 16))) >> 17;
+		psNormal->Init((psTurned->x * iInverse) >> 16, (psTurned->y * iInverse) >> 16, (psTurned->z * iInverse) >> 16);
+		return;
+	}
+
+	uiLength = RasterSquareRoot((uint64)Int64Vec3Dot(psTurned, psTurned));
+	if (uiLength > 0)
+	{
+		psNormal->Init((psTurned->x * 65536) / (int64)uiLength, (psTurned->y * 65536) / (int64)uiLength, (psTurned->z * 65536) / (int64)uiLength);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A bumped triangle that nothing lights by its normals (no lights far away
 // and no point lights at each pixel that reach it) drawn as an unbumped
 // one, its bump never sampled: its corners' shades (their point lights')
@@ -2961,7 +2995,6 @@ static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint3
 	int64						iF2;
 	int64						iTotal;
 	uint64						uiLights;
-	uint64						uiLength;
 	size						i;
 	int							k;
 	int							iTurnShift;
@@ -2990,11 +3023,7 @@ static FORCE_INLINE void RasterBumpPixelShade(SRasterTextured* psTextured, uint3
 		sTurned.Init((asFrame[0].x * sNormal.x + asFrame[1].x * sNormal.y + asFrame[2].x * sNormal.z) >> SRasterUnit::Bits,
 					 (asFrame[0].y * sNormal.x + asFrame[1].y * sNormal.y + asFrame[2].y * sNormal.z) >> SRasterUnit::Bits,
 					 (asFrame[0].z * sNormal.x + asFrame[1].z * sNormal.y + asFrame[2].z * sNormal.z) >> SRasterUnit::Bits);
-		uiLength = RasterSquareRoot((uint64)Int64Vec3Dot(&sTurned, &sTurned));
-		if (uiLength > 0)
-		{
-			sNormal.Init((sTurned.x * 65536) / (int64)uiLength, (sTurned.y * 65536) / (int64)uiLength, (sTurned.z * 65536) / (int64)uiLength);
-		}
+		RasterBumpUnit(&sNormal, &sTurned);
 	}
 
 	sShade = psTextured->pcLights->msAmbient;

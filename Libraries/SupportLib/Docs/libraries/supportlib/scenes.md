@@ -293,9 +293,9 @@ mirrored the vertices on the mirror line are made twice, one each way; a mesh wi
 as before.  [`BuildRasterMesh`] gives each vertex its tangent and its way down the image ([`SRasterTangent`],
 [`CRasterMesh::masTangents`], in the raster mesh file from version 7), and a run says its bump's space
 ([`SRasterTextureRun`]'s iBumpSpace).  A tangent space pixel's normal is turned into the mesh's space by its tangent
-space, its corners' across the triangle as its UV is, and made a unit by an integer square root; from there it is lit
-as a mesh space one is, so a posed instance's and a mirrored one's are turned as theirs are.  That costs two divides
-for the pixel's place, a square root and three divides more at each pixel than a mesh space bump.  Measured
+space, its corners' across the triangle as its UV is, and made a unit; from there it is lit as a mesh space one is, so
+a posed instance's and a mirrored one's are turned as theirs are.  That costs two divides for the pixel's place and
+making the normal a unit more at each pixel than a mesh space bump.  Measured
 (2026-12-06, Release x64, the same build and image, only the material's bump space differing; instructions by
 callgrind for four frames after the first, the clock the mean of twenty), at 640 by 480 with ambient and two point
 lights:
@@ -317,8 +317,20 @@ unchanged):
 | A bumped plane filling it | 557M, 6.2 ms → 427M, 4.5 ms | 982M, 14.8 ms → 427M, 4.5 ms |
 | Goober, walking | 166M, 2.6 ms → 139M, 2.2 ms | 238M, 5.6 ms → 146M, 2.5 ms |
 
-They are still more than REB_None's 350M and 118M: a bumped vertex keeps its point lights' shades apart from the
-ambient (`RasterBumpShades`), and its triangle's frames and turns are set up before it is found unlit.
+The REB_FarLights frames with no lights far away are still more than REB_None's 350M and 118M: a bumped vertex keeps
+its point lights' shades apart from the ambient (`RasterBumpShades`), and its triangle's frames and turns are set up
+before it is found unlit.
+
+A turned normal is nearly a unit already (its texel's and frame's rounding, its corners' frames interpolated), so
+where its length squared is from 0.8 to 1.25 it is made one by two Newton steps for one over its length, from one: a
+few multiplies, within a few parts in ten thousand (`RasterBumpUnit`).  Elsewhere it is divided by its length, an
+integer square root, a bit at a time, and three divides, as every one was in the table above.  Against that, the
+tangent space frames (pixels at most 2 apart in a channel, in under 0.3% of them; mesh space unchanged):
+
+| Frame | Tangent, REB_FarLights, with a light far away | Tangent, REB_AllLights |
+| --- | --- | --- |
+| A bumped plane filling it | 1,043M, 15.3 ms → 842M, 9.3 ms | 1,697M, 38.2 ms → 1,501M, 29.3 ms |
+| Goober, walking | 249M, 5.8 ms → 221M, 3.7 ms | 358M, 10.5 ms → 331M, 8.8 ms |
 
 A material with a bump image and no diffuse image is textured white, so its bump still lights it.  A posed (skinned)
 instance's bumps are turned by its bones: [`CRasterPosed::Pose`] keeps each vertex's blended rotation when its mesh has
@@ -494,6 +506,5 @@ uses it.
   rotations across it.  On a bending triangle the two differ a little.
 - A tangent space bump made green up (Blender, OpenGL) is drawn with its bumps inside out: there's no material
   switch for it (decision 26).
-- A tangent space pixel's normal is made a unit by a square root and three divides: a cheaper way is open.
 - Melee's one channel images aren't the alpha of their PNGs, and what they should do is open.  Arilou Headlights is
   wound the wrong way and left so.
