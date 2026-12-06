@@ -114,6 +114,7 @@ bool CCPPPreprocessor::ReplayCachedHeader(CHeaderFile* pcFile, CHeaderFiles* pcH
 	size				uiExpansion;
 	size				uiInactive;
 	size				uiDirective;
+	size				uiPlace;
 
 	uiContext = HeaderContext();
 	mpcHeaderCache->Lock();
@@ -139,6 +140,7 @@ bool CCPPPreprocessor::ReplayCachedHeader(CHeaderFile* pcFile, CHeaderFiles* pcH
 	uiExpansion = mpcOutput->NumExpansions();
 	uiInactive = mpcOutput->NumInactiveRegions();
 	uiDirective = mpcOutput->NumDirectiveLines();
+	uiPlace = mpcOutput->NumMacroPlaces();
 
 	mbReplaying = true;
 	ReplayHeader(psHeader);
@@ -151,7 +153,7 @@ bool CCPPPreprocessor::ReplayCachedHeader(CHeaderFile* pcFile, CHeaderFiles* pcH
 	psRecorder = masRecorders.Tail();
 	if (psRecorder && psRecorder->bValid)
 	{
-		AddChildSegment(psRecorder, psHeader, uiToken, uiExpansion, uiInactive, uiDirective);
+		AddChildSegment(psRecorder, psHeader, uiToken, uiExpansion, uiInactive, uiDirective, uiPlace);
 	}
 	return true;
 }
@@ -244,6 +246,10 @@ void CCPPPreprocessor::ReplayHeader(SPPCachedHeader* psHeader)
 			psLine = psHeader->asDirectiveLines.Get(psSegment->uiFirstDirective + ui);
 			mpcOutput->AddDirectiveLine(psLine->pcFile, psLine->iLine, psLine->bActive);
 		}
+		for (ui = 0; ui < psSegment->uiNumPlaces; ui++)
+		{
+			mpcOutput->AddMacroPlace(psHeader->asMacroPlaces.Get(psSegment->uiFirstPlace + ui));
+		}
 		for (ui = 0; ui < psSegment->uiNumEvents; ui++)
 		{
 			ReplayEvent(psHeader->asEvents.Get(psSegment->uiFirstEvent + ui));
@@ -305,6 +311,7 @@ void CCPPPreprocessor::BeginRecording(CSourceFile* pcFile, CHeaderFiles* pcHeade
 	psRecorder->uiStartExpansion = mpcOutput->NumExpansions();
 	psRecorder->uiStartInactive = mpcOutput->NumInactiveRegions();
 	psRecorder->uiStartDirective = mpcOutput->NumDirectiveLines();
+	psRecorder->uiStartPlace = mpcOutput->NumMacroPlaces();
 	psRecorder->uiErrors = mcErrors.NumErrors();
 	psRecorder->uiWarnings = mcWarnings.NumErrors();
 	psRecorder->bValid = true;
@@ -326,13 +333,14 @@ void CCPPPreprocessor::EndRecording(void)
 	size				uiExpansion;
 	size				uiInactive;
 	size				uiDirective;
+	size				uiPlace;
 
 	psRecorder = masRecorders.Tail();
 	if ((mcExpander.GetLookAhead() != 0) || (mcSources.NumPushedBack() != 0) || (mcErrors.NumErrors() != psRecorder->uiErrors) || (mcWarnings.NumErrors() != psRecorder->uiWarnings))
 	{
 		InvalidateRecordings();
 	}
-	EndSegment(psRecorder, mpcOutput->NumTokens(), mpcOutput->NumExpansions(), mpcOutput->NumInactiveRegions(), mpcOutput->NumDirectiveLines());
+	EndSegment(psRecorder, mpcOutput->NumTokens(), mpcOutput->NumExpansions(), mpcOutput->NumInactiveRegions(), mpcOutput->NumDirectiveLines(), mpcOutput->NumMacroPlaces());
 
 	psHeader = NULL;
 	if (psRecorder->bValid)
@@ -352,13 +360,14 @@ void CCPPPreprocessor::EndRecording(void)
 	uiExpansion = psRecorder->uiStartExpansion;
 	uiInactive = psRecorder->uiStartInactive;
 	uiDirective = psRecorder->uiStartDirective;
+	uiPlace = psRecorder->uiStartPlace;
 	KillRecorder(psRecorder, psHeader != NULL);
 	masRecorders.Pop();
 
 	psRecorder = masRecorders.Tail();
 	if (psHeader && psRecorder && psRecorder->bValid)
 	{
-		AddChildSegment(psRecorder, psHeader, uiToken, uiExpansion, uiInactive, uiDirective);
+		AddChildSegment(psRecorder, psHeader, uiToken, uiExpansion, uiInactive, uiDirective, uiPlace);
 	}
 }
 
@@ -376,6 +385,7 @@ void CCPPPreprocessor::StartSegment(SPPRecorder* psRecorder)
 	psRecorder->uiSegmentExpansion = mpcOutput->NumExpansions();
 	psRecorder->uiSegmentInactive = mpcOutput->NumInactiveRegions();
 	psRecorder->uiSegmentDirective = mpcOutput->NumDirectiveLines();
+	psRecorder->uiSegmentPlace = mpcOutput->NumMacroPlaces();
 	psRecorder->uiSegmentEvent = psRecorder->psHeader->asEvents.NumElements();
 	psTail = (psRecorder->uiSegmentInactive > 0) ? mpcOutput->GetInactiveRegion(psRecorder->uiSegmentInactive - 1) : NULL;
 	psRecorder->iTailEndLine = psTail ? psTail->iEndLine : -1;
@@ -391,13 +401,14 @@ void CCPPPreprocessor::StartSegment(SPPRecorder* psRecorder)
 // from the run's first.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::EndSegment(SPPRecorder* psRecorder, size uiToken, size uiExpansion, size uiInactive, size uiDirective)
+void CCPPPreprocessor::EndSegment(SPPRecorder* psRecorder, size uiToken, size uiExpansion, size uiInactive, size uiDirective, size uiPlace)
 {
 	SPPCachedHeader*	psHeader;
 	SPPHeaderSegment	sSegment;
 	size				ui;
 	SPreprocessedToken	sToken;
 	SMacroExpansion		sExpansion;
+	SMacroPlace			sPlace;
 	SInactiveRegion*	psTail;
 	int					iFirst;
 	int					iEnd;
@@ -419,7 +430,7 @@ void CCPPPreprocessor::EndSegment(SPPRecorder* psRecorder, size uiToken, size ui
 	psHeader = psRecorder->psHeader;
 	uiEvents = psHeader->asEvents.NumElements() - psRecorder->uiSegmentEvent;
 	if ((uiToken == psRecorder->uiSegmentToken) && (uiExpansion == psRecorder->uiSegmentExpansion) && (uiInactive == psRecorder->uiSegmentInactive) &&
-		(uiDirective == psRecorder->uiSegmentDirective) && (uiEvents == 0))
+		(uiDirective == psRecorder->uiSegmentDirective) && (uiPlace == psRecorder->uiSegmentPlace) && (uiEvents == 0))
 	{
 		return;
 	}
@@ -483,6 +494,15 @@ void CCPPPreprocessor::EndSegment(SPPRecorder* psRecorder, size uiToken, size ui
 		psHeader->asDirectiveLines.Add(mpcOutput->GetDirectiveLine(ui));
 	}
 
+	sSegment.uiFirstPlace = (uint32)psHeader->asMacroPlaces.NumElements();
+	sSegment.uiNumPlaces = (uint32)(uiPlace - psRecorder->uiSegmentPlace);
+	for (ui = psRecorder->uiSegmentPlace; ui < uiPlace; ui++)
+	{
+		sPlace = *mpcOutput->GetMacroPlace(ui);
+		sPlace.szName = psHeader->AddString(sPlace.szName, sPlace.uiNameLength);
+		psHeader->asMacroPlaces.Add(&sPlace);
+	}
+
 	sSegment.uiFirstEvent = (uint32)psRecorder->uiSegmentEvent;
 	sSegment.uiNumEvents = (uint32)uiEvents;
 	psHeader->asSegments.Add(&sSegment);
@@ -497,7 +517,7 @@ void CCPPPreprocessor::EndSegment(SPPRecorder* psRecorder, size uiToken, size ui
 // the header didn't define first) the header does.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPPreprocessor::AddChildSegment(SPPRecorder* psRecorder, SPPCachedHeader* psChild, size uiToken, size uiExpansion, size uiInactive, size uiDirective)
+void CCPPPreprocessor::AddChildSegment(SPPRecorder* psRecorder, SPPCachedHeader* psChild, size uiToken, size uiExpansion, size uiInactive, size uiDirective, size uiPlace)
 {
 	SPPCachedHeader*		psHeader;
 	SPPHeaderSegment		sSegment;
@@ -507,7 +527,7 @@ void CCPPPreprocessor::AddChildSegment(SPPRecorder* psRecorder, SPPCachedHeader*
 	SPPHeaderName*			psName;
 	CSourceFile*			pcFile;
 
-	EndSegment(psRecorder, uiToken, uiExpansion, uiInactive, uiDirective);
+	EndSegment(psRecorder, uiToken, uiExpansion, uiInactive, uiDirective, uiPlace);
 	if (!psRecorder->bValid)
 	{
 		return;

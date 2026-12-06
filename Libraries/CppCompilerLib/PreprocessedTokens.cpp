@@ -185,6 +185,7 @@ void CPreprocessedTokens::InitArrays(void)
 		macDirectiveLines.Init();
 	}
 	macLineDirectives.Init();
+	macMacroPlaces.Init();
 	mcStrings.Init(4 KB);
 }
 
@@ -196,6 +197,7 @@ void CPreprocessedTokens::InitArrays(void)
 void CPreprocessedTokens::KillArrays(void)
 {
 	mcStrings.Kill();
+	macMacroPlaces.Kill();
 	macLineDirectives.Kill();
 	macDirectiveLines.Kill();
 	macInactiveRegions.Kill();
@@ -252,6 +254,21 @@ int CPreprocessedTokens::AddExpansion(const char* szName, size uiNameLength, CSo
 	psExpansion->iParent = iParent;
 	return (int)iIndex;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A place a macro's name is written (SMacroPlace), copied.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPreprocessedTokens::AddMacroPlace(SMacroPlace* psPlace)
+{
+	macMacroPlaces.Add(psPlace);
+}
+
+
+size CPreprocessedTokens::NumMacroPlaces(void) const { return macMacroPlaces.NumElements(); }
+SMacroPlace* CPreprocessedTokens::GetMacroPlace(size iIndex) { return macMacroPlaces.SafeGet(iIndex); }
 
 
 //////////////////////////////////////////////////////////////////////////

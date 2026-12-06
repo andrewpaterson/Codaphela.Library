@@ -67,6 +67,7 @@ void SPPCachedHeader::Init(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameMap, u
 	asExpansions.Init();
 	asInactiveRegions.Init();
 	asDirectiveLines.Init();
+	asMacroPlaces.Init();
 	asEvents.Init();
 	uiEndPendingFlags = 0;
 	uiTotalTokens = 0;
@@ -86,6 +87,7 @@ void SPPCachedHeader::Kill(void)
 	mcStrings.Kill();
 	apcFiles.Kill();
 	asEvents.Kill();
+	asMacroPlaces.Kill();
 	asDirectiveLines.Kill();
 	asInactiveRegions.Kill();
 	asExpansions.Kill();
@@ -145,6 +147,11 @@ void SPPCachedHeader::NoteFiles(void)
 	for (i = 0; i < asDirectiveLines.NumElements(); i++)
 	{
 		AddFile(asDirectiveLines.Get(i)->pcFile);
+	}
+	for (i = 0; i < asMacroPlaces.NumElements(); i++)
+	{
+		AddFile(asMacroPlaces.Get(i)->pcFile);
+		AddFile(asMacroPlaces.Get(i)->pcDefineFile);
 	}
 	for (i = 0; i < asEvents.NumElements(); i++)
 	{

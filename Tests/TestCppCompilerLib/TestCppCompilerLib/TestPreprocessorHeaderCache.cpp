@@ -81,6 +81,7 @@ static void TestPPHeaderCacheDump(CTranslationUnit* pcFile, CChars* psz)
 	SMacroExpansion*		psExpansion;
 	SInactiveRegion*		psRegion;
 	SDirectiveLine*			psLine;
+	SMacroPlace*			psPlace;
 	size					i;
 
 	pcTokens = pcFile->GetTokens();
@@ -138,6 +139,27 @@ static void TestPPHeaderCacheDump(CTranslationUnit* pcFile, CChars* psz)
 		psz->Append(psLine->iLine);
 		psz->Append(' ');
 		psz->Append(psLine->bActive ? 1 : 0);
+		psz->AppendNewLine();
+	}
+	for (i = 0; i < pcTokens->NumMacroPlaces(); i++)
+	{
+		psPlace = pcTokens->GetMacroPlace(i);
+		psz->Append("P ");
+		psz->Append((int)psPlace->uiKind);
+		psz->Append(' ');
+		psz->Append(psPlace->szName, psPlace->uiNameLength);
+		psz->Append(' ');
+		psz->Append(psPlace->pcFile ? psPlace->pcFile->ShortName() : "-");
+		psz->Append(' ');
+		psz->Append(psPlace->iLine);
+		psz->Append(' ');
+		psz->Append(psPlace->iColumn);
+		psz->Append(' ');
+		psz->Append(psPlace->pcDefineFile ? psPlace->pcDefineFile->ShortName() : "-");
+		psz->Append(' ');
+		psz->Append(psPlace->iDefineLine);
+		psz->Append(' ');
+		psz->Append(psPlace->iDefineColumn);
 		psz->AppendNewLine();
 	}
 }

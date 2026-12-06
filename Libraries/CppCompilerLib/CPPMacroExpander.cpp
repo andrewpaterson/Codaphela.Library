@@ -381,6 +381,7 @@ bool CPPMacroExpander::ExpandMacro(CDefine* pcDefine, SPreprocessedToken* psName
 	int							iExpansion;
 
 	iExpansion = mpcPreprocessor->GetOutput()->AddExpansion(psName->szText, psName->uiLength, psName->pcFile, psName->iLine, psName->iColumn, psName->iExpansion);
+	mpcPreprocessor->AddMacroPlace(MPK_Use, psName, pcDefine);
 
 	acResult.Init();
 	if (!SubstituteParameters(pcDefine, pacArguments, iExpansion, &acResult))

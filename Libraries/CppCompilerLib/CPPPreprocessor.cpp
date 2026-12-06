@@ -1019,9 +1019,12 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPrepro
 	CChars						szExisting;
 	CChars						szNew;
 	bool						bRedefined;
+	SPreprocessedToken*			psName;
+	CDefine*					pcUsed;
 
 	cCursor.Init(pacTokens);
 	MarkPositionForError(&cCursor, &sPos);
+	psName = cCursor.Peek();
 	if (!cCursor.Peek() && pcDirective)
 	{
 		//#define with nothing after it: the error is at the directive.
@@ -1060,8 +1063,10 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPrepro
 			}
 		}
 
+		//Where its name is written, which is what knows it in every unit (SMacroPlace).
 		pcDefine->SetFile(mcSources.GetCurrentFile());
-		pcDefine->SetPosition(pcDirective->Line(), pcDirective->Column());
+		pcDefine->SetPosition(psName->iLine, psName->iColumn);
+		AddMacroPlace(MPK_Definition, psName, pcDefine);
 
 		//The replacement list: its parameters marked, the white space before its first token not kept.
 		for (psToken = cCursor.Peek(); psToken != NULL; cCursor.Next(), psToken = cCursor.Peek())
@@ -1077,6 +1082,16 @@ bool CCPPPreprocessor::ProcessHashDefine(CPPDirective* pcDirective, CArrayPrepro
 				if (iParameter != ARRAY_ELEMENT_NOT_FOUND)
 				{
 					sToken.iParameter = (int16)iParameter;
+				}
+				else
+				{
+					//A macro defined now that the replacement list names is used there, expanded or not.  It is looked up
+					//as an expansion's name is: a kept header depends on it.
+					pcUsed = LookUpDefine(sToken.szText, sToken.uiLength);
+					if (pcUsed)
+					{
+						AddMacroPlace(MPK_Use, &sToken, pcUsed);
+					}
 				}
 			}
 			pcDefine->AddBodyToken(&sToken);
@@ -1257,9 +1272,11 @@ bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CArrayPreproc
 	CPreprocessedTokenCursor	cCursor;
 	CExternalString				cIdentifier;
 	SPreprocessorPosition		sPos;
+	SPreprocessedToken*			psName;
 
 	cCursor.Init(pacTokens);
 	MarkPositionForError(&cCursor, &sPos);
+	psName = cCursor.Peek();
 	if (!cCursor.GetIdentifier(&cIdentifier))
 	{
 		//#undef names a macro.  [cpp.scope] 2
@@ -1269,6 +1286,8 @@ bool CCPPPreprocessor::ProcessHashUndef(CPPDirective* pcDirective, CArrayPreproc
 		}
 		return Error(&sPos, "Expected the macro's name after #undef.");
 	}
+	//Which #define it undoes depends on the includer, which a kept header doesn't (it undefines it first): no #define.
+	AddMacroPlace(MPK_Undefinition, psName, NULL);
 	mcDefines.Remove(&cIdentifier);
 	if (masRecorders.NumElements() > 0)
 	{
@@ -2015,6 +2034,7 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 	SPPSource*					psSource;
 	size						iFileDepth;
 	SPreprocessorPosition		sPos;
+	SPreprocessedToken*			psName;
 
 	//A conditional is inactive if the group it is in is skipped.  #elif, #else and #endif are in their #if's group.
 	if (pcDirective->Is(PPD_if) || pcDirective->Is(PPD_ifdef) || pcDirective->Is(PPD_ifndef))
@@ -2043,6 +2063,7 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 		acTokens.Init();
 		ConvertTokens(pcDirective->GetTokenList(), mcSources.GetCurrentFile(), false, false, &acTokens);
 		cCursor.Init(&acTokens);
+		psName = cCursor.Peek();
 		if (!cCursor.GetIdentifier(&cIdentifier))
 		{
 			acTokens.Kill();
@@ -2056,6 +2077,7 @@ bool CCPPPreprocessor::ProcessConditional(CPPDirective* pcDirective)
 			MarkPositionForError(pcDirective->Line(), pcDirective->Column(), &sPos);
 			return Error(&sPos, (char*)(pcDirective->Is(PPD_ifdef) ? "#ifdef names one macro: there is more after it." : "#ifndef names one macro: there is more after it."));
 		}
+		AddMacroPlace(MPK_Test, psName, mcDefines.Get(&cIdentifier));
 		acTokens.Kill();
 
 		sToken.Init(PTK_Identifier, cIdentifier.msz, cIdentifier.miLen, NULL, -1, -1);
@@ -2417,6 +2439,8 @@ bool CCPPPreprocessor::ReplaceConditionOperators(CArrayPreprocessedTokens* pacSo
 					return Error(psToken, "Expected an identifier after defined.");
 				}
 				AddNumber(IsDefined(psNext) ? 1 : 0, psToken, pacDest);
+				cName.Init((char*)psNext->szText, (int)psNext->uiLength);
+				AddMacroPlace(MPK_Test, psNext, mcDefines.Get(&cName));
 				i++;
 				if (bParenthesis)
 				{
@@ -2664,6 +2688,42 @@ bool CCPPPreprocessor::ProcessInclude(CPPDirective* pcDirective, CArrayPreproces
 CPreprocessedTokens* CCPPPreprocessor::GetOutput(void)
 {
 	return mpcOutput;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The place psName (a macro's name, as it is written) is added to the
+// output's macro places, as eKind of the macro pcDefine (NULL for a name
+// that isn't defined).  Not while a kept header is replayed: its places
+// are replayed with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPPreprocessor::AddMacroPlace(EMacroPlaceKind eKind, SPreprocessedToken* psName, CDefine* pcDefine)
+{
+	SMacroPlace	sPlace;
+
+	if (mbReplaying)
+	{
+		return;
+	}
+	sPlace.szName = psName->szText;
+	sPlace.uiNameLength = psName->uiLength;
+	sPlace.pcFile = psName->pcFile;
+	sPlace.iLine = psName->iLine;
+	sPlace.iColumn = psName->iColumn;
+	sPlace.uiKind = (uint8)eKind;
+	sPlace.pcDefineFile = pcDefine ? pcDefine->GetFile() : NULL;
+	sPlace.iDefineLine = pcDefine ? pcDefine->GetLine() : -1;
+	sPlace.iDefineColumn = pcDefine ? pcDefine->GetColumn() : -1;
+	if ((sPlace.pcFile == NULL) || (psName->uiFlags & PTF_OUTPUT_TEXT))
+	{
+		//Made by the preprocessor (## pasting): it isn't written anywhere.
+		sPlace.pcFile = NULL;
+		sPlace.iLine = -1;
+		sPlace.iColumn = -1;
+	}
+	mpcOutput->AddMacroPlace(&sPlace);
 }
 
 

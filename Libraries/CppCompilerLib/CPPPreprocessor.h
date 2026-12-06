@@ -57,10 +57,12 @@ struct SPPRecorder
 	size				uiStartExpansion;
 	size				uiStartInactive;
 	size				uiStartDirective;
+	size				uiStartPlace;
 	size				uiSegmentToken;		//Where its current run of its own output starts in the unit's.
 	size				uiSegmentExpansion;
 	size				uiSegmentInactive;
 	size				uiSegmentDirective;
+	size				uiSegmentPlace;
 	size				uiSegmentEvent;		//In psHeader's asEvents.
 	int32				iTailEndLine;		//The end of the inactive region before the run (it mustn't grow), -1 for none.
 	size				uiErrors;			//Errors and warnings before it (any made while it is read and it isn't kept).
@@ -149,6 +151,7 @@ public:
 	bool				Error(SPreprocessedToken* psToken, char* szMessage);
 	void				InvalidateRecordings(void);
 	CPreprocessedTokens*	GetOutput(void);
+	void					AddMacroPlace(EMacroPlaceKind eKind, SPreprocessedToken* psName, CDefine* pcDefine);
 	bool				IsError(void) const;
 	void				SetError(void);
 
@@ -215,8 +218,8 @@ protected:
 	void				BeginRecording(CSourceFile* pcFile, CHeaderFiles* pcHeaderNameMap, uint64 uiContext);
 	void				EndRecording(void);
 	void				StartSegment(SPPRecorder* psRecorder);
-	void				EndSegment(SPPRecorder* psRecorder, size uiToken, size uiExpansion, size uiInactive, size uiDirective);
-	void				AddChildSegment(SPPRecorder* psRecorder, SPPCachedHeader* psChild, size uiToken, size uiExpansion, size uiInactive, size uiDirective);
+	void				EndSegment(SPPRecorder* psRecorder, size uiToken, size uiExpansion, size uiInactive, size uiDirective, size uiPlace);
+	void				AddChildSegment(SPPRecorder* psRecorder, SPPCachedHeader* psChild, size uiToken, size uiExpansion, size uiInactive, size uiDirective, size uiPlace);
 	void				KillRecorder(SPPRecorder* psRecorder, bool bKeep);
 	SPPRecorder*		Recording(void);
 	void				NoteLookUp(const char* szName, size uiLength, CDefine* pcDefine);

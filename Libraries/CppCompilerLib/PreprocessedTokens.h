@@ -104,6 +104,38 @@ struct SMacroExpansion
 typedef CArrayTemplate<SMacroExpansion>	CArrayMacroExpansions;
 
 
+//What a place a macro's name is written at is.
+enum EMacroPlaceKind
+{
+	MPK_Definition,		//The name a #define defines.
+	MPK_Undefinition,	//The name an #undef names.
+	MPK_Test,			//The name an #ifdef, an #ifndef or a defined() tests.
+	MPK_Use,			//A name expanded, or a name a #define's replacement list has that is a macro then.
+};
+
+
+//A place a macro's name is written: what CCPPIndex makes macros' symbols from.  The macro is known by where its
+//#define's name is (pcDefineFile NULL for one the configuration or the compiler defines, for a test of a name that
+//isn't defined, and for an #undef, whose macro depends on the includer as a kept header doesn't): unlike a CDefine's
+//ID that is the same in every unit.  A name made by ## pasting has no place of its
+//own (pcFile NULL).  Places in skipped groups aren't seen.
+struct SMacroPlace
+{
+	const char*		szName;			//Not NULL terminated.
+	uint32			uiNameLength;
+	CSourceFile*	pcFile;
+	int32			iLine;			//0 based.
+	int32			iColumn;		//0 based.
+	uint8			uiKind;			//EMacroPlaceKind.
+	CSourceFile*	pcDefineFile;
+	int32			iDefineLine;
+	int32			iDefineColumn;
+};
+
+
+typedef CArrayTemplate<SMacroPlace>	CArrayMacroPlaces;
+
+
 //Lines skipped by conditional compilation.
 struct SInactiveRegion
 {
@@ -164,6 +196,7 @@ protected:
 	CArrayInactiveRegions				macInactiveRegions;
 	CArrayDirectiveLines				macDirectiveLines;
 	CArrayLineDirectives				macLineDirectives;
+	CArrayMacroPlaces					macMacroPlaces;
 	CMemoryStackExtended				mcStrings;		//Spellings of tokens the preprocessor made.
 	SPreprocessedTokensMallocators*		mpsMallocators;	//NULL for the system allocator.
 	bool								mbFullPathErrors;	//Errors at its tokens name files by their full paths (SetFullPathErrors).
@@ -182,6 +215,10 @@ public:
 	int						AddExpansion(const char* szName, size uiNameLength, CSourceFile* pcFile, int iLine, int iColumn, int iParent);
 	size					NumExpansions(void) const;
 	SMacroExpansion*		GetExpansion(size iIndex);
+
+	void					AddMacroPlace(SMacroPlace* psPlace);
+	size					NumMacroPlaces(void) const;
+	SMacroPlace*			GetMacroPlace(size iIndex);
 
 	void					AddInactiveLine(CSourceFile* pcFile, int iLine);
 	void					AddInactiveLines(CSourceFile* pcFile, int iStartLine, int iEndLine);

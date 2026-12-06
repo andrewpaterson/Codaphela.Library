@@ -105,6 +105,8 @@ struct SPPHeaderSegment
 	uint32				uiNumInactive;
 	uint32				uiFirstDirective;
 	uint32				uiNumDirectives;
+	uint32				uiFirstPlace;
+	uint32				uiNumPlaces;
 	uint32				uiFirstEvent;
 	uint32				uiNumEvents;
 };
@@ -138,6 +140,7 @@ struct SPPCachedHeader
 	CArrayMacroExpansions			asExpansions;
 	CArrayInactiveRegions			asInactiveRegions;
 	CArrayDirectiveLines			asDirectiveLines;
+	CArrayMacroPlaces				asMacroPlaces;			//Their names' text in mcStrings.
 	CArrayPPHeaderEvents			asEvents;
 	uint8							uiEndPendingFlags;		//Spacing of a macro at its end that expanded to nothing.
 	size							uiTotalTokens;			//With its children's.

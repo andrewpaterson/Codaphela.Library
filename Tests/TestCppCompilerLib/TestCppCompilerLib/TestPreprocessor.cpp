@@ -1682,6 +1682,116 @@ void TestPreprocessorLocations(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The places a macro's name is written (SMacroPlace), one a line: their
+// kind (Definition, Undefinition, Test, Use), name, line:column and the
+// line:column of the #define of the macro they are of, or "-".
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintMacroPlaces(CPreprocessedTokens* pcTokens, CChars* psz)
+{
+	static const char	gacKinds[] = { 'D', 'X', 'T', 'U' };
+	SMacroPlace*		psPlace;
+	size				i;
+
+	for (i = 0; i < pcTokens->NumMacroPlaces(); i++)
+	{
+		psPlace = pcTokens->GetMacroPlace(i);
+		psz->Append(gacKinds[psPlace->uiKind]);
+		psz->Append(' ');
+		psz->Append(psPlace->szName, psPlace->uiNameLength);
+		psz->Append(' ');
+		psz->Append(psPlace->iLine);
+		psz->Append(':');
+		psz->Append(psPlace->iColumn);
+		psz->Append(' ');
+		if (psPlace->pcDefineFile)
+		{
+			psz->Append(psPlace->iDefineLine);
+			psz->Append(':');
+			psz->Append(psPlace->iDefineColumn);
+		}
+		else
+		{
+			psz->Append('-');
+		}
+		psz->AppendNewLine();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every place a macro's name is written: its #define's name (which is
+// where the macro is known by), a name in another's replacement list,
+// expansions (and the expansion of a name a replacement list had, at the
+// same place), #ifdef, #ifndef and defined() of a defined macro and of a
+// name that isn't, #undef, a redefinition, and a name made by ## pasting
+// (no place).  An #undef doesn't say which #define it undoes.  The skipped
+// group's aren't seen.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPreprocessorMacroPlaces(void)
+{
+	CTranslationUnit	cFile;
+	CCPPPreprocessor	cPreprocessor;
+	CConfig				cConfig;
+	CChars				szDest;
+
+	cFile.Init("MacroPlaces.cpp", NULL, false);
+	cFile.SetContents(
+		"#define A 1\n"
+		"#define B A + 2\n"
+		"int x = B;\n"
+		"#ifdef A\n"
+		"int y;\n"
+		"#endif\n"
+		"#if defined(B) && !defined(C)\n"
+		"int z = A;\n"
+		"#endif\n"
+		"#undef A\n"
+		"#define A 3\n"
+		"#define CAT(a, b) a ## b\n"
+		"#define AB 4\n"
+		"int w = CAT(A, B);\n"
+		"#ifndef NOTHING\n"
+		"#endif\n"
+		"#if 0\n"
+		"int v = A;\n"
+		"#endif\n");
+
+	cConfig.Init("");
+	cPreprocessor.Init(&cConfig);
+	AssertTrue(cPreprocessor.PreprocessTranslationUnit(&cFile));
+
+	szDest.Init();
+	PrintMacroPlaces(cFile.GetTokens(), &szDest);
+	AssertString(
+		"D A 0:8 0:8\n"
+		"D B 1:8 1:8\n"
+		"U A 1:10 0:8\n"
+		"U B 2:8 1:8\n"
+		"U A 1:10 0:8\n"
+		"T A 3:7 0:8\n"
+		"T B 6:12 1:8\n"
+		"T C 6:27 -\n"
+		"U A 7:8 0:8\n"
+		"X A 9:7 -\n"
+		"D A 10:8 10:8\n"
+		"D CAT 11:8 11:8\n"
+		"D AB 12:8 12:8\n"
+		"U CAT 13:8 11:8\n"
+		"U AB -1:-1 12:8\n"
+		"T NOTHING 14:8 -\n", szDest.Text());
+	szDest.Kill();
+
+	cPreprocessor.Kill();
+	cConfig.Kill();
+	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The preprocessor's errors for szSource, one a line.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2806,6 +2916,7 @@ void TestPreprocessor(void)
 	TestPreprocessorNumbersAndPunctuators();
 	TestPreprocessorMultiLineArguments();
 	TestPreprocessorLocations();
+	TestPreprocessorMacroPlaces();
 	TestPreprocessorErrors();
 	TestPreprocessorSkipFailedDirectives();
 	TestPreprocessorFullPathErrors();
