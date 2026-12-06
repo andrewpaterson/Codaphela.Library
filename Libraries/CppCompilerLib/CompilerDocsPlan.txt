@@ -293,6 +293,121 @@ in passing; each says what was done with it, if anything.
     ConstPointerOverload and ReferenceCollapsing.  Harmless while that test is one test; confusing when searching.
  3. 22 clause cases cite a section of another clause than their file's (Clause10.txt has 6 from clause 9).  A case
     goes to the page of the first section it cites, so nothing breaks.
+ 4. data.md: empty subobjects of the same type share an address.  CPPClassLayout.cpp:233 (PlaceBases) puts every
+    empty base at 0, and a member isn't moved off a base of its own type: struct J : E { E e; char c; } puts e on
+    the base (2 bytes); struct G : E, F { char c; } with F : E puts both E's at 0 (1 byte).  [intro.object] p6
+    needs different addresses (g++ moves e).
+ 5. data.md: an alignas weaker than the declaration's own alignment (struct alignas(1) S { long l; }, a member's
+    alignas(1) long) is accepted and ignored; [dcl.align] p5 refuses it (CPPClasses.cpp:1334, AlignasAlignment).
+ 6. data.md: a bit-field wider than its type (unsigned a : 40) is refused (CPPClasses.cpp:1087); [class.bit] p1
+    takes it, the extra bits padding.  MSVC refuses it too, so it may be meant.
+ 7. extensions.md: on the W65C816 __builtin_clz and __builtin_ctz of every width are refused in a constant expression
+    ("calls what isn't a function whose value can be worked out [R816_Clz16]"); the 65C64 takes them. The routines come
+    from CPPTargetW65C816.cpp:222 (16 and 32 bits) and the byte tables R816_Clz8 and R816_Ctz8 from :240 (64 bits).
+    popcount works on both.
+ 8. extensions.md: any function named memcpy called with a small constant count is copied in place, one in a namespace
+    too (CPPBinder.cpp:410, :299, :368): namespace N { int memcpy(int*, int*, int) { return 9; } } called as
+    N::memcpy(&a, &b, 4) is refused, "A pointer to void doesn't step".
+ 9. extensions.md: __func__ and __PRETTY_FUNCTION__ are char* prvalues (CPP65TypeChecker.cpp:1025): sizeof(__func__) is
+    4 and &__func__ is refused (not an lvalue). [dcl.fct.def.general] p8 makes __func__ a static const char[].
+10. extensions.md: __is_empty is true for an empty union and false for struct { int : 0; } (CPPClassLayout.cpp:157);
+    [meta.unary.prop] says the opposite of both.
+11. extensions.md: __alignof and __alignof__ parse but are refused as not supported (CppParserExpressions.cpp:553).
+12. extensions.md: _Pragma("pack(1)") is ignored where #pragma pack(1) works (CPPMacroExpander.cpp:967); [cpp.pragma.op]
+    makes them the same.
+13. language.md's extensions table says __builtin_alloca gives memory from the stack; the compiler refuses it
+    (CPP65IRFrontEndCalls.cpp:281). language.md left as it is until step 39.
+14. diagnostics.md: TestCppParserUnsupported (TestCppParser.cpp:1209-1214) misleads: its comment says template template
+    parameters are errors, but they parse (TestCppParserTemplateTemplateParameter shows it), and its compound literal
+    isn't C++ at all, so the program is ill-formed, not unsupported.
+15. diagnostics.md: ConstantInactiveUnionMemberRefused is accepted on the 65C64 (returns 1; on that processor's not-done
+    list as A). On the W65C816 the refusal's message is odd: "It reads a variable that has no value yet [a]".
+16. diagnostics.md: a parser error leaves the bad statement as tokens, which gives a second error that the function
+    "doesn't support yet" (CPP65IRFrontEndStatements.cpp:1628). The page says to mend the first error.
+17. objects.md: a deleted virtual function breaks linking: its vtable entry is the function's own label, which nothing
+    defines (CPPClassData.cpp, AppendVtableEntry, about line 600). struct A { virtual int F() = delete; virtual int G()
+    { return 4; } }; int main() { A a; A* volatile p = &a; return p->G(); } fails to link on both processors (_A__F).
+    C++14 accepts it.
+18. objects.md: new T[n][m] of a class makes and destroys nothing: new D[2][2], D with a constructor and destructor,
+    runs no constructors and delete[] no destructors (0 on both processors; g++ 44). KeepsArrayCount and
+    NewArray/DeleteArray in CPP65IRFrontEndObjects.cpp (about line 1480) handle only a class element type. [expr.new]
+    p17, [expr.delete] p6.
+19. objects.md: a namespace scope std::initializer_list is refused: std::initializer_list<int> g = {4, 5, 6}; gives "No
+    function matches the arguments (int, int, int)". [dcl.init.list] p5 takes it.
+20. objects.md: a static local std::initializer_list dangles: its array is put in the frame (InitializerList uses Slot,
+    CPP65IRFrontEndObjects.cpp about line 1098), so the static points into a dead frame (a test program returns 4033 on
+    the 65C64 but -15423 on the W65C816). [dcl.init.list] p6: the array lives as long as the list.
+21. objects.md: classes in unnamed namespaces get global labels: their vtables and type infos are _Unnamed0__Name__2 and
+    __3, global and COMDAT, and every unit numbers its unnamed namespace 0 (CPPMangler.cpp AppendScopeNames,
+    CPPClassData.cpp EnsureVtable), so two units' different namespace { struct H } would share one vtable and type info.
+    Seen in listings only (the try harness builds one unit). [basic.link] p4.
+22. unwinding.md: std::uncaught_exception() is true in a terminate handler entered by a throw: HCP65 Libc65
+    exception.cpp:126 (__Terminate) never takes the exception off the in-flight list, as __Unexpected's caller does. A
+    handler doing _Exit(giLog + 100 + (uncaught_exception() ? 1000 : 0)) returns 1114 on both processors; C++14 gives
+    114 ([uncaught] p1, [except.handle] p7).
+23. unwinding.md: TestLibc65Exception.cpp:5's comment (HCP65 Tests/TestLibc65) says the compiler "can't compile a throw
+    yet"; it can.
+24. startup.md: main's parameters are never given (no start-up passes them: CPPTarget65C64.cpp:198,
+    CPPTargetW65C816.cpp:446, UserStart.asm's jsl _main). On the 65C64 _main reads [5 + S] and [9 + S], past 001F:FFFF:
+    int main(int argc, char** argv) { return 3; } makes 8 bad accesses in the simulator (TestCPP65Context.cpp:290). On
+    the W65C816 it reads bank 0 from $F000 (argc 0 and argv null in the tests). [basic.start.main] p2 needs the form to
+    work, argv[argc] null.
+25. startup.md: ill-formed mains are taken: void main() returns whatever A holds (0 on the 65C64, 1 on the W65C816);
+    long main() is accepted; calling main and &main work. [basic.start.main] p2, p3 refuse them. static, inline,
+    constexpr and deleted main are refused only at link time (no _main), and the IDE's checker says nothing.
+26. startup.md: an exception leaving an atexit function is lost: with exceptions void F() { throw 5; } int main() {
+    atexit(F); return 4; } returns 4 on both processors. __RunAtExit and RunExitList (Libc65 stdlib.cpp:964) aren't
+    noexcept and the start-up ignores the carry after them. [except.terminate] p1 needs std::terminate.
+27. startup.md: abort raises no SIGABRT (Libc65 stdlib.cpp:868 is _Exit(EXIT_FAILURE)), so a signal(SIGABRT, ...)
+    handler never runs; C requires raise(SIGABRT).
+28. The site's examples check (hcp65index -examples) can't compile a dynamic initialiser: int a = ReadLater(); or
+    volatile int gv = 3; int c = gv; gives "This global's construction or destruction uses C++ the IR front end doesn't
+    support yet", though the program runs on both processors. startup.md describes it in prose instead.
+29. names.md, wrong code: a function given as a template argument is labelled by its bare name only
+    (CPPInstantiator.cpp:2241, BindEntity, AppendFunctionName), so Call<N::Fn>() and Call<M::Fn>() are both
+    _Call__T_XFnE and one instance: a program g++ gives 1001 returns 101. A static member function as an argument is hit
+    the same way (its class is left out).
+30. names.md: Call<Fn> and Call<&Fn> are two instances (_XFnE, _XAFnE), and K<Fn> and K<&Fn> two types ("K<0>* becomes
+    K<0>* only by a cast", the argument printed as 0). [temp.type] p1 makes them one.
+31. names.md: extern "C" int F(int) beside int F() are both _F, and the assembler refuses "Symbol is already defined
+    '_F'"; [dcl.link] p6 allows the two.
+32. names.md: namespace { int x; } and namespace Unnamed0 { int x; } are both _Unnamed0__x, and the unit is refused
+    (CPPMangler.cpp:653).
+33. names.md: a namespace scope const int kSize = 3; gets .global _kSize, though [basic.link] p3 makes it internal: two
+    units defining it would define one label twice (CPPGlobals.cpp:244 marks only static internal).
+34. names.md: local classes are numbered D2, D4 ... not D1, D2: LocalTypeNumber (CPPMangler.cpp:575) visits a class
+    specifier twice, through CCPPSyntaxDeclSpecifiers' macpSpecifiers and mpcType. Harmless (every unit numbers alike);
+    the page says it as it is.
+35. declarators.md (found writing names.md): a parameter int G(int (&r)[3]) won't take an array, "No function matches
+    the arguments (int*)"; templates' int (&)[N] work.
+36. operators.md (found writing names.md): an overloaded && or || is refused, "A condition must be an integer or a
+    pointer" (CPP65IRFrontEndOperators.cpp:976).
+37. basic.md (found writing names.md): without <new>, ::operator new(4) is refused; [basic.stc.dynamic] p2 declares the
+    allocation functions in every unit.
+38. templates.md (found writing names.md): template<int(*F)(int)> int Call() and template<long(*F)(long)> int Call() are
+    refused as defined twice; [temp.over.link] makes them different templates.
+39. output.md (more on the const label bug above): const int memcpy32 = 5; volatile int gv; int main() { return memcpy32
+    + gv; } fails to link on the W65C816, "stringW65C816.asm: Symbol is also defined in Test.cpp '_memcpy32'" (the 65C64
+    returns 5); with static const, or in an unnamed namespace, it links and returns 5 on both. BasicLinkageInternal
+    builds one unit, so can't catch it.
+40. output.md: on the 65C64 some data trusts memory to be zero at load, which the 65C64's start-up (Start65C64.asm)
+    never makes it: CPPTargetW65C816.cpp:185 says the 65C64 keeps zeros in data for this, yet static local class objects
+    (CPPGlobals.cpp:940), static local guards (:960) and exit nodes (:975, CCPPUnitData::AppendExitNode) still go in bss
+    there (bss.G0_n, bss.S1_s seen in listings). A guard not 0 at load skips making its object (2) or stops in
+    R_RecursiveInit (1).
+41. calling.md: objects in variadic calls are refused where C++14 takes them ([expr.call] p7, [support.runtime] p3): a
+    trivially copyable object as a named parameter of a variadic function (int Sum(S s, int n, ...)) fails "doesn't
+    support yet (CPP65IRFrontEndCalls.cpp line 848)" on both processors (the bVariadic condition at :846); so does one
+    not trivially copyable as the last named parameter; and any object through ... is refused at
+    CPP65TypeChecker.cpp:2246 ("Objects cannot be passed by value by the compiler yet"), a trivially copyable one too.
+42. The try harness's IDE check says "Checked Try(E): the parser's or preprocessor's errors" for any program that
+    includes <stdarg.h>, even a trivial one: its include path, not the compiler.
+43. debug.md: a type's debug key drops const and volatile at every level (CPP65DebugWriter.cpp:316, :320, :324,
+    AppendKey), so char* and const char* share the key *char and both get whichever name was described first, in a unit
+    and after the linker keeps one type a key: the debugger can show a char* as const char* or the other way
+    (TestBaseLib's listings show both names under one key).
+44. debug.md: linker.md's old table said a fingerprint hashes "the function's code"; it is a 32 bit FNV-1a of the
+    function's IR before optimisation (CPP65IRFrontEndUnit.cpp:418). Fixed in the move.
 
 
 Questions for me
@@ -301,4 +416,161 @@ Questions for me
 Asked while the pages are written: rules the code or a test contradicts (5c), rules a page states that no test shows
 and whether each gets a test (5d), and anything else only I can decide.  Each says which page and what it holds up.
 
-(none yet)
+ 1. data.md, The vtable pointer: the layout is said to be MSVC's, but three cases look not to be (not checked
+    against MSVC): struct N : A { virtual void h(); char n; } with A not polymorphic puts the vtable pointer after
+    A (MSVC: at 0); struct D : A, P with P polymorphic keeps A at 0 (MSVC moves P first); struct Y : E, P with E
+    empty gets a second vtable pointer after P (MSVC would share P's).  Change the layout, or say on the page where
+    it differs from MSVC?  The page states the compiler's rule without claiming MSVC for these.
+ 2. data.md: rules stated that no test shows, each tried on both processors.  Which get tests?  Byte order and the
+    word order of 64 bit values; bool as 0 or 1; null pointers as zero bits; the W65C816 pointer's zero top byte;
+    0.0f/0.0f's NaN 0xFFC00000; member pointers' bits (data: offset+1, adjusted on conversion; functions: two
+    words, this's adjustment second); the W65C816's enum sizes ({-1, 0x8000} is long); unnamed and zero width
+    bit-fields; plain and enum bit-fields' signedness; long long bit-field units; #pragma pack(), push and pop;
+    65C64 globals at multiples of 4 or 2; flexible and zero length arrays refused; the virtual base offsets in the
+    vtable's words before its header; the W65C816's diamond offsets (only the 65C64's are tested).
+ 3. data.md, Virtual bases: a virtual base that holds only a vtable pointer isn't made a primary base (unlike
+    Itanium); the test calls it the compiler's own choice.  State it as the rule for good?
+ 4. extensions.md, Builtin functions: __builtin_expect's second argument is never evaluated. Meant?
+ 5. extensions.md, Type traits: a class only declared is refused even by __is_class, which std::is_class allows. Keep?
+ 6. extensions.md, __func__: it gives "operator" for operator+ and for lambdas, and "S" for ~S (g++: "operator+", "~S").
+    Keep?
+ 7. extensions.md, Attributes: a weak function is still inlined in its own unit (its value folded into main); g++
+    doesn't inline weak functions. Fix?
+ 8. extensions.md, Other compilers' keywords: __typeof__ is decltype, so of (i) it is int& (g++'s typeof gives int).
+    Keep?
+ 9. extensions.md, Asking the preprocessor: __has_builtin is 0 even for the builtins the compiler has. Keep?
+10. extensions.md: rules stated from the code or from trying that no test shows. Which get tests? trap and unreachable
+    both stp, ia32_pause no code, alloca and unknown builtins refused; the floating point builtins' bits; offsetof
+    refusing bit-fields, members of virtual bases and indexes that aren't constant, Libc65's offsetof a constant;
+    restrict ignored on locals and members; the keyword table (__int32 is int on the 65C64, long on the W65C816; the
+    calling conventions ignored); the asm routine's form, asm at namespace scope and asm with operands refused; #pragma
+    pack's forms and sizes; in C sources no narrowing check in braces, char a[3] = "abc" and tentative definitions; the
+    used and weak attributes, other attributes ignored.
+11. options.md, Exceptions: __cpp_exceptions is 199711 (CPPTarget.cpp:130). A test?
+12. options.md, Exceptions: with exceptions every function returns with the carry clear, so assembly called from C++
+    must too. A test, and said on calling.md?
+13. options.md, Speed or size: no test of PreferSize (the inline limits, the inlined memcpy dropping from 64 to 8 bytes,
+    the 65C64's pipeline).
+14. options.md, The 65C64's V, W and B: no tests; the page says only that V is kept across a call. Is that the promise
+    meant?
+15. options.md, For work on the compiler: no tests of mbPrintIR or muiFunctionLimit; muiConstantSteps' and
+    muiConstantDepth's defaults show only through TestCPP65GeneratorErrors.
+16. options.md, Warnings: mbWarnNarrowing has no project setting or hcp65build switch. Give it one?
+17. diagnostics.md, Comparisons: the optimiser's comparison warning is lost in an Unoptimised project (it runs only with
+    the optimiser). Meant?
+18. diagnostics.md, Warnings: unknown pragmas (#pragma warning, #pragma GCC diagnostic) are ignored (tried), no test; no
+    pragma turns a warning on or off.
+19. diagnostics.md, Constants that don't fit: the "has the name" warning skips system headers (CPPCheck.cpp), untested.
+20. objects.md, Closures: on the W65C816 a closure's fields skip the member alignment (CCPPClosures::LayoutClosure calls
+    PlaceMembers(..., 0, 0)), so [c, l] (a char and a long) is 8 bytes with l at 4, where the same struct is 6. Keep, or
+    lay closures out as classes?
+21. objects.md, Static local guards: a class object with a constant initialiser (a constexpr constructor) is still
+    guarded and made at run time. Meant?
+22. objects.md: rules stated that no test shows, each tried on both processors. Which get tests? The deleting
+    destructor's slot; R_Pure in a slot; construction vtables and the VTT's words; the covariant thunk __CV; type info's
+    kind word and class entry flags; type names of lambdas, unnamed classes, unnamed namespaces and local classes (a
+    local class's is "Local", not "F()::Local"); type_info::before and hash_code on addresses; R_DynamicCast's
+    arguments; the guard set back to 0 after an exception, and its labels in shared functions; new[]'s count (4 bytes on
+    both, when kept); closures' field order and __invoke; the initializer_list layout check; a null member function
+    pointer not checked.
+23. unwinding.md, The carry flag: the exception ABI (return with carry clear or set: add S, 0 and cmp S, S on the 65C64,
+    clc and sec on the W65C816; every call through a pointer tested, a noexcept function's too) has no test of its own.
+24. unwinding.md, Exception specifications: how far the stack is unwound before terminate (implementation-defined,
+    [except.terminate] p2) has no test: an exception leaving main has unwound everything, main's locals too; a noexcept
+    function stops it after its callees are unwound but its own locals aren't destroyed.
+25. unwinding.md, The exception object: the header is 26 bytes on the W65C816 and 32 on the 65C64 (measured), with four
+    spare 64 byte blocks for when malloc fails. Part of the ABI, or Libc65's own detail?
+26. unwinding.md, Assembly and exceptions: the build refuses a tested call by name of a routine written in assembly
+    (CCPPProgramLinker::CheckTested), so assembly passes an exception on, or throws one, only to a caller that reaches
+    it through a pointer; the page advises returning an error code to a C++ function that throws, and that interrupt
+    code call only noexcept C++. Is that the rule? No tests.
+27. unwinding.md, Following an exception in the debugger: the advice (breakpoints on __Throw and __Rethrow, reading
+    gsExceptions.psInFlight and psHandled) is from the code, not tried in the IDE.
+28. unwinding.md, The runtime's routines: how they are called from assembly is read from listings, no test: arguments on
+    the stack at the plain label, 4 bytes each, pushed last first; the result in A on the 65C64, A and X on the W65C816.
+29. startup.md, main: main with no return returning 0 has no test of its own.
+30. startup.md, Order: a class template instance's static data member is initialised after all of its unit's own globals
+    (tried); across units the order is link order, the program's units then the library's. Tests?
+31. startup.md, Exceptions at start-up: a global's constructor that throws and a destructor that throws at exit both end
+    the program through std::terminate, status 1. No tests.
+32. startup.md, atexit and quick_exit: an atexit function registered while the exit lists run is run (tried: 78);
+    quick_exit runs at_quick_exit functions last first with no destructors (21; SupportCstdlib covers part); exit from a
+    global's constructor destroys the globals already made and main isn't run (15). Tests?
+33. startup.md, Unused objects: whether a global is used is decided after optimisation, so (void)gs; doesn't keep gs
+    (its constructor doesn't run). Meant?
+34. startup.md, Order of destruction: on the W65C816 a global of a class with a destructor and no initialiser goes in
+    bss and is destroyed from an exit list; on the 65C64 probably by constant initialisation and the fini table. No
+    difference seen, but the paths differ.
+35. names.md: most of the page no test shows (type codes, templates and packs, closures, static locals and guards, local
+    classes, thunks, the VTT and construction vtables, type info labels and name() strings, literal and conversion
+    operators, __B), so many sections have no tests comment. Add TestCPP65Generator or TestCPPW65C816 label checks?
+36. names.md, Labels that can meet: should fixing the shared labels (a function as a template argument, extern "C"
+    beside C++, unnamed namespaces) change the scheme, e.g. the full label inside _X...E, unnamed namespaces a name no
+    program can write?
+37. names.md, Characters and length: the assembler is said to have no limit on a label's length, from reading
+    Asm65Tokeniser.cpp; no test.
+38. output.md: rules written from the code and listings that no test shows. Which get tests? The section kinds and their
+    keep, resident, associated and at options; the directive list (no .extern; .width and .relax on the W65C816 only); a
+    function's address in data its plain label; constexpr data as .bytes; L"w" 4 bytes; two units' identical literals at
+    two addresses ([lex.string] p13); extern writes nothing; weak unit references (.weak _opDelete); a bound temporary's
+    __Bound label public as its reference is; a constexpr-constructed global with a destructor gets a fini entry and no
+    init entry.
+39. output.md, Sections: const and constexpr globals go in writable data, not rodata (only vtables, type infos, strings
+    and the runtime tables are read only). Meant?
+40. output.md, Sections: R_RunExitLists is COMDAT but not resident, while the other routines a unit writes are resident.
+    Right for the 65C64's lazy loading?
+41. calling.md, Narrow arguments and results: on the W65C816 an 8 bit argument is zero extended in its word (the callee
+    relies on it) and the caller masks narrow results; on the 65C64 the bits above a narrow argument or result are
+    undefined and the receiver extends them. A test?
+42. calling.md, Results: a function returning an object returns the result's address in A (A and X on the W65C816). A
+    test?
+43. calling.md, Arguments: worked out right to left; only TestCPP65IRObjectsByValue's copy order shows it.
+44. calling.md, Registers: from the code or listings only: the 65C64's pseudo registers [$00] to [$7F] may change and
+    [$80] to [$FF] are kept; on the W65C816 the data bank is kept and the decimal flag assumed clear (nothing clears it;
+    the start-up relies on reset); A holds 64 bits on the 65C64 but is 32 bits wide at a return.
+45. calling.md, Interrupts: no interrupt functions; the page says what an assembly handler must save before calling C++,
+    the 65C64's [$00] to [$7F] included. The promise meant?
+46. calling.md, Objects passed by value: a parameter passed as its bytes is destroyed by the callee as it returns; a
+    copy passed by address by the caller at the end of the full expression ([expr.call] p4). Tried on both, no test.
+47. runtime.md, Divides: no test of the most negative value divided by -1 (it gives itself, remainder 0, on both:
+    tried), nor of a divide by 0, which doesn't trap and differs by width and processor (65C64: unsigned /0 all ones, %0
+    the dividend; W65C816: only the 16 bit ones do that, a 32 bit /0 gives all ones). The page says only that it
+    differs. Tests?
+48. runtime.md, Without the assembly units: a conversion from an integer of 32 bits or fewer pushes it as 32 bits and
+    calls the plain label, from CIRW65C816Selector::SoftFloatCall; no test or listing shows it (the try harness can't
+    turn the assembly units off).
+49. runtime.md: counting zeros, packed BCD and the 65C64's signed divides have calling sequences shown only by listings
+    (pushed argument, caller pulls; BCD pushed, carry in A; R_DivideSigned with A and B in, quotient in A, remainder in
+    B). Tests?
+50. runtime.md, On the W65C816: the soft float's .dp entries change nothing in the caller's frame but a 64 bit result's
+    place, and use up to about 450 bytes of stack; read from softfloatW65C816.asm, untested.
+51. runtime.md, Memory and string functions: the W65C816's memcpy, memmove and memset (and the 32 forms) change their
+    own code, so an interrupt handler mustn't call one, or have a loop the optimiser turns into one. From the files'
+    comments only; say it on the optimiser's loop idioms too?
+52. debug.md, Inlined calls: for a function inlined from another unit .dinline gives its label (_Triple__Fii), not its
+    C++ name (CPP65IRFrontEnd.cpp:1934), so the IDE's inline row shows the label. Meant?
+53. debug.md, Compiling with debug information: SetCheckDebugCode compares code with and without the debug value
+    markers, the line table on both times; nothing checks that turning the line table off leaves the code alone, though
+    the code's comments say so. A test?
+54. debug.md, How the linker gathers them: line 0 at section ends, records of unplaced code dropped, types merged by key
+    with incomplete classes replaced: no test in the coverage set. Count TestAssembler65Lib's tests, or add one?
+55. debug.md, Where a value is: the memory, R, offset place and the short, interrupt and userinterrupt entries are never
+    written by the compiler; described from the assembler's code only.
+56. listings.md, Writing listings: listings are named by the unit's file name only (CPPUnitCompiler.cpp:280,
+    CSourceFile::ShortName) in one flat directory, so two units of one name in different directories overwrite each
+    other's listing. Meant? No test.
+57. listings.md, Source lines: #line doesn't change a listing's line numbers (the comment uses the file's own lines;
+    seen with #line 1). No test.
+58. listings.md, The listing index: a range ends only at .line, .section or .fingerprint (CPP65ListingIndex.cpp,
+    IndexListing), so the debug records after a function's code (.dvariable, .dinline, .dinspan) fall in its last line's
+    range and the IDE shows them under that line; TestCPP65ListingIndexText's comment says "to the next directive that
+    isn't an instruction". Which is meant?
+59. listings.md, Writing listings: a unit whose preprocessing hit #error still had its code written to the listing
+    directory (in the try harness).
+60. listings.md, Profiles: hcp65build and the IDE neither write nor read a profile, only TestProject65 does
+    (TEST_PROJECT65_PROFILE, TEST_PROJECT65_FRAME_PROFILE). Is a tool meant to?
+61. listings.md, The profile file: no test of its format or of reading one back (a function whose hash changed replaces
+    what was held; the old 4 field lines still read); from Asm65Profile.cpp.
+62. listings.md, The profile-guided build: the register entry ("body") label the aligned frame check looks up first
+    (IRW65C816Frames.cpp:1153) never seems to be a name in a profile (a run names functions by their text sections), so
+    it always falls back to the plain label.
