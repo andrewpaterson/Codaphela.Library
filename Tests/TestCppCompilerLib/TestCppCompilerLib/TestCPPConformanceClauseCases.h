@@ -19763,7 +19763,7 @@ static const SConformanceCase gasConformanceClause18[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//18.3.2.4 [numeric.limits.members] p40 (infinity), p41 (quiet_NaN), p42 (signaling_NaN): GCC's builtins numeric_limits is made of give infinity, a quiet NaN and a signalling one (quiet bit clear, the next set), double and float, by their bits, in a global, a local and a constexpr function's result
+	//18.3.2.4 [numeric.limits.members] p47 (infinity), p49 (quiet_NaN), p51 (signaling_NaN): GCC's builtins numeric_limits is made of give infinity, a quiet NaN and a signalling one (quiet bit clear, the next set), double and float, by their bits, in a global, a local and a constexpr function's result
 	{
 		"SupportFloatBuiltins", 63,
 		"#include <string.h>\n"
@@ -20092,7 +20092,7 @@ static const SConformanceCase gasConformanceClause29[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//29.5 [atomics.types.generic] p4: an atomic object isn't copied
+	//29.5 [atomics.types.generic] p3: an atomic object isn't copied
 	{
 		"AtomicsCopyRefused", CONFORMANCE_REFUSED,
 		"#include <atomic>\n"

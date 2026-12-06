@@ -20,7 +20,7 @@ int main()
 	r += (std::atomic_load(&i) == 1 && std::atomic_exchange(&i, 9) == 1 && i == 9 && ATOMIC_INT_LOCK_FREE == 2) * 64;
 	return r;
 }
-### AtomicsCopyRefused | REFUSED | 29.5 [atomics.types.generic] p4: an atomic object isn't copied
+### AtomicsCopyRefused | REFUSED | 29.5 [atomics.types.generic] p3: an atomic object isn't copied
 #include <atomic>
 int main() { std::atomic<int> a(1); std::atomic<int> b(a); return b.load(); }
 ### AtomicsFloatFetchAddRefused | REFUSED | 29.5 [atomics.types.generic] p4, p5: atomic<double> has no fetch_add, which only the integers and pointers have

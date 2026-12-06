@@ -158,7 +158,7 @@ int main()
 	r += (not false and (b or false) and (5 bitand 4) == 4 and (1 bitor 2) == 3 and (6 xor 3) == 5 and (compl 0) == -1 and (3 not_eq 4)) * 10000;
 	return r;
 }
-### SupportFloatBuiltins | 63 | 18.3.2.4 [numeric.limits.members] p40 (infinity), p41 (quiet_NaN), p42 (signaling_NaN): GCC's builtins numeric_limits is made of give infinity, a quiet NaN and a signalling one (quiet bit clear, the next set), double and float, by their bits, in a global, a local and a constexpr function's result
+### SupportFloatBuiltins | 63 | 18.3.2.4 [numeric.limits.members] p47 (infinity), p49 (quiet_NaN), p51 (signaling_NaN): GCC's builtins numeric_limits is made of give infinity, a quiet NaN and a signalling one (quiet bit clear, the next set), double and float, by their bits, in a global, a local and a constexpr function's result
 #include <string.h>
 unsigned long FloatBits(float f)
 {
