@@ -34,7 +34,7 @@ TestCPP65GeneratorOperators TestCPP65GeneratorOverloadRanking TestCPP65IRConstOv
 TestCPP65IROverloadedFunctionPointers TestCPP816MemberTemplateCallsPlainOverload TestCPP816OverloadedComma
 TestCPP816OverloadedFunctionPointers TestCPPDeduction TestCPPOverloadsBasesAndConversions TestCPPOverloadsBest
 TestCPPOverloadsCalledObject TestCPPOverloadsQualifiers TestCPPOverloadsTemplates TestCPPSpecialisationMatch
-TestCppParserOperatorNames
+TestCppParserOperatorNames TestCppParserOperators
 -->
 
 Not written yet.  This page of the [reference](index.md) will say what can be overloaded, overload

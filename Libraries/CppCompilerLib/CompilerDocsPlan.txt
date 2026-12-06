@@ -458,6 +458,113 @@ in passing; each says what was done with it, if anything.
     "Expected '(' or '{' after the type".
 65. expressions.md: a parameter can't be used in a later parameter's decltype: int f(int a, decltype(a) b) gives "Only
     variables are supported by the compiler here yet", in lambdas too. For declarators.md.
+66. statements.md: a goto into the scope of an initialised variable is accepted (goto L; int x = 5; L:, into a block
+    past int y = 0;, past T t; whose class has a constructor and no destructor); C++14 refuses them ([stmt.dcl] p3).
+    Only the IDE's checker refuses them (CPPCheck.cpp:973); the compiler's GotoKeeps (CPP65IRFrontEndStatements.cpp
+    about line 1765) sees only objects with destructors.
+67. statements.md: a goto to a label that doesn't exist is accepted: int F() { goto M; return 3; } returns 0, and
+    neither the compiler nor the checker says anything (CheckGoto returns true finding no label; the goto's block falls
+    into Finish). [stmt.goto] p1 refuses it.
+68. statements.md: return 1; in a constructor or destructor is accepted and the value thrown away; [stmt.return] p2
+    refuses it.
+69. statements.md: narrowing in a braced return is accepted: return { d }; from an int function with a double d, and
+    char C(int a) { return { a }; }, where int x{d}; is refused; [dcl.init.list] refuses both.
+70. statements.md: an int case in a switch on a scoped enum is accepted (case 1: matches E::B); [stmt.switch] p2 wants a
+    converted constant expression of the enum.
+71. statements.md: range-based for finds begin and end by ordinary lookup too (BindRangeFunction uses FindFreeOperator,
+    so global functions are used for N::Bag); [stmt.ranged] p1 says argument-dependent lookup only.
+72. statements.md: range-based for takes begin and end of different types, C++17's rule; C++14 refuses it.
+73. statements.md: T(a), g++; is refused ("Expected ';'"): the parser looks only at the token after the first declarator
+    (CppParserStatements.cpp:304); [stmt.ambig] p2 makes it an expression.
+74. statements.md, wrong value: a static local with a constexpr constructor is made too late: goto L; static P p(3); L:
+    return p.v; gives 0, C++14 3 (constant initialisation before the block is entered, [stmt.dcl] p4).
+75. statements.md: return {1, 2}; from an int function and return V(); with V void are refused only as "doesn't support
+    yet"; the IDE's checker misses the first.
+76. statements.md: StmtForInitNameEndsRefused cited [stmt.for] p1 (the rule is p3) and StmtAmbiguityExpression
+    [stmt.ambig] p1 (its rule is p2's note). Fixed.
+77. operators.md, wrong value: an overloaded && or || is never called (CPP65IRFrontEndOperators.cpp:976, Condition takes
+    the built-in path): an object with only operator&& is refused "A condition must be an integer or a pointer", and
+    with operator bool too the operator function is silently skipped (int r = a && b; with operator&& returning 7 gives
+    1). [over.match.oper] p2 requires the call.
+78. operators.md: on the 65C64 a constant negative shift count (a << -1) fails to assemble ("A shift amount cannot be
+    negative", Asm65C64Instructions.cpp:881); the W65C816 takes it. Undefined only if evaluated, so C++14 takes the
+    program.
+79. operators.md: (c ? a : throw 5) = 7 is refused ("not an lvalue"); [expr.cond] p2 gives the result the other
+    operand's value category (g++ -std=c++14 takes it).
+80. operators.md: .* of a prvalue gives a prvalue (decltype((Make().*pm)) is int); [expr.mptr.oper] p6 makes it an
+    xvalue (int&&).
+81. operators.md: int (S::*pr)() && = &S::f;, f overloaded only by & and &&, picks the & one ([over.over] p1).
+82. operators.md: ref-qualifiers aren't checked through .*: a & member called on an rvalue, or a && member on an lvalue,
+    is accepted; [expr.mptr.oper] p6 refuses both.
+83. operators.md: noexcept(C()) of a constexpr call that is a constant expression is false; N4140 [expr.unary.noexcept]
+    p3 says true (g++ also gives false).
+84. operators.md, wrong value: on the W65C816 sizeof of a 70000 byte array is 4464, cut to 16 bits with no diagnostic.
+85. operators.md: PreIncrementForms (Clause05c.txt:157) relies on the unsequenced int k = ++j + j;, which is undefined.
+    Not fixed.
+86. operators.md: citations fixed against N4140 (5bd653e97): UnaryAddressOfBitFieldRefused and
+    ConditionalBitFieldAddressRefused [expr.unary.op] p4 to p5; SizeofDefinesTypeRefused [expr.sizeof] p5 to [dcl.type]
+    p3; ConditionalAmbiguousConversionRefused [expr.cond] p5 to p3; AdditivePointers p4-p7 to p4-p8.
+87. casts-and-memory.md: the cast notation turns a pointer into any integer, one too small too ((short)p, (char)p, and
+    (int)p on the W65C816); C++14 refuses them ([expr.reinterpret.cast] p4). CPP65TypeChecker.cpp:4324 (Convert), from
+    CastExpression.
+88. casts-and-memory.md, wrong value: (const T&)x of a non-class value of another type reads x's bytes ((const float&)l
+    of a long 5 isn't 5.0); C++14 makes it a static_cast binding a converted temporary. CPP65TypeChecker.cpp:3113
+    (ReferenceCast).
+89. casts-and-memory.md: a static_cast to a reference never binds a non-class temporary: static_cast<const int&>(5),
+    static_cast<int&&>(6) and static_cast<const int&>(l) are refused; [expr.static.cast] p4 takes them. ReferenceCast,
+    CPP65TypeChecker.cpp:3094 on.
+90. casts-and-memory.md: static_cast<int(*)()>(voidptr) is accepted; [expr.static.cast] p13 covers object pointers only
+    (StaticCastAllowed, the psFromBase->IsVoid() test).
+91. casts-and-memory.md: reinterpret_cast<char>(nullptr) is accepted (as (void*)0 to char, too small:
+    [expr.reinterpret.cast] p4); ReinterpretCastAllowed.
+92. casts-and-memory.md: const_cast<int*>(nullptr) is accepted (ConstCastAllowed, CPP65TypeChecker.cpp:4699).
+93. casts-and-memory.md, wrong code: new int[2]{1,2,3} is accepted, and with the count worked out at run time the extra
+    value is written past the array instead of throwing bad_array_new_length ([expr.new] p7.4).
+94. casts-and-memory.md: on the 65C64 new char[n] with n = -1 asks for 0xFFFFFFFF bytes and throws bad_alloc, where
+    C++14 wants bad_array_new_length ([expr.new] p7.1); the ulliMost test in NewArray, CPP65IRFrontEndObjects.cpp.
+95. casts-and-memory.md, leak: when a constructor throws, a placement operator delete whose extra parameter is a
+    reference isn't called, so new (std::nothrow) S leaks; [expr.new] p20 requires the call.
+    CPP65IRFrontEndExceptions.cpp:528-536 (Deallocation).
+96. casts-and-memory.md: new S[2] of an alignas(8) class with a destructor is aligned to 4 only, the 4 byte count in
+    front (beside bug 48).
+97. casts-and-memory.md, wrong code: without exceptions Libc65's operator new returns null, but new S doesn't test it
+    (IsNullable, CPP65IRFrontEndExceptions.cpp:803), so the constructor writes at address 0 (the listing shows it). The
+    page advises new (std::nothrow).
+98. casts-and-memory.md: delete of a pointer to a class only declared is refused ("The class has not been defined");
+    [expr.delete] p5 takes it (DeleteExpression, CPP65TypeChecker.cpp:3626 on).
+99. casts-and-memory.md: dynamic_cast<A*>(5) is refused only in the back end (CPP65IRFrontEndConversions.cpp:170); the
+    IDE's checker says nothing (DynamicCastAllowed returns true for an operand that isn't a pointer).
+100. casts-and-memory.md: the try harness's IDE check reports the parser's or preprocessor's errors for any program
+    including <new> or <typeinfo> (as <stdarg.h>, entry 42).
+101. casts-and-memory.md and constants.md: citations fixed against N4140 (4308abe6a): NewNoMatchingPlacementRefused
+    [expr.new] p12 to p13, NewPrivateConstructorRefused p17 to p17, p19, DeletePrivateDestructorRefused [expr.delete]
+    p10 to p12, ConstCastFunctionPointerRefused [expr.const.cast] p2 to p12, CPP65TypeChecker.cpp's [expr.cast] 6 to 5;
+    ConstantAgreesWithRunTime [expr.const] p4 to p5, ConstantAddresses, ConstantAddressOfLocalRefused,
+    ConstantReferenceToLocalRefused, ConstantMemberFunctionPointerData and ConstantLocalObjects p5 to p4,
+    ConstantClassConversion p3 to p6.
+102. constants.md: an inactive union member whose bytes were written is read as a constant (the IR interpreter tracks
+    only which bytes were written): ConstantInactiveUnionMemberRefused passes on the 65C64, and on both a short read
+    from a union made by its long, or an unsigned long from one made by its float, is accepted; [expr.const] p2.8
+    refuses them.
+103. constants.md, wrong value: floating point division by 0 in the folder: BinaryFloat (CPPConstantFolder.cpp about
+    :424) has no zero check, so enum { X = (int)(1.0 / 0.0) }; is accepted with X 0 (beside the cast bug at :461).
+104. constants.md: floating overflow is accepted as a constant: constexpr float f = 1e39; and constexpr double d = 1e308
+    * 10; give infinity ([expr] p4, [conv.double] p1 make it undefined).
+105. constants.md: unused enumerators aren't checked: int g; enum { E = g };, enum { E = 1 / 0 }; and enum { E = 1 << 40
+    }; are accepted while E is unused (failures with no reason are deferred, DeferredConstant,
+    CPPConstantFolder.cpp:731); a use gives "The value is not a constant" with no reason.
+106. constants.md: builtins written straight into a constant context are refused: char a[__builtin_popcount(7u)];, a
+    case or a template argument (FoldTree's call branch binds only CCPPFunctions); a constexpr variable or static_assert
+    works. extensions.md says popcount is a constant on both.
+107. constants.md: int& r = gi; constexpr int* p = &r; is refused; [expr.const] p2.9.1 allows it.
+108. constants.md: a mutable member of a constexpr object is read as a constant; p2.7.2 refuses it.
+109. constants.md: static_cast<int*>((void*)&gi) is accepted as a constant; p2.11 refuses it.
+110. constants.md: writing a const local through const_cast in a constexpr function is accepted, and the change made.
+111. constants.md: constexpr int* p = ga + 5; for a 4 element array is accepted; [expr.add] p5 refuses it.
+112. constants.md: ConstantNegativeShiftRefused's message says "It shifts by the width of the number or more" for a
+    negative count (IRInterpreter.cpp:665).
+113. constants.md: ConstantContexts expects noexcept(Square(2)) false; N4140 [expr.unary.noexcept] p3 gives true.
+    Deliberate (CPPExceptions.cpp:918); the page writes it as a difference (operators.md's entry too).
 
 
 Questions for me
@@ -683,3 +790,38 @@ and whether each gets a test (5d), and anything else only I can decide.  Each sa
 83. expressions.md, The closure's members: a closure holding a move-only object can be moved but not copied; tried,
     untested.
 84. expressions.md, Increment and decrement: bool++ gives no deprecation warning. Should it?
+85. statements.md, switch, return, Not supported: rules from runs that no test shows: case -1 on an unsigned refused;
+    case 300 on a char taken and never matching; an explicit constructor refused for return { 4 }; falling off a
+    function's end returns 0 or a null pointer; a do's condition can't be a declaration; range-based for refuses an
+    array of unknown bound and a class with only one of begin and end as members; a range expression making a second
+    temporary (Make().Self()) isn't supported; g++'s case ranges refused. Tests?
+86. statements.md: TestCPP816Statements also checks alignas layouts; move those parts to a test data.md owns?
+87. operators.md, Operands of class type: built-in operators are considered only when no operator function fits, so a
+    case C++14 calls ambiguous takes the operator function (as g++ does, with a warning). Keep it?
+88. operators.md, Division by zero and overflow at run time: on the 65C64 at every width and the W65C816 at 8 and 16
+    bits unsigned x/0 is all ones, signed x/0 -1 (1 for a negative x), x%0 x; on the W65C816 at 32 and 64 bits it
+    depends on x (100000L % 0 is 160); return 1/0; outside a constant expression is accepted. Tests?
+89. operators.md, Shift operators: counts too far give 0 or all sign bits; the W65C816 uses the count's low 6 bits (1 <<
+    64 is 1), even for a 16 bit int; the 65C64 shifts everything out for a count at or past the width, or negative.
+    Tests?
+90. operators.md, Relational and equality operators: pointers compare as unsigned 32 bit addresses; pointer arithmetic
+    carries into the W65C816's bank byte; two pointers to the same virtual function compare equal. Tests?
+91. operators.md, Unary minus: -x of the most negative value gives x. A test?
+92. casts-and-memory.md: rules from trying only: the pointer and integer mapping (sign or zero extension, a long long
+    cut to 4 bytes); the allocation function called before the initialiser's arguments are worked out; delete of a null
+    pointer calls no deallocation function; delete of a void* taken; placement new (p) T works without <new>;
+    const_cast<int&&>(5) refused; static_cast of an out of range value to an enum (70000 stays 70000 on the 65C64, 4464
+    on the W65C816); typeid of a polymorphic prvalue not evaluated. Tests?
+93. casts-and-memory.md, When there is no memory: fix the null operator new without exceptions (bug above) in the
+    compiler (test the result when building without exceptions) or in Libc65?
+94. casts-and-memory.md (for special.md): a constructor leaving a member array of scalars uninitialised zeroes it anyway
+    (CPP65IRFrontEndObjects.cpp:877), so new of a 30000 byte object zeroes 30000 bytes each time. Meant?
+95. constants.md: rules from trying, untested: bugs above; the limit borders (a recursion 512 calls deep is worked out,
+    513 isn't; 64 instructions a step); unary minus of the least value refused; a dangling local refused; constexpr
+    double d = 1.0 / 0.0; refused; &ga == &gb a constant (false); a throw reached and dynamic_cast refused; extern const
+    int k; int a[k]; refused; const P gp = {1}; gp.a not a constant; the processor table (3 << 30 refused on the
+    W65C816, -1073741824 on the 65C64). Which get tests?
+96. constants.md, How the compiler works a constant out: a constexpr variable whose initialiser can't be written as IR
+    is taken and made at start-up (CPPConstants.cpp CheckVariable's comment); no example or test found. Still meant?
+97. constants.md, Where a constant is needed: list the enumerator deferral in diagnostics.md's "Accepted though C++14
+    refuses it"?
