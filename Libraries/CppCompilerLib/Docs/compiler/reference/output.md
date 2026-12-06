@@ -336,7 +336,7 @@ Str0:
 Bytes that differ only after a zero are another string: `"a\0b"` and `"a"` are two.  A literal is
 never made the tail of another.  Different units have their own strings, so two units' `"merged"`
 are at two addresses: whether distinct literals are distinct objects is the implementation's to
-say ([lex.string] p13).  A string in an inline function is one address from every unit, as the
+say ([lex.string] p12).  A string in an inline function is one address from every unit, as the
 program has one copy of the function.
 
 A local array initialised by a string is filled by code, and no string literal is written:
