@@ -1508,10 +1508,11 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many pixels of the window in pcRect aren't sColour.
+// How many pixels of the window in pcRect aren't sColour (a 24 bit
+// window, painted).
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour)
+int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour)
 {
 	uint8*	puiPixels;
 	uint8*	puiPixel;

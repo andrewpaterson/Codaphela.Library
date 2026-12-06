@@ -51,7 +51,7 @@ protected:
 	bool					mbLazy;			//The image only has the pixels of the glyphs asked for so far.
 	CArrayBit				mabHasPixels;	//By SGlyphDescription::uiIndex, for a lazy font.
 	Ptr<CFont>				mpWhite;		//A lazy coloured font recolours its glyphs from this white font.  NULL if white.
-	ARGB32					msColour;		//Of a lazy coloured font.
+	ARGB32					msColour;		//Its glyphs' colour: white for a white font (GetColour).
 
 public:
 	Ptr<CFont>				Init(Ptr<CFontDescription> pDescription, Ptr<CImage> pImage);
@@ -72,6 +72,8 @@ public:
 	void					SetLazy(void);
 	void					SetLazyColour(Ptr<CFont> pWhite, ARGB32 sColour);
 	bool					IsLazy(void) const;
+	void					SetColour(ARGB32 sColour);
+	ARGB32					GetColour(void) const;
 	bool					HasPixels(SGlyphDescription* psDescription);
 	void					EnsurePixels(SGlyphDescription* psDescription);
 	Ptr<CFontDescription>	GetDescription(void) const;

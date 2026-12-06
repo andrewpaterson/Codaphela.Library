@@ -21,6 +21,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "Window.h"
+#include "SupportLib/FontColours.h"
+#include "ClearCanvasDraw.h"
 #include "TreeRow.h"
 
 
@@ -38,6 +40,7 @@ void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth,
 	CContainer::Init(pWindow);
 	maLabels.Init();
 	muiNumLabels = 0;
+	maStrikes.Init();
 	maCells.Init();
 	maiCellLefts.Init();
 	maiCellWidths.Init();
@@ -73,6 +76,7 @@ void CTreeRow::Class(void)
 	M_Pointer(mpIcon);
 	M_Embedded(maLabels);
 	U_Size(muiNumLabels);
+	M_Embedded(maStrikes);
 	M_Embedded(maCells);
 	U_Unknown(CArrayInt, maiCellLefts);
 	U_Unknown(CArrayInt, maiCellWidths);
@@ -84,8 +88,6 @@ void CTreeRow::Class(void)
 	U_Int32(miRowHeight);
 	U_Bool(mbChevron);
 	U_Bool(mbIcon);
-	M_Pointer(mpStrike);
-	M_Pointer(mpStrikeDraw);
 	U_Bool(mbStruck);
 }
 
@@ -267,6 +269,34 @@ void CTreeRow::SetNumLabels(size uiNumLabels)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The node's name is struck through: a line across each of its labels,
+// laid out with them.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeRow::SetStruck(bool bStruck)
+{
+	mbStruck = bStruck;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line through the uiIndex'th label, NULL if the node shown isn't
+// struck through or hasn't as many parts.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CCanvas> CTreeRow::GetStrike(size uiIndex)
+{
+	if (!mbStruck || (uiIndex >= muiNumLabels) || (uiIndex >= maStrikes.NumElements()))
+	{
+		return NULL;
+	}
+	return maStrikes.Get(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // NULL if the node shown hasn't as many parts.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -318,8 +348,6 @@ void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 	SInt32Vec2		sCellSize;
 	Ptr<CLabel>		pLabel;
 	size			i;
-	int32			iNameLeft;
-	int32			iNameRight;
 
 	sOrigin = sPosition;
 	sArea = sAreaSize;
@@ -343,14 +371,11 @@ void CTreeRow::Layout(SInt32Vec2 sPosition, SInt32Vec2 sAreaSize)
 		pLabel = maLabels.Get(i);
 		sCellSize.x = pLabel->GetDesiredSize().x;
 		LayoutLabel(pLabel, sCellPosition, sArea.y, (miNameWidth > 0) ? sOrigin.x + miNameWidth - sCellPosition.x : sCellSize.x);
+		if (mbStruck)
+		{
+			LayoutStrike(i);
+		}
 		sCellPosition.x += sCellSize.x;
-	}
-
-	if (mbStruck)
-	{
-		iNameLeft = sOrigin.x + miIndent + miChevronWidth + (mbIcon ? miIconWidth : 0);
-		iNameRight = (miNameWidth > 0) && (sOrigin.x + miNameWidth < sCellPosition.x) ? sOrigin.x + miNameWidth : sCellPosition.x;
-		mpStrike->Layout(SInt32Vec2(iNameLeft, sOrigin.y + sArea.y / 2), SInt32Vec2((iNameRight > iNameLeft) ? iNameRight - iNameLeft : 0, 1));
 	}
 
 	for (i = 0; (i < maCells.NumElements()) && (i < maiCellLefts.NumElements()); i++)
@@ -376,6 +401,50 @@ void CTreeRow::LayoutLabel(Ptr<CLabel> pLabel, SInt32Vec2 sPosition, int32 iHeig
 	sSize.x = (sSize.x < iMostWidth) ? sSize.x : ((iMostWidth > 0) ? iMostWidth : 0);
 	sPosition.y += (iHeight - sSize.y) / 2;
 	pLabel->Layout(sPosition, sSize);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The line through the uiIndex'th label, laid out after it: as wide as
+// the label is shown, one pixel high, a third of its font's ascent above
+// its baseline, in its font's colour.  Made the first time it is needed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeRow::LayoutStrike(size uiIndex)
+{
+	Ptr<CLabel>				pLabel;
+	Ptr<CCanvas>			pStrike;
+	Ptr<CClearCanvasDraw>	pDraw;
+	Ptr<CFont>				pFont;
+	SInt32Vec2				sPosition;
+	SInt32Vec2				sSize;
+	ARGB32					sColour;
+	int16					iAscent;
+
+	pLabel = maLabels.Get(uiIndex);
+	pFont = pLabel->GetFont();
+	sColour = pFont.IsNotNull() ? pFont->GetColour() : FONT_COLOURS_WHITE;
+	while (maStrikes.NumElements() <= uiIndex)
+	{
+		pStrike = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(sColour));
+		maStrikes.Add(pStrike);
+		CContainer::AddComponent(pStrike);
+	}
+	pStrike = maStrikes.Get(uiIndex);
+	pDraw = Ptr<CClearCanvasDraw>(dynamic_cast<CClearCanvasDraw*>(&pStrike->GetCanvasDraw()));
+	if (pDraw->GetColour() != sColour)
+	{
+		pDraw->SetColour(sColour);
+		pStrike->Invalidate();
+	}
+
+	iAscent = pFont.IsNotNull() ? pFont->GetAscent() : 0;
+	sPosition = pLabel->GetPosition();
+	sSize = pLabel->GetActualSize();
+	sPosition.y += iAscent - iAscent / 3;
+	sSize.y = 1;
+	pStrike->Layout(sPosition, sSize);
 }
 
 
@@ -408,13 +477,13 @@ bool CTreeRow::IsChildDrawn(Ptr<CComponent> pChild)
 	{
 		return mbIcon;
 	}
-	if (pChild == mpStrike)
-	{
-		return mbStruck;
-	}
 	for (i = 0; i < muiNumLabels; i++)
 	{
 		if (pChild == maLabels.Get(i))
+		{
+			return true;
+		}
+		if (mbStruck && (i < maStrikes.NumElements()) && (pChild == maStrikes.Get(i)))
 		{
 			return true;
 		}
@@ -430,37 +499,9 @@ bool CTreeRow::IsChildDrawn(Ptr<CComponent> pChild)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// The node's name struck through in sColour, or not.  The line is made
-// the first time it is needed; it is one pixel high, so it doesn't
-// matter whether a label is drawn over or under it.
-//
-//////////////////////////////////////////////////////////////////////////
-void CTreeRow::SetStruck(bool bStruck, ARGB32 sColour)
-{
-	mbStruck = bStruck;
-	if (!bStruck)
-	{
-		return;
-	}
-	if (mpStrike.IsNull())
-	{
-		mpStrikeDraw = OMalloc<CClearCanvasDraw>(sColour);
-		mpStrike = OMalloc<CCanvas>(mpWindow, mpStrikeDraw);
-		CContainer::AddComponent(mpStrike);
-	}
-	else
-	{
-		mpStrikeDraw->SetColour(sColour);
-	}
-}
-
-
 int32 CTreeRow::GetNode(void) const { return miNode; }
-bool CTreeRow::IsStruck(void) const { return mbStruck; }
-Ptr<CCanvas> CTreeRow::GetStrike(void) const { return mpStrike; }
 size CTreeRow::NumLabels(void) const { return muiNumLabels; }
 bool CTreeRow::HasChevron(void) const { return mbChevron; }
 bool CTreeRow::HasIcon(void) const { return mbIcon; }
+bool CTreeRow::IsStruck(void) const { return mbStruck; }
 

@@ -198,7 +198,9 @@ Ptr<CFont> CFontColours::Recolour(ARGB32 sColour)
 		pcOpacity->Kill();
 	}
 
-	return OMalloc<CFont>(mpWhite->GetDescription(), pImage);
+	pFont = OMalloc<CFont>(mpWhite->GetDescription(), pImage);
+	pFont->SetColour(sColour);
+	return pFont;
 }
 
 

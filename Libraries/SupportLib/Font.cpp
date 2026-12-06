@@ -249,6 +249,30 @@ void CFont::SetLazyColour(Ptr<CFont> pWhite, ARGB32 sColour)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The colour its image's glyphs were drawn in, for a font that isn't
+// lazy made by recolouring a white one (CFontColours): what is drawn
+// beside its text, a line through it, can be in the same colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFont::SetColour(ARGB32 sColour)
+{
+	msColour = sColour;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The colour its glyphs are drawn in: white for a white font.
+//
+//////////////////////////////////////////////////////////////////////////
+ARGB32 CFont::GetColour(void) const
+{
+	return msColour;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // True if the image has the glyph's pixels.  A font that isn't lazy has
 // them all.
 //

@@ -27,7 +27,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "IconComponent.h"
 #include "Label.h"
 #include "Canvas.h"
-#include "ClearCanvasDraw.h"
 
 
 #define TREE_NO_NODE	-1
@@ -35,12 +34,15 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //What shows one row of a tree: the chevron (a gap for a node without children), the icon if the node has one, and
 //the name in a label, or with parts in fonts of their own a label for each part.  They are laid out from the left,
-//the chevron as far in as the node is deep, each across the row's middle.  A struck node's name has a line across its
-//middle (SetStruck).
+//the chevron as far in as the node is deep, each across the row's middle.
 //
 //A tree only has rows for the nodes in view (see CTreeContainer::LayoutRows), and gives each another node to show as
 //it is scrolled: the row keeps its components, and only what differs from the node it showed is changed.  A row
 //showing no node isn't drawn.
+//
+//A struck through node (CTreeContainer::SetNodeStruck) has a line one pixel high across each of its name's labels, a
+//third of the font's ascent above its baseline, in the label's font's colour (a canvas for each label, made the first
+//time a struck node needs it).
 //
 //A tree with columns (CTreeContainer::SetNumColumns) has a label for each of the node's cells too, each at its
 //column's place in the row and cut off at its width, as the name is at the name column's (SetColumns).
@@ -51,10 +53,9 @@ DESTRUCTABLE(CTreeRow);
 protected:
 	Ptr<CIconComponent>	mpChevron;
 	Ptr<CIconComponent>	mpIcon;
-	Ptr<CCanvas>		mpStrike;		//The line across a struck name, made when one is first struck.
-	Ptr<CClearCanvasDraw>	mpStrikeDraw;
 	CArray<CLabel>		maLabels;		//As many as any node shown has needed: the first muiNumLabels are the node's.
 	size				muiNumLabels;
+	CArray<CCanvas>		maStrikes;		//The line through each label, as many as a struck node shown has needed.
 	CArray<CLabel>		maCells;		//As many as the tree has columns after the name.
 	CArrayInt			maiCellLefts;	//Each cell's place in the row and its width.
 	CArrayInt			maiCellWidths;
@@ -66,7 +67,7 @@ protected:
 	int32				miRowHeight;
 	bool				mbChevron;		//The node has children.
 	bool				mbIcon;
-	bool				mbStruck;
+	bool				mbStruck;		//The node's name is struck through.
 
 public:
 	void			Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth, int32 iRowHeight);
@@ -82,9 +83,9 @@ public:
 	void			SetIcon(Ptr<CImageCel> pCel);
 	void			SetLabel(size uiIndex, Ptr<CFont> pFont, const char* szText);
 	void			SetNumLabels(size uiNumLabels);
-	void			SetStruck(bool bStruck, ARGB32 sColour);
+	void			SetStruck(bool bStruck);
 	bool			IsStruck(void) const;
-	Ptr<CCanvas>	GetStrike(void) const;
+	Ptr<CCanvas>	GetStrike(size uiIndex);
 	size			NumLabels(void) const;
 	Ptr<CLabel>		GetLabel(size uiIndex);
 	void			SetCell(size uiIndex, Ptr<CFont> pFont, const char* szText);
@@ -101,6 +102,7 @@ public:
 protected:
 	void			SetLabelIn(CArray<CLabel>* paLabels, size uiIndex, Ptr<CFont> pFont, const char* szText);
 	void			LayoutLabel(Ptr<CLabel> pLabel, SInt32Vec2 sPosition, int32 iHeight, int32 iMostWidth);
+	void			LayoutStrike(size uiIndex);
 };
 
 

@@ -46,7 +46,7 @@ struct STreeNode
 	size	uiNumRanges;
 	int32	iWidth;			//What its row needs across, -1 until it is worked out (GetNodeWidth).
 	bool	bExpanded;
-	bool	bStruck;		//Its name is drawn struck through (SetNodeStruck).
+	bool	bStruck;		//Its name is struck through (SetNodeStruck).
 	bool	bShown;			//Its row has been made at least once (the showing event was called).
 };
 
@@ -84,8 +84,8 @@ typedef CArrayTemplate<STreeNodeRange>	CArrayTreeNodeRange;
 //a name, each indented by its depth.  A node's name is in the theme's font unless it is given its own (SetNodeFont),
 //like a file's in its version control status's colour.  Parts of a name can each have a font of their own
 //(AddNodeRange), as a found line's has its line number dim and the text found bold.  A node's name can be struck
-//through (SetNodeStruck), as a result left out is, a line across it in the theme's dim text colour, and all of it in
-//the struck font if the tree has one (SetStruckFont), whatever fonts its parts have.  The first time a node's row is
+//through (SetNodeStruck), each part in its own font's colour, as IntelliJ strikes out a usage excluded from the results.
+//The first time a node's row is
 //made the showing event is called with it, so whoever made it can give its parts their fonts then, for only the
 //nodes seen (ClearNodeRanges, then AddNodeRange), as a results tree colours a line's names from an index.  The rows of the list are the nodes that can be seen: those at the top and those
 //in open nodes.  A double click (or enter) on a node with children opens or closes it; on one without, the listeners
@@ -114,7 +114,6 @@ protected:
 	CArray<CFont>		maFonts;		//One for each node, NULL for the theme's.
 	CArrayTreeNodeRange	masRanges;		//The nodes' ranges, each node's together in the order of its text.
 	CArray<CFont>		maRangeFonts;	//The ranges' fonts, each once.
-	Ptr<CFont>			mpStruckFont;	//A struck node's name's, NULL for its own fonts.
 	CArrayInt			maiRowNodes;	//The node of each row.
 	CArrayInt			maiTopNodes;	//The nodes at the top, in order.
 	size				muiNumColumns;	//After the name.
@@ -151,15 +150,14 @@ public:
 	int64			GetNodeData(int32 iNode);
 	void			SetNodeFont(int32 iNode, Ptr<CFont> pFont);
 	Ptr<CFont>		GetNodeFont(int32 iNode);
-	void			SetNodeStruck(int32 iNode, bool bStruck);
-	bool			IsNodeStruck(int32 iNode);
-	void			SetStruckFont(Ptr<CFont> pFont);
 	Ptr<CImageCel>	GetNodeIcon(int32 iNode);
 	bool			AddNodeRange(int32 iNode, size uiStart, size uiLength, Ptr<CFont> pFont);
 	void			ClearNodeRanges(int32 iNode);
 	size			NumNodeRanges(int32 iNode);
 	bool			GetNodeRange(int32 iNode, size uiIndex, size* puiStart, size* puiLength);
 	Ptr<CFont>		GetNodeRangeFont(int32 iNode, size uiIndex);
+	void			SetNodeStruck(int32 iNode, bool bStruck);
+	bool			IsNodeStruck(int32 iNode);
 	int32			GetNodeParent(int32 iNode);
 	int32			GetNodeDepth(int32 iNode);
 	int32			GetNameLeft(int32 iNode);

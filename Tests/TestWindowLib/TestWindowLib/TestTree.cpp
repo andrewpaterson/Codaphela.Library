@@ -5,6 +5,8 @@
 #include "WindowLib/TreeContainer.h"
 #include "WindowLib/ScrollPane.h"
 #include "WindowLib/JewelTheme.h"
+#include "SupportLib/FontColours.h"
+#include "WindowLib/ClearCanvasDraw.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
@@ -15,7 +17,7 @@ Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
 
 
 Ptr<CFont> ReadLabelFont(void);
-Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
+int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour);
 
 
 Ptr<CScrollBarImages> CreateScrollBarImages(void);
@@ -459,106 +461,6 @@ void TestTreeRowComponents(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A struck node's row has a line across the middle of its name, from the
-// name's first label to the end of its last, and with a struck font each
-// of its labels is in it.  A row given a node that isn't struck draws no
-// line.
-//
-//////////////////////////////////////////////////////////////////////////
-void TestTreeStruckNodes(void)
-{
-	Ptr<CWinRefWindowFactory>	pNativeFactory;
-
-	{
-		Ptr<CWindow>			pTestWindow;
-		Ptr<CTreeContainer>		pTree;
-		Ptr<CTreeRow>			pRow;
-		Ptr<CFont>				pFont;
-		Ptr<CTickTestRefWindow>	pTick;
-		SDataTestRefWindow		cData;
-		CPointer				pNull;
-		Ptr<CWindowTheme>		pTheme;
-		Ptr<CCanvas>			pStrike;
-		Ptr<CFont>				pStruckFont;
-		int32					iFile;
-		int32					iFound;
-		int32					iOther;
-
-		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Tree Struck Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
-
-		pFont = ReadLabelFont();
-		pTheme = CreateTestTheme(pFont);
-		CJewelTheme::SetImages(pTheme, pTestWindow);
-		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
-		pTestWindow->SetContainer(pTree);
-
-		iFile = pTree->AddNode(TREE_NO_NODE, "Main.cpp");
-		iFound = pTree->AddNode(iFile, "12: int F(void)");
-		iOther = pTree->AddNode(iFile, "14: int G(void)");
-		AssertTrue(pTree->AddNodeRange(iFound, 0, 3, pFont));
-		pTree->ExpandAll();
-		AssertFalse(pTree->IsNodeStruck(iFound));
-		pTree->SetNodeStruck(iFound, true);
-		AssertTrue(pTree->IsNodeStruck(iFound));
-		AssertFalse(pTree->IsNodeStruck(iOther));
-		AssertFalse(pTree->IsNodeStruck(99));
-		pTestWindow->Layout();
-
-		pRow = pTree->GetRowComponent(1);
-		AssertInt(iFound, pRow->GetNode());
-		AssertTrue(pRow->IsStruck());
-		pStrike = pRow->GetStrike();
-		AssertTrue(pStrike.IsNotNull());
-		AssertTrue(pRow->IsChildDrawn(pStrike));
-		AssertSize(2, pRow->NumLabels());
-		AssertInt(pRow->GetLabel(0)->GetPosition().x, pStrike->GetPosition().x);
-		AssertInt(pRow->GetLabel(1)->GetPosition().x + pRow->GetLabel(1)->GetActualSize().x, pStrike->GetPosition().x + pStrike->GetActualSize().x);
-		AssertInt(pRow->GetPosition().y + pRow->GetActualSize().y / 2, pStrike->GetPosition().y);
-		AssertInt(1, pStrike->GetActualSize().y);
-		AssertFalse(pTree->GetRowComponent(2)->IsStruck());
-		AssertFalse(pTree->GetRowComponent(0)->IsStruck());
-		AssertTrue(pRow->GetLabel(0)->GetFont() == pFont);
-		AssertTrue(pRow->GetLabel(1)->GetFont() == pTheme->GetFont());
-
-		//With a struck font, all of the struck name is in it; the other rows keep theirs.
-		pStruckFont = GenerateMenuFont(pTestWindow);
-		AssertFalse(pStruckFont == pFont);
-		pTree->SetStruckFont(pStruckFont);
-		pTestWindow->Layout();
-		pRow = pTree->GetRowComponent(1);
-		AssertTrue(pRow->GetLabel(0)->GetFont() == pStruckFont);
-		AssertTrue(pRow->GetLabel(1)->GetFont() == pStruckFont);
-		AssertTrue(pTree->GetRowComponent(2)->GetLabel(0)->GetFont() == pTheme->GetFont());
-
-		//Not struck again, the row draws no line.
-		pTree->SetNodeStruck(iFound, false);
-		pTestWindow->Layout();
-		pRow = pTree->GetRowComponent(1);
-		AssertFalse(pRow->IsStruck());
-		AssertFalse(pRow->IsChildDrawn(pStrike));
-
-		pStrike = NULL;
-		pStruckFont = NULL;
-		pRow = NULL;
-		pFont = NULL;
-		pTree = NULL;
-		pTheme = NULL;
-		ORoot()->Remove(pTestWindow);
-		pTestWindow = NULL;
-		pTick = NULL;
-	}
-
-	AssertSize(0, gcObjects.NumFreeObjects());
-	AssertTrue(ORoot()->RemoveAll());
-	pNativeFactory = NULL;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The showing event is called the first time each node's row is made,
 // only for the nodes in view, and the ranges its listener gives the
 // node then are the row's labels.
@@ -659,6 +561,122 @@ void TestTreeShowingEvent(void)
 		pTestWindow = NULL;
 		pTick = NULL;
 		szLog.Kill();
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A struck through node, as IntelliJ strikes out an excluded usage: a
+// line one pixel high across each part of its name, in that part's
+// font's colour, a third of the ascent above the baseline.  Its width
+// doesn't change, and struck through no more its lines aren't drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTreeStruckNodes(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CTreeContainer>		pTree;
+		Ptr<CTreeRow>			pRow;
+		Ptr<CFont>				pFont;
+		Ptr<CFont>				pRed;
+		Ptr<CFontColours>		pColours;
+		Ptr<CTickTestRefWindow>	pTick;
+		SDataTestRefWindow		cData;
+		Ptr<CWindowTheme>		pTheme;
+		Ptr<CLabel>				pLabel;
+		Ptr<CCanvas>			pStrike;
+		ARGB32					sRed;
+		CInt32Rect				cLine;
+		int32					iExcluded;
+		int32					iKept;
+		int32					iWidth;
+		int32					iAscent;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMalloc<CWindow>("Tree Struck Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, (uint8)0x2D, (uint8)0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+
+		pFont = ReadLabelFont();
+		pTheme = CreateTestTheme(pFont);
+		CJewelTheme::SetImages(pTheme, pTestWindow);
+		pColours = OMalloc<CFontColours>(pFont);
+		sRed = Set32BitColour((uint8)255, (uint8)0, (uint8)0, (uint8)255);
+		pRed = pColours->GetFont(sRed);
+		AssertInt(sRed, pRed->GetColour());
+		AssertInt(FONT_COLOURS_WHITE, pFont->GetColour());
+		pTree = OMalloc<CTreeContainer>(pTestWindow, pTheme);
+		pTestWindow->SetContainer(pTree);
+
+		iExcluded = pTree->AddNode(TREE_NO_NODE, "12: Excluded line");
+		AssertTrue(pTree->AddNodeRange(iExcluded, 4, 8, pRed));
+		iKept = pTree->AddNode(TREE_NO_NODE, "13: Kept line");
+		AssertFalse(pTree->IsNodeStruck(iExcluded));
+		AssertFalse(pTree->IsNodeStruck(TREE_NO_NODE));
+		pTestWindow->Layout();
+		iWidth = pTree->GetDesiredSize().x;
+		pRow = pTree->GetRowComponent(0);
+		AssertInt(iExcluded, pRow->GetNode());
+		AssertSize(3, pRow->NumLabels());
+		AssertFalse(pRow->IsStruck());
+		AssertTrue(pRow->GetStrike(0).IsNull());
+
+		//Struck through: a line for each label, the range's red, the others the label's font's colour.
+		pTree->SetNodeStruck(iExcluded, true);
+		AssertTrue(pTree->IsNodeStruck(iExcluded));
+		AssertFalse(pTree->IsNodeStruck(iKept));
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		AssertInt(iWidth, pTree->GetDesiredSize().x);
+		AssertTrue(pRow->IsStruck());
+		AssertFalse(pTree->GetRowComponent(1)->IsStruck());
+		AssertTrue(pTree->GetRowComponent(1)->GetStrike(0).IsNull());
+
+		pLabel = pRow->GetLabel(1);
+		AssertString("Excluded", pLabel->GetText());
+		pStrike = pRow->GetStrike(1);
+		AssertTrue(pStrike.IsNotNull());
+		iAscent = pRed->GetAscent();
+		AssertInt(pLabel->GetPosition().x, pStrike->GetPosition().x);
+		AssertInt(pLabel->GetActualSize().x, pStrike->GetActualSize().x);
+		AssertInt(1, pStrike->GetActualSize().y);
+		AssertInt(pLabel->GetPosition().y + iAscent - iAscent / 3, pStrike->GetPosition().y);
+		AssertTrue(pRow->IsChildDrawn(pStrike));
+		cLine.Init(pStrike->GetPosition().x, pStrike->GetPosition().y, pStrike->GetPosition().x + pStrike->GetActualSize().x, pStrike->GetPosition().y + 1);
+		AssertTrue(cLine.GetWidth() > 0);
+		AssertInt(0, CountPixelsNot(pTestWindow, &cLine, sRed));
+		AssertTrue(pRow->GetStrike(0).IsNotNull());
+		AssertTrue(pRow->GetStrike(2).IsNotNull());
+		AssertInt(pRow->GetLabel(2)->GetPosition().x, pRow->GetStrike(2)->GetPosition().x);
+
+		//Struck through no more: the lines aren't drawn, and the text there is the text's own.
+		pTree->SetNodeStruck(iExcluded, false);
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		AssertFalse(pRow->IsStruck());
+		AssertTrue(pRow->GetStrike(1).IsNull());
+		AssertFalse(pRow->IsChildDrawn(pStrike));
+		AssertTrue(CountPixelsNot(pTestWindow, &cLine, sRed) > 0);
+
+		pStrike = NULL;
+		pLabel = NULL;
+		pRow = NULL;
+		pRed = NULL;
+		pColours = NULL;
+		pFont = NULL;
+		pTree = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
 	}
 
 	AssertSize(0, gcObjects.NumFreeObjects());

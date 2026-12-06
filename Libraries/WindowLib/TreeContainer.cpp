@@ -85,7 +85,6 @@ void CTreeContainer::Class(void)
 {
 	CListContainer::Class();
 	M_Pointer(mpTheme);
-	M_Pointer(mpStruckFont);
 	U_Unknown(CArrayTreeNode, masNodes);
 	U_String(mszTexts);
 	M_Embedded(maIcons);
@@ -244,56 +243,6 @@ void CTreeContainer::RemoveAllNodes(void)
 	maiTopNodes.ReInit();
 	mbRowsDirty = true;
 	UpdateRows();
-	LayoutChanged();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The node's name drawn struck through, or not.
-//
-//////////////////////////////////////////////////////////////////////////
-void CTreeContainer::SetNodeStruck(int32 iNode, bool bStruck)
-{
-	if ((iNode < 0) || (iNode >= NumNodes()) || (masNodes.Get(iNode)->bStruck == bStruck))
-	{
-		return;
-	}
-	masNodes.Get(iNode)->bStruck = bStruck;
-	masNodes.Get(iNode)->iWidth = -1;
-	if (IsNodeVisible(iNode))
-	{
-		mbRowsDirty = true;
-		LayoutChanged();
-	}
-}
-
-
-bool CTreeContainer::IsNodeStruck(int32 iNode) { return (iNode >= 0) && (iNode < NumNodes()) && masNodes.Get(iNode)->bStruck; }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The font struck nodes' names are drawn in, NULL for their own.
-//
-//////////////////////////////////////////////////////////////////////////
-void CTreeContainer::SetStruckFont(Ptr<CFont> pFont)
-{
-	int32	i;
-
-	if (mpStruckFont == pFont)
-	{
-		return;
-	}
-	mpStruckFont = pFont;
-	for (i = 0; i < NumNodes(); i++)
-	{
-		if (masNodes.Get(i)->bStruck)
-		{
-			masNodes.Get(i)->iWidth = -1;
-		}
-	}
-	mbRowsDirty = true;
 	LayoutChanged();
 }
 
@@ -742,10 +691,6 @@ Ptr<CFont> CTreeContainer::GetPieceFont(int32 iNode, STreeNodePiece* psPiece)
 {
 	Ptr<CFont>	pFont;
 
-	if (mpStruckFont.IsNotNull() && masNodes.Get(iNode)->bStruck)
-	{
-		return mpStruckFont;
-	}
 	if (psPiece->uiFont != TREE_NODE_FONT)
 	{
 		return maRangeFonts.Get(psPiece->uiFont);
@@ -965,7 +910,7 @@ void CTreeContainer::BindRow(Ptr<CTreeRow> pRow, int32 iNode)
 		uiNumLabels++;
 	}
 	pRow->SetNumLabels(uiNumLabels);
-	pRow->SetStruck(psNode->bStruck, mpTheme->GetColour(TC_DimText));
+	pRow->SetStruck(psNode->bStruck);
 
 	for (uiColumn = 0; uiColumn < muiNumColumns; uiColumn++)
 	{
@@ -1228,6 +1173,49 @@ Ptr<CFont> CTreeContainer::GetNodeRangeFont(int32 iNode, size uiIndex)
 		return NULL;
 	}
 	return maRangeFonts.Get(masRanges.Get(masNodes.Get(iNode)->uiFirstRange + uiIndex)->uiFont);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The node's name is struck through, or not: a line across each of its
+// parts in that part's font's colour.  Its width doesn't change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTreeContainer::SetNodeStruck(int32 iNode, bool bStruck)
+{
+	STreeNode*	psNode;
+
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return;
+	}
+	psNode = masNodes.Get(iNode);
+	if (psNode->bStruck == bStruck)
+	{
+		return;
+	}
+	psNode->bStruck = bStruck;
+	if (IsNodeVisible(iNode))
+	{
+		mbRowsBound = false;
+		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False for a node that isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CTreeContainer::IsNodeStruck(int32 iNode)
+{
+	if ((iNode < 0) || (iNode >= NumNodes()))
+	{
+		return false;
+	}
+	return masNodes.Get(iNode)->bStruck;
 }
 
 
