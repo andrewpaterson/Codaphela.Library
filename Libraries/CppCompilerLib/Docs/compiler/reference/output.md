@@ -220,6 +220,8 @@ copy of the first object in the link that has it and drops the others with their
 program.  These are shared:
 
 - inline functions: those declared `inline` or `constexpr`, and those defined in their class;
+- variables declared `inline` (C++17's), with their initialisation
+  ([Declarations](declarations.md#inline));
 - every function of a template's instance, and its static data members (`data._C__T_i__m,
   comdat`);
 - the special members the compiler writes for a class (`_D__0`, `_D__1`, `_D__opDeleting`);

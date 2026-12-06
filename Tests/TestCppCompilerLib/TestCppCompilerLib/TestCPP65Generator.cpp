@@ -3815,6 +3815,22 @@ void TestCPP65GeneratorSharedInline(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An inline variable, C++17's, is one object in every unit that defines it
+// (Input/CPP65/InlineVariableProject): each unit writes it in a COMDAT
+// section and the linker keeps one, and an object's constructor runs once.
+// A bit for each that is right; g++ -std=c++17 gives 63 too.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP65GeneratorInlineVariable(void)
+{
+	static const char*	aszUnits[] = { "Input/CPP65/InlineVariableProject/A.cpp", "Input/CPP65/InlineVariableProject/B.cpp", "Input/CPP65/InlineVariableProject/Main.cpp", NULL };
+
+	AssertInt(63, TestCPP65RunProject(aszUnits, ""));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // typeid(x).name() is the type as the program writes it: fundamental types,
 // classes and a template's instance in a namespace, an enum, pointers to
 // const, to an array, to a function and to a member, and an object's
@@ -4429,6 +4445,7 @@ void TestCPP65Generator(void)
 	TEST_PART(TestCPP65GeneratorStaticConstMembers());
 	TEST_PART(TestCPP65GeneratorStaticLocalGuard());
 	TEST_PART(TestCPP65GeneratorSharedInline());
+	TEST_PART(TestCPP65GeneratorInlineVariable());
 	TEST_PART(TestCPP65GeneratorTypeNames());
 	TEST_PART(TestCPP65GeneratorNestedQualifiers());
 	TEST_PART(TestCPP65GeneratorLateMemberDefinitions());

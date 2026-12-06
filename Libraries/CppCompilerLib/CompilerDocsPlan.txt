@@ -986,7 +986,8 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
       Built 2026-12-06; one where C++14 chooses the built-in operator is warned about too.
     - 93: without exceptions, new T tests what operator new gives and makes no object for null.  Built 2026-12-06.
     - 100: an anonymous union in an unnamed namespace needs no static, as C++14 says.  Built 2026-12-06.
-    - 109: inline variables, as C++17: written COMDAT, one kept.
+    - 109: inline variables, as C++17: written COMDAT, one kept.  Built 2026-12-06 (at namespace scope; a static data
+      member declared inline in its class stays refused, as C++14 refuses its initialiser there).
     - 117: catch (B*&) catches only a thrown B*, as C++14 says.  Built 2026-12-06 (Libc65's __MatchExact).
     - 118: a build without exceptions links exception.cpp: std::terminate, set_terminate and std::exception are there.
       Built 2026-12-06: every build linked it already; the compiler's tests now do too.

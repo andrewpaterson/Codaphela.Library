@@ -145,7 +145,7 @@ functions ([dcl.fct.spec] p1).
 
 ### inline
 
-<!-- tests DclInlineFunction -->
+<!-- tests DclInlineFunction TestCPP65GeneratorInlineVariable TestCPP816InlineVariable -->
 
 A function declared `inline`, a function defined in its class's definition, and a `constexpr`
 function are inline functions ([dcl.fct.spec] p2, p3, [dcl.constexpr] p2).  A function may be
@@ -174,8 +174,13 @@ specifier only changes how the function is shared.
 
 The compiler accepts these, which C++14 refuses: `inline` on a function declared in a block, and
 `inline` written on a function's declaration after its definition.  It also accepts `inline` on a
-variable, which is C++17's, and ignores it: the variable is an ordinary definition, so two units
-that define it don't link.
+variable at namespace scope, which is C++17's, and makes it what C++17 does: like an inline
+function, each unit that defines it writes it in a COMDAT section under a public label, and the
+linker keeps one, so it is one object at one address, and an object's constructor runs once
+(`#!case TestCPP65GeneratorInlineVariable`, `#!case TestCPP816InlineVariable`).  A `static inline`
+one is the unit's own.  A static data member declared `inline` in its class, C++17's other inline
+variable, is refused: C++14 initialises in its class only a `const` integer or enumeration, or a
+`constexpr` member.
 
 ### virtual and explicit
 
@@ -1020,4 +1025,4 @@ name, linkages that change, and attributes in the wrong places.  None of these i
 meaning C++14 would give another program.
 
 What isn't supported: an `asm` declaration at namespace scope, `operator auto()`, C++17's nested
-namespace definitions and its other declarations but `inline` variables (which are ignored).
+namespace definitions and its other declarations but `inline` variables.

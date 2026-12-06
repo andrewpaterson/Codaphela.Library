@@ -6516,6 +6516,20 @@ void TestCPP816SharedInline(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An inline variable is one object in every unit that defines it, as on
+// the 65C64 (TestCPP65GeneratorInlineVariable).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP816InlineVariable(void)
+{
+	static const char*	aszUnits[] = { "Input/CPP65/InlineVariableProject/A.cpp", "Input/CPP65/InlineVariableProject/B.cpp", "Input/CPP65/InlineVariableProject/Main.cpp", NULL };
+
+	AssertInt(63, TestCPP816RunProject(aszUnits, "", NULL));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A global nothing refers to is dropped by the linker with its init and
 // fini entries, so its constructor and destructor don't run, unless the
 // build keeps such globals (CCPPCompileOptions::mbKeepUnusedObjects,
@@ -7309,6 +7323,7 @@ void TestCPP816(void)
 	TEST_PART(TestCPP816Exit());
 	TEST_PART(TestCPP816ExitOrder());
 	TEST_PART(TestCPP816SharedInline());
+	TEST_PART(TestCPP816InlineVariable());
 	TEST_PART(TestCPP816KeepUnusedObjects());
 	TEST_PART(TestCPP816TypeNames());
 	TEST_PART(TestCPP816NoInline());
