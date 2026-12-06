@@ -610,8 +610,8 @@ class, naming the class's parameters its own way
 `#!case TempMemberVariableTemplatePartialOutside`; a partial specialisation of it in the class is
 refused, as g++ refuses it `#!case TempMemberVariableTemplatePartialInClassRefused`.
 
-An explicit instantiation of a variable template, or of a class template's static data member,
-isn't supported ([Not supported](#not-supported)).
+A variable template's instance, and a class template's static data member, may be explicitly
+instantiated ([Explicit instantiation](#explicit-instantiation)).
 
 ## Name resolution
 
@@ -791,19 +791,29 @@ from another's is refused `#!case TempLocalClassOtherInstanceRefused`.
 <!-- tests TempExplicitInstantiation TempExplicitInstantiationAllMembersRefused
 TempExplicitInstantiationTwiceRefused ExternTemplate TestCPP65GeneratorExternTemplates
 TestCPP65GeneratorExternTemplateProject TestCPP816ExternTemplateProject
-TempExplicitInstantiationUndefinedRefused TestCPPTemplatesExternTemplateUnlinked -->
+TempExplicitInstantiationUndefinedRefused TestCPPTemplatesExternTemplateUnlinked
+TempExplicitInstantiationVariables TempExplicitInstantiationVariableTwiceRefused
+TempExplicitInstantiationStaticNotMemberRefused TestCPPTemplatesExplicitVariableTypeRefused -->
 
 `template` followed by a declaration of an instance makes it ([temp.explicit] p1, p2): a class
 template's, `template struct A<int>;`; a function template's, its arguments given or deduced,
-`template int H<char>(char);`, `template int H(long);`; and a class template's member function,
-`template int B<int>::K();` `#!case TempExplicitInstantiation`.  A class's explicit instantiation
-makes every member that is defined, called or not ([temp.explicit] p8), so an error in a member
-nothing calls is then an error `#!case TempExplicitInstantiationAllMembersRefused`, and every
+`template int H<char>(char);`, `template int H(long);`; a class template's member function,
+`template int B<int>::K();` `#!case TempExplicitInstantiation`; a variable template's,
+`template int gtValue<int>;`; and a class template's static data member,
+`template int S<int>::siValue;` `#!case TempExplicitInstantiationVariables`.  A variable's is
+defined in the unit whether it is used or not, in a COMDAT section as an implicit instance is, and
+its type is the one the declaration gives ([temp.explicit] p3): `template long gtValue<int>;` is
+refused, which g++ takes `#!case TestCPPTemplatesExplicitVariableTypeRefused`, as is a member the
+class template doesn't have `#!case TempExplicitInstantiationStaticNotMemberRefused`.  A class's
+explicit instantiation makes every member that is defined, called or not ([temp.explicit] p8), so
+an error in a member nothing calls is then an error
+`#!case TempExplicitInstantiationAllMembersRefused`, and every
 function of the instance is written in the unit's assembly
 `#!case TestCPP65GeneratorExternTemplates`.  A specialisation is explicitly instantiated once: two
-of `H<int>` in a unit are refused ([temp.spec] p5, `#!case TempExplicitInstantiationTwiceRefused`).
-An explicit instantiation of an instance already made, or of an explicit specialisation declared
-before it, is taken ([temp.explicit] p5).  The template must be defined: an explicit instantiation
+of `H<int>` in a unit are refused ([temp.spec] p5, `#!case TempExplicitInstantiationTwiceRefused`),
+and two of a variable's `#!case TempExplicitInstantiationVariableTwiceRefused`.  An explicit
+instantiation of an instance already made, or of an explicit specialisation declared before it, is
+taken ([temp.explicit] p5).  The template must be defined: an explicit instantiation
 of a class template only declared is refused ([temp.explicit] p4,
 `#!case TempExplicitInstantiationUndefinedRefused`).
 
@@ -820,6 +830,9 @@ linked; `Thrice<int>` (inline) and `Square<int>` (constexpr) it writes itself.  
 declares an `extern template` and is linked with no unit making the instance fails to link, with
 the instance's functions missing: `_SBox__T_i__Get` and `_Twice__T_i__Fi` on both processors
 ([temp.explicit] p11 requires no diagnostic, `#!case TestCPPTemplatesExternTemplateUnlinked`).
+An `extern template` of a variable is taken, but a unit that uses the variable still defines it, in
+a COMDAT section the link makes one with the explicit instantiation's
+`#!case TempExplicitInstantiationVariables`.
 
 The functions of an explicitly instantiated class are written in the order they are defined, as
 a class's that isn't a template are, also when one was called before its definition was seen
@@ -1133,9 +1146,6 @@ It gives a wrong answer here:
 
 ## Not supported
 
-- Explicit instantiation of a variable template, `template int gVar<int>;`, or of a class
-  template's static data member, `template int S<int>::k;`: "Only explicit instantiations of class
-  templates, their member functions and function templates are supported by the compiler yet".
 - A function template parameter that follows a pack, `template<class... T, class U> int F(U)`.
 - A later parameter's type naming an earlier parameter, `F(T t, decltype(t.m)* = 0)`, which also
   stops it being used for SFINAE.

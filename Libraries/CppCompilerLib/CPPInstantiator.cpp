@@ -1894,6 +1894,10 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 
 	pcName = pcInit->mpcDeclarator ? pcInit->mpcDeclarator->GetName() : NULL;
 	pcSuffix = pcInit->mpcDeclarator ? pcInit->mpcDeclarator->GetFunctionSuffix() : NULL;
+	if (pcName && !pcInit->mpcDeclarator->IsFunction())
+	{
+		return ExplicitVariableInstantiation(pcInit, bExtern);
+	}
 	if (pcName && pcSuffix && pcName->IsQualifiedByClass() && !pcName->GetLast()->mbTemplateArguments)
 	{
 		return ExplicitMemberInstantiation(pcInit, bExtern);
@@ -1946,6 +1950,75 @@ bool CCPPInstantiator::ExplicitFunctionInstantiation(CCPPSyntaxInitDeclarator* p
 	{
 		mpcUnit->RequireFunction(pcFunction);
 	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// template int gtValue<int>; names a variable template's instance, and
+// template int S<int>::siValue; a static data member of a class template's
+// instance: either is defined in the unit, as one that is used is (each
+// unit that defines it writes it in a COMDAT section, and the link keeps
+// one).  Its type is the one the declaration gives.  extern template ...
+// (bExtern) defines nothing; a unit that uses the variable still defines
+// it, which the link makes one.  [temp.explicit] 1, 3, 10
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPInstantiator::ExplicitVariableInstantiation(CCPPSyntaxInitDeclarator* pcInit, bool bExtern)
+{
+	CCPPSyntaxSimpleDeclaration*	pcSimple;
+	CCPPSyntaxName*					pcName;
+	CCPPClass*						pcClass;
+	CCPPVariable*					pcVariable;
+	SCPP65Type*						psType;
+
+	pcName = pcInit->mpcDeclarator->GetName();
+	if (pcInit->mpcInitializer)
+	{
+		return mpcDiagnostics->Error(pcInit, "An explicit instantiation has no initialiser");
+	}
+	if (pcName->mpcSymbol && (pcName->mpcSymbol->meKind == CPPSK_VariableTemplate))
+	{
+		pcVariable = VariableInstance(pcName, pcInit);
+	}
+	else
+	{
+		pcClass = pcName->IsQualifiedByClass() ? mpcUnit->GetNames()->NameQualifierClass(pcName, pcInit) : NULL;
+		if (!pcClass || !pcClass->mpcTemplate || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcInit))
+		{
+			return mpcDiagnostics->Error(pcInit, "The explicit instantiation names no variable template or static data member of a class template's instance");
+		}
+		pcVariable = pcName->mpcSymbol ? OwnStatic(pcClass, pcName->mpcSymbol) : NULL;
+		if (!pcVariable)
+		{
+			return mpcDiagnostics->Error(pcInit, "The class template's instance has no static data member of the name");
+		}
+	}
+	if (!pcVariable)
+	{
+		return false;
+	}
+
+	pcSimple = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
+	psType = mpcDeclarators->GetType(pcSimple->mpcSpecifiers, pcInit->mpcDeclarator, pcInit);
+	if (!psType)
+	{
+		return false;
+	}
+	if (!psType->Same(pcVariable->mpsType))
+	{
+		return mpcDiagnostics->Error(pcInit, "The explicit instantiation's type isn't the variable's");
+	}
+	if (bExtern)
+	{
+		return true;
+	}
+	if (!ExplicitlyInstantiatedOnce(pcVariable, pcInit))
+	{
+		return false;
+	}
+	pcVariable->Refer();
 	return true;
 }
 

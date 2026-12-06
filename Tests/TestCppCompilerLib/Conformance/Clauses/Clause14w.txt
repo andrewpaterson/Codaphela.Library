@@ -1,0 +1,19 @@
+### TempExplicitInstantiationVariables | 7 | 14.7.2 [temp.explicit] p1, p3, p11: an explicit instantiation of a variable template's instance and of a class template's static data member, and one after an extern template of the same instance
+template<class T> T gtValue = T(3);
+template int gtValue<int>;
+template<class T> struct S { static T siValue; };
+template<class T> T S<T>::siValue = T(4);
+template int S<int>::siValue;
+extern template long gtValue<long>;
+template long gtValue<long>;
+int main() { return (gtValue<int> == 3) + (S<int>::siValue == 4) * 2 + (gtValue<long> == 3) * 4; }
+### TempExplicitInstantiationVariableTwiceRefused | REFUSED | 14.7 [temp.spec] p5: a variable template's instance explicitly instantiated twice
+template<class T> T gtValue = T(3);
+template int gtValue<int>;
+template int gtValue<int>;
+int main() { return 0; }
+### TempExplicitInstantiationStaticNotMemberRefused | REFUSED | 14.7.2 [temp.explicit] p3: an explicit instantiation of a static data member names one the class template has
+template<class T> struct S { static T siValue; };
+template<class T> T S<T>::siValue = T(4);
+template int S<int>::siOther;
+int main() { return 0; }

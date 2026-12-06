@@ -450,6 +450,22 @@ void TestCPPTemplatesExportRefused(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An explicit instantiation of a variable gives its type, which must be the
+// instance's ([temp.explicit] p3): template long gtValue<int>; is refused.
+// g++ takes it, so this isn't a clause case.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPTemplatesExplicitVariableTypeRefused(void)
+{
+	AssertCPPOverloadsRefused("The explicit instantiation's type isn't the variable's",
+		"template<class T> T gtValue = T(3);\n"
+		"template long gtValue<int>;\n"
+		"int main() { return gtValue<int>; }\n", false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An instance declared extern template and used, with no unit making it
 // ([temp.explicit] p10, p11: ill-formed, no diagnostic required), fails
 // to link: SBox<int>::Get and Twice<int> are missing on both processors.
@@ -646,6 +662,7 @@ void TestCPPOverloadsAndTemplates(void)
 	TestCPPTemplatesInstanceSeesEndOfUnit();
 	TestCPPTemplatesExportRefused();
 	TestCPPTemplatesExternTemplateUnlinked();
+	TestCPPTemplatesExplicitVariableTypeRefused();
 	TestCPPLibraryNewHandler();
 	TestCPPLibraryWhatStrings();
 	TestCPPLibrarySizedDeleteReplaced();

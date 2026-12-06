@@ -20464,6 +20464,34 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template struct A<int>;\n"
 		"int main() { return 0; }\n"
 	},
+	//14.7.2 [temp.explicit] p1, p3, p11: an explicit instantiation of a variable template's instance and of a class template's static data member, and one after an extern template of the same instance
+	{
+		"TempExplicitInstantiationVariables", 7,
+		"template<class T> T gtValue = T(3);\n"
+		"template int gtValue<int>;\n"
+		"template<class T> struct S { static T siValue; };\n"
+		"template<class T> T S<T>::siValue = T(4);\n"
+		"template int S<int>::siValue;\n"
+		"extern template long gtValue<long>;\n"
+		"template long gtValue<long>;\n"
+		"int main() { return (gtValue<int> == 3) + (S<int>::siValue == 4) * 2 + (gtValue<long> == 3) * 4; }\n"
+	},
+	//14.7 [temp.spec] p5: a variable template's instance explicitly instantiated twice
+	{
+		"TempExplicitInstantiationVariableTwiceRefused", CONFORMANCE_REFUSED,
+		"template<class T> T gtValue = T(3);\n"
+		"template int gtValue<int>;\n"
+		"template int gtValue<int>;\n"
+		"int main() { return 0; }\n"
+	},
+	//14.7.2 [temp.explicit] p3: an explicit instantiation of a static data member names one the class template has
+	{
+		"TempExplicitInstantiationStaticNotMemberRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct S { static T siValue; };\n"
+		"template<class T> T S<T>::siValue = T(4);\n"
+		"template int S<int>::siOther;\n"
+		"int main() { return 0; }\n"
+	},
 };
 
 

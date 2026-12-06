@@ -991,7 +991,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
     - 117: catch (B*&) catches only a thrown B*, as C++14 says.  Built 2026-12-06 (Libc65's __MatchExact).
     - 118: a build without exceptions links exception.cpp: std::terminate, set_terminate and std::exception are there.
       Built 2026-12-06: every build linked it already; the compiler's tests now do too.
-    - 123: explicit instantiation of variable templates and static data members.
+    - 123: explicit instantiation of variable templates and static data members.  Built 2026-12-06 (Clause14w.txt).
     - 124: an instantiation depth limit, 1024 unless an option says otherwise; past it an error naming the chain.
       Built 2026-12-06 (CCPPCompileOptions::muiInstantiationDepth).
     - 128: Libc65 gets <utility> (move, forward, move_if_noexcept, declval, swap); <typeinfo> stays as it is.
