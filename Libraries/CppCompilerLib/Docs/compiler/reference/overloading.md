@@ -276,8 +276,8 @@ operand: `1 + s` with only `S::operator+(int)` is refused
 The compiler differs from this in five ways ([`CCPPBinder::BindOperator`]):
 
 - It looks at the built-in operators only when no operator function takes the operands, so an
-  operator function is chosen where C++14 finds it ambiguous with a built-in operator
-  ([Operators](operators.md#operands-of-class-type)).
+  operator function is chosen, with a warning, where C++14 finds it ambiguous with a built-in
+  operator or chooses the built-in operator ([Operators](operators.md#operands-of-class-type)).
 - `&&` and `||` never call an operator function
   ([Operators](operators.md#operands-of-class-type)).
 - Unary `&` calls only a member `operator&`; an `operator&(const S&)` that isn't a member is never

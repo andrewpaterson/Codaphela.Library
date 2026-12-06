@@ -91,7 +91,8 @@ integer meeting a `float` is converted to `float` `#!case MultiplicativeFloating
 ## Operands of class type
 
 <!-- tests UnaryObjectConversions UnaryObjectTwoConversionsRefused UnaryComplementFloatObjectRefused
-UnaryMinusPointerObjectRefused UnaryPlusObjectNoConversionRefused -->
+UnaryMinusPointerObjectRefused UnaryPlusObjectNoConversionRefused
+TestCPPOperatorBuiltinAmbiguity -->
 
 When an operand of an operator on this page is an object of a class, or of an enumeration, the
 operator may be an operator function's call ([over.match.oper] p2): which one is chosen, and how, is
@@ -118,9 +119,13 @@ doesn't take: `-` of an object that converts only to a pointer
 C++14 puts the built-in operators beside the operator functions as candidates, and chooses the best
 of them all ([over.match.oper] p3, p6).  The compiler looks at the built-in operators only when no
 operator function fits.  So a program that C++14 finds ambiguous between an operator function and a
-built-in operator takes the operator function: with `struct S { operator int() const; };` and
-`int operator+(S, double);`, `s + 1` calls the function, as g++ does with a warning that ISO C++
-calls it ambiguous (tried).
+built-in operator takes the operator function, with a warning: with
+`struct S { operator int() const; };` and `int operator+(S, double);`, `s + 1` calls the function,
+as g++ does with a warning that ISO C++ calls it ambiguous.  Where C++14 would choose the built-in
+operator, the function is called too, with a warning of its own: `v * 2` where `v` converts to
+`int` and to a class `W` that has `int operator*(W, double)`
+(`#!case TestCPPOperatorBuiltinAmbiguity`).  Only the arithmetic, bitwise, shift and comparison
+operators are looked at, on numbers.
 
 `&&` and `||` never call an operator function.  An object whose class or namespace declares an
 `operator&&` or `operator||` is refused, `A condition must be an integer or a pointer`, and one

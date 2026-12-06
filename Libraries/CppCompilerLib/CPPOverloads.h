@@ -131,6 +131,8 @@ public:
 	bool					RankArguments(CCPPFunction* pcFunction, SCPP65Type** apsArguments, CArraySyntax* papcArguments, int* aiRanks);
 	bool					IsBetterFunction(CCPPFunction* pcFirst, CCPPFunction* pcSecond, CArraySyntax* papcArguments);
 	int						CompareOperators(CCPPFunction* pcMember, CCPPClass* pcClass, CCPPFunction* pcFree, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, ECPPCalledObject eObject);
+	int						CompareWithBuiltin(ECppTokens eOperator, CCPPFunction* pcFunction, CCPPClass* pcClass, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, ECPPCalledObject eObject);
+	bool					BuiltinRank(CCPPSyntax* pcOperand, SCPP65Type* psType, ECPPContextualTypes eWanted, int* piRank);
 	CCPPFunction*			FindSurrogate(CCPPClass* pcClass, CCPPFunction* pcMember, CArraySyntax* papcArguments, bool* pbAmbiguous);
 	bool					RankFunctionType(SCPP65Type* psFunction, CArraySyntax* papcArguments, int* aiRanks);
 	static SCPP65Type*		SurrogateType(CCPPFunction* pcConversion);

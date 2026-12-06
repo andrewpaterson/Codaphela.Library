@@ -929,6 +929,7 @@ bool CCPPBinder::BindAnOperator(ECppTokens eOperator, CCPPSyntax* pcLeft, CCPPSy
 	else
 	{
 		ResolveOperator(pcNode, pcBound);
+		WarnBuiltinAmbiguity(eOperator, pcNode, pcBound);
 	}
 	CheckAccess(pcBound, pcNode);
 	mcOperators.Put((int64)(size)pcLeft, pcBound);
@@ -998,6 +999,36 @@ void CCPPBinder::ResolveOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound)
 	{
 		pcBound->meHow = CPPBC_Function;
 		pcBound->mpcFunction = pcFunction;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The operator function an operator was bound to is called, but C++14 puts
+// the built-in operator beside it as a candidate, which the compiler looks
+// at only when no operator function fits: where C++14 would find the two
+// ambiguous, or choose the built-in operator, it is warned about.  g++
+// calls the operator function where C++14 finds them ambiguous, with a
+// warning too.  [over.match.oper] 3
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBinder::WarnBuiltinAmbiguity(ECppTokens eOperator, CCPPSyntax* pcNode, CCPPBoundCall* pcBound)
+{
+	int		iBetter;
+
+	if ((pcBound->meHow != CPPBC_Member) && (pcBound->meHow != CPPBC_Function))
+	{
+		return;
+	}
+	iBetter = mcOverloads.CompareWithBuiltin(eOperator, pcBound->mpcFunction, (pcBound->meHow == CPPBC_Member) ? pcBound->mpcClass : NULL, pcBound->mpcLeft, pcBound->mpcRight, CalledObject(pcBound->mpcLeft, false));
+	if (iBetter == 0)
+	{
+		mpcDiagnostics->Warning(pcNode, "C++14 finds the operator ambiguous between the operator function and the built-in operator: the operator function is called");
+	}
+	else if (iBetter < 0)
+	{
+		mpcDiagnostics->Warning(pcNode, "C++14 chooses the built-in operator over the operator function here: the operator function is called");
 	}
 }
 

@@ -982,6 +982,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
     - 36: the five labels that clash are fixed, the naming scheme changed (planned first).
     - 60: the IDE records a profile as a program runs in the emulator, and the build uses it (HCP65-IDE's work list).
     - 87: an operator function C++14 finds ambiguous with a built-in operator is still called, with a warning, as g++.
+      Built 2026-12-06; one where C++14 chooses the built-in operator is warned about too.
     - 93: without exceptions, new T tests what operator new gives and makes no object for null.  Built 2026-12-06.
     - 100: an anonymous union in an unnamed namespace needs no static, as C++14 says.  Built 2026-12-06.
     - 109: inline variables, as C++17: written COMDAT, one kept.

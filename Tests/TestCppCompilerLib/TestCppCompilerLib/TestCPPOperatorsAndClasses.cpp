@@ -702,6 +702,60 @@ void TestCPPAnonymousStruct(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// C++14 puts the built-in operators beside the operator functions as
+// candidates; the compiler looks at them only when no operator function
+// fits, so it calls the operator function, and warns where C++14 would find
+// the two ambiguous (as g++ does) or choose the built-in operator.  s + 1
+// with operator+(S, double) and S converting to int: the function's first
+// operand is better, the built-in operator's second.  [over.match.oper] 3
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPOperatorBuiltinAmbiguity(void)
+{
+	const char*		szSource =
+		"struct S { int v; operator int() const { return v; } };\n"
+		"int operator+(S s, double d) { return 100; }\n"
+		"struct T { int v; operator int() const { return v; } int operator-(double d) const { return 200; } };\n"
+		"struct V { int v; operator int() const { return v; } };\n"
+		"struct W { int v; W(V a) : v(a.v) { } };\n"
+		"int operator*(W w, double d) { return 300; }\n"
+		"int main()\n"
+		"{\n"
+		"	S s = { 1 };\n"
+		"	T t = { 2 };\n"
+		"	V v = { 3 };\n"
+		"	return (s + 1 == 100) + (t - 1 == 200) * 2 + (s + 1.0 == 100) * 4 + (v * 2 == 300) * 8;\n"
+		"}\n";
+	const char*		szAmbiguous = "C++14 finds the operator ambiguous between the operator function and the built-in operator";
+	const char*		szBuiltin = "C++14 chooses the built-in operator over the operator function here";
+	CCPP65Builder	cBuilder;
+	const char*		szWarnings;
+	const char*		szAt;
+	int				iAmbiguous;
+
+	cBuilder.Init();
+	cBuilder.SetTarget(CPPT_65C64);
+	TestCPP65AddIncludeDirectories(&cBuilder);
+	AssertTrue(cBuilder.AddSource("Builtin.cpp", szSource));
+	AssertString("", cBuilder.GetErrors());
+	szWarnings = cBuilder.GetWarnings();
+	iAmbiguous = 0;
+	for (szAt = strstr(szWarnings, szAmbiguous); szAt; szAt = strstr(szAt + 1, szAmbiguous))
+	{
+		iAmbiguous++;
+	}
+	AssertInt(2, iAmbiguous);
+	AssertTrue(strstr(szWarnings, "Builtin.cpp (12, ") != NULL);
+	AssertTrue(strstr(szWarnings, szBuiltin) != NULL);
+	cBuilder.Kill();
+
+	AssertInt(15, TestCPP65Main(szSource));
+	AssertInt(15, TestCPP816Run(szSource, false));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Built without exceptions, a new expression tests what the allocation
 // function gave, whatever its exception specification: null makes nothing
 // and is the result, for one object and for an array, of a class (its
@@ -780,6 +834,7 @@ void TestCPPOperatorsAndClasses(void)
 	TestCPPAnonymousStruct();
 	TestCPPAnonymousUnionUnnamedNamespace();
 	TestCPPNewNullWithoutExceptions();
+	TestCPPOperatorBuiltinAmbiguity();
 
 	TestStatistics();
 }

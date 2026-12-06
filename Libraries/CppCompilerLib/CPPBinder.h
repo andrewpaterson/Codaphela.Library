@@ -287,6 +287,7 @@ protected:
 	bool	ResolveCallOperator(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBound);
 	bool	BindAnOperator(ECppTokens eOperator, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, CCPPSyntax* pcNode, CCPPBoundCall* pcBound, bool bReport, bool bOwnOnly);
 	void	ResolveOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound);
+	void	WarnBuiltinAmbiguity(ECppTokens eOperator, CCPPSyntax* pcNode, CCPPBoundCall* pcBound);
 	void	ResolveOwnOperator(CCPPSyntax* pcNode, CCPPBoundCall* pcBound);
 	bool	TakesAsTheyAre(CCPPFunction* pcFunction, CArraySyntax* papcArguments);
 };

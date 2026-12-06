@@ -1529,6 +1529,153 @@ int CCPPOverloads::CompareOperators(CCPPFunction* pcMember, CCPPClass* pcClass, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How the operator function chosen for left op right (pcFunction: a member
+// of pcClass or a base, or no class's when pcClass is NULL) compares with
+// the built-in operator on the numbers the operands are or convert to,
+// which the compiler looks at only when no operator function fits: 1 if the
+// function is better, or there is no such built-in operator; 0 if neither
+// is better, so C++14 finds the expression ambiguous; -1 if the built-in
+// operator is better.  Only the arithmetic, bitwise, shift and comparison
+// operators are looked at.  [over.match.oper] 3, [over.built] 12, 13, 17
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPOverloads::CompareWithBuiltin(ECppTokens eOperator, CCPPFunction* pcFunction, CCPPClass* pcClass, CCPPSyntax* pcLeft, CCPPSyntax* pcRight, ECPPCalledObject eObject)
+{
+	CArraySyntax	apcArguments;
+	SCPP65Type*		apsArguments[2];
+	int				aiFunction[2];
+	int				aiBuiltin[2];
+	bool			bRanked;
+	bool			bFunction;
+	bool			bBuiltin;
+	size			i;
+
+	switch (eOperator)
+	{
+	case CT_Add:
+	case CT_Subtract:
+	case CT_Multiply:
+	case CT_Divide:
+	case CT_Modulus:
+	case CT_BitwiseAnd:
+	case CT_BitwiseOr:
+	case CT_BitwiseXor:
+	case CT_LeftShift:
+	case CT_RightShift:
+	case CT_LessThan:
+	case CT_GreaterThan:
+	case CT_LessThanEqualTo:
+	case CT_GreaterThanEqualTo:
+	case CT_EqualTo:
+	case CT_NotEqualTo:
+		break;
+	default:
+		return 1;
+	}
+	if (!pcFunction || !pcRight)
+	{
+		return 1;
+	}
+	apsArguments[0] = mpcUnit->GetTypeChecker()->TypeOf(pcLeft);
+	apsArguments[1] = mpcUnit->GetTypeChecker()->TypeOf(pcRight);
+	if (!apsArguments[0] || !apsArguments[1] ||
+		!BuiltinRank(pcLeft, apsArguments[0], CPPBinaryOperandTypes(eOperator), &aiBuiltin[0]) ||
+		!BuiltinRank(pcRight, apsArguments[1], CPPBinaryOperandTypes(eOperator), &aiBuiltin[1]))
+	{
+		return 1;
+	}
+
+	apcArguments.Init();
+	if (pcClass)
+	{
+		apcArguments.Add(pcRight);
+		bRanked = RankArguments(pcFunction, &apsArguments[1], &apcArguments, &aiFunction[1]);
+		aiFunction[0] = (pcFunction->mpcClass != pcClass) ? CPPCR_Conversion : ((pcFunction->QualifiersAdded(eObject) > 0) ? CPPCR_Qualification : CPPCR_Exact);
+	}
+	else
+	{
+		apcArguments.Add(pcLeft);
+		apcArguments.Add(pcRight);
+		bRanked = RankArguments(pcFunction, apsArguments, &apcArguments, aiFunction);
+	}
+	apcArguments.Kill();
+	if (!bRanked)
+	{
+		return 1;
+	}
+	bFunction = false;
+	bBuiltin = false;
+	for (i = 0; i < 2; i++)
+	{
+		bFunction |= aiFunction[i] > aiBuiltin[i];
+		bBuiltin |= aiBuiltin[i] > aiFunction[i];
+	}
+	if (bFunction != bBuiltin)
+	{
+		return bFunction ? 1 : -1;
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How well an operand converts to the built-in operator that takes the
+// promoted arithmetic types (there is one for each pair of them, so the
+// operand's own type or its promotion): an integer that promotes or an
+// unscoped enum's value by promotion, a promoted integer or a floating type
+// exactly, an object by its conversion function to such a number (as
+// CCPP65TypeChecker::BuiltinOperand converts it).  False if it is none of
+// these, or eWanted is integers and it isn't one.  [over.built] 12
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::BuiltinRank(CCPPSyntax* pcOperand, SCPP65Type* psType, ECPPContextualTypes eWanted, int* piRank)
+{
+	CCPPFunction*	pcConversion;
+	bool			bAmbiguous;
+	bool			bObject;
+
+	psType = psType->WithoutReference()->Unqualified();
+	bObject = psType->IsClass();
+	if (bObject)
+	{
+		pcConversion = FindContextualConversion(psType->pcClass, eWanted, pcOperand, &bAmbiguous);
+		if (!pcConversion)
+		{
+			return false;
+		}
+		psType = pcConversion->mpsReturn->WithoutReference()->Unqualified();
+	}
+	if (psType->pcEnum)
+	{
+		if (psType->IsScopedEnum())
+		{
+			return false;
+		}
+		*piRank = CPPCR_Promotion;
+	}
+	else if (psType->IsFloat() && (eWanted != CPPXT_Integer))
+	{
+		*piRank = CPPCR_Exact;
+	}
+	else if (psType->IsInteger())
+	{
+		*piRank = psType->Equals(mpcUnit->GetTypes()->Promote(psType)) ? CPPCR_Exact : CPPCR_Promotion;
+	}
+	else
+	{
+		return false;
+	}
+	if (bObject)
+	{
+		*piRank = CPPCR_UserDefinedExact;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The function type a conversion function's result calls: operator F*()
 // and operator F&() for a function type F.  NULL for any other.
 //
