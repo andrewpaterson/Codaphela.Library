@@ -660,6 +660,7 @@ call wants: on the 65C64 the registers 32 bits wide; on the W65C816 native mode,
 the decimal flag clear.  It must not let an exception leave the C++ it calls
 ([Exception Unwinding](unwinding.md#assembly-and-exceptions)), and on the W65C816 it must not
 call [`memcpy`], [`memmove`] or [`memset`] while the program may be in one
-([Runtime Routines](runtime.md#memory-and-string-functions)).  This is all the support there is,
-and it is meant to be: what a handler saves is the handler's to decide, and the compiler adds
-nothing to the functions it calls.
+([Runtime Routines](runtime.md#memory-and-string-functions)).  Which library functions it may call
+is on [Libc65](../libc65.md#reentrancy).  This is all the support there is, and it is meant to be:
+what a handler saves is the handler's to decide, and the compiler adds nothing to the functions it
+calls.

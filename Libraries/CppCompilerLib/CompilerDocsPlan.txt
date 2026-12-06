@@ -1011,6 +1011,7 @@ Answered 2026-12-06.  My answers: every rule a question says no test shows gets 
     - 136: a virtual call through a final class or a final function is a direct call.  Built 2026-12-06.
     - 138: the Libc65 functions that may be reentered are worked out and listed (no state, no code that changes
       itself), with a test calling some from an interrupt.
+      Built 2026-12-06 (libc65.md's Reentrancy, TestLibc65ReentrantInterrupts).
 
  1. data.md, The vtable pointer: the layout is said to be MSVC's, but three cases look not to be (not checked
     against MSVC): struct N : A { virtual void h(); char n; } with A not polymorphic puts the vtable pointer after

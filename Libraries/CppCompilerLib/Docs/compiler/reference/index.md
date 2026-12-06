@@ -199,4 +199,4 @@ the other headers it lacks are not provided.
 | Unwinding when a `noexcept` is broken | `[except.terminate]` | The functions the exception left, not the `noexcept` one ([exception handling](exceptions.md#left-to-the-implementation)) |
 | Whether `time_get::do_get_year` takes two-digit years | `[locale.time.get.virtuals]` | Not provided: Libc65 has no `<locale>` |
 | Rounding between [`time_t`] and `time_point` | `[time.clock.system]` | Not provided: Libc65 has no `<chrono>` |
-| Which library functions may be reentered | `[reentrancy]` | Not answered |
+| Which library functions may be reentered | `[reentrancy]` | Those [Libc65](../libc65.md#reentrancy) lists: none that keeps memory of its own (the heap, `rand`, files, `gmtime`), and on the W65C816 not `memcpy`, `memmove` or `memset` |
