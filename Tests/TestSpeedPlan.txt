@@ -82,6 +82,17 @@ IDE checks the same passes and failures) as a run in one process.
    measured: 1934 s on ModPlay, 272 s now (the four on ModPlay most of that); the six more 23 s.  The IDE checks'
    ~50 minutes are about 15 now.  (b) and (c), running them side by side, would now save a few minutes for copies of
    ModPlay and Kernal per worker: not done unless the user wants them.
+   (b) and (c) DONE 2026-12-06 (the user: "continue with everything still open"), on Linux: IDEChecks.py -jobs N (1
+   unless given).  The copies of ModPlay and Kernal and the settings folder per worker weren't needed: a scripted run
+   writes none of them (WATCHED), and none changed in the trial runs.  What was shared and is now per run: the
+   snapshot file (named by the runner's pid) and the recent solutions file (the IDE rewrites it as it opens and
+   closes; in one run with 12 jobs an IDE read it half written, opened nothing and wrote that back, and every later
+   check on ModPlay failed).  The checks on the run's one copy of Input/Debugging run in a lane for each processor's
+   folder (CleanDebugging cleans only the lane's own), the two TestBaseLib checks in one of their own; the lanes
+   start first.  No light/heavy split: FREE_TO_START (3 GB free) gates each start, and this machine has 125 GB.
+   712 checks, Release x64, other sessions' runs on the machine: one after another 602-712 s; 12 at once ~170 s (16 no
+   faster), the same verdicts in the same order (709 pass, the same 3 fail in both).  Each IDE indexes with threads of its own, so
+   the checks' summed time grows with more at once (465 s alone, ~1800 s with 12): the cores are the limit.
 
 3. The *65 suites: their programs' runs on worker threads                            TestSupportLib65 816 ~243 s -> ~90 s (estimate)
    a. Measure each suite's compile, link and run times (TEST_PROJECT65_RUN_TIME prints each program's run).
