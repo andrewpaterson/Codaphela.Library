@@ -565,6 +565,140 @@ in passing; each says what was done with it, if anything.
     negative count (IRInterpreter.cpp:665).
 113. constants.md: ConstantContexts expects noexcept(Square(2)) false; N4140 [expr.unary.noexcept] p3 gives true.
     Deliberate (CPPExceptions.cpp:918); the page writes it as a difference (operators.md's entry too).
+114. classes.md: extern and register members are accepted ([class.mem] p5).
+115. classes.md: members named as their class are accepted (typedef int S;, enum { S };, union { int S; }; in S, and int
+    S; in an S with a constructor; [class.mem] p14, p15); only a static data member is refused
+    (CppParserClasses.cpp:1328).
+116. classes.md: an out of class definition not matching its declaration is accepted: int S::Get() for Get() const; int
+    S::Get(long) for Get(int) is taken as a function of its own and the link fails when Get(int) is called; int S::F();
+    declared again after its definition; namespace N { int S::F() {...} } ([class.mfct] p2).
+117. classes.md: struct A::S {} defined in namespace B is accepted ([class] p11); typedef S T; struct T { int w; }; is
+    accepted and dropped silently ([class.name] p5).
+118. classes.md: a static virtual member function ([class.static.mfct] p2) and S() const ([class.this] p4) are accepted.
+119. classes.md: struct { static int n; } g; is accepted ([class.static.data] p4).
+120. classes.md: const int S::k = 4; after static const int k = 3; is accepted and 3 kept; static volatile const int k =
+    2; is accepted too ([class.static.data] p3).
+121. classes.md, wrong code: a union whose members have non-trivial special members: copying one whose members have copy
+    constructors runs every member's copy constructor over the same bytes (int i; M m; N n; copy as n copied from what
+    m's copy left); a member's destructor doesn't delete the union's; a class whose anonymous union has a member with a
+    non-trivial default constructor gets a default constructor. C++14 deletes all three ([class.copy] p11, [class.dtor]
+    p5, [class.ctor] p4).
+122. classes.md: two variant members with default initialisers are accepted and both run ([class.union] p8); struct T {
+    int x; union { int x; }; } is accepted ([class.union] p5).
+123. classes.md: int S::* p = &S::b; of a bit-field is accepted and works ([class.bit] p3); int a : 3 = 1; (C++20) is
+    accepted.
+124. classes.md: unsigned a : 4, : 4, b : 4; is a parse error; C++14 takes it.
+125. classes.md: sizeof(x) of an enclosing class's member in a nested class's function is refused ([class.nest] p1's
+    example, [expr.prim.general] p13).
+126. classes.md: a local class's nested class declared in it and defined after it in the block (struct L::In {...})
+    gives "class has not been defined" ([class.local] p3).
+127. classes.md: eleven citations fixed against N4140 (clause 9 and PrimThisVolatileObjectRefused): [class.mem] p10 to
+    p9 (two), p13 to p14, p15 to p13; [class.mfct.non-static] p3 to p4; [class.this] p4 to p3; [class.static.data] p6 to
+    p5; [class.union] p5 to p6; [class.mfct] p5 to p4 and p2; [class.nest] p1, p4 to p1.
+128. derived.md, wrong code: CCPPFunction::Overrides (CPPFunction.cpp:251) compares only the name and parameters, so int
+    F() overrides virtual int F() const (and volatile, &, &&): a call through the base returns the derived class's
+    value, and int F() override is accepted; [class.virtual] p2 says it doesn't override.
+129. derived.md: ReturnsCovariant (CPPClasses.cpp:1176) takes a covariant result whose class has the base twice or as a
+    private base, converting through the ambiguous base to the first; [class.virtual] p7.2 refuses both.
+130. derived.md: a deleted function overriding a non-deleted one, and the other way, are accepted (CheckOverrides,
+    CPPClasses.cpp:1113); [class.virtual] p16 refuses them. static virtual int F() is accepted too ([class.virtual]
+    p10).
+131. derived.md: IsAmbiguousInBases (CPPNames.cpp:744) decides ambiguity class by class, not subobject by subobject: it
+    refuses N4140's own [class.member.lookup] p7 example (f.x finds E::x), and takes d.x with Y : virtual X { int x; },
+    P : X, D : Y, P, which C++14 finds ambiguous.
+132. derived.md: looking up a base's name doesn't skip names that aren't types: int B = 1; struct D : B {}; is refused
+    (CPPClasses.cpp:331); [class.derived] p2 takes it.
+133. derived.md: abstract classes ([class.abstract] p2, p3): a field of abstract type (struct H { A a; }, even with an H
+    made), (A)b, and A Make(); or int Use(A); that nothing defines or calls are accepted (though
+    CPPFunctionDeclarer.cpp:331 calls CheckAbstract).
+134. derived.md, wrong value: c.f() on an object, with C : B, virtual A { using A::f; } and B::f overriding A::f, calls
+    A::f and returns 1; C++14 calls the final overrider B::f (2), as p->f() through a C* does.
+135. derived.md: a decltype base, struct E : decltype(x) {}, gives "Expected a name".
+136. derived.md: citations fixed against N4140 (ba5f32673): DerivedNestedFinalBaseRefused [class.virtual] p3 dropped
+    (only [class] p3), DerivedBaseNotClassRefused [class.derived] p1 to p2, VirtualThroughReferenceName's 10.3/7 to
+    [class.virtual] p9.
+137. declarations.md: static_assert's error is "The static_assert failed" without the message [dcl.dcl] p6 requires.
+138. declarations.md: a string literal in an inline function is local to each unit (Str0), so two units get two objects
+    ([dcl.fct.spec] p4).
+139. declarations.md: specifiers in the wrong places are accepted: a static function in a block, a static parameter,
+    extern on a class member, register at namespace scope, a mutable reference member, inline on a block scope function
+    or after the definition; inline int g = 1; is ignored (data._g isn't COMDAT, so two units' copies won't link).
+140. declarations.md: typedef misuses accepted: typedef static int I;, typedef on a parameter, typedef int I; struct I
+    {};, typedef A A; in a class, struct T* naming a typedef, typedef struct { int a; };.
+141. declarations.md: constexpr misuses accepted: a constexpr declaration defined later without it, asm or a non-literal
+    local in a constexpr function, a constexpr constructor with a virtual base, a constexpr parameter, extern constexpr
+    int m;.
+142. declarations.md: const const int a and const struct S { int a; }; are accepted.
+143. declarations.md: auto: a virtual auto function, auto F(); redeclared int F();, auto* g() {}, decltype(auto)* and an
+    auto non-static data member (made an int) are accepted; operator auto() is refused.
+144. declarations.md, wrong type: enumerations (CPPEnums.cpp:57, CCPPEnums::EnumType): enum { A = 0xFFFFFFFFFFFFFFFF }
+    becomes int (2 bytes on the W65C816, 4 on the 65C64) holding -1, not unsigned long long; enum E : unsigned char { X
+    = 255, Y } is accepted with Y 0; enum E : float is accepted as int; { A = -1, B = 0xFFFFFFFFFFFFFFFF }, enum {}; and
+    enum class E e; are accepted.
+145. declarations.md: namespaces and using: int N; namespace N {}, inline on a reopened non-inline namespace, reopening
+    through an alias, using N::Id<int>;, using E::A; of a scoped enumerator and using B::v; of a member in a block are
+    accepted.
+146. declarations.md: extern "C" then extern "C++" for one function is accepted ([dcl.link] p5); extern "C" in a block
+    is refused with "doesn't support yet ( line 0)", no file name.
+147. declarations.md: attributes aren't checked: [[noreturn]] on a variable, twice, with an argument or not on the first
+    declaration; [[deprecated("a","b")]]; a[[]{...}()].
+148. declarations.md: citations fixed against N4140 (ba5f32673): DclStaticAssert* [dcl.dcl] p4 to p6;
+    DclDeclaresNothingRefused p3 to p5; DclEmptyDeclaration p1 to p1, p7; DclAutoNoInitialiserRefused [dcl.spec.auto] p3
+    to p4, DclAutoSelfRefused p3 to p11, DclAutoReturnVoid p9 to p10; DclEnumUnderlyingType [dcl.enum] p6 to p7,
+    DclEnumOpaqueNoBaseRefused p3 to p2, DclEnumOtherBaseRefused p5 to p3; DclUsingDeclarationInClass [namespace.udecl]
+    p19 to p18, DclUsingDeclarationVariableConflictRefused p10 to p13; DclTypedefSameClass [dcl.typedef] p6 to p3.
+149. declarators.md: narrowing in braced constructor arguments is never checked: C c{2.5}, C{2.5}, C c = {1, 2.5} and
+    Take({2.5}) with C(int) are accepted ([dcl.init.list] p3); CCPP65TypeChecker::Narrows (CPP65TypeChecker.cpp:3676) is
+    reached only for scalars, aggregates and initializer_list elements.
+150. declarators.md: Narrows returns false for an enumeration source and a bool target, so enum E{A=300}; char c{A}; and
+    bool b{2}; are accepted ([dcl.init.list] p7.4; g++ refuses both).
+151. declarators.md: a floating constant is never narrowing: float f{1e300} and float f{16777217} are accepted
+    ([dcl.init.list] p7.2, p7.3; g++ refuses both).
+152. declarators.md: aggregate reference members: struct A { const int& r; int n; }; A a = {5, 1}; is refused
+    ([dcl.init.aggr]); and, wrong value, A a{T(4), 1} with a const T& member destroys the T at once, leaving the
+    reference dangling (1 where C++14 gives 0, [class.temporary] p5).
+153. declarators.md: const int (&a)[2] = {3, 4}; is refused ("A number or a pointer is initialised by one value";
+    [dcl.init.list] p3.6).
+154. declarators.md: int (*p)[] = &a; (a pointer to an array of unknown bound) is refused ("An array needs a size or an
+    initialiser"); g++ takes it.
+155. declarators.md: accepted though ill-formed: int f(struct T { int a; } t) ([dcl.fct] p9), int (*p)(int a = 3)
+    ([dcl.fct.default] p3), int a[E::B] with a scoped enumerator ([dcl.array] p1), A (*q)[2] with A abstract.
+156. declarators.md: citations fixed against N4140 (ba5f32673): ClassUnionInitialiser [dcl.init.aggr] p16 to p15,
+    DclUnionTwoValuesRefused p6, p16 to p15, DclAggregateTooManyElidedRefused and DclAggregateTooManyNestedRefused p6,
+    p16 to p6, p11.
+157. access.md: a private type in a declaration written outside the class is refused ("The member is private"): A::I
+    A::f(), A::I A::x = 2;, int A::f(I p), a friend A::I g(A::I); [class.access] p6, p7 allow them.
+158. access.md: a class template's instances are one class for access (CPPAccess.h's comment says so): Box<int> reads
+    Box<char>'s private members, and friend struct Box<int>; makes every Box a friend.
+159. access.md: a friend function is known by its name alone (CCPPAccess::IsFriendFunction): every function of that name
+    is a friend, another overload, N::Peek, and another class's O::Get for friend int M::Get(...) ([class.friend] p5).
+160. access.md: friend Ct; (a typedef of a class) and friend T; in a class template are accepted but make no friend
+    ([class.friend] p3).
+161. access.md: types, static members and enumerators inherited through a private base are checked against the class
+    declaring them, so D::T, D::s, D::K, and s used alone in a class derived from D, are accepted ([class.access.base]
+    p3).
+162. access.md: not checked at all ([class.access] p4, [class.protected] p1): &C::F of a private member function, static
+    or not; &B::F of a protected member function taken in a derived class; a private conversion function used implicitly
+    (int i = c;, if (c)).
+163. access.md: in a derived class's member B b; is accepted when B's constructor is protected (g++ and clang refuse
+    it).
+164. access.md: a friend function of D2 can't name B::j or D2::j (protected and static); N4140's own [class.protected]
+    p1 example takes both.
+165. access.md (for operators.md): &D::v has type int D::*, not int B::* ([expr.unary.op] p3), so int B::* p = &D2::i;
+    is refused.
+166. access.md: a private member named in a constant is accepted: an array bound, a static_assert, a template argument
+    W<X::a> (the IDE's checker refuses the template argument).
+167. access.md: accepted though C++14 refuses them: deriving from another class's private or protected nested class
+    (struct D : A::B); changing a member's access when it is declared again ([class.access.spec] p4); friend class B {
+    };; a friend defined with a qualified name or in a local class ([class.friend] p6); friend static; a local class
+    friend with no prior declaration (p11).
+168. access.md: a default argument naming a private member, on a function that isn't a member, is refused only when a
+    call uses it; C++14 refuses the declaration.
+169. access.md: citations fixed against N4140: AccessDefaults [class.access] p2 to p3, AccessPrivateStaticDefinition p7
+    to p6, p7, AccessFriendMemberFunction [class.friend] p4 to p5.
+170. access.md: CPPAccess.h's header comment says a protected member isn't refused when taken from an object of the
+    base; out of date (CheckProtectedObject does it now).
+171. access.md: C++98's access declaration B::v; is refused, rightly, with "This type is not supported".
 
 
 Questions for me
@@ -825,3 +959,47 @@ and whether each gets a test (5d), and anything else only I can decide.  Each sa
     is taken and made at start-up (CPPConstants.cpp CheckVariable's comment); no example or test found. Still meant?
 97. constants.md, Where a constant is needed: list the enumerator deferral in diagnostics.md's "Accepted though C++14
     refuses it"?
+98. classes.md, Static data members: one odr-used and never defined (an in-class constant bound to a reference too)
+    fails only at link. A test?
+99. classes.md, Members: members of different access are placed in declaration order; untested.
+100. classes.md, Anonymous unions: static is required on one in an unnamed namespace, following g++, where C++14
+    requires it only in a named or the global namespace. Kept on purpose? Anonymous structs taken as an extension; a
+    private or static member, or a nested type, in an anonymous union refused; untested.
+101. classes.md, Unions: switching a union's member with placement new (the page's example); static data members in a
+    union allowed; untested.
+102. classes.md, Static members: G().R() still calls G; int Y::i = g(); finds the base's static; untested.
+103. classes.md, Member functions: a static local in a member function is one object for all objects; inline written on
+    either declaration taken; untested.
+104. classes.md, Local classes: a local class can be a template argument; untested.
+105. derived.md: rules from trying, untested: bases from a pack expansion B... work, an attribute on a base changes
+    nothing; an assignment the compiler writes assigns a virtual base once ([class.copy] p28); f() needing this
+    converted to a base the object has twice is refused while a static f(0) from the same set is called
+    ([class.member.lookup] p13), and lookup comes before access (a private member of one base still makes another's
+    public one ambiguous); a hidden virtual function is overridden two classes down, top level const on a parameter
+    doesn't count, a private function overrides; a covariant reference for a pointer, more const, and a pointer to a
+    class only declared are refused; a pure virtual function reached during construction stops the program in R_Pure; an
+    override on one path of a diamond makes the class no longer abstract. Which get tests?
+106. declarations.md, Values outside the enumerators: static_cast<E>(300) keeps 300, or 44 with an unsigned char base,
+    constexpr too. A case?
+107. declarations.md, Linkage specifications: any string but "C++" is C linkage (extern "Pascal"; CCPPUnit::IsCLinkage).
+    Meant, or refuse unknown strings?
+108. declarations.md, Linkage specifications: language linkage isn't part of a function's type (as g++). A test?
+109. declarations.md, inline: an inline variable is accepted and ignored (C++17). Refuse it, or make it COMDAT?
+110. declarations.md and declarators.md: auto x{3} is int (N3922) and the case takes either answer;
+    DclDefaultArgumentUnevaluatedLocal follows CWG 2082. Tighten the case, and keep stating both as deliberate?
+111. declarators.md: rules from trying, untested: a parameter in brackets (int f(int(T)) against int g(int(x))); const A
+    r with A a typedef of int& is int&; sizeof(struct{int& r;}) 4 on both; (int n...) and (...); a block scope
+    redeclaration adding its own defaults; a deleted function named in sizeof refused; a block scope extern with an
+    initialiser refused, P q(1, 2) on an aggregate refused, designators refused; temporaries' lifetime (const int& k =
+    S(5).m, a conditional's temporary, one bound in a member initialiser); the narrowing table by processor (int x{l}
+    with l a long, int{70000}); the largest array table (W65C816: a local limited by the 48KB frame, a static past 64KB
+    with sizeof cut modulo 65536; the 65C64 no limit of its own); declarators, aggregate and initializer_list values
+    worked out first to last. Which get tests?
+112. access.md: rules from trying, untested: access goes to the overload chosen; a private copy constructor; new against
+    delete with a private destructor; a private enumerator and operator; sizeof and decltype of a private member;
+    conversion to a base by reference, static_cast and member pointer; the cast notation reaching an inaccessible base;
+    a handler for a private base not matching; dynamic_cast giving null; friend Only<int> covering that instance only;
+    friends defined in a class template; a friend's body seeing the class's scope; access in a default template
+    argument, templates checked when instantiated, local classes and lambdas. Which get tests? And REFUSED cases for the
+    private type, friend by name, private base and unchecked member pointer bugs above, and a case from
+    [class.protected] p1's example?
