@@ -1494,7 +1494,7 @@ void TestCPPNamesLocalClasses(void)
 //
 // A template's instance has __T and its arguments, defaults included:
 // types, values (n for a negative one), type and value packs, references
-// and pointers to globals, functions as written, pointers to data members,
+// and pointers to globals, functions by their labels, pointers to data members,
 // nullptr and templates; member templates, variable templates, static data
 // members of an instance and an explicit specialisation.
 //
@@ -1510,7 +1510,7 @@ void TestCPPNamesTemplates(void)
 		"template<class T, class... Ts> struct Tup { int Get() { return 3; } };\n"
 		"int g = 4;\n"
 		"int Fn() { return 5; }\n"
-		"struct S { int m; };\n"
+		"struct S { int m; static int Sf() { return 0; } };\n"
 		"template<int& R> int Ref() { return R; }\n"
 		"template<int* P> int Ptr() { return *P; }\n"
 		"template<int (*F)()> int Call() { return F(); }\n"
@@ -1529,7 +1529,7 @@ void TestCPPNamesTemplates(void)
 		"{\n"
 		"\tBox<int> b; Box<const int> bc = { 1 }; Box<char>::In<long> bi; Arr<3> a3; Arr<-5> a5; Tup<int, char, long> t3; Tup<int> t1; S s = { 9 }; H h;\n"
 		"\tint r = b.Get() + bc.Get() + bi.Get() + Num<7>() + Num<-7>() + a3.Get() + a5.Get() + Count(1, 'c', 2L) + Count() + Sum<1, -2, 3>() + t3.Get() + t1.Get();\n"
-		"\tr += Ref<g>() + Ptr<&g>() + Call<Fn>() + Call<&Fn>() + CallR<Fn>() + Mem<&S::m>(s) + Null<nullptr>() + TTf<Box>() + BC<true, 'a'>();\n"
+		"\tr += Ref<g>() + Ptr<&g>() + Call<Fn>() + Call<&Fn>() + Call<S::Sf>() + CallR<Fn>() + Mem<&S::m>(s) + Null<nullptr>() + TTf<Box>() + BC<true, 'a'>();\n"
 		"\tr += gVar<int> + Cnt<char>::sCount + h.Tm<int>(1) + Add<int>(5, 2) + Add<long>(1L, 2L);\n"
 		"\treturn r;\n"
 		"}\n";
@@ -1549,8 +1549,10 @@ void TestCPPNamesTemplates(void)
 		"\n_Tup__T_i_JE__Get:\n",
 		"\n_Ref__T_X_gE:\n",
 		"\n_Ptr__T_XA_gE:\n",
-		"\n_Call__T_XFnE:\n",
-		"\n_Call__T_XAFnE:\n",
+		"\n_Call__T_X_FnE:\n",
+		"\n_Call__T_XA_FnE:\n",
+		"\n_Call__T_X_S__SfE:\n",
+		"\n_CallR__T_X_FnE:\n",
 		"\n_Mem__T_XMC1SmE__FC1S:\n",
 		"\n_Null__T_XNE:\n",
 		"\n_TTf__T_YBoxE:\n",

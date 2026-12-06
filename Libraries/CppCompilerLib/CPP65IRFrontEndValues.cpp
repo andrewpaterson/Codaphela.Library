@@ -141,6 +141,7 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 	SCPP65Type*						psType;
 	SCPP65IRPlace					sPlace;
 	CCPPSyntaxNamedCastExpression*	pcNamedCast;
+	CCPPFunction*					pcFunction;
 
 	pcExpression = CPPSkipParentheses(pcExpression);
 	if (!pcExpression || mbUnsupported)
@@ -200,6 +201,14 @@ bool CCPP65IRFrontEnd::Value(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
 		case CPPBN_EnclosingConstant:
 			return ConstantValue(pcExpression, psValue) || Unsupported(__FILE__, __LINE__);
 		case CPPBN_TemplateArgument:
+			pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			if (pcFunction)
+			{
+				//A function, the overload of the parameter's type.
+				psValue->sValue = FunctionSymbol(pcFunction);
+				psValue->psType = mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction));
+				return true;
+			}
 			if (!Value(cBound.mpcArgument, psValue))
 			{
 				return false;
@@ -1232,6 +1241,7 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 	SCPP65IRValue					sAddress;
 	SCPP65Type*						psType;
 	SCPP65Type*						psArray;
+	CCPPFunction*					pcFunction;
 
 	psPlace->psBitField = NULL;
 
@@ -1247,6 +1257,14 @@ bool CCPP65IRFrontEnd::Place(CCPPSyntax* pcExpression, SCPP65IRPlace* psPlace)
 		}
 		if (cBound.meWhat == CPPBN_TemplateArgument)
 		{
+			pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			if (pcFunction)
+			{
+				//A function, the overload of the reference parameter's type.
+				psPlace->sAddress = FunctionSymbol(pcFunction);
+				psPlace->psType = mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction);
+				return true;
+			}
 			return Place(cBound.mpcArgument, psPlace);
 		}
 		if (cBound.meWhat == CPPBN_Function)

@@ -56,6 +56,11 @@ Step 1 (C).  A function given as a template argument is _X, its whole label and 
 	member function has its class, and two overloads given by a cast are two labels.  A global variable already is
 	its label (_X_gE).  Tests: a clause case with Call<N::Fn> and Call<M::Fn> each calling its own function, and one
 	with two overloads, checked against g++; TestCPPNamesTemplates' labels.
+	Built 2026-12-06: BindEntity writes the label of the function EntityFunction finds, the overload of the
+	parameter's type, which may use the parameters before it (template<class T, int (*F)(T)>).  An instance's body
+	calls that overload too (ArgumentFunction, in the type checker and the front end): an overloaded name given as a
+	template argument was refused before, "The address of an overloaded function needs the type".  Clause14w's
+	TempArgFunctionByLabel and TempArgFunctionOverloadByLabel, checked with g++; names.md's Templates.
 
 Step 2 (D).  A function and its address given as a template argument are one argument: both _X (a function's _XA
 	goes).  &g of a variable stays _XA, as a pointer to it and a reference to it are arguments of two kinds of

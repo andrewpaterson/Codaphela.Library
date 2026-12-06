@@ -2289,7 +2289,7 @@ CCPPTemplateArguments* CCPPInstantiator::BindArguments(CCPPSyntaxTemplateDeclara
 			}
 			if (psArgument && IsEntityParameter(pcValue))
 			{
-				bResult = BindEntity(psBinding, psArgument, pszArguments);
+				bResult = BindEntity(psBinding, psArgument, pcBindings, pszArguments);
 				if (!bResult)
 				{
 					break;
@@ -2422,15 +2422,16 @@ bool CCPPInstantiator::IsEntityParameter(CCPPSyntaxParameter* pcParameter)
 // A pointer or reference parameter takes its argument as it is written:
 // &g or f (a pointer: the address of a global or a function) or g (a
 // reference), which its name then stands for.  Mangled as _X, A for an
-// address, the global's label or the function's name, E.  [temp.arg.nontype]
+// address, the global's or the function's label, E.  [temp.arg.nontype]
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CChars* pszArguments)
+bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments)
 {
 	CCPPSyntax*		pcEntity;
 	CCPPSymbol*		pcSymbol;
 	CCPPVariable*	pcVariable;
 	CCPPClass*		pcClass;
+	CCPPFunction*	pcFunction;
 	bool			bAddress;
 
 	pcEntity = psArgument->bExpanded ? NULL : CPPSkipParentheses(psArgument->pcArgument);
@@ -2469,9 +2470,24 @@ bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* 
 	}
 	psBinding->pcArgument = psArgument->pcArgument;
 	pszArguments->Append(bAddress ? "_XA" : "_X");
+	pcFunction = NULL;
+	if (!pcVariable)
+	{
+		//The parameter's type can use the parameters before it: template<class T, int (*F)(T)>.
+		pcBindings->mpcOuter = mpcContext->GetBindings();
+		mpcContext->EnterBindings(pcBindings);
+		pcFunction = EntityFunction((CCPPSyntaxIdExpression*)pcEntity, psBinding->pcParameter);
+		mpcContext->LeaveBindings();
+		pcBindings->mpcOuter = NULL;
+	}
 	if (pcVariable)
 	{
 		mpcMangler->AppendGlobalLabel(pszArguments, pcVariable);
+	}
+	else if (pcFunction)
+	{
+		//Its whole label, so N::Fn and M::Fn, a static member and its class's, and two overloads are apart.
+		mpcMangler->AppendFunctionLabel(pszArguments, pcFunction, false);
 	}
 	else
 	{
@@ -2479,6 +2495,81 @@ bool CCPPInstantiator::BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* 
 	}
 	pszArguments->Append('E');
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function a name given for a pointer or reference to a function
+// parameter (pcParameter) is: the overload of the parameter's type, else
+// the only one; NULL if it can't be told.  [temp.arg.nontype] 1, [over.over]
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPInstantiator::EntityFunction(CCPPSyntaxIdExpression* pcEntity, CCPPSymbol* pcParameter)
+{
+	SCPP65Type*		psType;
+	CCPPFunction*	pcFunction;
+	bool			bOverloaded;
+
+	psType = ValueParameterType(pcParameter, NULL);
+	if (psType)
+	{
+		psType = psType->WithoutReference();
+		if (psType->IsPointer() && !psType->IsMemberPointer())
+		{
+			psType = psType->psBase;
+		}
+		if (!psType || !psType->IsFunction())
+		{
+			psType = NULL;
+		}
+	}
+	mpcDiagnostics->BeginQuiet();
+	pcFunction = mpcUnit->GetBinder()->FindAddressedFunction(pcEntity->mpcName, pcEntity->mpcName->mpcSymbol->mlliName, psType, pcEntity, &bOverloaded);
+	mpcDiagnostics->EndQuiet();
+	return bOverloaded ? NULL : pcFunction;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The function a pointer or reference to a function parameter's argument
+// (f, &f or (f)) is, the overload of the parameter's type, as the template
+// being generated binds it; NULL for an argument that isn't a function's
+// name.  So an instance's F(a) calls the overload its label names.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPFunction* CCPPInstantiator::ArgumentFunction(CCPPSymbol* pcParameter, CCPPSyntax* pcArgument)
+{
+	CCPPSyntaxIdExpression*	pcName;
+
+	pcName = ArgumentFunctionName(pcArgument);
+	return pcName ? EntityFunction(pcName, pcParameter) : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The name of the function a template argument is, f, &f or (f); NULL if
+// it is something else.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntaxIdExpression* CCPPInstantiator::ArgumentFunctionName(CCPPSyntax* pcArgument)
+{
+	CCPPSyntax*	pcEntity;
+	CCPPSymbol*	pcSymbol;
+
+	pcEntity = CPPSkipParentheses(pcArgument);
+	if (pcEntity && (pcEntity->GetKind() == CPPS_UnaryExpression) && (((CCPPSyntaxUnaryExpression*)pcEntity)->meOperator == CT_BitwiseAnd))
+	{
+		pcEntity = CPPSkipParentheses(((CCPPSyntaxUnaryExpression*)pcEntity)->mpcOperand);
+	}
+	if (!pcEntity || (pcEntity->GetKind() != CPPS_IdExpression))
+	{
+		return NULL;
+	}
+	pcSymbol = ((CCPPSyntaxIdExpression*)pcEntity)->mpcName->mpcSymbol;
+	return (pcSymbol && (pcSymbol->meKind == CPPSK_Function)) ? (CCPPSyntaxIdExpression*)pcEntity : NULL;
 }
 
 

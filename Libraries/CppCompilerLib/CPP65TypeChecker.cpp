@@ -1014,6 +1014,7 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 	SCPP65Type*				psType;
 	int64					lliValue;
 	double					dValue;
+	CCPPFunction*			pcFunction;
 
 	if (mpcUnit->GetNames()->IsAmbiguousName(pcId->mpcName))
 	{
@@ -1047,6 +1048,12 @@ SCPP65Type* CCPP65TypeChecker::IdExpression(CCPPSyntaxIdExpression* pcId)
 	case CPPBN_FunctionTemplate:
 		return FunctionTemplateAddress(pcId);
 	case CPPBN_TemplateArgument:
+		pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+		if (pcFunction)
+		{
+			//A function, the overload of the parameter's type.
+			return mpcTypes->Pointer(mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction));
+		}
 		//nullptr for a pointer parameter is a null pointer of its type.
 		psType = Value(cBound.mpcArgument);
 		return (psType && psType->IsNullPointer()) ? mpcUnit->GetInstantiator()->ValueParameterType(cBound.mpcSymbol, psType) : psType;
@@ -2856,6 +2863,7 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 	SCPP65Type*					psType;
 	CCPPSyntax*					pcLeft;
 	CCPPSyntaxName*				pcName;
+	CCPPFunction*				pcFunction;
 
 	pcExpression = CPPSkipParentheses(pcExpression);
 	switch (pcExpression->GetKind())
@@ -2881,7 +2889,8 @@ SCPP65Type* CCPP65TypeChecker::PlaceType(CCPPSyntax* pcExpression)
 		}
 		if (cBound.meWhat == CPPBN_TemplateArgument)
 		{
-			return Place(cBound.mpcArgument);
+			pcFunction = mpcUnit->GetInstantiator()->ArgumentFunction(cBound.mpcSymbol, cBound.mpcArgument);
+			return pcFunction ? mpcUnit->GetFunctionDeclarer()->FunctionType(pcFunction) : Place(cBound.mpcArgument);
 		}
 		if (cBound.meWhat == CPPBN_Function)
 		{

@@ -17,3 +17,15 @@ template<class T> struct S { static T siValue; };
 template<class T> T S<T>::siValue = T(4);
 template int S<int>::siOther;
 int main() { return 0; }
+### TempArgFunctionByLabel | 15 | 14.4 [temp.type] p1, 14.3.2 [temp.arg.nontype] p1: functions of one name in two namespaces and a class, given as a template argument, are three arguments, each instance calling its own
+namespace N { int Fn(int a) { return a + 1; } }
+namespace M { int Fn(int a) { return a + 10; } }
+int Fn(int a) { return a + 20; }
+struct S { static int Fn(int a) { return a + 100; } };
+template<int (*F)(int)> int Call(int a) { return F(a); }
+int main() { return (Call<N::Fn>(1) == 2) + (Call<M::Fn>(1) == 11) * 2 + (Call<S::Fn>(1) == 101) * 4 + (Call<Fn>(1) == 21) * 8; }
+### TempArgFunctionOverloadByLabel | 3 | 14.3.2 [temp.arg.nontype] p1, 13.4 [over.over] p1: an overloaded name given for a parameter whose type is a template's parameter is the overload of each instance's type
+int G(int a) { return a + 1; }
+int G(long a) { return (int)a + 2; }
+template<class T, int (*F)(T)> int Call(T a) { return F(a); }
+int main() { return (Call<int, G>(1) == 2) + (Call<long, G>(1L) == 3) * 2; }

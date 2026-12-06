@@ -236,8 +236,11 @@ public:
 	bool					ValueArgumentFits(CCPPSyntaxParameter* pcParameter, SCPPExpandedArgument* psArgument, int64 lliValue, CCPPTemplateArguments* pcBindings);
 	bool					ConstantFits(SCPP65Type* psType, int64 lliValue);
 	SCPP65Type*				ValueParameterType(CCPPSymbol* pcParameter, SCPP65Type* psOtherwise);
+	CCPPFunction*			ArgumentFunction(CCPPSymbol* pcParameter, CCPPSyntax* pcArgument);
 	bool					IsEntityParameter(CCPPSyntaxParameter* pcParameter);
-	bool					BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CChars* pszArguments);
+	bool					BindEntity(SCPPBinding* psBinding, SCPPExpandedArgument* psArgument, CCPPTemplateArguments* pcBindings, CChars* pszArguments);
+	CCPPFunction*			EntityFunction(CCPPSyntaxIdExpression* pcEntity, CCPPSymbol* pcParameter);
+	CCPPSyntaxIdExpression*	ArgumentFunctionName(CCPPSyntax* pcArgument);
 	bool					BindTemplate(SCPPBinding* psBinding, CCPPSyntax* pcArgument, CCPPTemplate* pcDeduced, CCPPSyntax* pcNode, CChars* pszArguments);
 	bool					BindTypePack(SCPPBinding* psBinding, CArrayCPPExpandedArguments* pasArguments, size uiFirst, CArrayCPP65Types* papsDeduced, CChars* pszArguments);
 	bool					SameReturnWritten(CCPPSyntaxDeclSpecifiers* pcFirst, CCPPSyntaxDeclSpecifiers* pcSecond);

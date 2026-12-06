@@ -20527,6 +20527,24 @@ static const SConformanceCase gasConformanceClause14[] =
 		"template int S<int>::siOther;\n"
 		"int main() { return 0; }\n"
 	},
+	//14.4 [temp.type] p1, 14.3.2 [temp.arg.nontype] p1: functions of one name in two namespaces and a class, given as a template argument, are three arguments, each instance calling its own
+	{
+		"TempArgFunctionByLabel", 15,
+		"namespace N { int Fn(int a) { return a + 1; } }\n"
+		"namespace M { int Fn(int a) { return a + 10; } }\n"
+		"int Fn(int a) { return a + 20; }\n"
+		"struct S { static int Fn(int a) { return a + 100; } };\n"
+		"template<int (*F)(int)> int Call(int a) { return F(a); }\n"
+		"int main() { return (Call<N::Fn>(1) == 2) + (Call<M::Fn>(1) == 11) * 2 + (Call<S::Fn>(1) == 101) * 4 + (Call<Fn>(1) == 21) * 8; }\n"
+	},
+	//14.3.2 [temp.arg.nontype] p1, 13.4 [over.over] p1: an overloaded name given for a parameter whose type is a template's parameter is the overload of each instance's type
+	{
+		"TempArgFunctionOverloadByLabel", 3,
+		"int G(int a) { return a + 1; }\n"
+		"int G(long a) { return (int)a + 2; }\n"
+		"template<class T, int (*F)(T)> int Call(T a) { return F(a); }\n"
+		"int main() { return (Call<int, G>(1) == 2) + (Call<long, G>(1L) == 3) * 2; }\n"
+	},
 };
 
 

@@ -1144,9 +1144,8 @@ It gives a wrong answer here:
   ([temp.deduct.decl] p1), so `F(&i)` calls the template's `F(T*)`, not the specialisation.
 - A private member type named in a function template's parameter type is no substitution failure,
   and the template is called ([temp.deduct] p8 makes access part of substitution).
-- A function given as a template argument is labelled by its name alone: `Call<N::Fn>()` and
-  `Call<M::Fn>()` are one instance, and `Call<Fn>` and `Call<&Fn>` are two
-  ([Names](names.md#labels-that-can-meet)).
+- A function given as a template argument written as `Fn` and as `&Fn` gives two instances,
+  `Call<Fn>` and `Call<&Fn>` ([Names](names.md#labels-that-can-meet)).
 
 ## Not supported
 
