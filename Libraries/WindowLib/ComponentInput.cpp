@@ -2109,7 +2109,8 @@ bool CComponentInput::IsTyping(SWindowInputEvent* psWindowEvent, SComponentInput
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A pressed source is, in order: a lock or insert, a numpad key standing
+// A pressed source is, in order: a lock or insert (which outside an
+// editor goes on to be its command, Include, too), a numpad key standing
 // in for another source, then nothing if control or alt is held (it would
 // have been a chord), the lock or insert the numpad key stands in for, a
 // command, its binding in szContext (or one around it: a key that types,
@@ -2131,13 +2132,17 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 	CInputSourceDesc*			pcRemapped;
 	EComponentInputCommand		eCommand;
 	SComponentInputBinding*		psBinding;
+	CComponentInputKey*			psInsert;
+	bool						bMovedInsert;
 
 	bEditorKeys = HasEditorCommands(szContext);
 	pcSource = psWindowEvent->pcSource;
 	psKey = GetKey(pcSource);
-	if (psKey && !(bEditorKeys && (psKey->meKey == CIK_Insert)))  //An editor's keys say what insert does.
+	//An editor's keys say what insert does.  Elsewhere it toggles the insert lock and is a command too (Include, which a
+	//results list takes), so it goes on.
+	if (psKey && !(bEditorKeys && (psKey->meKey == CIK_Insert)))
 	{
-		if (PressedKey(psKey))
+		if (PressedKey(psKey) && (psKey->meKey != CIK_Insert))
 		{
 			return false;
 		}
@@ -2199,7 +2204,11 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 			}
 			else
 			{
-				eCommand = IsEditorCommand(psCommand->meCommand) ? CIC_Ignored : psCommand->meCommand;
+				//A standard key an editor's keys have moved does nothing in it.  The insert key is one: its Include is a
+				//list's.
+				psInsert = GetKey(pcRemapped);
+				bMovedInsert = (psInsert != NULL) && (psInsert->meKey == CIK_Insert);
+				eCommand = (IsEditorCommand(psCommand->meCommand) || bMovedInsert) ? CIC_Ignored : psCommand->meCommand;
 			}
 			if (eCommand == CIC_ToggleInsert)
 			{

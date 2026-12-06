@@ -160,6 +160,9 @@ void CComponentInputDevice::InitKeyboard(void)
 	AddCommand("Delete", CIC_Delete);
 	AddCommand("Backspace", CIC_Backspace);
 
+	//Insert outside an editor toggles the insert lock and is Include too (IntelliJ IDEA's results lists).
+	AddCommand("Insert", CIC_Include);
+
 	AddNumKeyRemap("Numpad 1", "1", "End");
 	AddNumKeyRemap("Numpad 2", "2", "Cursor Down");
 	AddNumKeyRemap("Numpad 3", "3", "Page Down");

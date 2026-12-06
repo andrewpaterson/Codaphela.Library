@@ -42,6 +42,7 @@ static SKeymapTestCommand	gasKeymapTestCommands[] =
 	{ CIC_Undo, "Undo" }, { CIC_Redo, "Redo" }, { CIC_SelectAll, "SelectAll" }, { CIC_ExtendSelection, "ExtendSelection" }, { CIC_Duplicate, "Duplicate" },
 	{ CIC_ClearSelection, "Escape" }, { CIC_NextDifference, "NextDifference" }, { CIC_CloseDocument, "CloseDocument" }, { CIC_JumpToSource, "JumpToSource" },
 	{ CIC_ContextMenu, "ContextMenu" },
+	{ CIC_Include, "Include" },
 };
 
 
@@ -822,8 +823,9 @@ void TestKeymapEditorKeys(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Insert is one of an editor's keys, and what does it can be moved; the
-// insert key still does it elsewhere, and copying and pasting with it are
+// Insert is one of an editor's keys, and what does it can be moved (the
+// insert key then does nothing there); the insert key still does it
+// elsewhere, where it is Include too, and copying and pasting with it are
 // chords that don't.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -865,13 +867,13 @@ void TestKeymapInsert(void)
 	AssertTrue(cTest.cInput.IsInsert());
 	AssertLog("Copy;");
 
-	//Elsewhere it does what it always did.
+	//Elsewhere it does what it always did, and is Include too (a results list's).
 	cTest.FocusField();
 	cTest.cDevices.Tap("Insert");
 	AssertFalse(cTest.cInput.IsInsert());
 	cTest.cDevices.Tap("Insert");
 	AssertTrue(cTest.cInput.IsInsert());
-	AssertLog("");
+	AssertLog("Include;Include;");
 
 	cTest.Kill();
 	szLog.Kill();
@@ -1318,6 +1320,8 @@ void TestKeymapEditCommands(void)
 	AssertString(COMPONENT_INPUT_GLOBAL_CONTEXT, pCommands->Find("Window.CloseDocument")->GetFirstContext());
 	AssertTrue(pCommands->Find("Window.JumpToSource")->IsGivingStandard());
 	AssertInt(CIC_JumpToSource, pCommands->Find("Window.JumpToSource")->GetStandardCommand());
+	AssertTrue(pCommands->Find("Window.Include")->IsGivingStandard());
+	AssertInt(CIC_Include, pCommands->Find("Window.Include")->GetStandardCommand());
 	AssertSize(2, pCommands->Find("Editor.Enter")->NumKeys());
 	AssertTrue(cTest.cInput.IsBound("Control+C", COMPONENT_INPUT_EDITOR_CONTEXT));
 	AssertTrue(cTest.cInput.IsBound("Control+Insert", COMPONENT_INPUT_EDITOR_CONTEXT));
@@ -1360,7 +1364,11 @@ void TestKeymapEditCommands(void)
 	cTest.cDevices.Tap("Cursor Up");
 	cTest.cDevices.Tap("Enter");
 	cTest.cDevices.Tap("F7");
-	AssertLog("Copy;Up;Enter;NextDifference;");
+	cTest.cDevices.Tap("Insert");
+	AssertLog("Copy;Up;Enter;NextDifference;Include;");
+	AssertFalse(cTest.cInput.IsInsert());
+	cTest.cDevices.Tap("Insert");
+	AssertLog("Include;");
 
 	//Copy moves in the editor and nowhere else; a menu shows the new keys.
 	pCopy->ClearKeys();

@@ -121,6 +121,7 @@ static SEditKeymapRow gasEditKeymapRows[] =
 	{ "Window.CloseDocument",			"Close Document",			CIC_CloseDocument,				EDIT_WINDOW, 	"Control+F4",				NULL },
 	{ "Window.HideToolWindow",			"Hide Tool Window",			CIC_HideToolWindow,				EDIT_WINDOW, 	"Shift+Escape",				NULL },
 	{ "Window.JumpToSource",			"Jump to Source",			CIC_JumpToSource,				EDIT_WINDOW, 	"F4",						NULL },
+	{ "Window.Include",					"Include",					CIC_Include,					EDIT_WINDOW, 	"Insert",					NULL },
 };
 
 

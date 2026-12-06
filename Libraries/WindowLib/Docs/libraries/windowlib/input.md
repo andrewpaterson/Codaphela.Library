@@ -224,7 +224,9 @@ document).  For an application whose user can change keys, [`CEditCommands::AddK
 action an editor or window has a command, so all of them can be changed in the keymap.
 
 The standard keys follow IntelliJ IDEA: Redo is Control+Shift+Z, Control+Y deletes the line, Control+X with nothing
-selected cuts the line, and Control+Shift+V is Paste from History.
+selected cuts the line, and Control+Shift+V is Paste from History.  Insert outside an editor toggles the insert lock, as
+it always did, and is [`CIC_Include`] too: IntelliJ's Include in a results list, undoing the Exclude that Delete is
+there.  In an editor whose keys have moved Insert's command elsewhere, Insert gives nothing.
 
 ## Keys and contexts
 
