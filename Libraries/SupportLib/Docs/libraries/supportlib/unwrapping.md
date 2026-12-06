@@ -260,7 +260,7 @@ The rest were asked one at a time on 2026-12-01 and 02, when what was left of th
     lately, as it did, meant that once the view wanted more than the cache held every slot tied and each frame's 16
     loads went into one slot, each over the last (in Vulkan each waiting for the GPU); preferring a slot not filled
     that frame stopped that but let go pages in use, so 16 areas of the picture swapped between fine and blurred every
-    frame.  Keeping the frame's pages is, as far as we know, what virtual texturing usually does: a cache too small for
+    frame.  Keeping the frame's pages is, as far as is known, what virtual texturing usually does: a cache too small for
     the view shows as blur, not churn.
 19. The rasteriser's log2 ([`RasterLib/Rasteriser.cpp`]'s RasterLog2) is exact to within 1/350, so the rasteriser picks
     the level Vulkan's shader does: taking the bits after the highest as the fraction, it was up to 0.086 low, and near
