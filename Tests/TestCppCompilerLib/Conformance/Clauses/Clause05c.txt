@@ -583,6 +583,16 @@ int main()
 	if (sizeof(sized) == 3 && !noexcept(Never(), May()) && noexcept(true ? Value() : 2) && !noexcept(i ? Value() : Other())) r += 64;
 	return r;
 }
+### NoexceptOperatorMove | 15 | 5.3.7 [expr.unary.noexcept] p3, 12.8 [class.copy] p3: a temporary made from an rvalue of its own class is made by the move constructor, and from an lvalue or a const rvalue by the copy constructor, so noexcept is what each is declared
+struct SMoves { SMoves() noexcept {} SMoves(const SMoves&) {} SMoves(SMoves&&) noexcept {} };
+struct SCopies { SCopies() noexcept {} SCopies(const SCopies&) noexcept {} };
+SMoves gsMoves;
+SCopies gsCopies;
+int main()
+{
+	const SMoves&	rcMoves = gsMoves;
+	return noexcept(SMoves(static_cast<SMoves&&>(gsMoves))) + !noexcept(SMoves(gsMoves)) * 2 + !noexcept(SMoves(static_cast<const SMoves&&>(rcMoves))) * 4 + noexcept(SCopies(static_cast<SCopies&&>(gsCopies))) * 8;
+}
 ### NoexceptConstantContexts | 15 | 5.3.7 [expr.unary.noexcept], 15.4 [except.spec] p1: noexcept's value as a template argument, in a static_assert and in a function's exception specification, which may name its parameters
 void Never() noexcept;
 void May();

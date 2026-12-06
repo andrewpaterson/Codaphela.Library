@@ -329,7 +329,7 @@ type's size up to 4, and at most 4 for a class, so `alignof(double)` and `aligno
 
 ## noexcept
 
-<!-- tests NoexceptOperatorRules NoexceptOperator NoexceptConstantContexts
+<!-- tests NoexceptOperatorRules NoexceptOperatorMove NoexceptOperator NoexceptConstantContexts
 NoexceptOperandUndeclaredRefused NoexceptOperandTemplateArgumentRefused
 ExprNoexceptPackExpansion -->
 
@@ -346,7 +346,10 @@ Its operand isn't evaluated.  It is `false` when `e` holds, where it would be ev
 
 Otherwise it is `true`: `noexcept(Never())`, `noexcept(1 + 2)`, `noexcept(i = 7)`, `noexcept(May)`
 of a function's name, `noexcept(S())` with a `noexcept` constructor and the destructor made for it,
-`noexcept(*ps += 1)` with a `noexcept` `operator+=` `#!case NoexceptOperatorRules`.  An expression
+`noexcept(*ps += 1)` with a `noexcept` `operator+=` `#!case NoexceptOperatorRules`.  A temporary
+made from an object of its own class asks of the constructor that makes it: `S(std::move(s))` of
+the move constructor, `S(s)` and `S` of a `const` rvalue of the copy constructor
+`#!case NoexceptOperatorMove`.  An expression
 made of several parts is `false` if any part may throw: `noexcept(Never(), May())`,
 `noexcept(i ? Value() : Other())`, `noexcept(T())` whose temporary's destructor is
 `noexcept(false)`, and `noexcept(*ps + 1)` whose `operator+` isn't `noexcept`.  A function

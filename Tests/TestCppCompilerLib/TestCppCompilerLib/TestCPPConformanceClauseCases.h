@@ -6071,6 +6071,19 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//5.3.7 [expr.unary.noexcept] p3, 12.8 [class.copy] p3: a temporary made from an rvalue of its own class is made by the move constructor, and from an lvalue or a const rvalue by the copy constructor, so noexcept is what each is declared
+	{
+		"NoexceptOperatorMove", 15,
+		"struct SMoves { SMoves() noexcept {} SMoves(const SMoves&) {} SMoves(SMoves&&) noexcept {} };\n"
+		"struct SCopies { SCopies() noexcept {} SCopies(const SCopies&) noexcept {} };\n"
+		"SMoves gsMoves;\n"
+		"SCopies gsCopies;\n"
+		"int main()\n"
+		"{\n"
+		"	const SMoves&	rcMoves = gsMoves;\n"
+		"	return noexcept(SMoves(static_cast<SMoves&&>(gsMoves))) + !noexcept(SMoves(gsMoves)) * 2 + !noexcept(SMoves(static_cast<const SMoves&&>(rcMoves))) * 4 + noexcept(SCopies(static_cast<SCopies&&>(gsCopies))) * 8;\n"
+		"}\n"
+	},
 	//5.3.7 [expr.unary.noexcept], 15.4 [except.spec] p1: noexcept's value as a template argument, in a static_assert and in a function's exception specification, which may name its parameters
 	{
 		"NoexceptConstantContexts", 15,

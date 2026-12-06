@@ -959,6 +959,10 @@ in passing; each says what was done with it, if anything.
     bind the array's pointer, so with f(T) or f(T&) beside f(T (&)[N]) the array form was never chosen.  Fixed
     2026-12-06 (TempDeductionFromCallArrayReference).  T&& of an array still deduces its pointer, on purpose
     (CCPPDeduction::ForwardedType).
+263. library.md (question 128): noexcept(T(std::move(t))) asked whether T's copy constructor may throw, not its move
+    constructor's: CPPExceptions.cpp's ConstructionMayThrow took one argument of the class as a copy, rvalue or not, so
+    is_nothrow_move_constructible was false for a class whose move is noexcept and copy isn't, and std::swap and
+    std::move_if_noexcept were wrong for it.  Fixed 2026-12-06 (NoexceptOperatorMove).
 
 
 Questions for me

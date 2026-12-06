@@ -830,7 +830,7 @@ bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer,
 // Whether making an object of the class from a list of arguments (NULL
 // for none), and destroying it when it is a temporary, may throw: the
 // constructor chosen, or with one argument that is an object of the class
-// its copy, and the destructor.
+// its copy (its move for an rvalue that isn't const), and the destructor.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bTemporary)
@@ -850,7 +850,7 @@ bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papc
 		psArgument = psArgument ? psArgument->WithoutReference() : NULL;
 		if (psArgument && psArgument->IsClass() && (psArgument->pcClass == pcClass))
 		{
-			return ClassMayThrow(pcClass, CPPSM_Copy);
+			return ClassMayThrow(pcClass, (!psArgument->bConst && mpcUnit->GetTypeChecker()->IsRvalue(papcArguments->GetPtr(0))) ? CPPSM_Move : CPPSM_Copy);
 		}
 	}
 	apcNone.Init();
