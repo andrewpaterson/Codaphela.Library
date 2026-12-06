@@ -1,0 +1,134 @@
+### DerivedPackExpansionBases | 7 | 10 [class.derived] p4: a base-specifier followed by an ellipsis is a pack expansion, a base for each of the pack's classes
+struct A { int a = 1; };
+struct B { int b = 2; };
+struct C { int c = 4; };
+template<class... T> struct D : T... { };
+template<class... T> struct V : virtual T... { };
+int main()
+{
+	D<A, B, C> d;
+	D<> e;
+	V<A, B> v;
+	A* p = &d;
+	C* q = &d;
+	int r = 0;
+	if (d.a + d.b + d.c == 7 && p->a == 1 && q->c == 4) r += 1;
+	if (sizeof(e) >= 1) r += 2;
+	if (v.a == 1 && v.b == 2) r += 4;
+	return r;
+}
+
+### DerivedLookupNonStaticTwoPathsRefused | REFUSED | 10.2 [class.member.lookup] p13: f() found through two subobjects of one base needs this converted to it ambiguously
+struct B1 { int f() { return 1; } static int f(int) { return 2; } };
+struct I1 : B1 { };
+struct I2 : B1 { };
+struct D : I1, I2
+{
+	using B1::f;
+	int g() { return f(); }
+};
+int main() { D d; return d.g(); }
+
+### DerivedLookupStaticTwoPathsCalled | 7 | 10.2 [class.member.lookup] p13: a static member function of the set found through two subobjects is called, as is a function of a base reached once
+struct B1 { int f() { return 1; } static int f(int) { return 2; } };
+struct B2 { int f(double) { return 5; } };
+struct I1 : B1 { };
+struct I2 : B1 { };
+struct D : I1, I2, B2
+{
+	using B1::f;
+	using B2::f;
+	int g() { return f(0) + f(0.0); }
+};
+int main() { D d; return d.g(); }
+
+### DerivedLookupBeforeAccessRefused | REFUSED | 10.2 [class.member.lookup] p1, 11 [class.access] p5: lookup is done before access, so a private member of one base still makes a public one of another ambiguous
+struct A { private: int v = 1; };
+struct B { int v = 2; };
+struct C : A, B { };
+int main() { C c; return c.v; }
+
+### DerivedOverridesHiddenVirtual | 30 | 10.3 [class.virtual] p2, p3: a virtual function hidden by a function of another parameter is still overridden by a class derived again, and is called through the base
+struct A { virtual int F(int) { return 1; } };
+struct B : A { int F(char) { return 2; } };
+struct C : B { };
+struct D : C { int F(int) { return 4; } };
+int main()
+{
+	D d;
+	A* p = &d;
+	B& b = d;
+	int r = 0;
+	if (p->F(0) == 4) r += 2;
+	if (b.F('c') == 2) r += 4;
+	if (d.F(0) == 4) r += 8;
+	if (d.A::F(0) == 1) r += 16;
+	return r;
+}
+
+### DerivedOverrideTopLevelConst | 3 | 10.3 [class.virtual] p2, 8.3.5 [dcl.fct] p5: top-level const on a parameter isn't part of the function's type, so a function differing only in it overrides
+struct A { virtual int F(int a) { return a; } virtual int G(const int* p) { return *p; } };
+struct B : A { int F(const int a) override { return a + 10; } int G(const int* const p) override { return *p + 20; } };
+int main()
+{
+	B b;
+	A* p = &b;
+	int k = 1;
+	int r = 0;
+	if (p->F(1) == 11) r += 1;
+	if (p->G(&k) == 21) r += 2;
+	return r;
+}
+
+### DerivedPrivateOverrider | 6 | 10.3 [class.virtual] p2, 11.5 [class.access.virt] p1: access plays no part in overriding: a private function overrides a private virtual one, called through the base's public function
+class A
+{
+	virtual int Get() { return 1; }
+public:
+	int Call() { return Get(); }
+	virtual ~A() { }
+};
+class B : public A
+{
+	int Get() override { return 6; }
+};
+int main()
+{
+	B b;
+	A& a = b;
+	return a.Call();
+}
+
+### DerivedCovariantReferenceForPointerRefused | REFUSED | 10.3 [class.virtual] p7: a covariant return type is a pointer for a pointer or a reference for a reference, so a reference doesn't override a pointer
+struct A { };
+struct B : A { };
+struct X { virtual A* F(); };
+struct Y : X { B& F(); };
+int main() { return 0; }
+
+### DerivedCovariantMoreConstRefused | REFUSED | 10.3 [class.virtual] p7: the overrider's class may have no more cv-qualification than the overridden's
+struct A { };
+struct B : A { };
+struct X { virtual A* F(); };
+struct Y : X { const B* F(); };
+int main() { return 0; }
+
+### DerivedCovariantIncompleteRefused | REFUSED | 10.3 [class.virtual] p8: a covariant return type's class that differs from the overridden's is complete where the overrider is declared, or is the overrider's class
+struct A { };
+struct B;
+struct X { virtual A* F(); };
+struct Y : X { B* F(); };
+int main() { return 0; }
+
+### DerivedDiamondOverrideNotAbstract | 9 | 10.4 [class.abstract] p4, 10.3 [class.virtual] p2: an override on one path of a diamond is the final overrider of a virtual base's pure function, so the class is not abstract
+struct A { virtual int F() = 0; virtual ~A() { } };
+struct B : virtual A { int F() override { return 9; } };
+struct C : virtual A { };
+struct D : B, C { };
+int main()
+{
+	D d;
+	C* c = &d;
+	A* a = c;
+	return (a->F() == 9 && c->F() == 9) ? d.F() : 0;
+}

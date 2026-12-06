@@ -1,0 +1,141 @@
+### SpecialConversionFunctionTemplate | 15 | 14.5.2 [temp.mem] p5, p8, 12.3.2 [class.conv.fct] p1: a conversion function template converts to each type asked for, deduced from it
+int giSizes = 0;
+struct X
+{
+	int v;
+	template<class T> operator T() const { giSizes += sizeof(T); return T(v); }
+};
+int main()
+{
+	X x = { 3 };
+	int i = x;
+	long l = x;
+	char c = x;
+	double d = x;
+	int r = 0;
+	if (i == 3 && l == 3 && c == 3 && d == 3.0) r += 1;
+	if (giSizes == (int)(sizeof(int) + sizeof(long) + sizeof(char) + sizeof(double))) r += 2;
+	if (static_cast<short>(x) == 3) r += 4;
+	if (x.operator long() == 3L) r += 8;
+	return r;
+}
+
+### SpecialConversionToBaseNeverUsed | 7 | 12.3.2 [class.conv.fct] p1: a conversion function to a base class is never used to convert the class's object to the base: the base part is copied
+int giCalled = 0;
+struct B { int b = 1; };
+struct X : B
+{
+	X() { b = 5; }
+	operator B() { giCalled++; B t; t.b = 9; return t; }
+};
+int main()
+{
+	X x;
+	B c = x;
+	B d(x);
+	B e;
+	e = x;
+	int r = 0;
+	if (giCalled == 0) r += 1;
+	if (c.b == 5 && d.b == 5 && e.b == 5) r += 2;
+	if (x.operator B().b == 9) r += 4;
+	return r;
+}
+
+### SpecialConversionFunctionVirtual | 7 | 12.3.2 [class.conv.fct] p4, p5: conversion functions are inherited and may be virtual, a conversion through a reference to the base calling the derived class's
+struct V { virtual operator int() { return 1; } virtual ~V() { } };
+struct W : V { operator int() override { return 2; } };
+struct U : V { };
+int main()
+{
+	W w;
+	U u;
+	V& rv = w;
+	int i = rv;
+	int j = u;
+	return i * 3 + j;
+}
+
+### SpecialCopyConstructorWithDefault | 3 | 12.8 [class.copy] p2: a constructor whose first parameter is const X& and whose others have default arguments is a copy constructor, and copies
+int giCopies = 0;
+struct X
+{
+	int v;
+	X(int a) : v(a) { }
+	X(const X& o, int k = 1) : v(o.v + k) { giCopies++; }
+};
+X Pass(X x) { return x; }
+int main()
+{
+	X a(4);
+	X b = a;
+	X c(a, 10);
+	int r = 0;
+	if (b.v == 5 && c.v == 14 && giCopies == 2) r += 1;
+	if (Pass(a).v > 4) r += 2;
+	return r;
+}
+
+### SpecialCopyNonConstFromConstRefused | REFUSED | 12.8 [class.copy] p2, 8.5.3 [dcl.init.ref] p5: a class whose only copy constructor takes X& can't copy a const X
+struct X
+{
+	int v;
+	X() : v(1) { }
+	X(X& o) : v(o.v) { }
+};
+int main()
+{
+	const X a;
+	X b(a);
+	return b.v;
+}
+
+### SpecialAssignDeletedByConstRefused | REFUSED | 12.8 [class.copy] p23: the copy assignment the compiler would write is deleted for a const member of a type that isn't a class
+struct S { const int k; int v; };
+int main()
+{
+	S a = { 1, 2 };
+	S b = { 3, 4 };
+	a = b;
+	return a.v;
+}
+
+### SpecialClassOperatorNewHidesGlobalRefused | REFUSED | 12.5 [class.free] p2: a class's operator new hides the global one, so new B with only a placement form declared in B is refused
+typedef decltype(sizeof(0)) size_t;
+struct B
+{
+	int v = 1;
+	void* operator new(size_t, void* p) { return p; }
+};
+int main()
+{
+	B* p = new B;
+	return p->v;
+}
+
+### SpecialPackAndTypedefBaseInitialisers | 13 | 12.6.2 [class.base.init] p2, p16: a base is named in a member initialiser by a typedef of it, and a pack expansion initialises each base of the pack
+struct A { int a; A(int x) : a(x) { } };
+struct B { int b; B(int x) : b(x) { } };
+typedef A TA;
+template<class... T> struct D : T... { D(int v) : T(v)... { } };
+struct E : A { E() : TA(7) { } };
+int main()
+{
+	D<A, B> d(3);
+	E e;
+	return d.a + d.b + e.a;
+}
+
+### SpecialExplicitDefaultConstructor | 12 | 12.1 [class.ctor] p4, 8.5 [dcl.init] p7, p8: an explicit default constructor still default initialises and value initialises
+struct Z
+{
+	int v;
+	explicit Z() : v(4) { }
+};
+int main()
+{
+	Z a;
+	Z b{};
+	Z c = Z();
+	return a.v + b.v + c.v;
+}

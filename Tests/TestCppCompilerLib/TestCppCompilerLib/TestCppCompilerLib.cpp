@@ -42,6 +42,13 @@ void TestCPPClassLayout(void);
 void TestCPPContext(void);
 void TestCPPOverloads(void);
 void TestPreprocessorHeaderCache(void);
+void TestCPPObjectsAndNames(void);
+void TestCPPCallsAndRuntime(void);
+void TestCPPOptionsAndOutput(void);
+void TestCPPBasicAndConversions(void);
+void TestCPPOperatorsAndClasses(void);
+void TestCPPDeclarationsAndAccess(void);
+void TestCPPOverloadsAndTemplates(void);
 
 
 //A test file's entry point and its name, and whether it can be run in parts (TEST_PART).
@@ -90,6 +97,13 @@ static const STestCppCompilerLibFile gasTestFiles[] =
 	{ TestCPP65Spill, "TestCPP65Spill", false },
 	{ TestCPP65Jobs, "TestCPP65Jobs", false },
 	{ TestCPP65HeaderCache, "TestCPP65HeaderCache", false },
+	{ TestCPPObjectsAndNames, "TestCPPObjectsAndNames", false },
+	{ TestCPPCallsAndRuntime, "TestCPPCallsAndRuntime", false },
+	{ TestCPPOptionsAndOutput, "TestCPPOptionsAndOutput", false },
+	{ TestCPPBasicAndConversions, "TestCPPBasicAndConversions", false },
+	{ TestCPPOperatorsAndClasses, "TestCPPOperatorsAndClasses", false },
+	{ TestCPPDeclarationsAndAccess, "TestCPPDeclarationsAndAccess", false },
+	{ TestCPPOverloadsAndTemplates, "TestCPPOverloadsAndTemplates", false },
 };
 #define NUM_TEST_FILES	(sizeof(gasTestFiles) / sizeof(STestCppCompilerLibFile))
 

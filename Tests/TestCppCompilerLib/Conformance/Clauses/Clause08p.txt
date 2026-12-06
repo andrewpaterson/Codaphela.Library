@@ -1,0 +1,3 @@
+### DclMemberArrayZeroBoundRefused | REFUSED | 8.3.4 [dcl.array] p1: a member array's bound is greater than zero too
+struct F { int n; char d[0]; };
+int main() { F f; f.n = 1; return f.n; }

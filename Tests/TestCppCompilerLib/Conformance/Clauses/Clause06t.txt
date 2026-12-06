@@ -1,0 +1,80 @@
+### StmtSwitchCaseNegativeUnsignedRefused | REFUSED | 6.4.2 [stmt.switch] p2: a case value is a converted constant expression of the condition's promoted type, so -1 in a switch on an unsigned int narrows
+int main()
+{
+	unsigned u = 3;
+	switch (u)
+	{
+	case -1: return 1;
+	default: return 2;
+	}
+}
+
+### StmtSwitchCaseWiderThanCondition | 22 | 6.4.2 [stmt.switch] p2: a char condition is promoted to int, so case 300 is taken and never matches the char 300 converts to
+int F(char c)
+{
+	switch (c)
+	{
+	case 300: return 1;
+	case 44: return 2;
+	default: return 3;
+	}
+}
+int main()
+{
+	return F((char)44) * 10 + F((char)300);
+}
+
+### StmtReturnListExplicitRefused | REFUSED | 6.6.3 [stmt.return] p2, 13.3.1.7 [over.match.list] p1: return of a braced list is copy-list-initialisation, which uses no explicit constructor
+struct Q { explicit Q(int x) : v(x) { } int v; };
+Q Make() { return { 4 }; }
+int main()
+{
+	return Make().v;
+}
+
+### StmtDoConditionDeclarationRefused | REFUSED | 6.5 [stmt.iter] p1: a do's condition is an expression, never a declaration
+int main()
+{
+	int n = 0;
+	do { n++; } while (int x = 0);
+	return n;
+}
+
+### StmtRangeForUnknownBoundRefused | REFUSED | 6.5.4 [stmt.ranged] p1: an array of unknown bound is no range
+extern int ga[];
+int Sum()
+{
+	int s = 0;
+	for (int x : ga) s += x;
+	return s;
+}
+int ga[3] = { 1, 2, 3 };
+int main()
+{
+	return Sum();
+}
+
+### StmtRangeForOneMemberRefused | REFUSED | 6.5.4 [stmt.ranged] p1: a class with a member begin uses member begin and end, so a free end is never looked for
+struct R { int a[2]; int* begin() { return a; } };
+int* end(R& r) { return r.a + 2; }
+int main()
+{
+	R r = { { 1, 2 } };
+	int s = 0;
+	for (int x : r) s += x;
+	return s;
+}
+
+### StmtCaseRangeRefused | REFUSED | 6.1 [stmt.label] p1: a case label has one constant expression; g++'s case ranges aren't C++
+int F(int x)
+{
+	switch (x)
+	{
+	case 1 ... 3: return 1;
+	default: return 2;
+	}
+}
+int main()
+{
+	return F(2);
+}

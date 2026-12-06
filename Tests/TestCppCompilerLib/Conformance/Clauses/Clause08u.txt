@@ -1,0 +1,125 @@
+### DclAmbiguityParameterInBrackets | 3 | 8.2 [dcl.ambig.res] p7: a type name in brackets in a parameter is a function's parameter type, not a parameter's name in redundant brackets; a name that isn't a type is the parameter's
+struct T { int v; };
+int Twice(T t) { return t.v * 2; }
+int f(int(T));
+int g(int(x));
+int main()
+{
+	int (*pf)(int (*)(T)) = f;
+	int (*pg)(int) = g;
+	int r = 0;
+	if (pf(Twice) == 6) r += 1;
+	if (pg(4) == 5) r += 2;
+	return r;
+}
+int f(int (*p)(T)) { T t = { 3 }; return p(t); }
+int g(int x) { return x + 1; }
+
+### DclReferenceCvThroughTypedef | 7 | 8.3.2 [dcl.ref] p1: cv-qualifiers brought onto a reference by a typedef are ignored, so const A with A a typedef of int& is int&
+@SAME@
+typedef int& A;
+int main()
+{
+	int i = 1;
+	const A r = i;
+	r = 5;
+	int s = 0;
+	if (i == 5) s += 1;
+	if (Same<decltype(r), int&>::V) s += 2;
+	if (&r == &i) s += 4;
+	return s;
+}
+
+### DclVariadicParameterForms | 17 | 8.3.5 [dcl.fct] p3, p4: (int n...) is (int n, ...), and (...) takes any arguments at all
+int N(int n...) { return n; }
+int Any(...) { return 7; }
+int main()
+{
+	return N(3, 1, 2) + Any() + Any(1, 2.0, "x");
+}
+
+### DclDeletedInSizeofRefused | REFUSED | 8.4.3 [dcl.fct.def.delete] p2: a program that refers to a deleted function other than to declare it is ill-formed, in an unevaluated operand too
+int F(int) = delete;
+int main() { return sizeof(F(1)); }
+
+### DclBlockExternInitialiserRefused | REFUSED | 8.5 [dcl.init] p5: a block scope declaration of a variable with external linkage can't have an initialiser
+int g;
+int main()
+{
+	extern int g = 2;
+	return g;
+}
+
+### DclAggregateParenthesesRefused | REFUSED | 8.5 [dcl.init] p17: an aggregate isn't initialised from a list of expressions in brackets, which choose a constructor
+struct P { int a; int b; };
+int main()
+{
+	P q(1, 2);
+	return q.a;
+}
+
+### DclDesignatorsRefused | REFUSED | 8.5 [dcl.init] p1: C++14 has no designated initialisers; an initializer-clause is an expression or a list in braces
+struct P { int a; int b; };
+int main()
+{
+	P p = { .a = 1, .b = 2 };
+	return p.a;
+}
+
+### DclReferenceTemporaryKept | 3 | 12.2 [class.temporary] p5, 8.5.3 [dcl.init.ref] p5: a temporary bound to a reference, also through a member of it, a function's returned object or a conditional expression, lives as long as the reference
+int giGone = 0;
+struct S { int m; S(int v) : m(v) { } ~S() { giGone++; } };
+S Make(int v) { return S(v); }
+int main()
+{
+	int r = 0;
+	bool c = true;
+	int at = 0;
+	{
+		const int& k = S(5).m;
+		const S& f = Make(6);
+		const S& d = c ? S(1) : S(2);
+		at = giGone;
+		if (k == 5 && f.m == 6 && d.m == 1) r += 1;
+	}
+	if (giGone == at + 3) r += 2;
+	return r;
+}
+
+### DclInitialisationFirstToLast | 63 | 8 [dcl.decl] p3, 8.5.4 [dcl.init.list] p4: declarators are initialised first to last, and a list in braces of an aggregate or a std::initializer_list is worked out first to last
+@INITLIST@
+int giOrder = 0;
+int giGone = 0;
+int N(int v) { giOrder = giOrder * 10 + v; return v; }
+struct P { int a; int b; int c; };
+struct M { int v; M(int x) : v(x) { giOrder = giOrder * 10 + x; } ~M() { giGone = giGone * 10 + v; } };
+struct Q { M x; M y; };
+int Sum(std::initializer_list<int> l)
+{
+	int s = 0;
+	for (const int* p = l.begin(); p != l.end(); p++) s += *p;
+	return s;
+}
+int main()
+{
+	int r = 0;
+	giOrder = 0;
+	int a = N(1), b = N(2) + a;
+	if (giOrder == 12 && b == 3) r += 1;
+	giOrder = 0;
+	P p = { N(1), N(2), N(3) };
+	if (giOrder == 123 && p.c == 3) r += 2;
+	giOrder = 0;
+	int v[3] = { N(3), N(2), N(1) };
+	if (giOrder == 321 && v[0] == 3) r += 4;
+	giOrder = 0;
+	int s = Sum({ N(4), N(5), N(6) });
+	if (giOrder == 456 && s == 15) r += 8;
+	giOrder = 0;
+	{
+		Q q = { 1, 2 };
+		if (giOrder == 12 && q.y.v == 2) r += 16;
+	}
+	if (giGone == 21) r += 32;
+	return r;
+}

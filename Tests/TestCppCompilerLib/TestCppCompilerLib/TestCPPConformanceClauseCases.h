@@ -519,7 +519,7 @@ static const SConformanceCase gasConformanceClause2[] =
 		"const char* s = R\"a b(x)a b\";\n"
 		"int main() { return s[0]; }\n"
 	},
-	//2.14.5 [lex.string] p13: joined strings take the prefix one has; u8 joins with none
+	//2.14.5 [lex.string] p14: joined strings take the prefix one has; u8 joins with none
 	{
 		"LexStringConcatenation", 63,
 		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
@@ -536,12 +536,12 @@ static const SConformanceCase gasConformanceClause2[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//2.14.5 [lex.string] p13: u and U strings aren't joined
+	//2.14.5 [lex.string] p14: u and U strings aren't joined
 	{
 		"LexStringConcatenationMixedRefused", CONFORMANCE_REFUSED,
 		"int main() { return sizeof(u\"a\" U\"b\"); }\n"
 	},
-	//2.14.5 [lex.string] p13: a UTF-8 string isn't joined with a wide one
+	//2.14.5 [lex.string] p14: a UTF-8 string isn't joined with a wide one
 	{
 		"LexStringConcatenationUtf8WideRefused", CONFORMANCE_REFUSED,
 		"int main() { return sizeof(u8\"a\" L\"b\"); }\n"
@@ -665,6 +665,21 @@ static const SConformanceCase gasConformanceClause2[] =
 		"LexUserDefinedLiteralBadParametersRefused", CONFORMANCE_REFUSED,
 		"int operator\"\" _x(int v) { return v; }\n"
 		"int main() { return 1_x; }\n"
+	},
+	//2.14.5 [lex.string] p14: a UTF-8 string next to a char16_t one is a join the implementation may support; the compiler doesn't
+	{
+		"LexStringConcatenationUtf8Char16Refused", CONFORMANCE_REFUSED,
+		"int main() { return sizeof(u8\"a\" u\"b\"); }\n"
+	},
+	//2.14.5 [lex.string] p14: a wide string next to a char16_t one is a join the implementation may support; the compiler doesn't
+	{
+		"LexStringConcatenationWideChar16Refused", CONFORMANCE_REFUSED,
+		"int main() { return sizeof(L\"a\" u\"b\"); }\n"
+	},
+	//2.14.5 [lex.string] p14: a wide string next to a char32_t one is a join the implementation may support; the compiler doesn't
+	{
+		"LexStringConcatenationWideChar32Refused", CONFORMANCE_REFUSED,
+		"int main() { return sizeof(L\"a\" U\"b\"); }\n"
 	},
 };
 
@@ -2359,6 +2374,19 @@ static const SConformanceCase gasConformanceClause3[] =
 		"BasicAlignmentLocalNotPowerOfTwoRefused", CONFORMANCE_REFUSED,
 		"int main() { alignas(3) char c = 1; return c; }\n"
 	},
+	//3.4.2 [basic.lookup.argdep] p3: a variable found by ordinary lookup stops argument-dependent lookup, so a call of a variable that isn't callable finds no function in the argument's namespace
+	{
+		"BasicADLStoppedByVariableRefused", CONFORMANCE_REFUSED,
+		"namespace N { struct S { }; int F(S) { return 1; } }\n"
+		"int main() { int F = 0; N::S s; return F(s); }\n"
+	},
+	//3.4.2 [basic.lookup.argdep] p3: an object found by ordinary lookup stops argument-dependent lookup: its operator() is called, and the function of the name in the argument's namespace isn't a candidate
+	{
+		"BasicADLStoppedByCallableVariable", 2,
+		"namespace N { struct S { }; int F(S) { return 1; } }\n"
+		"struct C { int operator()(N::S) { return 2; } };\n"
+		"int main() { C F; N::S s; return F(s); }\n"
+	},
 };
 
 
@@ -3263,6 +3291,107 @@ static const SConformanceCase gasConformanceClause4[] =
 		"	if ((i < us) == (sizeof(int) > sizeof(short))) r += 8;\n"
 		"	if ((ll < ul) == (sizeof(long long) > sizeof(long)) && ll < u) r += 16;\n"
 		"	return r;\n"
+		"}\n"
+	},
+	//4.5 [conv.prom] p3, p5: an enumeration and a bit-field promote to the first of int and unsigned int that holds all their values, and a bit-field neither holds isn't promoted
+	{
+		"ConvPromotionWidths", 63,
+		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
+		"template<class T> struct Same<T, T> { enum { V = 1 }; };\n"
+		"template<bool B, class T, class F> struct If { typedef T Type; };\n"
+		"template<class T, class F> struct If<false, T, F> { typedef F Type; };\n"
+		"enum EWord { B0 = 0xFFFF };\n"
+		"struct SBits { long e : 16; unsigned long c : 16; unsigned long d : 17; long b : 20; };\n"
+		"int main()\n"
+		"{\n"
+		"	SBits s = { 1, 2, 3, 4 };\n"
+		"	const bool bShortInt = sizeof(int) == 2;\n"
+		"	int r = 0;\n"
+		"	if (Same<decltype(+s.e), int>::V) r |= 1;\n"
+		"	if (Same<decltype(+s.c), If<bShortInt, unsigned int, int>::Type>::V) r |= 2;\n"
+		"	if (Same<decltype(+s.d), If<bShortInt, unsigned long, int>::Type>::V) r |= 4;\n"
+		"	if (Same<decltype(+s.b), If<bShortInt, long, int>::Type>::V) r |= 8;\n"
+		"	if (Same<decltype(+B0), If<bShortInt, unsigned int, int>::Type>::V) r |= 16;\n"
+		"	if (+s.e + s.c + s.d + s.b == 10) r |= 32;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//4.10 [conv.ptr] p1: a character literal of zero is no integer literal, so it isn't a null pointer constant
+	{
+		"ConvNullPointerCharacterRefused", CONFORMANCE_REFUSED,
+		"int main() { int* p = '\\0'; return p ? 1 : 2; }\n"
+	},
+	//4.10 [conv.ptr] p1: an enumerator of zero isn't a null pointer constant
+	{
+		"ConvNullPointerEnumeratorRefused", CONFORMANCE_REFUSED,
+		"enum E { Z };\n"
+		"int main() { int* p = Z; return p ? 1 : 2; }\n"
+	},
+	//4.10 [conv.ptr] p1: a floating literal of zero isn't a null pointer constant
+	{
+		"ConvNullPointerFloatingRefused", CONFORMANCE_REFUSED,
+		"int main() { int* p = 0.0; return p ? 1 : 2; }\n"
+	},
+	//4.10 [conv.ptr] p1: a literal 0 in parentheses is a null pointer constant, for pointers to objects, to functions and to void
+	{
+		"ConvNullPointerParenthesised", 8,
+		"int f() { return 3; }\n"
+		"int main()\n"
+		"{\n"
+		"	int* p = (0);\n"
+		"	int (*q)() = (0);\n"
+		"	void* v = ((0));\n"
+		"	return (p ? 1 : 0) + (q ? 2 : 0) + (v ? 4 : 0) + (p == (0) ? 8 : 0);\n"
+		"}\n"
+	},
+	//4.11 [conv.mem] p2: a pointer to a member of a private base doesn't convert to a pointer to a member of the derived class outside it
+	{
+		"ConvMemberPointerPrivateBaseRefused", CONFORMANCE_REFUSED,
+		"struct A { int a; };\n"
+		"struct D : private A { };\n"
+		"int main() { int D::* p = &A::a; return p ? 1 : 2; }\n"
+	},
+	//4.11 [conv.mem] p2: a pointer to a member of a protected base doesn't convert to a pointer to a member of the derived class outside it
+	{
+		"ConvMemberPointerProtectedBaseOutsideRefused", CONFORMANCE_REFUSED,
+		"struct A { int a; };\n"
+		"struct D : protected A { int b; };\n"
+		"int main() { int D::* p = &A::a; return p ? 1 : 2; }\n"
+	},
+	//4.11 [conv.mem] p2: in the derived class's member function a protected base is reachable, and the conversion is made
+	{
+		"ConvMemberPointerProtectedBaseInMember", 7,
+		"struct A { int a; };\n"
+		"struct D : protected A\n"
+		"{\n"
+		"	int b;\n"
+		"	static int Get(D& d) { int D::* p = &A::a; d.*p = 7; return d.a; }\n"
+		"};\n"
+		"int main() { D d; d.b = 1; return D::Get(d); }\n"
+	},
+	//4.11 [conv.mem] p2: a pointer to a member of a base of a virtual base doesn't convert to a pointer to a member of the derived class
+	{
+		"ConvMemberPointerBaseOfVirtualBaseRefused", CONFORMANCE_REFUSED,
+		"struct A { int a; };\n"
+		"struct V : A { };\n"
+		"struct D : virtual V { };\n"
+		"int main() { int D::* p = &A::a; return p ? 1 : 2; }\n"
+	},
+	//4.12 [conv.bool] p1: a NaN isn't zero, so it converts to true, from a float and a double, a constant and a value read at run time
+	{
+		"ConvBooleanNaN", 63,
+		"#include <math.h>\n"
+		"volatile float gfNan = NAN;\n"
+		"int main()\n"
+		"{\n"
+		"	float f = NAN;\n"
+		"	double d = f;\n"
+		"	bool b = f;\n"
+		"	bool c = d;\n"
+		"	bool e = gfNan;\n"
+		"	double g = gfNan;\n"
+		"	bool h = g;\n"
+		"	return (b ? 1 : 0) + (c ? 2 : 0) + (e ? 4 : 0) + (h ? 8 : 0) + (f != f ? 16 : 0) + (!gfNan ? 0 : 32);\n"
 		"}\n"
 	},
 };
@@ -9143,6 +9272,154 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return Nothrow<int, int>::V + !Nothrow<SThrows, int>::V * 2 + Nothrow<SQuiet, int>::V * 4 + Nothrow<SQuiet, int, char>::V * 8 + !Nothrow<SThrows, int, int>::V * 16 + (Calls<int, int>::V && !Calls<int, int>::W) * 32;\n"
 		"}\n"
 	},
+	//5 [expr] p10: the usual arithmetic conversions depend on the types' widths: an unsigned short and an int are unsigned int where int can't hold every unsigned short, and an unsigned int and a long are long where long holds every unsigned int
+	{
+		"ExprArithmeticConversionsByWidth", 31,
+		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
+		"template<class T> struct Same<T, T> { enum { V = 1 }; };\n"
+		"template<bool B, class T, class F> struct If { typedef T Type; };\n"
+		"template<class T, class F> struct If<false, T, F> { typedef F Type; };\n"
+		"int main()\n"
+		"{\n"
+		"	unsigned short us = 1; int i = 1; unsigned int u = 1; long l = 1; long long ll = 1; float f = 1;\n"
+		"	int r = 0;\n"
+		"	if (Same<decltype(us + i), If<sizeof(short) == sizeof(int), unsigned int, int>::Type>::V) r |= 1;\n"
+		"	if (Same<decltype(u + l), If<(sizeof(long) > sizeof(int)), long, unsigned long>::Type>::V) r |= 2;\n"
+		"	if (Same<decltype(u + i), unsigned int>::V) r |= 4;\n"
+		"	if (Same<decltype(l + ll), long long>::V) r |= 8;\n"
+		"	if (Same<decltype(f + i), float>::V) r |= 16;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//5.1.2 [expr.prim.lambda] p20: a closure holding an object that can only be moved has a move constructor, which moves the object
+	{
+		"ExprLambdaMoveOnlyCaptureMoved", 50,
+		"struct M { int v; M(int x) : v(x) {} M(M&& o) : v(o.v) { o.v = 0; } M(const M&) = delete; };\n"
+		"int main()\n"
+		"{\n"
+		"	M m(5);\n"
+		"	auto f = [p = static_cast<M&&>(m)]() { return p.v; };\n"
+		"	auto g = static_cast<decltype(f)&&>(f);\n"
+		"	return g() * 10 + f() + m.v;\n"
+		"}\n"
+	},
+	//5.1.2 [expr.prim.lambda] p20: a closure holding an object that can't be copied can't be copied
+	{
+		"ExprLambdaMoveOnlyCaptureCopyRefused", CONFORMANCE_REFUSED,
+		"struct M { int v; M(int x) : v(x) {} M(M&& o) : v(o.v) { o.v = 0; } M(const M&) = delete; };\n"
+		"int main()\n"
+		"{\n"
+		"	M m(5);\n"
+		"	auto f = [p = static_cast<M&&>(m)]() { return p.v; };\n"
+		"	auto g = f;\n"
+		"	return g();\n"
+		"}\n"
+	},
+	//5.2.8 [expr.typeid] p3: a prvalue of a polymorphic class is no glvalue, so typeid gives its static type and the call isn't made
+	{
+		"ExprTypeidPolymorphicPrvalueUnevaluated", 3,
+		"#if defined(_MSC_VER) || defined(CONFORMANCE_HOST)\n"
+		"#include <typeinfo>\n"
+		"#else\n"
+		"namespace std { class type_info { public: bool operator==(const type_info& o) const noexcept; bool operator!=(const type_info& o) const noexcept; const char* name() const noexcept; }; }\n"
+		"#endif\n"
+		"struct P { virtual ~P() { } int v; };\n"
+		"struct Q : P { };\n"
+		"int gCalls = 0;\n"
+		"P Make() { gCalls++; P p; p.v = 1; return p; }\n"
+		"P& Poly() { gCalls += 10; static Q q; return q; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (typeid(Make()) == typeid(P) && gCalls == 0) r += 1;\n"
+		"	if (typeid(Poly()) == typeid(Q) && gCalls == 10) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//5.2.11 [expr.const.cast] p4: only a glvalue, or a prvalue of class type, is cast to an rvalue reference
+	{
+		"ConstCastRvalueToRvalueReferenceRefused", CONFORMANCE_REFUSED,
+		"int main()\n"
+		"{\n"
+		"	int&& r = const_cast<int&&>(5);\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//5.19 [expr.const] p2.5, 5 [expr] p4: unary minus of the least value overflows
+	{
+		"ConstantNegateLeastRefused", CONFORMANCE_REFUSED,
+		"constexpr long long L = -9223372036854775807LL - 1;\n"
+		"constexpr long long N = -L;\n"
+		"int main()\n"
+		"{\n"
+		"	return N == L;\n"
+		"}\n"
+	},
+	//5.19 [expr.const] p2.5: reading a local of a call that has returned is undefined
+	{
+		"ConstantDanglingLocalRefused", CONFORMANCE_REFUSED,
+		"constexpr const int* F() { int x = 1; return &x; }\n"
+		"constexpr int v = *F();\n"
+		"int main()\n"
+		"{\n"
+		"	return v;\n"
+		"}\n"
+	},
+	//5.19 [expr.const] p2.5, 5.6 [expr.mul] p4: a floating point division by zero is undefined
+	{
+		"ConstantFloatDivideByZeroRefused", CONFORMANCE_REFUSED,
+		"constexpr double d = 1.0 / 0.0;\n"
+		"int main()\n"
+		"{\n"
+		"	return d > 0;\n"
+		"}\n"
+	},
+	//5.19 [expr.const] p2.19, 5.10 [expr.eq] p2: == of the addresses of two objects is specified, so a constant, and false
+	{
+		"ConstantDifferentObjectsEqual", 7,
+		"int ga, gb;\n"
+		"static_assert(!(&ga == &gb), \"different objects\");\n"
+		"constexpr bool kSame = &ga == &gb;\n"
+		"enum { E = kSame ? 5 : 3 };\n"
+		"int main()\n"
+		"{\n"
+		"	return E + (&ga != &gb) * 4;\n"
+		"}\n"
+	},
+	//5.19 [expr.const] p2.12: a dynamic_cast is no constant
+	{
+		"ConstantDynamicCastRefused", CONFORMANCE_REFUSED,
+		"struct B { virtual int F() const { return 1; } };\n"
+		"struct D : B { };\n"
+		"constexpr D gd;\n"
+		"constexpr const D* p = dynamic_cast<const D*>(static_cast<const B*>(&gd));\n"
+		"int main()\n"
+		"{\n"
+		"	return p != 0;\n"
+		"}\n"
+	},
+	//5.19 [expr.const] p2.7.1: a const integer is read only after its initialisation
+	{
+		"ConstantReadBeforeInitialiserRefused", CONFORMANCE_REFUSED,
+		"extern const int k;\n"
+		"int a[k];\n"
+		"const int k = 3;\n"
+		"int main()\n"
+		"{\n"
+		"	return sizeof(a);\n"
+		"}\n"
+	},
+	//5.19 [expr.const] p2.7.2: a member of a const class object that isn't constexpr isn't read, though its initialiser is a constant
+	{
+		"ConstantConstClassObjectRefused", CONFORMANCE_REFUSED,
+		"struct P { int a; };\n"
+		"const P gp = { 1 };\n"
+		"enum { E = gp.a };\n"
+		"int main()\n"
+		"{\n"
+		"	return E;\n"
+		"}\n"
+	},
 };
 
 
@@ -10019,6 +10296,101 @@ static const SConformanceCase gasConformanceClause6[] =
 		"enum class C { A = 1 };\n"
 		"int Value() { return C::A; }\n"
 		"int main() { return Value(); }\n"
+	},
+	//6.4.2 [stmt.switch] p2: a case value is a converted constant expression of the condition's promoted type, so -1 in a switch on an unsigned int narrows
+	{
+		"StmtSwitchCaseNegativeUnsignedRefused", CONFORMANCE_REFUSED,
+		"int main()\n"
+		"{\n"
+		"	unsigned u = 3;\n"
+		"	switch (u)\n"
+		"	{\n"
+		"	case -1: return 1;\n"
+		"	default: return 2;\n"
+		"	}\n"
+		"}\n"
+	},
+	//6.4.2 [stmt.switch] p2: a char condition is promoted to int, so case 300 is taken and never matches the char 300 converts to
+	{
+		"StmtSwitchCaseWiderThanCondition", 22,
+		"int F(char c)\n"
+		"{\n"
+		"	switch (c)\n"
+		"	{\n"
+		"	case 300: return 1;\n"
+		"	case 44: return 2;\n"
+		"	default: return 3;\n"
+		"	}\n"
+		"}\n"
+		"int main()\n"
+		"{\n"
+		"	return F((char)44) * 10 + F((char)300);\n"
+		"}\n"
+	},
+	//6.6.3 [stmt.return] p2, 13.3.1.7 [over.match.list] p1: return of a braced list is copy-list-initialisation, which uses no explicit constructor
+	{
+		"StmtReturnListExplicitRefused", CONFORMANCE_REFUSED,
+		"struct Q { explicit Q(int x) : v(x) { } int v; };\n"
+		"Q Make() { return { 4 }; }\n"
+		"int main()\n"
+		"{\n"
+		"	return Make().v;\n"
+		"}\n"
+	},
+	//6.5 [stmt.iter] p1: a do's condition is an expression, never a declaration
+	{
+		"StmtDoConditionDeclarationRefused", CONFORMANCE_REFUSED,
+		"int main()\n"
+		"{\n"
+		"	int n = 0;\n"
+		"	do { n++; } while (int x = 0);\n"
+		"	return n;\n"
+		"}\n"
+	},
+	//6.5.4 [stmt.ranged] p1: an array of unknown bound is no range
+	{
+		"StmtRangeForUnknownBoundRefused", CONFORMANCE_REFUSED,
+		"extern int ga[];\n"
+		"int Sum()\n"
+		"{\n"
+		"	int s = 0;\n"
+		"	for (int x : ga) s += x;\n"
+		"	return s;\n"
+		"}\n"
+		"int ga[3] = { 1, 2, 3 };\n"
+		"int main()\n"
+		"{\n"
+		"	return Sum();\n"
+		"}\n"
+	},
+	//6.5.4 [stmt.ranged] p1: a class with a member begin uses member begin and end, so a free end is never looked for
+	{
+		"StmtRangeForOneMemberRefused", CONFORMANCE_REFUSED,
+		"struct R { int a[2]; int* begin() { return a; } };\n"
+		"int* end(R& r) { return r.a + 2; }\n"
+		"int main()\n"
+		"{\n"
+		"	R r = { { 1, 2 } };\n"
+		"	int s = 0;\n"
+		"	for (int x : r) s += x;\n"
+		"	return s;\n"
+		"}\n"
+	},
+	//6.1 [stmt.label] p1: a case label has one constant expression; g++'s case ranges aren't C++
+	{
+		"StmtCaseRangeRefused", CONFORMANCE_REFUSED,
+		"int F(int x)\n"
+		"{\n"
+		"	switch (x)\n"
+		"	{\n"
+		"	case 1 ... 3: return 1;\n"
+		"	default: return 2;\n"
+		"	}\n"
+		"}\n"
+		"int main()\n"
+		"{\n"
+		"	return F(2);\n"
+		"}\n"
 	},
 };
 
@@ -12681,6 +13053,175 @@ static const SConformanceCase gasConformanceClause8[] =
 		"	return 0;\n"
 		"}\n"
 	},
+	//8.3.4 [dcl.array] p1: a member array's bound is greater than zero too
+	{
+		"DclMemberArrayZeroBoundRefused", CONFORMANCE_REFUSED,
+		"struct F { int n; char d[0]; };\n"
+		"int main() { F f; f.n = 1; return f.n; }\n"
+	},
+	//8.2 [dcl.ambig.res] p7: a type name in brackets in a parameter is a function's parameter type, not a parameter's name in redundant brackets; a name that isn't a type is the parameter's
+	{
+		"DclAmbiguityParameterInBrackets", 3,
+		"struct T { int v; };\n"
+		"int Twice(T t) { return t.v * 2; }\n"
+		"int f(int(T));\n"
+		"int g(int(x));\n"
+		"int main()\n"
+		"{\n"
+		"	int (*pf)(int (*)(T)) = f;\n"
+		"	int (*pg)(int) = g;\n"
+		"	int r = 0;\n"
+		"	if (pf(Twice) == 6) r += 1;\n"
+		"	if (pg(4) == 5) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+		"int f(int (*p)(T)) { T t = { 3 }; return p(t); }\n"
+		"int g(int x) { return x + 1; }\n"
+	},
+	//8.3.2 [dcl.ref] p1: cv-qualifiers brought onto a reference by a typedef are ignored, so const A with A a typedef of int& is int&
+	{
+		"DclReferenceCvThroughTypedef", 7,
+		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
+		"template<class T> struct Same<T, T> { enum { V = 1 }; };\n"
+		"typedef int& A;\n"
+		"int main()\n"
+		"{\n"
+		"	int i = 1;\n"
+		"	const A r = i;\n"
+		"	r = 5;\n"
+		"	int s = 0;\n"
+		"	if (i == 5) s += 1;\n"
+		"	if (Same<decltype(r), int&>::V) s += 2;\n"
+		"	if (&r == &i) s += 4;\n"
+		"	return s;\n"
+		"}\n"
+	},
+	//8.3.5 [dcl.fct] p3, p4: (int n...) is (int n, ...), and (...) takes any arguments at all
+	{
+		"DclVariadicParameterForms", 17,
+		"int N(int n...) { return n; }\n"
+		"int Any(...) { return 7; }\n"
+		"int main()\n"
+		"{\n"
+		"	return N(3, 1, 2) + Any() + Any(1, 2.0, \"x\");\n"
+		"}\n"
+	},
+	//8.4.3 [dcl.fct.def.delete] p2: a program that refers to a deleted function other than to declare it is ill-formed, in an unevaluated operand too
+	{
+		"DclDeletedInSizeofRefused", CONFORMANCE_REFUSED,
+		"int F(int) = delete;\n"
+		"int main() { return sizeof(F(1)); }\n"
+	},
+	//8.5 [dcl.init] p5: a block scope declaration of a variable with external linkage can't have an initialiser
+	{
+		"DclBlockExternInitialiserRefused", CONFORMANCE_REFUSED,
+		"int g;\n"
+		"int main()\n"
+		"{\n"
+		"	extern int g = 2;\n"
+		"	return g;\n"
+		"}\n"
+	},
+	//8.5 [dcl.init] p17: an aggregate isn't initialised from a list of expressions in brackets, which choose a constructor
+	{
+		"DclAggregateParenthesesRefused", CONFORMANCE_REFUSED,
+		"struct P { int a; int b; };\n"
+		"int main()\n"
+		"{\n"
+		"	P q(1, 2);\n"
+		"	return q.a;\n"
+		"}\n"
+	},
+	//8.5 [dcl.init] p1: C++14 has no designated initialisers; an initializer-clause is an expression or a list in braces
+	{
+		"DclDesignatorsRefused", CONFORMANCE_REFUSED,
+		"struct P { int a; int b; };\n"
+		"int main()\n"
+		"{\n"
+		"	P p = { .a = 1, .b = 2 };\n"
+		"	return p.a;\n"
+		"}\n"
+	},
+	//12.2 [class.temporary] p5, 8.5.3 [dcl.init.ref] p5: a temporary bound to a reference, also through a member of it, a function's returned object or a conditional expression, lives as long as the reference
+	{
+		"DclReferenceTemporaryKept", 3,
+		"int giGone = 0;\n"
+		"struct S { int m; S(int v) : m(v) { } ~S() { giGone++; } };\n"
+		"S Make(int v) { return S(v); }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	bool c = true;\n"
+		"	int at = 0;\n"
+		"	{\n"
+		"		const int& k = S(5).m;\n"
+		"		const S& f = Make(6);\n"
+		"		const S& d = c ? S(1) : S(2);\n"
+		"		at = giGone;\n"
+		"		if (k == 5 && f.m == 6 && d.m == 1) r += 1;\n"
+		"	}\n"
+		"	if (giGone == at + 3) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//8 [dcl.decl] p3, 8.5.4 [dcl.init.list] p4: declarators are initialised first to last, and a list in braces of an aggregate or a std::initializer_list is worked out first to last
+	{
+		"DclInitialisationFirstToLast", 63,
+		"#ifdef CONFORMANCE_HOST\n"
+		"#include <initializer_list>\n"
+		"#else\n"
+		"typedef decltype(sizeof(0)) size_t;\n"
+		"namespace std { template<class T> class initializer_list { const T* mpFirst; size_t muiSize; public: constexpr initializer_list() noexcept : mpFirst(0), muiSize(0) {} constexpr size_t size() const noexcept { return muiSize; } constexpr const T* begin() const noexcept { return mpFirst; } constexpr const T* end() const noexcept { return mpFirst + muiSize; } }; }\n"
+		"#endif\n"
+		"int giOrder = 0;\n"
+		"int giGone = 0;\n"
+		"int N(int v) { giOrder = giOrder * 10 + v; return v; }\n"
+		"struct P { int a; int b; int c; };\n"
+		"struct M { int v; M(int x) : v(x) { giOrder = giOrder * 10 + x; } ~M() { giGone = giGone * 10 + v; } };\n"
+		"struct Q { M x; M y; };\n"
+		"int Sum(std::initializer_list<int> l)\n"
+		"{\n"
+		"	int s = 0;\n"
+		"	for (const int* p = l.begin(); p != l.end(); p++) s += *p;\n"
+		"	return s;\n"
+		"}\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	giOrder = 0;\n"
+		"	int a = N(1), b = N(2) + a;\n"
+		"	if (giOrder == 12 && b == 3) r += 1;\n"
+		"	giOrder = 0;\n"
+		"	P p = { N(1), N(2), N(3) };\n"
+		"	if (giOrder == 123 && p.c == 3) r += 2;\n"
+		"	giOrder = 0;\n"
+		"	int v[3] = { N(3), N(2), N(1) };\n"
+		"	if (giOrder == 321 && v[0] == 3) r += 4;\n"
+		"	giOrder = 0;\n"
+		"	int s = Sum({ N(4), N(5), N(6) });\n"
+		"	if (giOrder == 456 && s == 15) r += 8;\n"
+		"	giOrder = 0;\n"
+		"	{\n"
+		"		Q q = { 1, 2 };\n"
+		"		if (giOrder == 12 && q.y.v == 2) r += 16;\n"
+		"	}\n"
+		"	if (giGone == 21) r += 32;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//8.5.4 [dcl.init.list] p2: std::initializer_list isn't predefined, so a list in braces that would make one, a range for's, is refused when <initializer_list> isn't included
+	{
+		"DclInitListWithoutHeaderRefused", CONFORMANCE_REFUSED,
+		"int main()\n"
+		"{\n"
+		"	int s = 0;\n"
+		"	for (int x : {1, 2, 3})\n"
+		"	{\n"
+		"		s += x;\n"
+		"	}\n"
+		"	return s;\n"
+		"}\n"
+	},
 };
 
 
@@ -13432,6 +13973,142 @@ static const SConformanceCase gasConformanceClause9[] =
 		"struct S { static float g() { return 2.0f; } };\n"
 		"struct C { static constexpr float f = S::g(); };\n"
 		"int main() { return 0; }\n"
+	},
+	//9.2 [class.mem] p9: a member array without a bound is incomplete, so it isn't a member, last or not
+	{
+		"ClassMemberFlexibleArrayRefused", CONFORMANCE_REFUSED,
+		"struct F { int n; char d[]; };\n"
+		"int main() { F f; f.n = 1; return f.n; }\n"
+	},
+	//9.5 [class.union] p6: an anonymous union has no private or protected members
+	{
+		"ClassAnonymousUnionPrivateRefused", CONFORMANCE_REFUSED,
+		"struct S { int x; union { int a; private: int b; }; };\n"
+		"int main()\n"
+		"{\n"
+		"	S s;\n"
+		"	s.a = 1;\n"
+		"	return s.a;\n"
+		"}\n"
+	},
+	//9.5 [class.union] p5: an anonymous union defines only non-static data members, so no static one
+	{
+		"ClassAnonymousUnionStaticRefused", CONFORMANCE_REFUSED,
+		"struct S { int x; union { int a; static int b; }; };\n"
+		"int main()\n"
+		"{\n"
+		"	S s;\n"
+		"	s.a = 1;\n"
+		"	return s.a;\n"
+		"}\n"
+	},
+	//9.5 [class.union] p5: an anonymous union defines only non-static data members, so no nested type
+	{
+		"ClassAnonymousUnionNestedTypeRefused", CONFORMANCE_REFUSED,
+		"struct S { int x; union { int a; struct In { int i; }; }; };\n"
+		"int main()\n"
+		"{\n"
+		"	S s;\n"
+		"	s.a = 1;\n"
+		"	return s.a;\n"
+		"}\n"
+	},
+	//9.5 [class.union] p4: a union's member is changed by destroying the one that holds the value and making the other with placement new
+	{
+		"ClassUnionSwitchMember", 39,
+		"#include <new>\n"
+		"struct SUnionM { int v; SUnionM(int x) : v(x) { } ~SUnionM() { } };\n"
+		"struct SUnionN { int w; SUnionN() : w(9) { } };\n"
+		"union UMOrN { SUnionM m; SUnionN n; UMOrN() : m(3) { } ~UMOrN() { } };\n"
+		"int Switch(UMOrN& u)\n"
+		"{\n"
+		"	u.m.~SUnionM();\n"
+		"	new (&u.n) SUnionN;\n"
+		"	return u.n.w;\n"
+		"}\n"
+		"int main()\n"
+		"{\n"
+		"	UMOrN u;\n"
+		"	int r = u.m.v;\n"
+		"	return r * 10 + Switch(u);\n"
+		"}\n"
+	},
+	//9.5 [class.union] p1, 9.4.2 [class.static.data] p1: a union may have static data members, which aren't in its objects
+	{
+		"ClassUnionStaticMembers", 25,
+		"union U { int i; char c; static int s; static const int k = 4; };\n"
+		"int U::s = 3;\n"
+		"int main()\n"
+		"{\n"
+		"	U a, b;\n"
+		"	a.s = 5;\n"
+		"	return b.s + U::k + (sizeof(U) == sizeof(int)) * 16;\n"
+		"}\n"
+	},
+	//9.4 [class.static] p2: a static member named through an object still has the object's expression worked out
+	{
+		"ClassStaticThroughObjectEvaluated", 25,
+		"int gCalls = 0;\n"
+		"struct S { static int R() { return 7; } };\n"
+		"S G() { gCalls++; return S(); }\n"
+		"S* P() { gCalls += 10; static S s; return &s; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = G().R();\n"
+		"	r += P()->R();\n"
+		"	return r + gCalls;\n"
+		"}\n"
+	},
+	//9.4 [class.static] p3: a static member's initialiser is in its class's scope, so it names a base's static member before a global
+	{
+		"ClassStaticDefinitionFindsBase", 2,
+		"int g() { return 100; }\n"
+		"struct X { static int g() { return 2; } };\n"
+		"struct Y : X { static int i; };\n"
+		"int Y::i = g();\n"
+		"int main()\n"
+		"{\n"
+		"	return Y::i;\n"
+		"}\n"
+	},
+	//9.3 [class.mfct] p6: a static local of a member function is one object, whichever object the function is called on
+	{
+		"ClassMemberFunctionStaticLocalShared", 4,
+		"struct S { int Next() { static int n = 0; return ++n; } int m; };\n"
+		"int main()\n"
+		"{\n"
+		"	S a, b;\n"
+		"	a.Next();\n"
+		"	b.Next();\n"
+		"	a.Next();\n"
+		"	return b.Next();\n"
+		"}\n"
+	},
+	//9.3 [class.mfct] p3: a member function defined outside its class is inline if either declaration says so
+	{
+		"ClassMemberFunctionInlineEitherDeclaration", 7,
+		"struct S { inline int F(); int G(); int H() const; };\n"
+		"int S::F() { return 1; }\n"
+		"inline int S::G() { return 2; }\n"
+		"inline int S::H() const { return 4; }\n"
+		"int main()\n"
+		"{\n"
+		"	S s;\n"
+		"	return s.F() + s.G() + s.H();\n"
+		"}\n"
+	},
+	//14.3.1 [temp.arg.type] p2, 9.8 [class.local]: a local class is a template argument, of a class template and a deduced one
+	{
+		"ClassLocalTemplateArgument", 13,
+		"template<class T> int Size(const T&) { return sizeof(T); }\n"
+		"template<class T> struct Box { T t; int Get() { return t.v; } };\n"
+		"int main()\n"
+		"{\n"
+		"	struct L { int v; char c; };\n"
+		"	L l = { 5, 'a' };\n"
+		"	Box<L> b = { { 6, 'b' } };\n"
+		"	return (Size(l) == sizeof(L)) + b.Get() * 2;\n"
+		"}\n"
 	},
 };
 
@@ -14293,6 +14970,163 @@ static const SConformanceCase gasConformanceClause10[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//10 [class.derived] p4: a base-specifier followed by an ellipsis is a pack expansion, a base for each of the pack's classes
+	{
+		"DerivedPackExpansionBases", 7,
+		"struct A { int a = 1; };\n"
+		"struct B { int b = 2; };\n"
+		"struct C { int c = 4; };\n"
+		"template<class... T> struct D : T... { };\n"
+		"template<class... T> struct V : virtual T... { };\n"
+		"int main()\n"
+		"{\n"
+		"	D<A, B, C> d;\n"
+		"	D<> e;\n"
+		"	V<A, B> v;\n"
+		"	A* p = &d;\n"
+		"	C* q = &d;\n"
+		"	int r = 0;\n"
+		"	if (d.a + d.b + d.c == 7 && p->a == 1 && q->c == 4) r += 1;\n"
+		"	if (sizeof(e) >= 1) r += 2;\n"
+		"	if (v.a == 1 && v.b == 2) r += 4;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//10.2 [class.member.lookup] p13: f() found through two subobjects of one base needs this converted to it ambiguously
+	{
+		"DerivedLookupNonStaticTwoPathsRefused", CONFORMANCE_REFUSED,
+		"struct B1 { int f() { return 1; } static int f(int) { return 2; } };\n"
+		"struct I1 : B1 { };\n"
+		"struct I2 : B1 { };\n"
+		"struct D : I1, I2\n"
+		"{\n"
+		"	using B1::f;\n"
+		"	int g() { return f(); }\n"
+		"};\n"
+		"int main() { D d; return d.g(); }\n"
+	},
+	//10.2 [class.member.lookup] p13: a static member function of the set found through two subobjects is called, as is a function of a base reached once
+	{
+		"DerivedLookupStaticTwoPathsCalled", 7,
+		"struct B1 { int f() { return 1; } static int f(int) { return 2; } };\n"
+		"struct B2 { int f(double) { return 5; } };\n"
+		"struct I1 : B1 { };\n"
+		"struct I2 : B1 { };\n"
+		"struct D : I1, I2, B2\n"
+		"{\n"
+		"	using B1::f;\n"
+		"	using B2::f;\n"
+		"	int g() { return f(0) + f(0.0); }\n"
+		"};\n"
+		"int main() { D d; return d.g(); }\n"
+	},
+	//10.2 [class.member.lookup] p1, 11 [class.access] p5: lookup is done before access, so a private member of one base still makes a public one of another ambiguous
+	{
+		"DerivedLookupBeforeAccessRefused", CONFORMANCE_REFUSED,
+		"struct A { private: int v = 1; };\n"
+		"struct B { int v = 2; };\n"
+		"struct C : A, B { };\n"
+		"int main() { C c; return c.v; }\n"
+	},
+	//10.3 [class.virtual] p2, p3: a virtual function hidden by a function of another parameter is still overridden by a class derived again, and is called through the base
+	{
+		"DerivedOverridesHiddenVirtual", 30,
+		"struct A { virtual int F(int) { return 1; } };\n"
+		"struct B : A { int F(char) { return 2; } };\n"
+		"struct C : B { };\n"
+		"struct D : C { int F(int) { return 4; } };\n"
+		"int main()\n"
+		"{\n"
+		"	D d;\n"
+		"	A* p = &d;\n"
+		"	B& b = d;\n"
+		"	int r = 0;\n"
+		"	if (p->F(0) == 4) r += 2;\n"
+		"	if (b.F('c') == 2) r += 4;\n"
+		"	if (d.F(0) == 4) r += 8;\n"
+		"	if (d.A::F(0) == 1) r += 16;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//10.3 [class.virtual] p2, 8.3.5 [dcl.fct] p5: top-level const on a parameter isn't part of the function's type, so a function differing only in it overrides
+	{
+		"DerivedOverrideTopLevelConst", 3,
+		"struct A { virtual int F(int a) { return a; } virtual int G(const int* p) { return *p; } };\n"
+		"struct B : A { int F(const int a) override { return a + 10; } int G(const int* const p) override { return *p + 20; } };\n"
+		"int main()\n"
+		"{\n"
+		"	B b;\n"
+		"	A* p = &b;\n"
+		"	int k = 1;\n"
+		"	int r = 0;\n"
+		"	if (p->F(1) == 11) r += 1;\n"
+		"	if (p->G(&k) == 21) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//10.3 [class.virtual] p2, 11.5 [class.access.virt] p1: access plays no part in overriding: a private function overrides a private virtual one, called through the base's public function
+	{
+		"DerivedPrivateOverrider", 6,
+		"class A\n"
+		"{\n"
+		"	virtual int Get() { return 1; }\n"
+		"public:\n"
+		"	int Call() { return Get(); }\n"
+		"	virtual ~A() { }\n"
+		"};\n"
+		"class B : public A\n"
+		"{\n"
+		"	int Get() override { return 6; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	B b;\n"
+		"	A& a = b;\n"
+		"	return a.Call();\n"
+		"}\n"
+	},
+	//10.3 [class.virtual] p7: a covariant return type is a pointer for a pointer or a reference for a reference, so a reference doesn't override a pointer
+	{
+		"DerivedCovariantReferenceForPointerRefused", CONFORMANCE_REFUSED,
+		"struct A { };\n"
+		"struct B : A { };\n"
+		"struct X { virtual A* F(); };\n"
+		"struct Y : X { B& F(); };\n"
+		"int main() { return 0; }\n"
+	},
+	//10.3 [class.virtual] p7: the overrider's class may have no more cv-qualification than the overridden's
+	{
+		"DerivedCovariantMoreConstRefused", CONFORMANCE_REFUSED,
+		"struct A { };\n"
+		"struct B : A { };\n"
+		"struct X { virtual A* F(); };\n"
+		"struct Y : X { const B* F(); };\n"
+		"int main() { return 0; }\n"
+	},
+	//10.3 [class.virtual] p8: a covariant return type's class that differs from the overridden's is complete where the overrider is declared, or is the overrider's class
+	{
+		"DerivedCovariantIncompleteRefused", CONFORMANCE_REFUSED,
+		"struct A { };\n"
+		"struct B;\n"
+		"struct X { virtual A* F(); };\n"
+		"struct Y : X { B* F(); };\n"
+		"int main() { return 0; }\n"
+	},
+	//10.4 [class.abstract] p4, 10.3 [class.virtual] p2: an override on one path of a diamond is the final overrider of a virtual base's pure function, so the class is not abstract
+	{
+		"DerivedDiamondOverrideNotAbstract", 9,
+		"struct A { virtual int F() = 0; virtual ~A() { } };\n"
+		"struct B : virtual A { int F() override { return 9; } };\n"
+		"struct C : virtual A { };\n"
+		"struct D : B, C { };\n"
+		"int main()\n"
+		"{\n"
+		"	D d;\n"
+		"	C* c = &d;\n"
+		"	A* a = c;\n"
+		"	return (a->F() == 9 && c->F() == 9) ? d.F() : 0;\n"
+		"}\n"
+	},
 };
 
 
@@ -14736,6 +15570,378 @@ static const SConformanceCase gasConformanceClause11[] =
 		"AccessPrivateDestructorRefused", CONFORMANCE_REFUSED,
 		"class C { ~C() { } };\n"
 		"int main() { C c; return 0; }\n"
+	},
+	//11 [class.access] p4: access is checked on the function overload resolution chooses, so a public overload is called beside a private one
+	{
+		"AccessOverloadChosen", 3,
+		"class C\n"
+		"{\n"
+		"	int F(long) { return 2; }\n"
+		"public:\n"
+		"	int F(int) { return 1; }\n"
+		"	int G() { return F(1L); }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	C c;\n"
+		"	return c.F(1) + c.G();\n"
+		"}\n"
+	},
+	//11 [class.access] p4: access is checked on the function overload resolution chooses: a private overload chosen is refused
+	{
+		"AccessOverloadChosenPrivateRefused", CONFORMANCE_REFUSED,
+		"class C\n"
+		"{\n"
+		"	int F(long) { return 2; }\n"
+		"public:\n"
+		"	int F(int) { return 1; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	C c;\n"
+		"	return c.F(1L);\n"
+		"}\n"
+	},
+	//12 [special] p4, 11 [class.access] p4: a private copy constructor is refused where an object is copied outside the class
+	{
+		"AccessPrivateCopyConstructorRefused", CONFORMANCE_REFUSED,
+		"class C\n"
+		"{\n"
+		"	C(const C&);\n"
+		"public:\n"
+		"	C() { }\n"
+		"	int v = 1;\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	C a;\n"
+		"	C b(a);\n"
+		"	return b.v;\n"
+		"}\n"
+	},
+	//5.3.4 [expr.new] p19, 12.4 [class.dtor] p11: new of one object of a class with a private destructor doesn't invoke the destructor, and is taken
+	{
+		"AccessNewPrivateDestructor", 4,
+		"typedef decltype(sizeof(0)) size_t;\n"
+		"char gacHeap[1024];\n"
+		"size_t guiHeap = 0;\n"
+		"size_t guiLastSize = 0;\n"
+		"int giNews = 0;\n"
+		"int giDeletes = 0;\n"
+		"void* Allocate(size_t n) { void* p = gacHeap + guiHeap; for (size_t i = 0; i < n; i++) gacHeap[guiHeap + i] = 0x55; guiHeap += (n + 7) & ~(size_t)7; guiLastSize = n; giNews++; return p; }\n"
+		"void* operator new(size_t n) { return Allocate(n); }\n"
+		"void* operator new[](size_t n) { return Allocate(n); }\n"
+		"void operator delete(void* p) noexcept { if (p) giDeletes++; }\n"
+		"void operator delete[](void* p) noexcept { if (p) giDeletes++; }\n"
+		"void operator delete(void* p, size_t) noexcept { if (p) giDeletes++; }\n"
+		"void operator delete[](void* p, size_t) noexcept { if (p) giDeletes++; }\n"
+		"class C\n"
+		"{\n"
+		"	~C() { }\n"
+		"public:\n"
+		"	int v = 4;\n"
+		"	static void Free(C* p) { delete p; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	C* p = new C;\n"
+		"	int v = p->v;\n"
+		"	C::Free(p);\n"
+		"	return (giDeletes == 1) ? v : 0;\n"
+		"}\n"
+	},
+	//12.4 [class.dtor] p11: delete of an object whose destructor is private is refused outside the class
+	{
+		"AccessDeletePrivateDestructorRefused", CONFORMANCE_REFUSED,
+		"class C\n"
+		"{\n"
+		"	~C() { }\n"
+		"public:\n"
+		"	int v = 4;\n"
+		"};\n"
+		"void Free(C* p) { delete p; }\n"
+		"int main() { return 0; }\n"
+	},
+	//11 [class.access] p1, p4: a private enumerator is refused outside its class
+	{
+		"AccessPrivateEnumeratorRefused", CONFORMANCE_REFUSED,
+		"class C\n"
+		"{\n"
+		"	enum { K = 1 };\n"
+		"public:\n"
+		"	int v = 0;\n"
+		"};\n"
+		"int main() { return C::K; }\n"
+	},
+	//11 [class.access] p4, 13.5 [over.oper] p1: a private operator function chosen for an operator is refused outside its class
+	{
+		"AccessPrivateOperatorRefused", CONFORMANCE_REFUSED,
+		"class C\n"
+		"{\n"
+		"	int operator+(int i) { return i; }\n"
+		"public:\n"
+		"	int v = 0;\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	C c;\n"
+		"	return c + 1;\n"
+		"}\n"
+	},
+	//11 [class.access] p4: access applies to every name, in an unevaluated operand of sizeof too
+	{
+		"AccessPrivateInSizeofRefused", CONFORMANCE_REFUSED,
+		"class C { int v; public: C() : v(0) { } };\n"
+		"int main()\n"
+		"{\n"
+		"	C* p = 0;\n"
+		"	return sizeof(p->v);\n"
+		"}\n"
+	},
+	//11 [class.access] p4: access applies to every name, in decltype's operand too
+	{
+		"AccessPrivateInDecltypeRefused", CONFORMANCE_REFUSED,
+		"class C { int v; public: C() : v(0) { } };\n"
+		"int main()\n"
+		"{\n"
+		"	decltype(C().v) x = 0;\n"
+		"	return x;\n"
+		"}\n"
+	},
+	//11.2 [class.access.base] p4, 8.5.3 [dcl.init.ref] p5: a reference to a private base isn't bound to a derived object outside the derived class
+	{
+		"AccessPrivateBaseReferenceRefused", CONFORMANCE_REFUSED,
+		"struct B { int v = 1; };\n"
+		"class D : private B { };\n"
+		"int main()\n"
+		"{\n"
+		"	D d;\n"
+		"	B& r = d;\n"
+		"	return r.v;\n"
+		"}\n"
+	},
+	//11.2 [class.access.base] p4, 4.10 [conv.ptr] p3: static_cast to a private base is refused outside the derived class
+	{
+		"AccessPrivateBaseStaticCastRefused", CONFORMANCE_REFUSED,
+		"struct B { int v = 1; };\n"
+		"class D : private B { };\n"
+		"int main()\n"
+		"{\n"
+		"	D d;\n"
+		"	B* p = static_cast<B*>(&d);\n"
+		"	return p->v;\n"
+		"}\n"
+	},
+	//4.11 [conv.mem] p2, 11.2 [class.access.base] p4: a pointer to a member of a private base doesn't convert to one of the derived class outside it
+	{
+		"AccessPrivateBaseMemberPointerRefused", CONFORMANCE_REFUSED,
+		"struct B { int v = 1; };\n"
+		"class D : private B { };\n"
+		"int main()\n"
+		"{\n"
+		"	int D::* p = &B::v;\n"
+		"	return p ? 1 : 0;\n"
+		"}\n"
+	},
+	//5.4 [expr.cast] p4: the cast notation converts a pointer to a derived class to one to an inaccessible base, outside the class and in a class derived from it
+	{
+		"AccessCastNotationInaccessibleBase", 7,
+		"struct B { int v = 3; };\n"
+		"class D : private B { public: int w = 4; };\n"
+		"struct E : D\n"
+		"{\n"
+		"	int Get() { ::B* p = (::B*)this; return p->v; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	D d;\n"
+		"	B* p = (B*)&d;\n"
+		"	E e;\n"
+		"	return p->v + e.Get() + ((char*)p == (char*)&d ? 1 : 0);\n"
+		"}\n"
+	},
+	//5.2.7 [expr.dynamic.cast] p8: dynamic_cast from a private base to the derived class fails at run time, giving a null pointer
+	{
+		"AccessDynamicCastPrivateBaseNull", 5,
+		"struct B { virtual ~B() { } };\n"
+		"class D : private B { public: B* Base() { return this; } };\n"
+		"struct P : B { };\n"
+		"int main()\n"
+		"{\n"
+		"	D d;\n"
+		"	P q;\n"
+		"	B* p = d.Base();\n"
+		"	B* b = &q;\n"
+		"	int r = 0;\n"
+		"	if (dynamic_cast<D*>(p) == 0) r += 1;\n"
+		"	if (dynamic_cast<P*>(b) == &q) r += 4;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//14.5.4 [temp.friend] p1, 11.3 [class.friend] p1: a friend declaration naming one instance of a function template makes that instance a friend
+	{
+		"AccessFriendOneInstance", 5,
+		"template<class T> int Only(T t);\n"
+		"class C\n"
+		"{\n"
+		"	int v = 3;\n"
+		"	friend int Only<int>(int);\n"
+		"};\n"
+		"template<class T> int Only(T t) { C c; return c.v + (int)t; }\n"
+		"int main() { return Only<int>(2); }\n"
+	},
+	//14.5.4 [temp.friend] p1, 11.3 [class.friend] p1: another instance of the function template isn't a friend
+	{
+		"AccessFriendOtherInstanceRefused", CONFORMANCE_REFUSED,
+		"template<class T> int Only(T t);\n"
+		"class C\n"
+		"{\n"
+		"	int v = 3;\n"
+		"	friend int Only<int>(int);\n"
+		"};\n"
+		"template<class T> int Only(T t) { C c; return c.v + (int)t; }\n"
+		"int main() { return Only<char>(2); }\n"
+	},
+	//11.3 [class.friend] p6, p7, 3.4.2 [basic.lookup.argdep] p4: friends defined in a class template are functions of each instance, found by argument-dependent lookup
+	{
+		"AccessFriendsDefinedInClassTemplate", 17,
+		"template<class T> class R\n"
+		"{\n"
+		"	T v;\n"
+		"public:\n"
+		"	R(T x) : v(x) { }\n"
+		"	friend int G(const R& r) { return (int)r.v; }\n"
+		"	friend bool operator==(const R& a, const R& b) { return a.v == b.v; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	R<int> a(3);\n"
+		"	R<char> b(4);\n"
+		"	R<int> c(3);\n"
+		"	return G(a) + G(b) + (a == c ? 10 : 0);\n"
+		"}\n"
+	},
+	//11.3 [class.friend] p7: a friend function defined in its class is in the class's scope, naming its types and static members without the class's name
+	{
+		"AccessFriendBodyInClassScope", 7,
+		"class C\n"
+		"{\n"
+		"	typedef int I;\n"
+		"	static const int K = 6;\n"
+		"	int v = 1;\n"
+		"	friend int Get(const C& c) { I k = K; return k + c.v; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	C c;\n"
+		"	return Get(c);\n"
+		"}\n"
+	},
+	//11 [class.access] p9: a default template argument's names are checked where the argument is written, so a protected typedef named there is refused
+	{
+		"AccessDefaultTemplateArgumentRefused", CONFORMANCE_REFUSED,
+		"class B { };\n"
+		"template<class T> class C\n"
+		"{\n"
+		"protected:\n"
+		"	typedef T TT;\n"
+		"};\n"
+		"template<class U, class V = typename U::TT> class D : public U { };\n"
+		"D<C<B> >* d;\n"
+		"int main() { return d ? 1 : 0; }\n"
+	},
+	//14.6 [temp.res] p9, 11 [class.access] p4: a member named through a template parameter is checked in each instance made, so a private member is no error where no instance names it
+	{
+		"AccessTemplateCheckedWhenInstantiated", 5,
+		"class C { int v = 2; public: int w = 3; };\n"
+		"struct P { int v = 5; };\n"
+		"template<class T> int Read(T& t) { return t.v; }\n"
+		"int main()\n"
+		"{\n"
+		"	P p;\n"
+		"	C c;\n"
+		"	return Read(p) + (c.w - 3);\n"
+		"}\n"
+	},
+	//14.6 [temp.res] p9, 11 [class.access] p4: the instance that names a private member through a template parameter is refused
+	{
+		"AccessTemplateInstanceRefused", CONFORMANCE_REFUSED,
+		"class C { int v = 2; public: int w = 3; };\n"
+		"template<class T> int Read(T& t) { return t.v; }\n"
+		"int main()\n"
+		"{\n"
+		"	C c;\n"
+		"	return Read(c);\n"
+		"}\n"
+	},
+	//11 [class.access] p2: a local class of a member function, and a lambda in it, may name what the member function may
+	{
+		"AccessLocalClassAndLambda", 45,
+		"class C\n"
+		"{\n"
+		"	int v = 4;\n"
+		"	static int s;\n"
+		"public:\n"
+		"	int Run()\n"
+		"	{\n"
+		"		struct L { int Get(C& c) { return c.v + s; } };\n"
+		"		auto f = [this]() { return v * 10; };\n"
+		"		L l;\n"
+		"		return l.Get(*this) + f();\n"
+		"	}\n"
+		"};\n"
+		"int C::s = 1;\n"
+		"int main()\n"
+		"{\n"
+		"	C c;\n"
+		"	return c.Run();\n"
+		"}\n"
+	},
+	//11.4 [class.protected] p1: N4140's example: a protected member is named through a D2, also qualified with B, through this in D2's member, and a protected static member through B
+	{
+		"AccessProtectedExampleKept", 31,
+		"class B\n"
+		"{\n"
+		"protected:\n"
+		"	int i;\n"
+		"	static int j;\n"
+		"};\n"
+		"int B::j = 0;\n"
+		"class D1 : public B { };\n"
+		"class D2 : public B\n"
+		"{\n"
+		"	friend void fr(B*, D1*, D2*);\n"
+		"	void mem(B*, D1*);\n"
+		"public:\n"
+		"	int Run() { mem(0, 0); return i; }\n"
+		"	int Get() { return i; }\n"
+		"	static int GetJ() { return j; }\n"
+		"};\n"
+		"void fr(B* pb, D1* p1, D2* p2)\n"
+		"{\n"
+		"	p2->i = 3;\n"
+		"	p2->B::i = 4;\n"
+		"}\n"
+		"void D2::mem(B* pb, D1* p1)\n"
+		"{\n"
+		"	i = 3;\n"
+		"	B::i = 4;\n"
+		"	j = 5;\n"
+		"	B::j = 6;\n"
+		"}\n"
+		"int main()\n"
+		"{\n"
+		"	D2 d;\n"
+		"	int r = 0;\n"
+		"	if (d.Run() == 4) r += 1;\n"
+		"	if (D2::GetJ() == 6) r += 2;\n"
+		"	fr(0, 0, &d);\n"
+		"	if (d.Get() == 4) r += 4;\n"
+		"	d.Run();\n"
+		"	if (d.Get() == 4) r += 8;\n"
+		"	if (sizeof(D2) == sizeof(int)) r += 16;\n"
+		"	return r;\n"
+		"}\n"
 	},
 };
 
@@ -15699,6 +16905,166 @@ static const SConformanceCase gasConformanceClause12[] =
 		"struct SGone { ~SGone() = delete; };\n"
 		"void Gone(SGone* p) { p->~SGone(); }\n"
 		"int main() { return 0; }\n"
+	},
+	//14.5.2 [temp.mem] p5, p8, 12.3.2 [class.conv.fct] p1: a conversion function template converts to each type asked for, deduced from it
+	{
+		"SpecialConversionFunctionTemplate", 15,
+		"int giSizes = 0;\n"
+		"struct X\n"
+		"{\n"
+		"	int v;\n"
+		"	template<class T> operator T() const { giSizes += sizeof(T); return T(v); }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	X x = { 3 };\n"
+		"	int i = x;\n"
+		"	long l = x;\n"
+		"	char c = x;\n"
+		"	double d = x;\n"
+		"	int r = 0;\n"
+		"	if (i == 3 && l == 3 && c == 3 && d == 3.0) r += 1;\n"
+		"	if (giSizes == (int)(sizeof(int) + sizeof(long) + sizeof(char) + sizeof(double))) r += 2;\n"
+		"	if (static_cast<short>(x) == 3) r += 4;\n"
+		"	if (x.operator long() == 3L) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//12.3.2 [class.conv.fct] p1: a conversion function to a base class is never used to convert the class's object to the base: the base part is copied
+	{
+		"SpecialConversionToBaseNeverUsed", 7,
+		"int giCalled = 0;\n"
+		"struct B { int b = 1; };\n"
+		"struct X : B\n"
+		"{\n"
+		"	X() { b = 5; }\n"
+		"	operator B() { giCalled++; B t; t.b = 9; return t; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	X x;\n"
+		"	B c = x;\n"
+		"	B d(x);\n"
+		"	B e;\n"
+		"	e = x;\n"
+		"	int r = 0;\n"
+		"	if (giCalled == 0) r += 1;\n"
+		"	if (c.b == 5 && d.b == 5 && e.b == 5) r += 2;\n"
+		"	if (x.operator B().b == 9) r += 4;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//12.3.2 [class.conv.fct] p4, p5: conversion functions are inherited and may be virtual, a conversion through a reference to the base calling the derived class's
+	{
+		"SpecialConversionFunctionVirtual", 7,
+		"struct V { virtual operator int() { return 1; } virtual ~V() { } };\n"
+		"struct W : V { operator int() override { return 2; } };\n"
+		"struct U : V { };\n"
+		"int main()\n"
+		"{\n"
+		"	W w;\n"
+		"	U u;\n"
+		"	V& rv = w;\n"
+		"	int i = rv;\n"
+		"	int j = u;\n"
+		"	return i * 3 + j;\n"
+		"}\n"
+	},
+	//12.8 [class.copy] p2: a constructor whose first parameter is const X& and whose others have default arguments is a copy constructor, and copies
+	{
+		"SpecialCopyConstructorWithDefault", 3,
+		"int giCopies = 0;\n"
+		"struct X\n"
+		"{\n"
+		"	int v;\n"
+		"	X(int a) : v(a) { }\n"
+		"	X(const X& o, int k = 1) : v(o.v + k) { giCopies++; }\n"
+		"};\n"
+		"X Pass(X x) { return x; }\n"
+		"int main()\n"
+		"{\n"
+		"	X a(4);\n"
+		"	X b = a;\n"
+		"	X c(a, 10);\n"
+		"	int r = 0;\n"
+		"	if (b.v == 5 && c.v == 14 && giCopies == 2) r += 1;\n"
+		"	if (Pass(a).v > 4) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//12.8 [class.copy] p2, 8.5.3 [dcl.init.ref] p5: a class whose only copy constructor takes X& can't copy a const X
+	{
+		"SpecialCopyNonConstFromConstRefused", CONFORMANCE_REFUSED,
+		"struct X\n"
+		"{\n"
+		"	int v;\n"
+		"	X() : v(1) { }\n"
+		"	X(X& o) : v(o.v) { }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	const X a;\n"
+		"	X b(a);\n"
+		"	return b.v;\n"
+		"}\n"
+	},
+	//12.8 [class.copy] p23: the copy assignment the compiler would write is deleted for a const member of a type that isn't a class
+	{
+		"SpecialAssignDeletedByConstRefused", CONFORMANCE_REFUSED,
+		"struct S { const int k; int v; };\n"
+		"int main()\n"
+		"{\n"
+		"	S a = { 1, 2 };\n"
+		"	S b = { 3, 4 };\n"
+		"	a = b;\n"
+		"	return a.v;\n"
+		"}\n"
+	},
+	//12.5 [class.free] p2: a class's operator new hides the global one, so new B with only a placement form declared in B is refused
+	{
+		"SpecialClassOperatorNewHidesGlobalRefused", CONFORMANCE_REFUSED,
+		"typedef decltype(sizeof(0)) size_t;\n"
+		"struct B\n"
+		"{\n"
+		"	int v = 1;\n"
+		"	void* operator new(size_t, void* p) { return p; }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	B* p = new B;\n"
+		"	return p->v;\n"
+		"}\n"
+	},
+	//12.6.2 [class.base.init] p2, p16: a base is named in a member initialiser by a typedef of it, and a pack expansion initialises each base of the pack
+	{
+		"SpecialPackAndTypedefBaseInitialisers", 13,
+		"struct A { int a; A(int x) : a(x) { } };\n"
+		"struct B { int b; B(int x) : b(x) { } };\n"
+		"typedef A TA;\n"
+		"template<class... T> struct D : T... { D(int v) : T(v)... { } };\n"
+		"struct E : A { E() : TA(7) { } };\n"
+		"int main()\n"
+		"{\n"
+		"	D<A, B> d(3);\n"
+		"	E e;\n"
+		"	return d.a + d.b + e.a;\n"
+		"}\n"
+	},
+	//12.1 [class.ctor] p4, 8.5 [dcl.init] p7, p8: an explicit default constructor still default initialises and value initialises
+	{
+		"SpecialExplicitDefaultConstructor", 12,
+		"struct Z\n"
+		"{\n"
+		"	int v;\n"
+		"	explicit Z() : v(4) { }\n"
+		"};\n"
+		"int main()\n"
+		"{\n"
+		"	Z a;\n"
+		"	Z b{};\n"
+		"	Z c = Z();\n"
+		"	return a.v + b.v + c.v;\n"
+		"}\n"
 	},
 };
 
@@ -16770,6 +18136,72 @@ static const SConformanceCase gasConformanceClause13[] =
 		"OverBuiltSubscriptAmbiguousRefused", CONFORMANCE_REFUSED,
 		"struct T { int* p; operator int*() const { return p; } operator char*() const { return 0; } };\n"
 		"int main() { int i = 1; T t = { &i }; return t[0]; }\n"
+	},
+	//13.3.3.2 [over.ics.rank] p3: two reference bindings to a function lvalue: binding an lvalue reference is better than binding an rvalue reference
+	{
+		"OverRankFunctionLvalueReference", 1,
+		"void G() {}\n"
+		"int F(void (&)()) { return 1; }\n"
+		"int F(void (&&)()) { return 2; }\n"
+		"int main()\n"
+		"{\n"
+		"	return F(G);\n"
+		"}\n"
+	},
+	//8.4.3 [dcl.fct.def.delete] p2: a deleted function chosen by overload resolution makes the call ill-formed
+	{
+		"OverDeletedChosenRefused", CONFORMANCE_REFUSED,
+		"void F(char) = delete;\n"
+		"int F(long a) { return (int)a; }\n"
+		"int main() { return F('a'); }\n"
+	},
+	//13.3.3.1 [over.best.ics] p4: copy initialisation of a class uses one user-defined conversion, so A to int to Y is not tried
+	{
+		"OverIcsTwoUserDefinedRefused", CONFORMANCE_REFUSED,
+		"struct A { operator int() { return 1; } };\n"
+		"struct Y { Y(int i) : v(i) {} int v; };\n"
+		"int main() { Y y1 = A(); return y1.v; }\n"
+	},
+	//13.5.3 [over.ass] p2: an assignment operator can be virtual, and assigning through a base pointer calls the override; it may return anything
+	{
+		"OverOperatorAssignmentVirtual", 99,
+		"struct B { int v; virtual int operator=(int i) { v = i; return 1; } };\n"
+		"struct D : B { int operator=(int i) { v = i + 1; return 2; } };\n"
+		"struct T { int v; int operator=(int i) { v = i; return i * 2; } };\n"
+		"int main()\n"
+		"{\n"
+		"	D d;\n"
+		"	B* p = &d;\n"
+		"	int r = (*p = 98);\n"
+		"	T t;\n"
+		"	int s = (t = 5);\n"
+		"	return (r == 2) && (s == 10) && (t.v == 5) ? d.v : 0;\n"
+		"}\n"
+	},
+	//13.5.5 [over.sub] p1: x[{...}] calls operator[] with the braced list as its argument
+	{
+		"OverOperatorSubscriptBracedList", 2,
+		"struct S { int operator[](int i) { return i; } };\n"
+		"int main() { S s; return s[{2}]; }\n"
+	},
+	//13.5.6 [over.ref] p1: x->m is (x.operator->())->m, so an operator-> that returns an int can't be used with ->
+	{
+		"OverOperatorArrowResultRefused", CONFORMANCE_REFUSED,
+		"struct A { int v; };\n"
+		"struct P { int operator->() { return 1; } };\n"
+		"int main() { P p; return p->v; }\n"
+	},
+	//13.5.8 [over.literal] p7: a literal operator may be constexpr, and a literal calling it is a constant expression; literal operators of one suffix overload
+	{
+		"OverLiteralConstexpr", 15,
+		"constexpr unsigned long long operator\"\" _k(unsigned long long v) { return v * 2; }\n"
+		"constexpr int operator\"\" _k(long double v) { return v > 1.0 ? 3 : 0; }\n"
+		"int gai[4_k];\n"
+		"static_assert(4_k == 8, \"4_k\");\n"
+		"int main()\n"
+		"{\n"
+		"	return (int)(sizeof(gai) / sizeof(gai[0])) + (1.5_k == 3 ? 1 : 0) * 4 + (0x10_k == 32 ? 3 : 0);\n"
+		"}\n"
 	},
 };
 
@@ -18974,6 +20406,30 @@ static const SConformanceCase gasConformanceClause14[] =
 		"struct S { static float g() { return 2.0f; } };\n"
 		"template<class T> struct C { static constexpr float f = T::g(); };\n"
 		"int main() { float v = C<S>::f; return (int)v; }\n"
+	},
+	//14.5.2 [temp.mem] p2: a local class has no member templates
+	{
+		"TempLocalClassMemberTemplateRefused", CONFORMANCE_REFUSED,
+		"int main()\n"
+		"{\n"
+		"	struct L { template<class T> int F(T) { return 1; } };\n"
+		"	L l;\n"
+		"	return l.F(1);\n"
+		"}\n"
+	},
+	//14.3 [temp.arg] p1: each template argument matches a parameter, so a class template given more arguments than it has parameters is refused
+	{
+		"TempArgumentsTooManyRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct A { T v; };\n"
+		"A<int, int> a;\n"
+		"int main() { return 0; }\n"
+	},
+	//14.7.2 [temp.explicit] p4: a class template's definition precedes its explicit instantiation
+	{
+		"TempExplicitInstantiationUndefinedRefused", CONFORMANCE_REFUSED,
+		"template<class T> struct A;\n"
+		"template struct A<int>;\n"
+		"int main() { return 0; }\n"
 	},
 };
 

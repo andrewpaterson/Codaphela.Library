@@ -1,0 +1,10 @@
+### DclInitListWithoutHeaderRefused | REFUSED | 8.5.4 [dcl.init.list] p2: std::initializer_list isn't predefined, so a list in braces that would make one, a range for's, is refused when <initializer_list> isn't included
+int main()
+{
+	int s = 0;
+	for (int x : {1, 2, 3})
+	{
+		s += x;
+	}
+	return s;
+}

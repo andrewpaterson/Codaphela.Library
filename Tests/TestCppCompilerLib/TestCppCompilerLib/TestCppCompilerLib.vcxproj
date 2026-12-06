@@ -90,6 +90,13 @@
     <ClCompile Include="TestCPP65ForwardingReferences.cpp" />
     <ClCompile Include="TestCPPConformance.cpp" />
     <ClCompile Include="TestCPPW65C816Volatile.cpp" />
+    <ClCompile Include="TestCPPObjectsAndNames.cpp" />
+    <ClCompile Include="TestCPPCallsAndRuntime.cpp" />
+    <ClCompile Include="TestCPPOptionsAndOutput.cpp" />
+    <ClCompile Include="TestCPPBasicAndConversions.cpp" />
+    <ClCompile Include="TestCPPOperatorsAndClasses.cpp" />
+    <ClCompile Include="TestCPPDeclarationsAndAccess.cpp" />
+    <ClCompile Include="TestCPPOverloadsAndTemplates.cpp" />
     <ClCompile Include="TestCPP65IR.cpp" />
     <ClCompile Include="TestCPP65Declarations.cpp" />
     <ClCompile Include="TestCPP65LazyHeaders.cpp" />

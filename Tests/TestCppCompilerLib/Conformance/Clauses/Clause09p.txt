@@ -1,0 +1,3 @@
+### ClassMemberFlexibleArrayRefused | REFUSED | 9.2 [class.mem] p9: a member array without a bound is incomplete, so it isn't a member, last or not
+struct F { int n; char d[]; };
+int main() { F f; f.n = 1; return f.n; }

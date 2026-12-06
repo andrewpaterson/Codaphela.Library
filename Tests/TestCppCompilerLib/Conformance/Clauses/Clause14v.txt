@@ -1,0 +1,17 @@
+### TempLocalClassMemberTemplateRefused | REFUSED | 14.5.2 [temp.mem] p2: a local class has no member templates
+int main()
+{
+	struct L { template<class T> int F(T) { return 1; } };
+	L l;
+	return l.F(1);
+}
+
+### TempArgumentsTooManyRefused | REFUSED | 14.3 [temp.arg] p1: each template argument matches a parameter, so a class template given more arguments than it has parameters is refused
+template<class T> struct A { T v; };
+A<int, int> a;
+int main() { return 0; }
+
+### TempExplicitInstantiationUndefinedRefused | REFUSED | 14.7.2 [temp.explicit] p4: a class template's definition precedes its explicit instantiation
+template<class T> struct A;
+template struct A<int>;
+int main() { return 0; }
