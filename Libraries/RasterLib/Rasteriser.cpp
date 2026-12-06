@@ -2678,6 +2678,7 @@ struct SRasterTextured
 	SInt32Vec3					asCorners[3];
 	uint64						uiLights;
 	bool						bAllLights;
+	bool						bLitByNormals;  //Lights far away, or point lights at each pixel that reach it (see RasterBumpUnlit).
 	bool						bTangent;
 	SInt64Vec3					aasFrames[3][3];
 
@@ -2757,7 +2758,7 @@ static FORCE_INLINE void RasterBumpShades(int64* aiShade, SRasterBump* psBump, S
 // corners' rotations averaged), the lights far away turned back by it, and
 // with every light at each pixel, its corners and the point lights whose
 // reach meets their box.  A bump in tangent space has its corners'
-// tangent spaces.
+// tangent spaces.  Whether anything lights it by its normals.
 //
 //////////////////////////////////////////////////////////////////////////
 static void RasterBumpTriangle(SRasterTextured* psTextured, SRasterBump* psBump, SRasterScreenVertex* psA, SRasterScreenVertex* psB, SRasterScreenVertex* psC)
@@ -2835,6 +2836,7 @@ static void RasterBumpTriangle(SRasterTextured* psTextured, SRasterBump* psBump,
 
 	psTextured->bAllLights = psLight->bAllLights;
 	psTextured->uiLights = 0;
+	psTextured->bLitByNormals = psTextured->uiNumTowards > 0;
 	if (!psLight->bAllLights)
 	{
 		return;
@@ -2865,6 +2867,7 @@ static void RasterBumpTriangle(SRasterTextured* psTextured, SRasterBump* psBump,
 			}
 		}
 	}
+	psTextured->bLitByNormals |= psTextured->uiLights != 0;
 }
 
 
@@ -2897,6 +2900,39 @@ static FORCE_INLINE int64 RasterFraction16(int64 iPart, int64 iWhole)
 static FORCE_INLINE int64 RasterBumpChannel(uint32 uiByte)
 {
 	return (((int64)uiByte * 2 - 255) * 65793) >> 8;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bumped triangle that nothing lights by its normals (no lights far away
+// and no point lights at each pixel that reach it) drawn as an unbumped
+// one, its bump never sampled: its corners' shades (their point lights')
+// with the ambient light added, which a bumped pixel adds.  Only if no
+// corner is then brighter than the most, as a bumped pixel is clamped and
+// an unbumped one isn't, so it draws the same bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+static FORCE_INLINE bool RasterBumpUnlit(SRasterTextured* psTextured)
+{
+	SRasterShade*	psAmbient;
+	int				j;
+
+	psAmbient = &psTextured->pcLights->msAmbient;
+	for (j = 0; j < 3; j++)
+	{
+		if ((psTextured->aaiShade[j][0] + psAmbient->r > RASTER_MAX_SHADE) || (psTextured->aaiShade[j][1] + psAmbient->g > RASTER_MAX_SHADE) || (psTextured->aaiShade[j][2] + psAmbient->b > RASTER_MAX_SHADE))
+		{
+			return false;
+		}
+	}
+	for (j = 0; j < 3; j++)
+	{
+		psTextured->aaiShade[j][0] += psAmbient->r;
+		psTextured->aaiShade[j][1] += psAmbient->g;
+		psTextured->aaiShade[j][2] += psAmbient->b;
+	}
+	return true;
 }
 
 
@@ -3046,6 +3082,10 @@ static void RasterTexturedInit(SRasterTextured* psTextured, SRasterScreenVertex*
 		psTextured->pcLights = pcLights;
 		psTextured->uiNumTowards = uiNumTowards;
 		RasterBumpTriangle(psTextured, psBump, psA, psB, psC);
+		if (!psTextured->bLitByNormals && RasterBumpUnlit(psTextured))
+		{
+			psTextured->psBump = NULL;
+		}
 	}
 
 	psTextured->iU = psUVA->x;

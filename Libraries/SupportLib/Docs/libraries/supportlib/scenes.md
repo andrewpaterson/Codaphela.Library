@@ -305,8 +305,20 @@ lights:
 | A bumped plane filling it | 350M, 3.4 ms | 557M, 5.8 ms | 982M, 14.3 ms | 1,297M, 25.1 ms | 1,697M, 37.0 ms |
 | Goober, walking | 118M, 1.9 ms | 166M, 2.5 ms | 238M, 5.4 ms | 261M, 5.6 ms | 358M, 10.4 ms |
 
-With no lights far away, REB_FarLights draws the same pixels as REB_None, but each bumped pixel still works out its
-normal, in either space.
+With no lights far away, and no point lights at each pixel that reach it, nothing lights a bumped triangle by its
+normals: it is drawn as an unbumped one, its bump never sampled, with the ambient light added to its corners' shades
+(`RasterBumpUnlit`, once a triangle).  A bumped pixel's shade is clamped after the ambient is added and an unbumped
+one's isn't, so a triangle that a corner would then make brighter than the most stays bumped, and the bytes are those
+the bump drew.  The REB_FarLights frames above, measured as they were (the same pixels; the other cases' instructions
+unchanged):
+
+| Frame | Mesh, REB_FarLights | Tangent, REB_FarLights |
+| --- | --- | --- |
+| A bumped plane filling it | 557M, 6.2 ms → 427M, 4.5 ms | 982M, 14.8 ms → 427M, 4.5 ms |
+| Goober, walking | 166M, 2.6 ms → 139M, 2.2 ms | 238M, 5.6 ms → 146M, 2.5 ms |
+
+They are still more than REB_None's 350M and 118M: a bumped vertex keeps its point lights' shades apart from the
+ambient (`RasterBumpShades`), and its triangle's frames and turns are set up before it is found unlit.
 
 A material with a bump image and no diffuse image is textured white, so its bump still lights it.  A posed (skinned)
 instance's bumps are turned by its bones: [`CRasterPosed::Pose`] keeps each vertex's blended rotation when its mesh has
@@ -482,8 +494,6 @@ uses it.
   rotations across it.  On a bending triangle the two differ a little.
 - A tangent space bump made green up (Blender, OpenGL) is drawn with its bumps inside out: there's no material
   switch for it (decision 26).
-- The rasteriser works out a bumped pixel's normal even when nothing lights it by it (REB_FarLights with no lights far
-  away): a tangent space bump costs a frame of the bumped plane 982M instructions where REB_None's 350M draws the same
-  pixels.  Skipping it there, and a cheaper unit than a square root and three divides, are open.
+- A tangent space pixel's normal is made a unit by a square root and three divides: a cheaper way is open.
 - Melee's one channel images aren't the alpha of their PNGs, and what they should do is open.  Arilou Headlights is
   wound the wrong way and left so.

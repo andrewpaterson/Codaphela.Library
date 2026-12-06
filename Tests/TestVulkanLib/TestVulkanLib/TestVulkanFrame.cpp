@@ -1266,7 +1266,7 @@ void TestVulkanFrameUnlit(CVulkanRenderFactory* pcFactory)
 // a little ambient light: its two texels' pixels, by each renderer.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScene, ERenderBumps eBumps, int* aiLeft, int* aiRight)
+static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pScene, ERenderBumps eBumps, int* aiLeft, int* aiRight, uint32* puiRaster = NULL)
 {
 	Ptr<CCamera>	pCamera;
 	Ptr<CLight>		pLight;
@@ -1294,6 +1294,10 @@ static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pS
 	aiRight[0] = (int)(auiRaster[34 * 68 + 42] & 0xFF);
 	aiLeft[1] = (int)(auiVulkan[34 * 68 + 25] & 0xFF);
 	aiRight[1] = (int)(auiVulkan[34 * 68 + 42] & 0xFF);
+	if (puiRaster)
+	{
+		memcpy(puiRaster, auiRaster, sizeof(auiRaster));
+	}
 	pScene->mapLights.RemoveAll();
 	pScene->mapCameras.RemoveAll();
 }
@@ -1305,8 +1309,9 @@ static void TestVulkanBumpPixels(CVulkanRenderFactory* pcFactory, Ptr<CScene> pS
 // right texel's normal leans towards it and the left one's away.  Lit at
 // each pixel (REB_AllLights) the right half is nearly all the light and
 // the left the ambient alone, in both renderers; lit at the vertices
-// (REB_FarLights) the bumps don't show by it, and the renderers agree.  The
-// same in either space.
+// (REB_FarLights) the bumps don't show by it, and the renderers agree: with
+// no lights far away the rasteriser draws the square as unbumped
+// (RasterBumpUnlit), the same bytes as REB_None.  The same in either space.
 //
 //////////////////////////////////////////////////////////////////////////
 static void AssertTestVulkanBumpPoint(CVulkanRenderFactory* pcFactory, EBumpSpace eSpace)
@@ -1317,6 +1322,8 @@ static void AssertTestVulkanBumpPoint(CVulkanRenderFactory* pcFactory, EBumpSpac
 	int				aiLeft[2];
 	int				aiRight[2];
 	int				i;
+	uint32			auiFar[68 * 68];
+	uint32			auiNone[68 * 68];
 
 	pScene = OMalloc<CScene>();
 	sWorld.Identity();
@@ -1342,10 +1349,14 @@ static void AssertTestVulkanBumpPoint(CVulkanRenderFactory* pcFactory, EBumpSpac
 	}
 
 	pScene->mapLights.Add(pLight);
-	TestVulkanBumpPixels(pcFactory, pScene, REB_FarLights, aiLeft, aiRight);
+	TestVulkanBumpPixels(pcFactory, pScene, REB_FarLights, aiLeft, aiRight, auiFar);
 	AssertTrue(aiLeft[0] > 100);
 	AssertTrue(abs(aiLeft[0] - aiLeft[1]) <= 6);
 	AssertTrue(abs(aiRight[0] - aiRight[1]) <= 6);
+
+	pScene->mapLights.Add(pLight);
+	TestVulkanBumpPixels(pcFactory, pScene, REB_None, aiLeft, aiRight, auiNone);
+	AssertMemory(auiNone, auiFar, sizeof(auiFar));
 }
 
 
