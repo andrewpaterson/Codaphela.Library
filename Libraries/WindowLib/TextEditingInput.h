@@ -103,7 +103,8 @@ public:
 //line text has no up and down, pages, tabs, line feeds or line commands.  The pointer's actions can be turned off (a
 //text that can't be selected), so its presses go on to the parent.  With an enter presser (SetEnterPresser) Enter
 //goes to it, and Enter at Line End (Shift+Enter) is the line feed at the caret that Enter was.  With a link presser
-//(SetLinkPresser) a press with control held, and not shift or alt, goes to it and selects nothing.  With a double click
+//(SetLinkPresser) a press with control held, and not shift or alt, goes to it and selects nothing; with plain links as
+//well (SetPlainLinks) a press and a release without dragging goes to it too, as a link in a page does.  With a double click
 //presser (SetDoubleClickPresser) a double click puts the caret where it is and goes to it, and selects nothing.
 class CTextEditingInput
 {
@@ -124,6 +125,9 @@ protected:
 	CTextEnterPresser*		mpcEnterPresser;  //Not held, NULL for enter as a line feed.
 	CTextLinkPresser*		mpcLinkPresser;  //Not held, NULL for a control press that extends the selection.
 	CTextDoubleClickPresser*	mpcDoubleClickPresser;  //Not held, NULL for a double click that selects a word.
+	bool					mbPlainLinks;  //A press and release without a drag goes to the link presser too.
+	bool					mbPlainPress;  //Button one went down once, on no selection, and hasn't dragged off since.
+	SInt32Vec2				msPlainPress;  //Where.
 
 public:
 	void	Init(CComponent* pcComponent, CTextEditing* pcEditing, bool bMultiLine);
@@ -134,6 +138,7 @@ public:
 	void	SetUndoPresser(CTextUndoPresser* pcPresser);
 	void	SetEnterPresser(CTextEnterPresser* pcPresser);
 	void	SetLinkPresser(CTextLinkPresser* pcPresser);
+	void	SetPlainLinks(bool bPlainLinks);
 	void	SetDoubleClickPresser(CTextDoubleClickPresser* pcPresser);
 	bool	GetDropPosition(size* puiPosition, bool* pbRowEnd);
 	void	FocusLost(void);

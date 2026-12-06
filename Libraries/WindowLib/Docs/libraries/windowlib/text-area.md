@@ -126,7 +126,10 @@ Four interfaces let an owner take a press instead: [`CTextUndoPresser`] (undo an
 application's undo across texts), [`CTextEnterPresser`] (enter sends what was typed, as a request box does),
 [`CTextLinkPresser`] (Control+press goes to a declaration) and [`CTextDoubleClickPresser`] (a double click goes to a
 build message's line).  [`CTextArea`] implements all four and turns them into its events
-([`CTextArea::SetEnterEvent`], [`CTextArea::SetLinkEvent`], [`CTextArea::SetDoubleClickEvent`]).
+([`CTextArea::SetEnterEvent`], [`CTextArea::SetLinkEvent`], [`CTextArea::SetDoubleClickEvent`]).  With plain links
+([`CTextArea::SetPlainLinks`]) a press and release without a drag goes to the link presser too, as a link in a page
+is followed; a drag still selects.  Link ranges ([`CTextArea::AddLinkRange`]) are where the pointer is a hand.  The
+rich view ([The Rich View](rich-view.md)) uses both.
 
 ## Undo
 

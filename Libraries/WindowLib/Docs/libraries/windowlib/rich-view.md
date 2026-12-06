@@ -1,0 +1,80 @@
+# The Rich View
+
+[`CRichView`] shows a formatted page, read only: headings, paragraphs with bold, italic, code and links, lists,
+tables, code blocks, quotes, admonitions, collapsibles, pictures, rules and diagrams.  It is what the IDE's Markdown
+preview draws with.  The view doesn't read Markdown: it shows a [`CRichDocument`], a tree of [`CRichBlock`]s that
+whatever reads the page builds (the IDE converts IndexLib's Markdown parse into one).
+
+## The document
+
+A [`CRichBlock`] has a kind ([`ERichBlockKind`]), the source lines it was made from (first and last, -1 for none) and,
+by kind, its text, children and details:
+
+- a paragraph, heading (its level 1 to 6), table cell (its column span as the level) or image (its path as the title,
+  its alternative text as the text) has text in runs ([`SRichRun`]): a run's style is any of RRS_Bold,
+  RRS_Italic, RRS_Code and RRS_Superscript, with a link (an index into the document's link targets,
+  [`CRichDocument::AddLink`]) and a colour of its own;
+- a list (its start number as the level, 0 for bullets) has items, and an item, a quote, an admonition ([`RBK_Box`],
+  its kind and title) and a collapsible ([`RBK_Collapsible`], open or closed) have blocks;
+- a table has rows, a heading row marked, and rows have cells;
+- a code block has its text, its language as the title and colours over ranges of it ([`CRichBlock::AddColour`]);
+- a diagram has nodes and edges and a direction.
+
+[`CRichBlock::Equals`] says whether two blocks show the same, whatever their lines and whether a collapsible is open.
+
+## Layout
+
+The view is a [`CFillContainer`] of a background and a [`CScrollPane`] holding a grid, the body, of the blocks one
+under another.  The body is sized by its content ([`CContainer::SetSizedByContent`]) and fitted to the view's width,
+so the text wraps to it and the page scrolls down.  Each block is made from existing components:
+
+- text is a read only, word wrapped [`CTextArea`] in the block's style, its runs as spans: a code run in the code
+  family ([`STextStyleOverride::SetFamily`]) on a background, a link in the link colour.  A heading is bold, at the
+  family's size times 1.9, 1.5, 1.25, 1.1, 1.0 or 0.9;
+- a list is a grid of markers and items, a bullet ("•", "◦" in a nested list, "*" and "-" if the font hasn't them) or
+  the item's number;
+- a table is a grid, a column weighted by its longest text so the columns share the width as their text needs it.
+  A column of short text (20 characters or fewer) is unweighted and its text unwrapped, as wide as its text; a table
+  of only those is as wide as its columns.  The heading row is bold on a background, with a rule under each row;
+- a code block is an unwrapped, tiled [`CTextArea`] in the code family, in a [`CScrollPane`] that scrolls sideways
+  only, on a background;
+- a quote is its blocks beside a bar; an admonition its title and blocks beside a bar on a background; a collapsible
+  the same, its title an arrow ("▸", "▾"; "+", "-") and its blocks shown only while it is open;
+- a picture is a [`CCanvas`] drawing the file ([`ReadImage`]), its alternative text in italics if it can't be read;
+- a rule is a one pixel canvas; a diagram is shown as a code block until diagrams are drawn.
+
+The colours ([`SRichViewColours`]) come from the window's theme until they are set ([`CRichView::SetColours`]): the
+editor's background, text, bright headings and accent links.
+
+## Links and selection
+
+Each text area with a link has plain links ([`CTextArea::SetPlainLinks`]): a press and release without a drag on a
+character calls its link event, as a link in a page is followed, while a drag still selects.  The link's text is a
+link range ([`CTextArea::AddLinkRange`]), so the pointer is a hand over it.  The view finds the run pressed and calls
+its own link event ([`CRichView::GetLinkEvent`]) with the run's target; what a target means is the owner's.  A press
+on a collapsible's title opens or closes it, and the view is made again at the next tick ([`CWindow::Post`]), as the
+press came from a text area that making it again takes away.
+
+Text is selected and copied within one block, each text area having its own selection.
+
+## Showing a document again
+
+[`CRichView::SetDocument`] takes the document and owns it.  A document that [`CRichBlock::Equals`] the one shown, as
+after an edit that only moved lines, gives that one its lines and is killed: nothing is made again, the view stays
+scrolled where it was and collapsibles stay as the reader left them.  Any other is made again, scrolled where the
+last was.
+
+## Source lines
+
+Each block made into a component is a place: the block, its component and its depth.  [`CRichView::FindLineY`] is
+the height in the body a source line is at, within the innermost place whose lines include it, by its share of the
+block's lines; a line no block was made from (a blank line) is at the next block's top.
+[`CRichView::FindLineAtY`] is the reverse, and [`CRichView::ScrollToLine`] and [`CRichView::GetTopLine`] use them to
+keep a source editor and the view scrolled together.
+
+## Tests
+
+[`TestWindowLib/TestRichView.cpp`] lays out a page of every kind of block at two widths and checks each block's line
+maps to its height and back, that a narrower view wraps, scrolling to a line, a plain click on a link, a drag that
+selects instead, opening a collapsible and a document shown again.  RICH_VIEW_PICTURE=file saves the page to look at.
+[`TestWindowLib/TestTextAreaEdit.cpp`] checks plain links and link ranges in a text area.

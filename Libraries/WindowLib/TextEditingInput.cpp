@@ -56,6 +56,9 @@ void CTextEditingInput::Init(CComponent* pcComponent, CTextEditing* pcEditing, b
 	mpcUndoPresser = NULL;
 	mpcEnterPresser = NULL;
 	mpcLinkPresser = NULL;
+	mbPlainLinks = false;
+	mbPlainPress = false;
+	msPlainPress.Init(0, 0);
 	mpcDoubleClickPresser = NULL;
 
 	uiFirst = pcComponent->NumInputActions();
@@ -253,6 +256,7 @@ void CTextEditingInput::EnterAction(void) { if (mpcEnterPresser != NULL) { mpcEn
 void CTextEditingInput::EndEnterAction(void) { if (mpcEnterPresser != NULL) { mpcEditing->Enter(); } else { mpcEditing->EndEnter(); } }
 void CTextEditingInput::SetEnterPresser(CTextEnterPresser* pcPresser) { mpcEnterPresser = pcPresser; }
 void CTextEditingInput::SetLinkPresser(CTextLinkPresser* pcPresser) { mpcLinkPresser = pcPresser; }
+void CTextEditingInput::SetPlainLinks(bool bPlainLinks) { mbPlainLinks = bPlainLinks; }  //A press and release without a drag goes to the link presser as a control press does.
 void CTextEditingInput::SetDoubleClickPresser(CTextDoubleClickPresser* pcPresser) { mpcDoubleClickPresser = pcPresser; }
 
 
@@ -426,6 +430,8 @@ void CTextEditingInput::ActivateComponent(int x, int y)
 	int32				iClicks;
 
 	iClicks = msClicks.Pressed(x, y);
+	mbPlainPress = (iClicks == 1);
+	msPlainPress.Init(x, y);
 	if ((iClicks == 2) && (mpcDoubleClickPresser != NULL))
 	{
 		mpcEditing->MoveCaretTo(x, y, false);
@@ -582,6 +588,12 @@ void CTextEditingInput::ContDragSelect(int x, int y)
 //////////////////////////////////////////////////////////////////////////
 void CTextEditingInput::StopDragSelect(SComponentInputEvent* psEvent)
 {
+	size	uiStart;
+	size	uiEnd;
+	bool	bPlain;
+
+	bPlain = mbPlainPress && mbPlainLinks && (mpcLinkPresser != NULL) && (meDrag == TED_Characters);
+	mbPlainPress = false;
 	if (IsTextDrag())
 	{
 		DropText(psEvent->x, psEvent->y, psEvent->bControl);
@@ -591,6 +603,12 @@ void CTextEditingInput::StopDragSelect(SComponentInputEvent* psEvent)
 		ContDragSelect(psEvent->x, psEvent->y);
 	}
 	SetDrag(TED_None);
+
+	//A plain link: pressed and let go without selecting anything.
+	if (bPlain && !mpcEditing->GetSelection(&uiStart, &uiEnd))
+	{
+		mpcLinkPresser->PressLink(msPlainPress.x, msPlainPress.y);
+	}
 }
 
 

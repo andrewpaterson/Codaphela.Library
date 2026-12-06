@@ -90,6 +90,7 @@ Linux.  See [Backends](backends.md).
 - [Docking](docking.md): tool windows and documents docked, tabbed, floated and auto hidden.
 - [The Text Area](text-area.md): the text editor component.
 - [The Diff View](diff-view.md): two texts side by side with their differences.
+- [The Rich View](rich-view.md): a formatted page, read only, as the Markdown preview shows it.
 - [Drawing and Speed](drawing.md): canvases, painting, partial redraw.
 - [Input, Focus, Keys and the Clipboard](input.md).
 - [Backends](backends.md): Windows, X11 and the off-screen reference.

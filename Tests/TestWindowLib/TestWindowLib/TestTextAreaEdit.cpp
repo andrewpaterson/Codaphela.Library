@@ -1799,6 +1799,107 @@ void TestTextAreaEditLinkEvent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// With plain links (SetPlainLinks) a press and release without a drag
+// calls the link event, as a link in a page is followed; a drag selects
+// and calls nothing.  Over a link range the pointer is a hand.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextAreaEditPlainLinks(void)
+{
+	STestWindow		cWindow;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CFillContainer>			pFill;
+		Ptr<CTextArea>				pTextArea;
+		CComponentInputTestDevices	cDevices;
+		Ptr<CWindowInputSource>		pInputSource;
+		CComponentInput				cComponentInput;
+		CTestLinkListener			cListener;
+		size						uiStart;
+		size						uiEnd;
+		int32						x;
+		int32						x2;
+		int32						y;
+
+		cWindow.Init("Text Area Window", 300, 200);
+		pTestWindow = cWindow.pWindow;
+		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abcd efgh");
+		pTextArea->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pTextArea->SetEditable(false);
+		pFill->AddComponent(pTextArea);
+		pTestWindow->Layout();
+		cListener.Init();
+		pTextArea->GetLinkEvent()->Add(&cListener, &CTestLinkListener::LinkPressed);
+		pTextArea->SetLinkEvent(true);
+		pTestWindow->GetFocus()->SetFocus(pTextArea);
+
+		cDevices.Init();
+		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		cComponentInput.Init(&pInputSource, &pTestWindow);
+		cDevices.mpcComponentInput = &cComponentInput;
+		AssertTrue(cComponentInput.AddKeyboard(cDevices.GetKeyboard()));
+		pTestWindow->SetComponentInput(&cComponentInput);
+
+		//Over the 'f' of "efgh", and over the 'b' of "abcd".
+		x = pTextArea->GetPosition().x + (pTextArea->GetPositionX(6, false) + pTextArea->GetPositionX(7, false)) / 2;
+		x2 = pTextArea->GetPosition().x + (pTextArea->GetPositionX(1, false) + pTextArea->GetPositionX(2, false)) / 2;
+		y = pTextArea->GetPosition().y + 4;
+
+		//Without plain links a plain press only moves the caret.
+		pTestWindow->PointerMoved(x2, y);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertInt(0, cListener.miPressed);
+
+		//With them it calls the event with the character's position.
+		pTextArea->SetPlainLinks(true);
+		pTestWindow->PointerMoved(x, y);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertInt(1, cListener.miPressed);
+		AssertSize(6, cListener.muiPosition);
+		AssertFalse(pTextArea->GetSelection(&uiStart, &uiEnd));
+
+		//A drag selects and calls nothing.
+		pTestWindow->PointerMoved(x2, y);
+		pTestWindow->InputCommand(CIC_ActivateComponent, true);
+		pTestWindow->PointerMoved(x, y);
+		pTestWindow->InputCommand(CIC_ExecuteComponent, true);
+		AssertInt(1, cListener.miPressed);
+		AssertTrue(pTextArea->GetSelection(&uiStart, &uiEnd));
+		AssertSize(1, uiStart);
+		AssertSize(6, uiEnd);
+
+		//The pointer is a hand over a link range only.
+		pTextArea->AddLinkRange(5, 9);
+		AssertSize(1, pTextArea->NumLinkRanges());
+		pTestWindow->PointerMoved(x2, y);
+		AssertInt(NC_Text, pTextArea->GetCursor());
+		pTestWindow->PointerMoved(x, y);
+		AssertInt(NC_Hand, pTextArea->GetCursor());
+		pTextArea->ClearLinkRanges();
+		AssertSize(0, pTextArea->NumLinkRanges());
+		AssertInt(NC_Text, pTextArea->GetCursor());
+
+		pTestWindow->SetComponentInput(NULL);
+		pTextArea->GetLinkEvent()->Remove(&cListener);
+		cComponentInput.Kill();
+		pInputSource = NULL;
+		cDevices.Kill();
+		pTextArea = NULL;
+		pFill = NULL;
+		pTestWindow = NULL;
+	}
+
+	cWindow.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A double click selects the word under it.  With the double click event
 // (SetDoubleClickEvent) it puts the caret there and calls the event with
 // the caret's position instead, selecting nothing; a single click still
@@ -3012,6 +3113,7 @@ void TestTextAreaEdit(void)
 	TestTextAreaEditUndoEvent();
 	TestTextAreaEditEnterEvent();
 	TestTextAreaEditLinkEvent();
+	TestTextAreaEditPlainLinks();
 	TestTextAreaEditDoubleClickEvent();
 	TestTextAreaEditReplaceRanges();
 	TestTextAreaEditDragText();

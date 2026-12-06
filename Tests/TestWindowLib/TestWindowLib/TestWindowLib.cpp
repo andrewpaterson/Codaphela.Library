@@ -31,6 +31,7 @@ void TestTextAreaShapes(void);
 void TestTextEditingInput(void);
 void TestCodeEditor(void);
 void TestDiffView(void);
+void TestRichView(void);
 void TestLineZones(void);
 void TestScrollPane(void);
 void TestProgressBar(void);
@@ -109,6 +110,7 @@ void RunWindowTests(void)
 	TestTextEditingInput();
 	TestCodeEditor();
 	TestDiffView();
+	TestRichView();
 	TestLineZones();
 	TestScrollPane();
 	TestProgressBar();

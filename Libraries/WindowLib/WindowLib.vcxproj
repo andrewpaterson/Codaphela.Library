@@ -200,6 +200,8 @@
     <ClInclude Include="SoundCelVoice.h" />
     <ClInclude Include="SoundStreamVoice.h" />
     <ClInclude Include="TextArea.h" />
+    <ClInclude Include="RichDocument.h" />
+    <ClInclude Include="RichView.h" />
     <ClInclude Include="CodeEditor.h" />
     <ClInclude Include="LineZone.h" />
     <ClInclude Include="LineZones.h" />
@@ -336,6 +338,8 @@
     <ClCompile Include="ScrollPane.cpp" />
     <ClCompile Include="Label.cpp" />
     <ClCompile Include="TextArea.cpp" />
+    <ClCompile Include="RichDocument.cpp" />
+    <ClCompile Include="RichView.cpp" />
     <ClCompile Include="CodeEditor.cpp" />
     <ClCompile Include="LineZone.cpp" />
     <ClCompile Include="LineZones.cpp" />
@@ -398,6 +402,7 @@
     <None Include="Docs\libraries\windowlib\docking.md" />
     <None Include="Docs\libraries\windowlib\text-area.md" />
     <None Include="Docs\libraries\windowlib\diff-view.md" />
+    <None Include="Docs\libraries\windowlib\rich-view.md" />
     <None Include="Docs\libraries\windowlib\drawing.md" />
     <None Include="Docs\libraries\windowlib\input.md" />
     <None Include="Docs\libraries\windowlib\backends.md" />

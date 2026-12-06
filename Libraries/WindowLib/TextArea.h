@@ -122,6 +122,8 @@ protected:
 	CComponentEvent<CTextArea>	mcChanged;  //Called after each edit, as the change count goes up.
 	CComponentEvent<CTextArea>	mcEntered;  //Called by enter, if SetEnterEvent.
 	CTextAreaLinkEvent			mcLinkPressed;  //Called by a control press on a character, if SetLinkEvent.
+	CArrayTextRange				masLinkRanges;  //Where the pointer is a hand (AddLinkRange): the text's links.
+	bool						mbOverLink;  //The pointer is over one.
 	CTextAreaLinkEvent			mcDoubleClicked;  //Called by a double click, with the caret's position, if SetDoubleClickEvent.
 	CComponentEvent<CTextArea>	mcCaretMoved;  //Called when the caret or the selection changes.
 
@@ -165,6 +167,10 @@ public:
 	CTextAreaLinkEvent*			GetLinkEvent(void);
 	CComponentEvent<CTextArea>*	GetCaretEvent(void);
 	void						PressLink(int x, int y) override;
+	void						SetPlainLinks(bool bPlainLinks);
+	void						AddLinkRange(size uiStart, size uiEnd);
+	void						ClearLinkRanges(void);
+	size						NumLinkRanges(void) const;
 	void						SetDoubleClickEvent(bool bDoubleClickEvent);
 	CTextAreaLinkEvent*			GetDoubleClickEvent(void);
 	void						PressDoubleClick(int x, int y) override;
@@ -289,6 +295,8 @@ public:
 
 	void				FocusGained(void) override;
 	void				FocusLost(void) override;
+	void				MovedOver(int x, int y) override;
+	void				MovedOutof(void) override;
 
 	//The editing's view (CTextEditingView): the rows the text is laid out in.
 	bool				HasRows(void) override;

@@ -101,6 +101,8 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	mcChanged.Init();
 	mcEntered.Init();
 	mcLinkPressed.Init();
+	masLinkRanges.Init();
+	mbOverLink = false;
 	mcDoubleClicked.Init();
 	mcCaretMoved.Init();
 	mbSelectable = true;
@@ -142,6 +144,7 @@ void CTextArea::Free(void)
 	mcCaretMoved.Kill();
 	mcDoubleClicked.Kill();
 	mcLinkPressed.Kill();
+	masLinkRanges.Kill();
 	mcEntered.Kill();
 	mcChanged.Kill();
 	mcUndoEvent.Kill();
@@ -171,6 +174,8 @@ void CTextArea::Class(void)
 	U_Unknown(CComponentEvent<CTextArea>, mcChanged);
 	U_Unknown(CComponentEvent<CTextArea>, mcEntered);
 	U_Unknown(CTextAreaLinkEvent, mcLinkPressed);
+	U_Unknown(CArrayTextRange, masLinkRanges);
+	U_Bool(mbOverLink);
 	U_Unknown(CTextAreaLinkEvent, mcDoubleClicked);
 	U_Unknown(CComponentEvent<CTextArea>, mcCaretMoved);
 	M_Pointer(mpLayout);
@@ -1319,6 +1324,110 @@ void CTextArea::PressLink(int x, int y)
 	if (FindCharacterAt(x, y, &uiPosition))
 	{
 		mcLinkPressed.Call(this, uiPosition);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With bPlainLinks (and a link event) a press and a release without a
+// drag on a character calls the link event too, as a link in a page is
+// followed: a text whose links are its point, as a rendered page's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextArea::SetPlainLinks(bool bPlainLinks)
+{
+	mcInput.SetPlainLinks(bPlainLinks);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The text from uiStart to uiEnd (exclusive) is a link: the pointer is a
+// hand over it.  What a press on it does is the link event's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextArea::AddLinkRange(size uiStart, size uiEnd)
+{
+	STextRange*	psRange;
+
+	psRange = masLinkRanges.Add();
+	psRange->uiStart = uiStart;
+	psRange->uiEnd = uiEnd;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextArea::ClearLinkRanges(void)
+{
+	masLinkRanges.ReInit();
+	if (mbOverLink)
+	{
+		mbOverLink = false;
+		SetCursor(mbSelectable ? NC_Text : NC_Arrow);
+	}
+}
+
+
+size CTextArea::NumLinkRanges(void) const { return masLinkRanges.NumElements(); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Over a link range the pointer is a hand, elsewhere the text area's own
+// shape.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextArea::MovedOver(int x, int y)
+{
+	size			uiPosition;
+	size			i;
+	bool			bOver;
+	STextRange*		psRange;
+
+	CCanvas::MovedOver(x, y);
+	if (masLinkRanges.NumElements() == 0)
+	{
+		return;
+	}
+
+	bOver = false;
+	if (FindCharacterAt(x, y, &uiPosition))
+	{
+		for (i = 0; i < masLinkRanges.NumElements(); i++)
+		{
+			psRange = masLinkRanges.Get(i);
+			if ((uiPosition >= psRange->uiStart) && (uiPosition < psRange->uiEnd))
+			{
+				bOver = true;
+				break;
+			}
+		}
+	}
+	if (bOver != mbOverLink)
+	{
+		mbOverLink = bOver;
+		SetCursor(bOver ? NC_Hand : (mbSelectable ? NC_Text : NC_Arrow));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTextArea::MovedOutof(void)
+{
+	CCanvas::MovedOutof();
+	if (mbOverLink)
+	{
+		mbOverLink = false;
+		SetCursor(mbSelectable ? NC_Text : NC_Arrow);
 	}
 }
 

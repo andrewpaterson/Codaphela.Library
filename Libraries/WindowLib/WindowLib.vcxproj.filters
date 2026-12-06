@@ -558,6 +558,12 @@
     <ClInclude Include="TextArea.h">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClInclude>
+    <ClInclude Include="RichDocument.h">
+      <Filter>Source\Component\Widgets\TextArea</Filter>
+    </ClInclude>
+    <ClInclude Include="RichView.h">
+      <Filter>Source\Component\Widgets\TextArea</Filter>
+    </ClInclude>
     <ClInclude Include="CodeEditor.h">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClInclude>
@@ -1016,6 +1022,12 @@
     <ClCompile Include="TextArea.cpp">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClCompile>
+    <ClCompile Include="RichDocument.cpp">
+      <Filter>Source\Component\Widgets\TextArea</Filter>
+    </ClCompile>
+    <ClCompile Include="RichView.cpp">
+      <Filter>Source\Component\Widgets\TextArea</Filter>
+    </ClCompile>
     <ClCompile Include="CodeEditor.cpp">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClCompile>
@@ -1076,6 +1088,9 @@
       <Filter>Docs\libraries\windowlib</Filter>
     </None>
     <None Include="Docs\libraries\windowlib\diff-view.md">
+      <Filter>Docs\libraries\windowlib</Filter>
+    </None>
+    <None Include="Docs\libraries\windowlib\rich-view.md">
       <Filter>Docs\libraries\windowlib</Filter>
     </None>
     <None Include="Docs\libraries\windowlib\drawing.md">
