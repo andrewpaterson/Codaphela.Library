@@ -280,7 +280,8 @@ and [`CFocus`] runs the one bound in the context the event came from (the event'
 A menu item or tool tip shows a command's first global key, else its first key in any context, plain: Rotate Left
 shows "R", not "R (Circuit)" ([`CCommand::GetKeys`], [`CCommand::AppendKeysText`]).  Lists of keys, in the keymap and
 LogiCim's component chooser, say where each works unless that is everywhere or the editor: "R (Circuit), Ctrl+R"
-([`AppendKeyListText`]).
+([`AppendKeyListText`]).  A line of help that says what keys do names them all, plain, each once: "W or Up"
+([`CCommand::AppendAllKeysText`]).
 
 ### The keymap file
 

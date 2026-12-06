@@ -329,7 +329,11 @@ turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scen
 its keys are commands, View.* and Walk.* ([`CSceneView::AddCommands`]), so a keymap can change them: bound in its key
 contexts, "3D View" and, while walking, "Walking" inside it ([`CSceneView::AddContexts`]); walking's are held
 commands, told when their keys go down and up.  A program with no keymap of its own puts them in its window's set
-([`CSceneView::UseWindowCommands`]).  One such view to a set; the mouse isn't in it.  HCP65-Sculpt uses it.
+([`CSceneView::UseWindowCommands`]).  One such view to a set; the mouse isn't in it.  Its help says the keys the
+commands have now, not the defaults: [`CSceneView::AppendHelp`] is a line of it ("Z fits, Shift+Z undoes, ..."), and
+while walking the status says the walking keys, Escape first as the end of the line may not show
+([`CSceneView::AppendWalkingHelp`]); a command with no keys is left out.  After a keymap changes them
+[`CSceneView::KeysChanged`] says the new ones in the status.  HCP65-Sculpt uses it.
 
 ## Test scenes
 
