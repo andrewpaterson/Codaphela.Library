@@ -156,8 +156,9 @@ slope, made a unit, is the tilted normal. With [`SMeshBakeSettings`]'s fRelief t
 light (sLight) as it is baked: times 1 + fRelief times how much more of the light the tilted normal faces than the
 smooth one, so a flat height changes nothing; a glowing texel is changed that much less. [`CMeshBake::mfRelief`] is 1
 and its light above, left and in front. [`CMeshBake::mbNormals`] also bakes the tilted normals, in the mesh's own space
-(every texel is unique, so no tangent frames), to the material's bump image; it's off by default, as neither renderer
-reads it.
+(every texel is unique, so no tangent frames), to the material's bump image, which both renderers light each pixel by
+(SupportLib's [Scenes](../supportlib/scenes.md)).  It's off by default (HCP65-Sculpt's Lit Bumps turns it on), and
+the colour is baked with no relief when it's on, as the renderers' light on the bumps would light them twice.
 
 ## What a solid can't do
 
