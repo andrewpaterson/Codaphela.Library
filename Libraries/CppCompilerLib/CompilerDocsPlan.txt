@@ -10,7 +10,7 @@ plan: "Now relax the second compiler requirement, I was being a bit hyperbolic. 
 This is a plan, not a go-ahead.  My answers are under "Decided" (all of the questions were answered
 2026-12-05); "Proposed" is written to agree with them.
 
-Status (2026-12-06): steps 1 to 39 are built, the last at ec40ff943; the record is design/front-end.md's "The
+Status (2026-12-06): steps 1 to 39 are built, the last at 2edee582b; the record is design/front-end.md's "The
 reference".  Step 40 keeps this plan rather than deleting it: the site's tools cite it by step and decision, and its
 "Bugs and issues found" and "Questions for me" are still open.  Nothing more is added to the steps.
 
@@ -506,7 +506,7 @@ in passing; each says what was done with it, if anything.
 84. operators.md, wrong value: on the W65C816 sizeof of a 70000 byte array is 4464, cut to 16 bits with no diagnostic.
 85. operators.md: PreIncrementForms (Clause05c.txt:157) relies on the unsequenced int k = ++j + j;, which is undefined.
     Not fixed.
-86. operators.md: citations fixed against N4140 (5bd653e97): UnaryAddressOfBitFieldRefused and
+86. operators.md: citations fixed against N4140 (e767bcb5f): UnaryAddressOfBitFieldRefused and
     ConditionalBitFieldAddressRefused [expr.unary.op] p4 to p5; SizeofDefinesTypeRefused [expr.sizeof] p5 to [dcl.type]
     p3; ConditionalAmbiguousConversionRefused [expr.cond] p5 to p3; AdditivePointers p4-p7 to p4-p8.
 87. casts-and-memory.md: the cast notation turns a pointer into any integer, one too small too ((short)p, (char)p, and
@@ -541,7 +541,7 @@ in passing; each says what was done with it, if anything.
     IDE's checker says nothing (DynamicCastAllowed returns true for an operand that isn't a pointer).
 100. casts-and-memory.md: the try harness's IDE check reports the parser's or preprocessor's errors for any program
     including <new> or <typeinfo> (as <stdarg.h>, entry 42).
-101. casts-and-memory.md and constants.md: citations fixed against N4140 (4308abe6a): NewNoMatchingPlacementRefused
+101. casts-and-memory.md and constants.md: citations fixed against N4140 (02375e5ff): NewNoMatchingPlacementRefused
     [expr.new] p12 to p13, NewPrivateConstructorRefused p17 to p17, p19, DeletePrivateDestructorRefused [expr.delete]
     p10 to p12, ConstCastFunctionPointerRefused [expr.const.cast] p2 to p12, CPP65TypeChecker.cpp's [expr.cast] 6 to 5;
     ConstantAgreesWithRunTime [expr.const] p4 to p5, ConstantAddresses, ConstantAddressOfLocalRefused,
@@ -619,7 +619,7 @@ in passing; each says what was done with it, if anything.
 134. derived.md, wrong value: c.f() on an object, with C : B, virtual A { using A::f; } and B::f overriding A::f, calls
     A::f and returns 1; C++14 calls the final overrider B::f (2), as p->f() through a C* does.
 135. derived.md: a decltype base, struct E : decltype(x) {}, gives "Expected a name".
-136. derived.md: citations fixed against N4140 (ba5f32673): DerivedNestedFinalBaseRefused [class.virtual] p3 dropped
+136. derived.md: citations fixed against N4140 (35861210a): DerivedNestedFinalBaseRefused [class.virtual] p3 dropped
     (only [class] p3), DerivedBaseNotClassRefused [class.derived] p1 to p2, VirtualThroughReferenceName's 10.3/7 to
     [class.virtual] p9.
 137. declarations.md: static_assert's error is "The static_assert failed" without the message [dcl.dcl] p6 requires.
@@ -647,7 +647,7 @@ in passing; each says what was done with it, if anything.
     is refused with "doesn't support yet ( line 0)", no file name.
 147. declarations.md: attributes aren't checked: [[noreturn]] on a variable, twice, with an argument or not on the first
     declaration; [[deprecated("a","b")]]; a[[]{...}()].
-148. declarations.md: citations fixed against N4140 (ba5f32673): DclStaticAssert* [dcl.dcl] p4 to p6;
+148. declarations.md: citations fixed against N4140 (35861210a): DclStaticAssert* [dcl.dcl] p4 to p6;
     DclDeclaresNothingRefused p3 to p5; DclEmptyDeclaration p1 to p1, p7; DclAutoNoInitialiserRefused [dcl.spec.auto] p3
     to p4, DclAutoSelfRefused p3 to p11, DclAutoReturnVoid p9 to p10; DclEnumUnderlyingType [dcl.enum] p6 to p7,
     DclEnumOpaqueNoBaseRefused p3 to p2, DclEnumOtherBaseRefused p5 to p3; DclUsingDeclarationInClass [namespace.udecl]
@@ -668,7 +668,7 @@ in passing; each says what was done with it, if anything.
     initialiser"); g++ takes it.
 155. declarators.md: accepted though ill-formed: int f(struct T { int a; } t) ([dcl.fct] p9), int (*p)(int a = 3)
     ([dcl.fct.default] p3), int a[E::B] with a scoped enumerator ([dcl.array] p1), A (*q)[2] with A abstract.
-156. declarators.md: citations fixed against N4140 (ba5f32673): ClassUnionInitialiser [dcl.init.aggr] p16 to p15,
+156. declarators.md: citations fixed against N4140 (35861210a): ClassUnionInitialiser [dcl.init.aggr] p16 to p15,
     DclUnionTwoValuesRefused p6, p16 to p15, DclAggregateTooManyElidedRefused and DclAggregateTooManyNestedRefused p6,
     p16 to p6, p11.
 157. access.md: a private type in a declaration written outside the class is refused ("The member is private"): A::I
@@ -710,7 +710,7 @@ in passing; each says what was done with it, if anything.
     generation uses CCPPClass::GetPartCopier (CPPClass.cpp:582, from CPP65IRFrontEndObjects.cpp:2594 and :2736).
 173. special.md, wrong value: a temporary bound to a reference member in a member initialiser is destroyed at the end of
     that initialiser ([class.temporary] p5 keeps it until the constructor exits): H() : r(T(4)), seen(giDestroyed) sees
-    1 on both (tried, 2026-12-06). declarators.md said otherwise; corrected (318b06c2a).
+    1 on both (tried, 2026-12-06). declarators.md said otherwise; corrected (3e0142cc0).
 174. special.md: temporaries made by default arguments of an array's elements' default constructor are destroyed after
     the whole array, not before the next element ([class.temporary] p4).
 175. special.md: a member with a deleted destructor: S s; fails only at link (_M__1), and new S is accepted; C++14
@@ -728,7 +728,7 @@ in passing; each says what was done with it, if anything.
 181. special.md: operator X() inside X is a parse error ("Expected an operator").
 182. special.md: __has_trivial_constructor is false for S() = default with trivial members; __is_trivially_copyable is
     true with a volatile member ([class.copy] p12.2).
-183. special.md: citations fixed against N4140 (a5cae3ebb): SpecialConstructorVirtualRefused,
+183. special.md: citations fixed against N4140 (dead88fb0): SpecialConstructorVirtualRefused,
     SpecialConstructorStaticRefused [class.ctor] p4 to p1, SpecialConstructorReturnTypeRefused p6 to p1,
     SpecialImplicitDefaultConstructor p7 to p5; SpecialArrayDestroyedLastFirst [class.dtor] p10 to p8,
     SpecialDestructorParameterRefused p2 to p1; SpecialArrayOfObjects [class.init] p2 to p3;
@@ -767,7 +767,7 @@ in passing; each says what was done with it, if anything.
     non-template parameter lists.
 194. overloading.md: extern "C" int f(int = 5) declared in two namespaces, both named by using-declarations, makes f()
     accepted; [over.match.best] p3 refuses it (g++ takes it too).
-195. overloading.md: citations fixed against N4140 (a5cae3ebb): OverRankLiteralByValueBindsRvalue [over.ics.rank] p3,
+195. overloading.md: citations fixed against N4140 (dead88fb0): OverRankLiteralByValueBindsRvalue [over.ics.rank] p3,
     2.13.8 [lex.ext] to [over.ics.ref] p3, 2.14.8 [lex.ext]; OverViableArgumentCounts adds [over.ics.rank] p2;
     OverBuiltDereferenceConversion [over.built] p6 to p6, p7. TestCPP65GeneratorOperators homed on operators.md;
     TestCPPDeduction and TestCPPSpecialisationMatch sent to templates.md.
@@ -791,7 +791,7 @@ in passing; each says what was done with it, if anything.
     TryHandlers).
 203. exceptions.md: without exceptions <exception> doesn't link at all: std::terminate, set_terminate,
     uncaught_exception and std::exception's members are missing.
-204. exceptions.md: hand-written case citations fixed against N4140 (45d22ad43): CatchByReferenceChanges and
+204. exceptions.md: hand-written case citations fixed against N4140 (534185174): CatchByReferenceChanges and
     CatchByValueIsACopy 15.3/16 to 15.3/17; GotoOutOfTry, SwitchInsideTry, GotoIntoTryRefused, GotoIntoHandlerRefused,
     SwitchIntoTryRefused, GotoWithinTryAndOutOfHandler, SwitchCaseHoldsWholeTry 15/2 to 15/3; HandlerBreakContinue 15/1
     and ReturnFromTryDestroys 15.2/1 to 15/3; FunctionTryParameters 15.3/13 to 15.3/12;

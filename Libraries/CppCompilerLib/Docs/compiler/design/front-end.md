@@ -520,7 +520,7 @@ Deliberately not as the standard says (I accepted each, 2026-11-16 unless dated)
 
 ## The reference
 
-The [reference](../reference/index.md) (2026-12-05 to 2026-12-06, finished at ec40ff943) states every rule a test
+The [reference](../reference/index.md) (2026-12-05 to 2026-12-06, finished at 2edee582b) states every rule a test
 shows, one page a clause of N4140 and one a part of the ABI, each rule in its own words with its section, what N4140
 leaves to the implementation and this compiler's answer, and the cases that show it.  Every one of the compiler's
 2709 tests (the clause cases, the hand-written cases and the test functions; the IDE's own parts are left out) is
