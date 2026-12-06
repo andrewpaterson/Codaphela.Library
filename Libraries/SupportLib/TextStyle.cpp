@@ -38,6 +38,7 @@ void STextStyle::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void STextStyle::Init(bool bBold, bool bItalic, float32 fPixelSize, ARGB32 sColour)
 {
+	pcFamily = NULL;
 	this->bBold = bBold;
 	this->bItalic = bItalic;
 	this->fPixelSize = fPixelSize;
@@ -82,13 +83,13 @@ uint8 STextStyle::GetDecorations(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True if the styles use the same face, size and position, whatever their
-// colours and decorations.
+// True if the styles use the same family, face, size and position,
+// whatever their colours and decorations.
 //
 //////////////////////////////////////////////////////////////////////////
 bool STextStyle::EqualsFont(STextStyle* psOther)
 {
-	return (bBold == psOther->bBold) && (bItalic == psOther->bItalic) && (fPixelSize == psOther->fPixelSize) && (ePosition == psOther->ePosition);
+	return (pcFamily == psOther->pcFamily) && (bBold == psOther->bBold) && (bItalic == psOther->bItalic) && (fPixelSize == psOther->fPixelSize) && (ePosition == psOther->ePosition);
 }
 
 
@@ -194,6 +195,19 @@ void STextStyleOverride::SetStrikethrough(bool bStrikethrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The text is drawn in pcFamily's faces (NULL for the text's own family),
+// at pcFamily's default size unless a size is set too.
+//
+//////////////////////////////////////////////////////////////////////////
+void STextStyleOverride::SetFamily(CFontFamily* pcFamily)
+{
+	sStyle.pcFamily = pcFamily;
+	uiSet |= TSO_Family;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void STextStyleOverride::ApplyTo(STextStyle* psStyle)
@@ -230,6 +244,10 @@ void STextStyleOverride::ApplyTo(STextStyle* psStyle)
 	{
 		psStyle->bStrikethrough = sStyle.bStrikethrough;
 	}
+	if (uiSet & TSO_Family)
+	{
+		psStyle->pcFamily = sStyle.pcFamily;
+	}
 }
 
 
@@ -254,6 +272,6 @@ void STextStyleOverride::ApplyTo(STextStyleOverride* psOverride)
 //////////////////////////////////////////////////////////////////////////
 bool STextStyleOverride::ChangesFont(void)
 {
-	return (uiSet & (TSO_Bold | TSO_Italic | TSO_PixelSize | TSO_Position)) != 0;
+	return (uiSet & (TSO_Bold | TSO_Italic | TSO_PixelSize | TSO_Position | TSO_Family)) != 0;
 }
 

@@ -191,7 +191,7 @@ A fixed width font's text is a grid, so each character is a cell of a [`CTileLay
 - [`CTextAreaTiles`] builds the rows and stops ([`STextLayoutLine`], [`STextLayoutStop`]) from the columns itself,
   so the caret and selection code reads the same arrays for tiles as for sprites.  A line's gap is the fewest whole
   rows of tiles at least as high as it.
-- Span colours apply to tiles; bold, italic and size spans are ignored.  Decorations are drawn over the tiles into
+- Span colours apply to tiles; bold, italic, size and family spans are ignored.  Decorations are drawn over the tiles into
   the geometry map exactly where [`CTextLayout::DecorateLine`] puts them, so they run into neighbouring cells.
 
 Every edit still writes the whole text into the layer, but from the cached values: 0.8 ms for a 9.9 KB file (below).
@@ -200,7 +200,8 @@ Every edit still writes the whole text into the layer, but from the cached value
 
 The text is in the text area's style ([`CTextArea::SetStyle`]: regular, the family's default size, opaque white
 unless set) except where spans ([`CTextArea::AddSpan`]) override parts of it with an [`STextStyleOverride`]:
-colour, bold, italic, size, position (superscript, subscript), underline, overline, strike-through.  Where spans
+colour, bold, italic, size, position (superscript, subscript), underline, overline, strike-through, and another font
+family (a code span in a paragraph, [`STextStyleOverride::SetFamily`]).  Where spans
 overlap, each property takes the value of the last span added that sets it.  The style payloads are SupportLib's, so
 the spans stay in WindowLib keyed by range rather than in the document.  The IDE colours code by clearing all spans
 and adding them again ([`CTextArea::ClearSpans`]), 400 ms after typing stops.

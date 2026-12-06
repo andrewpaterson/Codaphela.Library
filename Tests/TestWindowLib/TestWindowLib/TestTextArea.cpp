@@ -696,6 +696,99 @@ void AddTextAreaWordSpan(Ptr<CTextArea> pTextArea, const char* szText, const cha
 }
 
 
+Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A span can be in another font family: a code span in a paragraph is in
+// a fixed width family, at that family's default size unless it sets one.
+// The line is as high as its tallest run.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextAreaFamilySpans(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CFontFamily>		pFamily;
+		Ptr<CFontFamily>		pMono;
+		Ptr<CTextArea>			pTextArea;
+		Ptr<CTickTestRefWindow>		pTick;
+		SDataTestRefWindow		cData;
+		SInt32Vec2				sSize;
+		SInt32Vec2				sBaseSize;
+		CPointer				pNull;
+		STextStyleOverride		sOverride;
+		STextStyle				sStyle;
+		Ptr<CFont>				pSans;
+		Ptr<CFont>				pFixed;
+		int32					iMonoWider;
+		int32					iLineHeight;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMalloc<CWindow>("Text Area Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+
+		pFamily = CreateTextAreaFamily(16.0f);
+		pMono = CreateMonoTextAreaFamily(20.0f);
+		pTextArea = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), pFamily, "aaa iii ccc");
+		pTextArea->GetStyle(&sStyle);
+		AssertNull(sStyle.pcFamily);
+		sBaseSize = pTextArea->GetTextSize();
+
+		//iii in the fixed width family is wider, and the line as high as that family's 20 pixel font.
+		pSans = pFamily->GetColours(FS_Regular, 16.0f)->GetWhite();
+		pFixed = pMono->GetColours(FS_Regular, 20.0f)->GetWhite();
+		iMonoWider = 3 * (pFixed->GetGlyph((uint32)'i', 1)->GetFullWidth() - pSans->GetGlyph((uint32)'i', 1)->GetFullWidth());
+		AssertTrue(iMonoWider > 0);
+		iLineHeight = pFixed->GetLineHeight();
+		if (pSans->GetLineHeight() > iLineHeight)
+		{
+			iLineHeight = pSans->GetLineHeight();
+		}
+		sOverride.Init();
+		sOverride.SetFamily(&pMono);
+		AssertTrue(sOverride.ChangesFont());
+		AssertTrue(pTextArea->AddSpan(4, 3, &sOverride));
+		sSize = pTextArea->GetTextSize();
+		AssertInt32Vec2(sBaseSize.x + iMonoWider, iLineHeight, &sSize);
+		pTextArea->GetStyleAt(5, &sStyle);
+		AssertPointer(&pMono, sStyle.pcFamily);
+		pTextArea->GetStyleAt(1, &sStyle);
+		AssertNull(sStyle.pcFamily);
+
+		//A size set with the family is that family's font at that size.
+		sOverride.SetPixelSize(16.0f);
+		pTextArea->ClearSpans();
+		AssertTrue(pTextArea->AddSpan(4, 3, &sOverride));
+		pTextArea->GetStyleAt(5, &sStyle);
+		AssertTrue(pFamily->GetFont(&sStyle) == pMono->GetColours(FS_Regular, 16.0f)->GetWhite());
+
+		//Without the span the text is its first size again.
+		pTextArea->ClearSpans();
+		sSize = pTextArea->GetTextSize();
+		AssertInt32Vec2(sBaseSize.x, sBaseSize.y, &sSize);
+
+		ValidateLabelObjects();
+
+		pTextArea = NULL;
+		pSans = NULL;
+		pFixed = NULL;
+		pFamily = NULL;
+		pMono = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	pNativeFactory = NULL;
+	AssertLabelObjectsRemoved();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Spans override parts of the text area's style.  Overlapping spans
@@ -1658,6 +1751,7 @@ void TestTextArea(void)
 	TestTextAreaSpansFillContainer();
 	TestTextAreaStyles();
 	TestTextAreaStylesFillContainer();
+	TestTextAreaFamilySpans();
 	TestTextAreaScripts();
 	TestTextAreaScriptsFillContainer();
 	TestTextAreaDecorationsFillContainer();

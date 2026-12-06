@@ -24,6 +24,9 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ColourARGB32.h"
 
 
+class CFontFamily;
+
+
 //Bit flags: bold and italic combine.
 enum EFontStyle
 {
@@ -52,9 +55,11 @@ enum ETextPosition
 };
 
 
-//How a run of text is drawn: the face of its font family, the size and the colour.
+//How a run of text is drawn: the face of its font family, the size and the colour.  The family is the text's own (its
+//text area's or label's) unless pcFamily names another, as a code span in a paragraph is in a fixed width family.
 struct STextStyle
 {
+	CFontFamily*	pcFamily;	//Not held.  NULL for the text's own family.
 	bool		bBold;
 	bool		bItalic;
 	float32		fPixelSize;	//The height of an em in pixels.  0 for the font family's default size.
@@ -81,6 +86,7 @@ struct STextStyle
 #define TSO_Underline		0x20
 #define TSO_Overline		0x40
 #define TSO_Strikethrough	0x80
+#define TSO_Family			0x100
 
 
 //Changes to a text style: only the properties whose TSO_ bit is in uiSet are changed.  Overrides applied one after
@@ -99,6 +105,7 @@ struct STextStyleOverride
 	void		SetUnderline(bool bUnderline);
 	void		SetOverline(bool bOverline);
 	void		SetStrikethrough(bool bStrikethrough);
+	void		SetFamily(CFontFamily* pcFamily);
 	void		ApplyTo(STextStyle* psStyle);
 	void		ApplyTo(STextStyleOverride* psOverride);
 	bool		ChangesFont(void);

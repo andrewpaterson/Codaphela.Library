@@ -139,9 +139,11 @@ the glyphs into a [`CSpriteMap`] and the rectangles into a [`CGeometryMap`].  As
   [`CTextLayout::DecorateLine`] in the text's colour over each stretch of glyphs that has them, trailing spaces
   left out.  A stretch that mixes sizes gets one line, placed and thickened by its largest font (with that font's
   baseline shift); one rectangle per colour.  An overline is at the top of the ascent, as thick as the underline.
-- [`STextStyle`] says how a run is drawn (bold, italic, pixel size, colour, position, decorations);
-  [`STextStyleOverride`] changes only the properties it sets, so overlapping spans combine, the last setting each
-  property winning.
+- [`STextStyle`] says how a run is drawn (bold, italic, pixel size, colour, position, decorations, and the family
+  when it isn't the text's own); [`STextStyleOverride`] changes only the properties it sets, so overlapping spans
+  combine, the last setting each property winning.  A style naming another family ([`STextStyleOverride::SetFamily`],
+  as a code span in a paragraph is in a fixed width family) is that family's font, at its default size unless the
+  style sets one: [`CFontFamily::GetRunFont`] hands it on.  The family isn't held by the style.
 
 ## Tests
 
@@ -178,5 +180,5 @@ freetype-py and comparing.
 
 - Kerning (`GPOS`) and hinting.
 - Choosing a variable font's optical size axis (`opsz`) from the pixel size in [`CFontFamily`].
-- A text area's spans can't change typeface: a text area has one family.
+- A span in another family is drawn in it only as sprites: tiled text has one font.
 - The expected images were made on Linux; the first Windows run may differ.

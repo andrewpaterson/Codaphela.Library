@@ -73,7 +73,7 @@ void CTextAreaLayout::Class(void)
 {
 	U_Pointer(mpcDocument);
 	M_Pointer(mpFamily);
-	U_Data(STextStyle, msStyle);
+	U_Unknown(STextStyle, msStyle);
 	U_Unknown(CTextSpans, mcSpans);
 	U_Unknown(CTextLineGaps, mcGaps);
 	U_Bool(mbTextDirty);

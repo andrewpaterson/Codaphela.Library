@@ -258,7 +258,8 @@ Ptr<CFont> CFontFamily::GetFont(STextStyle* psStyle)
 // scale the face's font gives, moved by the shift that font gives.  A
 // family of fonts already made can't make the smaller size so its
 // superscript and subscript are an error.  NULL (and an error logged) if
-// the family doesn't have the style.
+// the family doesn't have the style.  A style that names another family
+// (pcFamily) is that family's font.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CFont> CFontFamily::GetRunFont(STextStyle* psStyle, int16* piBaselineShift)
@@ -267,6 +268,11 @@ Ptr<CFont> CFontFamily::GetRunFont(STextStyle* psStyle, int16* piBaselineShift)
 	Ptr<CFontDescription>	pDescription;
 	float32					fPixelSize;
 	EFontStyle				eStyle;
+
+	if ((psStyle->pcFamily != NULL) && (psStyle->pcFamily != this))
+	{
+		return psStyle->pcFamily->GetRunFont(psStyle, piBaselineShift);
+	}
 
 	*piBaselineShift = 0;
 	eStyle = psStyle->GetFontStyle();
