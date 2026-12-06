@@ -41,6 +41,15 @@ Step 0.  Survey what each change moves, before building it: the tests and pages 
 	without parameters at global scope (A); those that expect Unnamed (B: 17 in TestCppCompilerLib's sources, and
 	names.md's tables); _X and _XA (C, D); and whether any .asm or C++ unit outside its own refers to a namespace-scope
 	const variable by its label (E).  The counts go here.
+	Done 2026-12-06.  A: about 40 expected labels in TestCppCompilerLib's sources look like a function's without
+	parameters (_F, _G, _Long, _Twice, ...); which are functions is told by the suite after step 4.  No hand-written
+	assembly calls one (above).  B: 8 expected labels in 2 tests (TestCPPNamesClosures 5, TestCPP65IRNamespaceLabels'
+	3), and 15 on the pages (names.md 10, basic.md 3, objects.md and declarations.md 1 each).  C and D:
+	TestCPPNamesTemplates' _XFnE and _XAFnE (its _X_gE, _XA_gE, _XMC1SmE and _XNE stay), and names.md's 9.  E: no
+	tracked .asm reads a C++ const variable (the 44 files' variables, the kernal's and the video driver's, aren't const;
+	gauiKernalExports and guiKernalNumExports are defined in assembly); the only namespace-scope extern const
+	declarations are host code's (MicroprocessorLib, not built by this compiler), whose definitions follow them and so
+	keep external linkage.  No profile file is tracked in any repository.
 
 Step 1 (C).  A function given as a template argument is _X, its whole label and E: its namespace, class, template
 	arguments and parameters, so Call<N::Fn> is _Call__T_X_N__Fn__FiE and Call<M::Fn> _Call__T_X_M__Fn__FiE, a static
