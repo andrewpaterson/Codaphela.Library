@@ -310,7 +310,7 @@ int main()
 	if (!Same<PV, PP>::V && Same<decltype(&S::g), PV>::V) r += 16;
 	return r;
 }
-### PrimThisVolatileObjectRefused | REFUSED | 9.3.2 [class.this] p4: a volatile object takes only volatile member functions
+### PrimThisVolatileObjectRefused | REFUSED | 9.3.2 [class.this] p3: a volatile object takes only volatile member functions
 struct S { int m; int f() { return m; } };
 int main() { volatile S s; s.m = 1; return s.f(); }
 ### PrimThisQualifierAmbiguousRefused | REFUSED | 13.3.3.2 [over.ics.rank] p3: neither of const and volatile is the better for an object that is neither

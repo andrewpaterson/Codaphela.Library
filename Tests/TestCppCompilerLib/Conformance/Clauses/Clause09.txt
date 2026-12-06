@@ -33,11 +33,11 @@ int main()
 	return (t.a == 5 && t.b == 'x') ? 1 : 0;
 }
 
-### ClassMemberOfOwnTypeRefused | REFUSED | 9.2 [class.mem] p10: a member isn't of the class being defined
+### ClassMemberOfOwnTypeRefused | REFUSED | 9.2 [class.mem] p9: a member isn't of the class being defined
 struct S { S s; };
 int main() { return 0; }
 
-### ClassMemberIncompleteRefused | REFUSED | 9.2 [class.mem] p10: nor of an incomplete class
+### ClassMemberIncompleteRefused | REFUSED | 9.2 [class.mem] p9: nor of an incomplete class
 struct T;
 struct S { T t; };
 int main() { return 0; }
@@ -82,7 +82,7 @@ int main()
 	return (S::d == 0.5) ? r : 0;
 }
 
-### ClassMemberNamedAsClassRefused | REFUSED | 9.2 [class.mem] p13: a static member doesn't have the class's name
+### ClassMemberNamedAsClassRefused | REFUSED | 9.2 [class.mem] p14: a static member doesn't have the class's name
 struct S { static int S; };
 int main() { return 0; }
 
@@ -100,7 +100,7 @@ int main()
 	return r;
 }
 
-### ClassMemberAddressOrder | 1 | 9.2 [class.mem] p15: members of one access are at increasing addresses
+### ClassMemberAddressOrder | 1 | 9.2 [class.mem] p13: members of one access are at increasing addresses
 struct S { char a; int b; char c; };
 int main()
 {
@@ -146,17 +146,17 @@ int main()
 	return r;
 }
 
-### ClassMemberFunctionDefinedTwiceRefused | REFUSED | 9.3 [class.mfct] p5: a member function is defined once
+### ClassMemberFunctionDefinedTwiceRefused | REFUSED | 9.3 [class.mfct] p4: a member function is defined once
 struct S { int F() { return 1; } };
 int S::F() { return 2; }
 int main() { return 0; }
 
-### ClassMemberFunctionUndeclaredRefused | REFUSED | 9.3 [class.mfct] p5: one defined outside its class is declared in it
+### ClassMemberFunctionUndeclaredRefused | REFUSED | 9.3 [class.mfct] p2: one defined outside its class is declared in it
 struct S { };
 int S::F() { return 1; }
 int main() { return 0; }
 
-### ClassConstMemberFunctions | 7 | 9.3.1 [class.mfct.non-static] p3, 9.3.2 [class.this] p1: const and volatile member functions, this's type, overloads on const
+### ClassConstMemberFunctions | 7 | 9.3.1 [class.mfct.non-static] p4, 9.3.2 [class.this] p1: const and volatile member functions, this's type, overloads on const
 @SAME@
 struct S
 {
@@ -290,7 +290,7 @@ int main() { return A::b; }
 struct S { static int n = 1; };
 int main() { return S::n; }
 
-### ClassLocalStaticMemberRefused | REFUSED | 9.4.2 [class.static.data] p6: a local class has no static data member
+### ClassLocalStaticMemberRefused | REFUSED | 9.4.2 [class.static.data] p5: a local class has no static data member
 int main() { struct L { static int n; }; return 0; }
 
 ### ClassUnion | 3 | 9.5 [class.union] p1: a union's members share its object, one living at a time; it holds the largest
@@ -399,7 +399,7 @@ int main()
 	return r;
 }
 
-### ClassAnonymousUnionNotStaticRefused | REFUSED | 9.5 [class.union] p5: an anonymous union at namespace scope is static
+### ClassAnonymousUnionNotStaticRefused | REFUSED | 9.5 [class.union] p6: an anonymous union at namespace scope is static
 union { int gi; char gc; };
 int main() { return 0; }
 
@@ -524,7 +524,7 @@ int main() { return 0; }
 struct Outer { int v; struct In { struct Deeper { int Get() { return v; } }; }; };
 int main() { return 0; }
 
-### ClassNestedMembersChecked | 13 | 9.7 [class.nest] p1, p4: nested classes' member functions use the enclosing class's static members and enumerators
+### ClassNestedMembersChecked | 13 | 9.7 [class.nest] p1: nested classes' member functions use the enclosing class's static members and enumerators
 struct Outer
 {
 	static int Twice(int v) { return v * 2; }

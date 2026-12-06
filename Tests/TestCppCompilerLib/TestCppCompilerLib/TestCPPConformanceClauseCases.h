@@ -8013,7 +8013,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//9.3.2 [class.this] p4: a volatile object takes only volatile member functions
+	//9.3.2 [class.this] p3: a volatile object takes only volatile member functions
 	{
 		"PrimThisVolatileObjectRefused", CONFORMANCE_REFUSED,
 		"struct S { int m; int f() { return m; } };\n"
@@ -12728,13 +12728,13 @@ static const SConformanceCase gasConformanceClause9[] =
 		"	return (t.a == 5 && t.b == 'x') ? 1 : 0;\n"
 		"}\n"
 	},
-	//9.2 [class.mem] p10: a member isn't of the class being defined
+	//9.2 [class.mem] p9: a member isn't of the class being defined
 	{
 		"ClassMemberOfOwnTypeRefused", CONFORMANCE_REFUSED,
 		"struct S { S s; };\n"
 		"int main() { return 0; }\n"
 	},
-	//9.2 [class.mem] p10: nor of an incomplete class
+	//9.2 [class.mem] p9: nor of an incomplete class
 	{
 		"ClassMemberIncompleteRefused", CONFORMANCE_REFUSED,
 		"struct T;\n"
@@ -12789,7 +12789,7 @@ static const SConformanceCase gasConformanceClause9[] =
 		"	return (S::d == 0.5) ? r : 0;\n"
 		"}\n"
 	},
-	//9.2 [class.mem] p13: a static member doesn't have the class's name
+	//9.2 [class.mem] p14: a static member doesn't have the class's name
 	{
 		"ClassMemberNamedAsClassRefused", CONFORMANCE_REFUSED,
 		"struct S { static int S; };\n"
@@ -12811,7 +12811,7 @@ static const SConformanceCase gasConformanceClause9[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//9.2 [class.mem] p15: members of one access are at increasing addresses
+	//9.2 [class.mem] p13: members of one access are at increasing addresses
 	{
 		"ClassMemberAddressOrder", 1,
 		"struct S { char a; int b; char c; };\n"
@@ -12865,21 +12865,21 @@ static const SConformanceCase gasConformanceClause9[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//9.3 [class.mfct] p5: a member function is defined once
+	//9.3 [class.mfct] p4: a member function is defined once
 	{
 		"ClassMemberFunctionDefinedTwiceRefused", CONFORMANCE_REFUSED,
 		"struct S { int F() { return 1; } };\n"
 		"int S::F() { return 2; }\n"
 		"int main() { return 0; }\n"
 	},
-	//9.3 [class.mfct] p5: one defined outside its class is declared in it
+	//9.3 [class.mfct] p2: one defined outside its class is declared in it
 	{
 		"ClassMemberFunctionUndeclaredRefused", CONFORMANCE_REFUSED,
 		"struct S { };\n"
 		"int S::F() { return 1; }\n"
 		"int main() { return 0; }\n"
 	},
-	//9.3.1 [class.mfct.non-static] p3, 9.3.2 [class.this] p1: const and volatile member functions, this's type, overloads on const
+	//9.3.1 [class.mfct.non-static] p4, 9.3.2 [class.this] p1: const and volatile member functions, this's type, overloads on const
 	{
 		"ClassConstMemberFunctions", 7,
 		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
@@ -13046,7 +13046,7 @@ static const SConformanceCase gasConformanceClause9[] =
 		"struct S { static int n = 1; };\n"
 		"int main() { return S::n; }\n"
 	},
-	//9.4.2 [class.static.data] p6: a local class has no static data member
+	//9.4.2 [class.static.data] p5: a local class has no static data member
 	{
 		"ClassLocalStaticMemberRefused", CONFORMANCE_REFUSED,
 		"int main() { struct L { static int n; }; return 0; }\n"
@@ -13181,7 +13181,7 @@ static const SConformanceCase gasConformanceClause9[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//9.5 [class.union] p5: an anonymous union at namespace scope is static
+	//9.5 [class.union] p6: an anonymous union at namespace scope is static
 	{
 		"ClassAnonymousUnionNotStaticRefused", CONFORMANCE_REFUSED,
 		"union { int gi; char gc; };\n"
@@ -13338,7 +13338,7 @@ static const SConformanceCase gasConformanceClause9[] =
 		"struct Outer { int v; struct In { struct Deeper { int Get() { return v; } }; }; };\n"
 		"int main() { return 0; }\n"
 	},
-	//9.7 [class.nest] p1, p4: nested classes' member functions use the enclosing class's static members and enumerators
+	//9.7 [class.nest] p1: nested classes' member functions use the enclosing class's static members and enumerators
 	{
 		"ClassNestedMembersChecked", 13,
 		"struct Outer\n"
