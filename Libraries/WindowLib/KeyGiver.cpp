@@ -358,6 +358,10 @@ bool CheckCommandKeys(CCommand* pcCommand, const char* szContext, CCommandKeyLis
 	{
 		pszMessage->Append(" is a mouse button: it can only be a shortcut over a part of the window, as a view's.");
 	}
+	else if (CComponentInput::IsGamepadKeys(szName.Text()) && (!szName.StartsWith(COMPONENT_INPUT_GAMEPAD_PREFIX) || szName.Contains(", ")))
+	{
+		pszMessage->Append(" can't be its shortcut: a game controller's button or stick is a shortcut alone.");
+	}
 	else if (pcInput->IsTypingKeys(szName.Text()) && !pcInput->IsTypingContext(szContext))
 	{
 		pszMessage->Append(" types a character: add Ctrl or Alt.");

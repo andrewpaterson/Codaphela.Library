@@ -37,6 +37,7 @@ void CComponentInputDevice::Init(CInputDevice* pcDevice, CComponentInput* pcComp
 	masKeys.Init();
 	maszChords.Init();
 	mbMouse = false;
+	mbGamepad = false;
 }
 
 
@@ -190,6 +191,18 @@ void CComponentInputDevice::InitMouse(void)
 	AddCommand("Button 3", CIC_StopDragScroll, false);
 	AddCommand("Wheel Forward", CIC_WheelUp, true);
 	AddCommand("Wheel Backward", CIC_WheelDown, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A game controller: its buttons and sticks give only what they're bound
+// to, so none is given a command here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CComponentInputDevice::InitGamepad(void)
+{
+	mbGamepad = true;
 }
 
 
@@ -433,4 +446,19 @@ CComponentInputNumKey* CComponentInputDevice::GetNumKeyRemap(CInputSourceDesc* p
 CComponentInputKey* CComponentInputDevice::GetKey(CInputSourceDesc* pcSource) { return FindComponentInputMeaning(&masKeys, pcSource); }
 CInputDevice* CComponentInputDevice::GetDevice(void) const { return mpcDevice; }
 bool CComponentInputDevice::IsMouse(void) const { return mbMouse; }
+bool CComponentInputDevice::IsGamepad(void) const { return mbGamepad; }
+bool CComponentInputDevice::IsKeyboard(void) const { return !mbMouse && !mbGamepad; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value at or above which a source of the device is pressed: half
+// way, but a quarter for a game controller, whose sticks are pushed part
+// way, so a stick held a little off centre isn't pressed.
+//
+//////////////////////////////////////////////////////////////////////////
+float CComponentInputDevice::GetPressedValue(void) const
+{
+	return mbGamepad ? COMPONENT_INPUT_STICK_PRESSED : COMPONENT_INPUT_PRESSED;
+}
 

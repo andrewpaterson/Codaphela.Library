@@ -123,6 +123,7 @@ public:
 	CInput*					mpcInput;  //Held by the root from Init to Kill.
 	CProgramDeviceDetail*	mpcKeyboard;
 	CProgramDeviceDetail*	mpcMouse;
+	CProgramDeviceDetail*	mpcGamepad;
 	CComponentInput*		mpcComponentInput;
 
 	void Init(void)
@@ -137,8 +138,10 @@ public:
 		pcProgram = mpcInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
 		pcProgram->AddDetail("Programmatic: Mouse", "Test Mouse");
+		pcProgram->AddDetail("Programmatic: Gamepad", "Test Gamepad");
 		mpcKeyboard = pcProgram->macPDeviceDetails.Get(0);
 		mpcMouse = pcProgram->macPDeviceDetails.Get(1);
+		mpcGamepad = pcProgram->macPDeviceDetails.Get(2);
 		mpcKeyboard->AddSource("Left Shift");
 		mpcKeyboard->AddSource("Right Shift");
 		mpcKeyboard->AddSource("Left Control");
@@ -170,6 +173,9 @@ public:
 		mpcMouse->AddSource("Button 1");
 		mpcMouse->AddSource("Button 2");
 		mpcMouse->AddSource("Button 3");
+		mpcGamepad->AddSource("Gamepad A");
+		mpcGamepad->AddSource("Gamepad B");
+		mpcGamepad->AddSource("Gamepad Left Stick Up");
 		mpcInput->AddProgramInput();
 	}
 
@@ -181,6 +187,8 @@ public:
 
 	CInputDevice* GetKeyboard(void) { return mpcInput->GetDevices()->GetDevice(mpcKeyboard->miUniqueID); }
 	CInputDevice* GetMouse(void) { return mpcInput->GetDevices()->GetDevice(mpcMouse->miUniqueID); }
+	CInputDevice* GetGamepad(void) { return mpcInput->GetDevices()->GetDevice(mpcGamepad->miUniqueID); }
+	void Gamepad(char* szSource, float fValue) { mpcGamepad->AddEvent(szSource, fValue); mpcComponentInput->Update(); }
 	void MousePress(char* szButton) { mpcMouse->AddEvent(szButton, 1.0f); mpcComponentInput->Update(); }
 	void MouseRelease(char* szButton) { mpcMouse->AddEvent(szButton, 0.0f); mpcComponentInput->Update(); }
 	void MouseTap(char* szButton) { MousePress(szButton); MouseRelease(szButton); }
@@ -278,6 +286,15 @@ public:
 	{
 		mpszLog->Append(pcCommand->GetName());
 		mpszLog->Append(bDown ? "(down);" : "(up);");
+	}
+
+	//With how far its keys are pushed, in hundredths.
+	void HeldValue(CCommand* pcCommand, bool bDown)
+	{
+		mpszLog->Append(pcCommand->GetName());
+		mpszLog->Append(bDown ? "(down " : "(up ");
+		mpszLog->Append((int)(pcCommand->GetValue() * 100.0f + 0.5f));
+		mpszLog->Append(");");
 	}
 
 	bool IsEnabled(void) { return mbEnabled; }
@@ -1821,6 +1838,120 @@ void TestKeymapMouseButtons(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A game controller's buttons and sticks: bound alone, globally or in a
+// context, and nothing else; a stick is pressed a quarter of the way and
+// its held command is told how far it's pushed as it moves.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKeymapGamepad(void)
+{
+	CChars					szLog;
+	CKeymapTestWindow		cTest;
+	CKeymapTestCommands		cRun;
+	Ptr<CCommandSet>		pCommands;
+	Ptr<CCommand>			pJump;
+	Ptr<CCommand>			pWalk;
+	Ptr<CKeyCaptureField>	pField;
+	CChars					szText;
+	SLogConfig				sLogConfig;
+
+	szLog.Init();
+	cTest.Init(&szLog);
+	cRun.mpszLog = &szLog;
+	cRun.mbEnabled = true;
+	AssertTrue(cTest.cInput.AddContext("Walking", NULL, true));
+
+	//Bound before the controller is added: it's given them when it is.
+	pCommands = OMalloc<CCommandSet>();
+	cTest.pWindow->SetCommands(pCommands);
+	pJump = pCommands->Add("Jump", "Jump", "Gamepad A", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
+	pWalk = pCommands->AddHeld("Walk", "Walk", NULL, Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::HeldValue);
+	pWalk->SetContext("Walking");
+	pWalk->AddDefaultKeys("W");
+	pWalk->AddDefaultKeys("Gamepad Left Stick Up");
+	AssertTrue(pCommands->BindKeys(&cTest.cInput));
+	AssertTrue(cTest.cInput.AddGamepad(cTest.cDevices.GetGamepad()));
+	AssertFalse(cTest.cInput.AddGamepad(cTest.cDevices.GetGamepad()));
+	cTest.FocusField();
+
+	//A button bound everywhere; one bound to nothing is only its key event.
+	cTest.cDevices.Gamepad("Gamepad A", 1.0f);
+	cTest.cDevices.Gamepad("Gamepad A", 0.0f);
+	cTest.cDevices.Gamepad("Gamepad B", 1.0f);
+	cTest.cDevices.Gamepad("Gamepad B", 0.0f);
+	AssertLog("Jump;");
+	AssertTrue(cTest.cInput.IsBound("Gamepad A", NULL));
+
+	//The stick in the context: nothing a little off centre, then held, told again as it moves, and let go.
+	cTest.pField->mszContext = "Walking";
+	cTest.cDevices.Gamepad("Gamepad Left Stick Up", 0.1f);
+	AssertLog("");
+	cTest.cDevices.Gamepad("Gamepad Left Stick Up", 0.4f);
+	AssertLog("Walk(down 40);");
+	cTest.cDevices.Gamepad("Gamepad Left Stick Up", 1.0f);
+	AssertLog("Walk(down 100);");
+	AssertTrue(pWalk->IsDown());
+	cTest.cDevices.Gamepad("Gamepad Left Stick Up", 0.1f);
+	AssertLog("Walk(up 0);");
+	AssertFalse(pWalk->IsDown());
+
+	//A key is pushed all the way.
+	cTest.cDevices.Tap("W");
+	AssertLog("Walk(down 100);Walk(up 0);");
+	cTest.pField->mszContext = NULL;
+	cTest.cDevices.Gamepad("Gamepad Left Stick Up", 1.0f);
+	cTest.cDevices.Gamepad("Gamepad Left Stick Up", 0.0f);
+	AssertLog("");
+
+	//Its keys, by name, are bound alone.
+	AssertTrue(CComponentInput::IsGamepadKeys("Gamepad A"));
+	AssertTrue(CComponentInput::IsGamepadKeys("Control+Gamepad A"));
+	AssertFalse(CComponentInput::IsGamepadKeys("Button 2"));
+	AssertFalse(CComponentInput::IsMouseKeys("Gamepad A"));
+	sLogConfig = gcLogger.SetSilent();
+	AssertFalse(cTest.cInput.BindKeys("Control+Gamepad B", CIC_Command, NULL));
+	AssertFalse(cTest.cInput.BindKeys("Shift+Gamepad B", CIC_Command, "Walking"));
+	gcLogger.SetConfig(&sLogConfig);
+	szText.Init();
+	AssertFalse(CheckCommandKeys(&pJump, COMPONENT_INPUT_GLOBAL_CONTEXT, pJump->GetKeyList(), "Control+Gamepad B", &cTest.cInput, &szText));
+	AssertString("Ctrl+Gamepad B can't be its shortcut: a game controller's button or stick is a shortcut alone.", szText.Text());
+	AssertTrue(CheckCommandKeys(&pJump, COMPONENT_INPUT_GLOBAL_CONTEXT, pJump->GetKeyList(), "Gamepad B", &cTest.cInput, &szText));
+	AssertString("Gamepad B is free.", szText.Text());
+	szText.Clear();
+	AssertTrue(pWalk->AppendAllKeysText(&szText, " or "));
+	AssertString("W or Gamepad Left Stick Up", szText.Text());
+	szText.Kill();
+
+	//Moved off it, the button gives nothing.
+	AssertTrue(cTest.cInput.UnbindKeys("Gamepad A", NULL));
+	cTest.cDevices.Gamepad("Gamepad A", 1.0f);
+	cTest.cDevices.Gamepad("Gamepad A", 0.0f);
+	AssertLog("");
+
+	//Add Shortcut's field captures a button alone, whatever the keyboard holds.
+	pField = OMalloc<CKeyCaptureField>(cTest.pWindow, CJewelTheme::CreateDarkTheme(cTest.pWindow, GenerateMenuFont(cTest.pWindow)));
+	AssertTrue(cTest.pGrid->AddComponent(pField, 0, 1, 2, 1, 1, 1));
+	cTest.pWindow->Layout();
+	cTest.pWindow->GetFocus()->SetFocus(pField);
+	cTest.cDevices.Press("Left Shift");
+	cTest.cDevices.Gamepad("Gamepad B", 1.0f);
+	cTest.cDevices.Gamepad("Gamepad B", 0.0f);
+	cTest.cDevices.Release("Left Shift");
+	AssertString("Gamepad B", pField->GetKeys());
+	AssertLog("");
+
+	pField = NULL;
+	pWalk = NULL;
+	pJump = NULL;
+	cTest.pWindow->SetCommands(NULL);
+	pCommands = NULL;
+	cTest.Kill();
+	szLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestKeymap(void)
@@ -1839,6 +1970,7 @@ void TestKeymap(void)
 	TestKeymapCommands();
 	TestKeymapHeldCommands();
 	TestKeymapMouseButtons();
+	TestKeymapGamepad();
 	TestKeymapWindowCommands();
 	TestKeymapEditCommands();
 	TestKeymapEditCommandsStandard();

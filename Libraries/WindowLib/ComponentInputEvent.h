@@ -43,7 +43,7 @@ struct SComponentInputEvent
 {
 	EComponentInputEventType	eType;
 	const char*					szName;		//The key's or chord's name, for key, chord and command events; NULL for the others.
-	float						fValue;		//The key's value, 1 down and 0 up for a key or button.
+	float						fValue;		//The key's value, 1 down and 0 up for a key or button; a command's, how far its keys are pushed.
 	char						cPrintable;
 	EComponentInputCommand		eCommand;
 	bool						bInsert;	//Typing inserts rather than overwrites.

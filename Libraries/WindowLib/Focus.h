@@ -141,7 +141,7 @@ protected:
 	bool				DispatchUnhandledCommand(SComponentInputEvent* psEvent);
 	bool				MoveFocus(bool bForward);
 	void				FindTabStops(Ptr<CComponent> pComponent, SFocusTabStops* psStops);
-	bool				RunCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* szContext);
+	bool				RunCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* szContext, float fValue);
 	bool				ReleaseCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* szContext);
 	bool				FocusClick(void);
 	void				InitEvent(SComponentInputEvent* psEvent, EComponentInputEventType eType, bool bInsert);

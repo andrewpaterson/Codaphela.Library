@@ -23,8 +23,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ComponentInput.h"
 
 
-#define COMPONENT_INPUT_PRESSED		0.5f	//A key or button's value at or above which it is pressed.
-
 
 //The keys that mean something with control, shift and alt held.  Each is a chord named for its modifiers and key,
 //like "Control+C" or "Control+Alt+Shift+N", made for every left and right modifier the keyboard has.
@@ -148,6 +146,8 @@ void CComponentInput::Init(CWindowInputSource* pcSource, CWindow* pcWindow)
 	miClock = -1;
 	mszReleasedKeys[0] = '\0';
 	mszReleasedContext[0] = '\0';
+	mszRepressedKeys[0] = '\0';
+	mszRepressedContext[0] = '\0';
 }
 
 
@@ -320,7 +320,7 @@ bool CComponentInput::AddMouse(CInputDevice* pcDevice)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcKeyboard = macDevices.Get(i);
-		if (!pcKeyboard->IsMouse())
+		if (pcKeyboard->IsKeyboard())
 		{
 			AddMouseChords(pcKeyboard, macDevices.Get(uiNumElements - 1));
 			for (j = 0; j < masContexts.NumElements(); j++)
@@ -338,11 +338,40 @@ bool CComponentInput::AddMouse(CInputDevice* pcDevice)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A game controller's buttons and sticks give the commands bound to them
+// ("Gamepad A"), globally or in a context, and nothing else.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::AddGamepad(CInputDevice* pcDevice)
+{
+	CComponentInputDevice*	pcInputDevice;
+	size					i;
+
+	pcInputDevice = AddDevice(pcDevice);
+	if (!pcInputDevice)
+	{
+		return false;
+	}
+
+	pcInputDevice->InitGamepad();
+	for (i = 0; i < masBindings.NumElements(); i++)
+	{
+		if (TakesBinding(pcInputDevice, masBindings.Get(i)))
+		{
+			ApplyBinding(pcInputDevice, masBindings.Get(i));
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 size CComponentInput::AddKeyboards(const char* szCategory)
 {
-	return AddDevices(szCategory, true);
+	return AddDevices(szCategory, CIDK_Keyboard);
 }
 
 
@@ -352,7 +381,17 @@ size CComponentInput::AddKeyboards(const char* szCategory)
 //////////////////////////////////////////////////////////////////////////
 size CComponentInput::AddMice(const char* szCategory)
 {
-	return AddDevices(szCategory, false);
+	return AddDevices(szCategory, CIDK_Mouse);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CComponentInput::AddGamepads(const char* szCategory)
+{
+	return AddDevices(szCategory, CIDK_Gamepad);
 }
 
 
@@ -361,7 +400,7 @@ size CComponentInput::AddMice(const char* szCategory)
 // Returns how many devices were added.
 //
 //////////////////////////////////////////////////////////////////////////
-size CComponentInput::AddDevices(const char* szCategory, bool bKeyboard)
+size CComponentInput::AddDevices(const char* szCategory, EComponentInputDeviceKind eKind)
 {
 	CArrayInputDevicePtr	apcDevices;
 	size					i;
@@ -376,7 +415,18 @@ size CComponentInput::AddDevices(const char* szCategory, bool bKeyboard)
 	for (i = 0; i < uiNumElements; i++)
 	{
 		pcDevice = *apcDevices.Get(i);
-		bAdded = bKeyboard ? AddKeyboard(pcDevice) : AddMouse(pcDevice);
+		switch (eKind)
+		{
+		case CIDK_Keyboard:
+			bAdded = AddKeyboard(pcDevice);
+			break;
+		case CIDK_Mouse:
+			bAdded = AddMouse(pcDevice);
+			break;
+		default:
+			bAdded = AddGamepad(pcDevice);
+			break;
+		}
 		if (bAdded)
 		{
 			uiAdded++;
@@ -642,6 +692,11 @@ bool CComponentInput::BindGlobalKeys(const char* szKeys, EComponentInputCommand 
 		KillBinding(&sParsed);
 		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] are a mouse's, which can only be bound in a context: everywhere else its buttons are the window's.", NULL);
 	}
+	if (!IsGamepadBinding(&sParsed))
+	{
+		KillBinding(&sParsed);
+		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] can't be bound: a game controller's button or stick is bound alone.", NULL);
+	}
 
 	psBinding = GetBinding(sParsed.szKeys.Text());
 	if (psBinding)
@@ -662,7 +717,7 @@ bool CComponentInput::BindGlobalKeys(const char* szKeys, EComponentInputCommand 
 	for (i = 0; i < macDevices.NumElements(); i++)
 	{
 		pcDevice = macDevices.Get(i);
-		if (!pcDevice->IsMouse())
+		if (TakesBinding(pcDevice, psBinding))
 		{
 			ApplyBinding(pcDevice, psBinding);
 		}
@@ -726,7 +781,7 @@ bool CComponentInput::UnbindGlobalKeys(const char* szKeys)
 	for (i = 0; i < macDevices.NumElements(); i++)
 	{
 		pcDevice = macDevices.Get(i);
-		if (pcDevice->IsMouse())
+		if (!TakesBinding(pcDevice, psBinding))
 		{
 			continue;
 		}
@@ -778,6 +833,11 @@ bool CComponentInput::BindContextKeys(const char* szKeys, EComponentInputCommand
 		KillBinding(&sParsed);
 		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] are the pointer's (the left button or the wheel) and can't be bound.", NULL);
 	}
+	if (!IsGamepadBinding(&sParsed))
+	{
+		KillBinding(&sParsed);
+		return gcLogger.Error2(__METHOD__, " Keys [", szKeys, "] can't be bound: a game controller's button or stick is bound alone.", NULL);
+	}
 
 	psBinding = GetContextBinding(psContext, sParsed.szKeys.Text());
 	if (psBinding)
@@ -798,7 +858,7 @@ bool CComponentInput::BindContextKeys(const char* szKeys, EComponentInputCommand
 	for (i = 0; i < macDevices.NumElements(); i++)
 	{
 		pcDevice = macDevices.Get(i);
-		if (!pcDevice->IsMouse())
+		if (pcDevice->IsKeyboard())
 		{
 			ApplyContextBinding(pcDevice, psBinding);
 		}
@@ -884,7 +944,7 @@ void CComponentInput::RemoveStandardKeys(EComponentInputCommand eCommand)
 	for (i = 0; i < macDevices.NumElements(); i++)
 	{
 		pcDevice = macDevices.Get(i);
-		if (!pcDevice->IsMouse())
+		if (pcDevice->IsKeyboard())
 		{
 			pcDevice->RemoveCommands(eCommand);
 		}
@@ -1214,6 +1274,62 @@ bool CComponentInput::IsBindableMouseKeys(const char* szKeys)
 	bResult = sParsed.szKey.StartsWith("Button ") && !sParsed.szKey.Equals("Button 1");
 	KillBinding(&sParsed);
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szKeys are a game controller's button or stick, by name:
+// "Gamepad A", "Gamepad Left Stick Up" (as InputLib's gamepads name their
+// sources, apart from a mouse's "Button 2").  They're bound alone, without
+// control, alt or shift, globally or in a context.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::IsGamepadKeys(const char* szKeys)
+{
+	CChars	szLook;
+
+	if (StrEmpty(szKeys))
+	{
+		return false;
+	}
+	szLook.Fake((char*)szKeys);
+	return szLook.StartsWith(COMPONENT_INPUT_GAMEPAD_PREFIX) || szLook.Contains("+" COMPONENT_INPUT_GAMEPAD_PREFIX);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False if psBinding has a game controller's key with anything else: a
+// modifier or a second key.  A controller has no modifiers.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::IsGamepadBinding(SComponentInputBinding* psBinding)
+{
+	bool	bGamepad;
+
+	bGamepad = IsGamepadKeys(psBinding->szKey.Text()) || IsGamepadKeys(psBinding->szSecondKey.Text());
+	return !bGamepad || (!psBinding->bControl && !psBinding->bAlt && !psBinding->bShift && psBinding->szSecondKey.Empty());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether psBinding, a global one, is given to pcDevice: a keyboard has
+// every one, a game controller those of its own keys, a mouse none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::TakesBinding(CComponentInputDevice* pcDevice, SComponentInputBinding* psBinding)
+{
+	if (pcDevice->IsKeyboard())
+	{
+		return !IsGamepadKeys(psBinding->szKeys.Text());
+	}
+	if (pcDevice->IsGamepad())
+	{
+		return IsGamepadKeys(psBinding->szKeys.Text());
+	}
+	return false;
 }
 
 
@@ -1780,7 +1896,7 @@ bool CComponentInput::GetShortcutText(EComponentInputCommand eCommand, CChars* p
 	}
 	for (i = 0; i < macDevices.NumElements(); i++)
 	{
-		if (!macDevices.Get(i)->IsMouse())
+		if (macDevices.Get(i)->IsKeyboard())
 		{
 			pcSource = macDevices.Get(i)->FindPressedSource(eCommand);
 			if (pcSource)
@@ -1898,6 +2014,7 @@ size CComponentInput::Translate(SWindowInputEvent* psWindowEvent, SComponentInpu
 			AddPressed(psWindowEvent->pcSource, psChordCommand->eReleased);
 		}
 		InitEvent(&asDest[1], CIET_Command, psWindowEvent);
+		asDest[1].fValue = 1.0f;
 		eCommand = GetContextCommand(szContext, psWindowEvent->szChord, psChordCommand->ePressed, &asDest[1]);
 		if (eCommand == CIC_ToggleInsert)
 		{
@@ -1944,7 +2061,7 @@ size CComponentInput::Translate(SWindowInputEvent* psWindowEvent, SComponentInpu
 		return 1;
 	}
 
-	bDown = psWindowEvent->fValue >= COMPONENT_INPUT_PRESSED;
+	bDown = psWindowEvent->fValue >= (pcDevice ? pcDevice->GetPressedValue() : COMPONENT_INPUT_PRESSED);
 	InitEvent(&asDest[0], bDown ? CIET_KeyDown : CIET_KeyUp, psWindowEvent);
 	asDest[0].szName = mpcSource->GetName(psWindowEvent->pcSource);
 	asDest[0].fValue = psWindowEvent->fValue;
@@ -1955,6 +2072,10 @@ size CComponentInput::Translate(SWindowInputEvent* psWindowEvent, SComponentInpu
 
 	if (bDown)
 	{
+		if (Repressed(psWindowEvent, &asDest[1]))
+		{
+			return 2;
+		}
 		return Pressed(psWindowEvent, &asDest[1], szContext) ? 2 : 1;
 	}
 	else
@@ -2069,6 +2190,7 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 		if (psBinding || (psCommand && bEditorKeys))
 		{
 			InitEvent(psDest, CIET_Command, psWindowEvent);
+			psDest->fValue = psWindowEvent->fValue;
 			psDest->szName = psBinding ? psBinding->szKeys.Text() : pcRemapped->GetFriendlyName();
 			if (psBinding)
 			{
@@ -2104,6 +2226,7 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 			return false;
 		}
 		InitEvent(psDest, CIET_Command, psWindowEvent);
+		psDest->fValue = psWindowEvent->fValue;
 		psDest->szName = pcRemapped->GetFriendlyName();
 		psDest->eCommand = psCommand->meCommand;
 		SetPressedCommand(pcSource, psDest);
@@ -2116,6 +2239,38 @@ bool CComponentInput::Pressed(SWindowInputEvent* psWindowEvent, SComponentInputE
 		InitEvent(psDest, CIET_Printable, psWindowEvent);
 		psDest->cPrintable = psPrintable->Get(IsShift(), mbCapsLock);
 		return true;
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A source still down that ran an application's command (a stick pushed
+// further, or back a little) gives it again with its new value, so a held
+// command knows how far it's pushed (CCommand::Press).  Returns true if
+// psDest is set; false if the source isn't down or ran no such command.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponentInput::Repressed(SWindowInputEvent* psWindowEvent, SComponentInputEvent* psDest)
+{
+	SComponentInputPressed*	psPressed;
+	size					i;
+
+	for (i = 0; i < masPressed.NumElements(); i++)
+	{
+		psPressed = masPressed.Get(i);
+		if ((psPressed->pcSource == psWindowEvent->pcSource) && (psPressed->szCommandKeys[0] != '\0'))
+		{
+			StrCpySafe(mszRepressedKeys, psPressed->szCommandKeys, COMPONENT_INPUT_PRESSED_KEYS);
+			StrCpySafe(mszRepressedContext, psPressed->szCommandContext, COMPONENT_INPUT_PRESSED_KEYS);
+			InitEvent(psDest, CIET_Command, psWindowEvent);
+			psDest->eCommand = CIC_Command;
+			psDest->fValue = psWindowEvent->fValue;
+			psDest->szName = mszRepressedKeys;
+			psDest->szContext = (mszRepressedContext[0] != '\0') ? mszRepressedContext : NULL;
+			return true;
+		}
 	}
 	return false;
 }

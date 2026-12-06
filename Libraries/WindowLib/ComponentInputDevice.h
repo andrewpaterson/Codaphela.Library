@@ -27,9 +27,15 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "ComponentInputKey.h"
 
 
+#define COMPONENT_INPUT_PRESSED			0.5f	//A key or button's value at or above which it is pressed.
+#define COMPONENT_INPUT_STICK_PRESSED	0.25f	//A game controller's: its sticks are pushed part way.
+
+
 //What the sources of one input device mean to components.  Its sources are
 //found by name through CComponentInput's CWindowInputSource.  Sources the
-//device doesn't have are skipped so any keyboard or mouse can be used.
+//device doesn't have are skipped so any keyboard or mouse can be used.  A
+//game controller's sources mean nothing of their own: only what they're
+//bound to ("Gamepad A", see CComponentInput::IsGamepadKeys).
 class CComponentInput;
 class CComponentInputDevice
 {
@@ -43,6 +49,7 @@ protected:
 	CArrayComponentInputKey				masKeys;
 	CArrayChars							maszChords;  //The chords made with this keyboard's modifiers, by name.
 	bool								mbMouse;
+	bool								mbGamepad;
 
 public:
 	void						Init(CInputDevice* pcDevice, CComponentInput* pcComponentInput);
@@ -50,6 +57,7 @@ public:
 
 	void						InitKeyboard(void);
 	void						InitMouse(void);
+	void						InitGamepad(void);
 
 	CComponentInputPrintable*	GetPrintable(CInputSourceDesc* pcSource);
 	CComponentInputCommand*		GetPressedCommand(CInputSourceDesc* pcSource);
@@ -59,6 +67,9 @@ public:
 	CComponentInputKey*			GetKey(CInputSourceDesc* pcSource);
 	bool						IsKeyDown(EComponentInputKey eKey);
 	bool						IsMouse(void) const;
+	bool						IsGamepad(void) const;
+	bool						IsKeyboard(void) const;
+	float						GetPressedValue(void) const;
 	CInputDevice*				GetDevice(void) const;
 
 	CInputSourceDesc*			AddCommand(const char* szFriendlyName, EComponentInputCommand eCommand, bool bPressed = true);

@@ -193,6 +193,7 @@ void CCommand::Init(const char* szName, const char* szCaption, const char* szKey
 	mbPosted = false;
 	mbHeld = bHeld;
 	mbDown = false;
+	mfValue = 0.0f;
 	mwPostWindow = (CEmbeddedObject*)NULL;
 	PostInit();
 }
@@ -222,6 +223,7 @@ void CCommand::Class(void)
 	U_Bool(mbPosted);
 	U_Bool(mbHeld);
 	U_Bool(mbDown);
+	U_Float32(mfValue);
 	W_Pointer(mwPostWindow);
 }
 
@@ -310,11 +312,12 @@ bool CCommand::Run(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A held command's keys went down: it's told so.  False, and it isn't, if
-// it can't run now.  A command that isn't held runs (Run).  Pressed again
-// before it's let go, it's told nothing more.
+// it can't run now.  A command that isn't held runs (Run).  fValue is how
+// far its keys are pushed (GetValue).  Pressed again before it's let go,
+// it's told again only if that changed: a stick pushed further.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCommand::Press(void)
+bool CCommand::Press(float fValue)
 {
 	if (!mbHeld)
 	{
@@ -322,6 +325,11 @@ bool CCommand::Press(void)
 	}
 	if (mbDown)
 	{
+		if (fValue != mfValue)
+		{
+			mfValue = fValue;
+			CallHeld(true);
+		}
 		return true;
 	}
 	if (!IsEnabled())
@@ -329,6 +337,7 @@ bool CCommand::Press(void)
 		return false;
 	}
 	mbDown = true;
+	mfValue = fValue;
 	CallHeld(true);
 	return true;
 }
@@ -347,6 +356,7 @@ bool CCommand::Release(void)
 		return false;
 	}
 	mbDown = false;
+	mfValue = 0.0f;
 	CallHeld(false);
 	return true;
 }
@@ -362,6 +372,7 @@ void CCommand::CallHeld(bool bDown)
 }
 bool CCommand::IsHeld(void) const { return mbHeld; }
 bool CCommand::IsDown(void) const { return mbDown; }
+float CCommand::GetValue(void) const { return mfValue; }
 
 
 //////////////////////////////////////////////////////////////////////////

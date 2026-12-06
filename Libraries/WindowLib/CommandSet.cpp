@@ -436,16 +436,16 @@ bool CCommandSet::Run(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 //
 // Runs the command bound to szKeys, as they go down: a held command is
-// pressed (CCommand::Press).  False if there is none or it can't run now,
-// so the keys go on.
+// pressed (CCommand::Press), fValue being how far they're pushed.  False
+// if there is none or it can't run now, so the keys go on.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCommandSet::RunKeys(const char* szKeys, const char* szContext)
+bool CCommandSet::RunKeys(const char* szKeys, const char* szContext, float fValue)
 {
 	Ptr<CCommand>	pCommand;
 
 	pCommand = FindKeys(szKeys, szContext);
-	return pCommand.IsNotNull() && pCommand->Press();
+	return pCommand.IsNotNull() && pCommand->Press(fValue);
 }
 
 

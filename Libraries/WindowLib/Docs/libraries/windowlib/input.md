@@ -48,8 +48,8 @@ example):
    added ([`CWinInput`], X11Lib's input or WinRefLib's [`CWinRefInput`]).
 2. A [`CWindowInputSource`] over it: every keyboard's, mouse's and controller's sources in one virtual device, so a
    chord can be made of keys on any of them.
-3. A [`CComponentInput`] initialised with the source and the window, then [`CComponentInput::AddKeyboards`] and
-   [`CComponentInput::AddMice`].
+3. A [`CComponentInput`] initialised with the source and the window, then [`CComponentInput::AddKeyboards`],
+   [`CComponentInput::AddMice`] and, for an application with keys for them, [`CComponentInput::AddGamepads`].
 4. The application's keys bound ([`CCommandSet::BindKeys`]), then [`CWindow::SetComponentInput`].
 
 The window doesn't own the component input; it is killed after the window stops showing, and before the source.  One
@@ -86,7 +86,7 @@ are offered:
 
 | Queued | Events |
 |---|---|
-| A key or button of a keyboard or mouse added | Its key event ([`CIET_KeyDown`] or [`CIET_KeyUp`]), then the command or printable it means alone. |
+| A key or button of a keyboard, mouse or controller added | Its key event ([`CIET_KeyDown`] or [`CIET_KeyUp`]), then the command or printable it means alone. |
 | A chord | Its chord event ([`CIET_Chord`]), then its command, if it has one. |
 | Movement of a mouse added | A movement event ([`CIET_Movement`]). |
 | A key or button of another device | Its key event only. |
@@ -196,7 +196,8 @@ window has gone runs at once.  Added posted before the set has a window, it says
 
 A held command ([`CCommandSet::AddHeld`]) is told when its keys go down and when they come up, for what goes on while a
 key is held: walking forward while W is held, in SceneViewLib's view.  Its function is given the command and true, then
-false ([`CCommand::Press`], [`CCommand::Release`]).  Letting go of keys whose press ran an application's command gives
+false ([`CCommand::Press`], [`CCommand::Release`]).  How far its keys are pushed is its value ([`CCommand::GetValue`]):
+1 for a key, and for a controller's stick how far it's pushed, the function given true again whenever that changes.  Letting go of keys whose press ran an application's command gives
 [`CIC_CommandReleased`] with the same keys and context ([`CComponentInput`] keeps them with the pressed key), which the
 focus gives the command set as it gave the press ([`CCommandSet::ReleaseKeys`]); a command that isn't held ignores it.
 A chord ends when its key is let go, whether Shift went first or not.  Whether it can run is asked as its keys go down,
@@ -253,6 +254,12 @@ A mouse button other than the pointer's (Button 1) can be a key in a context, "B
 ends a held one.  It can't be a global key, as it would stop the button working everywhere, and the wheel can't be a
 key at all ([`CComponentInput::IsBindableMouseKeys`]).  Keys say a button as the user knows it: "Right Button",
 "Middle Button" ([`CComponentInput::AppendShortcutText`]).
+
+A game controller's buttons and sticks ([`CComponentInput::AddGamepads`]) mean nothing of their own; they give only
+what they're bound to, globally or in a context, and alone, as a controller has no Control or Shift: "Gamepad A",
+"Gamepad Left Stick Up" ([`CComponentInput::IsGamepadKeys`]).  A stick is pressed once it's pushed a quarter of the
+way ([`CComponentInputDevice::GetPressedValue`]), and while it stays pressed its command is given again as it moves,
+with how far it's pushed ([`SComponentInputEvent::fValue`]), so a held command can go as fast as it's pushed.
 
 The Editor context is always there ([`CComponentInput::Init`] adds it, an editor context inside the global keys).
 LogiCim adds "Circuit", a typing context inside the global keys.

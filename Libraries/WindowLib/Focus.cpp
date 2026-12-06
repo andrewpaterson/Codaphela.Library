@@ -579,7 +579,7 @@ bool CFocus::DispatchUnhandledCommand(SComponentInputEvent* psEvent)
 
 	if (psEvent->eCommand == CIC_Command)
 	{
-		return RunCommand(mpWindow, psEvent->szName, psEvent->szContext);
+		return RunCommand(mpWindow, psEvent->szName, psEvent->szContext, psEvent->fValue);
 	}
 	if (psEvent->eCommand == CIC_CommandReleased)
 	{
@@ -688,11 +688,12 @@ void CFocus::FindTabStops(Ptr<CComponent> pComponent, SFocusTabStops* psStops)
 //////////////////////////////////////////////////////////////////////////
 //
 // The command bound to szKeys in szContext (NULL for the global keys) in
-// pWindow's commands, or its owner's (a dialog's or tool window's), runs.
-// False if there is none or it can't run now.
+// pWindow's commands, or its owner's (a dialog's or tool window's), runs,
+// pushed fValue far (CCommand::Press).  False if there is none or it can't
+// run now.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CFocus::RunCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* szContext)
+bool CFocus::RunCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* szContext, float fValue)
 {
 	Ptr<CCommandSet>	pCommands;
 
@@ -701,7 +702,7 @@ bool CFocus::RunCommand(Ptr<CWindow> pWindow, const char* szKeys, const char* sz
 		pCommands = pWindow->GetCommands();
 		if (pCommands.IsNotNull() && pCommands->FindKeys(szKeys, szContext).IsNotNull())
 		{
-			return pCommands->RunKeys(szKeys, szContext);
+			return pCommands->RunKeys(szKeys, szContext, fValue);
 		}
 		pWindow = pWindow->GetOwner();
 	}
@@ -899,6 +900,7 @@ bool CFocus::Keys(const char* szKeys)
 	InitEvent(&sEvent, CIET_Command, true);
 	sEvent.eCommand = CIC_Command;
 	sEvent.szName = szKeys;
+	sEvent.fValue = 1.0f;
 	pcInput = mpWindow->GetComponentInput();
 	if (pcInput != NULL)
 	{

@@ -133,6 +133,11 @@ void CKeyCaptureField::KeyDownAction(SComponentInputEvent* psEvent)
 	bControl = psEvent->bControl;
 	bAlt = psEvent->bAlt;
 	bShift = psEvent->bShift;
+	if (CComponentInput::IsGamepadKeys(psEvent->szName))
+	{
+		SetKeys(psEvent->szName);  //A game controller's are bound alone, whatever the keyboard holds.
+		return;
+	}
 	if (!bControl && !bAlt && !bShift && ((StringCompare(psEvent->szName, "Escape") == 0) || (StringCompare(psEvent->szName, "Enter") == 0) || (StringCompare(psEvent->szName, "Numpad Enter") == 0)))
 	{
 		psEvent->bPass = true;

@@ -88,7 +88,8 @@ public:
 //up: its function is given the command and true, then false (Press, Release).  Whether it's enabled is asked as they go
 //down only, so a key let go always ends it, and its keys don't repeat.  It ends too if its keys are bound again while
 //down (Unbind) or the window loses the keys (CWindow::ReleaseHeldCommands).  Run from a menu or a script it is pressed
-//and let go at once.  It isn't posted.
+//and let go at once.  It isn't posted.  How far its keys are pushed is its value (GetValue): 1 for a key, and for a
+//controller's stick how far it's pushed, the function told again, true, each time that changes while it's down.
 //Design page: Docs/libraries/windowlib/input.md
 class CCommand : public CObject
 {
@@ -113,6 +114,7 @@ protected:
 	bool					mbPosted;  //Run posts its run to mwPostWindow rather than making it (SetPosted).
 	bool					mbHeld;  //Told when its keys go down and up: msRun takes the command and whether they're down.
 	bool					mbDown;  //A held command's keys are down: it was pressed and hasn't been let go.
+	float					mfValue;  //How far a held command's keys are pushed, 0 to 1: 1 for a key, less for a stick part way.
 	Weak<CWindow>			mwPostWindow;  //Where a posted command's run is posted; NULL once the window is freed.
 
 public:
@@ -137,10 +139,11 @@ public:
 	bool					IsCheckable(void) const;
 	bool					IsChecked(void);
 	bool					Run(void);
-	bool					Press(void);
+	bool					Press(float fValue = 1.0f);
 	bool					Release(void);
 	bool					IsHeld(void) const;
 	bool					IsDown(void) const;
+	float					GetValue(void) const;
 	void					SetPosted(Ptr<CWindow> pWindow);
 	bool					IsPosted(void) const;
 	void					SetStandardCommand(EComponentInputCommand eStandard);

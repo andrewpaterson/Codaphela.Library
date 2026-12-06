@@ -88,7 +88,7 @@ public:
 
 	bool				BindKeys(CComponentInput* pcInput);
 	bool				Run(const char* szName);
-	bool				RunKeys(const char* szKeys, const char* szContext = NULL);
+	bool				RunKeys(const char* szKeys, const char* szContext = NULL, float fValue = 1.0f);
 	bool				ReleaseKeys(const char* szKeys, const char* szContext = NULL);
 	void				ReleaseHeld(void);
 

@@ -103,6 +103,15 @@ typedef CArrayTemplate<SComponentInputContext>	CArrayComponentInputContext;
 #define COMPONENT_INPUT_SEQUENCE_MILLISECONDS	500	//How long after the chord a bound sequence's second key may come.
 #define COMPONENT_INPUT_REPEAT_DELAY			500	//How long a key is held before it repeats (SetRepeat), as Windows' default.
 #define COMPONENT_INPUT_REPEAT_PERIOD			33	//Between its repeats: about thirty a second.
+#define COMPONENT_INPUT_GAMEPAD_PREFIX			"Gamepad "	//How a game controller's keys are named (IsGamepadKeys).
+
+
+enum EComponentInputDeviceKind
+{
+	CIDK_Keyboard,
+	CIDK_Mouse,
+	CIDK_Gamepad,
+};
 
 
 //Pumps the events a CWindowInputSource queues to the window, whose focus has them translated here and dispatches
@@ -117,7 +126,10 @@ typedef CArrayTemplate<SComponentInputContext>	CArrayComponentInputContext;
 //dialog, so what is done to a context's keys can't stop a dialog working (see CFocus::FindKeyComponent).
 //A mouse's buttons, but the left one, can be bound too, only in a context, where they replace what the button gives
 //(the right one's context menu): "Button 2" or "Control+Button 2" (IsMouseKeys, IsBindableMouseKeys).  Everywhere else
-//the button is the window's.
+//the button is the window's.  A game controller's buttons and sticks (AddGamepads) give only what they're bound to,
+//alone, globally or in a context: "Gamepad A", "Gamepad Left Stick Up" (IsGamepadKeys).  A stick is pressed once it's
+//pushed a quarter of the way, and while it stays pressed its command is given again as it moves, with how far it's
+//pushed (Repressed, SComponentInputEvent::fValue).
 //
 //A held key repeats here, not from the platform (InputLib gives a held key one press however often the platform sends
 //it): with SetRepeat, once a key has been held for the delay the command or printable its press gave is given again to
@@ -157,6 +169,8 @@ protected:
 	int64								miClock;  //What Now gives, -1 for the clock (SetClock).
 	char								mszReleasedKeys[COMPONENT_INPUT_PRESSED_KEYS];  //The last CIC_CommandReleased's keys, which its event points to.
 	char								mszReleasedContext[COMPONENT_INPUT_PRESSED_KEYS];
+	char								mszRepressedKeys[COMPONENT_INPUT_PRESSED_KEYS];  //The last command a source still down gave again (Repressed), which its event points to.
+	char								mszRepressedContext[COMPONENT_INPUT_PRESSED_KEYS];
 
 public:
 	void		Init(CWindowInputSource* pcSource, CWindow* pcWindow);
@@ -166,6 +180,8 @@ public:
 	bool		AddMouse(CInputDevice* pcDevice);
 	size		AddKeyboards(const char* szCategory = "Keyboard");
 	size		AddMice(const char* szCategory = "Mouse");
+	bool		AddGamepad(CInputDevice* pcDevice);
+	size		AddGamepads(const char* szCategory = "Gamepad");
 
 	void		Update(void);
 	bool		GetEvictionDelay(uint32* puiMilliseconds);
@@ -212,12 +228,13 @@ public:
 	static bool			NameKeys(const char* szKeys, CChars* pszDest);
 	static bool			IsMouseKeys(const char* szKeys);
 	static bool			IsBindableMouseKeys(const char* szKeys);
+	static bool			IsGamepadKeys(const char* szKeys);
 	static void			AppendShortcutText(CChars* pszDest, const char* szKeys);
 
 protected:
 	CComponentInputDevice*			AddDevice(CInputDevice* pcDevice);
 	CComponentInputDevice*			GetDevice(CInputDevice* pcDevice);
-	size							AddDevices(const char* szCategory, bool bKeyboard);
+	size							AddDevices(const char* szCategory, EComponentInputDeviceKind eKind);
 	void							AddKeyboardChords(CComponentInputDevice* pcKeyboard);
 	CComponentInputDevice*			FindMouseWithKey(const char* szKey);
 	void							AddMouseChords(CComponentInputDevice* pcKeyboard, CComponentInputDevice* pcMouse);
@@ -246,6 +263,9 @@ protected:
 	void							InitEvent(SComponentInputEvent* psEvent, EComponentInputEventType eType, SWindowInputEvent* psWindowEvent);
 	bool							Pressed(SWindowInputEvent* psWindowEvent, SComponentInputEvent* psDest, const char* szContext);
 	bool							Released(SWindowInputEvent* psWindowEvent, SComponentInputEvent* psDest);
+	bool							Repressed(SWindowInputEvent* psWindowEvent, SComponentInputEvent* psDest);
+	bool							TakesBinding(CComponentInputDevice* pcDevice, SComponentInputBinding* psBinding);
+	static bool						IsGamepadBinding(SComponentInputBinding* psBinding);
 	bool							PressedKey(CComponentInputKey* psKey);
 	CComponentInputCommand*			GetCommand(CInputSourceDesc* pcSource, bool bPressed);
 	CComponentInputPrintable*		GetPrintable(CInputSourceDesc* pcSource);
