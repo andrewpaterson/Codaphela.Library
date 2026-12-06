@@ -10,6 +10,10 @@ plan: "Now relax the second compiler requirement, I was being a bit hyperbolic. 
 This is a plan, not a go-ahead.  My answers are under "Decided" (all of the questions were answered
 2026-12-05); "Proposed" is written to agree with them.
 
+Status (2026-12-06): steps 1 to 39 are built, the last at ec40ff943; the record is design/front-end.md's "The
+reference".  Step 40 keeps this plan rather than deleting it: the site's tools cite it by step and decision, and its
+"Bugs and issues found" and "Questions for me" are still open.  Nothing more is added to the steps.
+
 
 What "complete" means
 ---------------------
@@ -236,7 +240,8 @@ Proposed
         8).
      38 The coverage check made strict: a test with no home fails the build.
      39 language.md trimmed to a summary that links into the reference (decision 5).
-     40 This plan deleted, its record a section of design/front-end.md (DocsPlan.txt decision 17).
+     40 This plan deleted, its record a section of design/front-end.md (DocsPlan.txt decision 17).  Built as the
+        record section, the plan kept (Status, above).
 
    Built 2026-12-05 ("Build 1, 2 and 3; commit as you go note any bugs or issues in the compiler as you go"):
      1  HCP65 06a7155.  Website/tools/compiler_tests.py reads the tests: 1492 clause cases, 601 hand written cases and
