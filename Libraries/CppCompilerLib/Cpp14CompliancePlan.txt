@@ -605,6 +605,10 @@ C. Checks that are owed.
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings
       but /Z7's D9025, and the program, run under Wine through RunParallel.py (a script that execs wine), passes:
       278590 run, 0 failed.  Wine's own runtime, not Microsoft's, so the run is evidence and the build the check.
+      On Windows itself 2026-12-06 (Tests/Sweep.py, MSVC 19.29 on Microsoft's runtime): TestCppCompilerLib passes in
+      Release x64 (279026), Release Win32 (278999), Debug x64 (279008) and Debug Win32 (278979), once
+      CppCompilerLib built /fp:precise and __builtin_nan("") came from its bits (41a2d7148): under /fp:fast and MSVC's
+      negative NAN, SupportFloatBuiltins and SupportNumericLimits failed on both processors.
    2. Done 2026-12-04, under Wine: hostcheck.py runs there now (msvc-wine's cl; a program's value through Wine's cmd,
       as Wine's exit status keeps 8 bits), as C++14 with /Zc:trigraphs, /Zc:__cplusplus and /Zc:preprocessor (it had
       been C++17, which took 12 C++14 rules away).  Of 2034 cases MSVC differs on 96 (the other 1938 agree):

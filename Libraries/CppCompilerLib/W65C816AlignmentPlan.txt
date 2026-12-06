@@ -387,6 +387,9 @@ Nothing below blocks anything: each has what was done meanwhile.
      compiler's and BuildLib's changed sources compile for Windows with MinGW, 32 and 64 bit, with no errors
      (CPPClassLayout, CPPTarget, CPPTargetW65C816, CPPTarget65C64, CPPUnit, CPPUnitClasses, CPPUnitExpressions,
      CPP65Builder; Build, BuildCommandLine, HCP65Build, SolutionBuild).  No file was added to a project.
+     Made 2026-12-06 on Windows (Tests/Sweep.py): TestCppCompilerLib.sln and HCP65IDE.sln (BuildLib, hcp65build)
+     build with MSVC in Release x64, Release Win32 and Debug x64, and TestCppCompilerLib and TestBuildLib pass in
+     each.
 
 What was rebuilt (8):
   Nothing with W65C816 code in it that is read is kept in a repository (the emulator's Input/SDCard.img is blank),

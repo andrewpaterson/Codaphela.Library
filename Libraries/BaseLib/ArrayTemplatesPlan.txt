@@ -9,6 +9,9 @@ Done 2026-11-15, all five steps: every family is a template written once (CArray
 CArrayTemplateBase<M, BLOCK>, CArrayTemplatePrimitiveBase<M, TEMPLATE>, CArrayCharBase<PRIMITIVE>, CCharsBase<STRING,
 TEXT>) in its own .h and .cpp, the macros and .inl files are gone, and nothing got bigger or slower but for one 65C64
 difference I ruled insignificant (step 4).  Left: building it with MSVC (on Windows).
+Built with MSVC on Windows 2026-12-06 (CommonLibraries Tests/Sweep.py, Release x64, Release Win32 and Debug x64): every
+suite on the list passes, among them TestBaseLib (327048 in Release x64) and TestCppCompilerLib (279026 in Release x64).  Still not
+done: step 2's sizes measured with MSVC.
 
 
 Why
@@ -197,7 +200,7 @@ after step 2.
   1. Done 2026-11-15: (a) to (d) found out with ExternTemplateProject, a class of a few dozen lines, on g++, the
      65C64 and the 816; the compiler made to honour extern template and function template instantiation, and
      static const members made constants (d).  TestCppCompilerLib passes, Release x64 on Linux.  Not done:
-     building the compiler and the test with MSVC (on Windows).
+     building the compiler and the test with MSVC (on Windows).  Done 2026-12-06: see the top.
   2. Done 2026-11-15: CArrayBlock alone.  ArrayBlock.h has the policies (SArrayNaturalSize, SArrayLargeSize), the
      names (SArrayTemplateHeader, SArrayLargeTemplateHeader, CArrayBlock, CArrayLargeBlock: classes deriving from
      the templates and adding nothing) and the extern template declarations; ArrayBlockClass.inl is the templates
