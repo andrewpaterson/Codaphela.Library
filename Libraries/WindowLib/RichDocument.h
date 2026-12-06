@@ -20,6 +20,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __RICH_DOCUMENT_H__
 #define __RICH_DOCUMENT_H__
+#include "SupportLib/GraphLayout.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
@@ -127,7 +128,7 @@ public:
 	CArrayRichColours				asColours;
 	CArrayRichNodes					asNodes;
 	CArrayRichEdges					asEdges;
-	bool							bLeftToRight;  //A diagram's direction: left to right, else top to bottom.
+	EGraphDirection					eDirection;  //A diagram's.
 	CArrayTemplatePtr<CRichBlock>	apcChildren;
 
 	void			Init(ERichBlockKind eKind, int32 iFirstLine, int32 iLastLine);

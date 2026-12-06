@@ -564,6 +564,9 @@
     <ClInclude Include="RichView.h">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClInclude>
+    <ClInclude Include="RichFlowchart.h">
+      <Filter>Source\Component\Widgets\TextArea</Filter>
+    </ClInclude>
     <ClInclude Include="CodeEditor.h">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClInclude>
@@ -1026,6 +1029,9 @@
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClCompile>
     <ClCompile Include="RichView.cpp">
+      <Filter>Source\Component\Widgets\TextArea</Filter>
+    </ClCompile>
+    <ClCompile Include="RichFlowchart.cpp">
       <Filter>Source\Component\Widgets\TextArea</Filter>
     </ClCompile>
     <ClCompile Include="CodeEditor.cpp">

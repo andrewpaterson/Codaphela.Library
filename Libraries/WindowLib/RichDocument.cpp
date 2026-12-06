@@ -36,7 +36,7 @@ void CRichBlock::Init(ERichBlockKind eKind, int32 iFirstLine, int32 iLastLine)
 	this->iLastLine = iLastLine;
 	bHeader = false;
 	bOpen = false;
-	bLeftToRight = true;
+	eDirection = GD_TopToBottom;
 	szText.Init();
 	szTitle.Init();
 	szKind.Init();
@@ -240,7 +240,7 @@ bool CRichBlock::Equals(CRichBlock* pcOther)
 	SRichColour*	psColour;
 	SRichColour*	psOtherColour;
 
-	if ((eKind != pcOther->eKind) || (iLevel != pcOther->iLevel) || (bHeader != pcOther->bHeader) || (bLeftToRight != pcOther->bLeftToRight))
+	if ((eKind != pcOther->eKind) || (iLevel != pcOther->iLevel) || (bHeader != pcOther->bHeader) || (eDirection != pcOther->eDirection))
 	{
 		return false;
 	}

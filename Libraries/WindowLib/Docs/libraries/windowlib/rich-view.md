@@ -18,7 +18,8 @@ by kind, its text, children and details:
   its kind and title) and a collapsible ([`RBK_Collapsible`], open or closed) have blocks;
 - a table has rows, a heading row marked, and rows have cells;
 - a code block has its text, its language as the title and colours over ranges of it ([`CRichBlock::AddColour`]);
-- a diagram has nodes and edges and a direction.
+- a diagram has nodes (an id and a label, a line feed between its lines), edges and a direction ([`EGraphDirection`]);
+  one with no nodes is its source text.
 
 [`CRichBlock::Equals`] says whether two blocks show the same, whatever their lines and whether a collapsible is open.
 
@@ -41,10 +42,24 @@ so the text wraps to it and the page scrolls down.  Each block is made from exis
 - a quote is its blocks beside a bar; an admonition its title and blocks beside a bar on a background; a collapsible
   the same, its title an arrow ("▸", "▾"; "+", "-") and its blocks shown only while it is open;
 - a picture is a [`CCanvas`] drawing the file ([`ReadImage`]), its alternative text in italics if it can't be read;
-- a rule is a one pixel canvas; a diagram is shown as a code block until diagrams are drawn.
+- a rule is a one pixel canvas; a diagram is a flowchart (below), or its source as a code block if it has no nodes.
 
 The colours ([`SRichViewColours`]) come from the window's theme until they are set ([`CRichView::SetColours`]): the
 editor's background, text, bright headings and accent links.
+
+## Flowcharts
+
+A diagram is drawn by a [`CRichFlowchart`], in a [`CScrollPane`] that scrolls sideways when it is wider than the
+view.  The flowchart is a container sized by its content: each node's label is a grid of its lines, each a read only
+[`CTextArea`] centred in it, and SupportLib's [`CGraphLayout`] ([Graph Layout](../supportlib/graph-layout.md))
+places them, a box round each label, in the diagram's direction.  Under the labels a [`CCanvas`] with a
+[`CRichFlowchartDraw`] paints the page's background, each edge's line through the layout's points with an arrowhead
+at its end, and the boxes, rounded, with a border, over the lines' ends.  The boxes are the panel colour, the
+borders the accent and the lines the text colour ([`SRichViewColours`]).
+
+WindowLib's node editor ([`CNodeEditor`]) was the other way to draw them: it was left for what it is, an editor (boxes
+with sockets, dragging, panning, a [`CNodeBox`] object for each), since a page's flowchart only needs boxes and
+arrows, and the rich view's own text areas and a canvas give it the page's fonts and selection.
 
 ## Links and selection
 
@@ -76,5 +91,7 @@ keep a source editor and the view scrolled together.
 
 [`TestWindowLib/TestRichView.cpp`] lays out a page of every kind of block at two widths and checks each block's line
 maps to its height and back, that a narrower view wraps, scrolling to a line, a plain click on a link, a drag that
-selects instead, opening a collapsible and a document shown again.  RICH_VIEW_PICTURE=file saves the page to look at.
+selects instead, opening a collapsible, a document shown again and the compiler page's flowchart (every label in its
+box, a line for each edge, scrolling sideways).  RICH_VIEW_PICTURE=file and RICH_VIEW_FLOWCHART_PICTURE=file save the
+pages to look at.
 [`TestWindowLib/TestTextAreaEdit.cpp`] checks plain links and link ranges in a text area.

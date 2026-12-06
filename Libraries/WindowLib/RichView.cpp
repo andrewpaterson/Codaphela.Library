@@ -25,6 +25,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Window.h"
 #include "ClearCanvasDraw.h"
 #include "ImageCanvasDraw.h"
+#include "RichFlowchart.h"
 #include "RichView.h"
 
 
@@ -61,6 +62,9 @@ void SRichViewColours::Init(Ptr<CWindowTheme> pTheme)
 	sBoxBar = pTheme->GetColour(TC_Accent);
 	sTableHeader = pTheme->GetColour(TC_Panel);
 	sSelection = pTheme->GetColour(TC_TextSelection);
+	sDiagramBox = pTheme->GetColour(TC_Panel);
+	sDiagramBorder = pTheme->GetColour(TC_Accent);
+	sDiagramLine = pTheme->GetColour(TC_Text);
 }
 
 
@@ -829,12 +833,41 @@ Ptr<CComponent> CRichView::MakeImage(CRichBlock* pcBlock)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A diagram's nodes and edges as text until diagrams are drawn.
+// A flowchart (CRichFlowchart) of the diagram's nodes and edges, in a
+// pane that scrolls sideways if it is wider than the view.  A diagram with
+// no nodes, one that wasn't read as a flowchart, is its source as code.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CComponent> CRichView::MakeDiagram(CRichBlock* pcBlock)
 {
-	return MakeCode(pcBlock);
+	Ptr<CRichFlowchart>	pChart;
+	Ptr<CScrollPane>	pScroll;
+	SRichEdge*			psEdge;
+	size				i;
+
+	if (pcBlock->asNodes.NumElements() == 0)
+	{
+		return MakeCode(pcBlock);
+	}
+
+	pChart = OMalloc<CRichFlowchart>(mpWindow, mpTheme, mpFamily, pcBlock->eDirection, msColours.sBackground, msColours.sText, msColours.sDiagramBox, msColours.sDiagramBorder, msColours.sDiagramLine);
+	pChart->SetAlignment(CSH_Left, CSV_Top);
+	for (i = 0; i < pcBlock->asNodes.NumElements(); i++)
+	{
+		pChart->AddNode(pcBlock->asNodes.Get(i)->szLabel.Text());
+	}
+	for (i = 0; i < pcBlock->asEdges.NumElements(); i++)
+	{
+		psEdge = pcBlock->asEdges.Get(i);
+		pChart->AddEdge((size)psEdge->iFrom, (size)psEdge->iTo);
+	}
+
+	pScroll = OMalloc<CScrollPane>(mpWindow, mpTheme);
+	pScroll->SetContent(pChart);
+	pScroll->SetPolicy(SBO_Vertical, SPP_Never);
+	pScroll->SetDesiredSize(-1, pChart->GetDesiredOrRequiredSize().y);
+	pScroll->SetAlignment(CSH_Stretch, CSV_Top);
+	return pScroll;
 }
 
 

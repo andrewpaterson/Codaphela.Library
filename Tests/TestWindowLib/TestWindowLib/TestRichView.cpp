@@ -7,6 +7,7 @@
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/ComponentInput.h"
 #include "WindowLib/RichView.h"
+#include "WindowLib/RichFlowchart.h"
 #include "InputLib/Input.h"
 #include "TestLib/Assert.h"
 #include "TestWindow.h"
@@ -391,6 +392,121 @@ void TestRichViewPress(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A diagram block is drawn as a flowchart: the compiler page's, left to
+// right, each label in its box, a line with an arrowhead for each edge,
+// in a pane that scrolls sideways as it is wider than the view.  A
+// diagram with no nodes is its source.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRichViewFlowchart(void)
+{
+	STestWindow		cWindow;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CFillContainer>			pFill;
+		Ptr<CRichView>				pView;
+		Ptr<CScrollPane>			pScroll;
+		Ptr<CRichFlowchart>			pChart;
+		Ptr<CGridContainer>			pLabel;
+		CRichDocument*				pcDocument;
+		CRichBlock*					pcBlock;
+		CGraphLayout*				pcLayout;
+		SInt32Vec2					sBox;
+		SInt32Vec2					sBoxSize;
+		SInt32Vec2					sLabel;
+		SInt32Vec2					sLabelSize;
+		SInt32Vec2					sChart;
+		size						i;
+		static const char*			aszLabels[] = { "C++ sources\n.cpp .h", "Preprocessor", "Parser\nsyntax tree", "Generator\nclasses, templates,\noverloads, types",
+													"IR front end\nfunction bodies to IR", "Optimiser\nand inliner", "W65C816\nback end", "65C64\nback end",
+													"W65C816\nassembler", "65C64\nassembler", ".asm sources", "Objects", "Libc65 and\nruntime", "Linker",
+													"Executable, ROM image,\nmodule or loaded program" };
+		static const int32			aiEdges[][2] = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 4 }, { 4, 5 }, { 5, 6 }, { 5, 7 }, { 6, 8 }, { 7, 9 }, { 10, 8 },
+													 { 10, 9 }, { 8, 11 }, { 9, 11 }, { 12, 13 }, { 11, 13 }, { 13, 14 } };
+
+		cWindow.Init("Rich View Window", 600, 300);
+		pTestWindow = cWindow.pWindow;
+		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+		pView = OMalloc<CRichView>(pTestWindow, CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont()), CreateRichViewFamily(), CreateMonoTextAreaFamily(14.0f));
+		pView->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pFill->AddComponent(pView);
+
+		pcDocument = NewMalloc<CRichDocument>();
+		pcDocument->Init();
+		pcBlock = pcDocument->GetRoot()->AddChild(RBK_Heading, 0, 0);
+		pcBlock->iLevel = 2;
+		pcBlock->AddText("Inside");
+		pcBlock = pcDocument->GetRoot()->AddChild(RBK_Diagram, 2, 20);
+		pcBlock->eDirection = GD_LeftToRight;
+		pcBlock->AddText("flowchart LR");
+		for (i = 0; i < sizeof(aszLabels) / sizeof(aszLabels[0]); i++)
+		{
+			pcBlock->AddNode("n", aszLabels[i]);
+		}
+		for (i = 0; i < sizeof(aiEdges) / sizeof(aiEdges[0]); i++)
+		{
+			pcBlock->AddEdge(aiEdges[i][0], aiEdges[i][1]);
+		}
+		pcBlock = pcDocument->GetRoot()->AddChild(RBK_Diagram, 22, 24);
+		pcBlock->AddText("sequenceDiagram\n  A->>B: hello");
+		pView->SetDocument(pcDocument);
+		pTestWindow->Layout();
+
+		//The flowchart, in its pane.
+		pScroll = pView->GetBody()->GetComponent(1)->GetComponent(0);
+		pChart = pScroll->GetContent();
+		AssertSize(15, pChart->NumNodes());
+		pcLayout = pChart->GetGraphLayout();
+		AssertSize(0, pcLayout->CountCrossings());
+		AssertSize(15, pChart->GetDraw()->NumBoxes());
+		AssertSize(16, pChart->GetDraw()->NumLines());
+		sChart = pChart->GetPosition();
+
+		//Each label inside its box.
+		for (i = 0; i < pChart->NumNodes(); i++)
+		{
+			pLabel = pChart->GetLabel(i);
+			sBox = pcLayout->GetPosition(i);
+			sBoxSize = pcLayout->GetSize(i);
+			sLabel = pLabel->GetPosition();
+			sLabelSize = pLabel->GetActualSize();
+			AssertTrue(sLabel.x > sChart.x + sBox.x);
+			AssertTrue(sLabel.y > sChart.y + sBox.y);
+			AssertTrue(sLabel.x + sLabelSize.x < sChart.x + sBox.x + sBoxSize.x);
+			AssertTrue(sLabel.y + sLabelSize.y < sChart.y + sBox.y + sBoxSize.y);
+		}
+		AssertSize(3, pChart->GetLabel(3)->NumComponents());
+
+		//Wider than the view, it scrolls sideways; its pane is as high as it.
+		AssertTrue(pChart->GetActualSize().x > 600);
+		AssertInt(pChart->GetActualSize().y, pScroll->GetActualSize().y);
+
+		//The sequence diagram, not read, is its source.
+		AssertTrue(FindTestRichViewArea(pView, RBK_Diagram, 22) >= 0);
+
+		//RICH_VIEW_FLOWCHART_PICTURE=file saves the window as it now is, to look at.
+		pTestWindow->Paint();
+		if (getenv("RICH_VIEW_FLOWCHART_PICTURE") != NULL)
+		{
+			SavePNG(pTestWindow->GetCanvas()->GetImageOrNull(), getenv("RICH_VIEW_FLOWCHART_PICTURE"));
+		}
+
+		pLabel = NULL;
+		pChart = NULL;
+		pScroll = NULL;
+		pView = NULL;
+		pFill = NULL;
+		pTestWindow = NULL;
+	}
+
+	cWindow.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //
 //////////////////////////////////////////////////////////////////////////
@@ -401,6 +517,7 @@ void TestRichView(void)
 
 	TestRichViewLayout();
 	TestRichViewPress();
+	TestRichViewFlowchart();
 
 	ObjectsFlush();
 	ObjectsKill();

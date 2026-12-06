@@ -52,6 +52,9 @@ struct SRichViewColours
 	ARGB32	sBoxBar;
 	ARGB32	sTableHeader;
 	ARGB32	sSelection;
+	ARGB32	sDiagramBox;
+	ARGB32	sDiagramBorder;
+	ARGB32	sDiagramLine;
 
 	void	Init(Ptr<CWindowTheme> pTheme);
 };
