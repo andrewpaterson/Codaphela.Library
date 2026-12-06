@@ -224,6 +224,8 @@ public:
 	bool					OffsetofDesignator(SCPP65Type* psClass, CCPPSyntax* pcDesignator, SCPP65Type** ppsType, int64* plliOffset);
 	bool					OffsetofField(SCPP65Type* psClass, CCPPSyntaxName* pcName, SCPP65Type** ppsType, int64* plliOffset);
 	bool					TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes);
+	bool					TypeTraitNeedsComplete(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes);
+	bool					TypeTraitClass(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes, CCPPSyntax* pcNode);
 	bool					IsTriviallyCopyableType(SCPP65Type* psType);
 	bool					IsTrivialConstruction(SCPP65Type* psType, CArrayCPP65Types* papsArguments);
 	bool					IsTrivialAssignment(SCPP65Type* psTo, SCPP65Type* psFrom);

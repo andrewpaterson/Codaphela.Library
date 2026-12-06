@@ -6091,7 +6091,6 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	CArrayCPPExpandedArguments	asArguments;
 	CArrayCPP65Types			apsTypes;
 	SCPP65Type*					psType;
-	CCPPClass*					pcClass;
 	CChars						szTrait;
 	ECPP65TypeTrait				eTrait;
 	size						i;
@@ -6118,12 +6117,15 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	for (i = 0; bResult && (i < asArguments.NumElements()); i++)
 	{
 		psType = mpcUnit->GetInstantiator()->ExpandedArgumentType(asArguments.Get(i));
-		pcClass = (psType && psType->WithoutReference()->IsClass()) ? psType->WithoutReference()->pcClass : NULL;
-		bResult = psType && (!pcClass || mpcUnit->GetClasses()->CompleteClass(pcClass, pcTrait));
+		bResult = psType != NULL;
 		if (bResult)
 		{
 			apsTypes.Add(psType);
 		}
+	}
+	for (i = 0; bResult && (i < apsTypes.NumElements()); i++)
+	{
+		bResult = TypeTraitClass(eTrait, i, &apsTypes, pcTrait);
 	}
 	if (bResult && (apsTypes.NumElements() < (size)(((eTrait == CPP65TT_BaseOf) || (eTrait == CPP65TT_ConvertibleTo) || (eTrait == CPP65TT_Assignable) || (eTrait == CPP65TT_TriviallyAssignable)) ? 2 : 1)))
 	{
@@ -6136,6 +6138,90 @@ bool CCPP65TypeChecker::TypeTrait(CCPPSyntaxTypeTraitExpression* pcTrait, int64*
 	asArguments.Kill();
 	apsTypes.Kill();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the class is a union: as it is laid out, or, not laid out yet, as
+// its first declaration says (union U; or class U;, or a class template's).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TypeTraitIsUnion(CCPPClass* pcClass)
+{
+	CCPPSyntax*		pcDeclaration;
+
+	if (pcClass->IsComplete() || !pcClass->mpcSymbol || !pcClass->mpcSymbol->mpcDeclaration)
+	{
+		return pcClass->mbUnion;
+	}
+	pcDeclaration = pcClass->mpcSymbol->mpcDeclaration;
+	if (pcDeclaration->GetKind() == CPPS_ClassSpecifier)
+	{
+		return ((CCPPSyntaxClassSpecifier*)pcDeclaration)->meKey == CT_union;
+	}
+	if (pcDeclaration->GetKind() == CPPS_ElaboratedTypeSpecifier)
+	{
+		return ((CCPPSyntaxElaboratedTypeSpecifier*)pcDeclaration)->meKey == CT_union;
+	}
+	return pcClass->mbUnion;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the trait's argument at uiArgument must be a complete type when
+// it is a class.  The category traits (__is_class, __is_union, __is_enum)
+// never need it, nor __is_base_of's base; its derived class does when the
+// two are different classes, not unions.  Every other trait does.
+// [meta.unary.cat], [meta.unary.prop] p3, [meta.rel] Table 51
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::TypeTraitNeedsComplete(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes)
+{
+	SCPP65Type*		psBase;
+	SCPP65Type*		psDerived;
+
+	switch ((ECPP65TypeTrait)iTrait)
+	{
+	case CPP65TT_Class:
+	case CPP65TT_Union:
+	case CPP65TT_Enum:
+		return false;
+	case CPP65TT_BaseOf:
+		if ((uiArgument != 1) || (papsTypes->NumElements() < 2))
+		{
+			return false;
+		}
+		psBase = papsTypes->GetPtr(0)->WithoutReference();
+		psDerived = papsTypes->GetPtr(1)->WithoutReference();
+		return psBase->IsClass() && !TypeTraitIsUnion(psBase->pcClass) && psDerived->IsClass() && !TypeTraitIsUnion(psDerived->pcClass) && (psBase->pcClass != psDerived->pcClass);
+	default:
+		return true;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The trait's argument at uiArgument, if a class, completed: an error at
+// pcNode, and false, if the trait needs it complete and it can't be.  One
+// that needn't be is answered for as it is declared, and a class
+// template's instance isn't made for it.  [meta.unary.prop] p3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::TypeTraitClass(int iTrait, size uiArgument, CArrayCPP65Types* papsTypes, CCPPSyntax* pcNode)
+{
+	SCPP65Type*		psType;
+	CCPPClass*		pcClass;
+
+	psType = papsTypes->GetPtr(uiArgument)->WithoutReference();
+	pcClass = psType->IsClass() ? psType->pcClass : NULL;
+	if (!pcClass || pcClass->IsComplete())
+	{
+		return true;
+	}
+	return !TypeTraitNeedsComplete(iTrait, uiArgument, papsTypes) || mpcUnit->GetClasses()->CompleteClass(pcClass, pcNode);
 }
 
 
@@ -6311,8 +6397,8 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes)
 	pcClass = psType->IsClass() ? psType->pcClass : NULL;
 	switch ((ECPP65TypeTrait)iTrait)
 	{
-	case CPP65TT_Class:					return pcClass && !pcClass->mbUnion;
-	case CPP65TT_Union:					return pcClass && pcClass->mbUnion;
+	case CPP65TT_Class:					return pcClass && !TypeTraitIsUnion(pcClass);
+	case CPP65TT_Union:					return pcClass && TypeTraitIsUnion(pcClass);
 	case CPP65TT_Enum:					return psType->pcEnum != NULL;
 	case CPP65TT_Empty:					return pcClass && pcClass->mbEmpty;
 	case CPP65TT_Polymorphic:			return pcClass && pcClass->IsPolymorphic();
@@ -6327,7 +6413,7 @@ bool CCPP65TypeChecker::TypeTraitValue(int iTrait, CArrayCPP65Types* papsTypes)
 	case CPP65TT_LiteralType:			return mpcUnit->GetConstants()->IsLiteralType(psType);
 	case CPP65TT_BaseOf:
 		//A class is its own base here.  [meta.rel] Table 49
-		return pcClass && psOther->IsClass() && ((pcClass == psOther->pcClass) || mpcUnit->GetClasses()->IsDerived(psOther->pcClass, pcClass, NULL));
+		return pcClass && !TypeTraitIsUnion(pcClass) && psOther->IsClass() && ((pcClass == psOther->pcClass) || mpcUnit->GetClasses()->IsDerived(psOther->pcClass, pcClass, NULL));
 	case CPP65TT_ConvertibleTo:
 		return mpcBinder->IsConvertible(psOther, psType);
 	case CPP65TT_Constructible:

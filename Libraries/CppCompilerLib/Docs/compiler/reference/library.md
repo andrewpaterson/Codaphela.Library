@@ -559,7 +559,9 @@ there either.
 
 ## Type traits: `<type_traits>`
 
-<!-- tests MetaBuiltinTrivialTraits MetaConstructibleImplicitCopy MetaTraitPackArguments -->
+<!-- tests MetaBuiltinTrivialTraits MetaConstructibleImplicitCopy MetaTraitPackArguments
+MetaCategoryIncomplete MetaBaseOfIncompleteBase MetaPolymorphicIncompleteRefused
+MetaBaseOfIncompleteDerivedRefused -->
 
 Libc65's `<type_traits>` has every trait of C++14 ([meta.type.synop]): `integral_constant`,
 `true_type` and `false_type`; the primary and composite type categories; the type properties
@@ -593,6 +595,13 @@ SFINAE test of the operation.  So each answers as the compiler does:
   giving an rvalue reference to each argument ([meta.unary.prop] p7); the compiler's trait takes
   a pack expansion as its arguments, `Args...` and `Args&&...`, so the template is written with it
   ([temp.variadic] p4, `#!case MetaTraitPackArguments`).
+- `is_class`, `is_union` and `is_enum` take a class that is only declared, or one inside its own
+  definition, and answer as it is declared; a class template's instance isn't made for them
+  ([meta.unary.prop] p3, `#!case MetaCategoryIncomplete`).  `is_base_of<B, D>` needs `D` complete
+  only when the two are different classes, not unions: an incomplete `B` gives false, and an
+  incomplete class is its own base (`#!case MetaBaseOfIncompleteBase`).  The other traits need
+  the class complete, and refuse one that isn't (`#!case MetaPolymorphicIncompleteRefused`,
+  `#!case MetaBaseOfIncompleteDerivedRefused`).
 
 Where a trait asks the compiler, the compiler's differences are the trait's: `is_empty` is true for
 an empty union and false for a class whose only members are bit-fields of width 0

@@ -21550,6 +21550,53 @@ static const SConformanceCase gasConformanceClause20[] =
 		"	return Constructible<S, int, char>::V + !Constructible<S, int>::V * 2 + Constructible<int>::V * 4 + Trivial<int, int>::V * 8 + !Trivial<S, int, char>::V * 16 + Constructible<int, const int&>::V * 32 + FromRvalues<S, S>::V * 64;\n"
 		"}\n"
 	},
+	//20.10.4.1 [meta.unary.cat] Table 47: __is_class, __is_union and __is_enum of a class only declared, of a class inside its own definition, and of a class template's instance that is never made
+	{
+		"MetaCategoryIncomplete", 127,
+		"struct S;\n"
+		"class C;\n"
+		"union U;\n"
+		"enum E : int;\n"
+		"struct T { static const bool b = __is_class(T); };\n"
+		"template <class X> struct Box { X x; };\n"
+		"template <class X> union Either { X x; int i; };\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	r += __is_class(S);\n"
+		"	r += __is_class(C) * 2;\n"
+		"	r += __is_union(U) * 4;\n"
+		"	r += (!__is_union(S) && !__is_class(U)) * 8;\n"
+		"	r += (!__is_enum(S) && __is_enum(E)) * 16;\n"
+		"	r += T::b * 32;\n"
+		"	r += (__is_class(Box<void>) && !__is_union(Box<void>) && __is_union(Either<void>) && !__is_class(Either<void>)) * 64;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//20.10.6 [meta.rel] Table 51: __is_base_of needs its derived class complete only when the two are different classes, not unions: an incomplete base gives false, and an incomplete class is its own base
+	{
+		"MetaBaseOfIncompleteBase", 7,
+		"struct B;\n"
+		"struct D { int i; };\n"
+		"union U;\n"
+		"int main()\n"
+		"{\n"
+		"	return !__is_base_of(B, D) + __is_base_of(B, B) * 2 + !__is_base_of(U, U) * 4;\n"
+		"}\n"
+	},
+	//20.10.4.3 [meta.unary.prop] Table 49: __is_polymorphic needs its class complete
+	{
+		"MetaPolymorphicIncompleteRefused", CONFORMANCE_REFUSED,
+		"struct S;\n"
+		"int main() { return __is_polymorphic(S); }\n"
+	},
+	//20.10.6 [meta.rel] Table 51: __is_base_of of two different classes needs the derived one complete
+	{
+		"MetaBaseOfIncompleteDerivedRefused", CONFORMANCE_REFUSED,
+		"struct B { int i; };\n"
+		"struct D;\n"
+		"int main() { return __is_base_of(B, D); }\n"
+	},
 };
 
 

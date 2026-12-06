@@ -154,8 +154,9 @@ The compiler answers g++'s and the Microsoft compiler's type traits, which a lib
 `<type_traits>` is written over.  Each is written like a call, its arguments types, and is a
 `bool` constant: it can be used anywhere a constant can, in `static_assert`, an array's bound or a
 template argument, and in a template with dependent types, a pack expanded in it
-(`__is_constructible(T, Args...)`).  Each class named must be defined where the trait is: a class
-that is only declared is refused, `__is_class` of one too.  `#!case TypeTraitsClasses`,
+(`__is_constructible(T, Args...)`).  A class named must be defined where the trait is, but for the
+category traits (`__is_class`, `__is_union`, `__is_enum`) and `__is_base_of`'s base, as C++14 has
+it ([`<type_traits>`](library.md#type-traits-type_traits)).  `#!case TypeTraitsClasses`,
 `#!case TypeTraitsRelations` and `#!case TypeTraitsTrivial` show most of them;
 `#!case TestCPP65IRTypeTraits` asks each of a class, a union, an enum and `int`.
 

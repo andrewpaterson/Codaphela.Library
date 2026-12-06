@@ -1,0 +1,38 @@
+### MetaCategoryIncomplete | 127 | 20.10.4.1 [meta.unary.cat] Table 47: __is_class, __is_union and __is_enum of a class only declared, of a class inside its own definition, and of a class template's instance that is never made
+struct S;
+class C;
+union U;
+enum E : int;
+struct T { static const bool b = __is_class(T); };
+template <class X> struct Box { X x; };
+template <class X> union Either { X x; int i; };
+int main()
+{
+	int r = 0;
+	r += __is_class(S);
+	r += __is_class(C) * 2;
+	r += __is_union(U) * 4;
+	r += (!__is_union(S) && !__is_class(U)) * 8;
+	r += (!__is_enum(S) && __is_enum(E)) * 16;
+	r += T::b * 32;
+	r += (__is_class(Box<void>) && !__is_union(Box<void>) && __is_union(Either<void>) && !__is_class(Either<void>)) * 64;
+	return r;
+}
+
+### MetaBaseOfIncompleteBase | 7 | 20.10.6 [meta.rel] Table 51: __is_base_of needs its derived class complete only when the two are different classes, not unions: an incomplete base gives false, and an incomplete class is its own base
+struct B;
+struct D { int i; };
+union U;
+int main()
+{
+	return !__is_base_of(B, D) + __is_base_of(B, B) * 2 + !__is_base_of(U, U) * 4;
+}
+
+### MetaPolymorphicIncompleteRefused | REFUSED | 20.10.4.3 [meta.unary.prop] Table 49: __is_polymorphic needs its class complete
+struct S;
+int main() { return __is_polymorphic(S); }
+
+### MetaBaseOfIncompleteDerivedRefused | REFUSED | 20.10.6 [meta.rel] Table 51: __is_base_of of two different classes needs the derived one complete
+struct B { int i; };
+struct D;
+int main() { return __is_base_of(B, D); }
