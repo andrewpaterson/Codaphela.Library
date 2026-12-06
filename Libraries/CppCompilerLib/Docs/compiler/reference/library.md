@@ -25,7 +25,7 @@ page returns the same value on both.
 
 ## Freestanding and hosted
 
-<!-- tests TestLibc65FreestandingHeaders -->
+<!-- tests TestLibc65FreestandingHeaders TestCPPLibraryMissingRefused -->
 
 C++14 has two kinds of implementation ([intro.compliance] p7).  A *hosted* one has the whole
 library.  A *freestanding* one may run with no operating system, and has a set of headers of its own
@@ -64,8 +64,8 @@ Beside them Libc65 has C's headers `assert.h`, `ctype.h`, `errno.h`, `float.h`, 
 and `host.h`.  It has no other C++ header: not `<utility>`, `<memory>`, `<string>`, the
 containers, the algorithms or the streams, and not the `<c...>` forms of the C headers past
 Table 16 (`<cstring>`, `<cstdio>`, `<cmath>`, `<csignal>`, `<csetjmp>`, `<ctime>` and the rest).
-A program includes the `.h` form instead, whose names are global.  `#include <utility>` is refused
-as a file that can't be found.
+A program includes the `.h` form instead, whose names are global.  `#include <utility>` and
+`#include <csetjmp>` are refused as files that can't be found `#!case TestCPPLibraryMissingRefused`.
 
 `__STDC_HOSTED__` is 1 ([Lexical Conventions](lexical.md#predefined-macros)), which says the
 implementation is hosted ([cpp.predefined] p1).  It is a freestanding one: a program that tests
@@ -73,13 +73,15 @@ the macro to choose the library it may use is told wrong.
 
 ## What the compiler needs of the library
 
+<!-- tests DclInitListWithoutHeaderRefused -->
+
 Most of the library is ordinary C++ the compiler knows nothing special about.  A few names it
 looks for, and a few routines its code calls:
 
 | The language's | Needs | Where it comes from |
 |---|---|---|
 | `typeid` | [`std::type_info`] | `<typeinfo>`, included before the `typeid`: without it `typeid` is refused ([expr.typeid] p6, `#!case TypeidWithoutHeaderRefused`) |
-| a list in braces made into a `std::initializer_list<E>` | the class template `std::initializer_list` | `<initializer_list>`: without it the list is refused ([dcl.init.list] p2) |
+| a list in braces made into a `std::initializer_list<E>` | the class template `std::initializer_list` | `<initializer_list>`: without it the list is refused ([dcl.init.list] p2, `#!case DclInitListWithoutHeaderRefused`) |
 | `new` and `delete` | the global allocation and deallocation functions | known without a header; naming them needs `<new>` ([Basic Concepts](basic.md#dynamic-allocation-and-deallocation-functions)) |
 | `throw`, handlers, a failed `dynamic_cast` to a reference, `typeid` of a null pointer's object | the exception runtime, [`std::bad_cast`], [`std::bad_typeid`], [`std::bad_exception`], [`std::bad_array_new_length`] | Libc65's `exception.cpp` and `new.cpp` ([Exception Unwinding](unwinding.md#the-runtimes-routines)) |
 | leaving `main`, static objects' destructors | the exit lists, [`_Exit`] | the start-up and Libc65's `stdlib.cpp` ([Start-up and Exit](startup.md)) |
@@ -98,7 +100,7 @@ Nothing else is known by name: `std::move`, `std::forward`, `std::declval`, the 
 
 ## Types: `<cstddef>`
 
-<!-- tests SupportCstddef -->
+<!-- tests SupportCstddef TestCPPLibraryAlignAndVaList -->
 
 `<cstddef>` has `stddef.h`'s types and macros, with [`size_t`], [`ptrdiff_t`] and [`max_align_t`] in
 `std` too, and adds `std::nullptr_t` ([support.types] p1, p2).  On each processor:
@@ -113,7 +115,9 @@ Nothing else is known by name: `std::move`, `std::forward`, `std::declval`, the 
 
 `std::size_t` is the type `sizeof` gives, and the global [`size_t`] too; `std::ptrdiff_t` is the
 type of the difference of two pointers; `std::nullptr_t` is `decltype(nullptr)`, a type of its own
-that overloading tells apart from every pointer (`#!case SupportCstddef`).  [`size_t`] is 16 bits on
+that overloading tells apart from every pointer (`#!case SupportCstddef`).  [`max_align_t`] is 8
+bytes on both processors, aligned to 1 on the W65C816 and 4 on the 65C64
+`#!case TestCPPLibraryAlignAndVaList`.  [`size_t`] is 16 bits on
 the W65C816 because no object there is bigger than a 64KB bank: Libc65's [`malloc`] never gives a
 block that crosses one, and the `32` functions take the larger sizes
 ([Libc65](../libc65.md#memory)).  [`ptrdiff_t`] is as wide as a pointer on both, so the difference
@@ -350,6 +354,8 @@ to a deallocation function does nothing ([new.delete.single] p17).  The two size
 
 ### When there is no memory
 
+<!-- tests TestCPPLibraryNewHandler -->
+
 `operator new` tries [`malloc`]; when it gives nothing, `operator new` calls the new handler and
 tries again, until [`malloc`] gives memory or there is no handler ([new.delete.single] p4).  Then:
 
@@ -364,14 +370,16 @@ The `nothrow` forms do the same but return a null pointer instead of throwing
 it starts null ([set.new.handler] p1 to p3), and [`std::get_new_handler`] gives it
 ([get.new.handler] p1).  A handler makes memory free and returns, throws [`std::bad_alloc`], or
 ends the program ([new.handler] p2); one that sets the handler to null makes the next failure the
-last.  Tried on both processors: a handler that sets itself to null on its third call is called
-three times, and `operator new` then returns null in a program without exceptions.
+last: a handler that sets itself to null on its third call is called three times, and
+`operator new` then returns null in a program without exceptions, on both processors; before it,
+[`std::set_new_handler`] returned null and [`std::get_new_handler`] gave the handler set
+`#!case TestCPPLibraryNewHandler`.
 
 [`std::bad_alloc`] derives from [`std::exception`], and [`std::bad_array_new_length`] from
 [`std::bad_alloc`]; their `what()` is `"std::bad_alloc"` and `"std::bad_array_new_length"`
-([bad.alloc] p5, [new.badlength] p3).  [`std::bad_array_new_length`] is thrown by `new T[n]` whose
-bytes are more than a [`size_t`] holds ([new.badlength] p1;
-[arrays](casts-and-memory.md#arrays) gives the limit).
+([bad.alloc] p5, [new.badlength] p3, `#!case TestCPPLibraryWhatStrings`).
+[`std::bad_array_new_length`] is thrown by `new T[n]` whose bytes are more than a [`size_t`] holds
+([new.badlength] p1; [arrays](casts-and-memory.md#arrays) gives the limit).
 
 ### Replacing them
 
@@ -412,7 +420,8 @@ type info it writes for each type ([`CCPP65IRFrontEnd::TypeInfoCall`]):
   ([type.info] p5, p6);
 - `name()` is the type as a program writes it, `int` or `N::Box<double>` ([type.info] p9);
 - `hash_code()` would be the address ([type.info] p7), but Libc65's header doesn't declare it,
-  so a call of it is refused as a member the class doesn't have.
+  so a call of it is refused as a member the class doesn't have
+  `#!case TestCPPLibraryMissingRefused`.
 
 [Objects at Run Time](objects.md#type-information) has the type info's words, labels and names.
 C++14's `type_info` has a virtual destructor; Libc65's has none, so it isn't polymorphic
@@ -423,9 +432,12 @@ the object is never destroyed.
 [`std::bad_typeid`] by `typeid` of the object a null pointer points to ([bad.typeid] p1), in a
 program built with exceptions; without them each stops the program
 ([Objects at Run Time](objects.md#routines-the-compiler-writes)).  Both derive from
-[`std::exception`], and their `what()` is `"std::bad_cast"` and `"std::bad_typeid"`.
+[`std::exception`], and their `what()` is `"std::bad_cast"` and `"std::bad_typeid"`
+`#!case TestCPPLibraryWhatStrings`.
 
 ## Exception handling: `<exception>`
+
+<!-- tests TestCPPLibraryWhatStrings -->
 
 `<exception>` has [`std::exception`], the base of the library's exceptions, with a virtual
 destructor and a virtual `what()` ([exception] p1); [`std::bad_exception`]; the terminate and
@@ -438,7 +450,7 @@ unexpected handlers and [`std::terminate`], [`std::unexpected`] and [`std::uncau
 [Exception Handling](exceptions.md).  In short:
 
 - `what()` is `"std::exception"` for a [`std::exception`] and `"std::bad_exception"` for a
-  [`std::bad_exception`] ([exception] p7, [bad.exception] p5).
+  [`std::bad_exception`] ([exception] p7, [bad.exception] p5, `#!case TestCPPLibraryWhatStrings`).
 - [`std::terminate`] calls the handler [`std::set_terminate`] set, once, and [`abort`] if it returns
   or there is none ([terminate] p2, [terminate.handler] p3).  A null handler is the same as none
   ([set.terminate] p2).
@@ -448,7 +460,12 @@ unexpected handlers and [`std::terminate`], [`std::unexpected`] and [`std::uncau
   there only in a program built with exceptions.
 
 The functions that don't throw, [`std::terminate`] and the handlers among them, are compiled in a
-program built without exceptions too.
+program built without exceptions too: Libc65's `exception.cpp` leaves out only what throws, and a
+build that links it has them, as a W65C816 project's build links Libc65's units whatever the
+option.  The compiler's own tests, on purpose, link `exception.cpp` only into a program built with
+exceptions or one that calls `operator new` or another of `stdlib.cpp`'s functions: in them a
+program built without exceptions that calls [`std::terminate`] or [`std::set_terminate`], or uses
+[`std::exception`]'s members, fails to link, the names missing.
 
 ## Initializer lists: `<initializer_list>`
 
@@ -481,7 +498,7 @@ two places where it differs from C++14.
 
 C++14's other runtime headers are C's, with a few changes ([support.runtime] p1, p2).  Libc65 has
 `<cstdarg>`, `<cstdbool>` and `<cstdalign>`, and `<ciso646>`; it has `signal.h` but not
-`<csignal>`, and neither `<csetjmp>` nor `setjmp.h`.
+`<csignal>`, and neither `<csetjmp>` nor `setjmp.h` (`#!case TestCPPLibraryMissingRefused`).
 
 | Header | Has |
 |---|---|
@@ -498,7 +515,8 @@ C++14's other runtime headers are C's, with a few changes ([support.runtime] p1,
 A function with `...` reads its arguments past the last named one with the `<cstdarg>` macros.
 `va_start(ap, last)` names the last parameter before the `...` ([support.runtime] p3): a reference
 or a type that an argument for `...` wouldn't have (a `char`, a `float`) as that parameter is
-undefined.  Libc65's [`va_list`] is a `char*`, 4 bytes, that walks the stack from the last named
+undefined.  Libc65's [`va_list`] is a `char*`, 4 bytes on both processors
+(`#!case TestCPPLibraryAlignAndVaList`), that walks the stack from the last named
 parameter upwards: the arguments are pushed last first, each at its own size, and on the W65C816
 in 16 bit units, so a promoted `char` takes 2 bytes there.  `va_arg(ap, T)` reads a `T` and steps
 past it; `va_copy` copies the pointer, and `va_end` clears it.  The argument passing it relies on
@@ -613,7 +631,7 @@ rest ([atomics.types.generic] p7, p8), `std::atomic_flag` with `test_and_set` an
 
 An `atomic<T>` is a `T`, the same size, and is made as a `T` is: a global
 `std::atomic<long long> g(5);` is constant initialised.  A `T` of any other size, `atomic` of a 3
-byte class, is refused where it is used.
+byte class, is refused where it is used, as its `load()` is `#!case TestCPPLibraryMissingRefused`.
 
 ### How each is done
 

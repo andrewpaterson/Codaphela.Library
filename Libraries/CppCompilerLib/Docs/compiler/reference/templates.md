@@ -23,7 +23,7 @@ W65C816 and 4 on the 65C64, `long` 4 on both ([Data Layout](data.md)).
 ## Template declarations
 
 <!-- tests TempDeclarationInBlockRefused TempLinkageCRefused TempNameUniqueRefused
-TestCppParserTemplates -->
+TestCppParserTemplates TestCPPTemplatesExportRefused -->
 
 A template declaration is `template<` a list of template parameters `>` followed by a
 declaration: of a class, a function, a variable, an alias, or a member of a class template
@@ -43,7 +43,7 @@ scope: a variable or another class of the same name beside it is refused ([temp]
 functions that aren't templates ([Function templates](#function-templates)).
 
 `export` before a template is no longer C++ (C++11 removed it); the word is reserved and the
-compiler refuses it.
+compiler refuses it `#!case TestCPPTemplatesExportRefused`.  g++ only warns, and ignores it.
 
 ## Template parameters
 
@@ -166,14 +166,15 @@ be written ([temp.names] p5).
 
 ## Template arguments
 
-<!-- tests TempArgumentTypeIdPreferred -->
+<!-- tests TempArgumentTypeIdPreferred TempArgumentsTooManyRefused -->
 
 Each parameter takes an argument of its kind: a type, a constant or address, or a template
 ([temp.arg] p1).  An argument that could be read as a type or as an expression is a type, whatever
 the parameter: `F<int()>()` is the type "function returning `int`", so with
 `template<class T> int F()` and `template<int I> int F()` it calls the first
 ([temp.arg] p2, `#!case TempArgumentTypeIdPreferred`).  More arguments than the template has
-parameters is refused, "More template arguments than the template has parameters".  A pack
+parameters is refused, "More template arguments than the template has parameters": `A<int, int>`
+of `template<class T> struct A` ([temp.arg] p1, `#!case TempArgumentsTooManyRefused`).  A pack
 takes any number of arguments, none included, and `<>` with nothing between is written when every
 argument is a default or a pack's ([temp.arg] p4).
 
@@ -309,7 +310,7 @@ instance's `#!case TempMemberClassThroughInstance` `#!case InstanceMemberClassCa
 <!-- tests TempMemberTemplates TempMemberTemplateVirtualRefused TempMemberTemplateDoesNotOverride
 TempMemberTemplateDefinedLater MemberFunctionTemplate MemberClassTemplate
 MemberClassTemplateTwoOuters TestCPP65GeneratorMemberTemplates TestCPP65IRMemberTemplateDefinedLater
-TemplateConversionOperator -->
+TemplateConversionOperator TempLocalClassMemberTemplateRefused -->
 
 A class or a class template may declare templates as members: member function templates, member
 class templates and static data member templates ([temp.mem] p1).  A member function template is
@@ -331,7 +332,8 @@ A member function template isn't virtual: one declared `virtual` is refused ([te
 `#!case TempMemberTemplateVirtualRefused`).  Its instance never overrides a base's virtual
 function, though it has the same name and parameters: `b.F(1)` through a `B&` calls `B::F`
 ([temp.mem] p4, `#!case TempMemberTemplateDoesNotOverride`).  A local class has no member
-templates: one declared in it is refused ([temp.mem] p2).
+templates: one declared in it is refused ([temp.mem] p2,
+`#!case TempLocalClassMemberTemplateRefused`).
 
 A conversion function may be a template, `template<class U> operator U() const`; the type
 converted to is its argument, deduced as in
@@ -681,7 +683,9 @@ undeclared name that isn't dependent, `Undeclared()` in a template never used
 `t.Missing()`, until an instance using it is made `#!case TempResDependentErrorNotInstantiated`.
 It checks names only: a template never instantiated whose body has an error of type that no
 argument could mend, `int* p = 1;` or a call with too few arguments to a function that isn't
-dependent, is accepted.  [temp.res] p8 requires no diagnostic for these.
+dependent, is accepted, on purpose: [temp.res] p8 requires no diagnostic for these, and the
+template's body is checked when an instance is made.  g++ refuses the call with too few arguments
+and takes `int* p = 1;`.
 
 ### Friends declared in class templates
 
@@ -695,7 +699,7 @@ refused `#!case TempFriendInjectedNotFoundRefused`; `Get(A<char>(2))` finds the 
 
 ### Point of instantiation
 
-<!-- tests TempFunctionTemplateDefinedLater -->
+<!-- tests TempFunctionTemplateDefinedLater TestCPPTemplatesInstanceSeesEndOfUnit -->
 
 An instance of a function template used where only the template's declaration is seen is made
 when the template is defined ([temp.point] p1, p8): `Early()` calls `Twice(2)`, `Add(5)` and an
@@ -704,6 +708,10 @@ declarations give `#!case TempFunctionTemplateDefinedLater` `#!case TempMemberTe
 The compiler makes each function template's instances at the end of the unit, with every
 declaration of the unit seen: a dependent call's argument dependent lookup sees the functions
 declared before the end of the unit, also after the call, which [temp.point] p8 allows.
+`Value(t)` in `Get<N::X>`, used by `Early()`, calls an `N::Value` declared after `Early()`
+`#!case TestCPPTemplatesInstanceSeesEndOfUnit`.  C++14 makes such a program ill-formed, with no
+diagnostic required, as the point of instantiation just after `Early()` would find no `Value`;
+g++ also finds it.
 
 ## Implicit instantiation
 
@@ -782,7 +790,8 @@ from another's is refused `#!case TempLocalClassOtherInstanceRefused`.
 
 <!-- tests TempExplicitInstantiation TempExplicitInstantiationAllMembersRefused
 TempExplicitInstantiationTwiceRefused ExternTemplate TestCPP65GeneratorExternTemplates
-TestCPP65GeneratorExternTemplateProject TestCPP816ExternTemplateProject -->
+TestCPP65GeneratorExternTemplateProject TestCPP816ExternTemplateProject
+TempExplicitInstantiationUndefinedRefused TestCPPTemplatesExternTemplateUnlinked -->
 
 `template` followed by a declaration of an instance makes it ([temp.explicit] p1, p2): a class
 template's, `template struct A<int>;`; a function template's, its arguments given or deduced,
@@ -795,7 +804,8 @@ function of the instance is written in the unit's assembly
 of `H<int>` in a unit are refused ([temp.spec] p5, `#!case TempExplicitInstantiationTwiceRefused`).
 An explicit instantiation of an instance already made, or of an explicit specialisation declared
 before it, is taken ([temp.explicit] p5).  The template must be defined: an explicit instantiation
-of a class template only declared is refused.
+of a class template only declared is refused ([temp.explicit] p4,
+`#!case TempExplicitInstantiationUndefinedRefused`).
 
 `extern template` declares an explicit instantiation without making it: another unit's explicit
 instantiation makes the instance's functions, and this unit calls them
@@ -808,7 +818,8 @@ names its virtual functions, which are the other unit's.  An explicit instantiat
 them leaves `_SBox__T_i__Get`, `_SBox__T_i__Kind` and `_Twice__T_i__Fi` to be found when it is
 linked; `Thrice<int>` (inline) and `Square<int>` (constexpr) it writes itself.  A unit that
 declares an `extern template` and is linked with no unit making the instance fails to link, with
-the instance's functions missing.
+the instance's functions missing: `_SBox__T_i__Get` and `_Twice__T_i__Fi` on both processors
+([temp.explicit] p11 requires no diagnostic, `#!case TestCPPTemplatesExternTemplateUnlinked`).
 
 The functions of an explicitly instantiated class are written in the order they are defined, as
 a class's that isn't a template are, also when one was called before its definition was seen

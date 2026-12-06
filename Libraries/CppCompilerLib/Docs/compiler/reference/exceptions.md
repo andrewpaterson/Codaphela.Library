@@ -74,7 +74,7 @@ handler so ends its handling of the exception, as reaching its end does
 FunctionTryBlock ConstructorFunctionTryRethrows ConstructorFunctionTryCatchesBase
 ConstructorFunctionTryThrowsOther ConstructorFunctionTryBodyThrows
 ConstructorFunctionTryReturnRefused FunctionTryMembersDestroyedFirst DestructorFunctionTryRethrows
-ConstructorHandlerLambdaReturns -->
+ConstructorHandlerLambdaReturns TestCPPExceptionsFunctionTryHandlerEnds -->
 
 A function's body may be a function-try-block: `try`, a constructor's member initialisers if it
 has them, the body, then the handlers ([except] p4).  Its handlers take an exception from the body,
@@ -102,7 +102,9 @@ p12, `#!case FunctionTryParameters`).  When a handler of a function other than a
 destructor reaches its end, the function returns, as at the end of its body: a function returning
 `void` simply returns (`#!case FunctionTryFallsOff`), and one returning a value gives what any
 function whose end is reached gives here, 0 for an `int` ([except.handle] p15,
-[Statements](statements.md#return)); `main` returns 0 so (tried).
+[Statements](statements.md#return)); `main` returns 0 so
+(`#!case TestCPPExceptionsFunctionTryHandlerEnds`, on both processors).  C++14 leaves the value
+undefined for a function other than `main`.
 
 A constructor's or destructor's handler is entered only after the bases and members made so far
 are destroyed ([except.handle] p11): the members made before the one that threw are destroyed
@@ -115,7 +117,8 @@ throw another exception instead `#!case ConstructorFunctionTryThrowsOther`.  A `
 handler of a constructor's function-try-block is refused ([except.handle] p14,
 `#!case ConstructorFunctionTryReturnRefused`); a `return` in a lambda written in such a handler is
 the lambda's, and is allowed `#!case ConstructorHandlerLambdaReturns`.  A destructor's handler may
-return, which ends the exception; its members aren't destroyed a second time (tried).
+return, which ends the exception: nothing catches it after, and the members destroyed before the
+handler ran aren't destroyed a second time `#!case TestCPPExceptionsFunctionTryHandlerEnds`.
 
 Reading a member or base of the object in a constructor's or destructor's handler is undefined in
 C++14 ([except.handle] p10): those parts are already destroyed.  `main`'s function-try-block
@@ -351,7 +354,7 @@ an array or a function, which C++14 takes as a pointer ([except.handle] p2), isn
 CatchSecondBase CatchPointerToBase CatchPointerToSecondBase CatchVoidPointer CatchConstPointer
 PointerKeepsConst NoArithmeticConversion CatchNullPointer HandlerConstIgnored EnumIsNotInt
 PrivateBaseNotCaught AmbiguousBaseNotCaught VirtualBaseCaught CatchReferenceToPointer
-PointerIsNotReferenceToClass -->
+PointerIsNotReferenceToClass TestCPPExceptionsNullAndZeroHandlers -->
 
 A `try`'s handlers are tried in the order they are written, and the first that matches is
 entered, even when a later one matches better: a handler of `B&` before one of `D&` takes a `D`
@@ -372,13 +375,17 @@ matches an exception object of type `E` when ([except.handle] p3):
   `#!case CatchPointerToSecondBase`, `#!case CatchVoidPointer`, `#!case CatchConstPointer`); a
   conversion that would drop `const` doesn't match `#!case PointerKeepsConst`;
 - `T` is a pointer or a pointer to a member and `E` is `std::nullptr_t`: `throw nullptr` is caught
-  as a null `int*` `#!case CatchNullPointer`.
+  as a null `int*` `#!case CatchNullPointer`, and as a null `int S::*`
+  `#!case TestCPPExceptionsNullAndZeroHandlers`.  A handler of a pointer to a member function takes
+  it too, but its parameter isn't null, which is wrong
+  ([Where the compiler differs](#where-the-compiler-differs)).
 
 Nothing else matches: no arithmetic conversion (`int` isn't caught by `long`, `unsigned` or `char`),
 no conversion of an enumeration to its underlying type, no user-defined conversion, and a pointer to
 a class doesn't match a reference to its base (`#!case NoArithmeticConversion`,
 `#!case EnumIsNotInt`, `#!case PointerIsNotReferenceToClass`).  `throw 0` is an `int`, and isn't
-caught by a handler of a pointer (tried).  How the runtime matches is on
+caught by a handler of `int*`, `void*` or a pointer to a member
+`#!case TestCPPExceptionsNullAndZeroHandlers`.  How the runtime matches is on
 [Exception Unwinding](unwinding.md#matching-a-handlers-type).
 
 ### The handler's parameter
@@ -402,15 +409,18 @@ exception has no handler yet, and [`std::terminate`] is called ([except.throw] p
 
 ### When nothing handles it
 
-<!-- tests UncaughtTerminates GlobalConstructorThrowsTerminates -->
+<!-- tests UncaughtTerminates GlobalConstructorThrowsTerminates
+TestCPPExceptionsUnwoundBeforeTerminate -->
 
 An exception no handler matches calls [`std::terminate`] ([except.handle] p9): one that leaves
 `main` `#!case UncaughtTerminates`, and one that leaves a global's constructor, which runs before
 `main` `#!case GlobalConstructorThrowsTerminates`.  N4140 leaves whether the stack is unwound first
 to the implementation; here it is: every function the exception left has destroyed its locals,
-`main`'s too, before [`std::terminate`] is called (tried).  An exception that leaves a function
-registered with [`atexit`] is lost instead ([Start-up and Exit](startup.md#atexit)), where C++14
-calls [`std::terminate`] ([except.terminate] p1).
+`main`'s too, before [`std::terminate`] is called, innermost first
+`#!case TestCPPExceptionsUnwoundBeforeTerminate`.  g++ unwinds nothing then.  An exception that
+leaves a function registered with [`atexit`] is lost instead
+([Start-up and Exit](startup.md#atexit)), where C++14 calls [`std::terminate`]
+([except.terminate] p1).
 
 ## Exception specifications
 
@@ -457,25 +467,30 @@ for an exception after a call ([Exception Unwinding](unwinding.md#the-carry-flag
 ### Declarations must agree
 
 <!-- tests RedeclaredDifferentRefused OverrideLooserRefused PointerLooserRefused
-PointerAssignedLooserRefused ImplicitDestructorLooserRefused -->
+PointerAssignedLooserRefused ImplicitDestructorLooserRefused
+TestCPPExceptionsSpecificationsAgree -->
 
 When one declaration of a function has a specification that doesn't allow everything, every
 declaration of it, the definition too, must have one that agrees ([except.spec] p3, p4):
 `void f() noexcept;` then `void f();` is refused, in either order
-`#!case RedeclaredDifferentRefused`.  `throw()` and `noexcept` agree, as both allow nothing, and
-`noexcept(false)` agrees with none (tried).  A destructor declared in its class without a
-specification has its implicit one, so `~S();` in the class and `S::~S() noexcept(false) {}`
-outside it are refused when the implicit one is `noexcept` (tried).
+`#!case RedeclaredDifferentRefused`, and so is `void f() throw(int);` then
+`void f() throw(int, double) {}`.  `throw()` and `noexcept` agree, as both allow nothing, and
+`noexcept(false)` agrees with none, each in either order; `throw(int, double)` agrees with
+`throw(double, int)`.  A destructor declared in its class without a specification has its implicit
+one, so `~S();` in the class and `S::~S() noexcept(false) {}` outside it are refused when the
+implicit one is `noexcept` `#!case TestCPPExceptionsSpecificationsAgree`.
 
 A function that overrides a virtual function may allow no more than it ([except.spec] p5): an
 override without `noexcept` of a `noexcept` function, or with `throw(int, double)` of a
-`throw(int)` one (tried), is refused `#!case OverrideLooserRefused`; a tighter override is
-allowed.  A destructor the compiler makes is caught by the same rule, when a member lets it throw
-and the base's virtual destructor is `noexcept` `#!case ImplicitDestructorLooserRefused`.  A
-pointer to a function declared with a specification may be given only a function, or a pointer,
-that allows no more (`#!case PointerLooserRefused`, `#!case PointerAssignedLooserRefused`); the
-other way round is allowed `#!case PointerToPointerSpecification`.  The compiler checks this for
-pointers to functions only, not for references to functions or pointers to member functions
+`throw(int)` one, is refused (`#!case OverrideLooserRefused`,
+`#!case TestCPPExceptionsSpecificationsAgree`); a tighter override, `throw(int)` of a
+`throw(int, double)` one, is allowed.  A destructor the compiler makes is caught by the same rule,
+when a member lets it throw and the base's virtual destructor is `noexcept`
+`#!case ImplicitDestructorLooserRefused`.  A pointer to a function declared with a specification
+may be given only a function, or a pointer, that allows no more (`#!case PointerLooserRefused`,
+`#!case PointerAssignedLooserRefused`); the other way round is allowed
+`#!case PointerToPointerSpecification`.  The compiler checks this for pointers to functions only,
+not for references to functions or pointers to member functions
 ([Where the compiler differs](#where-the-compiler-differs)).
 
 ### Implicit specifications
@@ -602,8 +617,11 @@ A program built without the `Exceptions` option can't throw or catch:
   ([Casts, typeid, new and delete](casts-and-memory.md#when-there-is-no-memory)).  A
   `dynamic_cast` to a reference that fails, and `typeid(*p)` of a null `p`, stop the program
   ([Objects at Run Time](objects.md#dynamic_cast)).
-- Libc65's `<exception>` isn't compiled into it: [`std::terminate`], [`std::set_terminate`],
-  [`std::uncaught_exception`] and [`std::exception`]'s members are missing at link time (tried).
+- Libc65's `exception.cpp` compiles without the option too, all but what throws, so
+  [`std::terminate`], [`std::set_terminate`], [`std::uncaught_exception`] and [`std::exception`]'s
+  members are there when the build links it.  The compiler's tests link it only into a program
+  built with exceptions, and in them a program built without that calls one of these fails to link
+  ([Language Support Library](library.md#exception-handling-exception)).
 
 What the option changes in the code and the ABI is on
 [Exception Unwinding](unwinding.md#without-exceptions).
@@ -638,6 +656,10 @@ The compiler accepts these, which C++14 refuses:
 
 It differs in what these do:
 
+- A handler of a pointer to a member function takes a thrown `nullptr`, but its parameter isn't a
+  null pointer: `p == 0` is false in `catch (int (S::*p)())` ([except.handle] p3).  A handler of a
+  pointer to a data member is given a null one
+  ([Which handler is chosen](#which-handler-is-chosen)).
 - A handler of a reference to a pointer that isn't `const`, `catch (B*& r)` or
   `catch (const int*& r)`, takes a thrown `D*` or `int*` through the pointer conversions, as a
   handler of `B*` would; C++14 matches it only to the same pointer type ([except.handle] p3).  g++

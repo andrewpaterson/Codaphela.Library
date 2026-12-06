@@ -102,7 +102,7 @@ error `#!case OverDclAccessAfterChoiceRefused`, but not `s.F(1)` or `s.F((short)
 
 ## Overload resolution
 
-<!-- tests TestCPPOverloadsBest AmbiguousCall DeletedOverloadNotChosen -->
+<!-- tests TestCPPOverloadsBest AmbiguousCall DeletedOverloadNotChosen OverDeletedChosenRefused -->
 
 Overload resolution chooses the function a use of a name means from a set of *candidate functions*,
 given the list of arguments ([over.match] p1).  Each context that resolves overloads says what its
@@ -129,7 +129,8 @@ has one function, its parameters'.
 
 A deleted function is a candidate as any is, and the use is refused only if it is chosen: with
 `void f(char) = delete;` and `int f(long)`, `f(1L)` calls `f(long)`
-`#!case DeletedOverloadNotChosen`, while `f('a')` chooses the deleted one and is refused (tried).
+`#!case DeletedOverloadNotChosen`, while `f('a')` chooses the deleted one and is refused
+([dcl.fct.def.delete] p2, `#!case OverDeletedChosenRefused`).
 
 The compiler does all of this in [`CCPPOverloads`]: [`CCPPOverloads::FindFunction`] gathers the
 candidates of a name, [`CCPPOverloads::ConversionRank`] ranks each argument's conversion, and
@@ -428,6 +429,8 @@ takes it too).
 
 ## Implicit conversion sequences
 
+<!-- tests OverIcsTwoUserDefinedRefused -->
+
 An *implicit conversion sequence* is what converts an argument to its parameter's type, as
 initialising the parameter from the argument would ([over.best.ics] p1).  It looks only at the
 argument's type, `const` and value category: a bit-field, for example, has a sequence to `int&`
@@ -443,7 +446,8 @@ and is refused only if that function is chosen (p2).  There are three kinds (p3)
 Only one user-defined conversion may be used: where a constructor's first parameter or a conversion
 function's object is being initialised by a user-defined conversion already, another isn't tried
 ([over.best.ics] p4).  So `Y y1 = A();` with `Y(int)` and `A::operator int()` is refused, *"=
-converts the value by one constructor or conversion function of the program's, not two"* (tried).
+converts the value by one constructor or conversion function of the program's, not two"*
+`#!case OverIcsTwoUserDefinedRefused`.
 An argument with two different user-defined conversions to its parameter has the *ambiguous
 conversion sequence*, ranked as a user-defined one, and choosing a function that needs it is an
 error (p10): `G(t)` of `G(double)` with `T::operator int()` and `T::operator long()`
@@ -492,7 +496,7 @@ and `S*` `#!case NullPointerArgument`.  With `f(int*)` and `f(int)`, `f(nullptr)
 
 <!-- tests OverRankReferenceBindings RvalueOverload ConstReferenceAndRvalueOverload
 ConstPointerOverload TestCPPOverloadsQualifiers TestCPP65IRConstOverloads
-OverRankLiteralByValueBindsRvalue OverRankPointerConversions -->
+OverRankLiteralByValueBindsRvalue OverRankPointerConversions OverRankFunctionLvalueReference -->
 
 Two standard conversion sequences of the same rank are still told apart ([over.ics.rank] p3, p4).
 `S1` is better than `S2` when:
@@ -503,7 +507,9 @@ Two standard conversion sequences of the same rank are still told apart ([over.i
   binds an rvalue reference to an rvalue where `S2` binds an lvalue reference: `F(1)` calls
   `F(int&&)` over `F(const int&)`;
 - both bind references to a function lvalue, `S1` an lvalue reference and `S2` an rvalue one:
-  `f(g)` calls `f(void (&)())` over `f(void (&&)())` (tried);
+  `f(g)` calls `f(void (&)())` over `f(void (&&)())` `#!case OverRankFunctionLvalueReference`
+  (the compiler gets this answer because it never binds an rvalue reference to a function lvalue,
+  which C++14 does, [dcl.init.ref] p5: `f(g)` with only `f(void (&&)())` is refused);
 - they differ only in a qualification conversion and `S1`'s result has a subset of `S2`'s `const`
   and `volatile`: `H(&i)` calls `H(const int*)` over `H(const volatile int*)`
   `#!case OverRankExactMatchCategory`;
@@ -682,7 +688,7 @@ isn't a member, and uses each; `s << 2 << 3` chains a member `operator<<` return
 ### Unary and binary operators
 
 <!-- tests OverOperatorUnaryAndBinary DereferenceObject CommaAndLogicalOverloads
-TestCPP65IROverloadedComma TestCPP816OverloadedComma -->
+TestCPP65IROverloadedComma TestCPP816OverloadedComma TestCPPOverloadsOperandsRightFirst -->
 
 A prefix unary operator is a member with no parameter or a function that isn't a member with one
 ([over.unary] p1); a binary operator a member with one parameter or a function that isn't a member
@@ -701,7 +707,10 @@ its only one takes a `char*`, it is the built-in comma ([over.match.oper] p9), i
 statement's third part too.  Both processors give the same (`#!case TestCPP65IROverloadedComma`,
 `#!case TestCPP816OverloadedComma`).  The operands of a function that isn't a member are worked out
 the right first, as any call's arguments are ([Expressions](expressions.md#order-of-evaluation)),
-so an overloaded comma, `&&` or `||` doesn't keep the built-in operator's order.
+so an overloaded comma doesn't keep the built-in operator's order: `Make(1) + Make(2)` and
+`(Make(3), Make(4))` make the second operand first on both processors
+`#!case TestCPPOverloadsOperandsRightFirst`.  C++14 leaves the order of a call's arguments open
+([expr.call] p8); g++ makes the comma's left operand first.
 
 Unary `&` with a member `operator&` calls it, and with none is the built-in address
 ([over.match.oper] p9).  An `operator&` that isn't a member is never called
@@ -709,7 +718,8 @@ Unary `&` with a member `operator&` calls it, and with none is the built-in addr
 
 ### Assignment
 
-<!-- tests OverOperatorAssignmentHiddenRefused OverOperatorAssignmentNonMemberRefused -->
+<!-- tests OverOperatorAssignmentHiddenRefused OverOperatorAssignmentNonMemberRefused
+OverOperatorAssignmentVirtual -->
 
 An assignment operator is a non-static member function with one parameter ([over.ass] p1):
 `S& operator=(S&, int)` that isn't a member is refused
@@ -717,8 +727,8 @@ An assignment operator is a non-static member function with one parameter ([over
 declared by the compiler if not by the class ([class.copy] p18), and it hides a base's `operator=`:
 with `B::operator=(int)`, `d = 5` of a `D` is refused `#!case OverOperatorAssignmentHiddenRefused`,
 while `d.B::operator=(5)` works `#!case OverOperatorInherited`.  An assignment operator may be
-virtual (p2), and `*p = 99` through a `B*` calls a derived class's overrider (tried).  An
-`operator=` may return anything: `t = 5` returning an `int` (tried).
+virtual (p2), and `*p = 98` through a `B*` calls a derived class's overrider.  An `operator=` may
+return anything: `t = 5` returning an `int` `#!case OverOperatorAssignmentVirtual`.
 
 ### Function call
 
@@ -735,18 +745,20 @@ object made by other operator functions, `c(10, 20)` of `c = -(b * 2)` `#!case C
 
 ### Subscripting
 
-<!-- tests OverOperatorSubscript OverOperatorSubscriptNonMemberRefused -->
+<!-- tests OverOperatorSubscript OverOperatorSubscriptNonMemberRefused
+OverOperatorSubscriptBracedList -->
 
 `operator[]` is a non-static member function with one parameter, and `x[y]` (or `x[{...}]`) is
 `x.operator[](y)` ([over.sub] p1).  It overloads on `const` and on its parameter's type:
 `s[1] = 1` assigns through `int& operator[](int)`, `cs[1]` of a `const` reference calls the `const`
 one, and `s["x"]` an `operator[](const char*)` `#!case OverOperatorSubscript`.  One that isn't a
 member is refused `#!case OverOperatorSubscriptNonMemberRefused`.  A list in braces is an argument
-too: `s[{2}]` passes 2 (tried).
+too: `s[{2}]` passes 2 `#!case OverOperatorSubscriptBracedList`.
 
 ### Class member access
 
-<!-- tests OverOperatorArrowChain OverOperatorArrowNonMemberRefused ArrowReturnsObject -->
+<!-- tests OverOperatorArrowChain OverOperatorArrowNonMemberRefused ArrowReturnsObject
+OverOperatorArrowResultRefused -->
 
 `operator->` is a non-static member function with no parameters, and `x->m` is `(x.operator->())->m`
 ([over.ref] p1).  What it returns is used with `->` again: a pointer gives its member, and an object
@@ -756,7 +768,7 @@ gives an `A*` `#!case OverOperatorArrowChain`; `q->v++` through a `P` returned b
 `#!case ArrowReturnsObject`.  One that isn't a member is refused
 `#!case OverOperatorArrowNonMemberRefused`, and one that returns neither a pointer nor such an
 object is refused where it is used, *"operator-> must return a pointer, or an object whose
-operator-> does"* (tried).
+operator-> does"* `#!case OverOperatorArrowResultRefused`.
 
 ### Increment and decrement
 
@@ -823,7 +835,7 @@ the operands ([Operators in expressions](#operators-in-expressions)).
 
 <!-- tests OverLiteralOperators OverLiteralBadParametersRefused
 LexUserDefinedLiteralBadParametersRefused LiteralOperators LiteralOperatorRaw LiteralOperatorForms
-LiteralOperatorMissing -->
+LiteralOperatorMissing OverLiteralConstexpr -->
 
 A function named `operator"" X` (or `operator""X`) is a *literal operator*, and a function template
 so named a *literal operator template*; `X` is its *literal suffix identifier* ([over.literal] p1,
@@ -853,8 +865,8 @@ its suffix, `12_nothere` `#!case LiteralOperatorMissing`.
 
 Otherwise a literal operator is an ordinary function, looked up and overloaded as one (p7): it may
 be `inline` or `constexpr`, so `4_k` of a `constexpr` one is a constant expression, an array's
-bound and a `static_assert`'s condition (tried); and several of one suffix overload, `2_k`, `1.5_k`
-and `0x10_k` calling the `unsigned long long`, the `long double` and that one again (tried).  A
+bound and a `static_assert`'s condition; and several of one suffix overload, `1.5_k` and `0x10_k`
+calling the `long double` one and the `unsigned long long` one `#!case OverLiteralConstexpr`.  A
 literal operator found through a `using namespace` at namespace scope is used, and one in a
 namespace by a literal in that namespace (tried).
 
@@ -873,6 +885,8 @@ The compiler differs here:
 
 ## Left to the implementation
 
+<!-- tests TestCPPOverloadsPromotionsByProcessor -->
+
 Clause 13 leaves nothing to the implementation: the transformations it describes are only a way of
 saying which function is chosen, and an implementation needn't make them ([over.match.funcs] p1).
 What does differ is the processor, as a promotion's result depends on the size of `int`
@@ -885,8 +899,9 @@ What does differ is the processor, as a promotion's result depends on the size o
 | `wchar_t`, `char16_t` | `f(unsigned int)` | `f(int)` |
 | `char32_t` | `f(unsigned long)` | `f(unsigned int)` |
 
-(tried; `#!case ConvPromotionOverload` on [Standard Conversions](conversions.md) shows the first
-two rows.)  A call with only `f(int)` and `f(unsigned int)` and an `unsigned short` argument is so a
+`#!case TestCPPOverloadsPromotionsByProcessor` makes each call on both processors, and
+`#!case ConvPromotionOverload` on [Standard Conversions](conversions.md) shows the first two rows
+too.  A call with only `f(int)` and `f(unsigned int)` and an `unsigned short` argument is so a
 promotion on both processors but chooses differently, and a call that is ambiguous on one may not be
 on the other.
 
@@ -909,6 +924,8 @@ The compiler accepts these, which C++14 refuses:
 
 It refuses these, which C++14 takes:
 
+- An rvalue reference to a function bound to a function lvalue: `void (&&r)() = g;`, and `f(g)`
+  of an `f(void (&&)())` ([Ranking within a rank](#ranking-within-a-rank)).
 - `(&f)(args)` of an overloaded `f` ([Calls of named functions](#calls-of-named-functions)).
 - An operator function found only through a using-declaration, and a literal operator found through
   a using-declaration or a `using namespace` in a block ([Operators in
