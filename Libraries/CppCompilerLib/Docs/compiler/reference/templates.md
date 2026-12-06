@@ -1,70 +1,1106 @@
 # Templates
 
-<!-- tests-planned
-AliasTemplate ArrayBoundDeduced ArraySpecialisation ConstSpecialisation ConstructorTemplate DefaultTemplateTemplate
-DependentTemplateName DependentTypename ExternTemplate ForwardingCopies ForwardingDeduction ForwardingPack
-FunctionSpecialisation FunctionTemplateDefaults InstanceMemberClassCall LocalTypeArgument MemberClassTemplate
-MemberClassTemplateTwoOuters MemberFunctionTemplate MemberSpecialisation PackBases PackExpandedExpression
-PackInInitialiser PackMembers PackNonType PackSizeof PackTemplateArguments PartialOrdering PerfectForwarding
-PointerTemplateArgument RvalueSpecialisations Sfinae SfinaeDefaultArgument SfinaeMemberDetection
-TempAliasSelfReferenceRefused TempAliasTemplates TempArgumentGlobalQualifiedType TempArgumentLocalAndUnnamedTypes
-TempArgumentLocalEnumsOfTwoFunctions TempArgumentTypeIdPreferred TempClassMembersOutside TempConstructorTemplate
-TempConstructorTemplateCopies TempConstructorTemplateCopiesForms TempConstructorTemplateNoAggregateRefused
-TempConversionFunctionTemplateDeduction TempDeclarationInBlockRefused TempDeduceTemplateTemplate
-TempDeduceThroughAlias TempDeductionBracedListRefused TempDeductionConflictPointerAndInteger
-TempDeductionConflictPointerAndIntegerRefused TempDeductionConflictRefused TempDeductionFromCall
-TempDeductionFromTypes TempDeductionInitializerList TempDeductionNonDeducedContext TempDeductionNonDeducedRefused
-TempDeductionPartialSpecialisationInstance TempDeductionPartialSpecialisationInstanceRefused
-TempDeductionTemplateArgumentForm TempDeductionTemplateArgumentFormRefused TempDefaultArguments
-TempDefaultBeforeNonDefaultClassRefused TempDefaultForPackRefused TempDefaultRedefinedRefused
-TempDependentTypedefBase TempExplicitArguments TempExplicitArgumentsTooManyRefused TempExplicitInstantiation
-TempExplicitInstantiationAllMembersRefused TempExplicitInstantiationTwiceRefused
-TempExplicitSpecialisationAfterUseRefused TempExplicitSpecialisationDefaultArgumentRefused
-TempExplicitSpecialisationNoPrimaryMemberRefused TempExplicitSpecialisationOtherNamespaceRefused
-TempExplicitSpecialisations TempFriendInjectedNotFoundRefused TempFriendSpecialisationOnlyRefused TempFriends
-TempFunctionOrderingAmbiguousRefused TempFunctionPartialOrdering TempFunctionPartialOrderingVariadic
-TempFunctionRedefinitionRefused TempFunctionReturnTypeInSignature TempFunctionTemplateDefinedLater
-TempInstCalledInstanceChecked TempInstCalledOnlyFromUncalledMember TempInstCompleteRequiredRefused
-TempInstMemberUsedRefused TempInstMembersOnDemand TempInstUncalledMemberNotChecked
-TempInstUnevaluatedCallNotInstantiated TempLinkageCRefused TempLocalClassEachInstance TempLocalClassMemberFunctions
-TempLocalClassNestedTypes TempLocalClassOtherInstanceRefused TempLocalClassReturned TempLocalClassTemplateArgument
-TempLocalEnumEachInstance TempLocalEnumTemplateArgument TempLocalInjectedClassName TempLocalMemberHidesParameter
-TempMemberClassDefinedOutside TempMemberClassMembersOutside TempMemberClassOfTemplate TempMemberClassThroughInstance
-TempMemberEnumDecltype TempMemberEnumEachInstance TempMemberEnumInFunctions TempMemberEnumMemberClass
-TempMemberEnumOtherInstanceOverload TempMemberEnumOtherInstanceRefused TempMemberEnumOverloads
-TempMemberEnumTemplateArgument TempMemberEnumThroughInstance TempMemberSpecialisationDefaultArgumentRefused
-TempMemberTemplateDefinedLater TempMemberTemplateDoesNotOverride TempMemberTemplateVirtualRefused
-TempMemberTemplates TempMemberVariableTemplateOfClassTemplate TempMemberVariableTemplatePartialInClassRefused
-TempMemberVariableTemplatePartialOutside TempNameUniqueRefused TempNamesClosingAngles TempNamesTemplateKeyword
-TempNamesTemplateKeywordMissingRefused TempNonTypeAddressRefused TempNonTypeArguments TempNonTypeClassRefused
-TempNonTypeFloatRefused TempNonTypeNarrowingRefused TempNonTypeNoLinkageRefused TempNonTypeNotConstantRefused
-TempNonTypeNotLvalueRefused TempNonTypeParameterKinds TempNonTypeStringLiteralRefused TempNonTypeSubobjectRefused
-TempOverloadResolution TempPackBases TempPackNotLastClassRefused TempPartialOrderingPackLast
-TempPartialPointerQualifiers TempPartialSpecialisationAmbiguousRefused TempPartialSpecialisationCv
-TempPartialSpecialisationDefaultRefused TempPartialSpecialisationDependentTypeRefused
-TempPartialSpecialisationMembers TempPartialSpecialisationNoPrimaryMemberRefused
-TempPartialSpecialisationSameAsPrimaryRefused TempPartialSpecialisations TempRecursiveSpecialisation
-TempResDependentBase TempResDependentBaseNotFoundRefused TempResDependentErrorNotInstantiated
-TempResDependentOrdinaryLookupRefused TempResNonDependentBoundAtDefinition TempResNonDependentErrorRefused
-TempResTypename TempResTypenameRequiredRefused TempSfinae TempSfinaeBodyErrorRefused TempSpecialisationFunctionTypes
-TempSpecialisationNonDeduced TempStaticMemberExplicitSpecialisation TempTemplateTemplateArguments
-TempTemplateTemplateDefaultMismatchRefused TempTypeEquivalence TempValueArgumentExtremes
-TempVariablePartialSpecialisation TempVariableTemplateStaticMember TempVariadicClassPackThenOwn
-TempVariadicClassPackTooFewRefused TempVariadicLengthMismatchRefused TempVariadicLockstep
-TempVariadicNestedAfterElement TempVariadicNestedInParameters TempVariadicNestedSamePack
-TempVariadicSizeofAndExpansions TempVariadicUnexpandedRefused TemplateConversionOperator
-TemplateDeclaredBeforeDefined TemplateDeclaredOnly TemplateDefaultArgument TemplateFriend TemplateLateLookup
-TemplateOrFunction TemplatePointerSpecialisation TemplateRightAngles TemplateSpecialisedInNamespace
-TemplateStaticMember TemplateTemplateParameter TestCPP65ForwardingReferences TestCPP65GeneratorArrayTemplate
-TestCPP65GeneratorDependentMembers TestCPP65GeneratorExternTemplateProject TestCPP65GeneratorExternTemplates
-TestCPP65GeneratorMemberTemplates TestCPP65GeneratorSpecialisation TestCPP65GeneratorTemplateOverloads
-TestCPP65GeneratorVariadicTemplates TestCPP65IRConstDeduction TestCPP65IRMemberTemplateDefinedLater
-TestCPP65IRSpecialisationMembers TestCPP816ExternTemplateProject TestCppParserNestedTemplateArguments
-TestCppParserSizeofPack TestCppParserTemplateMemberAccess TestCppParserTemplateTemplateParameter
-TestCppParserTemplates TypedefOfInstanceCall TypedefOfInstanceQualifier VariableTemplate VariadicCall VariadicClass
-VariadicRecursion
+This page says C++14's clause 14: templates and their parameters, the names of their
+specialisations, the arguments each kind of parameter takes, when two specialisations are the
+same type, class, member, variadic, alias and variable templates, friends, partial
+specialisations, function templates and how they are ordered, how names in a template are looked
+up, implicit and explicit instantiation, explicit specialisation, and how a function template's
+arguments are deduced.  Each rule is given in this page's own words with its N4140 section; then
+what N4140 leaves to the implementation and the compiler's answer, where the compiler differs from
+C++14, and what it doesn't support.
+
+How overload resolution ranks a template's instance against other functions is on
+[Overloading](overloading.md); `typedef` and alias declarations on
+[Declarations](declarations.md#typedef-and-alias-declarations); local classes on
+[Classes](classes.md#local-classes).  The labels a template's instances get are on
+[Names](names.md#templates), and how the units of a program share an instance on
+[Assembly Output](output.md#what-units-share).
+
+Every case on this page returns the same value on both processors.  Where a case measures a type
+(`sizeof(long)`, `sizeof(int)`), the type's size is the processor's: `int` is 2 bytes on the
+W65C816 and 4 on the 65C64, `long` 4 on both ([Data Layout](data.md)).
+
+## Template declarations
+
+<!-- tests TempDeclarationInBlockRefused TempLinkageCRefused TempNameUniqueRefused
+TestCppParserTemplates -->
+
+A template declaration is `template<` a list of template parameters `>` followed by a
+declaration: of a class, a function, a variable, an alias, or a member of a class template
+([temp] p1).  The declaration declares a class template, a function template, a variable
+template or an alias template, or a member of one; its last name is a plain identifier, or for a
+specialisation a template's name with arguments.  `template<>` with no parameters starts an
+explicit specialisation ([Explicit specialisation](#explicit-specialisation)), and `template`
+with no list an explicit instantiation ([Explicit instantiation](#explicit-instantiation))
+`#!case TestCppParserTemplates`.
+
+A template is declared at namespace scope or in a class only: one in a block is refused
+([temp] p2, `#!case TempDeclarationInBlockRefused`).  A template's name has linkage, and a
+template never has C linkage: a template in an `extern "C"` block is refused ([temp] p4,
+`#!case TempLinkageCRefused`).  A class template's name is the only thing of its name in its
+scope: a variable or another class of the same name beside it is refused ([temp] p5,
+`#!case TempNameUniqueRefused`).  Function templates of one name overload one another and
+functions that aren't templates ([Function templates](#function-templates)).
+
+`export` before a template is no longer C++ (C++11 removed it); the word is reserved and the
+compiler refuses it.
+
+## Template parameters
+
+<!-- tests TempNonTypeParameterKinds TempNonTypeFloatRefused TempNonTypeClassRefused
+TempNonTypeNotLvalueRefused TempNonTypeAddressRefused -->
+
+A template parameter is one of three kinds ([temp.param] p1): a type parameter (`class T` or
+`typename T`), a non-type parameter declared as a variable is (`int N`, `int* P`), or a template
+template parameter (`template<class> class TT`).  Each may be a pack, with `...` before its name
+([Variadic templates](#variadic-templates)).  `class` and `typename` mean the same in a type
+parameter ([temp.param] p2).
+
+A non-type parameter has one of these types ([temp.param] p4), each shown by
+`#!case TempNonTypeParameterKinds`:
+
+| Type | Example |
+|---|---|
+| An integer or an enumeration | `template<int I>`, `template<E V>` |
+| A pointer to an object or a function | `template<int* P>`, `template<int (*F)()>` |
+| An lvalue reference to an object or a function | `template<int& R>` |
+| A pointer to a member | `template<int S::*M>` |
+| `std::nullptr_t` | `template<decltype(nullptr) N>` |
+
+A non-type parameter of a floating point type, a class type or `void` is refused
+([temp.param] p7, `#!case TempNonTypeFloatRefused`, `#!case TempNonTypeClassRefused`).  A
+top-level `const` on a non-type parameter is ignored: `template<const int I>` is `int I`
+([temp.param] p5, `#!case TempDefaultArguments`).  A parameter of an array type is a pointer, and
+one of a function type a pointer to the function ([temp.param] p8).
+
+A non-type parameter that isn't a reference is a prvalue: assigning to it is refused
+`#!case TempNonTypeNotLvalueRefused`, and so is taking its address
+`#!case TempNonTypeAddressRefused` ([temp.param] p6).  A reference parameter is an lvalue of the
+object it is bound to, and assigning through it changes that object
+`#!case PointerTemplateArgument`.
+
+A template parameter's name is declared again in its scope only as an error: a member named as
+the template's parameter is refused ([temp.local] p6).
+
+### Template template parameters
+
+<!-- tests TemplateTemplateParameter TestCppParserTemplateTemplateParameter -->
+
+A template template parameter is a template's own parameter list with `class` and a name after
+it: `template<template<class> class C, class T> struct Use { C<T> c; };`.  Within the template
+the parameter is a class template, given arguments as one is `#!case TemplateTemplateParameter`.
+Its own parameters may be named, and it may have a default
+`#!case TestCppParserTemplateTemplateParameter`.  What it takes is under
+[Template template arguments](#template-template-arguments).
+
+### Default template arguments
+
+<!-- tests TempDefaultArguments TempDefaultBeforeNonDefaultClassRefused TempDefaultRedefinedRefused
+TempDefaultForPackRefused TemplateDefaultArgument FunctionTemplateDefaults DefaultTemplateTemplate
 -->
 
-Not written yet.  This page of the [reference](index.md) will say template parameters and arguments,
-class, function, member and variable templates, specialisation, name resolution, instantiation and
-deduction.
+Any kind of parameter but a pack may have a default after `=` ([temp.param] p9): a type, a
+constant, or a template for a template template parameter `#!case TempDefaultArguments`.  A
+default may name the parameters before it: `template<class T, class U = T*>` and
+`template<int I, int J = I + 1>`; `template<class T, class C = Less<T>>` names a class template's
+instance `#!case DefaultTemplateTemplate`.  An argument left out takes its parameter's default:
+`A<char>` of `template<class T, int N = 4> struct A` is `A<char, 4>`
+`#!case TemplateDefaultArgument`, and `H<>` takes every default.  A function template's defaults
+are used when the parameter is neither given nor deduced: `template<class T = int> T f()` is
+called as `f()` `#!case FunctionTemplateDefaults`.
+
+A default may be given by a later declaration than the first, the defaults of every declaration
+being merged ([temp.param] p10): `template<class T, int N> struct L;` then
+`template<class T, int N = 16> struct L { ... };` `#!case TempDefaultArguments`.  A default is
+given once only: giving one in two declarations is refused, even when the two are the same
+([temp.param] p12, `#!case TempDefaultRedefinedRefused`).  A pack has no default
+([temp.param] p9, `#!case TempDefaultForPackRefused`).
+
+In a class template or an alias template, every parameter after one with a default has a default
+too, or is a pack ([temp.param] p11, `#!case TempDefaultBeforeNonDefaultClassRefused`).  A
+function template's parameter with a default may come before one without, as the later ones are
+deduced: `template<class T = int, class U> int G(U)` `#!case TempDefaultArguments`.
+
+### Parameter packs
+
+<!-- tests TempPackNotLastClassRefused -->
+
+A class template's or an alias template's parameter pack is its last parameter
+([temp.param] p11): `template<class... T, class U> struct A` is refused
+`#!case TempPackNotLastClassRefused`.  A partial specialisation's parameters aren't held to this:
+`template<int... I, class... T> struct Tuple<Index<I...>, T...>` has two packs, each deduced
+from its own argument `#!case TempPackBases`.
+
+A function template's pack may be followed by other parameters only when they can be deduced from
+the function's parameters or have defaults ([temp.param] p11).  The compiler refuses a parameter
+after a pack in a function template even when C++14 takes it:
+`template<class... T, class U> int F(U)` is refused, "A template parameter used outside an
+instantiation", where `F<int, char>(1L)` is valid C++14 ([Not supported](#not-supported)).
+
+## Names of template specialisations
+
+<!-- tests TempNamesClosingAngles TemplateRightAngles TestCppParserNestedTemplateArguments
+TempNamesTemplateKeyword TempNamesTemplateKeywordMissingRefused DependentTemplateName
+TestCppParserTemplateMemberAccess -->
+
+A template's name followed by `<`, arguments and `>` names a specialisation of it
+([temp.names] p1): a class, a function, a variable or, for an alias template, the type it names.
+A name is taken as a template's, and the `<` after it as starting arguments, when lookup finds a
+template ([temp.names] p3).
+
+The first `>` that isn't nested in parentheses, brackets or another argument list ends the list.
+`>>` ends two lists: `A<A<int>>` needs no space `#!case TemplateRightAngles`, and lists nested ten
+deep, `A<A<A<...<int>>>>>>>>>>`, parse without the parser trying many readings
+`#!case TestCppParserNestedTemplateArguments`.  In parentheses `>` and `>>` are the operators:
+`B<(4 > 2)>` and `B<(8 >> 1)>` ([temp.names] p3, `#!case TempNamesClosingAngles`).
+
+When the object before `.` or `->`, or the class before `::`, depends on a template's
+parameters, a member template's name after it is written after the keyword `template`:
+`t.template F<1>()`, `p->template F<2>()`, `T::template In<int>::G()` and
+`typename C::template In<long>` ([temp.names] p4, `#!case TempNamesTemplateKeyword`,
+`#!case DependentTemplateName`, `#!case TestCppParserTemplateMemberAccess`).  Without it the
+member's name isn't taken as a template's, and the `<` after it is less than: `t.F<1>()` in a
+template whose `t` is of type `T` is refused `#!case TempNamesTemplateKeywordMissingRefused`.
+Where the object or class doesn't depend on a parameter, `template` isn't needed, and may still
+be written ([temp.names] p5).
+
+## Template arguments
+
+<!-- tests TempArgumentTypeIdPreferred -->
+
+Each parameter takes an argument of its kind: a type, a constant or address, or a template
+([temp.arg] p1).  An argument that could be read as a type or as an expression is a type, whatever
+the parameter: `F<int()>()` is the type "function returning `int`", so with
+`template<class T> int F()` and `template<int I> int F()` it calls the first
+([temp.arg] p2, `#!case TempArgumentTypeIdPreferred`).  More arguments than the template has
+parameters is refused, "More template arguments than the template has parameters".  A pack
+takes any number of arguments, none included, and `<>` with nothing between is written when every
+argument is a default or a pack's ([temp.arg] p4).
+
+### Type arguments
+
+<!-- tests TempArgumentLocalAndUnnamedTypes TempArgumentLocalEnumsOfTwoFunctions LocalTypeArgument
+TempArgumentGlobalQualifiedType -->
+
+A type parameter takes any type ([temp.arg.type] p1).  A local class, a local enumeration and a
+type without a name are arguments as any other type is: `F(l)` with `l` of a class local to
+`main`, and `G(A)` with `A` an enumerator of an unnamed enumeration
+`#!case TempArgumentLocalAndUnnamedTypes` `#!case LocalTypeArgument`.  Two functions' local
+enumerations of one name are two types, so two arguments and two instances
+`#!case TempArgumentLocalEnumsOfTwoFunctions`.  A type named from the global namespace, `::B`, is
+the type `B`, as an argument and elsewhere (`Same< ::B, B>`; [basic.lookup.qual] p4,
+`#!case TempArgumentGlobalQualifiedType`).
+
+### Non-type arguments
+
+<!-- tests TempNonTypeArguments TempNonTypeStringLiteralRefused TempNonTypeNoLinkageRefused
+TempNonTypeSubobjectRefused TempNonTypeNotConstantRefused TempNonTypeNarrowingRefused
+TempValueArgumentExtremes PointerTemplateArgument -->
+
+What a non-type parameter takes depends on its type ([temp.arg.nontype] p1)
+`#!case TempNonTypeArguments` `#!case PointerTemplateArgument`:
+
+| Parameter | Argument |
+|---|---|
+| An integer or enumeration | A constant expression converted to the parameter's type without narrowing: `A<Two() * 2 - 3>`, `A<E + sizeof(char)>` |
+| A pointer to an object | `&g` of an object with linkage, or an array with linkage, its `&` left off (`B<ga>`), or a null pointer (`B<nullptr>`) |
+| A pointer to a function | A function with linkage, with or without `&` (`C<F>`, `C<&F>`), or a null pointer |
+| A reference | An object or function with linkage (`D<g>`) |
+| A pointer to a member | `&S::m` |
+| `std::nullptr_t` | `nullptr` |
+
+These are refused: a string literal ([temp.arg.nontype] p2,
+`#!case TempNonTypeStringLiteralRefused`); the address of an object without linkage, a static local
+among them `#!case TempNonTypeNoLinkageRefused`; the address of a subobject, `&ga[1]`
+`#!case TempNonTypeSubobjectRefused`; a variable that isn't a constant for an integer parameter
+`#!case TempNonTypeNotConstantRefused`; and a constant that doesn't fit the parameter's type, 300
+for a `char`, as a converted constant expression doesn't narrow ([expr.const] p3,
+`#!case TempNonTypeNarrowingRefused`).
+
+A `long long` parameter takes the type's smallest and largest values, and `unsigned long long`
+its largest; each value is an instance of its own, with functions of its own
+`#!case TempValueArgumentExtremes`.  A value is written into the instance's label in decimal
+([Names](names.md#templates)).
+
+The compiler gives a function argument written as `F` and as `&F` two different instances, and
+gives functions of one name in two namespaces one instance: see
+[Where the compiler differs](#where-the-compiler-differs).
+
+### Template template arguments
+
+<!-- tests TempTemplateTemplateArguments TempTemplateTemplateDefaultMismatchRefused -->
+
+A template template parameter takes the name of a class template or an alias template
+([temp.arg.template] p1): `Size<Box>()` and `Size<Ptr>()` with `template<class T> using Ptr = T*`
+`#!case TempTemplateTemplateArguments`.  The argument's parameter list matches the parameter's
+exactly, kind for kind, a pack in the parameter matching any number of the argument's
+([temp.arg.template] p3): `template<template<class...> class TT>` takes `Pair`, which has two
+parameters.  A template with a second parameter that has a default isn't a `template<class> class`:
+`Size<Pair>()` is refused `#!case TempTemplateTemplateDefaultMismatchRefused`.  C++17 relaxes this;
+the compiler keeps C++14's rule.
+
+## Type equivalence
+
+<!-- tests TempTypeEquivalence -->
+
+Two names of a class template's specialisations are one type when their template is the same and
+their arguments are: the same types, and constants of the same value ([temp.type] p1).
+`A<int, 1 + 1>` is `A<int, 2>`, `A<Int, 2>` with `Int` a typedef of `int` is too, and so is
+`Al<int>` with `template<class T> using Al = A<T, 2>`; `A<int, 3>` isn't
+`#!case TempTypeEquivalence`.  The same holds for functions' and variables' specialisations, which
+are one entity, with one label, when their arguments are the same.
+
+## Class templates
+
+<!-- tests TempClassMembersOutside TemplateStaticMember TemplateDeclaredBeforeDefined
+TypedefOfInstanceQualifier TypedefOfInstanceCall TestCPP65GeneratorDependentMembers
+TestCPP65GeneratorArrayTemplate -->
+
+A class template defines a class for each list of arguments: an instance, made when it is first
+needed ([Implicit instantiation](#implicit-instantiation)).  A class template may be declared
+before it is defined; a pointer to an instance of one only declared is taken, and the instance
+is completed once the template is defined `#!case TemplateDeclaredBeforeDefined`.
+
+A member defined outside the class template is written with the template's parameter list and
+the class named with its parameters as arguments: `template<class T> int A<T>::F() { ... }`, a
+static data member `template<class T> int A<T>::s = 2;`, a member class
+`template<class T> struct A<T>::In { ... };` ([temp.mem.func] p1, [temp.static] p1,
+[temp.mem.class] p1, [temp.class] p3) `#!case TempClassMembersOutside`.  Each instance has its own
+static data members: `S<int>::count` and `S<char>::count` are two variables, each initialised by
+the template's definition `#!case TemplateStaticMember`.  A member enumeration is declared and
+defined in the class; C++14 lets one declared in the class be defined outside
+([temp.mem.enum] p1), and the compiler takes an enumeration whose enumerators are given in the
+class, `enum E : int { Eight = 8 };` `#!case TempClassMembersOutside`.
+
+An instance's members are named through it as a class's are, and depend on its arguments:
+`ST<3>::Bits` is 3, a typedef `ST<short>::T` is `short`, and both work in casts, declarations,
+array bounds and results `#!case TestCPP65GeneratorDependentMembers`.  A qualified name is walked
+from its first part: `W<X>::Type::N`, with `Type` a typedef of `L<T>`, is `L<X>::N`
+`#!case TypedefOfInstanceQualifier`, and `W<C>::Type::F()` calls `C::F`
+`#!case TypedefOfInstanceCall`.  A member template converting between instances of one class
+template, through their typedefs, enumerators and static functions, works as in
+`#!case TestCPP65GeneratorDependentMembers`.
+
+BaseLib's array templates ([`CArrayTemplate`], [`CArrayTemplateBase`]), whose members call
+[`CArrayBlock`]'s, compile and run, and an explicit instantiation of one assembles with the 41
+block functions it calls as its only externals `#!case TestCPP65GeneratorArrayTemplate`.
+
+### Member classes
+
+<!-- tests TempMemberClassOfTemplate TempMemberClassDefinedOutside TempMemberClassMembersOutside
+TempMemberClassThroughInstance InstanceMemberClassCall -->
+
+A class template's member class is a class of each instance's own, which uses the instance's
+arguments: `Outer<char>::Inner` and `Outer<Big>::Inner` are two classes of two sizes, a member
+class may derive from `T`, and classes nested in it are the instance's too
+([temp.mem.class] p1, `#!case TempMemberClassOfTemplate`).  It may be declared in the class and
+defined outside, with the template's parameters, named as the definition likes
+(`template<class T> struct Outer<T>::Inner { ... };`); so may its member functions
+(`template<class T> int Outer<T>::Node::Sum()`), member classes of it, and a member class
+template (`template<class T> template<class U> struct Outer<T>::Pair { ... };`)
+`#!case TempMemberClassDefinedOutside` `#!case TempMemberClassMembersOutside`.
+
+A member class named through an instance, `Outer<char>::Node`, is that instance's: its static
+functions, static constants, enumerators, typedefs and the addresses of its functions are the
+instance's `#!case TempMemberClassThroughInstance` `#!case InstanceMemberClassCall`.
+
+## Member templates
+
+<!-- tests TempMemberTemplates TempMemberTemplateVirtualRefused TempMemberTemplateDoesNotOverride
+TempMemberTemplateDefinedLater MemberFunctionTemplate MemberClassTemplate
+MemberClassTemplateTwoOuters TestCPP65GeneratorMemberTemplates TestCPP65IRMemberTemplateDefinedLater
+TemplateConversionOperator -->
+
+A class or a class template may declare templates as members: member function templates, member
+class templates and static data member templates ([temp.mem] p1).  A member function template is
+called with its arguments deduced or given, `s.twice(2)`, `s.twice<long>(1)`
+`#!case MemberFunctionTemplate`; it may be static, called as `CValue::Max(5, 2)`, and a derived
+class's object calls it `#!case TestCPP65GeneratorMemberTemplates`.
+
+A member template defined outside its class has the class's parameter list first, then its own:
+`template<class T> template<class U> int A<T>::G(U) { ... }` `#!case TempMemberTemplates`.  It may
+be called before it is defined, in its class's other functions and after the class, with the
+default arguments its declaration gives, which may name its template parameter
+`#!case TempMemberTemplateDefinedLater` `#!case TestCPP65IRMemberTemplateDefinedLater`.
+
+A member class template of a class template has each instance's arguments as well as its own:
+`P<char>::Q<long>` and `P<long>::Q<long>` are two classes `#!case MemberClassTemplate`
+`#!case MemberClassTemplateTwoOuters`.
+
+A member function template isn't virtual: one declared `virtual` is refused ([temp.mem] p3,
+`#!case TempMemberTemplateVirtualRefused`).  Its instance never overrides a base's virtual
+function, though it has the same name and parameters: `b.F(1)` through a `B&` calls `B::F`
+([temp.mem] p4, `#!case TempMemberTemplateDoesNotOverride`).  A local class has no member
+templates: one declared in it is refused ([temp.mem] p2).
+
+A conversion function may be a template, `template<class U> operator U() const`; the type
+converted to is its argument, deduced as in
+[Conversion function templates](#conversion-function-templates) ([temp.mem] p5, p6)
+`#!case TempMemberTemplates` `#!case TemplateConversionOperator`.
+
+### Constructor templates
+
+<!-- tests TempConstructorTemplate TempConstructorTemplateCopies TempConstructorTemplateCopiesForms
+TempConstructorTemplateNoAggregateRefused ConstructorTemplate -->
+
+A constructor may be a template, its arguments always deduced: `template<class T> S(T t)`
+constructs from `3L`, and converts implicitly (`S t = 'a';`, an argument `Take(5)`, `new S(9)`)
+`#!case ConstructorTemplate` `#!case TempConstructorTemplate`.  One defined outside its class is
+`template<class T, class U> P::P(T t, U u) : ... { }`.  A class that declares a constructor
+template has a user-declared constructor: it isn't an aggregate and has no default constructor
+unless it declares one ([dcl.init.aggr] p1, [class.ctor] p4,
+`#!case TempConstructorTemplateNoAggregateRefused`).
+
+A constructor template's instance is never a copy or move constructor ([class.copy] p2, p3): the
+class still gets the copy constructor the compiler writes, and `template<class T> S(T)` never
+copies an `S`, as its instance `S(S)` would be refused ([class.copy] p6).  It still competes with
+the copy constructor in overload resolution ([over.match.best] p1).  With
+`template<class T> S(T&& t)`, copying an `S` that isn't `const` takes the template's
+`S(S&)`, a better match than `S(const S&)`; a `const` one and one that is going (`S(S())`,
+`static_cast<S&&>(a)`) take the copy or move constructor, which on a tie is chosen over the
+template's instance `#!case TempConstructorTemplateCopies`.  The same choice is made wherever an
+object is copied: an argument passed by value, a returned object, `new`, braces; a member or a
+base of an object whose copy constructor the compiler writes is copied from a `const` object, so
+never by the template `#!case TempConstructorTemplateCopiesForms`.
+
+## Variadic templates
+
+<!-- tests TempPackBases TempVariadicClassPackThenOwn TempVariadicClassPackTooFewRefused
+TempVariadicSizeofAndExpansions TempVariadicLockstep TempVariadicLengthMismatchRefused
+TempVariadicUnexpandedRefused TempVariadicNestedSamePack TempVariadicNestedInParameters
+TempVariadicNestedAfterElement PackSizeof PackExpandedExpression PackInInitialiser PackBases
+PackTemplateArguments PackNonType PackMembers VariadicCall VariadicRecursion VariadicClass
+TestCPP65GeneratorVariadicTemplates TestCppParserSizeofPack -->
+
+A template parameter pack takes any number of arguments, none included: types
+(`class... T`), values (`int... N`) or templates ([temp.variadic] p1).  A function parameter
+whose type names a pack is a function parameter pack, `A... a`, which takes any number of the
+call's arguments ([temp.variadic] p2) `#!case TestCPP65GeneratorVariadicTemplates`.
+`sizeof...(T)` and `sizeof...(a)` are the number of elements, a constant
+([expr.sizeof] p5, `#!case PackSizeof`, `#!case TestCppParserSizeofPack`).
+
+A pack is used by expanding it: a pattern followed by `...` becomes a list of the pattern, once
+for each element, with the element in place of the pack ([temp.variadic] p4, p7).  These
+expansions are taken:
+
+| Where | Example | Case |
+|---|---|---|
+| A call's arguments | `g(a...)`, `g((a + 1)...)`, `g(twice(a)...)` | `#!case VariadicCall` `#!case PackExpandedExpression` |
+| A braced list | `int v[] = { a... };`, `{ (s += a, 0)... }` | `#!case PackInInitialiser` |
+| A template's arguments | `List<T*...>`, `List<int, T...>`, `Sum<T...>` | `#!case PackTemplateArguments` `#!case PackNonType` |
+| A class's bases | `struct D : T... { }`, `Wrap<T>...`, `Leaf<I, T>...` | `#!case PackBases` `#!case TempPackBases` |
+| A constructor's initialisers | `D() : T()... { }`, `Base<N>()...` | `#!case PackBases` `#!case TempVariadicLockstep` |
+| A function's parameters | `Pair<Count<Ts...>, Ts>... p` | `#!case TempVariadicNestedInParameters` |
+| A lambda's captures | `[t...] { return Sum(t...); }` | `#!case TempVariadicLockstep` |
+
+An empty pack expands to nothing: `Count()` and `Sum()` take no arguments
+`#!case TempVariadicSizeofAndExpansions`.  Recursion over a pack, a function that takes its first
+element and calls itself with the rest, ends at a function that takes none
+`#!case VariadicRecursion`; a class template's partial specialisation for `<H, T...>` and an
+explicit one for `<>` do the same for classes, deriving from or naming the instance for the rest
+`#!case VariadicClass` `#!case PackMembers` `#!case PackNonType`.
+
+Packs named in one pattern are expanded together, element by element, and have the same length:
+`Sum((int)sizeof(T) * I...)` pairs each type with its value ([temp.variadic] p6,
+`#!case TempVariadicLockstep`); packs of two lengths are refused
+`#!case TempVariadicLengthMismatchRefused`.  A pack is named only in an expansion: `sizeof(T)`
+with `T` a pack is refused ([temp.variadic] p6, `#!case TempVariadicUnexpandedRefused`).  A pattern
+may hold an expansion of the same pack: in `Pair<Count<Ts...>, Ts>...` the inner `Ts...` is
+expanded whole in each element of the outer expansion, before or after the element
+`#!case TempVariadicNestedSamePack` `#!case TempVariadicNestedAfterElement`.
+
+A member template's parameters may be its class's pack, already known, followed by a pack of its
+own, deduced from the arguments left: `Pair<int, char>::Mix(1, 'a', 2.0, 3L, 4)` gives `B` three
+types `#!case TempVariadicClassPackThenOwn`.  The class's pack then takes exactly as many
+arguments as it has elements, and a call with fewer is refused
+`#!case TempVariadicClassPackTooFewRefused`.
+
+## Friends
+
+<!-- tests TempFriends TempFriendSpecialisationOnlyRefused TemplateFriend -->
+
+A class or class template may make friends of a function template, a class template, one
+specialisation of a function template, or a function ([temp.friend] p1)
+`#!case TempFriends`.  `template<class U> friend int Peek(const A<U>&);` makes every
+specialisation of `Peek` a friend of every `A`, and `template<class U> friend struct Reader;`
+every `Reader` `#!case TemplateFriend`.  `friend int Only<int>(int);` makes only that
+specialisation a friend: `Only<char>` reading the class's private member is refused
+`#!case TempFriendSpecialisationOnlyRefused`.
+
+A friend function defined in a class template is defined once for each instance of the class,
+when it is used ([temp.friend] p4): `Get(A<char>(2))` calls the one `A<char>` defines
+`#!case TempFriends`.  It is found only by argument dependent lookup
+([Friends declared in class templates](#friends-declared-in-class-templates)).
+
+## Partial specialisations
+
+<!-- tests TempPartialSpecialisationDependentTypeRefused
+TempPartialSpecialisationSameAsPrimaryRefused TempPartialSpecialisationDefaultRefused -->
+
+A partial specialisation gives a class template (or a variable template) another definition for
+the arguments that match a pattern: `template<class T> struct A<T*> { ... };`
+([temp.class.spec] p1).  Its parameters are the ones the pattern uses; they are deduced from the
+arguments of each instance that uses it.  It is declared after its primary template, at namespace
+scope or as a member of a class template defined outside its class ([temp.class.spec] p5).
+
+These partial specialisations are refused ([temp.class.spec] p8): one whose non-type argument's
+parameter has a type that depends on the specialisation's parameters,
+`template<class T> struct C<T, 1>` of `template<class T, T V> struct C`
+`#!case TempPartialSpecialisationDependentTypeRefused`; one whose arguments are the primary
+template's own, `A<T, U>` `#!case TempPartialSpecialisationSameAsPrimaryRefused`; and one whose
+parameters have defaults `#!case TempPartialSpecialisationDefaultRefused`.  A non-type argument
+written as an expression of its parameters, `A<I + 5, I * 2>`, is accepted though C++14 refuses it,
+and is never chosen ([Where the compiler differs](#where-the-compiler-differs)).
+
+### Matching
+
+<!-- tests TempPartialSpecialisations TemplatePointerSpecialisation ConstSpecialisation
+RvalueSpecialisations ArraySpecialisation TempSpecialisationFunctionTypes
+TempSpecialisationNonDeduced TempPartialSpecialisationCv TempPartialPointerQualifiers
+TestCPPSpecialisationMatch TestCPP65GeneratorSpecialisation -->
+
+When an instance of a class template is needed, its arguments are matched against each partial
+specialisation: one matches when its parameters can be deduced from the arguments, so that the
+pattern with them is the arguments ([temp.class.spec.match] p1, p2).  An explicit
+specialisation for exactly the arguments is used before any partial one; else the most
+specialised of the partial ones that match ([Ordering](#ordering)); else the primary template
+`#!case TestCPPSpecialisationMatch` `#!case TempPartialSpecialisations`.
+
+The patterns are matched as types are in deduction ([Deduction from a
+type](#deduction-from-a-type)):
+
+| Pattern | Matches | Case |
+|---|---|---|
+| `T*`, `T&`, `T&&` | a pointer, an lvalue reference, an rvalue reference | `#!case TemplatePointerSpecialisation` `#!case RvalueSpecialisations` |
+| `T[N]`, `T[]` | an array of a bound (`N` deduced), one of no bound | `#!case ArraySpecialisation` |
+| `const T`, `volatile T`, `const volatile T` | a type with at least those qualifiers, `T` the rest | `#!case ConstSpecialisation` `#!case TempPartialSpecialisationCv` |
+| `T* const`, `T* volatile` | a pointer itself `const` or `volatile` | `#!case TempPartialPointerQualifiers` |
+| `T, T` | two arguments the same type | `#!case TempPartialSpecialisations` |
+| `R(A...)`, `R(A..., ...)`, `R (*)(A...)` | function types and pointers, variadic or not | `#!case TempSpecialisationFunctionTypes` |
+| `M C::*`, `R (C::*)(A...)`, `... const` | pointers to members, to member functions, to `const` ones | `#!case TempSpecialisationFunctionTypes` |
+| `Box<T>`, `SBox<T>` | an instance of a class template | `#!case TestCPP65GeneratorSpecialisation` |
+| `I, 0` | a value | `#!case TempPartialSpecialisations` |
+
+`const T` matches only a `const` type: `const int*` is a pointer that isn't itself `const`, so
+matches `T*` and not `const T`, and `int* const` matches `T* const` and not `T*`
+`#!case TempPartialPointerQualifiers` `#!case TempPartialSpecialisationCv`.
+
+A part of a pattern that can't be deduced from, `typename Identity<T>::Type*` or
+`Void<typename T::Type>`, takes the type the deduced parameters give it, and the specialisation
+matches only if that is the argument; if it gives no type, as `T::Type` of a `T` without one, the
+specialisation doesn't match, and isn't an error ([temp.class.spec.match] p2, [temp.deduct] p8,
+`#!case TempSpecialisationNonDeduced`).  This is the `void_t` and `enable_if` idiom.
+
+A partial specialisation may use the class template it specialises, and an explicit
+specialisation end a recursion (`SAlign<T*>::Base` uses `SAlign<T>`; `SFactorial<0>`)
+`#!case TestCPP65GeneratorSpecialisation`.
+
+### Ordering
+
+<!-- tests TempPartialSpecialisationAmbiguousRefused TempPartialOrderingPackLast -->
+
+Of the partial specialisations that match, the one more specialised than every other is used
+([temp.class.spec.match] p1).  One is at least as specialised as another when the other's pattern
+can be deduced from its own; it is more specialised when the reverse fails ([temp.class.order]
+p1): `A<T*, T*>` is more specialised than `A<T*, U>`, `const T*` than `T*`, `const volatile T`
+than `const T` `#!case TempPartialSpecialisations` `#!case TempPartialSpecialisationCv`.  A
+pattern that ends in a pack is less specialised than one that matches the same arguments without
+it: `N<true, T>` before `N<true, T, Args...>` ([temp.deduct.type] p9,
+`#!case TempPartialOrderingPackLast`).  When two match and neither is more specialised the program
+is refused: `A<int, int>` with `A<T, T>` and `A<T, int>`, "More than one specialisation of the
+template matches, and none is more specialised" `#!case TempPartialSpecialisationAmbiguousRefused`.
+
+### Members of partial specialisations
+
+<!-- tests TempPartialSpecialisationMembers TempPartialSpecialisationNoPrimaryMemberRefused -->
+
+A partial specialisation is a class template of its own: its members are the ones it declares,
+none of the primary template's, and one defined outside it has its parameter list,
+`template<class T> int A<T*>::G() { ... }` ([temp.class.spec.mfunc] p1,
+`#!case TempPartialSpecialisationMembers`).  Calling a primary template's member on an instance
+that uses the specialisation is refused `#!case TempPartialSpecialisationNoPrimaryMemberRefused`.
+
+## Function templates
+
+<!-- tests TempFunctionRedefinitionRefused TempFunctionReturnTypeInSignature TemplateDeclaredOnly
+-->
+
+A function template defines a function for each list of arguments ([temp.fct] p1).  It may be
+declared and defined later, and called where only its declaration is seen
+([Point of instantiation](#point-of-instantiation)).  A call where nothing is evaluated, in
+`sizeof`, `decltype` or `noexcept`, needs only the declaration, and a template that is never
+defined is called that way `#!case TemplateDeclaredOnly`.
+
+Function templates overload one another and functions that aren't templates ([temp.fct] p2).
+Two declarations are of one template when their names, parameter lists and function types,
+return type included, are equivalent: the names of the parameters don't matter
+([temp.over.link] p3, p6).  So `template<class T> int F(T)` and `template<class U> int F(U)` both
+defined are one template defined twice, refused `#!case TempFunctionRedefinitionRefused`.  A
+return type is part of a function template's signature: `template<class T> int F(T)` and
+`template<class T> long F(T)` are two templates, a call to which is ambiguous, but whose
+instances are told apart by the type they are converted to, `int (*p)(int) = F;`
+([temp.over.link] p2, [defns.signature.templ], `#!case TempFunctionReturnTypeInSignature`).
+
+The compiler compares parameters' types as written, not their meaning: two templates whose
+non-type parameters differ in type, `template<int (*F)(int)>` and `template<long (*F)(long)>`, are
+refused as one template defined twice ([Where the compiler differs](#where-the-compiler-differs)).
+
+### Partial ordering
+
+<!-- tests TempFunctionPartialOrdering TempFunctionPartialOrderingVariadic
+TempFunctionOrderingAmbiguousRefused PartialOrdering TestCPP65GeneratorTemplateOverloads -->
+
+When two function templates' instances fit a call equally well, the more specialised template is
+chosen ([temp.func.order] p2, [over.match.best] p1).  A template is at least as specialised as
+another when the other's parameters can be deduced from its own, each of its parameters made a
+unique type ([temp.func.order] p3, p4, [temp.deduct.partial] p2): so `T*` is more specialised than
+`T`, `const T*` than `T*`, `const T&` than `T&` for a `const` argument, `(T, T)` than `(T, U)`
+`#!case TempFunctionPartialOrdering` `#!case PartialOrdering`.  A template without a pack is more
+specialised than one with: `K(1)` calls `template<class T> int K(T)`, and `K(1, 2)` and `K()`
+the variadic `K` ([temp.deduct.partial] p8, p11, `#!case TempFunctionPartialOrderingVariadic`).
+Member function templates whose parameters are pointers to member functions of different shapes,
+`void (M::*)()`, `bool (M::*)()`, `void (M::*)(A*)`, are told apart as their arguments are
+deduced `#!case TestCPP65GeneratorTemplateOverloads`.
+
+When neither is more specialised the call is ambiguous and refused: `F(1, 1)` with `F(T, int)`
+and `F(int, T)` `#!case TempFunctionOrderingAmbiguousRefused`.
+
+## Alias templates
+
+<!-- tests AliasTemplate TempAliasTemplates TempAliasSelfReferenceRefused TempDeduceThroughAlias -->
+
+An alias declaration after `template<...>` declares an alias template, a name for a family of
+types ([temp.alias] p1): `template<class T> using B = Box<T>;`, `using Ptr = T*;`,
+`template<class T, int N> using Arr = T[N];` `#!case AliasTemplate`.  An alias template's name
+with arguments is the type it names with the arguments put in ([temp.alias] p2): `B<int>` is
+`Box<int>`, and an alias with a pack, `Tp<char>` of `Tup<T..., int>`, is `Tup<char, int>`
+`#!case TempAliasTemplates`.  It may be declared in a class.  A function template's parameter
+written through an alias is deduced as the type it names: `Read(Ptr<T> p)` from a `long*` gives
+`T` as `long`, `Get(A<T>& a)` from a `V<int>`, `Other(Second<int, U>* p)` with an alias that
+drops its first parameter from a `V<char>*` `#!case TempDeduceThroughAlias`.
+
+The type an alias template names doesn't name the alias template itself: `using A = S<A<T>>` is
+refused ([temp.alias] p3, `#!case TempAliasSelfReferenceRefused`).
+
+## Variable templates
+
+<!-- tests VariableTemplate TempVariablePartialSpecialisation TempVariableTemplateStaticMember
+TempMemberVariableTemplateOfClassTemplate TempMemberVariableTemplatePartialOutside
+TempMemberVariableTemplatePartialInClassRefused -->
+
+A variable declared after `template<...>` is a variable template, a variable for each list of
+arguments ([temp] p1): `template<class T> constexpr T pi = T(3);`.  Each instance is a variable of
+its own, which may be changed if it isn't `const`; an explicit specialisation,
+`template<> constexpr int size<char> = 9;`, gives one instance another initialiser
+`#!case VariableTemplate`.  A variable template is partially specialised as a class template is,
+`template<class T> int gKind<T*> = 2;`, `template<class T, int N> int gKind<T[N]> = N;`
+([temp.class.spec], `#!case TempVariablePartialSpecialisation`).
+
+A variable template in a class is a static data member template ([temp] p1,
+[temp.static] p1): `template<class T> static const int size = sizeof(T);`, defined outside as
+`template<class T> T S::value = T(7);`, partially specialised outside as
+`template<class T> int S::kind<T*> = 2;` `#!case TempVariableTemplateStaticMember`.  One of a class
+template is each instance's own and sees the instance's arguments; it is named in the class, through
+an instance, an object, a pointer and a derived class, and defined outside with both parameter
+lists, `template<class C> template<class T> T W<C>::value = ...;`
+`#!case TempMemberVariableTemplateOfClassTemplate`.  It may be partially specialised outside the
+class, naming the class's parameters its own way
+`#!case TempMemberVariableTemplatePartialOutside`; a partial specialisation of it in the class is
+refused, as g++ refuses it `#!case TempMemberVariableTemplatePartialInClassRefused`.
+
+An explicit instantiation of a variable template, or of a class template's static data member,
+isn't supported ([Not supported](#not-supported)).
+
+## Name resolution
+
+A name in a template is dependent when what it means depends on the template's parameters: a
+type made from them, an expression whose type or value depends on them, a call one of whose
+arguments does ([temp.dep] p1).  A name that isn't dependent is looked up, and bound, where the
+template is defined; a dependent one is looked up again where the template is instantiated
+([temp.res] p10, [temp.dep.res] p1).
+
+### typename
+
+<!-- tests TempResTypename TempResTypenameRequiredRefused DependentTypename -->
+
+A qualified name whose qualifier depends on a parameter isn't taken as a type unless `typename`
+is written before it: `T::I x = 1;` is refused, as `T::I` is taken as a value
+([temp.res] p2, p3, `#!case TempResTypenameRequiredRefused`), and `typename T::I` is a type
+`#!case TempResTypename` `#!case DependentTypename`.  `typename` isn't needed where only a type can
+be: a base, a constructor's initialiser of a base ([temp.res] p5), nor for a member of the current
+instantiation, `A::Type` in `A`'s own members ([temp.dep.type] p1).  It may be written outside a
+template too, `typename S::I i = 8;` `#!case TempResTypename`.
+
+### Locally declared names
+
+<!-- tests TempLocalInjectedClassName TempLocalMemberHidesParameter -->
+
+In a class template, its name alone is the current instance, `A` meaning `A<T>`; with arguments
+it names an instance, `A<char>` being `::A<char>`; and as an argument of a template template
+parameter it is the template, `Use<A>` ([temp.local] p1-p3, `#!case TempLocalInjectedClassName`).
+
+In a member defined outside its class template, a member's name hides a template parameter of
+the same name: in `template<class B> int A<B>::F() { B b; ... }`, `B` is the member class `A::B`,
+not the parameter ([temp.local] p7, `#!case TempLocalMemberHidesParameter`).
+
+### Dependent bases
+
+<!-- tests TempResDependentBase TempResDependentBaseNotFoundRefused TempDependentTypedefBase -->
+
+A base that depends on a template parameter isn't looked in by an unqualified name, in the
+template's definition or its instances ([temp.dep] p3).  A base's member is named through
+`this->v` or qualified, `B<T>::w`; `v` alone finds what is outside the class where the template
+is defined, a global `v`, not the base's `#!case TempResDependentBase`, and when there is nothing
+outside it is refused `#!case TempResDependentBaseNotFoundRefused`.  A using-declaration,
+`using B<T>::v;`, brings the base's member into the class, and then `v` names it.
+
+A base named by a dependent typedef, `Cond<B, One, Two>::type` or `I<T>::type`, is the class it
+names in each instance ([temp.dep.type] p8, `#!case TempDependentTypedefBase`).
+
+### Two-phase lookup
+
+<!-- tests TempResNonDependentBoundAtDefinition TempResDependentOrdinaryLookupRefused
+TemplateLateLookup TempResNonDependentErrorRefused TempResDependentErrorNotInstantiated -->
+
+A name that isn't dependent is bound where it is used in the template's definition: `F(1)` in a
+template defined after `F(double)` and before `F(int)` calls `F(double)`, whatever is declared
+later ([temp.nondep] p1, `#!case TempResNonDependentBoundAtDefinition`).
+
+A dependent call, one whose argument depends on a parameter, finds the functions ordinary lookup
+finds where the template is defined, and those argument dependent lookup finds both there and
+where it is instantiated ([temp.dep.candidate] p1): `G(t)` with `t` an `N::X` calls an `N::G`
+declared after the template `#!case TempResNonDependentBoundAtDefinition`, and `g(t)` with `t` an
+`S` a global `g(S)` declared after `#!case TemplateLateLookup`.  An `int` argument has no
+associated namespace, so a `G(int)` declared after the template isn't found and the call is
+refused `#!case TempResDependentOrdinaryLookupRefused`.
+
+A template may be refused though it is never instantiated if no argument could make it valid; a
+dependent error is one only in an instance that is made ([temp.res] p8).  The compiler refuses an
+undeclared name that isn't dependent, `Undeclared()` in a template never used
+`#!case TempResNonDependentErrorRefused`, and takes a member a dependent object doesn't have,
+`t.Missing()`, until an instance using it is made `#!case TempResDependentErrorNotInstantiated`.
+It checks names only: a template never instantiated whose body has an error of type that no
+argument could mend, `int* p = 1;` or a call with too few arguments to a function that isn't
+dependent, is accepted.  [temp.res] p8 requires no diagnostic for these.
+
+### Friends declared in class templates
+
+<!-- tests TempFriendInjectedNotFoundRefused -->
+
+A friend function declared or defined in a class template isn't found by ordinary lookup outside
+the class; argument dependent lookup with an instance of the class as an argument finds it
+([temp.inject] p2).  `F()` of `friend int F()` defined in `A<T>`, called with no arguments, is
+refused `#!case TempFriendInjectedNotFoundRefused`; `Get(A<char>(2))` finds the friend
+`Get(const A&)` `#!case TempFriends`.
+
+### Point of instantiation
+
+<!-- tests TempFunctionTemplateDefinedLater -->
+
+An instance of a function template used where only the template's declaration is seen is made
+when the template is defined ([temp.point] p1, p8): `Early()` calls `Twice(2)`, `Add(5)` and an
+operator template, all declared before it and defined after, with the default arguments their
+declarations give `#!case TempFunctionTemplateDefinedLater` `#!case TempMemberTemplateDefinedLater`.
+The compiler makes each function template's instances at the end of the unit, with every
+declaration of the unit seen: a dependent call's argument dependent lookup sees the functions
+declared before the end of the unit, also after the call, which [temp.point] p8 allows.
+
+## Implicit instantiation
+
+<!-- tests TempInstMembersOnDemand TempInstMemberUsedRefused TempInstCompleteRequiredRefused
+TempInstUncalledMemberNotChecked TempInstCalledOnlyFromUncalledMember
+TempInstUnevaluatedCallNotInstantiated TempInstCalledInstanceChecked TempRecursiveSpecialisation -->
+
+A class template's instance is made when it must be complete, an object or a member of it being
+used; a pointer to it needs only the name, and doesn't make it ([temp.inst] p1): `Bad<int>* p` is
+taken where `Bad<int>` would be refused, and `Bad<int> b;` is refused
+`#!case TempInstMembersOnDemand` `#!case TempInstCompleteRequiredRefused`.  Making the class
+declares its members, but defines none of its member functions, static data members' initialisers
+or default arguments: each is made when it is used ([temp.inst] p1-p3, p11).  So an error in a
+member function nothing calls, in a static member's initialiser nothing reads, or in a default
+argument no call uses is no error `#!case TempInstMembersOnDemand`
+`#!case TempInstUncalledMemberNotChecked`, and one in a function that is called is
+`#!case TempInstMemberUsedRefused`.
+
+A function template's instance is made when a call that is evaluated needs its definition
+([temp.inst] p3).  One called only from a member function that isn't made isn't made either
+`#!case TempInstCalledOnlyFromUncalledMember`, and a call in `sizeof` makes nothing
+`#!case TempInstUnevaluatedCallNotInstantiated`; instances called from a used member function and
+from `main` are made and checked `#!case TempInstCalledInstanceChecked`.  An instance may make
+others, as `Fact<N>` uses `Fact<N - 1>`, ended by an explicit specialisation `Fact<0>`
+`#!case TempRecursiveSpecialisation`.  A virtual member function of an instance whose objects are
+made is made with the class's vtable.
+
+### Types each instance owns
+
+<!-- tests TempMemberEnumEachInstance TempMemberEnumThroughInstance TempMemberEnumMemberClass
+TempMemberEnumOverloads TempMemberEnumOtherInstanceOverload TempMemberEnumOtherInstanceRefused
+TempMemberEnumInFunctions TempMemberEnumDecltype TempMemberEnumTemplateArgument
+TempLocalEnumEachInstance TempLocalEnumTemplateArgument TempLocalClassEachInstance
+TempLocalClassMemberFunctions TempLocalClassNestedTypes TempLocalClassTemplateArgument
+TempLocalClassReturned TempLocalClassOtherInstanceRefused -->
+
+A member enumeration of a class template, and one of its member classes, is a type of each
+instance's own, with the underlying type the instance's arguments give it: `enum class E : T` is
+1 byte in `S<char>` and `sizeof(long)` in `S<long>` ([temp.inst] p1, [dcl.enum] p5)
+`#!case TempMemberEnumEachInstance` `#!case TempMemberEnumMemberClass`.  It and its enumerators are
+named through the instance, `S<long>::E::A`, `S<char>::B`, without any other part of the instance
+being made `#!case TempMemberEnumThroughInstance`, and through `decltype` of an object of it
+`#!case TempMemberEnumDecltype`.  Its values may depend on the arguments, and the instance's
+static functions return it `#!case TempMemberEnumInFunctions`.
+
+Two instances' member enumerations are two types: functions taking each overload one another
+`#!case TempMemberEnumOverloads`; one taking `S<char>::K` isn't called with an `S<long>::K`, which
+goes to a template instead `#!case TempMemberEnumOtherInstanceOverload`; converting one to the
+other is refused `#!case TempMemberEnumOtherInstanceRefused`; and each is a template argument of
+its own, with an instance of its own `#!case TempMemberEnumTemplateArgument`.
+
+A class or enumeration local to a function template, or to a class template's member function,
+is likewise each instance's own ([class.local] p1): `struct L { T t; }` is 1 byte in `Size<char>`
+`#!case TempLocalClassEachInstance` `#!case TempLocalEnumEachInstance`.  Its member functions,
+static, virtual or naming `T`, are the instance's, and use the instance's static locals
+`#!case TempLocalClassMemberFunctions`; classes and enumerations nested in it are the instance's
+`#!case TempLocalClassNestedTypes`.  Two instances' local types are two template arguments
+`#!case TempLocalClassTemplateArgument` `#!case TempLocalEnumTemplateArgument`.  A function
+template declared `auto` returns its instance's own local class
+([dcl.spec.auto] p2, `#!case TempLocalClassReturned`), and initialising one instance's local class
+from another's is refused `#!case TempLocalClassOtherInstanceRefused`.
+
+## Explicit instantiation
+
+<!-- tests TempExplicitInstantiation TempExplicitInstantiationAllMembersRefused
+TempExplicitInstantiationTwiceRefused ExternTemplate TestCPP65GeneratorExternTemplates
+TestCPP65GeneratorExternTemplateProject TestCPP816ExternTemplateProject -->
+
+`template` followed by a declaration of an instance makes it ([temp.explicit] p1, p2): a class
+template's, `template struct A<int>;`; a function template's, its arguments given or deduced,
+`template int H<char>(char);`, `template int H(long);`; and a class template's member function,
+`template int B<int>::K();` `#!case TempExplicitInstantiation`.  A class's explicit instantiation
+makes every member that is defined, called or not ([temp.explicit] p8), so an error in a member
+nothing calls is then an error `#!case TempExplicitInstantiationAllMembersRefused`, and every
+function of the instance is written in the unit's assembly
+`#!case TestCPP65GeneratorExternTemplates`.  A specialisation is explicitly instantiated once: two
+of `H<int>` in a unit are refused ([temp.spec] p5, `#!case TempExplicitInstantiationTwiceRefused`).
+An explicit instantiation of an instance already made, or of an explicit specialisation declared
+before it, is taken ([temp.explicit] p5).  The template must be defined: an explicit instantiation
+of a class template only declared is refused.
+
+`extern template` declares an explicit instantiation without making it: another unit's explicit
+instantiation makes the instance's functions, and this unit calls them
+([temp.explicit] p2, p10).  The unit then writes none of the instance's functions but those that
+are `inline`, `constexpr` or defined in the class; a vtable an extern class's constructor writes
+names its virtual functions, which are the other unit's.  An explicit instantiation after the
+`extern template` in the same unit makes them after all ([temp.explicit] p11)
+`#!case ExternTemplate` `#!case TestCPP65GeneratorExternTemplates`.  With
+`extern template struct SBox<int>;` and `extern template int Twice<int>(int);`, a unit that uses
+them leaves `_SBox__T_i__Get`, `_SBox__T_i__Kind` and `_Twice__T_i__Fi` to be found when it is
+linked; `Thrice<int>` (inline) and `Square<int>` (constexpr) it writes itself.  A unit that
+declares an `extern template` and is linked with no unit making the instance fails to link, with
+the instance's functions missing.
+
+The functions of an explicitly instantiated class are written in the order they are defined, as
+a class's that isn't a template are, also when one was called before its definition was seen
+`#!case TestCPP65GeneratorExternTemplates`.
+
+`#!case TestCPP65GeneratorExternTemplateProject` (and `#!case TestCPP816ExternTemplateProject` on
+the W65C816) is a project of two units sharing a header that declares `extern template` for class
+templates with policy classes (`CCounter<SNarrow>`, `CTally<int, SNarrow>`) and two function
+templates: one unit uses them, the other explicitly instantiates them.  It links with no missing
+names, returns 3377 on both processors, and the link map shows no copy of an instance's function
+dropped: the using unit wrote none.  How units that each write an instance share one copy, when
+there is no `extern template`, is on [Assembly Output](output.md#what-units-share).
+
+## Explicit specialisation
+
+<!-- tests TempExplicitSpecialisations TempExplicitSpecialisationNoPrimaryMemberRefused
+TempExplicitSpecialisationAfterUseRefused TempExplicitSpecialisationOtherNamespaceRefused
+TempExplicitSpecialisationDefaultArgumentRefused TempMemberSpecialisationDefaultArgumentRefused
+TempStaticMemberExplicitSpecialisation FunctionSpecialisation MemberSpecialisation
+TemplateSpecialisedInNamespace TestCPP65IRSpecialisationMembers -->
+
+`template<>` followed by a declaration gives one instance a definition of its own
+([temp.expl.spec] p1): of a class template, `template<> struct A<int> { ... };`; of a function
+template, its arguments given or deduced, `template<> int H<char>(char)`, `template<> int H(long)`;
+of a class template's member function, `template<> int B<int>::K()`; of a member template of an
+instance, `template<> template<> int B<int>::M<char>(char)`; of a static data member,
+`template<> int S<int>::k = 5;`; and of a variable template ([temp.expl.spec] p13-p15)
+`#!case TempExplicitSpecialisations` `#!case FunctionSpecialisation` `#!case MemberSpecialisation`
+`#!case TempStaticMemberExplicitSpecialisation`.  Other instances keep the template's definition.
+
+An explicit specialisation of a class template is a class of its own: it has only the members it
+declares, and a primary template's member called on it is refused ([temp.expl.spec] p5,
+`#!case TempExplicitSpecialisationNoPrimaryMemberRefused`).  Its typedefs and enumerators are its
+own, also when named through a typedef of the instance, `C::e` with `typedef A<0> C;`
+`#!case TestCPP65IRSpecialisationMembers`.
+
+An explicit specialisation is declared in a namespace that encloses the template: in the
+template's own namespace `#!case TemplateSpecialisedInNamespace`, and not in another
+`#!case TempExplicitSpecialisationOtherNamespaceRefused` ([temp.expl.spec] p2).  It is declared
+before any use that would make the instance from the template: one after a call that used the
+template's instance is refused ([temp.expl.spec] p6,
+`#!case TempExplicitSpecialisationAfterUseRefused`).  An explicit specialisation of a function
+template, or of a class template's member function, has no default arguments
+([temp.expl.spec] p19, `#!case TempExplicitSpecialisationDefaultArgumentRefused`,
+`#!case TempMemberSpecialisationDefaultArgumentRefused`).
+
+An explicit specialisation of a function template has the instance's own label, so another unit
+calling the instance calls it ([Names](names.md#templates)).
+
+## Function template specialisations
+
+A function template's instance is named by the template's name with its arguments given, deduced
+from a call or from the type it is converted to, or taken from the parameters' defaults; every
+parameter must end up with an argument ([temp.fct.spec] p1, [temp.deduct] p1).
+
+### Explicit arguments
+
+<!-- tests TempExplicitArguments TempExplicitArgumentsTooManyRefused -->
+
+Arguments written after the name are the template's first parameters'; the rest are deduced, or
+take their defaults ([temp.arg.explicit] p2, p3): `F<char>(2)` gives `T` and deduces `U`,
+`F<char, long>(2)` gives both, `Make<int>()` gives the one no argument could, and `G<>(16)`
+deduces all `#!case TempExplicitArguments`.  A function argument whose parameter's type was given
+explicitly is converted to it as a function's that isn't a template: `G<int>(2.7)` is 2
+([temp.arg.explicit] p6).  More explicit arguments than the template has parameters makes it no
+candidate, and a call with no other candidate is refused ([temp.deduct] p2,
+`#!case TempExplicitArgumentsTooManyRefused`).  `<>` names the template's instance where a
+function that isn't a template would be chosen: `Max<>(1, 2)` calls the template
+([temp.arg.explicit] p4, `#!case TempOverloadResolution`).
+
+### Deduction from a call
+
+<!-- tests TempDeductionFromCall TempDeductionConflictRefused TempDeductionBracedListRefused
+TempDeductionInitializerList TestCPP65IRConstDeduction TestCPPDeduction ArrayBoundDeduced
+TempDeductionConflictPointerAndInteger TempDeductionConflictPointerAndIntegerRefused -->
+
+Each function parameter whose type names a template parameter is compared with its argument's
+type, and the template parameters deduced so that the two are the same ([temp.deduct.call] p1,
+p4) `#!case TestCPPDeduction`.  Before the comparison ([temp.deduct.call] p2, p3):
+
+- when the parameter isn't a reference, an array argument is its first element's pointer, a
+  function its pointer, and the argument's top-level `const` and `volatile` are dropped:
+  `Val(T)` from an `int[2]` gives `int*`, `Fn(T)` from a function `int (*)(int)`, `NoConst(T)`
+  from a `const int` gives `int` `#!case TempDeductionFromCall`;
+- a parameter's own top-level qualifiers are ignored, and a reference parameter is compared as
+  the type it refers to, so `const` stays on the argument: `Ref(T&)` from a `const int` gives
+  `const int`, `ByConstReference(const T&)` gives `int` `#!case TestCPP65IRConstDeduction`;
+- a forwarding reference, `T&&` with `T` the function template's own parameter, from an lvalue
+  makes `T` an lvalue reference ([Forwarding references](#forwarding-references)).
+
+The argument's type may differ from the parameter's after deduction in three ways only
+([temp.deduct.call] p4): the parameter may add `const` or `volatile` to what a pointer or
+reference refers to, `ByConstPointer(const T*)` from a `const int*` giving `int`; a qualification
+conversion; or the argument may be of a class derived from the parameter's class template
+instance, `Base(B<T>&)` from a `D : B<long>` giving `long` `#!case TempDeductionFromCall`
+`#!case TestCPPDeduction`.  An array bound is deduced through a reference to an array,
+`len(T (&)[N])` with `N` an `unsigned long` `#!case ArrayBoundDeduced`.
+
+A parameter deduced from two arguments takes one type from both: `F(T, T)` called with an `int`
+and a `long` deduces nothing and is refused ([temp.deduct.type] p2,
+`#!case TempDeductionConflictRefused`).  `g(T* p, T t)` with an `int**` and `0` deduces `T` as
+`int*` and as `int`, which is no deduction: the template isn't a candidate, `g(...)` is called
+`#!case TempDeductionConflictPointerAndInteger`, and with no other candidate the call is refused
+`#!case TempDeductionConflictPointerAndIntegerRefused`.
+
+A braced list deduces nothing for a parameter `T`, and the call is refused
+`#!case TempDeductionBracedListRefused`; for a parameter `std::initializer_list<T>` it deduces
+`T` from its elements, which are all of one type ([temp.deduct.call] p1,
+`#!case TempDeductionInitializerList`).  An argument with nothing to deduce in its parameter is
+converted to it as any function's is.
+
+### Forwarding references
+
+<!-- tests ForwardingDeduction ForwardingCopies PerfectForwarding ForwardingPack
+TestCPP65ForwardingReferences -->
+
+A parameter `T&&`, with `T` the function template's parameter and no `const`, is a forwarding
+reference: from an lvalue of type `A`, `T` is `A&`, so the parameter is `A&` by reference
+collapsing; from an rvalue, `T` is `A` and the parameter `A&&` ([temp.deduct.call] p3,
+`#!case ForwardingDeduction`).  So `T x = t;` in it copies an rvalue argument and binds a
+reference to an lvalue one `#!case ForwardingCopies`.  `Forward<T>(t)`, a cast to `T&&`, passes the
+argument on as it was given, an lvalue, a `const` lvalue or an rvalue each reaching its own
+overload `#!case PerfectForwarding`, and a pack of them, `P(Forward<A>(a)...)`, passes each
+argument on as its own `#!case ForwardingPack`.
+
+`#!case TestCPP65ForwardingReferences` passes every kind of argument through `Args&&... args`, as
+a class's `Init` called by a function template would be, and checks each gives what C++ gives:
+lvalues and `const` lvalues, literals, results of calls, enumerators, string literals (taking
+the `const char*` overload), arrays and functions (decaying where the final parameter is a
+pointer), objects by value, by reference and by `const` reference, temporaries (destroyed at the
+end of the full-expression), empty packs, two layers of forwarding, member templates, and
+reference collapsing.  A function that isn't a template still refuses an rvalue for a reference
+that isn't `const`, and an array for a reference to a pointer.
+
+### Deduction from a type
+
+<!-- tests TempDeductionFromTypes TempDeduceTemplateTemplate TempDeductionNonDeducedContext
+TempDeductionNonDeducedRefused TempDeductionTemplateArgumentForm
+TempDeductionTemplateArgumentFormRefused TempDeductionPartialSpecialisationInstance
+TempDeductionPartialSpecialisationInstanceRefused -->
+
+A parameter's type is taken apart along the argument's: `T` may be deduced from inside a pointer,
+reference, array, function type, pointer to member or template instance ([temp.deduct.type] p8)
+`#!case TempDeductionFromTypes`:
+
+| Parameter | Argument | Deduced |
+|---|---|---|
+| `const char (&)[N]` | `"abc"` | `N` is 4 |
+| `R (*)(A)` | `long Fn(char)` | `R` is `long`, `A` is `char` |
+| `const Arr<T, N>&` | `Arr<int, 3>` | `T` is `int`, `N` is 3 |
+| `M C::*` | `&S::m` | `C` is `S`, `M` is `int` |
+| `T (&)[N]` | `double[2][3]` | `T` is `double[3]`, `N` is 2 |
+| `C<T>&`, `template<class> class C` | `V<int>` | `C` is `V`, `T` is `int` |
+| `C* p, int (C::*f)()` | `&s, &S::M` | `C` is `S` |
+
+A template template parameter is deduced from an instance: `Get(C<T>& c)` from a `V<int>` gives
+`C` as `V`, and `Rebind` returns `C<T*>` `#!case TempDeduceTemplateTemplate`.  A non-type
+parameter deduced from an instance, `Count(A<N>& a)`, takes the instance's value
+`#!case TestCPPDeduction`.
+
+An argument's template arguments are compared with the parameter's form: `A<T*>` from an
+`A<int*>` gives `T` as `int`, and from an `A<int>` deduces nothing, refused when there is no other
+candidate ([temp.deduct.type] p9, `#!case TempDeductionTemplateArgumentForm`,
+`#!case TempDeductionTemplateArgumentFormRefused`).  An instance of a partial specialisation is
+the class template's instance for its arguments: `S<int*>` deduces `S<T>`'s `T` as `int*` and
+`S<T*>`'s as `int`, and of two templates taking `S<T>*` and `S<T*>*` the second is more
+specialised `#!case TempDeductionPartialSpecialisationInstance`; a second parameter `T` then must
+agree, and a literal `1` doesn't `#!case TempDeductionPartialSpecialisationInstanceRefused`.
+
+A template parameter that appears only in a qualifier, `typename Id<T>::Type`, isn't deduced
+there: a non-deduced context ([temp.deduct.type] p4, p5).  It is deduced from another parameter,
+`F(T a, typename Id<T>::Type b)`, or given, `G<int>(2.5)`, and the argument is then converted to
+the type `#!case TempDeductionNonDeducedContext`; with neither the call is refused
+`#!case TempDeductionNonDeducedRefused`.  The expression in a `decltype` and a non-type
+argument that is an expression of a parameter are non-deduced too.
+
+### Conversion function templates
+
+<!-- tests TempConversionFunctionTemplateDeduction -->
+
+A conversion function template's argument is deduced from the type converted to
+([temp.deduct.conv] p1): `char c = s;` calls `operator char`, `long l = s;` `operator long`,
+`double d = s;` `operator double` `#!case TempConversionFunctionTemplateDeduction`.  A member
+function that isn't a template, and takes the argument as it is, is chosen before a member
+template; the template's instance is used for an argument the function doesn't take, as
+`s * &i` with `operator*(int)` and `template<class T> operator*(T*)`
+`#!case TestCPP65GeneratorDependentMembers`.
+
+### SFINAE
+
+<!-- tests TempSfinae TempSfinaeBodyErrorRefused Sfinae SfinaeMemberDetection SfinaeDefaultArgument
+-->
+
+Once the arguments are deduced, they are put into the function's type and the template's
+parameters' defaults.  If that gives a type or expression that would be an error, deduction fails
+and the template is no candidate for the call; that is no error ([temp.deduct] p8)
+`#!case TempSfinae`.  These failures are soft, each passing the template over:
+
+| Where | Example | Case |
+|---|---|---|
+| A parameter's type | `F(typename T::Type)` for a `T` with no `Type` | `#!case TempSfinae` |
+| The return type | `typename EnableIf<sizeof(T) == 1, int>::Type G(T)` | `#!case Sfinae` |
+| A trailing return type | `auto H(T t) -> decltype(t.m, 8)` | `#!case TempSfinae` |
+| A default template argument | `class = typename EnableIf<(sizeof(T) > 1)>::Type` | `#!case SfinaeDefaultArgument` |
+| An explicit argument's type | `test<T>(0)` with `int U::*` for a `U` that is no class | `#!case SfinaeMemberDetection` |
+| A partial specialisation's pattern | `HasType<T, Void<typename T::Type>>` | `#!case TempSpecialisationNonDeduced` |
+
+An error in the function's body is no substitution failure: it is found when the instance is
+made, after the template was chosen, and is an error `#!case TempSfinaeBodyErrorRefused`.
+
+The compiler tries the template's type with its diagnostics held back, and any error in that
+trial is a soft failure: also one that C++14 makes a hard error, outside the immediate context of
+the substitution, such as a `static_assert` failing in a class template instance the return type
+names ([Where the compiler differs](#where-the-compiler-differs)).  Two errors C++14 makes soft
+are hard or missed: an array bound that is zero or negative in a parameter's type is refused, and
+a private member named in the function's type is no failure.
+
+### Overload resolution
+
+<!-- tests TempOverloadResolution TemplateOrFunction -->
+
+Each function template of the called name whose arguments are deduced gives one candidate, its
+instance, which competes with the functions that aren't templates and the other templates'
+instances; a template whose deduction fails gives none ([temp.over] p1).  `Max('a', 'b')` calls
+`template<class T> int Max(T, T)` with `T` as `char`, better than `Max(int, int)`; `Max(1, 'b')`
+deduces nothing and calls `Max(int, int)`; `Max(1, 2)` fits both as well, and the function that
+isn't a template is chosen ([over.match.best] p1, `#!case TempOverloadResolution`).  The instance
+is chosen when it converts one argument better and none worse:
+`f(const void* p, unsigned n)` is called with an `unsigned`, and the template
+`f(const void* p, T n)` with an `int` `#!case TemplateOrFunction`.  How conversions are ranked is
+on [Overloading](overloading.md).
+
+## Limits
+
+The depth to which instances may make others is left to the implementation ([temp.inst] p17), as
+is what an instantiation that never ends does.  The compiler sets no limit, and has no option for
+one: an instantiation that never ends is never stopped.  A class template deriving from its next
+instance, `template<int N> struct D : D<N + 1> { };`, stops the compiler when its stack runs out;
+a function template calling its next instance, `F<N + 1>()`, compiles until it is stopped.
+Recursion that ends is limited by time and memory: 500 levels of a function or a base take a
+fraction of a second.
+
+A recursion through a class's constant member, `enum { V = 1 + D<N - 1>::V };` or
+`static const int V = ...`, is slow: its time and memory grow about fourfold to fivefold for each
+level.  Eight levels take about 16 seconds and 700 MB, nine more than 30 seconds and 3 GB; five,
+as `#!case TempRecursiveSpecialisation` has, take under a second.
+
+## Left to the implementation
+
+What C++14 leaves to the implementation in this clause, and the compiler's answer:
+
+| N4140 | Left open | The compiler |
+|---|---|---|
+| [temp.inst] p17 | The limit on the depth of recursive instantiation; an infinite recursion is undefined | No limit; one that never ends runs until the compiler's stack or the time runs out ([Limits](#limits)) |
+| [temp.res] p8 | A template no argument could make valid, never instantiated: no diagnostic required | Refused for an undeclared name that isn't dependent; other such errors are accepted ([Two-phase lookup](#two-phase-lookup)) |
+| [temp.point] p8 | Which of a function template instance's points of instantiation is used: the end of the unit is one | The end of the unit ([Point of instantiation](#point-of-instantiation)) |
+| [temp.explicit] p11 | An entity explicitly instantiated in one unit and only declared `extern template` in another, with no definition anywhere: no diagnostic required | The link fails, the instance's functions missing |
+| [temp.spec] p5 | An explicit instantiation definition given twice in a program: no diagnostic required | Refused in one unit; across units the copies are shared, as an implicit instance's are ([Assembly Output](output.md#what-units-share)) |
+| [temp.expl.spec] p6 | A use before an explicit specialisation is declared: no diagnostic required | Refused when the use made the instance; [Explicit specialisation](#explicit-specialisation) |
+
+## Where the compiler differs
+
+The compiler accepts these, which C++14 refuses:
+
+- Two template parameters of one name, `template<class T, class T>` ([temp.local] p6).
+- A partial specialisation whose non-type argument is an expression of its parameters,
+  `template<int I> struct A<I + 5, I * 2>` ([temp.class.spec] p8): it is never chosen.
+- A `static_assert` or other error in a class template instance named by a function template's
+  type: it takes the template out of the call as a substitution failure ([temp.deduct] p8 makes
+  only the immediate context's errors soft).
+
+It refuses these, which C++14 takes:
+
+- Two function templates whose non-type parameters differ only in type,
+  `template<int (*F)(int)> int Call()` and `template<long (*F)(long)> int Call()`: "The function
+  template is defined twice" ([temp.over.link] p6).
+- A function template parameter after a pack, deduced from the function's parameters
+  ([Parameter packs](#parameter-packs)).
+- A zero or negative array bound in a function template's parameter type, which C++14 makes a
+  substitution failure ([SFINAE](#sfinae)).
+- A partial specialisation of a member variable template in its class, as g++ refuses it
+  ([Variable templates](#variable-templates)).
+
+It gives a wrong answer here:
+
+- A partial specialisation of a member class template of a class template is ignored, in its
+  class or defined outside, `template<class T> template<class U> struct A<T>::B<U*>`, as is one
+  in the class of a class that isn't a template: the primary template is used for every
+  argument.  One of a class that isn't a template, defined outside, `struct A::B<U*>`, is used.
+- An explicit specialisation `template<> int F(int*)`, with `F(T)` and `F(T*)` declared,
+  specialises `F(T)` (with `T` as `int*`); C++14 specialises the more specialised `F(T*)`
+  ([temp.deduct.decl] p1), so `F(&i)` calls the template's `F(T*)`, not the specialisation.
+- A private member type named in a function template's parameter type is no substitution failure,
+  and the template is called ([temp.deduct] p8 makes access part of substitution).
+- A function given as a template argument is labelled by its name alone: `Call<N::Fn>()` and
+  `Call<M::Fn>()` are one instance, and `Call<Fn>` and `Call<&Fn>` are two
+  ([Names](names.md#labels-that-can-meet)).
+
+## Not supported
+
+- Explicit instantiation of a variable template, `template int gVar<int>;`, or of a class
+  template's static data member, `template int S<int>::k;`: "Only explicit instantiations of class
+  templates, their member functions and function templates are supported by the compiler yet".
+- A function template parameter that follows a pack, `template<class... T, class U> int F(U)`.
+- A later parameter's type naming an earlier parameter, `F(T t, decltype(t.m)* = 0)`, which also
+  stops it being used for SFINAE.
+- `export` templates, removed from C++ in C++11.
