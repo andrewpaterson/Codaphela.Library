@@ -45,6 +45,7 @@ class CTestGoToSearcher : public CGoToSearcher
 {
 public:
 	size	muiSearches;
+	size	muiSelect;  //The row each search asks to be selected.
 
 	void Open(void) {}
 
@@ -54,6 +55,7 @@ public:
 		size		i;
 
 		muiSearches++;
+		pcDest->SetSelected(muiSelect);
 		if (uiTab == 0)
 		{
 			for (i = 0; i < sizeof(gaszTestGoToClasses) / sizeof(char*); i++)
@@ -126,6 +128,7 @@ void TestGoToDialogSearch(void)
 
 		szResults.Init();
 		cSearcher.muiSearches = 0;
+		cSearcher.muiSelect = 0;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
 		pTestWindow = OMalloc<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
@@ -170,6 +173,16 @@ void TestGoToDialogSearch(void)
 		AssertInt(4, pDialog->GetSelected());
 		pDialogWindow->InputCommand(CIC_Down, true);
 		AssertInt(0, pDialog->GetSelected());
+
+		//The searcher can ask for another row than the best to be selected; one past the results is the best.
+		cSearcher.muiSelect = 1;
+		pDialog->SetText("ta");
+		AssertInt(1, pDialog->GetSelected());
+		pDialog->SetText("CTF");
+		AssertInt(0, pDialog->GetSelected());
+		cSearcher.muiSelect = 0;
+		pDialog->SetText("");
+		AssertSize(5, pDialog->NumResults());
 
 		//Tab goes to Files, the text kept; shift tab back.
 		pDialog->SetText("tf");
@@ -290,6 +303,7 @@ void TestGoToDialogPreview(void)
 		CTestGoToSearcher			cSearcher;
 
 		cSearcher.muiSearches = 0;
+		cSearcher.muiSelect = 0;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
 		pTestWindow = OMalloc<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);

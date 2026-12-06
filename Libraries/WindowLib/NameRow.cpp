@@ -32,6 +32,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 void CGoToItems::Init(void)
 {
 	masItems.Init();
+	muiSelected = 0;
 }
 
 
@@ -62,6 +63,7 @@ void CGoToItems::Clear(void)
 		psItem->szLocation.Kill();
 	}
 	masItems.RemoveRange(0, masItems.NumElements());
+	muiSelected = 0;
 }
 
 
@@ -135,6 +137,8 @@ void CGoToItems::Sort(void)
 //
 //////////////////////////////////////////////////////////////////////////
 size CGoToItems::NumItems(void) const { return masItems.NumElements(); }
+void CGoToItems::SetSelected(size uiIndex) { muiSelected = uiIndex; }
+size CGoToItems::GetSelected(void) const { return muiSelected; }
 SGoToItem* CGoToItems::Get(size uiIndex) { return masItems.Get(uiIndex); }
 
 

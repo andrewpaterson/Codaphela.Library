@@ -43,11 +43,13 @@ struct SGoToItem
 typedef CArrayTemplate<SGoToItem>	CArrayGoToItems;
 
 
-//The items a search found, best first once sorted.
+//The items a search found, best first once sorted, and which of them is to be selected: the best, unless the searcher
+//says another (Go to File with nothing typed selects the file before the active one, as IntelliJ's does).
 class CGoToItems
 {
 public:
 	CArrayGoToItems		masItems;
+	size				muiSelected;  //Its index once sorted.
 
 	void		Init(void);
 	void		Kill(void);
@@ -57,6 +59,8 @@ public:
 	size		NumItems(void) const;
 	SGoToItem*	Get(size uiIndex);
 	void		Sort(void);
+	void		SetSelected(size uiIndex);
+	size		GetSelected(void) const;
 };
 
 

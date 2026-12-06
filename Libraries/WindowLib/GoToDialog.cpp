@@ -370,7 +370,7 @@ void CGoToDialog::SplitLine(CChars* pszPattern)
 //////////////////////////////////////////////////////////////////////////
 //
 // Finds the results for the field's text on the tab chosen, best first,
-// the best selected.
+// the best selected unless the searcher chose another.
 //
 //////////////////////////////////////////////////////////////////////////
 void CGoToDialog::Search(void)
@@ -412,10 +412,10 @@ void CGoToDialog::FillList(void)
 	{
 		AddRow(mcItems.Get(i));
 	}
-	mpList->Select(uiRows > 0 ? 0 : -1);
+	mpList->Select(uiRows > 0 ? (int32)((mcItems.GetSelected() < uiRows) ? mcItems.GetSelected() : 0) : -1);
 	mpScrollPane->SetScrollPosition(0, 0);
 
-	//The first row may be selected as it was, of other results.
+	//The row may be selected as it was, of other results.
 	mcSelected.Call(this);
 }
 
