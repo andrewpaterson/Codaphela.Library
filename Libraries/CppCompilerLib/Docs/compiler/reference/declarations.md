@@ -452,8 +452,8 @@ is from an argument ([dcl.spec.auto] p7, [Templates](templates.md)):
   `#!case AutoTypes`.
 
 `auto l = { 1, 2 };` is a `std::initializer_list<int>`, which needs `<initializer_list>`
-included.  `auto x{3};` is an `int`: the compiler takes the rule C++17 has (N3922), as g++ and
-MSVC do in their C++14 modes, where C++14's text makes it an `std::initializer_list<int>`
+included.  `auto x{3};` is an `int`, on purpose: the compiler takes the rule C++17 has (N3922), as
+g++ and MSVC do in their C++14 modes, where C++14's text makes it an `std::initializer_list<int>`
 `#!case DclAutoDeduction` (the case takes either).
 
 Several variables may be declared by one `auto` declaration when each deduces the same type:
@@ -643,13 +643,15 @@ to `int` there either `#!case DclEnumOpaqueScopedToIntRefused`.
 
 ### Values outside the enumerators
 
+<!-- tests TestCPPDclEnumValueOutside -->
+
 An object of an enumeration holds any value of its underlying type.  A cast of an integer to an
 enumeration keeps the value when the underlying type holds it, and otherwise converts it to the
 underlying type: `static_cast<E>(300)` is 300 for `enum E { A, B }` and 44 for
 `enum F : unsigned char`, on both processors.  C++14 makes such a value unspecified when it is
 outside the range of the enumeration's values ([dcl.enum] p8, [expr.static.cast] p10); the
 compiler's answer is the underlying type's value, in a constant expression too:
-`constexpr E e = static_cast<E>(5);` is 5.
+`constexpr E e = static_cast<E>(5);` is 5 `#!case TestCPPDclEnumValueOutside`.
 
 ## Namespaces
 
@@ -889,7 +891,7 @@ scope it is refused as not supported `#!case TestCPP65IRNamespaceQualified`.
 ## Linkage specifications
 
 <!-- tests DclLinkageC DclLinkageNested DclLinkageCOverloadRefused DclLinkageCInNamespaces
-ExternCSameFunction -->
+ExternCSameFunction TestCPPDclLinkageNotInType -->
 
 `extern "C"` gives the functions and variables it is written on C's language linkage, and
 `extern "C++"` C++'s, which they have without one ([dcl.link] p1, p2, p3).  It may be written on
@@ -918,15 +920,19 @@ linkage in an `extern "C"` block ([dcl.link] p4), and a `static` function or var
 internal linkage there.  A template may not have C linkage, so one in an `extern "C"` block is
 refused ([temp] p4).
 
-C++14 makes language linkage part of a function's type ([dcl.link] p1).  The compiler doesn't, as
-g++ doesn't: a pointer to an `extern "C"` function and to a C++ one are the same type, and
-`int Call(CF*)` and `int Call(int (*)(int))`, `CF` an `extern "C"` function type, are one
-function.
+C++14 makes language linkage part of a function's type ([dcl.link] p1).  The compiler doesn't, on
+purpose, as g++ doesn't: a pointer to an `extern "C"` function and to a C++ one are the same type,
+each converts to the other, and `int Call(CF*)` and `int Call(int (*)(int))`, `CF` an `extern "C"`
+function type, are one function `#!case TestCPPDclLinkageNotInType`.  As C linkage doesn't change
+how a function is called, nothing goes wrong through such a pointer.
 
 Any string other than `"C++"` gives C linkage: `extern "Pascal"` is taken as `extern "C"`
-([`CCPPUnit::IsCLinkage`]).  C++14 makes other strings conditionally supported, their meaning the
-implementation's ([dcl.link] p2).  A function declared `extern "C"` and then `extern "C++"` with
-the same parameters is accepted, its first linkage kept, which C++14 refuses ([dcl.link] p5).
+([`CCPPUnit::IsCLinkage`]).  This is on purpose: C++14 makes other strings conditionally
+supported, their meaning the implementation's ([dcl.link] p2), and g++ refuses them; the
+compiler gives them C's label and C++'s calls.
+
+A function declared `extern "C"` and then `extern "C++"` with the same parameters is accepted, its
+first linkage kept, which C++14 refuses ([dcl.link] p5).
 
 ## Attributes
 

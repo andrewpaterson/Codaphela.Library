@@ -19,13 +19,15 @@ members differ, as `int` is 2 bytes on the W65C816 and 4 on the 65C64.
 ## Base classes
 
 <!-- tests DerivedSingle DerivedIndirectBase DerivedBaseIncompleteRefused DerivedBaseNotClassRefused
-TempDependentTypedefBaseNotClassRefused -->
+TempDependentTypedefBaseNotClassRefused DerivedPackExpansionBases TestCPPDerivedBaseAttribute -->
 
 A class definition may list its bases after a `:`, separated by commas ([class.derived] p1).
 Each base is written as a class's name, perhaps qualified or a template's instance, and may have
 `virtual` and an access specifier before it, in either order, and an attribute.  A base followed
 by `...` is a pack expansion: `template<class... B> struct D : B... { };` derives from each class
-of the pack ([class.derived] p4).  An attribute before a base is taken and changes nothing.
+of the pack, and `virtual B...` has each as a virtual base ([class.derived] p4,
+`#!case DerivedPackExpansionBases`).  An attribute before a base, `[[maybe_unused]] A`, is taken and
+changes nothing ([class.derived] p1, `#!case TestCPPDerivedBaseAttribute`); g++ refuses it.
 
 What a base names is a class that is complete where the base is written
 ([class.derived] p2): a class only declared is refused `#!case DerivedBaseIncompleteRefused`, and
@@ -116,7 +118,8 @@ three places:
 <!-- tests VirtualBaseConstructedOnce VirtualBaseDelegating VirtualBaseArraysAndMembers
 VirtualBaseDestroyedOnce VirtualBaseDeleteThrough VirtualBaseCopyConstructors
 VirtualBaseBaseCopyConstructor VirtualBaseCopyFromSubobject VirtualBaseAssignment
-VirtualBaseAssignmentAndCopy ClassVirtualBaseCopyDefaultedOutside -->
+VirtualBaseAssignmentAndCopy ClassVirtualBaseCopyDefaultedOutside
+TestCPPDerivedVirtualBaseAssignedOnce -->
 
 These are clause 12's rules ([Special Member Functions](special.md)), as they apply to a virtual
 base:
@@ -141,7 +144,8 @@ base:
 - A copy assignment that is made or defaulted assigns the virtual base: C++14 leaves it open whether
   that is done more than once ([class.copy] p28).  The compiler assigns it once: in
   `struct C : B, A { };`, `B` and `A` each `: virtual V`, `C`'s assignment calls `V`'s
-  `operator=` once.  An assignment through a reference to a base assigns that base's virtual base
+  `operator=` once, where g++ calls it twice `#!case TestCPPDerivedVirtualBaseAssignedOnce`.  An
+  assignment through a reference to a base assigns that base's virtual base
   where the object has it `#!case VirtualBaseAssignment` `#!case VirtualBaseAssignmentAndCopy`.
 - A copy constructor or assignment defaulted after its class, `A::A(const A&) = default;`, works
   for a complete object and for a base subobject, and leaves a base subobject's virtual bases and
@@ -150,14 +154,15 @@ base:
 
 ## Member name lookup
 
-<!-- tests ClassMemberNameThroughBases DerivedLookupHides DerivedOverrideHidesOverloads -->
+<!-- tests ClassMemberNameThroughBases DerivedLookupHides DerivedOverrideHidesOverloads
+DerivedLookupBeforeAccessRefused -->
 
 Looking up a member's name in a class finds the declarations it means; looking up a name in a
 class with bases may find one, or find that the name is ambiguous, which is an error
 ([class.member.lookup] p1).  A name in a member function starts in the class of `this`; a
 qualified name, `X::m` or `p->X::m`, in the class `X`.  Lookup is done before access is checked,
 so a private member of one base still makes a public one of another ambiguous
-([Member Access Control](access.md)).
+([Member Access Control](access.md), `#!case DerivedLookupBeforeAccessRefused`).
 
 The lookup in class `C` goes so ([class.member.lookup] p3 to p7):
 
@@ -219,7 +224,8 @@ own ([class.member.lookup] p7, p8):
 
 ### One class reached twice
 
-<!-- tests DerivedLookupStaticTwoPaths -->
+<!-- tests DerivedLookupStaticTwoPaths DerivedLookupNonStaticTwoPathsRefused
+DerivedLookupStaticTwoPathsCalled -->
 
 A name found in one class that is a base of the object more than once, by paths that aren't
 virtual, is one declaration found in two subobjects.  A static member, a type or an enumerator
@@ -229,7 +235,9 @@ function that isn't static is in each subobject, so naming it on the object is r
 qualified name or a cast picks the subobject (`#!case DerivedRepeatedBase`).  So is calling a
 member function that isn't static found through two subobjects, where `this` would have to be
 converted to the base twice, while a static one of the same overload set is called
-([class.member.lookup] p13).
+([class.member.lookup] p13): N4140's `f()` is refused
+`#!case DerivedLookupNonStaticTwoPathsRefused`, and its `f(0)` and `f(0.0)` are called
+`#!case DerivedLookupStaticTwoPathsCalled`.
 
 A virtual base's members are in one subobject, however many paths reach it: a field of a shared
 virtual base is named on the object without saying whose `#!case DerivedLookupOneMeaning`
@@ -298,19 +306,24 @@ through the object's vtable pointer, and the thunks that give an overrider in an
 
 ### Overriding
 
+<!-- tests DerivedOverridesHiddenVirtual DerivedOverrideTopLevelConst DerivedPrivateOverrider -->
+
 A member function of a derived class with the same name, parameter types, `const` and `volatile`
 and `&` or `&&` as a virtual function of a base overrides it, and is virtual whether or not it says
 `virtual` ([class.virtual] p2).  It overrides however far up the base is, and an override is
 overridden in turn: through a pointer to `A`, a `C` that declares no `F` calls its base `B`'s, and
 an `E` its own `#!case DerivedVirtualThroughLevels`.  One function may override virtual functions
 of two bases at once `#!case DerivedVirtualTwoBases`.  Top level `const` on a parameter doesn't
-count, as it isn't part of the parameter's type.  A destructor overrides a virtual destructor of a
+count, as it isn't part of the parameter's type: `F(const int a)` overrides `F(int a)`
+`#!case DerivedOverrideTopLevelConst`.  A destructor overrides a virtual destructor of a
 base ([class.virtual] p6, [Special Member Functions](special.md)).
 
 A function with the same name and other parameters doesn't override, and hides the virtual
 function from the derived class's lookup; a class derived from that one may still override the
-hidden function ([class.virtual] p3).  Access plays no part: a private function overrides a
-private virtual one, and is called through the base's public function that calls it.
+hidden function ([class.virtual] p3): with `B::F(char)` hiding `A::F(int)`, `D::F(int)` two classes
+down is called through an `A*` `#!case DerivedOverridesHiddenVirtual`.  Access plays no part: a
+private function overrides a private virtual one, and is called through the base's public function
+that calls it `#!case DerivedPrivateOverrider`.
 
 The compiler differs here: it compares only the name and the parameters, so a function that
 differs from the virtual one only in its `const`, `volatile`, `&` or `&&` overrides it
@@ -340,7 +353,9 @@ object of it.  A function of the class that overrides both settles it
 ### Covariant return types
 
 <!-- tests DerivedCovariantReturn DerivedCovariantAdjusted DerivedCovariantAdjustedPaths
-DerivedReturnNotCovariantRefused DerivedCovariantUnrelatedRefused -->
+DerivedReturnNotCovariantRefused DerivedCovariantUnrelatedRefused
+DerivedCovariantReferenceForPointerRefused DerivedCovariantMoreConstRefused
+DerivedCovariantIncompleteRefused -->
 
 An override returns the same type as the function it overrides, or a covariant type
 ([class.virtual] p7): both pointers to classes, or both lvalue references, or both rvalue
@@ -350,9 +365,13 @@ references, the override's class being the overridden's class or derived from it
 `#!case DerivedCovariantReturn`, as `D* Self() const` overrides `const A* Self() const`
 `#!case DerivedOverriderRulesKept`.  Another type is refused, `long` for `int`
 `#!case DerivedReturnNotCovariantRefused`, and so is a pointer to a class not derived from the
-overridden's `#!case DerivedCovariantUnrelatedRefused`, a reference for a pointer, or more `const`.
-The override's class must be complete where it is declared, or be the class itself
-([class.virtual] p8): a pointer to a class only declared is refused.
+overridden's `#!case DerivedCovariantUnrelatedRefused`, a reference for a pointer
+`#!case DerivedCovariantReferenceForPointerRefused`, or more `const`, `const B*` for `A*`
+`#!case DerivedCovariantMoreConstRefused`.  The override's class must be complete where it is
+declared, or be the class itself ([class.virtual] p8): a pointer to a class only declared is
+refused `#!case DerivedCovariantIncompleteRefused`.  The compiler checks this when the class is
+complete, though, so a class defined after the override, before the end of the unit, is taken,
+which C++14 refuses.
 
 Called through the overridden function, the override's result is converted to the overridden's
 type ([class.virtual] p8): when the base is at an offset in the override's class, the pointer
@@ -422,7 +441,7 @@ it `#!case VirtualBaseDestructorCalls`.  `typeid` and `dynamic_cast` see the sam
 <!-- tests AbstractObject AbstractObjectInherited AbstractImplemented DerivedAbstractObjectRefused
 DerivedAbstractStillRefused DerivedAbstractParameterRefused DerivedAbstractResultRefused
 DerivedAbstractArrayRefused DerivedAbstractUntilOverridden DerivedPureOverridesVirtual
-DerivedPureWithDefinition -->
+DerivedPureWithDefinition DerivedDiamondOverrideNotAbstract TestCPPDerivedPureCallStops -->
 
 A virtual function declared with `= 0` in its class is pure virtual ([class.abstract] p2).  A class
 is abstract when a pure virtual function it declares or inherits is the final overrider of some
@@ -431,9 +450,10 @@ until every pure function has an override that isn't pure.  `B` that overrides o
 pure functions is abstract, and `C` that overrides the other is not
 `#!case DerivedAbstractUntilOverridden` `#!case DerivedAbstractStillRefused`
 `#!case AbstractObjectInherited`.  An override in one path of a diamond is the final overrider for
-the whole object, so that makes the class complete too.  A pure function may override one that
-isn't pure, making an abstract class of a class derived from one that isn't
-([class.abstract] p5, `#!case DerivedPureOverridesVirtual`).
+the whole object, so that makes the class no longer abstract: `D : B, C` with `B` overriding the
+virtual base's pure `F` and `C` not is made and called `#!case DerivedDiamondOverrideNotAbstract`.
+A pure function may override one that isn't pure, making an abstract class of a class derived from
+one that isn't ([class.abstract] p5, `#!case DerivedPureOverridesVirtual`).
 
 No object of an abstract class is made except as a base of another class's ([class.abstract] p2,
 p3).  These are refused:
@@ -457,8 +477,9 @@ qualified name, `A::F()`, as an override calling its base's, or `b.A::F()`
 `#!case DerivedPureWithDefinition`.  Defined or not, the vtable's entry is `R_Pure`
 ([Objects at Run Time](objects.md#the-function-entries)).  A virtual call that reaches a pure
 virtual function, which can happen only in the abstract class's constructor or destructor, is
-undefined ([class.abstract] p6); the program stops in `R_Pure` (in a program built with
-exceptions it calls [`std::terminate`] first).
+undefined ([class.abstract] p6); the program stops in `R_Pure`, on both processors
+`#!case TestCPPDerivedPureCallStops` (in a program built with exceptions it calls
+[`std::terminate`] first).
 
 The compiler refuses an abstract parameter or result where a function is defined or called; a
 declaration alone, `A Make();` or `int Use(A);` with nothing defining or calling it, is taken,
@@ -483,7 +504,8 @@ The compiler accepts these, which C++14 refuses:
 
 - A function that differs from a base's virtual function only in `const`, `volatile`, `&` or `&&`
   overrides it ([Overriding](#overriding)).
-- A covariant result whose class has the overridden's class as a base twice, or not accessibly
+- A covariant result whose class has the overridden's class as a base twice, or not accessibly,
+  or whose class is defined only after the override is declared
   ([Covariant return types](#covariant-return-types)).
 - A function with a deleted definition overriding one without, or the other way round
   ([class.virtual] p16).  A deleted virtual function's vtable entry then fails to link

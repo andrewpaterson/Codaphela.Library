@@ -208,7 +208,7 @@ equally good, C++14 refuses the conversion as ambiguous; the compiler takes one:
 
 <!-- tests SpecialConvertingConstructor ConvertingConstructors SpecialAssignThroughExplicitRefused
 SpecialExplicitCopyInitialisationRefused SpecialExplicitArgumentRefused ExplicitConstructorImplicit
-SpecialExplicitDirect -->
+SpecialExplicitDirect SpecialExplicitDefaultConstructor -->
 
 A constructor declared without `explicit` is a *converting constructor*: it converts its
 parameters' types to its class ([class.conv.ctor] p1).  One taking a single argument converts in a
@@ -223,13 +223,16 @@ An `explicit` constructor makes objects only where direct initialisation or a ca
 `N a = 4;` (`#!case SpecialExplicitCopyInitialisationRefused`), an argument
 (`#!case SpecialExplicitArgumentRefused`, `#!case ExplicitConstructorImplicit`) or the temporary of
 an assignment (`#!case SpecialAssignThroughExplicitRefused`).  An `explicit` default constructor
-still default and value initialises: `Z a;`, `Z b{};` and `Z c = Z();` (tried).
+still default and value initialises: `Z a;`, `Z b{};` and `Z c = Z();`
+(`#!case SpecialExplicitDefaultConstructor`).
 
 ### Conversion functions
 
 <!-- tests SpecialConversionFunction ConversionFunctions SpecialExplicitConversionFunction
 ExplicitConversionOperator SpecialExplicitConversionCopyInitialisationRefused
-SpecialConversionFunctionReturnTypeRefused SpecialConversionFunctionParameterRefused -->
+SpecialConversionFunctionReturnTypeRefused SpecialConversionFunctionParameterRefused
+SpecialConversionFunctionTemplate SpecialConversionToBaseNeverUsed SpecialConversionFunctionVirtual
+-->
 
 A member function `operator T()` is a *conversion function*: it converts its class to `T`
 ([class.conv.fct] p1).  It has no return type written and no parameters: `int operator int()` and
@@ -238,10 +241,13 @@ A member function `operator T()` is a *conversion function*: it converts its cla
 operand of arithmetic and an argument (`#!case SpecialConversionFunction`); `T` may be a class, a
 reference (`operator int&()` binds `int& r = b` to the member it returns) or a pointer
 (`#!case ConversionFunctions`).  A conversion to the class itself, to a base of it or to `void` is
-never used: `B c = x;` with `X : B` and `X::operator B()` copies `x`'s `B` part (tried).
+never used: `B c = x;` with `X : B` and `X::operator B()` copies `x`'s `B` part, as do `B d(x)`
+and `e = x`; only `x.operator B()` calls it (`#!case SpecialConversionToBaseNeverUsed`).
 Conversion functions are inherited and may be virtual ([class.conv.fct] p4, p5): `int i = b;`
-through a `B&` to a `D` calls `D`'s (tried).  A conversion function template,
-`template<class T> operator T()`, converts to each type asked for (tried).
+through a `B&` to a `D` calls `D`'s (`#!case SpecialConversionFunctionVirtual`).  A conversion
+function template, `template<class T> operator T()`, converts to each type asked for, `int`,
+`long`, `char`, `double`, in a cast and in `x.operator long()` ([temp.mem] p5,
+`#!case SpecialConversionFunctionTemplate`).
 
 A conversion function may be `explicit`; it is then used only for direct initialisation and the
 casts ([class.conv.fct] p2), and where a value is converted to `bool` as a condition ([conv] p4):
@@ -325,7 +331,8 @@ again, or leaving the block of an automatic object destroyed so, is undefined ([
 ## A class's operator new and delete
 
 <!-- tests SpecialClassOperatorNew SpecialClassOperatorNewArray
-SpecialVirtualDestructorDeleteOperator SpecialSizedClassDelete -->
+SpecialVirtualDestructorDeleteOperator SpecialSizedClassDelete
+SpecialClassOperatorNewHidesGlobalRefused -->
 
 A class may declare its own `operator new`, `operator delete`, `operator new[]` and
 `operator delete[]`.  Each is a static member, whether or not `static` is written
@@ -333,7 +340,7 @@ A class may declare its own `operator new`, `operator delete`, `operator new[]` 
 `::new` and `::delete` the global ones (`#!case SpecialClassOperatorNew`); `new S[3]` and
 `delete[] p` its array forms (`#!case SpecialClassOperatorNewArray`).  A class's `operator new`
 hides the global one: with only `operator new(size_t, void*)` declared, `new B` is refused
-(tried, [class.free] p2's example).
+([class.free] p2's example, `#!case SpecialClassOperatorNewHidesGlobalRefused`).
 
 `delete` through a pointer to a base whose destructor is virtual uses the `operator delete` of the
 object's own class, found where its destructor is defined ([class.free] p4, p6,
@@ -362,7 +369,8 @@ initialiser chooses, and those without one by the default constructor ([class.in
 <!-- tests MemberInitialisers SpecialMemInitialiserNotMemberRefused
 SpecialMemInitialiserTwiceRefused SpecialMemInitialiserOverDefault SpecialMemInitialiserUsesEarlier
 ParameterNamedAsMember SpecialReferenceMemberUninitialisedRefused
-SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember -->
+SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember
+SpecialPackAndTypedefBaseInitialisers -->
 
 A constructor's definition may list, after `:`, initialisers of its direct bases, its virtual
 bases and its non-static data members, each with arguments in parentheses or a list in braces
@@ -373,7 +381,7 @@ own ([class.base.init] p7).
   direct or virtual base, or the class itself: `S() : b(1)` without a `b` is refused
   ([class.base.init] p2, `#!case SpecialMemInitialiserNotMemberRefused`).  A base may be named by a
   typedef of it, and `M(v)...` initialises each base of a pack expansion ([class.base.init] p3,
-  p16; tried).
+  p16, `#!case SpecialPackAndTypedefBaseInitialisers`).
 - A part named twice is refused ([class.base.init] p5,
   `#!case SpecialMemInitialiserTwiceRefused`).  C++14 refuses a name that is both a direct base and
   a virtual base of a base ([class.base.init] p4); the compiler accepts it (tried).
@@ -423,7 +431,7 @@ on [Derived Classes](derived.md#making-copying-and-destroying-them).
 ### Delegating constructors
 
 <!-- tests DelegatingConstructor SpecialDelegatingConstructor SpecialDelegatingWithOthersRefused
-TestCPP816DelegatingConstructors -->
+TestCPP816DelegatingConstructors TestCPPSpecialDelegatesToItself -->
 
 A constructor whose member initialiser names its own class delegates to the constructor that
 initialiser chooses, the *target* ([class.base.init] p6).  That initialiser must be the only one:
@@ -437,7 +445,8 @@ with a base, a virtual function and a default member initialiser works on both p
 
 A constructor that delegates to itself, directly or through others, is ill-formed with no
 diagnostic required ([class.base.init] p6): the compiler accepts `S(int x) : S(x + 1) { }` without
-a word (tried).
+a word, and so two constructors that delegate to each other; g++ refuses both
+(`#!case TestCPPSpecialDelegatesToItself`).
 
 ## Construction and destruction
 
@@ -464,7 +473,7 @@ A pure virtual function called this way stops the program in the runtime's `R_Pu
 ## Copying and moving
 
 <!-- tests SpecialImplicitCopy SpecialImplicitCopyCallsMembers ImplicitCopyAndAssign ArrayMemberCopy
-CopyKeepsDerivedVtable MoveConstructor -->
+CopyKeepsDerivedVtable MoveConstructor SpecialCopyConstructorWithDefault -->
 
 An object of a class is copied or moved by initialisation, an argument and a returned value too,
 and by assignment; the constructor or assignment operator doing it is the class's copy or move
@@ -472,7 +481,8 @@ constructor or assignment ([class.copy] p1).
 
 - A *copy constructor* of `X` is one, not a template, whose first parameter is `X&`, `const X&`,
   `volatile X&` or `const volatile X&` and whose other parameters have defaults ([class.copy] p2):
-  `X(const X& o, int k = 1)` copies `X b = a;` (tried).  A *move constructor* is the same with
+  `X(const X& o, int k = 1)` copies `X b = a;`, an argument and a returned parameter
+  (`#!case SpecialCopyConstructorWithDefault`).  A *move constructor* is the same with
   `X&&` ([class.copy] p3).  A constructor template is never used to copy: `S a(g)` with
   `template<class T> S(T)` copies with the copy constructor (tried, [class.copy] p6).
 - A *copy assignment* is an `operator=`, not a template, with one parameter of `X`, `X&` or a
@@ -498,7 +508,8 @@ and `S b(a)` the copy (`#!case MoveConstructor`).
 
 <!-- tests SpecialMoveDeletesCopyRefused SpecialMoveAssignDeletesCopyAssignRefused MoveOnlyCopied
 SpecialCopyDeclaredNoImplicitMove SpecialImplicitMove ImplicitMove SpecialCopyDeletedByMemberRefused
-SpecialAssignDeletedByReferenceRefused -->
+SpecialAssignDeletedByReferenceRefused SpecialAssignDeletedByConstRefused
+SpecialCopyNonConstFromConstRefused -->
 
 What C++14 says ([class.copy] p7, p9, p18, p20):
 
@@ -539,17 +550,18 @@ reached, or it is an rvalue reference member ([class.copy] p11): `S b(a)` with a
 constructor is deleted is refused (`#!case SpecialCopyDeletedByMemberRefused`).  The compiler's
 copy assignment is deleted for a `const` member of a type that isn't a class, a reference member,
 or a part that can't be assigned ([class.copy] p23): `a = b` is refused with a reference member
-(`#!case SpecialAssignDeletedByReferenceRefused`) and with `const int k;` (tried).  A move that the
+(`#!case SpecialAssignDeletedByReferenceRefused`) and with `const int k;`
+(`#!case SpecialAssignDeletedByConstRefused`).  A move that the
 compiler would write but deletes is left out of overload resolution, so the copy is used instead
 ([class.copy] p11, p23).
 
 The compiler's copy constructor takes `const X&` when every class part's copy constructor takes a
 `const` reference, and `X&` otherwise ([class.copy] p8); the copy assignment the same
 ([class.copy] p18).  A class whose only copy constructor takes `X&` can't copy a `const X`: the
-compiler refuses that (tried).  But it doesn't apply the rule to its own copy constructor: a class
-whose member's copy constructor takes `M&` is still copied from a `const` object (tried), which
-C++14 refuses.  A constructor whose only parameter is `X` itself, `S(S s)`, is refused by C++14
-([class.copy] p6); the compiler accepts it (tried).
+compiler refuses that (`#!case SpecialCopyNonConstFromConstRefused`).  But it doesn't apply the
+rule to its own copy constructor: a class whose member's copy constructor takes `M&` is still
+copied from a `const` object (tried), which C++14 refuses.  A constructor whose only parameter is
+`X` itself, `S(S s)`, is refused by C++14 ([class.copy] p6); the compiler accepts it (tried).
 
 A copy or move constructor or assignment is *trivial* when the compiler wrote it (or it is
 `= default` in the class), the class has no virtual functions and no virtual bases, and each part's
@@ -582,14 +594,18 @@ an lvalue and the move for an rvalue, a returned object too (`#!case MoveAssignm
 <!-- tests SpecialElidedCopyStillCallable SpecialElidedReturnPrivateCopyRefused
 SpecialElidedReturnDeletedCopyRefused SpecialElidedReturnDeletedMoveRefused
 SpecialElidedInitialiserDeletedCopyRefused SpecialReturnGlobalPrivateCopyRefused
-SpecialReturnLocalMoved SpecialMoveOnlyReturned MoveOnlyReturned ReturnedObjects -->
+SpecialReturnLocalMoved SpecialMoveOnlyReturned MoveOnlyReturned ReturnedObjects
+TestCPPSpecialCopyElision -->
 
 C++14 lets an implementation leave out a copy or move of an object, even when the constructor and
 destructor do something the program can see ([class.copy] p31): the object copied from and the one
 copied to are then one object, destroyed when the later of the two would have been.  It may leave
 out the copy of a temporary to an object of the same class, the copy of a named local into the
 value a `return` gives, and two copies of exceptions ([Exception Handling](exceptions.md)).  Which
-copies are left out C++14 leaves open; the compiler's answer (tried, counting the copies and moves):
+copies are left out C++14 leaves open.  The compiler's answer, on both processors, is this table,
+and is kept on purpose: it doesn't do the named return value optimisation, and it moves the
+temporary of a direct initialisation and a temporary written in braces, where g++ leaves those
+copies out too (`#!case TestCPPSpecialCopyElision` counts the copies and moves of each row):
 
 | The copy | Left out |
 |---|---|
@@ -600,7 +616,7 @@ copies are left out C++14 leaves open; the compiler's answer (tried, counting th
 | `return parameter;` | no: moved, or copied (C++14 doesn't allow leaving it out) |
 | `T x(T(args))`, `T x(f())`, `T x{ T(args) }`, `new T(T(args))` | no: the temporary is moved, or copied |
 | a temporary written in braces, `T x = T{ args };`, `return T{ args };`, `F(T{ args })` | no: moved, or copied |
-| `static_cast<T>(T(args))` | no: it makes a second temporary |
+| `T x = static_cast<T>(T(args));` | no: the temporary is moved into a second one, which is moved into `x` |
 
 Where calls return objects, the caller passes the address to make the result at: the temporary's,
 or the object initialised ([Calling Conventions](calling.md#objects-returned-by-value)).
