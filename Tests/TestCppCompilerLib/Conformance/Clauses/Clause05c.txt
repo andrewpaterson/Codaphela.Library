@@ -60,7 +60,7 @@ int main()
 ### UnaryAddressOfRvalueRefused | REFUSED | 5.3.1 [expr.unary.op] p3: the operand is an lvalue or a qualified name
 struct S { int m; };
 int main() { S* p = &S(); return p ? 1 : 2; }
-### UnaryAddressOfBitFieldRefused | REFUSED | 5.3.1 [expr.unary.op] p4: not a bit-field
+### UnaryAddressOfBitFieldRefused | REFUSED | 5.3.1 [expr.unary.op] p5: not a bit-field
 struct S { int b : 3; };
 int main() { S s; int* p = &s.b; return p ? 1 : 2; }
 ### UnaryAddressOfParenthesisedMemberRefused | REFUSED | 5.3.1 [expr.unary.op] p4: a pointer to member is formed only by & and an unparenthesised qualified name
@@ -253,7 +253,7 @@ int main() { return sizeof(void) ? 1 : 2; }
 ### SizeofBitFieldRefused | REFUSED | 5.3.3 [expr.sizeof] p1: not a bit-field
 struct S { int b : 3; };
 int main() { S s; return sizeof(s.b) ? 1 : 2; }
-### SizeofDefinesTypeRefused | REFUSED | 5.3.3 [expr.sizeof] p5: no type is defined in a sizeof
+### SizeofDefinesTypeRefused | REFUSED | 7.1.6 [dcl.type] p3: no type is defined in a sizeof
 int main() { return sizeof(struct N { int a; }) ? 1 : 2; }
 ### NewInitialisation | 255 | 5.3.4 [expr.new] p15-p17: what a new expression's object is initialised with
 @NEW@

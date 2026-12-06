@@ -600,7 +600,7 @@ int main()
 	if (((n ? b.x : b.y) = 0x7F) == 31 && b.y == 31 && b.x == 3) r += 8;
 	return r;
 }
-### ConditionalBitFieldAddressRefused | REFUSED | 5.3.1 [expr.unary.op] p4: the address of c ? x : y that picks a bit-field
+### ConditionalBitFieldAddressRefused | REFUSED | 5.3.1 [expr.unary.op] p5: the address of c ? x : y that picks a bit-field
 struct Bits { unsigned x : 3; unsigned y : 3; };
 int main() { Bits b; b.x = 1; b.y = 2; unsigned* p = &(b.x ? b.x : b.y); return *p; }
 ### ConditionalBothConvertRefused | REFUSED | 5.16 [expr.cond] p3: each operand converts to the other's type

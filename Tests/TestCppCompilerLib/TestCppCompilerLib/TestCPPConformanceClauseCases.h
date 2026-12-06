@@ -4992,7 +4992,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"struct S { int m; };\n"
 		"int main() { S* p = &S(); return p ? 1 : 2; }\n"
 	},
-	//5.3.1 [expr.unary.op] p4: not a bit-field
+	//5.3.1 [expr.unary.op] p5: not a bit-field
 	{
 		"UnaryAddressOfBitFieldRefused", CONFORMANCE_REFUSED,
 		"struct S { int b : 3; };\n"
@@ -5259,7 +5259,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"struct S { int b : 3; };\n"
 		"int main() { S s; return sizeof(s.b) ? 1 : 2; }\n"
 	},
-	//5.3.3 [expr.sizeof] p5: no type is defined in a sizeof
+	//7.1.6 [dcl.type] p3: no type is defined in a sizeof
 	{
 		"SizeofDefinesTypeRefused", CONFORMANCE_REFUSED,
 		"int main() { return sizeof(struct N { int a; }) ? 1 : 2; }\n"
@@ -6280,7 +6280,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//5.7 [expr.add] p4-p7: pointer arithmetic
+	//5.7 [expr.add] p4-p8: pointer arithmetic
 	{
 		"AdditivePointers", 255,
 		"#include <stddef.h>\n"
@@ -6801,7 +6801,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"struct T { T() { } T(const S&) { } };\n"
 		"int main() { bool c = true; S s; T t; c ? s : t; return 1; }\n"
 	},
-	//5.16 [expr.cond] p5: overload resolution picks the conversions
+	//5.16 [expr.cond] p3: each operand converts to the other's type
 	{
 		"ConditionalAmbiguousConversionRefused", CONFORMANCE_REFUSED,
 		"struct S { S(int x) : v(x) { } operator int() const { return v; } int v; };\n"
@@ -8407,7 +8407,7 @@ static const SConformanceCase gasConformanceClause5[] =
 		"	return r;\n"
 		"}\n"
 	},
-	//5.3.1 [expr.unary.op] p4: the address of c ? x : y that picks a bit-field
+	//5.3.1 [expr.unary.op] p5: the address of c ? x : y that picks a bit-field
 	{
 		"ConditionalBitFieldAddressRefused", CONFORMANCE_REFUSED,
 		"struct Bits { unsigned x : 3; unsigned y : 3; };\n"

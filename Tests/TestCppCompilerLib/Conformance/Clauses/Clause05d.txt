@@ -71,7 +71,7 @@ int main()
 	if (E3 + 1 == 4 && E3 - E3 == 0 && 1 - 2 - 3 == -4 && 1 - (2 - 3) == 2 && i + -i == 0 && i - -i == 6) r += 64;
 	return r;
 }
-### AdditivePointers | 255 | 5.7 [expr.add] p4-p7: pointer arithmetic
+### AdditivePointers | 255 | 5.7 [expr.add] p4-p8: pointer arithmetic
 #include <stddef.h>
 @SAME@
 struct S { char c[7]; };
@@ -460,7 +460,7 @@ struct T;
 struct S { S() { } S(const T&) { } };
 struct T { T() { } T(const S&) { } };
 int main() { bool c = true; S s; T t; c ? s : t; return 1; }
-### ConditionalAmbiguousConversionRefused | REFUSED | 5.16 [expr.cond] p5: overload resolution picks the conversions
+### ConditionalAmbiguousConversionRefused | REFUSED | 5.16 [expr.cond] p3: each operand converts to the other's type
 struct S { S(int x) : v(x) { } operator int() const { return v; } int v; };
 int main() { bool c = true; S s(1); return (c ? s : 2) == 1 ? 1 : 2; }
 ### AssignmentRules | 255 | 5.17 [expr.ass]: assignment
