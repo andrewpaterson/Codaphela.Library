@@ -709,7 +709,8 @@ declared before the end of the unit, also after the call, which [temp.point] p8 
 
 <!-- tests TempInstMembersOnDemand TempInstMemberUsedRefused TempInstCompleteRequiredRefused
 TempInstUncalledMemberNotChecked TempInstCalledOnlyFromUncalledMember
-TempInstUnevaluatedCallNotInstantiated TempInstCalledInstanceChecked TempRecursiveSpecialisation -->
+TempInstUnevaluatedCallNotInstantiated TempInstCalledInstanceChecked TempRecursiveSpecialisation
+TempInstStaticInClass* TempInstStaticConstexprFloat* -->
 
 A class template's instance is made when it must be complete, an object or a member of it being
 used; a pointer to it needs only the name, and doesn't make it ([temp.inst] p1): `Bad<int>* p` is
@@ -721,6 +722,17 @@ member function nothing calls, in a static member's initialiser nothing reads, o
 argument no call uses is no error `#!case TempInstMembersOnDemand`
 `#!case TempInstUncalledMemberNotChecked`, and one in a function that is called is
 `#!case TempInstMemberUsedRefused`.
+
+An instance's static data member given its value in the class is the same: its initialiser is made,
+and checked with the instance's arguments, only where the member is used for its value
+([temp.inst] p2).  Unused, an initialiser naming `T::x` with `T` as `int` is no error, for a `const`
+integer member and a `constexpr` floating one alike (`#!case TempInstStaticInClassUnusedValid`,
+`#!case TempInstStaticConstexprFloatUnusedValid`); used, it is
+(`#!case TempInstStaticInClassUsedRefused`, `#!case TempInstStaticConstexprFloatUsedRefused`), and
+so is one that is no constant, calling a function that isn't `constexpr`
+(`#!case TempInstStaticInClassNotConstantRefused`,
+`#!case TempInstStaticConstexprFloatNotConstantRefused`).  A valid one is the member's value
+(`#!case TempInstStaticInClassUsedValid`, `#!case TempInstStaticConstexprFloatUsedValid`).
 
 A function template's instance is made when a call that is evaluated needs its definition
 ([temp.inst] p3).  One called only from a member function that isn't made isn't made either

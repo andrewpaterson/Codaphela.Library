@@ -776,7 +776,8 @@ each call their own `#!case PostfixOnObjects`.
 <!-- tests BuiltinOperatorsOnObjects BuiltinOperatorObjectNoConversionRefused
 BuiltinOperatorObjectTwoConversionsRefused BuiltinOperatorPointerObjectTimesRefused
 OverBuiltDereferenceConversion OverBuiltDereferenceNoPointerRefused
-OverBuiltDereferenceAmbiguousRefused -->
+OverBuiltDereferenceAmbiguousRefused OverBuiltSubscriptConversion OverBuiltSubscriptNoPointerRefused
+OverBuiltSubscriptAmbiguousRefused -->
 
 Each built-in operator is a set of candidate functions, one for each type it takes, used only in the
 overload resolution of an operator ([over.built] p1).  For example, for every pair of *promoted
@@ -806,6 +807,14 @@ It is refused for a class whose conversion is to no pointer
 `#!case OverBuiltDereferenceNoPointerRefused`, and for one with conversions to two pointer types
 `#!case OverBuiltDereferenceAmbiguousRefused`.  The unary operators on objects are on
 [Operators](operators.md#operands-of-class-type).
+
+`[]` is the same, through `T& operator[](T*, std::ptrdiff_t)` and its reverse (p13): `q[i]` of a
+class with no `operator[]` is the built-in `[]` of the pointer its conversion function gives, an
+lvalue to add to and bind `int&` to, either way round (`1[q]`); an index whose class converts to an
+integer is taken too; and a class's own `operator[]` is chosen before its conversion
+`#!case OverBuiltSubscriptConversion`.  It is refused for a class whose conversion is to no pointer
+`#!case OverBuiltSubscriptNoPointerRefused`, and for one with conversions to two pointer types
+`#!case OverBuiltSubscriptAmbiguousRefused`.
 
 The compiler considers these candidates only after the operator functions, and only if none takes
 the operands ([Operators in expressions](#operators-in-expressions)).

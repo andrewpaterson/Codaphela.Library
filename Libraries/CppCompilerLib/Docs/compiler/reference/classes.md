@@ -332,7 +332,8 @@ have them either ([Local classes](#local-classes)).
 <!-- tests ClassStaticInClassConstantForms ClassStaticInClassNotDeclaredRefused
 ClassStaticInClassLaterMemberRefused ClassStaticInClassInitialiserRefused ClassStaticConstexprFloat
 DclConstexprStaticMemberInitialisedInClass TestCPP65GeneratorStaticConstMembers
-TestCPP816StaticConstMembers -->
+TestCPP816StaticConstMembers ClassStaticInClassCallNotConstexprRefused ClassStaticInClassConstexprCall
+ClassStaticConstexprFloatCallNotConstexprRefused ClassStaticConstexprFloatUnusedNotConstantRefused -->
 
 A static data member that is a `const` integer or enumeration may be given its value in the class,
 after `=` or in braces, and the value is a constant expression; a `constexpr` static data member,
@@ -352,6 +353,14 @@ but not a member declared after it (`#!case ClassStaticInClassLaterMemberRefused
 declared nowhere is refused though the member is never used
 (`#!case ClassStaticInClassNotDeclaredRefused`).  A `constexpr` member of a floating type is a
 constant as well (`#!case ClassStaticConstexprFloat`).
+
+The initialiser must be a constant expression ([expr.const] p2): one that calls a `constexpr`
+function is (`#!case ClassStaticInClassConstexprCall`), and one that calls a function that isn't is
+refused, for a `const` integer member (`#!case ClassStaticInClassCallNotConstexprRefused`) and a
+`constexpr` floating one (`#!case ClassStaticConstexprFloatCallNotConstexprRefused`), the floating
+one though it is never used (`#!case ClassStaticConstexprFloatUnusedNotConstantRefused`).  In a
+class template the initialiser is checked where an instance's member is used
+([Implicit instantiation](templates.md#implicit-instantiation)).
 
 A member given its value in the class still needs a definition at namespace scope if it is
 odr-used, and that definition has no initialiser ([class.static.data] p3): binding `S::d` to a
