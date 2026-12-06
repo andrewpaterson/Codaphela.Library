@@ -806,8 +806,11 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         and a constant the tree can't fold is run for why it is none, as a static_assert's is, so an in-class
         initialiser calling what isn't constexpr is refused in any class, which it wasn't (1cec67045; four Clause 14c
         cases, two Clause 9).  Checked: the whole TestCppCompilerLib, TestBaseLib65, TestStandardLib65 and
-        TestSupportLib65 on both processors (and through the semantic pass), TestLibc65 on both.  Still open: a
-        constexpr float static member's in-class initialiser isn't checked where it is used (it is never folded there).
+        TestSupportLib65 on both processors (and through the semantic pass), TestLibc65 on both.  The constexpr float
+        member left then, done 2026-12-06 (the user: "Fix the remaining gap"): its in-class initialiser is checked as
+        a const integer's is, where it is declared and an instance's where it is used (it had been checked in neither
+        place), CheckedConstant evaluating a floating point constant too (d27de9ab8; four Clause 14c cases, two Clause
+        9).  Checked the same way.  Nothing in D1 is left open.
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
