@@ -797,6 +797,17 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         code, the at_quick_exit functions last registered first, the line the last of them left not ended written
         as the program ends (UserStart.asm's UserExit), and not the atexit function or a global's destructor; it fails
         with UserExit's flush taken out.
+        The two left open, done 2026-12-06 (the user: "Fix both gaps, commit as you go").  object[i] of a class with no
+        operator[] is the built-in [] of the pointer its conversion function gives, either way round (1[q]), and an
+        index whose class converts to an integer takes it too (CCPP65TypeChecker::IsObjectSubscript, SubscriptOperands;
+        84ec1fa92; OverBuiltSubscriptConversion and two refusals).  An instance's static const integer member used for
+        its value has its in-class initialiser checked there with the instance's bindings, an error where it is ill
+        formed or no constant (CCPP65TypeChecker::InstanceInClassInitialiser, CCPPConstantFolder::ReportedConstant);
+        and a constant the tree can't fold is run for why it is none, as a static_assert's is, so an in-class
+        initialiser calling what isn't constexpr is refused in any class, which it wasn't (1cec67045; four Clause 14c
+        cases, two Clause 9).  Checked: the whole TestCppCompilerLib, TestBaseLib65, TestStandardLib65 and
+        TestSupportLib65 on both processors (and through the semantic pass), TestLibc65 on both.  Still open: a
+        constexpr float static member's in-class initialiser isn't checked where it is used (it is never folded there).
    2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
       2026-11-22: not planned this week; finish the freestanding headers first.
 
