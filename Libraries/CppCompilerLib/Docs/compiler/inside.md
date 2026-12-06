@@ -100,7 +100,7 @@ a digit, so a label can't clash with one the compiler makes up: `L5` for a label
 
 On the W65C816 a function that takes arguments in registers has a second label with a suffix
 naming where each argument word is (`_Sum__FPKij.axy`): see
-[W65C816 Code](w65c816.md#register-arguments).
+[Calling Conventions](reference/calling.md#register-arguments).
 
 ## IR front end
 
