@@ -6,11 +6,11 @@ texture.  The aim is a single megatexture, as Rage's: every surface its own texe
 Steps 1 to 8 are built (see Steps).  What is decided and what is only proposed is said at each point.
 
 
-The user's decisions (2026-11-15)
----------------------------------
+My decisions (2026-11-15)
+-------------------------
   It lives in SupportLib: unwrapping is for any mesh, not only isosurfaces.
   Textures will be both baked and loaded; baked first.
-  The texturing is to be a megatexture, as Rage's, on the object database (VirtualTexturePlan.txt).  The user then took these
+  The texturing is to be a megatexture, as Rage's, on the object database (VirtualTexturePlan.txt).  I then took these
   recommendations for it:
     Texel density is one setting for the whole scene, texels per world unit, the same on every surface; its value is chosen
     by eye once something is textured.  Every chart is laid out at its true size in texels, not scaled to fill an image.
@@ -208,7 +208,7 @@ Each with its tests, in TestSupportLib (those of isosurfaces in TestProceduralLi
    the faces cover.  The textured scene is within three hundredths of its pixels, as builds whose floats differ (FMA) can
    pack charts a cell apart and move the checker's edges a pixel.
 8. ARAP, if texel density inside charts matters.
-   Done (2026-11-16, the user asked for it): FlattenRigid (MeshUVRigid), Liu et al.'s local/global ARAP from LSCM's UVs, ten
+   Done (2026-11-16, I asked for it): FlattenRigid (MeshUVRigid), Liu et al.'s local/global ARAP from LSCM's UVs, ten
    rounds.  Each triangle's map's gradients are linear in its corners' UVs, so the global step is a least squares problem
    (two rows a triangle, weighted by the root of its area, one UV pinned) whose matrix never changes: it's factored once
    (CFloat64SparseLeastSquares) and solved for u and v each round.  A triangle's nearest turn is the unit along (J00 + J11,
@@ -223,7 +223,7 @@ Each with its tests, in TestSupportLib (those of isosurfaces in TestProceduralLi
 Open
 ----
 The scene's texel density, chosen by eye (step 3 makes it easy to try).  First look (2026-11-16): WindowInputTester's
-isosurface tab, spheres of radius 1 with a quarter unit checker, looked "much better" to the user at 128 texels to the unit
+isosurface tab, spheres of radius 1 with a quarter unit checker, looked "much better" to me at 128 texels to the unit
 than at 64.
 How large a chart may be before it's split for packing (a chart wider than the virtual texture's page cache can't be drawn
 at its finest level all at once).

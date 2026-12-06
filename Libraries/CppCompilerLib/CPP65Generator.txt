@@ -69,12 +69,12 @@ CallExpression, Construct ...), and both take the type of an operator from
 CCPP65Types (Operation, Conditional, FloatArithmetic, PointerDifference), so the type
 the checker gives an expression is the type of its code.
 
-The memory map, register widths, argument sizes, W, V and this below are the user's
-(2026-10-23), as is cmp setting v like sub.  The rest are my choices.
+The memory map, register widths, argument sizes, W, V and this below are my decisions
+(2026-10-23), as is cmp setting v like sub.  The rest are the generator's choices.
 
 
-Memory map (the user, 2026-10-23)
----------------------------------
+Memory map (decided 2026-10-23)
+-------------------------------
 
 	0000:0000 - 0000:FFFF	pseudo registers and scratch memory
 							(the compiler's temporaries are the first $100 bytes)
@@ -88,7 +88,7 @@ CCPP65Builder::SetLimit says where it must end.
 
 The stack is post decrement (a push stores at S - n + 1 ... S, then S -= n), so the
 start up sets S to 001F:FFFF and the first 4 bytes pushed are at 001F:FFFC, 4 byte
-aligned.  My reading of "start at 0x1FFFFC, 4 byte aligned": S = 001F:FFFC would put
+aligned.  The reading here of "start at 0x1FFFFC, 4 byte aligned": S = 001F:FFFC would put
 the first 4 byte push at 001F:FFF9.
 
 
@@ -191,8 +191,8 @@ all but 0.02 to 3.5% of arguments (sin, cos and tan are the 3%).  The test runs 
 set of hard arguments on the 65C64 against the same references.
 
 
-Registers (the user, 2026-10-23)
---------------------------------
+Registers (decided 2026-10-23)
+------------------------------
 
 This section and "Instructions used for operators" describe the code the generator wrote
 before the IR (IR.txt).  The 65C64 back end (CIR65Backend) keeps the calling convention,
@@ -223,11 +223,11 @@ An expression's value ends in A.  A binary operator has its left operand in A an
 right in B, a constant (add A, 3) or a pseudo register (cmp A, [4]).
 
 The pseudo registers are $0000 to $00FF, written [n].  W doesn't point at them: it is a
-register like any other, which a call may change (the user, 2026-11-14: "W is 0 at every
-call" was a misunderstanding of what mul needs; until then the convention here kept W 0
-and the pseudo registers were [n + W]).  add, sub, cmp, shl, shr and cpyx address memory
-with V, X or Y but not W (the user, 2026-10-28).  mul and div count in W from 0 and leave
-it at twice their width in bytes, so it is set first:
+register like any other, which a call may change (2026-11-14: "W is 0 at every call" was
+a misunderstanding of what mul needs; until then the convention here kept W 0 and the
+pseudo registers were [n + W]).  add, sub, cmp, shl, shr and cpyx address memory with V,
+X or Y but not W (decided 2026-10-28).  mul and div count in W from 0 and leave it at
+twice their width in bytes, so it is set first:
 
 		cpy W, 0
 		mul
@@ -251,7 +251,7 @@ V is the frame pointer.  X is a scratch register (addresses being stored through
 Calling convention
 ------------------
 
-- Arguments are pushed on the stack last first, each at its own size (the user: a 16
+- Arguments are pushed on the stack last first, each at its own size (my rule: a 16
   bit number is pushed as 16 bits), and removed by the caller with add S, bytes.  An
   argument is converted to its parameter's type first.  Arguments are not aligned.
 - jsr pushes the return address (4 bytes).
@@ -274,7 +274,7 @@ Calling convention
   pointers), so Libc65's va_arg walks up the stack from the last named parameter.
 - V and S are kept by a call; A, B, X, Y, W and the pseudo registers may change.
 
-Register arguments (the user, 2026-11-13: this stays in X; the first three arguments of 32
+Register arguments (decided 2026-11-13: this stays in X; the first three arguments of 32
 bits or less go in A, B and Y; function pointers and vtables keep the stack entry), by the
 W65C816's rule (W65C816.txt, Register arguments; CIRBackend::AssignRegisters):
 
@@ -781,8 +781,8 @@ object op= value and object = value call them when the class has them (assignmen
 otherwise).
 
 
-this (the user, 2026-10-23)
---------------------------
+this (decided 2026-10-23)
+-------------------------
 
 V is the frame of the function's locals and arguments (S can't be: it moves as values
 are pushed).  this is in X.

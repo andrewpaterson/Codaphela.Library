@@ -9,8 +9,8 @@ Built: ShapePlan.txt's step 8, in the sub-steps under Steps, each with what it f
 is said at each point.
 
 
-The user's decisions (2026-11-15)
----------------------------------
+My decisions (2026-11-15)
+-------------------------
   The surface is extracted by dual contouring on an octree, with each cell's vertex placed by a fit to the planes at its crossings
   (Ju, Losasso, Schaefer and Warren 2002).  Plain marching cubes was recommended first and dropped: it puts vertices only on cell
   edges, so a crease (a V, a mitred elbow, a cube's edge) is cut off by a bevel up to a cell wide, a notch narrower than a cell can
@@ -22,7 +22,7 @@ The user's decisions (2026-11-15)
 
 What a shape is
 ---------------
-A shape is a CShape (SupportLib's ShapePlan.txt, the user's decision): a CObject whose Distance is negative inside, positive
+A shape is a CShape (SupportLib's ShapePlan.txt, my decision): a CObject whose Distance is negative inside, positive
 outside and zero on its surface, with a Gradient.  Every shape extends it, and the isosurface takes a Ptr<CShape>.  What the
 isosurface needs of it:
   Exactly zero is outside.  A cube whose faces lie on the grid's planes samples zeros on them, and taking zero both ways gives
@@ -84,7 +84,7 @@ Proposed, as Ju et al. and most implementations since do it:
   surface, a cylinder's side doesn't slide along its axis, and two or three planes still give their edge or corner exactly.
   If the vertex is still outside its cell it is clamped back in, and the mass point is used if that makes the error worse.
 BaseLib has no eigen or singular value solver.  A 3x3 symmetric Jacobi rotation solver is small and is written for this, in
-BaseLib, as it is plain arithmetic something else may want (the user's decision, 2026-11-15).
+BaseLib, as it is plain arithmetic something else may want (my decision, 2026-11-15).
 
 
 Making the faces
@@ -106,7 +106,7 @@ Normals are per face corner in a CMesh.  Proposed: flat face normals, then CMesh
 normals at a corner one average where they are within an angle of each other, so a sphere shades smooth and a box's edges stay
 sharp.  Using the shape's gradient at each vertex instead is smoother on curves but blurs creases, and needs the angle test
 anyway.  CMeshSmoothGroups' SGS_Angle does the same by smoothing groups, which a scene file keeps.  CMeshMergeNormals it is
-(the user's decision, 2026-11-15), as it works per corner on any mesh.
+(my decision, 2026-11-15), as it works per corner on any mesh.
 
 UVs and materials aren't made yet.  See Open.
 

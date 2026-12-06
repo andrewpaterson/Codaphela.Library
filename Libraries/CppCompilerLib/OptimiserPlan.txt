@@ -3,16 +3,16 @@ CppCompilerLib: the IR and the optimiser, put right
 
 A plan for findings 60 to 74 and 97 of SmellCheckFindings.txt: the IR layer and the optimiser, where each pass works
 out for itself what the others also work out.  Written 2026-11-21.  ConsolidationPlan.txt left the IR layer "to the
-sessions working in them"; the user gave it to this plan that day.  The findings say where each thing is and what
-the clean form would be, and are not repeated here.
+sessions working in them"; I gave it to this plan that day.  The findings say where each thing is and what the
+clean form would be, and are not repeated here.
 
 Where it is: every stage is done (2026-11-22), and stage 11's switch of UpperBound to the shared rules, which
-changes the code written, is on master with a cost rule for ConstantDivisions: the user took it.  One thing is
-not done: the suites' cycles and bytes with that rule are not measured ("Stage 11's switch", after stage 14,
+changes the code written, is on master with a cost rule for ConstantDivisions: I took it.  One thing is not
+done: the suites' cycles and bytes with that rule are not measured ("Stage 11's switch", after stage 14,
 says why).  "The record", at the end, has what each stage found, and closes with a table of them all.
 
 
-The rules (the user, 2026-11-21)
+The rules (decided 2026-11-21)
 
   1. The code the compiler writes may change (ConsolidationPlan's rule: it must work, and ideally is faster).  The
      bar for a stage that changes it: every program of the three *65 suites still passes on both processors, and no
@@ -157,7 +157,7 @@ helpers the passes share, then the analyses, then the parser.
    74 and 97, and this plan its last table.
 
 
-Questions for the user
+Questions for me
 
 None open.  Answered 2026-11-21: the four of "The rules" above.
 
@@ -270,7 +270,7 @@ Stage 3: a symbol's attributes are one set.
 	nowrites.  Carrying nowrites would be sound (it is a proof about the function's definition, and a function
 	has one), and would let a unit that inlines another's function keep what it knows of memory across the
 	calls that function makes; it changes the code, so it is not in a "same code" stage.  It is one line
-	(IRSA_Carried) and three suites to measure, and is left for the user to ask for.
+	(IRSA_Carried) and three suites to measure, and is left for me to ask for.
 
 Stage 4: instructions are built by the builder.
 
@@ -467,8 +467,8 @@ listings are the baseline's.  TestCppCompilerLib passes.
 	(The other half of finding 68, OnlyUsedInLoop's uses taken away and put back, is stage 12's.)
 
 Stage 11, second part (2026-11-22): the rules for the largest a value can be are written once, and the switch
-to them waited for the user (who has since taken it: "Stage 11's switch", after stage 14).  As it stood on
-master then: the same code, the 4,201 listings the baseline's.  TestCppCompilerLib passes.
+to them waited for me (I have since taken it: "Stage 11's switch", after stage 14).  As it stood on master
+then: the same code, the 4,201 listings the baseline's.  TestCppCompilerLib passes.
 
 	The two unsigned analyses had a list of opcodes each: the optimiser's UpperBound (zext, and, lshr, urem,
 	udiv, add) and the 65C64 back end's CIRKnownBits::InstructionMost (those and or, xor, mul, shl, copy,
@@ -505,7 +505,7 @@ master then: the same code, the 4,201 listings the baseline's.  TestCppCompilerL
 	total is: 419 bytes.  So it is not on master.  0bce72589 puts UpperBound's own list and edge rule back,
 	and x / c as x's in the rules: the rules stay written once, asked by the table, and the code written is
 	the baseline's.  The switch is that commit's inverse, kept as the last commit of the branch
-	ir-optimiser for the user to take or not.  Taking it is right if 419 bytes for 2.25 million cycles
+	ir-optimiser for me to take or not.  Taking it is right if 419 bytes for 2.25 million cycles
 	is; what would make it right without that question is a cost for ConstantDivisions' 32 bit
 	reciprocal on the W65C816, which it has never had: it takes the multiply whenever the range lets it.
 
@@ -618,7 +618,7 @@ and column of what it says of wrong IR) passed as they stood.
 	in IRRanges.h, and the comment says so.
 
 
-Stage 11's switch, taken with a cost rule (2026-11-22).  The user's words: "Take it and give ConstantDivisions
+Stage 11's switch, taken with a cost rule (2026-11-22).  My words: "Take it and give ConstantDivisions
 a cost rule for 32-bit reciprocals on the W65C816 first", then "Bring it to master please".  It changes the code
 written.  TestCppCompilerLib passes (271,522 run).  The suites' cycles and bytes with the rule are NOT measured:
 the end of this record says why.
@@ -673,7 +673,7 @@ the end of this record says why.
 	now needs a baseline of its own: master has three commits of another session's under these two
 	(c3c9c19c0, 8c2c660d3, 0eddbb1f7), which change the front end.
 
-	Not built, and the user's to ask for: x / 255 of an x under 65536 is (x + (x >> 8) + 1) >> 8 in 16
+	Not built, and mine to ask for: x / 255 of an x under 65536 is (x + (x >> 8) + 1) >> 8 in 16
 	bits, about 20 cycles and 11 bytes by its instructions, where the multiply is about 140 and 63 and
 	the call 118 to 300 and 17.  It is another way to divide and not a cost; it would take back the 419
 	bytes and TestFontFamily's cycles.
@@ -706,7 +706,7 @@ What was done, stage by stage (2026-11-21 and 22)
 	  12     69, 68    91889ea9e   the pass groups: the block's and the loop's edits, CIRRanges, CIRAddresses, one use count
 	  13     73        6fb64ecd5   the summaries between functions; IRMayThrow; the walk of uses
 	  14     74        55b9844fe   the IR's parser on CTextParser
-	  11     63        d32ee977e   UpperBound asks the shared rules: the switch, taken by the user (the code changes)
+	  11     63        d32ee977e   UpperBound asks the shared rules: the switch, taken by me (the code changes)
 	         71        03c8aa3d5   a reciprocal only where the target says it costs less than the divide
 
 	Not done, and why (each is in its stage's record):

@@ -142,7 +142,7 @@ The stages
    first being DeclareSignature's walk: a member is only ever the same function as another member of its own
    class, so the functions of a name are kept for each class and it walks those.  The overload set's walks
    (CPPOverloads.cpp has seven of the same shape) are the same question and a larger change.  This stage's
-   work is decided with the user on those numbers (question 3).
+   work is decided by me on those numbers (question 3).
 
 5. What a stage has to pass before it is committed.
 
@@ -155,8 +155,8 @@ The stages
    - The table, in this file.
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
 1. A header's class that nothing ever needs whole (stage 3).  Today its wrong override or final is reported in
    every unit that so much as names the class.  With stage 3 it is reported where the class is first needed

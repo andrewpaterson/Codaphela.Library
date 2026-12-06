@@ -13,8 +13,8 @@ Five layers, each with one job, meeting in two places.  "Shape" means a CShape a
 Nothing here is built yet but what each step says is done.
 
 
-The user's decisions (2026-11-15)
----------------------------------
+My decisions (2026-11-15)
+-------------------------
   The base is CShape, it is a CObject, and every shape extends it.
   The 2009 collision classes aren't repaired: the model below replaces them, and they're deleted.  They were pointer views onto
   a mesh's arrays (CSphere, CBox, CPlane, CHalfSpace, CTriangle, CPolygon, CConvexHull, ShapeHelper's C*Helper), index records

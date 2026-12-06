@@ -1,17 +1,17 @@
 W65C816 alignment plan
 ======================
 
-Written 2026-11-22 for the session that builds it, and built the same day (the user: "Complete the entire plan.
+Written 2026-11-22 for the session that builds it, and built the same day (I asked: "Complete the entire plan.
 Clean up and commit with no co-author as you go.  Keep a list of questions for me as necessary and make sure the code
 remains DRY and elegant.").  Sections 1 to 5 are the plan as it was written, for the record; section 6 is what was
-built, 7 the count and the survey, 8 step 10's measurement, 9 the questions kept for the user and 10 the user's
-answers and what was done about each.
+built, 7 the count and the survey, 8 step 10's measurement, 9 the questions kept for me and 10 my answers and
+what was done about each.
 
 
-1. What the user decided (2026-11-22)
--------------------------------------
+1. What I decided (2026-11-22)
+------------------------------
 
-In order, the user's own words:
+In order, my own words:
   - "Make every type's alignment 1 on the W65C816; chat about this.  The 816 doesn't care from the point of view that
     there is no cost to access 1 byte aligned data but there is a cost to acces 1 byte of data if the 816's memory is
     in 16 bit mode"
@@ -42,21 +42,21 @@ Why (from the discussion, for anyone asking):
     10 cycles a call), make padding 1 too (smaller structs, no 16 bit store trick), or leave it.
   - The padding is kept for speed: a char followed by a padding byte can be stored with a 16 bit sta (the padding
     takes the junk), instead of sep/lda/sta/rep, which costs 6 cycles more.  The compiler doesn't do that yet; step 10
-    only measures what it would save, for the user to decide.
+    only measures what it would save, for me to decide.
 
 
-2. House rules (the user's standing rules; see also the memory index)
----------------------------------------------------------------------
+2. House rules (my standing rules; see also the memory index)
+-------------------------------------------------------------
 
   - Commit messages have no Co-Authored-By line.  Commit by pathspec (only your own files); never push.
   - Other sessions edit and test in the same checkouts at the same time: check git status, don't touch or commit
     their files, and verify on a private copy (the scripts below do).
-  - Questions to the user: one at a time, in plain words, only when a decision is theirs.
-  - Show the user the survey (step 3's list) before changing any layout for real (step 4).
+  - Questions to me: one at a time, in plain words, only when a decision is mine.
+  - Show me the survey (step 3's list) before changing any layout for real (step 4).
   - Release x64 builds by default.  A sweep of builds fills the disk: delete private build folders when done, and
     check df before starting big ones.
   - Each change gets tests; agree with g++ where the language decides (alignment is implementation-defined, so
-    this change is the user's ruling, not g++'s).
+    this change is my ruling, not g++'s).
 
 
 3. The facts, as of 2026-11-22
@@ -139,8 +139,8 @@ Step 3. The survey, from that list.  For each class that changes, does anything 
     offsets (HCP65-Emulator, HCP65Lib, HCP65-IDE's debugger);
   - static_asserts and tests of sizes or offsets on the 816 (TestCPP816*, TestCPPW65C816*, TestCPP65*, the *65
     library tests, TestLibc65).
-  Write the list, with what each needs, into this file, and show it to the user (one question at a time if any
-  decision is theirs).  Don't go on until they've seen it.
+  Write the list, with what each needs, into this file, and show it to me (one question at a time if any
+  decision is mine).  Don't go on until I've seen it.
 
 Step 4. Turn it on: the switch's default becomes on for the W65C816 (or the switch goes, the target just answers).
   The 65C64 is unchanged.
@@ -177,9 +177,9 @@ Step 8. Verify, as Cpp14CompliancePlan.txt "How a change is checked" says: the w
 Step 9. Clean up the switch if it is no longer wanted, and the dump if it isn't worth keeping (ask: a layout dump may
   be useful to keep).
 
-Step 10. A measurement only, for the user: how many byte stores in the libraries and HCP65 have a padding byte after
-  them, and the cycles a 16 bit store there would save (6 each).  Show the numbers; build nothing for it unless the
-  user says.
+Step 10. A measurement only, for me: how many byte stores in the libraries and HCP65 have a padding byte after
+  them, and the cycles a 16 bit store there would save (6 each).  Show the numbers; build nothing for it unless I
+  say.
 
 
 5. How to build and check on this machine (dev7, Linux)
@@ -320,8 +320,8 @@ linked size, for the tests that pass with either):
   about free in time and in code; what it saves is data (a CObject is 126 bytes for 144).
 
 
-9. Questions for the user
--------------------------
+9. Questions for me
+-------------------
 
 Nothing below blocks anything: each has what was done meanwhile.
 
@@ -356,8 +356,8 @@ Nothing below blocks anything: each has what was done meanwhile.
   9. Not done: a Microsoft build of the change (Cpp14CompliancePlan.txt C 1 is owed anyway; no file was added).
 
 
-10. The user's answers (2026-11-22) and what was done
------------------------------------------------------
+10. My answers (2026-11-22) and what was done
+---------------------------------------------
 
 "1. Keep padding at 2.  2. No.  3. Yes.  4. make the 65C64's locals alignof at most 4.  5. I don't know.  6. No.
 7. Don't care.  8. Please rebuild and make it work.  9. Yes"
@@ -378,8 +378,8 @@ Nothing below blocks anything: each has what was done meanwhile.
      multiple of 8); a global double is at a multiple of 4.  BasicAlignmentLocals has 8 byte locals (31; the 65C64
      returned 19 of it before).  TestBaseLib's TestPrimitiveTypesAlignment expects alignof 4 of the 64 bit vectors
      there.  Cpp14CompliancePlan.txt B 9.
-  5. Not answered: alignas on a member's class in a #pragma pack class stays as built (kept, MSVC's way) until the
-     user says otherwise.  Asked again in plain words.
+  5. Not answered: alignas on a member's class in a #pragma pack class stays as built (kept, MSVC's way) until I
+     say otherwise.  Asked again in plain words.
   6. No file is meant to be written on a PC and read on the HCP65 as raw classes: nothing to do.
   7. SKernalStatus is left as it is.
   8. Rebuilt: see "What was rebuilt" below.
@@ -403,10 +403,10 @@ What was rebuilt (8):
     2026-11-06 and no Boot.rom.  TestHCP65Lib was run in place (2614 passed): it builds the boot ROM, the kernal, the
     drivers and the programs, writes the cards, and boots each of them in the emulated machine, the shell on the
     Video Board's screen among them.
-  The old kernal ROMs, read by nothing (the kernal project makes OS.SYS now), were removed at the user's word: the
-  one in that Output, Kernal/Output's Debug and Release ones with their .lines, and the emulator's Input/Kernal.rom of
+  The old kernal ROMs, read by nothing (the kernal project makes OS.SYS now), were removed at my word: the one in
+  that Output, Kernal/Output's Debug and Release ones with their .lines, and the emulator's Input/Kernal.rom of
   2026-11-03, which was in the repository (HCP65 b2c2534).
-  Not done: the emulator and the IDE themselves weren't run, as either needs a window on the user's screen.
+  Not done: the emulator and the IDE themselves weren't run, as either needs a window on my screen.
 
 Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and open items are now the design
 page Docs/compiler/design/w65c816.md; this file is kept only as the record code, tests and other plans cite by

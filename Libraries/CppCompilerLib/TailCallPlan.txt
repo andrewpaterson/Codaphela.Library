@@ -2,8 +2,8 @@ Tail calls (2026-12-05)
 =======================
 
 A call that is the last thing its function does needn't come back to it: the function's frame can go first and the
-call be a jump, the callee returning to the function's caller.  The plan the user was given on 2026-12-05 had steps
-0 to 7; they chose to build steps 0 to 4 ("Do steps 0 to 4").  Step 5 (pushed arguments) waits on step 0's numbers.
+call be a jump, the callee returning to the function's caller.  The plan I was given on 2026-12-05 had steps 0 to
+7; I chose to build steps 0 to 4 ("Do steps 0 to 4").  Step 5 (pushed arguments) waits on step 0's numbers.
 Design: Docs/compiler/design/ir.md (Tail calls), 65c64.md (the passes over the code), w65c816.md (Calls, Tail
 calls), Docs/compiler/optimiser.md (EliminateTailRecursion).
 
@@ -61,7 +61,7 @@ Step 4.  W65C816: CIRW65C816Backend::TailCalls, after DropFrame.  A call noted i
 	The callee's registers kept through the exit: A in X when the callee takes Y; not jumped to when it takes A, X
 	and Y.  A function that jumps out isn't aligned (AlignFrame).  The forwarders are left as they were.
 	Off by default since step 0's numbers (CCPPCompileOptions::mbW65C816TailCalls, TEST_PROJECT65_W65C816_TAIL_CALLS):
-	the user, 2026-12-05, "Switch them off by default and keep steps 2 and 3".
+	I asked, 2026-12-05, "Switch them off by default and keep steps 2 and 3".
 	Measured so (all passing): the 65C64's as with them on; the W65C816's against before tail calls, TestBaseLib65
 	-0.013% cycles (the loops), TestStandardLib65 -0.0001%, TestSupportLib65 the same to the cycle and byte.
 

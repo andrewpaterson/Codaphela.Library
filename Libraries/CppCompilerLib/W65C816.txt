@@ -4,7 +4,7 @@ C++ for the W65C816
 A plan for a second target for the C++ compiler: the W65C816S.  The first target is the
 65C64 (CPP65Generator.txt, IR.txt).  Written 2026-10-25, before anything was built; the
 back end is CIR816Backend now, and where this differs from it the code is right.
-Decisions marked QUESTION are the user's to make; each has a recommendation.
+Decisions marked QUESTION are mine to make; each has a recommendation.
 
 
 Why the W65C816 is a poor fit for C++
@@ -80,10 +80,10 @@ Libc65's stdint.h/stddef.h/limits.h become per target (int32_t is long here).
 
 Code and calls (v1): every function is called with jsl and returns with rtl, and globals
 are reached with long addresses (lda $123456 / lda $123456,x).  DBR isn't used, so it
-doesn't matter what an interrupt or mvn leaves in it.  The user's earlier ruling (near
-calls inside a linker object, far at its boundaries) is v2: once it all works, calls
+doesn't matter what an interrupt or mvn leaves in it.  My earlier ruling (near calls
+inside a linker object, far at its boundaries) is v2: once it all works, calls
 within an object become jsr / rts (the linker already keeps an object's code in one
-bank) and an object's own globals become DBR relative.  The user (2026-10-25): "Start
+bank) and an object's own globals become DBR relative.  I said (2026-10-25): "Start
 with large data, far calls.  We'll try and compile to an automatic mixed model": the
 compiler and linker choose near or far for each call and each piece of data themselves,
 so v1 is all far and the mixed model is the goal of step 7.
@@ -111,7 +111,7 @@ addressed through a pointer.  The alternative is a fixed direct page of pseudo r
 (callee saved, as the 65C64's [0x80 + W]) with locals stack relative (d,s): cheaper calls,
 but d,s only works with lda/sta/adc/and/cmp/eor/ora/sbc and (d,s),y is near only, so far
 pointers in locals would always be copied to the direct page first.  Recommendation: the
-frame as direct page (as far as I know WDC's compiler does the same).
+frame as direct page (as far as is known, WDC's compiler does the same).
 
 Calling convention:
 
@@ -124,7 +124,7 @@ Calling convention:
 - Variadic arguments as on the 65C64 (float as double); va_arg stays Libc65's macro.
 - A, X, Y and the flags may change; D, DBR, S and the mode are kept.
 
-Register arguments (the user, 2026-11-02: a fixed rule, a label suffix, the assembly given
+Register arguments (decided 2026-11-02: a fixed rule, a label suffix, the assembly given
 register entries; 2026-11-03: "the only assembler, linker and compiler that is ever going to
 see this source is this one", so extern "C" functions take them too):
 
@@ -189,14 +189,14 @@ see this source is this one", so extern "C" functions take them too):
   shifts', IR816PassesFrameOffsets), and IR816FindReads takes any of the frame as read.
   With softfloat.cpp compiled they are called as functions, their arguments pushed.
 
-Bank 0 (the user, 2026-10-25): "all that is allowed in bank zero is the stack and direct
+Bank 0 (decided 2026-10-25): "all that is allowed in bank zero is the stack and direct
 page variables.  Place no code there."  The hardware still needs the vectors at
 $00FFE4-$00FFFF, and an interrupt starts in bank 0 (the vectors are 16 bits, PBR becomes
 0), so bank 0 also holds the vector table and one 4 byte jml stub per vector (reset's
 included), placed with .section ..., at address.  The linker (SetBankSize) refuses any
 other section there.
 
-Pointers: far (4 bytes, 24 bit address, top byte 0).  The user (2026-10-25): far pointers
+Pointers: far (4 bytes, 24 bit address, top byte 0).  My ruling (2026-10-25): far pointers
 are stored in 32 bits with the top 8 bits ignored, so as not to switch between 8 and 16
 bit mode; they are loaded and stored as two 16 bit words.  The compiler keeps the top
 byte 0 so == and != need no mask (Assembler65816Syntax.txt rulings).  Following one: put it in the frame
@@ -304,7 +304,7 @@ Each step ends with every 65C64 suite still passing, so the 65C64 doesn't regres
 	reciprocal slice MathInvert (Libc65/MathTbls/MathInvert.asm, linked by AddMathTables
 	too); R816_UDiv32/URem32 jump to them when both operands are under 65536.  (2026-11-06: replaced
 	by shift and subtract, see below.)
-	2026-10-29, the runtime's calling convention (user chose operands in scratch):
+	2026-10-29, the runtime's calling convention (I chose operands in scratch):
 	R816_Mul16/32 and R816_UDiv/URem16/32 take a at D + 15 and b at D + 19 in the
 	caller's scratch bytes (IR816_SCRATCH_ARGUMENT_A/_B) and run on the caller's D,
 	using D + 1 to D + 14 too; nothing is pushed or removed.  The signed divides (IR,
@@ -591,8 +591,8 @@ Each step ends with every 65C64 suite still passing, so the 65C64 doesn't regres
 	384/384, TestStandardLib 161/161.
 	Excluded on the W65C816: TestListVariable (more than 16MB), and as too slow for the 4G
 	instructions a program gets (they pass when given longer, TEST_PROJECT65_STEPS):
-	TestMapStringIntAndPointer, TestSetUnknown, TestMapUnknownUnknown.  The user's ruling
-	for int 16: overload sets of 32 bit ints get a 16 bit family under __W65C816__
+	TestMapStringIntAndPointer, TestSetUnknown, TestMapUnknownUnknown.  My ruling for int
+	16: overload sets of 32 bit ints get a 16 bit family under __W65C816__
 	(AssertInt, IntToString, CChars and CString::Append, CNumber::Init, Read/WriteInt32
 	...), never mixed 16 and 32 bit, and the tests' expected values (and some variables)
 	are fixed to what the test means.  The int 16 traps found, all silent:
@@ -615,7 +615,7 @@ Each step ends with every 65C64 suite still passing, so the 65C64 doesn't regres
 	816 assembly, frames over 48KB are an error, Libc65's high heap starts after a
 	program past 2MB.  Debugging: TEST_PROJECT65_ONLY=<tests> runs some programs;
 	gcHeap.IsValid() between statements finds what corrupts the heap.
-	Warnings (2026-10-26, the user asked): the generator has a second CCPPErrors for
+	Warnings (2026-10-26, I asked): the generator has a second CCPPErrors for
 	warnings (each token at most once; they don't fail a unit) and the builder collects
 	them (GetWarnings; Generate's pszWarnings).  "Integer overflow": a constant int
 	expression whose exact value doesn't fit its type (signed, or an unsigned sum,
@@ -659,7 +659,7 @@ Each step ends with every 65C64 suite still passing, so the 65C64 doesn't regres
 	formats, writes, reads, seeks, renames and deletes): signed / and % by a power of 2
 	as shifts and an add (and signed ones of values never negative as unsigned);
 	Libc65's mktime and gmtime without a loop over the years; and frames on a page
-	(AlignFrame) only where really worth it (the user: keep the stack), and never for
+	(AlignFrame) only where really worth it (my ruling: keep the stack), and never for
 	a function that may recurse (in a cycle of calls its unit can see, or calling
 	itself).  By default estimated: a function with loops whose direct page accesses,
 	weighted 8 for each loop they are in, are more than 3 times what aligning costs a
@@ -676,7 +676,7 @@ Each step ends with every 65C64 suite still passing, so the 65C64 doesn't regres
 
 8.	The real machine: a memory map description (ROM and RAM regions, load and run
 	addresses, the bank swap), a ROM image as the link output, a start up in the
-	style of the user's startup.asm (copy, swap, zero bss, stack, D, DBR, call main),
+	style of my startup.asm (copy, swap, zero bss, stack, D, DBR, call main),
 	C interrupt handlers (__attribute__((interrupt)): save registers, set the mode and
 	D, rti), and the emulator modelling the swap (see the memory notes).
 
@@ -704,8 +704,8 @@ Testing throughout
 - Cycle counts of the projects after each change in step 7, kept in a table.
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
 1.	Answered (2026-10-25): int is 16 bits; "to get a 32 bit int explicitly declare it as
 	an int32" (int32_t / int32 are long).  No 32 bit int option.

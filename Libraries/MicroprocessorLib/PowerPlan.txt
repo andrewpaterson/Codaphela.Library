@@ -1,11 +1,11 @@
 Power-up in the simulation
 ==========================
 
-Planned 2026-11-26 (the user: "the way power works in Logicim is a bit weird / broken.  Power is instantaneously
+Planned 2026-11-26 (I said: "the way power works in Logicim is a bit weird / broken.  Power is instantaneously
 applied on connection", then "a proper power-up model.  Let's go on a tangent and plan it").  Built 2026-11-26 (see Built).  The
-electronics choices here are mine (the user, 2026-11-26: "whatever you suggest goes"); the questions at the end are
-the user's.  Beside LogiCim's KicadImporterLib/ResistorsPlan.txt and PullsPlan.txt, which this leans on for the
-weak drive (step 7).
+electronics choices here are the plan's (I said 2026-11-26: "whatever you suggest goes"); the questions at the end are
+mine.  Beside LogiCim's KicadImporterLib/ResistorsPlan.txt and PullsPlan.txt, which this leans on for the weak
+drive (step 7).
 
 
 How power works today
@@ -56,7 +56,7 @@ The model (decided)
     Power going stops it: its outputs undriven (their traces' other ports told, CTrace::NotifyUndriven), its events
     off the timeline, its state forgotten.
   - What a chip remembers when its power comes (a flip-flop's bit, a counter, a register) is a setting of the
-    simulation, the power-up state (the user, 2026-11-26):
+    simulation, the power-up state (decided 2026-11-26):
       Random        each bit high or low from a seed the simulation keeps: as a real part comes up, the same seed
                     giving the same run, another seed showing whether reset sets everything.  LogiCim's default.
       Zero          every bit low, as ResetState gives now.  For tests, and for logic without power-up noise.
@@ -124,28 +124,28 @@ KicadImporterLib
     TestLogicimLib, TestKicadImporterLib; the website's decode check.
 
 
-Questions for the user (put one at a time, recommendation first)
-------------------------------------------------------------------
+Questions for me (put one at a time, recommendation first)
+----------------------------------------------------------
 
-  1. What a chip remembers when its power comes: decided 2026-11-26 (the user: "Put it in the PowerPlan.txt
+  1. What a chip remembers when its power comes: decided 2026-11-26 (I said: "Put it in the PowerPlan.txt
      please"), a setting, the power-up state (the model, step 5, step 9), Random by default in LogiCim.
   2. A supply placed by hand, and every circuit saved before this: recommended on from time 0 with no rise, as now,
      so the tests and saved circuits keep their timing; imported boards rise over 1ms.  Or every supply rises over
      1ms, the timing of every test moving by it.
-     Decided 2026-11-26 (the user): as recommended.
+     Decided 2026-11-26: as recommended.
   3. Found while building (2026-11-26): LogiCim runs 0.25 simulated ns a real ms by default, so a 1ms ramp is 67
-     minutes to watch and the DS1813's 150ms a week.  Decided (the user: "Fast-forward"): LogiCim runs flat out,
+     minutes to watch and the DS1813's 150ms a week.  Decided (my answer: "Fast-forward"): LogiCim runs flat out,
      without pacing, until every supply has arrived and every supervisor has let go, then at its speed; the timings
      stay real, and the reset time can still be shortened per simulation (step 7).
-  4. Found while building (2026-11-26): the DS1813 needs PullsPlan.txt's weak drive, not built.  Decided (the user:
+  4. Found while building (2026-11-26): the DS1813 needs PullsPlan.txt's weak drive, not built.  Decided (my answer:
      "Build the weak drive now"): PullsPlan's simulation part first (a released line going to its pull level at
      once until ResistorsPlan's RC curve exists), then the DS1813 on it; the importer's pulls and their drawing later.
-  5. Found while building (2026-11-26): a click on a component in LogiCim selects or moves it.  Decided (the user:
+  5. Found while building (2026-11-26): a click on a component in LogiCim selects or moves it.  Decided (my answer:
      "Power command"): Simulation, Power On/Off, with a key, switches the selected supplies, or every supply when none
      is selected (the board's power switch), in place of clicking a supply.
   6. Found while building (2026-11-26): an imported chip's power pins are hidden and each chip gets two private
-     supplies at its implied VCC (PowerPortsImplicitly), so there is no rail for a regulator to drive.  Decided (the
-     user: "Hidden power pins join their named rail"): a chip's hidden VCC and GND join the nets their KiCad power
+     supplies at its implied VCC (PowerPortsImplicitly), so there is no rail for a regulator to drive.  Decided (my
+     answer: "Hidden power pins join their named rail"): a chip's hidden VCC and GND join the nets their KiCad power
      pins are on, by name, as tunnels of that name would; each rail gets one supply, a regulator a fed supply on its
      output rail.  The drawing doesn't change.
 
@@ -157,7 +157,7 @@ Built
 state, the DS1813 on PullsPlan's weak drive; TestPower, TestPull), LogicimLib and LogiCim (supply views, rails,
 the supervisor's view, Power On/Off, the power-up setting, fast-forward), KicadImporterLib (rails, regulators as fed
 supplies, the DS1813; TestKicadSchemPower runs Power and Reset and the Processor Reset Device).  LVC's 5V figures
-were added then (the user), from the single gates' datasheets, so Power and Reset's 74LVC1G17 buffers the reset at
+were added then (by me), from the single gates' datasheets, so Power and Reset's 74LVC1G17 buffers the reset at
 5V.  The Processor Reset Device's reset reached past R1 once ResistorsPlan's part 1 joined series resistors (later
 on 2026-11-26).
 

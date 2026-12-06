@@ -2,24 +2,24 @@ CppCompilerLib: the optimiser's outstanding fixes and optimisations
 ===================================================================
 
 A plan for every item in the "Not done" list of Docs/compiler/design/ir.md, which took over OptimiserPlan.txt's
-open items when that plan finished (2026-11-26).  Written 2026-12-04 at the user's request ("Plan all the
+open items when that plan finished (2026-11-26).  Written 2026-12-04 at my request ("Plan all the
 outstanding fixes and optimisations").  Finished 2026-12-04: every stage is built or decided (see the note at the
 end).
 
-On 2026-12-04, earlier in the day, the user closed the search for compiler speed-ups (W65C816SpeedPlan, and
+On 2026-12-04, earlier in the day, I closed the search for compiler speed-ups (W65C816SpeedPlan, and
 MixedModelPlan.txt).  This plan doesn't reopen anything that search measured and closed.  Its speed items are
-the ones ir.md left "the user's to ask for", and each one is a question below.
+the ones ir.md left for me to ask for, and each one is a question below.
 
 
 Where it is
 
 	Finished (2026-12-04): stages 1 to 6 built and committed, 7 to 9 measured and recorded; question 4 didn't
 	arise.  Stage 1 is a correctness fix.  Stages 2, 3 and 6 leave the code the same.  Stages 4 and 5 change
-	the code (stage 5 makes TestBaseLib65 on the 65C64 worse, which the user accepted).  Stage 7 only measures.
+	the code (stage 5 makes TestBaseLib65 on the 65C64 worse, which I accepted).  Stage 7 only measures.
 	Stage 8 was reading.  Stage 9 is an edit of ir.md.
 
 
-The rules (OptimiserPlan.txt's, which the user set on 2026-11-21 and which still hold)
+The rules (OptimiserPlan.txt's, which I set on 2026-11-21 and which still hold)
 
   1. A stage that changes the code: every program of the three *65 suites still passes on both processors, and
      no suite's total of cycles or of bytes gets worse on either.  A stage marked "same code" must leave every
@@ -67,7 +67,7 @@ How a stage is proved
 	one's.  Then the same in C++ in TestCppCompilerLib's W65C816 cases, to see whether the front end really
 	gives the shape (a short of an unsigned short counter).
 
-	The fix, the user's choice (question 1, 2026-12-04): carry C++'s "a signed overflow is undefined" into the
+	The fix, my choice (question 1, 2026-12-04): carry C++'s "a signed overflow is undefined" into the
 	IR, where today only constants' IR has it.  The flag already exists: IRF_NoSignedWrap on add, sub, mul, neg
 	and shl (IROpcode.h), which CCPP65IRFrontEnd::MarkSigned sets only when mbConstants.
 	  a. MarkSigned marks every signed integer add, sub, mul, neg and shl, in all IR.  The printer writes the
@@ -108,7 +108,7 @@ How a stage is proved
 
 	CIRModule::SetTargetOpcodes and the opcodes numbered from IRO_NumGeneric (the IR's "machine level") are used
 	only by TestIR.cpp's gasTestIRTargetOpcodes.  No back end uses them.
-	The user's choice (question 2, 2026-12-04): delete them (CIRModule's two fields and three places, the
+	My choice (question 2, 2026-12-04): delete them (CIRModule's two fields and three places, the
 	parser's lookup, the test, and ir.md's line), since the back ends work on their own text.
 	Proof: TestCppCompilerLib, and the listings are the baseline's.
 
@@ -130,7 +130,7 @@ How a stage is proved
 	     x / 255 and x % 255 of one x are still priced together.
 	  c. Only 255 at first.  The same trick works for 2^k - 1 in general (15 in a byte), but the suites'
 	     trace of 2026-11-22 found only 255.  Generalising waits until a trace finds another divisor.
-	  d. The W65C816 only: the 65C64 has a divide, and it isn't a real processor (the user, 2026-12-01).
+	  d. The W65C816 only: the 65C64 has a divide, and it isn't a real processor (decided 2026-12-01).
 	Tests: TestIR.cpp cases that check every x of the range against the interpreter, a range that reaches
 	65280 (must stay a multiply or a call), and the remainder.  Proof: the suites on both processors (the
 	65C64's listings should be the same), with cycles and bytes against stage 0.
@@ -168,7 +168,7 @@ How a stage is proved
 	OptimiserPlan's reason still holds: a table kept in the pass context would have to be worked out again after
 	every pass that changes the function.  ir.md's line is reworded to say that this is a decision, not
 	something left undone.
-	The user's choice (question 3, 2026-12-04): build it, because it is a cleanup with a proof.
+	My choice (question 3, 2026-12-04): build it, because it is a cleanup with a proof.
 
 
 7. Two measurements (no code change)
@@ -197,34 +197,34 @@ How a stage is proved
 	4 (question 4 then).  If not, it goes into ir.md's decisions as measured and not worth building.
 
 
-9. The profile ideas and the 65C64's profile (won't do: the user, 2026-12-04)
+9. The profile ideas and the 65C64's profile (won't do: decided 2026-12-04)
 
 	From ir.md's list, discussed on 2026-10-30 and never built:
-	  - Pointer aliasing by guarded versioning from a profile.  The user said "measure first": treating every
+	  - Pointer aliasing by guarded versioning from a profile.  I said "measure first": treating every
 	    pointer parameter as restrict saved at most about 0.2% of the W65C816 suites' cycles (2026-10-31, an
 	    upper bound).
 	  - Per-call costs, caller to callee edges, argument values and branch outcomes from a profile, for inlining
-	    and layout.  The speed search the user closed on 2026-12-04 found that inline limits doubled bought
+	    and layout.  The speed search I closed on 2026-12-04 found that inline limits doubled bought
 	    -0.94% for +5% size, and no code generator change gave more than about 1%.
-	  - Profile-guided passes on the 65C64.  The 65C64 isn't a real processor, and the W65C816 comes first (the
-	    user, 2026-12-01).
-	The user's choice (question 5, 2026-12-04): move all three into ir.md's decisions as won't do, with these
+	  - Profile-guided passes on the 65C64.  The 65C64 isn't a real processor, and the W65C816 comes first (decided
+	    2026-12-01).
+	My choice (question 5, 2026-12-04): move all three into ir.md's decisions as won't do, with these
 	numbers, and take them out of "Not done".
 
 
-Questions (each to be put to the user one at a time, the recommended answer first)
+Questions (each to be put to me one at a time, the recommended answer first)
 
 	1. Stage 1's fix: (a) mark signed arithmetic no-wrap in all IR and audit the passes that rewrite it
 	   (recommended), or (b) always ask for a proof, which loses CNumber's reductions.
-	   Answered 2026-12-04, the user: "(a)".
+	   Answered 2026-12-04: "(a)".
 	2. Stage 3: delete the target opcodes (recommended), or keep them.
-	   Answered 2026-12-04, the user: "(a)", delete them.
+	   Answered 2026-12-04: "(a)", delete them.
 	3. Stage 6: build the signed rules into the shared table under a cross-check (recommended), or won't do.
-	   Answered 2026-12-04, the user: "(1)", the first option: build it.
+	   Answered 2026-12-04: "(1)", the first option: build it.
 	4. Stage 8: answered after its reading, if either idea survives.
 	5. Stage 9: won't do for the three profile ideas (recommended), or plan any of them.
-	   Answered 2026-12-04, the user: "(a)", won't do for all three.
-	Stages 2, 4, 5 and 7 have no open question, since ir.md left 4 and 5 for the user to ask for, and this plan
+	   Answered 2026-12-04: "(a)", won't do for all three.
+	Stages 2, 4, 5 and 7 have no open question, since ir.md left 4 and 5 for me to ask for, and this plan
 	is that request.  Questions 1, 2, 3 and 5 are answered; 4 waits for stage 8's reading.  Building still
 	waits for a go-ahead.
 
@@ -344,7 +344,7 @@ Stage 4 (2026-12-04): x / 255 as (x + (x >> 8) + 1) >> 8.  Changes the code; Tes
 	TestSupportLib65 on the W65C816: 114,711,121,366 to 114,703,330,635 cycles (-7,790,731) and 78,491,025 to
 	78,490,548 bytes (-477).  The other five totals are the baseline's.
 
-Stage 5 (2026-12-04): built, measured and committed.  It breaks the rules on one suite; the user ruled to
+Stage 5 (2026-12-04): built, measured and committed.  It breaks the rules on one suite; I ruled to
 break them ("Break the rule, it's the 65C64 it is not that important").
 
 	IRSA_Carried takes IRSA_NoWrites too.  The check before it: MarkNoWrites runs in InlineUnit, before the unit's
@@ -364,7 +364,7 @@ break them ("Break the rule, it's the 65C64 it is not that important").
 	65C64 is worse: a load kept across a call there is a frame slot (stored before the call, read after, the frame
 	4 bytes bigger in XMLParser), which costs more than the reload it saves (FloatPrinter, TestFloat32Plane,
 	XMLParser).  Within one unit nowrites already makes that trade; carrying it makes it in more places.  The
-	rules say no suite gets worse; the user accepted it for the 65C64.
+	rules say no suite gets worse; I accepted it for the 65C64.
 
 Stage 7 (2026-12-04): the two measurements, at stage 4.
 

@@ -12,7 +12,7 @@ Where it stands (2026-11-16)
   6. Done, with the soft float test: ConstexprFloatAgrees, run on both targets with Libc65's soft float linked (the conformance test links it for a case that calls it).  They agree.
   7. Done, and needed for compliance after all ([basic.start.static] 2: a constexpr global has its value before any dynamic initialisation): a constexpr global is its value as data (CCPPConstants::AppendData), with no start up code.  A const global that isn't constexpr is made as before, even when its initialiser is a constant; that is allowed (an implementation may do constant initialisation, it isn't made to), but the order it gives is then the start up code's.
   8. Done: each failure has a reason, given where a constant was needed (CCPPUnit::ConstantError) with the constexpr calls it failed in (CCPPConstants::Run; a function that calls itself is named once, with how often); the limits are compile options (CCPPCompileOptions::muiConstantSteps, muiConstantDepth); the definition's checks are CCPPConstants::CheckDefinition.
-  It is stage 4 of Part B in CppParserTodo.txt (section 6), planned on its own at the user's word: "run the IR at compile time but plan this step out all on its own".  Found by reading the code and by compiling small programs with hcp65build; check each statement about the code before relying on it.
+  It is stage 4 of Part B in CppParserTodo.txt (section 6), planned on its own at my word: "run the IR at compile time but plan this step out all on its own".  Found by reading the code and by compiling small programs with hcp65build; check each statement about the code before relying on it.
 
 
 Where things are

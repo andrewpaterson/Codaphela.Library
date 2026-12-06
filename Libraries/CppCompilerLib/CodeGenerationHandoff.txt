@@ -9,8 +9,8 @@ ConsolidationPlan.txt's, not this note's: "How this meets ConsolidationPlan.txt"
 Nothing here is pushed.  Every commit named is local on master, in CommonLibraries unless HCP65 is said.
 
 
-What the user asked for
------------------------
+What I asked for
+----------------
 
 1. Compare the two generators and say what it would take to optimise the 65C64's further (done).
 2. Optimise the W65C816's code (done, in items, each measured and committed).
@@ -19,7 +19,7 @@ What the user asked for
 4. Afterwards: W made an ordinary register, the 65C64 assembly cleaned up, the index tree's byte cast, and
    three small 65C64 items (two built, one measured and left).
 
-The user's rulings that shaped it are listed under "Rulings" below.  Follow them; ask before changing any.
+My rulings that shaped it are listed under "Rulings" below.  Follow them; ask before changing any.
 
 
 Where the numbers are
@@ -81,7 +81,7 @@ W65C816, 2026-11-13 (all in IR.txt and W65C816.txt where they belong):
 	e1c976b26                   W a fourth register between calls
 	5f9d94369                   a cpy W, 0 where W is 0 already goes
 	2b998ccae                   Fits32BitRegister named for V and W
-	84030500b + HCP65 952710a   W a register like any other (the user's ruling)
+	84030500b + HCP65 952710a   W a register like any other (my ruling)
 	HCP65 f1fddfa               string.asm and softfloat.asm no longer keep W
 	6f9fb8a16                   a cmp V, 0 or cmp W, 0 straight after the register is written goes
 	d66d0bc7a                   a load's or store's cpy reads through a pointer in W ([W])
@@ -134,12 +134,12 @@ Measured and not built: don't do these again without a new idea
 	V in a function that has a frame    Half the instructions run are in such functions and it would be worth
 	                                    1 to 2% after its costs, but the frame would have to be addressed from S
 	                                    with the pushed depth counted at every push and pull, and add, sub and
-	                                    cmp can't address with S.  The user: not worth the S management.
+	                                    cmp can't address with S.  My answer: not worth the S management.
 	Register copies at entry            At most 0.3% (cpy X, A where the parameter could be used from A), two
 	                                    thirds of it in CompareMNodeKey.  Needs copy forwarding and register
 	                                    liveness in the text passes; a cheap version (a parameter used only by
 	                                    the first instruction is taken from A) would get about 0.1%.  Offered to
-	                                    the user, not answered.
+	                                    me, not answered.
 	A constant divisor routine (816)    R816_UDiv32 is already about 18 cycles a bit; a constant saves only the
 	                                    operands' set up.
 
@@ -147,7 +147,7 @@ Measured and not built: don't do these again without a new idea
 Rulings
 -------
 
-The user's, in order.  The W65C816's are also in W65C816.txt and the memory notes.
+Mine, in order.  The W65C816's are also in W65C816.txt and the memory notes.
 
 - Commit as work goes, look for code smells and clean up; commits by path, no co-author line.
 - 65C64 inlining: measure and pick the knee (24/48/96/32 was picked).
@@ -167,7 +167,7 @@ The user's, in order.  The W65C816's are also in W65C816.txt and the memory note
   the stub off a call through a pointer, but changes what &f, vtables, thunks and assembly that takes a function
   pointer mean.  Don't build or offer either again.
 
-Nothing is waiting for the user.  Closed (2026-11-14), don't offer again:
+Nothing is waiting for me.  Closed (2026-11-14), don't offer again:
 
 - 8 bit results returned zero extended.  The 4,000 was a static count of masks after calls, never weighed in a
   profile.  The callee would have to mask whatever it didn't already know was clean, so only calls to callees
@@ -222,7 +222,7 @@ Rules that were learnt the hard way:
 What is left
 ------------
 
-In the order I would do it.
+In the recommended order.
 
 1. Done 2026-11-14: the full sweep (/home/r2d2/CodaphelaSweep/2026-11-14) on 8ec7fe07f (a commit later rebased away) and HCP65 9a504ea,
    116 builds and 114 runs, all passed.
@@ -235,7 +235,7 @@ In the order I would do it.
    CIRW65C816Backend::CopyAddressedParameters; the front end never writes such IR, so no C++ program's code
    changed (none of the four 65 suites on the W65C816 made a copy).
 
-3. The value facts and more speed on the 65C64: the plan below (the user, 2026-11-14), steps B to G.
+3. The value facts and more speed on the 65C64: the plan below (2026-11-14), steps B to G.
 
 4. The rest of the consolidation is ConsolidationPlan.txt's (below).  Don't start it from here.
 
@@ -245,11 +245,11 @@ In the order I would do it.
 The plan for the rest (2026-11-14)
 ----------------------------------
 
-Asked for by the user once items 1 and 2 were done; Part 2 included at their word.  Thresholds: item 3 is built
-only if it would save 0.3% of cycles or more; steps C to G stop when the next is estimated below 0.2%.
+I asked for it once items 1 and 2 were done; Part 2 included at my word.  Thresholds: item 3 is built only if
+it would save 0.3% of cycles or more; steps C to G stop when the next is estimated below 0.2%.
 
 Where a fix goes: stage 7 of ConsolidationPlan.txt only moves the back ends' code, so a change to allocation,
-block order or selection survives it; stage 8 (if the user wants it) replaces the passes over the written text
+block order or selection survives it; stage 8 (if I want it) replaces the passes over the written text
 (CIR65Peephole and the like).  So fixes go in allocation and ordering where they can, and a new text pass is the
 last resort.
 
@@ -367,7 +367,7 @@ to a return 0.34, back edge 0.27); constants 1.25.  Each step's candidates group
 	   is 0.34%: the epilogue is written at each return instead, when not optimising for size (below: -0.25%,
 	   -0.41%, -0.23%, code +0.7% to +1.1%, 5 programs slower by under 0.1%).  Constant selects round a bra
 	   0.08%; back edges are in big loops with calls (the largest 0.05%).  Dropped.
-	F  constants: cpy W, 0 before mul and div 0.23% (the user's ruling: W is 0 for them, and they change it);
+	F  constants: cpy W, 0 before mul and div 0.23% (my ruling: W is 0 for them, and they change it);
 	   a narrow store of 0 through a register 0.10%; the rest under 0.1% a pattern.  Dropped.
 
 Part 2, the W65C816: step A on it, then the same estimate, build and measure for what it shows.  The last
@@ -414,9 +414,9 @@ and neither fixed:
 How this meets ConsolidationPlan.txt
 ------------------------------------
 
-ConsolidationPlan.txt (2026-11-11) is the user's plan for reshaping the whole compiler, in twelve stages.  It is
-run to the end of stage 5; stages 6 to 11 wait for the user, who comes back then to stage 8's question.  The
-"Part 3" of this work's plan was written without it in mind and overlaps its later stages:
+ConsolidationPlan.txt (2026-11-11) is my plan for reshaping the whole compiler, in twelve stages.  It is run to
+the end of stage 5; stages 6 to 11 wait for me, and I come back then to stage 8's question.  The "Part 3" of
+this work's plan was written without it in mind and overlaps its later stages:
 
 	Part 3's row                                      Where it belongs
 	Profiler                                          Done here (699f7772e).

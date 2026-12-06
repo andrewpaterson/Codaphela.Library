@@ -1,12 +1,12 @@
 The mixed model for the W65C816: near data through the data bank register, near calls placed by the linker
 ==========================================================================================================
 
-WON'T DO (the user, 2026-12-04: "Mark the plan won't do").  Step 1 was measured (section 0): setting the data bank
-register in each function saves 0.02% of the compiled cycles at best, near calls 0.18%, and 0.46% in a one bank
-program only with every assembly routine converted.  Nothing was built.  The plan is kept as the record of what
-was measured and why it stopped; don't offer it again without a new idea.
+WON'T DO (2026-12-04: "Mark the plan won't do").  Step 1 was measured (section 0): setting the data bank register
+in each function saves 0.02% of the compiled cycles at best, near calls 0.18%, and 0.46% in a one bank program
+only with every assembly routine converted.  Nothing was built.  The plan is kept as the record of what was
+measured and why it stopped; don't offer it again without a new idea.
 
-A plan, written 2026-12-04 at the user's request.  It took over two lines of W65C816.txt
+A plan, written 2026-12-04 at my request.  It took over two lines of W65C816.txt
 step 7 ("near calls inside an object (jsr), DBR relative globals"); near and zero pointers are not in it (section 9).
 The design it changes is Docs/compiler/design/w65c816.md and Assembler65Lib's Docs/compiler/design/assembler.md.
 
@@ -14,8 +14,8 @@ The design it changes is Docs/compiler/design/w65c816.md and Assembler65Lib's Do
 0. Step 1, measured 2026-12-04
 ------------------------------
 
-The user answered question 1 ("Per function") and asked for step 1, to see whether the gains are better.  They
-are not: both halves measure well under section 1's bound, and setting the register in each function gains
+I answered question 1 ("Per function") and asked for step 1, to see whether the gains are better.  They are
+not: both halves measure well under section 1's bound, and setting the register in each function gains
 least of all.
 
 TestBaseLib65 on the W65C816, the Release 64 bit runner, 186 programs, all passing, CommonLibraries ad3882ac7:
@@ -55,7 +55,7 @@ routines).  No program's text fits a bank (91KB to 546KB, 144KB at the median), 
 
 The second assembly: assembling is 6.8 s of the 83.7 s of compile time summed over the threads, 8%.
 
-One bank programs (the user: "Measure a one bank program first").  TestCppCompilerLib's W65C816 programs
+One bank programs (I asked: "Measure a one bank program first").  TestCppCompilerLib's W65C816 programs
 (TestCPP816RunProject: MD5, RedBlackTree, QuickSort, MersenneTwister, new and delete, the sprite and Tide video
 projects, FloatHelper, Quaternion and the test's own sources), 151 programs with a bank of text or less, 105.5M
 cycles, 90.1M compiled:
@@ -77,13 +77,13 @@ Nothing was built: these are counts of what ran, each short form priced at its c
 (32KB, one bank), which runs under the kernal, was not measured, nor were the kernal and the drivers.
 Calls reached through code that takes an address with immediates are found only when they ran.
 
-My recommendation on these numbers: don't build it.  Per function data bank setting is 0.02% at best, near
+The recommendation on these numbers: don't build it.  Per function data bank setting is 0.02% at best, near
 calls 0.18% at best with clusters and every assembly routine converted (0.46% in a one bank program), for a second assembly of every
 unit, two frame shapes and a new way to read the wrong data silently.  The 34.3M accesses through bank 0
 pointers are the one thing here that was not known; they are section 9's zero pointers, not this plan's.
 
 
-Near data access, looked at after (the user, 2026-12-04: "Look at near data access optimisations", then
+Near data access, looked at after (I asked, 2026-12-04: "Look at near data access optimisations", then
 "mark this as finished, not worth the effort").  FINISHED: nothing to build, don't offer it again without a new
 idea.  Where compiled code's data accesses land, the same suite, shares of the compiled cycles:
 
@@ -119,7 +119,7 @@ idea.  Where compiled code's data accesses land, the same suite, shares of the c
   groups functions that call each other into banks to make as many near as it can.
 - Every short field is a relocation the final link range checks.  That check is the proof: a wrong decision is a
   link error, never wrong code.
-- What it can save is small, and the user should see that before any of it is built.  From the histogram of
+- What it can save is small, and I should see that before any of it is built.  From the histogram of
   2026-12-03 (TestBaseLib65, W65C816, 186 programs, 16.89G compiled cycles of 24.31G):
 
 	jsl run 44,869,722 times.  A jsr is 2 cycles less; rts and rtl are both 6.
@@ -133,7 +133,7 @@ idea.  Where compiled code's data accesses land, the same suite, shares of the c
 - What that bound leaves out, none of it measured: instructions that have no long form (inc, dec, stz, asl, lsr,
   bit, ldx, ldy, cpx on a global are a load, an operation and a store through A today); a byte saved at every site;
   and code that uses globals more than BaseLib's tests do (the kernal, drivers).
-- My recommendation: step 1 (measure) and step 2 (the data bank convention, checked on the emulator) first, then
+- The recommendation: step 1 (measure) and step 2 (the data bank convention, checked on the emulator) first, then
   near data.  Near calls only if step 1 shows more than this bound suggests: they change the frame, the stack
   walker, the profiler and the debugger for half a percent at most.
 
@@ -194,7 +194,7 @@ Why not the other ways:
 - The bounce table of 2026-10-24.  It makes a call into an object dearer to make calls inside it cheaper.  With the
   linker's proof a far call costs what it does now.
 
-How the source says it (the syntax is the user's to rule, question 2): a directive, .mixed, to the end of its
+How the source says it (the syntax is mine to rule, question 2): a directive, .mixed, to the end of its
 section as .relax is, which the back end writes in each function.  After it:
 
 	jsl Label, jml Label		jsr / jmp when the map says Label is a near function
@@ -218,8 +218,8 @@ Assembly without .mixed is assembled exactly as written, so hand assembly is far
 	- anything the kernal calls back in a user program, if there is such a thing (step 2 finds out)
 	- C interrupt handlers, when W65C816.txt step 8 builds them
 
-	The user asked for the register to be set "where setting the DBR is faster".  A function that sets it for
-	itself pays phb, phk, plb and a plb at the end, 14 cycles, when the data is in its own bank, and 20 with a
+	I asked for the register to be set "where setting the DBR is faster".  A function that sets it for itself
+	pays phb, phk, plb and a plb at the end, 14 cycles, when the data is in its own bank, and 20 with a
 	pea when it isn't.  It would win only in a function making more than 14 to 20 near accesses a call, and
 	with a register that is already right nothing pays at all.  So: set at the edges of a link, never inside.
 	A second near bank for one function (a loop over an array in another bank) is the per function case that
@@ -313,7 +313,7 @@ TEST_PROJECT65 switch compare the two models in one binary.
 		- the share of calls run that would be near: with today's order, with 5.3's clusters, and how many go
 		  to functions whose address is taken (a script over the maps and the profile's call sites)
 		- what assembling a suite costs beside compiling it
-		Then the user decides on near calls (question 3).
+		Then I decide on near calls (question 3).
 	2.	The data bank convention: every entry from outside a link and every plb, mvn, mvp and rti in Libc65,
 		UserLib, the kernal, the drivers, the boot program and BaseLib's assembly; the emulator's check (4.5)
 		run over the suites and the kernal's tests as the code is today; the convention written on the calling
@@ -329,14 +329,14 @@ TEST_PROJECT65 switch compare the two models in one binary.
 		into them and deleted.
 
 
-7. Questions for the user
--------------------------
+7. Questions for me
+-------------------
 
 One at a time, the recommended answer first.
 
 	1.	The data bank register: set once for a link and kept (4.1), or set by each function that gains from it?
 		Recommended: once.  Inside a link nothing then pays to set it.
-		Answered (the user, 2026-12-04): "Per function."  Sections 4.1 and 4.5 were written for once a link and
+		Answered (2026-12-04): "Per function."  Sections 4.1 and 4.5 were written for once a link and
 		are not rewritten: section 0 measured per function first.
 	2.	The syntax: .mixed as section 3 describes, or mnemonics of their own for "call, as near as the linker
 		allows"?  Recommended: .mixed, as .relax already works that way.
@@ -366,8 +366,8 @@ One at a time, the recommended answer first.
 -------------------
 
 - Near and zero pointers (2 bytes), and pointer arithmetic kept in its bank (IRF_InBank).  That is where the 15% of
-  the 2026-12-03 plan's section 6 is, and the user closed it on 2026-12-04.  The near bank made here is the first
-  thing it would need, but it also needs the heap and the stack in that bank, against the bank 0 ruling.
+  the 2026-12-03 plan's section 6 is, and I closed it on 2026-12-04.  The near bank made here is the first thing
+  it would need, but it also needs the heap and the stack in that bank, against the bank 0 ruling.
 - A second near bank chosen for one function from a profile (4.1).
 - A copy of the runtime's routines in each bank so that every call of them is near.
 - Operations on a global in memory (4.3), until step 1 counts them.

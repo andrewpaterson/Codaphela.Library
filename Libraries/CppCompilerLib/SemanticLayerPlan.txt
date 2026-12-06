@@ -2,14 +2,14 @@ CppCompilerLib: the semantic layer, put right
 =============================================
 
 A plan for findings 15 to 29 of SmellCheckFindings.txt: CCPPUnit and the classes round it.  Written 2026-11-22 at
-the user's "Plan fixes for the semantic layer".  The findings say where each thing is and what the clean form
-would be, and are not repeated here.  ConsolidationPlan.txt's stages 3 to 5 are where this layer got its shape;
+my "Plan fixes for the semantic layer".  The findings say where each thing is and what the clean form would
+be, and are not repeated here.  ConsolidationPlan.txt's stages 3 to 5 are where this layer got its shape;
 this plan finishes what they left and what has been added since.
 
 Where it is (2026-12-06): finished.  Every stage is done but stage 7 (tried and taken back, as was 23e's place
 question); stage 25's record, at the end, has part two's last table and what is left, and the note after it says
 what this file is now.  Part one (stages 0 to 16, 2026-11-22 and 23) and part two (17 to 25, planned 2026-11-23,
-checked and planned again 2026-11-24, built 2026-11-24 to 12-06) each have their questions answered.  The user on
+checked and planned again 2026-11-24, built 2026-11-24 to 12-06) each have their questions answered.  I said on
 2026-11-22: "Finish and commit,
 continue with all fixes in the semantic layer as planned.  Commit and clean-up as you go along."
 
@@ -22,7 +22,7 @@ What was checked before writing (2026-11-22, master 9a11fabbd)
     times from the unit, 70 of them in CPPUnitVtables.cpp).  Line numbers have moved; the names have not.
   - CCPPUnit has 605 functions in 13 files and 22,117 lines today.  It had 219 at stage 5's checkpoint
     (2026-11-14) and 556 when the findings were written (2026-11-21): the C++14 work and exceptions were built in
-    it.  That answers finding 15's "does not match today's size; I did not find out why", and it is the plan's
+    it.  That answers finding 15's "does not match today's size; the reason was not found", and it is the plan's
     first risk: the class grows by about fifty functions a day while that work goes on (question 1).
   - The IDE does not name CCPPUnit anywhere.  It reaches this layer through CCPPSemanticPass (Check, GetType,
     AppendType, FindChanges, the recorded enum, GetResolved, GetErrors), so nothing here changes the IDE's code
@@ -33,7 +33,7 @@ What was checked before writing (2026-11-22, master 9a11fabbd)
     CPPConstants.cpp.
 
 
-The rules (the questions say which the user settled, 2026-11-22)
+The rules (the questions say which I settled, 2026-11-22)
 
   1. The code the compiler writes stays as it is in every stage but two.  This layer decides what the C++ means;
      putting its decisions in one place should not change them.  A stage marked "same code" must leave every
@@ -52,7 +52,7 @@ The rules (the questions say which the user settled, 2026-11-22)
      checker's area's and keep their names.
   5. A helper that replaces several copies gets cases of its own in TestCppCompilerLib.
   6. The work is done in the CommonLibraries checkout itself (D:\gameengine on Windows, Codaphela on Linux, where
-     stages 17 on were done), on master, not in a worktree (the user,
+     stages 17 on were done), on master, not in a worktree (I asked,
      2026-11-22: "Why do you keep working in worktrees?").  A stage is committed when it has passed, by its own
      paths.  Nothing is pushed.  It is no longer the only work in the compiler (2026-11-24): the debugger's
      (DebuggerPlan.txt; its compiler stages A1 to A4 and C1 to C3 are in, F1 to F4 would touch the compiler
@@ -511,7 +511,7 @@ What this plan takes from the other areas' findings, and what it leaves
   part two takes it as stage 24 (question 10).
 
 
-Questions for the user
+Questions for me
 
 Open: none.
 
@@ -548,8 +548,8 @@ Answered 2026-11-22 ("1. Not really.  2. Yes.  3. Yes  5. Yes"):
 
 Answered 2026-11-23:
 
-  4. How stage 15e is done: the second way, what an expression is worked out once and read (the user, asked for
-     it planned out, was given the plan below and said "Yes, please.  Then once the other session is done:
+  4. How stage 15e is done: the second way, what an expression is worked out once and read (I asked for it
+     planned out, was given the plan below and said "Yes, please.  Then once the other session is done:
      begin").  Not the fifty moved as they are, and not ConsolidationPlan's stage 6.
 
 
@@ -610,12 +610,12 @@ the time).
      both worked out and compared, over TestCppCompilerLib, the conformance cases and the three *65 projects, on
      both processors.  Each disagreement is logged with the program that shows it and read: where the old
      switches differ from each other one of them is wrong for some program, which becomes a conformance case;
-     where only the new function differs, it is put right.  The list is shown to the user before anything is
+     where only the new function differs, it is put right.  The list is shown to me before anything is
      switched: this is the one step that may find a fault whose fix changes code.
   4. The switch.  IsRvalue, IsObjectLvalue, MakesObject, IsMadeObject, IsObject, ObjectClass and PlaceOf become
      reads of the record, in the type checker, and their callers (about 125) ask it.  PlaceType and the front
      end's Place keep their switches for what they do with a place (its type; its code) and ask the record
-     whether there is one.  Same code, but for the fixes the user agreed in step 3: those are measured on both
+     whether there is one.  Same code, but for the fixes I agreed in step 3: those are measured on both
      processors, and no suite may be worse in cycles or bytes (question 5's bar).
   5. The type rules move.  Same code.  CompositePointerType and CompositePointee to CCPP65Types; the five
      Conditional...Type functions to the type checker's ?: (the front end, their other caller, reads the
@@ -636,7 +636,7 @@ the time).
   Size: about 9 to 11 proofs, and the reading of step 3's disagreements, which can't be sized until they are
   listed.  Risks: a remembered place or category gone stale if its context changed (the key is TypeOf's, which
   has held); and working a place out once, not each time, making a template's instance earlier or later, which
-  the listings show.  It stops for the user after step 3's list, and if step 4 would change code beyond what was
+  the listings show.  It stops for me after step 3's list, and if step 4 would change code beyond what was
   agreed.
 
 Why this and not the others.  Moving alone is cheaper and leaves five ladders that can disagree, which is the
@@ -933,7 +933,7 @@ conformance case had been compared with the part before; the listings at the end
 	  Clause12.SpecialNoImplicitDefaultRefused, SpecialDeletedConstructorRefused, SpecialMoveDeletesCopyRefused,
 	  SpecialDeletedCopyRefused, SpecialInheritingExplicitRefused (each on both targets and in the check).
 	- Given a place: Clause12.SpecialDefaultConstructorMemberRefused (the implicit constructor's error).
-	- Changed, and outside question 3's bar, so said here for the user: two cases now give the reason in place of
+	- Changed, and outside question 3's bar, so said here for me: two cases now give the reason in place of
 	  a consequence of it.  Clause5.LambdaReturnDeductionMismatchRefused says "Each return of a function declared
 	  auto must give the same type" where it said "The lambda's closure can't be made", and
 	  Clause13.OverOperatorAmbiguousRefused says "The operator is ambiguous: ..." where it said "The object
@@ -1250,7 +1250,7 @@ Stage 15 (2026-11-23): what is left of the dozen jobs.
 	declared to throw, written, implicit and its parts', ExceptionsOf, IsNoexcept, AllowsOnlyWhat, the six
 	MayThrow, the pointer and assignment checks, CheckThrown, CollectTryJumps and CheckTryJumps), with
 	CCPPThrowFinder and DeclaratorOfDeclaration, which only they used.  ThrownDestroyer stays with the routines
-	the unit writes (stage 13).  Moved, not changed: TestCppCompilerLib passes (272,063, the user's new tests
+	the unit writes (stage 13).  Moved, not changed: TestCppCompilerLib passes (272,063, my new tests
 	among them); every conformance case, the Exceptions group's on both targets with them, says what it said;
 	the listings are as they were; the IDE builds.
 
@@ -1269,8 +1269,8 @@ Stage 15 (2026-11-23): what is left of the dozen jobs.
 	(mcInstantiator, GetInstantiator): CPPUnitTemplates.cpp's 76 functions, and the file is gone.  The template
 	lists (mapcTemplates, masOutsideDefinitions, mapcVariableInstances, mcExplicitInstances) stay the unit's,
 	which the walk of the declarations and the layout of classes read too.  Proved against a new baseline taken
-	on the user's BaseLib commits and gameengine-8a's hash map (4,213 listings, 8 of them new): TestCppCompilerLib
-	passes (272,063); the diagnostics entries and the listings are as they were; the IDE builds.
+	on my BaseLib commits and gameengine-8a's hash map (4,213 listings, 8 of them new): TestCppCompilerLib passes
+	(272,063); the diagnostics entries and the listings are as they were; the IDE builds.
 
 	e. What an expression is (question 4's second way, planned above).
 
@@ -1333,7 +1333,7 @@ Stage 15 (2026-11-23): what is left of the dozen jobs.
 	(mcFacts, Facts), where the unit remembered TypeOf's answers (mcTypeOfs, SCPPTypeOf, gone): its type, its
 	type as declared, what was said working them out, by node, for the bindings and the function.  TypeOf,
 	DeclaredTypeOf and ReportTypeOf read it.  Same code: TestCppCompilerLib passes (272,088); every conformance
-	case says what it said; of the 4,213 listings only Regex.lst differs, the six of it, which is the user's
+	case says what it said; of the 4,213 listings only Regex.lst differs, the six of it, which is my
 	98cc04484 (the step limit's overflow check gone where size is 16 bits: 62 lines fewer on the W65C816, only
 	the source's line numbers on the 65C64), taken after 15f's listings; this step's listings are the next
 	step's baseline.
@@ -1368,10 +1368,10 @@ Stage 15 (2026-11-23): what is left of the dozen jobs.
 	     MakesObject says it makes an object; it is an lvalue.  No wrong answer found: S s = c ? a : b copies
 	     once, and f(c ? a : b) binds S&, as g++ has them.
 	IsObjectLvalue disagreed nowhere: the reading's (a, b) and c ? s1 : s2 never reach it.  The listings, with the
-	harness asking silently, were as they were.  Stopped here for the user, as planned: the switch (step 4) puts
+	harness asking silently, were as they were.  Stopped here for me, as planned: the switch (step 4) puts
 	1 and 2 right, which changes the code of such programs and none in the suites' (their listings show none).
 
-	Step 4 (2026-11-23, the user: "Yes, go ahead with step 4"): the switch.  CCPP65TypeChecker::Category is in
+	Step 4 (2026-11-23, I said: "Yes, go ahead with step 4"): the switch.  CCPP65TypeChecker::Category is in
 	(step 3's, without the harness), and IsRvalue (an rvalue, or a local being returned), IsObjectLvalue (an
 	lvalue or an xvalue) and MakesObject (a class prvalue) read it, where each had its switch on the node's kind;
 	CastClassType, which only the old MakesObject asked, is gone.  Step 3's two wrong answers are right: f(b[3])
@@ -1392,7 +1392,7 @@ Stage 15 (2026-11-23): what is left of the dozen jobs.
 	that is).  The composite pointer's two go to the type checker too, not to CCPP65Types as the step was
 	written: they ask whether one class is derived from another and the conditional's class, which CCPP65Types
 	doesn't know.  Same code: TestCppCompilerLib passes (272,118); every conformance case says what it said; of
-	the 4,213 listings only HashBlock.lst differs, the user's e970f872f (Grow's slots allocated in lsize: the
+	the 4,213 listings only HashBlock.lst differs, my e970f872f (Grow's slots allocated in lsize: the
 	W65C816's multiply is 32 bit, the 65C64's only the source line); the IDE builds.
 
 	Step 6 (2026-11-23): what an expression is, asked of the type checker.  TypeOf's six ways in (TypeOf,
@@ -1439,13 +1439,13 @@ Stage 15 (2026-11-23): what is left of the dozen jobs.
 Stage 16 (2026-11-23): the end.
 
 	Each of findings 15 to 29 has its "Since:", and 36 and the parts taken of 39, 46 and 52 theirs
-	(SmellCheckFindings.txt), by stage, not commit: the commits' hashes changed each time the user's work came in
-	under them.  ConsolidationPlan's layer list names the classes the Meaning layer now has, and CPP65Generator.txt
-	where its jobs are.
+	(SmellCheckFindings.txt), by stage, not commit: the commits' hashes changed each time my work came in under
+	them.  ConsolidationPlan's layer list names the classes the Meaning layer now has, and CPP65Generator.txt where
+	its jobs are.
 
 	The last table.  The unit before and after; the three *65 projects' listings and what is said of every
 	conformance case were as they were at each stage but where its record says (13b's line numbers in a message,
-	the user's own commits, and 15e step 4's two right answers, which changed no listing):
+	my own commits, and 15e step 4's two right answers, which changed no listing):
 
 	                                     functions   files   lines
 	  CCPPUnit at stage 0                      605      13   22,117
@@ -1473,14 +1473,14 @@ Stage 16 (2026-11-23): the end.
 	  15f     the templates (CCPPInstantiator)
 
 	Compile time (TestSupportLib65's project, the 65C64, ms): declarations 6,407 at stage 0 and 6,598 at the end;
-	types 6,189 and 6,512; the front end 3,299 and 3,455, the user's commits since in all of them.  The plan's
+	types 6,189 and 6,512; the front end 3,299 and 3,455, my commits since in all of them.  The plan's
 	rule was that the compiler's time is only watched (ConsolidationPlan): it is within 5%.
 
 
 Stage 17 (2026-11-24): declaring a function.  Four commits, each proved alone: the suite (RunParallel.py, 4 jobs),
 what is said of every conformance case and the 4,229 listings of the three *65 projects on both processors, this
 time on Linux (CompilerProof.py finds the CMake builds, 60555a81c; Release, 32 bit).  The hashes are the commits'
-after the user's pull rebased them (2026-11-24).
+after my pull rebased them (2026-11-24).
 
 	7b18a6b50  CCPPFunctionDeclarer (CPPFunctionDeclarer.h and .cpp), the unit's mcFunctionDeclarer and
 	           GetFunctionDeclarer: the functions moved as they were.  Not a friend: what it asks the unit (31
@@ -1531,7 +1531,7 @@ after the user's pull rebased them (2026-11-24).
 
 Stage 18 (2026-11-24): which class a name means.  Two commits, each proved alone as stage 17's were.  The listings'
 baseline was taken again before the first (question 11): HashMapPlan's conversions and the debugger's frame model
-(0f53e5129) came in under this plan's work with the user's pull and moved 78 listings; against the new baseline
+(0f53e5129) came in under this plan's work with my pull and moved 78 listings; against the new baseline
 the first commit's were the same.
 
 	3154451fe  CCPPNames (CPPNames.h and .cpp), the binder's (CCPPBinder::GetNames; CCPPUnit::GetNames hands it
@@ -1620,13 +1620,13 @@ The same.
 	the end of stage 22 with a build from before stage 19 (the same sources, one compiler each), which covers
 	stage 19's comparison as well: the listings of 9fea344e5's compiler (27eae532d after the rebase) are taken.
 
-	The unit: 241 functions at stage 20's start, 157 after stage 22a.  These hashes too are the commits' after the
-	user's pull rebased them (onto fe0f0bf21, the debugger's).  The hashes of stages 18 and 19 are the
-	commits' after the user's pull rebased them again (2026-11-24, under HashMapPlan's last commit).
+	The unit: 241 functions at stage 20's start, 157 after stage 22a.  These hashes too are the commits' after my
+	pull rebased them (onto fe0f0bf21, the debugger's).  The hashes of stages 18 and 19 are the
+	commits' after my pull rebased them again (2026-11-24, under HashMapPlan's last commit).
 
 
 Stage 22 (2026-11-24), the rest: b to f, each proved alone.  The other sessions' commits (the debugger's, and
-ConsolidationPlan's stages 7 and 8 in the back ends) came in between them with the user's pulls, so each step's
+ConsolidationPlan's stages 7 and 8 in the back ends) came in between them with my pulls, so each step's
 listings were compared with a baseline taken at the HEAD it was made on (question 11); a pull while a proof's
 listings were being made meant they were made again.  The stages 20 to 22a rebased onto the debugger's fe0f0bf21
 were proved against it from worktrees (CompilerProof.py's COMPILER_PROOF_BUILD, 07f960cf6): listings and
@@ -1652,7 +1652,7 @@ diagnostics the same.
 	(TEST_PROJECT65_DEBUG=1) with the compiler before stage 19 couldn't be made: the compiler of today's HEAD
 	crashes compiling them (CCPP65IRFrontEnd::Parameters, a parameter described for the debugger), and so does
 	the debugger's fe0f0bf21 alone, with or without this plan's stages, so it is the debugger's to put right
-	(reported to the user).  A compiler of before stage 19 also can't compile today's sources.  The debugger's
+	(reported to me).  A compiler of before stage 19 also can't compile today's sources.  The debugger's
 	records are TestCPPW65C816Debug's, which passed in every proof.  When the crash is put right the comparison is
 	of stage 22's end with stage 18's, both at the debugger's fixed HEAD, which other work has since moved.
 

@@ -1,7 +1,7 @@
-Making the tests faster (planned 2026-11-18, the user: "Plan out making the tests faster 1 to 5 please")
+Making the tests faster (planned 2026-11-18, I asked: "Plan out making the tests faster 1 to 5 please")
 ==========================================================================================================
 
-The rule the sweep follows from now on (the user, 2026-11-18): Release|x64, Release|Win32 and Debug|x64 are run; Debug|Win32
+The rule the sweep follows from now on (decided 2026-11-18): Release|x64, Release|Win32 and Debug|x64 are run; Debug|Win32
 only if a Release build fails.
 
 What was measured (2026-11-18, this machine: 16 cores, 7.9 GB, shared with other sessions)
@@ -62,9 +62,9 @@ IDE checks the same passes and failures) as a run in one process.
       Calc files and what they need (Checks/Input, as the 28 Make*Copy checks have), so they index a few files, not BaseLib;
       their expected counts are checked against the ModPlay run before the switch.  A few that are about scale (the index
       off the UI thread, reindexing while typing) keep ModPlay.  Expected: the heavy checks ~44 s -> a few seconds each.
-   Questions for the user: (d) changes what the usages/find checks run against, from the real ModPlay to a small copy, so
+   Questions for me: (d) changes what the usages/find checks run against, from the real ModPlay to a small copy, so
    they no longer check the IDE on a big solution.  Keep a handful on ModPlay (as above), or keep them all and accept ~20 min?
-   The user, 2026-11-18: "2d, run on a small solution".
+   My answer, 2026-11-18: "2d, run on a small solution".
    (a) measured 2026-11-19 (Reference x64, usages-rename on HCP65ModPlay.sln): 49.0 s as it is (42.8 s run again), 42.6 s
    without its edit, 3.3 s without its edit or WAIT_INDEX: starting and opening ModPlay is 3 s, waiting for BaseLib to
    be indexed ~39 s (90%), the check itself under 6 s.  So (d) first, then (b) and (c) if the light checks are worth
@@ -81,8 +81,8 @@ IDE checks the same passes and failures) as a run in one process.
    find-jump-to-source, find-preview, find-row-parts and find-in-solution (their results are ModPlay's).  The 44
    measured: 1934 s on ModPlay, 272 s now (the four on ModPlay most of that); the six more 23 s.  The IDE checks'
    ~50 minutes are about 15 now.  (b) and (c), running them side by side, would now save a few minutes for copies of
-   ModPlay and Kernal per worker: not done unless the user wants them.
-   (b) and (c) DONE 2026-12-06 (the user: "continue with everything still open"), on Linux: IDEChecks.py -jobs N (1
+   ModPlay and Kernal per worker: not done unless I want them.
+   (b) and (c) DONE 2026-12-06 (I asked: "continue with everything still open"), on Linux: IDEChecks.py -jobs N (1
    unless given).  The copies of ModPlay and Kernal and the settings folder per worker weren't needed: a scripted run
    writes none of them (WATCHED), and none changed in the trial runs.  What was shared and is now per run: the
    snapshot file (named by the runner's pid) and the recent solutions file (the IDE rewrites it as it opens and
@@ -142,7 +142,7 @@ IDE checks the same passes and failures) as a run in one process.
       compiled objects across the tests that link it, through an object cache in the builder keyed by the unit's file, its
       text's hash and the options.
    c. Check: the same 3203 tests pass; nothing is tested less (a lockstep run removed is listed in the commit with why).
-   Questions: any lockstep run to drop goes to the user first.
+   Questions: any lockstep run to drop goes to me first.
    DONE 2026-11-19.  (a) Its calls' times are RunParallel.py's (Output/RunParallel.times, from TEST_PART_TIMES): of
    TestCPPW65C816's 267 s, TestCPP816TestBaseLibBugs was 145 s and TestCPP816SizeLsizeBugs 87 s (87%), the next 4 s.
    Between them they build eight programs with all of BaseLib (TestCPP816RunProject's bBaseLib), ~29 s each, as the
@@ -150,10 +150,10 @@ IDE checks the same passes and failures) as a run in one process.
    CWorkerThreadJobs (CCPP65Builder::SetJobs), as TestProject65's compile has: they are 54 s and 35 s now, the file
    125 s, and RunParallel 156 s -> 124 s (its longest process is no longer TestCPP816TestBaseLibBugs).  Nothing tested
    less, no lockstep run touched: 268694 passed as before.  The object cache across those eight builds would save
-   ~40 s of CPU but not of wall time (other files are the longest processes now): won't do (the user, 2026-12-06).
+   ~40 s of CPU but not of wall time (other files are the longest processes now): won't do (my decision, 2026-12-06).
 
 5. The sweep: build while the last suite runs                                        ~3.5 h -> ~1.5 h with 1 and 6
-   Planned in detail 2026-11-19 (the user: "Plan step 5 please").
+   Planned in detail 2026-11-19 (I asked: "Plan step 5 please").
 
    Where it is now.  The sweep is a script in a session's scratchpad (getters/sweep.py, 88 lines), so it is lost when the
    scratchpad is: an item is a solution in one configuration, built (MSBuild -m:2) and then its suites run, one item after
@@ -181,10 +181,10 @@ IDE checks the same passes and failures) as a run in one process.
       the configurations one after another (Release|x64, Release|Win32, Debug|x64).  TestCppCompilerLib runs through
       RunParallel.py (step 1: 4 processes), and while it runs the builder waits (four processes and a build don't fit
       in 7.9 GB with another session's work).
-   d. Debug|Win32: an item in it only when that solution's build or a suite failed in Release|x64 or Release|Win32 (the
-      user's rule, 2026-11-18), added once both Release configurations are done.
+   d. Debug|Win32: an item in it only when that solution's build or a suite failed in Release|x64 or Release|Win32 (my
+      rule, 2026-11-18), added once both Release configurations are done.
    e. Sharing the machine.  Before each build and each run the sweep looks for Tests/Output/Sweep.pause and waits while it
-      is there, so another session (or the user) can hold it between items without stopping it; the session running the
+      is there, so another session (or I) can hold it between items without stopping it; the session running the
       sweep relays each long run's start and end to the others (the sweep prints them).  A run is never started under
       2 GB free.  The sweep is one process for hours, so it runs in the background, and if it is stopped (low memory, a
       power cut) it is started again: sweep_results.txt says what is done, and an item half done is done again.
@@ -198,15 +198,15 @@ IDE checks the same passes and failures) as a run in one process.
    1's RunParallel (TestCppCompilerLib 599 s -> ~165 s in Release|x64, 2507 s -> ~700 s in Debug|x64) and no Debug|Win32
    unless a Release one fails, the sweep goes from ~3.5 h to about 1-1.5 h, most of it TestHCP65Lib and Debug|x64's runs.
 
-   Questions for the user:
+   Questions for me:
    1. The list.  The scratchpad script also has TestSceneViewLib, TestTemplateLib (in HCP65IDE.sln) and HCP65-Sculpt
       (TestSculptLib and the HCP65Sculpt app), which the memory's list doesn't.  Are they on it?
    2. TestHCP65Lib in every configuration?  It is 29 minutes in Release|x64 (more in Debug), runs the kernal on the
-      emulator and has been reaped for low memory here before; the *65 suites run only in Release|x64 (the user,
+      emulator and has been reaped for low memory here before; the *65 suites run only in Release|x64 (decided
       2026-11-08).  Release|x64 only for it too?
    3. The *65 suites: the sweep has only ever run them for the 65C64.  Run them for the W65C816 too (TestSupportLib65 816
       ~13 minutes), now that it is the target most work is for?
-   The user's answers, 2026-11-19: 1 yes, they are on the list; 2 TestHCP65Lib in Release|x64 only (the other
+   My answers, 2026-11-19: 1 yes, they are on the list; 2 TestHCP65Lib in Release|x64 only (the other
    configurations still build HCP65Emulator.sln); 3 the *65 suites on both processors (each suite run twice in
    Release|x64: no argument, then 816).
    Built 2026-11-19: Tests/Sweep.py, as above (a to f), with its results in Tests/Output/SweepResults.txt (the item,
@@ -220,7 +220,7 @@ IDE checks the same passes and failures) as a run in one process.
    7.9 GB machine: Claude Code stopped the sweep for low memory with a build beside TestHCP65Lib, then with
    TestHCP65Lib alone, then in TestBaseLib65's four workers.  So Sweep.py builds and runs one item after another unless
    -overlap is given (and then never beside the EXCLUSIVE suites), -skip leaves suites out, and the sweep ran with
-   TEST_PROJECT65_RUNS=2 and without TestHCP65Lib (the user's call; it passed on the merged main run by itself).  82
+   TEST_PROJECT65_RUNS=2 and without TestHCP65Lib (my call; it passed on the merged main run by itself).  82
    items, 7290 s (6130 s, then 1160 s redoing the 20 Release items a const break had stopped): about 2 hours against
    the last sweep's ~3.5, with no overlap, TestHCP65Lib left out and Debug|Win32 only for the ten solutions that had
    failed in Release.  Every suite that ran in a Release configuration passed, as in the last sweep.  What failed, all
@@ -237,19 +237,19 @@ IDE checks the same passes and failures) as a run in one process.
    (TEST_HCP65_KERNAL_ONLY, one kernal test, foreground): Boot 1716 MB to 1318 MB, Exceptions 1283 MB to 920 MB, both
    passing and as fast.  The 798 MB seen during the merged main's run was a single sample, not its peak.  Nothing
    showed it had grown: the exceptions work costs nothing in a build without them, and the system headers' template
-   bodies are only <exception>'s.  Whether TestHCP65Lib can go back into the sweep is the user's call.
-   TestHCP65Lib is back in the sweep (the user, 2026-12-06): a sweep runs without -skip TestHCP65Lib.  Sweep.py and
+   bodies are only <exception>'s.  Whether TestHCP65Lib can go back into the sweep is my call.
+   TestHCP65Lib is back in the sweep (my decision, 2026-12-06): a sweep runs without -skip TestHCP65Lib.  Sweep.py and
    the Linux sweep script never dropped it from their lists; only the 2026-11-20 sweep's command line left it out.  Run
    alone from a git archive of HEAD (CommonLibraries b07ddffa7, HCP65 7bccc70), Release x64 on Linux, on this
    machine (125 GB now, not 7.9) with other sessions' runs beside it: 3368 passed, 0 failed, 43:43, peak working set
    1.86 GB.
 
-Order: 1 and 5 (the biggest win, small and safe), then 3, then 2 (a to c, then d after the user's answer), then 4 (measure,
-then the user decides on lockstep).  Each step is announced to the other sessions before its runs.
+Order: 1 and 5 (the biggest win, small and safe), then 3, then 2 (a to c, then d after my answer), then 4 (measure,
+then I decide on lockstep).  Each step is announced to the other sessions before its runs.
 
-Finished 2026-12-06: every step is built or ruled out (step 4's object cache: won't do, the user, 2026-12-06).  Kept as
+Finished 2026-12-06: every step is built or ruled out (step 4's object cache: won't do, my decision, 2026-12-06).  Kept as
 the record that Sweep.py, RunParallel.py, TestProject65.cpp and HCP65-IDE's IDEChecks.py cite by step; not added to.
-Since step 5 was written, the user's rewrite of Sweep.py (a6905d72b, 2026-11-26) overlaps builds and runs by default
+Since step 5 was written, my rewrite of Sweep.py (a6905d72b, 2026-11-26) overlaps builds and runs by default
 (-builds 3, -cores 12; -builds 1 -cores 1 does one thing at a time), so -overlap is gone.  The design is on the
 compiler's test-suites page (Libraries/CppCompilerLib/Docs/compiler/design/test-suites.md) and the IDE's checks page
 (HCP65-IDE/HCP65IDE/HCP65IDE/Docs/ide/design/checks.md).

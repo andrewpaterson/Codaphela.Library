@@ -3,9 +3,9 @@ C++ Parser To Do: the record
 
 What is left to do is in Cpp14CompliancePlan.txt.  This file is the record of what was done to bring the preprocessor
 and tokeniser to C++17 and the code generators to C++14: the plans of Part A and Part B as they were carried out, the
-questions the user was asked with their answers (the sources cite them by number: "CppParserTodo.txt question 13"),
-and what each stage and step did.  The parser's own to do list of 2026-10-21 (expression types, the highlighter) was
-done by the semantic pass and the IDE; the small items of it that weren't looked at again are in the plan's section E.
+questions I was asked with my answers (the sources cite them by number: "CppParserTodo.txt question 13"), and what
+each stage and step did.  The parser's own to do list of 2026-10-21 (expression types, the highlighter) was done by
+the semantic pass and the IDE; the small items of it that weren't looked at again are in the plan's section E.
 
 
 6. C++ compliance: preprocessor and tokeniser to C++17, code generators to C++14
@@ -15,7 +15,7 @@ Part A (the preprocessor and tokeniser to C++17, items A1 to A7) was done on 202
 how, step by step.  Part B (the code generators to C++14: B-1 what C++98/03 still lacked, B-2 C++11, B-3 C++14) was
 done in the stages of "Part B plan" below (started 2026-11-15) and the steps recorded after it.  Of its items, B2
 (exceptions) was done by ExceptionsPlan.txt (stages 0 to 10, 2026-11-18 to 20, and on master: question 1 below), and
-B-4 (the language support headers) and the library are the user's to call: Cpp14CompliancePlan.txt, D.
+B-4 (the language support headers) and the library are mine to call: Cpp14CompliancePlan.txt, D.
 
 
 Part A plan (2026-11-15)
@@ -82,7 +82,7 @@ Part B plan (2026-11-15; stages 0 to 5 done 2026-11-16)
        - Access control is CCPPAccess, which the binder asks wherever it has said what a name or a call is (CCPPBinder::CheckAccess, BindName, BindMember, BindConstruction, CheckTypeName).  It keeps nothing: a member's access and its class are where its declaration is among the class's members, a class's friends are its friend declarations, and where a name is used is the syntax it is in and the function being written.  A refusal is an error where it is, in quiet code too, once for each place.  It allows more than the language in two ways: the instances of a class template are one class, and a friend function is known by its name alone.  [class.protected]'s extra rule for protected members taken from an object of a base is not checked.
        - operator() had never worked: operators were named -1 - token, ( is token 0, and -1 is no name.  They are named from -2 (CPP_OPERATOR_NAME); an object called as a function is its operator() (CCPPBinder::ResolveCallOperator).
        - Also: nullptr as an argument, [[attributes]] on a parameter, sizeof(Class::field), an aggregate's default member initialisers, Class c(object) for a class with constructors but no copy constructor of its own.
-       As it was planned: (M, many small) The silent wrong accepts and the small refusals just listed.  Access control (private and protected) is enforced (the user).  What it and the enum class rules find wrong in BaseLib, Libc65 and the HCP65 sources is fixed as part of this stage (the user), which is checked by building them and running the Lib65 suites.
+       As it was planned: (M, many small) The silent wrong accepts and the small refusals just listed.  Access control (private and protected) is enforced (my call).  What it and the enum class rules find wrong in BaseLib, Libc65 and the HCP65 sources is fixed as part of this stage (my call), which is checked by building them and running the Lib65 suites.
     2. Done 2026-11-16 (the conformance test's Stage2 group: 20 of 20 on both targets).
        - T&& is a type of its own (SCPP65Type::bRvalue; O in a label where T& is R), and a reference to a reference is one reference (CCPP65Types::Reference).
        - What kind of value an expression is: CCPPUnit::IsRvalue, from what it is declared to give (DeclaredTypeOf: the reference a call or a cast gives, which TypeOf takes away).  A local object is an rvalue where it is returned (IsReturnedLocal).
@@ -107,7 +107,7 @@ Part B plan (2026-11-15; stages 0 to 5 done 2026-11-16)
        - A constant that running says isn't one says why where a constant was needed (CCPPUnit::ConstantError), with the constexpr calls it failed in ("It divides by zero, in f(int), called from g(int)"); the interpreter's limits are compile options (muiConstantSteps, muiConstantDepth); a floating point constant agrees with the same value worked out by soft float at run time (ConstexprFloatAgrees: the conformance test links soft float for a case that calls it).
        - A constexpr global is its value as data, with no start up code (CCPPConstants::AppendData): its bytes as the interpreter made them, a pointer in them the label of what it points into (a variable, a function, or a string the unit's data then has).  So it has its value before any dynamic initialisation runs, as [basic.start.static] 2 asks (ConstexprInitialisedFirst, ConstexprPointerData).  A const global that isn't constexpr is made as before.
        Nothing of the stage is left.
-       As it was planned: (L) B13.  constexpr, by running the IR at compile time (the user): ConstexprPlan.txt, planned on its own.
+       As it was planned: (L) B13.  constexpr, by running the IR at compile time (my call): ConstexprPlan.txt, planned on its own.
     5. Done 2026-11-16 (the conformance test's Stage5 group: 16 of 16 on both targets).
        - The parser makes a lambda a CCPPSyntaxLambdaExpression: its default capture, its captures (CCPPSyntaxLambdaCapture: a name, &name, this, name = initialiser) and its operator() as a function definition of its own (specifiers auto, a declarator with no name and the parameters, mutable among their qualifiers, the body).  An init-capture's name and the parameters are in scope in the body.  The new kinds are after the old ones, so a kind's number is what it was.
        - A closure is an unnamed class made the first time its lambda is typed in the function it is in (CCPPUnit::GetLambda, CPPUnitLambdas.cpp; SCPPLambda in CPPLambda.h): a field for each capture, laid out as a class's are, with the destructor its fields need.  What it captures is what it names, and with a default capture what its body uses of the enclosing function's (a variable, or this, through a member or this itself); a lambda inside it counts as its body.  Without a default, a use of what it doesn't capture is an error.
@@ -171,9 +171,9 @@ Part B plan (2026-11-15; stages 0 to 5 done 2026-11-16)
        of the temporaries e makes, or a lambda's captures' copies; a constexpr literal operator isn't a constant.
        As it was planned: (M) B15 and the rest of B17: std::initializer_list, operator "" functions (which finish Part A's
        user-defined literals), the noexcept operator.
-    9. (L) B3 and B4: typeid, dynamic_cast<T&>, virtual inheritance.  A dynamic_cast<T&> that fails traps (the user), there being nothing to throw until exceptions are decided.  (Since ExceptionsPlan.txt's stage 8 it throws std::bad_cast in a program built with exceptions, and still traps without.)  Virtual inheritance stays in the plan and is to be tested thoroughly (the user): diamonds, constructors' order and which constructor makes the virtual base, virtual functions through it, casts each way, pointers to members, and layouts against MSVC's.
+    9. (L) B3 and B4: typeid, dynamic_cast<T&>, virtual inheritance.  A dynamic_cast<T&> that fails traps (my call), there being nothing to throw until exceptions are decided.  (Since ExceptionsPlan.txt's stage 8 it throws std::bad_cast in a program built with exceptions, and still traps without.)  Virtual inheritance stays in the plan and is to be tested thoroughly (my call): diamonds, constructors' order and which constructor makes the virtual base, virtual functions through it, casts each way, pointers to members, and layouts against MSVC's.
        Part 1 DONE 2026-11-16 (dd64c57d2): typeid, dynamic_cast<T&>.
-       Virtual inheritance, as the user chose (question 9), Itanium style:
+       Virtual inheritance, as I chose (question 9), Itanium style:
        - Layout: a class's own part is its non-virtual bases (each only its own part), its vtable pointer (a class with a
          virtual base always has one) and its fields.  The virtual bases follow, each once, in the order of a depth-first
          left-to-right walk with a virtual base after its own (CCPPClass::macVirtualBases, also the order they are made).
@@ -229,7 +229,7 @@ Part B plan (2026-11-15; stages 0 to 5 done 2026-11-16)
        complete and base constructors and destructors, construction vtables; (b) virtual functions through virtual
        bases (thunks), dynamic_cast and typeid across them; (c) copying and assignment, member pointers; (d) the
        layouts against MSVC's (sizes and offsets of the cases' classes), more cases.
-    10. (M) B1, namespaces to the standard (added 2026-11-16, at the user's word, from 70 cases of N4140's namespace and lookup
+    10. (M) B1, namespaces to the standard (added 2026-11-16, at my word, from 70 cases of N4140's namespace and lookup
        paragraphs, each checked with the Microsoft compiler: the conformance test's Stage10 group).  DONE 2026-11-16, 70 of 70, in
        three commits: the two wrong lookups (CCPPScope::Find with FindDeclared, FindNominated and NominationLevel for directives;
        CCPPOverloadScopes limiting a using-declaration's namespace to the overloads declared before it); the four refused
@@ -259,16 +259,16 @@ Part B plan (2026-11-15; stages 0 to 5 done 2026-11-16)
          - A using-declaration in a class gives the member the access of where it is written (UsingDeclarationAccess, 7.3.3/19).
          - extern "C" functions of one name declared in two namespaces are one function, so a call found through both is not
            ambiguous (ExternCSameFunction, 7.5/6).
-    The order from here (the user, 2026-11-16: "get to namespaces as soon as possible but still complete 7 to 10 in a reasonable
+    The order from here (2026-11-16: "get to namespaces as soon as possible but still complete 7 to 10 in a reasonable
     order"): stage 10 first, as name lookup is what the rest stands on (its two wrong lookups first); then the five stage 6 cases
     left (dependent template names and member class templates lean on lookup); then 7, 8 and 9.
-    Then, when all of the above is done, come back to the user for: exceptions (B2), and the language support headers (B-4) and how much of the library.
+    Then, when all of the above is done, come back to me for: exceptions (B2), and the language support headers (B-4) and how much of the library.
     (Exceptions were built by another session, ExceptionsPlan.txt, and are on master since 2026-11-20: question 1.)
 
   Why this order: wrong code with no error first; rvalue references before what is built on them (moves, forwarding, the library's move and forward); auto before lambdas; constexpr before the templates that lean on it.  Stages 6, 7 and 9 depend on little and can move.
 
-Part B: questions for the user (kept since 2026-11-16, at the user's word: "please build up a list of questions that I may need to think about")
-  Each is how it is done now; the user decides whether it stays.  Added to as Part B goes on.
+Part B: questions for me (kept since 2026-11-16, at my word: "please build up a list of questions that I may need to think about")
+  Each is how it is done now; I decide whether it stays.  Added to as Part B goes on.
 
   Answered 2026-11-16 ("They look fine"):
     - Kept as MSVC does, not as the standard says: T& takes an object with no name; a forwarding T&& deduces an array or a function as a const pointer; a string literal's characters are const when deducing.
@@ -279,8 +279,8 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
     - Floating point constants are worked out with the host's float and double, and at run time it is Libc65's soft float: they agree on awkward values (rounding, a float narrowed from a double, an odd integer past 2^53, a denormal, truncation to int) on both targets (the conformance case ConstexprFloatAgrees, also checked with the Microsoft compiler).
 
   Open:
-    1. Exceptions (B2): implement them (chained setjmp-style unwinding through V is likely cheaper on these processors than tables, at a cost for each try), or a documented mode with none?  Held for the end of Part B, at the user's word.
-       ANSWERED and built (the user, 2026-11-18: implement them, "Keep it off by default, programs opt in"), by another
+    1. Exceptions (B2): implement them (chained setjmp-style unwinding through V is likely cheaper on these processors than tables, at a cost for each try), or a documented mode with none?  Held for the end of Part B, at my word.
+       ANSWERED and built (my answer, 2026-11-18: implement them, "Keep it off by default, programs opt in"), by another
        session: ExceptionsPlan.txt, stages 0 to 9 done and merged into master 2026-11-20 (all of clause 15, what the
        language throws, exception_ptr and nested_exception), and stage 10 (the IDE: throw as a way out in
        CIDEExitFinder, the refactorings' cases for try and handlers; IR.txt and CPP65Generator.txt) the same day: that
@@ -293,7 +293,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
        group, clause 15 and what the library throws, is 180 of 180 on both targets (checked 2026-11-20).  Without the
        option throw and try are refused, new that fails gives NULL and a failed dynamic_cast<T&> traps, as before.
     2. The library (B-4): only the language support headers (<initializer_list>, <typeinfo>, <exception>, <cstddef>, <type_traits>, move and forward), or the C++14 library; and where it lives (Libc65 or a library of its own).  Held for the end of Part B.
-       The user, 2026-11-19, twice:
+       I said, 2026-11-19, twice:
        - "I don't use the C++ Std Libs, and don't want to include the library with their source code in any of my
          projects.  The problem is LibC already exists and has useful intrinsic (or close to intrinsic methods)."
        - "We're aiming for a freestanding C++14 implementation first, then the standard libaries afterwards".
@@ -303,12 +303,12 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
        <cstdlib> "shall declare at least the functions abort, atexit, at_quick_exit, exit, and quick_exit"; the others
        "shall meet the same requirements as for a hosted implementation".  Libc65 stays, a C library.  How the standard
        libraries are come by afterwards, given the first answer, is not decided.  Nothing of this is planned yet: where
-       the headers live and in what order they are written are for the user and the plan.  Exceptions, and so
-       <exception>, were another session's (the user, 2026-11-19: "another session is handling exceptions only"): Libc65's
+       the headers live and in what order they are written are for me and the plan.  Exceptions, and so
+       <exception>, were another session's (2026-11-19: "another session is handling exceptions only"): Libc65's
        <exception>, <new> and <typeinfo> have what the language needs since (ExceptionsPlan.txt stages 4 and 8;
        question 1).
 
-  Answered 2026-11-18 (the user: "For each of 2.'s open questions pick the answer that is most correct for the standard, I'm not worried
+  Answered 2026-11-18 (I said: "For each of 2.'s open questions pick the answer that is most correct for the standard, I'm not worried
   about performance for any of them").  Each is to be done:
     3. Signed overflow in a constant expression is an error: it isn't a constant ([expr]/4, [expr.const]/2: an operation whose result
        isn't mathematically defined or not in its type's range).  The front end marks signed arithmetic (add, subtract, multiply,
@@ -359,15 +359,15 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
        partial specialisation is named with what the specialisation's parameters are bound to (S<int> for S<int*> from
        S<T*>).  OS.SYS: 177018 -> 178039 bytes of code and data (+1021, the names), ending at $03C556 of $040000.
     9. Virtual inheritance (stage 9): lay classes out as MSVC does (a virtual base pointer in the object), as the plan says, or as the
-       Itanium ABI does (virtual base offsets in the vtable), which is usually smaller?  The user, 2026-11-16: Itanium style.
+       Itanium ABI does (virtual base offsets in the vtable), which is usually smaller?  I said, 2026-11-16: Itanium style.
 
-  Found while doing 11 (2026-11-18), for the user:
+  Found while doing 11 (2026-11-18), for me:
     12. The linker drops a global nothing refers to (SetRemoveUnused), with its init and fini entries, so one whose
         construction or destruction has side effects is never made or destroyed.  [basic.stc.static] 2 says such a
         variable shall not be eliminated even if it appears unused.  Keeping every global with an R_Initialise or a
         destructor would be correct, but it keeps BaseLib's unused globals (and the code they use) in the kernal: OS.SYS
         may then not fit.  Keep them all, keep them only outside the kernal build, or work out which have side effects?
-        The user, 2026-11-18: "make that an optional argument to not drop them - I suspect it's usually fine".  Done:
+        My answer, 2026-11-18: "make that an optional argument to not drop them - I suspect it's usually fine".  Done:
         CCPPCompileOptions::mbKeepUnusedObjects (off unless set), KeepUnusedObjects="true" in a .hcp65build
         configuration, hcp65build -keep-unused-objects and the IDE's build configurations dialog: an init or fini entry is
         then kept, not associated with its global's data, and keeps what it reaches.
@@ -378,7 +378,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
         overloads on them (f(int) and f(long) on the 65C64) can't be told apart, typeid and catch can't either, and
         typeid(long).name() is "int" on the 65C64.  Making them distinct types (with the conversions and ranks between
         them, their labels and names) is a change across the compiler: do it now, or with the library question?
-        The user, 2026-11-18: "give each fundamental type its own identity please".  The plan, a commit for each step after
+        I asked, 2026-11-18: "give each fundamental type its own identity please".  The plan, a commit for each step after
         a full TestCppCompilerLib pass (RunParallel.py), the steps that can refuse code also the *65 compile checks
         (TEST_PROJECT65_ONLY=NoSuchTest, both targets) and the kernal with hcp65build:
         1. Identity.  SCPP65Type has its integer's kind (char, signed char, unsigned char, wchar_t, char16_t, char32_t,
@@ -450,9 +450,9 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
         sizeof(a) / sizeof(a[0]) loop bound and BaseLib's size arithmetic is then 32 bit unless the constant is folded
         narrow, which costs code and cycles), or keep it 16 bits and make Libc65's size_t unsigned int on the W65C816
         (objects over 64KB can't be sized, as now)?
-        The user, 2026-11-18: "make Libc65's size_t 16-bit", though it limits what malloc can be asked for, and asked
+        I said, 2026-11-18: "make Libc65's size_t 16-bit", though it limits what malloc can be asked for, and asked
         whether the 32 bit allocation should then be the special case, as CTrueMallocator::MallocWithin (memory that
-        doesn't cross a bank) is the special case now.  Proposed (waiting for the user's word on the open points):
+        doesn't cross a bank) is the special case now.  Proposed (waiting for my word on the open points):
         - size_t is unsigned int and ptrdiff_t int on the W65C816, as sizeof already is; malloc, calloc, realloc and
           the string functions take and give 16 bit counts.  memcpy16 and the other 16 bit ones (stringW65C816_16.asm)
           become memcpy and the others, and today's 32 bit bodies (stringW65C816.asm) get a suffix: malloc32, calloc32,
@@ -465,11 +465,11 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
         - malloc32 of more than a bank takes whole adjacent banks, as the kernal's KernalTakeHeapBanks does for its main
           heap; a bank goes back when its blocks are all free (IsRegionFree, RemoveRegion, as the kernal does).  The cost
           is up to 64KB less one rounding a large allocation up, and banks the small heap holds can't be taken whole.
-        - Open for the user: the suffix (malloc32 and memcpy32, or an l prefix as BaseLib's lsize); whole banks for large
+        - Open for me: the suffix (malloc32 and memcpy32, or an l prefix as BaseLib's lsize); whole banks for large
           allocations, or one TLSF region that crosses banks for them (less rounding, more fragmentation); whether the
           16 suffixed names stay as aliases.  The labels with a size_t parameter change again on the W65C816 (m to j).
         Decided, 2026-11-18: "32 suffix please.  Whole banks.  Drop 16 suffixes", and ptrdiff_t stays long ("ptrdiff_t as
-        long, agreed": a difference within a malloc32 block mustn't be cut; not int as proposed above).  The user noted
+        long, agreed": a difference within a malloc32 block mustn't be cut; not int as proposed above).  I noted
         that size and size_t are then one type on the W65C816.  The plan is Size16Plan.txt (steps 0 to 5, done 2026-11-19, with what it cost measured).
 
   Small gaps found on 2026-11-18 (by the exceptions work), not done yet:
@@ -524,7 +524,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
     - "This function uses C++ the W65C816 compiler doesn't support yet" at CPP65IRFrontEndObjects.cpp 1048 (8 of
       the programs), CPP65IRFrontEndConversions.cpp 366 (4), CPP65IRFrontEndValues.cpp 156,
       CPP65IRFrontEndOperators.cpp 904 and CPP65IRFrontEndStatements.cpp 111 (the line numbers are that day's).
-  The clause by clause sweep, from 2026-11-19 (the user: "Start with a clause-by-clause sweep of the standard", "Measure
+  The clause by clause sweep, from 2026-11-19 (I asked: "Start with a clause-by-clause sweep of the standard", "Measure
   first, then show me the list of fixes needed", then "Fix them all in your suggested order leaving out anything that
   touches exception"): cases for each clause of N4140, written before anything is changed for them and checked with
   g++, are groups of TestCPPConformance (TestCPPConformanceClauseCases.h: Clause4, Clause5, Clause8), whose lists name
@@ -532,7 +532,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
   fixes so far (wrong code, valid code refused, and most of the invalid code clauses 4 and 5 accepted): 67 of 68, 282
   of 335 and 66 of 99 (cases were added as the fixes found more).  The commits say what each fixed.
 
-  The user's answers, 2026-11-20, and what came of them:
+  My answers, 2026-11-20, and what came of them:
     - A string literal given to a char* ("A build swith"), unsigned int(3) ("Refuse it by default, build switch") and
       C's conversions ("Build option", not the file's name): CCPPCompileOptions::mbWarnStringToPointer,
       mbMultiWordCasts and mbCConversions, each off unless a build configuration sets it (WarnStringToPointer,
@@ -546,9 +546,9 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
     - A member function's const ("Fix it now"): SCPP65Type::bConstFunction.
     - dynamic_cast and private bases ("Build it", a runtime function): the exceptions work's stage 4a made the
       lookup written at each cast exact meanwhile (DynamicCastAccessAndAmbiguity passes), so the function was left
-      to make each cast smaller, and the user, asked again with the sizes, chose "Build the runtime function".  The
-      lookup is R_DynamicCast now, the same search with its classes' type infos as arguments, which a unit that
-      casts writes once in a section the linker keeps one of (CCPP65IRFrontEnd::DynamicCastRoutine, CCPPUnit::
+      to make each cast smaller, and I, asked again with the sizes, chose "Build the runtime function".  The lookup
+      is R_DynamicCast now, the same search with its classes' type infos as arguments, which a unit that casts
+      writes once in a section the linker keeps one of (CCPP65IRFrontEnd::DynamicCastRoutine, CCPPUnit::
       WriteDynamicCast), as R_RunExitLists is written: no library has to be linked for a cast.  A function with one
       cast was 423 to 451 bytes on the W65C816 and 188 to 202 on the 65C64; it is 59 and 34.
     - noexcept of a constructor or destructor that may throw: done by the exceptions work (CCPPUnit::MayThrow).
@@ -625,7 +625,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
       asked by the front end's own Construct, CopyConstruct and ReferenceAddress too: each rule in two places.
 
   The older notes above, tried again on 2026-11-20 (each "not done" as a small program on both targets, checked with g++
-  first): twenty work now, and what doesn't was listed for the user, who said "Carry on now with steps 1 to 35".  Done,
+  first): twenty work now, and what doesn't was listed for me, and I said "Carry on now with steps 1 to 35".  Done,
   with a group for clause 14 (templates) in TestCPPConformance for the cases:
     - A partial specialisation's arguments are matched as the types they are, whatever a declarator makes of one
       (CCPPSpecialisationMatch::MatchDeclarator, outside in as CCPPDeclarators::GetDeclaratorType applies it):
@@ -642,7 +642,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
     - template<> int S<int>::k = 5; defines S<int>'s static member: it was dropped, and S<int>::k was the class
       template's.  A static member's definition is its class's own member's (CCPPUnit::GlobalDeclaration, OwnStatic):
       it was the first instance's of the symbol (TempStaticMemberExplicitSpecialisation).
-    - Constructor templates (the user had said "Later"): a constructor template is a member template like another
+    - Constructor templates (I had said "Later"): a constructor template is a member template like another
       (CCPPUnit::MemberTemplate left it out and marked the class, CCPPClass::mbConstructorTemplate, which is gone), so
       its class is no aggregate and has no default constructor, and the instance the arguments deduce is a candidate
       with the constructors that are declared (CCPPOverloads::FindConstructor; FindFunctionOrInstance, which
@@ -766,7 +766,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
       TestCPP816DeprecatedWarnings).  Not a variable, a class or an enumerator that is marked, nor the
       attribute's message.
 
-  What the list left and what was found doing it, as eighteen steps (the user, 2026-11-20: "Carry on with all 18 in the
+  What the list left and what was found doing it, as eighteen steps (I asked, 2026-11-20: "Carry on with all 18 in the
   order you've suggested"), each written here as it is done:
     - 18.  A class's operator delete[] that takes a size was given one element's size where the elements have no
       destructor (their count wasn't kept).  new[] keeps the count in front of the elements whenever delete[] will
@@ -906,7 +906,7 @@ Part B: questions for the user (kept since 2026-11-16, at the user's word: "plea
       (new long[40000] was given 28928 bytes) and a declared one was called by a label for a 32 bit size, which
       nothing defines.  The size is a size_t, of new T too, and when n elements with the count in front of them
       don't fit one no allocation function is called, nothing is constructed and the pointer is null ([expr.new] 7;
-      the user: "Rather return null instead of a short block", and "It should throw if exceptions are enabled":
+      my answer: "Rather return null instead of a short block", and "It should throw if exceptions are enabled":
       std::bad_array_new_length, in CCPP65IRFrontEnd::NewArray's block for too many, is the exceptions work's: done
       in its stage 8).
       On the 65C64 the same test catches bytes past 32 bits.  TestCPP816NewDelete, conformance case NewSizeIsSizeT.
@@ -915,7 +915,7 @@ Decisions (made 2026-11-15)
   - __cplusplus stays 201402L, with a CConfig setting for 201703L.
   - "%"PRId64 with no space: as g++ (see A2 above).
   - Feature-test macros: with each item (see above).
-  For Part B (the user, 2026-11-15):
+  For Part B (decided 2026-11-15):
   - Virtual inheritance: "Keep it in scope but test it thoroughly."
   - Exceptions: "Come back to exceptions when the rest of Plan B is done."  Until then throw and try stay errors.  (Came back
     to 2026-11-18: built by another session, ExceptionsPlan.txt, behind a build option that is off by default, and with
@@ -926,7 +926,7 @@ Decisions (made 2026-11-15)
   - What enforcing access control and enum class breaks in BaseLib and the HCP65 sources: "fix those sources as part of the stage."
   - constexpr: "run the IR at compile time but plan this step out all on its own" (ConstexprPlan.txt).
 
-Decisions for the user (when the rest of Part B is done)
+Decisions for me (when the rest of Part B is done)
   - Exceptions: strict compliance needs them.  A documented mode without them (as many embedded compilers have) would remove the largest item.
     Answered: both, exceptions built and off unless a build turns them on (question 1).
   - The library: only the B-4 headers, or the whole C++14 library, which is a separate project of about the same size again.  Answered 2026-11-19: freestanding first, then the standard libraries (question 2 above).

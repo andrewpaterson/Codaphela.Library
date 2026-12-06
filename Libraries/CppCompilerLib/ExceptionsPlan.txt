@@ -1,7 +1,7 @@
 Exceptions: throw, try and catch to C++14
 ==========================================
 
-Planned 2026-11-18, at the user's word ("plan out how you would add exceptions to the CppCompiler").  It is B2 of CppParserTodo.txt (section 6) and the first of its open questions.  All of it is built (2026-11-18 to 21, Progress below).  The statements about the code were found by reading it on 2026-11-18; check each before relying on it.
+Planned 2026-11-18, at my word ("plan out how you would add exceptions to the CppCompiler").  It is B2 of CppParserTodo.txt (section 6) and the first of its open questions.  All of it is built (2026-11-18 to 21, Progress below).  The statements about the code were found by reading it on 2026-11-18; check each before relying on it.
 
 The standard meant is N4140: clause 15 (exception handling), 5.17 (throw), 5.3.4 and 3.7.4 (new that fails), 5.2.7 and 5.2.8 (bad_cast, bad_typeid), 6.7 (a static local whose initialisation throws), 12.4 and 12.6.2 (destructors, constructors that fail), 18.6 and 18.8 (the language support library's part of it).
 
@@ -98,7 +98,7 @@ How it is written
   - <exception>: exception, bad_exception, terminate and set_terminate and get_terminate, unexpected and set_unexpected and get_unexpected, uncaught_exception, exception_ptr with current_exception and rethrow_exception and make_exception_ptr, nested_exception with throw_with_nested and rethrow_if_nested.
   - <new>: bad_alloc, bad_array_new_length, nothrow_t and nothrow and the nothrow forms of new, new_handler and set_new_handler and get_new_handler.  operator new calls the new handler in a loop and throws bad_alloc when there is none (18.6.1.1/4); today it returns malloc's null.
   - <typeinfo>: bad_cast, bad_typeid (type_info itself is the other session's, with question 8).
-  <stdexcept> and the rest of the library are question 2 of CppParserTodo.txt, which is still the user's.
+  <stdexcept> and the rest of the library are question 2 of CppParserTodo.txt, which is still mine.
 
 4. The front end
 
@@ -146,7 +146,7 @@ How it is written
 
 5. Exceptions off
 
-  A compile option, Exceptions, false unless a program says otherwise (the user, 2026-11-18: "Keep it off by default, programs opt in").  With it off, the language is as it is today: throw and try are errors that say so, no call is tested, new returns null when memory runs out, a failed dynamic_cast<T&> stops the processor.  __cpp_exceptions is defined (199711) only when it is on, and Libc65, which each program compiles for itself, follows it.
+  A compile option, Exceptions, false unless a program says otherwise (decided 2026-11-18: "Keep it off by default, programs opt in").  With it off, the language is as it is today: throw and try are errors that say so, no call is tested, new returns null when memory runs out, a failed dynamic_cast<T&> stops the processor.  __cpp_exceptions is defined (199711) only when it is on, and Libc65, which each program compiles for itself, follows it.
 
   Off costs nothing, which matters most to the programs that can't pay: the kernal's ROM is close to its 192KB, and the kernal, the drivers and the boot ROM never throw.  They stay as they are with no change to their configurations.  A program is built whole, so the option is one for the whole program; the kernal and its drivers call each other and are all off.
 
@@ -558,9 +558,9 @@ Each ends with the whole of TestCppCompilerLib passing in Release x64 and a comm
      - the second form of call, for functions with nothing to destroy (1 above), so that forwarders are forwarders again
      - landing blocks out of the way: last in the function (OrderBlocks), weightless to the loop passes and to the inliner's size limit
      - nothrow across the whole program: a virtual function none of whose overriders throws
-     - the option stays off by default (the user); what turning it on costs a program, in size and in time, goes in the website's page so that a program can decide
+     - the option stays off by default (my call); what turning it on costs a program, in size and in time, goes in the website's page so that a program can decide
 
-     Planned 2026-11-20, after the user: "I don't use exceptions so I'll not be turning them on.  i.e. Make them fast
+     Planned 2026-11-20, after I said: "I don't use exceptions so I'll not be turning them on.  i.e. Make them fast
      if needed but I'm not fussed."  So what is firm in this stage is that the option off costs nothing (not a byte
      changes) and that the cost of the option on is measured and written down; the speed-ups are only done where the
      numbers ask for them and the change is small, and none is done for its own sake.
@@ -583,7 +583,7 @@ Each ends with the whole of TestCppCompilerLib passing in Release x64 and a comm
          The table goes in Progress.
 
      9c. Whether to speed it up.  Assumed (question 16): only if the option on costs a program more than 5% in size or
-         2% in time on either processor; else 9d and 9e are skipped and the stage ends with 9f.  The user doesn't use the
+         2% in time on either processor; else 9d and 9e are skipped and the stage ends with 9f.  I don't use the
          option, so the bar is the cost a program that did would notice.
 
      9d. If 9c says so, the cheapest first, each on its own, each proven by 9a's off runs being unchanged:
@@ -598,7 +598,7 @@ Each ends with the whole of TestCppCompilerLib passing in Release x64 and a comm
            right when it inlines into a function that has something to undo) and both back ends.
      9e. Not planned: nothrow across the whole program (a virtual function none of whose overriders throws).  It needs
          the whole program's classes at once, which the builder's units don't have, and it only pays where virtual calls
-         are many.  Left for the user to ask for.
+         are many.  Left for me to ask for.
 
      9f. The website (HCP65's Website/docs/compiler): building.md's Exceptions="true" and -exceptions rows, and
          language.md's exceptions section, say what the option costs (9b's table, rounded: size and time on each
@@ -610,8 +610,8 @@ Each ends with the whole of TestCppCompilerLib passing in Release x64 and a comm
 
   10. Around it: the IDE (throw as a way out in CIDEExitFinder; the refactorings' cases for try, handlers and their parameters; the checks), the website's pages, CppParserTodo.txt's B2 and question 1 closed, IR.txt and CPP65Generator.txt.
 
-     Planned 2026-11-20 (the user: "Clean up the to do docs and plan out step 10").  The compiler is done; this is what
-     is around it.  The user doesn't build with exceptions, so the bar is that the IDE does nothing wrong to code that
+     Planned 2026-11-20 (I asked: "Clean up the to do docs and plan out step 10").  The compiler is done; this is what
+     is around it.  I don't build with exceptions, so the bar is that the IDE does nothing wrong to code that
      does: it reads it without false errors, and a refactoring keeps its meaning or says why it won't.  CppParserTodo.txt's
      B2 and question 1 were closed with the to-do documents' clean up of the same day (and Cpp14CompliancePlan.txt's
      notes), so they aren't a step.  Each step is built in a worktree of its own (HCP65-IDE and what it builds against:
@@ -621,7 +621,7 @@ Each ends with the whole of TestCppCompilerLib passing in Release x64 and a comm
           (CCPPCompileOptions: nothing in HCP65-IDE sets one), so with Exceptions="true" every try and throw would be an
           error to it ("try can't be used: the program is built without exceptions").  First see that it is so, on a
           small solution with the option on; then the code model compiles with the same options the build does, from
-          the same code that makes them (question 17, the user's answer): BuildLib's turning of a configuration into
+          the same code that makes them (question 17, my answer): BuildLib's turning of a configuration into
           CCPPCompileOptions is one function that the build and the code model both call.  It reads again when the
           active configuration changes, as switching configuration does; an option that only changes the code written
           (PreferSize, MathTables) mustn't make it read everything again.
@@ -670,8 +670,8 @@ Working with the other session
   When stage 0 starts it is told, and moves to a worktree or this work does.
 
 
-Questions for the user
-----------------------
+Questions for me
+----------------
 
   Each has the answer the plan assumes; the work goes on with it unless told otherwise.
 
@@ -690,14 +690,14 @@ Questions for the user
   11. dynamic_cast stops finding a base that isn't public (stage 4a), with exceptions off too.  It is what the standard says and no code here is known to lean on it.  Assumed: yes.
   12. Stage 5b changes the order in which the temporaries of one expression are destroyed, to the standard's (the reverse of the order they were finished).  A program that leans on today's order changes.  Assumed: yes.
   13. Stage 4 waits for the other session's question 8 (the type info's header).  Stages 2, 3 and 5 don't; 5 is best done when the other session has left the front end's statement files.  Assumed order: 1, 2, 3, 5, 4.
-  14. Types the compiler doesn't keep apart (the other session, 2026-11-18, answering 4a's check): long is int where they are one size (CCPP65Types::Long is Integer(4), so on the 65C64 they are one type), char is signed char, wchar_t and char16_t are unsigned short, char32_t is unsigned long, and nullptr has no type of its own.  So catch (long) catches a thrown int, catch (signed char) a thrown char, and throw nullptr can't be caught as std::nullptr_t; typeid and overloads have the same fault.  It is the type system's, not exceptions' or question 8's, and is question 13 of CppParserTodo.txt for the user.  Until it is answered and built, the cases of the Exceptions group that lean on it (CatchNullPointer and any that throws one of these and catches the other) stay not done, and stage 4a's check of the labels is this.  The type info has a kind for nullptr_t ready (CPP65TIK_NullPointer) that nothing writes.  Assumed: exceptions go on without it.  Overtaken 2026-11-18: the other session built steps 1, 2, 4 and 5 of its question 13 (master 390c71f1a, 16abb5c62), so int and long, char and signed char and the rest have type infos of their own and catch (long) no longer takes an int; what is left of it there is its steps 3 and 6.
-  16. Stage 9's bar for speeding exceptions up (9c): only if the option on costs a program more than 5% in size or 2% in time on either processor.  The user doesn't use the option (2026-11-20: "Make them fast if needed but I'm not fussed").  Assumed: yes.
-  17. Stage 10a's options for the IDE's code model.  Answered 2026-11-20 (the user: "the code model compiles with the same options the build does, from the same code that makes them"): all of them, made by the code BuildLib's build makes them with, so the two can't disagree and an option added later needs nothing more.
+  14. Types the compiler doesn't keep apart (the other session, 2026-11-18, answering 4a's check): long is int where they are one size (CCPP65Types::Long is Integer(4), so on the 65C64 they are one type), char is signed char, wchar_t and char16_t are unsigned short, char32_t is unsigned long, and nullptr has no type of its own.  So catch (long) catches a thrown int, catch (signed char) a thrown char, and throw nullptr can't be caught as std::nullptr_t; typeid and overloads have the same fault.  It is the type system's, not exceptions' or question 8's, and is question 13 of CppParserTodo.txt for me.  Until it is answered and built, the cases of the Exceptions group that lean on it (CatchNullPointer and any that throws one of these and catches the other) stay not done, and stage 4a's check of the labels is this.  The type info has a kind for nullptr_t ready (CPP65TIK_NullPointer) that nothing writes.  Assumed: exceptions go on without it.  Overtaken 2026-11-18: the other session built steps 1, 2, 4 and 5 of its question 13 (master 390c71f1a, 16abb5c62), so int and long, char and signed char and the rest have type infos of their own and catch (long) no longer takes an int; what is left of it there is its steps 3 and 6.
+  16. Stage 9's bar for speeding exceptions up (9c): only if the option on costs a program more than 5% in size or 2% in time on either processor.  I don't use the option (2026-11-20: "Make them fast if needed but I'm not fussed").  Assumed: yes.
+  17. Stage 10a's options for the IDE's code model.  Answered 2026-11-20 (I said: "the code model compiles with the same options the build does, from the same code that makes them"): all of them, made by the code BuildLib's build makes them with, so the two can't disagree and an option added later needs nothing more.
 
 Progress
 --------
 
-  The user, 2026-11-18: "Your assumed answers are fine, go ahead with stage 0".  The work is in a set of worktrees of
+  I said, 2026-11-18: "Your assumed answers are fine, go ahead with stage 0".  The work is in a set of worktrees of
   its own, D:\gameengine-exceptions\CommonLibraries, \HCP65 and \HCP65-IDE (branch exceptions in each, none merged),
   so the main trees stay the other session's to build from.
 
@@ -739,10 +739,10 @@ Progress
      Still to do: the baseline measure.  The three Lib65 suites are built in the worktree (Release x64), but
      CompilerMeasure.py was stopped twice for low memory (the suites' own: TestStandardLib65 was seen at 880 MB with
      the other session doing little).  Its first three runs finished and their raw output was kept only in the
-     session's scratch folder; the user is to say how the rest is taken (one run at a time in the foreground, later, or
-     before stage 9).
+     session's scratch folder; I am to say how the rest is taken (one run at a time in the foreground, later, or before
+     stage 9).
 
-  The user, 2026-11-18: "Your assumed answers are fine, go ahead with stage 1" (questions 9 to 14 as assumed).  Master
+  I said, 2026-11-18: "Your assumed answers are fine, go ahead with stage 1" (questions 9 to 14 as assumed).  Master
   was merged into the three exceptions branches first, with the other session's questions 3 to 11 (the last 28dd9d62f).
 
   1. Done (193dc536a).
@@ -824,12 +824,12 @@ Progress
     TestSupportLib65   65C64    yes          76    35991      33703784905     38009216      544      828
     TestSupportLib65   W65C816  yes          72    27200      92188895862     82435550      775      884
 
-  The user, 2026-11-18, shown the assumed answers before stage 2: "Numbered questions that stage 2 depends on are fine",
+  I said, 2026-11-18, shown the assumed answers before stage 2: "Numbered questions that stage 2 depends on are fine",
   and, of the decisions inside stage 2's steps set beside LLVM, GCC and Swift (a throwing call stays an ordinary
   instruction with thrown straight after it, tied by position, where the others end the block at the call): "Those are
   fine then thanks".  No go for stage 2 yet.
 
-  The user, 2026-11-19: "Go ahead with stage 2".
+  I said, 2026-11-19: "Go ahead with stage 2".
 
   2. Done in the compiler (eb2dd3452 2a, 22a795f8b 2b, 1f3f37f11 2c, 412732d53 2d, 32d736109 2e); one of the six runs
      that show nothing changed with the option off is still to be made (below).
@@ -860,7 +860,7 @@ Progress
        TestBaseLib65 on both processors, TestStandardLib65 on both, TestSupportLib65 on the 65C64.  TestSupportLib65 on
        the W65C816 was stopped by the machine running low on memory (not a failure of the run) and is still to be made.
 
-  The user, 2026-11-19: "Go ahead with stage 3 as suggested".
+  I said, 2026-11-19: "Go ahead with stage 3 as suggested".
 
   3. Done but for 3d and HCP65's own start-up, which wait for stage 6 (b75d9fc0b 3a and 3b, 5254454cc 3c).
      - 3a, the exits.
@@ -921,12 +921,12 @@ Progress
        D:\gameengine-exceptions\Stage3\off: TestBaseLib65 and TestStandardLib65 on both processors, TestSupportLib65
        on the 65C64 and on the W65C816 (which also settles the run stage 2 was left without: the back ends changed since, the IR passes didn't).
 
-  Question 15 (added with stage 3, for the user): HCP65's UserStart.asm is one start-up for every user program.  With
+  Question 15 (added with stage 3, for me): HCP65's UserStart.asm is one start-up for every user program.  With
   exceptions it must test the carry after main; without, it must not.  Assumed: the build gives the assembler a symbol
   when the configuration has Exceptions on, and UserStart.asm tests it (an .if), so there is one file; done in stage 6,
   when a program can first be built that throws.
 
-  The user, 2026-11-19: "Go ahead with setep 5 when the other session is not running tests", and after a break
+  I said, 2026-11-19: "Go ahead with setep 5 when the other session is not running tests", and after a break
   "Continue with 5a and 5b once the other session is quiet (keep coordinating)".  Master was merged first
   (CommonLibraries a89652daa: the other session's 16 bit size_t on the W65C816 to its step 4; HCP65 d0a2739, where
   main had been rewritten under a commit this branch had merged, and main's files were taken).
@@ -965,7 +965,7 @@ Progress
        the W65C816 now and master has an inliner change still to be merged (0f656fe0c, which changes what is compiled
        everywhere).  It is to be taken again after the next merge and before the next stage that is checked by it.
 
-  The user, 2026-11-19: "Carry on with stage 4 when the other session is done with its test run".  Master was merged
+  I said, 2026-11-19: "Carry on with stage 4 when the other session is done with its test run".  Master was merged
   first (CommonLibraries 070805565, with the other session's inliner change: both sides' new functions kept in
   IRInliner.cpp; HCP65 5786632).
 
@@ -1018,7 +1018,7 @@ Progress
        - The cycles and bytes baseline is still to be taken again (it was last taken before 16 bit size_t and the
          inliner's change): before stage 6, whose check it is.
 
-  The user, 2026-11-19: "Begin with the before stage cycles-and-bytes baseline re-taking. Then carry on with stage 6.
+  I said, 2026-11-19: "Begin with the before stage cycles-and-bytes baseline re-taking. Then carry on with stage 6.
   Clean up and commit (with no co-author) as you go.", and "Also the main work tree is yours now."
 
   The third baseline, taken 2026-11-19 with the compiler of the merge 98bdc1a23 (stages 0 to 5 and 4, exceptions off;
@@ -1096,8 +1096,8 @@ Progress
      - Still to come in later stages: what ExceptionsPlan.txt's stages 7 to 10 say, and the cost of exceptions on
        (stage 9, measured against these runs with --exceptions).
 
-  Master: the user had the exceptions branches merged into master on 2026-11-20 (fast-forwards); a pull that rebased
-  them was aborted and origin was merged in instead (CommonLibraries f8805043d, HCP65 67317ba); repos.py pull now
+  Master: I had the exceptions branches merged into master on 2026-11-20 (fast-forwards); a pull that rebased them
+  was aborted and origin was merged in instead (CommonLibraries f8805043d, HCP65 67317ba); repos.py pull now
   rebases with --rebase=merges (9fae37641).
 
   7. Done (CommonLibraries 0fe53103a, 64fe76df4, 5704103cc).
@@ -1171,8 +1171,8 @@ Progress
        (Master as merged was measured from D:\gameengine, whose path strings are 11 bytes shorter: not
        comparable byte for byte, so the third baseline is the comparison.)
 
-  9. Done, as the user had it ("I don't use exceptions ... Make them fast if needed but I'm not fussed"; then "Stop the
-     speed ups here please"), 2026-11-20 (CommonLibraries 35ca17d65, 816d96315; HCP65
+  9. Done, as I had it ("I don't use exceptions ... Make them fast if needed but I'm not fussed"; then "Stop the speed
+     ups here please"), 2026-11-20 (CommonLibraries 35ca17d65, 816d96315; HCP65
      537ef6f, 5fc28dd).
      - 9a, 9b: the six Lib65 runs with the option off and on from D:\gameengine (D:\gameengine\ExceptionsMeasures
        \Stage9Before, and Stage9After with 9d); every suite passes on both processors both ways.  A first run
@@ -1200,19 +1200,19 @@ Progress
        Epilogue).  With the option off nothing changes: every program's bytes and cycles are Stage9Before's exactly.
        With it on, the 65C64 is 0.7% to 0.8% smaller and up to 0.2% faster; the W65C816 up to 0.06% faster and up to
        0.09% bigger (a landing at the function's end is a long branch away).
-     - 9d, not done (the user, 2026-11-20: "Stop the speed ups here"): a call that passes an exception straight on,
+     - 9d, not done (I said, 2026-11-20: "Stop the speed ups here"): a call that passes an exception straight on,
        so that forwarders are jumps again.  9e, not done: nothrow across the whole program.
      - 9f: the website's compiler pages (HCP65 5fc28dd): language.md's Exceptions section (what the option does and
        costs, that it is off by default and costs nothing off, what a program with it must do, what isn't there yet),
        building.md's rows linking to it.  Built with mkdocs.
 
-  The user, 2026-11-20: "Go for it, stage 10.  Clean up and commit (with no co-author) as necessary.  Coordinate runs
+  I said, 2026-11-20: "Go for it, stage 10.  Clean up and commit (with no co-author) as necessary.  Coordinate runs
   with the other session."  Built in the worktrees D:\gameengine-exceptions10 (branch exceptions10 in CommonLibraries,
   HCP65 and HCP65-IDE).
 
   10. Done.
      - 10a: the code model checks a file with its build configuration's compile options, made by the code the build
-       makes them with (question 17, the user's answer): CBuildConfiguration::SetCompileOptions, which CHCP65Build::
+       makes them with (question 17, my answer): CBuildConfiguration::SetCompileOptions, which CHCP65Build::
        Start calls in place of its seven lines; ParseUnit gives each CIDEParsedUnit its options (mcOptions, from
        FindBuildConfiguration, factored out of GetSolutionConfiguration); CCPPSemanticPass::SetOptions hands them to
        the unit it checks (the indexer's GatherUnit and CIDERefactorUnit).  Saving the configurations dialog already
@@ -1233,8 +1233,8 @@ Progress
      - 10f: Checks/Input/Exceptions (Exceptions.sln with Exceptions="true", Fault.h/.cpp, Other.h/.cpp) and twelve
        checks on it (exceptions-*), among them exceptions-check-options and -off through a new script step,
        printcheckerrors (a refactoring check's errors in the active file).  The whole sweep, 403 checks, with the
-       worktree's Release x64 IDE: 380 passed; three of the 23 failures were my checks' expectations, since fixed and
-       passing; the other 20 fail the same way with the main tree's IDE (built before stage 10): the 15 known
+       worktree's Release x64 IDE: 380 passed; three of the 23 failures were the new checks' expectations, since fixed
+       and passing; the other 20 fail the same way with the main tree's IDE (built before stage 10): the 15 known
        (debug-dialog, commands, five system-directories-*, build-configuration-rules and -remove-kept, four
        run-configuration-*, breakpoint) and menus, hierarchy-after-edits, virtual-after-edits, editor-drag-text,
        editor-box-selection and enum-to-class (Convert Enum writes "eFlags |= EF_Read" as "(EFlag)(eFlags = ...)", a

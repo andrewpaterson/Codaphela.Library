@@ -5,10 +5,10 @@ The IR between the C++ front end and the back ends, so the compiler can optimise
 first back end is the 65C64; the W65C816 comes later and the design keeps room for its
 banks (see W65C816).
 
-The user's rulings (2026-10-24): a two level IR, a variant of QBE (c9x.me/compile), in
+My rulings (2026-10-24): a two level IR, a variant of QBE (c9x.me/compile), in
 CppCompilerLib; phi instructions; callee saved pseudo registers; signed overflow wraps
 around; on the W65C816 near inside a linker object and far calls at its boundaries;
-LLVM like text.  "The IR will be a black box to me": the rest are my choices.
+LLVM like text.  "The IR will be a black box to me": the rest are the plan's choices.
 
 Before the IR, CCPPUnit walked the syntax tree and wrote 65C64 assembly as it
 went: every value ended in A, every local had its own place from V and nothing saw
@@ -98,7 +98,7 @@ Instructions
 
 Integers (both operands the result's type):
 
-	add sub mul			wrap around (the user)
+	add sub mul			wrap around (my ruling)
 	sdiv udiv srem urem	divide by zero is undefined; INT_MIN / -1 wraps to INT_MIN, remainder 0
 	and or xor
 	shl lshr ashr		the amount is the same type; an amount of the width or more gives
@@ -563,8 +563,8 @@ copies.  Classes are given homes most weighted first:
 							function has no frame yet (a place in a frame costs the same
 							to use and nothing to keep: 0.68% fewer cycles, 2026-11-13): the
 							function pushes those it uses after setting V up and pulls
-							them before returning (the user's callee saved pseudo
-							registers, 2026-10-24)
+							them before returning (callee saved pseudo
+							registers, decided 2026-10-24)
 	the frame				[1 + offset + V]
 
 A class's weight leaves out the uses a pointer costs nothing more for in memory: a load's
@@ -784,12 +784,12 @@ pass cleans up, and the instructions print as assembly.
 	Pointers	one space, 4 bytes.
 	Registers	A, B, X and Y.  The pseudo registers [n + W] are a second register
 				class: slower than A..Y.  Spills go to the frame ([n + V]).  add, sub,
-				cmp, shl and shr address memory with V, X or Y but not W (the user,
+				cmp, shl and shr address memory with V, X or Y but not W (decided
 				2026-10-28); the last pass writes every pseudo register as [n] (W is a
 				register like any other since 2026-11-14); the passes before see
 				[n + W].  They still can't use [n + S].
 	Calls		V and S are kept as now (W too until 2026-11-14), and so are the pseudo registers [0x80 + W] to
-				[0xFF + W] (callee saved, the user 2026-10-24): a function that uses one
+				[0xFF + W] (callee saved, decided 2026-10-24): a function that uses one
 				pushes it first and pulls it before returning.  [0x00 + W] to [0x7F + W]
 				may change.  The runtime routines (softfloat.asm, string.asm, R_*) use
 				no pseudo registers, so they already keep them.
@@ -805,8 +805,8 @@ objects are kept.  Only the code inside functions moves to the IR.
 W65C816
 -------
 
-The user (2026-10-24): near inside a linker object, far calls at its boundaries ("the
-bounce table or something").  As I read it:
+My ruling (2026-10-24): near inside a linker object, far calls at its boundaries ("the
+bounce table or something").  Read as:
 
 	Code		a function cannot cross a 64KB bank (the program counter wraps), so the
 				linker keeps each object's code in one bank.  Calls inside an object are
@@ -821,7 +821,7 @@ bounce table or something").  As I read it:
 				object, a malloc'd block or the address of a local (the stack is in
 				bank 0) can't be near, because a near address means nothing with
 				another object's DBR, and C++ gives a pointer parameter one type in every
-				unit.  The user's "if my comment about pointer size doesn't make sense
+				unit.  My answer "if my comment about pointer size doesn't make sense
 				then just use far for now": far for now.  A pass can make a pointer near
 				later where it can show it only ever points into the object's own data.
 	Spaces		far (the default, 4 bytes), near (2 bytes, the object's data bank) and

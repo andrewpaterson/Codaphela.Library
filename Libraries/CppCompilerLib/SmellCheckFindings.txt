@@ -72,7 +72,7 @@ type) is spread over many switches.
    Kind: one fact in several places (with a defect).
    Where: every CPPSyntax*.cpp has Init (76 nodes), Kill (27) and VisitFields (75). CPPSyntaxLambdaCapture.h:49,
    CPPSyntaxLambdaCapture.cpp:75-82.
-   Evidence: I compared each node's members with its Init and VisitFields by script. One mismatch: `mbPack` of
+   Evidence: each node's members were compared with its Init and VisitFields by script. One mismatch: `mbPack` of
    CCPPSyntaxLambdaCapture is set in Init, set by the parser (CppParserExpressions.cpp:1098) and read by
    CPPUnitLambdas.cpp:202, but VisitFields gives only meKind, mpcName, miName, mpcInitializer, mpcSymbol.
    Why it matters: VisitFields is what CPPSyntaxBlock writes and reads, and what CCPPSyntaxCopier copies
@@ -135,8 +135,8 @@ type) is spread over many switches.
    Kind: one fact listed in many places.
    Where and evidence:
    - Assignment operators: CppParserExpressions.cpp:101 and again :359-369 (IsDecltypeMemberCast), besides the four
-     outside my area you named, and three more in the IDE (IDEConvertEnum.cpp:585, IDEEncapsulateField.cpp:235,
-     IDEInlineVariable.cpp:228, IDERefactorUnit.h:169).
+     outside this area named in the brief, and three more in the IDE (IDEConvertEnum.cpp:585,
+     IDEEncapsulateField.cpp:235, IDEInlineVariable.cpp:228, IDERefactorUnit.h:169).
    - Binary precedence: CppParserExpressions.cpp:192-229.
    - IsOverloadableOperator (CppParserNames.cpp:269) is a list of exceptions plus `eToken < CT_Hash`, so it depends
      on enum order.
@@ -322,11 +322,11 @@ The semantic layer: CCPPUnit and the classes round it
 
 The entity classes are in good shape: CCPPClass, CCPPFunction, CCPPVtable, CCPPClassLayout, CCPPExceptionSpec,
 CCPPErrors, CCPPUnitData and CCPPContext are small, single-purpose and nearly free of GetKind. CCPPUnit is not. It
-is still about 550 member functions in 13 files (my count of definitions; the brief's figure is 527), and stages 3
+is still about 550 member functions in 13 files (a count of definitions; the brief's figure is 527), and stages 3
 and 4 took out only the jobs that needed nothing from it. What remains is a dozen separate jobs sharing one set of
 members, with three recurring habits: state passed through members rather than arguments, errors suppressed and
 then recovered by running the work a second time, and small questions about syntax and types re-derived at each
-call site. Textual duplication is indeed absent, but I found the same idea written two to nine times in different
+call site. Textual duplication is indeed absent, but the same idea is written two to nine times in different
 words in most of the files. All findings below were read in the code; nothing was built or run.
 
 15. CCPPUnit is still a dozen jobs in one class
@@ -366,7 +366,7 @@ words in most of the files. All findings below were read in the code; nothing wa
    for CCPPUnitData.
    Plan: stage 4's end ("what is left is CCPPUnit: it owns these, walks the declarations and queues the functions")
    is unmet. Jobs b, c, m were stage 6, which was dropped. The rest is new. Progress records "the unit 219
-   [functions] and 5592 [lines]" at the checkpoint, which does not match today's size; I did not find out why
+   [functions] and 5592 [lines]" at the checkpoint, which does not match today's size; the reason was not found
    (unconfirmed).
    Confidence: high.
    Since: SemanticLayerPlan (2026-11-22 and 23): the unit's jobs are classes it holds: CCPPDiagnostics (stage 4),
@@ -431,7 +431,7 @@ words in most of the files. All findings below were read in the code; nothing wa
      callers also snapshot and truncate: "uiErrors = mcErrors.NumErrors(); BeginQuiet(); ...; EndQuiet();
      mcErrors.Truncate(uiErrors);" at CPPUnitExpressions.cpp:399-404, 437, 705-758, 1498-1502, 1541-1545,
      1667-1673, 2844-2848; CPPUnitClasses.cpp:445-449; CPPUnitObjects.cpp:1574-1578;
-     CPPUnitTemplates.cpp:1604-1610. That is 11 in my files and 21 in the library. MayThrow's early return at
+     CPPUnitTemplates.cpp:1604-1610. That is 11 in this area's files and 21 in the library. MayThrow's early return at
      CPPUnitExpressions.cpp:716 skips the truncate.
    - Errors thrown away are got back by running again loudly: ReportTypeOf re-runs the type checker (2178-2185);
      ReportFailedDeclaration re-runs DeclareFunction (1911-1937); GlobalDeclaration calls DeclareFunction a second
@@ -675,7 +675,7 @@ words in most of the files. All findings below were read in the code; nothing wa
    - "The specifiers a symbol was declared with" (InitDeclarator, parent SimpleDeclaration, mpcSpecifiers) is
      walked by hand at CPPUnitExpressions.cpp:1927, 2482, 2644; CPPUnitFloat.cpp:258; CPPUnitLambdas.cpp:397, 537;
      CPPUnit.cpp:4219; also CPPDeclarators.cpp:926 and CPPSyntaxDeclSpecifiers.cpp:174.
-   - A reference is stripped by hand twelve times in my files although WithoutReference() exists (for example
+   - A reference is stripped by hand twelve times in this area's files although WithoutReference() exists (for example
      CPPUnitExpressions.cpp:501, 669, 751). "IsArray() ? psBase : psType" for an element type appears 15 times in
      the library, sometimes one level and sometimes a while loop.
    Clean form: IsComparison and IsAssignment on the token; a range (min, max) from a type; IsNamed everywhere or
@@ -756,7 +756,7 @@ Names and calls, types and the type checker: CCPPBinder, CCPPOverloads, CCPP65Ty
 -----------------------------------------------------------------------------------------
 
 All files are in D:\gameengine\CommonLibraries\Libraries\CppCompilerLib\ (file:line below is relative to it).
-Nothing was edited, built or run. Where I say "by reading", the consequence follows from the code but was not
+Nothing was edited, built or run. Where a finding says "by reading", the consequence follows from the code but was not
 executed.
 
 The pieces stage 4 and 5 made are sound as pieces: CCPPBinder is the one place a call, a name, a member, a
@@ -844,7 +844,7 @@ list. Comments are mostly accurate; a handful are stale after the distinct-integ
    Clean form: as steps 11 and 12 did for conversions and constructors, bind "how this object is initialised" and
    "which operator function, if any" once; both walkers then switch on the answer.
    Plan: stage 6, dropped at the 2026-11-14 checkpoint with two steps taken. The Construct cascade and the
-   unary-operator rules are the two I would add as steps of that size. Confidence: high.
+   unary-operator rules are the two the reviewer would add as steps of that size. Confidence: high.
 
 33. The type checker has two answers to "can a T be initialised from this"
    Kind: two functions for one question, with different rules.
@@ -986,7 +986,7 @@ list. Comments are mostly accurate; a handful are stale after the distinct-integ
    anonymous unions, told apart by `meKind != CPPSC_Namespace` at 294 and 324.
    Clean form: one lookup returning what it found and whether more than one thing was found; two lists for the two
    kinds of "using".
-   Plan: new. Confidence: medium (I did not read the parser's callers).
+   Plan: new. Confidence: medium (the parser's callers were not read).
 
 42. CCPPBoundName is filled in by hand three ways
    Kind: missing Init; twins that should be alike.
@@ -1035,16 +1035,16 @@ What this area's reviewer found clean, or looked at and did not count:
   pointer-arithmetic branch is re-derived in the front end (495-540).
 - Call binding is what the plan says: both walkers switch on CCPPBoundCall::meHow and decide nothing about which
   function (CPP65TypeChecker.cpp:1624-1662).
-- Apart from IsWide, a by-name check of the 421 methods defined in these files found a caller for each. I did not
-  check name-sharing methods one by one.
+- Apart from IsWide, a by-name check of the 421 methods defined in these files found a caller for each. Name-sharing
+  methods were not checked one by one.
 - CCPPSymbolKey building a function's identity from token text, separately from the mangler, looks deliberate (the
-  index runs without types); I did not count it.
+  index runs without types); it was not counted.
 
 
 The IR front end, the builder and what the IDE uses
 ---------------------------------------------------
 
-The target layer is in good shape: nothing in my area asks which processor it is any more (no CPPT_/Is816 tests
+The target layer is in good shape: nothing in this area asks which processor it is any more (no CPPT_/Is816 tests
 outside CPPTarget*.cpp and GetCPPTarget; every CCPPTarget virtual has a caller), and only a few leftovers remain
 (finding 51). The IR front end is the weak part. It is one 305-function class holding both the unit's state and the
 state of the function being written, it passes arguments to its own Call through members, and it writes the same
@@ -1178,7 +1178,7 @@ Paths are relative to D:\gameengine\CommonLibraries\Libraries\CppCompilerLib unl
    - Evidence:
      - CPP65IRFrontEndCalls.cpp:1106 hard-codes "R816_BcdSubtract"/"R816_BcdAdd" in the shared front end; the
        clz/ctz names come from CCPPTarget::GetCountRoutine.
-     - CPPUnit.cpp:1451 tests `strncmp(..., "R816_", 5)` though GetRuntimePrefix() exists (outside my area).
+     - CPPUnit.cpp:1451 tests `strncmp(..., "R816_", 5)` though GetRuntimePrefix() exists (outside this area).
      - CPP65Builder.cpp:997 lists the float units, including "softfloatW65C816.asm", beside the target's own
        GetLibc65Units list.
      - CPP65Builder.cpp:2285-2288 asks InlinesAcrossUnits() to decide the frame profile, where UsesProfile() is the
@@ -1222,8 +1222,8 @@ Paths are relative to D:\gameengine\CommonLibraries\Libraries\CppCompilerLib unl
      - Another node mismatch like the known one: ImplicitConvert (:3635) gives KeepsEnum pcNode, the node errors
        are reported at, not pcValue (KeepsPointerQualifiers on the same line gets `pcValue ? pcValue : pcNode`). At
        :3542 (`const int& r = e;` bound to a temporary) pcNode is Initialise's pcNode (CPPUnit.cpp:3054 passes
-       pcInit), not the initialiser, so CPPEC_TO_OTHER/TO_ENUM are recorded against the wrong node. I did not trace
-       every caller.
+       pcInit), not the initialiser, so CPPEC_TO_OTHER/TO_ENUM are recorded against the wrong node. Not every
+       caller was traced.
      - The CPPEC_ kinds are #defines of a uint8 where the project uses enums.
    - CPPPC_ flags: comments match the code. CPPPC_ADDRESS is recorded for every `&x`, before it is known whether an
      operator& is called (:834), as the comment says.
@@ -1321,11 +1321,11 @@ Paths are relative to D:\gameengine\CommonLibraries\Libraries\CppCompilerLib unl
    - Confidence: high, except where marked.
 
 What this area's reviewer found clean, or looked at and did not count:
-- No target tests are left in my area, and every CPPCC_/CPPCP_ statistics value and every CCPPTarget virtual is
+- No target tests are left in this area, and every CPPCC_/CPPCP_ statistics value and every CCPPTarget virtual is
   used.
-- All CCPP65IRFrontEnd protected functions have callers; I found no dead functions.
+- All CCPP65IRFrontEnd protected functions have callers; no dead functions were found.
 - Value, Place and ObjectValue as three mutually recursive GetKind ladders (233 lines of switch) is real, but it is
-  exactly what stage 6 replaces, so I did not list it separately.
+  exactly what stage 6 replaces, so it is not listed separately.
 
 
 The IR and the optimiser
@@ -1343,9 +1343,9 @@ Answers to the four questions
 (a) One table says name, shape, operand kinds, result kind, flags, pure, commutative, may-trap, and each
 comparison's inverse, swap and holds. IRParser, IRPrinter and IRVerifier have no ladder over opcodes (the verifier
 has one small switch, IRVerifier.cpp:692, for conversion widths). The area has 20 switches over opcodes: IROpcode
-2, IRInterpreter 2, IRInterprocedural 2, IRKnownBits 3, Folding 3, Loops 1, Promotion 1, Ranges 5, Verifier 1. I
-read 16 of them; IRInterprocedural.cpp:686, IROptimiserPromotion.cpp:540, IROptimiserRanges.cpp:1107 and
-IROpcode.cpp:456 I only counted. The ones that restate or disagree with the table are findings 62 and 63.
+2, IRInterpreter 2, IRInterprocedural 2, IRKnownBits 3, Folding 3, Loops 1, Promotion 1, Ranges 5, Verifier 1. Sixteen
+of them were read; IRInterprocedural.cpp:686, IROptimiserPromotion.cpp:540, IROptimiserRanges.cpp:1107 and
+IROpcode.cpp:456 were only counted. The ones that restate or disagree with the table are findings 62 and 63.
 (b) Integer: one evaluator, used by IROptimiserFolding.cpp:63 and IRInterpreter.cpp:627/657. Float: only the
 interpreter evaluates (host float/double, IRInterpreter.cpp:718); the optimiser folds none
 (IROptimiserFolding.cpp:56), so nothing can disagree. IRKnownBits does not evaluate; it is one of three bound
@@ -1450,7 +1450,7 @@ repeats the shape test and the rewiring (finding 64).
    Since: OptimiserPlan.txt stage 11.  A range is a record (SIRValueRange, dc5a2b87f).  The two unsigned lists' rules
    are written once (CIRMostRules in IRMost.h, a5f0531b2); CIRKnownBits is CIRMost, and Bits() is gone.
    UpperBound asks them since d32ee977e: the switch changes the code written (measured, it costs one suite 419
-   bytes for 2.25 million cycles), and the user took it with a cost rule for ConstantDivisions first (the
+   bytes for 2.25 million cycles), and I took it with a cost rule for ConstantDivisions first (the
    plan's record "Stage 11's switch").  The signed rules (SignedRange, ArithmeticRange, DivisionRange) are still a list of their
    own, and the back end's table and the passes' question are still two drivers.
 
@@ -1668,7 +1668,7 @@ What this area's reviewer found clean, or looked at and did not count:
   evaluator; CIRLiveness and CIRLiveSets are cleanly split and shared with the W65C816 back end.
 - IRHasEffect/IsIRPure centralise "has an effect". The optimiser's limits are all named in IROptimiserInternal.h,
   apart from the bare 16 and 64 in finding 69.
-- Seen in passing, outside my area: IRW65C816Shifts.cpp:818 tests "(ui < ...NumElements()) && (ui <
+- Seen in passing, outside this area: IRW65C816Shifts.cpp:818 tests "(ui < ...NumElements()) && (ui <
   ...NumElements())" twice in one condition.
 
 

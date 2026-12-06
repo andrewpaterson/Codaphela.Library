@@ -7,8 +7,8 @@ these and whose design needs to know what a texel holds and what one costs to ma
 is left is under Afterwards.  What is decided and what is only proposed is said at each point.
 
 
-The user's decisions (2026-11-16)
----------------------------------
+My decisions (2026-11-16)
+-------------------------
   Texture generators are next, not the virtual texture.
   A sample holds colour, height, shine, gloss and glow (What a texture gives): all five carried from the start, as carrying
   one is an operation or so an operator against a noise's hundreds.

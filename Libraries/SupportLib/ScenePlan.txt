@@ -273,7 +273,7 @@ Vulkan.
    TestRasterLib.  Step 5's CRasterFrame is the first to call CRenderScene.
 5. Extract.  Done: RasterRenderLib's CRasterFrame, whose Extract updates the render scene and makes what CRasteriser draws.
    Connections become SRasterInstances, one for each rigid mesh of each instance, at the renderer's scale.  A skinned mesh is
-   posed since step 9.  The user's decisions:
+   posed since step 9.  My decisions:
      An instance's axes may scale and mirror.  Its light axes are their rotation alone, which the light is turned into the mesh
      by, and a mirrored instance's triangles are wound the other way.  The shade is clamped at 256, so it can't carry into the
      next colour channel.  An uneven scale shades as if the normals were only turned, which is very nearly right for the small
@@ -293,14 +293,14 @@ Vulkan.
    as their children, one for each socket at the middle of the floor of its slot.  A board standing in a socket is an instance
    whose connection is a child of the socket's.  Each model is an editor that every socket holding that board shares.  The
    yaw stays the raster camera's SetOrbit, after Fit and FitOrbit once, and the frame writes it back to the scene camera's
-   connection.  The user's decision: its pixels needn't stay byte-identical, as the models are now simplified in millimetres.
+   connection.  My decision: its pixels needn't stay byte-identical, as the models are now simplified in millimetres.
    CMeshRemoveDegenerate is on the models' stack, after CMeshEdgeCollapse, and BuildRasterMesh leaves out what its rounding
    leaves with no area.  The VRML read is lazy as it was: each model's mesh is saved after its modifiers, in millimetres, as a
    .DRG in Output/Models, which a cached model is read from instead.
 7. CConnectionAnimation.  Done: keyframes change connections, and step 5 runs again.  A track (CConnectionAnimation) holds a Ptr to
    the connection it moves and its keys (SConnectionKey: a time and a matrix), and a CSceneAnimation groups tracks, which is what a
    file holds.  CAnimationPlayer plays one: its time, speed and whether it loops; Apply sets the connections' local matrices and
-   CScene::UpdateConnections makes their world ones.  A player is the app's, not the file's.  The user's decisions:
+   CScene::UpdateConnections makes their world ones.  A player is the app's, not the file's.  My decisions:
      A key is the connection's local matrix, relative to its parent's, so a parent carries what's animated: Goober walks on the
      spot and its instance's connection moves it.  The format's rule changed from world matrices; the converter makes each old
      world key relative to its parent's world matrix at the same time, and of the converted files only Goober and Test.DRG changed.
@@ -314,7 +314,7 @@ Vulkan.
    Skeleton.h, the format's version 2, and every converted file made again.  A skeleton was spread over three places: the
    instance's connections and their parents, CMeshSkin's inverse matrices, and each CInstanceMesh's mapConnections.  A second
    Goober meant copying 67 connections and rewiring their parents and its mesh's list, and a walk only moved the Goober it was read
-   with, as its tracks pointed at that one's connections.  The user's decisions:
+   with, as its tracks pointed at that one's connections.  My decisions:
      A CSkeleton is shared, and holds its CBones parents first.  A CBone is a CObject that doesn't change once built: its name, a
      Ptr to its parent bone and its rest local matrix.  The skeleton keeps each bone's index in it right as bones are added.
      Bones are known by what they are, not where they are.  A CConnection gains a Ptr<CBone>, NULL for what isn't a bone, and
@@ -351,7 +351,7 @@ Vulkan.
 9. Skinning, in software on the raster renderer.  Done.  BuildRasterMesh gives a skinned CRasterMesh's vertices their weights, and
    RasterLib's CRasterPosed poses them with integers only, from SRasterBones that RasterRenderLib's CRasterFrame makes each frame:
    each the skin's inverse matrix times the world matrix of the instance mesh's connection for it, placed as a rigid mesh is.  An
-   SRasterInstance with pcPosed draws those vertices with the mesh's triangles, with no axes of its own.  The user's decisions:
+   SRasterInstance with pcPosed draws those vertices with the mesh's triangles, with no axes of its own.  My decisions:
      The posing is a pass of its own, into vertices of the instance's that the frame keeps from frame to frame (by the instance
      mesh's object index), and their bounds light it.  Not in the rasteriser's project jobs.
      A vertex has any number of weights, most first: integers of RASTER_SKIN_ONE (15 bits) adding up to exactly it, what rounding
@@ -367,7 +367,7 @@ Vulkan.
    the mesh, at its joints, though it draws right: an edge's length isn't a test of it.
 10. In-place updates, if dragging plain meshes is slow.
 11. The cook stage and VulkanLib.  The factory, and the build in RasterRenderLib, change from CMesh* to cooked data.  Done 2026-11-14.
-   The user's decisions:
+   My decisions:
      The raster renderer needn't draw the same bytes once it's built from cooked data: cooking may split vertices at UV seams and
      colour a triangle by its submesh's material.
      The LunarG Vulkan SDK, on D:, for its headers, glslc and validation layers, and VulkanLib loads vulkan-1.dll itself, so that
@@ -402,7 +402,7 @@ Vulkan.
      Goober's walk covering the rasteriser's pixels to about 1 in 500.  It isn't in the test sweep yet, and Linux needs
      libvulkan-dev to build it with CMake (the headers compile in WSL).
 12. Textures in the rasteriser, so Goober is textured in both renderers.  Done 2026-11-14 (78d282cb4).
-   The user's decisions: textured triangles have their own filler, not a path shared with untextured ones, and the untextured
+   My decisions: textured triangles have their own filler, not a path shared with untextured ones, and the untextured
    bytes needn't stay the same (they did: the golden frames' 97 hashes, serially and with 8 workers).
    What was done: CRasterTexture, nearest texel and repeating, no mipmaps; a CRasterMesh's UVs, textures and runs of triangles
    by texture; perspective correct at each drawn pixel from the inverse depth it already has.  RenderLib's GetImageTexels makes

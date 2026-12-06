@@ -58,8 +58,8 @@ What it would be
            of a weak reference is freed, its weak references come off their objects' weak froms.
 
 
-Decided (the user took each proposal, 2026-11-16)
--------------------------------------------------
+Decided (I took each proposal, 2026-11-16)
+------------------------------------------
   1. Where weak froms are kept: a flag (OBJECT_FLAGS_WEAKLY_HELD, 0x1000, the container's like the others) and
      a map in CObjects from object to its weak froms, so objects that are never weakly held pay one bit and the free path
      one flag test.  The other way is a pointer in every CEmbeddedObject, as mpsHub (four bytes on the 65 targets, eight
@@ -112,7 +112,7 @@ Each with its tests in TestStandardLib (Release x64, Debug 32-bit, Size16, ASan)
    what's freed must match.  Speed tests unchanged within noise.
 7. The renderers' texture caches as CArrayWeak lookups (the plan in the conversation of 2026-11-16: CRasterTexture and a
    new CVulkanTexture held by Ptr by the meshes that draw with them; the renderers find them weakly).
-8. If the user wants: the blitter cache's raw lists and Forget calls replaced by weak references.
+8. If I want: the blitter cache's raw lists and Forget calls replaced by weak references.
 
 Done (2026-11-16), steps 1 to 7:
   Weak froms are CWeakFroms in CObjects (CWeakHolder and slot, keyed by object) behind OBJECT_FLAGS_WEAKLY_HELD; NULLed in

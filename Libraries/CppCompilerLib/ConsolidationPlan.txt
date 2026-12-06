@@ -1,7 +1,7 @@
 CppCompilerLib: consolidation plan
 ==================================
 
-Finished 2026-12-01 (the user ended stage 11): the record of the steps the code and commits cite; see its end.
+Finished 2026-12-01 (I ended stage 11): the record of the steps the code and commits cite; see its end.
 
 How the compiler is to be reshaped from five very large classes, full of special cases, into small classes that
 each do one job.  Written 2026-11-11, from reading the code and measuring it.  The library was CppParserLib
@@ -9,7 +9,7 @@ until that day.  Planned again on 2026-11-14, on a new baseline: stages 0 to 2 a
 "The plan from here", stage 3 has its names, and "The plan from here" is the order of what is left to the
 checkpoint.  The stages below it say what each is for and are as they were written.
 
-The rule for every stage (the user, 2026-11-11): the code the compiler writes must work, and ideally is faster.
+The rule for every stage (decided 2026-11-11): the code the compiler writes must work, and ideally is faster.
 It does not have to be the assembly written before.  So a stage is free to take the simpler design where the old
 one's special cases were only there to be kept, and to let one way of doing a thing replace two that differed.
 A stage doesn't add C++ features.
@@ -134,7 +134,7 @@ Measuring
 
 Two things are measured all the way through: the code the compiler writes (does it work, how fast, how big)
 and the compiler itself (how long it takes, how much memory).  The code may not get worse without a reason
-given in the commit.  The compiler's own time and memory are only watched for now (the user, 2026-11-11): they
+given in the commit.  The compiler's own time and memory are only watched for now (decided 2026-11-11): they
 are taken at each stage's end and written in Progress, and where a stage's end says they are within the spread,
 a miss is written there with its cause and doesn't hold the stage.
 
@@ -176,11 +176,11 @@ The order of work
 -----------------
 
 Twelve stages, 0 to 11, in the order they are done.  Each says what is done, what is measured before it
-starts, and what must be true when it ends.  The plan is run to the end of stage 5, its checkpoint (the
-user, 2026-11-11).
-Stages 6 to 11 wait: the user comes back then to whether the back ends' code becomes instructions (stage 8) and
-whether the 65C64 gets its half of it.  After every stage: the whole proof (below) and a row in Progress at the end of
-this file.  Sizes are relative: S, M, L, XL.
+starts, and what must be true when it ends.  The plan is run to the end of stage 5, its checkpoint (decided
+2026-11-11).
+Stages 6 to 11 wait: I come back then to whether the back ends' code becomes instructions (stage 8) and whether
+the 65C64 gets its half of it.  After every stage: the whole proof (below) and a row in Progress at the end of this
+file.  Sizes are relative: S, M, L, XL.
 
 
 The plan from here (2026-11-14)
@@ -267,7 +267,7 @@ one step that may change the code that is written.
 
 Stage 5, a call, a name and a member are resolved once; then the checkpoint.
 
-   Its steps are numbered from 1 (the user, 2026-11-14).  They were 15 to 19 of this list, and Progress and
+   Its steps are numbered from 1 (2026-11-14).  They were 15 to 19 of this list, and Progress and
    the commits before that day say so: 15 is step 1, 16 is step 2, 17 is steps 3 to 7, 18 is steps 8 and 9,
    and 19 is step 10.
 
@@ -292,9 +292,9 @@ Stage 5, a call, a name and a member are resolved once; then the checkpoint.
   10. The checkpoint: step 1's numbers again, the FindFunction calls asked a second time, the bound nodes made
       for a function, peak memory, compile time, the suites' cycles and sizes, the disagreements found, and
       what is suggested for stages 6 to 11 and for stage 2's leftovers.  The plan stops and the numbers go to
-      the user.
+      me.
    All ten are done (2026-11-14): Progress has the checkpoint.  The binder is CCPPBinder since step 9.
-   Decided at the checkpoint (the user, 2026-11-14: "I'll go with your recommendation then stage 7"): stage 6
+   Decided at the checkpoint (2026-11-14: "I'll go with your recommendation then stage 7"): stage 6
    as written is dropped.  Two steps are taken from it, as steps of stage 5's size, and then stage 7:
   11. Conversions are bound once: how an expression becomes a type (as it is, a built in conversion, the
       class's conversion function, a converting constructor) is the binder's answer, read by both walkers.
@@ -321,7 +321,7 @@ looked at in stage 11, or before if a step here happens on the cause.
 Stage 0.  Ground.  (S)
 
    - TestCppParser.cpp line 268 passes on Windows (the note at the end), so the whole suite runs.  __inline is
-     to be a macro on Windows (the user, 2026-11-11), so it is the test that changes: what it expects there is
+     to be a macro on Windows (decided 2026-11-11), so it is the test that changes: what it expects there is
      "inline".
    - The measuring kit above: the phase times and counters in the compiler behind TEST_PROJECT65_COMPILE_STATS,
      the size and memory figures, and the script.
@@ -341,10 +341,10 @@ Stage 1.  The target is a class.  (S-M)
    compiled again after inlining.  What a back end keeps about a function it wrote (the W65C816's frame) is the
    back end's own, and finishing a function's code (AlignFrame) is a CIRBackend virtual.  The globals become a
    CCPPCompileOptions the builder owns and hands down.  It has a new option: whether speed or size is
-   preferred (the user, 2026-11-11: "Start adding an option to prefer speed or size").  Speed is what the
-   compiler does today.  Here the option is made, reaches the target, the pipeline and the back ends, and is
-   settable from CCPP65Builder, an .hcp65build configuration and hcp65build's command line; its first users are
-   the limits that are already numbers: how big a function is inlined (GetInlineLimits) and how many bytes
+   preferred (2026-11-11: "Start adding an option to prefer speed or size").  Speed is what the compiler
+   does today.  Here the option is made, reaches the target, the pipeline and the back ends, and is settable
+   from CCPP65Builder, an .hcp65build configuration and hcp65build's command line; its first users are the
+   limits that are already numbers: how big a function is inlined (GetInlineLimits) and how many bytes
    memcpy copies in place.  The places that trade one for the other are listed as they are met (multiplies as
    shifts and adds, divisions by constants as multiplies, unswitched and rotated loops, the register entry
    beside each function's stack entry, aligned frames, the table routines) and each is given to the option in
@@ -441,7 +441,7 @@ Stage 5.  A call, a name and a member are resolved once; then the checkpoint.  (
    Measure at the checkpoint: the same, and the bound nodes made for a function (the most and the average),
    peak memory, compile CPU, the suites' cycles (a call resolved differently can change them) and the
    disagreements found.
-   The checkpoint: the plan stops here and the numbers go to the user.  If the front end's call and member
+   The checkpoint: the plan stops here and the numbers go to me.  If the front end's call and member
    functions are short and decide nothing, the suggestion will be that stage 6 goes ahead; if they haven't
    shrunk much, that it is dropped: what is there is the lighter form, and nothing made is wasted.  Memory and
    compile time are part of what is shown, not a condition.  The decision and its numbers go in Progress.
@@ -472,7 +472,7 @@ Stages 7 to 11, planned again from the code (2026-11-24)
 
    The stages below were written again from what the code is now, not what it was on 2026-11-11.  What each
    stage's code is, and what of it is done, was read from the tree at fe0f0bf21.  The order they are done in
-   is at the end ("The order from here"), with the user's decisions on it.
+   is at the end ("The order from here"), with my decisions on it.
 
 Stage 7.  The back ends are the same parts.  (L; done 2026-11-24)
 
@@ -504,7 +504,7 @@ Stage 7.  The back ends are the same parts.  (L; done 2026-11-24)
    its prologue as the W65C816's do; and the two W65C816 entries (Prologue, GenerateForwarder) written by one
    function, CIRW65C816Calls::Entry.  IRW65C816Backend.cpp is now 1,545 lines and IR65Backend.cpp 1,482.
 
-Stage 8.  The back ends' code is instructions.  (L-XL; in full, in two halves: the user, 2026-11-24; done 2026-11-25)
+Stage 8.  The back ends' code is instructions.  (L-XL; in full, in two halves: decided 2026-11-24; done 2026-11-25)
 
    What it is, as written: the selector adds instructions (mnemonic, operand, source position) to the back
    end's code instead of text; the passes are classes over the instructions, run from a list; nothing is
@@ -529,9 +529,9 @@ Stage 8.  The back ends' code is instructions.  (L-XL; in full, in two halves: t
    - CIRBranchCode (IRBranchPasses.h:45) is the only machine pass code the two processors share: four passes,
      with CIR65Code and CIR816BranchCode under it.
 
-   Two ways to do it were put to the user, or neither (stop at stage 7): 8 in full, as written, or 8 lite,
+   Two ways to do it were put to me, or neither (stop at stage 7): 8 in full, as written, or 8 lite,
    where the text is decoded once for each function and shared by every pass, the selectors still writing
-   text.  The user, 2026-11-24: "Stage 8: do it in full", and split in two, the 65C64's half done as well.
+   text.  My answer, 2026-11-24: "Stage 8: do it in full", and split in two, the 65C64's half done as well.
    The 65C64's refusals were 34 functions, so its half doesn't make its code faster; it is done so that the
    two back ends hold their code one way and not two (the 65C64's way being text decoded about three times a
    function), and because 11b's passes shared between the processors need both.
@@ -782,12 +782,12 @@ Stage 10.  The parser and the preprocessor.  (M-L and M-L; done 2026-11-30)
    Ends when: the preprocessed tokens are the same for every unit of the three Lib65 suites' projects and the
    IDE's solution; the counts are the same; the times are within the spread.
 
-Stage 11.  Faster code, with what has been built.  (as long as it is worth it; done, ended by the user 2026-12-01)
+Stage 11.  Faster code, with what has been built.  (as long as it is worth it; done, I ended it 2026-12-01)
 
    Not reshaping: this is where "ideally faster" is spent, and each change is one commit with its cycles and
    sizes.  CIRPipeline::SetStandard (IRPipeline.cpp:96) still runs every pass "in the order they have always
    run"; OptimiserPlan.txt (finished 2026-11-22) reshaped the passes' code but not their order.  Split in two
-   (the user, 2026-11-24), and done after every stage that only moves code: those prove themselves by the
+   (decided 2026-11-24), and done after every stage that only moves code: those prove themselves by the
    listings staying the same, and a change to the code between them would move their baseline each time.
 
    11a.  The IR's passes, and what doesn't need stage 8.
@@ -807,7 +807,7 @@ Stage 11.  Faster code, with what has been built.  (as long as it is worth it; d
      inline limits and memcpy in place today).
    - Two left by OptimiserPlan.txt: the suites' cycles and bytes under ConstantDivisions' cost rule, never
      measured (the run was stopped for want of memory); and x / 255 of an x under 65536 as
-     (x + (x >> 8) + 1) >> 8, which is the user's to ask for.
+     (x + (x >> 8) + 1) >> 8, which is mine to ask for.
 
    11b.  The machine passes.
    - A machine pass that does one job on both processors written once over what their instructions share,
@@ -818,17 +818,17 @@ Stage 11.  Faster code, with what has been built.  (as long as it is worth it; d
    change, preferring speed and preferring size, and the compile's time, as a pass costs time for every
    function.  The suites take about 10 minutes each and can't overlap on this machine (7.9 GB): 11a and 11b
    are one campaign of measuring with one baseline.
-   Ends when the user says it does.
+   Ends when I say it does.
 
 The order from here (2026-11-24)
 
    1. Stage 7's rest (a to d): small, and in the same files as stage 8.
-   2. Stage 8a, then 8b (the user, 2026-11-24: in full, both halves), its measures first.  The back ends are
+   2. Stage 8a, then 8b (decided 2026-11-24: in full, both halves), its measures first.  The back ends are
       also the furthest from the front end, where another session's SemanticLayerPlan.txt part two works.
    3. Stage 9, then 10b, then 10a.  They only move code, against a baseline taken after stage 8.  The parser
       is last: it is the biggest, and the IDE's highlighter and index read its tree.
    4. Stage 11a, then 11b, for as long as it is worth it.
-   Agreed by the user, 2026-11-24.  The one cost is that faster code comes last; moving 11a to straight after
+   Agreed by me, 2026-11-24.  The one cost is that faster code comes last; moving 11a to straight after
    8b would cost one more baseline for stages 9 and 10.
    Steps 1 to 3 are done as far as stage 9 (Progress).  What is left is planned again below.
 
@@ -963,14 +963,14 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
             after, as before.  ParsePrimaryExpression already switched on the reserved word; what it asks before that
             (literals, strings, names) no switch on a token decides, so it is as it was.
          4. Declarations, expressions, statements and lazy headers classes round one shared context.
-            Not done, the user's choice (2026-11-29, over the lazy headers alone or the whole split): the scope, the
-            syntax memory, mbNoGreater and the tentative depth are used in every part and the parts call each other
+            Not done, my choice (2026-11-29, over the lazy headers alone or the whole split): the scope, the syntax
+            memory, mbNoGreater and the tentative depth are used in every part and the parts call each other
             (expressions parse types, statements both), so a shared context would be the parser again.
   10c.  Stage 2's leftovers (question 2), proved as stage 10's steps are but for the dumps, and
          timed by the passes' table (CompilerMeasure.py): liveness, ranges and use counts kept in CIRPassContext
          beside the dominators; one matcher of a loop's shape for the four byte loop idioms; the longest passes
          split into finding, checking and rewriting.
-         Built 2026-11-30, 13658efa5 and 3e84ef8ed, the user's choice of what 10c is: the six longest passes split into
+         Built 2026-11-30, 13658efa5 and 3e84ef8ed, my choice of what 10c is: the six longest passes split into
          finding, checking and rewriting (NarrowCounter 223 lines, ConstantDivisions 201, SplitSlots 194,
          ReduceDivisions 181, UnswitchLoops 166, ReduceMultiplies 165), the code moved, each part its own function
          with what it finds in a struct where it needs one (SIRNarrowCounter, SIRDivisionAt).  The first commit left
@@ -1029,8 +1029,8 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          passes.  TestCPP65IRSharedDivides's Tens is two divs now: ShareDivisions leaves a constant divisor to
          ConstantDivisions where it runs, which leaves a full 32 bit x / 10 a div.  Letting ShareDivisions pair
          those too (on both processors, their divides leave remainders) was tried and measured slower: W65C816
-         TestSupportLib65 +10189379 speed and +28850281 size, the 65C64 15971003 slower than without it; the
-         user chose to keep the passes and change the test.  Why pairing them is slower isn't known.
+         TestSupportLib65 +10189379 speed and +28850281 size, the 65C64 15971003 slower than without it; I
+         chose to keep the passes and change the test.  Why pairing them is slower isn't known.
          ConstantDivisions' cost rule measured (2026-11-30, OptimiserPlan.txt's left measure): the W65C816 without
          SetDivisionCosts (bin/norule) against 11-0, each suite preferring speed then size, cycles and bytes:
          TestBaseLib65 +110106 +28201, +110291 +28197; TestStandardLib65 -18086 +9807 both; TestSupportLib65
@@ -1055,7 +1055,7 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
            without UnswitchLoops   +386816587 -98366, +437690602 -103343
            without RotateLoops     +419973475 -200478, +738295579 -339073
            without ReduceStrength  +200531533 -10432, +467648643 -20525
-         The user's choice (2026-11-30): preferring size, leave out RotateLoops and UnswitchLoops on both targets
+         My choice (2026-11-30): preferring size, leave out RotateLoops and UnswitchLoops on both targets
          (CCPPTarget::BuildPipeline, which the 65C64's calls first).
          Built 2026-12-01, 3fd105bad, measured whole (build/consol/wholetrial.sh, bin/k5) on the new machine against
          HEAD before it built there (bin/h0): the old baselines (k3, s110) were built under another home folder,
@@ -1108,7 +1108,7 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          CCPPSyntaxMemory::Create with HEAD's 32 bit build already at 2.8 GB; serially it needs 0.5 GB).  k6 has
          k5's every cycle and byte.  A scratch pad allocation that fails returns NULL and the parser's callers
          don't look (a crash, not an out of memory message); left, as the code nowhere expects malloc to fail.
-         A pass done once for both processors (the user's choice, 2026-12-01: register tracking, now): what
+         A pass done once for both processors (my choice, 2026-12-01: register tracking, now): what
          registers hold.  Built 1e74f0e85 and 6056bcbe4: IRFindHeldLoads over a CIRHeldCode (IRHeldValues.h), the
          W65C816's PeepholeFlowRegisters made general (per register up to two values numbered by the back end,
          facts of its own, forward over blocks, then the loads of what a register holds).  The W65C816's
@@ -1124,7 +1124,7 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          The W65C816 given the 65C64's rule too (bin/h4): every cycle, byte and W65C816 listing the same, so
          the rule is the only one and the parameter and the separate reachability loop went (a block some way
          reaches is one worked out): proved the same as h4 (bin/h5).
-         The store read straight back (65C64StoreLoads, part of W65C816Peephole) not shared: the user chose
+         The store read straight back (65C64StoreLoads, part of W65C816Peephole) not shared: I chose
          more speed instead (2026-12-01).
          Profiles again (2026-12-01, bin/k6, the three suites on both processors preferring speed,
          build/consol/profile.sh, prof/): library code again on top (CNumber's BCD words, PNGFilterRowCosts, the
@@ -1143,10 +1143,10 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
          hottest lines at most 0.08%, 0.16% and 0.61% of the three suites' cycles, and nearly all a byte loaded
          as a word, masked, and stored to a frame word that is read as a word later (CNumber's nibbles: ucByte
          >> 4).  Bytes only read as bytes aren't masked already (FindLowByteUses), so taking out the rest needs
-         which bits of each frame word are read: not built, under the stop rule for what it could reach.  The
-         user, 2026-12-01: the 65C64 is not a real CPU, so the W65C816 comes first in speed work.
+         which bits of each frame word are read: not built, under the stop rule for what it could reach.  My
+         ruling, 2026-12-01: the 65C64 is not a real CPU, so the W65C816 comes first in speed work.
 
-  Stage 11 at its close (written 2026-12-01, for the user to end it):
+  Stage 11 at its close (written 2026-12-01, for me to end it):
     Kept, each measured whole (every suite on both processors, speed and size) and committed with its numbers:
       - 11a: the 65C64 runs ConstantDivisions and NarrowMultiplies preferring speed (29271fd96: TestSupportLib65
         about -0.15% cycles); preferring size neither processor rotates or unswitches loops (3fd105bad: 0.4% to
@@ -1162,8 +1162,8 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
     PeepholeBranches' flow cache (-3.1%) and label range (-0.4%); the machine pass lists run twice (all under
     0.2%, so no order changes); the W65C816's byte masks (above).
     Left, with why: the store read straight back shared by both back ends (65C64StoreLoads, part of
-    W65C816Peephole; the user chose speed instead); PeepholeBranches' last round, which never changes anything
-    (needs a proof that its rules can't feed each other; at most 1 s of a 58 s compile); a failed scratch pad
+    W65C816Peephole; I chose speed instead); PeepholeBranches' last round, which never changes anything (needs
+    a proof that its rules can't feed each other; at most 1 s of a 58 s compile); a failed scratch pad
     allocation crashes the parser rather than saying out of memory (the code nowhere expects malloc to fail;
     the 64 bit suites don't reach it); RectangleBestPacker's BubbleSort (3.7% of the 65C64's TestSupportLib65,
     the library's choice); TestMeshModifierStack's cycles not deterministic in a whole run (the SupportLib
@@ -1174,25 +1174,25 @@ Release x64).  Each of 10b and 10a ends with its measures against 10-0's.
     build, profile.sh for the suites' profiles; bin/k6 and m11/k6 are the 64 bit baseline at 66ba8e978's code,
     m11/before9cb_65C64 the 65C64's at 65e1dbd16 with SupportLib as of 2026-12-01.  Speed changes are judged
     against a HEAD measured again the same day: another session's library changes move the suites.
-  Ended by the user, 2026-12-01.
+  I ended it, 2026-12-01.
 
-Questions (2026-11-29), for the user, one at a time:
+Questions (2026-11-29), for me, one at a time:
   1. Are step 10-0's dumps also taken of the IDE's solution?  Stage 10b's "Ends when" names it.  The *65 suites
      compile with the HCP65's own headers; the IDE's solution is read by the index with MinGW's, so it works the
      preprocessor far harder (system headers, their macros and #ifs).  (a) Recommended: yes, through an
      hcp65index switch in HCP65-IDE calling the same CppCompilerLib writer, run in a capped scope (one solution
      peaks at 1 to 3.5 GB).  (b) The suites only, and the IDE's checks.
-     Decided 2026-11-29 (the user): (a).
+     Decided 2026-11-29: (a).
   2. Where do stage 2's leftovers go?  (a) Recommended: step 10c, before 11's baseline: they only move code, and
      11a then times the passes as they will stay.  (b) In 11a.  (c) Dropped: they make the compile faster and the
      passes easier to read, not the code faster, and the compile's time is only watched (Decisions).
-     Decided 2026-11-29 (the user): (a).
+     Decided 2026-11-29: (a).
   3. How is each change in stage 11 measured?  A whole measure is the three suites on both processors, preferring
      speed and size: about twelve runs of ten minutes, one at a time here, two hours.  (a) Recommended: a change is
      tried on TestSupportLib65 on both processors, preferring speed (about twenty minutes); one that is kept is
      measured whole, and the whole measure is taken again every few kept.  (b) Every change measured whole.
-     Decided 2026-11-29 (the user): (a).  All three questions are answered: the plan is ready to build from 10-0,
-     when the user says to.
+     Decided 2026-11-29: (a).  All three questions are answered: the plan is ready to build from 10-0, when I say
+     to.
 
 
 How a stage is proved
@@ -1244,11 +1244,11 @@ argument list to go into; range-for (B16) is a bound statement.
 Decisions
 ---------
 
-Made by the user, 2026-11-11:
+Made by me, 2026-11-11:
   - The assembly may change; it must work and ideally be faster.
   - Resolving an expression once: bound nodes, reached in stages, with a checkpoint after calls, names and
     members.
-  - The plan is run to the end of stage 5.  Then the user comes back to stage 8's question (the back ends'
+  - The plan is run to the end of stage 5.  Then I come back to stage 8's question (the back ends'
     code as instructions, or stop at stage 7) and to whether the 65C64 gets its half of it.
   - __inline is a macro on Windows, so TestCppParser.cpp line 268's expected text is what changes.
   - CPP65 becomes CPP in the Meaning layer's names as its classes are reworked.
@@ -1257,7 +1257,7 @@ Made by the user, 2026-11-11:
   - Stages 3 to 6 have the generator, the type checker and the IR front end to themselves: there is no other
     session in them.  (No longer so by 2026-11-14: "The plan from here" says how the work allows for it.)
 
-For the user, when stage 5 is done:
+For me, when stage 5 is done:
   - Stage 6: the rest of an expression as bound nodes, on the checkpoint's numbers.
   - Stage 8: the back ends' code as instructions, and the 65C64's half of it.
   - Whether the compiler's own time and memory become a gate.
@@ -1276,7 +1276,7 @@ Note: TestCppParser.cpp line 268
 Found 2026-11-11 while checking the rename, and there before it (the build of 2026-11-10 stops at the same
 line).  The test (added 2026-11-08, fcf59e901) expects "__inline int g(void);" to print with __inline, but
 Preprocessor_Windows.cpp defines __inline as inline, so on Windows it prints "inline".  Preprocessor_Linux.cpp
-has no such define, so it probably passes on Linux; that wasn't checked.  The user, 2026-11-11: __inline should
+has no such define, so it probably passes on Linux; that wasn't checked.  My ruling, 2026-11-11: __inline should
 be a macro on Windows, so the test is what is wrong.  Stage 0 makes its expected text "inline" there.
 
 
@@ -1302,12 +1302,12 @@ to compare today's build with.  A new baseline is needed before stage 4 measures
 	                                f945ff482 b70675dbb f00de6c59 b856fded1
 	5       Done: the checkpoint    9d3684ca3 1ebcd76da cf306ce4d 5d923f2fd a91247def 1018d00d0 0e844a0e3 8c592e37c
 	                                2f958ec73 7bb4745b6 1be9f6d69
-	6       Dropped (the user, 2026-11-14): two steps of it are stage 5's steps 11 and 12
+	6       Dropped by me (2026-11-14): two steps of it are stage 5's steps 11 and 12
 	7       Done                    60db5a798 to a9bae8b2b (2026-11-14), a41d913a4 to 94ab4a3d3 (2026-11-24)
 	8       Done, as 8a and 8b      8a to 391208a73, 8b to 91ad0ff0e (2026-11-25)
 	9       Done                    to d4b820785 (2026-11-26)
 	10      Done 2026-11-30: 10-0, 10b 1-7, 10a 1 and 3, 10c ("The plan from here (2026-11-29)")
-	11      Done 2026-12-01, ended by the user: 11-0, 11a, 11b ("The plan from here (2026-11-29)"), 4f2229fa9 to
+	11      Done 2026-12-01, ended by me: 11-0, 11a, 11b ("The plan from here (2026-11-29)"), 4f2229fa9 to
 	                                488058914
 	(Commits are named as they were when each row was written: the history has been rebased since, more than once.)
 
@@ -1565,7 +1565,7 @@ Stage 4.
    The two walkers' functions for calls, names and members are 631 lines in the type checker and 909 in the
    front end, and GetKind is tested 218 times in the C++ classes' files.
 
-Stage 5.  The checkpoint, 2026-11-14.  The plan stops here: stages 6 to 11 wait for the user.
+Stage 5.  The checkpoint, 2026-11-14.  The plan stops here: stages 6 to 11 wait for me.
    What was made.  CCPPSyntaxVisitor has a virtual for each of the eighty-one kinds of node and every node
    accepts one (9d3684ca3); the type checker's Result uses it.  CCPPBinder (CPPBinder.h and .cpp; it was
    CCPPCallBinder until 1be9f6d69) says what a unit's calls, names and members are, in one place, for both
@@ -1648,7 +1648,7 @@ Stage 5.  The checkpoint, 2026-11-14.  The plan stops here: stages 6 to 11 wait 
    What binding bought is not size and not time (the two walkers are 5% of the compile): it is that a
    question has one answer.  Three rules the walkers disagreed on are one rule each, three wrong choices that
    were wrong twice were put right once, and the same call is no longer worked out two or three times.
-   Suggested, for the user to decide:
+   Suggested, for me to decide:
    - Stage 6 as written (every kind of expression a bound node, XL) is not worth its size on this evidence:
      the same 20 to 40% of a walker's deciding would move, at about the same cost in lines, for kinds where
      the walkers disagree less than they did about calls.
@@ -1900,10 +1900,10 @@ Of "What makes the special cases", 4 (the target an enum) and 7 (the passes one 
 removed; the counts in the others are those of 2026-11-11.
 
 
-The plan is finished (the user, 2026-12-01)
--------------------------------------------
+The plan is finished (decided 2026-12-01)
+-----------------------------------------
 
-Every stage is done or was dropped by the user (stage 6), the last at 488058914 and this note.  What the compiler
-is now, and its decisions, are its design pages (Docs/compiler/design: front-end.md, ir.md, 65c64.md,
+Every stage is done or was dropped by me (stage 6), the last at 488058914 and this note.  What the compiler is
+now, and its decisions, are its design pages (Docs/compiler/design: front-end.md, ir.md, 65c64.md,
 w65c816.md).  The code and the commits cite this plan by its steps, so it is kept as their record
 (CLAUDE.md, DocsPlan.txt decision 17) and nothing more is added to it; what is left of it is in stage 11's close.

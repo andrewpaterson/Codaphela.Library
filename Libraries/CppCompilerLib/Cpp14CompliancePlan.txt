@@ -2,14 +2,14 @@ C++14 compliance: where it stands and what is left
 ===================================================
 
 Written 2026-11-20 for the session that carries this on.  It replaces the to do part of CppParserTodo.txt, which stays
-as the record: the questions the user answered and the rulings, which the sources cite by number ("CppParserTodo.txt
+as the record: the questions I answered and the rulings, which the sources cite by number ("CppParserTodo.txt
 question 13"), and what each stage and step did.  Read this file first, and that one when a ruling is cited.
 
 
 What is aimed at
 ----------------
 
-The user's rulings, which govern everything below:
+My rulings, which govern everything below:
   - The compiler (CppCompilerLib: both targets, the 65C64 and the W65C816) is to compile C++14.  "We're aiming for a
     freestanding C++14 implementation first, then the standard libaries afterwards" (2026-11-19).
   - The library: "I don't use the C++ Std Libs, and don't want to include the library with their source code in any
@@ -19,12 +19,12 @@ The user's rulings, which govern everything below:
     behind a build option that is off by default (CppParserTodo.txt question 1), and its stage 10 (the IDE, IR.txt,
     CPP65Generator.txt) the same day.  The Exceptions group (CONFORMANCE_EXCEPTIONS_GROUP) passes all its cases on
     both targets: a change that touches the front end's exception paths keeps it so.  What the sweep finds in the
-    exception paths of the front end, or in the Exceptions group, is reported to the user before it is changed.
-  - A sweep is measured first and shown as a list; the compiler is changed only for what the user then picks.  A
+    exception paths of the front end, or in the Exceptions group, is reported to me before it is changed.
+  - A sweep is measured first and shown as a list; the compiler is changed only for what I then pick.  A
     decision made while planning is not a go-ahead to build.
-  - Questions for the user are asked one at a time, in plain words, and kept in a list while work goes on.
-  - Commits have no co-author line, are made by pathspec, and are never pushed: the user pulls and pushes.  Other
-    sessions work in the same checkouts at the same time.
+  - Questions for me are asked one at a time, in plain words, and kept in a list while work goes on.
+  - Commits have no co-author line, are made by pathspec, and are never pushed: I pull and push.  Other sessions
+    work in the same checkouts at the same time.
 
 
 Where it stands
@@ -55,20 +55,20 @@ HCP65 projects build.
 What is left, in the order suggested
 ------------------------------------
 
-A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a list, then what they pick is fixed;
+A. The clause sweep (agreed 2026-11-20: measured first, shown as a list, then what I pick is fixed;
    to start once the exceptions work has landed, which it did on 2026-11-20; started that day).
    - Clauses 3, 6, 7, 9, 10, 11, 12, 13 and 14 of N4140, then 2 and 16 (lexing and the preprocessor, which have
      tests from Part A and were never gone through by clause).  15 was done by the exceptions work (its 180 cases,
      written paragraph by paragraph); it isn't swept again.
    - How 4, 5 and 8 were done: read the clause paragraph by paragraph; write a small program for each rule that can be
      tested, valid ones that return a number and invalid ones that must be refused; check every one against g++
-     first (clauses.py check); run them through the compiler on both targets; give the user the list of what differs,
-     worst first (wrong code, valid code refused, invalid code accepted), each with its paragraph.  Going by those
-     three clauses, expect more from this than from everything in B.
+     first (clauses.py check); run them through the compiler on both targets; give me the list of what differs, worst
+     first (wrong code, valid code refused, invalid code accepted), each with its paragraph.  Going by those three
+     clauses, expect more from this than from everything in B.
    - A clause's cases go in Tests/TestCppCompilerLib/Conformance/Clauses/ClauseNN.txt ("How the cases are kept").
 
    - Clause 3, measured 2026-11-20 (a5c2a7c15): 50 of 85 on the 65C64, 49 on the W65C816, and one case held out
-     because it crashed the compiler.  The user, 2026-11-21: "Plan fixes for 1 to 23 then implement that plan in the
+     because it crashed the compiler.  I asked, 2026-11-21: "Plan fixes for 1 to 23 then implement that plan in the
      best order.  Clean up and commit with no co author as you go.  Ensure there are tests."  All 23 done
      2026-11-21 (95556e055, de8d0bff3, 3dcac5b50 and the commit after), in this order (item numbers are the list's;
      each fix's commit names its items; its tests are the clause 3 cases, and a new refusal has a valid case beside
@@ -112,9 +112,9 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
        22 A member reached through a class that is still incomplete there.
        23 A constexpr variable whose type isn't a literal type.
 
-   - Clauses 6, 7, 9, 10, 11 and 12, planned 2026-11-21.  The user: "Please plan out clauses 6, 7, 9, 10, 11 and 12.
+   - Clauses 6, 7, 9, 10, 11 and 12, planned 2026-11-21.  I asked: "Please plan out clauses 6, 7, 9, 10, 11 and 12.
      Using the method you mention for each chapter."  This is the plan only: each clause is measured and its list
-     shown before anything in it is fixed, and the user picks what is fixed.
+     shown before anything in it is fixed, and I pick what is fixed.
      The method, for each clause in turn:
        1. Read the clause paragraph by paragraph; write a small program for each rule that can be tested: a valid one
           that returns a number made of single bits (if (...) r += N;) and an invalid one that must be REFUSED.
@@ -125,10 +125,10 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
           and listed first); a case with several checks is split to find which fail.
        4. Write the cases into ClauseNN.txt, the header (clauses.py header), the clause's CONFORMANCE_GROUP line with
           its not-done lists, and commit: the test passes, the lists saying what isn't done.
-       5. Show the user the list, worst first: crashes, wrong code, valid code refused, invalid code accepted, each
-          with its paragraph and a suggested order.
-       6. Fix what the user picks, as clause 3's were: each fix with its cases (a refusal with a valid case beside
-          it), checked by verify.sh and hcpcheck.sh, committed.
+       5. Show me the list, worst first: crashes, wrong code, valid code refused, invalid code accepted, each with
+          its paragraph and a suggested order.
+       6. Fix what I pick, as clause 3's were: each fix with its cases (a refusal with a valid case beside it),
+          checked by verify.sh and hcpcheck.sh, committed.
      What another clause or group covers isn't tested again: expressions (5), declarators and initialisers (8),
      exceptions (the Exceptions group: a constructor that throws is there, not in 12), the clause 3 cases (a switch's
      declared condition, goto past objects, names that clash, local classes).  The counts below are estimates.
@@ -233,8 +233,8 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
            base object (refused); a pointer to a protected member taken through the derived class.
        11.5, 11.6 a virtual function's access by the static type; the most accessible path through several.
        11.7 nested classes: their access to the enclosing class, and none the other way.
-       Access control is enforced (the user's ruling): this measures where.  Likely trouble: the protected rule of
-       11.4, friends found only by argument dependent lookup, access in default and template arguments.
+       Access control is enforced (my ruling): this measures where.  Likely trouble: the protected rule of 11.4,
+       friends found only by argument dependent lookup, access in default and template arguments.
 
      Clause 12, special member functions [special], about 100 cases (Clause12a.txt, Clause12b.txt, new group
      Clause12).
@@ -261,13 +261,13 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
        of a temporary's member bound to a reference.
 
      About 425 cases in all.  Order as asked: 6, 7, 9, 10, 11, 12, one at a time, each list shown before its fixes.
-     Measured 2026-11-21 (the user: "Begin with your method for 6, 7, 9, 10, 11, 12, one clause at a time.  Commit and
+     Measured 2026-11-21 (I asked: "Begin with your method for 6, 7, 9, 10, 11, 12, one clause at a time.  Commit and
      clean-up as you go.  Then show me the list of problems."), the same on both targets: clause 6 38 of 49 (46cf1b34d),
      7 68 of 93 (3ebcb4ec5), 9 29 of 56 (e1861201b), 10 48 of 55 (d5f3dbdbb), 11 31 of 43 (d94661b2f), 12 47 of 66
      (edf0b304d).  Held out: DclUsingDeclarationOverloads, whose result changes from one run of the compiler to the next
-     (its text is in d5f3dbdbb's message).  The list went to the user; nothing in it is fixed yet.
+     (its text is in d5f3dbdbb's message).  The list went to me; nothing in it is fixed yet.
 
-   - Fixing clauses 6 to 12's list, planned 2026-11-21.  The user: "Plan fixes for all of them, then implement in your
+   - Fixing clauses 6 to 12's list, planned 2026-11-21.  I asked: "Plan fixes for all of them, then implement in your
      order".  Item numbers are those of the list as shown; each fix has its cases (the clause's, a refusal with a valid
      case beside it), and each batch is checked by verify.sh and hcpcheck.sh and committed.
      Batch 1, the compiler's own fault:
@@ -349,14 +349,14 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
        - = object of a class without a copy constructor of its own no longer looks for a constructor to copy it
          (CopyInitialises), found by the uncalled-body check on a constexpr function.
 
-   - Clauses 13 and 14, measured 2026-11-21 by the same method.  The user: "Continue with your method for 13, 14.
+   - Clauses 13 and 14, measured 2026-11-21 by the same method.  I asked: "Continue with your method for 13, 14.
      Commit and clean-up as you go.  Then show me the list of problems."  Clause 13 42 of 69 (Clause13.txt,
      ee973b438); clause 14 63 of 108 (Clause14b.txt and Clause14c.txt beside the 21 of Clause14.txt, 9664e7e5d), the
      same on both targets.  g++ was followed over the standard's text twice: it refuses a class template's enumeration
      defined outside the class (14.5.1.4's own example) and accepts a partial specialisation's argument that is an
-     expression of its parameter (14.5.5 p8), so neither is a case.  The list went to the user; nothing in it is fixed.
+     expression of its parameter (14.5.5 p8), so neither is a case.  The list went to me; nothing in it is fixed.
 
-   - Fixing clauses 13 and 14's list, 2026-11-21.  The user: "Do everything in your suggested order.  Clean up and
+   - Fixing clauses 13 and 14's list, 2026-11-21.  I asked: "Do everything in your suggested order.  Clean up and
      commit as you go.  Keep a list of questions for me as necessary."  No question came up.  Done: every case of
      clauses 13 and 14 passes on both targets (13 69, 14 108).  A to C and the first refusals in 18f0f7962, the rest
      after it.  Where things went:
@@ -389,7 +389,7 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
        - g++ followed: an unqualified call with no arguments in a template must find a declaration where it is
          written (g++'s permissive error); G(long long) and G(int) const on a non-const object is ambiguous
          (TestCPPOverloads had it choosing G(int) const).
-   The refusals that only said "not supported yet" (the lists' (U), 70 of them), 2026-11-21: the user, "Give the
+   The refusals that only said "not supported yet" (the lists' (U), 70 of them), 2026-11-21: I asked, "Give the
      not-supported refusals real messages, then clauses 2 and 16".  Each now says what is wrong.  Where they went:
        - The type checker: Place says a value has no place; SizeofError (sizeof/alignof of a function, void, an
          incomplete type, a lambda); Convert, casts to arrays and functions, member pointers cast to addresses,
@@ -409,7 +409,7 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
        - Assignment lays its class out before looking for its operator= (SupportLib's ShapeSubtraction failed
          without it: using Base::operator= wasn't seen in a class not yet laid out).
        - clauses.py writes ?? as ?\? in the header, so a case's trigraphs aren't the test's own.
-   - Clauses 2 and 16, measured 2026-11-21.  The user, 2026-11-22: "Fix all of clause 2 and 16, commit as you go".  The same on both targets,
+   - Clauses 2 and 16, measured 2026-11-21.  I asked, 2026-11-22: "Fix all of clause 2 and 16, commit as you go".  The same on both targets,
      and the semantic pass misses the same cases.
        Clause 2, 50 of 56.  Not built: LexTrigraphs (no trigraphs at all), LexAlternativeTokens (%: and %:%: aren't
        # and ##), LexUserDefinedLiterals (U'a'_c doesn't find operator"" _c(char32_t)).  Accepted: u'\uD800' (a
@@ -440,8 +440,8 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
          InvalidCPPNameCharacter refuses.  Adjacent strings with different prefixes are refused.  A wide character's
          user-defined literal gives its operator its own type (CCPPUnit::CharacterTokenType).  A ' after a number
          that starts a bad character literal says the separator is misplaced (CCPPTokeniser::FollowsNumber).
-   - The semantic pass (the IDE's checker), 2026-11-22: of the 76 cases it got wrong, 40 cheap ones were picked (the
-     user: "Do the 40, commit as you go").  All 40 done; what is left in TestCPPConformanceChecked.h is the 20 that
+   - The semantic pass (the IDE's checker), 2026-11-22: of the 76 cases it got wrong, 40 cheap ones were picked (I
+     asked: "Do the 40, commit as you go").  All 40 done; what is left in TestCPPConformanceChecked.h is the 20 that
      need constant evaluation, 6 templates, 5 exceptions (the other session's) and 5 one-offs (&m as int S::*,
      s.Nested, a nested class using the outer's members, returning a repeated base, a member with no default
      constructor).  Where they went:
@@ -464,14 +464,14 @@ A. The clause sweep (agreed with the user 2026-11-20: measured first, shown as a
          member).  Errors both now find are reported once (CCPPUnit::ErrorOnce; ReportOnce in the IR front end).
 
 B. Gaps that are known.  Each was probed against g++; none is common.
-   1. Won't do (the user, 2026-11-20 and 2026-12-04): a union's inactive member read in a constant is accepted wherever the bytes read were all written: the
+   1. Won't do (decided 2026-11-20 and 2026-12-04): a union's inactive member read in a constant is accepted wherever the bytes read were all written: the
       constant interpreter keeps bytes and which of them were written, not which member was last given a value.
       Probed 2026-12-04: reading a member no wider than the one set is accepted on both processors (int set, long
       read on the 65C64, where both are 4 bytes; long set, int read on both).  Only a read past the bytes set is
       refused, on the W65C816 for int set and long read, and then as "reads a variable that has no value yet", not
       as the inactive member; the checker, checking for the W65C816, does the same.  The value is the bytes, as the same read gives
       at run time, so no valid program is affected; only a program g++ refuses compiles.  It is the one case in the
-      lists (ConstantInactiveUnionMemberRefused, on the 65C64).  The user, 2026-11-20: "no I don't want item 2", and
+      lists (ConstantInactiveUnionMemberRefused, on the 65C64).  My answer, 2026-11-20: "no I don't want item 2", and
       again 2026-12-04 after the above: leave it.  A fix would have the front end mark a union member's loads and
       stores so the interpreter keeps each union's active member.
    2. Done 2026-11-22: a member template whose parameters are its class's pack and then its own (Mix(A... a, B...
@@ -490,21 +490,21 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       semantic pass's and the IR front end's declaration statements).  A class only in a header is still checked by
       the unit that first needs it whole, on purpose (DeclarationsSpeedPlan.txt stage 3).  DerivedNested*,
       DerivedLocal*, DerivedNestedAndLocalVirtSpecifiers.
-   6. Done 2026-11-22 (the user: "fix the 7 known gaps, commit as you go"): a name two bases each have, named alone in
+   6. Done 2026-11-22 (I asked: "fix the 7 known gaps, commit as you go"): a name two bases each have, named alone in
       a member function, where it is a type, a static member or an enumerator, is refused (CCPPUnit::
       CheckBaseMemberName, from CCPPBinder::BindName and the declarators' named types; cases
       DerivedLookupAmbiguous*Refused and DerivedLookupOneMeaning).  A member of a class in its own definition
       outside a function isn't checked.
-   7. Done 2026-11-22 (W65C816AlignmentPlan.txt; the user: "Plan capping the padding at 2 bytes and making the
+   7. Done 2026-11-22 (W65C816AlignmentPlan.txt; I asked: "Plan capping the padding at 2 bytes and making the
       alignof 1", then "Complete the entire plan"): on the W65C816 alignof is 1 for every type alignas hasn't
       aligned, so a local at any byte is where its type allows, at no cost to a call.  BasicAlignmentLocals.
    8. Done: switch (C c = ...) with C a class converted to an integer works (it had been fixed before 2026-11-22
       without this list knowing; StmtSwitchDeclaredObjectCondition).
-   9. Done 2026-11-22 (found doing 7; the user: "make the 65C64's locals alignof at most 4"): a 65C64 frame's places
+   9. Done 2026-11-22 (found doing 7; I asked: "make the 65C64's locals alignof at most 4"): a 65C64 frame's places
       are multiples of 4, and a double or long long local was at one while alignof said 8.  CCPPTarget65C64::
       GetObjectAlignmentLimit answers the frame's alignment, so alignof says 4 of them (and of a class that holds
       one); no class layout changed.  BasicAlignmentLocals has 8 byte locals now.
-  10. Done 2026-12-04 (the user: "Build B10, commit as you go"), found fixing E's opaque enum: a class template's
+  10. Done 2026-12-04 (I asked: "Build B10, commit as you go"), found fixing E's opaque enum: a class template's
       member enum was one type for every instance.  CCPPEnums::EnumType keeps an enum's type by its symbol (CCPP65Types::FindEnum), and an instance's
       members are the template's symbols worked out with the instance's bindings, so the first instance to make it
       decides it for all.  Enumerator values that depend on T are right (enum { N = sizeof(T) }); what goes wrong:
@@ -517,7 +517,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       enum E : T { A }; return sizeof(E); } gives 1 for Size<long>() after Size<char>()), and so is one in a member
       class of a class template; overloading picks the wrong function (Which(S<long>::M) calls Which(S<char>::K)),
       as SCPP65Type::Equals, the mangler and the type writer know an enum by its symbol alone.
-      Planned with the user 2026-12-04 (a plan, not a go-ahead to build; the user chose both kinds of enum):
+      Planned 2026-12-04 (a plan, not a go-ahead to build; I chose both kinds of enum):
         a. An enum's type is kept by its symbol and the bindings of the instance it belongs to: a class template's
            instance (or a member class of one) for a member, a function template's for a local enum; NULL bindings
            for an enum in no template, as now.  SCPP65Type keeps them, and Equals compares them.
@@ -541,7 +541,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       before ([basic.lookup.argdep] 2's associated class of a member enum isn't added, for any class).  A generic
       lambda's local enum is its enclosing function's, not each lambda instance's.  Cases TempMemberEnum* (9) and
       TempLocalEnum* (2) in Clause14c.txt, and TestCPP65GeneratorTypesFoundAgain's instances.
-  11. Done 2026-12-04 (the user: "Build B11, commit as you go"), found with 10: a local class of a function template that uses its parameters is
+  11. Done 2026-12-04 (I asked: "Build B11, commit as you go"), found with 10: a local class of a function template that uses its parameters is
       refused (template<class T> int Size() { struct L { T t; }; return sizeof(L); }: "A template parameter used
       outside an instantiation"), as g++ accepts it.  A typedef there is right.
       Probed 2026-12-04: a local class is one CCPPClass for its symbol (CCPPClasses::GetClass keys a class by its
@@ -554,7 +554,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       in, not the function a local class is in, so two functions' local struct L with a member Get() share labels and
       Other()'s L::Get calls Plain()'s, a virtual call too; and two blocks of one function each with an L the same.
       Two functions' local enums given as template arguments share an instance (Id(A) refused in the second).
-      Planned with the user 2026-12-04 (a plan, not a go-ahead to build; the user chose to fix every local type):
+      Planned 2026-12-04 (a plan, not a go-ahead to build; I chose to fix every local type):
         a. A local class in a template is a CCPPClass for each instance of its function, kept by the function's
            bindings, as B10's local enums are; the class keeps its function and takes the function's bindings, which
            its layout (CCPPClasses) and member functions (CCPPFunction) already enter.
@@ -579,11 +579,11 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       in a template's local class (Count<char>()::n undefined), so that one has no case; ours gives the right value.
       Cases TempLocalClass* (6, one refused) in Clause14c.txt, TempArgumentLocalEnumsOfTwoFunctions in
       Clause14b.txt, ClassLocalSameNames in Clause09.txt.
-  12. Done 2026-12-04 (the user: "Build B12, commit as you go").  Found by C2: a for statement's condition variable is destroyed before the increment
+  12. Done 2026-12-04 (I asked: "Build B12, commit as you go").  Found by C2: a for statement's condition variable is destroyed before the increment
       expression runs, as g++ 13 does; N4140 [stmt.for] 1 makes for (; C c{k}; e) s; while (C c{k}) { s e; }, so
       [stmt.while] 2 keeps c alive through e, as MSVC does.  Wrong code only where e or the variable's destructor
       sees the other.  StmtConditionObjectLifetimes asks for g++'s order (seen == 0) and changes with the fix.
-      Planned with the user 2026-12-04 (a plan, not a go-ahead to build):
+      Planned 2026-12-04 (a plan, not a go-ahead to build):
         a. Follow the standard, as MSVC does (seen == 2); g++ 13 then differs, recorded as its bug.
         b. CCPP65IRFrontEnd::ForStatement: the body's end runs the step and then destroys what the condition
            declared; continue keeps it (its living count is that after the condition) and jumps to the step; break
@@ -601,7 +601,7 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       StmtForConditionObjectStepTemporary (0), as their headers say; MSVC agrees with all four.
 
 C. Checks that are owed.
-   1. Done 2026-12-04 (the user: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
+   1. Done 2026-12-04 (I asked: "Do C1 and C2 under Wine"): MSVC 2019 (14.29) under Wine builds TestCppCompilerLib.sln
       Release|MSVC-x64 from git archive copies of CommonLibraries and HCP65 side by side, no errors and no warnings
       but /Z7's D9025, and the program, run under Wine through RunParallel.py (a script that execs wine), passes:
       278590 run, 0 failed.  Wine's own runtime, not Microsoft's, so the run is evidence and the build the check.
@@ -630,23 +630,23 @@ C. Checks that are owed.
           with another parameter name, and the Exceptions group's known ones (its comment).
       The run: TEST_CPP_CONFORMANCE_EXPORT=<dir> TestCppCompilerLib -only TestCPPConformance -part 0/100 (it
       exports before it runs), then python3 hostcheck.py <dir> (about 15 minutes for all, 12 at once).
-   3. Done 2026-12-05 (the user: "Do C3 in Xephyr"): the IDE's build configurations dialog, the rows for the three
+   3. Done 2026-12-05 (I asked: "Do C3 in Xephyr"): the IDE's build configurations dialog, the rows for the three
       build switches (the string literal warning, multi word casts, C conversions), looked at in Xephyr: each shows its
       value and place, ticks, saves to the project's HCP65C816 group, reads back, and reaches the IDE's checker (the
       editor marks a void* made an int*, a number made an enum and unsigned int(3) with them off, nothing with them
       on).  The two that had no checks have them (HCP65-IDE 523e2fc).  Seen there, not in these rows: a drop-down's
       long text runs over its arrow, the scroll bar covers the rows' right edges, the include rows of an HCP65C816
       configuration say "every Win32 configuration", and Find Usages' empty pane draws its toolbar squashed; put to
-      the user, planned with them and built 2026-12-05 (HCP65-IDE's NextIDEWork.txt, item 12).
+      me, planned with me and built 2026-12-05 (HCP65-IDE's NextIDEWork.txt, item 12).
 
-D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-11-22, and waits for a go-ahead).
+D. Waiting for my word.  Don't start either unasked (1 is planned, 2026-11-22, and waits for a go-ahead).
    1. The freestanding headers ([compliance] 17.6.1.3, Table 16).  Libc65 has <new>, <exception> and <typeinfo>.
       Missing: <ciso646>, <cstddef>, <cfloat>, <limits>, <climits>, <cstdint>, <cstdlib> (at least abort, atexit,
       at_quick_exit, exit, quick_exit), <initializer_list>, <cstdalign>, <cstdarg>, <cstdbool>, <type_traits> and
       <atomic>.  Where they live and in what order isn't decided.  A draft of nine of the <c...> headers is on
-      HCP65's branch freestanding-draft-dev7, built unasked and never run on a target: plan with the user before
-      using any of it.
-      Planned with the user 2026-11-22 (answers to questions asked one at a time; a plan, not a go-ahead to build):
+      HCP65's branch freestanding-draft-dev7, built unasked and never run on a target: plan with me before using
+      any of it.
+      Planned 2026-11-22 (my answers to questions asked one at a time; a plan, not a go-ahead to build):
         a. They live in Libc65, beside <new>, <exception> and <typeinfo>, for both processors.
         b. The work starts from the draft on freestanding-draft-dev7: brought onto main, every file read again and
            run on both processors before it is committed; the branch is deleted afterwards.
@@ -661,15 +661,15 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            the IEEE formats Libc65's soft float has; a <cxxx> header includes its <xxx.h> and puts the names in std.
         f. Checked as the rest is: TestLibc65 on both processors, the draft's host check against g++, and a
            conformance case for each header.
-      Planned again with the user 2026-12-05 ("the free standing headers should be wrappers around existing
-      functionality"; tell the user before building anything that needs what doesn't exist yet):
+      Planned again 2026-12-05 ("the free standing headers should be wrappers around existing
+      functionality"; tell me before building anything that needs what doesn't exist yet):
         g. Layering.  Libc65's headers include nothing of BaseLib; BaseLib, compiled for a 65 target, includes Libc65's
            C headers (PrimitiveTypes.h, under __LIBC65__); Libc65's code may use BaseLib's, as stdlib.cpp's malloc is
            BaseLib's CTrueMallocator and CBankMallocator.  Native builds never see Libc65.  So the headers stay in
            Libc65 and wrap Libc65's C headers; where BaseLib has the code, a Libc65 .cpp uses it as malloc does; no
            header shows BaseLib's names (only std:: and reserved __ names); nothing moves out of BaseLib.  Once a new
            piece exists (the interrupt safe atomics), BaseLib's __LIBC65__ branches may use it rather than their own.
-        h. Missing in both, to be raised with the user one at a time before each is built: float limits,
+        h. Missing in both, to be raised with me one at a time before each is built: float limits,
            quick_exit and at_quick_exit, numeric_limits, the type traits, the initializer_list class, std::atomic<T>
            beyond BaseLib's int32, size and pointer functions (and those are plain reads and writes on 65, not safe
            against an interrupt).
@@ -678,7 +678,7 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            long double IEEE double, to nearest, FLT_EVAL_METHOD 0, decimal literals.  <cfloat> includes it.  Checked:
            each limit's bits on both processors (which checks the literals' conversion too), 1 + FLT_EPSILON != 1 and
            1 + FLT_EPSILON / 2 == 1 on the soft float, the host check, a conformance case.
-        j. quick_exit and at_quick_exit (told to the user; no choice in it): they wrap stdlib.cpp's exit lists, not the
+        j. quick_exit and at_quick_exit (told to me; no choice in it): they wrap stdlib.cpp's exit lists, not the
            draft's array: at_quick_exit pushes an SExitNode from a pool of its own (32, [support.start.term] 11) on a
            second list head, nonzero when full; quick_exit runs it with RunExitList, last first, then _Exit (which
            under the kernal flushes the console, UserStart.asm's UserExit), and not the atexit functions or the
@@ -687,7 +687,7 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            abort, atexit, exit, at_quick_exit and quick_exit in std.  Checked on both processors: the order, the
            atexit functions and a global's destructor not run, the 33rd refused, output before it seen; the host
            check; a conformance case for <cstdlib>.
-        k. numeric_limits (the template is new in both; told to the user): Libc65/limits, its values from limits.h,
+        k. numeric_limits (the template is new in both; told to me): Libc65/limits, its values from limits.h,
            stdint.h, float.h and the compiler's float builtins.  float_round_style, float_denorm_style, the primary
            template (is_specialized false) and cv forms forwarding ([numeric.limits] 2); the 19 arithmetic types.
            Integers: char signed, wchar_t and char16_t 16 bit unsigned, char32_t 32 bit; is_modulo for unsigned only;
@@ -699,8 +699,8 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            and is_iec559 stay true; the constant must be made from its bits (a host double's conversion to float
            quietens it).  Checked on both processors: every specialisation against the macros, infinity, the NaNs
            and denorm_min by their bits, a static_assert of a member; the host check; a conformance case.
-        l. <type_traits> (new in both; told to the user): Libc65/type_traits, header only.  A trait the compiler knows
-           wraps its builtin (gasCPP65TypeTraits: __is_class ... __is_constructible, __is_assignable,
+        l. <type_traits> (new in both; told to me): Libc65/type_traits, header only.  A trait the compiler knows wraps
+           its builtin (gasCPP65TypeTraits: __is_class ... __is_constructible, __is_assignable,
            __underlying_type); the nothrow traits and is_destructible are the noexcept operator and SFINAE over
            declval; the rest (about 60) are templates.  Builtins added (decided): __has_virtual_destructor (no C++
            can tell), __is_trivially_assignable, and __is_trivially_constructible taking its argument types (today
@@ -708,13 +708,13 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
            is trivial.  <exception>'s __RemoveReference then uses the header's reserved helper.  Checked: a
            conformance case for each group of traits (tried with g++), static_asserts in TestLibc65 on both
            processors.
-        m. <initializer_list> (told to the user; no choice in it): the class the compiler fills already
+        m. <initializer_list> (told to me; no choice in it): the class the compiler fills already
            (CCPPDesugarings::InitializerListLayout: a pointer to the elements, then a count or an end), declared as a
            pointer and a size_t count (6 bytes on the W65C816, 8 with an end; the form the 13 test cases that declare
            their own use), constexpr size, begin and end, and std::begin and std::end for it ([support.initlist.range]).
            Those cases stay (a program may declare it); a new conformance case includes the header and runs on the
            hosts too.
-        n. <atomic> needs what doesn't exist (told to the user): BaseLib/Atomic.h has only int32, lsize and pointer
+        n. <atomic> needs what doesn't exist (told to me): BaseLib/Atomic.h has only int32, lsize and pointer
            functions, and on __LIBC65__ they are plain reads and writes, not safe against an interrupt (the kernal
            calls C++ handlers, KernalInterrupts.cpp).  asm("...") can't hold interrupts off around generated code
            (its text is a routine of its own, called, with no operands).  Decided: Libc65 assembly routines,
@@ -775,7 +775,7 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         from finishing by a handler that changes the object more often than the loop takes to go round (seen with
         the line raised every 1 to 16 instructions; real interrupts are far rarer).
         D1's agreed order (1 to 6) is built.
-        Followed up 2026-12-05, on the user's answers to the steps' questions.  A unit that is compiled parses the
+        Followed up 2026-12-05, on my answers to the steps' questions.  A unit that is compiled parses the
         function bodies in its system headers (CCPPParser::SetSystemBodies; the IDE's checks and index still skim
         them), so <atomic> is header only (atomic.cpp is gone: atomic_flag is a plain struct, its free functions and
         the fences inline) and <cstdlib>'s abs and div overloads are inline.  An 8 or 16 bit exchange or fetch
@@ -797,7 +797,7 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         code, the at_quick_exit functions last registered first, the line the last of them left not ended written
         as the program ends (UserStart.asm's UserExit), and not the atexit function or a global's destructor; it fails
         with UserExit's flush taken out.
-        The two left open, done 2026-12-06 (the user: "Fix both gaps, commit as you go").  object[i] of a class with no
+        The two left open, done 2026-12-06 (I asked: "Fix both gaps, commit as you go").  object[i] of a class with no
         operator[] is the built-in [] of the pointer its conversion function gives, either way round (1[q]), and an
         index whose class converts to an integer takes it too (CCPP65TypeChecker::IsObjectSubscript, SubscriptOperands;
         84ec1fa92; OverBuiltSubscriptConversion and two refusals).  An instance's static const integer member used for
@@ -807,11 +807,11 @@ D. Waiting for the user's word.  Don't start either unasked (1 is planned, 2026-
         initialiser calling what isn't constexpr is refused in any class, which it wasn't (1cec67045; four Clause 14c
         cases, two Clause 9).  Checked: the whole TestCppCompilerLib, TestBaseLib65, TestStandardLib65 and
         TestSupportLib65 on both processors (and through the semantic pass), TestLibc65 on both.  The constexpr float
-        member left then, done 2026-12-06 (the user: "Fix the remaining gap"): its in-class initialiser is checked as
+        member left then, done 2026-12-06 (I asked: "Fix the remaining gap"): its in-class initialiser is checked as
         a const integer's is, where it is declared and an instance's where it is used (it had been checked in neither
         place), CheckedConstant evaluating a floating point constant too (d27de9ab8; four Clause 14c cases, two Clause
         9).  Checked the same way.  Nothing in D1 is left open.
-   2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  The user,
+   2. The standard libraries after that.  How they are come by isn't decided (see the library ruling above).  Decided
       2026-11-22: not planned this week; finish the freestanding headers first.
 
 E. Small things noted long ago and not looked at again (2026-10-21 to 2026-11-08; check each against the code before
@@ -896,7 +896,7 @@ Things that went wrong and needn't again:
 Where things are
 ----------------
 
-  CppParserTodo.txt      the record: Part A and Part B's plans as they were done, the questions and the user's
+  CppParserTodo.txt      the record: Part A and Part B's plans as they were done, the questions and my
                          answers (cited by number in the sources), the steps of 2026-11-19 and 2026-11-20
   ExceptionsPlan.txt     the exceptions work (another session's): stages 0 to 10 done 2026-11-20, finished
   ConstexprPlan.txt      constant expressions by running the IR
@@ -914,7 +914,7 @@ rulings and what is done are in Docs/compiler/design/front-end.md.
 
 Where the conformance lists stand (TestCPPConformance.cpp, 2026-12-04): every group empty but Clause5 on the 65C64
 (ConstantInactiveUnionMemberRefused, B 1).  Clause7's two (found by SemanticLayerPlan.txt's stage 0, 2026-11-22, and
-left by its stage 11) were fixed 2026-12-04 (the user: "Fix the two Clause 7 constexpr cases"): constexpr P p; with no
+left by its stage 11) were fixed 2026-12-04 (I asked: "Fix the two Clause 7 constexpr cases"): constexpr P p; with no
 initialiser is made by P's default constructor and is a constant where that is constexpr (CCPPConstants::
 DefaultConstructs, for globals, locals and arrays of them); a constexpr static data member with no initialiser in its
 class is refused by the parser (CCPPParser::CheckClassMembers), in a class template too.  Cases beside them in
@@ -924,7 +924,7 @@ DclConstexprStaticMemberOfTemplateNeverInitialisedRefused, DclConstexprStaticMem
 semantic pass now finds the static member's refusal, and misses DclConstexprDefaultNotConstexprRefused, which needs a
 constructor run as a constant (one of the 20 below that need constant evaluation, so there are still 37).
 TestCPPConformanceChecked.h listed 37 cases the semantic pass gets wrong: 20 needed constant evaluation, 6 are
-templates', 5 exceptions' and the rest one-offs.  The user, 2026-12-04: "Implement all of them group 1, 3, 2 and 4 in
+templates', 5 exceptions' and the rest one-offs.  I asked, 2026-12-04: "Implement all of them group 1, 3, 2 and 4 in
 order" (the groups: 1 constexpr locals, 2 template instances checked quietly, 3 one-offs, 4 exceptions).  Group 1
 done 2026-12-04: CCPPCheck::CheckLocal asks CheckConstexprLocal of a constexpr local, as the IR front end does, so the
 21 constant cases are found; 16 are left.  Group 3 done 2026-12-04, 11 left: the check completes the classes nested
@@ -958,7 +958,7 @@ be called though the copy is elided, [except.throw] 5; g++ refuses it); fixed 20
 (below).
 The checker run over the three libraries (TEST_PROJECT65_CHECK=1) found 416 errors, all of one bug that the compiler
 had too: (T*)p, with T a class only declared, was refused ("The class has not been defined": CCPP65TypeChecker::
-CastReachesBase asked T to be complete when neither class was the other's base).  Fixed 2026-12-04 (the user: "Fix the
+CastReachesBase asked T to be complete when neither class was the other's base).  Fixed 2026-12-04 (I asked: "Fix the
 cast to incomplete class, then 1 and 3"): a C-style cast between pointers to classes neither of which is the other's
 base (or one only declared) is a reinterpret_cast ([expr.cast] 4, 6), and (T&)x and reinterpret_cast<T&>(x) of such an
 object are x's place in the IR front end too (CCPP65IRFrontEnd::ReferenceCastPlace: it had looked for a conversion
@@ -1021,9 +1021,9 @@ Gotchas the fixes found, for whoever changes the same places:
   - BaseLib's SFloat32Vec3 has using SVec3::operator=;: a class's using-declarations count as its own operator=.
   - CCPPInstantiator::ExpandArguments caches expansions by argument list, bindings and function.
   - g++ -Wimplicit-fallthrough accepts only a comment line that is nothing but "//Falls through.".
-  - Uncommitted edits in the main tree can be committed by the user while a session is away (it happened 2026-11-20,
+  - Uncommitted edits in the main tree can be committed by me while a session is away (it happened 2026-11-20,
     "Half-done CPP deduction stuff."): work that isn't ready belongs in the snapshot, not the main tree.
 
-Offered to the user and not asked for (2026-11-19): Libc65's strcpy, strcat, strcmp, strchr and strrchr have one
+Offered to me and not asked for (2026-11-19): Libc65's strcpy, strcat, strcmp, strchr and strrchr have one
 assembly body each meant to pass 64KB on the W65C816 (the bank moves on when Y wraps), and no test runs them on a long
 string.

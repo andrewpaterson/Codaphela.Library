@@ -1,7 +1,7 @@
 A 16 bit size_t on the W65C816 (CppParserTodo.txt question 14)
 ================================================================
 
-The user, 2026-11-18: "make Libc65's size_t 16-bit" (sizeof is already a 16 bit unsigned int there), the 32 bit
+I asked, 2026-11-18: "make Libc65's size_t 16-bit" (sizeof is already a 16 bit unsigned int there), the 32 bit
 allocation the special case: "32 suffix please.  Whole banks.  Drop 16 suffixes".  And: "that means size and size_t
 are now the same which is great".  On the W65C816 BaseLib's size is uint16, which is unsigned int since Libc65's
 uint16_t is (question 13), so size, size_t and sizeof's type are one type.  The 65C64 doesn't change.
@@ -13,7 +13,7 @@ What it is when done
 - size_t is unsigned int on the W65C816; SIZE_MAX is 0xFFFF there.  ptrdiff_t stays long: pointers are 32 bits, and
   a difference of pointers into a block of more than 32KB (malloc32's) must not be cut.  The standard asks no more of
   ptrdiff_t than that it is signed and is pointer - pointer's type ([support.types] 5.2.3): a 16 bit size_t with a 32
-  bit ptrdiff_t is allowed (the user, 2026-11-18: "ptrdiff_t as long, agreed").  intptr_t and uintptr_t stay 32 bits.
+  bit ptrdiff_t is allowed (2026-11-18: "ptrdiff_t as long, agreed").  intptr_t and uintptr_t stay 32 bits.
 - malloc, calloc, realloc, operator new and new[], and the string functions (memcpy, memmove, memset, memcmp, memchr,
   strlen, strncpy, strncat, strncmp, snprintf's size, fread and fwrite) take and give 16 bit counts.  Their bodies
   are today's 16 bit ones (stringW65C816_16.asm's memcpy16 and the rest, renamed).
@@ -134,7 +134,7 @@ Steps (a commit each, after the checks it lists)
      CStringLength, MarkupTag, Newline ...) calls the 32 suffixed one: what was a 32 bit call stays one.  TimSort.inl
      moves with memcpy32 and memmove32 (a macro's warnings name the macro, so the sweep missed it; TestArrayTemplate's
      large TimSort found it).  Element sized copies (TimSort's ASSIGN) stay plain.
-     Changed 2026-11-19, at the user's word ("Overloads", when asked how an lsize count should reach the 32 bit
+     Changed 2026-11-19, at my word ("Overloads", when asked how an lsize count should reach the 32 bit
      functions, and of this bullet's calls: "Please fix to overloads"): the calls say memcpy, malloc and the others
      again, and PrimitiveTypes.h has, under __W65C816__, a template of each of memcpy, memmove, memset, memcmp,
      memchr, malloc, realloc and calloc whose count is any type: one wider than a size_t (an lsize, a long, a KB or
@@ -152,8 +152,8 @@ Steps (a commit each, after the checks it lists)
      compiles' narrowing warnings are the same but for ASSIGN's, which is gone; step 0's six TestBaseLib65 tests
      pass in 3216384758 cycles (3216382570 before); OS.SYS 171230 bytes of segments (171212), modplay.exe 754754
      (754440).
-     fread and fwrite too (the user, 2026-11-19: "fread and fwrite need to work with 32 bit values (which probably
-     means anything allocating memory for them needs to used malloc32)").  Libc65's multiplied size by count in a
+     fread and fwrite too (2026-11-19: "fread and fwrite need to work with 32 bit values (which probably means
+     anything allocating memory for them needs to used malloc32)").  Libc65's multiplied size by count in a
      size_t, so 500 by 200 read 34464 bytes: they multiply in 32 bits, and on the W65C816 fread32 and fwrite32 take
      a size or a count of 32 bits (HCP65).  PrimitiveTypes.h's overloads choose them as the others', Memory32.h
      names them on every target, and CStdErrFile's fwrite of lsizes is fwrite32's there.  What is read into or
@@ -181,8 +181,8 @@ Steps (a commit each, after the checks it lists)
    why).
 
 5. Measure against step 0 and write it here: OS.SYS, modplay.exe, the profile's cycles.  Then the *65 suites
-   themselves, run once as the sweep runs them (the user's rule is not to run them for ordinary feature work; this
-   changes what every BaseLib array and string call on the W65C816 compiles to, so ask the user first).
+   themselves, run once as the sweep runs them (my rule is not to run them for ordinary feature work; this changes
+   what every BaseLib array and string call on the W65C816 compiles to, so ask me first).
    Measured 2026-11-19 (scratchpad s16/measure.sh, as step 0's), at CommonLibraries ba505b9d3, HCP65 f8b4fed:
      OS.SYS                                  182854 bytes of segments (step 0 180258: +2596, +1.4%)
      modplay.exe                             816810 bytes (step 0 788757: +28053, +3.6%)
@@ -196,9 +196,9 @@ Steps (a commit each, after the checks it lists)
    inliner weighs a callee's size against the limit at each call, not by how many calls copy it.  stdlib.cpp's heap by
    banks and the 32 suffixed functions are +2594.  The cycles: the profile's top lines are the sorts and their
    comparators, as at step 0; what the 0.8% is wasn't found (a step 0 profile to set beside it would say).
-   For the user: whether the inliner should count a callee's copies (inline a callee at many calls only if that
-   costs no more than its calls), and the *65 suites.
-   The user, 2026-11-19: both.  The inliner: CIRInliner::GrowsWithin, copies at all of a caller's calls of a callee
+   For me: whether the inliner should count a callee's copies (inline a callee at many calls only if that costs
+   no more than its calls), and the *65 suites.
+   My answer, 2026-11-19: both.  The inliner: CIRInliner::GrowsWithin, copies at all of a caller's calls of a callee
    (less the call and arguments each replaces) within the one call limit.  OS.SYS 171170 (step 0 -9088), modplay.exe
    751263 (step 0 -37494, -4.8%), the profile 3216321022 cycles (step 0 +1.6%); leaving calls in loops to the old rule
    gave back almost none of the cycles (3215922757) for 2554 bytes of OS.SYS and 13529 of modplay, so every call counts.
