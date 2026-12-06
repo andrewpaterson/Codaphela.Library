@@ -19862,6 +19862,28 @@ static const SConformanceCase gasConformanceClause14[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//14.8.2.1 [temp.deduct.call] p2, 3.9.3 [basic.type.qualifier] p5, 14.5.6.2 [temp.func.order]: an lvalue reference parameter of an array argument takes the array, not its pointer, and const T& of a const array takes the array of its elements without their const; with T (&)[N] beside T& or T the array form is more specialised
+	{
+		"TempDeductionFromCallArrayReference", 31,
+		"template<class T, class U> struct Same { enum { V = 0 }; };\n"
+		"template<class T> struct Same<T, T> { enum { V = 1 }; };\n"
+		"template<class T> int Ref(T&) { return Same<T, int[3]>::V; }\n"
+		"template<class T> int ConstRef(const T&) { return Same<T, int[2]>::V; }\n"
+		"template<class T> int ByValue(T) { return 1; }\n"
+		"template<class T, decltype(sizeof(0)) N> int ByValue(T (&)[N]) { return 2; }\n"
+		"template<class T> int Swap(T&, T&) { return 1; }\n"
+		"template<class T, decltype(sizeof(0)) N> int Swap(T (&)[N], T (&)[N]) { return 2; }\n"
+		"template<class T> int Size(T& t) { return sizeof(t) / sizeof(int); }\n"
+		"int main()\n"
+		"{\n"
+		"	int a[3] = { 1, 2, 3 };\n"
+		"	int b[3] = { 4, 5, 6 };\n"
+		"	const int c[2] = { 7, 8 };\n"
+		"	int i = 0;\n"
+		"	int j = 0;\n"
+		"	return Ref(a) + ConstRef(c) * 2 + (ByValue(a) == 2 && ByValue(i) == 1) * 4 + (Swap(a, b) == 2 && Swap(i, j) == 1) * 8 + (Size(a) == 3) * 16;\n"
+		"}\n"
+	},
 	//14.8.2.5 [temp.deduct.type] p2, 14.8.2.1 [temp.deduct.call]: one parameter deduced as two types
 	{
 		"TempDeductionConflictRefused", CONFORMANCE_REFUSED,

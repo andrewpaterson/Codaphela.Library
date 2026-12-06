@@ -951,6 +951,14 @@ in passing; each says what was done with it, if anything.
 260. The IDE's checker takes __builtin_offsetof(S, c[i]) with an index that isn't constant, which the compiler refuses.
 261. debug.md (question 54): a class's debug key is where it is defined, or where it is declared in a unit that only
     declares it, so a class declared in a header and defined in a unit is two types, not merged. The page says so.
+262. library.md (question 128): template<class T> void swap(T&, T&) called with two arrays deduced T as the pointer the
+    arrays decay to and refused the call ("An array cannot be bound to a reference to a pointer that isn't const"):
+    CPPDeduction.cpp's DeduceParameter took the decayed argument type for T&.  [temp.deduct.call] p2 decays an array
+    only for a parameter that isn't a reference.  With it: const T& of a const int[2] deduced T as const int[2], not
+    int[2] ([basic.type.qualifier] p5); and CPPOverloads.cpp's ConversionRank found a reference to an array unable to
+    bind the array's pointer, so with f(T) or f(T&) beside f(T (&)[N]) the array form was never chosen.  Fixed
+    2026-12-06 (TempDeductionFromCallArrayReference).  T&& of an array still deduces its pointer, on purpose
+    (CCPPDeduction::ForwardedType).
 
 
 Questions for me

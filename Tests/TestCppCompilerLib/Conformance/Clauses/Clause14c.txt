@@ -280,6 +280,24 @@ int main()
 	return r;
 }
 
+### TempDeductionFromCallArrayReference | 31 | 14.8.2.1 [temp.deduct.call] p2, 3.9.3 [basic.type.qualifier] p5, 14.5.6.2 [temp.func.order]: an lvalue reference parameter of an array argument takes the array, not its pointer, and const T& of a const array takes the array of its elements without their const; with T (&)[N] beside T& or T the array form is more specialised
+@SAME@
+template<class T> int Ref(T&) { return Same<T, int[3]>::V; }
+template<class T> int ConstRef(const T&) { return Same<T, int[2]>::V; }
+template<class T> int ByValue(T) { return 1; }
+template<class T, decltype(sizeof(0)) N> int ByValue(T (&)[N]) { return 2; }
+template<class T> int Swap(T&, T&) { return 1; }
+template<class T, decltype(sizeof(0)) N> int Swap(T (&)[N], T (&)[N]) { return 2; }
+template<class T> int Size(T& t) { return sizeof(t) / sizeof(int); }
+int main()
+{
+	int a[3] = { 1, 2, 3 };
+	int b[3] = { 4, 5, 6 };
+	const int c[2] = { 7, 8 };
+	int i = 0;
+	int j = 0;
+	return Ref(a) + ConstRef(c) * 2 + (ByValue(a) == 2 && ByValue(i) == 1) * 4 + (Swap(a, b) == 2 && Swap(i, j) == 1) * 8 + (Size(a) == 3) * 16;
+}
 ### TempDeductionConflictRefused | REFUSED | 14.8.2.5 [temp.deduct.type] p2, 14.8.2.1 [temp.deduct.call]: one parameter deduced as two types
 template<class T> int F(T, T) { return 1; }
 int main() { return F(1, 2L); }

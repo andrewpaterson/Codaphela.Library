@@ -905,8 +905,8 @@ function that isn't a template would be chosen: `Max<>(1, 2)` calls the template
 
 ### Deduction from a call
 
-<!-- tests TempDeductionFromCall TempDeductionConflictRefused TempDeductionBracedListRefused
-TempDeductionInitializerList TestCPP65IRConstDeduction TestCPPDeduction ArrayBoundDeduced
+<!-- tests TempDeductionFromCall TempDeductionFromCallArrayReference TempDeductionConflictRefused
+TempDeductionBracedListRefused TempDeductionInitializerList TestCPP65IRConstDeduction TestCPPDeduction ArrayBoundDeduced
 TempDeductionConflictPointerAndInteger TempDeductionConflictPointerAndIntegerRefused -->
 
 Each function parameter whose type names a template parameter is compared with its argument's
@@ -919,7 +919,11 @@ p4) `#!case TestCPPDeduction`.  Before the comparison ([temp.deduct.call] p2, p3
   from a `const int` gives `int` `#!case TempDeductionFromCall`;
 - a parameter's own top-level qualifiers are ignored, and a reference parameter is compared as
   the type it refers to, so `const` stays on the argument: `Ref(T&)` from a `const int` gives
-  `const int`, `ByConstReference(const T&)` gives `int` `#!case TestCPP65IRConstDeduction`;
+  `const int`, `ByConstReference(const T&)` gives `int` `#!case TestCPP65IRConstDeduction`; an
+  array stays an array, `Ref(T&)` from an `int[3]` giving `int[3]` and `ConstRef(const T&)` from a
+  `const int[2]` `int[2]`, so `Swap(T&, T&)` and `Swap(T (&)[N], T (&)[N])` both take two arrays,
+  and the second, more specialised, is called, as `ByValue(T (&)[N])` is before `ByValue(T)`
+  `#!case TempDeductionFromCallArrayReference`;
 - a forwarding reference, `T&&` with `T` the function template's own parameter, from an lvalue
   makes `T` an lvalue reference ([Forwarding references](#forwarding-references)).
 

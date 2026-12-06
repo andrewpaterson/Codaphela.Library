@@ -358,6 +358,16 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 			return true;
 		}
 		psArgument = papsArguments->GetPtr(i);
+		if (psArgument && papcArguments && IsReference(pcParameter->mpcDeclarator))
+		{
+			//T& of an array: T is the array, not the pointer it decays to.  [temp.deduct.call] 2.  T&& takes the pointer
+			//(ForwardedType).
+			psArray = mpcUnit->GetTypeChecker()->PlaceTypeOf(papcArguments->GetPtr(i));
+			if (psArray && psArray->WithoutReference()->IsArray())
+			{
+				psArgument = psArray;
+			}
+		}
 		if (bForwarding)
 		{
 			if (psArgument && !mapsDeduced.GetPtr(j))
@@ -400,6 +410,21 @@ bool CCPPDeduction::DeduceParameter(CCPPSyntaxParameter* pcParameter, CArrayCPP6
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a parameter is declared T&, an lvalue reference and nothing more.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPDeduction::IsReference(CCPPSyntaxDeclarator* pcDeclarator)
+{
+	if (!pcDeclarator || (pcDeclarator->NumPointers() != 1) || HasArray(pcDeclarator))
+	{
+		return false;
+	}
+	return pcDeclarator->GetPointer(0)->meKind == CPPP_Reference;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A number or an object: a type two arguments deduce one parameter as only
 // if they are both it (an array or a function might be a pointer instead).
 //
@@ -436,7 +461,8 @@ bool CCPPDeduction::IsConflict(SCPP65Type* psType, SCPP65Type* psDeduced)
 //////////////////////////////////////////////////////////////////////////
 //
 // const T (const T*, const T&) takes T without the const it has: psType
-// without the const and volatile the specifiers have.
+// without the const and volatile the specifiers have.  An array's are its
+// elements' (const T& of a const int[2] is int[2]).  [basic.type.qualifier] 5
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPPDeduction::WithoutQualifiersOf(CCPPSyntaxDeclSpecifiers* pcSpecifiers, SCPP65Type* psType)
@@ -447,6 +473,10 @@ SCPP65Type* CCPPDeduction::WithoutQualifiersOf(CCPPSyntaxDeclSpecifiers* pcSpeci
 	if (!(uiFlags & (CPPDS_CONST | CPPDS_VOLATILE)))
 	{
 		return psType;
+	}
+	if (psType->IsArray())
+	{
+		return mpcUnit->GetTypes()->Array(WithoutQualifiersOf(pcSpecifiers, psType->psBase), psType->iCount);
 	}
 	return mpcUnit->GetTypes()->Qualified(psType, psType->bConst && !(uiFlags & CPPDS_CONST), psType->bVolatile && !(uiFlags & CPPDS_VOLATILE));
 }

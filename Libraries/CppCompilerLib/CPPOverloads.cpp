@@ -1952,10 +1952,10 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	bTemporary = bReference && pcArgument && mpcUnit->GetBinder()->BindsToTemporary(psParameter, pcArgument);
 	psParameter = bReference ? psParameter->psBase : psParameter;
 	psArgument = psArgument->WithoutReference();
-	if (bReference && psParameter->IsFunction() && pcArgument)
+	if (bReference && (psParameter->IsFunction() || psParameter->IsArray()) && pcArgument)
 	{
-		//A reference to a function binds to the function, which the argument's value, a pointer to it, isn't: its place.
-		//[dcl.init.ref] 5
+		//A reference to a function or an array binds to the function or the array, which the argument's value, a pointer
+		//to it, isn't: its place.  [dcl.init.ref] 5
 		psPlace = mpcUnit->GetTypeChecker()->PlaceOf(pcArgument);
 		psArgument = psPlace ? psPlace : psArgument;
 	}
