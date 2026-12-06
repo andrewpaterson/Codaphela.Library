@@ -11,6 +11,8 @@
 #include "SupportLib/MeshUnwrap.h"
 #include "SupportLib/Scene.h"
 #include "SupportLib/SolidChecker.h"
+#include "InputLib/Input.h"
+#include "WindowLib/ComponentInput.h"
 #include "WindowLib/GridContainer.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowTick.h"
@@ -268,18 +270,23 @@ void TestSceneViewDrawnAndDriven(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A key event, with Shift, Control and Alt as given.
+// The view's command named szName, from its window's set.
 //
 //////////////////////////////////////////////////////////////////////////
-static SComponentInputEvent TestSceneViewKey(bool bShift, bool bControl, bool bAlt)
+static Ptr<CCommand> TestSceneViewCommand(Ptr<CSceneView> pView, const char* szName)
 {
-	SComponentInputEvent	sEvent;
+	return pView->GetWindow()->GetCommands()->Find(szName);
+}
 
-	sEvent = TestSceneViewEvent(0, 0, 0);
-	sEvent.bShift = bShift;
-	sEvent.bControl = bControl;
-	sEvent.bAlt = bAlt;
-	return sEvent;
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view's command named szName is run, as its keys run it.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestSceneViewRun(Ptr<CSceneView> pView, const char* szName)
+{
+	return TestSceneViewCommand(pView, szName)->Press();
 }
 
 
@@ -291,6 +298,9 @@ static SComponentInputEvent TestSceneViewKey(bool bShift, bool bControl, bool bA
 // with Alt turns (with Shift kept to the way it first moved), with
 // Control+Alt zooms; the left button's drag doesn't move the view; Z fits
 // the box to the view the way it looks; Home goes back and can be undone.
+// The keys are commands' (UseWindowCommands), run here by name; with no
+// component input they aren't bound.  A view's commands are added once,
+// and taken out as it goes.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneViewMax(void)
@@ -310,7 +320,6 @@ void TestSceneViewMax(void)
 		Ptr<CSceneCanvasDraw>	pDraw;
 		Ptr<CWindowTheme>		pTheme;
 		CPointer				pNull;
-		SComponentInputEvent	sEvent;
 		SFloat32Vec3			sPoint;
 		SFloat32Vec3			sAfter;
 		STurntable				sStart;
@@ -334,9 +343,13 @@ void TestSceneViewMax(void)
 		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
+		AssertTrue(pView->UseWindowCommands());
+		AssertFalse(pView->AddCommands(pWindow->GetCommands()));
+		AssertSize(20, pWindow->GetCommands()->NumCommands());
 		pWindow->Show();
 		sStart = pDraw->GetView();
 		AssertSize(0, pDraw->NumViewUndos());
+		AssertString(SCENE_VIEW_CONTEXT, pView->GetKeyContext());
 
 		//The wheel: what's under the pointer stays under it.
 		AssertTrue(pDraw->ScreenToPlane(20, 30, &sPoint));
@@ -352,27 +365,21 @@ void TestSceneViewMax(void)
 		AssertSize(2, pDraw->NumViewUndos());
 
 		//Undone and redone.
-		sEvent = TestSceneViewKey(true, false, false);
-		pView->ZAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "View.Undo"));
 		AssertSize(1, pDraw->NumViewUndos());
 		AssertFloat(sWheeled.fDistance, pDraw->GetView().fDistance, 4);
 		sNow = pDraw->GetView();
 		AssertFloat3(sWheeled.sTarget, &sNow.sTarget, 4);
-		pView->ZAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "View.Undo"));
 		AssertSize(0, pDraw->NumViewUndos());
 		AssertFloat(sStart.fDistance, pDraw->GetView().fDistance, 4);
 		sNow = pDraw->GetView();
 		AssertFloat3(sStart.sTarget, &sNow.sTarget, 4);
-		pView->ZAction(&sEvent);  //Nothing more to undo.
+		AssertTrue(TestSceneViewRun(pView, "View.Undo"));  //Nothing more to undo.
 		AssertSize(0, pDraw->NumViewUndos());
-		sEvent = TestSceneViewKey(true, false, false);
-		pView->YAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "View.Redo"));
 		AssertSize(1, pDraw->NumViewUndos());
 		AssertFloat(sWheeled.fDistance, pDraw->GetView().fDistance, 4);
-		sEvent = TestSceneViewKey(false, false, false);
-		pView->YAction(&sEvent);  //Y alone is someone else's.
-		AssertTrue(sEvent.bPass);
-		AssertSize(1, pDraw->NumViewUndos());
 
 		//The middle button pans: one drag, one change.
 		sView = pDraw->GetView();
@@ -416,13 +423,8 @@ void TestSceneViewMax(void)
 		sNow = pDraw->GetView();
 		AssertFloat3(sView.sTarget, &sNow.sTarget, 4);
 
-		//Z fits the box the way the view looks; Control+Z is someone else's.
-		sEvent = TestSceneViewKey(false, true, false);
-		pView->ZAction(&sEvent);
-		AssertTrue(sEvent.bPass);
-		AssertSize(5, pDraw->NumViewUndos());
-		sEvent = TestSceneViewKey(false, false, false);
-		pView->ZAction(&sEvent);
+		//Z fits the box the way the view looks.
+		AssertTrue(TestSceneViewRun(pView, "View.ZoomExtents"));
 		AssertSize(6, pDraw->NumViewUndos());
 		sFitted = pDraw->GetView();
 		sCentre.Init(3, 0, 0);
@@ -431,24 +433,27 @@ void TestSceneViewMax(void)
 		AssertFloat(sView.fYaw, sFitted.fYaw, 4);
 		AssertFloat(sView.fPitch, sFitted.fPitch, 4);
 		pDraw->SceneChanged("Box again");  //Its bounds are found again, the same.
-		pView->ZAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "View.ZoomExtents"));
 		AssertSize(7, pDraw->NumViewUndos());
 		sNow = pDraw->GetView();
 		AssertFloat3(sFitted.sTarget, &sNow.sTarget, 4);
 		AssertFloat(sFitted.fDistance, sNow.fDistance, 4);
 
 		//Home goes back to the start, and is undone.
-		pView->HomeAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "View.Home"));
 		AssertSize(8, pDraw->NumViewUndos());
 		AssertFloat(sStart.fYaw, pDraw->GetView().fYaw, 4);
-		sEvent = TestSceneViewKey(true, false, false);
-		pView->ZAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "View.Undo"));
 		AssertFloat(sFitted.fYaw, pDraw->GetView().fYaw, 4);
 		sNow = pDraw->GetView();
 		AssertFloat3(sFitted.sTarget, &sNow.sTarget, 4);
 
+		//Taken out of the set as the view goes.
 		pDraw = NULL;
+		pGrid->RemoveComponent(pView);
 		pView = NULL;
+		ObjectsFlush();
+		AssertSize(0, pWindow->GetCommands()->NumCommands());
 		pGrid = NULL;
 		pTheme = NULL;
 		ORoot()->Remove(pWindow);
@@ -460,21 +465,6 @@ void TestSceneViewMax(void)
 	ObjectsKill();
 
 	cFileUtil.RemoveDir(szDirectory);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A key or chord event named szName, with Shift, Control and Alt as given.
-//
-//////////////////////////////////////////////////////////////////////////
-static SComponentInputEvent TestSceneViewNamed(const char* szName, bool bShift, bool bControl, bool bAlt)
-{
-	SComponentInputEvent	sEvent;
-
-	sEvent = TestSceneViewKey(bShift, bControl, bAlt);
-	sEvent.szName = szName;
-	return sEvent;
 }
 
 
@@ -498,12 +488,12 @@ static SFloat32Vec3 TestSceneViewEye(Ptr<CSceneCanvasDraw> pDraw)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Walking through the box's view, as 3D Studio Max's Walkthrough: the
-// keys are someone else's until the up arrow starts it; then W, D, Space,
-// Shift+up, the right button and C step, Q and E roll, Z, ] and [ change
-// the step, the left button's drag looks about from the eye, Shift+Space
-// looks level and unrolled, a press isn't a click; Esc ends it, and the
-// walk is undone as one change.
+// Walking through the box's view, as 3D Studio Max's Walkthrough, by its
+// commands: those of walking can't run until the up arrow's starts it;
+// then W, D, Space, the right button and C step, Q and E roll, Z, ] and [
+// change the step, the left button's drag looks about from the eye,
+// Shift+Space looks level and unrolled, a press isn't a click; Esc ends
+// it, and the walk is undone as one change.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneViewWalk(void)
@@ -531,6 +521,10 @@ void TestSceneViewWalk(void)
 		SFloat32Vec3			sEye;
 		SFloat32Vec3			sAfter;
 		float32					fStep;
+		Ptr<CCommand>			pForward;
+		Ptr<CCommand>			pRight;
+		Ptr<CCommand>			pRise;
+		Ptr<CCommand>			pFall;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
 		pWindow = OMalloc<CWindow>("Scene View Walk", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
@@ -546,107 +540,94 @@ void TestSceneViewWalk(void)
 		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 		pWindow->SetContainer(pGrid);
+		AssertTrue(pView->UseWindowCommands());
 		pWindow->Show();
 		sStart = pDraw->GetView();
 		fStep = pDraw->GetRadius() * SCENE_VIEW_WALK_STEP;
 		AssertFloat(fStep, pView->GetWalkStep(), 4);
 
-		//Not walking, the keys are someone else's.
-		sEvent = TestSceneViewNamed("W", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		AssertTrue(sEvent.bPass);
-		sEvent = TestSceneViewNamed("Escape", false, false, false);
-		pView->EndWalkAction(&sEvent);
-		AssertTrue(sEvent.bPass);
-		sEvent = TestSceneViewNamed("Space", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		AssertTrue(sEvent.bPass);
+		//Not walking, the walking commands can't run.
+		AssertFalse(TestSceneViewRun(pView, "Walk.Forward"));
+		AssertFalse(TestSceneViewRun(pView, "Walk.End"));
+		AssertFalse(TestSceneViewRun(pView, "Walk.Rise"));
 		AssertFalse(pView->IsWalking());
 
-		//The up arrow starts it, kept as one change.
-		sEvent = TestSceneViewNamed("Cursor Up", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
+		//The up arrow starts it, kept as one change, and its keys are read in the walking context.
+		AssertTrue(TestSceneViewRun(pView, "Walk.Start"));
 		AssertTrue(pView->IsWalking());
+		AssertString(SCENE_VIEW_WALKING_CONTEXT, pView->GetKeyContext());
+		AssertFalse(TestSceneViewRun(pView, "Walk.Start"));
 		AssertSize(1, pDraw->NumViewUndos());
 		sNow = pDraw->GetView();
 		AssertFloat3(sStart.sTarget, &sNow.sTarget, 4);
-		sEvent = TestSceneViewNamed("Cursor Up", false, false, false);
-		pView->WalkKeyUpAction(&sEvent);
 
 		//W steps forward (along -z, the start looking that way), and goes on while it's held.
-		sEvent = TestSceneViewNamed("W", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
+		pForward = TestSceneViewCommand(pView, "Walk.Forward");
+		AssertTrue(pForward->IsHeld());
+		AssertTrue(pForward->Press());
 		sNow = pDraw->GetView();
 		AssertFloat3(SFloat32Vec3(sStart.sTarget.x, sStart.sTarget.y, sStart.sTarget.z - fStep), &sNow.sTarget, 4);
 		pView->WalkStep();
 		sNow = pDraw->GetView();
 		AssertFloat(sStart.sTarget.z - 2 * fStep, sNow.sTarget.z, 4);
-		sEvent = TestSceneViewNamed("W", false, false, false);
-		pView->WalkKeyUpAction(&sEvent);
+		AssertTrue(pForward->Release());
 		pView->WalkStep();
 		sNow = pDraw->GetView();
 		AssertFloat(sStart.sTarget.z - 2 * fStep, sNow.sTarget.z, 4);
 		AssertSize(1, pDraw->NumViewUndos());
 
 		//Z is slower; ] and [ double and halve the step, Alt+[ puts it back.
-		sEvent = TestSceneViewNamed("Z", false, false, false);
-		pView->ZAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "Walk.Slower"));
 		AssertFloat(fStep / SCENE_VIEW_WALK_SLOWER, pView->GetWalkStep(), 4);
 		AssertSize(1, pDraw->NumViewUndos());  //Not Zoom Extents while walking.
-		pView->ZAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "Walk.Slower"));
 		AssertFloat(fStep, pView->GetWalkStep(), 4);
-		sEvent = TestSceneViewNamed("]", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		pView->WalkKeyDownAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "Walk.LongerStep"));
+		AssertTrue(TestSceneViewRun(pView, "Walk.LongerStep"));
 		AssertFloat(fStep * 4, pView->GetWalkStep(), 4);
-		sEvent = TestSceneViewNamed("[", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "Walk.ShorterStep"));
 		AssertFloat(fStep * 2, pView->GetWalkStep(), 4);
-		sEvent = TestSceneViewNamed("[", false, false, true);
-		pView->WalkKeyDownAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "Walk.ResetStep"));
 		AssertFloat(fStep, pView->GetWalkStep(), 4);
 
-		//D steps right (+x), Space and Shift+up rise, the right button and C fall.  A key pressed while a step is
-		//posted (which no tick runs here) steps with it.
+		//D steps right (+x), Space (and Shift+up, the same command) rises, the right button and C fall.  A key
+		//pressed while a step is posted (which no tick runs here) steps with it.
 		sView = pDraw->GetView();
-		sEvent = TestSceneViewNamed("D", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		pView->WalkKeyUpAction(&sEvent);
-		sEvent = TestSceneViewNamed("Space", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
+		pRight = TestSceneViewCommand(pView, "Walk.Right");
+		pRise = TestSceneViewCommand(pView, "Walk.Rise");
+		pFall = TestSceneViewCommand(pView, "Walk.Fall");
+		pRight->Press();
+		pRight->Release();
+		pRise->Press();
 		pView->WalkStep();
-		pView->WalkKeyUpAction(&sEvent);
-		sEvent = TestSceneViewNamed("Shift+Cursor Up", true, false, false);
-		pView->WalkChordAction(&sEvent);
+		pRise->Release();
+		pRise->Press();
 		pView->WalkStep();
-		sEvent = TestSceneViewNamed("Cursor Up", true, false, false);
-		pView->WalkKeyUpAction(&sEvent);
+		pRise->Release();
 		pView->WalkStep();
 		sNow = pDraw->GetView();
 		AssertFloat3(SFloat32Vec3(sView.sTarget.x + fStep, sView.sTarget.y + 2 * fStep, sView.sTarget.z), &sNow.sTarget, 4);
-		sEvent = TestSceneViewNamed("Button 2", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
+		sEvent = TestSceneViewEvent(10, 20, 0);
+		pView->RightPressAction(&sEvent);
+		AssertTrue(sEvent.bPass);  //Still the context menu's, if there is one.
 		AssertTrue(pView->IsWalking());  //The right button doesn't end it.
 		pView->WalkStep();
-		pView->WalkKeyUpAction(&sEvent);
-		sEvent = TestSceneViewNamed("C", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
+		pView->RightReleaseAction(&sEvent);
+		pFall->Press();
 		pView->WalkStep();
-		pView->WalkKeyUpAction(&sEvent);
+		pFall->Release();
 		pView->WalkStep();
 		sNow = pDraw->GetView();
 		AssertFloat(sView.sTarget.y - fStep, sNow.sTarget.y, 4);
 
 		//Q rolls left and E right, by SCENE_VIEW_WALK_ROLL a step.
-		sEvent = TestSceneViewNamed("Q", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
+		TestSceneViewCommand(pView, "Walk.RollLeft")->Press();
 		pView->WalkStep();
-		pView->WalkKeyUpAction(&sEvent);
+		TestSceneViewCommand(pView, "Walk.RollLeft")->Release();
 		pView->WalkStep();
 		AssertFloat(2 * SCENE_VIEW_WALK_ROLL, pDraw->GetView().fRoll, 4);
-		sEvent = TestSceneViewNamed("E", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		pView->WalkKeyUpAction(&sEvent);
+		TestSceneViewCommand(pView, "Walk.RollRight")->Press();
+		TestSceneViewCommand(pView, "Walk.RollRight")->Release();
 		pView->WalkStep();
 		AssertFloat(SCENE_VIEW_WALK_ROLL, pDraw->GetView().fRoll, 4);
 
@@ -659,8 +640,7 @@ void TestSceneViewWalk(void)
 		AssertFloat(sView.fPitch + 5 * TURNTABLE_ORBIT_RADIANS, sNow.fPitch, 4);
 		sAfter = TestSceneViewEye(pDraw);
 		AssertFloat3(sEye, &sAfter, 4);
-		sEvent = TestSceneViewNamed("Shift+Space", true, false, false);
-		pView->WalkChordAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "Walk.Level"));
 		AssertFloat(0.0f, pDraw->GetView().fPitch, 4);
 		AssertFloat(0.0f, pDraw->GetView().fRoll, 4);
 		sAfter = TestSceneViewEye(pDraw);
@@ -687,24 +667,210 @@ void TestSceneViewWalk(void)
 		AssertInt(0, sClicks.iClicks);
 
 		//Esc ends it; the walk is undone as one change.
-		sEvent = TestSceneViewNamed("Escape", false, false, false);
-		pView->EndWalkAction(&sEvent);
+		AssertTrue(TestSceneViewRun(pView, "Walk.End"));
 		AssertFalse(pView->IsWalking());
+		AssertString(SCENE_VIEW_CONTEXT, pView->GetKeyContext());
 		pView->PressAction(&sEvent);
 		pView->ReleaseAction(&sEvent);
 		AssertInt(1, sClicks.iClicks);
 		pView->GetClickEvent()->Remove(&sClicks);
-		sEvent = TestSceneViewNamed("W", false, false, false);
-		pView->WalkKeyDownAction(&sEvent);
-		AssertTrue(sEvent.bPass);
-		sEvent = TestSceneViewKey(true, false, false);
-		pView->ZAction(&sEvent);
+		AssertFalse(pForward->Press());
+		AssertTrue(TestSceneViewRun(pView, "View.Undo"));
 		AssertSize(0, pDraw->NumViewUndos());
 		sNow = pDraw->GetView();
 		AssertFloat3(sStart.sTarget, &sNow.sTarget, 4);
 		AssertFloat(sStart.fYaw, sNow.fYaw, 4);
 		AssertFloat(sStart.fPitch, sNow.fPitch, 4);
 
+		pForward = NULL;
+		pRight = NULL;
+		pRise = NULL;
+		pFall = NULL;
+		pDraw = NULL;
+		pView = NULL;
+		pGrid = NULL;
+		pTheme = NULL;
+		ORoot()->Remove(pWindow);
+		pWindow = NULL;
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//A keyboard with the keys the view's tests press.
+class CTestSceneViewKeyboard
+{
+public:
+	CInput*					mpcInput;  //Held by the root from Init to Kill.
+	CProgramDeviceDetail*	mpcKeyboard;
+	CComponentInput*		mpcComponentInput;
+
+	void Init(void)
+	{
+		CProgramInput*	pcProgram;
+		Ptr<CInput>		pInput;
+		size			i;
+		const char*		aszKeys[] = { "Left Shift", "Left Control", "Left Alt", "W", "Z", "Y", "[", "]", "Space", "Cursor Up", "Escape" };
+
+		mpcComponentInput = NULL;
+		pInput = OMalloc<CInput>((CNativeInput*)NULL);
+		ORoot()->Add(pInput);
+		mpcInput = &pInput;
+		pcProgram = mpcInput->GetProgramInput();
+		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
+		mpcKeyboard = pcProgram->macPDeviceDetails.Get(0);
+		for (i = 0; i < sizeof(aszKeys) / sizeof(aszKeys[0]); i++)
+		{
+			mpcKeyboard->AddSource((char*)aszKeys[i]);
+		}
+		mpcInput->AddProgramInput();
+	}
+
+	void Kill(void)
+	{
+		ORoot()->Remove(mpcInput);
+		mpcInput = NULL;
+	}
+
+	CInputDevice* GetKeyboard(void) { return mpcInput->GetDevices()->GetDevice(mpcKeyboard->miUniqueID); }
+	void Press(const char* szKey) { mpcKeyboard->AddEvent((char*)szKey, 1.0f); mpcComponentInput->Update(); }
+	void Release(const char* szKey) { mpcKeyboard->AddEvent((char*)szKey, 0.0f); mpcComponentInput->Update(); }
+	void Tap(const char* szKey) { Press(szKey); Release(szKey); }
+	void With(const char* szModifier, const char* szKey) { Press(szModifier); Tap(szKey); Release(szModifier); }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view's commands driven by a keyboard, as a program gives them
+// (UseWindowCommands binds them in the view's contexts): the up arrow
+// starts walking and then walks forward, W walks while it's held, Z is
+// Zoom Extents and, walking, slower; Alt+[ puts the step back; Shift+Z
+// undoes while walking too; Esc ends it.  With Control the keys are
+// someone else's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneViewKeys(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	CFileUtil					cFileUtil;
+	char						szDirectory[] = "Output" _FS_ "SceneViewKeys";
+
+	cFileUtil.RemoveDir(szDirectory);
+	cFileUtil.TouchDir(szDirectory);
+
+	ObjectsInit();
+	{
+		Ptr<CWindow>			pWindow;
+		Ptr<CGridContainer>		pGrid;
+		Ptr<CSceneView>			pView;
+		Ptr<CSceneCanvasDraw>	pDraw;
+		Ptr<CWindowTheme>		pTheme;
+		CPointer				pNull;
+		CTestSceneViewKeyboard	cKeyboard;
+		Ptr<CWindowInputSource>	pInputSource;
+		CComponentInput			cInput;
+		Ptr<CCommandSet>		pCommands;
+		STurntable				sStart;
+		STurntable				sNow;
+		float32					fStep;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, szDirectory);
+		pWindow = OMalloc<CWindow>("Scene View Keys", &pNativeFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pWindow);
+
+		pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+		pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
+		pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_Max);
+		pDraw = pView->GetDraw();
+		pDraw->UseVulkan(false);
+		pDraw->SetScene(TestSceneViewBox(), "Box");
+		pGrid = OMalloc<CGridContainer>(pWindow);
+		pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
+		pWindow->SetContainer(pGrid);
+		pWindow->Layout();
+
+		cKeyboard.Init();
+		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cKeyboard.mpcInput));
+		cInput.Init(&pInputSource, &pWindow);
+		cKeyboard.mpcComponentInput = &cInput;
+		AssertTrue(cInput.AddKeyboard(cKeyboard.GetKeyboard()));
+		pWindow->SetComponentInput(&cInput);
+		AssertTrue(pView->UseWindowCommands());
+		pView->FocusView();
+
+		//The default keys, where they're bound.
+		pCommands = pWindow->GetCommands();
+		AssertString("Walk.Start", pCommands->FindKeys("Cursor Up", SCENE_VIEW_CONTEXT)->GetName());
+		AssertString("Walk.Forward", pCommands->FindKeys("Cursor Up", SCENE_VIEW_WALKING_CONTEXT)->GetName());
+		AssertString("View.ZoomExtents", pCommands->FindKeys("Z", SCENE_VIEW_CONTEXT)->GetName());
+		AssertString("Walk.Slower", pCommands->FindKeys("Z", SCENE_VIEW_WALKING_CONTEXT)->GetName());
+		AssertString("Walk.ResetStep", pCommands->FindKeys("Alt+[", SCENE_VIEW_WALKING_CONTEXT)->GetName());
+		AssertTrue(pCommands->FindKeys("W", SCENE_VIEW_CONTEXT).IsNull());
+		sStart = pDraw->GetView();
+		fStep = pDraw->GetRadius() * SCENE_VIEW_WALK_STEP;
+
+		//Z fits; with Control it's someone else's.
+		cKeyboard.With("Left Control", "Z");
+		AssertSize(0, pDraw->NumViewUndos());
+		cKeyboard.Tap("Z");
+		AssertSize(1, pDraw->NumViewUndos());
+
+		//W does nothing until the up arrow starts walking; the up arrow then walks forward, as W does while held.
+		cKeyboard.Tap("W");
+		AssertFalse(pView->IsWalking());
+		cKeyboard.Tap("Cursor Up");
+		AssertTrue(pView->IsWalking());
+		AssertSize(2, pDraw->NumViewUndos());
+		sStart = pDraw->GetView();
+		cKeyboard.Press("W");
+		pView->WalkStep();
+		cKeyboard.Release("W");
+		pView->WalkStep();
+		sNow = pDraw->GetView();
+		AssertFloat(sStart.sTarget.z - 2 * fStep, sNow.sTarget.z, 4);
+		cKeyboard.Tap("Cursor Up");
+		pView->WalkStep();
+		sNow = pDraw->GetView();
+		AssertFloat(sStart.sTarget.z - 3 * fStep, sNow.sTarget.z, 4);
+
+		//Walking, Z is slower, ] longer and Alt+[ back to the start.
+		cKeyboard.Tap("Z");
+		AssertFloat(fStep / SCENE_VIEW_WALK_SLOWER, pView->GetWalkStep(), 4);
+		cKeyboard.Tap("Z");
+		cKeyboard.Tap("]");
+		AssertFloat(fStep * 2, pView->GetWalkStep(), 4);
+		cKeyboard.With("Left Alt", "[");
+		AssertFloat(fStep, pView->GetWalkStep(), 4);
+
+		//Shift+Z undoes while walking too: the walk's start is put back.
+		cKeyboard.With("Left Shift", "Z");
+		AssertSize(1, pDraw->NumViewUndos());
+		AssertTrue(pView->IsWalking());
+
+		//W held when the window loses the keys stops.
+		cKeyboard.Press("W");
+		cInput.ReleaseAll();
+		sNow = pDraw->GetView();
+		pView->WalkStep();
+		AssertFloat(sNow.sTarget.z, pDraw->GetView().sTarget.z, 4);
+
+		//Esc ends it; W is nothing again.
+		cKeyboard.Tap("Escape");
+		AssertFalse(pView->IsWalking());
+
+		pWindow->SetComponentInput(NULL);
+		pWindow->SetCommands(NULL);
+		pCommands = NULL;
+		cInput.Kill();
+		pInputSource = NULL;
+		cKeyboard.Kill();
 		pDraw = NULL;
 		pView = NULL;
 		pGrid = NULL;
@@ -732,6 +898,7 @@ void TestSceneView(void)
 	TestSceneViewDrawnAndDriven();
 	TestSceneViewMax();
 	TestSceneViewWalk();
+	TestSceneViewKeys();
 
 	TestStatistics();
 }

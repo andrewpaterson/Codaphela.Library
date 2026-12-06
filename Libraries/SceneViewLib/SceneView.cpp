@@ -29,74 +29,95 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneView.h"
 
 
-//The keys (and the right button) to walk with, each a bit of muiWalkKeys while it's held.  The up and down arrows with
-//Shift are chords.
+//What walking does while it's held, each a bit of muiWalkKeys: a held command's (Walk.Forward) or the right button's.
 #define SVWK_Forward	0x0001
 #define SVWK_Back		0x0002
 #define SVWK_Left		0x0004
 #define SVWK_Right		0x0008
 #define SVWK_Rise		0x0010
-#define SVWK_Down		0x0020
-#define SVWK_Fall		0x0040
-#define SVWK_RollLeft	0x4000
-#define SVWK_RollRight	0x8000
-#define SVWK_ArrowUp	0x0100
-#define SVWK_ArrowDown	0x0200
-#define SVWK_ArrowLeft	0x0400
-#define SVWK_ArrowRight	0x0800
-#define SVWK_ShiftUp	0x1000
-#define SVWK_ShiftDown	0x2000
+#define SVWK_Fall		0x0020
+#define SVWK_RollLeft	0x0040
+#define SVWK_RollRight	0x0080
+#define SVWK_RightButton	0x0100  //Falls, as Walk.Fall does, but isn't a command: a mouse button can't be a command's key yet.
 
 
-struct SSceneViewWalkKey
+//What a command of the view does.
+enum ESceneViewCommand
 {
-	const char*	szName;
-	uint32		uiBit;
-	bool		bChord;  //With Shift, which comes as a chord.
+	SVC_SwitchRenderer,
+	SVC_Home,
+	SVC_ZoomExtents,
+	SVC_UndoView,
+	SVC_RedoView,
+	SVC_StartWalk,
+	SVC_Walk,  //Held: its uiWalkBit while its keys are down.
+	SVC_Slower,
+	SVC_LongerStep,
+	SVC_ShorterStep,
+	SVC_ResetStep,
+	SVC_Level,
+	SVC_EndWalk,
 };
 
 
-static SSceneViewWalkKey	gasSceneViewWalkKeys[] =
+//A command of the view (SVB_Max): its name, caption, default keys (one or two) and the context they're in.
+struct SSceneViewCommand
 {
-	{ "W",						SVWK_Forward,		false },
-	{ "S",						SVWK_Back,			false },
-	{ "A",						SVWK_Left,			false },
-	{ "D",						SVWK_Right,			false },
-	{ "Space",					SVWK_Rise,			false },
-	{ "C",						SVWK_Down,			false },
-	{ "Button 2",				SVWK_Fall,			false },
-	{ "Q",						SVWK_RollLeft,		false },
-	{ "E",						SVWK_RollRight,		false },
-	{ "Cursor Up",				SVWK_ArrowUp,		false },
-	{ "Cursor Down",			SVWK_ArrowDown,		false },
-	{ "Cursor Left",			SVWK_ArrowLeft,		false },
-	{ "Cursor Right",			SVWK_ArrowRight,	false },
-	{ "Shift+Cursor Up",		SVWK_ShiftUp,		true },
-	{ "Shift+Cursor Down",		SVWK_ShiftDown,		true },
+	const char*			szName;
+	const char*			szCaption;
+	const char*			szKeys;
+	const char*			szMoreKeys;  //NULL for none.
+	const char*			szContext;
+	ESceneViewCommand	eCommand;
+	uint32				uiWalkBit;  //SVC_Walk's.
 };
+
+
+static SSceneViewCommand	gasSceneViewCommands[] =
+{
+	{ "View.SwitchRenderer",	"Switch Renderer",		"R",				NULL,					SCENE_VIEW_CONTEXT,			SVC_SwitchRenderer,	0 },
+	{ "View.Home",				"Reset View",			"Home",				NULL,					SCENE_VIEW_CONTEXT,			SVC_Home,			0 },
+	{ "View.ZoomExtents",		"Zoom Extents",			"Z",				NULL,					SCENE_VIEW_CONTEXT,			SVC_ZoomExtents,	0 },
+	{ "View.Undo",				"Undo View Change",		"Shift+Z",			NULL,					SCENE_VIEW_CONTEXT,			SVC_UndoView,		0 },
+	{ "View.Redo",				"Redo View Change",		"Shift+Y",			NULL,					SCENE_VIEW_CONTEXT,			SVC_RedoView,		0 },
+	{ "Walk.Start",				"Walk Through",			"Cursor Up",		NULL,					SCENE_VIEW_CONTEXT,			SVC_StartWalk,		0 },
+	{ "Walk.Forward",			"Walk Forward",			"W",				"Cursor Up",			SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Forward },
+	{ "Walk.Back",				"Walk Back",			"S",				"Cursor Down",			SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Back },
+	{ "Walk.Left",				"Walk Left",			"A",				"Cursor Left",			SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Left },
+	{ "Walk.Right",				"Walk Right",			"D",				"Cursor Right",			SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Right },
+	{ "Walk.Rise",				"Rise",					"Space",			"Shift+Cursor Up",		SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Rise },
+	{ "Walk.Fall",				"Fall",					"C",				"Shift+Cursor Down",	SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_Fall },
+	{ "Walk.RollLeft",			"Roll Left",			"Q",				NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_RollLeft },
+	{ "Walk.RollRight",			"Roll Right",			"E",				NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_Walk,			SVWK_RollRight },
+	{ "Walk.Slower",			"Walk Slower",			"Z",				NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_Slower,			0 },
+	{ "Walk.LongerStep",		"Longer Step",			"]",				NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_LongerStep,		0 },
+	{ "Walk.ShorterStep",		"Shorter Step",			"[",				NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_ShorterStep,	0 },
+	{ "Walk.ResetStep",			"Reset Step",			"Alt+[",			NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_ResetStep,		0 },
+	{ "Walk.Level",				"Look Level",			"Shift+Space",		NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_Level,			0 },
+	{ "Walk.End",				"End Walk",				"Escape",			NULL,					SCENE_VIEW_WALKING_CONTEXT,	SVC_EndWalk,		0 },
+};
+
+
+#define SCENE_VIEW_NUM_COMMANDS	(sizeof(gasSceneViewCommands) / sizeof(SSceneViewCommand))
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The bit of the key or chord named, 0 if it isn't one to walk with.
+// The view's command named szName, NULL if there's none.
 //
 //////////////////////////////////////////////////////////////////////////
-static uint32 SceneViewWalkBit(const char* szName)
+static SSceneViewCommand* SceneViewCommand(const char* szName)
 {
 	size	i;
 
-	if (szName == NULL)
+	for (i = 0; i < SCENE_VIEW_NUM_COMMANDS; i++)
 	{
-		return 0;
-	}
-	for (i = 0; i < sizeof(gasSceneViewWalkKeys) / sizeof(SSceneViewWalkKey); i++)
-	{
-		if (StringCompare(gasSceneViewWalkKeys[i].szName, szName) == 0)
+		if (StringCompare(gasSceneViewCommands[i].szName, szName) == 0)
 		{
-			return gasSceneViewWalkKeys[i].uiBit;
+			return &gasSceneViewCommands[i];
 		}
 	}
-	return 0;
+	return NULL;
 }
 
 
@@ -108,8 +129,6 @@ static uint32 SceneViewWalkBit(const char* szName)
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons)
 {
-	size	i;
-
 	PreInit();
 
 	mpDraw = OMalloc<CSceneCanvasDraw>(pTheme, pcStatus);
@@ -128,6 +147,7 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	mbSlower = false;
 	mfStepScale = 1.0f;
 	mfLookSpeed = 1.0f;
+	mwCommands = (CEmbeddedObject*)NULL;
 	mcClicked.Init();
 
 	SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -136,29 +156,16 @@ void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pc
 	AddInputAction(IAF_Wheel, NULL, this, &CSceneView::WheelAction);
 	AddInputAction(IAF_KeyDown, "Button 1", this, &CSceneView::PressAction);
 	AddInputAction(IAF_KeyUp, "Button 1", this, &CSceneView::ReleaseAction);
-	AddInputAction(IAF_KeyDown, "R", this, &CSceneView::RendererAction);
-	AddInputAction(IAF_KeyDown, "Home", this, &CSceneView::HomeAction);
 	if (meButtons == SVB_Max)
 	{
 		AddInputAction(IAF_KeyUp, "Button 3", this, &CSceneView::MiddleReleaseAction);
-		AddInputAction(IAF_KeyDown, "Z", this, &CSceneView::ZAction);
-		AddInputAction(IAF_KeyDown, "Y", this, &CSceneView::YAction);
-		for (i = 0; i < sizeof(gasSceneViewWalkKeys) / sizeof(SSceneViewWalkKey); i++)
-		{
-			if (gasSceneViewWalkKeys[i].bChord)
-			{
-				AddInputAction(IAF_Chord, gasSceneViewWalkKeys[i].szName, this, &CSceneView::WalkChordAction);
-			}
-			else
-			{
-				AddInputAction(IAF_KeyDown, gasSceneViewWalkKeys[i].szName, this, &CSceneView::WalkKeyDownAction);
-				AddInputAction(IAF_KeyUp, gasSceneViewWalkKeys[i].szName, this, &CSceneView::WalkKeyUpAction);
-			}
-		}
-		AddInputAction(IAF_KeyDown, "[", this, &CSceneView::WalkKeyDownAction);
-		AddInputAction(IAF_KeyDown, "]", this, &CSceneView::WalkKeyDownAction);
-		AddInputAction(IAF_Chord, "Shift+Space", this, &CSceneView::WalkChordAction);
-		AddInputAction(IAF_KeyDown, "Escape", this, &CSceneView::EndWalkAction);
+		AddInputAction(IAF_KeyDown, "Button 2", this, &CSceneView::RightPressAction);
+		AddInputAction(IAF_KeyUp, "Button 2", this, &CSceneView::RightReleaseAction);
+	}
+	else
+	{
+		AddInputAction(IAF_KeyDown, "R", this, &CSceneView::RendererAction);
+		AddInputAction(IAF_KeyDown, "Home", this, &CSceneView::HomeAction);
 	}
 
 	PostInit();
@@ -188,6 +195,7 @@ void CSceneView::Class(void)
 	U_Bool(mbSlower);
 	U_Float32(mfStepScale);
 	U_Float32(mfLookSpeed);
+	W_Pointer(mwCommands);
 	U_Unknown(CComponentEvent<CSceneView>, mcClicked);
 }
 
@@ -202,6 +210,7 @@ void CSceneView::Free(void)
 	{
 		GetWindow()->CancelPosted(this);
 	}
+	RemoveCommands();
 	mcClicked.Kill();
 	CCanvas::Free();
 }
@@ -464,6 +473,7 @@ void CSceneView::ReleaseAction(SComponentInputEvent* psEvent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// R, with SVB_LeftTurns (with SVB_Max it's View.SwitchRenderer's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::RendererAction(SComponentInputEvent* psEvent)
@@ -474,15 +484,11 @@ void CSceneView::RendererAction(SComponentInputEvent* psEvent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Home, with SVB_LeftTurns (with SVB_Max it's View.Home's).
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::HomeAction(SComponentInputEvent* psEvent)
 {
-	if (meButtons == SVB_Max)
-	{
-		mpDraw->KeepView();
-		miLastWheel = 0;
-	}
 	mpDraw->ResetView();
 }
 
@@ -501,150 +507,286 @@ void CSceneView::MiddleReleaseAction(SComponentInputEvent* psEvent)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Z is 3D Studio Max's Zoom Extents, and Shift+Z its Undo Viewport
-// Operation.  With Control or Alt it's someone else's.
+// The right button falls while walking (not a command: a mouse button
+// can't be a command's key yet).  Otherwise it's someone else's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneView::ZAction(SComponentInputEvent* psEvent)
+void CSceneView::RightPressAction(SComponentInputEvent* psEvent)
 {
-	if (psEvent->bControl || psEvent->bAlt)
+	psEvent->bPass = true;
+	if (mbWalking)
 	{
-		psEvent->bPass = true;
-		return;
-	}
-	miLastWheel = 0;
-	if (psEvent->bShift)
-	{
-		mpDraw->UndoView();
-	}
-	else if (mbWalking)
-	{
-		mbSlower = !mbSlower;
-	}
-	else
-	{
-		mpDraw->KeepView();
-		mpDraw->ZoomExtents();
+		HoldWalk(SVWK_RightButton, true);
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The up arrow starts walking.  While walking, a key (or the right
-// button) to walk with starts stepping, and ] and [ change the step.
-// Otherwise they're someone else's.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneView::WalkKeyDownAction(SComponentInputEvent* psEvent)
+void CSceneView::RightReleaseAction(SComponentInputEvent* psEvent)
 {
-	uint32	uiBit;
+	psEvent->bPass = true;
+	HoldWalk(SVWK_RightButton, false);
+}
 
-	if (!mbWalking)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The view's commands (SVB_Max) are added to pCommands, with their
+// default keys, to run this view; they're taken out again as the view
+// goes.  Bind the set's keys after (CCommandSet::BindKeys), in a
+// component input with the view's contexts (AddContexts).  False, and
+// none are added, with SVB_LeftTurns or if pCommands has a command of the
+// same name (another view's).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneView::AddCommands(Ptr<CCommandSet> pCommands)
+{
+	size				i;
+	SSceneViewCommand*	psCommand;
+	Ptr<CCommand>		pCommand;
+
+	if ((meButtons != SVB_Max) || mwCommands.IsNotNull())
 	{
-		if ((psEvent->szName != NULL) && (StringCompare(psEvent->szName, "Cursor Up") == 0) && !psEvent->bControl && !psEvent->bAlt)
+		return false;
+	}
+	for (i = 0; i < SCENE_VIEW_NUM_COMMANDS; i++)
+	{
+		if (pCommands->Find(gasSceneViewCommands[i].szName).IsNotNull())
 		{
-			StartWalk();
+			return gcLogger.Error2(__METHOD__, " The set has a command [", gasSceneViewCommands[i].szName, "] already: one view's commands to a set.", NULL);
+		}
+	}
+
+	for (i = 0; i < SCENE_VIEW_NUM_COMMANDS; i++)
+	{
+		psCommand = &gasSceneViewCommands[i];
+		if (psCommand->eCommand == SVC_Walk)
+		{
+			pCommand = pCommands->AddHeld(psCommand->szName, psCommand->szCaption, NULL, Ptr<CImageCel>(), this, &CSceneView::HoldCommand);
 		}
 		else
 		{
-			psEvent->bPass = true;
+			pCommand = pCommands->Add(psCommand->szName, psCommand->szCaption, NULL, Ptr<CImageCel>(), this, &CSceneView::RunCommand);
 		}
-		return;
-	}
-	if (psEvent->bControl)
-	{
-		psEvent->bPass = true;
-		return;
-	}
-
-	if (StringCompare(psEvent->szName, "]") == 0)
-	{
-		mfStepScale *= 2.0f;
-	}
-	else if (StringCompare(psEvent->szName, "[") == 0)
-	{
-		mfStepScale = psEvent->bAlt ? 1.0f : (mfStepScale * 0.5f);
-	}
-	else
-	{
-		uiBit = SceneViewWalkBit(psEvent->szName);
-		if ((uiBit != 0) && !psEvent->bAlt)
+		pCommand->SetContext(psCommand->szContext);
+		pCommand->AddDefaultKeys(psCommand->szKeys);
+		if (psCommand->szMoreKeys != NULL)
 		{
-			muiWalkKeys |= uiBit;
-			if (!mbWalkPosted)
-			{
-				WalkStep();
-			}
+			pCommand->AddDefaultKeys(psCommand->szMoreKeys);
+		}
+		if (StringCompare(psCommand->szContext, SCENE_VIEW_WALKING_CONTEXT) == 0)
+		{
+			pCommand->SetEnabledCheck(this, &CSceneView::CanWalkCommand);
+		}
+		else if (psCommand->eCommand == SVC_StartWalk)
+		{
+			pCommand->SetEnabledCheck(this, &CSceneView::CanStartWalkCommand);
 		}
 	}
+	mwCommands = pCommands;
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A key (or the right button) to walk with let go; the up or down arrow
-// let go ends its walking up or down with Shift too.
+// Takes the view's commands out of the set AddCommands put them in.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneView::WalkKeyUpAction(SComponentInputEvent* psEvent)
+void CSceneView::RemoveCommands(void)
 {
-	psEvent->bPass = true;
-	if (psEvent->szName == NULL)
+	size				i;
+	Ptr<CCommandSet>	pCommands;
+	CComponentInput*	pcInput;
+
+	if (mwCommands.IsNull())
 	{
 		return;
 	}
-	muiWalkKeys &= ~SceneViewWalkBit(psEvent->szName);
-	if (StringCompare(psEvent->szName, "Cursor Up") == 0)
+	pCommands = mwCommands.Get();
+	pcInput = GetWindow().IsNotNull() ? GetWindow()->GetComponentInput() : NULL;
+	for (i = 0; i < SCENE_VIEW_NUM_COMMANDS; i++)
 	{
-		muiWalkKeys &= ~SVWK_ShiftUp;
+		pCommands->Remove(gasSceneViewCommands[i].szName, pcInput);
 	}
-	else if (StringCompare(psEvent->szName, "Cursor Down") == 0)
-	{
-		muiWalkKeys &= ~SVWK_ShiftDown;
-	}
+	mwCommands = (CEmbeddedObject*)NULL;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// While walking: Shift+up and Shift+down rise and fall, Shift+Space looks
-// level and unrolled.
+// The view's key contexts: SCENE_VIEW_CONTEXT, and SCENE_VIEW_WALKING_
+// CONTEXT inside it.  Typing contexts, so W and Z can be bound in them.
 //
 //////////////////////////////////////////////////////////////////////////
-void CSceneView::WalkChordAction(SComponentInputEvent* psEvent)
+bool CSceneView::AddContexts(CComponentInput* pcInput)
 {
-	if (!mbWalking || (psEvent->szName == NULL))
+	return pcInput->AddContext(SCENE_VIEW_CONTEXT, NULL, true) && pcInput->AddContext(SCENE_VIEW_WALKING_CONTEXT, SCENE_VIEW_CONTEXT, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For a program that doesn't keep a keymap of its own: the view's
+// commands go in the window's set (made if it has none), and with the
+// window's component input their keys are bound.  Call it once the
+// window has its component input.  False if they couldn't be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneView::UseWindowCommands(void)
+{
+	Ptr<CWindow>		pWindow;
+	Ptr<CCommandSet>	pCommands;
+	CComponentInput*	pcInput;
+
+	pWindow = GetWindow();
+	pCommands = pWindow->GetCommands();
+	if (pCommands.IsNull())
 	{
-		psEvent->bPass = true;
+		pCommands = OMalloc<CCommandSet>();
+		pWindow->SetCommands(pCommands);
+	}
+	if (!AddCommands(pCommands))
+	{
+		return false;
+	}
+	pcInput = pWindow->GetComponentInput();
+	if (pcInput == NULL)
+	{
+		return true;
+	}
+	return AddContexts(pcInput) && pCommands->BindKeys(pcInput);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With SVB_Max the view's keys are its commands', read in its context.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CSceneView::GetKeyContext(void)
+{
+	if (meButtons != SVB_Max)
+	{
+		return CCanvas::GetKeyContext();
+	}
+	return mbWalking ? SCENE_VIEW_WALKING_CONTEXT : SCENE_VIEW_CONTEXT;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A command of the view that isn't held (see gasSceneViewCommands).
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::RunCommand(CCommand* pcCommand)
+{
+	SSceneViewCommand*	psCommand;
+
+	psCommand = SceneViewCommand(pcCommand->GetName());
+	if (psCommand == NULL)
+	{
 		return;
 	}
-	if (StringCompare(psEvent->szName, "Shift+Space") == 0)
+	miLastWheel = 0;
+	switch (psCommand->eCommand)
 	{
+	case SVC_SwitchRenderer:
+		mpDraw->SwitchRenderer();
+		break;
+	case SVC_Home:
+		mpDraw->KeepView();
+		mpDraw->ResetView();
+		break;
+	case SVC_ZoomExtents:
+		mpDraw->KeepView();
+		mpDraw->ZoomExtents();
+		break;
+	case SVC_UndoView:
+		mpDraw->UndoView();
+		break;
+	case SVC_RedoView:
+		mpDraw->RedoView();
+		break;
+	case SVC_StartWalk:
+		StartWalk();
+		break;
+	case SVC_Slower:
+		mbSlower = !mbSlower;
+		break;
+	case SVC_LongerStep:
+		mfStepScale *= 2.0f;
+		break;
+	case SVC_ShorterStep:
+		mfStepScale *= 0.5f;
+		break;
+	case SVC_ResetStep:
+		mfStepScale = 1.0f;
+		break;
+	case SVC_Level:
 		mpDraw->Level();
+		break;
+	case SVC_EndWalk:
+		EndWalk();
+		break;
+	case SVC_Walk:
+		break;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A held command of the view: walking one way while its keys are down.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::HoldCommand(CCommand* pcCommand, bool bDown)
+{
+	SSceneViewCommand*	psCommand;
+
+	psCommand = SceneViewCommand(pcCommand->GetName());
+	if (psCommand != NULL)
+	{
+		HoldWalk(psCommand->uiWalkBit, bDown);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the walking commands and Walk.Start can run: while walking, and
+// while not.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSceneView::CanWalkCommand(void) { return mbWalking; }
+bool CSceneView::CanStartWalkCommand(void) { return !mbWalking; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// While walking, uiBit's way is walked from now while bDown, starting
+// the steps if none is posted.  Let go, it stops.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneView::HoldWalk(uint32 uiBit, bool bDown)
+{
+	if (!bDown)
+	{
+		muiWalkKeys &= ~uiBit;
 		return;
 	}
-	muiWalkKeys |= SceneViewWalkBit(psEvent->szName);
+	if (!mbWalking)
+	{
+		return;
+	}
+	muiWalkKeys |= uiBit;
 	if (!mbWalkPosted)
 	{
 		WalkStep();
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Esc ends walking.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneView::EndWalkAction(SComponentInputEvent* psEvent)
-{
-	if (!mbWalking)
-	{
-		psEvent->bPass = true;
-		return;
-	}
-	EndWalk();
 }
 
 
@@ -753,27 +895,27 @@ void CSceneView::WalkStep(void)
 	fForward = 0;
 	fRight = 0;
 	fUp = 0;
-	if (muiWalkKeys & (SVWK_Forward | SVWK_ArrowUp))
+	if (muiWalkKeys & SVWK_Forward)
 	{
 		fForward += fStep;
 	}
-	if (muiWalkKeys & (SVWK_Back | SVWK_ArrowDown))
+	if (muiWalkKeys & SVWK_Back)
 	{
 		fForward -= fStep;
 	}
-	if (muiWalkKeys & (SVWK_Right | SVWK_ArrowRight))
+	if (muiWalkKeys & SVWK_Right)
 	{
 		fRight += fStep;
 	}
-	if (muiWalkKeys & (SVWK_Left | SVWK_ArrowLeft))
+	if (muiWalkKeys & SVWK_Left)
 	{
 		fRight -= fStep;
 	}
-	if (muiWalkKeys & (SVWK_Rise | SVWK_ShiftUp))
+	if (muiWalkKeys & SVWK_Rise)
 	{
 		fUp += fStep;
 	}
-	if (muiWalkKeys & (SVWK_Down | SVWK_Fall | SVWK_ShiftDown))
+	if (muiWalkKeys & (SVWK_Fall | SVWK_RightButton))
 	{
 		fUp -= fStep;
 	}
@@ -795,22 +937,3 @@ void CSceneView::WalkStep(void)
 	GetWindow()->PostAfter(SCENE_VIEW_WALK_MILLISECONDS, this, &CSceneView::WalkStep);
 	mbWalkPosted = true;
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Shift+Y is 3D Studio Max's Redo Viewport Operation.  Without Shift, or
-// with Control or Alt, it's someone else's.
-//
-//////////////////////////////////////////////////////////////////////////
-void CSceneView::YAction(SComponentInputEvent* psEvent)
-{
-	if (!psEvent->bShift || psEvent->bControl || psEvent->bAlt)
-	{
-		psEvent->bPass = true;
-		return;
-	}
-	miLastWheel = 0;
-	mpDraw->RedoView();
-}
-

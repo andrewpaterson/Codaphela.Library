@@ -325,7 +325,11 @@ after every frame, and with a cache of four, too small for a still view, nothing
 SceneViewLib shows a scene in a window: [`SceneViewLib/SceneCanvasDraw.h`] draws a scene file with Vulkan or the
 rasteriser (R switches between them; with no Vulkan 1.3 device it is the rasteriser), loops its animations, and has a
 turntable view of its own ([`SceneViewLib/Turntable.h`]) that starts at the scene's first camera;
-[`SceneViewLib/SceneView.h`] is the canvas with the view's mouse and keys.  HCP65-Sculpt uses it.
+[`SceneViewLib/SceneView.h`] is the canvas with the view's mouse and keys.  With 3D Studio Max's navigation (SVB_Max)
+its keys are commands, View.* and Walk.* ([`CSceneView::AddCommands`]), so a keymap can change them: bound in its key
+contexts, "3D View" and, while walking, "Walking" inside it ([`CSceneView::AddContexts`]); walking's are held
+commands, told when their keys go down and up.  A program with no keymap of its own puts them in its window's set
+([`CSceneView::UseWindowCommands`]).  One such view to a set; the mouse isn't in it.  HCP65-Sculpt uses it.
 
 ## Test scenes
 

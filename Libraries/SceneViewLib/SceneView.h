@@ -20,7 +20,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __SCENE_VIEW_H__
 #define __SCENE_VIEW_H__
+#include "StandardLib/WeakPointer.h"
 #include "WindowLib/Canvas.h"
+#include "WindowLib/CommandSet.h"
 #include "WindowLib/ComponentEvent.h"
 #include "SceneCanvasDraw.h"
 
@@ -33,6 +35,8 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #define SCENE_VIEW_WALK_MILLISECONDS	16		//Between steps while a key to walk with is held.
 #define SCENE_VIEW_WALK_SLOWER		4.0f	//Z's step while walking: the step divided by it.
 #define SCENE_VIEW_WALK_ROLL		0.02f	//Radians Q and E roll the view each step, by the look speed.
+#define SCENE_VIEW_CONTEXT			"3D View"	//Where the view's keys are bound (SVB_Max), while it isn't walking.
+#define SCENE_VIEW_WALKING_CONTEXT	"Walking"	//Inside SCENE_VIEW_CONTEXT: while it walks, so its keys come first.
 
 
 //Which buttons move the view.
@@ -66,6 +70,13 @@ enum ESceneViewAxis
 //button's drag looks about from where the eye is (as fast as SetLookSpeed says); Shift+Space looks level and unrolled.
 //Z toggles walking slower, ] and [ double and halve the step and Alt+[ puts it back.  Esc ends it; the walk is one
 //change for undoing, and the left button doesn't click while walking.
+//
+//With SVB_Max those keys are the defaults of commands (View.* and Walk.*), so a keymap can change them: AddCommands puts
+//them in a set, AddContexts gives a component input their contexts, and UseWindowCommands does both for the window.
+//The view's key context is SCENE_VIEW_CONTEXT, or SCENE_VIEW_WALKING_CONTEXT while it walks (inside it, so Shift+Z still
+//undoes); the walking keys are held commands, told when they go down and up.  The commands run this view: one SVB_Max
+//view to a set.  The mouse isn't in the keymap: the right button falls while walking as an input action.  With
+//SVB_LeftTurns R and Home are input actions, and there are no commands.
 class CSceneView : public CCanvas
 {
 CONSTRUCTABLE(CSceneView);
@@ -81,11 +92,12 @@ protected:
 	ESceneViewAxis				meAxis;  //Which way this drag's turn is kept to with Shift held.
 	int64						miLastWheel;  //When the wheel last rolled in a run kept as one change, 0 if the run has ended.
 	bool						mbWalking;  //Max's Walkthrough is on (SVB_Max).
-	uint32						muiWalkKeys;  //Bits of the keys to walk with that are held (see gasSceneViewWalkKeys).
+	uint32						muiWalkKeys;  //Bits of the ways to walk that are held: its held commands' and the right button (SVWK_*).
 	bool						mbWalkPosted;  //WalkStep is posted to the window.
 	bool						mbSlower;  //Z while walking: each step SCENE_VIEW_WALK_SLOWER times shorter.
 	float32						mfStepScale;  //] and [ double and halve it, Alt+[ puts it back to 1.
 	float32						mfLookSpeed;  //Looking about while walking turns by this times what orbiting does for a drag.
+	Weak<CCommandSet>			mwCommands;  //The set AddCommands put the view's commands in, which it takes them from as it goes.
 	CComponentEvent<CSceneView>	mcClicked;
 
 public:
@@ -105,17 +117,23 @@ public:
 	void							RendererAction(SComponentInputEvent* psEvent);
 	void							HomeAction(SComponentInputEvent* psEvent);
 	void							MiddleReleaseAction(SComponentInputEvent* psEvent);
-	void							WalkKeyDownAction(SComponentInputEvent* psEvent);
-	void							WalkKeyUpAction(SComponentInputEvent* psEvent);
-	void							WalkChordAction(SComponentInputEvent* psEvent);
-	void							EndWalkAction(SComponentInputEvent* psEvent);
+	void							RightPressAction(SComponentInputEvent* psEvent);
+	void							RightReleaseAction(SComponentInputEvent* psEvent);
+
+	bool							AddCommands(Ptr<CCommandSet> pCommands);
+	static bool						AddContexts(CComponentInput* pcInput);
+	bool							UseWindowCommands(void);
+	const char*						GetKeyContext(void) override;
+	void							RunCommand(CCommand* pcCommand);
+	void							HoldCommand(CCommand* pcCommand, bool bDown);
+	bool							CanWalkCommand(void);
+	bool							CanStartWalkCommand(void);
+
 	bool							IsWalking(void) const;
 	float32							GetWalkStep(void);
 	void							SetLookSpeed(float32 fSpeed);
 	float32							GetLookSpeed(void) const;
 	void							WalkStep(void);
-	void							ZAction(SComponentInputEvent* psEvent);
-	void							YAction(SComponentInputEvent* psEvent);
 	void							DragHeld(int32 iRight, int32 iDown, bool bLeft, bool bMiddle, bool bRight, bool bShift, bool bControl, bool bAlt);
 	void							WheelAt(int32 x, int32 y, bool bForward, int64 iNow);
 
@@ -124,6 +142,8 @@ protected:
 	void							KeepDrag(void);
 	void							StartWalk(void);
 	void							EndWalk(void);
+	void							HoldWalk(uint32 uiBit, bool bDown);
+	void							RemoveCommands(void);
 };
 
 
