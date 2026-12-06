@@ -15,17 +15,19 @@ the processor, both are given.
 
 ## The source file
 
+<!-- tests TestCPPLexLineEndings -->
+
 A source file is read as UTF-8, its bytes as they are; the source character set is Unicode
 ([lex.phases] p1.1, where how a file's bytes become characters is the implementation's).  A UTF-8
 byte order mark at the start of a file is not part of it.  A byte that doesn't start a UTF-8
 character, or a character cut short, is a character of its own in a literal or a comment (a
 Latin-1 `é`, the byte `E9`, is the byte `E9` in a narrow string), and is refused in a name.
 
-A line ends at a line feed, a carriage return, a carriage return and a line feed, or a line feed
-and a carriage return: each of the four is one new-line, so a file written on Windows, Linux or
-an old Macintosh has the same lines.  A file whose last line has no new-line is read as if it had
-one ([lex.phases] p1.2).  Columns in messages are bytes from the start of the line, a byte order
-mark's three included.
+A line ends at a line feed, a carriage return, a carriage return and a line feed, or a line feed and
+a carriage return: each of the four is one new-line, so a file written on Windows, Linux or an old
+Macintosh has the same lines, for `__LINE__` too (`#!case TestCPPLexLineEndings`).  A file whose
+last line has no new-line is read as if it had one ([lex.phases] p1.2).  Columns in messages are
+bytes from the start of the line, a byte order mark's three included.
 
 Characters past ASCII are kept as their UTF-8 through every phase, rather than being made
 universal character names as [lex.phases] p1.1 describes; C++14 allows any internal encoding, and
@@ -76,7 +78,8 @@ C++17 removed trigraphs; the compiler is C++14's and keeps them.
 
 ## Line splicing
 
-<!-- tests LexLineSplices TestPreprocessorLineContinuation TestPreprocessorContinuedDefines -->
+<!-- tests LexLineSplices TestPreprocessorLineContinuation TestPreprocessorContinuedDefines
+TestCPPLexSpliceNeedsNewLine -->
 
 A backslash that is the last character of a line is deleted with the new-line after it, joining
 the two lines ([lex.phases] p1.2).  It is done before tokens are made, so it can be anywhere: in
@@ -86,7 +89,8 @@ lines is one line; a continued line that is only a space, and a keyword spelled 
 still make the same tokens `#!case TestPreprocessorContinuedDefines`.
 
 A backslash followed by spaces and then the new-line is not a splice: C++14 needs the new-line to
-follow the backslash at once (g++ splices there too, with a warning).  A raw string keeps a
+follow the backslash at once, so a `//` comment ending `\ ` doesn't take the next line
+`#!case TestCPPLexSpliceNeedsNewLine` (g++ splices there, with a warning).  A raw string keeps a
 backslash and new-line as they are ([Raw strings](#raw-strings)).
 
 Line numbers count the source's lines, not the spliced ones: a token after a splice is on the
@@ -108,7 +112,7 @@ and `still */` is code, so the program is refused `#!case LexCommentsDontNestRef
 
 <!-- tests
 LexMaximalMunch LexMaximalMunchRefused LexPreprocessingNumberRefused LexPreprocessingNumberSpaced
-TestCppTokeniserDigraphBeforeScope TestPreprocessorNumbersAndPunctuators
+TestCppTokeniserDigraphBeforeScope TestPreprocessorNumbersAndPunctuators TestCPPLexStrayCharacters
 -->
 
 The text is split into preprocessing tokens: header names, names, preprocessing numbers,
@@ -139,7 +143,7 @@ A `'` or a `"` that starts no literal can't be a token ([lex.pptoken] p2 makes i
 is refused as a literal that doesn't end ([String literals](#string-literals)).  A character no
 token starts with, such as `@`, `$` or a `` ` ``, is a preprocessing token of its own, which can
 be made a string by `#`, and is refused if it is left in the code: `1 @ 2` is
-`Unexpected character. [@]`.
+`Unexpected character. [@]`, and `int a$b` is refused at the `$` `#!case TestCPPLexStrayCharacters`.
 
 ## Alternative tokens
 
@@ -268,14 +272,15 @@ what is refused.
 
 ## Operators and punctuators
 
-<!-- tests TestCppTokeniserOperators -->
+<!-- tests TestCppTokeniserOperators TestCPPLexSpaceshipIsTwoTokens -->
 
 The operators and punctuators are C++14's ([lex.operators] p1): `{ } [ ] # ## ( ) <: :> <% %> %:
 %:%: ; : ... new delete ? :: . .* + - * / % ^ & | ~ ! = < > += -= *= /= %= ^= &= |= << >> >>= <<=
 == != <= >= && || ++ -- , ->* ->`, and the words of [Alternative tokens](#alternative-tokens).
 Of them the assignments are `=` and the ten compound ones (`+=` ... `>>=`), each of which is its
 operation and an assignment, and the comparisons are `==`, `!=`, `<`, `<=`, `>` and `>=`
-`#!case TestCppTokeniserOperators`.  C++20's `<=>` is not a token: it is `<=` and `>`.
+`#!case TestCppTokeniserOperators`.  C++20's `<=>` is not a token: it is `<=` and `>`, so
+`a <=> b` is refused at the `>` `#!case TestCPPLexSpaceshipIsTwoTokens`.
 
 ## Literals
 
@@ -314,7 +319,9 @@ operator takes it.
 The compiler also takes the Microsoft compiler's suffixes `i8`, `i16`, `i32` and `i64` (either
 case of `i`), with `u` before them: `7i64` is a `long long` and `7ui64` an
 `unsigned long long`; `i8`, `i16` and `i32` make an `int` (with `u`, an `unsigned int`), whose
-width is the processor's `#!case TestCppTokeniserIntegers`.
+width is the processor's `#!case TestCppTokeniserIntegers`.  That is on purpose, and differs from
+the Microsoft compiler, whose `i8` is a `char`, `i16` a `short` and `i32` a 32 bit `int`: on the
+W65C816 `7i32` is a 16 bit `int`, though its `__int32` is a `long`.
 
 A literal's value is exact up to 64 bits.  The tokeniser keeps the first 255 characters of a
 literal, and a longer one is refused as too large whatever its value: 300 zeros and a `1` are
@@ -353,15 +360,15 @@ the W65C816 and an `int` on the 65C64, and `0xFFFFFFFF` an `unsigned long` on th
 A literal no type of its list holds is refused when no type holds it at all
 ([lex.icon] p3): `18446744073709551616ull` is refused `#!case LexIntegerLiteralTooLargeRefused`.
 A decimal literal from `9223372036854775808` to `18446744073709551615` without `u`, which no
-signed type holds, is taken as an `unsigned long long`, as g++ takes it; C++14 makes it
-ill-formed, since the compiler has no wider signed type.
+signed type holds, is taken as an `unsigned long long`, with no message; C++14 makes it
+ill-formed, since the compiler has no wider signed type, and g++ takes it with a warning.
 
 ### Character literals
 
 <!-- tests
 LexCharacterLiterals LexCharacterLiteralEmptyRefused LexChar16LiteralTwoCharactersRefused
 LexChar16LiteralBeyondRefused LexChar32LiteralTwoCharactersRefused TestCppTokeniserCharacterLiterals
-TestCppTokeniserFloatingAndCharacters
+TestCppTokeniserFloatingAndCharacters TestCPPLexMulticharacterLiterals
 -->
 
 A character literal is characters in single quotes, with a prefix `u`, `U` or `L` or none
@@ -389,7 +396,8 @@ What C++14 leaves to the implementation ([lex.ccon] p1, p2):
 - **A literal of more than one character**, which C++14 makes an `int` whose value the
   implementation gives: each character is a byte of the value, the last the lowest, so `'AB'` is
   `0x4142` and `'abcd'` `0x61626364` `#!case TestCppTokeniserFloatingAndCharacters`.  Only the
-  last four count: `'abcde'` is `'bcde'`, as g++ has it.  On the W65C816, whose `int` is 16 bits,
+  last four count: `'abcde'` is `'bcde'`, as g++ has it, a `long` on both processors
+  `#!case TestCPPLexMulticharacterLiterals`.  On the W65C816, whose `int` is 16 bits,
   a value `int` doesn't hold makes the literal a `long`: `'ab'` and `'\x7F\xFF'` are `int`, and
   `'abc'` and `'\x80\x00'` are `long`.  C++14 says the type is `int`; the compiler keeps the value
   whole instead.
@@ -410,7 +418,8 @@ literal of more than one character (`u'ab'`, `U'ab'`) `#!case LexChar16LiteralTw
 (`u8'é'`); and a numeric escape too large for the literal's type (`'\x100'`, `u8'\400'`,
 `u'\x10000'`) `#!case TestCppTokeniserCharacterLiterals`.
 
-`u8` character literals are C++17's; the compiler takes them, as `char`.
+`u8` character literals are C++17's; the compiler takes them, as `char`, with no message, where
+C++14 reads `u8'a'` as the name `u8` and a literal, and g++ refuses it.
 
 ### Escape sequences
 
@@ -461,13 +470,15 @@ the literal makes it a user-defined literal.
 
 The compiler also takes C++17's hexadecimal floating literals, `0x1p-2` being 0.25: the
 hexadecimal digits, a `.` if wanted, and a binary exponent `p` or `P`, which they must have
-(`0x1.8` is refused) `#!case TestCppTokeniserIntegerLiterals`.  `__cpp_hex_float` says so.
+(`0x1.8` is refused) `#!case TestCppTokeniserIntegerLiterals`.  `__cpp_hex_float` says so.  It
+gives no message for them, where C++14 has `0x1p-2` a preprocessing number that is no literal, and
+so needs one.
 
 ### String literals
 
 <!-- tests
 LexStringLiterals LexStringUnterminatedRefused WideString TestCPP65IRWideStrings
-TestCPP816WideStrings
+TestCPP816WideStrings TestCPPLexWideStringSurrogates
 -->
 
 A string literal is characters in double quotes, with a prefix `u8`, `u`, `U` or `L` or none,
@@ -491,11 +502,12 @@ What C++14 leaves to the implementation:
 - **The execution character sets** ([lex.charset] p3): a narrow string is UTF-8, its characters
   the source's bytes, so a plain string and a `u8` one are the same bytes.  A wide string is
   UTF-16: `wchar_t` is 16 bits, as it is on Windows, and a character past `0xFFFF` is a surrogate
-  pair in an `L` string as in a `u` one, `sizeof(L"\U0001F600")` being 6.
+  pair in an `L` string as in a `u` one, `sizeof(L"\U0001F600")` being 6, its elements `0xD83D`,
+  `0xDE00` and 0 `#!case TestCPPLexWideStringSurrogates`.
 - **A character in a wide or Unicode string** written in the source's UTF-8 is its code point:
   `u"é"` is `0xE9` and `U"€"` `0x20AC`, the same as `u"é"` and `U"€"`
   `#!case TestCPP65IRWideStrings`.
-- **Whether two literals are one object** ([lex.string] p12): a unit's equal literals are one
+- **Whether two literals are one object** ([lex.string] p13): a unit's equal literals are one
   string, different units' are not ([Assembly Output](output.md#string-literals)).
 
 A wide string is laid out as its elements, the low byte first, ended by a whole zero element.
@@ -546,18 +558,23 @@ delimiter is not one, at the line it starts on.
 
 <!-- tests
 LexStringConcatenation LexStringConcatenationMixedRefused LexStringConcatenationUtf8WideRefused
+LexStringConcatenationUtf8Char16Refused LexStringConcatenationWideChar16Refused
+LexStringConcatenationWideChar32Refused
 -->
 
 String literals next to each other are one string, joined after their escapes are worked out
-([lex.string] p13, [lex.phases] p1.6), so `"\x4" "1"` is the byte 4 then `1`.  A string with no
+([lex.string] p14, [lex.phases] p1.6), so `"\x4" "1"` is the byte 4 then `1`.  A string with no
 prefix takes the other's: `u"a" "b"` is a `const char16_t[3]`, `"a" U"b"` a `const char32_t[3]`
 and `L"a" "b" L"c"` a `const wchar_t[4]`; `u8"a" "b"` is UTF-8 `#!case LexStringConcatenation`.
 A raw string joins as any other.
 
-A UTF-8 string next to a wide one is ill-formed ([lex.string] p13): `u8"a" L"b"` is refused
-`#!case LexStringConcatenationUtf8WideRefused`.  Any other two prefixes that differ are joined
-only if the implementation supports it; the compiler doesn't, and refuses `u"a" U"b"`,
-`u8"a" u"b"`, `L"a" u"b"` and `L"a" U"b"` `#!case LexStringConcatenationMixedRefused`.
+A UTF-8 string next to a wide one is ill-formed ([lex.string] p14): `u8"a" L"b"` is refused
+`#!case LexStringConcatenationUtf8WideRefused`.  Any other two prefixes that differ are joined only
+if the implementation supports it; the compiler doesn't, and refuses `u"a" U"b"`
+`#!case LexStringConcatenationMixedRefused`, `u8"a" u"b"`
+`#!case LexStringConcatenationUtf8Char16Refused`, `L"a" u"b"`
+`#!case LexStringConcatenationWideChar16Refused` and `L"a" U"b"`
+`#!case LexStringConcatenationWideChar32Refused`, as g++ does.
 
 ### Boolean and pointer literals
 
@@ -574,7 +591,7 @@ member pointer type, and `sizeof(nullptr)` is a pointer's 4 bytes on both proces
 <!-- tests
 LexUserDefinedLiterals LexUserDefinedWideCharacterLiterals LexUserDefinedRawAndTemplateLiterals
 LexUserDefinedLiteralSuffixesDifferRefused LexUserDefinedLiteralNoOperatorRefused
-TestCppTokeniserUserLiterals TestCPP65IRUserLiterals
+TestCppTokeniserUserLiterals TestCPP65IRUserLiterals TestCPPLexReservedLiteralSuffix
 -->
 
 An integer, floating, character or string literal with a name written straight after it, with no
@@ -618,7 +635,8 @@ a user-defined literal even if `_fmt` is a macro `#!case TestCppTokeniserUserLit
 makes a suffix as writing it does: pasting `"x"` and `_s` gives `"x"_s`.
 
 Suffixes that don't start with `_` are reserved to the standard library ([usrlit.suffix]): the
-compiler doesn't refuse them, so `12q` is refused only if no `operator"" q` is declared.
+compiler doesn't refuse them, so `12q` is refused only if no `operator"" q` is declared, and with
+one it calls it `#!case TestCPPLexReservedLiteralSuffix`.
 `__cpp_user_defined_literals` is not defined, though the compiler has them.
 
 ## Preprocessing directives
@@ -863,14 +881,15 @@ both search every include directory, as `#include <h>` does.
 
 ### Including a header twice
 
-<!-- tests TestPreprocessorPragmaOnce TestPreprocessorIncludeInNamespace -->
+<!-- tests TestPreprocessorPragmaOnce TestPreprocessorIncludeInNamespace
+TestCPPLexPragmaOnceInUnit -->
 
 A header is read again each time it is included, unless it has `#pragma once`, which makes the
 first time the only one `#!case TestPreprocessorPragmaOnce`.  An include guard, `#if
 !defined(GUARD_H)` around the header, makes the later times empty: a guarded header that includes
 itself, or that is included again inside a namespace, adds nothing
 `#!case TestPreprocessorIncludeInNamespace`.  `#pragma once` in the unit's own file, which no
-`#include` reads, does nothing.
+`#include` reads, does nothing, and gives no message `#!case TestCPPLexPragmaOnceInUnit`.
 
 ## Macro replacement
 
@@ -934,7 +953,7 @@ name ([Keywords](#keywords)).
 <!-- tests
 CppMacroVariadic CppMacroVariadicNeedsArgumentRefused CppMacroVaArgsOutsideRefused
 TestPreprocessorSimpleVariadic TestPreprocessorComplexVariadic TestPreprocessorRedefinedVariadic
-TestPreprocessorStandardExample7
+TestPreprocessorStandardExample7 TestCPPLexVaOptIsAName
 -->
 
 A function-like macro whose last parameter is `...` takes any number of arguments after its
@@ -949,17 +968,21 @@ last may be empty: `FIRST_REST(4,)` is good, `FR(1)` of `FR(a, ...)` is refused
 compiler don't, and the message says to put one.  `__VA_ARGS__` is refused anywhere but a
 variadic macro's replacement list ([cpp.replace] p5) `#!case CppMacroVaArgsOutsideRefused`.
 
-The compiler takes two of g++'s forms besides:
+The compiler takes two of g++'s forms besides, with no message, though C++14 has no such forms:
 
 - A named variadic parameter, `args...`, which the replacement list names instead of
   `__VA_ARGS__`: `CHECK1(x, a...)` `#!case TestPreprocessorComplexVariadic`,
-  `#!case TestPreprocessorSimpleVariadic`.
+  `#!case TestPreprocessorSimpleVariadic`.  C++14 refuses the parameter list.
 - `, ## __VA_ARGS__` (or `, ## args`), whose comma goes when the variable arguments are empty:
   `GNU(fmt, ...)` as `printf(fmt, ## __VA_ARGS__)` makes `GNU("a",)` `printf("a")`
-  `#!case TestPreprocessorStandardExample7`.
+  `#!case TestPreprocessorStandardExample7`.  The comma goes for an empty argument written, as
+  here, too, where C++14 pastes the comma to nothing and keeps it, and g++ keeps it as well (g++
+  drops it only when the argument is left out): with `G(a, ...)` as `X(a , ## __VA_ARGS__)` and
+  `X(...)` as `#__VA_ARGS__`, `G(1,)` is `"1"` here and `"1 ,"` in C++14.
 
 A variadic macro defined again is checked as any other `#!case TestPreprocessorRedefinedVariadic`.
-C++20's `__VA_OPT__` is not there: it is a name like any other.
+C++20's `__VA_OPT__` is not there: it is a name like any other, which a function may have, and a
+macro's replacement list may name `#!case TestCPPLexVaOptIsAName`.
 
 ### The `#` operator
 
@@ -1046,15 +1069,15 @@ quotes (`#line 5 Name`), is refused `#!case CppLineNotNumberRefused`, `#!case Te
 
 ## `#error` and `#warning`
 
-<!-- tests CppErrorRefused -->
+<!-- tests CppErrorRefused TestCPPLexHashWarning -->
 
 `#error tokens` refuses the program, with the tokens as the message ([cpp.error] p1)
 `#!case CppErrorRefused`.  `#warning tokens`, g++'s and C++23's, is a warning with the tokens,
-and the unit goes on.  Neither does anything in a skipped group.
+and the unit goes on.  Neither does anything in a skipped group `#!case TestCPPLexHashWarning`.
 
 ## Pragmas
 
-<!-- tests CppPragmas TestPreprocessorPragmaPack -->
+<!-- tests CppPragmas TestPreprocessorPragmaPack TestCPPLexPragmaNotExpanded -->
 
 `#pragma tokens` does what the implementation gives it ([cpp.pragma] p1), and a pragma it doesn't
 know is ignored `#!case CppPragmas`.  The compiler acts on two:
@@ -1067,7 +1090,9 @@ know is ignored `#!case CppPragmas`.  The compiler acts on two:
   two processors; when the IDE checks code for the host it is dropped.
 
 Every other pragma is ignored: `#pragma warning(...)`, `#pragma GCC ...`, `#pragma STDC ...` and
-names no compiler knows.  A pragma's tokens are not macro replaced.
+names no compiler knows.  A pragma's tokens are not macro replaced: with `PACK` a macro of
+`pack(1)`, `#pragma PACK` is a pragma no compiler knows, and packs nothing
+`#!case TestCPPLexPragmaNotExpanded`.
 
 `_Pragma("tokens")` is the same as a `#pragma` line in C++14 ([cpp.pragma.op]), and can be
 made by a macro.  The compiler takes it anywhere, in a macro's replacement too, and ignores it,
@@ -1079,7 +1104,7 @@ by the parser, not the preprocessor: `__pragma(pack(...))` packs as `#pragma pac
 
 <!-- tests
 CppPredefinedMacros TestPreprocessorPredefinedMacros TestPreprocessorFeatureMacros
-TestPreprocessorDefaultNewAlignment
+TestPreprocessorDefaultNewAlignment TestCPPLexRedefinePredefinedMacros TestCPPLexFileAndTimestamp
 -->
 
 These macros are defined in every unit ([cpp.predefined] p1):
@@ -1113,7 +1138,8 @@ values, and `__COUNTER__`'s.
 - **`__cplusplus`** is `201402L`, C++14, in C sources too ([Extensions](extensions.md#c-sources)).
 - **`__FILE__`** is the presumed name of the current file: in a header, the header's; otherwise the
   file's path as the compiler opened it (`"Predefined.cpp"` for a unit given by that name), with
-  its backslashes and quotes escaped; after `#line N "name"`, `"name"` as written.
+  its backslashes and quotes escaped; after `#line N "name"`, `"name"` as written.  A header
+  included by its full path has that path `#!case TestCPPLexFileAndTimestamp`.
 - **`__LINE__`** is the presumed line number, an integer.  Used in a macro, or in a call's
   arguments over several lines, it is the line of the outermost macro name written in the source,
   as g++ has it: `int c = M(` on line 6, its arguments on line 8, gives 6
@@ -1136,8 +1162,8 @@ values, and `__COUNTER__`'s.
   though the compiler has most of what they name.  `__cpp_exceptions` is defined when the program
   is built with exceptions ([Compile Options](options.md#exceptions)).
 - **`__COUNTER__`** and **`__TIMESTAMP__`** are g++'s and the Microsoft compiler's.
-  `__TIMESTAMP__` is the time the unit is compiled, where g++'s is when its file was last
-  changed.
+  `__TIMESTAMP__` is the time the unit is compiled, its date `__DATE__`'s, where g++'s is when its
+  file was last changed `#!case TestCPPLexFileAndTimestamp`.
 - **The processors' own**: `__W65C816__` or `__65C64__`, `__LIBC65__` on both (the program is
   built against Libc65's headers), and `__W65C816_ASSEMBLY__` when the W65C816 build uses the
   hand written assembly units in place of their C++
@@ -1150,7 +1176,7 @@ implementation ([cpp.predefined] p2), and no other compiler's (`__GNUC__`, `_MSC
 
 C++14 leaves a `#define` or `#undef` of these undefined ([cpp.predefined] p4).  `#define` of one
 differently is refused, as any macro defined again is; `#undef` of one is taken, and the macro is
-gone from there.
+gone from there `#!case TestCPPLexRedefinePredefinedMacros`.
 
 When the IDE checks a unit for the host rather than for a processor, the processors' macros are
 not defined, `__STDCPP_DEFAULT_NEW_ALIGNMENT__` is the host's (8 or 16), and on Windows the
@@ -1191,12 +1217,14 @@ instead, so the rest of the unit is still indexed, and the unit still fails
 
 ## Implementation limits
 
+<!-- tests TestCPPLexIncludeDepth -->
+
 C++14 lets an implementation limit the sizes of programs and lists recommended least limits
 ([implimits]).  The compiler's, for what this page covers:
 
 | Quantity | C++14's recommended least | The compiler's |
 |---|---|---|
-| `#include` nesting | 256 | 200: deeper is refused, `#include nested too deeply` |
+| `#include` nesting | 256 | 200 files, the unit's own the first: a unit includes 199 headers each in the last, and the 200th is refused, `#include nested too deeply` `#!case TestCPPLexIncludeDepth` |
 | Characters of a name that count | 1024 | All of them |
 | A raw string's delimiter | 16, a rule rather than a limit | 16 |
 | Characters of an integer literal | none | 255; a longer one is refused as too large |

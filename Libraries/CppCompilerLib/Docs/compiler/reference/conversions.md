@@ -165,8 +165,8 @@ Since `int` is 16 bits on the W65C816, the types that promote to `unsigned int` 
 | `unsigned long d : 17`, `long b : 20` | `unsigned long`, `long` | `int` |
 
 (`#!case ConvPromotionSmallTypes`, `#!case ConvPromotionCharTypes`, `#!case ConvPromotionEnum`,
-`#!case ConvPromotionBitField`; the `0xFFFF` enumeration, `long e : 16` and the last two rows
-were tried, and no case shows them.)
+`#!case ConvPromotionBitField`; `#!case ConvPromotionWidths` has the `0xFFFF` enumeration,
+`long e : 16` and the last two rows, comparing with `sizeof(int)`.)
 
 What a promotion to `unsigned int` does to arithmetic is the reason to know it: with
 `unsigned short us = 1`, `us - 2 < 0` is true on the 65C64, where the subtraction is in `int`, and
@@ -192,7 +192,7 @@ preferred over the conversion to `long double` in overload resolution
 
 ## Integral conversions
 
-<!-- tests ConvIntegral* TestCPP65GeneratorConversions -->
+<!-- tests ConvIntegral* TestCPP65GeneratorConversions TestCPPConvIntegralByProcessor -->
 
 An integer or an unscoped enumeration's value converts to any integer type ([conv.integral] p1).
 Nothing converts to an enumeration without a cast `#!case DclEnumFromIntRefused`, except in a C
@@ -220,7 +220,8 @@ converted to `int` keeps its low word.  `#!case TestCPP65GeneratorConversions` c
 (`unsigned char u = 250; u += 10;` leaves 4, `++` of a `char` 127 gives -128) and the comparisons
 the usual arithmetic conversions decide (an `unsigned` 200 isn't greater than an `int` -56).
 
-Where `int` is 16 bits the same rules cut more:
+Where `int` is 16 bits the same rules cut more, as constants and at run time
+(`#!case TestCPPConvIntegralByProcessor`):
 
 | | W65C816 | 65C64 |
 |---|---|---|
@@ -235,23 +236,24 @@ refused ([Declarators](declarators.md)).
 
 ## Floating point conversions
 
-<!-- tests ConvFloating -->
+<!-- tests ConvFloating TestCPPConvFloatRounding -->
 
 A `float`, `double` or `long double` converts to another of them ([conv.double] p1).  A value the
 type holds is unchanged: `0.5f` to `double` and `long double` and back is 0.5.  `long double` is
 `double` here ([Data Layout](data.md#floating-point)), so a conversion between them changes no
 bits.  A value between two `float`s, converting a `double` to `float`, is either of them as the
 implementation chooses ([conv.double] p1, `#!case ConvFloating` takes either); the soft float
-rounds to the nearest, ties to even, so `(float)16777217.0` is 16777216 (tried on both
-processors).
+rounds to the nearest, ties to even, so `(float)16777217.0` is 16777216 and `(float)16777219.0` is
+16777220 on both processors (`#!case TestCPPConvFloatRounding`).
 
 A `double` too large for a `float`, which C++14 leaves undefined, gives an infinity of its sign,
-one too small gives a subnormal or zero, and a NaN stays a NaN, quietened (`(float)1e300` is
-infinity and `(float)1e-300` is 0, tried on both processors).
+one too small gives a subnormal or zero, and a NaN stays a NaN, quietened: `(float)1e300` is
+infinity, `(float)-1e300` minus infinity and `(float)1e-300` 0, on both processors
+(`#!case TestCPPConvFloatRounding`).
 
 ## Floating-integral conversions
 
-<!-- tests ConvFloatToInt ConvIntToFloat TestCPP816SignedToFloat -->
+<!-- tests ConvFloatToInt ConvIntToFloat TestCPP816SignedToFloat TestCPPConvFloatToIntOutOfRange -->
 
 ### Floating to integer
 
@@ -285,7 +287,8 @@ an `int` takes the low 16 bits of the 32 bit result:
 | `(short)70000.0`, `(unsigned char)300.0`, `(unsigned short)-1.0` | 4464, 44, 65535 | 4464, 44, 65535 |
 | `(long long)1e30`, `(unsigned long long)-1.0` | `0x8000000000000000` | `0x8000000000000000` |
 
-The table was tried on both processors, and no case shows its out of range rows.  A conversion
+`#!case TestCPPConvFloatToIntOutOfRange` checks every row on each processor, the conversions done
+at run time.  A conversion
 the compiler works out as an integral constant (an enumerator's value, an array's bound) gives
 another answer for such a value: `enum E : long { X = (long)1e30 };` makes `X` 0, not
 `0x80000000`, and isn't refused.
@@ -298,7 +301,8 @@ type can hold it; between two values it gets one of them as the implementation c
 integer up to 2<sup>24</sup> and a `double` every one up to 2<sup>53</sup>, so every 32 bit integer
 converts to `double` exactly, and `(double)` of the `unsigned long long` `0x8000000000000000` is
 2<sup>63</sup> `#!case ConvIntToFloat`.  `(float)16777217L`, which the case lets be either
-neighbour, is 16777216, and `(float)16777219L` is 16777220 (tried).  A `bool` gives 0 or 1.
+neighbour, is 16777216, and `(float)16777219L` is 16777220 (`#!case TestCPPConvFloatRounding`).  A
+`bool` gives 0 or 1.
 
 An integer narrower than 32 bits is extended to 32 bits, by its sign if it is signed, and
 converted as a 32 bit one: an `int` of -1000 on the W65C816 is the `float` -1000
@@ -322,16 +326,17 @@ needs a cast ([Casts, typeid, new and delete](casts-and-memory.md)): `int*` to `
 
 <!-- tests ConvNullPointerConstant ConvNullPointerConstVariableRefused
 ConvNullPointerExpressionRefused ConvIntegerToPointer*Refused ConvFalseToPointerRefused NullPointer
-NullPointerConversions NullPointerFromPointer NullPointerNotInteger -->
+NullPointerConversions NullPointerFromPointer NullPointerNotInteger ConvNullPointerCharacterRefused
+ConvNullPointerEnumeratorRefused ConvNullPointerFloatingRefused ConvNullPointerParenthesised -->
 
 A null pointer constant is an integer literal whose value is zero, or a prvalue of type
-`std::nullptr_t` ([conv.ptr] p1).  It converts to any pointer type, giving that type's null
-pointer, which compares unequal to every pointer to an object or function and equal to every
-other null pointer of the type.  `0`, `0L`, `0u`, `0x0`, `00`, `0LL`, `(0)` and `nullptr` are all
-null pointer constants, for pointers to objects, to functions and to `void` alike
-`#!case ConvNullPointerConstant`, and a function returning `S*` can `return nullptr;`
-`#!case NullPointer`.  Libc65's `NULL` is `0L`.  The null pointer is all zero bits on both
-processors ([Data Layout](data.md#pointers-and-references)).
+`std::nullptr_t` ([conv.ptr] p1).  It converts to any pointer type, giving that type's null pointer,
+which compares unequal to every pointer to an object or function and equal to every other null
+pointer of the type.  `0`, `0L`, `0u`, `0x0`, `00`, `0LL`, `(0)` and `nullptr` are all null pointer
+constants, for pointers to objects, to functions and to `void` alike
+`#!case ConvNullPointerConstant`, `#!case ConvNullPointerParenthesised`, and a function returning
+`S*` can `return nullptr;` `#!case NullPointer`.  Libc65's `NULL` is `0L`.  The null pointer is all
+zero bits on both processors ([Data Layout](data.md#pointers-and-references)).
 
 Nothing else that is zero is a null pointer constant, as C++14 has it since it took CWG 903:
 
@@ -340,7 +345,9 @@ Nothing else that is zero is a null pointer constant, as C++14 has it since it t
 | `int* p = z;`, `z` a `const int` of 0 | `#!case ConvNullPointerConstVariableRefused` |
 | `int* p = (1 - 1);` | `#!case ConvNullPointerExpressionRefused` |
 | `int* p = false;` | `#!case ConvFalseToPointerRefused` |
-| `int* p = '\0';`, `int* p = Z;` (an enumerator of 0), `int* p = 0.0;` | tried, no case |
+| `int* p = '\0';` | `#!case ConvNullPointerCharacterRefused` |
+| `int* p = Z;`, `Z` an enumerator of 0 | `#!case ConvNullPointerEnumeratorRefused` |
+| `int* p = 0.0;` | `#!case ConvNullPointerFloatingRefused` |
 
 And an integer that isn't one converts to no pointer: `int* p = 1;`, `p = i;` and `f(i)` for a
 pointer parameter are refused (`#!case ConvIntegerToPointerRefused`,
@@ -417,14 +424,18 @@ null `#!case ConvMemberPointer`.  The conversion is refused:
 
 - From derived to base: `int D::*` to `int A::*` `#!case ConvMemberPointerDerivedToBaseRefused`.
 - When `B` is a virtual base of `D`, or a base of one: the member has no fixed offset in `D`
-  `#!case ConvMemberPointerVirtualBaseRefused` (and tried for a base of the virtual base).
+  `#!case ConvMemberPointerVirtualBaseRefused`, `#!case ConvMemberPointerBaseOfVirtualBaseRefused`.
 - When `B` is in `D` more than once `#!case ConvMemberPointerAmbiguousRefused`, or is a private
-  or protected base that can't be reached where the conversion is written (tried, no case).
+  or protected base that can't be reached where the conversion is written
+  (`#!case ConvMemberPointerPrivateBaseRefused`,
+  `#!case ConvMemberPointerProtectedBaseOutsideRefused`).  In a member function of `D` its
+  protected base is reached, and the conversion is made
+  (`#!case ConvMemberPointerProtectedBaseInMember`).
 - Between classes that aren't related `#!case ConvMemberPointerUnrelatedRefused`.
 
 ## Boolean conversions
 
-<!-- tests ConvBoolean ConvBooleanAssign ConvBoolFrom*Refused NullPointerNotBool -->
+<!-- tests ConvBoolean ConvBooleanAssign ConvBoolFrom*Refused NullPointerNotBool ConvBooleanNaN -->
 
 A value of an arithmetic type, an unscoped enumeration, a pointer or a pointer to member converts
 to `bool`: zero, a null pointer and a null member pointer give `false`, anything else `true`
@@ -432,7 +443,8 @@ to `bool`: zero, a null pointer and a null member pointer give `false`, anything
 `0x100000000LL` are `true` though their low byte or word is zero, `0.5` and `0.25f` are `true`,
 `0.0` and `-0.0f` `false`, an enumerator of 2 `true`, a pointer to the first member or to a member
 function `true` `#!case ConvBoolean`.  The same holds for an assignment, an argument and a
-`return` `#!case ConvBooleanAssign`.  A NaN is not zero and gives `true` (tried).
+`return` `#!case ConvBooleanAssign`.  A NaN is not zero and gives `true`, a `float` or a `double`,
+a constant or a value read at run time `#!case ConvBooleanNaN`.
 
 A `std::nullptr_t` converts to `bool`, as `false`, only in a direct initialisation:
 `bool b(nullptr);` is accepted `#!case ConvBoolean`, and so is a `nullptr_t` as a condition

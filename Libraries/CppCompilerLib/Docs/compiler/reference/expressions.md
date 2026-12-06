@@ -43,7 +43,8 @@ or a function becomes a pointer ([expr] p9; the conversions are on
 ## The usual arithmetic conversions
 
 <!-- tests ExprScopedEnumNoConversion ExprScopedEnumArithmeticRefused
-ExprScopedEnumMixedCompareRefused ExprScopedEnumBitwiseRefused ExprUnscopedEnumArithmetic -->
+ExprScopedEnumMixedCompareRefused ExprScopedEnumBitwiseRefused ExprUnscopedEnumArithmetic
+ExprArithmeticConversionsByWidth TestCPPExprFloatPrecision -->
 
 A binary operator on two numbers first brings them to one type, the *usual arithmetic conversions*
 ([expr] p10):
@@ -66,7 +67,8 @@ enumeration takes part as its promoted type: `e + e` and `e | F4` are `int`, and
 `double` (`#!case ExprUnscopedEnumArithmetic`).
 
 Where the processors differ is in rule 3, because `int` is 16 bits on the W65C816 and as wide as
-`long` on the 65C64:
+`long` on the 65C64 (`#!case ExprArithmeticConversionsByWidth` checks the table on each, comparing
+with the types' sizes):
 
 | Operands | W65C816 | 65C64 |
 |---|---|---|
@@ -76,13 +78,14 @@ Where the processors differ is in rule 3, because `int` is 16 bits on the W65C81
 | `long` and `long long` | `long long` | `long long` |
 | `float` and `int` | `float` | `float` |
 
-`float` arithmetic is done as `float`, never with more range or precision than the type has
-([expr] p12): `(a + 1e-8f) - a` is 0 for `float a = 1.0f`, and `3e38f * 10.0f / 10.0f` is
-infinity.  The soft float routines are on [Runtime Routines](runtime.md).
+`float` arithmetic is done as `float`, never with more range or precision than the type has ([expr]
+p12): `(a + 1e-8f) - a` is 0 for `float a = 1.0f`, and `3e38f * 10.0f / 10.0f` is infinity, on both
+processors `#!case TestCPPExprFloatPrecision`.  The soft float routines are on
+[Runtime Routines](runtime.md).
 
 ## Discarded values
 
-<!-- tests ExprDiscardedValue -->
+<!-- tests ExprDiscardedValue TestCPPExprDiscardedVolatileReads -->
 
 An expression written only for its effects, a statement of its own or the left of a comma, is a
 *discarded-value expression*: its value is worked out and dropped ([expr] p11).  A temporary it
@@ -91,9 +94,13 @@ Call();` both of each, then the call.  A name, an array or a function on its own
 does `(void)` of one (`#!case ExprDiscardedValue`).
 
 A discarded `volatile` glvalue of a scalar type is read: `v;` with `volatile int v` loads `v`, so a
-device's register can be read for its side effect.  An expression cast to `void` is the same.
+device's register can be read for its side effect.  An expression cast to `void` is the same, and
+so is the left of a comma: `v;`, `(void)v;`, `p[1];` and `(void)gv, 0;` each read once, on both
+processors `#!case TestCPPExprDiscardedVolatileReads`, `#!case TestCPP816VolatileAccesses`.
 
 ## Undefined behaviour
+
+<!-- tests TestCPPExprOverflowWraps -->
 
 C++14 leaves the behaviour undefined where a result isn't mathematically defined or doesn't fit its
 type ([expr] p4), and in other places it names.  The compiler checks none of them at run time, and
@@ -101,12 +108,13 @@ does what the processor's arithmetic gives:
 
 - Signed `+`, `-`, `*`, unary `-` and `<<` wrap, modulo 2<sup>n</sup> for the type's n bits, as
   unsigned arithmetic does: `INT_MAX + 1` is `INT_MIN`, `-INT_MIN` is `INT_MIN`, and `INT_MIN / -1`
-  is `INT_MIN`.  Nothing traps.
+  is `INT_MIN`; `LONG_MAX + 1` and `LLONG_MAX + 1` wrap the same.  Nothing traps
+  `#!case TestCPPExprOverflowWraps`.
 - The compiler doesn't use an overflow to drop a test: `x + 1 > x` is worked out, and is false for
-  `INT_MAX`.  The optimiser takes one liberty: a loop's signed counter, or an address worked out
-  from it, may be stepped in a wider type on the assumption that the counter never wraps
-  ([Optimiser](../optimiser.md)).  A loop whose signed counter overflows can then run differently
-  than wrapping would; an `unsigned` counter is never treated so.
+  `INT_MAX` `#!case TestCPPExprOverflowWraps`.  The optimiser takes one liberty: a loop's signed
+  counter, or an address worked out from it, may be stepped in a wider type on the assumption that
+  the counter never wraps ([Optimiser](../optimiser.md)).  A loop whose signed counter overflows can
+  then run differently than wrapping would; an `unsigned` counter is never treated so.
 - A subscript past an array's end, a null or dangling pointer read through, and a call through a
   pointer of the wrong function type are done as written, with no check.
 
@@ -117,10 +125,13 @@ operator gives for a division by zero, a shift too far and the like is on [Opera
 
 ## Order of evaluation
 
+<!-- tests TestCPPExprEvaluationOrder -->
+
 C++14 leaves unsequenced most of the order in which the operands of an operator and the arguments
 of a call are worked out ([intro.execution] p15, [expr.call] p8).  A program that relies on it is
 wrong; one that changes a scalar twice, or reads it and changes it, between two sequence points has
-undefined behaviour.  What the compiler does, on both processors:
+undefined behaviour.  What the compiler does, on both processors, which
+`#!case TestCPPExprEvaluationOrder` records (but for the braced lists):
 
 | Expression | Order |
 |---|---|
@@ -142,7 +153,8 @@ the count after all three calls (`#!case CallEvaluatedOnce`).
 
 The side effect of `x++` and `x--` is done when the operand is worked out, so `i++ + i` is
 `2 * i + 1` of the first `i`, `j + j++` is `2 * j`, and `i = i++ + 1` leaves `i` one more than it
-was.  C++14 makes all three undefined, and the compiler doesn't promise the answer.
+was `#!case TestCPPExprEvaluationOrder`.  C++14 makes all three undefined, and a program shouldn't
+lean on the answer.
 
 A braced list that calls a constructor, `T{a, b}`, is worked out the last first; C++14 makes the
 elements of every braced list sequenced in order, first to last ([dcl.init.list] p4).
@@ -502,15 +514,18 @@ locals (`#!case LambdaInDefaultArgument`).
 ### The closure's members
 
 <!-- tests LambdaCopyAndDestroy LambdaCopiedAndStored LambdaNotDefaultConstructibleRefused
-LambdaNotAssignableRefused LambdaAsTemplateArgument LambdaCombined -->
+LambdaNotAssignableRefused LambdaAsTemplateArgument LambdaCombined ExprLambdaMoveOnlyCaptureMoved
+ExprLambdaMoveOnlyCaptureCopyRefused -->
 
-A closure has a copy constructor and a move constructor, each copying or moving the captured
-copies member by member, and a destructor that destroys them; it has no default constructor, and
-its copy assignment is deleted ([expr.prim.lambda] p19, p20).  So a closure is copied, `auto g =
-f`, and the copy has its own captured copies, made by their copy constructors; both are destroyed
-at the end of their scope with the objects they hold (`#!case LambdaCopyAndDestroy`,
+A closure has a copy constructor and a move constructor, each copying or moving the captured copies
+member by member, and a destructor that destroys them; it has no default constructor, and its copy
+assignment is deleted ([expr.prim.lambda] p20, p21).  So a closure is copied, `auto g = f`, and the
+copy has its own captured copies, made by their copy constructors; both are destroyed at the end of
+their scope with the objects they hold (`#!case LambdaCopyAndDestroy`,
 `#!case LambdaCopiedAndStored`).  A closure that holds an object that can only be moved can be
-moved, `static_cast<decltype(f)&&>(f)`, but not copied.  `decltype(f) g;` and `g = f;` are refused
+moved, `static_cast<decltype(f)&&>(f)`, which moves the object
+(`#!case ExprLambdaMoveOnlyCaptureMoved`), but not copied
+(`#!case ExprLambdaMoveOnlyCaptureCopyRefused`).  `decltype(f) g;` and `g = f;` are refused
 (`#!case LambdaNotDefaultConstructibleRefused`, `#!case LambdaNotAssignableRefused`).
 
 A closure is passed to a template by value or by a forwarding reference like any object, and its
@@ -670,8 +685,9 @@ type ([expr.type.conv]):
   300 is 44, `IntPtr(&i)` is the pointer, `C(7)` calls an `explicit` constructor, and
   `double(i) / 2` divides as `double` (`#!case FunctionalCastForms`,
   `#!case FunctionalCastFloating`).  Being a cast, it is as strong as one: a `static_cast`, then a
-  `reinterpret_cast`, as the cast notation tries them ([Casts, typeid, new and delete](casts-and-memory.md)).  Where no cast converts, as
-  between two unrelated classes, it is refused (`#!case FunctionalCastNoConversionRefused`).
+  `reinterpret_cast`, as the cast notation tries them
+  ([Casts, typeid, new and delete](casts-and-memory.md)).  Where no cast converts, as between two
+  unrelated classes, it is refused (`#!case FunctionalCastNoConversionRefused`).
 - `T(x, y)`, more than one, calls a constructor of the class `T`: `C(1, 2)`.
 - `T()` is a value-initialised prvalue ([expr.type.conv] p2): `int()`, `double()`, `bool()`,
   `char()` and `IntPtr()` are zero, `S()` of an aggregate zeroes its members, and `C()` calls the
@@ -777,7 +793,8 @@ pointer moves by the size of what it points to: 7 bytes for a `struct` of `char[
 `long`, and a row for a pointer to an array (`#!case PostIncrementPointerSizes`).
 
 `b++` of a `bool` makes it `true` whatever it was, and gives its old value; C++14 deprecates it, and
-the compiler gives no warning (`#!case PostIncrementBool`).  `b--` is refused
+the compiler takes it with no warning, on purpose, where g++ warns that it is deprecated
+(`#!case PostIncrementBool`).  `b--` is refused
 (`#!case PostDecrementBoolRefused`).
 
 Refused: assigning to the result, `i++ = 5` (`#!case PostIncrementAssignedRefused`); a `const`

@@ -209,9 +209,11 @@ member find the class's members without `S::` ([basic.lookup.unqual] p8,
 `#!case BasicClassScopeOutOfClassDefinition`).  The return type before the name isn't in the class
 yet, so it is written `S::T`.
 
-A name used in a class and then declared in it, changing what the first use meant, makes the
-program ill-formed with no diagnostic required ([basic.scope.class] p2).  The compiler doesn't look
-for it: in `typedef int T; struct S { T a; typedef char T; };` the member `a` is an `int`.
+A name used in a class and then declared in it, changing what the first use meant, makes the program
+ill-formed with no diagnostic required ([basic.scope.class] p1, its second rule).  The compiler
+doesn't look for it, on purpose: it takes `typedef int T; struct S { T a; typedef char T; };`
+without a message, and the member `a` is an `int`, the `T` it was declared with.  g++ refuses the
+class.
 
 ### Enumeration scope
 
@@ -309,7 +311,7 @@ The same order is used:
 
 <!-- tests ADLOperator ADLTemplateArgument ADLBaseClass ADLSuppressedByParentheses ADLEnum
 ADLPointer ADLBlockDeclarationStops ADLMemberFunctionStops ADLFunctionArgument FriendFoundByADL
-TestCPP65IRNamespaceArguments -->
+TestCPP65IRNamespaceArguments BasicADLStoppedByVariableRefused BasicADLStoppedByCallableVariable -->
 
 A call of a function by an unqualified name also looks for the function in the namespaces of its
 arguments' types, beside what ordinary lookup finds ([basic.lookup.argdep] p1).  An operator in an
@@ -344,7 +346,9 @@ The arguments' namespaces aren't searched ([basic.lookup.argdep] p3):
 - when ordinary lookup finds a member function of a class, as in a member function's body
   (`#!case ADLMemberFunctionStops`);
 - when ordinary lookup finds something that is no function or function template, a variable
-  say; a variable of the function's name that isn't callable is refused.
+  say: a variable of the function's name that isn't callable is refused, `int F = 0; F(s);`
+  (`#!case BasicADLStoppedByVariableRefused`), and an object with an `operator()` is called, though
+  `N::F(N::S)` would take the argument as well (`#!case BasicADLStoppedByCallableVariable`).
 
 `#!case TestCPP65IRNamespaceArguments` goes through each kind: classes, bases, templates'
 arguments and enumerations, through pointers and references; a function template found in an
@@ -461,6 +465,8 @@ declaration of one variable or function must give it the same type, in a block t
 
 ### Linkage across units
 
+<!-- tests TestCPPBasicLinkageAcrossUnits -->
+
 The compiler turns linkage into labels, and the linker joins units by the labels that are public
 ([Names](names.md), [Assembly Output](output.md#labels-public-and-local)):
 
@@ -476,7 +482,9 @@ label is its name only, so a unit that declares `extern long gx;` links with one
 `int gx;` and reads four bytes where there are two (on the W65C816).  A function's label holds its
 parameters' types but not its result, so a unit that declares `long F();` for another's `int F()`
 links and reads the result wrongly; one that declares `int F(long)` for `int F(int)` fails to link,
-as the labels differ.
+as the labels differ (`_F__Fl` is defined by no unit).  Two units that each define `int gd` don't
+link: `Symbol is also defined in` the other unit (`#!case TestCPPBasicLinkageAcrossUnits`, on both
+processors).
 
 The compiler differs from C++14 in three places here, each with what it does:
 
@@ -587,7 +595,8 @@ local is in the frame is on [Calling Conventions](calling.md).
 <!-- tests BasicAllocationFunctions BasicAllocationFirstParameterRefused
 BasicAllocationReturnRefused BasicDeallocationFirstParameterRefused
 BasicAllocationInNamespaceRefused BasicAllocationStaticRefused BasicDeallocationInNamespaceRefused
-BasicNewZeroBytes BasicAllocationAligned BasicClassDeleteOneParameterUsual -->
+BasicNewZeroBytes BasicAllocationAligned BasicClassDeleteOneParameterUsual
+TestCPPBasicInvalidPointerValues -->
 
 `new` gets its storage from an *allocation function*, `operator new` or `operator new[]`, and
 `delete` gives it back with a *deallocation function*, `operator delete` or `operator delete[]`
@@ -628,17 +637,20 @@ is included or the program declares them, as `#!case BasicNewZeroBytes` does.
 A pointer whose storage was deallocated has an *invalid pointer value*.  Reading through one, or
 deallocating it again, is undefined; any other use is implementation-defined
 ([basic.stc.dynamic.deallocation] p4).  Here the pointer keeps its bits: it can be copied,
-compared and printed as before, and nothing traps.
+compared and printed as before, and nothing traps.  After `delete q`, `(unsigned long)q` is what it
+was, and a copy of `q` compares equal to it (`#!case TestCPPBasicInvalidPointerValues`, on both
+processors).
 
 ### Safely-derived pointers
 
 C++14 lets an implementation have *strict pointer safety*, where only a pointer that was derived
 safely from what `new` gave, and not hidden in an integer or in pieces, keeps its object reachable
 ([basic.stc.dynamic.safety] p4).  The compiler's is *relaxed pointer safety*: nothing collects
-memory, so a pointer converted to an integer, changed and changed back, and used, reaches its
-object as before.  Libc65 has no `<memory>`, so `std::declare_reachable`,
-`std::undeclare_reachable`, `std::declare_no_pointers`, `std::undeclare_no_pointers` and
-`std::get_pointer_safety` aren't there.
+memory, so a pointer converted to an integer, changed and changed back, and used, reaches its object
+as before: an `int*` XORed with `0x5A5A5A5A` as an `unsigned long`, the pointer set to 0, and the
+integer XORed back, reads the 7 it pointed to (`#!case TestCPPBasicInvalidPointerValues`).  Libc65
+has no `<memory>`, so `std::declare_reachable`, `std::undeclare_reachable`,
+`std::declare_no_pointers`, `std::undeclare_no_pointers` and `std::get_pointer_safety` aren't there.
 
 ## Object lifetime
 
@@ -870,7 +882,8 @@ globals, locals and members are on [Data Layout](data.md#alignment).
 
 ## volatile
 
-<!-- tests VolatileObjects TestCPP816VolatileByteAtAddress -->
+<!-- tests VolatileObjects TestCPP816VolatileByteAtAddress TestCPP65VolatilePoll
+TestCPP65VolatileAccesses TestCPPVolatileWidths -->
 
 A program's observable behaviour includes its accesses to `volatile` objects: each is done as the
 abstract machine does it ([intro.execution] p8), and reading or writing one is a side effect
@@ -880,10 +893,12 @@ The compiler's promise is the same on both processors:
 - Every read and write of a `volatile` object, or through a pointer or reference to a `volatile`
   type, is done, as many times as written and in the order written.  Two reads of one object
   aren't merged, a read whose value is unused isn't removed, and two writes aren't merged into the
-  last (`#!case VolatileObjects`, `#!case TestCPP816VolatileAccesses`).
+  last (`#!case VolatileObjects`, `#!case TestCPP816VolatileAccesses`,
+  `#!case TestCPP65VolatileAccesses`).
 - A read in a loop is done each time round: it is never taken out of the loop as an invariant, so
-  a loop polling a register sees it change (`#!case TestCPP816VolatilePoll`), through a local
-  pointer, a pointer in a structure, or a `volatile` global pointer.
+  a loop polling a register sees it change (`#!case TestCPP816VolatilePoll`,
+  `#!case TestCPP65VolatilePoll`), through a local pointer, a pointer in a structure, or a
+  `volatile` global pointer.
 - A member of a `volatile` object is `volatile` (registers laid out as a structure), and a
   compound assignment or `++` of a `volatile` object is one read and one write
   (`#!case TestCPP816VolatileStructAndCompound`).
@@ -891,7 +906,8 @@ The compiler's promise is the same on both processors:
   cast to `volatile unsigned char*`, a device's register, reads one byte
   (`#!case TestCPP816VolatileByteAtAddress`).
 
-How wide one access is depends on the processor:
+How wide one access is depends on the processor (`#!case TestCPPVolatileWidths` counts the
+instructions that touch a 16, a 32 and a 64 bit object, written and read, on each):
 
 | Object | W65C816 | 65C64 |
 |---|---|---|
@@ -905,10 +921,10 @@ An interrupt is taken between two instructions, so on the W65C816 an interrupt h
 32 or 64 bit `volatile` object half written.  An object shared with one should be 8 or 16 bits, or
 the main program should mask interrupts while it writes the object.
 
-The tests run the W65C816 against a simulated device that counts each access
-(`#!case TestCPP816VolatilePoll` and the two after it, which [the W65C816](../w65c816.md) page
-holds).  The 65C64's code is made by the same optimiser, which leaves `volatile` loads and stores
-where they are, and each access is one instruction there, but no test counts its accesses.
+The tests run each processor against a simulated device that counts each access: on the
+W65C816 `#!case TestCPP816VolatilePoll` and the two after it, which [the W65C816](../w65c816.md)
+page holds, and on the 65C64 `#!case TestCPP65VolatilePoll` and `#!case TestCPP65VolatileAccesses`,
+the same programs, which find the same counts.
 
 `volatile` orders only the `volatile` accesses: ordinary objects' reads and writes around them may
 still be moved, merged or left out.  An object an interrupt handler shares with the program, in
