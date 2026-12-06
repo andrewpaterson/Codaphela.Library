@@ -14299,7 +14299,7 @@ static const SConformanceCase gasConformanceClause10[] =
 //Clause 11, member access control [class.access].
 static const SConformanceCase gasConformanceClause11[] =
 {
-	//11 [class.access] p2: a class's members are private unless said, a struct's public
+	//11 [class.access] p3: a class's members are private unless said, a struct's public
 	{
 		"AccessDefaults", 3,
 		"class C { int v = 1; public: int Get() { return v; } };\n"
@@ -14339,7 +14339,7 @@ static const SConformanceCase gasConformanceClause11[] =
 		"int C::s = 1;\n"
 		"int main() { return C::s; }\n"
 	},
-	//11 [class.access] p7: a private static member's definition and its initialiser are in its class's scope
+	//11 [class.access] p6, p7: a private static member's definition and its initialiser are in its class's scope
 	{
 		"AccessPrivateStaticDefinition", 1,
 		"class C { static int s; static int Seed() { return 1; } public: static int Get() { return s; } };\n"
@@ -14540,7 +14540,7 @@ static const SConformanceCase gasConformanceClause11[] =
 		"class D : public B { public: int Get(const A& a) { return a.v; } };\n"
 		"int main() { return 0; }\n"
 	},
-	//11.3 [class.friend] p4: a member function of another class made a friend
+	//11.3 [class.friend] p5: a member function of another class made a friend
 	{
 		"AccessFriendMemberFunction", 1,
 		"class C;\n"

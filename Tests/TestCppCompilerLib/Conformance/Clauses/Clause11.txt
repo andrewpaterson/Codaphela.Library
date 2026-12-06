@@ -1,4 +1,4 @@
-### AccessDefaults | 3 | 11 [class.access] p2: a class's members are private unless said, a struct's public
+### AccessDefaults | 3 | 11 [class.access] p3: a class's members are private unless said, a struct's public
 class C { int v = 1; public: int Get() { return v; } };
 struct S { int v = 2; };
 int main()
@@ -28,7 +28,7 @@ class C { static int s; };
 int C::s = 1;
 int main() { return C::s; }
 
-### AccessPrivateStaticDefinition | 1 | 11 [class.access] p7: a private static member's definition and its initialiser are in its class's scope
+### AccessPrivateStaticDefinition | 1 | 11 [class.access] p6, p7: a private static member's definition and its initialiser are in its class's scope
 class C { static int s; static int Seed() { return 1; } public: static int Get() { return s; } };
 int C::s = Seed();
 int main() { return C::Get(); }
@@ -189,7 +189,7 @@ class B { };
 class D : public B { public: int Get(const A& a) { return a.v; } };
 int main() { return 0; }
 
-### AccessFriendMemberFunction | 1 | 11.3 [class.friend] p4: a member function of another class made a friend
+### AccessFriendMemberFunction | 1 | 11.3 [class.friend] p5: a member function of another class made a friend
 class C;
 struct M { int Get(const C& c); };
 class C { int v = 5; friend int M::Get(const C&); };
