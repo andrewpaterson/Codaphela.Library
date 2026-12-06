@@ -53,6 +53,7 @@ public:
 			void		Init(const char* szName, CPortHolder* pcHolder, float32 fVoltage);
 
 	virtual void		Reset(void);
+	virtual void		Disconnect(CTimeline* pcTimeline);
 	virtual float32		GetVoltageOut(int64 iTime);
 			void		Start(CTimeline* pcTimeline, bool bOn);
 			void		Switch(CTimeline* pcTimeline, bool bOn);
