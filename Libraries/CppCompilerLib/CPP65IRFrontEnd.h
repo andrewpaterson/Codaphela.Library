@@ -441,6 +441,7 @@ protected:
 	CIRBlock*		TerminateBlock(void);
 	SIRReference	CallNoThrow(const char* szLabel, SIRType sResult, SIRType* pasTypes, SIRReference* pasArguments, int iArguments);
 	SCPP65Type*		ThrownType(SCPP65Type* psType);
+	bool			IsExactHandler(SCPP65Type* psHandled);
 	SIRReference	TypeInfoSymbol(SCPP65Type* psType);
 	bool			ThrowExpression(CCPPSyntaxThrowExpression* pcThrow, SCPP65IRValue* psValue);
 	bool			TryStatement(CCPPSyntaxTryStatement* pcTry);

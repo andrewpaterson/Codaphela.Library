@@ -3085,6 +3085,24 @@ static const SConformanceCase gasConformanceExceptions[] =
 		"int main() { int x = 32; int* p = &x; try { throw p; } catch (int*& r) { return *r; } return 1; }\n"
 	},
 	{
+		"PointerReferenceHandlerExact", 2343,	//15.3/3
+		"struct B { int v; };\n"
+		"struct D : B { };\n"
+		"D gd;\n"
+		"int gi;\n"
+		"int Catch(int k)\n"
+		"{\n"
+		"\tB* pb = &gd;\n"
+		"\ttry { if (k == 0) throw &gd; if (k == 1) throw &gi; if (k == 3) throw pb; throw nullptr; }\n"
+		"\tcatch (B*& r) { return 1; }\n"
+		"\tcatch (const int*& r) { return 2; }\n"
+		"\tcatch (B* const& r) { return 3 + (r == 0) * 10; }\n"
+		"\tcatch (const int* p) { return 4; }\n"
+		"\tcatch (...) { return 5; }\n"
+		"}\n"
+		"int main() { return Catch(0) + Catch(1) * 10 + Catch(2) * 100 + Catch(3) * 1000; }\n"
+	},
+	{
 		"PointerIsNotReferenceToClass", 98,	//15.3/3
 		"struct B {}; struct D : B {};\n"
 		"int main() { D d; try { throw &d; } catch (B&) { return 1; } catch (D*) { return 98; } return 2; }\n"

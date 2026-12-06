@@ -361,6 +361,11 @@ match, `B**` doesn't match `A**`, and no user-defined conversion is tried
 (`#!case NoArithmeticConversion`, `#!case EnumIsNotInt`, `#!case PrivateBaseNotCaught`,
 `#!case AmbiguousBaseNotCaught`, `#!case PointerIsNotReferenceToClass`).
 
+A handler of a reference to a pointer or a pointer to a member that isn't a reference to `const`,
+`catch (B*& r)`, asks [`__MatchExact`] instead: it gives the object for the same type only, as
+[except.handle] p3 allows the pointer conversions and `nullptr` only to a handler of `T` or
+`const T&` (`#!case PointerReferenceHandlerExact`).
+
 When [`__Match`] moves a pointer, it keeps the moved pointer in the exception's header
 (`pvCaught`) and returns that word's address, so a handler always reads its parameter from what
 [`__Match`] returned.  A thrown pointer to a class whose base is virtual is moved through the

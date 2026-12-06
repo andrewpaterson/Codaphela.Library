@@ -354,7 +354,7 @@ an array or a function, which C++14 takes as a pointer ([except.handle] p2), isn
 CatchSecondBase CatchPointerToBase CatchPointerToSecondBase CatchVoidPointer CatchConstPointer
 PointerKeepsConst NoArithmeticConversion CatchNullPointer HandlerConstIgnored EnumIsNotInt
 PrivateBaseNotCaught AmbiguousBaseNotCaught VirtualBaseCaught CatchReferenceToPointer
-PointerIsNotReferenceToClass TestCPPExceptionsNullAndZeroHandlers -->
+PointerIsNotReferenceToClass TestCPPExceptionsNullAndZeroHandlers PointerReferenceHandlerExact -->
 
 A `try`'s handlers are tried in the order they are written, and the first that matches is
 entered, even when a later one matches better: a handler of `B&` before one of `D&` takes a `D`
@@ -370,15 +370,21 @@ matches an exception object of type `E` when ([except.handle] p3):
   virtual one (`#!case CatchDerivedAsBaseReference`, `#!case CatchSecondBase`,
   `#!case VirtualBaseCaught`); a private base or one `E` has twice doesn't match
   (`#!case PrivateBaseNotCaught`, `#!case AmbiguousBaseNotCaught`);
-- `T` is a pointer and `E` a pointer that converts to it by a pointer conversion to a public,
-  unambiguous base, to `void*`, or by adding `const` and `volatile` (`#!case CatchPointerToBase`,
-  `#!case CatchPointerToSecondBase`, `#!case CatchVoidPointer`, `#!case CatchConstPointer`); a
-  conversion that would drop `const` doesn't match `#!case PointerKeepsConst`;
-- `T` is a pointer or a pointer to a member and `E` is `std::nullptr_t`: `throw nullptr` is caught
-  as a null `int*` `#!case CatchNullPointer`, and as a null `int S::*`
-  `#!case TestCPPExceptionsNullAndZeroHandlers`.  A handler of a pointer to a member function takes
-  it too, but its parameter isn't null, which is wrong
+- the handler is `T` or `const T&`, `T` is a pointer and `E` a pointer that converts to it by a
+  pointer conversion to a public, unambiguous base, to `void*`, or by adding `const` and
+  `volatile` (`#!case CatchPointerToBase`, `#!case CatchPointerToSecondBase`,
+  `#!case CatchVoidPointer`, `#!case CatchConstPointer`); a conversion that would drop `const`
+  doesn't match `#!case PointerKeepsConst`;
+- the handler is `T` or `const T&`, `T` is a pointer or a pointer to a member and `E` is
+  `std::nullptr_t`: `throw nullptr` is caught as a null `int*` `#!case CatchNullPointer`, and as a
+  null `int S::*` `#!case TestCPPExceptionsNullAndZeroHandlers`.  A handler of a pointer to a
+  member function takes it too, but its parameter isn't null, which is wrong
   ([Where the compiler differs](#where-the-compiler-differs)).
+
+So a handler of a reference to a pointer that isn't `const`, `catch (B*& r)` or
+`catch (const int*& r)`, takes only a `B*` or a `const int*`: not a `D*`, an `int*` or `nullptr`,
+which `catch (B* const& r)` and `catch (const int* p)` take (`#!case PointerReferenceHandlerExact`).
+g++ takes them all through the pointer conversions.
 
 Nothing else matches: no arithmetic conversion (`int` isn't caught by `long`, `unsigned` or `char`),
 no conversion of an enumeration to its underlying type, no user-defined conversion, and a pointer to
@@ -660,10 +666,6 @@ It differs in what these do:
   null pointer: `p == 0` is false in `catch (int (S::*p)())` ([except.handle] p3).  A handler of a
   pointer to a data member is given a null one
   ([Which handler is chosen](#which-handler-is-chosen)).
-- A handler of a reference to a pointer that isn't `const`, `catch (B*& r)` or
-  `catch (const int*& r)`, takes a thrown `D*` or `int*` through the pointer conversions, as a
-  handler of `B*` would; C++14 matches it only to the same pointer type ([except.handle] p3).  g++
-  does the same (tried).
 - A pack expansion in a `throw(...)` list, `throw(T...)`, is dropped: the function allows nothing,
   so `noexcept` of a call of it is true and an exception from it calls [`std::unexpected`]
   ([except.spec] p17).

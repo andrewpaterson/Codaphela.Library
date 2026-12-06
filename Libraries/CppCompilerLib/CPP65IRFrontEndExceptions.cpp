@@ -34,6 +34,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define CPP65_THROW					"___Throw"
 #define CPP65_RETHROW				"___Rethrow"
 #define CPP65_MATCH					"___Match"
+#define CPP65_MATCH_EXACT			"___MatchExact"
 #define CPP65_BEGIN_CATCH			"___BeginCatch"
 #define CPP65_END_CATCH				"___EndCatch"
 #define CPP65_TERMINATE				"___Terminate"
@@ -884,6 +885,28 @@ SCPP65Type* CCPP65IRFrontEnd::ThrownType(SCPP65Type* psType)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a handler of psHandled takes only an exception of its own type
+// (__MatchExact): a reference to a pointer or a pointer to member that
+// isn't a reference to const alone, catch (B*& r) or catch (const int*& r).
+// The pointer conversions, and nullptr, are for a handler of a pointer or
+// of a const reference to one.  [except.handle] 3
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::IsExactHandler(SCPP65Type* psHandled)
+{
+	SCPP65Type*	psReferred;
+
+	if (!psHandled->IsReference())
+	{
+		return false;
+	}
+	psReferred = psHandled->WithoutReference();
+	return (psReferred->IsPointer() || psReferred->IsMemberPointer()) && !(psReferred->bConst && !psReferred->bVolatile);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A type's type info, as a symbol (CCPPUnit::AppendTypeidLabel writes it).
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1048,8 +1071,8 @@ bool CCPP65IRFrontEnd::ThrownDestroyerRoutine(const char* szLabel, SCPP65Type* p
 // try block handlers: the block is written with the try on the stack of
 // tries, so an exception from it goes, once what the block made is undone,
 // to the handlers' block.  That asks the runtime of each handler in turn
-// whether it takes the exception (__Match, with the handler's type; a catch
-// (...) takes any) and goes to the first that does; if none does the
+// whether it takes the exception (__Match, with the handler's type, or
+// __MatchExact: IsExactHandler; a catch (...) takes any) and goes to the first that does; if none does the
 // exception goes on, as from any place outside the try.  [except.handle]
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1123,7 +1146,7 @@ bool CCPP65IRFrontEnd::TryHandlers(CCPPSyntaxTryStatement* pcTry, CIRBlock* pcDi
 				return Unsupported(__FILE__, __LINE__);
 			}
 			sTypeInfo = TypeInfoSymbol(ThrownType(psHandled));
-			sMatched = CallNoThrow(CPP65_MATCH, sPointer, &sPointer, &sTypeInfo, 1);
+			sMatched = CallNoThrow(IsExactHandler(psHandled) ? CPP65_MATCH_EXACT : CPP65_MATCH, sPointer, &sPointer, &sTypeInfo, 1);
 			sCondition = mpcFunction->Add(mpcBlock, IRO_Ne, sPointer, sMatched, mpcFunction->AddConstant(sPointer, 0));
 			pcNext = NewBlock();
 			mpcBlock->Branch(sCondition, pcHandlerBlock, pcNext);

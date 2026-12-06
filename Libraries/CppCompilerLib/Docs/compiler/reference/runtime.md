@@ -477,7 +477,7 @@ The exception routines are on [Exception Unwinding](unwinding.md#the-runtimes-ro
 
 | Routines | Page |
 |---|---|
-| [`__AllocateException`], [`__FreeException`], [`__Throw`], [`__Match`], [`__BeginCatch`] | Exception Unwinding |
+| [`__AllocateException`], [`__FreeException`], [`__Throw`], [`__Match`], [`__MatchExact`], [`__BeginCatch`] | Exception Unwinding |
 | [`__EndCatch`], [`__Rethrow`], [`__Terminate`], [`__Unexpected`], [`__ThrowBadException`] | Exception Unwinding |
 | [`__ThrowBadCast`], [`__ThrowBadTypeid`], [`__ThrowBadArrayNewLength`], [`__CurrentException`] | Exception Unwinding |
 | [`__ExceptionPtrCopy`], [`__ExceptionPtrRelease`], `R_DestroyThrown<type>`, `R_Exceptions` | Exception Unwinding |
