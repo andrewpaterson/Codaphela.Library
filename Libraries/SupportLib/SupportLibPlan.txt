@@ -1,0 +1,760 @@
+SupportLib: what is left (plan, 2026-12-01)
+============================================
+
+Status (2026-12-06): Parts A, B (but B7), C, D (but D7) and F are built, on 2026-12-01 and 02; their records below are
+kept as written.  This file was deleted as finished on 2026-12-02 (b34d074bc) and restored on 2026-12-06, because what
+was put off still needs to be done.  What is left:
+  - D7, baked lighting: when shadows, ambient occlusion or bounced light are wanted.
+  - B7, Vulkan in a window with a swapchain: WindowLib/Vulkan.txt's, listed so the list is whole.
+  - Part E, every item, each when its trigger comes.
+  - Loose ends in built stages:
+      - D4: the feedback's cost in the textured fillers (answer 13) has no callgrind measurement recorded.
+      - B3: additive drawing is for sprites only; triangles get it when a scene needs it.
+      - B6: a transparent mesh that overlaps itself can still be drawn in the wrong order (sorting is by instance).
+      - C2: OBJ keeps one UV layer, so a second layer reaches the renderers only through the scene file.
+      - F1: on the W65C816, TestMeshEditorSaveLoad stays at 4 texels a unit, as 16 needs more than the suite's 4G
+        instructions.
+      - A4 (Q2): the Board Configuration dialog was marked done without the boards being looked at in it.
+D7, B7 and Part E are in the design pages' Not done lists too (scenes.md, shapes.md, unwrapping.md).
+
+I asked (2026-12-01): "Please re-plan all the incomplete stuff into their own SupportLibPlan.txt.  Note in the other
+plans that they're superseded by SupportLibPlan.txt", and "be thorough".
+
+This plan takes over what is left of SupportLib's four plans: ScenePlan.txt, ShapePlan.txt, UnwrapPlan.txt and
+VirtualTexturePlan.txt.  They stay as the record, because code, tests and pages cite their steps by number ("ScenePlan
+step 8", "UnwrapPlan.txt, Bake").  Each ends with a note saying that this file supersedes it.  The design pages
+(Docs/libraries/supportlib: scenes.md, shapes.md, unwrapping.md) still say what is built and why; their "Not done"
+lists are what this plan builds from.  When a stage is built, its item leaves that list and its page says what was
+done.
+
+Nothing here is a go-ahead.  Each stage is built only when I say so.  The questions at the end are mine to answer,
+asked one at a time, with the recommendation first.  The stages are in the recommended order of building, but each
+part can be taken on its own.
+
+Paths are in CommonLibraries/Libraries unless they say otherwise.  Line numbers are as of 6efc8251b.
+
+
+What was checked (2026-12-01, CommonLibraries 6efc8251b)
+--------------------------------------------------------
+
+Each open item in the four plans and the three pages was checked against the code.  What the code says that the plans
+don't:
+
+  Done since the plans were written (their text is out of date; the pages are right):
+    - The rasteriser has mip levels and nearest, bilinear and trilinear filtering (RasterLib/RasterTexture.h, RF_Nearest,
+      RF_Bilinear, RF_Trilinear).  ScenePlan step 12 says "Bilinear filtering and mipmaps wait".
+    - Both renderers draw a bake's mip levels (RenderLib/TextureLevels.h, CTextureLevels reads CMaterialImage's
+      mapLevels).  UnwrapPlan's decisions say "neither renderer reads them yet".
+    - TestVulkanLib has a CMakeLists.txt and is in Tests/Sweep.py.  ScenePlan step 11 says it isn't in the sweep and
+      Linux can't build it with CMake.
+    - A mesh can be cooked off the main thread and given to the render scene (CRenderScene::SetCooked, used by
+      SceneViewLib's CSceneCanvasDraw).  ScenePlan's Open says only "cooking would run on CJobs".
+
+  Found while checking, and not in any list:
+    - CLight has no cone at all: no inner or outer angle (SupportLib/Light.h), and the scene file has no chunk for one.
+      So a spot light's cone needs data before either renderer can use it.  The old files have none either
+      (OldDragonLib: the Max exporter called everything that wasn't an omni a spot).
+    - CLight's mbCastShadows is read and written (the file's Shadows chunk), but no renderer casts a shadow.
+    - Two tests call CMeshEditor::MovePosition (TestSupportLib's TestMeshModifierStack.cpp:275, TestRasterLib's
+      TestRenderScene.cpp:123).  They only check the change counters, so they pass although nothing moves.
+    - Vulkan draws transparent triangles after the opaque ones, unsorted (VulkanLib/VulkanFrame.cpp:488).
+
+  Confirmed as still open, as the pages say:
+    - CMesh::MovePosition, MovePositions, RemoveFace, RemoveFaces and RemoveCorner are empty (SupportLib/Mesh.cpp
+      622-664).  CMeshEditor forwards to all five (MeshEditor.cpp 535-579).
+    - CMeshModifierStack::Load and Save call NotImplemented and return false (MeshModifierStack.cpp 71-86).  It is the
+      only mesh class that does.  Its modifiers (23 classes) save through their Class() fields.
+    - CMeshEditor::Scale scales only the editor's mesh (MeshEditor.cpp 587).  The source modifiers (CMeshBoxEditor and
+      the other ten in SupportLib, and ProceduralLib's CMeshShapeEditor, which holds a Ptr<CShape>) keep their own
+      sizes.
+    - Lights are grey in both renderers.  RasterLib/RasterLights.h:78 says "all grey".  VulkanLib's CVulkanFrame gives the
+      shader one amount for each light, not a colour.
+    - Neither renderer mentions particles, a spot light's cone or a bump image.  CSceneParticles (positions, colours,
+      radii, intensities) is read, kept and written, and nothing draws it.
+    - The bake can make the tilted normals as the material's bump image (CMeshBake's mbNormals and mpNormals), in the
+      mesh's space, so they need no tangents.  Neither renderer reads it.
+    - There is no swapchain: Vulkan draws offscreen and the frame is read back into a canvas.
+    - There is no CMeshShape, no minimal sphere or fitted oriented box, and no ray or segment test in the value geometry.
+      SFloat32Sphere fits points by their average and SFloat32Box along the axes.
+    - CCapsule and CHalfSpace have no mesh editor (their AddMesh gives false), so only the isosurface meshes them.
+    - CCookedMesh's bounds are msMin and msMax, and RasterLib's are SInt32Vec3s, not SFloat32Bounds.
+    - CMeshCharts has no merging of small charts.  CMeshUnwrap keeps a layout's size and number of charts, not each
+      chart's rectangle, and doesn't place charts on pages (MESH_UNWRAP_PAGE is 128, and only the layout's sides are
+      rounded to it).
+    - Nothing of the virtual texture is built.
+    - There is no 3ds Max exporter, no glTF reader and no bone-to-bone map for playing a walk on another skeleton.
+
+  Not checked: whether the HCP65 emulator's Board Configuration dialog works on the CScene (ScenePlan step 6: "still to
+  be run by hand").  That needs me to run it.
+
+
+Part A: finish what is half built
+---------------------------------
+
+These are small and need few decisions.  A1 comes first, because two tests pass on functions that do nothing.
+
+A1. CMesh's moves and removes.
+    Write CMesh::RemoveFace, RemoveFaces and RemoveCorner, and four position functions in place of the two empty ones
+    (answer 1): SetPosition and SetPositions put positions at a place, MovePosition and MovePositions move them by an
+    offset.  CMeshEditor's forwarders (MeshEditor.cpp 535-579) change to match.
+      - SetPosition puts one position at the vector.  SetPositions puts the first listed position there and moves the
+        others by the same offset, so a selection keeps its shape.  MovePosition and MovePositions add the vector.
+        None of them changes a face or a detail.
+      - A face's removal keeps every detail of CMesh in step: the connectivity (mcConnectivity), the normals' faces, the
+        UV layers' faces (SMeshUVFace), the materials' slots, the colours, the polygons and smoothing groups where they
+        are in use, and the skin.  A removed face that is part of a polygon leaves the rest of that polygon as a polygon
+        of its own if it is still one piece, and splits it if it isn't.  The faces after it move down one.  RemoveFaces
+        removes them all at once, highest index first, so the indices still to be removed stay right.
+      - RemoveCorner removes every face that uses the corner, through RemoveFaces, and leaves the hole (answer 2).  Then
+        it takes the position away: the positions after it move down, so every face's corners and the skin's corners
+        are renumbered.
+      - Each calls the editor's ChangedShape or ChangedStructure as it does now.
+    Tests, in TestSupportLib: a box and a sphere with normals, two UV layers, materials, polygons and a skin, after each
+    operation, checked by value, by MeshUVMeasures, and for what TestProceduralLib's MeshMeasures checks (closed,
+    manifold, faces the right way round): a removed corner leaves exactly the hole its faces made.  Each of the four
+    position functions has its own test.  The two existing tests (TestMeshModifierStack.cpp:275, TestRenderScene.cpp:123)
+    are changed to the new names and check the positions as well as the counters.  A RenderScene test checks that a
+    moved position reaches the render mesh.  The 65 suites run them too.
+
+A2. CMeshModifierStack::Load and Save.
+    They call NotImplemented and return false, which fails the save of any editor.  They date from before the November
+    reorganisation, and nothing else is missing: the object system saves everything Class() declares (the modifiers,
+    mpSource, mpOutput, muiChanges, and each modifier's U_ settings), and Save and Load are only a hook for more.  So
+    both return true, and the cached output is saved with the rest (my answer), so a loaded editor draws without
+    running its stack.  First check that no modifier holds a U_Pointer or U_Unknown field, which can't be saved; if one
+    does, say which and how it is to be saved.
+    Tests: a stack with every one of the 23 modifier classes, its settings changed from their defaults, saved and read
+    back, with the same output mesh byte for byte, once with the output cached and once after ClearOutput.  An editor
+    saved through the object graph with its stack.  A CMeshShapeEditor whose shape is a graph of combinations.
+
+A3. CMeshEditor::Scale, said plainly (answer 3).
+    Scale is an edit of the editor's own mesh, the start of the stack, as SetPosition is.  A source modifier
+    (CMeshBoxEditor and the others) adds its shape to the mesh it is given, after the scale, at its own size: that is
+    what it is for, not a fault.  An object's size in the world is its instance's connection's matrix.  So:
+      - MeshEditor.h's comment on Scale says it scales the editor's mesh only, and what a source modifier does after it.
+      - scenes.md's Not done loses "CMeshEditor::Scale doesn't scale a shape modifier's own positions", and its section
+        on the editor says the same as the header.
+    Tests: TestMeshModifierStack's Scale test gains a CMeshBoxEditor after the scale, and the box comes out at its own
+    size beside the scaled mesh.
+
+A4. One coordinate convention (answer 15).
+    CMesh is right-handed with y up and -z forward, as the scene file is (SceneFileGeneral.h:35).  Mesh.h says so, and
+    so does scenes.md.  Every reader of meshes turns its source to it as it reads: the VRML reader turns KiCad's z up to
+    y up (a quarter turn about x).  Where BoardScene (HCP65-Emulator) turns the boards itself, that turn goes, as the
+    reader has done it.  OBJ is y up already.  Nothing already converted changes.
+    Tests: a VRML model read is y up (its board's thickness along y).  BoardScene's frames are made again and looked at
+    by me, as its pixels needn't stay the same (ScenePlan step 6).  This is also ScenePlan step 6's hand check
+    (my answer): I open the emulator's Board Configuration (its menu item) and see every board upright
+    in its socket, and a board swapped when its socket's choice changes.
+
+
+Part B: the renderers
+---------------------
+
+Each stage is built in RasterRenderLib or RasterLib, and in VulkanLib, and proved in TestVulkanLib by comparing the
+two, as ScenePlan step 11 set up.
+
+B1. Coloured lights.
+    In both renderers (answer 4).  CLight's msColour reaches both.  The rasteriser gives each vertex three shades, one
+    for each channel, each clamped as the one grey shade is now, and its fillers multiply each channel by its own.
+    Vulkan's light data gets a colour.  Ambient lights add up per channel.  The golden frames (97 hashes since ScenePlan
+    step 12), lit white, must hash the same, as when step 5 added lights.
+    Tests: a red, a green and a blue light on a white box, in both renderers, within TestVulkanLib's tolerance.  The
+    converted files with coloured lights drawn by Tools/RenderSceneFile.  The rasteriser's cost is measured with
+    callgrind on the golden scenes, before and after, and reported.
+
+B2. A spot light's cone.
+    The data first, then the renderers:
+      - CLight gains an inner and an outer angle (3ds Max's hotspot and falloff): full light inside the inner, none
+        outside the outer, smooth between.
+      - The scene file gains a Cone chunk for them.  Under the format's rules a new chunk needs no new version, and an old
+        reader ignores it.  A spot with no Cone chunk is drawn as a point light, as now, and the writer writes the chunk
+        only for a spot with a cone (answer 5).
+      - OldDragonLib's converter reads the hotspot and falloff of Melee's spots from Melee.max, as it reads its faces and
+        materials from it, and Melee's file is converted again with its cones (answer 5).  A .max light's settings
+        haven't been decoded, so this starts by finding them in Melee.max; if it can't be done, Melee keeps no cones and
+        that is recorded.  The other old files have no .max and keep none.
+      - The rasteriser works the cone out per vertex, as it works out a point light's reach.  Vulkan works it out per
+        pixel, as it does lights now.
+    Tests: the chunk written and read, and a file without it.  A spot shining down at a plane, with the lit circle's edge
+    where the angles put it, in both renderers.  Melee's converted file, drawn by RenderSceneFile, looked at by me.
+
+B3. Particles.
+    Textured sprites (answer 6).  A CSceneParticles gains a Ptr<CMaterial>, and the scene file a chunk naming it (no new
+    version; none means a plain white disc).  RenderLib cooks the particles into a list (positions, colours times
+    intensities, radii) with their material.  Each particle is drawn as a square facing the camera, its half side its
+    radius projected to pixels (at least one pixel), with the material's diffuse image tinted by its colour.  Depth
+    tested, not written, after the transparent triangles.  The blend comes from the material's opacity (my
+    answer): EMaterialOpacity gains MO_Additive, and the cook starts reading meOpacity, which is saved today but read by
+    nothing.  MO_Additive adds; MO_Translucent and MO_Transparent blend by alpha; MO_Opaque is solid; MO_Unknown keeps
+    today's rule (the diffuse colour's alpha below 255, CookedMesh.cpp:207).  The scene file's Material gains an Opacity
+    chunk; none means MO_Unknown, so every file looks as it did.  B3 honours MO_Additive for sprites; triangles get
+    additive drawing when a scene needs it.  The rasteriser gets a sprite filler; Vulkan makes the squares in the vertex
+    shader.  Goober's stars get an additive material and an image made for them: a soft round glow, made by code (no
+    image file to keep).  B6 is built with B3, as alpha-blended particles need sorting.
+    Tests: the chunks written and read, and files without them.  Goober's 1105 stars in both renderers, compared.  A
+    particle behind a box is hidden.  A particle smaller than a pixel still draws one.  Additive sprites overlapping
+    brighten; alpha ones don't.
+
+B4. The bake's normals (the bump image).
+    In both renderers (answer 7).  A material's bump image, as the bake makes it, holds normals in the mesh's space.
+      - Vulkan's fragment shader samples it and lights each pixel with the normal turned by the instance's rotation.
+      - The rasteriser turns its lights into the mesh's space once an instance (as it already turns its light axes),
+        and a new bump filler lights each pixel: the texel's normal dotted with each light, summed and clamped, per
+        channel after B1.  Materials without a bump image keep today's fillers and bytes.  Its cost is measured with
+        callgrind.
+      - The bake's relief (fRelief) shades the colour as if lit from one direction.  A material baked with normals is
+        baked with no relief, or its bumps would be lit twice.
+    Tests: a baked sphere with a height, its normals read back at texels against the bake's.  Lit from two sides, the
+    bumps change with the light, in both renderers, compared.  With no bump image, the frames are as they were.
+
+B5. (Moved to Part E: shadows are not wanted now, answer 8.)
+
+B6. Transparent things sorted by instance, in both renderers (my answer), built with B3.  Today transparent
+    triangles are drawn after the opaque ones in the order the meshes have them (VulkanFrame.cpp:488, Rasteriser.cpp:382).
+    Each frame both renderers draw the opaque triangles, then the transparent submeshes and alpha-blended particle
+    systems farthest first, by the distance from the camera to each instance's bounds centre, then the additive sprites
+    in any order.  Within one mesh or particle system the order is as stored, so a single transparent mesh that overlaps
+    itself can still be drawn wrong.
+    Tests: two transparent panes and two alpha particle clouds, given in near-first order, drawn right in both
+    renderers, compared.
+
+B7. Vulkan in a window, with a swapchain.  This is WindowLib's plan (WindowLib/Vulkan.txt), not SupportLib's.  It is
+    listed here so the list is whole.  Faster memory and frames in flight wait for it.  With frames in flight, a freed
+    mesh's buffers must wait for their frame's fence.
+
+
+Part C: the unwrap
+------------------
+
+C1. Small charts merged into a neighbour.
+    After growing, a chart smaller than a few gutter cells is joined to the neighbour whose average normal is nearest,
+    if the result still flattens without overlapping itself (MeshUVMeasures' overlap test).  If it doesn't, the chart
+    stays as it is.  Fewer charts means less of the layout spent on gutters.
+    Tests: TestMeshUnwrap's sphere, torus and isosurface, with the number of charts and MeasureMeshUVArea's coverage
+    before and after.  Every measure still passes.  No chart's stretch gets worse than ARAP's limits now.  The 65
+    suites' TestMeshUnwrapFlattening stays within its instructions.
+
+C2. Loaded textures (UnwrapPlan step 10).
+    Textures that tile, loaded from files, go on a second UV layer for the materials that use them.  The mesh's own UVs
+    from a file are kept as they are.  The bake's layer stays the first.  This needs:
+      - CMaterialImage already says which layer it reads (meUVSource, UVS_0 to UVS_6), but nothing honours it: the cook
+        stage takes layer 0 only (RenderLib/CookedMesh.cpp:180 and 305).
+      - The cook stage to carry a UV stream for each layer a material reads, and both renderers to sample each image
+        through its own layer's stream.
+      - Tiling (repeat) addressing, which both renderers have.
+    Tests: a mesh with an OBJ's UVs and a tiling image, drawn the same in both renderers.  A mesh with a bake on layer 0
+    and a tiling detail on layer 1.  OBJ and the scene file keep both layers.
+
+C3. Large charts split (answer 10).
+    A chart wider or taller than 1,024 texels (8 pages of 128) is split until its parts fit: grown again at a smaller
+    angle first, as an overlapping chart is now (CMeshCharts::Regrow), and cut across its longer side if that isn't
+    enough.  The reason is the size of a layout's image before the virtual texture, and tighter packing; the virtual
+    texture itself fetches only the pages on screen.
+    Tests: a long strip and a large gently curved sheet, each split into charts no larger than the limit, every measure
+    passing.  TestMeshUnwrap's meshes, which are small, don't change.
+
+C4. The texel density, set on the scene (answer 9).
+    CScene gets a texel density (texels to a unit), saved in a scene file chunk; a file without it means 128.  Every
+    unwrap and bake for the scene's meshes reads it, in place of each caller's own number.  A scene in millimetres sets
+    its own (0.128 texels to a millimetre is 128 to a metre).  The virtual texture's size follows from it and the scene's
+    surface area.
+    Tests: the chunk written and read, and a file without it.  A scene's meshes unwrapped at its density.
+
+
+Part D: the virtual texture (UnwrapPlan step 9; VirtualTexturePlan.txt)
+------------------------------------------------------------------------
+
+The whole of VirtualTexturePlan.txt's outline, with UnwrapPlan's items that wait for it.  My decisions in
+UnwrapPlan.txt stand: one texel density for the scene; charts at their true size; every mip level baked from the
+materials and dilated; charts on the page grid where they can be, with gutters of about 4 texels; one UV layer of unique
+texels, with lighting and decals baked into it; a mesh's chart placement kept so that pages can be baked again; an
+instance that bakes lighting has its own texels; and the first textures are ordinary images (already so).
+
+D0. The sizes, as decided (answers 9 to 12): the texel density is the scene's (C4, 128 by default); charts are at most
+    1,024 texels (C3); pages are 128 texels with a 4-texel border, 120 used; the cache is 4,096 texels square (1,024
+    pages), a setting that can be 2,048; and a page holds two layers, colour (ARGB, 4 bytes) and normal (x, y and z in
+    the mesh's space, 4 bytes), each a cache texture of its own sharing one page table (128 MB at 4,096, 32 MB at
+    2,048).  Shine, gloss and glow become a third layer when a renderer reads them.
+
+D1. Charts on pages.  CMeshUnwrap places a chart's corner on a page boundary where that wastes little, and keeps each
+    chart's rectangle (an array saved with the unwrap), so that a change re-bakes only the pages it touches.
+    Tests: every chart that can start on a page does, the layout grows by no more than an agreed share, and the
+    rectangles are saved and read back.
+
+    Built D1 (2026-12-01): MESH_UNWRAP_PAGE is 120 (a 128 texel page less its 4 texel border); with mbOnPages (the
+    default) a chart no bigger than a page is placed within one page, and a bigger one from a page's corner, where that
+    takes the layout no more than a quarter of a page higher (CBitmapPacker::Find's iStep and iWithin).  A box, a sphere
+    and a torus at 64 texels a unit: 16 of 24 charts on pages against 4 by chance, the layout 480 by 480 either way
+    (TestMeshUnwrapOnPages).  maiChartRects is saved with the unwrap (TestMeshEditorSaveLoad).  The plan said "a chart's
+    corner on a page boundary"; within one page is what keeps a small chart's pages to one, so that is the rule.
+
+D2. Pages and the page table as objects, and the bake of one page.  A page is a CObject in the object database, named by
+    its level and place, holding its colour and its normals.  Its texels are baked at its own level from the layouts
+    and materials over it, never shrunk from the level above, with a border copied from its neighbours.  Instances'
+    layouts have addresses in pages.  A page is encoded once, when it is baked, and stored so (my answer): both
+    layers are BC7.  The normal layer can't be BC5, which keeps two channels and rebuilds z as positive: these normals
+    are in the mesh's space and point any way.  Vulkan uploads the blocks as they are; the rasteriser decodes a page
+    into plain texels as it enters its cache (D3).  Storage is lossy: a page is made exact again only by baking it again.
+    The encoder and decoder (2026-12-01: "see if you can use Rich Geldreich['s] version, refactored for
+    compatibility and style with these projects"):
+      - Source: Richard Geldreich, Jr.'s bc7enc.cpp and bc7decomp.cpp from github.com/richgel999/bc7enc_rdo (b943862,
+        2026-07-30), the newer C++ form of his bc7enc.  Licensed "MIT or public domain (Unlicense), choose whichever you
+        prefer" (its LICENSE, read 2026-12-01); taken under the public domain choice, so no notice is required, and
+        each file's header credits it anyway.  Not bc7e.ispc (needs Intel's ISPC compiler) nor Basis Universal's
+        basisu_bc7e_scalar.cpp (all modes, but 5,015 lines machine-derived from the ISPC, under Apache 2.0, and
+        Binomial LLC's rather than his own).
+      - What it does: BC7 modes 1 and 6 for opaque blocks and 1, 5, 6 and 7 with alpha, the partition search for mode 1,
+        least squares endpoint fitting, and linear or perceptual (YCbCr weighted) error.  Both page layers are opaque,
+        so modes 1 and 6.  Colour uses the perceptual error and normals the linear one.  The decoder is all eight modes.
+      - The port, into SupportLib's house style: a class (CBC7Encoder, CBC7Decoder or one CBC7) with Init and Kill in
+        place of the free functions; its tables (built once by bc7enc_compress_block_init) held by an object made once
+        on the main thread, so the bake's jobs only read them; BaseLib's types (uint8, uint32, float32), asserts and
+        memory functions in place of the C library's, no printf, no <algorithm> and no SSE; tabs, member prefixes and
+        the g prefix on constant tables.  Left out: the rate-distortion and reduced-entropy options (m_quant_mode6_
+        endpoints, m_bias_mode1_pbits and their weights), which only help a following LZ compressor, and the alpha
+        modes' tuning beyond what the decoder needs.  Its folder's README row says it is source derived from bc7enc_rdo
+        at b943862.
+      - Proving the port: the original is built in a scratch folder (never committed) and both encode the same images
+        (a baked page's colour and normals, a checker, noise, flat colour), block for block, in the same configuration:
+        the port's blocks are the original's, byte for byte, before any tidying that changes arithmetic.  Floats mean
+        Debug and Release may differ in the last bits (FMA), so the committed tests compare decoded texels within an
+        error bound, not blocks.
+      - SupportLib is also compiled for the 65C64 and W65C816 (TestSupportLib65).  The encoder and decoder are only
+        needed on the host, so they are left out of the 65 suites (2026-12-01: "Leave it out of their test
+        suites (unless it proves good exercise / testing for the compilers)").  When the port is done, it is tried once
+        through the HCP65 compiler for both targets: if that finds compiler faults or covers what the 65 suites don't
+        (float-heavy fitting, 64-bit shifts and masks in the block packing, large tables), say so to me, and I decide
+        whether a small encode and decode test joins TestSupportLib65.
+    Tests: a page baked alone is the same, within BC7's error, as the same texels of the whole layout's bake, both
+    layers.  Its border matches its neighbours.  Encoding then decoding a page of known texels stays within an agreed
+    error, and the decoder agrees with Vulkan's sampling of the same blocks.
+
+    Built D2 (2026-12-02): the codec is SupportLib/BC7.h (f78d54f5c).  CVirtualTexture (SupportLib/VirtualTexture.h): Add
+    gives it unwrapped meshes and the solid textures they're baked from; Layout packs their layouts in whole pages into a
+    power of two square of pages; GetUV is a mesh's UV over the whole texture.  BakePage bakes one page of a level from
+    every layout over it, at its own level, with a margin of 8 texels round its border so its gaps fill as the whole
+    layout's would (CMeshBakeRegion, which CMeshBake's whole-layout bake now uses too, with no change to its images).
+    CVirtualPage holds a page's colours and normals as BC7 blocks; GetPage finds a named texture's page in the database
+    by its name, level and place, or bakes it and stores it (ForceSave) with mbStore; Changed destroys a mesh's stored
+    pages at every level.  TestVirtualTexture: the layout; every page of level 0 the same as the whole layout's bake where
+    faces cover it (to a step of rounding), borders equal to the neighbours' texels, a page past the meshes white; BC7
+    within its error; a stored page read back, not baked again, and baked again after Changed.  It's left out of
+    TestSupportLib65 with TestBC7.
+
+D3. The cache, the lookup, and drawing from coarser pages, in the rasteriser.  A texel looks up its page in the page
+    table and reads both caches.  A page that isn't there is drawn from the nearest coarser level that is.
+    Tests: a scene drawn with every page in the cache is the same as one drawn from ordinary images.  With pages
+    missing, it is drawn from coarser ones and nothing is missing.
+
+    Built D3's rasteriser part (2026-12-02, 37ec243c7): CRasterVirtual and CRasterMesh's mbVirtual (TestRasterVirtual).
+    What draws a scene with it is D4's.
+
+D4. Feedback, loading and letting go, in the rasteriser.  The rasteriser notes the pages it samples as it draws (answer
+    13): each worker sets a bit for each page and level in a bitmap of its own, and the bitmaps are joined at the end
+    of the frame.  Missing pages are read from the database, or baked if they never were, and the cache lets the least
+    recently used go.  The cost in the textured fillers is measured with callgrind.
+    Tests: a camera moving across a scene, with the pages loaded and let go counted.  The cache never holds more than its
+    size.  A page that is let go and wanted again is read, not baked.
+
+    Built D4 (2026-12-02): a scene has a virtual texture (CScene::mpVirtualTexture, its entries mesh editors; not in
+    scene files).  The render scene gives it an editor's output each time it cooks it (SetMesh throws away its pages)
+    and turns the cooked UVs into UVs over the whole texture, its submeshes white as the texels are already tinted
+    (CCookedMesh::mbVirtual).  CRasterFrame keeps the page cache (32 pages a side unless SetVirtualCache), starting with
+    the last level's page; after each frame it loads the pages wanted and not there, coarsest first, at most 16 a frame,
+    each read from the database if stored or baked, then let go.  TestRasterFrameVirtual: the first frame, with the last
+    level only, covers every pixel the last does; once no more pages come the plane is as the same plane baked into
+    ordinary images draws it (a mean difference of 0); a camera moving across it with a cache of four pages never holds
+    more, and of 97 pages loaded 6 were baked, the rest read back.  The frame waits for pages: D6 bakes them in the
+    background.
+
+D5. Vulkan: the page table and the cache as textures, and the feedback draw.
+    Tests: the same scenes as D3 and D4, compared with the rasteriser.
+
+    Built D5 (2026-12-02, e5987b8ae): CVulkanVirtual (VulkanLib/VulkanVirtual.h), the cache as two images (colours and
+    normals, the pages' BC7 blocks copied in as they are where the device can sample BC7, as the GTX 1050 Ti can, else
+    decoded) and the page table and the pages wanted as storage buffers; its bookkeeping is CRasterVirtual's, copied, as
+    VulkanLib doesn't link RasterLib.  The fragment shader of a virtual submesh (flagged in the world matrix's x.w, so the
+    push constants stay 128 bytes) finds the level of detail from its UVs' derivatives as the rasteriser does, looks up
+    the page there or the nearest coarser one there is, samples it bilinearly within its border, and marks the page it
+    wanted with atomicOr: the feedback is marked as it draws rather than by a draw of its own, the same pages without a
+    second pass.  CVulkanFrame loads and lets go as CRasterFrame does.  TestVulkanFrameVirtual: after every frame both
+    renderers' caches hold the same pages; against the rasteriser (bilinear) a mean difference of 0.33 of 255 (1.23
+    bumped) over 30,276 pixels, none drawn by one alone; BC7 copied in and decoded draw the same frame (D2's "the decoder
+    agrees with Vulkan's sampling of the same blocks"); the moving camera's 4 page cache never holds more.  TestVulkanLib
+    passes in Release and Debug with the validation layer (no messages; the layer isn't installed here, so it was
+    loaded from Ubuntu's package unpacked in the scratchpad).  The D5 session saw TestRasterFrame.cpp:464 (Goober's
+    textures) fail in TestRasterLib; it doesn't fail in Release or Debug from the test's own folder here.
+
+D6. Baking in the background, on ThreadLib's jobs, so that a frame never waits.  The bake already shares its rows among
+    jobs and can be stopped (CMeshBake::SetJobs and SetStop).  What is new is reading and writing pages in the object
+    database off the main thread.  Check that against StandardLib's ThreadSafetyPlan.txt (what the object system
+    promises from several threads) before starting.
+    Tests: a scene drawn while pages bake, under TSan.  No frame waits longer than an agreed time.
+
+    Built D6 (2026-12-02): CVirtualTexture::SetJobs, Request and Collect.  Checked against ThreadSafetyPlan.txt: the
+    object system isn't safe to use from several threads yet, so jobs never touch it.  A job bakes and encodes a page's
+    texels through plain pointers to the meshes and textures (and each face's tints) gathered on the scene's thread
+    (SVirtualBakeMesh); the scene's thread makes the page objects and stores them when it collects them, and reads stored
+    pages itself, which is quick.  A mesh changed (SetMesh, Layout, Add) stops the bakes under way and waits for them
+    first.  CRasterFrame asks for a page never baked rather than baking it (at most 64 at once), and puts the pages done
+    in the cache after the frame; only the last level's page is baked at once.  TestRasterFrameVirtualBackground: with
+    jobs held back the frames ask once and don't wait, and the pages come when the jobs have run; held back or on threads
+    of their own, the last frame is byte for byte the one baking at once makes; changed while baking, stopped and asked
+    for again.  "No frame waits longer than an agreed time" is shown by construction (no frame runs a bake) rather than by
+    timing.  The D2 codec has no README row: SupportLib has no README.md and the files are items of its project (each
+    header says where they come from).
+
+D7. Baked lighting: not yet (my answer).  All lights stay live in the renderers, lit per pixel from the baked
+    normals, and every instance shares its mesh's texels.  Baked direct light without shadows or bounced light only
+    repeats what the renderers work out, at the cost of a private copy of texels per lit instance.  D7 is planned when
+    shadows, ambient occlusion or bounced light are wanted, in the shape UnwrapPlan decided: light in the same texels,
+    and an instance that bakes lighting with its own copy of its layout (a scaled-up one could then have a layout at
+    its own scale).
+
+
+Part E: when something needs it
+-------------------------------
+
+None of these is planned to be built now.  Each is built, with its tests, when something needs it.  The trigger is said
+for each.
+
+  Shapes (shapes.md):
+    - CMeshShape, a closed mesh's distance: the closest face through a bounding volume hierarchy over the faces, inside
+      by winding number or pseudo normals (Baerentzen and Aanaes 2005).  It holds a Ptr<CMesh>, builds its own arrays
+      again when the mesh's change counters move, and never writes into the mesh.  When collision or picking needs it.
+    - Bounding fits: a minimal sphere (Welzl's), and an oriented box fitted to the hull.  When collision or culling needs
+      them.  These and CMeshShape are tested against the 2009 bugs ShapePlan.txt lists under "Found while reading": the
+      box's best fit, the leaves, the mesh's hull and its bounding box.
+    - Ray and segment tests in BaseLib's value geometry.  With picking.
+    - CCookedMesh's msMin and msMax, and RasterLib's integer bounds, as SFloat32Bounds.  When either is next changed.
+    - Mesh editors for CCapsule and CHalfSpace (a half space would need a size given).  When one is wanted outside the
+      isosurface.
+
+  Scenes (scenes.md):
+    - In-place updates of a mesh with no modifiers (ScenePlan step 10).  When dragging plain meshes is slow.  CCookedMesh
+      already keeps the table from the mesh's corners to its vertices that this needs.
+    - Cooking on CJobs in general: draws skip what isn't ready.  SetCooked is built; what isn't is proof that reading a
+      CMesh off the main thread is safe.  When a scene's cooking shows in its frame time.
+    - Modifiers that rebuild faces (weld, corner merge, edge collapse, fix reversed, merge normals) keeping UVs, skin and
+      materials, instead of refusing such a mesh (CanRebuild).  When a textured or skinned mesh needs one.
+    - A bone-to-bone map, by name or given, so a walk plays on another skeleton.  When a second skeleton shares clips.
+    - A 3ds Max exporter writing through CSceneFileWriter (ScenePlan format step F), or a glTF reader for what other
+      tools make.  Not now (answer 14): asked again when hand-made content is needed.
+    - Shadows.  Not now (answer 8): mbCastShadows stays in files and does nothing.  If asked again, a plan of its own:
+      shadow maps in Vulkan, and software shadow maps, a cheaper scheme or none in the rasteriser.
+    - OBJ: smoothing groups, materials (MTL) and object names written and read, and holes.  If OBJ is used for more than
+      plain meshes.  Positions stay rounded to 1/65536 as written; the scene file is the lossless format.
+    - Attached lights: whatever creates a character must create its lantern, and something must remove the lantern with
+      the character.  When the game objects that hold them are written.
+    - Melee's one-channel images, which aren't the alpha of their PNGs.  When something draws with them.
+    - Arilou Headlights is wound the wrong way.  It is small and left as it is.
+
+
+Questions for me
+----------------
+
+The fifteen questions this plan was written with were asked on 2026-12-01 and are answered (My answers, at the
+end); the stages above say what each answer changed.  Each answer settles its question only: every stage still waits
+for my go-ahead.
+
+The six questions the stages left (A2, B3, B6, D2, D7 and the Board Configuration dialog) were asked the same day and
+are answered too (My answers to the stages' own questions, at the end).  None is left.  A stage that finds
+something its answer didn't foresee asks again before going on.
+
+
+Where each item came from
+-------------------------
+
+  ScenePlan.txt: A1, A2, A3, A4 (its Open's coordinates), B1, B2, B3, B6, B7, and Part E's Scenes items (steps 6, 10, 13
+    and F, and its Open).
+  ShapePlan.txt: Part E's Shapes items (step 9, the bounding fits, ray tests, bounds, the capsule's and half space's
+    mesh editors).
+  UnwrapPlan.txt: B4, C1, C2 (step 10), C3 and C4 (its Open), D1, and D7's scaled instances (step 9).
+  VirtualTexturePlan.txt: D0 (its Proposed and Open), D2 to D7.
+  Found while checking (2026-12-01): B2's missing cone data, shadows (now Part E), B6, and A1's tests that pass on
+    empty functions.
+
+
+My answers (2026-12-01)
+-----------------------
+
+  1. "Both, by name": SetPosition and SetPositions put positions at a place; MovePosition and MovePositions move them by
+     an offset.  CMeshEditor's forwarders and the two tests are renamed to match, and each pair has its own tests.
+  2. "Remove its faces": RemoveCorner removes every face that uses the corner, through RemoveFaces so every detail stays
+     in step, and leaves the hole, as Blender's Delete Vertices does.
+  3. "Keep, document": CMeshEditor::Scale stays an edit of the editor's own mesh, the start of the stack, as
+     MovePosition is; a source modifier adds its shape after it at its own size, which isn't a fault.  A3 becomes:
+     MeshEditor.h's comment says so, scenes.md's Not done loses the item, and a test shows a box added after a Scale
+     keeping its size.  An object's size in the world stays its instance's connection's.  (Asked again after I
+     said the first question misread the source modifiers: they add to the mesh they are given, they don't start it.)
+  4. "Both": both renderers light in colour.  White lights keep the golden frames' bytes, and the rasteriser's cost is
+     measured with callgrind on the golden scenes and reported.
+  5. "Re-convert old files": a spot with no Cone chunk is drawn as a point light, as now, and the writer writes the
+     chunk only for a spot with a cone.  The old converter also reads the hotspot and falloff from Melee.max where it
+     can (as it reads faces and materials from it), so Melee's converted file gets its real cones; the other old files
+     have no .max and keep none.  Decoding a .max light's settings hasn't been done, so B2 starts by finding whether
+     Melee.max's spots have them; if it can't be done the rule is still "no cone, a point light".
+  6. "Textured sprite (material)": a CSceneParticles has a material, and each particle is a square facing the camera,
+     drawn with the material's image tinted by its colour times its intensity, its size from its radius.  The scene
+     file gains a chunk naming the particles' material (no new version), both renderers draw blended sprites, and
+     Goober's stars get an image made for them (a soft round glow).  B3 says how the sprites are blended once it
+     starts: additive for a glow, or ordinary alpha, from the material's opacity settings.
+  7. "Both now": both renderers read the bump image.  The rasteriser gets a bump filler: the lights turned into the
+     mesh's space once an instance, then for each pixel the texel's normal dotted with each light, summed and clamped;
+     its cost is measured with callgrind, and materials without a bump image keep today's fillers and bytes.  A
+     material baked with normals is baked with no relief in its colour (fRelief 0), or its bumps would be lit twice.
+  8. "Not now at all": mbCastShadows stays in files and does nothing.  B5 moves to Part E (when something needs it), and
+     D7 bakes no shadows unless this is asked again.
+  9. "Per scene, default 128": CScene gets a texel density, saved in a scene file chunk (absent means 128 texels to a
+     unit), and every unwrap and bake for that scene reads it.  A scene in millimetres sets its own (0.128 texels to a
+     millimetre is 128 to a metre).  The virtual texture's size follows from it and the scene's surface area.
+ 10. "1024 texels": a chart wider or taller than 1,024 texels (8 pages; 8 units at 128 texels to a unit) is split, by
+     growing it again at a smaller angle or by cutting it across, until its parts fit.  The reason is the layout image
+     before the virtual texture and tighter packing, not the cache: the virtual texture fetches only the pages on screen.
+     This can be built before Part D, with C1.
+ 11. "128 page, 4096 cache": pages of 128 texels with a 4-texel border (120 used), and a cache 4,096 texels square
+     (1,024 pages, 64 MB of colour).  The cache's size is a setting, so the rasteriser or a small machine can use 2,048
+     (256 pages, 16 MB).  MESH_UNWRAP_PAGE stays 128.
+ 12. "Colour + normal": a page has two layers, colour (ARGB, 4 bytes) and normal (x, y and z in the mesh's space, 4
+     bytes), each a cache texture of its own sharing the one page table: 128 MB at a 4,096 cache, 32 MB at 2,048.
+     Shine, gloss and glow become a third layer when a renderer reads them.  How pages are compressed was asked next
+     (D2, below: BC7, stored when baked).
+ 13. "Note as it draws": each of the rasteriser's workers sets a bit for each page and level it samples, in a bitmap of
+     its own, and the bitmaps are joined at the end of the frame.  The cost in the textured fillers is measured.
+ 14. "Not now": neither a 3ds Max exporter nor a glTF reader is built now; both stay in Part E, to be asked again when
+     hand-made content is needed.  New content is procedural or OBJ.
+ 15. "Right-handed, y up": CMesh follows the scene file (right-handed, y up, -z forward), written once in Mesh.h and on
+     scenes.md.  Each importer turns its source to it as it reads: the VRML reader turns KiCad's z up to y up, and
+     wherever BoardScene turns the boards itself, that goes.  Nothing already converted changes.  Built as A4.
+
+My answers to the stages' own questions (2026-12-01)
+----------------------------------------------------
+
+  A2. Why Load and Save were left unwritten: they date from before the November reorganisation (3e144c1d6), and the
+      object system already saves everything Class() declares (the modifiers, mpSource, mpOutput, muiChanges, and each
+      modifier's U_ settings), Save and Load being only a hook for more.  So both return true.  My answer: "Save the
+      output too": the cached output (mpOutput, only ever set when it is up to date) is saved with the rest, so a loaded
+      editor draws without running its stack.  The stage also checks that no modifier holds a U_Pointer or U_Unknown
+      field, which the object system can't save, and says so if one does.
+  B3. Which setting makes a sprite additive.  My answer: "New opacity MO_Additive": EMaterialOpacity gains MO_Additive,
+      and the cook starts reading meOpacity (saved today but read by no renderer): MO_Additive adds, MO_Translucent and
+      MO_Transparent blend by alpha, MO_Opaque is solid, and MO_Unknown keeps today's rule (the diffuse colour's alpha
+      below 255, CookedMesh.cpp:207).  The scene file has no chunk for it (a material has its colours, shininess and
+      images), so a Material gains an Opacity chunk; none means MO_Unknown, so every file looks as it did.  B3 honours it
+      for sprites; triangles get additive drawing when a scene needs it.
+  B6. Sorting.  My answer: "By instance, both": each frame both renderers draw the opaque triangles, then the
+      transparent submeshes and alpha-blended particle systems farthest first, by the distance from the camera to each
+      instance's bounds centre, then the additive sprites in any order.  Within one mesh or particle system the order is
+      as stored.  B6 is built with B3, as alpha particles need it, and stays the same in both renderers.
+  D2. Compression.  My answer: "BC7 stored": a page is encoded once, when it is baked, and stored so in the database;
+      Vulkan uploads its blocks as they are, and the rasteriser decodes a page into plain texels as it enters its cache.
+      The colour layer is BC7.  The normal layer is BC7 too, not BC5: BC5 keeps two channels and rebuilds z as positive,
+      which suits tangent-space normals, but these are in the mesh's space and point any way.  This needs a BC7 encoder
+      (slow and intricate: a permissively licensed one brought in as third-party, chosen and recorded in its folder's
+      README when D2 starts) and a BC7 decoder for the rasteriser.  Storage is lossy: a page is only ever made exact
+      again by baking it again.  TestVulkanLib's and D2's texel comparisons allow BC7's error.
+  D7. Baked lighting.  My answer: "Not yet": all lights stay live in the renderers, lit per pixel from the baked
+      normals, and every instance shares its mesh's texels.  Baked direct light without shadows or bounced light only
+      repeats what the renderers work out, at the cost of a private copy of texels per lit instance.  D7 is planned when
+      shadows, ambient occlusion or bounced light are wanted; UnwrapPlan's decision (light in the same texels, private
+      copies for lit instances) is the shape it takes then.
+  Board Configuration dialog (ScenePlan step 6).  My answer: "Check it after A4": step 6's hand check is folded into
+      A4, which ends with me opening the emulator's Board Configuration (its menu item) and seeing every board
+      upright in its socket, and a board swapped when its socket's choice changes.  Part E's item goes.
+
+
+Questions for me, raised while building A to C (2026-12-01)
+-----------------------------------------------------------
+
+I asked (2026-12-01): "Implement the plan from A to C.  Keep a list of questions that I must answer."  Each is put
+plainly, with what was done meanwhile and the recommendation.
+
+  Q1. (Answered: fixed, F1.)  A2: on the W65C816 an editor whose bake image was large (21 modifiers' meshes unwrapped at 16 texels a unit)
+      failed to load: "Could not load serialised object [CImage] fields".  With 4 texels a unit it loads and the test
+      passes on both processors, so the test was made smaller.  Not found: whether a large CImage can't be loaded
+      on the W65C816 at all (a 64KB limit somewhere in loading an image's data) or the 16MB ran out.  Recommendation:
+      find out, as a separate piece of work, since saving images through the object system on the W65C816 may be
+      broken for any image over 64KB.  Do you want that looked into now?
+  Q2. (Answered: marked done.)  A4: the KiCad boards are now turned to y up as they're read, and BoardScene places them and aims its camera in
+      the mesh's axes (HCP65 cebfd80); the cached models moved to Output/ModelsYUp.  The algebra says the picture is
+      as it was, but no frame of it was drawn here (the emulator has no way to draw one without a window).  Please
+      open the emulator's Board Configuration (its menu item) and say whether every board stands upright in its
+      socket and a board is swapped when its socket's choice changes.  That is also ScenePlan step 6's hand check.
+  Q3. (Answered: won back, F2.)  B1: coloured lights cost the rasteriser about 11% more instructions to draw a grey-lit scene (callgrind,
+      Release x64, RenderSceneFile: LevelOne 686M to 765M, Goober 257M to 286M; about 4% of the whole program),
+      though the bytes drawn are the same (54 frames of every converted scene, byte for byte).  A grey frame and a
+      grey triangle already take a one-channel path; what's left is the wider vertex and its three clamps.
+      Recommendation: accept it now; it can be won back later by a grey-only vertex pass if a frame's time matters.
+      Is it acceptable?
+  Note (B2, 2026-12-01): Melee has no spot lights.  Its converted file has one light, FDirect01, directional; the other
+      converted scenes' are directional too (LevelOne's three are coloured).  So answer 5's reading of cones from
+      Melee.max has nothing to read, and wasn't built.
+  Q4. (Answered: all three lifted, F3 and F4.)  B4: bump images light each pixel in both renderers, by the ambient light and the lights far away.  Built simpler
+      than the plan in three ways, each recommended to keep:
+        - Point and spot lights stay at the vertices (their shade interpolated and added to each pixel's), as a
+          reach, a fall off and a cone at every pixel is far dearer in the rasteriser.  A bumped surface near a lamp
+          shows its bumps only by the lights far away.
+        - A bump image is used only with a diffuse texture (the bake makes both); a material with a bump and no
+          diffuse image is drawn unbumped.
+        - A skinned mesh isn't bumped in either renderer: posing turns its normals, and the image's are the bound
+          mesh's.  Bumping one needs the normal turned by its blended bones at each pixel.
+      A bake with normals now bakes its colour with no relief (CMeshBake), as the plan says, so files baked before
+      with both look flatter in colour and are lit by their bumps instead.  Meshes without bumps draw the same bytes
+      in no more instructions (callgrind, Release x64, RenderSceneFile: LevelOne 2,293M to 2,262M, Goober 779M to
+      769M for the whole program).  Are the three limits acceptable?
+  Note (B2 and B4, 2026-12-01): the plan said Vulkan works lights out per pixel.  It works them per vertex, as the
+      rasteriser does (Mesh.vert), so a cone's edge is per vertex in both; only B4's bumped pixels are lit in the
+      fragment shader.
+  Note (C2, 2026-12-01): the OBJ reader and writer keep one UV layer; a second layer reaches the renderers only
+      through the scene file.
+  Note (B7): Vulkan in a window is WindowLib's plan (WindowLib/Vulkan.txt) and wasn't built with A to C.
+
+My answers to Q1 to Q4 (2026-12-01), each its own stage, F1 to F4 below:
+  Q1: "Look into it now".  Q2: "Mark it as done.  It's probably right but I can't check it now and I'll re-open if it's a
+  problem" (ScenePlan step 6's hand check counts as done with it).  Q3: "Win it back now".  Q4: all three limits lifted,
+  "Obviously make this optional (at whatever level fits best) and aim to optimise rendering speed on the software
+  rasteriser."
+
+
+Part F: from the answers to Q1 to Q4
+------------------------------------
+
+F1. (Q1) A large CImage loaded through the object database on the W65C816.  TestMeshEditorSaveLoad's bake back at 16
+    texels a unit, run on the W65C816 alone (TEST_PROJECT65_ONLY).  The catchers first (the BASELIB_SIZE16 host build,
+    the suite's W65C816 warnings over StandardLib's and SupportLib's loading code), then bisecting the load: whether a
+    size or an index in reading an image's data is 16 bits, or the 16MB runs out.  A bug is fixed and the test goes back
+    to 16 texels a unit; running out of memory is recorded and the test stays at 4.
+
+F2. (Q3) Grey frames projected as before B1.  When a frame's lights are all grey, ProjectInstance (and the single mesh
+    Draw) work out one shade a vertex and write it to all three channels without three clamps, in a loop of its own
+    kept beside the coloured one.  Measured as B1 was (callgrind, Release x64, RenderSceneFile on LevelOne and Goober,
+    against the commit before), with the bytes of every converted scene's frames the same.  If the 11% isn't won back
+    by the vertex alone, the interpolation and the fillers are profiled next and reported before anything bigger.
+
+F3. (Q4) Bumps lit by point and spot lights at each pixel, optional.  The setting is the renderers' (one place, both
+    renderers): bumped pixels lit by the lights far away only (today's, the cheaper), or by point and spot lights too.
+    Default: far lights only in the rasteriser, both in Vulkan, unless I say otherwise when it is built.  In the
+    rasteriser a bumped pixel's point lights are only those that reach its instance (FindPointLights' mask), with the
+    pixel's position interpolated in the instance's space; its cost against the far-lights-only filler is measured and
+    reported, and what is done to speed it (a light's reach tested once a triangle, not a pixel) is said.  Vulkan works
+    them out in the fragment shader.  Tests: a bumped square beside a point light and under a spot, compared between
+    the renderers, and unchanged with the setting off.
+
+F4. (Q4) Bumps without a diffuse image, and on skinned meshes.
+      - A material with a bump image and no diffuse image is bumped, drawn with a white texture (a textured run whose
+        texture is white in the rasteriser; GetWhite in Vulkan).
+      - A posed mesh is bumped: each vertex's blended bone rotation is kept (the rasteriser's CRasterPosed, Vulkan's
+        vertex shader) and interpolated, and turns each pixel's bump normal.  The rasteriser keeps it as three rows a
+        vertex; its cost is measured.
+    Both are on unless the setting in F3 turns bumps off altogether (a third choice there: no bumps, for the fastest
+    frames).  Tests: a bump-only material in both renderers; Goober's walk (or a skinned box) with a bump image, lit
+    from two sides, compared between the renderers.
+
+    Built F2 (2026-12-01): a grey frame's vertices keep one shade, aiShade[0] (the fillers read no other when the lights
+    are grey), worked out without the three channels and clamps, in the vertex loop the coloured shading shares (two
+    loops stopped the link time inliner inlining CRasterCamera::Project, which cost more than they saved).  Callgrind,
+    Release x64, RenderSceneFile, the rasteriser's Draw with all it calls, before B1 / before F2 / after: LevelOne 686M
+    / 725M / 666M, Goober 257M / 272M / 261M; the whole program 2,223M / 2,262M / 2,202M and 754M / 769M / 758M.  The
+    frames are byte for byte the same.  Goober's 1.5% left is in its fillers' calls (FillTriangleRows<1> isn't inlined
+    since B1) and is left.
+
+    Built F1 (2026-12-01): two bugs.  CSerialisedObject::SetLength took a size, 16 bits on the W65C816, so an object
+    over 64KB (the bake's 256 by 256 image, 196,764 bytes) was read back 196,764 mod 65,536 = 156 bytes long and its
+    texels couldn't be read; it takes an lsize now (TestExternalObjectDeserialiserLongLength, 70,000 bytes, which fails
+    without it in a BASELIB_SIZE16 build and passes on the W65C816).  Found on the way, by the BASELIB_SIZE16 host build:
+    CMeshCharts::Merge (C3) could join a small chart to another small chart already joined, whose faces then went to no
+    chart and a regrow read outside its arrays (TestMeshUnwrapMergeChain).  The editor at 16 texels a unit then loads
+    and passes on the W65C816, but takes more than the suite's 4G instructions (it passes with TEST_PROJECT65_STEPS=40000),
+    so TestMeshEditorSaveLoad stays at 4; the long object is tested in TestStandardLib.
+
+    Built F3 and F4 (2026-12-01): the setting is CRenderer's (ERenderBumps: REB_None, REB_FarLights, REB_AllLights),
+    the rasteriser starting at REB_FarLights and Vulkan at REB_AllLights; CRasterFrame gives it to the rasteriser
+    (CRasteriser::SetBumps).  With REB_AllLights the rasteriser keeps each bumped vertex's position, and a triangle the
+    point lights whose reach meets its corners' box; a pixel interpolates its position by depth (as its UV), turns its
+    normal into the lights' space and works out those lights.  A bump-only material is textured white.  A posed mesh
+    with bumps keeps its vertices' blended rotations (CRasterPosed::Pose's bRotations), and a triangle is turned by its
+    corners' averaged, once (Vulkan blends them at each pixel; a bending triangle differs a little).  Cost (scratch
+    benchmark, a bumped plane, two point lights, 640 by 480, four frames, Release x64): 124M with no bump or REB_None,
+    154M with REB_FarLights, 285M with REB_AllLights.  Tests: TestVulkanFrameBumpPoint, BumpNone and BumpSkinned, the
+    bump-only cases in TestVulkanFrameBump, TestRasteriserJobs with every light at each pixel, TestRasterPosedPose's
+    rotations.
+
+    Order: F2 and F1 first (each on its own), then F3 and F4 together, as they share the setting.
+
+Questions for me, raised while building Part D (2026-12-02)
+-----------------------------------------------------------
+
+  Q5. (Answered 2026-12-02: fix it, so opaque blocks decode opaque; built, see the note below.)  BC7 (the port, as the
+      original): an opaque block in mode 6 can decode with alpha 254, not 255 (about 7.6% of
+      random opaque blocks), as the encoder chooses mode 6's p bits for colour alone.  The virtual texture's pages are
+      opaque and the renderers draw opaque triangles without their texels' alpha, so nothing shows it now.  Forcing
+      mode 6's p bits to 1 for opaque blocks would make alpha exact, and the port no longer the original's block for
+      block.  Recommendation: leave it until something reads a page's alpha.  Do you agree?
+  Q6. (Answered: "make the near distance follow the camera's setting", built 2026-12-02.)  The rasteriser draws nothing nearer the eye than RASTER_NEAR_DISTANCE (1,024 of its units: 1.024 scene units at
+      the raster renderer's scale of 1,000), whatever the scene camera's near plane (mfNear) says.  Found by the moving
+      camera test of D4, which keeps its camera further off.  A camera walking up to a wall loses it a metre away.
+      Recommendation: make the near distance the scene camera's mfNear times the scale (with a floor that keeps depths
+      in range), as its own change with its tests.  Build it?
+  Q7. (Answered 2026-12-02: "Build it" (never let go a page used this frame); built, see the note below.)  D5: when a
+      frame wants more pages than the cache holds, both renderers' caches take the slot used least lately,
+      which can be one filled earlier in the same frame: a page is loaded and at once written over (the two caches agree
+      on it).  Looked into (2026-12-02): every page drawn or wanted this frame is marked with this frame, so once the
+      cache is too small they all tie, and the first of them by slot number is taken every time: of a frame's 16 loads,
+      15 go into one slot, each over the last, and only the last survives; a frame later the same again, for ever.  The
+      Vulkan cache also waits for the GPU on each (a slot with a copy waiting is flushed first: a submit and a fence
+      wait).  A model of the policy (pages wanted coarsest first, 16 a frame, a cache of 64, a view wanting 64 or 144
+      finest pages and their coarser ones): now, 16 loads every frame and 15 thrown away; a slot not filled this frame
+      preferred (the earlier recommendation), 16 loads every frame, none thrown away, but each evicts a page in use, so
+      16 areas of the picture swap between fine and blurred every frame (flicker) for ever; a page used this frame never
+      let go (a frame that finds none to evict stops loading), no loads once the cache settles, nothing flickers, the
+      areas it couldn't hold drawn from a coarser level; with a cache big enough the three are the same.  That's what
+      virtual texturing usually does (as far as is known): the frame's working set is kept, and a cache that's too small
+      shows as blur, not churn; a later step could ask for coarser pages (a level of detail bias) when the cache is
+      short, so the blur is even.  Recommendation: never let go a page used this frame, in CRasterVirtual::AddPage and
+      CVulkanVirtual::ChooseSlot together (the caches still agree), and LoadWanted asks whether there's room before it
+      reads or bakes a page, so a refused one costs nothing.  Build it?
+  Q8. (Answered 2026-12-02: "Yes, accept the new GPU requirement".)  D5: the Vulkan renderer now needs fragmentStoresAndAtomics (the shader marks the pages it wanted), and a device
+      without it isn't chosen at all.  Every desktop device has it.  Recommendation: accept it; the alternative is a
+      second fragment shader with no feedback, for a virtual texture that would then never load finer pages.  Agreed?
+  Note (Q6, 2026-12-02): CRasterCamera::SetNearDistance, and CRasterFrame sets it from the scene camera's mfNear at the
+      renderer's scale (a camera with none keeps RASTER_NEAR_DISTANCE); it can't be nearer than RASTER_MIN_NEAR_DISTANCE
+      (513 raster units, 0.513 scene units at the raster renderer's scale of 1,000), where a depth still fits 31 bits.
+      Still so: a triangle with a corner nearer than the near plane isn't drawn at all, as the rasteriser doesn't clip
+      triangles against it; a big wall triangle with a corner behind a camera close to it still vanishes.  Clipping is
+      its own piece of work (SupportLibPlan.txt Q9).
+  Q9. (Answered 2026-12-02: "Yes, cut triangles near plane into one or two smaller ones leaving triangles fully in front
+      drawn exactly"; built, see the note below.)  The rasteriser drops a whole triangle when any corner is nearer the eye than the near plane (Project gives it no
+      depth, and DrawTriangles skips it); Vulkan clips it.  With a camera walking along a wall made of big triangles,
+      the wall vanishes once a corner of a triangle is behind the camera.  Recommendation: clip each such triangle
+      against the near plane before it's drawn (into one or two triangles, their UVs and shades cut as their positions
+      are), keeping triangles wholly in front byte for byte as now.  Build it?
+  Note (Q9, 2026-12-02): a triangle with a corner nearer the eye than the near plane is cut there (Sutherland and
+      Hodgman's, one plane) into one or two triangles, their corners' screen places, depths and shades found from the
+      eye's space and their UVs and bump light (point shades, places, rotations) by the corners' weights
+      (CRasteriser::ClipNear, DrawClipped; with jobs, ClippedRows gives a band job its rows).  Only an instance whose
+      bounds reach nearer than the plane has its vertices put in the eye's space (CRasterCamera::ToView, ReachesNear),
+      so nothing is added for each vertex otherwise.  RenderSceneFile's frames are the same bytes, its instructions
+      within noise (LevelOne +0.19%, Goober -0.14%, callgrind, Release x64).  TestRasterCameraPerspective (ToView and
+      FromView land where Project does), TestRasterFrameNearCut (a floor of two big triangles running behind the camera
+      covers what the same floor in 64 by 64 squares does), TestRasteriserNearCut (cut triangles, untextured, textured
+      and bumped with every light, the same bytes with jobs as without).
+  Note (Q5, 2026-12-02): SBC7Settings::bOpaqueAlpha (the default): an opaque block's mode 6 p bits are 1, the only p bit
+      that makes its alpha endpoints (7 bits of 127 and the p bit) 255.  Neither bc7enc nor bc7e.ispc does this; with
+      bOpaqueAlpha off the port is still bc7enc's, block for block.  Of 32,000 texels of random opaque blocks, 2,607
+      decoded with alpha 254 before and none now, the colour as good (a sum of squared errors of 4,878,785 against
+      4,879,966).  A smooth grey ramp, exact in colour before (its alpha 254 everywhere), is now a step out in about half
+      its texels, two at most (TestBC7's bounds say so).  The virtual texture's pages are opaque, so they decode with
+      alpha 255.
+  Note (Q7, 2026-12-02): CRasterVirtual::ChooseSlot and CVulkanVirtual::ChooseSlot pass over a slot used this frame
+      (wanted, or coarser than one wanted, as WantedPages marks them), and AddPage refuses when every slot is the last
+      level's or one of those; CanAdd says so first, and both frames' LoadWanted stop there, before a page is read,
+      baked or decoded (a page baked in the background and refused is read from the database when it's next wanted, or
+      baked again if the texture isn't stored). Tests: TestRasterVirtualCache refuses a page and takes it a frame later;
+      both Moving tests hold a 2x2 cache still on a view it can't hold and assert nothing more is loaded after the third
+      frame; with the old rule they fail. Their moving paths changed: with a 2x2 cache the old ones' many loads were
+      this churn (the whole path wants about 10 pages), and with the new rule it loads 4 and stops, so they use a 3x3
+      cache, both at 0.7 units, drawn from level 0. Found on the way and fixed (2026-12-02): near where a view changes
+      level the two renderers wanted different levels (the raster level 0 to 0.8075 units, Vulkan to 0.7875, on the
+      test's facing plane): RasterLog2 took the bits after the highest as the fraction of the log, up to 0.086 low; it
+      now corrects them with a cubic, within 1/350, and both change at 0.7875.

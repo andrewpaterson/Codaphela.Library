@@ -1986,6 +1986,9 @@
     <None Include="ShapePlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="SupportLibPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="UnwrapPlan.txt">
       <Filter>Plans</Filter>
     </None>

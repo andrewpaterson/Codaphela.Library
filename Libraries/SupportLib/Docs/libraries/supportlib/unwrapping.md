@@ -141,8 +141,8 @@ One texture over every mesh of a scene, after Rage's (van Waveren's and Barrett'
 cut into pages of which only those wanted are baked, stored or in memory.  It suits this project because the object
 database already pages (a page is a small object, named by its level and place, read when wanted and freed when not),
 and because the textures are procedural: a page needn't exist until it is wanted, and is baked then, and again after
-a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt (finished, and deleted 2026-12-02: 5d647f626 is
-the last commit that has it); [`SupportLib/VirtualTexturePlan.txt`] was its outline.
+a change.  Built 2026-12-01 and 02 as Part D of SupportLibPlan.txt, but for baked lighting (its D7, still planned);
+[`SupportLib/VirtualTexturePlan.txt`] was its outline.
 
 - **Pages.**  128 texels square, the middle 120 the texture's and a 4 texel border round them the texels beside, so
   filtering at a page's edge finds its neighbours.  A layout's sides are whole pages (miPageSize 120), and a chart no

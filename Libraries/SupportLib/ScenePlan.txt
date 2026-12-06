@@ -469,6 +469,5 @@ window, so a Vulkan view in a dialog is no different.
 
 Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: its A1 to A3 and B1 to B7, and the
 Scenes items of its Part E (steps 6, 10, 13 and F, and Open here).  This file is kept as the record that code, tests and
-pages cite by step.  Don't add to it.  SupportLibPlan.txt was finished and deleted on 2026-12-02 (5d647f626 is the last
-commit that has it): what was built is in the design pages (Docs/libraries/supportlib), and what is left is in their Not
-done lists.
+pages cite by step.  Don't add to it.  What was built is in the design pages (Docs/libraries/supportlib).  What is left
+is still planned in SupportLibPlan.txt, which was deleted as finished on 2026-12-02 and restored on 2026-12-06.

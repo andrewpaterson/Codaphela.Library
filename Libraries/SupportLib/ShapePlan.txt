@@ -196,6 +196,6 @@ page Docs/libraries/supportlib/shapes.md; this file is kept only as the record c
 change the page.
 
 Superseded (2026-12-01) by SupportLibPlan.txt, which plans what is left of this file: step 9 and the items in the Shapes
-list of its Part E.  This file is kept as the record that code, tests and pages cite by step.  Don't add to
-it.  SupportLibPlan.txt was finished and deleted on 2026-12-02 (5d647f626 is the last commit that has it): what was
-built is in the design pages (Docs/libraries/supportlib), and what is left is in their Not done lists.
+list of its Part E.  This file is kept as the record that code, tests and pages cite by step.  Don't add to it.  What
+was built is in the design pages (Docs/libraries/supportlib).  What is left is still planned in SupportLibPlan.txt,
+which was deleted as finished on 2026-12-02 and restored on 2026-12-06.

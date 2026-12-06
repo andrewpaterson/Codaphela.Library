@@ -1,9 +1,10 @@
 Virtual texture plan
 ====================
 
-Built, but for step 6 (baked lighting), on 2026-12-01 and 02 as SupportLibPlan.txt's Part D.  The virtual texture as built,
-its decisions and what isn't done are in Docs/libraries/supportlib/unwrapping.md.  This file is the outline it started from,
-kept as the record that pages cite: "nothing here is built" below was so when it was written.
+Built, but for step 6 (baked lighting, still planned as SupportLibPlan.txt's D7), on 2026-12-01 and 02 as
+SupportLibPlan.txt's Part D.  The virtual texture as built, its decisions and what isn't done are in
+Docs/libraries/supportlib/unwrapping.md.  This file is the outline it started from, kept as the record that pages cite:
+"nothing here is built" below was so when it was written.
 
 A single megatexture, as Rage's (id Tech 5's MegaTexture): one texture over every surface of a scene, its texels unique, nothing
 tiled, kept as pages of which only those in view are in memory.  It builds on the unwrap (UnwrapPlan.txt), which gives each mesh
@@ -76,6 +77,5 @@ Literature
 
 Superseded (2026-12-01) by SupportLibPlan.txt, which plans all of this file as its Part D: Steps 1 to 6 here are its D2
 to D7, Proposed is its question 11, and Open is its questions 9, 12 and 13 and stage D6.  This file is kept as the
-record that pages cite.  Don't add to it.  SupportLibPlan.txt was finished and deleted on 2026-12-02 (5d647f626 is the
-last commit that has it): what was built is in the design pages (Docs/libraries/supportlib), and what is left is in
-their Not done lists.
+record that pages cite.  Don't add to it.  What was built is in the design pages (Docs/libraries/supportlib).  What is
+left is still planned in SupportLibPlan.txt, which was deleted as finished on 2026-12-02 and restored on 2026-12-06.
