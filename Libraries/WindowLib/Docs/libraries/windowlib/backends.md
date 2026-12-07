@@ -187,8 +187,8 @@ every 17.7 ms.
 My decisions (2026-11-14): a window presents all of its client area through a Vulkan swapchain, not a child
 window per 3D view, which would cover WindowLib's popups, menus, tool tips and docking guides; Vulkan becomes the
 renderer for every native canvas, with the software backends kept for machines without Vulkan 1.3 and for tests; and
-nothing outside a native canvas touches its pixels ([`CNativeCanvas::GetImageOrNull`] goes): a drawer draws its own
-image, or writes every pixel of an area it locks, and reading pixels is only for snapshots, redraw checks and tests.
+nothing outside a native canvas touches its pixels: a drawer draws its own image, or writes every pixel of an area
+it borrows ([`CCanvas::BeginPixels`]), and reading pixels is only for snapshots, redraw checks and tests.
 The plan's six steps start with that API on the software canvases, WinRefLib poisoning a locked area to catch a drawer
 that reads or misses pixels; its open questions are listed there.
 
@@ -215,7 +215,8 @@ that reads or misses pixels; its open questions are listed there.
 
 ## Not done
 
-- Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; step 1, the pixel calls, is built, steps 2 to 6 aren't.
+- Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 and 2, the pixel calls and the drawers moved onto them,
+  are built, steps 3 to 6 aren't.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.
 - As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status

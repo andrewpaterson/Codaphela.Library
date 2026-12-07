@@ -74,15 +74,20 @@ invalidated ("moved from ... but the layout wasn't invalidated").  Tests that co
 
 A [`CCanvas`] keeps a native canvas of only its visible part: its bounds cut to its clip
 ([`CCanvas::UpdateNativeArea`], [`CCanvas::GetNativeOrigin`], [`CCanvas::GetNativeSize`]).  A canvas draw works in
-the canvas's space; [`CCanvas::DrawBox`], [`CCanvas::DrawPixel`] and [`CCanvas::DrawImage`] cut to the native
-canvas, and a [`CMapsCanvasDraw`] moves its maps' viewport by the native origin for the blit.  A code editor's text
+the canvas's space; [`CCanvas::DrawBox`], [`CCanvas::DrawPixel`], [`CCanvas::DrawImage`] and [`CCanvas::DrawCel`]
+cut to the native canvas, and [`CCanvas::DrawMaps`] moves the maps' viewport by the native origin.  A code editor's text
 canvas in a 3,457-line file is 2091x797 pixels, the view, not 2790x72618, the document.
 
 The native canvas holds what the canvas last drew until its content is dirty.  A canvas can draw only part of itself
 ([`CCanvas::InvalidateArea`]) when its draw can ([`CCanvasDraw::CanDrawPart`]): a draw that only uses the canvas's
-own drawing calls, which keep to its paint clip, or keeps to the paint clip itself.  [`CMapsCanvasDraw`] can, on a
-canvas with its own image: it blits the maps cut to the clip ([`CMaps::Blit`], [`CBaseMap::BlitClipped`]), and the
-native canvas is cleared only there ([`CNativeCanvas::Clear`]).  Other draws are drawn whole.
+own drawing calls, which keep to its paint clip, or keeps to the paint clip itself.  [`CMapsCanvasDraw`] can: the
+native canvas blits the maps cut to the clip ([`CNativeCanvas::DrawMaps`], [`CMaps::Blit`], [`CBaseMap::BlitClipped`]),
+and is cleared only there ([`CNativeCanvas::Clear`]).  Other draws are drawn whole.
+
+Cels and maps are drawn by the native canvas, blended by their opacity: a software canvas blits them onto its image
+through the image's blitter cache ([`CNativeCanvas::DrawCel`]), which keeps a blitter for each cel, so a new image (the
+canvas resized) starts with new blitters.  The blitters don't change the colours' order, so a cel drawn on a canvas is
+in the canvas's colour format, as the fonts' and themes' images are made ([`CColourFormatHelper`]).
 
 A draw that makes its own pixels (a 3D scene, a circuit) borrows the native canvas's for the area it may draw on
 ([`CCanvas::BeginPixels`]: all of the native canvas, or what a partial paint's clip leaves), writes every pixel of it,

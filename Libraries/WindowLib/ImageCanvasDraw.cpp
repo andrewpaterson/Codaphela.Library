@@ -30,7 +30,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 void CImageCanvasDraw::Init(Ptr<CImageCel> pCel, bool bStretch)
 {
 	PreInit();
-	CBlitCanvasDraw::Init();
+	CCanvasDraw::Init();
 	mpCel = pCel;
 	mbStretch = bStretch;
 	meHorizontal = CSH_Left;
@@ -46,7 +46,7 @@ void CImageCanvasDraw::Init(Ptr<CImageCel> pCel, bool bStretch)
 //////////////////////////////////////////////////////////////////////////
 void CImageCanvasDraw::Class(void)
 {
-	CBlitCanvasDraw::Class();
+	CCanvasDraw::Class();
 	M_Pointer(mpCel);
 	U_Bool(mbStretch);
 	U_Enum(meHorizontal);
@@ -61,7 +61,7 @@ void CImageCanvasDraw::Class(void)
 //////////////////////////////////////////////////////////////////////////
 bool CImageCanvasDraw::Save(CObjectWriter* pcFile)
 {
-	CBlitCanvasDraw::Save(pcFile);
+	CCanvasDraw::Save(pcFile);
 	return false;
 }
 
@@ -72,7 +72,7 @@ bool CImageCanvasDraw::Save(CObjectWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CImageCanvasDraw::Load(CObjectReader* pcFile)
 {
-	CBlitCanvasDraw::Load(pcFile);
+	CCanvasDraw::Load(pcFile);
 	return false;
 }
 
@@ -83,12 +83,8 @@ bool CImageCanvasDraw::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CImageCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 {
-	SInt32Vec2			sSize;
-	SInt32Vec2			sCelSize;
-	SInt32Vec2			sOrigin;
-	bool				bResult;
-	Ptr<CImage>			pImage;
-	Ptr<CImageBlitter>	pBlitter;
+	SInt32Vec2	sSize;
+	SInt32Vec2	sCelSize;
 
 	if (!pCanvas->IsValid())
 	{
@@ -105,41 +101,14 @@ bool CImageCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	{
 		return true;
 	}
-	pImage = StartBlit(pCanvas);
-	if (pImage.IsNull())
-	{
-		return true;
-	}
 
-	//The image being drawn onto keeps the blitters that draw onto it, so a new image starts with new blitters.
-	if (mbStretch)
-	{
-		pBlitter = pImage->GetBlitterCache()->CreateSizingImageBlitter(mpCel);
-	}
-	else
-	{
-		pBlitter = pImage->GetBlitterCache()->CreateImageBlitter(mpCel);
-	}
-	if (pBlitter.IsNull())
-	{
-		return false;
-	}
-
-	//The image holds the part of the canvas from its native origin.
 	sSize = pCanvas->GetActualSize();
-	sOrigin = pCanvas->GetNativeOrigin();
 	if (mbStretch)
 	{
-		bResult = pBlitter->Blit(-sOrigin.x, -sOrigin.y, sSize.x, sSize.y);
+		return pCanvas->DrawCel(0, 0, sSize.x, sSize.y, mpCel);
 	}
-	else
-	{
-		sCelSize = GetDesiredSize();
-		bResult = pBlitter->Blit(AlignComponentHorizontal(meHorizontal, sCelSize.x, sSize.x) - sOrigin.x, AlignComponentVertical(meVertical, sCelSize.y, sSize.y) - sOrigin.y);
-	}
-
-	FinishBlit(pCanvas);
-	return bResult;
+	sCelSize = GetDesiredSize();
+	return pCanvas->DrawCel(AlignComponentHorizontal(meHorizontal, sCelSize.x, sSize.x), AlignComponentVertical(meVertical, sCelSize.y, sSize.y), mpCel);
 }
 
 

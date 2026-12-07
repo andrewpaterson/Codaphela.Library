@@ -189,6 +189,21 @@ Step 1 (2026-12-07).  CNativeCanvas::BeginPixels, EndPixels and ReadPixels, by d
   from git archive snapshots before and after, are the same bytes, but for what differs between two runs of the same build
   (where the pointer left LogiCim hovering, and its status bar's simulation rate).
 
+Step 2 (2026-12-07).  Cels and maps are drawn by the native canvas: CNativeCanvas::DrawCel (placed, or sized) and DrawMaps, by
+  default blitted onto the image the software canvases hold through its blitter cache, as CBlitCanvasDraw did; CCanvas's
+  DrawCel and DrawMaps work in the canvas's space and cut to its paint clip.  CImageCanvasDraw and CMapsCanvasDraw draw through
+  them, CBlitCanvasDraw is deleted, and so are CNativeCanvas::GetImageOrNull and CCanvas's, the old unblended DrawCel of the
+  GDI and X11 canvases, and TestWindowLib's CNoImageRefWindowFactory (every native canvas now draws cels itself, so a canvas
+  without an image is no longer a case; TestCanvasDrawWithoutNativeImage became TestCanvasDrawMovedViewport).  CWinRefCanvas
+  counts a cel or maps drawn while lent.  CCircuitCanvasDraw (LogiCim) paints into BeginPixels's area when it is the whole
+  canvas, else into its own image as before (Q5).  HCP65IDERef fails its run if pixels were misused (Q3).  The option 1
+  drawers already drew their own image with DrawImage, and the 3D ones show theirs through a CImageCanvasDraw, so DrawCel now
+  (Q5); none of them changed.
+  Proof: TestWindowLib passes (Release and Debug x64); g++ compiles the changed WindowLib, WinRefLib, X11Lib and test files;
+  the GDI snapshots of the IDE and WindowInputTester are the same bytes as step 1's before, LogiCim's the same pixels; all 749
+  of the IDE's checks pass, on HCP65IDERef with the misuse count; TestSculptLib passes; the HCP65 and X65C64 emulators,
+  HCP65-Tester and HCP65-Sculpt build (Release x64).
+
 
 Questions for the user
 ----------------------
@@ -208,3 +223,24 @@ Q2. BeginPixels's area is chosen by the canvas, not asked for by the drawer: CCa
 Q3. A misuse on WinRefLib (drawing, reading or lending while the pixels are lent) is counted by the factory and not done,
     rather than an assert that stops the run; tests check the count (STestWindow's Kill asserts it's 0).  The IDE's and
     LogiCim's checks, on WinRefLib too, don't check it yet; step 2 adds that where they make their factories.
+    Step 2: only the IDE's checks run on WinRefLib (HCP65IDERef); its run fails if the count isn't 0.  LogiCim has no
+    WinRefLib build, so its circuit's use of BeginPixels is proved by its snapshots only.
+
+Q4. CMaps doesn't emit cels yet.  The native canvas draws a whole CMaps (CNativeCanvas::DrawMaps): the software canvases blit it
+    exactly as before (same bytes, one blitter per layer, no lookup per tile), and step 4's Vulkan canvas will walk the maps'
+    visible tiles itself and draw each as a quad from the glyph image's texture.  The plan had CMaps emit a DrawCel per tile to
+    any canvas; that would give GDI a blitter-cache lookup per glyph for nothing.  Done that way meanwhile.
+
+Q5. Of the option 2 drawers only CCircuitCanvasDraw (LogiCim) uses BeginPixels: its painter writes the canvas's format
+    straight into the lent pixels, which saves its image and a copy each frame.  The 3D ones (CSceneCanvasDraw,
+    CVRMLCanvasDraw, CBoardSceneDraw) keep rendering into an image of their own, shown as a cel (CImageCanvasDraw,
+    CCanvas::DrawCel).  They could render into the lent pixels too when the area is the whole canvas (their image is already
+    B, G, R, X), saving a copy of the view a frame, but the rasteriser's target and depth buffer are made for its image and
+    kept across paints, and step 5 replaces the rasteriser in a window with Vulkan rendering into the canvas.  Left as they
+    are meanwhile; say if the copy is worth taking away before step 5.
+
+Q6. A cel drawn on a canvas must be in the canvas's colour format: the blitters don't change the colours' order (a plain RGB
+    cel on GDI's B, G, R, X draws nothing and DrawCel returns false), whereas DrawImage converts.  The fonts' and themes' cels
+    are made in the window's format already, so nothing changed for them; TestWinGDICanvas's cel is now B, G, R, X.  The
+    Vulkan canvas will take any format its textures can.  Left as it is meanwhile; the other way is a converting blitter in
+    SupportLib.

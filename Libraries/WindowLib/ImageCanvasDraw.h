@@ -20,14 +20,14 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __IMAGE_CANVAS_DRAW_H__
 #define __IMAGE_CANVAS_DRAW_H__
-#include "SupportLib/ImageCelBlitterCache.h"
-#include "BlitCanvasDraw.h"
+#include "SupportLib/ImageCel.h"
+#include "CanvasDraw.h"
 #include "ContainerStyle.h"
 
 
 //Draws its cel at the top left of the canvas, or where its alignment puts it, or stretched (or shrunk) to the whole
 //canvas.  A backing draw, if it has one, is drawn first, under the cel (a menu item's frame round its icon when on).
-class CImageCanvasDraw : public CBlitCanvasDraw
+class CImageCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CImageCanvasDraw);
 DESTRUCTABLE(CImageCanvasDraw);

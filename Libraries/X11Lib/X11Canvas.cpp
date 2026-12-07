@@ -139,16 +139,6 @@ void CX11Canvas::CopyCanvas(CNativeCanvas* pcSourceCanvas)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CX11Canvas::GetImageOrNull(void)
-{
-	return GetImage();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CX11Canvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour)
 {
 	int	iLeft;
@@ -246,21 +236,6 @@ void CX11Canvas::DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect*
 		       &((uint32*)pcX11Source->mpuiPixelData)[(iSourceY + y) * pcX11Source->msSize.x + iSourceX],
 		       iWidth * sizeof(uint32));
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CX11Canvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSource)
-{
-	if (pSource.IsNull() || GetImage().IsNull())
-	{
-		return;
-	}
-
-	CImageCopier::Copy(pSource, GetImage(), iX, iY);
 }
 
 

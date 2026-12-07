@@ -25,6 +25,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/ColourARGB32.h"
 #include "SupportLib/Int32Rect.h"
 #include "SupportLib/Image.h"
+#include "SupportLib/ImageCel.h"
+#include "SupportLib/Maps.h"
 #include "Component.h"
 #include "CanvasDraw.h"
 #include "DamageArea.h"
@@ -98,12 +100,14 @@ public:
 	void				InvalidateArea(CInt32Rect* pcRect);
 
 	void				CopyCanvas(Ptr<CCanvas> pSourceCanvas);
-	Ptr<CImage>			GetImageOrNull(void);  //The native canvas's pixels as an image, NULL if it has none (a canvas draw then blits into an image of its own).  Its top left is GetNativeOrigin in the canvas.
 
 	void				DrawCanvas(int iX, int iY, Ptr<CCanvas> pSourceCanvas, CInt32Rect* pcClip = NULL);  //Into the native canvas's own space.
 	void				DrawBox(CInt32Rect* pcRect, bool bFilled, ARGB32 sColour);  //These three are in the canvas's space and cut to its native canvas.
 	void				DrawPixel(int iX, int iY, ARGB32 sColour);
 	void				DrawImage(int iX, int iY, Ptr<CImage> pImage);  //Not cut to the paint clip.
+	bool				DrawCel(int iX, int iY, Ptr<CImageCel> pCel);  //These three are in the canvas's space and cut to its paint clip.
+	bool				DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageCel> pCel);
+	bool				DrawMaps(Ptr<CMaps> pMaps);
 	Ptr<CImage>			BeginPixels(CInt32Rect* pcArea);
 	void				EndPixels(void);
 	Ptr<CImage>			ReadPixels(CInt32Rect* pcArea = NULL);

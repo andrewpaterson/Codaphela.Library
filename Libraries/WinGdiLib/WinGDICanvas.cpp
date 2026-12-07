@@ -136,18 +136,6 @@ void CWinGDICanvas::CopyCanvas(CNativeCanvas* pcSourceCanvas)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The DIB section's pixels.  Nothing draws on them with GDI (see the
-// class), so they are always up to date.
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CWinGDICanvas::GetImageOrNull(void)
-{
-	return GetImage();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The rectangle includes its right and bottom edges.  An opaque canvas
 // takes the colour without its alpha, as GDI's FillRect did, with its
 // fourth byte 0; a transparent one takes it multiplied by its opacity.
@@ -251,21 +239,6 @@ void CWinGDICanvas::DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Re
 		       &((uint32*)pcGDISource->mpuiPixelData)[(iSourceY + y) * pcGDISource->msSize.x + iSourceX],
 		       (size_t)iWidth * sizeof(uint32));
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CWinGDICanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSource)
-{
-	if (pSource.IsNull() || GetImage().IsNull())
-	{
-		return;
-	}
-
-	CImageCopier::Copy(pSource, GetImage(), iX, iY);
 }
 
 

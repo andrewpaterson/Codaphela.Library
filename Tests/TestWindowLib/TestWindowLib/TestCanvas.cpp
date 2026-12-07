@@ -25,7 +25,6 @@
 #include "BorderCanvasDraw.h"
 #include "BoxFillCanvasDraw.h"
 #include "TickTestRefWindow.h"
-#include "NoImageRefWindowFactory.h"
 #include "DarkForest.h"
 #include "TickTestCanvas.h"
 #include "DataTestRefWindow.h"
@@ -381,7 +380,7 @@ void TestCanvasImageConvert(void)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void RenderCanvasDrawFrames(bool bNativeImage, char* szDirectory, size uiNumFrames, SInt32Vec2* asMapsSizes, SInt32Vec2* asImageSizes, SInt32Vec2* asViewports, bool bClearWindow)
+void RenderCanvasDrawFrames(char* szDirectory, size uiNumFrames, SInt32Vec2* asMapsSizes, SInt32Vec2* asImageSizes, SInt32Vec2* asViewports, bool bClearWindow)
 {
 	CFileUtil					cFileUtil;
 	Ptr<CWinRefWindowFactory>	pFactory;
@@ -391,7 +390,6 @@ void RenderCanvasDrawFrames(bool bNativeImage, char* szDirectory, size uiNumFram
 	//are given each following size in turn and painted again.  Changing a canvas's size recreates its native canvas.
 	//If asViewports is not NULL the maps viewport is moved before each frame too.
 	//If bClearWindow is true the window is given a canvas draw that clears it to black before each frame.
-	//If bNativeImage is false the native canvases have no image (CNoImageRefWindowFactory).
 	cFileUtil.RemoveDir(szDirectory);
 	cFileUtil.MakeDir(szDirectory);
 
@@ -417,14 +415,7 @@ void RenderCanvasDrawFrames(bool bNativeImage, char* szDirectory, size uiNumFram
 		CColourFormatHelper			cHelper;
 		size						i;
 
-		if (bNativeImage)
-		{
-			pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 48, 32, szDirectory);
-		}
-		else
-		{
-			pFactory = OMalloc<CNoImageRefWindowFactory>(&gcMemoryAllocator, 48, 32, szDirectory);
-		}
+		pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 48, 32, szDirectory);
 		pFloorPlanImage = ReadSpaceImage("SpaceCrusade", "FloorPlan.png");
 		cRandom.Init(2345);
 
@@ -524,25 +515,22 @@ void RenderCanvasDrawFrames(bool bNativeImage, char* szDirectory, size uiNumFram
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void TestCanvasDrawWithoutNativeImage(void)
+void TestCanvasDrawMovedViewport(void)
 {
 	CFileUtil	cFileUtil;
 	SInt32Vec2	asMapsSizes[3] = { SInt32Vec2(20, 16), SInt32Vec2(24, 20), SInt32Vec2(24, 20) };
 	SInt32Vec2	asImageSizes[3] = { SInt32Vec2(-1, -1), SInt32Vec2(16, 14), SInt32Vec2(16, 14) };
 	SInt32Vec2	asViewports[3] = { SInt32Vec2(0, 0), SInt32Vec2(0, 0), SInt32Vec2(3, 2) };
 
-	//Without a native image the canvas draws blit into an image of their own, resize it when the canvas changes size
-	//and copy it onto the canvas.  That must give exactly the frames drawing straight into the native image does.
-	//The last frame keeps the same size but moves the viewport so the reused image must be drawn into again.
-	RenderCanvasDrawFrames(true, "Output" _FS_ "CanvasDrawNativeImage", 3, asMapsSizes, asImageSizes, asViewports, false);
-	RenderCanvasDrawFrames(false, "Output" _FS_ "CanvasDrawNoNativeImage", 3, asMapsSizes, asImageSizes, asViewports, false);
+	//The last frame keeps the same size but moves the maps' viewport, so the canvas must be drawn again with the blitters
+	//it already has: exactly the frame drawn at that size and viewport from the start.
+	RenderCanvasDrawFrames("Output" _FS_ "CanvasDrawMoved", 3, asMapsSizes, asImageSizes, asViewports, false);
+	RenderCanvasDrawFrames("Output" _FS_ "CanvasDrawMovedFresh", 1, &asMapsSizes[2], &asImageSizes[2], &asViewports[2], false);
 
-	AssertFile("Output" _FS_ "CanvasDrawNativeImage" _FS_ "Frame0.png", "Output" _FS_ "CanvasDrawNoNativeImage" _FS_ "Frame0.png");
-	AssertFile("Output" _FS_ "CanvasDrawNativeImage" _FS_ "Frame1.png", "Output" _FS_ "CanvasDrawNoNativeImage" _FS_ "Frame1.png");
-	AssertFile("Output" _FS_ "CanvasDrawNativeImage" _FS_ "Frame2.png", "Output" _FS_ "CanvasDrawNoNativeImage" _FS_ "Frame2.png");
+	AssertFile("Output" _FS_ "CanvasDrawMovedFresh" _FS_ "Frame0.png", "Output" _FS_ "CanvasDrawMoved" _FS_ "Frame2.png");
 
-	cFileUtil.RemoveDir("Output" _FS_ "CanvasDrawNativeImage");
-	cFileUtil.RemoveDir("Output" _FS_ "CanvasDrawNoNativeImage");
+	cFileUtil.RemoveDir("Output" _FS_ "CanvasDrawMoved");
+	cFileUtil.RemoveDir("Output" _FS_ "CanvasDrawMovedFresh");
 }
 
 
@@ -560,9 +548,9 @@ void TestCanvasDrawResize(void)
 	//A frame after resizing must therefore be exactly the frame drawn at that size from the start.  The window clears
 	//itself each frame so nothing is left behind where the canvases were before they shrank.
 	//Clearing happens before the canvases are drawn, so a single frame is the same whether the window clears or not.
-	RenderCanvasDrawFrames(true, "Output" _FS_ "CanvasDrawResized", 3, asMapsSizes, asImageSizes, NULL, true);
-	RenderCanvasDrawFrames(true, "Output" _FS_ "CanvasDrawFresh", 1, &asMapsSizes[1], &asImageSizes[1], NULL, true);
-	RenderCanvasDrawFrames(true, "Output" _FS_ "CanvasDrawUncleared", 1, &asMapsSizes[1], &asImageSizes[1], NULL, false);
+	RenderCanvasDrawFrames("Output" _FS_ "CanvasDrawResized", 3, asMapsSizes, asImageSizes, NULL, true);
+	RenderCanvasDrawFrames("Output" _FS_ "CanvasDrawFresh", 1, &asMapsSizes[1], &asImageSizes[1], NULL, true);
+	RenderCanvasDrawFrames("Output" _FS_ "CanvasDrawUncleared", 1, &asMapsSizes[1], &asImageSizes[1], NULL, false);
 
 	AssertFile("Output" _FS_ "CanvasDrawFresh" _FS_ "Frame0.png", "Output" _FS_ "CanvasDrawResized" _FS_ "Frame1.png");
 	AssertFile("Output" _FS_ "CanvasDrawResized" _FS_ "Frame0.png", "Output" _FS_ "CanvasDrawResized" _FS_ "Frame2.png");
@@ -1072,7 +1060,7 @@ void TestCanvasOutlivesKilledWindow(void)
 		pWindowFill->AddComponent(pCanvas);
 
 		pTestWindow->Show();
-		AssertTrue(pCanvas->GetImageOrNull().IsNotNull());
+		AssertNotNull(pCanvas->GetNativeCanvas());
 
 		pWindowFill = NULL;
 		ORoot()->Remove(pTestWindow);
@@ -1095,15 +1083,13 @@ void TestCanvasOutlivesKilledWindow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //																		//
-// An image draw onto a canvas without an image of its own blits into	//
-// one of the canvas's format.  Made transparent, the canvas has an		//
-// opacity channel, and so must that image: around the cel the canvas	//
-// stays clear, not opaque black.										//
+// Made transparent, a canvas has an opacity channel: around the cel an	//
+// image draw draws, the canvas stays clear, not opaque black.			//
 //																		//
 //////////////////////////////////////////////////////////////////////////
 void TestCanvasImageDrawFollowsTransparency(void)
 {
-	Ptr<CNoImageRefWindowFactory>	pNativeFactory;
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
 	CFileUtil						cFileUtil;
 	char							szDirectory[] = "Output" _FS_ "CanvasImageDrawFollowsTransparency";
 
@@ -1122,7 +1108,7 @@ void TestCanvasImageDrawFollowsTransparency(void)
 		Ptr<CImage>				pPixels;
 		uint8*					puiPixels;
 
-		pNativeFactory = OMalloc<CNoImageRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
 		pTestWindow = OMalloc<CWindow>("Image Draw Transparency", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		ORoot()->Add(pTestWindow);
@@ -1139,7 +1125,6 @@ void TestCanvasImageDrawFollowsTransparency(void)
 		pWindowFill->AddComponent(pCanvas);
 
 		pTestWindow->Show();
-		AssertTrue(pCanvas->GetImageOrNull().IsNull());
 
 		AssertTrue(pCanvas->SetTransparent(true));
 		pTestWindow->Paint();
@@ -1242,7 +1227,7 @@ void TestCanvasZeroAreaHasNoNativeCanvas(void)
 		pWindow->Paint();
 		AssertInt(0, pFactory->miCreates);
 		AssertNull(pCanvas->GetNativeCanvas());
-		AssertTrue(pCanvas->GetImageOrNull().IsNull());
+		AssertTrue(pCanvas->ReadPixels().IsNull());
 
 		pCanvas->SetDesiredSize(4, 3);
 		pWindow->Paint();
@@ -1956,7 +1941,7 @@ void TestCanvas(void)
 	TestCanvasWriteImageRGB();
 	TestCanvasImageConvert2();
 	TestCanvasWriteImageBGRX();
-	TestCanvasDrawWithoutNativeImage();
+	TestCanvasDrawMovedViewport();
 	TestCanvasDrawResize();
 	TestCanvasMismatchedFormat();
 	TestCanvasNested();

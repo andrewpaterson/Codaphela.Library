@@ -24,6 +24,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "NativeComponent.h"
 #include "SupportLib/ColourARGB32.h"
 #include "SupportLib/ImageCel.h"
+#include "SupportLib/Maps.h"
 #include "SupportLib/Int32Rect.h"
 
 
@@ -31,8 +32,9 @@ class CCanvas;
 //A canvas's pixels and the drawing calls on them.  Nothing outside a native canvas touches its pixels: a drawer that makes
 //its own pixels lends the canvas's for an area with BeginPixels, writes every pixel of it, and gives them back with
 //EndPixels, drawing nothing else in between; what is in the area at BeginPixels is undefined.  ReadPixels copies pixels out,
-//for snapshots, a redraw's check and tests.  The software native canvases hold their pixels in an image (SetImage), which
-//the defaults here use: lending it is lending the image itself.
+//for snapshots, a redraw's check and tests.  Cels, images and maps are drawn by the native canvas, blended where they have
+//opacity.  The software native canvases hold their pixels in an image (SetImage), which the defaults here use: lending it is
+//lending the image itself, and cels and maps are blitted onto it through its blitter cache.
 class CNativeCanvas : public CNativeComponent
 {
 CONSTRUCTABLE(CNativeCanvas);
@@ -54,14 +56,15 @@ protected:
 	virtual Ptr<CImage>	ReadPixels(CInt32Rect* pcArea);
 
 	virtual void		CopyCanvas(CNativeCanvas* pcSourceCanvas) =0;
-	virtual Ptr<CImage>	GetImageOrNull(void) =0;
 	virtual void		Clear(void);
 	virtual void		Clear(CInt32Rect* pcRect);
 
 	virtual void		DrawBox(CInt32Rect* pcRect, bool bFilled, ARGB32 sColour) =0;
 	virtual void		DrawPixel(int iX, int iY, ARGB32 sColour) =0;
 	virtual void		DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip) =0;  //pcClip may be NULL.
-	virtual void		DrawCel(int iX, int iY, Ptr<CImageCel> pSource) =0;
+	virtual bool		DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* pcClip);  //pcClip may be NULL.
+	virtual bool		DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageCel> pSource, CInt32Rect* pcClip);
+	virtual bool		DrawMaps(Ptr<CMaps> pMaps, CInt32Rect* pcClip);
 	virtual void		DrawImage(int iX, int iY, Ptr<CImage> pSource) =0;
 
 			SInt32Vec2	GetSize(void) const;

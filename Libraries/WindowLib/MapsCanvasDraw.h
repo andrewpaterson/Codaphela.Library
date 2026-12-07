@@ -21,10 +21,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __MAPS_CANVAS_DRAW_H__
 #define __MAPS_CANVAS_DRAW_H__
 #include "SupportLib/Maps.h"
-#include "BlitCanvasDraw.h"
+#include "CanvasDraw.h"
 
 
-class CMapsCanvasDraw : public CBlitCanvasDraw
+//Draws its maps with their viewport's top left at the canvas's (CCanvas::DrawMaps).
+class CMapsCanvasDraw : public CCanvasDraw
 {
 CONSTRUCTABLE(CMapsCanvasDraw);
 DESTRUCTABLE(CMapsCanvasDraw);

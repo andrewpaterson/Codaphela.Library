@@ -76,7 +76,6 @@
     <ClCompile Include="BoxFillCanvasDraw.cpp" />
     <ClCompile Include="TestPartialRedraw.cpp" />
     <ClCompile Include="DarkForest.cpp" />
-    <ClCompile Include="NoImageRefWindowFactory.cpp" />
     <ClCompile Include="SpaceCrusade.cpp" />
     <ClCompile Include="TestRefWindowCanvasDraw.cpp" />
     <ClCompile Include="TestCanvas.cpp" />
@@ -189,7 +188,6 @@
     <ClInclude Include="BorderCanvasDraw.h" />
     <ClInclude Include="BoxFillCanvasDraw.h" />
     <ClInclude Include="DarkForest.h" />
-    <ClInclude Include="NoImageRefWindowFactory.h" />
     <ClInclude Include="WaitTestRefWindow.h" />
     <ClInclude Include="SpaceCrusade.h" />
     <ClInclude Include="TestRefWindowCanvasDraw.h" />

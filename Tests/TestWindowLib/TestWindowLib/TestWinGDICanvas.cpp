@@ -276,7 +276,7 @@ void TestWinGDICanvasComposites(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Images and cels are copied onto the canvas.
+// Images are copied onto the canvas, cels blitted.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWinGDICanvasImages(void)
@@ -313,9 +313,22 @@ void TestWinGDICanvasImages(void)
 		AssertGDIPixels("00000000 00FF0000 0000FF00 00000000 "
 						"00000000 000000FF 00FFFFFF 00000000", pCanvas);
 
-		//Its right column.
+		//A cel is blitted, as the cel blitters do, which don't change the colours' order: a cel drawn on a canvas is in the
+		//canvas's format, B, G, R, X here.  The same colours' right column.
+		pImage = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_BLUE, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_RED, IMAGE_IGNORED, CHANNEL_STOP);
+		puiData = (uint8*)pImage->GetData();
+		for (i = 0; i < 16; i++)
+		{
+			puiData[i] = 0;
+		}
+		puiData[2] = 255;
+		puiData[5] = 255;
+		puiData[8] = 255;
+		puiData[12] = 255;
+		puiData[13] = 255;
+		puiData[14] = 255;
 		pCel = OMalloc<CImageCel>(pImage, 1, 0, 2, 2);
-		((CWinGDICanvas*)pCanvas->GetNativeCanvas())->DrawCel(3, 0, pCel);
+		AssertTrue(pCanvas->DrawCel(3, 0, pCel));
 		AssertGDIPixels("00000000 00FF0000 0000FF00 0000FF00 "
 						"00000000 000000FF 00FFFFFF 00FFFFFF", pCanvas);
 

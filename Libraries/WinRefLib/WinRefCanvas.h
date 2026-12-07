@@ -48,7 +48,6 @@ public:
 	Ptr<CImage>		ReadPixels(CInt32Rect* pcArea) override;
 
 	void			CopyCanvas(CNativeCanvas* pcSourceCanvas) override;
-	Ptr<CImage>		GetImageOrNull(void);
 	Ptr<CImage>		GetNativeImage(void) const;
 	void			Clear(void) override;
 	void			Clear(CInt32Rect* pcRect) override;
@@ -56,7 +55,9 @@ public:
 	void			DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour) override;
 	void			DrawPixel(int32 iX, int32 iY, ARGB32 sColour) override;
 	void			DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip) override;
-	void			DrawCel(int iX, int iY, Ptr<CImageCel> pSourceCel);
+	bool			DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* pcClip) override;
+	bool			DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageCel> pSource, CInt32Rect* pcClip) override;
+	bool			DrawMaps(Ptr<CMaps> pMaps, CInt32Rect* pcClip) override;
 	void			DrawImage(int iX, int iY, Ptr<CImage> pSourceImage);
 
 protected:

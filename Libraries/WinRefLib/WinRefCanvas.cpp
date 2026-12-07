@@ -229,18 +229,7 @@ void CWinRefCanvas::Clear(CInt32Rect* pcRect)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CWinRefCanvas::GetImageOrNull(void)
-{
-	return GetImage();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The canvas's pixels, even when GetImageOrNull hides them (a test canvas
-// pretending to have no native image still has its frames saved).
+// The canvas's pixels, for the window's frames and presents.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> CWinRefCanvas::GetNativeImage(void) const
@@ -375,13 +364,41 @@ void CWinRefCanvas::SetColour(ARGB32 sColour)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinRefCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSourceCel)
+bool CWinRefCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* pcClip)
 {
 	if (IsLent())
 	{
-		return;
+		return true;
 	}
-	CImageCopier::Copy(pSourceCel, mpcImage, iX, iY);
+	return CNativeCanvas::DrawCel(iX, iY, pSource, pcClip);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWinRefCanvas::DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageCel> pSource, CInt32Rect* pcClip)
+{
+	if (IsLent())
+	{
+		return true;
+	}
+	return CNativeCanvas::DrawCel(iX, iY, iWidth, iHeight, pSource, pcClip);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWinRefCanvas::DrawMaps(Ptr<CMaps> pMaps, CInt32Rect* pcClip)
+{
+	if (IsLent())
+	{
+		return true;
+	}
+	return CNativeCanvas::DrawMaps(pMaps, pcClip);
 }
 
 

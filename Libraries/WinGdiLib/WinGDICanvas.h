@@ -45,12 +45,10 @@ public:
 	void			Paint(HDC hDC, int32 iWidth, int32 iHeight);
 
 	void			CopyCanvas(CNativeCanvas* pcSourceCanvas);
-	Ptr<CImage>		GetImageOrNull(void);
 
 	void			DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour);
 	void			DrawPixel(int32 iX, int32 iY, ARGB32 sColour);
 	void			DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip);
-	void			DrawCel(int iX, int iY, Ptr<CImageCel> pSource);
 	void			DrawImage(int iX, int iY, Ptr<CImage> pSource);
 
 protected:

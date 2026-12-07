@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "SupportLib/ImageCelBlitterCache.h"
 #include "NativeWindowFactory.h"
 #include "Canvas.h"
 #include "NativeCanvas.h"
@@ -186,7 +187,7 @@ void CNativeCanvas::Clear(void)
 {
 	Ptr<CImage>	pImage;
 
-	pImage = GetImageOrNull();
+	pImage = GetImage();
 	if (pImage.IsNotNull())
 	{
 		pImage->Black();
@@ -209,7 +210,7 @@ void CNativeCanvas::Clear(CInt32Rect* pcRect)
 	size		uiPixelBytes;
 	int32		y;
 
-	pImage = GetImageOrNull();
+	pImage = GetImage();
 	if (pImage.IsNull() || (pImage->GetWidth() == 0) || (pImage->GetHeight() == 0))
 	{
 		return;
@@ -228,6 +229,86 @@ void CNativeCanvas::Clear(CInt32Rect* pcRect)
 	{
 		memset(&puiData[((size)y * uiWidth + (size)cClear.GetLeft()) * uiPixelBytes], 0, (size)cClear.GetWidth() * uiPixelBytes);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Draws the cel with its top left at iX, iY, cut to pcClip (if not NULL)
+// and the canvas, blended by its opacity if it has any, through a blitter
+// onto the canvas's image.  The image keeps the blitters that draw onto it,
+// so a new image (the canvas resized) starts with new blitters.  False if
+// the cel can't be blitted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNativeCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* pcClip)
+{
+	Ptr<CImage>			pImage;
+	Ptr<CImageBlitter>	pBlitter;
+
+	pImage = GetImage();
+	if (pSource.IsNull() || pImage.IsNull())
+	{
+		return true;
+	}
+	pBlitter = pImage->GetBlitterCache()->CreateImageBlitter(pSource);
+	if (pBlitter.IsNull())
+	{
+		return false;
+	}
+	return pBlitter->Blit(iX, iY, pcClip);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As DrawCel, the cel stretched (or shrunk) to iWidth by iHeight.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNativeCanvas::DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageCel> pSource, CInt32Rect* pcClip)
+{
+	Ptr<CImage>			pImage;
+	Ptr<CImageBlitter>	pBlitter;
+
+	pImage = GetImage();
+	if (pSource.IsNull() || pImage.IsNull())
+	{
+		return true;
+	}
+	pBlitter = pImage->GetBlitterCache()->CreateSizingImageBlitter(pSource);
+	if (pBlitter.IsNull())
+	{
+		return false;
+	}
+	return pBlitter->Blit(iX, iY, iWidth, iHeight, pcClip);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Blits the maps' viewport onto the canvas's image, its top left at the
+// canvas's, cut to pcClip if it isn't NULL.  The maps' blitters are kept by
+// the image they blit onto (CMaps::SetCacheAndViewport), made as needed.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNativeCanvas::DrawMaps(Ptr<CMaps> pMaps, CInt32Rect* pcClip)
+{
+	Ptr<CImage>	pImage;
+
+	pImage = GetImage();
+	if (pMaps.IsNull() || pImage.IsNull())
+	{
+		return true;
+	}
+	pMaps->SetCacheAndViewport(pImage->GetBlitterCache(), pImage);
+	if (!pMaps->HasCelBlitters())
+	{
+		if (!pMaps->CreateCelBlitters())
+		{
+			return false;
+		}
+	}
+	return pMaps->Blit(false, pcClip);
 }
 
 

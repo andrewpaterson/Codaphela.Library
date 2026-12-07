@@ -505,20 +505,6 @@ void CCanvas::CopyCanvas(Ptr<CCanvas> pSourceCanvas)
 
 //////////////////////////////////////////////////////////////////////////
 //
-//
-//////////////////////////////////////////////////////////////////////////
-Ptr<CImage> CCanvas::GetImageOrNull(void)
-{
-	if (mpcNativeCanvas == NULL)
-	{
-		return NULL;
-	}
-	return mpcNativeCanvas->GetImageOrNull();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // Whether the canvas is drawn as one opaque colour, psColour, straight
 // into pWindowCanvas.  Not the window's own canvas, nor a canvas in
 // another format than the window's, which can't be drawn onto it.
@@ -799,6 +785,70 @@ void CCanvas::DrawImage(int iX, int iY, Ptr<CImage> pImage)
 		return;
 	}
 	mpcNativeCanvas->DrawImage(iX - msNativeOrigin.x, iY - msNativeOrigin.y, pImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cel with its top left at iX, iY, blended by its opacity if it has
+// any.  False if it can't be drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pCel)
+{
+	CInt32Rect	cDrawable;
+
+	if (mpcNativeCanvas == NULL)
+	{
+		return true;
+	}
+	GetDrawableBounds(&cDrawable);
+	return mpcNativeCanvas->DrawCel(iX - msNativeOrigin.x, iY - msNativeOrigin.y, pCel, &cDrawable);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cel stretched (or shrunk) to iWidth by iHeight.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCanvas::DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageCel> pCel)
+{
+	CInt32Rect	cDrawable;
+
+	if (mpcNativeCanvas == NULL)
+	{
+		return true;
+	}
+	GetDrawableBounds(&cDrawable);
+	return mpcNativeCanvas->DrawCel(iX - msNativeOrigin.x, iY - msNativeOrigin.y, iWidth, iHeight, pCel, &cDrawable);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The maps with their viewport's top left at the canvas's.  The native
+// canvas holds the part of the canvas from its native origin, so the maps
+// are seen that much further on there.  Cut to the paint clip only when
+// there is one, so a whole draw blits the maps as they are.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCanvas::DrawMaps(Ptr<CMaps> pMaps)
+{
+	SInt32Vec2	sViewport;
+	CInt32Rect	cDrawable;
+	bool		bResult;
+
+	if ((mpcNativeCanvas == NULL) || pMaps.IsNull())
+	{
+		return true;
+	}
+	sViewport = pMaps->GetViewportPosition();
+	pMaps->SetViewportPosition(sViewport.x + msNativeOrigin.x, sViewport.y + msNativeOrigin.y);
+	GetDrawableBounds(&cDrawable);
+	bResult = mpcNativeCanvas->DrawMaps(pMaps, mbPaintClipped ? &cDrawable : NULL);
+	pMaps->SetViewportPosition(sViewport);
+	return bResult;
 }
 
 
