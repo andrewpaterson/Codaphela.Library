@@ -855,7 +855,9 @@ both: `"../Engine.h"` and `"..\Engine.h"` from `Lib/Sub/User.cpp` are `Lib/Engin
 (`"../Lib/Engine.h"` from `Tool/Tool.cpp`, with only `Tool` an include directory), or is
 included from a file in none of them, is looked for on the disk from the including file's
 directory; the file found is the same header as the include directory's, for `#pragma once` too
-`#!case TestPreprocessorOutsideIncludes`.
+`#!case TestPreprocessorOutsideIncludes`.  A full path, quoted or in `<>` (`"D:\Work\File.h"` on
+Windows, `"/home/me/File.h"` on Linux), is that file wherever it is, and is looked for nowhere
+else `#!case TestCPPLexFileAndTimestamp`.
 
 An include directory's headers are its files with no extension (`<vector>`) and those ending
 `.h`, `.hh`, `.hpp`, `.hxx`, `.inl` or `.rh`.  Any other file is found too, on the disk, when an

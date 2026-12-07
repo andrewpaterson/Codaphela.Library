@@ -279,6 +279,22 @@ void CPPIncludes::Find(CExternalString* pcInclude, bool bSystemFile, bool bNext,
 	*ppcHeaderNameMap = NULL;
 
 	szInclude.Init(pcInclude->msz, 0, pcInclude->miLen);
+
+	//A full path ("D:\Output\File.h", "/home/Output/File.h") is that file, wherever it is: not joined to the including
+	//file's directory (which made "\D:\Output\File.h" on Windows) or looked for in the include directories.
+	if (cFileUtil.IsAbsolutePath(szInclude.Text()) && (mcHeaderNames.NumElements() > 0))
+	{
+		szInclude.Replace('/', FILE_SEPARATOR[0]);
+		cFileUtil.CollapsePath(&szInclude);
+		pcHeaderFile = (*mcHeaderNames.Get(0))->FindOutside(szInclude.Text());
+		if (pcHeaderFile)
+		{
+			*ppcCFile = pcHeaderFile;
+			*ppcHeaderNameMap = *mcHeaderNames.Get(0);
+		}
+		szInclude.Kill();
+		return;
+	}
 	szInclude.Replace('\\', '/');
 
 	//A quoted include is looked for in the directory of the file that includes it, then in the directories of the files
