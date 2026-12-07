@@ -50,6 +50,10 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //window's canvas has them.  With no device that has Vulkan 1.3, or told not to (UseVulkan), it's drawn by the rasteriser,
 //and can't be switched.
 //
+//On a canvas whose native canvas is on a Vulkan device (a CVulkanTarget, VulkanWindowLib's canvases) Vulkan draws the frame
+//into it on the device, with no cel and nothing read back: GetImage is NULL.  The renderer is made again on that device the
+//first time, and later scenes' renderers are made on it too.
+//
 //Its animations loop: a skeleton's on each instance of the skeleton, and the scene's own on the scene.  While they play the
 //canvas is drawn again every SCENE_FRAME_MILLISECONDS, from the start of one frame to the start of the next (the window's
 //PostAfter, less the time the frame took).  Paused, or not drawn as its tab isn't
@@ -71,7 +75,7 @@ CONSTRUCTABLE(CSceneCanvasDraw);
 DESTRUCTABLE(CSceneCanvasDraw);
 protected:
 	Ptr<CImageCanvasDraw>		mpCelDraw;
-	Ptr<CImage>					mpImage;  //What it's drawn on.
+	Ptr<CImage>					mpImage;  //What it's drawn on, unless Vulkan draws into the canvas's native canvas.
 	uint32						muiBackground;  //0xAARRGGBB.
 	SInt32Vec2					msSize;  //The canvas size mpImage was made for, -1, -1 for none yet.
 
@@ -161,6 +165,8 @@ protected:
 	bool		StartFromCamera(Ptr<CCamera> pCamera);
 	void		StartFramed(void);
 	void		PlaceCamera(void);
+	void		MakeVulkanFrame(Ptr<CVulkanDevice> pDevice);
+	CVulkanTarget*	FindVulkanTarget(Ptr<CCanvas> pCanvas);
 	bool		DrawRaster(void);
 	void		SetStatus(void);
 	void		Changed(void);

@@ -643,3 +643,44 @@ SVulkanCanvasImage* CVulkanCanvas::GetVulkanImage(void)
 	return &msImage;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVulkanDevice> CVulkanCanvas::GetTargetDevice(void)
+{
+	return mpcPainter->GetDevice();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the painter has recorded is submitted first, so what's drawn into
+// the image is drawn after it; the painter records nothing more until
+// EndTarget says where the image was left.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanCanvas::BeginTarget(SVulkanTarget* psTarget)
+{
+	if ((msImage.sImage.hImage == VK_NULL_HANDLE) || !mpcPainter->Submit())
+	{
+		return false;
+	}
+	psTarget->hImage = msImage.sImage.hImage;
+	psTarget->eLayout = msImage.eLayout;
+	psTarget->iWidth = msImage.iWidth;
+	psTarget->iHeight = msImage.iHeight;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanCanvas::EndTarget(VkImageLayout eLayout)
+{
+	msImage.eLayout = eLayout;
+}
+

@@ -25,6 +25,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Objects.h"
 #include "RenderLib/RenderScene.h"
 #include "WindowLib/Canvas.h"
+#include "WindowLib/NativeCanvas.h"
 #include "WindowLib/Window.h"
 #include "SceneCanvasDraw.h"
 
@@ -252,14 +253,68 @@ void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName)
 	mbVulkan = false;
 	if (mbUseVulkan)
 	{
-		mpVulkanRenderer = mcVulkanFactory.CreateRenderer();
-		mbVulkan = mpVulkanRenderer->IsReady();
+		MakeVulkanFrame(mpVulkanRenderer.IsNotNull() ? mpVulkanRenderer->GetVulkanDevice() : Ptr<CVulkanDevice>());
 	}
+	SetStatus();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Vulkan renderer and frame, on pDevice (a window's) or, if NULL, on
+// a device of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::MakeVulkanFrame(Ptr<CVulkanDevice> pDevice)
+{
+	mpVulkanFrame = NULL;
+	if (pDevice.IsNull())
+	{
+		mpVulkanRenderer = mcVulkanFactory.CreateRenderer();
+	}
+	else
+	{
+		mpVulkanRenderer = OMalloc<CVulkanRenderer>(pDevice);
+	}
+	mbVulkan = mpVulkanRenderer->IsReady();
 	if (mbVulkan)
 	{
 		mpVulkanFrame = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(mpScene, &mcVulkanFactory, mpVulkanRenderer), mpCamera);
 	}
-	SetStatus();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The canvas's native canvas if Vulkan draws the scene into it, its
+// renderer moved to the native canvas's device; NULL if the frame is read
+// back into the cel.
+//
+//////////////////////////////////////////////////////////////////////////
+CVulkanTarget* CSceneCanvasDraw::FindVulkanTarget(Ptr<CCanvas> pCanvas)
+{
+	CVulkanTarget*	pcTarget;
+
+	if (!mbVulkan)
+	{
+		return NULL;
+	}
+	pcTarget = dynamic_cast<CVulkanTarget*>(pCanvas->GetNativeCanvas());
+	if (pcTarget == NULL)
+	{
+		return NULL;
+	}
+	if (&pcTarget->GetTargetDevice() != &mpVulkanRenderer->GetVulkanDevice())
+	{
+		MakeVulkanFrame(pcTarget->GetTargetDevice());
+		if (!mbVulkan)
+		{
+			//Not on that device, so not on any: the rasteriser draws it.
+			mpVulkanRenderer = NULL;
+			return NULL;
+		}
+	}
+	return pcTarget;
 }
 
 
@@ -317,7 +372,8 @@ bool CSceneCanvasDraw::ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What was last drawn, its bytes B, G, R, X: NULL before the first draw.
+// What was last drawn, its bytes B, G, R, X: NULL before the first draw,
+// and while Vulkan draws into the canvas's native canvas.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> CSceneCanvasDraw::GetImage(void) const
@@ -970,12 +1026,14 @@ bool CSceneCanvasDraw::DrawRaster(void)
 //////////////////////////////////////////////////////////////////////////
 bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 {
-	SInt32Vec2	sSize;
-	int64		iNow;
-	int64		iStart;
-	int64		iSpent;
-	float64		fMilliseconds;
-	bool		bDrawn;
+	SInt32Vec2		sSize;
+	SInt32Vec2		sOrigin;
+	int64			iNow;
+	int64			iStart;
+	int64			iSpent;
+	float64			fMilliseconds;
+	bool			bDrawn;
+	CVulkanTarget*	pcTarget;
 
 	sSize = pCanvas->GetActualSize();
 	if ((sSize.x <= 0) || (sSize.y <= 0) || mpScene.IsNull())
@@ -985,7 +1043,17 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	mpcCanvas = &pCanvas;
 	mpcWindow = &pCanvas->GetWindow();
 
-	if ((sSize.x != msSize.x) || (sSize.y != msSize.y))
+	pcTarget = FindVulkanTarget(pCanvas);
+	if (pcTarget)
+	{
+		if (mpImage.IsNotNull())
+		{
+			mpImage = NULL;
+			mpCelDraw->SetCel(Ptr<CImageCel>());
+		}
+		msSize = sSize;
+	}
+	else if ((sSize.x != msSize.x) || (sSize.y != msSize.y) || mpImage.IsNull())
 	{
 		if (mcTarget.mpiDepths != NULL)
 		{
@@ -1002,7 +1070,12 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	PlaceCamera();
 
 	iStart = GetDebugTickCount();
-	if (mbVulkan)
+	if (pcTarget)
+	{
+		sOrigin = pCanvas->GetNativeOrigin();
+		bDrawn = mpVulkanFrame->Draw(pcTarget, msSize.x, msSize.y, sOrigin.x, sOrigin.y, muiBackground);
+	}
+	else if (mbVulkan)
 	{
 		bDrawn = mpVulkanFrame->Draw((uint32*)mpImage->GetData(), msSize.x, msSize.y, muiBackground);
 	}
@@ -1037,6 +1110,10 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	if (!bDrawn)
 	{
 		return false;
+	}
+	if (pcTarget)
+	{
+		return true;
 	}
 	return mpCelDraw->Draw(pCanvas);
 }

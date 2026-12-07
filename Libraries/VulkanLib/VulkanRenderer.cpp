@@ -1342,9 +1342,6 @@ VkCommandBuffer CVulkanRenderer::GetCommands(void) const
 bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 {
 	VkBufferImageCopy	sCopy;
-	VkMemoryBarrier		sToHost;
-	VkSubmitInfo		sSubmit;
-	bool				bResult;
 
 	mcVulkan.vkCmdEndRendering(mhCommands);
 	Barrier(msColour.hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
@@ -1356,6 +1353,75 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 	sCopy.imageExtent.height = (uint32)miHeight;
 	sCopy.imageExtent.depth = 1;
 	mcVulkan.vkCmdCopyImageToBuffer(mhCommands, msColour.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, msReadback.hBuffer, 1, &sCopy);
+	if (!SubmitFrame())
+	{
+		return false;
+	}
+	memcpy(puiPixels, msReadback.pvMapped, (size)miWidth * miHeight * sizeof(uint32));
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Ends the frame by copying the area of it at iX, iY the target's size
+// (cut to the frame) into the target, which is left where a copy writes
+// (psTarget->eLayout says so).  The target is on this renderer's device,
+// and whatever was recorded for it is submitted already (BeginTarget):
+// this submit is after it on the queue.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY)
+{
+	VkImageCopy		sCopy;
+	int32			iWidth;
+	int32			iHeight;
+
+	mcVulkan.vkCmdEndRendering(mhCommands);
+	Barrier(msColour.hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+	Barrier(psTarget->hImage, VK_IMAGE_ASPECT_COLOR_BIT, psTarget->eLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+	psTarget->eLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+
+	iWidth = psTarget->iWidth;
+	iHeight = psTarget->iHeight;
+	if (iX + iWidth > miWidth)
+	{
+		iWidth = miWidth - iX;
+	}
+	if (iY + iHeight > miHeight)
+	{
+		iHeight = miHeight - iY;
+	}
+	if ((iX >= 0) && (iY >= 0) && (iWidth > 0) && (iHeight > 0))
+	{
+		memset(&sCopy, 0, sizeof(sCopy));
+		sCopy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		sCopy.srcSubresource.layerCount = 1;
+		sCopy.srcOffset.x = iX;
+		sCopy.srcOffset.y = iY;
+		sCopy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		sCopy.dstSubresource.layerCount = 1;
+		sCopy.extent.width = (uint32)iWidth;
+		sCopy.extent.height = (uint32)iHeight;
+		sCopy.extent.depth = 1;
+		mcVulkan.vkCmdCopyImage(mhCommands, msColour.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, psTarget->hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &sCopy);
+	}
+	return SubmitFrame();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes what the frame wrote (the pixels read back, the virtual texture's
+// pages wanted) seen by the CPU, submits the frame and waits for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::SubmitFrame(void)
+{
+	VkMemoryBarrier		sToHost;
+	VkSubmitInfo		sSubmit;
+	bool				bResult;
+
 	memset(&sToHost, 0, sizeof(sToHost));
 	sToHost.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
 	sToHost.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT;  //The pixels, and the virtual texture's pages wanted.
@@ -1369,10 +1435,6 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 	sSubmit.pCommandBuffers = &mhCommands;
 	bResult = (mcVulkan.vkQueueSubmit(mhQueue, 1, &sSubmit, mhFence) >= 0) && (mcVulkan.vkWaitForFences(mhDevice, 1, &mhFence, VK_TRUE, UINT64_MAX) >= 0);
 	mcVulkan.vkResetFences(mhDevice, 1, &mhFence);
-	if (bResult)
-	{
-		memcpy(puiPixels, msReadback.pvMapped, (size)miWidth * miHeight * sizeof(uint32));
-	}
 	return bResult;
 }
 

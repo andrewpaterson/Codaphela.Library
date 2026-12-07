@@ -213,6 +213,9 @@ scene's renderer can share:
   first present and made again when the window's size changes or the surface says it's out of date: the window's canvas
   is copied into the swapchain's next image and presented, waiting for the screen (FIFO).  Nothing is drawn with GDI.
   WindowInputTester uses it when given `-vulkan`, and GDI if there's no device that can present.
+- A Vulkan canvas is a target ([`VulkanLib/VulkanTarget.h`]) a 3D scene on the same device draws into: SceneViewLib's
+  scene draw finds it as its canvas's native canvas, and the Vulkan renderer copies the canvas's part of the frame into
+  the canvas's image on the device, after what the painter recorded before it.  Nothing is read back and there's no cel.
 - [`VulkanWindowLib/VulkanRefWindowFactory.h`]: WinRefLib's reference windows on Vulkan canvases, so the two can be
   drawn side by side.  TestVulkanWindowLib paints scenes of every kind of draw (boxes, pixels, images, cels sized and
   clipped, transparent children, lent pixels, labels and text areas) in both colour formats the programs use, on both,
@@ -238,15 +241,16 @@ scene's renderer can share:
 - Canvases are memory WindowLib draws into directly, never the platform's drawing; the platform only presents.
 - The window factory is an object, held by everything it made, so it is freed after them.
 - Vulkan as the renderer of every native canvas, presenting through a swapchain per window, with the software
-  backends kept (2026-11-14; not built).
+  backends kept (2026-11-14; built on Windows, WindowInputTester's `-vulkan`).
 
 ## Not done
 
 - Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 to 3, the pixel calls, the drawers moved onto them and
-  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, and step 4 on Windows: the
-  shared device, the Vulkan canvases and windows presenting through a swapchain.  Steps 5 (the scene drawn into its
-  canvas on the device, not read back) and 6 (the other programs, and X11) aren't.
-- Each submit waits for the device: there are no frames in flight.
+  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, step 4 on Windows (the
+  shared device, the Vulkan canvases and windows presenting through a swapchain) and step 5 (a 3D scene drawn into its
+  canvas on the device).  Step 6, the other programs on Vulkan and X11's surface, isn't.
+- Each submit waits for the device: there are no frames in flight, and a window with a 3D scene submits three times a
+  frame.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.

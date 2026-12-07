@@ -29,6 +29,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/SceneParticles.h"
 #include "RenderLib/RenderScene.h"
 #include "VulkanRenderMesh.h"
+#include "VulkanTarget.h"
 #include "VulkanVirtual.h"
 
 
@@ -54,7 +55,9 @@ typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 
 
 //A frame of a scene as the Vulkan renderer draws it, made by Extract from a CRenderScene whose renderer is a CVulkanRenderer,
-//after Extract updates the render scene, and drawn offscreen by Draw into pixels (0xAARRGGBB, a row of the width after another).
+//after Extract updates the render scene, and drawn offscreen by Draw into pixels (0xAARRGGBB, a row of the width after another),
+//or into a target on the renderer's device (CVulkanTarget: a window's canvas), the area of the frame the target holds copied
+//into it on the device.
 //
 //Each rigid mesh of each instance is placed by its connection's world matrix, and its normals are turned by that matrix's inverse
 //transpose.  A skinned mesh is posed in the vertex shader by its palette: each matrix its inverse matrix times the world matrix of
@@ -110,6 +113,7 @@ public:
 
 	bool	Extract(int32 iWidth, int32 iHeight);
 	bool	Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 uiBackground);
+	bool	Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, int32 iX, int32 iY, uint32 uiBackground);
 	void	SetVirtualCache(int32 iSlots, int32 iPagesAFrame, bool bDecoded = false);
 
 	Ptr<CVulkanVirtual>	GetVirtual(void) const;  //NULL until a scene with a virtual texture is drawn.
@@ -119,6 +123,8 @@ public:
 	Ptr<CRenderScene>	GetRenderScene(void) const;
 
 protected:
+	bool	BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground);
+	bool	EndDraw(bool bDrawn);
 	void	ExtractInstances(void);
 	void	ExtractParticles(int32 iWidth);
 	Ptr<CVulkanRenderMesh>	GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);

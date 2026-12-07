@@ -343,7 +343,8 @@ each pixel.  A mesh without bumps draws the same bytes, in no more instructions,
 ### The Vulkan renderer
 
 [`VulkanLib/VulkanRenderer.h`] draws offscreen and reads the frame back as pixels, so it works in any window or
-dialog and in tests; a swapchain on a native window is [`WindowLib/Vulkan.txt`]'s.  [`VulkanLib/VulkanFunctions.h`]
+dialog and in tests; in a window whose canvases are on the same device it copies the frame into the view's canvas there
+instead, with nothing read back ([`VulkanLib/VulkanTarget.h`], [`WindowLib/Vulkan.txt`] step 5).  [`VulkanLib/VulkanFunctions.h`]
 finds every Vulkan function at run time in vulkan-1.dll or libvulkan.so.1 (through [`CSharedLibrary`], with
 VK_NO_PROTOTYPES), so nothing links against Vulkan and a program without it goes on with the rasteriser.  It needs
 Vulkan 1.3 for dynamic rendering and a dynamic front face; a Debug build uses the validation layer if installed and

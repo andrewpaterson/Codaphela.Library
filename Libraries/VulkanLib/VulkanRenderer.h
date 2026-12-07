@@ -27,6 +27,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RenderLib/Renderer.h"
 #include "StandardLib/Pointer.h"
 #include "VulkanDevice.h"
+#include "VulkanTarget.h"
 
 
 class CMaterialImage;
@@ -91,7 +92,8 @@ struct SVulkanDraw
 //its own, which has version 1.3, which dynamic rendering and a dynamic front face need, and is ready (IsReady) if the device is:
 //a program can go on without one.
 //
-//A frame is BeginFrame, then the meshes' draws, then EndFrame, which waits for the GPU and gives the pixels.  So nothing is in
+//A frame is BeginFrame, then the meshes' draws, then EndFrame, which waits for the GPU and gives the pixels, or copies an area of
+//the frame into a target on the same device (SVulkanTarget, a window's canvas), which the CPU never sees.  So nothing is in
 //flight between frames, and a mesh's buffers are destroyed as soon as it's freed.  Every buffer is in memory the CPU sees and
 //the GPU reads, which is simple and fast enough for now.
 //
@@ -193,9 +195,11 @@ public:
 	void					UseNoSkin(void);
 	void					Draw(SVulkanDraw* psDraw, bool bMirrored, uint32 uiFirstIndex, uint32 uiNumIndices);
 	bool					EndFrame(uint32* puiPixels);
+	bool					EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY);
 
 protected:
 	bool					CreateCommands(void);
+	bool					SubmitFrame(void);
 	bool					CreateDescriptors(void);
 	bool					CreateTextureDescriptors(void);
 	bool					CreateSkinDescriptors(void);

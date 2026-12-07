@@ -2,6 +2,7 @@
 #include <string.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/LogToMemory.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Instance.h"
@@ -17,6 +18,7 @@
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowTick.h"
 #include "WinRefLib/WinRefWindowFactory.h"
+#include "VulkanWindowLib/VulkanRefWindowFactory.h"
 #include "SceneViewLib/SceneView.h"
 #include "TestLib/Assert.h"
 
@@ -968,6 +970,160 @@ void TestSceneViewKeys(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A window on pFactory showing the box drawn by Vulkan, painted once, in
+// the colour format the programs use (B, G, R, X), and its view's draw.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory, Ptr<CSceneCanvasDraw>& pDraw)
+{
+	Ptr<CWindow>			pWindow;
+	Ptr<CGridContainer>		pGrid;
+	Ptr<CSceneView>			pView;
+	Ptr<CWindowTheme>		pTheme;
+	CPointer				pNull;
+
+	pWindow = OMalloc<CWindow>("Scene View Vulkan", &pFactory, OMalloc<CTestSceneViewTick>(), pNull, CFT_RGBX, CCO_BGR, CRGB_24bit, ARGB_8bit);
+	ORoot()->Add(pWindow);
+
+	pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
+	pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
+	pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_LeftTurns);
+	pView->GetDraw()->SetScene(TestSceneViewBox(), "Box");
+	pGrid = OMalloc<CGridContainer>(pWindow);
+	pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
+	pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
+	pWindow->SetContainer(pGrid);
+	pWindow->Paint();
+	pDraw = pView->GetDraw();
+	return pWindow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The B, G, R of every pixel of two windows' canvases are the same, and
+// the first isn't all one colour.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertSceneViewSamePixels(Ptr<CImage> pRef, Ptr<CImage> pVulkan)
+{
+	uint8*	puiRef;
+	uint8*	puiVulkan;
+	size	uiPixels;
+	size	i;
+	size	uiWrong;
+	size	uiDrawn;
+
+	AssertTrue(pRef.IsNotNull());
+	AssertTrue(pVulkan.IsNotNull());
+	if (pRef.IsNull() || pVulkan.IsNull())
+	{
+		return;
+	}
+	AssertInt(TEST_SCENE_VIEW_WIDTH, (int32)pRef->GetWidth());
+	AssertInt(TEST_SCENE_VIEW_HEIGHT, (int32)pRef->GetHeight());
+	AssertInt(TEST_SCENE_VIEW_WIDTH, (int32)pVulkan->GetWidth());
+	AssertInt(TEST_SCENE_VIEW_HEIGHT, (int32)pVulkan->GetHeight());
+	AssertTrue(pRef->IsSameFormat(pVulkan));
+	AssertInt(4, (int32)pRef->GetPixelByteStride());
+
+	puiRef = (uint8*)pRef->GetData();
+	puiVulkan = (uint8*)pVulkan->GetData();
+	uiPixels = (size)TEST_SCENE_VIEW_WIDTH * TEST_SCENE_VIEW_HEIGHT;
+	uiWrong = 0;
+	uiDrawn = 0;
+	for (i = 0; i < uiPixels; i++)
+	{
+		if (memcmp(&puiRef[i * 4], &puiVulkan[i * 4], 3) != 0)
+		{
+			uiWrong++;
+		}
+		if (memcmp(&puiRef[i * 4], &puiRef[0], 3) != 0)
+		{
+			uiDrawn++;
+		}
+	}
+	AssertSize(0, uiWrong);
+	AssertTrue(uiDrawn > 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The box drawn by Vulkan in a window whose canvases are Vulkan's is
+// drawn into the view's canvas on the device, with no cel read back, and
+// is the same to the bit as in a window with software canvases, where it
+// is read back into a cel; painted again too, the canvas then where the
+// last paint left it.  Nothing is logged as an error, which in a Debug
+// build includes what the validation layer reports.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSceneViewOnVulkanCanvas(void)
+{
+	Ptr<CWinRefWindowFactory>		pRefFactory;
+	Ptr<CVulkanRefWindowFactory>	pVulkanFactory;
+	Ptr<CWindow>					pRef;
+	Ptr<CWindow>					pVulkan;
+	Ptr<CSceneCanvasDraw>			pDraw;
+
+	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	ORoot()->Add(pRefFactory);
+	ORoot()->Add(pVulkanFactory);
+	if (!pVulkanFactory->IsReady())
+	{
+		gcLogger.Info2("There's no Vulkan device: the scene drawn into a Vulkan canvas wasn't tested.", NULL);
+		ORoot()->Remove(pRefFactory);
+		ORoot()->Remove(pVulkanFactory);
+		return;
+	}
+
+	pRef = TestSceneViewVulkanWindow(pRefFactory, pDraw);
+	AssertTrue(pDraw->GetImage().IsNotNull());
+	pVulkan = TestSceneViewVulkanWindow(pVulkanFactory, pDraw);
+	AssertTrue(pDraw->GetImage().IsNull());
+	pDraw = NULL;
+	AssertSceneViewSamePixels(pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
+
+	pRef->Invalidate();
+	pVulkan->Invalidate();
+	pRef->Paint();
+	pVulkan->Paint();
+	AssertSceneViewSamePixels(pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
+
+	ORoot()->Remove(pRef);
+	ORoot()->Remove(pVulkan);
+	ORoot()->Remove(pRefFactory);
+	ORoot()->Remove(pVulkanFactory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneViewVulkan(void)
+{
+	CLogToMemory	cLog;
+	char			szLog[16384];
+	CChars			szErrors;
+
+	ObjectsInit();
+	cLog.Start(false);
+	TestSceneViewOnVulkanCanvas();
+	cLog.Stop(szLog, sizeof(szLog));
+	AssertTrue(ORoot()->RemoveAll());
+	ObjectsFlush();
+	ObjectsKill();
+
+	szErrors.Init(szLog);
+	AssertFalse(szErrors.Contains("ERROR"));
+	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSceneView(void)
@@ -978,6 +1134,7 @@ void TestSceneView(void)
 	TestSceneViewMax();
 	TestSceneViewWalk();
 	TestSceneViewKeys();
+	TestSceneViewVulkan();
 
 	TestStatistics();
 }

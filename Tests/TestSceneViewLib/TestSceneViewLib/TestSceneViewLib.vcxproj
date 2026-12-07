@@ -107,6 +107,9 @@
     <ProjectReference Include="..\..\..\Libraries\VulkanLib\VulkanLib.vcxproj">
       <Project>{6f1c2e9a-4b7d-4c3e-9a51-0d8e7b2f4c16}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\Libraries\VulkanWindowLib\VulkanWindowLib.vcxproj">
+      <Project>{c7ac7120-bd00-4d09-afe2-0287756a31f9}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\Libraries\InputLib\InputLib.vcxproj">
       <Project>{2f64aa34-f1cc-43fe-90ee-90e66824ee55}</Project>
     </ProjectReference>

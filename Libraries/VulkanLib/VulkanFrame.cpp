@@ -777,16 +777,66 @@ void CVulkanFrame::SortFarFirst(CArrayInt* paiOrder)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every opaque triangle is drawn, then the transparent ones the farthest
-// instance first, then the additive ones, as CRasteriser draws them.  False
-// if nothing could be drawn.
+// Draws the frame and reads it back into puiPixels.  False if nothing
+// could be drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 uiBackground)
 {
 	Ptr<CVulkanRenderer>	pRenderer;
 
+	if (!BeginDraw(iWidth, iHeight, uiBackground))
+	{
+		return false;
+	}
+	pRenderer = mpRenderScene->GetRenderer();
+	return EndDraw(pRenderer->EndFrame(puiPixels));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Draws the frame iWidth by iHeight and copies the area of it at iX, iY
+// the target's size into the target, on the device.  False, drawing
+// nothing, if the target isn't on the renderer's device.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanFrame::Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, int32 iX, int32 iY, uint32 uiBackground)
+{
+	Ptr<CVulkanRenderer>	pRenderer;
+	SVulkanTarget			sTarget;
 	bool					bResult;
+
+	pRenderer = mpRenderScene->GetRenderer();
+	if (!pRenderer->IsReady() || (&pcTarget->GetTargetDevice() != &pRenderer->GetVulkanDevice()))
+	{
+		return false;
+	}
+	if (!pcTarget->BeginTarget(&sTarget))
+	{
+		return false;
+	}
+	bResult = BeginDraw(iWidth, iHeight, uiBackground);
+	if (bResult)
+	{
+		bResult = EndDraw(pRenderer->EndFrame(&sTarget, iX, iY));
+	}
+	pcTarget->EndTarget(sTarget.eLayout);
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Extracts the frame and records its draws, for EndDraw once the
+// renderer's frame has ended: every opaque triangle, then the transparent
+// ones the farthest instance first, then the additive ones, as CRasteriser
+// draws them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanFrame::BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground)
+{
+	Ptr<CVulkanRenderer>	pRenderer;
 
 	pRenderer = mpRenderScene->GetRenderer();
 	if (!pRenderer->IsReady() || !Extract(iWidth, iHeight))
@@ -805,12 +855,22 @@ bool CVulkanFrame::Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 u
 	DrawSubmeshes(&pRenderer, VB_Alpha, true);
 	pRenderer->UseAdditive();
 	DrawSubmeshes(&pRenderer, VB_Additive, false);
-	bResult = pRenderer->EndFrame(puiPixels);
-	if (bResult && mbVirtualDrawn)
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After a frame drawn: the virtual texture's pages it wanted are loaded.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanFrame::EndDraw(bool bDrawn)
+{
+	if (bDrawn && mbVirtualDrawn)
 	{
 		LoadWanted();
 	}
-	return bResult;
+	return bDrawn;
 }
 
 
