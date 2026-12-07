@@ -3,10 +3,44 @@ Vulkan Plan
 
 Vulkan as WindowLib's renderer: every native canvas a GPU image, a window presented through a Vulkan swapchain, and a 3D view
 drawn straight into its canvas.  Today Vulkan draws a scene offscreen and reads it back into a CImage, which a canvas draw blits
-onto the window's canvas, which GDI copies to the screen (SupportLib's ScenePlan.txt, step 11).  Goober takes about 40ms a
-frame that way in WindowInputTester, where the rasteriser is faster.  Where the 40ms goes hasn't been measured: the readback
-buffer is host visible and not cached, so its memcpy is the suspect, and the GPU's own work for one skinned mesh should be well
-under a millisecond.
+onto the window's canvas, which GDI copies to the screen (SupportLib's ScenePlan.txt, step 11).
+
+When this was planned Goober took about 40ms a frame that way in WindowInputTester, slower than the rasteriser, on a machine the
+plan didn't name.  Measured on 2026-12-07 (below) a paint takes 2.4ms on the Windows machine, where the rasteriser's frame
+alone takes 35ms: the readback had been moved to cached memory three days after the plan, and the rest was CPU work fixed
+since.  What this plan would still save in a window is the readback, the blit and GDI's present, about 1ms of the 2.4ms; its
+reasons now are the others: popups, menus and tool tips over a 3D view, and every native canvas on the GPU.
+
+
+Measured (2026-12-07)
+---------------------
+
+Goober walking among its 1,105 stars in WindowInputTester, Release x64, on the Windows machine's NVIDIA GeForce RTX 2080 SUPER,
+the scene view 1280 by 701.  Timed in snapshots with timers added (scratch builds, not committed): the parts of
+CVulkanFrame::Draw, and CWindow::Paint, its Composite and CWinGDIWindow::Present.
+
+                                        Before (cd686216c)   After (b5d5c0924, cf6e35447)
+  Extract (CPU)                         3.8                  0.06
+    the stars' mesh made, cooked and    2.9
+    given buffers again every frame
+    the last frame's stars freed        0.9
+  Waiting for the GPU                   0.75                 0.9
+  Reading the frame back (memcpy)       0.3                  0.3
+  CVulkanFrame::Draw in all             4.9                  1.35
+  Blitting it onto the window's canvas  0.4                  0.4
+  GDI presenting                        0.35                 0.35
+  CWindow::Paint in all                 6.0                  2.4
+  A frame every                         24.3 (41 a second)   17.7 (56 a second)
+  The rasteriser's frame instead        35                   (unchanged)
+
+- The readback, which this plan suspected, was from cached memory already (dc2239a24, 2026-11-17: 8.4ms to 0.4ms for 1080 by
+  400).
+- b5d5c0924: CVulkanFrame keeps each particle set's mesh and moves only its corners (MakeParticleCorners,
+  CVulkanRenderMesh::MoveCorners).  The rasteriser (CRasterFrame) still makes them again each frame.
+- cf6e35447: the scene's next frame was posted 16ms after a frame was drawn, and CWindow's 60-a-second cap counted 17ms from the
+  end of a paint; both now count from the start.  What's left of 17.7ms is the cap's 17ms (a whole millisecond) and waking.
+- Offscreen (TestVulkanLib, the same frame drawn 200 times) the GPU's wait and the readback grow with the size: at 2560 by 1440
+  2.7ms and 1.2ms, so a frame of 4.1ms after the fix, 7.8ms before.
 
 
 Decisions (user, 2026-11-14)
@@ -113,7 +147,8 @@ Steps
    same snapshots again, and TestWindowLib on WinRefLib with poison.
 3. A change counter on CImage (see Open), so a texture is uploaded only when its image changed.
 4. VulkanLib's native canvases and presenting, on Windows, WindowInputTester first: shared device, a swapchain per window,
-   recorded draws, damaged area presented.  The 40ms measured before (its parts: wait, memcpy, GDI present) and after.
+   recorded draws, damaged area presented.  Measured before and after as in Measured (2026-12-07): the readback, the blit and
+   GDI's present are what it takes away.
 5. The scene view renders into its canvas.  No readback in a window.
 6. The HCP65 IDE, LogiCim and the emulator on it; X11's surface (VK_KHR_xlib_surface) on the Linux box.
 
@@ -133,5 +168,5 @@ Open
   Whether a font's image is one texture (an atlas) as it is, or is split.
 - A canvas whose native canvas holds only part of it (scroll panes, GetNativeOrigin): BeginPixels's area is in the native
   canvas's space.
-- Meanwhile: the readback could be made cheap (host-cached memory, the previous frame shown while the next is drawn) without any
-  of this, if the 40ms is the memcpy.
+- Meanwhile: the readback could be made cheap without any of this.  Host-cached memory is done (dc2239a24); showing the previous
+  frame while the next is drawn would hide the GPU's wait too, about 1ms at 1280 by 701 (Measured).
