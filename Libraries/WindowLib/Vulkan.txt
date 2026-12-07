@@ -19,7 +19,7 @@ Goober walking among its 1,105 stars in WindowInputTester, Release x64, on the W
 the scene view 1280 by 701.  Timed in snapshots with timers added (scratch builds, not committed): the parts of
 CVulkanFrame::Draw, and CWindow::Paint, its Composite and CWinGDIWindow::Present.
 
-                                        Before (cd686216c)   After (b5d5c0924, cf6e35447)
+                                        Before (9234fda89)   After (fc014fbba, 5754fe634)
   Extract (CPU)                         3.8                  0.06
     the stars' mesh made, cooked and    2.9
     given buffers again every frame
@@ -35,9 +35,9 @@ CVulkanFrame::Draw, and CWindow::Paint, its Composite and CWinGDIWindow::Present
 
 - The readback, which this plan suspected, was from cached memory already (dc2239a24, 2026-11-17: 8.4ms to 0.4ms for 1080 by
   400).
-- b5d5c0924: CVulkanFrame keeps each particle set's mesh and moves only its corners (MakeParticleCorners,
+- fc014fbba: CVulkanFrame keeps each particle set's mesh and moves only its corners (MakeParticleCorners,
   CVulkanRenderMesh::MoveCorners).  The rasteriser (CRasterFrame) still makes them again each frame.
-- cf6e35447: the scene's next frame was posted 16ms after a frame was drawn, and CWindow's 60-a-second cap counted 17ms from the
+- 5754fe634: the scene's next frame was posted 16ms after a frame was drawn, and CWindow's 60-a-second cap counted 17ms from the
   end of a paint; both now count from the start.  What's left of 17.7ms is the cap's 17ms (a whole millisecond) and waking.
 - Offscreen (TestVulkanLib, the same frame drawn 200 times) the GPU's wait and the readback grow with the size: at 2560 by 1440
   2.7ms and 1.2ms, so a frame of 4.1ms after the fix, 7.8ms before.
@@ -170,3 +170,21 @@ Open
   canvas's space.
 - Meanwhile: the readback could be made cheap without any of this.  Host-cached memory is done (dc2239a24); showing the previous
   frame while the next is drawn would hide the GPU's wait too, about 1ms at 1280 by 701 (Measured).
+
+
+Progress
+--------
+
+The user asked on 2026-12-07 for steps 1 to 6 to be built, cleaned up and committed as they go, with a list of questions kept
+for them (Questions, below).  What each step did and its commits are noted here as it's done.
+
+
+Questions for the user
+----------------------
+
+Each says what was done meanwhile, so the work goes on; an answer that says otherwise is built then.
+
+Q1. GetImageOrNull is taken away at the end of step 2, not step 1.  The drawers that blit onto what's already on the canvas
+    (CBlitCanvasDraw's StartBlit: CImageCanvasDraw over its backing, CMapsCanvasDraw's text over its background) read what's
+    beneath, which BeginPixels doesn't give them; until step 2 moves them to DrawCel they keep it.  Step 1 removes
+    GetPixelData and moves every reader to ReadPixels.
