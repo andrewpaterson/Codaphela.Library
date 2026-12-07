@@ -6,9 +6,7 @@
 #include "CppCompilerLib/CPPUnit.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
-
-
-int32 TestCPP816Run(const char* szSource, bool bLockstep);
+#include "TestCPPW65C816.h"
 
 
 //What compiling some units for the W65C816 defined and called.

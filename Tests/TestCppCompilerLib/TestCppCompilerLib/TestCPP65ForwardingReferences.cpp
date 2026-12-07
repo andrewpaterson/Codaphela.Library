@@ -8,9 +8,7 @@
 #include "CppCompilerLib/CPP65Builder.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
-
-
-int32 TestCPP816Run(const char* szSource, bool bLockstep);  //TestCPPW65C816.cpp
+#include "TestCPPW65C816.h"
 
 
 struct STestForwardingReference

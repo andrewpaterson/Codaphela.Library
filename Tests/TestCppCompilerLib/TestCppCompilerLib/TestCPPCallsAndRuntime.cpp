@@ -8,15 +8,11 @@
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
+#include "TestCPPW65C816.h"
 
 
 //Calls, the runtime's routines, exceptions' unwinding and start-up, as the compiler's reference states them
 //(calling.md, runtime.md, unwinding.md, startup.md): rules no other test showed.
-
-
-int32				TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* pszListing, uint32* puiResults, size uiResults, bool bReturns = true);	//TestCPPW65C816.cpp
-bool				TestCPP816Calls(const char* szListing, const char* szPrefix, const char* szSuffix);	//TestCPPW65C816.cpp
-CCPPCompileOptions*	TestCPP816Options(void);	//TestCPPW65C816.cpp
 
 
 //How a program here is built (TestCPPCallsRun): with exceptions (CCPPCompileOptions::mbExceptions, and the Libc65 units

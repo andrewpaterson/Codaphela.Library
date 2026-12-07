@@ -23,6 +23,7 @@
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
 #include "TestCppCompilerLibParts.h"
+#include "TestCPPW65C816.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -308,7 +309,7 @@ int32 TestCPP816RunProject(const char** aszUnits, const char* szStubs, const cha
 // Returns main's int (16 bits, sign extended), or -1000000 if it didn't build or stop.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 TestCPP816Run(const char* szSource, bool bLockstep = false)
+int32 TestCPP816Run(const char* szSource, bool bLockstep)
 {
 	static const char*	aszUnits[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
 
@@ -1270,9 +1271,6 @@ void TestCPP816UnsignedCounterAsShort(void)
 		"\treturn iResult;\n"
 		"}\n"));
 }
-
-
-int32 TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* pszListing, uint32* puiResults, size uiResults, bool bReturns);
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -6047,7 +6045,7 @@ static bool TestCPP816Label(const char* szListing, const char* szPrefix, const c
 char	gszTestCPP816Missing[1024];
 
 
-int32 TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* pszListing, uint32* puiResults, size uiResults, bool bReturns = true)
+int32 TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* pszListing, uint32* puiResults, size uiResults, bool bReturns)
 {
 	CChars				szMissing;
 	CCPP65Builder	cBuilder;

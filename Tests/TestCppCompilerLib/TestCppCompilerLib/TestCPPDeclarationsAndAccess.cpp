@@ -8,13 +8,11 @@
 #include "CppCompilerLib/CPPTarget.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
+#include "TestCPPW65C816.h"
 
 
 //Derived classes, declarations, declarators, access and special members on each processor, as the compiler's
 //reference states them (derived.md, declarations.md, declarators.md, access.md, special.md): rules no other test showed.
-
-
-int32 TestCPP816Run(const char* szSource, bool bLockstep);  //TestCPPW65C816.cpp
 
 
 //////////////////////////////////////////////////////////////////////////

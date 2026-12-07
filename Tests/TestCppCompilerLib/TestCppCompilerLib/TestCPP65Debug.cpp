@@ -8,9 +8,7 @@
 #include "Assembler65Lib/Asm65C64FrameCheck.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
-
-
-CCPPCompileOptions*	TestCPP816Options(void);	//TestCPPW65C816.cpp
+#include "TestCPPW65C816.h"
 
 
 //How a program is built: for speed (Release, though without inlining so each function is a function of its own, or

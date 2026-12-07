@@ -165,6 +165,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="TestCPPW65C816.h">
+      <Filter>Source\Parser</Filter>
+    </ClInclude>
     <ClInclude Include="TestCPPConformanceCases.h">
       <Filter>Source\Parser</Filter>
     </ClInclude>

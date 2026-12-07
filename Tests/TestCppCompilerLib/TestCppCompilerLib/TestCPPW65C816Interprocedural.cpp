@@ -7,11 +7,7 @@
 #include "CppCompilerLib/CPP65Builder.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
-
-
-int32	TestCPP816Run(const char* szSource, bool bLockstep);
-int32	TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* pszListing, uint32* puiResults, size uiResults, bool bReturns);
-bool	TestCPP816Calls(const char* szListing, const char* szPrefix, const char* szSuffix);
+#include "TestCPPW65C816.h"
 
 
 //////////////////////////////////////////////////////////////////////////

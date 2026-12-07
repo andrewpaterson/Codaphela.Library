@@ -7,13 +7,11 @@
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
+#include "TestCPPW65C816.h"
 
 
 //Overloading, exceptions, templates and the support library on each processor, as the compiler's reference
 //states them (overloading.md, exceptions.md, templates.md, library.md): rules no other test showed.
-
-
-int32 TestCPP816Run(const char* szSource, bool bLockstep);  //TestCPPW65C816.cpp
 
 
 //The most instructions a program here runs for: they are small.

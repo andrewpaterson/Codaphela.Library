@@ -9,13 +9,11 @@
 #include "CppCompilerLib/IRInterpreter.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
+#include "TestCPPW65C816.h"
 
 
 //Statements, operators, casts, constants and classes on each processor, as the compiler's reference states
 //them (statements.md, operators.md, casts-and-memory.md, constants.md, classes.md): rules no other test showed.
-
-
-int32 TestCPP816Run(const char* szSource, bool bLockstep);  //TestCPPW65C816.cpp
 
 
 //////////////////////////////////////////////////////////////////////////
