@@ -33,9 +33,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "LinuxError.h"
 #include "Chars.h"
 #include "Socket.h"
-
-
-#define INVALID_SOCKET_DESCRIPTOR	-1
+#include "Socket_Linux.h"
 
 
 static_assert(sizeof(int) <= SOCKET_HANDLE_SIZE, "SOCKET_HANDLE_SIZE is too small for a socket descriptor.");

@@ -32,13 +32,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Logger.h"
 #include "LinuxError.h"
 #include "ListenSocket.h"
-
-
-#define INVALID_SOCKET_DESCRIPTOR	-1
-
-
-//Defined in Socket_Linux.cpp.
-int&	SocketHandle(uint8* paSocket);
+#include "Socket_Linux.h"
 
 
 //////////////////////////////////////////////////////////////////////////

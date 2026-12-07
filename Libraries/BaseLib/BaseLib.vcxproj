@@ -554,6 +554,7 @@
     <ClInclude Include="ConnectSocket.h" />
     <ClInclude Include="ListenSocket.h" />
     <ClInclude Include="Socket.h" />
+    <ClInclude Include="Socket_Linux.h" />
     <ClInclude Include="XMLProlog.h" />
     <ClInclude Include="XMLString.h" />
     <ClInclude Include="XMLWhitespace.h" />

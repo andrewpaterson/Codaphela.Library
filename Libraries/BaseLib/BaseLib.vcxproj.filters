@@ -1350,6 +1350,9 @@
     <ClInclude Include="Socket.h">
       <Filter>Source\Windows\Socket</Filter>
     </ClInclude>
+    <ClInclude Include="Socket_Linux.h">
+      <Filter>Source\Windows\Socket</Filter>
+    </ClInclude>
     <ClInclude Include="Files.h">
       <Filter>Source\File\Files</Filter>
     </ClInclude>
