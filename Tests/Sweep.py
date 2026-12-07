@@ -64,7 +64,8 @@ def SuiteDirs(sSuite):
 def Items():
 	aItems = []
 	for szTest in ["TestBaseLib", "TestStandardLib", "TestSupportLib", "TestMicroprocessorLib", "TestInputLib", "TestThreadLib",
-				   "TestWindowLib", "TestGerberLib", "TestJavaParserLib", "TestCppCompilerLib", "TestVulkanLib", "TestSceneViewLib"]:
+				   "TestWindowLib", "TestGerberLib", "TestJavaParserLib", "TestCppCompilerLib", "TestVulkanLib", "TestSceneViewLib",
+				   "TestVulkanWindowLib"]:
 		aszArgs = ["--test", "param1", "--param:2"] if szTest == "TestThreadLib" else []
 		aItems.append((os.path.join(ROOT, "CommonLibraries", "Tests", szTest, szTest + ".sln"), [Suite("CommonLibraries", szTest, aszArgs)], None))
 	#The *65 suites: Release|x64 only (the user, 2026-11-08), on both processors (2026-11-19).
