@@ -13,7 +13,7 @@ void TestArrayInt(void);
 void TestArrayLong(void);
 void TestArrayTemplate(void);
 void TestArrayTemplatePtr(void);
-void TestArrayVoidPtrGet(void);
+void TestArrayVoidPtr(void);
 void TestLogToString(void);
 void TestLogger(void);
 void TestMapBlock(void);
@@ -235,7 +235,7 @@ int __cdecl main(void)
 	TestArrayLong();
 	TestArrayInt2D();
 	TestArrayTemplatePtr();
-	TestArrayVoidPtrGet();
+	TestArrayVoidPtr();
 	TestArrayTemplatePrimitive();
 	TestArrayBlockSorted();
 	TestArraySizer();

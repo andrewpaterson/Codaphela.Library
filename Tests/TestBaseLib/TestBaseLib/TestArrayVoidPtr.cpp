@@ -35,7 +35,9 @@ void TestArrayVoidPtrFind(void)
 {
 	CArrayVoidPtr	cArray;
 	int				aiValue[5];
+	int				iMissing;
 
+	iMissing = 11;
 	aiValue[0] = 55;
 	aiValue[1] = 66;
 	aiValue[2] = 77;
@@ -49,7 +51,11 @@ void TestArrayVoidPtrFind(void)
 	cArray.Add(&aiValue[1]);
 	cArray.Add(&aiValue[0]);
 
-	AssertInt(55, *((int*)cArray.GetPtr(0)));
+	AssertInt(55, *((int*)cArray.GetPtr(4)));
+	AssertSize(4, cArray.Find(&aiValue[0]));
+	AssertSize(0, cArray.Find(&aiValue[4]));
+	AssertSize(2, cArray.Find(&aiValue[2]));
+	AssertSize(ARRAY_ELEMENT_NOT_FOUND, cArray.Find(&iMissing));
 
 	cArray.Kill();
 }
