@@ -171,9 +171,10 @@ Proposed
       functions as File:Function).
    b. Website/tools/check_test_coverage.py, in web.sh build: reads the clause files, TestCPPConformanceCases.h's names
       and the test functions of TestCppCompilerLib's and TestLibc65's files (decision 6); every case and function must
-      be named by exactly one section, and every name a section gives must match one.  Left out, by a list in the tool:
-      the IDE's parts (decision 7: TestCppIndex, TestCppHighlighter and the parser's recovery tests; TestCPPSyntaxBlock
-      and TestCppErrors too until step 41), which the IDE's pages describe.  Until the pages are finished it prints what is left, by page;
+      be named by exactly one section, and every name a section gives must match one.  The IDE's parts (decision 7:
+      TestCppIndex, TestCppHighlighter and the parser's recovery tests) were left out until 2026-12-07, when the IDE's
+      design pages wrote them up and the check took them in; TestCPPSyntaxBlock and TestCppErrors are left out, by a
+      list in the tool, until step 41.  Until the pages are finished it prints what is left, by page;
       then a test with no home fails the build, so a new test needs its rule written.
    c. `#!case DclStaticAssert` in a page's text: a link to the case's line on GitHub, checked as `#!kicad` is.  A
       rule's proof is its cases, cited beside it.
@@ -246,7 +247,8 @@ Proposed
      40 This plan deleted, its record a section of design/front-end.md (DocsPlan.txt decision 17).  Built as the
         record section, the plan kept (Status, above).
      41 (added 2026-12-07, decision 7 changed) The error list's and the syntax blocks' tests written up in
-        design/front-end.md, and taken out of compiler_tests.py's IDE_ENTRY_POINTS in the same commit (the check is
+        design/front-end.md, and taken out of compiler_tests.py's UNWRITTEN_ENTRY_POINTS (IDE_ENTRY_POINTS until
+        2026-12-07) in the same commit (the check is
         strict, so a test it stops leaving out needs its home at once).  Checked 2026-12-07, neither is written up yet:
         - TestCppErrors (TestCppErrorsAdd, TestCppErrorsAppend), in "Stages and their errors": the passage gives the
           "File (line, column): message [token]" form, but not the shorter forms of an entry with no column, no line or
@@ -295,8 +297,9 @@ Decided
  5. language.md stays the short summary, linking into the reference.
  6. The coverage check takes TestCppCompilerLib and TestLibc65.
  7. The IDE's parts (the index, the highlighter, the parser's recovery) are
-    written up in the IDE's pages, not here, and left out of the coverage check (chosen over the
-    front end's design page, which was recommended).  That work is HCP65-IDE's IDEDocsPlan.txt (added 2026-12-05
+    written up in the IDE's pages, not here (chosen over the front end's design page, which was recommended), and
+    were left out of the coverage check until they were: since 2026-12-07 the IDE's design pages (code-model.md,
+    editing.md, analysis.md) home them and the check counts them, as it counts the compiler's.  That work is HCP65-IDE's IDEDocsPlan.txt (added 2026-12-05
     as NextIDEWork.txt's item 15, planned 2026-12-06, a plan of its own since 2026-12-07).  The syntax blocks and the
     error list were the IDE's too until 2026-12-07, when I moved them back here: every build uses them (the error
     list is every stage's, and a build reads its headers back as syntax blocks), so they are the compiler's (step 41).

@@ -62,14 +62,15 @@ already isn't added again, and one `#undef`'d and defined again is a new macro w
 
 Its output keeps what the IDE needs beside the tokens: [`SMacroExpansion`] for each expansion, [`SInactiveRegion`] for
 skipped groups, [`SDirectiveLine`] for directives, and the comments in [`CSourceFile::GetComments`].  The highlighter
-([`CCPPHighlighter`]) is built from those side tables and the tokens.  A token from the source is where it was written;
+([`CCPPHighlighter`]) is built from those side tables and the tokens; what it makes of them is on
+[the IDE's editing page](../../ide/design/editing.md#the-colours).  A token from the source is where it was written;
 one from a macro's replacement is where the `#define` wrote it and names the expansion that made it; and an argument's
 tokens keep the places they had in the call `#!case TestPreprocessorLocations`.  [`SMacroPlace`] is each place a
 macro's name is written in active code: its `#define`, an `#undef`, an `#ifdef`, `#ifndef` or `defined()` test, an
 expansion, and a name in a `#define`'s replacement list that is a macro there (whether or not it is ever expanded).
 A name `##` pasting makes is placed at the outermost use of the macro whose expansion made it, and marked pasted
 `#!case TestPreprocessorMacroPlaces`.  The index makes each macro one symbol from them ([`CCPPIndex::GatherMacros`],
-on the IDE's code model page) `#!case TestCppIndexMacroPlaces`.
+on [the IDE's code model page](../../ide/design/code-model.md#macros)).
 
 Phase 1's trigraphs are replaced in the file before it is tokenised ([`CSourceFile::ReplaceTrigraphs`]), skipping raw
 strings; a column after a trigraph on its line is two less than the source's.  `%:` and `%:%:` are `#` and `##`, spelt
@@ -272,7 +273,8 @@ not, statements included (jumps, switches, returns); a build is the IR front end
 expression's type.  So a rule about declarations or copies that only the checker's statement walk asked was missed
 in a build: such rules are asked from the front end's own construction paths too, or put in the binder.  The checker
 gives the IDE what it needs to refactor: the type of each expression and how its place can be changed
-([`CCPPUnitObserver`] is the hook; a build's observer hears nothing).
+([`CCPPUnitObserver`] is the hook; a build's observer hears nothing).  What the check does for the IDE, and its
+tests, are on [the IDE's code model page](../../ide/design/code-model.md#the-semantic-pass).
 
 What the check is known to get wrong of the conformance cases is listed in
 `Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformanceChecked.h` (none on 2026-12-04).  A
