@@ -69,11 +69,12 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //An emulator that can profile (DEBUG_CAN_PROFILE) counts a program as it runs (Assembler65Lib's
 //CAsm65ProfileCounter): DM_Profile gives it the program's functions and lines where it runs (CAsm65ProfileProgram's
 //Write), in parts, and the space and process to count in; it counts from when the last part comes.  Only
-//instructions run there are counted, so kernel calls, interrupts and other programs aren't in the program's counts.
+//instructions run there are counted, so kernel calls, interrupts and other programs aren't in the program's counts;
+//a program with a code range (a driver, counted in kernel mode, version 11) is counted only in it.
 //It sends what it counted (CAsm65ProfileCounts' Write, in parts: DM_ProfileCounts) when the process ends, before it
 //says so (DM_ProcessEnded), when the computer resets, or when asked (DM_EndProfile).  A profiled session takes no
 //breakpoints: they are cleared when it starts and refused while it counts.
-#define DEBUG_PROTOCOL_VERSION		10
+#define DEBUG_PROTOCOL_VERSION		11
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
