@@ -160,6 +160,15 @@ Steps
          (Q12), measured.
 5. The scene view renders into its canvas.  No readback in a window.
 6. The HCP65 IDE, LogiCim and the emulator on it; X11's surface (VK_KHR_xlib_surface) on the Linux box.
+7. From the answers to the questions (2026-12-07), not started:
+     7a. Khronos's Vulkan headers in CommonLibraries (Q20); the IDE, LogiCim and the emulator built with Vulkan on Linux.
+     7b. The UI thread never waits for the device: the swapchain's image asked for with no wait, a paint skipped when none
+         is free (Q11), frames in flight (Q15), and a 3D view's scene recorded into the painter's command buffer, one
+         submit a frame (Q18).
+     7c. The window factory gives its device to the scene view up front (Q17).
+     7d. A window whose swapchain fails presents through GDI (X11Lib) from a read back canvas; then Vulkan by default, with
+         -gdi for the old way (Q19).
+   Later: input and painting on threads of their own (Q11's answer).
 
 
 Open
@@ -319,22 +328,26 @@ Q1. GetImageOrNull is taken away at the end of step 2, not step 1.  The drawers 
     (CBlitCanvasDraw's StartBlit: CImageCanvasDraw over its backing, CMapsCanvasDraw's text over its background) read what's
     beneath, which BeginPixels doesn't give them; until step 2 moves them to DrawCel they keep it.  Step 1 removes
     GetPixelData and moves every reader to ReadPixels.
+    Answered (2026-12-07): Accepted: GetImageOrNull went at the end of step 2.
 
 Q2. BeginPixels's area is chosen by the canvas, not asked for by the drawer: CCanvas::BeginPixels(pcArea) sets pcArea to all of
     the native canvas, or what a partial paint's clip leaves of it, in the native canvas's space (the image's top left is the
     native origin), and the drawer writes every pixel of that.  The plan had the drawer give the area.  The drawers that would
     use it (option 2) draw their whole area every paint, and a drawer can't know the paint's clip; this also answers the Open
     item about a canvas whose native canvas is only part of it.  Done that way meanwhile.
+    Answered (2026-12-07): Kept: the canvas chooses the area.
 Q3. A misuse on WinRefLib (drawing, reading or lending while the pixels are lent) is counted by the factory and not done,
     rather than an assert that stops the run; tests check the count (STestWindow's Kill asserts it's 0).  The IDE's and
     LogiCim's checks, on WinRefLib too, don't check it yet; step 2 adds that where they make their factories.
     Step 2: only the IDE's checks run on WinRefLib (HCP65IDERef); its run fails if the count isn't 0.  LogiCim has no
     WinRefLib build, so its circuit's use of BeginPixels is proved by its snapshots only.
+    Answered (2026-12-07): Kept: misuses are counted, not asserted.
 
 Q4. CMaps doesn't emit cels yet.  The native canvas draws a whole CMaps (CNativeCanvas::DrawMaps): the software canvases blit it
     exactly as before (same bytes, one blitter per layer, no lookup per tile), and step 4's Vulkan canvas will walk the maps'
     visible tiles itself and draw each as a quad from the glyph image's texture.  The plan had CMaps emit a DrawCel per tile to
     any canvas; that would give GDI a blitter-cache lookup per glyph for nothing.  Done that way meanwhile.
+    Answered (2026-12-07): Kept: the native canvas draws a whole CMaps (DrawMaps).
 
 Q5. Of the option 2 drawers only CCircuitCanvasDraw (LogiCim) uses BeginPixels: its painter writes the canvas's format
     straight into the lent pixels, which saves its image and a copy each frame.  The 3D ones (CSceneCanvasDraw,
@@ -343,12 +356,14 @@ Q5. Of the option 2 drawers only CCircuitCanvasDraw (LogiCim) uses BeginPixels: 
     B, G, R, X), saving a copy of the view a frame, but the rasteriser's target and depth buffer are made for its image and
     kept across paints, and step 5 replaces the rasteriser in a window with Vulkan rendering into the canvas.  Left as they
     are meanwhile; say if the copy is worth taking away before step 5.
+    Answered (2026-12-07): Left as they are: the 3D views keep their own image.
 
 Q6. A cel drawn on a canvas must be in the canvas's colour format: the blitters don't change the colours' order (a plain RGB
     cel on GDI's B, G, R, X draws nothing and DrawCel returns false), whereas DrawImage converts.  The fonts' and themes' cels
     are made in the window's format already, so nothing changed for them; TestWinGDICanvas's cel is now B, G, R, X.  The
     Vulkan canvas will take any format its textures can.  Left as it is meanwhile; the other way is a converting blitter in
     SupportLib.
+    Answered (2026-12-07): Kept: a cel must be in the canvas's format; no converting blitter.
 
 Q7. The change counter is a stamp, not a count per image: each change takes the next of one 64-bit count shared by every
     image.  A per-image count starts again at the same number in a new image, so a GPU canvas keying its textures by the
@@ -357,58 +372,75 @@ Q7. The change counter is a stamp, not a count per image: each change takes the 
     upload at worst), and the code that reads on the draw paths was moved to calls that don't stamp.  The Open item
     called the counter "automatic and can't miss a change": it can miss a write through a pointer kept from an earlier
     GetData, which is why WinRefLib checks for that and the raster drawers call Changed.  Done that way meanwhile.
+    Answered (2026-12-07): Kept: the shared change stamp.
 
 Q8. WinRefLib's check covers DrawImage and DrawCel, not DrawMaps: the maps' images are fonts and tile sets, made once
     (a lazy font says Changed for each glyph it adds).  Checking maps means hashing every visible tile's rectangle each
     paint.  Left out meanwhile; say if it should be added.
+    Answered (2026-12-07): Left out: maps aren't checked.
 
 Q9. The Vulkan canvases and windows go in a new library, VulkanWindowLib (CommonLibraries), not in VulkanLib.  VulkanLib stays
     WindowLib's and the platforms' stranger (TestVulkanLib, the scene view and the tools use it without windows); VulkanWindowLib
     depends on WindowLib and VulkanLib, and on WinGDILib on Windows (X11Lib on Linux) for the windows it presents, so
     WindowLib and the platform libraries depend on none of it, as the Open item recommended.  Done that way meanwhile.
+    Answered (2026-12-07): Kept: VulkanWindowLib.
 
 Q10. Drawing a CMaps on Vulkan (text, and shapes in LogiCim's maps): the maps are blitted on the CPU, as now, into a transparent
     image of the area drawn, which is uploaded and drawn over the canvas as one quad.  Q4's tiles as quads from the glyph
     image's texture are faster but only for cel layers: CMaps also holds shapes, filled on the CPU.  The image is the size of
     the area each paint, uploaded each paint.  Done that way meanwhile; quads for cel layers can follow if text is slow.
+    Answered (2026-12-07): Kept: maps blitted on the CPU and drawn as one quad; glyph quads only if text proves slow.
 
 Q11. Present mode: FIFO (waits for the screen, never tears; the UI thread can wait up to a frame in present), not MAILBOX.
     WindowLib already caps painting at 60 a second.  Done that way meanwhile.
+    Answered (2026-12-07): FIFO stays, and the UI thread no longer blocks in presenting: the swapchain's image is asked for
+    with no wait, and when none is free the paint is skipped and the window stays damaged, so input goes on; with Q15's frames
+    in flight.  To be built.  Later: input and painting on threads of their own (painting off the window's thread, which pumps
+    its messages), now that Ptrs are thread safe (StandardLib's ThreadSafetyPlan.txt).
 
 Q12. How a program chooses Vulkan: a command-line switch, -vulkan, in WindowInputTester for step 4, so it's tried beside GDI;
     step 6 decides the default for the others (Vulkan when there's a device that can present, GDI otherwise, is what the
     decisions imply).  Done that way meanwhile; what step 6 did is Q19.
+    Answered (2026-12-07): Kept: the switch.
 
 Q13. A canvas whose colour channels aren't 8 bits isn't made on Vulkan: its creation fails and logs an error, and it's not
     drawn.  Every program's canvases are 8 bit (RGB or BGRX, and RGBA or BGRA when transparent); 16 or 32 bit channels would
     need another image format and other conversions.  Done that way meanwhile; falling back to a software canvas for such a
     canvas is the alternative.
+    Answered (2026-12-07): Kept: such a canvas fails with an error.
 
 Q14. A present copies the whole window canvas into the swapchain's image, not only the damaged area: the swapchain's images
     take turns, so each would have to be brought up to date with every area damaged since it was last shown.  The copy is
     on the device (1280 by 800 is 4MB, a fraction of a millisecond).  VK_KHR_incremental_present could tell the compositor
     which area changed; not used.  Done that way meanwhile.
+    Answered (2026-12-07): Kept: the whole window canvas is copied.
 
 Q15. Every submit waits for the device (one command buffer, one fence): there are no frames in flight, so the CPU waits
     while the device draws.  Measured above as no worse than GDI; frames in flight need a command buffer, staging memory and
     the textures' lifetimes per frame.  Done that way meanwhile; looked at again after step 5, when the scene's own wait goes.
+    Answered (2026-12-07): Frames in flight, with Q11's answer.  To be built.
 
 Q16. The scene is drawn into the renderer's own colour image and copied into the canvas on the device, not drawn into the
     canvas's image itself.  The canvas holds only its visible part (its native origin), and drawing into it would need the
     projection moved by that origin, and the depth image and the renderer's pipelines to follow the canvas's size and
     format.  The copy is on the device, a fraction of a millisecond.  Done that way meanwhile.
+    Answered (2026-12-07): Kept: the scene is copied into the canvas on the device.
 
 Q17. A scene view's renderer is made, as before, on a device of its own when its scene is set, and made again on its
     window's device the first time it draws into a Vulkan canvas; later scenes' renderers are made on that device.  The
     scene draw isn't told its window's device before it draws.  The cost is one device made and dropped per scene view;
     the alternative is a way for a window factory to give its device (an interface VulkanLib defines, as CVulkanTarget).
     Done that way meanwhile.
+    Answered (2026-12-07): The window factory gives its device to the scene view up front, through an interface VulkanLib
+    defines (as CVulkanTarget), so the renderer is made once, on the window's device.  To be built.
 
 Q18. A window with a 3D view waits for the device three times a frame: the painter's work before the scene (BeginTarget
     submits it, so the scene's copy comes after it), the scene's frame, and the rest of the paint with the present.  The
     renderer recording into the painter's command buffer would make it one; it has its own command buffer, descriptor sets
     and uniforms, which would have to be kept per frame.  Measured above as less CPU than GDI.  Done that way meanwhile;
     with Q15.
+    Answered (2026-12-07): One submit a frame: the scene records into the painter's command buffer, its command buffer,
+    descriptor sets and uniforms kept per frame in flight, built with Q15.  To be built.
 
 Q19. The default stays GDI (and X11Lib's presenting): -vulkan (the emulator's --vulkan) chooses Vulkan in WindowInputTester,
     LogiCim, the IDE and the emulator, falling back when there's no device that can present.  The decisions imply Vulkan by
@@ -416,6 +448,8 @@ Q19. The default stays GDI (and X11Lib's presenting): -vulkan (the emulator's --
     present to the surface, say) shows nothing: the factory checks for a device, not for presenting to that window.
     Vulkan by default wants that window to fall back to presenting through GDI from a read back canvas.  Done that way
     meanwhile; Vulkan by default, with that fallback, is the recommendation once you've run them on your own screen.
+    Answered (2026-12-07): Vulkan by default, with a window whose swapchain fails falling back to presenting through GDI
+    (X11Lib on Linux) from a read back canvas, and a -gdi switch (the emulator's --gdi) for the old way.  To be built.
 
 Q20. The Vulkan headers are needed to build: on Windows the IDE, LogiCim and the emulator (as WindowInputTester did) now
     find them through VULKAN_SDK, so building them needs the Vulkan SDK installed (running needs only a driver, and falls
@@ -425,3 +459,6 @@ Q20. The Vulkan headers are needed to build: on Windows the IDE, LogiCim and the
     CommonLibraries (Apache 2.0, a README row saying where from and which version) would end both, and are recommended;
     then the three programs' Linux mains get -vulkan as WindowInputTester's has.  libvulkan-dev on the Linux box is the
     alternative there.  Done meanwhile: the SDK's headers, as above.
+    Answered (2026-12-07): Khronos's headers copied into CommonLibraries, with a README row saying where from and which
+    version; no SDK needed to build, and the IDE, LogiCim and the emulator built with Vulkan on Linux too, their Linux mains
+    taking -vulkan.  To be built.
