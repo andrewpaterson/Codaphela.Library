@@ -95,6 +95,11 @@ Step 4 (A).  A C++ function at global scope without parameters is _, its name an
 	git on this machine (build/labelsplan/step4-wip.patch, with step 5's prepared change, step5.py).  Left: the
 	suite's failures, which are the tests and pages whose labels moved (local classes of int F(), output.md's
 	Counter and Twice, names.md's Lam closures), then a commit.
+	Its suite ran 2026-12-07 without BASELIB_BREAK=0: the conformance parts, TestCPP65IR, TestCPP65Generator and
+	TestIRW65C816Backend passed; TestCPPW65C816Part1, Small, TestCPPOptionsAndOutput and TestCPPCallsAndRuntime
+	stopped at their first failed assert (SIGTRAP), so their failures are still to be read (run them with
+	BASELIB_BREAK=0).  The pages to change are found: names.md's local classes (__F__L__Get, N5_F__K and
+	N9_F__D2__K) and Lam's closures, output.md's and declarations.md's _Counter__S0_s, _Twice and __Twice__L0.
 
 Step 5 (E).  A namespace-scope const variable that isn't extern or inline (internal linkage) gets a label local to its
 	unit's object, as a static one does.  A C unit (CConversions) keeps its .global: C gives a file-scope const
