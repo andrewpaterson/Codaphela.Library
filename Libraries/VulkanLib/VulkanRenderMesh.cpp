@@ -48,7 +48,9 @@ void CVulkanRenderMesh::Init(Ptr<CVulkanRenderer> pRenderer, CCookedMesh* pcCook
 	muiNumMatrices = 0;
 	masSubmeshes.Init();
 	mapTextures.Init();
-	mbVirtual = pcCooked->mbVirtual && pcCooked->HasUVs();
+	maiCorners.Init();
+	muiNumCorners = 0;
+	mbVirtual =pcCooked->mbVirtual && pcCooked->HasUVs();
 	msMiddle.Init((pcCooked->msMin.x + pcCooked->msMax.x) * 0.5f, (pcCooked->msMin.y + pcCooked->msMax.y) * 0.5f, (pcCooked->msMin.z + pcCooked->msMax.z) * 0.5f);
 	mbMade = pRenderer->IsReady() && (pcCooked->NumTriangles() > 0) && Make(&pRenderer, pcCooked);
 
@@ -75,6 +77,8 @@ void CVulkanRenderMesh::Class(void)
 	U_UInt32(muiNumMatrices);
 	U_Unknown(CArrayVulkanSubmesh, masSubmeshes);
 	M_Embedded(mapTextures);
+	U_Unknown(CArrayCookedInt, maiCorners);
+	U_Size(muiNumCorners);
 	U_Bool(mbVirtual);
 	U_Bool(mbMade);
 }
@@ -103,6 +107,7 @@ void CVulkanRenderMesh::Free(void)
 		pRenderer->DestroyBuffer(&msNormals);
 		pRenderer->DestroyBuffer(&msPositions);
 	}
+	maiCorners.Kill();
 	masSubmeshes.Kill();
 	CRenderMesh::Free();
 }
@@ -252,9 +257,61 @@ void CVulkanRenderMesh::Bind(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pcCooked is the mesh it was made from, cooked from a mesh of
+// uiNumCorners corners.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderMesh::KeepCorners(CCookedMesh* pcCooked, size uiNumCorners)
+{
+	maiCorners.ReInit();
+	maiCorners.Copy(&pcCooked->maiCorners);
+	muiNumCorners = uiNumCorners;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// asCorners are its mesh's corners where they are now, uiNumCorners of
+// them, as many as it was cooked from.  False, moving nothing, if it isn't
+// drawn, didn't keep its corners or has a different number.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderMesh::MoveCorners(SFloat32Vec3* asCorners, size uiNumCorners)
+{
+	SFloat32Vec3*	psPositions;
+	SFloat32Vec3*	psCorner;
+	SFloat32Vec3	sMin;
+	SFloat32Vec3	sMax;
+	size			uiNumVertices;
+	size			i;
+
+	uiNumVertices = maiCorners.NumElements();
+	if (!mbMade || (uiNumVertices == 0) || (uiNumCorners != muiNumCorners))
+	{
+		return false;
+	}
+
+	psPositions = (SFloat32Vec3*)msPositions.pvMapped;
+	sMin = asCorners[maiCorners.GetValue(0)];
+	sMax = sMin;
+	for (i = 0; i < uiNumVertices; i++)
+	{
+		psCorner = &asCorners[maiCorners.GetValue(i)];
+		psPositions[i] = *psCorner;
+		Float32Vec3Minimize(&sMin, &sMin, psCorner);
+		Float32Vec3Maximize(&sMax, &sMax, psCorner);
+	}
+	msMiddle.Init((sMin.x + sMax.x) * 0.5f, (sMin.y + sMax.y) * 0.5f, (sMin.z + sMax.z) * 0.5f);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderMesh::IsDrawable(void) const { return mbMade; }
+size CVulkanRenderMesh::NumCorners(void) const { return muiNumCorners; }
 bool CVulkanRenderMesh::IsSkinned(void) const { return mhSkin != VK_NULL_HANDLE; }
 bool CVulkanRenderMesh::IsVirtual(void) const { return mbVirtual; }
 uint32 CVulkanRenderMesh::NumMatrices(void) const { return muiNumMatrices; }

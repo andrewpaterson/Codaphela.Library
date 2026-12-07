@@ -470,6 +470,81 @@ void TestVulkanFrameParticles(CVulkanRenderFactory* pcFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pKept drawn again, and a new frame of the same scene: the same bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestVulkanKeptLikeNew(Ptr<CScene> pScene, Ptr<CCamera> pCamera, CVulkanRenderFactory* pcFactory, Ptr<CVulkanFrame> pKept, uint32* puiKept, uint32* puiNew)
+{
+	Ptr<CVulkanFrame>	pNew;
+
+	AssertTrue(pKept->Draw(puiKept, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
+	pNew = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	AssertTrue(pNew->Draw(puiNew, TEST_VULKAN_WIDTH, TEST_VULKAN_HEIGHT, TEST_VULKAN_BACKGROUND));
+	AssertMemory(puiNew, puiKept, TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A frame drawn again and again keeps its particles' meshes and moves their
+// corners as the camera turns and moves, the far ones made bigger to stay a
+// pixel and a half across: each frame is the same bytes a new frame draws.
+// A set given more particles, or another material, is made again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>				pScene;
+	Ptr<CCamera>			pCamera;
+	Ptr<CVulkanFrame>		pKept;
+	Ptr<CSceneParticles>	pParticles;
+	SFloat4x4				sTurn;
+	SFloat4x4				sTilt;
+	SFloat4x4				sWorld;
+	uint32*					puiKept;
+	uint32*					puiNew;
+	int						i;
+
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	AddTestVulkanLights(pScene, false);
+	AddTestVulkanParticles(pScene, 0.5f, NULL);
+	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(true));
+	puiKept = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	puiNew = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+
+	for (i = 0; i < 4; i++)
+	{
+		Float4x4RotationY(&sTurn, 0.15f * i);
+		Float4x4RotationX(&sTilt, -0.15f + 0.1f * i);
+		Float4x4Multiply(&sWorld, &sTilt, &sTurn);
+		sWorld.pos.Init(0.4f * i, 1.2f, 7.0f + 4.0f * i, 1.0f);
+		pCamera->mpConnection->msLocalMatrix = sWorld;
+		pCamera->mpConnection->msWorldMatrix = sWorld;
+		AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
+	}
+
+	pParticles = pScene->mapParticles.Get(0);
+	*pParticles->mafPositions.Add() = 0.0f;
+	*pParticles->mafPositions.Add() = 1.0f;
+	*pParticles->mafPositions.Add() = 1.0f;
+	*pParticles->mafColours.Add() = 1.0f;
+	*pParticles->mafColours.Add() = 0.5f;
+	*pParticles->mafColours.Add() = 0.0f;
+	*pParticles->mafRadii.Add() = 0.3f;
+	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
+
+	pScene->mapParticles.Get(1)->mpMaterial = MakeParticleMaterial(false);
+	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
+
+	free(puiNew);
+	free(puiKept);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A box bound where the skeleton's bones are when they're at the origin:
 // its bottom corners all the root's, and its top corners half the root's
 // and half the tip's.
@@ -1645,6 +1720,8 @@ void TestVulkanFrame(void)
 		TestVulkanFrameGoober(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameParticles(&cFactory);
+		ObjectsFlush();
+		TestVulkanFrameParticlesKept(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameNoCamera(&cFactory);
 	}

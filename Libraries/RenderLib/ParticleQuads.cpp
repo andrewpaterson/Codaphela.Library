@@ -55,22 +55,70 @@ static float32 ParticleChannel(float32 fColour, float32 fIntensity)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The four corners of particle uiParticle's square, in the order the
+// tables above have them.  MakeParticleQuads and MakeParticleCorners both
+// place them here, so a mesh moved by the second is where the first would
+// have made it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, lsize uiParticle, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+{
+	float32			fDepth;
+	float32			fMin;
+	float32			fRadius;
+	float32*		pfPosition;
+	SFloat32Vec3	sMiddle;
+	SFloat32Vec3	sRight;
+	SFloat32Vec3	sUp;
+	int				k;
+
+	pfPosition = pcParticles->mafPositions.Get(uiParticle * 3);
+	sMiddle.Init(pfPosition[0], pfPosition[1], pfPosition[2]);
+	fRadius = (pcParticles->mafRadii.NumElements() > uiParticle) ? *pcParticles->mafRadii.Get(uiParticle) : PARTICLE_DEFAULT_RADIUS;
+	fDepth = (sMiddle.x - psEye->x) * psForward->x + (sMiddle.y - psEye->y) * psForward->y + (sMiddle.z - psEye->z) * psForward->z;
+	fMin = fDepth * fMinPerDepth * 0.5f;
+	if (fRadius < fMin)
+	{
+		fRadius = fMin;
+	}
+
+	sRight = *psRight * fRadius;
+	sUp = *psUp * fRadius;
+	for (k = 0; k < 4; k++)
+	{
+		asCorners[k] = sMiddle + sRight * gafParticleCornerRight[k] + sUp * gafParticleCornerUp[k];
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void MakeParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+{
+	lsize	uiNumParticles;
+	lsize	i;
+
+	uiNumParticles = pcParticles->NumParticles();
+	for (i = 0; i < uiNumParticles; i++)
+	{
+		ParticleCorners(&asCorners[i * 4], pcParticles, i, psRight, psUp, psEye, psForward, fMinPerDepth);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, Ptr<CMaterial> pMaterial, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
 {
-	float32				fDepth;
-	float32				fMin;
 	CMeshUVLayer*		pcLayer;
 	SMeshUVFace*		psUVFace;
 	SMeshFaceColour*	psColourFace;
-	SFloat32Vec3		sMiddle;
-	SFloat32Vec3		sRight;
-	SFloat32Vec3		sUp;
-	SFloat32Vec3		sCorner;
-	float32*			pfPosition;
+	SFloat32Vec3		asCorners[4];
 	float32*			pfColour;
-	float32				fRadius;
 	float32				fIntensity;
 	lsize				uiNumParticles;
 	lsize				i;
@@ -89,15 +137,6 @@ void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3
 	uiNumParticles = pcParticles->NumParticles();
 	for (i = 0; i < uiNumParticles; i++)
 	{
-		pfPosition = pcParticles->mafPositions.Get(i * 3);
-		sMiddle.Init(pfPosition[0], pfPosition[1], pfPosition[2]);
-		fRadius = (pcParticles->mafRadii.NumElements() > i) ? *pcParticles->mafRadii.Get(i) : PARTICLE_DEFAULT_RADIUS;
-		fDepth = (sMiddle.x - psEye->x) * psForward->x + (sMiddle.y - psEye->y) * psForward->y + (sMiddle.z - psEye->z) * psForward->z;
-		fMin = fDepth * fMinPerDepth * 0.5f;
-		if (fRadius < fMin)
-		{
-			fRadius = fMin;
-		}
 		fIntensity = (pcParticles->mafIntensities.NumElements() > i) ? *pcParticles->mafIntensities.Get(i) : 1.0f;
 		if (pcParticles->mafColours.NumElements() >= (i + 1) * 3)
 		{
@@ -109,13 +148,11 @@ void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3
 			pcMesh->mcColours.mcColours.Add(Set32BitColour(ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), 1.0f));
 		}
 
-		sRight = *psRight * fRadius;
-		sUp = *psUp * fRadius;
+		ParticleCorners(asCorners, pcParticles, i, psRight, psUp, psEye, psForward, fMinPerDepth);
 		iCorner = pcMesh->NumCorners();
 		for (k = 0; k < 4; k++)
 		{
-			sCorner = sMiddle + sRight * gafParticleCornerRight[k] + sUp * gafParticleCornerUp[k];
-			pcMesh->AddCorner(&sCorner);
+			pcMesh->AddCorner(&asCorners[k]);
 			pcLayer->mcUVs.Add()->Init(gafParticleCornerU[k], gafParticleCornerV[k]);
 		}
 		for (iFace = 0; iFace < 2; iFace++)

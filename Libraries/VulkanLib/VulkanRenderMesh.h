@@ -57,6 +57,11 @@ typedef CArrayTemplate<SVulkanSubmesh>	CArrayVulkanSubmesh;
 //with no UVs has them all 0.  A skinned mesh has its skin in storage buffers too, with the set that gives them to the shaders, and
 //is drawn where its instance's palette poses it (see CVulkanFrame).  Its buffers are destroyed when it's freed, as nothing is in flight between frames (see
 //CVulkanRenderer).
+//
+//A mesh that's moved each frame, as particles are, is made once: KeepCorners keeps the cooked mesh's corner of each vertex
+//(CCookedMesh::maiCorners), and MoveCorners writes the vertices' positions from the mesh's corners, put somewhere else, and its
+//middle from their bounds.  Its normals, colours, UVs and triangles stay as they were made.  As nothing is in flight between
+//frames, its position buffer is written in place.
 typedef CArray<CVulkanTexture>	CArrayVulkanTexture;
 
 
@@ -77,6 +82,8 @@ protected:
 	uint32				muiNumMatrices;
 	CArrayVulkanSubmesh	masSubmeshes;
 	CArrayVulkanTexture	mapTextures;  //Those its submeshes are drawn with, which it holds.
+	CArrayCookedInt		maiCorners;  //Its cooked mesh's corner of each vertex, if KeepCorners kept them.
+	size				muiNumCorners;  //Its mesh's corners, if they were kept.
 	SFloat32Vec3		msMiddle;  //Of its bounds, where it's put.
 	bool				mbVirtual;
 	bool				mbMade;
@@ -95,6 +102,10 @@ public:
 	size			NumSubmeshes(void) const;
 	SVulkanSubmesh*	GetSubmesh(size uiIndex);
 	SFloat32Vec3*	GetMiddle(void);
+
+	void			KeepCorners(CCookedMesh* pcCooked, size uiNumCorners);
+	size			NumCorners(void) const;
+	bool			MoveCorners(SFloat32Vec3* asCorners, size uiNumCorners);
 
 protected:
 	bool			Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked);

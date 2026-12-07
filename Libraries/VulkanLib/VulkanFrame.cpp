@@ -64,6 +64,10 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	masPalette.Init();
 	maoiMirrorReported.Init();
 	mpParticleDisc = NULL;
+	mapParticleMeshes.Init();
+	mapParticleSets.Init();
+	mapParticleMaterials.Init();
+	masParticleCorners.Init();
 	mpVirtual = NULL;
 	mbVirtualDrawn = false;
 	miVirtualSlots = VULKAN_FRAME_VIRTUAL_SLOTS;
@@ -90,6 +94,10 @@ void CVulkanFrame::Class(void)
 	U_Unknown(CArrayFloat4x4, masPalette);
 	U_Unknown(CArrayVulkanOIndex, maoiMirrorReported);
 	M_Pointer(mpParticleDisc);
+	M_Embedded(mapParticleMeshes);
+	M_Embedded(mapParticleSets);
+	M_Embedded(mapParticleMaterials);
+	U_Unknown(CArrayFloat32Vec3, masParticleCorners);
 	M_Pointer(mpVirtual);
 	U_Bool(mbVirtualDrawn);
 	U_Int32(miVirtualSlots);
@@ -111,6 +119,7 @@ void CVulkanFrame::Free(void)
 		mpcEncoder->Kill();
 		SafeFree(mpcEncoder);
 	}
+	masParticleCorners.Kill();
 	maoiMirrorReported.Kill();
 	masPalette.Kill();
 	masInstances.Kill();
@@ -272,9 +281,47 @@ void CVulkanFrame::ExtractInstances(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Each set of particles as squares facing the camera (MakeParticleQuads),
-// made again each frame as the camera moves, drawn unlit where they are in
-// the world, as CRasterFrame draws them.
+// Set uiSet's mesh, pcParticles as squares facing the camera: the one kept
+// from an earlier frame with its corners moved, or made again if it was of
+// another set, material or number of particles, or there was none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVulkanRenderMesh> CVulkanFrame::GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
+{
+	Ptr<CVulkanRenderMesh>	pRenderMesh;
+	Ptr<CMesh>				pMesh;
+	Ptr<CCookedMesh>		pCooked;
+	size					uiNumCorners;
+
+	uiNumCorners = (size)pcParticles->NumParticles() * 4;
+	pRenderMesh = mapParticleMeshes.Get(uiSet);
+	if (pRenderMesh.IsNotNull() && (&mapParticleSets.Get(uiSet) == pcParticles) && (&mapParticleMaterials.Get(uiSet) == &pMaterial) && (pRenderMesh->NumCorners() == uiNumCorners))
+	{
+		masParticleCorners.Resize(uiNumCorners);
+		MakeParticleCorners(masParticleCorners.GetData(), pcParticles, psRight, psUp, psEye, psForward, fMinPerDepth);
+		if (pRenderMesh->MoveCorners(masParticleCorners.GetData(), uiNumCorners))
+		{
+			return pRenderMesh;
+		}
+	}
+
+	pMesh = OMalloc<CMesh>();
+	MakeParticleQuads(&pMesh, pcParticles, psRight, psUp, pMaterial, psEye, psForward, fMinPerDepth);
+	pCooked = OMalloc<CCookedMesh>();
+	pCooked->Cook(&pMesh);
+	pRenderMesh = OMalloc<CVulkanRenderMesh>(mpRenderScene->GetRenderer(), &pCooked);
+	pRenderMesh->KeepCorners(&pCooked, (size)pMesh->NumCorners());
+	mapParticleMeshes.Set(uiSet, pRenderMesh);
+	mapParticleSets.Set(uiSet, mpRenderScene->GetScene()->mapParticles.Get(uiSet));
+	mapParticleMaterials.Set(uiSet, pMaterial);
+	return pRenderMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each set of particles as squares facing the camera (GetParticleMesh),
+// drawn unlit where they are in the world, as CRasterFrame draws them.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanFrame::ExtractParticles(int32 iWidth)
@@ -282,10 +329,10 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 	Ptr<CScene>				pScene;
 	Ptr<CSceneParticles>	pParticles;
 	Ptr<CMaterial>			pMaterial;
-	Ptr<CMesh>				pMesh;
-	Ptr<CCookedMesh>		pCooked;
 	Ptr<CVulkanRenderMesh>	pRenderMesh;
-	Ptr<CVulkanRenderer>	pRenderer;
+	Ptr<CVulkanRenderMesh>	pNoMesh;
+	Ptr<CSceneParticles>	pNoSet;
+	Ptr<CMaterial>			pNoMaterial;
 	SVulkanFrameInstance	sInstance;
 	SFloat4x4*				psCamera;
 	SFloat4x4				sIdentity;
@@ -302,7 +349,20 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 		return;
 	}
 
-	pRenderer = mpRenderScene->GetRenderer();
+	//The kept meshes, one for each set.
+	while (mapParticleMeshes.NumElements() < pScene->mapParticles.NumElements())
+	{
+		mapParticleMeshes.Add(pNoMesh);
+		mapParticleSets.Add(pNoSet);
+		mapParticleMaterials.Add(pNoMaterial);
+	}
+	while (mapParticleMeshes.NumElements() > pScene->mapParticles.NumElements())
+	{
+		mapParticleMeshes.RemoveAt(mapParticleMeshes.NumElements() - 1);
+		mapParticleSets.RemoveAt(mapParticleSets.NumElements() - 1);
+		mapParticleMaterials.RemoveAt(mapParticleMaterials.NumElements() - 1);
+	}
+
 	psCamera = &mpCamera->mpConnection->msWorldMatrix;
 	sRight.Init(psCamera->x.x, psCamera->x.y, psCamera->x.z);
 	sUp.Init(psCamera->y.x, psCamera->y.y, psCamera->y.z);
@@ -330,11 +390,7 @@ void CVulkanFrame::ExtractParticles(int32 iWidth)
 			pMaterial = mpParticleDisc;
 		}
 
-		pMesh = OMalloc<CMesh>();
-		MakeParticleQuads(&pMesh, &pParticles, &sRight, &sUp, pMaterial, &sEye, &sForward, fMinPerDepth);
-		pCooked = OMalloc<CCookedMesh>();
-		pCooked->Cook(&pMesh);
-		pRenderMesh = OMalloc<CVulkanRenderMesh>(pRenderer, &pCooked);
+		pRenderMesh = GetParticleMesh(i, &pParticles, pMaterial, &sRight, &sUp, &sEye, &sForward, fMinPerDepth);
 		if (!pRenderMesh->IsDrawable())
 		{
 			continue;

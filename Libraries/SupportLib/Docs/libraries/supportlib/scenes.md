@@ -206,11 +206,13 @@ the transparent ones the farthest instance first (by the depth of the middle of 
 none of the last two writing its depth.  Within one instance the order is as stored, so a transparent mesh that
 overlaps itself can still be drawn wrong.
 
-Particles ([`CSceneParticles`]) are drawn by both renderers as squares facing the camera, made again each frame
-([`MakeParticleQuads`]): each a particle's radius each way, never less than a pixel and a half across, of its set's
-material's diffuse image tinted by its colour times its intensity, unlit, and blended as the material says.  A set
-with no material is drawn with a white disc; [`MakeParticleMaterial`] makes it, and the soft additive glow Goober's
-stars are given in the tests.
+Particles ([`CSceneParticles`]) are drawn by both renderers as squares facing the camera ([`MakeParticleQuads`]): each
+a particle's radius each way, never less than a pixel and a half across, of its set's material's diffuse image tinted
+by its colour times its intensity, unlit, and blended as the material says.  A set with no material is drawn with a
+white disc; [`MakeParticleMaterial`] makes it, and the soft additive glow Goober's stars are given in the tests.  The
+rasteriser makes the squares again each frame.  Vulkan makes them once for a set and keeps what it made, moving only
+their corners each frame as the camera turns ([`MakeParticleCorners`], [`CVulkanRenderMesh::MoveCorners`]): making them
+again, cooking them and making their buffers was 2.9 ms of a 5 ms frame for Goober's 1,105 stars.
 
 A material marked unlit ([`CMaterialProperties`]' mbUnlit) is drawn as particles are, its colour its own whatever the
 lights and its bump image unused: Vulkan marks each of its submeshes' draws as it marks particles' (aafNormal[1][3]),

@@ -43,7 +43,12 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //A particle is never smaller across than fMinPerDepth times how far in front of psEye it is (along psForward, a unit), so one
 //smaller than a pixel still covers one: a frame gives what a pixel and a half is at a depth of one (0 for none).
+//
+//Particle i's square is the mesh's corners 4i to 4i + 3.  MakeParticleCorners puts them where MakeParticleQuads would for another
+//eye, into asCorners (four for each particle), so a renderer can keep what it made from the mesh and move only its corners: the
+//colours, UVs and faces depend on the particles alone.
 void			MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, Ptr<CMaterial> pMaterial, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);
+void			MakeParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);
 float32			ParticleMinPerDepth(float32 fFOV, int32 iWidth);
 
 //What particles are drawn with: bGlow, a soft white glow fading to black at its edge, added to what's behind (MO_Additive), as

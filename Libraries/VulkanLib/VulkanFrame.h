@@ -26,6 +26,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Array.h"
 #include "SupportLib/Camera.h"
 #include "SupportLib/Material.h"
+#include "SupportLib/SceneParticles.h"
 #include "RenderLib/RenderScene.h"
 #include "VulkanRenderMesh.h"
 #include "VulkanVirtual.h"
@@ -73,6 +74,10 @@ typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 //wants as it draws, and after each frame those the cache hasn't are loaded, the coarsest first, at most miPagesAFrame of them
 //(GetPage: read from the database if stored, else baked), each let go once its blocks are copied.  The frame waits for them:
 //baking in the background is D6's.
+//
+//Each set of particles is a mesh of squares facing the eye (MakeParticleQuads), made the first time the set is drawn and kept:
+//later frames only move its corners (MakeParticleCorners, CVulkanRenderMesh::MoveCorners), as the eye turns.  It's made again
+//if the set, its material or its number of particles changes; a set's colours and intensities changed in place aren't seen.
 class CVulkanFrame : public CObject
 {
 CONSTRUCTABLE(CVulkanFrame);
@@ -86,6 +91,10 @@ protected:
 	CArrayFloat4x4				masPalette;			//The skinned mesh being posed's matrices.
 	CArrayVulkanOIndex			maoiMirrorReported;	//The instance meshes a bone mirroring has been logged for.
 	Ptr<CMaterial>				mpParticleDisc;		//What particles with no material of their own are drawn with, made when first needed.
+	CArray<CVulkanRenderMesh>	mapParticleMeshes;	//Each set of the scene's particles' mesh, in its order, kept between frames (NULL for none).
+	CArray<CSceneParticles>		mapParticleSets;	//The set each was made from.
+	CArray<CMaterial>			mapParticleMaterials;	//And the material.
+	CArrayFloat32Vec3			masParticleCorners;	//A set's corners this frame.
 	Ptr<CVulkanVirtual>			mpVirtual;			//The scene's virtual texture's page cache, made when first drawn from.
 	bool						mbVirtualDrawn;		//This frame draws from it.
 	int32						miVirtualSlots;		//The cache's slots a side (pages).
@@ -112,6 +121,7 @@ public:
 protected:
 	void	ExtractInstances(void);
 	void	ExtractParticles(int32 iWidth);
+	Ptr<CVulkanRenderMesh>	GetParticleMesh(size uiSet, CSceneParticles* pcParticles, Ptr<CMaterial> pMaterial, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);
 	bool	ExtractSkinned(CInstance* pcInstance, CInstanceMesh* pcInstanceMesh, CVulkanRenderMesh* pcMesh, SVulkanFrameInstance* psInstance);
 	bool	IsMirrorReported(OIndex oiInstanceMesh);
 	bool	ExtractCamera(int32 iWidth, int32 iHeight);
