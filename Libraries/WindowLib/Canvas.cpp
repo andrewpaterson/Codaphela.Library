@@ -144,20 +144,6 @@ bool CCanvas::Load(CObjectReader* pcFile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint8* CCanvas::GetPixelData(void) const
-{
-	if (mpcNativeCanvas == NULL)
-	{
-		return NULL;
-	}
-	return mpcNativeCanvas->GetPixelData();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 bool CCanvas::Draw(void)
 {
 	Ptr<CCanvas>			pWindowCanvas;
@@ -813,6 +799,65 @@ void CCanvas::DrawImage(int iX, int iY, Ptr<CImage> pImage)
 		return;
 	}
 	mpcNativeCanvas->DrawImage(iX - msNativeOrigin.x, iY - msNativeOrigin.y, pImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lends the native canvas's pixels to a drawer that makes its own: an
+// image the native canvas's size and colour format, its top left the
+// native origin.  pcArea is set to the part the drawer must write, every
+// pixel of it, in the image's space (right and bottom exclusive): all of
+// the native canvas, or what a partial paint's clip leaves of it.  What
+// is in it is undefined, not what was drawn before.  Nothing else is
+// drawn on the canvas until EndPixels.  NULL, with nothing to end, if
+// there is nothing to write.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CCanvas::BeginPixels(CInt32Rect* pcArea)
+{
+	if (mpcNativeCanvas == NULL)
+	{
+		pcArea->Init(0, 0, 0, 0);
+		return NULL;
+	}
+	GetDrawableBounds(pcArea);
+	if ((pcArea->GetWidth() <= 0) || (pcArea->GetHeight() <= 0))
+	{
+		return NULL;
+	}
+	return mpcNativeCanvas->BeginPixels(pcArea);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pixels BeginPixels lent, written, are the canvas's again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCanvas::EndPixels(void)
+{
+	if (mpcNativeCanvas)
+	{
+		mpcNativeCanvas->EndPixels();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of the native canvas's pixels in pcArea, in the native canvas's
+// space (all of it if NULL), in its colour format.  For snapshots, a
+// redraw's check and tests; on a GPU it waits for the drawing to finish.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CCanvas::ReadPixels(CInt32Rect* pcArea)
+{
+	if (mpcNativeCanvas == NULL)
+	{
+		return NULL;
+	}
+	return mpcNativeCanvas->ReadPixels(pcArea);
 }
 
 

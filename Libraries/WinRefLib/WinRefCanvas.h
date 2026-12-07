@@ -26,6 +26,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NativeCanvas.h"
 
 
+//A canvas drawn in an image of the canvas's format.  It lends that image (BeginPixels) with the area to be written first
+//poisoned, a check of two colours a pixel apart, so a drawer that reads what was beneath or leaves pixels unwritten shows;
+//anything drawn on it, read from it or lent from it while it's lent is counted by its factory
+//(CWinRefWindowFactory::NumPixelsMisuses) and not done.
 class CWinRefCanvas : public CNativeCanvas
 {
 CONSTRUCTABLE(CWinRefCanvas);
@@ -40,11 +44,14 @@ public:
 
 	bool			CreateNativeCanvas(void) override;
 
-	uint8*			GetPixelData(void) const;
+	Ptr<CImage>		BeginPixels(CInt32Rect* pcArea) override;
+	Ptr<CImage>		ReadPixels(CInt32Rect* pcArea) override;
 
 	void			CopyCanvas(CNativeCanvas* pcSourceCanvas) override;
 	Ptr<CImage>		GetImageOrNull(void);
 	Ptr<CImage>		GetNativeImage(void) const;
+	void			Clear(void) override;
+	void			Clear(CInt32Rect* pcRect) override;
 
 	void			DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour) override;
 	void			DrawPixel(int32 iX, int32 iY, ARGB32 sColour) override;
@@ -54,6 +61,8 @@ public:
 
 protected:
 	void			SetColour(ARGB32 sColour);
+	bool			IsLent(void);
+	void			Poison(CInt32Rect* pcArea);
 };
 
 

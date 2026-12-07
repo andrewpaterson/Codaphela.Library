@@ -9,26 +9,13 @@
 #include "WindowLib/JewelColours.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
+#include "TestWindow.h"
 
 
 Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
 
 
 Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The window's pixel at x, y as 0xRRGGBB.  The window is 24 bit RGB.
-//
-//////////////////////////////////////////////////////////////////////////
-static uint32 GetWindowPixel(Ptr<CWindow> pWindow, int x, int y)
-{
-	uint8*	puiPixel;
-
-	puiPixel = &pWindow->GetCanvas()->GetPixelData()[(y * pWindow->GetCanvas()->GetActualSize().x + x) * 3];
-	return ((uint32)puiPixel[0] << 16) | ((uint32)puiPixel[1] << 8) | (uint32)puiPixel[2];
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -87,7 +74,7 @@ void TestCaretBlinkTextArea(void)
 		AssertInt(1, cCaret.GetWidth());
 		AssertTrue(cCaret.GetHeight() > 8);
 		AssertTrue(pFocus->IsCaretOn());
-		AssertInt(uiCaret, GetWindowPixel(pTestWindow, cCaret.GetLeft(), cCaret.GetTop() + 2));
+		AssertInt(uiCaret, ReadWindowRGB(pTestWindow, cCaret.GetLeft(), cCaret.GetTop() + 2));
 
 		//It blinks every period: hidden puts back what was under it, without painting the window.
 		iNow = GetDebugTickCount();
@@ -96,10 +83,10 @@ void TestCaretBlinkTextArea(void)
 		AssertFalse(pTestWindow->BlinkCaret(iNow + FOCUS_CARET_BLINK_PERIOD - 50));
 		AssertTrue(pTestWindow->BlinkCaret(iNow + FOCUS_CARET_BLINK_PERIOD + 1));
 		AssertFalse(pFocus->IsCaretOn());
-		AssertInt(0, GetWindowPixel(pTestWindow, cCaret.GetLeft(), cCaret.GetTop() + 2));
+		AssertInt(0, ReadWindowRGB(pTestWindow, cCaret.GetLeft(), cCaret.GetTop() + 2));
 		AssertTrue(pTestWindow->BlinkCaret(iNow + 2 * FOCUS_CARET_BLINK_PERIOD + 2));
 		AssertTrue(pFocus->IsCaretOn());
-		AssertInt(uiCaret, GetWindowPixel(pTestWindow, cCaret.GetLeft(), cCaret.GetTop() + 2));
+		AssertInt(uiCaret, ReadWindowRGB(pTestWindow, cCaret.GetLeft(), cCaret.GetTop() + 2));
 
 		//Hidden, then typed into: it is shown again where it moved to.
 		AssertTrue(pTestWindow->BlinkCaret(iNow + 3 * FOCUS_CARET_BLINK_PERIOD + 3));
@@ -109,7 +96,7 @@ void TestCaretBlinkTextArea(void)
 		pTestWindow->Paint();
 		AssertTrue(pTestWindow->GetPaintedCaret(&cMoved));
 		AssertTrue(cMoved.GetLeft() > cCaret.GetLeft());
-		AssertInt(uiCaret, GetWindowPixel(pTestWindow, cMoved.GetLeft(), cMoved.GetTop() + 2));
+		AssertInt(uiCaret, ReadWindowRGB(pTestWindow, cMoved.GetLeft(), cMoved.GetTop() + 2));
 
 		//Moving the caret shows it too.
 		AssertTrue(pTestWindow->BlinkCaret(GetDebugTickCount() + FOCUS_CARET_BLINK_PERIOD + 1));

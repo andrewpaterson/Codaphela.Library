@@ -277,7 +277,7 @@ void TestTreeTableEditing(void)
 			pTable->SetCellFont(sNodes.iSide, 1, pColours->GetFont(Set32BitColour((uint8)240, (uint8)80, (uint8)80, (uint8)255)));
 			pTestWindow->Layout();
 			pTestWindow->Paint();
-			SavePNG(pTestWindow->GetCanvas()->GetImageOrNull(), getenv("TREE_TABLE_PICTURE"));
+			SavePNG(pTestWindow->GetCanvas()->ReadPixels(), getenv("TREE_TABLE_PICTURE"));
 			pTable->GetTree()->SetExpanded(sNodes.iShape, false);
 			pTestWindow->Layout();
 		}

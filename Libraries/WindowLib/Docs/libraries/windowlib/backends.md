@@ -51,7 +51,11 @@ Each canvas is memory WindowLib owns, 32 bits a pixel laid out B, G, R, X: the l
 what a 24 bit TrueColor X visual with red in 0xFF0000 holds.  Everything is drawn on those pixels directly, never with
 the platform's drawing: GDI queues its drawing and would have to be flushed before every direct write, of which there
 are hundreds a frame.  The only thing that reads them is the present.  The image owns the memory, so whoever holds
-the image after the canvas is resized or freed still has valid pixels.  How a window decides what to draw and
+the image after the canvas is resized or freed still has valid pixels.  Nothing else touches a native canvas's pixels:
+a drawer that makes its own borrows them for an area with [`CCanvas::BeginPixels`], writes every pixel of it and
+gives them back with [`CCanvas::EndPixels`], and snapshots, a redraw's check and tests copy them out with
+[`CCanvas::ReadPixels`].  The software canvases lend their own image ([`CNativeCanvas::BeginPixels`]); a GPU's
+would lend memory it copies from.  How a window decides what to draw and
 present is on [Drawing and Speed](drawing.md).
 
 Keys, buttons and the wheel come through InputLib, not the native window: the application gives its [`CInput`] the
@@ -145,6 +149,10 @@ keyboard and mouse a real platform has, never pressed.
   that drew something it didn't present.
 - [`CWinRefWindowFactory::SetHashPresents`] writes a hash of each present to a file, a line a present: of the areas
   presented, or of the whole screen ([`EWinRefHashArea`]), so two runs can be compared present by present.
+- A [`CWinRefCanvas`] poisons the pixels it lends, a check of two colours a pixel apart, so a drawer that reads what
+  was beneath or leaves pixels unwritten shows in a test's pictures and redraw checks; anything drawn on it, read
+  from it or lent from it while they're lent is not done, and counted
+  ([`CWinRefWindowFactory::NumPixelsMisuses`]).
 - The clipboard is text the factory keeps ([`CWinRefWindowFactory::GetClipboardText`]), shared by every window it
   makes as a system clipboard would be, and seen by nothing outside the process.  A test can change it behind the
   clipboard's back, as another program would.
@@ -170,10 +178,11 @@ program runs).
 
 ## Vulkan
 
-[`WindowLib/Vulkan.txt`] plans Vulkan as WindowLib's renderer; none of it is built yet (2026-11-26).  Today Vulkan
-(VulkanLib, [`VulkanLib/VulkanFrame.h`]) draws a 3D scene offscreen and reads it back into an image, which a canvas
-draw blits onto the window's canvas, which GDI copies to the screen; Goober's frame takes about 40 ms that way in
-WindowInputTester, not yet broken down (the readback's copy from uncached memory is the suspect).
+[`WindowLib/Vulkan.txt`] plans Vulkan as WindowLib's renderer, its steps being built since 2026-12-07; its Progress
+section says how far.  Today Vulkan (VulkanLib, [`VulkanLib/VulkanFrame.h`]) draws a 3D scene offscreen and reads it
+back into an image, which a canvas draw blits onto the window's canvas, which GDI copies to the screen.  Measured on
+2026-12-07 (Vulkan.txt's Measured), Goober's paint in WindowInputTester takes 2.4 ms that way at 1280 by 701, a frame
+every 17.7 ms.
 
 My decisions (2026-11-14): a window presents all of its client area through a Vulkan swapchain, not a child
 window per 3D view, which would cover WindowLib's popups, menus, tool tips and docking guides; Vulkan becomes the
@@ -206,7 +215,7 @@ that reads or misses pixels; its open questions are listed there.
 
 ## Not done
 
-- Vulkan as the renderer: [`WindowLib/Vulkan.txt`], none of its steps built.
+- Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; step 1, the pixel calls, is built, steps 2 to 6 aren't.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.
 - As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status

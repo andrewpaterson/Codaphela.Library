@@ -84,6 +84,12 @@ own drawing calls, which keep to its paint clip, or keeps to the paint clip itse
 canvas with its own image: it blits the maps cut to the clip ([`CMaps::Blit`], [`CBaseMap::BlitClipped`]), and the
 native canvas is cleared only there ([`CNativeCanvas::Clear`]).  Other draws are drawn whole.
 
+A draw that makes its own pixels (a 3D scene, a circuit) borrows the native canvas's for the area it may draw on
+([`CCanvas::BeginPixels`]: all of the native canvas, or what a partial paint's clip leaves), writes every pixel of it,
+and gives them back ([`CCanvas::EndPixels`]); what was there before is gone, and nothing else is drawn on the canvas
+in between.  Pixels are read only by copying them out ([`CCanvas::ReadPixels`]): snapshots, [`CWindow::VerifyRedraw`]
+and tests.
+
 Copying a transparent canvas into the window blends it; the blend ([`BlendPremultipliedImage`]) copies an opaque
 pixel and skips an empty one rather than blending them, which gives the same bytes.  An opaque canvas drawn in one
 colour ([`CClearCanvasDraw`]) fills its part of the window itself, with no native canvas to fill and copy.

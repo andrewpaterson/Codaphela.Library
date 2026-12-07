@@ -2223,7 +2223,6 @@ void TestTextAreaEditDragText(void)
 uint32 TextAreaPixelAt(Ptr<CTextArea> pTextArea, size uiLine, int32 x)
 {
 	CInt32Rect		cLine;
-	uint8*			puiPixel;
 	Ptr<CWindow>	pWindow;
 	int32			iX;
 	int32			iY;
@@ -2232,8 +2231,7 @@ uint32 TextAreaPixelAt(Ptr<CTextArea> pTextArea, size uiLine, int32 x)
 	pTextArea->GetLineBounds(uiLine, &cLine);
 	iX = pTextArea->GetPosition().x + x;
 	iY = pTextArea->GetPosition().y + cLine.GetBottom() - 1;
-	puiPixel = &pWindow->GetCanvas()->GetPixelData()[(iY * pWindow->GetCanvas()->GetActualSize().x + iX) * 3];
-	return ((uint32)puiPixel[0] << 16) | ((uint32)puiPixel[1] << 8) | (uint32)puiPixel[2];
+	return ReadWindowRGB(pWindow, iX, iY);
 }
 
 
@@ -2258,7 +2256,6 @@ uint32 TextAreaPixelUnder(Ptr<CTextArea> pTextArea, size uiPosition)
 uint32 TextAreaPixelOver(Ptr<CTextArea> pTextArea, size uiPosition)
 {
 	CInt32Rect		cLine;
-	uint8*			puiPixel;
 	Ptr<CWindow>	pWindow;
 	int32			iX;
 	int32			iY;
@@ -2267,8 +2264,7 @@ uint32 TextAreaPixelOver(Ptr<CTextArea> pTextArea, size uiPosition)
 	pTextArea->GetLineBounds(pTextArea->FindLine(uiPosition), &cLine);
 	iX = pTextArea->GetPosition().x + (pTextArea->GetPositionX(uiPosition, false) + pTextArea->GetPositionX(uiPosition + 1, false)) / 2;
 	iY = pTextArea->GetPosition().y + cLine.GetTop();
-	puiPixel = &pWindow->GetCanvas()->GetPixelData()[(iY * pWindow->GetCanvas()->GetActualSize().x + iX) * 3];
-	return ((uint32)puiPixel[0] << 16) | ((uint32)puiPixel[1] << 8) | (uint32)puiPixel[2];
+	return ReadWindowRGB(pWindow, iX, iY);
 }
 
 

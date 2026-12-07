@@ -176,7 +176,7 @@ void TestColourRampBarStops(void)
 		pWindow->Paint();
 		if (getenv("COLOUR_RAMP_PICTURE") != NULL)
 		{
-			SavePNG(pWindow->GetCanvas()->GetImageOrNull(), getenv("COLOUR_RAMP_PICTURE"));
+			SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("COLOUR_RAMP_PICTURE"));
 		}
 
 		//- removes the chosen one and chooses the one before; the last one stays.

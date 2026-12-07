@@ -100,9 +100,31 @@ bool CWinRefCanvas::CreateNativeCanvas(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint8* CWinRefCanvas::GetPixelData(void) const
+void CWinRefCanvas::CopyCanvas(CNativeCanvas* pcSourceCanvas)
 {
-	return (uint8*)mpcImage->GetData();
+	IsLent();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As CNativeCanvas::BeginPixels, with pcArea poisoned first.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CWinRefCanvas::BeginPixels(CInt32Rect* pcArea)
+{
+	Ptr<CImage>	pImage;
+
+	if (IsLent())
+	{
+		return NULL;
+	}
+	pImage = CNativeCanvas::BeginPixels(pcArea);
+	if (pImage.IsNotNull())
+	{
+		Poison(pcArea);
+	}
+	return pImage;
 }
 
 
@@ -110,8 +132,97 @@ uint8* CWinRefCanvas::GetPixelData(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinRefCanvas::CopyCanvas(CNativeCanvas* pcSourceCanvas)
+Ptr<CImage> CWinRefCanvas::ReadPixels(CInt32Rect* pcArea)
 {
+	if (IsLent())
+	{
+		return NULL;
+	}
+	return CNativeCanvas::ReadPixels(pcArea);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the canvas's pixels are lent, counting it as a misuse if they
+// are: whatever asked is not done.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWinRefCanvas::IsLent(void)
+{
+	if (!mbPixelsLent)
+	{
+		return false;
+	}
+	((CWinRefWindowFactory*)GetFactory())->CountPixelsMisuse();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Fills pcArea (cut to the canvas) with a check: in one pixel every byte
+// is 0xFF, 0x00, 0xFF..., in the next 0x00, 0xFF, 0x00..., so no colour a
+// drawer writes is likely to match it, and an unwritten pixel shows.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinRefCanvas::Poison(CInt32Rect* pcArea)
+{
+	CInt32Rect	cArea;
+	uint8*		puiData;
+	uint8*		puiPixel;
+	size		uiWidth;
+	size		uiPixelBytes;
+	size		uiByte;
+	int32		x;
+	int32		y;
+
+	if ((mpcImage == NULL) || (mpcImage->GetWidth() == 0) || (mpcImage->GetHeight() == 0))
+	{
+		return;
+	}
+	cArea.Init(0, 0, (int32)mpcImage->GetWidth(), (int32)mpcImage->GetHeight());
+	cArea.ClipTo(pcArea);
+	puiData = (uint8*)mpcImage->GetData();
+	uiWidth = mpcImage->GetWidth();
+	uiPixelBytes = (size)(mpcImage->GetByteSize() / ((lsize)uiWidth * mpcImage->GetHeight()));
+	for (y = cArea.GetTop(); y < cArea.GetBottom(); y++)
+	{
+		for (x = cArea.GetLeft(); x < cArea.GetRight(); x++)
+		{
+			puiPixel = &puiData[((size)y * uiWidth + (size)x) * uiPixelBytes];
+			for (uiByte = 0; uiByte < uiPixelBytes; uiByte++)
+			{
+				puiPixel[uiByte] = (((x + y + (int32)uiByte) & 1) == 0) ? 0xFF : 0x00;
+			}
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinRefCanvas::Clear(void)
+{
+	if (!IsLent())
+	{
+		CNativeCanvas::Clear();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinRefCanvas::Clear(CInt32Rect* pcRect)
+{
+	if (!IsLent())
+	{
+		CNativeCanvas::Clear(pcRect);
+	}
 }
 
 
@@ -144,6 +255,10 @@ Ptr<CImage> CWinRefCanvas::GetNativeImage(void) const
 //////////////////////////////////////////////////////////////////////////
 void CWinRefCanvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour)
 {
+	if (IsLent())
+	{
+		return;
+	}
 	SetColour(sColour);
 	mcDraw.DrawBox(pcRectangle, bFilled);
 }
@@ -155,6 +270,10 @@ void CWinRefCanvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColou
 //////////////////////////////////////////////////////////////////////////
 void CWinRefCanvas::DrawPixel(int32 iX, int32 iY, ARGB32 sColour)
 {
+	if (IsLent())
+	{
+		return;
+	}
 	SetColour(sColour);
 	mcDraw.DrawPixel(iX, iY);
 }
@@ -172,6 +291,10 @@ void CWinRefCanvas::DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Re
 	CInt32Rect		cSource;
 
 	pcRefSource = (CWinRefCanvas*)pcSource;
+	if (IsLent() || ((pcRefSource != NULL) && pcRefSource->IsLent()))
+	{
+		return;
+	}
 	if ((pcRefSource == NULL) || (pcRefSource->mpcImage == NULL) || (mpcImage == NULL))
 	{
 		return;
@@ -254,6 +377,10 @@ void CWinRefCanvas::SetColour(ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 void CWinRefCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSourceCel)
 {
+	if (IsLent())
+	{
+		return;
+	}
 	CImageCopier::Copy(pSourceCel, mpcImage, iX, iY);
 }
 
@@ -264,6 +391,10 @@ void CWinRefCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSourceCel)
 //////////////////////////////////////////////////////////////////////////
 void CWinRefCanvas::DrawImage(int iX, int iY, Ptr<CImage> pSourceImage)
 {
+	if (IsLent())
+	{
+		return;
+	}
 	CImageCopier::Copy(pSourceImage, mpcImage, iX, iY);
 }
 

@@ -265,7 +265,7 @@ void TestNumberFieldTyped(void)
 		pWindow->Paint();
 		if (getenv("NUMBER_FIELD_PICTURE") != NULL)  //NUMBER_FIELD_PICTURE=file saves the window with the number being typed, to look at.
 		{
-			SavePNG(pWindow->GetCanvas()->GetImageOrNull(), getenv("NUMBER_FIELD_PICTURE"));
+			SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("NUMBER_FIELD_PICTURE"));
 		}
 		pWindow->InputPrintable('2', true);
 		pWindow->InputPrintable('5', true);

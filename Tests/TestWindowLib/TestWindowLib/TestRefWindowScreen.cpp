@@ -16,6 +16,7 @@
 #include "BoxFillCanvasDraw.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
+#include "TestWindow.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -80,7 +81,7 @@ void TestRefWindowScreenCheck(void)
 	AssertTrue(pFactory->GetScreen()->IsWatching());
 	{
 		SScreenWindow	sWindow;
-		Ptr<CImage>		pImage;
+		uint32			uiPixel;
 
 		sWindow.Init("Checked", &pFactory, Set32BitColour(0, 0, 1.0f), 1);
 		sWindow.pWindow->Paint();
@@ -94,9 +95,8 @@ void TestRefWindowScreenCheck(void)
 		AssertSize(0, pFactory->GetScreen()->NumMismatches());
 
 		//Drawn but not presented: the paint after finds nothing changed and shows nothing.
-		pImage = sWindow.pWindow->GetCanvas()->GetImageOrNull();
-		((uint8*)pImage->GetData())[0] ^= 0xFF;
-		pImage = NULL;
+		uiPixel = ReadWindowRGB(sWindow.pWindow, 0, 0);
+		sWindow.pWindow->GetCanvas()->DrawPixel(0, 0, Set32BitColour((uint8)(((uiPixel >> 16) & 0xFF) ^ 0xFF), (uint8)((uiPixel >> 8) & 0xFF), (uint8)(uiPixel & 0xFF)));
 		sLogConfig = gcLogger.SetSilent();
 		sWindow.pWindow->Paint();
 		gcLogger.SetConfig(&sLogConfig);

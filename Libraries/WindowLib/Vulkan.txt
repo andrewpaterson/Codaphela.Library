@@ -178,6 +178,17 @@ Progress
 The user asked on 2026-12-07 for steps 1 to 6 to be built, cleaned up and committed as they go, with a list of questions kept
 for them (Questions, below).  What each step did and its commits are noted here as it's done.
 
+Step 1 (2026-12-07).  CNativeCanvas::BeginPixels, EndPixels and ReadPixels, by default over the image the software canvases
+  hold; CCanvas's pass them on, BeginPixels giving the drawer the area it must write (Q2).  CWinRefCanvas poisons what it lends
+  and counts what is drawn, read or lent while it's lent (CWinRefWindowFactory::NumPixelsMisuses; STestWindow's Kill asserts
+  none, TestCanvasLendsPixels tries each).  The readers moved to ReadPixels: CWindow::VerifyRedraw, the snapshots of LogiCim,
+  the IDE (its tick and IDEScript's dialog snapshot), WindowInputTester and HCP65-Sculpt (SculptApp, TestSculptPage; not in
+  the list above), and TestWindowLib's checks, which share ReadWindowRGB (TestWindow.h).  GetPixelData is gone but for
+  X11Canvas's own, which only its window's present reads.  GetImageOrNull stays for step 2 (Q1).
+  Proof: TestWindowLib passes (Release and Debug x64), TestSculptLib too.  The GDI snapshots of LogiCim, the IDE and WindowInputTester, built Release x64
+  from git archive snapshots before and after, are the same bytes, but for what differs between two runs of the same build
+  (where the pointer left LogiCim hovering, and its status bar's simulation rate).
+
 
 Questions for the user
 ----------------------
@@ -188,3 +199,12 @@ Q1. GetImageOrNull is taken away at the end of step 2, not step 1.  The drawers 
     (CBlitCanvasDraw's StartBlit: CImageCanvasDraw over its backing, CMapsCanvasDraw's text over its background) read what's
     beneath, which BeginPixels doesn't give them; until step 2 moves them to DrawCel they keep it.  Step 1 removes
     GetPixelData and moves every reader to ReadPixels.
+
+Q2. BeginPixels's area is chosen by the canvas, not asked for by the drawer: CCanvas::BeginPixels(pcArea) sets pcArea to all of
+    the native canvas, or what a partial paint's clip leaves of it, in the native canvas's space (the image's top left is the
+    native origin), and the drawer writes every pixel of that.  The plan had the drawer give the area.  The drawers that would
+    use it (option 2) draw their whole area every paint, and a drawer can't know the paint's clip; this also answers the Open
+    item about a canvas whose native canvas is only part of it.  Done that way meanwhile.
+Q3. A misuse on WinRefLib (drawing, reading or lending while the pixels are lent) is counted by the factory and not done,
+    rather than an assert that stops the run; tests check the count (STestWindow's Kill asserts it's 0).  The IDE's and
+    LogiCim's checks, on WinRefLib too, don't check it yet; step 2 adds that where they make their factories.

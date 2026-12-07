@@ -31,7 +31,7 @@ static Ptr<CCanvas> NewGDICanvas(Ptr<CWindow> pWindow, int32 iWidth, int32 iHeig
 	pCanvas->SetTransparent(bTransparent);
 	pCanvas->UpdateNativeArea();
 	pCanvas->CreateNativeCanvas();
-	AssertTrue(pCanvas->GetPixelData() != NULL);
+	AssertTrue(pCanvas->ReadPixels().IsNotNull());
 	return pCanvas;
 }
 
@@ -43,8 +43,12 @@ static Ptr<CCanvas> NewGDICanvas(Ptr<CWindow> pWindow, int32 iWidth, int32 iHeig
 //////////////////////////////////////////////////////////////////////////
 static uint32 GetGDIPixel(Ptr<CCanvas> pCanvas, int32 x, int32 y)
 {
-	pCanvas->GetImageOrNull();
-	return ((uint32*)pCanvas->GetPixelData())[y * pCanvas->GetActualSize().x + x];
+	CInt32Rect	cPixel;
+	Ptr<CImage>	pPixel;
+
+	cPixel.Init(x, y, x + 1, y + 1);
+	pPixel = pCanvas->ReadPixels(&cPixel);
+	return *(uint32*)pPixel->GetData();
 }
 
 

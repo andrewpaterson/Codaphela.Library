@@ -356,7 +356,7 @@ void TestNodeEditorPointer(void)
 		pWindow->Paint();
 		if (getenv("NODE_EDITOR_PICTURE") != NULL)
 		{
-			SavePNG(pWindow->GetCanvas()->GetImageOrNull(), getenv("NODE_EDITOR_PICTURE"));
+			SavePNG(pWindow->GetCanvas()->ReadPixels(), getenv("NODE_EDITOR_PICTURE"));
 		}
 
 		//Not allowed, nothing changes; let go over an output or over nothing, nothing's asked.

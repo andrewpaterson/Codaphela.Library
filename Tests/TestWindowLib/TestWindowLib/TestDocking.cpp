@@ -25,6 +25,7 @@
 #include "WindowLib/MenuItem.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
+#include "TestWindow.h"
 #include "TickTestRefWindow.h"
 #include "ScriptFramesTick.h"
 #include "DataTestRefWindow.h"
@@ -2672,22 +2673,7 @@ void TestDockingFloatGroupBack(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window's pixel at x, y as 0xRRGGBB.  SDockTest's window is 24 bit
-// RGB.
-//
-//////////////////////////////////////////////////////////////////////////
-static uint32 GetDockPixel(Ptr<CWindow> pWindow, int x, int y)
-{
-	uint8*	puiPixel;
-
-	puiPixel = &pWindow->GetCanvas()->GetPixelData()[(y * pWindow->GetCanvas()->GetActualSize().x + x) * 3];
-	return ((uint32)puiPixel[0] << 16) | ((uint32)puiPixel[1] << 8) | (uint32)puiPixel[2];
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A colour as GetDockPixel gives it.
+// A colour as ReadWindowRGB gives it.
 //
 //////////////////////////////////////////////////////////////////////////
 static uint32 GetDockRGB(ARGB32 sColour)
@@ -2760,32 +2746,32 @@ void TestDockingIslands(void)
 		sTest.pWindow->Paint();
 		iBottom = 600 - iMargin - 1;
 		iRight = iMargin + 200 - 1;
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, 0, 300));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, 400, 599));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iRight + 1 + iSash / 2, 300));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iMargin, iMargin));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iMargin, iBottom));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iRight, iBottom));
-		AssertInt(uiPage, GetDockPixel(sTest.pWindow, iMargin + iRadius, iBottom - iRadius));
-		AssertInt(uiPage, GetDockPixel(sTest.pWindow, iRight - iRadius, iBottom - iRadius));
-		AssertInt(uiPage, GetDockPixel(sTest.pWindow, iMargin, iBottom - iRadius - 1));
-		AssertInt(uiPage, GetDockPixel(sTest.pWindow, iMargin + iRadius + 1, iBottom));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, 0, 300));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, 400, 599));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iRight + 1 + iSash / 2, 300));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iMargin, iMargin));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iMargin, iBottom));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iRight, iBottom));
+		AssertInt(uiPage, ReadWindowRGB(sTest.pWindow, iMargin + iRadius, iBottom - iRadius));
+		AssertInt(uiPage, ReadWindowRGB(sTest.pWindow, iRight - iRadius, iBottom - iRadius));
+		AssertInt(uiPage, ReadWindowRGB(sTest.pWindow, iMargin, iBottom - iRadius - 1));
+		AssertInt(uiPage, ReadWindowRGB(sTest.pWindow, iMargin + iRadius + 1, iBottom));
 
 		//Drawn again on its own, the page is still under the corners.
 		pPageDraw->SetColour(Set32BitColour((uint8)0x80, (uint8)0x20, (uint8)0x10));
 		pExplorerPage->Invalidate();
 		sTest.pWindow->Paint();
-		AssertInt(0x802010, GetDockPixel(sTest.pWindow, iMargin + iRadius, iBottom - iRadius));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iMargin, iBottom));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iRight, iBottom));
+		AssertInt(0x802010, ReadWindowRGB(sTest.pWindow, iMargin + iRadius, iBottom - iRadius));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iMargin, iBottom));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iRight, iBottom));
 
 		//So is the title bar when it changes colour.
 		sTest.pManager->Activate(sTest.pExplorer);
 		sTest.pWindow->Paint();
 		AssertTrue(pExplorerGroup->IsActive());
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iMargin, iMargin));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, iRight, iMargin));
-		AssertInt(GetDockRGB(sTest.pTheme->GetColour(TC_DockActiveTitleBar)), GetDockPixel(sTest.pWindow, iMargin + iRadius, iMargin + iRadius / 2));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iMargin, iMargin));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, iRight, iMargin));
+		AssertInt(GetDockRGB(sTest.pTheme->GetColour(TC_DockActiveTitleBar)), ReadWindowRGB(sTest.pWindow, iMargin + iRadius, iMargin + iRadius / 2));
 
 		//The corners take no clicks: the page under one does.
 		pFound = sTest.pManager->GetArea()->FindComponentAt(iMargin, iBottom);
@@ -2797,9 +2783,9 @@ void TestDockingIslands(void)
 		sTest.pWindow->Layout();
 		sTest.pWindow->Paint();
 		sTest.pManager->GetFlyout()->GetActualBounds(&cBounds);
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, cBounds.GetLeft(), cBounds.GetTop()));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, cBounds.GetLeft(), cBounds.GetBottom() - 1));
-		AssertInt(0x802010, GetDockPixel(sTest.pWindow, cBounds.GetLeft() + iRadius, cBounds.GetBottom() - 1 - iRadius));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, cBounds.GetLeft(), cBounds.GetTop()));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, cBounds.GetLeft(), cBounds.GetBottom() - 1));
+		AssertInt(0x802010, ReadWindowRGB(sTest.pWindow, cBounds.GetLeft() + iRadius, cBounds.GetBottom() - 1 - iRadius));
 		sTest.pManager->CloseFlyout();
 		sTest.pManager->Dock(sTest.pExplorer);
 
@@ -2811,9 +2797,9 @@ void TestDockingIslands(void)
 		sTest.pManager->GetWell()->GetActualBounds(&cBounds);
 		AssertInt(iMargin + 200 + iSash, cBounds.GetLeft());
 		AssertInt(iMargin, cBounds.GetTop());
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, cBounds.GetLeft(), cBounds.GetTop()));
-		AssertInt(GetDockRGB(sTest.pTheme->GetColour(TC_DockIsland)), GetDockPixel(sTest.pWindow, cBounds.GetLeft() + iRadius, cBounds.GetTop() + iRadius));
-		AssertInt(uiAround, GetDockPixel(sTest.pWindow, cBounds.GetRight() - 1, cBounds.GetBottom() - 1));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, cBounds.GetLeft(), cBounds.GetTop()));
+		AssertInt(GetDockRGB(sTest.pTheme->GetColour(TC_DockIsland)), ReadWindowRGB(sTest.pWindow, cBounds.GetLeft() + iRadius, cBounds.GetTop() + iRadius));
+		AssertInt(uiAround, ReadWindowRGB(sTest.pWindow, cBounds.GetRight() - 1, cBounds.GetBottom() - 1));
 		AssertSize(0, sTest.pWindow->GetRedrawMismatches());
 
 		pExplorerGroup = NULL;

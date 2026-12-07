@@ -39,6 +39,7 @@ void CWinRefWindowFactory::Init(CMallocator* pcMallocator, int32 iWidth, int32 i
 	mcScreen.Init();
 	miMaxWait = -1;
 	muiFrameInterval = 1;
+	muiPixelsMisuses = 0;
 
 	PostInit();
 }
@@ -58,6 +59,7 @@ void CWinRefWindowFactory::Class(void)
 	U_Unknown(CWinRefScreen, mcScreen);
 	U_Int64(miMaxWait);
 	U_UInt32(muiFrameInterval);
+	U_UInt32(muiPixelsMisuses);
 }
 
 
@@ -232,6 +234,18 @@ void CWinRefWindowFactory::SetFrameInterval(uint32 uiInterval)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A canvas was drawn on, or its pixels lent or read, while they were lent
+// (CWinRefCanvas).  Tests check there were none.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinRefWindowFactory::CountPixelsMisuse(void)
+{
+	muiPixelsMisuses++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWinRefWindowFactory::IsFrameSaved(uint64 uiFrame)
@@ -242,4 +256,6 @@ bool CWinRefWindowFactory::IsFrameSaved(uint64 uiFrame)
 
 int64 CWinRefWindowFactory::GetMaxWait(void) const { return miMaxWait; }
 CWinRefScreen* CWinRefWindowFactory::GetScreen(void) { return &mcScreen; }
+uint32 CWinRefWindowFactory::NumPixelsMisuses(void) const { return muiPixelsMisuses; }
+void CWinRefWindowFactory::ClearPixelsMisuses(void) { muiPixelsMisuses = 0; }
 

@@ -30,7 +30,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Makes windows drawn off screen, on a reference screen of its own (CWinRefScreen).  By default they are ticked and
-//painted continuously and save every frame to the image path, if there is one.
+//painted continuously and save every frame to the image path, if there is one.  Its canvases poison the pixels they lend
+//(CWinRefCanvas::BeginPixels) and count what is drawn on them while they're lent (NumPixelsMisuses).
 class CWinRefWindowFactory : public CNativeWindowFactory
 {
 CONSTRUCTABLE(CWinRefWindowFactory);
@@ -42,6 +43,7 @@ protected:
 	CWinRefScreen	mcScreen;
 	int64			miMaxWait;  //-1 for windows that don't wait for events.
 	uint32			muiFrameInterval;
+	uint32			muiPixelsMisuses;
 
 public:
 	void				Init(CMallocator* pcMallocator, int32 iWidth, int32 iHeight, char* szImagePath);
@@ -57,6 +59,9 @@ public:
 	void				SetFrameInterval(uint32 uiInterval);
 	bool				IsFrameSaved(uint64 uiFrame);
 	CWinRefScreen*		GetScreen(void);
+	void				CountPixelsMisuse(void);
+	uint32				NumPixelsMisuses(void) const;
+	void				ClearPixelsMisuses(void);
 
 	CNativeWindow*		CreateNativeWindow(CWindow* pcWindow) override;
 	CNativeCanvas*		CreateNativeCanvas(CCanvas* pcCanvas) override;

@@ -550,6 +550,7 @@ void TestScrollPaneMarks(void)
 		CInt32Rect				cBounds;
 		CInt32Rect				cTrack;
 		CPointer				pNull;
+		Ptr<CImage>				pPixels;
 		uint8*					puiPixel;
 		ARGB32					sFound;
 		ARGB32					sChangedColour;
@@ -599,11 +600,12 @@ void TestScrollPaneMarks(void)
 
 		//Painted in its colour where the thumb isn't (the thumb is at the top).
 		pTestWindow->Paint();
-		puiPixel = &pTestWindow->GetCanvas()->GetPixelData()[((cTrack.GetTop() + 47) * 200 + cTrack.GetLeft() + 3) * 3];
+		pPixels = pTestWindow->GetCanvas()->ReadPixels();
+		puiPixel = &((uint8*)pPixels->GetData())[((cTrack.GetTop() + 47) * 200 + cTrack.GetLeft() + 3) * 3];
 		AssertInt(0xF0, puiPixel[0]);
 		AssertInt(0xC0, puiPixel[1]);
 		AssertInt(0x20, puiPixel[2]);
-		puiPixel = &pTestWindow->GetCanvas()->GetPixelData()[((cTrack.GetTop() + 60) * 200 + cTrack.GetLeft() + 3) * 3];
+		puiPixel = &((uint8*)pPixels->GetData())[((cTrack.GetTop() + 60) * 200 + cTrack.GetLeft() + 3) * 3];
 		AssertInt(90, puiPixel[0]);
 
 		//Another source's are its own.
@@ -619,9 +621,10 @@ void TestScrollPaneMarks(void)
 		AssertSize(1, pVertical->NumMarks());
 		AssertInt(225, pVertical->GetMark(0)->iStart);
 		pTestWindow->Paint();
-		puiPixel = &pTestWindow->GetCanvas()->GetPixelData()[((cTrack.GetTop() + 47) * 200 + cTrack.GetLeft() + 3) * 3];
+		pPixels = pTestWindow->GetCanvas()->ReadPixels();
+		puiPixel = &((uint8*)pPixels->GetData())[((cTrack.GetTop() + 47) * 200 + cTrack.GetLeft() + 3) * 3];
 		AssertInt(90, puiPixel[0]);
-		puiPixel = &pTestWindow->GetCanvas()->GetPixelData()[((cTrack.GetTop() + 65) * 200 + cTrack.GetLeft() + 3) * 3];
+		puiPixel = &((uint8*)pPixels->GetData())[((cTrack.GetTop() + 65) * 200 + cTrack.GetLeft() + 3) * 3];
 		AssertInt(0x20, puiPixel[0]);
 		AssertInt(0x80, puiPixel[1]);
 		AssertInt(0xF0, puiPixel[2]);

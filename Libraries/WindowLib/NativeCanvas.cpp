@@ -32,6 +32,7 @@ void CNativeCanvas::Init(CCanvas* pcCanvas, CNativeWindowFactory* pcWindowFactor
 	CNativeComponent::Init(pcWindowFactory);
 	mpcCanvas = pcCanvas;
 	msSize.Init(-1, -1);
+	mbPixelsLent = false;
 }
 
 
@@ -43,6 +44,104 @@ void CNativeCanvas::Kill(void)
 {
 	mpcCanvas = NULL;
 	CNativeComponent::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lends the canvas's pixels: an image of its size and colour format whose
+// top left is the canvas's, of which only pcArea (in the canvas, right and
+// bottom exclusive) is the caller's to write, all of it, until EndPixels.
+// NULL if the canvas has no pixels or they are already lent.  Here, the
+// canvas's own image.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CNativeCanvas::BeginPixels(CInt32Rect* pcArea)
+{
+	Ptr<CImage>	pImage;
+
+	if (mbPixelsLent)
+	{
+		gcLogger.Error2(__METHOD__, " The canvas's pixels are already lent (BeginPixels without EndPixels).", NULL);
+		return NULL;
+	}
+	pImage = GetImage();
+	if (pImage.IsNull())
+	{
+		return NULL;
+	}
+	mbPixelsLent = true;
+	return pImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pixels BeginPixels lent are the canvas's again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeCanvas::EndPixels(void)
+{
+	if (!mbPixelsLent)
+	{
+		gcLogger.Error2(__METHOD__, " The canvas's pixels weren't lent (EndPixels without BeginPixels).", NULL);
+		return;
+	}
+	mbPixelsLent = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy of the canvas's pixels in pcArea (all of them if NULL), cut to
+// the canvas, in its colour format; NULL if none are left.  Not while its
+// pixels are lent.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CNativeCanvas::ReadPixels(CInt32Rect* pcArea)
+{
+	Ptr<CImage>	pImage;
+	Ptr<CImage>	pDest;
+	CInt32Rect	cRead;
+	uint8*		puiSource;
+	uint8*		puiDest;
+	size		uiPixelBytes;
+	size		uiWidth;
+	size		uiRowBytes;
+	int32		y;
+
+	if (mbPixelsLent)
+	{
+		gcLogger.Error2(__METHOD__, " Can't read the canvas's pixels while they are lent.", NULL);
+		return NULL;
+	}
+	pImage = GetImage();
+	if (pImage.IsNull() || (pImage->GetWidth() == 0) || (pImage->GetHeight() == 0))
+	{
+		return NULL;
+	}
+	cRead.Init(0, 0, (int32)pImage->GetWidth(), (int32)pImage->GetHeight());
+	if (pcArea)
+	{
+		cRead.ClipTo(pcArea);
+	}
+	if ((cRead.GetWidth() <= 0) || (cRead.GetHeight() <= 0))
+	{
+		return NULL;
+	}
+
+	pDest = OMalloc<CImage>((uint32)cRead.GetWidth(), (uint32)cRead.GetHeight(), pImage);
+	uiWidth = pImage->GetWidth();
+	uiPixelBytes = (size)(pImage->GetByteSize() / ((lsize)uiWidth * pImage->GetHeight()));
+	uiRowBytes = (size)cRead.GetWidth() * uiPixelBytes;
+	puiSource = (uint8*)pImage->GetData();
+	puiDest = (uint8*)pDest->GetData();
+	for (y = cRead.GetTop(); y < cRead.GetBottom(); y++)
+	{
+		memcpy(puiDest, &puiSource[((size)y * uiWidth + (size)cRead.GetLeft()) * uiPixelBytes], uiRowBytes);
+		puiDest += uiRowBytes;
+	}
+	return pDest;
 }
 
 

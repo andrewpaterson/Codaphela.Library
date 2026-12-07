@@ -75,8 +75,6 @@ public:
 	bool				SetTransparent(bool bTransparent);
 	bool				IsTransparent(void) const;
 
-	uint8*				GetPixelData(void) const;
-
 	CNativeCanvas*		GetNativeCanvas(void) const;
 	Ptr<CCanvasDraw>	GetCanvasDraw(void) const;
 	void				SetCanvasDraw(Ptr<CCanvasDraw> pDraw);
@@ -106,6 +104,9 @@ public:
 	void				DrawBox(CInt32Rect* pcRect, bool bFilled, ARGB32 sColour);  //These three are in the canvas's space and cut to its native canvas.
 	void				DrawPixel(int iX, int iY, ARGB32 sColour);
 	void				DrawImage(int iX, int iY, Ptr<CImage> pImage);  //Not cut to the paint clip.
+	Ptr<CImage>			BeginPixels(CInt32Rect* pcArea);
+	void				EndPixels(void);
+	Ptr<CImage>			ReadPixels(CInt32Rect* pcArea = NULL);
 	void				SetPaintClip(CInt32Rect* pcClip);
 	void				ClearPaintClip(void);
 	bool				GetPaintClip(CInt32Rect* pcDest);

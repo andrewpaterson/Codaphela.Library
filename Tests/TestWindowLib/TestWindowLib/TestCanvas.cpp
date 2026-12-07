@@ -30,6 +30,7 @@
 #include "TickTestCanvas.h"
 #include "DataTestRefWindow.h"
 #include "SpaceCrusade.h"
+#include "TestWindow.h"
 
 
 Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
@@ -618,7 +619,7 @@ size DrawBorderCanvasInFormat(EColourOrder eCanvasOrder)
 		pTestWindow->Show();
 		gcLogger.SetConfig(&sLogConfig);
 
-		pWindowImage = pTestWindow->GetCanvas()->GetImageOrNull();
+		pWindowImage = pTestWindow->GetCanvas()->ReadPixels();
 		puiData = (uint8*)pWindowImage->GetData();
 		uiNonBlack = 0;
 		for (i = 0; i < pWindowImage->GetByteSize(); i++)
@@ -726,7 +727,7 @@ void TestCanvasNested(void)
 		AssertInt32Vec2(12, 10, &sVec);
 
 		//The inner canvas must be drawn over the outer one, not hidden underneath it.
-		pWindowImage = pTestWindow->GetCanvas()->GetImageOrNull();
+		pWindowImage = pTestWindow->GetCanvas()->ReadPixels();
 		puiWindow = (uint8*)pWindowImage->GetData();
 		puiWolf = (uint8*)pWolf->GetSourceImage()->GetData();
 		uiWrong = 0;
@@ -843,7 +844,7 @@ void TestCanvasTransparent(void)
 
 		pTestWindow->Show();
 
-		pWindowImage = pTestWindow->GetCanvas()->GetImageOrNull();
+		pWindowImage = pTestWindow->GetCanvas()->ReadPixels();
 		puiWindow = (uint8*)pWindowImage->GetData();
 
 		puiPixel = &puiWindow[(1 + 2 * 12) * 3];
@@ -1118,6 +1119,7 @@ void TestCanvasImageDrawFollowsTransparency(void)
 		Ptr<CCanvas>			pCanvas;
 		Ptr<CTickTestRefWindow>	pTick;
 		SDataTestRefWindow		cData;
+		Ptr<CImage>				pPixels;
 		uint8*					puiPixels;
 
 		pNativeFactory = OMalloc<CNoImageRefWindowFactory>(&gcMemoryAllocator, 12, 4, szDirectory);
@@ -1142,7 +1144,8 @@ void TestCanvasImageDrawFollowsTransparency(void)
 		AssertTrue(pCanvas->SetTransparent(true));
 		pTestWindow->Paint();
 
-		puiPixels = pCanvas->GetPixelData();
+		pPixels = pCanvas->ReadPixels();
+		puiPixels = (uint8*)pPixels->GetData();
 		AssertInt(255, puiPixels[(0 + 0 * 4) * 4 + 3]);
 		AssertInt(0, puiPixels[(3 + 3 * 4) * 4 + 3]);
 
@@ -1321,7 +1324,7 @@ void TestCanvasDrawBoxCutToCanvas(void)
 		pCanvas->DrawPixel(8, 3, Set32BitColour(0, 0, 1.0f));
 		pCanvas->DrawPixel(3, 8, Set32BitColour(0, 0, 1.0f));
 
-		pImage = pCanvas->GetImageOrNull();
+		pImage = pCanvas->ReadPixels();
 		AssertNotNull(&pImage);
 		AssertInt(8, pImage->GetWidth());
 		AssertInt(8, pImage->GetHeight());
@@ -1497,7 +1500,7 @@ void TestCanvasClippedContent(EClippedContent eContent)
 		sContentSize = pWholeContent->GetActualSize();
 		AssertTrue(sContentSize.x > CLIPPED_VIEW_WIDTH);
 		AssertTrue(sContentSize.y > CLIPPED_VIEW_HEIGHT);
-		pWholeImage = pWhole->GetCanvas()->GetImageOrNull();
+		pWholeImage = pWhole->GetCanvas()->ReadPixels();
 		puiWhole = (uint8*)pWholeImage->GetData();
 
 		pScrolled = OMalloc<CWindow>("Scrolled", &pScrolledFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
@@ -1529,8 +1532,8 @@ void TestCanvasClippedContent(EClippedContent eContent)
 			}
 			else
 			{
-				AssertInt(CLIPPED_VIEW_WIDTH, pContent->GetImageOrNull()->GetWidth());
-				AssertInt(CLIPPED_VIEW_HEIGHT, pContent->GetImageOrNull()->GetHeight());
+				AssertInt(CLIPPED_VIEW_WIDTH, pContent->ReadPixels()->GetWidth());
+				AssertInt(CLIPPED_VIEW_HEIGHT, pContent->ReadPixels()->GetHeight());
 			}
 
 			//The scroll bars are drawn over the content, so what is under them isn't compared.
@@ -1548,7 +1551,7 @@ void TestCanvasClippedContent(EClippedContent eContent)
 				uiBars++;
 			}
 
-			pImage = pScrolled->GetCanvas()->GetImageOrNull();
+			pImage = pScrolled->GetCanvas()->ReadPixels();
 			puiData = (uint8*)pImage->GetData();
 			uiWrong = 0;
 			uiCompared = 0;
@@ -1777,7 +1780,7 @@ void DrawSolidFills(bool bSolid, uint8 auiWindows[SOLID_SCROLLS][SOLID_WINDOW_WI
 		{
 			pScrollPane->SetScrollPosition(asScrolls[uiScroll].x, asScrolls[uiScroll].y);
 			pWindow->Paint();
-			memcpy(auiWindows[uiScroll], pWindow->GetCanvas()->GetImageOrNull()->GetData(), SOLID_WINDOW_WIDTH * SOLID_WINDOW_HEIGHT * 3);
+			memcpy(auiWindows[uiScroll], pWindow->GetCanvas()->ReadPixels()->GetData(), SOLID_WINDOW_WIDTH * SOLID_WINDOW_HEIGHT * 3);
 
 			//A fill copied from a native canvas has one while it shows.
 			AssertBool(!bSolid && pRed->HasArea(), pRed->GetNativeCanvas() != NULL);
@@ -1831,6 +1834,118 @@ void TestCanvasSolidFillsDrawnIntoWindow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //																		//
+// A canvas lends its pixels (BeginPixels) for the area it may be drawn	//
+// on, poisoned on the reference canvas, and they are its own again at	//
+// EndPixels.  Nothing is drawn, read or lent while they are lent: the	//
+// reference factory counts each.  ReadPixels copies out an area.		//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+void TestCanvasLendsPixels(void)
+{
+	STestWindow		cWindow;
+
+	ObjectsInit();
+	{
+		Ptr<CCanvas>	pCanvas;
+		Ptr<CImage>		pImage;
+		Ptr<CImage>		pRead;
+		CInt32Rect		cArea;
+		CInt32Rect		cClip;
+		uint8*			puiData;
+		size			i;
+
+		cWindow.Init("Pixels", 8, 4, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0xFF)));
+		cWindow.pWindow->Show();
+		pCanvas = cWindow.pWindow->GetCanvas();
+		AssertInt(0x0000FF, ReadWindowRGB(cWindow.pWindow, 7, 3));
+
+		pImage = pCanvas->BeginPixels(&cArea);
+		AssertTrue(pImage.IsNotNull());
+		AssertInt(0, cArea.GetLeft());
+		AssertInt(0, cArea.GetTop());
+		AssertInt(8, cArea.GetRight());
+		AssertInt(4, cArea.GetBottom());
+		AssertInt(8, pImage->GetWidth());
+		AssertInt(4, pImage->GetHeight());
+
+		//Poisoned: a check of two colours a pixel apart.
+		puiData = (uint8*)pImage->GetData();
+		AssertInt(0xFF, puiData[0]);
+		AssertInt(0x00, puiData[1]);
+		AssertInt(0xFF, puiData[2]);
+		AssertInt(0x00, puiData[3]);
+		AssertInt(0xFF, puiData[4]);
+		AssertInt(0x00, puiData[5]);
+
+		//Nothing is drawn, read or lent while they are lent.
+		AssertInt(0, cWindow.pFactory->NumPixelsMisuses());
+		cArea.Init(0, 0, 1, 1);
+		pCanvas->DrawBox(&cArea, true, Set32BitColour((uint8)0xFF, (uint8)0xFF, (uint8)0xFF));
+		AssertTrue(pCanvas->ReadPixels().IsNull());
+		AssertTrue(pCanvas->BeginPixels(&cArea).IsNull());
+		AssertInt(3, cWindow.pFactory->NumPixelsMisuses());
+		AssertInt(0xFF, puiData[0]);
+
+		for (i = 0; i < 8 * 4; i++)
+		{
+			puiData[i * 3 + 0] = 10;
+			puiData[i * 3 + 1] = 20;
+			puiData[i * 3 + 2] = 30;
+		}
+		pImage = NULL;
+		pCanvas->EndPixels();
+
+		cArea.Init(2, 1, 4, 3);
+		pRead = pCanvas->ReadPixels(&cArea);
+		AssertInt(2, pRead->GetWidth());
+		AssertInt(2, pRead->GetHeight());
+		puiData = (uint8*)pRead->GetData();
+		for (i = 0; i < 4; i++)
+		{
+			AssertInt(10, puiData[i * 3 + 0]);
+			AssertInt(20, puiData[i * 3 + 1]);
+			AssertInt(30, puiData[i * 3 + 2]);
+		}
+
+		//Cut to the canvas.
+		cArea.Init(6, 2, 20, 20);
+		pRead = pCanvas->ReadPixels(&cArea);
+		AssertInt(2, pRead->GetWidth());
+		AssertInt(2, pRead->GetHeight());
+		cArea.Init(8, 0, 20, 20);
+		AssertTrue(pCanvas->ReadPixels(&cArea).IsNull());
+		pRead = NULL;
+
+		//A partial paint lends only its clip, which alone is poisoned.
+		cClip.Init(1, 1, 3, 2);
+		pCanvas->SetPaintClip(&cClip);
+		pImage = pCanvas->BeginPixels(&cArea);
+		pCanvas->ClearPaintClip();
+		AssertTrue(pImage.IsNotNull());
+		AssertInt(1, cArea.GetLeft());
+		AssertInt(1, cArea.GetTop());
+		AssertInt(3, cArea.GetRight());
+		AssertInt(2, cArea.GetBottom());
+		puiData = (uint8*)pImage->GetData();
+		AssertInt(10, puiData[(0 + 1 * 8) * 3]);
+		AssertInt(0xFF, puiData[(1 + 1 * 8) * 3]);
+		AssertInt(0x00, puiData[(2 + 1 * 8) * 3]);
+		AssertInt(10, puiData[(3 + 1 * 8) * 3]);
+		AssertInt(10, puiData[(1 + 2 * 8) * 3]);
+		pImage = NULL;
+		pCanvas->EndPixels();
+
+		AssertInt(3, cWindow.pFactory->NumPixelsMisuses());
+		cWindow.pFactory->ClearPixelsMisuses();
+		pCanvas = NULL;
+	}
+	cWindow.Kill();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
 void TestCanvas(void)
@@ -1863,6 +1978,7 @@ void TestCanvas(void)
 	TestCanvasClippedContent(CC_TextArea);
 	TestCanvasScrolledOutOfSight();
 	TestCanvasSolidFillsDrawnIntoWindow();
+	TestCanvasLendsPixels();
 
 	TestStatistics();
 }

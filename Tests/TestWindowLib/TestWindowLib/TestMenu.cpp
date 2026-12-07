@@ -760,6 +760,7 @@ void TestPopupDraw(void)
 		Ptr<CPopup>				pPopup;
 		CPointer				pNull;
 		SInsets					sInsets;
+		Ptr<CImage>				pPixels;
 		uint8*					puiPixel;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 40, (char*)szDirectory);
@@ -770,7 +771,8 @@ void TestPopupDraw(void)
 
 		pPopup = pTestWindow->OpenPopup(pContent, SInt32Vec2(10, 10), pNull);
 		pTestWindow->Paint();
-		puiPixel = &pTestWindow->GetCanvas()->GetPixelData()[(15 * 100 + 20) * 3];
+		pPixels = pTestWindow->GetCanvas()->ReadPixels();
+		puiPixel = &((uint8*)pPixels->GetData())[(15 * 100 + 20) * 3];
 		AssertInt(0xFF, puiPixel[0]);
 		AssertInt(0xFF, puiPixel[1]);
 		AssertInt(0xFF, puiPixel[2]);
@@ -778,12 +780,14 @@ void TestPopupDraw(void)
 		sInsets.Init();
 		pPopup->SetLook(Set32BitColour((uint8)0xFF, (uint8)0, (uint8)0), &sInsets);
 		pTestWindow->Paint();
-		puiPixel = &pTestWindow->GetCanvas()->GetPixelData()[(15 * 100 + 20) * 3];
+		pPixels = pTestWindow->GetCanvas()->ReadPixels();
+		puiPixel = &((uint8*)pPixels->GetData())[(15 * 100 + 20) * 3];
 		AssertInt(0xFF, puiPixel[0]);
 		AssertInt(0, puiPixel[1]);
 		AssertInt(0, puiPixel[2]);
 
 		pTestWindow->CloseAllPopups();
+		pPixels = NULL;
 		pPopup = NULL;
 		pContent = NULL;
 		ORoot()->Remove(pTestWindow);
@@ -1514,14 +1518,16 @@ public:
 //////////////////////////////////////////////////////////////////////////
 int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour)
 {
-	uint8*	puiPixels;
-	uint8*	puiPixel;
-	int32	iWidth;
-	int32	x;
-	int32	y;
-	int32	iCount;
+	Ptr<CImage>	pPixels;
+	uint8*		puiPixels;
+	uint8*		puiPixel;
+	int32		iWidth;
+	int32		x;
+	int32		y;
+	int32		iCount;
 
-	puiPixels = pWindow->GetCanvas()->GetPixelData();
+	pPixels = pWindow->GetCanvas()->ReadPixels();
+	puiPixels = (uint8*)pPixels->GetData();
 	iWidth = pWindow->GetCanvas()->GetActualSize().x;
 	iCount = 0;
 	for (y = pcRect->GetTop(); y < pcRect->GetBottom(); y++)

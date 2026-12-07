@@ -206,7 +206,7 @@ void TestRichViewLayout(void)
 		pTestWindow->Paint();
 		if (getenv("RICH_VIEW_PICTURE") != NULL)
 		{
-			SavePNG(pTestWindow->GetCanvas()->GetImageOrNull(), getenv("RICH_VIEW_PICTURE"));
+			SavePNG(pTestWindow->GetCanvas()->ReadPixels(), getenv("RICH_VIEW_PICTURE"));
 		}
 		if (getenv("RICH_VIEW_PRINT") != NULL)
 		{
@@ -490,7 +490,7 @@ void TestRichViewFlowchart(void)
 		pTestWindow->Paint();
 		if (getenv("RICH_VIEW_FLOWCHART_PICTURE") != NULL)
 		{
-			SavePNG(pTestWindow->GetCanvas()->GetImageOrNull(), getenv("RICH_VIEW_FLOWCHART_PICTURE"));
+			SavePNG(pTestWindow->GetCanvas()->ReadPixels(), getenv("RICH_VIEW_FLOWCHART_PICTURE"));
 		}
 
 		pLabel = NULL;

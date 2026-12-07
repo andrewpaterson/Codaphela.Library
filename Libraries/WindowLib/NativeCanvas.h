@@ -28,6 +28,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 class CCanvas;
+//A canvas's pixels and the drawing calls on them.  Nothing outside a native canvas touches its pixels: a drawer that makes
+//its own pixels lends the canvas's for an area with BeginPixels, writes every pixel of it, and gives them back with
+//EndPixels, drawing nothing else in between; what is in the area at BeginPixels is undefined.  ReadPixels copies pixels out,
+//for snapshots, a redraw's check and tests.  The software native canvases hold their pixels in an image (SetImage), which
+//the defaults here use: lending it is lending the image itself.
 class CNativeCanvas : public CNativeComponent
 {
 CONSTRUCTABLE(CNativeCanvas);
@@ -35,6 +40,7 @@ friend class CCanvas;
 protected:
 	CCanvas*		mpcCanvas;
 	SInt32Vec2		msSize;
+	bool			mbPixelsLent;  //Between BeginPixels and EndPixels.
 
 public:
 			void		Init(CCanvas* pcCanvas, CNativeWindowFactory* pcWindowFactory);
@@ -42,7 +48,10 @@ public:
 
 protected:
 	virtual bool		CreateNativeCanvas(void) =0;
-	virtual uint8*		GetPixelData(void) const =0;
+
+	virtual Ptr<CImage>	BeginPixels(CInt32Rect* pcArea);
+	virtual void		EndPixels(void);
+	virtual Ptr<CImage>	ReadPixels(CInt32Rect* pcArea);
 
 	virtual void		CopyCanvas(CNativeCanvas* pcSourceCanvas) =0;
 	virtual Ptr<CImage>	GetImageOrNull(void) =0;

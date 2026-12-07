@@ -371,6 +371,7 @@ void TestListDraw(void)
 		SDataTestRefWindow		cData;
 		CPointer				pNull;
 		int32					i;
+		Ptr<CImage>				pPixels;
 		uint8*					puiPixels;
 		uint8*					puiPixel;
 
@@ -395,7 +396,8 @@ void TestListDraw(void)
 		AssertInt(2, pList->GetHover());
 		pTestWindow->Paint();
 
-		puiPixels = pTestWindow->GetCanvas()->GetPixelData();
+		pPixels = pTestWindow->GetCanvas()->ReadPixels();
+		puiPixels = (uint8*)pPixels->GetData();
 		puiPixel = &puiPixels[(5 * 100 + 70) * 3];
 		AssertInt(0, puiPixel[0]);
 		AssertInt(0, puiPixel[1]);
@@ -552,20 +554,6 @@ static char* PrintListSelection(Ptr<CListContainer> pList, CChars* psz)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The window's painted pixel as 0xRRGGBB.  The window is 24 bit RGB.
-//
-//////////////////////////////////////////////////////////////////////////
-static uint32 ListWindowPixel(Ptr<CWindow> pWindow, int32 x, int32 y)
-{
-	uint8*	puiPixel;
-
-	puiPixel = &pWindow->GetCanvas()->GetPixelData()[(y * pWindow->GetCanvas()->GetActualSize().x + x) * 3];
-	return ((uint32)puiPixel[0] << 16) | ((uint32)puiPixel[1] << 8) | (uint32)puiPixel[2];
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // A list that lets several rows be selected: Shift with the keys or a
 // press selects from where the selection started, Control with a press
 // selects or unselects a row, Control+A selects them all, and a plain move
@@ -636,11 +624,11 @@ void TestListMultiSelect(void)
 
 		//Each selected row is drawn selected, right of its item; the disabled row between them isn't.
 		pTestWindow->Paint();
-		AssertInt(0x802020, ListWindowPixel(pTestWindow, 60, 35));
-		AssertInt(0x802020, ListWindowPixel(pTestWindow, 60, 45));
-		AssertInt(0x802020, ListWindowPixel(pTestWindow, 60, 65));
-		AssertTrue(ListWindowPixel(pTestWindow, 60, 55) != 0x802020);
-		AssertTrue(ListWindowPixel(pTestWindow, 60, 25) != 0x802020);
+		AssertInt(0x802020, ReadWindowRGB(pTestWindow, 60, 35));
+		AssertInt(0x802020, ReadWindowRGB(pTestWindow, 60, 45));
+		AssertInt(0x802020, ReadWindowRGB(pTestWindow, 60, 65));
+		AssertTrue(ReadWindowRGB(pTestWindow, 60, 55) != 0x802020);
+		AssertTrue(ReadWindowRGB(pTestWindow, 60, 25) != 0x802020);
 
 		//Back up shortens it; past where it started it goes the other way.
 		pTestWindow->InputCommand(CIC_SelectUp, true);
@@ -655,8 +643,8 @@ void TestListMultiSelect(void)
 		pTestWindow->InputCommand(CIC_Up, true);
 		AssertString("4 lead 4", PrintListSelection(pList, &sz));
 		pTestWindow->Paint();
-		AssertTrue(ListWindowPixel(pTestWindow, 60, 35) != 0x802020);
-		AssertInt(0x802020, ListWindowPixel(pTestWindow, 60, 65));
+		AssertTrue(ReadWindowRGB(pTestWindow, 60, 35) != 0x802020);
+		AssertInt(0x802020, ReadWindowRGB(pTestWindow, 60, 65));
 
 		//Control with a press adds a row, or takes it away: the row pressed is the selected row either way.
 		memset(&sEvent, 0, sizeof(SComponentInputEvent));
@@ -695,8 +683,8 @@ void TestListMultiSelect(void)
 		pList->SetMultiSelect(false);
 		AssertString("4 lead 4", PrintListSelection(pList, &sz));
 		pTestWindow->Paint();
-		AssertInt(0x802020, ListWindowPixel(pTestWindow, 60, 65));
-		AssertTrue(ListWindowPixel(pTestWindow, 60, 35) != 0x802020);
+		AssertInt(0x802020, ReadWindowRGB(pTestWindow, 60, 65));
+		AssertTrue(ReadWindowRGB(pTestWindow, 60, 35) != 0x802020);
 
 		//Emptied, nothing is selected.
 		pList->SetMultiSelect(true);

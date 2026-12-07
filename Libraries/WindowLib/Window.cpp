@@ -512,10 +512,9 @@ static void AppendDrawnAt(Ptr<CComponent> pComponent, CInt32Rect* pcArea, CChars
 //////////////////////////////////////////////////////////////////////////
 void CWindow::VerifyRedraw(void)
 {
-	Ptr<CImage>	pImage;
-	size		uiBytes;
+	Ptr<CImage>	pPartial;
+	Ptr<CImage>	pWhole;
 	size		uiPixelBytes;
-	uint8*		puiPartial;
 	int32		iWidth;
 	int32		iHeight;
 	CInt32Rect	cDiffers;
@@ -523,29 +522,28 @@ void CWindow::VerifyRedraw(void)
 	CChars		sz;
 	CDamageArea	cPartial;
 
-	pImage = mpCanvas->GetImageOrNull();
-	if (pImage.IsNull())
+	pPartial = mpCanvas->ReadPixels();
+	if (pPartial.IsNull())
 	{
 		return;
 	}
-	iWidth = (int32)pImage->GetWidth();
-	iHeight = (int32)pImage->GetHeight();
-	uiBytes = pImage->GetByteSize();
-	if ((iWidth <= 0) || (iHeight <= 0))
-	{
-		return;
-	}
-	uiPixelBytes = uiBytes / ((size)iWidth * (size)iHeight);
-	puiPartial = (uint8*)malloc(uiBytes);
-	memcpy(puiPartial, pImage->GetData(), uiBytes);
+	iWidth = (int32)pPartial->GetWidth();
+	iHeight = (int32)pPartial->GetHeight();
+	uiPixelBytes = (size)(pPartial->GetByteSize() / ((lsize)iWidth * (lsize)iHeight));
 
 	cPartial = mcDamage;
 	ContentChanged();
 	mcDamage.AddAll();
 	Composite();
 
-	uiPixels = FindPixelDifference(puiPartial, (lsize)iWidth * uiPixelBytes, (uint8*)pImage->GetData(), (lsize)iWidth * uiPixelBytes, uiPixelBytes, iWidth, iHeight, &cDiffers);
-	SafeFree(puiPartial);
+	pWhole = mpCanvas->ReadPixels();
+	if (pWhole.IsNull() || (pWhole->GetWidth() != pPartial->GetWidth()) || (pWhole->GetHeight() != pPartial->GetHeight()))
+	{
+		return;
+	}
+	uiPixels = FindPixelDifference((uint8*)pPartial->GetData(), (lsize)iWidth * uiPixelBytes, (uint8*)pWhole->GetData(), (lsize)iWidth * uiPixelBytes, uiPixelBytes, iWidth, iHeight, &cDiffers);
+	pPartial = NULL;
+	pWhole = NULL;
 
 	if (uiPixels > 0)
 	{

@@ -573,17 +573,15 @@ void TestPartialRedrawDialogLikeOwner(void)
 static uint32 GetWindowPixel(Ptr<CWindow> pWindow, int32 x, int32 y)
 {
 	Ptr<CImage>	pImage;
-	uint8*		puiData;
+	CInt32Rect	cPixel;
 	size		uiPixelBytes;
-	size		uiOffset;
 	uint32		uiPixel;
 
-	pImage = pWindow->GetCanvas()->GetImageOrNull();
-	puiData = (uint8*)pImage->GetData();
-	uiPixelBytes = pImage->GetByteSize() / ((size)pImage->GetWidth() * (size)pImage->GetHeight());
-	uiOffset = ((size)y * (size)pImage->GetWidth() + (size)x) * uiPixelBytes;
+	cPixel.Init(x, y, x + 1, y + 1);
+	pImage = pWindow->GetCanvas()->ReadPixels(&cPixel);
+	uiPixelBytes = (size)pImage->GetByteSize();
 	uiPixel = 0;
-	memcpy(&uiPixel, &puiData[uiOffset], uiPixelBytes < sizeof(uint32) ? uiPixelBytes : sizeof(uint32));
+	memcpy(&uiPixel, pImage->GetData(), uiPixelBytes < sizeof(uint32) ? uiPixelBytes : sizeof(uint32));
 	return uiPixel;
 }
 
