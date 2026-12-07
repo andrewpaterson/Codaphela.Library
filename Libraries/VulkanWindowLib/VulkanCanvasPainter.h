@@ -94,7 +94,7 @@ typedef CArrayTemplate<SVulkanBuffer>							CArrayVulkanBuffers;
 //are uploaded through.  A canvas is drawn into between BeginRendering and EndRendering on it, which the painter does as
 //the canvas drawn on changes; an image is moved between the layouts its uses need with a barrier, outside rendering.
 //Submit sends what's recorded to the device and waits for it; EndFrame does too, and frees the textures of images not drawn for
-//a while, which may have been freed.
+//a while, which may have been freed.  A window's EndFrame copies its canvas into the swapchain's image as well.
 class CVulkanCanvasPainter : public CObject
 {
 CONSTRUCTABLE(CVulkanCanvasPainter);
@@ -148,8 +148,11 @@ public:
 
 	void					EndRendering(void);
 	bool					Submit(void);
+	bool					Submit(VkSemaphore hWait, VkSemaphore hSignal);
 	bool					EndFrame(void);
+	bool					EndFrame(SVulkanCanvasImage* psCanvas, VkImage hImage, int32 iWidth, int32 iHeight, VkSemaphore hAcquired, VkSemaphore hRendered);
 	void					Barrier(SVulkanCanvasImage* psImage, VkImageLayout eLayout);
+	void					TransferBarrier(SVulkanCanvasImage* psImage, VkImageLayout eLayout);
 
 protected:
 	bool					CreateCommands(void);

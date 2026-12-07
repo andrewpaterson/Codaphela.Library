@@ -22,12 +22,18 @@
     <ClCompile Include="VulkanCanvas.cpp" />
     <ClCompile Include="VulkanCanvasPainter.cpp" />
     <ClCompile Include="VulkanRefWindowFactory.cpp" />
+    <ClCompile Include="VulkanSwapchain.cpp" />
+    <ClCompile Include="VulkanWinGDIWindowFactory.cpp">
+      <ExcludedFromBuild Condition="'$(Platform)'=='GCC-x64'">true</ExcludedFromBuild>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="VulkanCanvas.h" />
     <ClInclude Include="VulkanCanvasPainter.h" />
     <ClInclude Include="VulkanCanvasShaders.h" />
     <ClInclude Include="VulkanRefWindowFactory.h" />
+    <ClInclude Include="VulkanSwapchain.h" />
+    <ClInclude Include="VulkanWinGDIWindowFactory.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\Canvas.vert" />

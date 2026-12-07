@@ -2,6 +2,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
+#include "BaseLib/LogToMemory.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ClassDefines.h"
 #include "SupportLib/FontFamily.h"
@@ -552,6 +553,9 @@ void CompareVulkanCanvasScene(const char* szName, BuildTestVulkanScene fBuild, E
 	pVulkan->Paint();
 	AssertSameTestPixels(szName, pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
 
+	//Read again, the canvas still where the last read left it.
+	AssertSameTestPixels(szName, pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
+
 	pRef->Invalidate();
 	pVulkan->Invalidate();
 	pRef->Paint();
@@ -578,17 +582,30 @@ void CompareVulkanCanvasScene(const char* szName, BuildTestVulkanScene fBuild, E
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pointers are all gone before the objects are killed.
+// The pointers are all gone before the objects are killed.  Nothing is
+// logged as an error: in a Debug build the validation layer's reports
+// are, so a misused command buffer fails the test even where the pixels
+// come out right.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVulkanCanvasScene(const char* szName, BuildTestVulkanScene fBuild, EColourFormat eFormat, EColourOrder eOrder, ERGBAlphaBits eAlphaBits)
 {
+	CLogToMemory	cLog;
+	char			szLog[16384];
+	CChars			szErrors;
+
 	ObjectsInit();
 	gcObjects.DisableValidation();
+	cLog.Start(false);
 	CompareVulkanCanvasScene(szName, fBuild, eFormat, eOrder, eAlphaBits);
+	cLog.Stop(szLog, sizeof(szLog));
 	gcObjects.EnableValidation();
 	ObjectsFlush();
 	ObjectsKill();
+
+	szErrors.Init(szLog);
+	AssertFalse(szErrors.Contains("ERROR"));
+	szErrors.Kill();
 }
 
 

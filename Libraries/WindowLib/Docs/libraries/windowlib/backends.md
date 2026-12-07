@@ -208,10 +208,16 @@ scene's renderer can share:
   one for each blend), staging memory and textures.  Images are uploaded as textures once and again only when their
   change stamp moves ([Change stamps](../supportlib/images.md#change-stamps)); one not drawn for 600 submits is freed.
   A frame is submitted and waited for when the window presents, or when pixels are read or lent.
+- [`VulkanWindowLib/VulkanWinGDIWindowFactory.h`]: Windows' windows (WinGdiLib's messages, input and clipboard) on Vulkan
+  canvases.  A window presents through a swapchain on its client area ([`VulkanWindowLib/VulkanSwapchain.h`]), made at its
+  first present and made again when the window's size changes or the surface says it's out of date: the window's canvas
+  is copied into the swapchain's next image and presented, waiting for the screen (FIFO).  Nothing is drawn with GDI.
+  WindowInputTester uses it when given `-vulkan`, and GDI if there's no device that can present.
 - [`VulkanWindowLib/VulkanRefWindowFactory.h`]: WinRefLib's reference windows on Vulkan canvases, so the two can be
   drawn side by side.  TestVulkanWindowLib paints scenes of every kind of draw (boxes, pixels, images, cels sized and
   clipped, transparent children, lent pixels, labels and text areas) in both colour formats the programs use, on both,
-  and compares them: they are the same to the bit.
+  and compares them: they are the same to the bit.  Anything logged as an error fails it, so a Debug run fails on what
+  the validation layer reports.
 
 ## Testing a backend
 
@@ -237,8 +243,10 @@ scene's renderer can share:
 ## Not done
 
 - Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 to 3, the pixel calls, the drawers moved onto them and
-  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, and of step 4 the shared
-  device and the Vulkan canvases (4a, 4b); a window presenting through a swapchain (4c) and steps 5 and 6 aren't.
+  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, and step 4 on Windows: the
+  shared device, the Vulkan canvases and windows presenting through a swapchain.  Steps 5 (the scene drawn into its
+  canvas on the device, not read back) and 6 (the other programs, and X11) aren't.
+- Each submit waits for the device: there are no frames in flight.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.

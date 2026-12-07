@@ -251,6 +251,25 @@ Step 4b (2026-12-07).  VulkanWindowLib: CVulkanCanvas (a B8G8R8A8 image per canv
   channel of one pixel call is off by 4.  Release and Debug x64 pass, Debug with the validation layer quiet; TestVulkanLib and
   TestWindowLib pass.  A submit waits for the device: 4c's windows want frames in flight.
 
+Step 4c (2026-12-07).  CVulkanWinGDIWindowFactory (VulkanWindowLib, Windows only, left out of GCC-x64 builds): WinGdiLib's
+  windows on Vulkan canvases.  CVulkanWinGDIWindow makes a Win32 surface at its first present and validates WM_PAINT;
+  CVulkanSwapchain (any platform's surface) makes the swapchain (8 bit BGRA, UNORM or sRGB, the canvas copied as it is; FIFO,
+  Q11; one image more than the surface's least), made again when the window's size isn't its own or a present or acquire says
+  it's out of date, nothing presented while minimised.  A present acquires an image, then the painter's EndFrame records the
+  canvas's copy into it and submits, waiting on the acquire and signalling the image's own semaphore, which the present
+  waits on.  The whole canvas is copied each present, not the damaged area (Q14), and each submit still waits for the device
+  (Q15).  WindowInputTester -vulkan uses it (Q12), falling back to GDI if there's no device that can present.
+  Found on the way: a canvas read twice (as one presented is) recorded its copy outside the command buffer, as the barrier
+  wasn't needed and so didn't begin recording: CVulkanCanvasPainter::TransferBarrier.  TestVulkanWindowLib reads each scene
+  twice and fails on anything logged as an error, so its Debug run fails on what the validation layer reports (it did,
+  six times, before the fix).
+  Proof: WindowInputTester -vulkan draws its whole window and Goober the same as GDI (its snapshot); Debug x64 with the
+  validation layer quiet through Goober playing and through the window resized, minimised and restored from code (scratch
+  ticks, not committed).  TestVulkanWindowLib passes Release and Debug x64.
+  Measured (Release x64, scratch timing in the tick, Goober's 300 frames after 60, two runs each): both hold the window's
+  60 a second, a frame every 17.4 to 17.7ms; the process's CPU 1.6ms a frame on GDI, 1.6 and 1.8 on Vulkan.  Nothing is saved
+  yet: the scene is still drawn on its own device, read back and then uploaded again as a texture, which step 5 takes away.
+
 
 Questions for the user
 ----------------------
@@ -325,3 +344,12 @@ Q13. A canvas whose colour channels aren't 8 bits isn't made on Vulkan: its crea
     drawn.  Every program's canvases are 8 bit (RGB or BGRX, and RGBA or BGRA when transparent); 16 or 32 bit channels would
     need another image format and other conversions.  Done that way meanwhile; falling back to a software canvas for such a
     canvas is the alternative.
+
+Q14. A present copies the whole window canvas into the swapchain's image, not only the damaged area: the swapchain's images
+    take turns, so each would have to be brought up to date with every area damaged since it was last shown.  The copy is
+    on the device (1280 by 800 is 4MB, a fraction of a millisecond).  VK_KHR_incremental_present could tell the compositor
+    which area changed; not used.  Done that way meanwhile.
+
+Q15. Every submit waits for the device (one command buffer, one fence): there are no frames in flight, so the CPU waits
+    while the device draws.  Measured above as no worse than GDI; frames in flight need a command buffer, staging memory and
+    the textures' lifetimes per frame.  Done that way meanwhile; looked at again after step 5, when the scene's own wait goes.

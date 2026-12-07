@@ -564,6 +564,21 @@ void CVulkanCanvasPainter::Barrier(SVulkanCanvasImage* psImage, VkImageLayout eL
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The barrier before a copy: as Barrier, and recording and not rendering
+// even when the image needs no barrier (it was read from there already,
+// as a canvas read again or presented again is).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanCanvasPainter::TransferBarrier(SVulkanCanvasImage* psImage, VkImageLayout eLayout)
+{
+	Barrier(psImage, eLayout);
+	EndRendering();
+	BeginRecording();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Draws into psTarget from here, keeping what it holds.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -903,7 +918,7 @@ Ptr<CImage> CVulkanCanvasPainter::ReadBack(SVulkanCanvasImage* psSource, CInt32R
 		}
 	}
 
-	Barrier(psSource, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+	TransferBarrier(psSource, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
 	memset(&sRegion, 0, sizeof(sRegion));
 	sRegion.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 	sRegion.imageSubresource.layerCount = 1;
@@ -932,13 +947,31 @@ Ptr<CImage> CVulkanCanvasPainter::ReadBack(SVulkanCanvasImage* psSource, CInt32R
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanCanvasPainter::Submit(void)
 {
-	VkSubmitInfo	sSubmit;
-	bool			bResult;
-	size			i;
+	return Submit(VK_NULL_HANDLE, VK_NULL_HANDLE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Submits what's recorded once hWait is signalled (if not NULL, before
+// anything is copied), signalling hSignal (if not NULL) when it's done,
+// and waits for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanCanvasPainter::Submit(VkSemaphore hWait, VkSemaphore hSignal)
+{
+	VkSubmitInfo			sSubmit;
+	VkPipelineStageFlags	uiWaitStage;
+	bool					bResult;
+	size					i;
 
 	if (!mbRecording)
 	{
-		return true;
+		if ((hWait == VK_NULL_HANDLE) && (hSignal == VK_NULL_HANDLE))
+		{
+			return true;
+		}
+		BeginRecording();
 	}
 	EndRendering();
 	mcVulkan.vkEndCommandBuffer(mhCommands);
@@ -946,6 +979,18 @@ bool CVulkanCanvasPainter::Submit(void)
 	sSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 	sSubmit.commandBufferCount = 1;
 	sSubmit.pCommandBuffers = &mhCommands;
+	uiWaitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
+	if (hWait != VK_NULL_HANDLE)
+	{
+		sSubmit.waitSemaphoreCount = 1;
+		sSubmit.pWaitSemaphores = &hWait;
+		sSubmit.pWaitDstStageMask = &uiWaitStage;
+	}
+	if (hSignal != VK_NULL_HANDLE)
+	{
+		sSubmit.signalSemaphoreCount = 1;
+		sSubmit.pSignalSemaphores = &hSignal;
+	}
 	bResult = (mcVulkan.vkQueueSubmit(mpDevice->GetQueue(), 1, &sSubmit, mhFence) >= 0) && (mcVulkan.vkWaitForFences(mhDevice, 1, &mhFence, VK_TRUE, UINT64_MAX) >= 0);
 	mcVulkan.vkResetFences(mhDevice, 1, &mhFence);
 	mcVulkan.vkResetCommandBuffer(mhCommands, 0);
@@ -1025,6 +1070,44 @@ bool CVulkanCanvasPainter::EndFrame(void)
 	bool	bResult;
 
 	bResult = Submit();
+	EvictTextures();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The frame's end in a window: psCanvas, the window's canvas, is copied
+// into the swapchain's image hImage (iWidth by iHeight, B8G8R8A8: the
+// bytes are copied as they are) once hAcquired says the image is the
+// program's, and hRendered is signalled when it's ready to present.  What
+// the canvas is bigger than the image by is left out, what the image is
+// bigger by isn't drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanCanvasPainter::EndFrame(SVulkanCanvasImage* psCanvas, VkImage hImage, int32 iWidth, int32 iHeight, VkSemaphore hAcquired, VkSemaphore hRendered)
+{
+	VkImageCopy		sCopy;
+	bool			bResult;
+
+	TransferBarrier(psCanvas, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+	mpDevice->Barrier(mhCommands, hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+					  0, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+	memset(&sCopy, 0, sizeof(sCopy));
+	sCopy.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+	sCopy.srcSubresource.layerCount = 1;
+	sCopy.dstSubresource = sCopy.srcSubresource;
+	sCopy.extent.width = (uint32)((psCanvas->iWidth < iWidth) ? psCanvas->iWidth : iWidth);
+	sCopy.extent.height = (uint32)((psCanvas->iHeight < iHeight) ? psCanvas->iHeight : iHeight);
+	sCopy.extent.depth = 1;
+	if ((sCopy.extent.width > 0) && (sCopy.extent.height > 0))
+	{
+		mcVulkan.vkCmdCopyImage(mhCommands, psCanvas->sImage.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &sCopy);
+	}
+	mpDevice->Barrier(mhCommands, hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+					  VK_ACCESS_TRANSFER_WRITE_BIT, 0, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+
+	bResult = Submit(hAcquired, hRendered);
 	EvictTextures();
 	return bResult;
 }
