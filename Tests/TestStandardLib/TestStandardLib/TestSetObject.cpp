@@ -15,13 +15,8 @@
 #include "NamedObjectTestClasses.h"
 #include "EmbeddedObjectTestClasses.h"
 #include "TestSetObject.h"
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
-
-
-void ValidateObjectsCapturingErrors(char* szErrors, size uiSize);  //TestEmbedded.cpp
+#include "TestObjectFreeOrdering.h"
+#include "TestEmbedded.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -12,10 +12,7 @@
 #include "StandardLib/Root.h"
 #include "TestLib/Assert.h"
 #include "ChunkFileObjectWriterTestClasses.h"
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
+#include "TestObjectFreeOrdering.h"
 
 
 #define STORED_OBJECTS_DIRECTORY	"Output" _FS_ "StoredObjects"

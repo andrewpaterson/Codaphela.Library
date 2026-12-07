@@ -4,9 +4,7 @@
 #include "BaseLib/DataOrderers.h"
 #include "TestLib/Assert.h"
 #include "TestIndexObject.h"
-
-
-void ValidateObjectsCapturingErrors(char* szErrors, size uiSize);  //TestEmbedded.cpp
+#include "TestEmbedded.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -15,10 +15,7 @@
 #include "StandardLib/ExternalObjectDeserialiser.h"
 #include "StandardLib/FileObjectReader.h"
 #include "TestLib/Assert.h"
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
+#include "TestObjectFreeOrdering.h"
 
 
 //////////////////////////////////////////////////////////////////////////

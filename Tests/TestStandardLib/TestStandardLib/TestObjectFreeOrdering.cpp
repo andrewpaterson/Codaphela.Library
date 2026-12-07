@@ -9,6 +9,7 @@
 #include "TestLib/Assert.h"
 #include "ObjectTestClasses.h"
 #include "CollectionObjectTestClasses.h"
+#include "TestObjectFreeOrdering.h"
 
 
 //////////////////////////////////////////////////////////////////////////

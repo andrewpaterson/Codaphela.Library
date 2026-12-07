@@ -30,6 +30,7 @@
 #include "StandardLib/WeakPointer.h"
 #include "TestLib/Assert.h"
 #include "UnknownTestClasses.h"
+#include "TestObjectFreeOrdering.h"
 
 
 //Objects used from several threads at once (StandardLib/ThreadSafetyPlan.txt).  Each test starts its threads with the
@@ -42,10 +43,6 @@
 #define TEST_OBJECTS_THREADS_LIVE		0x11FE
 #define TEST_OBJECTS_THREADS_FREED		0xDEAD
 #define TEST_OBJECTS_THREADS_DIRECTORY	"Output" _FS_ "ObjectsThreads"
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
 
 
 static int32	giTestThreadNodesFreed = 0;

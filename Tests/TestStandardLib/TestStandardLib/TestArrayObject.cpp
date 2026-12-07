@@ -10,11 +10,8 @@
 #include "TestLib/Assert.h"
 #include "NamedObjectTestClasses.h"
 #include "TestArrayObject.h"
-
-
-void ValidateObjectsCapturingErrors(char* szErrors, size uiSize);  //TestEmbedded.cpp
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
+#include "TestObjectFreeOrdering.h"
+#include "TestEmbedded.h"
 
 
 //////////////////////////////////////////////////////////////////////////

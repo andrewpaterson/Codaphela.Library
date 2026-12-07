@@ -14,9 +14,7 @@
 #include "StandardLib/WeakPointer.h"
 #include "TestLib/Assert.h"
 #include "ObjectTestClasses.h"
-
-
-void ValidateObjectsCapturingErrors(char* szErrors, size uiSize);  //TestEmbedded.cpp
+#include "TestEmbedded.h"
 
 
 //The distances to the root are kept up to date as pointers change (CDistCalculator::FromAdded when one is added, the dist

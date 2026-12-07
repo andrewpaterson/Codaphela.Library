@@ -13,10 +13,7 @@
 #include "TestLib/Assert.h"
 #include "TestBaseObject.h"
 #include "TestClass.h"
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
+#include "TestObjectFreeOrdering.h"
 
 
 //////////////////////////////////////////////////////////////////////////

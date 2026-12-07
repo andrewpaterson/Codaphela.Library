@@ -10,10 +10,7 @@
 #include "ChunkFileObjectWriterTestClasses.h"
 #include "EmbeddedObjectTestClasses.h"
 #include "ObjectTestSetup.h"
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
+#include "TestObjectFreeOrdering.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -25,14 +25,11 @@
 #include "BaseLib/FileBasic.h"
 #include "StandardLib/ExternalObjectSerialiser.h"
 #include "StandardLib/ObjectSingleSource.h"
+#include "TestObjectFreeOrdering.h"
 
 
 //Objects in an external format (simple files, chunk files) are read into memory with new indices, and can then be
 //rooted and saved into the Codabase like any others.
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
 
 
 #define EXTERNAL_DIRECTORY			"Output" _FS_ "ExternalDeserialiser"

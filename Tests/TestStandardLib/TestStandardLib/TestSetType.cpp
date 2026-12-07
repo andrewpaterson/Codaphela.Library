@@ -9,10 +9,7 @@
 #include "UnknownTestClasses.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/Logger.h"
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);  //TestObjectFreeOrdering.cpp
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
+#include "TestObjectFreeOrdering.h"
 
 
 //////////////////////////////////////////////////////////////////////////

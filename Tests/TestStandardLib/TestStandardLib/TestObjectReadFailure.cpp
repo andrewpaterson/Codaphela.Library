@@ -18,14 +18,11 @@
 #include "TestLib/Assert.h"
 #include "ObjectTestClasses.h"
 #include "EmbeddedObjectTestClasses.h"
+#include "TestObjectFreeOrdering.h"
 
 
 //An object that can't be read from the database leaves nothing half read behind.  Whatever pointed to it points to a
 //hollow with its index and name again, so using it later reads it again: once it can be read, it is.
-
-
-void StartCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig);
-void StopCapturingLog(CMemoryFile* pcMemory, SLogConfig* psLogConfig, char* szLogged, size uiSize);
 
 
 #define READ_FAILURE_DIRECTORY		"Output" _FS_ "ObjectReadFailure"

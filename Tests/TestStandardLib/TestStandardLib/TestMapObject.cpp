@@ -10,9 +10,7 @@
 #include "TestLib/Assert.h"
 #include "TestMapObject.h"
 #include "NamedObjectTestClasses.h"
-
-
-void ValidateObjectsCapturingErrors(char* szErrors, size uiSize);  //TestEmbedded.cpp
+#include "TestEmbedded.h"
 
 
 //////////////////////////////////////////////////////////////////////////

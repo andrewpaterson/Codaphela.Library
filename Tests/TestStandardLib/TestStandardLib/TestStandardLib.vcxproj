@@ -175,8 +175,10 @@
     <ClInclude Include="TestArrayObject.h" />
     <ClInclude Include="TestBaseObject.h" />
     <ClInclude Include="TestClass.h" />
+    <ClInclude Include="TestEmbedded.h" />
     <ClInclude Include="TestIndexObject.h" />
     <ClInclude Include="TestMapObject.h" />
+    <ClInclude Include="TestObjectFreeOrdering.h" />
     <ClInclude Include="TestSetObject.h" />
     <ClInclude Include="UnknownObjectHolderTestClasses.h" />
     <ClInclude Include="UnknownKillList.h" />

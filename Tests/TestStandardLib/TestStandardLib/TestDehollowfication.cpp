@@ -22,9 +22,9 @@
 #include "TestLib/Assert.h"
 #include "ObjectTestClasses.h"
 #include "ChunkFileObjectWriterTestClasses.h"
+#include "TestEmbedded.h"
 
 
-void ValidateObjectsCapturingErrors(char* szErrors, size uiSize);
 size DistToRootTreeDepth(void);  //TestDistToRootUpdate.cpp
 void LogDistToRootSpeed(const char* szWhat, size uiDepth, float fMilliseconds);  //TestEmbedded.cpp: what validating every object logs.
 
