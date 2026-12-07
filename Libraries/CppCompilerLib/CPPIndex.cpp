@@ -35,6 +35,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxEnumSpecifier.h"
 #include "CPPSyntaxLinkageSpecification.h"
 #include "CPPSyntaxNamespace.h"
+#include "CPPAccess.h"
 #include "CPPSyntaxCallExpression.h"
 #include "CPPSyntaxIdExpression.h"
 #include "CPPSyntaxMemberExpression.h"
@@ -520,6 +521,10 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 			if (asTokens.Get(i)->bInternal && (psSymbol->uiRole == CPPTR_Declaration))
 			{
 				uiFlags |= CPPIF_INTERNAL;
+			}
+			if (asTokens.Get(i)->bPrivate && (psSymbol->uiRole == CPPTR_Declaration))
+			{
+				uiFlags |= CPPIF_PRIVATE;
 			}
 			GatherToken(&cKeys, psSymbol, asTokens.Get(i), psSource, uiFlags, pcDest);
 		}
@@ -1709,10 +1714,31 @@ bool CCPPIndex::IsCLinkage(CCPPTokeniser* pcTokeniser, CCPPSyntaxLinkageSpecific
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The token of pcName's last part names a declaration inside extern "C".
+// If pcNode, a function's definition or declarator, declares a private
+// member of the class it is in.  A friend declared there isn't a member.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MarkCLinkage(CCPPSyntaxName* pcName, CArrayIndexTokens* pasTokens)
+static bool IsPrivateMember(CCPPSyntax* pcNode)
+{
+	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+	CCPPSyntaxClassSpecifier*	pcClass;
+
+	if (CCPPAccess::DeclaredAccess(pcNode, &pcClass) != CPPA_Private)
+	{
+		return false;
+	}
+	pcSpecifiers = CCPPSyntaxDeclSpecifiers::Of((pcNode->GetKind() == CPPS_Declarator) ? pcNode->mpcParent : pcNode);
+	return !pcSpecifiers || !(pcSpecifiers->muiFlags & CPPDS_FRIEND);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The variable pcName's last part names is declared inside extern "C"
+// (bCLinkage), or is a class's private field (bPrivate).
+//
+//////////////////////////////////////////////////////////////////////////
+static void MarkVariable(CCPPSyntaxName* pcName, CArrayIndexTokens* pasTokens, bool bCLinkage, bool bPrivate)
 {
 	SCPPIndexToken*	psToken;
 
@@ -1721,7 +1747,8 @@ static void MarkCLinkage(CCPPSyntaxName* pcName, CArrayIndexTokens* pasTokens)
 		psToken = pasTokens->SafeGet((size)pcName->GetLast()->miName);
 		if (psToken)
 		{
-			psToken->bCLinkage = true;
+			psToken->bCLinkage = psToken->bCLinkage || bCLinkage;
+			psToken->bPrivate = psToken->bPrivate || bPrivate;
 		}
 	}
 }
@@ -1786,10 +1813,10 @@ void CCPPIndex::FindNames(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcNode, CArray
 		{
 			pcName = pcDeclarator->GetName();
 		}
-		else if (bCLinkage)
+		else
 		{
-			//A variable declared inside extern "C".
-			MarkCLinkage(pcDeclarator->GetName(), pasTokens);
+			//A variable declared inside extern "C", or a private field.
+			MarkVariable(pcDeclarator->GetName(), pasTokens, bCLinkage, IsPrivateMember(pcDeclarator));
 		}
 		break;
 	case CPPS_LinkageSpecification:
@@ -1837,6 +1864,7 @@ void CCPPIndex::FindNames(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcNode, CArray
 						psToken->pcDeclarator = (CCPPSyntaxDeclarator*)((pcNode->GetKind() == CPPS_Declarator) ? pcNode : ((CCPPSyntaxFunctionDefinition*)pcNode)->mpcDeclarator);
 					}
 					psToken->bInternal = psToken->bInternal || IsInternalLinkage(pcNode);
+					psToken->bPrivate = psToken->bPrivate || IsPrivateMember(pcNode);
 				}
 				psToken->bDefinition = psToken->bDefinition || bInDefinition;
 				psToken->bCLinkage = psToken->bCLinkage || (bCLinkage && (iArguments == 0) && (pcNode->GetKind() != CPPS_ClassSpecifier) && (pcNode->GetKind() != CPPS_EnumSpecifier));
@@ -2458,6 +2486,10 @@ char* CCPPIndex::Print(CChars* pszDest)
 			if (psLocation->uiFlags & CPPIF_INTERNAL)
 			{
 				pszDest->Append(" internal");
+			}
+			if (psLocation->uiFlags & CPPIF_PRIVATE)
+			{
+				pszDest->Append(" private");
 			}
 			pszDest->AppendNewLine();
 			szFile.Kill();

@@ -75,6 +75,7 @@ enum ECPPUsageType
 //ARRAY_BLOCK, not the symbol's, CArrayBlock (as BaseLib's arrays were made).
 #define CPPIF_C_LINKAGE		0x04	//A declaration inside extern "C": a function's or variable's label is only its name.
 #define CPPIF_INTERNAL		0x10	//A declaration of a free function with internal linkage: static, or in an unnamed namespace.  Only its own unit can call it, and another unit's of the same name has the same key.
+#define CPPIF_PRIVATE		0x20	//A declaration of a class's private member, in its class: only the class and its friends can use it.
 #define CPPIF_INSTANCE		0x08	//A name in a template's declaration that the type checker resolved, which it does in the
 //template's instances: mp->Init() in CHolder<M> is CFoo::Init in CHolder<CFoo>, and a
 //reference of whatever else it is in another instance (CCPPIndex::FindFamily).
@@ -108,6 +109,7 @@ struct SCPPIndexToken
 	uint8					uiUsage;		//ECPPUsageType (FindUsageTypes).
 	bool					bCLinkage;		//It names what a declaration inside extern "C" declares.
 	bool					bInternal;		//It names a function a declaration gives internal linkage (CPPIF_INTERNAL).
+	bool					bPrivate;		//It names a class's private member where the class declares it (CPPIF_PRIVATE).
 };
 
 

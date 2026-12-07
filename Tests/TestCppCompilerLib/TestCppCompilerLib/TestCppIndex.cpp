@@ -1083,6 +1083,75 @@ Open()\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class's private member is flagged CPPIF_PRIVATE where its class
+// declares it: a class's members before an access specifier, and those
+// after private:.  Not a struct's, a public or protected one, a friend,
+// its out-of-class definition or a local.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexPrivateMember(void)
+{
+	CCPPIndex			cIndex;
+	CChars				sz;
+
+	cIndex.Init();
+	IndexText(&cIndex, "P.cpp", "\
+class CBox\n\
+{\n\
+	int		miSize;\n\
+	void	Grow(void);\n\
+public:\n\
+	int		Size(void) { return miSize; }\n\
+	friend void Swap(CBox* pc);\n\
+protected:\n\
+	int		miKept;\n\
+private:\n\
+	static int	siBoxes;\n\
+	void	Shrink(void) { int i; i = 0; }\n\
+};\n\
+struct SBox { int i; };\n\
+void CBox::Grow(void) { miSize++; }\n");
+
+	sz.Init();
+	cIndex.Print(&sz);
+	AssertString("\
+CBox\n\
+  P.cpp:1:7 definition\n\
+  P.cpp:7:19 reference\n\
+  P.cpp:15:6 reference\n\
+CBox::miSize\n\
+  P.cpp:3:7 declaration private\n\
+  P.cpp:6:27 reference\n\
+  P.cpp:15:25 reference\n\
+CBox::Grow()\n\
+  P.cpp:4:7 declaration private\n\
+  P.cpp:15:12 definition\n\
+CBox::Size()\n\
+  P.cpp:6:7 definition\n\
+@P.cpp:7:19:pc\n\
+  P.cpp:7:25 declaration\n\
+CBox::miKept\n\
+  P.cpp:9:7 declaration\n\
+CBox::siBoxes\n\
+  P.cpp:11:13 declaration private\n\
+CBox::Shrink()\n\
+  P.cpp:12:7 definition private\n\
+@P.cpp:12:26:i\n\
+  P.cpp:12:26 declaration\n\
+  P.cpp:12:29 reference\n\
+SBox\n\
+  P.cpp:14:8 definition\n\
+SBox::i\n\
+  P.cpp:14:19 declaration\n\
+", sz.Text());
+	sz.Kill();
+
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each place records the class or function definition it is in, where
 // Find Usages groups it: a member declared in its class, used in a member
 // function and in a free function.
@@ -2697,6 +2766,7 @@ void TestCppIndex(void)
 	TestCppIndexMacroPlaces();
 	TestCppIndexCLinkage();
 	TestCppIndexInternalLinkage();
+	TestCppIndexPrivateMember();
 	TestCppIndexSuppressions();
 	TestCppIndexBodies();
 	TestCppIndexContainers();
