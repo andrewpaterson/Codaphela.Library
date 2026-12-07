@@ -258,6 +258,7 @@ typedef CArrayTemplatePtr<CCPPIndexSymbol>	CArrayIndexSymbols;
 
 //What every translation unit added to it declares and uses, by symbol (CCPPSymbolKey): for Go to Definition, Find All
 //References and the refactorings built on them.  A header seen by many units is only indexed once.
+//Design page: HCP65-IDE's HCP65IDE/HCP65IDE/Docs/ide/design/code-model.md
 class CCPPIndex
 {
 friend class CCPPIndexNameChildren;

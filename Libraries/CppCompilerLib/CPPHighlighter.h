@@ -91,6 +91,7 @@ typedef CArrayTemplate<SCPPSyntaxRange>	CArrayCPPSyntaxRanges;
 //
 //A header's lines are only skipped lines if no inclusion of it in the unit compiled them: one included again, its
 //include guard skipping all of it the second time, is in use.
+//Design page: HCP65-IDE's HCP65IDE/HCP65IDE/Docs/ide/design/editing.md
 class CCPPHighlighter
 {
 friend class CCPPHighlighterRangeVisitor;

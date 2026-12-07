@@ -101,6 +101,7 @@ typedef CArrayTemplate<SCPPEnumCast>	CArrayCPPEnumCasts;
 //the type checker would refuse its value (given to another type, in arithmetic, compared with an integer, as a
 //condition) is recorded instead (GetEnumCast), and the check goes on as if it were allowed, so what follows from
 //one cast is found too.  A refactoring that makes the enum an enum class writes the casts from them.
+//Design page: HCP65-IDE's HCP65IDE/HCP65IDE/Docs/ide/design/code-model.md
 class CCPPSemanticPass : public CCPPUnitObserver
 {
 protected:
