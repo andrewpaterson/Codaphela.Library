@@ -128,4 +128,7 @@ Step 7.  The whole TestCppCompilerLib suite; the 65 suites on both processors (R
 	without parameters, by its label as data (.long _KernalTicks and the name the driver loader matches), so the
 	kernal didn't link; it is _KernalTicks__Fv now (HCP65's commit).  Every .asm's labels without __ were then checked
 	against the file scope functions without parameters: KernalTicks was the only one.  The kernal, the boot, INIT, the
-	shell, ModPlay and the eight drivers build.  Left: TestHCP65Lib and the IDE's debugger checks.
+	shell, ModPlay and the eight drivers build.  TestHCP65Lib passes whole (3,370 tests, the drivers loaded through
+	_KernalTicks__Fv), and the IDE's 54 debugger checks pass on both processors (IDEChecks.py, testbaselib-run and
+	testbaselib-breakpoint among them).  Done 2026-12-07: this plan is built; HCP65-IDE's NextIDEWork.txt item 17 is
+	next.
