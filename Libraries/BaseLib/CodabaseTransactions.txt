@@ -226,6 +226,7 @@ CDurableSet::End is a double-write commit: Mark1.Write, write and fsync the prim
 EDurableSync (DS_No / DS_Yes) is passed to CCodabaseFactory::Create and CSequenceFactory::Create.  DS_No skips the fsyncs, but not the marks or recovery; it is only for tests that do not need durability.
 
 Not done: Windows has no documented way to flush a directory, so SyncDirectory does nothing there.  A newly created directory is not synced into its parent.
+Done on Windows 2026-12-07: SyncDirectory flushes the directory itself (FlushFileBuffers on it opened with FILE_FLAG_BACKUP_SEMANTICS for writing), which NTFS does though it is documented for files and volumes; a file system that won't falls back to the old answer, the directory being there.  TestBaseLib Release x64 takes 30.2 s, not 24.3 s, the cost of the flushes (median of three).  A newly created directory is still not synced into its parent.
 
 
 Write-through (IWT) modes

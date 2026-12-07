@@ -738,6 +738,29 @@ void TestFileUtilIsDirectory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A directory with a file just made in it is synced, and its file's
+// parent; one that isn't there isn't (on Windows it once only said whether
+// the directory was there; now it is flushed, CodabaseTransactions.txt).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFileUtilSyncDirectory(void)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR);
+	AssertTrue(cFileUtil.TouchDir(FILE_UTIL_TEST_DIR _FS_ "Dir", false));
+	TestFileUtilWriteFile(FILE_UTIL_TEST_DIR _FS_ "Dir" _FS_ "File.txt", "x");
+
+	AssertTrue(cFileUtil.SyncDirectory(FILE_UTIL_TEST_DIR _FS_ "Dir"));
+	AssertTrue(cFileUtil.SyncParentDirectory(FILE_UTIL_TEST_DIR _FS_ "Dir" _FS_ "File.txt"));
+	AssertFalse(cFileUtil.SyncDirectory(FILE_UTIL_TEST_DIR _FS_ "Missing"));
+
+	AssertTrue(cFileUtil.RemoveDir(FILE_UTIL_TEST_DIR));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFileUtilCopyDirCreatesDestination(void)
@@ -1007,6 +1030,7 @@ void TestFileUtil(void)
 	TestFileUtilExistsAndSize();
 	TestFileUtilFindHidden();
 	TestFileUtilIsDirectory();
+	TestFileUtilSyncDirectory();
 	TestFileUtilCopyDir();
 	TestFileUtilCopyDirCreatesDestination();
 	TestFileUtilCopyDirOverExisting();

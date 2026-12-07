@@ -222,12 +222,28 @@ bool CFileUtil::SyncFile(const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Makes files created, deleted or renamed in the directory survive a
+// power loss, as Linux's fsync of the directory does: FlushFileBuffers on
+// the directory itself, opened as one (FILE_FLAG_BACKUP_SEMANTICS) for
+// writing.  NTFS does it (tried 2026-12-07; opened only for reading it
+// is refused), though FlushFileBuffers is documented for files and
+// volumes.  A file system that won't is left to its own journal, as
+// before: the directory is synced if it is there.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFileUtil::SyncDirectory(const char* szDirectory)
 {
-	//NTFS journals directory changes and Windows has no documented way to flush a directory.
-	return Exists(szDirectory);
+	HANDLE	hDirectory;
+	bool	bFlushed;
+
+	hDirectory = CreateFile(szDirectory, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+	if (hDirectory == INVALID_HANDLE_VALUE)
+	{
+		return Exists(szDirectory);
+	}
+	bFlushed = FlushFileBuffers(hDirectory) != 0;
+	CloseHandle(hDirectory);
+	return bFlushed || Exists(szDirectory);
 }
 
 

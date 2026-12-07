@@ -423,8 +423,9 @@ Not built:
 - Nothing stops a second process opening the same Codabase directory; an exclusive lock at Init would.
 - IPC: no front end; when there is one, each transaction belongs to its client's session, closing or losing the session
   aborts them, and remote lock requests should time out.
-- [`CFileUtil::SyncDirectory`] does nothing on Windows (it has no documented way to flush a directory), and a newly
-  made directory isn't synced into its parent.
+- [`CFileUtil::SyncDirectory`] flushes a directory on Windows with `FlushFileBuffers` on the directory itself, which
+  NTFS does though it is documented only for files and volumes; a file system that won't is left to its own journal.
+  A newly made directory isn't synced into its parent.
 - Old versions grow with a long read transaction beside heavy writing; they could move to a [`CIndexTreeEvicting`] in
   a temporary directory if that matters.
 - Readers could read through a commit if the store mutex were held per object rather than for the whole commit.
