@@ -397,6 +397,19 @@ Measurements (2026-11-17)
   flat above was the prototype's.  A copy waits while other threads allocate, as allocation takes the lock (step 21,
   not built).  What is left is the machine (Linux here is 2.4 times the 14 ns above) and MSVC's code on one thread,
   1.6 times g++'s.
+  MSVC's one thread, profiled the same day (Release x64, the copies alone: OBJECTS_SPEED_ONLY_COPIES with no
+  threads).  Not instructions: cdb's wt counted 382 a copy and drop to g++'s 333 (callgrind, above).  The time was a
+  divide: CFreeList's position in its chunk, (pointer - start) / stride, a 64-bit div (40 to 90 cycles here), which
+  MSVC did twice on every drop, in FindNode and again in RemoveExisiting; g++ inlined FindNode into Remove and did
+  one.  Sampled, CFreeList::Remove was 45% of the loop.  Now the divide is 32-bit (a chunk is at most a slab or 256
+  strides) and Remove divides once (FindNode without the allocated check, then its own position and check):
+                                            ns    instructions (wt)
+    before                                 53.7       382
+    32-bit divides                         46.1
+    and one divide a drop                  41.6       373
+  g++ is about 34.  A reciprocal multiply instead of the divide looked worth 1.8 ns more but wasn't proved (the try
+  crashed, most likely a half-rebuilt snapshot) and is left.  What is left is mostly the copy's CFreeList::Add side.
+  VTune 2026.6 doesn't know the i9-9900K, so no hardware counters: the sampling was its software mode.
   An aside: OMalloc and free is about 790 ns, fifty times a stack Ptr copy.  That is where the object system's time
   goes today, threads or not.  Looked into under The allocator: nearly half of it is glibc.
 

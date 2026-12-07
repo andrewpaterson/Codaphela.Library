@@ -236,24 +236,34 @@ void* CFreeList::Add(void* pvData)
 bool CFreeList::Remove(void* pvData)
 {
 	SFNode*		psNode;
+	ptr			iNodeStart;
+	size		iPos;
 
 	if (!pvData)
 	{
 		return false;
 	}
 
-	//Find the chunk in which the element is within this free list.
-	psNode = FindNode(pvData);
-
-	//Check the chunk could be found.
-	if (psNode)
+	//The chunk holding it, and its position there worked out once (FindNode's check would divide again).  In 32 bits,
+	//as RemoveExisiting does.
+	psNode = FindNode(pvData, false);
+	if (!psNode)
 	{
-		RemoveExisiting(psNode, pvData);
-		return true;
+		//Could not find the chunk so could not remove the element.
+		return false;
 	}
 
-	//Could not find the chunk so could not remove the element.
-	return false;
+	iNodeStart = (ptr)psNode + CalculateBitArraySize(psNode->uiChunkSize) + sizeof(SFNode) + psNode->iOffset;
+	iPos = (size)((uint32)((ptr)pvData - iNodeStart) / (uint32)muiStride);
+	if (!GetBit(iPos, GetBitArray(psNode)))
+	{
+		//The element is not allocated.
+		return false;
+	}
+
+	//RemoveExisiting's answer is whether the chunk was freed, not whether the element was removed.
+	RemoveExisiting(psNode, iPos);
+	return true;
 }
 
 
@@ -289,7 +299,9 @@ bool CFreeList::RemoveExisiting(SFNode* psNode, void* pvData)
 	iBitArraySize = CalculateBitArraySize(psNode->uiChunkSize);
 	iNodeStart = (ptr)(psNode) + iBitArraySize + sizeof(SFNode) + psNode->iOffset;
 	iDataPos = (ptr)pvData;
-	iPos = (iDataPos - iNodeStart) / muiStride;
+	//In 32 bits: a chunk is at most a slab or 256 strides of 16 bits, and a 64-bit divide takes several times as long
+	//(a stack Ptr's drop divides here, ThreadSafetyPlan.txt).
+	iPos = (size)((uint32)(iDataPos - iNodeStart) / (uint32)muiStride);
 
 	//Remove the element from the chunk.
 	return RemoveExisiting(psNode, iPos);
@@ -866,7 +878,8 @@ SFNode* CFreeList::FindNode(void* pvData, bool bIsAllocated)
 			if (bIsAllocated)
 			{
 				pvBitArray = GetBitArray(psNode);
-				iPos = (iDataPos - iNodeStart) / muiStride;
+				//In 32 bits, as RemoveExisiting does.
+				iPos = (size)((uint32)(iDataPos - iNodeStart) / (uint32)muiStride);
 				if (GetBit(iPos, pvBitArray))
 				{
 					return psNode;
