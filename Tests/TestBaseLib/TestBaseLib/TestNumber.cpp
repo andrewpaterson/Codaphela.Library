@@ -809,6 +809,39 @@ void TestPrivateSubtract(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// n! to the sizes given: its decimals are cMaxDecimals (a quotient of it
+// shows them; they were cMaxWholeNumbers), and an overflow leaves no
+// number on gcNumberControl.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPrivateIntegerFactorial(void)
+{
+	CNumber	cNumber;
+	CNumber	cDivisor;
+
+	AssertInt(0, gcNumberControl.NumElements());
+	cNumber.PrivateIntegerFactorial(5, 10, 0);
+	AssertNumber("120", &cNumber);
+	cNumber.PrivateIntegerFactorial(5, 10, 2);
+	cNumber.Divide(cDivisor.Init("7"));
+	AssertNumber("17.14", &cNumber);
+	cNumber.PrivateIntegerFactorial(0, 10, 0);
+	AssertNumber("1", &cNumber);
+	cNumber.PrivateIntegerFactorial(1, 10, 0);
+	AssertNumber("1", &cNumber);
+	cNumber.PrivateIntegerFactorial(10, 10, 0);
+	AssertNumber("3628800", &cNumber);
+	AssertInt(0, gcNumberControl.NumElements());
+	cNumber.PrivateIntegerFactorial(10, 3, 0);
+	AssertBool(true, cNumber.IsOverflow());
+	AssertInt(0, gcNumberControl.NumElements());
+	cNumber.PrivateIntegerFactorial(-1, 10, 0);
+	AssertBool(true, cNumber.IsError());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumberDoubleValue(void)
@@ -951,6 +984,7 @@ void TestNumber(void)
 	NumberInit();
 
 	TestPrivateSubtract();
+	TestPrivateIntegerFactorial();
 	TestNumberPackedDigits();
 	TestNumberDoubleValue();
 	TestInit();

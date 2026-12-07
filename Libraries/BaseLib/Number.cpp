@@ -2746,7 +2746,7 @@ void CNumber::PrivateIntegerFactorial(int16 iN, int16 cMaxWholeNumbers, int16 cM
 		return;
 	}
 
-	One(cMaxWholeNumbers, cMaxWholeNumbers);
+	One(cMaxWholeNumbers, cMaxDecimals);
 	if (iN == 1)
 	{
 		return;
@@ -2759,7 +2759,7 @@ void CNumber::PrivateIntegerFactorial(int16 iN, int16 cMaxWholeNumbers, int16 cM
 		Multiply(pcI);
 		if (IsOverflow())
 		{
-			return;
+			break;
 		}
 		pcI->Increment();
 	}
