@@ -32,6 +32,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxClassSpecifier.h"
 #include "CPPSyntaxEnumSpecifier.h"
 #include "CPPSyntaxLinkageSpecification.h"
+#include "CPPSyntaxNamespace.h"
 #include "CPPSyntaxCallExpression.h"
 #include "CPPSyntaxIdExpression.h"
 #include "CPPSyntaxMemberExpression.h"
@@ -487,6 +488,10 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 			if (asTokens.Get(i)->bCLinkage && (psSymbol->uiRole == CPPTR_Declaration))
 			{
 				uiFlags |= CPPIF_C_LINKAGE;
+			}
+			if (asTokens.Get(i)->bInternal && (psSymbol->uiRole == CPPTR_Declaration))
+			{
+				uiFlags |= CPPIF_INTERNAL;
 			}
 			GatherToken(&cKeys, psSymbol, asTokens.Get(i), psSource, uiFlags, pcDest);
 		}
@@ -1407,6 +1412,34 @@ static void MarkCLinkage(CCPPSyntaxName* pcName, CArrayIndexTokens* pasTokens)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// If pcNode, a function's definition or declarator, gives it internal
+// linkage: a free function declared static, or one in an unnamed
+// namespace.  A class's members aren't.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsInternalLinkage(CCPPSyntax* pcNode)
+{
+	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
+	CCPPSyntax*					pcOuter;
+
+	for (pcOuter = pcNode->mpcParent; pcOuter; pcOuter = pcOuter->mpcParent)
+	{
+		if (pcOuter->GetKind() == CPPS_ClassSpecifier)
+		{
+			return false;
+		}
+		if ((pcOuter->GetKind() == CPPS_Namespace) && (((CCPPSyntaxNamespace*)pcOuter)->miName < 0))
+		{
+			return true;
+		}
+	}
+	pcSpecifiers = CCPPSyntaxDeclSpecifiers::Of((pcNode->GetKind() == CPPS_Declarator) ? pcNode->mpcParent : pcNode);
+	return pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_STATIC);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the tree says about name tokens: the function declarators they
 // name, the number of arguments a call passes the callee they name and
 // whether they name what a definition defines.
@@ -1486,6 +1519,7 @@ void CCPPIndex::FindNames(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcNode, CArray
 					{
 						psToken->pcDeclarator = (CCPPSyntaxDeclarator*)((pcNode->GetKind() == CPPS_Declarator) ? pcNode : ((CCPPSyntaxFunctionDefinition*)pcNode)->mpcDeclarator);
 					}
+					psToken->bInternal = psToken->bInternal || IsInternalLinkage(pcNode);
 				}
 				psToken->bDefinition = psToken->bDefinition || bInDefinition;
 				psToken->bCLinkage = psToken->bCLinkage || (bCLinkage && (iArguments == 0) && (pcNode->GetKind() != CPPS_ClassSpecifier) && (pcNode->GetKind() != CPPS_EnumSpecifier));
@@ -2102,6 +2136,10 @@ char* CCPPIndex::Print(CChars* pszDest)
 			if (psLocation->uiFlags & CPPIF_C_LINKAGE)
 			{
 				pszDest->Append(" extern-C");
+			}
+			if (psLocation->uiFlags & CPPIF_INTERNAL)
+			{
+				pszDest->Append(" internal");
 			}
 			pszDest->AppendNewLine();
 			szFile.Kill();

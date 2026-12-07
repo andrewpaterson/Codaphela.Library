@@ -1024,6 +1024,65 @@ NOs::Tell()\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A free function declared static, or in an unnamed namespace, is flagged
+// CPPIF_INTERNAL where it is declared and defined: only its own unit can
+// call it.  Not a static member, a member of a class in an unnamed
+// namespace, a static variable or an extern function.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexInternalLinkage(void)
+{
+	CCPPIndex			cIndex;
+	CChars				sz;
+
+	cIndex.Init();
+	IndexText(&cIndex, "I.cpp", "\
+static int Count(void);\n\
+static int Count(void) { return 1; }\n\
+namespace\n\
+{\n\
+	void Hidden(void) {}\n\
+	struct SLocal { void Run(void) {} };\n\
+}\n\
+struct SShared { static void Make(void); };\n\
+void SShared::Make(void) { Hidden(); }\n\
+static int giTotal;\n\
+int Open(void) { return Count() + giTotal; }\n");
+
+	sz.Init();
+	cIndex.Print(&sz);
+	AssertString("\
+Count()\n\
+  I.cpp:1:12 declaration internal\n\
+  I.cpp:2:12 definition internal\n\
+  I.cpp:11:25 reference\n\
+(anonymous)::Hidden()\n\
+  I.cpp:5:7 definition internal\n\
+  I.cpp:9:28 reference\n\
+(anonymous)::SLocal\n\
+  I.cpp:6:9 definition\n\
+(anonymous)::SLocal::Run()\n\
+  I.cpp:6:23 definition\n\
+SShared\n\
+  I.cpp:8:8 definition\n\
+  I.cpp:9:6 reference\n\
+SShared::Make()\n\
+  I.cpp:8:30 declaration\n\
+  I.cpp:9:15 definition\n\
+giTotal\n\
+  I.cpp:10:12 declaration\n\
+  I.cpp:11:35 reference\n\
+Open()\n\
+  I.cpp:11:5 definition\n\
+", sz.Text());
+	sz.Kill();
+
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each place records the class or function definition it is in, where
 // Find Usages groups it: a member declared in its class, used in a member
 // function and in a free function.
@@ -2457,6 +2516,7 @@ void TestCppIndex(void)
 	TestCppIndexMacroNames();
 	TestCppIndexMacroPlaces();
 	TestCppIndexCLinkage();
+	TestCppIndexInternalLinkage();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();
 	TestCppIndexSemanticPassWarnings();
