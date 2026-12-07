@@ -26,6 +26,10 @@
     <ClCompile Include="VulkanWinGDIWindowFactory.cpp">
       <ExcludedFromBuild Condition="'$(Platform)'=='GCC-x64'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="VulkanX11WindowFactory.cpp">
+      <ExcludedFromBuild Condition="'$(Platform)'=='Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Platform)'=='x64'">true</ExcludedFromBuild>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="VulkanCanvas.h" />
@@ -34,6 +38,7 @@
     <ClInclude Include="VulkanRefWindowFactory.h" />
     <ClInclude Include="VulkanSwapchain.h" />
     <ClInclude Include="VulkanWinGDIWindowFactory.h" />
+    <ClInclude Include="VulkanX11WindowFactory.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Shaders\Canvas.vert" />

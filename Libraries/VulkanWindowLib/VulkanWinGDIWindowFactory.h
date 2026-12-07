@@ -69,5 +69,9 @@ protected:
 };
 
 
+//A program's windows: on Vulkan (CVulkanWinGDIWindowFactory) if bVulkan and there's a device that can present, otherwise GDI's.
+Ptr<CWinGDIWindowFactory>	CreateVulkanOrGDIWindowFactory(bool bVulkan, CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
+
+
 #endif // __VULKAN_WIN_GDI_WINDOW_FACTORY_H__
 

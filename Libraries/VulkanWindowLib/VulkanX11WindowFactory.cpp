@@ -1,0 +1,241 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela VulkanWindowLib
+
+Codaphela VulkanWindowLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela VulkanWindowLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include <string.h>
+#include "BaseLib/Logger.h"
+#include "StandardLib/ClassDefines.h"
+#include "VulkanCanvas.h"
+#include "VulkanX11WindowFactory.h"
+//After the library's headers: Xlib.h defines Bool, which StandardLib names a class.
+#include <X11/Xlib.h>
+#include <vulkan/vulkan_xlib.h>
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On a device of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11WindowFactory::Init(CMallocator* pcMallocator, const char* szDisplayName)
+{
+	Init(pcMallocator, szDisplayName, OMalloc<CVulkanDevice>());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On pDevice, which a scene's renderer may share.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11WindowFactory::Init(CMallocator* pcMallocator, const char* szDisplayName, Ptr<CVulkanDevice> pDevice)
+{
+	PreInit();
+	CX11WindowFactory::Init(pcMallocator, szDisplayName);
+	mpPainter = OMalloc<CVulkanCanvasPainter>(pDevice);
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11WindowFactory::Class(void)
+{
+	CX11WindowFactory::Class();
+	M_Pointer(mpPainter);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether it has the display and a device that can draw and present.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanX11WindowFactory::IsReady(void)
+{
+	return IsOpen() && mpPainter->IsReady() && mpPainter->GetDevice()->HasSwapchain();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CVulkanCanvasPainter* CVulkanX11WindowFactory::GetPainter(void)
+{
+	return &mpPainter;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CNativeWindow* CVulkanX11WindowFactory::CreateNativeWindow(CWindow* pcWindow)
+{
+	CVulkanX11Window*	pcNativeWindow;
+
+	pcNativeWindow = NativeMalloc<CVulkanX11Window>();
+	pcNativeWindow->Init(pcWindow, this);
+	return pcNativeWindow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if the canvas can't be drawn on the device.
+//
+//////////////////////////////////////////////////////////////////////////
+CNativeCanvas* CVulkanX11WindowFactory::CreateNativeCanvas(CCanvas* pcCanvas)
+{
+	CVulkanCanvas*	pcNativeCanvas;
+
+	pcNativeCanvas = NativeMalloc<CVulkanCanvas>();
+	pcNativeCanvas->Init(pcCanvas, this, &mpPainter);
+	if (!pcNativeCanvas->CreateNativeCanvas())
+	{
+		DestroyNativeCanvas(pcNativeCanvas);
+		return NULL;
+	}
+	return pcNativeCanvas;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11Window::Init(CWindow* pcWindow, CVulkanX11WindowFactory* pcWindowFactory)
+{
+	CX11Window::Init(pcWindow, pcWindowFactory);
+	mcSwapchain.Init(pcWindowFactory->GetPainter());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The swapchain and surface go before the window they're on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11Window::Kill(void)
+{
+	mcSwapchain.Kill();
+	CX11Window::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Taken off the screen, as a dialog that closes: it can be made again,
+// and is given another surface then.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11Window::DestroyNativeWindow(void)
+{
+	mcSwapchain.DestroySurface();
+	CX11Window::DestroyNativeWindow();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanX11Window::CreateSurface(void)
+{
+	PFN_vkCreateXlibSurfaceKHR		vkCreateXlibSurfaceKHR;
+	VkXlibSurfaceCreateInfoKHR		sCreate;
+	VkSurfaceKHR					hSurface;
+	CX11WindowFactory*				pcFactory;
+
+	vkCreateXlibSurfaceKHR = (PFN_vkCreateXlibSurfaceKHR)mcSwapchain.GetInstanceFunction("vkCreateXlibSurfaceKHR");
+	if (vkCreateXlibSurfaceKHR == NULL)
+	{
+		return false;
+	}
+	pcFactory = (CX11WindowFactory*)mpcWindowFactory;
+	memset(&sCreate, 0, sizeof(sCreate));
+	sCreate.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
+	sCreate.dpy = pcFactory->GetDisplay();
+	sCreate.window = (Window)mulWindow;
+	if (vkCreateXlibSurfaceKHR(mcSwapchain.GetInstance(), &sCreate, NULL, &hSurface) < 0)
+	{
+		return false;
+	}
+	mcSwapchain.SetSurface(hSurface);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's been drawn on the canvases, then the window's canvas copied into
+// the swapchain's next image and presented.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11Window::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
+{
+	mbPresentPending = false;
+	mbPresentArea = false;
+	if (mulWindow == 0)
+	{
+		return;
+	}
+	if (!mcSwapchain.HasSurface())
+	{
+		CreateSurface();
+	}
+	mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The swapchain's images take turns, so each present is of the whole
+// canvas (Vulkan.txt Q14).
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11Window::SignalPresentArea(CInt32Rect* pcArea)
+{
+	SignalPresent();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CX11WindowFactory> CreateVulkanOrX11WindowFactory(bool bVulkan, CMallocator* pcMallocator, const char* szDisplayName)
+{
+	Ptr<CVulkanX11WindowFactory>	pVulkanFactory;
+
+	if (bVulkan)
+	{
+		pVulkanFactory = OMalloc<CVulkanX11WindowFactory>(pcMallocator, szDisplayName);
+		if (pVulkanFactory->IsReady())
+		{
+			return pVulkanFactory;
+		}
+		gcLogger.Warning2(__METHOD__, " There's no Vulkan device that can present to a window: drawing with X11Lib's windows.", NULL);
+	}
+	return OMalloc<CX11WindowFactory>(pcMallocator, szDisplayName);
+}
+

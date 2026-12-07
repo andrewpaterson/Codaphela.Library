@@ -24,6 +24,9 @@
     <ClCompile Include="VulkanWinGDIWindowFactory.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="VulkanX11WindowFactory.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="VulkanCanvas.h">
@@ -42,6 +45,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="VulkanWinGDIWindowFactory.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="VulkanX11WindowFactory.h">
       <Filter>Source</Filter>
     </ClInclude>
   </ItemGroup>

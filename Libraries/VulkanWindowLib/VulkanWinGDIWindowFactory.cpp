@@ -19,6 +19,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
 #include "VulkanCanvas.h"
 #include "VulkanWinGDIWindowFactory.h"
@@ -201,5 +202,26 @@ void CVulkanWinGDIWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, i
 		CreateSurface();
 	}
 	mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CWinGDIWindowFactory> CreateVulkanOrGDIWindowFactory(bool bVulkan, CMallocator* pcMallocator, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass)
+{
+	Ptr<CVulkanWinGDIWindowFactory>	pVulkanFactory;
+
+	if (bVulkan)
+	{
+		pVulkanFactory = OMalloc<CVulkanWinGDIWindowFactory>(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass);
+		if (pVulkanFactory->IsReady())
+		{
+			return pVulkanFactory;
+		}
+		gcLogger.Warning2(__METHOD__, " There's no Vulkan device that can present to a window: drawing with GDI windows.", NULL);
+	}
+	return OMalloc<CWinGDIWindowFactory>(pcMallocator, hInstance, hPrevInstance, nCmdShow, szWindowClass);
 }
 
