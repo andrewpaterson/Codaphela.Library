@@ -30,3 +30,6 @@ __pycache__/
 *.layout.user
 *.hcp65user
 *.hcp65workspace
+
+# The counts of the last Analyse Solution run, beside the first solution (the IDE and hcp65index -analyse write them).
+*.analysis
