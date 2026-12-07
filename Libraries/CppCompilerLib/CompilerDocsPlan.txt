@@ -173,8 +173,9 @@ Proposed
       and the test functions of TestCppCompilerLib's and TestLibc65's files (decision 6); every case and function must
       be named by exactly one section, and every name a section gives must match one.  The IDE's parts (decision 7:
       TestCppIndex, TestCppHighlighter and the parser's recovery tests) were left out until 2026-12-07, when the IDE's
-      design pages wrote them up and the check took them in; TestCPPSyntaxBlock and TestCppErrors are left out, by a
-      list in the tool, until step 41.  Until the pages are finished it prints what is left, by page;
+      design pages wrote them up and the check took them in; TestCPPSyntaxBlock and TestCppErrors were left out until
+      step 41 wrote them up the same day, and the tool's list went.  Until the pages are finished it prints what is
+      left, by page;
       then a test with no home fails the build, so a new test needs its rule written.
    c. `#!case DclStaticAssert` in a page's text: a link to the case's line on GitHub, checked as `#!kicad` is.  A
       rule's proof is its cases, cited beside it.
@@ -260,6 +261,8 @@ Proposed
           written, but the root, a namespace and a linkage specification (looked into), the parser's skipped
           declarations and statements, a lazy declaration and the semantic layer's implicit argument; or that a block
           cut short, or that isn't a block, isn't read.
+        Built 2026-12-07 (IDEDocsPlan.txt part 1, Q1): both written up where said, and the list of tests left out
+        removed from compiler_tests.py, which now leaves none out.
 
    Built 2026-12-05 ("Build 1, 2 and 3; commit as you go note any bugs or issues in the compiler as you go"):
      1  HCP65 06a7155.  Website/tools/compiler_tests.py reads the tests: 1492 clause cases, 601 hand written cases and
