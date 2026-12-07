@@ -384,10 +384,19 @@ Measurements (2026-11-17)
                                             others malloc 27094 11868 13249 20554 39998
     this thread's OMalloc + free            others own  1125   1259   1772   3029   4560
                                             others malloc 1532  1753   6349  15136  30610
-  What it says, not looked into yet: the short operations cost about four times Linux's on one thread (53 ns, not 14),
-  other threads' Ptr copies don't stay flat (about 17 ns on Linux; 621 ns, growing), and a thread's Ptr copy waits
-  microseconds while others allocate.  Windows' thread-local storage, the spinning lock's waiting, or MSVC's code are
-  where to look first.
+  Looked into the same day, against g++ 15 under WSL on the same machine (an i9-9900K, 8 cores, 16 threads; the
+  tables above were a 24-thread machine), the same code (a git archive of CommonLibraries' HEAD), ns:
+                                                   Windows (MSVC)        Linux (g++, WSL)
+    stack Ptr copy + drop, one thread                  53.0                  33.9
+    other threads' copies, 1 / 4 / 12 threads,
+      nothing writing (OBJECTS_SPEED_ONLY_COPIES)    46 / 50 / 77         102 / 108 / 118
+      this thread writing (the test's default)      621 / 920 / 2148      953 / 1248 / 2633
+    this thread's copy, others OMalloc, 1 / 12    27094 / 39998       13672 / 41300
+  So it isn't Windows: with threads Windows does as well as Linux on this machine or better.  Other threads' copies
+  take about 1 us while this thread writes, as step 19 found ("they wait for the gaps between its writes"); the 17 ns
+  flat above was the prototype's.  A copy waits while other threads allocate, as allocation takes the lock (step 21,
+  not built).  What is left is the machine (Linux here is 2.4 times the 14 ns above) and MSVC's code on one thread,
+  1.6 times g++'s.
   An aside: OMalloc and free is about 790 ns, fifty times a stack Ptr copy.  That is where the object system's time
   goes today, threads or not.  Looked into under The allocator: nearly half of it is glibc.
 
