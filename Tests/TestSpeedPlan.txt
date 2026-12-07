@@ -93,6 +93,10 @@ IDE checks the same passes and failures) as a run in one process.
    712 checks, Release x64, other sessions' runs on the machine: one after another 602-712 s; 12 at once ~170 s (16 no
    faster), the same verdicts in the same order (709 pass, the same 3 fail in both).  Each IDE indexes with threads of its own, so
    the checks' summed time grows with more at once (465 s alone, ~1800 s with 12): the cores are the limit.
+   On Windows (2026-12-06 and 12-07, an i9-9900K with 16 threads and 32 GB): IDEChecks.py -jobs 8 runs every check
+   in about 10 minutes, all of them passing, with -open naming the ModPlay and Kernal solutions (the default
+   workspace file is on Linux alone).  Two timing-sensitive checks (rename-class-files-undo, rename-while-reindexing)
+   failed once at 8 at once and passed alone.
 
 3. The *65 suites: their programs' runs on worker threads                            TestSupportLib65 816 ~243 s -> ~90 s (estimate)
    a. Measure each suite's compile, link and run times (TEST_PROJECT65_RUN_TIME prints each program's run).
