@@ -277,7 +277,11 @@ bool CProject::ProcessUnit(CTranslationUnit* pcFile, char* szConfiguration, CCha
 	bool				bResult;
 	CCPPPreprocessor	cPreprocessor;
 
-	DumpProcessedCPPFileName(pcFile);
+	//Its name is said only with the logs: a program indexing many units (hcp65index -analyse) prints its own output.
+	if (mbDumpLogs)
+	{
+		DumpProcessedCPPFileName(pcFile);
+	}
 
 	pcConfig = pcFile->GetLibrary()->GetConfig(szConfiguration);
 
