@@ -239,6 +239,7 @@ public:
 	Ptr<CPopup>				GetPopup(Ptr<CComponent> pContent);
 	bool					IsPopupOpen(Ptr<CComponent> pContent);
 	size					NumPopups(void);
+	Ptr<CPopup>				GetOpenPopup(size uiIndex);
 
 	bool					SetContainer(Ptr<CContainer> pContainer);
 	Ptr<CContainer>			GetContainer(void);
