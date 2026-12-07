@@ -1925,6 +1925,7 @@ void TestCanvasLendsPixels(void)
 		pCanvas = NULL;
 	}
 	cWindow.Kill();
+	ObjectsFlush();
 	ObjectsKill();
 }
 
@@ -1994,6 +1995,7 @@ void TestCanvasCountsMissedChanges(void)
 		pCanvas = NULL;
 	}
 	cWindow.Kill();
+	ObjectsFlush();
 	ObjectsKill();
 }
 
