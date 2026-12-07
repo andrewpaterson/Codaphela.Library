@@ -5,11 +5,7 @@
 #include "GerberLib/GerberCommands.h"
 #include "GerberLib/GerberInterpreter.h"
 #include "TestLib/Assert.h"
-
-
-TRISTATE ParseGerberText(char* szText, CGerberCommands* pcCommands);
-TRISTATE ParseGerberFile(char* szName, CGerberCommands* pcCommands);
-TRISTATE ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCommands);
+#include "TestGerberParser.h"
 
 
 //////////////////////////////////////////////////////////////////////////

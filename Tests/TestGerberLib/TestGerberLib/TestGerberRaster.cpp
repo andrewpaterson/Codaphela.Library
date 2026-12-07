@@ -9,12 +9,12 @@
 #include "GerberLib/ExcellonInterpreter.h"
 #include "GerberLib/ExcellonVectoriser.h"
 #include "TestLib/Assert.h"
+#include "TestGerberParser.h"
+#include "TestExcellon.h"
+#include "TestGerberVector.h"
 
 
 void VectoriseGerberText(char* szText, CGerberVectorImage* pcImage);
-void VectoriseGerberCommands(CGerberCommands* pcCommands, CGerberVectorImage* pcImage);
-TRISTATE ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCommands);
-TRISTATE ParseExcellonFile(char* szName, CExcellonCommands* pcCommands);
 
 
 //////////////////////////////////////////////////////////////////////////

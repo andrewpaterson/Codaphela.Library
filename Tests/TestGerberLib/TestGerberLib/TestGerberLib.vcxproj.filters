@@ -44,4 +44,15 @@
       <Filter>Source\Parser</Filter>
     </ClCompile>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestGerberVector.h">
+      <Filter>Source\Parser</Filter>
+    </ClInclude>
+    <ClInclude Include="TestExcellon.h">
+      <Filter>Source\Parser</Filter>
+    </ClInclude>
+    <ClInclude Include="TestGerberParser.h">
+      <Filter>Source\Parser</Filter>
+    </ClInclude>
+  </ItemGroup>
 </Project>

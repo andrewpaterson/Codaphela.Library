@@ -82,6 +82,11 @@
     <ClCompile Include="TestGerberWriter.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="TestExcellon.h" />
+    <ClInclude Include="TestGerberParser.h" />
+    <ClInclude Include="TestGerberVector.h" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="Log.txt" />
     <None Include="Todo.txt" />
   </ItemGroup>

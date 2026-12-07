@@ -5,6 +5,7 @@
 #include "GerberLib/ExcellonParser.h"
 #include "GerberLib/ExcellonInterpreter.h"
 #include "TestLib/Assert.h"
+#include "TestExcellon.h"
 
 
 //////////////////////////////////////////////////////////////////////////

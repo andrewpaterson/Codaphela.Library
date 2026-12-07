@@ -9,12 +9,8 @@
 #include "GerberLib/ExcellonWriter.h"
 #include "GerberLib/ExcellonInterpreter.h"
 #include "TestLib/Assert.h"
-
-
-TRISTATE ParseGerberText(char* szText, CGerberCommands* pcCommands);
-TRISTATE ParseGerberFile(char* szDirectory, char* szName, CGerberCommands* pcCommands);
-TRISTATE ParseExcellonText(char* szText, CExcellonCommands* pcCommands);
-TRISTATE ParseExcellonFile(char* szName, CExcellonCommands* pcCommands);
+#include "TestGerberParser.h"
+#include "TestExcellon.h"
 
 
 //////////////////////////////////////////////////////////////////////////

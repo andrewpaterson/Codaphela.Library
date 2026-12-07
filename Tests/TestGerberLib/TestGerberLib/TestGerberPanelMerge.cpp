@@ -18,11 +18,9 @@
 #include "GerberLib/ExcellonInterpreter.h"
 #include "GerberLib/GerberBoardRenderer.h"
 #include "TestLib/Assert.h"
-
-
-TRISTATE ParseGerberText(char* szText, CGerberCommands* pcCommands);
-TRISTATE ParseExcellonText(char* szText, CExcellonCommands* pcCommands);
-void VectoriseGerberCommands(CGerberCommands* pcCommands, CGerberVectorImage* pcImage);
+#include "TestGerberParser.h"
+#include "TestExcellon.h"
+#include "TestGerberVector.h"
 
 
 //////////////////////////////////////////////////////////////////////////
