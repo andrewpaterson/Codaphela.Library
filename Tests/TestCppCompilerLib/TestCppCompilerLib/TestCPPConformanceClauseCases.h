@@ -11557,6 +11557,13 @@ static const SConformanceCase gasConformanceClause7[] =
 		"namespace Unnamed0 { int x = 2; int F(int a) { return a + 2; } }\n"
 		"int main() { return (x == 1) + (Unnamed0::x == 2) * 2 + (Unnamed0::F(1) - F(1) == 1) * 4; }\n"
 	},
+	//7.5 [dcl.link] p6, 13.1 [over.load] p1: a function with C linkage and a C++ function of the same name without parameters are two overloads, each called
+	{
+		"DclLinkageCBesideCppOverload", 3,
+		"extern \"C\" int F(int a) { return a + 1; }\n"
+		"int F() { return 10; }\n"
+		"int main() { return (F(1) == 2) + (F() == 10) * 2; }\n"
+	},
 };
 
 

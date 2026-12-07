@@ -1475,12 +1475,12 @@ void TestCPPNamesLocalClasses(void)
 	static const char*	aszBoth[] =
 	{
 		"\n__Local__Fi__L__Get:\n",
-		"\n__F__L__Get:\n",
-		"\n__F__D2__L__Get:\n",
-		"\n__F__D4__L__Get:\n",
-		"\n_Take__T_N9_F__D2__K__FN9_F__D2__K:\n",
-		"\n_Take__T_N5_H__K__FN5_H__K:\n",
-		"\n_Take__T_C5_H__M__FC5_H__M:\n",
+		"\n__F__Fv__L__Get:\n",
+		"\n__F__Fv__D2__L__Get:\n",
+		"\n__F__Fv__D4__L__Get:\n",
+		"\n_Take__T_N13_F__Fv__D2__K__FN13_F__Fv__D2__K:\n",
+		"\n_Take__T_N9_H__Fv__K__FN9_H__Fv__K:\n",
+		"\n_Take__T_C9_H__Fv__M__FC9_H__Fv__M:\n",
 		NULL
 	};
 
@@ -1550,9 +1550,9 @@ void TestCPPNamesTemplates(void)
 		"\n_Tup__T_i_JE__Get:\n",
 		"\n_Ref__T_X_gE:\n",
 		"\n_Ptr__T_XA_gE:\n",
-		"\n_Call__T_X_FnE:\n",
+		"\n_Call__T_X_Fn__FvE:\n",
 		"\n_Call__T_X_S__SfE:\n",
-		"\n_CallR__T_X_FnE:\n",
+		"\n_CallR__T_X_Fn__FvE:\n",
 		"\n_Mem__T_XMC1SmE__FC1S:\n",
 		"\n_Null__T_XNE:\n",
 		"\n_TTf__T_YBoxE:\n",
@@ -1605,9 +1605,9 @@ void TestCPPNamesClosures(void)
 		"\n__Unnamed1__opCall__K__Fl:\n",
 		"\n__Unnamed2__opConvert_PFiiE:\n",
 		"\n__Unnamed2____invoke:\n",
-		"\t\t.section text.__Lam__L0__opCall, comdat\n"
-		"\t\t.global __Lam__L0__opCall\n",
-		"\t\t.global __Lam__L1__opCall\n",
+		"\t\t.section text.__Lam__Fv__L0__opCall, comdat\n"
+		"\t\t.global __Lam__Fv__L0__opCall\n",
+		"\t\t.global __Lam__Fv__L1__opCall\n",
 		NULL
 	};
 	static const char*	aszNeither[] =

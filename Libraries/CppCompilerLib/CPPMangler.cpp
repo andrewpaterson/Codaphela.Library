@@ -134,7 +134,8 @@ void CCPPMangler::AppendFunctionLabel(CChars* psz, CCPPFunction* pcFunction, boo
 	if (((!pcFunction->mpcClass && !pcFunction->mpcTemplate) || (pcFunction->mszArguments.Length() > 0) || IsOverloaded(pcFunction)) && !pcFunction->mbCLinkage && !bPlainName)
 	{
 		//A function that is not a member has its parameters in its label, as units can declare different sets of
-		//overloads.  Without parameters (only one such overload can exist) or with C linkage it is just its name.
+		//overloads.  With C linkage it is just its name.  Without parameters it is just its name too (only one such
+		//overload can exist), but at global scope it is __Fv, so int F() isn't extern "C" int F(int)'s _F.
 		//So does an instance of a function template, as Add<M>(void) and Add<M>(size) are both Add__T_..., and an
 		//overloaded member (hand-written assembly calls it by a label that doesn't depend on the order of its
 		//overloads); a const one ends in K, a volatile one in V, and one declared & or && in R or O.
@@ -162,6 +163,11 @@ void CCPPMangler::AppendFunctionLabel(CChars* psz, CCPPFunction* pcFunction, boo
 				//f(int) and f(int, ...) are different overloads.
 				psz->Append('z');
 			}
+		}
+		else if (!pcFunction->mpcClass && !pcFunction->mpcNamespace && (pcFunction->mszArguments.Length() == 0))
+		{
+			//A C name has no __, so this label can't be one.  [dcl.link] 6
+			psz->Append("__Fv");
 		}
 	}
 	if (bBaseVersion)

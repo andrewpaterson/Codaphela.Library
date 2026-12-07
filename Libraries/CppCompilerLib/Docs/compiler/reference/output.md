@@ -257,8 +257,8 @@ inline int Counter(void) { static int s = 0; return ++s; }
 inline FTwice Twice(void) { return [](int x) { return x * 2; }; }
 ```
 
-The labels each unit writes for these are `_Counter`, `_Counter__S0_s`, `_Twice`,
-`__Twice__L0____invoke` and `__Twice__L0__opConvert_PFiiE`, all global and COMDAT.
+The labels each unit writes for these are `_Counter__Fv`, `_Counter__Fv__S0_s`, `_Twice__Fv`,
+`__Twice__Fv__L0____invoke` and `__Twice__Fv__L0__opConvert_PFiiE`, all global and COMDAT.
 
 The linker keeps the first copy without comparing it with the others.  Two units that define an
 inline function differently break [basic.def.odr] p6, which needs no diagnostic: the program has

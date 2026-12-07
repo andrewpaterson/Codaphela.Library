@@ -2,3 +2,7 @@
 namespace { int x = 1; int F(int a) { return a + 1; } }
 namespace Unnamed0 { int x = 2; int F(int a) { return a + 2; } }
 int main() { return (x == 1) + (Unnamed0::x == 2) * 2 + (Unnamed0::F(1) - F(1) == 1) * 4; }
+### DclLinkageCBesideCppOverload | 3 | 7.5 [dcl.link] p6, 13.1 [over.load] p1: a function with C linkage and a C++ function of the same name without parameters are two overloads, each called
+extern "C" int F(int a) { return a + 1; }
+int F() { return 10; }
+int main() { return (F(1) == 2) + (F() == 10) * 2; }

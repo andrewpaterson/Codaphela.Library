@@ -375,7 +375,7 @@ void TestCPP65DebugFrames(void)
 	//its register word in it.  Nothing in the frame: none at all.
 	AssertCPP65DebugFrame(&sDebug, "_Sum__FPii", "Sum", ADF_Memory);
 	AssertCPP65DebugFrame(&sDebug, "_Factorial__Fi", "Factorial", ADF_Register);
-	AssertCPP65DebugFrame(&sDebug, "_Leaf", "Leaf", ADF_FollowS);
+	AssertCPP65DebugFrame(&sDebug, "_Leaf__Fv", "Leaf", ADF_FollowS);
 	AssertCPP65DebugFrame(&sDebug, "_NS__Twice__Fi", "NS::Twice", ADF_Register);
 	AssertCPP65DebugFrame(&sDebug, "_CShape__Area", "CShape::Area", ADF_Register);
 	AssertCPP65DebugFrame(&sDebug, "_main", "main", ADF_Register);

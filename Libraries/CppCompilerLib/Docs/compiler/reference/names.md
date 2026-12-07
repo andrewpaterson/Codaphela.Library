@@ -30,7 +30,7 @@ also be read from inside a function: `__FUNCDNAME__` is its function's label as 
 | `main` | `_main` | `_main`, with or without parameters |
 | A global variable | `_` and its name | `int gTable[4];` is `_gTable` |
 | A function | `_`, its name, `__F` and its parameters' types | `int Add(int, int)` is `_Add__Fii` |
-| A function without parameters | `_` and its name | `void Reset()` is `_Reset` |
+| A function without parameters | `_` and its name; at global scope `__Fv` too | `void Reset()` is `_Reset__Fv`; `N::Reset()` is `_N__Reset` |
 | A member | `_`, the class, `__` and its name | `Shape::Area` is `_Shape__Area` |
 | An overloaded member | the same, then `__F` and its parameters | `P::P(int)` is `_P__0__Fi` |
 | A constructor | the class and `__0` | `_P__0` |
@@ -84,7 +84,7 @@ scope           ::= identifier | "_Unnamed" number
 function-name   ::= identifier | "0" | "1" | "op" operator | "opConvert_" type
                   | "opLiteral" identifier | "opDeleting"
 overload        ::= ["__K"] ["__V"] ["__R" | "__O"] [parameters]
-parameters      ::= "__F" type { type } ["z"] | "__Fz"
+parameters      ::= "__F" type { type } ["z"] | "__Fz" | "__Fv"
 
 class           ::= closure | "_Unnamed" number
                   | [class "__" | local-scope | scopes] identifier [template-args]
@@ -119,14 +119,14 @@ thunk           ::= function "__t" number | function "__u" number | function "__
 
 ## Functions
 
-<!-- tests TestCPP65IRMangledNames -->
+<!-- tests TestCPP65IRMangledNames DclLinkageCBesideCppOverload -->
 
 A function's label is `_`, what it is in (its namespaces, or its class), its name, and then,
 when the function can be overloaded in a way the name alone can't tell apart, its parameters:
 
 | Production | C++ | Label |
 |---|---|---|
-| `"_" identifier` | `void Reset() {}` | `_Reset` |
+| `"_" identifier "__Fv"` | `void Reset() {}` | `_Reset__Fv` |
 | `... parameters` | `int Add(int a, int b)` | `_Add__Fii` |
 | `... "z"` | `int F(int a, ...)` | `_F__Fiz` |
 | `"__Fz"` | `void Any(...)` | `_Any__Fz` |
@@ -136,8 +136,12 @@ When the parameters are written:
 
 - **A function that isn't a member** has `__F` and its parameters' types, as units may declare
   different sets of overloads and each must still name it the same.  A function without
-  parameters is just its name, `_Reset`, as only one such function of a name can be in a scope.
-  `int F(int)` and `int F(int, ...)` are different overloads, `_F__Fi` and `_F__Fiz`
+  parameters is just its name in a namespace, `_N__Reset`, as only one such function of a name
+  can be in a scope; at global scope it is `__Fv` too, `_Reset__Fv`, so that it can't be a
+  function with C linkage of the same name, `_Reset`, which C++14 lets it overload ([dcl.link]
+  p6): `extern "C" int F(int)` and `int F()` are `_F` and `_F__Fv`
+  (`#!case DclLinkageCBesideCppOverload`).  A C name has no `__`, so a label with one can't meet
+  it.  `int F(int)` and `int F(int, ...)` are different overloads, `_F__Fi` and `_F__Fiz`
   (`#!case TestCPP65IRMangledNames`).
 - **A member** has its parameters only when its class has another member function of the same
   name and kind that isn't a template: then `__F` and its parameters follow, after the
@@ -389,15 +393,15 @@ name.  The function's label starts with `_`, so a local class's member has two:
 | C++ | Label |
 |---|---|
 | `int Local(int a) { struct L { int Get(); }; ... }` | `__Local__Fi__L__Get` |
-| `int F() { struct L { ... }; }`, `L::Get` | `__F__L__Get` |
-| `int F() { enum K { A }; ... }`, `K` as a type | `N5_F__K` |
+| `int F() { struct L { ... }; }`, `L::Get` | `__F__Fv__L__Get` |
+| `int F() { enum K { A }; ... }`, `K` as a type | `N9_F__Fv__K` |
 
 A second local class or enumeration of the same name in one function, in another block, has `D`, a
 number and `__` before its name, the number counting those of the name written before it in the
 function.  The first has no number and the numbers go up in twos: the classes `L` in three blocks of
-`int F()` are `__F__L__Get`, `__F__D2__L__Get` and `__F__D4__L__Get`, and a second `enum K` is
-`N9_F__D2__K` (`#!case TestCPPNamesLocalClasses`).  The numbering is the same in every unit, so a
-local class of an inline function is one class in all of them.
+`int F()` are `__F__Fv__L__Get`, `__F__Fv__D2__L__Get` and `__F__Fv__D4__L__Get`, and a second
+`enum K` is `N13_F__Fv__D2__K` (`#!case TestCPPNamesLocalClasses`).  The numbering is the same in
+every unit, so a local class of an inline function is one class in all of them.
 
 A class without a name, `typedef struct { int Get(); } Anon;`, is `_Unnamed` and its place among
 the unit's classes, `__Unnamed5__Get`: its labels are local to the unit's object, as a typedef
@@ -475,8 +479,8 @@ classes, and its labels are local to the unit's object; a class named `Unnamed2`
 (an inline function, a template's instance) a closure is named for the function, so that it is
 one type in every unit ([basic.def.odr] p6): the function's label, `__L` and the lambda's number
 among the lambdas in the function's definition, from 0, in the order they are written (see
-[`CCPPClosures::NameLambda`]).  The two lambdas of `inline int Lam()` are `__Lam__L0__opCall` and
-`__Lam__L1__opCall` (`#!case TestCPPNamesClosures`).
+[`CCPPClosures::NameLambda`]).  The two lambdas of `inline int Lam()` are
+`__Lam__Fv__L0__opCall` and `__Lam__Fv__L1__opCall` (`#!case TestCPPNamesClosures`).
 
 ## Variables
 
@@ -594,9 +598,6 @@ template instance's, a vtable's) is merged, is in [Assembly output](output.md).
 The scheme keeps different things apart for a program that keeps to the reserved names, with
 these exceptions.  Each is where the compiler differs from C++14:
 
-- A function with C linkage and a C++ function without parameters of the same name are both
-  `_` and the name.  `extern "C" int F(int)` and `int F()` are two overloads in C++14 ([dcl.link]
-  p6), but the assembler refuses the unit: "Symbol is already defined '_F'".
 - A namespace-scope `const` variable has internal linkage in C++14 ([basic.link] p3), but its
   label is public: `const int kSize = 3;` is `.global _kSize`, so two units that each define a
   `kSize` define the same label.

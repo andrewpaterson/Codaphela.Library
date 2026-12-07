@@ -932,7 +932,7 @@ void TestCPPCallsKeptRegisters(void)
 		"\t\t\"cpy A, 0x11111111; cpy [0], A; cpy A, 0x22222222; cpy [128], A; cpy A, 0x33333333; cpy [132], A; cpy A, 0x44444444; cpy [136], A\\n\"\n"
 		"\t\t\"cpy A, 3; jsr _Heavy__Fi.a; cpy [_giHeavy], A; cpy A, 5; jsr _Busy__Fi.a; cpy [_giBusy], A\\n\"\n"
 		"\t\t\"cpy A, [0]; cpy [_gl0], A; cpy A, [128]; cpy [_gl80], A; cpy A, [132]; cpy [_gl84], A; cpy A, [136]; cpy [_gl88], A\\n\"\n"
-		"\t\t\"jsr _Big; cpy [_galPair], A; wth A, 64; cpy [_gllBig], A; wth A, 32\");\n"
+		"\t\t\"jsr _Big__Fv; cpy [_galPair], A; wth A, 64; cpy [_gllBig], A; wth A, 32\");\n"
 		"\tif (gl0 == 0x11111111) w |= 1;\n"
 		"\tif (gl80 != 0x22222222) w |= 2;\n"
 		"\tif (gl84 != 0x33333333) w |= 4;\n"

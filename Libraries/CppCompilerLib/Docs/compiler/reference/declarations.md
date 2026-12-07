@@ -156,7 +156,7 @@ address in the whole program ([dcl.fct.spec] p4): `Twice` and `&Twice` are the s
 
 Each unit that calls an inline function writes it in a COMDAT section under a public label, and the
 linker keeps one copy and drops the rest, so its address is the same from every unit.  Its static
-locals are shared in the same way: they are labelled after the function (`_Counter__S0_s`), not
+locals are shared in the same way: they are labelled after the function (`_Counter__Fv__S0_s`), not
 the unit, so one count goes on across all the units that call it.  A class defined in an inline
 function, and a lambda's closure in it, are one type in every unit.  How the sharing is done is on
 [Assembly Output](output.md#what-units-share), and the labels on

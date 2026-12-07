@@ -5915,7 +5915,7 @@ void TestCPP816SizeLsizeBugs(void)
 	AssertTrue(cBuilder.AddSource("Test.cpp", "void Missing(void);\nint main(void) { Missing(); return 5; }\n"));
 	AssertTrue(cBuilder.Link());
 	AssertSize(1, cBuilder.NumMissing());
-	AssertTrue(cBuilder.GetSymbol("_Missing", &lliAddress));
+	AssertTrue(cBuilder.GetSymbol("_Missing__Fv", &lliAddress));
 	cMemory.Init(ASM65_MEMORY_LOW_SIZE);
 	cMemory.Load(cBuilder.GetOutput());
 	AssertInt(0xDB, cMemory.GetByte((uint32)lliAddress));
