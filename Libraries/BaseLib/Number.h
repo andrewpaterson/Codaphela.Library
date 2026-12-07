@@ -203,6 +203,8 @@ public:
 	void		PrivateIntegerExponent(CNumber* pcExponent);  //The number returned is not this.
 	void		PrivateIntegerExponent(int16 iExponent);
 	void		PrivateIntegerFactorial(int16 iN, int16 cMaxWholeNumbers, int16 cMaxDecimals);
+	void		PrivateArcTangent(void);
+	int16		PrivateCompareToOne(void);
 	void		PrivateInit(void);
 	void		PrivateInit(size cWholeNumbers, size cMaxDecimals);
 	void		PrivateCopy(CNumber* pcNumber, int16 cMaxWholeNumbers, int16 cMaxDecimals);

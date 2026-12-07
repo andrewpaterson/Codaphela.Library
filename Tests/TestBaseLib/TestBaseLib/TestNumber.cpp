@@ -842,6 +842,46 @@ void TestPrivateIntegerFactorial(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// ArcTangent, ArcSine and ArcCosine to 31 decimals, truncated (as
+// Exponential is), against a 75 digit calculation; asin and acos outside
+// -1 to 1 are not a number.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestArcFunctions(void)
+{
+	UNumber(26, 31)		uNumber;
+
+	AssertNumber("0.7853981633974483096156608458198", uNumber.c.Init("1", 26, 31)->ArcTangent());
+	AssertNumber("0.4636476090008061162142562314612", uNumber.c.Init("0.5", 26, 31)->ArcTangent());
+	AssertNumber("-0.4636476090008061162142562314612", uNumber.c.Init("-0.5", 26, 31)->ArcTangent());
+	AssertNumber("1.1071487177940905030170654601785", uNumber.c.Init("2", 26, 31)->ArcTangent());
+	AssertNumber("-1.2490457723982544258299170772810", uNumber.c.Init("-3", 26, 31)->ArcTangent());
+	AssertNumber("0.0996686524911620273784461198780", uNumber.c.Init("0.1", 26, 31)->ArcTangent());
+	AssertNumber("1.4711276743037345918528755717617", uNumber.c.Init("10", 26, 31)->ArcTangent());
+	AssertNumber("0.0000999999996666666686666666523", uNumber.c.Init("0.0001", 26, 31)->ArcTangent());
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->ArcTangent());
+
+	AssertNumber("0.5235987755982988730771072305465", uNumber.c.Init("0.5", 26, 31)->ArcSine());
+	AssertNumber("-0.5235987755982988730771072305465", uNumber.c.Init("-0.5", 26, 31)->ArcSine());
+	AssertNumber("1.5707963267948966192313216916397", uNumber.c.Init("1", 26, 31)->ArcSine());
+	AssertNumber("-1.5707963267948966192313216916397", uNumber.c.Init("-1", 26, 31)->ArcSine());
+	AssertNumber("1.1197695149986341866866770558453", uNumber.c.Init("0.9", 26, 31)->ArcSine());
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->ArcSine());
+	AssertBool(true, uNumber.c.Init("1.5", 26, 31)->ArcSine()->IsNAN());
+
+	AssertNumber("1.0471975511965977461542144610931", uNumber.c.Init("0.5", 26, 31)->ArcCosine());
+	AssertNumber("2.0943951023931954923084289221863", uNumber.c.Init("-0.5", 26, 31)->ArcCosine());
+	AssertNumber("0", uNumber.c.Init("1", 26, 31)->ArcCosine());
+	AssertNumber("3.1415926535897932384626433832795", uNumber.c.Init("-1", 26, 31)->ArcCosine());
+	AssertNumber("1.5707963267948966192313216916397", uNumber.c.Init("0", 26, 31)->ArcCosine());
+	AssertNumber("0.4510268117962624325446446357943", uNumber.c.Init("0.9", 26, 31)->ArcCosine());
+	AssertBool(true, uNumber.c.Init("-2", 26, 31)->ArcCosine()->IsNAN());
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNumberDoubleValue(void)
@@ -985,6 +1025,7 @@ void TestNumber(void)
 
 	TestPrivateSubtract();
 	TestPrivateIntegerFactorial();
+	TestArcFunctions();
 	TestNumberPackedDigits();
 	TestNumberDoubleValue();
 	TestInit();

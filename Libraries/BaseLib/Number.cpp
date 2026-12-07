@@ -30,6 +30,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "StackMemory.h"
 
 
+#define NUMBER_TRIGONOMETRY_GUARD_DECIMALS	6	//The decimals the arc functions work to beyond the number's own.
+
+
 #define ZERO '0'
 #define NINE '9'
 #define DOT '.'
@@ -3673,31 +3676,212 @@ CNumber* CNumber::Tangent(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// asin(this) in radians, from -pi/2 to pi/2: atan(x / sqrt(1 - x^2)).
+// Not a number outside -1 to 1.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::ArcSine(void)
 {
+	CNumber*	pcX;
+	CNumber*	pcRoot;
+	int16		iDecimals;
+	int16		iCompare;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcRoot = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
+	pcRoot->Init(this, mcMaxWholeNumbers, iDecimals)->Absolute();
+	iCompare = pcRoot->PrivateCompareToOne();
+	if (iCompare > 0)
+	{
+		gcNumberControl.Remove(2);
+		return NotANumber();
+	}
+	if (iCompare == 0)
+	{
+		pcX->Pi(mcMaxWholeNumbers, iDecimals, !IsNegative());
+		pcRoot->Two(mcMaxWholeNumbers, iDecimals);
+		pcX->Divide(pcRoot);
+	}
+	else
+	{
+		pcRoot->Init(this, mcMaxWholeNumbers, iDecimals)->Squared()->Negate()->Increment()->SquareRoot();
+		pcX->Divide(pcRoot);
+		pcX->PrivateArcTangent();
+	}
+	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(2);
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// acos(this) in radians, from 0 to pi: pi/2 - asin(this).  Not a number
+// outside -1 to 1.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::ArcCosine(void)
 {
+	CNumber*	pcArcSine;
+	CNumber*	pcResult;
+	CNumber*	pcTwo;
+	int16		iDecimals;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcArcSine = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcResult = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcTwo = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcArcSine->Init(this, mcMaxWholeNumbers, iDecimals)->ArcSine();
+	if (pcArcSine->IsError())
+	{
+		gcNumberControl.Remove(3);
+		return NotANumber();
+	}
+	pcResult->Pi(mcMaxWholeNumbers, iDecimals)->Divide(pcTwo->Two(mcMaxWholeNumbers, iDecimals));
+	pcResult->Subtract(pcArcSine);
+	Init(pcResult, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(3);
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// atan(this) in radians, from -pi/2 to pi/2.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::ArcTangent(void)
 {
+	CNumber*	pcX;
+
+	if (IsError())
+	{
+		return this;
+	}
+	pcX = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS);
+	pcX->Init(this, mcMaxWholeNumbers, mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS);
+	pcX->PrivateArcTangent();
+	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove();
 	return this;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// atan(this) in radians, to this number's own decimals (the callers add
+// guard decimals).  Above 1 it is sign*pi/2 - atan(1/x); then the angle is
+// halved three times, x / (1 + sqrt(1 + x^2)), so that x is below 0.1 and
+// the series x - x^3/3 + x^5/5 ... gains two digits a term.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNumber::PrivateArcTangent(void)
+{
+	CNumber*	pcX;
+	CNumber*	pcXSquared;
+	CNumber*	pcPower;
+	CNumber*	pcTerm;
+	CNumber*	pcSum;
+	CNumber*	pcDivisor;
+	bool		bInverted;
+	bool		bNegative;
+	int32		i;
+	int32		iHalvings;
+
+	if (IsZero())
+	{
+		return;
+	}
+	pcX = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcXSquared = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcPower = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcTerm = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcSum = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcDivisor = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+
+	bNegative = IsNegative();
+	pcX->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	bInverted = pcX->PrivateCompareToOne() > 0;
+	if (bInverted)
+	{
+		pcX->Inverse();
+	}
+	for (iHalvings = 0; iHalvings < 3; iHalvings++)
+	{
+		pcDivisor->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals)->Squared()->Increment()->SquareRoot()->Increment();
+		pcX->Divide(pcDivisor);
+	}
+
+	pcXSquared->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals)->Squared();
+	pcPower->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	pcSum->Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	for (i = 1; i <= mcMaxDecimals; i++)
+	{
+		pcPower->Multiply(pcXSquared)->Negate();
+		pcTerm->Init(pcPower, mcMaxWholeNumbers, mcMaxDecimals);
+		pcTerm->Divide(pcDivisor->Init(2 * i + 1, mcMaxWholeNumbers, mcMaxDecimals));
+		if (pcTerm->IsZero())
+		{
+			break;
+		}
+		pcSum->Add(pcTerm);
+	}
+	pcSum->Multiply(pcDivisor->Init(8, mcMaxWholeNumbers, mcMaxDecimals));
+
+	if (bInverted)
+	{
+		pcTerm->Pi(mcMaxWholeNumbers, mcMaxDecimals)->Divide(pcDivisor->Two(mcMaxWholeNumbers, mcMaxDecimals));
+		pcTerm->Subtract(pcSum);
+		pcSum->Init(pcTerm, mcMaxWholeNumbers, mcMaxDecimals);
+	}
+	if (bNegative)
+	{
+		pcSum->Negate();
+	}
+	Init(pcSum, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(6);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sign of |this| - 1: -1 below one, 0 at one, 1 above.
+//
+//////////////////////////////////////////////////////////////////////////
+int16 CNumber::PrivateCompareToOne(void)
+{
+	CNumber*	pcOne;
+	CNumber*	pcAbsolute;
+	int16		iCompare;
+
+	pcOne = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcAbsolute = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcOne->One(mcMaxWholeNumbers, mcMaxDecimals);
+	pcAbsolute->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	if (pcAbsolute->Equals(pcOne))
+	{
+		iCompare = 0;
+	}
+	else if (pcAbsolute->GreaterThan(pcOne))
+	{
+		iCompare = 1;
+	}
+	else
+	{
+		iCompare = -1;
+	}
+	gcNumberControl.Remove(2);
+	return iCompare;
 }
 
 
