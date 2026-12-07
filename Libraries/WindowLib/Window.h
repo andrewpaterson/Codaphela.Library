@@ -89,7 +89,7 @@ protected:
 	bool						mbCheckLayoutCache;  //Lay out every paint anyway and log components that moved, see CheckLayoutCache.
 	CComponentEvent<CWindow>	mcActivated;  //Called when the window becomes the active window again.
 	uint32						muiFrameMilliseconds;  //The least time between paints while waiting for events, 0 for none.
-	int64						miLastPaintTime;  //GetDebugTickCount when last painted.
+	int64						miLastPaintTime;  //GetDebugTickCount when the last paint started.
 	int64						miTickDelay;  //Milliseconds after this tick that another was asked for, -1 if none was.
 	Ptr<CWindow>				mpOwner;  //The window a tool window floats over, see ShowOwned.  NULL for the others.
 	Ptr<CContextMenu>			mpTextMenu;  //Cut, Copy, Paste and Select All for its text (SetTextMenu), NULL for none.

@@ -29,7 +29,7 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SceneCanvasDraw.h"
 
 
-#define SCENE_FRAME_MILLISECONDS	16		//Between frames while it plays, about 60 a second.
+#define SCENE_FRAME_MILLISECONDS	16		//From the start of a frame to the start of the next while it plays, about 60 a second.
 #define SCENE_STATUS_MILLISECONDS	500		//After a frame, when the status shows its time.
 #define SCENE_VIEW_HISTORY			100		//Changes to the view kept for UndoView.
 #define SCENE_LONGEST_STEP			0.1f	//Seconds the animations move on by at most in a frame, after a pause say.
@@ -972,6 +972,7 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 	SInt32Vec2	sSize;
 	int64		iNow;
 	int64		iStart;
+	int64		iSpent;
 	float64		fMilliseconds;
 	bool		bDrawn;
 
@@ -1026,7 +1027,10 @@ bool CSceneCanvasDraw::Draw(Ptr<CCanvas> pCanvas)
 
 	if (mbPlaying && !mbPosted && (mapPlayers.NumElements() > 0))
 	{
-		mpcWindow->PostAfter(SCENE_FRAME_MILLISECONDS, this, &CSceneCanvasDraw::NextFrame);
+		//Less the time this frame took, so it's drawn every SCENE_FRAME_MILLISECONDS, not that long after the last; a frame that
+		//took longer has the next straight after it.
+		iSpent = GetDebugTickCount() - iNow;
+		mpcWindow->PostAfter((iSpent < SCENE_FRAME_MILLISECONDS) ? (uint32)(SCENE_FRAME_MILLISECONDS - iSpent) : 0, this, &CSceneCanvasDraw::NextFrame);
 		mbPosted = true;
 	}
 	if (!bDrawn)

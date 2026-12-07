@@ -918,10 +918,15 @@ void CWindow::PaintNow(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The frame rate is from the start of one paint to the start of the next,
+// so a window animating at it isn't slowed by how long each paint takes.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWindow::Paint(void)
 {
+	int64	iStart;
+
+	iStart = GetDebugTickCount();
 	LayoutIfChanged();
 
 	//Where each component draws this paint, and so what moved, appeared or went since the last one.
@@ -954,7 +959,7 @@ void CWindow::Paint(void)
 
 	//Anything changed while painting was painted.
 	mbRedraw = false;
-	miLastPaintTime = GetDebugTickCount();
+	miLastPaintTime = iStart;
 }
 
 

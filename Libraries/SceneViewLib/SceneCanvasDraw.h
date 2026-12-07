@@ -51,7 +51,8 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //and can't be switched.
 //
 //Its animations loop: a skeleton's on each instance of the skeleton, and the scene's own on the scene.  While they play the
-//canvas is drawn again every SCENE_FRAME_MILLISECONDS (the window's PostAfter).  Paused, or not drawn as its tab isn't
+//canvas is drawn again every SCENE_FRAME_MILLISECONDS, from the start of one frame to the start of the next (the window's
+//PostAfter, less the time the frame took).  Paused, or not drawn as its tab isn't
 //showing, nothing is posted and the window waits.
 //
 //The view is the draw's own camera, not the scene's: a turntable (STurntable), turning about a point so up stays up.
