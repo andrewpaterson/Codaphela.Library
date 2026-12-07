@@ -500,6 +500,10 @@ void CFileUtil::GetFileName(CChars* szDest, const char* szPathName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The path with its "." and ".." taken out and its doubled separators
+// made one.  A Windows network path (\\server\share\...) keeps the two
+// separators it starts with: as one it would name a folder on the current
+// drive.
 //
 //////////////////////////////////////////////////////////////////////////
 void CFileUtil::CollapsePath(CChars* szPathName)
@@ -513,6 +517,7 @@ void CFileUtil::CollapsePath(CChars* szPathName)
 	int				iPos;
 	size			iNumElements;
 	bool			bLeadingSeparator;
+	bool			bNetwork;
 	char			cDriveLetter;
 
 	if (szPathName->Empty())
@@ -520,6 +525,7 @@ void CFileUtil::CollapsePath(CChars* szPathName)
 		return;
 	}
 
+	bNetwork = (FILE_SEPARATOR[0] == '\\') && (szPathName->Text()[0] == '\\') && (szPathName->Text()[1] == '\\');
 	cDriveLetter = GetDriveLetter(szPathName->Text());
 
 	if (cDriveLetter != '\0')
@@ -582,6 +588,10 @@ void CFileUtil::CollapsePath(CChars* szPathName)
 	{
 		if (bLeadingSeparator)
 		{
+			if (bNetwork)
+			{
+				szTemp.Append(FILE_SEPARATOR);
+			}
 			szTemp.Append(FILE_SEPARATOR);
 		}
 

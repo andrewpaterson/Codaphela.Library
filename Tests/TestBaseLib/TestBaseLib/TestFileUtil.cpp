@@ -148,6 +148,17 @@ void TestFileUtilNaming(void)
 	cFileUtil.CollapsePath(&sz);
 	AssertString("c:", sz.Text());
 	sz.Kill();
+
+	//A network path keeps the two separators it starts with.
+	sz.Init("\\\\wsl$\\Ubuntu\\usr\\.\\lib\\..\\include\\");
+	cFileUtil.CollapsePath(&sz);
+	AssertString("\\\\wsl$\\Ubuntu\\usr\\include", sz.Text());
+	sz.Kill();
+
+	sz.Init("\\\\server\\share");
+	cFileUtil.FullPath(&sz);
+	AssertString("\\\\server\\share", sz.Text());
+	sz.Kill();
 #endif // _WIN32
 }
 
