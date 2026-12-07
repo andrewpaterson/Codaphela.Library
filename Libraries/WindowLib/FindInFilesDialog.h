@@ -97,6 +97,10 @@ public:
 	//Where a result is in its file's text: the preview's title (the file), and the found text's start and length.
 	virtual bool	FindPreviewPlace(SFindInFilesItem* psItem, CChars* pszTitle, size* puiStart, size* puiLength) = 0;
 
+	//How the preview's title (FindPreviewPlace's) is shown above it, appended to pszDest: as it is, unless the searcher
+	//shows it otherwise (a path shown shorter).
+	virtual void	FindPreviewShownTitle(const char* szTitle, CChars* pszDest);
+
 	//The file's text, appended to pszText.  Only asked for when the preview's title changes.
 	virtual bool	FindPreviewText(SFindInFilesItem* psItem, CChars* pszText) = 0;
 

@@ -28,7 +28,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //A place in a file's code shown to be looked at, as IntelliJ IDEA's previews of what Find in Files and Find Usages
-//found: the file's name (its title) in a line above, and under it its code, with line numbers, that can't be edited,
+//found: the file's name (its title) in a line above, shown as it is or as whoever gives the code says (a path shown
+//shorter), and under it its code, with line numbers, that can't be edited,
 //scrolled so the place is in the middle of the view with its text coloured (TC_SearchMatch) and its line as the
 //caret's.  The code is given once for a title (SetCode) and each place in it after (ShowPlace), so going from one
 //result to the next in a file doesn't read the file again.  Whoever gives the code can colour it (GetTextArea).
@@ -54,11 +55,12 @@ public:
 	bool			Load(CObjectReader* pcFile) override;
 
 	bool			IsShowing(const char* szTitle);
-	void			SetCode(const char* szTitle, const char* szCode);
+	void			SetCode(const char* szTitle, const char* szCode, const char* szShownTitle = NULL);
 	void			ShowPlace(size uiStart, size uiLength);
 	void			Clear(void);
 
 	const char*			GetTitle(void) const;
+	const char*			GetShownTitle(void);
 	Ptr<CCodeEditor>	GetEditor(void) const;
 	Ptr<CTextArea>		GetTextArea(void);
 	Ptr<CScrollPane>	GetScrollPane(void) const;

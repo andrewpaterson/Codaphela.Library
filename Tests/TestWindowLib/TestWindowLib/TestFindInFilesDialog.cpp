@@ -179,6 +179,12 @@ public:
 		return true;
 	}
 
+	void FindPreviewShownTitle(const char* szTitle, CChars* pszDest) override
+	{
+		//Shown without its first '/', as the IDE shows a path shorter than the file the preview knows.
+		pszDest->Append((szTitle[0] == '/') ? &szTitle[1] : szTitle);
+	}
+
 	bool FindPreviewText(SFindInFilesItem* psItem, CChars* pszText) override
 	{
 		muiTexts++;
@@ -273,6 +279,7 @@ void TestFindInFilesDialogSearch(void)
 		AssertString("2 matches in 1 file, searching...", pDialog->GetStatus());
 		AssertInt(0, pDialog->GetSelected());
 		AssertString("/Code/Alpha.cpp", pDialog->GetPreviewTitle());
+		AssertString("Code/Alpha.cpp", pDialog->GetCodePreview()->GetShownTitle());
 		AssertString(gaszTestFindTexts[0], pDialog->GetPreview()->GetTextArea()->GetText());
 		AssertSize(1, cSearcher.muiTexts);
 		AssertTrue(pDialog->Step());

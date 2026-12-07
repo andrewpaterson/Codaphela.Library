@@ -116,10 +116,12 @@ bool CCodePreview::IsShowing(const char* szTitle)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A file's code, in place of what it showed, uncoloured.
+// A file's code, in place of what it showed, uncoloured.  szTitle is
+// what IsShowing knows it by; the line above the code shows szShownTitle,
+// or szTitle without it.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCodePreview::SetCode(const char* szTitle, const char* szCode)
+void CCodePreview::SetCode(const char* szTitle, const char* szCode, const char* szShownTitle)
 {
 	Ptr<CTextArea>	pCode;
 
@@ -128,7 +130,7 @@ void CCodePreview::SetCode(const char* szTitle, const char* szCode)
 	pCode->ClearSpans();
 	pCode->SetText(szCode);
 	mszTitle.Set(szTitle);
-	mpTitle->SetText(mszTitle.Empty() ? " " : szTitle);
+	mpTitle->SetText(mszTitle.Empty() ? " " : ((szShownTitle != NULL) ? szShownTitle : szTitle));
 }
 
 
@@ -212,6 +214,7 @@ void CCodePreview::Clear(void)
 
 
 const char* CCodePreview::GetTitle(void) const { return mszTitle.Text(); }
+const char* CCodePreview::GetShownTitle(void) { return mpTitle->GetText(); }
 Ptr<CCodeEditor> CCodePreview::GetEditor(void) const { return mpEditor; }
 Ptr<CTextArea> CCodePreview::GetTextArea(void) { return mpEditor->GetTextArea(); }
 Ptr<CScrollPane> CCodePreview::GetScrollPane(void) const { return mpScrollPane; }

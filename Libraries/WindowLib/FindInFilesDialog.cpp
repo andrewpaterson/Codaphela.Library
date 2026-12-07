@@ -131,6 +131,7 @@ void CFindInFilesSearcher::FindPreviewShown(SFindInFilesItem* psItem, Ptr<CTextA
 
 bool CFindInFilesSearcher::FindProblem(CChars* pszDest) { return false; }
 bool CFindInFilesSearcher::FindChooseDirectory(const char* szDirectory, CChars* pszDest) { return false; }
+void CFindInFilesSearcher::FindPreviewShownTitle(const char* szTitle, CChars* pszDest) { pszDest->Append(szTitle); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -993,6 +994,7 @@ void CFindInFilesDialog::ShowPreview(void)
 {
 	SFindInFilesItem*	psItem;
 	CChars				szTitle;
+	CChars				szShownTitle;
 	CChars				szText;
 	size				uiStart;
 	size				uiLength;
@@ -1020,8 +1022,11 @@ void CFindInFilesDialog::ShowPreview(void)
 	if (bNewText)
 	{
 		szText.Init();
+		szShownTitle.Init();
 		mpcSearcher->FindPreviewText(psItem, &szText);
-		mpPreview->SetCode(szTitle.Text(), szText.Text());
+		mpcSearcher->FindPreviewShownTitle(szTitle.Text(), &szShownTitle);
+		mpPreview->SetCode(szTitle.Text(), szText.Text(), szShownTitle.Text());
+		szShownTitle.Kill();
 		szText.Kill();
 	}
 	szTitle.Kill();
