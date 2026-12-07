@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClCompile Include="VulkanFrame.cpp" />
     <ClCompile Include="VulkanFunctions.cpp" />
+    <ClCompile Include="VulkanDevice.cpp" />
     <ClCompile Include="VulkanRenderer.cpp" />
     <ClCompile Include="VulkanRenderFactory.cpp" />
     <ClCompile Include="VulkanRenderMesh.cpp" />
@@ -30,6 +31,7 @@
   <ItemGroup>
     <ClInclude Include="VulkanFrame.h" />
     <ClInclude Include="VulkanFunctions.h" />
+    <ClInclude Include="VulkanDevice.h" />
     <ClInclude Include="VulkanRenderer.h" />
     <ClInclude Include="VulkanRenderFactory.h" />
     <ClInclude Include="VulkanRenderMesh.h" />

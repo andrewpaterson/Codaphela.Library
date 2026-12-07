@@ -25,7 +25,8 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/IndexedGeneral.h"
 #include "StandardLib/ArrayWeakObject.h"
 #include "RenderLib/Renderer.h"
-#include "VulkanFunctions.h"
+#include "StandardLib/Pointer.h"
+#include "VulkanDevice.h"
 
 
 class CMaterialImage;
@@ -40,25 +41,6 @@ class CVulkanVirtual;
 #define VULKAN_MAX_TEXTURES				1024
 #define VULKAN_MAX_SKINS				1024
 #define VULKAN_PALETTE_BYTES			(4 * 1024 * 1024)  //Each frame's skinned instances' matrices, 64 bytes each.
-
-
-//A buffer the CPU writes and the GPU reads, kept mapped while it lives.
-struct SVulkanBuffer
-{
-	VkBuffer		hBuffer;
-	VkDeviceMemory	hMemory;
-	void*			pvMapped;
-	VkDeviceSize	uiSize;
-};
-
-
-//An image only the GPU uses, and its view.
-struct SVulkanImage
-{
-	VkImage			hImage;
-	VkDeviceMemory	hMemory;
-	VkImageView		hView;
-};
 
 
 //An image the shaders sample, and the descriptor set that gives it them.
@@ -104,10 +86,10 @@ struct SVulkanDraw
 };
 
 
-//One Vulkan device and what everything it draws shares: the pipelines, the frame's uniforms, and the target it draws into,
-//which is offscreen and read back when a frame ends.  Init finds Vulkan and a device that has version 1.3, which dynamic rendering
-//and a dynamic front face need, and is ready (IsReady) if it does: a program can go on without one.  The instance its device is
-//made on is the process's (gcVulkanInstance), which every renderer shares and none destroys.
+//What everything a Vulkan device draws for a scene shares: the pipelines, the frame's uniforms, and the target it draws into,
+//which is offscreen and read back when a frame ends.  It draws on a CVulkanDevice, given (shared with a window's canvases) or
+//its own, which has version 1.3, which dynamic rendering and a dynamic front face need, and is ready (IsReady) if the device is:
+//a program can go on without one.
 //
 //A frame is BeginFrame, then the meshes' draws, then EndFrame, which waits for the GPU and gives the pixels.  So nothing is in
 //flight between frames, and a mesh's buffers are destroyed as soon as it's freed.  Every buffer is in memory the CPU sees and
@@ -134,7 +116,8 @@ DESTRUCTABLE(CVulkanRenderer);
 friend class CVulkanTexture;
 friend class CVulkanVirtual;
 protected:
-	CVulkanFunctions					mcVulkan;			//The process's instance's functions (copied, not its library) and its own device's.
+	Ptr<CVulkanDevice>					mpDevice;
+	CVulkanFunctions					mcVulkan;			//The process's instance's functions (copied, not its library) and its device's.
 	VkInstance							mhInstance;			//gcVulkanInstance's.
 	VkPhysicalDevice					mhPhysicalDevice;
 	VkPhysicalDeviceMemoryProperties	msMemory;
@@ -177,6 +160,7 @@ protected:
 
 public:
 	void					Init(void);
+	void					Init(Ptr<CVulkanDevice> pDevice);
 	void					Class(void) override;
 	void					Free(void) override;
 
@@ -184,6 +168,7 @@ public:
 	const char*				GetDeviceName(void) const;
 	const CVulkanFunctions*	GetFunctions(void) const;
 	VkDevice				GetDevice(void) const;
+	Ptr<CVulkanDevice>		GetVulkanDevice(void);
 
 	bool					CreateBuffer(SVulkanBuffer* psBuffer, VkDeviceSize uiSize, VkBufferUsageFlags uiUsage);
 	void					DestroyBuffer(SVulkanBuffer* psBuffer);
@@ -210,8 +195,6 @@ public:
 	bool					EndFrame(uint32* puiPixels);
 
 protected:
-	bool					ChooseDevice(void);
-	bool					CreateDevice(void);
 	bool					CreateCommands(void);
 	bool					CreateDescriptors(void);
 	bool					CreateTextureDescriptors(void);

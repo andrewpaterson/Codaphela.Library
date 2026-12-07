@@ -30,7 +30,8 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #define VULKAN_GLOBAL_FUNCTIONS(F) \
 	F(vkCreateInstance) \
 	F(vkEnumerateInstanceVersion) \
-	F(vkEnumerateInstanceLayerProperties)
+	F(vkEnumerateInstanceLayerProperties) \
+	F(vkEnumerateInstanceExtensionProperties)
 
 //What's found with the instance.
 #define VULKAN_INSTANCE_FUNCTIONS(F) \
@@ -42,7 +43,8 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 	F(vkGetPhysicalDeviceFeatures) \
 	F(vkGetPhysicalDeviceFormatProperties) \
 	F(vkCreateDevice) \
-	F(vkGetDeviceProcAddr)
+	F(vkGetDeviceProcAddr) \
+	F(vkEnumerateDeviceExtensionProperties)
 
 //What's found with the device.
 #define VULKAN_DEVICE_FUNCTIONS(F) \
@@ -101,7 +103,10 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 	F(vkCmdBindIndexBuffer) \
 	F(vkCmdPushConstants) \
 	F(vkCmdDrawIndexed) \
-	F(vkCmdCopyImageToBuffer)
+	F(vkCmdCopyImageToBuffer) \
+	F(vkCmdDraw) \
+	F(vkCmdCopyImage) \
+	F(vkQueueWaitIdle)
 
 
 #define VULKAN_DECLARE_FUNCTION(name)	PFN_##name name;
@@ -148,6 +153,7 @@ protected:
 	CSpinLock							mcLock;		//All zeros is unlocked, so gcVulkanInstance needs no Init.  Held while the instance is made, once.
 	bool								mbTried;
 	bool								mbReady;
+	bool								mbSurfaces;	//It has VK_KHR_surface and the platform's surface extension, for windows.
 	CVulkanFunctions					mcVulkan;
 	VkInstance							mhInstance;
 	VkDebugUtilsMessengerEXT			mhMessenger;
@@ -155,6 +161,7 @@ protected:
 
 public:
 	bool	Get(CVulkanFunctions* pcFunctions, VkInstance* phInstance);
+	bool	HasSurfaces(void);
 	void	Kill(void);
 
 protected:

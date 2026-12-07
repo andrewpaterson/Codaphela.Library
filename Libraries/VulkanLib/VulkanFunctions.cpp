@@ -32,6 +32,13 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define VULKAN_VALIDATION_LAYER		"VK_LAYER_KHRONOS_validation"
 #define VULKAN_MAX_LAYERS			64
+#define VULKAN_MAX_EXTENSIONS		256
+#define VULKAN_SURFACE_EXTENSION	"VK_KHR_surface"
+#ifdef _WIN32
+#define VULKAN_PLATFORM_SURFACE_EXTENSION	"VK_KHR_win32_surface"
+#else
+#define VULKAN_PLATFORM_SURFACE_EXTENSION	"VK_KHR_xlib_surface"
+#endif
 
 
 CVulkanInstance	gcVulkanInstance;
@@ -238,6 +245,25 @@ bool CVulkanInstance::Get(CVulkanFunctions* pcFunctions, VkInstance* phInstance)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether windows can be presented: the instance has VK_KHR_surface and
+// the platform's surface extension.  False if there's no instance.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanInstance::HasSurfaces(void)
+{
+	CVulkanFunctions	cFunctions;
+	VkInstance			hInstance;
+	bool				bSurfaces;
+
+	cFunctions.Init();
+	bSurfaces = Get(&cFunctions, &hInstance) && mbSurfaces;
+	cFunctions.Kill();
+	return bSurfaces;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // After the program's last renderer has been freed, as they all use it.
 // The next Get makes it again.
 //
@@ -254,7 +280,8 @@ void CVulkanInstance::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The library, and version 1.3, with no surfaces as it draws offscreen.
+// The library, and version 1.3, with the surface extensions for windows
+// if it has them: VK_KHR_surface and the platform's.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanInstance::Create(void)
@@ -264,7 +291,13 @@ bool CVulkanInstance::Create(void)
 	VkDebugUtilsMessengerCreateInfoEXT	sMessenger;
 	PFN_vkCreateDebugUtilsMessengerEXT	pfCreateMessenger;
 	const char*							szLayer;
-	const char*							szExtension;
+	const char*							aszExtensions[3];
+	uint32								uiNumExtensions;
+	VkExtensionProperties				asAvailable[VULKAN_MAX_EXTENSIONS];
+	uint32								uiNumAvailable;
+	uint32								i;
+	bool								bSurface;
+	bool								bPlatformSurface;
 	uint32								uiVersion;
 	bool								bValidate;
 
@@ -272,6 +305,7 @@ bool CVulkanInstance::Create(void)
 	mhInstance = VK_NULL_HANDLE;
 	mhMessenger = VK_NULL_HANDLE;
 	mpfDestroyMessenger = NULL;
+	mbSurfaces = false;
 	if (!mcVulkan.Load())
 	{
 		return false;
@@ -289,7 +323,28 @@ bool CVulkanInstance::Create(void)
 	bValidate = false;
 #endif
 	szLayer = VULKAN_VALIDATION_LAYER;
-	szExtension = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+
+	bSurface = false;
+	bPlatformSurface = false;
+	uiNumAvailable = VULKAN_MAX_EXTENSIONS;
+	if (mcVulkan.vkEnumerateInstanceExtensionProperties(NULL, &uiNumAvailable, asAvailable) >= 0)
+	{
+		for (i = 0; i < uiNumAvailable; i++)
+		{
+			bSurface |= (strcmp(asAvailable[i].extensionName, VULKAN_SURFACE_EXTENSION) == 0);
+			bPlatformSurface |= (strcmp(asAvailable[i].extensionName, VULKAN_PLATFORM_SURFACE_EXTENSION) == 0);
+		}
+	}
+	uiNumExtensions = 0;
+	if (bSurface && bPlatformSurface)
+	{
+		aszExtensions[uiNumExtensions++] = VULKAN_SURFACE_EXTENSION;
+		aszExtensions[uiNumExtensions++] = VULKAN_PLATFORM_SURFACE_EXTENSION;
+	}
+	if (bValidate)
+	{
+		aszExtensions[uiNumExtensions++] = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+	}
 
 	memset(&sApplication, 0, sizeof(sApplication));
 	sApplication.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -304,13 +359,14 @@ bool CVulkanInstance::Create(void)
 	{
 		sCreate.enabledLayerCount = 1;
 		sCreate.ppEnabledLayerNames = &szLayer;
-		sCreate.enabledExtensionCount = 1;
-		sCreate.ppEnabledExtensionNames = &szExtension;
 	}
+	sCreate.enabledExtensionCount = uiNumExtensions;
+	sCreate.ppEnabledExtensionNames = aszExtensions;
 	if ((mcVulkan.vkCreateInstance(&sCreate, NULL, &mhInstance) < 0) || !mcVulkan.LoadInstance(mhInstance))
 	{
 		return false;
 	}
+	mbSurfaces = bSurface && bPlatformSurface;
 
 	if (bValidate)
 	{

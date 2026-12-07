@@ -30,29 +30,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VulkanVirtual.h"
 
 
-#define VULKAN_MAX_PHYSICAL_DEVICES	16
-#define VULKAN_MAX_QUEUE_FAMILIES	16
 #define VULKAN_TEXTURE_FORMAT		VK_FORMAT_B8G8R8A8_UNORM  //A texel is a uint32 0xAARRGGBB, as GetImageTexels makes them.
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static void ClearVulkanBuffer(SVulkanBuffer* psBuffer)
-{
-	memset(psBuffer, 0, sizeof(SVulkanBuffer));
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-static void ClearVulkanImage(SVulkanImage* psImage)
-{
-	memset(psImage, 0, sizeof(SVulkanImage));
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -62,6 +40,17 @@ static void ClearVulkanImage(SVulkanImage* psImage)
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::Init(void)
+{
+	Init(OMalloc<CVulkanDevice>());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// On pDevice, which a window's canvases may share.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 {
 	PreInit();
 
@@ -106,7 +95,23 @@ void CVulkanRenderer::Init(void)
 	miHeight = 0;
 	mszDeviceName.Init();
 
-	mbReady = gcVulkanInstance.Get(&mcVulkan, &mhInstance) && ChooseDevice() && CreateDevice() && CreateCommands() && CreateDescriptors() && CreateTextureDescriptors() && CreateVirtualDescriptors() && CreateSkinDescriptors() && CreatePipelines();
+	mpDevice = pDevice;
+	mbReady = false;
+	if (mpDevice->IsReady())
+	{
+		mcVulkan.CopyFunctions(mpDevice->GetFunctions());
+		mhInstance = mpDevice->GetInstance();
+		mhPhysicalDevice = mpDevice->GetPhysicalDevice();
+		msMemory = *mpDevice->GetMemory();
+		mhDevice = mpDevice->GetDevice();
+		mhQueue = mpDevice->GetQueue();
+		muiQueueFamily = mpDevice->GetQueueFamily();
+		muiPaletteAlignment = mpDevice->GetStorageAlignment();
+		mbBC7 = mpDevice->HasBC7();
+		mszDeviceName.Append(mpDevice->GetDeviceName());
+		mbReady = mcVulkan.LoadDevice(mhDevice);
+	}
+	mbReady = mbReady && CreateCommands() && CreateDescriptors() && CreateTextureDescriptors() && CreateVirtualDescriptors() && CreateSkinDescriptors() && CreatePipelines();
 
 	PostInit();
 }
@@ -119,6 +124,7 @@ void CVulkanRenderer::Init(void)
 void CVulkanRenderer::Class(void)
 {
 	CRenderer::Class();
+	Nes(M_Pointer(mpDevice));  //The device is freed after the renderer, which destroys what it made on it.
 	U_Data(CVulkanFunctions, mcVulkan);
 	U_Pointer(mhInstance);
 	U_Pointer(mhPhysicalDevice);
@@ -131,8 +137,8 @@ void CVulkanRenderer::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for the device, as a frame may never have ended.  The instance is
-// the process's, so it stays.
+// Waits for the device, as a frame may never have ended.  The device is
+// destroyed after it, by whatever else holds it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::Free(void)
@@ -161,127 +167,10 @@ void CVulkanRenderer::Free(void)
 		if (mhSetLayout)			mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhSetLayout, NULL);
 		if (mhFence)				mcVulkan.vkDestroyFence(mhDevice, mhFence, NULL);
 		if (mhCommandPool)			mcVulkan.vkDestroyCommandPool(mhDevice, mhCommandPool, NULL);
-		mcVulkan.vkDestroyDevice(mhDevice, NULL);
 	}
 	mszDeviceName.Kill();
 	mcVulkan.Kill();
 	CRenderer::Free();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A discrete GPU before any other, with version 1.3, a queue that draws and
-// fragment shaders that write storage buffers (the virtual texture's
-// wanted pages).  Whether it samples BC7.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CVulkanRenderer::ChooseDevice(void)
-{
-	VkPhysicalDevice			ahDevices[VULKAN_MAX_PHYSICAL_DEVICES];
-	VkQueueFamilyProperties		asFamilies[VULKAN_MAX_QUEUE_FAMILIES];
-	VkPhysicalDeviceProperties	sProperties;
-	VkPhysicalDeviceFeatures	sFeatures;
-	VkFormatProperties			sFormat;
-	VkFormatFeatureFlags		uiBC7;
-	uint32						uiNumDevices;
-	uint32						uiNumFamilies;
-	uint32						i;
-	uint32						j;
-	int							iScore;
-	int							iBestScore;
-
-	uiNumDevices = VULKAN_MAX_PHYSICAL_DEVICES;
-	if (mcVulkan.vkEnumeratePhysicalDevices(mhInstance, &uiNumDevices, ahDevices) < 0)
-	{
-		return false;
-	}
-
-	iBestScore = 0;
-	for (i = 0; i < uiNumDevices; i++)
-	{
-		mcVulkan.vkGetPhysicalDeviceProperties(ahDevices[i], &sProperties);
-		mcVulkan.vkGetPhysicalDeviceFeatures(ahDevices[i], &sFeatures);
-		if ((sProperties.apiVersion < VK_API_VERSION_1_3) || !sFeatures.fragmentStoresAndAtomics)
-		{
-			continue;
-		}
-		uiNumFamilies = VULKAN_MAX_QUEUE_FAMILIES;
-		mcVulkan.vkGetPhysicalDeviceQueueFamilyProperties(ahDevices[i], &uiNumFamilies, asFamilies);
-		for (j = 0; j < uiNumFamilies; j++)
-		{
-			if (asFamilies[j].queueFlags & VK_QUEUE_GRAPHICS_BIT)
-			{
-				break;
-			}
-		}
-		if (j == uiNumFamilies)
-		{
-			continue;
-		}
-		iScore = (sProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) ? 3 : ((sProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU) ? 2 : 1);
-		if (iScore > iBestScore)
-		{
-			iBestScore = iScore;
-			mhPhysicalDevice = ahDevices[i];
-			muiQueueFamily = j;
-			mszDeviceName.ReInit();
-			mszDeviceName.Append(sProperties.deviceName);
-			muiPaletteAlignment = (uint32)sProperties.limits.minStorageBufferOffsetAlignment;
-			mcVulkan.vkGetPhysicalDeviceFormatProperties(ahDevices[i], VK_FORMAT_BC7_UNORM_BLOCK, &sFormat);
-			uiBC7 = VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
-			mbBC7 = sFeatures.textureCompressionBC && ((sFormat.optimalTilingFeatures & uiBC7) == uiBC7);
-		}
-	}
-	if (mhPhysicalDevice == VK_NULL_HANDLE)
-	{
-		return false;
-	}
-	mcVulkan.vkGetPhysicalDeviceMemoryProperties(mhPhysicalDevice, &msMemory);
-	return true;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// With dynamic rendering, which is in 1.3, fragment shaders that write
-// storage buffers, and BC7 if it has it.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CVulkanRenderer::CreateDevice(void)
-{
-	VkDeviceQueueCreateInfo				sQueue;
-	VkDeviceCreateInfo					sCreate;
-	VkPhysicalDeviceVulkan13Features	sFeatures13;
-	VkPhysicalDeviceFeatures			sFeatures;
-	float32								fPriority;
-
-	fPriority = 1.0f;
-	memset(&sQueue, 0, sizeof(sQueue));
-	sQueue.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-	sQueue.queueFamilyIndex = muiQueueFamily;
-	sQueue.queueCount = 1;
-	sQueue.pQueuePriorities = &fPriority;
-
-	memset(&sFeatures13, 0, sizeof(sFeatures13));
-	sFeatures13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-	sFeatures13.dynamicRendering = VK_TRUE;
-	memset(&sFeatures, 0, sizeof(sFeatures));
-	sFeatures.fragmentStoresAndAtomics = VK_TRUE;
-	sFeatures.textureCompressionBC = mbBC7 ? VK_TRUE : VK_FALSE;
-
-	memset(&sCreate, 0, sizeof(sCreate));
-	sCreate.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-	sCreate.pNext = &sFeatures13;
-	sCreate.queueCreateInfoCount = 1;
-	sCreate.pQueueCreateInfos = &sQueue;
-	sCreate.pEnabledFeatures = &sFeatures;
-	if ((mcVulkan.vkCreateDevice(mhPhysicalDevice, &sCreate, NULL, &mhDevice) < 0) || !mcVulkan.LoadDevice(mhDevice))
-	{
-		return false;
-	}
-	mcVulkan.vkGetDeviceQueue(mhDevice, muiQueueFamily, 0, &mhQueue);
-	return true;
 }
 
 
@@ -942,20 +831,12 @@ size CVulkanRenderer::NumTextures(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The device's (CVulkanDevice).
 //
 //////////////////////////////////////////////////////////////////////////
 VkShaderModule CVulkanRenderer::CreateShader(const uint32* puiCode, size uiSize)
 {
-	VkShaderModuleCreateInfo	sCreate;
-	VkShaderModule				hModule;
-
-	memset(&sCreate, 0, sizeof(sCreate));
-	sCreate.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
-	sCreate.codeSize = uiSize;
-	sCreate.pCode = puiCode;
-	hModule = VK_NULL_HANDLE;
-	mcVulkan.vkCreateShaderModule(mhDevice, &sCreate, NULL, &hModule);
-	return hModule;
+	return mpDevice->CreateShader(puiCode, uiSize);
 }
 
 
@@ -1168,167 +1049,56 @@ bool CVulkanRenderer::CreatePipelines(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The device's (CVulkanDevice).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::AllocateMemory(VkDeviceMemory* phMemory, VkMemoryRequirements* psRequirements, VkMemoryPropertyFlags uiProperties)
 {
-	VkMemoryAllocateInfo	sAllocate;
-	uint32					i;
-
-	for (i = 0; i < msMemory.memoryTypeCount; i++)
-	{
-		if ((psRequirements->memoryTypeBits & (1u << i)) && ((msMemory.memoryTypes[i].propertyFlags & uiProperties) == uiProperties))
-		{
-			memset(&sAllocate, 0, sizeof(sAllocate));
-			sAllocate.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-			sAllocate.allocationSize = psRequirements->size;
-			sAllocate.memoryTypeIndex = i;
-			return mcVulkan.vkAllocateMemory(mhDevice, &sAllocate, NULL, phMemory) >= 0;
-		}
-	}
-	return false;
+	return mpDevice->AllocateMemory(phMemory, psRequirements, uiProperties);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In memory the CPU sees, mapped.  False, having made nothing, if it can't
-// be made.
+// The device's (CVulkanDevice).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreateBuffer(SVulkanBuffer* psBuffer, VkDeviceSize uiSize, VkBufferUsageFlags uiUsage)
 {
-	VkBufferCreateInfo		sCreate;
-	VkMemoryRequirements	sRequirements;
-	bool					bAllocated;
-
-	ClearVulkanBuffer(psBuffer);
-	memset(&sCreate, 0, sizeof(sCreate));
-	sCreate.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	sCreate.size = (uiSize > 0) ? uiSize : 4;
-	sCreate.usage = uiUsage;
-	sCreate.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-	if (mcVulkan.vkCreateBuffer(mhDevice, &sCreate, NULL, &psBuffer->hBuffer) < 0)
-	{
-		ClearVulkanBuffer(psBuffer);
-		return false;
-	}
-	mcVulkan.vkGetBufferMemoryRequirements(mhDevice, psBuffer->hBuffer, &sRequirements);
-
-	//A buffer that's copied into on the GPU is one that's read here (the frame's pixels): from cached memory if there is any,
-	//as reading memory that's only for writing through is many times slower.
-	bAllocated = false;
-	if (uiUsage & VK_BUFFER_USAGE_TRANSFER_DST_BIT)
-	{
-		bAllocated = AllocateMemory(&psBuffer->hMemory, &sRequirements, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT | VK_MEMORY_PROPERTY_HOST_CACHED_BIT);
-	}
-	if (!bAllocated)
-	{
-		bAllocated = AllocateMemory(&psBuffer->hMemory, &sRequirements, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-	}
-	if (!bAllocated ||
-		(mcVulkan.vkBindBufferMemory(mhDevice, psBuffer->hBuffer, psBuffer->hMemory, 0) < 0) ||
-		(mcVulkan.vkMapMemory(mhDevice, psBuffer->hMemory, 0, VK_WHOLE_SIZE, 0, &psBuffer->pvMapped) < 0))
-	{
-		DestroyBuffer(psBuffer);
-		return false;
-	}
-	psBuffer->uiSize = sCreate.size;
-	return true;
+	return mpDevice->CreateBuffer(psBuffer, uiSize, uiUsage);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Freeing its memory unmaps it.
+// The device's (CVulkanDevice).
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::DestroyBuffer(SVulkanBuffer* psBuffer)
 {
-	if (psBuffer->hBuffer)
-	{
-		mcVulkan.vkDestroyBuffer(mhDevice, psBuffer->hBuffer, NULL);
-	}
-	if (psBuffer->hMemory)
-	{
-		mcVulkan.vkFreeMemory(mhDevice, psBuffer->hMemory, NULL);
-	}
-	ClearVulkanBuffer(psBuffer);
+	mpDevice->DestroyBuffer(psBuffer);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The device's (CVulkanDevice).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreateImage(SVulkanImage* psImage, int32 iWidth, int32 iHeight, VkFormat eFormat, VkImageUsageFlags uiUsage, VkImageAspectFlags uiAspect, uint32 uiLevels)
 {
-	VkImageCreateInfo		sCreate;
-	VkImageViewCreateInfo	sView;
-	VkMemoryRequirements	sRequirements;
-
-	ClearVulkanImage(psImage);
-	memset(&sCreate, 0, sizeof(sCreate));
-	sCreate.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	sCreate.imageType = VK_IMAGE_TYPE_2D;
-	sCreate.format = eFormat;
-	sCreate.extent.width = (uint32)iWidth;
-	sCreate.extent.height = (uint32)iHeight;
-	sCreate.extent.depth = 1;
-	sCreate.mipLevels = uiLevels;
-	sCreate.arrayLayers = 1;
-	sCreate.samples = VK_SAMPLE_COUNT_1_BIT;
-	sCreate.tiling = VK_IMAGE_TILING_OPTIMAL;
-	sCreate.usage = uiUsage;
-	sCreate.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	if (mcVulkan.vkCreateImage(mhDevice, &sCreate, NULL, &psImage->hImage) < 0)
-	{
-		ClearVulkanImage(psImage);
-		return false;
-	}
-	mcVulkan.vkGetImageMemoryRequirements(mhDevice, psImage->hImage, &sRequirements);
-	if (!AllocateMemory(&psImage->hMemory, &sRequirements, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) || (mcVulkan.vkBindImageMemory(mhDevice, psImage->hImage, psImage->hMemory, 0) < 0))
-	{
-		DestroyImage(psImage);
-		return false;
-	}
-
-	memset(&sView, 0, sizeof(sView));
-	sView.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	sView.image = psImage->hImage;
-	sView.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	sView.format = eFormat;
-	sView.subresourceRange.aspectMask = uiAspect;
-	sView.subresourceRange.levelCount = uiLevels;
-	sView.subresourceRange.layerCount = 1;
-	if (mcVulkan.vkCreateImageView(mhDevice, &sView, NULL, &psImage->hView) < 0)
-	{
-		DestroyImage(psImage);
-		return false;
-	}
-	return true;
+	return mpDevice->CreateImage(psImage, iWidth, iHeight, eFormat, uiUsage, uiAspect, uiLevels);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The device's (CVulkanDevice).
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::DestroyImage(SVulkanImage* psImage)
 {
-	if (psImage->hView)
-	{
-		mcVulkan.vkDestroyImageView(mhDevice, psImage->hView, NULL);
-	}
-	if (psImage->hImage)
-	{
-		mcVulkan.vkDestroyImage(mhDevice, psImage->hImage, NULL);
-	}
-	if (psImage->hMemory)
-	{
-		mcVulkan.vkFreeMemory(mhDevice, psImage->hMemory, NULL);
-	}
-	ClearVulkanImage(psImage);
+	mpDevice->DestroyImage(psImage);
 }
 
 
@@ -1370,25 +1140,12 @@ void CVulkanRenderer::DestroyTarget(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The device's (CVulkanDevice).
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::Barrier(VkImage hImage, VkImageAspectFlags uiAspect, VkImageLayout eFrom, VkImageLayout eTo, VkAccessFlags uiFromAccess, VkAccessFlags uiToAccess, VkPipelineStageFlags uiFromStage, VkPipelineStageFlags uiToStage, uint32 uiLevels)
 {
-	VkImageMemoryBarrier	sBarrier;
-
-	memset(&sBarrier, 0, sizeof(sBarrier));
-	sBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-	sBarrier.srcAccessMask = uiFromAccess;
-	sBarrier.dstAccessMask = uiToAccess;
-	sBarrier.oldLayout = eFrom;
-	sBarrier.newLayout = eTo;
-	sBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	sBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	sBarrier.image = hImage;
-	sBarrier.subresourceRange.aspectMask = uiAspect;
-	sBarrier.subresourceRange.levelCount = uiLevels;
-	sBarrier.subresourceRange.layerCount = 1;
-	mcVulkan.vkCmdPipelineBarrier(mhCommands, uiFromStage, uiToStage, 0, 0, NULL, 0, NULL, 1, &sBarrier);
+	mpDevice->Barrier(mhCommands, hImage, uiAspect, eFrom, eTo, uiFromAccess, uiToAccess, uiFromStage, uiToStage, uiLevels);
 }
 
 
@@ -1629,4 +1386,5 @@ const char* CVulkanRenderer::GetDeviceName(void) const { return mszDeviceName.Te
 bool CVulkanRenderer::HasBC7(void) const { return mbBC7; }
 const CVulkanFunctions* CVulkanRenderer::GetFunctions(void) const { return &mcVulkan; }
 VkDevice CVulkanRenderer::GetDevice(void) const { return mhDevice; }
+Ptr<CVulkanDevice> CVulkanRenderer::GetVulkanDevice(void) { return mpDevice; }
 

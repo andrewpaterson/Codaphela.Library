@@ -148,7 +148,16 @@ Steps
 3. A change counter on CImage (see Open), so a texture is uploaded only when its image changed.
 4. VulkanLib's native canvases and presenting, on Windows, WindowInputTester first: shared device, a swapchain per window,
    recorded draws, damaged area presented.  Measured before and after as in Measured (2026-12-07): the readback, the blit and
-   GDI's present are what it takes away.
+   GDI's present are what it takes away.  In three parts (2026-12-07):
+     4a. CVulkanDevice in VulkanLib: the device, its queue and what's made on it, out of CVulkanRenderer, which is given one
+         or makes its own; the instance takes the surface extensions when it can, the device VK_KHR_swapchain.
+     4b. VulkanWindowLib (Q9): CVulkanCanvas, a native canvas on a VkImage whose calls are recorded and drawn as quads (no
+         vertex buffers: each quad is push constants and six vertices), textures of the images and cels drawn, kept by
+         image and change stamp; BeginPixels/EndPixels through staging memory, ReadPixels by reading back; and an offscreen
+         window factory, CVulkanRefWindowFactory, as WinRefLib's.  Proved by TestVulkanWindowLib drawing the same canvases
+         on WinRefLib and on Vulkan and comparing their pixels.
+     4c. Windows: a window factory over WinGDILib's whose windows present through a swapchain; WindowInputTester on it
+         (Q12), measured.
 5. The scene view renders into its canvas.  No readback in a window.
 6. The HCP65 IDE, LogiCim and the emulator on it; X11's surface (VK_KHR_xlib_surface) on the Linux box.
 
@@ -220,6 +229,14 @@ Step 3 (2026-12-07).  CImage::GetChangeStamp: each change takes the next of one 
   LogiCim's the same pixels; the emulators, HCP65-Tester and HCP65-Sculpt build; g++ compiles the changed files but
   SceneCanvasDraw.cpp (no Vulkan headers in WSL).
 
+Step 4a (2026-12-07).  CVulkanDevice (VulkanLib): the device chosen and made as CVulkanRenderer did, its queue, and the
+  memory, buffers, images, shaders and barriers made on it.  CVulkanRenderer::Init(pDevice) draws on a device it's given,
+  Init() on its own; it holds the device with a Nes pointer, so the device is freed after it and after the meshes and
+  textures that hold it.  The instance takes VK_KHR_surface and the platform's surface extension when it has them
+  (CVulkanInstance::HasSurfaces), and the device VK_KHR_swapchain (CVulkanDevice::HasSwapchain).
+  Proof: TestVulkanLib passes, Release and Debug x64 (Debug with the validation layer, which reported nothing);
+  WindowInputTester, the HCP65 emulator and HCP65-Sculpt build.  Not checked with g++ (no Vulkan headers in WSL).
+
 
 Questions for the user
 ----------------------
@@ -272,3 +289,20 @@ Q7. The change counter is a stamp, not a count per image: each change takes the 
 Q8. WinRefLib's check covers DrawImage and DrawCel, not DrawMaps: the maps' images are fonts and tile sets, made once
     (a lazy font says Changed for each glyph it adds).  Checking maps means hashing every visible tile's rectangle each
     paint.  Left out meanwhile; say if it should be added.
+
+Q9. The Vulkan canvases and windows go in a new library, VulkanWindowLib (CommonLibraries), not in VulkanLib.  VulkanLib stays
+    WindowLib's and the platforms' stranger (TestVulkanLib, the scene view and the tools use it without windows); VulkanWindowLib
+    depends on WindowLib and VulkanLib, and on WinGDILib on Windows (X11Lib on Linux) for the windows it presents, so
+    WindowLib and the platform libraries depend on none of it, as the Open item recommended.  Done that way meanwhile.
+
+Q10. Drawing a CMaps on Vulkan (text, and shapes in LogiCim's maps): the maps are blitted on the CPU, as now, into a transparent
+    image of the area drawn, which is uploaded and drawn over the canvas as one quad.  Q4's tiles as quads from the glyph
+    image's texture are faster but only for cel layers: CMaps also holds shapes, filled on the CPU.  The image is the size of
+    the area each paint, uploaded each paint.  Done that way meanwhile; quads for cel layers can follow if text is slow.
+
+Q11. Present mode: FIFO (waits for the screen, never tears; the UI thread can wait up to a frame in present), not MAILBOX.
+    WindowLib already caps painting at 60 a second.  Done that way meanwhile.
+
+Q12. How a program chooses Vulkan: a command-line switch, -vulkan, in WindowInputTester for step 4, so it's tried beside GDI;
+    step 6 decides the default for the others (Vulkan when there's a device that can present, GDI otherwise, is what the
+    decisions imply).  Done that way meanwhile.
