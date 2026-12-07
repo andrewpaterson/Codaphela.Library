@@ -13,7 +13,8 @@ This is a plan, not a go-ahead.  My answers are under "Decided" (all of the ques
 Status (2026-12-06): steps 1 to 39 are built, the last at 2edee582b; the record is design/front-end.md's "The
 reference".  Step 40 keeps this plan rather than deleting it: the site's tools cite it by step and decision, and its
 "Bugs and issues found" are still open.  "Questions for me" were answered 2026-12-06 (under its heading): the tests
-asked for are written, and what I decided to build is listed there, not built yet.  Nothing more is added to the steps.
+asked for are written, and what I decided to build is listed there, not built yet.  Nothing more is added to the steps,
+but for step 41 (2026-12-07): decision 7 changed, the error list and the syntax blocks are the compiler's again.
 
 
 What "complete" means
@@ -83,7 +84,8 @@ Tests (TestCppCompilerLib unless named):
       warnings: CPP816Warnings and the other seven warning tests, TestCPP65Generator's Errors and SemanticErrors;
       informative only: TestIR (77), TestIR65Backend (32), TestIRW65C816Backend (40), the interprocedural and
         imports tests, TestCPP65Jobs, LazyHeaders, HeaderCache, Declarations, Spill, TestPreprocessorHeaderCache;
-      the IDE's: TestCppIndex (29), TestCppHighlighter, TestCPPSyntaxBlock, TestCppErrors, TestCppParser's recovery.
+      the IDE's: TestCppIndex (28), TestCppHighlighter, TestCppParser's recovery (TestCPPSyntaxBlock and TestCppErrors
+        were the IDE's until 2026-12-07; step 41 writes them up here).
   - HCP65: TestLibc65 (the freestanding headers, the runtime routines, soft float), TestAssembler65Lib (the
     assembler and linker); HCP65-IDE: TestBuildLib (hcp65build), TestIndexLib.  The 65 suites compile the libraries
     and run their tests: they document the whole, not a feature.
@@ -170,8 +172,8 @@ Proposed
    b. Website/tools/check_test_coverage.py, in web.sh build: reads the clause files, TestCPPConformanceCases.h's names
       and the test functions of TestCppCompilerLib's and TestLibc65's files (decision 6); every case and function must
       be named by exactly one section, and every name a section gives must match one.  Left out, by a list in the tool:
-      the IDE's parts (decision 7: TestCppIndex, TestCppHighlighter, TestCPPSyntaxBlock, TestCppErrors and the parser's
-      recovery tests), which the IDE's pages describe.  Until the pages are finished it prints what is left, by page;
+      the IDE's parts (decision 7: TestCppIndex, TestCppHighlighter and the parser's recovery tests; TestCPPSyntaxBlock
+      and TestCppErrors too until step 41), which the IDE's pages describe.  Until the pages are finished it prints what is left, by page;
       then a test with no home fails the build, so a new test needs its rule written.
    c. `#!case DclStaticAssert` in a page's text: a link to the case's line on GitHub, checked as `#!kicad` is.  A
       rule's proof is its cases, cited beside it.
@@ -243,6 +245,19 @@ Proposed
      39 language.md trimmed to a summary that links into the reference (decision 5).
      40 This plan deleted, its record a section of design/front-end.md (DocsPlan.txt decision 17).  Built as the
         record section, the plan kept (Status, above).
+     41 (added 2026-12-07, decision 7 changed) The error list's and the syntax blocks' tests written up in
+        design/front-end.md, and taken out of compiler_tests.py's IDE_ENTRY_POINTS in the same commit (the check is
+        strict, so a test it stops leaving out needs its home at once).  Checked 2026-12-07, neither is written up yet:
+        - TestCppErrors (TestCppErrorsAdd, TestCppErrorsAppend), in "Stages and their errors": the passage gives the
+          "File (line, column): message [token]" form, but not the shorter forms of an entry with no column, no line or
+          no file, that lines and columns are kept from 0 and shown from 1, Truncate and Clear, or AppendTo (another
+          list's entries added, file and token kept, that list unchanged).
+        - TestCPPSyntaxBlock (TestCPPSyntaxBlockRoundTrip, TestCPPSyntaxBlockEveryKind, TestCPPSyntaxBlockWrong), in
+          "Headers: skimmed, lazy and read back": the passage gives the format, but not that a declaration written, read
+          into another tree and written again is the same block and prints the same; that every kind of node is
+          written, but the root, a namespace and a linkage specification (looked into), the parser's skipped
+          declarations and statements, a lazy declaration and the semantic layer's implicit argument; or that a block
+          cut short, or that isn't a block, isn't read.
 
    Built 2026-12-05 ("Build 1, 2 and 3; commit as you go note any bugs or issues in the compiler as you go"):
      1  HCP65 06a7155.  Website/tools/compiler_tests.py reads the tests: 1492 clause cases, 601 hand written cases and
@@ -279,10 +294,12 @@ Decided
     compiler/reference/, the old pages keeping a summary and a link.
  5. language.md stays the short summary, linking into the reference.
  6. The coverage check takes TestCppCompilerLib and TestLibc65.
- 7. The IDE's parts (the index, the highlighter, the syntax blocks, the error list, the parser's recovery) are
+ 7. The IDE's parts (the index, the highlighter, the parser's recovery) are
     written up in the IDE's pages, not here, and left out of the coverage check (chosen over the
     front end's design page, which was recommended).  That work is HCP65-IDE's IDEDocsPlan.txt (added 2026-12-05
-    as NextIDEWork.txt's item 15, planned 2026-12-06, a plan of its own since 2026-12-07).
+    as NextIDEWork.txt's item 15, planned 2026-12-06, a plan of its own since 2026-12-07).  The syntax blocks and the
+    error list were the IDE's too until 2026-12-07, when I moved them back here: every build uses them (the error
+    list is every stage's, and a build reads its headers back as syntax blocks), so they are the compiler's (step 41).
  8. N4140's implementation-defined index: answered where a test or the code shows the answer, the rest listed.
 
 
