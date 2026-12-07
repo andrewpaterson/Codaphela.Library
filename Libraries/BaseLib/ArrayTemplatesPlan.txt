@@ -10,8 +10,8 @@ CArrayTemplateBase<M, BLOCK>, CArrayTemplatePrimitiveBase<M, TEMPLATE>, CArrayCh
 TEXT>) in its own .h and .cpp, the macros and .inl files are gone, and nothing got bigger or slower but for one 65C64
 difference I ruled insignificant (step 4).  Left: building it with MSVC (on Windows).
 Built with MSVC on Windows 2026-12-06 (CommonLibraries Tests/Sweep.py, Release x64, Release Win32 and Debug x64): every
-suite on the list passes, among them TestBaseLib (327048 in Release x64) and TestCppCompilerLib (279026 in Release x64).  Still not
-done: step 2's sizes measured with MSVC.
+suite on the list passes, among them TestBaseLib (327048 in Release x64) and TestCppCompilerLib (279026 in Release x64).  Step 2's
+sizes measured with MSVC since (2026-12-07): the same before and after.
 
 
 Why
@@ -213,7 +213,9 @@ after step 2.
          CArrayLargeTemplate<int>, CArrayTemplatePrimitive<char>, CArrayChar, CChars, CLargeChars,
          CArrayBlockSorted, CArrayChars, and a class deriving from CArrayBlock with one char): the same on g++ 64
          (48 for CArrayBlock), g++ 32 (24), the W65C816 (16) and the 65C64 (24).  0 bytes larger, as I
-         expected.  Not measured with MSVC.
+         expected.  Not measured with MSVC.  Measured 2026-12-07 with MSVC 19.29, the step 0 snapshot (837ec7b85)
+         and HEAD (a35b10aa6): the same on both, x64 (48 for CArrayBlock, 144 CArrayBlockSorted, 56 CArrayChars and
+         the deriving class) and x86 (24, 72, 28, 28), as g++ lays them out.
        - The 65 test programs (TestBaseLib65 and TestStandardLib65, 468 programs on the two targets): every one
          takes exactly the same cycles and is exactly as many bytes before as after (5.97G, 17.0G, 14.9G and 24.5G
          cycles).  Measured with the same binaries from folders whose paths are as long as each other.
