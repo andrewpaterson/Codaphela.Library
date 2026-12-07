@@ -254,7 +254,7 @@ holds the [`Ptr`]s that keep the meshes alive during the draw.
   as the rasteriser did before lights had colours, and draw the same bytes;
 - a skinned mesh is posed in a pass of its own ([`CRasterPosed`], integers only, from [`SRasterBone`]s each the
   skin's inverse matrix times the world matrix of the instance mesh's connection), into vertices the frame keeps from
-  frame to frame.  A vertex has any number of weights, adding up to exactly `RASTER_SKIN_ONE` (15 bits), what
+  frame to frame.  A vertex has any number of weights, adding up to exactly [`RASTER_SKIN_ONE`] (15 bits), what
   rounding leaves over going to the largest.  A normal is turned by each bone's rotation, blended and made a unit by
   an integer square root.  A bone whose matrix mirrors is an error: the mesh isn't drawn, and it is logged the first
   frame only.

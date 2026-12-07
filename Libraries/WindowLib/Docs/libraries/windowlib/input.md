@@ -414,9 +414,9 @@ as closely as could be done from memory of it, not checked against a running cop
 ### The history
 
 [`CClipboardHistory`] keeps the texts cut and copied, newest first.  Text already in it moves to the front rather
-than being kept twice ([`CClipboardHistory::MoveToFront`]); past the limit (20, `CLIPBOARD_HISTORY_LIMIT`, as
+than being kept twice ([`CClipboardHistory::MoveToFront`]); past the limit (20, [`CLIPBOARD_HISTORY_LIMIT`], as
 IntelliJ's default; [`CClipboardHistory::SetLimit`]) the oldest goes.  Empty text isn't kept, nor a text bigger than
-1 MB (`CLIPBOARD_HISTORY_MAX_ENTRY_BYTES`, [`CClipboardHistory::SetMaxEntryBytes`]), which is still copied to the
+1 MB ([`CLIPBOARD_HISTORY_MAX_ENTRY_BYTES`], [`CClipboardHistory::SetMaxEntryBytes`]), which is still copied to the
 system.  It is for the session: it isn't saved.
 
 There is one for an application.  A window's clipboard makes its own the first time it is wanted
@@ -450,7 +450,7 @@ the text can't be edited or the history is empty.
 
 [`CPasteHistoryDialog`], "Choose Content to Paste", is a resizable dialog with the list over a preview:
 
-- Each row is the start of its entry's text on one line, up to 100 characters (`PASTE_HISTORY_ROW_CHARACTERS`), line
+- Each row is the start of its entry's text on one line, up to 100 characters ([`PASTE_HISTORY_ROW_CHARACTERS`]), line
   breaks and tabs shown as spaces (so no font needs a glyph for a mark) and "..." where it is cut.  The first nine
   rows have their number before them.
 - The preview is a read-only text area with the selected entry's whole text, not syntax coloured; with several rows

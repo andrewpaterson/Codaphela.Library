@@ -144,7 +144,7 @@ NaNs are positive: the quiet one is `0x7FF8000000000000` (`0x7FC00000` as a `flo
 signalling one has the quiet bit clear and the bit below it set, `0x7FF4000000000000` (`0x7FA00000`
 as a `float`), as g++'s has.  The string, a payload in g++, is ignored: `__builtin_nan("5")` is the
 same quiet NaN.  `#!case TestCPPExtensionsFloatConstants` checks each one's bits on both processors.
-Libc65's `<math.h>` makes `HUGE_VAL`, `HUGE_VALF`, `INFINITY` and `NAN` of them.
+Libc65's `<math.h>` makes [`HUGE_VAL`], [`HUGE_VALF`], [`INFINITY`] and [`NAN`] of them.
 
 ## Type traits
 
@@ -203,7 +203,7 @@ of that form that the program declares itself is the program's.
 written where a type is, `__underlying_type(T)` in a template too, and naming anything but an
 enumeration is refused where it is used.
 
-## `offsetof`
+## [`offsetof`]
 
 <!-- tests OffsetofBuiltin* TestCPPExtensionsOffsetof -->
 

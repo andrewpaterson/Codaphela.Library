@@ -40,11 +40,11 @@ an LLVM like text; and "the IR will be a black box to me", so the rest are choic
 | `i1` only for conditions, never in memory or an argument | A comparison can be joined with the branch that reads it, and a W65C816 comparison stays out of the accumulator. |
 | No aggregate types | The front end has already laid out classes and does the calling convention's work. |
 | Floats stay instructions until the back end makes them soft float calls | Folding, value numbering and dead code see them; as calls they would be opaque. |
-| Signed overflow wraps (my ruling) | No undefined behaviour to reason about in the passes.  The front end marks the arithmetic of a signed C++ type `nsw` (`IRF_NoSignedWrap`, 2026-12-04): [`CIRInterpreter`] refuses an overflow in a constant expression, as C++ requires, and ReduceStrength may step a pointer for a sign extended counter whose step is `nsw`.  A pass that rewrites an instruction so that it may overflow where it didn't (narrowing it, adding up its constants when they don't fit), or moves it to where it may not have run (hoisting), takes the flag off; nothing else reads it. |
+| Signed overflow wraps (my ruling) | No undefined behaviour to reason about in the passes.  The front end marks the arithmetic of a signed C++ type `nsw` ([`IRF_NoSignedWrap`], 2026-12-04): [`CIRInterpreter`] refuses an overflow in a constant expression, as C++ requires, and ReduceStrength may step a pointer for a sign extended counter whose step is `nsw`.  A pass that rewrites an instruction so that it may overflow where it didn't (narrowing it, adding up its constants when they don't fit), or moves it to where it may not have run (hoisting), takes the flag off; nothing else reads it. |
 | No alignment on loads and stores | Neither processor faults on an unaligned access. |
 | Address spaces in the type (`ptr.space`), `spacecast`, and `inbank` on `ptradd` | Kept room for near and far W65C816 pointers.  Neither target uses more than the default space: the front end declares one space of the target's pointer size ([`CIRModule::AddDefaultSpace`]), and the W65C816 went to 4 byte pointers everywhere. |
 | An exception is a flag, not a table: a function is left by `ret` or `throw`, and `thrown` straight after a call reads which | No unwinder and no tables; a program without `throw` compiles to the same bytes.  Both back ends carry the flag in the carry. |
-| Symbol attributes as one bit set ([`CIRModule::SetSymbolAttributes`]): restrict, local, regcall, nowrites, nothrow | One parse, one print, one copy rule.  Restrict, regcall, nowrites and nothrow are carried when a function is copied into another module (`IRSA_Carried`); local must not be, and a unit exports no mark of its own local symbols ([`CIRImports::IsLocalSymbol`]). |
+| Symbol attributes as one bit set ([`CIRModule::SetSymbolAttributes`]): restrict, local, regcall, nowrites, nothrow | One parse, one print, one copy rule.  Restrict, regcall, nowrites and nothrow are carried when a function is copied into another module ([`IRSA_Carried`]); local must not be, and a unit exports no mark of its own local symbols ([`CIRImports::IsLocalSymbol`]). |
 | Debug value markers ([`SIRDebugValue`]) kept beside a block's instructions, not among them | No pass counts or uses them, so the code is the same with and without a debugger's information. |
 | The text prints and parses back exactly ([`CIRPrinter`], [`CIRParser`], floats as their bits) | A pass is tested with IR text in and the IR text expected out. |
 
@@ -88,7 +88,7 @@ code it had).
 2. When the generator has written every function, [`CCPP65IRFrontEnd::InlineUnit`] runs the interprocedural passes
    over the unit, then inlines into each function, the last written first (callees are written after their
    callers, so they are inlined into first).  A function that inlined anything is optimised and inlined into again,
-   up to `IR65_INLINE_ROUNDS` (4) rounds, as optimising can make an indirect call direct.  One that changed is given
+   up to [`IR65_INLINE_ROUNDS`] (4) rounds, as optimising can make an indirect call direct.  One that changed is given
    to the back end again; one that no longer verifies keeps the code it had.
 3. In the unit's turn, [`CCPP65IRFrontEnd::FinishUnit`] exports its small functions to the other units, lets the back
    end finish each function now the unit's calls are known ([`CIRBackend::FinishFunction`]), and turns the source
@@ -112,11 +112,11 @@ code it had).
 | [`CIRAddressPasses`] | Address shapes for the W65C816's index registers. |
 | [`CIRIdiomPasses`] | Loops that are [`memset`], [`memmove`], [`strlen`], [`memcmp`], [`memchr`] or [`strchr`]. |
 
-`IR_PASSES` in [`CppCompilerLib/IRPipeline.h`] has a row per pass (name, group, one line of what it does), and
+[`IR_PASSES`] in [`CppCompilerLib/IRPipeline.h`] has a row per pass (name, group, one line of what it does), and
 everything that lists passes is made from it: the [`EIRPass`] enum, the names, the optimiser's [`CIRPass`] for
 each.  [`CIRPipeline::SetStandard`] is the one place that gives the order:
 
-- The round passes run in order, over and over, until a round changes nothing or after `IR_OPTIMISE_ROUNDS` (16).
+- The round passes run in order, over and over, until a round changes nothing or after [`IR_OPTIMISE_ROUNDS`] (16).
 - Then the after passes run once, each followed by its following passes only if it changed something:
   NarrowMultiplies (then FoldConstants and RemoveDeadCode), and BiasSignedIndices (then RemoveCommonSubexpressions,
   HoistInvariants, which moves the biased base out of the loop, and RemoveDeadCode).
@@ -165,7 +165,7 @@ projects on both processors byte for byte the same.
 
 ### Passes worth knowing about
 
-The rows in `IR_PASSES` and the comments above each pass's function say what each does.  Some design behind them:
+The rows in [`IR_PASSES`] and the comments above each pass's function say what each does.  Some design behind them:
 
 - **Slots.**  UnifySlotTypes makes a slot also copied as an integer a pointer slot (a struct returned through
   memory), so SplitSlots can make an object's fields a slot each, and PromoteSlots then makes them temporaries.
@@ -173,7 +173,7 @@ The rows in `IR_PASSES` and the comments above each pass's function say what eac
   agree; different globals and different slots don't alias, and a call or store that may touch it ends what is
   known.  Restrict pointers ([`CIRModule::HasRestrict`]) let more stay known.  A load from a constant global or
   from known data ([`CIRModule::AddKnownData`]) is its value ([`CIRMemoryPasses::ConstantData`]).
-- **Loops.**  RotateLoops copies a short test (`IR_ROTATE_LIMIT`, 8 instructions) to the preheader and the latch,
+- **Loops.**  RotateLoops copies a short test ([`IR_ROTATE_LIMIT`], 8 instructions) to the preheader and the latch,
   so each time round is one branch.  LessLoopTests turns `a <= b` into `a < b + 1` where that can't wrap, as the
   65C64 branches on less in one instruction.  ReduceStrength turns `p + i * size` into a stepped pointer; it takes
   a sign extended `i16` counter only when its step is `nsw` ([`CIRCounterPasses::StepNoWrap`]: a signed `int`'s,
@@ -185,18 +185,18 @@ The rows in `IR_PASSES` and the comments above each pass's function say what eac
   (W65C816) counts a 32 bit counter in 16 bits when its start and bound fit.
 - **Divisions.**  BoundDivisions makes a divide of a value known to be below c (or 2c) a compare and subtract.
   ConstantDivisions (W65C816) makes `x / c` a multiply by a reciprocal and a shift, checking every x of the known
-  range (up to `IR_DIVISION_RANGE` values) so the reciprocal is exact, and only where the target's
+  range (up to [`IR_DIVISION_RANGE`] values) so the reciprocal is exact, and only where the target's
   [`CIRDivisionCosts`] say the multiply costs fewer cycles than its divide routine
   ([`CIRDivisionPasses::CheapestDivision`]); `x / c` and `x % c` of one x are priced together.  `x / 255` of an x
   of at most 65279 has a third way, cheaper than both, `(x + (x >> 8) + 1) >> 8` in 16 bits
   ([`CIRDivisionPasses::IsAddShiftDivision`], every x checked); only where a target prices it.  With a profile,
-  a hot byte divide is marked `hot` (`IRF_Hot`) and the W65C816 back end reads a table instead.  ShareDivisions
+  a hot byte divide is marked `hot` ([`IRF_Hot`]) and the W65C816 back end reads a table instead.  ShareDivisions
   gives `x / d` and `x % d` one divide where the target's divide leaves the remainder.
 - **Addresses (W65C816).**  BiasSignedIndices makes `p + sext(x)` of an `i16` x `(p - 32768) + zext(x ^ 32768)`,
   so the back end can put the index in Y; MergeAddressPhis makes a phi of one base plus different indices the base
   plus a phi of the indices.
 - **Idioms.**  A loop of the right shape is a library call; the loops of the library's own functions, and known
-  counts of 16 bytes or fewer (`IR_IDIOM_MIN_BYTES`), stay loops.  The idioms are a table ([`EIRIdiom`]) with a
+  counts of 16 bytes or fewer ([`IR_IDIOM_MIN_BYTES`]), stay loops.  The idioms are a table ([`EIRIdiom`]) with a
   32 bit count form for a target whose [`size_t`] is 16 bits.
 
 ## Tail calls
@@ -257,15 +257,15 @@ limits; past these each percent of size bought less than a seventh of a percent 
 
 Beyond the count:
 
-- Each constant argument whose parameter the callee compares or branches on adds `IR_INLINE_CONSTANT_BONUS` (8),
+- Each constant argument whose parameter the callee compares or branches on adds [`IR_INLINE_CONSTANT_BONUS`] (8),
   as those fold.
 - All copies of a callee into one caller must still fit the limit (a function called from many places in one
-  function stays a call).  No function grows past `IR_INLINE_MAX_CALLER` (4096) instructions: a W65C816 function
+  function stays a call).  No function grows past [`IR_INLINE_MAX_CALLER`] (4096) instructions: a W65C816 function
   must fit in a bank.
 - A function that calls itself is inlined once into a caller; variadic functions are not inlined.
-- A callee whose slots hold more than `IR_INLINE_RECURSIVE_SLOTS` (256) bytes is not copied into a function that
+- A callee whose slots hold more than [`IR_INLINE_RECURSIVE_SLOTS`] (256) bytes is not copied into a function that
   recurses ([`CIRInterprocedural::IsRecursive`]): every level of the recursion would carry its buffer.
-  `CIndexTreeFile::DiagnosticEvictCallback`'s 2 KB buffer in `RecurseKill` took the frame from 36 to 2,140 bytes a
+  [`CIndexTreeFile::DiagnosticEvictCallback`]'s 2 KB buffer in `RecurseKill` took the frame from 36 to 2,140 bytes a
   level and overflowed TestNamedIndexes' stack as soon as the limits were raised by a fifth (2026-12-03).
 - A callee that takes its parameters' addresses (an object passed by value) gets a slot in the caller laid out as
   its parameters, with the arguments stored to it.
@@ -289,7 +289,7 @@ never read; [`CIRInterprocedural::MarkNoWrites`] and, in a build with exceptions
 across the call; one testing a call of a nothrow function loses the test.  They reach the unit only through
 [`CIRUnitFunctions`], so they know nothing of C++ or the generated text.
 
-**Across units** ([`CIRImports`]): each unit exports copies of its small functions (up to `IR_IMPORT_INSTRUCTIONS`,
+**Across units** ([`CIRImports`]): each unit exports copies of its small functions (up to [`IR_IMPORT_INSTRUCTIONS`],
 32) with external linkage that name nothing local to it, and other units inline them, mapping symbols by name.
 Units compiled at once take turns in the order they would be compiled one after another, so the result doesn't
 depend on threads: a unit may look before its turn, and in its turn checks that nothing it missed was exported
@@ -303,10 +303,10 @@ sets [`CIRModule::muiSource`] for each statement (restoring it after a nested on
 before its body; it is 0 while the optimiser and inliner run, so most instructions they add have none.  The
 exception is [`CIRPasses::InsertInstruction`], which gives a new instruction the source of the one it goes before:
 that keeps a profile's line counts meaning the same in the next build.  Inlined instructions carry an inline
-location instead (`IR_INLINE_LOCATION` set: an index into the function's [`SIRInlineLocation`]s, the inline and
+location instead ([`IR_INLINE_LOCATION`] set: an index into the function's [`SIRInlineLocation`]s, the inline and
 the callee's source), so a debugger and the profile can tell the call from the callee.
 
-The back ends write a marker line (`IR_SOURCE_MARKER`, `;@` then the location) where the source changes, only when
+The back ends write a marker line ([`IR_SOURCE_MARKER`], `;@` then the location) where the source changes, only when
 the unit is listed or has a line table ([`CIRBackend::SetSourceMarkers`]).  Their text passes keep the markers as
 fields of the code's lines ([`CIRLineMarkers`]): a line taken out gives its markers to the next.  Until 2026-11-25
 they were taken out before the passes and matched back afterwards by a line diff; as fields they can't be put back
@@ -336,7 +336,7 @@ any of the callee's entry block's lines in the caller ([`CCPP65IRFrontEnd::Inlin
 What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_FRAME_PROFILE` in the suites):
 
 - The inliner ([`CIRInliner::SetProfile`]): hottest calls first, and a hot call (its count times
-  `IR_INLINE_HOT_SAVING`, 30 cycles, at least 1/`IR_INLINE_HOT_SHARE`, 1/2000, of the run) may inline up to the hot
+  [`IR_INLINE_HOT_SAVING`], 30 cycles, at least 1/[`IR_INLINE_HOT_SHARE`], 1/2000, of the run) may inline up to the hot
   limit.  FatBench on the W65C816 490.0M to 484.4M cycles (-1.15%, 2026-10-30).
 - ConstantDivisions' byte divide tables ([`CIRPasses::IsHot`]).  TestNumber on the W65C816 68.04G without a
   profile, 58.72G with (2026-10-30, with the other CNumber work).

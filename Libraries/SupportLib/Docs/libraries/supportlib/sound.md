@@ -31,8 +31,8 @@ channels are faster.  A new sound's data is zero bytes, which is silence only fo
 [`CSound::Silence`] silences any sound.
 
 Channels are named by speaker ([`ESoundSpeaker`], in WAVE channel mask order, [`SupportLib/SoundChannel.h`]'s
-`SOUND_FRONT_LEFT` and the rest; mono is a speaker but has no mask bit), by number for channels with no position
-(`SOUND_DISCRETE`) or as padding (`SOUND_IGNORED`).  Their purposes ([`ESoundPurpose`]) start at 0xF0, above every
+[`SOUND_FRONT_LEFT`] and the rest; mono is a speaker but has no mask bit), by number for channels with no position
+([`SOUND_DISCRETE`]) or as padding ([`SOUND_IGNORED`]).  Their purposes ([`ESoundPurpose`]) start at 0xF0, above every
 image purpose so a sound channel never shares a number with an image channel, and below 0x100 so a channel fits the
 W65C816's 16 bit [`size`].
 
@@ -99,7 +99,7 @@ The mixer is fixed point on every target, so the host and the W65C816 make the s
 
 - samples are Q8 (an 8 bit sample shifted up 8), gains Q12 (4096 is 1.0), positions a frame and a 16 bit fraction,
   and steps 16.16, worked out as a step numerator over the period;
-- a frame of the mix is 16 bits, the sum of each channel's sample × gain >> 13 (`MOD_MIX_ONE`, 16384, is full
+- a frame of the mix is 16 bits, the sum of each channel's sample × gain >> 13 ([`MOD_MIX_ONE`], 16384, is full
   scale).  The channels' gains add up to at most 2.0, so the sum never overflows;
 - a channel's step and gains are cached and worked out again only when its period, volume or pan changes;
 - an 8 bit mono bank, a MOD's, is read where it is rather than copied (Space Debris's samples as floats would be
@@ -111,7 +111,7 @@ W65C816's code generator:
 - each side of each channel has a gain table ([`SModGainTable`]): the 256 values of sample × gain, built with adds
   only ([`ModBuildGainTable`], exact for every gain) and rebuilt only when the gain changes;
 - [`ModMixNearest8`] adds a table entry per frame into a 256 frame block, reading the sample through a window of up
-  to 64 KB ([`SModSampleWindow`]) at a 16 bit offset, at most `MOD_SAMPLE_WINDOW` (0xF000) frames at a time;
+  to 64 KB ([`SModSampleWindow`]) at a 16 bit offset, at most [`MOD_SAMPLE_WINDOW`] (0xF000) frames at a time;
 - a side whose gain is 0 isn't mixed, so with full stereo separation each channel is one pass;
 - the tables, blocks and windows are arrays in structs under 64 KB, which the W65C816 indexes with 16 bit Y
   subscripts; a pointer indexed would add 32 bit addresses ([W65C816 Back End](../../compiler/design/w65c816.md));

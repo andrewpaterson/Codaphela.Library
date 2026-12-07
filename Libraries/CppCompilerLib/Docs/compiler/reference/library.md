@@ -40,7 +40,7 @@ each as a hosted implementation has it, with the exceptions this page gives:
 
 | Header | Section | Has |
 |---|---|---|
-| `<cstddef>` | [Types](#types-cstddef) | [`size_t`], [`ptrdiff_t`], [`max_align_t`], `nullptr_t`, `NULL`, `offsetof` |
+| `<cstddef>` | [Types](#types-cstddef) | [`size_t`], [`ptrdiff_t`], [`max_align_t`], `nullptr_t`, [`NULL`], [`offsetof`] |
 | `<limits>` | [Numeric limits](#numeric-limits-limits) | `numeric_limits` for every arithmetic type |
 | `<climits>`, `<cfloat>` | [The C limits](#the-c-limits-climits-and-cfloat) | the integer and floating point limits |
 | `<cstdint>` | [Integer types](#integer-types-cstdint) | the fixed width integers and most of their macros |
@@ -113,7 +113,7 @@ Nothing else is known by name: `std::move`, `std::forward`, `std::declval`, the 
 | [`ptrdiff_t`] | `long`, 4 bytes | `int`, 4 bytes | the type of a pointer minus a pointer ([support.types] p5) |
 | [`max_align_t`] | `long long`: 8 bytes, aligned to 1 | `long long`: 8 bytes, aligned to 4 | a type aligned as strictly as every scalar type ([support.types] p8) |
 | `nullptr_t` | `decltype(nullptr)`, 4 bytes | `decltype(nullptr)`, 4 bytes | the type of `nullptr` ([support.types] p9) |
-| `NULL` | `0L` | `0L` | a null pointer constant ([support.types] p3) |
+| [`NULL`] | `0L` | `0L` | a null pointer constant ([support.types] p3) |
 
 `std::size_t` is the type `sizeof` gives, and the global [`size_t`] too; `std::ptrdiff_t` is the
 type of the difference of two pointers; `std::nullptr_t` is `decltype(nullptr)`, a type of its own
@@ -123,7 +123,7 @@ bytes on both processors, aligned to 1 on the W65C816 and 4 on the 65C64
 the W65C816 because no object there is bigger than a 64KB bank: Libc65's [`malloc`] never gives a
 block that crosses one, and the `32` functions take the larger sizes
 ([Libc65](../libc65.md#memory)).  [`ptrdiff_t`] is as wide as a pointer on both, so the difference
-of two pointers into a block of more than 32KB is right.  `NULL` is a `long` so that it is a whole
+of two pointers into a block of more than 32KB is right.  [`NULL`] is a `long` so that it is a whole
 pointer when passed to a variadic function.
 
 `offsetof(type, member)` is the bytes from the start of a `type` to its `member`, a [`size_t`]
@@ -210,24 +210,24 @@ and `has_denorm_loss` are false, and `traps` is false ([numeric.limits.members] 
 <!-- tests SupportClimits TestLibc65LimitsValues SupportCfloat -->
 
 `<climits>` and `<cfloat>` are C's `limits.h` and `float.h` ([c.limits] p1 to p4).  The integer
-limits are the types' own: `CHAR_BIT` is 8, `SCHAR_MIN` is `-SCHAR_MAX - 1`, `INT_MAX` is half of
-`UINT_MAX`, `UINT_MAX + 1` wraps to 0, and so on for every type (`#!case SupportClimits`).  Their
+limits are the types' own: [`CHAR_BIT`] is 8, [`SCHAR_MIN`] is `-SCHAR_MAX - 1`, [`INT_MAX`] is half of
+[`UINT_MAX`], `UINT_MAX + 1` wraps to 0, and so on for every type (`#!case SupportClimits`).  Their
 values, and that the types wrap at them, are checked on each processor by
 `#!case TestLibc65LimitsValues`:
 
 | Macro | W65C816 | 65C64 |
 |---|---|---|
-| `CHAR_BIT` | 8 | 8 |
-| `SCHAR_MIN`, `SCHAR_MAX`, `UCHAR_MAX` | -128, 127, 255 | -128, 127, 255 |
-| `CHAR_MIN`, `CHAR_MAX` | -128, 127 | -128, 127 |
-| `SHRT_MIN`, `SHRT_MAX`, `USHRT_MAX` | -32768, 32767, 65535 | -32768, 32767, 65535 |
-| `INT_MIN`, `INT_MAX`, `UINT_MAX` | **-32768, 32767, 65535** | -2<sup>31</sup>, 2<sup>31</sup>-1, 2<sup>32</sup>-1 |
-| `LONG_MIN`, `LONG_MAX`, `ULONG_MAX` | -2<sup>31</sup>, 2<sup>31</sup>-1, 2<sup>32</sup>-1 | as the W65C816 |
-| `LLONG_MIN`, `LLONG_MAX`, `ULLONG_MAX` | -2<sup>63</sup>, 2<sup>63</sup>-1, 2<sup>64</sup>-1 | as the W65C816 |
-| `MB_LEN_MAX` | 1 | 1 |
+| [`CHAR_BIT`] | 8 | 8 |
+| [`SCHAR_MIN`], [`SCHAR_MAX`], [`UCHAR_MAX`] | -128, 127, 255 | -128, 127, 255 |
+| [`CHAR_MIN`], [`CHAR_MAX`] | -128, 127 | -128, 127 |
+| [`SHRT_MIN`], [`SHRT_MAX`], [`USHRT_MAX`] | -32768, 32767, 65535 | -32768, 32767, 65535 |
+| [`INT_MIN`], [`INT_MAX`], [`UINT_MAX`] | **-32768, 32767, 65535** | -2<sup>31</sup>, 2<sup>31</sup>-1, 2<sup>32</sup>-1 |
+| [`LONG_MIN`], [`LONG_MAX`], [`ULONG_MAX`] | -2<sup>31</sup>, 2<sup>31</sup>-1, 2<sup>32</sup>-1 | as the W65C816 |
+| [`LLONG_MIN`], [`LLONG_MAX`], [`ULLONG_MAX`] | -2<sup>63</sup>, 2<sup>63</sup>-1, 2<sup>64</sup>-1 | as the W65C816 |
+| [`MB_LEN_MAX`] | 1 | 1 |
 
-Each macro has the type that the type it limits is promoted to: `CHAR_MAX` is an `int`, `UINT_MAX`
-an `unsigned int` (`0xffffU` on the W65C816), `LONG_MAX` a `long`.
+Each macro has the type that the type it limits is promoted to: [`CHAR_MAX`] is an `int`, [`UINT_MAX`]
+an `unsigned int` (`0xffffU` on the W65C816), [`LONG_MAX`] a `long`.
 
 The floating point limits are IEEE 754's, bit for bit: `FLT_MAX` is `0x7F7FFFFF`, `FLT_MIN`
 `0x00800000`, `FLT_EPSILON` `0x34000000`, and `1.0f + FLT_EPSILON` is the next `float` above 1
@@ -275,7 +275,7 @@ none of C++14's optional ones is missing.  `#!case TestLibc65LimitsSizes` checks
 processors, with [`size_t`], [`ptrdiff_t`] and the fundamental types.
 
 The limits `INTN_MIN`, `INTN_MAX` and `UINTN_MAX` for 8, 16, 32 and 64, `INTPTR_`, `UINTPTR_`,
-`INTMAX_`, `UINTMAX_`, `PTRDIFF_MIN` and `PTRDIFF_MAX`, and `SIZE_MAX` (65535 on the W65C816,
+`INTMAX_`, `UINTMAX_`, [`PTRDIFF_MIN`] and [`PTRDIFF_MAX`], and [`SIZE_MAX`] (65535 on the W65C816,
 2<sup>32</sup>-1 on the 65C64) are there.  The constant macros `INTN_C` and `UINTN_C` add a
 suffix: `INT64_C(5)` is `5LL`, 8 bytes, and `INT32_C(7)` and `UINT32_C(7)` are `7L` and `7UL`,
 a `long` on both processors, though [`int32_t`] is an `int` on the 65C64; the 8 and 16 bit ones
@@ -317,7 +317,7 @@ short:
 - [`_Exit`] and [`abort`] end the program at once, destroying nothing ([support.start.term] p3,
   p4); [`abort`] is `_Exit(EXIT_FAILURE)`.
 
-`EXIT_SUCCESS` is 0 and `EXIT_FAILURE` 1.  C++14 has [`atexit`] and [`at_quick_exit`] declared with
+[`EXIT_SUCCESS`] is 0 and [`EXIT_FAILURE`] 1.  C++14 has [`atexit`] and [`at_quick_exit`] declared with
 both C and C++ linkage, so a function with either may be registered.  Libc65 declares only the C
 one, and the compiler doesn't make linkage part of a function's type, so it takes either: the
 functions `#!case SupportCstdlib` registers have C++ linkage.
@@ -504,13 +504,13 @@ C++14's other runtime headers are C's, with a few changes ([support.runtime] p1,
 
 | Header | Has |
 |---|---|
-| `<cstdarg>` | `std::va_list`, and the macros `va_start`, `va_arg`, `va_copy` and `va_end` |
+| `<cstdarg>` | `std::va_list`, and the macros [`va_start`], [`va_arg`], [`va_copy`] and [`va_end`] |
 | `<cstdbool>` | `__bool_true_false_are_defined`, 1; `bool`, `true` and `false` are the language's ([support.runtime] p8) |
 | `<cstdalign>` | `__alignas_is_defined`, 1; `alignas` and `alignof` are the language's ([support.runtime] p7) |
 | `<ciso646>` | nothing: `and`, `or`, `not` and the other alternative tokens are the language's, and no header defines them as macros ([headers] p7, [Lexical Conventions](lexical.md#alternative-tokens)) |
 
 `#!case SupportCstdargCstdboolCstdalignCiso646` sums `int` and `long` variadic arguments, copies a
-[`va_list`] with `va_copy`, and uses each macro and token.
+[`va_list`] with [`va_copy`], and uses each macro and token.
 
 ### Variable arguments
 
@@ -521,16 +521,16 @@ undefined.  Libc65's [`va_list`] is a `char*`, 4 bytes on both processors
 (`#!case TestCPPLibraryAlignAndVaList`), that walks the stack from the last named
 parameter upwards: the arguments are pushed last first, each at its own size, and on the W65C816
 in 16 bit units, so a promoted `char` takes 2 bytes there.  `va_arg(ap, T)` reads a `T` and steps
-past it; `va_copy` copies the pointer, and `va_end` clears it.  The argument passing it relies on
+past it; [`va_copy`] copies the pointer, and [`va_end`] clears it.  The argument passing it relies on
 is on [Calling Conventions](calling.md).  An object of a class can't be passed through `...`, or
 be the last named parameter of a variadic function; C++14 takes a trivially copyable one.
 
 ### Signals and non-local jumps
 
-`signal.h` has [`signal`] and [`raise`] and the six signals `SIGABRT`, `SIGFPE`, `SIGILL`, `SIGINT`,
-`SIGSEGV` and `SIGTERM`.  Nothing raises a signal but [`raise`]: no interrupt, fault or [`abort`]
-does.  [`raise`] calls the handler [`signal`] set, resetting it to `SIG_DFL` first, does nothing for
-`SIG_IGN`, and ends the program with `EXIT_FAILURE` for `SIG_DFL`.  A handler may be any function
+`signal.h` has [`signal`] and [`raise`] and the six signals [`SIGABRT`], [`SIGFPE`], [`SIGILL`], [`SIGINT`],
+[`SIGSEGV`] and [`SIGTERM`].  Nothing raises a signal but [`raise`]: no interrupt, fault or [`abort`]
+does.  [`raise`] calls the handler [`signal`] set, resetting it to [`SIG_DFL`] first, does nothing for
+[`SIG_IGN`], and ends the program with [`EXIT_FAILURE`] for [`SIG_DFL`].  A handler may be any function
 ([support.runtime] p10 leaves a handler that isn't a plain C function to the implementation):
 [`raise`] calls it as any call is made.  [`signal`] and [`raise`] are declared with C++ linkage, not
 C's.
@@ -671,7 +671,7 @@ What C++14 leaves to the implementation in these clauses, and the answer here:
 | N4140 | Left open | The answer |
 |---|---|---|
 | [intro.compliance] p7, [compliance] p2 | A freestanding implementation's headers | Table 16's, and C's of [above](#freestanding-and-hosted) |
-| [support.types] p3 | `NULL` | `0L` |
+| [support.types] p3 | [`NULL`] | `0L` |
 | [support.types] p5 | [`ptrdiff_t`] | `long` on the W65C816, `int` on the 65C64: 4 bytes on both |
 | [support.types] p6 | [`size_t`] | `unsigned int`: 2 bytes on the W65C816, 4 on the 65C64 |
 | [numeric.limits.members] p63 | Which types trap | None |
@@ -700,7 +700,7 @@ They differ from C++14 in these places, each said in its section:
 - [`std::type_info`] has no `hash_code()` and no virtual destructor
   ([type identification](#type-identification-typeinfo)).
 - `<cstdint>` lacks the limits of the least and fast types, of `wchar_t`, `wint_t` and
-  [`sig_atomic_t`]; `INT32_C` and `UINT32_C` give a `long` and an `unsigned long` on the 65C64,
+  [`sig_atomic_t`]; [`INT32_C`] and [`UINT32_C`] give a `long` and an `unsigned long` on the 65C64,
   where [`int32_t`] is an `int` ([integer types](#integer-types-cstdint)).
 - `std::atomic<T>` takes only a `T` of 1, 2, 4 or 8 bytes ([atomics](#atomics-atomic)).
 - An object of a class can't be passed through `...` ([variable arguments](#variable-arguments)).

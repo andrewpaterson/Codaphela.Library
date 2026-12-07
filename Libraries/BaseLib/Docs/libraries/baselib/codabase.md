@@ -95,10 +95,10 @@ A record ([`CSerialisedObject`] maps onto its start) is:
 | Part | Holds |
 |---|---|
 | Length | 4 bytes, the length of the object's part |
-| `OBJECT_DATA` | Magic |
+| [`OBJECT_DATA`] | Magic |
 | Header | The identifier (type, [`OIndex`], and the name if it is named) and the class name |
 | Fields | What the class's Save writes ([`CBaseObject::SaveManaged`]).  A pointer is the identifier of the object it points into, the number of objects embedded in that object and which of them it points to; NULL is a NULL identifier. |
-| Length, `OBJECT_FROM_HEAP` | The froms part |
+| Length, [`OBJECT_FROM_HEAP`] | The froms part |
 | Froms | Each embedded object's froms, then the number of holders and each holder's identifier ([`CBaseObject::SaveHeapFroms`]) |
 
 Distances to the root are not saved: they describe objects in memory and are worked out there.  The holders saved are

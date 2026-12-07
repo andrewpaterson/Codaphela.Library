@@ -39,7 +39,7 @@ line, and with none the run ends, on Linux with SIGTRAP):
   with `BREAK_ON_ERROR` or `BREAK_ON_WARNING` defined starts with it on; [`CLogger::SetBreakOnError`],
   [`CLogger::SetBreakOnWarning`] and [`CLogger::SetSilent`] change it while the program runs, as a test that expects
   an error does.
-- A failed test assert: every `Assert...` of TestLib is a `Validate` ([`BaseLib/Validation.h`]), in every build.
+- A failed test assert: every `Assert...` of TestLib is a [`Validate`] ([`BaseLib/Validation.h`]), in every build.
 
 The environment variable `BASELIB_BREAK` decides for one run without building again ([`GetBreakSwitch`], read once):
 
@@ -63,20 +63,20 @@ Counts and sizes are written in two types from [`BaseLib/PrimitiveTypes.h`]:
   defined.
 - [`lsize`] counts what can pass 64KB.  It is [`size`] everywhere but where `SIZE_16` is defined, where it is 32
   bits. So only on the 16 bit target can a function be overloaded on [`size`] and [`lsize`] (elsewhere
-  `SIZE_IS_LSIZE` is defined).
+  [`SIZE_IS_LSIZE`] is defined).
 
 The W65C816's size model is checked on the host by the `BASELIB_SIZE16` build: 32 bit g++ with [`size`] 16 bits and
 `-Wconversion`, which warns of every [`lsize`] narrowed to a [`size`].  Arrays, strings and hash maps come in a
 natural form counted in [`size`] and a large one counted in [`lsize`] for this reason ([Containers](containers.md)).
 
-`BUILD_64` is defined when pointers are 8 bytes (`_WIN64` or `__LP64__`); `LINUX_GNU` on Linux.  g++ in 32 bit
-aligns 64 bit types to 4 bytes in structs and MSVC to 8, so `ALIGN_64` and `MSVC_ALIGN` make g++ match MSVC: structs
+[`BUILD_64`] is defined when pointers are 8 bytes (`_WIN64` or `__LP64__`); `LINUX_GNU` on Linux.  g++ in 32 bit
+aligns 64 bit types to 4 bytes in structs and MSVC to 8, so [`ALIGN_64`] and [`MSVC_ALIGN`] make g++ match MSVC: structs
 read and written as raw bytes have one layout on both.
 
 Files are the same in 32 and 64 bit builds.  [`CFileWriter::WriteSize`] writes four bytes, and
-[`CFileReader::ReadSize(lsize*)`] sign extends them, so all ones reads back as `MAX_SIZE`.  Container headers are
-written field by field in the 32 bit layout (`ARRAY_FILE_POINTER_SIZE` for an array of pointers' element size,
-`LINKED_LIST_FILE_NODE_SIZE` and `LINKED_LIST_BLOCK_FILE_NODE_SIZE` for linked list nodes); element payloads are
+[`CFileReader::ReadSize(lsize*)`] sign extends them, so all ones reads back as [`MAX_SIZE`].  Container headers are
+written field by field in the 32 bit layout ([`ARRAY_FILE_POINTER_SIZE`] for an array of pointers' element size,
+[`LINKED_LIST_FILE_NODE_SIZE`] and [`LINKED_LIST_BLOCK_FILE_NODE_SIZE`] for linked list nodes); element payloads are
 written as their raw bytes.
 
 The Release builds on Linux add `-U_FORTIFY_SOURCE` and `-fno-lifetime-dse` to match what MSVC does: a fortified

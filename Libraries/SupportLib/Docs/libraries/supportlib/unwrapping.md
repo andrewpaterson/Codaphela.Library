@@ -275,11 +275,11 @@ The rest were asked one at a time on 2026-12-01 and 02, when what was left of th
 
 ## Large and small charts
 
-A chart wider or taller than `MESH_UNWRAP_LARGEST` texels (1,024, eight pages) is cut in two across the longest side
+A chart wider or taller than [`MESH_UNWRAP_LARGEST`] texels (1,024, eight pages) is cut in two across the longest side
 of its faces' bounds, at the median ([`CMeshCharts::Cut`]), and flattened again, until no piece is: growing again at a
 smaller angle can't split one that's flat.  It keeps a layout's image small before the virtual texture and packs
 better; the virtual texture itself fetches only the pages on screen (decision 8).  Once, after the first flattening, a
-grown chart whose bounds cover fewer than `MESH_UNWRAP_SMALLEST` gutter cells joins the neighbour across an edge
+grown chart whose bounds cover fewer than [`MESH_UNWRAP_SMALLEST`] gutter cells joins the neighbour across an edge
 whose normal is nearest its own ([`CMeshCharts::Merge`]), as it's smaller than the gutters round it; one that then
 folds is grown again as any is.
 

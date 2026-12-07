@@ -330,13 +330,13 @@ is 1 word.  A named parameter keeps its own size: on the 65C64 a `char` named la
 `float` and `ll` a `long long`, pushes 1 + 4 + 4 + 8 + 8 = 25 bytes on the 65C64 and
 2 + 2 + 2 + 8 + 8 = 22 on the W65C816.
 
-[`va_list`] is Libc65's `char*` ([`Libc65/stdarg.h`]), pointing at the next argument.  `va_start`
+[`va_list`] is Libc65's `char*` ([`Libc65/stdarg.h`]), pointing at the next argument.  [`va_start`]
 points it just past the last named parameter, which is where the caller pushed it: the address of
 the parameter plus its size, rounded up to a word on the W65C816, so after a `char` or `bool` it
 skips 2 bytes there and 1 on the 65C64.  `va_arg(ap, T)` reads a `T` there and steps past it, so
-it must be given the promoted type.  `va_copy` copies the pointer and `va_end` clears it
+it must be given the promoted type.  [`va_copy`] copies the pointer and [`va_end`] clears it
 (`#!case TestLibc65StdargArguments`).  A variadic function's parameters stay where they were
-pushed, in a debug build too, so `va_start` finds them.
+pushed, in a debug build too, so [`va_start`] finds them.
 
 A named parameter of a class that isn't trivially copyable is passed by the address of a copy the
 caller makes and destroys, as in any call (`#!case TestCPP816VariadicObjectParameters`).  The

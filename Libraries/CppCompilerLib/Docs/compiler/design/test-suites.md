@@ -242,8 +242,8 @@ What the libraries changed, from SupportLib's port:
   row strides are [`lsize`], and tests' sums such as `200 * 255` moved out of `int`.
 - **Sound purposes fit 16 bits**: [`ESoundPurpose`]'s [`SP_Speaker`] went from 0x100 to 0xF0, so an [`EChannel`]
   fits.
-- **Variadic counts**: a 16 bit [`size`] reaches `...` as an `int`, and g++ traps `va_arg` of a 16 bit type, so
-  every `va_arg` of a size or channel is `VA_ARG_SIZE` ([`BaseLib/PrimitiveTypes.h`]).
+- **Variadic counts**: a 16 bit [`size`] reaches `...` as an `int`, and g++ traps [`va_arg`] of a 16 bit type, so
+  every [`va_arg`] of a size or channel is [`VA_ARG_SIZE`] ([`BaseLib/PrimitiveTypes.h`]).
 - **Tests assert 32 bit actuals as 32 bit** (`AssertInt((int32)...)`) and expected WAV sizes are [`uint32`].
 
 The compiler grew catchers from the same work, because every one of these bugs was silent: a warning or error

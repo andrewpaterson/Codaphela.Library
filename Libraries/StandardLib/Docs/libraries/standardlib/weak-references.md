@@ -2,7 +2,7 @@
 
 A weak reference points at an object without keeping it.  The object is freed when nothing strong reaches it, as any
 object is ([Objects](objects.md)), and every weak reference to it becomes NULL.  Before them there were only
-[`Ptr`]s, which keep their objects, and raw pointers (`U_Pointer`), which don't but dangle.  Wherever something had
+[`Ptr`]s, which keep their objects, and raw pointers ([`U_Pointer`]), which don't but dangle.  Wherever something had
 to find objects without keeping them it was built by hand: raw lists on both sides, each side's `Free` unhooking the
 other, and care about the order a batch was freed in.  Weak references are the one general version.
 
@@ -32,7 +32,7 @@ in a [`CWeakFroms`] in the [`CObjects`] ([`CObjects::mcWeakFroms`]), a map from 
 froms.  No distance walk or from scan reads them, so a weak reference can't keep anything, by construction rather
 than by care in each walk.
 
-An object that may have weak froms has `OBJECT_FLAGS_WEAKLY_HELD` set on its container, so an object never weakly
+An object that may have weak froms has [`OBJECT_FLAGS_WEAKLY_HELD`] set on its container, so an object never weakly
 held costs one bit and the free path one flag test.  The flag isn't cleared when the last weak reference lets go: a
 stale flag costs one look in the map.  An embedded object's weak froms are keyed by the embedded object itself, not by
 its container.
@@ -59,7 +59,7 @@ weak locals: a weak reference on the stack has no use.
 ## Weak arrays
 
 [`CArrayWeakObject`] is a [`CObject`] and a [`CWeakHolder`] whose entries are weak, embedded in its holder by
-`M_Embedded`.
+[`M_Embedded`].
 
 - [`CArrayWeakObject::Add`] returns the entry's index; NULL, or an object being freed, isn't added.
 - An entry whose object is freed becomes NULL.  A free never takes an entry out, so nothing iterating the array, or
@@ -95,7 +95,7 @@ when the object is freed.  Hollows and loading are the [Codabase](../baselib/cod
 
 ## Saving, validation and printing
 
-Weak references aren't saved.  A weak pointer loads as NULL, as a `U_Pointer` does, and a weak array loads empty; the
+Weak references aren't saved.  A weak pointer loads as NULL, as a [`U_Pointer`] does, and a weak array loads empty; the
 file format didn't change.
 
 [`CWeakFroms::ValidateConsistency`], called from [`CObjects::ValidateObjectsConsistency`], checks that every holder
@@ -137,7 +137,7 @@ crashes without the Nes pointer) and `TestSoundMixerFactoryOutlivesMixers`.
 
 I took each proposal on 2026-11-16:
 
-1. Weak froms are kept in a map in [`CObjects`] behind a flag (`OBJECT_FLAGS_WEAKLY_HELD`, 0x1000), not in a pointer
+1. Weak froms are kept in a map in [`CObjects`] behind a flag ([`OBJECT_FLAGS_WEAKLY_HELD`], 0x1000), not in a pointer
    in every object as [`CEmbeddedObject::mpsHub`] is: an object never weakly held pays one bit, not four bytes on the
    65 targets and eight on 64-bit hosts.
 2. Eviction: weak references follow the object to its hollow and back, and are cleared only when it is freed.
@@ -146,7 +146,7 @@ I took each proposal on 2026-11-16:
    reconnecting when both are loaded would need the reader to resolve weak froms as it does heap froms.
 4. A weak reference is used only through `Get`, a [`Ptr`], never `->`, so something strong always holds the object
    while it is used.
-5. The names: [`Weak`], `W_Pointer`, [`CArrayWeakObject`], [`CWeakPointerField`].
+5. The names: [`Weak`], [`W_Pointer`], [`CArrayWeakObject`], [`CWeakPointerField`].
 
 Then I said to do every item left as not done (2026-11-16): printing, the blitter cache, and the window
 factory as an object, which I chose over detaching what was left or only reporting it.  The sound factory

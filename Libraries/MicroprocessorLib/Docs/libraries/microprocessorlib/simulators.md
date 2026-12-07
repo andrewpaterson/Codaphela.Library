@@ -64,7 +64,7 @@ instruction does.  The instruction set pages give the behaviour.  The rulings th
 - An instruction executes in the cycle its opcode, or its last operand word, is read (my assumption).
   Address calculation takes no cycles.  An instruction is done when none of its remaining bus cycles must execute
   ([Timing](../../65c64/timing.md)).
-- Repeating instructions (block, vector, `mul` and `div`) leave C on their opcode until their last step, so each
+- Repeating instructions (block, vector, `mul` and `#!text div`) leave C on their opcode until their last step, so each
   step is an instruction and an interrupt can be taken between steps.
 - Interrupts are taken at instruction boundaries, in place of the opcode fetch
   ([Interrupts](../../65c64/interrupts.md)).
@@ -95,7 +95,7 @@ the X65C64 Emulator and the [HCP65 emulator](../../hcp65/emulator.md) all run on
 They must match their cycle level simulator exactly, so they keep these rules:
 
 - One `Step` is one `TickInstruction` of the meta processor: an instruction, a step of a repeating instruction (a
-  65C64 block, vector, `mul` or `div` step; one byte of a W65C816S block move), a hardware interrupt, or one cycle
+  65C64 block, vector, `mul` or `#!text div` step; one byte of a W65C816S block move), a hardware interrupt, or one cycle
   while a W65C816S waits in WAI.
 - An interrupt is taken at the end of the Step it follows.  The W65C816S samples IRQB and NMIB at the end of each
   Step, as the simulator does on an instruction's last cycle, so an interrupt is the next Step; NMIB is edge

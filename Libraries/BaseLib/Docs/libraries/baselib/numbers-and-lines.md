@@ -6,17 +6,17 @@ in packed BCD, and [`CLine`] with the classes around it, the integer grid geomet
 ## CNumber
 
 A [`CNumber`] is a decimal number of a fixed number of whole number digits and decimals, chosen when it is made: 26
-and 16 by default (`DEFAULT_WHOLE_NUMBERS`, `DEFAULT_DECIMALS`).  Its header, [`CNumberDetail`], holds those two
+and 16 by default ([`DEFAULT_WHOLE_NUMBERS`], [`DEFAULT_DECIMALS`]).  Its header, [`CNumberDetail`], holds those two
 counts, the positions of its first and last digits that aren't 0, and its flags (negative, not a number, overflow,
 underflow, division by zero).  The digits follow it, so a number of another precision is a [`CNumber`] laid over
-memory of `NUMBER_SIZE(whole, decimals)` bytes (the `UNumber` union).  The calculator ([`CCalculator`]), the type
+memory of `NUMBER_SIZE(whole, decimals)` bytes (the [`UNumber`] union).  The calculator ([`CCalculator`]), the type
 parser and the markup's number attributes use it.
 
 ### Packed BCD
 
 The digits are packed BCD in [`uint16`] words, [`CNumber::mauiDigits`]: four digits a word, the least significant
 digit in the low nibble, the least significant word first.  The whole numbers and the decimals are each rounded up
-to whole words (`NUMBER_WORD_DIGITS`), so the decimal point is on a word boundary and the same digit of two numbers
+to whole words ([`NUMBER_WORD_DIGITS`]), so the decimal point is on a word boundary and the same digit of two numbers
 is in the same nibble of the same word, whatever their precisions.  [`CNumber::DigitPosition`] and
 [`CNumber::PositionDigit`] convert between a digit (counted out from the decimal point) and its nibble, and
 [`CNumber::MinimumPosition`] is the nibble of the smallest decimal.  Every nibble outside the number's first and

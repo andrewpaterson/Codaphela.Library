@@ -76,7 +76,7 @@ each side's whole text; an empty side is the point inserted at or deleted from):
        so `x = a b;` to `x = c d;` is one change `a b` to `c d`, not two.  Line breaks aren't whitespace here, so
        fragments on different lines stay apart.
 
-A block with more than `TEXT_DIFF_MAX_REFINE_LENGTH` (20000) characters on either side
+A block with more than [`TEXT_DIFF_MAX_REFINE_LENGTH`] (20000) characters on either side
 ([`StandardLib/TextDiffPolicies.h`]) gets no fragments, only its lines.  Myers is O(ND) and character highlighting
 takes a token per character, 40 bytes each on the 64-bit hosts and 24 on 32-bit (sizeof, 2026-11-26).
 

@@ -44,15 +44,15 @@ Pointing a [`Ptr`] somewhere adds the new from before it takes the old one off. 
 old may be the same object, and when the argument [`Ptr`] lives inside the object being replaced, removing first is
 a use after free.
 
-`ValidatePtr` checks that a [`Ptr`]'s object is of its template class, with `dynamic_cast` (which the 65C64 and
+[`ValidatePtr`] checks that a [`Ptr`]'s object is of its template class, with `dynamic_cast` (which the 65C64 and
 W65C816 compilers support for it).
 
 ### Embedded objects
 
-An object embedded in another (by `M_Embedded`) has no life of its own: it is allocated, freed, saved and loaded with
+An object embedded in another (by [`M_Embedded`]) has no life of its own: it is allocated, freed, saved and loaded with
 its container.  Pointers may point at it, and its froms are its own, but its distance to the root and all its flags
-but `OBJECT_FLAGS_CALLED_CONSTRUCTOR` and `OBJECT_FLAGS_CALLED_CLASS` are its container's (`OBJECT_FLAGS_CONTAINER`
-in [`StandardLib/BaseObject.h`]); its own [`CBaseObject::miDistToRoot`] is `EMBEDDED_DIST_TO_ROOT`, so reading a
+but [`OBJECT_FLAGS_CALLED_CONSTRUCTOR`] and [`OBJECT_FLAGS_CALLED_CLASS`] are its container's ([`OBJECT_FLAGS_CONTAINER`]
+in [`StandardLib/BaseObject.h`]); its own [`CBaseObject::miDistToRoot`] is [`EMBEDDED_DIST_TO_ROOT`], so reading a
 container's distance stays one load.  A container keeps every object embedded in it, at any depth, in one flat array
 ([`CObject::mapEmbedded`]), so [`CEmbeddedObject::GetEmbeddedObject`]'s index, the one objects are saved by, reaches any
 depth in one step.
@@ -86,10 +86,10 @@ it.  The root's is 0.  The other values are:
 
 | Value | Name | Means |
 |---|---|---|
-| -1 | `UNATTACHED_DIST_TO_ROOT` | no path from the root |
-| -2 | `CLEARED_DIST_TO_ROOT` | only during a calculation: cleared, to be given again |
-| -3 | `EMBEDDED_DIST_TO_ROOT` | an embedded object's own: read its container's |
-| -4 | `HELD_FROM_STACK_DIST_TO_ROOT` | unattached and known held from the stack ([Holding from the stack](#holding-from-the-stack)); read as -1 |
+| -1 | [`UNATTACHED_DIST_TO_ROOT`] | no path from the root |
+| -2 | [`CLEARED_DIST_TO_ROOT`] | only during a calculation: cleared, to be given again |
+| -3 | [`EMBEDDED_DIST_TO_ROOT`] | an embedded object's own: read its container's |
+| -4 | [`HELD_FROM_STACK_DIST_TO_ROOT`] | unattached and known held from the stack ([Holding from the stack](#holding-from-the-stack)); read as -1 |
 
 The distances are exact: each is what a breadth first search from the root would give.  They are kept as pointers
 change, by [`CDistCalculator`], never worked out from scratch.
@@ -133,7 +133,7 @@ up its froms, something held from the stack or attached to the root.  Only other
 
 **Known held.**  An unattached object is known held from the stack when it has a stack from, or a from that is known
 held and older (a smaller index) than it ([`CBaseObject::IsKnownHeldFromStack`]); following older froms always ends at
-something held from the stack.  It is kept in the distance, as `HELD_FROM_STACK_DIST_TO_ROOT`.  Objects are built
+something held from the stack.  It is kept in the distance, as [`HELD_FROM_STACK_DIST_TO_ROOT`].  Objects are built
 from older ones (a child added to its parent, a chain grown at its tail), so letting go of the stack pointer that held
 an object while it was built leaves it known held through the older one, with no walk.  I asked for a distance
 to the stack instead; it was tried first, but distances renumber whole subtrees as short-lived stack pointers come and
@@ -147,11 +147,11 @@ reached, and the rest go.  This walk keeps its own stack too.
 
 **Walk stamps.**  What a walk finds about each object is kept in the object's [`CBaseObject::muiWalkStamp`]: the base
 of the walk that last reached it ([`CObjects::StartWalk`], which steps by 8) plus a state in the low bits
-(`WALK_STATE_TOUCHED`, `WALK_STATE_DETACHED_WALKED`, `WALK_STATE_REACHED_FROM_STACK`).  A stamp from an older walk reads
+([`WALK_STATE_TOUCHED`], [`WALK_STATE_DETACHED_WALKED`], [`WALK_STATE_REACHED_FROM_STACK`]).  A stamp from an older walk reads
 as not reached, so nothing is cleared after a walk; when the stamps come round to 0 every object's is cleared once.
 These replaced seven flags that each needed a clearing pass.  A walk that calls code that walks (a validator) can't
-rely on its stamps afterwards, so validation keeps flags (`OBJECT_FLAGS_TESTED_FOR_SANITY`,
-`OBJECT_FLAGS_DUMPED`).
+rely on its stamps afterwards, so validation keeps flags ([`OBJECT_FLAGS_TESTED_FOR_SANITY`],
+[`OBJECT_FLAGS_DUMPED`]).
 
 ## Freeing
 
@@ -188,7 +188,7 @@ batch isn't freed twice.  On a thread that isn't the objects' home thread the ba
 | Step | Does |
 |---|---|
 | [`CObjects::SaveStoredDirty`] | saves the dirty objects that are in the database ([Codabase](../baselib/codabase.md)) |
-| [`CObjects::DoneKill`] | marks each `OBJECT_FLAGS_FREED` and calls the destruction callback |
+| [`CObjects::DoneKill`] | marks each [`OBJECT_FLAGS_FREED`] and calls the destruction callback |
 | [`CObjects::ClearWeakFroms`] | NULLs every weak reference to them |
 | [`CObjects::FreeInternal`] | calls each object's `Free`, embedded objects first |
 | [`CObjects::RemoveAllPointerTos`] | clears their pointers, unlinking the froms they gave |
@@ -276,10 +276,10 @@ share these rules (2026-10-23):
   and have no flag; its values do.
 - Putting a key that is already there replaces the value in place (and kills the old one if the collection kills its
   elements, unless it is the same value), or fails if the collection was made not to overwrite
-  ([`CMapStringUnknown::Init`], [`CIndexUnknown::Init`]).  The flags that say so, `MAP_COMMON_NO_OVERWRITE` and
-  `INDEX_TREE_NO_OVERWRITE`, are set for "don't overwrite", so files saved before they existed load as overwriting,
+  ([`CMapStringUnknown::Init`], [`CIndexUnknown::Init`]).  The flags that say so, [`MAP_COMMON_NO_OVERWRITE`] and
+  [`INDEX_TREE_NO_OVERWRITE`], are set for "don't overwrite", so files saved before they existed load as overwriting,
   which they always did.
-- [`CArrayCommonUnknown::AddAll`] counts only the source's non-NULL elements, and clears `ARRAY_COMMON_IS_PTR_SORTED`
+- [`CArrayCommonUnknown::AddAll`] counts only the source's non-NULL elements, and clears [`ARRAY_COMMON_IS_PTR_SORTED`]
   because the appended elements aren't in address order.
 
 ## Validation and tests

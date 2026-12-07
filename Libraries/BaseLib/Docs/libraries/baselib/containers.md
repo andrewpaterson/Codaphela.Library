@@ -10,19 +10,19 @@ source.
 ## Size policies
 
 Every array comes in two sizes: natural, counted in [`size`], and large, counted in [`lsize`].  On the hosts they
-are the same type; on the W65C816 [`size`] is 16 bits, so a natural array holds at most `MAX_SIZE` bytes and a large
+are the same type; on the W65C816 [`size`] is 16 bits, so a natural array holds at most [`MAX_SIZE`] bytes and a large
 one is needed past 64KB.  What the two differ in is a size policy, a struct given to the templates as `SIZE`:
 
 | | [`SArrayNaturalSize`] | [`SArrayLargeSize`] |
 |---|---|---|
 | Count | [`size`] | [`lsize`] |
-| Max, NotFound | `MAX_SIZE`, `ARRAY_ELEMENT_NOT_FOUND` | `MAX_LSIZE`, `ARRAY_LARGE_ELEMENT_NOT_FOUND` |
+| Max, NotFound | [`MAX_SIZE`], [`ARRAY_ELEMENT_NOT_FOUND`] | [`MAX_LSIZE`], [`ARRAY_LARGE_ELEMENT_NOT_FOUND`] |
 | CheckSize | true where `SIZE_16` is defined, else false | false |
 | Copy, Move, Set, Compare, Swap | [`memcpy`], [`memmove`], [`memset`], [`memcmp`], [`MemSwp`] | the 32 bit forms ([`BaseLib/Memory32.h`]) |
 
 The functions only forward and are inlined everywhere.  Their counts are constants the compiler folds:
 `if (SIZE::CheckSize && ...)` costs nothing where it is false.  Where [`size`] is 16 bits, an array that would need
-more than `MAX_SIZE` bytes fails as if out of memory, and a debug build says why ([`CArrayBlockBase::Overflowed`]:
+more than [`MAX_SIZE`] bytes fails as if out of memory, and a debug build says why ([`CArrayBlockBase::Overflowed`]:
 make it a large array).
 
 ## The array templates
@@ -69,7 +69,7 @@ never gets smaller.  The array shrinks to the chunk that holds what is left as e
 memory when it is empty.
 
 All of it goes through [`CArrayBlockBase::SetArraySize`].  When it can't grow (a realloc that fails, or more than
-`MAX_SIZE` bytes where [`size`] is 16 bits) it changes nothing and returns false: the elements, the counts and the
+[`MAX_SIZE`] bytes where [`size`] is 16 bits) it changes nothing and returns false: the elements, the counts and the
 memory are as they were.  Every function that grows passes the failure on as it already did for no memory: a NULL
 pointer, a not found index, or false.  A shrink whose realloc fails keeps the bigger memory.
 
@@ -147,7 +147,7 @@ A `HASH` says what a key hashes to and how two are compared:
 [`CQueueTemplate`]`<M, BLOCK>` is a [`CArrayTemplateBase`] and a front index: pushed at the back, taken or dropped
 at the front, cut from the back ([`CQueueTemplate::RemoveBack`], [`CQueueTemplate::RemoveFrom`]).  Taking the front
 moves the index on; when the dead elements before it outnumber the live ones, and are at least
-`QUEUE_TEMPLATE_MIN_COMPACT` (8), one RemoveRange moves the live ones down, so taking the front is amortised O(1)
+[`QUEUE_TEMPLATE_MIN_COMPACT`] (8), one RemoveRange moves the live ones down, so taking the front is amortised O(1)
 and the queue stays one array in order.  It isn't a ring: no code found pushes at the front, and a ring's contents
 wrap past the end of its memory, which an array's growth doesn't know to move.  It has no maximum; a bounded history
 drops its front at the caller, which knows what dropping an element costs (UndoStack, the IDE's navigation history
@@ -177,7 +177,7 @@ swapped objects while rebalancing; here the successor's node is moved into the r
 ([`CRedBlackTree::RemoveNode`]), so no element moves.  So removing an element other than the one being iterated
 doesn't disturb an iteration.  Adding keeps Logicim's trinode [`CRedBlackTree::FixDoubleRed`]; removing is the
 textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker is [`CRedBlackTree::IsValid`]:
-`Validate` is a BaseLib macro.
+[`Validate`] is a BaseLib macro.
 
 ## Decisions
 
@@ -205,7 +205,7 @@ textbook (CLRS) fix-up rather than Logicim's double black bubbling.  The checker
 - The queue is [`CQueueTemplate`], the bounded histories use it too though they gain no speed (each says what it
   is), and it compacts when the dead front outnumbers the live elements and is at least 8 (2026-11-23).
 - A failed grow leaves an array as it was, rather than emptying it and leaking its memory (2026-11-23; it
-  was found on the W65C816, where memory runs out before `MAX_SIZE`).
+  was found on the W65C816, where memory runs out before [`MAX_SIZE`]).
 - The red-black tree's elements never move, and its removal is CLRS's rather than Logicim's (at the port,
   2026-10-23).
 

@@ -92,7 +92,7 @@ A dock area's root is a node ([`CDockNode`]): a split, a group or the document w
 wants along its parent split, in pixels.  In a split holding the document well, the node with the well takes whatever
 the others leave, so when the main window grows or shrinks the tool groups keep their sizes and the documents get the
 change.  In a split without the well every node shares the space by its size.  No node is made smaller than
-`DOCK_MINIMUM_SIZE` (40) while there is room.
+[`DOCK_MINIMUM_SIZE`] (40) while there is room.
 
 A split is never left with one node (it is replaced by that node) nor holds a split of its own direction (that is
 merged into it); [`CDockTree::Tidy`] keeps them so after every edit, and the layout reader does the same as it reads.
@@ -130,7 +130,7 @@ dock area and the flyout take them.
 
 ### Dragging
 
-A tab or title bar pulled `DOCK_DRAG_DISTANCE` (6) pixels floats what it pulls straight away, as Visual Studio does,
+A tab or title bar pulled [`DOCK_DRAG_DISTANCE`] (6) pixels floats what it pulls straight away, as Visual Studio does,
 and every drag is then of a floating window ([`CDockManager::BeginPaneDrag`], [`CDockManager::BeginGroupDrag`],
 [`CDockManager::BeginFloatingDrag`]).  A [`CDockDragTracker`], outside any window's tree, takes the rest of the drag
 from the tab or title bar that started it ([`CFocus::HandOverDrag`]), so the drag survives the tab being taken off its
@@ -151,7 +151,7 @@ was.  Double clicking a docked group's title bar or a document tab floats it; do
 docks it back where it was last docked ([`CDockManager::DockFloating`]).
 
 The guides are drawn in the dock area's window, which the floating window being dragged would cover.  So while guides
-show, the dragged window shrinks to its title, `DOCK_DRAG_SMALL_WIDTH` (200) wide, beside the pointer, and has its
+show, the dragged window shrinks to its title, [`DOCK_DRAG_SMALL_WIDTH`] (200) wide, beside the pointer, and has its
 size back away from them or if it is let go there.  The guides are drawn in code ([`CDockGuides::DrawGuides`]) in the
 theme's [`TC_DockGuide`] colours, at the sizes of the [`TM_DockGuideSize`] metrics.
 
@@ -188,9 +188,9 @@ When a docked pane leaves its group, to float, to auto hide or to be hidden, it 
 
 Putting it back tries them in order: the group if it still exists; else beside or with the neighbour, if the
 neighbour is docked; else, if the neighbour isn't docked either, where the neighbour would go back to, followed up to
-`DOCK_RESTORE_DEPTH` (4) neighbours; else the default place.  A pane beside the document well records the well as its
-neighbour (`DOCK_WELL_NEIGHBOUR`), and one beside a node holding the well and more records that
-(`DOCK_AROUND_WELL_NEIGHBOUR`); restoring climbs from the neighbour to the node in a split of the same direction and
+[`DOCK_RESTORE_DEPTH`] (4) neighbours; else the default place.  A pane beside the document well records the well as its
+neighbour ([`DOCK_WELL_NEIGHBOUR`]), and one beside a node holding the well and more records that
+([`DOCK_AROUND_WELL_NEIGHBOUR`]); restoring climbs from the neighbour to the node in a split of the same direction and
 docks beside that ([`CDockTree::ClimbToSplit`]).  A floating group docked back gives up its own ID so its panes go
 back to their group, rather than each making one.
 

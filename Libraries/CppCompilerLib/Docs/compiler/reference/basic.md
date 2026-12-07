@@ -752,7 +752,7 @@ template (`#!case DistinctSpecialisation`).
 A literal's type is fixed by its form: `'a'` is a `char`, `L'a'` a `wchar_t`, `u'a'` a `char16_t`,
 `U'a'` a `char32_t`, `1L` a `long`, `1UL` an `unsigned long`, and `u"ab"`, `U"ab"` and `L"ab"`
 arrays of the three wide types (`#!case LiteralTypes`, [Lexical Conventions](lexical.md)).
-`sizeof` and `offsetof` give a [`size_t`] and the difference of two pointers a [`ptrdiff_t`]
+`sizeof` and [`offsetof`] give a [`size_t`] and the difference of two pointers a [`ptrdiff_t`]
 (`#!case SizeTypes`): `unsigned int` and `long` on the W65C816, `unsigned int` and `int` on the
 65C64.  An enumeration with a fixed underlying type has that type, whichever integer type is named
 (`#!case EnumUnderlyingKinds`, [dcl.enum] p5); the type of one without is on

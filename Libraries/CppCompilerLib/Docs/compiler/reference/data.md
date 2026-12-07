@@ -3,7 +3,7 @@
 This page says how the compiler lays data out in memory on each processor: the bytes of each
 fundamental type, pointers and pointers to members, enumerations, and the places of bases, vtable
 pointers, fields and bit-fields in a class.  It is what a program sees through `sizeof`,
-`alignof`, `offsetof` and a `char*` over an object, and what assembly or another compiler must
+`alignof`, [`offsetof`] and a `char*` over an object, and what assembly or another compiler must
 agree with to share an object with code this compiler built.  [Supported C++](../language.md)
 has a short summary; this page is the whole account.
 

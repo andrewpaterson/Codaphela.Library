@@ -41,7 +41,7 @@ TestCPP65HeaderCacheBaseLib TestPreprocessorMacroPlaces -->
 C standard's 6.10.3.5 examples).  It reads from a stack of sources, [`SPPSource`]: a file, a macro's replacement or an
 argument, so a macro's expansion is read before the rest of the line that invoked it and rescanning crosses lines.
 A macro being expanded is disabled while its source is read, and a token that named a disabled macro is marked
-`PTF_NO_EXPAND` so it is never expanded later, as clang does, rather than carrying hide sets.  Placemarkers, GNU's
+[`PTF_NO_EXPAND`] so it is never expanded later, as clang does, rather than carrying hide sets.  Placemarkers, GNU's
 `, ## __VA_ARGS__`, `_Pragma` and `__LINE__` as g++ gives it are all there.  `#if` is
 [`CPreprocessorExpression`], with [`intmax_t`] arithmetic and the alternative spellings (`and`, `not`, `bitand`:
 [`CCPPPreprocessor::AlternativeOperator`]).
@@ -142,7 +142,7 @@ Some ambiguities need types the parser hasn't got.  `(decltype(d)::k) + 1` is a 
 Two kinds of name aren't looked up in scopes.  A `goto` label's scope is its function ([stmt.label] 1), and it may be
 used before it is declared: the labelled statement makes a symbol of kind [`CPPSK_Label`] that no scope holds, and each
 `goto` is resolved to it as the body ends ([`CCPPParser::EndLabels`]).  `__builtin_offsetof`'s member (MinGW's and
-g++'s `offsetof`) is an expression to the parser; the type checker looks its names up in the class, a path (`a.b`,
+g++'s [`offsetof`]) is an expression to the parser; the type checker looks its names up in the class, a path (`a.b`,
 `a[2]`) as g++ takes it ([`CCPP65TypeChecker::OffsetofMember`]), and the constant folder gives its offset.  Both are
 then uses the index has (2026-12-05, HCP65-IDE's NextIDEWork.txt item 14).
 
@@ -404,9 +404,9 @@ the IR already says loops, locals, assignments and returns, and the front end al
 keeps memory as objects and pointers as an object and an offset, so it catches a read of what was never written or a
 store outside its object.  Its integer arithmetic is the optimiser's folding, so the two can't disagree.
 
-- Signed overflow is not a constant: the front end marks signed arithmetic (`IRF_NoSignedWrap`) for the interpreter.
+- Signed overflow is not a constant: the front end marks signed arithmetic ([`IRF_NoSignedWrap`]) for the interpreter.
 - The limits are [implimits]': 512 nested calls and 1,048,576 full-expressions, counted at full-expression marks
-  (`IRF_FullExpression`), both options ([`CCPPCompileOptions::muiConstantDepth`],
+  ([`IRF_FullExpression`]), both options ([`CCPPCompileOptions::muiConstantDepth`],
   [`CCPPCompileOptions::muiConstantSteps`]).
 - A failure says why, with the `constexpr` calls it failed in ([`CCPPConstantFolder::ConstantError`]); a definition is
   checked as [dcl.constexpr] asks when it is defined ([`CCPPConstants::CheckDefinition`]).

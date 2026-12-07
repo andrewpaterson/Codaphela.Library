@@ -32,7 +32,7 @@ sets to exactly the size the image's rows need.  A dynamic block's code lengths 
 that a literal or distance code of a single symbol is allowed.
 
 [`CHuffmanDecoder`] decodes a code of up to 9 bits with one lookup in a table indexed by the next 9 bits read
-(`HUFFMAN_FAST_BITS`); longer codes, and bits that aren't a code, are decoded a bit at a time.  [`CBitReader`] reads
+([`HUFFMAN_FAST_BITS`]); longer codes, and bits that aren't a code, are decoded a bit at a time.  [`CBitReader`] reads
 a byte from the file only when it needs one, so after [`CBitReader::AlignToByte`] the file is at the next whole byte
 (a stored block's length, the zlib trailer).
 

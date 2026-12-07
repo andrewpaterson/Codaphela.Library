@@ -91,7 +91,7 @@ TestBaseLib and TestStandardLib were profiled on Linux (64 bit, `-O2`, with `per
   [`CGeneralMemory`]'s FreeFreeList rebuilt its order key wrongly when the header wasn't a multiple of the
   alignment; [`CIndexTreeDataNode`]'s RemapListNode never moved the orderer's head and tail.
 - System time was larger than user time in TestStandardLib (1.8 million system calls, 169,000 after; the suite 4.4 s
-  to 1.3 s): check `strace -c` as well as `perf`.  [`CSequence`] hands out indexes in blocks (`SEQUENCE_BLOCK_SIZE`,
+  to 1.3 s): check `strace -c` as well as `perf`.  [`CSequence`] hands out indexes in blocks ([`SEQUENCE_BLOCK_SIZE`],
   256), writing "reserved up to" once a block rather than once an index; [`CFileUtil::TouchDir`] stats a directory
   that exists instead of making it; [`CLogFile`] grows its last write in place, doubling ([`CListVariable::Grow`]),
   instead of joining writes with a [`memmove`] each time.

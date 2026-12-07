@@ -183,7 +183,7 @@ times about three times with the clock: compare builds on pinned cores.
 - Not done because they wouldn't pay (2026-11-07): culling sprite maps (the maps draw in 1 ms with the visible
   canvas), passing the clip down further (2% of paint time), writing only the changed tile rows (0.8 of 3.3 ms a
   key).
-- Windows paint at up to 60 frames a second by default (`WINDOW_DEFAULT_FRAMES_PER_SECOND`, 2026-11-07): at 30 a key
+- Windows paint at up to 60 frames a second by default ([`WINDOW_DEFAULT_FRAMES_PER_SECOND`], 2026-11-07): at 30 a key
   typed just after a paint waited up to 34 ms, and a frame takes well under 17 ms.
 
 ## Not done

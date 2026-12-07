@@ -26,7 +26,7 @@ or a timeline.  It decodes with the same decoder, makes the same memory accesses
 order, counts the same clock cycles and takes interrupts at the same instruction boundaries.
 
 One `Step` is one instruction.  A step of a [repeating instruction](instructions/block.md)
-(block, vector, `mul` or `div`) is a `Step` too.  `Run` steps until the processor stops or a
+(block, vector, `mul` or `#!text div`) is a `Step` too.  `Run` steps until the processor stops or a
 count of instructions runs out.  It has breakpoints, and the registers and the cycle count can
 be read at any time.
 

@@ -107,11 +107,11 @@ type ([expr] p4), and in other places it names.  The compiler checks none of the
 does what the processor's arithmetic gives:
 
 - Signed `+`, `-`, `*`, unary `-` and `<<` wrap, modulo 2<sup>n</sup> for the type's n bits, as
-  unsigned arithmetic does: `INT_MAX + 1` is `INT_MIN`, `-INT_MIN` is `INT_MIN`, and `INT_MIN / -1`
-  is `INT_MIN`; `LONG_MAX + 1` and `LLONG_MAX + 1` wrap the same.  Nothing traps
+  unsigned arithmetic does: `INT_MAX + 1` is [`INT_MIN`], `-INT_MIN` is [`INT_MIN`], and `INT_MIN / -1`
+  is [`INT_MIN`]; `LONG_MAX + 1` and `LLONG_MAX + 1` wrap the same.  Nothing traps
   `#!case TestCPPExprOverflowWraps`.
 - The compiler doesn't use an overflow to drop a test: `x + 1 > x` is worked out, and is false for
-  `INT_MAX` `#!case TestCPPExprOverflowWraps`.  The optimiser takes one liberty: a loop's signed
+  [`INT_MAX`] `#!case TestCPPExprOverflowWraps`.  The optimiser takes one liberty: a loop's signed
   counter, or an address worked out from it, may be stepped in a wider type on the assumption that
   the counter never wraps ([Optimiser](../optimiser.md)).  A loop whose signed counter overflows can
   then run differently than wrapping would; an `unsigned` counter is never treated so.
@@ -663,7 +663,7 @@ as a statement is refused (`#!case CallIncompleteReturnRefused`).
 An argument with no parameter, past a variadic function's named ones, is promoted
 ([expr.call] p7): `char`, `short` and `bool` become `int`, an unscoped enumeration its promoted
 type, `float` becomes `double`, `std::nullptr_t` becomes `void*`, and an array or a function a
-pointer.  So `va_arg` must be given the promoted type (`#!case CallVariadicPromotions`).  An
+pointer.  So [`va_arg`] must be given the promoted type (`#!case CallVariadicPromotions`).  An
 `unsigned short` becomes `unsigned int` on the W65C816, where `int` can't hold 65535, and `int` on
 the 65C64; an `unsigned char` becomes `int` on both (`#!case CallVariadicUnsignedShort`).
 

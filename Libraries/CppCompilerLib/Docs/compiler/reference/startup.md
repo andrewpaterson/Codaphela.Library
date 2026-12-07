@@ -266,7 +266,7 @@ A program ends in one of five ways.  What each runs:
 | [`exit`] | yes | yes | yes | none | its argument |
 | [`quick_exit`] | no | no, its [`at_quick_exit`] functions instead | no | none | its argument |
 | [`_Exit`] | no | no | no | none | its argument |
-| [`abort`] | no | no | no | none | 1 (`EXIT_FAILURE`) |
+| [`abort`] | no | no | no | none | 1 ([`EXIT_FAILURE`]) |
 
 The columns 1, 2 and 3 are the three parts of [the order of destruction](#the-order-of-destruction):
 1 the `thread_local` objects' destructors, 2 the [`atexit`] functions and the destructors of the
@@ -321,7 +321,7 @@ globals already made and ends the program then; `main` isn't called, and the glo
 aren't made `#!case TestCPPCallsExitFromConstructor`.
 
 [`exit`] is Libc65's: it runs the exit lists with `__RunAtExit`, calls the fini table backwards,
-and calls [`_Exit`].  `EXIT_SUCCESS` is 0 and `EXIT_FAILURE` 1; the status is passed on as it is,
+and calls [`_Exit`].  [`EXIT_SUCCESS`] is 0 and [`EXIT_FAILURE`] 1; the status is passed on as it is,
 so any other value means what whatever ran the program makes of it.
 
 ### atexit
@@ -368,7 +368,7 @@ its code, so a debugger or test can tell that a program stopped in [`_Exit`].  T
 
 [`abort`] is `_Exit(EXIT_FAILURE)`: the program ends at once with status 1, and neither the
 [`atexit`] functions nor the destructors of globals run `#!case TestLibc65StdlibAbort`.  It
-raises no `SIGABRT`, so a handler that [`signal`] set for it isn't called.
+raises no [`SIGABRT`], so a handler that [`signal`] set for it isn't called.
 
 ### quick_exit and at_quick_exit
 

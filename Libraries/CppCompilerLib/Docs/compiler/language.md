@@ -60,7 +60,7 @@ option to make `int` 32 bits.  Code written for a 32 bit `int` meets these traps
 - `*(int*)` and `sizeof(int)` used for 4 byte data.
 - [`uint16_t`] is `unsigned int`, so `u16 - 1` is 65535, not -1.
 - `uint8_t << 16`, and seeds, counts and sizes cast to `int`.
-- Multi character literals (`'\0MAN'`) are `long`, and `NULL` passed to a variadic function
+- Multi character literals (`'\0MAN'`) are `long`, and [`NULL`] passed to a variadic function
   must be pointer sized (`0L`).
 - An override that takes an `int` where the base class's function takes an [`int32`] is a
   different function; declaring it `override` makes that an error.

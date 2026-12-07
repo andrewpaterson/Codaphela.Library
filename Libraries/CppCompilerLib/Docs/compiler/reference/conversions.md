@@ -335,7 +335,7 @@ which compares unequal to every pointer to an object or function and equal to ev
 pointer of the type.  `0`, `0L`, `0u`, `0x0`, `00`, `0LL`, `(0)` and `nullptr` are all null pointer
 constants, for pointers to objects, to functions and to `void` alike
 `#!case ConvNullPointerConstant`, `#!case ConvNullPointerParenthesised`, and a function returning
-`S*` can `return nullptr;` `#!case NullPointer`.  Libc65's `NULL` is `0L`.  The null pointer is all
+`S*` can `return nullptr;` `#!case NullPointer`.  Libc65's [`NULL`] is `0L`.  The null pointer is all
 zero bits on both processors ([Data Layout](data.md#pointers-and-references)).
 
 Nothing else that is zero is a null pointer constant, as C++14 has it since it took CWG 903:

@@ -135,7 +135,7 @@ program input ([`CProgramInput`]), as the IDE's script keyboard is.  [`CWinRefIn
 keyboard and mouse a real platform has, never pressed.
 
 - By default the windows are ticked and painted continuously.  [`CWinRefWindowFactory::SetWaitForEvents`] makes them
-  sleep until something is due instead, as a real window does, but never longer than 50 ms (`WIN_REF_MAX_WAIT`), as
+  sleep until something is due instead, as a real window does, but never longer than 50 ms ([`WIN_REF_MAX_WAIT`]), as
   nothing can wake them.
 - Given an image path, each window saves its frames there as PNGs (`Frame<n>`, `DialogFrame<n>`, `ToolFrame<n>`),
   every frame or every [`CWinRefWindowFactory::SetFrameInterval`]'th.  With no path nothing is saved.

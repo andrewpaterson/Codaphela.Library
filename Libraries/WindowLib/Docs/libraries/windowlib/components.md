@@ -225,7 +225,7 @@ same; the HCP65 IDE's checks fail on that line.
 |---|---|
 | [`CDialog`] | A form in IntelliJ's style: a label and an editor per row, dividers with titles between groups, buttons along the bottom on the right.  Or a body of its own ([`CDialog::SetBody`]). |
 | [`CForm`] | The form of rows itself, which a dialog, a tab, a settings page or a window can hold. |
-| [`CMessageDialog`] | A message, a line per line feed, and buttons to answer it; optionally a list of items under it that scrolls past `MESSAGE_DIALOG_MAX_ITEMS` (10). |
+| [`CMessageDialog`] | A message, a line per line feed, and buttons to answer it; optionally a list of items under it that scrolls past [`MESSAGE_DIALOG_MAX_ITEMS`] (10). |
 | [`CProgressDialog`] | A line saying what is being done, a [`CProgressBar`] and Cancel, for work done on other threads. |
 | [`CFileChooser`] | Open and Save, laid out as Swing's JFileChooser in its Metal look, with IntelliJ's toolbar icons. |
 
@@ -245,7 +245,7 @@ settings page's rows and the HCP65 emulator's controllers' list on its main wind
   taken off ([`CForm::RemovePair`]) while the form is shown.  An editor that doesn't stretch keeps its width when a
   pair with a label follows it, so that pair follows it.
 - Rows are [`TM_DialogRowGap`] apart, or a gap the form is given ([`CForm::SetRowGap`]; a settings page's is
-  `SETTINGS_PAGE_ROW_GAP`).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
+  [`SETTINGS_PAGE_ROW_GAP`]).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
 - [`CForm::AddTextField`], [`CForm::AddCheckBox`] and [`CForm::AddComboBox`] make the editor; [`CForm::AddText`] is a row
   that is a line of text in the editors' column (an error line), and [`CForm::CreateLabel`] a label as the form's are
   for putting somewhere by hand.
@@ -292,7 +292,7 @@ application's own.
 adds the extra button, as the IDE's Save, Don't Save and Cancel.  It sizes itself to its message, items and buttons.
 
 [`CProgressDialog`] has Cancel and no OK.  While it is shown it calls its ticker ([`CProgressDialog::SetTicker`])
-every `PROGRESS_DIALOG_TICK_MS` (15) milliseconds, asking for the next tick each time (a window only promises one);
+every [`PROGRESS_DIALOG_TICK_MS`] (15) milliseconds, asking for the next tick each time (a window only promises one);
 the ticker reads how the work is going on its threads, calls [`CProgressDialog::SetText`] and
 [`CProgressDialog::SetProgress`], and calls [`CProgressDialog::Finish`] once the work is done.
 [`CProgressDialog::Show`] is true if the work finished and false if Cancel, escape or the close button closed it
@@ -349,7 +349,7 @@ drive them.  Its sizes are [`TM_StatusBarHeight`], [`TM_StatusFieldGap`] and [`T
 ## Tool tips
 
 A window shows no tool tips until it is given a [`CToolTips`] ([`CWindow::SetToolTips`]).  When the pointer rests
-`TOOL_TIPS_DELAY` (700) milliseconds on a component with a tip ([`CComponent::SetToolTip`], or an override of
+[`TOOL_TIPS_DELAY`] (700) milliseconds on a component with a tip ([`CComponent::SetToolTip`], or an override of
 [`CComponent::GetToolTip`] as [`CButton`]'s), or on one whose nearest parent has one, the tip shows under the pointer
 ([`TM_ToolTipOffset`]) in a popup the pointer passes through.  It goes when the pointer leaves the component; a press, a
 key or the wheel takes it away until the pointer moves onto another component.  A component removed from the window
