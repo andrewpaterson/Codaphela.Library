@@ -121,3 +121,11 @@ Step 6.  The pages: names.md (the grammar, At a glance, Templates, Unnamed names
 Step 7.  The whole TestCppCompilerLib suite; the 65 suites on both processors (Release); TestLibc65 on both; the HCP65
 	programs rebuilt with hcp65build (the kernal, the shell, ModPlay) and TestHCP65Lib; the IDE's debugger checks,
 	which name functions by label.
+	Run 2026-12-07 (Release, 32-bit Linux): the whole TestCppCompilerLib suite after step 5, 282,876 run, 0 failed.
+	TestBaseLib65 (188 and 186 programs), TestStandardLib65 (67 and 65) and TestSupportLib65 (79 and 75) pass on the
+	65C64 and the W65C816, as does TestLibc65 (155,010 and 155,070 asserts).  hcp65build of the kernal found what step
+	0's survey missed, as it looked for calls only: Kernal/KernalExports.asm exports KernalTicks, a C++ function
+	without parameters, by its label as data (.long _KernalTicks and the name the driver loader matches), so the
+	kernal didn't link; it is _KernalTicks__Fv now (HCP65's commit).  Every .asm's labels without __ were then checked
+	against the file scope functions without parameters: KernalTicks was the only one.  The kernal, the boot, INIT, the
+	shell, ModPlay and the eight drivers build.  Left: TestHCP65Lib and the IDE's debugger checks.
