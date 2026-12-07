@@ -6,8 +6,8 @@
 class CExcellonCommands;
 
 
-TRISTATE ParseExcellonText(char* szText, CExcellonCommands* pcCommands);
-TRISTATE ParseExcellonFile(char* szName, CExcellonCommands* pcCommands);
+TRISTATE	ParseExcellonText(char* szText, CExcellonCommands* pcCommands);
+TRISTATE	ParseExcellonFile(char* szName, CExcellonCommands* pcCommands);
 
 
 #endif // __TEST_EXCELLON_H__
