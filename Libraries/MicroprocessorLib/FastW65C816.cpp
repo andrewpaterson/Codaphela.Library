@@ -2355,6 +2355,7 @@ uint8 CFastW65C816::GetP(void) const				{ return muiP; }
 bool CFastW65C816::IsEmulation(void) const			{ return mbE; }
 bool CFastW65C816::IsStopped(void) const			{ return mbStopped; }
 bool CFastW65C816::IsWaiting(void) const			{ return mbWaiting; }
+bool CFastW65C816::IsInstructionNext(void) const	{ return !mbWaiting && (muiNext == FAST_W65C816_NEXT_INSTRUCTION); }	//Not an interrupt taken, nor a cycle of waiting.
 uint64 CFastW65C816::NumCycles(void) const			{ return muiCycles; }
 
 

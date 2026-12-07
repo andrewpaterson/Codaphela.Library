@@ -24,6 +24,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #include "ThreadLib/ProcessChannel.h"
 #include "DebugProtocol.h"
 #include "DebugTarget.h"
+#include "DebugProfiler.h"
 
 
 #define DEBUG_STEPS_PER_TICK	0x10000		//The most steps of a DM_StepRange in one Tick.
@@ -57,6 +58,11 @@ typedef CArrayTemplate<SDebugBreakpoint>	CArrayDebugBreakpoints;
 //addresses more widely (one set for a mode's every process).  An access in a space that is only aliases (another
 //bus master's, CDebugTarget::GetOtherWatchHit) stops if it is an alias of one.  The watches are filled again when
 //the target's aliases move (CDebugTarget::TakeWatchAliasesChanged).
+//
+//A target that can profile counts a program for the debugger (DM_Profile): the server keeps the profiler
+//(mcProfiler), gives it to the target when the program's last part comes, and sends what was counted
+//(DM_ProfileCounts) when the process counted ends, the computer resets or the debugger asks (DM_EndProfile).  If the
+//debugger goes the count is thrown away.
 class CDebugServer
 {
 protected:
@@ -78,6 +84,9 @@ protected:
 	bool				mbOut;			//A DM_StepOut: steps until a return of its own takes the stack above muiDepth.
 	uint32				muiDepth;		//The stack pointer at the step's last instruction in a range, or where a step out started.
 	size				muiCalls;		//Calls a step over or out has made that haven't returned.
+
+	CDebugProfiler		mcProfiler;
+	CArrayChar			macProfile;		//The program's parts that have come (DM_Profile).
 
 public:
 	void				Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool bStopped = true);
@@ -130,6 +139,10 @@ protected:
 	void				WriteRegister(void* pvData, size uiSize);
 	void				Disassemble(void* pvData, size uiSize);
 	void				Detach(void);
+	void				Profile(void* pvData, size uiSize);
+	void				EndProfile(uint32 uiRequest);
+	void				StopProfile(void);
+	bool				RefuseWhileProfiling(uint32 uiType);
 
 	bool				TargetStep(void);
 	bool				ForceStep(void);

@@ -22,6 +22,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #define __FLAT_W65C816_DEBUG_TARGET_H__
 #include "MicroprocessorLib/FastW65C816.h"
 #include "DebugTarget.h"
+#include "DebugProfiler.h"
 #include "W65C816DebugRegisters.h"
 
 
@@ -35,6 +36,7 @@ protected:
 	uint8*			mpuiMemory;
 	uint32			muiMemorySize;
 	CDebugDecoder*	mpcDecoder;
+	CDebugProfiler*	mpcProfiler;	//While a program is counted in it.
 
 public:
 	void			Init(uint32 uiMemorySize);
@@ -68,11 +70,15 @@ public:
 	bool			Step(void) override;
 	void			Reset(void) override;
 
+	bool			CanProfile(void) const override;
+	void			SetProfiler(CDebugProfiler* pcProfiler) override;
+
 	size			PeekMemory(uint32 uiAddress, void* pvDest, size uiSize) override;
 	size			PokeMemory(uint32 uiAddress, void* pvSource, size uiSize) override;
 	CDebugDecoder*	GetDecoder(void) override;
 
 protected:
+	bool			ProfiledStep(void);
 	static uint8	ReadByte(void* pvContext, uint32 uiAddress);
 	static void		WriteByte(void* pvContext, uint32 uiAddress, uint8 uiValue);
 };

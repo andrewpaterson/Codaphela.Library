@@ -65,7 +65,15 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //A process that fails a check (a kernal program's BREAK(): the kernal's break call, which ends it) stops it while
 //running (DS_Break) where the operating system is told, before the process ends: the stop's uiDataAddress is the
 //address of the process's call, in the process uiUserProcess, whose calls a stack walk goes on into.
-#define DEBUG_PROTOCOL_VERSION		9
+//
+//An emulator that can profile (DEBUG_CAN_PROFILE) counts a program as it runs (Assembler65Lib's
+//CAsm65ProfileCounter): DM_Profile gives it the program's functions and lines where it runs (CAsm65ProfileProgram's
+//Write), in parts, and the space and process to count in; it counts from when the last part comes.  Only
+//instructions run there are counted, so kernel calls, interrupts and other programs aren't in the program's counts.
+//It sends what it counted (CAsm65ProfileCounts' Write, in parts: DM_ProfileCounts) when the process ends, before it
+//says so (DM_ProcessEnded), when the computer resets, or when asked (DM_EndProfile).  A profiled session takes no
+//breakpoints: they are cleared when it starts and refused while it counts.
+#define DEBUG_PROTOCOL_VERSION		10
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
@@ -104,6 +112,8 @@ enum EDebugMessage
 	DM_StepOver,				//Nothing: one instruction, or the whole of a call (and what it calls).
 	DM_StepOut,					//Nothing: until the function it is in returns.
 	DM_Disassemble,				//SDebugDisassemble; answered by DM_Disassembly.
+	DM_Profile,					//SDebugProfileData then the bytes: a part of the program to count.
+	DM_EndProfile,				//Nothing: the counts are sent (DM_ProfileCounts), or a DM_Error if it isn't counting.
 
 	//Emulator to debugger.
 	DM_Welcome = 64,			//SDebugWelcome then SDebugRegister[uiNumRegisters].
@@ -118,6 +128,7 @@ enum EDebugMessage
 	DM_ProcessEnded,			//SDebugProcess, with its exit code.
 	DM_ModuleLoaded,			//SDebugModule.
 	DM_ModulesCleared,			//Nothing: the computer reset.
+	DM_ProfileCounts,			//SDebugProfileData then the bytes: a part of what was counted.
 };
 
 
@@ -142,6 +153,7 @@ enum EDebugStop
 #define DEBUG_CAN_PROCESSES			0x0002		//It runs processes: DM_ProcessStarted, DM_ProcessEnded, and breakpoints in one.
 #define DEBUG_CAN_MODULES			0x0004		//It loads modules: DM_ModuleLoaded, DM_ModulesCleared.
 #define DEBUG_CAN_WATCH				0x0008		//It takes data breakpoints (DBK_Write, DBK_ReadWrite).
+#define DEBUG_CAN_PROFILE			0x0010		//It counts a program as it runs: DM_Profile, DM_EndProfile, DM_ProfileCounts.
 
 
 //Before every message's struct.
@@ -321,6 +333,21 @@ struct SDebugRunning
 struct SDebugRegisters
 {
 	uint32	uiNumRegisters;
+	uint32	uiPadding;
+};
+
+
+//A part of a profile's program (DM_Profile) or counts (DM_ProfileCounts): uiSize bytes at uiOffset of uiTotal, sent in
+//order, each but the last DEBUG_MAX_MEMORY.  DM_Profile's uiSpace (DEBUG_SPACE_ANY or a space's index plus one) and
+//uiProcess (DEBUG_PROCESS_ANY or a process's ID) are where it counts: a kernal's code is counted in the kernel's
+//space, in any process.
+struct SDebugProfileData
+{
+	uint32	uiOffset;
+	uint32	uiSize;
+	uint32	uiTotal;
+	uint32	uiSpace;
+	uint32	uiProcess;
 	uint32	uiPadding;
 };
 

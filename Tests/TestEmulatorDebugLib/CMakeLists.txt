@@ -24,6 +24,9 @@ project(TestEmulatorDebugLib CXX)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
-codaphela_options("${COMMON_DIR}")
+# Assembler65Lib (the profile counter) is in the HCP65 repository, beside CommonLibraries.
+set(HCP65_LIBRARIES_DIR "${CODAPHELA_ROOT}/HCP65/Libraries")
+
+codaphela_options("${COMMON_DIR}" "${HCP65_LIBRARIES_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/TestEmulatorDebugLib.sln" TESTS TestEmulatorDebugLib)

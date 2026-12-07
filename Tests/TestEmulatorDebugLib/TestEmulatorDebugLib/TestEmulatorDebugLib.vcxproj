@@ -113,6 +113,9 @@
     <ProjectReference Include="..\..\..\Libraries\EmulatorDebugLib\EmulatorDebugLib.vcxproj">
       <Project>{f13e4923-1574-4f23-984b-ae4b0b4e7d24}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\..\HCP65\Libraries\Assembler65Lib\Assembler65Lib.vcxproj">
+      <Project>{785fc14c-ccfc-45f8-bf51-2fd3049cea4a}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

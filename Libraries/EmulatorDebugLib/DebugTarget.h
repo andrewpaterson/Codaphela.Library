@@ -86,6 +86,7 @@ struct SDebugInstruction
 
 
 class CDebugTarget;
+class CDebugProfiler;
 
 
 //Knows a processor's instructions: the one place a debugger learns them from.  It lives with whatever knows the
@@ -160,6 +161,10 @@ enum EDebugModuleEvent
 //process runs.  Its processes' breakpoints go when the process ends (its ID may be given to another), and a process
 //that failed a check is told of while events are watched (TakeBreak: the process and its break call's address), before
 //it ends.  A target that loads modules (HasModules) tells of each one loaded, and of them all going, while events are watched.
+//
+//A target that can profile (CanProfile) is given a profiler while a program is counted (SetProfiler, NULL when it
+//is over) and gives it each instruction it runs where the profiler counts (CDebugProfiler::IsCountedIn), described
+//from the processor, as it runs: Run and Step both.
 class CDebugTarget
 {
 public:
@@ -206,6 +211,8 @@ public:
 	virtual uint32				GetCurrentSpace(void) const;
 	virtual uint32				GetCurrentProcess(void) const;
 	virtual uint32				GetUserProcess(void) const;
+	virtual bool				CanProfile(void) const;
+	virtual void				SetProfiler(CDebugProfiler* pcProfiler);
 	virtual bool				IsAtBreakpoint(void) const =0;
 	virtual bool				IsStopped(void) const =0;
 

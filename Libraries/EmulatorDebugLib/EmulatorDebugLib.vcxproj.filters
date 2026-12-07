@@ -33,6 +33,9 @@
     <ClCompile Include="DebugLaunch.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="DebugProfiler.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="Flat65C64DebugTarget.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -54,6 +57,9 @@
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="DebugLaunch.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="DebugProfiler.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="Fast65C64DebugDecoder.h">

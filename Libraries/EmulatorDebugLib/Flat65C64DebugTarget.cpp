@@ -50,6 +50,7 @@ void CFlat65C64DebugTarget::Init(uint8* puiMemory, uint32 uiMemorySize)
 	mpuiMemory = puiMemory;
 	mbOwnMemory = false;
 	mpcDecoder = &mcDecoder;
+	mpcProfiler = NULL;
 }
 
 
@@ -86,8 +87,6 @@ CDataWatches* CFlat65C64DebugTarget::GetSpaceWatches(size uiSpace)	{ return (uiS
 void CFlat65C64DebugTarget::WatchesChanged(void)		{ mcMPU.WatchesChanged(); }
 const SDataWatchHit* CFlat65C64DebugTarget::GetWatchHit(void) const	{ return mcMPU.GetWatchHit(); }
 bool CFlat65C64DebugTarget::IsStopped(void) const			{ return mcMPU.IsStopped(); }
-void CFlat65C64DebugTarget::Run(uint64 uiBudget)	{ mcMPU.Run((size)uiBudget); }
-bool CFlat65C64DebugTarget::Step(void)				{ return mcMPU.Step(); }
 void CFlat65C64DebugTarget::Reset(void)				{ mcMPU.Reset(); }
 
 
@@ -213,3 +212,99 @@ void CFlat65C64DebugTarget::SetDecoder(CDebugDecoder* pcDecoder)
 
 CDebugDecoder* CFlat65C64DebugTarget::GetDecoder(void)				{ return mpcDecoder; }
 EDebugAddressFormat CFlat65C64DebugTarget::GetAddressFormat(void) const	{ return DAF_Flat; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Runs uiBudget instructions, or to a breakpoint or a stop; each counted
+// while a program is profiled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlat65C64DebugTarget::Run(uint64 uiBudget)
+{
+	uint64	ulli;
+
+	if (!mpcProfiler)
+	{
+		mcMPU.Run((size)uiBudget);
+		return;
+	}
+	for (ulli = 0; ulli < uiBudget; ulli++)
+	{
+		if (!ProfiledStep())
+		{
+			break;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFlat65C64DebugTarget::Step(void)
+{
+	if (mpcProfiler)
+	{
+		return ProfiledStep();
+	}
+	return mcMPU.Step();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bare processor is all one space and process: it counts whatever it
+// runs, if the profiler counts there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFlat65C64DebugTarget::CanProfile(void) const
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlat65C64DebugTarget::SetProfiler(CDebugProfiler* pcProfiler)
+{
+	mpcProfiler = (pcProfiler && pcProfiler->IsCountedIn(DEBUG_SPACE_ANY, DEBUG_PROCESS_ANY)) ? pcProfiler : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One instruction, described to the profiler (its first word, S and the
+// frame before and after it, its cycles).  One that didn't run (at a
+// breakpoint) isn't counted.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFlat65C64DebugTarget::ProfiledStep(void)
+{
+	SAsm65ProfileStep	sStep;
+	uint64				ulliBefore;
+	uint32				uiAddress;
+	uint16				uiWord;
+	bool				bStepped;
+
+	uiAddress = mcMPU.GetProgramCounter();
+	uiWord = 0xFFFF;
+	PeekMemory(uiAddress & ~(uint32)1, &uiWord, 2);
+	sStep.uiAddress = uiAddress;
+	sStep.uiS = mcMPU.GetS();
+	sStep.uiFrame = 0;
+	Asm65ProfileStep65C64(uiWord, &sStep);
+	ulliBefore = mcMPU.NumCycles();
+	bStepped = mcMPU.Step();
+	if (mcMPU.NumCycles() != ulliBefore)
+	{
+		sStep.uiCycles = (uint32)(mcMPU.NumCycles() - ulliBefore);
+		sStep.uiSAfter = mcMPU.GetS();
+		sStep.uiFrameAfter = 0;
+		mpcProfiler->Record(&sStep);
+	}
+	return bStepped;
+}

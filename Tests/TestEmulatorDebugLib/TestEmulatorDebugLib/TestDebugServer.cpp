@@ -10,6 +10,7 @@
 #include "EmulatorDebugLib/FlatW65C816DebugTarget.h"
 #include "EmulatorDebugLib/Flat65C64DebugTarget.h"
 #include "EmulatorDebugLib/DebugFormat.h"
+#include "EmulatorDebugLib/DebugProfiler.h"
 #include "TestLib/Assert.h"
 #include "../../TestMicroprocessorLib/TestMicroprocessorLib/Test65C64Context.h"
 
@@ -1213,6 +1214,196 @@ static void TestDebugServerStepOverRecursion(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The node under uiParent for calls of uiFunction, or -1.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestDebugProfileNode(CAsm65ProfileCounts* pcCounts, int iParent, uint32 uiFunction)
+{
+	size	ui;
+
+	for (ui = 1; ui < pcCounts->masNodes.NumElements(); ui++)
+	{
+		if ((pcCounts->masNodes.Get(ui)->iParent == iParent) && (pcCounts->masNodes.Get(ui)->uiFunction == uiFunction))
+		{
+			return (int)ui;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calls of uiFunction from line uiLine, or 0.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 TestDebugProfileCaller(CAsm65ProfileCounts* pcCounts, uint32 uiFunction, uint32 uiLine)
+{
+	size	ui;
+
+	for (ui = 0; ui < pcCounts->masCallers.NumElements(); ui++)
+	{
+		if ((pcCounts->masCallers.Get(ui)->uiFunction == uiFunction) && (pcCounts->masCallers.Get(ui)->uiLine == uiLine))
+		{
+			return pcCounts->masCallers.Get(ui)->ulliCalls;
+		}
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A profiled session on a W65C816: the program's functions and lines go
+// to the emulator in parts (more lines than one message carries), it is
+// counted as it runs to its stp, and the counts come back in parts when
+// asked for.  Breakpoints are refused while it counts.
+//
+//	$3000	JSR $3100		main, line 0
+//	$3003	JSR $3100		line 1
+//	$3006	JSR $3200		line 2
+//	$3009	STP				line 3
+//
+//	$3100	INX				leaf, line 5
+//	$3101	RTS
+//
+//	$3200	JSR $3100		mid, line 7
+//	$3203	RTS				line 8
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestDebugServerProfile(void)
+{
+	CFlatW65C816DebugTarget		cTarget;
+	CTestDebugW65C816Decoder	cDecoder;
+	STestDebugLink				sLink;
+	STestDebugLink*				psLink;
+	CDebugClient*				pcClient;
+	CAsm65ProfileProgram		cProgram;
+	CAsm65ProfileCounts			cCounts;
+	SAsm65ProfileRange*			psFunction;
+	SAsm65ProfileLineStart*		psLine;
+	SAsm65ProfileNode*			psNode;
+	size						ui;
+	size						uiChild;
+	uint64						ulliChildren;
+	int							iMain;
+	int							iMid;
+	static uint8				auiMain[] = { 0x20, 0x00, 0x31, 0x20, 0x00, 0x31, 0x20, 0x00, 0x32, 0xDB };
+	static uint8				auiLeaf[] = { 0xE8, 0x60 };
+	static uint8				auiMid[] = { 0x20, 0x00, 0x31, 0x60 };
+	static uint32				auiFunctions[] = { 0x3000, 0x300A, 0x3100, 0x3102, 0x3200, 0x3204 };
+	static uint32				auiLines[] = { 0x3000, 1, 0x3003, 1, 0x3006, 1, 0x3009, 1, 0x300A, 0, 0x3100, 1, 0x3102, 0, 0x3200, 1, 0x3203, 1, 0x3204, 0 };
+
+	cProgram.Init();
+	for (ui = 0; ui < 3; ui++)
+	{
+		psFunction = cProgram.masFunctions.Add();
+		psFunction->uiStart = auiFunctions[ui * 2];
+		psFunction->uiEnd = auiFunctions[ui * 2 + 1];
+	}
+	for (ui = 0; ui < 10; ui++)
+	{
+		psLine = cProgram.masLines.Add();
+		psLine->uiAddress = auiLines[ui * 2];
+		psLine->uiCounted = auiLines[ui * 2 + 1];
+	}
+	for (ui = 0; ui < 5000; ui++)
+	{
+		psLine = cProgram.masLines.Add();
+		psLine->uiAddress = 0x8000 + (uint32)ui;
+		psLine->uiCounted = 0;
+	}
+
+	cTarget.Init(TEST_DEBUG_W65C816_MEMORY);
+	cTarget.SetDecoder(&cDecoder);
+	psLink = &sLink;
+	AssertTrue(TestDebugLinkInit(psLink, TDT_SharedMemory, &cTarget));
+	pcClient = &psLink->cClient;
+	AssertTrue(pcClient->Hello());
+	TestDebugWaitForStop(psLink, DS_Start, 0);
+	AssertTrue(pcClient->CanProfile());
+	AssertTrue(pcClient->Load(0x3000, auiMain, sizeof(auiMain)));
+	AssertTrue(pcClient->Load(0x3100, auiLeaf, sizeof(auiLeaf)));
+	AssertTrue(pcClient->Load(0x3200, auiMid, sizeof(auiMid)));
+	AssertTrue(pcClient->SetProgramAddress(0x3000));
+
+	//Nothing is counted yet.
+	AssertTrue(pcClient->EndProfile());
+	AssertTrue(TestDebugWait(psLink, &CDebugClient::NumErrors, 1));
+	AssertInt(DM_EndProfile, pcClient->GetErrorType());
+
+	AssertTrue(pcClient->Profile(&cProgram));
+	TestDebugSync(psLink);
+	AssertTrue(pcClient->AddBreakpoint(0x3100, true));
+	AssertTrue(TestDebugWait(psLink, &CDebugClient::NumErrors, 2));
+	AssertInt(DM_AddBreakpoint, pcClient->GetErrorType());
+	AssertTrue(pcClient->Continue());
+	TestDebugWaitForStop(psLink, DS_Stopped, 0x300A);
+	AssertInt(0, (int)pcClient->NumProfileCounts());
+	AssertTrue(pcClient->EndProfile());
+	AssertTrue(TestDebugWait(psLink, &CDebugClient::NumProfileCounts, 1));
+
+	cCounts.Init();
+	AssertTrue(pcClient->GetProfileCounts(&cCounts));
+	AssertTrue(cCounts.Fits(&cProgram));
+	AssertLong(1, cCounts.masFunctions.Get(0)->ulliCalls);
+	AssertLong(3, cCounts.masFunctions.Get(1)->ulliCalls);
+	AssertLong(1, cCounts.masFunctions.Get(2)->ulliCalls);
+	AssertInt(0, cCounts.masFunctions.Get(1)->uiRecursive);
+	AssertLong(cCounts.mulliCycles, cCounts.masFunctions.Get(0)->ulliTotalCycles);
+	AssertLong(cCounts.masLines.Get(5)->ulliCycles, cCounts.masFunctions.Get(1)->ulliTotalCycles);
+	AssertLong(cCounts.masLines.Get(7)->ulliCycles + cCounts.masLines.Get(8)->ulliCycles + cCounts.masLines.Get(5)->ulliCycles / 3, cCounts.masFunctions.Get(2)->ulliTotalCycles);
+	AssertLong(3, cCounts.masLines.Get(5)->ulliEntries);
+	AssertLong(6, cCounts.masLines.Get(5)->ulliInstructions);
+	AssertLong(1, cCounts.masLines.Get(0)->ulliInstructions);
+	AssertLong(1, cCounts.masLines.Get(3)->ulliInstructions);
+	AssertLong(0, cCounts.masLines.Get(4)->ulliInstructions);
+
+	//Call sites: main's first two lines and mid's call leaf, main's third calls mid; main's start was no line's.
+	AssertInt(4, (int)cCounts.masCallers.NumElements());
+	AssertLong(1, TestDebugProfileCaller(&cCounts, 1, 0));
+	AssertLong(1, TestDebugProfileCaller(&cCounts, 1, 1));
+	AssertLong(1, TestDebugProfileCaller(&cCounts, 1, 7));
+	AssertLong(1, TestDebugProfileCaller(&cCounts, 2, 2));
+
+	//The tree: main, leaf (twice) and mid under it, leaf under mid.
+	AssertInt(5, (int)cCounts.masNodes.NumElements());
+	iMain = TestDebugProfileNode(&cCounts, 0, 0);
+	iMid = TestDebugProfileNode(&cCounts, iMain, 2);
+	AssertTrue((iMain > 0) && (iMid > 0));
+	AssertLong(1, cCounts.masNodes.Get(iMain)->ulliCalls);
+	AssertLong(2, cCounts.masNodes.Get(TestDebugProfileNode(&cCounts, iMain, 1))->ulliCalls);
+	AssertLong(1, cCounts.masNodes.Get(iMid)->ulliCalls);
+	AssertLong(1, cCounts.masNodes.Get(TestDebugProfileNode(&cCounts, iMid, 1))->ulliCalls);
+	AssertLong(0, cCounts.masNodes.Get(0)->ulliOwnCycles);
+	for (ui = 1; ui < cCounts.masNodes.NumElements(); ui++)
+	{
+		psNode = cCounts.masNodes.Get(ui);
+		ulliChildren = 0;
+		for (uiChild = 1; uiChild < cCounts.masNodes.NumElements(); uiChild++)
+		{
+			if (cCounts.masNodes.Get(uiChild)->iParent == (int)ui)
+			{
+				ulliChildren += cCounts.masNodes.Get(uiChild)->ulliCycles;
+			}
+		}
+		AssertLong(psNode->ulliOwnCycles + ulliChildren, psNode->ulliCycles);
+	}
+	cCounts.Kill();
+
+	//Counting is over: breakpoints are taken again.
+	AssertTrue(pcClient->AddBreakpoint(0x3100, true));
+	TestDebugSync(psLink);
+	AssertInt(2, (int)pcClient->NumErrors());
+
+	TestDebugLinkKill(psLink, TDT_SharedMemory);
+	cTarget.Kill();
+	cProgram.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDebugServer(void)
@@ -1229,6 +1420,7 @@ void TestDebugServer(void)
 	TestDebugServerDataBreakpoints();
 	TestDebugServerAliasSpace();
 	TestDebugServerStepOverRecursion();
+	TestDebugServerProfile();
 
 	TestStatistics();
 }

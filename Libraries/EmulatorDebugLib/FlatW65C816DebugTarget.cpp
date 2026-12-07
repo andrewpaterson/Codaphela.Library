@@ -31,6 +31,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 void CFlatW65C816DebugTarget::Init(uint32 uiMemorySize)
 {
 	mpcDecoder = NULL;
+	mpcProfiler = NULL;
 	muiMemorySize = uiMemorySize;
 	mpuiMemory = (uint8*)malloc(uiMemorySize);
 	memset(mpuiMemory, 0xEA, uiMemorySize);
@@ -67,8 +68,6 @@ CDataWatches* CFlatW65C816DebugTarget::GetSpaceWatches(size uiSpace)	{ return (u
 void CFlatW65C816DebugTarget::WatchesChanged(void)		{ mcMPU.WatchesChanged(); }
 const SDataWatchHit* CFlatW65C816DebugTarget::GetWatchHit(void) const	{ return mcMPU.GetWatchHit(); }
 bool CFlatW65C816DebugTarget::IsStopped(void) const		{ return mcMPU.IsStopped(); }
-void CFlatW65C816DebugTarget::Run(uint64 uiBudget)	{ mcMPU.Run((size)uiBudget); }
-bool CFlatW65C816DebugTarget::Step(void)				{ return mcMPU.Step(); }
 void CFlatW65C816DebugTarget::Reset(void)			{ mcMPU.Reset(); }
 
 
@@ -147,3 +146,101 @@ void CFlatW65C816DebugTarget::SetDecoder(CDebugDecoder* pcDecoder)
 
 CDebugDecoder* CFlatW65C816DebugTarget::GetDecoder(void)				{ return mpcDecoder; }
 EDebugAddressFormat CFlatW65C816DebugTarget::GetAddressFormat(void) const	{ return DAF_Bank; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Runs uiBudget instructions, or to a breakpoint or a stop; each counted
+// while a program is profiled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlatW65C816DebugTarget::Run(uint64 uiBudget)
+{
+	uint64	ulli;
+
+	if (!mpcProfiler)
+	{
+		mcMPU.Run((size)uiBudget);
+		return;
+	}
+	for (ulli = 0; ulli < uiBudget; ulli++)
+	{
+		if (!ProfiledStep())
+		{
+			break;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFlatW65C816DebugTarget::Step(void)
+{
+	if (mpcProfiler)
+	{
+		return ProfiledStep();
+	}
+	return mcMPU.Step();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A bare processor is all one space and process: it counts whatever it
+// runs, if the profiler counts there.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFlatW65C816DebugTarget::CanProfile(void) const
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CFlatW65C816DebugTarget::SetProfiler(CDebugProfiler* pcProfiler)
+{
+	mpcProfiler = (pcProfiler && pcProfiler->IsCountedIn(DEBUG_SPACE_ANY, DEBUG_PROCESS_ANY)) ? pcProfiler : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One instruction, described to the profiler (its opcode, S and the
+// frame before and after it, its cycles).  One that didn't run (at a
+// breakpoint) isn't counted, nor an interrupt taken or a cycle waiting.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFlatW65C816DebugTarget::ProfiledStep(void)
+{
+	SAsm65ProfileStep	sStep;
+	uint64				ulliBefore;
+	uint32				uiAddress;
+	uint8				uiOpcode;
+	bool				bStepped;
+	bool				bInstruction;
+
+	uiAddress = mcMPU.GetProgramAddress();
+	uiOpcode = 0xFF;
+	PeekMemory(uiAddress, &uiOpcode, 1);
+	sStep.uiAddress = uiAddress;
+	sStep.uiS = mcMPU.GetS();
+	sStep.uiFrame = mcMPU.GetD();
+	Asm65ProfileStepW65C816(uiOpcode, &sStep);
+	bInstruction = mcMPU.IsInstructionNext();
+	ulliBefore = mcMPU.NumCycles();
+	bStepped = mcMPU.Step();
+	if (bInstruction && (mcMPU.NumCycles() != ulliBefore))
+	{
+		sStep.uiCycles = (uint32)(mcMPU.NumCycles() - ulliBefore);
+		sStep.uiSAfter = mcMPU.GetS();
+		sStep.uiFrameAfter = mcMPU.GetD();
+		mpcProfiler->Record(&sStep);
+	}
+	return bStepped;
+}

@@ -154,6 +154,7 @@ public:
 	bool		IsEmulation(void) const;
 	bool		IsStopped(void) const;
 	bool		IsWaiting(void) const;
+	bool		IsInstructionNext(void) const;
 	uint64		NumCycles(void) const;
 
 	bool		AppendDifferences(CW65C816* pcMPU, CChars* psz);

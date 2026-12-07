@@ -42,6 +42,8 @@ void CDebugServer::Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool
 	muiBreakAddress = 0;
 	masRanges.Init();
 	masDataBreakpoints.Init();
+	mcProfiler.Init();
+	macProfile.Init();
 	mbOver = false;
 	mbOut = false;
 	muiDepth = 0;
@@ -55,6 +57,9 @@ void CDebugServer::Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::Kill(void)
 {
+	StopProfile();
+	macProfile.Kill();
+	mcProfiler.Kill();
 	masDataBreakpoints.Kill();
 	masRanges.Kill();
 	free(mpuiMessage);
@@ -152,6 +157,7 @@ void CDebugServer::ResetTarget(void)
 	bool	bRun;
 
 	bRun = (meState == DSS_Running) || (!mbConnected && mpcTarget->IsStopped());
+	EndProfile(0);
 	mpcTarget->Reset();
 	mbStepped = false;
 	if (bRun)
@@ -203,6 +209,11 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 	if (!mbConnected)
 	{
 		Error(uiType, "DM_Hello must be first.");
+		return;
+	}
+
+	if (RefuseWhileProfiling(uiType))
+	{
 		return;
 	}
 
@@ -302,6 +313,19 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 
 	case DM_Detach:
 		Detach();
+		break;
+
+	case DM_Profile:
+		Profile(pvData, uiSize);
+		break;
+
+	case DM_EndProfile:
+		if (!mcProfiler.IsCounting())
+		{
+			Error(uiType, "Not profiling.");
+			break;
+		}
+		EndProfile(muiRequest);
 		break;
 
 	case DM_Quit:
@@ -811,6 +835,10 @@ void CDebugServer::SendEvents(void)
 	eStop = DS_Process;
 	while (mbConnected && mpcTarget->TakeProcessEvent(&eProcessEvent, &sProcess))
 	{
+		if ((eProcessEvent == DPE_Ended) && mcProfiler.IsCounting() && (mcProfiler.GetProcess() == sProcess.uiProcess))
+		{
+			EndProfile(0);
+		}
 		SendProcess((eProcessEvent == DPE_Started) ? DM_ProcessStarted : DM_ProcessEnded, &sProcess);
 		bStop |= eProcessEvent == DPE_Started;
 	}
@@ -827,6 +855,7 @@ void CDebugServer::SendEvents(void)
 		}
 		else
 		{
+			EndProfile(0);
 			Send(DM_ModulesCleared, 0, 0);
 		}
 	}
@@ -1193,6 +1222,7 @@ void CDebugServer::Reset(void* pvData, size uiSize)
 	}
 	psReset = (SDebugReset*)pvData;
 
+	EndProfile(0);
 	mpcTarget->Reset();
 	mbStepped = false;
 	if (psReset->uiRun)
@@ -1368,6 +1398,7 @@ void CDebugServer::Disassemble(void* pvData, size uiSize)
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::Detach(void)
 {
+	StopProfile();
 	ClearBreakpoints();
 	mpcTarget->WatchEvents(false);
 	mbClosed = true;
@@ -1565,7 +1596,8 @@ void CDebugServer::SendWelcome(void)
 	psWelcome->uiAddressBits = (uint32)mpcTarget->NumAddressBits();
 	psWelcome->uiAddressFormat = (uint32)mpcTarget->GetAddressFormat();
 	psWelcome->uiCapabilities = ((mpcTarget->GetDecoder() != NULL) ? DEBUG_CAN_DECODE : 0) | (mpcTarget->HasProcesses() ? DEBUG_CAN_PROCESSES : 0) |
-								 (mpcTarget->HasModules() ? DEBUG_CAN_MODULES : 0) | (mpcTarget->CanWatch() ? DEBUG_CAN_WATCH : 0);
+								 (mpcTarget->HasModules() ? DEBUG_CAN_MODULES : 0) | (mpcTarget->CanWatch() ? DEBUG_CAN_WATCH : 0) |
+								 (mpcTarget->CanProfile() ? DEBUG_CAN_PROFILE : 0);
 	psWelcome->uiNumRegisters = (uint32)uiNumRegisters;
 	strncpy(psWelcome->szProcessor, mpcTarget->GetProcessorName(), DEBUG_PROCESSOR_NAME_SIZE - 1);
 	psWelcome->uiNumSpaces = (uint32)mpcTarget->NumBreakpointSpaces();
@@ -1733,4 +1765,139 @@ bool CDebugServer::IsClosed(void) const
 bool CDebugServer::IsQuitting(void) const
 {
 	return mbQuit;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A part of the program to count (SDebugProfileData then its bytes): the
+// parts come in order, and with the last the target is given the
+// profiler, its breakpoints cleared.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::Profile(void* pvData, size uiSize)
+{
+	SDebugProfileData*	psData;
+
+	if (!mpcTarget->CanProfile())
+	{
+		Error(DM_Profile, "The target can't profile.");
+		return;
+	}
+	if (mcProfiler.IsCounting())
+	{
+		Error(DM_Profile, "Already profiling.");
+		return;
+	}
+	if (uiSize < sizeof(SDebugProfileData))
+	{
+		Error(DM_Profile, "Message too short.");
+		return;
+	}
+	psData = (SDebugProfileData*)pvData;
+	if ((psData->uiSize > uiSize - sizeof(SDebugProfileData)) || (psData->uiSize > DEBUG_MAX_MEMORY) || ((size)psData->uiOffset != macProfile.NumElements()) ||
+		((uint64)psData->uiOffset + psData->uiSize > psData->uiTotal))
+	{
+		macProfile.ReInit();
+		Error(DM_Profile, "Profile part out of order.");
+		return;
+	}
+	macProfile.Add((char*)&psData[1], psData->uiSize);
+	if (macProfile.NumElements() < psData->uiTotal)
+	{
+		return;
+	}
+
+	ClearBreakpoints();
+	if (!mcProfiler.Start(macProfile.GetData(), macProfile.NumElements(), psData->uiSpace, psData->uiProcess))
+	{
+		macProfile.ReInit();
+		Error(DM_Profile, "Not a profile's program.");
+		return;
+	}
+	macProfile.ReInit();
+	mpcTarget->SetProfiler(&mcProfiler);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The count is over, if there is one: the target stops counting and what
+// was counted is sent in parts (DM_ProfileCounts), with uiRequest (the
+// DM_EndProfile's, or 0).
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::EndProfile(uint32 uiRequest)
+{
+	SDebugProfileData*	psData;
+	CArrayChar			acCounts;
+	size				uiDone;
+	size				uiPart;
+
+	if (!mcProfiler.IsCounting())
+	{
+		return;
+	}
+	mpcTarget->SetProfiler(NULL);
+	acCounts.Init();
+	if (!mcProfiler.End(&acCounts))
+	{
+		acCounts.Kill();
+		Error(DM_EndProfile, "The counts couldn't be written.");
+		return;
+	}
+	uiDone = 0;
+	do
+	{
+		uiPart = acCounts.NumElements() - uiDone;
+		if (uiPart > DEBUG_MAX_MEMORY)
+		{
+			uiPart = DEBUG_MAX_MEMORY;
+		}
+		psData = (SDebugProfileData*)GetBody();
+		memset(psData, 0, sizeof(SDebugProfileData));
+		psData->uiOffset = (uint32)uiDone;
+		psData->uiSize = (uint32)uiPart;
+		psData->uiTotal = (uint32)acCounts.NumElements();
+		psData->uiSpace = mcProfiler.GetSpace();
+		psData->uiProcess = mcProfiler.GetProcess();
+		memcpy(&psData[1], acCounts.GetData() + uiDone, uiPart);
+		Send(DM_ProfileCounts, uiRequest, sizeof(SDebugProfileData) + uiPart);
+		uiDone += uiPart;
+	}
+	while (uiDone < acCounts.NumElements());
+	acCounts.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The count is over and thrown away: the debugger went.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::StopProfile(void)
+{
+	if (mcProfiler.IsCounting())
+	{
+		mpcTarget->SetProfiler(NULL);
+		mcProfiler.Stop();
+	}
+	macProfile.ReInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A profiled session takes no breakpoints: one set, added or enabled
+// while counting is refused (DM_Error).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::RefuseWhileProfiling(uint32 uiType)
+{
+	if (mcProfiler.IsCounting() && ((uiType == DM_SetBreakpoints) || (uiType == DM_AddBreakpoint) || (uiType == DM_EnableBreakpoint) || (uiType == DM_EnableAllBreakpoints)))
+	{
+		Error(uiType, "A profiled session takes no breakpoints.");
+		return true;
+	}
+	return false;
 }

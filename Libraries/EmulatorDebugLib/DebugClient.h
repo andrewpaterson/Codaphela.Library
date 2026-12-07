@@ -22,9 +22,11 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #define __DEBUG_CLIENT_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/ArrayChar.h"
 #include "ThreadLib/ProcessChannel.h"
 #include "DebugProtocol.h"
 #include "DebugMemoryCache.h"
+#include "DebugProfiler.h"
 
 
 enum EDebugClientState
@@ -54,6 +56,10 @@ struct SDebugProcessEvent
 //Memory is read from what has come since the target last stopped (CDebugMemoryCache): ReadMemory is false for what
 //hasn't, FetchMemory asks for all of that in one DM_Memory, and NumMemoryReplies goes up when it has come.
 //IsMemoryFilled says whether everything read has come.
+//
+//A profiled run (Profile, given the program's functions and lines where it runs) is counted by the emulator, which
+//sends the counts when it is over (DM_ProfileCounts): NumProfileCounts goes up when they have all come, and
+//GetProfileCounts reads them.
 //
 //A request that moves the processor is always answered by its state (DM_Stopped or DM_Running) or an error, so
 //IsBusy says whether the last such request is still to be answered: no other should be sent until it has been.
@@ -106,6 +112,10 @@ protected:
 	CChars				mszError;
 	size				muiNumErrors;
 
+	CArrayChar			macProfileCounts;		//The counts' parts that have come (DM_ProfileCounts).
+	size				muiProfileCountsSize;	//The last counts', once they have all come.
+	size				muiNumProfileCounts;
+
 public:
 	void				Init(CProcessChannel* pcChannel);
 	void				Kill(void);
@@ -134,6 +144,8 @@ public:
 	uint32				WriteMemory(uint32 uiAddress, void* pvData, size uiSize, uint32 uiSpace = DEBUG_SPACE_ANY);
 	uint32				Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand = DEBUG_NO_ADDRESS);
 	uint32				Detach(void);
+	uint32				Profile(CAsm65ProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY);
+	uint32				EndProfile(void);
 	uint32				Quit(void);
 
 	bool				Poll(int iTimeoutMilliseconds);
@@ -150,6 +162,7 @@ public:
 	EDebugAddressFormat	GetAddressFormat(void) const;
 	bool				CanDecode(void);
 	bool				CanWatch(void) const;
+	bool				CanProfile(void) const;
 	size				NumBreakpointSpaces(void) const;
 	const char*			GetBreakpointSpaceName(size uiIndex);
 	bool				FindBreakpointSpace(const char* szName, uint32* puiSpace);
@@ -194,6 +207,9 @@ public:
 	uint32				GetErrorRequest(void) const;
 	size				NumErrors(void);
 
+	size				NumProfileCounts(void);
+	bool				GetProfileCounts(CAsm65ProfileCounts* pcDest);
+
 protected:
 	void				Handle(uint32 uiType, uint8* puiData, size uiSize);
 	void				Welcome(void* pvData, size uiSize);
@@ -206,6 +222,7 @@ protected:
 	void				Process(bool bStarted, void* pvData, size uiSize);
 	void				Module(void* pvData, size uiSize);
 	void				ModulesCleared(void);
+	void				ProfileCounts(void* pvData, size uiSize);
 	void				Answered(uint32 uiRequest);
 	void				ForgetMemory(void);
 	uint32				SendMemory(uint32 uiType, uint32 uiSpace, uint32 uiAddress, void* pvData, size uiSize);
