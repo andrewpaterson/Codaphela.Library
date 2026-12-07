@@ -86,6 +86,7 @@
     <ClCompile Include="CPPHighlighter.cpp" />
     <ClCompile Include="CPPSymbolKey.cpp" />
     <ClCompile Include="CPPIndex.cpp" />
+    <ClCompile Include="CPPIndexBodies.cpp" />
     <ClCompile Include="CPPSemanticPass.cpp" />
     <ClCompile Include="CPPTypeWriter.cpp" />
     <ClCompile Include="CPP65IRFrontEnd.cpp" />
@@ -417,6 +418,7 @@
     <ClInclude Include="CPPHighlighter.h" />
     <ClInclude Include="CPPSymbolKey.h" />
     <ClInclude Include="CPPIndex.h" />
+    <ClInclude Include="CPPIndexBodies.h" />
     <ClInclude Include="CPPSemanticPass.h" />
     <ClInclude Include="CPPTypeWriter.h" />
     <ClInclude Include="CPP65IRFrontEnd.h" />

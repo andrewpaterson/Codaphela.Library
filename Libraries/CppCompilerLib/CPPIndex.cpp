@@ -168,6 +168,7 @@ void CCPPIndex::Init(void)
 	masBaseLinks.Init();
 	masVirtuals.Init();
 	masSuppressions.Init();
+	mcBodies.Init();
 	mcHierarchyKeys.Init();
 }
 
@@ -182,6 +183,7 @@ void CCPPIndex::Kill(void)
 	CCPPIndexSymbol*	pcSymbol;
 
 	mcHierarchyKeys.Kill();
+	mcBodies.Kill();
 	KillIndexSuppressions(&masSuppressions);
 	masVirtuals.Kill();
 	masBaseLinks.Kill();
@@ -227,6 +229,7 @@ void CCPPIndexUnit::Init(void)
 	maiBaseLinks.Init();
 	maiVirtuals.Init();
 	masSuppressions.Init();
+	mcBodies.Init();
 	mcCachedKeys.Init();
 	mpcLastFile = NULL;
 	miLastFile = -1;
@@ -240,6 +243,7 @@ void CCPPIndexUnit::Init(void)
 void CCPPIndexUnit::Kill(void)
 {
 	mcCachedKeys.Kill();
+	mcBodies.Kill();
 	KillIndexSuppressions(&masSuppressions);
 	maiVirtuals.Kill();
 	maiBaseLinks.Kill();
@@ -437,6 +441,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	//The macros first: where a macro declares a class (ARRAY_BLOCK), the text there is the macro's name.
 	GatherMacros(pcTokeniser, pcDest, pcIndexed);
 	GatherSuppressions(pcTokeniser, pcTree, pcDest, pcIndexed);
+	CCPPIndexBodies::Gather(pcTokeniser, pcTree, pcDest, pcIndexed);
 
 	for (i = 0; i < uiNumTokens; i++)
 	{
@@ -753,6 +758,16 @@ CCPPSyntax* CCPPIndex::FindSuppressed(CCPPSyntax* pcNode, int32 iToken, bool bRo
 //
 //
 //////////////////////////////////////////////////////////////////////////
+CCPPIndexBodies* CCPPIndex::GetBodies(void)
+{
+	return &mcBodies;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 size CCPPIndex::NumSuppressions(void) const
 {
 	return masSuppressions.NumElements();
@@ -948,6 +963,7 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 			psSuppression->szNames.Init(psUnitSuppression->szNames.Text());
 		}
 	}
+	mcBodies.Merge(&pcUnit->mcBodies, &aiFiles);
 	aiFiles.Kill();
 	aiSymbols.Kill();
 }
@@ -1373,6 +1389,7 @@ void CCPPIndex::RemoveFile(const char* szFileName)
 			masSuppressions.RemoveAt(i - 1, true);
 		}
 	}
+	mcBodies.RemoveFile((uint32)iFile);
 }
 
 

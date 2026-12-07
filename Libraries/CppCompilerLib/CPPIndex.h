@@ -29,6 +29,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/HashSetString.h"
 #include "CPPSymbolKey.h"
 #include "CPPSemanticPass.h"
+#include "CPPIndexBodies.h"
 
 
 class CCPPSyntaxLinkageSpecification;
@@ -179,6 +180,7 @@ public:
 	CArrayInt			maiBaseLinks;	//Triples: a class's key, one of its base classes' key and the file (in mcFiles) saying so.
 	CArrayInt			maiVirtuals;	//Pairs: the key of a member function declared virtual, override or final, and the file.
 	CArrayIndexSuppressions	masSuppressions;	//The //noinspection comments, their files in mcFiles.
+	CCPPIndexBodies		mcBodies;		//The function bodies, their files in mcFiles.
 	CHashMapLongTemplate<int32>	mcCachedKeys;	//A symbol's (or a function declarator's) key, by its address: -1 if it has none.
 	CSourceFile*		mpcLastFile;	//The file the last name added was in,
 	int					miLastFile;		//and its index in mcFiles.
@@ -259,6 +261,7 @@ friend class CCPPIndexContainerChildren;
 friend class CCPPIndexHierarchyChildren;
 friend class CCPPIndexUsageChildren;
 friend class CCPPIndexSuppressedChildren;
+friend class CCPPBodyBlocksFinder;
 protected:
 	CHashSetString<>		mcFiles;		//The files' names, each by its index (SCPPIndexLocation's uiFile).
 	CArrayIndexSymbols		mapcSymbols;
@@ -267,6 +270,7 @@ protected:
 	CArrayIndexBaseLinks	masBaseLinks;	//Each class's base classes, by the files saying so; the symbols' maiBases and
 	CArrayIndexVirtuals		masVirtuals;	//maiDerived and mbVirtual are made from these.
 	CArrayIndexSuppressions	masSuppressions;	//The files' //noinspection comments (GatherSuppressions).
+	CCPPIndexBodies			mcBodies;		//The files' function bodies (CCPPIndexBodies::Gather).
 	CHashMapLongTemplate<int32>	mcHierarchyKeys;	//Each link's and virtual's key (GetHierarchyKey): each is kept once.
 
 public:
@@ -290,6 +294,7 @@ public:
 	char*				Print(CChars* pszDest);
 	size				NumSuppressions(void) const;
 	SCPPIndexSuppression*	GetSuppression(size uiIndex);
+	CCPPIndexBodies*	GetBodies(void);
 
 protected:
 	static void			GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);

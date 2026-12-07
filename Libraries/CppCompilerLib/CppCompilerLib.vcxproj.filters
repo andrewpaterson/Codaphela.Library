@@ -300,6 +300,9 @@
     <ClCompile Include="CPPIndex.cpp">
       <Filter>Source\Highlighter</Filter>
     </ClCompile>
+    <ClCompile Include="CPPIndexBodies.cpp">
+      <Filter>Source\Highlighter</Filter>
+    </ClCompile>
     <ClCompile Include="CPPSemanticPass.cpp">
       <Filter>Source\Highlighter</Filter>
     </ClCompile>
@@ -1281,6 +1284,9 @@
       <Filter>Source\Highlighter</Filter>
     </ClInclude>
     <ClInclude Include="CPPIndex.h">
+      <Filter>Source\Highlighter</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPIndexBodies.h">
       <Filter>Source\Highlighter</Filter>
     </ClInclude>
     <ClInclude Include="CPPSemanticPass.h">

@@ -2550,6 +2550,118 @@ int F(void) { return 3; }\n");
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A body as the DuplicatedCode check sees it: its name and place, its
+// tokens (a local written $name, a literal #text), and each statement's
+// block, size and place.
+//
+//////////////////////////////////////////////////////////////////////////
+static void PrintIndexBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CChars* pszDest)
+{
+	CCPPIndexBodies*	pcBodies;
+	size				i;
+	int32				iToken;
+	SCPPIndexStatement*	psStatement;
+
+	pcBodies = pcIndex->GetBodies();
+	pszDest->Append(psBody->szName.Text());
+	pszDest->Append(" ");
+	pszDest->Append(psBody->iLine + 1);
+	pszDest->Append(":");
+	pszDest->Append(psBody->iColumn + 1);
+	pszDest->Append("\n ");
+	for (i = 0; i < psBody->maiTokens.NumElements(); i++)
+	{
+		iToken = psBody->maiTokens.GetValue(i);
+		pszDest->Append(" ");
+		if ((iToken & CPP_BODY_TOKEN_KIND_MASK) == CPPBT_Local)
+		{
+			pszDest->Append("$");
+		}
+		else if ((iToken & CPP_BODY_TOKEN_KIND_MASK) != CPPBT_Fixed)
+		{
+			pszDest->Append("#");
+		}
+		pszDest->Append(pcBodies->GetText(iToken));
+	}
+	pszDest->Append("\n");
+	for (i = 0; i < psBody->masStatements.NumElements(); i++)
+	{
+		psStatement = psBody->masStatements.Get(i);
+		pszDest->Append("  block ");
+		pszDest->Append(psStatement->iBlock);
+		pszDest->Append(" tokens ");
+		pszDest->Append(psStatement->iFirst);
+		pszDest->Append("-");
+		pszDest->Append(psStatement->iLast);
+		pszDest->Append(" size ");
+		pszDest->Append(psStatement->iSize);
+		pszDest->Append(" at ");
+		pszDest->Append(psStatement->iLine + 1);
+		pszDest->Append(":");
+		pszDest->Append(psStatement->iColumn + 1);
+		pszDest->Append(" to ");
+		pszDest->Append(psStatement->iLastLine + 1);
+		pszDest->Append(":");
+		pszDest->Append(psStatement->iLastColumn + 1);
+		pszDest->Append("\n");
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index keeps each function body's tokens, its locals (parameters
+// and variables, written alone) and literals marked, and its blocks'
+// statements, for the DuplicatedCode check.  Merged once, and forgotten
+// with the file.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexBodies(void)
+{
+	CCPPIndex	cIndex;
+	CChars		sz;
+	size		i;
+
+	cIndex.Init();
+	IndexText(&cIndex, "B.cpp", "\
+#define TWICE(x) ((x) * 2)\n\
+struct SPoint { int x; int Get(void) { return x; } };\n\
+int Sum(SPoint* psPoint, int n)\n\
+{\n\
+	int x = 0;\n\
+	for (int i = 0; i < n; i++)\n\
+	{\n\
+		x += psPoint[i].x + TWICE(i);\n\
+	}\n\
+	return x + 'a';\n\
+}\n\
+int Declared(void);\n");
+
+	sz.Init();
+	for (i = 0; i < cIndex.GetBodies()->NumBodies(); i++)
+	{
+		PrintIndexBody(&cIndex, cIndex.GetBodies()->GetBody(i), &sz);
+	}
+	AssertString("\
+SPoint::Get 2:24\n\
+  { return x ; }\n\
+  block 0 tokens 1-3 size 1 at 2:40 to 2:48\n\
+Sum 3:1\n\
+  { int $x = #0 ; for ( int $i = #0 ; $i < $n ; $i ++ ) { $x += $psPoint [ $i ] . x + ( ( $i ) * #2 ) ; } return $x + #'a' ; }\n\
+  block 0 tokens 1-5 size 1 at 5:2 to 5:11\n\
+  block 0 tokens 6-38 size 2 at 6:2 to 9:2\n\
+  block 0 tokens 39-43 size 1 at 10:2 to 10:16\n\
+  block 1 tokens 21-37 size 1 at 8:3 to 8:31\n", sz.Text());
+	sz.Kill();
+
+	cIndex.RemoveFile("B.cpp");
+	AssertInt(0, (int)cIndex.GetBodies()->NumBodies());
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndex(void)
@@ -2576,6 +2688,7 @@ void TestCppIndex(void)
 	TestCppIndexCLinkage();
 	TestCppIndexInternalLinkage();
 	TestCppIndexSuppressions();
+	TestCppIndexBodies();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();
 	TestCppIndexSemanticPassWarnings();
