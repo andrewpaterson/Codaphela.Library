@@ -425,7 +425,7 @@ parameters.  Every argument is written, defaults included: `Box<int>` of
 | `"_J" {"L" value "E"} "E"` | a value pack | `Sum<1, -2, 3>()` is `_Sum__T_JL1ELn2EL3EE` |
 | `"_X" variable "E"` | a reference to a global | `Ref<g>()` is `_Ref__T_X_gE` |
 | `"_XA" variable "E"` | a pointer to a global | `Ptr<&g>()` is `_Ptr__T_XA_gE` |
-| `"_X" function "E"` | a function or its address | `Call<Fn>()` and `Call<&Fn>()` are `_Call__T_X_FnE`; `Call<S::Sf>()` is `_Call__T_X_S__SfE` |
+| `"_X" function "E"` | a function or its address | `Call<Fn>()` and `Call<&Fn>()` of `int Fn()` are `_Call__T_X_Fn__FvE`; `Call<S::Sf>()` is `_Call__T_X_S__SfE` |
 | `"_XM" class identifier "E"` | a pointer to a data member | `Mem<&S::m>(S)` is `_Mem__T_XMC1SmE__FC1S` |
 | `"_XNE"` | `nullptr` for a pointer | `Null<nullptr>()` is `_Null__T_XNE` |
 | `"_Y" scopes identifier "E"` | a template | `TT<Box>()` is `_TT__T_YBoxE` |

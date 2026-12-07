@@ -115,6 +115,8 @@ Step 5 (E).  A namespace-scope const variable that isn't extern or inline (inter
 Step 6.  The pages: names.md (the grammar, At a glance, Templates, Unnamed namespaces, Closures, and Labels that can
 	meet rewritten as what keeps labels apart), linkage in declarations.md for E, and wherever a page shows a label
 	that moved.  CompilerDocsPlan.txt question 36 marked.
+	Done 2026-12-07: the pages were each changed with their step (names.md's Labels that can meet rewritten with
+	step 5); names.md's Templates table's Call<Fn> was the one label left.  CompilerDocsPlan.txt question 36 marked.
 
 Step 7.  The whole TestCppCompilerLib suite; the 65 suites on both processors (Release); TestLibc65 on both; the HCP65
 	programs rebuilt with hcp65build (the kernal, the shell, ModPlay) and TestHCP65Lib; the IDE's debugger checks,
