@@ -76,6 +76,7 @@ enum ECPPUsageType
 #define CPPIF_C_LINKAGE		0x04	//A declaration inside extern "C": a function's or variable's label is only its name.
 #define CPPIF_INTERNAL		0x10	//A declaration of a free function with internal linkage: static, or in an unnamed namespace.  Only its own unit can call it, and another unit's of the same name has the same key.
 #define CPPIF_PRIVATE		0x20	//A declaration of a class's private member, in its class: only the class and its friends can use it.
+#define CPPIF_WRITE_READ	0x40	//A write whose expression's value is used, so a read too: if (i++ > 3), while ((c = Next()) != 0).
 #define CPPIF_INSTANCE		0x08	//A name in a template's declaration that the type checker resolved, which it does in the
 //template's instances: mp->Init() in CHolder<M> is CFoo::Init in CHolder<CFoo>, and a
 //reference of whatever else it is in another instance (CCPPIndex::FindFamily).
@@ -110,6 +111,7 @@ struct SCPPIndexToken
 	bool					bCLinkage;		//It names what a declaration inside extern "C" declares.
 	bool					bInternal;		//It names a function a declaration gives internal linkage (CPPIF_INTERNAL).
 	bool					bPrivate;		//It names a class's private member where the class declares it (CPPIF_PRIVATE).
+	bool					bWriteRead;		//It is written by an expression whose value is used (CPPIF_WRITE_READ).
 };
 
 
@@ -314,7 +316,8 @@ protected:
 	static void			FindContainers(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens);
 	static void			FindUsageTypes(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens, SCPPUsageContext* psContext);
 	static void			FillUsageType(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens, ECPPUsageType eUsage);
-	static void			SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pasTokens, ECPPUsageType eUsage);
+	static SCPPIndexToken*	SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pasTokens, ECPPUsageType eUsage);
+	static bool			IsValueUsed(CCPPSyntax* pcExpression);
 	static ECPPUsageType	GetDeclarationUsageType(CCPPSyntax* pcNode, ECPPUsageScope eScope);
 	static ECPPUsageType	GetSymbolUsageType(CCPPSymbol* pcSymbol, ECPPUsageType eUsage);
 	static void			FindHierarchy(CCPPTokeniser* pcTokeniser, CCPPSymbolKey* pcKeys, CCPPSyntaxTree* pcTree, CCPPSyntax* pcNode, CCPPIndexUnit* pcDest);

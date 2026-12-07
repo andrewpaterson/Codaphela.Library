@@ -1152,6 +1152,61 @@ SBox::i\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A write whose expression's value is used is flagged CPPIF_WRITE_READ:
+// an increment in a condition, an assignment compared.  Not one that is a
+// statement of its own, a for's increment or a comma's left side.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexWriteRead(void)
+{
+	CCPPIndex			cIndex;
+	CChars				sz;
+
+	cIndex.Init();
+	IndexText(&cIndex, "W.cpp", "\
+int Next(void);\n\
+int Count(void)\n\
+{\n\
+	int i;\n\
+	int c;\n\
+	int j;\n\
+	i = 0;\n\
+	if (i++ > 3) { return 1; }\n\
+	while ((c = Next()) != 0) { }\n\
+	for (j = 0; j < 3; j++, i--) { }\n\
+	return 0;\n\
+}\n");
+
+	sz.Init();
+	cIndex.Print(&sz);
+	AssertString("\
+Next()\n\
+  W.cpp:1:5 declaration\n\
+  W.cpp:9:14 reference\n\
+Count()\n\
+  W.cpp:2:5 definition\n\
+@W.cpp:4:6:i\n\
+  W.cpp:4:6 declaration\n\
+  W.cpp:7:2 reference\n\
+  W.cpp:8:6 reference write-read\n\
+  W.cpp:10:26 reference\n\
+@W.cpp:5:6:c\n\
+  W.cpp:5:6 declaration\n\
+  W.cpp:9:10 reference write-read\n\
+@W.cpp:6:6:j\n\
+  W.cpp:6:6 declaration\n\
+  W.cpp:10:7 reference\n\
+  W.cpp:10:14 reference\n\
+  W.cpp:10:21 reference\n\
+", sz.Text());
+	sz.Kill();
+
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each place records the class or function definition it is in, where
 // Find Usages groups it: a member declared in its class, used in a member
 // function and in a free function.
@@ -2767,6 +2822,7 @@ void TestCppIndex(void)
 	TestCppIndexCLinkage();
 	TestCppIndexInternalLinkage();
 	TestCppIndexPrivateMember();
+	TestCppIndexWriteRead();
 	TestCppIndexSuppressions();
 	TestCppIndexBodies();
 	TestCppIndexContainers();

@@ -35,6 +35,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxEnumSpecifier.h"
 #include "CPPSyntaxLinkageSpecification.h"
 #include "CPPSyntaxNamespace.h"
+#include "CPPSyntaxForStatement.h"
 #include "CPPAccess.h"
 #include "CPPSyntaxCallExpression.h"
 #include "CPPSyntaxIdExpression.h"
@@ -509,7 +510,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 			//In a template's body, a reference of what it resolved to in each instance.
 			for (; psResolved; psResolved = pcPass->GetNextResolved(psResolved))
 			{
-				GatherResolved(&cKeys, psResolved, psSource, asTokens.Get(i)->bTemplate ? CPPIF_INSTANCE : 0, (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
+				GatherResolved(&cKeys, psResolved, psSource, (uint8)((asTokens.Get(i)->bTemplate ? CPPIF_INSTANCE : 0) | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
 			}
 		}
 		else
@@ -521,6 +522,10 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 			if (asTokens.Get(i)->bInternal && (psSymbol->uiRole == CPPTR_Declaration))
 			{
 				uiFlags |= CPPIF_INTERNAL;
+			}
+			if (asTokens.Get(i)->bWriteRead)
+			{
+				uiFlags |= CPPIF_WRITE_READ;
 			}
 			if (asTokens.Get(i)->bPrivate && (psSymbol->uiRole == CPPTR_Declaration))
 			{
@@ -1075,6 +1080,7 @@ void CCPPIndex::FindUsageTypes(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens,
 	ECPPSyntax				eKind;
 	ECppTokens				eOperator;
 	CCPPSyntaxName*			pcName;
+	SCPPIndexToken*			psToken;
 
 	sContext = *psContext;
 	cChildren.mpasTokens = pasTokens;
@@ -1161,14 +1167,22 @@ void CCPPIndex::FindUsageTypes(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens,
 		eOperator = ((CCPPSyntaxBinaryExpression*)pcNode)->meOperator;
 		if (IsCPPAssignment(eOperator))
 		{
-			SetNameUsageType(((CCPPSyntaxBinaryExpression*)pcNode)->mpcLeft, pasTokens, CPPUT_Write);
+			psToken = SetNameUsageType(((CCPPSyntaxBinaryExpression*)pcNode)->mpcLeft, pasTokens, CPPUT_Write);
+			if (psToken && IsValueUsed(pcNode))
+			{
+				psToken->bWriteRead = true;
+			}
 		}
 		break;
 	case CPPS_UnaryExpression:
 		eOperator = ((CCPPSyntaxUnaryExpression*)pcNode)->meOperator;
 		if ((eOperator == CT_Increment) || (eOperator == CT_Decrement))
 		{
-			SetNameUsageType(((CCPPSyntaxUnaryExpression*)pcNode)->mpcOperand, pasTokens, CPPUT_Write);
+			psToken = SetNameUsageType(((CCPPSyntaxUnaryExpression*)pcNode)->mpcOperand, pasTokens, CPPUT_Write);
+			if (psToken && IsValueUsed(pcNode))
+			{
+				psToken->bWriteRead = true;
+			}
 		}
 		break;
 	case CPPS_MemberInitializer:
@@ -1212,7 +1226,7 @@ void CCPPIndex::FillUsageType(CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens, 
 // other expression names nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndex::SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pasTokens, ECPPUsageType eUsage)
+SCPPIndexToken* CCPPIndex::SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pasTokens, ECPPUsageType eUsage)
 {
 	CCPPSyntaxName*	pcName;
 	SCPPIndexToken*	psToken;
@@ -1223,7 +1237,7 @@ void CCPPIndex::SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pa
 	}
 	if (pcExpression == NULL)
 	{
-		return;
+		return NULL;
 	}
 	if (pcExpression->GetKind() == CPPS_IdExpression)
 	{
@@ -1235,7 +1249,7 @@ void CCPPIndex::SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pa
 	}
 	else
 	{
-		return;
+		return NULL;
 	}
 	if (pcName && pcName->GetLast() && (pcName->GetLast()->miName >= 0))
 	{
@@ -1244,7 +1258,42 @@ void CCPPIndex::SetNameUsageType(CCPPSyntax* pcExpression, CArrayIndexTokens* pa
 		{
 			psToken->uiUsage = (uint8)eUsage;
 		}
+		return psToken;
 	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what pcExpression (an assignment, an increment or a decrement)
+// yields is used: it isn't a statement of its own, a for's increment or
+// a comma's left side (or its right, when the comma's isn't used).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::IsValueUsed(CCPPSyntax* pcExpression)
+{
+	CCPPSyntax*	pcParent;
+
+	pcParent = pcExpression->mpcParent;
+	while (pcParent && (pcParent->GetKind() == CPPS_ParenthesisedExpression))
+	{
+		pcExpression = pcParent;
+		pcParent = pcParent->mpcParent;
+	}
+	if ((pcParent == NULL) || (pcParent->GetKind() == CPPS_ExpressionStatement))
+	{
+		return false;
+	}
+	if (pcParent->GetKind() == CPPS_ForStatement)
+	{
+		return (CCPPSyntax*)((CCPPSyntaxForStatement*)pcParent)->mpcIncrement != pcExpression;
+	}
+	if ((pcParent->GetKind() == CPPS_BinaryExpression) && (((CCPPSyntaxBinaryExpression*)pcParent)->meOperator == CT_Comma))
+	{
+		return (((CCPPSyntaxBinaryExpression*)pcParent)->mpcLeft != pcExpression) && IsValueUsed(pcParent);
+	}
+	return true;
 }
 
 
@@ -2490,6 +2539,10 @@ char* CCPPIndex::Print(CChars* pszDest)
 			if (psLocation->uiFlags & CPPIF_PRIVATE)
 			{
 				pszDest->Append(" private");
+			}
+			if (psLocation->uiFlags & CPPIF_WRITE_READ)
+			{
+				pszDest->Append(" write-read");
 			}
 			pszDest->AppendNewLine();
 			szFile.Kill();
