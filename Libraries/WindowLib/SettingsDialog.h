@@ -70,7 +70,7 @@ public:
 	bool			Load(CObjectReader* pcFile) override;
 
 	void			AddPage(Ptr<CSettingsPage> pPage);
-	bool			Show(void);
+	bool			Show(size uiPage = 0);
 	Ptr<CDialog>	GetDialog(void) const;
 
 protected:

@@ -174,17 +174,21 @@ void CSettingsDialog::PageSelected(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The first page is shown.  True, once every page has kept what it was
-// given, if OK closed it.
+// The page uiPage is shown, the first if there is no such page.  True,
+// once every page has kept what it was given, if OK closed it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CSettingsDialog::Show(void)
+bool CSettingsDialog::Show(size uiPage)
 {
 	bool	bResult;
 	size	i;
 
-	mpDialog->SetBody(mpPageHolder->GetParent(), maPages.Get(0)->GetFirstEditor());
-	mpPageList->Select(0);
+	if (uiPage >= maPages.NumElements())
+	{
+		uiPage = 0;
+	}
+	mpDialog->SetBody(mpPageHolder->GetParent(), maPages.Get(uiPage)->GetFirstEditor());
+	mpPageList->Select((int32)uiPage);
 	bResult = mpDialog->Show(SETTINGS_DIALOG_WIDTH, SETTINGS_DIALOG_HEIGHT);
 	if (bResult)
 	{
