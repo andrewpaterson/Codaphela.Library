@@ -330,7 +330,9 @@ direct page.  The recorder is given the linker's map, which says where each func
 section is, and the program's line table, which says which source line each address is for, and
 adds the run to the profile when it ends.  Without a line table only the functions are measured.
 
-`hcp65build` and the IDE don't profile.  The Lib65 suites' runner does
+The IDE's Profile command ([Profiling](../../ide/profiling.md)) counts a program in the emulator
+instead, with [`CAsm65ProfileCounter`]: the same counts, sent back and made into a profile by
+[`CAsm65ProfileRecorder::AddCounts`].  The Lib65 suites' runner profiles too
 ([Running the Lib65 suites](../testing.md#running-the-lib65-suites)): `TEST_PROJECT65_PROFILE`
 names the file to write, builds with the line table on, runs the programs one after another into
 the one profile and writes it when they are done; `TEST_PROJECT65_PROFILE_REPORT` also writes the
