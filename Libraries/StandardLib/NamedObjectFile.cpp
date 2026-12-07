@@ -61,10 +61,13 @@ static void NamedObjectFileSplit(const char* szFilename, CChars* pszDirectory, C
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A way in (a writer: it saves): the lock is held while pcObject and what
+// it points to are written.
 //
 //////////////////////////////////////////////////////////////////////////
 bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename)
 {
+	CObjectsGuard				cObjectsGuard(pcObject);
 	CExternalObjectSerialiser	cSerialiser;
 	CChunkFileObjectWriter		cWriter;
 	CChars						szDirectory;
@@ -85,10 +88,13 @@ bool WriteNamedObjectFile(CBaseObject* pcObject, const char* szFilename)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A way in (a writer: it loads): the lock of the running thread's object
+// system is held while the objects are read into it.
 //
 //////////////////////////////////////////////////////////////////////////
 CBaseObject* ReadNamedObjectFile(const char* szFilename, const char* szObjectName)
 {
+	CObjectsGuard					cObjectsGuard(ObjectsCurrent());
 	CExternalObjectDeserialiser		cDeserialiser;
 	CChunkFileSystemObjectReader	cReader;
 	CBaseObject*					pcObject;

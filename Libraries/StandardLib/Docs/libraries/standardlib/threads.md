@@ -87,6 +87,10 @@ there) as one of:
 | - | Touches only the caller's own object or what never changes once an object exists. | none |
 | H | The home thread alone, no other thread registered: set-up and shut-down. | none |
 
+The audit missed [`WriteNamedObjectFile`] and [`ReadNamedObjectFile`], free functions written the day the guards went
+in.  A Debug run of TestSculptLib opening a page with the locking on found them (2026-12-07): both are W, each
+guarding the object system it writes from or reads into.
+
 The guard ([`CObjectsGuard`]) is one inline test of [`gbObjectsLocking`] with the locking itself out of line, so a
 program with one thread pays a test and a branch never taken.  Nothing at all is in `operator->`
 ([`CPointer::Dereference`]): a lock there took it from 1.3 to 9.2 ns, and even an unused test cost 0.5 ns.  The lock

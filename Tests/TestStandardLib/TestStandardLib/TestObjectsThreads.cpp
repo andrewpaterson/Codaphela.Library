@@ -21,6 +21,7 @@
 #include "StandardLib/ArrayWeakObject.h"
 #include "StandardLib/IndexObject.h"
 #include "StandardLib/MapObject.h"
+#include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/SetObject.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Object.h"
@@ -1301,6 +1302,7 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 {
 	Ptr<CString>			pStored;
 	Ptr<CString>			pOther;
+	Ptr<CString>			pNamed;
 	Ptr<CRoot>				pRoot;
 	Ptr<CFreeObjects>		pFreeObjects;
 	CPointer				pFound;
@@ -1450,6 +1452,16 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	pStored = pFound;
 	pFound = NULL;
 	AssertString("kept", pStored->Text());
+
+	//Written to a file of its own, let go of, and read back (NamedObjectFile.h).
+	pNamed = ONMalloc<CString>("Named", "filed");
+	AssertWayIn(bResult = WriteNamedObjectFile(&pNamed, TEST_OBJECTS_THREADS_DIRECTORY _FS_ "Named"));
+	AssertTrue(bResult);
+	pNamed = NULL;
+	AssertWayInReturning(pNamed, (CString*)ReadNamedObjectFile(TEST_OBJECTS_THREADS_DIRECTORY _FS_ "Named", "Named"));
+	AssertTrue(pNamed.IsNotNull());
+	AssertString("filed", pNamed->Text());
+	pNamed = NULL;
 
 	AssertWayIn(gcObjects.Discard());
 	pOther = gcObjects.Get<CString>("Other");
