@@ -52,12 +52,15 @@ public:
 };
 
 
-//A Windows window whose canvas is a Vulkan canvas, shown through a swapchain made on its window at its first present.
+//A Windows window whose canvas is a Vulkan canvas, shown through a swapchain made on its window at its first present.  If the
+//swapchain fails (a device that can't present to this window, say over a remote desktop) the canvas is read back and shown
+//through GDI from then on (Vulkan.txt Q19).
 class CVulkanWinGDIWindow : public CWinGDIWindow
 {
 CONSTRUCTABLE(CVulkanWinGDIWindow);
 protected:
 	CVulkanSwapchain	mcSwapchain;
+	bool				mbThroughGDI;
 
 public:
 	void	Init(CWindow* pcWindow, CVulkanWinGDIWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
@@ -68,6 +71,7 @@ public:
 
 protected:
 	bool	CreateSurface(void);
+	void	PresentThroughGDI(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight);
 	static void CALLBACK	PresentAgain(HWND hWnd, UINT uiMessage, UINT_PTR uiTimer, DWORD uiTime);
 };
 

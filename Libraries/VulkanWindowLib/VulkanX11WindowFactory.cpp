@@ -143,6 +143,7 @@ void CVulkanX11Window::Init(CWindow* pcWindow, CVulkanX11WindowFactory* pcWindow
 {
 	CX11Window::Init(pcWindow, pcWindowFactory);
 	mcSwapchain.Init(pcWindowFactory->GetPainter());
+	mbThroughX11 = false;
 }
 
 
@@ -210,21 +211,62 @@ bool CVulkanX11Window::CreateSurface(void)
 //////////////////////////////////////////////////////////////////////////
 void CVulkanX11Window::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
 {
+	EVulkanPresent	ePresent;
+
 	mbPresentPending = false;
 	mbPresentArea = false;
 	if (mulWindow == 0)
 	{
 		return;
 	}
+	if (mbThroughX11)
+	{
+		PresentThroughX11(pcNativeCanvas, iWidth, iHeight);
+		return;
+	}
 	if (!mcSwapchain.HasSurface())
 	{
 		CreateSurface();
 	}
-	if (mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight) == VP_PutOff)
+	ePresent = mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
+	if (ePresent == VP_PutOff)
 	{
 		//No image was free: the factory's wait tries it again soon (X11_PRESENT_RETRY_MILLISECONDS).
 		mbPresentPending = true;
 	}
+	else if (ePresent == VP_Failed)
+	{
+		gcLogger.Warning2(__METHOD__, " The window can't present through Vulkan: its canvas is read back and put in the window through X11.", NULL);
+		mbThroughX11 = true;
+		mcSwapchain.DestroySurface();
+		PresentThroughX11(pcNativeCanvas, iWidth, iHeight);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The canvas read back from the device (waiting for it) and put in the
+// window as an X11Lib window's is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanX11Window::PresentThroughX11(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
+{
+	Ptr<CImage>	pImage;
+	SInt32Vec2	sSize;
+
+	pImage = ((CVulkanCanvas*)pcNativeCanvas)->ReadPixels(NULL);
+	if (pImage.IsNull())
+	{
+		return;
+	}
+	sSize.Init((int32)pImage->GetWidth(), (int32)pImage->GetHeight());
+	if (pImage->GetByteSize() != (lsize)sSize.x * (lsize)sSize.y * 4)
+	{
+		gcLogger.Error2(__METHOD__, " The window's canvas isn't four bytes a pixel, as X11 shows it.", NULL);
+		return;
+	}
+	PutPixels((uint8*)pImage->GetData(), sSize, 0, 0, iWidth, iHeight);
 }
 
 

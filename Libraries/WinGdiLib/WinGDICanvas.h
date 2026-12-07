@@ -57,5 +57,9 @@ protected:
 };
 
 
+//Pixels laid out as B8G8R8X8 rows, iPixelsWidth by iPixelsHeight, shown in hDC from its top left, at most iWidth by iHeight.
+void	PaintWinGDIPixels(HDC hDC, void* pvPixels, int32 iPixelsWidth, int32 iPixelsHeight, int32 iWidth, int32 iHeight);
+
+
 #endif // __WIN_GDI_CANVAS_H__
 

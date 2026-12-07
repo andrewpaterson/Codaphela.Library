@@ -392,6 +392,22 @@ Step 7b, second part (2026-12-07): a window with a 3D view is one submit a frame
   synchronisation validation, nothing reported; TestVulkanWindowLib (164) and TestSceneViewLib (334) pass, and the IDE,
   LogiCim and the emulator build.
 
+Step 7d (2026-12-08): Vulkan by default, falling back per window (Q19).  A window whose swapchain fails (CVulkanSwapchain's
+  Present says VP_Failed: no surface, no swapchain made, no image or no present) logs a warning once, lets its surface go and
+  from then on reads its canvas back (CVulkanCanvas::ReadPixels, waiting for the device) and shows it as the software
+  windows do: through GDI on Windows (PaintWinGDIPixels, the GDI canvas's blit taken out for it), X11Lib's put on Linux
+  (CX11Window::PutPixels, taken out of PresentPixels, shared memory and all).  WindowInputTester, LogiCim and the HCP65 IDE
+  choose Vulkan unless given -gdi, the emulator unless given --gdi (HCP65_EMULATOR_ARGUMENT_GDI replaces ..._VULKAN), on
+  Windows and Linux; still GDI's or X11Lib's windows if there's no device that can present.  -vulkan is still taken, and
+  does nothing (the IDE takes it off its solutions).
+  Proof: with the swapchain made to fail from the start (a local change, not kept), LogiCim's window, captured with
+  PrintWindow, is the same to the pixel as its snapshot (1280 by 800), the warning logged once; on Vulkan by default and with
+  -gdi the same too.  The IDE's snapshot draws, and the emulator runs five seconds, on Vulkan by default, nothing logged.
+  TestWindowLib (26,019) and TestVulkanWindowLib (164) pass.  On Linux (WSL, llvmpipe under WSLg) LogiCim's window, captured
+  with xwd, is its snapshot to the pixel on Vulkan by default, with the swapchain made to fail (the warning logged) and with
+  -gdi; from a clean snapshot TestVulkanLib (116,052), TestVulkanWindowLib (164) and TestSceneViewLib (334) pass and the
+  IDE, LogiCim and the emulator build.  Step 7 is built.
+
 
 Questions for the user
 ----------------------
@@ -523,7 +539,7 @@ Q19. The default stays GDI (and X11Lib's presenting): -vulkan (the emulator's --
     Vulkan by default wants that window to fall back to presenting through GDI from a read back canvas.  Done that way
     meanwhile; Vulkan by default, with that fallback, is the recommendation once you've run them on your own screen.
     Answered (2026-12-07): Vulkan by default, with a window whose swapchain fails falling back to presenting through GDI
-    (X11Lib on Linux) from a read back canvas, and a -gdi switch (the emulator's --gdi) for the old way.  To be built.
+    (X11Lib on Linux) from a read back canvas, and a -gdi switch (the emulator's --gdi) for the old way.  Built in step 7d.
 
 Q20. The Vulkan headers are needed to build: on Windows the IDE, LogiCim and the emulator (as WindowInputTester did) now
     find them through VULKAN_SDK, so building them needs the Vulkan SDK installed (running needs only a driver, and falls

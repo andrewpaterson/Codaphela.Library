@@ -53,12 +53,14 @@ public:
 
 
 //An X11 window whose canvas is a Vulkan canvas, shown through a swapchain made on its window at its first present.  The
-//whole canvas is presented each time, so an area signalled is the whole canvas.
+//whole canvas is presented each time, so an area signalled is the whole canvas.  If the swapchain fails the canvas is read
+//back and put in the window as X11Lib's are from then on (Vulkan.txt Q19).
 class CVulkanX11Window : public CX11Window
 {
 CONSTRUCTABLE(CVulkanX11Window);
 protected:
 	CVulkanSwapchain	mcSwapchain;
+	bool				mbThroughX11;
 
 public:
 	void	Init(CWindow* pcWindow, CVulkanX11WindowFactory* pcWindowFactory);
@@ -71,6 +73,7 @@ public:
 
 protected:
 	bool	CreateSurface(void);
+	void	PresentThroughX11(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight);
 };
 
 

@@ -22,6 +22,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
 #include "VulkanCanvas.h"
+#include "WinGdiLib/WinGDICanvas.h"
 #include "VulkanWinGDIWindowFactory.h"
 #include <vulkan/vulkan_win32.h>
 
@@ -146,6 +147,7 @@ void CVulkanWinGDIWindow::Init(CWindow* pcWindow, CVulkanWinGDIWindowFactory* pc
 {
 	CWinGDIWindow::Init(pcWindow, pcWindowFactory, hInstance, hPrevInstance, nCmdShow, szWindowClass);
 	mcSwapchain.Init(pcWindowFactory->GetPainter());
+	mbThroughGDI = false;
 }
 
 
@@ -206,25 +208,72 @@ bool CVulkanWinGDIWindow::CreateSurface(void)
 //
 // WM_PAINT's: what's been drawn on the canvases, then the window's canvas
 // copied into the swapchain's next image and presented.  The paint is
-// validated, as nothing is drawn with GDI.  If no image is free the
-// present is put off and PresentAgain's timer paints again.
+// validated, as the swapchain draws the window.  If no image is free the
+// present is put off and PresentAgain's timer paints again.  If the
+// swapchain fails, this present and every one after it goes through GDI.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanWinGDIWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
 {
+	EVulkanPresent	ePresent;
+
 	if (mhWnd == NULL)
 	{
 		return;
 	}
 	ValidateRect(mhWnd, NULL);
+	if (mbThroughGDI)
+	{
+		PresentThroughGDI(pcNativeCanvas, iWidth, iHeight);
+		return;
+	}
 	if (!mcSwapchain.HasSurface())
 	{
 		CreateSurface();
 	}
-	if (mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight) == VP_PutOff)
+	ePresent = mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
+	if (ePresent == VP_PutOff)
 	{
 		SetTimer(mhWnd, VULKAN_PRESENT_TIMER, VULKAN_PRESENT_RETRY_MILLISECONDS, PresentAgain);
 	}
+	else if (ePresent == VP_Failed)
+	{
+		gcLogger.Warning2(__METHOD__, " The window can't present through Vulkan: its canvas is read back and shown through GDI.", NULL);
+		mbThroughGDI = true;
+		mcSwapchain.DestroySurface();
+		PresentThroughGDI(pcNativeCanvas, iWidth, iHeight);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The canvas read back from the device (waiting for it) and drawn into
+// the window with GDI, as a GDI window's is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanWinGDIWindow::PresentThroughGDI(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
+{
+	Ptr<CImage>	pImage;
+	HDC			hDC;
+	int32		iImageWidth;
+	int32		iImageHeight;
+
+	pImage = ((CVulkanCanvas*)pcNativeCanvas)->ReadPixels(NULL);
+	if (pImage.IsNull())
+	{
+		return;
+	}
+	iImageWidth = (int32)pImage->GetWidth();
+	iImageHeight = (int32)pImage->GetHeight();
+	if (pImage->GetByteSize() != (lsize)iImageWidth * (lsize)iImageHeight * 4)
+	{
+		gcLogger.Error2(__METHOD__, " The window's canvas isn't four bytes a pixel, as GDI shows it.", NULL);
+		return;
+	}
+	hDC = GetDC(mhWnd);
+	PaintWinGDIPixels(hDC, pImage->GetData(), iImageWidth, iImageHeight, iWidth, iHeight);
+	ReleaseDC(mhWnd, hDC);
 }
 
 

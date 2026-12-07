@@ -81,26 +81,37 @@ bool CWinGDICanvas::CreateNativeCanvas(void)
 //////////////////////////////////////////////////////////////////////////
 void CWinGDICanvas::Paint(HDC hDC, int32 iWidth, int32 iHeight)
 {
-	BITMAPINFO  sBitmapInfo;
-
 	if (mpuiPixelData == NULL)
 	{
 		return;
 	}
-	iWidth = (iWidth < msSize.x) ? iWidth : msSize.x;
-	iHeight = (iHeight < msSize.y) ? iHeight : msSize.y;
+	PaintWinGDIPixels(hDC, mpuiPixelData, msSize.x, msSize.y, iWidth, iHeight);
+}
 
-	//Top down (a negative height): the first row in memory is the top of the window.
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As a 32 bit DIB, top down (a negative height): the first row in memory
+// is the top of the window.
+//
+//////////////////////////////////////////////////////////////////////////
+void PaintWinGDIPixels(HDC hDC, void* pvPixels, int32 iPixelsWidth, int32 iPixelsHeight, int32 iWidth, int32 iHeight)
+{
+	BITMAPINFO  sBitmapInfo;
+
+	iWidth = (iWidth < iPixelsWidth) ? iWidth : iPixelsWidth;
+	iHeight = (iHeight < iPixelsHeight) ? iHeight : iPixelsHeight;
+
 	memset(&sBitmapInfo, 0, sizeof(BITMAPINFO));
 	sBitmapInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-	sBitmapInfo.bmiHeader.biWidth = msSize.x;
-	sBitmapInfo.bmiHeader.biHeight = -msSize.y;
+	sBitmapInfo.bmiHeader.biWidth = iPixelsWidth;
+	sBitmapInfo.bmiHeader.biHeight = -iPixelsHeight;
 	sBitmapInfo.bmiHeader.biPlanes = 1;
 	sBitmapInfo.bmiHeader.biBitCount = 32;
 	sBitmapInfo.bmiHeader.biCompression = BI_RGB;
 
-	//With a top down DIB the first scan line is the top row, so all msSize.y rows are given and the destination clips.
-	SetDIBitsToDevice(hDC, 0, 0, iWidth, iHeight, 0, 0, 0, msSize.y, mpuiPixelData, &sBitmapInfo, DIB_RGB_COLORS);
+	//With a top down DIB the first scan line is the top row, so all the rows are given and the destination clips.
+	SetDIBitsToDevice(hDC, 0, 0, iWidth, iHeight, 0, 0, 0, iPixelsHeight, pvPixels, &sBitmapInfo, DIB_RGB_COLORS);
 }
 
 

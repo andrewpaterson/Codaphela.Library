@@ -151,13 +151,7 @@ void CX11Window::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHei
 //////////////////////////////////////////////////////////////////////////
 void CX11Window::PresentPixels(CNativeCanvas* pcNativeCanvas, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom)
 {
-	CX11WindowFactory*	pcFactory;
 	CX11Canvas*	pcX11Canvas;
-	Display*	psDisplay;
-	XImage*		psImage;
-	SInt32Vec2	sSize;
-	uint8*		puiPixelData;
-	int32		y;
 
 	mbPresentPending = false;
 	mbPresentArea = false;
@@ -165,15 +159,29 @@ void CX11Window::PresentPixels(CNativeCanvas* pcNativeCanvas, int32 iLeft, int32
 	{
 		return;
 	}
-
 	pcX11Canvas = (CX11Canvas*)pcNativeCanvas;
-	puiPixelData = pcX11Canvas->GetPixelData();
-	if (puiPixelData == NULL)
+	PutPixels(pcX11Canvas->GetPixelData(), pcX11Canvas->GetSize(), iLeft, iTop, iRight, iBottom);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pixels laid out as the canvas's (B, G, R, X rows, sSize), from iLeft,
+// iTop to iRight, iBottom (exclusive), put in the same place in the
+// window.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Window::PutPixels(uint8* puiPixelData, SInt32Vec2 sSize, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom)
+{
+	CX11WindowFactory*	pcFactory;
+	Display*	psDisplay;
+	XImage*		psImage;
+	int32		y;
+
+	if ((mulWindow == 0) || (puiPixelData == NULL))
 	{
 		return;
 	}
-
-	sSize = pcX11Canvas->GetSize();
 	if (iLeft < 0)
 	{
 		iLeft = 0;

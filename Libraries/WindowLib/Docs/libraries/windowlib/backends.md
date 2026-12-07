@@ -179,10 +179,11 @@ program runs).
 ## Vulkan
 
 [`WindowLib/Vulkan.txt`] plans Vulkan as WindowLib's renderer, its steps being built since 2026-12-07; its Progress
-section says how far.  Today Vulkan (VulkanLib, [`VulkanLib/VulkanFrame.h`]) draws a 3D scene offscreen and reads it
-back into an image, which a canvas draw blits onto the window's canvas, which GDI copies to the screen.  Measured on
-2026-12-07 (Vulkan.txt's Measured), Goober's paint in WindowInputTester takes 2.4 ms that way at 1280 by 701, a frame
-every 17.7 ms.
+section says how far.  The programs' windows are drawn with Vulkan (VulkanWindowLib, below) unless given `-gdi`, and a
+3D scene (VulkanLib, [`VulkanLib/VulkanFrame.h`]) is drawn into its canvas on the device.  Before that, a scene was drawn
+offscreen and read back into an image, which a canvas draw blitted onto the window's canvas, which GDI copied to the
+screen: measured on 2026-12-07 (Vulkan.txt's Measured), Goober's paint in WindowInputTester took 2.4 ms that way at 1280
+by 701, a frame every 17.7 ms.
 
 My decisions (2026-11-14): a window presents all of its client area through a Vulkan swapchain, not a child
 window per 3D view, which would cover WindowLib's popups, menus, tool tips and docking guides; Vulkan becomes the
@@ -218,14 +219,18 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   first present and made again when the window's size changes or the surface says it's out of date: the window's canvas
   is copied into the swapchain's next image and presented (FIFO).  The image is asked for without waiting: when none is
   free (the screen hasn't shown the last ones yet) the present is put off and a timer invalidates the window a frame
-  later, so the window's thread never waits for the screen or the device.  Nothing is drawn with GDI.
-  WindowInputTester, LogiCim and the HCP65 IDE use it when given `-vulkan`, the emulator `--vulkan`, and GDI without, or
-  if there's no device that can present ([`CreateVulkanOrGDIWindowFactory`], in the same header).
+  later, so the window's thread never waits for the screen or the device.  Nothing is drawn with GDI, unless the
+  swapchain fails (a device that can present, but not to this window: a remote desktop, say): from then on the window's
+  canvas is read back and drawn with GDI ([`PaintWinGDIPixels`]).  WindowInputTester, LogiCim, the HCP65 IDE and the
+  emulator use it, and GDI's windows when given `-gdi` (the emulator `--gdi`) or if there's no device that can present
+  ([`CreateVulkanOrGDIWindowFactory`], in the same header).
 - [`VulkanWindowLib/VulkanX11WindowFactory.h`]: X11's windows (X11Lib's events, input and selection) on Vulkan canvases,
   presenting through a swapchain on the window (`VK_KHR_xlib_surface`) as on Windows; every present is of the whole
   canvas.  A present put off stays pending, and the factory's wait wakes after [`X11_PRESENT_RETRY_MILLISECONDS`] to try
-  it again.  WindowInputTester, LogiCim and the HCP65 IDE use it on Linux when given `-vulkan`, the emulator `--vulkan`
-  ([`CreateVulkanOrX11WindowFactory`], in the same header), and HCP65IDERef's Vulkan canvases are there too.
+  it again.  A window whose swapchain fails is read back and put in the window as X11Lib's are
+  ([`CX11Window::PutPixels`]).  WindowInputTester, LogiCim, the HCP65 IDE and the emulator use it on Linux, and X11Lib's
+  windows when given `-gdi` (the emulator `--gdi`) ([`CreateVulkanOrX11WindowFactory`], in the same header), and
+  HCP65IDERef's Vulkan canvases are there too.
 - A Vulkan canvas is a target ([`VulkanLib/VulkanTarget.h`]) a 3D scene on the same device draws into: SceneViewLib's
   scene draw finds it as its canvas's native canvas, and the Vulkan renderer records the frame into the painter's command
   buffer, copying the canvas's part into the canvas's image after what the painter recorded before it, so a window with
@@ -268,8 +273,8 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   shared device, the Vulkan canvases and windows presenting through a swapchain) and step 5 (a 3D scene drawn into its
   canvas on the device) and step 6 (the HCP65 IDE, LogiCim and the emulator on Vulkan, and X11's surface), and of
   step 7 the headers copied in, the programs built with Vulkan on Linux, the device given to scene views up front, and
-  frames in flight with presents that don't wait, and the scene recorded into the painter's commands.  The programs
-  still draw with GDI or X11Lib unless asked for Vulkan (its Q19).
+  frames in flight with presents that don't wait, the scene recorded into the painter's commands, a window whose
+  swapchain fails presenting through GDI or X11Lib, and Vulkan by default (its Q19).
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.

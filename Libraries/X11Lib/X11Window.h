@@ -84,6 +84,7 @@ public:
 
 protected:
 	void	PresentPixels(CNativeCanvas* pcNativeCanvas, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom);
+	void	PutPixels(uint8* puiPixelData, SInt32Vec2 sSize, int32 iLeft, int32 iTop, int32 iRight, int32 iBottom);
 	bool	PrepareSharedImage(int32 iWidth, int32 iHeight);
 	void	FreeSharedImage(void);
 	void	WaitForSharedPresent(void);
