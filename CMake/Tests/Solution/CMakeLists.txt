@@ -18,8 +18,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(TestCodaphelaSolution CXX)
 
-get_filename_component(COMMON_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-include("${COMMON_ROOT}/CMake/Codaphela.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../Codaphela.cmake")
 
 codaphela_options(ONLY_64)
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/Solution.sln"

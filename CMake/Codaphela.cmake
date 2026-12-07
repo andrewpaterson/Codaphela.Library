@@ -1,14 +1,21 @@
-# What every Codaphela CMake build shares.  include() it after project(), with COMMON_DIR CommonLibraries' Libraries:
+# What every Codaphela CMake build shares.  include() it after project(), by its path from the CMakeLists.txt:
 #
-#	include("${COMMON_DIR}/../CMake/Codaphela.cmake")
+#	include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 #	codaphela_options("${COMMON_DIR}")						# baselib_options, which every target links
 #	vcxproj_sources(BASELIB_SOURCES "${BASELIB_DIR}/BaseLib.vcxproj")
+#
+# It sets CODAPHELA_ROOT, the folder the repositories are in (CommonLibraries, HCP65, HCP65-IDE, LogiCim,
+# HCP65-Sculpt), from where this file is, and COMMON_DIR, CommonLibraries' Libraries, so a CMakeLists.txt doesn't
+# work them out itself.
 #
 # The builds read their sources from the Visual Studio projects and their g++ options from the projects' property
 # sheet, CommonLibraries/Common.props, so each is written once, for Visual Studio, the HCP65 IDE and CMake alike
 # (HCP65-IDE's ConfigurationsPlan.txt, C6).  A CMakeLists.txt keeps its targets.
 
 include_guard(GLOBAL)
+
+get_filename_component(CODAPHELA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

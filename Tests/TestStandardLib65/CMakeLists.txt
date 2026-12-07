@@ -24,12 +24,10 @@ cmake_minimum_required(VERSION 3.24)
 project(TestStandardLib65 CXX)
 
 
-get_filename_component(CODAPHELA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
+
 # Assembler65Lib (and Libc65) are in the HCP65 repository, beside CommonLibraries.
 set(HCP65_LIBRARIES_DIR "${CODAPHELA_ROOT}/HCP65/Libraries")
-
-include("${COMMON_DIR}/../CMake/Codaphela.cmake")
 
 codaphela_options("${COMMON_DIR}" "${HCP65_LIBRARIES_DIR}")
 

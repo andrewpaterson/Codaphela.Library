@@ -24,11 +24,9 @@ cmake_minimum_required(VERSION 3.24)
 project(TestThreadLib CXX)
 
 
-get_filename_component(CODAPHELA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-set(COMMON_DIR "${CODAPHELA_ROOT}/CommonLibraries/Libraries")
-set(TESTTHREADLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TestThreadLib")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
-include("${COMMON_DIR}/../CMake/Codaphela.cmake")
+set(TESTTHREADLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TestThreadLib")
 
 codaphela_options("${COMMON_DIR}")
 
