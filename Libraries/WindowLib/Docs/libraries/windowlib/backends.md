@@ -193,7 +193,8 @@ The plan's six steps start with that API on the software canvases, WinRefLib poi
 that reads or misses pixels; its open questions are listed there.
 
 VulkanWindowLib holds the native classes on Vulkan, over VulkanLib's device ([`VulkanLib/VulkanDevice.h`]), which a
-scene's renderer can share:
+scene's renderer can share.  Vulkan's headers are Khronos's, copied into `ThirdParty/Vulkan-Headers`, so nothing needs
+the Vulkan SDK to build; the loader is opened when the program runs.
 
 - [`VulkanWindowLib/VulkanCanvas.h`]: a native canvas whose pixels are a `B8G8R8A8` image on the device.  Its calls are
   recorded as quads into the painter's command buffer: boxes and pixels a solid quad, images, cels and other canvases a
@@ -216,7 +217,8 @@ scene's renderer can share:
   if there's no device that can present ([`CreateVulkanOrGDIWindowFactory`], in the same header).
 - [`VulkanWindowLib/VulkanX11WindowFactory.h`]: X11's windows (X11Lib's events, input and selection) on Vulkan canvases,
   presenting through a swapchain on the window (`VK_KHR_xlib_surface`) as on Windows; every present is of the whole
-  canvas.  WindowInputTester's Linux build uses it when given `-vulkan`.
+  canvas.  WindowInputTester, LogiCim and the HCP65 IDE use it on Linux when given `-vulkan`, the emulator `--vulkan`
+  ([`CreateVulkanOrX11WindowFactory`], in the same header), and HCP65IDERef's Vulkan canvases are there too.
 - A Vulkan canvas is a target ([`VulkanLib/VulkanTarget.h`]) a 3D scene on the same device draws into: SceneViewLib's
   scene draw finds it as its canvas's native canvas, and the Vulkan renderer copies the canvas's part of the frame into
   the canvas's image on the device, after what the painter recorded before it.  Nothing is read back and there's no cel.
@@ -253,9 +255,9 @@ scene's renderer can share:
 - Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 to 3, the pixel calls, the drawers moved onto them and
   images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, step 4 on Windows (the
   shared device, the Vulkan canvases and windows presenting through a swapchain) and step 5 (a 3D scene drawn into its
-  canvas on the device) and step 6 (the HCP65 IDE, LogiCim and the emulator on Vulkan, and X11's surface).  The
-  programs still draw with GDI or X11Lib unless asked for Vulkan (its Q19), and on Linux only WindowInputTester is built
-  with it (Q20).
+  canvas on the device) and step 6 (the HCP65 IDE, LogiCim and the emulator on Vulkan, and X11's surface), and of
+  step 7 the headers copied in and the programs built with Vulkan on Linux.  The programs still draw with GDI or X11Lib
+  unless asked for Vulkan (its Q19).
 - Each submit waits for the device: there are no frames in flight, and a window with a 3D scene submits three times a
   frame.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.

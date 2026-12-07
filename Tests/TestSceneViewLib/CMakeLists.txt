@@ -1,6 +1,6 @@
 # Linux build of TestSceneViewLib (BaseLib + TestLib + StandardLib + SupportLib + RasterLib + RenderLib + RasterRenderLib +
 # VulkanLib + InputLib + WindowLib + WinRefLib + SceneViewLib + TestSceneViewLib).
-# VulkanLib needs Vulkan's headers to build (the SDK, or libvulkan-dev); the tests draw with the rasteriser.
+# VulkanLib's Vulkan headers are CommonLibraries' ThirdParty/Vulkan-Headers; the tests draw with the rasteriser.
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:
@@ -27,7 +27,6 @@ project(TestSceneViewLib CXX)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
-find_path(VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/include" REQUIRED)
 codaphela_options("${COMMON_DIR}" "${VULKAN_INCLUDE_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/TestSceneViewLib.sln" TESTS TestSceneViewLib)

@@ -1,8 +1,8 @@
 # Linux build of TestVulkanLib (BaseLib + TestLib + StandardLib + SupportLib +
 # RasterLib + RenderLib + RasterRenderLib + VulkanLib + TestVulkanLib).
 #
-# Needs Vulkan's headers (libvulkan-dev).  VulkanLib loads libvulkan.so.1 while
-# it runs, so nothing links against it, and the tests say so and test nothing
+# Vulkan's headers are CommonLibraries' ThirdParty/Vulkan-Headers.  VulkanLib loads
+# libvulkan.so.1 while it runs, so nothing links against it, and the tests say so and test nothing
 # without a device that has Vulkan 1.3.
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
@@ -27,7 +27,6 @@ project(TestVulkanLib CXX)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
-find_path(VULKAN_INCLUDE_DIR vulkan/vulkan.h HINTS "$ENV{VULKAN_SDK}/include" REQUIRED)
 codaphela_options("${COMMON_DIR}" "${VULKAN_INCLUDE_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/TestVulkanLib.sln" TESTS TestVulkanLib)

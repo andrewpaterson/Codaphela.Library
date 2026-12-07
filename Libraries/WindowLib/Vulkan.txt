@@ -318,6 +318,22 @@ Step 6 (2026-12-07).  CreateVulkanOrGDIWindowFactory (VulkanWinGDIWindowFactory.
   WindowInputTester -vulkan's snapshot is X11Lib's to the byte and the X server shows its window drawn.  TestVulkanWindowLib
   and TestSceneViewLib pass Release and Debug x64 on Windows, the validation layer quiet.
 
+Step 7a (2026-12-07).  Khronos's Vulkan headers 1.4.363 (vulkan/ and vk_video/, Apache-2.0 OR MIT) are copied into
+  CommonLibraries' ThirdParty/Vulkan-Headers, with a README and the MIT licence; the projects that use Vulkan include them by a
+  path relative to the project instead of $(VULKAN_SDK)\Include, and CMake's VULKAN_INCLUDE_DIR (Codaphela.cmake) is that
+  folder, so no SDK is needed to build on Windows or Linux (Q20).  The IDE's, LogiCim's and the emulator's solutions build
+  VulkanLib and VulkanWindowLib on GCC-x64 too, and their Linux mains take -vulkan (the emulator's --vulkan) as their WinMains
+  do, through CreateVulkanOrX11WindowFactory; HCP65IDERef's Vulkan reference canvases (HCP65_IDE_VULKAN) are no longer
+  Windows only.
+  Proof: with VULKAN_SDK unset, TestVulkanLib, TestVulkanWindowLib and TestSceneViewLib pass (Release x64) and
+  WindowInputTester, LogiCim, HCP65-Sculpt, TestSculptLib, the IDE (Release and Reference) and the emulator (Release and
+  Reference) build.  On Linux (a snapshot of the working trees, built in WSL; llvmpipe under WSLg) TestVulkanWindowLib passes
+  164, the IDE, HCP65IDERef, LogiCim and the emulator build; HCP65IDERef with HCP65_IDE_VULKAN passes explorer, menus,
+  menu-clicks, move-class, usages-thousands-open and tool-window-real-keys, and HCP65IDE -vulkan explorer, menus and
+  move-class; LogiCim -vulkan's snapshot is X11Lib's to the byte and the IDE's the same but for how far indexing had got; the
+  emulator --vulkan runs.  None logged falling back, which LogiCim does with the loader pointed at no driver.  The website's
+  file check passes.
+
 
 Questions for the user
 ----------------------
@@ -461,4 +477,4 @@ Q20. The Vulkan headers are needed to build: on Windows the IDE, LogiCim and the
     alternative there.  Done meanwhile: the SDK's headers, as above.
     Answered (2026-12-07): Khronos's headers copied into CommonLibraries, with a README row saying where from and which
     version; no SDK needed to build, and the IDE, LogiCim and the emulator built with Vulkan on Linux too, their Linux mains
-    taking -vulkan.  To be built.
+    taking -vulkan.  Built in step 7a.
