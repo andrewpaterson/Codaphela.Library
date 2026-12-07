@@ -970,8 +970,8 @@ void TestSceneViewKeys(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A window on pFactory showing the box drawn by Vulkan, painted once, in
-// the colour format the programs use (B, G, R, X), and its view's draw.
+// A window on pFactory showing the box drawn by Vulkan, not yet painted,
+// in the colour format the programs use (B, G, R, X), and its view's draw.
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory, Ptr<CSceneCanvasDraw>& pDraw)
@@ -993,7 +993,6 @@ static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory
 	pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
 	pWindow->SetContainer(pGrid);
-	pWindow->Paint();
 	pDraw = pView->GetDraw();
 	return pWindow;
 }
@@ -1051,7 +1050,8 @@ static void AssertSceneViewSamePixels(Ptr<CImage> pRef, Ptr<CImage> pVulkan)
 //////////////////////////////////////////////////////////////////////////
 //
 // The box drawn by Vulkan in a window whose canvases are Vulkan's is
-// drawn into the view's canvas on the device, with no cel read back, and
+// drawn into the view's canvas on the device, with no cel read back, by a
+// renderer made on the window's device before the first paint, and
 // is the same to the bit as in a window with software canvases, where it
 // is read back into a cel; painted again too, the canvas then where the
 // last paint left it.  Nothing is logged as an error, which in a Debug
@@ -1079,9 +1079,14 @@ static void TestSceneViewOnVulkanCanvas(void)
 	}
 
 	pRef = TestSceneViewVulkanWindow(pRefFactory, pDraw);
+	pRef->Paint();
 	AssertTrue(pDraw->GetImage().IsNotNull());
+	AssertFalse(&pDraw->GetVulkanDevice() == &pVulkanFactory->GetVulkanDevice());
 	pVulkan = TestSceneViewVulkanWindow(pVulkanFactory, pDraw);
+	AssertTrue(&pDraw->GetVulkanDevice() == &pVulkanFactory->GetVulkanDevice());
+	pVulkan->Paint();
 	AssertTrue(pDraw->GetImage().IsNull());
+	AssertTrue(&pDraw->GetVulkanDevice() == &pVulkanFactory->GetVulkanDevice());
 	pDraw = NULL;
 	AssertSceneViewSamePixels(pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
 

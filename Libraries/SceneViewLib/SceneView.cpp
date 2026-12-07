@@ -25,7 +25,9 @@ along with Codaphela SceneViewLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/ComponentInput.h"
+#include "WindowLib/NativeWindowFactory.h"
 #include "WindowLib/Window.h"
+#include "VulkanLib/VulkanDeviceSource.h"
 #include "SceneView.h"
 
 
@@ -183,14 +185,22 @@ static const char*	gaszSceneViewStepSaid[] = { "walks slower", "lengthens the st
 //////////////////////////////////////////////////////////////////////////
 //
 // pcStatus is the label the draw says what it's drawing on, which whoever
-// holds the view holds: NULL for none.
+// holds the view holds: NULL for none.  If its window's factory has a
+// Vulkan device (CVulkanDeviceSource) the scene is drawn on that.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSceneView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, CLabel* pcStatus, ESceneViewButtons eButtons)
 {
+	CVulkanDeviceSource*	pcDeviceSource;
+
 	PreInit();
 
 	mpDraw = OMalloc<CSceneCanvasDraw>(pTheme, pcStatus);
+	pcDeviceSource = dynamic_cast<CVulkanDeviceSource*>(pWindow->GetFactory());
+	if (pcDeviceSource)
+	{
+		mpDraw->SetVulkanDevice(pcDeviceSource->GetVulkanDevice());
+	}
 	CCanvas::Init(pWindow, mpDraw);
 	meButtons = eButtons;
 	msLastPointer.Init(0, 0);

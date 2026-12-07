@@ -59,6 +59,7 @@ void CSceneCanvasDraw::Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus)
 	mpCamera->mpConnection = OMalloc<CConnection>();
 
 	mcVulkanFactory.Init();
+	mpVulkanDevice = NULL;
 	mcRasteriser.Init();
 	mcRasteriser.SetFilter(RF_Bilinear);
 	memset(&mcTarget, 0, sizeof(mcTarget));
@@ -108,6 +109,7 @@ void CSceneCanvasDraw::Class(void)
 	M_Embedded(mapPlayers);
 	M_Pointer(mpCamera);
 	U_Unknown(CVulkanRenderFactory, mcVulkanFactory);
+	Nes(M_Pointer(mpVulkanDevice));  //The device is freed after the renderers made on it.
 	M_Pointer(mpVulkanRenderer);
 	M_Pointer(mpVulkanFrame);
 	U_Unknown(CRasterRenderFactory, mcRasterFactory);
@@ -208,6 +210,19 @@ void CSceneCanvasDraw::UseVulkan(bool bUse)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Before a scene is set or read: the device the window's canvases are on,
+// which Vulkan draws the scene on rather than on a device of its own.
+// NULL for its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneCanvasDraw::SetVulkanDevice(Ptr<CVulkanDevice> pDevice)
+{
+	mpVulkanDevice = pDevice;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Reads the scene, starts its animations and sets the view.  False if it
 // can't be read, which leaves nothing drawn.
 //
@@ -253,7 +268,7 @@ void CSceneCanvasDraw::SetScene(Ptr<CScene> pScene, const char* szName)
 	mbVulkan = false;
 	if (mbUseVulkan)
 	{
-		MakeVulkanFrame(mpVulkanRenderer.IsNotNull() ? mpVulkanRenderer->GetVulkanDevice() : Ptr<CVulkanDevice>());
+		MakeVulkanFrame(mpVulkanRenderer.IsNotNull() ? mpVulkanRenderer->GetVulkanDevice() : mpVulkanDevice);
 	}
 	SetStatus();
 }
@@ -379,6 +394,21 @@ bool CSceneCanvasDraw::ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest)
 Ptr<CImage> CSceneCanvasDraw::GetImage(void) const
 {
 	return mpImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The device Vulkan draws the scene on: NULL if it isn't drawn by Vulkan.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVulkanDevice> CSceneCanvasDraw::GetVulkanDevice(void)
+{
+	if (!mbVulkan || mpVulkanRenderer.IsNull())
+	{
+		return NULL;
+	}
+	return mpVulkanRenderer->GetVulkanDevice();
 }
 
 

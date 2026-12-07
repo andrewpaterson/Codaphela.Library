@@ -222,6 +222,9 @@ the Vulkan SDK to build; the loader is opened when the program runs.
 - A Vulkan canvas is a target ([`VulkanLib/VulkanTarget.h`]) a 3D scene on the same device draws into: SceneViewLib's
   scene draw finds it as its canvas's native canvas, and the Vulkan renderer copies the canvas's part of the frame into
   the canvas's image on the device, after what the painter recorded before it.  Nothing is read back and there's no cel.
+  The Vulkan window factories are device sources ([`VulkanLib/VulkanDeviceSource.h`]): a scene view asks its window's
+  factory for its device when it's made, so the scene's renderer is made on that device once, not on one of its own
+  first.
 - [`VulkanWindowLib/VulkanRefWindowFactory.h`]: WinRefLib's reference windows on Vulkan canvases, so the two can be
   drawn side by side.  TestVulkanWindowLib paints scenes of every kind of draw (boxes, pixels, images, cels sized and
   clipped, transparent children, lent pixels, labels and text areas) in both colour formats the programs use, on both,

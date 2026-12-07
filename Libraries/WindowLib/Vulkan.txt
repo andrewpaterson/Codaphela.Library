@@ -334,6 +334,15 @@ Step 7a (2026-12-07).  Khronos's Vulkan headers 1.4.363 (vulkan/ and vk_video/, 
   emulator --vulkan runs.  None logged falling back, which LogiCim does with the loader pointed at no driver.  The website's
   file check passes.
 
+Step 7c (2026-12-07).  CVulkanDeviceSource (VulkanLib/VulkanDeviceSource.h): what has a device others drawing for it should
+  share.  The three Vulkan window factories are device sources, giving their painter's device; CSceneView::Init asks its
+  window's factory and passes the device on (CSceneCanvasDraw::SetVulkanDevice), so the first scene's renderer is made on the
+  window's device, and later scenes' too, as before.  A canvas on another device still has the renderer made again on that
+  one (Q17).  CSceneCanvasDraw::GetVulkanDevice says which device the scene is drawn on.
+  Proof: TestSceneViewLib's Vulkan test checks the draw is on the window's device before the window's first paint, and that a
+  software window's draw isn't; it passes 292 (3 more), Release and Debug x64, the validation layer quiet; TestVulkanWindowLib
+  passes 164.  The IDE, LogiCim and the emulator build on Linux with it.
+
 
 Questions for the user
 ----------------------
@@ -448,7 +457,7 @@ Q17. A scene view's renderer is made, as before, on a device of its own when its
     the alternative is a way for a window factory to give its device (an interface VulkanLib defines, as CVulkanTarget).
     Done that way meanwhile.
     Answered (2026-12-07): The window factory gives its device to the scene view up front, through an interface VulkanLib
-    defines (as CVulkanTarget), so the renderer is made once, on the window's device.  To be built.
+    defines (as CVulkanTarget), so the renderer is made once, on the window's device.  Built in step 7c.
 
 Q18. A window with a 3D view waits for the device three times a frame: the painter's work before the scene (BeginTarget
     submits it, so the scene's copy comes after it), the scene's frame, and the rest of the paint with the present.  The

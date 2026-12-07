@@ -22,6 +22,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #define __VULKAN_X11_WINDOW_FACTORY_H__
 #include "X11Lib/X11WindowFactory.h"
 #include "X11Lib/X11Window.h"
+#include "VulkanLib/VulkanDeviceSource.h"
 #include "VulkanCanvasPainter.h"
 #include "VulkanSwapchain.h"
 
@@ -30,7 +31,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 //X11's windows (X11Lib's: their events, input and selection) on Vulkan canvases, each window presenting its canvas through a
 //swapchain on it (VK_KHR_xlib_surface) instead of putting its pixels to the X server.  IsReady is false without the display
 //or a Vulkan device that can present, and a program then makes a CX11WindowFactory instead.
-class CVulkanX11WindowFactory : public CX11WindowFactory
+class CVulkanX11WindowFactory : public CX11WindowFactory, public CVulkanDeviceSource
 {
 CONSTRUCTABLE(CVulkanX11WindowFactory);
 DESTRUCTABLE(CVulkanX11WindowFactory);
@@ -44,6 +45,7 @@ public:
 
 	bool						IsReady(void);
 	CVulkanCanvasPainter*		GetPainter(void);
+	Ptr<CVulkanDevice>			GetVulkanDevice(void) override;
 
 	CNativeWindow*				CreateNativeWindow(CWindow* pcWindow) override;
 	CNativeCanvas*				CreateNativeCanvas(CCanvas* pcCanvas) override;

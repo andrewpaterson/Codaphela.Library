@@ -22,6 +22,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #define __VULKAN_REF_WINDOW_FACTORY_H__
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "WinRefLib/WinRefWindow.h"
+#include "VulkanLib/VulkanDeviceSource.h"
 #include "VulkanCanvasPainter.h"
 
 
@@ -29,7 +30,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 //The reference windows (CWinRefWindowFactory: nothing is shown, the screen is in memory) over Vulkan canvases, so what the
 //device draws can be tested beside what CWinRefCanvas draws.  A window's present ends the painter's frame, and reads the
 //canvas back only if the screen watches or the frame is saved.  IsReady is false without a Vulkan device.
-class CVulkanRefWindowFactory : public CWinRefWindowFactory
+class CVulkanRefWindowFactory : public CWinRefWindowFactory, public CVulkanDeviceSource
 {
 CONSTRUCTABLE(CVulkanRefWindowFactory);
 DESTRUCTABLE(CVulkanRefWindowFactory);
@@ -43,6 +44,7 @@ public:
 
 	bool						IsReady(void);
 	CVulkanCanvasPainter*		GetPainter(void);
+	Ptr<CVulkanDevice>			GetVulkanDevice(void) override;
 
 	CNativeWindow*				CreateNativeWindow(CWindow* pcWindow) override;
 	CNativeCanvas*				CreateNativeCanvas(CCanvas* pcCanvas) override;

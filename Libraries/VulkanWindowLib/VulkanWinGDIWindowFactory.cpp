@@ -87,6 +87,22 @@ CVulkanCanvasPainter* CVulkanWinGDIWindowFactory::GetPainter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The device its canvases are on, for the 3D views on its windows to draw
+// on (CVulkanDeviceSource); NULL if it isn't ready.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CVulkanDevice> CVulkanWinGDIWindowFactory::GetVulkanDevice(void)
+{
+	if (!mpPainter->IsReady())
+	{
+		return NULL;
+	}
+	return mpPainter->GetDevice();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CNativeWindow* CVulkanWinGDIWindowFactory::CreateNativeWindow(CWindow* pcWindow)

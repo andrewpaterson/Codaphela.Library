@@ -22,6 +22,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #define __VULKAN_WIN_GDI_WINDOW_FACTORY_H__
 #include "WinGdiLib/WinGDIWindowFactory.h"
 #include "WinGdiLib/WinGDIWindow.h"
+#include "VulkanLib/VulkanDeviceSource.h"
 #include "VulkanCanvasPainter.h"
 #include "VulkanSwapchain.h"
 
@@ -30,7 +31,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 //Windows' windows (WinGdiLib's: their messages, input and clipboard) on Vulkan canvases, each window presenting its canvas
 //through a swapchain on its client area instead of through GDI.  IsReady is false without a Vulkan device that can present,
 //and a program then makes a CWinGDIWindowFactory instead.
-class CVulkanWinGDIWindowFactory : public CWinGDIWindowFactory
+class CVulkanWinGDIWindowFactory : public CWinGDIWindowFactory, public CVulkanDeviceSource
 {
 CONSTRUCTABLE(CVulkanWinGDIWindowFactory);
 DESTRUCTABLE(CVulkanWinGDIWindowFactory);
@@ -44,6 +45,7 @@ public:
 
 	bool						IsReady(void);
 	CVulkanCanvasPainter*		GetPainter(void);
+	Ptr<CVulkanDevice>			GetVulkanDevice(void) override;
 
 	CNativeWindow*				CreateNativeWindow(CWindow* pcWindow) override;
 	CNativeCanvas*				CreateNativeCanvas(CCanvas* pcCanvas) override;

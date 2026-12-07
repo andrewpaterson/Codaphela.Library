@@ -51,8 +51,9 @@ typedef CArrayTemplate<STurntable>	CArrayTurntable;
 //and can't be switched.
 //
 //On a canvas whose native canvas is on a Vulkan device (a CVulkanTarget, VulkanWindowLib's canvases) Vulkan draws the frame
-//into it on the device, with no cel and nothing read back: GetImage is NULL.  The renderer is made again on that device the
-//first time, and later scenes' renderers are made on it too.
+//into it on the device, with no cel and nothing read back: GetImage is NULL.  The window's factory gives its device up front
+//(CVulkanDeviceSource, which CSceneView asks and passes on with SetVulkanDevice), so the renderer is made on it once.  On a
+//canvas on another device the renderer is made again on that one, and later scenes' renderers are made on it too.
 //
 //Its animations loop: a skeleton's on each instance of the skeleton, and the scene's own on the scene.  While they play the
 //canvas is drawn again every SCENE_FRAME_MILLISECONDS, from the start of one frame to the start of the next (the window's
@@ -85,6 +86,7 @@ protected:
 	Ptr<CCamera>				mpCamera;
 
 	CVulkanRenderFactory		mcVulkanFactory;
+	Ptr<CVulkanDevice>			mpVulkanDevice;  //The window's (SetVulkanDevice), which the first renderer is made on; NULL for one of its own.
 	Ptr<CVulkanRenderer>		mpVulkanRenderer;
 	Ptr<CVulkanFrame>			mpVulkanFrame;
 	CRasterRenderFactory		mcRasterFactory;  //Made when it's first drawn by the rasteriser.
@@ -117,44 +119,46 @@ protected:
 	bool						mbStatusPosted;  //PostedStatus is posted to mpcWindow.
 
 public:
-	void		Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus);
-	void		Class(void) override;
-	void		Free(void) override;
-	bool		Save(CObjectWriter* pcFile) override;
-	bool		Load(CObjectReader* pcFile) override;
+	void				Init(Ptr<CWindowTheme> pTheme, CLabel* pcStatus);
+	void				Class(void) override;
+	void				Free(void) override;
+	bool				Save(CObjectWriter* pcFile) override;
+	bool				Load(CObjectReader* pcFile) override;
 
-	void		UseVulkan(bool bUse);
-	bool		ReadScene(const char* szFilename);
-	void		SetScene(Ptr<CScene> pScene, const char* szName);
-	void		SceneChanged(const char* szName);
-	void		SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
-	bool		ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
-	Ptr<CImage>	GetImage(void) const;
-	bool		Draw(Ptr<CCanvas> pCanvas) override;
-	void		NextFrame(void);
-	void		PostedStatus(void);
+	void				UseVulkan(bool bUse);
+	void				SetVulkanDevice(Ptr<CVulkanDevice> pDevice);
+	bool				ReadScene(const char* szFilename);
+	void				SetScene(Ptr<CScene> pScene, const char* szName);
+	void				SceneChanged(const char* szName);
+	void				SetCooked(Ptr<CMeshEditor> pEditor, Ptr<CCookedMesh> pCooked);
+	bool				ScreenToPlane(int32 x, int32 y, SFloat32Vec3* psDest);
+	Ptr<CImage>			GetImage(void) const;
+	Ptr<CVulkanDevice>	GetVulkanDevice(void);
+	bool				Draw(Ptr<CCanvas> pCanvas) override;
+	void				NextFrame(void);
+	void				PostedStatus(void);
 
-	void		SwitchRenderer(void);
-	void		SwitchPlaying(void);
-	void		ResetView(void);
-	void		StepView(bool bForward);
-	void		Orbit(int32 iRight, int32 iDown);
-	void		Pan(int32 iRight, int32 iDown);
-	void		Zoom(float32 fFactor);
-	void		ZoomAbout(float32 fFactor, int32 x, int32 y);
-	void		ZoomExtents(void);
-	void		KeepView(void);
-	bool		UndoView(void);
-	bool		RedoView(void);
-	size		NumViewUndos(void) const;
-	STurntable	GetView(void) const;
-	void		SetView(STurntable* psView);
-	float32		GetRadius(void);
-	void		Look(float32 fRight, float32 fDown);
-	void		Level(void);
-	void		Roll(float32 fRadians);
-	void		Walk(float32 fForward, float32 fRight, float32 fUp);
-	void		SetWalking(bool bWalking, const char* szHow);
+	void				SwitchRenderer(void);
+	void				SwitchPlaying(void);
+	void				ResetView(void);
+	void				StepView(bool bForward);
+	void				Orbit(int32 iRight, int32 iDown);
+	void				Pan(int32 iRight, int32 iDown);
+	void				Zoom(float32 fFactor);
+	void				ZoomAbout(float32 fFactor, int32 x, int32 y);
+	void				ZoomExtents(void);
+	void				KeepView(void);
+	bool				UndoView(void);
+	bool				RedoView(void);
+	size				NumViewUndos(void) const;
+	STurntable			GetView(void) const;
+	void				SetView(STurntable* psView);
+	float32				GetRadius(void);
+	void				Look(float32 fRight, float32 fDown);
+	void				Level(void);
+	void				Roll(float32 fRadians);
+	void				Walk(float32 fForward, float32 fRight, float32 fUp);
+	void				SetWalking(bool bWalking, const char* szHow);
 
 protected:
 	void		MakePlayers(void);

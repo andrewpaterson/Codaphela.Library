@@ -36,6 +36,7 @@
     <ClInclude Include="VulkanRenderFactory.h" />
     <ClInclude Include="VulkanRenderMesh.h" />
     <ClInclude Include="VulkanShaders.h" />
+    <ClInclude Include="VulkanDeviceSource.h" />
     <ClInclude Include="VulkanTarget.h" />
     <ClInclude Include="VulkanTexture.h" />
     <ClInclude Include="VulkanVirtual.h" />
