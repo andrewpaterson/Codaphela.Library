@@ -319,7 +319,7 @@ A listing file that can't be read adds nothing.
 
 ## Profiles
 
-<!-- tests TestCPP65Profile -->
+<!-- tests TestCPP65Profile TestCPP65ProfileTree -->
 
 A profile is made by running a linked program on either processor's emulator through
 [`CAsm65Profile::Run`]: [`CAsm65ProfiledCore`] steps the W65C816 or the 65C64 and tells it what
@@ -358,6 +358,16 @@ report.
 - **Call sites**: for each function, the calls of it from each source line, and the cycles inside
   them with everything they called.  A recursive call's cycles are counted again in the call it is
   in.
+- **A function's total cycles** are the cycles inside its calls, with everything they called.  A
+  call made while one of the function's is still running (recursion) is inside that one, and isn't
+  counted again.
+- **The call tree**: each path of calls from the run's start,
+  `main` then `Twice` then `Leaf`, is a node, with the calls made along it, the cycles inside them
+  (its children's too) and its own cycles (the function's lines' and runtime cycles there).  A
+  recursive call is folded into the node of the call it was made in: `Down` calling itself is one
+  node, its cycles not counted again, and what the inner calls call are that node's children.
+  `#!case TestCPP65ProfileTree` checks a program whose `main` calls `Twice`, which calls `Leaf`
+  twice, then `Leaf` itself and `Down`, recursive, which calls `Leaf` at the bottom.
 - **The run's cycles** are all the processor ran from the run's start to the program's stop.
 
 In this program `Mix` is called 500 times from `main`'s loop and 5 times by `Down`, which calls
@@ -406,19 +416,24 @@ separated by spaces:
 ```text
 cycles <cycles>
 function <label> <direct page> <calls> <recursive> <hash> <time> <cycles>
+total <cycles>
 line <line> <entries> <instructions> <cycles> <runtime cycles> <file>
 callsite <line> <calls> <cycles> <callee> <file>
+tree <depth> <calls> <cycles> <own cycles> <label>
 ```
 
 | Record | Fields |
 |---|---|
 | `cycles` | The cycles of all the runs. |
 | `function` | A function that ran: its label, its direct page accesses, its calls, `1` if it was recursive else `0`, its fingerprint's hash (in hex, `0` for none) and time, and its cycles. |
+| `total` | The cycles inside the calls of the `function` before it, with everything they called; left out when it is 0. |
 | `line` | A line of the `function` before it: its number (from 1), its entries, instructions, cycles and runtime cycles, and its file's full name. |
 | `callsite` | Calls of `callee` from `line` of `file`: how many and the cycles inside them. |
+| `tree` | A node of the call tree: its depth (0 for a call made from the run's start, in no function), the calls along its path, the cycles inside them and its own, and its function's label. |
 
 `cycles` comes first, then each function that was called or ran a cycle, in label order, each
-followed by its lines; the call sites come last.  A file's name is the rest of its line, so it may
+followed by its `total` and its lines; then the call sites, and the call tree last, each node after
+its parent and before its next sibling, siblings in label order.  A file's name is the rest of its line, so it may
 have spaces.  The lines and call sites are sorted as text, not by number.
 
 [`CAsm65Profile::Read`] adds a file's records to the profile it has, so several runs' files can be
@@ -426,7 +441,10 @@ added together.  A `function` whose hash isn't 0 and differs from the one alread
 label is of other code: it replaces what was held, lines too; with the same hash it is added to.
 An older profile's line, `<label> <direct page> <calls> <recursive>`, is still read, as a function
 with no lines.  `#!case TestCPPListingProfileFile` reads a file of each record, writes it back, and
-reads a function again with another hash and with the same one.
+reads a function again with another hash and with the same one.  A `total` adds to the `function`
+before it; a `tree` node is added to the node of the same path.  A function of other code forgets
+its nodes in the tree, and the nodes under them, as it does its lines: the tree is made again for
+it from the runs that follow.
 
 ### The report
 

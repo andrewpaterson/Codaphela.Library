@@ -4,6 +4,8 @@
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/NumberControl.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/TextFile.h"
 #include "MicroprocessorLib/65C64InstructionFactory.h"
 #include "CppCompilerLib/CPP65IRFrontEnd.h"
 #include "CppCompilerLib/CPP65Builder.h"
@@ -2126,6 +2128,173 @@ void TestCPP65Profile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The first node of the call tree, from the root down, for szLabel, or -1.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 TestCPP65ProfileTreeFind(CAsm65Profile* pcProfile, const char* szLabel)
+{
+	size	ui;
+
+	for (ui = 1; ui < pcProfile->NumTreeNodes(); ui++)
+	{
+		if (strcmp(pcProfile->GetTreeLabel(pcProfile->GetTreeNode((uint32)ui)->uiLabel), szLabel) == 0)
+		{
+			return (int32)ui;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A 65C64 program's call tree (NextIDEWork.txt item 17, step 1): each path
+// of calls a node with its calls, its cycles with its callees' and its own;
+// a recursive call folded into the node it is made in, its cycles not
+// counted again; each function's cycles with its callees'.  A node's cycles
+// are its own and its children's.  Written and read back the same.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP65ProfileTree(void)
+{
+	CCPP65Builder			cBuilder;
+	CAsm65Memory			cMemory;
+	CFast65C64				cMPU;
+	CAsm65Profiled65C64		cProfiled;
+	CAsm65Profile			cProfile;
+	CAsm65Profile			cRead;
+	CTextFile				cWritten;
+	CTextFile				cAgain;
+	CFileUtil				cFileUtil;
+	SAsm65CallTreeNode*		psNode;
+	SAsm65CallTreeNode*		psChild;
+	SAsm65FunctionProfile*	psFunction;
+	int32					iMain;
+	int32					iTwice;
+	int32					iLeaf;
+	int32					iDown;
+	int32					iChild;
+	uint64					ulliChildren;
+	size					ui;
+
+	cBuilder.Init();
+	cBuilder.SetLineTable(true);
+	TestCPP65AddIncludeDirectories(&cBuilder);
+	AssertTrue(cBuilder.AddStartUp());
+	AssertTrue(cBuilder.AddSource("Tree.cpp",
+		"__attribute__((noinline)) int Leaf(int a) { return a * 3 + 1; }\n"
+		"__attribute__((noinline)) int Twice(int a) { return Leaf(a) + Leaf(a + 1); }\n"
+		"__attribute__((noinline)) int Down(int i) { if (i == 0) { return Leaf(i); } return Down(i - 1) + 1; }\n"
+		"int main(void)\n"
+		"{\n"
+		"\tint\ti;\n"
+		"\tint\tiSum;\n"
+		"\tiSum = 0;\n"
+		"\tfor (i = 0; i < 4; i++)\n"
+		"\t{\n"
+		"\t\tiSum += Twice(i);\n"
+		"\t}\n"
+		"\treturn iSum + Leaf(9) + Down(3);\n"
+		"}\n"));
+	AssertTrue(cBuilder.Link());
+	AssertString("", cBuilder.GetErrors());
+
+	cMemory.Init();
+	cMemory.LoadProgram(cBuilder.GetOutput(), CPP65_PROGRAM_ADDRESS);
+	cMemory.InitFast65C64(&cMPU);
+	cMPU.Reset();
+	cProfile.Init();
+	cProfiled.Init(&cMemory, &cMPU);
+	cProfile.Run(&cProfiled, cBuilder.GetMap(), 10000000, cBuilder.GetLineTable());
+	AssertTrue(cMPU.IsStopped());
+
+	iMain = TestCPP65ProfileTreeFind(&cProfile, "_main");
+	AssertTrue(iMain > 0);
+	if (iMain <= 0)
+	{
+		cProfile.Kill();
+		cMPU.Kill();
+		cMemory.Kill();
+		cBuilder.Kill();
+		return;
+	}
+	AssertLong(1, (int64)cProfile.GetTreeNode((uint32)iMain)->ulliCalls);
+
+	iTwice = cProfile.FindTreeChild((uint32)iMain, "_Twice__Fi");
+	AssertTrue(iTwice > 0);
+	AssertLong(4, (iTwice > 0) ? (int64)cProfile.GetTreeNode((uint32)iTwice)->ulliCalls : 0);
+	iLeaf = (iTwice > 0) ? cProfile.FindTreeChild((uint32)iTwice, "_Leaf__Fi") : -1;
+	AssertTrue(iLeaf > 0);
+	AssertLong(8, (iLeaf > 0) ? (int64)cProfile.GetTreeNode((uint32)iLeaf)->ulliCalls : 0);
+	iLeaf = cProfile.FindTreeChild((uint32)iMain, "_Leaf__Fi");
+	AssertTrue(iLeaf > 0);
+	AssertLong(1, (iLeaf > 0) ? (int64)cProfile.GetTreeNode((uint32)iLeaf)->ulliCalls : 0);
+
+	//Down's four calls are one node; the Leaf under it is called from its innermost call.
+	iDown = cProfile.FindTreeChild((uint32)iMain, "_Down__Fi");
+	AssertTrue(iDown > 0);
+	AssertLong(4, (iDown > 0) ? (int64)cProfile.GetTreeNode((uint32)iDown)->ulliCalls : 0);
+	AssertLong(-1, (iDown > 0) ? (int64)cProfile.FindTreeChild((uint32)iDown, "_Down__Fi") : 0);
+	iLeaf = (iDown > 0) ? cProfile.FindTreeChild((uint32)iDown, "_Leaf__Fi") : -1;
+	AssertTrue(iLeaf > 0);
+	AssertLong(1, (iLeaf > 0) ? (int64)cProfile.GetTreeNode((uint32)iLeaf)->ulliCalls : 0);
+	psFunction = cProfile.Get("_Down__Fi");
+	AssertTrue(psFunction != NULL);
+	AssertLong((iDown > 0) ? (int64)cProfile.GetTreeNode((uint32)iDown)->ulliCycles : -1, psFunction ? (int64)psFunction->ulliTotalCycles : 0);
+
+	//Each node's cycles are its own and its children's; Leaf's total is its three nodes'.
+	for (ui = 1; ui < cProfile.NumTreeNodes(); ui++)
+	{
+		psNode = cProfile.GetTreeNode((uint32)ui);
+		ulliChildren = 0;
+		for (iChild = psNode->iFirstChild; iChild >= 0; iChild = psChild->iNext)
+		{
+			psChild = cProfile.GetTreeNode((uint32)iChild);
+			ulliChildren += psChild->ulliCycles;
+		}
+		AssertLong((int64)psNode->ulliCycles, (int64)(psNode->ulliOwnCycles + ulliChildren));
+	}
+	psFunction = cProfile.Get("_Leaf__Fi");
+	AssertTrue(psFunction != NULL);
+	if (psFunction && (iTwice > 0) && (iLeaf > 0))
+	{
+		ulliChildren = cProfile.GetTreeNode((uint32)cProfile.FindTreeChild((uint32)iTwice, "_Leaf__Fi"))->ulliCycles;
+		ulliChildren += cProfile.GetTreeNode((uint32)cProfile.FindTreeChild((uint32)iMain, "_Leaf__Fi"))->ulliCycles;
+		ulliChildren += cProfile.GetTreeNode((uint32)iLeaf)->ulliCycles;
+		AssertLong((int64)ulliChildren, (int64)psFunction->ulliTotalCycles);
+	}
+	psFunction = cProfile.Get("_main");
+	AssertTrue(psFunction != NULL);
+	AssertLong((int64)cProfile.GetTreeNode((uint32)iMain)->ulliCycles, psFunction ? (int64)psFunction->ulliTotalCycles : 0);
+	AssertTrue(cProfile.GetTreeNode((uint32)iMain)->ulliCycles < cProfile.NumCycles());
+
+	//Written, read and written again: the same.
+	cFileUtil.RemoveDir("Output" _FS_ "CPP65ProfileTree");
+	cFileUtil.MakeDir("Output" _FS_ "CPP65ProfileTree");
+	AssertTrue(cProfile.Write("Output" _FS_ "CPP65ProfileTree" _FS_ "Tree.profile"));
+	cRead.Init();
+	AssertTrue(cRead.Read("Output" _FS_ "CPP65ProfileTree" _FS_ "Tree.profile"));
+	AssertTrue(cRead.Write("Output" _FS_ "CPP65ProfileTree" _FS_ "Again.profile"));
+	cWritten.Init();
+	cAgain.Init();
+	AssertTrue(cWritten.Read("Output" _FS_ "CPP65ProfileTree" _FS_ "Tree.profile"));
+	AssertTrue(cAgain.Read("Output" _FS_ "CPP65ProfileTree" _FS_ "Again.profile"));
+	AssertString(cWritten.Text(), cAgain.Text());
+	AssertTrue(strstr(cWritten.Text(), "\ntree ") != NULL);
+	AssertTrue(strstr(cWritten.Text(), "\ntotal ") != NULL);
+	cAgain.Kill();
+	cWritten.Kill();
+	cRead.Kill();
+
+	cProfile.Kill();
+	cMPU.Kill();
+	cMemory.Kill();
+	cBuilder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Exceptions (ExceptionsPlan.txt 3d): C++ that tests a call of a function
 // for an exception can't call one written in assembly, which leaves the
 // flag it tests as it falls; one declared noexcept isn't tested, and one
@@ -2177,6 +2346,7 @@ void TestCPP65IR(void)
 
 	TestCPP65RegisterArguments();
 	TestCPP65Profile();
+	TestCPP65ProfileTree();
 	TestCPP65IRArithmetic();
 	TestCPP65IRControl();
 	TestCPP65IRMemory();

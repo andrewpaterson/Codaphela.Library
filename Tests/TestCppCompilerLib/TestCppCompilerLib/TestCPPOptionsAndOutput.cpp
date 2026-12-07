@@ -1439,7 +1439,11 @@ void TestCPPListingLineDirective(void)
 // call sites sorted as text, a function of no calls and no cycles not
 // written; an older profile's four field line read as a function with no
 // lines; a function read again with another hash replaces what was held,
-// lines too, and with the same hash adds to it.
+// lines too, and with the same hash adds to it.  Each function's cycles
+// with its callees' (total) and the call tree (tree, by depth: a node
+// deeper than one below the last is left out) are read and written too;
+// a function's code changed leaves its tree nodes and those under them
+// counting nothing (NextIDEWork.txt item 17, step 1).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPPListingProfileFile(void)
@@ -1447,18 +1451,29 @@ void TestCPPListingProfileFile(void)
 	static const char*	szFirst =
 		"cycles 1000\n"
 		"function _F__Fi 3 5 1 abc 1700000000 600\n"
+		"total 750\n"
 		"line 4 5 20 80 10 /Src/F.cpp\n"
 		"line 10 5 15 60 0 /Src/F.cpp\n"
 		"callsite 12 5 600 _F__Fi /Src/Main.cpp\n"
 		"_Old 7 2 0\n"
-		"_None 0 0 0\n";
+		"_None 0 0 0\n"
+		"tree 0 1 990 40 _main\n"
+		"tree 1 5 750 600 _F__Fi\n"
+		"tree 2 5 150 150 _G__Fv\n"
+		"tree 1 2 200 200 _Old\n"
+		"tree 3 1 1 1 _Lost\n";
 	static const char*	szWritten =
 		"cycles 1000\n"
 		"function _F__Fi 3 5 1 abc 1700000000 600\n"
+		"total 750\n"
 		"line 10 5 15 60 0 /Src/F.cpp\n"
 		"line 4 5 20 80 10 /Src/F.cpp\n"
 		"function _Old 7 2 0 0 0 0\n"
-		"callsite 12 5 600 _F__Fi /Src/Main.cpp\n";
+		"callsite 12 5 600 _F__Fi /Src/Main.cpp\n"
+		"tree 0 1 990 40 _main\n"
+		"tree 1 5 750 600 _F__Fi\n"
+		"tree 2 5 150 150 _G__Fv\n"
+		"tree 1 2 200 200 _Old\n";
 	static const char*	szChanged =
 		"function _F__Fi 0 1 0 def 1700000100 50\n"
 		"line 4 1 2 3 0 /Src/F.cpp\n";
@@ -1469,6 +1484,8 @@ void TestCPPListingProfileFile(void)
 	SAsm65FunctionProfile*	psFunction;
 	SAsm65LineProfile*		psLine;
 	SAsm65CallSiteProfile*	psCallSite;
+	SAsm65CallTreeNode*		psNode;
+	int32					iNode;
 
 	cFileUtil.RemoveDir(szDirectory);
 	TestCPPOutputWriteFile(szDirectory, "First.txt", szFirst);
@@ -1487,7 +1504,20 @@ void TestCPPListingProfileFile(void)
 		AssertIntHex(0xABC, psFunction->uiHash);
 		AssertLong(1700000000, psFunction->iTime);
 		AssertLong(600, (int64)psFunction->ulliCycles);
+		AssertLong(750, (int64)psFunction->ulliTotalCycles);
 	}
+
+	//The call tree: a node's depth gives its parent; one deeper than a level below the last is left out.
+	iNode = cProfile.FindTreePath("_main _F__Fi _G__Fv");
+	AssertTrue(iNode > 0);
+	psNode = (iNode > 0) ? cProfile.GetTreeNode((uint32)iNode) : NULL;
+	AssertLong(5, psNode ? (int64)psNode->ulliCalls : 0);
+	AssertLong(150, psNode ? (int64)psNode->ulliCycles : 0);
+	AssertLong(150, psNode ? (int64)psNode->ulliOwnCycles : 0);
+	AssertTrue(cProfile.FindTreePath("_main _Old") > 0);
+	AssertLong(-1, cProfile.FindTreePath("_main _F__Fi _G__Fv _Lost"));
+	AssertLong(-1, cProfile.FindTreePath("_main _Old _Lost"));
+
 	psLine = cProfile.GetLine("_F__Fi", "/Src/F.cpp", 4);
 	AssertNotNull(psLine);
 	if (psLine)
@@ -1521,7 +1551,8 @@ void TestCPPListingProfileFile(void)
 	AssertString(szWritten, cFile.Text());
 	cFile.Kill();
 
-	//Another hash: the function and its lines are the new file's alone.
+	//Another hash: the function and its lines are the new file's alone, and its tree nodes and those under them count
+	//nothing.
 	AssertTrue(cProfile.Read("Output" _FS_ "OptionsAndOutputProfile" _FS_ "Changed.txt"));
 	psFunction = cProfile.Get("_F__Fi");
 	AssertNotNull(psFunction);
@@ -1531,7 +1562,14 @@ void TestCPPListingProfileFile(void)
 		AssertFalse(psFunction->bRecursive);
 		AssertIntHex(0xDEF, psFunction->uiHash);
 		AssertLong(50, (int64)psFunction->ulliCycles);
+		AssertLong(0, (int64)psFunction->ulliTotalCycles);
 	}
+	iNode = cProfile.FindTreePath("_main _F__Fi _G__Fv");
+	psNode = (iNode > 0) ? cProfile.GetTreeNode((uint32)iNode) : NULL;
+	AssertLong(0, psNode ? (int64)psNode->ulliCycles : -1);
+	iNode = cProfile.FindTreePath("_main");
+	psNode = (iNode > 0) ? cProfile.GetTreeNode((uint32)iNode) : NULL;
+	AssertLong(990, psNode ? (int64)psNode->ulliCycles : -1);
 	AssertNull(cProfile.GetLine("_F__Fi", "/Src/F.cpp", 10));
 	psLine = cProfile.GetLine("_F__Fi", "/Src/F.cpp", 4);
 	AssertNotNull(psLine);
