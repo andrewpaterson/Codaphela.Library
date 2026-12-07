@@ -286,6 +286,29 @@ Step 5 (2026-12-07).  CVulkanTarget (VulkanLib/VulkanTarget.h): an image on a de
   (17.4 to 17.6ms a frame); the process's CPU a frame 1.2 and 1.5ms on GDI, 0.73 and 0.42ms on Vulkan, which was 1.6 to
   1.8ms with the readback in 4c.  A window with a scene still waits for the device three times a frame (Q18).
 
+Step 6 (2026-12-07).  CreateVulkanOrGDIWindowFactory (VulkanWinGDIWindowFactory.h) and CreateVulkanOrX11WindowFactory
+  (VulkanX11WindowFactory.h): a program's windows on Vulkan when it asks and there's a device that can present, otherwise
+  GDI's or X11Lib's, with a warning in the log when they fall back.  The HCP65 IDE and LogiCim take -vulkan, the emulator
+  --vulkan (its switches start --), WindowInputTester -vulkan on both platforms; without it they draw as before (Q19).
+  HCP65IDERef draws on Vulkan reference canvases with HCP65_IDE_VULKAN, so the IDE's checks can run on Vulkan.
+  CVulkanX11WindowFactory (Linux, left out of the Windows builds): X11Lib's windows on Vulkan canvases, each presenting
+  through a swapchain on an Xlib surface (VK_KHR_xlib_surface), the whole canvas each time as on Windows.  Building with
+  Vulkan needs its headers, on Linux too (Q20).
+  Found on the way: Move Class unloaded its parsed units after FinishCreating had reset the code model, which frees them
+  (heap corruption in the move-class check on Vulkan; the software screen passed by luck): fixed in HCP65-IDE.  And
+  llvmpipe (Mesa's software Vulkan, WSL's only device) read a solid quad's colour as zero from the push constants in the
+  fragment shader, though the rest of the block read right, so every box and pixel drew black (TestVulkanWindowLib failed
+  36 on Linux): the vertex shader passes the colour on, flat.
+  Proof: the IDE's checks on HCP65IDERef with HCP65_IDE_VULKAN, eight at once: 748 of 749, the one usages-thousands-open,
+  whose 20,007-row tree scrolled in 2.3s with eight IDEs on the GPU against a limit under 1s (alone it paints in 15ms and
+  scrolls in 23ms; the software screen 3 and 8); before the Move Class fix move-class was the one instead.  On the
+  software screen all 749 pass.  HCP65IDE -vulkan passes the native smoke check and five more (menus, menu-clicks,
+  move-class, usages-thousands-open, tool-window-real-keys), its log showing it didn't fall back (with the Vulkan loader
+  pointed at no driver it did, and said so).  LogiCim -vulkan's snapshot is GDI's to the byte, LOGICIM_VERIFY_REDRAW
+  quiet; the emulator --vulkan boots to its shell.  On Linux (llvmpipe under WSLg) TestVulkanWindowLib passes 164,
+  WindowInputTester -vulkan's snapshot is X11Lib's to the byte and the X server shows its window drawn.  TestVulkanWindowLib
+  and TestSceneViewLib pass Release and Debug x64 on Windows, the validation layer quiet.
+
 
 Questions for the user
 ----------------------
@@ -354,7 +377,7 @@ Q11. Present mode: FIFO (waits for the screen, never tears; the UI thread can wa
 
 Q12. How a program chooses Vulkan: a command-line switch, -vulkan, in WindowInputTester for step 4, so it's tried beside GDI;
     step 6 decides the default for the others (Vulkan when there's a device that can present, GDI otherwise, is what the
-    decisions imply).  Done that way meanwhile.
+    decisions imply).  Done that way meanwhile; what step 6 did is Q19.
 
 Q13. A canvas whose colour channels aren't 8 bits isn't made on Vulkan: its creation fails and logs an error, and it's not
     drawn.  Every program's canvases are 8 bit (RGB or BGRX, and RGBA or BGRA when transparent); 16 or 32 bit channels would
@@ -386,3 +409,19 @@ Q18. A window with a 3D view waits for the device three times a frame: the paint
     renderer recording into the painter's command buffer would make it one; it has its own command buffer, descriptor sets
     and uniforms, which would have to be kept per frame.  Measured above as less CPU than GDI.  Done that way meanwhile;
     with Q15.
+
+Q19. The default stays GDI (and X11Lib's presenting): -vulkan (the emulator's --vulkan) chooses Vulkan in WindowInputTester,
+    LogiCim, the IDE and the emulator, falling back when there's no device that can present.  The decisions imply Vulkan by
+    default, but a window whose swapchain fails after the window is made (a remote desktop session where the device can't
+    present to the surface, say) shows nothing: the factory checks for a device, not for presenting to that window.
+    Vulkan by default wants that window to fall back to presenting through GDI from a read back canvas.  Done that way
+    meanwhile; Vulkan by default, with that fallback, is the recommendation once you've run them on your own screen.
+
+Q20. The Vulkan headers are needed to build: on Windows the IDE, LogiCim and the emulator (as WindowInputTester did) now
+    find them through VULKAN_SDK, so building them needs the Vulkan SDK installed (running needs only a driver, and falls
+    back without one).  On Linux the three aren't built with Vulkan at all (their solutions' GCC-x64 rows leave VulkanLib
+    and VulkanWindowLib out, as WinGdiLib), since WSL's Ubuntu has no Vulkan headers: WindowInputTester and the suites were
+    built there with the Windows SDK's, given by hand (-DVULKAN_INCLUDE_DIR).  Khronos's headers copied into
+    CommonLibraries (Apache 2.0, a README row saying where from and which version) would end both, and are recommended;
+    then the three programs' Linux mains get -vulkan as WindowInputTester's has.  libvulkan-dev on the Linux box is the
+    alternative there.  Done meanwhile: the SDK's headers, as above.

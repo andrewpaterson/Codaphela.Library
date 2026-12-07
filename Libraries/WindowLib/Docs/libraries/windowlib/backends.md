@@ -212,15 +212,20 @@ scene's renderer can share:
   canvases.  A window presents through a swapchain on its client area ([`VulkanWindowLib/VulkanSwapchain.h`]), made at its
   first present and made again when the window's size changes or the surface says it's out of date: the window's canvas
   is copied into the swapchain's next image and presented, waiting for the screen (FIFO).  Nothing is drawn with GDI.
-  WindowInputTester uses it when given `-vulkan`, and GDI if there's no device that can present.
+  WindowInputTester, LogiCim and the HCP65 IDE use it when given `-vulkan`, the emulator `--vulkan`, and GDI without, or
+  if there's no device that can present ([`CreateVulkanOrGDIWindowFactory`], in the same header).
+- [`VulkanWindowLib/VulkanX11WindowFactory.h`]: X11's windows (X11Lib's events, input and selection) on Vulkan canvases,
+  presenting through a swapchain on the window (`VK_KHR_xlib_surface`) as on Windows; every present is of the whole
+  canvas.  WindowInputTester's Linux build uses it when given `-vulkan`.
 - A Vulkan canvas is a target ([`VulkanLib/VulkanTarget.h`]) a 3D scene on the same device draws into: SceneViewLib's
   scene draw finds it as its canvas's native canvas, and the Vulkan renderer copies the canvas's part of the frame into
   the canvas's image on the device, after what the painter recorded before it.  Nothing is read back and there's no cel.
 - [`VulkanWindowLib/VulkanRefWindowFactory.h`]: WinRefLib's reference windows on Vulkan canvases, so the two can be
   drawn side by side.  TestVulkanWindowLib paints scenes of every kind of draw (boxes, pixels, images, cels sized and
   clipped, transparent children, lent pixels, labels and text areas) in both colour formats the programs use, on both,
-  and compares them: they are the same to the bit.  Anything logged as an error fails it, so a Debug run fails on what
-  the validation layer reports.
+  and compares them: they are the same to the bit.  The IDE's reference screen (HCP65IDERef) is on it with
+  `HCP65_IDE_VULKAN` set, so the IDE's checks run on Vulkan canvases.  Anything logged as an error fails the suite, so
+  a Debug run fails on what the validation layer reports.  It passes on Linux on llvmpipe too.
 
 ## Testing a backend
 
@@ -248,7 +253,9 @@ scene's renderer can share:
 - Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 to 3, the pixel calls, the drawers moved onto them and
   images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, step 4 on Windows (the
   shared device, the Vulkan canvases and windows presenting through a swapchain) and step 5 (a 3D scene drawn into its
-  canvas on the device).  Step 6, the other programs on Vulkan and X11's surface, isn't.
+  canvas on the device) and step 6 (the HCP65 IDE, LogiCim and the emulator on Vulkan, and X11's surface).  The
+  programs still draw with GDI or X11Lib unless asked for Vulkan (its Q19), and on Linux only WindowInputTester is built
+  with it (Q20).
 - Each submit waits for the device: there are no frames in flight, and a window with a 3D scene submits three times a
   frame.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
