@@ -2492,6 +2492,64 @@ int Offsets(void) { return (int)__builtin_offsetof(SOuter, iTop) + (int)__builti
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A "//noinspection" comment applies to the outermost declaration or
+// statement whose first token is the next: the comments between and the
+// blank lines don't matter, and one at the end of a line applies to the
+// next line's.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexSuppressions(void)
+{
+	CCPPIndex			cIndex;
+	CChars				sz;
+	const char*			szSuppressions;
+
+	cIndex.Init();
+	IndexText(&cIndex, "S.cpp", "\
+//noinspection UnusedStaticFunction\n\
+static int A(void) { return 1; }\n\
+//////////\n\
+// Banner.\n\
+\n\
+//  noinspection  UnusedLocal ,UnusedStaticFunction\n\
+static int B(void)\n\
+{\n\
+	int i;\n\
+	//noinspection UnusedLocal\n\
+	int j = 0;\n\
+	return j;\n\
+}\n\
+int C(void) { return 0; }  //noinspection Trailing\n\
+int D(void) { return 1; }\n\
+//noinspection\n\
+int E(void) { return 2; }\n\
+// Not noinspection Named\n\
+int F(void) { return 3; }\n");
+
+	AssertInt(4, (int)cIndex.NumSuppressions());
+	sz.Init();
+	cIndex.Print(&sz);
+	szSuppressions = strstr(sz.Text(), "//noinspection");
+	AssertNotNull(szSuppressions);
+	AssertString("\
+//noinspection UnusedStaticFunction\n\
+  S.cpp:2:1 to 2:32\n\
+//noinspection UnusedLocal,UnusedStaticFunction\n\
+  S.cpp:7:1 to 13:1\n\
+//noinspection UnusedLocal\n\
+  S.cpp:11:2 to 11:11\n\
+//noinspection Trailing\n\
+  S.cpp:15:1 to 15:25\n", szSuppressions);
+	sz.Kill();
+
+	cIndex.RemoveFile("S.cpp");
+	AssertInt(0, (int)cIndex.NumSuppressions());
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndex(void)
@@ -2517,6 +2575,7 @@ void TestCppIndex(void)
 	TestCppIndexMacroPlaces();
 	TestCppIndexCLinkage();
 	TestCppIndexInternalLinkage();
+	TestCppIndexSuppressions();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();
 	TestCppIndexSemanticPassWarnings();

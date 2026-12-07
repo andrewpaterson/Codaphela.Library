@@ -20,7 +20,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
+#include <string.h>
 #include "BaseLib/FileUtil.h"
+#include "SourceFile.h"
 #include "CPPScope.h"
 #include "CPPSyntaxKind.h"
 #include "CPPSyntaxDeclarator.h"
@@ -165,6 +167,7 @@ void CCPPIndex::Init(void)
 	mcLocations.Init();
 	masBaseLinks.Init();
 	masVirtuals.Init();
+	masSuppressions.Init();
 	mcHierarchyKeys.Init();
 }
 
@@ -179,6 +182,7 @@ void CCPPIndex::Kill(void)
 	CCPPIndexSymbol*	pcSymbol;
 
 	mcHierarchyKeys.Kill();
+	KillIndexSuppressions(&masSuppressions);
 	masVirtuals.Kill();
 	masBaseLinks.Kill();
 	mcLocations.Kill();
@@ -197,6 +201,22 @@ void CCPPIndex::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void KillIndexSuppressions(CArrayIndexSuppressions* pasSuppressions)
+{
+	size	i;
+
+	for (i = 0; i < pasSuppressions->NumElements(); i++)
+	{
+		pasSuppressions->Get(i)->szNames.Kill();
+	}
+	pasSuppressions->Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CCPPIndexUnit::Init(void)
 {
 	masEntries.Init();
@@ -206,6 +226,7 @@ void CCPPIndexUnit::Init(void)
 	miContainer = -1;
 	maiBaseLinks.Init();
 	maiVirtuals.Init();
+	masSuppressions.Init();
 	mcCachedKeys.Init();
 	mpcLastFile = NULL;
 	miLastFile = -1;
@@ -219,6 +240,7 @@ void CCPPIndexUnit::Init(void)
 void CCPPIndexUnit::Kill(void)
 {
 	mcCachedKeys.Kill();
+	KillIndexSuppressions(&masSuppressions);
 	maiVirtuals.Kill();
 	maiBaseLinks.Kill();
 	mcFiles.Kill();
@@ -414,6 +436,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 
 	//The macros first: where a macro declares a class (ARRAY_BLOCK), the text there is the macro's name.
 	GatherMacros(pcTokeniser, pcDest, pcIndexed);
+	GatherSuppressions(pcTokeniser, pcTree, pcDest, pcIndexed);
 
 	for (i = 0; i < uiNumTokens; i++)
 	{
@@ -500,6 +523,249 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	szContainer.Kill();
 	cKeys.Kill();
 	asTokens.Kill();
+}
+
+
+//The walk for the node a //noinspection comment applies to (FindSuppressed).
+class CCPPIndexSuppressedChildren : public CCPPSyntaxChildVisitor
+{
+public:
+	int32			miToken;
+	CCPPSyntax*		mpcFound;
+
+	void	Visit(CCPPSyntax* pcChild) override	{ if (mpcFound == NULL) { mpcFound = CCPPIndex::FindSuppressed(pcChild, miToken, false); } }
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The //noinspection comments of the files the unit's tokens are from
+// (those another unit indexed first left out), each with the
+// declaration or statement it applies to (GatherSuppression).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::GatherSuppressions(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
+{
+	CArrayTemplatePtr<CSourceFile>	apcFiles;
+	CSourceFile*					pcFile;
+	CSourceFile*					pcLastFile;
+	CArrayPPComments*				pacComments;
+	SPPComment*						psComment;
+	CChars							szNames;
+	size							i;
+	size							j;
+
+	if (pcTree->GetRoot() == NULL)
+	{
+		return;
+	}
+	apcFiles.Init();
+	pcLastFile = NULL;
+	for (i = 0; i < pcTokeniser->NumTokens(); i++)
+	{
+		pcFile = pcTokeniser->GetSource(pcTokeniser->Get(i))->pcFile;
+		if ((pcFile != NULL) && (pcFile != pcLastFile))
+		{
+			pcLastFile = pcFile;
+			if (apcFiles.Find(pcFile) == ARRAY_ELEMENT_NOT_FOUND)
+			{
+				apcFiles.Add(pcFile);
+			}
+		}
+	}
+
+	for (i = 0; i < apcFiles.NumElements(); i++)
+	{
+		pcFile = apcFiles.GetPtr(i);
+		if (pcIndexed && pcIndexed->IsIndexed(pcFile))
+		{
+			continue;
+		}
+		pacComments = pcFile->GetComments();
+		for (j = 0; j < pacComments->NumElements(); j++)
+		{
+			psComment = pacComments->Get(j);
+			szNames.Init();
+			if (ReadSuppressedNames(pcFile->GetContents() + psComment->iStart, psComment->iLength, &szNames))
+			{
+				GatherSuppression(pcTokeniser, pcTree, pcFile, szNames.Text(), psComment->iStart + psComment->iLength, pcDest);
+			}
+			szNames.Kill();
+		}
+	}
+	apcFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The names of a "//noinspection A, B" comment, joined by commas, in
+// *pszDest.  False if the comment isn't one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest)
+{
+	int32	i;
+	int32	iName;
+
+	if ((iLength < 2) || (szComment[0] != '/') || (szComment[1] != '/'))
+	{
+		return false;
+	}
+	i = 2;
+	while ((i < iLength) && ((szComment[i] == ' ') || (szComment[i] == '\t')))
+	{
+		i++;
+	}
+	if ((iLength - i < 13) || (strncmp(&szComment[i], "noinspection", 12) != 0) || ((szComment[i + 12] != ' ') && (szComment[i + 12] != '\t')))
+	{
+		return false;
+	}
+	i += 12;
+	for (;;)
+	{
+		while ((i < iLength) && ((szComment[i] == ' ') || (szComment[i] == '\t')))
+		{
+			i++;
+		}
+		iName = i;
+		while ((i < iLength) && (((szComment[i] >= 'A') && (szComment[i] <= 'Z')) || ((szComment[i] >= 'a') && (szComment[i] <= 'z')) || ((szComment[i] >= '0') && (szComment[i] <= '9')) || (szComment[i] == '_')))
+		{
+			i++;
+		}
+		if (i == iName)
+		{
+			break;
+		}
+		if (!pszDest->Empty())
+		{
+			pszDest->Append(',');
+		}
+		pszDest->Append(&szComment[iName], i - iName);
+		while ((i < iLength) && ((szComment[i] == ' ') || (szComment[i] == '\t')))
+		{
+			i++;
+		}
+		if ((i >= iLength) || (szComment[i] != ','))
+		{
+			break;
+		}
+		i++;
+	}
+	return !pszDest->Empty();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The comment ending at iEnd (a byte offset in pcFile) applies to the
+// outermost declaration or statement whose first token is the file's
+// next written token (one a macro made is skipped), as far as its last
+// token in the file.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, const char* szNames, int32 iEnd, CCPPIndexUnit* pcDest)
+{
+	int						iLine;
+	int						iColumn;
+	size					i;
+	int32					iFirst;
+	int32					iLast;
+	SPreprocessedToken*		psSource;
+	SPreprocessedToken*		psLast;
+	CCPPSyntax*				pcNode;
+	SCPPIndexSuppression*	psSuppression;
+
+	if (!pcFile->GetLineAndColumn((size)iEnd, &iLine, &iColumn))
+	{
+		return;
+	}
+	iFirst = -1;
+	psSource = NULL;
+	for (i = 0; i < pcTokeniser->NumTokens(); i++)
+	{
+		psSource = pcTokeniser->GetSource(pcTokeniser->Get(i));
+		if ((psSource->pcFile == pcFile) && (psSource->iExpansion == -1) && ((psSource->iLine > iLine) || ((psSource->iLine == iLine) && (psSource->iColumn >= iColumn))))
+		{
+			iFirst = (int32)i;
+			break;
+		}
+	}
+	if (iFirst < 0)
+	{
+		return;
+	}
+	pcNode = FindSuppressed(pcTree->GetRoot(), iFirst, true);
+	if (pcNode == NULL)
+	{
+		return;
+	}
+	psLast = psSource;
+	for (iLast = pcNode->miLastToken; iLast > iFirst; iLast--)
+	{
+		psLast = pcTokeniser->GetSource(pcTokeniser->Get((size)iLast));
+		if ((psLast->pcFile == pcFile) && (psLast->iExpansion == -1))
+		{
+			break;
+		}
+		psLast = psSource;
+	}
+
+	psSuppression = pcDest->masSuppressions.Add();
+	psSuppression->uiFile = (uint32)pcDest->AddFile(pcFile);
+	psSuppression->iFirstLine = psSource->iLine;
+	psSuppression->iFirstColumn = psSource->iColumn;
+	psSuppression->iLastLine = psLast->iLine;
+	psSuppression->iLastColumn = psLast->iColumn;
+	psSuppression->szNames.Init(szNames);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The outermost node under pcNode (or pcNode itself, unless it is the
+// root) whose first token is iToken, NULL if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPIndex::FindSuppressed(CCPPSyntax* pcNode, int32 iToken, bool bRoot)
+{
+	CCPPIndexSuppressedChildren	cChildren;
+
+	if (!bRoot)
+	{
+		if (pcNode->miFirstToken == iToken)
+		{
+			return pcNode;
+		}
+		if ((pcNode->miFirstToken > iToken) || (pcNode->miLastToken < iToken))
+		{
+			return NULL;
+		}
+	}
+	cChildren.miToken = iToken;
+	cChildren.mpcFound = NULL;
+	pcNode->VisitFields(&cChildren);
+	return cChildren.mpcFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPIndex::NumSuppressions(void) const
+{
+	return masSuppressions.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexSuppression* CCPPIndex::GetSuppression(size uiIndex)
+{
+	return masSuppressions.Get(uiIndex);
 }
 
 
@@ -619,6 +885,10 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 	SCPPIndexLocation	sLocation;
 	int					iClass;
 	int					iBase;
+	size				j;
+	uint32				uiFile;
+	SCPPIndexSuppression*	psSuppression;
+	SCPPIndexSuppression*	psUnitSuppression;
 
 	aiSymbols.Init();
 	for (i = 0; i < pcUnit->mcKeys.NumElements(); i++)
@@ -655,6 +925,28 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 	for (i = 0; i + 1 < pcUnit->maiVirtuals.NumElements(); i += 2)
 	{
 		AddVirtual(aiSymbols.GetValue((size)pcUnit->maiVirtuals.GetValue(i)), (uint32)aiFiles.GetValue((size)pcUnit->maiVirtuals.GetValue(i + 1)));
+	}
+
+	//The //noinspection comments, each once (two units that include a header without a CCPPIndexedFiles both gather it).
+	for (i = 0; i < pcUnit->masSuppressions.NumElements(); i++)
+	{
+		psUnitSuppression = pcUnit->masSuppressions.Get(i);
+		uiFile = (uint32)aiFiles.GetValue(psUnitSuppression->uiFile);
+		for (j = 0; j < masSuppressions.NumElements(); j++)
+		{
+			psSuppression = masSuppressions.Get(j);
+			if ((psSuppression->uiFile == uiFile) && (psSuppression->iFirstLine == psUnitSuppression->iFirstLine) && (psSuppression->iFirstColumn == psUnitSuppression->iFirstColumn) && psSuppression->szNames.Equals(psUnitSuppression->szNames.Text()))
+			{
+				break;
+			}
+		}
+		if (j == masSuppressions.NumElements())
+		{
+			psSuppression = masSuppressions.Add();
+			*psSuppression = *psUnitSuppression;
+			psSuppression->uiFile = uiFile;
+			psSuppression->szNames.Init(psUnitSuppression->szNames.Text());
+		}
 	}
 	aiFiles.Kill();
 	aiSymbols.Kill();
@@ -1072,6 +1364,14 @@ void CCPPIndex::RemoveFile(const char* szFileName)
 	if (bHierarchy)
 	{
 		RemakeHierarchy();
+	}
+	for (i = masSuppressions.NumElements(); i > 0; i--)
+	{
+		if (masSuppressions.Get(i - 1)->uiFile == (uint32)iFile)
+		{
+			masSuppressions.Get(i - 1)->szNames.Kill();
+			masSuppressions.RemoveAt(i - 1, true);
+		}
 	}
 }
 
@@ -2103,6 +2403,7 @@ char* CCPPIndex::Print(CChars* pszDest)
 	SCPPIndexLocation*	psLocation;
 	CFileUtil			cFileUtil;
 	CChars				szFile;
+	SCPPIndexSuppression*	psSuppression;
 
 	for (i = 0; i < mapcSymbols.NumElements(); i++)
 	{
@@ -2144,6 +2445,27 @@ char* CCPPIndex::Print(CChars* pszDest)
 			pszDest->AppendNewLine();
 			szFile.Kill();
 		}
+	}
+	for (i = 0; i < masSuppressions.NumElements(); i++)
+	{
+		psSuppression = masSuppressions.Get(i);
+		pszDest->Append("//noinspection ");
+		pszDest->Append(psSuppression->szNames);
+		pszDest->AppendNewLine();
+		szFile.Init();
+		cFileUtil.GetFileName(&szFile, mcFiles.GetKey(psSuppression->uiFile));
+		pszDest->Append("  ");
+		pszDest->Append(szFile);
+		szFile.Kill();
+		pszDest->Append(':');
+		pszDest->Append(psSuppression->iFirstLine + 1);
+		pszDest->Append(':');
+		pszDest->Append(psSuppression->iFirstColumn + 1);
+		pszDest->Append(" to ");
+		pszDest->Append(psSuppression->iLastLine + 1);
+		pszDest->Append(':');
+		pszDest->Append(psSuppression->iLastColumn + 1);
+		pszDest->AppendNewLine();
 	}
 	return pszDest->Text();
 }

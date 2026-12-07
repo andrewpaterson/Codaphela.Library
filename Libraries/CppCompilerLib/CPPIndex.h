@@ -148,6 +148,24 @@ struct SCPPIndexEntry
 typedef CArrayTemplate<SCPPIndexEntry>	CArrayIndexEntries;
 
 
+//A "//noinspection Name[, Name]" comment: the checks it names (HCP65-IDE's InspectionLib's, joined by commas) and
+//the declaration or statement it applies to, the outermost one whose first token is the comment's next, from that
+//token's place to its last token's (all 0 based).  IntelliJ IDEA's suppression comment.
+struct SCPPIndexSuppression
+{
+	uint32	uiFile;
+	int32	iFirstLine;
+	int32	iFirstColumn;
+	int32	iLastLine;
+	int32	iLastColumn;
+	CChars	szNames;
+};
+
+
+typedef CArrayTemplate<SCPPIndexSuppression>	CArrayIndexSuppressions;
+void KillIndexSuppressions(CArrayIndexSuppressions* pasSuppressions);
+
+
 //What one translation unit declares and uses, gathered without touching an index (so units can be gathered on
 //several threads at once) and then merged into one (CCPPIndex::Merge).
 class CCPPIndexUnit
@@ -160,6 +178,7 @@ public:
 	int32				miContainer;	//The key of the class or function the names added are in, -1 for neither.
 	CArrayInt			maiBaseLinks;	//Triples: a class's key, one of its base classes' key and the file (in mcFiles) saying so.
 	CArrayInt			maiVirtuals;	//Pairs: the key of a member function declared virtual, override or final, and the file.
+	CArrayIndexSuppressions	masSuppressions;	//The //noinspection comments, their files in mcFiles.
 	CHashMapLongTemplate<int32>	mcCachedKeys;	//A symbol's (or a function declarator's) key, by its address: -1 if it has none.
 	CSourceFile*		mpcLastFile;	//The file the last name added was in,
 	int					miLastFile;		//and its index in mcFiles.
@@ -239,6 +258,7 @@ friend class CCPPIndexNameChildren;
 friend class CCPPIndexContainerChildren;
 friend class CCPPIndexHierarchyChildren;
 friend class CCPPIndexUsageChildren;
+friend class CCPPIndexSuppressedChildren;
 protected:
 	CHashSetString<>		mcFiles;		//The files' names, each by its index (SCPPIndexLocation's uiFile).
 	CArrayIndexSymbols		mapcSymbols;
@@ -246,6 +266,7 @@ protected:
 	CHashMapLongTemplate<int32>	mcLocations;	//A name's place (LocationKey) to its symbol's index.
 	CArrayIndexBaseLinks	masBaseLinks;	//Each class's base classes, by the files saying so; the symbols' maiBases and
 	CArrayIndexVirtuals		masVirtuals;	//maiDerived and mbVirtual are made from these.
+	CArrayIndexSuppressions	masSuppressions;	//The files' //noinspection comments (GatherSuppressions).
 	CHashMapLongTemplate<int32>	mcHierarchyKeys;	//Each link's and virtual's key (GetHierarchyKey): each is kept once.
 
 public:
@@ -267,9 +288,15 @@ public:
 	size				NumFiles(void) const;
 	const char*			GetFileName(size uiFile);
 	char*				Print(CChars* pszDest);
+	size				NumSuppressions(void) const;
+	SCPPIndexSuppression*	GetSuppression(size uiIndex);
 
 protected:
 	static void			GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
+	static void			GatherSuppressions(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
+	static void			GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, const char* szNames, int32 iEnd, CCPPIndexUnit* pcDest);
+	static CCPPSyntax*	FindSuppressed(CCPPSyntax* pcNode, int32 iToken, bool bRoot);
+	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest);
 	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint8 uiFlags, CCPPIndexUnit* pcDest);
 	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);
 	static void			GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint8 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);
