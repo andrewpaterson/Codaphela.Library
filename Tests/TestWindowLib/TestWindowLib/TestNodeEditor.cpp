@@ -12,10 +12,7 @@
 #include "WindowLib/NumberField.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
-
-
-Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
-void			MoveTo(Ptr<CWindow> pWindow, SInt32Vec2 sPosition);
+#include "TestMenu.h"
 
 
 #define AssertLog(e)	AssertString(e, cListener.mszLog.Text()); cListener.mszLog.Clear()

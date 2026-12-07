@@ -6,9 +6,7 @@
 #include "WindowLib/TextField.h"
 #include "TestWindow.h"
 #include "ScriptFramesTick.h"
-
-
-Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
 
 
 //////////////////////////////////////////////////////////////////////////

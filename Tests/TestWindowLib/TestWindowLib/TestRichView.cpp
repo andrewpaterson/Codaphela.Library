@@ -12,10 +12,8 @@
 #include "TestLib/Assert.h"
 #include "TestWindow.h"
 #include "ComponentInputTestDevices.h"
-
-
-Ptr<CFont> ReadLabelFont(void);
-Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
+#include "TestLabel.h"
+#include "TestTextArea.h"
 
 
 //////////////////////////////////////////////////////////////////////////

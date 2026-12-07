@@ -13,11 +13,7 @@
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CFont> ReadLabelFont(void);
-void ValidateLabelObjects(void);
-void AssertLabelObjectsRemoved(void);
+#include "TestLabel.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -261,6 +261,21 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="TestTextAreaBackgrounds.h">
+      <Filter>Source\Component\Drawing</Filter>
+    </ClInclude>
+    <ClInclude Include="TestScrollPane.h">
+      <Filter>Source\Component\Drawing</Filter>
+    </ClInclude>
+    <ClInclude Include="TestTextArea.h">
+      <Filter>Source\Component\Drawing</Filter>
+    </ClInclude>
+    <ClInclude Include="TestLabel.h">
+      <Filter>Source\Component\Drawing</Filter>
+    </ClInclude>
+    <ClInclude Include="TestMenu.h">
+      <Filter>Source\Component\Drawing</Filter>
+    </ClInclude>
     <ClInclude Include="DataTestRefWindow.h">
       <Filter>Source\TestCommon</Filter>
     </ClInclude>

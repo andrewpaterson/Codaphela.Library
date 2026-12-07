@@ -196,6 +196,11 @@
     <ClInclude Include="InputTestComponent.h" />
     <ClInclude Include="TickTestRefWindow.h" />
     <ClInclude Include="ScriptFramesTick.h" />
+    <ClInclude Include="TestLabel.h" />
+    <ClInclude Include="TestMenu.h" />
+    <ClInclude Include="TestScrollPane.h" />
+    <ClInclude Include="TestTextArea.h" />
+    <ClInclude Include="TestTextAreaBackgrounds.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

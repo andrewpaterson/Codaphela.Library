@@ -26,13 +26,9 @@
 #include "TestLib/AssertFile.h"
 #include "DarkForest.h"
 #include "ComponentInputTestDevices.h"
-
-
-Ptr<CScrollBarImages> CreateScrollBarImages(void);
-Ptr<CWindowTheme> CreateScrollPaneTheme(Ptr<CScrollBarImages> pImages);
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
+#include "TestMenu.h"
+#include "TestLabel.h"
+#include "TestScrollPane.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -50,9 +46,6 @@ Ptr<CWindowTheme> CreateMenuTestTheme(Ptr<CWindow> pWindow, Ptr<CFont> pFont)
 	pTheme->SetMenuStyle(OMalloc<CMenuStyle>(pTheme));
 	return pTheme;
 }
-
-
-void ValidateLabelObjects(void);
 
 
 #define AssertLog(e)	AssertString(e, szLog.Text()); szLog.Clear()

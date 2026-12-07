@@ -4,9 +4,7 @@
 #include "SupportLib/FontFamily.h"
 #include "WindowLib/TextAreaLayout.h"
 #include "TestLib/Assert.h"
-
-
-Ptr<CFont> ReadLabelFont(void);
+#include "TestLabel.h"
 
 
 //////////////////////////////////////////////////////////////////////////

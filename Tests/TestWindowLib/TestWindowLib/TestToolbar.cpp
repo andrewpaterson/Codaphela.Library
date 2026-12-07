@@ -10,9 +10,7 @@
 #include "WindowLib/Label.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
-
-
-Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
 
 
 //An application's commands for the toolbar tests: log when they run.

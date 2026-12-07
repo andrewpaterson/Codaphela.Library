@@ -9,9 +9,7 @@
 #include "WindowLib/JewelTheme.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
-
-
-Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
 
 
 //A 300 x 200 window of three columns: a canvas with a tip, a container with a tip holding a canvas without one, and a

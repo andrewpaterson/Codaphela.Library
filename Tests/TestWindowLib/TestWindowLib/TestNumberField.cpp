@@ -9,12 +9,7 @@
 #include "WindowLib/TextField.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
-
-
-Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
-SInt32Vec2		ComponentCentre(Ptr<CComponent> pComponent);
-void			MoveTo(Ptr<CWindow> pWindow, SInt32Vec2 sPosition);
-void			Click(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
 
 
 //Counts a number field's changes.

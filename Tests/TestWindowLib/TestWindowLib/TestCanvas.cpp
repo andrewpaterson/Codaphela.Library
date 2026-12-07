@@ -30,11 +30,8 @@
 #include "DataTestRefWindow.h"
 #include "SpaceCrusade.h"
 #include "TestWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
+#include "TestLabel.h"
+#include "TestScrollPane.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1353,9 +1350,6 @@ void TestCanvasDrawBoxCutToCanvas(void)
 // scroll pane.															//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-Ptr<CFont> ReadLabelFont(void);
-Ptr<CScrollBarImages> CreateScrollBarImages(void);
-Ptr<CWindowTheme> CreateScrollPaneTheme(Ptr<CScrollBarImages> pImages);
 
 enum EClippedContent
 {

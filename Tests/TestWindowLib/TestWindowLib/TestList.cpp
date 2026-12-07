@@ -12,17 +12,11 @@
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
 #include "TestWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-Ptr<CFont> ReadLabelFont(void);
+#include "TestLabel.h"
+#include "TestScrollPane.h"
 
 
 #define AssertLog(e)	AssertString(e, szLog.Text()); szLog.Clear()
-
-
-Ptr<CScrollBarImages> CreateScrollBarImages(void);
-Ptr<CWindowTheme> CreateScrollPaneTheme(Ptr<CScrollBarImages> pImages);
 
 
 //////////////////////////////////////////////////////////////////////////

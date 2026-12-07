@@ -14,17 +14,10 @@
 #include "TestLib/AssertGeometric.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-void AssertLabelObjectsRemoved(void);
-Ptr<CFont> ReadLabelFont(void);
-Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
-Ptr<CScrollBarImages> CreateScrollBarImages(void);
-Ptr<CWindowTheme> CreateScrollPaneTheme(Ptr<CScrollBarImages> pImages);
-void AssertTextAreaBackground(ETextAreaBackground eType, size uiStart, size uiEnd, STextAreaBackground* psBackground);
+#include "TestLabel.h"
+#include "TestTextArea.h"
+#include "TestScrollPane.h"
+#include "TestTextAreaBackgrounds.h"
 
 
 //////////////////////////////////////////////////////////////////////////

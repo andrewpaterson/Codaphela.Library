@@ -29,10 +29,9 @@
 #include "TickTestRefWindow.h"
 #include "ScriptFramesTick.h"
 #include "DataTestRefWindow.h"
+#include "TestLabel.h"
 
 
-Ptr<CFont> ReadLabelFont(void);
-void ValidateLabelObjects(void);
 Ptr<CCanvas> CreateTabbedPage(Ptr<CWindow> pWindow);
 
 

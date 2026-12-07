@@ -10,16 +10,11 @@
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
+#include "TestLabel.h"
+#include "TestTextArea.h"
 
 
 #define TEST_LINE_ZONES_LINES	8
-
-
-Ptr<CFont> ReadLabelFont(void);
-Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
 
 
 //The pages each line has: "Line 2 page 1" over "text 2.1" (from 1).

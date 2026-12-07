@@ -10,9 +10,7 @@
 #include "TestLib/Assert.h"
 #include "TestLib/AssertGeometric.h"
 #include "WaitTestRefWindow.h"
-
-
-Ptr<CFont> ReadLabelFont(void);
+#include "TestLabel.h"
 
 
 //What the scripts check and do, shared with the test that shows the window.

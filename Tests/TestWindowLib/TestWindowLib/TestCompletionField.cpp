@@ -11,13 +11,7 @@
 #include "TestLib/AssertGeometric.h"
 #include "TestLib/AssertFile.h"
 #include "ScriptFramesTick.h"
-
-
-Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
-SInt32Vec2		ComponentCentre(Ptr<CComponent> pComponent);
-SInt32Vec2		MenuRowCentre(Ptr<CMenuContainer> pMenu, int32 iRow);
-void			MoveTo(Ptr<CWindow> pWindow, SInt32Vec2 sPosition);
-void			Click(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
 
 
 #define AssertLog(e)	AssertString(e, szLog.Text()); szLog.Clear()

@@ -12,9 +12,8 @@
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CFont>	GenerateMenuFont(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
+#include "TestLabel.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -9,12 +9,7 @@
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/AssertGeometric.h"
 #include "TestWindow.h"
-
-
-Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
-SInt32Vec2		ComponentCentre(Ptr<CComponent> pComponent);
-void			MoveTo(Ptr<CWindow> pWindow, SInt32Vec2 sPosition);
-void			Click(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
 
 
 #define AssertLog(e)	AssertString(e, szLog.Text()); szLog.Clear()

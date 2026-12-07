@@ -16,14 +16,11 @@
 #include "TestLib/Assert.h"
 #include "TestWindow.h"
 #include "ComponentInputTestDevices.h"
+#include "TestLabel.h"
+#include "TestTextArea.h"
 
 
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFont> ReadLabelFont(void);
 int32 TextAreaWidth(Ptr<CFont> pFont, const char* szText);
-Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
 void LayoutTextAreaText(Ptr<CTextLayout> pLayout, Ptr<CGlyphListFontDraw> pDraw, Ptr<CFont> pFont, const char* szText);
 
 

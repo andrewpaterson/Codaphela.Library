@@ -9,10 +9,7 @@
 #include "WindowLib/JewelTheme.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
-
-
-Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
-void			MoveTo(Ptr<CWindow> pWindow, SInt32Vec2 sPosition);
+#include "TestMenu.h"
 
 
 //Counts a ramp's changes and choices.

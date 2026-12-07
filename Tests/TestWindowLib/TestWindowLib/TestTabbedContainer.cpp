@@ -11,9 +11,7 @@
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CFont> ReadLabelFont(void);
+#include "TestLabel.h"
 
 
 //Keeps what it was told: the tabs and, in szEvents, the order (S selected, R removed, D double clicked).

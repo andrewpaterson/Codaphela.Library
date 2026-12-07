@@ -5,6 +5,7 @@
 #include "WindowLib/TextAreaLayout.h"
 #include "WindowLib/TextAreaBands.h"
 #include "TestLib/Assert.h"
+#include "TestLabel.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -128,9 +129,6 @@ void TestTextAreaBandsMixAll(void)
 	cTaken.Kill();
 	cBands.Kill();
 }
-
-
-Ptr<CFont> ReadLabelFont(void);
 
 
 //////////////////////////////////////////////////////////////////////////

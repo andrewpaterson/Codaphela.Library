@@ -13,13 +13,8 @@
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFont> ReadLabelFont(void);
-void ValidateLabelObjects(void);
+#include "TestLabel.h"
+#include "TestScrollPane.h"
 
 
 //////////////////////////////////////////////////////////////////////////

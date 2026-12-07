@@ -3,10 +3,7 @@
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/TextArea.h"
 #include "TestWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-Ptr<CFont> ReadLabelFont(void);
+#include "TestLabel.h"
 
 
 //////////////////////////////////////////////////////////////////////////

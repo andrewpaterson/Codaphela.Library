@@ -10,12 +10,8 @@
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TestWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
+#include "TestLabel.h"
 
 
 //////////////////////////////////////////////////////////////////////////

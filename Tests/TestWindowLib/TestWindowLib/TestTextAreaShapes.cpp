@@ -5,9 +5,7 @@
 #include "WindowLib/TextAreaLayout.h"
 #include "WindowLib/TextAreaShapes.h"
 #include "TestLib/Assert.h"
-
-
-Ptr<CFont> ReadLabelFont(void);
+#include "TestLabel.h"
 
 
 //////////////////////////////////////////////////////////////////////////

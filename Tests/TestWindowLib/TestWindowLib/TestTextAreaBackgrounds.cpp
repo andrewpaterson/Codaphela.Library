@@ -9,13 +9,9 @@
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
-void AssertLabelObjectsRemoved(void);
+#include "TestLabel.h"
+#include "TestTextArea.h"
+#include "TestTextAreaBackgrounds.h"
 
 
 //////////////////////////////////////////////////////////////////////////

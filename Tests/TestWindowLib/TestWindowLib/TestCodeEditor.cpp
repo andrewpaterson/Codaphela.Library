@@ -11,15 +11,9 @@
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFont> ReadLabelFont(void);
-Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
-void AssertTextAreaBackground(ETextAreaBackground eType, size uiStart, size uiEnd, STextAreaBackground* psBackground);
-void AssertLabelObjectsRemoved(void);
+#include "TestLabel.h"
+#include "TestTextArea.h"
+#include "TestTextAreaBackgrounds.h"
 
 
 #define TEST_CHANGE_MODIFIED	Set32BitColour((uint8)0x37, (uint8)0x5F, (uint8)0xAD)

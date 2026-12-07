@@ -10,10 +10,8 @@
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CFont>			GenerateMenuFont(Ptr<CWindow> pWindow);
-Ptr<CFontFamily>	CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
+#include "TestMenu.h"
+#include "TestTextArea.h"
 
 
 static const char*	gaszTestFindFiles[] = { "/Code/Alpha.cpp", "/Code/Beta.cpp", "/Other/Gamma.cpp" };

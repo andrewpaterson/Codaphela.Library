@@ -17,13 +17,7 @@
 #include "DataTestRefWindow.h"
 #include "SpaceCrusade.h"
 #include "DarkForest.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFont> ReadLabelFont(void);
-void ValidateLabelObjects(void);
+#include "TestLabel.h"
 
 
 #define AssertLog(e)	AssertString(e, szLog.Text()); szLog.Clear()

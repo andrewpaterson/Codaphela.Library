@@ -12,13 +12,8 @@
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-void	Click(Ptr<CWindow> pWindow);
-
-
-Ptr<CFont>			GenerateMenuFont(Ptr<CWindow> pWindow);
-Ptr<CFontFamily>	CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
+#include "TestMenu.h"
+#include "TestTextArea.h"
 
 
 //////////////////////////////////////////////////////////////////////////

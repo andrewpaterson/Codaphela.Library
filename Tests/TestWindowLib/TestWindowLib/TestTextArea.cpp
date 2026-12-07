@@ -14,14 +14,8 @@
 #include "TestLib/AssertFile.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFont> ReadLabelFont(void);
-void ValidateLabelObjects(void);
-void AssertLabelObjectsRemoved(void);
+#include "TestLabel.h"
+#include "TestTextArea.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -694,9 +688,6 @@ void AddTextAreaWordSpan(Ptr<CTextArea> pTextArea, const char* szText, const cha
 	AssertNotNull((void*)szFound);
 	AssertTrue(pTextArea->AddSpan(szFound - szText, strlen(szWord), psOverride));
 }
-
-
-Ptr<CFontFamily> CreateMonoTextAreaFamily(float32 fDefaultPixelSize);
 
 
 //////////////////////////////////////////////////////////////////////////

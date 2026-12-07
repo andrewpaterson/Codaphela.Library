@@ -21,15 +21,9 @@
 #include "BoxFillCanvasDraw.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-Ptr<CFont> ReadLabelFont(void);
-
-
-Ptr<CScrollBarImages> CreateScrollBarImages(void);
-Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
-Ptr<CWindowTheme> CreateScrollPaneTheme(Ptr<CScrollBarImages> pImages);
+#include "TestMenu.h"
+#include "TestLabel.h"
+#include "TestScrollPane.h"
 
 
 //////////////////////////////////////////////////////////////////////////

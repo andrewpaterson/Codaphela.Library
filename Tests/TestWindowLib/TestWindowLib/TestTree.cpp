@@ -11,18 +11,12 @@
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
+#include "TestMenu.h"
+#include "TestLabel.h"
+#include "TestScrollPane.h"
 
 
-Ptr<CWindowTheme> CreateTestTheme(Ptr<CFont> pFont);
-
-
-Ptr<CFont> ReadLabelFont(void);
-Ptr<CFont> GenerateMenuFont(Ptr<CWindow> pWindow);
 int32 CountPixelsNot(Ptr<CWindow> pWindow, CInt32Rect* pcRect, ARGB32 sColour);
-
-
-Ptr<CScrollBarImages> CreateScrollBarImages(void);
-Ptr<CWindowTheme> CreateScrollPaneTheme(Ptr<CScrollBarImages> pImages);
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -9,9 +9,7 @@
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CFont> ReadLabelFont(void);
+#include "TestLabel.h"
 
 
 //Counts a theme's change events.

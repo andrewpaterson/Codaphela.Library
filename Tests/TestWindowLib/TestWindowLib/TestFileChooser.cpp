@@ -17,9 +17,7 @@
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
 #include "DataTestRefWindow.h"
-
-
-Ptr<CFont>		GenerateMenuFont(Ptr<CWindow> pWindow);
+#include "TestMenu.h"
 
 
 static SFileChooserType gasTestFileChooserTypes[] =
