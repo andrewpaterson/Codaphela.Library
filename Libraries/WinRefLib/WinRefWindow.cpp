@@ -149,18 +149,24 @@ void CWinRefWindow::Raise(void)
 //////////////////////////////////////////////////////////////////////////
 void CWinRefWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
 {
-	CWinRefCanvas*			pcRefCanvas;
 	CWinRefWindowFactory*	pcFactory;
 	Ptr<CImage>				pImage;
 	CWinRefPixels			cCanvas;
 	size					uiPixelBytes;
 	CFileUtil				cFileUtil;
 	CChars					szFileName;
+	bool					bWatching;
+	bool					bSave;
 
-	pcRefCanvas = (CWinRefCanvas*)pcNativeCanvas;
+	//No image path means the frames are not wanted; don't write them into the working directory.
 	pcFactory = GetFactory();
-	pImage = pcRefCanvas->GetNativeImage();
-	if (pcFactory->GetScreen()->IsWatching() && pImage.IsNotNull())
+	bWatching = pcFactory->GetScreen()->IsWatching();
+	bSave = (mszImagePath != NULL) && (mszImagePath[0] != '\0') && pcFactory->IsFrameSaved(muiFrame);
+	if (bWatching || bSave)
+	{
+		pImage = GetPresentImage(pcNativeCanvas);
+	}
+	if (bWatching && pImage.IsNotNull())
 	{
 		//The canvas's image can be bigger than the canvas; what is past it isn't shown.
 		uiPixelBytes = pImage->GetPixelByteStride();
@@ -172,9 +178,8 @@ void CWinRefWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 i
 	}
 	mcPresenting.Clear();
 
-	//No image path means the frames are not wanted; don't write them into the working directory.  A dialog's frames are
-	//kept apart from its owner's.
-	if ((mszImagePath != NULL) && (mszImagePath[0] != '\0') && pcFactory->IsFrameSaved(muiFrame))
+	//A dialog's frames are kept apart from its owner's.
+	if (bSave && pImage.IsNotNull())
 	{
 		szFileName.Init(mszImagePath);
 		cFileUtil.AppendToPath(&szFileName, mpcOwner ? (mbTool ? "ToolFrame" : "DialogFrame") : "Frame");
@@ -185,6 +190,18 @@ void CWinRefWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 i
 	}
 
 	muiFrame++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pixels Present shows and saves: the reference canvas's own image.
+// A window over another kind of canvas reads them (ReadPixels).
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> CWinRefWindow::GetPresentImage(CNativeCanvas* pcNativeCanvas)
+{
+	return ((CWinRefCanvas*)pcNativeCanvas)->GetNativeImage();
 }
 
 

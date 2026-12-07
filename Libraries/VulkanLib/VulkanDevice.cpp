@@ -207,6 +207,7 @@ bool CVulkanDevice::CreateDevice(void)
 	memset(&sFeatures13, 0, sizeof(sFeatures13));
 	sFeatures13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
 	sFeatures13.dynamicRendering = VK_TRUE;
+	sFeatures13.shaderDemoteToHelperInvocation = VK_TRUE;  //Every 1.3 device has it: a 1.3 shader's discard is compiled to it.
 	memset(&sFeatures, 0, sizeof(sFeatures));
 	sFeatures.fragmentStoresAndAtomics = VK_TRUE;
 	sFeatures.textureCompressionBC = mbBC7 ? VK_TRUE : VK_FALSE;

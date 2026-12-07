@@ -192,6 +192,27 @@ it borrows ([`CCanvas::BeginPixels`]), and reading pixels is only for snapshots,
 The plan's six steps start with that API on the software canvases, WinRefLib poisoning a locked area to catch a drawer
 that reads or misses pixels; its open questions are listed there.
 
+VulkanWindowLib holds the native classes on Vulkan, over VulkanLib's device ([`VulkanLib/VulkanDevice.h`]), which a
+scene's renderer can share:
+
+- [`VulkanWindowLib/VulkanCanvas.h`]: a native canvas whose pixels are a `B8G8R8A8` image on the device.  Its calls are
+  recorded as quads into the painter's command buffer: boxes and pixels a solid quad, images, cels and other canvases a
+  textured one, all clipped to the canvas on the CPU.  It draws what [`CWinRefCanvas`] draws, the same integer maths
+  in the shader (a sized cel's sample `((2i+1)*full)/(2*dest)`, as SupportLib's sizing blitter) and the same blends:
+  boxes and pixels replace, multiplied by their opacity on a transparent canvas; cels blend straight over; a
+  transparent canvas is drawn premultiplied over and an opaque one copied; an image is copied.  Maps (a label's or a
+  text area's glyphs) are still blitted on the CPU, onto the painter's overlay as onto a transparent canvas, then the
+  area is uploaded and drawn premultiplied over.  [`CCanvas::BeginPixels`] lends an image in the canvas's format, and
+  [`CCanvas::EndPixels`] uploads the area lent.  Only 8 bit colour channels can be made.
+- [`VulkanWindowLib/VulkanCanvasPainter.h`]: the factory's one command buffer, pipelines (a solid one and a textured
+  one for each blend), staging memory and textures.  Images are uploaded as textures once and again only when their
+  change stamp moves ([Change stamps](../supportlib/images.md#change-stamps)); one not drawn for 600 submits is freed.
+  A frame is submitted and waited for when the window presents, or when pixels are read or lent.
+- [`VulkanWindowLib/VulkanRefWindowFactory.h`]: WinRefLib's reference windows on Vulkan canvases, so the two can be
+  drawn side by side.  TestVulkanWindowLib paints scenes of every kind of draw (boxes, pixels, images, cels sized and
+  clipped, transparent children, lent pixels, labels and text areas) in both colour formats the programs use, on both,
+  and compares them: they are the same to the bit.
+
 ## Testing a backend
 
 - X errors only show in the log: after changing X11Lib, look for "X request" in a run's output.
@@ -216,7 +237,9 @@ that reads or misses pixels; its open questions are listed there.
 ## Not done
 
 - Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 to 3, the pixel calls, the drawers moved onto them and
-  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, steps 4 to 6 aren't.
+  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, and of step 4 the shared
+  device and the Vulkan canvases (4a, 4b); a window presenting through a swapchain (4c) and steps 5 and 6 aren't.
+- The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.
 - As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status

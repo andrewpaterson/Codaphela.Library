@@ -69,6 +69,7 @@ public:
 	const char*		GetTitle(void) const;
 
 protected:
+	virtual Ptr<CImage>		GetPresentImage(CNativeCanvas* pcNativeCanvas);
 	CWinRefWindowFactory*	GetFactory(void) const;
 };
 
