@@ -24,22 +24,26 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VulkanDevice.h"
 
 
-//Where something drawn on the device goes: an image, the layout it's in and its size.
+//Where something drawn on the device goes: an image, the layout it's in and its size; and the command buffer to record the
+//drawing into, with the mark (SVulkanMark) of the submit that will send it.
 struct SVulkanTarget
 {
 	VkImage			hImage;
 	VkImageLayout	eLayout;
 	int32			iWidth;
 	int32			iHeight;
+	VkCommandBuffer	hCommands;
+	SVulkanMark		sMark;
 };
 
 
 //Design page: Docs/libraries/windowlib/backends.md
 //An image on a device that something else drawing on the device can draw into, as a 3D scene draws into a Vulkan native canvas
-//(VulkanWindowLib's CVulkanCanvas).  BeginTarget sends what's been recorded so far and gives the image as it is then; whatever
-//draws into it is submitted after that, on the device's queue, moves the image out of the layout it was in, and says with
-//EndTarget the layout it left it in.  Nothing else is recorded between the two.  False from BeginTarget, and no EndTarget, if
-//there's no image to draw into.
+//(VulkanWindowLib's CVulkanCanvas).  BeginTarget gives the image as it is then and the command buffer what's drawn on it so far
+//is recorded in (outside any rendering), so the drawing goes in the same submit (Vulkan.txt Q18), which the target sends later
+//without waiting; whatever draws into it records there, moves the image out of the layout it was in, and says with EndTarget
+//the layout it left it in.  Nothing else is recorded between the two.  False from BeginTarget, and no EndTarget, if there's no
+//image to draw into.
 class CVulkanTarget
 {
 public:

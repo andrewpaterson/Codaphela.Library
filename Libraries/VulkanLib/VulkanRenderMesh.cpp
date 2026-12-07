@@ -129,7 +129,7 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 	size				i;
 
 	uiNumVertices = pcCooked->NumVertices();
-	if (!pcRenderer->CreateBuffer(&msPositions, uiNumVertices * sizeof(SFloat32Vec3), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
+	if (!pcRenderer->CreateBuffer(&msPositions, uiNumVertices * sizeof(SFloat32Vec3), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
 		!pcRenderer->CreateBuffer(&msNormals, uiNumVertices * sizeof(SFloat32Vec3), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
 		!pcRenderer->CreateBuffer(&msColours, uiNumVertices * sizeof(uint32), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
 		!pcRenderer->CreateBuffer(&msUVs, uiNumVertices * sizeof(SFloat32Vec2), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
@@ -272,18 +272,21 @@ void CVulkanRenderMesh::KeepCorners(CCookedMesh* pcCooked, size uiNumCorners)
 //////////////////////////////////////////////////////////////////////////
 //
 // asCorners are its mesh's corners where they are now, uiNumCorners of
-// them, as many as it was cooked from.  False, moving nothing, if it isn't
-// drawn, didn't keep its corners or has a different number.
+// them, as many as it was cooked from: copied into its positions in the
+// frame the renderer is recording, so the frames before still being drawn
+// keep theirs.  False, moving nothing, if it isn't drawn, didn't keep its
+// corners, has a different number, or no frame is recorded.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderMesh::MoveCorners(SFloat32Vec3* asCorners, size uiNumCorners)
 {
-	SFloat32Vec3*	psPositions;
-	SFloat32Vec3*	psCorner;
-	SFloat32Vec3	sMin;
-	SFloat32Vec3	sMax;
-	size			uiNumVertices;
-	size			i;
+	Ptr<CVulkanRenderer>	pRenderer;
+	SFloat32Vec3*			psPositions;
+	SFloat32Vec3*			psCorner;
+	SFloat32Vec3			sMin;
+	SFloat32Vec3			sMax;
+	size					uiNumVertices;
+	size					i;
 
 	uiNumVertices = maiCorners.NumElements();
 	if (!mbMade || (uiNumVertices == 0) || (uiNumCorners != muiNumCorners))
@@ -291,7 +294,12 @@ bool CVulkanRenderMesh::MoveCorners(SFloat32Vec3* asCorners, size uiNumCorners)
 		return false;
 	}
 
-	psPositions = (SFloat32Vec3*)msPositions.pvMapped;
+	pRenderer = mpRenderer;
+	psPositions = (SFloat32Vec3*)pRenderer->StageCopy(&msPositions, 0, uiNumVertices * sizeof(SFloat32Vec3));
+	if (psPositions == NULL)
+	{
+		return false;
+	}
 	sMin = asCorners[maiCorners.GetValue(0)];
 	sMax = sMin;
 	for (i = 0; i < uiNumVertices; i++)

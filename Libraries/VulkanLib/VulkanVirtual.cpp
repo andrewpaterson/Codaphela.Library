@@ -52,8 +52,11 @@ void CVulkanVirtual::Init(Ptr<CVulkanRenderer> pRenderer, int32 iPages, int32 iS
 		miEntries += NumPages(iLevel) * NumPages(iLevel);
 	}
 	memset(&msTable, 0, sizeof(SVulkanBuffer));
+	maiTable.Init();
+	mbTableChanged = false;
 	memset(&msWanted, 0, sizeof(SVulkanBuffer));
-	memset(&msStaging, 0, sizeof(SVulkanBuffer));
+	memset(masReads, 0, sizeof(masReads));
+	memset(mahSources, 0, sizeof(mahSources));
 	memset(&msColours, 0, sizeof(SVulkanImage));
 	memset(&msNormals, 0, sizeof(SVulkanImage));
 	meFormat = VK_FORMAT_B8G8R8A8_UNORM;
@@ -91,8 +94,8 @@ void CVulkanVirtual::Class(void)
 	U_Int32(miSlots);
 	U_Int32(miEntries);
 	U_Data(SVulkanBuffer, msTable);
+	U_Unknown(CArrayInt, maiTable);
 	U_Data(SVulkanBuffer, msWanted);
-	U_Data(SVulkanBuffer, msStaging);
 	U_Data(SVulkanImage, msColours);
 	U_Data(SVulkanImage, msNormals);
 	U_Unknown(CArrayVulkanVirtualSlot, masSlots);
@@ -103,23 +106,28 @@ void CVulkanVirtual::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Nothing is in flight between frames (CVulkanRenderer), so its images and
-// buffers go now.
+// Its images and buffers go once no frame in flight uses them
+// (CVulkanRenderer::DestroyBuffer).
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanVirtual::Free(void)
 {
 	Ptr<CVulkanRenderer>	pRenderer;
+	int						i;
 
 	pRenderer = mpRenderer;
 	if (pRenderer.IsNotNull())
 	{
 		pRenderer->DestroyImage(&msNormals);
 		pRenderer->DestroyImage(&msColours);
-		pRenderer->DestroyBuffer(&msStaging);
+		for (i = 0; i < VULKAN_VIRTUAL_READS; i++)
+		{
+			pRenderer->DestroyBuffer(&masReads[i].sBuffer);
+		}
 		pRenderer->DestroyBuffer(&msWanted);
 		pRenderer->DestroyBuffer(&msTable);
 	}
+	maiTable.Kill();
 	masSlots.Kill();
 }
 
@@ -146,8 +154,10 @@ bool CVulkanVirtual::Load(CObjectReader* pcFile)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The page table (every entry -1), the wanted bitmap (clear), the staging
-// buffer and the two cache images, ready to be sampled.
+// The page table (every entry -1), the wanted bitmap (clear), the buffers
+// it's copied out into and the two cache images, ready to be sampled: in
+// the renderer's commands, or submitted and waited for if it isn't
+// recording.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanVirtual::Make(bool bDecoded)
@@ -160,20 +170,29 @@ bool CVulkanVirtual::Make(bool bDecoded)
 	int32					iLevel;
 	int32					i;
 	int32					iTexels;
+	bool					bOwn;
+	bool					bResult;
 
 	pRenderer = mpRenderer;
 	meFormat = (pRenderer->HasBC7() && !bDecoded) ? VK_FORMAT_BC7_UNORM_BLOCK : VK_FORMAT_B8G8R8A8_UNORM;
 	iTexels = miSlots * VIRTUAL_PAGE_TEXELS;
-	if (!pRenderer->CreateBuffer(&msTable, sizeof(SVulkanVirtualHeader) + (size)miEntries * sizeof(int32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT) ||
-		!pRenderer->CreateBuffer(&msWanted, NumWantedWords() * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
-		!pRenderer->CreateBuffer(&msStaging, PageBytes() * 2 * VULKAN_VIRTUAL_BATCH, VK_BUFFER_USAGE_TRANSFER_SRC_BIT) ||
+	if (!pRenderer->CreateBuffer(&msTable, sizeof(SVulkanVirtualHeader) + (size)miEntries * sizeof(int32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
+		!pRenderer->CreateBuffer(&msWanted, NumWantedWords() * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
 		!pRenderer->CreateImage(&msColours, iTexels, iTexels, meFormat, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_IMAGE_ASPECT_COLOR_BIT) ||
 		!pRenderer->CreateImage(&msNormals, iTexels, iTexels, meFormat, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_IMAGE_ASPECT_COLOR_BIT))
 	{
 		return false;
 	}
+	for (i = 0; i < VULKAN_VIRTUAL_READS; i++)
+	{
+		if (!pRenderer->CreateBuffer(&masReads[i].sBuffer, NumWantedWords() * sizeof(uint32), VK_BUFFER_USAGE_TRANSFER_DST_BIT))
+		{
+			return false;
+		}
+	}
 
-	psHeader = (SVulkanVirtualHeader*)msTable.pvMapped;
+	maiTable.Resize(sizeof(SVulkanVirtualHeader) / sizeof(int32) + (size)miEntries);
+	psHeader = GetHeader();
 	memset(psHeader, 0, sizeof(SVulkanVirtualHeader));
 	psHeader->aiSizes[0] = miPages;
 	psHeader->aiSizes[1] = miLevels;
@@ -189,27 +208,94 @@ bool CVulkanVirtual::Make(bool bDecoded)
 	{
 		piEntries[i] = -1;
 	}
+	mbTableChanged = true;
 	memset(msWanted.pvMapped, 0, NumWantedWords() * sizeof(uint32));
 
+	bOwn = pRenderer->BeginTransfer();
 	apsImages[0] = &msColours;
 	apsImages[1] = &msNormals;
-	return pRenderer->CopyToImages(apsImages, 2, NULL, 0, &msStaging, true);
+	bResult = pRenderer->CopyToImages(apsImages, 2, NULL, NULL, 0, true) && FlushTable();
+	return pRenderer->EndTransfer(bOwn) && bResult;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages drawn from after this are this frame's, and the bitmap of
-// those wanted is clear.
+// The pages drawn from after this are this frame's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanVirtual::BeginFrame(void)
 {
 	muiFrame++;
-	if (mbMade)
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After the frame's rendering, in its commands: the wanted bitmap copied
+// out into a buffer no frame in flight is copying into, an unread one if
+// there is one, and cleared, for WantedPages once the frame's drawn.  Left
+// as it is, the next frame's wants added to it, if every buffer is still
+// being copied into.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanVirtual::EndFrame(void)
+{
+	Ptr<CVulkanRenderer>	pRenderer;
+	const CVulkanFunctions*	pcVulkan;
+	VkCommandBuffer			hCommands;
+	SVulkanVirtualRead*		psRead;
+	SVulkanVirtualRead*		psFound;
+	VkMemoryBarrier			sBarrier;
+	VkBufferCopy			sCopy;
+	VkDeviceSize			uiBytes;
+	int						i;
+
+	pRenderer = mpRenderer;
+	if (!mbMade || !pRenderer->IsRecording())
 	{
-		memset(msWanted.pvMapped, 0, NumWantedWords() * sizeof(uint32));
+		return;
 	}
+	psFound = NULL;
+	for (i = 0; i < VULKAN_VIRTUAL_READS; i++)
+	{
+		psRead = &masReads[i];
+		if (pRenderer->GetVulkanDevice()->IsDone(&psRead->sMark) && ((psFound == NULL) || (psFound->bFull && !psRead->bFull)))
+		{
+			psFound = psRead;
+		}
+	}
+	if (psFound == NULL)
+	{
+		return;
+	}
+
+	pcVulkan = pRenderer->GetFunctions();
+	hCommands = pRenderer->GetCommands();
+	uiBytes = NumWantedWords() * sizeof(uint32);
+	memset(&sBarrier, 0, sizeof(sBarrier));
+	sBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+	sBarrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+	sBarrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+	pcVulkan->vkCmdPipelineBarrier(hCommands, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &sBarrier, 0, NULL, 0, NULL);
+	sCopy.srcOffset = 0;
+	sCopy.dstOffset = 0;
+	sCopy.size = uiBytes;
+	pcVulkan->vkCmdCopyBuffer(hCommands, msWanted.hBuffer, psFound->sBuffer.hBuffer, 1, &sCopy);
+
+	//The copy has read it before it's cleared.
+	sBarrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	sBarrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	pcVulkan->vkCmdPipelineBarrier(hCommands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &sBarrier, 0, NULL, 0, NULL);
+	pcVulkan->vkCmdFillBuffer(hCommands, msWanted.hBuffer, 0, uiBytes, 0);
+
+	sBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	sBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_READ_BIT;
+	pcVulkan->vkCmdPipelineBarrier(hCommands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &sBarrier, 0, NULL, 0, NULL);
+
+	psFound->sMark = pRenderer->GetRecordingMark();
+	psFound->uiFrame = muiFrame;
+	psFound->bFull = true;
 }
 
 
@@ -245,7 +331,17 @@ int32 CVulkanVirtual::GetSize(void) const
 //////////////////////////////////////////////////////////////////////////
 int32* CVulkanVirtual::GetEntries(void)
 {
-	return (int32*)((uint8*)msTable.pvMapped + sizeof(SVulkanVirtualHeader));
+	return maiTable.GetData() + sizeof(SVulkanVirtualHeader) / sizeof(int32);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanVirtualHeader* CVulkanVirtual::GetHeader(void)
+{
+	return (SVulkanVirtualHeader*)maiTable.GetData();
 }
 
 
@@ -273,7 +369,7 @@ size CVulkanVirtual::WantedBit(int32 iLevel, int32 iX, int32 iY)
 {
 	SVulkanVirtualHeader*	psHeader;
 
-	psHeader = (SVulkanVirtualHeader*)msTable.pvMapped;
+	psHeader = GetHeader();
 	return (size)psHeader->aiLevelStarts[iLevel] + ((size)iY * (size)NumPages(iLevel)) + (size)iX;
 }
 
@@ -353,21 +449,25 @@ bool CVulkanVirtual::CanAdd(int32 iLevel, int32 iX, int32 iY)
 //////////////////////////////////////////////////////////////////////////
 //
 // A page into the cache, as CRasterVirtual::AddPage: its slot, or -1 if
-// there's none.  Its blocks (or texels) are copied to the GPU by Flush,
-// or before this if the batch is full or the slot it's going in has a
-// page waiting to be copied, so the page may go as soon as this returns.
+// there's none.  Its blocks (or texels) are staged now, so the page may go
+// as soon as this returns, and copied to the GPU by Flush, or before this
+// if the batch is full or the slot it's going in has a page waiting to be
+// copied.  While the renderer records.
 //
 //////////////////////////////////////////////////////////////////////////
 int32 CVulkanVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pcPage)
 {
-	SVulkanVirtualSlot*	psSlot;
-	VkBufferImageCopy*	psCopy;
-	uint8*				puiStaging;
-	int32*				piEntries;
-	size				uiEntry;
-	size				uiBytes;
-	int32				iSlot;
-	int					i;
+	Ptr<CVulkanRenderer>	pRenderer;
+	SVulkanVirtualSlot*		psSlot;
+	VkBufferImageCopy*		psCopy;
+	uint8*					puiStaging;
+	int32*					piEntries;
+	size					uiEntry;
+	size					uiBytes;
+	VkBuffer				hStaging;
+	VkDeviceSize			uiOffset;
+	int32					iSlot;
+	int						i;
 
 	if (!mbMade)
 	{
@@ -392,6 +492,13 @@ int32 CVulkanVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pc
 			return -1;
 		}
 	}
+	uiBytes = PageBytes();
+	pRenderer = mpRenderer;
+	puiStaging = (uint8*)pRenderer->Stage(uiBytes * 2, &hStaging, &uiOffset);
+	if (puiStaging == NULL)
+	{
+		return -1;
+	}
 
 	if (psSlot->iLevel >= 0)
 	{
@@ -407,9 +514,8 @@ int32 CVulkanVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pc
 	psSlot->uiFrame = muiFrame;
 	psSlot->bBatched = true;
 	piEntries[uiEntry] = iSlot;
+	mbTableChanged = true;
 
-	uiBytes = PageBytes();
-	puiStaging = (uint8*)msStaging.pvMapped + ((size)muiBatched * uiBytes * 2);
 	if (meFormat == VK_FORMAT_BC7_UNORM_BLOCK)
 	{
 		memcpy(puiStaging, pcPage->macColour.GetData(), uiBytes);
@@ -424,7 +530,7 @@ int32 CVulkanVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pc
 	{
 		psCopy = (i == 0) ? &masColourCopies[muiBatched] : &masNormalCopies[muiBatched];
 		memset(psCopy, 0, sizeof(VkBufferImageCopy));
-		psCopy->bufferOffset = (VkDeviceSize)((size)muiBatched * uiBytes * 2 + (size)i * uiBytes);
+		psCopy->bufferOffset = uiOffset + (VkDeviceSize)((size)i * uiBytes);
 		psCopy->imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
 		psCopy->imageSubresource.layerCount = 1;
 		psCopy->imageOffset.x = (iSlot % miSlots) * VIRTUAL_PAGE_TEXELS;
@@ -433,6 +539,7 @@ int32 CVulkanVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pc
 		psCopy->imageExtent.height = VIRTUAL_PAGE_TEXELS;
 		psCopy->imageExtent.depth = 1;
 	}
+	mahSources[muiBatched] = hStaging;
 	muiBatched++;
 	return iSlot;
 }
@@ -440,7 +547,9 @@ int32 CVulkanVirtual::AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pc
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The pages waiting copied into the cache images, waited for.
+// The pages waiting copied into the cache images, and the page table, in
+// the renderer's commands (submitted and waited for if it isn't
+// recording).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanVirtual::Flush(void)
@@ -449,39 +558,81 @@ bool CVulkanVirtual::Flush(void)
 	SVulkanImage*			apsImages[2];
 	VkBufferImageCopy*		apsCopies[2];
 	bool					bResult;
+	bool					bOwn;
 	int32					i;
 
-	if (muiBatched == 0)
+	if ((muiBatched == 0) && !mbTableChanged)
 	{
 		return true;
 	}
 	pRenderer = mpRenderer;
-	apsImages[0] = &msColours;
-	apsImages[1] = &msNormals;
-	apsCopies[0] = masColourCopies;
-	apsCopies[1] = masNormalCopies;
-	bResult = pRenderer->CopyToImages(apsImages, 2, apsCopies, muiBatched, &msStaging, false);
-	for (i = 0; i < miSlots * miSlots; i++)
+	bOwn = pRenderer->BeginTransfer();
+	bResult = true;
+	if (muiBatched > 0)
 	{
-		masSlots.Get((size)i)->bBatched = false;
+		apsImages[0] = &msColours;
+		apsImages[1] = &msNormals;
+		apsCopies[0] = masColourCopies;
+		apsCopies[1] = masNormalCopies;
+		bResult = pRenderer->CopyToImages(apsImages, 2, apsCopies, mahSources, muiBatched, false);
+		for (i = 0; i < miSlots * miSlots; i++)
+		{
+			masSlots.Get((size)i)->bBatched = false;
+		}
+		muiBatched = 0;
 	}
-	muiBatched = 0;
+	bResult &= FlushTable();
+	bResult &= pRenderer->EndTransfer(bOwn);
 	return bResult;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every page the frame wanted, as CRasterVirtual::WantedPages: those the
-// cache has are marked used this frame (and the pages coarser that hold
-// them), and those it hasn't go in paiDest, three ints each (level, x,
-// y), the coarsest first.  The bitmap is cleared.
+// The page table copied onto the device if it's changed, in the
+// commands the renderer records.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanVirtual::FlushTable(void)
+{
+	Ptr<CVulkanRenderer>	pRenderer;
+	void*					pvTable;
+	VkDeviceSize			uiBytes;
+
+	if (!mbTableChanged)
+	{
+		return true;
+	}
+	pRenderer = mpRenderer;
+	uiBytes = (VkDeviceSize)maiTable.NumElements() * sizeof(int32);
+	pvTable = pRenderer->StageCopy(&msTable, 0, uiBytes);
+	if (pvTable == NULL)
+	{
+		return false;
+	}
+	memcpy(pvTable, maiTable.GetData(), (size)uiBytes);
+	mbTableChanged = false;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every page the newest frame drawn wanted (EndFrame), as
+// CRasterVirtual::WantedPages: those the cache has are marked used this
+// frame (and the pages coarser that hold them), and those it hasn't go in
+// paiDest, three ints each (level, x, y), the coarsest first.  Nothing if
+// no frame copied out since has been drawn.  The copies up to it are read.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanVirtual::WantedPages(CArrayInt* paiDest)
 {
+	Ptr<CVulkanRenderer>	pRenderer;
+	SVulkanVirtualRead*		psRead;
+	SVulkanVirtualRead*		psNewest;
 	uint32*	puiWanted;
 	int32*	piEntries;
+	int		i;
 	size	uiWord;
 	int32	iLevel;
 	int32	iCoarser;
@@ -495,7 +646,29 @@ void CVulkanVirtual::WantedPages(CArrayInt* paiDest)
 	{
 		return;
 	}
-	puiWanted = (uint32*)msWanted.pvMapped;
+	pRenderer = mpRenderer;
+	psNewest = NULL;
+	for (i = 0; i < VULKAN_VIRTUAL_READS; i++)
+	{
+		psRead = &masReads[i];
+		if (psRead->bFull && pRenderer->GetVulkanDevice()->IsDone(&psRead->sMark) && ((psNewest == NULL) || (psRead->uiFrame > psNewest->uiFrame)))
+		{
+			psNewest = psRead;
+		}
+	}
+	if (psNewest == NULL)
+	{
+		return;
+	}
+	for (i = 0; i < VULKAN_VIRTUAL_READS; i++)
+	{
+		psRead = &masReads[i];
+		if (psRead->bFull && (psRead->uiFrame <= psNewest->uiFrame) && pRenderer->GetVulkanDevice()->IsDone(&psRead->sMark))
+		{
+			psRead->bFull = false;
+		}
+	}
+	puiWanted = (uint32*)psNewest->sBuffer.pvMapped;
 	piEntries = GetEntries();
 	for (iLevel = miLevels - 1; iLevel >= 0; iLevel--)
 	{
@@ -525,7 +698,6 @@ void CVulkanVirtual::WantedPages(CArrayInt* paiDest)
 			}
 		}
 	}
-	memset(puiWanted, 0, NumWantedWords() * sizeof(uint32));
 }
 
 

@@ -27,6 +27,8 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "RenderLib/Renderer.h"
 #include "StandardLib/Pointer.h"
 #include "VulkanDevice.h"
+#include "VulkanStaging.h"
+#include "VulkanSubmitter.h"
 #include "VulkanTarget.h"
 
 
@@ -42,6 +44,8 @@ class CVulkanVirtual;
 #define VULKAN_MAX_TEXTURES				1024
 #define VULKAN_MAX_SKINS				1024
 #define VULKAN_PALETTE_BYTES			(4 * 1024 * 1024)  //Each frame's skinned instances' matrices, 64 bytes each.
+#define VULKAN_MAX_FRAME_SETS			16  //Sets of the frame's uniforms: one for each virtual texture a frame in flight draws from.
+#define VULKAN_RENDERER_STAGING_BYTES	(1024 * 1024)  //A chunk of what frames copy onto the device.
 
 
 //An image the shaders sample, and the descriptor set that gives it them.
@@ -61,6 +65,20 @@ struct SVulkanFrameData
 	float32	aafDirectional[VULKAN_MAX_DIRECTIONAL_LIGHTS][8];	//Towards each, then its amount of red, green and blue.
 	float32	aafPoint[VULKAN_MAX_POINT_LIGHTS][16];		//Where each is and its brightest amount; where it starts to fall off, its reach, decay and a spot's inner cosine; its amount of red, green and blue and a spot's outer cosine; a spot's axis and 1 if it's a spot.
 };
+
+
+//A set of the frame's uniforms (set 0): the virtual texture's images and buffers it was written with, and the mark of the last
+//frame drawn with it.  It's written again only once that's done.
+struct SVulkanFrameSet
+{
+	VkDescriptorSet	hSet;
+	SVulkanMark		sMark;
+	VkImageView		ahViews[2];
+	VkBuffer		ahBuffers[2];
+};
+
+
+typedef CArrayTemplate<SVulkanFrameSet>	CArrayVulkanFrameSets;
 
 
 //How a pipeline draws over what's behind: solid, writing its depth; blended by alpha; or added to it.  The last two don't write
@@ -92,14 +110,20 @@ struct SVulkanDraw
 //its own, which has version 1.3, which dynamic rendering and a dynamic front face need, and is ready (IsReady) if the device is:
 //a program can go on without one.
 //
-//A frame is BeginFrame, then the meshes' draws, then EndFrame, which waits for the GPU and gives the pixels, or copies an area of
-//the frame into a target on the same device (SVulkanTarget, a window's canvas), which the CPU never sees.  So nothing is in
-//flight between frames, and a mesh's buffers are destroyed as soon as it's freed.  Every buffer is in memory the CPU sees and
-//the GPU reads, which is simple and fast enough for now.
+//A frame is recorded (BeginRecording) into a target's command buffer (SVulkanTarget, a window's canvas on the same device), which
+//sends it later with what else the window drew, without waiting (Vulkan.txt Q18); or into its own submitter's, to be read back.
+//Then BeginFrame, the meshes' draws and EndFrame, which copies an area of the frame into the target, or waits for the GPU and
+//gives the pixels; then EndRecording.  So frames drawn into targets are in flight: what the CPU writes for a frame (its
+//uniforms, palettes, particles' corners, the virtual texture's page table and pages) is staged (CVulkanStaging) and copied onto
+//the device in the frame's commands before it's drawn, so the frames before it still being drawn keep theirs; and what a frame
+//still being drawn may use (a mesh's buffers, a texture, the images drawn into) is destroyed once its mark is done
+//(CVulkanDevice::DestroyBufferAfter).  A copy outside a frame (BeginTransfer) is submitted and waited for.  Every buffer is in
+//memory the CPU sees and the GPU reads, which is simple and fast enough for now.
 //
 //A scene's virtual texture (CVulkanVirtual) is given the shaders by UseVirtual before a frame begins: its page cache's two
 //images, sampled smoothly and never repeating, its page table and the bitmap of the pages wanted, which the frame's uniforms'
-//set has too.  With none, that set has the white texture and a page table of no pages, which nothing reads.  The fragment
+//set has too (written again only once no frame in flight uses it, SVulkanFrameSet).  With none, that set has the white texture
+//and a page table of no pages, which nothing reads.  The fragment
 //shader marks the pages it wants (atomicOr into a storage buffer), so a device is chosen only if its fragment shaders can
 //write storage buffers (fragmentStoresAndAtomics, which desktop devices all have); HasBC7 is whether it samples BC7 images,
 //which pages are kept as.
@@ -126,12 +150,19 @@ protected:
 	VkDevice							mhDevice;
 	VkQueue								mhQueue;
 	uint32								muiQueueFamily;
-	VkCommandPool						mhCommandPool;
-	VkCommandBuffer						mhCommands;
-	VkFence								mhFence;
+	CVulkanSubmitter					mcSubmitter;		//Its own: frames read back, and copies outside a frame.
+	CVulkanStaging						mcStaging;
+	VkCommandBuffer						mhCommands;			//Recorded into while mbRecording: the submitter's, or a target's.
+	SVulkanMark							msRecording;		//Of the submit what's recorded goes in.
+	SVulkanMark							msLastMark;			//Of the last frame recorded into a target's commands.
+	bool								mbRecording;
+	bool								mbOwnCommands;		//mhCommands is the submitter's.
+	bool								mbCopying;			//Buffers copied into, not yet made seen by what reads them (EndCopies).
 	VkDescriptorSetLayout				mhSetLayout;
 	VkDescriptorPool					mhDescriptorPool;
-	VkDescriptorSet						mhDescriptorSet;
+	CArrayVulkanFrameSets				masFrameSets;
+	size								muiFrameSet;		//The one the frame binds.
+	CVulkanVirtual*						mpcVirtual;			//The frame's, or NULL.
 	VkDescriptorSetLayout				mhTextureLayout;
 	VkDescriptorPool					mhTexturePool;
 	VkSampler							mhSampler;
@@ -184,6 +215,14 @@ public:
 	void					ClearPalette(void);
 	bool					AddPalette(float32* paf4x4s, uint32 uiNumMatrices, uint32* puiOffset);
 
+	bool					BeginRecording(SVulkanTarget* psTarget);  //NULL to read the frame back.
+	bool					EndRecording(void);
+	bool					IsRecording(void) const;
+	SVulkanMark				GetRecordingMark(void) const;
+	bool					BeginTransfer(void);
+	bool					EndTransfer(bool bOwn);
+	void*					StageCopy(SVulkanBuffer* psDest, VkDeviceSize uiOffset, VkDeviceSize uiBytes);
+
 	bool					BeginFrame(int32 iWidth, int32 iHeight, uint32 uiBackground, SVulkanFrameData* psFrame);
 	VkCommandBuffer			GetCommands(void) const;
 	void					UseOpaque(void);
@@ -198,16 +237,22 @@ public:
 	bool					EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY);
 
 protected:
-	bool					CreateCommands(void);
-	bool					SubmitFrame(void);
+	SVulkanMark				GetUseMark(void) const;
+	void*					Stage(VkDeviceSize uiBytes, VkBuffer* phBuffer, VkDeviceSize* puiOffset);
+	void					BeginCopies(void);
+	void					EndCopies(void);
+	bool					SubmitOwn(void);
+	bool					ChooseFrameSet(VkImageView* ahViews, VkBuffer* ahBuffers);
+	void					ForgetFrameSets(VkBuffer hBuffer, VkImageView hView);
+	void					FreeSet(VkDescriptorPool hPool, VkDescriptorSet hSet);
 	bool					CreateDescriptors(void);
 	bool					CreateTextureDescriptors(void);
 	bool					CreateSkinDescriptors(void);
 	bool					CreateVirtualDescriptors(void);
-	bool					CopyToImages(SVulkanImage** apsImages, uint32 uiNumImages, VkBufferImageCopy** aasCopies, uint32 uiNumCopies, SVulkanBuffer* psSource, bool bFirst);
+	bool					CopyToImages(SVulkanImage** apsImages, uint32 uiNumImages, VkBufferImageCopy** aasCopies, VkBuffer* ahSources, uint32 uiNumCopies, bool bFirst);
 	bool					CreateTexture(SVulkanTexture* psTexture, int32 iNumLevels, int32* paiWidths, int32* paiHeights, uint32* puiTexels);
 	void					DestroyTexture(SVulkanTexture* psTexture);
-	bool					Upload(SVulkanImage* psImage, SVulkanBuffer* psPixels, int32 iNumLevels, int32* paiWidths, int32* paiHeights);
+	bool					Upload(SVulkanImage* psImage, uint32* puiTexels, int32 iNumLevels, int32* paiWidths, int32* paiHeights);
 	bool					CreatePipelines(void);
 	VkPipeline				CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanBlend eBlend);
 	VkShaderModule			CreateShader(const uint32* puiCode, size uiSize);

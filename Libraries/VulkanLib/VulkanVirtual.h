@@ -30,6 +30,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define VULKAN_VIRTUAL_MAX_LEVELS	32  //As Mesh.frag's page table has room for: 2^31 pages a side.
 #define VULKAN_VIRTUAL_BATCH		16  //Pages copied to the GPU at once.
+#define VULKAN_VIRTUAL_READS		4   //Wanted bitmaps copied out by frames in flight, for the CPU to read once each is drawn.
 
 
 //The start of the page table's buffer, as Mesh.frag reads it (std430): pages a side at level 0, levels and slots a side,
@@ -56,6 +57,16 @@ struct SVulkanVirtualSlot
 typedef CArrayTemplate<SVulkanVirtualSlot>	CArrayVulkanVirtualSlot;
 
 
+//A frame's wanted bitmap, copied out at its end (CVulkanVirtual::EndFrame) for WantedPages to read once its mark is done.
+struct SVulkanVirtualRead
+{
+	SVulkanBuffer	sBuffer;
+	SVulkanMark		sMark;
+	uint32			uiFrame;
+	bool			bFull;  //Copied into and not yet read.
+};
+
+
 //A scene's virtual texture as the Vulkan renderer draws it (SupportLib's unwrapping.md), RasterLib's CRasterVirtual on the
 //GPU: a page table for every level, and a cache of pages, colours and normals, each an image of miSlots by miSlots pages
 //(VIRTUAL_PAGE_TEXELS square, a border of VIRTUAL_PAGE_BORDER round the VIRTUAL_PAGE_USED texels each has of its level).  It
@@ -64,14 +75,17 @@ typedef CArrayTemplate<SVulkanVirtualSlot>	CArrayVulkanVirtualSlot;
 //A page's blocks are copied into the cache as they are, BC7, where the device samples BC7 (CVulkanRenderer::HasBC7); else
 //they're decoded (CVirtualPage::GetTexels) and copied as B8G8R8A8.  The page table is a storage buffer the fragment shader
 //reads (SVulkanVirtualHeader, then each page's slot or -1, the levels finest first, each a row at a time, as CRasterVirtual's),
-//written here as pages come and go.  The wanted bitmap is a storage buffer the fragment shader sets a bit in for each page it
-//wanted (at the level of detail it asked for), cleared by BeginFrame and read after the frame by WantedPages.
+//kept here as pages come and go and copied onto the device with the pages (Flush).  The wanted bitmap is a storage buffer the
+//fragment shader sets a bit in for each page it wanted (at the level of detail it asked for); each frame's end copies it out
+//and clears it (EndFrame), and WantedPages reads the newest copy whose frame has been drawn: a frame drawn into a window is
+//still in flight, so its pages are loaded a frame or so late.  If every copy is still in flight, a frame's wants are left in
+//the bitmap for the next.
 //
 //A page added when the cache is full goes in the slot used least lately, except the last level's page, which, once there, is
 //never let go, nor is a page used this frame, as CRasterVirtual's (AddPage refuses, and CanAdd says so first).  Pages are
-//copied to the GPU VULKAN_VIRTUAL_BATCH at a time (or first, when one goes in a slot another waiting is going in), with the
-//renderer's commands, so not while a frame is being drawn.  It holds its renderer (Nes), whose device must outlive it.  It
-//isn't saved.
+//staged as they're added and copied to the GPU VULKAN_VIRTUAL_BATCH at a time (or first, when one goes in a slot another waiting
+//is going in), in the commands the renderer records (CVulkanRenderer::BeginRecording), so only while it records and not while a
+//frame is drawing.  It holds its renderer (Nes), whose device must outlive it.  It isn't saved.
 class CVulkanVirtual : public CObject
 {
 CONSTRUCTABLE(CVulkanVirtual);
@@ -83,14 +97,17 @@ protected:
 	int32					miSlots;
 	int32					miEntries;  //In the page table.
 	SVulkanBuffer			msTable;
+	CArrayInt				maiTable;  //What's copied into msTable: the header's ints, then the entries.
+	bool					mbTableChanged;
 	SVulkanBuffer			msWanted;
-	SVulkanBuffer			msStaging;  //VULKAN_VIRTUAL_BATCH pages, colours then normals.
+	SVulkanVirtualRead		masReads[VULKAN_VIRTUAL_READS];
 	SVulkanImage			msColours;
 	SVulkanImage			msNormals;
 	VkFormat				meFormat;
 	CArrayVulkanVirtualSlot	masSlots;
 	VkBufferImageCopy		masColourCopies[VULKAN_VIRTUAL_BATCH];
 	VkBufferImageCopy		masNormalCopies[VULKAN_VIRTUAL_BATCH];
+	VkBuffer				mahSources[VULKAN_VIRTUAL_BATCH];  //Where each page waiting was staged.
 	uint32					muiBatched;
 	uint32					muiFrame;
 	size					muiNumPages;  //In the cache.
@@ -112,6 +129,7 @@ public:
 	int32			GetSize(void) const;
 
 	void			BeginFrame(void);
+	void			EndFrame(void);
 	int32			AddPage(int32 iLevel, int32 iX, int32 iY, CVirtualPage* pcPage);
 	bool			CanAdd(int32 iLevel, int32 iX, int32 iY);
 	bool			Flush(void);
@@ -128,6 +146,8 @@ public:
 protected:
 	bool			Make(bool bDecoded);
 	int32*			GetEntries(void);
+	SVulkanVirtualHeader*	GetHeader(void);
+	bool			FlushTable(void);
 	int32			ChooseSlot(void);
 	size			PageBytes(void) const;
 };

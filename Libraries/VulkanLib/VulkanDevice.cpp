@@ -19,6 +19,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
 #include "VulkanDevice.h"
 
@@ -49,7 +50,7 @@ void CVulkanDevice::Init(void)
 	mbBC7 = false;
 	mbSwapchain = false;
 	mszDeviceName.Init();
-	mahTimelines.Init();
+	masTimelines.Init();
 	masLater.Init();
 
 	mbReady = gcVulkanInstance.Get(&mcVulkan, &mhInstance) && ChooseDevice() && CreateDevice();
@@ -75,7 +76,7 @@ void CVulkanDevice::Class(void)
 	U_Bool(mbSwapchain);
 	U_String(mszDeviceName);
 	U_Bool(mbReady);
-	U_Unknown(CArrayVulkanSemaphores, mahTimelines);
+	U_Unknown(CArrayVulkanTimelines, masTimelines);
 	U_Unknown(CArrayVulkanLater, masLater);
 }
 
@@ -97,14 +98,14 @@ void CVulkanDevice::Free(void)
 		{
 			DestroyLater(masLater.Get(i));
 		}
-		for (i = 0; i < mahTimelines.NumElements(); i++)
+		for (i = 0; i < masTimelines.NumElements(); i++)
 		{
-			mcVulkan.vkDestroySemaphore(mhDevice, *mahTimelines.Get(i), NULL);
+			mcVulkan.vkDestroySemaphore(mhDevice, masTimelines.Get(i)->hTimeline, NULL);
 		}
 		mcVulkan.vkDestroyDevice(mhDevice, NULL);
 	}
 	masLater.Kill();
-	mahTimelines.Kill();
+	masTimelines.Kill();
 	mszDeviceName.Kill();
 	mcVulkan.Kill();
 }
@@ -478,6 +479,7 @@ bool CVulkanDevice::CreateTimeline(VkSemaphore* phTimeline)
 {
 	VkSemaphoreTypeCreateInfo	sType;
 	VkSemaphoreCreateInfo		sCreate;
+	SVulkanTimeline*			psTimeline;
 
 	memset(&sType, 0, sizeof(sType));
 	sType.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
@@ -492,7 +494,9 @@ bool CVulkanDevice::CreateTimeline(VkSemaphore* phTimeline)
 		*phTimeline = VK_NULL_HANDLE;
 		return false;
 	}
-	mahTimelines.Add(phTimeline);
+	psTimeline = masTimelines.Add();
+	psTimeline->hTimeline = *phTimeline;
+	psTimeline->uiSubmitted = 0;
 	return true;
 }
 
@@ -507,11 +511,11 @@ void CVulkanDevice::DestroyTimeline(VkSemaphore hTimeline)
 {
 	size	i;
 
-	for (i = 0; i < mahTimelines.NumElements(); i++)
+	for (i = 0; i < masTimelines.NumElements(); i++)
 	{
-		if (*mahTimelines.Get(i) == hTimeline)
+		if (masTimelines.Get(i)->hTimeline == hTimeline)
 		{
-			mahTimelines.RemoveAt(i);
+			masTimelines.RemoveAt(i);
 			mcVulkan.vkDestroySemaphore(mhDevice, hTimeline, NULL);
 			break;
 		}
@@ -522,20 +526,57 @@ void CVulkanDevice::DestroyTimeline(VkSemaphore hTimeline)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A submit signalling psMark has been sent to the queue (CVulkanSubmitter).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVulkanDevice::IsTimeline(VkSemaphore hTimeline)
+void CVulkanDevice::Submitted(SVulkanMark* psMark)
+{
+	SVulkanTimeline*	psTimeline;
+
+	psTimeline = FindTimeline(psMark->hTimeline);
+	if (psTimeline && (psMark->uiValue > psTimeline->uiSubmitted))
+	{
+		psTimeline->uiSubmitted = psMark->uiValue;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The submit of psMark has been sent, so it will be done (or it's done
+// already): false while it's still being recorded.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanDevice::IsSubmitted(SVulkanMark* psMark)
+{
+	SVulkanTimeline*	psTimeline;
+
+	if (psMark->uiValue == 0)
+	{
+		return true;
+	}
+	psTimeline = FindTimeline(psMark->hTimeline);
+	return (psTimeline == NULL) || (psMark->uiValue <= psTimeline->uiSubmitted);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if it's been destroyed (or was never made).
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanTimeline* CVulkanDevice::FindTimeline(VkSemaphore hTimeline)
 {
 	size	i;
 
-	for (i = 0; i < mahTimelines.NumElements(); i++)
+	for (i = 0; i < masTimelines.NumElements(); i++)
 	{
-		if (*mahTimelines.Get(i) == hTimeline)
+		if (masTimelines.Get(i)->hTimeline == hTimeline)
 		{
-			return true;
+			return masTimelines.Get(i);
 		}
 	}
-	return false;
+	return NULL;
 }
 
 
@@ -548,7 +589,7 @@ bool CVulkanDevice::IsDone(SVulkanMark* psMark)
 {
 	uint64_t	uiValue;  //Vulkan's type: uint64 isn't the same type on Linux.
 
-	if ((psMark->uiValue == 0) || !IsTimeline(psMark->hTimeline))
+	if ((psMark->uiValue == 0) || (FindTimeline(psMark->hTimeline) == NULL))
 	{
 		return true;
 	}
@@ -563,7 +604,8 @@ bool CVulkanDevice::IsDone(SVulkanMark* psMark)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Until the mark is done.  False if the device is lost.
+// Until the mark is done.  False if the device is lost, or the mark's
+// submit hasn't been sent, which nothing waiting here would end.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanDevice::Wait(SVulkanMark* psMark)
@@ -571,9 +613,14 @@ bool CVulkanDevice::Wait(SVulkanMark* psMark)
 	VkSemaphoreWaitInfo		sWait;
 	uint64_t				uiValue;
 
-	if ((psMark->uiValue == 0) || !IsTimeline(psMark->hTimeline))
+	if ((psMark->uiValue == 0) || (FindTimeline(psMark->hTimeline) == NULL))
 	{
 		return true;
+	}
+	if (!IsSubmitted(psMark))
+	{
+		gcLogger.Error2(__METHOD__, " Waiting for what's still being recorded.", NULL);
+		return false;
 	}
 	uiValue = psMark->uiValue;
 	memset(&sWait, 0, sizeof(sWait));
@@ -641,16 +688,26 @@ void CVulkanDevice::DestroyImageAfter(SVulkanImage* psImage, SVulkanMark* psMark
 
 //////////////////////////////////////////////////////////////////////////
 //
-// As DestroyBufferAfter: the pool and the sets in it.
+// As DestroyBufferAfter: the pool and the sets in it.  Its sets waiting
+// to be given back (FreeSetAfter) go with it, so psMark must be no earlier
+// than theirs.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanDevice::DestroyPoolAfter(VkDescriptorPool hPool, SVulkanMark* psMark)
 {
 	SVulkanLater*	psLater;
+	size			i;
 
 	if (hPool == VK_NULL_HANDLE)
 	{
 		return;
+	}
+	for (i = masLater.NumElements(); i > 0; i--)
+	{
+		if (masLater.Get(i - 1)->hSetPool == hPool)
+		{
+			masLater.RemoveAt(i - 1);
+		}
 	}
 	if (IsDone(psMark))
 	{
@@ -661,6 +718,33 @@ void CVulkanDevice::DestroyPoolAfter(VkDescriptorPool hPool, SVulkanMark* psMark
 	memset(psLater, 0, sizeof(SVulkanLater));
 	psLater->sMark = *psMark;
 	psLater->hPool = hPool;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As DestroyBufferAfter: hSet given back to hPool, which was made able to
+// free its sets.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanDevice::FreeSetAfter(VkDescriptorPool hPool, VkDescriptorSet hSet, SVulkanMark* psMark)
+{
+	SVulkanLater*	psLater;
+
+	if ((hPool == VK_NULL_HANDLE) || (hSet == VK_NULL_HANDLE))
+	{
+		return;
+	}
+	if (IsDone(psMark))
+	{
+		mcVulkan.vkFreeDescriptorSets(mhDevice, hPool, 1, &hSet);
+		return;
+	}
+	psLater = masLater.Add();
+	memset(psLater, 0, sizeof(SVulkanLater));
+	psLater->sMark = *psMark;
+	psLater->hSetPool = hPool;
+	psLater->hSet = hSet;
 }
 
 
@@ -695,6 +779,10 @@ void CVulkanDevice::DestroyLater(SVulkanLater* psLater)
 	if (psLater->hPool)
 	{
 		mcVulkan.vkDestroyDescriptorPool(mhDevice, psLater->hPool, NULL);
+	}
+	if (psLater->hSet)
+	{
+		mcVulkan.vkFreeDescriptorSets(mhDevice, psLater->hSetPool, 1, &psLater->hSet);
 	}
 }
 

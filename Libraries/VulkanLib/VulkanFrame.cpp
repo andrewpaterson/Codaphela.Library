@@ -777,28 +777,41 @@ void CVulkanFrame::SortFarFirst(CArrayInt* paiOrder)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Draws the frame and reads it back into puiPixels.  False if nothing
-// could be drawn.
+// Draws the frame and reads it back into puiPixels, waiting for it; then
+// the pages it wanted are loaded.  False if nothing could be drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::Draw(uint32* puiPixels, int32 iWidth, int32 iHeight, uint32 uiBackground)
 {
 	Ptr<CVulkanRenderer>	pRenderer;
+	bool					bDrawn;
+	bool					bOwn;
 
-	if (!BeginDraw(iWidth, iHeight, uiBackground))
+	pRenderer = mpRenderScene->GetRenderer();
+	if (!pRenderer->IsReady() || !pRenderer->BeginRecording(NULL))
 	{
 		return false;
 	}
-	pRenderer = mpRenderScene->GetRenderer();
-	return EndDraw(pRenderer->EndFrame(puiPixels));
+	if (!BeginDraw(iWidth, iHeight, uiBackground))
+	{
+		pRenderer->EndRecording();
+		return false;
+	}
+	bDrawn = pRenderer->EndFrame(puiPixels);
+	bOwn = pRenderer->BeginTransfer();
+	bDrawn = EndDraw(bDrawn);
+	pRenderer->EndTransfer(bOwn);
+	return bDrawn;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Draws the frame iWidth by iHeight and copies the area of it at iX, iY
-// the target's size into the target, on the device.  False, drawing
-// nothing, if the target isn't on the renderer's device.
+// the target's size into the target, recorded into the target's commands,
+// which it submits later without waiting (Vulkan.txt Q18).  The pages the
+// frame wanted are loaded once it's been drawn, a frame or so late.  False,
+// drawing nothing, if the target isn't on the renderer's device.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, int32 iX, int32 iY, uint32 uiBackground)
@@ -816,11 +829,12 @@ bool CVulkanFrame::Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, in
 	{
 		return false;
 	}
-	bResult = BeginDraw(iWidth, iHeight, uiBackground);
+	bResult = pRenderer->BeginRecording(&sTarget) && BeginDraw(iWidth, iHeight, uiBackground);
 	if (bResult)
 	{
 		bResult = EndDraw(pRenderer->EndFrame(&sTarget, iX, iY));
 	}
+	pRenderer->EndRecording();
 	pcTarget->EndTarget(sTarget.eLayout);
 	return bResult;
 }
@@ -828,8 +842,9 @@ bool CVulkanFrame::Draw(CVulkanTarget* pcTarget, int32 iWidth, int32 iHeight, in
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Extracts the frame and records its draws, for EndDraw once the
-// renderer's frame has ended: every opaque triangle, then the transparent
+// Extracts the frame and records its draws, while the renderer records
+// (what the CPU writes for it is copied in its commands), for EndDraw once
+// the renderer's frame has ended: every opaque triangle, then the transparent
 // ones the farthest instance first, then the additive ones, as CRasteriser
 // draws them.
 //
@@ -861,7 +876,8 @@ bool CVulkanFrame::BeginDraw(int32 iWidth, int32 iHeight, uint32 uiBackground)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// After a frame drawn: the virtual texture's pages it wanted are loaded.
+// After a frame drawn, while the renderer records: the virtual texture's
+// pages the last frame drawn wanted are loaded.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanFrame::EndDraw(bool bDrawn)

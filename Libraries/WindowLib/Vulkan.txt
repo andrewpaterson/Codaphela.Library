@@ -363,6 +363,35 @@ Step 7b, first part (2026-12-07): frames in flight and presents that don't wait 
   and TestVulkanWindowLib (164) pass, the IDE, LogiCim and the emulator build, and LogiCim -vulkan's snapshot is X11Lib's but
   for the pointer's position.
 
+Step 7b, second part (2026-12-07): a window with a 3D view is one submit a frame (Q18).  The canvas's BeginTarget no longer
+  submits: it gives the painter's command buffer, out of any rendering, and the mark of its next submit (SVulkanTarget's
+  hCommands and sMark), and the renderer records the frame into it (CVulkanRenderer::BeginRecording), the painter binding its
+  own pipeline again after.  Read back, the renderer records into a submitter of its own and submits and waits, as before;
+  outside a frame an upload (a texture, a mesh's skin, the virtual texture made) is submitted and waited for
+  (BeginTransfer, EndTransfer), unless it falls inside a recording.  With frames in flight, what the CPU wrote into mapped
+  buffers each frame is staged and copied in the frame's commands instead: the frame's uniforms, the palettes, particles'
+  corners (CVulkanRenderMesh::MoveCorners), the virtual texture's pages and its page table, which is kept on the CPU and
+  copied when it changes.  The frame's descriptor sets come from a pool of VULKAN_MAX_FRAME_SETS (16): one with the same
+  bindings is used again, else one whose frame is done; a set naming a buffer or view destroyed is no longer found by its
+  names (ForgetFrameSets), as one made later may have the same handle (llvmpipe's are its pointers, and its draw read freed
+  memory through the old set).  Each staged copy waits for the copies before it, so a page table flushed twice in a frame
+  leaves the later.  Buffers, images and descriptor sets freed go once their last frame
+  is done (CVulkanDevice::FreeSetAfter added); the device knows which marks are submitted (IsSubmitted), so Wait refuses one
+  still being recorded rather than hanging, and the renderer's Free waits only for a submitted frame, its descriptor pools
+  destroyed after its last frame (DestroyPoolAfter dropping their sets waiting to be given back).  The virtual texture's
+  wanted bitmap is copied out at the frame's end into one of four buffers and cleared on the device; WantedPages reads the
+  newest copy whose frame is done, so in a window pages are loaded a frame or so late, and read back the same frame.
+  CVulkanStaging takes its chunk size (the renderer's are 1MB) and its Kill destroys each chunk after its mark.
+  Proof: TestSceneViewLib's Vulkan test paints the box, and Goober (skinned and textured, paused), five more frames in
+  flight with no wait between, each one submit (it was two), the pixels the same to the bit as read back into a software
+  window's; it passes 334 (42 more), Release (ten runs) and Debug x64, the validation layer quiet.  TestVulkanSubmitter's
+  TestVulkanDeviceSetsAfter tests IsSubmitted and sets given back after a mark, then with their pool.  TestVulkanLib (116,052)
+  and TestVulkanWindowLib (164) pass Release and Debug x64; TestSculptLib passes 714 and Sculpt draws its material on
+  Vulkan.  TestVulkanSubmitter's staging check no longer races the device (it can only say a chunk taken again was done).
+  On Linux (a snapshot, WSL, llvmpipe) TestVulkanLib passes three runs, and once under the validation layer with
+  synchronisation validation, nothing reported; TestVulkanWindowLib (164) and TestSceneViewLib (334) pass, and the IDE,
+  LogiCim and the emulator build.
+
 
 Questions for the user
 ----------------------
@@ -485,7 +514,7 @@ Q18. A window with a 3D view waits for the device three times a frame: the paint
     and uniforms, which would have to be kept per frame.  Measured above as less CPU than GDI.  Done that way meanwhile;
     with Q15.
     Answered (2026-12-07): One submit a frame: the scene records into the painter's command buffer, its command buffer,
-    descriptor sets and uniforms kept per frame in flight, built with Q15.  To be built.
+    descriptor sets and uniforms kept per frame in flight, built with Q15.  Built in step 7b.
 
 Q19. The default stays GDI (and X11Lib's presenting): -vulkan (the emulator's --vulkan) chooses Vulkan in WindowInputTester,
     LogiCim, the IDE and the emulator, falling back when there's no device that can present.  The decisions imply Vulkan by

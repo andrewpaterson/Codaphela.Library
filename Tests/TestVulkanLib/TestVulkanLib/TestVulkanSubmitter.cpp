@@ -96,6 +96,87 @@ void TestVulkanDeviceDestroyAfter(CVulkanDevice* pcDevice)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The mark being recorded isn't submitted until its submit is sent, the
+// last is.  A descriptor set given back after a mark not yet submitted
+// waits for it, and goes when its pool is destroyed after a later mark
+// (the pool frees its sets), the pool waiting in its place.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanDeviceSetsAfter(CVulkanDevice* pcDevice)
+{
+	CVulkanSubmitter				cSubmitter;
+	const CVulkanFunctions*			pcVulkan;
+	VkDescriptorSetLayoutBinding	sBinding;
+	VkDescriptorSetLayoutCreateInfo	sLayout;
+	VkDescriptorPoolSize			sSize;
+	VkDescriptorPoolCreateInfo		sPool;
+	VkDescriptorSetAllocateInfo		sAllocate;
+	VkDescriptorSetLayout			hLayout;
+	VkDescriptorPool				hPool;
+	VkDescriptorSet					ahSets[2];
+	SVulkanMark						sMark;
+
+	AssertTrue(cSubmitter.Init(pcDevice));
+	pcVulkan = pcDevice->GetFunctions();
+	sMark = cSubmitter.GetRecordingMark();
+	AssertFalse(pcDevice->IsSubmitted(&sMark));
+	cSubmitter.Begin();
+	AssertTrue(cSubmitter.Submit());
+	AssertTrue(pcDevice->IsSubmitted(&sMark));
+	sMark = cSubmitter.GetLastMark();
+	AssertTrue(pcDevice->IsSubmitted(&sMark));
+	AssertTrue(cSubmitter.Wait());
+
+	memset(&sBinding, 0, sizeof(sBinding));
+	sBinding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+	sBinding.descriptorCount = 1;
+	sBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+	memset(&sLayout, 0, sizeof(sLayout));
+	sLayout.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+	sLayout.bindingCount = 1;
+	sLayout.pBindings = &sBinding;
+	AssertTrue(pcVulkan->vkCreateDescriptorSetLayout(pcDevice->GetDevice(), &sLayout, NULL, &hLayout) == VK_SUCCESS);
+	sSize.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+	sSize.descriptorCount = 2;
+	memset(&sPool, 0, sizeof(sPool));
+	sPool.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+	sPool.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
+	sPool.maxSets = 2;
+	sPool.poolSizeCount = 1;
+	sPool.pPoolSizes = &sSize;
+	AssertTrue(pcVulkan->vkCreateDescriptorPool(pcDevice->GetDevice(), &sPool, NULL, &hPool) == VK_SUCCESS);
+	memset(&sAllocate, 0, sizeof(sAllocate));
+	sAllocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+	sAllocate.descriptorPool = hPool;
+	sAllocate.descriptorSetCount = 1;
+	sAllocate.pSetLayouts = &hLayout;
+	AssertTrue(pcVulkan->vkAllocateDescriptorSets(pcDevice->GetDevice(), &sAllocate, &ahSets[0]) == VK_SUCCESS);
+	AssertTrue(pcVulkan->vkAllocateDescriptorSets(pcDevice->GetDevice(), &sAllocate, &ahSets[1]) == VK_SUCCESS);
+
+	sMark = cSubmitter.GetLastMark();
+	pcDevice->FreeSetAfter(hPool, ahSets[0], &sMark);
+	AssertSize(0, pcDevice->NumLater());
+
+	sMark = cSubmitter.GetRecordingMark();
+	pcDevice->FreeSetAfter(hPool, ahSets[1], &sMark);
+	AssertSize(1, pcDevice->NumLater());
+	pcDevice->Collect();
+	AssertSize(1, pcDevice->NumLater());
+	pcDevice->DestroyPoolAfter(hPool, &sMark);
+	AssertSize(1, pcDevice->NumLater());
+
+	cSubmitter.Begin();
+	AssertTrue(cSubmitter.Submit());
+	AssertTrue(cSubmitter.Wait());
+	AssertSize(0, pcDevice->NumLater());
+
+	pcVulkan->vkDestroyDescriptorSetLayout(pcDevice->GetDevice(), hLayout, NULL);
+	cSubmitter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Pieces staged for one submit share a chunk, aligned; one bigger than a
 // chunk has its own; once the submit is done the next submit's pieces
 // take its chunk again, and the big one goes.
@@ -139,14 +220,11 @@ void TestVulkanStagingChunks(CVulkanDevice* pcDevice)
 	sLast = cSubmitter.GetLastMark();
 	sMark = cSubmitter.GetRecordingMark();
 	pv = cStaging.Stage(100, &sMark, &hBuffer, &uiOffset);
-	if (pcDevice->IsDone(&sLast))
+	if (hBuffer == hFirst)
 	{
-		//The device was quick.
-		AssertTrue(hBuffer == hFirst);
-	}
-	else
-	{
-		AssertFalse(hBuffer == hFirst);
+		//The device was quick: the chunk was taken again only as its submit was done.  The other way round can't be told,
+		//as the submit may have finished since Stage looked.
+		AssertTrue(pcDevice->IsDone(&sLast));
 	}
 
 	AssertTrue(cSubmitter.Wait());
@@ -188,6 +266,7 @@ void TestVulkanSubmitter(void)
 	{
 		TestVulkanSubmitterMarks(&pDevice);
 		TestVulkanDeviceDestroyAfter(&pDevice);
+		TestVulkanDeviceSetsAfter(&pDevice);
 		TestVulkanStagingChunks(&pDevice);
 	}
 	pDevice = NULL;

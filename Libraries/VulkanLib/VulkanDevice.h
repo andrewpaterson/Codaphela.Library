@@ -56,19 +56,29 @@ struct SVulkanMark
 };
 
 
-//What's destroyed once its mark is done (CVulkanDevice's DestroyBufferAfter, DestroyImageAfter and DestroyPoolAfter): one of
-//a buffer, an image or a descriptor pool.
+//What's destroyed once its mark is done (CVulkanDevice's DestroyBufferAfter, DestroyImageAfter, DestroyPoolAfter and
+//FreeSetAfter): one of a buffer, an image, a descriptor pool, or a descriptor set given back to hSetPool.
 struct SVulkanLater
 {
 	SVulkanMark			sMark;
 	SVulkanBuffer		sBuffer;
 	SVulkanImage		sImage;
 	VkDescriptorPool	hPool;
+	VkDescriptorPool	hSetPool;
+	VkDescriptorSet		hSet;
+};
+
+
+//A timeline semaphore (CVulkanDevice::CreateTimeline), and the value of the last submit that signals it.
+struct SVulkanTimeline
+{
+	VkSemaphore		hTimeline;
+	uint64			uiSubmitted;
 };
 
 
 typedef CArrayTemplate<SVulkanLater>	CArrayVulkanLater;
-typedef CArrayTemplate<VkSemaphore>		CArrayVulkanSemaphores;
+typedef CArrayTemplate<SVulkanTimeline>	CArrayVulkanTimelines;
 
 
 inline void ClearVulkanBuffer(SVulkanBuffer* psBuffer)	{ memset(psBuffer, 0, sizeof(SVulkanBuffer)); }
@@ -85,8 +95,9 @@ inline bool IsSameVulkanMark(SVulkanMark* psMark1, SVulkanMark* psMark2)	{ retur
 //
 //Nothing waits for the device unless it must (Vulkan.txt Q15): each submitter (CVulkanSubmitter) has a timeline semaphore
 //(CreateTimeline), and what a submit still being drawn may use is destroyed after its mark (DestroyBufferAfter,
-//DestroyImageAfter, DestroyPoolAfter), when Collect, which every submit calls, finds the mark done.  IsDone asks without
-//waiting, Wait waits.
+//DestroyImageAfter, DestroyPoolAfter, FreeSetAfter), when Collect, which every submit calls, finds the mark done.  IsDone asks
+//without waiting, Wait waits; a mark not yet submitted (what's being recorded, which may be a window's still painting) is
+//never waited for, as nothing would end the wait (IsSubmitted).
 class CVulkanDevice : public CObject
 {
 CONSTRUCTABLE(CVulkanDevice);
@@ -104,7 +115,7 @@ protected:
 	bool								mbSwapchain;
 	CChars								mszDeviceName;
 	bool								mbReady;
-	CArrayVulkanSemaphores				mahTimelines;  //Made by CreateTimeline and not yet destroyed.
+	CArrayVulkanTimelines				masTimelines;  //Made by CreateTimeline and not yet destroyed.
 	CArrayVulkanLater					masLater;  //Destroyed once their marks are done.
 
 public:
@@ -135,18 +146,21 @@ public:
 
 	bool							CreateTimeline(VkSemaphore* phTimeline);
 	void							DestroyTimeline(VkSemaphore hTimeline);
+	void							Submitted(SVulkanMark* psMark);
+	bool							IsSubmitted(SVulkanMark* psMark);
 	bool							IsDone(SVulkanMark* psMark);
 	bool							Wait(SVulkanMark* psMark);
 	void							DestroyBufferAfter(SVulkanBuffer* psBuffer, SVulkanMark* psMark);
 	void							DestroyImageAfter(SVulkanImage* psImage, SVulkanMark* psMark);
 	void							DestroyPoolAfter(VkDescriptorPool hPool, SVulkanMark* psMark);
+	void							FreeSetAfter(VkDescriptorPool hPool, VkDescriptorSet hSet, SVulkanMark* psMark);
 	void							Collect(void);
 	size							NumLater(void);
 
 protected:
 	bool							ChooseDevice(void);
 	bool							CreateDevice(void);
-	bool							IsTimeline(VkSemaphore hTimeline);
+	SVulkanTimeline*				FindTimeline(VkSemaphore hTimeline);
 	void							DestroyLater(SVulkanLater* psLater);
 };
 

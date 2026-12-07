@@ -191,6 +191,7 @@ bool CVulkanSubmitter::Submit(VkSemaphore hWait, VkPipelineStageFlags uiWaitStag
 	uint64_t						uiWaitValue;
 	uint64							uiValue;
 	VkCommandBuffer					hCommands;
+	SVulkanMark						sMark;
 	bool							bResult;
 
 	if (miRecording < 0)
@@ -238,6 +239,8 @@ bool CVulkanSubmitter::Submit(VkSemaphore hWait, VkPipelineStageFlags uiWaitStag
 	{
 		muiSubmitted = uiValue;
 		mauiValues[miRecording] = uiValue;
+		sMark = GetLastMark();
+		mpcDevice->Submitted(&sMark);
 	}
 	else
 	{

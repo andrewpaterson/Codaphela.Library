@@ -25,25 +25,28 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CVulkanStaging::Init(CVulkanDevice* pcDevice)
+void CVulkanStaging::Init(CVulkanDevice* pcDevice, VkDeviceSize uiChunkBytes)
 {
 	mpcDevice = pcDevice;
 	masChunks.Init();
+	muiChunkBytes = uiChunkBytes;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Once every submit that reads it is done.
+// Each chunk is destroyed once the submit that reads it is done.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanStaging::Kill(void)
 {
-	size	i;
+	SVulkanStagingChunk*	psChunk;
+	size					i;
 
 	for (i = 0; i < masChunks.NumElements(); i++)
 	{
-		mpcDevice->DestroyBuffer(&masChunks.Get(i)->sBuffer);
+		psChunk = masChunks.Get(i);
+		mpcDevice->DestroyBufferAfter(&psChunk->sBuffer, &psChunk->sMark);
 	}
 	masChunks.Kill();
 }
@@ -90,7 +93,7 @@ void* CVulkanStaging::Stage(VkDeviceSize uiBytes, SVulkanMark* psMark, VkBuffer*
 	if (psFound == NULL)
 	{
 		psFound = masChunks.Add();
-		if (!mpcDevice->CreateBuffer(&psFound->sBuffer, (uiAligned > VULKAN_STAGING_CHUNK_BYTES) ? uiAligned : VULKAN_STAGING_CHUNK_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT))
+		if (!mpcDevice->CreateBuffer(&psFound->sBuffer, (uiAligned > muiChunkBytes) ? uiAligned : muiChunkBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT))
 		{
 			masChunks.Pop();
 			return NULL;
@@ -119,7 +122,7 @@ void CVulkanStaging::Collect(void)
 	for (i = masChunks.NumElements(); i > 0; i--)
 	{
 		psChunk = masChunks.Get(i - 1);
-		if ((psChunk->sBuffer.uiSize > VULKAN_STAGING_CHUNK_BYTES) && mpcDevice->IsDone(&psChunk->sMark))
+		if ((psChunk->sBuffer.uiSize > muiChunkBytes) && mpcDevice->IsDone(&psChunk->sMark))
 		{
 			mpcDevice->DestroyBuffer(&psChunk->sBuffer);
 			masChunks.RemoveAt(i - 1);

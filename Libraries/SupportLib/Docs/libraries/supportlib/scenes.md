@@ -343,17 +343,22 @@ each pixel.  A mesh without bumps draws the same bytes, in no more instructions,
 ### The Vulkan renderer
 
 [`VulkanLib/VulkanRenderer.h`] draws offscreen and reads the frame back as pixels, so it works in any window or
-dialog and in tests; in a window whose canvases are on the same device it copies the frame into the view's canvas there
-instead, with nothing read back ([`VulkanLib/VulkanTarget.h`], [`WindowLib/Vulkan.txt`] step 5).  [`VulkanLib/VulkanFunctions.h`]
+dialog and in tests; in a window whose canvases are on the same device it records the frame into the painter's commands
+instead, copying it into the view's canvas there with nothing read back and nothing waited for
+([`VulkanLib/VulkanTarget.h`], [`WindowLib/Vulkan.txt`] step 5 and Q18).  [`VulkanLib/VulkanFunctions.h`]
 finds every Vulkan function at run time in vulkan-1.dll or libvulkan.so.1 (through [`CSharedLibrary`], with
 VK_NO_PROTOTYPES), so nothing links against Vulkan and a program without it goes on with the rasteriser.  It needs
 Vulkan 1.3 for dynamic rendering and a dynamic front face; a Debug build uses the validation layer if installed and
 logs what it reports.
 
-- A frame is drawn and read back synchronously: B8G8R8A8 colour, so a pixel is 0xAARRGGBB as a [`CCanvas`] has it,
-  and D32 depth.  Nothing is in flight between frames, so a mesh's buffers are destroyed as soon as it is freed.
-  Buffers are in memory the CPU sees; the frame is read back through cached memory, as copying 1080 by 400 pixels
-  from memory meant only for writing took 8.4 ms against 0.4 ms (2026-11-17).
+- A frame is B8G8R8A8 colour, so a pixel is 0xAARRGGBB as a [`CCanvas`] has it, and D32 depth.  Read back, it is
+  submitted and waited for (through cached memory, as copying 1080 by 400 pixels from memory meant only for writing
+  took 8.4 ms against 0.4 ms, 2026-11-17).  Drawn into a canvas it is recorded into the painter's command buffer
+  ([`CVulkanRenderer::BeginRecording`]) and goes in the window's one submit a frame, so frames are in flight: what the
+  CPU writes each frame (the frame's uniforms, the palettes, particles' corners, the virtual texture's pages and table)
+  is staged and copied on the device in the frame's commands, the frame's descriptor sets are kept per frame in flight
+  ([`VULKAN_MAX_FRAME_SETS`]), and a buffer, image or descriptor set freed goes once no frame still drawing uses it
+  ([`CVulkanDevice::DestroyBufferAfter`]).  An upload outside a frame is submitted and waited for.
 - A front face is counter-clockwise unless mirrored: Vulkan's y points down the target, so the rasteriser's
   clockwise is wrong there.
 - Skinning is in the vertex shader ([`VulkanLib/Shaders/Mesh.vert`]): each vertex's first weight and count, its
@@ -379,8 +384,9 @@ logs what it reports.
   submesh's level of detail from its UVs' derivatives (the texels a pixel covers, as the rasteriser measures it), looks
   its page up there and in coarser levels until the cache has one, samples it bilinearly within its border, and its
   normals for the bumps.  It marks the page it wanted with an atomicOr as it draws, the same information a separate
-  feedback draw would give without a second pass (so a device needs fragmentStoresAndAtomics); after the frame the
-  bitmap is read and the pages missing loaded, the coarsest first, 16 a frame, as [`CRasterFrame`] does.  The flag
+  feedback draw would give without a second pass (so a device needs fragmentStoresAndAtomics); the frame's end copies
+  the bitmap out and clears it, and once that frame has been drawn the copy is read and the pages missing loaded, the
+  coarsest first, 16 a frame, as [`CRasterFrame`] does: after the frame read back, a frame or so later in a window.  The flag
   is the world matrix's x.w, which an affine matrix has 0 in, so the push constants stay 128 bytes.
 
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a

@@ -923,6 +923,38 @@ SVulkanMark CVulkanCanvasPainter::GetRecordingMark(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The command buffer being recorded, recording if it wasn't, out of any
+// rendering, for something else on the device to record into (a scene
+// drawn into a canvas, CVulkanCanvas::BeginTarget): it goes in this
+// painter's next submit.  NULL if the painter isn't ready.
+//
+//////////////////////////////////////////////////////////////////////////
+VkCommandBuffer CVulkanCanvasPainter::BeginTargetCommands(void)
+{
+	if (!mbReady)
+	{
+		return VK_NULL_HANDLE;
+	}
+	BeginRecording();
+	EndRendering();
+	return mhCommands;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// After what else recorded into the command buffer: it bound its own
+// pipelines, so the next draw binds the painter's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanCanvasPainter::EndTargetCommands(void)
+{
+	mhBoundPipeline = VK_NULL_HANDLE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The last submit's mark.
 //
 //////////////////////////////////////////////////////////////////////////

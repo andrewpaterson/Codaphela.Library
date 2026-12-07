@@ -227,8 +227,9 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   it again.  WindowInputTester, LogiCim and the HCP65 IDE use it on Linux when given `-vulkan`, the emulator `--vulkan`
   ([`CreateVulkanOrX11WindowFactory`], in the same header), and HCP65IDERef's Vulkan canvases are there too.
 - A Vulkan canvas is a target ([`VulkanLib/VulkanTarget.h`]) a 3D scene on the same device draws into: SceneViewLib's
-  scene draw finds it as its canvas's native canvas, and the Vulkan renderer copies the canvas's part of the frame into
-  the canvas's image on the device, after what the painter recorded before it.  Nothing is read back and there's no cel.
+  scene draw finds it as its canvas's native canvas, and the Vulkan renderer records the frame into the painter's command
+  buffer, copying the canvas's part into the canvas's image after what the painter recorded before it, so a window with
+  a scene is still one submit a frame and nothing waits for the device.  Nothing is read back and there's no cel.
   The Vulkan window factories are device sources ([`VulkanLib/VulkanDeviceSource.h`]): a scene view asks its window's
   factory for its device when it's made, so the scene's renderer is made on that device once, not on one of its own
   first.
@@ -267,9 +268,8 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   shared device, the Vulkan canvases and windows presenting through a swapchain) and step 5 (a 3D scene drawn into its
   canvas on the device) and step 6 (the HCP65 IDE, LogiCim and the emulator on Vulkan, and X11's surface), and of
   step 7 the headers copied in, the programs built with Vulkan on Linux, the device given to scene views up front, and
-  frames in flight with presents that don't wait.  The programs still draw with GDI or X11Lib
-  unless asked for Vulkan (its Q19).
-- A window with a 3D scene submits three times a frame, and the scene's own submit waits for the device.
+  frames in flight with presents that don't wait, and the scene recorded into the painter's commands.  The programs
+  still draw with GDI or X11Lib unless asked for Vulkan (its Q19).
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.

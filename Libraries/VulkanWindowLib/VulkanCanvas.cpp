@@ -656,17 +656,24 @@ Ptr<CVulkanDevice> CVulkanCanvas::GetTargetDevice(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the painter has recorded is submitted first, so what's drawn into
-// the image is drawn after it; the painter records nothing more until
-// EndTarget says where the image was left.
+// What's drawn into the image is recorded into the painter's command
+// buffer after what it drew before, and goes in its next submit (Vulkan.txt
+// Q18); the painter records nothing more until EndTarget says where the
+// image was left.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanCanvas::BeginTarget(SVulkanTarget* psTarget)
 {
-	if ((msImage.sImage.hImage == VK_NULL_HANDLE) || !mpcPainter->Submit())
+	if (msImage.sImage.hImage == VK_NULL_HANDLE)
 	{
 		return false;
 	}
+	psTarget->hCommands = mpcPainter->BeginTargetCommands();
+	if (psTarget->hCommands == VK_NULL_HANDLE)
+	{
+		return false;
+	}
+	psTarget->sMark = mpcPainter->GetRecordingMark();
 	psTarget->hImage = msImage.sImage.hImage;
 	psTarget->eLayout = msImage.eLayout;
 	psTarget->iWidth = msImage.iWidth;
@@ -682,5 +689,6 @@ bool CVulkanCanvas::BeginTarget(SVulkanTarget* psTarget)
 void CVulkanCanvas::EndTarget(VkImageLayout eLayout)
 {
 	msImage.eLayout = eLayout;
+	mpcPainter->EndTargetCommands();
 }
 

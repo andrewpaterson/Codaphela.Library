@@ -3,6 +3,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/LogToMemory.h"
+#include "BaseLib/Mallocator.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Instance.h"
@@ -25,6 +26,7 @@
 
 #define TEST_SCENE_VIEW_WIDTH	160
 #define TEST_SCENE_VIEW_HEIGHT	120
+#define TEST_SCENE_VIEW_GOOBER	".." _FS_ ".." _FS_ "TestSupportLib" _FS_ "TestSupportLib" _FS_ "Input" _FS_ "Scene" _FS_ "Goober.DRG"
 
 
 //Stops the window after a few ticks, by when it's been drawn.
@@ -970,11 +972,12 @@ void TestSceneViewKeys(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A window on pFactory showing the box drawn by Vulkan, not yet painted,
-// in the colour format the programs use (B, G, R, X), and its view's draw.
+// A window on pFactory showing the box (or the scene read from
+// szFilename) drawn by Vulkan, not yet painted, in the colour format the
+// programs use (B, G, R, X), and its view's draw.
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory, Ptr<CSceneCanvasDraw>& pDraw)
+static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory, Ptr<CSceneCanvasDraw>& pDraw, const char* szFilename = NULL)
 {
 	Ptr<CWindow>			pWindow;
 	Ptr<CGridContainer>		pGrid;
@@ -988,7 +991,14 @@ static Ptr<CWindow> TestSceneViewVulkanWindow(Ptr<CNativeWindowFactory> pFactory
 	pTheme = OMalloc<CWindowTheme>(Ptr<CFont>());
 	pTheme->SetColour(TC_Editor, Set32BitColour((uint8)40, (uint8)44, (uint8)52));
 	pView = OMalloc<CSceneView>(pWindow, pTheme, (CLabel*)NULL, SVB_LeftTurns);
-	pView->GetDraw()->SetScene(TestSceneViewBox(), "Box");
+	if (szFilename == NULL)
+	{
+		pView->GetDraw()->SetScene(TestSceneViewBox(), "Box");
+	}
+	else
+	{
+		AssertTrue(pView->GetDraw()->ReadScene(szFilename));
+	}
 	pGrid = OMalloc<CGridContainer>(pWindow);
 	pGrid->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pGrid->AddComponent(pView, 0, 0, 1, 1, 1, 1);
@@ -1054,8 +1064,11 @@ static void AssertSceneViewSamePixels(Ptr<CImage> pRef, Ptr<CImage> pVulkan)
 // renderer made on the window's device before the first paint, and
 // is the same to the bit as in a window with software canvases, where it
 // is read back into a cel; painted again too, the canvas then where the
-// last paint left it.  Nothing is logged as an error, which in a Debug
-// build includes what the validation layer reports.
+// last paint left it.  Painted and shown five times more with no wait in
+// between, frames in flight, each frame is one submit, the scene recorded
+// in the painter's commands (Vulkan.txt Q18), and the last is the same.
+// Nothing is logged as an error, which in a Debug build includes what the
+// validation layer reports.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestSceneViewOnVulkanCanvas(void)
@@ -1065,6 +1078,8 @@ static void TestSceneViewOnVulkanCanvas(void)
 	Ptr<CWindow>					pRef;
 	Ptr<CWindow>					pVulkan;
 	Ptr<CSceneCanvasDraw>			pDraw;
+	uint64							uiSubmits;
+	int								i;
 
 	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
 	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
@@ -1096,6 +1111,72 @@ static void TestSceneViewOnVulkanCanvas(void)
 	pVulkan->Paint();
 	AssertSceneViewSamePixels(pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
 
+	uiSubmits = pVulkanFactory->GetPainter()->NumSubmits();
+	for (i = 0; i < 5; i++)
+	{
+		pVulkan->Invalidate();
+		pVulkan->PaintNow();
+		AssertLong((int64)uiSubmits + i + 1, (int64)pVulkanFactory->GetPainter()->NumSubmits());
+	}
+	AssertSceneViewSamePixels(pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
+
+	ORoot()->Remove(pRef);
+	ORoot()->Remove(pVulkan);
+	ORoot()->Remove(pRefFactory);
+	ORoot()->Remove(pVulkanFactory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Goober (skinned, textured, read from its converted file) drawn by
+// Vulkan into a window's Vulkan canvas, recorded into the painter's
+// commands, is the same to the bit as read back into a software window's;
+// and again after five more frames in flight, one submit each.  Paused,
+// as its walk follows the clock, so every frame is the same pose.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestSceneViewGooberOnVulkanCanvas(void)
+{
+	Ptr<CWinRefWindowFactory>		pRefFactory;
+	Ptr<CVulkanRefWindowFactory>	pVulkanFactory;
+	Ptr<CWindow>					pRef;
+	Ptr<CWindow>					pVulkan;
+	Ptr<CSceneCanvasDraw>			pDraw;
+	uint64							uiSubmits;
+	int								i;
+
+	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, TEST_SCENE_VIEW_WIDTH, TEST_SCENE_VIEW_HEIGHT, (char*)NULL);
+	ORoot()->Add(pRefFactory);
+	ORoot()->Add(pVulkanFactory);
+	if (!pVulkanFactory->IsReady())
+	{
+		ORoot()->Remove(pRefFactory);
+		ORoot()->Remove(pVulkanFactory);
+		return;
+	}
+
+	pRef = TestSceneViewVulkanWindow(pRefFactory, pDraw, TEST_SCENE_VIEW_GOOBER);
+	pDraw->SwitchPlaying();
+	pVulkan = TestSceneViewVulkanWindow(pVulkanFactory, pDraw, TEST_SCENE_VIEW_GOOBER);
+	pDraw->SwitchPlaying();
+	pDraw = NULL;
+	pRef->Paint();
+	pVulkan->Paint();
+	AssertSceneViewSamePixels(pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
+
+	uiSubmits = pVulkanFactory->GetPainter()->NumSubmits();
+	for (i = 0; i < 5; i++)
+	{
+		pVulkan->Invalidate();
+		pVulkan->PaintNow();
+		AssertLong((int64)uiSubmits + i + 1, (int64)pVulkanFactory->GetPainter()->NumSubmits());
+	}
+	pRef->Invalidate();
+	pRef->Paint();
+	AssertSceneViewSamePixels(pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
+
 	ORoot()->Remove(pRef);
 	ORoot()->Remove(pVulkan);
 	ORoot()->Remove(pRefFactory);
@@ -1112,14 +1193,20 @@ void TestSceneViewVulkan(void)
 	CLogToMemory	cLog;
 	char			szLog[16384];
 	CChars			szErrors;
+	lsize			uiMaxDebugAllocatorSize;
 
+	//Goober's images are bigger than the debug allocator's limit.
+	uiMaxDebugAllocatorSize = guiMaxDebugAllocatorSize;
+	InitAllocatorDebug(32 MB);
 	ObjectsInit();
 	cLog.Start(false);
 	TestSceneViewOnVulkanCanvas();
+	TestSceneViewGooberOnVulkanCanvas();
 	cLog.Stop(szLog, sizeof(szLog));
 	AssertTrue(ORoot()->RemoveAll());
 	ObjectsFlush();
 	ObjectsKill();
+	InitAllocatorDebug(uiMaxDebugAllocatorSize);
 
 	szErrors.Init(szLog);
 	AssertFalse(szErrors.Contains("ERROR"));

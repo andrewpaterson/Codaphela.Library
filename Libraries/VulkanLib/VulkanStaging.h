@@ -42,18 +42,19 @@ typedef CArrayTemplate<SVulkanStagingChunk>	CArrayVulkanStagingChunks;
 
 //Design page: Docs/libraries/windowlib/backends.md
 //Memory the CPU writes what a submit copies onto the device from (uploads), kept until that submit is done so the CPU never
-//writes what the device may still be reading, and never waits for it either (Vulkan.txt Q15).  It's chunks of
-//VULKAN_STAGING_CHUNK_BYTES, or of a piece bigger than that: Stage finds room in a chunk the same submit already reads, else
-//takes a chunk whose submit is done, else makes another.  A chunk bigger than the usual goes once its submit is done (Collect).
-//Not a CObject: what holds it holds the device, and Kill once what it staged has been drawn.
+//writes what the device may still be reading, and never waits for it either (Vulkan.txt Q15).  It's chunks of the size Init
+//gives, or of a piece bigger than that: Stage finds room in a chunk the same submit already reads, else takes a chunk whose
+//submit is done, else makes another.  A chunk bigger than the usual goes once its submit is done (Collect), and Kill has the
+//device destroy each once its submit is done.  Not a CObject: what holds it holds the device.
 class CVulkanStaging
 {
 protected:
 	CVulkanDevice*				mpcDevice;
 	CArrayVulkanStagingChunks	masChunks;
+	VkDeviceSize				muiChunkBytes;
 
 public:
-	void	Init(CVulkanDevice* pcDevice);
+	void	Init(CVulkanDevice* pcDevice, VkDeviceSize uiChunkBytes = VULKAN_STAGING_CHUNK_BYTES);
 	void	Kill(void);
 
 	void*	Stage(VkDeviceSize uiBytes, SVulkanMark* psMark, VkBuffer* phBuffer, VkDeviceSize* puiOffset);

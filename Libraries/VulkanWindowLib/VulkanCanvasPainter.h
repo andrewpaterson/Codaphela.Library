@@ -148,6 +148,8 @@ public:
 	bool					EndFrame(void);
 	bool					EndFrame(SVulkanCanvasImage* psCanvas, VkImage hImage, int32 iWidth, int32 iHeight, VkSemaphore hAcquired, VkSemaphore hRendered);
 	SVulkanMark				GetRecordingMark(void) const;
+	VkCommandBuffer			BeginTargetCommands(void);
+	void					EndTargetCommands(void);
 	SVulkanMark				GetLastMark(void) const;
 	bool					WaitForDevice(void);
 	uint64					NumSubmits(void) const;

@@ -62,12 +62,18 @@ void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 	mhDevice = VK_NULL_HANDLE;
 	mhQueue = VK_NULL_HANDLE;
 	muiQueueFamily = 0;
-	mhCommandPool = VK_NULL_HANDLE;
+	mcSubmitter.Init(NULL);
 	mhCommands = VK_NULL_HANDLE;
-	mhFence = VK_NULL_HANDLE;
+	ClearVulkanMark(&msRecording);
+	ClearVulkanMark(&msLastMark);
+	mbRecording = false;
+	mbOwnCommands = false;
+	mbCopying = false;
 	mhSetLayout = VK_NULL_HANDLE;
 	mhDescriptorPool = VK_NULL_HANDLE;
-	mhDescriptorSet = VK_NULL_HANDLE;
+	masFrameSets.Init();
+	muiFrameSet = 0;
+	mpcVirtual = NULL;
 	mhTextureLayout = VK_NULL_HANDLE;
 	mhTexturePool = VK_NULL_HANDLE;
 	mhSampler = VK_NULL_HANDLE;
@@ -96,6 +102,7 @@ void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 	mszDeviceName.Init();
 
 	mpDevice = pDevice;
+	mcStaging.Init(&mpDevice, VULKAN_RENDERER_STAGING_BYTES);
 	mbReady = false;
 	if (mpDevice->IsReady())
 	{
@@ -111,7 +118,7 @@ void CVulkanRenderer::Init(Ptr<CVulkanDevice> pDevice)
 		mszDeviceName.Append(mpDevice->GetDeviceName());
 		mbReady = mcVulkan.LoadDevice(mhDevice);
 	}
-	mbReady = mbReady && CreateCommands() && CreateDescriptors() && CreateTextureDescriptors() && CreateVirtualDescriptors() && CreateSkinDescriptors() && CreatePipelines();
+	mbReady = mbReady && mcSubmitter.Init(&mpDevice) && CreateDescriptors() && CreateTextureDescriptors() && CreateVirtualDescriptors() && CreateSkinDescriptors() && CreatePipelines();
 
 	PostInit();
 }
@@ -132,21 +139,43 @@ void CVulkanRenderer::Class(void)
 	U_String(mszDeviceName);
 	U_Bool(mbReady);
 	M_Embedded(maTextures);
+	U_Unknown(CVulkanSubmitter, mcSubmitter);
+	U_Unknown(CVulkanStaging, mcStaging);
+	U_Unknown(CArrayVulkanFrameSets, masFrameSets);
+	U_Pointer(mpcVirtual);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for the device, as a frame may never have ended.  The device is
-// destroyed after it, by whatever else holds it.
+// Waits for what it submitted and the last frame it drew into a target,
+// then destroys what it made: what waited for their marks has gone.  The
+// device is destroyed after it, by whatever else holds it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::Free(void)
 {
-	//Its textures hold it (Nes), so they've been freed before it.
+	if (mbRecording && !mbOwnCommands)
+	{
+		gcLogger.Error2(__METHOD__, " Freed while a frame is recorded into a target.", NULL);
+	}
+	mbRecording = false;
+	mhCommands = VK_NULL_HANDLE;
+	mcSubmitter.Kill();
+
+	//Its textures hold it (Nes), so they've been freed before it.  Its descriptor pools go after its last frame, with the sets
+	//waiting to be given back to them: at once, unless that frame was never sent.
 	if (mhDevice)
 	{
-		mcVulkan.vkDeviceWaitIdle(mhDevice);
+		if (!mpDevice->IsSubmitted(&msLastMark))
+		{
+			gcLogger.Error2(__METHOD__, " Freed before the window it drew into sent the frame: the device may draw what's destroyed.", NULL);
+		}
+		else
+		{
+			mpDevice->Wait(&msLastMark);
+		}
+		mpDevice->Collect();
 		DestroyTarget();
 		DestroyBuffer(&msFrameData);
 		DestroyTexture(&msWhite);
@@ -154,20 +183,24 @@ void CVulkanRenderer::Free(void)
 		if (mhVirtualSampler)		mcVulkan.vkDestroySampler(mhDevice, mhVirtualSampler, NULL);
 		DestroyBuffer(&msPalette);
 		DestroyBuffer(&msNoSkin);
-		if (mhSkinPool)				mcVulkan.vkDestroyDescriptorPool(mhDevice, mhSkinPool, NULL);
+		mcStaging.Kill();
+		mpDevice->DestroyPoolAfter(mhSkinPool, &msLastMark);
 		if (mhSkinLayout)			mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhSkinLayout, NULL);
 		if (mhSampler)				mcVulkan.vkDestroySampler(mhDevice, mhSampler, NULL);
-		if (mhTexturePool)			mcVulkan.vkDestroyDescriptorPool(mhDevice, mhTexturePool, NULL);
+		mpDevice->DestroyPoolAfter(mhTexturePool, &msLastMark);
 		if (mhTextureLayout)		mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhTextureLayout, NULL);
 		if (mhOpaquePipeline)		mcVulkan.vkDestroyPipeline(mhDevice, mhOpaquePipeline, NULL);
 		if (mhTransparentPipeline)	mcVulkan.vkDestroyPipeline(mhDevice, mhTransparentPipeline, NULL);
 		if (mhAdditivePipeline)		mcVulkan.vkDestroyPipeline(mhDevice, mhAdditivePipeline, NULL);
 		if (mhPipelineLayout)		mcVulkan.vkDestroyPipelineLayout(mhDevice, mhPipelineLayout, NULL);
-		if (mhDescriptorPool)		mcVulkan.vkDestroyDescriptorPool(mhDevice, mhDescriptorPool, NULL);
+		mpDevice->DestroyPoolAfter(mhDescriptorPool, &msLastMark);
 		if (mhSetLayout)			mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhSetLayout, NULL);
-		if (mhFence)				mcVulkan.vkDestroyFence(mhDevice, mhFence, NULL);
-		if (mhCommandPool)			mcVulkan.vkDestroyCommandPool(mhDevice, mhCommandPool, NULL);
 	}
+	else
+	{
+		mcStaging.Kill();
+	}
+	masFrameSets.Kill();
 	mszDeviceName.Kill();
 	mcVulkan.Kill();
 	CRenderer::Free();
@@ -176,45 +209,10 @@ void CVulkanRenderer::Free(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One command buffer, used again each frame, and the fence a frame's end
-// waits for.
-//
-//////////////////////////////////////////////////////////////////////////
-bool CVulkanRenderer::CreateCommands(void)
-{
-	VkCommandPoolCreateInfo		sPool;
-	VkCommandBufferAllocateInfo	sAllocate;
-	VkFenceCreateInfo			sFence;
-
-	memset(&sPool, 0, sizeof(sPool));
-	sPool.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-	sPool.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-	sPool.queueFamilyIndex = muiQueueFamily;
-	if (mcVulkan.vkCreateCommandPool(mhDevice, &sPool, NULL, &mhCommandPool) < 0)
-	{
-		return false;
-	}
-
-	memset(&sAllocate, 0, sizeof(sAllocate));
-	sAllocate.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-	sAllocate.commandPool = mhCommandPool;
-	sAllocate.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-	sAllocate.commandBufferCount = 1;
-	if (mcVulkan.vkAllocateCommandBuffers(mhDevice, &sAllocate, &mhCommands) < 0)
-	{
-		return false;
-	}
-
-	memset(&sFence, 0, sizeof(sFence));
-	sFence.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-	return mcVulkan.vkCreateFence(mhDevice, &sFence, NULL, &mhFence) >= 0;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The frame's uniforms, one set of them as frames don't overlap, with the
-// virtual texture's cache images, page table and wanted bitmap.
+// The layout of the frame's uniforms, with the virtual texture's cache
+// images, page table and wanted bitmap, and a pool of sets of them
+// (ChooseFrameSet makes them), and the frame data's buffer, which each
+// frame's is copied into.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreateDescriptors(void)
@@ -223,9 +221,6 @@ bool CVulkanRenderer::CreateDescriptors(void)
 	VkDescriptorSetLayoutCreateInfo	sLayout;
 	VkDescriptorPoolSize			asPoolSizes[3];
 	VkDescriptorPoolCreateInfo		sPool;
-	VkDescriptorSetAllocateInfo		sAllocate;
-	VkDescriptorBufferInfo			sBufferInfo;
-	VkWriteDescriptorSet			sWrite;
 	uint32							i;
 
 	memset(asBindings, 0, sizeof(asBindings));
@@ -251,43 +246,21 @@ bool CVulkanRenderer::CreateDescriptors(void)
 	}
 
 	asPoolSizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	asPoolSizes[0].descriptorCount = 1;
+	asPoolSizes[0].descriptorCount = VULKAN_MAX_FRAME_SETS;
 	asPoolSizes[1].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	asPoolSizes[1].descriptorCount = 2;
+	asPoolSizes[1].descriptorCount = 2 * VULKAN_MAX_FRAME_SETS;
 	asPoolSizes[2].type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-	asPoolSizes[2].descriptorCount = 2;
+	asPoolSizes[2].descriptorCount = 2 * VULKAN_MAX_FRAME_SETS;
 	memset(&sPool, 0, sizeof(sPool));
 	sPool.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-	sPool.maxSets = 1;
+	sPool.maxSets = VULKAN_MAX_FRAME_SETS;
 	sPool.poolSizeCount = 3;
 	sPool.pPoolSizes = asPoolSizes;
 	if (mcVulkan.vkCreateDescriptorPool(mhDevice, &sPool, NULL, &mhDescriptorPool) < 0)
 	{
 		return false;
 	}
-
-	memset(&sAllocate, 0, sizeof(sAllocate));
-	sAllocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-	sAllocate.descriptorPool = mhDescriptorPool;
-	sAllocate.descriptorSetCount = 1;
-	sAllocate.pSetLayouts = &mhSetLayout;
-	if ((mcVulkan.vkAllocateDescriptorSets(mhDevice, &sAllocate, &mhDescriptorSet) < 0) || !CreateBuffer(&msFrameData, sizeof(SVulkanFrameData), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT))
-	{
-		return false;
-	}
-
-	sBufferInfo.buffer = msFrameData.hBuffer;
-	sBufferInfo.offset = 0;
-	sBufferInfo.range = sizeof(SVulkanFrameData);
-	memset(&sWrite, 0, sizeof(sWrite));
-	sWrite.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-	sWrite.dstSet = mhDescriptorSet;
-	sWrite.dstBinding = 0;
-	sWrite.descriptorCount = 1;
-	sWrite.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	sWrite.pBufferInfo = &sBufferInfo;
-	mcVulkan.vkUpdateDescriptorSets(mhDevice, 1, &sWrite, 0, NULL);
-	return true;
+	return CreateBuffer(&msFrameData, sizeof(SVulkanFrameData), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
 }
 
 
@@ -390,39 +363,118 @@ bool CVulkanRenderer::CreateVirtualDescriptors(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The virtual texture the frame about to begin draws from, NULL (or one
-// not made) for none: its cache images, page table and wanted bitmap into
-// the frame's set.  Not while a frame is being drawn, as the set is bound.
+// not made) for none: the frame's set is one written with its cache
+// images, page table and wanted bitmap.  Not while a frame is being drawn.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::UseVirtual(CVulkanVirtual* pcVirtual)
 {
-	VkDescriptorImageInfo	asImages[2];
-	VkDescriptorBufferInfo	asBuffers[2];
-	VkWriteDescriptorSet	asWrites[4];
-	bool					bVirtual;
-	uint32					i;
+	VkImageView		ahViews[2];
+	VkBuffer		ahBuffers[2];
+	bool			bVirtual;
 
 	bVirtual = (pcVirtual != NULL) && pcVirtual->IsMade();
+	mpcVirtual = bVirtual ? pcVirtual : NULL;
+	ahViews[0] = bVirtual ? pcVirtual->GetColours()->hView : msWhite.sImage.hView;
+	ahViews[1] = bVirtual ? pcVirtual->GetNormals()->hView : msWhite.sImage.hView;
+	ahBuffers[0] = bVirtual ? pcVirtual->GetTable()->hBuffer : msNoVirtual.hBuffer;
+	ahBuffers[1] = bVirtual ? pcVirtual->GetWanted()->hBuffer : msNoVirtual.hBuffer;
+	if (!ChooseFrameSet(ahViews, ahBuffers))
+	{
+		muiFrameSet = masFrameSets.NumElements();
+		gcLogger.Error2(__METHOD__, " Every set of the frame's uniforms is in use: the frame isn't drawn.", NULL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The frame's set: one written with these views and buffers, none of
+// them destroyed since (ForgetFrameSets; frames in flight can share it, as
+// it doesn't change), else one no frame in flight uses written again,
+// else a new one.  False if there are
+// VULKAN_MAX_FRAME_SETS, all in use.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::ChooseFrameSet(VkImageView* ahViews, VkBuffer* ahBuffers)
+{
+	SVulkanFrameSet*			psSet;
+	VkDescriptorSetAllocateInfo	sAllocate;
+	VkDescriptorImageInfo		asImages[2];
+	VkDescriptorBufferInfo		asBuffers[3];
+	VkWriteDescriptorSet		asWrites[5];
+	size						i;
+
+	psSet = NULL;
+	for (i = 0; i < masFrameSets.NumElements(); i++)
+	{
+		psSet = masFrameSets.Get(i);
+		if ((psSet->ahBuffers[0] != VK_NULL_HANDLE) && (memcmp(psSet->ahViews, ahViews, sizeof(psSet->ahViews)) == 0) && (memcmp(psSet->ahBuffers, ahBuffers, sizeof(psSet->ahBuffers)) == 0))
+		{
+			muiFrameSet = i;
+			return true;
+		}
+	}
+	for (i = 0; i < masFrameSets.NumElements(); i++)
+	{
+		psSet = masFrameSets.Get(i);
+		if (mpDevice->IsDone(&psSet->sMark))
+		{
+			break;
+		}
+	}
+	if (i == masFrameSets.NumElements())
+	{
+		if (i == VULKAN_MAX_FRAME_SETS)
+		{
+			return false;
+		}
+		psSet = masFrameSets.Add();
+		memset(psSet, 0, sizeof(SVulkanFrameSet));
+		memset(&sAllocate, 0, sizeof(sAllocate));
+		sAllocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+		sAllocate.descriptorPool = mhDescriptorPool;
+		sAllocate.descriptorSetCount = 1;
+		sAllocate.pSetLayouts = &mhSetLayout;
+		if (mcVulkan.vkAllocateDescriptorSets(mhDevice, &sAllocate, &psSet->hSet) < 0)
+		{
+			masFrameSets.Pop();
+			return false;
+		}
+	}
+	muiFrameSet = i;
+	memcpy(psSet->ahViews, ahViews, sizeof(psSet->ahViews));
+	memcpy(psSet->ahBuffers, ahBuffers, sizeof(psSet->ahBuffers));
+	ClearVulkanMark(&psSet->sMark);
+
+	asBuffers[0].buffer = msFrameData.hBuffer;
+	asBuffers[0].offset = 0;
+	asBuffers[0].range = sizeof(SVulkanFrameData);
 	for (i = 0; i < 2; i++)
 	{
 		asImages[i].sampler = mhVirtualSampler;
-		asImages[i].imageView = bVirtual ? ((i == 0) ? pcVirtual->GetColours()->hView : pcVirtual->GetNormals()->hView) : msWhite.sImage.hView;
+		asImages[i].imageView = ahViews[i];
 		asImages[i].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-		asBuffers[i].buffer = bVirtual ? ((i == 0) ? pcVirtual->GetTable()->hBuffer : pcVirtual->GetWanted()->hBuffer) : msNoVirtual.hBuffer;
-		asBuffers[i].offset = 0;
-		asBuffers[i].range = VK_WHOLE_SIZE;
+		asBuffers[i + 1].buffer = ahBuffers[i];
+		asBuffers[i + 1].offset = 0;
+		asBuffers[i + 1].range = VK_WHOLE_SIZE;
 	}
 	memset(asWrites, 0, sizeof(asWrites));
-	for (i = 0; i < 4; i++)
+	for (i = 0; i < 5; i++)
 	{
 		asWrites[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-		asWrites[i].dstSet = mhDescriptorSet;
-		asWrites[i].dstBinding = i + 1;
+		asWrites[i].dstSet = psSet->hSet;
+		asWrites[i].dstBinding = (uint32)i;
 		asWrites[i].descriptorCount = 1;
-		if (i < 2)
+		if (i == 0)
+		{
+			asWrites[i].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			asWrites[i].pBufferInfo = &asBuffers[0];
+		}
+		else if (i < 3)
 		{
 			asWrites[i].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-			asWrites[i].pImageInfo = &asImages[i];
+			asWrites[i].pImageInfo = &asImages[i - 1];
 		}
 		else
 		{
@@ -430,56 +482,48 @@ void CVulkanRenderer::UseVirtual(CVulkanVirtual* pcVirtual)
 			asWrites[i].pBufferInfo = &asBuffers[i - 2];
 		}
 	}
-	mcVulkan.vkUpdateDescriptorSets(mhDevice, 4, asWrites, 0, NULL);
+	mcVulkan.vkUpdateDescriptorSets(mhDevice, 5, asWrites, 0, NULL);
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Regions of a buffer copied into images the shaders sample, the same
-// number into each (aasCopies[image][copy]), and waited for.  bFirst for
-// images just made: what's in them is undefined until copied into, and
-// with no copies they're only made ready to be sampled.  Not while a
-// frame is being drawn, as it uses the frame's commands.
+// Regions of buffers copied into images the shaders sample, the same
+// number into each (aasCopies[image][copy], each from ahSources[copy]),
+// in the frame's commands, or submitted and waited for outside a frame.
+// bFirst for images just made: what's in them is undefined until copied
+// into, and with no copies they're only made ready to be sampled.  Not
+// while the frame is drawing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVulkanRenderer::CopyToImages(SVulkanImage** apsImages, uint32 uiNumImages, VkBufferImageCopy** aasCopies, uint32 uiNumCopies, SVulkanBuffer* psSource, bool bFirst)
+bool CVulkanRenderer::CopyToImages(SVulkanImage** apsImages, uint32 uiNumImages, VkBufferImageCopy** aasCopies, VkBuffer* ahSources, uint32 uiNumCopies, bool bFirst)
 {
-	VkCommandBufferBeginInfo	sBegin;
-	VkSubmitInfo				sSubmit;
-	VkImageLayout				eFrom;
-	VkAccessFlags				uiFromAccess;
-	VkPipelineStageFlags		uiFromStage;
-	uint32						i;
-	bool						bResult;
+	VkImageLayout			eFrom;
+	VkAccessFlags			uiFromAccess;
+	VkPipelineStageFlags	uiFromStage;
+	uint32					i;
+	uint32					j;
+	bool					bOwn;
 
-	mcVulkan.vkResetCommandBuffer(mhCommands, 0);
-	memset(&sBegin, 0, sizeof(sBegin));
-	sBegin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-	sBegin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-	mcVulkan.vkBeginCommandBuffer(mhCommands, &sBegin);
-
+	bOwn = BeginTransfer();
+	if (!mbRecording)
+	{
+		return false;
+	}
 	eFrom = bFirst ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 	uiFromAccess = bFirst ? 0 : VK_ACCESS_SHADER_READ_BIT;
 	uiFromStage = bFirst ? VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
 	for (i = 0; i < uiNumImages; i++)
 	{
 		Barrier(apsImages[i]->hImage, VK_IMAGE_ASPECT_COLOR_BIT, eFrom, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, uiFromAccess, VK_ACCESS_TRANSFER_WRITE_BIT, uiFromStage, VK_PIPELINE_STAGE_TRANSFER_BIT);
-		if (uiNumCopies > 0)
+		for (j = 0; j < uiNumCopies; j++)
 		{
-			mcVulkan.vkCmdCopyBufferToImage(mhCommands, psSource->hBuffer, apsImages[i]->hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, uiNumCopies, aasCopies[i]);
+			mcVulkan.vkCmdCopyBufferToImage(mhCommands, ahSources[j], apsImages[i]->hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &aasCopies[i][j]);
 		}
 		Barrier(apsImages[i]->hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 	}
-	mcVulkan.vkEndCommandBuffer(mhCommands);
-
-	memset(&sSubmit, 0, sizeof(sSubmit));
-	sSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-	sSubmit.commandBufferCount = 1;
-	sSubmit.pCommandBuffers = &mhCommands;
-	bResult = (mcVulkan.vkQueueSubmit(mhQueue, 1, &sSubmit, mhFence) >= 0) && (mcVulkan.vkWaitForFences(mhDevice, 1, &mhFence, VK_TRUE, UINT64_MAX) >= 0);
-	mcVulkan.vkResetFences(mhDevice, 1, &mhFence);
-	return bResult;
+	return EndTransfer(bOwn);
 }
 
 
@@ -526,7 +570,7 @@ bool CVulkanRenderer::CreateSkinDescriptors(void)
 	sPool.poolSizeCount = 2;
 	sPool.pPoolSizes = asPoolSizes;
 	if ((mcVulkan.vkCreateDescriptorPool(mhDevice, &sPool, NULL, &mhSkinPool) < 0) ||
-		!CreateBuffer(&msPalette, VULKAN_PALETTE_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT) ||
+		!CreateBuffer(&msPalette, VULKAN_PALETTE_BYTES, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
 		!CreateBuffer(&msNoSkin, sizeof(float32) * 16, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT))
 	{
 		return false;
@@ -589,14 +633,12 @@ VkDescriptorSet CVulkanRenderer::AllocateSkin(SVulkanBuffer* psVertices, SVulkan
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Back to the pool once no frame in flight uses it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::FreeSkin(VkDescriptorSet hSkin)
 {
-	if (hSkin)
-	{
-		mcVulkan.vkFreeDescriptorSets(mhDevice, mhSkinPool, 1, &hSkin);
-	}
+	FreeSet(mhSkinPool, hSkin);
 }
 
 
@@ -614,14 +656,16 @@ void CVulkanRenderer::ClearPalette(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds an instance's matrices to the frame's palette, and gives the offset
-// its draws find them at.  False if the palette is full, or one instance's
-// is more than a draw can see.
+// its draws find them at: copied into the palette's buffer in the frame's
+// commands, so only while one is recorded.  False if the palette is full,
+// or one instance's is more than a draw can see.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::AddPalette(float32* paf4x4s, uint32 uiNumMatrices, uint32* puiOffset)
 {
 	uint32	uiSize;
 	uint32	uiOffset;
+	void*	pvPalette;
 
 	uiSize = uiNumMatrices * sizeof(float32) * 16;
 	uiOffset = (muiPaletteUsed + muiPaletteAlignment - 1) / muiPaletteAlignment * muiPaletteAlignment;
@@ -629,7 +673,12 @@ bool CVulkanRenderer::AddPalette(float32* paf4x4s, uint32 uiNumMatrices, uint32*
 	{
 		return false;
 	}
-	memcpy((uint8*)msPalette.pvMapped + uiOffset, paf4x4s, uiSize);
+	pvPalette = StageCopy(&msPalette, uiOffset, uiSize);
+	if (pvPalette == NULL)
+	{
+		return false;
+	}
+	memcpy(pvPalette, paf4x4s, uiSize);
 	muiPaletteUsed = uiOffset + uiSize;
 	*puiOffset = uiOffset;
 	return true;
@@ -638,28 +687,42 @@ bool CVulkanRenderer::AddPalette(float32* paf4x4s, uint32 uiNumMatrices, uint32*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Copies the pixels in a buffer into an image the shaders sample, and waits
-// for it.  Not while a frame is being drawn, as it uses the frame's
-// commands.
+// Copies the pixels, each level after the last, into an image the
+// shaders sample, through staging memory: in the frame's commands, or
+// submitted and waited for outside a frame.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVulkanRenderer::Upload(SVulkanImage* psImage, SVulkanBuffer* psPixels, int32 iNumLevels, int32* paiWidths, int32* paiHeights)
+bool CVulkanRenderer::Upload(SVulkanImage* psImage, uint32* puiTexels, int32 iNumLevels, int32* paiWidths, int32* paiHeights)
 {
-	VkCommandBufferBeginInfo	sBegin;
-	VkBufferImageCopy			sCopy;
-	VkSubmitInfo				sSubmit;
-	VkDeviceSize				uiOffset;
-	int32						iLevel;
-	bool						bResult;
+	VkBufferImageCopy	sCopy;
+	VkBuffer			hPixels;
+	VkDeviceSize		uiStart;
+	VkDeviceSize		uiOffset;
+	VkDeviceSize		uiBytes;
+	void*				pvPixels;
+	int32				iLevel;
+	bool				bOwn;
 
-	mcVulkan.vkResetCommandBuffer(mhCommands, 0);
-	memset(&sBegin, 0, sizeof(sBegin));
-	sBegin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-	sBegin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-	mcVulkan.vkBeginCommandBuffer(mhCommands, &sBegin);
+	bOwn = BeginTransfer();
+	if (!mbRecording)
+	{
+		return false;
+	}
+	uiBytes = 0;
+	for (iLevel = 0; iLevel < iNumLevels; iLevel++)
+	{
+		uiBytes += (VkDeviceSize)paiWidths[iLevel] * paiHeights[iLevel] * sizeof(uint32);
+	}
+	pvPixels = Stage(uiBytes, &hPixels, &uiStart);
+	if (pvPixels == NULL)
+	{
+		EndTransfer(bOwn);
+		return false;
+	}
+	memcpy(pvPixels, puiTexels, (size)uiBytes);
 
 	Barrier(psImage->hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, (uint32)iNumLevels);
-	uiOffset = 0;
+	uiOffset = uiStart;
 	for (iLevel = 0; iLevel < iNumLevels; iLevel++)
 	{
 		memset(&sCopy, 0, sizeof(sCopy));
@@ -670,19 +733,11 @@ bool CVulkanRenderer::Upload(SVulkanImage* psImage, SVulkanBuffer* psPixels, int
 		sCopy.imageExtent.width = (uint32)paiWidths[iLevel];
 		sCopy.imageExtent.height = (uint32)paiHeights[iLevel];
 		sCopy.imageExtent.depth = 1;
-		mcVulkan.vkCmdCopyBufferToImage(mhCommands, psPixels->hBuffer, psImage->hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &sCopy);
+		mcVulkan.vkCmdCopyBufferToImage(mhCommands, hPixels, psImage->hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &sCopy);
 		uiOffset += (VkDeviceSize)paiWidths[iLevel] * paiHeights[iLevel] * sizeof(uint32);
 	}
 	Barrier(psImage->hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, (uint32)iNumLevels);
-	mcVulkan.vkEndCommandBuffer(mhCommands);
-
-	memset(&sSubmit, 0, sizeof(sSubmit));
-	sSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-	sSubmit.commandBufferCount = 1;
-	sSubmit.pCommandBuffers = &mhCommands;
-	bResult = (mcVulkan.vkQueueSubmit(mhQueue, 1, &sSubmit, mhFence) >= 0) && (mcVulkan.vkWaitForFences(mhDevice, 1, &mhFence, VK_TRUE, UINT64_MAX) >= 0);
-	mcVulkan.vkResetFences(mhDevice, 1, &mhFence);
-	return bResult;
+	return EndTransfer(bOwn);
 }
 
 
@@ -694,12 +749,9 @@ bool CVulkanRenderer::Upload(SVulkanImage* psImage, SVulkanBuffer* psPixels, int
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::CreateTexture(SVulkanTexture* psTexture, int32 iNumLevels, int32* paiWidths, int32* paiHeights, uint32* puiTexels)
 {
-	SVulkanBuffer				sPixels;
 	VkDescriptorSetAllocateInfo	sAllocate;
 	VkDescriptorImageInfo		sImageInfo;
 	VkWriteDescriptorSet		sWrite;
-	VkDeviceSize				uiBytes;
-	int32						iLevel;
 	bool						bResult;
 
 	memset(psTexture, 0, sizeof(SVulkanTexture));
@@ -707,19 +759,7 @@ bool CVulkanRenderer::CreateTexture(SVulkanTexture* psTexture, int32 iNumLevels,
 	{
 		return false;
 	}
-	uiBytes = 0;
-	for (iLevel = 0; iLevel < iNumLevels; iLevel++)
-	{
-		uiBytes += (VkDeviceSize)paiWidths[iLevel] * paiHeights[iLevel] * sizeof(uint32);
-	}
-	if (!CreateBuffer(&sPixels, uiBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT))
-	{
-		DestroyTexture(psTexture);
-		return false;
-	}
-	memcpy(sPixels.pvMapped, puiTexels, (size)uiBytes);
-	bResult = Upload(&psTexture->sImage, &sPixels, iNumLevels, paiWidths, paiHeights);
-	DestroyBuffer(&sPixels);
+	bResult = Upload(&psTexture->sImage, puiTexels, iNumLevels, paiWidths, paiHeights);
 
 	memset(&sAllocate, 0, sizeof(sAllocate));
 	sAllocate.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -749,15 +789,16 @@ bool CVulkanRenderer::CreateTexture(SVulkanTexture* psTexture, int32 iNumLevels,
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Its set goes back with the pool.
+// Its image, and its set back to the pool, once no frame in flight draws
+// with it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::DestroyTexture(SVulkanTexture* psTexture)
 {
 	DestroyImage(&psTexture->sImage);
-	if (psTexture->hSet && mhTexturePool)
+	if (mhTexturePool)
 	{
-		mcVulkan.vkFreeDescriptorSets(mhDevice, mhTexturePool, 1, &psTexture->hSet);
+		FreeSet(mhTexturePool, psTexture->hSet);
 	}
 	psTexture->hSet = VK_NULL_HANDLE;
 }
@@ -1071,12 +1112,17 @@ bool CVulkanRenderer::CreateBuffer(SVulkanBuffer* psBuffer, VkDeviceSize uiSize,
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The device's (CVulkanDevice).
+// Once no frame in flight uses it (CVulkanDevice::DestroyBufferAfter).
+// No frame set is used again for it (ForgetFrameSets).
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::DestroyBuffer(SVulkanBuffer* psBuffer)
 {
-	mpDevice->DestroyBuffer(psBuffer);
+	SVulkanMark	sMark;
+
+	ForgetFrameSets(psBuffer->hBuffer, VK_NULL_HANDLE);
+	sMark = GetUseMark();
+	mpDevice->DestroyBufferAfter(psBuffer, &sMark);
 }
 
 
@@ -1093,12 +1139,62 @@ bool CVulkanRenderer::CreateImage(SVulkanImage* psImage, int32 iWidth, int32 iHe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The device's (CVulkanDevice).
+// As DestroyBuffer.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanRenderer::DestroyImage(SVulkanImage* psImage)
 {
-	mpDevice->DestroyImage(psImage);
+	SVulkanMark	sMark;
+
+	ForgetFrameSets(VK_NULL_HANDLE, psImage->hView);
+	sMark = GetUseMark();
+	mpDevice->DestroyImageAfter(psImage, &sMark);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A buffer or image view going: the frame sets naming it are no longer
+// found by what they name (ChooseFrameSet), as a buffer or view made
+// later may have the same handle; each is written again once its frame
+// is done.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::ForgetFrameSets(VkBuffer hBuffer, VkImageView hView)
+{
+	SVulkanFrameSet*	psSet;
+	size				i;
+	int					j;
+	bool				bNamed;
+
+	for (i = 0; i < masFrameSets.NumElements(); i++)
+	{
+		psSet = masFrameSets.Get(i);
+		bNamed = false;
+		for (j = 0; j < 2; j++)
+		{
+			bNamed |= ((hBuffer != VK_NULL_HANDLE) && (psSet->ahBuffers[j] == hBuffer)) || ((hView != VK_NULL_HANDLE) && (psSet->ahViews[j] == hView));
+		}
+		if (bNamed)
+		{
+			memset(psSet->ahViews, 0, sizeof(psSet->ahViews));
+			memset(psSet->ahBuffers, 0, sizeof(psSet->ahBuffers));
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As DestroyBuffer: a set back to the pool it came from.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::FreeSet(VkDescriptorPool hPool, VkDescriptorSet hSet)
+{
+	SVulkanMark	sMark;
+
+	sMark = GetUseMark();
+	mpDevice->FreeSetAfter(hPool, hSet, &sMark);
 }
 
 
@@ -1152,19 +1248,20 @@ void CVulkanRenderer::Barrier(VkImage hImage, VkImageAspectFlags uiAspect, VkIma
 //////////////////////////////////////////////////////////////////////////
 //
 // Clears the target to uiBackground, 0xAARRGGBB, starts drawing into it, and
-// gives the shaders psFrame.
+// gives the shaders psFrame, copied into the frame data's buffer.  What was
+// copied for the frame is seen by its draws.  While a frame is recorded.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::BeginFrame(int32 iWidth, int32 iHeight, uint32 uiBackground, SVulkanFrameData* psFrame)
 {
-	VkCommandBufferBeginInfo	sBegin;
+	void*						pvFrame;
 	VkRenderingAttachmentInfo	sColour;
 	VkRenderingAttachmentInfo	sDepth;
 	VkRenderingInfo				sRendering;
 	VkViewport					sViewport;
 	VkRect2D					sScissor;
 
-	if (!mbReady || (iWidth <= 0) || (iHeight <= 0))
+	if (!mbReady || !mbRecording || (iWidth <= 0) || (iHeight <= 0) || (muiFrameSet >= masFrameSets.NumElements()))
 	{
 		return false;
 	}
@@ -1172,16 +1269,22 @@ bool CVulkanRenderer::BeginFrame(int32 iWidth, int32 iHeight, uint32 uiBackgroun
 	{
 		return false;
 	}
-	memcpy(msFrameData.pvMapped, psFrame, sizeof(SVulkanFrameData));
+	pvFrame = StageCopy(&msFrameData, 0, sizeof(SVulkanFrameData));
+	if (pvFrame == NULL)
+	{
+		return false;
+	}
+	memcpy(pvFrame, psFrame, sizeof(SVulkanFrameData));
+	EndCopies();
+	if (!mbOwnCommands)
+	{
+		//A frame read back is waited for: only a target's frames are in flight.
+		masFrameSets.Get(muiFrameSet)->sMark = msRecording;
+	}
 
-	mcVulkan.vkResetCommandBuffer(mhCommands, 0);
-	memset(&sBegin, 0, sizeof(sBegin));
-	sBegin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-	sBegin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-	mcVulkan.vkBeginCommandBuffer(mhCommands, &sBegin);
-
-	Barrier(msColour.hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
-	Barrier(msDepth.hImage, VK_IMAGE_ASPECT_DEPTH_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, 0, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT);
+	//After the frame before, still being drawn, has copied the colour out and finished with the depth.
+	Barrier(msColour.hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 0, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
+	Barrier(msDepth.hImage, VK_IMAGE_ASPECT_DEPTH_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT, VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT);
 
 	memset(&sColour, 0, sizeof(sColour));
 	sColour.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -1235,7 +1338,7 @@ bool CVulkanRenderer::BeginFrame(int32 iWidth, int32 iHeight, uint32 uiBackgroun
 void CVulkanRenderer::UseOpaque(void)
 {
 	mcVulkan.vkCmdBindPipeline(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhOpaquePipeline);
-	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &mhDescriptorSet, 0, NULL);
+	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &masFrameSets.Get(muiFrameSet)->hSet, 0, NULL);
 }
 
 
@@ -1246,7 +1349,7 @@ void CVulkanRenderer::UseOpaque(void)
 void CVulkanRenderer::UseTransparent(void)
 {
 	mcVulkan.vkCmdBindPipeline(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhTransparentPipeline);
-	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &mhDescriptorSet, 0, NULL);
+	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &masFrameSets.Get(muiFrameSet)->hSet, 0, NULL);
 }
 
 
@@ -1257,7 +1360,7 @@ void CVulkanRenderer::UseTransparent(void)
 void CVulkanRenderer::UseAdditive(void)
 {
 	mcVulkan.vkCmdBindPipeline(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhAdditivePipeline);
-	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &mhDescriptorSet, 0, NULL);
+	mcVulkan.vkCmdBindDescriptorSets(mhCommands, VK_PIPELINE_BIND_POINT_GRAPHICS, mhPipelineLayout, 0, 1, &masFrameSets.Get(muiFrameSet)->hSet, 0, NULL);
 }
 
 
@@ -1335,15 +1438,22 @@ VkCommandBuffer CVulkanRenderer::GetCommands(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for the frame to be drawn, and copies its pixels to puiPixels, a
-// row of the frame's width after another.
+// Submits the frame, recorded into the renderer's own commands
+// (BeginRecording(NULL)), waits for it, and copies its pixels to
+// puiPixels, a row of the frame's width after another.  The recording
+// ends.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 {
 	VkBufferImageCopy	sCopy;
+	VkMemoryBarrier		sToHost;
 
 	mcVulkan.vkCmdEndRendering(mhCommands);
+	if (mpcVirtual)
+	{
+		mpcVirtual->EndFrame();
+	}
 	Barrier(msColour.hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
 
 	memset(&sCopy, 0, sizeof(sCopy));
@@ -1353,7 +1463,18 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 	sCopy.imageExtent.height = (uint32)miHeight;
 	sCopy.imageExtent.depth = 1;
 	mcVulkan.vkCmdCopyImageToBuffer(mhCommands, msColour.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, msReadback.hBuffer, 1, &sCopy);
-	if (!SubmitFrame())
+
+	memset(&sToHost, 0, sizeof(sToHost));
+	sToHost.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+	sToHost.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	sToHost.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+	mcVulkan.vkCmdPipelineBarrier(mhCommands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &sToHost, 0, NULL, 0, NULL);
+	if (!mbOwnCommands)
+	{
+		gcLogger.Error2(__METHOD__, " A frame recorded into a target can't be read back.", NULL);
+		return false;
+	}
+	if (!SubmitOwn())
 	{
 		return false;
 	}
@@ -1367,8 +1488,8 @@ bool CVulkanRenderer::EndFrame(uint32* puiPixels)
 // Ends the frame by copying the area of it at iX, iY the target's size
 // (cut to the frame) into the target, which is left where a copy writes
 // (psTarget->eLayout says so).  The target is on this renderer's device,
-// and whatever was recorded for it is submitted already (BeginTarget):
-// this submit is after it on the queue.
+// and the frame is recorded into its commands (BeginRecording), after
+// what was drawn on it before: the target submits it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY)
@@ -1378,6 +1499,10 @@ bool CVulkanRenderer::EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY)
 	int32			iHeight;
 
 	mcVulkan.vkCmdEndRendering(mhCommands);
+	if (mpcVirtual)
+	{
+		mpcVirtual->EndFrame();
+	}
 	Barrier(msColour.hImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
 	Barrier(psTarget->hImage, VK_IMAGE_ASPECT_COLOR_BIT, psTarget->eLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
 	psTarget->eLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -1406,36 +1531,242 @@ bool CVulkanRenderer::EndFrame(SVulkanTarget* psTarget, int32 iX, int32 iY)
 		sCopy.extent.depth = 1;
 		mcVulkan.vkCmdCopyImage(mhCommands, msColour.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, psTarget->hImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &sCopy);
 	}
-	return SubmitFrame();
+	return true;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Makes what the frame wrote (the pixels read back, the virtual texture's
-// pages wanted) seen by the CPU, submits the frame and waits for it.
+// What's recorded next goes in psTarget's commands, to be submitted with
+// what else was drawn on it, or, with NULL, in the renderer's own, to be
+// submitted and waited for (EndFrame(puiPixels) or EndRecording).  A
+// renderer's targets are of one window factory's canvases, so on one
+// timeline.  False if it can't record.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVulkanRenderer::SubmitFrame(void)
+bool CVulkanRenderer::BeginRecording(SVulkanTarget* psTarget)
 {
-	VkMemoryBarrier		sToHost;
-	VkSubmitInfo		sSubmit;
-	bool				bResult;
+	if (mbRecording)
+	{
+		gcLogger.Error2(__METHOD__, " Already recording.", NULL);
+		return false;
+	}
+	if (psTarget)
+	{
+		mhCommands = psTarget->hCommands;
+		msRecording = psTarget->sMark;
+		mbOwnCommands = false;
+	}
+	else
+	{
+		mhCommands = mcSubmitter.Begin();
+		msRecording = mcSubmitter.GetRecordingMark();
+		mbOwnCommands = true;
+	}
+	if (mhCommands == VK_NULL_HANDLE)
+	{
+		return false;
+	}
+	mbRecording = true;
+	mbCopying = false;
+	return true;
+}
 
-	memset(&sToHost, 0, sizeof(sToHost));
-	sToHost.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-	sToHost.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT;  //The pixels, and the virtual texture's pages wanted.
-	sToHost.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
-	mcVulkan.vkCmdPipelineBarrier(mhCommands, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &sToHost, 0, NULL, 0, NULL);
-	mcVulkan.vkEndCommandBuffer(mhCommands);
 
-	memset(&sSubmit, 0, sizeof(sSubmit));
-	sSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-	sSubmit.commandBufferCount = 1;
-	sSubmit.pCommandBuffers = &mhCommands;
-	bResult = (mcVulkan.vkQueueSubmit(mhQueue, 1, &sSubmit, mhFence) >= 0) && (mcVulkan.vkWaitForFences(mhDevice, 1, &mhFence, VK_TRUE, UINT64_MAX) >= 0);
-	mcVulkan.vkResetFences(mhDevice, 1, &mhFence);
+//////////////////////////////////////////////////////////////////////////
+//
+// Its own commands are submitted and waited for; a target's are left to
+// the target to submit.  False if the device couldn't draw.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::EndRecording(void)
+{
+	if (!mbRecording)
+	{
+		return true;
+	}
+	if (mbOwnCommands)
+	{
+		return SubmitOwn();
+	}
+	EndCopies();
+	msLastMark = msRecording;
+	mbRecording = false;
+	mhCommands = VK_NULL_HANDLE;
+	mpcVirtual = NULL;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Submits its own commands and waits for them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::SubmitOwn(void)
+{
+	bool	bResult;
+
+	EndCopies();
+	bResult = mcSubmitter.Submit() && mcSubmitter.Wait();
+	mbRecording = false;
+	mbOwnCommands = false;
+	mhCommands = VK_NULL_HANDLE;
+	mpcVirtual = NULL;
+	mcStaging.Collect();
+	if (!bResult)
+	{
+		gcLogger.Error2(__METHOD__, " The device couldn't draw the scene.", NULL);
+	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For a copy onto the device: in the frame's commands if one is recorded,
+// else in its own (true), which EndTransfer submits and waits for.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::BeginTransfer(void)
+{
+	if (mbRecording)
+	{
+		return false;
+	}
+	return BeginRecording(NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// bOwn as BeginTransfer gave.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderer::EndTransfer(bool bOwn)
+{
+	if (bOwn)
+	{
+		return EndRecording();
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mark of the submit what's recorded goes in.
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanMark CVulkanRenderer::GetRecordingMark(void) const
+{
+	return msRecording;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once this is done, nothing drawn so far uses what's destroyed: what's
+// recorded, or the last frame drawn into a target (its own submits are
+// waited for).
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanMark CVulkanRenderer::GetUseMark(void) const
+{
+	return mbRecording ? msRecording : msLastMark;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Room for uiBytes the commands being recorded copy from.
+//
+//////////////////////////////////////////////////////////////////////////
+void* CVulkanRenderer::Stage(VkDeviceSize uiBytes, VkBuffer* phBuffer, VkDeviceSize* puiOffset)
+{
+	return mcStaging.Stage(uiBytes, &msRecording, phBuffer, puiOffset);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where to write uiBytes copied into psDest at uiOffset in the commands
+// being recorded, after what read it before and before what reads it next
+// (EndCopies).  NULL if nothing's recorded or there's no memory.  Not
+// while the frame is drawing.
+//
+//////////////////////////////////////////////////////////////////////////
+void* CVulkanRenderer::StageCopy(SVulkanBuffer* psDest, VkDeviceSize uiOffset, VkDeviceSize uiBytes)
+{
+	VkBufferCopy	sCopy;
+	VkBuffer		hSource;
+	VkDeviceSize	uiSource;
+	void*			pvSource;
+
+	if (!mbRecording)
+	{
+		return NULL;
+	}
+	pvSource = Stage(uiBytes, &hSource, &uiSource);
+	if (pvSource == NULL)
+	{
+		return NULL;
+	}
+	BeginCopies();
+	sCopy.srcOffset = uiSource;
+	sCopy.dstOffset = uiOffset;
+	sCopy.size = uiBytes;
+	mcVulkan.vkCmdCopyBuffer(mhCommands, hSource, psDest->hBuffer, 1, &sCopy);
+	return pvSource;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A copy into a buffer waits for what read it before (the frames before)
+// and the copies before it, the last of a batch's copies into the same
+// bytes (a page table flushed twice) being the one that's left.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::BeginCopies(void)
+{
+	VkMemoryBarrier	sBarrier;
+
+	memset(&sBarrier, 0, sizeof(sBarrier));
+	sBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+	sBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	sBarrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	if (mbCopying)
+	{
+		mcVulkan.vkCmdPipelineBarrier(mhCommands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &sBarrier, 0, NULL, 0, NULL);
+		return;
+	}
+	mcVulkan.vkCmdPipelineBarrier(mhCommands, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+								  VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &sBarrier, 0, NULL, 0, NULL);
+	mbCopying = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What was copied into buffers is seen by the draws after.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanRenderer::EndCopies(void)
+{
+	VkMemoryBarrier	sBarrier;
+
+	if (!mbCopying)
+	{
+		return;
+	}
+	memset(&sBarrier, 0, sizeof(sBarrier));
+	sBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+	sBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	sBarrier.dstAccessMask = VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_INDEX_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_SHADER_READ_BIT;
+	mcVulkan.vkCmdPipelineBarrier(mhCommands, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+								  0, 1, &sBarrier, 0, NULL, 0, NULL);
+	mbCopying = false;
 }
 
 
@@ -1444,6 +1775,7 @@ bool CVulkanRenderer::SubmitFrame(void)
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanRenderer::IsReady(void) const { return mbReady; }
+bool CVulkanRenderer::IsRecording(void) const { return mbRecording; }
 const char* CVulkanRenderer::GetDeviceName(void) const { return mszDeviceName.Text(); }
 bool CVulkanRenderer::HasBC7(void) const { return mbBC7; }
 const CVulkanFunctions* CVulkanRenderer::GetFunctions(void) const { return &mcVulkan; }
