@@ -2603,6 +2603,10 @@ static void PrintIndexBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CChars* ps
 		pszDest->Append(psStatement->iLastLine + 1);
 		pszDest->Append(":");
 		pszDest->Append(psStatement->iLastColumn + 1);
+		if (psStatement->iFlags & CPPIS_DECLARES_ONLY)
+		{
+			pszDest->Append(" declares only");
+		}
 		pszDest->Append("\n");
 	}
 }
@@ -2612,7 +2616,8 @@ static void PrintIndexBody(CCPPIndex* pcIndex, SCPPIndexBody* psBody, CChars* ps
 //
 // The index keeps each function body's tokens, its locals (parameters
 // and variables, written alone) and literals marked, and its blocks'
-// statements, for the DuplicatedCode check.  Merged once, and forgotten
+// statements (those that only declare marked), for the DuplicatedCode
+// check.  Merged once, and forgotten
 // with the file.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2635,7 +2640,8 @@ int Sum(SPoint* psPoint, int n)\n\
 	}\n\
 	return x + 'a';\n\
 }\n\
-int Declared(void);\n");
+int Declared(void);\n\
+void Locals(void) { int a; int b = 1; }\n");
 
 	sz.Init();
 	for (i = 0; i < cIndex.GetBodies()->NumBodies(); i++)
@@ -2651,7 +2657,11 @@ Sum 3:1\n\
   block 0 tokens 1-5 size 1 at 5:2 to 5:11\n\
   block 0 tokens 6-38 size 2 at 6:2 to 9:2\n\
   block 0 tokens 39-43 size 1 at 10:2 to 10:16\n\
-  block 1 tokens 21-37 size 1 at 8:3 to 8:31\n", sz.Text());
+  block 1 tokens 21-37 size 1 at 8:3 to 8:31\n\
+Locals 13:1\n\
+  { int $a ; int $b = #1 ; }\n\
+  block 0 tokens 1-3 size 1 at 13:21 to 13:26 declares only\n\
+  block 0 tokens 4-8 size 1 at 13:28 to 13:37\n", sz.Text());
 	sz.Kill();
 
 	cIndex.RemoveFile("B.cpp");

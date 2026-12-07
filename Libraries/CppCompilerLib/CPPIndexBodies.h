@@ -55,9 +55,12 @@ enum ECPPBodyToken
 #define CPP_BODY_TOKEN_KIND_MASK	7
 
 
+#define CPPIS_DECLARES_ONLY	0x01	//A declaration of variables none of which is initialised: "CChars sz; size i;".
+
+
 //A statement of one of a body's blocks: its block (numbered in the body from 0, the body's own), its tokens in the
-//body's, how many statements it is (it and those inside it, CountCPPStatements), and its first and last tokens'
-//places, lines and columns from 0 (a statement a macro wrote is at the macro's name).
+//body's, how many statements it is (it and those inside it, CountCPPStatements), its first and last tokens' places,
+//lines and columns from 0 (a statement a macro wrote is at the macro's name), and CPPIS_ flags.
 struct SCPPIndexStatement
 {
 	int32	iBlock;
@@ -68,6 +71,7 @@ struct SCPPIndexStatement
 	int32	iColumn;
 	int32	iLastLine;
 	int32	iLastColumn;
+	int32	iFlags;
 };
 
 

@@ -32,6 +32,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxClassSpecifier.h"
 #include "CPPSyntaxCompoundStatement.h"
 #include "CPPSyntaxForStatement.h"
+#include "CPPSyntaxDeclarationStatement.h"
+#include "CPPSyntaxSimpleDeclaration.h"
+#include "CPPSyntaxInitDeclarator.h"
 #include "CPPIndex.h"
 #include "CPPIndexBodies.h"
 
@@ -151,9 +154,43 @@ public:
 				psStatement->iSize = (int32)CountCPPStatements(pcStatement);
 				GetPlace(pcStatement->miFirstToken, &psStatement->iLine, &psStatement->iColumn);
 				GetPlace(pcStatement->miLastToken, &psStatement->iLastLine, &psStatement->iLastColumn);
+				psStatement->iFlags = DeclaresOnly(pcStatement) ? CPPIS_DECLARES_ONLY : 0;
 			}
 		}
 		pcChild->VisitFields(this);
+	}
+
+	//Whether a statement declares variables and initialises none.
+	bool	DeclaresOnly(CCPPSyntax* pcStatement)
+	{
+		CCPPSyntaxDeclaration*			pcDeclaration;
+		CCPPSyntaxSimpleDeclaration*	pcSimple;
+		CCPPSyntax*						pcDeclarator;
+		size							i;
+
+		if (pcStatement->GetKind() != CPPS_DeclarationStatement)
+		{
+			return false;
+		}
+		pcDeclaration = ((CCPPSyntaxDeclarationStatement*)pcStatement)->mpcDeclaration;
+		if ((pcDeclaration == NULL) || (pcDeclaration->GetKind() != CPPS_SimpleDeclaration))
+		{
+			return false;
+		}
+		pcSimple = (CCPPSyntaxSimpleDeclaration*)pcDeclaration;
+		if (pcSimple->macpDeclarators.NumElements() == 0)
+		{
+			return false;
+		}
+		for (i = 0; i < pcSimple->macpDeclarators.NumElements(); i++)
+		{
+			pcDeclarator = pcSimple->macpDeclarators.GetPtr(i);
+			if ((pcDeclarator->GetKind() != CPPS_InitDeclarator) || (((CCPPSyntaxInitDeclarator*)pcDeclarator)->mpcInitializer != NULL))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	void	GetPlace(int32 iToken, int32* piLine, int32* piColumn)
@@ -363,7 +400,7 @@ void CCPPBodiesFinder::AppendTokens(int32 iFirst, int32 iLast, CChars* pszDest)
 	{
 		pcToken = mpcTokeniser->Get((size)i);
 		psSource = mpcTokeniser->GetSource(pcToken);
-		bWord = pcToken->IsIdentifier() || pcToken->IsReservedWord();
+		bWord = (psSource->uiLength > 0) && (((psSource->szText[0] >= 'A') && (psSource->szText[0] <= 'Z')) || ((psSource->szText[0] >= 'a') && (psSource->szText[0] <= 'z')) || (psSource->szText[0] == '_'));
 		if (bWord && bLastWord)
 		{
 			pszDest->Append(' ');
