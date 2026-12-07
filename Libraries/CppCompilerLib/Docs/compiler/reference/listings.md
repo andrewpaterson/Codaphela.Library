@@ -323,9 +323,12 @@ A listing file that can't be read adds nothing.
 
 A profile is made by running a linked program on either processor's emulator through
 [`CAsm65Profile::Run`]: [`CAsm65ProfiledCore`] steps the W65C816 or the 65C64 and tells it what
-each instruction is.  The run is given the linker's map, which says where each function's text
-section is, and the program's line table, which says which source line each address is for.
-Without a line table only the functions are measured.
+each instruction is, and each instruction run is counted by a recorder
+([`CAsm65ProfileRecorder`]), which whatever steps the processor feeds one at a time: its address,
+its cycles, S and the direct page before and after it, and whether it calls, returns or sets the
+direct page.  The recorder is given the linker's map, which says where each function's text
+section is, and the program's line table, which says which source line each address is for, and
+adds the run to the profile when it ends.  Without a line table only the functions are measured.
 
 `hcp65build` and the IDE don't profile.  The Lib65 suites' runner does
 ([Running the Lib65 suites](../testing.md#running-the-lib65-suites)): `TEST_PROJECT65_PROFILE`
