@@ -813,37 +813,37 @@ TRISTATE CTypeParser::Parse(EPrimitiveType eType, void* pvDest, size iDestLength
 	case PT_M2float32:
 		if (iDestLength >= FLOAT2_BYTE_SIZE)
 		{
-			return ParseFloat2((SFloat32Vec2*)pvDest);
+			return ParseFloat2((SFloat32Vec2*)pvDest, cOpen, cSplit, cClose);
 		}
 		break;
 	case PT_M3float32:
 		if (iDestLength >= FLOAT3_BYTE_SIZE)
 		{
-			return ParseFloat3((SFloat32Vec3*)pvDest);
+			return ParseFloat3((SFloat32Vec3*)pvDest, cOpen, cSplit, cClose);
 		}
 		break;
 	case PT_M4float32:
 		if (iDestLength >= FLOAT4_BYTE_SIZE)
 		{
-			return ParseFloat4((SFloat32Vec4*)pvDest);
+			return ParseFloat4((SFloat32Vec4*)pvDest, cOpen, cSplit, cClose);
 		}
 		break;
 	case PT_M2int32:
 		if (iDestLength >= INT2_BYTE_SIZE)
 		{
-			return ParseInt2((SIntVec2*)pvDest);
+			return ParseInt2((SIntVec2*)pvDest, cOpen, cSplit, cClose);
 		}
 		break;
 	case PT_M3int32:
 		if (iDestLength >= INT3_BYTE_SIZE)
 		{
-			return ParseInt3((SInt32Vec3*)pvDest);
+			return ParseInt3((SInt32Vec3*)pvDest, cOpen, cSplit, cClose);
 		}
 		break;
 	case PT_M4int32:
 		if (iDestLength >= INT4_BYTE_SIZE)
 		{
-			return ParseInt4((SIntVec4*)pvDest);
+			return ParseInt4((SIntVec4*)pvDest, cOpen, cSplit, cClose);
 		}
 		break;
 	case PT_bool:

@@ -92,6 +92,7 @@ void TestUnicode(void);
 void TestUnicodeWriter(void);
 void TestTextPosition(void);
 void TestTextParser(void);
+void TestTypeParser(void);
 void TestEscapeCodes(void);
 void TestFileUtil(void);
 void TestTextFile(void);
@@ -318,6 +319,7 @@ int __cdecl main(void)
 	TestEscapeCodes();
 	TestTextPosition();
 	TestTextParser();
+	TestTypeParser();
 	TestDate();
 	TestNumbers();
 	TestArrayTemplate();

@@ -447,6 +447,9 @@
     <ClCompile Include="TestTextParser.cpp">
       <Filter>Source\Text</Filter>
     </ClCompile>
+    <ClCompile Include="TestTypeParser.cpp">
+      <Filter>Source\Text</Filter>
+    </ClCompile>
     <ClCompile Include="TestListCharsMinimal.cpp">
       <Filter>Source\Data\List\Minimal\Specific</Filter>
     </ClCompile>

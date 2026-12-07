@@ -252,6 +252,7 @@
     <ClCompile Include="TestGeneralMemory.cpp" />
     <ClCompile Include="TestTemporaryMemory.cpp" />
     <ClCompile Include="TestTextParser.cpp" />
+    <ClCompile Include="TestTypeParser.cpp" />
     <ClCompile Include="TestTextPosition.cpp" />
     <ClCompile Include="TestTrackingAllocator.cpp" />
     <ClCompile Include="TestReuseAllocator.cpp" />
