@@ -15,5 +15,8 @@
     <ClCompile Include="TestVulkanFrameVirtual.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestVulkanSubmitter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

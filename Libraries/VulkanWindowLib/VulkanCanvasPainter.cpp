@@ -41,9 +41,7 @@ void CVulkanCanvasPainter::Init(Ptr<CVulkanDevice> pDevice)
 	mpDevice = pDevice;
 	mcVulkan.Init();
 	mhDevice = VK_NULL_HANDLE;
-	mhCommandPool = VK_NULL_HANDLE;
 	mhCommands = VK_NULL_HANDLE;
-	mhFence = VK_NULL_HANDLE;
 	mhTextureLayout = VK_NULL_HANDLE;
 	mhPipelineLayout = VK_NULL_HANDLE;
 	mhSampler = VK_NULL_HANDLE;
@@ -52,12 +50,9 @@ void CVulkanCanvasPainter::Init(Ptr<CVulkanDevice> pDevice)
 	mbRecording = false;
 	mpsTarget = NULL;
 	mhBoundPipeline = VK_NULL_HANDLE;
-	muiSubmits = 0;
-	ClearVulkanBuffer(&msStaging);
-	muiStagingUsed = 0;
-	masLargeStaging.Init();
+	mcSubmitter.Init(NULL);
+	mcStaging.Init(&mpDevice);
 	ClearVulkanBuffer(&msReadBack);
-	masDestroyAfterSubmit.Init();
 	mcTextures.Init();
 	mpOverlay = NULL;
 	memset(&msOverlay, 0, sizeof(msOverlay));
@@ -67,8 +62,7 @@ void CVulkanCanvasPainter::Init(Ptr<CVulkanDevice> pDevice)
 	{
 		mcVulkan.CopyFunctions(mpDevice->GetFunctions());
 		mhDevice = mpDevice->GetDevice();
-		mbReady = mcVulkan.LoadDevice(mhDevice) && CreateCommands() && CreatePipelines() &&
-				  mpDevice->CreateBuffer(&msStaging, VULKAN_CANVAS_STAGING_BYTES, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+		mbReady = mcVulkan.LoadDevice(mhDevice) && mcSubmitter.Init(&mpDevice) && CreatePipelines();
 	}
 
 	PostInit();
@@ -87,9 +81,8 @@ void CVulkanCanvasPainter::Class(void)
 	U_Bool(mbReady);
 	U_Bool(mbRecording);
 	U_Pointer(mpsTarget);
-	U_UInt64(muiSubmits);
-	U_Unknown(CArrayVulkanBuffers, masLargeStaging);
-	U_Unknown(CArrayVulkanCanvasImages, masDestroyAfterSubmit);
+	U_Unknown(CVulkanSubmitter, mcSubmitter);
+	U_Unknown(CVulkanStaging, mcStaging);
 	U_Unknown(CMapVulkanCanvasTextures, mcTextures);
 	M_Pointer(mpOverlay);
 	U_Unknown(SVulkanCanvasImage, msOverlay);
@@ -98,14 +91,18 @@ void CVulkanCanvasPainter::Class(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for the device, then destroys what it made.  Its canvases have
-// been killed, so their images are gone.
+// Waits for what it submitted, then destroys what it made.  Its canvases
+// have been killed, so their images are gone or waiting for a mark,
+// which the submitter killed makes done.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanCanvasPainter::Free(void)
 {
 	size	i;
 
+	mbRecording = false;
+	mpsTarget = NULL;
+	mcSubmitter.Kill();
 	if (mhDevice)
 	{
 		mcVulkan.vkDeviceWaitIdle(mhDevice);
@@ -113,18 +110,9 @@ void CVulkanCanvasPainter::Free(void)
 		{
 			DestroyTexture(mcTextures.GetValue(i));
 		}
-		for (i = 0; i < masDestroyAfterSubmit.NumElements(); i++)
-		{
-			mpDevice->DestroyImage(&masDestroyAfterSubmit.Get(i)->sImage);
-			if (masDestroyAfterSubmit.Get(i)->hPool)	mcVulkan.vkDestroyDescriptorPool(mhDevice, masDestroyAfterSubmit.Get(i)->hPool, NULL);
-		}
-		for (i = 0; i < masLargeStaging.NumElements(); i++)
-		{
-			mpDevice->DestroyBuffer(masLargeStaging.Get(i));
-		}
-		mpDevice->DestroyImage(&msOverlay.sImage);
-		if (msOverlay.hPool)	mcVulkan.vkDestroyDescriptorPool(mhDevice, msOverlay.hPool, NULL);
-		mpDevice->DestroyBuffer(&msStaging);
+		DestroyCanvasImage(&msOverlay);
+		mpDevice->Collect();
+		mcStaging.Kill();
 		mpDevice->DestroyBuffer(&msReadBack);
 		for (i = 0; i < NUM_VULKAN_CANVAS_BLENDS; i++)
 		{
@@ -134,48 +122,13 @@ void CVulkanCanvasPainter::Free(void)
 		if (mhSampler)			mcVulkan.vkDestroySampler(mhDevice, mhSampler, NULL);
 		if (mhPipelineLayout)	mcVulkan.vkDestroyPipelineLayout(mhDevice, mhPipelineLayout, NULL);
 		if (mhTextureLayout)	mcVulkan.vkDestroyDescriptorSetLayout(mhDevice, mhTextureLayout, NULL);
-		if (mhFence)			mcVulkan.vkDestroyFence(mhDevice, mhFence, NULL);
-		if (mhCommandPool)		mcVulkan.vkDestroyCommandPool(mhDevice, mhCommandPool, NULL);
+	}
+	else
+	{
+		mcStaging.Kill();
 	}
 	mcTextures.Kill();
-	masDestroyAfterSubmit.Kill();
-	masLargeStaging.Kill();
 	mcVulkan.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-bool CVulkanCanvasPainter::CreateCommands(void)
-{
-	VkCommandPoolCreateInfo		sPool;
-	VkCommandBufferAllocateInfo	sAllocate;
-	VkFenceCreateInfo			sFence;
-
-	memset(&sPool, 0, sizeof(sPool));
-	sPool.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-	sPool.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
-	sPool.queueFamilyIndex = mpDevice->GetQueueFamily();
-	if (mcVulkan.vkCreateCommandPool(mhDevice, &sPool, NULL, &mhCommandPool) < 0)
-	{
-		return false;
-	}
-
-	memset(&sAllocate, 0, sizeof(sAllocate));
-	sAllocate.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-	sAllocate.commandPool = mhCommandPool;
-	sAllocate.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-	sAllocate.commandBufferCount = 1;
-	if (mcVulkan.vkAllocateCommandBuffers(mhDevice, &sAllocate, &mhCommands) < 0)
-	{
-		return false;
-	}
-
-	memset(&sFence, 0, sizeof(sFence));
-	sFence.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-	return mcVulkan.vkCreateFence(mhDevice, &sFence, NULL, &mhFence) >= 0;
 }
 
 
@@ -397,11 +350,14 @@ bool CVulkanCanvasPainter::CreateCanvasImage(SVulkanCanvasImage* psImage, int32 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// After what's recorded has been submitted, as it may draw it.
+// Once every submit that may draw it is done: what's being recorded, or
+// the last submit if nothing is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanCanvasPainter::DestroyCanvasImage(SVulkanCanvasImage* psImage)
 {
+	SVulkanMark		sMark;
+
 	if (psImage->sImage.hImage == VK_NULL_HANDLE)
 	{
 		return;
@@ -410,18 +366,9 @@ void CVulkanCanvasPainter::DestroyCanvasImage(SVulkanCanvasImage* psImage)
 	{
 		EndRendering();
 	}
-	if (mbRecording)
-	{
-		masDestroyAfterSubmit.Add(psImage);
-	}
-	else
-	{
-		mpDevice->DestroyImage(&psImage->sImage);
-		if (psImage->hPool)
-		{
-			mcVulkan.vkDestroyDescriptorPool(mhDevice, psImage->hPool, NULL);
-		}
-	}
+	sMark = mbRecording ? mcSubmitter.GetRecordingMark() : mcSubmitter.GetLastMark();
+	mpDevice->DestroyImageAfter(&psImage->sImage, &sMark);
+	mpDevice->DestroyPoolAfter(psImage->hPool, &sMark);
 	memset(psImage, 0, sizeof(SVulkanCanvasImage));
 }
 
@@ -483,16 +430,11 @@ bool CVulkanCanvasPainter::CreateDescriptorSet(SVulkanCanvasImage* psImage)
 //////////////////////////////////////////////////////////////////////////
 void CVulkanCanvasPainter::BeginRecording(void)
 {
-	VkCommandBufferBeginInfo	sBegin;
-
 	if (mbRecording)
 	{
 		return;
 	}
-	memset(&sBegin, 0, sizeof(sBegin));
-	sBegin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-	sBegin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-	mcVulkan.vkBeginCommandBuffer(mhCommands, &sBegin);
+	mhCommands = mcSubmitter.Begin();
 	mbRecording = true;
 	mhBoundPipeline = VK_NULL_HANDLE;
 }
@@ -777,7 +719,7 @@ SVulkanCanvasImage* CVulkanCanvasPainter::GetTexture(Ptr<CImage> pImage)
 		psTexture->sImage.iWidth = iWidth;
 		psTexture->sImage.iHeight = iHeight;
 	}
-	psTexture->uiLastSubmit = muiSubmits;
+	psTexture->uiLastSubmit = mcSubmitter.NumSubmits();
 
 	if (psTexture->uiChangeStamp != pImage->GetChangeStamp())
 	{
@@ -802,36 +744,16 @@ void CVulkanCanvasPainter::DestroyTexture(SVulkanCanvasTexture* psTexture)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Room for uiBytes in memory the device copies from, for this submit.
-// Submits what's recorded first if the room's used up.
+// Room for uiBytes in memory the device copies from, for the submit being
+// recorded, kept until it's done.
 //
 //////////////////////////////////////////////////////////////////////////
 void* CVulkanCanvasPainter::StageBytes(VkDeviceSize uiBytes, VkBuffer* phBuffer, VkDeviceSize* puiOffset)
 {
-	SVulkanBuffer*	psLarge;
-	VkDeviceSize	uiOffset;
+	SVulkanMark		sMark;
 
-	if (uiBytes > msStaging.uiSize)
-	{
-		psLarge = masLargeStaging.Add();
-		if (!mpDevice->CreateBuffer(psLarge, uiBytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT))
-		{
-			masLargeStaging.Pop();
-			return NULL;
-		}
-		*phBuffer = psLarge->hBuffer;
-		*puiOffset = 0;
-		return psLarge->pvMapped;
-	}
-	if (muiStagingUsed + uiBytes > msStaging.uiSize)
-	{
-		Submit();
-	}
-	uiOffset = muiStagingUsed;
-	muiStagingUsed += (uiBytes + 15) & ~(VkDeviceSize)15;
-	*phBuffer = msStaging.hBuffer;
-	*puiOffset = uiOffset;
-	return (uint8*)msStaging.pvMapped + uiOffset;
+	sMark = mcSubmitter.GetRecordingMark();
+	return mcStaging.Stage(uiBytes, &sMark, phBuffer, puiOffset);
 }
 
 
@@ -888,7 +810,7 @@ bool CVulkanCanvasPainter::Upload(SVulkanCanvasImage* psDest, Ptr<CImage> pSourc
 //////////////////////////////////////////////////////////////////////////
 //
 // pcRect of the image (cut to it) once everything recorded is drawn, in
-// pcFormat's format.  NULL if nothing's left.
+// pcFormat's format: it waits for the device.  NULL if nothing's left.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> CVulkanCanvasPainter::ReadBack(SVulkanCanvasImage* psSource, CInt32Rect* pcRect, CColourFormatHelper* pcFormat)
@@ -928,7 +850,7 @@ Ptr<CImage> CVulkanCanvasPainter::ReadBack(SVulkanCanvasImage* psSource, CInt32R
 	sRegion.imageExtent.height = (uint32)(aiRect[3] - aiRect[1]);
 	sRegion.imageExtent.depth = 1;
 	mcVulkan.vkCmdCopyImageToBuffer(mhCommands, psSource->sImage.hImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, msReadBack.hBuffer, 1, &sRegion);
-	if (!Submit())
+	if (!Submit() || !WaitForDevice())
 	{
 		return NULL;
 	}
@@ -941,8 +863,7 @@ Ptr<CImage> CVulkanCanvasPainter::ReadBack(SVulkanCanvasImage* psSource, CInt32R
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Sends what's recorded to the device and waits for it to be done, then
-// destroys what waited for it.
+// Sends what's recorded to the device, without waiting for it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanCanvasPainter::Submit(void)
@@ -954,17 +875,18 @@ bool CVulkanCanvasPainter::Submit(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Submits what's recorded once hWait is signalled (if not NULL, before
-// anything is copied), signalling hSignal (if not NULL) when it's done,
-// and waits for it.
+// anything is copied), signalling hSignal (if not NULL) when it's done.
+// Doesn't wait for it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanCanvasPainter::Submit(VkSemaphore hWait, VkSemaphore hSignal)
 {
-	VkSubmitInfo			sSubmit;
-	VkPipelineStageFlags	uiWaitStage;
-	bool					bResult;
-	size					i;
+	bool	bResult;
 
+	if (!mbReady)
+	{
+		return false;
+	}
 	if (!mbRecording)
 	{
 		if ((hWait == VK_NULL_HANDLE) && (hSignal == VK_NULL_HANDLE))
@@ -974,46 +896,61 @@ bool CVulkanCanvasPainter::Submit(VkSemaphore hWait, VkSemaphore hSignal)
 		BeginRecording();
 	}
 	EndRendering();
-	mcVulkan.vkEndCommandBuffer(mhCommands);
-	memset(&sSubmit, 0, sizeof(sSubmit));
-	sSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-	sSubmit.commandBufferCount = 1;
-	sSubmit.pCommandBuffers = &mhCommands;
-	uiWaitStage = VK_PIPELINE_STAGE_TRANSFER_BIT;
-	if (hWait != VK_NULL_HANDLE)
-	{
-		sSubmit.waitSemaphoreCount = 1;
-		sSubmit.pWaitSemaphores = &hWait;
-		sSubmit.pWaitDstStageMask = &uiWaitStage;
-	}
-	if (hSignal != VK_NULL_HANDLE)
-	{
-		sSubmit.signalSemaphoreCount = 1;
-		sSubmit.pSignalSemaphores = &hSignal;
-	}
-	bResult = (mcVulkan.vkQueueSubmit(mpDevice->GetQueue(), 1, &sSubmit, mhFence) >= 0) && (mcVulkan.vkWaitForFences(mhDevice, 1, &mhFence, VK_TRUE, UINT64_MAX) >= 0);
-	mcVulkan.vkResetFences(mhDevice, 1, &mhFence);
-	mcVulkan.vkResetCommandBuffer(mhCommands, 0);
+	bResult = mcSubmitter.Submit(hWait, VK_PIPELINE_STAGE_TRANSFER_BIT, hSignal);
 	mbRecording = false;
+	mhCommands = VK_NULL_HANDLE;
 	mhBoundPipeline = VK_NULL_HANDLE;
-	muiStagingUsed = 0;
-	muiSubmits++;
-
-	for (i = 0; i < masLargeStaging.NumElements(); i++)
-	{
-		mpDevice->DestroyBuffer(masLargeStaging.Get(i));
-	}
-	masLargeStaging.ReInit();
-	for (i = 0; i < masDestroyAfterSubmit.NumElements(); i++)
-	{
-		DestroyCanvasImage(masDestroyAfterSubmit.Get(i));
-	}
-	masDestroyAfterSubmit.ReInit();
+	mcStaging.Collect();
 	if (!bResult)
 	{
 		gcLogger.Error2(__METHOD__, " The device couldn't draw the canvases.", NULL);
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mark what's being recorded has once it's submitted, or what's
+// recorded next if nothing is.
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanMark CVulkanCanvasPainter::GetRecordingMark(void) const
+{
+	return mcSubmitter.GetRecordingMark();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The last submit's mark.
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanMark CVulkanCanvasPainter::GetLastMark(void) const
+{
+	return mcSubmitter.GetLastMark();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Until everything submitted is drawn: for pixels read back.  False if
+// the device is lost.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanCanvasPainter::WaitForDevice(void)
+{
+	return mcSubmitter.Wait();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CVulkanCanvasPainter::NumSubmits(void) const
+{
+	return mcSubmitter.NumSubmits();
 }
 
 
@@ -1128,7 +1065,7 @@ void CVulkanCanvasPainter::EvictTextures(void)
 	for (i = mcTextures.NumElements(); i > 0; i--)
 	{
 		psTexture = mcTextures.GetValue(i - 1);
-		if (psTexture->uiLastSubmit + VULKAN_CANVAS_TEXTURE_AGE < muiSubmits)
+		if (psTexture->uiLastSubmit + VULKAN_CANVAS_TEXTURE_AGE < mcSubmitter.NumSubmits())
 		{
 			DestroyTexture(psTexture);
 			mcTextures.RemoveAt(i - 1);

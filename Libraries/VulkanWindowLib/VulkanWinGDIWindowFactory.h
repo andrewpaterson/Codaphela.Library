@@ -68,6 +68,7 @@ public:
 
 protected:
 	bool	CreateSurface(void);
+	static void CALLBACK	PresentAgain(HWND hWnd, UINT uiMessage, UINT_PTR uiTimer, DWORD uiTime);
 };
 
 

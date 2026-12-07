@@ -1,0 +1,200 @@
+#include <string.h>
+#include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/Logger.h"
+#include "BaseLib/NumberControl.h"
+#include "StandardLib/Objects.h"
+#include "VulkanLib/VulkanDevice.h"
+#include "VulkanLib/VulkanStaging.h"
+#include "VulkanLib/VulkanSubmitter.h"
+#include "TestLib/Assert.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing submitted, the last mark is done and the recording mark isn't;
+// submitting nothing recorded submits nothing; a submit takes the next
+// value, which waiting finds done.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanSubmitterMarks(CVulkanDevice* pcDevice)
+{
+	CVulkanSubmitter	cSubmitter;
+	SVulkanMark			sLast;
+	SVulkanMark			sRecording;
+
+	AssertTrue(cSubmitter.Init(pcDevice));
+	sLast = cSubmitter.GetLastMark();
+	sRecording = cSubmitter.GetRecordingMark();
+	AssertLong(0, (int64)sLast.uiValue);
+	AssertLong(1, (int64)sRecording.uiValue);
+	AssertTrue(pcDevice->IsDone(&sLast));
+	AssertFalse(pcDevice->IsDone(&sRecording));
+
+	AssertTrue(cSubmitter.Submit());
+	AssertLong(0, (int64)cSubmitter.NumSubmits());
+	AssertFalse(cSubmitter.IsRecording());
+
+	AssertTrue(cSubmitter.Begin() != VK_NULL_HANDLE);
+	AssertTrue(cSubmitter.IsRecording());
+	AssertTrue(cSubmitter.GetCommands() != VK_NULL_HANDLE);
+	AssertTrue(cSubmitter.Submit());
+	AssertFalse(cSubmitter.IsRecording());
+	AssertLong(1, (int64)cSubmitter.NumSubmits());
+	AssertLong(1, (int64)cSubmitter.GetLastMark().uiValue);
+	AssertLong(2, (int64)cSubmitter.GetRecordingMark().uiValue);
+	AssertTrue(cSubmitter.Wait());
+	AssertTrue(pcDevice->IsDone(&sRecording));
+
+	cSubmitter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A buffer destroyed after a mark not yet submitted waits for it; one
+// after a mark that's done goes at once; one after a mark on a timeline
+// destroyed goes with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanDeviceDestroyAfter(CVulkanDevice* pcDevice)
+{
+	CVulkanSubmitter	cSubmitter;
+	SVulkanBuffer		sBuffer;
+	SVulkanMark			sMark;
+
+	AssertTrue(cSubmitter.Init(pcDevice));
+	AssertSize(0, pcDevice->NumLater());
+
+	AssertTrue(pcDevice->CreateBuffer(&sBuffer, 256, VK_BUFFER_USAGE_TRANSFER_SRC_BIT));
+	sMark = cSubmitter.GetRecordingMark();
+	pcDevice->DestroyBufferAfter(&sBuffer, &sMark);
+	AssertTrue(sBuffer.hBuffer == VK_NULL_HANDLE);
+	AssertSize(1, pcDevice->NumLater());
+	pcDevice->Collect();
+	AssertSize(1, pcDevice->NumLater());
+
+	cSubmitter.Begin();
+	AssertTrue(cSubmitter.Submit());
+	AssertTrue(cSubmitter.Wait());
+	AssertSize(0, pcDevice->NumLater());
+
+	AssertTrue(pcDevice->CreateBuffer(&sBuffer, 256, VK_BUFFER_USAGE_TRANSFER_SRC_BIT));
+	sMark = cSubmitter.GetLastMark();
+	pcDevice->DestroyBufferAfter(&sBuffer, &sMark);
+	AssertTrue(sBuffer.hBuffer == VK_NULL_HANDLE);
+	AssertSize(0, pcDevice->NumLater());
+
+	AssertTrue(pcDevice->CreateBuffer(&sBuffer, 256, VK_BUFFER_USAGE_TRANSFER_SRC_BIT));
+	sMark = cSubmitter.GetRecordingMark();
+	pcDevice->DestroyBufferAfter(&sBuffer, &sMark);
+	AssertSize(1, pcDevice->NumLater());
+	cSubmitter.Kill();
+	AssertSize(0, pcDevice->NumLater());
+	AssertTrue(pcDevice->IsDone(&sMark));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Pieces staged for one submit share a chunk, aligned; one bigger than a
+// chunk has its own; once the submit is done the next submit's pieces
+// take its chunk again, and the big one goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanStagingChunks(CVulkanDevice* pcDevice)
+{
+	CVulkanSubmitter	cSubmitter;
+	CVulkanStaging		cStaging;
+	SVulkanMark			sMark;
+	SVulkanMark			sLast;
+	VkBuffer			hFirst;
+	VkBuffer			hBuffer;
+	VkDeviceSize		uiOffset;
+	void*				pv;
+
+	AssertTrue(cSubmitter.Init(pcDevice));
+	cStaging.Init(pcDevice);
+
+	sMark = cSubmitter.GetRecordingMark();
+	pv = cStaging.Stage(100, &sMark, &hFirst, &uiOffset);
+	AssertNotNull(pv);
+	AssertLong(0, (int64)uiOffset);
+	memset(pv, 1, 100);
+	pv = cStaging.Stage(100, &sMark, &hBuffer, &uiOffset);
+	AssertTrue(hBuffer == hFirst);
+	AssertLong(112, (int64)uiOffset);
+	memset(pv, 2, 100);
+	AssertSize(1, cStaging.NumChunks());
+
+	pv = cStaging.Stage(VULKAN_STAGING_CHUNK_BYTES + 1, &sMark, &hBuffer, &uiOffset);
+	AssertNotNull(pv);
+	AssertFalse(hBuffer == hFirst);
+	AssertLong(0, (int64)uiOffset);
+	AssertSize(2, cStaging.NumChunks());
+	cStaging.Collect();
+	AssertSize(2, cStaging.NumChunks());
+
+	cSubmitter.Begin();
+	AssertTrue(cSubmitter.Submit());
+	sLast = cSubmitter.GetLastMark();
+	sMark = cSubmitter.GetRecordingMark();
+	pv = cStaging.Stage(100, &sMark, &hBuffer, &uiOffset);
+	if (pcDevice->IsDone(&sLast))
+	{
+		//The device was quick.
+		AssertTrue(hBuffer == hFirst);
+	}
+	else
+	{
+		AssertFalse(hBuffer == hFirst);
+	}
+
+	AssertTrue(cSubmitter.Wait());
+	cSubmitter.Begin();
+	AssertTrue(cSubmitter.Submit());
+	AssertTrue(cSubmitter.Wait());
+	sMark = cSubmitter.GetRecordingMark();
+	pv = cStaging.Stage(100, &sMark, &hBuffer, &uiOffset);
+	AssertTrue(hBuffer == hFirst);
+	AssertLong(0, (int64)uiOffset);
+	cStaging.Collect();
+	AssertTrue(cStaging.NumChunks() <= 2);
+
+	cStaging.Kill();
+	cSubmitter.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanSubmitter(void)
+{
+	Ptr<CVulkanDevice>	pDevice;
+
+	BeginTests();
+
+	DataIOInit();
+	NumberInit();
+	ObjectsInit();
+
+	pDevice = OMalloc<CVulkanDevice>();
+	if (!pDevice->IsReady())
+	{
+		gcLogger.Info("TestVulkanSubmitter: there's no device with Vulkan 1.3, so nothing is tested.");
+	}
+	else
+	{
+		TestVulkanSubmitterMarks(&pDevice);
+		TestVulkanDeviceDestroyAfter(&pDevice);
+		TestVulkanStagingChunks(&pDevice);
+	}
+	pDevice = NULL;
+
+	ObjectsKill(false);
+	NumberKill();
+	DataIOKill();
+
+	TestStatistics();
+}

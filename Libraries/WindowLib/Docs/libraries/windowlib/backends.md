@@ -205,19 +205,26 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   text area's glyphs) are still blitted on the CPU, onto the painter's overlay as onto a transparent canvas, then the
   area is uploaded and drawn premultiplied over.  [`CCanvas::BeginPixels`] lends an image in the canvas's format, and
   [`CCanvas::EndPixels`] uploads the area lent.  Only 8 bit colour channels can be made.
-- [`VulkanWindowLib/VulkanCanvasPainter.h`]: the factory's one command buffer, pipelines (a solid one and a textured
+- [`VulkanWindowLib/VulkanCanvasPainter.h`]: the factory's command buffers, pipelines (a solid one and a textured
   one for each blend), staging memory and textures.  Images are uploaded as textures once and again only when their
   change stamp moves ([Change stamps](../supportlib/images.md#change-stamps)); one not drawn for 600 submits is freed.
-  A frame is submitted and waited for when the window presents, or when pixels are read or lent.
+  A frame is submitted when the window presents, or when pixels are read or lent, and only reading pixels waits for the
+  device.  Up to three frames are in flight ([`VulkanLib/VulkanSubmitter.h`]: a command buffer each, taken again once
+  its submit's mark on the submitter's timeline semaphore is passed); what a frame still being drawn uses, the memory
+  its pixels were uploaded through ([`VulkanLib/VulkanStaging.h`]) or a canvas's image destroyed, is kept until its
+  mark is passed ([`CVulkanDevice::DestroyImageAfter`]).
 - [`VulkanWindowLib/VulkanWinGDIWindowFactory.h`]: Windows' windows (WinGdiLib's messages, input and clipboard) on Vulkan
   canvases.  A window presents through a swapchain on its client area ([`VulkanWindowLib/VulkanSwapchain.h`]), made at its
   first present and made again when the window's size changes or the surface says it's out of date: the window's canvas
-  is copied into the swapchain's next image and presented, waiting for the screen (FIFO).  Nothing is drawn with GDI.
+  is copied into the swapchain's next image and presented (FIFO).  The image is asked for without waiting: when none is
+  free (the screen hasn't shown the last ones yet) the present is put off and a timer invalidates the window a frame
+  later, so the window's thread never waits for the screen or the device.  Nothing is drawn with GDI.
   WindowInputTester, LogiCim and the HCP65 IDE use it when given `-vulkan`, the emulator `--vulkan`, and GDI without, or
   if there's no device that can present ([`CreateVulkanOrGDIWindowFactory`], in the same header).
 - [`VulkanWindowLib/VulkanX11WindowFactory.h`]: X11's windows (X11Lib's events, input and selection) on Vulkan canvases,
   presenting through a swapchain on the window (`VK_KHR_xlib_surface`) as on Windows; every present is of the whole
-  canvas.  WindowInputTester, LogiCim and the HCP65 IDE use it on Linux when given `-vulkan`, the emulator `--vulkan`
+  canvas.  A present put off stays pending, and the factory's wait wakes after [`X11_PRESENT_RETRY_MILLISECONDS`] to try
+  it again.  WindowInputTester, LogiCim and the HCP65 IDE use it on Linux when given `-vulkan`, the emulator `--vulkan`
   ([`CreateVulkanOrX11WindowFactory`], in the same header), and HCP65IDERef's Vulkan canvases are there too.
 - A Vulkan canvas is a target ([`VulkanLib/VulkanTarget.h`]) a 3D scene on the same device draws into: SceneViewLib's
   scene draw finds it as its canvas's native canvas, and the Vulkan renderer copies the canvas's part of the frame into
@@ -259,10 +266,10 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, step 4 on Windows (the
   shared device, the Vulkan canvases and windows presenting through a swapchain) and step 5 (a 3D scene drawn into its
   canvas on the device) and step 6 (the HCP65 IDE, LogiCim and the emulator on Vulkan, and X11's surface), and of
-  step 7 the headers copied in and the programs built with Vulkan on Linux.  The programs still draw with GDI or X11Lib
+  step 7 the headers copied in, the programs built with Vulkan on Linux, the device given to scene views up front, and
+  frames in flight with presents that don't wait.  The programs still draw with GDI or X11Lib
   unless asked for Vulkan (its Q19).
-- Each submit waits for the device: there are no frames in flight, and a window with a 3D scene submits three times a
-  frame.
+- A window with a 3D scene submits three times a frame, and the scene's own submit waits for the device.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.

@@ -365,7 +365,9 @@ void CX11WindowFactory::ExecuteEvents(void)
 // Presents what was painted since the events were executed, then sleeps
 // until the display has events or iMilliseconds pass (-1 for no limit).
 // Events already read from the connection don't wake poll, so they are
-// checked for first.
+// checked for first.  A window whose present was put off (a Vulkan
+// window's, when no image was free) is still pending: it's tried again
+// after X11_PRESENT_RETRY_MILLISECONDS at most.
 //
 //////////////////////////////////////////////////////////////////////////
 void CX11WindowFactory::WaitForEvents(int64 iMilliseconds)
@@ -377,6 +379,13 @@ void CX11WindowFactory::WaitForEvents(int64 iMilliseconds)
 	for (i = 0; i < mapcWindows.NumElements(); i++)
 	{
 		mapcWindows.GetPtr(i)->PresentIfPending();
+	}
+	for (i = 0; i < mapcWindows.NumElements(); i++)
+	{
+		if (mapcWindows.GetPtr(i)->IsPresentPending() && ((iMilliseconds < 0) || (iMilliseconds > X11_PRESENT_RETRY_MILLISECONDS)))
+		{
+			iMilliseconds = X11_PRESENT_RETRY_MILLISECONDS;
+		}
 	}
 	XFlush(mpsDisplay);
 	if (XPending(mpsDisplay) > 0)

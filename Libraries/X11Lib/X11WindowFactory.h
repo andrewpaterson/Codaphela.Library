@@ -33,6 +33,9 @@ struct _XDisplay;
 typedef unsigned long	X11ID;
 
 
+#define X11_PRESENT_RETRY_MILLISECONDS	2  //A window whose present was put off is tried again this soon.
+
+
 class CX11Input;
 class CX11Window;
 typedef CArrayTemplatePtr<CX11Window>	CArrayX11WindowPtr;

@@ -12,6 +12,7 @@
 
 void TestVulkanFrame(void);
 void TestVulkanFrameVirtual(void);
+void TestVulkanSubmitter(void);
 
 
 int __cdecl main(void)
@@ -25,6 +26,7 @@ int __cdecl main(void)
 	TypeConverterInit();
 	MemoryInit();
 
+	TestVulkanSubmitter();
 	TestVulkanFrame();
 	TestVulkanFrameVirtual();
 

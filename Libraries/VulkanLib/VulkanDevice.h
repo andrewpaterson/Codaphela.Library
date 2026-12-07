@@ -21,6 +21,7 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __VULKAN_DEVICE_H__
 #define __VULKAN_DEVICE_H__
 #include <string.h>
+#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
 #include "StandardLib/Object.h"
 #include "VulkanFunctions.h"
@@ -45,8 +46,35 @@ struct SVulkanImage
 };
 
 
+//A point in one submitter's submits (CVulkanSubmitter): its timeline semaphore, and the value its submit signals it with.  It's
+//done once the semaphore has reached the value; a mark of nothing submitted (a value of 0), or on a timeline that's been
+//destroyed (whose submitter waited for all it had submitted), is done already.
+struct SVulkanMark
+{
+	VkSemaphore		hTimeline;
+	uint64			uiValue;
+};
+
+
+//What's destroyed once its mark is done (CVulkanDevice's DestroyBufferAfter, DestroyImageAfter and DestroyPoolAfter): one of
+//a buffer, an image or a descriptor pool.
+struct SVulkanLater
+{
+	SVulkanMark			sMark;
+	SVulkanBuffer		sBuffer;
+	SVulkanImage		sImage;
+	VkDescriptorPool	hPool;
+};
+
+
+typedef CArrayTemplate<SVulkanLater>	CArrayVulkanLater;
+typedef CArrayTemplate<VkSemaphore>		CArrayVulkanSemaphores;
+
+
 inline void ClearVulkanBuffer(SVulkanBuffer* psBuffer)	{ memset(psBuffer, 0, sizeof(SVulkanBuffer)); }
 inline void ClearVulkanImage(SVulkanImage* psImage)		{ memset(psImage, 0, sizeof(SVulkanImage)); }
+inline void ClearVulkanMark(SVulkanMark* psMark)		{ memset(psMark, 0, sizeof(SVulkanMark)); }
+inline bool IsSameVulkanMark(SVulkanMark* psMark1, SVulkanMark* psMark2)	{ return (psMark1->hTimeline == psMark2->hTimeline) && (psMark1->uiValue == psMark2->uiValue); }
 
 
 //One Vulkan device, on the process's instance (gcVulkanInstance), and its queue: what a scene's renderer and a window's
@@ -54,6 +82,11 @@ inline void ClearVulkanImage(SVulkanImage* psImage)		{ memset(psImage, 0, sizeof
 //other) and is ready (IsReady) if it could make it: a program can go on without one.  It has VK_KHR_swapchain when the instance
 //has surfaces and the device can present (HasSwapchain).  Everything on the device is made through it and destroyed before it:
 //whatever holds it is freed first.
+//
+//Nothing waits for the device unless it must (Vulkan.txt Q15): each submitter (CVulkanSubmitter) has a timeline semaphore
+//(CreateTimeline), and what a submit still being drawn may use is destroyed after its mark (DestroyBufferAfter,
+//DestroyImageAfter, DestroyPoolAfter), when Collect, which every submit calls, finds the mark done.  IsDone asks without
+//waiting, Wait waits.
 class CVulkanDevice : public CObject
 {
 CONSTRUCTABLE(CVulkanDevice);
@@ -71,6 +104,8 @@ protected:
 	bool								mbSwapchain;
 	CChars								mszDeviceName;
 	bool								mbReady;
+	CArrayVulkanSemaphores				mahTimelines;  //Made by CreateTimeline and not yet destroyed.
+	CArrayVulkanLater					masLater;  //Destroyed once their marks are done.
 
 public:
 	void							Init(void);
@@ -98,9 +133,21 @@ public:
 	VkShaderModule					CreateShader(const uint32* puiCode, size uiSize);
 	void							Barrier(VkCommandBuffer hCommands, VkImage hImage, VkImageAspectFlags uiAspect, VkImageLayout eFrom, VkImageLayout eTo, VkAccessFlags uiFromAccess, VkAccessFlags uiToAccess, VkPipelineStageFlags uiFromStage, VkPipelineStageFlags uiToStage, uint32 uiLevels = 1);
 
+	bool							CreateTimeline(VkSemaphore* phTimeline);
+	void							DestroyTimeline(VkSemaphore hTimeline);
+	bool							IsDone(SVulkanMark* psMark);
+	bool							Wait(SVulkanMark* psMark);
+	void							DestroyBufferAfter(SVulkanBuffer* psBuffer, SVulkanMark* psMark);
+	void							DestroyImageAfter(SVulkanImage* psImage, SVulkanMark* psMark);
+	void							DestroyPoolAfter(VkDescriptorPool hPool, SVulkanMark* psMark);
+	void							Collect(void);
+	size							NumLater(void);
+
 protected:
 	bool							ChooseDevice(void);
 	bool							CreateDevice(void);
+	bool							IsTimeline(VkSemaphore hTimeline);
+	void							DestroyLater(SVulkanLater* psLater);
 };
 
 

@@ -79,6 +79,7 @@ public:
 
 	void	HandleEvent(_XEvent* puEvent);
 	void	PresentIfPending(void);
+	bool	IsPresentPending(void) const;
 	X11ID	GetXWindow(void) const;
 
 protected:

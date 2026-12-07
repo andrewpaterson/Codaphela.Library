@@ -26,6 +26,9 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include <vulkan/vulkan_win32.h>
 
 
+#define VULKAN_PRESENT_TIMER	0x564B  //The timer a present put off is tried again by.
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // On a device of its own.
@@ -203,7 +206,8 @@ bool CVulkanWinGDIWindow::CreateSurface(void)
 //
 // WM_PAINT's: what's been drawn on the canvases, then the window's canvas
 // copied into the swapchain's next image and presented.  The paint is
-// validated, as nothing is drawn with GDI.
+// validated, as nothing is drawn with GDI.  If no image is free the
+// present is put off and PresentAgain's timer paints again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanWinGDIWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
@@ -217,7 +221,24 @@ void CVulkanWinGDIWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, i
 	{
 		CreateSurface();
 	}
-	mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
+	if (mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight) == VP_PutOff)
+	{
+		SetTimer(mhWnd, VULKAN_PRESENT_TIMER, VULKAN_PRESENT_RETRY_MILLISECONDS, PresentAgain);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A present put off as no image was free: the window is invalidated, so
+// WM_PAINT presents it again.  Windows' timers are coarser than asked for
+// (about 15ms), about a frame.
+//
+//////////////////////////////////////////////////////////////////////////
+void CALLBACK CVulkanWinGDIWindow::PresentAgain(HWND hWnd, UINT uiMessage, UINT_PTR uiTimer, DWORD uiTime)
+{
+	KillTimer(hWnd, uiTimer);
+	InvalidateRect(hWnd, NULL, FALSE);
 }
 
 

@@ -160,7 +160,7 @@ Steps
          (Q12), measured.
 5. The scene view renders into its canvas.  No readback in a window.
 6. The HCP65 IDE, LogiCim and the emulator on it; X11's surface (VK_KHR_xlib_surface) on the Linux box.
-7. From the answers to the questions (2026-12-07), not started:
+7. From the answers to the questions (2026-12-07):
      7a. Khronos's Vulkan headers in CommonLibraries (Q20); the IDE, LogiCim and the emulator built with Vulkan on Linux.
      7b. The UI thread never waits for the device: the swapchain's image asked for with no wait, a paint skipped when none
          is free (Q11), frames in flight (Q15), and a 3D view's scene recorded into the painter's command buffer, one
@@ -343,6 +343,26 @@ Step 7c (2026-12-07).  CVulkanDeviceSource (VulkanLib/VulkanDeviceSource.h): wha
   software window's draw isn't; it passes 292 (3 more), Release and Debug x64, the validation layer quiet; TestVulkanWindowLib
   passes 164.  The IDE, LogiCim and the emulator build on Linux with it.
 
+Step 7b, first part (2026-12-07): frames in flight and presents that don't wait (Q11, Q15).  CVulkanDevice keeps marks
+  (SVulkanMark: a timeline semaphore and a value, the timelineSemaphore feature enabled): IsDone asks without waiting, Wait
+  waits, and a mark on a timeline destroyed is done.  DestroyBufferAfter, DestroyImageAfter and DestroyPoolAfter keep what a
+  submit still being drawn may use until its mark is done, Collect (after every submit) destroying it then.
+  CVulkanSubmitter (VulkanLib/VulkanSubmitter.h): a timeline and up to three command buffers taken in turn, one taken again
+  once its submit's mark is done, waiting for the oldest only when all three are still drawing; Submit doesn't wait.
+  CVulkanStaging: upload memory in 16MB chunks, each kept for the mark of the submit that reads it.  The painter records
+  into the submitter's command buffer and uploads through the staging; only ReadBack (pixels read or lent) waits.  The
+  swapchain asks for its image with no wait: when none is free the canvas, drawn as the paint drew it, is submitted and the
+  present put off, the window owing it (Windows: a timer invalidates it; X11: it stays pending and the factory's wait wakes
+  in X11_PRESENT_RETRY_MILLISECONDS).  So the paint isn't skipped, only its present.  Each acquire signals a semaphore of its
+  own, used again once the submit that waited for it is done.  The swapchain's Destroy still waits for the queue.
+  Proof: TestVulkanLib's TestVulkanSubmitter (marks, deferred destruction, staging chunks taken again); TestVulkanLib
+  (116,036), TestVulkanWindowLib (164) and TestSceneViewLib (292) pass Release and Debug x64, the validation layer quiet.
+  LogiCim -vulkan's snapshot after 300 ticks is GDI's but for the pointer's position in the status bar (the mouse was over
+  it), LOGICIM_VERIFY_REDRAW quiet; its Debug build 600 ticks, nothing logged.  All 767 of the IDE's checks pass on
+  HCP65IDERef with HCP65_IDE_VULKAN, eight at once.  On Linux (a snapshot, WSL, llvmpipe under WSLg) TestVulkanLib (116,036)
+  and TestVulkanWindowLib (164) pass, the IDE, LogiCim and the emulator build, and LogiCim -vulkan's snapshot is X11Lib's but
+  for the pointer's position.
+
 
 Questions for the user
 ----------------------
@@ -420,8 +440,8 @@ Q11. Present mode: FIFO (waits for the screen, never tears; the UI thread can wa
     WindowLib already caps painting at 60 a second.  Done that way meanwhile.
     Answered (2026-12-07): FIFO stays, and the UI thread no longer blocks in presenting: the swapchain's image is asked for
     with no wait, and when none is free the paint is skipped and the window stays damaged, so input goes on; with Q15's frames
-    in flight.  To be built.  Later: input and painting on threads of their own (painting off the window's thread, which pumps
-    its messages), now that Ptrs are thread safe (StandardLib's ThreadSafetyPlan.txt).
+    in flight.  Built in step 7b.  Later: input and painting on threads of their own (painting off the window's thread, which
+    pumps its messages), now that Ptrs are thread safe (StandardLib's ThreadSafetyPlan.txt).
 
 Q12. How a program chooses Vulkan: a command-line switch, -vulkan, in WindowInputTester for step 4, so it's tried beside GDI;
     step 6 decides the default for the others (Vulkan when there's a device that can present, GDI otherwise, is what the
@@ -443,7 +463,7 @@ Q14. A present copies the whole window canvas into the swapchain's image, not on
 Q15. Every submit waits for the device (one command buffer, one fence): there are no frames in flight, so the CPU waits
     while the device draws.  Measured above as no worse than GDI; frames in flight need a command buffer, staging memory and
     the textures' lifetimes per frame.  Done that way meanwhile; looked at again after step 5, when the scene's own wait goes.
-    Answered (2026-12-07): Frames in flight, with Q11's answer.  To be built.
+    Answered (2026-12-07): Frames in flight, with Q11's answer.  Built in step 7b.
 
 Q16. The scene is drawn into the renderer's own colour image and copied into the canvas on the device, not drawn into the
     canvas's image itself.  The canvas holds only its visible part (its native origin), and drawing into it would need the

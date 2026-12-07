@@ -49,6 +49,8 @@ void CVulkanDevice::Init(void)
 	mbBC7 = false;
 	mbSwapchain = false;
 	mszDeviceName.Init();
+	mahTimelines.Init();
+	masLater.Init();
 
 	mbReady = gcVulkanInstance.Get(&mcVulkan, &mhInstance) && ChooseDevice() && CreateDevice();
 
@@ -73,21 +75,36 @@ void CVulkanDevice::Class(void)
 	U_Bool(mbSwapchain);
 	U_String(mszDeviceName);
 	U_Bool(mbReady);
+	U_Unknown(CArrayVulkanSemaphores, mahTimelines);
+	U_Unknown(CArrayVulkanLater, masLater);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Waits for the device.  The instance is the process's, so it stays.
+// Waits for the device, then destroys what was waiting for a mark and
+// the timelines left.  The instance is the process's, so it stays.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanDevice::Free(void)
 {
+	size	i;
+
 	if (mhDevice)
 	{
 		mcVulkan.vkDeviceWaitIdle(mhDevice);
+		for (i = 0; i < masLater.NumElements(); i++)
+		{
+			DestroyLater(masLater.Get(i));
+		}
+		for (i = 0; i < mahTimelines.NumElements(); i++)
+		{
+			mcVulkan.vkDestroySemaphore(mhDevice, *mahTimelines.Get(i), NULL);
+		}
 		mcVulkan.vkDestroyDevice(mhDevice, NULL);
 	}
+	masLater.Kill();
+	mahTimelines.Kill();
 	mszDeviceName.Kill();
 	mcVulkan.Kill();
 }
@@ -168,9 +185,9 @@ bool CVulkanDevice::ChooseDevice(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// With dynamic rendering, which is in 1.3, fragment shaders that write
-// storage buffers, BC7 if it has it, and VK_KHR_swapchain if the instance
-// has surfaces and the device has it.
+// With dynamic rendering, which is in 1.3, timeline semaphores, which are
+// in 1.2, fragment shaders that write storage buffers, BC7 if it has it,
+// and VK_KHR_swapchain if the instance has surfaces and the device has it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CVulkanDevice::CreateDevice(void)
@@ -178,6 +195,7 @@ bool CVulkanDevice::CreateDevice(void)
 	VkDeviceQueueCreateInfo				sQueue;
 	VkDeviceCreateInfo					sCreate;
 	VkPhysicalDeviceVulkan13Features	sFeatures13;
+	VkPhysicalDeviceVulkan12Features	sFeatures12;
 	VkPhysicalDeviceFeatures			sFeatures;
 	VkExtensionProperties				asExtensions[VULKAN_MAX_DEVICE_EXTENSIONS];
 	uint32								uiNumExtensions;
@@ -208,6 +226,10 @@ bool CVulkanDevice::CreateDevice(void)
 	sFeatures13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
 	sFeatures13.dynamicRendering = VK_TRUE;
 	sFeatures13.shaderDemoteToHelperInvocation = VK_TRUE;  //Every 1.3 device has it: a 1.3 shader's discard is compiled to it.
+	memset(&sFeatures12, 0, sizeof(sFeatures12));
+	sFeatures12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+	sFeatures12.timelineSemaphore = VK_TRUE;  //Every 1.2 device has it.
+	sFeatures13.pNext = &sFeatures12;
 	memset(&sFeatures, 0, sizeof(sFeatures));
 	sFeatures.fragmentStoresAndAtomics = VK_TRUE;
 	sFeatures.textureCompressionBC = mbBC7 ? VK_TRUE : VK_FALSE;
@@ -442,6 +464,249 @@ void CVulkanDevice::Barrier(VkCommandBuffer hCommands, VkImage hImage, VkImageAs
 	sBarrier.subresourceRange.levelCount = uiLevels;
 	sBarrier.subresourceRange.layerCount = 1;
 	mcVulkan.vkCmdPipelineBarrier(hCommands, uiFromStage, uiToStage, 0, 0, NULL, 0, NULL, 1, &sBarrier);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A timeline semaphore at 0, which a submitter signals each submit with
+// the next value.  Destroy it with DestroyTimeline, once what was
+// submitted is done.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanDevice::CreateTimeline(VkSemaphore* phTimeline)
+{
+	VkSemaphoreTypeCreateInfo	sType;
+	VkSemaphoreCreateInfo		sCreate;
+
+	memset(&sType, 0, sizeof(sType));
+	sType.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
+	sType.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+	sType.initialValue = 0;
+	memset(&sCreate, 0, sizeof(sCreate));
+	sCreate.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+	sCreate.pNext = &sType;
+	*phTimeline = VK_NULL_HANDLE;
+	if (mcVulkan.vkCreateSemaphore(mhDevice, &sCreate, NULL, phTimeline) < 0)
+	{
+		*phTimeline = VK_NULL_HANDLE;
+		return false;
+	}
+	mahTimelines.Add(phTimeline);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Once everything signalling it is done (its submitter waited).  Its
+// marks are all done from here, so what waited for them goes.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanDevice::DestroyTimeline(VkSemaphore hTimeline)
+{
+	size	i;
+
+	for (i = 0; i < mahTimelines.NumElements(); i++)
+	{
+		if (*mahTimelines.Get(i) == hTimeline)
+		{
+			mahTimelines.RemoveAt(i);
+			mcVulkan.vkDestroySemaphore(mhDevice, hTimeline, NULL);
+			break;
+		}
+	}
+	Collect();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanDevice::IsTimeline(VkSemaphore hTimeline)
+{
+	size	i;
+
+	for (i = 0; i < mahTimelines.NumElements(); i++)
+	{
+		if (*mahTimelines.Get(i) == hTimeline)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Without waiting.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanDevice::IsDone(SVulkanMark* psMark)
+{
+	uint64_t	uiValue;  //Vulkan's type: uint64 isn't the same type on Linux.
+
+	if ((psMark->uiValue == 0) || !IsTimeline(psMark->hTimeline))
+	{
+		return true;
+	}
+	if (mcVulkan.vkGetSemaphoreCounterValue(mhDevice, psMark->hTimeline, &uiValue) < 0)
+	{
+		//The device is lost: nothing will be drawn.
+		return true;
+	}
+	return uiValue >= psMark->uiValue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Until the mark is done.  False if the device is lost.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanDevice::Wait(SVulkanMark* psMark)
+{
+	VkSemaphoreWaitInfo		sWait;
+	uint64_t				uiValue;
+
+	if ((psMark->uiValue == 0) || !IsTimeline(psMark->hTimeline))
+	{
+		return true;
+	}
+	uiValue = psMark->uiValue;
+	memset(&sWait, 0, sizeof(sWait));
+	sWait.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
+	sWait.semaphoreCount = 1;
+	sWait.pSemaphores = &psMark->hTimeline;
+	sWait.pValues = &uiValue;
+	return mcVulkan.vkWaitSemaphores(mhDevice, &sWait, UINT64_MAX) >= 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Destroyed now if the mark is done, else once Collect finds it is.  The
+// buffer given is cleared either way.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanDevice::DestroyBufferAfter(SVulkanBuffer* psBuffer, SVulkanMark* psMark)
+{
+	SVulkanLater*	psLater;
+
+	if (psBuffer->hBuffer == VK_NULL_HANDLE)
+	{
+		ClearVulkanBuffer(psBuffer);
+		return;
+	}
+	if (IsDone(psMark))
+	{
+		DestroyBuffer(psBuffer);
+		return;
+	}
+	psLater = masLater.Add();
+	memset(psLater, 0, sizeof(SVulkanLater));
+	psLater->sMark = *psMark;
+	psLater->sBuffer = *psBuffer;
+	ClearVulkanBuffer(psBuffer);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As DestroyBufferAfter.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanDevice::DestroyImageAfter(SVulkanImage* psImage, SVulkanMark* psMark)
+{
+	SVulkanLater*	psLater;
+
+	if ((psImage->hImage == VK_NULL_HANDLE) && (psImage->hView == VK_NULL_HANDLE) && (psImage->hMemory == VK_NULL_HANDLE))
+	{
+		return;
+	}
+	if (IsDone(psMark))
+	{
+		DestroyImage(psImage);
+		return;
+	}
+	psLater = masLater.Add();
+	memset(psLater, 0, sizeof(SVulkanLater));
+	psLater->sMark = *psMark;
+	psLater->sImage = *psImage;
+	ClearVulkanImage(psImage);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As DestroyBufferAfter: the pool and the sets in it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanDevice::DestroyPoolAfter(VkDescriptorPool hPool, SVulkanMark* psMark)
+{
+	SVulkanLater*	psLater;
+
+	if (hPool == VK_NULL_HANDLE)
+	{
+		return;
+	}
+	if (IsDone(psMark))
+	{
+		mcVulkan.vkDestroyDescriptorPool(mhDevice, hPool, NULL);
+		return;
+	}
+	psLater = masLater.Add();
+	memset(psLater, 0, sizeof(SVulkanLater));
+	psLater->sMark = *psMark;
+	psLater->hPool = hPool;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Destroys what was waiting for a mark that's done.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanDevice::Collect(void)
+{
+	size	i;
+
+	for (i = masLater.NumElements(); i > 0; i--)
+	{
+		if (IsDone(&masLater.Get(i - 1)->sMark))
+		{
+			DestroyLater(masLater.Get(i - 1));
+			masLater.RemoveAt(i - 1);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanDevice::DestroyLater(SVulkanLater* psLater)
+{
+	DestroyBuffer(&psLater->sBuffer);
+	DestroyImage(&psLater->sImage);
+	if (psLater->hPool)
+	{
+		mcVulkan.vkDestroyDescriptorPool(mhDevice, psLater->hPool, NULL);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What's waiting for a mark, to be destroyed.
+//
+//////////////////////////////////////////////////////////////////////////
+size CVulkanDevice::NumLater(void)
+{
+	return masLater.NumElements();
 }
 
 

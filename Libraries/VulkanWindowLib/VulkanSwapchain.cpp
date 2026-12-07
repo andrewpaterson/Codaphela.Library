@@ -51,7 +51,7 @@ void CVulkanSwapchain::Init(CVulkanCanvasPainter* pcPainter)
 	muiImages = 0;
 	memset(mahImages, 0, sizeof(mahImages));
 	memset(mahRendered, 0, sizeof(mahRendered));
-	mhAcquired = VK_NULL_HANDLE;
+	memset(masAcquired, 0, sizeof(masAcquired));
 	mbOutOfDate = false;
 	mbFailed = false;
 	mbFunctions = false;
@@ -325,10 +325,11 @@ bool CVulkanSwapchain::Create(int32 iWidth, int32 iHeight)
 
 	memset(&sSemaphore, 0, sizeof(sSemaphore));
 	sSemaphore.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-	vkCreateSemaphore(mhDevice, &sSemaphore, NULL, &mhAcquired);
 	for (i = 0; i < muiImages; i++)
 	{
 		vkCreateSemaphore(mhDevice, &sSemaphore, NULL, &mahRendered[i]);
+		vkCreateSemaphore(mhDevice, &sSemaphore, NULL, &masAcquired[i].hSemaphore);
+		ClearVulkanMark(&masAcquired[i].sMark);
 	}
 	mbOutOfDate = false;
 	return true;
@@ -344,7 +345,7 @@ void CVulkanSwapchain::Destroy(void)
 {
 	uint32	i;
 
-	if ((mhSwapchain == VK_NULL_HANDLE) && (mhAcquired == VK_NULL_HANDLE))
+	if ((mhSwapchain == VK_NULL_HANDLE) && (mahRendered[0] == VK_NULL_HANDLE))
 	{
 		return;
 	}
@@ -356,11 +357,12 @@ void CVulkanSwapchain::Destroy(void)
 			vkDestroySemaphore(mhDevice, mahRendered[i], NULL);
 			mahRendered[i] = VK_NULL_HANDLE;
 		}
-	}
-	if (mhAcquired != VK_NULL_HANDLE)
-	{
-		vkDestroySemaphore(mhDevice, mhAcquired, NULL);
-		mhAcquired = VK_NULL_HANDLE;
+		if (masAcquired[i].hSemaphore != VK_NULL_HANDLE)
+		{
+			vkDestroySemaphore(mhDevice, masAcquired[i].hSemaphore, NULL);
+			masAcquired[i].hSemaphore = VK_NULL_HANDLE;
+		}
+		ClearVulkanMark(&masAcquired[i].sMark);
 	}
 	if (mhSwapchain != VK_NULL_HANDLE)
 	{
@@ -374,15 +376,17 @@ void CVulkanSwapchain::Destroy(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // psCanvas, iWidth by iHeight, the window's canvas, on the screen: what's
-// been drawn on the canvases is drawn first.  False if it couldn't be.
+// been drawn on the canvases is drawn first.  Put off, with what's drawn
+// submitted, if no image is free now.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CVulkanSwapchain::Present(SVulkanCanvasImage* psCanvas, int32 iWidth, int32 iHeight)
+EVulkanPresent CVulkanSwapchain::Present(SVulkanCanvasImage* psCanvas, int32 iWidth, int32 iHeight)
 {
 	VkPresentInfoKHR	sPresent;
 	VkResult			eResult;
 	uint32				uiImage;
 	size				uiTries;
+	SVulkanAcquired*	psAcquired;
 
 	if (mbFunctions && (mhSurface == VK_NULL_HANDLE))
 	{
@@ -391,7 +395,7 @@ bool CVulkanSwapchain::Present(SVulkanCanvasImage* psCanvas, int32 iWidth, int32
 	if (mbFailed || !mbFunctions)
 	{
 		mpcPainter->EndFrame();
-		return false;
+		return VP_Failed;
 	}
 
 	for (uiTries = 0; uiTries < 2; uiTries++)
@@ -401,32 +405,45 @@ bool CVulkanSwapchain::Present(SVulkanCanvasImage* psCanvas, int32 iWidth, int32
 			if (!Create(iWidth, iHeight))
 			{
 				mpcPainter->EndFrame();
-				return false;
+				return VP_Failed;
 			}
 		}
 		if (mhSwapchain == VK_NULL_HANDLE)
 		{
 			//No area to show.
 			mpcPainter->EndFrame();
-			return true;
+			return VP_Presented;
 		}
 
-		eResult = vkAcquireNextImageKHR(mhDevice, mhSwapchain, UINT64_MAX, mhAcquired, VK_NULL_HANDLE, &uiImage);
+		psAcquired = FindAcquired();
+		if (psAcquired == NULL)
+		{
+			//Every image acquired is still being copied into.
+			mpcPainter->EndFrame();
+			return VP_PutOff;
+		}
+		eResult = vkAcquireNextImageKHR(mhDevice, mhSwapchain, 0, psAcquired->hSemaphore, VK_NULL_HANDLE, &uiImage);
 		if (eResult == VK_ERROR_OUT_OF_DATE_KHR)
 		{
 			mbOutOfDate = true;
 			continue;
 		}
+		if ((eResult == VK_NOT_READY) || (eResult == VK_TIMEOUT))
+		{
+			mpcPainter->EndFrame();
+			return VP_PutOff;
+		}
 		if (eResult < 0)
 		{
 			mpcPainter->EndFrame();
 			Fail("The window's swapchain gave no image to draw.");
-			return false;
+			return VP_Failed;
 		}
 
-		if (!mpcPainter->EndFrame(psCanvas, mahImages[uiImage], miWidth, miHeight, mhAcquired, mahRendered[uiImage]))
+		psAcquired->sMark = mpcPainter->GetRecordingMark();
+		if (!mpcPainter->EndFrame(psCanvas, mahImages[uiImage], miWidth, miHeight, psAcquired->hSemaphore, mahRendered[uiImage]))
 		{
-			return false;
+			return VP_Failed;
 		}
 
 		memset(&sPresent, 0, sizeof(sPresent));
@@ -440,16 +457,39 @@ bool CVulkanSwapchain::Present(SVulkanCanvasImage* psCanvas, int32 iWidth, int32
 		if ((eResult == VK_ERROR_OUT_OF_DATE_KHR) || (eResult == VK_SUBOPTIMAL_KHR))
 		{
 			mbOutOfDate = true;
-			return true;
+			return VP_Presented;
 		}
 		if (eResult < 0)
 		{
 			Fail("The window's swapchain couldn't present.");
-			return false;
+			return VP_Failed;
 		}
-		return true;
+		return VP_Presented;
 	}
 	mpcPainter->EndFrame();
-	return false;
+	return VP_Failed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A semaphore to acquire an image with: one whose last image's copy is
+// done.  NULL if none is.
+//
+//////////////////////////////////////////////////////////////////////////
+SVulkanAcquired* CVulkanSwapchain::FindAcquired(void)
+{
+	Ptr<CVulkanDevice>	pDevice;
+	uint32				i;
+
+	pDevice = mpcPainter->GetDevice();
+	for (i = 0; i < muiImages; i++)
+	{
+		if (pDevice->IsDone(&masAcquired[i].sMark))
+		{
+			return &masAcquired[i];
+		}
+	}
+	return NULL;
 }
 

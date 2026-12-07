@@ -58,6 +58,10 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 	F(vkEndCommandBuffer) \
 	F(vkResetCommandBuffer) \
 	F(vkQueueSubmit) \
+	F(vkCreateSemaphore) \
+	F(vkDestroySemaphore) \
+	F(vkWaitSemaphores) \
+	F(vkGetSemaphoreCounterValue) \
 	F(vkCreateFence) \
 	F(vkDestroyFence) \
 	F(vkWaitForFences) \
@@ -106,6 +110,8 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 	F(vkCmdCopyImageToBuffer) \
 	F(vkCmdDraw) \
 	F(vkCmdCopyImage) \
+	F(vkCmdCopyBuffer) \
+	F(vkCmdFillBuffer) \
 	F(vkQueueWaitIdle)
 
 

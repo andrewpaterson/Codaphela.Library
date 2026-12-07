@@ -204,7 +204,8 @@ bool CVulkanX11Window::CreateSurface(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // What's been drawn on the canvases, then the window's canvas copied into
-// the swapchain's next image and presented.
+// the swapchain's next image and presented: still pending if that was put
+// off.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanX11Window::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 iHeight)
@@ -219,7 +220,11 @@ void CVulkanX11Window::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int3
 	{
 		CreateSurface();
 	}
-	mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
+	if (mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight) == VP_PutOff)
+	{
+		//No image was free: the factory's wait tries it again soon (X11_PRESENT_RETRY_MILLISECONDS).
+		mbPresentPending = true;
+	}
 }
 
 

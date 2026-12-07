@@ -28,10 +28,11 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include "SupportLib/Image.h"
 #include "SupportLib/Int32Rect.h"
 #include "VulkanLib/VulkanDevice.h"
+#include "VulkanLib/VulkanStaging.h"
+#include "VulkanLib/VulkanSubmitter.h"
 
 
 #define VULKAN_CANVAS_FORMAT			VK_FORMAT_B8G8R8A8_UNORM  //Every canvas and texture: blue, green, red then opacity bytes.
-#define VULKAN_CANVAS_STAGING_BYTES		(16 * 1024 * 1024)  //Pixels uploaded between submits; more is submitted first.
 
 
 //How a quad's pixels are put on the canvas.
@@ -84,8 +85,6 @@ struct SVulkanCanvasQuad
 
 
 typedef CHashMapPrimitiveTemplate<void*, SVulkanCanvasTexture>	CMapVulkanCanvasTextures;
-typedef CArrayTemplate<SVulkanCanvasImage>						CArrayVulkanCanvasImages;
-typedef CArrayTemplate<SVulkanBuffer>							CArrayVulkanBuffers;
 
 
 //Design page: Docs/libraries/windowlib/backends.md
@@ -93,8 +92,10 @@ typedef CArrayTemplate<SVulkanBuffer>							CArrayVulkanBuffers;
 //they're recorded into, in the order the canvases are drawn, the textures of the images drawn on them, and the memory pixels
 //are uploaded through.  A canvas is drawn into between BeginRendering and EndRendering on it, which the painter does as
 //the canvas drawn on changes; an image is moved between the layouts its uses need with a barrier, outside rendering.
-//Submit sends what's recorded to the device and waits for it; EndFrame does too, and frees the textures of images not drawn for
-//a while, which may have been freed.  A window's EndFrame copies its canvas into the swapchain's image as well.
+//Submit sends what's recorded to the device without waiting for it (CVulkanSubmitter: a few command buffers in turn, Vulkan.txt
+//Q15); EndFrame does too, and frees the textures of images not drawn for a while, which may have been freed.  A window's EndFrame
+//copies its canvas into the swapchain's image as well.  Only ReadBack waits, for the pixels.  What a submit still being drawn
+//may use, an image or the memory pixels were uploaded through (CVulkanStaging), is kept until its mark is done.
 class CVulkanCanvasPainter : public CObject
 {
 CONSTRUCTABLE(CVulkanCanvasPainter);
@@ -103,9 +104,8 @@ protected:
 	Ptr<CVulkanDevice>			mpDevice;
 	CVulkanFunctions			mcVulkan;
 	VkDevice					mhDevice;
-	VkCommandPool				mhCommandPool;
-	VkCommandBuffer				mhCommands;
-	VkFence						mhFence;
+	CVulkanSubmitter			mcSubmitter;
+	VkCommandBuffer				mhCommands;  //The submitter's being recorded, while mbRecording.
 	VkDescriptorSetLayout		mhTextureLayout;
 	VkPipelineLayout			mhPipelineLayout;
 	VkSampler					mhSampler;
@@ -116,13 +116,9 @@ protected:
 	bool						mbRecording;
 	SVulkanCanvasImage*			mpsTarget;  //Being drawn into, between BeginRendering and EndRendering; NULL if none.
 	VkPipeline					mhBoundPipeline;
-	uint64						muiSubmits;
 
-	SVulkanBuffer				msStaging;
-	VkDeviceSize				muiStagingUsed;
-	CArrayVulkanBuffers			masLargeStaging;  //Uploads too big for msStaging, destroyed after the submit.
+	CVulkanStaging				mcStaging;
 	SVulkanBuffer				msReadBack;
-	CArrayVulkanCanvasImages	masDestroyAfterSubmit;
 	CMapVulkanCanvasTextures	mcTextures;  //By the CImage drawn.
 	Ptr<CImage>					mpOverlay;   //What maps are blitted onto before they're drawn on a canvas (CVulkanCanvas::DrawMaps).
 	SVulkanCanvasImage			msOverlay;   //The overlay on the device.
@@ -151,11 +147,14 @@ public:
 	bool					Submit(VkSemaphore hWait, VkSemaphore hSignal);
 	bool					EndFrame(void);
 	bool					EndFrame(SVulkanCanvasImage* psCanvas, VkImage hImage, int32 iWidth, int32 iHeight, VkSemaphore hAcquired, VkSemaphore hRendered);
+	SVulkanMark				GetRecordingMark(void) const;
+	SVulkanMark				GetLastMark(void) const;
+	bool					WaitForDevice(void);
+	uint64					NumSubmits(void) const;
 	void					Barrier(SVulkanCanvasImage* psImage, VkImageLayout eLayout);
 	void					TransferBarrier(SVulkanCanvasImage* psImage, VkImageLayout eLayout);
 
 protected:
-	bool					CreateCommands(void);
 	bool					CreatePipelines(void);
 	VkPipeline				CreatePipeline(VkShaderModule hVertex, VkShaderModule hFragment, EVulkanCanvasBlend eBlend);
 	bool					CreateDescriptorSet(SVulkanCanvasImage* psImage);

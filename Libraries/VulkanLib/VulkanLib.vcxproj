@@ -23,6 +23,8 @@
     <ClCompile Include="VulkanFunctions.cpp" />
     <ClCompile Include="VulkanDevice.cpp" />
     <ClCompile Include="VulkanRenderer.cpp" />
+    <ClCompile Include="VulkanStaging.cpp" />
+    <ClCompile Include="VulkanSubmitter.cpp" />
     <ClCompile Include="VulkanRenderFactory.cpp" />
     <ClCompile Include="VulkanRenderMesh.cpp" />
     <ClCompile Include="VulkanTexture.cpp" />
@@ -37,6 +39,8 @@
     <ClInclude Include="VulkanRenderMesh.h" />
     <ClInclude Include="VulkanShaders.h" />
     <ClInclude Include="VulkanDeviceSource.h" />
+    <ClInclude Include="VulkanStaging.h" />
+    <ClInclude Include="VulkanSubmitter.h" />
     <ClInclude Include="VulkanTarget.h" />
     <ClInclude Include="VulkanTexture.h" />
     <ClInclude Include="VulkanVirtual.h" />
