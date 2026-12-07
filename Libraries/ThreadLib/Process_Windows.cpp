@@ -20,10 +20,58 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifdef _WIN32
 #include "BaseLib/Logger.h"
+#include "BaseLib/FileUtil.h"
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/WindowsError.h"
 #include "ProcessFork.h"
 #include "Process.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether szExecutable is cmd.exe, which doesn't read its command line as
+// a C program does.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsCommandInterpreter(const char* szExecutable)
+{
+	CFileUtil	cFileUtil;
+	CChars		szName;
+	bool		bResult;
+
+	szName.Init();
+	cFileUtil.GetFileName(&szName, szExecutable);
+	bResult = (StringInsensitiveCompare(szName.Text(), "cmd.exe") == 0) || (StringInsensitiveCompare(szName.Text(), "cmd") == 0);
+	szName.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// cmd.exe's /C and the command after it, paszArguments' from uiFirst on
+// as they are written, a space between each: cmd.exe takes what follows
+// /C as the command, its quotes its own, so they aren't escaped as a C
+// program's are (\"), which it would run as written.  /S takes exactly the
+// outer quotes off, whatever is between them.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AppendCommandInterpreterCommand(CChars* pszCommandLine, CArrayChars* paszArguments, size uiFirst)
+{
+	size	i;
+
+	pszCommandLine->Append("/S /C \"");
+	for (i = uiFirst; i < paszArguments->NumElements(); i++)
+	{
+		if (i != uiFirst)
+		{
+			pszCommandLine->Append(' ');
+		}
+		pszCommandLine->Append(paszArguments->GetText(i));
+	}
+	pszCommandLine->Append('"');
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -46,6 +94,7 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	CChars					szCommandLine;
 	size					i;
 	bool					bResult;
+	bool					bCommandInterpreter;
 
 	ZeroMemory(&sInherited, sizeof(sInherited));
 	sInherited.nLength = sizeof(sInherited);
@@ -75,9 +124,15 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 
 	szCommandLine.Init();
 	AppendQuotedArgument(&szCommandLine, (char*)szExecutable);
+	bCommandInterpreter = IsCommandInterpreter(szExecutable);
 	for (i = 0; i < paszArguments->NumElements(); i++)
 	{
 		szCommandLine.Append(' ');
+		if (bCommandInterpreter && (StringInsensitiveCompare(paszArguments->GetText(i), "/c") == 0))
+		{
+			AppendCommandInterpreterCommand(&szCommandLine, paszArguments, i + 1);
+			break;
+		}
 		AppendQuotedArgument(&szCommandLine, paszArguments->GetText(i));
 	}
 

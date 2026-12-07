@@ -285,6 +285,54 @@ void TestProcessMissing(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// On Windows cmd.exe is given what follows /c as it is written, its quotes
+// its own (a Makefile project's build command, CleanupPlan3 P5): escaped
+// as a C program's they were printed as \"a b\", and an if exist "..."
+// found nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessCommandInterpreter(void)
+{
+#ifdef _WIN32
+	CProcess		cProcess;
+	CArrayChars		aszArguments;
+	CArrayChars		aszLines;
+
+	aszArguments.Init();
+	aszArguments.Add("/c");
+	aszArguments.Add("echo \"a b\"& if exist \"C:\\Windows\" echo found \"it\"");
+	aszLines.Init();
+	cProcess.Init();
+	AssertTrue(cProcess.Start("cmd.exe", &aszArguments));
+	cProcess.Wait(&aszLines);
+	AssertInt(0, cProcess.GetExitCode());
+	AssertSize(2, aszLines.NumElements());
+	AssertString("\"a b\"", aszLines.GetText(0));
+	AssertString("found \"it\"", aszLines.GetText(1));
+	cProcess.Kill();
+
+	//Words after /c are the command too, a space between each.
+	aszLines.ReInit();
+	aszArguments.ReInit();
+	aszArguments.Add("/C");
+	aszArguments.Add("echo");
+	aszArguments.Add("two");
+	aszArguments.Add("words");
+	cProcess.Init();
+	AssertTrue(cProcess.Start("cmd.exe", &aszArguments));
+	cProcess.Wait(&aszLines);
+	AssertSize(1, aszLines.NumElements());
+	AssertString("two words", aszLines.GetText(0));
+	cProcess.Kill();
+
+	aszLines.Kill();
+	aszArguments.Kill();
+#endif
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcess(void)
@@ -295,6 +343,7 @@ void TestProcess(void)
 	TestProcessTerminate();
 	TestProcessCapture();
 	TestProcessMissing();
+	TestProcessCommandInterpreter();
 
 	TestStatistics();
 }
