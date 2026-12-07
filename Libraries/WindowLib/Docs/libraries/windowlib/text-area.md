@@ -263,8 +263,9 @@ The gutter's row for each line is made of columns, left to right:
 | Mark | [`CCodeEditor::SetLineMark`] | One character per line, a space unless set. |
 | Number | | The line number from 1, right aligned. |
 | Change bar | [`CCodeEditor::AddChangeBar`] | Lines changed since a commit; a line between rows where lines were removed. |
+| Note (optional) | [`CCodeEditor::SetLineNote`] | Short text per line, right aligned, in its own colour ([`CCodeEditor::SetNoteColour`]): the IDE's profiler shows each line's cycles. The column is there only while a line has a note. |
 
-Marks, glyphs, icons and change bars are by line number: they don't move as the code is edited.
+Marks, glyphs, icons, notes and change bars are by line number: they don't move as the code is edited.
 [`CCodeEditor::AddChangeBand`] colours the gutter's whole rows instead, with brighter numbers
 ([`CCodeEditor::SetBandNumberColour`]); the diff view uses bands.  A press on a column calls its event (glyph, icon,
 mark, change bar); a press on a number selects its line, and dragging on selects whole lines, in the gutter or into

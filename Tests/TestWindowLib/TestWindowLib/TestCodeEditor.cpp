@@ -185,6 +185,74 @@ void TestCodeEditorGutter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A line's note (as a profiler's cycles) goes after its number, right
+// aligned in a column as wide as the longest; the code moves right for
+// it.  A line with none has spaces; with no notes there is no column.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCodeEditorLineNotes(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CTickTestRefWindow>		pTick;
+		SDataTestRefWindow			cData;
+		CPointer					pNull;
+		Ptr<CFillContainer>			pFill;
+		Ptr<CCodeEditor>			pEditor;
+		Ptr<CTextArea>				pTextArea;
+		int32						iCell;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMalloc<CWindow>("Code Editor Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		pFill = OMalloc<CFillContainer>(pTestWindow);
+		pTestWindow->SetContainer(pFill);
+		pEditor = OMalloc<CCodeEditor>(pTestWindow, CreateTestTheme(Ptr<CFont>()), CreateMonoTextAreaFamily(15.0f), "a\nb\nc");
+		pEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
+		pFill->AddComponent(pEditor);
+		pTestWindow->Layout();
+		pTextArea = pEditor->GetTextArea();
+		iCell = (int32)pTextArea->GetFont()->GetAverageWidth();
+
+		pEditor->SetLineNote(0, "1.2k");
+		pEditor->SetLineNote(2, "37");
+		pTestWindow->Layout();
+		AssertString(" 1 1.2k \n 2      \n 3   37 ", pEditor->GetGutter()->GetText());
+		AssertString("1.2k", pEditor->GetLineNote(0));
+		AssertString("", pEditor->GetLineNote(1));
+		AssertString("", pEditor->GetLineNote(9));
+		AssertInt(8 * iCell, pEditor->GetGutterWidth());
+		AssertInt(pEditor->GetPosition().x + 8 * iCell, pTextArea->GetPosition().x);
+
+		//A note emptied: the column is as wide as the longest left.
+		pEditor->SetLineNote(0, "");
+		pTestWindow->Layout();
+		AssertString(" 1    \n 2    \n 3 37 ", pEditor->GetGutter()->GetText());
+
+		pEditor->ClearLineNotes();
+		pTestWindow->Layout();
+		AssertString(" 1 \n 2 \n 3 ", pEditor->GetGutter()->GetText());
+		AssertInt(3 * iCell, pEditor->GetGutterWidth());
+
+		pTextArea = NULL;
+		pEditor = NULL;
+		pFill = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A line component is laid out in a gap under its line, as high as it
 // wants and as wide as the code; the code's and the gutter's rows below
 // move down.  It stays with its line through edits, and goes with it.
@@ -1386,6 +1454,7 @@ void TestCodeEditor(void)
 	ObjectsInit();
 
 	TestCodeEditorGutter();
+	TestCodeEditorLineNotes();
 	TestCodeEditorLineComponents(false);
 	TestCodeEditorLineComponents(true);
 	TestCodeEditorScrollPane();

@@ -20,6 +20,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __CODE_EDITOR_H__
 #define __CODE_EDITOR_H__
+#include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "SupportLib/FontFamily.h"
 #include "Container.h"
@@ -75,6 +76,7 @@ enum ECodeEditorGutterColumn
 	CEGC_Mark,
 	CEGC_Number,	//The line's number, or the change bar column on a line without a change bar.
 	CEGC_ChangeBar,
+	CEGC_Note,		//A line's note, after the change bar column.
 };
 
 
@@ -116,6 +118,10 @@ typedef CComponentValueEvent<CCodeEditor, SInt32Vec2>	CGutterIconClickEvent;
 //and on a cell of another if wanted (SetLineIcon), a column for each kind of thing that marks lines, so a line can
 //have one of each: a bookmark and an override mark, say.  They are by line number, as glyphs are.  Clicking one calls
 //the icon click event with its column and line.
+//
+//A line can have a note after its number (SetLineNote), as IntelliJ IDEA's profiler shows each line's time: the notes
+//are right aligned in a column as wide as the longest, in their own colour (SetNoteColour), after the change bar
+//column.  With no notes there is no column.  Notes are by line number, as marks are.
 class CCodeEditor : public CContainer
 {
 CONSTRUCTABLE(CCodeEditor);
@@ -144,6 +150,9 @@ protected:
 	CGutterClickEvent				mcGutterClicked;
 	CGutterClickEvent				mcChangeBarClicked;
 	CComponentEvent<CCodeEditor>	mcChanged;
+	CArrayChars						maszNotes;  //By line, as the marks are; "" for none.
+	size							muiNoteWidth;  //The longest note, as the gutter was last numbered: 0 for no column.
+	ARGB32							msNoteColour;
 
 public:
 	void				Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFamily> pFamily, const char* szText);
@@ -170,6 +179,10 @@ public:
 	void					SetLineMark(size uiLine, char cMark);
 	char					GetLineMark(size uiLine);
 	void					ClearLineMarks(void);
+	void					SetLineNote(size uiLine, const char* szNote);
+	const char*				GetLineNote(size uiLine);
+	void					ClearLineNotes(void);
+	void					SetNoteColour(ARGB32 sColour);
 	void					AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					AddChangeBand(size uiStartLine, size uiEndLine, ARGB32 sColour);
 	void					ClearChangeBars(void);
@@ -223,6 +236,8 @@ protected:
 	void				StartLineDrag(SComponentInputEvent* psEvent, bool bExtend);
 	void				AddChangeBar(size uiStartLine, size uiEndLine, ARGB32 sColour, bool bBand);
 	size				CountDigits(size uiNumber);
+	size				GetNoteWidth(void);
+	void				DrawNotes(size uiDigits);
 };
 
 

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/Chars.h"
 #include "StandardLib/ClassDefines.h"
 #include "Window.h"
@@ -53,6 +54,9 @@ void CCodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont
 	mcGutterClicked.Init();
 	mcChangeBarClicked.Init();
 	mcChanged.Init();
+	maszNotes.Init();
+	muiNoteWidth = 0;
+	msNoteColour = pTheme->GetColour(TC_LineNumber);
 	CContainer::Init(pWindow);
 	SetSizedByContent(true);
 
@@ -97,6 +101,7 @@ void CCodeEditor::Free(void)
 	{
 		mpTextArea->GetChangeEvent()->Remove(this);
 	}
+	maszNotes.Kill();
 	mcChanged.Kill();
 	mcGutterClicked.Kill();
 	mcChangeBarClicked.Kill();
@@ -142,6 +147,9 @@ void CCodeEditor::Class(void)
 	U_Unknown(CGutterClickEvent, mcGutterClicked);
 	U_Unknown(CGutterClickEvent, mcChangeBarClicked);
 	U_Unknown(CComponentEvent<CCodeEditor>, mcChanged);
+	U_Unknown(CArrayChars, maszNotes);
+	U_Size(muiNoteWidth);
+	U_UInt32(msNoteColour);
 }
 
 
@@ -532,8 +540,9 @@ size CCodeEditor::FindGapId(uint32 uiId)
 //////////////////////////////////////////////////////////////////////////
 //
 // A row for each line of the code: its mark (or a space), its number
-// (from 1) right aligned, and a space for the change bars.  Drawn as
-// tiles if the code is.
+// (from 1) right aligned, and a space for the change bars, then its note
+// right aligned and a space if any line has one.  Drawn as tiles if the
+// code is.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCodeEditor::UpdateGutter(void)
@@ -544,6 +553,7 @@ void CCodeEditor::UpdateGutter(void)
 	size	uiColumn;
 	char	cMark;
 	CChars	szRows;
+	char*	szNote;
 
 	if (mpGutter->IsTiledText() != mpTextArea->IsTiledText())
 	{
@@ -555,6 +565,7 @@ void CCodeEditor::UpdateGutter(void)
 	if ((uiLines != muiGutterLines) || mbMarksChanged)
 	{
 		szRows.Init();
+		muiNoteWidth = GetNoteWidth();
 		for (uiLine = 0; uiLine < uiLines; uiLine++)
 		{
 			if (mbGlyphColumn)
@@ -572,6 +583,13 @@ void CCodeEditor::UpdateGutter(void)
 			szRows.Append(' ', (int)(uiDigits - CountDigits(uiLine + 1)));
 			szRows.Append((int)(uiLine + 1));
 			szRows.Append(' ');
+			if (muiNoteWidth > 0)
+			{
+				szNote = (uiLine < maszNotes.NumElements()) ? maszNotes.GetText(uiLine) : (char*)"";
+				szRows.Append(' ', (int)(muiNoteWidth - strlen(szNote)));
+				szRows.Append(szNote);
+				szRows.Append(' ');
+			}
 			if (uiLine + 1 < uiLines)
 			{
 				szRows.Append('\n');
@@ -614,6 +632,7 @@ void CCodeEditor::DrawChangeBars(size uiDigits)
 	mpGutter->ClearBackgrounds();
 	mpGutter->ClearSpans();
 	DrawGlyphs();
+	DrawNotes(uiDigits);
 	uiLines = mpGutter->NumLines();
 	uiColumn = GetMarkColumn() + 1 + uiDigits;
 	for (i = 0; i < masChangeBars.NumElements(); i++)
@@ -753,6 +772,115 @@ void CCodeEditor::ClearLineMarks(void)
 		macMarks.ReInit();
 		mbMarksChanged = true;
 		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiLine's note, after its number ("" or NULL for none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetLineNote(size uiLine, const char* szNote)
+{
+	if (szNote == NULL)
+	{
+		szNote = "";
+	}
+	if ((uiLine >= maszNotes.NumElements()) && (szNote[0] == '\0'))
+	{
+		return;
+	}
+	while (maszNotes.NumElements() <= uiLine)
+	{
+		maszNotes.Add("");
+	}
+	if (maszNotes.Get(uiLine)->Equals(szNote))
+	{
+		return;
+	}
+	maszNotes.Get(uiLine)->Set(szNote);
+	mbMarksChanged = true;
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCodeEditor::GetLineNote(size uiLine)
+{
+	return (uiLine < maszNotes.NumElements()) ? maszNotes.GetText(uiLine) : "";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::ClearLineNotes(void)
+{
+	if (maszNotes.NumElements() > 0)
+	{
+		maszNotes.ReInit();
+		mbMarksChanged = true;
+		LayoutChanged();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::SetNoteColour(ARGB32 sColour)
+{
+	msNoteColour = sColour;
+	mbChangeBarsChanged = true;
+	LayoutChanged();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The longest note's length, 0 for none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CCodeEditor::GetNoteWidth(void)
+{
+	size	i;
+	size	uiWidth;
+
+	uiWidth = 0;
+	for (i = 0; i < maszNotes.NumElements(); i++)
+	{
+		if ((size)maszNotes.Get(i)->Length() > uiWidth)
+		{
+			uiWidth = (size)maszNotes.Get(i)->Length();
+		}
+	}
+	return uiWidth;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each line's note in the note colour.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCodeEditor::DrawNotes(size uiDigits)
+{
+	size	uiLine;
+	size	uiLength;
+
+	for (uiLine = 0; (muiNoteWidth > 0) && (uiLine < maszNotes.NumElements()) && (uiLine < mpGutter->NumLines()); uiLine++)
+	{
+		uiLength = (size)maszNotes.Get(uiLine)->Length();
+		if (uiLength > 0)
+		{
+			mpGutter->AddSpan(mpGutter->GetLineStart(uiLine) + GetMarkColumn() + 1 + uiDigits + 1 + muiNoteWidth - uiLength, uiLength, msNoteColour);
+		}
 	}
 }
 
@@ -1192,6 +1320,7 @@ void CCodeEditor::ClickAction(SComponentInputEvent* psEvent)
 		mcGutterClicked.Call(this, uiLine);
 		break;
 	case CEGC_Number:
+	case CEGC_Note:
 		StartLineDrag(psEvent, false);
 		break;
 	default:
@@ -1278,6 +1407,10 @@ ECodeEditorGutterColumn CCodeEditor::FindGutterColumn(int32 x, int32 y, size* pu
 	if (uiColumn == GetMarkColumn())
 	{
 		return CEGC_Mark;
+	}
+	if ((muiNoteWidth > 0) && bCharacter && (uiColumn > uiBarColumn))
+	{
+		return CEGC_Note;
 	}
 	if ((uiColumn >= uiBarColumn) && IsChangeBarAt(*puiLine))
 	{
