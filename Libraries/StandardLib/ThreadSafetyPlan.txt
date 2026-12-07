@@ -372,6 +372,22 @@ Measurements (2026-11-17)
   froms kept on the object don't scale for a shared object whatever the lock; per-thread tables do.  Allocating on
   several threads is slower than on one until allocation leaves the lock (level 2's last part, or level 3).
   Not measured: the writer's side of level 2 (walks asking the workers' tables), anything in Debug, 32 bit, Windows.
+  Windows, measured 2026-12-07 (TestStandardLib's TestObjectsSpeed, OBJECTS_SPEED=100, Release x64, MSVC 19.29, 16
+  hardware threads; one thread the least of 3 runs, with threads the least of 2), ns for each operation:
+    one thread: stack Ptr copy + drop 53.0, Ptr by value + a method 57.0, operator-> + a method 3.1, field re-pointed
+    130.9, OMalloc + free 752.9, OMalloc + array add + remove 824.3, build a window tree 939.6 a node, focus across the
+    tree 25606 a move, free the tree 969.5 a node.
+                                               threads:   1      2      4      8     12
+    each other thread's Ptr copy + drop,    own object   621    719    920   1423   2148
+      (OBJECTS_SPEED_THREADS_WORK)          one object   625    703    909   1199   2058
+    this thread's stack Ptr copy + drop     others own    63     63     64     68     79
+                                            others malloc 27094 11868 13249 20554 39998
+    this thread's OMalloc + free            others own  1125   1259   1772   3029   4560
+                                            others malloc 1532  1753   6349  15136  30610
+  What it says, not looked into yet: the short operations cost about four times Linux's on one thread (53 ns, not 14),
+  other threads' Ptr copies don't stay flat (about 17 ns on Linux; 621 ns, growing), and a thread's Ptr copy waits
+  microseconds while others allocate.  Windows' thread-local storage, the spinning lock's waiting, or MSVC's code are
+  where to look first.
   An aside: OMalloc and free is about 790 ns, fifty times a stack Ptr copy.  That is where the object system's time
   goes today, threads or not.  Looked into under The allocator: nearly half of it is glibc.
 
@@ -436,6 +452,18 @@ The allocator
   to the system (never, in the prototype), debug names and iteration if anything under gcSystemAllocator needs them,
   IsValid over every chunk, the counts.  Blocks over 1 MB are an mmap each, slower than glibc's if they come often.
   Not measured: long runs (fragmentation), Debug.
+  Windows, measured 2026-12-07 (TestBaseLib's TestThreadMallocatorSpeed, THREAD_MALLOCATOR_SPEED=10, Release x64, the
+  least of 3 runs; CThreadMallocator's chunks from VirtualAlloc), ns, Microsoft's malloc then CThreadMallocator:
+    malloc + free, 64 bytes 54.6 / 11.5; 256 bytes 55.2 / 11.5; 16 KB 77.6 / 11.3; 2 MB 11469 / 31.5
+    churn, 2000 live, 16-528 bytes 90.7 / 28.4; 20000 live, 16-4112 bytes 203.0 / 56.1
+    10000 x 100 bytes, then all freed 107.4 / 16.7; realloc doubling 104.1 / 52.7; realloc + 8 bytes 87.1 / 14.9
+                                               threads:   1      2      4      8     12
+    churn, each thread its own blocks   malloc           95    122    126    151    192
+                                        per thread       30     29     30     30     42
+    every block freed by another thread malloc          143    209    237    283    343
+                                        per thread       35     70    102    131    163
+  Microsoft's malloc is about nine times glibc's for small blocks; CThreadMallocator is 3 to 9 times faster than it,
+  and scales as on Linux.
   The 65C64 and the 816 keep CTrueMallocator alone, unchanged: the arenas are a class of their own on top of it.
   A caution on the small numbers: a stack Ptr's copy and drop moved between 13.6 and 17.7 ns from one build to the
   next with the same 349 instructions (where things land in memory).  Differences of a nanosecond or two between
