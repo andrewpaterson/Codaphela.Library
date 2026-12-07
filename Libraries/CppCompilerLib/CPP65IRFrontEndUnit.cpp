@@ -206,7 +206,7 @@ bool CCPP65IRFrontEnd::FinishUnit(void)
 		CCPP65Assembly::GetCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), ui, psWritten->uiPieces, &szCode);
 		if (mpcBackend)
 		{
-			mpcBackend->FinishFunction(&szCode, psWritten->szLabel.Text(), psWritten->pcBackend, !psWritten->pcFunction || CIRInterprocedural::IsRecursive(&mcModule, psWritten->pcFunction), mpcUnit->GetFrameProfile());
+			mpcBackend->FinishFunction(&szCode, psWritten->szLabel.Text(), psWritten->pcBackend, !psWritten->pcFunction || CIRInterprocedural::IsRecursive(&mcModule, psWritten->pcFunction), FrameProfile(psWritten));
 		}
 		aszRanges.Init();
 		DebugRanges(&szCode, mpcUnit->HasLineTable(), &aszRanges);
@@ -429,6 +429,33 @@ uint32 CCPP65IRFrontEnd::Fingerprint(CIRFunction* pcFunction)
 	uiHash = FNVHash32(szText.Text(), szText.Length());
 	szText.Kill();
 	return uiHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The profile the back end is to finish the function with (its frame on a
+// page when measured to be worth it), NULL for none.  A profile that
+// measured other code (another fingerprint: the function changed since)
+// isn't used for it, so its frame is estimated as without one.
+//
+//////////////////////////////////////////////////////////////////////////
+CAsm65Profile* CCPP65IRFrontEnd::FrameProfile(SCPP65IRWritten* psWritten)
+{
+	CAsm65Profile*			pcProfile;
+	SAsm65FunctionProfile*	psFunction;
+
+	pcProfile = mpcUnit->GetFrameProfile();
+	if (!pcProfile || (psWritten->uiFingerprint == 0))
+	{
+		return pcProfile;
+	}
+	psFunction = pcProfile->Get(psWritten->szLabel.Text());
+	if (psFunction && (psFunction->uiHash != 0) && (psFunction->uiHash != psWritten->uiFingerprint))
+	{
+		return NULL;
+	}
+	return pcProfile;
 }
 
 

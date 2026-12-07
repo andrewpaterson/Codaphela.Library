@@ -530,8 +530,10 @@ Before inlining, [`CIRInterprocedural`] looks at a unit's functions together:
 <!-- tests TestCPP816ProfileGuidedInlining TestCPP816ProfileGuidedDivisionTables
 TestCPP816ProfileRegisterEntries -->
 
-On the W65C816, a build can use a profile of an earlier run (see
-[Listings, Profiling and Testing](testing.md)):
+On the W65C816, a build can use a profile of an earlier run: one the IDE's Profile command
+measured, which a solution's build reads from beside its startup project
+([The program's profile](building.md#the-programs-profile)), or one the Lib65 suites' runner wrote
+([Listings, Profiling and Testing](testing.md)):
 
 - the inliner inlines the hottest calls first, and a hot call may inline a larger callee
   (`#!case TestCPP816ProfileGuidedInlining`);
@@ -540,7 +542,7 @@ On the W65C816, a build can use a profile of an earlier run (see
 - the back end aligns hot frames to a page.
 
 A function compiled from other code since the profile was taken starts with no profile
-(`#!case TestCPP816ProfileGuidedInlining`).  A call is counted where it arrives, at a function's
+(`#!case TestCPP816ProfileGuidedInlining`), and its frame is aligned or not as without one.  A call is counted where it arrives, at a function's
 register entry as well as its stack entry, so a call through a pointer, which comes in by the stack
 entry and goes on to the register entry, counts once (`#!case TestCPP816ProfileRegisterEntries`).
 
