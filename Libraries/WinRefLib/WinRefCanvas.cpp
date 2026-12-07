@@ -370,6 +370,7 @@ bool CWinRefCanvas::DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* 
 	{
 		return true;
 	}
+	CheckDrawnCel(pSource);
 	return CNativeCanvas::DrawCel(iX, iY, pSource, pcClip);
 }
 
@@ -384,7 +385,24 @@ bool CWinRefCanvas::DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageC
 	{
 		return true;
 	}
+	CheckDrawnCel(pSource);
 	return CNativeCanvas::DrawCel(iX, iY, iWidth, iHeight, pSource, pcClip);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the cel's pixels changed without its image's stamp changing
+// (CWinRefWindowFactory::CheckDrawnSource).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinRefCanvas::CheckDrawnCel(Ptr<CImageCel> pCel)
+{
+	if (pCel.IsNull())
+	{
+		return;
+	}
+	((CWinRefWindowFactory*)GetFactory())->CheckDrawnSource(&pCel, pCel->GetSourceImage(), &pCel->GetSubImage()->mcImageRect);
 }
 
 
@@ -412,6 +430,7 @@ void CWinRefCanvas::DrawImage(int iX, int iY, Ptr<CImage> pSourceImage)
 	{
 		return;
 	}
+	((CWinRefWindowFactory*)GetFactory())->CheckDrawnSource(&pSourceImage, pSourceImage, NULL);
 	CImageCopier::Copy(pSourceImage, mpcImage, iX, iY);
 }
 

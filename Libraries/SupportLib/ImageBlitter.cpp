@@ -233,7 +233,7 @@ bool CImageBlitter::PopulateOpacityFormat(CImageBlitterFormat* pcFormat)
 	bTranslucent = false;
 
 	pSourceImage = SourceCel()->GetSourceImage();
-	pcChannels = pSourceImage->GetChannels();
+	pcChannels = pSourceImage->GetChannelsToRead();
 	if (mcFormat.meSourceAlphaBits == ARGB_Unknown)
 	{
 		mcFormat.meSourceOpacity = CPO_None;
@@ -735,7 +735,7 @@ bool CImageBlitter::Blit(int32 iDestX, int32 iDestY, CInt32Rect* pcClip)
 	int32						xLength;
 	CSubImage*					pcSubImage;
 
-	pvSource = SourceCel()->GetSourceImage()->GetData();
+	pvSource = (void*)SourceCel()->GetSourceImage()->GetConstData();  //Only read: the source doesn't count as changed.
 	pvDest = mpDestImage->GetData();
 
 	//The cel's alignment moves where it is drawn as well as where it is clipped (see GetImageDestBounds).
@@ -908,7 +908,7 @@ bool CImageBlitter::Blit(int32 iDestX, int32 iDestY, int32 iDestWidth, int32 iDe
 
 	PopulateSizingTables(iDestWidth, iDestHeight);
 
-	pvSource = SourceCel()->GetSourceImage()->GetData();
+	pvSource = (void*)SourceCel()->GetSourceImage()->GetConstData();
 	pvDest = mpDestImage->GetData();
 	paiSourceX = mpcSizing->GetSizedSourceX();
 	paiSourceY = mpcSizing->GetSizedSourceY();

@@ -957,6 +957,7 @@ bool CSceneCanvasDraw::DrawRaster(void)
 	}
 	mcTarget.Clear(muiBackground);
 	mpRasterFrame->Draw(&mcRasteriser, &mcTarget);
+	mpImage->Changed();  //Drawn through the target's pointer to its pixels.
 	return true;
 }
 

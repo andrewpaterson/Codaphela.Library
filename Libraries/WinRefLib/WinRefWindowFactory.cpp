@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/FNVHash.h"
 #include "WinRefWindow.h"
 #include "WinRefCanvas.h"
 #include "WinRefClipboard.h"
@@ -40,6 +41,8 @@ void CWinRefWindowFactory::Init(CMallocator* pcMallocator, int32 iWidth, int32 i
 	miMaxWait = -1;
 	muiFrameInterval = 1;
 	muiPixelsMisuses = 0;
+	mcDrawnSources.Init();
+	muiMissedChanges = 0;
 
 	PostInit();
 }
@@ -60,6 +63,8 @@ void CWinRefWindowFactory::Class(void)
 	U_Int64(miMaxWait);
 	U_UInt32(muiFrameInterval);
 	U_UInt32(muiPixelsMisuses);
+	U_Unknown(CMapDrawnSources, mcDrawnSources);
+	U_UInt32(muiMissedChanges);
 }
 
 
@@ -69,6 +74,7 @@ void CWinRefWindowFactory::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CWinRefWindowFactory::Free(void)
 {
+	mcDrawnSources.Kill();
 	mcScreen.Kill();
 	mszClipboardText.Kill();
 	mszImagePath.Kill();
@@ -258,4 +264,69 @@ int64 CWinRefWindowFactory::GetMaxWait(void) const { return miMaxWait; }
 CWinRefScreen* CWinRefWindowFactory::GetScreen(void) { return &mcScreen; }
 uint32 CWinRefWindowFactory::NumPixelsMisuses(void) const { return muiPixelsMisuses; }
 void CWinRefWindowFactory::ClearPixelsMisuses(void) { muiPixelsMisuses = 0; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Called as pvSource (an image, or a cel of pImage) is drawn.  It counts a
+// missed change if pcRect of pImage (all of it if NULL) was drawn before
+// with the same change stamp but its pixels now hash differently: they
+// were written without the image being told (CImage::Changed).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinRefWindowFactory::CheckDrawnSource(void* pvSource, Ptr<CImage> pImage, CInt32Rect* pcRect)
+{
+	SWinRefDrawnSource*	psDrawn;
+	bool				bAdded;
+	CInt32Rect			cRect;
+	CInt32Rect			cBounds;
+	uint64				uiChangeStamp;
+	uint64				uiHash;
+	const uint8*		puiData;
+	size				uiPixelBytes;
+	int32				y;
+
+	if (pImage.IsNull() || (pImage->GetConstData() == NULL))
+	{
+		return;
+	}
+
+	cBounds.Init(0, 0, pImage->GetWidth(), pImage->GetHeight());
+	cRect.Init(&cBounds);
+	if (pcRect)
+	{
+		cRect.Init(pcRect);
+		cRect.ClipTo(&cBounds);
+	}
+	uiChangeStamp = pImage->GetChangeStamp();
+	puiData = (const uint8*)pImage->GetConstData();
+	uiPixelBytes = pImage->GetPixelByteStride();
+	uiHash = FNV_HASH64_START;
+	if ((uiPixelBytes == 0) || (pImage->GetPixelBitStride() != uiPixelBytes * 8))
+	{
+		//Pixels smaller than a byte, or not whole bytes: hash it all.
+		uiHash = FNVHash64(puiData, pImage->GetByteSize(), uiHash);
+	}
+	else if ((cRect.GetWidth() > 0) && (cRect.GetHeight() > 0))
+	{
+		for (y = cRect.GetTop(); y < cRect.GetBottom(); y++)
+		{
+			uiHash = FNVHash64(&puiData[((lsize)y * pImage->GetWidth() + cRect.GetLeft()) * uiPixelBytes], (lsize)cRect.GetWidth() * uiPixelBytes, uiHash);
+		}
+	}
+
+	psDrawn = mcDrawnSources.FindOrAdd(pvSource, &bAdded);
+	if (!bAdded && (psDrawn->pcImage == &pImage) && psDrawn->cRect.Equals(&cRect) && (psDrawn->uiChangeStamp == uiChangeStamp) && (psDrawn->uiHash != uiHash))
+	{
+		muiMissedChanges++;
+	}
+	psDrawn->pcImage = &pImage;
+	psDrawn->cRect = cRect;
+	psDrawn->uiChangeStamp = uiChangeStamp;
+	psDrawn->uiHash = uiHash;
+}
+
+
+uint32 CWinRefWindowFactory::NumMissedChanges(void) const { return muiMissedChanges; }
+void CWinRefWindowFactory::ClearMissedChanges(void) { muiMissedChanges = 0; }
 

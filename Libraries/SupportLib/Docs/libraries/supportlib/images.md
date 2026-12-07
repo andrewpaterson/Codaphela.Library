@@ -22,6 +22,22 @@ Images are read by [`ReadImage`] (PNG, BMP, TGA, RAD) and [`LoadSFT`] (Andre's c
 recolouring, adding and renaming channels, drawing boxes) in place, so everything pointing at the image sees the
 change.
 
+### Change stamps
+
+A copy of an image elsewhere, a GPU's texture of it, need only be made again when the image has changed.  Each image
+has a change stamp ([`CImage::GetChangeStamp`]): every change takes the next of one count shared by all images, so a
+stamp is never seen twice, even on an image made where a freed one was, and an image whose stamp is the same as when
+it was copied has the same pixels, size and format.  Changes stamp themselves: making it, [`CImage::EndChange`],
+copying into it, [`CImage::Black`], [`CImage::SetData`], and handing out its pixels to be written:
+[`CImage::GetData`], [`CImage::GetChannels`], and so an accessor made by [`CImageAccessorCreator::Init`] and a
+blitter drawing onto it.  Code that only reads uses what doesn't stamp: [`CImage::GetConstData`],
+[`CImage::GetChannelsToRead`], [`CImageAccessorCreator::InitToRead`]; the blitters read their cels' images that way,
+and [`CImageCopier`] its source, so drawing an image or a cel doesn't count as changing it.  Code that writes later
+through a pointer it kept (a raster target over the image, [`CSceneCanvasDraw::DrawRaster`]; a lazy font's glyphs,
+[`CFont::EnsurePixels`]) says so with [`CImage::Changed`].  A loaded image takes a new stamp ([`CImage::Load`]): the
+saved one was another run's.  WinRefLib counts any image or cel drawn again with other pixels but the same stamp
+([`CWinRefWindowFactory::CheckDrawnSource`]), which TestWindowLib's windows and the IDE's checks require to be none.
+
 ## Cels
 
 A cel is a [`CSubImage`] of a source image: the rectangle its pixels come from, and offsets around it to the cel's

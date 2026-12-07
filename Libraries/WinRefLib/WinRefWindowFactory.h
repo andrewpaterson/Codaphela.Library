@@ -21,6 +21,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __WIN_REF_WINDOW_FACTORY_H__
 #define __WIN_REF_WINDOW_FACTORY_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "SupportLib/Image.h"
 #include "WindowLib/NativeWindowFactory.h"
 #include "WinRefScreen.h"
 
@@ -29,9 +31,24 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #define WIN_REF_MAX_WAIT	50
 
 
+//An image or cel drawn on a reference canvas, as it was (CWinRefWindowFactory::CheckDrawnSource).
+struct SWinRefDrawnSource
+{
+	CImage*		pcImage;
+	CInt32Rect	cRect;  //What of the image was hashed.
+	uint64		uiChangeStamp;
+	uint64		uiHash;
+};
+
+
+typedef CHashMapPrimitiveTemplate<void*, SWinRefDrawnSource>	CMapDrawnSources;
+
+
 //Makes windows drawn off screen, on a reference screen of its own (CWinRefScreen).  By default they are ticked and
 //painted continuously and save every frame to the image path, if there is one.  Its canvases poison the pixels they lend
-//(CWinRefCanvas::BeginPixels) and count what is drawn on them while they're lent (NumPixelsMisuses).
+//(CWinRefCanvas::BeginPixels) and count what is drawn on them while they're lent (NumPixelsMisuses).  They also count an
+//image or cel drawn again with other pixels but the same change stamp (NumMissedChanges): what a GPU's canvas, which
+//copies an image again only when its stamp changes, would show wrongly.
 class CWinRefWindowFactory : public CNativeWindowFactory
 {
 CONSTRUCTABLE(CWinRefWindowFactory);
@@ -44,6 +61,8 @@ protected:
 	int64			miMaxWait;  //-1 for windows that don't wait for events.
 	uint32			muiFrameInterval;
 	uint32			muiPixelsMisuses;
+	CMapDrawnSources	mcDrawnSources;  //By the image or cel drawn.
+	uint32			muiMissedChanges;
 
 public:
 	void				Init(CMallocator* pcMallocator, int32 iWidth, int32 iHeight, char* szImagePath);
@@ -62,6 +81,9 @@ public:
 	void				CountPixelsMisuse(void);
 	uint32				NumPixelsMisuses(void) const;
 	void				ClearPixelsMisuses(void);
+	void				CheckDrawnSource(void* pvSource, Ptr<CImage> pImage, CInt32Rect* pcRect);
+	uint32				NumMissedChanges(void) const;
+	void				ClearMissedChanges(void);
 
 	CNativeWindow*		CreateNativeWindow(CWindow* pcWindow) override;
 	CNativeCanvas*		CreateNativeCanvas(CCanvas* pcCanvas) override;

@@ -11,8 +11,9 @@
 
 //A window for a test, drawn into memory (a 24 bit RGB reference window): its native window factory, its tick and the
 //window itself, which is rooted.  A test sets it up, builds its components in the window and, once every pointer of
-//its own into the window is NULL again, kills it: that checks nothing of the window is left behind, and that nothing was
-//drawn on a canvas while its pixels were lent (CWinRefWindowFactory::NumPixelsMisuses).
+//its own into the window is NULL again, kills it: that checks nothing of the window is left behind, that nothing was
+//drawn on a canvas while its pixels were lent (CWinRefWindowFactory::NumPixelsMisuses), and that no image was drawn with
+//changed pixels but the same change stamp (CWinRefWindowFactory::NumMissedChanges).
 struct STestWindow
 {
 	Ptr<CWinRefWindowFactory>	pFactory;
@@ -42,6 +43,7 @@ struct STestWindow
 		AssertSize(0, gcObjects.NumFreeObjects());
 		AssertTrue(ORoot()->RemoveAll());
 		AssertInt(0, pFactory->NumPixelsMisuses());
+		AssertInt(0, pFactory->NumMissedChanges());
 		pFactory = NULL;
 	}
 };

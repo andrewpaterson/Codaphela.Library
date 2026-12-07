@@ -157,7 +157,8 @@ Open
 ----
 
 - How DrawImage knows an image hasn't changed: a change counter on CImage (SupportLib), which is automatic and can't miss a
-  change, or callers saying so.  Recommended: the counter.
+  change, or callers saying so.  Recommended: the counter.  Built in step 3 as a change stamp, with callers that write
+  through a kept pointer saying so (Q7).
 - Where the Vulkan natives come from: a factory in VulkanLib that wraps the platform's (WinGDILib's or X11Lib's window, its
   messages and input, with Vulkan canvases and presenting), so WindowLib never depends on VulkanLib and the platform libraries
   don't either.  Recommended, not decided.
@@ -202,7 +203,22 @@ Step 2 (2026-12-07).  Cels and maps are drawn by the native canvas: CNativeCanva
   Proof: TestWindowLib passes (Release and Debug x64); g++ compiles the changed WindowLib, WinRefLib, X11Lib and test files;
   the GDI snapshots of the IDE and WindowInputTester are the same bytes as step 1's before, LogiCim's the same pixels; all 749
   of the IDE's checks pass, on HCP65IDERef with the misuse count; TestSculptLib passes; the HCP65 and X65C64 emulators,
-  HCP65-Tester and HCP65-Sculpt build (Release x64).
+  HCP65-Tester and HCP65-Sculpt build (Release x64).  Commits: CommonLibraries b10ba3509, LogiCim cc20e00, HCP65-IDE
+  e0cb07a.
+
+Step 3 (2026-12-07).  CImage::GetChangeStamp: each change takes the next of one count shared by every image (Q7), so a GPU
+  canvas can key its texture by the image and its stamp.  Making, changing, copying, clearing and SetData stamp it, and so
+  does handing out pixels that may be written (GetData, GetChannels, an accessor made with CImageAccessorCreator::Init, a
+  blitter onto it); reading doesn't (GetConstData, GetChannelsToRead, CImageAccessorCreator::InitToRead), which the
+  blitters' and CImageCopier's sources now use.  Writes through a kept pointer say CImage::Changed: the raster targets of
+  CSceneCanvasDraw, CVRMLCanvasDraw (WindowInputTester) and CBoardSceneDraw (HCP65 emulator), and a lazy font's glyphs.
+  A loaded image takes a new stamp.  CWinRefWindowFactory hashes each image or cel drawn (a cel only its rectangle) and
+  counts one drawn again with other pixels but the same stamp (NumMissedChanges): STestWindow's Kill and HCP65IDERef
+  require none, and TestCanvasCountsMissedChanges tries it.  Design page: SupportLib's images.md, Change stamps.
+  Proof: TestSupportLib and TestWindowLib (Release and Debug x64) and TestSculptLib pass; all 749 of the IDE's checks pass
+  with no missed change; the GDI snapshots of the IDE and WindowInputTester are the same bytes as step 1's before,
+  LogiCim's the same pixels; the emulators, HCP65-Tester and HCP65-Sculpt build; g++ compiles the changed files but
+  SceneCanvasDraw.cpp (no Vulkan headers in WSL).
 
 
 Questions for the user
@@ -244,3 +260,15 @@ Q6. A cel drawn on a canvas must be in the canvas's colour format: the blitters 
     are made in the window's format already, so nothing changed for them; TestWinGDICanvas's cel is now B, G, R, X.  The
     Vulkan canvas will take any format its textures can.  Left as it is meanwhile; the other way is a converting blitter in
     SupportLib.
+
+Q7. The change counter is a stamp, not a count per image: each change takes the next of one 64-bit count shared by every
+    image.  A per-image count starts again at the same number in a new image, so a GPU canvas keying its textures by the
+    image's address could take a new image made where a freed one was for the old one; a stamp is never seen twice.  It is
+    taken by anything that hands out pixels that may be written, even code that only reads through GetData (a needless
+    upload at worst), and the code that reads on the draw paths was moved to calls that don't stamp.  The Open item
+    called the counter "automatic and can't miss a change": it can miss a write through a pointer kept from an earlier
+    GetData, which is why WinRefLib checks for that and the raster drawers call Changed.  Done that way meanwhile.
+
+Q8. WinRefLib's check covers DrawImage and DrawCel, not DrawMaps: the maps' images are fonts and tile sets, made once
+    (a lazy font says Changed for each glyph it adds).  Checking maps means hashing every visible tile's rectangle each
+    paint.  Left out meanwhile; say if it should be added.

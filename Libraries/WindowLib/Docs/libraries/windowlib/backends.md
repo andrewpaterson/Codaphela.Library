@@ -215,8 +215,8 @@ that reads or misses pixels; its open questions are listed there.
 
 ## Not done
 
-- Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 and 2, the pixel calls and the drawers moved onto them,
-  are built, steps 3 to 6 aren't.
+- Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 to 3, the pixel calls, the drawers moved onto them and
+  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, steps 4 to 6 aren't.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.
 - As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status

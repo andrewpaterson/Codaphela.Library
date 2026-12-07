@@ -34,7 +34,7 @@ void CImageAccessorByte::Init(CImage* pcImage, CChannelsAccessorContiguous* pcAc
 	CImageAccessor::Init(pcImage, pcAccessor, bKillChannelAccessor);
 
 	miOffset = pcAccessor->miByteOffset;
-	miPixelStride = mpcImage->GetChannels()->GetByteStride();
+	miPixelStride = mpcImage->GetChannelsToRead()->GetByteStride();
 	miImageStride = miPixelStride * miWidth;
 	SyncDataCache();
 }
@@ -76,6 +76,6 @@ void CImageAccessorByte::Set(int32 x, int32 y, void* pvSource)
 //////////////////////////////////////////////////////////////////////////
 void CImageAccessorByte::SyncDataCache(void)
 {
-	mpucImageData = (uint8*)mpcImage->GetChannels()->GetData();
+	mpucImageData = (uint8*)mpcImage->GetChannelsToRead()->GetData();
 }
 

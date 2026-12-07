@@ -40,6 +40,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageCelBlitterCache.h"
 
 
+//The stamp of the last change to any image (CImage::Changed): each change takes the next, so no two changes have the same.
+uint64	guiImageChangeStamp = 0;
+
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -51,6 +54,7 @@ void CImage::PrivateInit(void)
 	msSize.Zero();
 	mpsImageChangingDesc = NULL;
 	mpBlitterCache = NULL;
+	Changed();
 }
 
 
@@ -308,6 +312,23 @@ void CImage::Class(void)
 	U_Data(SUInt32Vec2, msSize);
 	U_Pointer(mpsImageChangingDesc);
 	M_Pointer(mpBlitterCache);
+	U_UInt64(muiChangeStamp);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A loaded image's stamp was taken in the run that saved it, so it takes
+// a new one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImage::Load(CObjectReader* pcFile)
+{
+	bool	bResult;
+
+	bResult = CObject::Load(pcFile);
+	Changed();
+	return bResult;
 }
 
 
@@ -331,6 +352,7 @@ void CImage::ReInit(void)
 	Free();
 	mpBlitterCache = NULL;  //The blitters were made for the image as it was.
 	mcChannels.ReInit();
+	Changed();
 }
 
 
@@ -632,6 +654,7 @@ bool CImage::EndChange(void)
 		bResult = mcChannels.EndChange();
 		SafeFree(mpsImageChangingDesc);
 		mpBlitterCache = NULL;  //The blitters were made for the image as it was.
+		Changed();
 
 		if ((msSize.x > 0) && (msSize.y > 0) && (mcChannels.GetChannelOffsets()->NumElements() > 0) && (mcChannels.GetData() == NULL))
 		{
@@ -680,6 +703,8 @@ void CImage::Copy(Ptr<CImage> pSource)
 	}
 
 	mcChannels.Copy(&pSource->mcChannels);
+	mpBlitterCache = NULL;
+	Changed();
 
 	PostInit();
 }
@@ -724,6 +749,7 @@ void CImage::CopyIntoInitialised(Ptr<CImage> pSource)
 
 	mcChannels.CopyIntoInitialised(&pSource->mcChannels);
 	mpBlitterCache = NULL;  //The blitters were made for the image as it was.
+	Changed();
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -786,6 +812,7 @@ void CImage::ByteAlignChannels(void)
 void CImage::Black(void)
 {
 	mcChannels.Black();
+	Changed();
 }
 
 
@@ -796,6 +823,7 @@ void CImage::Black(void)
 void CImage::White(void)
 {
 	mcChannels.White();
+	Changed();
 }
 
 
@@ -806,14 +834,29 @@ void CImage::White(void)
 void CImage::SetData(void* pvData)
 {
 	mcChannels.SetData(pvData);
+	Changed();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The pixels, to be written: the image counts as changed (Changed).  A
+// pixel written later through a pointer kept from here must say so again.
 //
 //////////////////////////////////////////////////////////////////////////
-void* CImage::GetData(void) const
+void* CImage::GetData(void)
+{
+	Changed();
+	return mcChannels.GetData();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The pixels, to be read only: the image doesn't count as changed.
+//
+//////////////////////////////////////////////////////////////////////////
+const void* CImage::GetConstData(void) const
 {
 	return mcChannels.GetData();
 }
@@ -877,7 +920,48 @@ SSizeVec2 CImage::GetDimension(void) const
 //////////////////////////////////////////////////////////////////////////
 CChannels* CImage::GetChannels(void)
 {
+	//Accessors write the pixels through the channels.
+	Changed();
 	return &mcChannels;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The channels, for code that only reads the pixels through them (or
+// their format): the image doesn't count as changed.
+//
+//////////////////////////////////////////////////////////////////////////
+CChannels* CImage::GetChannelsToRead(void)
+{
+	return &mcChannels;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Says the image's pixels have changed since its stamp was taken, for code
+// that writes them through a pointer it kept (GetData).
+//
+//////////////////////////////////////////////////////////////////////////
+void CImage::Changed(void)
+{
+	guiImageChangeStamp++;
+	muiChangeStamp = guiImageChangeStamp;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// When the image last changed: the pixels, size or format are the same as
+// they were the last time this was the stamp, and no other image ever has
+// it.  A copy of the pixels elsewhere (a GPU's texture) need only be made
+// again when it differs.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CImage::GetChangeStamp(void) const
+{
+	return muiChangeStamp;
 }
 
 

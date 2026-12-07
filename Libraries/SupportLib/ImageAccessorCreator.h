@@ -45,6 +45,7 @@ protected:
 
 public:
 	void				Init(CImage* pcImage);
+	void				InitToRead(CImage* pcImage);
 	void				Kill(void);
 	CImageAccessor*		Create(void);
 	CImageAccessor*		CreateAndKill(void);

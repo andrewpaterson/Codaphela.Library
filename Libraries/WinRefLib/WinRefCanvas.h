@@ -63,6 +63,7 @@ public:
 protected:
 	void			SetColour(ARGB32 sColour);
 	bool			IsLent(void);
+	void			CheckDrawnCel(Ptr<CImageCel> pCel);
 	void			Poison(CInt32Rect* pcArea);
 };
 

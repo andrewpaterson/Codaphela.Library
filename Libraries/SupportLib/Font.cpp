@@ -294,7 +294,8 @@ bool CFont::HasPixels(SGlyphDescription* psDescription)
 //////////////////////////////////////////////////////////////////////////
 //
 // Draws the glyph's pixels into a lazy font's image if they aren't there.
-// They are drawn before any cel of the glyph so its blitter sees them.
+// They are drawn before any cel of the glyph so its blitter sees them, and
+// the image has changed (CImage::Changed): a GPU's copy of it is old.
 //
 //////////////////////////////////////////////////////////////////////////
 void CFont::EnsurePixels(SGlyphDescription* psDescription)
@@ -333,6 +334,7 @@ void CFont::EnsurePixels(SGlyphDescription* psDescription)
 		}
 	}
 	mabHasPixels.Set(psDescription->uiIndex, true);
+	mpImage->Changed();
 }
 
 

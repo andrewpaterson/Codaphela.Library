@@ -62,6 +62,7 @@ public:
 	SUInt32Vec2						msSize;
 	SImageChangingDesc*				mpsImageChangingDesc;
 	Ptr<CImageCelBlitterCache>		mpBlitterCache;  //The blitters that draw onto this image.  Not a clean place for it; another cache like it would need a better way to attach to images.
+	uint64							muiChangeStamp;  //When its pixels, size or format last changed (GetChangeStamp).
 
 public:
 	void					Init(void);
@@ -113,9 +114,13 @@ public:
 	void					White(void);
 
 	void					SetData(void* pvData);
-	void*					GetData(void) const;
+	void*					GetData(void);
+	const void*				GetConstData(void) const;
 	lsize					GetByteSize(void);
 	CChannels*				GetChannels(void);
+	CChannels*				GetChannelsToRead(void);
+	void					Changed(void);
+	uint64					GetChangeStamp(void) const;
 	lsize					GetPixelSize(void) const;
 	size					GetPixelByteStride(void) const;
 	size					GetPixelBitStride(void) const;
@@ -151,6 +156,8 @@ public:
 
 	void					Print(CChars* psz) override;
 	void					Dump(void) override;
+
+	bool					Load(CObjectReader* pcFile) override;
 
 protected:
 	void					PrivateInit(void);

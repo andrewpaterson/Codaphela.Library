@@ -30,11 +30,26 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 //////////////////////////////////////////////////////////////////////////
 //
+// For accessors that may write the image's pixels: the image counts as
+// changed (CImage::GetChannels).
 //
 //////////////////////////////////////////////////////////////////////////
 void CImageAccessorCreator::Init(CImage* pcImage)
 {
 	mcCreator.Init(pcImage->GetChannels());
+	mpcImage = pcImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// For accessors that only read the image's pixels: it doesn't count as
+// changed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageAccessorCreator::InitToRead(CImage* pcImage)
+{
+	mcCreator.Init(pcImage->GetChannelsToRead());
 	mpcImage = pcImage;
 }
 
@@ -161,7 +176,7 @@ void CImageAccessorCreator::AddAccess(CArraySize* paiChannels, EPrimitiveType eT
 //////////////////////////////////////////////////////////////////////////
 void CImageAccessorCreator::AddAccess(CImage* pcImage)
 {
-	mcCreator.AddAccess(pcImage->GetChannels());
+	mcCreator.AddAccess(pcImage->GetChannelsToRead());
 }
 
 

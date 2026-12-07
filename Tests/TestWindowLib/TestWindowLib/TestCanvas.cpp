@@ -1931,6 +1931,75 @@ void TestCanvasLendsPixels(void)
 
 //////////////////////////////////////////////////////////////////////////
 //																		//
+// An image or cel drawn again with other pixels must have a new change	//
+// stamp (CImage::GetChangeStamp): GetData gives one, and so does		//
+// Changed after a write through a kept pointer.  The reference factory	//
+// counts each draw that missed one.  A cel's pixels are only those of	//
+// its rectangle.														//
+//																		//
+//////////////////////////////////////////////////////////////////////////
+void TestCanvasCountsMissedChanges(void)
+{
+	STestWindow		cWindow;
+
+	ObjectsInit();
+	{
+		Ptr<CCanvas>	pCanvas;
+		Ptr<CImage>		pImage;
+		Ptr<CImageCel>	pCel;
+		uint8*			puiData;
+		uint64			uiStamp;
+
+		cWindow.Init("Stamps", 8, 4);
+		cWindow.pWindow->Show();
+		pCanvas = cWindow.pWindow->GetCanvas();
+
+		pImage = OMalloc<CImage>(2, 2, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pImage->Black();
+		uiStamp = pImage->GetChangeStamp();
+		AssertTrue(pImage->GetConstData() != NULL);
+		AssertTrue(uiStamp == pImage->GetChangeStamp());
+		puiData = (uint8*)pImage->GetData();
+		AssertTrue(uiStamp != pImage->GetChangeStamp());
+		pCanvas->DrawImage(0, 0, pImage);
+
+		//Written through the kept pointer: missed.
+		puiData[0] = 10;
+		pCanvas->DrawImage(0, 0, pImage);
+		AssertInt(1, cWindow.pFactory->NumMissedChanges());
+
+		//Said so: not missed; drawn the same again: nothing to miss.
+		puiData[0] = 20;
+		pImage->Changed();
+		pCanvas->DrawImage(0, 0, pImage);
+		pCanvas->DrawImage(0, 0, pImage);
+		AssertInt(1, cWindow.pFactory->NumMissedChanges());
+
+		//The cel is the image's top left pixel: a change beside it isn't the cel's.
+		pCel = OMalloc<CImageCel>(pImage, 0, 0, 1, 1);
+		pCanvas->DrawCel(4, 0, pCel);
+		puiData[3] = 30;
+		pCanvas->DrawCel(4, 0, pCel);
+		AssertInt(1, cWindow.pFactory->NumMissedChanges());
+		puiData[0] = 40;
+		pCanvas->DrawCel(4, 0, pCel);
+		AssertInt(2, cWindow.pFactory->NumMissedChanges());
+		((uint8*)pImage->GetData())[0] = 50;
+		pCanvas->DrawCel(4, 0, pCel);
+		AssertInt(2, cWindow.pFactory->NumMissedChanges());
+
+		cWindow.pFactory->ClearMissedChanges();
+		pCel = NULL;
+		pImage = NULL;
+		pCanvas = NULL;
+	}
+	cWindow.Kill();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
 void TestCanvas(void)
@@ -1964,6 +2033,7 @@ void TestCanvas(void)
 	TestCanvasScrolledOutOfSight();
 	TestCanvasSolidFillsDrawnIntoWindow();
 	TestCanvasLendsPixels();
+	TestCanvasCountsMissedChanges();
 
 	TestStatistics();
 }
