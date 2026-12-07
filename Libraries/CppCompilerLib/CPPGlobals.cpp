@@ -114,6 +114,7 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 	bool						bThread;
 	bool						bDestroyed;
 	bool						bShared;
+	bool						bDeclared;
 
 	pcSpecifiers = pcDeclaration->mpcSpecifiers;
 	if (pcSpecifiers && !mpcUnit->GetEnums()->CheckEnumerators(pcSpecifiers->mpcType))
@@ -238,11 +239,19 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			bResult = false;
 			continue;
 		}
+		bDeclared = pcVariable != NULL;
 		if (!pcVariable)
 		{
 			pcVariable = mpcUnit->AddVariable(mpcUnit->GetGlobalVariables(), pcInit->mpcSymbol, psType, CPPVS_Global, 0);
 		}
 		pcVariable->mbInternal |= !pcVariable->mpcClass && ((pcSpecifiers->muiFlags & CPPDS_STATIC) != 0);
+		if (!pcVariable->mpcClass && !bDeclared && psType->InnermostElement()->bConst && !psType->InnermostElement()->bVolatile && !(pcSpecifiers->muiFlags & (CPPDS_EXTERN | CPPDS_INLINE)) && !pcVariable->mbCLinkage && (pcVariable->mszArguments.Length() == 0) && !mpcUnit->IsCSource())
+		{
+			//A const (or constexpr) variable at namespace scope that isn't volatile is the unit's own, unless it is
+			//extern, inline, declared before (extern const int k; then const int k = 3;) or C's: C gives a file scope
+			//const external linkage.  [basic.link] 3
+			pcVariable->mbInternal = true;
+		}
 		pcVariable->mbRestrict |= mpcUnit->IsRestrictPointer(pcInit->mpcDeclarator);
 		if (pcVariable->mbDefined)
 		{

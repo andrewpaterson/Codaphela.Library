@@ -103,6 +103,14 @@ Step 5 (E).  A namespace-scope const variable that isn't extern or inline (inter
 	unit's object, as a static one does.  A C unit (CConversions) keeps its .global: C gives a file-scope const
 	external linkage.  Tests: two units each defining const int kSize, linked and each reading its own; a C unit's
 	const read from another unit.
+	Built 2026-12-07: CCPPGlobals::GlobalDeclaration makes such a variable mbInternal unless it is volatile, extern,
+	inline, declared before, C linkage, a variable template's instance, or in a C build (mbCConversions is the
+	build's, not the file's).  TestCPPCallsConstPerUnit (A and B each define const int kSize and a const array, and
+	each reads its own at its own address; an extern const and one declared extern before are read across; a C
+	build's const read from another C unit), checked with g++ and gcc, refused before ("Symbol is also defined in
+	A.cpp '_kSize'"); const int memcpy32 now links beside Libc65's _memcpy32.  basic.md, output.md, declarations.md
+	and names.md; with the last of the five gone, names.md's Labels that can meet became What keeps labels apart
+	(step 6's rewrite), its one exception left a class in an unnamed namespace's public vtable.
 
 Step 6.  The pages: names.md (the grammar, At a glance, Templates, Unnamed namespaces, Closures, and Labels that can
 	meet rewritten as what keeps labels apart), linkage in declarations.md for E, and wherever a page shows a label

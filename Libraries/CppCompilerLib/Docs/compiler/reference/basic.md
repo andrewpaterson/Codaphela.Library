@@ -90,9 +90,7 @@ an inline function, a template's instance and the like, as long as every definit
 | Two units that define a class, an inline function or a template differently | Not seen: the program has the first unit's copy of what was merged, and each unit's code uses its own class layout. |
 
 A class has no label, so two units may define the same class name differently without the link
-noticing; that breaks [basic.def.odr] p6, and each unit then works with its own layout.  A
-namespace scope `const` variable is a special case here, as the compiler makes its label public
-where C++14 gives it internal linkage ([below](#linkage-across-units)).
+noticing; that breaks [basic.def.odr] p6, and each unit then works with its own layout.
 
 ## Scopes
 
@@ -465,7 +463,7 @@ declaration of one variable or function must give it the same type, in a block t
 
 ### Linkage across units
 
-<!-- tests TestCPPBasicLinkageAcrossUnits -->
+<!-- tests TestCPPBasicLinkageAcrossUnits TestCPPCallsConstPerUnit -->
 
 The compiler turns linkage into labels, and the linker joins units by the labels that are public
 ([Names](names.md), [Assembly Output](output.md#labels-public-and-local)):
@@ -484,15 +482,13 @@ parameters' types but not its result, so a unit that declares `long F();` for an
 links and reads the result wrongly; one that declares `int F(long)` for `int F(int)` fails to link,
 as the labels differ (`_F__Fl` is defined by no unit).  Two units that each define `int gd` don't
 link: `Symbol is also defined in` the other unit (`#!case TestCPPBasicLinkageAcrossUnits`, on both
-processors).
+processors).  Two units that each define `const int kSize` each read their own, and a `const`
+defined `extern` in one is read from another (`#!case TestCPPCallsConstPerUnit`).  In a C build
+(C conversions) a file scope `const` is public, as C gives it external linkage: a C unit's
+`const int kShared = 7;` is read from another C unit's `extern const int kShared;`.
 
-The compiler differs from C++14 in three places here, each with what it does:
+The compiler differs from C++14 in two places here, each with what it does:
 
-- A namespace scope `const` or `constexpr` variable that isn't `static` gets a public label, though
-  C++14 gives it internal linkage.  `#!case BasicLinkageInternal` builds one unit and can't see
-  it; two units that each define `const int kSize = 3;` don't link, nor does one that defines a
-  `const` named as a Libc65 routine (`_memcpy32` on the W65C816).  `static const` links
-  ([Assembly Output](output.md#labels-public-and-local)).
 - A class in an unnamed namespace has its member functions local to the unit, but its vtable and
   type info labels are public and every unit's unnamed namespace is `_Unnamed0`, so two units'
   different `namespace { struct H; }` share one vtable
@@ -961,8 +957,7 @@ The compiler differs from C++14 in this clause in these places, each said in its
 - It refuses what C++14 takes: `::operator new` and `::operator delete` called by name in a unit
   that doesn't include `<new>` or declare them
   ([allocation functions](#dynamic-allocation-and-deallocation-functions)).
-- A namespace scope `const` variable gets a public label, not internal linkage, and a class in an
-  unnamed namespace public vtable and type info labels shared by every unit
+- A class in an unnamed namespace has public vtable and type info labels shared by every unit
   ([linkage across units](#linkage-across-units)).
 - A global nothing refers to is left out with its constructor and destructor, where C++14 keeps a
   variable whose initialisation has an effect ([start and termination](#start-and-termination)).

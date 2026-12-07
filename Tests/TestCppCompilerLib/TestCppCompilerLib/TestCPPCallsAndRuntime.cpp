@@ -21,10 +21,11 @@ CCPPCompileOptions*	TestCPP816Options(void);	//TestCPPW65C816.cpp
 
 //How a program here is built (TestCPPCallsRun): with exceptions (CCPPCompileOptions::mbExceptions, and the Libc65 units
 //they stand on), with the Libc65 units of stdlib.h and new (as libraries: only what the program calls is linked), and
-//with the soft float.
+//with the soft float, and as C (CCPPCompileOptions::mbCConversions, the whole build's).
 #define TEST_CPP_CALLS_EXCEPTIONS	1
 #define TEST_CPP_CALLS_LIBRARY		2
 #define TEST_CPP_CALLS_SOFT_FLOAT	4
+#define TEST_CPP_CALLS_C			8
 
 #define TEST_CPP_CALLS_STEPS		2000000
 #define TEST_CPP_CALLS_NOT_RUN		(-1000000)	//What TestCPPCallsRun gives for a program that didn't build or stop.
@@ -168,6 +169,7 @@ static int32 TestCPPCallsRunUnits(const char** aszSources, const char* szLibrary
 	cBuilder.Init();
 	cBuilder.SetTarget(eTarget);
 	cBuilder.GetOptions()->mbExceptions = (iFlags & TEST_CPP_CALLS_EXCEPTIONS) != 0;
+	cBuilder.GetOptions()->mbCConversions = (iFlags & TEST_CPP_CALLS_C) != 0;
 	if (pszListing)
 	{
 		cFileUtil.RemoveDir(TEST_CPP_CALLS_LISTINGS);
@@ -524,6 +526,64 @@ void TestCPPCallsUnitOrder(void)
 	aszSources[4] = NULL;
 	AssertInt(2133, TestCPPCallsRunUnits(aszSources, szLibrary, CPPT_65C64, 0, NULL));
 	AssertInt(2133, TestCPPCallsRunUnits(aszSources, szLibrary, CPPT_W65C816, 0, NULL));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A namespace-scope const variable is its unit's own ([basic.link] p3): A
+// and B each define kSize and kName, each reads its own, at addresses of
+// its own (3, 4, 'A' and 'B': 3412).  One that is extern, or declared
+// extern before it is defined, is the program's, read from the other unit
+// (75).  In a C build a file scope const is the program's, as C has it
+// (7 from B.c's extern).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPPCallsConstPerUnit(void)
+{
+	static const char*	szA =
+		"const int kSize = 3;\n"
+		"const char kName[2][2] = { { 'A', 0 }, { 0, 0 } };\n"
+		"extern const int kE = 7;\n"
+		"extern const int kD;\n"
+		"const int kD = 5;\n"
+		"const int* SizeA(void) { return &kSize; }\n"
+		"const char* NameA(void) { return kName[0]; }\n";
+	static const char*	szB =
+		"const int kSize = 4;\n"
+		"const char kName[2][2] = { { 'B', 0 }, { 0, 0 } };\n"
+		"extern const int kE;\n"
+		"extern const int kD;\n"
+		"const int* SizeA(void);\n"
+		"const char* NameA(void);\n"
+		"int main(void)\n"
+		"{\n"
+		"\tint r = *SizeA() * 1000 + kSize * 100 + (NameA()[0] == 'A') * 10 + (kName[0][0] == 'B') * 2;\n"
+		"\tif (SizeA() == &kSize || NameA() == kName[0]) r = 0;\n"
+		"\treturn (r == 3412) ? kE * 10 + kD : r;\n"
+		"}\n";
+	static const char*	szCA = "const int kShared = 7;\n";
+	static const char*	szCB =
+		"extern const int kShared;\n"
+		"int main(void) { return kShared; }\n";
+	const char*			aszSources[5];
+	const char*			aszC[5];
+
+	aszSources[0] = "A.cpp";
+	aszSources[1] = szA;
+	aszSources[2] = "B.cpp";
+	aszSources[3] = szB;
+	aszSources[4] = NULL;
+	AssertInt(75, TestCPPCallsRunUnits(aszSources, NULL, CPPT_65C64, 0, NULL));
+	AssertInt(75, TestCPPCallsRunUnits(aszSources, NULL, CPPT_W65C816, 0, NULL));
+
+	aszC[0] = "A.c";
+	aszC[1] = szCA;
+	aszC[2] = "B.c";
+	aszC[3] = szCB;
+	aszC[4] = NULL;
+	AssertInt(7, TestCPPCallsRunUnits(aszC, NULL, CPPT_65C64, TEST_CPP_CALLS_C, NULL));
+	AssertInt(7, TestCPPCallsRunUnits(aszC, NULL, CPPT_W65C816, TEST_CPP_CALLS_C, NULL));
 }
 
 
@@ -1341,6 +1401,7 @@ void TestCPPCallsAndRuntime(void)
 	TestCPPCallsMainWithoutReturn();
 	TestCPPCallsTemplateStaticOrder();
 	TestCPPCallsUnitOrder();
+	TestCPPCallsConstPerUnit();
 	TestCPPCallsStartUpExceptions();
 	TestCPPCallsAtExitDuringExit();
 	TestCPPCallsQuickExit();

@@ -194,10 +194,12 @@ A reference bound to a temporary has the temporary at a label of its own, `__Bou
 reference's (`_r__Bound`), public as the reference is: `.global` for a global reference, local for
 a `static` one (`#!case TestCPPOutputLabelBindings`).
 
-A namespace-scope `const` or `constexpr` variable that isn't `static` is `.global`, where C++14
-gives it internal linkage ([basic.link] p3).  So two units that each define `const int kSize = 3;`
-define the same label and don't link; one that defines `const int memcpy32 = 5;` doesn't link on
-the W65C816, where Libc65's assembly defines `_memcpy32`.  `static const int kSize = 3;` links.
+A namespace-scope `const` or `constexpr` variable is local, as a `static` one is: C++14 gives it
+internal linkage ([basic.link] p3), unless it is `volatile`, `extern` or `inline`, or was declared
+`extern` before, when it is `.global`.  So two units that each define `const int kSize = 3;` each
+have their own `_kSize`, and one that defines `const int memcpy32 = 5;` links beside Libc65's
+`_memcpy32`.  In a C build (C conversions) it is `.global`, as C gives a file scope `const`
+external linkage ([Basic Concepts](basic.md#linkage-across-units)).
 
 Each overload of a function has a label of its own, so they live side by side in one program:
 `int Take(nullptr_t n, int* p)` is `_Take__FDnPi` and `int Take(void* pv, int* p)` is

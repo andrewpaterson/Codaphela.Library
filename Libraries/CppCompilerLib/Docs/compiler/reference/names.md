@@ -64,7 +64,7 @@ character names: `int café(int)` is `_café__Fi`, the same label as `int café(
 The parts of a label are joined by `__`, and the compiler's own parts (`__0`, `__F`, `__T`) start
 with it.  C++ reserves names that hold `__` to the implementation ([global.names] p1), so a
 program that keeps to that rule can't make a name that looks like one of these parts.  Some
-labels can still meet: see [Labels that can meet](#labels-that-can-meet).
+labels can still meet: see [What keeps labels apart](#what-keeps-labels-apart).
 
 ## The grammar
 
@@ -491,7 +491,7 @@ among the lambdas in the function's definition, from 0, in the order they are wr
 | A global in a namespace | the namespace first | `_N__x` |
 | A static data member | as a member | `_P__sCount` |
 | A member of a global anonymous union | `_` and the member's name | `static union { int ua; char uc; };` has `_ua` |
-| A `const` global | `_` and its name | `const int kSize = 3;` is `_kSize` |
+| A `const` global | the same, local to the object unless `extern` or in a C build | `const int kSize = 3;` is `_kSize` (`#!case TestCPPCallsConstPerUnit`) |
 
 A global reference bound to a temporary has the temporary at its label and `__Bound`:
 `const T& gRef = T(5);` is `_gRef` and `_gRef__Bound`.  A global with a destructor has an exit
@@ -593,11 +593,29 @@ The runtime's labels have no `_` in front, so no C++ name can make one.  Which l
 and which are local to the object, and how a label shared by units (an inline function's, a
 template instance's, a vtable's) is merged, is in [Assembly output](output.md).
 
-## Labels that can meet
+## What keeps labels apart
 
-The scheme keeps different things apart for a program that keeps to the reserved names, with
-these exceptions.  Each is where the compiler differs from C++14:
+A program that keeps to the reserved names ([global.names] p1: none with `__`, none starting with
+`_` and a capital letter) has a label of its own for each thing with linkage, and one label for
+it however many units name it:
 
-- A namespace-scope `const` variable has internal linkage in C++14 ([basic.link] p3), but its
-  label is public: `const int kSize = 3;` is `.global _kSize`, so two units that each define a
-  `kSize` define the same label.
+- A C name (`extern "C"`) has no `__`, and every C++ function's label has one: its parameters'
+  `__F`, `__Fv` at global scope without parameters, or its namespace's or class's.
+  `extern "C" int F(int)` and `int F()` are `_F` and `_F__Fv`
+  (`#!case DclLinkageCBesideCppOverload`).
+- The unit's own scopes, an unnamed namespace, an unnamed class and a closure, are `_Unnamed` and
+  a number, a name no program can declare ([Unnamed namespaces](#unnamed-namespaces),
+  [Closures](#closures)).
+- A function given as a template argument is its whole label, so two functions of one name in
+  different namespaces, or two overloads, make two instances; a function and its address make one,
+  as C++14 has them ([Templates](#templates)).
+- What has internal linkage is local to its unit's object, so two units' are two things: a
+  `static` global, a namespace-scope `const` ([Variables](#variables)), and what an unnamed
+  namespace declares.
+
+A name that breaks the rule can meet a label: `extern "C" int F__Fv(int)` is `_F__Fv`, which
+`int F()` is too.  One place is left where labels meet though the program keeps the rule, where
+the compiler differs from C++14: a class in an unnamed namespace has public vtable and type info
+labels, and every unit's unnamed namespace is `_Unnamed0`, so two units' different
+`namespace { struct H; }` share one vtable
+([Objects at Run Time](objects.md#labels-and-equality-across-units)).

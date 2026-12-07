@@ -278,8 +278,8 @@ constructor to give its members values needs an initialiser, as any `const` obje
 `#!case DclConstexprDefaultUninitialisedRefused`.
 
 A namespace scope `constexpr` variable is put in the program's data with its value, with no code
-to make it ([Constant Expressions](constants.md#constant-initialisation)).  Its label is public,
-where C++14 gives it internal linkage ([Basic Concepts](basic.md#linkage-across-units)).
+to make it ([Constant Expressions](constants.md#constant-initialisation)).  Its label is local to
+its unit, as C++14 gives it internal linkage ([Basic Concepts](basic.md#linkage-across-units)).
 
 ### Static data members
 
@@ -1003,9 +1003,6 @@ and a size of 8 on both processors `#!case Alignment`.  What alignments are take
 
 The compiler differs from C++14 in these, each said in its section above:
 
-- A namespace scope `const` or `constexpr` variable that isn't `static` gets a public label,
-  where C++14 gives it internal linkage ([constexpr variables](#constexpr-variables),
-  [Basic Concepts](basic.md#linkage-across-units)).
 - `extern int b;` then `static int b = 2;`, and `int F();` then `static int F()`, are accepted;
   the function's label is left public ([static and extern](#static-and-extern)).
 - A string literal in an inline function is each unit's own ([inline](#inline)).
