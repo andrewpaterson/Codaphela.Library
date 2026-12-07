@@ -12,13 +12,8 @@
 #include "SupportLib/ShapeSmoothUnion.h"
 #include "SupportLib/ShapeTransform.h"
 #include "TestLib/Assert.h"
-
-
-void			AssertShapeGradient(CShape* pcShape, SFloat32Vec3* psPosition, float32 fX, float32 fY, float32 fZ);
-bool			TestShapeWrite(char* szDirectory, CShape* pcShape);
-CBaseObject*	TestShapeRead(char* szDirectory, const char* szName);
-size			CountMeshMemoryObjects(const char* szClassName);
-float32			TestShapeRandom(uint32* puiState);
+#include "TestShape.h"
+#include "TestMeshModifierStack.h"
 
 
 #define SHAPE_BOUND_CELLS	12

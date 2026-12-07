@@ -18,6 +18,7 @@
 #include "SupportLib/Capsule.h"
 #include "SupportLib/MeshEditor.h"
 #include "TestLib/Assert.h"
+#include "TestShape.h"
 
 
 //////////////////////////////////////////////////////////////////////////

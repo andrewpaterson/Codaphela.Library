@@ -16,9 +16,7 @@
 #include "SupportLib/MeshTorusEditor.h"
 #include "SupportLib/MeshTubeEditor.h"
 #include "TestLib/Assert.h"
-
-
-size CountMeshMemoryObjects(const char* szClassName);
+#include "TestMeshModifierStack.h"
 
 
 enum ETestMeshShape

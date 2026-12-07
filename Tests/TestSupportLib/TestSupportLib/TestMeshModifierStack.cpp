@@ -33,6 +33,7 @@
 #include "SupportLib/MeshBoxEditor.h"
 #include "SupportLib/MeshSphereEditor.h"
 #include "TestLib/Assert.h"
+#include "TestMeshModifierStack.h"
 
 
 //////////////////////////////////////////////////////////////////////////

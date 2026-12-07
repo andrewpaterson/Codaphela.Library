@@ -167,7 +167,9 @@
   <ItemGroup>
     <ClInclude Include="AssertImage.h" />
     <ClInclude Include="SupportAssert.h" />
+    <ClInclude Include="TestMeshModifierStack.h" />
     <ClInclude Include="TestReadImage.h" />
+    <ClInclude Include="TestShape.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Log.txt" />

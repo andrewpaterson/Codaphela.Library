@@ -11,9 +11,7 @@
 #include "SupportLib/MeshSmoothFaces.h"
 #include "SupportLib/MeshSmoothGroups.h"
 #include "TestLib/Assert.h"
-
-
-size CountMeshMemoryObjects(const char* szClassName);
+#include "TestMeshModifierStack.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -7,13 +7,10 @@
 #include "SupportLib/Box.h"
 #include "SupportLib/ConvexHull.h"
 #include "TestLib/Assert.h"
+#include "TestShape.h"
 
 
-void			AssertShapeGradient(CShape* pcShape, SFloat32Vec3* psPosition, float32 fX, float32 fY, float32 fZ);
 void			AssertShapeIsBound(CShape* pcShape);
-bool			TestShapeWrite(char* szDirectory, CShape* pcShape);
-CBaseObject*	TestShapeRead(char* szDirectory, const char* szName);
-float32			TestShapeRandom(uint32* puiState);
 
 
 //////////////////////////////////////////////////////////////////////////

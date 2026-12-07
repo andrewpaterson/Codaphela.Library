@@ -13,11 +13,7 @@
 #include "SupportLib/Torus.h"
 #include "SupportLib/Tube.h"
 #include "TestLib/Assert.h"
-
-
-void			AssertShapeGradient(CShape* pcShape, SFloat32Vec3* psPosition, float32 fX, float32 fY, float32 fZ);
-bool			TestShapeWrite(char* szDirectory, CShape* pcShape);
-CBaseObject*	TestShapeRead(char* szDirectory, const char* szName);
+#include "TestShape.h"
 
 
 //////////////////////////////////////////////////////////////////////////

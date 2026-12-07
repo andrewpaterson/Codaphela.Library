@@ -4,9 +4,7 @@
 #include "BaseLib/Numbers.h"
 #include "SupportLib/QuickHull.h"
 #include "TestLib/Assert.h"
-
-
-float32	TestShapeRandom(uint32* puiState);
+#include "TestShape.h"
 
 
 //////////////////////////////////////////////////////////////////////////
