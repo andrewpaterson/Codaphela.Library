@@ -198,6 +198,7 @@
     <ClInclude Include="SoundVoice.h" />
     <ClInclude Include="SoundCelVoice.h" />
     <ClInclude Include="SoundStreamVoice.h" />
+    <ClInclude Include="ModuleVoice.h" />
     <ClInclude Include="TextArea.h" />
     <ClInclude Include="RichDocument.h" />
     <ClInclude Include="RichView.h" />
@@ -362,6 +363,7 @@
     <ClCompile Include="SoundVoice.cpp" />
     <ClCompile Include="SoundCelVoice.cpp" />
     <ClCompile Include="SoundStreamVoice.cpp" />
+    <ClCompile Include="ModuleVoice.cpp" />
     <ClCompile Include="InputTimes.cpp" />
     <ClCompile Include="Window.cpp" />
     <ClCompile Include="WindowTick.cpp" />

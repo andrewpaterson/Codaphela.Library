@@ -12,6 +12,9 @@
 #include "WindowLib/SoundMixer.h"
 #include "WindowLib/SoundCelVoice.h"
 #include "WindowLib/SoundStreamVoice.h"
+#include "WindowLib/ModuleVoice.h"
+#include "SupportLib/MODReader.h"
+#include "SupportLib/XMReader.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
@@ -362,6 +365,145 @@ void TestSoundMixerStreamVoice(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of the first uiFrames frames the mixer wrote differ from the
+// player's own render.
+//
+//////////////////////////////////////////////////////////////////////////
+static lsize NumModuleFramesDifferent(CTestNativeSoundMixer* pcNative, int16* paiExpected, lsize uiFrames)
+{
+	lsize	i;
+	lsize	uiDifferent;
+
+	uiDifferent = 0;
+	for (i = 0; i < uiFrames; i++)
+	{
+		if ((pcNative->Left(i) != paiExpected[i * 2]) || (pcNative->Right(i) != paiExpected[i * 2 + 1]))
+		{
+			uiDifferent++;
+		}
+	}
+	return uiDifferent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A module voice plays what its player renders, frame for frame at the
+// mixer's rate: played once it finishes (its last frame, which a stream
+// keeps to play from, isn't heard) and is taken out of the mixer; looping
+// it goes on, as the player does.  Input/Sound's modules are copies of
+// TestSupportLib's Input/MOD/Basic.mod and Input/XM/Basic.xm.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundMixerModuleVoice(bool bXM)
+{
+	Ptr<CTestSoundFactory>	pSoundFactory;
+	Ptr<CSoundMixer>		pMixer;
+	CTestNativeSoundMixer*	pcNative;
+	Ptr<CModuleVoice>		pVoice;
+	Ptr<CModSong>			pModSong;
+	Ptr<CXMSong>			pXMSong;
+	CModPlayer				cModPlayer;
+	CXMPlayer				cXMPlayer;
+	Ptr<CSound>				pExpected;
+	lsize					uiSongFrames;
+	lsize					uiMixes;
+	int16*					paiLooped;
+	lsize					uiLoopedFrames;
+	char					szMod[] = "Input" _FS_ "Sound" _FS_ "Basic.mod";
+	char					szXM[] = "Input" _FS_ "Sound" _FS_ "Basic.xm";
+
+	pSoundFactory = OMalloc<CTestSoundFactory>(&gcMemoryAllocator);
+	{
+		if (bXM)
+		{
+			pXMSong = LoadXM(szXM);
+			AssertTrue(pXMSong.IsNotNull());
+			cXMPlayer.Init(pXMSong, 44100);
+			pExpected = cXMPlayer.RenderSong(PT_int16);
+			cXMPlayer.Kill();
+		}
+		else
+		{
+			pModSong = LoadMOD(szMod);
+			AssertTrue(pModSong.IsNotNull());
+			cModPlayer.Init(pModSong, 44100);
+			pExpected = cModPlayer.RenderSong(PT_int16);
+			cModPlayer.Kill();
+		}
+		uiSongFrames = pExpected->GetNumFrames();
+		AssertTrue(uiSongFrames > 44100 / 2);
+
+		//Played once.
+		pMixer = OMalloc<CSoundMixer>(&pSoundFactory, (uint32)44100);
+		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
+		pVoice = bXM ? OMalloc<CModuleVoice>(pXMSong, (uint32)44100, false) : OMalloc<CModuleVoice>(pModSong, (uint32)44100, false);
+		AssertTrue(pVoice->IsXM() == bXM);
+		pMixer->AddVoice(&pVoice);
+		for (uiMixes = 0; (pMixer->NumVoices() > 0) && (uiMixes < 1000); uiMixes++)
+		{
+			pMixer->Mix(1000);
+		}
+		AssertSize(0, pMixer->NumVoices());
+		AssertTrue(pVoice->IsFinished());
+		AssertTrue(pVoice->IsSongFinished());
+		AssertLong(uiSongFrames - 1, pVoice->NumFramesPlayed());
+		AssertLong(1, pVoice->NumUnderruns());  //Running out at the song's end.
+		AssertLong(0, pVoice->NumDroppedFrames());
+		AssertLSize(0, NumModuleFramesDifferent(pcNative, (int16*)pExpected->GetData(), uiSongFrames - 1));
+		AssertShort(0, pcNative->Left(uiSongFrames - 1));
+		AssertShort(0, pcNative->Right(uiSongFrames - 1));
+		pVoice = NULL;
+		pMixer = NULL;
+
+		//Looping, for two and a half times the song.
+		uiLoopedFrames = (uiSongFrames * 5) / 2;
+		paiLooped = (int16*)malloc((size)(uiLoopedFrames * 2 * sizeof(int16)));
+		if (bXM)
+		{
+			cXMPlayer.Init(pXMSong, 44100);
+			cXMPlayer.SetLooping(true);
+			AssertLSize(uiLoopedFrames, cXMPlayer.Render(paiLooped, uiLoopedFrames));
+			cXMPlayer.Kill();
+		}
+		else
+		{
+			cModPlayer.Init(pModSong, 44100);
+			cModPlayer.SetLooping(true);
+			AssertLSize(uiLoopedFrames, cModPlayer.Render(paiLooped, uiLoopedFrames));
+			cModPlayer.Kill();
+		}
+		pMixer = OMalloc<CSoundMixer>(&pSoundFactory, (uint32)44100);
+		pcNative = (CTestNativeSoundMixer*)pMixer->GetNativeMixer();
+		pVoice = bXM ? OMalloc<CModuleVoice>(pXMSong, (uint32)44100, true) : OMalloc<CModuleVoice>(pModSong, (uint32)44100, true);
+		pMixer->AddVoice(&pVoice);
+		for (uiMixes = 0; uiMixes < uiLoopedFrames / 1000; uiMixes++)
+		{
+			pMixer->Mix(1000);
+		}
+		AssertSize(1, pMixer->NumVoices());
+		AssertFalse(pVoice->IsSongFinished());
+		AssertLong(0, pVoice->NumUnderruns());
+		AssertLSize(0, NumModuleFramesDifferent(pcNative, paiLooped, (uiLoopedFrames / 1000) * 1000));
+		free(paiLooped);
+
+		//Stopped, it is taken out.
+		pVoice->Stop();
+		pMixer->Mix(1000);
+		AssertSize(0, pMixer->NumVoices());
+
+		pVoice = NULL;
+		pMixer = NULL;
+		pExpected = NULL;
+		pModSong = NULL;
+		pXMSong = NULL;
+	}
+	pSoundFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How many frames the mixer has written to the test's host, which its
 // thread writes under its lock.
 //
@@ -625,6 +767,8 @@ void TestSoundMixer(void)
 	TestSoundMixerCelVoice();
 	TestSoundMixerLoopAndResample();
 	TestSoundMixerStreamVoice();
+	TestSoundMixerModuleVoice(false);
+	TestSoundMixerModuleVoice(true);
 	TestSoundMixerWindow();
 	TestSoundMixerWindowWaits();
 

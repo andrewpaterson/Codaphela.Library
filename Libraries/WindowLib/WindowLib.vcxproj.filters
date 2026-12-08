@@ -147,6 +147,9 @@
     <ClInclude Include="SoundStreamVoice.h">
       <Filter>Source\Sound</Filter>
     </ClInclude>
+    <ClInclude Include="ModuleVoice.h">
+      <Filter>Source\Sound</Filter>
+    </ClInclude>
     <ClInclude Include="NativeWindow.h">
       <Filter>Source\Component\Window</Filter>
     </ClInclude>
@@ -633,6 +636,9 @@
       <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="SoundStreamVoice.cpp">
+      <Filter>Source\Sound</Filter>
+    </ClCompile>
+    <ClCompile Include="ModuleVoice.cpp">
       <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="NativeWindow.cpp">
