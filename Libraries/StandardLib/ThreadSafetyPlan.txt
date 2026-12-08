@@ -1675,6 +1675,105 @@ Steps
             CWorkspaceIndex::IsIndexedByAnother taking the lock on Edits.
         d3. Pages, as step 27's d5.
             Built 2026-12-08, with step 27's d5.
+  29. A LogiCim import cancelled on a display.  PLANNED 2026-12-08; not built.
+      The problem.  threads.md's Not done: the KiCad import's Cancel (its CProgressDialog, the stop flag the boards'
+      jobs read) was run headless only (LogicimApp's script step cancelimport:<file>), never clicked (2026-11-19).
+      d1. LogiCim run under Xephyr :5 with a scratch HOME, the 13-board project imported and Cancel clicked part way
+          (xdotool), three times at different points: the dialog closes, the jobs stop within the 0.2 to 1.0 s the
+          page gives, the project is as it was before the import, and nothing is left running or leaked (the run's
+          end counts).  A picture of the dialog as it cancels, and the times.
+      d2. threads.md's item taken away, or what was found put there in its place.
+
+  30. CThreadMallocator over long runs, and in Debug.  PLANNED 2026-12-08; not built.
+      The problem.  threads.md's Not done: CThreadMallocator was measured in short runs, Release only (the prototype
+      2026-11-17, Windows 2026-12-07).  Fragmentation over a long run, and what a Debug build costs, aren't known.
+      Every object and plain unknown has been on it since step 23 (decision 9).
+      d1. TestThreadMallocatorSpeed gains a long run, off unless THREAD_MALLOCATOR_LONG gives its minutes: threads
+          churning blocks whose sizes drift over the run (so lists filled early go unused later), a share of them
+          freed by other threads, threads ending and new ones taking up their arenas.  Every few seconds it logs the
+          bytes allocated, the bytes held from the system (chunks and big blocks) and their ratio, and the same run
+          on malloc beside it (its resident size).
+      d2. Run on Linux, Release x64, 30 minutes at 1, 4 and 12 threads: the ratio must level off, not keep growing.
+          The short patterns run in Debug x64, beside malloc in Debug.  What is found that needs a change is put to
+          the user before it is made.
+      d3. threads.md: the Measurements row and the Not done item.
+
+  31. SetDirty without the lock.  PLANNED 2026-12-08; d1 not built, the rest waits for d1 and a decision.
+      The problem.  threads.md's Not done: CBaseObject::SetDirty is a writer (OBJECTS_WRITE, BaseObject.cpp:936), and
+      every assignment that changes a primitive field calls it (CPrimitive::Assign, through CPrimitiveObject::SetDirty
+      on the embedding container; CString's too, String.cpp:120).  With the locking on, a thread setting an int field
+      takes the lock and waits for every reader.  No application does that on several threads today (Sculpt's bake
+      and the LogiCim import use plain data), so nobody feels it yet.
+      What is known.  The dirty bit is in muiFlags (uint16) with the other OBJECT_FLAGS_.  Every other write to
+      muiFlags is a writer's (WEAKLY_HELD at Objects.cpp:1069 and 1084, FREED, TESTED_FOR_SANITY, Adopt's DIRTY), and
+      readers and writers never overlap (level 2), so a reader's atomic OR can only meet other readers' ORs.
+      BaseLib/Atomic.h has loads, but no OR on 16 bits (_InterlockedOr16, __atomic_fetch_or).  SetDirty(false) is
+      a save's, and stays a writer.  A hollow's SetDirty (CHollowEmbeddedObject) is an override, and stays as it is.
+      The proposal.  SetDirty(true) first reads the flags whole (a relaxed load): already dirty, it returns, with no
+      lock; this is most assignments after the first.  Otherwise, as a reader, an atomic OR of the bit.  Every
+      write of muiFlags becomes whole, so ThreadSanitizer sees no race.
+      d1. Measured first: a TestObjectsSpeed case, threads assigning an int field of their own objects and of one
+          shared object (the class's own lock round it, as the contract says), at 1, 4 and 12 threads, and one thread
+          with the locking off in callgrind.  Decided after it: build d2 to d4 if the threads' cost is the lock's;
+          if not, the item is closed with the measurement as the reason.
+      d2. Atomic.h's OR on 16 bits (MSVC and g++, a no-op wrapper on the 65 targets); SetDirty(true) as proposed;
+          the flags' other writes whole.
+      d3. Tests: TestObjectsThreads, threads setting fields on shared objects while others save and validate;
+          TestObjectsThreadsEveryWayIn takes the new reader.  TestStandardLib under ThreadSanitizer and ASan, the
+          mutation harness without the atomic OR.  d1's case again: one thread no more instructions than now.
+      d4. threads.md (Level 2's readers, Measurements, Not done) and ObjectsLock.h's audit list.
+
+  32. ORoot by its pointer.  PLANNED 2026-12-08; waits for question 1.
+      The problem.  threads.md's Not done: ORoot calls CObjects::Root, a writer, which calls GetRoot, which calls
+      Get(ROOT_NAME), a search of the names index on every call.
+      What is known.  Outside tests, ORoot is called about twenty times in a run, all at a program's start and end:
+      the five programs' main files add and remove their factories and their app (Sculpt, LogiCim, the emulator,
+      the tester, the IDE).  Nothing calls it in a loop or on a thread.
+      Question 1: build it or close it.
+        Recommended: close it as won't do, saying why on the page: nothing calls ORoot often enough for the search
+          to matter, and a kept pointer is one more thing to clear when the root is killed, evicted or reloaded.
+        Or: CObjects keeps a plain pointer to the root, set where the root is made or loaded and cleared where it is
+          killed, evicted or the object system is killed; Root hands out a Ptr from it.  A test for each of those.
+
+  33. Threads and a database.  PLANNED 2026-12-08; waits for question 2, then for its first program.
+      The problem.  Four of threads.md's Not done items only matter to a program whose threads share stored objects,
+      and no program does yet (none calls ObjectsInit with a CDataConnection):
+        Evicting part of memory while threads run.  Today EvictInMemory is refused while another thread holds any
+          Ptr, and a stored object's Kill while another holds one to it (ThreadStackFromsHas says which).
+        A worker with a database of its own: a worker's object system over a CReadTransaction's snapshot
+          (CodabaseTransactions.txt), where decision 13 gives a worker none.
+        CIndexObject's values copied in and out of CIndexTreeMemory with memcpy (IndexTreeMemory.cpp:378, 1229 and
+          1233), so a read while a load remaps one (CIndexObject::RemapPointerTos) is a race to ThreadSanitizer.
+          Step 24d made the other collections whole; this one was left.
+        No program's tick calls ObjectsCollect, which alone frees forwarding hollows while threads run.
+      The first program likely to need them is the virtual texture (VirtualTexturePlan.txt: pages are objects in
+      the database, read when wanted and let go).  Its jobs use plain pointers gathered on the scene's thread
+      (SupportLibPlan.txt D6), so it may need only the last of the four.
+      Question 2: when they are designed.
+        Recommended: when the first program puts a database under threads.  That program's plan names this step,
+          the four are designed then against what it does, and threads.md's items say what they wait for.
+        Or: designed now, each as a step of its own here, without a program to check them against.
+
+  34. MSVC's stack Ptr copy and drop.  PLANNED 2026-12-08; waits for question 3.
+      The problem.  threads.md's Not done: one thread on MSVC is 41.6 ns to g++'s 34 on the same machine (2026-12-07,
+      after CFreeList's divide was made 32-bit and done once a Remove).  What is left is mostly the copy's side,
+      CFreeList::Add.  A reciprocal multiply in place of the divide looked worth 1.8 ns more, but the try crashed
+      (most likely a half-rebuilt snapshot) and it wasn't proved.  g++ divides too, so both compilers may gain.
+      d1. The reciprocal: CFreeList keeps, for its stride, a multiplier and shift worked out once (the stride is
+          fixed for a list), and the position is a multiply and a shift.  Tested against the divide for every
+          position in a chunk, for every stride CFreeList is made with in the tests and the programs.
+      d2. CFreeList::Add's side profiled on MSVC (cdb's wt and VTune's software sampling, as on 2026-12-07), and
+          what it shows put to the user before it is changed.
+      d3. A/B, the same commit but the change: callgrind and the clock on g++ (Release x64, TestObjectsSpeed's stack
+          Ptr copy and drop, OBJECTS_SPEED_ONLY_COPIES), the clock and wt on MSVC.  Kept if neither gets slower.
+      d4. threads.md's Measurements row and Not done item.
+      Question 3: where MSVC is measured.
+        Recommended: on the Windows machine of 2026-12-07 (the i9-9900K): the clock there is the one the 41.6 came
+          from.  You run it, or tell me how it was reached on 2026-12-07.
+        Or: MSVC under Wine here (~/msvc), for wt's instruction counts only.  Wine's clock isn't Windows'.
+
+  35. Order of work.  29 and 30 need no decision; 31's d1 next; 34 after question 3; 32 after question 1; 33
+      when question 2 says.  Each step's pages are updated when it is done, and the plan finished again.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
@@ -1726,3 +1825,5 @@ Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and
 page Docs/libraries/standardlib/threads.md; this file is kept as the record code, tests and other plans cite.
 Re-opened 2026-12-08 for step 26, ThreadRole, and finished again that day; its changes are on the page.  Re-opened
 again that day for steps 27 and 28, and finished again that day, step 27's questions 4 and 5 with them.
+Re-opened again that day for steps 29 to 35: threads.md's Not done, each item checked against the code
+and planned (the user: "plan everything that needs planning"); questions 1 to 3 not yet decided.
