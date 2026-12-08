@@ -386,7 +386,9 @@ Mine, asked one at a time with measurements.
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
 - [`CThreadMallocator`]: long runs (fragmentation) and Debug not measured.
 - The LogiCim import's Cancel was run headless only, not clicked on a real display (2026-11-19).
-- Nothing checks the contract's other half, that a class protects its own fields, or which thread a function runs
-  on: the IDE's two threading faults of 2026-11-29 (completion waiting for its own thread's jobs, and a map filled
-  under no lock while another thread read it) were found by reading.  ThreadRole, marks of each function's thread
-  checked over the call graph, is open as the plan's step 26 (re-opened 2026-12-08).
+- The contract's other half, that a class protects its own fields and which thread a function runs on, is checked
+  by the IDE's Analyse command since 2026-12-08 (the plan's step 26): the thread objects are marked
+  ([`BaseLib/ThreadRole.h`]), and ThreadRole reports a job waiting for its own thread, LockConsistency a field used on
+  two threads with no lock held at both (both found the IDE's faults of 2026-11-29 in the commits before their fixes).
+  What they leave out is on the IDE's [design page](../../ide/design/analysis.md): a caller's lock isn't seen in its
+  callee, and order (a thread waited for first) is suppressed by hand, not modelled.

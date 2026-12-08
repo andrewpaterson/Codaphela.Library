@@ -1272,8 +1272,8 @@ Steps
          type got a code of its own (CppParserTodo.txt, question 13), so the label it called wasn't the assembly's.
          That one is mended since (HCP65 54ede49).
 
-  26. ThreadRole.  OPEN (re-opened 2026-12-08); planned 2026-12-08 (the survey, the proposal and its questions
-      below), questions 1 to 8 decided that day; nothing built.
+  26. ThreadRole.  DONE 2026-12-08 (re-opened that day); planned 2026-12-08 (the survey, the proposal and its
+      questions below), questions 1 to 8 decided that day; built that day (d1 to d9, each with its note).
       The problem.  The contract (decision 1, its point 4) leaves a class's own fields to the class: its own CMutex,
       or one thread only.  Nothing checks that a class does it, or which thread a function runs on, and the faults of
       that kind in the applications have been found only by reading.  The IDE's review (HCP65-IDE
@@ -1524,14 +1524,41 @@ Steps
          7. ThreadRole measured: run on the four programs and every finding read.  HCP65-IDE daddfae~1 reports F1 and
             HEAD doesn't.  Sculpt's shared pool finding read and, if its branches really never overlap, suppressed with
             that reason.  The precision recorded before it may be a Warning.
+            Built 2026-12-08 (HCP65-IDE 1931c61, 786b116; Release x64): ThreadRole and SharedPool find nothing at
+            HEAD in the four programs; daddfae~1 reports F1 (CIDEExpressionTyper::Job, SetHeaderText,
+            WaitForProjectUsers, WaitForEditedFiles).  Sculpt's shared pool isn't reported, so nothing was suppressed.
+            Two fixes to the model, from the paths a THREAD_ON mark put in a
+            copy printed: a call in a template's body calling another function at the same place depends on its
+            parameters (the index joins the instantiations: OMalloc's Init called every class's, putting the IDE's
+            dialogs on Edits) and isn't read; a test's functions, and those only tests call, aren't the window's (the
+            emulator's TestHCP65Lib called its video board).  A function given away by its address (a callback) is
+            still the window's: the rule was tried and taken out, as it removed nothing.  Review: no finding to judge.
          8. LockConsistency: the locks held at each read and write of a member (the CMutex, CSpinLock and
             CRecursiveLock fields' Lock and Unlock regions); a member used on two threads, written on at least one,
             with no lock in common, reported; Engler's N of M kept for classes with no thread known.  Tests.  Measured:
             HCP65-IDE 987f092~1 reports F6.  W13's field given "//noinspection LockConsistency" with its reason
             (question 6).
+            Built 2026-12-08 (HCP65-IDE 3498a83, c227cb0): CLockConsistency, "LockConsistency", Review.  Only a class
+            with a lock field, or a base with one, or a field used under a lock, is reported (RacerD's rule; asked
+            2026-12-08, "Keep the filter": without it the IDE had 63, records handed to a job and objects each thread
+            makes for itself).  An Unlock with another of the same lock after it, before a Lock, leaves early and
+            doesn't end the lock; a call through a pointer field (->) isn't a write of it.  Measured: 290 in the IDE
+            and 199 in the emulator at first, 63 and 81 after the template calls, 6 and 24 with the filter, then 6
+            and 15.  987f092~1 reports F6 (mcProjectFiles, mbProjectFiles).  W13's field isn't reported at HEAD (it
+            is CWorkspaceIndex's now), so needs no suppression.  Of the 21 at HEAD, 18 are
+            kept safe by order and suppressed saying why (HCP65-IDE 08d2b6a: the edited files' units, mapsEdited,
+            mpvEditsJobData, miEditsDelay; HCP65 f9ef5af, d4607a2: the runner's settings, a device's mpcHCP65 and the
+            video board, changed by the window only in a reset with the runner paused), 1 is wrong and suppressed
+            (SIDEScopeQuery::paszScopes, the asker's own), and 2 are real, left reported: the emulator's sound mixer
+            reads CHCP65Audio::muiFlags (the rate) while the window resets the board, and its screen reads
+            CHCP65VideoBoard::muiFrames through IsSignal without the frame lock.
          9. Pages and plans: the IDE's user page analysis.md and its design page analysis.md say what both
             inspections do and what the marks are; StandardLib's threads.md "Not done" item updated; this step and
             AnalysisPlan.txt's step 9 marked built.
+            Built 2026-12-08 (HCP65-IDE 5e4af03): the user page's three rows and Marking threads, the design page's
+            parts, section (the model, the checks, the measurements) and what isn't done (a caller's lock unseen in
+            its callee, order suppressed not modelled, a virtual's overrides, callbacks the window's); threads.md's
+            item; AnalysisPlan.txt's step 9.
          Later, as said above: a wait for a thread made while holding a lock that the thread's jobs take.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
