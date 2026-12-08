@@ -173,3 +173,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   but some are LF (WindowLib's, the IDE's, LogiCim's, many of HCP65's) and some `.sln` have no BOM.  Edit them as
   bytes, matching the file (`git ls-files --eol` says which), and check `git diff --stat` shows only your lines.
   Test `Input` files are kept byte for byte.
+- A thread object (a `CWorkerThreadJobs` or `CNativeThread` field or global) is marked for the Analyse command's
+  ThreadRole check (`BaseLib/ThreadRole.h`; CommonLibraries' `ThreadSafetyPlan.txt` step 26): `THREAD_NAME(Name);`
+  beside it declares its thread and `THREAD_ROLE(Name);` goes on the line above it; a function handing a job on to it
+  through a function pointer has `THREAD_RUNS(Name);` above its declaration, and one waiting for a thread by other
+  means (a condition variable) `THREAD_WAITS(Name);`.  A mark goes before a declaration, never in a function's body.

@@ -26,6 +26,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "StandardLib/Array.h"
 #include "SoundVoice.h"
+#include "BaseLib/ThreadRole.h"
+
+
+THREAD_NAME(SoundMixer);	//The thread mixing the voices, CSoundMixer::mcThread.
 
 
 #define SOUND_MIXER_DEFAULT_SAMPLE_RATE		48000
@@ -66,6 +70,7 @@ protected:
 	uint64					muiFramesMixed;
 
 	CMutex					mcMutex;		//Over all of the above, the voices and the host's output.
+	THREAD_ROLE(SoundMixer);
 	CNativeThread			mcThread;
 	bool					mbStop;			//Under mcMutex: the thread is to stop.
 	bool					mbRunning;		//The window's thread's: Start started the thread.

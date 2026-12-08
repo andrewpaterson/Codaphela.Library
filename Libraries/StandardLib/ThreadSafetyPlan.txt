@@ -1483,6 +1483,14 @@ Steps
          6. The marks in the programs: the thread names declared, and the 14 marks (IDE 4 and the hand-over,
             emulator 4 and the 2 waits, Sculpt 2, LogiCim 1), the four programs built.  The CLAUDE.md rule that a new
             thread object is marked.  code-model.md's references to [`THREAD_ROLE`] and the other macros.
+            Built 2026-12-08: each name is declared beside its thread object, in the file that holds it, not in a
+            header of the program's, as the libraries own most of them: Edits (IDECodeModel.h, with THREAD_RUNS on
+            RunEditsJob), Indexing (IndexLib's WorkspaceIndex.h), Build and BuildUnits (BuildLib's HCP65Build.h),
+            Runner (HCP65EmulatorRunner.h, THREAD_WAITS(Runner) on Pause and THREAD_WAITS(Window) on
+            WaitWhilePaused), SceneLoaders and SceneRaster (BoardScene.h), SoundMixer (WindowLib's SoundMixer.h),
+            Baker (SculptLib's SculptBaker.h), SculptJobs (SculptApp.cpp) and LogicimJobs (LogicimApp.cpp).  The
+            IDE, the emulator, Sculpt and LogiCim built Release x64 with g++.  The rule is in the five CLAUDE.md
+            files' shared section; code-model.md names the macros.
          7. ThreadRole measured: run on the four programs and every finding read.  HCP65-IDE daddfae~1 reports F1 and
             HEAD doesn't.  Sculpt's shared pool finding read and, if its branches really never overlap, suppressed with
             that reason.  The precision recorded before it may be a Warning.
