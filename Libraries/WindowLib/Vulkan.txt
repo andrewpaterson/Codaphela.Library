@@ -504,6 +504,7 @@ Q14. A present copies the whole window canvas into the swapchain's image, not on
     on the device (1280 by 800 is 4MB, a fraction of a millisecond).  VK_KHR_incremental_present could tell the compositor
     which area changed; not used.  Done that way meanwhile.
     Answered (2026-12-07): Kept: the whole window canvas is copied.
+    Closed (2026-12-08): presenting only the changed area (VK_KHR_incremental_present) won't be done.
 
 Q15. Every submit waits for the device (one command buffer, one fence): there are no frames in flight, so the CPU waits
     while the device draws.  Measured above as no worse than GDI; frames in flight need a command buffer, staging memory and
