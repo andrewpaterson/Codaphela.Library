@@ -431,6 +431,26 @@ void TestModPlayerFineTune(void)
 	AssertTrue(cPlayer.IsFinished());
 	cPlayer.Kill();
 
+	//Looping, F00's row plays and the song goes on from its restart order's first row.
+	cPlayer.Init(pcSong, 44100);
+	cPlayer.SetLooping(true);
+	for (uiTick = 0; uiTick < 3 * 6; uiTick++)
+	{
+		cPlayer.SkipTick();
+	}
+	AssertSize(2, cPlayer.GetRow());
+	for (uiTick = 0; uiTick < 6; uiTick++)
+	{
+		AssertLSize(882, cPlayer.SkipTick());
+	}
+	AssertSize(3, cPlayer.GetRow());
+	AssertLSize(882, cPlayer.SkipTick());
+	AssertFalse(cPlayer.IsFinished());
+	AssertSize(0, cPlayer.GetOrder());
+	AssertSize(0, cPlayer.GetRow());
+	AssertInt(437, cPlayer.GetChannel(0)->iPeriod);
+	cPlayer.Kill();
+
 	pcSong = NULL;
 }
 
@@ -525,6 +545,9 @@ void TestModPlayerTune(void)
 	float64		fPeak;
 	float64		fSample;
 	float64		afSum[2];
+	int16		aiTick[640 * 2];
+	size		uiOrders;
+	size		uiLastOrder;
 
 	Ptr<CModSong> pcSong = LoadMOD("Input" _FS_ "MOD" _FS_ "Tune.mod");
 	AssertString("Codaphela Tune", pcSong->GetTitle());
@@ -570,6 +593,28 @@ void TestModPlayerTune(void)
 	cFile.Kill();
 	AssertFileString("Input" _FS_ "MOD" _FS_ "Tune-levels-expected.txt", sz.Text());
 	sz.Kill();
+
+	//Looping, where the song would end (a row played before) it goes on from its restart order, 0, twice through its 4
+	//orders here.  The channels play on into the loop, so it doesn't sound the same as the first time.
+	cPlayer.Init(pcSong, 32000);
+	cPlayer.SetLooping(true);
+	uiOrders = 0;
+	uiLastOrder = 0;
+	for (i = 0; i < (lsize)2 * 4 * 64 * 6; i++)
+	{
+		AssertLSize(640, cPlayer.Render(aiTick, 640));
+		if (cPlayer.GetOrder() != uiLastOrder)
+		{
+			uiOrders++;
+			uiLastOrder = cPlayer.GetOrder();
+		}
+	}
+	AssertFalse(cPlayer.IsFinished());
+	AssertSize(7, uiOrders);
+	AssertSize(3, cPlayer.GetOrder());
+	AssertLSize(640, cPlayer.Render(aiTick, 640));
+	AssertSize(0, cPlayer.GetOrder());
+	cPlayer.Kill();
 
 	pcSong = NULL;
 	pcSound = NULL;

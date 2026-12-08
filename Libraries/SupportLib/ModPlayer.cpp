@@ -299,11 +299,54 @@ void CModPlayer::Init(Ptr<CModSong> pSong, uint32 uiSampleRate, EModInterpolatio
 			}
 		}
 	}
+	FindCels();
+	mbLoop = false;
 	mpsMix = (SModMix*)malloc(sizeof(SModMix));
 	mpsGainTables = (SModGainTable*)malloc((lsize)sizeof(SModGainTable) * 2 * (uiNumChannels > 0 ? uiNumChannels : 1));
 	muiStepNumerator = (uint32)(MOD_PAULA_CLOCK_PAL / 2.0 * 65536.0 / (float64)muiSampleRate + 0.5);
 	mpuiPlayedRows = (uint8*)malloc(MOD_MAX_ORDERS * MOD_ROWS_PER_PATTERN);
 	Restart();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Finds where each sample is in the bank, so the player needn't touch the
+// song's objects while it plays (perhaps on another thread).
+//
+//////////////////////////////////////////////////////////////////////////
+void CModPlayer::FindCels(void)
+{
+	size			uiSample;
+	Ptr<CSoundCel>	pCel;
+	SModSampleCel*	psCel;
+
+	memset(masCels, 0, sizeof(masCels));
+	for (uiSample = 1; (uiSample <= mpcSong->NumSamples()) && (uiSample <= MOD_MAX_SAMPLES); uiSample++)
+	{
+		psCel = &masCels[uiSample];
+		pCel = mpcSong->GetSampleCel(uiSample);
+		if (pCel.IsNotNull() && (pCel->GetNumFrames() > 0))
+		{
+			psCel->bHasData = true;
+			psCel->uiFirstFrame = pCel->GetFirstFrame();
+			psCel->uiLength = pCel->GetNumFrames();
+			psCel->uiLoopFrame = pCel->GetLoopFrame();
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A song that loops goes on, from where it was going, where it would have
+// ended: a row played before, or F00 (whose row plays, then the restart
+// order), as CXMPlayer does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CModPlayer::SetLooping(bool bLoop)
+{
+	mbLoop = bLoop;
 }
 
 
@@ -718,10 +761,19 @@ void CModPlayer::ProcessRow(void)
 
 	uiPlayed = muiOrder * MOD_ROWS_PER_PATTERN + muiRow;
 	uiPattern = mpcSong->GetOrder(muiOrder);
-	if (mpuiPlayedRows[uiPlayed] || (uiPattern >= mpcSong->NumPatterns()))
+	if (uiPattern >= mpcSong->NumPatterns())
 	{
 		mbFinished = true;
 		return;
+	}
+	if (mpuiPlayedRows[uiPlayed])
+	{
+		if (!mbLoop)
+		{
+			mbFinished = true;
+			return;
+		}
+		memset(mpuiPlayedRows, 0, MOD_MAX_ORDERS * MOD_ROWS_PER_PATTERN);
 	}
 	mpuiPlayedRows[uiPlayed] = 1;
 
@@ -777,8 +829,15 @@ void CModPlayer::ProcessRow(void)
 		case 0xF:
 			if (psNote->uiParam == 0)
 			{
-				mbFinished = true;
-				return;
+				if (!mbLoop)
+				{
+					mbFinished = true;
+					return;
+				}
+				//The row plays, then the song goes on from its restart order.
+				mbPositionJump = true;
+				muiJumpOrder = mpcSong->GetRestart();
+				mbBreak = false;
 			}
 			else if (psNote->uiParam < 32)
 			{
@@ -969,10 +1028,10 @@ void CModPlayer::SetSample(SModChannel* psChannel, size uiSample)
 //////////////////////////////////////////////////////////////////////////
 void CModPlayer::StartSample(SModChannel* psChannel, lsize uiOffset)
 {
-	Ptr<CSoundCel>	pCel;
+	SModSampleCel*	psCel;
 
-	pCel = mpcSong->GetSampleCel(psChannel->uiSample);
-	if (pCel.IsNull() || ((mpiBank8 == NULL) && (mpiBank16 == NULL)) || (pCel->GetNumFrames() == 0))
+	psCel = (psChannel->uiSample <= MOD_MAX_SAMPLES) ? &masCels[psChannel->uiSample] : NULL;
+	if ((psCel == NULL) || !psCel->bHasData || ((mpiBank8 == NULL) && (mpiBank16 == NULL)))
 	{
 		psChannel->bPlaying = false;
 		psChannel->bHasData = false;
@@ -980,9 +1039,9 @@ void CModPlayer::StartSample(SModChannel* psChannel, lsize uiOffset)
 	}
 
 	psChannel->bHasData = true;
-	psChannel->uiFirstFrame = pCel->GetFirstFrame();
-	psChannel->uiLength = pCel->GetNumFrames();
-	psChannel->uiLoopFrame = pCel->GetLoopFrame();
+	psChannel->uiFirstFrame = psCel->uiFirstFrame;
+	psChannel->uiLength = psCel->uiLength;
+	psChannel->uiLoopFrame = psCel->uiLoopFrame;
 	psChannel->bPlaying = true;
 	psChannel->uiFraction = 0;
 	if (uiOffset < psChannel->uiLength)

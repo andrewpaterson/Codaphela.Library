@@ -86,6 +86,9 @@ ignores.  Where trackers disagree it follows ProTracker:
 - F00 stops the song (libopenmpt ignores it).
 
 The song ends when it would play a row it has already played (rows played inside a pattern loop don't count).
+[`CModPlayer::SetLooping`] makes it go on instead, from where it was going; F00's row plays, then the restart order.
+Where each sample is in the bank is found when the player starts ([`SModSampleCel`]), so playing touches none of the
+song's objects and can run on a sound mixer's thread (WindowLib's [`CModuleVoice`]).
 Channels are panned left, right, right, left as on the Amiga, scaled by the stereo separation.
 
 It renders 16 bit stereo ([`CModPlayer::Render(int16*,lsize)`]), floats, the HCP65 sound board's bytes
@@ -159,7 +162,8 @@ render the same:
 Where FastTracker 2 and libopenmpt differ in what the song does, the player follows FastTracker 2, except that a
 tremolo that stops leaves the volume it changed, as in libopenmpt.  As in the MOD player, F00 stops the song
 (libopenmpt ignores it), and the song ends when it would play a row it has already played.
-[`CXMPlayer::SetLooping`] makes it go on instead, from where it was going (F00 goes to the restart order).
+[`CXMPlayer::SetLooping`] makes it go on instead, from where it was going (F00 goes to the restart order).  It too
+reads only its own copies and the song through raw pointers as it plays.
 
 The mixer is fixed point: 16 bit samples, Q14 gains held shifted up 16 while they ramp, 48.16 positions and 16.16
 steps, linear (a 15 bit fraction, so a full scale difference fits 32 bits) or nearest sampling.  It renders 16 bit

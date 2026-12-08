@@ -101,11 +101,21 @@ struct SModChannel
 };
 
 
+//Where a sample is in the bank, found when the player starts so nothing playing needs the song's objects.
+struct SModSampleCel
+{
+	bool		bHasData;
+	lsize		uiFirstFrame;
+	lsize		uiLength;
+	lsize		uiLoopFrame;
+};
+
+
 //Plays a ProTracker module the way ProTracker 2 does: speed and tempo (CIA) timing, the ProTracker period table and every
 //effect (arpeggio, slides, tone portamento, vibrato, tremolo, sample offset, volume slides, jumps, breaks, pattern loops and
 //delays, retriggers, note cuts and delays, fine slides and finetune), plus 8xx and E8x panning which ProTracker ignores.
 //Channels are panned left, right, right, left as on the Amiga, scaled by the stereo separation.  The song ends when it
-//would play a row it has already played (outside a pattern loop), or at F00.
+//would play a row it has already played (outside a pattern loop), or at F00, unless it is set to loop.
 //Design page: Docs/libraries/supportlib/sound.md
 class CModPlayer
 {
@@ -122,6 +132,8 @@ protected:
 	SModGainTable*		mpsGainTables;		//Each channel's left and right gain tables.
 	uint32				muiStepNumerator;	//A period's step (16.16) is this / the period.
 	SModChannel			masChannels[MOD_MAX_CHANNELS];
+	SModSampleCel		masCels[MOD_MAX_SAMPLES + 1];	//Each sample's cel, 1 to 31.
+	bool				mbLoop;
 
 	size				muiOrder;
 	size				muiRow;
@@ -149,6 +161,7 @@ public:
 	void			Kill(void);
 
 	void			Restart(void);
+	void			SetLooping(bool bLoop);
 	lsize			Render(float64* pfStereo, lsize uiNumFrames);
 	lsize			Render(int16* piStereo, lsize uiNumFrames);
 	lsize			Render8(SModUnsigned8* psOut, lsize uiNumFrames);
@@ -169,6 +182,7 @@ public:
 	static int		GetArpeggioPeriod(int iPeriod, int iFineTune, int iSemitones);
 
 protected:
+	void			FindCels(void);
 	void			StartTick(void);
 	void			ProcessRow(void);
 	void			ProcessTickEffects(void);
