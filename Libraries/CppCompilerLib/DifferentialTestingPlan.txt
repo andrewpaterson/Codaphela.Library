@@ -268,7 +268,7 @@ To be put one at a time, the recommended answer first.
     the W65C816, all agree, and none depends on the width.  Now recommended: neither yet; Csmith for steps 4 to 9,
     and step 11 when the calls and conversions Csmith doesn't write are wanted.  (Recommended before measuring: our
     own, because YARPGen's plain int types are worse for the width and it doesn't write the calls and conversions
-    where 89 and 90 were.)
+    where 89 and 90 were.)  Answered 2026-12-08: yes, Csmith alone for steps 4 to 9.
 4.  Are the 65C64's findings wanted, or should runs be on the W65C816 only?  Recommended: both, with the 65C64's
     findings ranked below, since a fault on both points at the front end or the IR.  Answered 2026-12-08: both.
 5.  How much of dev7 a night's run may take: recommended 12 jobs (half the cores), niced, 20 GB of free disk kept.
