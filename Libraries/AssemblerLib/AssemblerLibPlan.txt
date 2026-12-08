@@ -130,6 +130,8 @@ the pattern before the compiler's uses are touched.
    counts (2,298,007,487 to 2,662,252,045, the [dp] accesses of Q11); cycles, calls, lines and call sites the same.
    Both emulators and the IDE rebuilt; the IDE's profile checks (profile, profile-not-by-start, each on both
    emulators, profile-build-fails, profile-driver) pass.
+   TestIndexLib's flaky test, a use-after-free (the indexer's header cache outlived the projects it is kept by across
+   a configuration change), fixed after the step in HCP65-IDE a694cdf.
 2. The debug data moved and renamed: the debug records, the debug info (the line table moved in step 1) and a stack
    walk's frames (Q9).  Their users in three repositories changed; the HCP65 kernal still builds and its object
    reader doesn't grow.
