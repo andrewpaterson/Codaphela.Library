@@ -682,7 +682,10 @@ void TestCPPExtensionsPragmaPack(void)
 // C sources (CCPPCompileOptions::mbCConversions) take what C++14 refuses
 // and TestCPP816CConversions doesn't show: a value in braces that narrows,
 // and a char array one shorter than its string, which drops the string's
-// zero.  Without the option both are refused.
+// zero.  Without the option both are refused.  And what C refuses that C++
+// takes: a bit-field wider than its type (C11 6.7.2.1 4), its own error
+// the only one however its class is used; in C++ the rest of its width is
+// padding ([class.bit] 1).  DifferentialFindings.txt 2.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPPExtensionsCSources(void)
@@ -693,10 +696,22 @@ void TestCPPExtensionsCSources(void)
 		"char a[3] = \"abc\";\n"
 		"int main(void) { int i = 300; char ac[] = { i }; return a[2] + (int)sizeof(a) * 1000 + ac[0]; }\n";
 	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
+	//Each: the source, C's one error, and what main returns in C++.
+	static const char*	aszWide[] =
+	{
+		"struct S { int a : 99; int b; };\nstruct S g = {5, 2};\nint main(void) { return g.a + g.b; }\n",
+		"Test.cpp (1, 20): A bit-field can't be wider than its type [99]\n", "7",
+		"struct S { int a : 40; };\nstruct S g;\nstruct S f(void) { return g; }\nint main(void) { g.a = 3; return f().a; }\n",
+		"Test.cpp (1, 20): A bit-field can't be wider than its type [40]\n", "3",
+		"struct T { unsigned : 40; long f; } t[7];\nlong* p = &t[5].f;\nint main(void) { t[5].f = 9; return (int)*p; }\n",
+		"Test.cpp (1, 23): A bit-field can't be wider than its type [40]\n", "9",
+		NULL
+	};
 	CCPPCompileOptions	cOptions;
 	CChars				szAssembly;
 	CChars				szErrors;
 	size				i;
+	size				j;
 
 	cOptions = *GetDefaultCPPCompileOptions();
 	for (i = 0; i < 2; i++)
@@ -718,6 +733,19 @@ void TestCPPExtensionsCSources(void)
 		//'c' (99), a's 3 bytes and 300 cut to a char (44).
 		cOptions.mbCConversions = true;
 		AssertInt(99 + 3000 + 44, TestCPPOutputMain(apcTargets[i], &cOptions, szProgram));
+
+		for (j = 0; aszWide[j]; j += 3)
+		{
+			cOptions.mbCConversions = true;
+			szAssembly.Init();
+			szErrors.Init();
+			AssertFalse(TestCPPOutputGenerate(apcTargets[i], &cOptions, aszWide[j], &szAssembly, &szErrors));
+			AssertString(aszWide[j + 1], szErrors.Text());
+			szErrors.Kill();
+			szAssembly.Kill();
+			cOptions.mbCConversions = false;
+			AssertInt(atoi(aszWide[j + 2]), TestCPPOutputMain(apcTargets[i], &cOptions, aszWide[j]));
+		}
 	}
 }
 

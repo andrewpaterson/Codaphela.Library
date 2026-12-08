@@ -796,7 +796,8 @@ void TestCPP816BitFields(void)
 	szAssembly.Init();
 	szErrors.Init();
 	AssertFalse(TestCPP65Generate(&szAssembly, &szErrors, "struct S { unsigned a : 40; unsigned b : 0; };\n int F(S* p) { return p->a; }\n"));
-	AssertTrue(szErrors.Contains("A bit-field can't be wider than its type"));
+	//(unsigned a : 40 is C++'s: the rest of its width padding, [class.bit] 1.)
+	AssertFalse(szErrors.Contains("A bit-field can't be wider than its type"));
 	AssertTrue(szErrors.Contains("A named bit-field can't have a width of 0"));
 	szErrors.Kill();
 	szAssembly.Kill();

@@ -507,6 +507,8 @@ A member declared `type name : width;` is a bit-field: it holds a value in `widt
 refused (`#!case ClassBitFieldNegativeRefused`), and so is one that isn't a constant.  A bit-field
 is of an integer type, `bool` or an enumeration, not a floating type, and isn't static
 ([class.bit] p3, `#!case ClassBitFieldStaticRefused`).
+A width past the type's bits is allowed, the rest being padding ([Data
+Layout](data.md#bit-fields), `#!case TestCPPExtensionsCSources`); in a C source it is refused.
 
 A bit-field keeps its value to its width: an unsigned one stores its value modulo 2 to the width,
 so `a = 9` in a 3 bit field reads 1, and 15 in 4 bits incremented reads 0 (`#!case ClassBitFields`,

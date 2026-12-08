@@ -58,3 +58,38 @@ int main()
 	if (t[1][1].f1 == 8 && t[0][1].f0 == 3) r += 4;
 	return r;
 }
+### Diff02WideBitField | 63 | DifferentialFindings.txt 2, [class.bit] 1: a bit-field wider than its type is its type's bits, the rest padding
+struct S { short a : 20; short b; char c : 12; char d; unsigned short u : 17; unsigned short v : 3; };
+struct W { unsigned f0 : 31; int f1; };
+W g = {5, 2};
+struct P { unsigned short a : 17; unsigned short b : 3; unsigned short : 30; unsigned short c : 4; };
+P p = {7, 5, 9};
+union U { unsigned short a : 40; unsigned char c[2]; };
+W Made() { W w = {3, 4}; return w; }
+int main()
+{
+	int r = 0;
+	S s;
+	s.b = 11;
+	s.d = 22;
+	s.v = 5;
+	s.a = 0x7FFF;
+	s.a += 1;
+	s.c = 100;
+	s.c += 100;
+	s.u = 0xFFFF;
+	s.u += 1;
+	if (s.a == -32768 && s.c == (char)200 && s.u == 0) r += 1;
+	if (s.b == 11 && s.d == 22 && s.v == 5) r += 2;
+	if (g.f0 + g.f1 == 7 && Made().f0 == 3 && Made().f1 == 4) r += 4;
+	P q = p;
+	q.b = 6;
+	if (q.a == 7 && q.b == 6 && q.c == 9 && p.b == 5) r += 8;
+	U u;
+	u.a = 0x1234;
+	if (u.c[0] == 0x34 && u.c[1] == 0x12) r += 16;
+	unsigned short w = s.u;
+	s.u = 0xFFFF;
+	if (s.u + 1L == 65536L && w == 0) r += 32;
+	return r;
+}

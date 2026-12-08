@@ -1062,8 +1062,9 @@ void CCPPClasses::AddLayout(CCPPClass* pcClass)
 //////////////////////////////////////////////////////////////////////////
 //
 // A bit-field (int iFlags : 3;), or an unnamed one (int : 3;, int : 0;),
-// of an integer, bool or enum type, its width a constant no wider than its
-// type.  LayoutClass places it.
+// of an integer, bool or enum type, its width a constant.  One wider than
+// its type is its type's bits and the rest padding in C++ ([class.bit] 1)
+// and an error in C (C11 6.7.2.1 4).  LayoutClass places it.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPClasses::ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxInitDeclarator* pcInit)
@@ -1072,6 +1073,7 @@ bool CCPPClasses::ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pc
 	SCPPField*		psField;
 	CChars			szMessage;
 	int64			lliWidth;
+	int64			lliPadding;
 	bool			bResult;
 
 	//A class is laid out once, often first asked about quietly (TypeOf) or by the IR front end, so its own errors are
@@ -1098,12 +1100,20 @@ bool CCPPClasses::ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pc
 		szMessage.Kill();
 		lliWidth = 1;
 	}
+	lliPadding = 0;
 	if (lliWidth > (int64)psType->iBytes * 8)
 	{
-		//Cut to its type's width the class is laid out as if it were, so what uses the class isn't wrong too: this is
-		//the only error, said when the unit ends (DifferentialFindings.txt 2).  C++ allows it, the rest of the width
-		//padding ([class.bit] 1); C doesn't (C11 6.7.2.1 4).
-		mpcDiagnostics->Defer(pcInit->mpcBitField->miFirstToken, "A bit-field can't be wider than its type");
+		if (mpcUnit->IsCSource())
+		{
+			//Cut to its type's width the class is laid out as if it were, so what uses the class isn't wrong too: this
+			//is the only error, said when the unit ends (DifferentialFindings.txt 2).
+			mpcDiagnostics->Defer(pcInit->mpcBitField->miFirstToken, "A bit-field can't be wider than its type");
+		}
+		else
+		{
+			//Its value is its type's bits; the rest is padding, which CCPPClassLayout::PlaceBitField places after it.
+			lliPadding = lliWidth - (int64)psType->iBytes * 8;
+		}
 		lliWidth = psType->iBytes * 8;
 	}
 	if ((lliWidth == 0) && pcInit->mpcSymbol)
@@ -1113,6 +1123,7 @@ bool CCPPClasses::ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pc
 	}
 	psField = pcClass->macFields.Add();
 	psField->Init(pcInit->mpcSymbol, psType, (int)lliWidth);
+	psField->iBitPadding = (int)lliPadding;
 	psField->pcInitialiser = pcInit->mpcInitializer;
 	psField->bMutable = pcSpecifiers && (pcSpecifiers->muiFlags & CPPDS_MUTABLE);
 	return bResult;

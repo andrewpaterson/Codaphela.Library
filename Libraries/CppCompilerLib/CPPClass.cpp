@@ -794,6 +794,7 @@ void SCPPField::Init(CCPPSymbol* pcSymbol, SCPP65Type* psFieldType, int iFieldBi
 	bMutable = false;
 	iBitWidth = iFieldBitWidth;
 	iBitOffset = 0;
+	iBitPadding = 0;
 }
 
 

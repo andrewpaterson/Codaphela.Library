@@ -3971,12 +3971,9 @@ void TestCPP65GeneratorSemanticErrors(void)
 	//A class's error built with a constant's reason was said as whatever was in its memory afterwards (stage 0): the text is asserted.
 	AssertCPP65Error("Generated.cpp (1, 32): A bit-field's width must be a constant of 0 or more [gN]\n", "int gN = 3; struct S { int a : gN; }; int main() { S s; s.a = 1; return s.a; }");
 	AssertCPP65Error("Generated.cpp (1, 20): A bit-field's width must be a constant of 0 or more [-]\n", "struct S { int a : -1; }; int main() { return sizeof(S); }");
-	AssertCPP65Error("Generated.cpp (1, 20): A bit-field can't be wider than its type [99]\n", "struct S { int a : 99; }; int main() { return sizeof(S); }");
-	//A class with one is laid out as if it were no wider, so its uses aren't errors too: that is the only error
-	//(DifferentialFindings.txt 2: a global made from braces, one returned, a member's address in a global's initialiser).
-	AssertCPP65Error("Generated.cpp (1, 20): A bit-field can't be wider than its type [99]\n", "struct S { int a : 99; int b; }; S g = {5, 2}; int main() { return g.a + g.b; }");
-	AssertCPP65Error("Generated.cpp (1, 20): A bit-field can't be wider than its type [40]\n", "struct S { int a : 40; }; S g; S f() { return g; } int main() { return f().a; }");
-	AssertCPP65Error("Generated.cpp (1, 23): A bit-field can't be wider than its type [40]\n", "struct T { unsigned : 40; long f; } t[7]; long* p = &t[5].f; int main() { return (int)*p; }");
+	//A bit-field wider than its type is C++'s, the rest of its width padding ([class.bit] 1); C's error
+	//(TestCPPExtensionsCSources, DifferentialFindings.txt 2).
+	AssertCPP65Generates("struct S { int a : 99; }; int main() { return sizeof(S); }");
 	AssertCPP65Error("Generated.cpp (1, 20): A named bit-field can't have a width of 0 [0]\n", "struct S { int a : 0; }; int main() { return sizeof(S); }");
 }
 

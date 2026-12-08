@@ -37,6 +37,7 @@ static SCPPField* TestCPPClassLayoutField(CCPPClass* pcClass, SCPP65Type* psType
 	psField->bMutable = false;
 	psField->iBitWidth = iBitWidth;
 	psField->iBitOffset = 0;
+	psField->iBitPadding = 0;
 	return psField;
 }
 

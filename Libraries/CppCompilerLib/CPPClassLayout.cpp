@@ -384,13 +384,18 @@ void CCPPClassLayout::PlaceField(SCPPField* psField)
 // its lowest bit up: one goes in the open unit when its type is the same
 // size and its bits fit, otherwise it opens a unit after what has been
 // placed.  A width of 0 closes the unit.  In a union each is at bit 0 of
-// offset 0.
+// offset 0.  One wider than its type (C++, iBitPadding) takes as many whole
+// units as its width needs, its value in the first, and closes the last:
+// the next opens a unit after it.  MSVC refuses one (C2034), so this is our
+// own rule; g++ packs the next bit-field into the padding's last bits and
+// aligns a very wide one more (DifferentialFindings.txt 2).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPClassLayout::PlaceBitField(SCPPField* psField)
 {
 	int		iTypeBytes;
 	int		iFieldAlign;
+	int		iBytes;
 
 	iTypeBytes = psField->psType->iBytes;
 	if (psField->iBitWidth == 0)
@@ -401,14 +406,24 @@ void CCPPClassLayout::PlaceBitField(SCPPField* psField)
 	}
 	iFieldAlign = LimitedAlignment(psField->psType, miPack);
 	miAlign = (iFieldAlign > miAlign) ? iFieldAlign : miAlign;
+	iBytes = ((psField->iBitWidth + psField->iBitPadding + iTypeBytes * 8 - 1) / (iTypeBytes * 8)) * iTypeBytes;
 	if (mpcClass->mbUnion)
 	{
 		psField->iOffset = 0;
 		psField->iBitOffset = 0;
-		if (iTypeBytes > miUnionBytes)
+		if (iBytes > miUnionBytes)
 		{
-			miUnionBytes = iTypeBytes;
+			miUnionBytes = iBytes;
 		}
+		return;
+	}
+	if (psField->iBitPadding > 0)
+	{
+		miBytes = (miBytes + iFieldAlign - 1) & ~(iFieldAlign - 1);
+		psField->iOffset = miBytes;
+		psField->iBitOffset = 0;
+		miUnitBytes = 0;
+		miBytes += iBytes;
 		return;
 	}
 	if ((miUnitBytes == iTypeBytes) && (miUnitBits + psField->iBitWidth <= iTypeBytes * 8))

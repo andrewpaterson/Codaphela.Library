@@ -44,6 +44,7 @@ struct SCPPField
 	bool			bMutable;			//Declared mutable: not const in a const object.
 	int				iBitWidth;			//A bit-field's width, -1 for a field that isn't one.  An unnamed bit-field (int : 3;) has no symbol.
 	int				iBitOffset;			//A bit-field's first bit in the unit of its type at iOffset, 0 the lowest.
+	int				iBitPadding;		//A bit-field wider than its type (C++ allows it, [class.bit] 1): the bits past the type's, padding.
 
 	void			Init(CCPPSymbol* pcSymbol, SCPP65Type* psType, int iBitWidth = -1);
 	bool			IsBitField(void) const;

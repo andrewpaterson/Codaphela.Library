@@ -410,8 +410,15 @@ bit-field keeps: after `x = (s.b = 33)` with `b` 5 bits wide, `x` is 1 (`#!case 
 A bit-field has no address and a non-`const` reference can't bind to one; a `const` reference
 binds to a copy ([Classes](classes.md)).
 
-A bit-field wider than its type (`unsigned a : 40;` of a 32 bit `unsigned`) is refused, as MSVC
-refuses it; C++14 accepts it, the bits past the type's being padding ([class.bit] p1).
+A bit-field wider than its type (`unsigned a : 40;` of a 32 bit `unsigned`, or `unsigned a : 31;`
+on the W65C816, whose `unsigned` is 16 bits) holds its type's bits, and the bits past them are
+padding ([class.bit] p1, `#!case TestCPPExtensionsCSources`).  MSVC refuses one, so where it goes
+is this compiler's own rule: it takes as many whole units of its type as its width needs, at the type's
+member alignment, its value in the first, and what follows starts after the last.  So
+`struct A { short a : 20; short b; };` is 6 bytes, `b` at 4, as g++ has it, but
+`struct D { unsigned short a : 17; unsigned short b : 3; };` is 6 where g++ packs `b` into the
+padding and makes it 4, and `struct C { short a : 40; };` is 6 where g++ aligns it to 4 and makes it
+8.  C refuses one (C11 6.7.2.1 p4): in a C source it is an error.
 
 ## Unions
 
