@@ -120,6 +120,7 @@ void CCPPTarget65C64::AddDefines(CConfig* pcConfig, const CCPPCompileOptions* pc
 	pcConfig->AddDefine("__65C64__=1");
 	pcConfig->AddDefine("__LIBC65__=1");
 	pcConfig->AddDefine("__STDCPP_DEFAULT_NEW_ALIGNMENT__=8UL");
+	pcConfig->AddDefine("__STDC__=1");		//As g++ and clang have it in C++ ([cpp.predefined] p2 leaves it to the implementation).
 	pcConfig->mbKeepPragmaPack = true;
 	pcConfig->mbHostDefines = false;
 }

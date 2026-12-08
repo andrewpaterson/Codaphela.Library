@@ -1170,8 +1170,10 @@ values, and `__COUNTER__`'s.
   built against Libc65's headers), and `__W65C816_ASSEMBLY__` when the W65C816 build uses the
   hand written assembly units in place of their C++
   ([Compile Options](options.md#assembly-units-and-the-soft-float)).
+- **`__STDC__`** is `1` on both processors, as g++ and clang define it in C++ too, so C code that
+  tests it takes the branch it takes with them `#!case TestPreprocessorStdc`.
 
-Not defined: `__STDC__`, `__STDC_VERSION__`, `__STDC_MB_MIGHT_NEQ_WC__`, `__STDC_ISO_10646__`,
+Not defined: `__STDC_VERSION__`, `__STDC_MB_MIGHT_NEQ_WC__`, `__STDC_ISO_10646__`,
 `__STDCPP_STRICT_POINTER_SAFETY__` and `__STDCPP_THREADS__`, which C++14 leaves to the
 implementation ([cpp.predefined] p2), and no other compiler's (`__GNUC__`, `_MSC_VER`, `_WIN32`).
 `__func__` and `__FUNCTION__` are names, not macros ([Extensions](extensions.md)).

@@ -2464,6 +2464,38 @@ host\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// __STDC__ is 1 on both targets, as g++ and clang define it in C++ too, so
+// C code that tests it takes the branch it does with them.  Whether it is
+// defined in C++ is the implementation's.  [cpp.predefined] p2
+//
+//////////////////////////////////////////////////////////////////////////
+void TestPreprocessorStdc(void)
+{
+	CConfig				cConfig;
+	CChars				szDest;
+	int					i;
+	CCPPTarget65C64		c65C64;
+	CCPPTargetW65C816	cW65C816;
+	CCPPTarget*			apcTargets[] = { &c65C64, &cW65C816 };
+
+	for (i = 0; i < 2; i++)
+	{
+		cConfig.Init("Release");
+		apcTargets[i]->AddDefines(&cConfig, GetDefaultCPPCompileOptions());
+		szDest.Init();
+		AssertTrue(PreprocessFile("Stdc.cpp", "\
+#if defined(__STDC__) && __STDC__ == 1\n\
+int s = __STDC__;\n\
+#endif\n", &cConfig, NULL, NULL, &szDest, NULL));
+		AssertString("int s = 1;\n", szDest.Text());
+		szDest.Kill();
+		cConfig.Kill();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A configuration define is NAME or NAME=VALUE.  It replaces a predefined
 // macro of the same name.
 //
@@ -2943,6 +2975,7 @@ void TestPreprocessor(void)
 	TestPreprocessorHasCppAttribute();
 	TestPreprocessorFeatureMacros();
 	TestPreprocessorDefaultNewAlignment();
+	TestPreprocessorStdc();
 	TestPreprocessorConfigDefines();
 	TestPreprocessorConfigDefineWithoutValue();
 	TestPreprocessorPragmaOnce();

@@ -161,6 +161,7 @@ void CCPPTargetW65C816::AddDefines(CConfig* pcConfig, const CCPPCompileOptions* 
 	pcConfig->AddDefine("__W65C816__=1");
 	pcConfig->AddDefine("__LIBC65__=1");
 	pcConfig->AddDefine("__STDCPP_DEFAULT_NEW_ALIGNMENT__=8UL");
+	pcConfig->AddDefine("__STDC__=1");		//As g++ and clang have it in C++ ([cpp.predefined] p2 leaves it to the implementation).
 	if (pcOptions->mbAssemblyUnits)
 	{
 		pcConfig->AddDefine("__W65C816_ASSEMBLY__=1");

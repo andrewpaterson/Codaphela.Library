@@ -95,7 +95,7 @@ the other headers it lacks are not provided.
 | The default number of buckets of `unordered_multiset` | `[unord.multiset.cnstr]` | Not provided: Libc65 has no `<unordered_set>` |
 | The default number of buckets of `unordered_set` | `[unord.set.cnstr]` | Not provided: Libc65 has no `<unordered_set>` |
 | Defining `main` in a freestanding implementation | `[basic.start.main]` | Required: the start-up calls `_main` ([start-up and exit](startup.md#main)) |
-| `__STDC__` | `[cpp.predefined]` | Not defined ([lexical conventions](lexical.md#predefined-macros)) |
+| `__STDC__` | `[cpp.predefined]` | `1`, as g++ and clang have it ([lexical conventions](lexical.md#predefined-macros)) |
 | `__STDC_VERSION__` | `[cpp.predefined]` | Not defined ([lexical conventions](lexical.md#predefined-macros)) |
 | The class of the object `typeid` refers to | `[expr.typeid]` | [`std::type_info`] itself, a table of the type's ([objects at run time](objects.md#type-information)) |
 | A diagnostic message | `[defns.diagnostic]` | A line, `File (line, column): message [token]` ([diagnostics](diagnostics.md#the-form-of-a-message)) |
