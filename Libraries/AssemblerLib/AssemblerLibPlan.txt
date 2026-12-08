@@ -131,10 +131,22 @@ the pattern before the compiler's uses are touched.
    Both emulators and the IDE rebuilt; the IDE's profile checks (profile, profile-not-by-start, each on both
    emulators, profile-build-fails, profile-driver) pass.
    TestIndexLib's flaky test, a use-after-free (the indexer's header cache outlived the projects it is kept by across
-   a configuration change), fixed after the step in HCP65-IDE a694cdf.
+   a configuration change), fixed after the step in HCP65-IDE 3f71963.
 2. The debug data moved and renamed: the debug records, the debug info (the line table moved in step 1) and a stack
    walk's frames (Q9).  Their users in three repositories changed; the HCP65 kernal still builds and its object
    reader doesn't grow.
+   Built 2026-12-08: CommonLibraries 7a5c91eb3, HCP65 aea2701, HCP65-IDE 6e6502e.  AssemblerLib has AsmDebugRecords,
+   AsmDebugInfo and AsmStackFrame (SAsmStackFrame, SAsmStackRegisters, EAsmStackSpace); the walkers stay in
+   Assembler65Lib on them.  The records' magic is still "Asm65DebugRecords", version 8.  The records keep the 65's
+   processors and registers (Q12); a stopped simulator's registers are read by AsmW65C816StackRegisters and
+   Asm65C64StackRegisters beside their walkers, so AssemblerLib stays on BaseLib only (Q13).  The kernal, built before
+   and after from snapshots: its object reader's sections (Asm65Object.cpp's, 14322 bytes) the same, OS2.SYS the same,
+   OS.SYS different only in the snapshot folders' names in its source paths.  Checked: TestAssembler65Lib 2328,
+   TestEmulatorDebugLib 989, TestHCP65Lib 3471, TestBuildLib 1463, TestIndexLib 398, TestInspectionLib 261,
+   TestBaseLib65 1223 on the 65C64 and 1221 on the W65C816, TestCppCompilerLib's files that read the records or walk
+   the stack (TestCPP65Debug, TestCPPOptionsAndOutput, TestIRW65C816Backend, TestCPPW65C816) 210343, all pass;
+   TestStandardLib65, TestSupportLib65 and TestLibc65 build.  Both emulators and the IDE rebuilt; the IDE's 60
+   debugger checks (IDEChecksAreas/debugger.py, both emulators) pass.
 3. Targets passed in (Q5): ECPPTarget and GetCPPTarget gone; CCPPBuild, CCPPUnit and WorkspaceIndex take a
    CCPPTarget*, the host target the default.  Checked: TestCppCompilerLib whole, TestBuildLib, TestIndexLib, the
    IDE's checks.
@@ -348,3 +360,17 @@ Q11 (Step 1's agreement test.)  Assembler65Lib's AsmW65C816HasDirectPageOperand 
     match; the profile check expects only the direct page counts to differ.  b. MicroprocessorLib's made to leave
     them out, the profiles unchanged.  c. The profilers back on Assembler65Lib's until a later step.
     Answer: a.
+
+Q12 (Step 2.)  The debug records name the processors and their registers: EAsmDebugProcessor's ADP_W65C816 and
+    ADP_65C64, EAsmW65C816DebugRegister and EAsm65C64DebugRegister, the register names and sizes
+    (AsmDebugRegisterName, AsmDebugRegisterBytes), and EAsmDebugEntry's jsl and jsr.  So AssemblerLib still knows the
+    65's processors.  a. Moved whole, as the shape says; a later processor adds its own to them.  b. The processor
+    parts left in Assembler65Lib behind a description of the processor AssemblerLib asks for (a step of its own,
+    after step 5), AssemblerLib knowing no processor.
+    Built with a, the default, waiting on my answer.
+
+Q13 (Step 2.)  SAsm65StackRegisters had Init(CFastW65C816*) and Init(CFast65C64*), which read a stopped simulator's
+    registers.  As AssemblerLib's they would need MicroprocessorLib, and it is on BaseLib only.  a. Assembler65Lib's
+    free functions beside their walkers (AsmW65C816StackRegisters, Asm65C64StackRegisters); their four callers
+    changed.  b. AssemblerLib on MicroprocessorLib too, the members kept.
+    Built with a, the default, waiting on my answer.
