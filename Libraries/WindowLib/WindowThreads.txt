@@ -144,8 +144,9 @@ The UI thread, the thread that runs main (the object system's home thread), as n
   - PaintNow paints and presents at once, as now; meanwhile the window thread keeps the windows pumped, and input waits in
     the queue until the loop comes back, as now.
 
-The queue is plain data under a CMutex: no object goes into it.  A pointer's moves in a row are kept as the last (with
-the first one's time); mouse deltas in a row are added; nothing else is merged.  Its wake is the platform's (Windows: an
+The queue is plain data under a CMutex: no object goes into it.  A pointer's moves in a row are kept as the last, with
+its time; mouse deltas in a row are added; nothing else is merged.  The UI thread takes the whole queue under the lock
+each pass and gives its events out without it.  Its wake is the platform's (Windows: an
 event; Linux: an eventfd polled with the UI thread's X connection), and is the cross-thread wake programs lack (Q7).
 
 A factory without a window thread runs as now, everything on one thread: WinRefLib and VulkanRefWindowFactory always (the
@@ -318,6 +319,7 @@ Q2. How input reaches the UI thread.  (a) Recommended: a queue of events in orde
     Costs a copy of each event and a lock a drain.  (b) Shared state under a lock (the pointer's position, the keys
     held): cheaper, but loses what happened between two reads (a quick click, a key's press and release, the order of a
     move and a click).
+    Answered (2026-12-08): (a), a queue of stamped events in order, only pointer moves and mouse deltas in a row merged.
 
 Q3. Times.  (a) Recommended: each event keeps its stamp and InputLib is updated at each stamp, so chords measure the
     person's timing whatever the paint does; InputLib's Update is called once per run of events with one stamp, not once
