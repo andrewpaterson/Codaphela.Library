@@ -308,7 +308,7 @@ whether it is an object, an rvalue, a place) once, in the type checker, and have
 ## Declarations, and what is checked where
 
 <!-- tests TestCPP65DeclarationsCounts TestCPP65DeclarationsHeaderClass TestCPP65DeclarationsHeaderAssignment
-TestCPP65GeneratorQueueOrder -->
+TestCPP65GeneratorQueueOrder TestCPP65DeclarationsThreadRole -->
 
 The front end works as a C++ compiler on a large program must: it does only what is used.
 
@@ -326,6 +326,9 @@ The front end works as a C++ compiler on a large program must: it does only what
   `override` is refused by the unit that makes one `#!case TestCPP65DeclarationsHeaderClass`.  Whatever asks a class
   about its members lays it out first: an assignment from its base, with the base's `operator=` taken by a `using`
   declaration, can be the first thing a unit does with the class `#!case TestCPP65DeclarationsHeaderAssignment`.
+- BaseLib's thread marks ([`BaseLib/ThreadRole.h`], read by the IDE's ThreadRole check) compile to nothing, in a
+  class, a namespace or a function's body; one naming a thread nothing declares is refused at the mark, as an
+  expression the compiler can't read `#!case TestCPP65DeclarationsThreadRole`.
 - A unit the builder compiles a second time (to inline across units) has already said everything it will say, so it
   skips the checks that only report ([`CCPPUnit::SetCompiledBefore`]).
 - [`CCPPCheck::ReportNamedInstances`], the warning about classes that only name a template's instance, walks only the
