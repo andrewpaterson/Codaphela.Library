@@ -1370,7 +1370,7 @@ Steps
          Placed after the declaration or on a line of its own above it, not before the type, so the house's
          aligned columns stay.  A CLAUDE.md rule says a new thread object is marked.
          Inference.  A function's threads are worked out over the index's call graph, not written: from each start
-         (a function given to a marked object's Run or Start, or to a "//runs:" function) the calls are followed to
+         (a function given to a marked object's Run or Start, or to a THREAD_RUNS function) the calls are followed to
          every function reached, each taking the start's thread, and stopping at another start; every function no
          start reaches runs on the main thread (event handlers, commands and posts are reached only through
          pointers, so most of a program is the window's this way, as it is).  A function can have several threads.
@@ -1385,7 +1385,10 @@ Steps
          accessed (reads counted, not only writes) on two threads, written on at least one, with no lock held in
          common at the accesses, is reported (RacerD's rule); the N of M count is kept for members whose class has no
          thread known.  A member kept safe by order (W13: the writer waits for the reader's thread first) is a
-         finding to suppress, or a mark for it (question 6).
+         finding to suppress, with its reason (question 6).
+         Beside them (question 8), a pool waited for from two threads, each Wait waiting for the other thread's jobs
+         too, is a Review finding with both paths; and a library's wait on a pool its caller gave (SetJobs) is a wait
+         for the pools the programs give it (question 7).
          Where it goes: InspectionLib, as two inspections over the index (hcp65index -analyse, Build > Analyse), Review
          tier first, measured on the four programs before either is a Warning (AnalysisPlan's rule).  Its tests in
          TestInspectionLib: a job waiting for its own pool directly, through a wrapper, through a virtual override and
@@ -1397,8 +1400,8 @@ Steps
       c. The questions, to settle one at a time before anything is built:
          1. Whose it is: the Analyse command's (InspectionLib, beside LockConsistency, which is its step 9 already),
             with this step keeping the contract's side and pointing there; or this plan's, as a tool of its own.
-            Decided 2026-12-08: the Analyse command's ("Analyse command").  AnalysisPlan.txt isn't changed until
-            the user says so.
+            Decided 2026-12-08: the Analyse command's ("Analyse command").  AnalysisPlan.txt's step 9 says so
+            since (HCP65-IDE, 2026-12-08: ThreadRole, then LockConsistency).
          2. The marks' form: comments on the thread objects, with hand-over and wait marks only where inference can't
             reach (as above); or comments on every thread function and every wait (the first sketch); or macros like
             clang's attributes that compile to nothing (code, not comments, and clang could check them one day).
