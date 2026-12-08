@@ -288,7 +288,8 @@ bool CWindow::Load(CObjectReader* pcFile)
 // finished are taken out after each tick.  Input, the pointer, activation
 // and resizing mark the window changed; anything else that changes what
 // it shows calls Invalidate.  A continuous window, or one whose native
-// window can't wait, never sleeps and paints every pass.
+// window can't wait, never sleeps and paints every pass.  A window stopped
+// from its tick presents what its last pass painted before Show returns.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWindow::Show(void)
@@ -337,6 +338,12 @@ bool CWindow::Show(void)
 		}
 
 		RunPass(bContinuous);
+	}
+	if (bResult)
+	{
+		//Stopped from its tick, not closed: what the last pass painted is sent, so a device that drew it isn't left
+		//with a frame it never submitted when the window goes.
+		mpcNativeWindow->PresentPending();
 	}
 	if (mpSoundMixer.IsNotNull())
 	{
