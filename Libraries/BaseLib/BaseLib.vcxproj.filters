@@ -771,6 +771,9 @@
     <ClInclude Include="NativeThread.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
+    <ClInclude Include="ThreadRole.h">
+      <Filter>Source\Thread</Filter>
+    </ClInclude>
     <ClInclude Include="Jobs.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>

@@ -5,6 +5,7 @@
 #include "CppCompilerLib/CPPCompileStatistics.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
+#include "TestCPPW65C816.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -197,6 +198,55 @@ void TestCPP65DeclarationsHeaderAssignment(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// BaseLib's ThreadRole.h marks (the Analyse command's ThreadRole check,
+// ThreadSafetyPlan.txt step 26) compile to nothing on the 65C64 and the
+// W65C816, in a class, a namespace and a function, and a mark naming a
+// thread nothing declares is refused at the mark (as an expression it
+// can't read: the 65 compilers don't name the type, as g++ and MSVC do).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP65DeclarationsThreadRole(void)
+{
+	const char*	szSource =
+		"#include \"BaseLib/ThreadRole.h\"\n"
+		"THREAD_NAME(Edits);\n"
+		"THREAD_NAME(Runner);\n"
+		"class CModel\n"
+		"{\n"
+		"public:\n"
+		"	THREAD_ROLE(Edits);\n"
+		"	int		miJobs;\n"
+		"	THREAD_RUNS(Edits);\n"
+		"	int		Run(int (*fJob)(int));\n"
+		"	THREAD_WAITS(Runner);\n"
+		"	int		Pause(void);\n"
+		"};\n"
+		"static int Job(int i) { return i + 1; }\n"
+		"THREAD_ON(Window);\n"
+		"THREAD_ON(Edits);\n"
+		"int CModel::Run(int (*fJob)(int)) { return fJob(miJobs); }\n"
+		"int CModel::Pause(void) { THREAD_ON(Window); return miJobs * 2; }\n"
+		"int main()\n"
+		"{\n"
+		"	CModel	cModel;\n"
+		"	cModel.miJobs = 3;\n"
+		"	return cModel.Run(Job) + cModel.Pause();\n"
+		"}\n";
+	CChars	szErrors;
+	bool	bBuilt;
+
+	AssertInt(10, TestCPP65Main(szSource));
+	AssertInt(10, TestCPP816Run(szSource, false));
+
+	bBuilt = TestCPP65DeclarationsSource("#include \"BaseLib/ThreadRole.h\"\nTHREAD_NAME(Edits);\nTHREAD_ROLE(Edit);\nint giJobs;\nint main() { return giJobs; }\n", &szErrors);
+	AssertFalse(bBuilt);
+	AssertTrue(szErrors.Contains("(in THREAD_ROLE at Unit.cpp (3, 1))"));
+	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65Declarations(void)
@@ -206,6 +256,7 @@ void TestCPP65Declarations(void)
 	TestCPP65DeclarationsCounts();
 	TestCPP65DeclarationsHeaderClass();
 	TestCPP65DeclarationsHeaderAssignment();
+	TestCPP65DeclarationsThreadRole();
 
 	TestStatistics();
 }

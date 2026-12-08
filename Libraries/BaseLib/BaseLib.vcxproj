@@ -252,6 +252,7 @@
     <ClInclude Include="ConditionVariable.h" />
     <ClInclude Include="SharedLibrary.h" />
     <ClInclude Include="NativeThread.h" />
+    <ClInclude Include="ThreadRole.h" />
     <ClInclude Include="Jobs.h" />
     <ClInclude Include="SafeArrayBlock.h" />
     <ClInclude Include="SafeLinkedListBlock.h" />
