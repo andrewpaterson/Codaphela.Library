@@ -24,8 +24,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __TYPE_PARSER_H__
 #include "DataTypes.h"
 #include "IntVec2.h"
+#include "Int32Vec2.h"
 #include "Int32Vec3.h"
 #include "IntVec4.h"
+#include "Int32Vec4.h"
 #include "GeometricTypes.h"
 #include "Chars.h"
 #include "Number.h"
@@ -68,9 +70,9 @@ public:
 	TRISTATE	ParseFloat2(SFloat32Vec2* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	TRISTATE	ParseFloat3(SFloat32Vec3* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	TRISTATE	ParseFloat4(SFloat32Vec4* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	TRISTATE	ParseInt2(SIntVec2* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	TRISTATE	ParseInt2(SInt32Vec2* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	TRISTATE	ParseInt3(SInt32Vec3* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
-	TRISTATE	ParseInt4(SIntVec4* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
+	TRISTATE	ParseInt4(SInt32Vec4* pDest, char cOpen = '\0', char cSplit = ',', char cClose = '\0');
 	TRISTATE	ParseBool(bool* pDest);
 
 	TRISTATE	ParseString(CChars* pDest);
