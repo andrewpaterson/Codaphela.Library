@@ -1,0 +1,434 @@
+/** ---------------- COPYRIGHT NOTICE, DISCLAIMER, and LICENSE ------------- **
+
+Copyright (c) 2026 Andrew Paterson
+
+This file is part of The Codaphela Project: Codaphela SupportLib
+
+Codaphela SupportLib is free software: you can redistribute it and/or modify
+it under the terms of the GNU Lesser General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Codaphela SupportLib is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU Lesser General Public License for more details.
+
+You should have received a copy of the GNU Lesser General Public License
+along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
+
+** ------------------------------------------------------------------------ **/
+#include "BaseLib/StringHelper.h"
+#include "StandardLib/ClassDefines.h"
+#include "XMSong.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The patterns start empty, puiPatternRows giving each one's rows, and
+// every instrument and sample empty.
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::Init(size uiNumChannels, size uiNumInstruments, size uiNumSamples, size uiNumPatterns, uint16* puiPatternRows)
+{
+	size	i;
+	lsize	uiNumNotes;
+
+	PreInit();
+
+	memset(mszTitle, 0, sizeof(mszTitle));
+	memset(mszTracker, 0, sizeof(mszTracker));
+	muiNumChannels = uiNumChannels;
+	muiNumInstruments = uiNumInstruments;
+	muiNumSamples = uiNumSamples;
+	muiNumPatterns = uiNumPatterns;
+	muiSongLength = 0;
+	muiRestart = 0;
+	memset(mauiOrders, 0, sizeof(mauiOrders));
+	mbLinear = true;
+	muiSpeed = 6;
+	muiTempo = 125;
+
+	mpsInstruments = (SXMInstrument*)malloc((lsize)sizeof(SXMInstrument) * (uiNumInstruments + 1));
+	memset(mpsInstruments, 0, (lsize)sizeof(SXMInstrument) * (uiNumInstruments + 1));
+	mpsSamples = (SXMSample*)malloc((lsize)sizeof(SXMSample) * (uiNumSamples + 1));
+	memset(mpsSamples, 0, (lsize)sizeof(SXMSample) * (uiNumSamples + 1));
+	for (i = 0; i < uiNumSamples; i++)
+	{
+		mpsSamples[i].uiCel = XM_NO_CEL;
+	}
+
+	mpuiPatternRows = (uint16*)malloc((lsize)sizeof(uint16) * (uiNumPatterns + 1));
+	mpuiPatternNotes = (lsize*)malloc((lsize)sizeof(lsize) * (uiNumPatterns + 1));
+	uiNumNotes = 0;
+	for (i = 0; i < uiNumPatterns; i++)
+	{
+		mpuiPatternRows[i] = puiPatternRows[i];
+		mpuiPatternNotes[i] = uiNumNotes;
+		uiNumNotes += (lsize)puiPatternRows[i] * uiNumChannels;
+	}
+	mpsNotes = (SXMNote*)malloc((lsize)sizeof(SXMNote) * (uiNumNotes + 1));
+	memset(mpsNotes, 0, (lsize)sizeof(SXMNote) * (uiNumNotes + 1));
+	mpSamples = NULL;
+
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::Class(void)
+{
+	U_CharArray(mszTitle, sizeof(mszTitle));
+	U_CharArray(mszTracker, sizeof(mszTracker));
+	U_Size(muiNumChannels);
+	U_Size(muiNumInstruments);
+	U_Size(muiNumSamples);
+	U_Size(muiNumPatterns);
+	U_Size(muiSongLength);
+	U_Size(muiRestart);
+	U_UInt8Array(mauiOrders, XM_MAX_ORDERS);
+	U_Bool(mbLinear);
+	U_Size(muiSpeed);
+	U_Size(muiTempo);
+	U_Pointer(mpsInstruments);
+	U_Pointer(mpsSamples);
+	U_Pointer(mpuiPatternRows);
+	U_Pointer(mpuiPatternNotes);
+	U_Pointer(mpsNotes);
+	M_Pointer(mpSamples);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::Free(void)
+{
+	SafeFree(mpsInstruments);
+	SafeFree(mpsSamples);
+	SafeFree(mpuiPatternRows);
+	SafeFree(mpuiPatternNotes);
+	SafeFree(mpsNotes);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CXMSong::Save(CObjectWriter* pcFile)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CXMSong::Load(CObjectReader* pcFile)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::SetTitle(char* szTitle)
+{
+	StrCpySafe(mszTitle, szTitle, sizeof(mszTitle));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+char* CXMSong::GetTitle(void)
+{
+	return mszTitle;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The program that wrote the module, as it says.
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::SetTracker(char* szTracker)
+{
+	StrCpySafe(mszTracker, szTracker, sizeof(mszTracker));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+char* CXMSong::GetTracker(void)
+{
+	return mszTracker;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::NumChannels(void) const
+{
+	return muiNumChannels;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::NumInstruments(void) const
+{
+	return muiNumInstruments;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The samples of every instrument.
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::NumSamples(void) const
+{
+	return muiNumSamples;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::NumPatterns(void) const
+{
+	return muiNumPatterns;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Zero past the end of the patterns.
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::NumRows(size uiPattern) const
+{
+	if (uiPattern >= muiNumPatterns)
+	{
+		return 0;
+	}
+	return mpuiPatternRows[uiPattern];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// uiInstrument is 1 to NumInstruments, as in the patterns.
+//
+//////////////////////////////////////////////////////////////////////////
+SXMInstrument* CXMSong::GetInstrument(size uiInstrument)
+{
+	if ((uiInstrument == 0) || (uiInstrument > muiNumInstruments))
+	{
+		return NULL;
+	}
+	return &mpsInstruments[uiInstrument - 1];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SXMSample* CXMSong::GetSample(size uiSample)
+{
+	if (uiSample >= muiNumSamples)
+	{
+		return NULL;
+	}
+	return &mpsSamples[uiSample];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sample (in the song's samples) the instrument plays a note (1 to
+// 96) with, XM_NO_SAMPLE if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::GetInstrumentSample(size uiInstrument, size uiNote)
+{
+	SXMInstrument*	psInstrument;
+	size			uiSample;
+
+	psInstrument = GetInstrument(uiInstrument);
+	if ((psInstrument == NULL) || (uiNote == 0) || (uiNote > XM_NUM_NOTES))
+	{
+		return XM_NO_SAMPLE;
+	}
+	uiSample = psInstrument->auiSampleMap[uiNote - 1];
+	if (uiSample >= psInstrument->uiNumSamples)
+	{
+		return XM_NO_SAMPLE;
+	}
+	return psInstrument->uiFirstSample + uiSample;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSoundCelGroup> CXMSong::GetSampleBank(void) const
+{
+	return mpSamples;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::SetSampleBank(Ptr<CSoundCelGroup> pSamples)
+{
+	mpSamples = pSamples;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::SetSongLength(size uiSongLength, size uiRestart)
+{
+	muiSongLength = uiSongLength > XM_MAX_ORDERS ? XM_MAX_ORDERS : uiSongLength;
+	muiRestart = uiRestart < muiSongLength ? uiRestart : 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::GetSongLength(void) const
+{
+	return muiSongLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The order the song goes back to after its last order.
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::GetRestart(void) const
+{
+	return muiRestart;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::SetOrder(size uiOrder, uint8 uiPattern)
+{
+	if (uiOrder < XM_MAX_ORDERS)
+	{
+		mauiOrders[uiOrder] = uiPattern;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+uint8 CXMSong::GetOrder(size uiOrder)
+{
+	if (uiOrder < XM_MAX_ORDERS)
+	{
+		return mauiOrders[uiOrder];
+	}
+	return 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::SetLinear(bool bLinear)
+{
+	mbLinear = bLinear;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Linear frequencies, otherwise Amiga periods.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CXMSong::IsLinear(void) const
+{
+	return mbLinear;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CXMSong::SetSpeed(size uiSpeed, size uiTempo)
+{
+	muiSpeed = uiSpeed;
+	muiTempo = uiTempo;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::GetSpeed(void) const
+{
+	return muiSpeed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CXMSong::GetTempo(void) const
+{
+	return muiTempo;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL past the end of the patterns.
+//
+//////////////////////////////////////////////////////////////////////////
+SXMNote* CXMSong::GetNote(size uiPattern, size uiRow, size uiChannel)
+{
+	if ((uiPattern >= muiNumPatterns) || (uiRow >= mpuiPatternRows[uiPattern]) || (uiChannel >= muiNumChannels))
+	{
+		return NULL;
+	}
+	return &mpsNotes[mpuiPatternNotes[uiPattern] + (lsize)uiRow * muiNumChannels + uiChannel];
+}
+

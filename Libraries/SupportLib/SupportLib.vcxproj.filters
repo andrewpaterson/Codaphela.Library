@@ -969,6 +969,15 @@
     <ClInclude Include="ModPlayer.h">
       <Filter>Source\Sound\Module</Filter>
     </ClInclude>
+    <ClInclude Include="XMSong.h">
+      <Filter>Source\Sound\Module</Filter>
+    </ClInclude>
+    <ClInclude Include="XMReader.h">
+      <Filter>Source\Sound\Module</Filter>
+    </ClInclude>
+    <ClInclude Include="XMPlayer.h">
+      <Filter>Source\Sound\Module</Filter>
+    </ClInclude>
     <ClInclude Include="SoundCel.h">
       <Filter>Source\Sound</Filter>
     </ClInclude>
@@ -1803,6 +1812,15 @@
       <Filter>Source\Sound\Module</Filter>
     </ClCompile>
     <ClCompile Include="ModPlayer.cpp">
+      <Filter>Source\Sound\Module</Filter>
+    </ClCompile>
+    <ClCompile Include="XMSong.cpp">
+      <Filter>Source\Sound\Module</Filter>
+    </ClCompile>
+    <ClCompile Include="XMReader.cpp">
+      <Filter>Source\Sound\Module</Filter>
+    </ClCompile>
+    <ClCompile Include="XMPlayer.cpp">
       <Filter>Source\Sound\Module</Filter>
     </ClCompile>
     <ClCompile Include="SoundCel.cpp">

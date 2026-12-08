@@ -181,6 +181,9 @@
     <ClInclude Include="MODReader.h" />
     <ClInclude Include="ModMixer.h" />
     <ClInclude Include="ModPlayer.h" />
+    <ClInclude Include="XMSong.h" />
+    <ClInclude Include="XMReader.h" />
+    <ClInclude Include="XMPlayer.h" />
     <ClInclude Include="SoundCel.h" />
     <ClInclude Include="SoundCelGroup.h" />
     <ClInclude Include="SoundChannel.h" />
@@ -465,6 +468,9 @@
     <ClCompile Include="MODReader.cpp" />
     <ClCompile Include="ModMixer.cpp" />
     <ClCompile Include="ModPlayer.cpp" />
+    <ClCompile Include="XMSong.cpp" />
+    <ClCompile Include="XMReader.cpp" />
+    <ClCompile Include="XMPlayer.cpp" />
     <ClCompile Include="SoundCel.cpp" />
     <ClCompile Include="SoundCelGroup.cpp" />
     <ClCompile Include="SoundChannel.cpp" />

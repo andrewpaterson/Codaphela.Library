@@ -241,6 +241,9 @@
     <ClCompile Include="TestModPlayer.cpp">
       <Filter>Source Files\Sound</Filter>
     </ClCompile>
+    <ClCompile Include="TestXMPlayer.cpp">
+      <Filter>Source Files\Sound</Filter>
+    </ClCompile>
     <ClCompile Include="TestImageTGA.cpp">
       <Filter>Source Files\Image\IO</Filter>
     </ClCompile>

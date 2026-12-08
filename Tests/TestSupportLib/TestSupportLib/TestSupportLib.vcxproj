@@ -110,6 +110,7 @@
     <ClCompile Include="TestSoundResampler.cpp" />
     <ClCompile Include="TestSoundCel.cpp" />
     <ClCompile Include="TestModPlayer.cpp" />
+    <ClCompile Include="TestXMPlayer.cpp" />
     <ClCompile Include="TestImageTGA.cpp" />
     <ClCompile Include="TestImagePNG.cpp" />
     <ClCompile Include="TestObjectConverterImage.cpp" />

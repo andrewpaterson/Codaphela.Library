@@ -3,7 +3,7 @@
 A sound is a [`CSound`], made as an image is: frames of samples, as an image's pixels are of channels, one sample a
 channel in each frame, interleaved in a StandardLib [`CChannels`].  Sounds are read from and written to WAVE files,
 resampled, cut into cels that share one sound, and played by a ProTracker module player that runs on the host and
-on the HCP65's W65C816.  Playing sounds through the computer's speakers is WindowLib's: a window with a
+on the HCP65's W65C816, and by a FastTracker 2 extended module player.  Playing sounds through the computer's speakers is WindowLib's: a window with a
 [`CNativeSoundFactory`] has a [`CSoundMixer`] ([WindowLib](../windowlib/index.md)).
 
 ## Sounds
@@ -130,6 +130,61 @@ On 2026-10-31 rendering took 55 M W65C816 cycles per second of audio at 8,192 Hz
 and about 11 M after the tables, cached steps and windows, so a 25 MHz HCP65 keeps up
 ([`TestHCP65Lib/TestHCP65Kernal.cpp`] with `TEST_HCP65_CLOCK=25000000 TEST_MODPLAY_SECONDS=10`).
 
+## XM player
+
+[`LoadXM`] reads FastTracker 2's extended modules, version 1.04 (the version every tracker since FastTracker 2.04
+writes), into a [`CXMSong`]:
+
+- instruments of up to 16 samples, a sample for each of the 96 notes, volume and panning envelopes of up to 12
+  points with a sustain point and a loop, auto vibrato and fadeout;
+- the samples as one [`int16`] mono bank ([`CSoundCelGroup`]): delta coded 8 bit samples (shifted up 8), 16 bit
+  samples and ModPlug's 4 bit ADPCM, each cut at its loop's end;
+- packed and unpacked patterns; patterns the order list names past the file's are empty 64 row patterns, as
+  FastTracker 2 plays them; names lose FastTracker 2's padding spaces.
+
+[`CXMPlayer`] plays a song as FastTracker 2's replayer does (as Olav Sørensen's ft2-clone reproduces it): speed and
+BPM, the volume column, every effect, linear and Amiga frequencies, instruments' sample maps, envelopes with sustain
+and loops, key off and fadeout, and auto vibrato with its sweep.  Its mixer does what libopenmpt's does, so the two
+render the same:
+
+- a tick is a whole number of frames, the rate × 5 / (2 × BPM) rounded down, as in FastTracker 2 and libopenmpt;
+- panning is linear (a channel in the middle is half on each side) and the envelope can take it to 256, all right;
+- gains ramp on every change, up over [`XM_RAMP_UP_MICROSECONDS`] and down over [`XM_RAMP_DOWN_MICROSECONDS`]; a
+  change within a playing note (a volume slide, an envelope) ramps over the whole tick, at most
+  [`XM_MAX_SMOOTH_RAMP`] frames; the note before a new one fades out in the channel's second voice;
+- a sample that plays once holds its last frame at its end, which then dies away by a 256th a frame (libopenmpt's
+  click removal); ping-pong loops turn at the loop's ends, so a pass is the loop's length;
+- the default gain (0.375, [`CXMPlayer::SetGain`]) is libopenmpt's level.
+
+Where FastTracker 2 and libopenmpt differ in what the song does, the player follows FastTracker 2, except that a
+tremolo that stops leaves the volume it changed, as in libopenmpt.  As in the MOD player, F00 stops the song
+(libopenmpt ignores it), and the song ends when it would play a row it has already played.
+[`CXMPlayer::SetLooping`] makes it go on instead, from where it was going (F00 goes to the restart order).
+
+The mixer is fixed point: 16 bit samples, Q14 gains held shifted up 16 while they ramp, 48.16 positions and 16.16
+steps, linear (a 15 bit fraction, so a full scale difference fits 32 bits) or nearest sampling.  It renders 16 bit
+stereo ([`CXMPlayer::Render(int16*,lsize)`]), floats or a whole song as a sound ([`CXMPlayer::RenderSong`]);
+[`CXMPlayer::SkipTick`] plays a tick without mixing.  [`CXMPlayer::Init`] finds every sample's place in the bank, so
+playing touches none of the song's objects and can run on another thread (WindowLib's mixer's); the caller keeps the
+song alive while it plays.
+
+### Checked against libopenmpt
+
+`Tools/RenderSong` renders a MOD or XM to a WAVE file with these players; `Tools/RenderSong/RenderSong/CompareXM.py` renders a
+song with it and with libopenmpt's `openmpt123` (linear interpolation, default ramping), every channel alone and
+then all together, and compares the two: each side's gain (libopenmpt's level over this player's), the correlation
+of their levels in windows of 2048 frames, and the mean and worst tenth of their spectra's correlations.  Into Oblivion X's
+two songs, all channels together, when written (libopenmpt 0.8.4):
+
+| Song | Gain left, right | Levels | Spectra, worst tenth | Frames |
+|---|---|---|---|---|
+| IO-theme.xm, 8 channels | 0.994, 1.002 | 0.9999 | 0.9998, 0.9994 | 1,115,008 |
+| IO-ingame.xm, 22 channels | 0.998, 1.005 | 0.9994 | 0.9975, 0.9943 | 5,574,912 |
+
+Every channel alone was as close, but those panned hard to one side, whose other side is nearly silent (a 1/256
+difference in pan shows as 10% there).  Each of the tests' modules matched too, but Instruments.xm's L08 (below).
+libopenmpt's renders are 4,410 frames (0.1 s) longer: openmpt123 finishes its last block past the song's end.
+
 ## Tests
 
 | Test | Covers |
@@ -139,6 +194,7 @@ and about 11 M after the tables, cached steps and windows, so a 25 MHz HCP65 kee
 | [`TestSupportLib/TestSoundWAV.cpp`] | reading every format, bad files, writing, channel order, bit sized |
 | [`TestSupportLib/TestSoundResampler.cpp`] | frame counts, sines, anti-aliasing, edges, the modifier stack |
 | [`TestSupportLib/TestModPlayer.cpp`] | reading, periods, effects, finetune, stereo, a tune |
+| [`TestSupportLib/TestXMPlayer.cpp`] | reading (16 bit, ADPCM, bad files), periods, effects and the volume column tick by tick, instruments (sample maps, envelopes, key off, fadeout), ramping and gain, looping, a tune |
 
 The WAVE inputs are made by `Input/WAV/MakeWAV.py` (RIFF by hand and Python's wave module), the modules by
 `Input/MOD/MakeMOD.py`, all original, including the "Codaphela Tune".  The tune's test compares a fingerprint of
@@ -146,6 +202,11 @@ each row's RMS level (`Tune-levels-expected.txt`); each of its channels alone wa
 when written (libopenmpt pans MOD channels 75/25, so compare one channel at a time).  The tune renders at 32 kHz in
 16 bits because Debug builds stop at allocations over 4 MB.  TestSupportLib65 leaves TestModPlayer out: it takes
 9.8 G 65C64 instructions, more than its 4 G; it passes on the W65C816 when given longer.
+
+The extended modules are made by `Input/XM/MakeXM.py`, also all original, including the "Codaphela XM Tune", whose
+test compares its rows' levels the same way (`Input/XM/Tune-levels-expected.txt`).  Instruments.xm's L08, on its
+envelope's sustain point, is held there as FastTracker 2 holds it; libopenmpt lets the note fade.  TestSupportLib65
+leaves TestXMPlayer out too.
 
 ## Decisions
 
@@ -159,10 +220,16 @@ when written (libopenmpt pans MOD channels 75/25, so compare one channel at a ti
   2.3D, not libopenmpt, where they differ.
 - Fixed point mixing on every target (2026-10-31).
 - The mixer stays C++ that the code generator can optimise, no assembly (2026-10-31).
+- The XM player is written for Into Oblivion X's two songs, so it covers everything they use and the rest of the
+  format besides (IntoOblivionX's `PortPlan.txt`, step 3, 2026-12-08).  It follows FastTracker 2's replayer, and
+  libopenmpt's mixer so its renders can be compared with libopenmpt's; it is checked against libopenmpt because
+  that is what can be run here.
 
 ## Not done
 
 - [`CModPlayer::Render(int16*,lsize)`] doubles the 16 bit mix, so its lowest bit is always clear: one bit less than
   full precision, inaudible (noted 2026-10-31).
-- XM modules.
+- The XM player on the HCP65: it is fixed point, but its 32 bit gains and 48.16 positions weren't written for the
+  W65C816, and it isn't tested there.
+- Effects neither song uses (glissando, tremor, the envelope position) were checked only by the tests' own modules.
 - The Amiga's LED filter and its resampling; E3x glissando, EFx funk repeat, and Soundtracker's own effects.
