@@ -58,7 +58,7 @@ typedef CArrayTemplate<SIRCopyStep>	CArrayIRCopySteps;
 
 
 class CScratchPadAllocator;
-class CAsm65Profile;
+class CAsmProfile;
 
 
 //What a back end keeps about a function it wrote (TakeWritten), for FinishFunction: its own to make sense of (the
@@ -134,7 +134,7 @@ public:
 	virtual void	SetOptions(CCPPCompileOptions* pcOptions);
 	virtual bool	GenerateFunction(CIRFunction* pcFunction, const char* szLabel, CChars* pszDest, CCPPErrors* pcErrors) = 0;
 	virtual CIRWrittenFunction*	TakeWritten(void);
-	virtual void	FinishFunction(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten, bool bRecursive, CAsm65Profile* pcProfile);
+	virtual void	FinishFunction(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten, bool bRecursive, CAsmProfile* pcProfile);
 	virtual void	DescribeFrame(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten);
 
 	bool			GenerateModule(CChars* pszDest, CCPPErrors* pcErrors);

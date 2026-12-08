@@ -1217,7 +1217,7 @@ static void TestDebugServerStepOverRecursion(void)
 // The node under uiParent for calls of uiFunction, or -1.
 //
 //////////////////////////////////////////////////////////////////////////
-static int TestDebugProfileNode(CAsm65ProfileCounts* pcCounts, int iParent, uint32 uiFunction)
+static int TestDebugProfileNode(CAsmProfileCounts* pcCounts, int iParent, uint32 uiFunction)
 {
 	size	ui;
 
@@ -1237,7 +1237,7 @@ static int TestDebugProfileNode(CAsm65ProfileCounts* pcCounts, int iParent, uint
 // The calls of uiFunction from line uiLine, or 0.
 //
 //////////////////////////////////////////////////////////////////////////
-static uint64 TestDebugProfileCaller(CAsm65ProfileCounts* pcCounts, uint32 uiFunction, uint32 uiLine)
+static uint64 TestDebugProfileCaller(CAsmProfileCounts* pcCounts, uint32 uiFunction, uint32 uiLine)
 {
 	size	ui;
 
@@ -1278,11 +1278,11 @@ static void TestDebugServerProfile(void)
 	STestDebugLink				sLink;
 	STestDebugLink*				psLink;
 	CDebugClient*				pcClient;
-	CAsm65ProfileProgram		cProgram;
-	CAsm65ProfileCounts			cCounts;
-	SAsm65ProfileRange*			psFunction;
-	SAsm65ProfileLineStart*		psLine;
-	SAsm65ProfileNode*			psNode;
+	CAsmProfileProgram			cProgram;
+	CAsmProfileCounts			cCounts;
+	SAsmProfileRange*			psFunction;
+	SAsmProfileLineStart*		psLine;
+	SAsmProfileNode*			psNode;
 	size						ui;
 	size						uiChild;
 	uint64						ulliChildren;

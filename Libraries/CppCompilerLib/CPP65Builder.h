@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "Assembler65Lib/Asm65Linker.h"
 #include "Project.h"
 #include "CPPTarget.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "CPP65Assembly.h"
 #include "CPPCompileStatistics.h"
 #include "CPPBuild.h"
@@ -74,7 +74,7 @@ public:
 	void					Init(void);
 	void					Kill(void);
 	void					SetTarget(ECPPTarget eTarget);
-	void					SetFrameProfile(CAsm65Profile* pcProfile);
+	void					SetFrameProfile(CAsmProfile* pcProfile);
 	void					SetListingDirectory(const char* szDirectory);
 	void					SetLayoutsFile(const char* szFile);
 	bool					SetSpillDirectory(const char* szDirectory, lsize uiCacheSize);
@@ -102,7 +102,7 @@ public:
 	void					SetCheckUnits(bool bCheckUnits);
 	void					SetNoFloats(bool bNoFloats);
 	void					SetMathTables(bool bMathTables);
-	CAsm65LineTable*		GetLineTable(void);
+	CAsmLineTable*			GetLineTable(void);
 	CAsm65DebugInfo*		GetDebugInfo(void);
 
 	bool					AddIncludeDirectory(const char* szDirectory, bool bIncludeSubDirectories, bool bSystem);

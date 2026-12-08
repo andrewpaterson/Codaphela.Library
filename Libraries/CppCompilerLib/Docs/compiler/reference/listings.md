@@ -322,8 +322,8 @@ A listing file that can't be read adds nothing.
 <!-- tests TestCPP65Profile TestCPP65ProfileTree -->
 
 A profile is made by running a linked program on either processor's emulator through
-[`CAsm65Profile::Run`]: [`CAsm65ProfiledCore`] steps the W65C816 or the 65C64 and tells it what
-each instruction is, and each instruction run is counted by a recorder
+[`CAsm65ProfiledCore::Run`]: the core steps the W65C816 or the 65C64 and says what each
+instruction is (as MicroprocessorLib describes it), and each instruction run is counted by a recorder
 ([`CAsm65ProfileRecorder`]), which whatever steps the processor feeds one at a time: its address,
 its cycles, S and the direct page before and after it, and whether it calls, returns or sets the
 direct page.  The recorder is given the linker's map, which says where each function's text
@@ -331,7 +331,7 @@ section is, and the program's line table, which says which source line each addr
 adds the run to the profile when it ends.  Without a line table only the functions are measured.
 
 The IDE's Profile command ([Profiling](../../ide/profiling.md)) counts a program in the emulator
-instead, with [`CAsm65ProfileCounter`]: the same counts, sent back and made into a profile by
+instead, with [`CAsmProfileCounter`]: the same counts, sent back and made into a profile by
 [`CAsm65ProfileRecorder::AddCounts`].  The Lib65 suites' runner profiles too
 ([Running the Lib65 suites](../testing.md#running-the-lib65-suites)): `TEST_PROJECT65_PROFILE`
 names the file to write, builds with the line table on, runs the programs one after another into
@@ -412,7 +412,7 @@ code (another hash) is measured again from nothing.
 
 <!-- tests TestCPPListingProfileFile -->
 
-[`CAsm65Profile::Write`] writes a profile as text, a record a line, each a word and its fields
+[`CAsmProfile::Write`] writes a profile as text, a record a line, each a word and its fields
 separated by spaces:
 
 ```text
@@ -438,7 +438,7 @@ followed by its `total` and its lines; then the call sites, and the call tree la
 its parent and before its next sibling, siblings in label order.  A file's name is the rest of its line, so it may
 have spaces.  The lines and call sites are sorted as text, not by number.
 
-[`CAsm65Profile::Read`] adds a file's records to the profile it has, so several runs' files can be
+[`CAsmProfile::Read`] adds a file's records to the profile it has, so several runs' files can be
 added together.  A `function` whose hash isn't 0 and differs from the one already held for its
 label is of other code: it replaces what was held, lines too; with the same hash it is added to.
 An older profile's line, `<label> <direct page> <calls> <recursive>`, is still read, as a function
@@ -450,7 +450,7 @@ it from the runs that follow.
 
 ### The report
 
-[`CAsm65Profile::WriteReport`] writes, for a person, where the cycles went: the run's cycles, then
+[`CAsmProfile::WriteReport`] writes, for a person, where the cycles went: the run's cycles, then
 three tables of the most cycles first, each cut to the first so many rows (60 in the Lib65 suites'
 runner):
 

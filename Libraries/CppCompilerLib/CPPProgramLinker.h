@@ -119,7 +119,7 @@ public:
 	size				NumUnitObjects(void) const;
 	CAsm65Object*		GetUnitObject(size uiIndex);
 	size				NumUnits(void);
-	CAsm65LineTable*	GetLineTable(void);
+	CAsmLineTable*		GetLineTable(void);
 	CAsm65DebugInfo*	GetDebugInfo(void);
 	bool				GetSymbol(const char* szName, int64* plliValue);
 	CArrayUint8*		GetLazyImage(void);

@@ -75,8 +75,8 @@ Suites](design/test-suites.md) has how both are designed):
 
 ## Profiling
 
-[`CAsm65Profile`] runs a program on either processor's emulator (the W65C816 or the 65C64, through
-[`CAsm65ProfiledCore`]) and counts the cycles in each function and each source line, through the line
+[`CAsm65ProfiledCore::Run`] runs a program on either processor's emulator (the W65C816 or the 65C64) and
+counts into a [`CAsmProfile`] the cycles in each function and each source line, through the line
 table; its report also gives each line's *call sites*, the cycles
 inside the calls made from that line with everything they called.  The same profile, saved, guides
 the W65C816's [aligned frames](reference/calling.md#aligned-frames).

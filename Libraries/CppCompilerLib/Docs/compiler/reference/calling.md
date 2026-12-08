@@ -583,8 +583,9 @@ never for a function that may recurse, that is variadic, or that ends in a jump 
 
 - **Estimated** (the default): a function with loops whose direct page accesses, weighted 8 for
   each loop they are in, are more than 3 times what aligning costs a call.
-- **Measured** (profile guided): [`CAsm65Profile`] runs the programs and counts each function's
-  direct page accesses and calls, and whether it was ever entered again while running.
+- **Measured** (profile guided): a profiled run ([`CAsm65ProfiledCore::Run`], into a [`CAsmProfile`])
+  counts each function's direct page accesses and calls, and whether it was ever entered again while
+  running.
   [`CCPP65Builder::SetFrameProfile`] gives that to the back end, which aligns a function never seen
   recursing whose accesses are more than 3 times the cost and that saves at least a ten
   thousandth of the profiled cycles.

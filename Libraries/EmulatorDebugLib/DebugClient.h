@@ -144,7 +144,7 @@ public:
 	uint32				WriteMemory(uint32 uiAddress, void* pvData, size uiSize, uint32 uiSpace = DEBUG_SPACE_ANY);
 	uint32				Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand = DEBUG_NO_ADDRESS);
 	uint32				Detach(void);
-	uint32				Profile(CAsm65ProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY);
+	uint32				Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY);
 	uint32				EndProfile(void);
 	uint32				Quit(void);
 
@@ -208,7 +208,7 @@ public:
 	size				NumErrors(void);
 
 	size				NumProfileCounts(void);
-	bool				GetProfileCounts(CAsm65ProfileCounts* pcDest);
+	bool				GetProfileCounts(CAsmProfileCounts* pcDest);
 
 protected:
 	void				Handle(uint32 uiType, uint8* puiData, size uiSize);

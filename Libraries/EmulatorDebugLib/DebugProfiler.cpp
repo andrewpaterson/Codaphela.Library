@@ -51,7 +51,7 @@ void CDebugProfiler::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Counts the program written in pvProgram (CAsm65ProfileProgram's Write)
+// Counts the program written in pvProgram (CAsmProfileProgram's Write)
 // from now, in uiSpace (DEBUG_SPACE_ANY or a breakpoint space's index plus
 // one) and uiProcess (DEBUG_PROCESS_ANY or a process).  False if it isn't
 // a program, or one is being counted.
@@ -82,7 +82,7 @@ bool CDebugProfiler::Start(void* pvProgram, size uiSize, uint32 uiSpace, uint32 
 //////////////////////////////////////////////////////////////////////////
 //
 // The count is over: the calls still running are closed and what was
-// counted is written to pacDest (CAsm65ProfileCounts' Write).  False if
+// counted is written to pacDest (CAsmProfileCounts' Write).  False if
 // nothing was being counted.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -134,7 +134,7 @@ bool CDebugProfiler::IsCountedIn(uint32 uiSpace, uint32 uiProcess) const
 // Counts one instruction run where it is counted (IsCountedIn).
 //
 //////////////////////////////////////////////////////////////////////////
-void CDebugProfiler::Record(SAsm65ProfileStep* psStep)
+void CDebugProfiler::Record(SAsmProfileStep* psStep)
 {
 	mcCounter.Record(psStep);
 }
@@ -168,7 +168,7 @@ static bool CloseDebugProfileWrite(CFileBasic* pcFile, CMemoryFile* pcMemory, bo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool WriteDebugProfileProgram(CAsm65ProfileProgram* pcProgram, CArrayChar* pacDest)
+bool WriteDebugProfileProgram(CAsmProfileProgram* pcProgram, CArrayChar* pacDest)
 {
 	CFileBasic		cFile;
 	CMemoryFile*	pcMemory;
@@ -185,7 +185,7 @@ bool WriteDebugProfileProgram(CAsm65ProfileProgram* pcProgram, CArrayChar* pacDe
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool WriteDebugProfileCounts(CAsm65ProfileCounts* pcCounts, CArrayChar* pacDest)
+bool WriteDebugProfileCounts(CAsmProfileCounts* pcCounts, CArrayChar* pacDest)
 {
 	CFileBasic		cFile;
 	CMemoryFile*	pcMemory;
@@ -204,7 +204,7 @@ bool WriteDebugProfileCounts(CAsm65ProfileCounts* pcCounts, CArrayChar* pacDest)
 // is cut short, or has bytes after it.
 //
 //////////////////////////////////////////////////////////////////////////
-bool ReadDebugProfileProgram(CAsm65ProfileProgram* pcProgram, void* pvData, size uiSize)
+bool ReadDebugProfileProgram(CAsmProfileProgram* pcProgram, void* pvData, size uiSize)
 {
 	CFileBasic	cFile;
 	bool		bRead;
@@ -223,7 +223,7 @@ bool ReadDebugProfileProgram(CAsm65ProfileProgram* pcProgram, void* pvData, size
 // they are cut short, or have bytes after them.
 //
 //////////////////////////////////////////////////////////////////////////
-bool ReadDebugProfileCounts(CAsm65ProfileCounts* pcCounts, void* pvData, size uiSize)
+bool ReadDebugProfileCounts(CAsmProfileCounts* pcCounts, void* pvData, size uiSize)
 {
 	CFileBasic	cFile;
 	bool		bRead;

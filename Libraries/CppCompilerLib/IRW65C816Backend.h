@@ -21,7 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __I_R_816_BACKEND_H__
 #define __I_R_816_BACKEND_H__
 #include "BaseLib/ArrayChars.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "BaseLib/Numbers.h"
 #include "BaseLib/ScratchPadAllocator.h"
 #include "IRBackend.h"
@@ -66,7 +66,7 @@ class CIRW65C816Groups;
 //IR816_ALIGN_BIG_CYCLES more for a frame past the page, and up to 255 bytes of stack.  It never does if it may recurse.
 //By default the estimate decides (the user: only when really worth it): it has a loop, and its direct page accesses,
 //each weighted 8 times for each loop it is in (CIRLoops::Weight, up to IR816_ALIGN_MAX_DEPTH), are more than
-//IR816_ALIGN_GAIN times the cost.  With a profile (CAsm65Profile, CCPP65Builder::SetFrameProfile) the measure
+//IR816_ALIGN_GAIN times the cost.  With a profile (CAsmProfile, CCPP65Builder::SetFrameProfile) the measure
 //decides: it was never seen recursing, its accesses are more than IR816_ALIGN_GAIN times the cost of its calls and
 //they save at least one IR816_ALIGN_SHARE'th of the profiled cycles.
 #define IR816_ALIGN_GAIN		3
@@ -274,12 +274,12 @@ public:
 	bool			DebugPlace(SIRReference sValue, CChars* pszPlace) override;
 	void			UnreadPlaces(CChars* pszCode, CIRW65C816Written* pcWritten, uint8* abRead);
 	int32			VariableSlotBytes(SIRInstruction* psSlot);
-	void			FinishFunction(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten, bool bRecursive, CAsm65Profile* pcProfile) override;
+	void			FinishFunction(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten, bool bRecursive, CAsmProfile* pcProfile) override;
 	void			MarkExits(void);
 	void			KeepFacts(const char* szLabel);
 	void			KeepDescribeFacts(const char* szLabel);
 	void			DescribeFrame(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten) override;
-	bool			AlignFrame(CChars* pszCode, const char* szLabel, CIRW65C816Written* pcWritten, bool bRecursive, CAsm65Profile* pcProfile);
+	bool			AlignFrame(CChars* pszCode, const char* szLabel, CIRW65C816Written* pcWritten, bool bRecursive, CAsmProfile* pcProfile);
 	void			Kill(void) override;
 	bool			GenerateFunction(CIRFunction* pcFunction, const char* szLabel, CChars* pszDest, CCPPErrors* pcErrors) override;
 	void			GenerateBody(const char* szLabel);

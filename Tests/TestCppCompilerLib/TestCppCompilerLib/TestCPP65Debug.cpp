@@ -1178,7 +1178,7 @@ static void AssertCPP65DebugCall(STestCPP65Debug* psDebug, size uiFrame, const c
 //////////////////////////////////////////////////////////////////////////
 static uint32 TestCPP65DebugFrameLine(STestCPP65Debug* psDebug, size uiFrame)
 {
-	SAsm65LineEntry*	psLine;
+	SAsmLineEntry*		psLine;
 
 	if (psDebug->asFrames.Get(uiFrame)->GetCalled())
 	{

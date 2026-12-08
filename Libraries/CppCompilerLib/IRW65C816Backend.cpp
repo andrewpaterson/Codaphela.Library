@@ -729,7 +729,7 @@ int32 CIRW65C816Backend::VariableSlotBytes(SIRInstruction* psSlot)
 // at frame bytes the code never reads says none (UnreadPlaces).
 //
 //////////////////////////////////////////////////////////////////////////
-void CIRW65C816Backend::FinishFunction(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten, bool bRecursive, CAsm65Profile* pcProfile)
+void CIRW65C816Backend::FinishFunction(CChars* pszCode, const char* szLabel, CIRWrittenFunction* pcWritten, bool bRecursive, CAsmProfile* pcProfile)
 {
 	SIRW65C816Frame		sFrame;
 	uint8				abRead[IR816_DIRECT_PAGE];

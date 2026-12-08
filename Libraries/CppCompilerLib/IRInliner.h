@@ -48,7 +48,7 @@ typedef CArrayTemplate<SIRInlineReturn>	CArrayIRInlineReturns;
 //itself: every level of the recursion would carry them (CIRInliner::CanInline).
 
 
-//How often calls were made, from a profile of the program (CAsm65Profile): what a profile guided inliner asks.
+//How often calls were made, from a profile of the program (CAsmProfile): what a profile guided inliner asks.
 class CIRInlineProfile
 {
 public:

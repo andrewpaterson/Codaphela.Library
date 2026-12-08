@@ -440,10 +440,10 @@ uint32 CCPP65IRFrontEnd::Fingerprint(CIRFunction* pcFunction)
 // isn't used for it, so its frame is estimated as without one.
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65Profile* CCPP65IRFrontEnd::FrameProfile(SCPP65IRWritten* psWritten)
+CAsmProfile* CCPP65IRFrontEnd::FrameProfile(SCPP65IRWritten* psWritten)
 {
-	CAsm65Profile*			pcProfile;
-	SAsm65FunctionProfile*	psFunction;
+	CAsmProfile*			pcProfile;
+	SAsmFunctionProfile*	psFunction;
 
 	pcProfile = mpcUnit->GetFrameProfile();
 	if (!pcProfile || (psWritten->uiFingerprint == 0))
@@ -465,7 +465,7 @@ CAsm65Profile* CCPP65IRFrontEnd::FrameProfile(SCPP65IRWritten* psWritten)
 // is guided by one (CCPPTarget::UsesProfile).  NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65Profile* CCPP65IRFrontEnd::InliningProfile(void)
+CAsmProfile* CCPP65IRFrontEnd::InliningProfile(void)
 {
 	return mpcUnit->GetTarget()->UsesProfile() ? mpcUnit->GetFrameProfile() : NULL;
 }
@@ -494,9 +494,9 @@ uint64 CCPP65IRFrontEnd::ProfileCycles(void)
 //////////////////////////////////////////////////////////////////////////
 uint64 CCPP65IRFrontEnd::CallCount(CIRFunction* pcCaller, SIRInstruction* psCall)
 {
-	CAsm65Profile*			pcProfile;
-	SAsm65FunctionProfile*	psFunction;
-	SAsm65LineProfile*		psLine;
+	CAsmProfile*			pcProfile;
+	SAsmFunctionProfile*	psFunction;
+	SAsmLineProfile*		psLine;
 	SCPP65IRWritten*		psWritten;
 	CSourceFile*			pcFile;
 	const char*				szLabel;
@@ -562,11 +562,11 @@ uint64 CCPP65IRFrontEnd::CallCount(CIRFunction* pcCaller, SIRInstruction* psCall
 // function's, inlined into the callee).  0 if not known.
 //
 //////////////////////////////////////////////////////////////////////////
-uint64 CCPP65IRFrontEnd::InlinedEntries(CAsm65Profile* pcProfile, const char* szLabel, SIRInstruction* psCall)
+uint64 CCPP65IRFrontEnd::InlinedEntries(CAsmProfile* pcProfile, const char* szLabel, SIRInstruction* psCall)
 {
 	CIRFunction*			pcCallee;
 	CIRBlock*				pcEntry;
-	SAsm65LineProfile*		psLine;
+	SAsmLineProfile*		psLine;
 	CSourceFile*			pcFile;
 	uint32					uiSource;
 	uint64					ulliMost;

@@ -1,5 +1,5 @@
 # Linux build of TestCppCompilerLib (BaseLib + TestLib + StandardLib + CppCompilerLib +
-# MicroprocessorLib + Assembler65Lib + TestCppCompilerLib).  The 65C64 generator tests
+# MicroprocessorLib + AssemblerLib + Assembler65Lib + TestCppCompilerLib).  The 65C64 generator tests
 # assemble the generated code and run it on the 65C64 simulator.
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON

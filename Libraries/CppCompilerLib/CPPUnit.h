@@ -61,7 +61,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPAttributes.h"
 #include "CPPDeduction.h"
 #include "IRImports.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "CPPTarget.h"
 #include "CPPErrors.h"
 #include "Config.h"
@@ -187,7 +187,7 @@ protected:
 	CIRImports*				mpcImports;			//Other units' functions the IR inliner may use (SetImports), NULL for none.
 	size					muiImportsTurn;		//The unit's turn with them (CIRImports::BeginTurn).
 	bool					mbMissedImports;	//The unit must be generated again (MissedImports).
-	CAsm65Profile*			mpcFrameProfile;	//Measured functions, for the W65C816's aligned frames (SetFrameProfile), or NULL.
+	CAsmProfile*			mpcFrameProfile;	//Measured functions, for the W65C816's aligned frames (SetFrameProfile), or NULL.
 	bool					mbListing;			//The code has comments with the C++ source lines it is for (SetListing).
 	bool					mbLineTable;		//The code has .line and .fingerprint directives, for the linker's line table (SetLineTable).
 	bool					mbNoFloats;			//Floating point in the code it writes is an error (SetNoFloats): a kernal's units.
@@ -247,7 +247,7 @@ public:
 	CCPPSyntaxTree*			GetTree(void) const;
 	CSpillStore*			GetSpillStore(void) const;
 	CCPPSemanticPass*		GetSemanticPass(void) const;
-	CAsm65Profile*			GetFrameProfile(void) const;
+	CAsmProfile*			GetFrameProfile(void) const;
 	uint32					GetSpillUnit(void) const;
 	size					GetImportsTurn(void) const;
 	bool					HasLineTable(void) const;
@@ -271,7 +271,7 @@ public:
 	void					CheckContext(void);
 	bool					GenerateAfterTurn(CCPP65Assembly* pcDest);
 	CArrayChars*			GetNotImported(void) const;
-	void					SetFrameProfile(CAsm65Profile* pcProfile);
+	void					SetFrameProfile(CAsmProfile* pcProfile);
 	void					SetListing(bool bListing);
 	void					SetLayouts(bool bLayouts);
 	void					SetLineTable(bool bLineTable, int64 lliCompileTime);

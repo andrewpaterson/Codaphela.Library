@@ -1077,7 +1077,7 @@ int32 SIRW65C816Frame::SavedS(void) const
 // it was aligned.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIRW65C816Backend::AlignFrame(CChars* pszCode, const char* szLabel, CIRW65C816Written* pcWritten, bool bRecursive, CAsm65Profile* pcProfile)
+bool CIRW65C816Backend::AlignFrame(CChars* pszCode, const char* szLabel, CIRW65C816Written* pcWritten, bool bRecursive, CAsmProfile* pcProfile)
 {
 	const SIRW65C816Frame*	psFrame;
 	SIRW65C816Facts*		psFacts;
@@ -1097,7 +1097,7 @@ bool CIRW65C816Backend::AlignFrame(CChars* pszCode, const char* szLabel, CIRW65C
 	int32					i;
 	size					uiExit;
 	uint64					ulliCost;
-	SAsm65FunctionProfile*	psProfile;
+	SAsmFunctionProfile*	psProfile;
 	bool					bBig;
 	bool					bWorth;
 	bool					bAllRead;

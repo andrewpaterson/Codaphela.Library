@@ -1,5 +1,5 @@
 # Linux build of TestEmulatorDebugLib (BaseLib + TestLib + StandardLib + ThreadLib +
-# MicroprocessorLib + EmulatorDebugLib + TestEmulatorDebugLib, which also compiles
+# MicroprocessorLib + AssemblerLib + EmulatorDebugLib + TestEmulatorDebugLib, which also compiles
 # TestMicroprocessorLib's Test65C64Context.cpp).
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON

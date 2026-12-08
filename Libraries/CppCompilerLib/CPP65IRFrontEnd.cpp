@@ -567,7 +567,7 @@ bool CCPP65IRFrontEnd::FinishWriting(bool bResult, const char* szLabel)
 	CChars					szWarnings;
 	SCPP65IRWritten*		psWritten;
 	CIRWrittenFunction*		pcWritten;
-	SAsm65FunctionProfile*	psProfiled;
+	SAsmFunctionProfile*	psProfiled;
 	size					ui;
 	size					uiStart;
 	size					uiLength;

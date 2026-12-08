@@ -98,6 +98,9 @@
     <ProjectReference Include="..\..\..\Libraries\BaseLib\BaseLib.vcxproj">
       <Project>{e25d2dac-0e80-42b2-8fa7-99b837cf7588}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\..\..\Libraries\AssemblerLib\AssemblerLib.vcxproj">
+      <Project>{67a3fe1d-ffc1-4cc5-ae4a-1eb0beba7e9c}</Project>
+    </ProjectReference>
     <ProjectReference Include="..\..\..\Libraries\TestLib\TestLib.vcxproj">
       <Project>{d06d265e-a503-42f8-a93a-a0a1c0b058ff}</Project>
     </ProjectReference>

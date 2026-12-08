@@ -3,7 +3,8 @@
 #include <string.h>
 #include <time.h>
 #include "Assembler65Lib/AsmW65C816FrameCheck.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
+#include "Assembler65Lib/Asm65ProfiledCore.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ArrayChars.h"
@@ -66,7 +67,7 @@
 
 
 ECPPTarget	geTestProject65Target = CPPT_65C64;
-static CAsm65Profile*	gpcTestProject65Measure = NULL;
+static CAsmProfile*		gpcTestProject65Measure = NULL;
 
 #define TEST_PROJECT65_REPORT_LINES		60		//The most lines and functions a profile report lists.
 
@@ -770,9 +771,9 @@ static bool TestProject65Run(CCPP65Builder* pcBuilder, CAsm65Memory* pcMemory, c
 		if (gpcTestProject65Measure)
 		{
 			//TEST_PROJECT65_PROFILE: each function's direct page accesses, calls and recursion, and its lines' cycles
-			//(CAsm65Profile).
+			//(CAsmProfile).
 			cProfiledW65C816.Init(pcMemory, &cMPUW65C816);
-			uiSteps = gpcTestProject65Measure->Run(&cProfiledW65C816, pcBuilder->GetMap(), uiMaxSteps, pcBuilder->GetLineTable());
+			uiSteps = cProfiledW65C816.Run(gpcTestProject65Measure, pcBuilder->GetMap(), uiMaxSteps, pcBuilder->GetLineTable());
 		}
 		else if (getenv("TEST_PROJECT65_TRACE"))
 		{
@@ -822,9 +823,9 @@ static bool TestProject65Run(CCPP65Builder* pcBuilder, CAsm65Memory* pcMemory, c
 		cMPU.Reset();
 		if (gpcTestProject65Measure)
 		{
-			//TEST_PROJECT65_PROFILE: each function's calls and recursion, and its lines' cycles (CAsm65Profile).
+			//TEST_PROJECT65_PROFILE: each function's calls and recursion, and its lines' cycles (CAsmProfile).
 			cProfiled65C64.Init(pcMemory, &cMPU);
-			uiSteps = gpcTestProject65Measure->Run(&cProfiled65C64, pcBuilder->GetMap(), uiMaxSteps, pcBuilder->GetLineTable());
+			uiSteps = cProfiled65C64.Run(gpcTestProject65Measure, pcBuilder->GetMap(), uiMaxSteps, pcBuilder->GetLineTable());
 		}
 		else if (getenv("TEST_PROJECT65_TRACE"))
 		{
@@ -972,8 +973,8 @@ void TestProject65RunTests(STestProject65* psProject)
 {
 	CCPP65Builder	cBuilder;
 	CWorkerThreadJobs	cJobs;
-	CAsm65Profile	cFrameProfile;
-	CAsm65Profile	cMeasure;
+	CAsmProfile		cFrameProfile;
+	CAsmProfile		cMeasure;
 	CTextFile		cFile;
 	CArrayChars		aszLines;
 	CArrayChars		aszTests;

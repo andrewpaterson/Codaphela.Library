@@ -23,7 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "CPPTarget.h"
 #include "CPPCompileOptions.h"
 #include "CPPCompileStatistics.h"
@@ -65,7 +65,7 @@ protected:
 	CCPPCompileOptions				mcUnoptimisedOptions;	//...as mcOptions without the optimiser, for a debugger (FixOptions).
 	CArrayChars						maszOwnLibraries;		//The libraries with options of their own (SetLibraryOptions)...
 	CArrayCPPCompileOptions			macOwnOptions;			//...and each one's.
-	CAsm65Profile*					mpcFrameProfile;		//Measured functions, for the W65C816's aligned frames, or NULL.
+	CAsmProfile*					mpcFrameProfile;		//Measured functions, for the W65C816's aligned frames, or NULL.
 	bool							mbListing;				//The code has comments with its C++ source lines (SetListing)...
 	CChars							mszListings;			//...and each unit's listing is written here (SetListingDirectory), empty for none.
 	CChars							mszDumps;				//Each unit's tokens and tree are written here (SetDumpDirectory), empty for none...
@@ -94,8 +94,8 @@ public:
 	void					SetLibraryOptions(const char* szLibrary, CCPPCompileOptions* pcOptions);
 	void					FixOptions(void);
 	CCPPCompileOptions*		LibraryOptions(CLibrary* pcLibrary);
-	void					SetFrameProfile(CAsm65Profile* pcProfile);
-	CAsm65Profile*			GetFrameProfile(void);
+	void					SetFrameProfile(CAsmProfile* pcProfile);
+	CAsmProfile*			GetFrameProfile(void);
 	void					SetListing(bool bListing);
 	void					SetListingDirectory(const char* szDirectory);
 	bool					HasListing(void);

@@ -1,5 +1,5 @@
 # Linux build of TestSupportLib65 (BaseLib + TestLib + StandardLib + CppCompilerLib +
-# MicroprocessorLib + Assembler65Lib + TestSupportLib65).  BaseLib, StandardLib, SupportLib,
+# MicroprocessorLib + AssemblerLib + Assembler65Lib + TestSupportLib65).  BaseLib, StandardLib, SupportLib,
 # TestLib and the TestSupportLib tests (read from their .vcxproj files) are compiled with the
 # 65C64 generator together with Libc65 and each test is run on the 65C64 (CFast65C64).
 # TestProject65.cpp, which runs them, is shared with TestBaseLib65.

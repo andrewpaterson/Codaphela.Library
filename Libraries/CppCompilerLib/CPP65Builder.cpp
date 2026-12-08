@@ -533,13 +533,13 @@ void CCPP65Builder::SetTarget(ECPPTarget eTarget)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A profile of the program's functions (CAsm65Profile, from a run): on the
+// A profile of the program's functions (CAsmProfile, from a run): on the
 // W65C816 those it measured worth it get page aligned frames (without one
 // none do), and its hottest calls are inlined first, bigger callees for
 // hot ones (CIRInliner::SetProfile).  Set it before compiling.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65Builder::SetFrameProfile(CAsm65Profile* pcProfile)
+void CCPP65Builder::SetFrameProfile(CAsmProfile* pcProfile)
 {
 	mcBuild.SetFrameProfile(pcProfile);
 }
@@ -910,7 +910,7 @@ void CCPP65Builder::SetMathTables(bool bMathTables)
 // The linked program's source lines and fingerprints (SetLineTable).
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65LineTable* CCPP65Builder::GetLineTable(void)
+CAsmLineTable* CCPP65Builder::GetLineTable(void)
 {
 	return mcProgram.GetLineTable();
 }

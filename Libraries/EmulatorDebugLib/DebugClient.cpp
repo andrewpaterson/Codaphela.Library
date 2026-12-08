@@ -454,7 +454,7 @@ uint32 CDebugClient::Detach(void)
 // its breakpoints and takes none while it counts.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::Profile(CAsm65ProfileProgram* pcProgram, uint32 uiSpace, uint32 uiProcess)
+uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint32 uiProcess)
 {
 	SDebugProfileData*	psData;
 	CArrayChar			acProgram;
@@ -732,7 +732,7 @@ void CDebugClient::ProfileCounts(void* pvData, size uiSize)
 // have come, or they aren't counts.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDebugClient::GetProfileCounts(CAsm65ProfileCounts* pcDest)
+bool CDebugClient::GetProfileCounts(CAsmProfileCounts* pcDest)
 {
 	if ((muiNumProfileCounts == 0) || (muiProfileCountsSize != macProfileCounts.NumElements()))
 	{

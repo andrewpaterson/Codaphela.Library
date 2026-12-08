@@ -18,7 +18,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
 #include "Assembler65Lib/Asm65Memory.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "Assembler65Lib/Asm65DebugInfo.h"
 #include "CppCompilerLib/CPP65Builder.h"
 #include "CppCompilerLib/CPPTarget.h"
@@ -1326,11 +1326,11 @@ void TestCPPDebugLinkedRecords(void)
 	CFileUtil				cFileUtil;
 	CChars					szFull;
 	CAsm65DebugRecords*		pcRecords;
-	CAsm65LineTable*		pcLines;
+	CAsmLineTable*			pcLines;
 	SAsm65DebugFunction*	psFirst;
 	SAsm65DebugFunction*	psFunction;
 	SAsm65DebugType*		psType;
-	SAsm65LineEntry*		psLine;
+	SAsmLineEntry*			psLine;
 	size					i;
 	size					j;
 	int						iKeys;
@@ -1478,13 +1478,13 @@ void TestCPPListingProfileFile(void)
 		"function _F__Fi 0 1 0 def 1700000100 50\n"
 		"line 4 1 2 3 0 /Src/F.cpp\n";
 	static const char*	szDirectory = "Output" _FS_ "OptionsAndOutputProfile";
-	CAsm65Profile			cProfile;
+	CAsmProfile				cProfile;
 	CFileUtil				cFileUtil;
 	CTextFile				cFile;
-	SAsm65FunctionProfile*	psFunction;
-	SAsm65LineProfile*		psLine;
-	SAsm65CallSiteProfile*	psCallSite;
-	SAsm65CallTreeNode*		psNode;
+	SAsmFunctionProfile*	psFunction;
+	SAsmLineProfile*		psLine;
+	SAsmCallSiteProfile*	psCallSite;
+	SAsmCallTreeNode*		psNode;
 	int32					iNode;
 
 	cFileUtil.RemoveDir(szDirectory);

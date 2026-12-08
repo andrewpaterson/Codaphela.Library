@@ -2,7 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
+#include "Assembler65Lib/Asm65ProfiledCore.h"
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
@@ -3672,7 +3673,7 @@ void TestCPP816OverloadedFunctionPointers(void)
 // program's map in pszMap (when not NULL).
 //
 //////////////////////////////////////////////////////////////////////////
-int32 TestCPP816RunProfiled(const char* szSource, CAsm65Profile* pcProfile, CAsm65Profile* pcMeasure, uint64* puiCycles, CChars* pszMap = NULL)
+int32 TestCPP816RunProfiled(const char* szSource, CAsmProfile* pcProfile, CAsmProfile* pcMeasure, uint64* puiCycles, CChars* pszMap = NULL)
 {
 	static const char*	aszUnits[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
 	CCPP65Builder		cBuilder;
@@ -3711,7 +3712,7 @@ int32 TestCPP816RunProfiled(const char* szSource, CAsm65Profile* pcProfile, CAsm
 	if (pcMeasure)
 	{
 		cProfiled.Init(&cMemory, &cFast);
-		pcMeasure->Run(&cProfiled, cBuilder.GetMap(), TEST_CPP816_STEPS, cBuilder.GetLineTable());
+		cProfiled.Run(pcMeasure, cBuilder.GetMap(), TEST_CPP816_STEPS, cBuilder.GetLineTable());
 	}
 	else
 	{
@@ -3774,16 +3775,16 @@ void TestCPP816ProfileGuidedInlining(void)
 		"\tr += Mix(r, 3);\n"
 		"\treturn r;\n"
 		"}\n";
-	CAsm65Profile			cProfile;
-	CAsm65Profile			cGuided;
-	CAsm65Profile			cAgain;
-	CAsm65Profile			cRead;
+	CAsmProfile				cProfile;
+	CAsmProfile				cGuided;
+	CAsmProfile				cAgain;
+	CAsmProfile				cRead;
 	CChars					szChanged;
-	SAsm65CallSiteProfile*	psCallSite;
-	SAsm65CallSiteProfile*	psOnce;
-	SAsm65CallSiteProfile*	psRead;
-	SAsm65FunctionProfile*	psMix;
-	SAsm65FunctionProfile*	psMain;
+	SAsmCallSiteProfile*	psCallSite;
+	SAsmCallSiteProfile*	psOnce;
+	SAsmCallSiteProfile*	psRead;
+	SAsmFunctionProfile*	psMix;
+	SAsmFunctionProfile*	psMain;
 	int32					iResult;
 	uint64					uiPlain;
 	uint64					uiGuided;
@@ -3878,7 +3879,7 @@ void TestCPP816ProfileGuidedDivisionTables(void)
 		"\t}\n"
 		"\treturn (int)(short)h;\n"
 		"}\n";
-	CAsm65Profile	cProfile;
+	CAsmProfile		cProfile;
 	CChars			szPlainMap;
 	CChars			szGuidedMap;
 	uint64			uiPlain;
@@ -5026,8 +5027,8 @@ void TestCPP816InlineObjectParameters(void)
 		"\t}\n"
 		"\treturn (p.a == 1) ? r : -1;\n"
 		"}\n";
-	CAsm65Profile			cProfile;
-	SAsm65FunctionProfile*	psWeigh;
+	CAsmProfile				cProfile;
+	SAsmFunctionProfile*	psWeigh;
 	uint64					uiCycles;
 
 	cProfile.Init();
@@ -5249,7 +5250,7 @@ bool TestCPP816IsAligned(CCPP65Builder* pcBuilder, CAsm65Memory* pcMemory, const
 // of the aszPrefixes' functions) whether it has an aligned frame.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 TestCPP816RunFrames(const char* szSource, CAsm65Profile* pcProfile, CAsm65Profile* pcMeasure, uint64* puiCycles, const char** aszPrefixes, bool* abAligned)
+int32 TestCPP816RunFrames(const char* szSource, CAsmProfile* pcProfile, CAsmProfile* pcMeasure, uint64* puiCycles, const char** aszPrefixes, bool* abAligned)
 {
 	static const char*	aszUnits[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
 	CCPP65Builder		cBuilder;
@@ -5287,7 +5288,7 @@ int32 TestCPP816RunFrames(const char* szSource, CAsm65Profile* pcProfile, CAsm65
 	if (pcMeasure)
 	{
 		cProfiled.Init(&cMemory, &cFast);
-		pcMeasure->Run(&cProfiled, cBuilder.GetMap(), TEST_CPP816_STEPS);
+		cProfiled.Run(pcMeasure, cBuilder.GetMap(), TEST_CPP816_STEPS);
 	}
 	else
 	{
@@ -5311,7 +5312,7 @@ int32 TestCPP816RunFrames(const char* szSource, CAsm65Profile* pcProfile, CAsm65
 //
 // A function gets D on a page (a cycle less each direct page access) when
 // it's worth it and it can't recurse: by default when its loops' accesses
-// are estimated to be well past the cost; with a profile (CAsm65Profile,
+// are estimated to be well past the cost; with a profile (CAsmProfile,
 // CCPP65Builder::SetFrameProfile) when they were measured to be.  Its
 // arguments are copied up to the aligned frame (stored, or pushed when the
 // frame passes the page) and S as it was is kept for the epilogue.  (The
@@ -5342,7 +5343,7 @@ void TestCPP816AlignedFrames(void)
 		"	return ((r == 24750) && (w == 436020L) && (c == 2) && (b == 122412L)) ? 7 : 1;\n"
 		"}\n";
 	static const char*	aszPrefixes[] = { "_Sum", "_Wide", "_Cold", "_Big", NULL };
-	CAsm65Profile		cProfile;
+	CAsmProfile			cProfile;
 	uint64				uiEstimated;
 	uint64				uiMeasured;
 	bool				abAligned[4];
@@ -5983,9 +5984,9 @@ void TestCPP816ProfileRegisterEntries(void)
 		"\tfor (int i = 0; i < 3; i++) { r += gpTwice(i, 1); }\n"
 		"\treturn r + Down(4);\n"
 		"}\n";
-	CAsm65Profile			cProfile;
-	SAsm65FunctionProfile*	psTwice;
-	SAsm65FunctionProfile*	psDown;
+	CAsmProfile				cProfile;
+	SAsmFunctionProfile*	psTwice;
+	SAsmFunctionProfile*	psDown;
 	uint64						uiCycles;
 
 	//Not inlined: the calls are what is counted.
@@ -6685,7 +6686,7 @@ void TestCPP816AlignedBigFrameArguments(void)
 {
 	static const char*	aszPrefixes[] = { "_Spread", "_Pushed", NULL };
 	CChars				szSource;
-	CAsm65Profile	cProfile;
+	CAsmProfile		cProfile;
 	uint64				uiCycles;
 	bool				abAligned[2];
 	long				lExpected;

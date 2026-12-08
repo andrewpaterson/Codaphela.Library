@@ -9,7 +9,8 @@
 #include "MicroprocessorLib/65C64InstructionFactory.h"
 #include "CppCompilerLib/CPP65IRFrontEnd.h"
 #include "CppCompilerLib/CPP65Builder.h"
-#include "Assembler65Lib/Asm65Profile.h"
+#include "AssemblerLib/AsmProfile.h"
+#include "Assembler65Lib/Asm65ProfiledCore.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
 
@@ -2026,7 +2027,7 @@ void TestCPP65RegisterArguments(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A 65C64 program profiled (CAsm65Profile on CAsm65Profiled65C64, as the
+// A 65C64 program profiled (CAsmProfile on CAsm65Profiled65C64, as the
 // W65C816's are): a function's calls counted, a call from itself seen as
 // recursion, each line's entries and cycles with the program's line table,
 // and the cycles added up being the processor's.
@@ -2038,9 +2039,9 @@ void TestCPP65Profile(void)
 	CAsm65Memory			cMemory;
 	CFast65C64				cMPU;
 	CAsm65Profiled65C64		cProfiled;
-	CAsm65Profile			cProfile;
-	SAsm65FunctionProfile*	psFunction;
-	SAsm65LineProfile*		psLine;
+	CAsmProfile				cProfile;
+	SAsmFunctionProfile*	psFunction;
+	SAsmLineProfile*		psLine;
 	uint64					uiSteps;
 	uint64					uiReset;
 
@@ -2092,7 +2093,7 @@ void TestCPP65Profile(void)
 	cProfile.Init();
 	cProfiled.Init(&cMemory, &cMPU);
 	uiReset = cMPU.NumCycles();
-	uiSteps = cProfile.Run(&cProfiled, cBuilder.GetMap(), 10000000, cBuilder.GetLineTable());
+	uiSteps = cProfiled.Run(&cProfile, cBuilder.GetMap(), 10000000, cBuilder.GetLineTable());
 	AssertTrue(cMPU.IsStopped());
 	AssertTrue(uiSteps < 10000000);
 	AssertLong((int64)(cMPU.NumCycles() - uiReset), (int64)cProfile.NumCycles());
@@ -2131,7 +2132,7 @@ void TestCPP65Profile(void)
 // The first node of the call tree, from the root down, for szLabel, or -1.
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 TestCPP65ProfileTreeFind(CAsm65Profile* pcProfile, const char* szLabel)
+static int32 TestCPP65ProfileTreeFind(CAsmProfile* pcProfile, const char* szLabel)
 {
 	size	ui;
 
@@ -2161,14 +2162,14 @@ void TestCPP65ProfileTree(void)
 	CAsm65Memory			cMemory;
 	CFast65C64				cMPU;
 	CAsm65Profiled65C64		cProfiled;
-	CAsm65Profile			cProfile;
-	CAsm65Profile			cRead;
+	CAsmProfile				cProfile;
+	CAsmProfile				cRead;
 	CTextFile				cWritten;
 	CTextFile				cAgain;
 	CFileUtil				cFileUtil;
-	SAsm65CallTreeNode*		psNode;
-	SAsm65CallTreeNode*		psChild;
-	SAsm65FunctionProfile*	psFunction;
+	SAsmCallTreeNode*		psNode;
+	SAsmCallTreeNode*		psChild;
+	SAsmFunctionProfile*	psFunction;
 	int32					iMain;
 	int32					iTwice;
 	int32					iLeaf;
@@ -2205,7 +2206,7 @@ void TestCPP65ProfileTree(void)
 	cMPU.Reset();
 	cProfile.Init();
 	cProfiled.Init(&cMemory, &cMPU);
-	cProfile.Run(&cProfiled, cBuilder.GetMap(), 10000000, cBuilder.GetLineTable());
+	cProfiled.Run(&cProfile, cBuilder.GetMap(), 10000000, cBuilder.GetLineTable());
 	AssertTrue(cMPU.IsStopped());
 
 	iMain = TestCPP65ProfileTreeFind(&cProfile, "_main");

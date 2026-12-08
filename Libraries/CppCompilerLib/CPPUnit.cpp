@@ -81,7 +81,7 @@ CArrayChars* CCPPUnit::GetNotImported(void) const
 // measured worth it page aligned frames (CIRW65C816Backend::AlignFrame).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPUnit::SetFrameProfile(CAsm65Profile* pcProfile)
+void CCPPUnit::SetFrameProfile(CAsmProfile* pcProfile)
 {
 	mpcFrameProfile = pcProfile;
 }
@@ -1953,7 +1953,7 @@ CCPPTokeniser* CCPPUnit::GetTokeniser(void) const { return mpcTokeniser; }
 CCPPSyntaxTree* CCPPUnit::GetTree(void) const { return mpcTree; }
 CSpillStore* CCPPUnit::GetSpillStore(void) const { return mpcSpillStore; }
 CCPPSemanticPass* CCPPUnit::GetSemanticPass(void) const { return mpcSemanticPass; }
-CAsm65Profile* CCPPUnit::GetFrameProfile(void) const { return mpcFrameProfile; }
+CAsmProfile* CCPPUnit::GetFrameProfile(void) const { return mpcFrameProfile; }
 uint32 CCPPUnit::GetSpillUnit(void) const { return muiSpillUnit; }
 size CCPPUnit::GetImportsTurn(void) const { return muiImportsTurn; }
 bool CCPPUnit::HasLineTable(void) const { return mbLineTable; }

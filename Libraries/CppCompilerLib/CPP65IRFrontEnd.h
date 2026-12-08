@@ -335,10 +335,10 @@ public:
 	void			DebugRanges(CChars* pszCode, bool bRanges, CArrayChars* paszRanges);
 	uint32			Fingerprint(CIRFunction* pcFunction);
 	uint64			CallCount(CIRFunction* pcCaller, SIRInstruction* psCall);
-	uint64			InlinedEntries(CAsm65Profile* pcProfile, const char* szLabel, SIRInstruction* psCall);
+	uint64			InlinedEntries(CAsmProfile* pcProfile, const char* szLabel, SIRInstruction* psCall);
 	uint64			ProfileCycles(void);
-	CAsm65Profile*	InliningProfile(void);
-	CAsm65Profile*	FrameProfile(SCPP65IRWritten* psWritten);
+	CAsmProfile*	InliningProfile(void);
+	CAsmProfile*	FrameProfile(SCPP65IRWritten* psWritten);
 	bool			SourceLine(int iToken, CSourceFile** ppcFile, int* piLine);
 	CArrayChars*	GetMissingCallees(void);
 	CArrayChars*	GetTestedCallees(void);

@@ -218,7 +218,7 @@ size CCPPProgramLinker::NumUnits(void)
 // The linked program's source lines and fingerprints (SetLineTable).
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65LineTable* CCPPProgramLinker::GetLineTable(void)
+CAsmLineTable* CCPPProgramLinker::GetLineTable(void)
 {
 	return mcLinker.GetLineTable();
 }

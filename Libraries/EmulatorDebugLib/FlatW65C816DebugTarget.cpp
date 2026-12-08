@@ -218,7 +218,7 @@ void CFlatW65C816DebugTarget::SetProfiler(CDebugProfiler* pcProfiler)
 //////////////////////////////////////////////////////////////////////////
 bool CFlatW65C816DebugTarget::ProfiledStep(void)
 {
-	SAsm65ProfileStep	sStep;
+	SAsmProfileStep		sStep;
 	uint64				ulliBefore;
 	uint32				uiAddress;
 	uint8				uiOpcode;
@@ -231,7 +231,10 @@ bool CFlatW65C816DebugTarget::ProfiledStep(void)
 	sStep.uiAddress = uiAddress;
 	sStep.uiS = mcMPU.GetS();
 	sStep.uiFrame = mcMPU.GetD();
-	Asm65ProfileStepW65C816(uiOpcode, &sStep);
+	sStep.bCall = CFastW65C816::IsCall(uiOpcode);
+	sStep.bReturn = CFastW65C816::IsReturn(uiOpcode);
+	sStep.bSetsFrame = CFastW65C816::SetsFrame(uiOpcode);
+	sStep.bFrameOperand = CFastW65C816::HasDirectPageOperand(uiOpcode);
 	bInstruction = mcMPU.IsInstructionNext();
 	ulliBefore = mcMPU.NumCycles();
 	bStepped = mcMPU.Step();

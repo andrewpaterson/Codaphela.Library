@@ -2243,9 +2243,6 @@
     <None Include="SmellCheckFindings.txt">
       <Filter>Plans</Filter>
     </None>
-    <None Include="AssemblerLibPlan.txt">
-      <Filter>Plans</Filter>
-    </None>
     <None Include="LabelsPlan.txt">
       <Filter>Plans</Filter>
     </None>

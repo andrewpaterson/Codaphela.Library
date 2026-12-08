@@ -2,7 +2,7 @@ AssemblerLib: the toolchain's interfaces in CommonLibraries (plan, 2026-12-07)
 ============================================================================
 
 Planned with me 2026-12-07, its questions answered 2026-12-08; being built from 2026-12-08.  Kept beside
-CppCompilerLib's other plans until AssemblerLib exists; step 1 moves it there.
+CppCompilerLib's other plans until AssemblerLib existed; step 1 moved it here.
 
 
 Why
@@ -325,3 +325,10 @@ Q10 (Finding 1.)  The 22 65 files that are the front end stay in CppCompilerLib 
     SCPP65Type, CCPP65IRFrontEnd).  a. Renamed in a later plan, after step 9.  b. Renamed in a step of this one.
     c. Never.
     Answer: a.  Not in this plan; a plan of its own once this one is built.
+Q11 (Step 1's agreement test.)  Assembler65Lib's AsmW65C816HasDirectPageOperand misses the 16 [dp] and [dp],y
+    opcodes ($x7): its comment lists them, but it tests two bits of the opcode and their low two are 3.
+    MicroprocessorLib's, checked against its instruction factory, has them, so since step 1 W65C816 profiles count
+    direct page accesses through [dp] too and the Lib65 profiles can't be unchanged.  a. Assembler65Lib's fixed to
+    match; the profile check expects only the direct page counts to differ.  b. MicroprocessorLib's made to leave
+    them out, the profiles unchanged.  c. The profilers back on Assembler65Lib's until a later step.
+    Answer: a.

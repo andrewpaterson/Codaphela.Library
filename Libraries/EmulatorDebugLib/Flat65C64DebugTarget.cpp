@@ -284,7 +284,7 @@ void CFlat65C64DebugTarget::SetProfiler(CDebugProfiler* pcProfiler)
 //////////////////////////////////////////////////////////////////////////
 bool CFlat65C64DebugTarget::ProfiledStep(void)
 {
-	SAsm65ProfileStep	sStep;
+	SAsmProfileStep		sStep;
 	uint64				ulliBefore;
 	uint32				uiAddress;
 	uint16				uiWord;
@@ -296,7 +296,10 @@ bool CFlat65C64DebugTarget::ProfiledStep(void)
 	sStep.uiAddress = uiAddress;
 	sStep.uiS = mcMPU.GetS();
 	sStep.uiFrame = 0;
-	Asm65ProfileStep65C64(uiWord, &sStep);
+	sStep.bCall = CFast65C64::IsCallOrJump(uiWord);
+	sStep.bReturn = CFast65C64::IsReturn(uiWord);
+	sStep.bSetsFrame = false;
+	sStep.bFrameOperand = false;
 	ulliBefore = mcMPU.NumCycles();
 	bStepped = mcMPU.Step();
 	if (mcMPU.NumCycles() != ulliBefore)

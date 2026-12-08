@@ -244,13 +244,13 @@ CCPPCompileOptions* CCPPBuild::LibraryOptions(CLibrary* pcLibrary)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A profile of the program's functions (CAsm65Profile, from a run): on the
+// A profile of the program's functions (CAsmProfile, from a run): on the
 // W65C816 those it measured worth it get page aligned frames (without one
 // none do), and its hottest calls are inlined first, bigger callees for
 // hot ones (CIRInliner::SetProfile).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPBuild::SetFrameProfile(CAsm65Profile* pcProfile)
+void CCPPBuild::SetFrameProfile(CAsmProfile* pcProfile)
 {
 	mpcFrameProfile = pcProfile;
 }
@@ -260,7 +260,7 @@ void CCPPBuild::SetFrameProfile(CAsm65Profile* pcProfile)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65Profile* CCPPBuild::GetFrameProfile(void)
+CAsmProfile* CCPPBuild::GetFrameProfile(void)
 {
 	return mpcFrameProfile;
 }

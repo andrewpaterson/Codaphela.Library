@@ -320,9 +320,9 @@ To get one: [`CCPP65Builder::SetListingDirectory`] (a `.lst` per unit with code)
 
 ## Profile-guided optimisation
 
-The profile is taken outside the program: [`CAsm65Profile`] runs a linked program on an emulated processor
-([`CAsm65ProfiledCore`]) and counts each function's calls and each source line's entries and cycles through the
-line table ([`CAsm65LineTable`]; the `.line` directives).  Nothing is added to the program, so a profiled build is
+The profile ([`CAsmProfile`]) is taken outside the program: [`CAsm65ProfiledCore::Run`] runs a linked program on
+an emulated processor and counts each function's calls and each source line's entries and cycles through the
+line table ([`CAsmLineTable`]; the `.line` directives).  Nothing is added to the program, so a profiled build is
 the build.  I confirmed (2026-10-30) that emulator-level profiling is what I wanted.
 
 Each function is fingerprinted: a hash of its IR as written, before optimising ([`CCPP65IRFrontEnd::Fingerprint`]),
