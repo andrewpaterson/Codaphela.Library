@@ -77,6 +77,7 @@ public:
 	virtual	void			Raise(void);
 	virtual	void			RequestActivate(void);
 	virtual	void			TitleChanged(void);
+	virtual	void			CancelMove(void);
 			bool			ApproveClose(void);
 
 protected:

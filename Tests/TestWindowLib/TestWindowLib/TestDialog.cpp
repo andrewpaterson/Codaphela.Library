@@ -500,6 +500,97 @@ void TestWindowPost(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// While the platform drags or sizes the frame (WindowThreads.txt item
+// A), the passes its loop runs tick the window but hold back the calls
+// posted to it, a dialog say, until the drag ends.  A pass asked for
+// from inside a pass isn't run.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestMoveLoop
+{
+public:
+	CTestPosted	cPosted;
+	int32		iTicks;
+	bool		bDone;
+};
+
+
+bool MoveLoopFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
+{
+	CTestMoveLoop*	pcTest;
+	int32			iTicks;
+
+	pcTest = (CTestMoveLoop*)pvContext;
+	pcTest->iTicks++;
+	if (iFrame == 0)
+	{
+		AssertFalse(pWindow->IsMoveLoopRunning());
+		pWindow->Post(&pcTest->cPosted, &CTestPosted::Second);
+		pWindow->MoveLoopStarted(pWindow->GetNativeWindow());
+		AssertTrue(pWindow->IsMoveLoopRunning());
+		return true;
+	}
+	else if (iFrame == 1)
+	{
+		AssertInt(0, pcTest->cPosted.miSecond);
+		iTicks = pcTest->iTicks;
+		pWindow->MoveLoopPass();
+		AssertInt(iTicks, pcTest->iTicks);
+		return true;
+	}
+	else if (iFrame == 2)
+	{
+		AssertInt(0, pcTest->cPosted.miSecond);
+		pWindow->MoveLoopEnded();
+		AssertFalse(pWindow->IsMoveLoopRunning());
+		return true;
+	}
+	else if (iFrame == 3)
+	{
+		AssertInt(1, pcTest->cPosted.miSecond);
+		pcTest->bDone = true;
+	}
+	return false;
+}
+
+
+void TestWindowMoveLoop(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CScriptFramesTick>	pTick;
+		CPointer				pNull;
+		CTestMoveLoop			cTest;
+
+		cTest.cPosted.miFirst = 0;
+		cTest.cPosted.miSecond = 0;
+		cTest.iTicks = 0;
+		cTest.bDone = false;
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 50, (char*)NULL);
+		pTick = OMalloc<CScriptFramesTick>(MoveLoopFrames, &cTest);
+		pTestWindow = OMalloc<CWindow>("Move Loop Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		cTest.cPosted.mpcWindow = &pTestWindow;
+
+		pTestWindow->Show();
+		AssertTrue(cTest.bDone);
+		AssertInt(4, cTest.iTicks);
+
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A dialog's parts, to look at them without showing it.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1134,6 +1225,7 @@ void TestDialog(void)
 	TestProgressDialog();
 	TestWindowCloseApprover();
 	TestWindowPost();
+	TestWindowMoveLoop();
 	TestDialogShownFromInput();
 	TestDialogWatched();
 

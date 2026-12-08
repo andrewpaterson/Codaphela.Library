@@ -377,6 +377,13 @@ A. Painting while the frame is dragged or sized (S4).  On WM_ENTERSIZEMOVE WinGD
    paint); WM_EXITSIZEMOVE stops it.  A posted call or tick that would show a dialog waits for the drag's end (a modal
    loop inside Windows' move loop is the hazard).  Proof: S4 (RunScenes.ps1 -Only S4) paints through the drag on GDI
    and Vulkan; a test that a dialog posted during a drag opens after it; live resizing seen.
+   Built 2026-12-08: CWindow::Show's pass is RunPass, which the native window runs from inside Windows' loop
+   (MoveLoopStarted, MoveLoopPass on a 10 ms WM_TIMER, MoveLoopEnded, for the window whose loop it is: a tool window's
+   owner); posted calls wait until MoveLoopEnded, and a dialog shown from a tick during the drag ends it first
+   (CNativeWindow::CancelMove, WM_CANCELMODE on Windows).  TestWindowMoveLoop (TestDialog.cpp): a call posted during
+   the "drag" isn't made by the passes in it, and is made at the first after; a pass asked for from inside a pass
+   isn't run.  TestWindowLib passes, Release x64 on Windows (26,041) and on Linux (25,998); the IDE, the emulator,
+   LogiCim and WindowInputTester build.  Not run yet: S4, which drags the frame with the real mouse.
 B. Input stamped at its message's time.  GetMessageTime (milliseconds of Windows' tick, 10 to 16 ms steps) taken to
    GetDebugTickCount's clock for each input message, and the events given to InputLib at their own times (Q3's (a),
    on one thread): double clicks, key repeat and the chords' 0.3 s judged by when the input came, not when it was

@@ -154,6 +154,9 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	masPosted.Init();
 	masPostedLater.Init();
 	muiPostedBatch = 0;
+	mcTimer.Init();
+	mbPassing = false;
+	mpcMoving = NULL;
 	mcClosed.Init();
 	mcOwnedShown.Init();
 	mcOwnedClosed.Init();
@@ -215,6 +218,9 @@ void CWindow::Class(void)
 	U_Bool(mbPartialRedraw);
 	U_Bool(mbVerifyRedraw);
 	U_Size(muiRedrawMismatches);
+	U_Data(CTimer, mcTimer);
+	U_Bool(mbPassing);
+	U_Pointer(mpcMoving);
 	M_Pointer(mpWindowTick);
 	U_Bool(mbTicking);
 	M_Embedded(mcFocus);
@@ -284,13 +290,12 @@ bool CWindow::Load(CObjectReader* pcFile)
 bool CWindow::Show(void)
 {
 	bool	bCreated;
-	CTimer	cTimer;
 	bool	bResult;
 	bool	bContinuous;
 	bool	bFirst;
 	int64	iWait;
 
-	cTimer.Init();
+	mcTimer.Init();
 	bCreated = mpcNativeWindow->CreateNativeWindow();
 	if (!bCreated)
 	{
@@ -327,25 +332,7 @@ bool CWindow::Show(void)
 			break;
 		}
 
-		cTimer.Update();
-		if (mpcComponentInput)
-		{
-			mpcComponentInput->Update();
-			mpcComponentInput->Repeat();
-		}
-		if (bContinuous || (mbRedraw && IsFrameDue()))
-		{
-			Paint();
-		}
-		PaintOwned(bContinuous);
-		BlinkCaret(GetDebugTickCount());
-		mcFocus.RepeatDrag(GetDebugTickCount());
-		ShowToolTip(GetDebugTickCount());
-		miTickDelay = -1;
-		RunPosted();
-		InputTimesRecord("tick", "start", 1);
-		Tick(cTimer.GetUpdateTimeInMillieconds(), cTimer.GetTotalTimeInMillieconds());
-		InputTimesRecord("tick", "end", 0);
+		RunPass(bContinuous);
 	}
 	if (mpSoundMixer.IsNotNull())
 	{
@@ -353,6 +340,121 @@ bool CWindow::Show(void)
 	}
 	InputTimesFlush();
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One pass of Show's loop after the native window's events: the input,
+// the paint if one is due, the owned windows', the caret, the posted
+// calls and the tick.  The posted calls wait while the platform drags
+// or sizes a frame (see MoveLoopStarted).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::RunPass(bool bContinuous)
+{
+	mbPassing = true;
+	mcTimer.Update();
+	if (mpcComponentInput)
+	{
+		mpcComponentInput->Update();
+		mpcComponentInput->Repeat();
+	}
+	if (bContinuous || (mbRedraw && IsFrameDue()))
+	{
+		Paint();
+	}
+	PaintOwned(bContinuous);
+	BlinkCaret(GetDebugTickCount());
+	mcFocus.RepeatDrag(GetDebugTickCount());
+	ShowToolTip(GetDebugTickCount());
+	miTickDelay = -1;
+	if (mpcMoving == NULL)
+	{
+		RunPosted();
+	}
+	InputTimesRecord("tick", "start", 1);
+	Tick(mcTimer.GetUpdateTimeInMillieconds(), mcTimer.GetTotalTimeInMillieconds());
+	InputTimesRecord("tick", "end", 0);
+	mbPassing = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The window whose Show runs this one's events: a tool window's is the
+// window it floats over (or that one's); a main window and a dialog
+// run their own.
+//
+//////////////////////////////////////////////////////////////////////////
+CWindow* CWindow::GetLoopWindow(void)
+{
+	CWindow*	pcLoop;
+
+	pcLoop = this;
+	while (pcLoop->mpOwner.IsNotNull())
+	{
+		pcLoop = &pcLoop->mpOwner;
+	}
+	return pcLoop;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The platform is dragging or sizing pcMoving's frame, this window's or
+// a tool window's over it, in a loop of its own (Windows' move loop)
+// that Show's loop waits under until it ends (MoveLoopEnded).  The
+// native window calls MoveLoopPass from inside it, on a timer, so the
+// window is ticked and painted as its frame moves.  Posted calls wait
+// for the end: a dialog shown under the platform's loop would run its
+// own inside it.  A dialog shown from a tick ends the drag instead (see
+// ShowModal).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::MoveLoopStarted(CNativeWindow* pcMoving)
+{
+	GetLoopWindow()->mpcMoving = pcMoving;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A pass of Show's loop from inside the platform's, while it runs.  Not
+// while a pass is already running: the platform's loop started from a
+// tick's events (PaintNow say) comes back to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::MoveLoopPass(void)
+{
+	CWindow*	pcLoop;
+
+	pcLoop = GetLoopWindow();
+	if (pcLoop->mbTicking && !pcLoop->mbPassing && pcLoop->mpcMoving)
+	{
+		pcLoop->RunPass(pcLoop->mbContinuous || !pcLoop->mpcNativeWindow->CanWaitForEvents());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The posted calls held back are made at the next pass of Show's loop.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::MoveLoopEnded(void)
+{
+	GetLoopWindow()->mpcMoving = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::IsMoveLoopRunning(void)
+{
+	return GetLoopWindow()->mpcMoving != NULL;
 }
 
 
@@ -837,6 +939,11 @@ bool CWindow::ShowModal(Ptr<CWindow> pOwner)
 	if (pOwner->IsInputBelow() || pRoot->IsInputBelow())
 	{
 		gcLogger.Error2(__METHOD__, " The dialog [", GetWindowTitle(), "] was shown from input to [", pOwner->GetWindowTitle(), "]: show it from a tick (CWindow::Post).", NULL);
+	}
+	//The platform's loop dragging a frame can't run a dialog's under it (MoveLoopStarted): the drag ends.
+	if (pRoot->mpcMoving)
+	{
+		pRoot->mpcMoving->CancelMove();
 	}
 	pOwner->CloseAllPopups();
 	pOwner->Deactivate();

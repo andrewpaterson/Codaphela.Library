@@ -36,6 +36,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //CreateWaitableTimerExW is Vista's and its high resolution flag Windows 10 1803's: the libraries are built for XP's
 //headers, so the function is found at run time, and not having it is not having the flag.
 #define WIN_GDI_CREATE_WAITABLE_TIMER_HIGH_RESOLUTION	0x00000002
+//The timer that runs the window's loop while Windows' move loop drags or sizes its frame, and how often it goes off:
+//USER_TIMER_MINIMUM, though Windows' tick makes it 15.6 ms.
+#define WIN_GDI_MOVE_LOOP_TIMER						0xC0DA
+#define WIN_GDI_MOVE_LOOP_MILLISECONDS				10
 typedef HANDLE (WINAPI* CreateWaitableTimerExWFunction)(LPSECURITY_ATTRIBUTES lpTimerAttributes, LPCWSTR lpTimerName, DWORD dwFlags, DWORD dwDesiredAccess);
 
 
@@ -69,6 +73,7 @@ void CWinGDIWindow::Init(CWindow* pcWindow, CNativeWindowFactory * pcWindowFacto
 	mbTrackingLeave = false;
 	mhWaitTimer = NULL;
 	mbWaitTimerTried = false;
+	mbMoveLoop = false;
 }
 
 
@@ -295,6 +300,32 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT uiMessage, WPARAM wParam, LPARAM lPa
 				pcWindow->MouseButton(hWnd, wParam, false);
 			}
 			return 0;
+		}
+	case WM_ENTERSIZEMOVE:
+		{
+			//Windows' own loop runs until the drag or the sizing ends, and the window's loop waits under it.
+			if (pcWindow)
+			{
+				pcWindow->MoveLoopStarted();
+			}
+			break;
+		}
+	case WM_TIMER:
+		{
+			if (pcWindow && (wParam == WIN_GDI_MOVE_LOOP_TIMER))
+			{
+				pcWindow->MoveLoopTimer();
+				return 0;
+			}
+			break;
+		}
+	case WM_EXITSIZEMOVE:
+		{
+			if (pcWindow)
+			{
+				pcWindow->MoveLoopEnded();
+			}
+			break;
 		}
 	case WM_ACTIVATE:
 		{
@@ -550,6 +581,67 @@ bool CWinGDIWindow::WaitForEventsOnTimer(int64 iMilliseconds)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Windows' move loop is dragging or sizing the frame: its timer runs the
+// window's loop meanwhile (CWindow::MoveLoopStarted).
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinGDIWindow::MoveLoopStarted(void)
+{
+	mbMoveLoop = true;
+	SetTimer(mhWnd, WIN_GDI_MOVE_LOOP_TIMER, WIN_GDI_MOVE_LOOP_MILLISECONDS, NULL);
+	mpcWindow->MoveLoopStarted(this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinGDIWindow::MoveLoopTimer(void)
+{
+	if (mbMoveLoop)
+	{
+		mpcWindow->MoveLoopPass();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The drag ended, or the window was destroyed during it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinGDIWindow::MoveLoopEnded(void)
+{
+	if (mbMoveLoop)
+	{
+		mbMoveLoop = false;
+		if (mhWnd)
+		{
+			KillTimer(mhWnd, WIN_GDI_MOVE_LOOP_TIMER);
+		}
+		mpcWindow->MoveLoopEnded();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Losing the pointer's capture ends Windows' move loop, once the message
+// that called this returns to it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinGDIWindow::CancelMove(void)
+{
+	if (mbMoveLoop && mhWnd)
+	{
+		SendMessageA(mhWnd, WM_CANCELMODE, 0, 0);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The owner of a modal dialog is disabled so it gets no keys or clicks.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -594,6 +686,7 @@ void CWinGDIWindow::DestroyNativeWindow(void)
 //////////////////////////////////////////////////////////////////////////
 void CWinGDIWindow::Destroyed(void)
 {
+	MoveLoopEnded();
 	mhWnd = NULL;
 }
 

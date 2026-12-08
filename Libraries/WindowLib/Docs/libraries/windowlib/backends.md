@@ -68,7 +68,14 @@ means ([`CComponentInput`]) is the same on every platform.
 [`CWinGDIWindowFactory`] makes [`CWinGDIWindow`]s, [`CWinGDICanvas`]es and [`CWinGDIClipboard`]s.
 
 - A canvas is a DIB's pixels; the window presents them with `SetDIBitsToDevice` when Windows sends `WM_PAINT`, after
-  a present has invalidated the area that changed.  Waiting for events is `MsgWaitForMultipleObjectsEx`.
+  a present has invalidated the area that changed.  Waiting for events is `MsgWaitForMultipleObjectsEx`, on the
+  messages and, for a timed wait, a high resolution waitable timer: its own timeout is rounded up to Windows' 15.6 ms
+  tick, which held GDI's frames to one in 31 ms ([`CWinGDIWindow::WaitForEventsOnTimer`]).
+- Dragging or sizing the frame runs Windows' own loop, from `WM_ENTERSIZEMOVE` to `WM_EXITSIZEMOVE`, and the window's
+  loop waits under it.  A timer set for that time runs a pass of the window's loop on each `WM_TIMER`
+  ([`CWindow::MoveLoopPass`]), so the window is ticked and painted as its frame moves.  The calls posted to it wait
+  for the drag's end, since a dialog shown inside Windows' loop would run its own there; a dialog shown from a tick
+  ends the drag first ([`CNativeWindow::CancelMove`], `WM_CANCELMODE`).
 - The pointer comes from `WM_MOUSEMOVE` ([`CWinGDIWindow::MouseMoved`]), with `TrackMouseEvent` asking for
   `WM_MOUSELEAVE` ([`CWinGDIWindow::MouseLeft`]).  A button press captures the pointer, so a drag goes on outside the
   window, and its release lets go ([`CWinGDIWindow::MouseButton`]); the buttons themselves come through raw input.

@@ -39,6 +39,7 @@ protected:
 	bool			mbTrackingLeave;  //TrackMouseEvent has been asked for WM_MOUSELEAVE.
 	HANDLE			mhWaitTimer;  //WaitForEvents' high resolution timer, NULL until the first timed wait or where Windows has none.
 	bool			mbWaitTimerTried;
+	bool			mbMoveLoop;  //Windows' move loop is dragging or sizing the frame, between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE.
 
 public:
 	void	Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
@@ -68,6 +69,10 @@ public:
 	void	Raise(void) override;
 	void	RequestActivate(void) override;
 	void	TitleChanged(void) override;
+	void	CancelMove(void) override;
+	void	MoveLoopStarted(void);
+	void	MoveLoopTimer(void);
+	void	MoveLoopEnded(void);
 	bool	ShowCursor(void);
 	void	Destroyed(void);
 

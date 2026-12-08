@@ -32,6 +32,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "CommandSet.h"
 #include "ComponentEvent.h"
 #include "StandardLib/MemberCall.h"
+#include "BaseLib/Timer.h"
 
 
 #define WINDOW_DEFAULT_FRAMES_PER_SECOND	60  //At most one paint every 17 ms; at 30 a key typed soon after a paint waited up to 34 ms for the next.
@@ -114,6 +115,9 @@ protected:
 	bool						mbPartialRedraw;  //Paints draw only what was damaged, see SetPartialRedraw.
 	bool						mbVerifyRedraw;  //Each partial paint is checked against drawing all of the window, see SetVerifyRedraw.
 	size						muiRedrawMismatches;  //Partial paints that differed from drawing all of the window.
+	CTimer						mcTimer;  //Show's: the time each tick is given.
+	bool						mbPassing;  //A pass of the loop is running (RunPass).
+	CNativeWindow*				mpcMoving;  //Whose frame the platform is dragging or sizing in a loop of its own, NULL if none's is.
 
 public:
 	void					Init(const char* szTitle, CNativeWindowFactory* pcFactory, Ptr<CWindowTick>	pTick, Ptr<CCanvasDraw> pDraw, EColourFormat eFormat, EColourOrder eOrder, ERGBColourBits eColourBits, ERGBAlphaBits eAlphaBits);
@@ -176,6 +180,10 @@ public:
 	void						SetCheckLayoutCache(bool bCheckLayoutCache);
 	void						Tick(int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds);
 	void						Stop(void);
+	void						MoveLoopStarted(CNativeWindow* pcMoving);
+	void						MoveLoopPass(void);
+	void						MoveLoopEnded(void);
+	bool						IsMoveLoopRunning(void);
 	template<class M, class O>
 	void					SetCloseApprover(O* pcObject, bool(M::*fApprove)(void));
 	template<class M, class O>
@@ -258,6 +266,8 @@ protected:
 	int64					GetWaitMilliseconds(void);
 	bool					IsFrameDue(void) const;
 	void					PaintOwned(bool bContinuous);
+	void					RunPass(bool bContinuous);
+	CWindow*				GetLoopWindow(void);
 	void					PaintCaret(void);
 	bool					CanPaintPartially(void);
 	void					Composite(void);
