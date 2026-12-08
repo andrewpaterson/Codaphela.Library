@@ -8,6 +8,7 @@ choice was made, is `Libraries/CppCompilerLib/DifferentialTestingPlan.txt`; find
 | Files | Are | From |
 | --- | --- | --- |
 | `difftest.py` | Source | The driver: generates, filters, runs and compares; one folder per run. |
+| `night.py` | Source | A night's run: a snapshot of what is committed, built, run for hours, triaged and reduced, then a report. |
 | `reduce.py` | Source | The reducer: a kept failure shrunk by cvise while it fails the same way. |
 | `triage.py` | Source | Triage: whose fault a kept failure is, in one of four piles. |
 | `findings.py` | Source | From triaged failures to `DifferentialFindings.txt`'s entries and `Differential.txt`'s cases. |
@@ -44,6 +45,7 @@ python3 Tests/TestCppCompilerLib/Differential/difftest.py -exe <build>/TestCppCo
 | `-slow` | 0.1 | Seconds a program may run natively at `-O0`; a slower one is dropped. |
 | `-min-free` | 50 | GB that must be free where the run goes, or it doesn't start. |
 | `-commit` | `git rev-parse` | The commit the binary was built from, where `-root` has no git. |
+| `-hours` | | Start no program after this many hours.  With it, `-seeds` may be open, `10001-`: the seeds run until then. |
 
 Each program is generated, then checked with `-pedantic-errors` (most of Csmith's output fails and is dropped as not
 valid), built `-m32` at `-O0` and `-O2` and run (both must print the same checksum), then built and run on both
@@ -63,6 +65,49 @@ of the test's folder, never in the shared one.
 - `failures/<set>-<lang>-<seed>/`: the program and `outcome.json` (both targets' consoles, errors and counts, and the
   commit).  Every failure but a refusal keeps one; a refusal keeps one only for the first program of each first error
   in the run.  A program that agrees keeps nothing: its seed, set and language make it again.
+
+## A night's run
+
+```sh
+python3 Tests/TestCppCompilerLib/Differential/night.py
+```
+
+Run it when the day's work is committed: it tests what is committed (`git archive HEAD` of CommonLibraries, and of
+HCP65's `Libraries`), never the checkouts' uncommitted changes, and touches nothing in the repositories.  In order:
+
+1. It doesn't start with less than `-min-free` GB free in `~/CodaphelaDiff`, or while another night's run is going
+   (`~/CodaphelaDiff/night/lock` names a live process).
+2. The snapshot goes in `~/CodaphelaDiff/night/<date>-<time>/src`, and its TestCppCompilerLib is built Release x64
+   beside it.
+3. `difftest.py` runs for `-hours`, from the seed after the last night's (`~/CodaphelaDiff/night/next_seed`; 10001
+   the first time), into `~/CodaphelaDiff/runs/<date>-<n>` as above.
+4. `triage.py` on every kept failure, side by side.  Then each group of the compiler's failures (pile d) that is new,
+   which no failure of any run is marked with a finding for (`findings.py mark`) and `known.txt` doesn't list, has
+   its first failure reduced by `reduce.py` (an hour at most each, `-reduce-hours` in all) and triaged again.
+5. The morning's report, `night.txt` in the run's folder, also printed: the commit, what each phase took, the run's
+   `report.txt`, the failures by pile, the new groups and how far each was reduced, and the disk used.
+6. The snapshot and its build are deleted (`-keep` keeps them).  Logs: the run's `difftest.txt`, `triage.txt` and
+   `reduce.txt`.
+
+| Option | Default | Is |
+| --- | --- | --- |
+| `-hours` | 7 | Hours to start programs in. |
+| `-reduce-hours` | 2 | Hours to reduce the new groups in. |
+| `-jobs` | 12 | Programs, triages and cvise's jobs at once. |
+| `-steps` | 20 | Millions of steps a program may run on a target. |
+| `-min-free` | 50 | GB that must be free to start. |
+| `-seed` | the next | The first seed, in place of `next_seed`'s. |
+| `-work`, `-runs` | `~/CodaphelaDiff/night`, `~/CodaphelaDiff/runs` | Where the snapshot and the run go. |
+| `-keep` | | Keep the snapshot and its build. |
+
+Started from a terminal it ends with the terminal; to leave it running, start it with `nohup` (or in `tmux`):
+
+```sh
+nohup python3 Tests/TestCppCompilerLib/Differential/night.py > ~/CodaphelaDiff/night/last.txt 2>&1 &
+```
+
+In the morning, `cat ~/CodaphelaDiff/night/last.txt`, or the newest run's `night.txt`; then `findings.py list` on its
+`failures` folder and `draft` for each new group.
 
 ## Reducing a failure
 

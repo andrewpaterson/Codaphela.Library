@@ -58,10 +58,12 @@ def Signature(szTarget, d):
 	return (szTarget, d.get('kind'), d.get('pile'), d.get('first_error') or ','.join(d.get('cured_by', [])) or d.get('why', ''))
 
 
-def List(a):
+def Rows(aszPaths):
+	#Each failing target of the failures in aszPaths, with its triage and its signature; and the signatures a failure
+	#marked with a finding has given that finding.
 	aRows = []
 	dMarked = {}
-	for szFailure in Failures(a.paths):
+	for szFailure in Failures(aszPaths):
 		dOutcome = Load(szFailure, 'outcome.json')
 		dTriage = Load(szFailure, 'triage.json')
 		dFinding = Load(szFailure, 'finding.json')
@@ -78,7 +80,11 @@ def List(a):
 			if r['finding']:
 				dMarked[r['sig']] = r['finding']
 			aRows.append(r)
+	return aRows, dMarked
 
+
+def List(a):
+	aRows, dMarked = Rows(a.paths)
 	aszOut = []
 	aOurs = [r for r in aRows if r['d'].get('pile') in ('d', '?')]
 	dGroups = defaultdict(list)

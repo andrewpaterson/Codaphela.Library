@@ -347,6 +347,16 @@ to ~/CodaphelaDiff/step4-draft, deleted once they were), to be answered before t
     report.txt and summary.csv; wrong code, crashes, hangs and bad stores are all kept.  The other way: keep every
     failing program, a few hundred kilobytes each.
     Answered 2026-12-08: as recommended; step 5 changed to say so.
+Raised by building steps 9 and 12 (2026-12-08), to be put one at a time:
+16. How a night's run starts.  Recommended: by hand, when a day's work is committed (README.md's "A night's run":
+    nohup python3 night.py, about nine hours with the defaults).  The other way: a cron job at a set hour
+    every night, which runs unwatched and tests whatever is committed then, other sessions' half-done work included.
+17. A new fault from the trial night: C that passes a void* (Csmith's (void *)0) for a pointer parameter is refused
+    on both targets ("No function matches the arguments (T, void*): it takes (T, const T**)"); C converts a void* to
+    any object pointer, so the programs are valid.  Four of the trial's five refusals, two reduced to 8 and 14 lines
+    (~/CodaphelaDiff/runs/2026-12-08-1/failures/a-c-10852 and a-c-11482).  Recommended: open it as finding 4 in
+    DifferentialFindings.txt, to be shown, not fixed.  The fifth refusal (b-c-10133, "uses C++ the compiler doesn't
+    support yet", line 615, cured on the 65C64 by turning the optimiser off) is not reduced yet.
 
 
 Status
@@ -584,3 +594,28 @@ Status
 2026-12-08: finding 3 fixed as asked ("Build it."): 42d7ba4ae and HCP65 f537f9b; DifferentialFindings.txt 3 says what
   was built, the one question it raised (the W65C816's memcpy isn't reentrant: a reentrant runtime loop instead,
   as you chose) and what was checked.
+2026-12-08: I asked: "build steps 9 and 12.  Clean up and commit as you build.  Keep a list of questions for me as
+  necessary.  Once done explain to me how to run the nightly."  Built:
+  - Step 12a, HCP65 7d3ed2e and 6c24d0ce4 (library.md): inttypes.h's PRI and SCN macros for each target's types,
+    imaxdiv_t, imaxabs, imaxdiv, strtoimax and strtoumax; TestLibc65StdioFormatMacros.  Found first: Libc65 has no
+    scanf at all (the length modifiers I read were printf's), so the SCN macros are only the header's; and no wide
+    character functions, so wcstoimax and wcstoumax are left out.
+  - Step 12b, HCP65 ed4a4fe: ldexpf, frexpf and modff (all three were missing), over the double functions, exact;
+    TestLibc65SoftFloatMathFloatForms, bit for bit against the host's on 14 edge values by 18 exponents.  ldexp, frexp
+    and modf still have no l forms (libc65.md says so).
+  - Step 12c, 2391d2b0b: __STDC__ is 1 on both targets; TestPreprocessorStdc.  Its history: the preprocessor defined
+    it as the host compiler's value from 2012 until d3dc2ac9b (2026-10-21, "CPP parser can generate highlighted
+    text") rewrote the predefined macros and left it "to the configuration"; no ruling of yours was found.
+  - Checked, the three together: TestCppCompilerLib 283,132 run, 0 failed (Release x64); the three 65 suites and
+    TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.
+  - Step 9: Tests/TestCppCompilerLib/Differential/night.py, with difftest.py's -hours and open seed ranges, and
+    findings.py's Rows (the grouping, shared).  README.md's "A night's run" says how to run it.  It starts by hand
+    (question 16).
+  - The trial night, 2026-12-08 15:22 to 15:53, of 6ac4a3e40 with 15 minutes of programs and 15 of reducing: the
+    snapshot and its build 0.4 GB (the build 24 s), deleted after; seeds 10001 to 12880, 11,518 programs in 912 s
+    (45,466 an hour), 1,771 agreeing on both targets and 5 refused on both, all pile d (triage 21 s for the five);
+    reduced 2020 to 8 lines in 604 s, and 2465 to 14 when the budget ran out; the run folder keeps 1.1 MB.  At that
+    rate 7 hours is about 320,000 programs, of which about 49,000 run on the targets (7,000 an hour; estimated from
+    the trial, not measured over a night).  It found
+    question 17.  Fixed after it: a fault refused on both targets made two groups and would be reduced twice; now one
+    group with its targets, and each program reduced once.

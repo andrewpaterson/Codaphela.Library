@@ -5,10 +5,10 @@
 # 65C64; the checksums printed are compared.  README.md beside this says how to run it and what a run leaves.
 #
 #   python3 difftest.py -exe <TestCppCompilerLib> [-root <folder>] [-runs <folder>] [-seeds 1-100] [-sets a,b]
-#                       [-langs c,cpp] [-jobs 12] [-steps 20] [-slow 0.1] [-min-free 50] [-commit <id>]
-import argparse, csv, datetime, json, os, re, shutil, subprocess, sys, threading, time
+#                       [-langs c,cpp] [-jobs 12] [-steps 20] [-slow 0.1] [-min-free 50] [-commit <id>] [-hours <h>]
+import argparse, csv, datetime, itertools, json, os, re, shutil, subprocess, sys, threading, time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSMITH_INCLUDE = '/usr/include/csmith'				#libcsmith-dev's runtime headers.
@@ -252,34 +252,57 @@ class CRun:
 				'seeds': a.seeds, 'sets': a.sets, 'langs': a.langs, 'jobs': a.jobs, 'steps_millions': a.steps, 'slow_s': a.slow}
 		print('Run %s: commit %s, %s' % (self.szDir, self.szCommit, szCsmith), flush=True)
 
-		iFirst, iLast = (int(x) for x in a.seeds.split('-'))
-		aJobs = [(s, l, i) for i in range(iFirst, iLast + 1) for s in a.sets for l in a.langs]
+		#The seeds in order, each with every set and language; with -hours no program starts after that time, and an
+		#open range ("1001-") runs until it.
+		iFirst, szLast = a.seeds.split('-')
+		iFirst = int(iFirst)
+		cSeeds = itertools.count(iFirst) if szLast == '' else range(iFirst, int(szLast) + 1)
+		iJobs = None if szLast == '' else (int(szLast) - iFirst + 1) * len(a.sets) * len(a.langs)
+		cJobs = ((s, l, i) for i in cSeeds for s in a.sets for l in a.langs)
+		fDeadline = time.time() + a.hours * 3600 if a.hours else None
+		iLastSeed = None
 		aszColumns = ['set', 'lang', 'seed', 'lines', 'outcome', 'kept', 'native', 'native_s'] + ['%s_%s' % (t, k) for t in TARGETS for k in ('outcome', 'checksum', 'steps', 'compile_s', 'first_error')] + ['runner_s', 'generate_s', 'strict_s', 'native_total_s']
 		aResults = []
 		fStart = time.time()
 		with open(os.path.join(self.szDir, 'summary.csv'), 'w', newline='') as fCsv, ThreadPoolExecutor(a.jobs) as cPool:
 			cWriter = csv.writer(fCsv)
 			cWriter.writerow(aszColumns)
-			aFutures = [cPool.submit(self.One, t) for t in aJobs]
-			for i, cFuture in enumerate(as_completed(aFutures)):
-				d = cFuture.result()
-				aResults.append(d)
-				dO0 = d.get('O0', {})
-				aRow = [d['set'], d['lang'], d['seed'], d['lines'], d['outcome'], 'yes' if d.get('kept') else '', dO0.get('checksum', ''), dO0.get('run_s', '')]
-				for szTarget in TARGETS:
-					dT = d.get('ours', {}).get('targets', {}).get(szTarget, {})
-					aRow += [d.get('targets', {}).get(szTarget, ''), dT.get('checksum') or '', dT.get('steps', ''), dT.get('compile_s', ''), d.get('first_errors', {}).get(szTarget, '')]
-				aRow += [d.get('ours', {}).get('wall_s', ''), round(d['times']['generate'], 3), round(d['times']['strict'], 3), round(d['times'].get('native', 0), 3)]
-				cWriter.writerow(aRow)
-				fCsv.flush()
-				if (i + 1) % 100 == 0:
-					print('%d of %d' % (i + 1, len(aJobs)), flush=True)
+			setRunning = set()
+			i = 0
+			while True:
+				#Twice the jobs in flight, so the pool never waits for the next to be submitted.
+				while len(setRunning) < 2 * a.jobs and (fDeadline is None or time.time() < fDeadline):
+					tJob = next(cJobs, None)
+					if tJob is None:
+						break
+					iLastSeed = tJob[2]
+					setRunning.add(cPool.submit(self.One, tJob))
+				if not setRunning:
+					break
+				setDone, setRunning = wait(setRunning, return_when=FIRST_COMPLETED)
+				for cFuture in setDone:
+					d = cFuture.result()
+					aResults.append(d)
+					dO0 = d.get('O0', {})
+					aRow = [d['set'], d['lang'], d['seed'], d['lines'], d['outcome'], 'yes' if d.get('kept') else '', dO0.get('checksum', ''), dO0.get('run_s', '')]
+					for szTarget in TARGETS:
+						dT = d.get('ours', {}).get('targets', {}).get(szTarget, {})
+						aRow += [d.get('targets', {}).get(szTarget, ''), dT.get('checksum') or '', dT.get('steps', ''), dT.get('compile_s', ''), d.get('first_errors', {}).get(szTarget, '')]
+					aRow += [d.get('ours', {}).get('wall_s', ''), round(d['times']['generate'], 3), round(d['times']['strict'], 3), round(d['times'].get('native', 0), 3)]
+					cWriter.writerow(aRow)
+					fCsv.flush()
+					i += 1
+					if i % 100 == 0:
+						print('%d of %s' % (i, iJobs or 'until %s' % time.strftime('%H:%M', time.localtime(fDeadline))), flush=True)
 		fWall = time.time() - fStart
 
 		shutil.rmtree(os.path.join(self.szDir, 'gen'))
 		shutil.rmtree(os.path.join(self.szDir, 'work'), ignore_errors=True)
 		shutil.rmtree(self.szTree)
 		dRun['finished'] = datetime.datetime.now().isoformat(timespec='seconds')
+		dRun['seeds'] = '%d-%d' % (iFirst, iLastSeed) if iLastSeed is not None else a.seeds
+		dRun['last_seed'] = iLastSeed
+		dRun['hours'] = a.hours
 		dRun['wall_s'] = round(fWall)
 		with open(os.path.join(self.szDir, 'run.json'), 'w') as f:
 			json.dump(dRun, f, indent=1)
@@ -362,7 +385,12 @@ def main():
 	p.add_argument('-slow', type=float, default=0.1, help='seconds a program may run natively at -O0')
 	p.add_argument('-min-free', dest='min_free', type=int, default=50, help='GB that must be free to start')
 	p.add_argument('-commit', help='the commit the exe was built from, where -root has no git')
+	p.add_argument('-hours', type=float, help='start no program after this many hours; needed for an open range of seeds, "1001-"')
 	a = p.parse_args()
+	if not re.fullmatch(r'\d+-\d*', a.seeds):
+		p.error('-seeds is first-last, or first- with -hours')
+	if a.seeds.endswith('-') and not a.hours:
+		p.error('an open range of seeds needs -hours')
 	a.sets = a.sets.split(',')
 	a.langs = a.langs.split(',')
 	for szSet in a.sets:

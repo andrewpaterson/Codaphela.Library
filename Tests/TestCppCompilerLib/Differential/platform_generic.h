@@ -2,11 +2,12 @@
    runtime folder beside Csmith's csmith.h, random_inc.h and safe_math.h; csmith.h includes it in quotes, so a header
    elsewhere on the include path wouldn't be used).  DifferentialTestingPlan.txt steps 1 and 2 say why each part is
    here:
-   - The checksum is printed as 8 hex digits, two 16 bit halves through %X (Libc65's inttypes.h has no PRIX32, and
-     %X of a uint32_t is wrong where int is 16 bits): the same text from g++, avr-gcc and Libc65 whatever the width
-     of int.
-   - UNSAFE_FLOAT leaves out safe_math.h's float range checks (hex float literals, or ldexpf where __STDC__ isn't
-     defined, which Libc65 hasn't yet): floats are off in every option set, so no program's meaning changes.
+   - The checksum is printed as 8 hex digits, two 16 bit halves through %X (%X of a uint32_t is wrong where int is
+     16 bits; Libc65's inttypes.h had no PRIX32 until step 12a): the same text from g++, avr-gcc and Libc65 whatever
+     the width of int.
+   - UNSAFE_FLOAT leaves out safe_math.h's float range checks (hex float literals, or ldexpf with __STDC__, both of
+     which the targets had not until step 12): floats are off in every option set, so no program's meaning changes,
+     and the programs stay those the runs so far made.
    - On the AVR (triage only), stdout is UART0, which simavr prints, and the program ends by sleeping with interrupts
      off, which ends simavr's run. */
 #ifndef PLATFORM_GENERIC_H
