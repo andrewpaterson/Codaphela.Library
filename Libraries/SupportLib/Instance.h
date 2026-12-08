@@ -67,6 +67,9 @@ public:
 //Two characters share a skeleton too.  MakeBones gives an instance a connection for each of its skeleton's bones, in the skeleton's
 //order, starting where the bone's rest matrix puts it, its root bones hanging from pParent.  Its other connections are its own: the
 //root it moves about by, say, or a lantern's hook.
+//
+//Hide takes it out of what's drawn without taking it out of the scene, so the renderers keep what they made for its meshes; Show
+//puts it back.  A scene file doesn't keep whether it's shown.
 class CInstance : public CObject
 {
 CONSTRUCTABLE(CInstance);
@@ -76,6 +79,7 @@ public:
 	Ptr<CSkeleton>			mpSkeleton;
 	CArray<CConnection>		mapConnections;
 	CArray<CInstanceMesh>	mapMeshes;
+	bool					mbShown;
 
 	void				Init(void);
 	void				Free(void) override;
@@ -84,6 +88,10 @@ public:
 	void				MakeBones(Ptr<CSkeleton> pSkeleton, Ptr<CConnection> pParent);
 	Ptr<CConnection>	GetBoneConnection(Ptr<CBone> pBone);
 	Ptr<CInstanceMesh>	AddMesh(Ptr<CMeshEditor> pEditor);
+
+	void				Show(void);
+	void				Hide(void);
+	bool				IsShown(void) const;
 };
 
 

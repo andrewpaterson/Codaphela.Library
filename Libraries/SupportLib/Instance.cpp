@@ -286,6 +286,7 @@ void CInstance::Init(void)
 	mpSkeleton = NULL;
 	mapConnections.Init();
 	mapMeshes.Init();
+	mbShown = true;
 
 	PostInit();
 }
@@ -311,6 +312,7 @@ void CInstance::Class(void)
 	M_Pointer(mpSkeleton);
 	M_Embedded(mapConnections);
 	M_Embedded(mapMeshes);
+	U_Bool(mbShown);
 }
 
 
@@ -384,4 +386,13 @@ Ptr<CInstanceMesh> CInstance::AddMesh(Ptr<CMeshEditor> pEditor)
 	mapMeshes.Add(pInstanceMesh);
 	return pInstanceMesh;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CInstance::Show(void) { mbShown = true; }
+void CInstance::Hide(void) { mbShown = false; }
+bool CInstance::IsShown(void) const { return mbShown; }
 

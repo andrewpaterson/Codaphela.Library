@@ -1420,6 +1420,7 @@ void CScene::Init(void)
 	mfTexelsPerUnit = SCENE_TEXEL_DENSITY;
 	mpVirtualTexture = NULL;
 	muiUpdates = 0;
+	mapSpares.Init();
 
 	PostInit();
 }
@@ -1448,6 +1449,7 @@ void CScene::Class(void)
 	U_Float32(mfTexelsPerUnit);
 	M_Pointer(mpVirtualTexture);
 	U_Size(muiUpdates);
+	M_Embedded(mapSpares);
 }
 
 
@@ -1581,3 +1583,150 @@ void CScene::ApplyTexelDensity(void)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance of pEditor's mesh at psWorld, shown: one of its spares if it
+// has any, else a new one, named for the mesh.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CInstance> CScene::AddInstance(Ptr<CMeshEditor> pEditor, SFloat4x4* psWorld)
+{
+	Ptr<CSceneSpares>	pSpares;
+	Ptr<CInstance>		pInstance;
+	Ptr<CConnection>	pConnection;
+	size				uiLast;
+
+	pSpares = FindSpares(pEditor);
+	if (pSpares.IsNotNull() && (pSpares->mapInstances.NumElements() > 0))
+	{
+		uiLast = pSpares->mapInstances.NumElements() - 1;
+		pInstance = pSpares->mapInstances.Get(uiLast);
+		pSpares->mapInstances.RemoveAt(uiLast);
+		pConnection = pInstance->mapConnections.Get(0);
+	}
+	else
+	{
+		pConnection = OMalloc<CConnection>();
+		pInstance = OMalloc<CInstance>();
+		pInstance->mszName.Set(pEditor->mszName.Text());
+		pInstance->mapConnections.Add(pConnection);
+		pInstance->AddMesh(pEditor)->mapConnections.Add(pConnection);
+		mapInstances.Add(pInstance);
+	}
+	pConnection->msLocalMatrix = *psWorld;
+	pConnection->msWorldMatrix = *psWorld;
+	pInstance->Show();
+	return pInstance;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instance as AddInstance makes them (one mesh, one connection with no
+// parent, no skeleton) is hidden and kept as a spare of its mesh; any
+// other leaves the scene.  One already hidden as a spare is left alone.
+//
+//////////////////////////////////////////////////////////////////////////
+void CScene::RemoveInstance(Ptr<CInstance> pInstance)
+{
+	Ptr<CInstanceMesh>	pInstanceMesh;
+	Ptr<CConnection>	pConnection;
+	Ptr<CSceneSpares>	pSpares;
+
+	if (pInstance.IsNull())
+	{
+		return;
+	}
+	if ((pInstance->mapMeshes.NumElements() == 1) && (pInstance->mapConnections.NumElements() == 1) && pInstance->mpSkeleton.IsNull())
+	{
+		pInstanceMesh = pInstance->mapMeshes.Get(0);
+		pConnection = pInstance->mapConnections.Get(0);
+		if (pInstanceMesh->mpEditor.IsNotNull() && pConnection->mpParent.IsNull() && (pInstanceMesh->mapConnections.NumElements() == 1) && (&pInstanceMesh->mapConnections.Get(0) == &pConnection))
+		{
+			if (!pInstance->IsShown())
+			{
+				return;
+			}
+			pInstance->Hide();
+			pSpares = FindSpares(pInstanceMesh->mpEditor);
+			if (pSpares.IsNull())
+			{
+				pSpares = OMalloc<CSceneSpares>(pInstanceMesh->mpEditor);
+				mapSpares.Add(pSpares);
+			}
+			pSpares->mapInstances.Add(pInstance);
+			return;
+		}
+	}
+	mapInstances.Remove(pInstance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CScene::NumSpares(Ptr<CMeshEditor> pEditor)
+{
+	Ptr<CSceneSpares>	pSpares;
+
+	pSpares = FindSpares(pEditor);
+	return pSpares.IsNull() ? 0 : pSpares->mapInstances.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSceneSpares> CScene::FindSpares(Ptr<CMeshEditor> pEditor)
+{
+	Ptr<CSceneSpares>	pSpares;
+	size				i;
+
+	for (i = 0; i < mapSpares.NumElements(); i++)
+	{
+		pSpares = mapSpares.Get(i);
+		if (&pSpares->mpEditor == &pEditor)
+		{
+			return pSpares;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneSpares::Init(Ptr<CMeshEditor> pEditor)
+{
+	PreInit();
+
+	mpEditor = pEditor;
+	mapInstances.Init();
+
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneSpares::Free(void)
+{
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSceneSpares::Class(void)
+{
+	M_Pointer(mpEditor);
+	M_Embedded(mapInstances);
+}

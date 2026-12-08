@@ -932,6 +932,92 @@ void TestSceneFailures(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Instances that come and go: AddInstance puts an instance of a mesh where
+// it's told; RemoveInstance hides it, still in the scene, and keeps it as
+// a spare of its mesh, which the next AddInstance of that mesh shows again
+// where it's told, making no objects.  An instance from elsewhere leaves.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSceneInstancesComeAndGo(void)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CMeshEditor>	pBolt;
+	Ptr<CMeshEditor>	pRock;
+	Ptr<CInstance>		pFirst;
+	Ptr<CInstance>		pSecond;
+	Ptr<CInstance>		pAgain;
+	Ptr<CInstance>		pOther;
+	SFloat4x4			sWorld;
+	size				uiObjects;
+
+	pScene = OMalloc<CScene>();
+	ORoot()->Add(pScene);
+	pBolt = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pBolt->mszName.Set("Bolt");
+	pRock = OMalloc<CMeshEditor>(OMalloc<CMesh>());
+	pRock->mszName.Set("Rock");
+
+	Float4x4Translation(&sWorld, 1.0f, 2.0f, 3.0f);
+	pFirst = pScene->AddInstance(pBolt, &sWorld);
+	Float4x4Translation(&sWorld, 4.0f, 5.0f, 6.0f);
+	pSecond = pScene->AddInstance(pBolt, &sWorld);
+	AssertSize(2, pScene->mapInstances.NumElements());
+	AssertString("Bolt", pFirst->mszName.Text());
+	AssertTrue(pFirst->IsShown());
+	AssertTrue(&pFirst->mapMeshes.Get(0)->mpEditor == &pBolt);
+	AssertTrue(&pFirst->mapMeshes.Get(0)->mapConnections.Get(0) == &pFirst->mapConnections.Get(0));
+	AssertFloat(4.0f, pSecond->mapConnections.Get(0)->msWorldMatrix.pos.x, 3);
+	AssertFloat(6.0f, pSecond->mapConnections.Get(0)->msLocalMatrix.pos.z, 3);
+
+	//Removed: hidden, still in the scene, a spare of its mesh.  Removing it again does nothing.
+	pScene->RemoveInstance(pFirst);
+	AssertFalse(pFirst->IsShown());
+	AssertSize(2, pScene->mapInstances.NumElements());
+	AssertSize(1, pScene->NumSpares(pBolt));
+	AssertSize(0, pScene->NumSpares(pRock));
+	pScene->RemoveInstance(pFirst);
+	AssertSize(1, pScene->NumSpares(pBolt));
+
+	//Added again: the spare, shown where it's told, and no objects made.
+	uiObjects = gcObjects.NumMemoryIndexes();
+	Float4x4Translation(&sWorld, 7.0f, 8.0f, 9.0f);
+	pAgain = pScene->AddInstance(pBolt, &sWorld);
+	AssertTrue(&pAgain == &pFirst);
+	AssertTrue(pAgain->IsShown());
+	AssertFloat(7.0f, pAgain->mapConnections.Get(0)->msWorldMatrix.pos.x, 3);
+	AssertSize(0, pScene->NumSpares(pBolt));
+	AssertSize(2, pScene->mapInstances.NumElements());
+	AssertSize(uiObjects, gcObjects.NumMemoryIndexes());
+
+	//Another mesh's spares are its own.
+	pScene->RemoveInstance(pSecond);
+	pOther = pScene->AddInstance(pRock, &sWorld);
+	AssertFalse(&pOther == &pSecond);
+	AssertString("Rock", pOther->mszName.Text());
+	AssertSize(1, pScene->NumSpares(pBolt));
+	AssertSize(3, pScene->mapInstances.NumElements());
+
+	//An instance not made as AddInstance makes them leaves the scene.
+	pOther = OMalloc<CInstance>();
+	pOther->mapConnections.Add(OMalloc<CConnection>());
+	pOther->mapConnections.Add(OMalloc<CConnection>());
+	pScene->mapInstances.Add(pOther);
+	pScene->RemoveInstance(pOther);
+	AssertSize(3, pScene->mapInstances.NumElements());
+
+	pOther = NULL;
+	pAgain = NULL;
+	pSecond = NULL;
+	pFirst = NULL;
+	pRock = NULL;
+	pBolt = NULL;
+	ORoot()->Remove(pScene);
+	pScene = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestScene(void)
@@ -957,6 +1043,7 @@ void TestScene(void)
 	TestSceneParticleMaterial();
 	TestSceneTexelDensity();
 	TestSceneBumpSpace();
+	TestSceneInstancesComeAndGo();
 
 	sLogConfig = gcLogger.SetSilent();
 	TestSceneFailures();

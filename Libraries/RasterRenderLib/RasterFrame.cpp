@@ -627,6 +627,10 @@ void CRasterFrame::ExtractInstances(int32 iScale)
 	for (i = 0; i < pScene->mapInstances.NumElements(); i++)
 	{
 		pInstance = pScene->mapInstances.Get(i);
+		if (!pInstance->IsShown())
+		{
+			continue;
+		}
 		for (j = 0; j < pInstance->mapMeshes.NumElements(); j++)
 		{
 			pInstanceMesh = pInstance->mapMeshes.Get(j);

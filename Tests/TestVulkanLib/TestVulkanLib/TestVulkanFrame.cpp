@@ -632,6 +632,40 @@ void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A hidden instance isn't drawn, by Vulkan as by the rasteriser, and a
+// frame kept while it's hidden draws it again, as a new frame does, once
+// it's shown.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanFrameHidden(CVulkanRenderFactory* pcFactory)
+{
+	Ptr<CScene>			pScene;
+	Ptr<CCamera>		pCamera;
+	Ptr<CVulkanFrame>	pKept;
+	uint32*				puiKept;
+	uint32*				puiNew;
+
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	AddTestVulkanLights(pScene, false);
+	pScene->mapInstances.Get(0)->Hide();
+	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 2);
+
+	puiKept = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	puiNew = (uint32*)malloc(TEST_VULKAN_WIDTH * TEST_VULKAN_HEIGHT * sizeof(uint32));
+	pKept = OMalloc<CVulkanFrame>(OMalloc<CRenderScene>(pScene, pcFactory, pcFactory->CreateRenderer()), pCamera);
+	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
+	AssertSize(2, pKept->NumInstances());
+	pScene->mapInstances.Get(0)->Show();
+	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
+	AssertSize(3, pKept->NumInstances());
+	free(puiNew);
+	free(puiKept);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A box bound where the skeleton's bones are when they're at the origin:
 // its bottom corners all the root's, and its top corners half the root's
 // and half the tip's.
@@ -1807,6 +1841,7 @@ void TestVulkanFrame(void)
 		TestVulkanFrameGoober(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameParticles(&cFactory);
+		TestVulkanFrameHidden(&cFactory);
 		ObjectsFlush();
 		TestVulkanFrameParticlesKept(&cFactory);
 		ObjectsFlush();

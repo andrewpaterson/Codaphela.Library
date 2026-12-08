@@ -30,9 +30,30 @@ along with Codaphela SceneLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VirtualTexture.h"
 
 
+//The instances of one mesh that CScene::RemoveInstance hid, kept in the scene for AddInstance to show again.
+class CSceneSpares : public CObject
+{
+CONSTRUCTABLE(CSceneSpares);
+DESTRUCTABLE(CSceneSpares);
+public:
+	Ptr<CMeshEditor>		mpEditor;
+	CArray<CInstance>		mapInstances;
+
+	void	Init(Ptr<CMeshEditor> pEditor);
+	void	Free(void) override;
+	void	Class(void) override;
+};
+
+
 //What's in a world.  Meshes, materials, images and connections are reached through what uses them, so one nothing uses isn't here, and isn't
 //kept from a file that has it.  ReadFile adds to what's here.  WriteFile fails, leaving no file, if a scene file can't hold what's here.
 //UpdateConnections makes every connection's world matrix from its local one and its parents'.
+//
+//Things that come and go, a game's bullets say, are AddInstance's: an instance of one mesh where psWorld puts it, one connection
+//of its own and no skeleton.  RemoveInstance hides one of those and keeps it as a spare of its mesh, still in mapInstances, and
+//AddInstance shows a spare of the mesh again before it makes another, so once there have been as many as there are at once no
+//objects are made, and a renderer keeps the mesh's render mesh while none are shown.  RemoveInstance takes any other instance
+//out of the scene.
 //Design page: Docs/libraries/supportlib/scenes.md
 class CScene : public CObject
 {
@@ -49,6 +70,7 @@ public:
 
 protected:
 	size					muiUpdates;
+	CArray<CSceneSpares>	mapSpares;  //Of each mesh that has had some.
 
 public:
 	void	Init(void);
@@ -60,6 +82,13 @@ public:
 
 	void	UpdateConnections(void);
 	void	ApplyTexelDensity(void);
+
+	Ptr<CInstance>	AddInstance(Ptr<CMeshEditor> pEditor, SFloat4x4* psWorld);
+	void			RemoveInstance(Ptr<CInstance> pInstance);
+	size			NumSpares(Ptr<CMeshEditor> pEditor);
+
+protected:
+	Ptr<CSceneSpares>	FindSpares(Ptr<CMeshEditor> pEditor);
 };
 
 

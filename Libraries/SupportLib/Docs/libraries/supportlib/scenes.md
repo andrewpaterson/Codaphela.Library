@@ -35,6 +35,17 @@ lanterns are two [`CLight`]s, and a lantern carried by a character has a connect
 Names are [`CChars`], not object names, as many things in a file share one.  A scene reaches meshes, materials,
 images and connections only through what uses them, so one nothing uses isn't kept from a file.
 
+### Instances that come and go
+
+A game's bullets come and go many times a second.  [`CScene::AddInstance`] puts an instance of one mesh where a
+matrix says: one connection of its own, no parent and no skeleton, named for the mesh.  [`CScene::RemoveInstance`]
+hides such an instance ([`CInstance::Hide`]) and keeps it, still in the scene's instances, as a spare of its mesh
+([`CSceneSpares`]); the next [`CScene::AddInstance`] of that mesh shows the spare again where it's told before it makes
+another.  Once there have been as many at once as there will be, nothing is made or freed, and as a hidden instance is
+still in the scene a renderer keeps its mesh's render mesh while none is shown.  Any other instance leaves the scene.
+The renderers draw only instances that are shown, and a scene file doesn't keep whether one is.  Star Control
+Redux's battle scene places its ships, shots and effects this way each frame.
+
 ### Connections
 
 Matrices are row major with vectors on their left.  [`CConnection::UpdateWorldMatrix`] makes the world matrix the
@@ -183,7 +194,7 @@ A cooked mesh keeps positions and normals as streams of their own, so a change o
 and a table from its vertices to the mesh's corners for updating it in place.
 
 Each frame [`CRenderScene::Update`] walks the scene and looks at the editors' counters; nothing has to notify it.  It
-makes a render mesh for each editor the instances use (one for an editor many share), a new one when the editor's
+makes a render mesh for each editor the instances use, hidden ones too (one for an editor many share), a new one when the editor's
 structure, shape or modifier counter moves, and lets go of one no longer used.  A render mesh is never changed in
 place.  Cooking and making a render mesh are done on the thread that draws, unless whoever made the output on
 another thread gives it cooked ([`CRenderScene::SetCooked`]) or as a render mesh ([`CRenderScene::SetMesh`]); with

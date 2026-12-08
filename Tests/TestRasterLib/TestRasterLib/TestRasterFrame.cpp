@@ -89,8 +89,10 @@ void TestRasterFrameInstances(void)
 	CRasterRenderFactory	cFactory;
 	CRasteriser				cRasteriser;
 	Ptr<CScene>				pScene;
+	Ptr<CRenderScene>		pRenderScene;
 	Ptr<CRasterFrame>		pFrame;
 	Ptr<CMeshEditor>		pSkinned;
+	Ptr<CMeshEditor>		pMirrored;
 	SRasterInstance*		psInstance;
 	SFloat4x4				sWorld;
 	int32					iOne;
@@ -106,7 +108,7 @@ void TestRasterFrameInstances(void)
 
 	sWorld.Identity();
 	sWorld.x.x = -1.0f;
-	TestFrameAddInstance(pScene, &sWorld);
+	pMirrored = TestFrameAddInstance(pScene, &sWorld);
 
 	sWorld.Identity();
 	sWorld.x.x = 2.0f;
@@ -118,7 +120,8 @@ void TestRasterFrameInstances(void)
 	pSkinned = TestFrameAddInstance(pScene, &sWorld);
 	pSkinned->mpMesh->mcSkin.mbInUse = true;
 
-	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), Ptr<CCamera>());
+	pRenderScene = OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer());
+	pFrame = OMalloc<CRasterFrame>(pRenderScene, Ptr<CCamera>());
 	pFrame->Extract(&cRasteriser, 64);
 	AssertSize(3, pFrame->NumInstances());
 
@@ -143,9 +146,22 @@ void TestRasterFrameInstances(void)
 	AssertTestFrameAxis(0, 0, iOne, &psInstance->asLightAxes[2]);
 	AssertFalse(psInstance->bMirrored);
 
+	//A hidden instance isn't drawn, but its mesh is kept for when it's shown again.
+	pScene->mapInstances.Get(1)->Hide();
+	pFrame->Extract(&cRasteriser, 64);
+	AssertSize(2, pFrame->NumInstances());
+	AssertTestFrameAxis(2 * iOne, 0, 0, &pFrame->GetInstances()[1].asAxes[0]);
+	AssertTrue(pRenderScene->GetMesh(pMirrored).IsNotNull());
+	pScene->mapInstances.Get(1)->Show();
+	pFrame->Extract(&cRasteriser, 64);
+	AssertSize(3, pFrame->NumInstances());
+	AssertTrue(pFrame->GetInstances()[1].bMirrored);
+
 	pFrame = NULL;
+	pRenderScene = NULL;
 	pScene = NULL;
 	pSkinned = NULL;
+	pMirrored = NULL;
 	cRasteriser.Kill();
 	cFactory.Kill();
 }
