@@ -23,6 +23,21 @@ static const char*	gszTestFilesOnly = NULL;
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An environment variable, or NULL: a 65 program (Libc65) has none.
+//
+//////////////////////////////////////////////////////////////////////////
+static const char* TestFilesVariable(const char* szName)
+{
+#ifdef __LIBC65__
+	return NULL;
+#else
+	return getenv(szName);
+#endif // __LIBC65__
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file that can be run in parts begins: its calls are counted from 0.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -90,7 +105,7 @@ const char* TestPartLabel(void)
 	const char*	szLog;
 	size		uiLength;
 
-	szLog = getenv("TESTLIB_LOG");
+	szLog = TestFilesVariable("TESTLIB_LOG");
 	if (!szLog)
 	{
 		return "";
@@ -149,6 +164,26 @@ static bool TestPartCalls(const char* szCalls)
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// -part's p/n.  False if it isn't two numbers with p from 0 to n - 1.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestPartOf(const char* szPart)
+{
+	const char*	szSlash;
+
+	szSlash = strchr(szPart, '/');
+	if (!szSlash || (szPart[0] < '0') || (szPart[0] > '9') || (szSlash[1] < '0') || (szSlash[1] > '9'))
+	{
+		return false;
+	}
+	guiTestPart = (size)atoi(szPart);
+	guiTestParts = (size)atoi(szSlash + 1);
+	return (guiTestParts != 0) && (guiTestPart < guiTestParts);
 }
 
 
@@ -221,7 +256,7 @@ int TestFilesArguments(int argc, char** argv, const char* szProgram, const STest
 		else if ((strcmp(argv[i], "-part") == 0) && (i + 1 < argc))
 		{
 			i++;
-			if ((sscanf(argv[i], "%zu/%zu", &guiTestPart, &guiTestParts) != 2) || (guiTestParts == 0) || (guiTestPart >= guiTestParts))
+			if (!TestPartOf(argv[i]))
 			{
 				printf("-part p/n: p from 0 to n - 1\n");
 				return 2;
@@ -233,7 +268,7 @@ int TestFilesArguments(int argc, char** argv, const char* szProgram, const STest
 			return 2;
 		}
 	}
-	gbTestPartTimes = getenv("TEST_PART_TIMES") != NULL;
+	gbTestPartTimes = TestFilesVariable("TEST_PART_TIMES") != NULL;
 	return -1;
 }
 
