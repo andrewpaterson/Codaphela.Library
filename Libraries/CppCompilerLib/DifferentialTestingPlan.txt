@@ -287,7 +287,7 @@ Raised by building steps 1 and 2 (2026-12-08), to be put one at a time:
     each.  Answered 2026-12-08: left out of the runs, used in triage.
 10. The option sets for the nightly run.  Recommended: C and C++ (--cpp11), with set a generated with "integer size
     = 2" (bit-fields then fit 16 bits; unions, volatiles and packed structs kept) and set b (no bit-fields, 64 bit
-    arithmetic kept).  Set c adds nothing set b hasn't.
+    arithmetic kept).  Set c adds nothing set b hasn't.  Answered 2026-12-08: as recommended.
 11. Open DifferentialFindings.txt now with step 1's group 1 (a global array of arrays of a class refused) as its
     first finding, or wait for step 8?  Recommended: now, as a finding to be shown to me, not fixed.
 12. Libc65 lacks inttypes.h's PRI and SCN macros and ldexpf, and the compiler doesn't define __STDC__ (C++ leaves it
