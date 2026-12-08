@@ -2258,5 +2258,8 @@
     <None Include="DifferentialTestingPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="DifferentialFindings.txt">
+      <Filter>Plans</Filter>
+    </None>
   </ItemGroup>
 </Project>

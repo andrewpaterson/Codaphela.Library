@@ -1,0 +1,31 @@
+CppCompilerLib: what differential testing against g++ found
+===========================================================
+
+The findings of DifferentialTestingPlan.txt, numbered once from 1, worst first within a day's list.  Opened 2026-12-08
+(the plan's question 11).  Nothing here is fixed unasked: the list is shown to me and I pick, as the clause sweeps'
+were.  A fixed finding gets a "Since:" line naming its commit, and a regression case in
+Tests/TestCppCompilerLib/Conformance/Clauses/Differential.txt (the plan's step 8).
+
+Each finding says: the program, shrunk; what g++ does and what this compiler does, on which target; the Csmith
+programs it came from (option set, language, seed: the plan's step 1 says how one is made again); and how it was
+found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositories).
+
+
+1. A global array of arrays of a class is refused
+   Program (C or C++):
+       struct S { int f0; int f1; };
+       static struct S g[2][2] = {{{1,2},{3,4}},{{5,6},{7,8}}};
+       int main(void) { return g[1][1].f1 - 8; }
+   g++ and gcc build it (-pedantic-errors).  This compiler, on both targets: "This type of global variable is not
+   supported by the compiler yet [g]".
+   - static or not, C or C++, with const members or without: the same.
+   - One dimension (static struct S g[2] = {{1,2},{3,4}};) is built, and so is the same array of arrays as a local.
+   - Without an initialiser (static struct S g[2][2];) the W65C816 builds it and the 65C64 still refuses it.
+   Cause, by reading: CCPPGlobals::GlobalInitialiser takes an array's elements one by one, then a class, then a
+   scalar; an element that is itself an array of a class reaches the last case, which takes only scalars.  Not
+   checked further.
+   Not listed as not supported in language.md or Cpp14CompliancePlan.txt.
+   From: step 1, 2026-12-08 (commit 3222e261c): 7 strictly valid programs, all sets but c, C and C++ (a C 46, 154,
+   202 (65C64), 222; a C++ 255; b C 113, 165).  The same message is the first error of 203 of the programs gcc
+   -pedantic-errors refuses for other reasons: the commonest construct missing in Csmith's programs.
+   Shrunk by hand: ~/CodaphelaDiff/2026-12-08/probes/g2.c to g7.c; the programs in 2026-12-08/kept.
