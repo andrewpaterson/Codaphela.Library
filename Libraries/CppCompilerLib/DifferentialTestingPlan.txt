@@ -266,12 +266,12 @@ To be put one at a time, the recommended answer first.
 5.  How much of dev7 a night's run may take: recommended 12 jobs (half the cores), niced, 20 GB of free disk kept.
     Answered 2026-12-08, as three questions: 12 jobs; normal priority, not niced; 50 GB free before it starts.
 6.  How long failing programs are kept in ~/CodaphelaDiff: recommended until their finding is fixed and has a
-    regression case, then deleted; programs that agree aren't kept at all.
+    regression case, then deleted; programs that agree aren't kept at all.  Answered 2026-12-08: until fixed.
 7.  The regression cases: a Differential.txt cases file beside the clause files, with clauses.py taking it, or the
     cases written into the clause each fault belongs to (ClauseNN.txt)?  Recommended: Differential.txt and a group
-    of its own, so where a case came from stays plain.
+    of its own, so where a case came from stays plain.  Answered 2026-12-08: Differential.txt.
 8.  Whether the driver and the runner's switch are committed into Tests/TestCppCompilerLib (recommended: yes, when
-    step 4 is built, so the next session has them) or kept private.
+    step 4 is built, so the next session has them) or kept private.  Answered 2026-12-08: committed.
 
 
 Status
@@ -298,3 +298,7 @@ Status
   whether the programs fit its RAM; all three are step 2's first measurements.
 2026-12-08: question 4 answered: both processors, the 65C64's findings ranked below the W65C816's.
 2026-12-08: question 5 answered: 12 jobs, normal priority, and no start with less than 50 GB free.
+2026-12-08: questions 6 to 8 answered: a failing program's folder is kept until its finding is fixed and has its
+  regression case; the regression cases go in Conformance/Clauses/Differential.txt, a group of its own, with
+  clauses.py taking that file; the runner's switch and difftest.py are committed into Tests/TestCppCompilerLib.
+  Open: question 3, asked after step 2.  Nothing is built until I say so.
