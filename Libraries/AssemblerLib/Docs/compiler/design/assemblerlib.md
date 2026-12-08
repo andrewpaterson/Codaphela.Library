@@ -52,7 +52,8 @@ their records: it includes the records' header and compiles none of AssemblerLib
 
 The records name the processor they are for, its registers and how a function is got to, and these are still the
 65's: the W65C816's and the 65C64's register names and sizes ([`AsmDebugRegisterName`]) and a function's entry by
-`jsl`, `jsr` or an interrupt ([`EAsmDebugEntry`]).
+`jsl`, `jsr` or an interrupt ([`EAsmDebugEntry`]).  They are to go back to Assembler65Lib, behind a description of a
+processor that AssemblerLib asks for.
 
 A stack walk is Assembler65Lib's ([`CAsm65StackWalker`]); what it finds, the frames, is here, for the debuggers that
 show them.  A stopped processor's registers are read into an [`SAsmStackRegisters`] by the toolchain that knows the
@@ -90,13 +91,15 @@ AssemblerLib has no suite of its own; what uses it tests it:
   compiles the object's reader, compiles nothing more (2026-12-08).
 - The records and the line table keep their magic strings, `Asm65DebugRecords` and `Asm65LineTable`, and their
   versions: the files written before the move still read (2026-12-08).
-- The records move whole, the 65's processors and registers in them (2026-12-08).
+- The records moved whole, the 65's processors and registers in them; those are to move back out to Assembler65Lib
+  once the 65 back end is HCP65's, so that AssemblerLib names no processor (2026-12-08).
 - A stack walk's frames are AssemblerLib's, the walkers Assembler65Lib's; reading a stopped simulator's registers
   into a frame is the walker's processor's ([`AsmW65C816StackRegisters`], [`Asm65C64StackRegisters`]), so
   AssemblerLib stays on BaseLib only (2026-12-08).
 
 ## Not done
 
+- The 65's processors, registers and kinds of entry in the records, still AssemblerLib's.
 - The object, assembler and linker interfaces, and CppCompilerLib's 65 back end moved to HCP65 behind a target
   interface; until then CppCompilerLib still includes Assembler65Lib.
 - The CommonLibraries tests that run 65 code (the Lib65 suites, TestEmulatorDebugLib) still link Assembler65Lib.

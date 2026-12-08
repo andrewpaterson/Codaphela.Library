@@ -156,6 +156,11 @@ the pattern before the compiler's uses are touched.
    into TestCppCompiler65Lib; hcp65build, the IDE, hcp65index and TestLibc65 making the targets.  CppCompilerLib's
    includes of Assembler65Lib gone.  Checked: TestCppCompilerLib (front end), TestCppCompiler65Lib, the Lib65 suites
    on both processors, TestLibc65, TestBuildLib, the IDE's debugger checks on both emulators.
+5a. The records' processors moved out (Q12): EAsmDebugProcessor's processors, the register enums and their names and
+   sizes, and EAsmDebugEntry's jsl and jsr back in Assembler65Lib, behind a description of a processor that
+   AssemblerLib asks for (its registers, their names and sizes, its kinds of entry); AssemblerLib names no processor.
+   The records' file unchanged.  Checked: TestAssembler65Lib, TestCppCompiler65Lib, TestHCP65Lib, the IDE's
+   debugger checks on both emulators.
 6. TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestEmulatorDebugLib moved to HCP65 (Q4), with their
    CMakeLists.txt, solutions, README rows and pages (compiler/testing.md, compiler/design/test-suites.md).
 7. A check that it stays so: no library or test under CommonLibraries includes an HCP65 library, and CommonLibraries
@@ -367,10 +372,10 @@ Q12 (Step 2.)  The debug records name the processors and their registers: EAsmDe
     65's processors.  a. Moved whole, as the shape says; a later processor adds its own to them.  b. The processor
     parts left in Assembler65Lib behind a description of the processor AssemblerLib asks for (a step of its own,
     after step 5), AssemblerLib knowing no processor.
-    Built with a, the default, waiting on my answer.
+    Answer: b.  Step 2 built with a; step 5a moves them out.
 
 Q13 (Step 2.)  SAsm65StackRegisters had Init(CFastW65C816*) and Init(CFast65C64*), which read a stopped simulator's
     registers.  As AssemblerLib's they would need MicroprocessorLib, and it is on BaseLib only.  a. Assembler65Lib's
     free functions beside their walkers (AsmW65C816StackRegisters, Asm65C64StackRegisters); their four callers
     changed.  b. AssemblerLib on MicroprocessorLib too, the members kept.
-    Built with a, the default, waiting on my answer.
+    Answer: a, as built.
