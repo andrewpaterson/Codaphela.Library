@@ -1549,9 +1549,11 @@ Steps
             kept safe by order and suppressed saying why (HCP65-IDE 08d2b6a: the edited files' units, mapsEdited,
             mpvEditsJobData, miEditsDelay; HCP65 f9ef5af, d4607a2: the runner's settings, a device's mpcHCP65 and the
             video board, changed by the window only in a reset with the runner paused), 1 is wrong and suppressed
-            (SIDEScopeQuery::paszScopes, the asker's own), and 2 are real, left reported: the emulator's sound mixer
-            reads CHCP65Audio::muiFlags (the rate) while the window resets the board, and its screen reads
-            CHCP65VideoBoard::muiFrames through IsSignal without the frame lock.
+            (SIDEScopeQuery::paszScopes, the asker's own), and 2 are real: the emulator's sound mixer read
+            CHCP65Audio::muiFlags (the rate) while the window reset the board, and its screen read
+            CHCP65VideoBoard::muiFrames through IsSignal without the frame lock.  Both fixed 2026-12-08 (HCP65
+            cc57361: the flags written and the rate read under the frames' lock; IsSignal and NumFrames take the frame
+            lock); the emulator has no finding since, 13 suppressed.
          9. Pages and plans: the IDE's user page analysis.md and its design page analysis.md say what both
             inspections do and what the marks are; StandardLib's threads.md "Not done" item updated; this step and
             AnalysisPlan.txt's step 9 marked built.
