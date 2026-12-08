@@ -411,7 +411,9 @@ C. Precise waits on Windows (question 2).  WinGDIWindow::WaitForEvents waits on 
    time (the libraries are built for XP's headers), and set again for each wait.  A/B in Release x64, the step-0
    WindowInputTester against the new, a 10 ms paint, no input, 8 s of each counted twice: GDI's frames 30.9 ms apart
    before, 17.0 after (32 to 58 a second); Vulkan's 17.0 and 17.5, its waits already short.  TestWindowLib passes
-   (26,019).  Not run: S1 on GDI, which needs keys typed into the IDE.
+   (26,019).  S1 on GDI with A-C (RunScenes.ps1 -Only S1 -Gdi): 8.0/12.1 ms key to present, against step 0's 7.3/9.8;
+   read 0.2, wait 3.7 and paint 0.6 as before, present 3.3 against 2.5 (GDI's own blit, which C doesn't touch).  The
+   IDE paints on demand, so its waits were already short: C changes nothing it does.
 
 D. Dialogs posted, not opened from ticks (the user's answer (c), 2026-12-08, to A's dialog during a drag): ticks go on
    through a frame drag and posted calls wait for its end, so a dialog asked for by a tick or a dialog's ticker is
