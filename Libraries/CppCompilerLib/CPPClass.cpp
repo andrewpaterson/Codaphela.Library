@@ -147,7 +147,7 @@ int CCPPClass::GetVirtualBaseIndex(CCPPClass* pcBase)
 // bases are written: the class itself first, then each base followed by its
 // own (depth first, as a complete object's subobjects are made).  What a
 // question about the class's bases reads.  The bases as they are resolved:
-// the unit resolves them first (CCPPUnit::BasePaths).  Worked out again for
+// the unit resolves them first (CCPPClasses::BasePaths).  Worked out again for
 // a class that isn't complete, kept once it is.
 //
 //////////////////////////////////////////////////////////////////////////

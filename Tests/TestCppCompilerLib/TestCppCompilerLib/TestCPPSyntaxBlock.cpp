@@ -117,7 +117,7 @@ static void TestSyntaxBlockKinds(CCPPSyntax* pcNode, bool* pabKinds)
 // How many of the nodes under pcNode have a token that isn't one of their
 // parent's (miFirstToken to miLastToken): none should.  A walk that looks
 // for what a token starts relies on it to leave out the nodes whose tokens
-// have none (CCPPTokenMarks, CCPPUnit::ReportNamedInstances), so a node
+// have none (CCPPTokenMarks, CCPPCheck::ReportNamedInstances), so a node
 // whose tokens went beyond its parent's would be missed.  A node with no
 // tokens of its own (-1) is not counted: such a node is always entered.
 //

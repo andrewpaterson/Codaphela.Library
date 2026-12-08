@@ -52,7 +52,7 @@ typedef CArrayTemplate<SCPPSecondaryVtable>	CArrayCPPSecondaryVtables;
 //two words, the distance from the part's vtable pointer to the object's start and the class's type info, then the
 //part's functions.  Before the header, the distances from the part's subobject to each virtual base of its class, the
 //first nearest the header.  A vtable pointer points at its part's first function, and the label (_Class__2) at the
-//first part's.  A type info (_Class__3 for a class, _3 and the type mangled for any other, CCPPUnit::AppendTypeidLabel) is
+//first part's.  A type info (_Class__3 for a class, _3 and the type mangled for any other, CCPPClassData::AppendTypeidLabel) is
 //its name (type_info::name, written as the program would write the type) and a word whose low byte is its kind
 //(ECPP65TypeInfoKind), then for a class an entry per subobject, its class's type info, its offset and its flags, and a
 //zero; for a pointer its pointee's type info; for a pointer to a member the member's type's type info and the class's.

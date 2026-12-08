@@ -51,7 +51,7 @@ typedef CArrayTemplate<SCPPLambdaCapture>	CArrayCPPLambdaCaptures;
 
 
 //A lambda's closure: an unnamed class whose fields are what it captures and whose operator() is its body
-//(CCPPUnit::GetLambda).  The closure of a lambda in a template's instance, or in another function, is another.
+//(CCPPClosures::GetLambda).  The closure of a lambda in a template's instance, or in another function, is another.
 //[expr.prim.lambda] 3
 struct SCPPLambda
 {

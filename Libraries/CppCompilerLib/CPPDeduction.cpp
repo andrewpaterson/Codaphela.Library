@@ -115,7 +115,7 @@ void CCPPDeduction::DeduceConversion(CCPPSyntaxTypeId* pcType, SCPP65Type* psTo)
 //
 // The template's type parameter of the symbol, if it has one that isn't
 // deduced yet, is the type.  A template template parameter's is a class
-// that is an instance of its template (CCPPUnit::BindArguments).
+// that is an instance of its template (CCPPInstantiator::BindArguments).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPDeduction::DeduceType(CCPPSymbol* pcSymbol, SCPP65Type* psType)

@@ -545,7 +545,7 @@ void CCPP65TypeChecker::VisitStringExpression(CCPPSyntaxStringExpression* pcNode
 //////////////////////////////////////////////////////////////////////////
 //
 // A user-defined literal: the call of its literal operator
-// (CCPPUnit::GetLiteralCall).  [lex.ext]
+// (CCPPDesugarings::GetLiteralCall).  [lex.ext]
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::LiteralCall(CCPPSyntax* pcLiteral)
@@ -791,7 +791,7 @@ void CCPP65TypeChecker::VisitNoexceptExpression(CCPPSyntaxNoexceptExpression* pc
 // throw, and throw with an operand.  A program built without exceptions
 // (CCPPCompileOptions::mbExceptions) can't have one; with them it is void
 // ([expr.throw] 1) and what is thrown must be something that can be
-// (CCPPUnit::CheckThrown).  The checker also asks that the thrown object
+// (CCPPExceptions::CheckThrown).  The checker also asks that the thrown object
 // can be made from the operand, as the front end makes it: by a constructor
 // that can be called there (CCPP65IRFrontEnd::ThrowExpression asks it of
 // a temporary, whose copy it doesn't make).  [except.throw] 3, 5
@@ -1645,7 +1645,7 @@ SCPP65Type* CCPP65TypeChecker::BuiltinOperand(CCPPSyntax* pcOperand, ECPPContext
 //////////////////////////////////////////////////////////////////////////
 //
 // The type of the value of an operand that integral promotion is applied
-// to (CCPPUnit::OperandType: a bit-field's is promoted by its width).
+// to (CCPP65TypeChecker::OperandType: a bit-field's is promoted by its width).
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::Operand(CCPPSyntax* pcExpression)
@@ -1822,8 +1822,8 @@ bool CCPP65TypeChecker::Compare(CCPPSyntaxBinaryExpression* pcBinary, SCPP65Type
 //////////////////////////////////////////////////////////////////////////
 //
 // c ? x : y.  With an object for x or y it is ObjectConditional's; two values
-// about to go of one type are one (CCPPUnit::ConditionalXvalueType); scalars are
-// the type CCPPUnit::ConditionalType gives.
+// about to go of one type are one (CCPP65TypeChecker::ConditionalXvalueType); scalars are
+// the type CCPP65TypeChecker::ConditionalType gives.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::ConditionalExpression(CCPPSyntaxConditionalExpression* pcConditional)
@@ -1898,7 +1898,7 @@ SCPP65Type* CCPP65TypeChecker::ConditionalExpression(CCPPSyntaxConditionalExpres
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether c ? x : y's results, a psTrue and a psFalse that have a type in
-// common (CCPPUnit::ConditionalType, which sees only their types), are
+// common (CCPP65TypeChecker::ConditionalType, which sees only their types), are
 // what the type is for: one that is void goes with another, or with a
 // throw; and a number with a pointer is 0.  [expr.cond] 2, 6
 //
@@ -1927,7 +1927,7 @@ bool CCPP65TypeChecker::ConditionalResultsFit(CCPPSyntaxConditionalExpression* p
 //////////////////////////////////////////////////////////////////////////
 //
 // c ? x : y as a place: x and y are lvalues of one type, or objects of a
-// class and of one derived from it (CCPPUnit::ConditionalLvalueType, which
+// class and of one derived from it (CCPP65TypeChecker::ConditionalLvalueType, which
 // gives the place's type).  NULL, with why, if they aren't.  [expr.cond] 3, 4
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1953,7 +1953,7 @@ SCPP65Type* CCPP65TypeChecker::ConditionalPlace(CCPPSyntaxConditionalExpression*
 //
 // c ? x : y where x or y is an object.  Two objects that are where they are
 // give the one picked, itself (ConditionalPlace).  Otherwise it is a value of
-// the type CCPPUnit::ConditionalObjectType gives: an object of the class made
+// the type CCPP65TypeChecker::ConditionalObjectType gives: an object of the class made
 // from the operand the condition picks, or what the object picked converts
 // to.  [expr.cond] 3-6
 //
@@ -2206,7 +2206,7 @@ SCPP65Type* CCPP65TypeChecker::CallThroughPointer(CCPPSyntaxCallExpression* pcCa
 // A call to pcFunction with papcArguments (NULL for none): its result.  An
 // instance of a member template that is only declared is called only where
 // the call isn't evaluated; a function template's may be called, as its
-// definition may follow (CCPPUnit::DefineFunctionTemplate) or be another
+// definition may follow (CCPPInstantiator::DefineFunctionTemplate) or be another
 // unit's.  [temp.point] 8, [temp] 6
 //
 //////////////////////////////////////////////////////////////////////////
@@ -2374,7 +2374,7 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 
 //////////////////////////////////////////////////////////////////////////
 //
-// GCC's builtin functions the compiler does (CCPPUnit::FindBuiltin):
+// GCC's builtin functions the compiler does (CCPPBuiltins::FindBuiltin):
 // their argument counts, their arguments' types and their results.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -4037,7 +4037,7 @@ bool CCPP65TypeChecker::Construct(SCPP65Type* psType, CArraySyntax* papcArgument
 //
 // A std::initializer_list<psElement> (psType) from the elements of a list in
 // braces: each copy initialises an element, without narrowing.  It must be
-// laid out as the compiler fills it (CCPPUnit::InitializerListLayout).
+// laid out as the compiler fills it (CCPPDesugarings::InitializerListLayout).
 // [dcl.init.list] 5
 //
 //////////////////////////////////////////////////////////////////////////
@@ -4893,7 +4893,7 @@ bool CCPP65TypeChecker::CanChange(SCPP65Type* psPlace, CCPPSyntax* pcNode)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcExpression is a bit-field (CCPPUnit::BitFieldOf), asked only
+// Whether pcExpression is a bit-field (CCPPBinder::BitFieldOf), asked only
 // of what can be one: a name the parser left as a field's (BitFieldOf binds
 // a name in a quiet trial, and a variable's name is never one), a member
 // after . or ->, and c ? x : y.

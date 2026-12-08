@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //Some of a unit's tokens, marked, so that whether any of a run of tokens is marked is two reads: for each token, how
 //many of those before it are.  A syntax node's tokens are a run (miFirstToken to miLastToken) that holds its
 //children's, so a visitor looking for what a marked token starts needn't enter a node that has none: it walks only
-//the ways down to them, not the whole tree (CCPPUnit::ReportNamedInstances).
+//the ways down to them, not the whole tree (CCPPCheck::ReportNamedInstances).
 //
 //Init, then Next for each token from the first, in order; then Any.
 class CCPPTokenMarks

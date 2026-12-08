@@ -430,7 +430,7 @@ void TestCppSemanticPassQueued(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A variable's declaration is checked as it is compiled (CCPPUnit::
+// A variable's declaration is checked as it is compiled (CCPP65TypeChecker::
 // CheckDeclared): what the compiler makes isn't an error here (an
 // aggregate's default member initialiser that names an earlier member, an
 // array of characters from a string in braces or as a member's value, a
@@ -2043,7 +2043,7 @@ puc : unsigned char* x\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // A kept check types a template's body as it is written, the template's
-// parameters standing for themselves (CCPPUnit::CheckTemplatesAsThemselves):
+// parameters standing for themselves (CCPPCheck::CheckTemplatesAsThemselves):
 // M* and CHolder<M, N>*, whatever it is instantiated with, and when
 // nothing instantiates it.  What only an argument would have (pv->Init(),
 // pv->miCount) has no type; what is around it and in it still has.  Code

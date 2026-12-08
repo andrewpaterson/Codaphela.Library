@@ -170,13 +170,15 @@ public:
 	CChars						mszArguments;		//The instance's template arguments, mangled for its label.
 	SCPPNeededBy				msNeeded;			//The instance needed it.
 	bool						mbExternInstance;	//extern template class Name<Arguments>; names it: its members defined outside it
-													//that aren't inline are another unit's (CCPPUnit::IsInstantiatedElsewhere).
-	SCPPLambda*					mpsLambda;			//The lambda this is the closure of, or NULL (CCPPUnit::GetLambda).
+													//that aren't inline are another unit's
+													//(CCPPInstantiator::IsInstantiatedElsewhere).
+	SCPPLambda*					mpsLambda;			//The lambda this is the closure of, or NULL
+													//(CCPPClosures::GetLambda).
 	CCPPFunction*				mpcDeleting;		//The deleting destructor of a class whose destructor is virtual: a virtual
 													//function the compiler writes that destroys the object and frees it as its
 													//own class frees ([expr.delete] 9, 10; [class.dtor] 13), which delete calls.
 	bool						mbPlaceholder;		//It stands for a template's type parameter, whose symbol is its: a class with
-													//nothing in it, written as the parameter's name (CCPPUnit::PlaceholderClass).
+													//nothing in it, written as the parameter's name (CCPPInstantiator::PlaceholderClass).
 
 	void			Init(CCPPSymbol* pcSymbol, int64 lliName);
 	void			Kill(void);

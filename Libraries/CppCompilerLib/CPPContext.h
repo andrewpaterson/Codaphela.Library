@@ -48,11 +48,11 @@ enum ECPPContextEntry
 //there yet, where it would otherwise be asked for without end.
 enum ECPPWorking
 {
-	CPPWK_ObjectConstant,	//An expression's type, to see whether it is an object that converts to a constant (CCPPUnit::ObjectConstantType).
-	CPPWK_ConstantType,		//An expression's type, for folding its constant (CCPPUnit::ConstantTypeOf).
-	CPPWK_RunType,			//An expression's type, for running its constant (CCPPUnit::RunConstant).
+	CPPWK_ObjectConstant,	//An expression's type, to see whether it is an object that converts to a constant (CCPPConstantFolder::ObjectConstantType).
+	CPPWK_ConstantType,		//An expression's type, for folding its constant (CCPPConstantFolder::ConstantTypeOf).
+	CPPWK_RunType,			//An expression's type, for running its constant (CCPPConstantFolder::RunConstant).
 	CPPWK_ConstantValue,	//An expression's value, by running it (CCPPConstants::Value).
-	CPPWK_Initialiser,		//A const variable's initialiser, for the variable's value (CCPPUnit::FoldConstant).
+	CPPWK_Initialiser,		//A const variable's initialiser, for its value (CCPPConstantFolder::NameConstant).
 	CPPWK_Warning,			//A warning's check, which works types and constants out: one at a time (on NULL).
 };
 

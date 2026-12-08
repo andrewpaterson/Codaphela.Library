@@ -187,7 +187,7 @@ bool CCPP65IRFrontEnd::UnaryExpression(CCPPSyntaxUnaryExpression* pcUnary, SCPP6
 //
 // The value of an operand that integral promotion is applied to: a
 // bit-field's becomes the type its width promotes it to
-// (CCPPUnit::OperandType).
+// (CCPP65TypeChecker::OperandType).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::Operand(CCPPSyntax* pcExpression, SCPP65IRValue* psValue)
@@ -425,7 +425,7 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 // The IR opcode of an integer arithmetic operator (+ - * / % & | ^ << >>),
 // signed or unsigned as its operands' type is; IRO_None for any other.
 // The front end writes with it, and a constant's signed overflow is
-// checked with it (CCPPUnit::IsSignedOverflow).
+// checked with it (CCPPConstantFolder::IsSignedOverflow).
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 CPPArithmeticOpcode(ECppTokens eOperator, bool bSigned)

@@ -29,8 +29,8 @@ struct SCPP65Type;
 //An argument a call is given that the program doesn't write: the int 0 a postfix operator function is called with (s++
 //is s.operator++(0)), the size an allocation function is given (operator new(sizeof(S)), its value the IR front end's),
 //or what a literal operator is given for a user-defined literal: its value, its characters and their count, or its
-//spelling (CCPPUnit::GetLiteralCall).  The unit makes them, in no tree's nodes, so nothing reads or writes their fields
-//(CCPPUnit::ImplicitZero, NewSize).  [over.inc] 1, [expr.new] 9, [lex.ext]
+//spelling (CCPPDesugarings::GetLiteralCall).  The unit makes them, in no tree's nodes, so nothing reads or writes
+//their fields (CCPPDesugarings::ImplicitZero, CCPP65TypeChecker::NewSize).  [over.inc] 1, [expr.new] 9, [lex.ext]
 class CCPPSyntaxImplicitArgument : public CCPPSyntaxExpression
 {
 public:

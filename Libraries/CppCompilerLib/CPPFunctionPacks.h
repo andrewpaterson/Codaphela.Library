@@ -25,7 +25,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 //A function parameter pack (Args... args, a generic lambda's auto... args) and its elements' symbols: a variable for
-//each argument it has in the function being written (CCPPUnit::FunctionPackElement).
+//each argument it has in the function being written (CCPPInstantiator::FunctionPackElement).
 struct SCPPFunctionPack
 {
 	CCPPSymbol*			pcPack;

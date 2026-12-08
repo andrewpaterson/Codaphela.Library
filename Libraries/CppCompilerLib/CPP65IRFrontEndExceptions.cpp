@@ -910,7 +910,7 @@ bool CCPP65IRFrontEnd::IsExactHandler(SCPP65Type* psHandled)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A type's type info, as a symbol (CCPPUnit::AppendTypeidLabel writes it).
+// A type's type info, as a symbol (CCPPClassData::AppendTypeidLabel writes it).
 //
 //////////////////////////////////////////////////////////////////////////
 SIRReference CCPP65IRFrontEnd::TypeInfoSymbol(SCPP65Type* psType)
@@ -1043,7 +1043,7 @@ bool CCPP65IRFrontEnd::ThrowExpression(CCPPSyntaxThrowExpression* pcThrow, SCPP6
 //
 // A function that destroys a thrown object of psType, which the runtime
 // calls with the object's address when its last handler is left: the unit
-// writes one for each class thrown (CCPPUnit::WriteThrownDestroyers).
+// writes one for each class thrown (CCPPExceptions::WriteThrownDestroyers).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ThrownDestroyerRoutine(const char* szLabel, SCPP65Type* psType)

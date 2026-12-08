@@ -210,7 +210,7 @@ void CCPP65IRFrontEnd::NarrowCount(bool bLeading, SIRReference* psValue, SIRRefe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The __builtin_ functions the generator has (CCPPUnit::Builtin), as IR: the float constants (huge_val,
+// The __builtin_ functions the generator has (CCPP65TypeChecker::Builtin), as IR: the float constants (huge_val,
 // inf, nan), expect, unreachable and trap, ia32_pause, and ctz, clz and popcount (of unsigned int, l: unsigned long,
 // ll: unsigned long long) as loops.
 //
@@ -706,11 +706,11 @@ bool CCPP65IRFrontEnd::Call(CCPPFunction* pcFunction, SIRReference sCallee, SCPP
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A member of std::type_info that nothing defines (CCPPUnit::
+// A member of std::type_info that nothing defines (CCPP65TypeChecker::
 // IsTypeInfoMember), worked out here: a type info's address is its type's,
 // so ==, != and before compare addresses and hash_code is the address.
 // name is the name the type info points to, the type as the program writes
-// it (CCPPUnit::AppendTypeName; CppParserTodo.txt question 8).  [type.info]
+// it (CCPPClassData::AppendTypeInfoName; CppParserTodo.txt question 8).  [type.info]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::TypeInfoCall(CCPPFunction* pcFunction, SIRReference sObject, CArrayIRReferences* pasArguments, SCPP65IRValue* psValue)

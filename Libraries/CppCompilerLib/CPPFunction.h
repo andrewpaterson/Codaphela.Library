@@ -60,7 +60,7 @@ enum ECPPCalledObject
 	CPPCO_Object = 1,
 	CPPCO_Const = 2,
 	CPPCO_Volatile = 4,
-	CPPCO_Rvalue = 8,	//An object with no name, or one about to go (CCPPUnit::IsRvalue).
+	CPPCO_Rvalue = 8,	//An object with no name, or one about to go (CCPP65TypeChecker::IsRvalue).
 };
 
 
@@ -199,7 +199,7 @@ public:
 	bool							mbConstThis;	//A const member function: an overload of the same function without const.
 	bool							mbVolatileThis;	//A volatile member function: another overload again.
 	bool							mbConstexpr;	//Declared constexpr: its value may be worked out when the program is compiled.
-	CCPPExceptionSpec				mcExceptions;	//What it may throw.  Ask CCPPUnit::ExceptionsOf: one that wasn't written is worked out when it is asked for.
+	CCPPExceptionSpec				mcExceptions;	//What it may throw.  Ask CCPPExceptions::ExceptionsOf: one that wasn't written is worked out when it is asked for.
 	bool							mbExceptionsWritten;	//mcExceptions is what a declaration says (or what an operator delete declared without one has).
 	bool							mbExceptionsKnown;		//mcExceptions has been worked out (a destructor's, or a function's the compiler writes).
 	bool							mbOverride;		//Declared override: it must override a base class's virtual function.

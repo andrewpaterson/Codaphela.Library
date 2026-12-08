@@ -112,7 +112,7 @@ void CCPPBinder::CheckAccess(CCPPBoundCall* pcBound, CCPPSyntax* pcNode)
 //
 // What the call is, in *pcBound.  False if it can't be made (CPPBC_Failed).  Its
 // arguments are the bound call's: the node's own, or with their pack expansions
-// expanded (CCPPUnit::ExpandArguments).  bReport when the
+// expanded (CCPPInstantiator::ExpandArguments).  bReport when the
 // errors of a call that failed before are wanted again (the type checker's, which
 // ReportTypeOf reports); without it a failure is as it was remembered.
 //
@@ -1207,7 +1207,7 @@ CCPPFunction* CCPPBinder::FindLiteralOperator(int64 lliName, CArraySyntax* papcE
 //////////////////////////////////////////////////////////////////////////
 //
 // The allocation function a new expression of psType (an array's element)
-// calls with papcArguments, its size (CCPPUnit::NewSize) then its
+// calls with papcArguments, its size (CCPP65TypeChecker::NewSize) then its
 // placement arguments: the class's own operator new or new[] (or a
 // base's), unless it is ::new, or one of the program's global ones that
 // the placement arguments choose.  NULL for the runtime's operator new,
@@ -2123,7 +2123,7 @@ bool CCPPBinder::HasOneMember(CCPPClass* pcClass, CCPPClass* pcLookup, CCPPClass
 //
 // Whether a member's name, looked up in the class, means one thing: an
 // error (and false) if two of its bases each declare it and neither's is
-// hidden (CCPPUnit::IsAmbiguousInBases), whatever each declares it as and
+// hidden (CCPPNames::IsAmbiguousInBases), whatever each declares it as and
 // whether or not one would fit better.  [class.member.lookup] 6
 //
 //////////////////////////////////////////////////////////////////////////

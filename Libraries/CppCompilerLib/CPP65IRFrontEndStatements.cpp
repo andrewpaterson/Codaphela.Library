@@ -1088,7 +1088,7 @@ bool CCPP65IRFrontEnd::ForStatement(CCPPSyntaxForStatement* pcFor)
 //////////////////////////////////////////////////////////////////////////
 //
 // for (declaration : range) statement, as what it is made of
-// (CCPPUnit::GetRangeFor): the range, the iterators, and the loop on them.
+// (CCPPDesugarings::GetRangeFor): the range, the iterators, and the loop on them.
 // The variable it declares is made each time round, before the statement
 // and in its scope: break and continue leave it as they leave the
 // statement.
@@ -1606,7 +1606,7 @@ bool CCPP65IRFrontEnd::BreakStatement(CCPPSyntax* pcStatement, bool bContinue)
 //////////////////////////////////////////////////////////////////////////
 //
 // asm("text"); in a function: a call of a routine that is the text
-// (CCPPUnit::AsmRoutine), which leaves what a call leaves.  Only the text:
+// (CCPPClassData::AsmRoutine), which leaves what a call leaves.  Only the text:
 // GNU's operands after a colon aren't taken.  A statement skipped for
 // another reason is one the front end doesn't write.  [dcl.asm]
 //

@@ -804,7 +804,7 @@ CCPPToken* CCPPTokeniser::Character(SPreprocessedToken* psToken, size uiLength)
 //
 // The token of the string literal that is the first uiLength characters
 // of psToken.  The literal keeps its spelling: its characters are the
-// generator's business (CCPPUnit::DecodeString).  Adjacent literals are
+// generator's business (CCPPStrings::DecodeString).  Adjacent literals are
 // joined by the parser.  [lex.string] 13
 //
 //////////////////////////////////////////////////////////////////////////

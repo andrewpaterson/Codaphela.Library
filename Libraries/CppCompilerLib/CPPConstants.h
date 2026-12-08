@@ -60,7 +60,7 @@ typedef CArrayTemplate<SCPPConstantVariable>	CArrayCPPConstantVariables;
 typedef CArrayTemplatePtr<CCPP65IRFrontEnd>		CArrayCPPConstantFrontEnds;
 
 
-//Works out the constant expressions the syntax tree's folder (CCPPUnit::Constant) can't: a call of a constexpr
+//Works out the constant expressions the tree's folder (CCPPConstantFolder::Constant) can't: a call of a constexpr
 //function, and what such functions do (ConstexprPlan.txt).  The expression is written as the body of a function of
 //no arguments, in IR, by a front end that generates no code, and CIRInterpreter runs it; the constexpr functions it
 //calls are written the same way when the interpreter asks for them, and kept.  A front end holds one function

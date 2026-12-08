@@ -366,7 +366,7 @@ bool CCPPBuild::WriteDump(const char* szUnit, CPreprocessedTokens* pcTokens, CCP
 //
 // The classes that what is compiled lays out are written to szFile (once
 // the units are compiled, and again with each source's): a line for each
-// class (CCPPUnit::AddLayout), each once and in order, so that two builds'
+// class (CCPPClasses::AddLayout), each once and in order, so that two builds'
 // files can be compared (another target's, or the same sources after a
 // change to the layout rules or to a class).  NULL for none.
 //

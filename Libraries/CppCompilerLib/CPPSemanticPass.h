@@ -86,7 +86,7 @@ typedef CArrayTemplate<SCPPEnumCast>	CArrayCPPEnumCasts;
 
 
 //Works out the types of a parsed translation unit's expressions without generating any code, with the C++
-//compiler's type checker (CCPPUnit::Check), so names the parser alone can't resolve are: what o.Init() and
+//compiler's type checker (CCPPCheck::Check), so names the parser alone can't resolve are: what o.Init() and
 //p->miCount name, and which overload f(x) calls.  It keeps going past what it can't type (C++ the compiler doesn't
 //support, or that is wrong): the rest of the statement, and the rest of the function, are still checked.  For the
 //IDE's index (CCPPIndex::Gather) and refactorings.
@@ -113,7 +113,7 @@ protected:
 	CMapCPPNodeTypes	mcTypes;		//A kept check: each expression's type, by its node...
 	CMapCPPNodeTypes	mcPlaces;		//...the type of the place of those only typed as places (the left of an assignment)...
 	CMapCPPNodeChanges	mcChanges;		//...and how the type checker found a node's place changed (CPPPC_).
-	bool				mbTemplatesAsThemselves;	//A check that isn't kept checks each template in its own words too (CCPPUnit::CheckTemplatesAsThemselves), as a kept one does.
+	bool				mbTemplatesAsThemselves;	//A check that isn't kept checks each template in its own words too (CCPPCheck::CheckTemplatesAsThemselves), as a kept one does.
 	CChars				mszRecordedEnum;	//An enum, by its name with its scopes ("CMotor::EState"), to check as an enum class; empty for none.
 	SCPP65Type*			mpsRecordedEnum;	//Its type, once the check has met it.
 	CArrayCPPEnumCasts	masEnumCasts;		//Where its values would need casts.

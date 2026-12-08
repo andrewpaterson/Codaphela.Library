@@ -50,7 +50,7 @@ enum ECPPTypeWriting
 //integer is named by its size as the compiler has its types, so a long the size of an int is "int" and wchar_t is
 //"unsigned short" (CppParserTodo.txt question 13).
 //
-//In a template checked as itself (CCPPUnit::CheckTemplatesAsThemselves) a type parameter's placeholder is written as
+//In a template checked as itself (CCPPCheck::CheckTemplatesAsThemselves) a type parameter's placeholder is written as
 //the parameter's name, and the template's own instance with its parameters' names: "M*", "CArray<M, N>&".
 //
 //What it is written for (ECPPTypeWriting) decides only these:

@@ -320,7 +320,7 @@ SIRReference CCPP65IRFrontEnd::ObjectTop(SIRReference sVtablePointer, SIRReferen
 // (DynamicCast): the object at the first parameter, of the class whose type
 // info is the second, as an object of the class whose type info is the
 // third, or NULL.  Written once in a unit that casts, in a section the
-// linker keeps one of (CCPPUnit::WriteDynamicCast).
+// linker keeps one of (CCPPGlobals::WriteDynamicCast).
 //
 // The object's vtable pointer (its place is in its class's type info's own
 // entry) finds the start of the whole object and the whole object's type

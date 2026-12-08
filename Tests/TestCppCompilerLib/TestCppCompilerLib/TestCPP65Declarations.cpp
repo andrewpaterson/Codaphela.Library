@@ -130,7 +130,7 @@ static bool TestCPP65DeclarationsSource(const char* szSource, CChars* pszErrors)
 // not, and is refused there.  A header's class (WrongOverride.h) is laid
 // out by the unit that first needs it whole and refused there; a unit that
 // only names it doesn't lay it out, as every unit would otherwise lay out
-// every class its headers mention (CCPPUnit::CheckVirtSpecifiers).
+// every class its headers mention (CCPPClasses::CheckVirtSpecifiers).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65DeclarationsHeaderClass(void)
@@ -164,7 +164,7 @@ void TestCPP65DeclarationsHeaderClass(void)
 // asks a class about its members must lay it out first.  Assigning a base
 // to a class that takes the base's operator= by a using-declaration
 // (AssignBase.h) is the first thing this unit does with the class, and
-// calls that operator: CCPPUnit::HasOperator read the class's members
+// calls that operator: CCPPNames::HasOperator read the class's members
 // before it had any, found no operator and refused the assignment ("The
 // object cannot be copied to that class"), which stopped SupportLib's
 // ShapeSubtraction.cpp compiling.

@@ -46,7 +46,7 @@ struct SCPPBinding
 	CCPPSymbol*						pcAlias;	//Or its alias template.  [temp.arg.template] 1
 	CCPPSyntax*						pcArgument;	//A pointer or reference parameter's argument (&g, f or g), which its name
 												//stands for (CPPBN_TemplateArgument).
-	bool							bSelf;		//The parameter stands for itself (CCPPUnit::BindAsItself): its type is a
+	bool							bSelf;		//The parameter stands for itself (CCPPInstantiator::BindAsItself): its type is a
 												//placeholder that is written as its name, and its value isn't known.
 
 	bool	IsPack(void) const;
@@ -98,7 +98,7 @@ public:
 };
 
 
-//A template argument once its pack expansions are expanded (CCPPUnit::ExpandTemplateArguments): an argument as
+//A template argument once its pack expansions are expanded (CCPPInstantiator::ExpandTemplateArguments): an argument as
 //written (pcArgument), or one element of a pack expansion, which is its type or, for a non-type pack, its value.
 struct SCPPExpandedArgument
 {
@@ -116,7 +116,7 @@ typedef CArrayTemplate<SCPPExpandedArgument>	CArrayCPPExpandedArguments;
 //is the instance the bindings belong to, for the class's own name used without arguments inside it.
 //
 //With mbSelf each parameter stands for itself: the template as it is written, with no arguments yet, which is what
-//a kept check types a template's body as (CCPPUnit::CheckTemplatesAsThemselves).
+//a kept check types a template's body as (CCPPCheck::CheckTemplatesAsThemselves).
 class CCPPTemplateArguments
 {
 public:

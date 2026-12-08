@@ -602,7 +602,7 @@ bool CCPP65IRFrontEnd::ImplicitArgument(CCPPSyntaxImplicitArgument* pcArgument, 
 //////////////////////////////////////////////////////////////////////////
 //
 // A user-defined literal: its literal operator called with what it is
-// given (CCPPUnit::GetLiteralCall).  [lex.ext]
+// given (CCPPDesugarings::GetLiteralCall).  [lex.ext]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::LiteralCall(CCPPSyntax* pcLiteral, SCPP65IRValue* psValue)
@@ -1160,7 +1160,7 @@ bool CCPP65IRFrontEnd::DynamicCastPlace(CCPPSyntax* pcCast, SCPP65Type* psRefere
 
 //////////////////////////////////////////////////////////////////////////
 //
-// typeid's std::type_info: the type info of its type (CCPPUnit::
+// typeid's std::type_info: the type info of its type (CCPPClassData::
 // AppendTypeidLabel), or for an lvalue of a polymorphic class its object's
 // own, which its vtable points to (a null one, *p of a null p, throws
 // std::bad_typeid; without exceptions it stops the program at R_BadCast).
@@ -1561,7 +1561,7 @@ bool CCPP65IRFrontEnd::VariablePlace(CCPPVariable* pcVariable, SCPP65IRPlace* ps
 		psPlace->sAddress = mcModule.Symbol(szLabel.Text());
 		if (pcVariable->mpcAnonymousObject)
 		{
-			//A member of a namespace scope anonymous union, in its object (CCPPUnit::AnonymousGlobal).
+			//A member of a namespace scope anonymous union, in its object (CCPPGlobals::AnonymousGlobal).
 			mcModule.SetLocal(psPlace->sAddress.Index());
 			psPlace->sAddress = AddressAt(psPlace->sAddress, pcVariable->miOffset);
 			szLabel.Kill();

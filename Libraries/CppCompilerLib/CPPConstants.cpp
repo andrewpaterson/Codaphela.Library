@@ -91,7 +91,7 @@ const char* CCPPConstants::GetReason(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// No reason yet: the next expression's is its own (CCPPUnit::Constant).
+// No reason yet: the next expression's is its own (CCPPConstantFolder::Constant).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPConstants::ClearReason(void)
@@ -677,8 +677,8 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 	szInitialiser.Init();
 	NewName("__initialise", &szInitialiser);
 	//A variable template's instance has its own bindings.  A class template instance's static member has the class's:
-	//those its definition is being made with (CCPPUnit::DefineInstanceStatics', under its own parameter names, with the
-	//class's outside them for the initialiser the class gave it) when it is, else the class's.
+	//those its definition is being made with (CCPPInstantiator::DefineInstanceStatics', under its own parameter names,
+	//with the class's outside them for the initialiser the class gave it) when it is, else the class's.
 	pcBindings = pcVariable->mpcBindings;
 	if (pcVariable->meStorage == CPPVS_Local)
 	{
