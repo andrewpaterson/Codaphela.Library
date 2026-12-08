@@ -633,3 +633,8 @@ Status
     the trial, not measured over a night).  It found
     question 17.  Fixed after it: a fault refused on both targets made two groups and would be reduced twice; now one
     group with its targets, and each program reduced once.
+  - From the trial: finding 4 (C's void* to a pointer parameter refused) opened, not fixed; finding 5 (a comparison
+    assigned to a variable the other side of || reads refused) fixed, 0e71c5691, with TestIR's and Differential.txt's
+    cases; checked: TestCppCompilerLib 283,134 run, 0 failed, the 65 suites and TestLibc65 on both targets 0 failed
+    (TestSupportLib65 on the W65C816 after another session's TestXMPlayer.cpp was cast, 3a1295cf1), the 20 HCP65
+    programs build.  Question 18's pattern marks, b59e7ca26.
