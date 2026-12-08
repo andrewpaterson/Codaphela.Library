@@ -2,14 +2,16 @@ Vulkan Plan
 ===========
 
 Vulkan as WindowLib's renderer: every native canvas a GPU image, a window presented through a Vulkan swapchain, and a 3D view
-drawn straight into its canvas.  Today Vulkan draws a scene offscreen and reads it back into a CImage, which a canvas draw blits
-onto the window's canvas, which GDI copies to the screen (SupportLib's ScenePlan.txt, step 11).
+drawn straight into its canvas.  When this was planned Vulkan drew a scene offscreen and read it back into a CImage, which a
+canvas draw blitted onto the window's canvas, which GDI copied to the screen (SupportLib's ScenePlan.txt, step 11); that is
+still how a scene reaches a software canvas.  Steps 1 to 7 are built (Progress), and Vulkan is the programs' default.
 
 When this was planned Goober took about 40ms a frame that way in WindowInputTester, slower than the rasteriser, on a machine the
 plan didn't name.  Measured on 2026-12-07 (below) a paint takes 2.4ms on the Windows machine, where the rasteriser's frame
 alone takes 35ms: the readback had been moved to cached memory three days after the plan, and the rest was CPU work fixed
-since.  What this plan would still save in a window is the readback, the blit and GDI's present, about 1ms of the 2.4ms; its
-reasons now are the others: popups, menus and tool tips over a 3D view, and every native canvas on the GPU.
+since.  What this plan would still save in a window was the readback, the blit and GDI's present, about 1ms of the 2.4ms; its
+reasons were the others: popups, menus and tool tips over a 3D view, and every native canvas on the GPU.  Built, the CPU a
+frame of Goober went from 1.2 to 1.5ms on GDI to 0.42 to 0.73ms on Vulkan (step 5).
 
 
 Measured (2026-12-07)
@@ -43,8 +45,8 @@ CVulkanFrame::Draw, and CWindow::Paint, its Composite and CWinGDIWindow::Present
   2.7ms and 1.2ms, so a frame of 4.1ms after the fix, 7.8ms before.
 
 
-Decisions (user, 2026-11-14)
-----------------------------
+Decisions (2026-11-14)
+----------------------
 
 - Option B: a window presents all of its client area through a swapchain.  Not a child native window per 3D view, which would
   cover WindowLib's popups, menus, tool tips and docking guides, as they are drawn into the window's own canvas.
@@ -60,49 +62,59 @@ Decisions (user, 2026-11-14)
 How a Vulkan native canvas works
 --------------------------------
 
-A native canvas is a VkImage that is drawn into and sampled.  The GPU's copy is the only copy: there is no CPU shadow and no
-readback while drawing.
+A native canvas (CVulkanCanvas, VulkanWindowLib) is a B8G8R8A8 VkImage that is drawn into and sampled.  The GPU's copy is the
+only copy: there is no CPU shadow and no readback while drawing.
 
-A canvas call doesn't happen when it's made.  It's recorded, in the order it was made, into the window's command buffer for the
-paint:
+A canvas call doesn't happen when it's made.  It's recorded, in the order it was made, into the painter's command buffer
+(CVulkanCanvasPainter, one a window factory, shared by its windows' canvases).  Each draw is one quad, its push constants and
+six vertices, clipped on the CPU; nothing is batched:
 
-  Clear, DrawBox          Filled or outlined rectangles, batched as quads.
-  DrawCanvas, CopyCanvas  A quad sampling the source canvas's image, with a barrier where the target changes.
-  DrawImage, DrawCel      The CImage uploaded as a texture, once while it doesn't change, and drawn as a quad, blended where it
-                          has opacity.  A cel is a rectangle of its image's texture.
-  DrawPixel               A point, batched in order with the rest.  Nothing outside CCanvas calls it today.
+  Clear, DrawBox          A solid quad, the colour replacing what's there; an outlined box is four.
+  DrawPixel               A solid quad one pixel big.
+  DrawCanvas, CopyCanvas  A quad sampling the source canvas's image, with a barrier where its layout changes; a transparent
+                          source is drawn premultiplied over, an opaque one copied.
+  DrawImage               The CImage uploaded as a texture, again only when its change stamp moves (step 3), and copied as a
+                          quad, converted to the canvas's format, as the software canvases copy it.
+  DrawCel                 A rectangle of its image's texture, aligned or sized, blended straight over.
+  DrawMaps                Blitted on the CPU onto the painter's overlay image, as onto a transparent canvas, uploaded and drawn
+                          premultiplied over (Q10).
   BeginPixels/EndPixels   The area copied from staging memory into the canvas's image, in order with the rest.
 
-The paint is one submit.  Presenting copies the window canvas's damaged area into the swapchain image and presents it.  A
-transparent canvas has a real alpha channel, so GDI's 0 in the fourth byte of an opaque pixel is gone.
+The paint is one submit, which doesn't wait for the device (Q15).  Presenting copies the whole window canvas into the
+swapchain's image and presents it (Q14).  A transparent canvas has a real alpha channel, so GDI's 0 in the fourth byte of an
+opaque pixel is gone.
 
-The 3D view is a canvas like any other: the Vulkan scene renders into its canvas's image, with no CPU, and a popup drawn after it
-covers it, as the window's canvas is composited in order.  CVulkanFrame::Draw(puiPixels) stays for tests and tools.
+The 3D view is a canvas like any other: the Vulkan scene is drawn into the renderer's own colour image and copied into its
+canvas's image on the device (Q16), recorded into the painter's command buffer (Q18), with no CPU, and a popup drawn after it
+covers it, as the window's canvas is composited in order.  CVulkanFrame::Draw(puiPixels) stays for tests and tools, and for a
+scene on a software canvas.
 
-One VkDevice is shared by every window.  Each window has its own swapchain, command buffers, fences and semaphores, two frames in
-flight, and remakes its swapchain when it is resized or out of date.  CVulkanRenderer stops being one command buffer and one
-target.
+One VkDevice is shared by every window of a factory, and given to its scene views (Q17).  The painter's submitter takes up to
+three command buffers in turn (frames in flight), each submit's mark a timeline semaphore's value; each window has its own
+swapchain and its semaphores, and remakes its swapchain when it is resized or out of date.  CVulkanRenderer records into the
+target's command buffer, or into a submitter of its own when the frame is read back.
 
 
 Pixels
 ------
 
   DrawImage               The drawer keeps its own image, which lasts between paints, so it can redraw only what changed or
-                          draw onto what it drew last time.  GDI and WinRefLib copy it into their pixels, Vulkan uploads it.  On
-                          a transparent canvas it's blended.  One copy more than drawing on the canvas, on GDI.
+                          draw onto what it drew last time.  GDI and WinRefLib copy it into their pixels, Vulkan uploads it and
+                          copies it; none blends it.  One copy more than drawing on the canvas, on GDI.
 
   BeginPixels(pcArea)     The canvas lends an image of its size and colour format; only pcArea is the drawer's to write, and
   EndPixels()             it must write every pixel of it.  What's in it at BeginPixels is undefined: not the canvas, nor what
                           the drawer wrote last time.  Nothing else is drawn on the canvas between the two.
                             WinGDILib   Its own image: no copy.  EndPixels does nothing (it may note the area as damage).
                             WinRefLib   Its own image, pcArea first filled with a poison pattern, so a drawer that reads what's
-                                        beneath or misses pixels shows it in TestWindowLib and the IDE's checks.  It asserts
-                                        that nothing is drawn between Begin and End.  On by default in tests.
-                            Vulkan      A staging image, mapped host memory if CImage can wrap it, else copied at EndPixels.
-                                        EndPixels records the copy of pcArea into the canvas's image.  Two staging images (or
-                                        a ring), as the GPU may still be reading the last.
+                                        beneath or misses pixels shows it in TestWindowLib and the IDE's checks.  What is
+                                        drawn, read or lent between Begin and End is counted and not done (Q3).
+                            Vulkan      A CImage the canvas keeps (CImage doesn't wrap mapped memory).  EndPixels copies pcArea
+                                        into staging memory (CVulkanStaging: chunks kept until the submits that read them
+                                        are done) and records its copy into the canvas's image.
 
-  ReadPixels(pDest, pcArea)  A copy out.  GDI and WinRefLib copy; Vulkan reads back synchronously, which is slow and rare.
+  ReadPixels(pcArea)      A copy out, as an image.  GDI and WinRefLib copy; Vulkan waits for the device and reads back, which is
+                          slow and rare.
 
 Both are draws in order, so one canvas can use both in one paint: a BeginPixels area after a DrawBox replaces the box there, and a
 DrawImage after it is on top.
@@ -136,6 +148,11 @@ dialog snapshot, WindowInputTester's tick), CWindow::VerifyRedraw, and TestWindo
 TestCaretBlink, TestList, TestMenu, TestTextAreaEdit, TestWinGDICanvas).  X11Window's GetPixelData and NativeCanvas.cpp's default
 Clears stay inside the native canvases.
 
+What became of them: CImageCanvasDraw draws through the native canvas's DrawCel; CMapsCanvasDraw through its DrawMaps, the maps
+drawn whole, not emitted as cels (Q4, Q10); CBlitCanvasDraw is deleted (step 2).  Of the option 2 drawers only CCircuitCanvasDraw
+uses BeginPixels; the 3D ones keep their own image (Q5), and CSceneCanvasDraw draws on the device into a Vulkan canvas (step 5).
+The readers moved to ReadPixels (step 1); X11Canvas's GetPixelData is read only by its window's present.
+
 
 Steps
 -----
@@ -147,8 +164,8 @@ Steps
    same snapshots again, and TestWindowLib on WinRefLib with poison.
 3. A change counter on CImage (see Open), so a texture is uploaded only when its image changed.
 4. VulkanLib's native canvases and presenting, on Windows, WindowInputTester first: shared device, a swapchain per window,
-   recorded draws, damaged area presented.  Measured before and after as in Measured (2026-12-07): the readback, the blit and
-   GDI's present are what it takes away.  In three parts (2026-12-07):
+   recorded draws, the whole canvas presented (Q14).  Measured before and after as in Measured (2026-12-07): the readback,
+   the blit and GDI's present are what it takes away.  In three parts (2026-12-07):
      4a. CVulkanDevice in VulkanLib: the device, its queue and what's made on it, out of CVulkanRenderer, which is given one
          or makes its own; the instance takes the surface extensions when it can, the device VK_KHR_swapchain.
      4b. VulkanWindowLib (Q9): CVulkanCanvas, a native canvas on a VkImage whose calls are recorded and drawn as quads (no
@@ -162,40 +179,45 @@ Steps
 6. The HCP65 IDE, LogiCim and the emulator on it; X11's surface (VK_KHR_xlib_surface) on the Linux box.
 7. From the answers to the questions (2026-12-07):
      7a. Khronos's Vulkan headers in CommonLibraries (Q20); the IDE, LogiCim and the emulator built with Vulkan on Linux.
-     7b. The UI thread never waits for the device: the swapchain's image asked for with no wait, a paint skipped when none
-         is free (Q11), frames in flight (Q15), and a 3D view's scene recorded into the painter's command buffer, one
+     7b. The UI thread never waits for the device: the swapchain's image asked for with no wait, the present put off when
+         none is free (Q11), frames in flight (Q15), and a 3D view's scene recorded into the painter's command buffer, one
          submit a frame (Q18).
      7c. The window factory gives its device to the scene view up front (Q17).
      7d. A window whose swapchain fails presents through GDI (X11Lib) from a read back canvas; then Vulkan by default, with
          -gdi for the old way (Q19).
-   Later: input and painting on threads of their own (Q11's answer).
+   Steps 1 to 7 are built.  Later, not planned yet: input and painting on threads of their own (Q11's answer).
 
 
 Open
 ----
 
+Each was settled as the steps were built; the outcome is after the arrow.
+
 - How DrawImage knows an image hasn't changed: a change counter on CImage (SupportLib), which is automatic and can't miss a
-  change, or callers saying so.  Recommended: the counter.  Built in step 3 as a change stamp, with callers that write
+  change, or callers saying so.  Recommended: the counter.  -> Built in step 3 as a change stamp, with callers that write
   through a kept pointer saying so (Q7).
 - Where the Vulkan natives come from: a factory in VulkanLib that wraps the platform's (WinGDILib's or X11Lib's window, its
   messages and input, with Vulkan canvases and presenting), so WindowLib never depends on VulkanLib and the platform libraries
-  don't either.  Recommended, not decided.
+  don't either.  -> The factories are in VulkanWindowLib, not VulkanLib (Q9).
 - Present mode: FIFO is tear free but blocks the UI thread in present; MAILBOX or IMMEDIATE don't block.  Input waits while it's
-  blocked.
-- Can CImage wrap memory it doesn't own (mapped staging memory), or is EndPixels a memcpy on Vulkan.
+  blocked.  -> FIFO, with the image asked for without waiting and the present put off when none is free (Q11, step 7b).
+- Can CImage wrap memory it doesn't own (mapped staging memory), or is EndPixels a memcpy on Vulkan.  -> A copy: EndPixels
+  copies the area into staging memory (Pixels).
 - Glyphs: a DrawCel per glyph on GDI costs what CMaps's blit costs now; on Vulkan they're batched quads from the font's image.
-  Whether a font's image is one texture (an atlas) as it is, or is split.
+  Whether a font's image is one texture (an atlas) as it is, or is split.  -> Maps are blitted on the CPU and drawn as one
+  quad (Q4, Q10); glyph quads only if text proves slow.
 - A canvas whose native canvas holds only part of it (scroll panes, GetNativeOrigin): BeginPixels's area is in the native
-  canvas's space.
+  canvas's space.  -> The canvas chooses the area, in the native canvas's space (Q2).
 - Meanwhile: the readback could be made cheap without any of this.  Host-cached memory is done (dc2239a24); showing the previous
-  frame while the next is drawn would hide the GPU's wait too, about 1ms at 1280 by 701 (Measured).
+  frame while the next is drawn would hide the GPU's wait too, about 1ms at 1280 by 701 (Measured).  -> A window reads nothing
+  back (step 5), and nothing waits for the device (step 7b).
 
 
 Progress
 --------
 
-The user asked on 2026-12-07 for steps 1 to 6 to be built, cleaned up and committed as they go, with a list of questions kept
-for them (Questions, below).  What each step did and its commits are noted here as it's done.
+Steps 1 to 6 were asked for on 2026-12-07, built, cleaned up and committed as they went, with a list of questions kept
+(Questions, below); step 7 was built from the answers.  What each step did and its commits are noted here as it was done.
 
 Step 1 (2026-12-07).  CNativeCanvas::BeginPixels, EndPixels and ReadPixels, by default over the image the software canvases
   hold; CCanvas's pass them on, BeginPixels giving the drawer the area it must write (Q2).  CWinRefCanvas poisons what it lends
@@ -204,9 +226,9 @@ Step 1 (2026-12-07).  CNativeCanvas::BeginPixels, EndPixels and ReadPixels, by d
   the IDE (its tick and IDEScript's dialog snapshot), WindowInputTester and HCP65-Sculpt (SculptApp, TestSculptPage; not in
   the list above), and TestWindowLib's checks, which share ReadWindowRGB (TestWindow.h).  GetPixelData is gone but for
   X11Canvas's own, which only its window's present reads.  GetImageOrNull stays for step 2 (Q1).
-  Proof: TestWindowLib passes (Release and Debug x64), TestSculptLib too.  The GDI snapshots of LogiCim, the IDE and WindowInputTester, built Release x64
-  from git archive snapshots before and after, are the same bytes, but for what differs between two runs of the same build
-  (where the pointer left LogiCim hovering, and its status bar's simulation rate).
+  Proof: TestWindowLib passes (Release and Debug x64), TestSculptLib too.  The GDI snapshots of LogiCim, the IDE and
+  WindowInputTester, built Release x64 from git archive snapshots before and after, are the same bytes, but for what differs
+  between two runs of the same build (where the pointer left LogiCim hovering, and its status bar's simulation rate).
 
 Step 2 (2026-12-07).  Cels and maps are drawn by the native canvas: CNativeCanvas::DrawCel (placed, or sized) and DrawMaps, by
   default blitted onto the image the software canvases hold through its blitter cache, as CBlitCanvasDraw did; CCanvas's
@@ -350,11 +372,11 @@ Step 7b, first part (2026-12-07): frames in flight and presents that don't wait 
   CVulkanSubmitter (VulkanLib/VulkanSubmitter.h): a timeline and up to three command buffers taken in turn, one taken again
   once its submit's mark is done, waiting for the oldest only when all three are still drawing; Submit doesn't wait.
   CVulkanStaging: upload memory in 16MB chunks, each kept for the mark of the submit that reads it.  The painter records
-  into the submitter's command buffer and uploads through the staging; only ReadBack (pixels read or lent) waits.  The
-  swapchain asks for its image with no wait: when none is free the canvas, drawn as the paint drew it, is submitted and the
-  present put off, the window owing it (Windows: a timer invalidates it; X11: it stays pending and the factory's wait wakes
-  in X11_PRESENT_RETRY_MILLISECONDS).  So the paint isn't skipped, only its present.  Each acquire signals a semaphore of its
-  own, used again once the submit that waited for it is done.  The swapchain's Destroy still waits for the queue.
+  into the submitter's command buffer and uploads through the staging; only ReadBack (pixels read) waits.  The swapchain
+  asks for its image with no wait: when none is free the canvas, drawn as the paint drew it, is submitted and the present put
+  off, the window owing it (Windows: a timer invalidates it in VULKAN_PRESENT_RETRY_MILLISECONDS; X11: it stays pending and
+  the factory's wait wakes in X11_PRESENT_RETRY_MILLISECONDS).  So the paint isn't skipped, only its present.  Each acquire
+  signals a semaphore of its own, used again once the submit that waited for it is done.  The swapchain's Destroy still waits for the queue.
   Proof: TestVulkanLib's TestVulkanSubmitter (marks, deferred destruction, staging chunks taken again); TestVulkanLib
   (116,036), TestVulkanWindowLib (164) and TestSceneViewLib (292) pass Release and Debug x64, the validation layer quiet.
   LogiCim -vulkan's snapshot after 300 ticks is GDI's but for the pointer's position in the status bar (the mouse was over
@@ -375,8 +397,8 @@ Step 7b, second part (2026-12-07): a window with a 3D view is one submit a frame
   bindings is used again, else one whose frame is done; a set naming a buffer or view destroyed is no longer found by its
   names (ForgetFrameSets), as one made later may have the same handle (llvmpipe's are its pointers, and its draw read freed
   memory through the old set).  Each staged copy waits for the copies before it, so a page table flushed twice in a frame
-  leaves the later.  Buffers, images and descriptor sets freed go once their last frame
-  is done (CVulkanDevice::FreeSetAfter added); the device knows which marks are submitted (IsSubmitted), so Wait refuses one
+  leaves the later.  Buffers, images and descriptor sets freed go once their last frame is done (CVulkanDevice::FreeSetAfter
+  added); the device knows which marks are submitted (IsSubmitted), so Wait refuses one
   still being recorded rather than hanging, and the renderer's Free waits only for a submitted frame, its descriptor pools
   destroyed after its last frame (DestroyPoolAfter dropping their sets waiting to be given back).  The virtual texture's
   wanted bitmap is copied out at the frame's end into one of four buffers and cleared on the device; WantedPages reads the
@@ -409,8 +431,8 @@ Step 7d (2026-12-08): Vulkan by default, falling back per window (Q19).  A windo
   IDE, LogiCim and the emulator build.  Step 7 is built.
 
 
-Questions for the user
-----------------------
+Questions
+---------
 
 Each says what was done meanwhile, so the work goes on; an answer that says otherwise is built then.
 
@@ -485,8 +507,9 @@ Q11. Present mode: FIFO (waits for the screen, never tears; the UI thread can wa
     WindowLib already caps painting at 60 a second.  Done that way meanwhile.
     Answered (2026-12-07): FIFO stays, and the UI thread no longer blocks in presenting: the swapchain's image is asked for
     with no wait, and when none is free the paint is skipped and the window stays damaged, so input goes on; with Q15's frames
-    in flight.  Built in step 7b.  Later: input and painting on threads of their own (painting off the window's thread, which
-    pumps its messages), now that Ptrs are thread safe (StandardLib's ThreadSafetyPlan.txt).
+    in flight.  Built in step 7b, with one change: the paint isn't skipped, only its present, which is put off and owed (the
+    canvas is drawn as the paint drew it).  Later: input and painting on threads of their own (painting off the window's
+    thread, which pumps its messages), now that Ptrs are thread safe (StandardLib's ThreadSafetyPlan.txt).
 
 Q12. How a program chooses Vulkan: a command-line switch, -vulkan, in WindowInputTester for step 4, so it's tried beside GDI;
     step 6 decides the default for the others (Vulkan when there's a device that can present, GDI otherwise, is what the

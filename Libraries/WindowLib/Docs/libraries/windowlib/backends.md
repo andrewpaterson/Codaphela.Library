@@ -268,13 +268,8 @@ the Vulkan SDK to build; the loader is opened when the program runs.
 
 ## Not done
 
-- Vulkan as the renderer: [`WindowLib/Vulkan.txt`]; steps 1 to 3, the pixel calls, the drawers moved onto them and
-  images' change stamps ([Change stamps](../supportlib/images.md#change-stamps)), are built, step 4 on Windows (the
-  shared device, the Vulkan canvases and windows presenting through a swapchain) and step 5 (a 3D scene drawn into its
-  canvas on the device) and step 6 (the HCP65 IDE, LogiCim and the emulator on Vulkan, and X11's surface), and of
-  step 7 the headers copied in, the programs built with Vulkan on Linux, the device given to scene views up front, and
-  frames in flight with presents that don't wait, the scene recorded into the painter's commands, a window whose
-  swapchain fails presenting through GDI or X11Lib, and Vulkan by default (its Q19).
+- Vulkan as the renderer ([`WindowLib/Vulkan.txt`], steps 1 to 7 built): input and painting on threads of their own,
+  so painting is off the thread that pumps the window's messages (its Q11), isn't planned yet.
 - The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.
