@@ -1106,7 +1106,7 @@ by the parser, not the preprocessor: `__pragma(pack(...))` packs as `#pragma pac
 
 <!-- tests
 CppPredefinedMacros TestPreprocessorPredefinedMacros TestPreprocessorFeatureMacros
-TestPreprocessorDefaultNewAlignment TestCPP65TargetsDefaultNewAlignment
+TestPreprocessorDefaultNewAlignment TestCPP65TargetsDefaultNewAlignment TestCPP65TargetsStdc
 TestCPPLexRedefinePredefinedMacros TestCPPLexFileAndTimestamp
 -->
 
