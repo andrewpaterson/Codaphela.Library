@@ -1562,8 +1562,8 @@ Steps
             its callee, order suppressed not modelled, a virtual's overrides, callbacks the window's); threads.md's
             item; AnalysisPlan.txt's step 9.
          Later, as said above: a wait for a thread made while holding a lock that the thread's jobs take (step 28).
-  27. Order in LockConsistency.  Planned 2026-12-08 (the user: "Let's plan 1 and 2 then"), questions 1 and 2 decided
-      that day; not built.
+  27. Order in LockConsistency.  DONE 2026-12-08; planned that day (the user: "Let's plan 1 and 2 then"), questions 1
+      and 2 decided that day, built that day (d1 to d5, each with its note).  Questions 4 and 5, below, are open.
       The problem.  18 of step 26's 21 findings at HEAD are fields kept safe by order, not by a lock: written before
       the thread is started, or after it is waited for and before it is given work again.  Each is suppressed at its
       declaration, and a suppression silences the field for good: if the order breaks later, nothing says so.
@@ -1600,13 +1600,46 @@ Steps
         d1. ThreadModel: the events for each thread by place, their effects over the calls, quiet at each function's
             entry; THREAD_RESUMES if question 1 says so.  Tests (TestInspectionLib): start, wait, resume, a call that
             waits, a root, the program's entry, a function called from both a quiet and a running place.
+            Built 2026-12-08 (CommonLibraries 03868ec52: THREAD_RESUMES, CPPTM_Resumes, TestCppIndexThreadResumes;
+            HCP65-IDE 7c5707d: CThreadModel::Order, GetQuietAt, PrintOrder, TestThreadModelOrder).  A thread is never
+            quiet to itself, and at the program's entry all the others are.
         d2. LockConsistency: an access where the other thread is quiet isn't a race.  Tests for each order above.
+            Built 2026-12-08 (HCP65-IDE b3122b0): CLockConsistency::IsOrdered; the message says to suppress an order
+            the check doesn't see; TestLockConsistencyOrder.
         d3. Measured on the IDE, the emulator, Sculpt and LogiCim, with every suppression taken away for the run
             (in a snapshot): each of the 18 said found or not, and anything new read.  987f092~1 still reports F6.
+            Measured 2026-12-08 (Release).  The first run found all 13 of the emulator's ordered: wrong.  A race
+            planted in the emulator (a key press writing the video board's line) wasn't reported, because the
+            runner's THREAD_WAITS(Window) (WaitWhilePaused) read as Window quiet.  Fixed (HCP65-IDE b29311a: Window is
+            never quiet; the test has the case and fails without the fix); the plant is then found.  Run again: 6 of
+            the 18 are found ordered, not the 15 expected: the runner's three settings (set before it starts) and the
+            IDE's mapsEdited, mpvEditsJobData and miEditsDelay (after a wait, or set by the script at start-up, which
+            CIDEApp::Setup runs before any edits job).  bUnit and szUnit stay, as expected, and paszScopes.  The
+            emulator's ten (the video board's nine, CHCP65Device::mpcHCP65) stay, but not for order: traced in the
+            snapshot, the processor writes the board's registers through CHCP65Device::Write, which has more than
+            THREAD_MODEL_MAX_OVERRIDES overrides, so CHCP65Registers::Write is called by nothing the model sees and
+            reads as the window's root (question 4); and CHCP65EmulatorApp::Init, which attaches the devices, is
+            called by OMalloc in its template, a dependent call the model doesn't read, so it is a root, not run
+            from main before the runner starts (question 5).  Their comments still say why they are safe.  F6 is
+            still reported at 987f092~1.  Sculpt and LogiCim report nothing.
+      Question 4: a function reached only through a virtual with more than THREAD_MODEL_MAX_OVERRIDES overrides (a
+        device's Write, called by the processor on the runner) has no caller the model sees, so it reads as the
+        window's.  Recommended: give those overrides the threads of the virtual's calls, and stop there (their own
+        calls spread as usual); CBaseObject::Free's hundreds then take every thread that frees, which may report
+        fields of object classes not reported now.  Or: leave it, and the board's fields stay suppressed.  Asked.
+      Question 5: OMalloc<Class>(...) calls Class::Init in its template, which isn't read.  Recommended: a call from
+        the place OMalloc (or ONMalloc) is called to the Init of the class named in its <>, so an object made in
+        main's calls is seen to run then.  Or: leave it.  Asked.
         d4. The suppressions the model covers taken away (HCP65, HCP65-IDE).  IDECodeModel.h has another session's
             changes not committed: only my lines are committed (the index-blob technique).
+            Built 2026-12-08 (HCP65 607f51d: the runner's Resume marked THREAD_RESUMES(Runner), its three suppressions
+            gone; HCP65-IDE 8375acc: the three edits suppressions gone).  IDECodeModel.h had no other changes by then.
+            The emulator has 10 suppressed, the IDE 3.
         d5. Pages: the design page's section and "What isn't done", the user page (THREAD_RESUMES), threads.md.
-  28. A wait while holding a lock.  Planned 2026-12-08 (with step 27), question 3 decided that day; not built.
+            Built 2026-12-08 (HCP65-IDE fd60ea0, with step 28's: the user page's row and mark, the design page's order
+            and wait sections, measurements and what isn't done, code-model.md's marks, CLAUDE.md's rule); threads.md.
+  28. A wait while holding a lock.  DONE 2026-12-08; planned that day (with step 27), question 3 decided that day,
+      built that day (d1 to d3).
       The problem.  A function holding lock L that waits for thread T hangs if a job on T takes L: the job blocks on
       L, and the wait never ends.  The wait may be deep in the calls (F1's ran through three functions).  RacerD and
       Clang's analysis report it; step 26 left it for later.  None is known in the applications; F1 was a wait for
@@ -1625,9 +1658,15 @@ Steps
           and the .filters change (asked of the other session first).
         d1. The check and its tests (TestInspectionLib): a direct wait under a lock, one through calls, a lock
             released before the wait, a lock T never takes, a condition variable's Wait.
+            Built 2026-12-08 (HCP65-IDE 519593d): CLockConsistency::InspectHeldCalls, FindReachWaits, ReportHeldWait;
+            TestLockConsistencyHeldWait.  Not a wait for the only thread the function runs on (ThreadRole's).
         d2. Measured on the IDE, the emulator, Sculpt and LogiCim; each finding read, fixed if real (asked first) or
             suppressed saying why.  A wait under a lock put in a scratch copy of the IDE is found.
+            Measured 2026-12-08 (Release): nothing in the four programs.  One planted in a snapshot of the IDE
+            (SetEditsDelay holding mcIndexMutex over WaitForEditedFiles) is reported, with the path to the wait and
+            CWorkspaceIndex::IsIndexedByAnother taking the lock on Edits.
         d3. Pages, as step 27's d5.
+            Built 2026-12-08, with step 27's d5.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
@@ -1678,4 +1717,4 @@ Decisions (mine, 2026-11-17)
 Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and open items are now the design
 page Docs/libraries/standardlib/threads.md; this file is kept as the record code, tests and other plans cite.
 Re-opened 2026-12-08 for step 26, ThreadRole, and finished again that day; its changes are on the page.  Re-opened
-again that day for steps 27 and 28, planned, not built.
+again that day for steps 27 and 28, and finished again that day; step 27's questions 4 and 5 are open.
