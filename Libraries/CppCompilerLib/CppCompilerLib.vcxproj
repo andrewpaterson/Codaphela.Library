@@ -73,10 +73,6 @@
   </ItemDefinitionGroup>
   <PropertyGroup>
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="CPP65Assembly.cpp" />
@@ -104,51 +100,13 @@
     <ClCompile Include="IRBackendPasses.cpp" />
     <ClCompile Include="IRBranchPasses.cpp" />
     <ClCompile Include="IRHeldValues.cpp" />
-    <ClCompile Include="IR65Backend.cpp" />
-    <ClCompile Include="IR65BackendPeephole.cpp" />
-    <ClCompile Include="IR65Instructions.cpp" />
-    <ClCompile Include="IR65Operands.cpp" />
-    <ClCompile Include="IR65Multiplies.cpp" />
-    <ClCompile Include="IR65Floats.cpp" />
-    <ClCompile Include="IR65Fusion.cpp" />
-    <ClCompile Include="IR65Folds.cpp" />
-    <ClCompile Include="IR65Calls.cpp" />
-    <ClCompile Include="IR65Compares.cpp" />
-    <ClCompile Include="IR65Passes.cpp" />
-    <ClCompile Include="IR65Places.cpp" />
-    <ClCompile Include="IRW65C816Backend.cpp" />
-    <ClCompile Include="IRW65C816Branches.cpp" />
-    <ClCompile Include="IRW65C816Code.cpp" />
-    <ClCompile Include="IRW65C816DeadStores.cpp" />
-    <ClCompile Include="IRW65C816Flow.cpp" />
-    <ClCompile Include="IRW65C816Frames.cpp" />
-    <ClCompile Include="IRW65C816Instructions.cpp" />
-    <ClCompile Include="IRW65C816Floats.cpp" />
-    <ClCompile Include="IRW65C816Shifts.cpp" />
-    <ClCompile Include="IRW65C816Multiplies.cpp" />
-    <ClCompile Include="IRW65C816Compares.cpp" />
-    <ClCompile Include="IRW65C816Fusion.cpp" />
-    <ClCompile Include="IRW65C816Calls.cpp" />
-    <ClCompile Include="IRW65C816Costs.cpp" />
-    <ClCompile Include="IRW65C816Lines.cpp" />
-    <ClCompile Include="IRW65C816Peephole.cpp" />
-    <ClCompile Include="IRW65C816Places.cpp" />
-    <ClCompile Include="IRW65C816Folds.cpp" />
-    <ClCompile Include="IRW65C816Runtime.cpp" />
     <ClCompile Include="CPPTarget.cpp" />
     <ClCompile Include="CPPCompileOptions.cpp" />
     <ClCompile Include="CPPTargetHost.cpp" />
-    <ClCompile Include="CPPTargetW65C816.cpp" />
-    <ClCompile Include="CPPTarget65C64.cpp" />
     <ClCompile Include="CPPCompileStatistics.cpp" />
     <ClCompile Include="CPPTokenMarks.cpp" />
-    <ClCompile Include="IR65Code.cpp" />
-    <ClCompile Include="IR65Flags.cpp" />
-    <ClCompile Include="IR65Peephole.cpp" />
-    <ClCompile Include="IR65Widths.cpp" />
     <ClCompile Include="IRSourceMarkers.cpp" />
     <ClCompile Include="IRDebugPlaces.cpp" />
-    <ClCompile Include="CPP65ListingIndex.cpp" />
     <ClCompile Include="IRBlock.cpp" />
     <ClCompile Include="IRDominators.cpp" />
     <ClCompile Include="IRAddresses.cpp" />
@@ -191,9 +149,6 @@
     <ClCompile Include="CPPProgramLinker.cpp" />
     <ClCompile Include="CPPUnitSchedule.cpp" />
     <ClCompile Include="CPPUnitCompiler.cpp" />
-    <ClCompile Include="CPP65Builder.cpp" />
-    <ClCompile Include="CPP65DebugValues.cpp" />
-    <ClCompile Include="CPP65DebugWatch.cpp" />
     <ClCompile Include="CPP65DebugWriter.cpp" />
     <ClCompile Include="CPP65UnitWorkspace.cpp" />
     <ClCompile Include="SpillStore.cpp" />
@@ -427,37 +382,13 @@
     <ClInclude Include="IRBackendPasses.h" />
     <ClInclude Include="IRBranchPasses.h" />
     <ClInclude Include="IRHeldValues.h" />
-    <ClInclude Include="IR65Backend.h" />
-    <ClInclude Include="IR65Selector.h" />
-    <ClInclude Include="IR65Calls.h" />
-    <ClInclude Include="IR65Fusion.h" />
-    <ClInclude Include="IR65Folds.h" />
-    <ClInclude Include="IR65Places.h" />
-    <ClInclude Include="IR65BackendInternal.h" />
-    <ClInclude Include="IRW65C816Backend.h" />
-    <ClInclude Include="IRW65C816Places.h" />
-    <ClInclude Include="IRW65C816Runtime.h" />
-    <ClInclude Include="IRW65C816Selector.h" />
-    <ClInclude Include="IRW65C816Calls.h" />
-    <ClInclude Include="IRW65C816Costs.h" />
-    <ClInclude Include="IRW65C816Fusion.h" />
-    <ClInclude Include="IRW65C816Folds.h" />
-    <ClInclude Include="IRW65C816Code.h" />
-    <ClInclude Include="IRW65C816BackendInternal.h" />
     <ClInclude Include="CPPTarget.h" />
     <ClInclude Include="CPPCompileOptions.h" />
     <ClInclude Include="CPPTargetHost.h" />
-    <ClInclude Include="CPPTargetW65C816.h" />
-    <ClInclude Include="CPPTarget65C64.h" />
     <ClInclude Include="CPPCompileStatistics.h" />
     <ClInclude Include="CPPTokenMarks.h" />
-    <ClInclude Include="IR65Code.h" />
-    <ClInclude Include="IR65Flags.h" />
-    <ClInclude Include="IR65Peephole.h" />
-    <ClInclude Include="IR65Widths.h" />
     <ClInclude Include="IRSourceMarkers.h" />
     <ClInclude Include="IRDebugPlaces.h" />
-    <ClInclude Include="CPP65ListingIndex.h" />
     <ClInclude Include="IRBlock.h" />
     <ClInclude Include="IRDivisionCosts.h" />
     <ClInclude Include="IRDominators.h" />
@@ -503,9 +434,6 @@
     <ClInclude Include="CPPProgramLinker.h" />
     <ClInclude Include="CPPUnitSchedule.h" />
     <ClInclude Include="CPPUnitCompiler.h" />
-    <ClInclude Include="CPP65Builder.h" />
-    <ClInclude Include="CPP65DebugValues.h" />
-    <ClInclude Include="CPP65DebugWatch.h" />
     <ClInclude Include="CPP65DebugWriter.h" />
     <ClInclude Include="CPP65UnitWorkspace.h" />
     <ClInclude Include="SpillStore.h" />

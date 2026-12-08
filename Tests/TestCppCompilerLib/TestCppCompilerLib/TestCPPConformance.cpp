@@ -10,7 +10,7 @@
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/NumberControl.h"
 #include "Assembler65Lib/Asm65Memory.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPTarget.h"
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "CppCompilerLib/CPPPreprocessor.h"

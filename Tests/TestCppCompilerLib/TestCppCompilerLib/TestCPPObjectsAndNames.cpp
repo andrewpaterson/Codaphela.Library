@@ -1,7 +1,7 @@
 #include <string.h>
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPTarget.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"

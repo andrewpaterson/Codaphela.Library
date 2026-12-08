@@ -4,7 +4,7 @@
 #include "BaseLib/FileUtil.h"
 #include "Assembler65Lib/Asm65Memory.h"
 #include "MicroprocessorLib/FastW65C816.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPTarget.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"

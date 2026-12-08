@@ -20,7 +20,7 @@
 #include "Assembler65Lib/Asm65Memory.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "AssemblerLib/AsmDebugInfo.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPTarget.h"
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "TestLib/Assert.h"

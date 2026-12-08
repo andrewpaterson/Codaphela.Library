@@ -5,7 +5,7 @@
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/NumberControl.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
 #include "TestCPPW65C816.h"

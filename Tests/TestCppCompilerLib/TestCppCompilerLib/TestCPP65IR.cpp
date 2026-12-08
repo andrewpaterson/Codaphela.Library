@@ -8,7 +8,7 @@
 #include "BaseLib/TextFile.h"
 #include "MicroprocessorLib/65C64InstructionFactory.h"
 #include "CppCompilerLib/CPP65IRFrontEnd.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "Assembler65Lib/Asm65ProfiledCore.h"
 #include "TestLib/Assert.h"

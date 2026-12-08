@@ -8,8 +8,8 @@
 #include "CppCompilerLib/PPLine.h"
 #include "CppCompilerLib/PPDirective.h"
 #include "CppCompilerLib/HeaderFileMap.h"
-#include "CppCompilerLib/CPPTarget65C64.h"
-#include "CppCompilerLib/CPPTargetW65C816.h"
+#include "CppCompiler65Lib/CPPTarget65C64.h"
+#include "CppCompiler65Lib/CPPTargetW65C816.h"
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "TestLib/Assert.h"
 

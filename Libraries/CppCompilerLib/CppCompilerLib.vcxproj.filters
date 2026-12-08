@@ -114,15 +114,6 @@
     <ClCompile Include="CPPUnitCompiler.cpp">
       <Filter>Source\Generator65</Filter>
     </ClCompile>
-    <ClCompile Include="CPP65Builder.cpp">
-      <Filter>Source\Generator65</Filter>
-    </ClCompile>
-    <ClCompile Include="CPP65DebugValues.cpp">
-      <Filter>Source\Generator65</Filter>
-    </ClCompile>
-    <ClCompile Include="CPP65DebugWatch.cpp">
-      <Filter>Source\Generator65</Filter>
-    </ClCompile>
     <ClCompile Include="CPP65DebugWriter.cpp">
       <Filter>Source\Generator65</Filter>
     </ClCompile>
@@ -142,12 +133,6 @@
       <Filter>Source\Generator65</Filter>
     </ClCompile>
     <ClCompile Include="CPPTargetHost.cpp">
-      <Filter>Source\Generator65</Filter>
-    </ClCompile>
-    <ClCompile Include="CPPTargetW65C816.cpp">
-      <Filter>Source\Generator65</Filter>
-    </ClCompile>
-    <ClCompile Include="CPPTarget65C64.cpp">
       <Filter>Source\Generator65</Filter>
     </ClCompile>
     <ClCompile Include="CPPCompileStatistics.cpp">
@@ -348,118 +333,10 @@
     <ClCompile Include="IRHeldValues.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
-    <ClCompile Include="IR65Backend.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65BackendPeephole.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Instructions.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Operands.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Multiplies.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Floats.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Fusion.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Folds.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Calls.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Compares.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Passes.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Places.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Backend.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Branches.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Code.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816DeadStores.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Flow.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Frames.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Instructions.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Floats.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Shifts.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Multiplies.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Compares.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Fusion.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Calls.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Costs.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Lines.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Peephole.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Places.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Folds.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IRW65C816Runtime.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Code.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Flags.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Peephole.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="IR65Widths.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
     <ClCompile Include="IRSourceMarkers.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRDebugPlaces.cpp">
-      <Filter>Source\IR</Filter>
-    </ClCompile>
-    <ClCompile Include="CPP65ListingIndex.cpp">
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRBlock.cpp">
@@ -1106,15 +983,6 @@
     <ClInclude Include="CPPUnitCompiler.h">
       <Filter>Source\Generator65</Filter>
     </ClInclude>
-    <ClInclude Include="CPP65Builder.h">
-      <Filter>Source\Generator65</Filter>
-    </ClInclude>
-    <ClInclude Include="CPP65DebugValues.h">
-      <Filter>Source\Generator65</Filter>
-    </ClInclude>
-    <ClInclude Include="CPP65DebugWatch.h">
-      <Filter>Source\Generator65</Filter>
-    </ClInclude>
     <ClInclude Include="CPP65DebugWriter.h">
       <Filter>Source\Generator65</Filter>
     </ClInclude>
@@ -1134,12 +1002,6 @@
       <Filter>Source\Generator65</Filter>
     </ClInclude>
     <ClInclude Include="CPPTargetHost.h">
-      <Filter>Source\Generator65</Filter>
-    </ClInclude>
-    <ClInclude Include="CPPTargetW65C816.h">
-      <Filter>Source\Generator65</Filter>
-    </ClInclude>
-    <ClInclude Include="CPPTarget65C64.h">
       <Filter>Source\Generator65</Filter>
     </ClInclude>
     <ClInclude Include="CPPCompileStatistics.h">
@@ -1310,76 +1172,10 @@
     <ClInclude Include="IRHeldValues.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
-    <ClInclude Include="IR65Backend.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Selector.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Calls.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Fusion.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Folds.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Places.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65BackendInternal.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Backend.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Places.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Runtime.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Selector.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Calls.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Costs.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Fusion.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Folds.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816Code.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IRW65C816BackendInternal.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Code.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Flags.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Peephole.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="IR65Widths.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
     <ClInclude Include="IRSourceMarkers.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRDebugPlaces.h">
-      <Filter>Source\IR</Filter>
-    </ClInclude>
-    <ClInclude Include="CPP65ListingIndex.h">
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRBlock.h">

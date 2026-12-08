@@ -2,7 +2,7 @@
 #include <string.h>
 #include "BaseLib/PrimitiveTypes.h"
 #include "MicroprocessorLib/FastW65C816.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
 

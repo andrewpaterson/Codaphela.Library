@@ -1,6 +1,6 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPP65Assembly.h"
 #include "CppCompilerLib/CPPPreprocessor.h"
 #include "CppCompilerLib/CppParser.h"

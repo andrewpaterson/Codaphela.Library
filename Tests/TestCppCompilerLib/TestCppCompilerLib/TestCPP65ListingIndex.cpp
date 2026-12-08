@@ -1,8 +1,8 @@
 #include <string.h>
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
-#include "CppCompilerLib/CPP65Builder.h"
-#include "CppCompilerLib/CPP65ListingIndex.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65ListingIndex.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
 

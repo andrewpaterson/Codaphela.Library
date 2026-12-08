@@ -5,7 +5,7 @@
 #include "BaseLib/Chars.h"
 #include "Assembler65Lib/Asm65Memory.h"
 #include "MicroprocessorLib/FastW65C816.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "TestLib/Assert.h"
 #include "TestTarget65.h"
 #include "TestProject65.h"

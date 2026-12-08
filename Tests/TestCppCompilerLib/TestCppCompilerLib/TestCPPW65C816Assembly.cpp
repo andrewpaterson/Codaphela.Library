@@ -2,7 +2,7 @@
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/IntegerHelper.h"
 #include "Assembler65Lib/Asm65Object.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPUnit.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"

@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "BaseLib/FileUtil.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPCompileStatistics.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"

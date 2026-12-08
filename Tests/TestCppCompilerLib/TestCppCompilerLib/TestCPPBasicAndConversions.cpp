@@ -6,7 +6,7 @@
 #include "MicroprocessorLib/Breakpoints.h"
 #include "MicroprocessorLib/FastW65C816.h"
 #include "Assembler65Lib/Asm65Memory.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPTarget.h"
 #include "CppCompilerLib/CPPUnit.h"
 #include "TestLib/Assert.h"

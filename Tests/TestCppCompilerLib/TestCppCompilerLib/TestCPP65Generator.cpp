@@ -14,7 +14,7 @@
 #include "BaseLib/Quaternion.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/TextFile.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "TestLib/Assert.h"
 #include "TestCppCompilerLibParts.h"
 

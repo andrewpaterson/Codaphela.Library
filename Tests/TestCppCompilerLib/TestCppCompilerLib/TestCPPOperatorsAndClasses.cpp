@@ -2,7 +2,7 @@
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
-#include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompiler65Lib/CPP65Builder.h"
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "CppCompilerLib/IRParser.h"
 #include "CppCompilerLib/IRVerifier.h"

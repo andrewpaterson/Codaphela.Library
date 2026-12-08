@@ -12,9 +12,9 @@
 #include "CppCompilerLib/IRSSAUpdater.h"
 #include "CppCompilerLib/IRLiveness.h"
 #include "CppCompilerLib/IRBackendPasses.h"
-#include "CppCompilerLib/IRW65C816Costs.h"
-#include "CppCompilerLib/CPPTarget65C64.h"
-#include "CppCompilerLib/CPPTargetW65C816.h"
+#include "CppCompiler65Lib/IRW65C816Costs.h"
+#include "CppCompiler65Lib/CPPTarget65C64.h"
+#include "CppCompiler65Lib/CPPTargetW65C816.h"
 #include "TestLib/Assert.h"
 
 

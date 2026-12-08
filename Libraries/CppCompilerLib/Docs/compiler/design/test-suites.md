@@ -220,7 +220,7 @@ The first run had 1,227 checks and 35 failures, all in Libc65 and all fixed that
 [`strtol`] and [`strtoul`] (white space, `0x`, a sign alone, overflow) and [`mktime`]'s normalising.  The
 allocation tests then made [`malloc`] refuse more than the heap before rounding, [`calloc`] check its count times
 size, and [`free`] keep the free list in address order, joining neighbours and giving back the top block.  [`exit`]
-looped for ever until the start up grew an [`_Exit`] that stops at once ([`CppCompilerLib/CPPTarget65C64.cpp`]).
+looped for ever until the start up grew an [`_Exit`] that stops at once ([`CppCompiler65Lib/CPPTarget65C64.cpp`]).
 
 ## The W65C816 ports
 

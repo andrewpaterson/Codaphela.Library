@@ -1,4 +1,4 @@
-# Linux build of TestCppCompilerLib (BaseLib + TestLib + StandardLib + CppCompilerLib +
+# Linux build of TestCppCompilerLib (BaseLib + TestLib + StandardLib + CppCompilerLib + CppCompiler65Lib +
 # MicroprocessorLib + AssemblerLib + Assembler65Lib + TestCppCompilerLib).  The 65C64 generator tests
 # assemble the generated code and run it on the 65C64 simulator.
 #
