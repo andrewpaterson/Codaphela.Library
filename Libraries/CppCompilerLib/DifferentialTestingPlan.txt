@@ -359,6 +359,14 @@ Raised by building steps 9 and 12 (2026-12-08), to be put one at a time:
     DifferentialFindings.txt, to be shown, not fixed.  The fifth refusal (b-c-10133, "uses C++ the compiler doesn't
     support yet", line 615, cured on the 65C64 by turning the optimiser off) is not reduced yet.
     Answered 2026-12-08: "open it as finding 4 in DifferentialFindings.txt."; opened, its four failures marked.
+18. One fault seen as several groups: a signature is the first error's text, whose argument lists vary, so finding 4's
+    four failures were four groups; each was marked by hand, and the night run reduces and reports a new variant as a
+    new fault.  Recommended: findings.py mark <failure> N -pattern "<regular expression>", kept with the finding's
+    number beside known.txt; list and night.py count a failure whose first error matches as that finding, neither
+    reducing nor reporting it as new, and the night report says what each pattern matched (about 30 lines).  The
+    others: drop the argument lists in triage (different faults with one message would merge, hiding new ones), or
+    mark each variant by hand.
+    Answered 2026-12-08: the pattern mark.  Not built.
 
 
 Status
