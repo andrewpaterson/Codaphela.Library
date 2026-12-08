@@ -1415,7 +1415,8 @@ Steps
          5. Whether a mark is inferred from where a thread is started: yes, from the thread objects' Run and Start
             through the call graph; or no, only marked functions are checked.
             Decided 2026-12-08: inferred ("Inferred from starts"), as Inference above says.
-         Later, once those are settled: 6. a member safe by order (W13): suppressed, or marked; 7. the libraries'
+         Later, once those are settled: 6. a member safe by order (W13): suppressed, or marked (decided 2026-12-08:
+         suppressed, "//noinspection LockConsistency" with its reason, the command's own suppression); 7. the libraries'
          CJobs* given by their callers (SetJobs): a wait on one is a wait for the pools the callers give, found from
          the SetJobs calls' arguments, or left out at first; 8. whether Sculpt's one pool waited for from two threads
          (each waiting for the other's jobs too) is reported.
