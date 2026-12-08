@@ -1931,7 +1931,8 @@ int CCPPOverloads::ListRank(SCPP65Type* psParameter, CCPPSyntax* pcList)
 // How well an argument converts to a parameter: an exact match (the same type, an
 // array or function to a pointer to it), a promotion (bool, the chars, short and enums
 // to int as CCPP65Types::Promote has them, float to double), a conversion (between other arithmetic types, a derived class
-// or its pointer to a base, a pointer to void*, 0 to a pointer, a pointer to bool),
+// or its pointer to a base, a pointer to void*, in C a void* to any object's pointer and a number to an enum, 0 to
+// a pointer, a pointer to bool),
 // a user defined conversion (a constructor of the parameter's class, only when
 // bUserDefined) or none.  A reference parameter matches its referred type.
 //
@@ -2002,6 +2003,11 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	}
 	if ((psParameter->IsInteger() || psParameter->IsFloat()) && (psArgument->IsInteger() || psArgument->IsFloat()))
 	{
+		if (psParameter->pcEnum && !psParameter->IsScopedEnum() && mpcUnit->IsCSource())
+		{
+			//C's number is an enum's value (C11 6.7.2.2 4: an enum's type is an integer type), as the type checker has it.
+			return CPPCR_Conversion;
+		}
 		if (psParameter->pcEnum || (psArgument->IsScopedEnum() && !mpcUnit->GetObserver()->IsRecordedEnum(psArgument)))
 		{
 			//Only the same enum (an exact match) converts to an enum, and an enum class's value to nothing else.
@@ -2039,6 +2045,12 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 		if (psParameter->psBase->HasQualifiersOf(psArgument->psBase) &&
 			(psParameter->psBase->IsVoid() || (psParameter->psBase->IsClass() && psArgument->psBase->IsClass() && mpcUnit->GetClasses()->IsDerived(psArgument->psBase->pcClass, psParameter->psBase->pcClass, NULL))))
 		{
+			return CPPCR_Conversion;
+		}
+		if (psArgument->psBase->IsVoid() && !psParameter->psBase->IsFunction() && psParameter->psBase->HasQualifiersOf(psArgument->psBase) && mpcUnit->IsCSource())
+		{
+			//C's void* is any object's pointer (C11 6.3.2.3 1), as the type checker has it (CCPP65TypeChecker's
+			//pointer conversions).
 			return CPPCR_Conversion;
 		}
 		return CPPCR_None;

@@ -413,8 +413,8 @@ compiled this way, and a `.c` file in a project without it is C++ ([`CCPPUnit::I
 
 | C allows | C++14 refuses it in |
 |---|---|
-| A `void*` converts to a pointer to any object without a cast: `int* pi = malloc(n);`.  Not to a pointer to a function. | [conv.ptr] p2 |
-| A number converts to an unscoped enum's type without a cast, by `=`, `+=` and in an initialiser: `e = 1;`. | [expr.static.cast] p10 |
+| A `void*` converts to a pointer to any object without a cast: `int* pi = malloc(n);`, and as a call's argument.  Not to a pointer to a function, nor dropping a `const`. | [conv.ptr] p2 |
+| A number converts to an unscoped enum's type without a cast, by `=`, `+=`, in an initialiser and as a call's argument: `e = 1;`. | [expr.static.cast] p10 |
 | An unscoped enum is incremented and decremented: `e++`. | [expr.pre.incr] p1 |
 | A pointer is compared with `0` by `<`, `<=`, `>` and `>=`: `p > 0`. | [expr.rel] p2 |
 | A value in braces is converted though it narrows: `char ac[] = { 300 };`. | [dcl.init.list] p3 |

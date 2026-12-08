@@ -5698,7 +5698,9 @@ void TestCPP816StringLiteralWarnings(void)
 // C's conversions, which C++ refuses, are made when the build says its
 // sources are C (mbCConversions): a void* as any object's pointer, a
 // number as an enum's value (by =, ++ and +=), and a pointer compared with
-// 0 by >.
+// 0 by >.  A call's argument converts too, so the function is found
+// (DifferentialFindings.txt 4): a void* to any object's pointer (not one
+// that drops a const) and a number to an enum.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPP816CConversions(void)
@@ -5710,9 +5712,13 @@ void TestCPP816CConversions(void)
 		"enum E { E0, E1 };\nint F(void) { E e = E0; e++; return e; }\n",
 		"enum E { E0, E1 };\nint F(void) { E e = E0; e += 1; return e; }\n",
 		"int F(int* p) { return p > 0; }\n",
+		"int G(int* p) { return *p; }\nint F(void* pv) { return G(pv); }\n",
+		"int G(int i, const int** pp) { return i + (pp == 0); }\nint F(void) { return G(1, (void*)0); }\n",
+		"enum E { E0, E1 };\nint G(E e) { return e; }\nint F(int i) { return G(i + 1); }\n",
 		NULL
 	};
-	const char*	aszErrors[] = { "only by a cast", "An enum is given only its own values", "An enum can't be incremented", "An enum is given only its own values", "only for equality" };
+	const char*	aszErrors[] = { "only by a cast", "An enum is given only its own values", "An enum can't be incremented", "An enum is given only its own values", "only for equality", "No function matches", "No function matches", "No function matches" };
+	const char*	szDropsConst = "int G(int* p) { return *p; }\nint F(const void* pv) { return G(pv); }\n";
 	size		i;
 
 	for (i = 0; aszSources[i]; i++)
@@ -5725,6 +5731,7 @@ void TestCPP816CConversions(void)
 	{
 		AssertInt(0, TestCPP816CountErrors(aszSources[i], ""));
 	}
+	AssertInt(1, TestCPP816CountErrors(szDropsConst, "No function matches"));
 	gcTestCPP816Options.mbCConversions = false;
 }
 
