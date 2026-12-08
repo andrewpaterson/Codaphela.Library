@@ -170,6 +170,7 @@ void CCPPIndex::Init(void)
 	masBaseLinks.Init();
 	masVirtuals.Init();
 	masSuppressions.Init();
+	masThreadMarks.Init();
 	mcBodies.Init();
 	mcHierarchyKeys.Init();
 }
@@ -186,6 +187,7 @@ void CCPPIndex::Kill(void)
 
 	mcHierarchyKeys.Kill();
 	mcBodies.Kill();
+	KillIndexThreadMarks(&masThreadMarks);
 	KillIndexSuppressions(&masSuppressions);
 	masVirtuals.Kill();
 	masBaseLinks.Kill();
@@ -221,6 +223,42 @@ void KillIndexSuppressions(CArrayIndexSuppressions* pasSuppressions)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void KillIndexThreadMarks(CArrayIndexThreadMarks* pasMarks)
+{
+	size	i;
+
+	for (i = 0; i < pasMarks->NumElements(); i++)
+	{
+		pasMarks->Get(i)->szThread.Kill();
+	}
+	pasMarks->Kill();
+}
+
+
+//The macros of BaseLib's ThreadRole.h, by ECPPThreadMark, and the prefix THREAD_NAME puts on a thread's name.
+static const char*	gaszCPPThreadMarks[CPPTM_NumMarks] = { "THREAD_ROLE", "THREAD_RUNS", "THREAD_WAITS", "THREAD_ON" };
+#define CPP_THREAD_NAME_PREFIX			"SThreadName_"
+#define CPP_THREAD_NAME_PREFIX_LENGTH	12
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+const char* GetCPPThreadMarkName(ECPPThreadMark eKind)
+{
+	if ((eKind < 0) || (eKind >= CPPTM_NumMarks))
+	{
+		return NULL;
+	}
+	return gaszCPPThreadMarks[eKind];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CCPPIndexUnit::Init(void)
 {
 	masEntries.Init();
@@ -231,6 +269,7 @@ void CCPPIndexUnit::Init(void)
 	maiBaseLinks.Init();
 	maiVirtuals.Init();
 	masSuppressions.Init();
+	masThreadMarks.Init();
 	mcBodies.Init();
 	mcCachedKeys.Init();
 	mpcLastFile = NULL;
@@ -246,6 +285,7 @@ void CCPPIndexUnit::Kill(void)
 {
 	mcCachedKeys.Kill();
 	mcBodies.Kill();
+	KillIndexThreadMarks(&masThreadMarks);
 	KillIndexSuppressions(&masSuppressions);
 	maiVirtuals.Kill();
 	maiBaseLinks.Kill();
@@ -415,6 +455,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	CSourceFile*			pcLastFile;
 	bool					bLastIndexed;
 	SCPPUsageContext		sContext;
+	size					uiFirstEntry;
 
 	uiNumTokens = pcTokeniser->NumTokens();
 	pcLastFile = NULL;
@@ -439,6 +480,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	pcContainer = NULL;
 	szContainer.Init();
 	pcDest->SetContainer(NULL, CPPSK_Class);
+	uiFirstEntry = pcDest->masEntries.NumElements();
 
 	//The macros first: where a macro declares a class (ARRAY_BLOCK), the text there is the macro's name.
 	GatherMacros(pcTokeniser, pcDest, pcIndexed);
@@ -535,6 +577,9 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 		}
 	}
 	pcDest->SetContainer(NULL, CPPSK_Class);
+
+	//After the names, as a mark is of the symbol its declaration declares.
+	GatherThreadMarks(pcTokeniser, pcTree, &cKeys, &asTokens, uiFirstEntry, pcDest, pcIndexed);
 	szContainer.Kill();
 	cKeys.Kill();
 	asTokens.Kill();
@@ -685,10 +730,8 @@ void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 	int						iColumn;
 	size					i;
 	int32					iFirst;
-	int32					iLast;
 	SPreprocessedToken*		psSource;
 	SPreprocessedToken*		psLast;
-	CCPPSyntax*				pcNode;
 	SCPPIndexSuppression*	psSuppression;
 
 	if (!pcFile->GetLineAndColumn((size)iEnd, &iLine, &iColumn))
@@ -706,24 +749,9 @@ void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 			break;
 		}
 	}
-	if (iFirst < 0)
+	if ((iFirst < 0) || (FindAppliedTo(pcTokeniser, pcTree, pcFile, iFirst, &psLast) == NULL))
 	{
 		return;
-	}
-	pcNode = FindSuppressed(pcTree->GetRoot(), iFirst, true);
-	if (pcNode == NULL)
-	{
-		return;
-	}
-	psLast = psSource;
-	for (iLast = pcNode->miLastToken; iLast > iFirst; iLast--)
-	{
-		psLast = pcTokeniser->GetSource(pcTokeniser->Get((size)iLast));
-		if ((psLast->pcFile == pcFile) && (psLast->iExpansion == -1))
-		{
-			break;
-		}
-		psLast = psSource;
 	}
 
 	psSuppression = pcDest->masSuppressions.Add();
@@ -733,6 +761,41 @@ void CCPPIndex::GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 	psSuppression->iLastLine = psLast->iLine;
 	psSuppression->iLastColumn = psLast->iColumn;
 	psSuppression->szNames.Init(szNames);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The outermost declaration or statement whose first token is iFirst (one
+// written in pcFile), and in *ppsLast its last token in the file (one a
+// macro made is skipped).  NULL if none starts there.
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPSyntax* CCPPIndex::FindAppliedTo(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, int32 iFirst, SPreprocessedToken** ppsLast)
+{
+	CCPPSyntax*				pcNode;
+	SPreprocessedToken*		psFirst;
+	SPreprocessedToken*		psLast;
+	int32					iLast;
+
+	pcNode = FindSuppressed(pcTree->GetRoot(), iFirst, true);
+	if (pcNode == NULL)
+	{
+		return NULL;
+	}
+	psFirst = pcTokeniser->GetSource(pcTokeniser->Get((size)iFirst));
+	psLast = psFirst;
+	for (iLast = pcNode->miLastToken; iLast > iFirst; iLast--)
+	{
+		psLast = pcTokeniser->GetSource(pcTokeniser->Get((size)iLast));
+		if ((psLast->pcFile == pcFile) && (psLast->iExpansion == -1))
+		{
+			break;
+		}
+		psLast = psFirst;
+	}
+	*ppsLast = psLast;
+	return pcNode;
 }
 
 
@@ -766,6 +829,237 @@ CCPPSyntax* CCPPIndex::FindSuppressed(CCPPSyntax* pcNode, int32 iToken, bool bRo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The expansion iExpansion is in that was written in the source text: the
+// macro use a token a macro made comes from.
+//
+//////////////////////////////////////////////////////////////////////////
+static int32 GetOutermostExpansion(CPreprocessedTokens* pcSource, int32 iExpansion)
+{
+	SMacroExpansion*	psExpansion;
+
+	for (;;)
+	{
+		psExpansion = pcSource->GetExpansion((size)iExpansion);
+		if (psExpansion->iParent < 0)
+		{
+			return iExpansion;
+		}
+		iExpansion = psExpansion->iParent;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ThreadRole.h marks of the files the unit's tokens are from (those
+// another unit indexed first left out): each a macro use whose tokens are
+// together in the unit (GatherThreadMark).  Called once the unit's names
+// are gathered, from uiFirstEntry on.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
+{
+	CPreprocessedTokens*	pcSource;
+	SPreprocessedToken*		psSource;
+	SMacroExpansion*		psExpansion;
+	CSourceFile*			pcLastFile;
+	bool					bLastIndexed;
+	int32					iExpansion;
+	int						iKind;
+	size					i;
+	size					uiEnd;
+
+	pcSource = pcTokeniser->mpcSource;
+	if ((pcSource == NULL) || (pcTree->GetRoot() == NULL))
+	{
+		return;
+	}
+	pcLastFile = NULL;
+	bLastIndexed = false;
+	i = 0;
+	while (i < pcTokeniser->NumTokens())
+	{
+		psSource = pcTokeniser->GetSource(pcTokeniser->Get(i));
+		if (psSource->iExpansion < 0)
+		{
+			i++;
+			continue;
+		}
+		iExpansion = GetOutermostExpansion(pcSource, psSource->iExpansion);
+		psExpansion = pcSource->GetExpansion((size)iExpansion);
+		iKind = FindThreadMarkKind(psExpansion);
+		if ((iKind < 0) || (psExpansion->pcFile == NULL))
+		{
+			i++;
+			continue;
+		}
+		for (uiEnd = i + 1; uiEnd < pcTokeniser->NumTokens(); uiEnd++)
+		{
+			psSource = pcTokeniser->GetSource(pcTokeniser->Get(uiEnd));
+			if ((psSource->iExpansion < 0) || (GetOutermostExpansion(pcSource, psSource->iExpansion) != iExpansion))
+			{
+				break;
+			}
+		}
+		if (pcIndexed && (psExpansion->pcFile != pcLastFile))
+		{
+			pcLastFile = psExpansion->pcFile;
+			bLastIndexed = pcIndexed->IsIndexed(pcLastFile);
+		}
+		if (!pcIndexed || !bLastIndexed)
+		{
+			GatherThreadMark(pcTokeniser, pcTree, pcKeys, pasTokens, uiFirstEntry, i, uiEnd, (ECPPThreadMark)iKind, psExpansion, pcDest);
+		}
+		i = uiEnd;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The ECPPThreadMark of the macro psExpansion expands, -1 if it isn't one
+// of ThreadRole.h's marks.
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPIndex::FindThreadMarkKind(SMacroExpansion* psExpansion)
+{
+	int		i;
+
+	for (i = 0; i < CPPTM_NumMarks; i++)
+	{
+		if ((strlen(gaszCPPThreadMarks[i]) == psExpansion->uiNameLength) && (strncmp(gaszCPPThreadMarks[i], psExpansion->szName, psExpansion->uiNameLength) == 0))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The mark expanded into the tokens uiFirst to uiEnd (not included): its
+// thread is the name pasted onto SThreadName_, and it applies to the
+// declaration whose first token is the next written in its file after it,
+// passing semicolons (its own) and what macros make (another mark).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPIndex::GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest)
+{
+	SPreprocessedToken*		psSource;
+	SPreprocessedToken*		psThread;
+	SPreprocessedToken*		psFirst;
+	SPreprocessedToken*		psLast;
+	SCPPIndexThreadMark*	psMark;
+	CSourceFile*			pcFile;
+	size					i;
+	int32					iFirst;
+
+	psThread = NULL;
+	for (i = uiFirst; i < uiEnd; i++)
+	{
+		psSource = pcTokeniser->GetSource(pcTokeniser->Get(i));
+		if (psSource->IsIdentifier() && (psSource->uiLength > CPP_THREAD_NAME_PREFIX_LENGTH) && (strncmp(psSource->szText, CPP_THREAD_NAME_PREFIX, CPP_THREAD_NAME_PREFIX_LENGTH) == 0))
+		{
+			psThread = psSource;
+			break;
+		}
+	}
+	if (psThread == NULL)
+	{
+		return;
+	}
+
+	pcFile = psExpansion->pcFile;
+	iFirst = -1;
+	psFirst = NULL;
+	for (i = uiEnd; i < pcTokeniser->NumTokens(); i++)
+	{
+		psSource = pcTokeniser->GetSource(pcTokeniser->Get(i));
+		if ((psSource->pcFile != pcFile) || (psSource->iExpansion != -1))
+		{
+			continue;
+		}
+		if ((psSource->uiLength == 1) && (psSource->szText[0] == ';'))
+		{
+			continue;
+		}
+		iFirst = (int32)i;
+		psFirst = psSource;
+		break;
+	}
+	if ((iFirst < 0) || (FindAppliedTo(pcTokeniser, pcTree, pcFile, iFirst, &psLast) == NULL))
+	{
+		return;
+	}
+
+	psMark = pcDest->masThreadMarks.Add();
+	psMark->uiFile = (uint32)pcDest->AddFile(pcFile);
+	psMark->iLine = psExpansion->iLine;
+	psMark->iColumn = psExpansion->iColumn;
+	psMark->iFirstLine = psFirst->iLine;
+	psMark->iFirstColumn = psFirst->iColumn;
+	psMark->iLastLine = psLast->iLine;
+	psMark->iLastColumn = psLast->iColumn;
+	psMark->uiKind = (uint8)eKind;
+	psMark->szThread.Init(psThread->szText + CPP_THREAD_NAME_PREFIX_LENGTH, 0, psThread->uiLength - CPP_THREAD_NAME_PREFIX_LENGTH);
+	psMark->iSymbol = FindMarkedKey(pcTree, pcKeys, pasTokens, uiFirstEntry, iFirst, psMark, pcDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The key of what psMark's declaration declares, iFirst its first token:
+// the first name declared or defined in its place, or in a function's
+// body (where a declaration declares a local), the function.  -1 if
+// neither.
+//
+//////////////////////////////////////////////////////////////////////////
+int32 CCPPIndex::FindMarkedKey(CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest)
+{
+	CCPPSyntax*			pcContainer;
+	SCPPIndexEntry*		psEntry;
+	CChars				szKey;
+	ECPPSymbolKind		eKind;
+	size				i;
+	int32				iKey;
+
+	pcContainer = pasTokens->Get((size)iFirst)->pcContainer;
+	if (pcContainer && (pcContainer->GetKind() == CPPS_FunctionDefinition) && (pcContainer->miFirstToken < iFirst))
+	{
+		iKey = -1;
+		szKey.Init();
+		if (GetContainerKey(pcKeys, pcTree, pcContainer, &szKey, &eKind))
+		{
+			iKey = (int32)pcDest->AddKey(szKey.Text(), eKind);
+		}
+		szKey.Kill();
+		return iKey;
+	}
+
+	for (i = uiFirstEntry; i < pcDest->masEntries.NumElements(); i++)
+	{
+		psEntry = pcDest->masEntries.Get(i);
+		if ((psEntry->uiFile != psMark->uiFile) || ((psEntry->uiRole != CPPIR_Declaration) && (psEntry->uiRole != CPPIR_Definition)) || (pcDest->maiKinds.GetValue(psEntry->uiKey) == CPPSK_Macro))
+		{
+			continue;
+		}
+		if ((psEntry->iLine < psMark->iFirstLine) || ((psEntry->iLine == psMark->iFirstLine) && (psEntry->iColumn < psMark->iFirstColumn)))
+		{
+			continue;
+		}
+		if ((psEntry->iLine > psMark->iLastLine) || ((psEntry->iLine == psMark->iLastLine) && (psEntry->iColumn > psMark->iLastColumn)))
+		{
+			continue;
+		}
+		return (int32)psEntry->uiKey;
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPIndexBodies* CCPPIndex::GetBodies(void)
@@ -791,6 +1085,26 @@ size CCPPIndex::NumSuppressions(void) const
 SCPPIndexSuppression* CCPPIndex::GetSuppression(size uiIndex)
 {
 	return masSuppressions.Get(uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CCPPIndex::NumThreadMarks(void) const
+{
+	return masThreadMarks.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPIndexThreadMark* CCPPIndex::GetThreadMark(size uiIndex)
+{
+	return masThreadMarks.Get(uiIndex);
 }
 
 
@@ -914,6 +1228,8 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 	uint32				uiFile;
 	SCPPIndexSuppression*	psSuppression;
 	SCPPIndexSuppression*	psUnitSuppression;
+	SCPPIndexThreadMark*	psMark;
+	SCPPIndexThreadMark*	psUnitMark;
 
 	aiSymbols.Init();
 	for (i = 0; i < pcUnit->mcKeys.NumElements(); i++)
@@ -971,6 +1287,29 @@ void CCPPIndex::Merge(CCPPIndexUnit* pcUnit)
 			*psSuppression = *psUnitSuppression;
 			psSuppression->uiFile = uiFile;
 			psSuppression->szNames.Init(psUnitSuppression->szNames.Text());
+		}
+	}
+
+	//The ThreadRole.h marks, each once, as the suppressions.
+	for (i = 0; i < pcUnit->masThreadMarks.NumElements(); i++)
+	{
+		psUnitMark = pcUnit->masThreadMarks.Get(i);
+		uiFile = (uint32)aiFiles.GetValue(psUnitMark->uiFile);
+		for (j = 0; j < masThreadMarks.NumElements(); j++)
+		{
+			psMark = masThreadMarks.Get(j);
+			if ((psMark->uiFile == uiFile) && (psMark->iLine == psUnitMark->iLine) && (psMark->iColumn == psUnitMark->iColumn))
+			{
+				break;
+			}
+		}
+		if (j == masThreadMarks.NumElements())
+		{
+			psMark = masThreadMarks.Add();
+			*psMark = *psUnitMark;
+			psMark->uiFile = uiFile;
+			psMark->iSymbol = (psUnitMark->iSymbol >= 0) ? aiSymbols.GetValue((size)psUnitMark->iSymbol) : -1;
+			psMark->szThread.Init(psUnitMark->szThread.Text());
 		}
 	}
 	mcBodies.Merge(&pcUnit->mcBodies, &aiFiles);
@@ -1441,6 +1780,14 @@ void CCPPIndex::RemoveFile(const char* szFileName)
 		{
 			masSuppressions.Get(i - 1)->szNames.Kill();
 			masSuppressions.RemoveAt(i - 1, true);
+		}
+	}
+	for (i = masThreadMarks.NumElements(); i > 0; i--)
+	{
+		if (masThreadMarks.Get(i - 1)->uiFile == (uint32)iFile)
+		{
+			masThreadMarks.Get(i - 1)->szThread.Kill();
+			masThreadMarks.RemoveAt(i - 1, true);
 		}
 	}
 	mcBodies.RemoveFile((uint32)iFile);
@@ -2498,6 +2845,7 @@ char* CCPPIndex::Print(CChars* pszDest)
 	CFileUtil			cFileUtil;
 	CChars				szFile;
 	SCPPIndexSuppression*	psSuppression;
+	SCPPIndexThreadMark*	psMark;
 
 	for (i = 0; i < mapcSymbols.NumElements(); i++)
 	{
@@ -2567,6 +2915,36 @@ char* CCPPIndex::Print(CChars* pszDest)
 		pszDest->Append(psSuppression->iLastLine + 1);
 		pszDest->Append(':');
 		pszDest->Append(psSuppression->iLastColumn + 1);
+		pszDest->AppendNewLine();
+	}
+	for (i = 0; i < masThreadMarks.NumElements(); i++)
+	{
+		psMark = masThreadMarks.Get(i);
+		szFile.Init();
+		cFileUtil.GetFileName(&szFile, mcFiles.GetKey(psMark->uiFile));
+		pszDest->Append(GetCPPThreadMarkName((ECPPThreadMark)psMark->uiKind));
+		pszDest->Append('(');
+		pszDest->Append(psMark->szThread);
+		pszDest->Append(") ");
+		pszDest->Append(szFile);
+		pszDest->Append(':');
+		pszDest->Append(psMark->iLine + 1);
+		pszDest->Append(':');
+		pszDest->Append(psMark->iColumn + 1);
+		pszDest->AppendNewLine();
+		pszDest->Append("  ");
+		pszDest->Append(szFile);
+		szFile.Kill();
+		pszDest->Append(':');
+		pszDest->Append(psMark->iFirstLine + 1);
+		pszDest->Append(':');
+		pszDest->Append(psMark->iFirstColumn + 1);
+		pszDest->Append(" to ");
+		pszDest->Append(psMark->iLastLine + 1);
+		pszDest->Append(':');
+		pszDest->Append(psMark->iLastColumn + 1);
+		pszDest->Append(' ');
+		pszDest->Append((psMark->iSymbol >= 0) ? mapcSymbols.GetPtr((size)psMark->iSymbol)->mszKey.Text() : "(none)");
 		pszDest->AppendNewLine();
 	}
 	return pszDest->Text();

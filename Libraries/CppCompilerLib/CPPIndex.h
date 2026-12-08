@@ -34,6 +34,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 class CCPPSyntaxLinkageSpecification;
 class CSourceFile;
+struct SMacroExpansion;
 
 
 enum ECPPIndexRole
@@ -171,6 +172,43 @@ typedef CArrayTemplate<SCPPIndexSuppression>	CArrayIndexSuppressions;
 void KillIndexSuppressions(CArrayIndexSuppressions* pasSuppressions);
 
 
+//The marks of BaseLib's ThreadRole.h, for HCP65-IDE's InspectionLib's ThreadRole check (CommonLibraries'
+//ThreadSafetyPlan.txt step 26).
+enum ECPPThreadMark
+{
+	CPPTM_Role,		//THREAD_ROLE: a thread object.
+	CPPTM_Runs,		//THREAD_RUNS: a function handing a job on to the thread.
+	CPPTM_Waits,	//THREAD_WAITS: a function waiting for the thread.
+	CPPTM_On,		//THREAD_ON: a function that runs on the thread.
+
+	CPPTM_NumMarks
+};
+
+
+//A ThreadRole.h mark: the thread it names (SThreadName_Edits, THREAD_NAME's, is Edits), where the mark is written,
+//the declaration it applies to (as a //noinspection comment's: the outermost one whose first token is the next after
+//the mark and its semicolon, from that token's place to its last token's), and the symbol that declaration declares
+//(the first name declared or defined in it; in a function's body, which declares none, the function).  All 0 based.
+struct SCPPIndexThreadMark
+{
+	uint32	uiFile;
+	int32	iLine;
+	int32	iColumn;
+	int32	iFirstLine;
+	int32	iFirstColumn;
+	int32	iLastLine;
+	int32	iLastColumn;
+	int32	iSymbol;		//In a unit, its key in the unit's keys; in an index, the symbol's index.  -1 if neither.
+	uint8	uiKind;			//ECPPThreadMark.
+	CChars	szThread;
+};
+
+
+typedef CArrayTemplate<SCPPIndexThreadMark>	CArrayIndexThreadMarks;
+void		KillIndexThreadMarks(CArrayIndexThreadMarks* pasMarks);
+const char*	GetCPPThreadMarkName(ECPPThreadMark eKind);
+
+
 //What one translation unit declares and uses, gathered without touching an index (so units can be gathered on
 //several threads at once) and then merged into one (CCPPIndex::Merge).
 class CCPPIndexUnit
@@ -184,6 +222,7 @@ public:
 	CArrayInt			maiBaseLinks;	//Triples: a class's key, one of its base classes' key and the file (in mcFiles) saying so.
 	CArrayInt			maiVirtuals;	//Pairs: the key of a member function declared virtual, override or final, and the file.
 	CArrayIndexSuppressions	masSuppressions;	//The //noinspection comments, their files in mcFiles.
+	CArrayIndexThreadMarks	masThreadMarks;		//The ThreadRole.h marks, their files in mcFiles.
 	CCPPIndexBodies		mcBodies;		//The function bodies, their files in mcFiles.
 	CHashMapLongTemplate<int32>	mcCachedKeys;	//A symbol's (or a function declarator's) key, by its address: -1 if it has none.
 	CSourceFile*		mpcLastFile;	//The file the last name added was in,
@@ -275,6 +314,7 @@ protected:
 	CArrayIndexBaseLinks	masBaseLinks;	//Each class's base classes, by the files saying so; the symbols' maiBases and
 	CArrayIndexVirtuals		masVirtuals;	//maiDerived and mbVirtual are made from these.
 	CArrayIndexSuppressions	masSuppressions;	//The files' //noinspection comments (GatherSuppressions).
+	CArrayIndexThreadMarks	masThreadMarks;		//The files' ThreadRole.h marks (GatherThreadMarks).
 	CCPPIndexBodies			mcBodies;		//The files' function bodies (CCPPIndexBodies::Gather).
 	CHashMapLongTemplate<int32>	mcHierarchyKeys;	//Each link's and virtual's key (GetHierarchyKey): each is kept once.
 
@@ -299,13 +339,20 @@ public:
 	char*				Print(CChars* pszDest);
 	size				NumSuppressions(void) const;
 	SCPPIndexSuppression*	GetSuppression(size uiIndex);
+	size				NumThreadMarks(void) const;
+	SCPPIndexThreadMark*	GetThreadMark(size uiIndex);
 	CCPPIndexBodies*	GetBodies(void);
 
 protected:
 	static void			GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	static void			GatherSuppressions(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
 	static void			GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, const char* szNames, int32 iEnd, CCPPIndexUnit* pcDest);
+	static CCPPSyntax*	FindAppliedTo(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, int32 iFirst, SPreprocessedToken** ppsLast);
 	static CCPPSyntax*	FindSuppressed(CCPPSyntax* pcNode, int32 iToken, bool bRoot);
+	static void			GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
+	static void			GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest);
+	static int			FindThreadMarkKind(SMacroExpansion* psExpansion);
+	static int32		FindMarkedKey(CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest);
 	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest);
 	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint8 uiFlags, CCPPIndexUnit* pcDest);
 	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);

@@ -2672,6 +2672,97 @@ int F(void) { return 3; }\n");
 }
 
 
+#define TEST_INDEX_THREAD_MARKS "\
+#define THREAD_NAME(Name)	struct SThreadName_##Name\n\
+#define THREAD_ROLE(Name)	static_assert(sizeof(SThreadName_##Name*) != 0, \"Thread role\")\n\
+#define THREAD_RUNS(Name)	static_assert(sizeof(SThreadName_##Name*) != 0, \"Thread runs\")\n\
+#define THREAD_WAITS(Name)	static_assert(sizeof(SThreadName_##Name*) != 0, \"Thread waits\")\n\
+#define THREAD_ON(Name)		static_assert(sizeof(SThreadName_##Name*) != 0, \"Thread on\")\n\
+THREAD_NAME(Window);\n\
+THREAD_NAME(Edits);\n\
+THREAD_NAME(Runner);\n\
+struct CJobs { void Wait(void) {} };\n\
+class CModel\n\
+{\n\
+public:\n\
+	THREAD_ROLE(Edits);\n\
+	CJobs	mcEdits;\n\
+\n\
+	//The job goes to the edits thread.\n\
+	THREAD_RUNS(Edits);\n\
+	int		Run(int (*fJob)(int), int iValue);\n\
+	THREAD_WAITS(Runner);\n\
+	void	Pause(void);\n\
+};\n\
+THREAD_ROLE(Runner);\n\
+CJobs gcJobs;\n\
+THREAD_ON(Window);\n\
+THREAD_ON(Edits);\n\
+int CModel::Run(int (*fJob)(int), int iValue) { return fJob(iValue); }\n\
+void CModel::Pause(void)\n\
+{\n\
+	THREAD_ON(Window);\n\
+	int	i = 0;\n\
+	mcEdits.Wait();\n\
+}\n"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A ThreadRole.h mark applies to the declaration after it and its
+// semicolon, as a "//noinspection" comment does, past comments and other
+// marks, and is of the first name that declaration declares; one in a
+// function's body is of the function.  Its thread is the name it pastes
+// onto SThreadName_.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexThreadMarks(void)
+{
+	CCPPIndex			cIndex;
+	CChars				sz;
+	const char*			szMarks;
+	SCPPIndexThreadMark*	psMark;
+
+	cIndex.Init();
+	IndexText(&cIndex, "T.cpp", TEST_INDEX_THREAD_MARKS);
+
+	AssertInt(7, (int)cIndex.NumThreadMarks());
+	psMark = cIndex.GetThreadMark(0);
+	AssertInt(CPPTM_Role, psMark->uiKind);
+	AssertString("Edits", psMark->szThread.Text());
+	AssertString("CModel::mcEdits", cIndex.GetSymbol((size)psMark->iSymbol)->mszKey.Text());
+
+	sz.Init();
+	cIndex.Print(&sz);
+	szMarks = strstr(sz.Text(), "\nTHREAD_");
+	AssertNotNull(szMarks);
+	AssertString("\
+THREAD_ROLE(Edits) T.cpp:13:2\n\
+  T.cpp:14:2 to 14:15 CModel::mcEdits\n\
+THREAD_RUNS(Edits) T.cpp:17:2\n\
+  T.cpp:18:2 to 18:40 CModel::Run(int(*)(int), int)\n\
+THREAD_WAITS(Runner) T.cpp:19:2\n\
+  T.cpp:20:2 to 20:18 CModel::Pause()\n\
+THREAD_ROLE(Runner) T.cpp:22:1\n\
+  T.cpp:23:1 to 23:13 gcJobs\n\
+THREAD_ON(Window) T.cpp:24:1\n\
+  T.cpp:26:1 to 26:70 CModel::Run(int(*)(int), int)\n\
+THREAD_ON(Edits) T.cpp:25:1\n\
+  T.cpp:26:1 to 26:70 CModel::Run(int(*)(int), int)\n\
+THREAD_ON(Window) T.cpp:29:2\n\
+  T.cpp:30:2 to 30:11 CModel::Pause()\n", szMarks + 1);
+	sz.Kill();
+
+	//Indexed again (as a header two units include is, with no CCPPIndexedFiles), each mark is kept once.
+	IndexText(&cIndex, "T.cpp", TEST_INDEX_THREAD_MARKS);
+	AssertInt(7, (int)cIndex.NumThreadMarks());
+
+	cIndex.RemoveFile("T.cpp");
+	AssertInt(0, (int)cIndex.NumThreadMarks());
+	cIndex.Kill();
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // A body as the DuplicatedCode check sees it: its name and place, its
@@ -2824,6 +2915,7 @@ void TestCppIndex(void)
 	TestCppIndexPrivateMember();
 	TestCppIndexWriteRead();
 	TestCppIndexSuppressions();
+	TestCppIndexThreadMarks();
 	TestCppIndexBodies();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();
