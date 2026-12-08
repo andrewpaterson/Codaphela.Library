@@ -174,6 +174,84 @@ void TestObjectDirtyOnPrimitiveAssignment(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A class's second object: Class() runs for the first only, so the second's primitives must be told their object some
+// other way, or assigning one doesn't mark it dirty and the change isn't saved.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectDirtyOnPrimitiveAssignmentSecondObject(void)
+{
+	Ptr<CTestObjectWithFields>	pFirst;
+	Ptr<CTestObjectWithFields>	pSecond;
+	OIndex						oi;
+	CCodabase*					pcDatabase;
+	CSequence*					pcSequence;
+	CFileUtil					cFileUtil;
+	Ptr<CRoot>					pRoot;
+	char						szDirectory[] = "Output" _FS_ "ObjectDirty" _FS_ "Database6";
+
+	cFileUtil.RemoveDir(szDirectory);
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+
+
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase->Open();
+	ObjectsInit(pcDatabase, pcSequence);
+	TestObjectDirtyAddConstructors();
+
+	pRoot = ORoot();
+	pFirst = OMalloc<CTestObjectWithFields>();
+	pSecond = OMalloc<CTestObjectWithFields>();
+	oi = pSecond->GetIndex();
+	pRoot->Add(pFirst);
+	pRoot->Add(pSecond);
+	ObjectsFlush();
+	AssertFalse(pSecond.IsDirty());
+
+	pSecond->mi32 = 7;
+	pSecond->mf64 = 2.5;
+	AssertTrue(pSecond.IsDirty());
+	AssertFalse(pFirst.IsDirty());
+
+	ObjectsFlush();
+	pFirst = NULL;
+	pSecond = NULL;
+	pRoot = NULL;
+	pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	ObjectsKill(false);
+
+
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase->Open();
+	ObjectsInit(pcDatabase, pcSequence);
+
+	pSecond = gcObjects.Get(oi);
+	AssertTrue(pSecond.IsNotNull());
+	AssertInt((int32)7, pSecond->mi32);
+	AssertDouble(2.5, pSecond->mf64, 3);
+	pSecond = NULL;
+
+	ObjectsFlush();
+	pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	ObjectsKill(false);
+
+
+	DataIOKill();
+	TypesKill();
+	MemoryKill();
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectDirtyOnPointerAssignment(void)
@@ -562,6 +640,7 @@ void TestObjectDirty(void)
 
 	TestObjectDirtySimplePrimitiveAssignment();
 	TestObjectDirtyOnPrimitiveAssignment();
+	TestObjectDirtyOnPrimitiveAssignmentSecondObject();
 	TestObjectDirtyOnPointerAssignment();
 	TestObjectDirtyOnPrimitiveAssignmentWithEmbedded();
 	TestObjectDirtyString();

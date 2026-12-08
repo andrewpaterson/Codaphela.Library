@@ -104,6 +104,7 @@ protected:
 	CBaseObject*		IterateDirectlyEmbedded(size* puiIndex);
 	void				ValidateEmbeddedConsistency(void) override;
 	void				EmbedPointerFields(void);
+	void				EmbedPrimitiveFields(void);
 	void				EmbedEmbeddedObjectFields(void);
 	void				ClassNotImplemented(void);
 };

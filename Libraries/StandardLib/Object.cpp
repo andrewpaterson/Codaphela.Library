@@ -90,6 +90,7 @@ void CObject::Kill(void)
 void CObject::EmbedFields(void)
 {
 	EmbedPointerFields();
+	EmbedPrimitiveFields();
 	EmbedEmbeddedObjectFields();
 }
 
@@ -113,6 +114,31 @@ void CObject::EmbedPointerFields(void)
 	{
 		pcPointer = ppacPointerFields[i]->GetPointer(this);
 		pcPointer->SetEmbedding(this);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A primitive finds its object to mark it dirty.  Class() tells the primitives of the class's first object only, so
+// every object's are told here (TestObjectDirtyOnPrimitiveAssignmentSecondObject).
+//
+//////////////////////////////////////////////////////////////////////////
+void CObject::EmbedPrimitiveFields(void)
+{
+	size				uiNumFields;
+	CPrimitiveField**	ppacPrimitiveFields;
+	CArrayVoidPtr*		papv;
+	size				i;
+	CPrimitiveObject*	pcPrimitive;
+
+	papv = mpcClass->GetPrimitiveFields();
+	ppacPrimitiveFields = (CPrimitiveField**)papv->GetData();
+	uiNumFields = papv->NumElements();
+	for (i = 0; i < uiNumFields; i++)
+	{
+		pcPrimitive = ppacPrimitiveFields[i]->GetPrimitiveObject(this);
+		pcPrimitive->SetEmbedding(this);
 	}
 }
 
