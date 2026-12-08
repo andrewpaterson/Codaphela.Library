@@ -350,7 +350,44 @@ What they say:
 - GDI's frames with a 10 ms paint are 31 ms apart, Vulkan's 17: the cap's wait of the 7 ms left looks rounded up to
   Windows' 15.6 ms timer, as the program asks for no finer one (timeBeginPeriod) and only the Vulkan driver does.  Not
   proved; a thing to settle apart from this plan.
-- Still to measure for step 0: Linux X11 (Xephyr and XTest), and callgrind's per-event counts.
+- Not measured: Linux X11 (Xephyr and XTest) and callgrind's per-event counts (question 5 below: not now).
+- Found by the way: the IDE froze 10.7 s whenever indexing ended (HCP65-IDE NextIDEWork.txt item 19), and the
+  Processor Board's import into LogiCim takes minutes (LogiCim KicadImporterLib/ImportSpeed.txt).
+
+
+After step 0: the plan parked (2026-12-08)
+-----------------------------------------
+
+My answers to the questions step 0's numbers raised, each put to me on its own:
+
+  1  The thread can't cut latency, so: (a) park this plan, steps 1-7 unbuilt, and get its other gains on one thread.
+     Not chosen: (b) building it for S4, S6 and the stamps alone; (c) Q1's second option, components on the window
+     thread, which is what would cut latency.
+  2  Windows' waits: (a) a high resolution waitable timer in WaitForEvents.  Not chosen: (b) timeBeginPeriod(1)
+     while a window is shown; (c) leaving them at Windows' 15.6 ms tick.
+  3  The Processor Board's import: (a) profiled, written up in ImportSpeed.txt, left for later.
+  4  The IDE's 10.7 s tick: (a) found (Gather's sorted inserts under the index lock) and planned, NextIDEWork.txt 19.
+  5  Step 0 on Linux: (a) not now; measured if this plan is taken up again.  X11 has no S4: its window manager moves
+     a window without stopping the program.
+
+To build instead, each when I say (not started):
+
+A. Painting while the frame is dragged or sized (S4).  On WM_ENTERSIZEMOVE WinGDIWindow starts a timer; each WM_TIMER
+   inside Windows' move loop runs one pass of CWindow::Show's loop without its pump (input, ticks, posted calls,
+   paint); WM_EXITSIZEMOVE stops it.  A posted call or tick that would show a dialog waits for the drag's end (a modal
+   loop inside Windows' move loop is the hazard).  Proof: S4 (RunScenes.ps1 -Only S4) paints through the drag on GDI
+   and Vulkan; a test that a dialog posted during a drag opens after it; live resizing seen.
+B. Input stamped at its message's time.  GetMessageTime (milliseconds of Windows' tick, 10 to 16 ms steps) taken to
+   GetDebugTickCount's clock for each input message, and the events given to InputLib at their own times (Q3's (a),
+   on one thread): double clicks, key repeat and the chords' 0.3 s judged by when the input came, not when it was
+   read.  Proof: S3 with a 100 ms paint, a double click whose clicks fall either side of a paint is still one.
+C. Precise waits on Windows (question 2).  WinGDIWindow::WaitForEvents waits on a timer made with
+   CREATE_WAITABLE_TIMER_HIGH_RESOLUTION and the messages together, not on MsgWaitForMultipleObjectsEx's timeout;
+   today's timeout where the flag fails (before Windows 10 1803).  Proof: an A/B of S3 with a 10 ms paint on GDI,
+   frames 31 ms apart before and 17 after; S1 on GDI.
+
+S6 (8 s of work in a tick) stays as it is: long work belongs on a worker, as the IDE's builds and indexing and the
+emulator's runner are.
 
 
 Questions
