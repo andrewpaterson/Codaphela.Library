@@ -1407,6 +1407,8 @@ Steps
             marks outweigh a header in about 10 files and the index reading a macro's argument.
          3. Which threads they name: every thread object in the four programs and their libraries (11); or the IDE's
             four first.
+            Decided 2026-12-08: all 11, in the four programs ("All 11, four programs"), with the 3 hand-over and wait
+            marks: 14 in about 10 files.
          4. Whether a function with no mark is reported: no, its threads are inferred and one no start reaches is
             the main thread's; or a function with neither a mark nor an inferred thread reported, as Review.
          5. Whether a mark is inferred from where a thread is started: yes, from the thread objects' Run and Start
