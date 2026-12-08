@@ -6,7 +6,9 @@
 #     Writes the cases into ../TestCppCompilerLib/TestCPPConformanceClauseCases.h: each clause's table (gasConformanceClauseN) is replaced,
 #     or added in clause order.  A clause new to the test also needs its CONFORMANCE_GROUP line in TestCPPConformance.cpp.
 #
-# A cases file is Clauses/ClauseNN.txt, or ClauseNNa.txt, ClauseNNb.txt ... for a clause in parts (joined in name order).  A
+# A cases file is Clauses/ClauseNN.txt, or ClauseNNa.txt, ClauseNNb.txt ... for a clause in parts (joined in name order), or
+# Clauses/Differential.txt, the fixed findings of differential testing (CppCompilerLib/DifferentialFindings.txt; its
+# table is gasConformanceDifferential, after the clauses', its group CONFORMANCE_GROUP(Differential, ...)).  A
 # case is a line "### Name | expect | reference" and then its source, to the next "###".  expect is the number main
 # returns, the same on both targets and on the host (compare with sizeof, don't return one), or REFUSED for a program
 # the compiler must give an error for.  reference is the standard's paragraphs and a line saying what is tested: it
@@ -18,6 +20,7 @@
 import glob, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLAUSES = os.path.join(HERE, 'Clauses')
+DIFFERENTIAL = os.path.join(CLAUSES, 'Differential.txt')
 HEADER = os.path.join(HERE, '..', 'TestCppCompilerLib', 'TestCPPConformanceClauseCases.h')
 TITLES = {2: 'lexical conventions [lex]', 3: 'basic concepts [basic]', 4: 'standard conversions [conv]', 5: 'expressions [expr]', 6: 'statements [stmt.stmt]', 7: 'declarations [dcl.dcl]', 8: 'declarators [dcl.decl]', 9: 'classes [class]', 10: 'derived classes [class.derived]', 11: 'member access control [class.access]', 12: 'special member functions [special]', 13: 'overloading [over]', 14: 'templates [temp]', 15: 'exception handling [except]', 16: 'preprocessing directives [cpp]', 18: 'language support library [language.support]', 20: 'general utilities library [utilities]', 29: 'atomic operations library [atomics]'}
 NEW = """typedef decltype(sizeof(0)) size_t;
@@ -105,7 +108,7 @@ def table(cases, group):
 def check(arguments):
     only = arguments[arguments.index('-only') + 1:] if '-only' in arguments else []
     files = arguments[:arguments.index('-only')] if '-only' in arguments else arguments
-    files = [os.path.join(CLAUSES, f) for f in files] or [p for paths in clauses().values() for p in paths]
+    files = [os.path.join(CLAUSES, f) for f in files] or [p for paths in clauses().values() for p in paths] + [DIFFERENTIAL]
     with tempfile.TemporaryDirectory() as tmp:
         for path in files:
             cases = read_text(open(path).read()); wrong = 0
@@ -134,6 +137,13 @@ def header():
             s = s[:at] + block.rstrip('\n') + '\n' + s[at:]
         else:
             s = s.rstrip('\n') + '\n' + block
+    #The fixed findings of differential testing: their own table, after every clause's.
+    new = table(read_text(open(DIFFERENTIAL).read()), 'Differential')
+    m = re.search(r'static const SConformanceCase gasConformanceDifferential\[\] =\n\{.*?\n\};\n', s, re.S)
+    if m:
+        s = s[:m.start()] + new + s[m.end():]
+    else:
+        s = s.rstrip('\n') + '\n\n\n//Differential testing\'s findings, fixed (CppCompilerLib/DifferentialFindings.txt).\n' + new
     assert all(ord(c) < 128 for c in s)
     open(HEADER, 'w', newline='\n').write(s)
     print('written', os.path.normpath(HEADER))
