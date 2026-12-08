@@ -286,12 +286,16 @@ Steps
    no "X request" errors logged; copy and paste between them and another program; a TSan build of WindowInputTester under
    Xephyr; the Debug object-thread check.
 
-6. The wake for other threads (Q7).  CWindow::PostFromThread: a call posted from any thread, queued under the queue's
-   lock and run by the UI thread as Post's are (the object isn't held: the poster keeps it alive, as Post's rule says).
-   Sculpt's baker, CProgressDialog's ticker, the emulator's finished flag and the IDE's build poll moved onto it where they
-   now poll.
-   Proof: TestWindowLib (posted from a thread, run in order, cancelled); Sculpt and the LogiCim import by hand; the IDE's
-   build checks.
+6. The wake for other threads (Q7).  PostFromThread: a member call posted from any thread through the factory's queue
+   (not a window pointer the poster would have to keep alive; the factory outlives every window, and a worker is
+   stopped before it goes), queued under the queue's lock, waking the UI thread, and run there in order with the input
+   as Post's calls are.  The object isn't held: it calls CancelPosted before it goes, which removes calls queued from
+   threads too, under the lock.  The reference factories have the same wake.  Moved onto it where they now poll:
+   Sculpt's bake (SCULPT_BAKED_PAUSE, 2 ms), CProgressDialog's ticker (15 ms, LogiCim's import), the IDE's edited files
+   (IDE_EDITS_POLL, 20 ms) and build (IDE_BUILD_POLL, 50 ms), and the emulator runner's finished flag.
+   Proof: TestWindowLib (posted from a thread, run in order with input, cancelled before it runs, posted to a factory
+   with no window shown); Sculpt's bake and the LogiCim import by hand; the IDE's checks (highlighting and builds);
+   the emulator ending its program.
 
 7. Measure again (S1-S6, threads on and off) and decide the default and whether -onethread stays (Q9).  The design moves
    to backends.md (the threads, the queue, who owns what), input.md (event times) and drawing.md (presenting); threads.md's
@@ -365,6 +369,7 @@ Q6. Tests.  (a) Recommended: the reference factories keep no window thread, so T
 Q7. A wake for other threads.  (a) Recommended: CWindow::PostFromThread (step 6), on the queue the window thread already
     wakes the UI thread through, and the pollers moved onto it: Sculpt's 2 ms poll, the progress dialog's 15 ms, the IDE's
     build poll.  Small, and the UI thread sleeps until there is something.  (b) Leave it to a later plan: they keep polling.
+    Answered (2026-12-08): (a), PostFromThread through the factory's queue, and the pollers moved onto it (step 6).
 
 Q8. Vulkan's queue.  (a) Recommended: no lock: every use of the device stays on the UI thread; a Debug check that the
     queue is submitted to and presented on from one thread only.  A lock is added when a later plan uses the device from
