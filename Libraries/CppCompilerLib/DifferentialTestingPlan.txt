@@ -34,7 +34,8 @@ What is known before measuring (2026-12-08)
 
 Nothing here has been run.  These come from reading the code and the tools' sources online.
 
-Tools.  None of csmith, yarpgen, creduce or cvise is installed on dev7 (Ubuntu 24.04.5).  Ubuntu's archive has
+Tools.  None of csmith, yarpgen, creduce or cvise was installed on dev7 (Ubuntu 24.04.5); question 1 installed
+three of them (below).  Ubuntu's archive has
 csmith 2.3.0, creduce 2.11.0, cvise 2.10.0, clang 18, gcc-avr 7.3.0 with avr-libc 2.0.0, and simavr 1.6.  YARPGen
 isn't packaged: it is built from github.com/intel/yarpgen with CMake.  g++ here is 13.3.0 (the findings of
 SmellCheckFindings.txt were checked with g++ 15 on another machine).  24 cores, 305 GB free on /home.
@@ -61,9 +62,10 @@ Csmith 2.3 (from its sources on GitHub, not run here):
     --max-block-depth, --max-expr-complexity, --max-array-dim; --seed; --quiet and --concise.  C++ output:
     --lang-cpp (C++03), --cpp11.
   - There is no option to leave out int16_t and uint16_t, the types whose promotion differs.
-  - It takes the target's widths: --int-size and --ptr-size, or a platform.info file ("integer size = 2",
-    "pointer size = 4") in the folder it runs in, else the host's.  What --int-size 2 changes in what it generates
-    was not read; step 2 measures it.
+  - It takes the target's widths from a platform.info file ("integer size = 2", "pointer size = 4") in the folder
+    it runs in, else the host's.  The --int-size and --ptr-size options are in its newer sources, not in the 2.3.0
+    installed here (its --help hasn't them; its binary has the platform.info strings).  What an integer size of 2
+    changes in what it generates was not read; step 2 measures it.
   - The checksum is printed by platform_generic.h: printf("checksum = %X\n", crc) with crc a uint32_t.  %X takes an
     unsigned int, 16 bits on the W65C816, so that line is wrong there as written.  The runner gives its own
     platform header (step 4).  transparent_crc prints its hashes with %lX of a uint64_t, only when the program is
@@ -124,7 +126,8 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
 
 2.  How much the width of int changes Csmith's checksums.
     - For the programs of step 1's best set that build: their checksums from g++ -m32 and -m64, and, if question 2
-      allows it, from avr-gcc under simavr (int 16, long 32, long long 64), with and without --int-size 2.
+      allows it, from avr-gcc under simavr (int 16, long 32, long long 64), with and without "integer size = 2" in
+      platform.info.
     - Measures: how many checksums differ between -m32 and -m64 (the long width alone), and between -m32 and the 16
       bit int reference (the promotions).  The second count is how many W65C816 findings would be false against
       g++.  Also whether --int-size 2 brings it down, and whether the AVR reference itself fits: its memory (simavr
@@ -245,7 +248,10 @@ To be put one at a time, the recommended answer first.
 
 1.  May I install csmith and cvise from Ubuntu's packages (apt: csmith 2.3.0, cvise 2.10.0), and clang 18 for the
     reducer's second host compiler?  Recommended: yes.  creduce (2.11.0) does the same job as cvise; cvise is its
-    Python successor, faster in parallel and still maintained.  Nothing is installed before you answer.
+    Python successor, faster in parallel and still maintained.  Answered 2026-12-08: yes; installed (Status).
+1b. May libcsmith-dev (Csmith's runtime headers, the same source package) be installed too?  Recommended: yes; the
+    alternative is to copy the headers from Csmith's sources at the 2.3.0 tag into ~/CodaphelaDiff, which is the
+    same files kept by hand.
 2.  What the W65C816 is compared with, given that the promotions differ at a 16 bit int.
     a. (recommended until step 2 measures it) g++ -m32, with avr-gcc under simavr (gcc-avr, avr-libc, simavr from
        Ubuntu) measured in step 2 as the 16 bit int reference.  If AVR's memory is too small for the programs, or
@@ -271,4 +277,8 @@ To be put one at a time, the recommended answer first.
 Status
 ------
 
-2026-12-08: written; questions 1 to 8 open, nothing installed, built or run.
+2026-12-08: written; questions 1 to 8 open, nothing built or run.
+2026-12-08: question 1 answered ("install csmith, cvise and clang 18 from Ubuntu's packages with apt"); installed
+  csmith 2.3.0 (git 30dccd7), cvise 2.10.0 (c8606497) and clang 18.1.3 (the command is clang-18; there is no plain
+  clang).  The csmith package has no runtime headers: csmith.h, safe_math.h and the rest are in libcsmith-dev
+  (question 1b), without which no generated program compiles.
