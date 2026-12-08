@@ -140,12 +140,14 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
       be checked against it), and how long a program takes under simavr.
     - If the AVR can't hold most programs, that is reported with the counts, and question 3 is asked with them.
 
-3.  YARPGen, only if steps 1 and 2 leave Csmith short (question 3).
+3.  YARPGen, only if steps 1 and 2 leave Csmith short (question 3).  Not needed: they didn't (question 3, 2026-12-08:
+    Csmith alone for steps 4 to 9).
     - Build it; generate 100 programs with --std=c (main) and 100 with v1's C99; count as in step 1, and measure the
       width of int as in step 2 (its plain int and short make it worse there).
     - Measures the same shares, and whether its loops and arrays find anything Csmith's programs don't.
 
-4.  The runner.
+4.  The runner.  Its first form exists, as ~/CodaphelaDiff/tools/runner.patch (built and used for steps 1 and 2;
+    applies to HEAD), with step1.py as the driver's start: what steps 1 and 2 settled is in Status, 2026-12-08.
     - TestCppCompilerLib gets a switch beside TEST_CPP_CONFORMANCE_TRY: TEST_CPP_DIFFERENTIAL=<file> builds one
       program for the targets TEST_CPP_DIFFERENTIAL_TARGETS names (W65C816, 65C64 or both), runs each with its
       console kept, and writes one line per target: built or refused (with the first error), what it printed, how
@@ -153,15 +155,19 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
       reuses ConformanceBuild and the two run functions, given a console and a step limit.  On the W65C816 it runs
       with the frame check (CAsmW65C816FrameCheck), as the 65 suites do: a bad store is a finding even when the
       checksum agrees.
-    - The program's checksum is printed by a platform header the runner puts first on the include path:
-      printf("checksum = %08" PRIX32 "\n", crc), so the same text comes from g++ and from Libc65 on both targets.
-    - Hangs: the native program gets 5 s (timeout); a program that doesn't end natively is dropped.  On the
-      targets the step limit is set from step 1's counts (proposed: 50 times the 99th percentile, rounded; the 65
-      suites give 4,000 million).  A program that runs out on a target where the native one ended is a finding.
-    - A driver, Tests/TestCppCompilerLib/Differential/difftest.py, runs the loop: generate, g++ -m32 -O0 and -O2
-      (both must agree, else the program is dropped as one whose meaning isn't defined), the reference for the
-      W65C816 (question 2), then the test program once per program, with -jobs N processes side by side, like
-      RunParallel.py.  One process per program, so a compiler crash costs that program only and is attributed to it.
+    - The program's checksum is printed by Csmith's runtime with our platform_generic.h (two %04X halves, as Libc65
+      has no PRIX32 yet; UNSAFE_FLOAT) and csmith.h's const char*, so the same text comes from g++ and from Libc65
+      on both targets.  The runtime goes in with the driver, as Differential/runtime/, its README saying which
+      files are Csmith 2.3.0's and what was changed (CLAUDE.md: every tracked file says what it is).
+    - Hangs: the native program gets 5 s, and one that takes more than 0.1 s at -O0 is dropped (step 1: every other
+      strictly valid program took 15 ms or less).  The targets get 20 million steps (step 1: at most 416,864 on the
+      W65C816).  A program that runs out on a target where the native one ended is a finding.
+    - A driver, Tests/TestCppCompilerLib/Differential/difftest.py, runs the loop: generate (sets a, with "integer
+      size = 2", and b; as C and as C++ with --cpp11: question 10), gcc or g++ -pedantic-errors (a program it
+      refuses is dropped: about 83% of Csmith's, step 1), -m32 -O0 and -O2 (both must agree, else the program is
+      dropped as one whose meaning isn't defined), then the test program once per program, with -jobs N processes
+      side by side, like RunParallel.py.  One process per program, so a compiler crash costs that program only and
+      is attributed to it.  The AVR isn't run (question 9): it is triage's (step 7).
     - It runs from a private copy of Tests/TestCppCompilerLib (CLAUDE.md), never in the shared one.
     - Measures: programs per hour on dev7 at -jobs 12, split into generate, g++, compile and run.
 
@@ -189,7 +195,8 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
 
 7.  Triage: whose fault it is.  Each reduced program is put in one of four piles, in this order:
     a. undefined or implementation-defined behaviour the generator let through: the host compilers or the
-       sanitizers disagree, or the program depends on a width (step 2's kind) or on signed narrowing.  Reported to
+       sanitizers disagree, or the program depends on a width (step 2's kind: a W65C816-only difference is run on
+       the AVR, question 9; if the AVR agrees with the W65C816 it is the width) or on signed narrowing.  Reported to
        Csmith's project only if it is Csmith's bug and I agree; otherwise the generator's options or the runner's
        filter are changed so it doesn't come again.
     b. g++'s bug: g++ -O0 and -O2, or g++ and clang, disagree on a defined program.  Rare; noted and dropped.
@@ -213,14 +220,16 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
       value that depends on the target), "### DiffNNName | expect | DifferentialFindings.txt NN", in a cases file of
       its own (Conformance/Clauses/Differential.txt) and its own group, so clauses.py check runs it through g++ and
       the conformance lists keep it.  A refusal fixed gets its valid case; a crash its program.  clauses.py reads
-      only Clause[0-9][0-9]*.txt: the file's name or that pattern is question 7.
+      only Clause[0-9][0-9]*.txt, so it is changed to read Differential.txt too (question 7).
+    - DifferentialFindings.txt was opened early (question 11, 2026-12-08), with step 1's two findings.
     - The fix is checked as Cpp14CompliancePlan.txt's "How a change is checked" says (TestCppCompilerLib, the lists,
       the 65 suites, TestLibc65, the HCP65 builds).
 
 9.  A night's run.
-    - Measured from step 4's rate, not estimated here.  As a guide only: if a program takes about 2 s to compile
-      and 2 s to run per target, 12 jobs make about 5,000 programs in 8 hours on both targets.  The real figure goes
-      here after step 4.
+    - Measured from step 4's rate.  What step 1 gives meanwhile: 1,800 programs in 16 minutes at 12 jobs, the
+      machine shared, every program gcc could run going through the runner (about 4 s for both targets).  With
+      only the strictly valid sixth run on the targets, the generating and gcc's checks become most of the time:
+      the night's count is step 4's to measure.
     - Run after a day's work is committed, from a git archive HEAD snapshot (CLAUDE.md's sweep rule), with 12 jobs
       at normal priority (question 5).
     - Disk: the snapshot's build (about 9 GB for a sweep's build; this needs only TestCppCompilerLib Release x64,
@@ -235,14 +244,13 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     can't help with: the optimiser's changes on programs of one meaning.  Planned when steps 1 to 9 have run for a
     while.
 
-11. Later, if step 1 says so: a generator of our own (question 3) for the C++ this compiler compiles and Csmith
+11. Later, when wanted (question 3, 2026-12-08): a generator of our own for the C++ this compiler compiles and Csmith
     doesn't write: overloaded functions and operators, implicit conversions in calls (where 89 and 90 were), user
     conversions, constructors and destructors with temporaries, templates and their deduction, references, enums,
     virtual calls, member pointers, default arguments.  Every value in it is a fixed width type and every operation
     casts its operands to the width it is done in first (int32_t or int64_t), so no promotion depends on int: then
     g++ -m32 is the reference for both targets, with no AVR.  Programs ask overload resolution's questions by
-    printing which overload was called.  It is a Python script in Differential/ beside the driver; its size is
-    estimated when question 3 is answered.
+    printing which overload was called.  It is a Python script in Differential/ beside the driver.
 
 12. Libc65 and the preprocessor: what building steps 1 and 2 found missing (question 12: added to this plan as
     work, 2026-12-08).  The runner works round each, so steps 4 to 9 don't wait for this one.  Built when I say so,
