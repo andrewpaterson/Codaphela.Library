@@ -538,3 +538,11 @@ Status
     messages; a C 202's initialiser (&g_64[5].f3) builds without the bit-field (2026-12-08/probes m1.c to m3.c).
   - Kept: the reductions of step 1's programs in ~/CodaphelaDiff/step1-failures (outcome.json made from step 1's
     results), a C 46's in its run's failures folder.
+2026-12-08: finding 1 fixed as I picked it ("Go with the obvious change please"): 7ab6fc187, with its cases in
+  Tests/TestCppCompilerLib/Conformance/Clauses/Differential.txt; so step 8's file is begun: clauses.py reads it
+  (check and header, its own table and group: 6bafa6134).
+  DifferentialFindings.txt 1 says what was checked.  The probes found more than the finding: a default constructed
+  global array of arrays of a class built on the W65C816 with its constructors never run (wrong code, silent),
+  fixed by the same change.  Checks 3 to 5 of "How a change is checked" ran from a snapshot by
+  ~/CodaphelaDiff/tools/verify.sh (a copy of the earlier session's, whose scratchpad paths were gone), the 65 suites
+  run whole on both targets, not only compiled.

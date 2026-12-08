@@ -34,6 +34,16 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
        struct {
          signed f5;
        } g_31[][1] = {6};
+   Since: 7ab6fc187 (2026-12-08).  CCPPGlobals::GlobalDeclaration and StaticLocal choose the class's path by the
+   innermost element (SCPP65Type::InnermostElement), as you asked: "Go with the obvious change please".  Tried
+   first on 13 probes (2026-12-08/probes/f1), each returning 0 under g++: before, 10 were refused on one target or
+   both, and p08.cpp (S g[2][3] of a class with a default constructor, no initialiser) built on the W65C816 and
+   returned -12: its constructors never ran, wrong code without a word.  After, all 13 return 0 on both targets.
+   Cases: Differential.txt's Diff01ArrayOfArraysOfClass, Diff01ArrayOfArraysConstructed and
+   Diff01LocalArrayOfArraysOfClass (constant, brace-elided, three deep, const, zero-filled, pointer tables,
+   constructed, not constant, constexpr, with a destructor, static local, thread_local).  Checked: TestCppCompilerLib
+   283,043 run, 0 failed, the new group 3 of 3 on both targets and in the IDE's check; the three 65 suites and
+   TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.
 
 
 2. A bit-field wider than a 16 bit int: refused in C++, where it is valid, and often for the wrong reason
