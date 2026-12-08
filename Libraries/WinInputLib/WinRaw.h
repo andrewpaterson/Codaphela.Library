@@ -35,6 +35,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "InputLib/KeyboardKeyList.h"
 
 
+//Milliseconds: a WM_INPUT's time older than this is taken as now.
+#define WIN_RAW_INPUT_MAX_AGE	5000
+
+
 enum ERawDeviceType
 {
 	RDT_Mouse,
@@ -129,6 +133,7 @@ struct SRawInputEvent
 {
 	ERawDeviceType	eType;
 	HANDLE			hDevice;
+	int64			iTick;  //When Windows had it (its WM_INPUT's GetMessageTime), on GetDebugTickCount's clock.
 	union
 	{
 		SRawMouseEvent		sMouse;
@@ -166,6 +171,7 @@ public:
 
 
 void WinRawInputEvent(CWinRawInput* pcWinRaw, void* pRawInput);
+int64 WinRawInputTick(void);
 void WinRawInputCallback(void* pvWinRaw, void* pvRawInput);
 
 

@@ -2610,7 +2610,7 @@ void CComponentInput::StartRepeat(SComponentInputEvent* psTaken, CComponent* pcC
 	msRepeatEvent.bPass = false;
 	msRepeatEvent.bLayoutKept = false;
 	mpcRepeatComponent = pcComponent;
-	miRepeatDue = Now() + muiRepeatDelay;
+	miRepeatDue = Now() - GetEventAge(psTaken->psWindowEvent) + muiRepeatDelay;
 	mbRepeating = true;
 }
 
@@ -2699,6 +2699,26 @@ void CComponentInput::SetClock(int64 iNow)
 int64 CComponentInput::Now(void)
 {
 	return (miClock >= 0) ? miClock : GetDebugTickCount();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many milliseconds ago psWindowEvent came (its source's GetTick),
+// 0 for one with no source.  A held key repeats a delay after it was
+// pressed, not after the press was read.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CComponentInput::GetEventAge(SWindowInputEvent* psWindowEvent)
+{
+	int64	iAge;
+
+	if ((mpcSource == NULL) || (psWindowEvent == NULL))
+	{
+		return 0;
+	}
+	iAge = GetDebugTickCount() - mpcSource->GetTick(psWindowEvent->uiTime);
+	return (iAge > 0) ? iAge : 0;
 }
 
 

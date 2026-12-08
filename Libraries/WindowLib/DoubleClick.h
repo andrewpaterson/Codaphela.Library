@@ -57,6 +57,7 @@ struct SDoubleClick
 
 	void	Init(void);
 	bool	Released(int32 iKey, int x, int y);
+	bool	Released(int32 iKey, int x, int y, int64 iMilliseconds);
 	void	Forget(void);
 };
 

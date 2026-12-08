@@ -15,6 +15,8 @@ protected:
 	CChars*		mpszLog;
 
 public:
+	int64		miCommandTime;  //What GetInputTime said when the last command came.
+
 	void	Init(Ptr<CWindow> pWindow, const char* szName, CChars* pszLog, bool bCanGetFocus);
 	void	Class(void) override;
 	void	Free(void) override;

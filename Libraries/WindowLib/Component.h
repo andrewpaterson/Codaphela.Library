@@ -119,6 +119,7 @@ public:
 	virtual	void				PopupItemClicked(Ptr<CComponent> pContent, Ptr<CComponent> pItem);
 			Ptr<CComponent>		GetParent(void) const;
 			Ptr<CWindow>		GetWindow(void) const;
+			int64				GetInputTime(void);
 			void				MoveToWindow(Ptr<CWindow> pWindow);
 			void				SetCursor(ENativeCursor eCursor);
 			ENativeCursor		GetCursor(void) const;

@@ -113,7 +113,7 @@ void CInputChords::InputEvent(CInputDeviceValue* psEvent)
 		sValue.fValue = psEvent->fValue;
 		sValue.pcDevice = psEvent->pcDevice;
 		sValue.pcSource = psEvent->pcSource;
-		sValue.uiTime = muiTime;
+		sValue.uiTime = psEvent->uiTime;
 		sValue.bCarried = false;
 		AddEvent(NULL, &sValue);
 		return;
@@ -141,7 +141,7 @@ void CInputChords::InputEvent(CInputDeviceValue* psEvent)
 	psHistory->fValue = psEvent->fValue;
 	psHistory->pcDevice = psEvent->pcDevice;
 	psHistory->pcSource = psEvent->pcSource;
-	psHistory->uiTime = muiTime;
+	psHistory->uiTime = psEvent->uiTime;
 	psHistory->bCarried = false;
 
 	Match(psEvent);

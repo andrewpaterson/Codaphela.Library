@@ -156,6 +156,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	muiPostedBatch = 0;
 	mcTimer.Init();
 	mbPassing = false;
+	miInputTick = -1;
 	mpcMoving = NULL;
 	mcClosed.Init();
 	mcOwnedShown.Init();
@@ -220,6 +221,7 @@ void CWindow::Class(void)
 	U_Size(muiRedrawMismatches);
 	U_Data(CTimer, mcTimer);
 	U_Bool(mbPassing);
+	U_Int64(miInputTick);
 	U_Pointer(mpcMoving);
 	M_Pointer(mpWindowTick);
 	U_Bool(mbTicking);
@@ -455,6 +457,19 @@ void CWindow::MoveLoopEnded(void)
 bool CWindow::IsMoveLoopRunning(void)
 {
 	return GetLoopWindow()->mpcMoving != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// When the input being given came, GetDebugTickCount's milliseconds, for
+// what is judged by time, as double clicks are: a press read late, after
+// a long paint, still counts from when it was made.  Now outside input.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CWindow::GetInputTime(void)
+{
+	return (miInputTick >= 0) ? miInputTick : GetDebugTickCount();
 }
 
 
@@ -1228,6 +1243,7 @@ void CWindow::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcCompone
 	Ptr<CWindow>	pHeld;
 	bool			bOwned;
 	bool			bLayoutKept;
+	int64			iOuterTick;
 
 	pHeld = this;
 	bOwned = mpOwner.IsNotNull();
@@ -1243,9 +1259,12 @@ void CWindow::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcCompone
 	{
 		InputTimesRecord("input", psWindowEvent->pcSource->GetFriendlyName(), (psWindowEvent->fValue != 0.0f) ? 1 : 0);
 	}
+	iOuterTick = miInputTick;
+	miInputTick = (pcComponentInput && pcComponentInput->GetSource()) ? pcComponentInput->GetSource()->GetTick(psWindowEvent->uiTime) : GetDebugTickCount();
 	miInputDepth++;
 	bLayoutKept = mcFocus.Input(psWindowEvent, pcComponentInput);
 	miInputDepth--;
+	miInputTick = iOuterTick;
 	if (bOwned && mpOwner.IsNull())
 	{
 		return;

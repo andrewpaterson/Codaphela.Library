@@ -807,6 +807,18 @@ Ptr<CWindow> CComponent::GetWindow(void) const { return mpWindow; }
 
 //////////////////////////////////////////////////////////////////////////
 //
+// When the input being handled came (CWindow::GetInputTime), now if the
+// component is in no window.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CComponent::GetInputTime(void)
+{
+	return mpWindow.IsNotNull() ? mpWindow->GetInputTime() : GetDebugTickCount();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // What the component shows has changed: it and its children draw again
 // at the next paint, which is soon.  Call it whenever a component's look
 // changes; a window that redraws only what changed (see

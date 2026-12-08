@@ -38,6 +38,8 @@ void CWindowInputSource::Init(Ptr<CInput> pInput)
 	mpInput = pInput;
 	mapcDevices.Init();
 	mcTimer.Init();
+	muiUpdateTime = 0;
+	miUpdateTick = GetDebugTickCount();
 	masEvents.Init();
 	masForgotten.Init();
 
@@ -65,6 +67,8 @@ void CWindowInputSource::Class(void)
 	U_Pointer(mpcVirtual);
 	U_Unknown(CArrayInputDevicePtr, mapcDevices);
 	U_Data(CTimer, mcTimer);
+	U_UInt32(muiUpdateTime);
+	U_Int64(miUpdateTick);
 	U_Unknown(CArrayWindowInputEvent, masEvents);
 	U_Unknown(CArrayTemplate<SInputDeviceValueSource>, masForgotten);
 }
@@ -170,7 +174,9 @@ void CWindowInputSource::Update(void)
 
 	mcTimer.Update();
 	masEvents.ReInit();
-	mpInput->Update((uint32)mcTimer.GetTotalTimeInMillieconds());
+	muiUpdateTime = (uint32)mcTimer.GetTotalTimeInMillieconds();
+	miUpdateTick = GetDebugTickCount();
+	mpInput->Update(muiUpdateTime);
 	RememberLetGo();
 
 	pasChordsEvents = mpcVirtual->GetChords()->GetEvents();
@@ -179,6 +185,19 @@ void CWindowInputSource::Update(void)
 	{
 		Queue(pasChordsEvents->Get(i));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An event's time (SWindowInputEvent::uiTime, on the input's clock) on
+// GetDebugTickCount's: when it came, which on Windows is its message's
+// time, else when it was read.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CWindowInputSource::GetTick(uint32 uiTime) const
+{
+	return miUpdateTick - (int64)(uint32)(muiUpdateTime - uiTime);
 }
 
 

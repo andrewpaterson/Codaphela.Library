@@ -2,6 +2,7 @@
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalDataTypesIO.h"
+#include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
 #include "InputLib/Input.h"
 //#include "WinInputLib/WinInput.h"
@@ -462,6 +463,90 @@ void TestInputChordsEvictionAge(void)
 	AssertChordsEvents(&pInput, pcDetail, pcVirtual, NULL, 0.0f, 5310, "");
 	AssertChordsEvents(&pInput, pcDetail, pcVirtual, NULL, 0.0f, 5311, "Space 1, Space 0");
 	AssertSize(0, cPlayer.GetEvents()->NumElements());
+
+	cPlayer.Kill();
+	ORoot()->Remove(pInput);
+	pInput = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The time of each value read by an update (CInputDeviceValue::uiTime):
+// on uiTime's clock, as long before it as the native input said it had
+// it (CInputDeviceValues::SetTick), but not before the last update.
+//
+//////////////////////////////////////////////////////////////////////////
+void AssertValueTimes(CInputDevice* pcDevice, uint32 uiEarliest, uint32 uiLatest)
+{
+	CInputDeviceValue*	pcValue;
+	size				uiValues;
+
+	uiValues = 0;
+	pcValue = pcDevice->GetInputValues()->StartIteration();
+	while (pcValue)
+	{
+		AssertTrue((pcValue->uiTime >= uiEarliest) && (pcValue->uiTime <= uiLatest));
+		uiValues++;
+		pcValue = pcDevice->GetInputValues()->Iterate(pcValue);
+	}
+	AssertTrue(uiValues > 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chords judge an input's age from when it came, not when it was
+// read (WindowThreads.txt item B): B tapped 150 ms before the update
+// that read it is let through at the next, Quick's 100 ms having gone.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestInputChordsEventTimes(void)
+{
+	Ptr<CInput>				pInput;
+	CPlayer					cPlayer;
+	CProgramDeviceDetail*	pcDetail;
+	CInputVirtualDevice*	pcVirtual;
+	CInputDevice*			pcDevice;
+
+	pInput = OMalloc<CInput>((CNativeInput*)NULL);
+	ORoot()->Add(pInput);
+	pcDetail = AddProgrammaticDevice(pInput->GetProgramInput());
+	pInput->AddProgramInput();
+	cPlayer.Init();
+
+	pcDevice = pInput->GetDevices()->GetFirstVirtualDeviceInCategoryKeyboard(pInput->GetProgramInput()->GetCategoryName(), false)->GetDefaultDevice();
+	pcVirtual = pInput->GetDevices()->CreateVirtualDevice("Times");
+	AssertBool(true, pcVirtual->AddSources(pcDevice, "W", "B", NULL));
+	AddTapChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Quick", "B", "W", 100);
+	pcVirtual->Enable();
+
+	//With no time given, an input came when it was read.
+	AssertChordsEvents(&pInput, pcDetail, pcVirtual, NULL, 0.0f, 1000, "");
+	pcDetail->AddEvent("W", 1.0f);
+	pInput->Update(1010);
+	AssertValueTimes(pcDevice, 1010, 1010);
+	AssertChordsEvents(&pInput, pcDetail, pcVirtual, "W", 0.0f, 1020, "W 0");
+
+	//Tapped 150 ms before the update at 1200 that reads it: Quick's 100 ms have gone, so it is let through at once.
+	pcDevice->GetInputValues()->SetTick(GetDebugTickCount() - 150);
+	pcDetail->AddEvent("B", 1.0f);
+	AssertChordsEvents(&pInput, pcDetail, pcVirtual, "B", 0.0f, 1200, "B 1, B 0");
+	pcDevice->GetInputValues()->SetTick(-1);
+	AssertValueTimes(pcDevice, 1045, 1050);
+
+	//Tapped as it is read, it waits the 100 ms.
+	pcDetail->AddEvent("B", 1.0f);
+	AssertChordsEvents(&pInput, pcDetail, pcVirtual, "B", 0.0f, 1250, "");
+	AssertChordsEvents(&pInput, pcDetail, pcVirtual, NULL, 0.0f, 1350, "");
+	AssertChordsEvents(&pInput, pcDetail, pcVirtual, NULL, 0.0f, 1351, "B 1, B 0");
+
+	//Said to be long ago, it came no earlier than the last update.
+	pcDevice->GetInputValues()->SetTick(GetDebugTickCount() - 100000);
+	pcDetail->AddEvent("W", 1.0f);
+	pInput->Update(1400);
+	pcDevice->GetInputValues()->SetTick(-1);
+	AssertValueTimes(pcDevice, 1351, 1351);
 
 	cPlayer.Kill();
 	ORoot()->Remove(pInput);
@@ -991,6 +1076,7 @@ void TestInputChords(void)
 
 	TestInputChordsHeldAndEvicted();
 	TestInputChordsEvictionAge();
+	TestInputChordsEventTimes();
 	TestInputChordsEvictionDelay();
 	TestInputChordsPrefix();
 	TestInputChordsCommonStart();

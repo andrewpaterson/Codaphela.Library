@@ -53,6 +53,8 @@ public:
 	uint32			uiSequence;
 	int				iOrder;
 	bool			bRestEmitted;
+	int64			iTick;  //When the platform had it, GetDebugTickCount's milliseconds; -1 if it didn't say (see SetTick).
+	uint32			uiTime;  //When it came, on the clock CInput::Update is given, from iTick (CInput::TimeEvents).
 
 	void	Init(CInputDevice* pcDevice, CInputSourceDesc* pcSource, float fValue, uint32 uiSequence, bool bRestEmitted, int iOrder);
 };
@@ -70,10 +72,12 @@ class CInputDeviceValues
 {
 public:
 	CListInputDeviceValue	mlcValues;
+	int64					miTick;  //Given to the values added: when the native input had the event they are from, -1 for not known.
 
 	void				Init(void);
 	void				Kill(void);
 	void				Add(CInputDevice* pcDevice, CInputSourceDesc* pcSource, float fValue, uint32 uiSequence, bool bRestEmitted, int iOrder);
+	void				SetTick(int64 iTick);
 	void				Clear(void);
 	void				Sort(void);
 	CInputDeviceValue*	StartIteration(void);

@@ -21,6 +21,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
+#include "BaseLib/Timer.h"
 #include "StandardLib/Objects.h"
 #include "Input.h"
 
@@ -35,6 +36,7 @@ void CInput::Init(CNativeInput* pcNativeInput)
 
 	muiSequence = 0;
 	muiTime = 0;
+	muiLastTime = 0;
 	mpDevices = OMalloc<CInputDevices>(&mcActions);
 	mpcNativeInput = pcNativeInput;
 	mcProgramInput.Init();
@@ -60,6 +62,7 @@ void CInput::Class(void)
 	U_Unknown(CInputActions, mcActions);
 	U_UInt32(muiSequence);
 	U_UInt32(muiTime);
+	U_UInt32(muiLastTime);
 	U_Pointer(mpcNativeInput);
 	U_Unknown(CProgramInput, mcProgramInput);
 	U_Bool(mbReleaseAll);
@@ -182,11 +185,13 @@ void CInput::Update(void)
 	mcProgramInput.Update(&mpDevices, muiSequence);
 	UpdateRestEvents();
 	SortEvents();
+	TimeEvents();
 
 	mpDevices->UpdateVirtualDevicesEvents();
 
 	UpdateChords();
 	Step();
+	muiLastTime = muiTime;
 }
 
 
@@ -216,6 +221,58 @@ void CInput::Update(uint32 uiTime)
 {
 	muiTime = uiTime;
 	Update();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each value read this update is given the time it came on Update's
+// clock: as long before this update as its native input says it was had
+// (CInputDeviceValues::SetTick), but not before the last update, when
+// it would have been read.  A value with no time came now.  The chords
+// judge timing by it, so a key pressed early in a long paint isn't taken
+// as pressed at the paint's end.
+//
+//////////////////////////////////////////////////////////////////////////
+void CInput::TimeEvents(void)
+{
+	CInputDevice*		pcInputDevice;
+	SSetIterator		sIter;
+	bool				bExists;
+	CInputDeviceValue*	pcValue;
+	int64				iNow;
+	int64				iAge;
+	int64				iOldest;
+
+	iNow = GetDebugTickCount();
+	iOldest = (int64)(uint32)(muiTime - muiLastTime);
+	bExists = mpDevices->mlcDevices.StartIteration(&sIter, &pcInputDevice);
+	while (bExists)
+	{
+		pcValue = pcInputDevice->GetInputValues()->StartIteration();
+		while (pcValue)
+		{
+			if (pcValue->iTick < 0)
+			{
+				pcValue->uiTime = muiTime;
+			}
+			else
+			{
+				iAge = iNow - pcValue->iTick;
+				if (iAge < 0)
+				{
+					iAge = 0;
+				}
+				else if (iAge > iOldest)
+				{
+					iAge = iOldest;
+				}
+				pcValue->uiTime = muiTime - (uint32)iAge;
+			}
+			pcValue = pcInputDevice->GetInputValues()->Iterate(pcValue);
+		}
+		bExists = mpDevices->mlcDevices.Iterate(&sIter, &pcInputDevice);
+	}
 }
 
 

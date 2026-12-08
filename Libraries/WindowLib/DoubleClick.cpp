@@ -54,12 +54,24 @@ void SDoubleClick::Init(void)
 //////////////////////////////////////////////////////////////////////////
 bool SDoubleClick::Released(int32 iKey, int x, int y)
 {
+	return Released(iKey, x, y, GetDebugTickCount());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As Released(iKey, x, y), released at iMilliseconds (a component's
+// GetInputTime).
+//
+//////////////////////////////////////////////////////////////////////////
+bool SDoubleClick::Released(int32 iKey, int x, int y, int64 iMilliseconds)
+{
 	if (iKey != iLastKey)
 	{
 		sClicks.Forget();
 	}
 	iLastKey = iKey;
-	if (sClicks.Pressed(x, y) == 2)
+	if (sClicks.Pressed(x, y, iMilliseconds) == 2)
 	{
 		Forget();
 		return true;

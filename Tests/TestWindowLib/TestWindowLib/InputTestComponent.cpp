@@ -26,6 +26,7 @@ void CInputTestComponent::Init(Ptr<CWindow> pWindow, const char* szName, CChars*
 	CComponent::Init(pWindow);
 	mszName.Init(szName);
 	mpszLog = pszLog;
+	miCommandTime = -1;
 	SetCanGetFocus(bCanGetFocus);
 	AddInputActions(gaeInputTestCommands, this, &CInputTestComponent::CommandAction);
 	AddInputAction(IAF_Printable, NULL, this, &CInputTestComponent::PrintableAction);
@@ -45,6 +46,7 @@ void CInputTestComponent::Class(void)
 
 	U_String(mszName);
 	U_Pointer(mpszLog);
+	U_Int64(miCommandTime);
 }
 
 
@@ -115,6 +117,7 @@ void CInputTestComponent::CommandAction(SComponentInputEvent* psEvent)
 	int		x;
 	int		y;
 
+	miCommandTime = GetInputTime();
 	x = psEvent->x;
 	y = psEvent->y;
 	switch (psEvent->eCommand)

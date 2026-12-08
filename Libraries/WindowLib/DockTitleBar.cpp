@@ -318,7 +318,7 @@ void CDockTitleBar::ExecuteComponent(int x, int y)
 		return;
 	}
 	mePressedButton = DTB_None;
-	if (msDoubleClick.Released(0, x, y))
+	if (msDoubleClick.Released(0, x, y, GetInputTime()))
 	{
 		mcDoubleClicked.Call(&pThis);
 	}

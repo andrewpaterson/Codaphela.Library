@@ -117,6 +117,7 @@ protected:
 	size						muiRedrawMismatches;  //Partial paints that differed from drawing all of the window.
 	CTimer						mcTimer;  //Show's: the time each tick is given.
 	bool						mbPassing;  //A pass of the loop is running (RunPass).
+	int64						miInputTick;  //When the input Input is giving came, GetDebugTickCount's milliseconds; -1 outside it.
 	CNativeWindow*				mpcMoving;  //Whose frame the platform is dragging or sizing in a loop of its own, NULL if none's is.
 
 public:
@@ -184,6 +185,7 @@ public:
 	void						MoveLoopPass(void);
 	void						MoveLoopEnded(void);
 	bool						IsMoveLoopRunning(void);
+	int64						GetInputTime(void);
 	template<class M, class O>
 	void					SetCloseApprover(O* pcObject, bool(M::*fApprove)(void));
 	template<class M, class O>

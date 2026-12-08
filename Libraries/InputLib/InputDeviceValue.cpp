@@ -60,6 +60,8 @@ void CInputDeviceValue::Init(CInputDevice* pcDevice, CInputSourceDesc* pcSource,
 	this->uiSequence = uiSequence;
 	this->iOrder = iOrder;
 	this->bRestEmitted = bRestEmitted;
+	this->iTick = -1;
+	this->uiTime = 0;
 }
 
 
@@ -70,6 +72,7 @@ void CInputDeviceValue::Init(CInputDevice* pcDevice, CInputSourceDesc* pcSource,
 void CInputDeviceValues::Init(void)
 {
 	mlcValues.Init(INPUT_VALUES_CHUNK_SIZE);
+	miTick = -1;
 }
 
 
@@ -93,6 +96,20 @@ void CInputDeviceValues::Add(CInputDevice* pcDevice, CInputSourceDesc* pcSource,
 
 	psInputEvent = mlcValues.Add();
 	psInputEvent->Init(pcDevice, pcSource, fValue, uiSequence, bRestEmitted, iOrder);
+	psInputEvent->iTick = miTick;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A native input says when the event it is about to give had happened,
+// GetDebugTickCount's milliseconds, and -1 after it.  The values the
+// event adds are stamped with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CInputDeviceValues::SetTick(int64 iTick)
+{
+	miTick = iTick;
 }
 
 

@@ -728,6 +728,94 @@ void TestComponentInputRepeat(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What the components are given says when it came, not when it was
+// read (WindowThreads.txt item B): a press the native input says came
+// 50 ms before the update that read it is 50 ms old to the component
+// it activates (CComponent::GetInputTime), as a double click judges.
+// Outside input the time is now.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestComponentInputEventTime(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>				pTestWindow;
+		Ptr<CGridContainer>			pGrid;
+		Ptr<CInputTestComponent>	pA;
+		Ptr<CTickTestRefWindow>		pTick;
+		SDataTestRefWindow			cData;
+		CPointer					pNull;
+		CChars						szLog;
+		CComponentInputTestDevices	cDevices;
+		Ptr<CWindowInputSource>		pInputSource;
+		CComponentInput				cComponentInput;
+		int64						iStart;
+		int64						iPress;
+		int64						iDifference;
+
+		szLog.Init();
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
+		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+		pTestWindow = OMalloc<CWindow>("Event Time Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		pGrid = OMalloc<CGridContainer>(pTestWindow);
+		pTestWindow->SetContainer(pGrid);
+		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
+		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
+		pTestWindow->Layout();
+
+		cDevices.Init();
+		pInputSource = OMalloc<CWindowInputSource>(Ptr<CInput>(cDevices.mpcInput));
+		cComponentInput.Init(&pInputSource, &pTestWindow);
+		cDevices.mpcComponentInput = &cComponentInput;
+		AssertTrue(cComponentInput.AddMouse(cDevices.GetMouse()));
+		pTestWindow->PointerMoved(10, 10);
+
+		iDifference = pTestWindow->GetInputTime() - GetDebugTickCount();
+		AssertTrue((iDifference >= -1) && (iDifference <= 1));
+
+		//An update, then 60 ms with none, as during a long paint; the press came 50 ms before the next.
+		cDevices.mpcComponentInput->Update();
+		iStart = GetDebugTickCount();
+		while (GetDebugTickCount() < iStart + 60)
+		{
+		}
+		iPress = GetDebugTickCount() - 50;
+		cDevices.GetMouse()->GetInputValues()->SetTick(iPress);
+		cDevices.PressButton("Button 1");
+		cDevices.GetMouse()->GetInputValues()->SetTick(-1);
+		AssertString("A:Into;A:Gained;A:Activate(10,10);", szLog.Text());
+		szLog.Clear();
+		iDifference = pA->miCommandTime - iPress;
+		AssertTrue((iDifference >= -2) && (iDifference <= 2));
+
+		//Given no time, the release came when it was read.
+		cDevices.ReleaseButton("Button 1");
+		AssertString("A:Execute(10,10);", szLog.Text());
+		iDifference = GetDebugTickCount() - pA->miCommandTime;
+		AssertTrue((iDifference >= -1) && (iDifference <= 2));
+
+		cComponentInput.Kill();
+		cDevices.mpcComponentInput = NULL;
+		pInputSource = NULL;
+		cDevices.Kill();
+
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+		pGrid = NULL;
+		pA = NULL;
+		szLog.Kill();
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestComponentInputDevices(void)
@@ -739,6 +827,7 @@ void TestComponentInputDevices(void)
 	TestComponentInputMouse();
 	TestComponentInputShortcutText();
 	TestComponentInputRepeat();
+	TestComponentInputEventTime();
 
 	ObjectsFlush();
 	ObjectsKill();

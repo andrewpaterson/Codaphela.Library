@@ -429,7 +429,7 @@ void CTextEditingInput::ActivateComponent(int x, int y)
 	ETextEditingDrag	eUnit;
 	int32				iClicks;
 
-	iClicks = msClicks.Pressed(x, y);
+	iClicks = msClicks.Pressed(x, y, mpcComponent->GetInputTime());
 	mbPlainPress = (iClicks == 1);
 	msPlainPress.Init(x, y);
 	if ((iClicks == 2) && (mpcDoubleClickPresser != NULL))

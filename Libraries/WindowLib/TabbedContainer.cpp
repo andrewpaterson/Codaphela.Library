@@ -826,7 +826,7 @@ void CTabbedContainer::TabReleased(Ptr<CTabComponent> pTab, int x, int y, bool b
 	}
 
 	mcClicked.Call(&pTab);
-	if (msDoubleClick.Released((int32)uiIndex, x, y))
+	if (msDoubleClick.Released((int32)uiIndex, x, y, GetInputTime()))
 	{
 		mcDoubleClicked.Call(&pTab);
 	}

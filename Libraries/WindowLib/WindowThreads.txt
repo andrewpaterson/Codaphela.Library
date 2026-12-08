@@ -388,6 +388,18 @@ B. Input stamped at its message's time.  GetMessageTime (milliseconds of Windows
    GetDebugTickCount's clock for each input message, and the events given to InputLib at their own times (Q3's (a),
    on one thread): double clicks, key repeat and the chords' 0.3 s judged by when the input came, not when it was
    read.  Proof: S3 with a 100 ms paint, a double click whose clicks fall either side of a paint is still one.
+   Built 2026-12-08: WinRawInputEvent stamps each raw event (WinRawInputTick: GetMessageTime's age taken from
+   GetDebugTickCount, now if over 5 s); CWinRawInput::Update hands the stamp to the device's values
+   (CInputDeviceValues::SetTick); CInput::TimeEvents gives each value its time on Update's clock, no earlier than the
+   update before; the chords' history and the queued events carry it.  CWindowInputSource::GetTick turns an event's
+   time back to GetDebugTickCount's; CWindow::Input holds it while it gives the event (CWindow::GetInputTime,
+   CComponent::GetInputTime), and SDoubleClick, the text's click count and the key repeat's start use it.  X11's input
+   isn't stamped (its events have the server's times; not taken to our clock), and comes when read, as before.
+   Checks: TestInputChordsEventTimes (a tap stamped 150 ms before the update that reads it is past Quick's 100 ms at
+   once; an unstamped one waits; a stamp older than the last update is clamped to it) and TestComponentInputEventTime
+   (a press stamped 50 ms early is 50 ms old to the component it activates).  TestInputLib (376) and TestWindowLib
+   (26,057) pass in Release x64 on Windows, and on Linux (376, 26,014); the IDE, emulator, LogiCim and
+   WindowInputTester build.  Not run: the S3 double click with a real mouse.
 C. Precise waits on Windows (question 2).  WinGDIWindow::WaitForEvents waits on a timer made with
    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION and the messages together, not on MsgWaitForMultipleObjectsEx's timeout;
    today's timeout where the flag fails (before Windows 10 1803).  Proof: an A/B of S3 with a 10 ms paint on GDI,

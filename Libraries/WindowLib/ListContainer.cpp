@@ -846,7 +846,7 @@ void CListContainer::ExecuteComponent(int x, int y)
 		sPosition = GetPosition();
 		if ((miSelected >= 0) && mpWindow->GetFocus()->IsPointerIn() && (FindRowAt(x + sPosition.x, y + sPosition.y) == miSelected))
 		{
-			if (!mbDoubleClickActivates || msDoubleClick.Released(miSelected, x, y))
+			if (!mbDoubleClickActivates || msDoubleClick.Released(miSelected, x, y, GetInputTime()))
 			{
 				Activate();
 			}

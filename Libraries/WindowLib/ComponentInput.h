@@ -202,6 +202,7 @@ public:
 	bool		Repeat(void);
 	void		SetClock(int64 iNow);
 	int64		Now(void);
+	int64		GetEventAge(SWindowInputEvent* psWindowEvent);
 
 	bool				IsShift(void);
 	bool				IsControl(void);

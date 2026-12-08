@@ -42,6 +42,7 @@ protected:
 	CInputActions		mcActions;
 	uint32				muiSequence;  //Sequence is updated everytime CInput::Update is called.  Not every event.
 	uint32				muiTime;  //Milliseconds, given to Update.  The chords time out partial matches by it.
+	uint32				muiLastTime;  //What the Update before was given: no input read now came before it.
 
 	CNativeInput*		mpcNativeInput;
 	CProgramInput		mcProgramInput;
@@ -68,6 +69,7 @@ public:
 	void				UpdateChords(void);
 	void				ClearEvents(void);
 	void				SortEvents(void);
+	void				TimeEvents(void);
 	void				UpdateVirtualDevicesEvents(void);
 	void				DumpEvents(void);
 	CInputCategory*		GetCategory(const char* szName);

@@ -64,6 +64,8 @@ protected:
 	CInputVirtualDevice*					mpcVirtual;
 	CArrayInputDevicePtr					mapcDevices;  //Whose sources are in the virtual device.
 	CTimer									mcTimer;
+	uint32									muiUpdateTime;  //What the last Update gave the input: mcTimer's milliseconds, the events' clock.
+	int64									miUpdateTick;  //GetDebugTickCount then.
 	CArrayWindowInputEvent					masEvents;
 	CArrayTemplate<SInputDeviceValueSource>	masForgotten;  //Down when ForgetDown was called, not down to IsDown until let go.
 
@@ -78,6 +80,7 @@ public:
 	size					NumEvents(void) const;
 	bool					GetEvictionDelay(uint32* puiMilliseconds);
 	SWindowInputEvent*		GetEvent(size uiIndex);
+	int64					GetTick(uint32 uiTime) const;
 
 	bool					AddDevice(CInputDevice* pcDevice);
 	size					GetDevices(CArrayInputDevicePtr* papcDevices, const char* szCategory);

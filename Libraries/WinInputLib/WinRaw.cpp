@@ -21,6 +21,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "BaseLib/Timer.h"
 #include "WinInput.h"
 #include "WinRaw.h"
 
@@ -580,6 +581,7 @@ void CWinRawInput::Update(CInputDevices* pcDevices, size uiSequence)
 		if ((pcRIDeviceDetail != NULL) && (pcRIDeviceDetail->miUniqueID != -1))
 		{
 			pcDevice = pcDevices->GetDevice(pcRIDeviceDetail->miUniqueID);
+			pcDevice->GetInputValues()->SetTick(psEvent->iTick);
 
 			if (psEvent->eType == RDT_Mouse)
 			{
@@ -593,6 +595,7 @@ void CWinRawInput::Update(CInputDevices* pcDevices, size uiSequence)
 
 				//gcKeyboardKeyList.Key(psEvent->uEvent.sKeyboard.usVKey, psEvent->uEvent.sKeyboard.usFlags);
 			}
+			pcDevice->GetInputValues()->SetTick(-1);
 		}
 	}
 	masRawEvents.ReInit();
@@ -634,6 +637,7 @@ void WinRawInputEvent(CWinRawInput* pcWinRaw, void* pv)
 		psRawEvent = pcWinRaw->masRawEvents.Add();
 		psRawEvent->eType = RDT_Mouse;
 		psRawEvent->hDevice = pRawInput->header.hDevice;
+		psRawEvent->iTick = WinRawInputTick();
 		psRawEvent->uEvent.sMouse.usFlags = psMouse->usFlags;
 		psRawEvent->uEvent.sMouse.usPadding = 0;
 		psRawEvent->uEvent.sMouse.usButtonFlags = psMouse->usButtonFlags;
@@ -649,6 +653,7 @@ void WinRawInputEvent(CWinRawInput* pcWinRaw, void* pv)
 		psRawEvent = pcWinRaw->masRawEvents.Add();
 		psRawEvent->eType = RDT_Keyboard;
 		psRawEvent->hDevice = pRawInput->header.hDevice;
+		psRawEvent->iTick = WinRawInputTick();
 		psRawEvent->uEvent.sKeyboard.usMakeCode = psKeyboard->MakeCode;
 		psRawEvent->uEvent.sKeyboard.usFlags = psKeyboard->Flags;
 		psRawEvent->uEvent.sKeyboard.usReserved = psKeyboard->Reserved;
@@ -675,6 +680,30 @@ void WinRawInputEvent(CWinRawInput* pcWinRaw, void* pv)
 		//sz.Dump();
 		//sz.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// When Windows had the WM_INPUT being handled, on GetDebugTickCount's
+// clock: GetMessageTime, in GetTickCount's milliseconds (10 to 16 ms
+// steps), is how long ago.  Now if it says the message came from the
+// future or more than a few seconds ago, as an event given another way
+// would.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 WinRawInputTick(void)
+{
+	DWORD	dwAge;
+	int64	iNow;
+
+	iNow = GetDebugTickCount();
+	dwAge = GetTickCount() - (DWORD)GetMessageTime();
+	if (dwAge > WIN_RAW_INPUT_MAX_AGE)
+	{
+		return iNow;
+	}
+	return iNow - (int64)dwAge;
 }
 
 
