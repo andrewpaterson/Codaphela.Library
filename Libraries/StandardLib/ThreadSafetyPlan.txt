@@ -1462,6 +1462,13 @@ Steps
             uncommitted InspectionLib work left out).  code-model.md says what the index keeps; it names the header,
             not the macros, as nothing a solution indexes includes it until step 6 and a reference to a macro would
             name nothing.
+            Settled after, 2026-12-08, the user's answers to the questions building them raised: a mark goes on the line
+            above its declaration ("Line above"); one name a mark ("One name a mark"); a mark in a function's body is
+            refused, not taken as the function's ("Refuse it": the index is to keep it with no symbol, said to be in a
+            body, and the check to report it as misplaced; the header's comment and TestCppIndexThreadMarks,
+            TestWorkspaceIndexThreadMarks and TestCPP65DeclarationsThreadRole changed to match; NOT YET CHANGED, wait to
+            be told); the 65 compilers' message for a misspelt name is left as it is ("Leave it"); code-model.md names
+            the macros at step 6, once they resolve ("Add them at step 6").
          3. The thread model in InspectionLib: the starts (functions given to a marked object's Run or Start, and
             the arguments of a THREAD_RUNS function); the call graph from the index's resolved references, a virtual
             call going to every override; each function's threads, one no start reaches the window's; and the
@@ -1475,7 +1482,7 @@ Steps
             Tests.
          6. The marks in the programs: the thread names declared, and the 14 marks (IDE 4 and the hand-over,
             emulator 4 and the 2 waits, Sculpt 2, LogiCim 1), the four programs built.  The CLAUDE.md rule that a new
-            thread object is marked.
+            thread object is marked.  code-model.md's references to [`THREAD_ROLE`] and the other macros.
          7. ThreadRole measured: run on the four programs and every finding read.  HCP65-IDE daddfae~1 reports F1 and
             HEAD doesn't.  Sculpt's shared pool finding read and, if its branches really never overlap, suppressed with
             that reason.  The precision recorded before it may be a Warning.
