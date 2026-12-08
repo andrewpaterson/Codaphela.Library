@@ -1832,9 +1832,6 @@
     <Filter Include="Docs\compiler\design">
       <UniqueIdentifier>{dcb57e35-9a91-43d6-af51-f95121915bc2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Docs\65c64">
-      <UniqueIdentifier>{bf135001-a6a5-44de-945e-c30d9eb82ba5}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Docs\compiler">
       <UniqueIdentifier>{0b0bd5ee-2c7e-44a0-8833-2231a20859d1}</UniqueIdentifier>
     </Filter>
@@ -1858,15 +1855,6 @@
     <None Include="Docs\compiler\optimiser.md">
       <Filter>Docs\compiler</Filter>
     </None>
-    <None Include="Docs\compiler\peephole.md">
-      <Filter>Docs\compiler</Filter>
-    </None>
-    <None Include="Docs\compiler\w65c816.md">
-      <Filter>Docs\compiler</Filter>
-    </None>
-    <None Include="Docs\compiler\65c64.md">
-      <Filter>Docs\compiler</Filter>
-    </None>
     <None Include="Docs\compiler\testing.md">
       <Filter>Docs\compiler</Filter>
     </None>
@@ -1879,17 +1867,8 @@
     <None Include="Docs\compiler\design\ir.md">
       <Filter>Docs\compiler\design</Filter>
     </None>
-    <None Include="Docs\compiler\design\w65c816.md">
-      <Filter>Docs\compiler\design</Filter>
-    </None>
-    <None Include="Docs\compiler\design\65c64.md">
-      <Filter>Docs\compiler\design</Filter>
-    </None>
     <None Include="Docs\compiler\design\self-hosting.md">
       <Filter>Docs\compiler\design</Filter>
-    </None>
-    <None Include="Docs\65c64\calling-convention.md">
-      <Filter>Docs\65c64</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
@@ -1968,13 +1947,7 @@
     <None Include="Docs\compiler\reference\options.md">
       <Filter>Docs\compiler\reference</Filter>
     </None>
-    <None Include="Docs\compiler\reference\output.md">
-      <Filter>Docs\compiler\reference</Filter>
-    </None>
     <None Include="Docs\compiler\reference\overloading.md">
-      <Filter>Docs\compiler\reference</Filter>
-    </None>
-    <None Include="Docs\compiler\reference\runtime.md">
       <Filter>Docs\compiler\reference</Filter>
     </None>
     <None Include="Docs\compiler\reference\special.md">

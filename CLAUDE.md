@@ -22,7 +22,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   its `.vcxproj`.  Design pages (how it is designed and why, its decisions and what isn't done): BaseLib's,
   StandardLib's and WindowLib's in `Libraries/<Lib>/Docs/libraries/<lib>`, the compiler's in
   `Libraries/CppCompilerLib/Docs/compiler/design`.  The compiler's user pages are
-  `Libraries/CppCompilerLib/Docs/compiler` (and `65c64/calling-convention.md`), the 65C64 simulators'
+  `Libraries/CppCompilerLib/Docs/compiler`; its 65 back ends' pages, design and user, are HCP65's
+  `../HCP65/Libraries/CppCompiler65Lib/Docs` (with `65c64/calling-convention.md`), the 65C64 simulators'
   `Libraries/MicroprocessorLib/Docs/65c64/emulator.md`.  The website (MkDocs, `../HCP65/Website`) gathers every
   repository's `Docs` folders through its `mkdocs.yml`'s `extra.sources`; `../HCP65/Website/DocsPlan.txt` is the
   plan for the documentation.  Read a library's design pages before changing it.
