@@ -1352,17 +1352,23 @@ Steps
              so a lock rule would still report the fixed code.
 
       b. The proposal.
-         Marks.  Comments, which the index keeps (as it keeps "//noinspection Name" for the Analyse command's
-         suppressions), so nothing is added to the code and nothing changes in a build:
-           - On a thread object's declaration, a field or a global: "//thread: Edits" after CWorkerThreadJobs mcEdits;.
+         Marks (question 2: macros, the names declared).  Each thread's name is declared once, THREAD_NAME(Edits)
+         in a header of the program's, and the marks are macros naming it, which compile to nothing on every target
+         but refer to the name, so a misspelt one fails the build (g++, MSVC and the 65 compilers alike); the index
+         keeps each macro's use (CPPUT_MacroUse) and the check reads its argument from the tokens.  The macros' own
+         names and their header (BaseLib's, so every library can mark) are settled when it is built:
+           - On a thread object's declaration, a field or a global: THREAD_ROLE(Edits) on CWorkerThreadJobs mcEdits.
              Its Run(f, ...) and Start(f, ...) then start the thread Edits in f, and its Wait() and Join() are waits for
-             Edits.  11 marks for the four programs.  A program's main thread is "Window" without a mark.
+             Edits.  11 marks for the four programs.  A program's main thread is Window without a mark.
            - On a function that hands a job on to a marked object through a function pointer, the thread it runs the
-             job on: "//runs: Edits" on CIDECodeModel::RunEditsJob, whose JobFunction argument runs on Edits.  1 mark.
-           - On a function that waits for a thread by other means (a condition variable): "//waits: Runner" on
-             CHCP65EmulatorRunner::Pause, "//waits: Window" on WaitWhilePaused.  2 marks.
-           - On any function, "//thread: Window" (or several names) as an assertion: reported if what is inferred
+             job on: THREAD_RUNS(Edits) on CIDECodeModel::RunEditsJob, whose JobFunction argument runs on Edits.
+             1 mark.
+           - On a function that waits for a thread by other means (a condition variable): THREAD_WAITS(Runner) on
+             CHCP65EmulatorRunner::Pause, THREAD_WAITS(Window) on WaitWhilePaused.  2 marks.
+           - On any function, THREAD_ON(Window) (or several names) as an assertion: reported if what is inferred
              disagrees.  None needed to start.
+         Placed after the declaration or on a line of its own above it, not before the type, so the house's
+         aligned columns stay.  A CLAUDE.md rule says a new thread object is marked.
          Inference.  A function's threads are worked out over the index's call graph, not written: from each start
          (a function given to a marked object's Run or Start, or to a "//runs:" function) the calls are followed to
          every function reached, each taking the start's thread, and stopping at another start; every function no
@@ -1385,8 +1391,8 @@ Steps
          TestInspectionLib: a job waiting for its own pool directly, through a wrapper, through a virtual override and
          through a hand-over, each reported; a job waiting for another pool, and the window waiting for a pool, not.
          And measured on real code: HCP65-IDE daddfae~1 reports F1 and HEAD doesn't; 987f092~1 reports F6.
-         The cost: 14 marks to write, kept right by hand when a thread is added (an unmarked thread object gives no
-         starts, so its jobs read as the window's: the one silent failure).
+         The cost: 14 marks to write and the names declared, kept right by hand when a thread is added (an unmarked
+         thread object gives no starts, so its jobs read as the window's: the one silent failure).
 
       c. The questions, to settle one at a time before anything is built:
          1. Whose it is: the Analyse command's (InspectionLib, beside LockConsistency, which is its step 9 already),
@@ -1396,6 +1402,9 @@ Steps
          2. The marks' form: comments on the thread objects, with hand-over and wait marks only where inference can't
             reach (as above); or comments on every thread function and every wait (the first sketch); or macros like
             clang's attributes that compile to nothing (code, not comments, and clang could check them one day).
+            Decided 2026-12-08: macros, each thread's name declared once so a misspelt mark fails the build ("Macros,
+            names declared"), after comments and macros were talked through: the typo check and Find Usages over the
+            marks outweigh a header in about 10 files and the index reading a macro's argument.
          3. Which threads they name: every thread object in the four programs and their libraries (11); or the IDE's
             four first.
          4. Whether a function with no mark is reported: no, its threads are inferred and one no start reaches is
