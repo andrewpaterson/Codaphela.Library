@@ -13,7 +13,8 @@
 #include "CppCompilerLib/IRLiveness.h"
 #include "CppCompilerLib/IRBackendPasses.h"
 #include "CppCompilerLib/IRW65C816Costs.h"
-#include "CppCompilerLib/CPPTarget.h"
+#include "CppCompilerLib/CPPTarget65C64.h"
+#include "CppCompilerLib/CPPTargetW65C816.h"
 #include "TestLib/Assert.h"
 
 
@@ -1166,7 +1167,9 @@ void AssertIROptimised(const char* szExpected, const char* szText, bool bIndexed
 //////////////////////////////////////////////////////////////////////////
 void TestIRDefaultSpace(void)
 {
-	CIRModule	cModule;
+	CIRModule			cModule;
+	CCPPTarget65C64		c65C64;
+	CCPPTargetW65C816	cW65C816;
 
 	cModule.Init();
 	AssertInt(0, cModule.AddDefaultSpace());
@@ -1179,8 +1182,8 @@ void TestIRDefaultSpace(void)
 	AssertInt(8, cModule.GetPointerSize(0));
 	cModule.Kill();
 
-	AssertInt(IR_DEFAULT_POINTER_BYTES, GetCPPTarget(CPPT_65C64)->GetPointerBytes());
-	AssertInt(IR_DEFAULT_POINTER_BYTES, GetCPPTarget(CPPT_W65C816)->GetPointerBytes());
+	AssertInt(IR_DEFAULT_POINTER_BYTES, c65C64.GetPointerBytes());
+	AssertInt(IR_DEFAULT_POINTER_BYTES, cW65C816.GetPointerBytes());
 }
 
 

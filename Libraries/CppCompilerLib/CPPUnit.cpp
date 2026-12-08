@@ -31,6 +31,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxTree.h"
 #include "CPP65IRFrontEnd.h"
 #include "CPPConstants.h"
+#include "CPPTargetHost.h"
 #include "CPPUnit.h"
 #include "CPPSemanticPass.h"
 
@@ -321,11 +322,11 @@ void CCPPUnit::GetLayouts(CArrayChars* paszLines)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPUnit::Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget)
+void CCPPUnit::Init(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget)
 {
 	mpcTree = pcTree;
 	mpcTokeniser = pcTree->GetTokeniser();
-	mpcTarget = GetCPPTarget(eTarget);
+	mpcTarget = pcTarget ? pcTarget : GetCPPHostTarget();
 	mcTypes.Init(mpcTarget->GetIntBytes(), mpcTarget->GetPointerBytes());
 
 	mszCode.Init();

@@ -10,29 +10,29 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Starts a build of the units for eTarget, its units compiled by pcJobs
+// Starts a build of the units for pcTarget, its units compiled by pcJobs
 // (NULL for one at a time).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPP65JobsBegin(CCPP65Builder* pcBuilder, ECPPTarget eTarget, CJobs* pcJobs, const char** aszUnits)
+static bool TestCPP65JobsBegin(CCPP65Builder* pcBuilder, CCPPTarget* pcTarget, CJobs* pcJobs, const char** aszUnits)
 {
 	CChars		szLibc65;
 	CFileUtil	cFileUtil;
 	bool		bResult;
 
 	pcBuilder->Init();
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	pcBuilder->SetJobs(pcJobs);
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	bResult = pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		szLibc65.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
 		cFileUtil.FullPath(&szLibc65);
 		pcBuilder->AddMathTables(szLibc65.Text());
 		szLibc65.Kill();
 	}
-	TestCPP65AddUnits(pcBuilder, aszUnits, eTarget == CPPT_65C64);
+	TestCPP65AddUnits(pcBuilder, aszUnits, pcTarget == TestCPPTarget65C64());
 	return bResult;
 }
 
@@ -90,7 +90,7 @@ void TestCPP65JobsProject(void)
 	CCPP65Builder		cParallel;
 	CCPP65Builder		cForced;
 	STestCPP65Run		sRun;
-	ECPPTarget			eTarget;
+	CCPPTarget*			pcTarget;
 	int					i;
 	bool				bSerial;
 	bool				bParallel;
@@ -99,13 +99,13 @@ void TestCPP65JobsProject(void)
 	AssertInt(TEST_CPP65_JOBS_THREADS, cJobs.NumThreads());
 	for (i = 0; i < 2; i++)
 	{
-		eTarget = (i == 0) ? CPPT_65C64 : CPPT_W65C816;
-		bSerial = TestCPP65JobsBegin(&cSerial, eTarget, NULL, aszUnits);
+		pcTarget = (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816();
+		bSerial = TestCPP65JobsBegin(&cSerial, pcTarget, NULL, aszUnits);
 		bSerial &= cSerial.Link();
 		AssertString("", cSerial.GetErrors());
 		AssertTrue(bSerial);
 
-		bParallel = TestCPP65JobsBegin(&cParallel, eTarget, &cJobs, aszUnits);
+		bParallel = TestCPP65JobsBegin(&cParallel, pcTarget, &cJobs, aszUnits);
 		bParallel &= cParallel.Link();
 		AssertString("", cParallel.GetErrors());
 		AssertTrue(bParallel);
@@ -114,7 +114,7 @@ void TestCPP65JobsProject(void)
 		AssertSize(2, cParallel.NumCompiledAgain());
 
 		//Every unit generated again in its turn, as if it had missed a function exported while it inlined.
-		TestCPP65JobsBegin(&cForced, eTarget, &cJobs, aszUnits);
+		TestCPP65JobsBegin(&cForced, pcTarget, &cJobs, aszUnits);
 		cForced.SetForceImportsMissed(true);
 		AssertTrue(cForced.Link());
 		AssertString("", cForced.GetErrors());
@@ -123,7 +123,7 @@ void TestCPP65JobsProject(void)
 		AssertSize(4 + 2, cForced.NumImportsMissed());
 		cForced.Kill();
 
-		if (bParallel && (eTarget == CPPT_65C64))
+		if (bParallel && (pcTarget == TestCPPTarget65C64()))
 		{
 			TestCPP65BeginBuilt(&sRun, &cParallel);
 			AssertTrue(TestCPP65Run(&sRun, 1000000) < 1000000);
@@ -151,18 +151,18 @@ void TestCPP65JobsBaseLib(void)
 	CCPP65Builder		cSerial;
 	CCPP65Builder		cParallel;
 	CCPP65Builder*		pcBuilder;
-	ECPPTarget			eTarget;
+	CCPPTarget*			pcTarget;
 	int					i;
 	int					j;
 
 	cJobs.Init(TEST_CPP65_JOBS_THREADS);
 	for (i = 0; i < 2; i++)
 	{
-		eTarget = (i == 0) ? CPPT_65C64 : CPPT_W65C816;
+		pcTarget = (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816();
 		for (j = 0; j < 2; j++)
 		{
 			pcBuilder = (j == 0) ? &cSerial : &cParallel;
-			TestCPP65JobsBegin(pcBuilder, eTarget, (j == 0) ? NULL : &cJobs, aszUnits);
+			TestCPP65JobsBegin(pcBuilder, pcTarget, (j == 0) ? NULL : &cJobs, aszUnits);
 			pcBuilder->SetRemoveUnused(false);
 			pcBuilder->AddSource("Main.cpp", "int main() { return 0; }\n");
 			pcBuilder->Link();
@@ -190,7 +190,7 @@ void TestCPP65JobsUnitReports(void)
 	CCPP65Builder			cBuilder;
 	CArrayCPP65UnitReports	asReports;
 	SCPP65UnitReport*		psReport;
-	ECPPTarget				eTarget;
+	CCPPTarget*				pcTarget;
 	int						i;
 	size					j;
 	size					uiFirst;
@@ -200,8 +200,8 @@ void TestCPP65JobsUnitReports(void)
 	cJobs.Init(TEST_CPP65_JOBS_THREADS);
 	for (i = 0; i < 2; i++)
 	{
-		eTarget = (i == 0) ? CPPT_65C64 : CPPT_W65C816;
-		TestCPP65JobsBegin(&cBuilder, eTarget, &cJobs, aszUnits);
+		pcTarget = (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816();
+		TestCPP65JobsBegin(&cBuilder, pcTarget, &cJobs, aszUnits);
 		cBuilder.SetUnitReports(true);
 		AssertTrue(cBuilder.Link());
 		AssertString("", cBuilder.GetErrors());
@@ -264,7 +264,7 @@ void TestCPP65JobsFullPathSources(void)
 	CChars				szPath;
 	bool				bResult;
 
-	bResult = TestCPP65JobsBegin(&cRelative, CPPT_65C64, NULL, aszUnits);
+	bResult = TestCPP65JobsBegin(&cRelative, TestCPPTarget65C64(), NULL, aszUnits);
 	bResult &= cRelative.Link();
 	AssertString("", cRelative.GetErrors());
 	AssertTrue(bResult);
@@ -284,7 +284,7 @@ void TestCPP65JobsFullPathSources(void)
 	szPath.Kill();
 
 	cFull.Init();
-	cFull.SetTarget(CPPT_65C64);
+	cFull.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cFull);
 	bResult = cFull.AddStartUp();
 	cFull.AddProjectSources("JobsProject", szDirectory.Text(), &aszSources, false);

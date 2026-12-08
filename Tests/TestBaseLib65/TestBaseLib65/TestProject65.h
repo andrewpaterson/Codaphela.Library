@@ -1,11 +1,11 @@
 #ifndef __TEST_PROJECT_65_H__
 #define __TEST_PROJECT_65_H__
 #include "BaseLib/PrimitiveTypes.h"
-#include "CppCompilerLib/CPPTarget.h"
+#include "TestTarget65.h"
 
 
 //A test project (such as TestBaseLib) whose tests are compiled with the 65C64 generator and each run on the 65C64, or
-//compiled for the W65C816 and run on it when geTestProject65Target says so.  A test its main leaves out on a
+//compiled for the W65C816 and run on it when gpcTestProject65Target says so.  A test its main leaves out on a
 //processor has its call guarded there: #ifndef NO_65X, NO_816 or NO_65C64 (TestLib/Assert.h), with the reason.
 struct STestProject65
 {
@@ -18,7 +18,7 @@ struct STestProject65
 };
 
 
-extern ECPPTarget	geTestProject65Target;
+extern CCPPTarget*	gpcTestProject65Target;
 
 
 void TestProject65RunTests(STestProject65* psProject);

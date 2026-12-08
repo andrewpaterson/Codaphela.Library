@@ -129,7 +129,7 @@ void TestCPP816ListingInlinedFromUnit(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CPP816InlineListing");
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetListingDirectory("Output" _FS_ "CPP816InlineListing");
 	cBuilder.SetLineTable(true);
 	TestCPP65AddIncludeDirectories(&cBuilder);
@@ -458,7 +458,7 @@ static int TestCPP816ArrayLayersWith(bool bExceptions)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CPP816ArrayLayers");
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.GetOptions()->mbExceptions = bExceptions;
 	cBuilder.SetListingDirectory("Output" _FS_ "CPP816ArrayLayers");
 	TestCPP65AddIncludeDirectories(&cBuilder);
@@ -537,7 +537,7 @@ void TestCPP816MapLayers(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CPP816MapLayers");
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetListingDirectory("Output" _FS_ "CPP816MapLayers");
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	TestCPP65AddUnits(&cBuilder, aszUnits, false);
@@ -587,7 +587,7 @@ void TestCPP816IndexLayers(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CPP816IndexLayers");
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetListingDirectory("Output" _FS_ "CPP816IndexLayers");
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	TestCPP65AddUnits(&cBuilder, aszUnits, false);

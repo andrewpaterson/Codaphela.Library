@@ -86,7 +86,7 @@ public:
 	void					Init(void);
 	void					Kill(void);
 
-	void					SetTarget(ECPPTarget eTarget);
+	void					SetTarget(CCPPTarget* pcTarget);
 	CCPPTarget*				GetTarget(void);
 	void					AddIncludeDirectory(const char* szDirectory, bool bIncludeSubDirectories, bool bSystem);
 	CCPPCompileOptions*		GetOptions(void);

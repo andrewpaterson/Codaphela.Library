@@ -123,7 +123,7 @@ public:
 	void				Init(void);
 	void				Kill(void);
 
-	bool				Check(CCPPSyntaxTree* pcTree, ECPPTarget eTarget = CPPT_Host, bool bKeep = false);
+	bool				Check(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget = NULL, bool bKeep = false);
 	bool				IsKept(void) const;
 	void				SetOptions(CCPPCompileOptions* pcOptions);
 	CCPPCompileOptions*	GetOptions(void);

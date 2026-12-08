@@ -28,11 +28,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 class CCPPTargetHost : public CCPPTarget
 {
 public:
-	ECPPTarget	GetTarget(void) const override;
 	const char*	GetConfigurationName(void) override;
 	int			GetIntBytes(void) override;
 	int			GetPointerBytes(void) override;
 };
+
+
+CCPPTarget*	GetCPPHostTarget(void);
 
 
 #endif // __C_P_P_TARGET_HOST_H__

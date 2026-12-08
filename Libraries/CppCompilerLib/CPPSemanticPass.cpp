@@ -74,17 +74,17 @@ void CCPPSemanticPass::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Checks every function the unit defines (and the classes it defines,
-// with their member functions) for eTarget.  What the names resolved to
-// is kept (GetResolved), what couldn't be checked is in GetErrors, and
-// what the compiler would warn of is in GetWarnings.  Returns false if
-// anything couldn't be.
+// with their member functions) for pcTarget (the host's if NULL).  What
+// the names resolved to is kept (GetResolved), what couldn't be checked is
+// in GetErrors, and what the compiler would warn of is in GetWarnings.
+// Returns false if anything couldn't be.
 //
 // With bKeep the unit checked lives on until the pass is killed, and the
 // expressions' types and the changes to their places are remembered
 // (GetType, FindChanges).  A pass keeps one check.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPSemanticPass::Check(CCPPSyntaxTree* pcTree, ECPPTarget eTarget, bool bKeep)
+bool CCPPSemanticPass::Check(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget, bool bKeep)
 {
 	CCPPUnit	cGenerator;
 	CCPPUnit*	pcUnit;
@@ -100,7 +100,7 @@ bool CCPPSemanticPass::Check(CCPPSyntaxTree* pcTree, ECPPTarget eTarget, bool bK
 		bKeep = false;
 		pcUnit = &cGenerator;
 	}
-	pcUnit->Init(pcTree, eTarget);
+	pcUnit->Init(pcTree, pcTarget);
 	pcUnit->SetOptions(&mcOptions);
 	bResult = pcUnit->GetCheck()->Check(this, bKeep);
 	pcUnit->GetErrors()->AppendTo(&mcErrors);

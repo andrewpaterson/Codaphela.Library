@@ -10,30 +10,30 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds the units for eTarget, with the header cache if bHeaderCache,
+// Builds the units for pcTarget, with the header cache if bHeaderCache,
 // compiled by pcJobs (NULL for one at a time).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPP65HeaderCacheBuild(CCPP65Builder* pcBuilder, ECPPTarget eTarget, bool bHeaderCache, CJobs* pcJobs, const char** aszUnits, const char* szMain)
+static bool TestCPP65HeaderCacheBuild(CCPP65Builder* pcBuilder, CCPPTarget* pcTarget, bool bHeaderCache, CJobs* pcJobs, const char** aszUnits, const char* szMain)
 {
 	CChars		szLibc65;
 	CFileUtil	cFileUtil;
 	bool		bResult;
 
 	pcBuilder->Init();
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	pcBuilder->SetHeaderCache(bHeaderCache);
 	pcBuilder->SetJobs(pcJobs);
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	bResult = pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		szLibc65.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
 		cFileUtil.FullPath(&szLibc65);
 		pcBuilder->AddMathTables(szLibc65.Text());
 		szLibc65.Kill();
 	}
-	TestCPP65AddUnits(pcBuilder, aszUnits, eTarget == CPPT_65C64);
+	TestCPP65AddUnits(pcBuilder, aszUnits, pcTarget == TestCPPTarget65C64());
 	if (szMain)
 	{
 		pcBuilder->SetRemoveUnused(false);
@@ -93,18 +93,18 @@ void TestCPP65HeaderCacheProject(void)
 	CCPP65Builder		cWithout;
 	CCPP65Builder		cWith;
 	STestCPP65Run		sRun;
-	ECPPTarget			eTarget;
+	CCPPTarget*			pcTarget;
 	int					i;
 	bool				bWith;
 
 	for (i = 0; i < 2; i++)
 	{
-		eTarget = (i == 0) ? CPPT_65C64 : CPPT_W65C816;
-		AssertTrue(TestCPP65HeaderCacheBuild(&cWithout, eTarget, false, NULL, aszUnits, NULL));
+		pcTarget = (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816();
+		AssertTrue(TestCPP65HeaderCacheBuild(&cWithout, pcTarget, false, NULL, aszUnits, NULL));
 		AssertSize(0, cWithout.GetHeaderCache()->NumHits());
 		AssertSize(0, cWithout.GetHeaderCache()->NumHeaders());
 
-		bWith = TestCPP65HeaderCacheBuild(&cWith, eTarget, true, NULL, aszUnits, NULL);
+		bWith = TestCPP65HeaderCacheBuild(&cWith, pcTarget, true, NULL, aszUnits, NULL);
 		AssertTrue(bWith);
 		TestCPP65HeaderCacheAssertSame(&cWithout, &cWith);
 
@@ -113,7 +113,7 @@ void TestCPP65HeaderCacheProject(void)
 		AssertTrue(cWith.GetHeaderCache()->NumHits() >= 4);
 		AssertTrue(cWith.GetHeaderCache()->NumReplayedTokens() > 0);
 
-		if (bWith && (eTarget == CPPT_65C64))
+		if (bWith && (pcTarget == TestCPPTarget65C64()))
 		{
 			TestCPP65BeginBuilt(&sRun, &cWith);
 			AssertTrue(TestCPP65Run(&sRun, 1000000) < 1000000);
@@ -141,8 +141,8 @@ void TestCPP65HeaderCacheNamespaces(void)
 
 	for (i = 0; i < 2; i++)
 	{
-		AssertTrue(TestCPP65HeaderCacheBuild(&cWithout, (i == 0) ? CPPT_65C64 : CPPT_W65C816, false, NULL, aszUnits, NULL));
-		AssertTrue(TestCPP65HeaderCacheBuild(&cWith, (i == 0) ? CPPT_65C64 : CPPT_W65C816, true, NULL, aszUnits, NULL));
+		AssertTrue(TestCPP65HeaderCacheBuild(&cWithout, (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816(), false, NULL, aszUnits, NULL));
+		AssertTrue(TestCPP65HeaderCacheBuild(&cWith, (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816(), true, NULL, aszUnits, NULL));
 		TestCPP65HeaderCacheAssertSame(&cWithout, &cWith);
 		AssertTrue(cWith.GetHeaderCache()->NumHits() >= 2);
 		cWith.Kill();
@@ -164,18 +164,18 @@ void TestCPP65HeaderCacheBaseLib(void)
 	CWorkerThreadJobs	cJobs;
 	CCPP65Builder		cWithout;
 	CCPP65Builder		cWith;
-	ECPPTarget			eTarget;
+	CCPPTarget*			pcTarget;
 	int					i;
 	int					j;
 
 	cJobs.Init(TEST_CPP65_HEADER_CACHE_THREADS);
 	for (i = 0; i < 2; i++)
 	{
-		eTarget = (i == 0) ? CPPT_65C64 : CPPT_W65C816;
-		TestCPP65HeaderCacheBuild(&cWithout, eTarget, false, NULL, aszUnits, "int main() { return 0; }\n");
+		pcTarget = (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816();
+		TestCPP65HeaderCacheBuild(&cWithout, pcTarget, false, NULL, aszUnits, "int main() { return 0; }\n");
 		for (j = 0; j < 2; j++)
 		{
-			TestCPP65HeaderCacheBuild(&cWith, eTarget, true, (j == 0) ? NULL : &cJobs, aszUnits, "int main() { return 0; }\n");
+			TestCPP65HeaderCacheBuild(&cWith, pcTarget, true, (j == 0) ? NULL : &cJobs, aszUnits, "int main() { return 0; }\n");
 			if (j == 0)
 			{
 				AssertTrue(cWith.GetHeaderCache()->NumHits() > 0);

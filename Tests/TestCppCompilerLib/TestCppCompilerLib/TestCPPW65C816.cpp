@@ -29,7 +29,7 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// C++ compiled for the W65C816 (CCPP65Builder with CPPT_W65C816): the generator's C++, the IR front end and
+// C++ compiled for the W65C816 (CCPP65Builder with TestCPPTargetW65C816()): the generator's C++, the IR front end and
 // CIRW65C816Backend, linked with the W65C816's start up and runtime routines and run on CFastW65C816.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -201,7 +201,7 @@ int32 TestCPP816RunProject(const char** aszUnits, const char* szStubs, const cha
 	iResult = -1000000;
 	cBuilder.Init();
 	*cBuilder.GetOptions() = gcTestCPP816Options;
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetLineTable(true);
 	if (bBaseLib)
 	{
@@ -282,7 +282,7 @@ int32 TestCPP816RunProject(const char** aszUnits, const char* szStubs, const cha
 		if (cFast.IsStopped())
 		{
 			iResult = (int16)cFast.GetC();
-			AssertIntHex(GetCPPTarget(CPPT_W65C816)->GetStackTop(), (uint32)cFast.GetS());
+			AssertIntHex(TestCPPTargetW65C816()->GetStackTop(), (uint32)cFast.GetS());
 		}
 		for (i = 0; i < uiResults; i++)
 		{
@@ -2595,7 +2595,7 @@ void TestCPP816Sprites(void)
 	//DrawPixel (Image.cpp) is inlined into DrawSprite (Sprite.cpp, compiled before it, so again at the end) and into
 	//nothing else: it is left out of the program.
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
 	szProject.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
@@ -2695,7 +2695,7 @@ void TestCPP816CompileBaseLibUnits(void)
 	CCPP65Builder		cBuilder;
 
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	TestCPP65AddUnits(&cBuilder, aszUnits, false);
 	cBuilder.Link();
@@ -2821,7 +2821,7 @@ void TestCPP816TideVideo(void)
 	cBuilder.Init();
 	*cBuilder.GetOptions() = gcTestCPP816Options;
 	gcTestCPP816Options.mbCConversions = false;
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
 	szProject.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
@@ -2896,7 +2896,7 @@ static void TestCPP816NoFloatsBuilder(CCPP65Builder* pcBuilder, bool bNoFloats)
 	CChars		szLibc65;
 
 	pcBuilder->Init();
-	pcBuilder->SetTarget(CPPT_W65C816);
+	pcBuilder->SetTarget(TestCPPTargetW65C816());
 	pcBuilder->SetNoFloats(bNoFloats);
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	AssertTrue(pcBuilder->AddStartUp());
@@ -3558,7 +3558,7 @@ void TestCPP816ExternTemplateProject(void)
 	AssertInt(3377, TestCPP816RunProject(aszUnits, "", NULL));
 
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
 	szDirectory.Init("Input" _FS_ "CPP65" _FS_ "ExternTemplateProject");
@@ -3687,7 +3687,7 @@ int32 TestCPP816RunProfiled(const char* szSource, CAsmProfile* pcProfile, CAsmPr
 	iResult = -1000000;
 	cBuilder.Init();
 	*cBuilder.GetOptions() = gcTestCPP816Options;
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetFrameProfile(pcProfile);
 	cBuilder.SetLineTable(pcMeasure != NULL);
 	TestCPP65AddIncludeDirectories(&cBuilder);
@@ -4367,7 +4367,7 @@ void TestCPP816ConstantDivisions(void)
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	szAssembly.Init();
 	szErrors.Init();
-	cBuilder.GetBuild()->SetTarget(CPPT_W65C816);
+	cBuilder.GetBuild()->SetTarget(TestCPPTargetW65C816());
 	AssertTrue(cBuilder.GetBuild()->Generate("Test.cpp", szSource, false, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	AssertFalse(szAssembly.Contains("R816_SDiv") || szAssembly.Contains("R816_SRem") || szAssembly.Contains("R816_UDiv") || szAssembly.Contains("R816_URem"));
@@ -4396,7 +4396,7 @@ int TestCPP816CountInAssembly(const char* szSource, const char* szText)
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	szAssembly.Init();
 	szErrors.Init();
-	cBuilder.GetBuild()->SetTarget(CPPT_W65C816);
+	cBuilder.GetBuild()->SetTarget(TestCPPTargetW65C816());
 	AssertTrue(cBuilder.GetBuild()->Generate("Test.cpp", szSource, false, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	szEnd = strstr(szAssembly.Text(), ".section text.R816_");
@@ -5077,11 +5077,11 @@ void TestCPP816VariadicObjectParameters(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Compiles szSource for eTarget (it must compile) and returns how many
+// Compiles szSource for pcTarget (it must compile) and returns how many
 // warnings mention szWarning.
 //
 //////////////////////////////////////////////////////////////////////////
-int TestCPP816CountWarnings(const char* szSource, const char* szWarning, ECPPTarget eTarget = CPPT_W65C816)
+int TestCPP816CountWarnings(const char* szSource, const char* szWarning, CCPPTarget* pcTarget = TestCPPTargetW65C816())
 {
 	CCPP65Builder	cBuilder;
 	CChars			szAssembly;
@@ -5094,7 +5094,7 @@ int TestCPP816CountWarnings(const char* szSource, const char* szWarning, ECPPTar
 	szAssembly.Init();
 	szErrors.Init();
 	szWarnings.Init();
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	*cBuilder.GetBuild()->GetOptions() = gcTestCPP816Options;
 	cBuilder.GetBuild()->SetWarnings(&szWarnings);
 	AssertTrue(cBuilder.GetBuild()->Generate("Test.cpp", szSource, false, &szAssembly, &szErrors));
@@ -5133,7 +5133,7 @@ int TestCPP816CountErrors(const char* szSource, const char* szError)
 	szAssembly.Init();
 	szErrors.Init();
 	szWarnings.Init();
-	cBuilder.GetBuild()->SetTarget(CPPT_W65C816);
+	cBuilder.GetBuild()->SetTarget(TestCPPTargetW65C816());
 	*cBuilder.GetBuild()->GetOptions() = gcTestCPP816Options;
 	cBuilder.GetBuild()->SetWarnings(&szWarnings);
 	cBuilder.GetBuild()->Generate("Test.cpp", szSource, false, &szAssembly, &szErrors);
@@ -5264,7 +5264,7 @@ int32 TestCPP816RunFrames(const char* szSource, CAsmProfile* pcProfile, CAsmProf
 
 	iResult = -1000000;
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetFrameProfile(pcProfile);
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
@@ -5298,7 +5298,7 @@ int32 TestCPP816RunFrames(const char* szSource, CAsmProfile* pcProfile, CAsmProf
 	if (cFast.IsStopped())
 	{
 		iResult = (int16)cFast.GetC();
-		AssertIntHex(GetCPPTarget(CPPT_W65C816)->GetStackTop(), (uint32)cFast.GetS());
+		AssertIntHex(TestCPPTargetW65C816()->GetStackTop(), (uint32)cFast.GetS());
 	}
 	*puiCycles = cFast.NumCycles();
 	cFast.Kill();
@@ -5428,7 +5428,7 @@ void TestCPP816AlignedFrameUnreadArguments(void)
 	CFileUtil			cFileUtil;
 
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
 	szProject.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
@@ -5498,7 +5498,7 @@ void TestCPP816Warnings(void)
 
 	//An int expression that doesn't fit 16 bits: not on the 65C64, where int is 32 bits.
 	AssertInt(1, TestCPP816CountWarnings("int F(void) { return 12000 * 6; }\n", "Integer overflow"));
-	AssertInt(0, TestCPP816CountWarnings("int F(void) { return 12000 * 6; }\n", "Integer overflow", CPPT_65C64));
+	AssertInt(0, TestCPP816CountWarnings("int F(void) { return 12000 * 6; }\n", "Integer overflow", TestCPPTarget65C64()));
 	AssertInt(1, TestCPP816CountWarnings("int F(void) { return 30000 + 30000; }\n", "Integer overflow"));
 	AssertInt(1, TestCPP816CountWarnings("int F(void) { return 1 << 15; }\n", "Integer overflow"));
 	AssertInt(1, TestCPP816CountWarnings("unsigned F(void) { return 40000u * 2; }\n", "Integer overflow"));
@@ -5512,7 +5512,7 @@ void TestCPP816Warnings(void)
 
 	//A constant an implicit conversion truncates: parameters, initialisers, assignments, returns and globals.
 	AssertInt(1, TestCPP816CountWarnings("void G(int i);\nvoid F(void) { G(89037124); }\n", "Integer conversion overflow"));
-	AssertInt(0, TestCPP816CountWarnings("void G(int i);\nvoid F(void) { G(89037124); }\n", "Integer conversion overflow", CPPT_65C64));
+	AssertInt(0, TestCPP816CountWarnings("void G(int i);\nvoid F(void) { G(89037124); }\n", "Integer conversion overflow", TestCPPTarget65C64()));
 	AssertInt(1, TestCPP816CountWarnings("int F(void) { int i = 70000; return i; }\n", "Integer conversion overflow"));
 	AssertInt(1, TestCPP816CountWarnings("int F(void) { int i; i = 70000; return i; }\n", "Integer conversion overflow"));
 	AssertInt(1, TestCPP816CountWarnings("int F(void) { return 70000; }\n", "Integer conversion overflow"));
@@ -5737,8 +5737,8 @@ void TestCPP816LoopCounterWarnings(void)
 	AssertInt(1, TestCPP816CountWarnings("int F(char b, int n) { int t = 0; for (unsigned char i = 0; i < (b ? n : 3); i++) t++; return t; }\n", szWarning));
 	AssertInt(0, TestCPP816CountWarnings("int F(unsigned long n) { int t = 0; for (unsigned i = 0; i < (unsigned)n; i++) t++; return t; }\n", szWarning));
 	AssertInt(0, TestCPP816CountWarnings("int F(unsigned long n) { int t = 0; unsigned j = 0; for (unsigned i = 0; j < n; i++) t++; return t; }\n", szWarning));
-	AssertInt(0, TestCPP816CountWarnings("int F(unsigned long n) { int t = 0; for (unsigned i = 0; i < n; i++) t++; return t; }\n", szWarning, CPPT_65C64));
-	AssertInt(1, TestCPP816CountWarnings("int F(unsigned long long n) { int t = 0; for (unsigned i = 0; i < n; i++) t++; return t; }\n", szWarning, CPPT_65C64));
+	AssertInt(0, TestCPP816CountWarnings("int F(unsigned long n) { int t = 0; for (unsigned i = 0; i < n; i++) t++; return t; }\n", szWarning, TestCPPTarget65C64()));
+	AssertInt(1, TestCPP816CountWarnings("int F(unsigned long long n) { int t = 0; for (unsigned i = 0; i < n; i++) t++; return t; }\n", szWarning, TestCPPTarget65C64()));
 }
 
 
@@ -5756,7 +5756,7 @@ void TestCPP816RangeWarnings(void)
 	AssertInt(1, TestCPP816CountWarnings("int F(unsigned u) { return u == 0xFFFFFFFFUL; }\n", "Comparison is always false"));
 	AssertInt(1, TestCPP816CountWarnings("int F(unsigned u) { return u != 0xFFFFFFFFUL; }\n", "Comparison is always true"));
 	AssertInt(1, TestCPP816CountWarnings("int F(unsigned u) { if (u == 0xFFFFFFFFUL) return 1; return 0; }\n", "Comparison is always false"));
-	AssertInt(0, TestCPP816CountWarnings("int F(unsigned u) { return u == 0xFFFFFFFFUL; }\n", "Comparison", CPPT_65C64));
+	AssertInt(0, TestCPP816CountWarnings("int F(unsigned u) { return u == 0xFFFFFFFFUL; }\n", "Comparison", TestCPPTarget65C64()));
 
 	//At a type's limit: the smallest value of a signed char.
 	AssertInt(1, TestCPP816CountWarnings("int F(signed char c) { return c >= -128; }\n", "Comparison is always true: the constant -128 is the smallest"));
@@ -5774,7 +5774,7 @@ void TestCPP816RangeWarnings(void)
 
 	//The constant is converted first: -1 is 0xFFFF as a 16 bit unsigned, but an int on the 65C64.
 	AssertInt(0, TestCPP816CountWarnings("int F(unsigned u) { return u == -1; }\n", "Comparison"));
-	AssertInt(1, TestCPP816CountWarnings("int F(unsigned short u) { return u == -1; }\n", "Comparison is always false", CPPT_65C64));
+	AssertInt(1, TestCPP816CountWarnings("int F(unsigned short u) { return u == -1; }\n", "Comparison is always false", TestCPPTarget65C64()));
 
 	//In range, both sides variable or constant, and a signed side compared as unsigned.
 	AssertInt(0, TestCPP816CountWarnings("int F(int i) { return i == 32767; }\n", "Comparison"));
@@ -5800,7 +5800,7 @@ void TestCPP816RangeWarnings(void)
 	AssertInt(0, TestCPP816CountWarnings("int F(long l) { return (int)l; }\n", "narrows"));
 	AssertInt(0, TestCPP816CountWarnings("unsigned F(int i) { return i; }\n", "narrows"));
 	AssertInt(0, TestCPP816CountWarnings("int F(void) { int i = 7L; return i; }\n", "narrows"));
-	AssertInt(0, TestCPP816CountWarnings("int F(long l) { return l; }\n", "narrows", CPPT_65C64));
+	AssertInt(0, TestCPP816CountWarnings("int F(long l) { return l; }\n", "narrows", TestCPPTarget65C64()));
 	gcTestCPP816Options.mbWarnNarrowing = false;
 }
 
@@ -5882,7 +5882,7 @@ void TestCPP816SizeLsizeBugs(void)
 	cBuilder.Init();
 	szAssembly.Init();
 	szErrors.Init();
-	cBuilder.GetBuild()->SetTarget(CPPT_W65C816);
+	cBuilder.GetBuild()->SetTarget(TestCPPTargetW65C816());
 	AssertFalse(cBuilder.GetBuild()->Generate("Test.cpp", "void F(unsigned long* pul) { *pul = 7; }\n"
 		"int main(void) { unsigned short u; F(&u); return u; }\n", false, &szAssembly, &szErrors));
 	AssertNull(strstr(szErrors.Text(), "doesn't support"));
@@ -5896,7 +5896,7 @@ void TestCPP816SizeLsizeBugs(void)
 	cBuilder.Init();
 	szAssembly.Init();
 	szErrors.Init();
-	cBuilder.GetBuild()->SetTarget(CPPT_W65C816);
+	cBuilder.GetBuild()->SetTarget(TestCPPTargetW65C816());
 	AssertFalse(cBuilder.GetBuild()->Generate("Test.cpp", "void M(void* p, unsigned short u);\n"
 		"void M(void* p, unsigned long u);\n"
 		"int main(void) { char a[4]; M(a, 6); return 0; }\n", false, &szAssembly, &szErrors));
@@ -5908,7 +5908,7 @@ void TestCPP816SizeLsizeBugs(void)
 
 	//The stub a name nothing defines is linked to is the W65C816's stp ($DB), not the 65C64's.
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
 	AssertTrue(cBuilder.AddSource("Test.cpp", "void Missing(void);\nint main(void) { Missing(); return 5; }\n"));
@@ -6067,7 +6067,7 @@ int32 TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* p
 	cFileUtil.RemoveDir(szDirectory.Text());
 	cBuilder.Init();
 	*cBuilder.GetOptions() = gcTestCPP816Options;
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetListingDirectory(szDirectory.Text());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
@@ -6103,7 +6103,7 @@ int32 TestCPP816RunListed(const char* szSource, const char** aszUnits, CChars* p
 		iResult = (int16)cFast.GetC();
 		if (bReturns)
 		{
-			AssertIntHex(GetCPPTarget(CPPT_W65C816)->GetStackTop(), (uint32)cFast.GetS());
+			AssertIntHex(TestCPPTargetW65C816()->GetStackTop(), (uint32)cFast.GetS());
 		}
 	}
 	for (i = 0; i < uiResults; i++)

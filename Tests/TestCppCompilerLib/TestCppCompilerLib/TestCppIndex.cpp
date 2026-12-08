@@ -7,6 +7,7 @@
 #include "CppCompilerLib/CPPIndex.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
 #include "CppCompilerLib/CPP65Type.h"
+#include "CppCompilerLib/CPPTargetHost.h"
 #include "TestLib/Assert.h"
 
 
@@ -524,7 +525,7 @@ static bool TestCppSemanticPassRecord(const char* szSource, const char* szEnum, 
 
 	cPass.Init();
 	cPass.SetRecordedEnum(szEnum);
-	bResult = cPass.Check(&cTree, CPPT_Host, true);
+	bResult = cPass.Check(&cTree, GetCPPHostTarget(), true);
 	pszKinds->Clear();
 	for (uiKind = CPPEC_TO_OTHER; uiKind <= CPPEC_INCREMENT; uiKind++)
 	{
@@ -1833,7 +1834,7 @@ static void TestCppKeptCheckPrint(const char* szSource, CChars* pszDest, bool bD
 
 	cPass.Init();
 	AssertFalse(cPass.IsKept());
-	cPass.Check(&cTree, CPPT_Host, true);
+	cPass.Check(&cTree, GetCPPHostTarget(), true);
 	AssertString("", cPass.GetErrors()->Text());
 	AssertTrue(cPass.IsKept());
 	cPrinter.mpcPass = &cPass;

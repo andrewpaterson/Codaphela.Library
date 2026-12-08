@@ -41,14 +41,14 @@ void	AssertIRErrors(const char* szExpected, const char* szText);		//TestIR.cpp
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szSource compiled for eTarget with pcOptions as one unit, Test.cpp, an
+// szSource compiled for pcTarget with pcOptions as one unit, Test.cpp, an
 // object (not a program), with a line table if bLineTable: its assembly
 // appended to pszAssembly, its errors to pszErrors and its warnings to
 // pszWarnings (NULL for none).  szInclude, if given, is one more include
 // directory, a system one if bSystem.  Returns whether it compiled.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPPOutputGenerate(ECPPTarget eTarget, CCPPCompileOptions* pcOptions, const char* szSource, CChars* pszAssembly, CChars* pszErrors, CChars* pszWarnings = NULL, bool bLineTable = false, const char* szInclude = NULL, bool bSystem = false)
+static bool TestCPPOutputGenerate(CCPPTarget* pcTarget, CCPPCompileOptions* pcOptions, const char* szSource, CChars* pszAssembly, CChars* pszErrors, CChars* pszWarnings = NULL, bool bLineTable = false, const char* szInclude = NULL, bool bSystem = false)
 {
 	CCPP65Builder	cBuilder;
 	bool			bResult;
@@ -59,7 +59,7 @@ static bool TestCPPOutputGenerate(ECPPTarget eTarget, CCPPCompileOptions* pcOpti
 	{
 		cBuilder.GetBuild()->AddIncludeDirectory(szInclude, false, bSystem);
 	}
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	*cBuilder.GetBuild()->GetOptions() = *pcOptions;
 	cBuilder.GetBuild()->SetLineTable(bLineTable);
 	cBuilder.GetBuild()->SetWarnings(pszWarnings);
@@ -80,7 +80,7 @@ static bool TestCPPOutputGenerate(ECPPTarget eTarget, CCPPCompileOptions* pcOpti
 // Returns whether it built.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPPOutputLink(CCPP65Builder* pcBuilder, ECPPTarget eTarget, CCPPCompileOptions* pcOptions, const char* szSource, const char* szSecond = NULL, const char* szInclude = NULL, bool bLineTable = false, const char* szListings = NULL)
+static bool TestCPPOutputLink(CCPP65Builder* pcBuilder, CCPPTarget* pcTarget, CCPPCompileOptions* pcOptions, const char* szSource, const char* szSecond = NULL, const char* szInclude = NULL, bool bLineTable = false, const char* szListings = NULL)
 {
 	static const char*	aszString65C64[] = { "Libc65/string.asm", NULL };
 	static const char*	aszStringW65C816[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
@@ -92,7 +92,7 @@ static bool TestCPPOutputLink(CCPP65Builder* pcBuilder, ECPPTarget eTarget, CCPP
 	bool				bBuilt;
 	size				i;
 
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	*pcBuilder->GetOptions() = *pcOptions;
 	if (szListings)
 	{
@@ -105,7 +105,7 @@ static bool TestCPPOutputLink(CCPP65Builder* pcBuilder, ECPPTarget eTarget, CCPP
 		pcBuilder->AddIncludeDirectory(szInclude, false, false);
 	}
 	bBuilt = pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		TestCPP65LibrariesDirectory(&szDirectory, "Libc65");
 		szDirectory.Append("Libc65");
@@ -118,7 +118,7 @@ static bool TestCPPOutputLink(CCPP65Builder* pcBuilder, ECPPTarget eTarget, CCPP
 	{
 		bBuilt &= pcBuilder->AddSource("Second.cpp", szSecond);
 	}
-	TestCPP65AddUnits(pcBuilder, (eTarget == CPPT_W65C816) ? aszStringW65C816 : aszString65C64, eTarget != CPPT_W65C816);
+	TestCPP65AddUnits(pcBuilder, (pcTarget == TestCPPTargetW65C816()) ? aszStringW65C816 : aszString65C64, pcTarget != TestCPPTargetW65C816());
 	for (i = 0; aszLibrary[i]; i += 2)
 	{
 		TestCPP65LibrariesDirectory(&szDirectory, aszLibrary[i]);
@@ -127,7 +127,7 @@ static bool TestCPPOutputLink(CCPP65Builder* pcBuilder, ECPPTarget eTarget, CCPP
 		pcBuilder->AddUnit(aszLibrary[i], szDirectory.Text(), aszLibrary[i + 1], true);
 		szDirectory.Kill();
 	}
-	for (i = 0; (eTarget == CPPT_W65C816) && aszLibraryW65C816[i]; i += 2)
+	for (i = 0; (pcTarget == TestCPPTargetW65C816()) && aszLibraryW65C816[i]; i += 2)
 	{
 		TestCPP65LibrariesDirectory(&szDirectory, aszLibraryW65C816[i]);
 		szDirectory.Append(aszLibraryW65C816[i]);
@@ -153,7 +153,7 @@ static bool TestCPPOutputLink(CCPP65Builder* pcBuilder, ECPPTarget eTarget, CCPP
 // stack where it started.
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 TestCPPOutputRun(CCPP65Builder* pcBuilder, ECPPTarget eTarget)
+static int32 TestCPPOutputRun(CCPP65Builder* pcBuilder, CCPPTarget* pcTarget)
 {
 	STestCPP65Run	sRun;
 	CAsm65Memory	cMemory;
@@ -161,7 +161,7 @@ static int32 TestCPPOutputRun(CCPP65Builder* pcBuilder, ECPPTarget eTarget)
 	int32			iResult;
 
 	iResult = -1000000;
-	if (eTarget == CPPT_65C64)
+	if (pcTarget == TestCPPTarget65C64())
 	{
 		TestCPP65BeginBuilt(&sRun, pcBuilder);
 		if ((TestCPP65Run(&sRun, TEST_CPP_OUTPUT_STEPS) < TEST_CPP_OUTPUT_STEPS) && (TestCPP65MPU(&sRun)->GetS() == CPP65_STACK_TOP))
@@ -176,7 +176,7 @@ static int32 TestCPPOutputRun(CCPP65Builder* pcBuilder, ECPPTarget eTarget)
 	cMemory.Load(pcBuilder->GetOutput());
 	cMemory.InitFast65816(&cFast);
 	cFast.Reset();
-	if ((cFast.Run(TEST_CPP_OUTPUT_STEPS) < TEST_CPP_OUTPUT_STEPS) && cFast.IsStopped() && (cMemory.NumBadAccesses() == 0) && ((uint32)cFast.GetS() == GetCPPTarget(CPPT_W65C816)->GetStackTop()))
+	if ((cFast.Run(TEST_CPP_OUTPUT_STEPS) < TEST_CPP_OUTPUT_STEPS) && cFast.IsStopped() && (cMemory.NumBadAccesses() == 0) && ((uint32)cFast.GetS() == TestCPPTargetW65C816()->GetStackTop()))
 	{
 		iResult = (int16)cFast.GetC();
 	}
@@ -188,21 +188,21 @@ static int32 TestCPPOutputRun(CCPP65Builder* pcBuilder, ECPPTarget eTarget)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szSource (and szSecond, a unit of its own, if given) built for eTarget
+// szSource (and szSecond, a unit of its own, if given) built for pcTarget
 // with pcOptions and run.  Returns what main returned, or -1000000 if it
 // didn't build or stop.
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 TestCPPOutputMain(ECPPTarget eTarget, CCPPCompileOptions* pcOptions, const char* szSource, const char* szSecond = NULL)
+static int32 TestCPPOutputMain(CCPPTarget* pcTarget, CCPPCompileOptions* pcOptions, const char* szSource, const char* szSecond = NULL)
 {
 	CCPP65Builder	cBuilder;
 	int32			iResult;
 
 	iResult = -1000000;
 	cBuilder.Init();
-	if (TestCPPOutputLink(&cBuilder, eTarget, pcOptions, szSource, szSecond))
+	if (TestCPPOutputLink(&cBuilder, pcTarget, pcOptions, szSource, szSecond))
 	{
-		iResult = TestCPPOutputRun(&cBuilder, eTarget);
+		iResult = TestCPPOutputRun(&cBuilder, pcTarget);
 	}
 	cBuilder.Kill();
 	return iResult;
@@ -319,7 +319,7 @@ void TestCPPExtensionsTrapAndPause(void)
 
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	TestCPPOutputFunction(&szFunction, szAssembly.Text(), "_T__Fv");
 	AssertTrue(szFunction.Contains("\t\tstp\n"));
@@ -335,7 +335,7 @@ void TestCPPExtensionsTrapAndPause(void)
 
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	TestCPPOutputFunction(&szFunction, szAssembly.Text(), "_T__Fv");
 	AssertTrue(szFunction.Contains("\t\tstp\n"));
@@ -369,7 +369,7 @@ void TestCPPExtensionsRefusedBuiltins(void)
 		NULL
 	};
 	static const char*	aszErrors[] = { "__builtin_alloca is not supported", "This builtin is not supported by the compiler yet", "The builtin takes one argument" };
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szAssembly;
 	CChars				szErrors;
@@ -383,7 +383,7 @@ void TestCPPExtensionsRefusedBuiltins(void)
 		{
 			szAssembly.Init();
 			szErrors.Init();
-			AssertFalse(TestCPPOutputGenerate(aeTargets[j], &cOptions, aszSources[i], &szAssembly, &szErrors));
+			AssertFalse(TestCPPOutputGenerate(apcTargets[j], &cOptions, aszSources[i], &szAssembly, &szErrors));
 			AssertTrue(szErrors.Contains(aszErrors[i]));
 			szErrors.Kill();
 			szAssembly.Kill();
@@ -424,8 +424,8 @@ void TestCPPExtensionsFloatConstants(void)
 	CCPPCompileOptions	cOptions;
 
 	cOptions = *GetDefaultCPPCompileOptions();
-	AssertInt(1023, TestCPPOutputMain(CPPT_65C64, &cOptions, szSource));
-	AssertInt(1023, TestCPPOutputMain(CPPT_W65C816, &cOptions, szSource));
+	AssertInt(1023, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szSource));
+	AssertInt(1023, TestCPPOutputMain(TestCPPTargetW65C816(), &cOptions, szSource));
 }
 
 
@@ -452,7 +452,7 @@ void TestCPPExtensionsOffsetof(void)
 		"static_assert(offsetof(S, a) == offsetof(S, l) + sizeof(long), \"\");\n"
 		"int ai[offsetof(S, l)];\n"
 		"int main(void) { return sizeof(ai) / sizeof(int) * 10 + (int)offsetof(S, a[2]); }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szAssembly;
 	CChars				szErrors;
@@ -466,7 +466,7 @@ void TestCPPExtensionsOffsetof(void)
 		{
 			szAssembly.Init();
 			szErrors.Init();
-			AssertFalse(TestCPPOutputGenerate(aeTargets[j], &cOptions, aszSources[i], &szAssembly, &szErrors));
+			AssertFalse(TestCPPOutputGenerate(apcTargets[j], &cOptions, aszSources[i], &szAssembly, &szErrors));
 			AssertTrue(szErrors.Contains(aszErrors[i]));
 			szErrors.Kill();
 			szAssembly.Kill();
@@ -474,8 +474,8 @@ void TestCPPExtensionsOffsetof(void)
 	}
 
 	//l at 4 and a[2] at 12 on the 65C64; at 2 and 10 on the W65C816.
-	AssertInt(4 * 10 + 12, TestCPPOutputMain(CPPT_65C64, &cOptions, szLibc65));
-	AssertInt(2 * 10 + 10, TestCPPOutputMain(CPPT_W65C816, &cOptions, szLibc65));
+	AssertInt(4 * 10 + 12, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szLibc65));
+	AssertInt(2 * 10 + 10, TestCPPOutputMain(TestCPPTargetW65C816(), &cOptions, szLibc65));
 }
 
 
@@ -502,10 +502,10 @@ void TestCPPExtensionsRestrictIgnored(void)
 	CCPPCompileOptions	cOptions;
 
 	cOptions = *GetDefaultCPPCompileOptions();
-	AssertInt(0x100, TestCPPOutputMain(CPPT_65C64, &cOptions, szLocal));
-	AssertInt(0x100, TestCPPOutputMain(CPPT_W65C816, &cOptions, szLocal));
-	AssertInt(0x100, TestCPPOutputMain(CPPT_65C64, &cOptions, szMember));
-	AssertInt(0x100, TestCPPOutputMain(CPPT_W65C816, &cOptions, szMember));
+	AssertInt(0x100, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szLocal));
+	AssertInt(0x100, TestCPPOutputMain(TestCPPTargetW65C816(), &cOptions, szLocal));
+	AssertInt(0x100, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szMember));
+	AssertInt(0x100, TestCPPOutputMain(TestCPPTargetW65C816(), &cOptions, szMember));
 }
 
 
@@ -541,8 +541,8 @@ void TestCPPExtensionsKeywords(void)
 	CCPPCompileOptions	cOptions;
 
 	cOptions = *GetDefaultCPPCompileOptions();
-	AssertInt(256 + 128 + 64 + 32 + 16 + 4 + 1, TestCPPOutputMain(CPPT_65C64, &cOptions, szSource));
-	AssertInt(256 + 128 + 64 + 32 + 16 + 8 + 2, TestCPPOutputMain(CPPT_W65C816, &cOptions, szSource));
+	AssertInt(256 + 128 + 64 + 32 + 16 + 4 + 1, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szSource));
+	AssertInt(256 + 128 + 64 + 32 + 16 + 8 + 2, TestCPPOutputMain(TestCPPTargetW65C816(), &cOptions, szSource));
 }
 
 
@@ -563,7 +563,7 @@ void TestCPPExtensionsAsm(void)
 		"int main(void) { Wait(); return g; }\n";
 	static const char*	szOutside = "asm(\"nop\");\nint F(void) { return 1; }\n";
 	static const char*	szOperands = "int F(void) { int x = 1; asm(\"nop\" : \"=r\"(x)); return x; }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szAssembly;
 	CChars				szErrors;
@@ -572,7 +572,7 @@ void TestCPPExtensionsAsm(void)
 	cOptions = *GetDefaultCPPCompileOptions();
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	AssertTrue(szAssembly.Contains("\t\tjsl __asm0\n"));
 	AssertTrue(szAssembly.Contains("__asm0:\n\t\t.width (A, X), 16\n\t\tnop\n\t\t nop\n\t\tnop\n\t\trtl\n"));
@@ -581,7 +581,7 @@ void TestCPPExtensionsAsm(void)
 
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	AssertTrue(szAssembly.Contains("\t\tjsr __asm0\n"));
 	AssertTrue(szAssembly.Contains("__asm0:\n\t\tnop\n\t\t nop\n\t\tnop\n\t\tret\n"));
@@ -590,18 +590,18 @@ void TestCPPExtensionsAsm(void)
 
 	for (i = 0; i < 2; i++)
 	{
-		AssertInt(2, TestCPPOutputMain(aeTargets[i], &cOptions, szSource));
+		AssertInt(2, TestCPPOutputMain(apcTargets[i], &cOptions, szSource));
 
 		szAssembly.Init();
 		szErrors.Init();
-		AssertFalse(TestCPPOutputGenerate(aeTargets[i], &cOptions, szOutside, &szAssembly, &szErrors));
+		AssertFalse(TestCPPOutputGenerate(apcTargets[i], &cOptions, szOutside, &szAssembly, &szErrors));
 		AssertTrue(szErrors.Contains("This declaration is not supported by the compiler yet"));
 		szErrors.Kill();
 		szAssembly.Kill();
 
 		szAssembly.Init();
 		szErrors.Init();
-		AssertFalse(TestCPPOutputGenerate(aeTargets[i], &cOptions, szOperands, &szAssembly, &szErrors));
+		AssertFalse(TestCPPOutputGenerate(apcTargets[i], &cOptions, szOperands, &szAssembly, &szErrors));
 		AssertTrue(szErrors.Contains("doesn't support yet"));
 		szErrors.Kill();
 		szAssembly.Kill();
@@ -670,8 +670,8 @@ void TestCPPExtensionsPragmaPack(void)
 	{
 		szSource.Init(szStructs);
 		szSource.Append(aszMains[i]);
-		AssertInt(ai65C64[i], TestCPPOutputMain(CPPT_65C64, &cOptions, szSource.Text()));
-		AssertInt(aiW65C816[i], TestCPPOutputMain(CPPT_W65C816, &cOptions, szSource.Text()));
+		AssertInt(ai65C64[i], TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szSource.Text()));
+		AssertInt(aiW65C816[i], TestCPPOutputMain(TestCPPTargetW65C816(), &cOptions, szSource.Text()));
 		szSource.Kill();
 	}
 }
@@ -692,7 +692,7 @@ void TestCPPExtensionsCSources(void)
 	static const char*	szProgram =
 		"char a[3] = \"abc\";\n"
 		"int main(void) { int i = 300; char ac[] = { i }; return a[2] + (int)sizeof(a) * 1000 + ac[0]; }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szAssembly;
 	CChars				szErrors;
@@ -704,20 +704,20 @@ void TestCPPExtensionsCSources(void)
 		cOptions.mbCConversions = false;
 		szAssembly.Init();
 		szErrors.Init();
-		AssertFalse(TestCPPOutputGenerate(aeTargets[i], &cOptions, szString, &szAssembly, &szErrors));
+		AssertFalse(TestCPPOutputGenerate(apcTargets[i], &cOptions, szString, &szAssembly, &szErrors));
 		AssertTrue(szErrors.Contains("The string has more characters, with its end, than the array has elements"));
 		szErrors.Kill();
 		szAssembly.Kill();
 		szAssembly.Init();
 		szErrors.Init();
-		AssertFalse(TestCPPOutputGenerate(aeTargets[i], &cOptions, szNarrows, &szAssembly, &szErrors));
+		AssertFalse(TestCPPOutputGenerate(apcTargets[i], &cOptions, szNarrows, &szAssembly, &szErrors));
 		AssertTrue(szErrors.Contains("The conversion could lose some of the value"));
 		szErrors.Kill();
 		szAssembly.Kill();
 
 		//'c' (99), a's 3 bytes and 300 cut to a char (44).
 		cOptions.mbCConversions = true;
-		AssertInt(99 + 3000 + 44, TestCPPOutputMain(aeTargets[i], &cOptions, szProgram));
+		AssertInt(99 + 3000 + 44, TestCPPOutputMain(apcTargets[i], &cOptions, szProgram));
 	}
 }
 
@@ -772,7 +772,7 @@ void TestCPPExtensionsAttributes(void)
 		"	r += (F() + G() + H() == 9) * 16;\n"
 		"	return r;\n"
 		"}\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szSource;
 	CChars				szAssembly;
@@ -788,22 +788,22 @@ void TestCPPExtensionsAttributes(void)
 			szSource.Init(szRegisters);
 			szSource.Append(aszUsed[i]);
 			szSource.Append("Reg gcReg;\nint main(void) { return giCount; }\n");
-			AssertInt((aszUsed[i][0] != '\0') ? 5 : 0, TestCPPOutputMain(aeTargets[j], &cOptions, szSource.Text()));
+			AssertInt((aszUsed[i][0] != '\0') ? 5 : 0, TestCPPOutputMain(apcTargets[j], &cOptions, szSource.Text()));
 			szSource.Kill();
 		}
 
 		szAssembly.Init();
 		szErrors.Init();
-		AssertTrue(TestCPPOutputGenerate(aeTargets[j], &cOptions, szWeak, &szAssembly, &szErrors));
+		AssertTrue(TestCPPOutputGenerate(apcTargets[j], &cOptions, szWeak, &szAssembly, &szErrors));
 		AssertTrue(szAssembly.Contains("\t\t.weak _Pick__Fv\n"));
 		szErrors.Kill();
 		szAssembly.Kill();
-		AssertInt(1, TestCPPOutputMain(aeTargets[j], &cOptions, szWeak));
-		AssertInt(4, TestCPPOutputMain(aeTargets[j], &cOptions, szWeak, szStrong));
-		AssertInt(221, TestCPPOutputMain(aeTargets[j], &cOptions, szWeakCalled));
-		AssertInt(534, TestCPPOutputMain(aeTargets[j], &cOptions, szWeakCalled, szStrongBoth));
+		AssertInt(1, TestCPPOutputMain(apcTargets[j], &cOptions, szWeak));
+		AssertInt(4, TestCPPOutputMain(apcTargets[j], &cOptions, szWeak, szStrong));
+		AssertInt(221, TestCPPOutputMain(apcTargets[j], &cOptions, szWeakCalled));
+		AssertInt(534, TestCPPOutputMain(apcTargets[j], &cOptions, szWeakCalled, szStrongBoth));
 
-		AssertInt(31, TestCPPOutputMain(aeTargets[j], &cOptions, szIgnored));
+		AssertInt(31, TestCPPOutputMain(apcTargets[j], &cOptions, szIgnored));
 	}
 }
 
@@ -818,7 +818,7 @@ void TestCPPOptionsExceptionsMacro(void)
 {
 	static const char*	szDefined = "static_assert(__cpp_exceptions == 199711, \"\");\nint F(void) { return 1; }\n";
 	static const char*	szUndefined = "#ifdef __cpp_exceptions\n#error defined\n#endif\nint F(void) { return 1; }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szAssembly;
 	CChars				szErrors;
@@ -830,7 +830,7 @@ void TestCPPOptionsExceptionsMacro(void)
 		cOptions.mbExceptions = true;
 		szAssembly.Init();
 		szErrors.Init();
-		AssertTrue(TestCPPOutputGenerate(aeTargets[i], &cOptions, szDefined, &szAssembly, &szErrors));
+		AssertTrue(TestCPPOutputGenerate(apcTargets[i], &cOptions, szDefined, &szAssembly, &szErrors));
 		AssertString("", szErrors.Text());
 		szErrors.Kill();
 		szAssembly.Kill();
@@ -838,7 +838,7 @@ void TestCPPOptionsExceptionsMacro(void)
 		cOptions.mbExceptions = false;
 		szAssembly.Init();
 		szErrors.Init();
-		AssertTrue(TestCPPOutputGenerate(aeTargets[i], &cOptions, szUndefined, &szAssembly, &szErrors));
+		AssertTrue(TestCPPOutputGenerate(apcTargets[i], &cOptions, szUndefined, &szAssembly, &szErrors));
 		AssertString("", szErrors.Text());
 		szErrors.Kill();
 		szAssembly.Kill();
@@ -865,7 +865,7 @@ void TestCPPOptionsPreferSize(void)
 		"void Copy16(SBytes16* pd, const SBytes16* ps) { __builtin_memcpy(pd, ps, 16); }\n"
 		"void Copy8(SBytes8* pd, const SBytes8* ps) { __builtin_memcpy(pd, ps, 8); }\n"
 		"unsigned short HDiv10(unsigned short x) { return x / 10; }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szAssembly;
 	CChars				szErrors;
@@ -883,7 +883,7 @@ void TestCPPOptionsPreferSize(void)
 			cOptions.mePrefer = bSize ? CPPP_Size : CPPP_Speed;
 			szAssembly.Init();
 			szErrors.Init();
-			AssertTrue(TestCPPOutputGenerate(aeTargets[i], &cOptions, szSource, &szAssembly, &szErrors));
+			AssertTrue(TestCPPOutputGenerate(apcTargets[i], &cOptions, szSource, &szAssembly, &szErrors));
 			AssertString("", szErrors.Text());
 
 			TestCPPOutputFunction(&szFunction, szAssembly.Text(), "_Caller__Fii");
@@ -897,7 +897,7 @@ void TestCPPOptionsPreferSize(void)
 			AssertFalse(szFunction.Empty());
 			AssertFalse(szFunction.Contains("_memcpy"));
 			szFunction.Kill();
-			if (aeTargets[i] == CPPT_65C64)
+			if (apcTargets[i] == TestCPPTarget65C64())
 			{
 				TestCPPOutputFunction(&szFunction, szAssembly.Text(), "_HDiv10__Ft");
 				AssertBool(bSize, szFunction.Contains("R_DivideSigned"));
@@ -955,7 +955,7 @@ void TestCPPOptionsPrintIR(void)
 
 		aszAssembly[i].Init();
 		szErrors.Init();
-		AssertTrue(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &aszAssembly[i], &szErrors));
+		AssertTrue(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &aszAssembly[i], &szErrors));
 		AssertString("", szErrors.Text());
 		szErrors.Kill();
 
@@ -1000,7 +1000,7 @@ void TestCPPOptionsFunctionLimit(void)
 	cOptions.muiFunctionLimit = 1;
 	szAssembly.Init();
 	szErrors.Init();
-	AssertFalse(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertFalse(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &szAssembly, &szErrors));
 	aszLines.Init();
 	szErrors.SplitLines(&aszLines);
 	iUnsupported = 0;
@@ -1019,7 +1019,7 @@ void TestCPPOptionsFunctionLimit(void)
 	cOptions.muiFunctionLimit = 3;
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	szErrors.Kill();
 	szAssembly.Kill();
@@ -1042,7 +1042,7 @@ static bool TestCPPOptionsInstantiates(size uiDepth, const char* szSource, CChar
 	cOptions.muiInstantiationDepth = uiDepth;
 	szAssembly.Init();
 	pszErrors->Init();
-	bResult = TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource, &szAssembly, pszErrors);
+	bResult = TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource, &szAssembly, pszErrors);
 	szAssembly.Kill();
 	return bResult;
 }
@@ -1120,7 +1120,7 @@ void TestCPPOptionsConstantLimits(void)
 	szSource.Append("char a[deep(5)];\n");
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource.Text(), &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource.Text(), &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	szErrors.Kill();
 	szAssembly.Kill();
@@ -1129,7 +1129,7 @@ void TestCPPOptionsConstantLimits(void)
 	szSource.Append("char a[deep(20)];\n");
 	szAssembly.Init();
 	szErrors.Init();
-	AssertFalse(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource.Text(), &szAssembly, &szErrors));
+	AssertFalse(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource.Text(), &szAssembly, &szErrors));
 	AssertTrue(szErrors.Contains("Its calls go too deep to be worked out"));
 	szErrors.Kill();
 	szAssembly.Kill();
@@ -1141,7 +1141,7 @@ void TestCPPOptionsConstantLimits(void)
 	szSource.Append("char a[Count(100)];\n");
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource.Text(), &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource.Text(), &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	szErrors.Kill();
 	szAssembly.Kill();
@@ -1150,7 +1150,7 @@ void TestCPPOptionsConstantLimits(void)
 	szSource.Append("char a[Count(1000)];\n");
 	szAssembly.Init();
 	szErrors.Init();
-	AssertFalse(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource.Text(), &szAssembly, &szErrors));
+	AssertFalse(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource.Text(), &szAssembly, &szErrors));
 	AssertTrue(szErrors.Contains("It takes too long to work out"));
 	szErrors.Kill();
 	szAssembly.Kill();
@@ -1182,7 +1182,7 @@ void TestCPPDiagnosticsPragmas(void)
 	szAssembly.Init();
 	szErrors.Init();
 	szWarnings.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &szAssembly, &szErrors, &szWarnings));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &szAssembly, &szErrors, &szWarnings));
 	AssertString("", szErrors.Text());
 	AssertTrue(szWarnings.Contains("The function is deprecated"));
 	AssertFalse(szWarnings.ContainsIgnoreCase("pragma"));
@@ -1232,7 +1232,7 @@ void TestCPPDiagnosticsSystemHeaderNames(void)
 		szAssembly.Init();
 		szErrors.Init();
 		szWarnings.Init();
-		AssertTrue(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &szAssembly, &szErrors, &szWarnings, false, szFull.Text(), i == 0));
+		AssertTrue(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &szAssembly, &szErrors, &szWarnings, false, szFull.Text(), i == 0));
 		AssertString("", szErrors.Text());
 		iCount = 0;
 		for (sz = strstr(szWarnings.Text(), "has the name CTank"); sz; sz = strstr(sz + 1, "has the name CTank"))
@@ -1264,7 +1264,7 @@ void TestCPPDebugLineTableChangesNoCode(void)
 		"static int Inl(S* p) { return p->a + (int)p->b; }\n"
 		"int giTotal;\n"
 		"int Run(void) { S s = { 2, 3 }; int s2 = 0; for (int i = 1; i <= 100; i++) { s2 += i; } giTotal = s2; return Steps(27) + Pick(3, 4) + Inl(&s); }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CChars				szWith;
 	CChars				szWithout;
@@ -1279,8 +1279,8 @@ void TestCPPDebugLineTableChangesNoCode(void)
 		szWith.Init();
 		szWithout.Init();
 		szErrors.Init();
-		AssertTrue(TestCPPOutputGenerate(aeTargets[i], &cOptions, szSource, &szWith, &szErrors, NULL, true));
-		AssertTrue(TestCPPOutputGenerate(aeTargets[i], &cOptions, szSource, &szWithout, &szErrors, NULL, false));
+		AssertTrue(TestCPPOutputGenerate(apcTargets[i], &cOptions, szSource, &szWith, &szErrors, NULL, true));
+		AssertTrue(TestCPPOutputGenerate(apcTargets[i], &cOptions, szSource, &szWithout, &szErrors, NULL, false));
 		AssertString("", szErrors.Text());
 		AssertTrue(szWith.Contains(".line "));
 		AssertFalse(szWithout.Contains(".line "));
@@ -1320,7 +1320,7 @@ void TestCPPDebugLinkedRecords(void)
 		"#include \"Box.h\"\n"
 		"int Second(void) { SBox<int> s; s.t = 1; s.l = 2; return First(&s) + s.t; }\n";
 	static const char*	szDirectory = "Output" _FS_ "OptionsAndOutputDebug";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions		cOptions;
 	CCPP65Builder			cBuilder;
 	CFileUtil				cFileUtil;
@@ -1345,7 +1345,7 @@ void TestCPPDebugLinkedRecords(void)
 	for (j = 0; j < 2; j++)
 	{
 		cBuilder.Init();
-		AssertTrue(TestCPPOutputLink(&cBuilder, aeTargets[j], &cOptions, szSource, szSecond, szFull.Text(), true));
+		AssertTrue(TestCPPOutputLink(&cBuilder, apcTargets[j], &cOptions, szSource, szSecond, szFull.Text(), true));
 		pcRecords = cBuilder.GetDebugInfo()->GetRecords();
 		pcLines = cBuilder.GetDebugInfo()->GetLines();
 
@@ -1378,7 +1378,7 @@ void TestCPPDebugLinkedRecords(void)
 		{
 			AssertInt(0, psType->uiFlags & ADTF_Incomplete);
 			AssertInt(2, (int)psType->uiNumMembers);
-			AssertInt((aeTargets[j] == CPPT_W65C816) ? 6 : 8, (int)psType->uiBytes);
+			AssertInt((apcTargets[j] == TestCPPTargetW65C816()) ? 6 : 8, (int)psType->uiBytes);
 		}
 		iKeys = 0;
 		for (i = 0; i < pcRecords->NumTypes(); i++)
@@ -1406,7 +1406,7 @@ void TestCPPListingLineDirective(void)
 		"int main(void) { giX = 3;\n"
 		"return giX + __LINE__; }\n";
 	static const char*	szDirectory = "Output" _FS_ "OptionsAndOutputListing";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPPCompileOptions	cOptions;
 	CCPP65Builder		cBuilder;
 	CFileUtil			cFileUtil;
@@ -1419,8 +1419,8 @@ void TestCPPListingLineDirective(void)
 		cFileUtil.RemoveDir(szDirectory);
 		cFileUtil.TouchDir(szDirectory);
 		cBuilder.Init();
-		AssertTrue(TestCPPOutputLink(&cBuilder, aeTargets[i], &cOptions, szSource, NULL, NULL, false, szDirectory));
-		AssertInt(3 + 102, TestCPPOutputRun(&cBuilder, aeTargets[i]));
+		AssertTrue(TestCPPOutputLink(&cBuilder, apcTargets[i], &cOptions, szSource, NULL, NULL, false, szDirectory));
+		AssertInt(3 + 102, TestCPPOutputRun(&cBuilder, apcTargets[i]));
 		cBuilder.Kill();
 
 		cFile.Init();
@@ -1622,7 +1622,7 @@ void TestCPPPeepholeTailCalls(void)
 	cOptions = *GetDefaultCPPCompileOptions();
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	TestCPPOutputFunction(&szFunction, szAssembly.Text(), "_Caller__Fi");
 	AssertTrue(szFunction.Contains("\t\tpul V\n\t\tjmp _Callee__Fi.a\n"));
@@ -1633,12 +1633,12 @@ void TestCPPPeepholeTailCalls(void)
 	szFunction.Kill();
 	szErrors.Kill();
 	szAssembly.Kill();
-	AssertInt(16 + 21, TestCPPOutputMain(CPPT_65C64, &cOptions, szSource));
+	AssertInt(16 + 21, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szSource));
 
 	cOptions.mbTailCalls = false;
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	TestCPPOutputFunction(&szFunction, szAssembly.Text(), "_Caller__Fi");
 	AssertTrue(szFunction.Contains("\t\tjsr _Callee__Fi.a\n"));
@@ -1646,7 +1646,7 @@ void TestCPPPeepholeTailCalls(void)
 	szFunction.Kill();
 	szErrors.Kill();
 	szAssembly.Kill();
-	AssertInt(16 + 21, TestCPPOutputMain(CPPT_65C64, &cOptions, szSource));
+	AssertInt(16 + 21, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szSource));
 }
 
 
@@ -1710,15 +1710,15 @@ void TestCPPExceptionsThrownWord(void)
 	cOptions.mbExceptions = true;
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_W65C816, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTargetW65C816(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	AssertTrue(szAssembly.Contains("\t\tjsl _Big__Fillll.axy\n\t\tldy 0\n\t\tbcc L"));
 	AssertTrue(szAssembly.Contains("\t\tiny\nL"));
 	szErrors.Kill();
 	szAssembly.Kill();
 
-	AssertInt(14 + 50, TestCPPOutputMain(CPPT_W65C816, &cOptions, szSource));
-	AssertInt(14 + 50, TestCPPOutputMain(CPPT_65C64, &cOptions, szSource));
+	AssertInt(14 + 50, TestCPPOutputMain(TestCPPTargetW65C816(), &cOptions, szSource));
+	AssertInt(14 + 50, TestCPPOutputMain(TestCPPTarget65C64(), &cOptions, szSource));
 }
 
 
@@ -1796,7 +1796,7 @@ void TestCPPSumOn65C64(void)
 	cOptions = *GetDefaultCPPCompileOptions();
 	szAssembly.Init();
 	szErrors.Init();
-	AssertTrue(TestCPPOutputGenerate(CPPT_65C64, &cOptions, szSource, &szAssembly, &szErrors));
+	AssertTrue(TestCPPOutputGenerate(TestCPPTarget65C64(), &cOptions, szSource, &szAssembly, &szErrors));
 	AssertString("", szErrors.Text());
 	TestCPPOutputFunction(&szFunction, szAssembly.Text(), "_Sum__FPKst");
 	szCode.Init();

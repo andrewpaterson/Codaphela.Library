@@ -379,7 +379,7 @@ void TestCPP65GeneratorStartUpFile(void)
 	const char*	szText;
 
 	szExpected.Init();
-	GetCPPTarget(CPPT_65C64)->AppendStartUp(&szExpected);
+	TestCPPTarget65C64()->AppendStartUp(&szExpected);
 	TestCPP65LibrariesDirectory(&szPath, "Libc65");
 	szPath.Append("Libc65" _FS_ "Start65C64.asm");
 	cFile.Init();
@@ -4159,7 +4159,7 @@ void TestCPP65GeneratorListing(void)
 		"\treturn t;\n"
 		"}\n";
 	static const char*	aszComments[] = { "\t\t; Generated.cpp(4): for (int i = 0; i < n; i++)\n", "\t\t; Generated.cpp(6): t += p[i];\n", "\t\t; Generated.cpp(4): for (int i = 0; i < n; i++)\n", "\t\t; Generated.cpp(8): return t;\n", NULL };
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPP65Builder		cBuilder;
 	CChars				szPlain;
 	CChars				szListing;
@@ -4178,7 +4178,7 @@ void TestCPP65GeneratorListing(void)
 		szPlain.Init();
 		szListing.Init();
 		szErrors.Init();
-		cBuilder.GetBuild()->SetTarget(aeTargets[ui]);
+		cBuilder.GetBuild()->SetTarget(apcTargets[ui]);
 		AssertTrue(cBuilder.GetBuild()->Generate("Generated.cpp", szSource, false, &szPlain, &szErrors));
 		cBuilder.GetBuild()->SetListing(true);
 		AssertTrue(cBuilder.GetBuild()->Generate("Generated.cpp", szSource, false, &szListing, &szErrors));
@@ -4252,7 +4252,7 @@ void TestCPP65GeneratorLayoutsFile(void)
 		"struct SPair { char c; long l; };\n"
 		"struct SOther { SPair s; double d; };\n"
 		"int Other(void) { SOther o; return sizeof(o); }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	static const char*	aszExpected[] =
 	{
 		"CBase First.cpp(2) size 8 align 4 alignas 0 vptr@0 mi@4\n"
@@ -4279,7 +4279,7 @@ void TestCPP65GeneratorLayoutsFile(void)
 		cFileUtil.RemoveDir("Output" _FS_ "CPP65Layouts");
 		cFileUtil.TouchDir("Output" _FS_ "CPP65Layouts");
 		cBuilder.Init();
-		cBuilder.SetTarget(aeTargets[ui]);
+		cBuilder.SetTarget(apcTargets[ui]);
 		TestCPP65AddIncludeDirectories(&cBuilder);
 		cBuilder.SetLayoutsFile("Output" _FS_ "CPP65Layouts" _FS_ "Layouts.txt");
 		AssertTrue(cBuilder.AddSource("First.cpp", szSource));

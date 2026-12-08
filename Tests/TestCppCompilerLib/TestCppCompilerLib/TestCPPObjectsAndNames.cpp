@@ -14,19 +14,19 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szSource compiled for eTarget as one unit, not linked, with exceptions
+// szSource compiled for pcTarget as one unit, not linked, with exceptions
 // if bExceptions: the assembly a build's listing has, without its comment
 // lines.  Returns whether it compiled; pszErrors gets the errors.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ObjectsAndNamesGenerate(CChars* pszAssembly, CChars* pszErrors, const char* szSource, ECPPTarget eTarget, bool bExceptions)
+static bool ObjectsAndNamesGenerate(CChars* pszAssembly, CChars* pszErrors, const char* szSource, CCPPTarget* pcTarget, bool bExceptions)
 {
 	CCPP65Builder	cBuilder;
 	bool			bResult;
 
 	cBuilder.Init();
 	TestCPP65AddIncludeDirectories(&cBuilder);
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	cBuilder.GetBuild()->GetOptions()->mbExceptions = bExceptions;
 	bResult = cBuilder.GetBuild()->Generate("Test.cpp", szSource, false, pszAssembly, pszErrors);
 	cBuilder.Kill();
@@ -55,7 +55,7 @@ static const char* ObjectsAndNamesFound(CChars* pszAssembly, const char* szText)
 //////////////////////////////////////////////////////////////////////////
 static void ObjectsAndNamesAssemblyHas(const char* szSource, bool bExceptions, const char** aszBoth, const char** asz65C64, const char** aszW65C816, const char** aszNeither)
 {
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CChars				szAssembly;
 	CChars				szErrors;
 	const char**		aszOwn;
@@ -66,9 +66,9 @@ static void ObjectsAndNamesAssemblyHas(const char* szSource, bool bExceptions, c
 	{
 		szAssembly.Init();
 		szErrors.Init();
-		AssertTrue(ObjectsAndNamesGenerate(&szAssembly, &szErrors, szSource, aeTargets[uiTarget], bExceptions));
+		AssertTrue(ObjectsAndNamesGenerate(&szAssembly, &szErrors, szSource, apcTargets[uiTarget], bExceptions));
 		AssertString("", szErrors.Text());
-		aszOwn = (aeTargets[uiTarget] == CPPT_65C64) ? asz65C64 : aszW65C816;
+		aszOwn = (apcTargets[uiTarget] == TestCPPTarget65C64()) ? asz65C64 : aszW65C816;
 		for (i = 0; aszBoth && aszBoth[i]; i++)
 		{
 			AssertString(aszBoth[i], ObjectsAndNamesFound(&szAssembly, aszBoth[i]));
@@ -1157,7 +1157,7 @@ void TestCPPObjectsInitializerListLayout(void)
 		"typedef decltype(sizeof(0)) size_t;\n"
 		"namespace std { template<class T> class initializer_list { const T* mpFirst; const T* mpEnd; public: size_t size() const { return mpEnd - mpFirst; } }; }\n"
 		"int main() { std::initializer_list<int> l = { 1, 2, 3 }; return (int)l.size(); }\n";
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CChars				szAssembly;
 	CChars				szErrors;
 	size				uiTarget;
@@ -1166,7 +1166,7 @@ void TestCPPObjectsInitializerListLayout(void)
 	{
 		szAssembly.Init();
 		szErrors.Init();
-		AssertFalse(ObjectsAndNamesGenerate(&szAssembly, &szErrors, szCountFirst, aeTargets[uiTarget], false));
+		AssertFalse(ObjectsAndNamesGenerate(&szAssembly, &szErrors, szCountFirst, apcTargets[uiTarget], false));
 		AssertTrue(szErrors.Contains("std::initializer_list isn't laid out"));
 		szErrors.Kill();
 		szAssembly.Kill();
@@ -1877,7 +1877,7 @@ void TestCPPOutputSectionKinds(void)
 //////////////////////////////////////////////////////////////////////////
 void TestCPPOutputDirectives(void)
 {
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CChars				szAssembly;
 	CChars				szErrors;
 	CChars				szUnknown;
@@ -1888,11 +1888,11 @@ void TestCPPOutputDirectives(void)
 		szAssembly.Init();
 		szErrors.Init();
 		szUnknown.Init();
-		AssertTrue(ObjectsAndNamesGenerate(&szAssembly, &szErrors, gszObjectsAndNamesUnit, aeTargets[uiTarget], false));
+		AssertTrue(ObjectsAndNamesGenerate(&szAssembly, &szErrors, gszObjectsAndNamesUnit, apcTargets[uiTarget], false));
 		ObjectsAndNamesUnknownDirective(&szUnknown, szAssembly.Text());
 		AssertString("", szUnknown.Text());
 		AssertFalse(szAssembly.Contains(".extern"));
-		if (aeTargets[uiTarget] == CPPT_65C64)
+		if (apcTargets[uiTarget] == TestCPPTarget65C64())
 		{
 			AssertFalse(szAssembly.Contains(".width"));
 			AssertFalse(szAssembly.Contains(".relax"));
@@ -1920,13 +1920,13 @@ void TestCPPOutputStartUpSections(void)
 	CChars	szStartUp;
 
 	szStartUp.Init();
-	GetCPPTarget(CPPT_W65C816)->AppendStartUp(&szStartUp, false);
+	TestCPPTargetW65C816()->AppendStartUp(&szStartUp, false);
 	AssertTrue(szStartUp.Contains("\t\t.section rodata.ResetVector, at 0xFFFC, keep\n"));
 	AssertTrue(szStartUp.Contains("\t\t.section text.ResetStub, at 0xFF00, keep\n"));
 	szStartUp.Kill();
 
 	szStartUp.Init();
-	GetCPPTarget(CPPT_65C64)->AppendStartUp(&szStartUp, false);
+	TestCPPTarget65C64()->AppendStartUp(&szStartUp, false);
 	AssertTrue(szStartUp.Contains("\t\t.section text, keep, resident\n"));
 	AssertFalse(szStartUp.Contains(", at "));
 	szStartUp.Kill();

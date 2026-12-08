@@ -23,16 +23,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/PrimitiveTypes.h"
 
 
-//The targets there are, to choose one by (GetCPPTarget).
-enum ECPPTarget
-{
-	CPPT_65C64,
-	CPPT_W65C816,
-	CPPT_Host,			//Code that runs on the PC (MSVC's x64 sizes), only checked (CCPPSemanticPass): never generated.
-	CPPT_NumTargets
-};
-
-
 class CConfig;
 class CChars;
 class CArrayChars;
@@ -59,12 +49,12 @@ public:
 
 //What the C++ compiler needs to know about the processor it compiles for, and what differs between the processors.
 //The generator, the IR front end and CCPP65Builder ask it rather than test which processor it is.  A target has no
-//state: there is one of each (GetCPPTarget), used by every unit compiled for it.  What isn't overridden is the answer
-//for a target with nothing special.
+//state: its caller makes it and passes it in (CCPPBuild::SetTarget, CCPPUnit::Init, CCPPSemanticPass::Check), and
+//one is used by every unit compiled for it; without one, a unit is the host's (GetCPPHostTarget), only checked.  What
+//isn't overridden is the answer for a target with nothing special.
 class CCPPTarget
 {
 public:
-	virtual ECPPTarget	GetTarget(void) const =0;
 	virtual const char*	GetConfigurationName(void) =0;	//The project configuration units are preprocessed with.
 
 	//Sizes.
@@ -114,9 +104,6 @@ public:
 	virtual int			GetStubOpcode(void);			//The one byte a missing label's stub is, or -1 for the linker's own.
 	virtual const char*	GetRuntimePrefix(void);			//What the names of the runtime routines that must be linked start with, or NULL.
 };
-
-
-CCPPTarget*	GetCPPTarget(ECPPTarget eTarget);
 
 
 #endif // __C_P_P_TARGET_H__

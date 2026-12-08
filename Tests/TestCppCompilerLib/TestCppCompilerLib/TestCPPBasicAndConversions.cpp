@@ -106,12 +106,12 @@ static void TestBasicDeviceAccess(STestBasicDevice* psDevice, const SDataWatchHi
 //////////////////////////////////////////////////////////////////////////
 //
 // Builds szFirst (First.cpp) and szSecond (Second.cpp, if given) as a
-// program for eTarget, with the start up and Libc65's string routines, and
+// program for pcTarget, with the start up and Libc65's string routines, and
 // its soft float if bSoftFloat.  *pszErrors gets the errors and the labels
 // no unit defines.  True if it built with neither.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestBasicBuild(CCPP65Builder* pcBuilder, ECPPTarget eTarget, const char* szFirst, const char* szSecond, bool bSoftFloat, CChars* pszErrors)
+static bool TestBasicBuild(CCPP65Builder* pcBuilder, CCPPTarget* pcTarget, const char* szFirst, const char* szSecond, bool bSoftFloat, CChars* pszErrors)
 {
 	static const char*	aszString65C64[] = { "Libc65/string.asm", NULL };
 	static const char*	aszStringW65C816[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
@@ -121,10 +121,10 @@ static bool TestBasicBuild(CCPP65Builder* pcBuilder, ECPPTarget eTarget, const c
 	bool				bBuilt;
 
 	pcBuilder->Init();
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	bBuilt = pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		TestCPP65LibrariesDirectory(&szLibc65, "Libc65");
 		szLibc65.Append("Libc65");
@@ -137,10 +137,10 @@ static bool TestBasicBuild(CCPP65Builder* pcBuilder, ECPPTarget eTarget, const c
 	{
 		bBuilt &= pcBuilder->AddSource("Second.cpp", szSecond);
 	}
-	TestCPP65AddUnits(pcBuilder, (eTarget == CPPT_W65C816) ? aszStringW65C816 : aszString65C64, eTarget != CPPT_W65C816);
+	TestCPP65AddUnits(pcBuilder, (pcTarget == TestCPPTargetW65C816()) ? aszStringW65C816 : aszString65C64, pcTarget != TestCPPTargetW65C816());
 	if (bSoftFloat)
 	{
-		TestCPP65AddUnits(pcBuilder, aszSoftFloat, eTarget != CPPT_W65C816);
+		TestCPP65AddUnits(pcBuilder, aszSoftFloat, pcTarget != TestCPPTargetW65C816());
 	}
 	bBuilt &= pcBuilder->Link();
 	pszErrors->Append(pcBuilder->GetErrors());
@@ -252,7 +252,7 @@ static int32 TestBasicRunW65C816(CCPP65Builder* pcBuilder, uint32* puiResults, s
 	AssertInt(0, (int)cMemory.NumBadAccesses());
 	if (cFast.IsStopped())
 	{
-		AssertIntHex(GetCPPTarget(CPPT_W65C816)->GetStackTop(), (uint32)cFast.GetS());
+		AssertIntHex(TestCPPTargetW65C816()->GetStackTop(), (uint32)cFast.GetS());
 		iResult = (int16)cFast.GetC();
 	}
 	for (i = 0; i < uiResults; i++)
@@ -267,14 +267,14 @@ static int32 TestBasicRunW65C816(CCPP65Builder* pcBuilder, uint32* puiResults, s
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds szFirst (and szSecond, a second unit, if given) for eTarget, with
+// Builds szFirst (and szSecond, a second unit, if given) for pcTarget, with
 // soft float if it uses it, runs it and returns main's int, or
 // TEST_BASIC_NOT_RUN.  The first uiResults longs the program wrote at
 // TEST_BASIC_RESULTS are copied to puiResults.  With psDevice the program
 // has the device's registers at TEST_BASIC_DEVICE.
 //
 //////////////////////////////////////////////////////////////////////////
-static int32 TestBasicRun(ECPPTarget eTarget, const char* szFirst, const char* szSecond = NULL, uint32* puiResults = NULL, size uiResults = 0, STestBasicDevice* psDevice = NULL, uint32 uiReadyOn = 1)
+static int32 TestBasicRun(CCPPTarget* pcTarget, const char* szFirst, const char* szSecond = NULL, uint32* puiResults = NULL, size uiResults = 0, STestBasicDevice* psDevice = NULL, uint32 uiReadyOn = 1)
 {
 	CCPP65Builder	cBuilder;
 	CChars			szErrors;
@@ -282,12 +282,12 @@ static int32 TestBasicRun(ECPPTarget eTarget, const char* szFirst, const char* s
 	int32			iResult;
 
 	szErrors.Init();
-	bBuilt = TestBasicBuild(&cBuilder, eTarget, szFirst, szSecond, false, &szErrors);
+	bBuilt = TestBasicBuild(&cBuilder, pcTarget, szFirst, szSecond, false, &szErrors);
 	if (!bBuilt && strstr(szErrors.Text(), "_Soft"))
 	{
 		cBuilder.Kill();
 		szErrors.Clear();
-		bBuilt = TestBasicBuild(&cBuilder, eTarget, szFirst, szSecond, true, &szErrors);
+		bBuilt = TestBasicBuild(&cBuilder, pcTarget, szFirst, szSecond, true, &szErrors);
 	}
 	AssertString("", szErrors.Text());
 	AssertTrue(bBuilt);
@@ -295,7 +295,7 @@ static int32 TestBasicRun(ECPPTarget eTarget, const char* szFirst, const char* s
 	iResult = TEST_BASIC_NOT_RUN;
 	if (bBuilt)
 	{
-		if (eTarget == CPPT_W65C816)
+		if (pcTarget == TestCPPTargetW65C816())
 		{
 			iResult = TestBasicRunW65C816(&cBuilder, puiResults, uiResults, psDevice, uiReadyOn);
 		}
@@ -341,7 +341,7 @@ static void TestBasicWarnings(const char* szSource, CChars* pszWarnings)
 	CCPP65Builder	cBuilder;
 
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_65C64);
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddSource("Warned.cpp", szSource));
 	AssertString("", cBuilder.GetErrors());
@@ -391,7 +391,7 @@ void TestCPP65VolatilePoll(void)
 		"	return (int)i;\n"
 		"}\n";
 
-	AssertInt(9, TestBasicRun(CPPT_65C64, szLocal, NULL, NULL, 0, &sDevice, 10));
+	AssertInt(9, TestBasicRun(TestCPPTarget65C64(), szLocal, NULL, NULL, 0, &sDevice, 10));
 	AssertInt(10, (int)sDevice.auiReads[0]);
 
 	static const char* szMember =
@@ -412,7 +412,7 @@ void TestCPP65VolatilePoll(void)
 		"	return Poll(&gsDriver);\n"
 		"}\n";
 
-	AssertInt(4, TestBasicRun(CPPT_65C64, szMember, NULL, NULL, 0, &sDevice, 5));
+	AssertInt(4, TestBasicRun(TestCPPTarget65C64(), szMember, NULL, NULL, 0, &sDevice, 5));
 	AssertInt(5, (int)sDevice.auiReads[0]);
 
 	static const char* szGlobal =
@@ -424,7 +424,7 @@ void TestCPP65VolatilePoll(void)
 		"	return i;\n"
 		"}\n";
 
-	AssertInt(6, TestBasicRun(CPPT_65C64, szGlobal, NULL, NULL, 0, &sDevice, 7));
+	AssertInt(6, TestBasicRun(TestCPPTarget65C64(), szGlobal, NULL, NULL, 0, &sDevice, 7));
 	AssertInt(7, (int)sDevice.auiReads[0]);
 }
 
@@ -452,7 +452,7 @@ void TestCPP65VolatileAccesses(void)
 		"	return a * 16 + b;\n"
 		"}\n";
 
-	AssertInt(0x12, TestBasicRun(CPPT_65C64, szReads, NULL, NULL, 0, &sDevice));
+	AssertInt(0x12, TestBasicRun(TestCPPTarget65C64(), szReads, NULL, NULL, 0, &sDevice));
 	AssertInt(2, (int)sDevice.auiReads[1]);
 
 	static const char* szUnused =
@@ -464,7 +464,7 @@ void TestCPP65VolatileAccesses(void)
 		"	return 0;\n"
 		"}\n";
 
-	AssertInt(0, TestBasicRun(CPPT_65C64, szUnused, NULL, NULL, 0, &sDevice));
+	AssertInt(0, TestBasicRun(TestCPPTarget65C64(), szUnused, NULL, NULL, 0, &sDevice));
 	AssertInt(2, (int)sDevice.auiReads[1]);
 
 	static const char* szWrites =
@@ -477,7 +477,7 @@ void TestCPP65VolatileAccesses(void)
 		"	return 0;\n"
 		"}\n";
 
-	AssertInt(0, TestBasicRun(CPPT_65C64, szWrites, NULL, NULL, 0, &sDevice));
+	AssertInt(0, TestBasicRun(TestCPPTarget65C64(), szWrites, NULL, NULL, 0, &sDevice));
 	AssertInt(3, (int)sDevice.auiWrites[2]);
 	AssertInt(3, (int)sDevice.uiNumWritten);
 	AssertIntHex(0x31, sDevice.auiWritten[0]);
@@ -497,7 +497,7 @@ void TestCPP65VolatileAccesses(void)
 		"	return 0;\n"
 		"}\n";
 
-	AssertInt(0, TestBasicRun(CPPT_65C64, szToggle, NULL, NULL, 0, &sDevice));
+	AssertInt(0, TestBasicRun(TestCPPTarget65C64(), szToggle, NULL, NULL, 0, &sDevice));
 	AssertInt(10, (int)sDevice.auiWrites[3]);
 
 	static const char* szStruct =
@@ -513,7 +513,7 @@ void TestCPP65VolatileAccesses(void)
 		"	return (int)i * 256 + ps->uiCounter + ps->uiCounter;\n"
 		"}\n";
 
-	AssertInt(3 * 256 + 3, TestBasicRun(CPPT_65C64, szStruct, NULL, NULL, 0, &sDevice, 4));
+	AssertInt(3 * 256 + 3, TestBasicRun(TestCPPTarget65C64(), szStruct, NULL, NULL, 0, &sDevice, 4));
 	AssertInt(4, (int)sDevice.auiReads[0]);
 	AssertInt(2, (int)sDevice.auiReads[1]);
 
@@ -527,7 +527,7 @@ void TestCPP65VolatileAccesses(void)
 		"	return 0;\n"
 		"}\n";
 
-	AssertInt(0, TestBasicRun(CPPT_65C64, szCompound, NULL, NULL, 0, &sDevice));
+	AssertInt(0, TestBasicRun(TestCPPTarget65C64(), szCompound, NULL, NULL, 0, &sDevice));
 	AssertInt(3, (int)sDevice.auiReads[3]);
 	AssertInt(3, (int)sDevice.auiWrites[3]);
 }
@@ -575,10 +575,10 @@ void TestCPPVolatileWidths(void)
 		"	return (s == 0x1234) + (l == 0x12345678L) * 2 + (ll == 0x123456789ABCDEF0LL) * 4;\n"
 		"}\n";
 
-	AssertInt(7, TestBasicRun(CPPT_65C64, szWidths, NULL, NULL, 0, &sDevice));
+	AssertInt(7, TestBasicRun(TestCPPTarget65C64(), szWidths, NULL, NULL, 0, &sDevice));
 	TestBasicAssertAccesses(&sDevice, auiExpected65C64, sizeof(auiExpected65C64));
 
-	AssertInt(7, TestBasicRun(CPPT_W65C816, szWidths, NULL, NULL, 0, &sDevice));
+	AssertInt(7, TestBasicRun(TestCPPTargetW65C816(), szWidths, NULL, NULL, 0, &sDevice));
 	TestBasicAssertAccesses(&sDevice, auiExpectedW65C816, sizeof(auiExpectedW65C816));
 }
 
@@ -593,7 +593,7 @@ void TestCPPVolatileWidths(void)
 void TestCPPExprDiscardedVolatileReads(void)
 {
 	STestBasicDevice	sDevice;
-	ECPPTarget			aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	CCPPTarget*			apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	size				i;
 
 	static const char* szDiscarded =
@@ -613,7 +613,7 @@ void TestCPPExprDiscardedVolatileReads(void)
 
 	for (i = 0; i < 2; i++)
 	{
-		AssertInt(0, TestBasicRun(aeTargets[i], szDiscarded, NULL, NULL, 0, &sDevice));
+		AssertInt(0, TestBasicRun(apcTargets[i], szDiscarded, NULL, NULL, 0, &sDevice));
 		AssertInt(4, (int)sDevice.auiReads[0x10]);
 		AssertInt(2, (int)sDevice.auiReads[1]);
 		AssertInt(6, (int)sDevice.uiNumAccessed);
@@ -635,7 +635,7 @@ void TestCPPBasicLinkageAcrossUnits(void)
 {
 	CCPP65Builder	cBuilder;
 	CChars			szErrors;
-	ECPPTarget		aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	CCPPTarget*		apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	size			i;
 
 	static const char* szUsesLong =
@@ -658,16 +658,16 @@ void TestCPPBasicLinkageAcrossUnits(void)
 
 	for (i = 0; i < 2; i++)
 	{
-		AssertInt(14, TestBasicRun(aeTargets[i], szUsesLong, szDefinesInt));
+		AssertInt(14, TestBasicRun(apcTargets[i], szUsesLong, szDefinesInt));
 
 		szErrors.Init();
-		AssertFalse(TestBasicBuild(&cBuilder, aeTargets[i], szCallsLong, szDefinesTakingInt, false, &szErrors));
+		AssertFalse(TestBasicBuild(&cBuilder, apcTargets[i], szCallsLong, szDefinesTakingInt, false, &szErrors));
 		AssertTrue(strstr(szErrors.Text(), "_F__Fl") != NULL);
 		cBuilder.Kill();
 		szErrors.Kill();
 
 		szErrors.Init();
-		AssertFalse(TestBasicBuild(&cBuilder, aeTargets[i], szDefinesFirst, szDefinesAgain, false, &szErrors));
+		AssertFalse(TestBasicBuild(&cBuilder, apcTargets[i], szDefinesFirst, szDefinesAgain, false, &szErrors));
 		AssertTrue(strstr(szErrors.Text(), "Symbol is also defined in") != NULL);
 		cBuilder.Kill();
 		szErrors.Kill();
@@ -706,8 +706,8 @@ void TestCPPBasicInvalidPointerValues(void)
 		"	return r * 10 + s;\n"
 		"}\n";
 
-	AssertInt(73, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(73, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(73, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(73, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -745,12 +745,12 @@ void TestCPPConvIntegralByProcessor(void)
 		"	return ((signed char)200 == -56) + ((short)0x12348765L == -30875) * 2;\n"
 		"}\n";
 
-	AssertInt(3, TestBasicRun(CPPT_65C64, szSource, NULL, auiResults, 5));
+	AssertInt(3, TestBasicRun(TestCPPTarget65C64(), szSource, NULL, auiResults, 5));
 	for (i = 0; i < 5; i++)
 	{
 		AssertIntHex(auiExpected65C64[i], auiResults[i]);
 	}
-	AssertInt(3, TestBasicRun(CPPT_W65C816, szSource, NULL, auiResults, 5));
+	AssertInt(3, TestBasicRun(TestCPPTargetW65C816(), szSource, NULL, auiResults, 5));
 	for (i = 0; i < 5; i++)
 	{
 		AssertIntHex(auiExpectedW65C816[i], auiResults[i]);
@@ -795,8 +795,8 @@ void TestCPPConvFloatRounding(void)
 		"	return r;\n"
 		"}\n";
 
-	AssertInt(255, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(255, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(255, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(255, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -870,12 +870,12 @@ void TestCPPConvFloatToIntOutOfRange(void)
 		"	return (int)gd399 * 10 - (int)-gd399;\n"
 		"}\n";
 
-	AssertInt(33, TestBasicRun(CPPT_65C64, szSource, NULL, auiResults, 19));
+	AssertInt(33, TestBasicRun(TestCPPTarget65C64(), szSource, NULL, auiResults, 19));
 	for (i = 0; i < 19; i++)
 	{
 		AssertIntHex(auiExpected65C64[i], auiResults[i]);
 	}
-	AssertInt(33, TestBasicRun(CPPT_W65C816, szSource, NULL, auiResults, 19));
+	AssertInt(33, TestBasicRun(TestCPPTargetW65C816(), szSource, NULL, auiResults, 19));
 	for (i = 0; i < 19; i++)
 	{
 		AssertIntHex(auiExpectedW65C816[i], auiResults[i]);
@@ -901,7 +901,7 @@ void TestCPPExprEvaluationOrder(void)
 	size	j;
 
 	static const uint32	auiExpected[] = { 12, 1234, 12, 2143, 2143, 1432, 321, 13246578, 21 };
-	static const ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget* const	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 
 	static const char* szSource =
 		"long glOrder = 0;\n"
@@ -954,7 +954,7 @@ void TestCPPExprEvaluationOrder(void)
 
 	for (j = 0; j < 2; j++)
 	{
-		AssertInt(6000 + 1100 + 10, TestBasicRun(aeTargets[j], szSource, NULL, auiResults, 9));
+		AssertInt(6000 + 1100 + 10, TestBasicRun(apcTargets[j], szSource, NULL, auiResults, 9));
 		for (i = 0; i < 9; i++)
 		{
 			AssertInt((int32)auiExpected[i], (int32)auiResults[i]);
@@ -997,8 +997,8 @@ void TestCPPExprOverflowWraps(void)
 		"	return r;\n"
 		"}\n";
 
-	AssertInt(63, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(63, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(63, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(63, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1025,8 +1025,8 @@ void TestCPPExprFloatPrecision(void)
 		"	return r;\n"
 		"}\n";
 
-	AssertInt(7, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(7, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(7, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(7, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1042,11 +1042,11 @@ void TestCPPLexLineEndings(void)
 	static const char* szLineFeedReturns = "int main()\n\r{\n\r\tint r = 1;\n\r\treturn r + __LINE__;\n\r}\n\r";
 	static const char* szReturnLineFeeds = "int main()\r\n{\r\n\treturn __LINE__;\r\n}\r\n";
 
-	AssertInt(9, TestBasicRun(CPPT_65C64, szCarriageReturns));
-	AssertInt(9, TestBasicRun(CPPT_W65C816, szCarriageReturns));
-	AssertInt(5, TestBasicRun(CPPT_65C64, szLineFeedReturns));
-	AssertInt(5, TestBasicRun(CPPT_W65C816, szLineFeedReturns));
-	AssertInt(3, TestBasicRun(CPPT_65C64, szReturnLineFeeds));
+	AssertInt(9, TestBasicRun(TestCPPTarget65C64(), szCarriageReturns));
+	AssertInt(9, TestBasicRun(TestCPPTargetW65C816(), szCarriageReturns));
+	AssertInt(5, TestBasicRun(TestCPPTarget65C64(), szLineFeedReturns));
+	AssertInt(5, TestBasicRun(TestCPPTargetW65C816(), szLineFeedReturns));
+	AssertInt(3, TestBasicRun(TestCPPTarget65C64(), szReturnLineFeeds));
 }
 
 
@@ -1067,8 +1067,8 @@ void TestCPPLexSpliceNeedsNewLine(void)
 		"	return r;\n"
 		"}\n";
 
-	AssertInt(3, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(3, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(3, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(3, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1086,8 +1086,8 @@ void TestCPPLexStrayCharacters(void)
 
 	TestBasicAssertRefused("int a$b = 3;\nint main() { return a$b; }\n", "[$]");
 	TestBasicAssertRefused("int main() { return 1 @ 2; }\n", "[@]");
-	AssertInt(5, TestBasicRun(CPPT_65C64, szStringified));
-	AssertInt(5, TestBasicRun(CPPT_W65C816, szStringified));
+	AssertInt(5, TestBasicRun(TestCPPTarget65C64(), szStringified));
+	AssertInt(5, TestBasicRun(TestCPPTargetW65C816(), szStringified));
 }
 
 
@@ -1121,8 +1121,8 @@ void TestCPPLexMulticharacterLiterals(void)
 		"	return r;\n"
 		"}\n";
 
-	AssertInt(3, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(3, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(3, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(3, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1141,8 +1141,8 @@ void TestCPPLexWideStringSurrogates(void)
 		"	return sizeof(L\"\\U0001F600\") == 6 && s[0] == 0xD83D && s[1] == 0xDE00 && s[2] == 0;\n"
 		"}\n";
 
-	AssertInt(1, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(1, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(1, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(1, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1158,8 +1158,8 @@ void TestCPPLexReservedLiteralSuffix(void)
 		"int operator\"\" q(unsigned long long v) { return (int)v + 1; }\n"
 		"int main() { return 12q; }\n";
 
-	AssertInt(13, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(13, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(13, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(13, TestBasicRun(TestCPPTargetW65C816(), szSource));
 	TestBasicAssertRefused("int main() { return 12q; }\n", "No literal operator");
 }
 
@@ -1186,8 +1186,8 @@ void TestCPPLexHashWarning(void)
 	AssertTrue(strstr(szWarnings.Text(), "#warning check this") != NULL);
 	AssertTrue(strstr(szWarnings.Text(), "skipped") == NULL);
 	szWarnings.Kill();
-	AssertInt(3, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(3, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(3, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(3, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1208,8 +1208,8 @@ void TestCPPLexRedefinePredefinedMacros(void)
 		"int main() { return 4; }\n"
 		"#endif\n";
 
-	AssertInt(4, TestBasicRun(CPPT_65C64, szUndefined));
-	AssertInt(4, TestBasicRun(CPPT_W65C816, szUndefined));
+	AssertInt(4, TestBasicRun(TestCPPTarget65C64(), szUndefined));
+	AssertInt(4, TestBasicRun(TestCPPTargetW65C816(), szUndefined));
 	TestBasicAssertRefused("#define __LINE__ 5\nint main() { return 3; }\n", "defined again");
 	TestBasicAssertRefused("#define __cplusplus 1\nint main() { return 3; }\n", "defined again");
 }
@@ -1244,8 +1244,8 @@ void TestCPPLexFileAndTimestamp(void)
 		"	return r;\n"
 		"}\n";
 
-	AssertInt(7, TestBasicRun(CPPT_65C64, szTimestamp));
-	AssertInt(7, TestBasicRun(CPPT_W65C816, szTimestamp));
+	AssertInt(7, TestBasicRun(TestCPPTarget65C64(), szTimestamp));
+	AssertInt(7, TestBasicRun(TestCPPTargetW65C816(), szTimestamp));
 
 	cFileUtil.RemoveDir(TEST_BASIC_DIRECTORY);
 	AssertTrue(cFileUtil.TouchDir(TEST_BASIC_DIRECTORY));
@@ -1273,8 +1273,8 @@ void TestCPPLexFileAndTimestamp(void)
 	}
 	szSource.Append("\") + 2 * Same(__FILE__, \"First.cpp\"); }\n");
 
-	AssertInt(3, TestBasicRun(CPPT_65C64, szSource.Text()));
-	AssertInt(3, TestBasicRun(CPPT_W65C816, szSource.Text()));
+	AssertInt(3, TestBasicRun(TestCPPTarget65C64(), szSource.Text()));
+	AssertInt(3, TestBasicRun(TestCPPTargetW65C816(), szSource.Text()));
 
 	szSource.Kill();
 	szHeader.Kill();
@@ -1296,8 +1296,8 @@ void TestCPPLexVaOptIsAName(void)
 		"#define F(...) __VA_OPT__(5)\n"
 		"int main() { return F() + F(1); }\n";
 
-	AssertInt(12, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(12, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(12, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(12, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1313,8 +1313,8 @@ void TestCPPLexPragmaOnceInUnit(void)
 		"#pragma once\n"
 		"int main() { return 6; }\n";
 
-	AssertInt(6, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(6, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(6, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(6, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1335,8 +1335,8 @@ void TestCPPLexPragmaNotExpanded(void)
 		"struct P { char c; long l; };\n"
 		"int main() { return (sizeof(S) != 5 ? 1 : 0) + (sizeof(P) == 5 ? 2 : 0); }\n";
 
-	AssertInt(3, TestBasicRun(CPPT_65C64, szSource));
-	AssertInt(3, TestBasicRun(CPPT_W65C816, szSource));
+	AssertInt(3, TestBasicRun(TestCPPTarget65C64(), szSource));
+	AssertInt(3, TestBasicRun(TestCPPTargetW65C816(), szSource));
 }
 
 
@@ -1408,8 +1408,8 @@ void TestCPPLexIncludeDepth(void)
 	cFileUtil.FullPath(&szDirectory);
 
 	TestCPPLexIncludeChain(&szSource, &szDirectory, 199);
-	AssertInt(199, TestBasicRun(CPPT_65C64, szSource.Text()));
-	AssertInt(199, TestBasicRun(CPPT_W65C816, szSource.Text()));
+	AssertInt(199, TestBasicRun(TestCPPTarget65C64(), szSource.Text()));
+	AssertInt(199, TestBasicRun(TestCPPTargetW65C816(), szSource.Text()));
 	szSource.Kill();
 
 	TestCPPLexIncludeChain(&szSource, &szDirectory, 200);

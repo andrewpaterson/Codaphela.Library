@@ -21,13 +21,18 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPTargetHost.h"
 
 
+//The host has no state, so one is every unit's that is given no target.
+static CCPPTargetHost	gcCPPTargetHost;
+
+
 //////////////////////////////////////////////////////////////////////////
 //
+// The target a unit, a check or a build is for when its caller gives none.
 //
 //////////////////////////////////////////////////////////////////////////
-ECPPTarget CCPPTargetHost::GetTarget(void) const
+CCPPTarget* GetCPPHostTarget(void)
 {
-	return CPPT_Host;
+	return &gcCPPTargetHost;
 }
 
 

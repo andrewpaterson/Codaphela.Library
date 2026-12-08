@@ -101,7 +101,7 @@ static int32 TestVolatileRun(const char* szSource, STestVolatileDevice* psDevice
 	iResult = -1000000;
 
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	bResult = cBuilder.AddStartUp();
 	bResult &= cBuilder.AddSource("Volatile.cpp", szSource);

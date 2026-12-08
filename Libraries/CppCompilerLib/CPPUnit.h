@@ -255,7 +255,7 @@ public:
 	bool					HasNoFloats(void) const;
 	int64					GetCompileTime(void) const;
 
-	void					Init(CCPPSyntaxTree* pcTree, ECPPTarget eTarget = CPPT_65C64);
+	void					Init(CCPPSyntaxTree* pcTree, CCPPTarget* pcTarget = NULL);
 	void					Kill(void);
 
 	bool					Generate(CChars* pszDest);

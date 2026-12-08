@@ -16,6 +16,31 @@
 #include "TestLib/Assert.h"
 
 
+//The targets the tests build for: they have no state, so every test shares one of each.
+static CCPPTarget65C64		gcTestCPPTarget65C64;
+static CCPPTargetW65C816	gcTestCPPTargetW65C816;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTarget* TestCPPTarget65C64(void)
+{
+	return &gcTestCPPTarget65C64;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPTarget* TestCPPTargetW65C816(void)
+{
+	return &gcTestCPPTargetW65C816;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds the include directory szRelative (to this test's directory) as a full path.
@@ -99,7 +124,7 @@ bool TestCPP65Generate(CChars* pszAssembly, CChars* pszErrors, const char* szSou
 	cBuilder.Init();
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	cStatistics.Init();
-	cBuilder.GetBuild()->SetTarget(CPPT_65C64);
+	cBuilder.GetBuild()->SetTarget(TestCPPTarget65C64());
 	*cBuilder.GetBuild()->GetOptions() = gcTestCPP65Options;
 	cBuilder.GetBuild()->SetExternals(paszExternals);
 	cBuilder.GetBuild()->SetLineTable(bLineTable);

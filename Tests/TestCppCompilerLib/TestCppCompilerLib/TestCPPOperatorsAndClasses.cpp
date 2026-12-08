@@ -18,11 +18,11 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szSource compiles for eTarget, built with exceptions or without.
+// Whether szSource compiles for pcTarget, built with exceptions or without.
 // pszErrors gets the compiler's errors.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool OperatorsAndClassesCompiles(const char* szSource, ECPPTarget eTarget, bool bExceptions, CChars* pszErrors)
+static bool OperatorsAndClassesCompiles(const char* szSource, CCPPTarget* pcTarget, bool bExceptions, CChars* pszErrors)
 {
 	CCPP65Builder		cBuilder;
 	CCPPCompileOptions	cOptions;
@@ -34,7 +34,7 @@ static bool OperatorsAndClassesCompiles(const char* szSource, ECPPTarget eTarget
 	cOptions.Init();
 	cOptions.mbExceptions = bExceptions;
 	szAssembly.Init();
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	*cBuilder.GetBuild()->GetOptions() = cOptions;
 	bCompiled = cBuilder.GetBuild()->Generate("Test.cpp", szSource, false, &szAssembly, pszErrors) && pszErrors->Empty();
 	szAssembly.Kill();
@@ -45,15 +45,15 @@ static bool OperatorsAndClassesCompiles(const char* szSource, ECPPTarget eTarget
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szSource doesn't compile for eTarget, and the errors say szReason.
+// szSource doesn't compile for pcTarget, and the errors say szReason.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertOperatorsAndClassesRefused(const char* szReason, const char* szSource, ECPPTarget eTarget, bool bExceptions = false)
+static void AssertOperatorsAndClassesRefused(const char* szReason, const char* szSource, CCPPTarget* pcTarget, bool bExceptions = false)
 {
 	CChars	szErrors;
 
 	szErrors.Init();
-	AssertFalse(OperatorsAndClassesCompiles(szSource, eTarget, bExceptions, &szErrors));
+	AssertFalse(OperatorsAndClassesCompiles(szSource, pcTarget, bExceptions, &szErrors));
 	AssertTrue(strstr(szErrors.Text(), szReason) != NULL);
 	szErrors.Kill();
 }
@@ -61,13 +61,13 @@ static void AssertOperatorsAndClassesRefused(const char* szReason, const char* s
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Compiles szSource for eTarget and links it after the start up, with
+// Compiles szSource for pcTarget and links it after the start up, with
 // Libc65's string routines (and the W65C816's math tables).  pszMissing
 // gets the labels used but defined nowhere; pszErrors the compiler's and
 // the linker's errors.
 //
 //////////////////////////////////////////////////////////////////////////
-static void OperatorsAndClassesLink(const char* szSource, ECPPTarget eTarget, CChars* pszErrors, CChars* pszMissing)
+static void OperatorsAndClassesLink(const char* szSource, CCPPTarget* pcTarget, CChars* pszErrors, CChars* pszMissing)
 {
 	static const char*	aszString65C64[] = { "Libc65/string.asm", NULL };
 	static const char*	aszStringW65C816[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
@@ -76,10 +76,10 @@ static void OperatorsAndClassesLink(const char* szSource, ECPPTarget eTarget, CC
 	CChars				szLibc65;
 
 	cBuilder.Init();
-	cBuilder.SetTarget(eTarget);
+	cBuilder.SetTarget(pcTarget);
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	cBuilder.AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		TestCPP65LibrariesDirectory(&szLibc65, "Libc65");
 		szLibc65.Append("Libc65");
@@ -88,7 +88,7 @@ static void OperatorsAndClassesLink(const char* szSource, ECPPTarget eTarget, CC
 		szLibc65.Kill();
 	}
 	cBuilder.AddSource("Test.cpp", szSource);
-	TestCPP65AddUnits(&cBuilder, (eTarget == CPPT_W65C816) ? aszStringW65C816 : aszString65C64, eTarget != CPPT_W65C816);
+	TestCPP65AddUnits(&cBuilder, (pcTarget == TestCPPTargetW65C816()) ? aszStringW65C816 : aszString65C64, pcTarget != TestCPPTargetW65C816());
 	cBuilder.Link();
 	pszErrors->Append(cBuilder.GetErrors());
 	cBuilder.GetMissingNames(pszMissing);
@@ -460,9 +460,9 @@ void TestCPPConstantsOnEachProcessor(void)
 	AssertInt(511, TestCPP65Main(sz65C64));
 	AssertInt(63, TestCPP816Run(szW65C816, false));
 
-	AssertOperatorsAndClassesRefused("Its signed arithmetic overflows [v]", "constexpr long v = 32767 + 1; int main() { return v != 0; }\n", CPPT_W65C816);
-	AssertOperatorsAndClassesRefused("Its signed arithmetic overflows [v]", "constexpr long v = 0x7FFF * 2; int main() { return v != 0; }\n", CPPT_W65C816);
-	AssertOperatorsAndClassesRefused("It shifts by the width of the number or more [v]", "constexpr long v = 3 << 30; int main() { return v != 0; }\n", CPPT_W65C816);
+	AssertOperatorsAndClassesRefused("Its signed arithmetic overflows [v]", "constexpr long v = 32767 + 1; int main() { return v != 0; }\n", TestCPPTargetW65C816());
+	AssertOperatorsAndClassesRefused("Its signed arithmetic overflows [v]", "constexpr long v = 0x7FFF * 2; int main() { return v != 0; }\n", TestCPPTargetW65C816());
+	AssertOperatorsAndClassesRefused("It shifts by the width of the number or more [v]", "constexpr long v = 3 << 30; int main() { return v != 0; }\n", TestCPPTargetW65C816());
 }
 
 
@@ -559,8 +559,8 @@ void TestCPPConstantLimits(void)
 
 	AssertInt(1, TestCPP65Main(szDeep));
 	AssertInt(1, TestCPP816Run(szDeep, false));
-	AssertOperatorsAndClassesRefused("Its calls go too deep to be worked out, in D(int), called from itself 511 times", szTooDeep, CPPT_65C64);
-	AssertOperatorsAndClassesRefused("Its calls go too deep to be worked out, in D(int), called from itself 511 times", szTooDeep, CPPT_W65C816);
+	AssertOperatorsAndClassesRefused("Its calls go too deep to be worked out, in D(int), called from itself 511 times", szTooDeep, TestCPPTarget65C64());
+	AssertOperatorsAndClassesRefused("Its calls go too deep to be worked out, in D(int), called from itself 511 times", szTooDeep, TestCPPTargetW65C816());
 
 	szError.Init();
 	AssertLong(5 + 63, OperatorsAndClassesInterpreterAdds(63, 1, &szError));
@@ -595,12 +595,12 @@ void TestCPPConstantThrowRefused(void)
 		"int main() { return E; }\n";
 	CChars		szErrors;
 
-	AssertOperatorsAndClassesRefused("It calls what isn't a function whose value can be worked out [___AllocateException], in Check(int)", szReached, CPPT_65C64, true);
-	AssertOperatorsAndClassesRefused("It calls what isn't a function whose value can be worked out [___AllocateException], in Check(int)", szReached, CPPT_W65C816, true);
+	AssertOperatorsAndClassesRefused("It calls what isn't a function whose value can be worked out [___AllocateException], in Check(int)", szReached, TestCPPTarget65C64(), true);
+	AssertOperatorsAndClassesRefused("It calls what isn't a function whose value can be worked out [___AllocateException], in Check(int)", szReached, TestCPPTargetW65C816(), true);
 
 	szErrors.Init();
-	AssertTrue(OperatorsAndClassesCompiles(szNotReached, CPPT_65C64, true, &szErrors));
-	AssertTrue(OperatorsAndClassesCompiles(szNotReached, CPPT_W65C816, true, &szErrors));
+	AssertTrue(OperatorsAndClassesCompiles(szNotReached, TestCPPTarget65C64(), true, &szErrors));
+	AssertTrue(OperatorsAndClassesCompiles(szNotReached, TestCPPTargetW65C816(), true, &szErrors));
 	AssertString("", szErrors.Text());
 	szErrors.Kill();
 }
@@ -624,14 +624,14 @@ void TestCPPStaticMemberNotDefined(void)
 	CChars		szMissing;
 
 	szErrors.Init();
-	AssertTrue(OperatorsAndClassesCompiles(szSource, CPPT_65C64, false, &szErrors));
-	AssertTrue(OperatorsAndClassesCompiles(szSource, CPPT_W65C816, false, &szErrors));
+	AssertTrue(OperatorsAndClassesCompiles(szSource, TestCPPTarget65C64(), false, &szErrors));
+	AssertTrue(OperatorsAndClassesCompiles(szSource, TestCPPTargetW65C816(), false, &szErrors));
 	AssertString("", szErrors.Text());
 	szErrors.Kill();
 
 	szErrors.Init();
 	szMissing.Init();
-	OperatorsAndClassesLink(szSource, CPPT_65C64, &szErrors, &szMissing);
+	OperatorsAndClassesLink(szSource, TestCPPTarget65C64(), &szErrors, &szMissing);
 	AssertString("", szErrors.Text());
 	AssertString("_S__k _S__n", szMissing.Text());
 	szMissing.Kill();
@@ -639,7 +639,7 @@ void TestCPPStaticMemberNotDefined(void)
 
 	szErrors.Init();
 	szMissing.Init();
-	OperatorsAndClassesLink(szSource, CPPT_W65C816, &szErrors, &szMissing);
+	OperatorsAndClassesLink(szSource, TestCPPTargetW65C816(), &szErrors, &szMissing);
 	AssertString("", szErrors.Text());
 	AssertString("_S__k _S__n", szMissing.Text());
 	szMissing.Kill();
@@ -732,7 +732,7 @@ void TestCPPOperatorBuiltinAmbiguity(void)
 	int				iAmbiguous;
 
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_65C64);
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddSource("Builtin.cpp", szSource));
 	AssertString("", cBuilder.GetErrors());
@@ -803,8 +803,8 @@ void TestCPPAnonymousUnionUnnamedNamespace(void)
 
 	AssertInt(143, TestCPP65Main(szSource));
 	AssertInt(143, TestCPP816Run(szSource, false));
-	AssertOperatorsAndClassesRefused("An anonymous union at namespace scope is static", szNamed, CPPT_65C64);
-	AssertOperatorsAndClassesRefused("An anonymous union at namespace scope is static", szNamed, CPPT_W65C816);
+	AssertOperatorsAndClassesRefused("An anonymous union at namespace scope is static", szNamed, TestCPPTarget65C64());
+	AssertOperatorsAndClassesRefused("An anonymous union at namespace scope is static", szNamed, TestCPPTargetW65C816());
 }
 
 

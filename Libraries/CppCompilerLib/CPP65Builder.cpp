@@ -44,6 +44,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPP65Builder::Init(void)
 {
 	mcBuild.Init();
+	mcBuild.SetTarget(&mcTarget65C64);
 	mcProject.Init(false);
 	muiUnits = 0;
 	mbCompiled = false;
@@ -522,12 +523,13 @@ size CCPP65Builder::NumUnitsToCompile(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The processor to build for.  Set it before adding anything.
+// The processor to build for, the caller's (it has no state, so it may be
+// shared): the 65C64 unless set.  Set it before adding anything.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65Builder::SetTarget(ECPPTarget eTarget)
+void CCPP65Builder::SetTarget(CCPPTarget* pcTarget)
 {
-	mcBuild.SetTarget(eTarget);
+	mcBuild.SetTarget(pcTarget);
 }
 
 

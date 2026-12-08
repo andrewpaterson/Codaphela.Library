@@ -34,7 +34,7 @@
 // file with only that test's call left in its main (a whole test project does not fit below the 65C64's stack), and
 // run on a CFast65C64, several side by side on worker threads (TEST_PROJECT65_RUNS) while the next is linked, their
 // results asserted in order once all have run.  The programs read and write a copy of the test project's directory
-// through the host file device, each worker its own copy.  For the W65C816 (geTestProject65Target) the units in 65C64 assembly are left out, the memory is 16MB (24
+// through the host file device, each worker its own copy.  For the W65C816 (gpcTestProject65Target) the units in 65C64 assembly are left out, the memory is 16MB (24
 // bit addresses) and the programs run on a CFastW65C816.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -66,7 +66,7 @@
 #define TEST_PROJECT65_NO_WORKER		((size)-1)
 
 
-ECPPTarget	geTestProject65Target = CPPT_65C64;
+CCPPTarget*	gpcTestProject65Target = TestTarget65C64();
 static CAsmProfile*		gpcTestProject65Measure = NULL;
 
 #define TEST_PROJECT65_REPORT_LINES		60		//The most lines and functions a profile report lists.
@@ -111,11 +111,11 @@ static bool TestProject65IsExcluded(const char* szGuard)
 	}
 	if (StringCompare(szGuard, TEST_PROJECT65_GUARD_816) == 0)
 	{
-		return geTestProject65Target == CPPT_W65C816;
+		return gpcTestProject65Target == TestTargetW65C816();
 	}
 	if (StringCompare(szGuard, TEST_PROJECT65_GUARD_65C64) == 0)
 	{
-		return geTestProject65Target == CPPT_65C64;
+		return gpcTestProject65Target == TestTarget65C64();
 	}
 	return false;
 }
@@ -370,7 +370,7 @@ static void TestProject65TestDirectory(STestProject65* psProject, CChars* pszDes
 static void TestProject65OutputDirectory(STestProject65* psProject, CChars* pszDest, size uiWorker)
 {
 	pszDest->Init("Output" _FS_);
-	pszDest->Append(TestTarget65Name(geTestProject65Target));
+	pszDest->Append(TestTarget65Name(gpcTestProject65Target));
 	pszDest->Append(_FS_);
 	pszDest->Append(psProject->szTestProject);
 	if (uiWorker != TEST_PROJECT65_NO_WORKER)
@@ -533,7 +533,7 @@ static void TestProject65AddProjects(STestProject65* psProject, CCPP65Builder* p
 	cFileUtil.FullPath(&szPath);
 	for (i = 0; gaszTestProject65Libc65[i]; i++)
 	{
-		if ((geTestProject65Target == CPPT_65C64) || (strcmp(strrchr(gaszTestProject65Libc65[i], '.'), ".asm") != 0))
+		if ((gpcTestProject65Target == TestTarget65C64()) || (strcmp(strrchr(gaszTestProject65Libc65[i], '.'), ".asm") != 0))
 		{
 			pcBuilder->AddUnit("Libc65", szPath.Text(), gaszTestProject65Libc65[i], true);
 		}
@@ -563,13 +563,13 @@ static void TestProject65AddProjects(STestProject65* psProject, CCPP65Builder* p
 			}
 		}
 	}
-	for (i = 0; (geTestProject65Target == CPPT_W65C816) && gaszTestProjectW65C816Libc65[i]; i++)
+	for (i = 0; (gpcTestProject65Target == TestTargetW65C816()) && gaszTestProjectW65C816Libc65[i]; i++)
 	{
 		pcBuilder->AddUnit("Libc65", szPath.Text(), gaszTestProjectW65C816Libc65[i], true);
 	}
 	pcBuilder->AddMathTables(szPath.Text());
 	szPath.Kill();
-	pcBuilder->SetLimit((geTestProject65Target == CPPT_W65C816) ? TEST_PROJECT_W65C816_PROGRAM_LIMIT : TEST_PROJECT65_PROGRAM_LIMIT);
+	pcBuilder->SetLimit((gpcTestProject65Target == TestTargetW65C816()) ? TEST_PROJECT_W65C816_PROGRAM_LIMIT : TEST_PROJECT65_PROGRAM_LIMIT);
 	szTestDirectory.Kill();
 }
 
@@ -642,7 +642,7 @@ static void TestProject65AppendStop(const char* szMap, uint32 uiAddress, uint32 
 
 	if (pcMemory)
 	{
-		uiTop = GetCPPTarget(CPPT_W65C816)->GetStackTop();
+		uiTop = TestTargetW65C816()->GetStackTop();
 		iCalls = 0;
 		for (; (uiS + 3 <= uiTop) && (iCalls < 12); uiS++)
 		{
@@ -715,7 +715,7 @@ static CAsm65Memory* TestProject65Load(CCPP65Builder* pcBuilder)
 	CAsm65Memory*	pcMemory;
 
 	pcMemory = NewMalloc<CAsm65Memory>();
-	if (geTestProject65Target == CPPT_W65C816)
+	if (gpcTestProject65Target == TestTargetW65C816())
 	{
 		pcMemory->Init(TEST_PROJECT_W65C816_MEMORY_SIZE);
 		pcMemory->Load(pcBuilder->GetOutput());
@@ -755,7 +755,7 @@ static bool TestProject65Run(CCPP65Builder* pcBuilder, CAsm65Memory* pcMemory, c
 
 	//TEST_PROJECT65_STEPS (millions of instructions) gives a slow test longer, for timing it.
 	uiMaxSteps = getenv("TEST_PROJECT65_STEPS") ? (uint64)strtoul(getenv("TEST_PROJECT65_STEPS"), NULL, 10) * 1000000 : TEST_PROJECT65_MAX_STEPS;
-	bW65C816 = geTestProject65Target == CPPT_W65C816;
+	bW65C816 = gpcTestProject65Target == TestTargetW65C816();
 	pcMemory->SetConsole(pszConsole);
 	cHostFiles.Init();
 	cHostFiles.SetDirectory(szDirectory);
@@ -805,7 +805,7 @@ static bool TestProject65Run(CCPP65Builder* pcBuilder, CAsm65Memory* pcMemory, c
 		{
 			uiSteps = TestProject65RunW65C816(szMap, pcMemory, &cMPUW65C816, uiMaxSteps, getenv("TEST_PROJECT65_RUN_TIME") ? NULL : pszFaults);
 		}
-		bReturned = cMPUW65C816.IsStopped() && (cMPUW65C816.GetS() == GetCPPTarget(CPPT_W65C816)->GetStackTop());
+		bReturned = cMPUW65C816.IsStopped() && (cMPUW65C816.GetS() == TestTargetW65C816()->GetStackTop());
 		if (getenv("TEST_PROJECT65_CYCLES"))
 		{
 			printf("CYCLES %llu\n", (unsigned long long)cMPUW65C816.NumCycles());
@@ -1023,7 +1023,7 @@ void TestProject65RunTests(STestProject65* psProject)
 	}
 
 	cBuilder.Init();
-	cBuilder.SetTarget(geTestProject65Target);
+	cBuilder.SetTarget(gpcTestProject65Target);
 	//TEST_PROJECT65_SERIAL=1 compiles the units one at a time (it builds the same); TEST_PROJECT65_THREADS=n compiles
 	//them on n threads (the hardware's by default).
 	if (getenv("TEST_PROJECT65_THREADS"))
@@ -1267,7 +1267,7 @@ void TestProject65RunTests(STestProject65* psProject)
 	printf("%s: %d programs, %d asserts\n", psProject->szTestProject, (int)uiPrograms, iTotalRun);
 	if (!getenv("TEST_PROJECT65_ONLY"))
 	{
-		if (geTestProject65Target == CPPT_W65C816)
+		if (gpcTestProject65Target == TestTargetW65C816())
 		{
 			AssertTrue(uiPrograms >= psProject->uiMinProgramsW65C816);
 			AssertTrue(iTotalRun >= psProject->iMinTestsRunW65C816);
@@ -1307,6 +1307,6 @@ void TestProject65RunTests(STestProject65* psProject)
 //////////////////////////////////////////////////////////////////////////
 bool TestProject65ChooseTarget(int argc, char** argv)
 {
-	return TestTarget65Choose(argc, argv, &geTestProject65Target);
+	return TestTarget65Choose(argc, argv, &gpcTestProject65Target);
 }
 

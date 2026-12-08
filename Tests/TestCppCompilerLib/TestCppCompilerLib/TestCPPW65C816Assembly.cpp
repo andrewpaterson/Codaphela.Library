@@ -60,7 +60,7 @@ static void TestCPP816AssemblyLabels(STestCPP816Labels* psLabels, const char** a
 
 	cBuilder.Init();
 	cBuilder.GetOptions()->SetAssemblyUnits(bAssembly);
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	TestCPP65AddUnits(&cBuilder, aszUnits, false);
 	cBuilder.Compile();
@@ -467,7 +467,7 @@ void TestCPP816AssemblyUnitsFound(void)
 
 	cBuilder.Init();
 	cBuilder.GetOptions()->SetAssemblyUnits(true);
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	TestCPP816AssemblyUnitsAdd(&cBuilder, "BaseLib", aszBaseLib);
 	TestCPP816AssemblyUnitsAdd(&cBuilder, "Libc65", aszLibc65);

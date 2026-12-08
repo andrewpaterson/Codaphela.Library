@@ -137,7 +137,7 @@ void CCPPUnitCompiler::CheckUnit(void)
 	cParser.Kill();
 	cPass.Init();
 	cPass.SetOptions(mpcBuild->LibraryOptions(mpsUnit->pcFile->GetLibrary()));
-	cPass.Check(&cTree, mpcBuild->GetTarget()->GetTarget(), false);
+	cPass.Check(&cTree, mpcBuild->GetTarget(), false);
 	pcErrors = cPass.GetErrors();
 	for (i = 0; i < pcErrors->NumErrors(); i++)
 	{
@@ -158,7 +158,7 @@ void CCPPUnitCompiler::CheckUnit(void)
 void CCPPUnitCompiler::InitGenerator(void)
 {
 	mcAssembly.Init(mpsUnit->pcSpillStore, (uint32)mpsUnit->uiTurn);
-	mcGenerator.Init(&mcTree, mpcBuild->GetTarget()->GetTarget());
+	mcGenerator.Init(&mcTree, mpcBuild->GetTarget());
 	mcGenerator.SetStatistics(&mpsUnit->cStatistics);
 	mcGenerator.SetOptions(mpcBuild->LibraryOptions(mpsUnit->pcFile->GetLibrary()));
 	mcGenerator.SetSpillStore(mpsUnit->pcSpillStore, (uint32)mpsUnit->uiTurn);

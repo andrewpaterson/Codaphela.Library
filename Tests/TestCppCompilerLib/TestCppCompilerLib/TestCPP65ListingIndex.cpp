@@ -186,7 +186,7 @@ void TestCPP65ListingIndexBuild(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CPP65ListingIndex");
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestCPPTargetW65C816());
 	cBuilder.SetListingDirectory("Output" _FS_ "CPP65ListingIndex");
 	cBuilder.SetLineTable(true);
 	TestCPP65AddIncludeDirectories(&cBuilder);

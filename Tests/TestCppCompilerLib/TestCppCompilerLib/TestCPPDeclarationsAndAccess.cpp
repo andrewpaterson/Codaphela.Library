@@ -17,21 +17,21 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds szSource as a program for eTarget, with the start up (and the
+// Builds szSource as a program for pcTarget, with the start up (and the
 // W65C816's math tables).  False if it was refused.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPPDeclarationsAndAccessBuild(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget)
+static bool TestCPPDeclarationsAndAccessBuild(CCPP65Builder* pcBuilder, const char* szSource, CCPPTarget* pcTarget)
 {
 	CFileUtil	cFileUtil;
 	CChars		szLibc65;
 	bool		bBuilt;
 
 	pcBuilder->Init();
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	bBuilt = pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		TestCPP65LibrariesDirectory(&szLibc65, "Libc65");
 		szLibc65.Append("Libc65");
@@ -47,16 +47,16 @@ static bool TestCPPDeclarationsAndAccessBuild(CCPP65Builder* pcBuilder, const ch
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether szSource builds for eTarget, and, if szError is given, whether
+// Whether szSource builds for pcTarget, and, if szError is given, whether
 // the errors of one that doesn't have it in them.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPPDeclarationsAndAccessBuilds(const char* szSource, ECPPTarget eTarget, const char* szError = NULL)
+static bool TestCPPDeclarationsAndAccessBuilds(const char* szSource, CCPPTarget* pcTarget, const char* szError = NULL)
 {
 	CCPP65Builder	cBuilder;
 	bool			bBuilt;
 
-	bBuilt = TestCPPDeclarationsAndAccessBuild(&cBuilder, szSource, eTarget);
+	bBuilt = TestCPPDeclarationsAndAccessBuild(&cBuilder, szSource, pcTarget);
 	if (!bBuilt && szError)
 	{
 		AssertTrue(strstr(cBuilder.GetErrors(), szError) != NULL);
@@ -68,12 +68,12 @@ static bool TestCPPDeclarationsAndAccessBuilds(const char* szSource, ECPPTarget 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds and runs szSource on eTarget: whether the processor stopped at
+// Builds and runs szSource on pcTarget: whether the processor stopped at
 // the label szLabel, a routine that is only an stp: on it or past it, by
 // up to the 65C64's longest encoding of stp (it has an extend code).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPPDeclarationsAndAccessStopsAt(const char* szSource, ECPPTarget eTarget, const char* szLabel)
+static bool TestCPPDeclarationsAndAccessStopsAt(const char* szSource, CCPPTarget* pcTarget, const char* szLabel)
 {
 	CCPP65Builder	cBuilder;
 	STestCPP65Run	sRun;
@@ -86,10 +86,10 @@ static bool TestCPPDeclarationsAndAccessStopsAt(const char* szSource, ECPPTarget
 	bStopped = false;
 	lliProgramCounter = -1;
 	lliLabel = -2;
-	AssertTrue(TestCPPDeclarationsAndAccessBuild(&cBuilder, szSource, eTarget));
+	AssertTrue(TestCPPDeclarationsAndAccessBuild(&cBuilder, szSource, pcTarget));
 	AssertString("", cBuilder.GetErrors());
 	AssertTrue(cBuilder.GetSymbol(szLabel, &lliLabel));
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		cMemory.Init(ASM65_MEMORY_LOW_SIZE);
 		cMemory.Load(cBuilder.GetOutput());
@@ -175,8 +175,8 @@ static void TestCPPDerivedPureCallStops(void)
 		"struct B : A { int F() override { return 1; } };\n"
 		"int main() { B b; return 5; }\n";
 
-	AssertTrue(TestCPPDeclarationsAndAccessStopsAt(szSource, CPPT_65C64, "R_Pure"));
-	AssertTrue(TestCPPDeclarationsAndAccessStopsAt(szSource, CPPT_W65C816, "R_Pure"));
+	AssertTrue(TestCPPDeclarationsAndAccessStopsAt(szSource, TestCPPTarget65C64(), "R_Pure"));
+	AssertTrue(TestCPPDeclarationsAndAccessStopsAt(szSource, TestCPPTargetW65C816(), "R_Pure"));
 }
 
 
@@ -277,13 +277,13 @@ static void TestCPPDclNarrowingByProcessor(void)
 	const char*	szNarrows = "The conversion could lose some of the value";
 
 	AssertInt(1, TestCPP65Main(szLong));
-	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLong, CPPT_W65C816, szNarrows));
+	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLong, TestCPPTargetW65C816(), szNarrows));
 	AssertInt(1, TestCPP65Main(szUnsignedShort));
-	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szUnsignedShort, CPPT_W65C816, szNarrows));
+	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szUnsignedShort, TestCPPTargetW65C816(), szNarrows));
 	AssertInt(2, TestCPP65Main(szConstant));
-	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szConstant, CPPT_W65C816, szNarrows));
-	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLongLong, CPPT_65C64, szNarrows));
-	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLongLong, CPPT_W65C816, szNarrows));
+	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szConstant, TestCPPTargetW65C816(), szNarrows));
+	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLongLong, TestCPPTarget65C64(), szNarrows));
+	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLongLong, TestCPPTargetW65C816(), szNarrows));
 }
 
 
@@ -344,9 +344,9 @@ static void TestCPPDclLargestArray(void)
 	AssertInt(9, TestCPP65Main(szGlobal));
 	AssertInt(7, TestCPP816Run(szGlobal, false));
 	AssertInt(7, TestCPP65Main(szLocal100000));
-	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLocal100000, CPPT_W65C816, szFrame));
+	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLocal100000, TestCPPTargetW65C816(), szFrame));
 	AssertInt(7, TestCPP65Main(szLocal50000));
-	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLocal50000, CPPT_W65C816, szFrame));
+	AssertFalse(TestCPPDeclarationsAndAccessBuilds(szLocal50000, TestCPPTargetW65C816(), szFrame));
 	AssertInt(7, TestCPP65Main(szLocal40000));
 	AssertInt(7, TestCPP816Run(szLocal40000, false));
 }

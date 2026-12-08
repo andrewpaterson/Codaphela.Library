@@ -26,13 +26,13 @@ enum ETestCPP65Build
 //A processor and a way to build for a debugger.
 struct STestCPP65DebugBuild
 {
-	ECPPTarget			eTarget;
+	CCPPTarget*			pcTarget;
 	ETestCPP65Build	eBuild;
 };
 
 
 //The builds the debugger's windows are tested on: each processor's Debug and Unoptimised.
-static const STestCPP65DebugBuild	gasTestCPP65DebugBuilds[] = { { CPPT_W65C816, TCB_Debug }, { CPPT_W65C816, TCB_Unoptimised }, { CPPT_65C64, TCB_Debug }, { CPPT_65C64, TCB_Unoptimised } };
+static const STestCPP65DebugBuild	gasTestCPP65DebugBuilds[] = { { TestCPPTargetW65C816(), TCB_Debug }, { TestCPPTargetW65C816(), TCB_Unoptimised }, { TestCPPTarget65C64(), TCB_Debug }, { TestCPPTarget65C64(), TCB_Unoptimised } };
 #define TEST_CPP65_DEBUG_BUILDS	(sizeof(gasTestCPP65DebugBuilds) / sizeof(gasTestCPP65DebugBuilds[0]))
 
 
@@ -60,11 +60,11 @@ struct STestCPP65Debug
 //////////////////////////////////////////////////////////////////////////
 //
 // Builds szSource with its debug info, as the IDE does, eBuild's way, for
-// eTarget (the W65C816 or the 65C64), with Libc65's string routines (the
+// pcTarget (the W65C816 or the 65C64), with Libc65's string routines (the
 // optimiser makes loops calls of them) and soft float.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPP65DebugBuild(STestCPP65Debug* psDebug, const char* szSource, ETestCPP65Build eBuild = TCB_Release, ECPPTarget eTarget = CPPT_W65C816)
+static bool TestCPP65DebugBuild(STestCPP65Debug* psDebug, const char* szSource, ETestCPP65Build eBuild = TCB_Release, CCPPTarget* pcTarget = TestCPPTargetW65C816())
 {
 	static const char*	aszW65C816Units[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", "Libc65/softfloat.cpp", "Libc65/softfloatW65C816.asm", NULL };
 	static const char*	asz65C64Units[] = { "Libc65/string.asm", "Libc65/softfloat.cpp", "Libc65/softfloat.asm", NULL };
@@ -74,15 +74,15 @@ static bool TestCPP65DebugBuild(STestCPP65Debug* psDebug, const char* szSource, 
 
 	psDebug->bLoaded = false;
 	psDebug->cBuilder.Init();
-	*psDebug->cBuilder.GetOptions() = (eTarget == CPPT_W65C816) ? *TestCPP816Options() : *TestCPP65Options();
+	*psDebug->cBuilder.GetOptions() = (pcTarget == TestCPPTargetW65C816()) ? *TestCPP816Options() : *TestCPP65Options();
 	psDebug->cBuilder.GetOptions()->mbInline = (eBuild == TCB_ReleaseInlined);
 	psDebug->cBuilder.GetOptions()->mbDebuggable = (eBuild != TCB_Release) && (eBuild != TCB_ReleaseInlined);
 	psDebug->cBuilder.GetOptions()->mbOptimise = (eBuild != TCB_Unoptimised);
-	psDebug->cBuilder.SetTarget(eTarget);
+	psDebug->cBuilder.SetTarget(pcTarget);
 	psDebug->cBuilder.SetLineTable(true);
 	TestCPP65AddIncludeDirectories(&psDebug->cBuilder);
 	AssertTrue(psDebug->cBuilder.AddStartUp());
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		szProject.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
 		cFileUtil.FullPath(&szProject);
@@ -90,8 +90,8 @@ static bool TestCPP65DebugBuild(STestCPP65Debug* psDebug, const char* szSource, 
 		szProject.Kill();
 	}
 	AssertTrue(psDebug->cBuilder.AddSource("Test.cpp", szSource));
-	TestCPP65AddUnits(&psDebug->cBuilder, (eTarget == CPPT_W65C816) ? aszW65C816Units : asz65C64Units, false);
-	if (eTarget == CPPT_65C64)
+	TestCPP65AddUnits(&psDebug->cBuilder, (pcTarget == TestCPPTargetW65C816()) ? aszW65C816Units : asz65C64Units, false);
+	if (pcTarget == TestCPPTarget65C64())
 	{
 		//The 65C64's assembly units (TestCPP65AddUnits adds a W65C816's with its C++).
 		TestCPP65AddUnits(&psDebug->cBuilder, asz65C64Units, true);
@@ -822,7 +822,7 @@ void TestCPP65DebugStack(void)
 			"{\n"										//14
 			"	int iFrom = 5;\n"						//15
 			"	return Factorial(iFrom);\n"			//16
-			"}\n", gasTestCPP65DebugBuilds[uiBuild].eBuild, gasTestCPP65DebugBuilds[uiBuild].eTarget);	//17
+			"}\n", gasTestCPP65DebugBuilds[uiBuild].eBuild, gasTestCPP65DebugBuilds[uiBuild].pcTarget);	//17
 		TestCPP65DebugLoad(&sDebug);
 
 		//Factorial(1) to Factorial(5), main, and the start up, which has no records.
@@ -959,7 +959,7 @@ void TestCPP65DebugModes(void)
 		"	return 100;\n"
 		"}\n";
 	static const ETestCPP65Build	aeBuilds[] = { TCB_Release, TCB_ReleaseInlined, TCB_Debug, TCB_Unoptimised };
-	static const ECPPTarget			aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
+	static CCPPTarget* const		apcTargets[] = { TestCPPTargetW65C816(), TestCPPTarget65C64() };
 	STestCPP65Debug				sDebug;
 	CChars							szWrong;
 	size							uiBuild;
@@ -969,7 +969,7 @@ void TestCPP65DebugModes(void)
 	{
 		for (uiBuild = 0; uiBuild < 4; uiBuild++)
 		{
-			TestCPP65DebugBuild(&sDebug, szSource, aeBuilds[uiBuild], aeTargets[uiTarget]);
+			TestCPP65DebugBuild(&sDebug, szSource, aeBuilds[uiBuild], apcTargets[uiTarget]);
 			TestCPP65DebugLoad(&sDebug);
 			szWrong.Init();
 			AssertInt(100, TestCPP65DebugRunWalking(&sDebug, &szWrong));
@@ -1034,7 +1034,7 @@ void TestCPP65DebugValues(void)
 			"	sBits.uiLow = 5;\n"																	//27
 			"	sBits.iHigh = -3;\n"																	//28
 			"	return Use(&cSquare, \"Ada\\n\", aiCounts, EC_Green, (EFlags)(EF_A | EF_C), 1.5f, 2.25, true, 'c', &sBits);\n"	//29
-			"}\n", gasTestCPP65DebugBuilds[uiBuild].eBuild, gasTestCPP65DebugBuilds[uiBuild].eTarget);	//30
+			"}\n", gasTestCPP65DebugBuilds[uiBuild].eBuild, gasTestCPP65DebugBuilds[uiBuild].pcTarget);	//30
 		TestCPP65DebugLoad(&sDebug);
 		AssertTrue(TestCPP65DebugRunTo(&sDebug, 18));
 		TestCPP65DebugWalk(&sDebug);
@@ -1270,7 +1270,7 @@ static int TestCPP65DebugWhere(STestCPP65Debug* psDebug, const char* szFunction,
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65DebugRelease(void)
 {
-	static const ECPPTarget	aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
+	static CCPPTarget* const	apcTargets[] = { TestCPPTargetW65C816(), TestCPPTarget65C64() };
 	STestCPP65Debug		sDebug;
 	SCPP65DebugValue		sValue;
 	SCPP65DebugValue		sChild;
@@ -1279,7 +1279,7 @@ void TestCPP65DebugRelease(void)
 
 	for (uiTarget = 0; uiTarget < 2; uiTarget++)
 	{
-		TestCPP65DebugBuild(&sDebug, gszTestCPP65DebugRelease, TCB_Release, aeTargets[uiTarget]);
+		TestCPP65DebugBuild(&sDebug, gszTestCPP65DebugRelease, TCB_Release, apcTargets[uiTarget]);
 		AssertInt(ADW_Frame, TestCPP65DebugWhere(&sDebug, "main", "aiCounts"));
 		AssertInt(ADW_Frame, TestCPP65DebugWhere(&sDebug, "main", "s"));
 		AssertInt(ADW_Frame, TestCPP65DebugWhere(&sDebug, "main", "iTaken"));
@@ -1346,7 +1346,7 @@ void TestCPP65DebugRelease(void)
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65DebugReleaseInlined(void)
 {
-	static const ECPPTarget	aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
+	static CCPPTarget* const	apcTargets[] = { TestCPPTargetW65C816(), TestCPPTarget65C64() };
 	STestCPP65Debug			sDebug;
 	SAsmStackRegisters		sRegisters;
 	CChars					szWrong;
@@ -1354,7 +1354,7 @@ void TestCPP65DebugReleaseInlined(void)
 
 	for (uiTarget = 0; uiTarget < 2; uiTarget++)
 	{
-		TestCPP65DebugBuild(&sDebug, gszTestCPP65DebugRelease, TCB_ReleaseInlined, aeTargets[uiTarget]);
+		TestCPP65DebugBuild(&sDebug, gszTestCPP65DebugRelease, TCB_ReleaseInlined, apcTargets[uiTarget]);
 		AssertInt(ADW_Frame, TestCPP65DebugWhere(&sDebug, "main", "aiCounts"));
 		AssertInt(ADW_Ranges, TestCPP65DebugWhere(&sDebug, "main", "iTaken"));
 		AssertInt(ADW_Ranges, TestCPP65DebugWhere(&sDebug, "main", "iFolded"));
@@ -1384,7 +1384,7 @@ void TestCPP65DebugReleaseInlined(void)
 			"	int	iSum = 0;\n"
 			"	for (int i = 0; i < 4; i++) { iSum += Pick(i); }\n"
 			"	return iSum;\n"
-			"}\n", TCB_ReleaseInlined, aeTargets[uiTarget]);
+			"}\n", TCB_ReleaseInlined, apcTargets[uiTarget]);
 		TestCPP65DebugLoad(&sDebug);
 		AssertTrue(TestCPP65DebugRunTo(&sDebug, 6));
 		TestCPP65DebugRunTo(&sDebug, 6);
@@ -1427,7 +1427,7 @@ void TestCPP65DebugReleaseInlined(void)
 			"	int	iTotal;\n"
 			"	iTotal = FloorDivide(giValue, 4) + FloorDivide(giValue, 100) * 10 + FloorDivide(giValue * 100, 400) * 100;\n"
 			"	return iTotal;\n"
-			"}\n", TCB_ReleaseInlined, aeTargets[uiTarget]);
+			"}\n", TCB_ReleaseInlined, apcTargets[uiTarget]);
 		TestCPP65DebugLoad(&sDebug);
 		szWrong.Init();
 		AssertInt(-3 + -7 * 10 + -300 * 100, TestCPP65DebugRunWalking(&sDebug, &szWrong));
@@ -1540,7 +1540,7 @@ void TestCPP65DebugWindows(void)
 
 	for (uiBuild = 0; uiBuild < TEST_CPP65_DEBUG_BUILDS; uiBuild++)
 	{
-		TestCPP65DebugBuild(&sDebug, szSource, gasTestCPP65DebugBuilds[uiBuild].eBuild, gasTestCPP65DebugBuilds[uiBuild].eTarget);
+		TestCPP65DebugBuild(&sDebug, szSource, gasTestCPP65DebugBuilds[uiBuild].eBuild, gasTestCPP65DebugBuilds[uiBuild].pcTarget);
 		TestCPP65DebugLoad(&sDebug);
 		AssertTrue(TestCPP65DebugRunTo(&sDebug, 5));
 		TestCPP65DebugWalk(&sDebug);
@@ -1681,7 +1681,7 @@ void TestCPP65C64DebugFrames(void)
 	STestCPP65Debug	sDebug;
 
 	//Debug: every function with variables has a frame, its variables in it.
-	TestCPP65DebugBuild(&sDebug, szSource, TCB_Debug, CPPT_65C64);
+	TestCPP65DebugBuild(&sDebug, szSource, TCB_Debug, TestCPPTarget65C64());
 	AssertInt(ADP_65C64, sDebug.pcRecords->GetProcessor());
 	AssertCPP65DebugDescribed(&sDebug, "Twice", 0, "follow");
 	AssertCPP65DebugDescribed(&sDebug, "Twice", 1, "V + 12, base V, saved V -7");
@@ -1690,7 +1690,7 @@ void TestCPP65C64DebugFrames(void)
 	TestCPP65DebugKill(&sDebug);
 
 	//Release: Twice has no frame; One keeps x in V across its calls; main's array is split into values.
-	TestCPP65DebugBuild(&sDebug, szSource, TCB_Release, CPPT_65C64);
+	TestCPP65DebugBuild(&sDebug, szSource, TCB_Release, TestCPPTarget65C64());
 	AssertCPP65DebugDescribed(&sDebug, "Twice", 1, "follow");
 	AssertCPP65DebugDescribed(&sDebug, "One", 1, "follow, saved V -7");
 	AssertInt(ADW_None, TestCPP65DebugWhere(&sDebug, "main", "ai"));
@@ -1716,7 +1716,7 @@ void TestCPP65DebugMarkersChangeNoCode(void)
 		"int Steps(int n) { int k = 0; while (n != 1) { n = (n & 1) ? 3 * n + 1 : n / 2; k++; } return k; }\nint main() { return Steps(27); }",
 		gszTestCPP65DebugRelease,
 		NULL };
-	static ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	static CCPPTarget*	apcTargets[] = { TestCPPTarget65C64(), TestCPPTargetW65C816() };
 	CCPP65Builder		cBuilder;
 	CChars				szAssembly;
 	CChars				szErrors;
@@ -1724,7 +1724,7 @@ void TestCPP65DebugMarkersChangeNoCode(void)
 	size				uj;
 
 	CCPPBuild::SetCheckDebugCode(true);
-	for (uj = 0; uj < sizeof(aeTargets) / sizeof(ECPPTarget); uj++)
+	for (uj = 0; uj < sizeof(apcTargets) / sizeof(CCPPTarget*); uj++)
 	{
 		for (ui = 0; aszSources[ui]; ui++)
 		{
@@ -1732,7 +1732,7 @@ void TestCPP65DebugMarkersChangeNoCode(void)
 			TestCPP65AddIncludeDirectories(&cBuilder);
 			szAssembly.Init();
 			szErrors.Init();
-			cBuilder.GetBuild()->SetTarget(aeTargets[uj]);
+			cBuilder.GetBuild()->SetTarget(apcTargets[uj]);
 			cBuilder.GetBuild()->SetLineTable(true);
 			AssertTrue(cBuilder.GetBuild()->Generate("Test.cpp", aszSources[ui], true, &szAssembly, &szErrors));
 			AssertString("", szErrors.Text());
@@ -1848,7 +1848,7 @@ static const char* gszTestCPP65DebugEverywhere =
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65DebugValuesEverywhere(void)
 {
-	static const ECPPTarget	aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
+	static CCPPTarget* const	apcTargets[] = { TestCPPTargetW65C816(), TestCPPTarget65C64() };
 	static const char*		aszSources[] = { gszTestCPP65DebugEverywhere, gszTestCPP65DebugRelease, NULL };
 	static const ETestCPP65Build	aeBuilds[] = { TCB_Release, TCB_ReleaseInlined };
 	STestCPP65Debug			sDebug;
@@ -1864,14 +1864,14 @@ void TestCPP65DebugValuesEverywhere(void)
 		for (uiSource = 0; aszSources[uiSource]; uiSource++)
 		{
 			cSeen.Init();
-			TestCPP65DebugBuild(&sDebug, aszSources[uiSource], TCB_Debug, aeTargets[uiTarget]);
+			TestCPP65DebugBuild(&sDebug, aszSources[uiSource], TCB_Debug, apcTargets[uiTarget]);
 			TestCPP65DebugLoad(&sDebug);
 			TestCPP65DebugRunReading(&sDebug, &cSeen, true, NULL);
 			TestCPP65DebugKill(&sDebug);
 
 			for (uiBuild = 0; uiBuild < 2; uiBuild++)
 			{
-				TestCPP65DebugBuild(&sDebug, aszSources[uiSource], aeBuilds[uiBuild], aeTargets[uiTarget]);
+				TestCPP65DebugBuild(&sDebug, aszSources[uiSource], aeBuilds[uiBuild], apcTargets[uiTarget]);
 				TestCPP65DebugLoad(&sDebug);
 				szWrong.Init();
 				uiRead = TestCPP65DebugRunReading(&sDebug, &cSeen, false, &szWrong);
@@ -1895,7 +1895,7 @@ void TestCPP65DebugValuesEverywhere(void)
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65DebugRegisterVariables(void)
 {
-	static const ECPPTarget	aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
+	static CCPPTarget* const	apcTargets[] = { TestCPPTargetW65C816(), TestCPPTarget65C64() };
 	STestCPP65Debug			sDebug;
 	SCPP65DebugValue		sValue;
 	CArrayChars				aszAutos;
@@ -1914,7 +1914,7 @@ void TestCPP65DebugRegisterVariables(void)
 			"	}\n"
 			"	return iTotal;\n"
 			"}\n"
-			"int main(void) { return Total(10); }\n", TCB_Release, aeTargets[uiTarget]);
+			"int main(void) { return Total(10); }\n", TCB_Release, apcTargets[uiTarget]);
 		TestCPP65DebugLoad(&sDebug);
 
 		//Round the loop twice: iTotal is 1 + 2 as the third time starts.
@@ -1926,7 +1926,7 @@ void TestCPP65DebugRegisterVariables(void)
 		TestCPP65DebugWalk(&sDebug);
 		AssertInt(3, TestCPP65DebugLocal(&sDebug, 0, "iTotal"));
 		AssertTrue(TestCPP65DebugValue(&sDebug, 0, "iTotal", &sValue));
-		if (aeTargets[uiTarget] == CPPT_65C64)
+		if (apcTargets[uiTarget] == TestCPPTarget65C64())
 		{
 			AssertTrue(sValue.uiRegister != CPP65_DEBUG_NO_REGISTER);
 			AssertCPP65DebugWatch(&sDebug, 0, "&iTotal", "A variable in a register has no address");
@@ -1957,7 +1957,7 @@ void TestCPP65DebugRegisterVariables(void)
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65DebugReleaseThis(void)
 {
-	static const ECPPTarget	aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
+	static CCPPTarget* const	apcTargets[] = { TestCPPTargetW65C816(), TestCPPTarget65C64() };
 	STestCPP65Debug			sDebug;
 	CChars					szWrong;
 	size					uiTarget;
@@ -1982,7 +1982,7 @@ void TestCPP65DebugReleaseThis(void)
 			"	cShape.miSides = 3;\n"
 			"	cShape.miSize = 7;\n"
 			"	return cShape.Perimeter();\n"
-			"}\n", TCB_Release, aeTargets[uiTarget]);
+			"}\n", TCB_Release, apcTargets[uiTarget]);
 		AssertInt(ADW_Ranges, TestCPP65DebugWhere(&sDebug, "CShape::Perimeter", "this"));
 		TestCPP65DebugLoad(&sDebug);
 		AssertTrue(TestCPP65DebugRunTo(&sDebug, 10));
@@ -2022,7 +2022,7 @@ void TestCPP65DebugFramelessParameters(void)
 		"int main(void)\n"
 		"{\n"
 		"	return Five(giValues[0], giValues[1], giValues[2], giValues[3], giValues[4]);\n"
-		"}\n", TCB_Release, CPPT_65C64);
+		"}\n", TCB_Release, TestCPPTarget65C64());
 	psFunction = TestCPP65DebugNamed(&sDebug, "Five");
 	AssertTrue(psFunction != NULL);
 	AssertInt(ASM_DEBUG_FRAME, psFunction->uiBase);
@@ -2052,7 +2052,7 @@ void TestCPP65DebugFramelessParameters(void)
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65DebugEpilogueVariables(void)
 {
-	static const ECPPTarget	aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
+	static CCPPTarget* const	apcTargets[] = { TestCPPTargetW65C816(), TestCPPTarget65C64() };
 	STestCPP65Debug			sDebug;
 	CChars					szWrong;
 	size					uiTarget;
@@ -2070,7 +2070,7 @@ void TestCPP65DebugEpilogueVariables(void)
 			"{\n"
 			"	int	iMain = 99;\n"
 			"	return Twice(20) + iMain;\n"
-			"}\n", TCB_Debug, aeTargets[uiTarget]);
+			"}\n", TCB_Debug, apcTargets[uiTarget]);
 		TestCPP65DebugLoad(&sDebug);
 		AssertTrue(TestCPP65DebugRunTo(&sDebug, 4));
 		for (uiSteps = 0; uiSteps < 100; uiSteps++)

@@ -30,6 +30,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CppParser.h"
 #include "CPPUnit.h"
 #include "IRBlock.h"
+#include "CPPTargetHost.h"
 #include "CPPBuild.h"
 
 
@@ -45,7 +46,7 @@ static const char*	gaszCPP65MarkerDirectives[] = { ".dvariable", ".drange", ".di
 //////////////////////////////////////////////////////////////////////////
 void CCPPBuild::Init(void)
 {
-	mpcTarget = GetCPPTarget(CPPT_65C64);
+	mpcTarget = GetCPPHostTarget();
 	macIncludeDirectories.Init();
 	mcOptions.Init();
 	maszUnoptimised.Init();
@@ -96,12 +97,14 @@ void CCPPBuild::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The processor to build for.  Set it before adding anything.
+// The processor to build for, the caller's (it has no state, so it may be
+// shared): the host's, which only checks, unless set.  Set it before adding
+// anything.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPBuild::SetTarget(ECPPTarget eTarget)
+void CCPPBuild::SetTarget(CCPPTarget* pcTarget)
 {
-	mpcTarget = GetCPPTarget(eTarget);
+	mpcTarget = pcTarget;
 }
 
 
@@ -783,7 +786,7 @@ bool CCPPBuild::Generate(const char* szName, const char* szSource, bool bProgram
 	pszErrors->Append(cTree.GetErrors()->Text());
 	cParser.Kill();
 
-	cGenerator.Init(&cTree, mpcTarget->GetTarget());
+	cGenerator.Init(&cTree, mpcTarget);
 	cGenerator.SetOptions(&mcOptions);
 	cGenerator.SetStatistics(mpcStatistics);
 	cGenerator.SetFrameProfile(mpcFrameProfile);

@@ -23,34 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPCompileOptions.h"
 #include "IRInliner.h"
 #include "IRPipeline.h"
-#include "CPPTarget65C64.h"
-#include "CPPTargetW65C816.h"
-#include "CPPTargetHost.h"
 #include "CPPTarget.h"
-
-
-//A target has no state, so there is one of each for every unit and thread.
-static CCPPTarget65C64		gcCPPTarget65C64;
-static CCPPTargetW65C816	gcCPPTargetW65C816;
-static CCPPTargetHost		gcCPPTargetHost;
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-CCPPTarget* GetCPPTarget(ECPPTarget eTarget)
-{
-	switch (eTarget)
-	{
-	case CPPT_W65C816:
-		return &gcCPPTargetW65C816;
-	case CPPT_Host:
-		return &gcCPPTargetHost;
-	default:
-		return &gcCPPTarget65C64;
-	}
-}
 
 
 //////////////////////////////////////////////////////////////////////////

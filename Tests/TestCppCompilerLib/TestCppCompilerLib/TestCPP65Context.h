@@ -10,6 +10,8 @@
 #include "AssemblerLib/AsmDebugInfo.h"
 #include "CppCompilerLib/CPPUnit.h"
 #include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompilerLib/CPPTargetW65C816.h"
+#include "CppCompilerLib/CPPTargetHost.h"
 
 
 #define TEST_CPP65_RESULTS		0x100000
@@ -31,6 +33,8 @@ struct STestCPP65Run
 };
 
 
+CCPPTarget*	TestCPPTarget65C64(void);
+CCPPTarget*	TestCPPTargetW65C816(void);
 void		TestCPP65AddIncludeDirectories(CCPP65Builder* pcBuilder);
 CCPPCompileOptions*	TestCPP65Options(void);
 size		TestCPP65NumWritten(void);

@@ -8,7 +8,8 @@
 #include "CppCompilerLib/PPLine.h"
 #include "CppCompilerLib/PPDirective.h"
 #include "CppCompilerLib/HeaderFileMap.h"
-#include "CppCompilerLib/CPPTarget.h"
+#include "CppCompilerLib/CPPTarget65C64.h"
+#include "CppCompilerLib/CPPTargetW65C816.h"
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "TestLib/Assert.h"
 
@@ -2433,10 +2434,12 @@ unknown\n\
 //////////////////////////////////////////////////////////////////////////
 void TestPreprocessorDefaultNewAlignment(void)
 {
-	CConfig		cConfig;
-	CChars		szDest;
-	int			i;
-	ECPPTarget	aeTargets[] = { CPPT_65C64, CPPT_W65C816 };
+	CConfig				cConfig;
+	CChars				szDest;
+	int					i;
+	CCPPTarget65C64		c65C64;
+	CCPPTargetW65C816	cW65C816;
+	CCPPTarget*			apcTargets[] = { &c65C64, &cW65C816 };
 
 	szDest.Init();
 	AssertTrue(PreprocessFile("Alignment.cpp", "\
@@ -2449,7 +2452,7 @@ host\n\
 	for (i = 0; i < 2; i++)
 	{
 		cConfig.Init("Release");
-		GetCPPTarget(aeTargets[i])->AddDefines(&cConfig, GetDefaultCPPCompileOptions());
+		apcTargets[i]->AddDefines(&cConfig, GetDefaultCPPCompileOptions());
 		szDest.Init();
 		AssertTrue(PreprocessFile("Alignment.cpp", "size_t a = __STDCPP_DEFAULT_NEW_ALIGNMENT__;\n", &cConfig, NULL, NULL, &szDest, NULL));
 		AssertString("size_t a = 8UL;\n", szDest.Text());

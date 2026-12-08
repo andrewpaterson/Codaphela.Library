@@ -13,19 +13,19 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds the units (all code kept) for eTarget with the functions' code
+// Builds the units (all code kept) for pcTarget with the functions' code
 // waiting in memory, or in an index tree with a small cache (so pieces are
 // written out and read back) when bSpill.  Listings go to szListings.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPP65SpillBuild(CCPP65Builder* pcBuilder, ECPPTarget eTarget, bool bSpill, const char* szListings)
+static bool TestCPP65SpillBuild(CCPP65Builder* pcBuilder, CCPPTarget* pcTarget, bool bSpill, const char* szListings)
 {
 	static const char*	aszUnits[] = { "BaseLib/Chars.cpp", "BaseLib/TimSort.cpp", "BaseLib/MD5.cpp", "BaseLib/RedBlackTree.cpp", "Libc65/string.cpp", NULL };
 	CChars				szLibc65;
 	CFileUtil			cFileUtil;
 
 	pcBuilder->Init();
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	if (bSpill)
 	{
@@ -34,7 +34,7 @@ static bool TestCPP65SpillBuild(CCPP65Builder* pcBuilder, ECPPTarget eTarget, bo
 	pcBuilder->SetListingDirectory(szListings);
 	pcBuilder->SetRemoveUnused(false);
 	pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		szLibc65.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
 		cFileUtil.FullPath(&szLibc65);
@@ -82,7 +82,7 @@ static void AssertSameListing(const char* szName)
 // in pieces) gives the same objects, program and listings as in memory.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestCPP65SpillSame(ECPPTarget eTarget)
+static void TestCPP65SpillSame(CCPPTarget* pcTarget)
 {
 	CCPP65Builder	cMemory;
 	CCPP65Builder	cSpilled;
@@ -97,10 +97,10 @@ static void TestCPP65SpillSame(ECPPTarget eTarget)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CPP65SpillMemory");
 	cFileUtil.RemoveDir("Output" _FS_ "CPP65SpillSpilled");
-	bMemory = TestCPP65SpillBuild(&cMemory, eTarget, false, "Output" _FS_ "CPP65SpillMemory");
+	bMemory = TestCPP65SpillBuild(&cMemory, pcTarget, false, "Output" _FS_ "CPP65SpillMemory");
 	AssertString("", cMemory.GetErrors());
 	AssertTrue(bMemory);
-	bSpilled = TestCPP65SpillBuild(&cSpilled, eTarget, true, "Output" _FS_ "CPP65SpillSpilled");
+	bSpilled = TestCPP65SpillBuild(&cSpilled, pcTarget, true, "Output" _FS_ "CPP65SpillSpilled");
 	AssertString("", cSpilled.GetErrors());
 	AssertTrue(bSpilled);
 	AssertTrue(cFileUtil.IsDirectory(TEST_CPP65_SPILL_DIRECTORY));
@@ -228,7 +228,7 @@ static void TestCPP65SpillRestart(bool bWhole)
 	cParser.Kill();
 
 	cStore.Init();
-	cGenerator.Init(&cTree, CPPT_65C64);
+	cGenerator.Init(&cTree, TestCPPTarget65C64());
 	cGenerator.SetSpillStore(&cStore, 3);
 	if (bWhole)
 	{
@@ -264,8 +264,8 @@ void TestCPP65Spill(void)
 	TestCPP65SpillUnits();
 	TestCPP65SpillRestart(false);
 	TestCPP65SpillRestart(true);
-	TestCPP65SpillSame(CPPT_65C64);
-	TestCPP65SpillSame(CPPT_W65C816);
+	TestCPP65SpillSame(TestCPPTarget65C64());
+	TestCPP65SpillSame(TestCPPTargetW65C816());
 
 	TestStatistics();
 }

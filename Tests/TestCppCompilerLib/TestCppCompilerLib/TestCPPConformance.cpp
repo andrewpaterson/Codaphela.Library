@@ -145,7 +145,7 @@ static void ConformanceDiagnostics(const char* szCase, const char* szBy, const c
 // Whether the program compiles for the target, alone (nothing is linked).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool bExceptions, CChars* pszErrors, CChars* pszWarnings)
+static bool ConformanceCompiles(const char* szSource, CCPPTarget* pcTarget, bool bExceptions, CChars* pszErrors, CChars* pszWarnings)
 {
 	CCPP65Builder		cBuilder;
 	CCPPCompileOptions	cOptions;
@@ -157,7 +157,7 @@ static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool b
 	cOptions.Init();
 	cOptions.mbExceptions = bExceptions;
 	szAssembly.Init();
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	*cBuilder.GetBuild()->GetOptions() = cOptions;
 	cBuilder.GetBuild()->SetWarnings(pszWarnings);
 	bCompiled = cBuilder.GetBuild()->Generate("Test.cpp", szSource, false, &szAssembly, pszErrors) && pszErrors->Empty();
@@ -177,7 +177,7 @@ static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool b
 // double the time a case takes.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors);
+static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, CCPPTarget* pcTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors);
 
 
 //TEST_CPP_DIFFERENTIAL's program (DifferentialTestingPlan.txt): C conversions if its file is a .c, the include
@@ -206,7 +206,7 @@ static bool ConformanceNeedsLibrary(const char* szErrors)
 }
 
 
-static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, CChars* pszErrors)
+static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, CCPPTarget* pcTarget, bool bExceptions, CChars* pszErrors)
 {
 	CChars	szErrors;
 	bool	bBuilt;
@@ -219,7 +219,7 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 	bSoftFloat = false;
 	bLibrary = false;
 	bAtomic = false;
-	bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, bAtomic, &szErrors);
+	bBuilt = ConformanceBuildWith(pcBuilder, szSource, pcTarget, bExceptions, bSoftFloat, bLibrary, bAtomic, &szErrors);
 	for (iTry = 0; !bBuilt && (iTry < 3); iTry++)
 	{
 		//A missing label of soft float, of <atomic>'s routines, or of the library's (operator new and delete, stdlib.cpp's
@@ -243,7 +243,7 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 		pcBuilder->Kill();
 		pcBuilder->Init();
 		szErrors.Clear();
-		bBuilt = ConformanceBuildWith(pcBuilder, szSource, eTarget, bExceptions, bSoftFloat, bLibrary, bAtomic, &szErrors);
+		bBuilt = ConformanceBuildWith(pcBuilder, szSource, pcTarget, bExceptions, bSoftFloat, bLibrary, bAtomic, &szErrors);
 	}
 	pszErrors->Append(&szErrors);
 	szErrors.Kill();
@@ -259,7 +259,7 @@ static bool ConformanceBuild(CCPP65Builder* pcBuilder, const char* szSource, ECP
 // exceptions) or without.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors)
+static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, CCPPTarget* pcTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors)
 {
 	static const char*	aszString65C64[] = { "Libc65/string.asm", NULL };
 	static const char*	aszStringW65C816[] = { "Libc65/stringW65C816.asm", "Libc65/stringW65C816_16.asm", NULL };
@@ -272,7 +272,7 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 	bool				bBuilt;
 	size				i;
 
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	pcBuilder->GetOptions()->mbExceptions = bExceptions;
 	if (gbConformanceDifferential)
 	{
@@ -307,7 +307,7 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 		pcBuilder->AddIncludeDirectory(getenv("TEST_CPP_DIFFERENTIAL_INCLUDE"), false, false);
 	}
 	bBuilt = pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		TestCPP65LibrariesDirectory(&szLibc65, "Libc65");
 		szLibc65.Append("Libc65");
@@ -316,14 +316,14 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 		szLibc65.Kill();
 	}
 	bBuilt &= pcBuilder->AddSource("Test.cpp", szSource);
-	TestCPP65AddUnits(pcBuilder, (eTarget == CPPT_W65C816) ? aszStringW65C816 : aszString65C64, eTarget != CPPT_W65C816);
+	TestCPP65AddUnits(pcBuilder, (pcTarget == TestCPPTargetW65C816()) ? aszStringW65C816 : aszString65C64, pcTarget != TestCPPTargetW65C816());
 	if (bSoftFloat)
 	{
-		TestCPP65AddUnits(pcBuilder, aszSoftFloat, eTarget != CPPT_W65C816);
+		TestCPP65AddUnits(pcBuilder, aszSoftFloat, pcTarget != TestCPPTargetW65C816());
 	}
 	if (bAtomic)
 	{
-		TestCPP65AddUnits(pcBuilder, aszAtomic, eTarget != CPPT_W65C816);
+		TestCPP65AddUnits(pcBuilder, aszAtomic, pcTarget != TestCPPTargetW65C816());
 	}
 	if (gbConformanceDifferential)
 	{
@@ -350,7 +350,7 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 			pcBuilder->AddUnit(aszExceptions[i], szLibc65.Text(), aszExceptions[i + 1], true);
 			szLibc65.Kill();
 		}
-		for (i = 0; (eTarget == CPPT_W65C816) && aszExceptionsW65C816[i]; i += 2)
+		for (i = 0; (pcTarget == TestCPPTargetW65C816()) && aszExceptionsW65C816[i]; i += 2)
 		{
 			TestCPP65LibrariesDirectory(&szLibc65, aszExceptionsW65C816[i]);
 			szLibc65.Append(aszExceptionsW65C816[i]);
@@ -421,7 +421,7 @@ static bool ConformanceRunW65C816(CCPP65Builder* pcBuilder, int32* piResult)
 	cMemory.InitFast65816(&cFast);
 	cFast.Reset();
 	bStopped = (cFast.Run(CONFORMANCE_STEPS) < CONFORMANCE_STEPS) && cFast.IsStopped() && (cMemory.NumBadAccesses() == 0);
-	bStopped = bStopped && (((uint32)cFast.GetS() == GetCPPTarget(CPPT_W65C816)->GetStackTop()) || ConformanceExited(pcBuilder, ((uint32)cFast.GetProgramBank() << 16) | cFast.GetProgramCounter()));
+	bStopped = bStopped && (((uint32)cFast.GetS() == TestCPPTargetW65C816()->GetStackTop()) || ConformanceExited(pcBuilder, ((uint32)cFast.GetProgramBank() << 16) | cFast.GetProgramCounter()));
 	*piResult = (int16)cFast.GetC();
 	cFast.Kill();
 	cMemory.Kill();
@@ -439,7 +439,7 @@ static bool ConformanceRunW65C816(CCPP65Builder* pcBuilder, int32* piResult)
 static bool ConformanceUnsupported(const char* szErrors);
 
 
-static const char* ConformanceCase(const SConformanceCase* psCase, ECPPTarget eTarget, bool bExceptions)
+static const char* ConformanceCase(const SConformanceCase* psCase, CCPPTarget* pcTarget, bool bExceptions)
 {
 	CCPP65Builder	cBuilder;
 	CChars			szErrors;
@@ -451,11 +451,11 @@ static const char* ConformanceCase(const SConformanceCase* psCase, ECPPTarget eT
 
 	szErrors.Init();
 	szNotDone = NULL;
-	szTarget = (eTarget == CPPT_W65C816) ? "W65C816" : "65C64";
+	szTarget = (pcTarget == TestCPPTargetW65C816()) ? "W65C816" : "65C64";
 	if (psCase->iExpected == CONFORMANCE_REFUSED)
 	{
 		szWarnings.Init();
-		if (ConformanceCompiles(psCase->szSource, eTarget, bExceptions, &szErrors, &szWarnings))
+		if (ConformanceCompiles(psCase->szSource, pcTarget, bExceptions, &szErrors, &szWarnings))
 		{
 			szNotDone = "(A)";
 		}
@@ -469,7 +469,7 @@ static const char* ConformanceCase(const SConformanceCase* psCase, ECPPTarget eT
 	else
 	{
 		cBuilder.Init();
-		bStopped = ConformanceBuild(&cBuilder, psCase->szSource, eTarget, bExceptions, &szErrors);
+		bStopped = ConformanceBuild(&cBuilder, psCase->szSource, pcTarget, bExceptions, &szErrors);
 		ConformanceDiagnostics(psCase->szName, szTarget, szErrors.Text(), cBuilder.GetWarnings());
 		if (!bStopped)
 		{
@@ -477,7 +477,7 @@ static const char* ConformanceCase(const SConformanceCase* psCase, ECPPTarget eT
 		}
 		else
 		{
-			bStopped = (eTarget == CPPT_W65C816) ? ConformanceRunW65C816(&cBuilder, &iResult) : ConformanceRun65C64(&cBuilder, &iResult);
+			bStopped = (pcTarget == TestCPPTargetW65C816()) ? ConformanceRunW65C816(&cBuilder, &iResult) : ConformanceRun65C64(&cBuilder, &iResult);
 			if (!bStopped || (iResult != psCase->iExpected))
 			{
 				szNotDone = "(W)";
@@ -506,7 +506,7 @@ static const char* ConformanceCase(const SConformanceCase* psCase, ECPPTarget eT
 // stderr and not checked, to see where the compiler is.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestCPPConformanceGroup(const SConformanceGroup* psGroup, ECPPTarget eTarget)
+static void TestCPPConformanceGroup(const SConformanceGroup* psGroup, CCPPTarget* pcTarget)
 {
 	CChars			szNotDone;
 	const char*		szCaseNotDone;
@@ -517,7 +517,7 @@ static void TestCPPConformanceGroup(const SConformanceGroup* psGroup, ECPPTarget
 	uiNotDone = 0;
 	for (i = 0; i < psGroup->uiNumCases; i++)
 	{
-		szCaseNotDone = ConformanceCase(&psGroup->pasCases[i], eTarget, psGroup->bExceptions);
+		szCaseNotDone = ConformanceCase(&psGroup->pasCases[i], pcTarget, psGroup->bExceptions);
 		if (szCaseNotDone)
 		{
 			szNotDone.Append(psGroup->pasCases[i].szName);
@@ -529,11 +529,11 @@ static void TestCPPConformanceGroup(const SConformanceGroup* psGroup, ECPPTarget
 
 	if (getenv("TEST_CPP_CONFORMANCE_LISTS"))
 	{
-		fprintf(stderr, "%s %s %d of %d: \"%s\"\n", psGroup->szName, (eTarget == CPPT_W65C816) ? "W65C816" : "65C64", (int)(psGroup->uiNumCases - uiNotDone), (int)psGroup->uiNumCases, szNotDone.Text());
+		fprintf(stderr, "%s %s %d of %d: \"%s\"\n", psGroup->szName, (pcTarget == TestCPPTargetW65C816()) ? "W65C816" : "65C64", (int)(psGroup->uiNumCases - uiNotDone), (int)psGroup->uiNumCases, szNotDone.Text());
 	}
 	else
 	{
-		AssertString(psGroup->aszNotDone[(eTarget == CPPT_W65C816) ? 1 : 0], szNotDone.Text());
+		AssertString(psGroup->aszNotDone[(pcTarget == TestCPPTargetW65C816()) ? 1 : 0], szNotDone.Text());
 	}
 	szNotDone.Kill();
 }
@@ -606,7 +606,7 @@ static bool ConformanceChecks(const char* szCase, const char* szSource, bool bEx
 	cOptions.Init();
 	cOptions.mbExceptions = bExceptions;
 	cPass.SetOptions(&cOptions);
-	bResult &= cPass.Check(&cTree, CPPT_W65C816);
+	bResult &= cPass.Check(&cTree, TestCPPTargetW65C816());
 	if (bPrint)
 	{
 		//TEST_CPP_CONFORMANCE_TRY: what the semantic pass (the IDE's checker) says of the program.
@@ -769,8 +769,8 @@ static void TestCPPConformanceTry(const char* szFileName)
 	sCase.iExpected = CONFORMANCE_TRIED;
 	sCase.szSource = szSource.Text();
 	bExceptions = getenv("TEST_CPP_CONFORMANCE_EXCEPTIONS") != NULL;
-	ConformanceCase(&sCase, CPPT_65C64, bExceptions);
-	ConformanceCase(&sCase, CPPT_W65C816, bExceptions);
+	ConformanceCase(&sCase, TestCPPTarget65C64(), bExceptions);
+	ConformanceCase(&sCase, TestCPPTargetW65C816(), bExceptions);
 	ConformanceChecks(sCase.szName, szSource.Text(), bExceptions, true);
 	szSource.Kill();
 }
@@ -823,7 +823,7 @@ static void DifferentialAppendJSON(CChars* pszDest, const char* szText)
 // DifferentialTestingPlan.txt step 4; Differential/README.md drives it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void DifferentialTarget(const char* szSource, ECPPTarget eTarget)
+static void DifferentialTarget(const char* szSource, CCPPTarget* pcTarget)
 {
 	CCPP65Builder			cBuilder;
 	CChars					szErrors;
@@ -854,7 +854,7 @@ static void DifferentialTarget(const char* szSource, ECPPTarget eTarget)
 	szLine.Init();
 	cBuilder.Init();
 	tStart = clock();
-	bBuilt = ConformanceBuild(&cBuilder, szSource, eTarget, false, &szErrors);
+	bBuilt = ConformanceBuild(&cBuilder, szSource, pcTarget, false, &szErrors);
 	fCompile = (double)(clock() - tStart) / CLOCKS_PER_SEC;
 	uiSteps = 0;
 	uiBytes = 0;
@@ -864,7 +864,7 @@ static void DifferentialTarget(const char* szSource, ECPPTarget eTarget)
 	if (bBuilt)
 	{
 		uiBytes = cBuilder.GetOutput()->NumBytes();
-		if (eTarget == CPPT_W65C816)
+		if (pcTarget == TestCPPTargetW65C816())
 		{
 			cMemory.Init(ASM65_MEMORY_LOW_SIZE);
 			cMemory.SetConsole(&szConsole);
@@ -877,7 +877,7 @@ static void DifferentialTarget(const char* szSource, ECPPTarget eTarget)
 			cCheck.Kill();
 			bStopped = (uiSteps < uiMax) && cFast.IsStopped();
 			uiPC = ((uint32)cFast.GetProgramBank() << 16) | cFast.GetProgramCounter();
-			bEnded = ((uint32)cFast.GetS() == GetCPPTarget(CPPT_W65C816)->GetStackTop()) || ConformanceExited(&cBuilder, uiPC);
+			bEnded = ((uint32)cFast.GetS() == TestCPPTargetW65C816()->GetStackTop()) || ConformanceExited(&cBuilder, uiPC);
 			uiBad = cMemory.NumBadAccesses();
 			iStatus = (int16)cFast.GetC();
 			cFast.Kill();
@@ -898,7 +898,7 @@ static void DifferentialTarget(const char* szSource, ECPPTarget eTarget)
 	}
 
 	szLine.Append("{\"target\": ");
-	DifferentialAppendJSON(&szLine, (eTarget == CPPT_W65C816) ? "W65C816" : "65C64");
+	DifferentialAppendJSON(&szLine, (pcTarget == TestCPPTargetW65C816()) ? "W65C816" : "65C64");
 	szLine.Append(", \"how\": ");
 	DifferentialAppendJSON(&szLine, szHow);
 	szLine.Append(", \"compile_s\": ");
@@ -965,11 +965,11 @@ static void TestCPPConformanceDifferential(const char* szFileName)
 	szTargets = getenv("TEST_CPP_DIFFERENTIAL_TARGETS") ? getenv("TEST_CPP_DIFFERENTIAL_TARGETS") : "W65C816,65C64";
 	if (strstr(szTargets, "W65C816"))
 	{
-		DifferentialTarget(szSource.Text(), CPPT_W65C816);
+		DifferentialTarget(szSource.Text(), TestCPPTargetW65C816());
 	}
 	if (strstr(szTargets, "65C64"))
 	{
-		DifferentialTarget(szSource.Text(), CPPT_65C64);
+		DifferentialTarget(szSource.Text(), TestCPPTarget65C64());
 	}
 	szSource.Kill();
 }
@@ -1013,8 +1013,8 @@ void TestCPPConformance(void)
 	for (i = 0; i < NUM_CONFORMANCE_GROUPS; i++)
 	{
 		gszConformanceGroup = gasConformanceGroups[i].szName;
-		TEST_PART(TestCPPConformanceGroup(&gasConformanceGroups[i], CPPT_65C64));
-		TEST_PART(TestCPPConformanceGroup(&gasConformanceGroups[i], CPPT_W65C816));
+		TEST_PART(TestCPPConformanceGroup(&gasConformanceGroups[i], TestCPPTarget65C64()));
+		TEST_PART(TestCPPConformanceGroup(&gasConformanceGroups[i], TestCPPTargetW65C816()));
 		TEST_PART(TestCPPConformanceChecked(&gasConformanceGroups[i]));
 	}
 	if (gpConformanceDiagnostics)

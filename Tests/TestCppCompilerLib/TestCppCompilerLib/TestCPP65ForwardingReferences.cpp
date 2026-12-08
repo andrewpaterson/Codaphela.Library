@@ -460,7 +460,7 @@ static const STestForwardingReference gasTestForwardingReferences[] =
 // compile, (W) it ran and returned the wrong value.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestForwardingReference(const STestForwardingReference* psCase, ECPPTarget eTarget, CChars* pszNotDone)
+static void TestForwardingReference(const STestForwardingReference* psCase, CCPPTarget* pcTarget, CChars* pszNotDone)
 {
 	CCPP65Builder	cBuilder;
 	CChars			szAssembly;
@@ -471,7 +471,7 @@ static void TestForwardingReference(const STestForwardingReference* psCase, ECPP
 	cBuilder.Init();
 	szAssembly.Init();
 	szErrors.Init();
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	bCompiled = cBuilder.GetBuild()->Generate("Test.cpp", psCase->szSource, false, &szAssembly, &szErrors) && szErrors.Empty();
 	if (!bCompiled)
 	{
@@ -484,7 +484,7 @@ static void TestForwardingReference(const STestForwardingReference* psCase, ECPP
 	}
 	else
 	{
-		iResult = (eTarget == CPPT_W65C816) ? TestCPP816Run(psCase->szSource, false) : TestCPP65Main(psCase->szSource);
+		iResult = (pcTarget == TestCPPTargetW65C816()) ? TestCPP816Run(psCase->szSource, false) : TestCPP65Main(psCase->szSource);
 		if (iResult != psCase->iExpected)
 		{
 			pszNotDone->Append(psCase->szName);
@@ -505,7 +505,7 @@ static void TestForwardingReference(const STestForwardingReference* psCase, ECPP
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestForwardingReferences(ECPPTarget eTarget, const char* szExpectedNotDone)
+static void TestForwardingReferences(CCPPTarget* pcTarget, const char* szExpectedNotDone)
 {
 	CChars	szNotDone;
 	size	i;
@@ -513,7 +513,7 @@ static void TestForwardingReferences(ECPPTarget eTarget, const char* szExpectedN
 	szNotDone.Init();
 	for (i = 0; i < sizeof(gasTestForwardingReferences) / sizeof(gasTestForwardingReferences[0]); i++)
 	{
-		TestForwardingReference(&gasTestForwardingReferences[i], eTarget, &szNotDone);
+		TestForwardingReference(&gasTestForwardingReferences[i], pcTarget, &szNotDone);
 	}
 	AssertString(szExpectedNotDone, szNotDone.Text());
 	szNotDone.Kill();
@@ -526,7 +526,7 @@ static void TestForwardingReferences(ECPPTarget eTarget, const char* szExpectedN
 // a pointer isn't an array's address.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestForwardingReferenceRejected(ECPPTarget eTarget)
+static void TestForwardingReferenceRejected(CCPPTarget* pcTarget)
 {
 	CCPP65Builder	cBuilder;
 	CChars			szAssembly;
@@ -535,11 +535,11 @@ static void TestForwardingReferenceRejected(ECPPTarget eTarget)
 	cBuilder.Init();
 	szAssembly.Init();
 	szErrors.Init();
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	cBuilder.GetBuild()->Generate("Test.cpp", "int F(int& i) { return i; }\nint main() { return F(5); }\n", false, &szAssembly, &szErrors);
 	AssertFalse(szErrors.Empty());
 	szErrors.Clear();
-	cBuilder.GetBuild()->SetTarget(eTarget);
+	cBuilder.GetBuild()->SetTarget(pcTarget);
 	cBuilder.GetBuild()->Generate("Test.cpp", "int F(int*& p) { return *p; }\nint main() { int ai[2]; ai[0] = 1; return F(ai); }\n", false, &szAssembly, &szErrors);
 	AssertFalse(szErrors.Empty());
 	szErrors.Kill();
@@ -567,10 +567,10 @@ void TestCPP65ForwardingReferences(void)
 	TypesInit();
 	TypeConverterInit();
 
-	TestForwardingReferences(CPPT_65C64, TEST_CPP65_FORWARDING_NOT_DONE);
-	TestForwardingReferences(CPPT_W65C816, TEST_CPP816_FORWARDING_NOT_DONE);
-	TestForwardingReferenceRejected(CPPT_65C64);
-	TestForwardingReferenceRejected(CPPT_W65C816);
+	TestForwardingReferences(TestCPPTarget65C64(), TEST_CPP65_FORWARDING_NOT_DONE);
+	TestForwardingReferences(TestCPPTargetW65C816(), TEST_CPP816_FORWARDING_NOT_DONE);
+	TestForwardingReferenceRejected(TestCPPTarget65C64());
+	TestForwardingReferenceRejected(TestCPPTargetW65C816());
 
 	TypeConverterKill();
 	TypesKill();

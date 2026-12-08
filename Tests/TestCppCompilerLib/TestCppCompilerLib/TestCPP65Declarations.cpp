@@ -10,12 +10,12 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Builds the DeclarationsProject for eTarget, a unit at a time: First.cpp
+// Builds the DeclarationsProject for pcTarget, a unit at a time: First.cpp
 // indexes Shapes.h, Shapes.cpp defines the classes' functions, Named.cpp
 // names every class and is compiled twice, Last.cpp has main.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool TestCPP65DeclarationsBuild(CCPP65Builder* pcBuilder, ECPPTarget eTarget)
+static bool TestCPP65DeclarationsBuild(CCPP65Builder* pcBuilder, CCPPTarget* pcTarget)
 {
 	static const char*	aszUnits[] = { "Input/CPP65/DeclarationsProject/First.cpp", "Input/CPP65/DeclarationsProject/Shapes.cpp", "Input/CPP65/DeclarationsProject/Named.cpp", "Input/CPP65/DeclarationsProject/Last.cpp", NULL };
 	CChars				szLibc65;
@@ -23,17 +23,17 @@ static bool TestCPP65DeclarationsBuild(CCPP65Builder* pcBuilder, ECPPTarget eTar
 	bool				bResult;
 
 	pcBuilder->Init();
-	pcBuilder->SetTarget(eTarget);
+	pcBuilder->SetTarget(pcTarget);
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	bResult = pcBuilder->AddStartUp();
-	if (eTarget == CPPT_W65C816)
+	if (pcTarget == TestCPPTargetW65C816())
 	{
 		szLibc65.Init(".." _FS_ ".." _FS_ ".." _FS_ ".." _FS_ "HCP65" _FS_ "Libraries" _FS_ "Libc65");
 		cFileUtil.FullPath(&szLibc65);
 		pcBuilder->AddMathTables(szLibc65.Text());
 		szLibc65.Kill();
 	}
-	TestCPP65AddUnits(pcBuilder, aszUnits, eTarget == CPPT_65C64);
+	TestCPP65AddUnits(pcBuilder, aszUnits, pcTarget == TestCPPTarget65C64());
 	bResult &= pcBuilder->Link();
 	return bResult;
 }
@@ -64,14 +64,14 @@ void TestCPP65DeclarationsCounts(void)
 	CCPP65Builder			cBuilder;
 	CCPPCompileStatistics*	pcStatistics;
 	STestCPP65Run			sRun;
-	ECPPTarget				eTarget;
+	CCPPTarget*				pcTarget;
 	int						i;
 	bool					bBuilt;
 
 	for (i = 0; i < 2; i++)
 	{
-		eTarget = (i == 0) ? CPPT_65C64 : CPPT_W65C816;
-		bBuilt = TestCPP65DeclarationsBuild(&cBuilder, eTarget);
+		pcTarget = (i == 0) ? TestCPPTarget65C64() : TestCPPTargetW65C816();
+		bBuilt = TestCPP65DeclarationsBuild(&cBuilder, pcTarget);
 		AssertString("", cBuilder.GetErrors());
 		AssertTrue(bBuilt);
 		AssertSize(1, cBuilder.NumCompiledAgain());
@@ -88,7 +88,7 @@ void TestCPP65DeclarationsCounts(void)
 		AssertSize(283, (size)pcStatistics->GetCount(CPPCC_NamedInstanceNodes));
 		AssertSize(160, (size)pcStatistics->GetCount(CPPCC_QuietTrials));
 
-		if (bBuilt && (eTarget == CPPT_65C64))
+		if (bBuilt && (pcTarget == TestCPPTarget65C64()))
 		{
 			TestCPP65BeginBuilt(&sRun, &cBuilder);
 			AssertTrue(TestCPP65Run(&sRun, 1000000) < 1000000);

@@ -26,7 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "Assembler65Lib/Asm65Object.h"
 #include "Assembler65Lib/Asm65Linker.h"
 #include "Project.h"
-#include "CPPTarget.h"
+#include "CPPTarget65C64.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "CPP65Assembly.h"
 #include "CPPCompileStatistics.h"
@@ -59,6 +59,7 @@ protected:
 	CCPPUnitSchedule				mcSchedule;			//What compiles the project's units.
 	CCPPProgramLinker				mcProgram;			//The objects and how they are linked.
 	CCPPBuild						mcBuild;			//What is built and how: the target, options, include directories, listings.
+	CCPPTarget65C64					mcTarget65C64;		//The target unless SetTarget gives another.
 	CProject						mcProject;
 	size							muiUnits;
 	bool							mbCompiled;
@@ -73,7 +74,7 @@ protected:
 public:
 	void					Init(void);
 	void					Kill(void);
-	void					SetTarget(ECPPTarget eTarget);
+	void					SetTarget(CCPPTarget* pcTarget);
 	void					SetFrameProfile(CAsmProfile* pcProfile);
 	void					SetListingDirectory(const char* szDirectory);
 	void					SetLayoutsFile(const char* szFile);

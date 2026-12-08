@@ -374,7 +374,7 @@ void TestFatW65C816Layout(void)
 	cFileUtil.FullPath(&szLibc65);
 
 	cBuilder.Init();
-	cBuilder.SetTarget(CPPT_W65C816);
+	cBuilder.SetTarget(TestTargetW65C816());
 	cBuilder.AddIncludeDirectory(szLibc65.Text(), false, true);
 	cBuilder.AddIncludeDirectory(szCommon.Text(), true, false);
 	AssertTrue(cBuilder.AddStartUp());
@@ -397,7 +397,7 @@ void TestFatW65C816Layout(void)
 
 		//In the run's own Output/<target>: a 65C64 run and a W65C816 run can go at once.
 		szOutput.Init("Output" _FS_);
-		szOutput.Append(TestTarget65Name(geTestProject65Target));
+		szOutput.Append(TestTarget65Name(gpcTestProject65Target));
 		cFileUtil.TouchDir(szOutput.Text());
 		szOutput.Append(_FS_ "FatW65C816.inc");
 		pcFile = fopen(szOutput.Text(), "wb");
