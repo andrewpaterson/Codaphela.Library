@@ -10,6 +10,9 @@
     <ClCompile Include="Assert.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestFiles.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="Words.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -28,6 +31,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Assert.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="TestFiles.h">
       <Filter>Source</Filter>
     </ClInclude>
     <ClInclude Include="Words.h">

@@ -1,10 +1,8 @@
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
 #include "BaseLib/LeakDetector.h"
 #include "BaseLib/NumberControl.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
+#include "TestLib/TestFiles.h"
 
 
 void TestCppErrors(void);
@@ -25,113 +23,53 @@ void TestCPPContext(void);
 void TestPreprocessorHeaderCache(void);
 
 
-//A test file's entry point and its name.
-struct STestCppCompilerLibFile
-{
-	void		(*fTest)(void);
-	const char*	szName;
-};
-
-
 //The files, in the order they run.  The tests that compile and run 65 code are HCP65's TestCppCompiler65Lib.
-static const STestCppCompilerLibFile gasTestFiles[] =
+static const STestFile gasTestFiles[] =
 {
-	{ TestCppErrors, "TestCppErrors" },
-	{ TestPreprocessor, "TestPreprocessor" },
-	{ TestDefineMap, "TestDefineMap" },
-	{ TestCPPClassLayout, "TestCPPClassLayout" },
-	{ TestCPPContext, "TestCPPContext" },
-	{ TestPreprocessorHeaderCache, "TestPreprocessorHeaderCache" },
-	{ TestProject, "TestProject" },
-	{ TestCppTokeniser, "TestCppTokeniser" },
-	{ TestCppParser, "TestCppParser" },
-	{ TestCPPSyntaxBlock, "TestCPPSyntaxBlock" },
-	{ TestCppHighlighter, "TestCppHighlighter" },
-	{ TestCppIndex, "TestCppIndex" },
-	{ TestIR, "TestIR" },
-	{ TestIRInterpreter, "TestIRInterpreter" },
-	{ TestIRInterprocedural, "TestIRInterprocedural" },
-	{ TestIRImportsTurns, "TestIRImportsTurns" },
+	{ TestCppErrors, "TestCppErrors", false },
+	{ TestPreprocessor, "TestPreprocessor", false },
+	{ TestDefineMap, "TestDefineMap", false },
+	{ TestCPPClassLayout, "TestCPPClassLayout", false },
+	{ TestCPPContext, "TestCPPContext", false },
+	{ TestPreprocessorHeaderCache, "TestPreprocessorHeaderCache", false },
+	{ TestProject, "TestProject", false },
+	{ TestCppTokeniser, "TestCppTokeniser", false },
+	{ TestCppParser, "TestCppParser", false },
+	{ TestCPPSyntaxBlock, "TestCPPSyntaxBlock", false },
+	{ TestCppHighlighter, "TestCppHighlighter", false },
+	{ TestCppIndex, "TestCppIndex", false },
+	{ TestIR, "TestIR", false },
+	{ TestIRInterpreter, "TestIRInterpreter", false },
+	{ TestIRInterprocedural, "TestIRInterprocedural", false },
+	{ TestIRImportsTurns, "TestIRImportsTurns", false },
 };
-#define NUM_TEST_FILES	(sizeof(gasTestFiles) / sizeof(STestCppCompilerLibFile))
+#define NUM_TEST_FILES	(sizeof(gasTestFiles) / sizeof(STestFile))
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True if the file is one -only names (a comma separated list of names,
-// NULL for every file).
-//
-//////////////////////////////////////////////////////////////////////////
-static bool TestFileChosen(const char* szName, const char* szOnly)
-{
-	const char*	szAt;
-	size		uiLength;
-
-	if (!szOnly)
-	{
-		return true;
-	}
-	uiLength = strlen(szName);
-	for (szAt = strstr(szOnly, szName); szAt; szAt = strstr(szAt + 1, szName))
-	{
-		if (((szAt == szOnly) || (szAt[-1] == ',')) && ((szAt[uiLength] == '\0') || (szAt[uiLength] == ',')))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Every test file, or with arguments: -list prints each file's name and
-// runs nothing; -only Name[,Name] runs those files.
+// Every test file, or what the arguments choose (TestLib's TestFiles.h).
 //
 //////////////////////////////////////////////////////////////////////////
 int __cdecl main(int argc, char** argv)
 {
 	int			iTotalTestsFailed;
-	const char*	szOnly;
-	int			i;
-	size		ui;
 
-	szOnly = NULL;
-	for (i = 1; i < argc; i++)
+	iTotalTestsFailed = TestFilesArguments(argc, argv, "TestCppCompilerLib", gasTestFiles, NUM_TEST_FILES);
+	if (iTotalTestsFailed >= 0)
 	{
-		if (strcmp(argv[i], "-list") == 0)
-		{
-			for (ui = 0; ui < NUM_TEST_FILES; ui++)
-			{
-				printf("%s\n", gasTestFiles[ui].szName);
-			}
-			return 0;
-		}
-		else if ((strcmp(argv[i], "-only") == 0) && (i + 1 < argc))
-		{
-			szOnly = argv[++i];
-		}
-		else
-		{
-			printf("TestCppCompilerLib [-list] [-only Name[,Name]]\n");
-			return 2;
-		}
+		return iTotalTestsFailed;
 	}
 
 	BreakOnAllocation(0);
 	InitTotalStatistics();
 	NumberInit();
 
-	for (ui = 0; ui < NUM_TEST_FILES; ui++)
-	{
-		if (TestFileChosen(gasTestFiles[ui].szName, szOnly))
-		{
-			gasTestFiles[ui].fTest();
-		}
-	}
+	TestFilesRun(gasTestFiles, NUM_TEST_FILES);
 
 	iTotalTestsFailed = TestTotalStatistics();
 
 	LeakDetection();
 	return iTotalTestsFailed;
 }
+

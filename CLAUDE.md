@@ -111,7 +111,9 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
 
 - After a StandardLib change run TestStandardLib, TestWindowLib and TestSupportLib.
 - TestCppCompilerLib is the compiler's front end and IR, and runs in seconds; its tests that compile and run 65 code
-  are HCP65's TestCppCompiler65Lib, run side by side with its `RunParallel.py` (`../HCP65/CLAUDE.md`).
+  are HCP65's TestCppCompiler65Lib (`../HCP65/CLAUDE.md`).  A suite whose main runs its files through TestLib's
+  `TestFiles.h` runs them as processes side by side with `python3 Tests/RunParallel.py <suite folder> -jobs 12`
+  (`-exe` names the binary; the totals are added up into one `Log.txt`), the long files in parts.
 - "All tests, all configurations": every native suite 32- and 64-bit, Debug and Release, plus 64-bit ASan and the
   Size16 builds; HCP65's TestCppCompiler65Lib Release x64 only; the `65` suites Release on the 65C64 and the W65C816
   (argument `W65C816`); TestLibc65 also on the W65C816; the apps built Release x64, not run.  Show the matrix and wait

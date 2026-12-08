@@ -24,7 +24,8 @@ OUTPUT = os.path.join(HERE, "Output")
 RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
 PAUSE = os.path.join(OUTPUT, "Sweep.pause")
 MSBUILD = r"C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe"
-RUN_PARALLEL = os.path.join(ROOT, "HCP65", "Tests", "TestCppCompiler65Lib", "RunParallel.py")
+RUN_PARALLEL = os.path.join(HERE, "RunParallel.py")
+PARALLEL = ["TestCppCompiler65Lib"]	#By exe: the suites run side by side in parts, by RunParallel.py.
 BUILD_FREE = 3 << 30		#A build needs this much memory free to start...
 RUN_FREE = 2 << 30			#...and a suite this much.
 WEIGHTS = {"TestCppCompiler65Lib": 4, "TestBaseLib65": 4, "TestStandardLib65": 4, "TestSupportLib65": 4, "TestHCP65Lib": 2}	#By exe; 1 for the others.
@@ -210,10 +211,9 @@ class CSweep:
 	def RunSuite(self, szSolution, szConfig, sSuite):
 		szName, szRunDir, szExe, aszArgs = sSuite[:4]
 		szBuild, szPlatform = szConfig.split("|")
-		if szName == "TestCppCompiler65Lib":
-			aszCommand = [sys.executable, RUN_PARALLEL, "-config", szBuild, "-platform", szPlatform]
-			szRunDir = os.path.dirname(RUN_PARALLEL)
-			szLog = os.path.join(szRunDir, "TestCppCompiler65Lib", "Log.txt")
+		if szExe in PARALLEL:
+			aszCommand = [sys.executable, RUN_PARALLEL, os.path.dirname(szRunDir), "-config", szBuild, "-platform", szPlatform]
+			szLog = os.path.join(szRunDir, "Log.txt")
 		else:
 			szPath = FindExe(szSolution, szConfig, szExe)
 			if not szPath:

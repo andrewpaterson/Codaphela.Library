@@ -78,6 +78,7 @@
     <ClCompile Include="AssertGeometric.cpp" />
     <ClCompile Include="AssertStatistics.cpp" />
     <ClCompile Include="AssertStringHelper.cpp" />
+    <ClCompile Include="TestFiles.cpp" />
     <ClCompile Include="Words.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -86,6 +87,7 @@
     <ClInclude Include="AssertGeometric.h" />
     <ClInclude Include="AssertStatistics.h" />
     <ClInclude Include="AssertStringHelper.h" />
+    <ClInclude Include="TestFiles.h" />
     <ClInclude Include="TextEditingTest.h" />
     <ClInclude Include="Words.h" />
   </ItemGroup>
