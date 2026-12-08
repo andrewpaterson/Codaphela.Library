@@ -1467,8 +1467,8 @@ Steps
             refused, not taken as the function's ("Refuse it": the index is to keep it with no symbol, said to be in a
             body, and the check to report it as misplaced; the header's comment and TestCppIndexThreadMarks,
             TestWorkspaceIndexThreadMarks and TestCPP65DeclarationsThreadRole changed to match; changed 2026-12-08:
-            SCPPIndexThreadMark::bInBody, and code-model.md); the 65 compilers' message for a misspelt name is left as it is ("Leave it"); code-model.md names
-            the macros at step 6, once they resolve ("Add them at step 6").
+            SCPPIndexThreadMark::bInBody, and code-model.md); the 65 compilers' message for a misspelt name is left as
+            it is ("Leave it"); code-model.md names the macros at step 6, once they resolve ("Add them at step 6").
          3. The thread model in InspectionLib: the starts (functions given to a marked object's Run or Start, and
             the arguments of a THREAD_RUNS function); the call graph from the index's resolved references, a virtual
             call going to every override; each function's threads, one no start reaches the window's; and the
