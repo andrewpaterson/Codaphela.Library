@@ -508,3 +508,33 @@ Status
   - The W65C816's size (CAsm65Output::NumBytes, step 1's open point) counts Garth Wilson's maths tables
     (Libc65/MathTbls: MathMult.asm, 128 KB, and MathInvert.asm) when linked: a program's own size is the difference
     from a program that links them, so sizes are compared within a target only.
+2026-12-08: I asked: "Build step 6.  Clean up and commit as you build.  Keep a list of questions for me as
+  necessary."  Built: Tests/TestCppCompilerLib/Differential/reduce.py (README.md says how to run it), with
+  difftest.py's runtime copy, test folder copy, runner and outcome made functions it shares.
+  - The program has the run's Csmith runtime put into it first (each #include "x" of a file in the runtime folder,
+    at every #include: the guards keep repeats empty, and a copy in a dead branch mustn't stand for the live one),
+    so cvise shrinks the runtime too and the result stands alone.
+  - The tests: as step 6 says, and for a refusal also clang -fsyntax-only with the warnings below (the first
+    reduction of a C 202 made g_64[5] of a one element array, which -pedantic-errors doesn't see).  Warnings that
+    are errors: gcc -Werror= format, uninitialized, maybe-uninitialized, sequence-point, return-type, array-bounds,
+    div-by-zero, shift-count-overflow, shift-negative-value, aggressive-loop-optimizations, stringop-overflow;
+    clang's format, uninitialized, sometimes- and conditional-uninitialized, unsequenced, return-type,
+    array-bounds, division-by-zero and the two shifts.  -Werror=overflow was tried and dropped: it refuses
+    Csmith's unsigned conversions, which are defined.  -Werror=format was added after the wrong code test's first
+    try reduced to a printf missing an argument (stack garbage differs; neither sanitizer sees it).
+  - A program that fails the test as it is isn't reduced, and reduce.json says which check refused it.
+2026-12-08: step 6 measured (12 jobs, the one hour limit never reached):
+  - Refusals: run 2026-12-08-2's a C 46, 1,837 lines to 3 in 291 s; step 1's a C++ 250, 3,515 to 3 in 236 s; a C 5,
+    3,527 to 4 in 233 s; a C 202, 7,120 to 6 in 256 s (step 1's runtime folder had all of Csmith's headers, hence
+    more lines).  Each test costs one compile on one target, about 2 to 3 s.
+  - Wrong code: there is none yet, so the path was tried with a stand-in (in ~/CodaphelaDiff/fake, not kept): the
+    runner wrapped to print a wrong W65C816 checksum whenever the program has a "for (" loop, on set b's C 280.
+    2,021 lines to 10 in 1,767 s: a valid program, its checksum printed and an uncalled function with a for loop.
+    Each test costs gcc -O0, this compiler, gcc -O2, clang and a sanitized build: about 5 s near the end.  So a wrong
+    code finding takes about half an hour, a refusal 4 to 5 minutes.  Hangs, crashes and bad stores take the same
+    path as wrong code; none has occurred, so none was tried.
+  - Readable without more work: all five.  What they showed is in DifferentialFindings.txt: finding 1 in 3 lines,
+    and three of step 1's refusals each only a bit-field wider than 16 bits (finding 2) under three different
+    messages; a C 202's initialiser (&g_64[5].f3) builds without the bit-field (2026-12-08/probes m1.c to m3.c).
+  - Kept: the reductions of step 1's programs in ~/CodaphelaDiff/step1-failures (outcome.json made from step 1's
+    results), a C 46's in its run's failures folder.
