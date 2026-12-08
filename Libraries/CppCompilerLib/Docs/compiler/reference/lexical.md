@@ -1172,7 +1172,7 @@ values, and `__COUNTER__`'s.
   hand written assembly units in place of their C++
   ([Compile Options](options.md#assembly-units-and-the-soft-float)).
 - **`__STDC__`** is `1` on both processors, as g++ and clang define it in C++ too, so C code that
-  tests it takes the branch it takes with them `#!case TestPreprocessorStdc`.
+  tests it takes the branch it takes with them `#!case TestCPP65TargetsStdc`.
 
 Not defined: `__STDC_VERSION__`, `__STDC_MB_MIGHT_NEQ_WC__`, `__STDC_ISO_10646__`,
 `__STDCPP_STRICT_POINTER_SAFETY__` and `__STDCPP_THREADS__`, which C++14 leaves to the
