@@ -11,6 +11,8 @@
 # 4. difftest.py for -hours, from the seed after the last night's (~/CodaphelaDiff/night/next_seed).
 # 5. triage.py on every kept failure; then, for each group of the compiler's failures (pile d) no finding is marked
 #    with (or by a pattern of patterns.txt) and known.txt doesn't list, reduce.py on its first failure and triage.py again, for at most -reduce-hours.
+#    A failure counted against a fixed finding (its "Since:" line) by a build that has the fix is reported as failing
+#    again, before the new groups.
 # 6. The morning's report, night.txt in the run's folder (~/CodaphelaDiff/runs/<run>), also printed.
 # 7. Deletes the snapshot and its build (unless -keep).
 import argparse, datetime, json, os, shutil, subprocess, sys, time
@@ -257,6 +259,18 @@ class CNight:
 		iGone = sum(1 for r in aRows if r['d'].get('pile') is None)
 		if iGone:
 			L.append('  %d no longer fail with the build they were triaged with.' % iGone)
+		dFixes = findings.Fixes()
+		dAgain = {}
+		for r in aRows:
+			if r['again']:
+				dAgain.setdefault((r['counted'], r['again']), []).append(r)
+		iAgain = len(set(r['failure'] for (iFinding, szAgain), aR in dAgain.items() if szAgain == 'again' for r in aR))
+		L.append('Fixed findings failing again, with a build that has the fix: %d program%s' % (iAgain, '' if iAgain == 1 else 's'))
+		for (iFinding, szAgain), aR in sorted(dAgain.items()):
+			aszFailures = sorted(set(r['failure'].split('/')[-1] for r in aR))
+			L.append('  finding %d, %s: %s' % (iFinding, findings.AgainText(aR[0], dFixes), ', '.join(aszFailures[:5]) + (', ...' if len(aszFailures) > 5 else '')))
+			for szWhat in sorted(set('%s %s: %s' % (r['target'], r['d'].get('kind'), r['d'].get('first_error') or ','.join(r['d'].get('cured_by', [])) or r['d'].get('why', '')) for r in aR))[:5]:
+				L.append('      ' + szWhat[:110])
 		L.append('New groups of the compiler\'s failures (pile d, no finding or pattern, not known): %d' % len(aGroups))
 		for sig, dGroup in aGroups:
 			szFailure = dGroup['failures'][0]

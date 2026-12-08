@@ -87,7 +87,8 @@ HCP65's `Libraries`), never the checkouts' uncommitted changes, and touches noth
    and `known.txt` doesn't list, has
    its first failure reduced by `reduce.py` (an hour at most each, `-reduce-hours` in all) and triaged again.
 5. The morning's report, `night.txt` in the run's folder, also printed: the commit, what each phase took, the run's
-   `report.txt`, the failures by pile, the new groups and how far each was reduced, the failures each pattern of
+   `report.txt`, the failures by pile, the fixed findings failing again (below), the new groups and how far each was
+   reduced, the failures each pattern of
    `patterns.txt` counted against its finding (with their first errors, to see a pattern isn't too wide), and the
    disk used.
 6. The snapshot and its build are deleted (`-keep` keeps them).  Logs: the run's `difftest.txt`, `triage.txt` and
@@ -173,6 +174,11 @@ python3 Tests/TestCppCompilerLib/Differential/findings.py case <failure> -name D
   the compiler's (pile d) and those not yet triaged first, grouped by target, outcome, pile and first error (or the
   switches that cure it), worst first: crashes, wrong code, valid code refused, hangs.  A group is "finding N" if one
   of its failures is marked so, else "new".  Then piles a to c, and the failures that have gone.
+- A fixed finding is one whose entry in `DifferentialFindings.txt` has a "Since:" line (the last, unless a "Still
+  open" line follows it).  A failure counted against it that still fails with a build that has that commit (triage's
+  build, else the run's; `git merge-base --is-ancestor`) is "FIXED in <commit> but failing again", in `list`'s group
+  and row and in the night's report; one whose build git doesn't know (a commit rewritten by a rebase) is "git can't
+  tell".  A failure from a build older than the fix is just the finding's.
 - `mark`: the failure is finding N's (`finding.json` in its folder), so `list` names it, and others like it.  One
   fault can refuse programs with messages whose argument lists differ, each its own group; `-pattern` takes a Python
   regular expression for them, checked against the failure's own first error and kept in `patterns.txt` with N and
