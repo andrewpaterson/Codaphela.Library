@@ -1,0 +1,6 @@
+# known.txt: refusals of valid programs that the compiler's pages already list as not supported (Docs/compiler/
+# language.md's "What isn't supported yet", Cpp14CompliancePlan.txt).  triage.py marks a refusal whose first error
+# (difftest.py's Message form: no place, no name, integer types as T) matches a pattern as "known": it is counted
+# against that item, not made a new finding (DifferentialTestingPlan.txt step 7).  A line is
+#   <a Python regular expression> | <where it is listed>
+# None of Csmith's refusals so far is one of these: add a line when one is.

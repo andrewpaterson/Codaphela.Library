@@ -9,6 +9,8 @@ choice was made, is `Libraries/CppCompilerLib/DifferentialTestingPlan.txt`; find
 | --- | --- | --- |
 | `difftest.py` | Source | The driver: generates, filters, runs and compares; one folder per run. |
 | `reduce.py` | Source | The reducer: a kept failure shrunk by cvise while it fails the same way. |
+| `triage.py` | Source | Triage: whose fault a kept failure is, in one of four piles. |
+| `known.txt` | Source | Refusals the compiler's pages already list as not supported, which triage counts against their item. |
 | `platform_generic.h` | Source | Ours, in place of Csmith's: prints the checksum the same way under g++, avr-gcc and Libc65. |
 
 ## What it needs
@@ -18,6 +20,8 @@ choice was made, is `Libraries/CppCompilerLib/DifferentialTestingPlan.txt`; find
   `/usr/include/csmith` and changes `char* vname` to `const char*` (a string literal isn't a `char*` in C++11).
 - `gcc` and `g++` with `-m32` (`gcc-multilib`, `g++-multilib`).
 - For `reduce.py`: `cvise` (2.10.0), `clang-18`, and the 32 bit sanitizers' runtimes (`lib32ubsan1`, `lib32asan8`).
+- For `triage.py`: `clang-18` and the sanitizers as above, and `gcc-avr`, `avr-libc` and `simavr` (an int of 16 bits
+  to compare the W65C816 with).
 - A TestCppCompilerLib binary, Release x64, built in a private build folder from the commit to be tested.
 
 ## Running it
@@ -81,6 +85,30 @@ Options: `-jobs` (12, cvise's `--n`), `-hours` (1: then the smallest program so 
 `-root` and `-runtime` (the run's `runtime/csmith`).  It leaves `reduced.c` or `reduced.cpp` and `reduce.json` (the
 target, the kind, sizes before and after, the time, and cvise's last lines) in the failure's folder, and deletes its
 work folder.  If the program as it is fails the test, nothing is reduced and `reduce.json` says which check failed.
+
+## Triage
+
+```sh
+python3 Tests/TestCppCompilerLib/Differential/triage.py ~/CodaphelaDiff/runs/<run>/failures/<set>-<lang>-<seed> -exe <build>/TestCppCompilerLib
+```
+
+It takes the reduced program if `reduce.py` has made one, else the one kept, and each target that failed (`-target`
+for one).  The target is run again with this build first: a failure that has gone is put in no pile ("no longer
+fails"; a reduced refusal, which usually has no `main`, counts as gone when the missing `_main` is its only error).
+The rest go in the first pile that fits:
+
+| Pile | Is | How it is told |
+| --- | --- | --- |
+| a | Not the compiler's: undefined or implementation-defined behaviour Csmith let through. | gcc's UBSan or ASan stops the program; or only the W65C816 differs and the AVR (avr-gcc, an int of 16 bits, on simavr) prints the W65C816's checksum, the program as it was kept; or the W65C816 refuses it and so does avr-gcc. |
+| b | Not the compiler's: g++'s or clang's, or behaviour the sanitizers can't see (the order of a call's arguments). | gcc and clang at `-O0` and `-O2` don't print one checksum. |
+| c | Doesn't fit the target. | Refused as too big ("Code is bigger than a bank", "Sections end past the limit", "The frame is too big"; asked before a, as avr-gcc's own limits would make it a), or `unfinished` and ending as g++ does with ten times the steps. |
+| d | The compiler's. | The rest.  Each of the runner's four switches below is tried alone and then all together, and those that cure it are named: the pass at fault.  A refusal whose first error `known.txt` lists is marked known, with the item it names. |
+
+A difference that comes from converting to a signed type that can't hold the value isn't pile a: the compiler keeps
+the low bits as g++ does (`Docs/compiler/reference/conversions.md`), so it is the compiler's.  Options: `-steps`
+(20 million), `-root`, `-runtime` and `-commit`, as `reduce.py`'s.  It leaves `triage.json` in the failure's folder
+(per target: what it did then and now, the pile and why, the switches' outcomes; the native references) and prints a
+line per target.
 
 ## The runner
 

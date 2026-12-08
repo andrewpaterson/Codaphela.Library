@@ -71,11 +71,14 @@ def Compiler(szLang):
 	return ['gcc', '-std=c99'] if szLang == 'c' else ['g++', '-std=c++14']
 
 
-def Ours(szExe, szTestDir, szFile, szInclude, iSteps, szTargets=None):
+def Ours(szExe, szTestDir, szFile, szInclude, iSteps, szTargets=None, aszSwitches=()):
 	#TestCppCompilerLib's TEST_CPP_DIFFERENTIAL on szFile, run in szTestDir: each target's JSON line, with its checksum.
+	#aszSwitches: triage's environment variables (README.md's "The runner"), each set to 1.
 	dEnv = dict(os.environ, TEST_CPP_DIFFERENTIAL=szFile, TEST_CPP_DIFFERENTIAL_INCLUDE=szInclude, TEST_CPP_DIFFERENTIAL_STEPS=str(iSteps), BASELIB_BREAK='0')
 	if szTargets:
 		dEnv['TEST_CPP_DIFFERENTIAL_TARGETS'] = szTargets
+	for szSwitch in aszSwitches:
+		dEnv[szSwitch] = '1'
 	rc, out, err, t = Run([szExe], RUNNER_TIMEOUT, szTestDir, dEnv)
 	dTargets = {}
 	for szLine in out.splitlines():
