@@ -1,7 +1,7 @@
 AssemblerLib: the toolchain's interfaces in CommonLibraries (plan, 2026-12-07)
 ============================================================================
 
-Planned with me 2026-12-07, its questions answered 2026-12-08; not built until I say so.  Kept beside
+Planned with me 2026-12-07, its questions answered 2026-12-08; being built from 2026-12-08.  Kept beside
 CppCompilerLib's other plans until AssemblerLib exists; step 1 moves it there.
 
 
@@ -107,6 +107,8 @@ the pattern before the compiler's uses are touched.
 0. Each of Assembler65Lib's 36 headers and CppCompilerLib's 90 65 files given its place (AssemblerLib's data,
    AssemblerLib's interface, Assembler65Lib, CppCompiler65Lib, or CppCompilerLib's generic code), and each of
    TestCppCompilerLib's 48 test files its suite, as tables in this plan.
+   Built 2026-12-08: the tables are under "Where each file goes (step 0)", with what they find that the shape doesn't
+   fit.
 1. The pilot, the profile: AssemblerLib made (its project, CMakeLists.txt, design page and the solutions that need
    it), with the profile's data and the counter interface, renamed (Q2); MicroprocessorLib's W65C816 step
    description and the test that it agrees with Assembler65Lib's tables on all 256 opcodes (Q6); the flat targets
@@ -135,6 +137,122 @@ the pattern before the compiler's uses are touched.
    TestEmulatorDebugLib, TestMicroprocessorLib, TestAssembler65Lib, TestLibc65, the kernal and boot, TestHCP65Lib and
    its cards, both emulators, TestBuildLib, TestIndexLib, TestInspectionLib, all of the IDE's checks, and the
    website's build.
+
+
+Where each file goes (step 0)
+-----------------------------
+
+Read from the code 2026-12-08 (CommonLibraries a4a35a80b, HCP65 46223c583, HCP65-IDE 2f6accd71): what each file
+includes and who includes it, in all three repositories.  "Step n" is the step that moves it.
+
+Assembler65Lib's 36 headers.
+
+  AssemblerLib's data, moved and renamed without the 65 (Q2):
+    Asm65DebugRecords     The records and their types.  Their chunk helpers (Asm65WriteMagic, Asm65ReadMagic,
+                          Asm65WriteText, Asm65ReadText: Asm65Object.cpp's, 30 lines over CChars::WriteString) are
+                          written again in AssemblerLib; the object keeps its own, so the kernal compiles nothing more
+                          (Q3).  Asm65Object.h includes the records' header for its own (an object's debug records, off
+                          for the kernal): it includes AssemblerLib's.  Step 2.
+    Asm65DebugInfo        Step 2.
+    Asm65LineTable        Its .cpp includes Asm65Object.h only for the chunk helpers.  Step 1: Asm65Profile.h includes
+                          it (CAsm65Profile::Fingerprints, Run's pcLines), so it moves with the profile.
+    Asm65Profile          CAsm65Profile and its records, less Run, which runs a profiled core (CAsm65ProfiledCore)
+                          and stays in Assembler65Lib with the cores.  Step 1.
+    Asm65ProfileCounter   CAsm65ProfileProgram, CAsm65ProfileCounts, SAsm65ProfileStep and the counter itself (see
+                          what the tables find, 2).  Asm65ProfileStepW65C816 and Asm65ProfileStep65C64 become
+                          MicroprocessorLib's step descriptions (Q6).  Step 1.
+    Asm65StackWalker      SAsm65StackFrame, SAsm65StackRegisters and EAsm65StackSpace, as the shape lists them (see
+                          what the tables find, 3).  CAsm65StackWalker, CAsm65StackMemory, SAsm65StackPlace and
+                          SAsm65StackRecords stay.
+    Asm65Source           CAsm65Source and CAsm65TextSource: what an assembler is given.  Step 4.
+    Asm65Errors           The assemblers' and the linker's errors.  Step 4.
+
+  AssemblerLib's interface, Assembler65Lib's implementation (Q3).  Step 4:
+    Asm65Object           The object interface: its unit, its fingerprints.  The format and the kernal's reader stay.
+    Asm65BaseAssembler    The assembler interface (a source in, an object out), for Asm65C64Assembler and
+    Asm65C64Assembler     AsmW65C816Assembler.  CppCompilerLib's own use is CCPPTarget::Assemble and
+    AsmW65C816Assembler   CCPPProgramLinker::Assemble.
+    Asm65Linker           The linker interface: objects and libraries in, a placed program and its debug info out.
+    Asm65Library          CCPPProgramLinker holds libraries of objects (SCPP65LinkLibrary) and gives out the
+    Asm65Output           linker's output (GetOutput, only CCPP65Builder's).
+
+  Assembler65Lib's own (no CommonLibraries library uses them once the 65 tests have moved):
+    Asm65Symbols, Asm65Token, Asm65Tokeniser, Asm65KeptTokens       The assemblers' insides.
+    Asm65Attributes, Asm65Executable, Asm65Image, Asm65Module       The outputs: BuildLib, TestHCP65Lib.
+    Asm65Memory, Asm65HostFiles                                     The emulators' and the 65 tests' memory.
+    Asm65FrameCheck, Asm65C64FrameCheck, AsmW65C816FrameCheck       The 65 tests' checks.
+    Asm65C64Lockstep, AsmW65C816Lockstep
+    Asm65ProfiledCore, Asm65ProfileRecorder                         The cores, CAsm65Profile::Run, the recorder.
+    Asm65C64StackWalker, AsmW65C816StackWalker                      The walkers, and CAsm65StackWalker above.
+    AsmW65C816Disassembler, AsmW65C816Opcodes                       HCP65Lib's.
+
+CppCompilerLib's 90 65 files: 68 to CppCompiler65Lib, 22 stay.
+
+  CppCompiler65Lib, 68 files, 37,859 lines (Q1):
+    CPPTarget65C64, CPPTargetW65C816 (4 files, 1,381 lines)          The targets; CPPTarget.cpp's statics go (Q5).
+    IR65* (27 files, 13,338 lines)                                  The 65C64 back end.
+    IRW65C816* (29 files, 18,188 lines)                             The W65C816 back end.
+    CPP65Builder (2 files)                                          Builds a 65 program.
+    CPP65DebugValues, CPP65DebugWatch (4 files)                     The debugger's values and watches: the IDE's
+                                                                    (IDEDebugStop) and TestCPP65Debug's.
+    CPP65ListingIndex (2 files)                                     Reads CCPP65Builder's listings: the IDE's,
+                                                                    TestBuildLib's and TestCPP65ListingIndex's.
+
+  CppCompilerLib's generic code, 22 files, 26,307 lines (see what the tables find, 1):
+    CPP65Type (2)          The front end's types (CCPP65Types, SCPP65Type): 13 of CppCompilerLib's headers include
+                           it, and TestCPPClassLayout, TestCPPContext and TestCppIndex.
+    CPP65TypeChecker (2)   The type checker: CPPUnit.h.
+    CPP65IRFrontEnd (10)   The front end's IR writer: CPPUnit.cpp and eight others.  CPP65IRFrontEnd.cpp includes
+                           IR65Backend.h and uses nothing of it: the include goes in step 5.
+    CPP65IRCleanups (2)    The IR front end's cleanups.
+    CPP65DebugWriter (2)   The .d* debug directives a unit's assembly has: CPPUnit.h, the IR front end, and the back
+                           ends (IR65Backend.cpp, IRW65C816Frames.cpp), which include it from CppCompilerLib.
+    CPP65UnitWorkspace (2) A unit's allocators: the tokeniser, the syntax tree, CPPUnitSchedule; TestCppParser.
+    CPP65Assembly (2)      A unit's assembly text (CCPP65Assembly, a CAsm65Source): CPPUnit.h, CPPBuild.h,
+                           CPPUnitCompiler.h.  It becomes a CAsmSource in step 4.
+
+  CppCompilerLib's generic files that only the 65 builder uses (they stay, as the shape says, through AssemblerLib's
+  interfaces in step 4): CPPBuild, CPPProgramLinker, CPPUnitSchedule, CPPUnitCompiler.  CCPPProgramLinker's settings
+  are the 65 linker's (banks, lazy sectors, a late part); they are kept as the linker interface's.
+
+TestCppCompilerLib's 48 test files (.cpp): 25 to TestCppCompiler65Lib, 16 stay, and 7 others.
+
+  TestCppCompiler65Lib (they compile, assemble or run 65 code):
+    TestIR65Backend, TestIRW65C816Backend, TestCPPW65C816, TestCPPW65C816Assembly, TestCPPW65C816Interprocedural,
+    TestCPPW65C816Volatile, TestCPP65Debug, TestCPP65ListingIndex, TestCPP65ForwardingReferences, TestCPP65IR,
+    TestCPP65Generator, TestCPP65Declarations, TestCPP65LazyHeaders, TestCPP65Spill, TestCPP65Jobs,
+    TestCPP65HeaderCache, TestCPPConformance, TestCPPObjectsAndNames, TestCPPCallsAndRuntime,
+    TestCPPOptionsAndOutput, TestCPPBasicAndConversions, TestCPPOperatorsAndClasses, TestCPPDeclarationsAndAccess,
+    TestCPPOverloadsAndTemplates, TestCPPOverloads (it runs 65 code through TestCPP65Main).
+    With them TestCPP65Context.cpp (their context), their headers (TestCPP65Context.h, TestCPPW65C816.h, the three
+    TestCPPConformance*.h) and their inputs and logs.
+
+  TestCppCompilerLib keeps:
+    TestCppTokeniser, TestPreprocessor, TestPreprocessorHeaderCache, TestDefineMap, TestCppErrors, TestCppParser,
+    TestCPPSyntaxBlock, TestCppHighlighter, TestCppIndex, TestCPPContext, TestCPPClassLayout, TestIR,
+    TestIRInterprocedural, TestIRInterpreter, TestIRImportsTurns, TestProject.
+    Less what in them is the 65's, which moves to a file in TestCppCompiler65Lib: TestIR's TestIRDefaultSpace asserts
+    on the 65 targets' pointer sizes (Q5), its W65C816 division costs (TestIROptimiserDivisionCosts, and
+    TestIROptimiserAddShiftDivisions's cases with IR_TEST_DIVISION_COSTS, CIRW65C816DivisionCosts in
+    AssertIROptimisedOptions), and TestPreprocessor's TestPreprocessorDefaultNewAlignment (the 65 targets' AddDefines).
+
+  The others: TestCppCompilerLib.cpp, the main, its table of files split between the two suites (each needs the part
+  runner, TestCppCompilerLibParts.h); TestCPP65Context.cpp, above; TestUnit1-4.cpp and TestHeader.cpp, TestProject's
+  inputs, which stay.
+
+What the tables find that the shape doesn't fit:
+
+  1. 22 of the 90 65 files are the front end, not the back end: the types, the type checker, the IR front end and
+     the files beside them, 26,307 of the 64,000 lines.  Generic code and the front-end tests that stay use them, so
+     they stay in CppCompilerLib, named for the 65.  What moves is 68 files, 37,859 lines.
+  2. After Q6 the counter (CAsm65ProfileCounter) knows no processor: what is the 65's in Asm65ProfileCounter.cpp is
+     only the two step functions that go to MicroprocessorLib.  The one implementation of the counter interface
+     would be processor-neutral.
+  3. Once CPP65DebugValues and CPP65DebugWatch are CppCompiler65Lib's, nothing in CommonLibraries uses a stack walk:
+     no stack walker interface is needed, and no CommonLibraries code uses the frames the shape moves.
+  4. The test split is 25 to 16, not 28 to 13 (TestCppIndex, TestCPPContext and TestCPPClassLayout are front end;
+     TestCPPOverloads runs 65 code), and more of TestIR and TestPreprocessor is the 65's than Q5 says.
+  5. Asm65Profile.h includes Asm65LineTable.h, so the line table moves in step 1, not step 2.
 
 
 Questions for me
