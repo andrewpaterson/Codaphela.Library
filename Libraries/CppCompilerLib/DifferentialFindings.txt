@@ -94,3 +94,8 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
        Without the 17 bit unnamed bit-field, a C 202's initialiser (&g_64[5].f3, a member of an array's element)
        builds and runs on both targets (2026-12-08/probes m1.c to m3.c, m1.cpp): the bit-field is all of it.  As C,
        a C 5's and a C 202's programs are invalid where int is 16 bits; the messages are the fault there.
+   Not the W65C816's alone (2026-12-08/probes/f2/s1.cpp, the fixed build): the limit is the field's own type, so
+   struct S { short f0 : 20; int f1; }; is refused on both targets, "A bit-field can't be wider than its type [20]",
+   where g++ builds it with a warning ("width of 'S::f0' exceeds its type") and it returns 0.  Csmith doesn't
+   write those; any C++ code could.  CCPPClasses::ClassBitField defers the error and cuts the field to its type's
+   width, so the class is laid out and used before the error is reported.
