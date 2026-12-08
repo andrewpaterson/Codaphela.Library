@@ -215,7 +215,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    cures it.
    Opened 2026-12-08, as you asked ("open it as finding 4 in DifferentialFindings.txt."): to be shown, not fixed.
    - A number passed to an enum's parameter in C is refused the same way, found while fixing it (probe
-     ~/CodaphelaDiff/f4/e1.c: "No function matches the arguments (int): it takes (enum)"; gcc returns 6); fixed
+     2026-12-08/probes/f4/e1.c: "No function matches the arguments (int): it takes (enum)"; gcc returns 6); fixed
      with it, as you chose ("Fix it in finding 4").  A const void* passed to an int* stays refused, as gcc
      -pedantic-errors refuses it (c1.c).
    Since: 3f7d37d8b (2026-12-08), as you asked ("Please fix Finding 4"): CCPPOverloads::ConversionRank ranks, in a
