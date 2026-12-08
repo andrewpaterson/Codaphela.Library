@@ -69,6 +69,7 @@ static const SIR816Routine gasIR816Routines[] =
 	{ "R816_AShr32", true, false },
 	{ "R816_BcdAdd", false, false },
 	{ "R816_BcdSubtract", false, false },
+	{ "R816_CopyBytes", false, false },
 	{ "R816_Clz8", false, false },			//A table, which the 64 bit counts read too (CCPP65IRFrontEnd::CountTable).
 	{ "R816_Ctz8", false, false },
 	{ "R816_Clz16", false, false },

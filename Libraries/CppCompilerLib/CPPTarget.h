@@ -84,6 +84,8 @@ public:
 	virtual bool		HasDecimalMode(void);			//__builtin_bcd_add and __builtin_bcd_subtract.
 	virtual const char*	GetCountRoutine(bool bLeading, int iBytes);		//The runtime routine that counts an integer's leading or trailing zeros, or NULL.
 	virtual const char*	GetCountTable(bool bLeading);	//The runtime's table of each byte's leading or trailing zeros, or NULL.
+	virtual int			GetCopyPieceBytes(void);		//The widest piece an object's bytes are copied in where they are copied in place.
+	virtual const char*	GetCopyRoutine(void);			//The runtime routine a longer copy of an object calls (dest, source, 32 bit count), or NULL for Libc65's memcpy.
 
 	//The IR: how much is inlined, the optimiser's settings and the back end.
 	virtual void		GetInlineLimits(SIRInlineLimits* psLimits, CCPPCompileOptions* pcOptions);

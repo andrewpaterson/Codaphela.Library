@@ -2831,7 +2831,15 @@ bool CCPP65IRFrontEnd::CopyPlace(SCPP65IRPlace* psPlace, SCPP65IRPlace* psSource
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Copies iBytes from sSource to sDest, 4, 2 and 1 at a time.
+// Copies iBytes from sSource to sDest.  Up to as many as a constant memcpy
+// is copied in place (CPP65_INLINE_MEMCPY, or CPP65_INLINE_MEMCPY_SIZE
+// preferring size: CCPPBuiltins::IsInlineMemcpy), they are loads and stores
+// of the widest pieces that fit, the target's widest at most
+// (CCPPTarget::GetCopyPieceBytes: 2 bytes on the W65C816, whose A holds 16
+// bits).  A longer copy is a call (CopyCall): written out, it was about 6
+// bytes of code a byte on the W65C816, and past about 10 KB more than a
+// bank holds (DifferentialFindings.txt 3).  A constant expression's copy is
+// always written out: the IR interpreter calls nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::CopyPieces(SIRReference sDest, SIRReference sSource, int iBytes)
@@ -2839,11 +2847,54 @@ void CCPP65IRFrontEnd::CopyPieces(SIRReference sDest, SIRReference sSource, int 
 	SIRType	sPiece;
 	int		iOffset;
 	int		iPiece;
+	int		iWidest;
 
+	if (!mbConstants && (iBytes > (mpcUnit->GetOptions()->PrefersSize() ? CPP65_INLINE_MEMCPY_SIZE : CPP65_INLINE_MEMCPY)))
+	{
+		CopyCall(sDest, sSource, iBytes);
+		return;
+	}
+	iWidest = mpcUnit->GetTarget()->GetCopyPieceBytes();
 	for (iOffset = 0; iOffset < iBytes; iOffset += iPiece)
 	{
 		iPiece = PieceBytes(iBytes - iOffset);
+		if (iPiece > iWidest)
+		{
+			iPiece = iWidest;
+		}
 		sPiece = IRIntegerType(iPiece);
 		mpcFunction->Store(mpcBlock, sPiece, mpcFunction->Load(mpcBlock, sPiece, AddressAt(sSource, iOffset)), AddressAt(sDest, iOffset));
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Copies iBytes from sSource to sDest with a call: the target's runtime
+// routine (CCPPTarget::GetCopyRoutine: the W65C816's R816_CopyBytes, which
+// an interrupt handler may call, as it may copy an object), with a 32 bit
+// count, or else Libc65's memcpy, whose count is a size_t.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::CopyCall(SIRReference sDest, SIRReference sSource, int iBytes)
+{
+	const char*	szRoutine;
+	SIRType		sCount;
+
+	szRoutine = mpcUnit->GetTarget()->GetCopyRoutine();
+	if (szRoutine)
+	{
+		maszRuntime.AddIfUnique(szRoutine);
+		sCount = IRTypeOf(&mpcTypes->msUnsignedLong);
+	}
+	else
+	{
+		szRoutine = "_memcpy";
+		mcModule.SetRegisterCall(mcModule.AddSymbol(szRoutine));
+		sCount = IRTypeOf(mpcTypes->Size());
+	}
+	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sDest);
+	mpcFunction->Argument(mpcBlock, IRType(IRTK_Pointer), sSource);
+	mpcFunction->Argument(mpcBlock, sCount, mpcFunction->AddInteger(sCount, iBytes));
+	mpcFunction->Call(mpcBlock, IRType(IRTK_None), mcModule.Symbol(szRoutine));
 }

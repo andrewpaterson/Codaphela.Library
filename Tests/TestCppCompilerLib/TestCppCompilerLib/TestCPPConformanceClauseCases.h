@@ -21886,4 +21886,74 @@ static const SConformanceCase gasConformanceDifferential[] =
 		"	return r;\n"
 		"}\n"
 	},
+	//DifferentialFindings.txt 3: objects of 3 to 1,001 bytes copied as locals, through a pointer, by value, as globals and as members, each side of the size a copy is written out to
+	{
+		"Diff03ObjectCopies", 127,
+		"template <int N> struct B { unsigned char c[N]; };\n"
+		"template <int N> static void Fill(B<N>* p, int iSeed) { for (int i = 0; i < N; i++) p->c[i] = (unsigned char)(i * 7 + iSeed); }\n"
+		"template <int N> static bool Same(const B<N>& a, int iSeed) { for (int i = 0; i < N; i++) if (a.c[i] != (unsigned char)(i * 7 + iSeed)) return false; return true; }\n"
+		"template <int N> static B<N> ByValue(B<N> b) { return b; }\n"
+		"template <int N> static int Copies(int iSeed)\n"
+		"{\n"
+		"	B<N> a;\n"
+		"	B<N> b;\n"
+		"	B<N>* p = &b;\n"
+		"	Fill(&a, iSeed);\n"
+		"	*p = a;\n"
+		"	B<N> c = b;\n"
+		"	B<N> d = ByValue(c);\n"
+		"	return Same(b, iSeed) && Same(c, iSeed) && Same(d, iSeed);\n"
+		"}\n"
+		"struct M { char x; B<99> b; char y; };\n"
+		"B<1001> g1;\n"
+		"B<1001> g2;\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (Copies<3>(1)) r += 1;\n"
+		"	if (Copies<64>(2)) r += 2;\n"
+		"	if (Copies<65>(3)) r += 4;\n"
+		"	if (Copies<101>(4)) r += 8;\n"
+		"	if (Copies<1001>(5)) r += 16;\n"
+		"	Fill(&g1, 6);\n"
+		"	g2 = g1;\n"
+		"	if (Same(g2, 6)) r += 32;\n"
+		"	M m1;\n"
+		"	m1.x = 1;\n"
+		"	m1.y = 2;\n"
+		"	Fill(&m1.b, 7);\n"
+		"	M m2 = m1;\n"
+		"	if (m2.x == 1 && m2.y == 2 && Same(m2.b, 7)) r += 64;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//DifferentialFindings.txt 3: a 70,001 byte copy (written out, more code than a W65C816 bank holds, and refused; now a bank crossed and a whole 64 KB)
+	{
+		"Diff03LargeObjectCopies", 3,
+		"struct T { char c[70001]; };\n"
+		"T t1, t2;\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	t1.c[0] = 4;\n"
+		"	t1.c[40000] = 1;\n"
+		"	t1.c[65535] = 5;\n"
+		"	t1.c[65536] = 6;\n"
+		"	t1.c[70000] = 7;\n"
+		"	t2 = t1;\n"
+		"	if (t2.c[0] == 4 && t2.c[40000] == 1) r += 1;\n"
+		"	if (t2.c[65535] == 5 && t2.c[65536] == 6 && t2.c[70000] == 7) r += 2;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//DifferentialFindings.txt 3: a 100 byte copy in a constant expression, written out still (the IR interpreter calls nothing)
+	{
+		"Diff03ConstantObjectCopy", 31,
+		"struct B { unsigned char c[100]; };\n"
+		"constexpr B Make() { B b{}; b.c[99] = 5; b.c[50] = 3; return b; }\n"
+		"constexpr B Copy(B b) { B c = b; c.c[0] = 7; return c; }\n"
+		"constexpr B k = Copy(Make());\n"
+		"static_assert(k.c[99] == 5 && k.c[0] == 7 && k.c[50] == 3, \"copied when compiled\");\n"
+		"int main() { return k.c[99] + k.c[0] * 2 + k.c[50] * 4; }\n"
+	},
 };

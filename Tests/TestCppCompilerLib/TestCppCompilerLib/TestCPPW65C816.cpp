@@ -1345,6 +1345,51 @@ void TestCPP816ConstantPointers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object's copy (CCPP65IRFrontEnd::CopyPieces, DifferentialFindings.txt
+// 3): up to 64 bytes it is a long load and store each 2 bytes, not two of
+// each through a direct page temporary each 4; past that a call of the
+// runtime's R816_CopyBytes, which an interrupt handler may call (Libc65's
+// memcpy changes its own code).  Written out, a 40,000 byte copy was more
+// code than a bank holds, and refused.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP816ObjectCopies(void)
+{
+	static const char*	aszNone[] = { NULL };
+	CChars				szListing;
+
+	AssertInt(1 + 2 + 4, TestCPP816RunListed(
+		"struct A { unsigned char c[32]; };\n"
+		"struct B { unsigned char c[101]; };\n"
+		"struct C { unsigned char c[40000]; };\n"
+		"A a1, a2;\n"
+		"B b1, b2;\n"
+		"C c1, c2;\n"
+		"void CopyA(void) { a2 = a1; }\n"
+		"void CopyB(void) { b2 = b1; }\n"
+		"void CopyC(void) { c2 = c1; }\n"
+		"int main(void)\n"
+		"{\n"
+		"\tint i;\n"
+		"\tint r = 0;\n"
+		"\n"
+		"\tfor (i = 0; i < 101; i++) { b1.c[i] = (unsigned char)(i + 3); if (i < 32) a1.c[i] = (unsigned char)(i * 5); }\n"
+		"\tc1.c[0] = 9; c1.c[39999] = 8;\n"
+		"\tCopyA(); CopyB(); CopyC();\n"
+		"\tif (a2.c[0] == 0 && a2.c[31] == 155) r += 1;\n"
+		"\tif (b2.c[0] == 3 && b2.c[100] == 103) r += 2;\n"
+		"\tif (c2.c[0] == 9 && c2.c[39999] == 8) r += 4;\n"
+		"\treturn r;\n"
+		"}\n", aszNone, &szListing, NULL, 0, true));
+	AssertTrue(szListing.Contains("lda [_a1 + 30]:24\n\t\tsta [_a2 + 30]:24"));
+	AssertTrue(szListing.Contains("jsl R816_CopyBytes"));
+	AssertFalse(szListing.Contains("sta [_c2 + 30]:24"));
+	szListing.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function with a buffer on the stack isn't copied into one that calls
 // itself, small as it is: each level of the recursion would carry the
 // buffer (CIRInliner::CanInline, IR_INLINE_RECURSIVE_SLOTS).  Into a
@@ -7225,6 +7270,7 @@ void TestCPP816(void)
 	TEST_PART(TestCPP816BitFields());
 	TEST_PART(TestCPP816Thunks());
 	TEST_PART(TestCPP816ConstantPointers());
+	TEST_PART(TestCPP816ObjectCopies());
 	TEST_PART(TestCPP816InlineBufferIntoRecursion());
 	TEST_PART(TestCPP816OverloadedComma());
 	TEST_PART(TestCPP816WideStrings());

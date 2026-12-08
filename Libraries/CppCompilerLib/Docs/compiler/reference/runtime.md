@@ -53,6 +53,7 @@ files, [`CCPP65Builder::AddLibc65`] the rest).
 | unary `-` of a float | the sign bit flipped in line | the sign bit flipped in line |
 | a loop that fills, copies, compares or searches | `_memset.aby` ... | `_memset.axy`, `_memset32.axy` ... |
 | `__builtin_memcpy` (a count over 64 bytes, or not constant) | `_memcpy.aby` | `_memcpy.axssy` |
+| an object's copy of over 64 bytes (8 preferring size) | `_memcpy.aby` | `R816_CopyBytes` |
 
 Signed and unsigned multiplies have the same low bits, so each width has one multiply.  An 8 bit
 multiply or divide is the IR's, when the optimiser finds that only a byte of the result is kept,
@@ -226,6 +227,27 @@ They are called as C functions: `c` pushed first, then `w`, then the pointers `s
 bytes each, so `d` is first above the return address, and the caller removes the 12 bytes.  They
 work in decimal mode and return with it off (`#!case TestCPPCallsBcdRoutines`).  The builtins are
 the W65C816's only; the 65C64 refuses them ([Extensions](extensions.md#packed-bcd)).
+
+### Object copies
+
+<!-- tests TestCPP816ObjectCopies -->
+
+| Routine | Arguments | Result | Called for |
+|---|---|---|---|
+| `R816_CopyBytes` | pushed: `d`, `s`, `n` | none | an object's copy of over 64 bytes (8 preferring size) |
+
+An object's bytes are copied (an assignment, a trivial copy constructor, an object passed or
+returned by value) as a constant `memcpy`'s are: up to 64 bytes, 8 where the build prefers size,
+by loads and stores in place (a 2 byte load and store at a time on the W65C816), and past that by
+a call ([Extensions](extensions.md#__builtin_memcpy-and-memcpy-copied-in-place)).  The W65C816
+calls `R816_CopyBytes`, not [`memcpy`], which changes its own code: an interrupt handler may copy
+an object while the code it interrupted is copying one.  It is called as a C function: the 32 bit
+count `n` pushed first, then the pointers `s` and `d` as 4 bytes each, and the caller removes the
+12 bytes.  It copies 2 bytes a turn, about 12 cycles a byte, across banks and past 64 KB
+(`#!case TestCPP816ObjectCopies`).  The 65C64 calls Libc65's
+[`memcpy`], reentrant there (`#!case TestCPP65IRObjectCopies`).  Written out a piece at a time
+whatever its size, a copy was about 6 bytes of code a byte on the W65C816, and one of over about
+10 KB was more than a bank holds.
 
 ### Tables the code reads
 
@@ -457,7 +479,8 @@ On the 65C64 [`size_t`] is 32 bits and there is one form.
 
 The W65C816's [`memcpy`], [`memmove`] and [`memset`], and their 32 bit forms, change their own
 code (a block move's banks), so they aren't reentrant: an interrupt handler mustn't call one, or
-have a loop the optimiser turns into one, while the program may be in one.  Write such a loop in
+have a loop the optimiser turns into one, while the program may be in one.  An object's copy
+doesn't call them ([Object copies](#object-copies)).  Write such a loop in
 a handler so that it isn't one of the idioms ([Optimiser](../optimiser.md#loop-idioms)), or copy
 in assembly.
 

@@ -48,6 +48,8 @@ public:
 	bool		HasDecimalMode(void) override;
 	const char*	GetCountRoutine(bool bLeading, int iBytes) override;
 	const char*	GetCountTable(bool bLeading) override;
+	int			GetCopyPieceBytes(void) override;
+	const char*	GetCopyRoutine(void) override;
 	void		GetInlineLimits(SIRInlineLimits* psLimits, CCPPCompileOptions* pcOptions) override;
 	void		ConfigureOptimiser(CIROptimiser* pcOptimiser) override;
 	bool		UsesProfile(void) override;

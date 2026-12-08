@@ -642,6 +642,7 @@ protected:
 	bool			AssignPart(CCPPClass* pcClass, SIRReference sDestination, SIRReference sSource, bool bMove, bool bVirtualBases);
 	int				BaseOffset(CCPPClass* pcDerived, CCPPClass* pcBase);
 	void			CopyPieces(SIRReference sDest, SIRReference sSource, int iBytes);
+	void			CopyCall(SIRReference sDest, SIRReference sSource, int iBytes);
 	void			ZeroBytes(SIRReference sAddress, int iBytes);
 	bool			IsPassedByAddress(SCPP65Type* psType);
 };

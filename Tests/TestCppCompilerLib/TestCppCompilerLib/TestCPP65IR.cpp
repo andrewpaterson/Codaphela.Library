@@ -485,6 +485,39 @@ void TestCPP65IRMemcpy(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An object's copy follows a constant memcpy's rule
+// (CCPP65IRFrontEnd::CopyPieces): up to 64 bytes it is loads and stores,
+// past that a call of Libc65's memcpy, not a load and a store for every 4
+// bytes (DifferentialFindings.txt 3).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP65IRObjectCopies(void)
+{
+	CChars	szAssembly;
+	CChars	szErrors;
+
+	AssertInt(1 + 64 + 99 + 1000, TestCPP65IRMain(
+		"struct B { unsigned char c[100]; };\n"
+		"int main() { B a; for (int i = 0; i < 100; i++) a.c[i] = (unsigned char)i; B b = a; B c; c = b; return c.c[1] + c.c[64] + c.c[99] + (c.c[50] == 50) * 1000; }", 1));
+	szAssembly.Init();
+	szErrors.Init();
+	AssertTrue(TestCPP65Generate(&szAssembly, &szErrors, "struct B { char c[100]; }; void Copy(B* p, B* q) { *p = *q; }"));
+	AssertString("", szErrors.Text());
+	AssertTrue(szAssembly.Contains("_memcpy"));
+	szAssembly.Kill();
+	szErrors.Kill();
+	szAssembly.Init();
+	szErrors.Init();
+	AssertTrue(TestCPP65Generate(&szAssembly, &szErrors, "struct B { char c[64]; }; void Copy(B* p, B* q) { *p = *q; }"));
+	AssertString("", szErrors.Text());
+	AssertFalse(szAssembly.Contains("_memcpy"));
+	szErrors.Kill();
+	szAssembly.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function the front end can't write yet is an error that says which of
 // its files (and line) found it.
 //
@@ -2360,6 +2393,7 @@ void TestCPP65IR(void)
 	TestCPP65IRConstructors();
 	TestCPP65IRObjectsByValue();
 	TestCPP65IRMemcpy();
+	TestCPP65IRObjectCopies();
 	TestCPP65IRUnsupportedReason();
 	TestCPP65IRStringEscapes();
 	TestCPP65IRUserLiterals();

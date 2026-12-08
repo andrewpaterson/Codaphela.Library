@@ -108,8 +108,11 @@ longer copy there is Libc65's [`memcpy32`].
 
 When `n` is a constant from 1 to 64 (1 to 8 where the build prefers size, `PreferSize`, about the
 size of the call's own code), the bytes are copied by loads and stores where the call is, in the
-widest pieces that fit (7 bytes on the 65C64 are 4, 2 and 1).  Otherwise it is a call of Libc65's
-[`memcpy`].  `#!case TestCPP65IRMemcpy` checks both, and that both return `d`.
+widest pieces that fit, up to the processor's (7 bytes on the 65C64 are 4, 2 and 1; on the
+W65C816, whose A holds 16 bits, 2, 2, 2 and 1).  Otherwise it is a call of Libc65's [`memcpy`].
+`#!case TestCPP65IRMemcpy` checks both, and that both return `d`.  An object's copy follows the
+same rule, but on the W65C816 calls the runtime's `#!text R816_CopyBytes`, which an interrupt
+handler may call ([Runtime Routines](runtime.md#object-copies)).
 
 The same is done for a call of any function named `#!text memcpy` with a constant count in that
 range, however it was declared: it is not called.  A program's own global `#!text memcpy` is called

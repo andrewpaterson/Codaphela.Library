@@ -235,6 +235,32 @@ const char* CCPPTargetW65C816::GetCountTable(bool bLeading)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 16 bit load and store a piece: A holds 16 bits, so a 32 bit piece went
+// through a direct page temporary, twice the code (DifferentialFindings.txt
+// 3).
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPTargetW65C816::GetCopyPieceBytes(void)
+{
+	return 2;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The runtime's R816_CopyBytes, not Libc65's memcpy: the W65C816's memcpy
+// writes its block moves' banks into its own code, so an interrupt handler
+// mustn't call it, and an object may be copied anywhere.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CCPPTargetW65C816::GetCopyRoutine(void)
+{
+	return "R816_CopyBytes";
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A call costs the W65C816 far more than the 65C64 (about 70 cycles with
 // its frame), so small functions are inlined across the project's units.
 //
