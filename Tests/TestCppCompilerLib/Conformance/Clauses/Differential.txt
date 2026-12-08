@@ -154,3 +154,23 @@ constexpr B Copy(B b) { B c = b; c.c[0] = 7; return c; }
 constexpr B k = Copy(Make());
 static_assert(k.c[99] == 5 && k.c[0] == 7 && k.c[50] == 3, "copied when compiled");
 int main() { return k.c[99] + k.c[0] * 2 + k.c[50] * 4; }
+### Diff05AssignedComparison | 63 | DifferentialFindings.txt 5: a comparison assigned to a variable that the other side of || or && reads, folded right
+#include <stdint.h>
+int x = 0, y = 5;
+signed char c = 1;
+void g(void) {}
+uint64_t f(uint64_t a) { return a; }
+int Or(int v) { int l; return (l = v != 0) || l; }
+int And(int v) { long l; return (l = v != 0) && l; }
+int main()
+{
+	int r = 0;
+	int l;
+	if (Or(0) == 0 && Or(7) == 1) r += 1;
+	if (And(0) == 0 && And(-3) == 1) r += 2;
+	if (((l = x != 0) || l) == 0 && ((l = y != 0) || l) == 1) r += 4;
+	if (f(c && ((l = g != 0) || l)) == 1) r += 8;
+	if (((l = y < 3) && l) == 0 && l == 0) r += 16;
+	if (((l = x == 0) || x) == 1 && l == 1) r += 32;
+	return r;
+}

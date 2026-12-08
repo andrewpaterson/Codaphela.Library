@@ -1816,6 +1816,31 @@ void TestIROptimiserFoldedInlinedPhis(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// (l = x != 0) || l, from Csmith (DifferentialFindings.txt 5): a phi of
+// constants (l, as i8) zero extended, compared with 0 in one block and
+// again in another.  FoldConstants narrows the first comparison to compare
+// the phi itself, which is then used twice, so ConvertPhi mustn't widen the
+// phi for its zext: it did, as the narrowing hadn't counted the new use,
+// and left an i8 comparison of an i16 phi that didn't verify.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIROptimiserNarrowedComparisonPhi(void)
+{
+	AssertIROptimised(
+		"function i16 @_main()\n{\n0:\n\t%0 = load i16 @_x\n\t%1 = ne i16 %0, 0\n\tbrif %1, 1, 2\n1:\n\tret i16 1\n2:\n\tret i16 0\n}\n",
+		"function i16 @_main()\n{\n"
+		"0:\n\t%0 = load i16 @_x\n\t%1 = ne i16 %0, 0\n\tbrif %1, 5, 4\n"
+		"1:\n\tjmp 2\n"
+		"2:\n\t%2 = phi i8 [1, 0], [3, 1], [5, 1]\n\t%3 = zext i8 %2 to i16\n\tret i16 %3\n"
+		"3:\n\t%4 = ne i16 %6, 0\n\tbrif %4, 2, 1\n"
+		"4:\n\tjmp 5\n"
+		"5:\n\t%5 = phi i8 [4, 0], [0, 1]\n\t%6 = zext i8 %5 to i16\n\t%7 = ne i16 %6, 0\n\tbrif %7, 2, 3\n"
+		"}\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A loop with a branch on a value that is the same each time round is two loops, the preheader choosing
 // (UnswitchLoops), the sum after them a phi of both; an address p + (a + i) in a loop with p and a the same each
 // time round is (p + a) + i, p + a before the loop (SplitLoopAddresses).
@@ -7590,6 +7615,7 @@ void TestIR(void)
 	TestIROptimiser();
 	TestIROptimiserConstantsRight();
 	TestIROptimiserFoldedInlinedPhis();
+	TestIROptimiserNarrowedComparisonPhi();
 	TestIROptimiserLoopInvariants();
 	TestIROptimiserRestrict();
 	TestIROptimiserRestrictParameters();

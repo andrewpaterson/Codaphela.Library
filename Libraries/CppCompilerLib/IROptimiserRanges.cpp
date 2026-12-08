@@ -60,7 +60,10 @@ SIRReference CIRRangePasses::Unextended(SIRReference sValue, uint16 uiOpcode, SI
 // A comparison of two values sign extended (or zero extended) from one
 // narrow type, or of one and a constant that type holds, compares the
 // narrow values (signed comparisons of zero extended values become
-// unsigned).  The extensions are then often dead.
+// unsigned).  The extensions are then often dead.  The narrow values take
+// the extensions' uses (FoldConstants' definitions): a pass later in the
+// same sweep must see them used here (ConvertPhi widens a phi it thinks
+// only its own extension uses).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIRRangePasses::NarrowComparison(SIRInstruction* psInstruction)
@@ -95,6 +98,8 @@ bool CIRRangePasses::NarrowComparison(SIRInstruction* psInstruction)
 		}
 	}
 
+	MoveUse(psInstruction->asArguments[0], sLeft);
+	MoveUse(psInstruction->asArguments[1], sRight);
 	psInstruction->asArguments[0] = sLeft;
 	psInstruction->asArguments[1] = sRight;
 	psInstruction->sType = sNarrow;
@@ -103,6 +108,29 @@ bool CIRRangePasses::NarrowComparison(SIRInstruction* psInstruction)
 		psInstruction->uiOpcode = IRUnsignedOpcode(psInstruction->uiOpcode);
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One use of sFrom, an operand being replaced, is now sTo's, in the
+// definitions' counts (constants have none).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRRangePasses::MoveUse(SIRReference sFrom, SIRReference sTo)
+{
+	uint32	uiUses;
+
+	if (sFrom.Equals(sTo))
+	{
+		return;
+	}
+	uiUses = mpcContext->mcDefinitions.NumUses(sFrom);
+	if (uiUses > 0)
+	{
+		mpcContext->mcDefinitions.SetUses(sFrom, uiUses - 1);
+	}
+	mpcContext->mcDefinitions.AddUses(sTo, 1);
 }
 
 

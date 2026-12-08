@@ -21956,4 +21956,27 @@ static const SConformanceCase gasConformanceDifferential[] =
 		"static_assert(k.c[99] == 5 && k.c[0] == 7 && k.c[50] == 3, \"copied when compiled\");\n"
 		"int main() { return k.c[99] + k.c[0] * 2 + k.c[50] * 4; }\n"
 	},
+	//DifferentialFindings.txt 5: a comparison assigned to a variable that the other side of || or && reads, folded right
+	{
+		"Diff05AssignedComparison", 63,
+		"#include <stdint.h>\n"
+		"int x = 0, y = 5;\n"
+		"signed char c = 1;\n"
+		"void g(void) {}\n"
+		"uint64_t f(uint64_t a) { return a; }\n"
+		"int Or(int v) { int l; return (l = v != 0) || l; }\n"
+		"int And(int v) { long l; return (l = v != 0) && l; }\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	int l;\n"
+		"	if (Or(0) == 0 && Or(7) == 1) r += 1;\n"
+		"	if (And(0) == 0 && And(-3) == 1) r += 2;\n"
+		"	if (((l = x != 0) || l) == 0 && ((l = y != 0) || l) == 1) r += 4;\n"
+		"	if (f(c && ((l = g != 0) || l)) == 1) r += 8;\n"
+		"	if (((l = y < 3) && l) == 0 && l == 0) r += 16;\n"
+		"	if (((l = x == 0) || x) == 1 && l == 1) r += 32;\n"
+		"	return r;\n"
+		"}\n"
+	},
 };

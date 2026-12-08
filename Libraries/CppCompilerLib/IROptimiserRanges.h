@@ -38,6 +38,7 @@ protected:
 	bool			BoundIndices(void);
 	SIRReference	Unextended(SIRReference sValue, uint16 uiOpcode, SIRType* psType);
 	void			ComparisonRange(SIRInstruction* psInstruction);
+	void			MoveUse(SIRReference sFrom, SIRReference sTo);
 	SIRReference	FreeNarrow(SIRReference sValue, SIRType sType);
 	SIRReference	Narrowed(SIRReference sValue, SIRType sType, CArrayIRInstructions* pasNew, int iDepth);
 };
