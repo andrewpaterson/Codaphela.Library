@@ -229,7 +229,7 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   emulator use it, and GDI's windows when given `-gdi` (the emulator `--gdi`) or if there's no device that can present
   ([`CreateVulkanOrGDIWindowFactory`], in the same header).
 - [`VulkanWindowLib/VulkanX11WindowFactory.h`]: X11's windows (X11Lib's events, input and selection) on Vulkan canvases,
-  presenting through a swapchain on the window (`VK_KHR_xlib_surface`) as on Windows; every present is of the whole
+  presenting through a swapchain on the window ([`VK_KHR_xlib_surface`]) as on Windows; every present is of the whole
   canvas.  A present put off stays pending, and the factory's wait wakes after [`X11_PRESENT_RETRY_MILLISECONDS`] to try
   it again.  A window whose swapchain fails is read back and put in the window as X11Lib's are
   ([`CX11Window::PutPixels`]).  WindowInputTester, LogiCim, the HCP65 IDE and the emulator use it on Linux, and X11Lib's
