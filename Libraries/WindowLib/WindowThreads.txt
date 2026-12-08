@@ -309,6 +309,9 @@ Q1. Which thread owns the components.  (a) Recommended: the UI thread, as now: t
     application chooses which thread each piece of its state is on; months of work, and the paint's own time is still in
     the latency to the screen.  (c) Components on the input thread and the paint holding a lock over the tree: input
     waits for the paint, so it gains no more than (a), with the components used from two threads.
+    Answered (2026-12-08): (a).  The window thread holds only the native windows and the queue; the components, input
+    translation, ticks, layout and painting stay on the UI thread.  Moving drawing off it, piece by piece or as (b), is
+    for a later plan if step 0's measures show handling input, ticks and layout, not drawing, are where the time goes.
 
 Q2. How input reaches the UI thread.  (a) Recommended: a queue of events in order, each stamped, pointer moves and mouse
     deltas in a row merged: a press and release inside one paint are both seen, and a click lands where the pointer was.
