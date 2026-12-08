@@ -366,7 +366,7 @@ Raised by building steps 9 and 12 (2026-12-08), to be put one at a time:
     reducing nor reporting it as new, and the night report says what each pattern matched (about 30 lines).  The
     others: drop the argument lists in triage (different faults with one message would merge, hiding new ones), or
     mark each variant by hand.
-    Answered 2026-12-08: the pattern mark.  Built 2026-12-08, b59e7ca26: findings.py mark -pattern, patterns.txt,
+    Answered 2026-12-08: the pattern mark.  Built 2026-12-08, f9650c7a0: findings.py mark -pattern, patterns.txt,
     list's "by its pattern" and night.py's count of what each pattern matched; finding 4 marked with one, which
     matches its four failures (8 failing targets) and nothing else.  Tried on a copy of the trial's failures with
     their finding.json removed: list named all four finding 4's, and night.py found no new group (four without
@@ -637,4 +637,5 @@ Status
     assigned to a variable the other side of || reads refused) fixed, 0e71c5691, with TestIR's and Differential.txt's
     cases; checked: TestCppCompilerLib 283,134 run, 0 failed, the 65 suites and TestLibc65 on both targets 0 failed
     (TestSupportLib65 on the W65C816 after another session's TestXMPlayer.cpp was cast, 3a1295cf1), the 20 HCP65
-    programs build.  Question 18's pattern marks, b59e7ca26.
+    programs build.  Question 18's pattern marks, f9650c7a0.  Finding 4 fixed after, 3f7d37d8b, with C's number
+    passed to an enum's parameter (the same hole, found while fixing it).

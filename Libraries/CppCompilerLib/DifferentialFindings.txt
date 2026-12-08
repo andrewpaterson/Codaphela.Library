@@ -180,7 +180,7 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.  Finding 3 is closed.
 
 
-4. C's void* passed to a function's pointer parameter is refused
+4. C's void* passed to a function's pointer parameter is refused (and a number passed to an enum's)
    Program (C, shrunk by cvise):
        #include <stdint.h>
        int32_t g_19;
@@ -208,12 +208,24 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    refusals, 4 of the 1,776 strictly valid programs, all C: a C 10852 and 11482, b C 10567 and 11331, each refused
    on both targets ((T, void*): it takes (T, const T**); (class*, class*, void*): it takes (class*, class*, class*);
    (void*): it takes (T*); (T, void*): it takes (T, class*)).  Marked with findings.py mark, and in C by the
-   pattern ^No function matches the arguments \([^)]*\bvoid\*[^)]*\): it takes \( (patterns.txt, b59e7ca26), so
+   pattern ^No function matches the arguments \([^)]*\bvoid\*[^)]*\): it takes \( (patterns.txt, f9650c7a0), so
    a later night counts another argument list against this finding rather than as new.
    Shrunk by cvise (night.py): a C 10852, 2,020 lines to 8 in 604 s (above); a C 11482, 2,465 lines to 14 in 290 s
    when the time ran out, a struct's pointer passed (void *)0.  Triaged with commit 6ac4a3e40: pile d, no switch
    cures it.
    Opened 2026-12-08, as you asked ("open it as finding 4 in DifferentialFindings.txt."): to be shown, not fixed.
+   - A number passed to an enum's parameter in C is refused the same way, found while fixing it (probe
+     ~/CodaphelaDiff/f4/e1.c: "No function matches the arguments (int): it takes (enum)"; gcc returns 6); fixed
+     with it, as you chose ("Fix it in finding 4").  A const void* passed to an int* stays refused, as gcc
+     -pedantic-errors refuses it (c1.c).
+   Since: 3f7d37d8b (2026-12-08), as you asked ("Please fix Finding 4"): CCPPOverloads::ConversionRank ranks, in a
+   C source, a void* argument for an object's pointer parameter that keeps its qualifiers, and a number for an
+   unscoped enum's, as conversions, as the type checker takes them.  The probes p1 to p7 and e1 return what gcc's
+   do on both targets, and the four Csmith programs print gcc's checksums (88B4E3B0, 682AA3F7, FAD97239, A7268BA4).
+   Tests: TestCPP816CConversions' three call cases, refused in C++ and taken in C, and the const one refused in
+   both.  No case in Differential.txt: its cases are C++, which refuses both conversions.  Checks: TestCppCompilerLib
+   283,141 run, 0 failed (+7, the asserts added); the 65 suites and TestLibc65 on both targets 0 failed; the 20
+   HCP65 programs build.
 
 
 5. A comparison assigned to a variable the other side of || or && reads is refused
