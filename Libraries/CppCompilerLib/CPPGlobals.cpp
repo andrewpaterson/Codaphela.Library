@@ -227,7 +227,9 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 		{
 			pcInitialiser = mpcUnit->GetBinder()->BoundInitialiser(psType, pcInitialiser);
 		}
-		psElement = psType->ElementType();
+		//However many arrays deep: an array of arrays of a class is made as the class's objects are, not as data
+		//(DifferentialFindings.txt 1).
+		psElement = psType->InnermostElement();
 		if (psElement->IsClass() && !mpcUnit->GetClasses()->CompleteObjectClass(psElement->pcClass, pcInit))
 		{
 			bResult = false;
@@ -908,7 +910,7 @@ bool CCPPGlobals::StaticLocal(CCPPSyntaxInitDeclarator* pcInit, CCPPSyntaxDeclSp
 	{
 		return false;
 	}
-	psElement = psType->ElementType();
+	psElement = psType->InnermostElement();
 	bObject = psElement->IsClass() || psType->IsReference();
 	if (psElement->IsClass() && !mpcUnit->GetClasses()->CompleteClass(psElement->pcClass, pcInit))
 	{

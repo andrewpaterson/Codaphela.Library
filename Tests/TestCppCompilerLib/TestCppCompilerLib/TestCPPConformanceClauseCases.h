@@ -21774,3 +21774,78 @@ static const SConformanceCase gasConformanceClause29[] =
 		"int main() { std::atomic<double> d(1.0); d.fetch_add(1.0); return 0; }\n"
 	},
 };
+
+
+//Differential testing's findings, fixed (CppCompilerLib/DifferentialFindings.txt).
+static const SConformanceCase gasConformanceDifferential[] =
+{
+	//DifferentialFindings.txt 1: a global array of arrays of a class, made as the class's objects are
+	{
+		"Diff01ArrayOfArraysOfClass", 63,
+		"struct S { int f0; int f1; };\n"
+		"static struct S g[2][2] = {{{1,2},{3,4}},{{5,6},{7,8}}};\n"
+		"struct { signed f5; } g_31[][1] = {6};\n"
+		"struct T { char c; long l; };\n"
+		"T t[2][2][2] = {{{{1,2},{3,4}},{{5,6},{7,8}}},{{{9,10},{11,12}},{{13,14},{15,16}}}};\n"
+		"static const S k[2][2] = {{{1,2},{3,4}},{{5,6},{7,8}}};\n"
+		"S z[2][3];\n"
+		"int a = 1, b = 2;\n"
+		"int* p[2][1] = {{&a}, {&b}};\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (g[1][1].f1 == 8 && g[0][1].f0 == 3 && g[1][0].f1 == 6) r += 1;\n"
+		"	if (g_31[0][0].f5 == 6 && sizeof(g_31) == sizeof(g_31[0][0])) r += 2;\n"
+		"	if (t[1][1][1].l == 16 && t[1][0][1].c == 11 && t[0][0][0].c == 1) r += 4;\n"
+		"	if (k[1][0].f0 == 5 && k[0][1].f1 == 4) r += 8;\n"
+		"	z[1][2].f1 = 4;\n"
+		"	if (z[1][2].f1 == 4 && z[0][0].f0 == 0 && z[1][1].f1 == 0) r += 16;\n"
+		"	if (*p[1][0] == 2 && p[0][0] == &a) r += 32;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//DifferentialFindings.txt 1: a global array of arrays of a class whose objects run code to be made
+	{
+		"Diff01ArrayOfArraysConstructed", 15,
+		"int n;\n"
+		"struct D { int v; D() : v(++n) {} };\n"
+		"D g[2][3];\n"
+		"int k() { return 40; }\n"
+		"struct S { int f0; int f1; };\n"
+		"S s[2][2] = {{{k(), 2}, {3, 4}}, {{5, 6}, {7, k() + 2}}};\n"
+		"struct C { int v; constexpr C(int x) : v(x * 2) {} };\n"
+		"constexpr C c[2][2] = {{C(1), C(2)}, {C(3), C(4)}};\n"
+		"static_assert(c[1][1].v == 8, \"made when compiled\");\n"
+		"int d;\n"
+		"struct E { int v; E(int x) : v(x) {} ~E() { d += v; } };\n"
+		"E e[2][2] = {{1, 2}, {3, 4}};\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	if (n == 6 && g[0][0].v == 1 && g[1][2].v == 6) r += 1;\n"
+		"	if (s[0][0].f0 == 40 && s[1][1].f1 == 42 && s[0][1].f0 == 3) r += 2;\n"
+		"	if (c[1][0].v == 6 && c[0][0].v == 2) r += 4;\n"
+		"	if (e[1][1].v == 4 && e[0][0].v == 1 && d == 0) r += 8;\n"
+		"	return r;\n"
+		"}\n"
+	},
+	//DifferentialFindings.txt 1: a static or thread_local array of arrays of a class
+	{
+		"Diff01LocalArrayOfArraysOfClass", 7,
+		"struct S { int f0; int f1; };\n"
+		"int f() { static S s[2][2] = {{{1,2},{3,4}},{{5,6},{7,8}}}; return s[1][0].f1++; }\n"
+		"struct C { int v; C(int x) : v(x) {} };\n"
+		"int h(int i) { static C s[2][2] = {{C(i), C(2)}, {C(3), C(4)}}; return s[0][0].v; }\n"
+		"thread_local S t[2][2] = {{{1, 2}, {3, 4}}, {{5, 6}, {7, 8}}};\n"
+		"int main()\n"
+		"{\n"
+		"	int r = 0;\n"
+		"	int a = f();\n"
+		"	int b = f();\n"
+		"	if (a == 6 && b == 7) r += 1;\n"
+		"	if (h(7) == 7 && h(9) == 7) r += 2;\n"
+		"	if (t[1][1].f1 == 8 && t[0][1].f0 == 3) r += 4;\n"
+		"	return r;\n"
+		"}\n"
+	},
+};
