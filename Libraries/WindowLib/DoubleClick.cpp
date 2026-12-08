@@ -20,6 +20,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include "BaseLib/Timer.h"
+#include "InputTimes.h"
 #include "DoubleClick.h"
 
 
@@ -136,6 +137,7 @@ int32 SClickCount::Pressed(int x, int y, int64 iMilliseconds)
 
 	iLastTime = iMilliseconds;
 	sLastPosition.Init(x, y);
+	InputTimesRecord("clicks", "count", iCount);
 	return iCount;
 }
 

@@ -383,7 +383,8 @@ A. Painting while the frame is dragged or sized (S4).  On WM_ENTERSIZEMOVE WinGD
    (CNativeWindow::CancelMove, WM_CANCELMODE on Windows).  TestWindowMoveLoop (TestDialog.cpp): a call posted during
    the "drag" isn't made by the passes in it, and is made at the first after; a pass asked for from inside a pass
    isn't run.  TestWindowLib passes, Release x64 on Windows (26,041) and on Linux (25,998); the IDE, the emulator,
-   LogiCim and WindowInputTester build.  Not run yet: S4, which drags the frame with the real mouse.
+   LogiCim and WindowInputTester build.  S4 with the real mouse (RunScenes.ps1 -Only S4, the emulator dragged 3.1 s):
+   183 paints during the drag on Vulkan (58.5 a second, longest gap 68 ms), 188 on GDI (60.1, 66 ms); step 0 saw 0.
 B. Input stamped at its message's time.  GetMessageTime (milliseconds of Windows' tick, 10 to 16 ms steps) taken to
    GetDebugTickCount's clock for each input message, and the events given to InputLib at their own times (Q3's (a),
    on one thread): double clicks, key repeat and the chords' 0.3 s judged by when the input came, not when it was
@@ -399,7 +400,9 @@ B. Input stamped at its message's time.  GetMessageTime (milliseconds of Windows
    once; an unstamped one waits; a stamp older than the last update is clamped to it) and TestComponentInputEventTime
    (a press stamped 50 ms early is 50 ms old to the component it activates).  TestInputLib (376) and TestWindowLib
    (26,057) pass in Release x64 on Windows, and on Linux (376, 26,014); the IDE, emulator, LogiCim and
-   WindowInputTester build.  Not run: the S3 double click with a real mouse.
+   WindowInputTester build.  S7 with the real mouse (RunScenes.ps1 -Only S7: two clicks 400 ms apart on a text, every
+   paint 600 ms; SClickCount logs each count to the probe): 12 pairs, 12 double clicks; 7 pairs were read 606 ms
+   apart, a paint between them, which judged by read time would have been two single clicks.
 C. Precise waits on Windows (question 2).  WinGDIWindow::WaitForEvents waits on a timer made with
    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION and the messages together, not on MsgWaitForMultipleObjectsEx's timeout;
    today's timeout where the flag fails (before Windows 10 1803).  Proof: an A/B of S3 with a 10 ms paint on GDI,
