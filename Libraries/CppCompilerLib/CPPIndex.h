@@ -363,6 +363,7 @@ protected:
 	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest);
 	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint8 uiFlags, CCPPIndexUnit* pcDest);
 	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);
+	static bool			IsResolvedAsBound(SCPPTokenSymbol* psSymbol, SCPPResolvedName* psResolved, CCPPSemanticPass* pcPass);
 	static void			GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint8 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);
 	static int			GetUnitKey(CCPPSymbolKey* pcKeys, CCPPSymbol* pcSymbol, CCPPSyntaxDeclarator* pcDeclarator, CCPPIndexUnit* pcDest);
 	static void			GatherReferenceToOverload(CCPPSymbolKey* pcKeys, CCPPSymbol* pcSymbol, int iArguments, SPreprocessedToken* psSource, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);

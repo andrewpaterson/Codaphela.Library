@@ -549,7 +549,13 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 			}
 		}
 
-		if (psResolved)
+		if (psResolved && asTokens.Get(i)->bTemplate && IsResolvedAsBound(psSymbol, psResolved, pcPass))
+		{
+			//In a template's body, a name its definition found that every instance resolved the same: the body's own
+			//reference, not an instance's (IncludesPlan.txt C3).
+			GatherResolved(&cKeys, psResolved, psSource, (uint8)(asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
+		}
+		else if (psResolved)
 		{
 			//In a template's body, a reference of what it resolved to in each instance.
 			for (; psResolved; psResolved = pcPass->GetNextResolved(psResolved))
@@ -2400,6 +2406,41 @@ int CCPPIndex::GetUnitKey(CCPPSymbolKey* pcKeys, CCPPSymbol* pcSymbol, CCPPSynta
 	szKey.Kill();
 	pcDest->mcCachedKeys.Put(lliAddress, &iKey);
 	return iKey;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a name in a template's body is one the template's definition
+// found (the binder resolved it: it doesn't depend on the template's
+// parameters), and every instance the semantic pass typed resolved it to
+// the same thing, of the name's own overloads.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::IsResolvedAsBound(SCPPTokenSymbol* psSymbol, SCPPResolvedName* psResolved, CCPPSemanticPass* pcPass)
+{
+	SCPPResolvedName*	psOther;
+	CCPPSymbol*			pcOverload;
+
+	if ((psSymbol == NULL) || (psSymbol->pcSymbol == NULL) || (psSymbol->uiRole != CPPTR_Reference))
+	{
+		return false;
+	}
+	for (pcOverload = psSymbol->pcSymbol; pcOverload && (pcOverload != psResolved->pcSymbol); pcOverload = pcOverload->mpcNext)
+	{
+	}
+	if (pcOverload == NULL)
+	{
+		return false;
+	}
+	for (psOther = pcPass->GetNextResolved(psResolved); psOther; psOther = pcPass->GetNextResolved(psOther))
+	{
+		if ((psOther->pcSymbol != psResolved->pcSymbol) || (psOther->pcDeclarator != psResolved->pcDeclarator))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 
