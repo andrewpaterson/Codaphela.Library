@@ -116,6 +116,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	mbTicking = false;
 	mbModal = false;
 	miInputDepth = 0;
+	miTickDepth = 0;
 	mbKeepsActive = false;
 	mpcComponentInput = NULL;
 	mpCommands = NULL;
@@ -213,6 +214,7 @@ void CWindow::Class(void)
 	U_Bool(mbCaretPainted);
 	U_Bool(mbModal);
 	U_Int32(miInputDepth);
+	U_Int32(miTickDepth);
 	U_Bool(mbKeepsActive);
 	U_Data(CDamageArea, mcDamage);
 	U_Data(CDamageArea, mcPaintedDamage);
@@ -931,11 +933,15 @@ void CWindow::SetCheckLayoutCache(bool bCheckLayoutCache)
 // input, if it has one, comes to the dialog until it closes.  The dialog
 // comes off the screen when it stops but it can be shown again.
 //
-// Call it from the owner's tick, not from an input listener; reading the
-// input while it is being read isn't supported.  Called while the owner,
-// a window it floats over or one of their tool windows is handling input
-// (see IsHandlingInput), it says so in the log, and shows the dialog all
-// the same.
+// Call it from a call posted to the owner (Post), not from an input
+// listener, as reading the input while it is being read isn't
+// supported, nor from a tick, as ticks go on while the platform drags
+// the frame (MoveLoopStarted) and the platform's loop can't run a
+// dialog's under it.  Called while the owner, a window it floats over or
+// one of their tool windows is handling input (see IsHandlingInput) or
+// ticking (not a script's tick, CWindowTick::IsScript), it says so in
+// the log, and shows the dialog all the same; a drag going on is ended
+// first.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CWindow::ShowModal(Ptr<CWindow> pOwner)
@@ -953,7 +959,11 @@ bool CWindow::ShowModal(Ptr<CWindow> pOwner)
 	}
 	if (pOwner->IsInputBelow() || pRoot->IsInputBelow())
 	{
-		gcLogger.Error2(__METHOD__, " The dialog [", GetWindowTitle(), "] was shown from input to [", pOwner->GetWindowTitle(), "]: show it from a tick (CWindow::Post).", NULL);
+		gcLogger.Error2(__METHOD__, " The dialog [", GetWindowTitle(), "] was shown from input to [", pOwner->GetWindowTitle(), "]: post it (CWindow::Post).", NULL);
+	}
+	else if (pOwner->IsTickBelow() || pRoot->IsTickBelow())
+	{
+		gcLogger.Error2(__METHOD__, " The dialog [", GetWindowTitle(), "] was shown from a tick of [", pOwner->GetWindowTitle(), "]: post it (CWindow::Post).", NULL);
 	}
 	//The platform's loop dragging a frame can't run a dialog's under it (MoveLoopStarted): the drag ends.
 	if (pRoot->mpcMoving)
@@ -1720,7 +1730,12 @@ const char* CWindow::GetWindowTitle(void) const
 //////////////////////////////////////////////////////////////////////////
 void CWindow::Tick(int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds)
 {
+	int32	iCounted;
+
+	iCounted = mpWindowTick->IsScript() ? 0 : 1;
+	miTickDepth += iCounted;
 	mpWindowTick->Tick(this, iUpdateTimeInMillieconds, iTotalTimeInMillieconds);
+	miTickDepth -= iCounted;
 	if (mpSoundMixer.IsNotNull())
 	{
 		mpSoundMixer->RemoveFinishedVoices();
@@ -2435,30 +2450,34 @@ void CWindow::Raise(void)
 bool CWindow::IsShown(void) const { return mpcNativeWindow->IsCreated() && ((mpOwner.IsNotNull()) || mbTicking); }
 bool CWindow::IsModal(void) const { return mbModal; }
 bool CWindow::IsHandlingInput(void) const { return miInputDepth > 0; }  //One of its input functions (Input, InputCommand, InputKeys, InputPrintable, PointerMoved) is running.
+bool CWindow::IsInTick(void) const { return miTickDepth > 0; }  //Its tick is running, and isn't a script's.
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether this window, a window it floats over, or one of its own tool
-// windows is handling input: what a dialog shown over it would be shown
-// from.
+// windows is handling input, or ticking: what a dialog shown over it
+// would be shown from.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CWindow::IsInputBelow(void)
+bool CWindow::IsInputBelow(void) { return IsBelow(&CWindow::IsHandlingInput); }
+bool CWindow::IsTickBelow(void) { return IsBelow(&CWindow::IsInTick); }
+bool CWindow::IsBelow(bool (CWindow::*fIs)(void) const)
 {
 	CWindow*	pcWindow;
 	size		i;
 
 	for (pcWindow = this; pcWindow != NULL; pcWindow = &pcWindow->mpOwner)
 	{
-		if (pcWindow->IsHandlingInput())
+		if ((pcWindow->*fIs)())
 		{
 			return true;
 		}
 	}
 	for (i = 0; i < maOwned.NumElements(); i++)
 	{
-		if (maOwned.Get(i)->IsHandlingInput())
+		pcWindow = &maOwned.Get(i);
+		if ((pcWindow->*fIs)())
 		{
 			return true;
 		}

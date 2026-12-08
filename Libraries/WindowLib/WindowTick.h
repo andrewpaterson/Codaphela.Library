@@ -28,7 +28,9 @@ class CWindow;
 
 
 //What a window does each frame: Tick is called with the window, the time since the last tick and the time since the
-//first.
+//first.  Tick posts what shows a dialog (CWindow::Post) rather than showing it: ticks go on while the platform drags
+//the window's frame, and a dialog can't be shown under that (see CWindow::ShowModal).  A script's tick, a test's that
+//drives the window as a person would, says so with IsScript and may show them.
 class CWindowTick : public CObject
 {
 CONSTRUCTABLE(CWindowTick);
@@ -43,6 +45,7 @@ public:
 			bool	Load(CObjectReader* pcFile) override;
 
 	virtual void	Tick(Ptr<CWindow> pWindow, int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds) =0;
+	virtual bool	IsScript(void);
 };
 
 

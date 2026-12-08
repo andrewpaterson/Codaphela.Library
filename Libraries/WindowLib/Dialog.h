@@ -34,8 +34,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Form.h"
 
 
-//Ticks a dialog, calling its ticker if it has one: a member function called outside of the dialog's input, so it can
-//do what can't be done from an input action, like show another dialog over it (see CWindow::ShowModal).
+//Ticks a dialog, calling its ticker if it has one: a member function called each tick, outside of the dialog's input,
+//to follow work the dialog waits for.  It posts what shows another dialog over it (CWindow::Post), as any tick does.
 class CDialogTick : public CWindowTick
 {
 CONSTRUCTABLE(CDialogTick);

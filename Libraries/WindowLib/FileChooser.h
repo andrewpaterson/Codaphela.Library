@@ -88,9 +88,6 @@ protected:
 	int32						miNumFolders;  //The rows before the files.
 	CChars						mszChosen;
 	bool						mbSave;
-	bool						mbNewFolderPending;  //New Folder was clicked; its dialog is shown on the next tick.
-	bool						mbReplacePending;  //The file chosen to save exists; whether to replace it is asked on the next tick.
-	bool						mbDeletePending;  //Delete was clicked; whether to delete is asked on the next tick.
 	bool						mbShowHidden;  //Hidden files and folders are listed.
 	bool						mbChoosesFolder;  //A folder is chosen, not a file (SetChoosesFolder).
 	SFileChooserType*			masTypes;
@@ -110,7 +107,6 @@ public:
 	const char*		GetChosen(void) const;
 
 	bool			Approve(void);
-	void			DialogTick(void);
 	void			SelectionChanged(void);
 	void			ItemActivated(void);
 	void			LookInChosen(void);

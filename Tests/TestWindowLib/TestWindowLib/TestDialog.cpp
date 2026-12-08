@@ -956,9 +956,9 @@ void TestProgressDialog(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Dialogs shown from the owner's tick, from a call posted to it, from a
-// dialog's ticker and from a button's click (an input listener).  Each
-// closes itself at its first tick.
+// Dialogs shown from the owner's tick (a script's), from a call posted
+// to it, from a dialog's ticker and from a button's click (an input
+// listener).  Each closes itself at its first tick.
 //
 //////////////////////////////////////////////////////////////////////////
 class CTestShownFrom
@@ -1040,7 +1040,7 @@ bool ShownFromOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
 
 	CaptureShownLog(pWindow, pcTest, ShowFromTicker, szLog, sizeof(szLog));
 	AssertInt(3, pcTest->iShown);
-	AssertString("", szLog);
+	AssertTrue(strstr(szLog, "The dialog [Inner] was shown from a tick of [Outer]") != NULL);
 
 	CaptureShownLog(pWindow, pcTest, ShowFromInput, szLog, sizeof(szLog));
 	AssertInt(4, pcTest->iShown);
@@ -1052,9 +1052,10 @@ bool ShownFromOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A dialog shown while its owner is handling input says so in the log
-// (CWindow::ShowModal); shown from a tick, a posted call or a dialog's
-// ticker it doesn't.
+// A dialog shown while its owner is handling input or ticking says so in
+// the log (CWindow::ShowModal): from a button's click and from a
+// dialog's ticker it does; from a posted call or a script's tick, a
+// test's, it doesn't.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDialogShownFromInput(void)
@@ -1122,8 +1123,8 @@ void TestDialogShownFromInput(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A look's watcher, which logs what it is told, and two dialogs made with
-// the look: the outer's ticker shows the inner over it, and each closes
-// itself at its first tick.
+// the look: the outer's ticker posts the inner's showing over it, and
+// each closes itself at its first tick.
 //
 //////////////////////////////////////////////////////////////////////////
 class CTestWatched : public CDialogWatcher
@@ -1137,7 +1138,8 @@ public:
 
 	void WatchDialog(Ptr<CDialog> pDialog) override { szLog.Append("watch ")->Append(pDialog->GetWindow()->GetWindowTitle())->Append(", "); }
 	void StopWatchingDialog(void) override { szLog.Append("stop, "); }
-	void OuterTicked(void) { pOuter->ClearTicker(); pInner->Show(); szLog.Append("close Outer, "); pOuter->Close("OK"); }
+	void OuterTicked(void) { pOuter->ClearTicker(); pOuter->GetWindow()->Post(this, &CTestWatched::ShowInner); }
+	void ShowInner(void) { pInner->Show(); szLog.Append("close Outer, "); pOuter->Close("OK"); }
 	void InnerTicked(void) { pInner->ClearTicker(); szLog.Append("close Inner, "); pInner->Close("OK"); }
 };
 

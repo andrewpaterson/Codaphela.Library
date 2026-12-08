@@ -197,7 +197,7 @@ command set finds them whatever order they were written in.  Menus show keys as 
 A command that shows a dialog is added posted ([`CCommandSet::AddPosted`], in [`CCommandSet::Add`]'s three forms): run,
 it posts its run to the set's post window ([`CCommandSet::SetPostWindow`], told once by the program, not taken from
 [`CWindow::SetCommands`], as a dialog may be given its program's set) and returns, and the run is made at the
-window's next tick ([`CWindow::Post`]), outside the key or click that ran it, as a dialog must be shown
+window's next pass ([`CWindow::Post`]), outside the key or click that ran it, as a dialog must be shown
 ([Components](components.md#dialogs)).  Whether it can run is asked when it is run, not again at the tick, and run
 twice before the tick it runs once.  The command and the set hold the window by a [`Weak`] pointer: a posted command
 freed before its run is made takes it back ([`CWindow::CancelPosted`]) if its window is still there, and one whose
@@ -447,8 +447,8 @@ shows it with the code font (and lets the IDE's script watch it), and LogiCim an
 Paste from History is [`CIC_PasteFromHistory`], a standard chord (Control+Shift+V), and the keymap's
 "Edit.PasteFromHistory" row in [`CEditCommands`], so it can be rebound and shows in menus with its keys.  A text
 component's [`CTextEditingInput::PasteFromHistory`] posts [`CTextEditingInput::ChooseAndPaste`] to the next tick
-([`CWindow::Post`]): a dialog can only be shown from a tick, not from an input action, as reading the input while it
-is being read isn't supported.  At the tick it syncs the clipboard, asks the chooser over the component's window,
+([`CWindow::Post`]): a dialog is shown from a posted call, not from an input action, as reading the input while it
+is being read isn't supported.  Then it syncs the clipboard, asks the chooser over the component's window,
 puts what was chosen on the clipboard (a block if the entry is one) and pastes it, over the selection.  So what was
 chosen is the newest entry and the clipboard's text, and a plain paste after it pastes the same.  Nothing happens if
 the text can't be edited or the history is empty.

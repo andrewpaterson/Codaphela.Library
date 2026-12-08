@@ -77,9 +77,6 @@ void CFileChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* sz
 	PreInit();
 
 	mbSave = bSave;
-	mbNewFolderPending = false;
-	mbReplacePending = false;
-	mbDeletePending = false;
 	mbShowHidden = false;
 	mbChoosesFolder = false;
 	masTypes = asTypes;
@@ -96,7 +93,6 @@ void CFileChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* sz
 	mpDialog->SetOKCaption(bSave ? "Save" : "Open");
 	mpDialog->SetResizable(GetMetric(TM_FileChooserMinWidth), GetMetric(TM_FileChooserMinHeight));
 	mpDialog->SetApprover(this, &CFileChooser::Approve);
-	mpDialog->SetTicker(this, &CFileChooser::DialogTick);
 	pBody = CreateBody();
 	mpDialog->SetBody(pBody, mpFileName);
 
@@ -166,9 +162,6 @@ void CFileChooser::Class(void)
 	U_String(mszChosen);
 	U_Bool(mbSave);
 	U_Bool(mbChoosesFolder);
-	U_Bool(mbNewFolderPending);
-	U_Bool(mbReplacePending);
-	U_Bool(mbDeletePending);
 	U_Bool(mbShowHidden);
 	U_Pointer(masTypes);
 	U_Data(size, muiNumTypes);
@@ -207,7 +200,7 @@ void CFileChooser::Free(void)
 	if (mpDialog.IsNotNull())
 	{
 		mpDialog->ClearApprover();
-		mpDialog->ClearTicker();
+		mpDialog->GetWindow()->CancelPosted(this);
 	}
 	if (mpFileType.IsNotNull())
 	{
@@ -732,7 +725,7 @@ bool CFileChooser::Approve(void)
 	szPath.Kill();
 	if (mbSave && cFileUtil.Exists(mszChosen.Text()))
 	{
-		mbReplacePending = true;
+		mpDialog->GetWindow()->Post(this, &CFileChooser::AskReplace);
 		return false;
 	}
 	return true;
@@ -858,25 +851,29 @@ void CFileChooser::GoUp(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// New Folder's dialog is shown on the next tick; it can't be shown from
-// an input action, see CWindow::ShowModal.
+// New Folder's dialog is shown from a call posted to the chooser's
+// window; it can't be shown from an input action, see
+// CWindow::ShowModal.
 //
 //////////////////////////////////////////////////////////////////////////
 void CFileChooser::NewFolderClicked(void)
 {
-	mbNewFolderPending = true;
+	mpDialog->GetWindow()->Post(this, &CFileChooser::NewFolder);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether to delete is asked on the next tick, as New Folder's dialog is
-// shown.  Nothing is asked if nothing is selected.
+// Whether to delete is asked from a posted call, as New Folder's dialog
+// is shown.  Nothing is asked if nothing is selected.
 //
 //////////////////////////////////////////////////////////////////////////
 void CFileChooser::DeleteClicked(void)
 {
-	mbDeletePending = GetSelectedPath() != NULL;
+	if (GetSelectedPath() != NULL)
+	{
+		mpDialog->GetWindow()->Post(this, &CFileChooser::AskDelete);
+	}
 }
 
 
@@ -994,33 +991,6 @@ void CFileChooser::RemoveFromButton(Ptr<CButton> pButton)
 	if (pButton.IsNotNull())
 	{
 		pButton->GetClickEvent()->Remove(this);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Called by the chooser's tick, outside of its input.  Shows the New
-// Folder dialog if New Folder was clicked, or asks whether to replace the
-// file chosen to save.
-//
-//////////////////////////////////////////////////////////////////////////
-void CFileChooser::DialogTick(void)
-{
-	if (mbNewFolderPending)
-	{
-		mbNewFolderPending = false;
-		NewFolder();
-	}
-	if (mbReplacePending)
-	{
-		mbReplacePending = false;
-		AskReplace();
-	}
-	if (mbDeletePending)
-	{
-		mbDeletePending = false;
-		AskDelete();
 	}
 }
 

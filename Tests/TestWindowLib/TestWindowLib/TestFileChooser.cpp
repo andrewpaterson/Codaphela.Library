@@ -45,10 +45,8 @@ public:
 	Ptr<CButton>		GetUp(void) { return mpUp; }
 	Ptr<CWindow>		GetDialogWindow(void) { return mpDialog->GetWindow(); }
 	Ptr<CButton>		GetNewFolder(void) { return mpNewFolder; }
-	bool				IsNewFolderPending(void) { return mbNewFolderPending; }
-	bool				IsReplacePending(void) { return mbReplacePending; }
-	bool				IsDeletePending(void) { return mbDeletePending; }
-	void				ClearDeletePending(void) { mbDeletePending = false; }
+	size				NumPosted(void) { return mpDialog->GetWindow()->NumPosted(); }  //New Folder, a replace or a delete waiting.
+	void				CancelPosted(void) { mpDialog->GetWindow()->CancelPosted(this); }
 	Ptr<CButton>		GetShowHidden(void) { return mpShowHidden; }
 	bool				OpenFolder(const char* szDirectory) { return Open(szDirectory, NULL); }
 	size				NumLookIn(void) { return maszLookIn.NumElements(); }
@@ -287,20 +285,21 @@ void TestFileChooserBrowse(void)
 		AssertInt(5, pChooser->GetList()->NumRows());
 		AssertInt(0, pChooser->GetList()->GetSelected());
 
-		//Delete, from the list, asks first, on the next tick; deleting selects the row after or before.
+		//Delete, from the list, asks first, from a posted call; deleting selects the row after or before.
 		iRow = FindTestRow(&pChooser, szDirectory, "d.txt");
 		AssertTrue(iRow > 0);
 		pChooser->GetList()->Select(iRow);
 		pFocus->Command(CIC_Delete, false);
-		AssertTrue(pChooser->IsDeletePending());
-		pChooser->ClearDeletePending();
+		AssertSize(1, pChooser->NumPosted());
+		pChooser->CancelPosted();
+		AssertSize(0, pChooser->NumPosted());
 		AssertTrue(pChooser->DeleteSelected());
 		AssertInt(4, pChooser->GetList()->NumRows());
 		AssertInt(-1, FindTestRow(&pChooser, szDirectory, "d.txt"));
 		AssertTrue(pChooser->GetList()->GetSelected() >= 0);
 		pChooser->GetList()->Select(-1);
 		pFocus->Command(CIC_Delete, false);
-		AssertFalse(pChooser->IsDeletePending());
+		AssertSize(0, pChooser->NumPosted());
 
 		//Hidden files are shown while the toggle is on, which keeps it highlighted.
 		WriteHiddenTestFile(szDirectory, ".hidden.txt");
@@ -347,10 +346,11 @@ void TestFileChooserBrowse(void)
 		pChooser->ItemActivated();
 		AssertString(szFullSub.Text(), pChooser->GetDirectory());
 
-		//New Folder's dialog isn't shown from the click, which is input, but on the chooser's next tick.
-		AssertFalse(pChooser->IsNewFolderPending());
+		//New Folder's dialog isn't shown from the click, which is input, but from a call posted to the chooser's window,
+		//which the chooser cancels as it goes.
+		AssertSize(0, pChooser->NumPosted());
 		pChooser->GetNewFolder()->Click();
-		AssertTrue(pChooser->IsNewFolderPending());
+		AssertSize(1, pChooser->NumPosted());
 		ORoot()->Remove(pChooser);
 		pChooser = NULL;
 
@@ -363,12 +363,12 @@ void TestFileChooserBrowse(void)
 		pChooser->GetFileName()->SetText("other.txt");
 		AssertTrue(pChooser->Approve());
 		AssertTrue(IsPathIn(pChooser->GetChosen(), szDirectory, "other.txt"));
-		AssertFalse(pChooser->IsReplacePending());
+		AssertSize(0, pChooser->NumPosted());
 
-		//Saving over a file that exists asks first, on the chooser's next tick.
+		//Saving over a file that exists asks first, from a posted call.
 		pChooser->GetFileName()->SetText("a");
 		AssertFalse(pChooser->Approve());
-		AssertTrue(pChooser->IsReplacePending());
+		AssertSize(1, pChooser->NumPosted());
 		AssertTrue(IsPathIn(pChooser->GetChosen(), szDirectory, "a.txt"));
 		ORoot()->Remove(pChooser);
 		pChooser = NULL;

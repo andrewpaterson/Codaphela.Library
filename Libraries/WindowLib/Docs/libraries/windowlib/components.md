@@ -212,14 +212,17 @@ owner and returns when it stops: the owner (and, if the owner is a floating tool
 tool windows) is disabled, gets no keys or pointer and isn't ticked, though it is still drawn; the owner's component
 input comes to the dialog until it closes, and then focus goes back to the owner.
 
-**A modal dialog is shown from a tick, never from an input action** (a key, a click, a menu item).  The input isn't
-re-entrant: reading it while it is being read isn't supported.  Code that wants a dialog in answer to input posts
-the call to the next tick ([`CWindow::Post`]), adds its command posted ([`CCommandSet::AddPosted`],
-[Input](input.md#commands)), or sets a pending flag its tick reads, as [`CFileChooser`] does for New Folder, Delete and
-"replace the existing file?".  [`CWindow::ShowModal`] says in the log when it is called while its owner, a window
-the owner floats over, or a tool window of theirs is handling input ([`CWindow::IsHandlingInput`]: a window counts
-itself in its input functions, the native input's and a test's or script's alike), and shows the dialog all the
-same; the HCP65 IDE's checks fail on that line.
+**A modal dialog is shown from a posted call, never from an input action** (a key, a click, a menu item) **or a
+tick.**  The input isn't re-entrant: reading it while it is being read isn't supported.  And ticks go on while the
+platform drags the window's frame, when the calls posted to it wait for the drag's end ([Backends](backends.md)): a
+dialog shown under the platform's loop would run its own inside it.  Code that wants a dialog posts the call to the
+window's next pass ([`CWindow::Post`]) or adds its command posted ([`CCommandSet::AddPosted`],
+[Input](input.md#commands)), as [`CFileChooser`] posts New Folder, Delete and "replace the existing file?" to its
+dialog's window.  [`CWindow::ShowModal`] says in the log when it is called while its owner, a window the owner
+floats over, or a tool window of theirs is handling input ([`CWindow::IsHandlingInput`]: a window counts itself in
+its input functions, the native input's and a test's or script's alike) or ticking ([`CWindow::IsInTick`]), and
+shows the dialog all the same; the HCP65 IDE's checks fail on that line.  A script's tick, a test's that drives the
+window as a person would, says so ([`CWindowTick::IsScript`]) and may show dialogs.
 
 | Class | Is |
 |---|---|
@@ -277,7 +280,8 @@ other overloads take a width, or a width and height.  A dialog can't be resized 
 components that can take it.
 
 A dialog runs its own tick ([`CDialogTick`]); its ticker ([`CDialog::SetTicker`]) is called each tick, outside the
-dialog's input, so a dialog can show another dialog over itself.
+dialog's input, to follow what the dialog waits for.  A dialog shown over it is posted to its window, as from any
+tick.
 
 A look made by [`SDialogLook::Init`] has no watcher.  One with a [`CDialogWatcher`] has it told of each dialog made
 with the look: [`CDialog::Show`] calls its `WatchDialog` just before the dialog is shown and its `StopWatchingDialog`
@@ -406,8 +410,9 @@ is forgotten ([`CFocus::Forget`] passes it on).  Times are passed in, as for the
 - **A combo box hears its list's clicks through [`CComponent::PopupItemClicked`] on the popup's owner**, not by
   listening to the menu, so [`CBaseObject::Free`] touches no other object (I chose this over changing how
   objects are freed, 2026-10-23).
-- **Dialogs are real native windows** (2026-10-23), shown modally from a tick, never from input, because
-  input isn't re-entrant.
+- **Dialogs are real native windows** (2026-10-23), shown modally from a posted call, never from input, because
+  input isn't re-entrant, nor from a tick (2026-12-08, WindowThreads.txt item D: "(c)", post them), because ticks
+  run inside the platform's frame drag.
 - **A form of rows is a component, [`CForm`], a grid** (2026-11-29: "Plan the form component", "A grid",
   "CForm."; the HCP65 IDE's CleanupPlan2 questions 3 to 3l): there was no form outside [`CDialog`], so the IDE and the
   emulator wrote its rules again by hand.  Every form's gaps are [`TM_DialogLabelGap`] beside labels and before a

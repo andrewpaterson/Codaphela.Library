@@ -97,6 +97,7 @@ protected:
 	Ptr<CWindowTheme>			mpTextMenuTheme;  //What it was made with, for the windows shown over this one.
 	bool						mbModal;  //It's being shown by ShowModal, a dialog.
 	int32						miInputDepth;  //How many of its input functions are running, for ShowModal to say it is called from input.
+	int32						miTickDepth;  //Its tick is running (not a script's), for ShowModal to say it is called from a tick.
 	bool						mbKeepsActive;  //It stays active when the platform's focus leaves it (SetKeepsActive).
 	CArray<CWindow>				maOwned;  //Tool windows shown over this one, run by its loop.
 	CComponentEvent<CWindow>	mcClosed;  //A tool window was closed by the platform, Alt+F4 say.
@@ -279,6 +280,9 @@ protected:
 	void					CreateOwned(void);
 	void					SetOwnedEnabled(bool bEnabled);
 	bool					IsInputBelow(void);
+	bool					IsTickBelow(void);
+	bool					IsBelow(bool (CWindow::*fIs)(void) const);
+	bool					IsInTick(void) const;
 };
 
 

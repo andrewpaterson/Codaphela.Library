@@ -10,7 +10,7 @@ typedef bool (*ScriptFrameFunc)(Ptr<CWindow> pWindow, int32 iFrame, void* pvCont
 
 
 //The window paints a frame (a reference window paints every pass), then the script changes it for the next one, until
-//the script stops it.
+//the script stops it.  A script: it may show dialogs from its tick, standing in for a person (CWindowTick::IsScript).
 class CScriptFramesTick : public CWindowTick
 {
 CONSTRUCTABLE(CScriptFramesTick);
@@ -46,6 +46,11 @@ public:
 			pWindow->Stop();
 		}
 		miFrame++;
+	}
+
+	bool IsScript(void) override
+	{
+		return true;
 	}
 };
 
