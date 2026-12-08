@@ -35,6 +35,9 @@ void CWinRefWindow::Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactor
 	CNativeWindow::Init(pcWindow, pcWindowFactory);
 	mbCreated = false;
 	mcWindowBounds.Init(pcBounds);
+	mcWindowedBounds.Init(pcBounds);
+	mcWindowedScreen.Init(0, 0, 0, 0);
+	mbWindowedScreen = false;
 	mszImagePath = szImagePath;
 	muiFrame = 0;
 	mcPresented.Init();
@@ -70,6 +73,13 @@ bool CWinRefWindow::CreateNativeWindow(void)
 	}
 	GetFactory()->GetScreen()->Add(this);
 	mbCreated = true;
+
+	//Asked to be fullscreen before it was on the screen.
+	if (mbFullscreen)
+	{
+		mbFullscreen = false;
+		SetFullscreen(true);
+	}
 	return true;
 }
 
@@ -328,4 +338,52 @@ const char* CWinRefWindow::GetTitle(void) const
 
 CWinRefPixels* CWinRefWindow::GetShown(void) { return &mcShown; }
 CWinRefWindowFactory* CWinRefWindow::GetFactory(void) const { return (CWinRefWindowFactory*)mpcWindowFactory; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A main window covers the whole reference screen, or goes back to its
+// size and place before.  False if the screen's size isn't known.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWinRefWindow::SetFullscreen(bool bFullscreen)
+{
+	CInt32Rect	cArea;
+
+	if (mpcOwner)
+	{
+		return false;
+	}
+	if (bFullscreen == mbFullscreen)
+	{
+		return true;
+	}
+	if (!mbCreated)
+	{
+		mbFullscreen = bFullscreen;
+		return true;
+	}
+
+	if (bFullscreen)
+	{
+		if (!GetScreenArea(&cArea))
+		{
+			return false;
+		}
+		mcWindowedBounds.Init(&mcWindowBounds);
+		mcWindowedScreen.Init(&mcScreenRectangle);
+		mbWindowedScreen = mbScreenRectangle;
+		CNativeWindow::SetScreenRectangle(&cArea);
+		mcWindowBounds.Init(0, 0, cArea.GetWidth(), cArea.GetHeight());
+	}
+	else
+	{
+		mcWindowBounds.Init(&mcWindowedBounds);
+		mcScreenRectangle.Init(&mcWindowedScreen);
+		mbScreenRectangle = mbWindowedScreen;
+	}
+	mbFullscreen = bFullscreen;
+	mpcWindow->Invalidate();
+	return true;
+}
 

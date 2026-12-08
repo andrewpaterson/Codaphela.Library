@@ -265,7 +265,29 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   `HCP65_IDE_VULKAN` set, so the IDE's checks run on Vulkan canvases.  Anything logged as an error fails the suite, so
   a Debug run fails on what the validation layer reports.  It passes on Linux on llvmpipe too.
 
-## Testing a backend
+## Fullscreen
+
+A main window can cover its monitor as a borderless window and go back to the window it was
+([`CWindow::SetFullscreen`], [`CWindow::ToggleFullscreen`], [`CWindow::IsFullscreen`]).  The display's mode is never
+changed: the window is only made as big as the monitor, so switching is quick, other windows and popups still work, and
+nothing is left in a strange mode if the program stops.  A window starts as a window; one asked to be fullscreen before
+it is shown is fullscreen when it is.  A dialog or a tool window can't be, and [`CWindow::SetFullscreen`] is false for
+one, as it is where the platform can't do it.
+
+There are no standard keys.  A program binds its own to [`CIC_ToggleFullscreen`] (a game binds Alt+Enter with
+[`CComponentInput::BindKeys`]); when nothing focussed takes it, [`CFocus::DispatchUnhandledCommand`] toggles the window.
+
+Each backend overrides [`CNativeWindow::SetFullscreen`]:
+
+| Backend | Fullscreen is |
+|---|---|
+| WinGdiLib | The window's style without its caption and frame (`WS_POPUP`) over the whole of the monitor it is most on, the taskbar covered (`MonitorFromWindow`, `rcMonitor`).  Its style and `WINDOWPLACEMENT` are kept and put back, maximised again if it was.  Alt+Enter's `WM_SYSCHAR` is eaten so Windows doesn't beep at it. |
+| X11Lib | EWMH's `_NET_WM_STATE_FULLSCREEN`: a `_NET_WM_STATE` client message to the root window, or the property set before the window is mapped.  The window manager moves and sizes it, and the window is laid out at its `ConfigureNotify`.  Without a window manager that does EWMH nothing happens. |
+| WinRefLib | The window covers the reference screen ([`CWinRefWindowFactory::SetScreenArea`]), and false if its size isn't known. |
+
+The window is laid out and painted again at its new size.  On Vulkan the swapchain is made again by the next present
+([`CVulkanSwapchain::Present`] remakes it when the size changes or it is out of date), so nothing more is needed there.
+
 
 - X errors only show in the log: after changing X11Lib, look for "X request" in a run's output.
 - The IDE's and LogiCim's checks read the window's canvas, not the screen, so they don't see a present that went
@@ -285,6 +307,8 @@ the Vulkan SDK to build; the loader is opened when the program runs.
 - The window factory is an object, held by everything it made, so it is freed after them.
 - Vulkan as the renderer of every native canvas, presenting through a swapchain per window, with the software
   backends kept (2026-11-14; built on Windows, WindowInputTester's `-vulkan`).
+- Fullscreen is borderless over the monitor, never a change of the display's mode, a feature any program can use,
+  starting in a window (2026-12-08, for Into Oblivion X's Alt+Enter).
 
 ## Not done
 
@@ -294,5 +318,7 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   device, which would be a new plan.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.
+- X11Lib's fullscreen hasn't been run on an X server yet; nor has a window that is fullscreen remembered so between
+  runs.
 - As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status
   bars) had only been compiled with MinGW, not run on Windows.

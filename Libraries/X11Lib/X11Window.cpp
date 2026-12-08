@@ -634,6 +634,7 @@ void CX11Window::SetMainHints(void)
 {
 	CX11WindowFactory*	pcFactory;
 	XSizeHints*			psHints;
+	Atom				ulFullscreen;
 
 	pcFactory = (CX11WindowFactory*)mpcWindowFactory;
 	psHints = XAllocSizeHints();
@@ -649,6 +650,13 @@ void CX11Window::SetMainHints(void)
 		}
 		XSetWMNormalHints(pcFactory->GetDisplay(), mulWindow, psHints);
 		XFree(psHints);
+	}
+
+	//Asked to be fullscreen before it was on the screen: the window manager maps it so (EWMH).
+	if (mbFullscreen)
+	{
+		ulFullscreen = pcFactory->InternAtom("_NET_WM_STATE_FULLSCREEN");
+		XChangeProperty(pcFactory->GetDisplay(), mulWindow, pcFactory->InternAtom("_NET_WM_STATE"), XA_ATOM, 32, PropModeReplace, (unsigned char*)&ulFullscreen, 1);
 	}
 }
 
@@ -1419,5 +1427,51 @@ void CX11Window::TitleChanged(void)
 		XStoreName(pcFactory->GetDisplay(), mulWindow, mpcWindow->GetWindowTitle());
 		XFlush(pcFactory->GetDisplay());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A main window asks the window manager (EWMH's _NET_WM_STATE_FULLSCREEN)
+// to cover its monitor with no frame, or to put it back.  The window
+// manager moves and sizes it, so the window is laid out again at its
+// ConfigureNotify.  Without a window manager that does EWMH nothing
+// happens.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CX11Window::SetFullscreen(bool bFullscreen)
+{
+	CX11WindowFactory*	pcFactory;
+	_XDisplay*			psDisplay;
+	XEvent				uEvent;
+
+	if (mpcOwner)
+	{
+		return false;
+	}
+	if (bFullscreen == mbFullscreen)
+	{
+		return true;
+	}
+	mbFullscreen = bFullscreen;
+	if (mulWindow == 0)
+	{
+		return true;
+	}
+
+	pcFactory = (CX11WindowFactory*)mpcWindowFactory;
+	psDisplay = pcFactory->GetDisplay();
+	memset(&uEvent, 0, sizeof(uEvent));
+	uEvent.xclient.type = ClientMessage;
+	uEvent.xclient.window = mulWindow;
+	uEvent.xclient.message_type = pcFactory->InternAtom("_NET_WM_STATE");
+	uEvent.xclient.format = 32;
+	uEvent.xclient.data.l[0] = bFullscreen ? 1 : 0;  //_NET_WM_STATE_ADD or _NET_WM_STATE_REMOVE.
+	uEvent.xclient.data.l[1] = (long)pcFactory->InternAtom("_NET_WM_STATE_FULLSCREEN");
+	uEvent.xclient.data.l[2] = 0;
+	uEvent.xclient.data.l[3] = 1;  //Asked for by an application.
+	XSendEvent(psDisplay, RootWindow(psDisplay, pcFactory->GetScreen()), False, SubstructureRedirectMask | SubstructureNotifyMask, &uEvent);
+	XFlush(psDisplay);
+	return true;
 }
 

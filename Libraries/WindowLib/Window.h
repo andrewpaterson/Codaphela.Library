@@ -152,6 +152,9 @@ public:
 	void						GetPointerScreenPosition(SInt32Vec2* psDest);
 	bool						CloseOnePopup(Ptr<CComponent> pContent);
 	bool						GetScreenArea(CInt32Rect* pcDest);
+	bool						SetFullscreen(bool bFullscreen);
+	bool						IsFullscreen(void) const;
+	bool						ToggleFullscreen(void);
 	void						UpdateCursor(void);
 	void						Raise(void);
 	void						SetWindowSize(int32 iWidth, int32 iHeight);

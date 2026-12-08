@@ -76,6 +76,7 @@ public:
 	void	Raise(void) override;
 	void	RequestActivate(void) override;
 	void	TitleChanged(void) override;
+	bool	SetFullscreen(bool bFullscreen) override;
 
 	void	HandleEvent(_XEvent* puEvent);
 	void	PresentIfPending(void);

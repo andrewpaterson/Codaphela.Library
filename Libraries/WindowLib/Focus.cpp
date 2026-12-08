@@ -569,7 +569,8 @@ bool CFocus::DispatchEvent(SComponentInputEvent* psEvent)
 // to the window a tool window floats over, so the application's commands
 // work wherever the keys are.  Keys bound to an application's command
 // (CIC_Command) run it, from the window's commands or its owner's, and
-// let go (CIC_CommandReleased) end it if it's held.
+// let go (CIC_CommandReleased) end it if it's held.  CIC_ToggleFullscreen
+// that nothing took toggles the window's fullscreen.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFocus::DispatchUnhandledCommand(SComponentInputEvent* psEvent)
@@ -602,10 +603,14 @@ bool CFocus::DispatchUnhandledCommand(SComponentInputEvent* psEvent)
 	if (pOwner.IsNotNull())
 	{
 		pContent = pOwner->GetContainer();
-		if (pContent.IsNotNull())
+		if (pContent.IsNotNull() && pOwner->GetFocus()->Dispatch(pContent, psEvent))
 		{
-			return pOwner->GetFocus()->Dispatch(pContent, psEvent);
+			return true;
 		}
+	}
+	if (psEvent->eCommand == CIC_ToggleFullscreen)
+	{
+		return mpWindow->ToggleFullscreen();
 	}
 	return false;
 }

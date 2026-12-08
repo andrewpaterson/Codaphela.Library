@@ -45,6 +45,7 @@ protected:
 	bool			mbTool;  //Owned but not modal: a floating tool window with no frame, drawn by WindowLib, see SetTool.
 	CInt32Rect		mcScreenRectangle;  //Where the client area is on the screen, when known, see SetScreenRectangle.
 	bool			mbScreenRectangle;  //mcScreenRectangle has been set, or read from the platform.
+	bool			mbFullscreen;  //A borderless window covering its monitor, see SetFullscreen.
 	ENativeCursor	meCursor;
 
 public:
@@ -78,6 +79,8 @@ public:
 	virtual	void			RequestActivate(void);
 	virtual	void			TitleChanged(void);
 	virtual	void			CancelMove(void);
+	virtual	bool			SetFullscreen(bool bFullscreen);
+			bool			IsFullscreen(void) const;
 			bool			ApproveClose(void);
 
 protected:

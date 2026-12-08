@@ -2416,6 +2416,46 @@ bool CWindow::GetScreenArea(CInt32Rect* pcDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The window becomes a borderless one covering its monitor, or goes back
+// to the window it was (CNativeWindow::SetFullscreen); it's laid out again
+// at its new size.  False if the platform, or a dialog, can't.  Binding
+// keys to CIC_ToggleFullscreen (Alt+Enter, say) toggles it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::SetFullscreen(bool bFullscreen)
+{
+	if (!mpcNativeWindow->SetFullscreen(bFullscreen))
+	{
+		return false;
+	}
+	InvalidateLayout();
+	Invalidate();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::IsFullscreen(void) const
+{
+	return mpcNativeWindow->IsFullscreen();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindow::ToggleFullscreen(void)
+{
+	return SetFullscreen(!IsFullscreen());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pointer takes the shape of the component dragging, or else of the
 // component under it or its nearest parent with a shape.
 //

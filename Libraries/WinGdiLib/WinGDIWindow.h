@@ -40,6 +40,8 @@ protected:
 	HANDLE			mhWaitTimer;  //WaitForEvents' high resolution timer, NULL until the first timed wait or where Windows has none.
 	bool			mbWaitTimerTried;
 	bool			mbMoveLoop;  //Windows' move loop is dragging or sizing the frame, between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE.
+	uint32			muiWindowedStyle;  //The window's style before it went fullscreen,
+	WINDOWPLACEMENT	msWindowedPlacement;  //and where it was.
 
 public:
 	void	Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
@@ -70,6 +72,7 @@ public:
 	void	RequestActivate(void) override;
 	void	TitleChanged(void) override;
 	void	CancelMove(void) override;
+	bool	SetFullscreen(bool bFullscreen) override;
 	void	MoveLoopStarted(void);
 	void	MoveLoopTimer(void);
 	void	MoveLoopEnded(void);
@@ -85,6 +88,9 @@ public:
 	void	Resized(void);
 	void	GetMinimumTrackSize(POINT* psDest);
 	HWND	GetHWnd(void) const;
+protected:
+	bool	EnterFullscreen(void);
+	void	LeaveFullscreen(void);
 };
 
 

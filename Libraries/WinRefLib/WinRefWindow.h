@@ -35,6 +35,9 @@ class CWinRefWindow : public CNativeWindow
 CONSTRUCTABLE(CWinRefWindow);
 protected:
 	CInt32Rect		mcWindowBounds;
+	CInt32Rect		mcWindowedBounds;  //Before it went fullscreen,
+	CInt32Rect		mcWindowedScreen;  //and where it was on the screen,
+	bool			mbWindowedScreen;  //if that was known.
 	bool			mbCreated;
 	char*			mszImagePath;
 	uint64			muiFrame;
@@ -64,6 +67,7 @@ public:
 	void			SetScreenRectangle(CInt32Rect* pcRectangle) override;
 	bool			IsCreated(void) const override;
 	bool			GetScreenArea(CInt32Rect* pcDest) override;
+	bool			SetFullscreen(bool bFullscreen) override;
 
 	CWinRefPixels*	GetShown(void);
 	const char*		GetTitle(void) const;

@@ -74,6 +74,8 @@ void CWinGDIWindow::Init(CWindow* pcWindow, CNativeWindowFactory * pcWindowFacto
 	mhWaitTimer = NULL;
 	mbWaitTimerTried = false;
 	mbMoveLoop = false;
+	muiWindowedStyle = 0;
+	memset(&msWindowedPlacement, 0, sizeof(msWindowedPlacement));
 }
 
 
@@ -343,6 +345,15 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT uiMessage, WPARAM wParam, LPARAM lPa
 			}
 			break;
 		}
+	case WM_SYSCHAR:
+		{
+			//Alt+Enter is a key a program binds (to CIC_ToggleFullscreen, say): without a menu Windows would beep at it.
+			if (wParam == '\r')
+			{
+				return 0;
+			}
+			break;
+		}
 	}
 
 	return DefWindowProcA(hWnd, uiMessage, wParam, lParam);
@@ -458,6 +469,12 @@ bool CWinGDIWindow::CreateNativeWindow(void)
 		pcFactory->SetHWnd(mhWnd);
 	}
 
+	//Asked to be fullscreen before it was on the screen.
+	if (mbFullscreen)
+	{
+		mbFullscreen = false;
+		EnterFullscreen();
+	}
 	return true;
 }
 
@@ -1106,5 +1123,84 @@ void CWinGDIWindow::TitleChanged(void)
 	{
 		SetWindowTextA(mhWnd, mpcWindow->GetWindowTitle());
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A main window becomes a borderless popup covering the monitor it's
+// most on, or goes back to its style and place before.  Windows sends
+// WM_SIZE, so it's laid out and drawn again at its new size (a Vulkan
+// window's swapchain is made again for it).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWinGDIWindow::SetFullscreen(bool bFullscreen)
+{
+	if (mpcOwner)
+	{
+		return false;
+	}
+	if (bFullscreen == mbFullscreen)
+	{
+		return true;
+	}
+	if (mhWnd == NULL)
+	{
+		mbFullscreen = bFullscreen;
+		return true;
+	}
+	if (bFullscreen)
+	{
+		return EnterFullscreen();
+	}
+	LeaveFullscreen();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The style without its frame and caption, over the whole of the
+// monitor (not just its work area: the taskbar is covered).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWinGDIWindow::EnterFullscreen(void)
+{
+	HMONITOR	hMonitor;
+	MONITORINFO	sMonitor;
+
+	msWindowedPlacement.length = sizeof(msWindowedPlacement);
+	if (!GetWindowPlacement(mhWnd, &msWindowedPlacement))
+	{
+		return false;
+	}
+	hMonitor = MonitorFromWindow(mhWnd, MONITOR_DEFAULTTONEAREST);
+	sMonitor.cbSize = sizeof(sMonitor);
+	if (!GetMonitorInfoA(hMonitor, &sMonitor))
+	{
+		return false;
+	}
+
+	muiWindowedStyle = (uint32)GetWindowLongPtrA(mhWnd, GWL_STYLE);
+	mbFullscreen = true;
+	SetWindowLongPtrA(mhWnd, GWL_STYLE, (LONG_PTR)((muiWindowedStyle & ~(uint32)WS_OVERLAPPEDWINDOW) | WS_POPUP));
+	SetWindowPos(mhWnd, HWND_TOP, sMonitor.rcMonitor.left, sMonitor.rcMonitor.top, sMonitor.rcMonitor.right - sMonitor.rcMonitor.left, sMonitor.rcMonitor.bottom - sMonitor.rcMonitor.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+	mpcWindow->Invalidate();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The style and place it had, maximised again if it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWinGDIWindow::LeaveFullscreen(void)
+{
+	mbFullscreen = false;
+	SetWindowLongPtrA(mhWnd, GWL_STYLE, (LONG_PTR)muiWindowedStyle);
+	SetWindowPlacement(mhWnd, &msWindowedPlacement);
+	SetWindowPos(mhWnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+	mpcWindow->Invalidate();
 }
 

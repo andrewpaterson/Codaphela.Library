@@ -1288,6 +1288,40 @@ void TestKeymapWindowCommands(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Keys bound to CIC_ToggleFullscreen (a game's Alt+Enter) that nothing
+// focussed takes toggle the window's fullscreen.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestKeymapFullscreen(void)
+{
+	CChars				szLog;
+	CKeymapTestWindow	cTest;
+
+	szLog.Init();
+	cTest.Init(&szLog);
+	AssertTrue(cTest.cInput.BindKeys("Alt+Enter", CIC_ToggleFullscreen));
+	cTest.FocusField();
+	AssertFalse(cTest.pWindow->IsFullscreen());
+	cTest.cDevices.Press("Left Alt");
+	cTest.cDevices.Tap("Enter");
+	cTest.cDevices.Release("Left Alt");
+	AssertTrue(cTest.pWindow->IsFullscreen());
+	AssertLog("");
+	cTest.cDevices.Press("Left Alt");
+	cTest.cDevices.Tap("Enter");
+	cTest.cDevices.Release("Left Alt");
+	AssertFalse(cTest.pWindow->IsFullscreen());
+	cTest.cDevices.Tap("Enter");
+	AssertFalse(cTest.pWindow->IsFullscreen());
+	AssertLog("Enter;");
+
+	cTest.Kill();
+	szLog.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The standard actions as commands: every key does as it did until it is
 // changed, the Edit commands show theirs, and changing one changes it in
 // the editor alone.
@@ -1979,6 +2013,7 @@ void TestKeymap(void)
 	TestKeymapMouseButtons();
 	TestKeymapGamepad();
 	TestKeymapWindowCommands();
+	TestKeymapFullscreen();
 	TestKeymapEditCommands();
 	TestKeymapEditCommandsStandard();
 	TestKeymapFile();

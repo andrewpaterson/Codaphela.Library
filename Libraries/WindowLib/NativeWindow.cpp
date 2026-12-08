@@ -42,6 +42,7 @@ void CNativeWindow::Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactor
 	mbTool = false;
 	mcScreenRectangle.Init(0, 0, 0, 0);
 	mbScreenRectangle = false;
+	mbFullscreen = false;
 	meCursor = NC_Arrow;
 }
 
@@ -419,4 +420,28 @@ void CNativeWindow::SignalPresentDamage(CDamageArea* pcDamage)
 bool CNativeWindow::ApproveClose(void)
 {
 	return mpcWindow->ApproveClose();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A borderless window covering the monitor it's on, or the window it was
+// before (Docs/libraries/windowlib/backends.md).  Only a main window can
+// be; one not on the screen yet becomes it when it's created.  A platform
+// that can do it overrides this; here nothing changes and it's false.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNativeWindow::SetFullscreen(bool bFullscreen)
+{
+	return bFullscreen == mbFullscreen;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CNativeWindow::IsFullscreen(void) const
+{
+	return mbFullscreen;
 }

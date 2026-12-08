@@ -460,6 +460,78 @@ void TestRefWindowScreenInput(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Fullscreen a window covers the screen, and goes back to the size it
+// was; asked for before it's shown, it's fullscreen when it is.  Without
+// the screen's size it can't be.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRefWindowScreenFullscreen(void)
+{
+	Ptr<CWinRefWindowFactory>	pFactory;
+	CInt32Rect					cScreen;
+	CInt32Rect					cRect;
+
+	ObjectsInit();
+	pFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 48, (char*)NULL);
+	pFactory->SetCheckPresents(true);
+	{
+		SScreenWindow	sWindow;
+
+		sWindow.Init("Fullscreen", &pFactory, Set32BitColour(0, 0, 1.0f), 1);
+		AssertTrue(sWindow.pWindow->Show());
+		AssertFalse(sWindow.pWindow->IsFullscreen());
+		AssertFalse(sWindow.pWindow->SetFullscreen(true));
+		AssertFalse(sWindow.pWindow->IsFullscreen());
+
+		cScreen.Init(0, 0, 80, 60);
+		pFactory->SetScreenArea(&cScreen);
+		AssertTrue(sWindow.pWindow->SetFullscreen(true));
+		AssertTrue(sWindow.pWindow->IsFullscreen());
+		AssertTrue(sWindow.pWindow->SetFullscreen(true));
+		sWindow.pWindow->Paint();
+		AssertInt(80, sWindow.GetNative()->GetShown()->GetWidth());
+		AssertInt(60, sWindow.GetNative()->GetShown()->GetHeight());
+		sWindow.pWindow->GetScreenRectangle(&cRect);
+		AssertInt(0, cRect.GetLeft());
+		AssertInt(0, cRect.GetTop());
+		AssertInt(80, cRect.GetWidth());
+		AssertInt(60, cRect.GetHeight());
+
+		//The command nothing takes toggles it.
+		sWindow.pWindow->InputCommand(CIC_ToggleFullscreen, true);
+		AssertFalse(sWindow.pWindow->IsFullscreen());
+		sWindow.pWindow->Paint();
+		AssertInt(64, sWindow.GetNative()->GetShown()->GetWidth());
+		AssertInt(48, sWindow.GetNative()->GetShown()->GetHeight());
+		AssertSize(0, pFactory->GetScreen()->NumMismatches());
+		sWindow.Kill();
+	}
+	{
+		SScreenWindow	sWindow;
+
+		sWindow.Init("Fullscreen First", &pFactory, Set32BitColour(0, 1.0f, 0), 1);
+		AssertTrue(sWindow.pWindow->SetFullscreen(true));
+		AssertTrue(sWindow.pWindow->IsFullscreen());
+		AssertTrue(sWindow.pWindow->Show());
+		AssertInt(80, sWindow.GetNative()->GetShown()->GetWidth());
+		AssertInt(60, sWindow.GetNative()->GetShown()->GetHeight());
+		AssertTrue(sWindow.pWindow->ToggleFullscreen());
+		AssertFalse(sWindow.pWindow->IsFullscreen());
+		sWindow.pWindow->Paint();
+		AssertInt(64, sWindow.GetNative()->GetShown()->GetWidth());
+		AssertInt(48, sWindow.GetNative()->GetShown()->GetHeight());
+		AssertSize(0, pFactory->GetScreen()->NumMismatches());
+		sWindow.Kill();
+	}
+	AssertTrue(ORoot()->RemoveAll());
+	pFactory = NULL;
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestRefWindowScreen(void)
@@ -472,6 +544,7 @@ void TestRefWindowScreen(void)
 	TestRefWindowScreenWait();
 	TestRefWindowScreenFrameInterval();
 	TestRefWindowScreenInput();
+	TestRefWindowScreenFullscreen();
 
 	TestStatistics();
 }
