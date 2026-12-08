@@ -109,12 +109,15 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
       Libc65's stdio.cpp and what it stands on added as library units (linked only if used), and a step limit from
       the environment.  This is step 4's runner in its first form, built in a private copy; it is committed only
       as part of step 4.
-    - Generate 300 programs (seeds 1 to 300) with --lang-cpp and each of three option sets:
+    - First: does this compiler take a C unit as C (a .c file through CCPP65Builder, and Csmith's C: void* to other
+      pointers without a cast, tentative definitions)?  Seed 1's C program tried on both targets says.  If not, C
+      is counted as refused, and why goes in the list.
+    - Generate 300 programs (seeds 1 to 300) with each of three option sets:
         a. Csmith's defaults with --no-float (the default) and --no-argc;
         b. a. with --no-bitfields --no-unions --no-volatiles --no-packed-struct;
         c. b. with --no-math64 --no-longlong.
       Each set both as C++ (--lang-cpp, built by g++ -std=gnu++14) and as C (gcc -std=c99): see Status, 2026-12-08.
-    - For each: does g++ -std=c++14 -m32 accept it, and does the native program end within 5 s; does this compiler
+    - For each: does g++ (or gcc) -m32 accept it, and does the native program end within 5 s; does this compiler
       accept it on each target; does it link; does it end within the step limit.
     - Measures: the share of programs accepted on each target and set; the refusals' messages counted and grouped
       (each group a candidate finding of the "valid code refused" kind, or a gap the plans already list); the
@@ -124,16 +127,18 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
       already listed there is counted, not reported again.
 
 2.  How much the width of int changes Csmith's checksums.
-    - For the programs of step 1's best set that build: their checksums from g++ -m32 and -m64, and, if question 2
-      allows it, from avr-gcc under simavr (int 16, long 32, long long 64), with and without "integer size = 2" in
+    - First, the AVR reference itself: how a program's printf reaches simavr's output (Csmith's platform_avr.h, or
+      a small putchar of our own), which core to simulate (the one with the most RAM simavr offers: the ATmega2560
+      has 8 KB; simavr --list-cores says whether any has more), and whether seed 1's program fits and prints the
+      checksum gcc -m32 prints.
+    - For the programs of step 1's best set that build: their checksums from g++ -m32 and -m64, and from avr-gcc
+      under simavr (int 16, long 32, long long 64), generated with and without "integer size = 2" in
       platform.info.
     - Measures: how many checksums differ between -m32 and -m64 (the long width alone), and between -m32 and the 16
       bit int reference (the promotions).  The second count is how many W65C816 findings would be false against
-      g++.  Also whether --int-size 2 brings it down, and whether the AVR reference itself fits: its memory (simavr
-      simulates a real AVR, at most 8 KB of RAM for an ATmega2560; Csmith's globals may not fit) and its speed.
-    - If question 2 goes the other way (no AVR): the same count is estimated by running the W65C816 and the 65C64
-      on the same programs and reading the first 20 differences by hand.  That is slower and less sure: a
-      difference might be a W65C816 bug.
+      g++.  Also whether "integer size = 2" brings it down, how many programs don't fit the AVR's RAM (those can't
+      be checked against it), and how long a program takes under simavr.
+    - If the AVR can't hold most programs, that is reported with the counts, and question 3 is asked with them.
 
 3.  YARPGen, only if steps 1 and 2 leave Csmith short (question 3).
     - Build it; generate 100 programs with --std=c (main) and 100 with v1's C99; count as in step 1, and measure the
