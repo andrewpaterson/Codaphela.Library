@@ -6,6 +6,7 @@
 #include "Assembler65Lib/AsmW65C816StackWalker.h"
 #include "Assembler65Lib/AsmW65C816FrameCheck.h"
 #include "Assembler65Lib/Asm65C64FrameCheck.h"
+#include "Assembler65Lib/Asm65C64StackWalker.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
 #include "TestCPPW65C816.h"
@@ -41,7 +42,7 @@ static const STestCPP65DebugBuild	gasTestCPP65DebugBuilds[] = { { CPPT_W65C816, 
 struct STestCPP65Debug
 {
 	CCPP65Builder			cBuilder;
-	CAsm65DebugRecords*		pcRecords;
+	CAsmDebugRecords*		pcRecords;
 	CAsm65Memory			cMemory;
 	CFastW65C816			cFastW65C816;
 	CFast65C64				cFast65C64;
@@ -49,7 +50,7 @@ struct STestCPP65Debug
 	CAsm65C64FrameCheck		cCheck65C64;
 	CAsm65FrameCheck*		pcCheck;
 	CAsm65StackWalker*		pcWalker;
-	CArrayAsm65StackFrames	asFrames;
+	CArrayAsmStackFrames	asFrames;
 	CCPP65DebugValues		cValues;
 	CCPP65DebugWatch		cWatch;
 	bool					bLoaded;
@@ -180,15 +181,15 @@ static const char* TestCPP65DebugFor(STestCPP65Debug* psDebug, const char* szW65
 // The processor's registers as they are.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestCPP65DebugRegisters(STestCPP65Debug* psDebug, SAsm65StackRegisters* psRegisters)
+static void TestCPP65DebugRegisters(STestCPP65Debug* psDebug, SAsmStackRegisters* psRegisters)
 {
 	if (psDebug->pcCheck == &psDebug->cCheck65C64)
 	{
-		psRegisters->Init(&psDebug->cFast65C64, ASS_Kernel);
+		Asm65C64StackRegisters(psRegisters, &psDebug->cFast65C64, ASS_Kernel);
 	}
 	else
 	{
-		psRegisters->Init(&psDebug->cFastW65C816, ASS_Kernel);
+		AsmW65C816StackRegisters(psRegisters, &psDebug->cFastW65C816, ASS_Kernel);
 	}
 }
 
@@ -201,7 +202,7 @@ static void TestCPP65DebugRegisters(STestCPP65Debug* psDebug, SAsm65StackRegiste
 //////////////////////////////////////////////////////////////////////////
 static size TestCPP65DebugWalk(STestCPP65Debug* psDebug)
 {
-	SAsm65StackRegisters	sRegisters;
+	SAsmStackRegisters		sRegisters;
 
 	TestCPP65DebugRegisters(psDebug, &sRegisters);
 	return psDebug->pcWalker->Walk(&sRegisters, &psDebug->asFrames, 64);
@@ -241,10 +242,10 @@ static void TestCPP65DebugKill(STestCPP65Debug* psDebug)
 // fails): it starts there, and its body is in it.
 //
 //////////////////////////////////////////////////////////////////////////
-static SAsm65DebugFunction* TestCPP65DebugFunction(STestCPP65Debug* psDebug, const char* szLabel)
+static SAsmDebugFunction* TestCPP65DebugFunction(STestCPP65Debug* psDebug, const char* szLabel)
 {
 	int64					iAddress;
-	SAsm65DebugFunction*	psFunction;
+	SAsmDebugFunction*		psFunction;
 
 	iAddress = -1;
 	AssertTrue(psDebug->cBuilder.GetSymbol(szLabel, &iAddress));
@@ -268,10 +269,10 @@ static SAsm65DebugFunction* TestCPP65DebugFunction(STestCPP65Debug* psDebug, con
 // below jsl's push; or by following its code.  Its variables are from D.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertCPP65DebugFrame(STestCPP65Debug* psDebug, const char* szLabel, const char* szName, EAsm65DebugFrame eFrame)
+static void AssertCPP65DebugFrame(STestCPP65Debug* psDebug, const char* szLabel, const char* szName, EAsmDebugFrame eFrame)
 {
 	static const char*		aszFrames[] = { "follow", "register", "memory" };
-	SAsm65DebugFunction*	psFunction;
+	SAsmDebugFunction*		psFunction;
 	CChars					szExpected;
 	CChars					szActual;
 
@@ -393,7 +394,7 @@ void TestCPP65DebugFrames(void)
 // The function named szName, NULL if there is none (which fails).
 //
 //////////////////////////////////////////////////////////////////////////
-static SAsm65DebugFunction* TestCPP65DebugNamed(STestCPP65Debug* psDebug, const char* szName)
+static SAsmDebugFunction* TestCPP65DebugNamed(STestCPP65Debug* psDebug, const char* szName)
 {
 	size	ui;
 
@@ -416,10 +417,10 @@ static SAsm65DebugFunction* TestCPP65DebugNamed(STestCPP65Debug* psDebug, const 
 // to iLast.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertCPP65DebugVariable(STestCPP65Debug* psDebug, SAsm65DebugFunction* psFunction, size uiIndex, const char* szName, bool bParameter, const char* szType, EAsm65DebugWhere eWhere, uint32 uiFirst, uint32 uiLast)
+static void AssertCPP65DebugVariable(STestCPP65Debug* psDebug, SAsmDebugFunction* psFunction, size uiIndex, const char* szName, bool bParameter, const char* szType, EAsmDebugWhere eWhere, uint32 uiFirst, uint32 uiLast)
 {
-	SAsm65DebugVariable*	psVariable;
-	SAsm65DebugType*		psType;
+	SAsmDebugVariable*		psVariable;
+	SAsmDebugType*			psType;
 
 	psVariable = psFunction ? psDebug->pcRecords->GetVariable(psFunction, uiIndex) : NULL;
 	AssertTrue(psVariable != NULL);
@@ -455,10 +456,10 @@ static void AssertCPP65DebugVariable(STestCPP65Debug* psDebug, SAsm65DebugFuncti
 void TestCPP65DebugVariables(void)
 {
 	STestCPP65Debug		sDebug;
-	SAsm65DebugFunction*	psFunction;
-	SAsm65DebugType*		psType;
-	SAsm65DebugMember*		psMember;
-	SAsm65DebugGlobal*		psGlobal;
+	SAsmDebugFunction*		psFunction;
+	SAsmDebugType*			psType;
+	SAsmDebugMember*		psMember;
+	SAsmDebugGlobal*		psGlobal;
 	int64					iLabel;
 
 	TestCPP65DebugBuild(&sDebug,
@@ -603,7 +604,7 @@ static bool TestCPP65DebugRunTo(STestCPP65Debug* psDebug, uint32 uiLine)
 //////////////////////////////////////////////////////////////////////////
 static const char* TestCPP65DebugFrameName(STestCPP65Debug* psDebug, size uiFrame)
 {
-	SAsm65StackFrame*	psFrame;
+	SAsmStackFrame*		psFrame;
 
 	if (uiFrame >= psDebug->asFrames.NumElements())
 	{
@@ -623,8 +624,8 @@ static const char* TestCPP65DebugFrameName(STestCPP65Debug* psDebug, size uiFram
 //////////////////////////////////////////////////////////////////////////
 static bool TestCPP65DebugValue(STestCPP65Debug* psDebug, size uiFrame, const char* szName, SCPP65DebugValue* psValue)
 {
-	SAsm65StackFrame*		psFrame;
-	SAsm65DebugVariable*	psVariable;
+	SAsmStackFrame*			psFrame;
+	SAsmDebugVariable*		psVariable;
 	size					ui;
 
 	psFrame = (uiFrame < psDebug->asFrames.NumElements()) ? psDebug->asFrames.Get(uiFrame) : NULL;
@@ -798,7 +799,7 @@ static bool TestCPP65DebugEdit(STestCPP65Debug* psDebug, size uiFrame, const cha
 void TestCPP65DebugStack(void)
 {
 	STestCPP65Debug				sDebug;
-	SAsm65DebugGlobal*				psGlobal;
+	SAsmDebugGlobal*				psGlobal;
 	size							uiBuild;
 	int								i;
 
@@ -1228,14 +1229,14 @@ static const char* gszTestCPP65DebugRelease =
 //////////////////////////////////////////////////////////////////////////
 //
 // Where the variable szName of the function named szFunction is kept
-// (EAsm65DebugWhere), -1 if it isn't described.  A register function's
+// (EAsmDebugWhere), -1 if it isn't described.  A register function's
 // variables are its body's (an entry of its own after its stub).
 //
 //////////////////////////////////////////////////////////////////////////
 static int TestCPP65DebugWhere(STestCPP65Debug* psDebug, const char* szFunction, const char* szName)
 {
-	SAsm65DebugFunction*	psFunction;
-	SAsm65DebugVariable*	psVariable;
+	SAsmDebugFunction*		psFunction;
+	SAsmDebugVariable*		psVariable;
 	size					uiFunction;
 	size					ui;
 
@@ -1347,7 +1348,7 @@ void TestCPP65DebugReleaseInlined(void)
 {
 	static const ECPPTarget	aeTargets[] = { CPPT_W65C816, CPPT_65C64 };
 	STestCPP65Debug			sDebug;
-	SAsm65StackRegisters	sRegisters;
+	SAsmStackRegisters		sRegisters;
 	CChars					szWrong;
 	size					uiTarget;
 
@@ -1445,7 +1446,7 @@ void TestCPP65DebugReleaseInlined(void)
 //////////////////////////////////////////////////////////////////////////
 static void AssertCPP65DebugLocals(STestCPP65Debug* psDebug, size uiFrame, const char* szExpected)
 {
-	SAsm65StackFrame*	psFrame;
+	SAsmStackFrame*		psFrame;
 	CArrayUint32		auiVisible;
 	CChars				sz;
 	size				ui;
@@ -1531,8 +1532,8 @@ void TestCPP65DebugWindows(void)
 		"	return (int)(lResult / 100) + i;\n"					//19
 		"}\n";														//20
 	STestCPP65Debug				sDebug;
-	SAsm65StackFrame				sCaller;
-	SAsm65StackRegisters			sRegisters;
+	SAsmStackFrame					sCaller;
+	SAsmStackRegisters				sRegisters;
 	SCPP65DebugValue				sValue;
 	CChars							sz;
 	size							uiBuild;
@@ -1595,10 +1596,10 @@ void TestCPP65DebugWindows(void)
 //////////////////////////////////////////////////////////////////////////
 static void AssertCPP65DebugDescribed(STestCPP65Debug* psDebug, const char* szName, size uiNth, const char* szExpected)
 {
-	CAsm65DebugRecords*		pcRecords;
-	SAsm65DebugFunction*	psFunction;
-	SAsm65DebugSaved*		psSaved;
-	EAsm65DebugProcessor	eProcessor;
+	CAsmDebugRecords*		pcRecords;
+	SAsmDebugFunction*		psFunction;
+	SAsmDebugSaved*			psSaved;
+	EAsmDebugProcessor		eProcessor;
 	CChars					sz;
 	size					ui;
 
@@ -1622,18 +1623,18 @@ static void AssertCPP65DebugDescribed(STestCPP65Debug* psDebug, const char* szNa
 	switch (psFunction->uiFrame)
 	{
 	case ADF_Register:
-		sz.Append(Asm65DebugRegisterName(eProcessor, psFunction->uiFrameRegister))->Append(" + ")->Append(psFunction->iFrameOffset);
+		sz.Append(AsmDebugRegisterName(eProcessor, psFunction->uiFrameRegister))->Append(" + ")->Append(psFunction->iFrameOffset);
 		break;
 	case ADF_Memory:
-		sz.Append('[')->Append(Asm65DebugRegisterName(eProcessor, psFunction->uiFrameRegister))->Append(" + ")->Append(psFunction->iFrameOffset)->Append("] + ")->Append(psFunction->iFrameAdjust);
+		sz.Append('[')->Append(AsmDebugRegisterName(eProcessor, psFunction->uiFrameRegister))->Append(" + ")->Append(psFunction->iFrameOffset)->Append("] + ")->Append(psFunction->iFrameAdjust);
 		break;
 	default:
 		sz.Append("follow");
 		break;
 	}
-	if (psFunction->uiBase != ASM65_DEBUG_FRAME)
+	if (psFunction->uiBase != ASM_DEBUG_FRAME)
 	{
-		sz.Append(", base ")->Append(Asm65DebugRegisterName(eProcessor, psFunction->uiBase));
+		sz.Append(", base ")->Append(AsmDebugRegisterName(eProcessor, psFunction->uiBase));
 	}
 	for (ui = 0; ui < psFunction->uiNumSaved; ui++)
 	{
@@ -1645,7 +1646,7 @@ static void AssertCPP65DebugDescribed(STestCPP65Debug* psDebug, const char* szNa
 		}
 		else
 		{
-			sz.Append(Asm65DebugRegisterName(eProcessor, psSaved->uiWhat));
+			sz.Append(AsmDebugRegisterName(eProcessor, psSaved->uiWhat));
 		}
 		sz.Append(' ')->Append(psSaved->iOffset);
 	}
@@ -1757,10 +1758,10 @@ void TestCPP65DebugMarkersChangeNoCode(void)
 //////////////////////////////////////////////////////////////////////////
 static size TestCPP65DebugRunReading(STestCPP65Debug* psDebug, CMapStringInt* pcSeen, bool bRecord, CChars* pszWrong)
 {
-	SAsm65StackRegisters	sRegisters;
-	SAsm65StackFrame*		psFrame;
-	SAsm65DebugVariable*	psVariable;
-	SAsm65DebugType*		psType;
+	SAsmStackRegisters		sRegisters;
+	SAsmStackFrame*			psFrame;
+	SAsmDebugVariable*		psVariable;
+	SAsmDebugType*			psType;
 	SCPP65DebugValue		sValue;
 	CChars					szKey;
 	uint64					uiValue;
@@ -2009,7 +2010,7 @@ void TestCPP65DebugReleaseThis(void)
 void TestCPP65DebugFramelessParameters(void)
 {
 	STestCPP65Debug			sDebug;
-	SAsm65DebugFunction*	psFunction;
+	SAsmDebugFunction*		psFunction;
 	CChars					szWrong;
 
 	TestCPP65DebugBuild(&sDebug,
@@ -2024,7 +2025,7 @@ void TestCPP65DebugFramelessParameters(void)
 		"}\n", TCB_Release, CPPT_65C64);
 	psFunction = TestCPP65DebugNamed(&sDebug, "Five");
 	AssertTrue(psFunction != NULL);
-	AssertInt(ASM65_DEBUG_FRAME, psFunction->uiBase);
+	AssertInt(ASM_DEBUG_FRAME, psFunction->uiBase);
 	AssertInt(ADW_Ranges, TestCPP65DebugWhere(&sDebug, "Five", "e"));
 	TestCPP65DebugLoad(&sDebug);
 	AssertTrue(TestCPP65DebugRunTo(&sDebug, 4));

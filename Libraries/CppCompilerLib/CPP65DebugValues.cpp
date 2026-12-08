@@ -30,7 +30,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 // A value of uiType at uiAddress in eSpace.
 //
 //////////////////////////////////////////////////////////////////////////
-void SCPP65DebugValue::Init(CAsm65DebugRecords* pcRecords, uint32 uiType, EAsm65StackSpace eSpace, uint32 uiAddress)
+void SCPP65DebugValue::Init(CAsmDebugRecords* pcRecords, uint32 uiType, EAsmStackSpace eSpace, uint32 uiAddress)
 {
 	this->pcRecords = pcRecords;
 	this->uiType = uiType;
@@ -51,7 +51,7 @@ void SCPP65DebugValue::Init(CAsm65DebugRecords* pcRecords, uint32 uiType, EAsm65
 // A value of uiType worked out, not in memory: uiValue's low bytes.
 //
 //////////////////////////////////////////////////////////////////////////
-void SCPP65DebugValue::Init(CAsm65DebugRecords* pcRecords, uint32 uiType, uint64 uiValue)
+void SCPP65DebugValue::Init(CAsmDebugRecords* pcRecords, uint32 uiType, uint64 uiValue)
 {
 	size	ui;
 
@@ -70,7 +70,7 @@ void SCPP65DebugValue::Init(CAsm65DebugRecords* pcRecords, uint32 uiType, uint64
 // an array of it as a string).
 //
 //////////////////////////////////////////////////////////////////////////
-static bool IsCharacter(SAsm65DebugType* psType)
+static bool IsCharacter(SAsmDebugType* psType)
 {
 	return psType && (psType->uiKind == ADT_Integer) && (psType->uiFlags & ADTF_Character) && (psType->uiBytes == 1);
 }
@@ -125,7 +125,7 @@ static void AppendCharacter(CChars* pszDest, uint8 uiCharacter, char cQuote)
 // pointer's top byte ignored), 32 on the 65C64.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPP65DebugAddressMask(CAsm65DebugRecords* pcRecords)
+uint32 CPP65DebugAddressMask(CAsmDebugRecords* pcRecords)
 {
 	return (pcRecords->GetProcessor() == ADP_65C64) ? 0xFFFFFFFF : 0xFFFFFF;
 }
@@ -136,7 +136,7 @@ uint32 CPP65DebugAddressMask(CAsm65DebugRecords* pcRecords)
 // The hexadecimal digits an address is shown in on pcRecords' processor.
 //
 //////////////////////////////////////////////////////////////////////////
-int CPP65DebugAddressDigits(CAsm65DebugRecords* pcRecords)
+int CPP65DebugAddressDigits(CAsmDebugRecords* pcRecords)
 {
 	return (pcRecords->GetProcessor() == ADP_65C64) ? 8 : 6;
 }
@@ -148,7 +148,7 @@ int CPP65DebugAddressDigits(CAsm65DebugRecords* pcRecords)
 // the W65C816, 4 on the 65C64.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CPP65DebugIntBytes(CAsm65DebugRecords* pcRecords)
+uint32 CPP65DebugIntBytes(CAsmDebugRecords* pcRecords)
 {
 	return (pcRecords->GetProcessor() == ADP_65C64) ? 4 : 2;
 }
@@ -194,7 +194,7 @@ void CCPP65DebugValues::SetHexadecimal(bool bHexadecimal)
 // then.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65DebugValues::Variable(CAsm65StackWalker* pcWalker, SAsm65StackFrame* psFrame, SAsm65DebugVariable* psVariable, SCPP65DebugValue* psValue)
+bool CCPP65DebugValues::Variable(CAsm65StackWalker* pcWalker, SAsmStackFrame* psFrame, SAsmDebugVariable* psVariable, SCPP65DebugValue* psValue)
 {
 	SAsm65StackPlace	sPlace;
 
@@ -204,7 +204,7 @@ bool CCPP65DebugValues::Variable(CAsm65StackWalker* pcWalker, SAsm65StackFrame* 
 	}
 	if (sPlace.bAddress)
 	{
-		psValue->Init(psFrame->pcRecords, psVariable->uiType, (EAsm65StackSpace)psFrame->uiSpace, sPlace.uiAddress);
+		psValue->Init(psFrame->pcRecords, psVariable->uiType, (EAsmStackSpace)psFrame->uiSpace, sPlace.uiAddress);
 	}
 	else
 	{
@@ -220,7 +220,7 @@ bool CCPP65DebugValues::Variable(CAsm65StackWalker* pcWalker, SAsm65StackFrame* 
 // A global or static of pcRecords' program, which runs in eSpace.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65DebugValues::Global(CAsm65DebugRecords* pcRecords, SAsm65DebugGlobal* psGlobal, EAsm65StackSpace eSpace, SCPP65DebugValue* psValue)
+void CCPP65DebugValues::Global(CAsmDebugRecords* pcRecords, SAsmDebugGlobal* psGlobal, EAsmStackSpace eSpace, SCPP65DebugValue* psValue)
 {
 	psValue->Init(pcRecords, psGlobal->uiType, eSpace, psGlobal->sPlace.uiOffset);
 }
@@ -236,9 +236,9 @@ void CCPP65DebugValues::Global(CAsm65DebugRecords* pcRecords, SAsm65DebugGlobal*
 // through a hidden pointer), or registers not known.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65DebugValues::Result(CAsm65DebugRecords* pcRecords, SAsm65DebugFunction* psFunction, SAsm65StackRegisters* psRegisters, SCPP65DebugValue* psValue)
+bool CCPP65DebugValues::Result(CAsmDebugRecords* pcRecords, SAsmDebugFunction* psFunction, SAsmStackRegisters* psRegisters, SCPP65DebugValue* psValue)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	uint64				uiValue;
 
 	psType = pcRecords->GetType(psFunction->uiResult);
@@ -280,9 +280,9 @@ bool CCPP65DebugValues::Result(CAsm65DebugRecords* pcRecords, SAsm65DebugFunctio
 // read.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65DebugValues::AppendCall(CAsm65StackWalker* pcWalker, SAsm65StackFrame* psFrame, CChars* pszDest)
+bool CCPP65DebugValues::AppendCall(CAsm65StackWalker* pcWalker, SAsmStackFrame* psFrame, CChars* pszDest)
 {
-	SAsm65DebugVariable*	psVariable;
+	SAsmDebugVariable*		psVariable;
 	SCPP65DebugValue		sValue;
 	size					ui;
 	bool					bFirst;
@@ -304,7 +304,7 @@ bool CCPP65DebugValues::AppendCall(CAsm65StackWalker* pcWalker, SAsm65StackFrame
 			pszDest->Append(", ");
 		}
 		bFirst = false;
-		sValue.Init(psFrame->pcRecords, psVariable->uiType, (EAsm65StackSpace)psFrame->uiSpace, 0);
+		sValue.Init(psFrame->pcRecords, psVariable->uiType, (EAsmStackSpace)psFrame->uiSpace, 0);
 		AppendType(&sValue, pszDest);
 		pszDest->Append(' ')->Append(psVariable->szName)->Append(" = ");
 		if (Variable(pcWalker, psFrame, psVariable, &sValue))
@@ -329,7 +329,7 @@ bool CCPP65DebugValues::AppendCall(CAsm65StackWalker* pcWalker, SAsm65StackFrame
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::Format(SCPP65DebugValue* psValue, CChars* pszDest)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	SCPP65DebugValue	sTarget;
 	uint64				uiValue;
 	float				f;
@@ -347,7 +347,7 @@ bool CCPP65DebugValues::Format(SCPP65DebugValue* psValue, CChars* pszDest)
 	{
 		if (IsCharacter(psType))
 		{
-			return AppendString(psValue->pcRecords, (EAsm65StackSpace)psValue->uiSpace, psValue->uiAddress, psValue->uiArrayCount, pszDest);
+			return AppendString(psValue->pcRecords, (EAsmStackSpace)psValue->uiSpace, psValue->uiAddress, psValue->uiArrayCount, pszDest);
 		}
 		pszDest->Append("{...}");
 		return true;
@@ -363,7 +363,7 @@ bool CCPP65DebugValues::Format(SCPP65DebugValue* psValue, CChars* pszDest)
 	case ADT_Array:
 		if (IsCharacter(psValue->pcRecords->GetType(psType->uiTarget)) && psValue->bInMemory)
 		{
-			return AppendString(psValue->pcRecords, (EAsm65StackSpace)psValue->uiSpace, psValue->uiAddress, psType->uiCount, pszDest);
+			return AppendString(psValue->pcRecords, (EAsmStackSpace)psValue->uiSpace, psValue->uiAddress, psType->uiCount, pszDest);
 		}
 		pszDest->Append("{...}");
 		return true;
@@ -418,7 +418,7 @@ bool CCPP65DebugValues::Format(SCPP65DebugValue* psValue, CChars* pszDest)
 				snprintf(sz, sizeof(sz), "0x%0*x ", CPP65DebugAddressDigits(psValue->pcRecords), uiAddress);
 				pszDest->Append(sz);
 			}
-			return AppendString(psValue->pcRecords, (EAsm65StackSpace)psValue->uiSpace, uiAddress, CPP65_DEBUG_STRING_MOST, pszDest);
+			return AppendString(psValue->pcRecords, (EAsmStackSpace)psValue->uiSpace, uiAddress, CPP65_DEBUG_STRING_MOST, pszDest);
 		}
 		snprintf(sz, sizeof(sz), "0x%0*x", CPP65DebugAddressDigits(psValue->pcRecords), uiAddress);
 		pszDest->Append(sz);
@@ -436,7 +436,7 @@ bool CCPP65DebugValues::Format(SCPP65DebugValue* psValue, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::AppendType(SCPP65DebugValue* psValue, CChars* pszDest)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	SCPP65DebugValue	sClass;
 	CChars				szDynamic;
 
@@ -473,8 +473,8 @@ bool CCPP65DebugValues::AppendType(SCPP65DebugValue* psValue, CChars* pszDest)
 //////////////////////////////////////////////////////////////////////////
 size CCPP65DebugValues::NumChildren(SCPP65DebugValue* psValue)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugMember*	psMember;
+	SAsmDebugType*		psType;
+	SAsmDebugMember*	psMember;
 	SCPP65DebugValue	sTarget;
 	size				ui;
 	size				uiCount;
@@ -522,8 +522,8 @@ size CCPP65DebugValues::NumChildren(SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::GetChild(SCPP65DebugValue* psValue, size uiIndex, CChars* pszName, SCPP65DebugValue* psChild)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugMember*	psMember;
+	SAsmDebugType*		psType;
+	SAsmDebugMember*	psMember;
 	SCPP65DebugValue	sTarget;
 	size				ui;
 	bool				bChild;
@@ -588,8 +588,8 @@ bool CCPP65DebugValues::GetChild(SCPP65DebugValue* psValue, size uiIndex, CChars
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::Member(SCPP65DebugValue* psValue, const char* szName, SCPP65DebugValue* psMember)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugMember*	psRecord;
+	SAsmDebugType*		psType;
+	SAsmDebugMember*	psRecord;
 	SCPP65DebugValue	sFound;
 	size				ui;
 	int					iPass;
@@ -629,12 +629,12 @@ bool CCPP65DebugValues::Member(SCPP65DebugValue* psValue, const char* szName, SC
 // A base or field (psRecord) of the class psValue is.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65DebugValues::MemberValue(SCPP65DebugValue* psValue, SAsm65DebugMember* psRecord, SCPP65DebugValue* psMember)
+void CCPP65DebugValues::MemberValue(SCPP65DebugValue* psValue, SAsmDebugMember* psRecord, SCPP65DebugValue* psMember)
 {
 	uint8	uiFormat;
 
 	uiFormat = psValue->uiFormat;
-	psMember->Init(psValue->pcRecords, psRecord->uiType, (EAsm65StackSpace)psValue->uiSpace, psValue->uiAddress + (uint32)psRecord->iValue);
+	psMember->Init(psValue->pcRecords, psRecord->uiType, (EAsmStackSpace)psValue->uiSpace, psValue->uiAddress + (uint32)psRecord->iValue);
 	psMember->uiBitOffset = psRecord->uiBitOffset;
 	psMember->uiBits = psRecord->uiBits;
 	psMember->uiFormat = uiFormat;
@@ -652,7 +652,7 @@ void CCPP65DebugValues::MemberValue(SCPP65DebugValue* psValue, SAsm65DebugMember
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::Edit(SCPP65DebugValue* psValue, const char* szText, SCPP65DebugWrite* psWrite)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	SCPP65DebugValue	sTarget;
 	uint64				uiValue;
 	uint64				uiOld;
@@ -776,8 +776,8 @@ bool CCPP65DebugValues::Edit(SCPP65DebugValue* psValue, const char* szText, SCPP
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::Read(SCPP65DebugValue* psValue, uint64* puiValue)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugType*	psInteger;
+	SAsmDebugType*		psType;
+	SAsmDebugType*		psInteger;
 	size				uiBytes;
 	size				uiBits;
 	uint64				uiValue;
@@ -817,12 +817,12 @@ bool CCPP65DebugValues::Read(SCPP65DebugValue* psValue, uint64* puiValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::Dereference(SCPP65DebugValue* psValue, SCPP65DebugValue* psTarget)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugType*	psPointee;
+	SAsmDebugType*		psType;
+	SAsmDebugType*		psPointee;
 	uint64				uiValue;
 
 	psType = GetType(psValue);
-	if (!psType || ((psType->uiKind != ADT_Pointer) && (psType->uiKind != ADT_Reference)) || (psType->uiTarget == ASM65_DEBUG_NONE))
+	if (!psType || ((psType->uiKind != ADT_Pointer) && (psType->uiKind != ADT_Reference)) || (psType->uiTarget == ASM_DEBUG_NONE))
 	{
 		return false;
 	}
@@ -831,7 +831,7 @@ bool CCPP65DebugValues::Dereference(SCPP65DebugValue* psValue, SCPP65DebugValue*
 	{
 		return false;
 	}
-	psTarget->Init(psValue->pcRecords, psType->uiTarget, (EAsm65StackSpace)psValue->uiSpace, (uint32)uiValue & CPP65DebugAddressMask(psValue->pcRecords));
+	psTarget->Init(psValue->pcRecords, psType->uiTarget, (EAsmStackSpace)psValue->uiSpace, (uint32)uiValue & CPP65DebugAddressMask(psValue->pcRecords));
 	return true;
 }
 
@@ -846,10 +846,10 @@ bool CCPP65DebugValues::Dereference(SCPP65DebugValue* psValue, SCPP65DebugValue*
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::DynamicClass(SCPP65DebugValue* psValue, CChars* pszDest)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugMember*	psMember;
-	CAsm65DebugRecords*	pcRecords;
-	EAsm65StackSpace	eSpace;
+	SAsmDebugType*		psType;
+	SAsmDebugMember*	psMember;
+	CAsmDebugRecords*	pcRecords;
+	EAsmStackSpace		eSpace;
 	uint32				uiOffset;
 	uint32				uiVtable;
 	uint32				uiTypeInfo;
@@ -883,7 +883,7 @@ bool CCPP65DebugValues::DynamicClass(SCPP65DebugValue* psValue, CChars* pszDest)
 		return false;
 	}
 
-	eSpace = (EAsm65StackSpace)psValue->uiSpace;
+	eSpace = (EAsmStackSpace)psValue->uiSpace;
 	pcRecords = psValue->pcRecords;
 	if (!ReadLong(pcRecords, eSpace, psValue->uiAddress + uiOffset + (uint32)psMember->iValue, &uiVtable) || (uiVtable == 0) ||
 		!ReadLong(pcRecords, eSpace, uiVtable + CPP65_VTABLE_TYPE_INFO_OFFSET, &uiTypeInfo) || (uiTypeInfo == 0) ||
@@ -899,9 +899,9 @@ bool CCPP65DebugValues::DynamicClass(SCPP65DebugValue* psValue, CChars* pszDest)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SAsm65DebugType* CCPP65DebugValues::GetType(SCPP65DebugValue* psValue)
+SAsmDebugType* CCPP65DebugValues::GetType(SCPP65DebugValue* psValue)
 {
-	return (psValue->uiType == ASM65_DEBUG_NONE) ? NULL : psValue->pcRecords->GetType(psValue->uiType);
+	return (psValue->uiType == ASM_DEBUG_NONE) ? NULL : psValue->pcRecords->GetType(psValue->uiType);
 }
 
 
@@ -914,7 +914,7 @@ bool CCPP65DebugValues::ReadBytes(SCPP65DebugValue* psValue, uint32 uiOffset, vo
 {
 	if (psValue->bInMemory)
 	{
-		return mpcMemory->Read((EAsm65StackSpace)psValue->uiSpace, psValue->uiAddress + uiOffset, pvDest, uiBytes);
+		return mpcMemory->Read((EAsmStackSpace)psValue->uiSpace, psValue->uiAddress + uiOffset, pvDest, uiBytes);
 	}
 	if (uiOffset + uiBytes > sizeof(psValue->auiBytes))
 	{
@@ -931,7 +931,7 @@ bool CCPP65DebugValues::ReadBytes(SCPP65DebugValue* psValue, uint32 uiOffset, vo
 // has on pcRecords' processor).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65DebugValues::ReadLong(CAsm65DebugRecords* pcRecords, EAsm65StackSpace eSpace, uint32 uiAddress, uint32* puiLong)
+bool CCPP65DebugValues::ReadLong(CAsmDebugRecords* pcRecords, EAsmStackSpace eSpace, uint32 uiAddress, uint32* puiLong)
 {
 	uint8	auiLong[4];
 	uint32	uiMask;
@@ -952,7 +952,7 @@ bool CCPP65DebugValues::ReadLong(CAsm65DebugRecords* pcRecords, EAsm65StackSpace
 // as its character too, 99 'c'.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65DebugValues::AppendInteger(SCPP65DebugValue* psValue, SAsm65DebugType* psType, uint64 uiValue, CChars* pszDest)
+void CCPP65DebugValues::AppendInteger(SCPP65DebugValue* psValue, SAsmDebugType* psType, uint64 uiValue, CChars* pszDest)
 {
 	uint64	uiMask;
 	char	sz[32];
@@ -986,10 +986,10 @@ void CCPP65DebugValues::AppendInteger(SCPP65DebugValue* psValue, SAsm65DebugType
 // each used once) when they make it, or its number.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65DebugValues::AppendEnum(SCPP65DebugValue* psValue, SAsm65DebugType* psType, uint64 uiValue, CChars* pszDest)
+void CCPP65DebugValues::AppendEnum(SCPP65DebugValue* psValue, SAsmDebugType* psType, uint64 uiValue, CChars* pszDest)
 {
-	SAsm65DebugMember*	psMember;
-	SAsm65DebugType*	psInteger;
+	SAsmDebugMember*	psMember;
+	SAsmDebugType*		psInteger;
 	CChars				szFlags;
 	uint64				uiLeft;
 	size				ui;
@@ -1035,7 +1035,7 @@ void CCPP65DebugValues::AppendEnum(SCPP65DebugValue* psValue, SAsm65DebugType* p
 // ran out first.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65DebugValues::AppendString(CAsm65DebugRecords* pcRecords, EAsm65StackSpace eSpace, uint32 uiAddress, size uiMost, CChars* pszDest, char cQuote)
+bool CCPP65DebugValues::AppendString(CAsmDebugRecords* pcRecords, EAsmStackSpace eSpace, uint32 uiAddress, size uiMost, CChars* pszDest, char cQuote)
 {
 	uint8	uiCharacter;
 	size	ui;
@@ -1077,8 +1077,8 @@ bool CCPP65DebugValues::AppendString(CAsm65DebugRecords* pcRecords, EAsm65StackS
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::Element(SCPP65DebugValue* psValue, size uiIndex, SCPP65DebugValue* psElement)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugType*	psElementType;
+	SAsmDebugType*		psType;
+	SAsmDebugType*		psElementType;
 	uint32				uiElement;
 	size				uiCount;
 
@@ -1090,7 +1090,7 @@ bool CCPP65DebugValues::Element(SCPP65DebugValue* psValue, size uiIndex, SCPP65D
 	{
 		return false;
 	}
-	psElement->Init(psValue->pcRecords, uiElement, (EAsm65StackSpace)psValue->uiSpace, psValue->uiAddress + (uint32)(uiIndex * psElementType->uiBytes));
+	psElement->Init(psValue->pcRecords, uiElement, (EAsmStackSpace)psValue->uiSpace, psValue->uiAddress + (uint32)(uiIndex * psElementType->uiBytes));
 	psElement->uiFormat = psValue->uiFormat;
 	return true;
 }
@@ -1103,7 +1103,7 @@ bool CCPP65DebugValues::Element(SCPP65DebugValue* psValue, size uiIndex, SCPP65D
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugValues::ClassOf(SCPP65DebugValue* psValue, SCPP65DebugValue* psClass)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 
 	psType = GetType(psValue);
 	if (psType && (psType->uiKind == ADT_Class))
@@ -1122,11 +1122,11 @@ bool CCPP65DebugValues::ClassOf(SCPP65DebugValue* psValue, SCPP65DebugValue* psC
 // or not).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65DebugValues::ParseInteger(SCPP65DebugValue* psValue, SAsm65DebugType* psType, const char* szText, uint64* puiValue)
+bool CCPP65DebugValues::ParseInteger(SCPP65DebugValue* psValue, SAsmDebugType* psType, const char* szText, uint64* puiValue)
 {
 	static const char	szEscapes[] = "n\nt\tr\r0\0\\\\''\"\"";
-	SAsm65DebugType*	psInteger;
-	SAsm65DebugMember*	psMember;
+	SAsmDebugType*		psInteger;
+	SAsmDebugMember*	psMember;
 	const char*			szEnd;
 	char*				szNumberEnd;
 	size				uiBits;

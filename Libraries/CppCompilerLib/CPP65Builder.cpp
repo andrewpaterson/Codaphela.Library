@@ -921,7 +921,7 @@ CAsmLineTable* CCPP65Builder::GetLineTable(void)
 // What the last link gives a debugger: its line table and debug records.
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65DebugInfo* CCPP65Builder::GetDebugInfo(void)
+CAsmDebugInfo* CCPP65Builder::GetDebugInfo(void)
 {
 	return mcProgram.GetDebugInfo();
 }

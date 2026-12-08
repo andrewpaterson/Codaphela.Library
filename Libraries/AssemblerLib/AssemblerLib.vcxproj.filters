@@ -15,6 +15,12 @@
     <ClInclude Include="AsmChunks.h">
       <Filter>Header</Filter>
     </ClInclude>
+    <ClInclude Include="AsmDebugInfo.h">
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="AsmDebugRecords.h">
+      <Filter>Header</Filter>
+    </ClInclude>
     <ClInclude Include="AsmLineTable.h">
       <Filter>Header</Filter>
     </ClInclude>
@@ -24,9 +30,18 @@
     <ClInclude Include="AsmProfileCounter.h">
       <Filter>Header</Filter>
     </ClInclude>
+    <ClInclude Include="AsmStackFrame.h">
+      <Filter>Header</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="AsmChunks.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="AsmDebugInfo.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="AsmDebugRecords.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="AsmLineTable.cpp">
@@ -36,6 +51,9 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="AsmProfileCounter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="AsmStackFrame.cpp">
       <Filter>Source</Filter>
     </ClCompile>
   </ItemGroup>

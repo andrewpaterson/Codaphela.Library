@@ -171,7 +171,7 @@ bool TestCPP65BeginBuilt(STestCPP65Run* psRun, CCPP65Builder* pcBuilder)
 		pcBytes = MemoryFile();
 		pcBytes->mbBasicFileMustFree = false;
 		AssertTrue(pcBuilder->GetDebugInfo()->Write(pcBytes));
-		psRun->pcDebugInfo = NewMalloc<CAsm65DebugInfo>();
+		psRun->pcDebugInfo = NewMalloc<CAsmDebugInfo>();
 		psRun->pcDebugInfo->Init();
 		AssertTrue(psRun->pcDebugInfo->Read(MemoryFile(pcBytes->GetBufferPointer(), pcBytes->GetBufferSize())));
 		SafeKill(pcBytes);
@@ -672,7 +672,7 @@ int32 TestCPP65MainFloat(const char* szSource)
 // (CAsm65FrameCheck::RunWalking).  Returns the steps run.
 //
 //////////////////////////////////////////////////////////////////////////
-size TestCPP816RunChecked(CAsm65Memory* pcMemory, CFastW65C816* pcFast, size uiMaxSteps, CAsm65DebugRecords* pcRecords)
+size TestCPP816RunChecked(CAsm65Memory* pcMemory, CFastW65C816* pcFast, size uiMaxSteps, CAsmDebugRecords* pcRecords)
 {
 	CAsmW65C816FrameCheck	cCheck;
 	CAsm65StackWalker*		pcWalker;

@@ -10,7 +10,7 @@ the implementation is in another repository.
 Why: CommonLibraries' libraries included Assembler65Lib's headers from HCP65 (CppCompilerLib in 11 files,
 EmulatorDebugLib's profiler), so CommonLibraries couldn't be built or tested without HCP65 checked out beside it, and
 a change across both needed commits in both, in the right order.  I'm not a fan of that.  Being moved in steps; the
-first, the profile, is done (2026-12-08).
+profile and the debug data are done (2026-12-08).
 
 ## What is in it
 
@@ -19,11 +19,14 @@ first, the profile, is done (2026-12-08).
 | [`CAsmProfile`] | The functions' profiles from runs of a linked program, added up over runs: each function's calls, cycles and direct page accesses, each line's entries and cycles, each line's call sites and the call tree.  Read and written as text ([`CAsmProfile::Write`], [`CAsmProfile::Read`]); a report for a person ([`CAsmProfile::WriteReport`]). |
 | [`CAsmLineTable`] | The linker's line table: from an address to the source line its code is for, and the linked functions' fingerprints. |
 | [`CAsmProfileProgram`], [`CAsmProfileCounts`], [`CAsmProfileCounter`] | What a counter is told of a program (its functions, the addresses that start a call, where each line starts), what it counted, and the counter itself, fed a described step at a time ([`SAsmProfileStep`]). |
-| [`AsmWriteMagic`], [`AsmReadMagic`], [`AsmWriteText`], [`AsmReadText`] | The chunk files' text and magic, as the line table writes them. |
+| [`CAsmDebugRecords`] | What a debugger knows of a program beyond its lines: its functions' frames, saved registers, variables and inlined calls, its globals and their types, at places in its sections or, once linked, at addresses. |
+| [`CAsmDebugInfo`] | What a debugger knows of a linked program: its line table and its records, written beside it as `<program>.debug`. |
+| [`SAsmStackFrame`], [`SAsmStackRegisters`], [`EAsmStackSpace`] | A function on the stack as a stack walk finds it: where it is, its registers as far as they are known, the memory its code runs in, its frame address and its records. |
+| [`AsmWriteMagic`], [`AsmReadMagic`], [`AsmWriteText`], [`AsmReadText`] | The chunk files' text and magic, as the line table and the records write them. |
 
 The names lost the 65 as they moved: `CAsm65Profile` is [`CAsmProfile`], `CAsm65LineTable` is [`CAsmLineTable`],
-and so on.  The line table's magic string is still `Asm65LineTable`, so the debug files written before the move
-still read.
+and so on.  The line table's and the records' magic strings are still `Asm65LineTable` and `Asm65DebugRecords`,
+so the objects and debug files written before the move still read.
 
 ## The profile
 
@@ -40,6 +43,22 @@ The counter knows no processor.  What an opcode does is MicroprocessorLib's: [`C
 ([Simulators](../../libraries/microprocessorlib/simulators.md)).  The flat debug targets, the HCP65 emulator and
 Assembler65Lib's profiled cores all ask it.
 
+## The debug data
+
+The assembler keeps a unit's debug records in its object, at places in its sections; the linker appends each
+object's at their addresses and makes the program's [`CAsmDebugInfo`] ([Debug Records](../reference/debug.md)).
+The 65 object holds its records ([`CAsm65Object::GetDebug`]) except in the HCP65 kernal, which reads objects but not
+their records: it includes the records' header and compiles none of AssemblerLib.
+
+The records name the processor they are for, its registers and how a function is got to, and these are still the
+65's: the W65C816's and the 65C64's register names and sizes ([`AsmDebugRegisterName`]) and a function's entry by
+`jsl`, `jsr` or an interrupt ([`EAsmDebugEntry`]).
+
+A stack walk is Assembler65Lib's ([`CAsm65StackWalker`]); what it finds, the frames, is here, for the debuggers that
+show them.  A stopped processor's registers are read into an [`SAsmStackRegisters`] by the toolchain that knows the
+processor's simulator: [`AsmW65C816StackRegisters`] and [`Asm65C64StackRegisters`], beside their walkers, so
+AssemblerLib needs no MicroprocessorLib.
+
 ## Tests
 
 AssemblerLib has no suite of its own; what uses it tests it:
@@ -51,6 +70,9 @@ AssemblerLib has no suite of its own; what uses it tests it:
 - TestMicroprocessorLib checks the W65C816's step descriptions against its instruction factory, and
   TestAssembler65Lib checks them against Assembler65Lib's opcode tables, on all 256 opcodes.
 - The Lib65 suites' profiled runs (`TEST_PROJECT65_PROFILE`) give the same profile as before the move.
+- TestAssembler65Lib's tests of the directives, the records written and read back and linked, and the stack walker on
+  frames of each shape; TestCppCompilerLib's debug tests on compiled programs, walking and reading their variables;
+  the IDE's debugger checks in both emulators.
 
 ## Decisions
 
@@ -66,10 +88,15 @@ AssemblerLib has no suite of its own; what uses it tests it:
   table had missed them, which the test of MicroprocessorLib's against it found; the table was fixed to match.
 - AssemblerLib has its own copy of the chunk helpers; the 65 object keeps its own, so the HCP65 kernal, which
   compiles the object's reader, compiles nothing more (2026-12-08).
+- The records and the line table keep their magic strings, `Asm65DebugRecords` and `Asm65LineTable`, and their
+  versions: the files written before the move still read (2026-12-08).
+- The records move whole, the 65's processors and registers in them (2026-12-08).
+- A stack walk's frames are AssemblerLib's, the walkers Assembler65Lib's; reading a stopped simulator's registers
+  into a frame is the walker's processor's ([`AsmW65C816StackRegisters`], [`Asm65C64StackRegisters`]), so
+  AssemblerLib stays on BaseLib only (2026-12-08).
 
 ## Not done
 
-- The debug records, the debug info and a stack walk's frames, still Assembler65Lib's.
 - The object, assembler and linker interfaces, and CppCompilerLib's 65 back end moved to HCP65 behind a target
   interface; until then CppCompilerLib still includes Assembler65Lib.
 - The CommonLibraries tests that run 65 code (the Lib65 suites, TestEmulatorDebugLib) still link Assembler65Lib.

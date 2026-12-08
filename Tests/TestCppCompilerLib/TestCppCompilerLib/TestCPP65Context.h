@@ -7,7 +7,7 @@
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/MemoryDrive.h"
 #include "Assembler65Lib/Asm65Memory.h"
-#include "Assembler65Lib/Asm65DebugInfo.h"
+#include "AssemblerLib/AsmDebugInfo.h"
 #include "CppCompilerLib/CPPUnit.h"
 #include "CppCompilerLib/CPP65Builder.h"
 
@@ -27,7 +27,7 @@ struct STestCPP65Run
 	CFast65C64		cMPU;
 	size			uiInstructions;
 	size			uiUnits;
-	CAsm65DebugInfo*	pcDebugInfo;	//Its records, its stack walked at every step (TestCPP65RunWalking); NULL without a line table.
+	CAsmDebugInfo*		pcDebugInfo;	//Its records, its stack walked at every step (TestCPP65RunWalking); NULL without a line table.
 };
 
 
@@ -71,7 +71,7 @@ extern const char* gszTestCPP65StaticConstMembers;
 extern const char* gszTestCPP65NestedQualifiers;
 extern const char* gszTestCPP65LateMemberDefinitions;
 size		TestCPP65CompileLibrary(const char* szLibrary, CChars* pszErrors);
-size		TestCPP816RunChecked(CAsm65Memory* pcMemory, CFastW65C816* pcFast, size uiMaxSteps, CAsm65DebugRecords* pcRecords = NULL);
+size		TestCPP816RunChecked(CAsm65Memory* pcMemory, CFastW65C816* pcFast, size uiMaxSteps, CAsmDebugRecords* pcRecords = NULL);
 size		TestCPP816RunLockstepChecked(CAsm65Memory* pcMemory, CFastW65C816* pcFast, size uiMaxSteps);
 
 

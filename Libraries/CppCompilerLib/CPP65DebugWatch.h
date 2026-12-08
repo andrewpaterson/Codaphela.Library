@@ -62,8 +62,8 @@ class CCPP65DebugWatch
 protected:
 	CCPP65DebugValues*		mpcValues;
 	CAsm65StackWalker*		mpcWalker;
-	SAsm65StackFrame*		mpsFrame;
-	CAsm65DebugRecords*		mpcRecords;
+	SAsmStackFrame*			mpsFrame;
+	CAsmDebugRecords*		mpcRecords;
 	uint32					muiLine;
 	SCPP65WatchPosition		msToken;
 	CChars					mszError;
@@ -72,9 +72,9 @@ public:
 	void		Init(CCPP65DebugValues* pcValues, CAsm65StackWalker* pcWalker);
 	void		Kill(void);
 
-	bool		Evaluate(SAsm65StackFrame* psFrame, uint32 uiLine, const char* szExpression, SCPP65DebugValue* psResult);
+	bool		Evaluate(SAsmStackFrame* psFrame, uint32 uiLine, const char* szExpression, SCPP65DebugValue* psResult);
 	const char*	GetError(void);
-	size		Autos(SAsm65StackFrame* psFrame, uint32 uiLine, const char* szSource, CArrayChars* paszExpressions);
+	size		Autos(SAsmStackFrame* psFrame, uint32 uiLine, const char* szSource, CArrayChars* paszExpressions);
 
 protected:
 	bool		Expression(int iLeast, SCPP65DebugValue* psValue);
@@ -95,11 +95,11 @@ protected:
 
 	bool		Number(SCPP65DebugValue* psValue, int64* piValue, double* pdValue, bool* pbFloat);
 	uint32		IntegerType(size uiBytes, bool bSigned);
-	uint32		BuiltIn(const char* szName, EAsm65DebugType eKind, uint8 uiFlags, uint32 uiBytes);
+	uint32		BuiltIn(const char* szName, EAsmDebugType eKind, uint8 uiFlags, uint32 uiBytes);
 	uint32		BuiltInBytes(const struct SCPP65WatchBuiltIn* psBuiltIn);
 	uint32		PointerTo(uint32 uiType);
 	uint32		FindTypeNamed(const char* szName);
-	SAsm65DebugType*	GetType(SCPP65DebugValue* psValue);
+	SAsmDebugType*		GetType(SCPP65DebugValue* psValue);
 
 	void		Next(void);
 	bool		Is(const char* szPunctuator);

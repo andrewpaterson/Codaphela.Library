@@ -109,7 +109,7 @@ a line is counted from 1.
 
 The registers are named as each processor names them: `S`, `D`, `C`, `X`, `Y` and `P` on the
 W65C816; `S`, `V`, `W`, `A`, `B`, `X`, `Y` and `P` on the 65C64.  The assembler reads the
-directives in [`CAsm65BaseAssembler`] and keeps them as [`CAsm65DebugRecords`]; the compiler writes
+directives in [`CAsm65BaseAssembler`] and keeps them as [`CAsmDebugRecords`]; the compiler writes
 the types, variables and globals with [`CCPP65DebugWriter`], and each back end writes its frames.
 
 In a unit's assembly a function's `.dfunction` follows its label, and its `.dframe`, `.dsaved` and
@@ -447,12 +447,12 @@ function's first instruction has no line, so a debugger finds no line there.
 
 The program's records are for the processor its objects were assembled for.  A module's are
 written as if it were loaded at 0, and the IDE moves them to where the kernal loaded it
-([`CAsm65DebugInfo::Move`]).
+([`CAsmDebugInfo::Move`]).
 
 ## The debug file
 
 `hcp65build` writes the debug information beside the program, its name with `.debug` added:
-`hello.exe.debug`, `OS.SYS.debug`, `UART.DRV.debug`.  [`CAsm65DebugInfo`] writes and reads it; a
+`hello.exe.debug`, `OS.SYS.debug`, `UART.DRV.debug`.  [`CAsmDebugInfo`] writes and reads it; a
 debugger written in C++ can link Assembler65Lib and read it with that.
 
 The file is a BaseLib chunk file ([`CChunkFile`]): a header, then named chunks, each read by its

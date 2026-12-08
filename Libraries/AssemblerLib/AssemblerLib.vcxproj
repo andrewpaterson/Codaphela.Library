@@ -74,15 +74,21 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="AsmChunks.h" />
+    <ClInclude Include="AsmDebugInfo.h" />
+    <ClInclude Include="AsmDebugRecords.h" />
     <ClInclude Include="AsmLineTable.h" />
     <ClInclude Include="AsmProfile.h" />
     <ClInclude Include="AsmProfileCounter.h" />
+    <ClInclude Include="AsmStackFrame.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="AsmChunks.cpp" />
+    <ClCompile Include="AsmDebugInfo.cpp" />
+    <ClCompile Include="AsmDebugRecords.cpp" />
     <ClCompile Include="AsmLineTable.cpp" />
     <ClCompile Include="AsmProfile.cpp" />
     <ClCompile Include="AsmProfileCounter.cpp" />
+    <ClCompile Include="AsmStackFrame.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="AssemblerLibPlan.txt" />

@@ -229,7 +229,7 @@ CAsmLineTable* CCPPProgramLinker::GetLineTable(void)
 // What the last link gives a debugger: its line table and debug records.
 //
 //////////////////////////////////////////////////////////////////////////
-CAsm65DebugInfo* CCPPProgramLinker::GetDebugInfo(void)
+CAsmDebugInfo* CCPPProgramLinker::GetDebugInfo(void)
 {
 	return mcLinker.GetDebugInfo();
 }

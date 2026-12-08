@@ -45,11 +45,11 @@ enum ECPP65DebugFormat
 //shows that many of the type from the address, as an array (a watch's p,10).  Its children are shown as it is.
 struct SCPP65DebugValue
 {
-	CAsm65DebugRecords*	pcRecords;
+	CAsmDebugRecords*	pcRecords;
 	uint32				uiType;
 	uint32				uiAddress;
 	uint32				uiArrayCount;
-	uint8				uiSpace;		//EAsm65StackSpace.
+	uint8				uiSpace;		//EAsmStackSpace.
 	bool				bInMemory;
 	uint8				uiBitOffset;
 	uint8				uiBits;			//0 for all of the value's bytes.
@@ -57,8 +57,8 @@ struct SCPP65DebugValue
 	uint8				uiRegister;		//A variable's value read from its frame's register (Variable), else CPP65_DEBUG_NO_REGISTER.
 	uint8				auiBytes[8];	//A value not in memory.
 
-	void	Init(CAsm65DebugRecords* pcRecords, uint32 uiType, EAsm65StackSpace eSpace, uint32 uiAddress);
-	void	Init(CAsm65DebugRecords* pcRecords, uint32 uiType, uint64 uiValue);
+	void	Init(CAsmDebugRecords* pcRecords, uint32 uiType, EAsmStackSpace eSpace, uint32 uiAddress);
+	void	Init(CAsmDebugRecords* pcRecords, uint32 uiType, uint64 uiValue);
 };
 
 
@@ -67,7 +67,7 @@ struct SCPP65DebugValue
 struct SCPP65DebugWrite
 {
 	uint32	uiAddress;
-	uint8	uiSpace;		//EAsm65StackSpace.
+	uint8	uiSpace;		//EAsmStackSpace.
 	uint8	uiSize;
 	uint8	uiRegister;
 	uint8	auiBytes[8];
@@ -79,9 +79,9 @@ struct SCPP65DebugWrite
 
 //What a processor's program has, as the debugger reads it: an address's bits (24 on the W65C816, 32 on the 65C64), the
 //hexadecimal digits it is shown in, and an int's bytes (CCPPTarget::GetIntBytes).
-uint32	CPP65DebugAddressMask(CAsm65DebugRecords* pcRecords);
-int		CPP65DebugAddressDigits(CAsm65DebugRecords* pcRecords);
-uint32	CPP65DebugIntBytes(CAsm65DebugRecords* pcRecords);
+uint32	CPP65DebugAddressMask(CAsmDebugRecords* pcRecords);
+int		CPP65DebugAddressDigits(CAsmDebugRecords* pcRecords);
+uint32	CPP65DebugIntBytes(CAsmDebugRecords* pcRecords);
 
 
 //Shows values as Visual Studio's Locals and Watch windows do, read from a stopped processor's memory (C1), and turns
@@ -102,10 +102,10 @@ public:
 
 	void	SetHexadecimal(bool bHexadecimal);
 
-	bool	Variable(CAsm65StackWalker* pcWalker, SAsm65StackFrame* psFrame, SAsm65DebugVariable* psVariable, SCPP65DebugValue* psValue);
-	void	Global(CAsm65DebugRecords* pcRecords, SAsm65DebugGlobal* psGlobal, EAsm65StackSpace eSpace, SCPP65DebugValue* psValue);
-	bool	Result(CAsm65DebugRecords* pcRecords, SAsm65DebugFunction* psFunction, SAsm65StackRegisters* psRegisters, SCPP65DebugValue* psValue);
-	bool	AppendCall(CAsm65StackWalker* pcWalker, SAsm65StackFrame* psFrame, CChars* pszDest);
+	bool	Variable(CAsm65StackWalker* pcWalker, SAsmStackFrame* psFrame, SAsmDebugVariable* psVariable, SCPP65DebugValue* psValue);
+	void	Global(CAsmDebugRecords* pcRecords, SAsmDebugGlobal* psGlobal, EAsmStackSpace eSpace, SCPP65DebugValue* psValue);
+	bool	Result(CAsmDebugRecords* pcRecords, SAsmDebugFunction* psFunction, SAsmStackRegisters* psRegisters, SCPP65DebugValue* psValue);
+	bool	AppendCall(CAsm65StackWalker* pcWalker, SAsmStackFrame* psFrame, CChars* pszDest);
 
 	bool	Format(SCPP65DebugValue* psValue, CChars* pszDest);
 	bool	AppendType(SCPP65DebugValue* psValue, CChars* pszDest);
@@ -119,16 +119,16 @@ public:
 	bool	DynamicClass(SCPP65DebugValue* psValue, CChars* pszDest);
 
 protected:
-	SAsm65DebugType*	GetType(SCPP65DebugValue* psValue);
+	SAsmDebugType*		GetType(SCPP65DebugValue* psValue);
 	bool	ReadBytes(SCPP65DebugValue* psValue, uint32 uiOffset, void* pvDest, size uiBytes);
-	bool	ReadLong(CAsm65DebugRecords* pcRecords, EAsm65StackSpace eSpace, uint32 uiAddress, uint32* puiLong);
-	void	AppendInteger(SCPP65DebugValue* psValue, SAsm65DebugType* psType, uint64 uiValue, CChars* pszDest);
-	void	AppendEnum(SCPP65DebugValue* psValue, SAsm65DebugType* psType, uint64 uiValue, CChars* pszDest);
-	bool	AppendString(CAsm65DebugRecords* pcRecords, EAsm65StackSpace eSpace, uint32 uiAddress, size uiMost, CChars* pszDest, char cQuote = '"');
+	bool	ReadLong(CAsmDebugRecords* pcRecords, EAsmStackSpace eSpace, uint32 uiAddress, uint32* puiLong);
+	void	AppendInteger(SCPP65DebugValue* psValue, SAsmDebugType* psType, uint64 uiValue, CChars* pszDest);
+	void	AppendEnum(SCPP65DebugValue* psValue, SAsmDebugType* psType, uint64 uiValue, CChars* pszDest);
+	bool	AppendString(CAsmDebugRecords* pcRecords, EAsmStackSpace eSpace, uint32 uiAddress, size uiMost, CChars* pszDest, char cQuote = '"');
 	bool	ClassOf(SCPP65DebugValue* psValue, SCPP65DebugValue* psClass);
 	bool	Element(SCPP65DebugValue* psValue, size uiIndex, SCPP65DebugValue* psElement);
-	void	MemberValue(SCPP65DebugValue* psValue, SAsm65DebugMember* psRecord, SCPP65DebugValue* psMember);
-	bool	ParseInteger(SCPP65DebugValue* psValue, SAsm65DebugType* psType, const char* szText, uint64* puiValue);
+	void	MemberValue(SCPP65DebugValue* psValue, SAsmDebugMember* psRecord, SCPP65DebugValue* psMember);
+	bool	ParseInteger(SCPP65DebugValue* psValue, SAsmDebugType* psType, const char* szText, uint64* puiValue);
 };
 
 

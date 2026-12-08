@@ -120,7 +120,7 @@ public:
 	CAsm65Object*		GetUnitObject(size uiIndex);
 	size				NumUnits(void);
 	CAsmLineTable*		GetLineTable(void);
-	CAsm65DebugInfo*	GetDebugInfo(void);
+	CAsmDebugInfo*		GetDebugInfo(void);
 	bool				GetSymbol(const char* szName, int64* plliValue);
 	CArrayUint8*		GetLazyImage(void);
 

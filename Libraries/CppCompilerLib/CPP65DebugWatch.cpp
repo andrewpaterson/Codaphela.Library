@@ -44,7 +44,7 @@ static const SCPP65WatchOperator gasCPP65WatchOperators[] =
 struct SCPP65WatchBuiltIn
 {
 	const char*	szName;
-	uint8		uiKind;		//EAsm65DebugType.
+	uint8		uiKind;		//EAsmDebugType.
 	uint8		uiFlags;
 	uint32		uiBytes;
 };
@@ -97,7 +97,7 @@ void CCPP65DebugWatch::Kill(void)
 // it can't be.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65DebugWatch::Evaluate(SAsm65StackFrame* psFrame, uint32 uiLine, const char* szExpression, SCPP65DebugValue* psResult)
+bool CCPP65DebugWatch::Evaluate(SAsmStackFrame* psFrame, uint32 uiLine, const char* szExpression, SCPP65DebugValue* psResult)
 {
 	mpsFrame = psFrame;
 	mpcRecords = psFrame->pcRecords;
@@ -132,7 +132,7 @@ bool CCPP65DebugWatch::Evaluate(SAsm65StackFrame* psFrame, uint32 uiLine, const 
 // how many.
 //
 //////////////////////////////////////////////////////////////////////////
-size CCPP65DebugWatch::Autos(SAsm65StackFrame* psFrame, uint32 uiLine, const char* szSource, CArrayChars* paszExpressions)
+size CCPP65DebugWatch::Autos(SAsmStackFrame* psFrame, uint32 uiLine, const char* szSource, CArrayChars* paszExpressions)
 {
 	CArrayChars			aszNames;
 	SCPP65DebugValue	sValue;
@@ -332,7 +332,7 @@ bool CCPP65DebugWatch::Expression(int iLeast, SCPP65DebugValue* psValue)
 bool CCPP65DebugWatch::Unary(SCPP65DebugValue* psValue)
 {
 	SCPP65WatchPosition	sStart;
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	uint32				uiType;
 	uint32				uiCount;
 	char				cOperator;
@@ -516,7 +516,7 @@ bool CCPP65DebugWatch::Primary(SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugWatch::Suffix(SCPP65DebugValue* psValue)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	char*				szEnd;
 	uint32				uiCount;
 
@@ -571,12 +571,12 @@ bool CCPP65DebugWatch::Suffix(SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugWatch::Name(const char* szName, SCPP65DebugValue* psValue)
 {
-	SAsm65DebugFunction*	psFunction;
-	SAsm65DebugVariable*	psFound;
-	SAsm65DebugVariable*	psThis;
-	SAsm65DebugGlobal*		psGlobal;
-	SAsm65DebugType*		psType;
-	SAsm65DebugMember*		psMember;
+	SAsmDebugFunction*		psFunction;
+	SAsmDebugVariable*		psFound;
+	SAsmDebugVariable*		psThis;
+	SAsmDebugGlobal*		psGlobal;
+	SAsmDebugType*			psType;
+	SAsmDebugMember*		psMember;
 	SCPP65DebugValue		sThis;
 	size					ui;
 	size					uiMember;
@@ -603,7 +603,7 @@ bool CCPP65DebugWatch::Name(const char* szName, SCPP65DebugValue* psValue)
 	psGlobal = psGlobal ? psGlobal : mpcRecords->FindGlobal(szName, NULL);
 	if (psGlobal)
 	{
-		mpcValues->Global(mpcRecords, psGlobal, (EAsm65StackSpace)mpsFrame->uiSpace, psValue);
+		mpcValues->Global(mpcRecords, psGlobal, (EAsmStackSpace)mpsFrame->uiSpace, psValue);
 		return true;
 	}
 	for (ui = 0; ui < mpcRecords->NumTypes(); ui++)
@@ -716,9 +716,9 @@ bool CCPP65DebugWatch::TypeName(uint32* puiType)
 	{
 		szName.Append(" int");
 	}
-	uiType = szName.Empty() ? ASM65_DEBUG_NONE : FindTypeNamed(szName.Text());
+	uiType = szName.Empty() ? ASM_DEBUG_NONE : FindTypeNamed(szName.Text());
 	szName.Kill();
-	if (uiType == ASM65_DEBUG_NONE)
+	if (uiType == ASM_DEBUG_NONE)
 	{
 		return false;
 	}
@@ -740,11 +740,11 @@ bool CCPP65DebugWatch::TypeName(uint32* puiType)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugWatch::Binary(const char* szOperator, SCPP65DebugValue* psLeft, SCPP65DebugValue* psRight)
 {
-	SAsm65DebugType*	psLeftType;
-	SAsm65DebugType*	psRightType;
-	SAsm65DebugType*	psPointee;
-	SAsm65DebugType*	psInteger;
-	SAsm65DebugType*	apsIntegers[2];
+	SAsmDebugType*		psLeftType;
+	SAsmDebugType*		psRightType;
+	SAsmDebugType*		psPointee;
+	SAsmDebugType*		psInteger;
+	SAsmDebugType*		apsIntegers[2];
 	size				ui;
 	int64				iLeft;
 	int64				iRight;
@@ -929,7 +929,7 @@ bool CCPP65DebugWatch::Negate(char cOperator, SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugWatch::Cast(uint32 uiType, SCPP65DebugValue* psValue)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	int64				iValue;
 	double				d;
 	float				f;
@@ -990,8 +990,8 @@ bool CCPP65DebugWatch::Cast(uint32 uiType, SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugWatch::Index(SCPP65DebugValue* psValue, SCPP65DebugValue* psIndex)
 {
-	SAsm65DebugType*	psType;
-	SAsm65DebugType*	psPointee;
+	SAsmDebugType*		psType;
+	SAsmDebugType*		psPointee;
 	int64				iIndex;
 	int64				iAddress;
 	double				d;
@@ -1011,7 +1011,7 @@ bool CCPP65DebugWatch::Index(SCPP65DebugValue* psValue, SCPP65DebugValue* psInde
 	{
 		return Error("What it points at has no size");
 	}
-	psValue->Init(mpcRecords, psType->uiTarget, (EAsm65StackSpace)mpsFrame->uiSpace, (uint32)(iAddress + iIndex * (int64)psPointee->uiBytes) & CPP65DebugAddressMask(mpcRecords));
+	psValue->Init(mpcRecords, psType->uiTarget, (EAsmStackSpace)mpsFrame->uiSpace, (uint32)(iAddress + iIndex * (int64)psPointee->uiBytes) & CPP65DebugAddressMask(mpcRecords));
 	return true;
 }
 
@@ -1068,7 +1068,7 @@ bool CCPP65DebugWatch::AddressOf(SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugWatch::Decay(SCPP65DebugValue* psValue)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	uint32				uiElement;
 	uint8				uiSpace;
 
@@ -1101,7 +1101,7 @@ bool CCPP65DebugWatch::Decay(SCPP65DebugValue* psValue)
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65DebugWatch::Number(SCPP65DebugValue* psValue, int64* piValue, double* pdValue, bool* pbFloat)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	uint64				uiValue;
 	float				f;
 
@@ -1147,10 +1147,10 @@ uint32 CCPP65DebugWatch::IntegerType(size uiBytes, bool bSigned)
 	{
 		if ((psBuiltIn->uiKind == ADT_Integer) && (BuiltInBytes(psBuiltIn) == uiBytes) && (((psBuiltIn->uiFlags & ADTF_Signed) != 0) == bSigned) && !(psBuiltIn->uiFlags & ADTF_Character))
 		{
-			return BuiltIn(psBuiltIn->szName, (EAsm65DebugType)psBuiltIn->uiKind, psBuiltIn->uiFlags, BuiltInBytes(psBuiltIn));
+			return BuiltIn(psBuiltIn->szName, (EAsmDebugType)psBuiltIn->uiKind, psBuiltIn->uiFlags, BuiltInBytes(psBuiltIn));
 		}
 	}
-	return ASM65_DEBUG_NONE;
+	return ASM_DEBUG_NONE;
 }
 
 
@@ -1170,14 +1170,14 @@ uint32 CCPP65DebugWatch::BuiltInBytes(const SCPP65WatchBuiltIn* psBuiltIn)
 // The records' type named (and keyed) szName, added if they haven't it.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CCPP65DebugWatch::BuiltIn(const char* szName, EAsm65DebugType eKind, uint8 uiFlags, uint32 uiBytes)
+uint32 CCPP65DebugWatch::BuiltIn(const char* szName, EAsmDebugType eKind, uint8 uiFlags, uint32 uiBytes)
 {
 	uint32	uiType;
 
 	uiType = mpcRecords->FindTypeIndex(szName);
-	if (uiType == ASM65_DEBUG_NONE)
+	if (uiType == ASM_DEBUG_NONE)
 	{
-		mpcRecords->AddType(szName, szName, eKind, uiFlags, uiBytes, ASM65_DEBUG_NONE, 0);
+		mpcRecords->AddType(szName, szName, eKind, uiFlags, uiBytes, ASM_DEBUG_NONE, 0);
 		uiType = (uint32)mpcRecords->NumTypes() - 1;
 	}
 	return uiType;
@@ -1191,7 +1191,7 @@ uint32 CCPP65DebugWatch::BuiltIn(const char* szName, EAsm65DebugType eKind, uint
 //////////////////////////////////////////////////////////////////////////
 uint32 CCPP65DebugWatch::PointerTo(uint32 uiType)
 {
-	SAsm65DebugType*	psType;
+	SAsmDebugType*		psType;
 	CChars				szKey;
 	CChars				szName;
 	uint32				uiPointer;
@@ -1199,7 +1199,7 @@ uint32 CCPP65DebugWatch::PointerTo(uint32 uiType)
 	psType = mpcRecords->GetType(uiType);
 	szKey.Init("*")->Append(&psType->szKey);
 	uiPointer = mpcRecords->FindTypeIndex(szKey.Text());
-	if (uiPointer == ASM65_DEBUG_NONE)
+	if (uiPointer == ASM_DEBUG_NONE)
 	{
 		szName.Init(psType->szName)->Append('*');
 		mpcRecords->AddType(szKey.Text(), szName.Text(), ADT_Pointer, 0, 4, uiType, 0);
@@ -1214,30 +1214,30 @@ uint32 CCPP65DebugWatch::PointerTo(uint32 uiType)
 //////////////////////////////////////////////////////////////////////////
 //
 // The type named szName: the records' (a complete one before one only
-// declared), or a fundamental one.  ASM65_DEBUG_NONE if there is none.
+// declared), or a fundamental one.  ASM_DEBUG_NONE if there is none.
 //
 //////////////////////////////////////////////////////////////////////////
 uint32 CCPP65DebugWatch::FindTypeNamed(const char* szName)
 {
 	const SCPP65WatchBuiltIn*	psBuiltIn;
-	SAsm65DebugType*			psType;
+	SAsmDebugType*				psType;
 	uint32						uiFound;
 	size						ui;
 
-	uiFound = ASM65_DEBUG_NONE;
+	uiFound = ASM_DEBUG_NONE;
 	for (ui = 0; ui < mpcRecords->NumTypes(); ui++)
 	{
 		psType = mpcRecords->GetType((uint32)ui);
-		if (psType->szName.Equals(szName) && ((uiFound == ASM65_DEBUG_NONE) || !(psType->uiFlags & ADTF_Incomplete)))
+		if (psType->szName.Equals(szName) && ((uiFound == ASM_DEBUG_NONE) || !(psType->uiFlags & ADTF_Incomplete)))
 		{
 			uiFound = (uint32)ui;
 		}
 	}
-	for (psBuiltIn = gasCPP65WatchBuiltIns; psBuiltIn->szName && (uiFound == ASM65_DEBUG_NONE); psBuiltIn++)
+	for (psBuiltIn = gasCPP65WatchBuiltIns; psBuiltIn->szName && (uiFound == ASM_DEBUG_NONE); psBuiltIn++)
 	{
 		if (strcmp(psBuiltIn->szName, szName) == 0)
 		{
-			uiFound = BuiltIn(psBuiltIn->szName, (EAsm65DebugType)psBuiltIn->uiKind, psBuiltIn->uiFlags, BuiltInBytes(psBuiltIn));
+			uiFound = BuiltIn(psBuiltIn->szName, (EAsmDebugType)psBuiltIn->uiKind, psBuiltIn->uiFlags, BuiltInBytes(psBuiltIn));
 		}
 	}
 	return uiFound;
@@ -1248,9 +1248,9 @@ uint32 CCPP65DebugWatch::FindTypeNamed(const char* szName)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SAsm65DebugType* CCPP65DebugWatch::GetType(SCPP65DebugValue* psValue)
+SAsmDebugType* CCPP65DebugWatch::GetType(SCPP65DebugValue* psValue)
 {
-	return (psValue->uiType == ASM65_DEBUG_NONE) ? NULL : mpcRecords->GetType(psValue->uiType);
+	return (psValue->uiType == ASM_DEBUG_NONE) ? NULL : mpcRecords->GetType(psValue->uiType);
 }
 
 

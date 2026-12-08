@@ -819,7 +819,7 @@ void CIRBackend::FinishFunction(CChars* pszCode, const char* szLabel, CIRWritten
 //
 // For a debugger, after FinishFunction: a .dframe where the function's
 // frame is made (the end of its prologue), saying how its frame address is
-// found (Assembler65Lib's EAsm65DebugFrame), the registers it saved
+// found (Assembler65Lib's EAsmDebugFrame), the registers it saved
 // (.dsaved) and what its variables are from (.dbase).  Nothing, unless
 // the back end describes its frames.
 //

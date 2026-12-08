@@ -19,7 +19,7 @@
 #include "BaseLib/TextFile.h"
 #include "Assembler65Lib/Asm65Memory.h"
 #include "AssemblerLib/AsmProfile.h"
-#include "Assembler65Lib/Asm65DebugInfo.h"
+#include "AssemblerLib/AsmDebugInfo.h"
 #include "CppCompilerLib/CPP65Builder.h"
 #include "CppCompilerLib/CPPTarget.h"
 #include "CppCompilerLib/CPPCompileOptions.h"
@@ -1325,11 +1325,11 @@ void TestCPPDebugLinkedRecords(void)
 	CCPP65Builder			cBuilder;
 	CFileUtil				cFileUtil;
 	CChars					szFull;
-	CAsm65DebugRecords*		pcRecords;
+	CAsmDebugRecords*		pcRecords;
 	CAsmLineTable*			pcLines;
-	SAsm65DebugFunction*	psFirst;
-	SAsm65DebugFunction*	psFunction;
-	SAsm65DebugType*		psType;
+	SAsmDebugFunction*		psFirst;
+	SAsmDebugFunction*		psFunction;
+	SAsmDebugType*			psType;
 	SAsmLineEntry*			psLine;
 	size					i;
 	size					j;

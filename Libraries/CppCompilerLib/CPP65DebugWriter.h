@@ -57,7 +57,7 @@ class CIRWrittenFunction;
 
 
 //Writes the debug directives a unit's assembly describes itself with for a debugger (Assembler65Lib's
-//CAsm65DebugRecords, the .d* directives): what the front end knows of a function (its name and its variables) and the
+//CAsmDebugRecords, the .d* directives): what the front end knows of a function (its name and its variables) and the
 //types they have.  A unit's types are described once each, at the unit's end (AppendTypes), every one the variables
 //need (TypeIndex) and the ones those need.  Where a function's frame is made is the back end's (CIRBackend::
 //DescribeFrame).
