@@ -351,6 +351,7 @@ Raised by building steps 9 and 12 (2026-12-08), to be put one at a time:
 16. How a night's run starts.  Recommended: by hand, when a day's work is committed (README.md's "A night's run":
     nohup python3 night.py, about nine hours with the defaults).  The other way: a cron job at a set hour
     every night, which runs unwatched and tests whatever is committed then, other sessions' half-done work included.
+    Answered 2026-12-08: by hand.
 17. A new fault from the trial night: C that passes a void* (Csmith's (void *)0) for a pointer parameter is refused
     on both targets ("No function matches the arguments (T, void*): it takes (T, const T**)"); C converts a void* to
     any object pointer, so the programs are valid.  Four of the trial's five refusals, two reduced to 8 and 14 lines
