@@ -10,6 +10,7 @@ choice was made, is `Libraries/CppCompilerLib/DifferentialTestingPlan.txt`; find
 | `difftest.py` | Source | The driver: generates, filters, runs and compares; one folder per run. |
 | `reduce.py` | Source | The reducer: a kept failure shrunk by cvise while it fails the same way. |
 | `triage.py` | Source | Triage: whose fault a kept failure is, in one of four piles. |
+| `findings.py` | Source | From triaged failures to `DifferentialFindings.txt`'s entries and `Differential.txt`'s cases. |
 | `known.txt` | Source | Refusals the compiler's pages already list as not supported, which triage counts against their item. |
 | `platform_generic.h` | Source | Ours, in place of Csmith's: prints the checksum the same way under g++, avr-gcc and Libc65. |
 
@@ -109,6 +110,31 @@ the low bits as g++ does (`Docs/compiler/reference/conversions.md`), so it is th
 (20 million), `-root`, `-runtime` and `-commit`, as `reduce.py`'s.  It leaves `triage.json` in the failure's folder
 (per target: what it did then and now, the pile and why, the switches' outcomes; the native references) and prints a
 line per target.
+
+## Findings and regression cases
+
+```sh
+python3 Tests/TestCppCompilerLib/Differential/findings.py list [<failure or folder> ...]
+python3 Tests/TestCppCompilerLib/Differential/findings.py mark <failure> <N>
+python3 Tests/TestCppCompilerLib/Differential/findings.py draft <failure>
+python3 Tests/TestCppCompilerLib/Differential/findings.py case <failure> -name DiffNNName -finding N
+```
+
+- `list`: every kept failure (in the folders named, or that hold them; `~/CodaphelaDiff/runs/*/failures` if none),
+  the compiler's (pile d) and those not yet triaged first, grouped by target, outcome, pile and first error (or the
+  switches that cure it), worst first: crashes, wrong code, valid code refused, hangs.  A group is "finding N" if one
+  of its failures is marked so, else "new".  Then piles a to c, and the failures that have gone.
+- `mark`: the failure is finding N's (`finding.json` in its folder), so `list` names it, and others like it.
+- `draft`: a finding's entry, laid out as `Libraries/CppCompilerLib/DifferentialFindings.txt`'s, from the failure's
+  `outcome.json`, `reduce.json` and `triage.json`, with the title and the cause left to write.  Findings are written
+  by hand and shown worst first; none is fixed unasked.
+- `case`: a fixed finding's regression case, for `Conformance/Clauses/Differential.txt`: the program (the runtime put
+  in, if it isn't reduced) with each `printf` made `CasePrint`, which folds the format's text and its arguments into a
+  32 bit number, and a `main` that calls the program's and returns 7 bits of the fold.  It is the same natively and
+  on both targets for a program that doesn't depend on the width of int, and `case` checks g++ `-std=c++14
+  -pedantic-errors` returns it at `-m32` and `-m64`, as `clauses.py check` will.  A program that isn't C++ g++ takes,
+  or that has no `main` (a reduced refusal), is made a case by hand.  It prints the `###` line and the source; run
+  `clauses.py check` and `header` after adding it.
 
 ## The runner
 
