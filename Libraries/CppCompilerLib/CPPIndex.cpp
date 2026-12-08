@@ -169,6 +169,7 @@ void CCPPIndex::Init(void)
 	mapcSymbols.Init();
 	mcKeys.Init();
 	mcLocations.Init();
+	mcSharedPlaces.Init();
 	masBaseLinks.Init();
 	masVirtuals.Init();
 	masSuppressions.Init();
@@ -193,6 +194,7 @@ void CCPPIndex::Kill(void)
 	KillIndexSuppressions(&masSuppressions);
 	masVirtuals.Kill();
 	masBaseLinks.Kill();
+	mcSharedPlaces.Kill();
 	mcLocations.Kill();
 	mcKeys.Kill();
 	for (i = 0; i < mapcSymbols.NumElements(); i++)
@@ -430,10 +432,12 @@ void CCPPIndex::AddUnit(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPP
 //
 // Every name a parsed translation unit's files declare or use, put in
 // pcDest.  It touches no index so units can be gathered on several
-// threads at once.  Names from macro bodies are where the macro is
-// defined, not used, so they are left out, but for what they declare: a
-// class named by a macro, class ARRAY_BLOCK (as BaseLib's arrays were), is
-// declared where the macro was used (CPPIF_MACRO).  With a semantic pass (NULL
+// threads at once.  A name a macro's body gives an expansion is a
+// reference at the body's token in the #define (CPPIF_MACRO_BODY), of
+// what the expansion resolved it to (IncludesPlan.txt C2); what a body
+// declares is declared where the macro was used instead: a class named
+// by a macro, class ARRAY_BLOCK (as BaseLib's arrays were), there
+// (CPPIF_MACRO).  With a semantic pass (NULL
 // for none) the names it resolved are what it says: the members o.Init()
 // and p->miCount name, and the overloads calls call - each of them, for a
 // name in a template's body that its instances resolve differently.
@@ -458,6 +462,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	bool					bLastIndexed;
 	SCPPUsageContext		sContext;
 	size					uiFirstEntry;
+	bool					bBody;
 
 	uiNumTokens = pcTokeniser->NumTokens();
 	pcLastFile = NULL;
@@ -508,20 +513,35 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 			continue;
 		}
 		uiFlags = 0;
+		bBody = false;
 		if (psSource->iExpansion != -1)
 		{
-			if (psResolved || (psSymbol == NULL) || (psSymbol->uiRole != CPPTR_Declaration) || !GetMacroUse(pcTokeniser, psSource, &sMacroUse))
+			if (!psResolved && (psSymbol->uiRole == CPPTR_Declaration))
 			{
+				if (!GetMacroUse(pcTokeniser, psSource, &sMacroUse))
+				{
+					continue;
+				}
+				psSource = &sMacroUse;
+				uiFlags = CPPIF_MACRO;
+			}
+			else if (psSource->uiFlags & PTF_OUTPUT_TEXT)
+			{
+				//Made by ## pasting: its place is its left part's, whose text isn't the name.
 				continue;
 			}
-			psSource = &sMacroUse;
-			uiFlags = CPPIF_MACRO;
+			else
+			{
+				//The token is the body's, in the #define (an argument's tokens are where the macro was used).
+				bBody = true;
+				uiFlags = CPPIF_MACRO_BODY;
+			}
 		}
 
 		//A file another unit indexed (a header) has the same names here; tokens come a file at a time.  But the names the
 		//semantic pass resolved are kept: a template's code is only typed where it is instantiated, which may not be in
-		//the unit that indexed its header.
-		if (pcIndexed && !psResolved)
+		//the unit that indexed its header.  So are a macro body's: what it names is known where it is expanded.
+		if (pcIndexed && !psResolved && !bBody)
 		{
 			if (psSource->pcFile != pcLastFile)
 			{
@@ -553,14 +573,14 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 		{
 			//In a template's body, a name its definition found that every instance resolved the same: the body's own
 			//reference, not an instance's (IncludesPlan.txt C3).
-			GatherResolved(&cKeys, psResolved, psSource, (uint8)(asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
+			GatherResolved(&cKeys, psResolved, psSource, (uint8)(uiFlags | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
 		}
 		else if (psResolved)
 		{
 			//In a template's body, a reference of what it resolved to in each instance.
 			for (; psResolved; psResolved = pcPass->GetNextResolved(psResolved))
 			{
-				GatherResolved(&cKeys, psResolved, psSource, (uint8)((asTokens.Get(i)->bTemplate ? CPPIF_INSTANCE : 0) | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
+				GatherResolved(&cKeys, psResolved, psSource, (uint8)(uiFlags | (asTokens.Get(i)->bTemplate ? CPPIF_INSTANCE : 0) | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
 			}
 		}
 		else
@@ -1755,6 +1775,7 @@ void CCPPIndex::RemoveFile(const char* szFileName)
 			if (psLocation->uiFile == (uint32)iFile)
 			{
 				mcLocations.Remove(GetCPPIndexLocationKey(psLocation->uiFile, psLocation->iLine, psLocation->iColumn));
+				mcSharedPlaces.Remove(GetCPPIndexLocationKey(psLocation->uiFile, psLocation->iLine, psLocation->iColumn));
 				pcSymbol->masLocations.RemoveAt(j - 1, true);
 			}
 		}
@@ -2589,7 +2610,24 @@ bool CCPPIndex::AddLocation(int iSymbol, SCPPIndexLocation* psLocation)
 	{
 		mcLocations.Put(lliKey, &iSymbol);
 	}
+	else
+	{
+		mcSharedPlaces.Put(lliKey, &iSymbol);
+	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether another symbol is named at the place too: a name in a
+// template's or a macro's body that its instances or expansions resolve
+// differently (FindFamily's places).  Cheap, unlike FindFamily.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPIndex::IsSharedPlace(SCPPIndexLocation* psLocation)
+{
+	return mcSharedPlaces.Get(GetCPPIndexLocationKey(psLocation->uiFile, psLocation->iLine, psLocation->iColumn)) != NULL;
 }
 
 
@@ -2600,7 +2638,9 @@ bool CCPPIndex::AddLocation(int iSymbol, SCPPIndexLocation* psLocation)
 // CHolder<M> names CFoo::Init in CHolder<CFoo> and CBar::Init in
 // CHolder<CBar>, so each is in the other's family.  The template is
 // written once for them all, and a change to how one of them is named or
-// called there is a change to all of them.  They are added to paiDest
+// called there is a change to all of them.  A macro's body is the same:
+// #define CLEAR(o) (o).Init() names each class's Init its expansions
+// call (CPPIF_MACRO_BODY).  They are added to paiDest
 // (symbol indices, each once, never pcSymbol's own), and the number added
 // is returned.  psWhere, if given, is the first place found that pcSymbol
 // shares with another.
@@ -2619,12 +2659,12 @@ size CCPPIndex::FindFamily(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest, SCPPIn
 	int64				lliPlace;
 	size				uiPlace;
 
-	//The places an instance resolved pcSymbol at.  Most symbols have none.
+	//The places an instance or a macro's expansion resolved pcSymbol at.  Most symbols have none.
 	alliPlaces.Init();
 	for (i = 0; i < pcSymbol->masLocations.NumElements(); i++)
 	{
 		psLocation = pcSymbol->masLocations.Get(i);
-		if (psLocation->uiFlags & CPPIF_INSTANCE)
+		if (psLocation->uiFlags & (CPPIF_INSTANCE | CPPIF_MACRO_BODY))
 		{
 			alliPlaces.Add(GetCPPIndexLocationKey(psLocation->uiFile, psLocation->iLine, psLocation->iColumn));
 		}
@@ -2647,7 +2687,7 @@ size CCPPIndex::FindFamily(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest, SCPPIn
 		for (j = 0; j < pcOther->masLocations.NumElements(); j++)
 		{
 			psLocation = pcOther->masLocations.Get(j);
-			if (!(psLocation->uiFlags & CPPIF_INSTANCE))
+			if (!(psLocation->uiFlags & (CPPIF_INSTANCE | CPPIF_MACRO_BODY)))
 			{
 				continue;
 			}
@@ -2920,6 +2960,10 @@ char* CCPPIndex::Print(CChars* pszDest)
 			if (psLocation->uiFlags & CPPIF_MACRO)
 			{
 				pszDest->Append(" macro");
+			}
+			if (psLocation->uiFlags & CPPIF_MACRO_BODY)
+			{
+				pszDest->Append(" macro-body");
 			}
 			if (psLocation->uiFlags & CPPIF_C_LINKAGE)
 			{

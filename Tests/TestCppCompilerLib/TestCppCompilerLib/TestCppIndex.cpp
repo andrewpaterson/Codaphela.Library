@@ -2464,6 +2464,127 @@ void UseD(void)\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A name a macro's body gives its expansions is a reference at the
+// body's token in the #define, of what the expansion resolved it to
+// (CPPIF_MACRO_BODY; IncludesPlan.txt C2), in whichever unit expands it,
+// once however often it is expanded: COUNT(x)'s Count.  Where expansions
+// resolve it differently they are a family (FindFamily), as a template's
+// names are: CLEAR(o)'s Init is CFoo's in B.cpp and CBar's in C.cpp.  A
+// macro the units never expand (UNUSED) names nothing, nor does a name
+// made by ## pasting (CALL), which is written nowhere.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexMacroBodies(void)
+{
+	CCPPIndex			cIndex;
+	CTestIndexedFiles	cIndexed;
+	CHeaderFileMap		cHeaderFiles;
+	CHeaderFiles		cHeaders;
+	CFileUtil			cFileUtil;
+	CChars				szDirectory;
+	CChars				sz;
+	CCPPIndexSymbol*	pcSymbol;
+
+	szDirectory.Init();
+	cFileUtil.CurrentDirectory(&szDirectory);
+	cFileUtil.AppendToPath(&szDirectory, "Input");
+	cFileUtil.AppendToPath(&szDirectory, "SFT");
+	cHeaderFiles.Init();
+	cHeaders.Init(szDirectory.Text(), &cHeaderFiles, false, false);
+	szDirectory.Kill();
+	cHeaders.AddFile("Macros.h")->SetContents("\
+class CFoo\n\
+{\n\
+public:\n\
+	void	Init(void);\n\
+};\n\
+class CBar\n\
+{\n\
+public:\n\
+	void	Init(void);\n\
+};\n\
+int Count(int i);\n\
+#define CLEAR(o) (o).Init()\n\
+#define COUNT(x) Count(x)\n\
+#define UNUSED Count(0)\n\
+#define CALL(a, b, x) a##b(x)\n");
+
+	cIndex.Init();
+	cIndexed.maszFiles.Init();
+	IndexUnitWithHeaders(&cIndex, &cIndexed, &cHeaders, "A.cpp", "\
+#include \"Macros.h\"\n\
+void UseA(void)\n\
+{\n\
+}\n");
+	IndexUnitWithHeaders(&cIndex, &cIndexed, &cHeaders, "B.cpp", "\
+#include \"Macros.h\"\n\
+void UseB(CFoo& cFoo)\n\
+{\n\
+	CLEAR(cFoo);\n\
+	COUNT(1);\n\
+	COUNT(2);\n\
+	CALL(Co, unt, 4);\n\
+}\n");
+	IndexUnitWithHeaders(&cIndex, &cIndexed, &cHeaders, "C.cpp", "\
+#include \"Macros.h\"\n\
+void UseC(CBar& cBar)\n\
+{\n\
+	CLEAR(cBar);\n\
+	COUNT(3);\n\
+}\n");
+
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "CFoo::Init()", "Macros.h", &sz);
+	AssertString("4:7 12:22 ", sz.Text());
+	sz.Kill();
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "CBar::Init()", "Macros.h", &sz);
+	AssertString("9:7 12:22 ", sz.Text());
+	sz.Kill();
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "Count(int)", "Macros.h", &sz);
+	AssertString("11:5 13:18 ", sz.Text());
+	sz.Kill();
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "Count(int)", "B.cpp", &sz);
+	AssertString("", sz.Text());
+	sz.Kill();
+
+	pcSymbol = cIndex.FindSymbol("Count(int)");
+	AssertNotNull(pcSymbol);
+	if (pcSymbol && (pcSymbol->NumLocations() == 2))
+	{
+		AssertInt(0, pcSymbol->GetLocation(0)->uiFlags & CPPIF_MACRO_BODY);
+		AssertInt(CPPIF_MACRO_BODY, pcSymbol->GetLocation(1)->uiFlags & CPPIF_MACRO_BODY);
+		AssertInt(CPPIR_Reference, pcSymbol->GetLocation(1)->uiRole);
+		AssertFalse(cIndex.IsSharedPlace(pcSymbol->GetLocation(1)));
+	}
+	pcSymbol = cIndex.FindSymbol("CBar::Init()");
+	AssertNotNull(pcSymbol);
+	if (pcSymbol && (pcSymbol->NumLocations() == 2))
+	{
+		AssertTrue(cIndex.IsSharedPlace(pcSymbol->GetLocation(1)));
+		AssertFalse(cIndex.IsSharedPlace(pcSymbol->GetLocation(0)));
+	}
+
+	sz.Init();
+	PrintIndexFamily(&cIndex, "CFoo::Init()", &sz);
+	AssertString("CBar::Init() at 12:22", sz.Text());
+	sz.Kill();
+	sz.Init();
+	PrintIndexFamily(&cIndex, "Count(int)", &sz);
+	AssertString("", sz.Text());
+	sz.Kill();
+
+	cIndexed.maszFiles.Kill();
+	cIndex.Kill();
+	cHeaders.Kill();
+	cHeaderFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An explicit specialisation of a variable template declares the
 // template's name: a declaration of the template's symbol, which Rename and
 // Find Usages want (a variable's definition is a declaration too).
@@ -2970,6 +3091,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassKept();
 	TestCppSemanticPassTemplateAsItself();
 	TestCppIndexTemplateInstances();
+	TestCppIndexMacroBodies();
 	TestCppIndexMacroNames();
 	TestCppIndexMacroPlaces();
 	TestCppIndexCLinkage();

@@ -85,6 +85,9 @@ enum ECPPUsageType
 #define CPPIF_INSTANCE		0x08	//A name in a template's declaration that the type checker resolved, which it does in the
 //template's instances: mp->Init() in CHolder<M> is CFoo::Init in CHolder<CFoo>, and a
 //reference of whatever else it is in another instance (CCPPIndex::FindFamily).
+#define CPPIF_MACRO_BODY	0x80	//A name a macro's body gives its expansions, at the body's token in the #define (IncludesPlan.txt
+//C2): what the expansion resolved it to.  Where expansions resolve it differently, each symbol has the place and
+//they are a family (CCPPIndex::FindFamily), as a template's names are.
 
 
 //Where a symbol is named in a file.
@@ -318,6 +321,7 @@ protected:
 	CArrayIndexSymbols		mapcSymbols;
 	CHashSetString<>		mcKeys;			//The symbols' keys, each by its symbol's index in mapcSymbols.
 	CHashMapLongTemplate<int32>	mcLocations;	//A name's place (LocationKey) to its symbol's index.
+	CHashMapLongTemplate<int32>	mcSharedPlaces;	//The places more than one symbol is named at: a template's or a macro's body.
 	CArrayIndexBaseLinks	masBaseLinks;	//Each class's base classes, by the files saying so; the symbols' maiBases and
 	CArrayIndexVirtuals		masVirtuals;	//maiDerived and mbVirtual are made from these.
 	CArrayIndexSuppressions	masSuppressions;	//The files' //noinspection comments (GatherSuppressions).
@@ -341,6 +345,7 @@ public:
 	CCPPIndexSymbol*	FindSymbolAt(const char* szFileName, int iLine, int iColumn);
 	bool				FindOverrides(CCPPIndexSymbol* pcFunction, CArrayInt* paiDest);
 	size				FindFamily(CCPPIndexSymbol* pcSymbol, CArrayInt* paiDest, SCPPIndexLocation* psWhere = NULL);
+	bool				IsSharedPlace(SCPPIndexLocation* psLocation);
 	size				NumFiles(void) const;
 	const char*			GetFileName(size uiFile);
 	char*				Print(CChars* pszDest);
