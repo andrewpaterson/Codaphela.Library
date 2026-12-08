@@ -22,7 +22,6 @@
 #include "JavaSyntaxParentheses.h"
 #include "JavaSyntaxOperator.h"
 #include "JavaSyntaxNew.h"
-#include "JavaSyntaxMemory.h"
 
 
 typedef CArrayTemplatePtr<CJavaSyntax>	CSyntaxPtrArray;

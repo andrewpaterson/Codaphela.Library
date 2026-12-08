@@ -28,7 +28,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "StandardLib/SetType.h"
 #include "InputDevicePointerArray.h"
 #include "InputCategoryGeneric.h"
-#include "InputCategory.h"
 
 
 class CInputDevices;
