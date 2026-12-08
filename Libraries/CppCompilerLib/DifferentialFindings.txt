@@ -29,3 +29,31 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    202 (65C64), 222; a C++ 255; b C 113, 165).  The same message is the first error of 203 of the programs gcc
    -pedantic-errors refuses for other reasons: the commonest construct missing in Csmith's programs.
    Shrunk by hand: ~/CodaphelaDiff/2026-12-08/probes/g2.c to g7.c; the programs in 2026-12-08/kept.
+
+
+2. A bit-field wider than a 16 bit int: refused in C++, where it is valid, and often for the wrong reason
+   Ranked low (question 13, 2026-12-08): valid C++ refused only where int is 16 bits, for a declaration that is rare.
+   Programs (2026-12-08/probes):
+       b1.cpp  struct S { unsigned f0 : 31; int f1; };
+               S g = {5, 2};
+               int main() { return (int)g.f0 + g.f1 - 7; }
+       b2.cpp  the same struct, made in a function: static S f() { S s = {5, 2}; return s; }
+       b1.c    b1.cpp as C.
+   g++ -std=c++14 and gcc -std=c99 -pedantic-errors (int 32 bits) build all three, returning 0; the 65C64 does too.
+   C++ allows a bit-field wider than its type, the rest of it padding ([class.bit] 1); C doesn't (C11 6.7.2.1 4),
+   and avr-gcc (int 16 bits) refuses b1.c ("width of 'f0' exceeds its type").  So on the W65C816 b1.c is right to
+   be refused and b1.cpp and b2.cpp aren't.  What the W65C816 says (the TestCppCompilerLib build of 2026-12-06,
+   TEST_CPP_CONFORMANCE_TRY):
+       b1.cpp, b1.c  "Only variables are supported by the compiler here yet [g]" at the use g.f0 in main, and
+                     nothing about the bit-field;
+       b2.cpp        "A bit-field can't be wider than its type [31]".
+   The IDE's check (CCPPSemanticPass) says "Only variables are supported ..." of all three.  In Csmith's programs
+   (set a, seeds C 5, 63, 179, 275, C++ 107, 288) the first error was "The class has no constructor for this: its
+   members are given values by a list in braces"; in seed C 5 (the one read) the bit-field's own errors were third
+   and fourth.  It is raised with Defer (CPPClasses.cpp, "A bit-field can't be wider than its type"), so what the
+   class's use reports comes first, and in b1 it isn't reported at all.
+   What to do, to be ruled on: in C++, a wider bit-field taken as C++ has it (the type's bits, the rest padding) on
+   the W65C816; in C, the bit-field's own error first, and the errors it causes left out.
+   From: step 1, 2026-12-08 (commit 3222e261c): 8 strictly valid programs of set a, the W65C816 only (a C 5, 63,
+   179, 202, 275; a C++ 107, 250, 288).  Csmith writes these only for a 32 bit int: with "integer size = 2" it
+   doesn't (the plan's step 2).

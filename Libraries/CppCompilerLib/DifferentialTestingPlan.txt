@@ -321,6 +321,7 @@ Raised by building steps 1 and 2 (2026-12-08), to be put one at a time:
 13. Bit-fields wider than their type on the W65C816 (step 1's group 2): C refuses them and C++ allows them.
     Recommended: one finding, ranked low (valid C++ refused, only where int is 16 bits), with the two messages that
     don't say what is wrong ("The class has no constructor for this", "Only variables are supported") to mend.
+    Answered 2026-12-08: as recommended; DifferentialFindings.txt finding 2.
 
 
 Status
