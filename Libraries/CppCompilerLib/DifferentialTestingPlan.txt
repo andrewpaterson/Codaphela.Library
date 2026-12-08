@@ -581,3 +581,6 @@ Status
     program that runs put in pile a by the AVR (width), 12.9 s for pile d (wrong: the references, the sanitizers,
     the AVR, and six runner calls for the switches).  A Csmith program not reduced compiles in 2 to 3 s a target
     (step 4), so its pile d should take about half a minute: not yet measured, as none has occurred.
+2026-12-08: finding 3 fixed as asked ("Build it."): 42d7ba4ae and HCP65 f537f9b; DifferentialFindings.txt 3 says what
+  was built, the one question it raised (the W65C816's memcpy isn't reentrant: a reentrant runtime loop instead,
+  as you chose) and what was checked.

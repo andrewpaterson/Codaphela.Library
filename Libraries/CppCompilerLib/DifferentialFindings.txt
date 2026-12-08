@@ -152,5 +152,29 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    2. on the W65C816, each 2 bytes copied straight from source to destination, without the direct page temporary:
       about 4 bytes of code a byte instead of 6, and about 6 cycles a byte instead of 11 (the data sheet's counts,
       not measured).
-   Not built yet: waiting to be told to.  To be checked as "How a change is checked" says, with a Diff03 case and a
-   size test that fails if a large copy is written out again.
+   Since: 42d7ba4ae (2026-12-08), with HCP65 f537f9b, as you asked ("Build it."), and one change to what was picked,
+   asked first: the W65C816's memcpy changes its own code (its block moves' banks), so an interrupt handler mustn't
+   call it, and a struct copy, which was plain loads and stores, would have become unsafe there; you chose a
+   reentrant runtime loop ("Reentrant runtime loop").  So:
+   - CCPP65IRFrontEnd::CopyPieces writes a copy out up to CPP65_INLINE_MEMCPY bytes (8 preferring size) and calls
+     past that (CopyCall), but in a constant expression, which the IR interpreter evaluates and which calls nothing.
+   - The call is the target's (CCPPTarget::GetCopyRoutine): the W65C816's R816_CopyBytes, new in Libc65's runtime
+     (IRW65C816Runtime-Common.asm, 56 bytes): 2 bytes a turn through [[D + n]:24 + Y] in its own frame, a 32 bit
+     count, each whole 64 KB moving its pointers on a bank, about 12 cycles a byte (the data sheet's counts); the
+     65C64's Libc65 memcpy, which works in registers and is reentrant there.
+   - Written out, a piece is at most the target's width (CCPPTarget::GetCopyPieceBytes: 2 on the W65C816): a long
+     load and a long store each 2 bytes, no direct page temporary.  A 32 byte copy is 16 of each, and the function
+     no longer needs a frame.
+   Measured (TestCppCompilerLib's runner, Release x64): copies of 3, 63, 64, 65, 101 and 1,001 bytes, as locals,
+   through pointers, by value, globals and members, and of 40,000 and 70,001 bytes (a bank crossed and a whole
+   64 KB), all right on both targets, with no bad accesses or frame check writes.  The 20 HCP65 programs built with
+   hcp65build before and after (HEAD dc80936fc, HCP65 5838543, against them with only this change): 5 of their 21
+   images differ; ModPlay 1,732 bytes smaller, OS2.SYS 18, LCDTEST.EXE 8, Boot.rom and OS.SYS the same size; 1,758
+   bytes in all.  They copy few large objects: the change matters most for a large copy, refused before.
+   Tests: TestCPP816ObjectCopies (the listing: a 32 byte copy's long loads and stores, a 101 byte copy's call, a
+   40,000 byte copy built and right), TestCPP65IRObjectCopies (the 65C64: memcpy past 64 bytes, none at 64), and
+   TestLibc65ReentrantInterrupts, whose interrupt handler and main both copy a 90 byte object; cases
+   Diff03ObjectCopies, Diff03LargeObjectCopies and Diff03ConstantObjectCopy.  The first try of the large case (a
+   40,000 and a 70,001 byte copy) ran 2.5 million steps, past the conformance runner's 2 million: it was cut to the
+   70,001 byte copy (1.44 million).  Checked: TestCppCompilerLib 283,119 run, 0 failed; the three 65 suites and
+   TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.  Finding 3 is closed.
