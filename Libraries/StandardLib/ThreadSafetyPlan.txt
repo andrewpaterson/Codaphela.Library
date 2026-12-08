@@ -1675,7 +1675,7 @@ Steps
             CWorkspaceIndex::IsIndexedByAnother taking the lock on Edits.
         d3. Pages, as step 27's d5.
             Built 2026-12-08, with step 27's d5.
-  29. A LogiCim import cancelled on a display.  PLANNED 2026-12-08; not built.
+  29. A LogiCim import cancelled on a display.  DONE 2026-12-08.
       The problem.  threads.md's Not done: the KiCad import's Cancel (its CProgressDialog, the stop flag the boards'
       jobs read) was run headless only (LogicimApp's script step cancelimport:<file>), never clicked (2026-11-19).
       d1. LogiCim run under Xephyr :5 with a scratch HOME, the 13-board project imported and Cancel clicked part way
@@ -1683,6 +1683,15 @@ Steps
           page gives, the project is as it was before the import, and nothing is left running or leaked (the run's
           end counts).  A picture of the dialog as it cancels, and the times.
       d2. threads.md's item taken away, or what was found put there in its place.
+      Done 2026-12-08 (LogiCim Release x64 at HEAD, Xephyr :5, the Audio Board).  Uncancelled, the import's dialog
+      is up 1.4 s (three runs: 1.43, 1.42, 1.40; the page's 6 s was another build and machine) and more than one
+      thread uses the CPU until 2.3 s after LogiCim starts.  Cancel clicked (XTest, a picture of the dialog first) at
+      0.35, 0.76 and 1.15 s into it: "Cancelled importing" logged each time, the dialog gone 0.05 to 0.06 s after the
+      click, no thread but the window's using the CPU 0.00 (nothing laid out yet), 0.04 and 0.19 s after it, and the
+      window showing the empty Main circuit as before.  A fourth run cancelled at 1.1 s and closed by File, Exit
+      exited with nothing logged after the cancel.  Release prints no object counts at exit; leaks after a cancel
+      are TestKicadSchemLogicimBoardsCancelled's (ThreadSanitizer, ASan).  threads.md's item is gone, the result in
+      its LogiCim paragraph.
 
   30. CThreadMallocator over long runs, and in Debug.  PLANNED 2026-12-08; not built.
       The problem.  threads.md's Not done: CThreadMallocator was measured in short runs, Release only (the prototype

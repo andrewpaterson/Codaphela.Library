@@ -301,7 +301,9 @@ caller's thread in the old order (all the work that touches the registry, fonts 
 each board's layout, 99% of the time and only its own circuit, is a job on a [`CJobs`].  It uses no object system on
 the threads at all: the plain data pattern.  Output is byte for byte the same with 13 boards on 13 threads; the
 13-board import went from 12.2 s to about 6 s.  A [`CProgressDialog`] shows progress and cancels (a stop flag, as
-[`CMeshBake::SetStop`]), stopping in 0.2 to 1.0 s.  It proved that the first question is whether the threads need
+[`CMeshBake::SetStop`]), stopping in 0.2 to 1.0 s.  Clicked on a display (Xephyr, 2026-12-08, Release x64, the
+import 1.4 s there): the dialog went in 0.06 s and the layout threads were quiet within 0.2 s of the click, at three
+points in the import, the project left as it was and LogiCim closing cleanly after.  It proved that the first question is whether the threads need
 objects at all.
 
 ## Measurements
@@ -391,7 +393,6 @@ Mine, asked one at a time with measurements.
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
   worth 1.8 ns more but wasn't proved.
-- The LogiCim import's Cancel was run headless only, not clicked on a real display (2026-11-19).
 - The contract's other half, that a class protects its own fields and which thread a function runs on, is checked
   by the IDE's Analyse command since 2026-12-08 (the plan's step 26): the thread objects are marked
   ([`BaseLib/ThreadRole.h`]), and ThreadRole reports a job waiting for its own thread, LockConsistency a field used on
