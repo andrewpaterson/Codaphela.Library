@@ -308,7 +308,7 @@ char* SIntToString(int i, uint16 iBase)
 	}
 	else if (sizeof(size) == sizeof(int32))
 	{
-		return IntToString((int16)i, iBase);
+		return IntToString((int32)i, iBase);
 	}
 	else if (sizeof(size) == sizeof(int64))
 	{
@@ -333,7 +333,7 @@ char* SIntToString(uint i, uint16 iBase)
 	}
 	else if (sizeof(size) == sizeof(uint32))
 	{
-		return IntToString((int16)i, iBase);
+		return IntToString((uint32)i, iBase);
 	}
 	else if (sizeof(size) == sizeof(uint64))
 	{
