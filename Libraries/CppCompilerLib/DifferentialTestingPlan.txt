@@ -157,8 +157,9 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
       checksum agrees.
     - The program's checksum is printed by Csmith's runtime with our platform_generic.h (two %04X halves, as Libc65
       has no PRIX32 yet; UNSAFE_FLOAT) and csmith.h's const char*, so the same text comes from g++ and from Libc65
-      on both targets.  The runtime goes in with the driver, as Differential/runtime/, its README saying which
-      files are Csmith 2.3.0's and what was changed (CLAUDE.md: every tracked file says what it is).
+      on both targets.  Csmith's three headers aren't committed (question 14): each run copies them from the
+      installed libcsmith-dev into its own folder and makes the const char* change; only platform_generic.h is
+      committed, in Differential/, so a run needs libcsmith-dev as it needs csmith.
     - Hangs: the native program gets 5 s, and one that takes more than 0.1 s at -O0 is dropped (step 1: every other
       strictly valid program took 15 ms or less).  The targets get 20 million steps (step 1: at most 416,864 on the
       W65C816).  A program that runs out on a target where the native one ended is a finding.
@@ -336,7 +337,8 @@ to ~/CodaphelaDiff/step4-draft), to be answered before they are built:
     Recommended: not in the repository; each run copies them from the installed libcsmith-dev and makes its one
     change (const char*), and only our platform_generic.h is committed, in Differential/ (so the runs need
     libcsmith-dev, as they need csmith).  The other way: commit the three headers in Differential/runtime/ with
-    their licence and a README row saying where they came from (step 4's text says this now).
+    their licence and a README row saying where they came from.
+    Answered 2026-12-08: as recommended; step 4 changed to say so.
 15. Refusals of valid programs already recorded as findings (finding 1 is about 2% of the valid programs, step 1).
     Recommended: each run keeps the first program of each distinct first error message, and counts the rest in
     report.txt and summary.csv; wrong code, crashes, hangs and bad stores are all kept.  The other way: keep every
