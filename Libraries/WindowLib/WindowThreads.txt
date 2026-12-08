@@ -440,6 +440,17 @@ D. Dialogs posted, not opened from ticks (the user's answer (c), 2026-12-08, to 
    made AddPosted, or posted, with the rest.  The emulator has none.  Proof: each repository's own checks (the IDE's
    scripted dialog checks, LogiCim's Check steps, TestWindowLib's file chooser tests), and ShowModal made to log an
    error when reached from a tick or ticker, as it does from input, so a missed one is seen.
+   Built 2026-12-08: CWindow::Tick counts its depth (CWindow::IsInTick) and ShowModal logs "was shown from a tick of"
+   as it logs "was shown from input to"; a script's tick, a test's, says so (CWindowTick::IsScript) and may show them.
+   1-5 as listed (WindowLib 6b83c710f, HCP65-IDE 866b799, LogiCim 50f1950, WindowInputTester 761e8c3), and the five from
+   input made AddPosted or posted.  The IDE's debug script posts a step's command (CIDEDebugging::RunPostedCommand)
+   and the next step waits for it and then for one poll more, as when it ran from the poll: without that poll
+   completion-member, completion-access and editor-indent failed (what the command started hadn't had a poll's time).
+   The IDE's and LogiCim's checks forbid both lines.  HCP65-Sculpt already posts every command that shows a dialog.
+   TestWindowLib passes, Release x64 on Windows (26,131) and on Linux (26,116); the IDE's 768 checks pass, Reference
+   x64 (rename-while-reindexing only when the machine isn't busy building: alone it passes); LogicimChecks' 36 pass
+   on Windows, once its runner took the CRs off the program's lines (all had failed on Windows before);
+   WindowInputTester builds, Release x64 on Windows and on Linux.
 
 E. X11's input stamped too (the user's answer (a), 2026-12-08, to whether Linux is stamped as B stamps Windows): each
    KeyPress/KeyRelease and ButtonPress/ButtonRelease X11Window reads carries the server's time (milliseconds, its own
@@ -450,6 +461,20 @@ E. X11's input stamped too (the user's answer (a), 2026-12-08, to whether Linux 
    it to the last update as on Windows.  Proof: a TestWindowLib check of the clock's taking across (server times fed
    in, a restart's jump), TestWindowLib and TestInputLib on Linux, and a double click across a 600 ms paint in
    WindowInputTester's Linux build, the clicks sent with xdotool under Xephyr.
+   Built 2026-12-08, not as planned in one way: no PropertyNotify.  The server's clock is learnt from the input events
+   themselves, as the least the two clocks can be apart (InputLib's SInputClock): an event is read no sooner than it
+   was made, so one read at once gives the match and one read late doesn't move it, while a PropertyNotify read late
+   (behind a long paint) would have put every stamp after it late by as much.  An event that would be made after it
+   was read moves the match to it; one over 5 s old (INPUT_CLOCK_MAX_AGE) is matched again by too, which covers a
+   server restarted, a remote display's clock drifting from ours and 32 bits wrapping, and is put right by the next
+   event read at once.  CX11Window::SetInputEventTime takes the time of each key, button, motion and crossing event
+   it handles; CX11Input keeps it with the event (SX11InputEvent's iTick) and Update hands it to the device's values
+   with SetTick, as CWinRawInput does.  The clock's check is TestInputClock in TestInputLib, InputLib's own suite:
+   events read at once and late, one too soon, one 6 s late, a server's restart, a drifting clock and a wrap.
+   TestInputLib passes, Release x64 on Windows and on Linux (391); TestWindowLib on Linux (26,116);
+   WindowInputTester's Linux build builds.  Not yet done: the double click across a 600 ms paint under a nested X
+   server (Xvfb, headless, in place of Xephyr), as WSL has neither it nor xdotool and installing them is the user's
+   to allow.
 
 S6 (8 s of work in a tick) stays as it is: long work belongs on a worker, as the IDE's builds and indexing and the
 emulator's runner are.

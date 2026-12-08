@@ -96,6 +96,7 @@ protected:
 	void	MouseMoved(int x, int y);
 	void	MouseButton(unsigned int uiButton, unsigned int uiState, int x, int y, bool bPressed);
 	void	MouseLeft(unsigned int uiState);
+	void	SetInputEventTime(CX11Input* pcInput, _XEvent* puEvent);
 	void	Activated(void);
 	void	Deactivated(void);
 };

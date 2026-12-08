@@ -19,6 +19,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
+#include "BaseLib/Timer.h"
 #include "InputLib/InputDevices.h"
 #include "X11Input.h"
 #include <linux/input.h>
@@ -186,6 +187,8 @@ void CX11Input::Init(void)
 	miKeyboard = -1;
 	miMouse = -1;
 	masGamepads.Init();
+	msServerClock.Init();
+	miEventTick = -1;
 }
 
 
@@ -341,14 +344,18 @@ void CX11Input::Update(CInputDevices* pcDevices, uint32 uiSequence)
 		{
 			if (miKeyboard != -1)
 			{
+				pcDevices->GetDevice(miKeyboard)->GetInputValues()->SetTick(psEvent->iTick);
 				pcDevices->GetDevice(miKeyboard)->Process(&psEvent->uEvent.sKeyboard, uiSequence);
+				pcDevices->GetDevice(miKeyboard)->GetInputValues()->SetTick(-1);
 			}
 		}
 		else
 		{
 			if (miMouse != -1)
 			{
+				pcDevices->GetDevice(miMouse)->GetInputValues()->SetTick(psEvent->iTick);
 				pcDevices->GetDevice(miMouse)->Process(&psEvent->uEvent.sMouse, uiSequence);
+				pcDevices->GetDevice(miMouse)->GetInputValues()->SetTick(-1);
 			}
 		}
 	}
@@ -396,6 +403,31 @@ void CX11Input::UpdateGamepad(CInputDevices* pcDevices, SX11Gamepad* psGamepad, 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The X event being read was made at uiServerTime, the X server's
+// milliseconds: the keys, buttons and moves it gives are stamped with
+// that time on our clock.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Input::SetEventTime(uint32 uiServerTime)
+{
+	miEventTick = msServerClock.Tick(uiServerTime, GetDebugTickCount());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The event being read has no time: what it gives is stamped with when
+// it is processed (CInput::TimeEvents).
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Input::ClearEventTime(void)
+{
+	miEventTick = -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // uiKeyCode is the X key code.  Keys that the standard keyboard doesn't
 // have are ignored.
 //
@@ -423,6 +455,7 @@ void CX11Input::Key(unsigned int uiKeyCode, bool bPressed)
 			psEvent = masEvents.Add();
 			memset(psEvent, 0, sizeof(SX11InputEvent));
 			psEvent->bKeyboard = true;
+			psEvent->iTick = miEventTick;
 			psEvent->uEvent.sKeyboard.usVKey = psTranslation->usVKey;
 			psEvent->uEvent.sKeyboard.usMakeCode = psTranslation->usMakeCode;
 			psEvent->uEvent.sKeyboard.usFlags = psTranslation->usFlags;
@@ -513,6 +546,7 @@ SX11RawMouseEvent* CX11Input::AddMouseEvent(void)
 	psEvent = masEvents.Add();
 	memset(psEvent, 0, sizeof(SX11InputEvent));
 	psEvent->bKeyboard = false;
+	psEvent->iTick = miEventTick;
 	return &psEvent->uEvent.sMouse;
 }
 

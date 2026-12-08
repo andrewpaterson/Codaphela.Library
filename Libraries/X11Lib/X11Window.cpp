@@ -787,6 +787,38 @@ void CX11Window::PresentIfPending(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Tells the input when the event was made, if it is one that has a time
+// and gives it input.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Window::SetInputEventTime(CX11Input* pcInput, XEvent* puEvent)
+{
+	switch (puEvent->type)
+	{
+	case KeyPress:
+	case KeyRelease:
+		pcInput->SetEventTime((uint32)puEvent->xkey.time);
+		break;
+	case ButtonPress:
+	case ButtonRelease:
+		pcInput->SetEventTime((uint32)puEvent->xbutton.time);
+		break;
+	case MotionNotify:
+		pcInput->SetEventTime((uint32)puEvent->xmotion.time);
+		break;
+	case EnterNotify:
+	case LeaveNotify:
+		pcInput->SetEventTime((uint32)puEvent->xcrossing.time);
+		break;
+	default:
+		pcInput->ClearEventTime();
+		break;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A disabled window, the owner of a modal dialog, ignores the keyboard,
 // the pointer and being closed.
 //
@@ -798,6 +830,12 @@ void CX11Window::HandleEvent(XEvent* puEvent)
 
 	pcFactory = (CX11WindowFactory*)mpcWindowFactory;
 	pcInput = pcFactory->GetInput();
+
+	//What the input gets from the event is stamped with when the X server says it was made.
+	if (pcInput)
+	{
+		SetInputEventTime(pcInput, puEvent);
+	}
 
 	//The X server has read the last shared present, but nothing was waiting for it.
 	if (puEvent->type == pcFactory->GetSharedCompletionEvent())

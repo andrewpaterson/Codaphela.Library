@@ -97,6 +97,7 @@
     <ClCompile Include="InputCategoryGeneric.cpp" />
     <ClCompile Include="InputDataFormat.cpp" />
     <ClCompile Include="InputDataFormats.cpp" />
+    <ClCompile Include="InputClock.cpp" />
     <ClCompile Include="InputDeviceValue.cpp" />
     <ClCompile Include="InputDeviceState.cpp" />
     <ClCompile Include="InputVirtualDevice.cpp" />
@@ -146,6 +147,7 @@
     <ClInclude Include="InputCategoryGeneric.h" />
     <ClInclude Include="InputDataFormat.h" />
     <ClInclude Include="InputDataFormats.h" />
+    <ClInclude Include="InputClock.h" />
     <ClInclude Include="InputDeviceValue.h" />
     <ClInclude Include="InputDeviceValueHistory.h" />
     <ClInclude Include="InputDeviceState.h" />

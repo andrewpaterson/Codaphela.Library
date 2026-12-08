@@ -13,6 +13,9 @@
     <ClCompile Include="TestInputChords.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TestInputClock.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="TestInputLib.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

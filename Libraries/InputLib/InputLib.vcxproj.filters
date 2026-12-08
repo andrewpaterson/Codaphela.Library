@@ -117,6 +117,9 @@
     <ClCompile Include="InputDataFormats.cpp">
       <Filter>Source\Formats</Filter>
     </ClCompile>
+    <ClCompile Include="InputClock.cpp">
+      <Filter>Source\Values</Filter>
+    </ClCompile>
     <ClCompile Include="InputDeviceValue.cpp">
       <Filter>Source\Values</Filter>
     </ClCompile>
@@ -259,6 +262,9 @@
     </ClInclude>
     <ClInclude Include="InputDataFormats.h">
       <Filter>Source\Formats</Filter>
+    </ClInclude>
+    <ClInclude Include="InputClock.h">
+      <Filter>Source\Values</Filter>
     </ClInclude>
     <ClInclude Include="InputDeviceValue.h">
       <Filter>Source\Values</Filter>

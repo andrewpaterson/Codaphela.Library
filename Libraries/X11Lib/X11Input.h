@@ -22,6 +22,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ArrayTemplate.h"
 #include "InputLib/NativeInput.h"
+#include "InputLib/InputClock.h"
 #include "InputLib/EvdevGamepad.h"
 
 
@@ -55,6 +56,7 @@ struct SX11RawKeyboardEvent
 struct SX11InputEvent
 {
 	bool	bKeyboard;
+	int64	iTick;  //When it was made, GetDebugTickCount's milliseconds, -1 if not known.
 	union
 	{
 		SX11RawMouseEvent		sMouse;
@@ -82,6 +84,8 @@ typedef CArrayTemplate<SX11Gamepad> CArrayX11Gamepad;
 //without blocking and described by WinInputLib's standard gamepad, as XInput's are (CEvdevGamepad).  The devices are
 //readable only by the input group, or the seat's user where udev gives it them: a controller that can't be opened isn't
 //there.  Only the controllers there when the devices are added are found.
+//The keys, buttons and moves are given to their devices at the times the X server gave them, on our clock
+//(SInputClock), as Windows' are at their messages' times (WinRawInputTick).
 class CX11Input : public CNativeInput
 {
 protected:
@@ -89,6 +93,8 @@ protected:
 	int						miKeyboard;
 	int						miMouse;
 	CArrayX11Gamepad		masGamepads;
+	SInputClock				msServerClock;  //The X server's times taken to ours.
+	int64					miEventTick;  //When the X event being read was made (SetEventTime), -1 if it has no time.
 
 public:
 	void	Init(void);
@@ -98,6 +104,8 @@ public:
 	void	Update(CInputDevices* pcDevices, uint32 uiSequence) override;
 	bool	AddGamepad(CInputDevices* pcDevices, int iFile);
 
+	void	SetEventTime(uint32 uiServerTime);
+	void	ClearEventTime(void);
 	void	Key(unsigned int uiKeyCode, bool bPressed);
 	void	MouseButton(unsigned int uiButton, bool bPressed);
 	void	MouseMoved(int iDeltaX, int iDeltaY);

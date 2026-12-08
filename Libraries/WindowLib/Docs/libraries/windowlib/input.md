@@ -82,10 +82,12 @@ chord of control, with shift or without ("Control+K, C", "Control+Shift+F, H"), 
 must come within 500 ms, with the modifiers still held or let go.
 
 These ages count from when each input came, not from when the window read it, which may be a long paint later.  On
-Windows a raw event is stamped with its `WM_INPUT`'s `GetMessageTime` ([`WinRawInputTick`]; 10 to 16 ms steps); InputLib
-puts each value read at that time on its own clock, but no earlier than the update before
-([`CInput::TimeEvents`]), and the chords judge by it.  Input that says nothing of its time, X11's and a program's,
-came when it was read.  A component asks when the input it is handling came with [`CComponent::GetInputTime`]
+Windows a raw event is stamped with its `WM_INPUT`'s `GetMessageTime` ([`WinRawInputTick`]; 10 to 16 ms steps), and
+on Linux a key, button, motion or crossing event with the X server's time, taken to ours by an [`SInputClock`]
+([`CX11Window::SetInputEventTime`]): the server's clock is matched by its events, as the least the two can be apart,
+since an event is read no sooner than it was made.  InputLib puts each value read at that time on its own clock, but
+no earlier than the update before ([`CInput::TimeEvents`]), and the chords judge by it.  Input that says nothing of
+its time, a program's, came when it was read.  A component asks when the input it is handling came with [`CComponent::GetInputTime`]
 ([`CWindow::GetInputTime`]): double clicks count by it, and a held key's repeat starts a delay after its press came.
 
 [`CComponentInput::Translate`] turns one queued event into at most two [`SComponentInputEvent`]s, in the order they
