@@ -99,3 +99,18 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    where g++ builds it with a warning ("width of 'S::f0' exceeds its type") and it returns 0.  Csmith doesn't
    write those; any C++ code could.  CCPPClasses::ClassBitField defers the error and cuts the field to its type's
    width, so the class is laid out and used before the error is reported.
+   Correction, 2026-12-08 (the build of that day, every error listed, not the first only): in b1 the bit-field's
+   error is said, second, after "Only variables ..." and a missing symbol (_main); it wasn't lost.
+   Since: 99d1272bb (2026-12-08), part 2 of the three ways to mend it, as you picked ("Part 2 only"): the
+   messages.  ClassBitField still defers the error and cuts the field, but no longer fails the class's layout, so
+   nothing that uses the class fails with it: the bit-field's error, said when the unit ends, is the only error.
+   b1.cpp, b2.cpp, b1.c, a C 5's, a C 202's and a C++ 250's reduced programs and s1.cpp (2026-12-08/probes/f2) each
+   give that one error and nothing else, on both targets, and so does the IDE's check (TEST_CPP_CONFORMANCE_TRY's
+   "Checked"; c202.c's check says "the parser's or preprocessor's errors" before and after, as the try's check
+   doesn't find <stdint.h>: c202n.c, the same without it, gives the bit-field's).  Asserted, with the whole text:
+   TestCPP65Generator.cpp, three uses of such a class (a global made from braces, one returned, a member's address
+   in a global's initialiser).  Checked: TestCppCompilerLib 283,049 run, 0 failed; the three 65 suites and
+   TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.
+   Still open: part 1, C++'s wider bit-field accepted (the rest of its width padding), which needs a layout rule of
+   our own (whole units of its type, the value in the first; g++'s, measured in probes/f2/lay.cpp, packs the next
+   bit-field after the padding and aligns a very wide one more); C is right to refuse it.

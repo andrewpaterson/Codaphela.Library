@@ -546,3 +546,7 @@ Status
   fixed by the same change.  Checks 3 to 5 of "How a change is checked" ran from a snapshot by
   ~/CodaphelaDiff/tools/verify.sh (a copy of the earlier session's, whose scratchpad paths were gone), the 65 suites
   run whole on both targets, not only compiled.
+2026-12-08: finding 2's messages mended as I picked ("Part 2 only"): 99d1272bb; DifferentialFindings.txt 2 says
+  what was checked and what is still open (part 1, valid C++ refused).  The first try of the checks ran the
+  TestCppCompilerLib suite from a folder not yet made (a background & in the wrong place) and printed the run
+  before's totals; it was run again, and 283,049 is its own.
