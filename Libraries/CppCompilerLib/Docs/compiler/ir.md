@@ -24,7 +24,7 @@ The [IR design page](design/ir.md) says why each of these was chosen.
 
 ## Types
 
-<!-- tests TestIRDefaultSpace TestIRRoundTripSpaces -->
+<!-- tests TestIRDefaultSpace TestCPP65TargetsPointerBytes TestIRRoundTripSpaces -->
 
 | Type | Meaning |
 |---|---|
@@ -39,9 +39,10 @@ alignment, as neither processor faults on an unaligned access.
 
 A module names its address spaces first, each with its pointers' size (`space default 4`), and the
 first is what a plain `#!text ptr` is in.  The front end makes one, `default`, whose pointers are
-4 bytes on both processors; a text with no `space` line gets that one when it first uses a
-pointer `#!case TestIRDefaultSpace`.  A pointer in another space is written with its name
-(`ptr.near`), and `spacecast` converts it to another space `#!case TestIRRoundTripSpaces`.
+4 bytes on both processors `#!case TestCPP65TargetsPointerBytes`; a text with no `space` line
+gets that one when it first uses a pointer `#!case TestIRDefaultSpace`.  A pointer in another space
+is written with its name (`ptr.near`), and `spacecast` converts it to another space
+`#!case TestIRRoundTripSpaces`.
 
 ## Instructions
 

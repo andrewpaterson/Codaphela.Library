@@ -1,6 +1,0 @@
-### LexStringConcatenationUtf8Char16Refused | REFUSED | 2.14.5 [lex.string] p14: a UTF-8 string next to a char16_t one is a join the implementation may support; the compiler doesn't
-int main() { return sizeof(u8"a" u"b"); }
-### LexStringConcatenationWideChar16Refused | REFUSED | 2.14.5 [lex.string] p14: a wide string next to a char16_t one is a join the implementation may support; the compiler doesn't
-int main() { return sizeof(L"a" u"b"); }
-### LexStringConcatenationWideChar32Refused | REFUSED | 2.14.5 [lex.string] p14: a wide string next to a char32_t one is a join the implementation may support; the compiler doesn't
-int main() { return sizeof(L"a" U"b"); }

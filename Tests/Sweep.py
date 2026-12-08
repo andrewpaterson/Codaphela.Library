@@ -9,7 +9,7 @@
 # configurations don't.  A built item's suites run as soon as nothing else is running in their directories (a suite
 # writes Log.txt and Output\ where it runs, so one suite's configurations take turns; a *65 suite's are its own and its
 # non-65 suite's, which it copies) and the suites running weigh no
-# more than -cores (12 unless given; TestCppCompilerLib and the *65 suites weigh 4: they run 4 processes or threads).
+# more than -cores (12 unless given; TestCppCompiler65Lib and the *65 suites weigh 4: they run 4 processes or threads).
 # Among the built items the one whose suites took longest last time runs first, and each configuration builds those
 # first.  Builds wait for BUILD_FREE memory free and runs for RUN_FREE.  Each item's result is a line in
 # Output/SweepResults.txt; an item already there isn't done again, so a stopped sweep goes on where it was (-new starts
@@ -24,10 +24,10 @@ OUTPUT = os.path.join(HERE, "Output")
 RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
 PAUSE = os.path.join(OUTPUT, "Sweep.pause")
 MSBUILD = r"C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe"
-RUN_PARALLEL = os.path.join(HERE, "TestCppCompilerLib", "RunParallel.py")
+RUN_PARALLEL = os.path.join(ROOT, "HCP65", "Tests", "TestCppCompiler65Lib", "RunParallel.py")
 BUILD_FREE = 3 << 30		#A build needs this much memory free to start...
 RUN_FREE = 2 << 30			#...and a suite this much.
-WEIGHTS = {"TestCppCompilerLib": 4, "TestBaseLib65": 4, "TestStandardLib65": 4, "TestSupportLib65": 4, "TestHCP65Lib": 2}	#By exe; 1 for the others.
+WEIGHTS = {"TestCppCompiler65Lib": 4, "TestBaseLib65": 4, "TestStandardLib65": 4, "TestSupportLib65": 4, "TestHCP65Lib": 2}	#By exe; 1 for the others.
 #What a solution calls the projects' platforms, which MSBuild is given: a solution's configurations are names of its
 #own (HCP65-IDE's ConfigurationsPlan.txt, C11-2).  The configurations here, and the folders the programs are built
 #in, are the projects'.
@@ -37,7 +37,7 @@ CONFIGS = RELEASE + ["Debug|x64"]
 CONDITIONAL = "Debug|Win32"	#Only for a solution whose build or suite failed in a Release configuration (the user, 2026-11-18).
 #Seconds the longest solutions' suites take (Release|x64), for the order until a sweep has kept its own.
 DEFAULT_SECONDS = {"HCP65Emulator.sln": 2400, "TestSupportLib65.sln": 385, "TestBaseLib65.sln": 190, "TestStandardLib65.sln": 165,
-				   "TestCppCompilerLib.sln": 210}
+				   "TestCppCompiler65Lib.sln": 210}
 
 sys.path.insert(0, os.path.dirname(RUN_PARALLEL))
 from RunParallel import FreeMemory
@@ -74,6 +74,7 @@ def Items():
 		aItems.append((os.path.join(ROOT, "CommonLibraries", "Tests", szTest, szTest + ".sln"),
 					   [sSuite, (szTest + " 816", sSuite[1], szTest, ["816"])], ["Release|x64"]))
 	for szRepo, szTest in [("LogiCim", "TestLogicimLib"), ("LogiCim", "TestKicadImporterLib"), ("HCP65", "TestAssembler65Lib"), ("HCP65", "TestLibc65"),
+						   ("HCP65", "TestCppCompiler65Lib"),
 						   ("HCP65-Sculpt", "TestSculptLib")]:
 		aItems.append((os.path.join(ROOT, szRepo, "Tests", szTest, szTest + ".sln"), [Suite(szRepo, szTest)], None))
 	aItems.append((os.path.join(ROOT, "HCP65-IDE", "HCP65IDE", "HCP65IDE.sln"),
@@ -209,10 +210,10 @@ class CSweep:
 	def RunSuite(self, szSolution, szConfig, sSuite):
 		szName, szRunDir, szExe, aszArgs = sSuite[:4]
 		szBuild, szPlatform = szConfig.split("|")
-		if szName == "TestCppCompilerLib":
+		if szName == "TestCppCompiler65Lib":
 			aszCommand = [sys.executable, RUN_PARALLEL, "-config", szBuild, "-platform", szPlatform]
 			szRunDir = os.path.dirname(RUN_PARALLEL)
-			szLog = os.path.join(szRunDir, "TestCppCompilerLib", "Log.txt")
+			szLog = os.path.join(szRunDir, "TestCppCompiler65Lib", "Log.txt")
 		else:
 			szPath = FindExe(szSolution, szConfig, szExe)
 			if not szPath:

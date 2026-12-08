@@ -17,9 +17,6 @@
     <Filter Include="Source\Parser">
       <UniqueIdentifier>{7db195a5-6b29-4e91-bf72-e70af7eaa064}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Generator65">
-      <UniqueIdentifier>{afe39279-3487-443b-ad0d-c2f366ab3b9e}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="TestCppCompilerLib.cpp">
@@ -52,69 +49,6 @@
     <ClCompile Include="TestIRInterpreter.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
-    <ClCompile Include="TestIR65Backend.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestIRW65C816Backend.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPW65C816.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPW65C816Assembly.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65Debug.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPW65C816Interprocedural.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65ListingIndex.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65ForwardingReferences.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPConformance.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPW65C816Volatile.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPObjectsAndNames.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPCallsAndRuntime.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPOptionsAndOutput.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPBasicAndConversions.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPOperatorsAndClasses.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPDeclarationsAndAccess.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPPOverloadsAndTemplates.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65IR.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65Declarations.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65LazyHeaders.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65HeaderCache.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
     <ClCompile Include="TestIRImportsTurns.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
@@ -127,16 +61,7 @@
     <ClCompile Include="TestCPPContext.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
-    <ClCompile Include="TestCPPOverloads.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
     <ClCompile Include="TestPreprocessorHeaderCache.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65Jobs.cpp">
-      <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65Spill.cpp">
       <Filter>Source\Parser</Filter>
     </ClCompile>
     <ClCompile Include="TestCppParser.cpp">
@@ -144,12 +69,6 @@
     </ClCompile>
     <ClCompile Include="TestCPPSyntaxBlock.cpp">
       <Filter>Source\Parser</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65Context.cpp">
-      <Filter>Source\Generator65</Filter>
-    </ClCompile>
-    <ClCompile Include="TestCPP65Generator.cpp">
-      <Filter>Source\Generator65</Filter>
     </ClCompile>
     <ClCompile Include="TestCppHighlighter.cpp">
       <Filter>Source\Parser</Filter>
@@ -165,26 +84,8 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="TestCPPW65C816.h">
-      <Filter>Source\Parser</Filter>
-    </ClInclude>
-    <ClInclude Include="TestCPPConformanceCases.h">
-      <Filter>Source\Parser</Filter>
-    </ClInclude>
-    <ClInclude Include="TestCPPConformanceClauseCases.h">
-      <Filter>Source\Parser</Filter>
-    </ClInclude>
-    <ClInclude Include="TestCPPConformanceChecked.h">
-      <Filter>Source\Parser</Filter>
-    </ClInclude>
     <ClInclude Include="TestHeader.h">
       <Filter>Source\Project</Filter>
-    </ClInclude>
-    <ClInclude Include="TestCPP65Context.h">
-      <Filter>Source\Generator65</Filter>
-    </ClInclude>
-    <ClInclude Include="TestCppCompilerLibParts.h">
-      <Filter>Source\Generator65</Filter>
     </ClInclude>
     <ClInclude Include="TestHeader2.h">
       <Filter>Source\Project</Filter>

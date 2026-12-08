@@ -29,7 +29,8 @@ flowchart LR
 
 | Part | Where | What it does |
 |---|---|---|
-| C++ compiler | `CommonLibraries/Libraries/CppCompilerLib` | Preprocesses, parses and type checks C++, turns it into an intermediate representation (IR), optimises that and writes assembly for either processor. |
+| C++ compiler | `CommonLibraries/Libraries/CppCompilerLib` | Preprocesses, parses and type checks C++, turns it into an intermediate representation (IR) and optimises that. |
+| Its 65 back ends | `HCP65/Libraries/CppCompiler65Lib` | Writes assembly for either processor from the IR: the targets ([`CCPPTarget65C64`], [`CCPPTargetW65C816`]) and the program builder ([`CCPP65Builder`]). |
 | Assemblers | `HCP65/Libraries/Assembler65Lib` | [`CAsmW65C816Assembler`] and [`CAsm65C64Assembler`]: the same source format and directives, each processor's own instructions. |
 | Linker | `HCP65/Libraries/Assembler65Lib` | [`CAsm65Linker`]: one object format and one linker for both processors.  Writes executables, ROM images and relocatable modules. |
 | Libc65 | `HCP65/Libraries/Libc65` | The C standard headers and library, soft float, the maths library and the W65C816's runtime routines. |

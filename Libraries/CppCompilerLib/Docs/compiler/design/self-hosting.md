@@ -94,7 +94,7 @@ host, so on a W65C816 at a few MHz a unit may take minutes to hours.
 ## Measuring
 
 The survey compiles and links the whole compiler for the W65C816 ([`CCPPTargetW65C816`]) from inside a private copy of
-TestCppCompilerLib, with environment variables to pick a library or a file, to turn lazy headers off, and to write
+TestCppCompiler65Lib, with environment variables to pick a library or a file, to turn lazy headers off, and to write
 the map and the listings.  Run it from a snapshot of the repositories (`git archive`), never the shared checkout,
 whose `Output` other sessions use.  Compare a change by the image's hash and the map, eager against lazy and old
 against new.  The process's peak on the host was 212MB before the lazy header work and hasn't been measured since.

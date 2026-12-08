@@ -11,7 +11,7 @@
     python CompilerProof.py diagnostics <file>
         Runs TestCPPConformance alone with TEST_CPP_CONFORMANCE_DIAGNOSTICS: what the compiler says of every conformance
         case (its errors and its warnings), built for each processor and checked by the semantic pass, is kept in <file>.
-        TestCppCompilerLib must be built, as the suites are.
+        HCP65's TestCppCompiler65Lib must be built, as the suites are.
     python CompilerProof.py said <file> <file>
         Two runs of "diagnostics", case by case: the cases only one has, and those of which something else is said.
 
@@ -19,7 +19,7 @@ COMPILER_PROOF_BUILD=<folder> runs <folder>/<Project>/<Project> instead: another
 commit a proof compares with, from this folder, so that both compile the same sources.  Listings are compared from one
 folder: a program has its sources' paths in it (__FILE__), so two checkouts' listings
 differ where nothing else does.  The machine these were written on has 7.9 GB: "listings" runs one compile at a time,
-and is not run beside TestCppCompilerLib.  SemanticLayerPlan.txt in CppCompilerLib says what they are for.
+and is not run beside TestCppCompiler65Lib.  SemanticLayerPlan.txt in CppCompilerLib says what they are for.
 """
 import filecmp
 import io
@@ -86,8 +86,12 @@ def compare(first, second):
 
 def diagnostics(path):
     path = os.path.abspath(path)
-    work = os.path.join(TESTS, 'TestCppCompilerLib', 'TestCppCompilerLib')
-    exe = executable('TestCppCompilerLib')
+    #The conformance test is HCP65's TestCppCompiler65Lib's.
+    suite = os.path.join(TESTS, '..', '..', 'HCP65', 'Tests', 'TestCppCompiler65Lib')
+    work = os.path.join(suite, 'TestCppCompiler65Lib')
+    exe = executable('TestCppCompiler65Lib')
+    if os.name == 'nt' and not os.environ.get('COMPILER_PROOF_BUILD'):
+        exe = os.path.join(suite, 'x64', 'Release', 'TestCppCompiler65Lib.exe')
     env = dict(os.environ, TEST_CPP_CONFORMANCE_DIAGNOSTICS=path, TESTLIB_LOG=path + '.Log.txt')
     with open(path + '.out.txt', 'w') as said:
         code = subprocess.run([exe, '-only', 'TestCPPConformance'], cwd=work, env=env, stdout=said, stderr=subprocess.STDOUT).returncode

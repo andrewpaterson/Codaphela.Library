@@ -66,10 +66,6 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup>
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)..\..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)..\..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)..\..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
-    <IncludePath Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)..\..\..\..\HCP65\Libraries\;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <ItemGroup>
     <ClCompile Include="TestCppCompilerLib.cpp" />
@@ -80,55 +76,23 @@
     <ClCompile Include="TestIR.cpp" />
     <ClCompile Include="TestIRInterprocedural.cpp" />
     <ClCompile Include="TestIRInterpreter.cpp" />
-    <ClCompile Include="TestIR65Backend.cpp" />
-    <ClCompile Include="TestIRW65C816Backend.cpp" />
-    <ClCompile Include="TestCPPW65C816.cpp" />
-    <ClCompile Include="TestCPPW65C816Assembly.cpp" />
-    <ClCompile Include="TestCPP65Debug.cpp" />
-    <ClCompile Include="TestCPPW65C816Interprocedural.cpp" />
-    <ClCompile Include="TestCPP65ListingIndex.cpp" />
-    <ClCompile Include="TestCPP65ForwardingReferences.cpp" />
-    <ClCompile Include="TestCPPConformance.cpp" />
-    <ClCompile Include="TestCPPW65C816Volatile.cpp" />
-    <ClCompile Include="TestCPPObjectsAndNames.cpp" />
-    <ClCompile Include="TestCPPCallsAndRuntime.cpp" />
-    <ClCompile Include="TestCPPOptionsAndOutput.cpp" />
-    <ClCompile Include="TestCPPBasicAndConversions.cpp" />
-    <ClCompile Include="TestCPPOperatorsAndClasses.cpp" />
-    <ClCompile Include="TestCPPDeclarationsAndAccess.cpp" />
-    <ClCompile Include="TestCPPOverloadsAndTemplates.cpp" />
-    <ClCompile Include="TestCPP65IR.cpp" />
-    <ClCompile Include="TestCPP65Declarations.cpp" />
-    <ClCompile Include="TestCPP65LazyHeaders.cpp" />
-    <ClCompile Include="TestCPP65HeaderCache.cpp" />
     <ClCompile Include="TestIRImportsTurns.cpp" />
     <ClCompile Include="TestDefineMap.cpp" />
     <ClCompile Include="TestCPPClassLayout.cpp" />
     <ClCompile Include="TestCPPContext.cpp" />
-    <ClCompile Include="TestCPPOverloads.cpp" />
     <ClCompile Include="TestPreprocessorHeaderCache.cpp" />
-    <ClCompile Include="TestCPP65Jobs.cpp" />
-    <ClCompile Include="TestCPP65Spill.cpp" />
     <ClCompile Include="TestCppParser.cpp" />
     <ClCompile Include="TestCPPSyntaxBlock.cpp" />
     <ClCompile Include="TestCppHighlighter.cpp" />
     <ClCompile Include="TestCppIndex.cpp" />
-    <ClCompile Include="TestCPP65Context.cpp" />
-    <ClCompile Include="TestCPP65Generator.cpp" />
     <ClCompile Include="TestUnit1.cpp" />
     <ClCompile Include="TestUnit2.cpp" />
     <ClCompile Include="TestUnit3.cpp" />
     <ClCompile Include="TestUnit4.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="TestCPPConformanceCases.h" />
-    <ClInclude Include="TestCPPConformanceClauseCases.h" />
-    <ClInclude Include="TestCPPConformanceChecked.h" />
     <ClInclude Include="TestHeader.h" />
     <ClInclude Include="TestHeader2.h" />
-    <ClInclude Include="TestCPP65Context.h" />
-    <ClInclude Include="TestCppCompilerLibParts.h" />
-    <ClInclude Include="TestCPPW65C816.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Log.txt" />
@@ -148,18 +112,6 @@
     </ProjectReference>
     <ProjectReference Include="..\..\..\Libraries\CppCompilerLib\CppCompilerLib.vcxproj">
       <Project>{4d010c1e-4dce-4271-9b1c-87bbf0bc761c}</Project>
-      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-    </ProjectReference>
-    <ProjectReference Include="..\..\..\..\HCP65\Libraries\CppCompiler65Lib\CppCompiler65Lib.vcxproj">
-      <Project>{d6b1c9a2-65c8-4e5a-9b3f-1c0a8e6f5d21}</Project>
-      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-    </ProjectReference>
-    <ProjectReference Include="..\..\..\Libraries\MicroprocessorLib\MicroprocessorLib.vcxproj">
-      <Project>{0bf6f66e-80b2-44cf-897c-0f305aaf6af0}</Project>
-      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
-    </ProjectReference>
-    <ProjectReference Include="..\..\..\..\HCP65\Libraries\Assembler65Lib\Assembler65Lib.vcxproj">
-      <Project>{785fc14c-ccfc-45f8-bf51-2fd3049cea4a}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
     <ProjectReference Include="..\..\..\Libraries\StandardLib\StandardLib.vcxproj">

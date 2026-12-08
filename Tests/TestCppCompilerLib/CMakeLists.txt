@@ -1,6 +1,6 @@
-# Linux build of TestCppCompilerLib (BaseLib + TestLib + StandardLib + CppCompilerLib + CppCompiler65Lib +
-# MicroprocessorLib + AssemblerLib + Assembler65Lib + TestCppCompilerLib).  The 65C64 generator tests
-# assemble the generated code and run it on the 65C64 simulator.
+# Linux build of TestCppCompilerLib (BaseLib + TestLib + StandardLib + ThreadLib + AssemblerLib + CppCompilerLib +
+# TestCppCompilerLib): the compiler's front end and IR.  The tests that compile, assemble and run 65 code are HCP65's
+# TestCppCompiler65Lib.
 #
 # Builds 32-bit (-m32, needs g++-multilib) by default.  Add -DBASELIB_64=ON
 # for a 64-bit build, in its own build directory:
@@ -24,11 +24,9 @@ project(TestCppCompilerLib CXX)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CommonLibraries/CMake/Codaphela.cmake")
 
-# Assembler65Lib (and Libc65) are in the HCP65 repository, beside CommonLibraries.
-set(HCP65_LIBRARIES_DIR "${CODAPHELA_ROOT}/HCP65/Libraries")
 set(TESTCPPCOMPILERLIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/TestCppCompilerLib")
 
-codaphela_options("${COMMON_DIR}" "${HCP65_LIBRARIES_DIR}")
+codaphela_options("${COMMON_DIR}")
 
 codaphela_solution("${CMAKE_CURRENT_SOURCE_DIR}/TestCppCompilerLib.sln" TESTS TestCppCompilerLib)
 

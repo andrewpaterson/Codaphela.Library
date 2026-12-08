@@ -293,7 +293,7 @@ gives the IDE what it needs to refactor: the type of each expression and how its
 tests, are on [the IDE's code model page](../../ide/design/code-model.md#the-semantic-pass).
 
 What the check is known to get wrong of the conformance cases is listed in
-`Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformanceChecked.h` (none on 2026-12-04).  A
+`HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformanceChecked.h` (none on 2026-12-04).  A
 template's instance that a checked call evaluates is checked aloud, as a build instantiates it ([temp.inst] 3); one
 only made quietly (an unevaluated operand, a trial) is checked quietly.  A `constexpr` local's value is worked out by the check as by a build
 ([`CCPP65TypeChecker::CheckConstexprLocal`], from [`CCPPCheck::CheckLocal`]).  A cast between pointers (or references) to
@@ -513,10 +513,10 @@ as the record code cites by step.
 ## C++14 compliance
 
 The aim (2026-11-19) is a freestanding C++14 implementation first and the standard library after.  It is
-measured by `Tests/TestCppCompilerLib/TestCppCompilerLib/TestCPPConformance.cpp`: groups of small programs, each
+measured by `HCP65/Tests/TestCppCompiler65Lib/TestCppCompiler65Lib/TestCPPConformance.cpp`: groups of small programs, each
 returning a number made of bits or required to be refused, run on both processors.  The clause groups were written
 paragraph by paragraph from N4140, every case checked against `g++ -std=c++14 -pedantic-errors` first
-(`Tests/TestCppCompilerLib/Conformance/clauses.py`), the older stage groups against the Microsoft compiler.  The way a
+(`HCP65/Tests/TestCppCompiler65Lib/Conformance/clauses.py`), the older stage groups against the Microsoft compiler.  The way a
 clause was done: measure, show me the list worst first (wrong code, valid code refused, invalid code accepted),
 fix what I pick.  Where g++ and the standard's text disagree, g++ was followed and the case left out.
 

@@ -1106,7 +1106,8 @@ by the parser, not the preprocessor: `__pragma(pack(...))` packs as `#pragma pac
 
 <!-- tests
 CppPredefinedMacros TestPreprocessorPredefinedMacros TestPreprocessorFeatureMacros
-TestPreprocessorDefaultNewAlignment TestCPPLexRedefinePredefinedMacros TestCPPLexFileAndTimestamp
+TestPreprocessorDefaultNewAlignment TestCPP65TargetsDefaultNewAlignment
+TestCPPLexRedefinePredefinedMacros TestCPPLexFileAndTimestamp
 -->
 
 These macros are defined in every unit ([cpp.predefined] p1):
@@ -1155,8 +1156,8 @@ values, and `__COUNTER__`'s.
   ([Supported C++](../language.md#what-isnt-supported-yet)).
 - **`__STDCPP_DEFAULT_NEW_ALIGNMENT__`**, C++17's, is the alignment `operator new` gives: Libc65's
   heap aligns to 8 bytes on both processors, though every type's `alignof` on the W65C816 is 1
-  `#!case TestPreprocessorDefaultNewAlignment`.  It is a [`size_t`] on the host, but `8UL`, an
-  `unsigned long`, on the processors.
+  `#!case TestCPP65TargetsDefaultNewAlignment`.  It is a [`size_t`] on the host
+  `#!case TestPreprocessorDefaultNewAlignment`, but `8UL`, an `unsigned long`, on the processors.
 - **The feature macros** `__cpp_...` are SD-6's, not C++14's.  The compiler defines those of its
   literals, the tokeniser's: binary literals, digit separators, hexadecimal floats, raw strings,
   and the Unicode character and string literals `#!case TestPreprocessorFeatureMacros`.  The others,

@@ -1,7 +1,0 @@
-### BasicADLStoppedByVariableRefused | REFUSED | 3.4.2 [basic.lookup.argdep] p3: a variable found by ordinary lookup stops argument-dependent lookup, so a call of a variable that isn't callable finds no function in the argument's namespace
-namespace N { struct S { }; int F(S) { return 1; } }
-int main() { int F = 0; N::S s; return F(s); }
-### BasicADLStoppedByCallableVariable | 2 | 3.4.2 [basic.lookup.argdep] p3: an object found by ordinary lookup stops argument-dependent lookup: its operator() is called, and the function of the name in the argument's namespace isn't a candidate
-namespace N { struct S { }; int F(S) { return 1; } }
-struct C { int operator()(N::S) { return 2; } };
-int main() { C F; N::S s; return F(s); }

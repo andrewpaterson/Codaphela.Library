@@ -138,7 +138,7 @@ the W65C816S's files and `FastW65C816.cpp`), and tests hold them together:
   each trial, as a reused meta is mid-cycle); and IRQ, NMI, BRK, COP and WAI in lockstep in both modes.
 - [`CAsm65C64Lockstep`] and [`CAsmW65C816Lockstep`] (Assembler65Lib) run whole programs on both side by side:
   [`TestAssembler65Lib/TestAsm65C64Fast.cpp`] and the compiler's runner
-  ([`TestCppCompilerLib/TestCPP65Context.cpp`]).
+  ([`TestCppCompiler65Lib/TestCPP65Context.cpp`]).
 
 ## The W65C816S and the W65C02S
 

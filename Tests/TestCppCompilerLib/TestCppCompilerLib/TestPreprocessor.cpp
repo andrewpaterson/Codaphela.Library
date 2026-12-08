@@ -8,8 +8,6 @@
 #include "CppCompilerLib/PPLine.h"
 #include "CppCompilerLib/PPDirective.h"
 #include "CppCompilerLib/HeaderFileMap.h"
-#include "CppCompiler65Lib/CPPTarget65C64.h"
-#include "CppCompiler65Lib/CPPTargetW65C816.h"
 #include "CppCompilerLib/CPPCompileOptions.h"
 #include "TestLib/Assert.h"
 
@@ -2428,18 +2426,12 @@ unknown\n\
 //////////////////////////////////////////////////////////////////////////
 //
 // __STDCPP_DEFAULT_NEW_ALIGNMENT__ is what operator new aligns to: the
-// host's, or what the target's Libc65 heap does (CTrueMallocator, with 32
-// bit pointers).  [cpp.predefined]
+// host's (the 65 targets' are TestCPP65Targets').  [cpp.predefined]
 //
 //////////////////////////////////////////////////////////////////////////
 void TestPreprocessorDefaultNewAlignment(void)
 {
-	CConfig				cConfig;
-	CChars				szDest;
-	int					i;
-	CCPPTarget65C64		c65C64;
-	CCPPTargetW65C816	cW65C816;
-	CCPPTarget*			apcTargets[] = { &c65C64, &cW65C816 };
+	CChars	szDest;
 
 	szDest.Init();
 	AssertTrue(PreprocessFile("Alignment.cpp", "\
@@ -2448,17 +2440,6 @@ host\n\
 #endif\n", NULL, NULL, NULL, &szDest, NULL));
 	AssertString("host\n", szDest.Text());
 	szDest.Kill();
-
-	for (i = 0; i < 2; i++)
-	{
-		cConfig.Init("Release");
-		apcTargets[i]->AddDefines(&cConfig, GetDefaultCPPCompileOptions());
-		szDest.Init();
-		AssertTrue(PreprocessFile("Alignment.cpp", "size_t a = __STDCPP_DEFAULT_NEW_ALIGNMENT__;\n", &cConfig, NULL, NULL, &szDest, NULL));
-		AssertString("size_t a = 8UL;\n", szDest.Text());
-		szDest.Kill();
-		cConfig.Kill();
-	}
 }
 
 

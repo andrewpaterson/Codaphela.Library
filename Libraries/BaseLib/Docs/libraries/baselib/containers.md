@@ -58,7 +58,7 @@ class, so that both g++ and MSVC find them.
 
 On the 65 targets a function's label is the template's: `_CCharsBase__T_C6CChars_C10CArrayChar__Init`, not
 `_CChars__Init`.  Hand-written assembly that calls one ([`BaseLib/FatVolumeW65C816.asm`]) names that label, and
-TestCppCompilerLib's `TestCPP816AssemblyReplaces` checks that the labels it calls exist.
+TestCppCompiler65Lib's `TestCPP816AssemblyReplaces` checks that the labels it calls exist.
 
 ### Growing and shrinking
 

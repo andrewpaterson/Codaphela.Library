@@ -10,7 +10,7 @@ the implementation is in another repository.
 Why: CommonLibraries' libraries included Assembler65Lib's headers from HCP65 (CppCompilerLib in 11 files,
 EmulatorDebugLib's profiler), so CommonLibraries couldn't be built or tested without HCP65 checked out beside it, and
 a change across both needed commits in both, in the right order.  I'm not a fan of that.  Being moved in steps; the
-profile, the debug data and the interfaces are done (2026-12-08).
+profile, the debug data, the interfaces and the 65 back end are done (2026-12-08).
 
 ## What is in it
 
@@ -91,7 +91,7 @@ AssemblerLib needs no MicroprocessorLib.
 
 AssemblerLib has no suite of its own; what uses it tests it:
 
-- TestCppCompilerLib's profile tests run programs through [`CAsm65ProfiledCore::Run`] and check the profiles, the
+- TestCppCompiler65Lib's profile tests run programs through [`CAsm65ProfiledCore::Run`] and check the profiles, the
   reports, the call tree and reading a profile back ([Listings](../reference/listings.md)).
 - TestEmulatorDebugLib's debug server test counts a program on the W65C816's flat target; the IDE's profile checks
   count programs in both emulators.
@@ -99,7 +99,7 @@ AssemblerLib has no suite of its own; what uses it tests it:
   TestAssembler65Lib checks them against Assembler65Lib's opcode tables, on all 256 opcodes.
 - The Lib65 suites' profiled runs (`TEST_PROJECT65_PROFILE`) give the same profile as before the move.
 - TestAssembler65Lib's tests of the directives, the records written and read back and linked, and the stack walker on
-  frames of each shape; TestCppCompilerLib's debug tests on compiled programs, walking and reading their variables;
+  frames of each shape; TestCppCompiler65Lib's debug tests on compiled programs, walking and reading their variables;
   the IDE's debugger checks in both emulators.
 - Every program the compiler's tests, the Lib65 suites and TestLibc65 build is assembled and linked through the
   interfaces; TestAssembler65Lib uses the 65's directly.  A builder whose target has no linker builds nothing
@@ -137,10 +137,14 @@ AssemblerLib has no suite of its own; what uses it tests it:
 - The target makes them, as it makes its back end; the 65 builder knows its targets make the 65's (2026-12-08).
 - An assembler's source and errors are AssemblerLib's ([`CAsmSource`], [`CAsmErrors`]); the 65's `.include` source
   stays Assembler65Lib's ([`CAsm65IncludeSource`]) (2026-12-08).
+- CppCompilerLib's 65 back end is HCP65's CppCompiler65Lib: the targets, the IR65 and IRW65C816 back ends, the 65
+  builder, the debugger's values and watches, the listing index.  CppCompilerLib includes nothing of HCP65's, and
+  its front end is in CppCompilerLib still, named for the 65 where it was (2026-12-08).  The compiler's tests that
+  compile 65 code are HCP65's TestCppCompiler65Lib; CommonLibraries' TestCppCompilerLib tests the front end and the
+  IR, and builds and runs with nothing of HCP65's beside it (2026-12-08).
 
 ## Not done
 
 - The 65's processors, registers and kinds of entry in the records, still AssemblerLib's.
-- CppCompilerLib's 65 back end moved to HCP65 behind the target interface; until then its 65 files (the targets, the
-  back ends, the 65 builder) still include Assembler65Lib.  Its generic build includes AssemblerLib only.
-- The CommonLibraries tests that run 65 code (the Lib65 suites, TestEmulatorDebugLib) still link Assembler65Lib.
+- The CommonLibraries tests that run 65 code still link HCP65's libraries: the Lib65 suites Assembler65Lib and
+  CppCompiler65Lib, TestEmulatorDebugLib Assembler65Lib.

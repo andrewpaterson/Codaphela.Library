@@ -8,11 +8,11 @@ Testing](../testing.md); this page is why they are built the way they are.
 
 ## Why the libraries' own tests
 
-The compiler's own suite (TestCppCompilerLib) checks small programs written for it.  The 65 suites compile real
-code nobody wrote for the compiler: BaseLib, StandardLib and SupportLib from the source files their `.vcxproj`
-files list, with the test projects that already pass natively.  The same test passing natively and on a simulator
-is the widest check there is that compiled code does what the C++ says, and a test that fails on one only points
-straight at the compiler (or at a library assuming a host).
+The compiler's own suites (TestCppCompilerLib, and HCP65's TestCppCompiler65Lib for what compiles 65 code) check
+small programs written for it.  The 65 suites compile real code nobody wrote for the compiler: BaseLib, StandardLib
+and SupportLib from the source files their `.vcxproj` files list, with the test projects that already pass natively.
+The same test passing natively and on a simulator is the widest check there is that compiled code does what the C++
+says, and a test that fails on one only points straight at the compiler (or at a library assuming a host).
 
 I asked for them on 2026-10-24 ("same as compiling and running all BaseLib tests for the 65C64, make the
 compiler support all tests in StandardLib"), and for TestSupportLib's the same day.  They paid for themselves at
@@ -264,7 +264,7 @@ cycles.
 
 ## Decisions
 
-- Libc65 is tested on the 65C64, not natively; the Libc65 tests already in TestCppCompilerLib stay, and new ones go
+- Libc65 is tested on the 65C64, not natively; the Libc65 tests already in TestCppCompiler65Lib stay, and new ones go
   in TestLibc65 (2026-10-23).
 - The libraries' real tests run on the simulators, from the libraries' real sources (2026-10-24).
 - One program per test: the whole of TestBaseLib (3.4MB) doesn't fit below the 65C64's stack (2026-10-24).

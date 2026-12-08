@@ -31,7 +31,7 @@ assembly has none of the directives on this page.
 Debug information never changes the code.  The directives sit between the instructions and
 assemble to no bytes, and what the compiler does to find them (the source and place markers below)
 is taken out before any choice is made from the code's text.  This is checked:
-[`CCPPBuild::SetCheckDebugCode`] (turned on for a TestCppCompilerLib run by setting
+[`CCPPBuild::SetCheckDebugCode`] (turned on for a TestCppCompiler65Lib run by setting
 `TEST_CPP65_SAME_CODE`) compiles every unit a second time with
 [`CCPPCompileOptions::mbDebugMarkers`] off, so that no variable's place is followed, and compares
 the two units line by line, leaving out only the lines the markers make (`.dvariable`, `.drange`,
@@ -379,7 +379,7 @@ where it is stored until the inlined code has read it.
 <!-- tests TestCPP65DebugModes TestCPP65DebugRelease TestCPP65DebugValuesEverywhere -->
 
 Every build describes every function's frame, so the stack can be walked at every instruction:
-TestCppCompilerLib walks each program it builds with records at every step and compares the walk
+TestCppCompiler65Lib walks each program it builds with records at every step and compares the walk
 with the calls really made ([`CAsm65FrameCheck`]).  What differs is the variables.
 
 | Build | Its variables | Inlining | Frames |

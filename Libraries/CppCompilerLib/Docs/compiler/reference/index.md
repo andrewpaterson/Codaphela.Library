@@ -35,7 +35,7 @@ A test is cited as a link to its source: `DclConstexprVariable` is a conformance
 program with the value its `main` must return on both processors, or one the compiler must refuse;
 `TestCPP65IRMangledNames` is a test function, which compiles programs and checks what the compiler
 made of them.  The conformance cases are run on both processors' simulators by
-TestCppCompilerLib, and each is checked with g++ and on the host, so a case's value is C++14's
+TestCppCompiler65Lib, and each is checked with g++ and on the host, so a case's value is C++14's
 answer and not only this compiler's.
 
 An answer that differs between the processors gives both.  The two differ most in their sizes:
@@ -56,7 +56,7 @@ option changes.
 
 Every test of the compiler has one home in these pages or in the pages on how the compiler works:
 each conformance case, clause by clause and hand written, and each test function of
-TestCppCompilerLib and of Libc65's tests.  A section names the tests it states in a hidden comment
+TestCppCompilerLib, TestCppCompiler65Lib and Libc65's tests.  A section names the tests it states in a hidden comment
 under its heading, and the site's build checks that each test is named exactly once and that every
 name is a test's.  A rule no test shows is written as the compiler does it.
 
