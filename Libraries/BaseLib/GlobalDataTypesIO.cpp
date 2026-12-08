@@ -1,8 +1,8 @@
 #include "Logger.h"
 #include "DataTypesIO.h"
-#include "IntVec2.h"
+#include "Int32Vec2.h"
 #include "Int32Vec3.h"
-#include "IntVec4.h"
+#include "Int32Vec4.h"
 #include "GeometricTypes.h"
 #include "TypeNames.h"
 #include "DataTypes.h"
@@ -46,9 +46,9 @@ void DataIOInit(void)
 	gcDataTypesIO.Add<SIOFloat32>(gcTypeNames.GetPrettyName(PT_float32));
 	gcDataTypesIO.Add<SIOFloat64>(gcTypeNames.GetPrettyName(PT_float64));
 
-	gcDataTypesIO.Add<SIntVec2>(gcTypeNames.GetPrettyName(PT_M2int32));
+	gcDataTypesIO.Add<SInt32Vec2>(gcTypeNames.GetPrettyName(PT_M2int32));
 	gcDataTypesIO.Add<SInt32Vec3>(gcTypeNames.GetPrettyName(PT_M3int32));
-	gcDataTypesIO.Add<SIntVec4>(gcTypeNames.GetPrettyName(PT_M4int32));
+	gcDataTypesIO.Add<SInt32Vec4>(gcTypeNames.GetPrettyName(PT_M4int32));
 
 	gcDataTypesIO.Add<SFloat32Vec2>(gcTypeNames.GetPrettyName(PT_M2float32));
 	gcDataTypesIO.Add<SFloat32Vec3>(gcTypeNames.GetPrettyName(PT_M3float32));

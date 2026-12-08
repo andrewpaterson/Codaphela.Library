@@ -1,6 +1,8 @@
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/Int32Vec2.h"
+#include "BaseLib/Int32Vec4.h"
 #include "TestLib/Assert.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -67,6 +69,69 @@ void TestGlobalDataTypesIOPrimitives(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Int2 and Int4 (PT_M2int32 and PT_M4int32) are int32s: 8 and 16 bytes
+// written and read back, an int being 16 bits on the W65C816.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGlobalDataTypesIOIntVectors(void)
+{
+	SInt32Vec2		sInt2;
+	SInt32Vec4		sInt4;
+	SDataIO*		psIOInt2;
+	SDataIO*		psIOInt4;
+	CMemoryFile		cMemoryFile;
+	CFileBasic		cFile;
+
+	DataIOInit();
+
+	sInt2.x = 0x12345678;
+	sInt2.y = -0x0abcdef0;
+	sInt4.x = 0x01020304;
+	sInt4.y = -2;
+	sInt4.z = 0x7fffffff;
+	sInt4.w = 0x40000000;
+
+	psIOInt2 = gcDataTypesIO.GetIO("Int2");
+	AssertNotNull(psIOInt2);
+	psIOInt4 = gcDataTypesIO.GetIO("Int4");
+	AssertNotNull(psIOInt4);
+
+	cMemoryFile.Init();
+	cFile.Init(&cMemoryFile);
+	cFile.Open(EFM_Write_Create);
+	AssertTrue((((SDataTypeIO*)&sInt2)->*psIOInt2->fWriter)(&cFile));
+	AssertLSize(8, cMemoryFile.GetBufferSize());
+	AssertTrue((((SDataTypeIO*)&sInt4)->*psIOInt4->fWriter)(&cFile));
+	AssertLSize(24, cMemoryFile.GetBufferSize());
+	cFile.Close();
+
+	sInt2.x = 0;
+	sInt2.y = 0;
+	sInt4.x = 0;
+	sInt4.y = 0;
+	sInt4.z = 0;
+	sInt4.w = 0;
+
+	cFile.Open(EFM_Read);
+	AssertTrue((((SDataTypeIO*)&sInt2)->*psIOInt2->fReader)(&cFile));
+	AssertTrue((((SDataTypeIO*)&sInt4)->*psIOInt4->fReader)(&cFile));
+	cFile.Close();
+	cFile.Kill();
+	cMemoryFile.Kill();
+
+	AssertInt(0x12345678, sInt2.x);
+	AssertInt(-0x0abcdef0, sInt2.y);
+	AssertInt(0x01020304, sInt4.x);
+	AssertInt(-2, sInt4.y);
+	AssertInt(0x7fffffff, sInt4.z);
+	AssertInt(0x40000000, sInt4.w);
+
+	DataIOKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGlobalDataTypesIO(void)
@@ -75,6 +140,7 @@ void TestGlobalDataTypesIO(void)
 	TypesInit();
 
 	TestGlobalDataTypesIOPrimitives();
+	TestGlobalDataTypesIOIntVectors();
 
 	TypesKill();
 	TestStatistics();
