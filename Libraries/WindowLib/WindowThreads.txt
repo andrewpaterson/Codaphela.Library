@@ -179,7 +179,9 @@ Vulkan.  All of it stays on the UI thread: the painter, its submitter and stagin
 view's renderer and every window's swapchain and put-off present.  The swapchain's surface is made by the UI thread on the
 window's handle (vkCreateWin32SurfaceKHR, or an Xlib surface on the UI thread's Display) and destroyed before the window
 thread is asked to destroy the window.  A window put off presents as now: Windows' timer goes (no message queue on the UI
-thread), replaced by the wait's timeout, as X11's is.  The queue isn't locked (Q8).
+thread), replaced by the wait's timeout, as X11's is.  The device's queue is locked anyway (Q8): every submit, present
+and wait on it takes the device's mutex, so a later plan can use it from a second thread; the painter's command buffer,
+staging, textures and deferred destruction aren't covered by it and stay the UI thread's.
 
 Windows' thread affinity.  A window's messages go to the thread that made it, so all of a factory's windows are made on
 its window thread: a dialog's owner and its tool windows are then on one thread, as Windows wants of owned windows
@@ -247,6 +249,15 @@ Steps
    window passes (TestWindowLib, TestVulkanWindowLib, TestSceneViewLib, the IDE's checks on HCP65IDERef with and without
    HCP65_IDE_VULKAN); WindowInputTester, LogiCim, the IDE and the emulator run on Windows (GDI and Vulkan) and Linux (X11Lib
    and Vulkan), checked by hand: typing, chords (Control+K, C), dragging, docking, dialogs, tool windows, context menus.
+
+1b. Vulkan's queue locked (Q8).  CVulkanDevice keeps a CMutex taken around every use of its queue: CVulkanSubmitter's
+   vkQueueSubmit, the swapchain's vkQueuePresentKHR and vkQueueWaitIdle, and the device's vkDeviceWaitIdle (which wants
+   every queue).  The queue is given out only with its lock (no bare GetQueue for callers to submit on), so a new user
+   can't miss it.  It is held only around the Vulkan call, never while taking another lock or an object, so it can't
+   be part of a deadlock with the object system's lock or a Free.
+   Proof: TestVulkanLib, TestVulkanWindowLib and TestSceneViewLib pass, Release and Debug x64, the validation layer
+   quiet; a TestVulkanLib test submitting from two threads at once, under the validation layer's thread checks (and
+   ThreadSanitizer on Linux, llvmpipe); Goober's frame time in WindowInputTester the same within noise.
 
 2. Events at their own times (Q3).  The window thread's stamps are GetDebugTickCount's milliseconds, taken as it reads
    each event (the platforms' own message times are other clocks, and GetMessageTime wraps).  The native inputs
@@ -375,6 +386,8 @@ Q8. Vulkan's queue.  (a) Recommended: no lock: every use of the device stays on 
     queue is submitted to and presented on from one thread only.  A lock is added when a later plan uses the device from
     a second thread (a present thread, uploads off the UI thread).  (b) A lock on the queue now: about the cost of a mutex
     a submit, guarding nothing that happens yet.
+    Answered (2026-12-08): (b), the queue locked now (step 1b), around every submit, present and wait; the painter and
+    the rest of the device's state stay the UI thread's, for a later plan to lock if it needs them.
 
 Q9. The old way.  (a) Recommended: SetWindowThread(false) and a -onethread switch kept until step 7's measures and a few
     weeks of use, then decided (kept as -gdi is, or deleted).  (b) Deleted at step 7: one way less to keep working.
