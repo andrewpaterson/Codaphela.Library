@@ -800,6 +800,7 @@
     <None Include="TailCallPlan.txt" />
     <None Include="W65C816.txt" />
     <None Include="W65C816AlignmentPlan.txt" />
+    <None Include="DifferentialTestingPlan.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

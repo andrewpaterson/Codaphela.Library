@@ -2255,5 +2255,8 @@
     <None Include="W65C816AlignmentPlan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="DifferentialTestingPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
   </ItemGroup>
 </Project>

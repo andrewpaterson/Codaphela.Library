@@ -1,0 +1,274 @@
+Differential testing of the compiler against g++
+================================================
+
+Written 2026-12-08.  A plan only: nothing in it is built until I say so, and my answers to its questions settle
+those questions, not the go-ahead.  Read CommonLibraries/CLAUDE.md, Docs/compiler/design/test-suites.md and
+Cpp14CompliancePlan.txt's "How the cases are kept" and "How a change is checked" first.
+
+
+The idea
+--------
+
+Generate random programs whose meaning C++14 defines fully.  Build each with g++ and run it natively; build it with
+this compiler and run it on the W65C816 (and the 65C64) through the simulators; compare what each prints, a
+checksum of the program's state.  Each of these is a finding:
+  - the checksums differ (wrong code);
+  - this compiler refuses a program g++ accepts (valid code refused: SmellCheckFindings.txt 89 to 91 are this kind);
+  - this compiler crashes, or a target's program hangs where the native one ends, or it stores where there is no
+    memory (wrong code, or the compiler's bug).
+A failing program is shrunk by a reducer before anyone reads it.  EMI (Le, Afshari and Su, PLDI 2014: delete code
+that a given input never runs; the output must not change) comes after, as it needs no second compiler (step 10).
+
+What it adds to what there is.  The conformance cases (Cpp14CompliancePlan.txt) are written rule by rule and check
+that a rule is followed; the 65 suites run real code nobody wrote for the compiler.  Neither throws thousands of
+odd but valid expressions at the optimiser and the W65C816 back end, where widths, promotions, register arguments,
+spills and 64 bit soft arithmetic meet.  That is what random programs are good at.
+
+The W65C816 is the target that matters (W65C816.txt; the 65C64 is not a real CPU).  The 65C64 is run too because
+it costs little and a fault in both is a fault of the front end or the IR, which narrows triage; its findings are
+ranked below the W65C816's.
+
+
+What is known before measuring (2026-12-08)
+-------------------------------------------
+
+Nothing here has been run.  These come from reading the code and the tools' sources online.
+
+Tools.  None of csmith, yarpgen, creduce or cvise is installed on dev7 (Ubuntu 24.04.5).  Ubuntu's archive has
+csmith 2.3.0, creduce 2.11.0, cvise 2.10.0, clang 18, gcc-avr 7.3.0 with avr-libc 2.0.0, and simavr 1.6.  YARPGen
+isn't packaged: it is built from github.com/intel/yarpgen with CMake.  g++ here is 13.3.0 (the findings of
+SmellCheckFindings.txt were checked with g++ 15 on another machine).  24 cores, 305 GB free on /home.
+
+The widths.  W65C816: char 8, short 16, int 16, long 32, long long 64, size_t 16 (Size16Plan.txt), pointers 32.
+65C64: int 32, long 32.  x86-64 g++: int 32, long 64; with -m32, long 32.
+
+Fixed width types are not enough for the W65C816.  The integer promotions depend on the width of int:
+  - uint16_t is promoted to int on the host and to unsigned int on the W65C816, so (uint16_t)0xFFFF + 1 is 65536
+    on one and 0 on the other, and (uint16_t)x == (int8_t)y compares signed on one and unsigned on the other.
+  - An unsuffixed literal's type depends on the widths: 0xFFFF is int on the host, unsigned int on the W65C816.
+  - L is 64 bits on x86-64 and 32 on both targets: -1L < (uint32_t)x is true on x86-64 and false on both targets.
+A correct compiler therefore prints another checksum on the W65C816 for many programs that use only int8_t to
+int64_t.  Every such difference would be a false finding.  Step 2 measures how many, and question 2 decides what to
+compare the W65C816 with.  The 65C64's widths are g++ -m32's for every integer type (int and long 32, long long 64),
+so g++ -m32 is its reference with no such trouble; -m32 is also the better reference for the W65C816 than -m64,
+since long is 32 bits there too.
+
+Csmith 2.3 (from its sources on GitHub, not run here):
+  - Options to turn things off: --no-bitfields, --no-unions, --no-volatiles, --no-packed-struct, --no-structs,
+    --no-pointers, --no-arrays, --no-math64 and --no-longlong (64 bit), --no-int8 and --no-uint8, --no-consts,
+    --no-jumps, --no-comma-operators, --no-embedded-assigns, --no-divs, --no-muls, --no-argc, --no-checksum,
+    --no-safe-math, --no-builtins; float is off by default (--float turns it on).  Sizes: --max-funcs,
+    --max-block-depth, --max-expr-complexity, --max-array-dim; --seed; --quiet and --concise.  C++ output:
+    --lang-cpp (C++03), --cpp11.
+  - There is no option to leave out int16_t and uint16_t, the types whose promotion differs.
+  - It takes the target's widths: --int-size and --ptr-size, or a platform.info file ("integer size = 2",
+    "pointer size = 4") in the folder it runs in, else the host's.  What --int-size 2 changes in what it generates
+    was not read; step 2 measures it.
+  - The checksum is printed by platform_generic.h: printf("checksum = %X\n", crc) with crc a uint32_t.  %X takes an
+    unsigned int, 16 bits on the W65C816, so that line is wrong there as written.  The runner gives its own
+    platform header (step 4).  transparent_crc prints its hashes with %lX of a uint64_t, only when the program is
+    given the print_hash_value argument; the runner doesn't.
+  - Its runtime (csmith.h, safe_math.h) uses <float.h>, <math.h>, <string.h>, <stdio.h> and the <stdint.h> types
+    and limits: Libc65 has all of them.  The safe_math wrappers are where the undefined behaviour is kept out, at run
+    time; the runtime's own counters are plain int.
+
+YARPGen (from its sources on GitHub, not run here):
+  - The current version (main, "2.0", for loop optimisations) writes init.h, func.c(pp) and driver.c(pp) with
+    --std=c, c++, ispc or sycl.  It uses bool, char, short, int and long long, not the fixed width types, has no
+    option for the widths of int or long, and none to leave 64 bits out.  Its C++ mode includes <algorithm>, which
+    Libc65 hasn't (Cpp14CompliancePlan.txt: no standard library); its C mode includes only <stdio.h>.  It prints
+    printf("%llu\n", seed), a 64 bit hash.  No floats, structs or pointers were seen; arrays and loops always.
+  - v1 (scalar optimisations) writes C99 to C++17; its types weren't read.
+  So YARPGen's programs depend on the width of int even more than Csmith's, and they test loops and arrays, not the
+  calls, conversions and promotions this compiler gets wrong.  It is the second candidate, tried only if Csmith
+  falls short (step 3).
+
+The current way to build and run one program on both targets is TestCppCompilerLib's TEST_CPP_CONFORMANCE_TRY
+(TestCPPConformance.cpp: ConformanceBuild, ConformanceRun65C64, ConformanceRunW65C816).  It links the start up,
+the string units and, when the link asks for them, soft float, <atomic>'s units and the library's.  It reads only
+what main returns, stops after 2 million instructions (CONFORMANCE_STEPS) and doesn't keep what the program prints.
+CAsm65Memory::SetConsole keeps it (the console at 00FF:0100, which Libc65's stdio.cpp writes); TestProject65.cpp and
+TestLibc65Stdio.cpp already use it.  So the runner is a small addition to that path, not a new harness.
+
+
+Steps
+-----
+
+Each step says what it measures.  Steps 1 to 3 decide the generator; nothing is written into the compiler's tests
+until step 8.  Work is done from private copies (CLAUDE.md: a private build folder, the test's folder copied, never
+the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept outside the repositories, in
+~/CodaphelaDiff/<date>.
+
+0.  Install what question 1 allows, and record the versions.  YARPGen, if step 3 is reached, is built in
+    ~/CodaphelaDiff/yarpgen at a named commit.
+
+1.  Csmith: how much of what it writes this compiler accepts.
+    - Write a first, throwaway try-runner: TEST_CPP_CONFORMANCE_TRY with the program's console kept and printed,
+      Libc65's stdio.cpp and what it stands on added as library units (linked only if used), and a step limit from
+      the environment.  This is step 4's runner in its first form, built in a private copy; it is committed only
+      as part of step 4.
+    - Generate 300 programs (seeds 1 to 300) with --lang-cpp and each of three option sets:
+        a. Csmith's defaults with --no-float (the default) and --no-argc;
+        b. a. with --no-bitfields --no-unions --no-volatiles --no-packed-struct;
+        c. b. with --no-math64 --no-longlong.
+      (C++ output, because this is a C++ compiler; C output is tried for 50 seeds to see whether it is accepted as
+      well.)
+    - For each: does g++ -std=c++14 -m32 accept it, and does the native program end within 5 s; does this compiler
+      accept it on each target; does it link; does it end within the step limit.
+    - Measures: the share of programs accepted on each target and set; the refusals' messages counted and grouped
+      (each group a candidate finding of the "valid code refused" kind, or a gap the plans already list); the
+      programs' sizes, compile times and instruction counts, which set the step limit (step 4) and the night's count
+      (step 9).
+    - The refusals are read against Cpp14CompliancePlan.txt and language.md's "What isn't supported yet": a refusal
+      already listed there is counted, not reported again.
+
+2.  How much the width of int changes Csmith's checksums.
+    - For the programs of step 1's best set that build: their checksums from g++ -m32 and -m64, and, if question 2
+      allows it, from avr-gcc under simavr (int 16, long 32, long long 64), with and without --int-size 2.
+    - Measures: how many checksums differ between -m32 and -m64 (the long width alone), and between -m32 and the 16
+      bit int reference (the promotions).  The second count is how many W65C816 findings would be false against
+      g++.  Also whether --int-size 2 brings it down, and whether the AVR reference itself fits: its memory (simavr
+      simulates a real AVR, at most 8 KB of RAM for an ATmega2560; Csmith's globals may not fit) and its speed.
+    - If question 2 goes the other way (no AVR): the same count is estimated by running the W65C816 and the 65C64
+      on the same programs and reading the first 20 differences by hand.  That is slower and less sure: a
+      difference might be a W65C816 bug.
+
+3.  YARPGen, only if steps 1 and 2 leave Csmith short (question 3).
+    - Build it; generate 100 programs with --std=c (main) and 100 with v1's C99; count as in step 1, and measure the
+      width of int as in step 2 (its plain int and short make it worse there).
+    - Measures the same shares, and whether its loops and arrays find anything Csmith's programs don't.
+
+4.  The runner.
+    - TestCppCompilerLib gets a switch beside TEST_CPP_CONFORMANCE_TRY: TEST_CPP_DIFFERENTIAL=<file> builds one
+      program for the targets TEST_CPP_DIFFERENTIAL_TARGETS names (W65C816, 65C64 or both), runs each with its
+      console kept, and writes one line per target: built or refused (with the first error), what it printed, how
+      it ended (returned, _Exit, did not finish, bad stores or accesses), the instructions it ran and its size.  It
+      reuses ConformanceBuild and the two run functions, given a console and a step limit.  On the W65C816 it runs
+      with the frame check (CAsmW65C816FrameCheck), as the 65 suites do: a bad store is a finding even when the
+      checksum agrees.
+    - The program's checksum is printed by a platform header the runner puts first on the include path:
+      printf("checksum = %08" PRIX32 "\n", crc), so the same text comes from g++ and from Libc65 on both targets.
+    - Hangs: the native program gets 5 s (timeout); a program that doesn't end natively is dropped.  On the
+      targets the step limit is set from step 1's counts (proposed: 50 times the 99th percentile, rounded; the 65
+      suites give 4,000 million).  A program that runs out on a target where the native one ended is a finding.
+    - A driver, Tests/TestCppCompilerLib/Differential/difftest.py, runs the loop: generate, g++ -m32 -O0 and -O2
+      (both must agree, else the program is dropped as one whose meaning isn't defined), the reference for the
+      W65C816 (question 2), then the test program once per program, with -jobs N processes side by side, like
+      RunParallel.py.  One process per program, so a compiler crash costs that program only and is attributed to it.
+    - It runs from a private copy of Tests/TestCppCompilerLib (CLAUDE.md), never in the shared one.
+    - Measures: programs per hour on dev7 at -jobs 12, split into generate, g++, compile and run.
+
+5.  Where outputs and failures are kept.
+    - Each run is a folder ~/CodaphelaDiff/runs/<date>-<n>, outside the repositories: summary.csv (seed, options,
+      generator version, compiler commit, each target's outcome, sizes and times) and a folder per failing program
+      (the program, its outputs, the commit it failed at, the reduced program once step 6 has run).
+    - A program that agrees everywhere keeps only its line in summary.csv: its seed and options make it again.
+      Its files and build products are deleted at once.
+    - Measures: the disk a run takes, which question 6 limits.
+
+6.  The reducer.
+    - cvise (question 1), with an interestingness test written for each kind of finding:
+        wrong code: g++ -m32 -O0 and -O2, and clang -m32, accept it with -Wall -Wextra and no warnings of the
+          classes that hide undefined behaviour (uninitialised, sequence point, return without a value, out of
+          bounds), UBSan (-fsanitize=undefined, -fno-sanitize-recover) and ASan run it clean, all print the same
+          checksum, and the W65C816 (or 65C64) prints a different one;
+        refused: g++ -std=c++14 -pedantic-errors accepts it and this compiler refuses it with the same message;
+        crash or hang: g++ runs it clean, and this compiler still crashes or the target still runs out.
+    - Reducers make undefined behaviour from defined programs (reading an uninitialised variable is the usual
+      one), hence UBSan, ASan and two host compilers in every test.  Reduction runs with -n 12 and stops at 1 hour
+      per program.
+    - Measures: the reduced size and time for the first findings; whether reduced programs are readable without
+      more work.
+
+7.  Triage: whose fault it is.  Each reduced program is put in one of four piles, in this order:
+    a. undefined or implementation-defined behaviour the generator let through: the host compilers or the
+       sanitizers disagree, or the program depends on a width (step 2's kind) or on signed narrowing.  Reported to
+       Csmith's project only if it is Csmith's bug and I agree; otherwise the generator's options or the runner's
+       filter are changed so it doesn't come again.
+    b. g++'s bug: g++ -O0 and -O2, or g++ and clang, disagree on a defined program.  Rare; noted and dropped.
+    c. doesn't fit: the program needs more memory, stack or instructions than a target has (a large local array in
+       bank 0's stack, more than 64 KB in one object with a 16 bit size_t).  Noted; the generator's sizes are
+       lowered if it recurs.
+    d. this compiler's bug: wrong code, a valid program refused, a crash or a hang.  Read the listing
+       (TEST_CPP_CONFORMANCE_LISTINGS), find which pass is at fault (by switching passes off, as the 65 suites'
+       TEST_PROJECT65_NO_TAIL_CALLS and _STACK_ARGUMENTS do; whether the runner can do the same is to be checked in
+       step 4), and record it.
+    A refusal that Cpp14CompliancePlan.txt or language.md already lists as not supported is pile d but not new: it
+    is counted against that item, and the generator is told to stop making it where it can.
+
+8.  Records and regression tests.
+    - Findings are numbered in DifferentialFindings.txt beside this plan, as SmellCheckFindings.txt is: the reduced
+      program, the target, what g++ prints and what this compiler does, the pile, the seed and the commit, and a
+      "Since:" line when fixed.  Nothing is fixed unasked: the list is shown to me worst first (crashes, wrong code,
+      valid code refused, hangs), and I pick, as the clause sweeps did.
+    - A fixed finding becomes a conformance case in TestCppCompilerLib: the reduced program with main returning a
+      small number folded from the checksum (the same on both targets and natively, Cpp14CompliancePlan.txt: never a
+      value that depends on the target), "### DiffNNName | expect | DifferentialFindings.txt NN", in a cases file of
+      its own (Conformance/Clauses/Differential.txt) and its own group, so clauses.py check runs it through g++ and
+      the conformance lists keep it.  A refusal fixed gets its valid case; a crash its program.  clauses.py reads
+      only Clause[0-9][0-9]*.txt: the file's name or that pattern is question 7.
+    - The fix is checked as Cpp14CompliancePlan.txt's "How a change is checked" says (TestCppCompilerLib, the lists,
+      the 65 suites, TestLibc65, the HCP65 builds).
+
+9.  A night's run.
+    - Measured from step 4's rate, not estimated here.  As a guide only: if a program takes about 2 s to compile
+      and 2 s to run per target, 12 jobs make about 5,000 programs in 8 hours on both targets.  The real figure goes
+      here after step 4.
+    - Run after a day's work is committed, from a git archive HEAD snapshot (CLAUDE.md's sweep rule), at a lower
+      priority (nice) so other sessions' builds aren't slowed, with -jobs set by question 5.
+    - Disk: the snapshot's build (about 9 GB for a sweep's build; this needs only TestCppCompilerLib Release x64,
+      far less: measured in step 4), the run folder (only failures are kept), and nothing in the repositories.  The
+      snapshot and its build are deleted at the end of the run; df -h before starting, and the run refuses to start
+      with less than 20 GB free.
+    - The morning's report: programs run, findings by pile, the new ones reduced, and the disk used.
+
+10. Later: EMI.  For each program that agrees, take the lines its run never reached (from the W65C816's line table,
+    as CAsm65Profile counts lines; or gcov on the host) and delete some of them at random to make variants; every
+    variant must print the same checksum on the same target.  No second compiler is needed, so it tests what g++
+    can't help with: the optimiser's changes on programs of one meaning.  Planned when steps 1 to 9 have run for a
+    while.
+
+11. Later, if step 1 says so: a generator of our own (question 3) for the C++ this compiler compiles and Csmith
+    doesn't write: overloaded functions and operators, implicit conversions in calls (where 89 and 90 were), user
+    conversions, constructors and destructors with temporaries, templates and their deduction, references, enums,
+    virtual calls, member pointers, default arguments.  Every value in it is a fixed width type and every operation
+    casts its operands to the width it is done in first (int32_t or int64_t), so no promotion depends on int: then
+    g++ -m32 is the reference for both targets, with no AVR.  Programs ask overload resolution's questions by
+    printing which overload was called.  It is a Python script in Differential/ beside the driver; its size is
+    estimated when question 3 is answered.
+
+
+Questions for me
+----------------
+
+To be put one at a time, the recommended answer first.
+
+1.  May I install csmith and cvise from Ubuntu's packages (apt: csmith 2.3.0, cvise 2.10.0), and clang 18 for the
+    reducer's second host compiler?  Recommended: yes.  creduce (2.11.0) does the same job as cvise; cvise is its
+    Python successor, faster in parallel and still maintained.  Nothing is installed before you answer.
+2.  What the W65C816 is compared with, given that the promotions differ at a 16 bit int.
+    a. (recommended until step 2 measures it) g++ -m32, with avr-gcc under simavr (gcc-avr, avr-libc, simavr from
+       Ubuntu) measured in step 2 as the 16 bit int reference.  If AVR's memory is too small for the programs, or
+       the differences are few, drop it.
+    b. g++ -m32 alone, and the width differences triaged by hand: no new packages, but many false findings.
+    c. A generator of our own whose programs don't depend on the width (step 11) for the W65C816, and Csmith only
+       on the 65C64.
+3.  If Csmith's programs are mostly refused, or mostly width dependent: try YARPGen (step 3), or go straight to a
+    generator of our own (step 11)?  Recommended: our own, because YARPGen's plain int types are worse for the
+    width and it doesn't write the calls and conversions where 89 and 90 were.  Asked after step 2.
+4.  Are the 65C64's findings wanted, or should runs be on the W65C816 only?  Recommended: both, with the 65C64's
+    findings ranked below, since a fault on both points at the front end or the IR.
+5.  How much of dev7 a night's run may take: recommended 12 jobs (half the cores), niced, 20 GB of free disk kept.
+6.  How long failing programs are kept in ~/CodaphelaDiff: recommended until their finding is fixed and has a
+    regression case, then deleted; programs that agree aren't kept at all.
+7.  The regression cases: a Differential.txt cases file beside the clause files, with clauses.py taking it, or the
+    cases written into the clause each fault belongs to (ClauseNN.txt)?  Recommended: Differential.txt and a group
+    of its own, so where a case came from stays plain.
+8.  Whether the driver and the runner's switch are committed into Tests/TestCppCompilerLib (recommended: yes, when
+    step 4 is built, so the next session has them) or kept private.
+
+
+Status
+------
+
+2026-12-08: written; questions 1 to 8 open, nothing installed, built or run.
