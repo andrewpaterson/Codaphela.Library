@@ -211,6 +211,8 @@ public:
 	bool				IsNumLock(void) const;
 	bool				IsInsert(void) const;
 	bool				IsSourceDown(const char* szFriendlyName);
+	float				GetSourceValue(const char* szFriendlyName, float fDeadZone = WINDOW_INPUT_DEAD_ZONE);
+	float				GetSourceAxis(const char* szNegative, const char* szPositive, float fDeadZone = WINDOW_INPUT_DEAD_ZONE);
 	CWindowInputSource*	GetSource(void) const;
 	bool				GetShortcutText(EComponentInputCommand eCommand, CChars* pszDest);
 	bool				AddContext(const char* szName, const char* szParent, bool bTyping, bool bEditorCommands = false);

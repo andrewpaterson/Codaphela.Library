@@ -180,8 +180,8 @@ void TestComponentInputGamepadEvdev(void)
 //
 // A controller described by WinInputLib's standard gamepad: added with
 // AddGamepads, its sources named "Gamepad ...", a button bound runs its
-// command, and the left stick pushed up a held command as far as it's
-// pushed.
+// command, the left stick pushed up a held command as far as it's
+// pushed, and the stick read as it is now (GetSourceValue, GetSourceAxis).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestComponentInputGamepadDevice(void)
@@ -255,6 +255,36 @@ void TestComponentInputGamepadDevice(void)
 		cEvdev.Axis(EVDEV_ABS_Y, 0);
 		cEvdev.Axis(EVDEV_ABS_Y, 32767);
 		AssertString("Walk(down 50);Walk(down 100);Walk(up 0);", szLog.Text());
+		szLog.Clear();
+
+		//Read now, as a game reads its stick each step: nothing inside the dead zone, then from its edge to all the way.
+		cEvdev.Axis(EVDEV_ABS_Y, 0);
+		AssertFloat(0.0f, cComponentInput.GetSourceValue("Gamepad Left Stick Up"), 3);
+		cEvdev.Axis(EVDEV_ABS_Y, -2048);
+		AssertFloat(0.0f, cComponentInput.GetSourceValue("Gamepad Left Stick Up"), 3);
+		AssertTrue(cComponentInput.GetSourceValue("Gamepad Left Stick Up", 0.0f) > 0.0f);
+		cEvdev.Axis(EVDEV_ABS_Y, -16384);
+		AssertFloat(0.5f, cComponentInput.GetSourceValue("Gamepad Left Stick Up", 0.0f), 2);
+		AssertFloat(0.4f / 0.9f, cComponentInput.GetSourceValue("Gamepad Left Stick Up"), 2);
+		AssertFloat(0.4f / 0.9f, cComponentInput.GetSourceAxis("Gamepad Left Stick Down", "Gamepad Left Stick Up"), 2);
+		AssertFloat(0.0f, cComponentInput.GetSourceValue("Gamepad Left Stick Down"), 3);
+		//Straight to the other side: the half it left reads 0, not where it was.
+		cEvdev.Axis(EVDEV_ABS_Y, 32767);
+		AssertFloat(0.0f, cComponentInput.GetSourceValue("Gamepad Left Stick Up"), 3);
+		AssertFloat(-1.0f, cComponentInput.GetSourceAxis("Gamepad Left Stick Down", "Gamepad Left Stick Up"), 2);
+		cEvdev.Axis(EVDEV_ABS_X, -32768);
+		AssertFloat(-1.0f, cComponentInput.GetSourceAxis("Gamepad Left Stick Left", "Gamepad Left Stick Right"), 2);
+		AssertFloat(1.0f, cComponentInput.GetSourceValue("Gamepad Left Stick Left"), 2);
+
+		//Forgotten as the window loses the focus: at rest until let go.
+		pInputSource->ForgetDown();
+		AssertFloat(0.0f, cComponentInput.GetSourceValue("Gamepad Left Stick Left"), 3);
+		cEvdev.Axis(EVDEV_ABS_X, 0);
+		cEvdev.Axis(EVDEV_ABS_Y, 0);
+		cEvdev.Axis(EVDEV_ABS_X, 32767);
+		AssertFloat(1.0f, cComponentInput.GetSourceAxis("Gamepad Left Stick Left", "Gamepad Left Stick Right"), 2);
+		cEvdev.Axis(EVDEV_ABS_X, 0);
+		AssertFloat(0.0f, cComponentInput.GetSourceAxis("Gamepad Left Stick Left", "Gamepad Left Stick Right"), 3);
 		szLog.Clear();
 
 		pTestWindow->SetCommands(NULL);

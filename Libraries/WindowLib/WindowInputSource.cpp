@@ -406,10 +406,7 @@ bool CWindowInputSource::AddKeySequenceChord(const char* szName, CInputDevice* p
 //////////////////////////////////////////////////////////////////////////
 bool CWindowInputSource::IsDown(CInputDevice* pcDevice, CInputSourceDesc* pcSource)
 {
-	float						fValue;
-	SInputDeviceValueSource*	psForgotten;
-	size						i;
-	size						uiNumElements;
+	float	fValue;
 
 	if (!pcDevice || !pcSource)
 	{
@@ -419,6 +416,55 @@ bool CWindowInputSource::IsDown(CInputDevice* pcDevice, CInputSourceDesc* pcSour
 	{
 		return false;
 	}
+	return !IsForgotten(pcDevice, pcSource);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far pcSource is pushed now: 0 within fDeadZone of rest, then from 0
+// at its edge to 1 all the way, so a stick moves smoothly out of it.  A
+// source forgotten (ForgetDown) is at rest until it's let go.
+//
+//////////////////////////////////////////////////////////////////////////
+float CWindowInputSource::GetValue(CInputDevice* pcDevice, CInputSourceDesc* pcSource, float fDeadZone)
+{
+	float	fValue;
+
+	if (!pcDevice || !pcSource || !pcDevice->GetValue(pcSource, &fValue))
+	{
+		return 0.0f;
+	}
+	if ((fValue <= fDeadZone) || (fDeadZone >= 1.0f) || IsForgotten(pcDevice, pcSource))
+	{
+		return 0.0f;
+	}
+	fValue = (fValue - fDeadZone) / (1.0f - fDeadZone);
+	return (fValue > 1.0f) ? 1.0f : fValue;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stick's axis now, from -1 (pcNegative all the way) to 1 (pcPositive):
+// a gamepad describes each direction of a stick as a source of its own.
+//
+//////////////////////////////////////////////////////////////////////////
+float CWindowInputSource::GetAxis(CInputDevice* pcDevice, CInputSourceDesc* pcNegative, CInputSourceDesc* pcPositive, float fDeadZone)
+{
+	return GetValue(pcDevice, pcPositive, fDeadZone) - GetValue(pcDevice, pcNegative, fDeadZone);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWindowInputSource::IsForgotten(CInputDevice* pcDevice, CInputSourceDesc* pcSource)
+{
+	SInputDeviceValueSource*	psForgotten;
+	size						i;
+	size						uiNumElements;
 
 	uiNumElements = masForgotten.NumElements();
 	for (i = 0; i < uiNumElements; i++)
@@ -426,10 +472,10 @@ bool CWindowInputSource::IsDown(CInputDevice* pcDevice, CInputSourceDesc* pcSour
 		psForgotten = masForgotten.Get(i);
 		if ((psForgotten->pcDevice == pcDevice) && (psForgotten->pcSource == pcSource))
 		{
-			return false;
+			return true;
 		}
 	}
-	return true;
+	return false;
 }
 
 

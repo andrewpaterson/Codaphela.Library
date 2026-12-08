@@ -26,6 +26,10 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "InputLib/Input.h"
 
 
+//How far from rest a stick must be pushed before GetValue sees it, as a chord's state does by default.
+#define WINDOW_INPUT_DEAD_ZONE		0.1f
+
+
 enum EWindowInputEventType
 {
 	WIET_State,	//A key or button, or a controller's axis or button, changed.
@@ -55,6 +59,10 @@ typedef CArrayTemplate<SWindowInputEvent>	CArrayWindowInputEvent;
 //age passes (0.3 seconds unless the chord says otherwise).
 //
 //The queue holds what the last Update found until the next one.  The source holds its input, which is freed after it.
+//
+//IsDown says whether a key or button is down now, and GetValue how far a source is pushed now (a stick's direction, a trigger):
+//0 inside the dead zone, then from 0 at its edge to 1 pushed all the way, so a game can read a stick each step.  GetAxis is
+//a stick's axis, one direction's value less the other's.
 class CWindowInputSource : public CObject
 {
 CONSTRUCTABLE(CWindowInputSource);
@@ -93,12 +101,15 @@ public:
 	CInputVirtualDevice*	GetVirtualDevice(void) const;
 
 	bool					IsDown(CInputDevice* pcDevice, CInputSourceDesc* pcSource);
+	float					GetValue(CInputDevice* pcDevice, CInputSourceDesc* pcSource, float fDeadZone = WINDOW_INPUT_DEAD_ZONE);
+	float					GetAxis(CInputDevice* pcDevice, CInputSourceDesc* pcNegative, CInputSourceDesc* pcPositive, float fDeadZone = WINDOW_INPUT_DEAD_ZONE);
 	void					ForgetDown(void);
 
 protected:
 	void					AddDevices(const char* szCategory);
 	void					Queue(SInputChordsEvent* psChordsEvent);
 	void					RememberLetGo(void);
+	bool					IsForgotten(CInputDevice* pcDevice, CInputSourceDesc* pcSource);
 };
 
 

@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include "BaseLib/StringHelper.h"
 #include "Window.h"
 #include "ComponentInput.h"
@@ -2531,6 +2532,71 @@ bool CComponentInput::IsSourceDown(const char* szFriendlyName)
 		}
 	}
 	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far the source of that name is pushed now (CWindowInputSource::
+// GetValue), the furthest of the devices that have one: any gamepad's left
+// stick moves a player.
+//
+//////////////////////////////////////////////////////////////////////////
+float CComponentInput::GetSourceValue(const char* szFriendlyName, float fDeadZone)
+{
+	CComponentInputDevice*	pcDevice;
+	CInputSourceDesc*		pcSource;
+	size					i;
+	size					uiNumElements;
+	float					fValue;
+	float					fMost;
+
+	fMost = 0.0f;
+	uiNumElements = macDevices.NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		pcDevice = macDevices.Get(i);
+		pcSource = pcDevice->GetSource((char*)szFriendlyName);
+		if (pcSource)
+		{
+			fValue = mpcSource->GetValue(pcDevice->GetDevice(), pcSource, fDeadZone);
+			fMost = (fValue > fMost) ? fValue : fMost;
+		}
+	}
+	return fMost;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stick's axis now, from -1 (szNegative's way) to 1, the one pushed
+// furthest of the devices that have both sources.
+//
+//////////////////////////////////////////////////////////////////////////
+float CComponentInput::GetSourceAxis(const char* szNegative, const char* szPositive, float fDeadZone)
+{
+	CComponentInputDevice*	pcDevice;
+	CInputSourceDesc*		pcNegative;
+	CInputSourceDesc*		pcPositive;
+	size					i;
+	size					uiNumElements;
+	float					fValue;
+	float					fMost;
+
+	fMost = 0.0f;
+	uiNumElements = macDevices.NumElements();
+	for (i = 0; i < uiNumElements; i++)
+	{
+		pcDevice = macDevices.Get(i);
+		pcNegative = pcDevice->GetSource((char*)szNegative);
+		pcPositive = pcDevice->GetSource((char*)szPositive);
+		if (pcNegative && pcPositive)
+		{
+			fValue = mpcSource->GetAxis(pcDevice->GetDevice(), pcNegative, pcPositive, fDeadZone);
+			fMost = (fabsf(fValue) > fabsf(fMost)) ? fValue : fMost;
+		}
+	}
+	return fMost;
 }
 
 

@@ -280,6 +280,12 @@
         <Max>-0.5</Max>
         <Min>0</Min>
       </State>
+      <State>
+        <Channel Name="sThumbLX">
+          <GreaterThan>0</GreaterThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
+      </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
@@ -292,6 +298,12 @@
         <Value Type="Channel">sThumbLX</Value>
         <Max>0.5</Max>
         <Min>0</Min>
+      </State>
+      <State>
+        <Channel Name="sThumbLX">
+          <LessThan>0</LessThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
@@ -306,6 +318,12 @@
         <Max>-0.5</Max>
         <Min>0</Min>
       </State>
+      <State>
+        <Channel Name="sThumbLY">
+          <GreaterThan>0</GreaterThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
+      </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
@@ -318,6 +336,12 @@
         <Value Type="Channel">sThumbLY</Value>
         <Max>0.5</Max>
         <Min>0</Min>
+      </State>
+      <State>
+        <Channel Name="sThumbLY">
+          <LessThan>0</LessThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
@@ -332,6 +356,12 @@
         <Max>-0.5</Max>
         <Min>0</Min>
       </State>
+      <State>
+        <Channel Name="sThumbRX">
+          <GreaterThan>0</GreaterThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
+      </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
@@ -343,6 +373,12 @@
         <Value Type="Channel">sThumbRX</Value>
         <Max>0.5</Max>
         <Min>0</Min>
+      </State>
+      <State>
+        <Channel Name="sThumbRX">
+          <LessThan>0</LessThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
@@ -356,6 +392,12 @@
         <Max>-0.5</Max>
         <Min>0</Min>
       </State>
+      <State>
+        <Channel Name="sThumbRY">
+          <GreaterThan>0</GreaterThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
+      </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>
     <Source Type="State">
@@ -367,6 +409,12 @@
         <Value Type="Channel">sThumbRY</Value>
         <Max>0.5</Max>
         <Min>0</Min>
+      </State>
+      <State>
+        <Channel Name="sThumbRY">
+          <LessThan>0</LessThan>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
       </State>
       <Rest Type="Numeric">0.0</Rest>
     </Source>

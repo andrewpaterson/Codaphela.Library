@@ -273,6 +273,15 @@ what they're bound to, globally or in a context, and alone, as a controller has 
 way ([`CComponentInputDevice::GetPressedValue`]), and while it stays pressed its command is given again as it moves,
 with how far it's pushed ([`SComponentInputEvent::fValue`]), so a held command can go as fast as it's pushed.
 
+A game reads a stick as it is now instead, each step, as it reads a key with [`CComponentInput::IsSourceDown`]:
+[`CComponentInput::GetSourceValue`] is how far a source is pushed, and [`CComponentInput::GetSourceAxis`] a stick's
+axis, one direction less the other, from -1 to 1, the furthest of the controllers that have them
+([`CWindowInputSource::GetValue`], [`CWindowInputSource::GetAxis`]).  Within the dead zone it's 0; outside it, it goes
+from 0 at the dead zone's edge to 1 all the way, so a stick moves smoothly out of rest.  The dead zone is the caller's,
+[`WINDOW_INPUT_DEAD_ZONE`] (0.1, as a chord's state) unless it says: the controllers' descriptions have none.  A
+source forgotten when the window lost the focus ([`CWindowInputSource::ForgetDown`]) reads 0 until it's let go.
+[`TestWindowLib/TestComponentInputGamepad.cpp`] drives a stick through the Linux event path and reads it.
+
 The Editor context is always there ([`CComponentInput::Init`] adds it, an editor context inside the global keys).
 LogiCim adds "Circuit", a typing context inside the global keys.
 
