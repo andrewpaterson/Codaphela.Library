@@ -23,7 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ReuseAllocator.h"
-#include "Assembler65Lib/Asm65Source.h"
+#include "AssemblerLib/AsmSource.h"
 #include "SpillStore.h"
 
 
@@ -35,9 +35,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //strings) with a marker (CPP65_ASSEMBLY_MARKER index CPP65_ASSEMBLY_MARKER) where
 //each function's code goes, and the functions' code in a spill store, each in pieces
 //(PutCode) of at most the store's MaxDataSize.  It is read a line at a time by the
-//assembler (CAsm65Source) or written whole (Text, Write), and is never all in memory.
+//assembler (CAsmSource) or written whole (Text, Write), and is never all in memory.
 //Kill takes the functions' code out of the store.
-class CCPP65Assembly : public CAsm65Source
+class CCPP65Assembly : public CAsmSource
 {
 protected:
 	CLargeChars						mszText;

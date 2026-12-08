@@ -22,6 +22,8 @@ profile and the debug data are done (2026-12-08).
 | [`CAsmDebugRecords`] | What a debugger knows of a program beyond its lines: its functions' frames, saved registers, variables and inlined calls, its globals and their types, at places in its sections or, once linked, at addresses. |
 | [`CAsmDebugInfo`] | What a debugger knows of a linked program: its line table and its records, written beside it as `<program>.debug`. |
 | [`SAsmStackFrame`], [`SAsmStackRegisters`], [`EAsmStackSpace`] | A function on the stack as a stack walk finds it: where it is, its registers as far as they are known, the memory its code runs in, its frame address and its records. |
+| [`CAsmSource`], [`CAsmTextSource`] | Where an assembler reads its source from, a line at a time, each pass from the start; text in memory. |
+| [`CAsmErrors`] | An assembler's and a linker's errors, as `line:column: message` lines. |
 | [`AsmWriteMagic`], [`AsmReadMagic`], [`AsmWriteText`], [`AsmReadText`] | The chunk files' text and magic, as the line table and the records write them. |
 
 The names lost the 65 as they moved: `CAsm65Profile` is [`CAsmProfile`], `CAsm65LineTable` is [`CAsmLineTable`],

@@ -21,6 +21,9 @@
     <ClInclude Include="AsmDebugRecords.h">
       <Filter>Header</Filter>
     </ClInclude>
+    <ClInclude Include="AsmErrors.h">
+      <Filter>Header</Filter>
+    </ClInclude>
     <ClInclude Include="AsmLineTable.h">
       <Filter>Header</Filter>
     </ClInclude>
@@ -28,6 +31,9 @@
       <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="AsmProfileCounter.h">
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="AsmSource.h">
       <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="AsmStackFrame.h">
@@ -44,6 +50,9 @@
     <ClCompile Include="AsmDebugRecords.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="AsmErrors.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
     <ClCompile Include="AsmLineTable.cpp">
       <Filter>Source</Filter>
     </ClCompile>
@@ -51,6 +60,9 @@
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="AsmProfileCounter.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="AsmSource.cpp">
       <Filter>Source</Filter>
     </ClCompile>
     <ClCompile Include="AsmStackFrame.cpp">

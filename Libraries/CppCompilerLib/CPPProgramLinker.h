@@ -99,13 +99,13 @@ public:
 	void				AddLinkLibrary(CLibrary* pcLibrary, const char* szName);
 	CAsm65Library*		GetLinkLibrary(CLibrary* pcLibrary);
 	bool				AddObject(const char* szName, const char* szAssembly, bool bResident = false, const char* szDirectory = NULL, const char* szSourceFile = NULL);
-	bool				AddObject(const char* szName, CAsm65Source* pcSource, bool bResident = false, const char* szDirectory = NULL, const char* szSourceFile = NULL);
+	bool				AddObject(const char* szName, CAsmSource* pcSource, bool bResident = false, const char* szDirectory = NULL, const char* szSourceFile = NULL);
 	bool				AddCompiledObject(const char* szName, const char* szAssembly);
 	CAsm65Object*		AddUnitObject(CTranslationUnit* pcFile);
 	void				AddCompiled(CAsm65Object* pcObject, CArrayChars* paszTested);
 	CArrayChars*		GetTested(void);
 	bool				Assemble(CAsm65Object* pcObject, const char* szAssembly, const char* szDirectory = NULL, const char* szSourceFile = NULL);
-	bool				Assemble(CAsm65Object* pcObject, CAsm65Source* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile = NULL);
+	bool				Assemble(CAsm65Object* pcObject, CAsmSource* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile = NULL);
 	void				ResetLinker(void);
 	bool				AddLinkWithObject(const char* szName, const char* szAssembly);
 	bool				LinkObjects(void);

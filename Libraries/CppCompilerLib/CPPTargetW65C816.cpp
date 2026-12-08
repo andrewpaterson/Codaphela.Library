@@ -757,7 +757,7 @@ CIRBackend* CCPPTargetW65C816::NewBackend(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTargetW65C816::Assemble(CAsm65Source* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
+bool CCPPTargetW65C816::Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
 {
 	CAsmW65C816Assembler	cAssembler;
 	bool				bResult;

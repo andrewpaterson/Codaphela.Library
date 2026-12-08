@@ -56,7 +56,7 @@ public:
 	CIRBackend*	NewBackend(void) override;
 	void		PrepareForThreads(void) override;
 	bool		InlinesAcrossUnits(void) override;
-	bool		Assemble(CAsm65Source* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors) override;
+	bool		Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors) override;
 	const char*	GetAssemblyUnitSuffix(void) override;
 	const char**	GetLibc65Units(void) override;
 	const char**	GetRuntimeUnits(bool bMathTables) override;

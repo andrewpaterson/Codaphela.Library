@@ -29,7 +29,7 @@ class CArrayChars;
 class CIRBackend;
 class CIROptimiser;
 class CCPPCompileOptions;
-class CAsm65Source;
+class CAsmSource;
 class CAsm65Object;
 struct SIRInlineLimits;
 class CIRPipeline;
@@ -96,7 +96,7 @@ public:
 	virtual void		PrepareForThreads(void);		//What the back end and the assembler make when first needed is made, before units are compiled at the same time.
 
 	//What a program is built with.
-	virtual bool		Assemble(CAsm65Source* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors);
+	virtual bool		Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors);
 	virtual bool		InlinesAcrossUnits(void);		//Units import each other's small functions, in turns, and may be compiled again.
 	virtual bool		HasAssemblyUnits(void);			//A unit X.cpp may have the target's assembly beside it.
 	virtual const char*	GetAssemblyUnitSuffix(void);	//What that unit is called after X: "W65C816.asm".

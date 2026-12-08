@@ -447,7 +447,7 @@ CIRBackend* CCPPTarget65C64::NewBackend(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTarget65C64::Assemble(CAsm65Source* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
+bool CCPPTarget65C64::Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
 {
 	CAsm65C64Assembler	cAssembler;
 	bool				bResult;

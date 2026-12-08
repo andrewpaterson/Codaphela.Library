@@ -127,7 +127,7 @@ void CCPP65Assembly::Rewind(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // The next line of the text with each marker replaced by its function's code.
-// Like CAsm65TextSource the last line is what follows the last new line.
+// Like CAsmTextSource the last line is what follows the last new line.
 //
 //////////////////////////////////////////////////////////////////////////
 const char* CCPP65Assembly::NextLine(void)

@@ -34,7 +34,7 @@ So memory and code size decide self-hosting, not the language: everything the co
 Each change was checked by the output staying byte for byte the same: the whole compiler built for the W65C816, its
 image's hash and its map compared before and after.
 
-- **The assembler reads its source a line at a time** ([`CAsm65Source`], [`CAsm65TextSource`],
+- **The assembler reads its source a line at a time** ([`CAsmSource`], [`CAsmTextSource`],
   [`CAsm65KeptTokens`]), and the unit's tree and C++ tokens are freed before it assembles.
 - **A spill store** ([`CSpillStore`]): keyed blobs of at most 64KB, in memory ([`CMemorySpillStore`]) or in an
   index tree file ([`CIndexTreeSpillStore`], records padded to 1KB size classes, committed after more than the

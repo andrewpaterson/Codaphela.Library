@@ -76,18 +76,22 @@
     <ClInclude Include="AsmChunks.h" />
     <ClInclude Include="AsmDebugInfo.h" />
     <ClInclude Include="AsmDebugRecords.h" />
+    <ClInclude Include="AsmErrors.h" />
     <ClInclude Include="AsmLineTable.h" />
     <ClInclude Include="AsmProfile.h" />
     <ClInclude Include="AsmProfileCounter.h" />
+    <ClInclude Include="AsmSource.h" />
     <ClInclude Include="AsmStackFrame.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="AsmChunks.cpp" />
     <ClCompile Include="AsmDebugInfo.cpp" />
     <ClCompile Include="AsmDebugRecords.cpp" />
+    <ClCompile Include="AsmErrors.cpp" />
     <ClCompile Include="AsmLineTable.cpp" />
     <ClCompile Include="AsmProfile.cpp" />
     <ClCompile Include="AsmProfileCounter.cpp" />
+    <ClCompile Include="AsmSource.cpp" />
     <ClCompile Include="AsmStackFrame.cpp" />
   </ItemGroup>
   <ItemGroup>

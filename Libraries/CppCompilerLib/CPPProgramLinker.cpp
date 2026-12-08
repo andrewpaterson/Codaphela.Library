@@ -574,7 +574,7 @@ bool CCPPProgramLinker::LinkObjects(void)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPProgramLinker::AddObject(const char* szName, const char* szAssembly, bool bResident, const char* szDirectory, const char* szSourceFile)
 {
-	CAsm65TextSource	cSource;
+	CAsmTextSource	cSource;
 	bool				bResult;
 
 	cSource.Init(szAssembly);
@@ -588,7 +588,7 @@ bool CCPPProgramLinker::AddObject(const char* szName, const char* szAssembly, bo
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPProgramLinker::AddObject(const char* szName, CAsm65Source* pcSource, bool bResident, const char* szDirectory, const char* szSourceFile)
+bool CCPPProgramLinker::AddObject(const char* szName, CAsmSource* pcSource, bool bResident, const char* szDirectory, const char* szSourceFile)
 {
 	CAsm65Object*	pcObject;
 	SCPP65Object*	psObject;
@@ -620,7 +620,7 @@ bool CCPPProgramLinker::AddObject(const char* szName, CAsm65Source* pcSource, bo
 //////////////////////////////////////////////////////////////////////////
 bool CCPPProgramLinker::Assemble(CAsm65Object* pcObject, const char* szAssembly, const char* szDirectory, const char* szSourceFile)
 {
-	CAsm65TextSource	cSource;
+	CAsmTextSource	cSource;
 	bool				bResult;
 
 	cSource.Init(szAssembly);
@@ -635,7 +635,7 @@ bool CCPPProgramLinker::Assemble(CAsm65Object* pcObject, const char* szAssembly,
 // Assembles pcSource into pcObject with the target's assembler.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPProgramLinker::Assemble(CAsm65Object* pcObject, CAsm65Source* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile)
+bool CCPPProgramLinker::Assemble(CAsm65Object* pcObject, CAsmSource* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile)
 {
 	return mpcBuild->GetTarget()->Assemble(pcSource, pcObject, szDirectory, szSourceFile, pszErrors);
 }

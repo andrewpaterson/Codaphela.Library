@@ -402,7 +402,7 @@ CIRBackend* CCPPTarget::NewBackend(void)
 // A target nothing is generated for assembles nothing.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTarget::Assemble(CAsm65Source* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
+bool CCPPTarget::Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
 {
 	pszErrors->Append("The ")->Append(GetConfigurationName())->Append(" target has no assembler.\n");
 	return false;
