@@ -262,7 +262,7 @@ To be put one at a time, the recommended answer first.
     generator of our own (step 11)?  Recommended: our own, because YARPGen's plain int types are worse for the
     width and it doesn't write the calls and conversions where 89 and 90 were.  Asked after step 2.
 4.  Are the 65C64's findings wanted, or should runs be on the W65C816 only?  Recommended: both, with the 65C64's
-    findings ranked below, since a fault on both points at the front end or the IR.
+    findings ranked below, since a fault on both points at the front end or the IR.  Answered 2026-12-08: both.
 5.  How much of dev7 a night's run may take: recommended 12 jobs (half the cores), niced, 20 GB of free disk kept.
 6.  How long failing programs are kept in ~/CodaphelaDiff: recommended until their finding is fixed and has a
     regression case, then deleted; programs that agree aren't kept at all.
@@ -295,3 +295,4 @@ Status
   7.3.0 (gcc-avr 1:7.3.0+Atmel3.7.0-1), avr-libc 1:2.0.0+Atmel3.7.0-1 and simavr 1.6+dfsg-3build2.  Not tried yet:
   how a program's printf reaches simavr's output (Csmith ships platform_avr.h for this), which core to simulate and
   whether the programs fit its RAM; all three are step 2's first measurements.
+2026-12-08: question 4 answered: both processors, the 65C64's findings ranked below the W65C816's.
