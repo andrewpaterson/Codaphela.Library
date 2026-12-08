@@ -2712,8 +2712,8 @@ void CModel::Pause(void)\n\
 // A ThreadRole.h mark applies to the declaration after it and its
 // semicolon, as a "//noinspection" comment does, past comments and other
 // marks, and is of the first name that declaration declares; one in a
-// function's body is of the function.  Its thread is the name it pastes
-// onto SThreadName_.
+// function's body marks nothing, and is kept as being there for the
+// check to report.  Its thread is the name it pastes onto SThreadName_.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexThreadMarks(void)
@@ -2731,6 +2731,10 @@ void TestCppIndexThreadMarks(void)
 	AssertInt(CPPTM_Role, psMark->uiKind);
 	AssertString("Edits", psMark->szThread.Text());
 	AssertString("CModel::mcEdits", cIndex.GetSymbol((size)psMark->iSymbol)->mszKey.Text());
+	AssertFalse(psMark->bInBody);
+	psMark = cIndex.GetThreadMark(6);
+	AssertTrue(psMark->bInBody);
+	AssertInt(-1, psMark->iSymbol);
 
 	sz.Init();
 	cIndex.Print(&sz);
@@ -2750,7 +2754,7 @@ THREAD_ON(Window) T.cpp:24:1\n\
 THREAD_ON(Edits) T.cpp:25:1\n\
   T.cpp:26:1 to 26:70 CModel::Run(int(*)(int), int)\n\
 THREAD_ON(Window) T.cpp:29:2\n\
-  T.cpp:30:2 to 30:11 CModel::Pause()\n", szMarks + 1);
+  T.cpp:30:2 to 30:11 (in a body)\n", szMarks + 1);
 	sz.Kill();
 
 	//Indexed again (as a header two units include is, with no CCPPIndexedFiles), each mark is kept once.

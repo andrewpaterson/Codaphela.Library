@@ -200,7 +200,8 @@ void TestCPP65DeclarationsHeaderAssignment(void)
 //
 // BaseLib's ThreadRole.h marks (the Analyse command's ThreadRole check,
 // ThreadSafetyPlan.txt step 26) compile to nothing on the 65C64 and the
-// W65C816, in a class, a namespace and a function, and a mark naming a
+// W65C816, in a class and a namespace, and in a function's body too
+// (where the check refuses one, but a build mustn't), and a mark naming a
 // thread nothing declares is refused at the mark (as an expression it
 // can't read: the 65 compilers don't name the type, as g++ and MSVC do).
 //

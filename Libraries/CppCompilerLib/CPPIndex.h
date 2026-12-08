@@ -188,7 +188,8 @@ enum ECPPThreadMark
 //A ThreadRole.h mark: the thread it names (SThreadName_Edits, THREAD_NAME's, is Edits), where the mark is written,
 //the declaration it applies to (as a //noinspection comment's: the outermost one whose first token is the next after
 //the mark and its semicolon, from that token's place to its last token's), and the symbol that declaration declares
-//(the first name declared or defined in it; in a function's body, which declares none, the function).  All 0 based.
+//(the first name declared or defined in it).  A mark in a function's body marks nothing: it is kept, with no symbol,
+//for the check to report.  All 0 based.
 struct SCPPIndexThreadMark
 {
 	uint32	uiFile;
@@ -200,6 +201,7 @@ struct SCPPIndexThreadMark
 	int32	iLastColumn;
 	int32	iSymbol;		//In a unit, its key in the unit's keys; in an index, the symbol's index.  -1 if neither.
 	uint8	uiKind;			//ECPPThreadMark.
+	bool	bInBody;		//It is in a function's body, where a mark isn't allowed.
 	CChars	szThread;
 };
 
@@ -349,10 +351,10 @@ protected:
 	static void			GatherSuppression(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, const char* szNames, int32 iEnd, CCPPIndexUnit* pcDest);
 	static CCPPSyntax*	FindAppliedTo(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CSourceFile* pcFile, int32 iFirst, SPreprocessedToken** ppsLast);
 	static CCPPSyntax*	FindSuppressed(CCPPSyntax* pcNode, int32 iToken, bool bRoot);
-	static void			GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
-	static void			GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest);
+	static void			GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CArrayIndexTokens* pasTokens, size uiFirstEntry, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed);
+	static void			GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest);
 	static int			FindThreadMarkKind(SMacroExpansion* psExpansion);
-	static int32		FindMarkedKey(CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest);
+	static int32		FindMarkedKey(CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest);
 	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest);
 	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint8 uiFlags, CCPPIndexUnit* pcDest);
 	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);

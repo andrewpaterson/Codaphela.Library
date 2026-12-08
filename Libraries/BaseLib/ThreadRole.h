@@ -33,7 +33,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //  THREAD_NAME(Edits);
 //
 //A mark names a declared thread, so a misspelt name doesn't compile.  It goes on a line of its own, followed by a
-//semicolon, and applies to the declaration after it (as a "//noinspection" comment does):
+//semicolon, before a declaration in a class or a namespace, and applies to that declaration (as a "//noinspection"
+//comment does).  One in a function's body marks nothing, and the check reports it:
 //
 //  THREAD_ROLE(Edits);       a thread object (a CWorkerThreadJobs, a CNativeThread): a function given to its Run or
 //                            Start runs on the thread, and its Wait or Join waits for the thread.
@@ -42,8 +43,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //  THREAD_ON(Window);        a function that runs on the thread: an assertion, reported if the check works out
 //                            otherwise.  One name a mark; a function on several threads has a mark for each.
 //
-//Each expands to a static_assert naming the thread's declaration, valid in a class, in a namespace and in a
-//function.  A program's main thread is Window.
+//Each expands to a static_assert naming the thread's declaration (which compiles in a function's body too).  A
+//program's main thread is Window.
 #define THREAD_NAME(Name)		struct SThreadName_##Name
 #define THREAD_ROLE(Name)		static_assert(sizeof(SThreadName_##Name*) != 0, "Thread role")
 #define THREAD_RUNS(Name)		static_assert(sizeof(SThreadName_##Name*) != 0, "Thread runs")

@@ -579,7 +579,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	pcDest->SetContainer(NULL, CPPSK_Class);
 
 	//After the names, as a mark is of the symbol its declaration declares.
-	GatherThreadMarks(pcTokeniser, pcTree, &cKeys, &asTokens, uiFirstEntry, pcDest, pcIndexed);
+	GatherThreadMarks(pcTokeniser, pcTree, &asTokens, uiFirstEntry, pcDest, pcIndexed);
 	szContainer.Kill();
 	cKeys.Kill();
 	asTokens.Kill();
@@ -857,7 +857,7 @@ static int32 GetOutermostExpansion(CPreprocessedTokens* pcSource, int32 iExpansi
 // are gathered, from uiFirstEntry on.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndex::GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
+void CCPPIndex::GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CArrayIndexTokens* pasTokens, size uiFirstEntry, CCPPIndexUnit* pcDest, CCPPIndexedFiles* pcIndexed)
 {
 	CPreprocessedTokens*	pcSource;
 	SPreprocessedToken*		psSource;
@@ -908,7 +908,7 @@ void CCPPIndex::GatherThreadMarks(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pc
 		}
 		if (!pcIndexed || !bLastIndexed)
 		{
-			GatherThreadMark(pcTokeniser, pcTree, pcKeys, pasTokens, uiFirstEntry, i, uiEnd, (ECPPThreadMark)iKind, psExpansion, pcDest);
+			GatherThreadMark(pcTokeniser, pcTree, pasTokens, uiFirstEntry, i, uiEnd, (ECPPThreadMark)iKind, psExpansion, pcDest);
 		}
 		i = uiEnd;
 	}
@@ -944,7 +944,7 @@ int CCPPIndex::FindThreadMarkKind(SMacroExpansion* psExpansion)
 // passing semicolons (its own) and what macros make (another mark).
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndex::GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest)
+void CCPPIndex::GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest)
 {
 	SPreprocessedToken*		psSource;
 	SPreprocessedToken*		psThread;
@@ -1002,39 +1002,31 @@ void CCPPIndex::GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcT
 	psMark->iLastLine = psLast->iLine;
 	psMark->iLastColumn = psLast->iColumn;
 	psMark->uiKind = (uint8)eKind;
+	psMark->bInBody = false;
 	psMark->szThread.Init(psThread->szText + CPP_THREAD_NAME_PREFIX_LENGTH, 0, psThread->uiLength - CPP_THREAD_NAME_PREFIX_LENGTH);
-	psMark->iSymbol = FindMarkedKey(pcTree, pcKeys, pasTokens, uiFirstEntry, iFirst, psMark, pcDest);
+	psMark->iSymbol = FindMarkedKey(pasTokens, uiFirstEntry, iFirst, psMark, pcDest);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
 // The key of what psMark's declaration declares, iFirst its first token:
-// the first name declared or defined in its place, or in a function's
-// body (where a declaration declares a local), the function.  -1 if
-// neither.
+// the first name declared or defined in its place.  -1 if none is, or if
+// the mark is in a function's body (where it would mark a statement or a
+// local), which it is said to be.
 //
 //////////////////////////////////////////////////////////////////////////
-int32 CCPPIndex::FindMarkedKey(CCPPSyntaxTree* pcTree, CCPPSymbolKey* pcKeys, CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest)
+int32 CCPPIndex::FindMarkedKey(CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest)
 {
 	CCPPSyntax*			pcContainer;
 	SCPPIndexEntry*		psEntry;
-	CChars				szKey;
-	ECPPSymbolKind		eKind;
 	size				i;
-	int32				iKey;
 
 	pcContainer = pasTokens->Get((size)iFirst)->pcContainer;
 	if (pcContainer && (pcContainer->GetKind() == CPPS_FunctionDefinition) && (pcContainer->miFirstToken < iFirst))
 	{
-		iKey = -1;
-		szKey.Init();
-		if (GetContainerKey(pcKeys, pcTree, pcContainer, &szKey, &eKind))
-		{
-			iKey = (int32)pcDest->AddKey(szKey.Text(), eKind);
-		}
-		szKey.Kill();
-		return iKey;
+		psMark->bInBody = true;
+		return -1;
 	}
 
 	for (i = uiFirstEntry; i < pcDest->masEntries.NumElements(); i++)
@@ -2944,7 +2936,7 @@ char* CCPPIndex::Print(CChars* pszDest)
 		pszDest->Append(':');
 		pszDest->Append(psMark->iLastColumn + 1);
 		pszDest->Append(' ');
-		pszDest->Append((psMark->iSymbol >= 0) ? mapcSymbols.GetPtr((size)psMark->iSymbol)->mszKey.Text() : "(none)");
+		pszDest->Append(psMark->bInBody ? "(in a body)" : (psMark->iSymbol >= 0) ? mapcSymbols.GetPtr((size)psMark->iSymbol)->mszKey.Text() : "(none)");
 		pszDest->AppendNewLine();
 	}
 	return pszDest->Text();
