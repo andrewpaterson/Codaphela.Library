@@ -44,7 +44,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   `Libraries/CppCompilerLib/CodeGenerationHandoff.txt` (rulings),
   `Libraries/BaseLib/CodabaseLayers.txt`, `Libraries/MicroprocessorLib/65C64Simulator.txt` (the 65C64 simulators'
   rulings), `Libraries/WindowLib/WindowThreads.txt` (the window thread, parked after step 0; its items
-  A-C, a frame drag painted, input stamped at its message's time and precise waits, are to build).
+  A-C, a frame drag painted, input stamped at its message's time and precise waits, built instead).
 
 ## Building and testing
 
