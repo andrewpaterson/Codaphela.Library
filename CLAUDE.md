@@ -43,7 +43,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   `Libraries/CppCompilerLib/Cpp14CompliancePlan.txt`, `Libraries/CppCompilerLib/W65C816.txt`,
   `Libraries/CppCompilerLib/CodeGenerationHandoff.txt` (rulings),
   `Libraries/BaseLib/CodabaseLayers.txt`, `Libraries/MicroprocessorLib/65C64Simulator.txt` (the 65C64 simulators'
-  rulings), `Libraries/WindowLib/Vulkan.txt`.
+  rulings).
 
 ## Building and testing
 

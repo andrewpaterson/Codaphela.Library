@@ -272,9 +272,10 @@ the Vulkan SDK to build; the loader is opened when the program runs.
 
 ## Not done
 
-- Vulkan as the renderer ([`WindowLib/Vulkan.txt`], steps 1 to 7 built): input and painting on threads of their own,
-  so painting is off the thread that pumps the window's messages (its Q11), isn't planned yet.
-- The Vulkan canvases blit maps on the CPU and upload them: glyphs aren't yet drawn from a texture of the font.
+- Input and painting on threads of their own, so painting is off the thread that pumps the window's messages: the
+  Vulkan plan ([`WindowLib/Vulkan.txt`], finished) left it to a plan of its own.
+- The Vulkan canvases blit maps on the CPU and upload them: glyphs and sprites aren't drawn from textures on the
+  device, which would be a new plan.
 - X11 text bigger than one X request (INCR transfers) can't be copied or pasted.
 - X11Lib is 64-bit only.
 - As of 2026-11-08 the Windows side of the later work (docking, partial redraw, dialogs, tool tips, toolbars, status

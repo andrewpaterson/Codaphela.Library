@@ -5,6 +5,7 @@ Vulkan as WindowLib's renderer: every native canvas a GPU image, a window presen
 drawn straight into its canvas.  When this was planned Vulkan drew a scene offscreen and read it back into a CImage, which a
 canvas draw blitted onto the window's canvas, which GDI copied to the screen (SupportLib's ScenePlan.txt, step 11); that is
 still how a scene reaches a software canvas.  Steps 1 to 7 are built (Progress), and Vulkan is the programs' default.
+The plan is finished (2026-12-08; see the end).
 
 When this was planned Goober took about 40ms a frame that way in WindowInputTester, slower than the rasteriser, on a machine the
 plan didn't name.  Measured on 2026-12-07 (below) a paint takes 2.4ms on the Windows machine, where the rasteriser's frame
@@ -185,7 +186,8 @@ Steps
      7c. The window factory gives its device to the scene view up front (Q17).
      7d. A window whose swapchain fails presents through GDI (X11Lib) from a read back canvas; then Vulkan by default, with
          -gdi for the old way (Q19).
-   Steps 1 to 7 are built.  Later, not planned yet: input and painting on threads of their own (Q11's answer).
+   Steps 1 to 7 are built, and the plan is finished (2026-12-08).  Input and painting on threads of their own (Q11's
+   answer) and drawing text and sprites on the device (Q10) are left to plans of their own.
 
 
 Open
@@ -376,7 +378,8 @@ Step 7b, first part (2026-12-07): frames in flight and presents that don't wait 
   asks for its image with no wait: when none is free the canvas, drawn as the paint drew it, is submitted and the present put
   off, the window owing it (Windows: a timer invalidates it in VULKAN_PRESENT_RETRY_MILLISECONDS; X11: it stays pending and
   the factory's wait wakes in X11_PRESENT_RETRY_MILLISECONDS).  So the paint isn't skipped, only its present.  Each acquire
-  signals a semaphore of its own, used again once the submit that waited for it is done.  The swapchain's Destroy still waits for the queue.
+  signals a semaphore of its own, used again once the submit that waited for it is done.  The swapchain's Destroy still
+  waits for the queue.
   Proof: TestVulkanLib's TestVulkanSubmitter (marks, deferred destruction, staging chunks taken again); TestVulkanLib
   (116,036), TestVulkanWindowLib (164) and TestSceneViewLib (292) pass Release and Debug x64, the validation layer quiet.
   LogiCim -vulkan's snapshot after 300 ticks is GDI's but for the pointer's position in the status bar (the mouse was over
@@ -502,6 +505,7 @@ Q10. Drawing a CMaps on Vulkan (text, and shapes in LogiCim's maps): the maps ar
     image's texture are faster but only for cel layers: CMaps also holds shapes, filled on the CPU.  The image is the size of
     the area each paint, uploaded each paint.  Done that way meanwhile; quads for cel layers can follow if text is slow.
     Answered (2026-12-07): Kept: maps blitted on the CPU and drawn as one quad; glyph quads only if text proves slow.
+    Closed (2026-12-08): sprites and glyphs drawn on the device, if they're wanted, come under a new plan.
 
 Q11. Present mode: FIFO (waits for the screen, never tears; the UI thread can wait up to a frame in present), not MAILBOX.
     WindowLib already caps painting at 60 a second.  Done that way meanwhile.
@@ -510,6 +514,7 @@ Q11. Present mode: FIFO (waits for the screen, never tears; the UI thread can wa
     in flight.  Built in step 7b, with one change: the paint isn't skipped, only its present, which is put off and owed (the
     canvas is drawn as the paint drew it).  Later: input and painting on threads of their own (painting off the window's
     thread, which pumps its messages), now that Ptrs are thread safe (StandardLib's ThreadSafetyPlan.txt).
+    Closed (2026-12-08): the threads are left to a plan of their own.
 
 Q12. How a program chooses Vulkan: a command-line switch, -vulkan, in WindowInputTester for step 4, so it's tried beside GDI;
     step 6 decides the default for the others (Vulkan when there's a device that can present, GDI otherwise, is what the
@@ -576,3 +581,13 @@ Q20. The Vulkan headers are needed to build: on Windows the IDE, LogiCim and the
     Answered (2026-12-07): Khronos's headers copied into CommonLibraries, with a README row saying where from and which
     version; no SDK needed to build, and the IDE, LogiCim and the emulator built with Vulkan on Linux too, their Linux mains
     taking -vulkan.  Built in step 7a.
+
+
+Finished
+--------
+
+Finished on 2026-12-08: every step is built and every question answered or closed.  The last commit of its work is
+dffb07aba (textures holding their images weakly, with spares, after a drawer making a new image each paint was slow on
+Vulkan).  The design is on WindowLib's backends.md.  This file is kept as the record that the code cites by step and
+question, and isn't added to: what's left (input and painting on threads of their own, Q11; sprites and glyphs drawn on
+the device, Q10) goes in new plans.
