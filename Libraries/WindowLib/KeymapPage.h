@@ -143,7 +143,6 @@ protected:
 	CArrayInt					maiListRows;  //The row in masRows of each row of the list, -1 for a group's heading.
 	CKeyGiver					mcGiver;  //Gives the rows keys, asking over the dialog when they move.
 	size						muiCaptureRow;  //The row Add Shortcut is giving keys to.
-	bool						mbUpdating;  //The list is being remade, not selected in by the user.
 
 public:
 	void			Init(Ptr<CDialog> pDialog, Ptr<CCommandSet> pCommands, CComponentInput* pcInput, SKeymapGroup* asGroups, size uiNumGroups, CKeymapPageWatcher* pcWatcher = NULL);

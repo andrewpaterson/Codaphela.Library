@@ -236,7 +236,6 @@ void CKeymapPage::Init(Ptr<CDialog> pDialog, Ptr<CCommandSet> pCommands, CCompon
 	masGroups = asGroups;
 	muiNumGroups = uiNumGroups;
 	mszScriptedKeys.Init();
-	mbUpdating = false;
 	masRows.Init();
 	maiListRows.Init();
 	muiCaptureRow = 0;
@@ -285,7 +284,6 @@ void CKeymapPage::Class(void)
 	U_Unknown(CArrayInt, maiListRows);
 	U_Unknown(CKeyGiver, mcGiver);
 	U_Size(muiCaptureRow);
-	U_Bool(mbUpdating);
 }
 
 
@@ -546,7 +544,6 @@ void CKeymapPage::ShowList(void)
 	iSelected = GetSelectedRow();
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
-	mbUpdating = true;
 	mpList->RemoveAllComponents();
 	maiListRows.ReInit();
 	szGroup = NULL;
@@ -586,7 +583,6 @@ void CKeymapPage::ShowList(void)
 	{
 		SelectRow((size)iSelected);
 	}
-	mbUpdating = false;
 }
 
 
