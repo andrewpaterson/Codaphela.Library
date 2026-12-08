@@ -565,12 +565,12 @@ void TestXMPlayerInstruments(void)
 	//48, 2 a tick, then loops.
 	psChannel = PlayXMTick(&cPlayer, 0, 4, 0, 882);
 	AssertFalse(psChannel->bKeyOn);
-	AssertInt(32768 - 4096, psChannel->iFadeout);
+	AssertInt((int)(32768 - 4096), psChannel->iFadeout);
 	AssertInt((32 * 4 * 7) / 8, psChannel->iFinalVolume);
 	for (uiTick = 1; uiTick < 6; uiTick++)
 	{
 		psChannel = PlayXMTick(&cPlayer, 0, 4, uiTick, 882);
-		AssertInt(32768 - 4096 * (1 + (int)uiTick), psChannel->iFadeout);
+		AssertInt((int)(32768 - 4096 * (1 + (int)uiTick)), psChannel->iFadeout);
 		AssertInt(((32 + 2 * (int)uiTick) * 4 * (7 - (int)uiTick)) / 8, psChannel->iFinalVolume);
 	}
 	PlayXMTick(&cPlayer, 0, 5, 0, 882);
