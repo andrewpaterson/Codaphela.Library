@@ -212,3 +212,26 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    when the time ran out, a struct's pointer passed (void *)0.  Triaged with commit 6ac4a3e40: pile d, no switch
    cures it.
    Opened 2026-12-08, as you asked ("open it as finding 4 in DifferentialFindings.txt."): to be shown, not fixed.
+
+
+5. A comparison assigned to a variable the other side of || or && reads is refused
+   Program (C or C++, shrunk by hand from cvise's 14 lines):
+       int x;
+       int main(void) { int l; return (l = x != 0) || l; }
+   g++ and gcc build it.  This compiler, on both targets: "This function uses C++ the W65C816 compiler doesn't
+   support yet (CPP65IRFrontEnd.cpp line 615): @_main 3: Operand has the wrong type." (the 65C64 the same).
+   - (l = x != 0) && l, a long l, C++, and Csmith's (l = func != 0) || l as a uint64_t argument: refused too;
+     (l = 1) || l, (l = b) || l with b the comparison, l = x != 0; l || l, and (l = x != 0) || x: built.
+     With the optimiser off (TEST_CPP_DIFFERENTIAL_NO_OPTIMISE) the probes built and were right.  Probes:
+     ~/CodaphelaDiff/2026-12-08/probes/f5.
+   Cause, found by verifying the IR after every pass (a private build): FoldConstants, in one sweep.  l is a phi of
+   constants as i8, zero extended and compared with 0 in two blocks.  NarrowComparison (CIRRangePasses) made the
+   first comparison compare the phi itself, but didn't count that use; ConvertPhi (CIRFoldingPasses), which widens a
+   phi of constants only its own extension uses, then widened it to i16, leaving an i8 comparison of an i16 phi.
+   From: the first night's run (step 9's trial), 2026-12-08-1 (commit 6ac4a3e40, HCP65 f537f9b): its fifth refusal,
+   b C 10133.  Reduced by cvise by hand afterwards, 2,202 lines to 14 in 923 s.
+   Since: 0e71c5691 (2026-12-08), as you asked ("Fix it please"): NarrowComparison moves each operand's use to the narrow
+   value (CIRRangePasses::MoveUse), so ConvertPhi sees the phi's second use and leaves it.  The probes all build
+   and return what g++'s do on both targets; b C 10133 no longer fails.  Tests: TestIROptimiserNarrowedComparisonPhi
+   (the IR before FoldConstants, optimised and verified: it folds to x != 0); case Diff05AssignedComparison (63 under
+   g++ at -m32 and -m64, clauses.py check).
