@@ -358,6 +358,9 @@ Q6. Tests.  (a) Recommended: the reference factories keep no window thread, so T
     by WinRefLib's optional feeder thread (step 3), which gives the same frames.  (b) The reference factories always
     threaded, tests waiting for the UI thread to settle: every test would need a way to say when input has been taken,
     and frames would depend on timing.
+    Answered (2026-12-08): (a), the reference factories keep no window thread; the hand-over is tested by WinRefLib's
+    optional feeder thread against the same script given synchronously, under ThreadSanitizer on Linux.  The real window
+    threads are checked by hand, by step 0's driver and by the Debug object-thread count.
 
 Q7. A wake for other threads.  (a) Recommended: CWindow::PostFromThread (step 6), on the queue the window thread already
     wakes the UI thread through, and the pollers moved onto it: Sculpt's 2 ms poll, the progress dialog's 15 ms, the IDE's
