@@ -553,3 +553,31 @@ Status
 2026-12-08: finding 2's part 1 built as asked ("Fix it please"): 09f63bd93, C++'s wider bit-field accepted with
   the layout rule DifferentialFindings.txt 2 gives; finding 2 is closed.  The first suite run failed 10 asserts in
   TestCPPClassLayout, whose helper fills a field by hand and left the new member unset; fixed in the same commit.
+2026-12-08: I asked: "Build steps 7 and 8.  Clean up and commit as you build.  Keep a list of questions for me as
+  necessary."  Built (README.md says how to run each):
+  - Step 7: Tests/TestCppCompilerLib/Differential/triage.py and known.txt (e65b31407), with difftest.Ours taking the
+    runner's triage switches.  Decided while building, from what the pages already say:
+    . Signed narrowing isn't pile a: conversions.md says the compiler keeps the low bits as g++ does, so a difference
+      there is the compiler's.
+    . A refusal too big for the target is asked before pile a: avr-gcc refuses an object over 32 KB, its own limit,
+      which would otherwise make a W65C816 refusal pile a.
+    . Pile b also takes behaviour the sanitizers can't see (the order of a call's arguments: gcc and clang differ);
+      either way not the compiler's.
+    . The AVR's run is of the program as kept: cvise removes the AVR's branches from a reduced one.
+    . A reduced refusal usually has no main: one refused now only for want of _main has gone ("no longer fails").
+    . known.txt has no line yet: none of Csmith's refusals of valid programs is a listed item.
+  - Step 8: findings.py (list, mark, draft, case; d1d7c7eb0).  The case folds the program's printf into a 32 bit number main
+    returns 7 bits of, so a Csmith program becomes a case with no change by hand when it is C++ g++ takes.
+  - Tried: the four real failures kept (2026-12-08-2/a-c-46; step1-failures a-c-5, a-c-202, a-cpp-250): findings 1
+    and 2's C++ have gone with this build, and the C wide bit-fields are pile a (avr-gcc: "width of 'f1' exceeds
+    its type"), as finding 2 says they should be.  Stand-ins for the rest (2026-12-08/probes/t7, with a runner made
+    to print a wrong W65C816 checksum unless the optimiser is off): an index out of bounds (pile a, UBSan), a 16 bit
+    promotion (pile a, the AVR), argument order (pile b), a loop past 1 million steps (pile c), a 40,000 byte struct
+    copy (pile c, and finding 3), the wrong checksum (pile d, cured by TEST_CPP_DIFFERENTIAL_NO_OPTIMISE).  list
+    groups and marks them; draft writes the wrong checksum's entry; case made two of them cases whose value (42 and
+    115) g++ at -m32 and -m64, clauses.py check and both targets agree on.
+  - Found: finding 3 (a struct copy written out a word at a time; refused past about 10 KB on the W65C816).
+  - Triage's cost, measured on the small programs above: 1.6 s for a refusal put in pile a (a-c-5), 4.1 s for a
+    program that runs put in pile a by the AVR (width), 12.9 s for pile d (wrong: the references, the sanitizers,
+    the AVR, and six runner calls for the switches).  A Csmith program not reduced compiles in 2 to 3 s a target
+    (step 4), so its pile d should take about half a minute: not yet measured, as none has occurred.

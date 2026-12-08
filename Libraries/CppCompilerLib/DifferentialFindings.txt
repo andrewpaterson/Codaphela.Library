@@ -123,3 +123,25 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    int a : 99.  The reference pages (data.md, classes.md) say where it differs from g++.  Checked: TestCppCompilerLib
    283,163 run, 0 failed; the three 65 suites and TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.
    Finding 2 is closed.
+
+
+3. A struct assignment is written out a word at a time: about 6 bytes of code a byte copied on the W65C816, 3 on the
+   65C64, so a large one is refused
+   Programs (2026-12-08/probes/c and t7/big):
+       struct S { char c[40000]; } s1, s2;
+       int main(void) { s1.c[39999] = 3; s2 = s1; return s2.c[39999] - 3; }
+   gcc -std=c99 -pedantic-errors (and avr-gcc's int of 16 bits but for its 32 KB object limit) build it.  The 65C64
+   runs it; the W65C816 refuses it: "Code is bigger than a bank 'text._main'", then "Sections end past the limit
+   0x00080000" for rodata and init.  Valid code refused.
+   - Copying 1,000 bytes (struct S { char c[1000]; }) adds 6,032 bytes of code on the W65C816 and 3,000 on the
+     65C64, against the same program without the copy; 2,000 and 4,000 bytes grow it in proportion.  So a function
+     with a copy of more than about 10 KB can't fit a W65C816 bank, and every copy costs about 6 bytes of code a
+     byte: a 100 byte struct passed or assigned is some 600 bytes.
+   - The W65C816's listing (TEST_CPP_CONFORMANCE_LISTINGS) of a 100 byte copy: for each 4 bytes, two long loads into
+     a direct page temporary and two long stores from it (lda [_s1 + 0]:24, sta [D + 23], lda [_s1 + 2]:24,
+     sta [D + 25], lda [D + 23], sta [_s2 + 0]:24, ...), straight through, no loop; the processor's block move
+     (MVN) or Libc65's memcpy isn't used.  The 65C64's is cpy A, [_s1 + n] / cpy [_s2 + n], A for each 4 bytes.
+   Not from Csmith (its structs are small): found while trying triage's pile c (the plan's step 7), where it is the
+   "too big" refusal, as triage.py files any "Code is bigger than a bank"; the reason is this finding, the compiler's.
+   Ranked below a wrong code finding: valid code refused only past about 10 KB a copy, but the code size is paid by
+   every struct copy, the HCP65's programs' included.  Not fixed: to be picked.
