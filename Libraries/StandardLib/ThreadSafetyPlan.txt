@@ -1505,10 +1505,10 @@ Steps
          5. The shared pool rule (question 8): a pool waited for from two threads, a Review finding with both paths.
             Tests.
             Built 2026-12-08 (HCP65-IDE eeb575c): CSharedPool, "SharedPool", Review, a check of its own so Sculpt's
-            finding can be suppressed without hiding ThreadRole's.  A pool whose waits are in functions running on two
-            or more threads besides its own is reported at its THREAD_ROLE declaration, with a path from a start on
-            each of the first two threads to a wait (for Window, a function on it that waits).  The IDE at HEAD:
-            none.
+            finding can be suppressed without hiding ThreadRole's (the user, 2026-12-08: "Keep it separate").  A
+            pool whose waits are in functions running on two or more threads besides its own is reported at its
+            THREAD_ROLE declaration, with a path from a start on each of the first two threads to a wait (for Window,
+            a function on it that waits).  The IDE at HEAD: none.
          6. The marks in the programs: the thread names declared, and the 14 marks (IDE 4 and the hand-over,
             emulator 4 and the 2 waits, Sculpt 2, LogiCim 1), the four programs built.  The CLAUDE.md rule that a new
             thread object is marked.  code-model.md's references to [`THREAD_ROLE`] and the other macros.
@@ -1520,6 +1520,7 @@ Steps
             Baker (SculptLib's SculptBaker.h), SculptJobs (SculptApp.cpp) and LogicimJobs (LogicimApp.cpp).  The
             IDE, the emulator, Sculpt and LogiCim built Release x64 with g++.  The rule is in the five CLAUDE.md
             files' shared section; code-model.md names the macros.
+            Settled after, 2026-12-08: the names stay beside their thread objects ("Beside each object").
          7. ThreadRole measured: run on the four programs and every finding read.  HCP65-IDE daddfae~1 reports F1 and
             HEAD doesn't.  Sculpt's shared pool finding read and, if its branches really never overlap, suppressed with
             that reason.  The precision recorded before it may be a Warning.
