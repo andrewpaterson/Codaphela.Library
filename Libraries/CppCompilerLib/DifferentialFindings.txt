@@ -207,7 +207,9 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    From: the first night's run (step 9's trial), 2026-12-08-1 (commit 6ac4a3e40, HCP65 f537f9b): 4 of its 5
    refusals, 4 of the 1,776 strictly valid programs, all C: a C 10852 and 11482, b C 10567 and 11331, each refused
    on both targets ((T, void*): it takes (T, const T**); (class*, class*, void*): it takes (class*, class*, class*);
-   (void*): it takes (T*); (T, void*): it takes (T, class*)).  Marked with findings.py mark.
+   (void*): it takes (T*); (T, void*): it takes (T, class*)).  Marked with findings.py mark, and in C by the
+   pattern ^No function matches the arguments \([^)]*\bvoid\*[^)]*\): it takes \( (patterns.txt, b59e7ca26), so
+   a later night counts another argument list against this finding rather than as new.
    Shrunk by cvise (night.py): a C 10852, 2,020 lines to 8 in 604 s (above); a C 11482, 2,465 lines to 14 in 290 s
    when the time ran out, a struct's pointer passed (void *)0.  Triaged with commit 6ac4a3e40: pile d, no switch
    cures it.
