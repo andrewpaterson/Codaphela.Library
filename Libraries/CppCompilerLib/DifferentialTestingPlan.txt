@@ -335,7 +335,7 @@ Raised by building steps 1 and 2 (2026-12-08), to be put one at a time:
     don't say what is wrong ("The class has no constructor for this", "Only variables are supported") to mend.
     Answered 2026-12-08: as recommended; DifferentialFindings.txt finding 2.
 Raised by drafting steps 4 and 5 (2026-12-08; a draft was started unasked and moved out of the checkout uncommitted,
-to ~/CodaphelaDiff/step4-draft), to be answered before they are built:
+to ~/CodaphelaDiff/step4-draft, deleted once they were), to be answered before they are built:
 14. Csmith's runtime headers (csmith.h, random_inc.h, safe_math.h; BSD-2-clause, The University of Utah).
     Recommended: not in the repository; each run copies them from the installed libcsmith-dev and makes its one
     change (const char*), and only our platform_generic.h is committed, in Differential/ (so the runs need
