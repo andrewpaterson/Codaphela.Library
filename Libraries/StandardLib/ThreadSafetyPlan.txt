@@ -1474,12 +1474,41 @@ Steps
             call going to every override; each function's threads, one no start reaches the window's; and the
             libraries' SetJobs calls traced back to the pools the programs give them, through parameters that pass
             one on (question 7).  Tests in TestInspectionLib.
+            Built 2026-12-08 (HCP65-IDE 3df7452): InspectionLib's CThreadModel.  The threads are the THREAD_ROLE
+            marks' names and Window.  A call's object and arguments are found by their places on the line, the index
+            keeping no arguments: the object is the name right before the call's . or ->, a function or pool argument
+            the name right after its ( or (& (past Class:: qualifiers), and what a pool field is assigned the name
+            after its =.  A start is a function given to a pool class's Run or Start (CJobs, its derived classes,
+            CNativeThread) or to a THREAD_RUNS function; a wait a pool class's Wait or Join, or a call of a
+            THREAD_WAITS function.  A pool handed on goes into the pool parameter of the function called (one with a
+            CJobs* or other pool class in its parameters), from a slot or from the caller's own pool parameter, and a
+            pool field written takes what it is assigned or the function's pool parameter; these are followed until
+            nothing changes, so the libraries' waits are for the pools the programs give them.  Each start's threads
+            go down the calls, not into another start; then every function none reaches is Window's, with what it
+            calls.  A virtual's call goes to the overrides in its class's derived classes, unless it has more than 4
+            (THREAD_MODEL_MAX_OVERRIDES): following CBaseObject::Free's hundreds, a first run over the IDE found
+            three paths through CMapStringUnknown::FreeData to CIDEExpressionTyper::Kill's wait, none real (the user,
+            2026-12-08: "capping fan-out at 4 overrides per virtual call: that's fine").  Not followed: a pool held in
+            a local or passed as a later argument (CCPPUnitSchedule::RunUnit's), and CWorkerThreadJobs::Init's
+            thread functions.  TestThreadRole's model tests (starts, a qualified start, a hand-over, a virtual's
+            override, the cap, pools handed on through SetJobs, a parameter and a struct's field).
          4. The ThreadRole inspection: a path from a start to a wait for its own thread, reported once a start with
             the chain written out, Review tier.  Reported: a job waiting directly, through a wrapper, through a
             virtual override, through a hand-over, and through a library's given pool.  Not reported: a job waiting
             for another pool, and the window waiting for a pool.
+            Built 2026-12-08 (HCP65-IDE 6e3a63a): CThreadRoleInspection, "ThreadRole", Review.  A path is reported once
+            for each function started and thread, at the call into the first function of the path that runs on
+            another thread too (where the job leaves its own code), or at the wait if it never leaves it.  It also
+            reports a mark in a function's body and one no declaration follows (the index keeps that one since,
+            CommonLibraries' CPPIndex.cpp: a mark before a class's } was dropped), and a function whose THREAD_ON
+            marks leave out a thread it runs on.  The IDE at HEAD, Release x64, hcp65index -analyse: none.
          5. The shared pool rule (question 8): a pool waited for from two threads, a Review finding with both paths.
             Tests.
+            Built 2026-12-08 (HCP65-IDE eeb575c): CSharedPool, "SharedPool", Review, a check of its own so Sculpt's
+            finding can be suppressed without hiding ThreadRole's.  A pool whose waits are in functions running on two
+            or more threads besides its own is reported at its THREAD_ROLE declaration, with a path from a start on
+            each of the first two threads to a wait (for Window, a function on it that waits).  The IDE at HEAD:
+            none.
          6. The marks in the programs: the thread names declared, and the 14 marks (IDE 4 and the hand-over,
             emulator 4 and the 2 waits, Sculpt 2, LogiCim 1), the four programs built.  The CLAUDE.md rule that a new
             thread object is marked.  code-model.md's references to [`THREAD_ROLE`] and the other macros.
