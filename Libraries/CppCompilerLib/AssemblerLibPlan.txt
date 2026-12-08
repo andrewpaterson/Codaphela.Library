@@ -1,8 +1,8 @@
 AssemblerLib: the toolchain's interfaces in CommonLibraries (plan, 2026-12-07)
 ============================================================================
 
-Planned with me 2026-12-07; not built until I say so.  Kept beside CppCompilerLib's other plans until AssemblerLib
-exists; step 1 moves it there.
+Planned with me 2026-12-07, its questions answered 2026-12-08; not built until I say so.  Kept beside
+CppCompilerLib's other plans until AssemblerLib exists; step 1 moves it there.
 
 
 Why
@@ -54,81 +54,142 @@ Fourteen CMakeLists.txt name it.
 The shape
 ---------
 
+As my answers to the questions below (2026-12-08) made it.  When it is built, CommonLibraries builds and tests with
+nothing from HCP65 checked out beside it.
+
 AssemblerLib (CommonLibraries/Libraries/AssemblerLib), on BaseLib only:
 
-  - Data that describes a program, not a processor's instructions, as ordinary classes (as WindowLib's CCanvas is):
-    the debug records and their types (Asm65DebugRecords), the debug info and line table (Asm65DebugInfo,
-    Asm65LineTable), the profile (Asm65Profile: functions, lines, call sites, the call tree), the profile counter's
-    program and counts (CAsm65ProfileProgram, CAsm65ProfileCounts), a stack walk's frames (SAsm65StackFrame,
-    SAsm65StackRegisters, EAsm65StackSpace), source text read a line at a time (CAsm65Source, CAsm65TextSource) and
-    errors (CAsm65Errors).
-  - Interfaces for what a processor's toolchain does: an assembler (a source in, an object out), a linker (objects
-    and libraries in, a placed program and its debug info out), a stack walker (a stopped processor's calls, from its
-    registers, memory and debug records) and a profile counter (fed an instruction at a time).
-  - A factory that makes them (as CNativeWindowFactory), made by the program and passed in (Q5).
+  - Data that describes a program, not a processor's instructions, as ordinary classes (as WindowLib's CCanvas is),
+    renamed without the 65 as each moves (Q2: CAsmDebugRecords, CAsmProfile, SAsmStackFrame): the debug records and
+    their types (Asm65DebugRecords), the debug info and line table (Asm65DebugInfo, Asm65LineTable), the profile
+    (Asm65Profile: functions, lines, call sites, the call tree), the profile counter's program and counts
+    (CAsm65ProfileProgram, CAsm65ProfileCounts), a stack walk's frames (SAsm65StackFrame, SAsm65StackRegisters,
+    EAsm65StackSpace), source text read a line at a time (CAsm65Source, CAsm65TextSource) and errors
+    (CAsm65Errors).
+  - Interfaces for what a processor's toolchain does: an object, small, with what the generic compiler reads of one
+    (its unit, its fingerprints; Q3); an assembler (a source in, an object out); a linker (objects and libraries in,
+    a placed program and its debug info out); a profile counter, fed steps already described (Q6); and a stack
+    walker if anything left in CommonLibraries still walks a stack (step 0's table says).
+  - No factory and no registry (Q5): each program makes what it uses and passes it in.
 
-Assembler65Lib (HCP65) implements them for the 65C64 and the W65C816 and keeps all that only the 65 has: the
-assemblers, the object format (Q3), the linker, the stack walkers, the outputs (image, executable, module and their
-attributes), CAsm65Memory and the host files, the lockstep and frame checks, the profiled cores
-(CAsm65Profile::Run), the disassembler and the opcode tables.
+CppCompilerLib keeps the front end, the IR, the generic build and the host target (CPPT_Host's, which only checks),
+and declares the target interface (CCPPTarget).  The ECPPTarget enum and GetCPPTarget go: builds and units take the
+CCPPTarget* their caller made, the host target the default (Q5).  It includes AssemblerLib only.
 
-CppCompilerLib and EmulatorDebugLib include AssemblerLib only.  The programs and test programs that link
-Assembler65Lib today make its factory and pass it in.
+CppCompiler65Lib (HCP65/Libraries, new; Q1): the 65 back end, implementing CCPPTarget: CPPTarget65C64,
+CPPTargetW65C816, the IR65 files, CPP65Builder, CPP65DebugValues and the rest of CppCompilerLib's 90 65 files (about
+64,000 lines).  It uses Assembler65Lib.
+
+Assembler65Lib (HCP65) implements AssemblerLib's interfaces for the 65C64 and the W65C816 and keeps all that only
+the 65 has: the assemblers, the object format and the kernal's reader of it (Q3), the linker, the stack walkers, the
+outputs (image, executable, module and their attributes), CAsm65Memory and the host files, the lockstep and frame
+checks, the profiled cores (CAsm65Profile::Run), the disassembler and the opcode tables.
+
+MicroprocessorLib describes each instruction the profile counter is fed, for both processors (Q6): the 65C64's
+already (CFast65C64::IsCallOrJump, IsReturn), the W65C816's added from its own instruction tables (IsCall, IsReturn,
+SetsFrame, HasDirectPageOperand).
+
+EmulatorDebugLib includes AssemblerLib only: its flat debug targets describe each step from MicroprocessorLib, and
+its profiler is given a counter by the emulator that runs the debug server (Q5).
+
+The callers, all in HCP65 or HCP65-IDE (hcp65build, the IDE, hcp65index and IndexLib's WorkspaceIndex, the
+emulators, TestLibc65), make the 65 targets and the counter.  The tests that run 65 code move to HCP65 (Q1, Q4):
+TestCppCompilerLib's 28 test files that compile and run 65 code (into a TestCppCompiler65Lib), and TestBaseLib65,
+TestStandardLib65, TestSupportLib65 and TestEmulatorDebugLib.  TestCppCompilerLib keeps its 13 front-end files.
 
 
 The steps
 ---------
 
 Each a commit or more with its tests, each checked before the next.  The small user first, as the pilot: it settles
-the pattern before the compiler's 251 uses are touched.
+the pattern before the compiler's uses are touched.
 
-0. The questions below answered, and each of Assembler65Lib's 36 headers given its place (AssemblerLib's data,
-   AssemblerLib's interface, or Assembler65Lib), as a table in this plan.
-1. AssemblerLib made: its project, CMakeLists.txt, design page and the solutions that need it; the profile's data
-   and the counter interface; Assembler65Lib's counter implements it; EmulatorDebugLib includes AssemblerLib only,
-   its debug server and flat targets given a counter by their program; this plan moved into AssemblerLib.  Checked:
-   TestEmulatorDebugLib, TestHCP65Lib's Profile test, the IDE's profile checks on both emulators, the Lib65 suites'
-   profiles unchanged.
-2. The debug data moved: the debug records, the debug info and the line table (and renamed, if Q2 says).  Their users
-   in three repositories changed; the HCP65 kernal still builds and its object reader doesn't grow.
-3. The compiler's assembling and linking through the interfaces: CCPPTarget::Assemble, CCPPProgramLinker and
-   CCPP65Builder given the factory; CppCompilerLib's includes of Assembler65Lib gone but the stack walker's.
-   Checked: TestCppCompilerLib whole, the Lib65 suites on both processors, TestBuildLib.
-4. The stack walker through its interface (CPP65DebugValues, the IDE's debugger).  Checked: the IDE's debugger
-   checks on both emulators.
-5. A check that it stays so: no library under CommonLibraries/Libraries includes an HCP65 library (in the website
-   build's file checks, or a test).
-6. The pages: AssemblerLib's design page, assembler.md's toolchain table and its "rest of the library", CppCompilerLib's
-   and EmulatorDebugLib's pages, and CommonLibraries' CLAUDE.md.
-7. Everything again: TestCppCompilerLib, the Lib65 suites on both processors, TestEmulatorDebugLib,
-   TestAssembler65Lib, TestLibc65, the kernal and boot, TestHCP65Lib and its cards, both emulators, TestBuildLib,
-   TestIndexLib, TestInspectionLib, all of the IDE's checks, and the website's build.
+0. Each of Assembler65Lib's 36 headers and CppCompilerLib's 90 65 files given its place (AssemblerLib's data,
+   AssemblerLib's interface, Assembler65Lib, CppCompiler65Lib, or CppCompilerLib's generic code), and each of
+   TestCppCompilerLib's 48 test files its suite, as tables in this plan.
+1. The pilot, the profile: AssemblerLib made (its project, CMakeLists.txt, design page and the solutions that need
+   it), with the profile's data and the counter interface, renamed (Q2); MicroprocessorLib's W65C816 step
+   description and the test that it agrees with Assembler65Lib's tables on all 256 opcodes (Q6); the flat targets
+   describing steps; EmulatorDebugLib including AssemblerLib only, its profiler given a counter (Q5); this plan moved
+   into AssemblerLib.  Checked: TestEmulatorDebugLib, TestMicroprocessorLib, TestHCP65Lib's Profile test, the IDE's
+   profile checks on both emulators, the Lib65 suites' profiles unchanged.
+2. The debug data moved and renamed: the debug records, the debug info and the line table.  Their users in three
+   repositories changed; the HCP65 kernal still builds and its object reader doesn't grow.
+3. Targets passed in (Q5): ECPPTarget and GetCPPTarget gone; CCPPBuild, CCPPUnit and WorkspaceIndex take a
+   CCPPTarget*, the host target the default.  Checked: TestCppCompilerLib whole, TestBuildLib, TestIndexLib, the
+   IDE's checks.
+4. The object, assembler and linker interfaces: CPPTarget, CPPProgramLinker and CPPUnitSchedule through them (Q3).
+   Checked: TestCppCompilerLib whole, the Lib65 suites on both processors.
+5. CppCompiler65Lib made in HCP65 (Q1): the 65 back end moved there, implementing CCPPTarget; the 28 test files
+   into TestCppCompiler65Lib; hcp65build, the IDE, hcp65index and TestLibc65 making the targets.  CppCompilerLib's
+   includes of Assembler65Lib gone.  Checked: TestCppCompilerLib (front end), TestCppCompiler65Lib, the Lib65 suites
+   on both processors, TestLibc65, TestBuildLib, the IDE's debugger checks on both emulators.
+6. TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestEmulatorDebugLib moved to HCP65 (Q4), with their
+   CMakeLists.txt, solutions, README rows and pages (compiler/testing.md, compiler/design/test-suites.md).
+7. A check that it stays so: no library or test under CommonLibraries includes an HCP65 library, and CommonLibraries
+   builds and runs its tests from a checkout with no HCP65 beside it.
+8. The pages: AssemblerLib's and CppCompiler65Lib's design pages, assembler.md's toolchain table and its "rest of
+   the library", CppCompilerLib's and EmulatorDebugLib's pages, MicroprocessorLib's, and CommonLibraries' and HCP65's
+   CLAUDE.md.
+9. Everything again: TestCppCompilerLib, TestCppCompiler65Lib, the Lib65 suites on both processors,
+   TestEmulatorDebugLib, TestMicroprocessorLib, TestAssembler65Lib, TestLibc65, the kernal and boot, TestHCP65Lib and
+   its cards, both emulators, TestBuildLib, TestIndexLib, TestInspectionLib, all of the IDE's checks, and the
+   website's build.
 
 
 Questions for me
 ----------------
 
-Each to be asked one at a time before building; the first choice is the recommendation.
+Each to be asked one at a time before building; the first choice is the recommendation.  Asked 2026-12-08, one at a
+time; my answers are under each.  Q1, Q4 and Q5 change the shape and the steps above, which are rewritten once every
+question is answered.
 
 Q1  The 65 back end (CPPTarget65C64, CPPTargetW65C816, IRW65C816Backend, CPP65Builder and those beside them) is as
     much the 65's as Assembler65Lib is, and stays in CppCompilerLib in this plan.  a. It stays; a later plan may put
     it behind a target interface, in a CppCompiler65Lib in HCP65.  b. In this plan too (much bigger: most of
     TestCppCompilerLib's tests would move with it).
+    Answer: b.  The 65 back end moves too, into a CppCompiler65Lib in HCP65 behind a target interface (90 files,
+    about 64,000 lines: the CPP65 and IR65 files, CPPTarget65C64 and CPPTargetW65C816), with the 28 of
+    TestCppCompilerLib's 48 test files that compile and run 65 code.  The 13 that don't (the tokeniser, the
+    preprocessor, syntax, errors, the highlighter, units, IR) stay.
 Q2  What moves to AssemblerLib isn't the 65's but is named for it (CAsm65DebugRecords; "plain Asm65 for what both
     share", assembler.md's decisions).  a. Renamed without the 65 in the step that moves it (CAsmDebugRecords),
     every user in the three repositories changed.  b. The names kept.
+    Answer: a.  About 1,300 uses in 119 files (CAsm65DebugRecords 125, CAsm65Profile 110, SAsm65DebugFunction 81,
+    EAsm65StackSpace 80, SAsm65StackFrame 77); most are touched by Q1 b anyway.
 Q3  The object (CAsm65Object: sections, symbols and relocations by bank; the file an executable and a module are) is
     what the assemblers write and the linker reads, and the kernal compiles its reader.  The compiler mostly hands
     one from an assembler to the linker.  a. It stays in Assembler65Lib; AssemblerLib has an object interface with
     what the compiler reads of one (its unit, its fingerprints).  b. It moves into AssemblerLib as data (the kernal
     then compiles a CommonLibraries file).
+    Answer: a.  The 65's object format and the kernal's reader of it stay HCP65's own.  (The kernal already compiles
+    BaseLib, and will include AssemblerLib's debug records either way; b's cost was that an edit in CommonLibraries
+    would change the kernal, and that every processor would share the 65's format.)
 Q4  The CommonLibraries tests that run 65 code (TestCppCompilerLib, TestEmulatorDebugLib, the Lib65 suites) link
     Assembler65Lib from HCP65: the libraries don't depend on HCP65, those test programs do.  a. As that.  b. Those
     tests moved to HCP65.
+    Answer: b.  With Q1 b the 65 compiler tests go with the back end; TestBaseLib65, TestStandardLib65,
+    TestSupportLib65 and TestEmulatorDebugLib move to HCP65 too, so CommonLibraries builds and tests on its own.
 Q5  The factory is made by the program and passed in, as WindowLib's is (CCPP65Builder given it, CDebugServer given
     a counter).  a. As that.  b. One registered at start up that the libraries look up.
+    Answer: neither, once I asked why CommonLibraries needs them at all.  It doesn't: the need comes only from
+    CppCompilerLib choosing its own target by an enum (GetCPPTarget's statics in CPPTarget.cpp; CCPPBuild and
+    CCPPUnit take an ECPPTarget and default to CPPT_65C64) and from CDebugProfiler holding a CAsm65ProfileCounter as a
+    member.  Every caller that wants the 65 is in HCP65 or HCP65-IDE (hcp65build, the IDE, IndexLib's
+    WorkspaceIndex, TestLibc65, and after Q1 b and Q4 b the 65 tests).  So: no factory and no registry.  The
+    ECPPTarget enum goes from CppCompilerLib; builds and units take the CCPPTarget* their caller made, the host
+    target (CPPT_Host's, which only checks) staying in CppCompilerLib as the default, which the front-end tests that
+    stay use (TestIR's two 65 pointer-size asserts move with the 65 tests).  The debug server's profiler takes a
+    counter, through AssemblerLib's counter interface, from the emulator that runs it.
 Q6  What a step is (an opcode that calls, returns, sets the frame or has a direct page operand) is answered by
     Assembler65Lib's counter, behind the counter interface, from its opcode tables.  a. As that.  b. By
     MicroprocessorLib, which already has both processors, the counter's interface taking a described step.
+    Answer: b (the recommendation changed to b after Q5: the counter is handed in through a neutral interface, and
+    the 65C64's answer already comes from MicroprocessorLib, CFast65C64::IsCallOrJump and IsReturn).  MicroprocessorLib
+    gets the W65C816's IsCall, IsReturn, SetsFrame and HasDirectPageOperand from its own instruction tables; the flat
+    debug targets describe each step themselves, and the counter interface takes the described step, knowing no
+    processor.  A test checks MicroprocessorLib's and Assembler65Lib's W65C816 tables agree on all 256 opcodes.
 Q7  HCP65-IDE's NextIDEWork.txt item 17's Q9 (EmulatorDebugLib using Assembler65Lib's counter) waits on this plan:
     as built until step 1.  a. As that.  b. Step 1 done before anything else in item 17's questions.
+    Answer: a.  Every other item 17 question is answered and built, and Q4-Q6 settle what Q9 asked, so Q9 is closed
+    in NextIDEWork.txt as answered by this plan; the code stays as built until the plan is built.
