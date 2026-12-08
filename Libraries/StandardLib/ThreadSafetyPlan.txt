@@ -1745,7 +1745,7 @@ Steps
         Put to the user: an arena flushed as its thread ends (its remote list taken back, its front lists emptied
         and its empty chunk given back), and whether to look into the realloc doubling.
 
-  31. SetDirty without the lock.  PLANNED 2026-12-08; d1 not built, the rest waits for d1 and a decision.
+  31. SetDirty without the lock.  d1 DONE 2026-12-08: the cost is the lock's; d2 to d4 put to the user.
       The problem.  threads.md's Not done: CBaseObject::SetDirty is a writer (OBJECTS_WRITE, BaseObject.cpp:936), and
       every assignment that changes a primitive field calls it (CPrimitive::Assign, through CPrimitiveObject::SetDirty
       on the embedding container; CString's too, String.cpp:120).  With the locking on, a thread setting an int field
@@ -1769,6 +1769,22 @@ Steps
           TestObjectsThreadsEveryWayIn takes the new reader.  TestStandardLib under ThreadSanitizer and ASan, the
           mutation harness without the atomic OR.  d1's case again: one thread no more instructions than now.
       d4. threads.md (Level 2's readers, Measurements, Not done) and ObjectsLock.h's audit list.
+      d1 built 2026-12-08.  TestObjectsSpeed: CTestSpeedAssign (one Int32); OBJECTS_SPEED_THREADS_WORK "assign" (each
+        thread a new value into its own object's field, so each marks it dirty) and "assignshared" (one object, under
+        a CMutex of the test's), and OBJECTS_SPEED_ONLY_THREADS (the home thread sleeps a second meanwhile, so the
+        threads are timed against each other alone); the home thread's own "Int32 field assigned a new value" line.
+        Release x64, OBJECTS_SPEED=10, the least of 3 (the machine loaded by other sessions), ns an assignment:
+                                          1 thread    4 threads    12 threads
+          own objects ("assign")             7.6         386.7       2755.7
+          one shared, its own mutex         17.6         329.6       3008.9
+        The home thread alone: 1.7 with the locking off, 7.4 with it on and one idle thread registered.  Callgrind,
+        the locking off: 42 instructions an assignment, 20 of them CBaseObject::SetDirty.  Threads writing only their
+        own objects queue on the one lock as badly as threads sharing one object under a mutex: the cost is the lock's,
+        so by d1's rule d2 to d4 would be built.  Put to the user, as decided with them.
+        Found on the way, and fixed in its own commit: a primitive of any object but its class's first never marked
+        its object dirty (Class() set the first's embedding; EmbedFields didn't set later objects' primitives), so its
+        assignment wasn't saved.  CObject::EmbedPrimitiveFields; TestObjectDirtyOnPrimitiveAssignmentSecondObject.
+        Before it, d1's later objects measured 0.3 ns: no SetDirty at all.
 
   32. ORoot by its pointer.  CLOSED 2026-12-08, won't do (question 1).
       The problem.  threads.md's Not done: ORoot calls CObjects::Root, a writer, which calls GetRoot, which calls

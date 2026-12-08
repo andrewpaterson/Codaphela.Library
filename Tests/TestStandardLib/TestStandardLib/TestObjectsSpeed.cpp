@@ -10,6 +10,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
+#include "BaseLib/Mutex.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/SequenceFactory.h"
 #include "BaseLib/Timer.h"
@@ -17,6 +18,7 @@
 #include "BaseLib/DataIO.h"
 #include "StandardLib/ArrayObject.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Integer.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/SetObject.h"
@@ -48,10 +50,13 @@
 //and registers that many other threads while the operations are timed.  They do nothing but be registered, unless
 //OBJECTS_SPEED_THREADS_WORK says what each does over and over until the operations are done: "copy" (a stack Ptr to
 //the one node, copied and dropped), "own" (the same, each thread to a node of its own), "malloc" (OMalloc and
-//free) or "workermalloc" (the same, each thread a worker with an object system of its own: ObjectsWorkerInit).  What
-//a thread's operation took, on average over the threads, is logged with the rest.  With
+//free), "workermalloc" (the same, each thread a worker with an object system of its own: ObjectsWorkerInit),
+//"assign" (an Int32 field of an object of its own set to a new value, so marking it dirty) or "assignshared" (the
+//same field of one object all the threads share, under a CMutex of the test's own, as threads.md's contract says).
+//What a thread's operation took, on average over the threads, is logged with the rest.  With
 //OBJECTS_SPEED_ONLY_COPIES set as well this thread does nothing but copy and drop a stack Ptr meanwhile, so nothing
-//writes: what threads that only read cost each other.
+//writes: what threads that only read cost each other.  With OBJECTS_SPEED_ONLY_THREADS set instead it sleeps for a
+//second meanwhile, so the threads' operations are timed against each other alone.
 
 
 #define TEST_OBJECTS_SPEED_COUNT		2000
@@ -74,6 +79,38 @@ public:
 
 	NO_INLINE void	Touch(void);
 };
+
+
+class CTestSpeedAssign : public CObject
+{
+CONSTRUCTABLE(CTestSpeedAssign)
+DESTRUCTABLE(CTestSpeedAssign)
+public:
+	Int32	mi;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+void CTestSpeedAssign::Init(void)
+{
+	PreInit();
+	mi = 0;
+	PostInit();
+}
+
+
+void CTestSpeedAssign::Class(void)
+{
+	M_Int32(mi);
+}
+
+
+void CTestSpeedAssign::Free(void)
+{
+}
 
 
 void CTestSpeedNode::Init(void)
@@ -200,6 +237,31 @@ NO_INLINE void TestObjectsSpeedField(Ptr<CTestSpeedNode>& pNode, Ptr<CTestSpeedN
 		pNode->mpObject1 = pSecond;
 	}
 	pNode->mpObject1 = NULL;
+}
+
+
+//Each assignment a value the field didn't have, so each one marks the object dirty (CBaseObject::SetDirty).
+NO_INLINE void TestObjectsSpeedAssign(CTestSpeedAssign* pcAssign, size uiCount)
+{
+	size	i;
+
+	for (i = 0; i < uiCount; i++)
+	{
+		pcAssign->mi = (int32)i + 1;
+	}
+}
+
+
+NO_INLINE void TestObjectsSpeedAssignShared(CTestSpeedAssign* pcAssign, CMutex* pcMutex, size uiCount)
+{
+	size	i;
+
+	for (i = 0; i < uiCount; i++)
+	{
+		pcMutex->Lock();
+		pcAssign->mi = pcAssign->mi + 1;
+		pcMutex->Unlock();
+	}
 }
 
 
@@ -396,6 +458,7 @@ struct STestSpeedThread
 {
 	CNativeThread		cThread;
 	CTestSpeedNode*		pcNode;		//What it copies pointers to.
+	CTestSpeedAssign*	pcAssign;	//What it assigns a field of.
 	const char*			szWork;		//NULL for nothing.
 	int64				iMicroseconds;
 	size				uiOperations;
@@ -406,6 +469,7 @@ static STestSpeedThread	gasTestSpeedThreads[TEST_OBJECTS_SPEED_MAX_THREADS];
 static size				guiTestSpeedThreads = 0;
 static int32			giTestSpeedThreadsReady = 0;
 static int32			giTestSpeedThreadsStop = 0;
+static CMutex			gcTestSpeedAssignMutex;
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -432,7 +496,7 @@ static void TestObjectsSpeedThread(void* pvThread)
 		Ptr<CTestSpeedNode>		pNode;
 
 		//Only a thread that copies pointers holds the node: held, the tree it is the top of wouldn't be freed.
-		if ((psThread->szWork != NULL) && (strstr(psThread->szWork, "malloc") == NULL))
+		if ((psThread->szWork != NULL) && (strstr(psThread->szWork, "malloc") == NULL) && (strstr(psThread->szWork, "assign") == NULL))
 		{
 			pNode = psThread->pcNode;
 		}
@@ -443,6 +507,16 @@ static void TestObjectsSpeedThread(void* pvThread)
 			if (psThread->szWork == NULL)
 			{
 				ThreadSleep(1);
+			}
+			else if (strcmp(psThread->szWork, "assign") == 0)
+			{
+				TestObjectsSpeedAssign(psThread->pcAssign, TEST_OBJECTS_SPEED_THREAD_BATCH);
+				psThread->uiOperations += TEST_OBJECTS_SPEED_THREAD_BATCH;
+			}
+			else if (strcmp(psThread->szWork, "assignshared") == 0)
+			{
+				TestObjectsSpeedAssignShared(psThread->pcAssign, &gcTestSpeedAssignMutex, TEST_OBJECTS_SPEED_THREAD_BATCH);
+				psThread->uiOperations += TEST_OBJECTS_SPEED_THREAD_BATCH;
 			}
 			else if (strstr(psThread->szWork, "malloc") != NULL)
 			{
@@ -464,12 +538,14 @@ static void TestObjectsSpeedThread(void* pvThread)
 //////////////////////////////////////////////////////////////////////////
 //
 // Registers OBJECTS_SPEED_THREADS threads and sets them to OBJECTS_SPEED_THREADS_WORK, with the locking on.  Each
-// is given a node of its own, in the root, for "own"; pcShared otherwise.
+// is given a node of its own, in the root, for "own"; pcShared otherwise.  For "assign" each is given an object of its
+// own to assign, in the root, and for "assignshared" they share one.
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestObjectsSpeedThreadsStart(CTestSpeedNode* pcShared)
 {
 	Ptr<CTestSpeedNode>		pOwn;
+	Ptr<CTestSpeedAssign>	pAssign;
 	char*					szThreads;
 	const char*				szWork;
 	size					i;
@@ -486,6 +562,12 @@ static void TestObjectsSpeedThreadsStart(CTestSpeedNode* pcShared)
 	}
 
 	szWork = getenv("OBJECTS_SPEED_THREADS_WORK");
+	if ((szWork != NULL) && (strcmp(szWork, "assignshared") == 0))
+	{
+		gcTestSpeedAssignMutex.Init();
+		pAssign = OMalloc<CTestSpeedAssign>();
+		ORoot()->Add(pAssign);
+	}
 	AtomicStore(&giTestSpeedThreadsReady, 0);
 	AtomicStore(&giTestSpeedThreadsStop, 0);
 	for (i = 0; i < guiTestSpeedThreads; i++)
@@ -497,9 +579,16 @@ static void TestObjectsSpeedThreadsStart(CTestSpeedNode* pcShared)
 			ORoot()->Add(pOwn);
 			gasTestSpeedThreads[i].pcNode = &pOwn;
 		}
+		if ((szWork != NULL) && (strcmp(szWork, "assign") == 0))
+		{
+			pAssign = OMalloc<CTestSpeedAssign>();
+			ORoot()->Add(pAssign);
+		}
+		gasTestSpeedThreads[i].pcAssign = &pAssign;
 		gasTestSpeedThreads[i].szWork = szWork;
 	}
 	pOwn = NULL;
+	pAssign = NULL;
 
 	AssertTrue(ObjectsLocking(true));
 	for (i = 0; i < guiTestSpeedThreads; i++)
@@ -551,6 +640,10 @@ static void TestObjectsSpeedThreadsStop(void)
 	{
 		gcLogger.Info2(SizeToString(guiTestSpeedThreads), " other threads were registered.", NULL);
 	}
+	if ((gasTestSpeedThreads[0].szWork != NULL) && (strcmp(gasTestSpeedThreads[0].szWork, "assignshared") == 0))
+	{
+		gcTestSpeedAssignMutex.Kill();
+	}
 	ObjectsCollect();
 	AssertTrue(ObjectsLocking(false));
 	guiTestSpeedThreads = 0;
@@ -567,6 +660,7 @@ void TestObjectsSpeedOperations(void)
 	Ptr<CTestSpeedNode>		pFirst;
 	Ptr<CTestSpeedNode>		pSecond;
 	Ptr<CArrayObject>		pArray;
+	Ptr<CTestSpeedAssign>	pAssign;
 	size					uiCount;
 	int64					iStart;
 
@@ -584,11 +678,18 @@ void TestObjectsSpeedOperations(void)
 	ORoot()->Add(pArray);
 	TestObjectsSpeedThreadsStart(&pNode);
 
-	if (getenv("OBJECTS_SPEED_ONLY_COPIES") != NULL)
+	if ((getenv("OBJECTS_SPEED_ONLY_COPIES") != NULL) || (getenv("OBJECTS_SPEED_ONLY_THREADS") != NULL))
 	{
-		iStart = GetDebugMicroseconds();
-		TestObjectsSpeedStackPointer(pNode, uiCount * 50);
-		TestObjectsSpeedLog("Stack Ptr copied and dropped, and nothing else", iStart, uiCount * 50);
+		if (getenv("OBJECTS_SPEED_ONLY_COPIES") != NULL)
+		{
+			iStart = GetDebugMicroseconds();
+			TestObjectsSpeedStackPointer(pNode, uiCount * 50);
+			TestObjectsSpeedLog("Stack Ptr copied and dropped, and nothing else", iStart, uiCount * 50);
+		}
+		else
+		{
+			ThreadSleep(1000);
+		}
 		TestObjectsSpeedThreadsStop();
 		pNode = NULL;
 		pFirst = NULL;
@@ -634,6 +735,13 @@ void TestObjectsSpeedOperations(void)
 	TestObjectsSpeedArrayGet(pArray, uiCount);
 	TestObjectsSpeedLog("Array's Get and a method called", iStart, uiCount);
 	pArray->RemoveAll();
+
+	pAssign = OMalloc<CTestSpeedAssign>();
+	iStart = GetDebugMicroseconds();
+	TestObjectsSpeedAssign(&pAssign, uiCount * 4);
+	TestObjectsSpeedLog("Int32 field assigned a new value", iStart, uiCount * 4);
+	AssertInt((int)(uiCount * 4), pAssign->mi);
+	pAssign = NULL;
 	TestObjectsSpeedThreadsStop();
 
 	gcObjects.EnableValidation();

@@ -384,7 +384,9 @@ Mine, asked one at a time with measurements.
 - A worker with a database of its own (a thread's own snapshot of the database), the meeting point with Codabase
   transactions.  Waits for the same program.
 - [`CBaseObject::SetDirty`] is a writer called by every assignment that changes a primitive field: a class whose
-  primitives are written often on several threads will feel the lock.  The dirty bit alone could be an atomic OR.
+  primitives are written often on several threads will feel the lock.  Measured (2026-12-08, Release x64): threads
+  assigning an `Int32` of their own objects, 7.6 ns on one, 387 ns each on 4 and 2756 ns each on 12, as bad as all of
+  them sharing one object under a mutex.  The dirty bit alone could be an atomic OR (the plan's step 31).
 - No application calls [`ObjectsCollect()`] from a tick (2026-11-26).  Queued frees don't need it, but forwarding
   hollows are freed only by it, by [`ObjectsLocking(bool)`] going off, or by [`ObjectsKill`]; no application yet
   shares stored objects among threads.  Added by the first program that does (step 33).
