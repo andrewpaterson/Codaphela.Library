@@ -178,6 +178,9 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
       (the program, its outputs, the commit it failed at, the reduced program once step 6 has run).
     - A program that agrees everywhere keeps only its line in summary.csv: its seed and options make it again.
       Its files and build products are deleted at once.
+    - A refusal keeps a folder only for the first program of its first error message in the run (question 15); the
+      rest are counted, by message, in report.txt and summary.csv.  Wrong code, crashes, hangs, bad stores and
+      missing checksums keep a folder each.
     - Measures: the disk a run takes, which question 6 limits.
 
 6.  The reducer.
@@ -342,7 +345,8 @@ to ~/CodaphelaDiff/step4-draft), to be answered before they are built:
 15. Refusals of valid programs already recorded as findings (finding 1 is about 2% of the valid programs, step 1).
     Recommended: each run keeps the first program of each distinct first error message, and counts the rest in
     report.txt and summary.csv; wrong code, crashes, hangs and bad stores are all kept.  The other way: keep every
-    failing program (step 5's text says this now), a few hundred kilobytes each.
+    failing program, a few hundred kilobytes each.
+    Answered 2026-12-08: as recommended; step 5 changed to say so.
 
 
 Status
