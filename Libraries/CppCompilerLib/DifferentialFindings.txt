@@ -238,4 +238,4 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    Checks: TestCppCompilerLib 283,134 run, 0 failed (+6 over 283,128 at e86495e6f, the same layout); at
    1c97dd0b9 the 65 suites on both targets, TestLibc65 on both and the 20 HCP65 programs, all 0 failed or built.
    TestSupportLib65 on the W65C816 needed two casts in another session's new TestXMPlayer.cpp first (lines 568
-   and 573: 32768 - 4096 is a long there, so AssertInt is ambiguous); those casts were not committed.
+   and 573: 32768 - 4096 is a long there, so AssertInt is ambiguous); the casts are 3a1295cf1.
