@@ -150,20 +150,25 @@ the pattern before the compiler's uses are touched.
 3. Targets passed in (Q5): ECPPTarget and GetCPPTarget gone; CCPPBuild, CCPPUnit and WorkspaceIndex take a
    CCPPTarget*, the host target the default.  Checked: TestCppCompilerLib whole, TestBuildLib, TestIndexLib, the
    IDE's checks.
-   Built 2026-12-08: CommonLibraries be83f7217, HCP65 1b139fa, HCP65-IDE fb735cb.  CCPPBuild::SetTarget,
-   CCPPUnit::Init and CCPPSemanticPass::Check take a CCPPTarget*, the host's (GetCPPHostTarget, CPPTargetHost.cpp's
-   one) when none is given; CCPPTarget::GetTarget gone.  CCPP65Builder holds a 65C64 target and sets it on its build
-   (Q14).  The IDE's targets are BuildLib's (CBuildConfiguration::GetTarget, GetToolchainTarget), which WorkspaceIndex
-   and the refactorings that check for a processor pass on.  The tests make their own: TestCppCompilerLib's
-   TestCPPTarget65C64 and TestCPPTargetW65C816 (TestIR's and TestPreprocessor's locals), TestTarget65's for the Lib65
-   suites and TestLibc65, TestHCP65Lib's in HCP65ProgramBuild.cpp.  Checked: TestCppCompilerLib whole (RunParallel,
-   x64) 283046, TestBuildLib 1463, TestIndexLib 405, TestInspectionLib 329, TestBaseLib65 1223 on the 65C64 and 1221
-   on the W65C816, TestLibc65 155010 on the 65C64 and 155070 on the W65C816 (x64), TestHCP65Lib 3471, all pass;
-   TestStandardLib65 and TestSupportLib65 build.  The IDE's 175 checks that build, debug, index or check for a
-   target (IDEChecksAreas' building and debugger, and the assembly, change-signature, convert-member, configuration
-   and index-target checks) pass.  The website's build stopped at its test coverage check on
-   TestCPP65DeclarationsThreadRole, ThreadSafetyPlan step 26's, with no page; the rest of it was stopped for memory
+   Built 2026-12-08: CommonLibraries be83f7217, HCP65 1b139fa, HCP65-IDE fb735cb.  CCPPBuild::SetTarget, CCPPUnit::Init
+   and CCPPSemanticPass::Check take a CCPPTarget*, the host's (GetCPPHostTarget, CPPTargetHost.cpp's one) when none is
+   given; CCPPTarget::GetTarget gone.  CCPP65Builder holds a 65C64 target and sets it on its build (Q14 a), then no
+   target at all (Q14 b, below).  The IDE's targets are BuildLib's (CBuildConfiguration::GetTarget, GetToolchainTarget),
+   which WorkspaceIndex and the refactorings that check for a processor pass on.  The tests make their own:
+   TestCppCompilerLib's TestCPPTarget65C64 and TestCPPTargetW65C816 (TestIR's and TestPreprocessor's locals),
+   TestTarget65's for the Lib65 suites and TestLibc65, TestHCP65Lib's in HCP65ProgramBuild.cpp.  Checked:
+   TestCppCompilerLib whole (RunParallel, x64) 283046, TestBuildLib 1463, TestIndexLib 405, TestInspectionLib 329,
+   TestBaseLib65 1223 on the 65C64 and 1221 on the W65C816, TestLibc65 155010 on the 65C64 and 155070 on the W65C816
+   (x64), TestHCP65Lib 3471, all pass; TestStandardLib65 and TestSupportLib65 build.  The IDE's 175 checks that build,
+   debug, index or check for a target (IDEChecksAreas' building and debugger, and the assembly, change-signature,
+   convert-member, configuration and index-target checks) pass.  The website's build stopped at its test coverage check
+   on TestCPP65DeclarationsThreadRole, ThreadSafetyPlan step 26's, with no page; the rest of it was stopped for memory
    while indexing, so the pages' references are checked only by hand and building.md's example by g++.
+   Q14 b, CommonLibraries e7435ef3b, HCP65-IDE fd3f16b: CCPP65Builder has no target of its own; every builder's caller
+   sets one, and an unset one refuses (CCPP65Builder::HasTarget).  Checked: TestCppCompilerLib whole 283051,
+   TestHCP65Lib 3471, TestBuildLib 1463, TestIndexLib 405, TestBaseLib65 1223 and 1221, TestStandardLib65 511 and
+   509, TestSupportLib65 504 and 500, TestLibc65 155010 and 155070 (the 65C64's, then the W65C816's), all pass; the
+   IDE's 73 building checks pass.
 4. The object, assembler and linker interfaces: CPPTarget, CPPProgramLinker and CPPUnitSchedule through them (Q3).
    Checked: TestCppCompilerLib whole, the Lib65 suites on both processors.
 5. CppCompiler65Lib made in HCP65 (Q1): the 65 back end moved there, implementing CCPPTarget; the 25 test files
@@ -399,4 +404,5 @@ Q14 (Step 3.)  The host is the default target of a build (CCPPBuild), a unit and
     "the 65C64 unless set".  a. CCPP65Builder holds a 65C64 target of its own and sets it on its build, so it still
     builds for the 65C64 unless set; it moves to CppCompiler65Lib with it in step 5.  b. No default: every builder's
     caller sets its target, a 65C64 build too.
-    Built with a, the default, waiting on my answer.
+    My answer: b.  Built 2026-12-08: until SetTarget the builder has no target, adds and builds nothing and says so
+    in its errors (TestCPP65JobsNoTarget); the 16 tests that relied on the 65C64 set it.
