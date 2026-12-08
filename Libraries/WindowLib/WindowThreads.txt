@@ -413,6 +413,32 @@ C. Precise waits on Windows (question 2).  WinGDIWindow::WaitForEvents waits on 
    before, 17.0 after (32 to 58 a second); Vulkan's 17.0 and 17.5, its waits already short.  TestWindowLib passes
    (26,019).  Not run: S1 on GDI, which needs keys typed into the IDE.
 
+D. Dialogs posted, not opened from ticks (the user's answer (c), 2026-12-08, to A's dialog during a drag): ticks go on
+   through a frame drag and posted calls wait for its end, so a dialog asked for by a tick or a dialog's ticker is
+   posted instead.  A's cancel of the drag (CNativeWindow::CancelMove) stays for one missed.  Surveyed 2026-12-08:
+   CWindow::ShowModal's one caller is CDialog::Show; menu items and keys run commands from input (posted only if added
+   with AddPosted), so these are the places a tick or ticker opens one:
+     1  CFileChooser (WindowLib): its ticker DialogTick runs NewFolder, AskReplace and AskDelete from three flags set
+        in NewFolderClicked, Approve and DeleteClicked; post each there; DialogTick and the flags go.
+     2  CIDEDebugWindows::ShowQuickWatch (IDE): QueueQuickWatch sets mbQuickWatchDue, which Poll (from the window's
+        tick, through PollDebugger) acts on; post ShowQuickWatch from QueueQuickWatch.
+     3  The IDE's debug script (scripted checks only): RunDebugScript, from the tick, runs a step's command
+        (CIDEScript::RunCommand), and many steps open a refactoring dialog directly; post a call that runs the held
+        step, with a pending flag so the next step waits for it (ticks run while posted calls wait).  And the script's
+        dialog ticker's msDialogDrawn call (IDESettings::ShowCaptureWhenDrawn, the keymap's capture and its "move the
+        key?" question): post it (PostCallAfter).
+     4  LogiCim: CLogicimWindowTick::Tick opens mpsData->eDialog's dialog (ShowDialog: properties, new subcircuit,
+        new simulation, zoom, component chooser, project, save, import KiCad), set by EditProperties and DoAction;
+        post a ShowPendingDialog from those two.  And CLogicimWindowContent::Tick's start-up LOGICIM_IMPORT, whose
+        import opens a progress dialog: post the import and its LOGICIM_VIEW zoom together.
+     5  WindowInputTester: its tick runs CFileMenuListener::ShowDialog (open, save, unreadable, tab name) and
+        CTabNameListener::ShowDialog, set by MenuItemClicked and TabDoubleClicked; post them from there.
+   Not ticks but not posted either (opened from input, which ShowModal already logs as an error): the IDE's
+   Debug.NewBreakpoint, Debug.NewDataBreakpoint, Debug.Attach, File.SaveAsTemplate and New File's template item;
+   made AddPosted, or posted, with the rest.  The emulator has none.  Proof: each repository's own checks (the IDE's
+   scripted dialog checks, LogiCim's Check steps, TestWindowLib's file chooser tests), and ShowModal made to log an
+   error when reached from a tick or ticker, as it does from input, so a missed one is seen.
+
 S6 (8 s of work in a tick) stays as it is: long work belongs on a worker, as the IDE's builds and indexing and the
 emulator's runner are.
 
