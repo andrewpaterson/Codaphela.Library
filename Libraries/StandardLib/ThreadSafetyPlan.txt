@@ -1563,8 +1563,8 @@ Steps
             item; AnalysisPlan.txt's step 9.
          Later, as said above: a wait for a thread made while holding a lock that the thread's jobs take (step 28).
   27. Order in LockConsistency.  DONE 2026-12-08; planned that day (the user: "Let's plan 1 and 2 then"), questions 1
-      and 2 decided that day, built that day (d1 to d5, each with its note).  Question 4 decided that day; question 5,
-      below, is open.
+      and 2 decided that day, built that day (d1 to d5, each with its note).  Questions 4 and 5 decided that day;
+      question 5's change is still to build.
       The problem.  18 of step 26's 21 findings at HEAD are fields kept safe by order, not by a lock: written before
       the thread is started, or after it is waited for and before it is given work again.  Each is suppressed at its
       declaration, and a suppression silences the field for good: if the order breaks later, nothing says so.
@@ -1632,7 +1632,9 @@ Steps
         video suppressions say why the check can't see the order (HCP65 03f82d7).
       Question 5: OMalloc<Class>(...) calls Class::Init in its template, which isn't read.  Recommended: a call from
         the place OMalloc (or ONMalloc) is called to the Init of the class named in its <>, so an object made in
-        main's calls is seen to run then.  Or: leave it.  Asked.
+        main's calls is seen to run then.  Or: leave it.  Decided 2026-12-08: add the call ("Add the call"); not
+        built.  Then measured: whether mpcHCP65 comes out (it is also written while the boards are changed), and
+        what else changes in the four programs.
         d4. The suppressions the model covers taken away (HCP65, HCP65-IDE).  IDECodeModel.h has another session's
             changes not committed: only my lines are committed (the index-blob technique).
             Built 2026-12-08 (HCP65 607f51d: the runner's Resume marked THREAD_RESUMES(Runner), its three suppressions
