@@ -332,6 +332,7 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | [`CThreadMallocator`] against glibc 2.39 (prototype, 2026-11-17) | 1.2 to 4.8 times faster in all 8 single-thread patterns; flat from 1 to 12 threads |
 | Global unknowns on it (step 23, decision 9) | OMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
 | Sets by index (step 24a, decision 10) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
+| [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
 ## Decisions
@@ -389,7 +390,10 @@ Mine, asked one at a time with measurements.
   shares stored objects among threads.  Added by the first program that does (step 33).
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
-- [`CThreadMallocator`]: long runs (fragmentation) and Debug not measured.
+- [`CThreadMallocator`] holds more than malloc when demand falls (2026-12-08): a thread that ends leaves its arena
+  as it is, with its front lists, an empty chunk and what other threads free into it afterwards, until a new thread
+  takes it (102 MB with nothing live after 30 minutes on 12 threads, malloc 17 MB).  Its realloc doubling a block
+  from 16 to 4096 bytes is about three times glibc's (about 95 ns to 30), where the prototype was faster.
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
   worth 1.8 ns more but wasn't proved.

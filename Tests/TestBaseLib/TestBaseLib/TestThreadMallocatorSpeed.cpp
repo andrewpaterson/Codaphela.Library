@@ -1,12 +1,21 @@
 //CThreadMallocator isn't built for the 65C64 or the W65C816, whose compiler is given every test's source.
 #ifndef __LIBC65__
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "BaseLib/Define.h"
+#ifdef LINUX_GNU
+#include <unistd.h>
+#else
+#include "BaseLib/WindowsHeaders.h"
+#include <psapi.h>
+#endif // LINUX_GNU
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/Atomic.h"
 #include "BaseLib/ThreadMallocator.h"
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/Timer.h"
 #include "TestLib/Assert.h"
 
@@ -265,6 +274,305 @@ static float TestMallocatorSpeedThreads(STestMallocatorSpeed* psMallocator, size
 }
 
 
+//The long run (ThreadSafetyPlan.txt step 30): whether an allocator holds more and more memory from the system as a
+//program runs for a long time, its block sizes changing.  Off unless THREAD_MALLOCATOR_LONG gives its minutes;
+//THREAD_MALLOCATOR_LONG_THREADS says how many threads (4 if not), and THREAD_MALLOCATOR_LONG_WITH=malloc runs it on
+//malloc instead of CThreadMallocator.  Run each allocator in a process of its own: the memory measured is the
+//process's resident memory.
+//Each thread keeps TEST_THREAD_MALLOCATOR_LONG_LIVE blocks of its own and swaps blocks into slots shared by all
+//threads (so other threads free them), and ends after a while, a new thread taking its place.  The blocks' sizes rise
+//from 16 to 32 bytes up to 8 to 16 KB and back down, twice: a size's lists filled in one part of a cycle go unused in
+//the rest.  The two cycles ask for the same, so an allocator that fragments holds more in the second.
+#define TEST_THREAD_MALLOCATOR_LONG_LIVE		2000
+#define TEST_THREAD_MALLOCATOR_LONG_SHARED		4096
+#define TEST_THREAD_MALLOCATOR_LONG_LIFE		20000000	//A thread's life, microseconds.
+#define TEST_THREAD_MALLOCATOR_LONG_LOG			10000000	//Between lines logged, microseconds.
+
+
+struct STestMallocatorLongThread
+{
+	CNativeThread			cThread;
+	STestMallocatorSpeed*	psMallocator;
+	void**					apvShared;
+	int64					iRunStart;		//When the run began, microseconds.
+	int64					iRunLength;
+	int64					iLife;			//How long this thread runs, microseconds.
+	uint32					uiSeed;
+	int32					iLive;			//Bytes this thread allocated less those it freed; it alone writes it.
+	int32					iDone;
+	int64					iOperations;
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The process's resident memory, bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+static int64 TestMallocatorLongResident(void)
+{
+#ifdef LINUX_GNU
+	FILE*	pFile;
+	long	iPages;
+	long	iResident;
+
+	iResident = 0;
+	pFile = fopen("/proc/self/statm", "r");
+	if (pFile)
+	{
+		if (fscanf(pFile, "%ld %ld", &iPages, &iResident) != 2)
+		{
+			iResident = 0;
+		}
+		fclose(pFile);
+	}
+	return (int64)iResident * (int64)sysconf(_SC_PAGESIZE);
+#else
+	PROCESS_MEMORY_COUNTERS	sCounters;
+
+	if (!K32GetProcessMemoryInfo(GetCurrentProcess(), &sCounters, sizeof(sCounters)))
+	{
+		return 0;
+	}
+	return (int64)sCounters.WorkingSetSize;
+#endif // LINUX_GNU
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The size of a block asked for at iNow: its range rises and falls twice over the run.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint32 TestMallocatorLongSize(STestMallocatorLongThread* psThread, int64 iNow, uint32* puiRandom)
+{
+	int64	iCycle;
+	int64	iPlace;
+	int		iShift;
+	uint32	uiMost;
+
+	iCycle = psThread->iRunLength / 2;
+	iPlace = ((iNow - psThread->iRunStart) % iCycle) * 2000 / iCycle;
+	if (iPlace > 1000)
+	{
+		iPlace = 2000 - iPlace;
+	}
+	iShift = (int)(iPlace * 9 / 1000);
+	uiMost = (uint32)32 << iShift;
+	return uiMost / 2 + TestMallocatorSpeedNext(puiRandom) % (uiMost / 2);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A block of uiBytes, its size kept in its first four bytes for whichever thread frees it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void* TestMallocatorLongMalloc(STestMallocatorLongThread* psThread, uint32 uiBytes, int32* piLive)
+{
+	void*	pv;
+
+	pv = psThread->psMallocator->Malloc(uiBytes);
+	*(uint32*)pv = uiBytes;
+	*piLive += (int32)uiBytes;
+	return pv;
+}
+
+
+static void TestMallocatorLongFree(STestMallocatorLongThread* psThread, void* pv, int32* piLive)
+{
+	if (pv)
+	{
+		*piLive -= (int32)*(uint32*)pv;
+		psThread->psMallocator->Free(pv);
+	}
+}
+
+
+static void TestMallocatorLongThread(void* pvThread)
+{
+	STestMallocatorLongThread*	psThread;
+	void*						apv[TEST_THREAD_MALLOCATOR_LONG_LIVE];
+	void*						pvNew;
+	uint32						uiRandom;
+	int64						iStart;
+	int64						iNow;
+	int64						iOperations;
+	int32						iLive;
+	size						uiSlot;
+	size						i;
+
+	psThread = (STestMallocatorLongThread*)pvThread;
+	uiRandom = psThread->uiSeed;
+	iStart = GetDebugMicroseconds();
+	iNow = iStart;
+	iLive = 0;
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_LONG_LIVE; i++)
+	{
+		apv[i] = TestMallocatorLongMalloc(psThread, TestMallocatorLongSize(psThread, iNow, &uiRandom), &iLive);
+	}
+
+	iOperations = 0;
+	while ((iNow - iStart < psThread->iLife) && (iNow - psThread->iRunStart < psThread->iRunLength))
+	{
+		for (i = 0; i < 256; i++)
+		{
+			pvNew = TestMallocatorLongMalloc(psThread, TestMallocatorLongSize(psThread, iNow, &uiRandom), &iLive);
+			if ((TestMallocatorSpeedNext(&uiRandom) & 7) == 0)
+			{
+				TestMallocatorLongFree(psThread, AtomicExchangePointer(&psThread->apvShared[TestMallocatorSpeedNext(&uiRandom) % TEST_THREAD_MALLOCATOR_LONG_SHARED], pvNew), &iLive);
+			}
+			else
+			{
+				uiSlot = TestMallocatorSpeedNext(&uiRandom) % TEST_THREAD_MALLOCATOR_LONG_LIVE;
+				TestMallocatorLongFree(psThread, apv[uiSlot], &iLive);
+				apv[uiSlot] = pvNew;
+			}
+		}
+		iOperations += 256;
+		AtomicStore(&psThread->iLive, iLive);
+		iNow = GetDebugMicroseconds();
+	}
+
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_LONG_LIVE; i++)
+	{
+		TestMallocatorLongFree(psThread, apv[i], &iLive);
+	}
+	psThread->iOperations = iOperations;
+	AtomicStore(&psThread->iLive, iLive);
+	AtomicStore(&psThread->iDone, 1);
+}
+
+
+static void TestMallocatorLongStart(STestMallocatorLongThread* psThread, int64 iLife, uint32 uiSeed)
+{
+	psThread->iLife = iLife;
+	psThread->uiSeed = uiSeed;
+	psThread->iDone = 0;
+	psThread->iOperations = 0;
+	psThread->cThread.Init();
+	psThread->cThread.Start(TestMallocatorLongThread, psThread);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Logs the live and resident megabytes every TEST_THREAD_MALLOCATOR_LONG_LOG, and asserts that the second cycle's
+// most resident is within a quarter (and 16 MB) of the first's.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestThreadMallocatorLong(void)
+{
+	static void*				apvShared[TEST_THREAD_MALLOCATOR_LONG_SHARED];
+	STestMallocatorLongThread	asThreads[TEST_THREAD_MALLOCATOR_SPEED_THREADS];
+	STestMallocatorSpeed*		psMallocator;
+	char*						szThreads;
+	char*						szWith;
+	size						uiThreads;
+	int64						iStart;
+	int64						iNow;
+	int64						iNextLog;
+	int64						iRunLength;
+	int64						iBaseline;
+	int64						iResident;
+	int64						aiMostResident[2];
+	int64						iLive;
+	int64						iLiveEnded;		//What threads that have ended left live (blocks in the shared slots).
+	int64						iOperations;
+	size						uiRunning;
+	size						uiRestarts;
+	uint32						uiSeed;
+	int							iHalf;
+	size						i;
+
+	iRunLength = (int64)atoi(getenv("THREAD_MALLOCATOR_LONG")) * 60000000;
+	szThreads = getenv("THREAD_MALLOCATOR_LONG_THREADS");
+	uiThreads = szThreads ? (size)atoi(szThreads) : 4;
+	if ((uiThreads < 1) || (uiThreads > TEST_THREAD_MALLOCATOR_SPEED_THREADS) || (iRunLength <= 0))
+	{
+		AssertTrue(false);
+		return;
+	}
+	szWith = getenv("THREAD_MALLOCATOR_LONG_WITH");
+	psMallocator = (szWith && (StringCompare(szWith, "malloc") == 0)) ? &gasTestMallocatorSpeed[0] : &gasTestMallocatorSpeed[1];
+	gcLogger.Info2("Long run: ", psMallocator->szName, ", ", SizeToString(uiThreads), " threads, ", IntToString((int)(iRunLength / 60000000)), " minutes", NULL);
+
+	memset(apvShared, 0, sizeof(apvShared));
+	iBaseline = TestMallocatorLongResident();
+	iStart = GetDebugMicroseconds();
+	uiSeed = 4321;
+	for (i = 0; i < uiThreads; i++)
+	{
+		asThreads[i].psMallocator = psMallocator;
+		asThreads[i].apvShared = apvShared;
+		asThreads[i].iRunStart = iStart;
+		asThreads[i].iRunLength = iRunLength;
+		asThreads[i].iLive = 0;
+		TestMallocatorLongStart(&asThreads[i], TEST_THREAD_MALLOCATOR_LONG_LIFE * (int64)(i + 1) / (int64)uiThreads, uiSeed++ * 7919);
+	}
+
+	aiMostResident[0] = 0;
+	aiMostResident[1] = 0;
+	iOperations = 0;
+	iLiveEnded = 0;
+	uiRestarts = 0;
+	iNextLog = iStart + TEST_THREAD_MALLOCATOR_LONG_LOG;
+	uiRunning = uiThreads;
+	while (uiRunning > 0)
+	{
+		ThreadSleep(100);
+		iNow = GetDebugMicroseconds();
+		uiRunning = 0;
+		iLive = 0;
+		for (i = 0; i < uiThreads; i++)
+		{
+			if (AtomicLoad(&asThreads[i].iDone) == 1)
+			{
+				asThreads[i].cThread.Join();
+				asThreads[i].cThread.Kill();
+				iOperations += asThreads[i].iOperations;
+				iLiveEnded += asThreads[i].iLive;
+				asThreads[i].iLive = 0;
+				asThreads[i].iDone = 2;
+				if (iNow - iStart < iRunLength)
+				{
+					TestMallocatorLongStart(&asThreads[i], TEST_THREAD_MALLOCATOR_LONG_LIFE, uiSeed++ * 7919);
+					uiRestarts++;
+				}
+			}
+			if (asThreads[i].iDone != 2)
+			{
+				uiRunning++;
+			}
+			iLive += AtomicLoad(&asThreads[i].iLive);
+		}
+		iLive += iLiveEnded;
+
+		iResident = TestMallocatorLongResident() - iBaseline;
+		iHalf = (iNow - iStart < iRunLength / 2) ? 0 : 1;
+		if (iResident > aiMostResident[iHalf])
+		{
+			aiMostResident[iHalf] = iResident;
+		}
+		if (iNow >= iNextLog)
+		{
+			gcLogger.Info2("Long run, second ", IntToString((int)((iNow - iStart) / 1000000)), ": live ", IntToString((int)(iLive >> 20)), " MB, resident ", IntToString((int)(iResident >> 20)), " MB, threads started ", SizeToString(uiThreads + uiRestarts), NULL);
+			iNextLog += TEST_THREAD_MALLOCATOR_LONG_LOG;
+		}
+	}
+
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_LONG_SHARED; i++)
+	{
+		if (apvShared[i])
+		{
+			psMallocator->Free(apvShared[i]);
+		}
+	}
+	gcLogger.Info2("Long run done: ", IntToString((int)(iOperations / 1000000)), " million swaps, most resident ", IntToString((int)(aiMostResident[0] >> 20)), " MB in the first cycle and ", IntToString((int)(aiMostResident[1] >> 20)), " MB in the second", NULL);
+	AssertTrue(aiMostResident[1] <= aiMostResident[0] + aiMostResident[0] / 4 + ((int64)16 << 20));
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -297,6 +605,13 @@ void TestThreadMallocatorSpeed(void)
 	size				j;
 
 	BeginTests();
+
+	if (getenv("THREAD_MALLOCATOR_LONG"))
+	{
+		TestThreadMallocatorLong();
+		TestStatistics();
+		return;
+	}
 
 	uiScale = TestMallocatorSpeedScale();
 	for (i = 0; i < 2; i++) { afNanoseconds[i] = TestMallocatorSpeedPairs(&gasTestMallocatorSpeed[i], 64, 20000 * uiScale); }

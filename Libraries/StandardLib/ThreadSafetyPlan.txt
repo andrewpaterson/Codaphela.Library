@@ -1693,7 +1693,7 @@ Steps
       are TestKicadSchemLogicimBoardsCancelled's (ThreadSanitizer, ASan).  threads.md's item is gone, the result in
       its LogiCim paragraph.
 
-  30. CThreadMallocator over long runs, and in Debug.  PLANNED 2026-12-08; not built.
+  30. CThreadMallocator over long runs, and in Debug.  DONE 2026-12-08; two findings put to the user.
       The problem.  threads.md's Not done: CThreadMallocator was measured in short runs, Release only (the prototype
       2026-11-17, Windows 2026-12-07).  Fragmentation over a long run, and what a Debug build costs, aren't known.
       Every object and plain unknown has been on it since step 23 (decision 9).
@@ -1706,6 +1706,44 @@ Steps
           The short patterns run in Debug x64, beside malloc in Debug.  What is found that needs a change is put to
           the user before it is made.
       d3. threads.md: the Measurements row and the Not done item.
+      Built 2026-12-08.  d1: TestThreadMallocatorSpeed's long run, THREAD_MALLOCATOR_LONG (minutes),
+        THREAD_MALLOCATOR_LONG_THREADS and THREAD_MALLOCATOR_LONG_WITH=malloc.  Each thread keeps 2000 blocks and swaps
+        one in eight into 4096 slots shared by all, and ends after 20 s (the first ones staggered), a new thread taking
+        its place.  Sizes rise from 16-32 bytes to 8-16 KB and fall back, twice, so the two halves ask for the same.
+        Memory is the process's resident memory (/proc/self/statm, the working set on Windows), less what it was
+        before: a block is touched only in its first four bytes, so pages of a big block never touched don't count,
+        for either allocator.  It asserts the second half's most resident is within a quarter (and 16 MB) of the
+        first's.
+      d2: 30 minutes each, six at once, Release x64 (each run in its own process):
+                                   most resident, first half / second    at the end, nothing live    swaps
+          CThreadMallocator  1           65 / 65 MB                          14 MB               37.8 G
+                             4          190 / 168                            15                 120.3 G
+                            12          440 / 351                           102                 332.9 G
+          malloc (glibc)     1           75 / 75                              5                  21.4 G
+                             4          187 / 181                             7                  43.6 G
+                            12          396 / 377                            17                  97.0 G
+        Neither grows over the run.  What CThreadMallocator holds when demand falls is more than malloc: a thread that
+        ends leaves its arena as it is (ReleaseArena only marks it free), with its front lists (up to 2 MB), its one
+        empty chunk kept (4 MB), and every block other threads free into it afterwards, until a new thread takes it.
+        At 12 arenas that is up to about 72 MB, and the blocks freed into it.  Bounded by the arenas, so not a leak.
+        Debug x64 beside Release x64 (the least of 3, with the machine loaded by other sessions: load 25 then 4),
+        ns, malloc / CThreadMallocator:
+                                                  Release           Debug
+          malloc + free, 64 bytes               10.0 /   5.4      6.8 /  15.8
+          malloc + free, 16 KB                  22.8 /   4.7     24.5 /  15.0
+          malloc + free, 2 MB                  225.0 /  30.0    115.0 /  50.0
+          churn, 2000 live, 16-528 bytes        14.8 /   7.6     21.5 /  22.4
+          churn, 20000 live, 16-4112 bytes     115.6 /  52.8    138.0 /  89.2
+          10000 of 100 bytes, then all freed    22.5 /  16.1     23.8 /  53.4
+          realloc doubling, 16 to 4096          30.0 /  98.7     32.2 / 139.6
+          realloc by 8 bytes, 8 to 256           9.4 /   5.5     11.3 /  19.0
+          churn on 12 threads, own blocks       22.3 /  11.1     30.9 /  34.2
+          freed by another thread, 12 threads  139.3 / 130.5    141.4 / 176.7
+        Debug is 2 to 3 times Release, about malloc's speed.  Realloc doubling is about three times glibc's in
+        Release, rerun pinned to a core four times (89 to 104 ns against 30 to 32); the prototype's table above has
+        it at 10.6 against 23.4.  Not looked into: perf isn't allowed here (perf_event_paranoid 4).
+        Put to the user: an arena flushed as its thread ends (its remote list taken back, its front lists emptied
+        and its empty chunk given back), and whether to look into the realloc doubling.
 
   31. SetDirty without the lock.  PLANNED 2026-12-08; d1 not built, the rest waits for d1 and a decision.
       The problem.  threads.md's Not done: CBaseObject::SetDirty is a writer (OBJECTS_WRITE, BaseObject.cpp:936), and
