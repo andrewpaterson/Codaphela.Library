@@ -1107,5 +1107,8 @@
     <None Include="Vulkan.txt">
       <Filter>Plans</Filter>
     </None>
+    <None Include="WindowThreads.txt">
+      <Filter>Plans</Filter>
+    </None>
   </ItemGroup>
 </Project>

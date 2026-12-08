@@ -1,0 +1,352 @@
+Window Threads Plan
+===================
+
+The native windows on a thread of their own, so the thread that pumps a window's messages never paints: option 3 of the
+Vulkan plan's Q11.  Planned 2026-12-08; nothing is built.  The Questions at the end are open, the first recommended
+option of each is what the steps below assume, and nothing is built until I say so.
+
+
+Why
+---
+
+Vulkan.txt's Q11 asked whether input should be tied to presenting, and put forward three options: never block the UI thread
+(the swapchain's image asked for with no wait, presents put off, frames in flight), present on a thread of its own, or input
+on a thread of its own, which on Windows means painting off the window's thread, as a window's messages must be pumped on
+the thread that made it.  My decision: "Do option 1 for now but we need to come back to option 3 eventually (Ptrs have
+since been made thread safe)".  Option 1 is built (Vulkan.txt step 7b, Q11, Q15): no thread waits for the screen or the
+device.  This plan is option 3.
+
+What one thread doing everything costs now:
+
+- Input waits for a paint.  A key pressed while a paint is drawing is read when the paint has finished, acted on, and
+  drawn by the next paint: up to two paints, plus the 60-a-second cap's wait, from the press to the screen.  A paint is
+  1-2 ms for most frames of the IDE (drawing.md, What it costs), but 19-22 ms to draw all of a big window, more for a
+  3D scene on the rasteriser, and LogiCim draws all of its circuit every paint (about 0.6 ms a part).
+- Input is timed when it is read, not when it happened.  Every event read in one pass of the loop is given the same time
+  (CInput::Update(uiTime)), so a slow paint squeezes or stretches what chords time: the held-back modifier's 0.3 s eviction
+  age, a sequence chord's 500 ms, double clicks, key repeat's start.
+- The pointer's moves and the keys and buttons are applied in two lumps a pass: every WM_MOUSEMOVE as it is dispatched,
+  then every raw input event when the component input updates, so a click is given where the pointer was last, not where
+  it was when it was clicked.
+- While the person drags a window's frame or its title bar on Windows, DefWindowProc runs a modal loop inside
+  DispatchMessage, and CWindow::Show's loop doesn't come round: nothing is ticked, laid out or painted until the drag ends
+  (the emulator's screen stops; its sound, on the mixer's thread, doesn't).  The same while a tick does long work without
+  PaintNow: after 5 seconds without its messages pumped, Windows ghosts the window as Not Responding, and it can't be moved.
+- The pointer's shape is set only when the loop comes round (WM_SETCURSOR is answered from the shape last set).
+
+What this plan changes, and what it doesn't:
+
+- The native windows move to a thread of their own, the window thread, which pumps their messages and queues what they
+  say, stamped with when it came.  It holds no object.
+- Everything with objects stays on the thread it is on now, the UI thread (the object system's home thread): the
+  translation of input into commands, focus, ticks, posted calls, layout, painting, recording and submitting, and
+  presenting.  Components are never shared between threads, so their fields need no locks.
+- So input is timed and ordered as it happened, the windows are always pumped (moved, resized and painted while they are,
+  never ghosted, their pointer shape answered at once), and a paint no longer stops the platform from being answered.
+- A key pressed during a paint is still acted on after it.  That would need the components on one thread and the drawing
+  on another, reading a snapshot of what they draw (Q1's second option); the measures (step 0) say how much of the
+  latency that is.
+
+
+What is there now
+-----------------
+
+The loop (WindowLib/Window.cpp, CWindow::Show).  One thread per program.  Each pass: wait for events no longer than
+something is due (CNativeWindow::WaitForEvents with GetWaitMilliseconds: the frame cap, a requested tick, the caret's
+blink, a drag's repeat, a tool tip, a chord's eviction, key repeat, the tool windows'), execute the native window's events
+(ExecuteNativeWindow: the platform calls CWindow::PointerMoved, PointerLeft, Activate, PlatformDeactivated, and queues raw
+input), update and repeat the component input (CComponentInput::Update reads InputLib, which reads CWinRawInput's queue,
+and calls CWindow::Input), paint if a paint is due (or every pass if continuous), paint the tool windows, blink the caret,
+repeat a drag, show a tool tip, run posted calls (Post, PostAfter), tick.  A dialog's ShowModal runs the same loop, nested,
+for the dialog.  Paint lays out if the layout is dirty or the size changed (LayoutIfChanged, which reads the native
+window's client rectangle), prepares, composites the damage, draws the caret and signals the present.
+
+Presenting.
+  WinGdiLib      A paint invalidates the area it changed (SignalPresentArea, InvalidateRect); WM_PAINT, dispatched in the
+                 next ExecuteNativeWindow, presents it (CNativeWindow::Present, SetDIBitsToDevice in BeginPaint).  PaintNow
+                 calls UpdateWindow to have it at once.
+  X11Lib         A paint marks the window pending; the factory presents pending windows after executing events and before
+                 waiting (XShmPutImage, waiting for the last present's completion event; or XPutImage and XSync).
+  VulkanWindowLib  The Windows factory is WinGdiLib's with a swapchain: WM_PAINT's present records the copy into the
+                 swapchain's image and presents (CVulkanSwapchain::Present); no image free, the present is put off and a
+                 timer invalidates the window in VULKAN_PRESENT_RETRY_MILLISECONDS.  The X11 factory's present is
+                 X11Lib's pending one; put off, the factory's wait wakes in X11_PRESENT_RETRY_MILLISECONDS.  A window whose
+                 swapchain fails is read back and shown through GDI or X11Lib.  One CVulkanCanvasPainter a factory (its
+                 command buffers, staging, textures and spares), shared by every window and scene view on the factory's
+                 device; one VkQueue, used only from the one thread.
+  WinRefLib      Nothing outside the program: tests and scripts give input through CWindow's input API from ticks, and
+                 windows paint every pass, or wait at most WIN_REF_MAX_WAIT.  VulkanRefWindowFactory is the same on Vulkan
+                 canvases.
+
+Input.
+  Windows        Keys, buttons and the wheel are raw input (WM_INPUT; registered with no target window, so they follow the
+                 keyboard focus), queued by CWinRawInput::masRawEvents (commented "This needs to be thread safe") and read by
+                 CWinInput::Update.  WM_MOUSEMOVE, WM_MOUSELEAVE and button messages (capture), WM_ACTIVATE (locks read
+                 with GetKeyState), WM_SIZE, WM_CLOSE (asks the application's close approver inside the window procedure),
+                 WM_SETCURSOR, WM_GETMINMAXINFO.  DirectInput joysticks take the window for their cooperative level.
+  X11            One Display, shared by every window; the factory reads all events and gives each to its window, so a
+                 dialog's loop runs the owner's events.  X11Input fakes raw input.  The clipboard's selection is owned by a
+                 hidden window and answered from the factory's events; a paste sends ConvertSelection and waits for the
+                 SelectionNotify (CX11Selection::WaitForNotify).
+  Times          CInput::Update(uiTime) times everything it reads at uiTime.  CWindowInputSource's events carry uiTime,
+                 milliseconds since the source was made.
+
+The threads programs already have (none of them posts to a window; every one is polled from a tick):
+  CSoundMixer          WindowLib.  A CNativeThread while the window is shown, mixing under its own CMutex, voices
+                       reached by raw pointers, no Ptr on the thread.  HCP65's voice takes the audio board's lock inside.
+  CHCP65EmulatorRunner HCP65.  Runs the machine; the UI Pauses and Resumes around changes to it (a CConditionVariable).
+                       The video board double-buffers its frame under a mutex; the window is continuous and its tick copies
+                       a new frame into the screen draw's image.  Keys go to the machine through queues under mutexes.
+  The IDE              The code model's edits thread, the workspace index's jobs, the build's thread and jobs: plain data
+                       and copies of text under their own mutexes, polled from CIDEContent::Tick (IDE_BUILD_POLL).
+  Sculpt's baker       A worker with its own object system, polled every 2 ms (threads.md: "WindowLib has no cross-thread
+                       wake").  CProgressDialog's ticker polls every 15 ms (LogiCim's import).
+  Board models         The emulator's loaders, worker object systems, adopted and polled from the tick.
+CWindow's posted calls (masPosted, masPostedLater) have no lock.
+
+Thread primitives: BaseLib's CNativeThread, CMutex, CConditionVariable, CSpinLock, Atomic.h; ThreadLib's CThread and pools.
+There is no wait that wakes for both a condition and a platform event (a window's messages, an X connection).
+
+The object system (StandardLib/Docs/libraries/standardlib/threads.md): its bookkeeping is thread safe once the home thread
+switches the locking on, a thread using objects registers, and an object let go on another thread is freed on the home
+thread.  A Debug build reports any way into the object system taken by a thread that isn't the home thread while the
+locking is off (ObjectsNumThreadErrors).  A thread that never touches an object needs none of it.
+
+
+The design
+----------
+
+Two threads own the windows (Q1).
+
+The window thread, one a native window factory, started with the factory's first window and stopped in its Free:
+  - Makes, shows, moves, raises, enables, titles, owns and destroys every native window of the factory, dialogs' and tool
+    windows' too, when the UI thread asks; and pumps their messages.
+  - Queues what they say, in order, each stamped with the time it came (Q2, Q3): pointer moved and left, raw input,
+    activated (with the locks, read on the thread whose keyboard state they are) and deactivated, resized, moved, close
+    asked, exposed (part of the window must be shown again), destroyed by the platform.
+  - Answers what the platform asks at once from plain values the UI thread sets: the pointer's shape (WM_SETCURSOR), the
+    minimum size (WM_GETMINMAXINFO), the pointer's capture and leave tracking.  WM_CLOSE is never answered by destroying:
+    it queues a close asked, and the UI thread asks the close approver and destroys.
+  - On X11, also answers other programs' requests for the selection's text, from a copy the UI thread gives it.
+  - Never touches an object, a Ptr, a component, a canvas or Vulkan, and never waits for the UI thread.  The UI thread may
+    wait for it (a request done), so there is no deadlock.
+
+The UI thread, the thread that runs main (the object system's home thread), as now:
+  - Waits until the window thread queues something or something is due: one wait for both, the queue's wake
+    (CNativeWindow::WaitForEvents and ExecuteNativeWindow keep their names and places in the loop).
+  - Takes the queue and gives each event to its window in order: the pointer's position before the raw input that came
+    after it, so a click is where the pointer was; input fed to InputLib at its own time.
+  - Translates input (CComponentInput, chords), gives it to the focus, ticks, runs posted calls, lays out, paints, records,
+    submits and presents, as now.  The client size is the one the queue last said (in order with the input), not read
+    from the live window.
+  - Presents itself: Vulkan through the swapchain (one queue, one thread, as now); GDI with GetDC and SetDIBitsToDevice;
+    X11Lib through a Display of its own (Q5).  An exposed event presents what the canvas holds again, without painting.
+  - PaintNow paints and presents at once, as now; meanwhile the window thread keeps the windows pumped, and input waits in
+    the queue until the loop comes back, as now.
+
+The queue is plain data under a CMutex: no object goes into it.  A pointer's moves in a row are kept as the last (with
+the first one's time); mouse deltas in a row are added; nothing else is merged.  Its wake is the platform's (Windows: an
+event; Linux: an eventfd polled with the UI thread's X connection), and is the cross-thread wake programs lack (Q7).
+
+A factory without a window thread runs as now, everything on one thread: WinRefLib and VulkanRefWindowFactory always (the
+tests and checks, Q6), and the real factories when told to (SetWindowThread(false), a -onethread switch) for the A/B
+measures and while the threads are new.
+
+Who owns what:
+
+  The message pump, native windows, cursor answers      window thread
+  Raw input read (WM_INPUT, X events), stamped, queued  window thread
+  InputLib, CComponentInput, chords, key repeat         UI thread (fed in order, at each event's time)
+  CFocus, components' fields, layout                    UI thread
+  Ticks, posted calls, tool tips, the caret's blink     UI thread
+  Painting, recording, submitting, presenting           UI thread
+  The clipboard (Windows)                               UI thread (OpenClipboard with the window; checked in step 4)
+  The selection (X11)                                   window thread answers; the UI thread asks it for a paste
+  The sound mixer, the emulator runner, IDE workers     unchanged
+
+What keeps the order code relies on:
+  - A click sees the layout that was drawn: input is handled before the next paint lays out, as now, and the size a
+    layout uses comes through the same queue as the input, so a click after a resize sees the new size and one before it
+    the old.
+  - Chords and their 0.3 s and 500 ms: timed by the events' stamps (Q3), not by when the UI thread got to them.  A chord's
+    eviction is still woken for (GetEvictionDelay), measured from the last event's stamp.
+  - The caret and its blink: the UI thread's, unchanged (BlinkCaret patches its pixels and presents its rectangle).
+  - Focus and activation: activated and deactivated come in the queue, in order with the input either side of them, so
+    releases before a deactivation are seen and ReleaseAll comes after them.
+
+Vulkan.  All of it stays on the UI thread: the painter, its submitter and staging, the textures and spares, every scene
+view's renderer and every window's swapchain and put-off present.  The swapchain's surface is made by the UI thread on the
+window's handle (vkCreateWin32SurfaceKHR, or an Xlib surface on the UI thread's Display) and destroyed before the window
+thread is asked to destroy the window.  A window put off presents as now: Windows' timer goes (no message queue on the UI
+thread), replaced by the wait's timeout, as X11's is.  The queue isn't locked (Q8).
+
+Windows' thread affinity.  A window's messages go to the thread that made it, so all of a factory's windows are made on
+its window thread: a dialog's owner and its tool windows are then on one thread, as Windows wants of owned windows
+(owned windows on two threads attach their input queues).  The UI thread asks through a hidden message-only window of
+the window thread's, sending it a request and waiting for it to be done (SendMessage).  SetCursor works for the calling
+thread only, so the shape the UI thread sets is a value the window thread answers WM_SETCURSOR with (and is told to show
+at once).  Raw input follows the keyboard focus, so it comes to the window thread with the focussed window.  DirectInput's
+cooperative level is set with the main window's handle, which may be another thread's (checked in step 4).
+
+X11.  XInitThreads before any other Xlib call (Vulkan's Xlib surfaces want it anyway).  The window thread's Display reads
+every event and makes the windows; the UI thread has a Display of its own for presents (X11Lib's MIT-SHM images and their
+completion events, read on that connection) and for its Vulkan surfaces.  Each Display used by one thread (Q5).
+
+GDI and X11Lib, and the fallbacks.  The UI thread presents on every backend, so a Vulkan window that falls back to GDI or
+X11Lib (its swapchain failed) presents the same way as a GDI or X11Lib window: the canvas read back and drawn, on the UI
+thread.  WM_PAINT on the window thread only validates and queues an exposed area.
+
+The applications' threads.  The mixer, the emulator runner, the IDE's workers, Sculpt's baker and the board loaders are
+unchanged: they never touched a window.  The wake (Q7) lets them wake the UI thread instead of being polled.
+
+
+Measures that decide it
+-----------------------
+
+All in Release x64, A/B on the same commit with the window thread off (SetWindowThread(false)) and on, on the Windows
+machine (RTX 2080 SUPER), and on Linux X11 (WSLg, or Xephyr) for the X11 side.
+
+- Input latency: from a key or button injected (SendInput on Windows, its driver asserting the window is in front first;
+  XTest on Xephyr), timed on the same monotonic clock, to (a) the UI thread handing it to the focus and (b) the first
+  present after that.  Median, 95th percentile and worst over a few hundred inputs.
+- Frame times and how often paints come: from a paint's start to the next, and the paint itself.
+- CPU: the process's CPU time a second, and the window thread's alone, idle and busy.
+- What the window thread costs per event, by instruction counts (callgrind on Linux, X11), with the clock beside them.
+
+Scenes:
+  S1  The IDE with a 3,457-line file, typing and arrowing (drawing.md's reference file).
+  S2  WindowInputTester with Goober walking (a 3D view painted continuously), keys and the pointer.
+  S3  A slow paint made on purpose: WindowInputTester with a drawer that busy-waits 10, 30 and 100 ms a paint.
+  S4  Dragging the main window's frame for 2 s in the emulator (continuous): frames painted during the drag.
+  S5  LogiCim with a large board (its circuit drawn every paint), dragging a part.
+  S6  A tick doing 8 s of work without PaintNow (a scratch command): is the window ghosted, can it be moved.
+
+What would make me stop or change course: if S1-S3's latency to the present is no better with the thread (the paint is
+the wait, not the pump), the gain is the timing, the resize and the ghosting, and Q1's second option is what would buy
+latency.  If the window thread costs more than a few percent of CPU, or adds latency of its own (a frame), it is the
+queue's wake to fix before going on.
+
+
+Steps
+-----
+
+0. Measure as things are.  A latency probe in WindowLib, on when WINDOWLIB_INPUT_TIMES=<file> is set: each input's arrival
+   (the platform's message time, converted to the monotonic clock where the platform's own clock differs), when it was
+   handed to the focus, and the next present; each paint's start and end.  A driver for each platform (SendInput on
+   Windows, XTest on Xephyr) that injects at a steady pace and timestamps.  The slow drawer and the long-work command
+   (S3, S6) in WindowInputTester, under switches.  Run S1-S6.
+   Proof: the numbers, written into Measured below, with the commit and the build.
+
+1. The queue, on one thread.  CNativeWindowEvents (WindowLib): the events above as plain structs, stamped; coalescing; a
+   wake (WinGdiLib: an event handle; X11Lib: an eventfd polled with the connection).  Every native window fills it from
+   its window procedure or event handler, and ExecuteNativeWindow drains it into the window's input API, in order.  Raw
+   input goes into it too, instead of CWinRawInput's own array; X11Input's likewise.  Still one thread: behaviour the same
+   but for the order of pointer moves and raw input (now as they came).
+   Proof: TestWindowLib's tests of the queue (order, coalescing, the wake from another thread); every suite that shows a
+   window passes (TestWindowLib, TestVulkanWindowLib, TestSceneViewLib, the IDE's checks on HCP65IDERef with and without
+   HCP65_IDE_VULKAN); WindowInputTester, LogiCim, the IDE and the emulator run on Windows (GDI and Vulkan) and Linux (X11Lib
+   and Vulkan), checked by hand: typing, chords (Control+K, C), dragging, docking, dialogs, tool windows, context menus.
+
+2. Events at their own times (Q3).  The component input feeds InputLib each run of events with one stamp at that stamp
+   (CInput::Update(uiTime) per run), so chords, eviction, sequence chords and key repeat see the times things happened.
+   Proof: a test in TestWindowLib giving a held-back modifier, a chord's second key and a release stamped across 0.3 s
+   and 500 ms boundaries all in one drain, against the same given one at a time; S3's chord timings in step 0's probe.
+
+3. The reference screen on a thread.  WinRefLib's factory can be given a feeder thread that gives a test's scripted input
+   (keys, buttons, pointer moves, resizes, closes) through the queue from a real thread, at times the script says, so the
+   hand-over (order, wake, close asked, the destroy handshake) is tested on every platform and under ThreadSanitizer.  The
+   factory without it is as now (Q6).
+   Proof: TestWindowLib's threaded tests, the same frames (PNGs, present hashes) as the same script given synchronously;
+   a TSan build on Linux quiet over many runs.
+
+4. Windows' window thread.  CWinGDIWindowFactory starts the thread with its first window: a message-only window for the
+   UI thread's requests (create, destroy, show, move, raise, enable, title, owner, activate, minimum size, cursor); every
+   native window made, pumped and destroyed there; WM_CLOSE queued as close asked; WM_PAINT validated and queued as
+   exposed; WM_SIZE and moves queued.  The UI thread's wait is the queue's wake; WinGDI presents with GetDC; the Vulkan
+   window's surface is made and destroyed on the UI thread, its put-off present retried from the wait's timeout.  Checked
+   here: GetDC and SetDIBitsToDevice on the other thread's window, OpenClipboard with it, DirectInput's cooperative level,
+   a modal dialog's owner disabled across threads, SetForegroundWindow from the window thread.  SetWindowThread(false) and -onethread keep the old way.
+   Proof: everything in step 1's list by hand on Windows, both renderers, threads on and off; S4 paints during the drag;
+   S6 isn't ghosted; a Debug build reports no object touched off the home thread (ObjectsNumThreadErrors 0) through a run
+   of each program; the IDE's checks on HCP65IDERef unchanged.
+
+5. X11's window thread.  XInitThreads; the window thread's Display for the windows, events and selection; the UI thread's
+   own Display for presents (MIT-SHM and its completion events) and Vulkan surfaces; a paste asks the window thread and
+   waits for its answer (the selection's existing bound).
+   Proof: WindowInputTester, LogiCim, the IDE and the emulator on Xephyr driven with XTest, X11Lib and Vulkan (llvmpipe),
+   no "X request" errors logged; copy and paste between them and another program; a TSan build of WindowInputTester under
+   Xephyr; the Debug object-thread check.
+
+6. The wake for other threads (Q7).  CWindow::PostFromThread: a call posted from any thread, queued under the queue's
+   lock and run by the UI thread as Post's are (the object isn't held: the poster keeps it alive, as Post's rule says).
+   Sculpt's baker, CProgressDialog's ticker, the emulator's finished flag and the IDE's build poll moved onto it where they
+   now poll.
+   Proof: TestWindowLib (posted from a thread, run in order, cancelled); Sculpt and the LogiCim import by hand; the IDE's
+   build checks.
+
+7. Measure again (S1-S6, threads on and off) and decide the default and whether -onethread stays (Q9).  The design moves
+   to backends.md (the threads, the queue, who owns what), input.md (event times) and drawing.md (presenting); threads.md's
+   applications gain the window thread; this file is deleted, the pages naming its last commit, unless code cites it.
+   Proof: the numbers in Measured; the website builds.
+
+
+Measured
+--------
+
+(Nothing yet: step 0.)
+
+
+Questions
+---------
+
+Q1. Which thread owns the components.  (a) Recommended: the UI thread, as now: the window thread holds only native windows
+    and the queue, and everything with objects stays where it is.  Nothing in a component, a drawer or an application
+    changes; no locks over the component tree; the window thread can be checked never to touch an object.  It gains
+    the timing, the order, live resizing, no ghosting and the pointer's shape; a key pressed during a paint is still
+    acted on after it.  (b) Components on the input thread and painting on its own thread from a snapshot of what each
+    component draws: input is acted on during a paint, but every drawer (text areas, the rich view, LogiCim's circuit,
+    scene views, the emulator's screen) must copy what it draws, or draw from state double-buffered by hand, and every
+    application chooses which thread each piece of its state is on; months of work, and the paint's own time is still in
+    the latency to the screen.  (c) Components on the input thread and the paint holding a lock over the tree: input
+    waits for the paint, so it gains no more than (a), with the components used from two threads.
+
+Q2. How input reaches the UI thread.  (a) Recommended: a queue of events in order, each stamped, pointer moves and mouse
+    deltas in a row merged: a press and release inside one paint are both seen, and a click lands where the pointer was.
+    Costs a copy of each event and a lock a drain.  (b) Shared state under a lock (the pointer's position, the keys
+    held): cheaper, but loses what happened between two reads (a quick click, a key's press and release, the order of a
+    move and a click).
+
+Q3. Times.  (a) Recommended: each event keeps its stamp and InputLib is updated at each stamp, so chords measure the
+    person's timing whatever the paint does; InputLib's Update is called once per run of events with one stamp, not once
+    a pass (step 2).  (b) One time per drain, as now: no change to InputLib, but a slow paint still bends the 0.3 s and
+    500 ms.
+
+Q4. Native windows on Windows: (a) recommended, one window thread per factory, every window of the program on it
+    (owned windows on one thread, as Windows wants; one place for requests); (b) one per top-level window: dialogs and
+    tool windows would be another thread's owned windows, their input queues attached by Windows, with no gain while one
+    UI thread paints them all.
+
+Q5. X11.  (a) Recommended: XInitThreads, the window thread's Display for windows and events, and a second Display for
+    the UI thread's presents and Vulkan surfaces: each Display one thread's, MIT-SHM's completion events on the connection
+    that asked for them.  Costs a second connection.  (b) XInitThreads and one Display used by both threads under Xlib's
+    lock: the completion events would be read by the window thread and passed back, and every present contends with the
+    event reader.  (c) All Xlib on the window thread, presents handed to it: the canvas's pixels would cross threads, a
+    copy a frame or a lock on the canvas.
+
+Q6. Tests.  (a) Recommended: the reference factories keep no window thread, so TestWindowLib, TestVulkanWindowLib,
+    TestSceneViewLib and HCP65IDERef's checks paint synchronously and deterministically as now, and the hand-over is tested
+    by WinRefLib's optional feeder thread (step 3), which gives the same frames.  (b) The reference factories always
+    threaded, tests waiting for the UI thread to settle: every test would need a way to say when input has been taken,
+    and frames would depend on timing.
+
+Q7. A wake for other threads.  (a) Recommended: CWindow::PostFromThread (step 6), on the queue the window thread already
+    wakes the UI thread through, and the pollers moved onto it: Sculpt's 2 ms poll, the progress dialog's 15 ms, the IDE's
+    build poll.  Small, and the UI thread sleeps until there is something.  (b) Leave it to a later plan: they keep polling.
+
+Q8. Vulkan's queue.  (a) Recommended: no lock: every use of the device stays on the UI thread; a Debug check that the
+    queue is submitted to and presented on from one thread only.  A lock is added when a later plan uses the device from
+    a second thread (a present thread, uploads off the UI thread).  (b) A lock on the queue now: about the cost of a mutex
+    a submit, guarding nothing that happens yet.
+
+Q9. The old way.  (a) Recommended: SetWindowThread(false) and a -onethread switch kept until step 7's measures and a few
+    weeks of use, then decided (kept as -gdi is, or deleted).  (b) Deleted at step 7: one way less to keep working.

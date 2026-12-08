@@ -409,6 +409,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Vulkan.txt" />
+    <None Include="WindowThreads.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
