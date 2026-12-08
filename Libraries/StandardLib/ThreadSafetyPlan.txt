@@ -1947,4 +1947,6 @@ page Docs/libraries/standardlib/threads.md; this file is kept as the record code
 Re-opened 2026-12-08 for step 26, ThreadRole, and finished again that day; its changes are on the page.  Re-opened
 again that day for steps 27 and 28, and finished again that day, step 27's questions 4 and 5 with them.
 Re-opened again that day for steps 29 to 35: threads.md's Not done, each item checked against the code
-and planned (the user: "plan everything that needs planning"); questions 1 to 3 decided that day; not built.
+and planned (the user: "plan everything that needs planning"); questions 1 to 3 decided that day;
+built that day ("Build everything"): 29, 30, 31's d1 and 33's c done, 34 tried and not kept.  Open, put to the user:
+31's d2 to d4, 34's patch, and 30's two findings (a finished thread's arena flushed; realloc doubling).
