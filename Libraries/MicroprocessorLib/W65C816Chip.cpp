@@ -24,6 +24,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "W65C816InstructionFactory.h"
 #include "StateXMLFields.h"
 #include "W65C816Chip.h"
+#include "Timeline.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,7 +21,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __NATIVE_FACTORY_H__
 #define __NATIVE_FACTORY_H__
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/Mallocator.h"
+
+
+class CMallocator;
 
 
 //What the native window and sound factories (CNativeWindowFactory, CNativeSoundFactory) share: the host's objects they

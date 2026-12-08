@@ -11,6 +11,7 @@
 #include "ThreadLib/ProcessFork.h"
 #include "ThreadLib/Process.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

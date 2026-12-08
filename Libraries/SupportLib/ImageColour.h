@@ -23,11 +23,14 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __IMAGE_COLOUR_H__
 #define __IMAGE_COLOUR_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/FloatHelper.h"
-#include "BaseLib/ArraySize.h"
 #include "StandardLib/Unknown.h"
 #include "ImageChannel.h"
+
+
+class CFileReader;
+class CFileWriter;
+class CArraySize;
 
 
 #define MAX_IMAGE_COLOUR_BYTES 16

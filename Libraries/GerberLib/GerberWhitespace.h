@@ -3,6 +3,9 @@
 #include "BaseLib/TextParserConfig.h"
 
 
+class CTextParser;
+
+
 void SkipGerberWhitespace(CTextParser* pcTextParser);
 
 

@@ -1,4 +1,3 @@
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/TextParser.h"
 #include "GerberWhitespace.h"
 

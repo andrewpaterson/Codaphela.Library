@@ -22,10 +22,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __NAME_MAP_H__
 #include "BaseLib/IndexPrimitiveTemplate.h"
 #include "BaseLib/ExternalString.h"
-#include "BaseLib/StringHelper.h"
-#include "BaseLib/Chars.h"
 #include "ASCIITree.h"
-#include "ASCIINameIndex.h"
+
+
+class CChars;
+struct SASCIINameIndex;
 
 
 //A name to ID tree and an ID to value index.  The values (D) are stored by

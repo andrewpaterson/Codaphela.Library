@@ -2,6 +2,7 @@
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/Logger.h"
+#include "BaseLib/Float64Vec3.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshEdgeCollapse.h"

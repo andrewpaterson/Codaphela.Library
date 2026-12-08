@@ -22,9 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALC_OBJECT_ARRAY_H__
 #define __CALC_OBJECT_ARRAY_H__
-#include "Define.h"
-#include "Chars.h"
-#include "CalcOperator.h"
 #include "ArrayTemplatePtr.h"
 #include "CalcObject.h"
 

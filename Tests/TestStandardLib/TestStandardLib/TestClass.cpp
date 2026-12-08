@@ -11,6 +11,7 @@
 #include "StandardLib/UnmanagedField.h"
 #include "StandardLib/Classes.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "TestBaseObject.h"
 #include "TestClass.h"
 #include "TestObjectFreeOrdering.h"

@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __DISK_FILE_H__
 #include <stdio.h>
 #include "Chars.h"
-#include "ArrayChar.h"
 #include "AbstractFile.h"
 
 

@@ -1,4 +1,3 @@
-#include "PointerFunctions.h"
 #include "MapHelper.h"
 #include "IndexMapIterator.h"
 

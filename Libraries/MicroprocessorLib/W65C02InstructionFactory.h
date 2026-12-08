@@ -1,6 +1,5 @@
 #ifndef __W65C02_INSTRUCTION_FACTORY_H__
 #define __W65C02_INSTRUCTION_FACTORY_H__
-#include "W65C02InstructionCodes.h"
 #include "W65Instruction.h"
 #include "W65C02InstructionCycleFactory.h"
 

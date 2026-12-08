@@ -4,6 +4,7 @@
 #include "BaseLib/TextFile.h"
 #include "BaseLib/Timer.h"
 #include "BaseLib/ArrayChars.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/GridContainer.h"

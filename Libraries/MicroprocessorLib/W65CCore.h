@@ -25,8 +25,10 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TraceValue.h"
 #include "W65BCDResult.h"
 #include "CPUFlags.h"
-#include "Timeline.h"
-#include "W65CPins.h"
+
+
+class CTimeline;
+class CW65CPins;
 
 
 //The machinery and registers the W65C02S and W65C816S share.  The W65C02S runs as a

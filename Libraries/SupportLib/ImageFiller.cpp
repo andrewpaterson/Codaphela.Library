@@ -24,6 +24,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/IntegerHelper.h"
 #include "ImageFiller.h"
 #include "ImageColour.h"
+#include "FillRectangle.h"
+#include "ImageAccessor.h"
+#include "ImageAccessorCreator.h"
 
 
 //////////////////////////////////////////////////////////////////////////

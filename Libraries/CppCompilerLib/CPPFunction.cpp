@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPFunction.h"
 #include "CPPSignature.h"
 #include "CPPLambda.h"
+#include "CPPSyntaxEnums.h"
 
 
 //A function the compiler knows: what it is asked about itself.

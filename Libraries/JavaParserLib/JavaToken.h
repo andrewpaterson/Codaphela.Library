@@ -1,9 +1,9 @@
 #ifndef __JAVA_TOKEN_H__
 #define __JAVA_TOKEN_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/Constructable.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/TextPosition.h"
+#include "BaseLib/ArrayTemplatePtr.h"
 
 
 class CJavaToken

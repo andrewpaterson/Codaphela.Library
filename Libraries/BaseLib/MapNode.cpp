@@ -1,8 +1,6 @@
 #include "DataMacro.h"
-#include "MapBlock.h"
 #include "StringHelper.h"
 #include "MapNode.h"
-#include "Chars.h"
 
 
 //////////////////////////////////////////////////////////////////////////

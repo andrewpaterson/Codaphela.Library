@@ -1,8 +1,4 @@
 #include "BaseLib/ArraySizer.h"
-#include "BaseLib/ArrayBlock.h"
-#include "BaseLib/DebugOutput.h"
-#include "BaseLib/Logger.h"
-#include "BaseLib/LogString.h"
 #include "BaseLib/MapLongLong.h"
 #include "TestLib/Assert.h"
 

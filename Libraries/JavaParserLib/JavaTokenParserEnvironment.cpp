@@ -1,5 +1,7 @@
 #include "BaseLib/MemoryFile.h"
 #include "JavaTokenParserEnvironment.h"
+#include "JavaTokenDefinitions.h"
+#include "JavaTokenMemory.h"
 
 
 //////////////////////////////////////////////////////////////////////////

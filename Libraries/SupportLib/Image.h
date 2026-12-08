@@ -27,6 +27,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/SizeVec2.h"
 #include "BaseLib/IntVec2.h"
 #include "BaseLib/UInt32Vec2.h"
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/Channels.h"
 #include "StandardLib/Array.h"
 #include "ImageChannel.h"

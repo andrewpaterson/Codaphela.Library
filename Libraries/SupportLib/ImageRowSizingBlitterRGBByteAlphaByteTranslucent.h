@@ -24,7 +24,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/Pointer.h"
-#include "ColourFormat.h"
 #include "BaseImageRowSizingBlitter.h"
 
 

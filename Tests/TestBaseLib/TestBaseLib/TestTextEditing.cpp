@@ -1,5 +1,4 @@
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/GlobalMemory.h"
 #include "BaseLib/TextEditing.h"
 #include "TestLib/Assert.h"
 #include "TestLib/TextEditingTest.h"

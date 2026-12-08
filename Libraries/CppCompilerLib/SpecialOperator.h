@@ -22,7 +22,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __PP_SPECIAL_OPERATOR_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/ExternalString.h"
 
 
 enum EPreprocessorSpecialOperator

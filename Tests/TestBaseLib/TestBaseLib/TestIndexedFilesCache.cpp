@@ -5,6 +5,7 @@
 #include "BaseLib/IndexedMap.h"
 #include "BaseLib/IndexedDataEvictedList.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //320 bytes in a 32 bit build.  The objects the tests expect to be evicted depend on the descriptor size, so the cache

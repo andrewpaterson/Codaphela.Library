@@ -1,4 +1,5 @@
 #include "GerberCommandApertureMacro.h"
+#include "BaseLib/CalculatorSymbols.h"
 
 
 #define ADD_PRIMITIVE(type) 	type*	pcPrimitive;\

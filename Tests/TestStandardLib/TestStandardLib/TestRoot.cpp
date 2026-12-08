@@ -6,6 +6,7 @@
 #include "StandardLib/Root.h"
 #include "StandardLib/PointerContainer.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "ObjectTestClasses.h"
 #include "ChunkFileObjectWriterTestClasses.h"
 

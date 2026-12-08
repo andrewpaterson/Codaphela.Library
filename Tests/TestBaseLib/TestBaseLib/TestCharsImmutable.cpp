@@ -1,6 +1,7 @@
 #include "BaseLib/CharsImmutable.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

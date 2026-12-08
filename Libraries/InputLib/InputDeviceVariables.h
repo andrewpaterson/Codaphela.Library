@@ -23,7 +23,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __INPUT_DEVICE_VARIABLES_H__
 #define __INPUT_DEVICE_VARIABLES_H__
 #include "InputDeviceVariable.h"
-#include "InputDeviceValue.h"
+
+
+class CInputChordDesc;
+class CInputDeviceDesc;
+class CInputChord;
+class CInputChords;
 
 
 class CInputDeviceVariables

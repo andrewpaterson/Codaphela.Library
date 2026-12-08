@@ -25,6 +25,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include "SpriteMap.h"
 #include "Text.h"
+#include "Glyph.h"
 
 
 class CBaseFontDraw : public CObject

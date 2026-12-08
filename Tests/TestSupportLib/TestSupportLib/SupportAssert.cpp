@@ -1,4 +1,5 @@
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "SupportAssert.h"
 
 

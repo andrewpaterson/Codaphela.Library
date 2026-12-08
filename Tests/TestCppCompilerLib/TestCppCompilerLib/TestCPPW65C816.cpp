@@ -3217,6 +3217,7 @@ void TestCPP816TestBaseLibBugs(void)
 		"#include \"BaseLib/NumberControl.h\"\n"
 		"#include \"BaseLib/Calculator.h\"\n"
 		"#include \"BaseLib/CalculatorParser.h\"\n"
+		"#include \"BaseLib/CalculatorSymbols.h\"\n"
 		"int Eval(const char* sz, const char* szExpected)\n"
 		"{\n"
 		"\tCCalculator\t\t\tcCalculator;\n"

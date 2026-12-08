@@ -25,9 +25,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #define __MESH_POSITIONS_H__
 #include "BaseLib/GeometricTypes.h"
 #include "StandardLib/ObjectReader.h"
-#include "StandardLib/ObjectWriter.h"
-#include "MeshDefines.h"
 #include "MeshDetail.h"
+
+
+class CObjectWriter;
 
 
 class CMeshPositions : public CMeshDetail

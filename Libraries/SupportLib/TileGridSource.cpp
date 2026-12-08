@@ -1,5 +1,8 @@
-#include "TileCelColourSource.h"
 #include "TileGridSource.h"
+
+
+class CObjectReader;
+class CObjectWriter;
 
 
 //////////////////////////////////////////////////////////////////////////

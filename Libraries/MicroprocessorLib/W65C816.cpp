@@ -19,12 +19,12 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
-#include "BaseLib/CalculatorParser.h"
-#include "BaseLib/PointerFunctions.h"
+#include "BaseLib/IntegerHelper.h"
 #include "W65C816InstructionFactory.h"
 #include "W65BusCycle.h"
 #include "W65DataOperation.h"
 #include "W65C816.h"
+#include "Timeline.h"
 
 
 //////////////////////////////////////////////////////////////////////////

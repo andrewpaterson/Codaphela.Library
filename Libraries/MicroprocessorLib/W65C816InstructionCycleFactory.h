@@ -2,6 +2,8 @@
 #define __INSTRUCTION_CYCLE_FACTORY_H__
 #include "W65C816Func.h"
 #include "W65InstructionCycleBuilder.h"
+#include "W65InstructionCycles.h"
+#include "W65InterruptVector.h"
 
 
 CW65InstructionCycles* CreateAbsoluteCycles(CW65C816Func fOperation, EWidthFromRegister eWidth, bool bInitialSide);

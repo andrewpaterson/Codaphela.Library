@@ -23,12 +23,13 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __RECTANGLE_PACKER_H__
 #define __RECTANGLE_PACKER_H__
-#include "BaseLib/DataTypes.h"
 #include "StandardLib/Unknown.h"
 #include "Int32Rect.h"
 #include "PackedRectangle.h"
-#include "SubImage.h"
 #include "ImageCel.h"
+
+
+class CSubImage;
 
 
 class CRectanglePacker : public CUnknown

@@ -1,4 +1,6 @@
 #include "TestLib/Assert.h"
+#include "SupportLib/ImageDivider.h"
+#include "SupportLib/ImageDividerNumbers.h"
 #include "TestReadImage.h"
 
 

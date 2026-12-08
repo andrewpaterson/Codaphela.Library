@@ -23,10 +23,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __ARRAY_SPARSE_TEMPLATE_H__
 #define __ARRAY_SPARSE_TEMPLATE_H__
 #include <stdlib.h>
-#include "DataMacro.h"
-#include "Define.h"
 #include <string.h>
+#include "DataMacro.h"
 #include "FreeList.h"
+#include "Chars.h"
 
 
 struct SSparseNode

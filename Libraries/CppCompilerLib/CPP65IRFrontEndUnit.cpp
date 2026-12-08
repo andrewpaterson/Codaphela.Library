@@ -28,6 +28,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPNameCharacters.h"
 #include "CPP65DebugWriter.h"
 #include "BaseLib/FNVHash.h"
+#include "AssemblerLib/AsmProfile.h"
 
 
 //The IR front end's work over a whole unit: inlining and the passes before it (InlineUnit, CIRInterprocedural), writing

@@ -1,4 +1,3 @@
-#include "PointerFunctions.h"
 #include "TextParser.h"
 #include "XMLWhitespace.h"
 

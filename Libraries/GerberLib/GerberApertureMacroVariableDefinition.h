@@ -1,5 +1,6 @@
 #ifndef __GERBER_APERTURE_MACRO_VARIABLE_DEFINITION_H__
 #define __GERBER_APERTURE_MACRO_VARIABLE_DEFINITION_H__
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberApertureMacro.h"
 #include "GerberExpression.h"
 

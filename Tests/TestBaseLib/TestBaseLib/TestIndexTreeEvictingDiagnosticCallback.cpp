@@ -9,7 +9,6 @@
 #include "BaseLib/IndexTreeEvictionStrategyDataOrderer.h"
 #include "BaseLib/IndexTreeFileDiagnosticLoggingCallback.h"
 #include "TestLib/Assert.h"
-#include "TestIndexTreeObject.h"
 
 
 //////////////////////////////////////////////////////////////////////////

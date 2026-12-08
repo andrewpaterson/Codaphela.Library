@@ -24,6 +24,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ErrorHandler.h"
 #include "StackMemory.h"
 #include "CalculatorParser.h"
+#include "CalculatorOperator.h"
+#include "CalculatorSymbols.h"
 
 
 //////////////////////////////////////////////////////////////////////////

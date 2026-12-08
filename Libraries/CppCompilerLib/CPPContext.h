@@ -21,10 +21,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_CONTEXT_H__
 #define __C_P_P_CONTEXT_H__
 #include "BaseLib/ArrayTemplate.h"
-#include "CPPScope.h"
-#include "CPPSymbol.h"
 #include "CPPFunction.h"
-#include "CPPTemplate.h"
+
+
+class CCPPScope;
+class CCPPTemplateArguments;
+class CCPPClass;
 
 
 enum ECPPContextEntry

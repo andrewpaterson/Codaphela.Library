@@ -22,14 +22,18 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_CLASS_H__
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "CPPSyntaxes.h"
 #include "CPPSymbol.h"
-#include "CPP65Type.h"
 #include "CPPFunction.h"
 #include "CPPVtable.h"
+#include "CPPSyntaxEnums.h"
+
+
+struct SCPP65Type;
+class CCPPTemplateArguments;
+class CCPPTemplate;
 
 
 //A non-static data member.  Offsets include the base class's.

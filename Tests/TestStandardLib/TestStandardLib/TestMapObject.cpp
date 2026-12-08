@@ -6,6 +6,8 @@
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/SequenceFactory.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/StdRandom.h"
 #include "StandardLib/ArrayObject.h"
 #include "TestLib/Assert.h"
 #include "TestMapObject.h"

@@ -21,6 +21,7 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/ClassDefines.h"
 #include "ImageChannelAdd.h"
 

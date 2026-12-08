@@ -3,7 +3,6 @@
 #include "Validation.h"
 #include "ThreadMallocator.h"
 #include "SystemAllocator.h"
-#include "Memory32.h"
 
 
 //Where the system allocator's memory comes from.  On the hosts, CThreadMallocator.  On the 65C64 and the W65C816,

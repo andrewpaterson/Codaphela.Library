@@ -1,6 +1,5 @@
 #include <stdlib.h>
 #include "BaseLib/TypeConverter.h"
-#include "BaseLib/GlobalDataTypesIO.h"
 #include "MicroprocessorLib/65C64InstructionFactory.h"
 #include "MicroprocessorLib/65C64Meta.h"
 #include "TestLib/Assert.h"

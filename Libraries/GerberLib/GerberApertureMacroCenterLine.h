@@ -1,9 +1,13 @@
 #ifndef __GERBER_APERTURE_MACRO_CENTER_LINE_H__
 #define __GERBER_APERTURE_MACRO_CENTER_LINE_H__
-#include "BaseLib/Chars.h"
 #include "GerberApertureMacro.h"
 #include "GerberExpression.h"
 #include "GerberExpressionPosition.h"
+
+
+class CCalculatorSymbols;
+class CGerberMacroVariables;
+class CGerberEvaluatedPrimitives;
 
 
 class CGerberApertureMacroCenterLine : public CGerberApertureMacro

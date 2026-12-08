@@ -1,4 +1,5 @@
 #include "BaseLib/Logger.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberMacroVariables.h"
 #include "GerberEvaluatedPrimitive.h"
 #include "GerberApertureMacroPolygon.h"

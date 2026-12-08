@@ -24,15 +24,18 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __TYPE_PARSER_H__
 #include "DataTypes.h"
 #include "IntVec2.h"
-#include "Int32Vec2.h"
-#include "Int32Vec3.h"
-#include "IntVec4.h"
-#include "Int32Vec4.h"
-#include "GeometricTypes.h"
-#include "Chars.h"
-#include "Number.h"
-#include "Date.h"
-#include "TextParser.h"
+
+
+class SInt32Vec2;
+class SInt32Vec3;
+class SInt32Vec4;
+class SFloat32Vec2;
+class CChars;
+class CNumber;
+class CDate;
+class CTextParser;
+class SFloat32Vec3;
+class SFloat32Vec4;
 
 
 class CTypeParser

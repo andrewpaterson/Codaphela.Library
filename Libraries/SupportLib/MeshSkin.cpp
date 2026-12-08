@@ -25,7 +25,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/GlobalMemory.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
-#include "MeshDefines.h"
 #include "MeshConnectivity.h"
 #include "MeshSkin.h"
 

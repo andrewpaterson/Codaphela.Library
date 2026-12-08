@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __CHANNELS__H__
 #include <stdarg.h>
 #include "BaseLib/ArraySize.h"
+#include "BaseLib/ArrayInt.h"
 #include "Unknown.h"
 #include "Object.h"
 #include "ObjectReader.h"

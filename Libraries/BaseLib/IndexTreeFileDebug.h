@@ -1,8 +1,9 @@
 #ifndef __INDEX_TREE_FILE_DEBUG_H__
 #define __INDEX_TREE_FILE_DEBUG_H__
-#include "Define.h"
 #include "ArrayTemplate.h"
-#include "Chars.h"
+
+
+class CChars;
 
 
 struct SIndexTreeDebugNode

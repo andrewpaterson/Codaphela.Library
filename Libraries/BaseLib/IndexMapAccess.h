@@ -1,6 +1,7 @@
 #ifndef _INDEX_MAP_ACCESS_H__
 #define _INDEX_MAP_ACCESS_H__
 #include "MapAccess.h"
+#include "MapIterator.h"
 
 
 class CIndexBlock;

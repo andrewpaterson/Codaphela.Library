@@ -21,8 +21,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __DIFF_VIEW_COLOURS_H__
 #define __DIFF_VIEW_COLOURS_H__
 #include "StandardLib/SimpleTextDiff.h"
-#include "SupportLib/ColourARGB32.h"
 #include "StandardLib/Pointer.h"
+#include "SupportLib/ColourARGB32.h"
 
 
 //The colours a diff view shows changes in, by the kind of block: a band behind a block's lines (and line numbers), a

@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CTIdentifier.h"
 #include "CTUserLiteral.h"
 #include "CPPUnit.h"
+#include "CPPSyntaxEnums.h"
 
 
 //The names of functions and operators, as the unit keeps functions by them.  (The labels are CCPPMangler's.)

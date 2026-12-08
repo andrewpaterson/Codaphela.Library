@@ -8,8 +8,12 @@
 #include "BaseLib/DurableFileController.h"
 #include "BaseLib/NamedIndexes.h"
 #include "BaseLib/ValueNamedIndexesConfig.h"
+#include "BaseLib/IndexedGeneral.h"
+#include "BaseLib/IndexTreeEvictionStrategyRandom.h"
+#include "BaseLib/StdRandom.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

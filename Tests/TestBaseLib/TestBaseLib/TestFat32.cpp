@@ -1,7 +1,6 @@
 #include <string.h>
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/TypeConverter.h"
-#include "BaseLib/RedirectPrintf.h"
 #include "BaseLib/StdRandom.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/StringHelper.h"

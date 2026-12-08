@@ -23,13 +23,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __INDEXED_FILE_H__
 #define __INDEXED_FILE_H__
 #include "FileBasic.h"
-#include "ChunkFile.h"
-#include "Chars.h"
 #include "ArrayTemplatePtr.h"
-#include "ArrayBit.h"
 #include "ListTemplate.h"
 #include "DurableFile.h"
 #include "DurableFileController.h"
+
+
+class CArrayBit;
 
 
 #define INDEXED_FILE_WRITE_ERROR	((filePos)-1)

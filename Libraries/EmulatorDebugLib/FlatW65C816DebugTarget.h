@@ -22,8 +22,9 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #define __FLAT_W65C816_DEBUG_TARGET_H__
 #include "MicroprocessorLib/FastW65C816.h"
 #include "DebugTarget.h"
-#include "DebugProfiler.h"
-#include "W65C816DebugRegisters.h"
+
+
+class CDebugProfiler;
 
 
 //A CFastW65C816 with nothing but memory: a flat block at 00:0000, uiMemorySize bytes.  Reads past it are $FF and

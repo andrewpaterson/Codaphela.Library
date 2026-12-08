@@ -2,6 +2,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/FontReader.h"

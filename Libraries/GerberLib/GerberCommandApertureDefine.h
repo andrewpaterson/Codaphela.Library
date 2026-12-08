@@ -1,10 +1,11 @@
 #ifndef __GERBER_COMMAND_APERTURE_DEFINE_H__
 #define __GERBER_COMMAND_APERTURE_DEFINE_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/Number.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "GerberNumbers.h"
 #include "GerberCommand.h"
+
+
+class CNumber;
 
 
 class CGerberCommandApertureDefine : public CGerberCommand

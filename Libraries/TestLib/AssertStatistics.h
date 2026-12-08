@@ -21,7 +21,6 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Timer.h"
-#include "BaseLib/Define.h"
 #include "BaseLib/PrimitiveTypes.h"
 
 

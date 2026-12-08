@@ -23,10 +23,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __MAP_STRING_BLOCK_H__
 #define __MAP_STRING_BLOCK_H__
 #include "Mallocator.h"
-#include "SystemAllocator.h"
 #include "MapBlock.h"
 #include "Chars.h"
-#include "FileReader.h"
+
+
 
 
 class CMapStringBlock : public CMapBlock

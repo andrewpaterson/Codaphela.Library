@@ -6,6 +6,7 @@
 #include "StandardLib/Objects.h"
 #include "StandardLib/String.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "CollectionObjectTestClasses.h"
 
 

@@ -21,13 +21,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __OBJECT_READER_H__
 #define __OBJECT_READER_H__
 #include "BaseLib/FileReader.h"
-#include "BaseLib/MemoryFile.h"
-#include "IndexNewOld.h"
 #include "SerialisedObject.h"
 #include "DependentReadObjects.h"
-#include "Pointer.h"
 
 
+class CAbstractFile;
 class CObjectHeader;
 class CObjectIdentifier;
 class CPointerHeader;

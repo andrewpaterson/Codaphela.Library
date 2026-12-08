@@ -1,6 +1,7 @@
 #ifndef __GERBER_APERTURE_MACRO_OUTLINE_H__
 #define __GERBER_APERTURE_MACRO_OUTLINE_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberExpression.h"
 #include "GerberExpressionPosition.h"
 #include "GerberApertureMacro.h"

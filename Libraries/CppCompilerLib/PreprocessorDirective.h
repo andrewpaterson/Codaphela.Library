@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __PREPROCESSOR_DIRECTIVE_H__
 #include "PPDirective.h"
 #include "BaseLib/Chars.h"
+#include "BaseLib/ExternalString.h"
 
 
 class CDirectiveMap;

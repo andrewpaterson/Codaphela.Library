@@ -24,8 +24,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/Pointer.h"
-#include "ColourFormat.h"
 #include "BaseImageRowBlitter.h"
+
+
+class CImageBlitterContext;
 
 
 //Blends the colour of one source pixel over one destination pixel by the opacity of the source pixel.  The destination is

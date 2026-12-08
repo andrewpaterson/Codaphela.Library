@@ -3,6 +3,7 @@
 #include "BaseLib/CircularMemoryList.h"
 #include "BaseLib/MemoryCacheEvictedData.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -3,6 +3,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/SafeLinkedListBlock.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

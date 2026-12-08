@@ -7,6 +7,8 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/StdRandom.h"
 #include "TestLib/Assert.h"
 #include "NamedObjectTestClasses.h"
 #include "TestArrayObject.h"

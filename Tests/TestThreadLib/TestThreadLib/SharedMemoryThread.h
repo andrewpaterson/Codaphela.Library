@@ -1,6 +1,7 @@
 #ifndef __SHARED_MEMORY_THREAD_H__
 #define __SHARED_MEMORY_THREAD_H__
 #include "ThreadLib/Thread.h"
+#include "ThreadLib/ThreadStarter.h"
 #include "SharedMemoryFill.h"
 
 

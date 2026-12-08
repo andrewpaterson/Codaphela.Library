@@ -1,7 +1,6 @@
 #include "BaseLib/GeometricTypes.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalDataTypesIO.h"
-#include "StandardLib/Unknowns.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageColour.h"
 #include "SupportLib/ImageAccessor.h"

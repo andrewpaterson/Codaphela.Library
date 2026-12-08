@@ -26,6 +26,7 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Define.h"
 #include "BaseLib/Float32Vec3.h"
 #include "Assert.h"
+#include "AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

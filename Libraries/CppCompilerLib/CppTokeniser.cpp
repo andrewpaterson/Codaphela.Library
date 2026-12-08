@@ -29,7 +29,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CTReservedWord.h"
 #include "CTString.h"
 #include "CTUserLiteral.h"
-#include "CPPNameCharacters.h"
 #include "CTDouble.h"
 #include "CTFloat.h"
 #include "CTLongDouble.h"

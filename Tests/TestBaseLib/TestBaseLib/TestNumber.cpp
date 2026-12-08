@@ -1,6 +1,7 @@
 #include "BaseLib/NumberControl.h"
 #include "BaseLib/TypeConverter.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

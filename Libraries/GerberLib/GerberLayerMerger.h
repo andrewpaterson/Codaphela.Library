@@ -4,6 +4,7 @@
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Number.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberWriter.h"
 #include "GerberPanel.h"
 

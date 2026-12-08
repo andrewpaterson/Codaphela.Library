@@ -3,6 +3,10 @@
 #include "IndexTreeHelper.h"
 #include "IndexedFiles.h"
 #include "IndexTreeWriter.h"
+#include "IndexTreeChildNode.h"
+#include "IndexTreeFile.h"
+#include "IndexTreeNodeFile.h"
+#include "IndexWriteThrough.h"
 
 
 //////////////////////////////////////////////////////////////////////////

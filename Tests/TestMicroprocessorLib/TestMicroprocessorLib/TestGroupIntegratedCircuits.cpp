@@ -8,6 +8,9 @@
 #include "MicroprocessorLib/Adder.h"
 #include "MicroprocessorLib/Comparator.h"
 #include "MicroprocessorLib/FlipFlopArray.h"
+#include "MicroprocessorLib/Counter.h"
+#include "MicroprocessorLib/CounterPins.h"
+#include "MicroprocessorLib/LongTime.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
 

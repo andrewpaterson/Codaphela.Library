@@ -24,9 +24,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #ifndef __IMAGE_FILLER_H__
 #define __IMAGE_FILLER_H__
 #include "Image.h"
-#include "ImageAccessorCreator.h"
-#include "FillRectangle.h"
-#include "SubImage.h"
+
+
+class CImageAccessor;
+class CFillRectangle;
 
 
 #define FILL_NONE	0

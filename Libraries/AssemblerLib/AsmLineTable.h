@@ -22,10 +22,11 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __ASM_LINE_TABLE_H__
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/ArrayUint32.h"
 #include "BaseLib/HashMapString.h"
-#include "BaseLib/AbstractFile.h"
-#include "BaseLib/ChunkFile.h"
+
+
+class CArrayUint32;
+class CChunkFile;
 
 
 #define ASM_LINE_TABLE_MAGIC		"Asm65LineTable"

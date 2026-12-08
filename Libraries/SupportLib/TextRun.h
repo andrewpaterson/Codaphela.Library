@@ -21,16 +21,16 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Constructable.h"
-#include "BaseLib/Int32Vec2.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "StandardLib/ObjectReader.h"
-#include "StandardLib/ObjectWriter.h"
-#include "Font.h"
 #include "ColourARGB32.h"
 #include "TextStyle.h"
 #include "TextDrawable.h"
 
 
+class CMallocator;
+class CObjectReader;
+class CObjectWriter;
+class CFont;
 class CText;
 class CTextRun
 {

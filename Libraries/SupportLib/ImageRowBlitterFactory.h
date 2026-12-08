@@ -23,10 +23,6 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
-#include "StandardLib/Pointer.h"
-#include "ImageCel.h"
-#include "Int32Rect.h"
-#include "ImageCopyDimension.h"
 #include "ImageRowBlitterContiguous.h"
 #include "ImageRowBlitterByteAlignedOpaque.h"
 #include "ImageRowBlitterRGBByteAlphaByteTranslucent.h"

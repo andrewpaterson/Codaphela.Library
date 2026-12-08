@@ -1,6 +1,8 @@
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/LinkedList.h"
+#include "BaseLib/SystemAllocator.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 struct SLLNodeInt : public SLLNode

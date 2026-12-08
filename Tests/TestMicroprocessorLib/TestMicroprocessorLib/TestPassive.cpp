@@ -1,5 +1,3 @@
-#include "BaseLib/ConstructorCall.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/ArrayChars.h"
 #include "MicroprocessorLib/Voltage.h"
@@ -10,6 +8,7 @@
 #include "MicroprocessorLib/Splitter.h"
 #include "MicroprocessorLib/SubcircuitInstance.h"
 #include "MicroprocessorLib/PowerPinNames.h"
+#include "MicroprocessorLib/PowerOutPort.h"
 #include "TestLib/Assert.h"
 
 

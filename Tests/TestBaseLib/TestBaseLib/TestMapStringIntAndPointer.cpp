@@ -3,6 +3,7 @@
 #include "BaseLib/Number.h"
 #include "BaseLib/DataTypes.h"
 #include "BaseLib/FreeList.h"
+#include "BaseLib/ArrayInt.h"
 #include "TestLib/Assert.h"
 
 

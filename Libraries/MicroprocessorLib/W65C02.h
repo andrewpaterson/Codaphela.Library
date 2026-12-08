@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __W65C02_H__
 #include "W65CCore.h"
 #include "W65C02Pins.h"
+#include "Timeline.h"
 
 
 //The W65C02S.  It shares its machinery with the W65C816S and always runs as a W65C816S

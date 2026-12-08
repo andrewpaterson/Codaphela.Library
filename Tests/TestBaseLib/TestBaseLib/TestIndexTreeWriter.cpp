@@ -6,6 +6,8 @@
 #include "BaseLib/GlobalMemory.h"
 #include "TestLib/Assert.h"
 #include "BaseLib/IndexTreeWriter.h"
+#include "BaseLib/DataMemory.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

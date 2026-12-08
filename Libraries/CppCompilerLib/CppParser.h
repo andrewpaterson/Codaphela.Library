@@ -25,10 +25,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayInt64.h"
 #include "CppTokeniser.h"
-#include "CTReservedWord.h"
 #include "CPPSyntaxes.h"
-#include "CPPHeaderIndex.h"
 #include "CppTokenCursor.h"
+#include "CPPSyntaxEnums.h"
+
+
+class CCPPHeaderIndex;
+class CSourceFile;
 
 
 //What parsing a declaration or statement changes as it goes and puts back when it ends: the scope, how deep in

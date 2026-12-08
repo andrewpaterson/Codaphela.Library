@@ -21,7 +21,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "ScratchPad.h"
-#include "MemoryStack.h"
 #include "DataMacro.h"
 #include "Numbers.h"
 

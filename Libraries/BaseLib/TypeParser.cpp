@@ -27,6 +27,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "TypeParser.h"
 #include "PointerFunctions.h"
 #include "Numbers.h"
+#include "Float32Vec3.h"
+#include "Float32Vec4.h"
+#include "Date.h"
+#include "Float32Vec2.h"
+#include "Number.h"
+#include "TextParser.h"
 
 
 //////////////////////////////////////////////////////////////////////////

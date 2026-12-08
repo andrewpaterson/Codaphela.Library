@@ -21,7 +21,6 @@ along with Codaphela KicadLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __KICAD_SCHEM_SUBNET_GRAPH_H__
 #define __KICAD_SCHEM_SUBNET_GRAPH_H__
 #include "BaseLib/ArrayInt.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "KicadSchemSubnet.h"
 
 

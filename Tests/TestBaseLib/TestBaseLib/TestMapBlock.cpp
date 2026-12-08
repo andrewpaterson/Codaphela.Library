@@ -9,6 +9,7 @@
 #include "BaseLib/StdRandom.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/LogString.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
 #include "WordKey.h"

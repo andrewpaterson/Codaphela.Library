@@ -1,5 +1,6 @@
 #include "BaseLib/LeakDetector.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 void TestPrimitiveTypes(void);

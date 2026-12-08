@@ -2,6 +2,7 @@
 #define __SHARED_MEMORY_QUEUE_PRODUCER_THREAD_H__
 #include "ThreadLib/SharedMemoryQueue.h"
 #include "ThreadLib/Thread.h"
+#include "ThreadLib/ThreadStarter.h"
 #include "SharedMemoryQueueTheadElement.h"
 #include "TestSharedMemoryQueue.h"
 #include "SharedMemoryQueueConsumerThread.h"

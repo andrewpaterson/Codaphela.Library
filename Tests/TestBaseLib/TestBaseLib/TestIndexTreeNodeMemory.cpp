@@ -1,7 +1,6 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/IndexTreeMemory.h"
 #include "TestLib/Assert.h"
-#include "TestIndexTreeObject.h"
 #include "TestIndexTreeMemory.h"
 
 

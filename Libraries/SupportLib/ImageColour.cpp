@@ -22,6 +22,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
+#include "BaseLib/ArraySize.h"
 #include "ImageColour.h"
 
 

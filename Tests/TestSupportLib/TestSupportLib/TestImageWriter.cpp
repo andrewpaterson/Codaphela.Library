@@ -1,10 +1,9 @@
-#include "SupportLib/Image.h"
-#include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
+#include "TestLib/Assert.h"
+#include "SupportLib/Image.h"
 #include "SupportLib/ImageReader.h"
 #include "SupportLib/ImageWriter.h"
-#include "TestLib/Assert.h"
 #include "AssertImage.h"
 
 

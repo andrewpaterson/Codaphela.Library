@@ -2,6 +2,7 @@
 #include "BaseLib/FileCompare.h"
 #include "BaseLib/Memory32.h"
 #include "AssertFile.h"
+#include "AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

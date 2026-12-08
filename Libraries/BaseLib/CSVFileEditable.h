@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __CSV_FILE_EDITABLE_H__
 #define __CSV_FILE_EDITABLE_H__
 #include "Chars.h"
-#include "FileIO.h"
 #include "CSVFile.h"
 #include "ArrayChars.h"
 

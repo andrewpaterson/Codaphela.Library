@@ -24,6 +24,7 @@ along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/GeometricTypes.h"
 #include "BaseLib/Validation.h"
 #include "AssertStatistics.h"
+#include "BaseLib/Float32Vec3.h"
 #include "AssertStringHelper.h"
 
 

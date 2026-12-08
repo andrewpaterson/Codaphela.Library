@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "W65DataOperation.h"
 #include "W65C02InstructionFactory.h"
 #include "W65C02.h"
+#include "Timeline.h"
 
 
 //////////////////////////////////////////////////////////////////////////

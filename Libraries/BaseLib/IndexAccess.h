@@ -1,9 +1,7 @@
 #ifndef __INDEX_ACCESS_H__
 #define __INDEX_ACCESS_H__
-#include "Define.h"
 #include "Chars.h"
 #include "PrimitiveTypes.h"
-#include "TemporaryMemory.h"
 #include "IndexTreeIterator.h"
 
 

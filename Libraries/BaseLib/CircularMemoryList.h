@@ -1,6 +1,5 @@
 #ifndef __CIRCULAR_MEMORY_LIST_H__
 #define __CIRCULAR_MEMORY_LIST_H__
-#include "Define.h"
 #include "ArrayVoidPtr.h"
 #include "MemoryCacheDescriptor.h"
 

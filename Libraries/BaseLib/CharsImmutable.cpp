@@ -28,6 +28,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileReader.h"
 #include "DebugOutput.h"
 #include "CharsImmutable.h"
+#include "Chars.h"
 
 
 //////////////////////////////////////////////////////////////////////////

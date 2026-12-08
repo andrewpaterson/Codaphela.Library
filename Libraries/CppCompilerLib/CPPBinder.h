@@ -22,19 +22,19 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_BINDER_H__
 #include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
-#include "BaseLib/ArrayTemplatePtr.h"
 #include "CPPSyntaxes.h"
-#include "CPPSymbol.h"
 #include "CPPFunction.h"
-#include "CPPClass.h"
-#include "CPPVariable.h"
 #include "CPPNames.h"
-#include "CPPTemplate.h"
 #include "CPPOverloads.h"
 #include "CPPAccess.h"
-#include "CPPLambda.h"
 
 
+class CCPPSymbol;
+class CCPPClass;
+struct SCPPField;
+class CCPPVariable;
+class CCPPTemplateArguments;
+struct SCPPLambdaCapture;
 class CCPPUnit;
 class CCPPContext;
 class CCPP65Types;

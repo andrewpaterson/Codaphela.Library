@@ -25,9 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <windows.h>
 //#undef XINPUT_USE_9_1_0
 #include <xinput.h>
-#include "BaseLib/Define.h"
 #include "InputLib/InputDevices.h"
-#include "InputLib/InputDeviceValue.h"
 #include "InputLib/NativeDetail.h"
 #define MAX_XINPUT_CONTROLLERS	4
 

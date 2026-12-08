@@ -21,18 +21,20 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_65_BUILDER_H__
 #define __C_P_P_65_BUILDER_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/ArrayTemplatePtr.h"
 #include "Assembler65Lib/Asm65Object.h"
-#include "Assembler65Lib/Asm65Linker.h"
 #include "Project.h"
 #include "CPPTarget.h"
-#include "AssemblerLib/AsmProfile.h"
-#include "CPP65Assembly.h"
 #include "CPPCompileStatistics.h"
 #include "CPPBuild.h"
 #include "CPPProgramLinker.h"
 #include "CPPUnitSchedule.h"
+
+
+class CAsm65Output;
+class CAsmLineTable;
+class CAsmDebugInfo;
+class CAsm65Linker;
+class CAsmProfile;
 
 
 //Builds a program for a target (SetTarget, before anything is added; there is no default: CCPPTarget65C64, or

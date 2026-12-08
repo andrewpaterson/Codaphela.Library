@@ -8,6 +8,7 @@
 #include "BaseLib/ArrayChar.h"
 #include "BaseLib/PointerFunctions.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

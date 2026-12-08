@@ -11,6 +11,7 @@
 #include "BaseLib/IndexTreeFileKeyDiagnosticCountingCallback.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "TestIndexTreeFile.h"
 
 

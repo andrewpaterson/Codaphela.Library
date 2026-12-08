@@ -21,11 +21,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __P_P_BLOCK_H__
 #define __P_P_BLOCK_H__
 #include "BaseLib/MemoryStackExtended.h"
-#include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/ArrayIntAndPointer.h"
-#include "DefineMap.h"
 #include "PPTokenBlockIndex.h"
 #include "PPLine.h"
+
+
+class CArrayIntAndPointer;
+class CPPTokenMemory;
 
 
 class CPPBlock : public CPPTokenListHolder

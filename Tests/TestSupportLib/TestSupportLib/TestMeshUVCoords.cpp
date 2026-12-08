@@ -1,4 +1,3 @@
-#include "SupportLib/MeshUVCoords.h"
 #include "TestLib/Assert.h"
 
 

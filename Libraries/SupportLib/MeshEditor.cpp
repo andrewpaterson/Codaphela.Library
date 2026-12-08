@@ -21,9 +21,8 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
-#include "Mesh.h"
-#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
+#include "Mesh.h"
 #include "MeshEditor.h"
 #include "MeshPolygonCut.h"
 

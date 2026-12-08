@@ -25,6 +25,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSymbol.h"
 #include "CPPVariable.h"
 #include "CPPUnitData.h"
+#include "CPP65Type.h"
 
 
 class CCPPUnit;

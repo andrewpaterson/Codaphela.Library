@@ -25,8 +25,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 #include "LinkedListBlock.h"
 #include "LinkedListTemplate.h"
-#include "IntegerHelper.h"
-#include "SlabAllocator.h"
 
 
 #define FREE_LIST_MAGIC	0x7b

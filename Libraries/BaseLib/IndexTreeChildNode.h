@@ -1,6 +1,5 @@
 #ifndef __INDEX_TREE_CHILD_NODE_H__
 #define __INDEX_TREE_CHILD_NODE_H__
-#include "Define.h"
 #include "FileIndex.h"
 
 

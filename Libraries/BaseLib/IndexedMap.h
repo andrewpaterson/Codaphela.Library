@@ -4,7 +4,9 @@
 #include "MapLongTemplate.h"
 #include "IndexedFilesEvictionCallback.h"
 #include "IndexedDataCommon.h"
-#include "IndexedFilesEvicting.h"
+
+
+class CIndexedDataEvictionCallback;
 
 
 class CIndexedMap : public CIndexedDataCommon, public CIndexedFilesEvictionCallback

@@ -51,6 +51,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "SourceFile.h"
 #include "BaseLib/ArrayInt64.h"
 #include "CPPIndex.h"
+#include "CPPSemanticPass.h"
+#include "CPPSyntaxEnums.h"
 
 
 //A name more than this many columns before a place doesn't cover it (FindSymbolAt).

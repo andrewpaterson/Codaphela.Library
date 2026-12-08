@@ -1,5 +1,4 @@
 #include "BaseLib/GlobalMemory.h"
-#include "BaseLib/LogString.h"
 #include "BaseLib/LocalMallocatorConstructors.h"
 #include "BaseLib/DataOrderers.h"
 #include "BaseLib/IndexTemplateTemplate.h"

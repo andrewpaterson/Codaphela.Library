@@ -1,4 +1,6 @@
 #include "SupportLib/ImageColourConverter.h"
+#include "SupportLib/ImageDivider.h"
+#include "SupportLib/ImageDividerNumbers.h"
 #include "TestLib/Assert.h"
 #include "SpaceCrusade.h"
 

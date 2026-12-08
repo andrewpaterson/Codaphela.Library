@@ -20,10 +20,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __P_P_BLOCK_SET_H__
 #define __P_P_BLOCK_SET_H__
-#include "PPBlock.h"
-#include "DefineMap.h"
-#include "PPTokenMemory.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "PPBlock.h"
+#include "PPTokenMemory.h"
 
 
 typedef CArrayTemplatePtr<CPPBlock>	CArrayPPBlocks;

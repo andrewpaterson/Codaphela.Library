@@ -2,6 +2,7 @@
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/SafeArrayBlock.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

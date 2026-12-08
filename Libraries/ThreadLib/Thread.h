@@ -1,14 +1,15 @@
 #ifndef __THREAD_H__
 #define __THREAD_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/Killable.h"
 #include "BaseLib/Constructable.h"
 #include "BaseLib/ArrayTemplateEmbeddedPtr.h"
+#include "BaseLib/NativeThread.h"
 #include "ThreadState.h"
 #include "ThreadStateNotifier.h"
-#include "ThreadStarter.h"
-#include "BaseLib/NativeThread.h"
 #include "AtomicInt.h"
+
+
+class CThreadStarter;
 
 
 class CThread : public CConstructable, public CKillable

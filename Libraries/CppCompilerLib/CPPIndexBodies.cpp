@@ -37,6 +37,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxInitDeclarator.h"
 #include "CPPIndex.h"
 #include "CPPIndexBodies.h"
+#include "CPPSyntaxEnums.h"
 
 
 //Counts the statements under a node, CountCPPStatements's.

@@ -19,7 +19,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "CTInt.h"
-#include "CppTokeniser.h"
 
 
 //////////////////////////////////////////////////////////////////////////

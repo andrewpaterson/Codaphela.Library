@@ -4,6 +4,7 @@
 #include "BaseLib/TextFile.h"
 #include "ThreadLib/ProcessFork.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

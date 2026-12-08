@@ -2,6 +2,7 @@
 #include "BaseLib/IntegerHelper.h"
 #include "BaseLib/ArrayUint16.h"
 #include "BaseLib/UTF16.h"
+#include "BaseLib/SystemAllocator.h"
 #include "TestLib/Assert.h"
 
 

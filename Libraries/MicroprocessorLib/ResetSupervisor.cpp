@@ -19,12 +19,14 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/Logger.h"
 #include "LongTime.h"
 #include "Timeline.h"
 #include "TickEvent.h"
 #include "StateXMLFields.h"
 #include "ResetSupervisor.h"
+
+
+class CSubcircuitSimulation;
 
 
 //////////////////////////////////////////////////////////////////////////

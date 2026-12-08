@@ -5,6 +5,7 @@
 #include "IndexTree.h"
 #include "IndexedFilesEvictionCallback.h"
 #include "IndexedFilesEvicting.h"
+#include "MapHelper.h"
 
 
 //////////////////////////////////////////////////////////////////////////

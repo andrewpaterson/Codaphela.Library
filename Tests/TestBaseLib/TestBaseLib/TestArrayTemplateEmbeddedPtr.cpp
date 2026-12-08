@@ -1,6 +1,5 @@
 #include "BaseLib/ArrayTemplateEmbeddedPtr.h"
 #include "TestLib/Assert.h"
-#include "ArrayTemplateTestClasses.h"
 
 
 //////////////////////////////////////////////////////////////////////////

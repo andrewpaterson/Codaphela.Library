@@ -30,6 +30,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/Unknowns.h"
 #include "StandardLib/ObjectWriter.h"
 #include "StandardLib/ObjectReader.h"

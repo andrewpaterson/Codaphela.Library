@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALCULATOR_SYMBOLS_H__
 #define __CALCULATOR_SYMBOLS_H__
-#include "Define.h"
 #include "Chars.h"
 #include "CalculatorOperator.h"
 

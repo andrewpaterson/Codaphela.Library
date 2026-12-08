@@ -1,6 +1,7 @@
 #include "BaseLib/MD5HashFile.h"
 #include "BaseLib/FileIO.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

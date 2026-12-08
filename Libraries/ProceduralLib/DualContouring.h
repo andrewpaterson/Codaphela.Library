@@ -21,9 +21,9 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __DUAL_CONTOURING_H__
 #define __DUAL_CONTOURING_H__
 #include "SupportLib/MeshEditor.h"
-#include "IsosurfaceGrid.h"
-#include "IsosurfaceFit.h"
 #include "MarchingCubes.h"
+
+
 
 
 //Which piece of a cell's surface each of its edges' crossings is on (SMarchingCubesCase::aiEdgePieces).

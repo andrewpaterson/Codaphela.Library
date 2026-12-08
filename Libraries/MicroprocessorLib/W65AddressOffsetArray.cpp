@@ -1,3 +1,4 @@
+#include "BaseLib/IntegerHelper.h"
 #include "W65Address.h"
 #include "W65AddressOffsetArray.h"
 

@@ -19,7 +19,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "ObjectReader.h"
-#include "ObjectWriter.h"
 #include "Objects.h"
 #include "String.h"
 

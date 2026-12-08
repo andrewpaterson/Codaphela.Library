@@ -28,6 +28,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/LogString.h"
 #include "Channels.h"
 #include "BaseLib/ErrorHandler.h"
+#include "BaseLib/ArrayInt.h"
 
 
 //////////////////////////////////////////////////////////////////////////

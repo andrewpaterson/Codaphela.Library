@@ -20,11 +20,15 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/Define.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "WindowLib/NativeWindowFactory.h"
 #include "X11Clipboard.h"
+
+
+class CWindow;
+class CCanvas;
+class CClipboard;
 
 
 //The X11 headers #define None, Bool, Status, True, False and others so they are only included by the .cpp files, after

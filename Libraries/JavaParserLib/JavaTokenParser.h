@@ -21,11 +21,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __JAVA_TOKEN_PARSER_H__
 #define __JAVA_TOKEN_PARSER_H__
 #include "BaseLib/TextParser.h"
-#include "BaseLib/ArrayChars.h"
 #include "BaseLib/Logger.h"
-#include "JavaTokenMemory.h"
-#include "JavaTokenDefinitions.h"
-#include "JavaTokenKeyword.h"
+
+
+class CJavaToken;
+class CJavaTokenMemory;
+class CJavaTokenDefinitions;
 
 
 class CJavaTokenParser

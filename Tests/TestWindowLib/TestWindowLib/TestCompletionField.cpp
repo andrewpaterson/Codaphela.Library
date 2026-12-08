@@ -1,7 +1,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
-#include "StandardLib/ClassDefines.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/FillContainer.h"
 #include "WindowLib/JewelTheme.h"
@@ -10,7 +10,6 @@
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/AssertGeometric.h"
 #include "TestLib/AssertFile.h"
-#include "ScriptFramesTick.h"
 #include "TestMenu.h"
 
 

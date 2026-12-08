@@ -8,6 +8,7 @@
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowTheme.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 void TestRefWindow(void);

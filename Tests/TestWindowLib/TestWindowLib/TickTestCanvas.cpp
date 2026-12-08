@@ -1,5 +1,4 @@
 #include "StandardLib/ClassDefines.h"
-#include "SupportLib/ColourARGB32.h"
 #include "WindowLib/Window.h"
 #include "TickTestCanvas.h"
 

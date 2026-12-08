@@ -27,8 +27,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileIO.h"
 #include "FileBasic.h"
 #include "DiskFile.h"
-#include "AbstractFile.h"
-#include "ListVariable.h"
 #include "LogFile.h"
 
 

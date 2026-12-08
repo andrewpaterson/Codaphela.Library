@@ -32,20 +32,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define CPP65_BACKEND_SCRATCH_CHUNK	(256 KB)	//The back end's arena (CCPPUnit::GetBackendScratch) grows by chunks this big.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/ArrayUint8.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ScratchPadAllocator.h"
-#include "BaseLib/ArrayInt.h"
-#include "BaseLib/ArrayInt64.h"
-#include "BaseLib/MapLongTemplate.h"
-#include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "CPPSyntaxes.h"
-#include "CPPSymbol.h"
 #include "CPP65Type.h"
 #include "CPPVariable.h"
 #include "CPPFunction.h"
 #include "CPPTemplate.h"
-#include "CPPClass.h"
 #include "CPPClassLayout.h"
 #include "CPPMangler.h"
 #include "CPPContext.h"
@@ -60,17 +53,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPEnums.h"
 #include "CPPAttributes.h"
 #include "CPPDeduction.h"
-#include "IRImports.h"
-#include "AssemblerLib/AsmProfile.h"
 #include "CPPTarget.h"
-#include "CPPErrors.h"
-#include "Config.h"
 #include "CPP65Assembly.h"
 #include "CPP65TypeChecker.h"
 #include "CPPCompileStatistics.h"
-#include "CPPCompileOptions.h"
 #include "CPPLambda.h"
-#include "CPPTypeWriter.h"
 #include "CPPConstantFolder.h"
 #include "CPPClosures.h"
 #include "CPPClassData.h"
@@ -84,6 +71,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPInstantiator.h"
 
 
+class CCPPSymbol;
+class CCPPClass;
+class CIRImports;
+class CAsmProfile;
+class CCPPErrors;
+class CCPPCompileOptions;
 class CCTString;
 class CCTUserLiteral;
 //How well an argument converts to a parameter, best last.

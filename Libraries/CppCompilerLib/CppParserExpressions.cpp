@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CTIdentifier.h"
 #include "CTUserLiteral.h"
 #include "CppParser.h"
+#include "CPPSyntaxEnums.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,12 +21,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_VARIABLE_H__
 #define __C_P_P_VARIABLE_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/ArrayTemplatePtr.h"
-#include "CPPSymbol.h"
-#include "CPP65Type.h"
 
 
+class CCPPSymbol;
+struct SCPP65Type;
 class CCPPFunction;
 
 

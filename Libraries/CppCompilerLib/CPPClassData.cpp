@@ -20,6 +20,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "CPPUnit.h"
 #include "CPPClassData.h"
+#include "CPPSyntaxEnums.h"
+#include "CPPTypeWriter.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -4,6 +4,8 @@
 #include "Logger.h"
 #include "LogString.h"
 #include "Mallocators.h"
+#include "GlobalMemoryAllocator.h"
+#include "LocalMallocator.h"
 
 
 //////////////////////////////////////////////////////////////////////////

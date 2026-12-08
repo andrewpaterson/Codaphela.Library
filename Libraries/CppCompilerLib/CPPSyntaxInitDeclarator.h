@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_SYNTAX_INIT_DECLARATOR_H__
 #define __C_P_P_SYNTAX_INIT_DECLARATOR_H__
 #include "CPPSyntax.h"
+#include "CPPSyntaxEnums.h"
 
 
 class CCPPSyntaxDeclarator;

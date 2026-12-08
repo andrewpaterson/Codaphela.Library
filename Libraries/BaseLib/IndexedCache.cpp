@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 #include "IndexedDataDescriptor.h"
 #include "IndexedCache.h"
+#include "IndexedGeneral.h"
 
 
 //////////////////////////////////////////////////////////////////////////

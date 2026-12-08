@@ -22,7 +22,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Numbers.h"
-#include "BaseLib/FloatHelper.h"
 #include "MeshEditor.h"
 #include "MeshDiscEditor.h"
 #include "MeshRingEditor.h"

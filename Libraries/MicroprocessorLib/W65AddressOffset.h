@@ -1,10 +1,10 @@
 #ifndef __ADDRESS_OFFSET_H__
 #define __ADDRESS_OFFSET_H__
 #include "BaseLib/PrimitiveTypes.h"
-#include "BaseLib/Chars.h"
 #include "W65BusCycleParameter.h"
 
 
+class CW65CCore;
 class CW65Address;
 class CW65AddressOffset : public CW65BusCycleParameter
 {

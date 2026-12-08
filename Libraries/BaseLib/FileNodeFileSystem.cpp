@@ -21,8 +21,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "FileUtil.h"
-#include "ErrorTypes.h"
-#include "FileIO.h"
 #include "FileNodeFileSystem.h"
 
 

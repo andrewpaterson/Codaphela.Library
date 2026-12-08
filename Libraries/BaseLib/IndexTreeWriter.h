@@ -1,9 +1,10 @@
 #ifndef __INDEX_TREE_WRITER_H__
 #define __INDEX_TREE_WRITER_H__
 #include "IndexTreeMemory.h"
-#include "IndexTreeFile.h"
-#include "IndexTreeNodeFile.h"
-#include "IndexedFiles.h"
+
+
+class CIndexTreeFile;
+class CIndexTreeNodeFile;
 
 
 class CIndexTreeWriter

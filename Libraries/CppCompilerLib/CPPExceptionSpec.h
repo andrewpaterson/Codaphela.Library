@@ -20,7 +20,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __C_P_P_EXCEPTION_SPEC_H__
 #define __C_P_P_EXCEPTION_SPEC_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "CPP65Type.h"
 
 

@@ -3,6 +3,7 @@
 #include "BaseLib/Timer.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileBasic.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/ClearCanvasDraw.h"

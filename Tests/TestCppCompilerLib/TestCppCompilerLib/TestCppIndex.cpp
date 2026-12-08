@@ -8,6 +8,9 @@
 #include "CppCompilerLib/CPPSyntaxes.h"
 #include "CppCompilerLib/CPP65Type.h"
 #include "CppCompilerLib/CPPTargetHost.h"
+#include "CppCompilerLib/CPPSemanticPass.h"
+#include "CppCompilerLib/CPPTarget.h"
+#include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
 
 

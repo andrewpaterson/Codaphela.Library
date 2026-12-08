@@ -1,9 +1,13 @@
 #ifndef __GERBER_APERTURE_MACRO_POLYGON_H__
 #define __GERBER_APERTURE_MACRO_POLYGON_H__
-#include "BaseLib/Chars.h"
 #include "GerberExpression.h"
 #include "GerberExpressionPosition.h"
 #include "GerberApertureMacro.h"
+
+
+class CCalculatorSymbols;
+class CGerberMacroVariables;
+class CGerberEvaluatedPrimitives;
 
 
 class CGerberApertureMacroPolygon : public CGerberApertureMacro

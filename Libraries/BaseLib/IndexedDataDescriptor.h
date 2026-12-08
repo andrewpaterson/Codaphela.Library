@@ -23,10 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __INDEXED_DATA_DESCRIPTOR_H__
 #define __INDEXED_DATA_DESCRIPTOR_H__
 #include "ArrayTemplate.h"
-#include "Define.h"
-#include "AbstractFile.h"
 #include "FileIndex.h"
-#include "IndexedGeneral.h"
 
 
 struct SIndexedFileDataDescriptor

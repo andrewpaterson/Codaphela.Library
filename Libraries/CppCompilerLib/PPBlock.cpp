@@ -19,8 +19,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "PPBlock.h"
-#include "PPBlockSet.h"
-#include "TokenHelper.h"
+#include "BaseLib/ArrayIntAndPointer.h"
+
+
+class CPPTokenMemory;
 
 
 //////////////////////////////////////////////////////////////////////////

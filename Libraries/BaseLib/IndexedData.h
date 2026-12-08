@@ -23,12 +23,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __INDEXED_DATA_H__
 #define __INDEXED_DATA_H__
 #include "TemporaryMemory.h"
-#include "MemoryFile.h"
 #include "DurableFileController.h"
 #include "IndexedFilesEvictionCallback.h"
 #include "IndexedDataCommon.h"
 #include "IndexedDescriptorsFile.h"
 #include "IndexedDataConfig.h"
+
+
 
 
 class CIndexedData : public CIndexedDataCommon, public CIndexedFilesEvictionCallback

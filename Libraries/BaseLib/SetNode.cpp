@@ -1,8 +1,6 @@
 #include "DataMacro.h"
-#include "SetBlock.h"
 #include "StringHelper.h"
 #include "SetNode.h"
-#include "Chars.h"
 
 
 //////////////////////////////////////////////////////////////////////////

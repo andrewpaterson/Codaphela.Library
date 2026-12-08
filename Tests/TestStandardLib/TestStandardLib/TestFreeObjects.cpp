@@ -8,7 +8,6 @@
 #include "BaseLib/SequenceFactory.h"
 #include "BaseLib/ValueIndexedDataConfig.h"
 #include "BaseLib/ValueNamedIndexesConfig.h"
-#include "BaseLib/NamedIndexedHeader.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/FreeObjects.h"
 #include "StandardLib/String.h"

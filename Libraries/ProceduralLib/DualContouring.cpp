@@ -22,6 +22,7 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "MarchingCubes.h"
 #include "DualContouring.h"
+#include "IsosurfaceFit.h"
 
 
 //////////////////////////////////////////////////////////////////////////

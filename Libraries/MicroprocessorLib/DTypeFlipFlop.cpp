@@ -18,10 +18,13 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
 #include "StateXMLFields.h"
 #include "DTypeFlipFlop.h"
+
+
+class CTimeline;
+class CSubcircuitSimulation;
 
 
 //////////////////////////////////////////////////////////////////////////

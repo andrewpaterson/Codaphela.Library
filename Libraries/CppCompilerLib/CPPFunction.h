@@ -23,10 +23,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayTemplatePtr.h"
-#include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "CPPSyntaxes.h"
-#include "CPPSymbol.h"
 #include "CPPExceptionSpec.h"
 #include "CPP65Type.h"
 

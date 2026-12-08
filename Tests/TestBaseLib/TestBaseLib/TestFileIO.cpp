@@ -8,6 +8,10 @@
 #include "BaseLib/TreeBlock.h"
 #include "BaseLib/SystemAllocator.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/MapStringInt.h"
+#include "BaseLib/MapStringPrimitive.h"
 #include "TestLib/Assert.h"
 #include "FileIOTestObjects.h"
 

@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __FILE_NODE_SYSTEM_FILE_H__
 #define __FILE_NODE_SYSTEM_FILE_H__
 #include "AbstractFile.h"
+#include "Chars.h"
 
 
 class CFileNodeSystemFile

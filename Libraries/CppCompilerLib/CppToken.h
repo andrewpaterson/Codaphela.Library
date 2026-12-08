@@ -20,7 +20,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __C_P_P_TOKEN_H__
 #define __C_P_P_TOKEN_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/Chars.h"
 #include "GeneralToken.h"
 #include "CppTokens.h"

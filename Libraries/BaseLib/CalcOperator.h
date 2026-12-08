@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Define.h"
 #include "Number.h"
 #include "CalcObject.h"
+#include "CalculatorError.h"
 
 
 enum ECalcOperator

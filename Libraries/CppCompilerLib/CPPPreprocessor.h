@@ -21,28 +21,22 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __PREPROCESSOR_H__
 #define __PREPROCESSOR_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/MapPtrPtr.h"
-#include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "DefineMap.h"
 #include "SpecialOperatorMap.h"
 #include "ConditionalStack.h"
 #include "PreprocessorLexer.h"
 #include "PPDirective.h"
-#include "PPText.h"
-#include "PPTextWithSource.h"
-#include "PPHashes.h"
 #include "Library.h"
-#include "TranslationUnit.h"
 #include "HeaderFiles.h"
-#include "PreprocessorPosition.h"
-#include "HeaderNameMapStack.h"
 #include "PreprocessedTokens.h"
 #include "CPPErrors.h"
 #include "PPHeaderCache.h"
 #include "PPSourceStack.h"
 #include "PPIncludes.h"
 #include "CPPMacroExpander.h"
-#include "BaseLib/ArrayTemplatePtr.h"
+
+
+struct SPreprocessorPosition;
 
 
 typedef CArrayTemplate<CHeaderFiles> CArrayHeaderNameMap;

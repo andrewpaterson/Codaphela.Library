@@ -10,6 +10,7 @@
 #include "BaseLib/LocalMallocatorConstructors.h"
 #include "BaseLib/DataOrderers.h"
 #include "BaseLib/IndexPrimitiveTemplate.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
 #include "WordKey.h"

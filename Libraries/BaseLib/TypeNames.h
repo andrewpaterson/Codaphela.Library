@@ -24,6 +24,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __TYPE_NAMES_H__
 #include "DataTypes.h"
 #include "MapStringInt.h"
+#include "Chars.h"
 
 
 struct STypeName

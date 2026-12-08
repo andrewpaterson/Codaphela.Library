@@ -34,6 +34,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "PPConditional.h"
 #include "PPInclude.h"
 #include "PPDirective.h"
+#include "PPBlockSet.h"
+#include "PPBlockSetArray.h"
+#include "PPTokenMemory.h"
 
 
 //////////////////////////////////////////////////////////////////////////

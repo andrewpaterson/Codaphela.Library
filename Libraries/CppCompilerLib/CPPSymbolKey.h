@@ -22,10 +22,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_SYMBOL_KEY_H__
 #include "BaseLib/Chars.h"
 #include "CppTokeniser.h"
-#include "CPPSyntaxTree.h"
-#include "CPPNameCharacters.h"
 
 
+class CCPPSyntax;
+class CCPPSyntaxTree;
+class CCPPSymbol;
 class CCPPSyntaxDeclarator;
 class CCPPSyntaxFunctionSuffix;
 class CCPPSyntaxParameter;

@@ -1,6 +1,5 @@
 #ifndef __FONT_IMPORT_PARAMETERS_H__
 #define __FONT_IMPORT_PARAMETERS_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/Int32Vec2.h"
 

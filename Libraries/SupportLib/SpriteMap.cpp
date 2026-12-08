@@ -21,7 +21,6 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/PointerFunctions.h"
 #include "StandardLib/Objects.h"
 #include "ImageCelBlitterCache.h"
 #include "SpriteMap.h"

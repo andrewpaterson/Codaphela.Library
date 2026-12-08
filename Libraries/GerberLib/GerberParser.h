@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __GERBER_PARSER_H__
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/TextParser.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberCommands.h"
 
 

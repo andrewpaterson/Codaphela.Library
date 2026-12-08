@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
 #include "BaseLib/CalculatorParser.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberString.h"
 #include "GerberWhitespace.h"
 #include "GerberIdentifier.h"

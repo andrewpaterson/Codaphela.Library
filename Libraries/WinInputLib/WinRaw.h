@@ -24,15 +24,14 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __WIN_RAW_H__
 #include <winreg.h>
 #include <mmsystem.h>
-#include "BaseLib/Define.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
-#include "BaseLib/GuidClass.h"
 #include "InputLib/InputDevices.h"
-#include "InputLib/InputDeviceValue.h"
 #include "InputLib/NativeDetail.h"
 
-#include "InputLib/KeyboardKeyList.h"
+
+
+class CGuidClass;
 
 
 //Milliseconds: a WM_INPUT's time older than this is taken as now.

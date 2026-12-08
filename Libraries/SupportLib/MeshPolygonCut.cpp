@@ -21,6 +21,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/GeometricTypes.h"
+#include "BaseLib/Float64Vec2.h"
+#include "BaseLib/Float64Vec3.h"
 #include "MeshDefines.h"
 #include "MeshEditor.h"
 #include "MeshPolygonCut.h"

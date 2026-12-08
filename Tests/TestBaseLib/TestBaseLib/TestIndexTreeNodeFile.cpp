@@ -5,6 +5,7 @@
 #include "TestLib/Assert.h"
 #include "BaseLib/IndexTreeNodeFile.h"
 #include "BaseLib/IndexTreeFile.h"
+#include "TestLib/AssertStatistics.h"
 #include "TestIndexTreeFile.h"
 
 

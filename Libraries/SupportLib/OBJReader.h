@@ -24,7 +24,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #ifndef __OBJ_READER_H__
 #define __OBJ_READER_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "MeshCornerBuilder.h"
 #include "MeshEditorWrapper.h"
 

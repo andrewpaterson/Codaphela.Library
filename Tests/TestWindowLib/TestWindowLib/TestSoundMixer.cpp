@@ -4,6 +4,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/NativeThread.h"
 #include "BaseLib/CountingAllocator.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Sound.h"
 #include "SupportLib/SoundCel.h"

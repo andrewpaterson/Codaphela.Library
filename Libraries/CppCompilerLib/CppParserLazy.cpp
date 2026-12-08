@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxes.h"
 #include "CPPSyntaxBlock.h"
 #include "SourceFile.h"
+#include "CPPHeaderIndex.h"
 
 
 //The most variants of a header declaration (a header included with other macros) tried at one place; past them the

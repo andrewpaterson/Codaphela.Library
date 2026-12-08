@@ -2,7 +2,6 @@
 #include "IndexTreeEvictionStrategyFactory.h"
 #include "ValueNamedIndexesConfig.h"
 #include "ValueIndexedDataConfig.h"
-#include "IndexTreeEvictionStrategyDataOrderer.h"
 #include "CodabaseFactory.h"
 
 

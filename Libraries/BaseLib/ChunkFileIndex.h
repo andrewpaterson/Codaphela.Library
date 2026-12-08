@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __CHUNK_INDEX_H__
 #define __CHUNK_INDEX_H__
 #include "ArrayTemplate.h"
-#include "AbstractFile.h"
 #include "ChunkFileName.h"
 
 

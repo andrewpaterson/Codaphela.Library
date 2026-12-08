@@ -4,6 +4,7 @@
 #include "MicroprocessorLib/W65C02.h"
 #include "MicroprocessorLib/W65C02InstructionFactory.h"
 #include "MicroprocessorLib/W65C02Meta.h"
+#include "MicroprocessorLib/W65C02InstructionCodes.h"
 #include "TestLib/Assert.h"
 
 

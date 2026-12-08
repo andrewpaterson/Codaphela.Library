@@ -6,6 +6,7 @@
 #include "BaseLib/Logger.h"
 #include "ThreadLib/MainProcessDirector.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 int TestClientProcessMain(int argc, char* argv[]);
 int TestSharedMemoryProcessMain(int argc, char* argv[]);

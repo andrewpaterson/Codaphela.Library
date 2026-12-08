@@ -1,6 +1,5 @@
 #ifndef __GERBER_COMMAND_MODE_SET_H__
 #define __GERBER_COMMAND_MODE_SET_H__
-#include "BaseLib/Chars.h"
 #include "GerberCommand.h"
 
 

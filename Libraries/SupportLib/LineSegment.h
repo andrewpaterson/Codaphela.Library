@@ -22,6 +22,7 @@ along with Codaphela ShapeLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __LINE_SEGMENT_H__
 #include "BaseLib/ChunkFile.h"
 #include "BaseLib/GeometricTypes.h"
+#include "BaseLib/Float32Vec3.h"
 
 
 class CLineSegment

@@ -25,6 +25,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "TextParserConfig.h"
 
 
+class CTextParser;
+
+
 void SkipYAMLWhitespace(CTextParser* pcTextParser);
 bool IsYAMLWhitespace(char c);
 

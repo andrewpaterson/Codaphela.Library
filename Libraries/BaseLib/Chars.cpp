@@ -40,6 +40,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Chars.h"
 #include "Memory32.h"
 #include "PointerFunctions.h"
+#include "ArrayInt.h"
+#include "ExternalString.h"
 
 
 //////////////////////////////////////////////////////////////////////////

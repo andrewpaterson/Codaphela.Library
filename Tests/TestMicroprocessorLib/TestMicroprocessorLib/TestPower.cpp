@@ -2,6 +2,8 @@
 #include "MicroprocessorLib/GroupPins.h"
 #include "MicroprocessorLib/Register.h"
 #include "MicroprocessorLib/ResetSupervisor.h"
+#include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/PowerInPort.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
 

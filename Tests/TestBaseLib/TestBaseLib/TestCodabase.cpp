@@ -11,6 +11,7 @@
 #include "BaseLib/Codabase.h"
 #include "TestLib/Words.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

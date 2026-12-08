@@ -1,4 +1,3 @@
-#include "Define.h"
 #include "DataMacro.h"
 #include "SystemAllocator.h"
 #include "GlobalMemory.h"

@@ -1,9 +1,7 @@
 #ifndef __INSTRUCTION_FACTORY_H__
 #define __INSTRUCTION_FACTORY_H__
-#include "W65C816InstructionCodes.h"
 #include "W65Instruction.h"
 #include "W65C816InstructionCycleFactory.h"
-#include "W65C816.h"
 
 
 #define INSTRUCTIONS_SIZE 256 + 5

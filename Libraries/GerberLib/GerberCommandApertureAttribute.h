@@ -1,7 +1,6 @@
 #ifndef __GERBER_COMMAND_APERTURE_ATTRIBUTE_H__
 #define __GERBER_COMMAND_APERTURE_ATTRIBUTE_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayChars.h"
 #include "GerberCommandAttribute.h"
 
 

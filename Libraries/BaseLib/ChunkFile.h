@@ -22,14 +22,14 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CHUNK_FILE_H__
 #define __CHUNK_FILE_H__
-#include "Define.h"
 #include "ChunkFileHeader.h"
 #include "ChunkFileGeneral.h"
-#include "FileIO.h"
 #include "FileBasic.h"
 #include "MapStringInt.h"
 #include "ChunkStack.h"
-#include "HashFile.h"
+
+
+class CHashFile;
 
 
 //A file of named chunks.  Init writes zeros for the chunks' hashes and doesn't link MD5; InitHashed writes an MD5 hash of

@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __MARKUP_BASE_H__
 #define __MARKUP_BASE_H__
 #include "Chars.h"
-#include "Define.h"
 
 
 enum EMarkupType

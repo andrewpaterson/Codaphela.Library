@@ -21,6 +21,7 @@ along with Codaphela ShapeLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __RAY_H__
 #define __RAY_H__
 #include "BaseLib/GeometricTypes.h"
+#include "BaseLib/Float32Vec3.h"
 
 
 class CRay

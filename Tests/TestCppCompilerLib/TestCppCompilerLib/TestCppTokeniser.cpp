@@ -18,6 +18,7 @@
 #include "CppCompilerLib/CTString.h"
 #include "CppCompilerLib/CTUserLiteral.h"
 #include "CppCompilerLib/CTBoolean.h"
+#include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
 
 

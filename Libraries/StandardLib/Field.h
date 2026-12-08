@@ -22,11 +22,10 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __FIELD_H__
 #include "BaseLib/DataTypes.h"
 #include "BaseLib/Constructable.h"
-#include "BaseLib/Killable.h"
-#include "BaseLib/DatasIO.h"
 #include "Unknown.h"
 
 
+struct SDataIO;
 class CClass;
 class CClasses;
 class CField : public CUnknown

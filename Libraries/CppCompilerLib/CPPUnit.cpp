@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayBit.h"
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/PointerFunctions.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "SourceFile.h"
 #include "CTIdentifier.h"
 #include "CTReservedWord.h"
@@ -34,6 +35,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPTargetHost.h"
 #include "CPPUnit.h"
 #include "CPPSemanticPass.h"
+#include "CPPSyntaxEnums.h"
 
 
 //////////////////////////////////////////////////////////////////////////

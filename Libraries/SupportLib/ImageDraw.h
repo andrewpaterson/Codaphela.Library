@@ -1,14 +1,15 @@
 #ifndef __IMAGE_DRAW_H__
 #define __IMAGE_DRAW_H__
 #include "StandardLib/Pointer.h"
-#include "Image.h"
-#include "ImageAccessor.h"
 #include "ImageColour.h"
 #include "ColourARGB32.h"
 #include "ImageBlitter.h"
-#include "ImageRowBlitterFactory.h"
 #include "VectorRasteriser.h"
-#include "VectorShapes.h"
+
+
+class CInt32Rect;
+class CImage;
+class CImageAccessor;
 
 
 //Design page: Docs/libraries/supportlib/images.md

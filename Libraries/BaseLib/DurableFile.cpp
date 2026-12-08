@@ -24,9 +24,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "LogString.h"
 #include "FileBasic.h"
 #include "FileUtil.h"
-#include "PointerRemapper.h"
 #include "DiskFile.h"
-#include "ConstructorCall.h"
 #include "DurableFile.h"
 #include "DurableFileController.h"
 

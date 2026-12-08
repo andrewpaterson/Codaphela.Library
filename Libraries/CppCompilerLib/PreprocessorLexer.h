@@ -20,17 +20,14 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __PREPROCESSOR_LEXER_H__
 #define __PREPROCESSOR_LEXER_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/ExternalString.h"
 #include "SourceFile.h"
 #include "DirectiveMap.h"
 #include "PPDirective.h"
-#include "PPToken.h"
-#include "PPLine.h"
 #include "PPText.h"
-#include "PPTokenMemory.h"
 #include "PPComment.h"
+
+
 
 
 #define TOKENS_CHUNK_SIZE_TOKENISER	32

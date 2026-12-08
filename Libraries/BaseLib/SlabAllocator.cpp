@@ -21,7 +21,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "Logger.h"
-#include "IntegerHelper.h"
 #include "SlabAllocator.h"
 
 

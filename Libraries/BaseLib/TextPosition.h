@@ -2,7 +2,9 @@
 #define __TEXT_POSITION_H__
 #include "Define.h"
 #include "PrimitiveTypes.h"
-#include "ExternalString.h"
+
+
+class CExternalString;
 
 
 struct STextPosition

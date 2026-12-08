@@ -1,6 +1,7 @@
 #include "IndexTreeDataOrderer.h"
 #include "IndexTree.h"
 #include "Logger.h"
+#include "IndexTreeNode.h"
 
 
 //////////////////////////////////////////////////////////////////////////

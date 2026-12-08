@@ -6,6 +6,7 @@
 #include "CppCompilerLib/CppTokeniser.h"
 #include "CppCompilerLib/CppParser.h"
 #include "CppCompilerLib/CPPHighlighter.h"
+#include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
 
 

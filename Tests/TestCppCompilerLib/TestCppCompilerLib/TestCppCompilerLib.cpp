@@ -4,6 +4,7 @@
 #include <time.h>
 #include "BaseLib/LeakDetector.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "CppCompilerLib/CPP65Builder.h"
 #include "TestCppCompilerLibParts.h"
 

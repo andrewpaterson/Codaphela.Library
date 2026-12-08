@@ -5,6 +5,7 @@
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/FileCompare.h"
+#include "BaseLib/SystemAllocator.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 

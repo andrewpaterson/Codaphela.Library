@@ -25,6 +25,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/Pointer.h"
 #include "BaseImageRowBlitter.h"
+#include "ImageBlitterContext.h"
 
 
 class CImageRowBlitterContiguous : public CBaseImageRowBlitter

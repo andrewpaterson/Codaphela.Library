@@ -20,14 +20,14 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __NAMED_INDEXES_H__
 #define __NAMED_INDEXES_H__
-#include "Define.h"
 #include "MemoryCache.h"
 #include "LifeCycle.h"
 #include "DurableFileController.h"
-#include "IndexedFiles.h"
 #include "IndexTreeEvicting.h"
-#include "IndexTreeEvictionStrategyRandom.h"
 #include "NamedIndexesConfig.h"
+#include "IndexedGeneral.h"
+
+
 
 
 class CNamedIndexes : public CIndexTreeEvictionCallback, public CIndexTreeFileDataCallback

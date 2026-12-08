@@ -3,13 +3,13 @@
 #include "PrimitiveTypes.h"
 #include "IndexTreeEvicting.h"
 #include "IndexTreeEvictionCallback.h"
-#include "IndexedDataDescriptor.h"
 #include "IndexTreeEvictionStrategy.h"
 #include "IndexTreeEvictionCallbackWrapper.h"
 
-#include "IndexTreeEvictionStrategyRandom.h"
+#include "IndexedGeneral.h"
 
 
+class CIndexedDataDescriptor;
 class CIndexedDataCommon;
 class CIndexedDescriptorsFile : public CIndexTreeEvictionCallback, public CIndexTreeFileDataCallback
 {

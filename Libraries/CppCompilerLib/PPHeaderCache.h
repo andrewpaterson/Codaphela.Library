@@ -26,10 +26,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/HashMapTemplate.h"
 #include "BaseLib/Mutex.h"
 #include "PreprocessedTokens.h"
-#include "PPDirective.h"
 #include "NameSet.h"
+#include "SourceFile.h"
 
 
+class CPPDirective;
 class CHeaderFiles;
 
 

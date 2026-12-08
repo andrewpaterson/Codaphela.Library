@@ -19,7 +19,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "ObjectConverter.h"
-#include "Objects.h"
 #include "ObjectSingleSource.h"
 
 

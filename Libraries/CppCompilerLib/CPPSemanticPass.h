@@ -20,14 +20,14 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __C_P_P_SEMANTIC_PASS_H__
 #define __C_P_P_SEMANTIC_PASS_H__
-#include "CPPUnitObserver.h"
-#include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Chars.h"
+#include "CPPUnitObserver.h"
 #include "CPPErrors.h"
 #include "CPPTarget.h"
 #include "CPPCompileOptions.h"
+#include "CPP65Type.h"
 
 
 class CCPPSymbol;

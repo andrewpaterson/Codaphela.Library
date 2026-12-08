@@ -9,6 +9,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/LocalMallocatorConstructors.h"
 #include "BaseLib/DataOrderers.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

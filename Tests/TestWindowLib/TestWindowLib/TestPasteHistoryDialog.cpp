@@ -1,3 +1,4 @@
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "WindowLib/JewelTheme.h"
 #include "WindowLib/JewelColours.h"
 #include "WindowLib/ClearCanvasDraw.h"

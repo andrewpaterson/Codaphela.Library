@@ -24,8 +24,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #ifndef __MESH_UV_RIGID_H__
 #define __MESH_UV_RIGID_H__
 #include "BaseLib/Float32Vec2.h"
-#include "BaseLib/Float32Vec3.h"
 #include "MeshDefines.h"
+
+
+class SFloat32Vec3;
 
 
 //How many rounds FlattenRigid makes.

@@ -21,7 +21,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __GENERAL_TOKEN_H__
 #define __GENERAL_TOKEN_H__
 #include "BaseLib/MemoryStackExtended.h"
-#include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Constructable.h"
 
 

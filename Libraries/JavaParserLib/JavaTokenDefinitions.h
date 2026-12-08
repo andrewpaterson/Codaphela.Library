@@ -21,7 +21,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __JAVA_TOKEN_DEFINITIONS_H__
 #define __JAVA_TOKEN_DEFINITIONS_H__
 #include "BaseLib/TextParser.h"
-#include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePrimitive.h"
 #include "BaseLib/Logger.h"

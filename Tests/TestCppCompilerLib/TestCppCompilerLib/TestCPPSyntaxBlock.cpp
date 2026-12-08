@@ -3,6 +3,7 @@
 #include "CppCompilerLib/CppParser.h"
 #include "CppCompilerLib/CPPSyntaxes.h"
 #include "CppCompilerLib/CPPSyntaxBlock.h"
+#include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
 
 

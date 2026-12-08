@@ -29,6 +29,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseFontDraw.h"
 #include "Glyph.h"
 #include "Text.h"
+#include "Font.h"
 
 
 struct STextLayoutMark

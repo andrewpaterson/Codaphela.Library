@@ -5,6 +5,7 @@
 #include "IndexedCacheResult.h"
 #include "IndexedCache.h"
 #include "IndexWriteThrough.h"
+#include "IndexedGeneral.h"
 
 
 enum EClearCache

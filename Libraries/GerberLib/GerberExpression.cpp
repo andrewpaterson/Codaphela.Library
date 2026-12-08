@@ -1,6 +1,9 @@
 #include <math.h>
 #include "BaseLib/PointerFunctions.h"
 #include "BaseLib/CalculatorParser.h"
+#include "BaseLib/CalcBinaryExpression.h"
+#include "BaseLib/CalculatorSymbols.h"
+#include "BaseLib/CalcUnaryExpression.h"
 #include "GerberMacroVariables.h"
 #include "GerberExpression.h"
 

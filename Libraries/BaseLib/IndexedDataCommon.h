@@ -1,11 +1,12 @@
 #ifndef __INDEXED_DATA_COMMON_H__
 #define __INDEXED_DATA_COMMON_H__
 #include "IndexedGeneral.h"
-#include "IndexedDataDescriptor.h"
 #include "IndexedFilesEvicting.h"
-#include "IndexTreeEvictionCallback.h"
 #include "IndexWriteThrough.h"
-#include "IndexedDataEvictionCallback.h"
+
+
+class CIndexedDataDescriptor;
+class CIndexedDataEvictionCallback;
 
 
 class CIndexedDataCommon

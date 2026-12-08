@@ -1,7 +1,9 @@
-#include "BaseLib/Logger.h"
-#include "GerberMacroVariables.h"
 #include "GerberEvaluatedPrimitive.h"
 #include "GerberApertureMacroCenterLine.h"
+
+
+class CCalculatorSymbols;
+class CGerberMacroVariables;
 
 
 //////////////////////////////////////////////////////////////////////////

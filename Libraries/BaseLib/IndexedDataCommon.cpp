@@ -1,6 +1,7 @@
 #include "Logger.h"
 #include "IndexedCache.h"
 #include "IndexedDataCommon.h"
+#include "IndexedDataEvictionCallback.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "InputDeviceCopyContext.h"
 
 #include "BaseLib/TextFile.h"
+#include "BaseLib/ArrayInt.h"
 
 //////////////////////////////////////////////////////////////////////////
 //

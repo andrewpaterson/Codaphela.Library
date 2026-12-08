@@ -2,6 +2,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/StdRandom.h"
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/FreeObjects.h"
 #include "SupportLib/ImageCelBlitterCache.h"

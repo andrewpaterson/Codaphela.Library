@@ -25,9 +25,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <stdlib.h>
 #include "SystemAllocator.h"
 #include "SetBlock.h"
-#include "PointerRemapper.h"
-#include "FileReader.h"
-#include "FileWriter.h"
 
 
 template<class M>

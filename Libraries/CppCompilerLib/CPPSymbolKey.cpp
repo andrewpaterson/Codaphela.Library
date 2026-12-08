@@ -28,6 +28,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPSyntaxNameComponent.h"
 #include "CPPSyntaxKind.h"
 #include "CPPSymbolKey.h"
+#include "CPPNameCharacters.h"
+#include "CPPSyntaxTree.h"
 
 
 //////////////////////////////////////////////////////////////////////////

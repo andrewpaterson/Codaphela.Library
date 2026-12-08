@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include <string.h>
 #include "CPPUnit.h"
 #include "CPPAccess.h"
+#include "CPPSyntaxEnums.h"
 
 
 //A member's access as a member of a class: the declared ones (ECPPAccess), and what a private member of a base is in

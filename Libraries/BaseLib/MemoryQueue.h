@@ -1,8 +1,6 @@
 #ifndef __MEMORY_QUEUE_H__
 #define __MEMORY_QUEUE_H__
 #include "CircularMemoryList.h"
-#include "MemoryCache.h"
-#include "LinkedList.h"
 
 
 class CMemoryQueue : public CCircularMemoryList

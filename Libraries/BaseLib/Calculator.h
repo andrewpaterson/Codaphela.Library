@@ -22,20 +22,19 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALCULATOR_H__
 #define __CALCULATOR_H__
-#include "Define.h"
 #include "Number.h"
-#include "ArrayChars.h"
-#include "TextParser.h"
-#include "CalcOperator.h"
-#include "CalcBinaryExpression.h"
-#include "CalcUnaryExpression.h"
 #include "CalcConstExpression.h"
 #include "CalcParentheses.h"
-#include "CalcVariable.h"
-#include "CalcObjectArray.h"
 #include "CalculatorVariables.h"
-#include "CalculatorSymbols.h"
 #include "CalculatorError.h"
+
+
+class CCalcObject;
+class CCalcExpression;
+class CCalcObjectArray;
+class CCalculatorSymbols;
+class CArrayCalculatorOperators;
+class CCalculatorOperator;
 
 
 class CCalculator

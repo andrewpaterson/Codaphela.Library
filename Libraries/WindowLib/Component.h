@@ -21,19 +21,21 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __COMPONENT_H__
 #define __COMPONENT_H__
 #include "BaseLib/Constructable.h"
-#include "BaseLib/Killable.h"
+#include "BaseLib/ArrayTemplate.h"
 #include "StandardLib/Pointer.h"
 #include "StandardLib/Array.h"
 #include "StandardLib/Object.h"
 #include "SupportLib/ColourFormat.h"
-#include "Focus.h"
 #include "SupportLib/Int32Rect.h"
+#include "Focus.h"
 #include "ContainerStyle.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "InputAction.h"
 #include "NativeCursor.h"
+#include "ContextMenu.h"
 
 
+class CObjectReader;
+class CObjectWriter;
 class CWindow;
 class CMenuContainer;
 class CContextMenu;

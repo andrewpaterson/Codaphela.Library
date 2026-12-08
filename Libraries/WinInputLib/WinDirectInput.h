@@ -22,12 +22,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __WIN_DIRECT_INPUT_H__
 #define __WIN_DIRECT_INPUT_H__
-#include "BaseLib/Define.h"
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 #include "BaseLib/ArrayTemplate.h"
 #include "InputLib/InputDevices.h"
-#include "InputLib/InputDeviceValue.h"
 #include "InputLib/NativeDetail.h"
 
 

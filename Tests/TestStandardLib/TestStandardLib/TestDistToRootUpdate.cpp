@@ -4,6 +4,7 @@
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/StdRandom.h"
 #include "BaseLib/Timer.h"
+#include "BaseLib/ArrayInt.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ArrayObject.h"
 #include "StandardLib/SetObject.h"

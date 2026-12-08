@@ -1,6 +1,7 @@
 #include "W65Instruction.h"
 #include "W65C816InstructionFactory.h"
 #include "W65C816Meta.h"
+#include "W65C816InstructionCodes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

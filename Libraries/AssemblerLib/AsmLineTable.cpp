@@ -19,6 +19,8 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
+#include "BaseLib/ArrayUint32.h"
+#include "BaseLib/ChunkFile.h"
 #include "AsmChunks.h"
 #include "AsmLineTable.h"
 

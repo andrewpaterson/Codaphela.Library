@@ -1,6 +1,7 @@
 #ifndef __MAP_MAP_ACCESS_H__
 #define __MAP_MAP_ACCESS_H__
 #include "MapAccess.h"
+#include "MapIterator.h"
 
 
 class CMapBlock;

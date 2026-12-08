@@ -19,7 +19,6 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
-#include "BaseLib/PointerFunctions.h"
 #include "Voltage.h"
 #include "Timeline.h"
 #include "Trace.h"
@@ -27,9 +26,13 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "LogicPort.h"
 #include "Circuit.h"
 #include "CircuitSimulation.h"
-#include "SubcircuitSimulation.h"
 #include "IntegratedCircuitEvent.h"
 #include "IntegratedCircuit.h"
+
+
+class CSubcircuitSimulation;
+class CMarkupTag;
+class CXMLWriter;
 
 
 //////////////////////////////////////////////////////////////////////////

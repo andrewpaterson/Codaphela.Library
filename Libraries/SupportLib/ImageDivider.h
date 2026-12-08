@@ -28,6 +28,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageCel.h"
 #include "ImageFiller.h"
 #include "ImageDividerNumbers.h"
+#include "FillRectangle.h"
 
 
 class CImageDivider : public CObject

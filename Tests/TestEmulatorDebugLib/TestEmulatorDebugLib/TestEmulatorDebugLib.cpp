@@ -1,6 +1,7 @@
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/Socket.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 void TestDebugServer(void);

@@ -10,7 +10,9 @@
 #include "BaseLib/IndexTreeHelper.h"
 #include "BaseLib/IndexTreeFile.h"
 #include "BaseLib/IndexTreeFileAccess.h"
+#include "BaseLib/ArrayBit.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "TestIndexTreeObject.h"
 #include "TestIndexTreeFile.h"
 

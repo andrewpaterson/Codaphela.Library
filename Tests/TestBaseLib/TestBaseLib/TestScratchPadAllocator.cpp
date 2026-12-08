@@ -4,6 +4,7 @@
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/SystemAllocator.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 #include "ConstructorsTestClasses.h"
 

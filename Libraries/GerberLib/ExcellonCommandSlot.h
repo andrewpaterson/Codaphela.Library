@@ -1,7 +1,6 @@
 #ifndef __EXCELLON_COMMAND_SLOT_H__
 #define __EXCELLON_COMMAND_SLOT_H__
 #include "BaseLib/Number.h"
-#include "GerberNumbers.h"
 #include "ExcellonCommand.h"
 
 

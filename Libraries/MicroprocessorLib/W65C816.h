@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __W65C816_H__
 #include "W65CCore.h"
 #include "W65C816Pins.h"
+#include "Timeline.h"
 
 
 //The W65C816S.  Native mode, 16 bit registers, banks, the direct page and the

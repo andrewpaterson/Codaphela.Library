@@ -1,4 +1,6 @@
 #include "BaseLib/MapStringString.h"
+#include "BaseLib/MapStringInt.h"
+#include "BaseLib/MapStringPrimitive.h"
 #include "TestLib/Assert.h"
 
 

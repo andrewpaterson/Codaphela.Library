@@ -12,6 +12,7 @@
 #include "SupportLib/ImageColourConverter.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/Numbers.h"
+#include "SupportLib/VectorShapes.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 

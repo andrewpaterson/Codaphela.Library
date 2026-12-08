@@ -1,6 +1,5 @@
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/PointerFunctions.h"
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/Voltage.h"
 #include "MicroprocessorLib/Timeline.h"

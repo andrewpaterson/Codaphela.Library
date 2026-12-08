@@ -20,7 +20,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __STACK_POINTER_H__
 #define __STACK_POINTER_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/FreeList.h"
 #include "ObjectsLock.h"
 

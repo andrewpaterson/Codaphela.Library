@@ -19,8 +19,8 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
-#include "BaseLib/ErrorTypes.h"
 #include "BaseLib/StackMemory.h"
+#include "BaseLib/MemoryFile.h"
 #include "SerialisedObject.h"
 #include "ObjectReader.h"
 #include "Objects.h"

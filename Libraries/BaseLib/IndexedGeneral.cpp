@@ -1,5 +1,4 @@
 #include "LogString.h"
-#include "StringHelper.h"
 #include "IndexedGeneral.h"
 
 

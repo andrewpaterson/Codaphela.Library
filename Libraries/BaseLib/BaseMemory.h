@@ -2,7 +2,6 @@
 #define __BASE_MEMORY_H__
 #include "MemoryHeader.h"
 #include "MemoryFreeListParams.h"
-#include "FreeList.h"
 
 
 class CBaseMemory

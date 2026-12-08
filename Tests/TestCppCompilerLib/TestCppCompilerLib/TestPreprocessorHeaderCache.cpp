@@ -3,6 +3,8 @@
 #include "CppCompilerLib/HeaderFileMap.h"
 #include "CppCompilerLib/HeaderFiles.h"
 #include "CppCompilerLib/PPHeaderCache.h"
+#include "CppCompilerLib/Config.h"
+#include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
 
 

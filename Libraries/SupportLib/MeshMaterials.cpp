@@ -22,9 +22,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/ObjectReader.h"
-#include "StandardLib/ObjectWriter.h"
-#include "MeshDefines.h"
 #include "MeshMaterials.h"
+
+
+class CObjectWriter;
 
 
 //////////////////////////////////////////////////////////////////////////

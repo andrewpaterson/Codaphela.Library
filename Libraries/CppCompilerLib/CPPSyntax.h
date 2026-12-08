@@ -24,7 +24,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "CppTokens.h"
 #include "CPPSyntaxKind.h"
-#include "CPPSyntaxEnums.h"
 
 
 class CCPPSyntax;

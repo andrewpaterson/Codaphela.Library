@@ -3,7 +3,9 @@
 #include "Define.h"
 #include "DataTypes.h"
 #include "Chars.h"
-#include "IndexTreeDataNode.h"
+
+
+class CIndexTreeDataNode;
 
 //
 //  Bytes 0     [muiFirstIndex ..... muiLastIndex]       255

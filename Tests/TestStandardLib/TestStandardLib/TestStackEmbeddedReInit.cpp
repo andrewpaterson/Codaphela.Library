@@ -2,9 +2,7 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeNames.h"
 #include "StandardLib/Objects.h"
-#include "StandardLib/PointerContainer.h"
 #include "TestLib/Assert.h"
-#include "ObjectTestSetup.h"
 #include "ObjectTestClasses.h"
 #include "EmbeddedObjectTestClasses.h"
 

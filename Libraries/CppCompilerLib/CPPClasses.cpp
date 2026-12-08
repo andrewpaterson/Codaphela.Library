@@ -24,6 +24,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPConstants.h"
 #include "CPPUnit.h"
 #include "CPPClasses.h"
+#include "CPPSyntaxEnums.h"
+#include "CPPTypeWriter.h"
 
 
 //////////////////////////////////////////////////////////////////////////

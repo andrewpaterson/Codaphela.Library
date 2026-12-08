@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include <stdio.h>
 #include <stdint.h>
 #include "BaseLib/StringHelper.h"
+#include "AssemblerLib/AsmProfile.h"
 #include "SourceFile.h"
 #include "PreprocessedTokens.h"
 #include "CPPUnit.h"

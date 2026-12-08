@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "CPPScope.h"
 #include "CPPVariable.h"
+#include "CPP65Type.h"
 
 
 //A variable the compiler has given storage.

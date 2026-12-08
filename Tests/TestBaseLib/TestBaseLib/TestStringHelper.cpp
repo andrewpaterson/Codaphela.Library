@@ -4,6 +4,7 @@
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayElementNotFound.h"
 #include "BaseLib/Memory32.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

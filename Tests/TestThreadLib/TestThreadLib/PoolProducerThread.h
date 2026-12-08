@@ -2,6 +2,7 @@
 #define __POOL_PRODUCER_THREAD_H__
 #include "ThreadLib/Thread.h"
 #include "BaseLib/SafeArrayBlock.h"
+#include "ThreadLib/ThreadStarter.h"
 
 
 class CPoolProducerThread : public CThread

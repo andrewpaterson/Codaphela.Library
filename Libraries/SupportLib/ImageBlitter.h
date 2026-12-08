@@ -28,12 +28,13 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ColourFormat.h"
 #include "ImageCel.h"
 #include "ImageBlitterFormat.h"
-#include "Int32Rect.h"
-#include "ImageCopyDimension.h"
 #include "ImageBlitterContext.h"
 #include "OffsetImageRowBlitter.h"
 #include "SizingImageBlitterSize.h"
 #include "ImageRowBlitterFactory.h"
+
+
+class CInt32Rect;
 
 
 class CImageBlitter : public CObject

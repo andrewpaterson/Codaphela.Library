@@ -24,12 +24,13 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/PointerFunctions.h"
 #include "Objects.h"
 #include "BaseObject.h"
-#include "Collection.h"
 #include "DistCalculator.h"
 #include "EmbeddedObject.h"
-#include "BaseLib/NativeThread.h"
 #include "ObjectsLock.h"
 #include "ObjectsThreads.h"
+
+
+class CCollection;
 
 
 //////////////////////////////////////////////////////////////////////////

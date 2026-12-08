@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_SYNTAX_POINTER_OPERATOR_H__
 #define __C_P_P_SYNTAX_POINTER_OPERATOR_H__
 #include "CPPSyntax.h"
+#include "CPPSyntaxEnums.h"
 
 
 class CCPPSyntaxName;

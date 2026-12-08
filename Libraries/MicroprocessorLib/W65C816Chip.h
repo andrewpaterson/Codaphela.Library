@@ -23,6 +23,7 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "IntegratedCircuit.h"
 #include "W65C816.h"
 #include "W65C816ChipPins.h"
+#include "Timeline.h"
 
 
 #define W65C816_CHIP_TYPE	"W65C816 Microprocessor"

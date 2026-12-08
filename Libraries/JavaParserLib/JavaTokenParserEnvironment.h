@@ -2,6 +2,8 @@
 #define __JAVA_TOKEN_PARSER_ENVIRONMENT_H__
 #include "BaseLib/MemoryFile.h"
 #include "JavaTokenParser.h"
+#include "JavaTokenDefinitions.h"
+#include "JavaTokenMemory.h"
 
 
 class CTokenParserEnvironment

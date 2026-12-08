@@ -19,9 +19,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/PrimitiveTypes.h"
-#include "BaseLib/PointerFunctions.h"
-#include "BaseLib/PointerRemapper.h"
 #include "StackPointers.h"
+
+
+class CPointer;
+class CCollection;
 
 
 CStackPointers	gcStackPointers;

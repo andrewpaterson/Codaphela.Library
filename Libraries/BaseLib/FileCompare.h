@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __FILE_COMPARE_H__
 #define __FILE_COMPARE_H__
 #include "NaiveFile.h"
-#include "MemCompare.h"
 
 
 class CFileCompare

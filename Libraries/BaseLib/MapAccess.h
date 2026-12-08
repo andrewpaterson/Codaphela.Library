@@ -4,8 +4,9 @@
 #include "Chars.h"
 #include "Killable.h"
 #include "PrimitiveTypes.h"
-#include "TemporaryMemory.h"
-#include "MapIterator.h"
+
+
+class CMapIterator;
 
 
 class CMapAccess : public CKillable

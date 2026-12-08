@@ -24,8 +24,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #ifndef __MESH_UV_CONFORMAL_H__
 #define __MESH_UV_CONFORMAL_H__
 #include "BaseLib/Float32Vec2.h"
-#include "BaseLib/Float32Vec3.h"
 #include "MeshDefines.h"
+
+
+class SFloat32Vec3;
 
 
 //A chart laid flat by Least Squares Conformal Maps (Levy, Petitjean, Ray and Maillot 2002; UnwrapPlan.txt, Flatten): the UVs

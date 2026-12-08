@@ -2,7 +2,7 @@
 #define __BORDER_CANVAS_DRAW_H__
 #include "SupportLib/ColourARGB32.h"
 #include "WindowLib/CanvasDraw.h"
-#include "DataTestRefWindow.h"
+#include "WindowLib/Canvas.h"
 
 
 class CBorderCanvasDraw : public CCanvasDraw

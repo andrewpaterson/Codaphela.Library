@@ -4,6 +4,11 @@
 #include "W65IRQVector.h"
 #include "W65ResetVector.h"
 #include "W65C02InstructionFactory.h"
+#include "W65C02.h"
+#include "W65C02InstructionCodes.h"
+#include "W65C02InstructionCycleFactory.h"
+#include "W65CCore.h"
+#include "W65InstructionCycleBuilder.h"
 
 
 CW65C02InstructionFactory	gcW65C02InstructionFactory;

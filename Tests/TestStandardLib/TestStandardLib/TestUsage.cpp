@@ -3,6 +3,7 @@
 #include "BaseLib/TypeNames.h"
 #include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "ObjectTestSetup.h"
 
 

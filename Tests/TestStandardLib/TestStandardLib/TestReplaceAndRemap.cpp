@@ -2,11 +2,8 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/SequenceFactory.h"
-#include "BaseLib/CodabaseFactory.h"
 #include "StandardLib/Objects.h"
-#include "StandardLib/String.h"
 #include "StandardLib/Root.h"
-#include "StandardLib/PointerContainer.h"
 #include "TestLib/Assert.h"
 #include "ObjectTestClasses.h"
 

@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __DOUBLE_4_X_4_H__
 #define __DOUBLE_4_X_4_H__
-#include "Define.h"
 #include "ChunkFile.h"
 #include "Float64Vec4.h"
 

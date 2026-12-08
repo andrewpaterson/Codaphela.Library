@@ -18,10 +18,13 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/TextParser.h"
-#include "BaseLib/Numbers.h"
-#include "BaseLib/Newline.h"
 #include "JavaTokenParser.h"
+#include "JavaTokenAmbiguous.h"
+#include "JavaTokenDefinitions.h"
+#include "JavaTokenKeyword.h"
+#include "JavaTokenOperator.h"
+#include "JavaTokenScope.h"
+#include "JavaTokenSeparator.h"
 
 
 //////////////////////////////////////////////////////////////////////////

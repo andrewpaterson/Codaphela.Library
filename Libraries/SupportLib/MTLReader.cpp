@@ -21,13 +21,12 @@ libpng is Copyright Glenn Randers-Pehrson
 zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/FileBasic.h"
 #include "BaseLib/TextFile.h"
-#include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/TextParser.h"
-#include "Material.h"
 #include "MTLReader.h"
+
+
+class CMaterial;
 
 
 //////////////////////////////////////////////////////////////////////////

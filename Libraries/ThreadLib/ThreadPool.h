@@ -1,7 +1,5 @@
 #ifndef __THREAD_POOL_H__
 #define __THREAD_POOL_H__
-#include "BaseLib/Define.h"
-#include "BaseLib/Killable.h"
 #include "BaseLib/SafeLinkedListBlock.h"
 #include "WorkerThreadPool.h"
 #include "ThreadStateNotifier.h"

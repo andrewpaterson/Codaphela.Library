@@ -8,6 +8,7 @@
 #include "CppCompilerLib/CPPSymbolKey.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/ConstructorCall.h"
+#include "CppCompilerLib/TranslationUnit.h"
 #include "TestLib/Assert.h"
 
 

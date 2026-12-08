@@ -1,12 +1,9 @@
 #ifndef __TEST_CIRCUIT_BOARD_H__
 #define __TEST_CIRCUIT_BOARD_H__
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
-#include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/Units.h"
-#include "MicroprocessorLib/Voltage.h"
 #include "MicroprocessorLib/CircuitSimulation.h"
 #include "MicroprocessorLib/PowerSource.h"
 #include "MicroprocessorLib/PowerInPort.h"
@@ -17,9 +14,6 @@
 #include "MicroprocessorLib/Buffer.h"
 #include "MicroprocessorLib/Constant.h"
 #include "MicroprocessorLib/Probe.h"
-#include "MicroprocessorLib/ClockOscillator.h"
-#include "MicroprocessorLib/DTypeFlipFlop.h"
-#include "MicroprocessorLib/Counter.h"
 
 
 enum EGate

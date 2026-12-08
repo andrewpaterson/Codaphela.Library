@@ -1,10 +1,7 @@
 #include "BaseLib/TypeConverter.h"
-#include "BaseLib/GlobalDataTypesIO.h"
-#include "BaseLib/NaiveFile.h"
-#include "BaseLib/LogToMemory.h"
-#include "MicroprocessorLib/W65C816.h"
 #include "MicroprocessorLib/W65C816InstructionFactory.h"
 #include "MicroprocessorLib/W65C816Meta.h"
+#include "MicroprocessorLib/W65C816InstructionCodes.h"
 #include "TestLib/Assert.h"
 #include "TestW65C816Context.h"
 

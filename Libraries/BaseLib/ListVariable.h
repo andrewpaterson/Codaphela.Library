@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __LIST_VARIABLE_H__
 #define __LIST_VARIABLE_H__
 #include "ArrayIntAndPointer.h"
-#include "LinkedListTemplate.h"
 #include "DataMemory.h"
 
 

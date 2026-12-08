@@ -5,6 +5,12 @@
 #include "W65AbortVector.h"
 #include "W65ResetVector.h"
 #include "W65C816InstructionFactory.h"
+#include "W65C816.h"
+#include "W65C816InstructionCodes.h"
+#include "W65C816InstructionCycleFactory.h"
+#include "W65CCore.h"
+#include "W65InstructionCycleBuilder.h"
+#include "W65WidthFromRegister.h"
 
 
 CW65C816InstructionFactory	gcInstructionFactory;

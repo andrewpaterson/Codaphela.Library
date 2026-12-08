@@ -22,6 +22,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __UNKNOWN_H__
 #include "BaseLib/ChunkFile.h"
 #include "BaseLib/Constructable.h"
+#include "BaseLib/Chars.h"
 
 
 class CUnknowns;

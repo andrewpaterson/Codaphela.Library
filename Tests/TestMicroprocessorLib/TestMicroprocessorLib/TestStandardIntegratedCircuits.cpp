@@ -1,4 +1,13 @@
 #include "MicroprocessorLib/SlewEvent.h"
+#include "MicroprocessorLib/PowerOutPort.h"
+#include "MicroprocessorLib/ClockOscillator.h"
+#include "MicroprocessorLib/ClockOscillatorPins.h"
+#include "MicroprocessorLib/Counter.h"
+#include "MicroprocessorLib/CounterPins.h"
+#include "MicroprocessorLib/DTypeFlipFlop.h"
+#include "MicroprocessorLib/DTypeFlipFlopPins.h"
+#include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/Voltage.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
 

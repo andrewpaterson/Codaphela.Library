@@ -19,7 +19,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "Unknowns.h"
-#include "BaseLib/PointerFunctions.h"
 #include "ChannelsAccessor.h"
 
 

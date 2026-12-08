@@ -1,6 +1,5 @@
 #ifndef __BASE_FILE_NODE_H__
 #define __BASE_FILE_NODE_H__
-#include "AbstractFile.h"
 #include "Chars.h"
 
 

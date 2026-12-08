@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Logger.h"
 #include "Validation.h"
 #include "DataMemory.h"
+#include "IntegerHelper.h"
 
 
 CMemoryFreeListParams gcDataMemoryFreeListParams;

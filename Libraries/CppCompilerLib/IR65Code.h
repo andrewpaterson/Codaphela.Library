@@ -23,9 +23,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/HashMapString.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/MapStringInt.h"
 #include "IRBranchPasses.h"
-#include "IRSourceMarkers.h"
+
+
+class CIRLineMarkers;
 
 
 #define IR65_CODE_REGISTERS		4		//A, B, X and Y.

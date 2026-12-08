@@ -1,10 +1,8 @@
 #ifndef __INSTRUCTION_CYCLES_H__
 #define __INSTRUCTION_CYCLES_H__
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/Malloc.h"
 #include "W65BusCycle.h"
 #include "AddressingMode.h"
-#include "NotMemoryLock.h"
 
 
 class CW65InstructionCycles

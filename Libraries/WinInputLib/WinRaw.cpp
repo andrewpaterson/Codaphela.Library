@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
 #include "BaseLib/Timer.h"
+#include "BaseLib/GuidClass.h"
 #include "WinInput.h"
 #include "WinRaw.h"
 

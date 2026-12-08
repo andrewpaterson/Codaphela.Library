@@ -21,10 +21,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "GeometricTypes.h"
-#include "Numbers.h"
-#include "FloatHelper.h"
 #include "PointerRemapper.h"
-#include "PointerFunctions.h"
+#include "Float32Vec3.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -3,6 +3,7 @@
 #include "MicroprocessorLib/AnalogComparator.h"
 #include "MicroprocessorLib/PowerSource.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/Voltage.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
 

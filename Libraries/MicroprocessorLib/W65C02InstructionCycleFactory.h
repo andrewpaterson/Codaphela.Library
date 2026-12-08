@@ -2,6 +2,8 @@
 #define __W65C02_INSTRUCTION_CYCLE_FACTORY_H__
 #include "W65C02Func.h"
 #include "W65InstructionCycleBuilder.h"
+#include "W65InstructionCycles.h"
+#include "W65InterruptVector.h"
 
 
 CW65InstructionCycles* CreateW65C02ImpliedCycles(CW65C02Func fOperation);

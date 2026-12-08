@@ -3,6 +3,7 @@
 #include "BaseLib/NativeThread.h"
 #include "ThreadLib/SharedMemoryQueue.h"
 #include "ThreadLib/Thread.h"
+#include "ThreadLib/ThreadStarter.h"
 #include "SharedMemoryQueueTheadElement.h"
 #include "TestSharedMemoryQueue.h"
 

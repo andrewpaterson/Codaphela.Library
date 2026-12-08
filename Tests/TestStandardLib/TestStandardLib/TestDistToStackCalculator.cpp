@@ -7,6 +7,7 @@
 #include "StandardLib/PointerContainer.h"
 #include "StandardLib/Set.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "ObjectTestClasses.h"
 #include "EmbeddedObjectTestClasses.h"
 #include "TestEmbedded.h"

@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __ABSTRACT_FILE_H__
 #define __ABSTRACT_FILE_H__
-#include "Define.h"
 #include "FileMode.h"
 #include "FilePosition.h"
 

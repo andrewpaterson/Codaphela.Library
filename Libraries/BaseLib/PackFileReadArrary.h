@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __PACK_FILE_READ_ARRAY_H__
 #define __PACK_FILE_READ_ARRAY_H__
 #include "ArrayTemplate.h"
-#include "AbstractFile.h"
 
 
 class CPackFileNode;

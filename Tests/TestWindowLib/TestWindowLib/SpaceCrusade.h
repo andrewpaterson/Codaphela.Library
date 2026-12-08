@@ -3,11 +3,10 @@
 #include "StandardLib/Pointer.h"
 #include "SupportLib/ImageReader.h"
 #include "SupportLib/ImageCel.h"
-#include "SupportLib/ImageDivider.h"
-#include "SupportLib/ColourFormat.h"
-#include "SupportLib/Maps.h"
-#include "SupportLib/TileLayerCel.h"
 #include "SupportLib/TileMapGenerator.h"
+
+
+class CColourFormatHelper;
 
 
 enum ESpaceCrusadeCelType

@@ -20,10 +20,10 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/SystemAllocator.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/ErrorTypes.h"
+#include "BaseLib/BinaryHeap.h"
+#include "BaseLib/MemoryFile.h"
 #include "Objects.h"
 #include "ObjectReader.h"
-#include "BaseLib/BinaryHeap.h"
 #include "ExternalObjectDeserialiser.h"
 
 

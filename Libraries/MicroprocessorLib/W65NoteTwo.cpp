@@ -1,3 +1,4 @@
+#include "BaseLib/IntegerHelper.h"
 #include "W65CCore.h"
 #include "W65NoteTwo.h"
 

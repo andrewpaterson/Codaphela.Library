@@ -1,6 +1,7 @@
 #include "BaseLib/TextParser.h"
 #include "BaseLib/Numbers.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

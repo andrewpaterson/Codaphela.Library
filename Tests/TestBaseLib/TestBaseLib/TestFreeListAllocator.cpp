@@ -1,6 +1,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/FreeListAllocator.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

@@ -21,7 +21,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "Numbers.h"
-#include "DataIO.h"
 #include "Float64Vec2.h"
 #include "Float64Vec3.h"
 #include "Double4x4.h"

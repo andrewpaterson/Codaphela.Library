@@ -2,6 +2,7 @@
 #define __GERBER_COMMAND_APERTURE_MACRO_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/ListVariable.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberCommand.h"
 #include "GerberApertureMacro.h"
 #include "GerberApertureMacroComment.h"

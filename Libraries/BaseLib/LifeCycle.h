@@ -2,7 +2,9 @@
 #define __LIFE_CYCLE_H__
 #include "IntegerHelper.h"
 #include "ConstructorCall.h"
-#include "Killable.h"
+
+
+class CKillable;
 
 
 #define LIFE_CYCLE_FLAG_KILL 0x01

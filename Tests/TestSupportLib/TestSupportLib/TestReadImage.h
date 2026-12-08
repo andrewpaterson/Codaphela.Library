@@ -3,7 +3,6 @@
 #include "StandardLib/Pointer.h"
 #include "SupportLib/ImageReader.h"
 #include "SupportLib/ImageCel.h"
-#include "SupportLib/ImageDivider.h"
 
 
 Ptr<CImage>			TestReadImage(char* szDirectory, char* szFilename);

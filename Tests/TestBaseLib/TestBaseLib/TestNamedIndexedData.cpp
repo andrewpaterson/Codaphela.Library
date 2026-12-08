@@ -10,8 +10,10 @@
 #include "BaseLib/ValueNamedIndexesConfig.h"
 #include "BaseLib/IndexTreeEvictionCounter.h"
 #include "BaseLib/IndexedDataEvictionCounter.h"
+#include "BaseLib/IndexTreeEvictionStrategyRandom.h"
 #include "TestLib/Assert.h"
 #include "TestLib/Words.h"
+#include "TestLib/AssertStatistics.h"
 #include "NamedIndexedDataObject.h"
 
 

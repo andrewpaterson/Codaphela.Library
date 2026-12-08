@@ -27,6 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPUnit.h"
 #include "CPPConstants.h"
 #include "CPPCheck.h"
+#include "CPPSyntaxEnums.h"
 
 
 //Finds the types a unit's declarations name that nothing declares (CCPPCheck::ReportUndeclaredTypes).

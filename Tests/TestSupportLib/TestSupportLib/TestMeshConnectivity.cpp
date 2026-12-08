@@ -1,5 +1,6 @@
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/Float64Vec3.h"
 #include "StandardLib/ObjectReader.h"
 #include "StandardLib/ObjectWriter.h"
 #include "SupportLib/Mesh.h"

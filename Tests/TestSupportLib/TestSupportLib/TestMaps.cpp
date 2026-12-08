@@ -14,6 +14,8 @@
 #include "SupportLib/FontColours.h"
 #include "SupportLib/ColourARGB32.h"
 #include "SupportLib/ImageWriter.h"
+#include "SupportLib/ImageDivider.h"
+#include "SupportLib/ImageDividerNumbers.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 #include "TestReadImage.h"

@@ -24,6 +24,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __ARRAY_BIT_H__
 #include "ChunkFile.h"
 #include "Malloc.h"
+#include "Chars.h"
 
 
 class CArrayBit : public CMalloc

@@ -2,9 +2,10 @@
 #define __TILE_CEL_CHAR_SOURCE_H__
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/LinkedListTemplate.h"
-#include "BaseLib/Chars.h"
 #include "TileCelSource.h"
+
+
+class CChars;
 
 
 class CTileCelCharSource : public CTileCelSource

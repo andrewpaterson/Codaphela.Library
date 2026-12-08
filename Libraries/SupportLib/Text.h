@@ -23,6 +23,7 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Mallocator.h"
 #include "StandardLib/Object.h"
 #include "TextRun.h"
+#include "Font.h"
 
 
 class CTextUTF16Short;

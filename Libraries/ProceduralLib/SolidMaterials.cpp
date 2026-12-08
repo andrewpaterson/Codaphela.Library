@@ -23,7 +23,6 @@ along with Codaphela ProceduralLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SolidBricks.h"
 #include "SolidCavity.h"
 #include "SolidCells.h"
-#include "SolidFlat.h"
 #include "SolidGradient.h"
 #include "SolidMask.h"
 #include "SolidMerge.h"

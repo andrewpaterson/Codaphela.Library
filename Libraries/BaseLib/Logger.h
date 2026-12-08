@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __LOGGER_H__
 #define __LOGGER_H__
-#include "Define.h"
 #include "LogConfig.h"
 #include "Validation.h"
 #include "LogString.h"

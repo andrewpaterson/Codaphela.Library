@@ -25,6 +25,7 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "TextUTF16Multi.h"
 #include "TextNewLine.h"
 #include "Text.h"
+#include "Font.h"
 
 
 //////////////////////////////////////////////////////////////////////////

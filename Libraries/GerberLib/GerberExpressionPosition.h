@@ -1,6 +1,7 @@
 #ifndef __GERBER_EXPRESSION_POSITION_H__
 #define __GERBER_EXPRESSION_POSITION_H__
 #include "BaseLib/ArrayTemplate.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberExpression.h"
 
 

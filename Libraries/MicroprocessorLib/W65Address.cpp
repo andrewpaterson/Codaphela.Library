@@ -1,4 +1,5 @@
 #include "BaseLib/IntegerHelper.h"
+#include "BaseLib/HexString.h"
 #include "W65Address.h"
 
 

@@ -20,7 +20,10 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 ** ------------------------------------------------------------------------ **/
 #include <stdlib.h>
 #include <string.h>
+#include "AssemblerLib/AsmProfileCounter.h"
 #include "FlatW65C816DebugTarget.h"
+#include "DebugProfiler.h"
+#include "W65C816DebugRegisters.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -19,7 +19,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "CTString.h"
-#include "CppTokeniser.h"
 #include "LiteralHelper.h"
 
 

@@ -1,5 +1,6 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
+#include "BaseLib/CalculatorSymbols.h"
 #include "GerberMacroVariables.h"
 #include "GerberApertureMacroVariableDefinition.h"
 

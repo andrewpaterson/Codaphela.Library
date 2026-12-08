@@ -7,6 +7,7 @@
 #include "StandardLib/Objects.h"
 #include "MicroprocessorLib/MetaTrace.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 void TestW65C816Reset(void);

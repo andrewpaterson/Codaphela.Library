@@ -20,14 +20,13 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __PROJECT_H__
 #define __PROJECT_H__
-#include "BaseLib/TextParser.h"
-#include "BaseLib/Chars.h"
 #include "Library.h"
 #include "CPPPreprocessor.h"
-#include "CppTokeniser.h"
 #include "SourceFile.h"
-#include "TranslationUnit.h"
 #include "HeaderFileMap.h"
+
+
+class CTranslationUnit;
 
 struct SProcessIter
 {

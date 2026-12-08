@@ -11,6 +11,7 @@
 #include "ThreadLib/InterProcessDone.h"
 #include "ThreadLib/InterProcessName.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "TestThreadLibName.h"
 #include "SharedMemoryQueueProducerThread.h"
 #include "SharedMemoryQueueConsumerThread.h"

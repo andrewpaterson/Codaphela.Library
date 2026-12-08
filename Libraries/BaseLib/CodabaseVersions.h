@@ -3,8 +3,10 @@
 #include "MapLongTemplate.h"
 #include "MapStringTemplate.h"
 #include "ArrayInt64.h"
-#include "ArrayChars.h"
 #include "NamedIndexedData.h"
+
+
+class CArrayChars;
 
 
 //An object as it was before the commit iValidUntil changed it.  The name (with its terminating zero) and then the

@@ -20,14 +20,16 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __C_P_P_65_TYPE_CHECKER_H__
 #define __C_P_P_65_TYPE_CHECKER_H__
-#include "CPPSyntaxVisitor.h"
-#include "CPPSyntaxes.h"
-#include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/MemoryStackExtended.h"
+#include "CPPSyntaxVisitor.h"
+#include "CPPSyntaxes.h"
 #include "CPP65Type.h"
+#include "CPPFunction.h"
 
 
+class CCPPVariable;
+class CCPPBoundCall;
 class CCPPUnit;
 class CCPPContext;
 class CCPPTokeniser;

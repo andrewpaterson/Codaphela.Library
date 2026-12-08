@@ -23,9 +23,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __YAML_PARSER_H__
 #define __YAML_PARSER_H__
 #include "Markup.h"
-#include "Logger.h"
-#include "BaseParserString.h"
 #include "BaseParser.h"
+
+
+class CLogger;
 
 
 //Reads a YAML document into a CMarkup tree, the tree CJSONParser makes (YAML's data is JSON's): a mapping is a tag

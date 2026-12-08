@@ -21,7 +21,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/ConstructorCall.h"
-#include "BaseLib/PointerFunctions.h"
 #include "CTIdentifier.h"
 #include "CTReservedWord.h"
 #include "CTString.h"

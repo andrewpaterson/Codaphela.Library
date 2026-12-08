@@ -1,5 +1,6 @@
 #include "IndexedCache.h"
 #include "IndexedMap.h"
+#include "IndexedDataEvictionCallback.h"
 
 
 //////////////////////////////////////////////////////////////////////////

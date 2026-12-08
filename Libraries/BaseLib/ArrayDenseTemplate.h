@@ -23,11 +23,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __ARRAY_DENSE_TEMPLATE_H__
 #define __ARRAY_DENSE_TEMPLATE_H__
 #include <stdlib.h>
-#include "Define.h"
 #include <string.h>
 #include "FreeList.h"
 #include "FreeList.h"
-#include "PointerFunctions.h"
+#include "Chars.h"
+#include "IntegerHelper.h"
 
 
 #define DENSE_NODE_LEFT_COUNT_MASK	0x3fffffff

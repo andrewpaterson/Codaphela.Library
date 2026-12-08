@@ -20,7 +20,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/ArrayChars.h"
-#include "BaseLib/IntegerHelper.h"
 #include "IR65BackendInternal.h"
 
 

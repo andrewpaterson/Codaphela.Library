@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __STRING_H__
 #define __STRING_H__
 #include "BaseLib/Chars.h"
+#include "BaseLib/ArrayInt.h"
 #include "Object.h"
 #include "Array.h"
 #include "Objects.h"

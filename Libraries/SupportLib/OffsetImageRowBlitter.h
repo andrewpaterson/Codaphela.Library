@@ -25,12 +25,11 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/SizeVec2.h"
 #include "StandardLib/Pointer.h"
-#include "ColourFormat.h"
 #include "ImageCel.h"
-#include "Int32Rect.h"
-#include "ImageCopyDimension.h"
-#include "BaseImageRowBlitter.h"
-#include "BaseImageRowSizingBlitter.h"
+
+
+class CBaseImageRowBlitter;
+class CBaseImageRowSizingBlitter;
 
 
 class COffsetImageRowBlitter

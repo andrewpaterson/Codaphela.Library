@@ -21,8 +21,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "PointerFunctions.h"
-#include "ErrorHandler.h"
 #include "Calculator.h"
+#include "CalcBinaryExpression.h"
+#include "CalculatorOperator.h"
+#include "CalculatorSymbols.h"
+#include "CalcUnaryExpression.h"
 
 
 //////////////////////////////////////////////////////////////////////////

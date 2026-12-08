@@ -21,7 +21,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CONSTRUCTORS_H__
 #define __CONSTRUCTORS_H__
 #include "StackMemory.h"
-#include "ConstructorCall.h"
 #include "MapStringBlock.h"
 
 

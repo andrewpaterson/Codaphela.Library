@@ -8,6 +8,8 @@
 #include "BaseLib/DebugOutput.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/ArrayInt.h"
+#include "BaseLib/StdRandom.h"
 #include "StandardLib/HollowObject.h"
 #include "StandardLib/Set.h"
 #include "StandardLib/ArrayObject.h"

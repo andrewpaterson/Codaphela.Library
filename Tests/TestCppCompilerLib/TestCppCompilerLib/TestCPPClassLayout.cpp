@@ -1,6 +1,7 @@
 #include "CppCompilerLib/CPP65Type.h"
 #include "CppCompilerLib/CPPClass.h"
 #include "CppCompilerLib/CPPClassLayout.h"
+#include "CppCompilerLib/CPPSyntaxEnums.h"
 #include "TestLib/Assert.h"
 
 

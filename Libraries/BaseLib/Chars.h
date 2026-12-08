@@ -23,14 +23,15 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __CHARS_H__
 #define __CHARS_H__
 #include "StringHelper.h"
-#include "ExternalString.h"
 #include "ArrayChar.h"
 #include "CharHelper.h"
 #include "ArrayTemplate.h"
 #include "ArrayInt.h"
 #include "CharsImmutable.h"
+#include "ExternalString.h"
 
 
+class CExternalString;
 class CArrayChars;
 //CChars (a string counted in size, its characters a CArrayChar) and CLargeChars (counted in lsize, a CArrayLargeChar)
 //are this, written once: STRING is the class deriving from it, whose functions take and return it, and TEXT the array

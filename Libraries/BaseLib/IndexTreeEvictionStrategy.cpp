@@ -1,5 +1,4 @@
 #include "Logger.h"
-#include "StackMemory.h"
 #include "IndexTreeEvictionStrategy.h"
 #include "IndexTreeEvicting.h"
 

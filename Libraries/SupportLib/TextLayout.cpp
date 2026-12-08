@@ -2,6 +2,8 @@
 #include "TextUTF16Long.h"
 #include "TextUTF16Multi.h"
 #include "TextLayout.h"
+#include "Font.h"
+#include "FontDescription.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -10,6 +10,7 @@
 #include "StandardLib/ExternalObjectSerialiser.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
+#include "TestLib/AssertStatistics.h"
 #include "ChunkFileObjectWriterTestClasses.h"
 
 

@@ -22,12 +22,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __VEC3_H__
 #define __VEC3_H__
-#include "Define.h"
-#include "FileWriter.h"
-#include "FileReader.h"
 #include "Constructable.h"
 #include "IntegerHelper.h"
 #include "FloatHelper.h"
+
+
+class CFileWriter;
+class CFileReader;
 
 
 template<class M, class N>

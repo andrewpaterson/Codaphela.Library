@@ -7,6 +7,7 @@
 #include "BaseLib/SequenceFactory.h"
 #include "StandardLib/Objects.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "NamedObjectTestClasses.h"
 #include "ObjectTestClasses.h"
 

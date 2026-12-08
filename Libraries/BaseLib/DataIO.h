@@ -1,6 +1,5 @@
 #ifndef __DATA_IO_H__
 #define __DATA_IO_H__
-#include "Define.h"
 #include "FileIO.h"
 
 

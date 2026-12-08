@@ -1,6 +1,7 @@
 #include "Mallocators.h"
 #include "Logger.h"
 #include "GlobalMemory.h"
+#include "GlobalMemoryAllocator.h"
 
 
 CMallocators	gcMallocators;

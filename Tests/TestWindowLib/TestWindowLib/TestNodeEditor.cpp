@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/PNGWriter.h"
 #include "WindowLib/Canvas.h"

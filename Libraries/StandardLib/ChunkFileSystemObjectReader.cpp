@@ -19,9 +19,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/DiskFile.h"
-#include "BaseLib/ChunkFileFile.h"
 #include "BaseLib/ChunkFileFileSystem.h"
 #include "ObjectFileGeneral.h"
 #include "SerialisedObject.h"

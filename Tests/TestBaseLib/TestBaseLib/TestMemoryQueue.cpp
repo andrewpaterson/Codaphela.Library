@@ -1,5 +1,6 @@
 #include "BaseLib/MemoryQueue.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 //////////////////////////////////////////////////////////////////////////

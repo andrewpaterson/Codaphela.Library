@@ -21,8 +21,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __TIMER_ALARM_H__
 #define __TIMER_ALARM_H__
 #include "BaseLib/Timer.h"
-#include "BaseLib/Define.h"
-#include "Action.h"
+
+
+class CAction;
 
 
 //The context a timer alarm's action is called with.

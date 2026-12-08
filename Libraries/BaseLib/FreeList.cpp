@@ -3,6 +3,8 @@
 #include "ArrayElementNotFound.h"
 #include "Logger.h"
 #include "FreeList.h"
+#include "IntegerHelper.h"
+#include "SlabAllocator.h"
 
 
 //////////////////////////////////////////////////////////////////////////

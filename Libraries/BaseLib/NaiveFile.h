@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __NAIVE_FILE_H__
 #define __NAIVE_FILE_H__
 #include "FileBasic.h"
-#include "Define.h"
 #include "Chars.h"
 
 

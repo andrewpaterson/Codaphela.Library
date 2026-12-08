@@ -2,8 +2,6 @@
 #define __ADDRESS_H__
 #include "BaseLib/Chars.h"
 #include "BaseLib/Logger.h"
-#include "BaseLib/HexString.h"
-#include "BaseLib/IntegerHelper.h"
 
 
 #define BANK_SIZE_BYTES 0x10000

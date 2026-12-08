@@ -1,6 +1,7 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 //////////////////////////////////////////////////////////////////////////

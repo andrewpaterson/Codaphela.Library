@@ -1,4 +1,3 @@
-#include "BaseLib/NaiveFile.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Image.h"

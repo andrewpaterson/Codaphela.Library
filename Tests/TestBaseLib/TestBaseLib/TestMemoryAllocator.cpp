@@ -1,6 +1,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/MemoryAllocator.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 #include "ConstructorsTestClasses.h"
 

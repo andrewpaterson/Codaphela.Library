@@ -22,13 +22,16 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __EMBEDDED_OBJECT__
 #include "BaseLib/Validation.h"
 #include "BaseLib/IndexedGeneral.h"
-#include "StackPointer.h"
-#include "StackPointers.h"
 #include "ObjectPointerArrays.h"
 #include "Primitive.h"
 #include "Unknown.h"
 #include "PointerLocations.h"
 #include "ObjectsLock.h"
+
+
+class CChars;
+class CStackPointer;
+class CStackPointers;
 
 
 #define ROOT_DIST_TO_ROOT			 0

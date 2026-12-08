@@ -1,8 +1,3 @@
-#include "BaseLib/PointerRemapper.h"
-#include "BaseLib/TypeNames.h"
-#include "BaseLib/TypeConverter.h"
-#include "BaseLib/FileUtil.h"
-#include "BaseLib/TextFile.h"
 #include "TestLib/Assert.h"
 #include "JavaParserLib/JavaTokenParserEnvironment.h"
 #include "JavaParserLib/JavaSyntaxParser.h"

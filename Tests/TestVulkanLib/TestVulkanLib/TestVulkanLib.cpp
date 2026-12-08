@@ -8,6 +8,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "StandardLib/Unknowns.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 void TestVulkanFrame(void);

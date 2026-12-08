@@ -1,4 +1,6 @@
 #include "OffsetImageRowBlitter.h"
+#include "BaseImageRowBlitter.h"
+#include "BaseImageRowSizingBlitter.h"
 
 
 //////////////////////////////////////////////////////////////////////////

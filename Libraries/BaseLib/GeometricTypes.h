@@ -26,11 +26,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Float32Vec3.h"
 #include "Float32Vec4.h"
 #include "Float4x4.h"
-#include "Float64Vec2.h"
-#include "Float64Vec3.h"
-#include "Float64Vec4.h"
-#include "Double4x4.h"
-#include "Quaternion.h"
+
+
 
 
 //Hack to make this compile.  These used to be part of StandardTypes.

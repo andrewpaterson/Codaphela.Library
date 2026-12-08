@@ -24,6 +24,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Validation.h"
 #include "Chars.h"
 #include "GeneralMemory.h"
+#include "IntegerHelper.h"
 
 
 //////////////////////////////////////////////////////////////////////////

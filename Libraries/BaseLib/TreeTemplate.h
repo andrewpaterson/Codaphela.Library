@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __TREE_TEMPLATE_H__
 #define __TREE_TEMPLATE_H__
-#include "PointerFunctions.h"
 #include "DataTypes.h"
 #include "FreeList.h"
 #include "GlobalMemory.h"

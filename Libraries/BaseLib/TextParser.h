@@ -22,11 +22,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __TEXT_PARSER_H__
 #define __TEXT_PARSER_H__
-#include "Define.h"
 #include "ErrorTypes.h"
-#include "Define.h"
 #include "Number.h"
-#include "StringHelper.h"
 #include "TextParserConfig.h"
 #include "TextParserParameters.h"
 

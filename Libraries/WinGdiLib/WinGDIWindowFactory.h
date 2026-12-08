@@ -1,12 +1,15 @@
 #ifndef __WIN_GDI_WINDOW_FACTORY_H__
 #define __WIN_GDI_WINDOW_FACTORY_H__
 #include <windows.h>
-#include "BaseLib/Define.h"
-#include "BaseLib/Logger.h"
-#include "BaseLib/LogString.h"
 #include "BaseLib/Chars.h"
 #include "SupportLib/ColourFormat.h"
 #include "WindowLib/NativeWindowFactory.h"
+
+
+class CMallocator;
+class CWindow;
+class CCanvas;
+class CClipboard;
 
 
 //Called with each WM_INPUT's RAWINPUT.  WinRawInputCallback in WinInputLib is one.

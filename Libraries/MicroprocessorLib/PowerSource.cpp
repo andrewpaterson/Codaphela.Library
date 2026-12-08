@@ -24,6 +24,8 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Timeline.h"
 #include "PowerPinNames.h"
 #include "PowerSource.h"
+#include "PowerInPort.h"
+#include "PowerOutPort.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -23,6 +23,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StackMemory.h"
 #include "NamedIndexedHeader.h"
 #include "NamedIndexedData.h"
+#include "MapHelper.h"
 
 
 //////////////////////////////////////////////////////////////////////////

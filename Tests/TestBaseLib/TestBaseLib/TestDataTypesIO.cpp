@@ -2,6 +2,9 @@
 #include "BaseLib/IntVec2.h"
 #include "BaseLib/DatasIO.h"
 #include "BaseLib/MemoryFile.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/Float32Vec4.h"
+#include "BaseLib/Vec4.h"
 #include "TestLib/Assert.h"
 
 

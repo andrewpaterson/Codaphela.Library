@@ -22,11 +22,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __SET_STRING_H__
 #define __SET_STRING_H__
-#include "Mallocator.h"
-#include "SystemAllocator.h"
 #include "SetBlock.h"
-#include "Chars.h"
-#include "FileReader.h"
+
+
+class CMallocator;
+class CChars;
+class CFileReader;
 
 
 class CSetString : public CSetBlock

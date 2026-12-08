@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __POINTER_FUNCTIONS_H__
 #include <stdlib.h>
 #include "Define.h"
-#include "DataCompare.h"
 
 
 #define SafeFree(p) if (p) { free(p); p = NULL; }

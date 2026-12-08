@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPUnit.h"
 #include "CPPSyntaxes.h"
 #include "CPPClosures.h"
+#include "CPPSyntaxEnums.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,7 +21,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __CHANNELS_ACCESSOR_SHAPES_H__
 #define __CHANNELS_ACCESSOR_SHAPES_H__
 #include "BaseLib/IntegerHelper.h"
-#include "BaseLib/PointerFunctions.h"
 #include "ChannelsAccessor.h"
 
 

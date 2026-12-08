@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "MemoryCache.h"
 #include "IndexedDataDescriptor.h"
 #include "IndexedCacheResult.h"
+#include "IndexedGeneral.h"
 
 
 #define CACHE_DESCRIPTOR_FLAG_DIRTY		0x02

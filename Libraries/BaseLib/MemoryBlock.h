@@ -1,6 +1,5 @@
 #ifndef __MEMORY_BLOCK_H__
 #define __MEMORY_BLOCK_H__
-#include "Define.h"
 #include "Mallocator.h"
 #include "Malloc.h"
 

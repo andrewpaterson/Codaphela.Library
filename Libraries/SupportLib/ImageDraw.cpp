@@ -1,9 +1,9 @@
 #include "BaseLib/Logger.h"
 #include "ImageAccessorCreator.h"
-#include "BaseLib/FixedPoint.h"
 #include "ColourBlend.h"
 #include "ImageDraw.h"
 #include "ImageCelBlitterCache.h"
+#include "VectorShapes.h"
 
 
 //////////////////////////////////////////////////////////////////////////

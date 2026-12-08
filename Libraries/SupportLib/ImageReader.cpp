@@ -22,10 +22,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
-#include "BaseLib/FileBasic.h"
-#include "BaseLib/TextFile.h"
-#include "BaseLib/DiskFile.h"
-#include "ColourARGB32.h"
 #include "PNGReader.h"
 #include "TGAReader.h"
 #include "BMPReader.h"

@@ -22,12 +22,12 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 
 ** ------------------------------------------------------------------------ **/
 #include "ImageFileType.h"
-#include "ColourARGB32.h"
 #include "RADWriter.h"
 #include "SFTWriter.h"
 #include "PNGWriter.h"
 #include "BMPWriter.h"
 #include "TGAWriter.h"
+#include "ImageWriter.h"
 
 
 //////////////////////////////////////////////////////////////////////////

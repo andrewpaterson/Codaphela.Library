@@ -1,12 +1,11 @@
-#include "BaseLib/DebugOutput.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "BaseLib/LogString.h"
 #include "BaseLib/Timer.h"
+#include "BaseLib/SafeArrayBlock.h"
 #include "ThreadLib/WorkerThreadPool.h"
 #include "ThreadLib/AtomicInt.h"
-#include "BaseLib/SafeArrayBlock.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 
 
 #define TEST_THREAD_INTEGER_COUNT 10000

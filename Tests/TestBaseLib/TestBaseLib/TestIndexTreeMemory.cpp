@@ -9,7 +9,10 @@
 #include "BaseLib/Logger.h"
 #include "BaseLib/LocalMallocatorConstructors.h"
 #include "BaseLib/DataOrderers.h"
+#include "BaseLib/FileBasic.h"
+#include "BaseLib/MemoryAllocator.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "TestIndexTreeObject.h"
 #include "TestIndexTreeMemory.h"
 

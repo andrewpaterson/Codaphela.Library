@@ -2,7 +2,6 @@
 #define __SEQUENCE_CONFIG_H__
 #include "LifeCycle.h"
 #include "Constructable.h"
-#include "ConstructorCall.h"
 #include "Killable.h"
 #include "DurableSync.h"
 #include "IndexedGeneral.h"

@@ -11,6 +11,7 @@
 #include "EmulatorDebugLib/Flat65C64DebugTarget.h"
 #include "EmulatorDebugLib/DebugFormat.h"
 #include "EmulatorDebugLib/DebugProfiler.h"
+#include "EmulatorDebugLib/W65C816DebugRegisters.h"
 #include "TestLib/Assert.h"
 #include "../../TestMicroprocessorLib/TestMicroprocessorLib/Test65C64Context.h"
 

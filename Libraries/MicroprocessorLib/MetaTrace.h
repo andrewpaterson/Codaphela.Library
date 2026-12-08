@@ -1,9 +1,11 @@
 #ifndef __META_TRACE_H__
 #define __META_TRACE_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "TraceValue.h"
 #include "MetaSignal.h"
 #include "LogicSignal.h"
+
+
+class CTimeline;
 
 
 extern STraceValue gcMetaTraceUndriven;

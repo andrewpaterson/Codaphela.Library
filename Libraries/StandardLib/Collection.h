@@ -22,10 +22,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #define __COLLECTION_H__
 #include "BaseObject.h"
 #include "StackPointers.h"
-#include "PointerLocations.h"
-#include "StandardLib/SetIterator.h"
 
 
+class CPointerLocations;
 class CObjects;
 
 

@@ -1,5 +1,4 @@
 #include "BaseLib/GlobalDataTypesIO.h"
-#include "BaseLib/Logger.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshBoxEditor.h"

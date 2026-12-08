@@ -26,6 +26,10 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "PowerPinNames.h"
 
 
+class CTimeline;
+class CSubcircuitSimulation;
+
+
 #define POWER_PIN_FEED		"In"
 
 //How far from 0V a regulator's ground may be and still be its ground.

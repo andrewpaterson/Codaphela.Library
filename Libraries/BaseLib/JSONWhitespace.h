@@ -3,6 +3,9 @@
 #include "TextParserConfig.h"
 
 
+class CTextParser;
+
+
 void SkipJSONWhitespace(CTextParser* pcTextParser);
 
 

@@ -1,11 +1,12 @@
 #ifndef __TILE_CEL_COLOUR_SOURCE_H__
 #define __TILE_CEL_COLOUR_SOURCE_H__
 #include "BaseLib/PrimitiveTypes.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/LinkedListTemplate.h"
-#include "BaseLib/Chars.h"
 #include "ColourARGB32.h"
 #include "TileCelSource.h"
+
+
+class CChars;
 
 
 class CTileCelColourSource : public CTileCelSource

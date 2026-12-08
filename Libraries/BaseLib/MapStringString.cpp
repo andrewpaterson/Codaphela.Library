@@ -21,6 +21,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "MapStringString.h"
+#include "Chars.h"
 
 
 //////////////////////////////////////////////////////////////////////////

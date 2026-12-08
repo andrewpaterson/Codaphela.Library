@@ -14,6 +14,7 @@
 #include "BaseLib/IndexTreeEvictionStrategyDataOrderer.h"
 #include "BaseLib/IndexTreeFileDefaultDataCallback.h"
 #include "TestLib/Assert.h"
+#include "TestLib/AssertStatistics.h"
 #include "TestIndexTreeEvicting.h"
 
 

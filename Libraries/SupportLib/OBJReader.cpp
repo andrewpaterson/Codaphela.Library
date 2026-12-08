@@ -23,12 +23,9 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/TextFile.h"
-#include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/Float64Vec2.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
-#include "BaseLib/SystemAllocator.h"
 #include "BaseLib/TextParser.h"
 #include "Mesh.h"
 #include "MeshEditor.h"

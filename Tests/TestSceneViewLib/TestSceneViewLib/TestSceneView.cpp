@@ -4,6 +4,7 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/LogToMemory.h"
 #include "BaseLib/Mallocator.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Instance.h"

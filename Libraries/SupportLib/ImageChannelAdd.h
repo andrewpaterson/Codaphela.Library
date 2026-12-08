@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #ifndef __IMAGE_IMAGE_ADD_H__
 #define __IMAGE_IMAGE_ADD_H__
+#include "BaseLib/ArrayInt.h"
 #include "Image.h"
 #include "ImageModifier.h"
 

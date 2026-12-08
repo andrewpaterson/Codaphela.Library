@@ -19,9 +19,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Logger.h"
-#include "BaseLib/ErrorTypes.h"
 #include "Objects.h"
-#include "ObjectFileGeneral.h"
 #include "DependentReadObjects.h"
 
 

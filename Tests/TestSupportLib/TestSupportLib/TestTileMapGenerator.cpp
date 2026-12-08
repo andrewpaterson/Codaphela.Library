@@ -4,6 +4,7 @@
 #include "SupportLib/TileLayerCel.h"
 #include "SupportLib/TileMapGenerator.h"
 #include "SupportLib/ImageWriter.h"
+#include "SupportLib/ImageDivider.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 #include "TestReadImage.h"

@@ -22,9 +22,10 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __FILE_SYSTEM_H__
 #define __FILE_SYSTEM_H__
-#include "AbstractFile.h"
 #include "FileSystemGeneral.h"
-#include "FileSystemIterator.h"
+
+
+class CFileSystemIterator;
 
 
 class CFileSystem

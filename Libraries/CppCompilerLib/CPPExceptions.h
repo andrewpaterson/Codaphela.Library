@@ -20,13 +20,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __C_P_P_EXCEPTIONS_H__
 #define __C_P_P_EXCEPTIONS_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "CPPSyntaxes.h"
-#include "CPPExceptionSpec.h"
 #include "CPPFunction.h"
 #include "CPPUnitData.h"
 
 
+class CCPPExceptionSpec;
 class CCPPUnit;
 class CCPPDiagnostics;
 class CCPPBinder;

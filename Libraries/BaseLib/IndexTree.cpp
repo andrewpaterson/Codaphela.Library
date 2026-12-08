@@ -1,6 +1,7 @@
 #include "Logger.h"
 #include "StackMemory.h"
 #include "IndexTree.h"
+#include "IndexTreeNode.h"
 
 
 //////////////////////////////////////////////////////////////////////////

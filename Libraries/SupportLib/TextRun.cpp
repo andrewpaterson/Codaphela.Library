@@ -20,6 +20,7 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "Text.h"
 #include "TextRun.h"
+#include "Font.h"
 
 
 //////////////////////////////////////////////////////////////////////////

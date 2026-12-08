@@ -23,7 +23,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/MarkupTag.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
-#include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "Window.h"
 #include "DockArea.h"

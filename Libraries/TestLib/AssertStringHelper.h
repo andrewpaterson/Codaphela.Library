@@ -20,11 +20,11 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela TestLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/Define.h"
 #include "BaseLib/NumberControl.h"
 #include "BaseLib/ErrorTypes.h"
-#include "BaseLib/Chars.h"
-#include "BaseLib/Define.h"
+
+
+class SFloat32Vec3;
 
 
 bool IsMultiLine(const char* szExpected, const char* szActual);

@@ -6,6 +6,7 @@
 #include "BaseLib/UTF8.h"
 #include "BaseLib/UTF16.h"
 #include "BaseLib/Latin1.h"
+#include "BaseLib/SystemAllocator.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 

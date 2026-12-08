@@ -20,16 +20,17 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __EXTERNAL_OBJECT_DESERIALISER_H__
 #define __EXTERNAL_OBJECT_DESERIALISER_H__
+#include "BaseLib/HashMapPrimitiveTemplate.h"
+#include "BaseLib/ArrayTemplate.h"
+#include "NamedIndexedObjects.h"
 #include "BaseObject.h"
 #include "ExternalObjectReader.h"
-#include "Pointer.h"
 #include "DependentReadObjects.h"
 #include "DependentReadObject.h"
 #include "DependentReadPointer.h"
 #include "IndexNewOld.h"
-#include "BaseLib/HashMapPrimitiveTemplate.h"
-#include "BaseLib/ArrayTemplate.h"
-#include "NamedIndexedObjects.h"
+
+
 
 
 //Reads an object and everything it points to out of an external format (chunk files, simple files, a converter's

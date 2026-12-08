@@ -20,8 +20,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __65_BUS_CYCLE_PARAMETER_H__
 #define __65_BUS_CYCLE_PARAMETER_H__
-#include "BaseLib/Chars.h"
-#include "BaseLib/Killable.h"
 #include "BaseLib/Refered.h"
 #include "StandardLib/Unknown.h"
 

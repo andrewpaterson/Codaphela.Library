@@ -3,6 +3,7 @@
 #include "BaseLib/ScratchPadAllocator.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/TrackingAllocator.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "TestLib/Assert.h"
 
 

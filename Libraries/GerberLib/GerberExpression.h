@@ -1,6 +1,7 @@
 #ifndef __GERBER_EXPRESSION_H__
 #define __GERBER_EXPRESSION_H__
 #include "BaseLib/Calculator.h"
+#include "BaseLib/CalculatorSymbols.h"
 
 
 class CGerberMacroVariables;

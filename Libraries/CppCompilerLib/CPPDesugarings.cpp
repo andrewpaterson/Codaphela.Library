@@ -37,6 +37,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPTypeWriter.h"
 #include "LiteralHelper.h"
 #include "CPPDesugarings.h"
+#include "CPPSyntaxEnums.h"
 
 
 //////////////////////////////////////////////////////////////////////////

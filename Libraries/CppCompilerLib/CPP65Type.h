@@ -22,11 +22,12 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __C_P_P_65_TYPE_H__
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/ArrayTemplatePtr.h"
-#include "BaseLib/MapLongTemplate.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/HashSetTemplate.h"
-#include "BaseLib/Chars.h"
 #include "CppTokens.h"
+
+
+class CChars;
 
 
 enum ECPP65TypeKind

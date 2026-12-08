@@ -1,6 +1,7 @@
 #include "BaseLib/FileSystem.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TextFile.h"
+#include "BaseLib/FileSystemIterator.h"
 #include "TestLib/AssertFile.h"
 
 

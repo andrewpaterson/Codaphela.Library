@@ -2,6 +2,7 @@
 #include "StringHelper.h"
 #include "DataTypes.h"
 #include "IndexAccess.h"
+#include "MapHelper.h"
 
 
 //////////////////////////////////////////////////////////////////////////

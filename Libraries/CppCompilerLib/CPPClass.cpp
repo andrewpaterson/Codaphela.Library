@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPScope.h"
 #include "CPPTemplate.h"
 #include "CPPClass.h"
+#include "CPPSyntaxEnums.h"
 
 
 //A class the compiler knows: what it is asked about itself.

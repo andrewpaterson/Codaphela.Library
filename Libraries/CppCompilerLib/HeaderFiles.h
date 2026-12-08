@@ -21,7 +21,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __HEADER_NAME_MAP_H__
 #define __HEADER_NAME_MAP_H__
 #include "BaseLib/MapStringTemplate.h"
-#include "BaseLib/ArrayTemplate.h"
 #include "HeaderFile.h"
 
 

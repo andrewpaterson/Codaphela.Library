@@ -3,6 +3,7 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/Int32Vec2.h"
 #include "BaseLib/Int32Vec4.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 //////////////////////////////////////////////////////////////////////////

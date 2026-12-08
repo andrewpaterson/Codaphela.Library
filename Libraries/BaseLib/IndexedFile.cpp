@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "DataTypes.h"
 #include "StackMemory.h"
 #include "IndexedFile.h"
+#include "ArrayBit.h"
 
 
 //////////////////////////////////////////////////////////////////////////

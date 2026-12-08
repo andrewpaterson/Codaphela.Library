@@ -3,6 +3,7 @@
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

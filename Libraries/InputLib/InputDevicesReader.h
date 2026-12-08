@@ -22,13 +22,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __INPUT_DEVICES_READER_H__
 #define __INPUT_DEVICES_READER_H__
-#include "BaseLib/Define.h"
 #include "BaseLib/Chars.h"
-#include "BaseLib/MarkupDoc.h"
-#include "BaseLib/TypeNames.h"
 #include "InputDeviceDesc.h"
 
 
+class CMarkupTag;
+class CTypeNames;
 class CInputDevices;
 class CInputDataFormat;
 class CInputDevicesReader

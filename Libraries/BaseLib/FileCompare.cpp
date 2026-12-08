@@ -21,6 +21,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #include "FileCompare.h"
+#include "MemCompare.h"
 
 
 //////////////////////////////////////////////////////////////////////////

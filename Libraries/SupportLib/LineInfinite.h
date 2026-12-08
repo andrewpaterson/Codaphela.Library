@@ -20,6 +20,7 @@ along with Codaphela ShapeLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __LINE_INFINITE_H__
 #define __LINE_INFINITE_H__
+#include "BaseLib/Float32Vec3.h"
 #include "Ray.h"
 
 

@@ -1,4 +1,3 @@
-#include "BaseLib/DebugOutput.h"
 #include "StandAloneThreadStarter.h"
 #include "Thread.h"
 

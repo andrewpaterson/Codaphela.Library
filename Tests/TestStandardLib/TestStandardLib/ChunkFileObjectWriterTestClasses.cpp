@@ -1,6 +1,5 @@
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
-#include "StandardLib/ObjectWriter.h"
 #include "StandardLib/ObjectReader.h"
 #include "ChunkFileObjectWriterTestClasses.h"
 

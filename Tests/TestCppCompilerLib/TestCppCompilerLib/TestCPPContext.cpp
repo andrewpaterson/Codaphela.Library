@@ -1,6 +1,7 @@
 #include "CppCompilerLib/CPP65Type.h"
 #include "CppCompilerLib/CPPClass.h"
 #include "CppCompilerLib/CPPContext.h"
+#include "CppCompilerLib/CPPTemplate.h"
 #include "TestLib/Assert.h"
 
 

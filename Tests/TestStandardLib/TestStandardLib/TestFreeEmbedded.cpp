@@ -1,13 +1,8 @@
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TypeNames.h"
-#include "BaseLib/Codabase.h"
-#include "BaseLib/CodabaseFactory.h"
-#include "BaseLib/SequenceFactory.h"
 #include "StandardLib/Objects.h"
-#include "StandardLib/PointerContainer.h"
 #include "TestLib/Assert.h"
-#include "ObjectTestSetup.h"
 #include "EmbeddedObjectTestClasses.h"
 
 

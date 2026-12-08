@@ -1,4 +1,3 @@
-#include "Define.h"
 #include "TextPosition.h"
 #include "Chars.h"
 

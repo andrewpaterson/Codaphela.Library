@@ -1,5 +1,6 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/TreeTemplate.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 
 

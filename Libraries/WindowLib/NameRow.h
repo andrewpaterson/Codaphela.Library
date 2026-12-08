@@ -23,8 +23,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/NameMatcher.h"
 #include "ListContainer.h"
-#include "Label.h"
-#include "IconComponent.h"
 #include "Dialog.h"
 
 

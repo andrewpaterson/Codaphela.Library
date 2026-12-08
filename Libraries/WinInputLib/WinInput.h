@@ -22,13 +22,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __WIN_INPUT_H__
 #define __WIN_INPUT_H__
-#include "BaseLib/Define.h"
+#include "InputLib/NativeInput.h"
 #include "WinDirectInput.h"
 #include "WinXInput.h"
 #include "WinRaw.h"
-#include "InputLib/InputDevices.h"
-#include "InputLib/InputDeviceValue.h"
-#include "InputLib/NativeInput.h"
+
+
+class CInputDevices;
 
 //Init(NULL, false) is enough for the keyboards and mice, the window is only
 //needed by the joysticks.  Give it to CInput::AddNativeInput after CInput::Read.

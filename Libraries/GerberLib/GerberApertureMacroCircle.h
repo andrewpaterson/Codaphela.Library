@@ -1,9 +1,13 @@
 #ifndef __GERBER_APERTURE_MACRO_CIRCLE_H__
 #define __GERBER_APERTURE_MACRO_CIRCLE_H__
-#include "BaseLib/Chars.h"
 #include "GerberApertureMacro.h"
 #include "GerberExpression.h"
 #include "GerberExpressionPosition.h"
+
+
+class CCalculatorSymbols;
+class CGerberMacroVariables;
+class CGerberEvaluatedPrimitives;
 
 
 class CGerberApertureMacroCircle : public CGerberApertureMacro

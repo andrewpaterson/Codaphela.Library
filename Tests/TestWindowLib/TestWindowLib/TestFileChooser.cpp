@@ -6,6 +6,7 @@
 #include "BaseLib/WindowsHeaders.h"
 #undef CreateFile  //Windows makes it CreateFileA, which CJewelImageGenerator::CreateFile isn't.
 #endif
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/ClearCanvasDraw.h"

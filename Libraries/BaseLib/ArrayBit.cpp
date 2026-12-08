@@ -26,6 +26,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "IntegerHelper.h"
 #include "GlobalMemory.h"
 #include "ArrayBit.h"
+#include "Chars.h"
 
 
 //////////////////////////////////////////////////////////////////////////

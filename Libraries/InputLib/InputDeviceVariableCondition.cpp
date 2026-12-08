@@ -23,8 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "InputChord.h"
 #include "InputDeviceVariableValue.h"
 #include "InputDeviceCopyContext.h"
-#include "InputDeviceVariableValue.h"
-#include "InputDeviceVariable.h"
 #include "InputDeviceVariableCondition.h"
 
 

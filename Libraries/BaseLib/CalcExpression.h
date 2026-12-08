@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALC_EXPRESSION_H__
 #define __CALC_EXPRESSION_H__
-#include "Define.h"
 #include "Number.h"
 #include "CalcObject.h"
 

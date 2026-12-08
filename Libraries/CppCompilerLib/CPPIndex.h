@@ -21,17 +21,21 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_P_P_INDEX_H__
 #define __C_P_P_INDEX_H__
 #include "BaseLib/Chars.h"
-#include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayInt.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "BaseLib/HashSetString.h"
 #include "CPPSymbolKey.h"
-#include "CPPSemanticPass.h"
 #include "CPPIndexBodies.h"
+#include "CPPSymbol.h"
+#include "CPPSyntax.h"
+#include "CPPSyntaxTree.h"
 
 
+class CCPPSemanticPass;
+struct SCPPResolvedName;
+class CCPPSyntaxDeclarator;
 class CCPPSyntaxLinkageSpecification;
 class CSourceFile;
 struct SMacroExpansion;

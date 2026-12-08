@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/FileBasic.h"
 #include "TestLib/Assert.h"
 #include "TestSingleStep.h"
 

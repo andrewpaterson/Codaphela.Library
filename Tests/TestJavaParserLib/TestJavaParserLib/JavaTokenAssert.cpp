@@ -1,5 +1,6 @@
 #include "BaseLib/LogString.h"
 #include "JavaParserLib/JavaTokenParser.h"
+#include "JavaParserLib/JavaTokenDefinitions.h"
 #include "TestLib/Assert.h"
 #include "JavaTokenAssert.h"
 
