@@ -120,6 +120,12 @@ debugger.  Neither costs anything until one is enabled: `Run` has a copy of its 
 up, and a watched kind of access is taken off the fast path ([`CFastW65C816::UseWatches`] and
 [`CFastW65C816::UseBreakpoints`] choose the sets a machine with a set per mode looks at).
 
+Both say what an instruction does for a profiler, which counts a run's calls and frames from described steps and
+knows no processor: [`CFast65C64::IsCallOrJump`] and [`CFast65C64::IsReturn`] from the 65C64's decode table, and
+[`CFastW65C816::IsCall`], [`CFastW65C816::IsReturn`], [`CFastW65C816::SetsFrame`] and
+[`CFastW65C816::HasDirectPageOperand`] from the W65C816S's opcode names ([`MicroprocessorLib/W65C816InstructionCodes.h`]).
+A W65C816S call is a jsr, jsl, jmp or jml (a tail call), or the rtl of an indirect call; tcd sets the frame.
+
 ### Keeping them the same
 
 A change to what an instruction does is made in both simulators (`65C64.cpp` and `Fast65C64.cpp`; `W65CCore.cpp` or
@@ -209,7 +215,7 @@ asserts trap, so run it with `BASELIB_BREAK=0` in the environment
 |---|---|
 | [`TestMicroprocessorLib/Test65C64.cpp`] and the other `Test65C64*.cpp` | the 65C64's instructions, interrupts, multiply and divide, subcopy, bits, operands, block and vector operations, through the encoders in [`TestMicroprocessorLib/Test65C64Context.h`] |
 | [`TestMicroprocessorLib/TestFast65C64.cpp`] | the fuzz against [`C65C64`], interrupts, breakpoints, devices, unaligned data, watches |
-| [`TestMicroprocessorLib/TestFastW65C816.cpp`] | the single step files, the fuzz and the interrupt lockstep against [`CW65C816`], breakpoints, watches, signals |
+| [`TestMicroprocessorLib/TestFastW65C816.cpp`] | the single step files, the fuzz and the interrupt lockstep against [`CW65C816`], breakpoints, watches, signals, the profiler's step descriptions against [`CW65C816InstructionFactory`]'s mnemonics and addressing modes |
 | `TestW65C816*.cpp` | the W65C816S: the datasheet tests, loads, adds and subtracts, reset |
 | [`TestMicroprocessorLib/TestSingleStep.cpp`], [`TestMicroprocessorLib/TestW65C816SingleStep.cpp`], [`TestMicroprocessorLib/TestW65C02SingleStep.cpp`] | the SingleStepTests runner and its two processors (`CSingleStepProcessor`) |
 | [`TestMicroprocessorLib/TestW65C02.cpp`] | the W65C02S: reset, IRQ, NMI, BRK and RTI, WAI with I set, SOB, SYNC |
@@ -234,6 +240,9 @@ asserts trap, so run it with `BASELIB_BREAK=0` in the environment
   SingleStepTests.
 - NMIB is edge latched in both W65C816S simulators (2026-10-25).
 - The duplication between the two sides is noted, not merged (2026-10-23).
+- MicroprocessorLib describes the instructions a profiler is fed, for both processors, so the profile counter knows
+  no processor (2026-12-08).  Assembler65Lib's W65C816 tables are checked against it on
+  all 256 opcodes ([`TestAssembler65Lib/TestAsmW65C816Disassembler.cpp`]).
 
 ## Not done
 

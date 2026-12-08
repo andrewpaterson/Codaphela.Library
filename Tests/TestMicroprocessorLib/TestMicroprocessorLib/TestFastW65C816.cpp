@@ -3,6 +3,7 @@
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/DiskFile.h"
 #include "BaseLib/TypeConverter.h"
+#include "BaseLib/StringHelper.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "MicroprocessorLib/W65C816InstructionFactory.h"
 #include "MicroprocessorLib/W65C816InstructionCodes.h"
@@ -1805,6 +1806,57 @@ static void TestFastW65C816Watches(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What CFastW65C816 says each of the 256 opcodes does for a profiler agrees
+// with the simulator's instructions (CW65C816InstructionFactory): a call
+// is jsr, jsl, jmp or jml, or rtl (an indirect call's); a return is rts,
+// rtl or rti; tcd sets the frame; a direct page operand is a direct page
+// addressing mode's, or pei's.  The opcodes that differ are listed.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFastW65C816StepDescriptions(void)
+{
+	CW65Instruction*	pcInstruction;
+	const char*			szName;
+	EAddressingMode		eMode;
+	bool				bCall;
+	bool				bReturn;
+	bool				bSetsFrame;
+	bool				bDirectPage;
+	CChars				szDifferent;
+	uint32				ui;
+	uint8				uiOpcode;
+
+	szDifferent.Init();
+	for (ui = 0; ui < 256; ui++)
+	{
+		uiOpcode = (uint8)ui;
+		pcInstruction = CW65C816InstructionFactory::GetInstance()->GetInstruction(uiOpcode);
+		szName = pcInstruction->GetName();
+		eMode = pcInstruction->GetCycles()->GetAddressingMode();
+
+		bReturn = (StringCompare(szName, "RTS") == 0) || (StringCompare(szName, "RTL") == 0) || (StringCompare(szName, "RTI") == 0);
+		bCall = (StringCompare(szName, "JSR") == 0) || (StringCompare(szName, "JSL") == 0) || (StringCompare(szName, "JMP") == 0) || (StringCompare(szName, "JML") == 0) || (StringCompare(szName, "RTL") == 0);
+		bSetsFrame = StringCompare(szName, "TCD") == 0;
+		bDirectPage = (eMode == AM_Direct) || (eMode == AM_DirectIndexedWithX) || (eMode == AM_DirectIndexedWithY) ||
+					  (eMode == AM_DirectIndirect) || (eMode == AM_DirectIndirectLong) || (eMode == AM_DirectIndexedIndirectWithX) ||
+					  (eMode == AM_DirectIndirectIndexedWithY) || (eMode == AM_DirectIndirectLongIndexedWithY) || (eMode == AM_StackDirectIndirect);
+
+		if ((bCall != CFastW65C816::IsCall(uiOpcode)) || (bReturn != CFastW65C816::IsReturn(uiOpcode)) ||
+			(bSetsFrame != CFastW65C816::SetsFrame(uiOpcode)) || (bDirectPage != CFastW65C816::HasDirectPageOperand(uiOpcode)))
+		{
+			szDifferent.Append(szName);
+			szDifferent.Append(" $");
+			szDifferent.AppendHexHiLo(&uiOpcode, 1);
+			szDifferent.Append('\n');
+		}
+	}
+	AssertString("", szDifferent.Text());
+	szDifferent.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFastW65C816(void)
@@ -1834,6 +1886,7 @@ void TestFastW65C816(void)
 	TestFastW65C816BreakpointSwitch();
 	TestFastW65C816WDM();
 	TestFastW65C816Watches();
+	TestFastW65C816StepDescriptions();
 
 	CW65C816InstructionFactory::GetInstance()->Kill();
 

@@ -157,6 +157,13 @@ public:
 	bool		IsInstructionNext(void) const;
 	uint64		NumCycles(void) const;
 
+	//What an instruction does, by its opcode, for a profiler (MicroprocessorLib's names for the opcodes,
+	//W65C816InstructionCodes.h).
+	static bool	IsCall(uint8 uiOpcode);
+	static bool	IsReturn(uint8 uiOpcode);
+	static bool	SetsFrame(uint8 uiOpcode);
+	static bool	HasDirectPageOperand(uint8 uiOpcode);
+
 	bool		AppendDifferences(CW65C816* pcMPU, CChars* psz);
 	void		AppendDifference(CChars* psz, const char* szName, uint64 uiOther, uint64 uiThis);
 

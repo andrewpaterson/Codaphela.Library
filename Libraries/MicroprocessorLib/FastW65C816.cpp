@@ -20,6 +20,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Define.h"
 #include "CPUFlags.h"
+#include "W65C816InstructionCodes.h"
 #include "FastW65C816.h"
 
 
@@ -2443,3 +2444,103 @@ bool CFastW65C816::AppendDifferences(CW65C816* pcMPU, CChars* psz)
 	return psz->Length() != uiLength;
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instruction gets to a function's start by calling it: jsl, jsr, jsr
+// (a,x), a jump (a tail call: jml, jmp, jml [a], jmp (a), jmp (a,x)) or the
+// rtl of an indirect call (the address pushed, then rtl).  A branch to it is
+// a loop.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFastW65C816::IsCall(uint8 uiOpcode)
+{
+	switch (uiOpcode)
+	{
+	case JSR_Absolute:
+	case JSL_AbsoluteLong:
+	case JSR_AbsoluteIndexedIndirectWithX:
+	case JMP_Absolute:
+	case JML_AbsoluteLong:
+	case JMP_AbsoluteIndirect:
+	case JMP_AbsoluteIndexedIndirectWithX:
+	case JML_AbsoluteIndirectLong:
+	case RTL_StackImplied:
+		return true;
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instruction returns: rts, rtl or rti.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFastW65C816::IsReturn(uint8 uiOpcode)
+{
+	return (uiOpcode == RTS_StackImplied) || (uiOpcode == RTL_StackImplied) || (uiOpcode == RTI_StackImplied);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instruction sets the frame a function's direct page operands are in:
+// tcd, as a function's start does.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFastW65C816::SetsFrame(uint8 uiOpcode)
+{
+	return uiOpcode == TCD_Implied;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The instruction's operand is in the direct page (D): every direct page
+// addressing mode, indexed and indirect, and pei.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CFastW65C816::HasDirectPageOperand(uint8 uiOpcode)
+{
+	switch (uiOpcode)
+	{
+	case ORA_DirectPageIndexedIndirectWithX: case ORA_DirectPage: case ORA_DirectPageIndirectLong:
+	case ORA_DirectPageIndirectIndexedWithY: case ORA_DirectPageIndirect: case ORA_DirectPageIndexedWithX:
+	case ORA_DirectPageIndirectLongIndexedWithY:
+	case AND_DirectPageIndexedIndirectWithX: case AND_DirectPage: case AND_DirectPageIndirectLong:
+	case AND_DirectPageIndirectIndexedWithY: case AND_DirectPageIndirect: case AND_DirectPageIndexedWithX:
+	case AND_DirectPageIndirectLongIndexedWithY:
+	case EOR_DirectPageIndexedIndirectWithX: case EOR_DirectPage: case EOR_DirectPageIndirectLong:
+	case EOR_DirectPageIndirectIndexedWithY: case EOR_DirectPageIndirect: case EOR_DirectPageIndexedWithX:
+	case EOR_DirectPageIndirectLongIndexedWithY:
+	case ADC_DirectPageIndexedIndirectWithX: case ADC_DirectPage: case ADC_DirectPageIndirectLong:
+	case ADC_DirectPageIndirectIndexedWithY: case ADC_DirectPageIndirect: case ADC_DirectPageIndexedWithX:
+	case ADC_DirectPageIndirectLongIndexedWithY:
+	case STA_DirectPageIndexedIndirectWithX: case STA_DirectPage: case STA_DirectPageIndirectLong:
+	case STA_DirectPageIndirectIndexedWithY: case STA_DirectPageIndirect: case STA_DirectPageIndexedWithX:
+	case STA_DirectPageIndirectLongIndexedWithY:
+	case LDA_DirectPageIndexedIndirectWithX: case LDA_DirectPage: case LDA_DirectPageIndirectLong:
+	case LDA_DirectPageIndirectIndexedWithY: case LDA_DirectPageIndirect: case LDA_DirectPageIndexedWithX:
+	case LDA_DirectPageIndirectLongIndexedWithY:
+	case CMP_DirectPageIndexedIndirectWithX: case CMP_DirectPage: case CMP_DirectPageIndirectLong:
+	case CMP_DirectPageIndirectIndexedWithY: case CMP_DirectPageIndirect: case CMP_DirectPageIndexedWithX:
+	case CMP_DirectPageIndirectLongIndexedWithY:
+	case SBC_DirectPageIndexedIndirectWithX: case SBC_DirectPage: case SBC_DirectPageIndirectLong:
+	case SBC_DirectPageIndirectIndexedWithY: case SBC_DirectPageIndirect: case SBC_DirectPageIndexedWithX:
+	case SBC_DirectPageIndirectLongIndexedWithY:
+	case TSB_DirectPage: case TRB_DirectPage: case BIT_DirectPage: case BIT_DirectPageIndexedWithX:
+	case STZ_DirectPage: case STZ_DirectPageIndexedWithX:
+	case ASL_DirectPage: case ASL_DirectPageIndexedWithX: case ROL_DirectPage: case ROL_DirectPageIndexedWithX:
+	case LSR_DirectPage: case LSR_DirectPageIndexedWithX: case ROR_DirectPage: case ROR_DirectPageIndexedWithX:
+	case STY_DirectPage: case STY_DirectPageIndexedWithX: case STX_DirectPage: case STX_DirectPageIndexedWithY:
+	case LDY_DirectPage: case LDY_DirectPageIndexedWithX: case LDX_DirectPage: case LDX_DirectPageIndexedWithY:
+	case CPY_DirectPage: case CPX_DirectPage:
+	case DEC_DirectPage: case DEC_DirectPageIndexedWithX: case INC_DirectPage: case INC_DirectPageIndexedWithX:
+	case PEI_StackDirectPageIndirect:
+		return true;
+	default:
+		return false;
+	}
+}
