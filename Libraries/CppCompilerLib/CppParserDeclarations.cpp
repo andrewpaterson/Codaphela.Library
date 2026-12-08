@@ -1752,7 +1752,7 @@ ECPPDeclSpecifierStep CCPPParser::ParseKeywordDeclSpecifier(CCPPSyntaxDeclSpecif
 	CCPPSyntaxAlignasSpecifier*	pcAlignas;
 	uint32						uiFlag;
 
-	if (DeclSpecifierFlag(eToken, &uiFlag) && ((eContext != CPPDC_TypeId) || (uiFlag == CPPDS_CONST) || (uiFlag == CPPDS_VOLATILE)))
+	if (DeclSpecifierFlag(eToken, &uiFlag) && (((eContext != CPPDC_TypeId) && (eContext != CPPDC_ConversionTypeId)) || (uiFlag == CPPDS_CONST) || (uiFlag == CPPDS_VOLATILE)))
 	{
 		pcSpecifiers->muiFlags |= uiFlag;
 		AddKeywordSpecifier(pcSpecifiers, eToken);
@@ -1921,7 +1921,8 @@ ECPPDeclSpecifierStep CCPPParser::ParseNamedDeclSpecifier(CCPPSyntaxDeclSpecifie
 
 	//Where only a type can be written, decltype(d)::T is one: the parser doesn't know what d's members are.
 	//After operator only a type can be written, s.operator I() naming the object's class's I.  [basic.lookup.classref] 7
-	if (pcSymbol ? !pcSymbol->IsType() : !(IsUnknownNameAType(eContext) || ((eContext == CPPDC_TypeId) && (pcName->IsQualifiedByDecltype() || mbConversionType))))
+	//Only the conversion type's own names: a type-id nested in it (static_cast<k> in a template argument) is an ordinary one.
+	if (pcSymbol ? !pcSymbol->IsType() : !(IsUnknownNameAType(eContext) || (eContext == CPPDC_ConversionTypeId) || ((eContext == CPPDC_TypeId) && pcName->IsQualifiedByDecltype())))
 	{
 		Rewind(sPosition);
 		return CPPDSS_Stop;

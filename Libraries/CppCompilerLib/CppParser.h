@@ -102,6 +102,7 @@ enum ECPPDeclarationContext
 	CPPDC_Condition,
 	CPPDC_ForInit,
 	CPPDC_TypeId,
+	CPPDC_ConversionTypeId,  //The type after operator: an unknown name in it is a type (of the object's class, in s.operator I()).
 };
 
 
@@ -144,7 +145,6 @@ protected:
 	bool					mbNoGreater;			//In a template argument list, where '>' ends the argument.
 	bool					mbLambdaDeclarator;		//A lambda's parameters are being read: mutable is one of their qualifiers.
 	bool					mbMemberName;			//The name after . or ->, which is a member of a type the parser doesn't know.
-	bool					mbConversionType;		//The type after operator: an unknown name is one (of the object's class, in s.operator I()).
 	ECPPLookup				meNameLookup;			//What the next name's last part is looked up as: a type after class, a namespace after using namespace.
 	int						miClassDepth;
 	bool					mbDeclaringTemplate;	//The declaration directly in a template declaration declares a template.

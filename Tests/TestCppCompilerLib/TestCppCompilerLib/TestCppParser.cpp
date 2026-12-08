@@ -1831,7 +1831,8 @@ template<class... Args> int Count(Args... a) { return sizeof...(Args) + sizeof..
 //////////////////////////////////////////////////////////////////////////
 void TestCppParserDeclarationErrors(void)
 {
-	CChars	sz;
+	CChars			sz;
+	SParsedText		sParsed;
 
 	//A template argument list without its '>'.
 	sz.Init();
@@ -1855,6 +1856,26 @@ Parsed.cpp (3, 20): Expected '>'. [y]\n", sz.Text());
 	sz.Init();
 	AssertInt(1, ParseErrors("struct S { operator const(); };\nint q;", "q", &sz));
 	AssertString("Parsed.cpp (1, 26): Expected a type. [(]\n", sz.Text());
+	sz.Kill();
+
+	//An unknown name after operator is a type, s.operator I() naming the object's class's I; one in a type-id nested in
+	//the conversion type is not, as it isn't outside one.  [basic.lookup.classref] 7
+	AssertTrue(sParsed.Init("template<class T> struct V { };\nstruct T { };\nstruct S { operator V<T*>() const; operator U*() const; };"));
+	AssertInt(0, sParsed.iErrors);
+	sParsed.Kill();
+
+	sz.Init();
+	AssertInt(2, ParseErrors("template<int N> struct W { };\nstruct S { operator W<sizeof(static_cast<k>(0))>() const; };\nW<sizeof(static_cast<k>(0))> w;\nint q;", "q", &sz));
+	AssertString("\
+Parsed.cpp (2, 42): Expected a type. [k]\n\
+Parsed.cpp (3, 22): Expected a type. [k]\n", sz.Text());
+	sz.Kill();
+
+	sz.Init();
+	AssertInt(2, ParseErrors("template<int N> struct W { };\nstruct S { operator W<sizeof(new k)>() const; };\nW<sizeof(new k)> w;\nint q;", "q", &sz));
+	AssertString("\
+Parsed.cpp (2, 34): Expected a type after new. [k]\n\
+Parsed.cpp (3, 14): Expected a type after new. [k]\n", sz.Text());
 	sz.Kill();
 
 	//Declarations that declare nothing.  [dcl.dcl] 5

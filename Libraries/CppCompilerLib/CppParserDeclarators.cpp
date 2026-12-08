@@ -761,15 +761,11 @@ CCPPSyntaxTypeId* CCPPParser::ParseConversionTypeId(CCPPSyntax* pcParent)
 {
 	CCPPSyntaxTypeId*			pcType;
 	CCPPSyntaxPointerOperator*	pcPointer;
-	bool						bConversionType;
 
 	//The type of operator T: type specifiers and pointer operators only, so operator int() parses.  [class.conv.fct]
 	pcType = mpcMemory->Create<CCPPSyntaxTypeId>(pcParent);
 	pcType->miFirstToken = CurrentToken();
-	bConversionType = mbConversionType;
-	mbConversionType = true;
-	pcType->mpcSpecifiers = ParseDeclSpecifiers(pcType, CPPDC_TypeId);
-	mbConversionType = bConversionType;
+	pcType->mpcSpecifiers = ParseDeclSpecifiers(pcType, CPPDC_ConversionTypeId);
 	if (!pcType->mpcSpecifiers)
 	{
 		return NULL;
