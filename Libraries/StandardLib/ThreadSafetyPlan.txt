@@ -1838,7 +1838,7 @@ Steps
         VirtualTexturePlan.txt is superseded and not added to: SupportLibPlan.txt's D6 names this step instead (its
         jobs never touch the object system, so the virtual texture doesn't need a, b or d yet).
 
-  34. MSVC's stack Ptr copy and drop.  PLANNED 2026-12-08; question 3 decided that day: judged on g++ only.
+  34. MSVC's stack Ptr copy and drop.  Tried 2026-12-08, not kept: g++ gains nothing; keeping it is put to the user.
       The problem.  threads.md's Not done: one thread on MSVC is 41.6 ns to g++'s 34 on the same machine (2026-12-07,
       after CFreeList's divide was made 32-bit and done once a Remove).  What is left is mostly the copy's side,
       CFreeList::Add.  A reciprocal multiply in place of the divide looked worth 1.8 ns more, but the try crashed
@@ -1858,6 +1858,23 @@ Steps
         Recommended: on the Windows machine of 2026-12-07 (the i9-9900K): the clock there is the one the 41.6 came
           from.  You run it, or tell me how it was reached on 2026-12-07.
         Or: MSVC under Wine here (~/msvc), for wt's instruction counts only.  Wine's clock isn't Windows'.
+      Tried 2026-12-08.  d1: FreeListReciprocal and FreeListPosition (FreeList.h; offsets under 1 << 24, a chunk
+        being at most a slab or 256 strides of 16 bits): s = 24 + l with 1 << l the least power of two at least the
+        stride, m = 2^s / stride rounded up, under 2^25, so a multiply of 32 bits by 32 and a shift; the 65C64 and the
+        W65C816 keep the divide and neither field.  TestFreeListStrideReciprocal: every stride of 16 bits, the first
+        and last offset of every position under 2^24 (the quotient only changes at a multiple), all right.  The two
+        fields make CFreeList 44 bytes on 32-bit hosts (40) and Size16 (36), so TestFreeList, TestGeneralMemory and
+        TestDataMemory pin new sizes on the hosts and keep the old ones on the 65C64; 64-bit stays 72.  TestBaseLib
+        passed Release x64, Debug 32-bit and Size16.
+      d3, the same commit but the change (Release x64, OBJECTS_SPEED_ONLY_COPIES, TestObjectsSpeedStackPointer):
+        callgrind 346 instructions a stack Ptr copy and drop before, 350 after; the clock, pinned to one core with the
+        machine loaded by other sessions, the least of 15 alternating runs 15.2 ns before and 15.1 after (medians
+        17.0 and 16.6).  g++ divides once, in 32 bits, since 4de31c19a; the multiply is four more instructions for a
+        tenth of a nanosecond, inside the noise.
+      Not committed: the change, its test and the new sizes are ~/Codaphela/documents/ThreadSafetyPrototype/
+        freelist-reciprocal.patch (git apply, from CommonLibraries).  Its case was MSVC's divide, which question 3
+        left untimed.  Put to the user: keep it (for MSVC, 4 more bytes a CFreeList on 32-bit hosts) or drop it.
+        d4: threads.md's item says so.  MSVC under Wine wasn't built, as nothing was kept to build.
 
   35. Order of work.  29, 30, 31's d1, 33's d1 to d3 and 34 (d1, d3, d4) are decided and wait to be built; 32 is
       closed; 33's a, b and d wait for their first program.  Each step's pages are updated when it is done, and the
