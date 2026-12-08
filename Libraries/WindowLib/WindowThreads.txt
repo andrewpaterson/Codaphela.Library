@@ -472,9 +472,11 @@ E. X11's input stamped too (the user's answer (a), 2026-12-08, to whether Linux 
    with SetTick, as CWinRawInput does.  The clock's check is TestInputClock in TestInputLib, InputLib's own suite:
    events read at once and late, one too soon, one 6 s late, a server's restart, a drifting clock and a wrap.
    TestInputLib passes, Release x64 on Windows and on Linux (391); TestWindowLib on Linux (26,116);
-   WindowInputTester's Linux build builds.  Not yet done: the double click across a 600 ms paint under a nested X
-   server (Xvfb, headless, in place of Xephyr), as WSL has neither it nor xdotool and installing them is the user's
-   to allow.
+   WindowInputTester's Linux build builds.  S7 on Linux (WindowInputTester d8cb900, Measures/RunScenesLinux.py: Xvfb,
+   headless, in place of Xephyr; clicks sent with xdotool, -gdi): 12 pairs sent 404 ms apart, read 609 ms apart
+   behind 607 ms paints, 12 double clicks; 8 pairs had a paint between their reads, which judged by read time would
+   have been two single clicks.  Pairs sent 504 ms apart (xdotool's start-up added to a 400 ms wait) were 11 of 12
+   two single clicks, as their own times say.
 
 S6 (8 s of work in a tick) stays as it is: long work belongs on a worker, as the IDE's builds and indexing and the
 emulator's runner are.
