@@ -216,12 +216,12 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     - Measured from step 4's rate, not estimated here.  As a guide only: if a program takes about 2 s to compile
       and 2 s to run per target, 12 jobs make about 5,000 programs in 8 hours on both targets.  The real figure goes
       here after step 4.
-    - Run after a day's work is committed, from a git archive HEAD snapshot (CLAUDE.md's sweep rule), at a lower
-      priority (nice) so other sessions' builds aren't slowed, with -jobs set by question 5.
+    - Run after a day's work is committed, from a git archive HEAD snapshot (CLAUDE.md's sweep rule), with 12 jobs
+      at normal priority (question 5).
     - Disk: the snapshot's build (about 9 GB for a sweep's build; this needs only TestCppCompilerLib Release x64,
       far less: measured in step 4), the run folder (only failures are kept), and nothing in the repositories.  The
       snapshot and its build are deleted at the end of the run; df -h before starting, and the run refuses to start
-      with less than 20 GB free.
+      with less than 50 GB free (question 5).
     - The morning's report: programs run, findings by pile, the new ones reduced, and the disk used.
 
 10. Later: EMI.  For each program that agrees, take the lines its run never reached (from the W65C816's line table,
@@ -264,6 +264,7 @@ To be put one at a time, the recommended answer first.
 4.  Are the 65C64's findings wanted, or should runs be on the W65C816 only?  Recommended: both, with the 65C64's
     findings ranked below, since a fault on both points at the front end or the IR.  Answered 2026-12-08: both.
 5.  How much of dev7 a night's run may take: recommended 12 jobs (half the cores), niced, 20 GB of free disk kept.
+    Answered 2026-12-08, as three questions: 12 jobs; normal priority, not niced; 50 GB free before it starts.
 6.  How long failing programs are kept in ~/CodaphelaDiff: recommended until their finding is fixed and has a
     regression case, then deleted; programs that agree aren't kept at all.
 7.  The regression cases: a Differential.txt cases file beside the clause files, with clauses.py taking it, or the
@@ -296,3 +297,4 @@ Status
   how a program's printf reaches simavr's output (Csmith ships platform_avr.h for this), which core to simulate and
   whether the programs fit its RAM; all three are step 2's first measurements.
 2026-12-08: question 4 answered: both processors, the 65C64's findings ranked below the W65C816's.
+2026-12-08: question 5 answered: 12 jobs, normal priority, and no start with less than 50 GB free.
