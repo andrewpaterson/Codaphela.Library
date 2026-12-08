@@ -26,8 +26,10 @@ CONVERSIONS = [
     (GAME_ENGINE + "/StarControl1/StarControl1/Melee.DRG", STAR_CONTROL + "/Melee.DRG", ["--max", OLD_STAR_CONTROL + "/MaxFiles/Melee.max"]),
     (OLD_STAR_CONTROL + "/Builds/StarControl/Test.DRG", STAR_CONTROL + "/Test.DRG", []),
 ]
+#LevelOneCollisiona.DRG isn't converted: the game never loaded it (IntoOblivionX's PortPlan.txt step 2).
 for old in sorted(glob.glob(GAME_ENGINE + "/IOX2021/data/meshes/*.DRG")):
-    CONVERSIONS.append((old, INTO_OBLIVION + "/" + os.path.basename(old), []))
+    if os.path.basename(old) != "LevelOneCollisiona.DRG":
+        CONVERSIONS.append((old, INTO_OBLIVION + "/" + os.path.basename(old), []))
 
 
 def main():
