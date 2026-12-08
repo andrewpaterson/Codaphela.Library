@@ -386,3 +386,7 @@ Mine, asked one at a time with measurements.
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
 - [`CThreadMallocator`]: long runs (fragmentation) and Debug not measured.
 - The LogiCim import's Cancel was run headless only, not clicked on a real display (2026-11-19).
+- Nothing checks the contract's other half, that a class protects its own fields, or which thread a function runs
+  on: the IDE's two threading faults of 2026-11-29 (completion waiting for its own thread's jobs, and a map filled
+  under no lock while another thread read it) were found by reading.  ThreadRole, marks of each function's thread
+  checked over the call graph, is open as the plan's step 26 (re-opened 2026-12-08).

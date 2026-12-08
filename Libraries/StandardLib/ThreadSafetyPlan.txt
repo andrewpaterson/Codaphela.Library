@@ -1272,6 +1272,30 @@ Steps
          type got a code of its own (CppParserTodo.txt, question 13), so the label it called wasn't the assembly's.
          That one is mended since (HCP65 54ede49).
 
+  26. ThreadRole.  OPEN (re-opened 2026-12-08); nothing decided or built.
+      The problem.  The contract (decision 1, its point 4) leaves a class's own fields to the class: its own CMutex,
+      or one thread only.  Nothing checks that a class does it, or which thread a function runs on, and the faults of
+      that kind in the applications have been found only by reading.  The IDE's review (HCP65-IDE
+      CleanupReview2.txt, 2026-11-29) found two, each fixed since by CleanupPlan3 with no check that would catch the
+      next one:
+        F1: code completion in a header waited for itself.  Its job ran on the edits thread, and CIDERefactorUnit::
+          Parse, through SetHeaderText, WaitForProjectUsers and WaitForEditedFiles, waited for the edits thread's
+          jobs, its own among them: the IDE hung and had to be killed, unsaved edits lost.  Fixed 2026-11-30
+          (CleanupPlan3 H1: the header's text given to the one parse that wants it).
+        F6: CIDECodeModel::FindProjectFiles filled mcProjectFiles under no lock, its flag set before the fill, while
+          the edits thread could read it.  Fixed 2026-12-01 (CleanupPlan3 W13), recorded as "No check: a race".
+      What ThreadRole would be (HCP65-IDE AnalysisPlan.txt, Step 0b S5 K6, where it was left as a plan of its own):
+      functions marked by a comment with the thread they run on and the threads they wait for, and a call path from
+      a function on one thread to a wait for that same thread's jobs reported (F1).  Beside it, LockConsistency: a
+      member written under a lock in N places and without one in M (RacerD's idea, Engler's N of M; F6).  Clang's
+      Thread Safety Analysis (GUARDED_BY, REQUIRES) and Infer's RacerD do this, but need clang, and the host builds
+      use g++; the checks would be the Analyse command's (HCP65-IDE InspectionLib, over the index's call graph).  The
+      marks are the cost: every thread entry and every wait marked by hand.
+      To settle before it is built: whether it is this plan's or the Analyse command's (LockConsistency is the
+      command's step 9 already); the marks' form and which threads they name (the window, the edits thread,
+      indexing, the build, the emulator runner, the sound mixer); whether a function with no mark is reported, and
+      whether a mark is inferred from where a thread is started.
+
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
     at (under the test's own mutex) so objects are freed while others take Ptrs to their neighbours.
@@ -1319,5 +1343,6 @@ Decisions (mine, 2026-11-17)
   15. The memory index is replaced within step 25, before level 3 is built on it.
 
 Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and open items are now the design
-page Docs/libraries/standardlib/threads.md; this file is kept only as the record code, tests and other plans cite.  Don't add to it:
-change the page.
+page Docs/libraries/standardlib/threads.md; this file is kept as the record code, tests and other plans cite.
+Re-opened 2026-12-08 for step 26, ThreadRole, which is open; steps 1 to 25 are finished, and their changes go on
+the page.
