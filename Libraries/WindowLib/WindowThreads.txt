@@ -439,6 +439,16 @@ D. Dialogs posted, not opened from ticks (the user's answer (c), 2026-12-08, to 
    scripted dialog checks, LogiCim's Check steps, TestWindowLib's file chooser tests), and ShowModal made to log an
    error when reached from a tick or ticker, as it does from input, so a missed one is seen.
 
+E. X11's input stamped too (the user's answer (a), 2026-12-08, to whether Linux is stamped as B stamps Windows): each
+   KeyPress/KeyRelease and ButtonPress/ButtonRelease X11Window reads carries the server's time (milliseconds, its own
+   clock); CX11Input keeps the stamp with the raw event, as SRawInputEvent's iTick, and hands it to the device's values
+   with CInputDeviceValues::SetTick in Update, as CWinRawInput does.  The server's clock is taken to GetDebugTickCount's
+   once, from the time of a PropertyNotify the window asks for (a zero-length property change), and again when an
+   event's time is behind it or more than 5 s ahead (a server restarted, a remote display); CInput::TimeEvents clamps
+   it to the last update as on Windows.  Proof: a TestWindowLib check of the clock's taking across (server times fed
+   in, a restart's jump), TestWindowLib and TestInputLib on Linux, and a double click across a 600 ms paint in
+   WindowInputTester's Linux build, the clicks sent with xdotool under Xephyr.
+
 S6 (8 s of work in a tick) stays as it is: long work belongs on a worker, as the IDE's builds and indexing and the
 emulator's runner are.
 
