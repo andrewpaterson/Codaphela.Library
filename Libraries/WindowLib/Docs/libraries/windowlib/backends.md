@@ -208,7 +208,11 @@ the Vulkan SDK to build; the loader is opened when the program runs.
   [`CCanvas::EndPixels`] uploads the area lent.  Only 8 bit colour channels can be made.
 - [`VulkanWindowLib/VulkanCanvasPainter.h`]: the factory's command buffers, pipelines (a solid one and a textured
   one for each blend), staging memory and textures.  Images are uploaded as textures once and again only when their
-  change stamp moves ([Change stamps](../supportlib/images.md#change-stamps)); one not drawn for 600 submits is freed.
+  change stamp moves ([Change stamps](../supportlib/images.md#change-stamps)).  A texture holds its image weakly
+  ([Weak references](../standardlib/weak-references.md)): once the image is freed, at the frame's end or when a new
+  texture is wanted, the texture is put by as a spare, and a new image of the same size takes it, so a drawer that makes
+  a new image every paint costs an upload, not a new image on the device.  At most 8 spares are kept, each for 120
+  submits; the texture of an image still alive but not drawn for 600 submits is destroyed.
   A frame is submitted when the window presents, or when pixels are read or lent, and only reading pixels waits for the
   device.  Up to three frames are in flight ([`VulkanLib/VulkanSubmitter.h`]: a command buffer each, taken again once
   its submit's mark on the submitter's timeline semaphore is passed); what a frame still being drawn uses, the memory

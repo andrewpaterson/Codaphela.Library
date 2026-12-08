@@ -24,6 +24,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include "BaseLib/HashMapPrimitiveTemplate.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
+#include "StandardLib/ArrayWeakObject.h"  //After Pointer.h, which it needs.
 #include "SupportLib/ColourFormat.h"
 #include "SupportLib/Image.h"
 #include "SupportLib/Int32Rect.h"
@@ -58,12 +59,13 @@ struct SVulkanCanvasImage
 };
 
 
-//A CImage's pixels on the device, as at its change stamp.
+//A CImage's pixels on the device, as at its change stamp.  A spare's image is the one it last held, which may be freed.
 struct SVulkanCanvasTexture
 {
 	SVulkanCanvasImage		sImage;
+	CEmbeddedObject*		pcImage;  //Its key in the slots map: not used but to compare.
 	uint64					uiChangeStamp;
-	uint64					uiLastSubmit;  //The submit it was last drawn before.
+	uint64					uiLastSubmit;  //The submit it was last drawn before, or a spare's that it was put by before.
 };
 
 
@@ -84,7 +86,8 @@ struct SVulkanCanvasQuad
 };
 
 
-typedef CHashMapPrimitiveTemplate<void*, SVulkanCanvasTexture>	CMapVulkanCanvasTextures;
+typedef CArrayTemplate<SVulkanCanvasTexture>				CArrayVulkanCanvasTexture;
+typedef CHashMapPrimitiveTemplate<CEmbeddedObject*, size>	CMapVulkanTextureSlots;
 
 
 //Design page: Docs/libraries/windowlib/backends.md
@@ -93,7 +96,9 @@ typedef CHashMapPrimitiveTemplate<void*, SVulkanCanvasTexture>	CMapVulkanCanvasT
 //are uploaded through.  A canvas is drawn into between BeginRendering and EndRendering on it, which the painter does as
 //the canvas drawn on changes; an image is moved between the layouts its uses need with a barrier, outside rendering.
 //Submit sends what's recorded to the device without waiting for it (CVulkanSubmitter: a few command buffers in turn, Vulkan.txt
-//Q15); EndFrame does too, and frees the textures of images not drawn for a while, which may have been freed.  A window's EndFrame
+//Q15); EndFrame does too.  A texture holds its image weakly (WeakReferencesPlan.txt): once the image is freed the texture is
+//put by as a spare, which a new image of the same size takes, so a drawer making a new image each paint costs an upload, not
+//a new image on the device; spares and the textures of images not drawn for a while are destroyed.  A window's EndFrame
 //copies its canvas into the swapchain's image as well.  Only ReadBack waits, for the pixels.  What a submit still being drawn
 //may use, an image or the memory pixels were uploaded through (CVulkanStaging), is kept until its mark is done.
 class CVulkanCanvasPainter : public CObject
@@ -119,7 +124,11 @@ protected:
 
 	CVulkanStaging				mcStaging;
 	SVulkanBuffer				msReadBack;
-	CMapVulkanCanvasTextures	mcTextures;  //By the CImage drawn.
+	CArrayWeakObject			maTextureImages;  //The CImage of the texture at the same index in masTextures, NULL once freed.
+	CArrayVulkanCanvasTexture	masTextures;
+	CMapVulkanTextureSlots		mcTextureSlots;  //A CImage's index in masTextures; it may be a freed image's.
+	CArrayVulkanCanvasTexture	masSpareTextures;  //Oldest first.
+	uint64						muiTexturesMade;
 	Ptr<CImage>					mpOverlay;   //What maps are blitted onto before they're drawn on a canvas (CVulkanCanvas::DrawMaps).
 	SVulkanCanvasImage			msOverlay;   //The overlay on the device.
 
@@ -153,6 +162,9 @@ public:
 	SVulkanMark				GetLastMark(void) const;
 	bool					WaitForDevice(void);
 	uint64					NumSubmits(void) const;
+	size					NumTextures(void);
+	size					NumSpareTextures(void);
+	uint64					NumTexturesMade(void) const;
 	void					Barrier(SVulkanCanvasImage* psImage, VkImageLayout eLayout);
 	void					TransferBarrier(SVulkanCanvasImage* psImage, VkImageLayout eLayout);
 
@@ -166,6 +178,10 @@ protected:
 	void*					StageBytes(VkDeviceSize uiBytes, VkBuffer* phBuffer, VkDeviceSize* puiOffset);
 	void					EvictTextures(void);
 	void					DestroyTexture(SVulkanCanvasTexture* psTexture);
+	bool					TakeTexture(SVulkanCanvasTexture* psTexture, int32 iWidth, int32 iHeight);
+	void					PutBySpare(SVulkanCanvasTexture* psTexture);
+	void					RemoveTexture(size uiSlot);
+	void					RetireFreedTextures(void);
 };
 
 

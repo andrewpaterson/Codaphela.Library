@@ -582,6 +582,156 @@ void CompareVulkanCanvasScene(const char* szName, BuildTestVulkanScene fBuild, E
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Draws a new image every paint, the last one freed, as a drawer that
+// makes its image again when what it shows changes does.  Every third
+// image is another size.
+//
+//////////////////////////////////////////////////////////////////////////
+class CNewImageCanvasDraw : public CCanvasDraw
+{
+CONSTRUCTABLE(CNewImageCanvasDraw);
+DESTRUCTABLE(CNewImageCanvasDraw);
+public:
+	Ptr<CImage>		mpImage;
+	EColourOrder	meOrder;
+	uint32			muiPaints;
+
+	void Init(EColourOrder eOrder)
+	{
+		PreInit();
+		CCanvasDraw::Init();
+		mpImage = NULL;
+		meOrder = eOrder;
+		muiPaints = 0;
+		PostInit();
+	}
+
+	void Class(void) override
+	{
+		CCanvasDraw::Class();
+		M_Pointer(mpImage);
+		U_Data(EColourOrder, meOrder);
+		U_UInt32(muiPaints);
+	}
+
+	bool Draw(Ptr<CCanvas> pCanvas) override
+	{
+		muiPaints++;
+		if ((muiPaints % 3) == 0)
+		{
+			mpImage = CreateTestImage(40, 30, meOrder, false, false, (uint8)(muiPaints * 13));
+		}
+		else
+		{
+			mpImage = CreateTestImage(64, 48, meOrder, false, false, (uint8)(muiPaints * 13));
+		}
+		DrawTestStripes(pCanvas);
+		pCanvas->DrawImage(10, 8, mpImage);
+		return true;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A window with one canvas the size of the scenes', drawn by pDraw.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CWindow> CreateNewImagesWindow(Ptr<CNativeWindowFactory> pFactory, EColourFormat eFormat, EColourOrder eOrder, ERGBAlphaBits eAlphaBits)
+{
+	Ptr<CWindow>		pWindow;
+	Ptr<CGridContainer>	pGrid;
+	Ptr<CCanvas>		pCanvas;
+
+	pWindow = OMalloc<CWindow>("NewImages", &pFactory, OMalloc<CTestVulkanTick>(), OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)30, (uint8)40, (uint8)50)), eFormat, eOrder, CRGB_24bit, eAlphaBits);
+	ORoot()->Add(pWindow);
+	pGrid = OMalloc<CGridContainer>(pWindow);
+	pWindow->SetContainer(pGrid);
+	pCanvas = OMalloc<CCanvas>(pWindow, OMalloc<CNewImageCanvasDraw>(eOrder));
+	pCanvas->SetDesiredSize(128, 90);
+	pGrid->AddComponent(pCanvas, 0, 0);
+	return pWindow;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new image drawn every paint takes the texture of the one freed before
+// it (held weakly, then a spare) instead of a new image on the device
+// each time, and the pixels are still the new image's.
+//
+//////////////////////////////////////////////////////////////////////////
+void CompareVulkanCanvasNewImages(EColourFormat eFormat, EColourOrder eOrder, ERGBAlphaBits eAlphaBits)
+{
+	Ptr<CWinRefWindowFactory>		pRefFactory;
+	Ptr<CVulkanRefWindowFactory>	pVulkanFactory;
+	Ptr<CWindow>					pRef;
+	Ptr<CWindow>					pVulkan;
+	CVulkanCanvasPainter*			pcPainter;
+	size							i;
+
+	pRefFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
+	pVulkanFactory = OMalloc<CVulkanRefWindowFactory>(&gcMemoryAllocator, 160, 120, (char*)NULL);
+	ORoot()->Add(pRefFactory);
+	ORoot()->Add(pVulkanFactory);
+	if (!pVulkanFactory->IsReady())
+	{
+		ORoot()->Remove(pRefFactory);
+		ORoot()->Remove(pVulkanFactory);
+		return;
+	}
+
+	pRef = CreateNewImagesWindow(pRefFactory, eFormat, eOrder, eAlphaBits);
+	pVulkan = CreateNewImagesWindow(pVulkanFactory, eFormat, eOrder, eAlphaBits);
+	pcPainter = pVulkanFactory->GetPainter();
+	for (i = 0; i < 40; i++)
+	{
+		pRef->Invalidate();
+		pVulkan->Invalidate();
+		pRef->Paint();
+		pVulkan->Paint();
+		AssertSameTestPixels("NewImages", pRef->GetCanvas()->ReadPixels(), pVulkan->GetCanvas()->ReadPixels());
+	}
+
+	//A texture for each of the two sizes, give or take one taken while the last image of its size wasn't yet put by.
+	AssertTrue(pcPainter->NumTexturesMade() <= 4);
+	AssertTrue(pcPainter->NumTextures() <= 2);
+	AssertTrue(pcPainter->NumSpareTextures() <= 8);
+
+	ORoot()->Remove(pRef);
+	ORoot()->Remove(pVulkan);
+	ORoot()->Remove(pRefFactory);
+	ORoot()->Remove(pVulkanFactory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVulkanCanvasNewImages(EColourFormat eFormat, EColourOrder eOrder, ERGBAlphaBits eAlphaBits)
+{
+	CLogToMemory	cLog;
+	char			szLog[16384];
+	CChars			szErrors;
+
+	ObjectsInit();
+	gcObjects.DisableValidation();
+	cLog.Start(false);
+	CompareVulkanCanvasNewImages(eFormat, eOrder, eAlphaBits);
+	cLog.Stop(szLog, sizeof(szLog));
+	gcObjects.EnableValidation();
+	ObjectsFlush();
+	ObjectsKill();
+
+	szErrors.Init(szLog);
+	AssertFalse(szErrors.Contains("ERROR"));
+	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The pointers are all gone before the objects are killed.  Nothing is
 // logged as an error: in a Debug build the validation layer's reports
 // are, so a misused command buffer fails the test even where the pixels
@@ -623,6 +773,8 @@ void TestVulkanCanvas(void)
 	TestVulkanCanvasScene("ChildrenBGRX", BuildChildrenScene, CFT_RGBX, CCO_BGR, ARGB_8bit);
 	TestVulkanCanvasScene("TextRGB", BuildTextScene, CFT_RGB, CCO_RGB, ARGB_None);
 	TestVulkanCanvasScene("TextBGRX", BuildTextScene, CFT_RGBX, CCO_BGR, ARGB_8bit);
+	TestVulkanCanvasNewImages(CFT_RGB, CCO_RGB, ARGB_None);
+	TestVulkanCanvasNewImages(CFT_RGBX, CCO_BGR, ARGB_8bit);
 
 	TestStatistics();
 }

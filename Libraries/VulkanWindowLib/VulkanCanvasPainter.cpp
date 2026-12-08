@@ -26,7 +26,9 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include "VulkanCanvasPainter.h"
 
 
-#define VULKAN_CANVAS_TEXTURE_AGE	600  //Submits a texture is kept after it was last drawn: its image may have been freed.
+#define VULKAN_CANVAS_TEXTURE_AGE	600  //Submits a texture is kept after it was last drawn while its image lives.
+#define VULKAN_CANVAS_SPARE_AGE		120  //Submits a spare texture is kept for a new image of its size.
+#define VULKAN_CANVAS_SPARE_TEXTURES	8  //The most spare textures kept.
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -53,7 +55,11 @@ void CVulkanCanvasPainter::Init(Ptr<CVulkanDevice> pDevice)
 	mcSubmitter.Init(NULL);
 	mcStaging.Init(&mpDevice);
 	ClearVulkanBuffer(&msReadBack);
-	mcTextures.Init();
+	maTextureImages.Init();
+	masTextures.Init();
+	mcTextureSlots.Init();
+	masSpareTextures.Init();
+	muiTexturesMade = 0;
 	mpOverlay = NULL;
 	memset(&msOverlay, 0, sizeof(msOverlay));
 
@@ -83,7 +89,11 @@ void CVulkanCanvasPainter::Class(void)
 	U_Pointer(mpsTarget);
 	U_Unknown(CVulkanSubmitter, mcSubmitter);
 	U_Unknown(CVulkanStaging, mcStaging);
-	U_Unknown(CMapVulkanCanvasTextures, mcTextures);
+	M_Embedded(maTextureImages);
+	U_Unknown(CArrayVulkanCanvasTexture, masTextures);
+	U_Unknown(CMapVulkanTextureSlots, mcTextureSlots);
+	U_Unknown(CArrayVulkanCanvasTexture, masSpareTextures);
+	U_UInt64(muiTexturesMade);
 	M_Pointer(mpOverlay);
 	U_Unknown(SVulkanCanvasImage, msOverlay);
 }
@@ -106,9 +116,13 @@ void CVulkanCanvasPainter::Free(void)
 	if (mhDevice)
 	{
 		mcVulkan.vkDeviceWaitIdle(mhDevice);
-		for (i = 0; i < mcTextures.NumElements(); i++)
+		for (i = 0; i < masTextures.NumElements(); i++)
 		{
-			DestroyTexture(mcTextures.GetValue(i));
+			DestroyTexture(masTextures.Get(i));
+		}
+		for (i = 0; i < masSpareTextures.NumElements(); i++)
+		{
+			DestroyTexture(masSpareTextures.Get(i));
 		}
 		DestroyCanvasImage(&msOverlay);
 		mpDevice->Collect();
@@ -127,7 +141,9 @@ void CVulkanCanvasPainter::Free(void)
 	{
 		mcStaging.Kill();
 	}
-	mcTextures.Kill();
+	masSpareTextures.Kill();
+	mcTextureSlots.Kill();
+	masTextures.Kill();
 	mcVulkan.Kill();
 }
 
@@ -676,18 +692,21 @@ void CVulkanCanvasPainter::DrawTextured(SVulkanCanvasImage* psTarget, SVulkanCan
 //////////////////////////////////////////////////////////////////////////
 //
 // The image's pixels on the device, uploaded again if its change stamp
-// has moved on since.  Kept by the image's address, so the pointer lasts
-// only until the next texture is asked for.  NULL if it can't be made.
+// has moved on since.  Found by the image's address, which may be a freed
+// image's, so the image found must be this one (the slot's weak entry).
+// The pointer lasts only until the next texture is asked for, as that may
+// move the textures.  NULL if it can't be made.
 //
 //////////////////////////////////////////////////////////////////////////
 SVulkanCanvasImage* CVulkanCanvasPainter::GetTexture(Ptr<CImage> pImage)
 {
 	SVulkanCanvasTexture*	psTexture;
-	void*					pvKey;
-	bool					bAdded;
+	SVulkanCanvasTexture	sTaken;
+	CEmbeddedObject*		pcImage;
+	size*					puiSlot;
+	size					uiSlot;
 	int32					iWidth;
 	int32					iHeight;
-	VkImageUsageFlags		uiUsage;
 
 	if (!mbReady || pImage.IsNull())
 	{
@@ -700,24 +719,47 @@ SVulkanCanvasImage* CVulkanCanvasPainter::GetTexture(Ptr<CImage> pImage)
 		return NULL;
 	}
 
-	pvKey = &pImage;
-	psTexture = mcTextures.FindOrAdd(pvKey, &bAdded);
-	if ((psTexture->sImage.sImage.hImage != VK_NULL_HANDLE) && ((psTexture->sImage.iWidth != iWidth) || (psTexture->sImage.iHeight != iHeight)))
+	pcImage = &pImage;
+	puiSlot = mcTextureSlots.Get(pcImage);
+	if (puiSlot && (maTextureImages.GetWeak(*puiSlot) != pcImage))
 	{
-		DestroyTexture(psTexture);
+		//A freed image's texture, whose address this image was given.
+		RemoveTexture(*puiSlot);
+		puiSlot = NULL;
 	}
-	if (psTexture->sImage.sImage.hImage == VK_NULL_HANDLE)
+
+	if ((puiSlot == NULL) || (masTextures.Get(*puiSlot)->sImage.iWidth != iWidth) || (masTextures.Get(*puiSlot)->sImage.iHeight != iHeight))
 	{
-		memset(psTexture, 0, sizeof(SVulkanCanvasTexture));
-		uiUsage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-		if (!mpDevice->CreateImage(&psTexture->sImage.sImage, iWidth, iHeight, VULKAN_CANVAS_FORMAT, uiUsage, VK_IMAGE_ASPECT_COLOR_BIT))
+		//Taking a texture may put freed images' textures by, which moves the slots, so its slot is found again after.
+		memset(&sTaken, 0, sizeof(SVulkanCanvasTexture));
+		if (!TakeTexture(&sTaken, iWidth, iHeight))
 		{
-			mcTextures.Remove(pvKey);
 			return NULL;
 		}
-		psTexture->sImage.eLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		psTexture->sImage.iWidth = iWidth;
-		psTexture->sImage.iHeight = iHeight;
+		sTaken.pcImage = pcImage;
+		puiSlot = mcTextureSlots.Get(pcImage);
+		if (puiSlot)
+		{
+			psTexture = masTextures.Get(*puiSlot);
+			PutBySpare(psTexture);
+			*psTexture = sTaken;
+		}
+		else
+		{
+			uiSlot = maTextureImages.Add(pcImage);
+			if (uiSlot != masTextures.NumElements())
+			{
+				gcLogger.Error2(__METHOD__, " The image's weak entry isn't in step with the textures.", NULL);
+				PutBySpare(&sTaken);
+				return NULL;
+			}
+			psTexture = masTextures.Add(&sTaken);
+			mcTextureSlots.Put(pcImage, &uiSlot);
+		}
+	}
+	else
+	{
+		psTexture = masTextures.Get(*puiSlot);
 	}
 	psTexture->uiLastSubmit = mcSubmitter.NumSubmits();
 
@@ -739,6 +781,133 @@ void CVulkanCanvasPainter::DestroyTexture(SVulkanCanvasTexture* psTexture)
 {
 	DestroyCanvasImage(&psTexture->sImage);
 	psTexture->uiChangeStamp = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An image iWidth by iHeight on the device for psTexture: the newest spare
+// of that size, else one put by now as its image has been freed, else a
+// new one.  Its change stamp is 0, so it's uploaded when it's drawn.  A
+// spare may still be drawn by a submit being drawn; the upload into it is
+// recorded after, so it waits for it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanCanvasPainter::TakeTexture(SVulkanCanvasTexture* psTexture, int32 iWidth, int32 iHeight)
+{
+	size					i;
+	size					uiPass;
+	SVulkanCanvasTexture*	psSpare;
+	VkImageUsageFlags		uiUsage;
+
+	for (uiPass = 0; uiPass < 2; uiPass++)
+	{
+		for (i = masSpareTextures.NumElements(); i > 0; i--)
+		{
+			psSpare = masSpareTextures.Get(i - 1);
+			if ((psSpare->sImage.iWidth == iWidth) && (psSpare->sImage.iHeight == iHeight))
+			{
+				psTexture->sImage = psSpare->sImage;
+				psTexture->uiChangeStamp = 0;
+				masSpareTextures.RemoveAt(i - 1);
+				return true;
+			}
+		}
+		if (uiPass == 0)
+		{
+			RetireFreedTextures();
+		}
+	}
+
+	memset(&psTexture->sImage, 0, sizeof(SVulkanCanvasImage));
+	psTexture->uiChangeStamp = 0;
+	uiUsage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+	if (!mpDevice->CreateImage(&psTexture->sImage.sImage, iWidth, iHeight, VULKAN_CANVAS_FORMAT, uiUsage, VK_IMAGE_ASPECT_COLOR_BIT))
+	{
+		return false;
+	}
+	psTexture->sImage.eLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+	psTexture->sImage.iWidth = iWidth;
+	psTexture->sImage.iHeight = iHeight;
+	muiTexturesMade++;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Keeps the texture's image on the device for a new image of its size,
+// the newest last; the oldest spare is destroyed to make room.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanCanvasPainter::PutBySpare(SVulkanCanvasTexture* psTexture)
+{
+	if (psTexture->sImage.sImage.hImage == VK_NULL_HANDLE)
+	{
+		return;
+	}
+	if (masSpareTextures.NumElements() >= VULKAN_CANVAS_SPARE_TEXTURES)
+	{
+		DestroyTexture(masSpareTextures.Get(0));
+		masSpareTextures.RemoveAt(0);
+	}
+	psTexture->uiLastSubmit = mcSubmitter.NumSubmits();
+	masSpareTextures.Add(psTexture);
+	memset(&psTexture->sImage, 0, sizeof(SVulkanCanvasImage));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The texture in uiSlot put by as a spare and its slot taken out: the
+// last slot moves into it, as its weak entry does.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanCanvasPainter::RemoveTexture(size uiSlot)
+{
+	SVulkanCanvasTexture*	psTexture;
+	size*					puiSlot;
+	size					uiLast;
+
+	psTexture = masTextures.Get(uiSlot);
+	puiSlot = mcTextureSlots.Get(psTexture->pcImage);
+	if (puiSlot && (*puiSlot == uiSlot))
+	{
+		mcTextureSlots.Remove(psTexture->pcImage);
+	}
+	PutBySpare(psTexture);
+
+	maTextureImages.RemoveAt(uiSlot);
+	uiLast = masTextures.NumElements() - 1;
+	if (uiSlot != uiLast)
+	{
+		*psTexture = *masTextures.Get(uiLast);
+		puiSlot = mcTextureSlots.Get(psTexture->pcImage);
+		if (puiSlot && (*puiSlot == uiLast))
+		{
+			*puiSlot = uiSlot;
+		}
+	}
+	masTextures.RemoveTail();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The textures of images that have been freed, put by as spares.
+//
+//////////////////////////////////////////////////////////////////////////
+void CVulkanCanvasPainter::RetireFreedTextures(void)
+{
+	size	i;
+
+	for (i = masTextures.NumElements(); i > 0; i--)
+	{
+		if (maTextureImages.GetWeak(i - 1) == NULL)
+		{
+			RemoveTexture(i - 1);
+		}
+	}
 }
 
 
@@ -988,6 +1157,38 @@ uint64 CVulkanCanvasPainter::NumSubmits(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Kept for images, freed ones included until the frame's end.
+//
+//////////////////////////////////////////////////////////////////////////
+size CVulkanCanvasPainter::NumTextures(void)
+{
+	return masTextures.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size CVulkanCanvasPainter::NumSpareTextures(void)
+{
+	return masSpareTextures.NumElements();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Images made on the device for textures: not counting spares taken.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CVulkanCanvasPainter::NumTexturesMade(void) const
+{
+	return muiTexturesMade;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An image at least iWidth by iHeight in the format given, with 8 bit
 // channels and opacity, that maps are blitted onto (from its top left)
 // then uploaded from into the overlay image to be drawn on a canvas.  One
@@ -1084,24 +1285,37 @@ bool CVulkanCanvasPainter::EndFrame(SVulkanCanvasImage* psCanvas, VkImage hImage
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Textures kept by images that may have been freed: those not drawn in
-// the last VULKAN_CANVAS_TEXTURE_AGE submits.  Only between draws, as it
-// moves the textures kept.
+// The textures of freed images put by as spares, those of images not
+// drawn in the last VULKAN_CANVAS_TEXTURE_AGE submits destroyed, and so
+// are spares not taken in VULKAN_CANVAS_SPARE_AGE.  Only between draws,
+// as it moves the textures kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CVulkanCanvasPainter::EvictTextures(void)
 {
 	size					i;
 	SVulkanCanvasTexture*	psTexture;
+	uint64					uiSubmits;
 
-	for (i = mcTextures.NumElements(); i > 0; i--)
+	uiSubmits = mcSubmitter.NumSubmits();
+	for (i = masTextures.NumElements(); i > 0; i--)
 	{
-		psTexture = mcTextures.GetValue(i - 1);
-		if (psTexture->uiLastSubmit + VULKAN_CANVAS_TEXTURE_AGE < mcSubmitter.NumSubmits())
+		psTexture = masTextures.Get(i - 1);
+		if (maTextureImages.GetWeak(i - 1) == NULL)
+		{
+			RemoveTexture(i - 1);
+		}
+		else if (psTexture->uiLastSubmit + VULKAN_CANVAS_TEXTURE_AGE < uiSubmits)
 		{
 			DestroyTexture(psTexture);
-			mcTextures.RemoveAt(i - 1);
+			RemoveTexture(i - 1);
 		}
+	}
+
+	while ((masSpareTextures.NumElements() > 0) && (masSpareTextures.Get(0)->uiLastSubmit + VULKAN_CANVAS_SPARE_AGE < uiSubmits))
+	{
+		DestroyTexture(masSpareTextures.Get(0));
+		masSpareTextures.RemoveAt(0);
 	}
 }
 
