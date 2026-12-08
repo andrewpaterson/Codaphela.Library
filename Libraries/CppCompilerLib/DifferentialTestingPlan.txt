@@ -264,8 +264,11 @@ To be put one at a time, the recommended answer first.
     c. A generator of our own whose programs don't depend on the width (step 11) for the W65C816, and Csmith only
        on the 65C64.
 3.  If Csmith's programs are mostly refused, or mostly width dependent: try YARPGen (step 3), or go straight to a
-    generator of our own (step 11)?  Recommended: our own, because YARPGen's plain int types are worse for the
-    width and it doesn't write the calls and conversions where 89 and 90 were.  Asked after step 2.
+    generator of our own (step 11)?  Steps 1 and 2 say neither happened: 95% of the strictly valid programs build on
+    the W65C816, all agree, and none depends on the width.  Now recommended: neither yet; Csmith for steps 4 to 9,
+    and step 11 when the calls and conversions Csmith doesn't write are wanted.  (Recommended before measuring: our
+    own, because YARPGen's plain int types are worse for the width and it doesn't write the calls and conversions
+    where 89 and 90 were.)
 4.  Are the 65C64's findings wanted, or should runs be on the W65C816 only?  Recommended: both, with the 65C64's
     findings ranked below, since a fault on both points at the front end or the IR.  Answered 2026-12-08: both.
 5.  How much of dev7 a night's run may take: recommended 12 jobs (half the cores), niced, 20 GB of free disk kept.
@@ -277,6 +280,22 @@ To be put one at a time, the recommended answer first.
     of its own, so where a case came from stays plain.  Answered 2026-12-08: Differential.txt.
 8.  Whether the driver and the runner's switch are committed into Tests/TestCppCompilerLib (recommended: yes, when
     step 4 is built, so the next session has them) or kept private.  Answered 2026-12-08: committed.
+Raised by building steps 1 and 2 (2026-12-08), to be put one at a time:
+9.  The AVR in the nightly run: it found no width difference in 296 programs (step 2).  Recommended: leave it out of
+    every run, and use it in triage, on a program whose checksum differs on the W65C816 only, to tell a width
+    difference from a bug.  The other way: run it on every program, about two avr-gcc builds and a few ms of simavr
+    each.
+10. The option sets for the nightly run.  Recommended: C and C++ (--cpp11), with set a generated with "integer size
+    = 2" (bit-fields then fit 16 bits; unions, volatiles and packed structs kept) and set b (no bit-fields, 64 bit
+    arithmetic kept).  Set c adds nothing set b hasn't.
+11. Open DifferentialFindings.txt now with step 1's group 1 (a global array of arrays of a class refused) as its
+    first finding, or wait for step 8?  Recommended: now, as a finding to be shown to me, not fixed.
+12. Libc65 lacks inttypes.h's PRI and SCN macros and ldexpf, and the compiler doesn't define __STDC__ (C++ leaves it
+    to the implementation).  The runner works round all three.  Recommended: note them as Libc65 items, and add
+    nothing for this plan.
+13. Bit-fields wider than their type on the W65C816 (step 1's group 2): C refuses them and C++ allows them.
+    Recommended: one finding, ranked low (valid C++ refused, only where int is 16 bits), with the two messages that
+    don't say what is wrong ("The class has no constructor for this", "Only variables are supported") to mend.
 
 
 Status
@@ -343,3 +362,71 @@ Status
     1 (C): 5.4 KB of code, 3.5 KB of data and bss, "checksum = F7B2B1F4" as gcc -m32 and -m64 print, in 13 ms.
   - Option set a's bit-fields are on plain int (unsigned f0 : 31): wider than a 16 bit int, which avr-gcc refuses
     ("width of 'f0' exceeds its type") and the W65C816 can't mean as the host does.  Sets b and c have none.
+2026-12-08: step 1 measured (seeds 1 to 300, sets a, b and c, as C and as C++ (--lang-cpp --cpp11): 1,800 programs,
+  16 minutes at 12 jobs with other sessions' suites running; ~/CodaphelaDiff/2026-12-08/step1-analysis.txt):
+
+      set lang  made  gcc runs it  strictly valid | W65C816: built agrees | 65C64: built agrees
+      a   C      300          266              60 |             52     52 |           56     56
+      a   C++    300          259              46 |             42     42 |           45     45
+      b   C      300          268              64 |             62     62 |           62     62
+      b   C++    300          271              39 |             39     39 |           39     39
+      c   C      300          263              56 |             55     55 |           55     55
+      c   C++    300          261              38 |             38     38 |           38     38
+
+  - No wrong code and no crash: every strictly valid program a target built and ran to its end printed g++ -m32's
+    checksum, with no bad accesses and no frame check writes.  gcc -O0 and -O2 agreed on every program.
+  - One program didn't finish on either target in 4,000 million steps (c, C, seed 48): it counts a uint32_t up to
+    its wrap, about 240 million turns of its loop, 0.7 s natively at -O0.  Not a fault: too long to simulate.  Every
+    other strictly valid program ran natively in 15 ms or less, and on the W65C816 in at most 416,864 steps (99th
+    percentile 174,122; median 66,877), on the 65C64 in a median of 23,245.  So step 4's limits: drop a program that
+    takes more than 0.1 s natively at -O0, and give the targets 20 million steps.
+  - Compiling is the cost: a median of 2.3 s for the W65C816 and 1.2 s for the 65C64 a program (3.0 and 1.9 s at
+    most), a runner process 4.0 s for both (p99 15 s).  Running is under a tenth of a second.
+  - Strictly valid programs refused (14 on the W65C816, 7 on the 65C64), in two groups:
+      1. A global array of arrays of a class is refused, "This type of global variable is not supported by the
+         compiler yet" (CCPPGlobals::GlobalInitialiser's last case, which takes only scalars): 7 programs, both
+         targets, C and C++, sets a and b.  Shrunk by hand (2026-12-08/probes/g2.c to g7.c):
+             struct S { int f0; int f1; };
+             static struct S g[2][2] = {{{1,2},{3,4}},{{5,6},{7,8}}};
+         is refused on both targets, static or not, as C or C++; one dimension is built, as is the same array
+         local; without an initialiser it is built on the W65C816 and refused on the 65C64.  Not listed in
+         language.md or Cpp14CompliancePlan.txt.  The same message is the first error of 203 of the programs gcc
+         -pedantic-errors refuses for other reasons, so it is also the commonest construct missing.
+      2. Bit-fields wider than a 16 bit int (set a only, the W65C816 only, 8 programs): unsigned f0 : 31 on the
+         W65C816 is refused as "A bit-field can't be wider than its type" (1), "The class has no constructor for
+         this: its members are given values by a list in braces" (6) or "Only variables are supported by the
+         compiler here yet" (1, the address of a member of an array of unions with such a bit-field).  Right for C,
+         where the width may not exceed the type's, and avr-gcc refuses them too; C++ allows a wider bit-field (the
+         rest is padding, [class.bit] 1), so the C++ one (a, C++, seed 250) is valid code refused.  Two of the
+         messages don't say what is wrong.  Question 13.
+  - Refusals of programs gcc -pedantic-errors also refuses, the first error of each (W65C816): narrowing in braces
+    628, the global above 203, pointers of other types compared 156 or assigned 124 (+11 +4 +3), "Only variables are
+    supported" 31, initialisers not matching the class 6, "doesn't support yet (CPP65IRFrontEndOperators.cpp line
+    648)" 4.  The last is a comparison of pointers to different types in a C unit: the checker lets it through with
+    C's conversions and the IR front end then stops as "not supported" (CompositePointerType finds no type), where
+    the message should say the pointers can't be compared.  A program the standard refuses: a message to mend, not
+    a finding.
+  - Csmith's programs: a median of 1,533 lines (12,811 at most); the runner's output size (CAsm65Output::NumBytes)
+    is a median of 316,532 bytes on the W65C816 and 10,869 on the 65C64, so it counts something besides the
+    program on the W65C816 (the maths tables are linked there): sizes aren't measured until that is known.
+  - Disk: the 1,800 sources took 209 MB (87 MB on ZFS); kept now are only the 15 programs refused or unfinished
+    (2026-12-08/kept), the results and the analyses: the rest is made again from its seed, set and platform.info
+    (integer size 4, pointer size 4).  The snapshot and its build (270 and 182 MB) were deleted; the runner's change
+    is kept as ~/CodaphelaDiff/tools/runner.patch (234 lines changed, applies to HEAD) for step 4.
+2026-12-08: step 2 measured (the 303 strictly valid programs; 2026-12-08/step2-analysis.txt):
+  - The width of int changes no Csmith checksum.  avr-gcc built 296 of the 303 (the other 7 are set a's wide
+    bit-fields, "width of 'f0' exceeds its type"); none fits badly (data and bss a median of 1,116 bytes, at most
+    12,190 of the 16 KB; flash overflowed for one int-size-2 program); avr -O0 and -O2 agree; and every one prints
+    gcc -m32's checksum, and -m64's.  The W65C816 agrees with all three on all 288 it ran, the 65C64 on its 291.
+  - That the references can see the width was tried (2026-12-08/probes/width.c: a uint16_t + 1, a uint16_t ==
+    an int8_t, -1L < a uint32_t): gcc -m32 00010000, -m64 00020000, the AVR 00000100, the W65C816 00000100 and the
+    65C64 00010000.  So the AVR does model a 16 bit int, the W65C816 promotes as a 16 bit int must, and the 65C64 as
+    -m32.  Csmith keeps its programs' results independent of the widths (it was made to test 16 bit targets too):
+    the worry in "What is known before measuring" doesn't hold for Csmith.  It would for a generator of our own.
+  - "integer size = 2" in platform.info changes the program for 11 of 303 seeds, all in set a: its bit-fields fit
+    16 bits then (no avr-gcc refusal among them).  9 of the 11 are strictly valid; all agree everywhere.
+  - simavr runs a program in a median of 3 ms; c, C, seed 48 ran into the 60 s limit there too.  avr-gcc's
+    compiles were not timed alone.
+  - The AVR's printf: avr-libc's FDEV_SETUP_STREAM uses designated initialisers, which avr-g++ 7.3 doesn't take
+    ("sorry, unimplemented"); platform_generic.h sets the stream up with fdev_setup_stream instead.  A run of step 2
+    with the first header was thrown away and run again.
