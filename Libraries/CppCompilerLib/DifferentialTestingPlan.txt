@@ -252,9 +252,9 @@ To be put one at a time, the recommended answer first.
     alternative is to copy the headers from Csmith's sources at the 2.3.0 tag into ~/CodaphelaDiff, which is the
     same files kept by hand.
 2.  What the W65C816 is compared with, given that the promotions differ at a 16 bit int.
-    a. (recommended until step 2 measures it) g++ -m32, with avr-gcc under simavr (gcc-avr, avr-libc, simavr from
-       Ubuntu) measured in step 2 as the 16 bit int reference.  If AVR's memory is too small for the programs, or
-       the differences are few, drop it.
+    a. (recommended until step 2 measures it; answered 2026-12-08: a) g++ -m32, with avr-gcc under simavr
+       (gcc-avr, avr-libc, simavr from Ubuntu) measured in step 2 as the 16 bit int reference.  If AVR's memory is
+       too small for the programs, or the differences are few, drop it.
     b. g++ -m32 alone, and the width differences triaged by hand: no new packages, but many false findings.
     c. A generator of our own whose programs don't depend on the width (step 11) for the W65C816, and Csmith only
        on the 65C64.
@@ -291,3 +291,7 @@ Status
   So step 1 counts the C output as well as the C++ for all 300 seeds, not 50, and checks first that this compiler
   takes a C unit as C (Csmith's C: implicit void* conversions, tentative definitions); if it does, C is likely the
   form to use, with the C++ subset left to step 11.
+2026-12-08: question 2 answered ("Option 1, install gcc-avr, avr-libc and simavr with apt"): a.  Installed avr-gcc
+  7.3.0 (gcc-avr 1:7.3.0+Atmel3.7.0-1), avr-libc 1:2.0.0+Atmel3.7.0-1 and simavr 1.6+dfsg-3build2.  Not tried yet:
+  how a program's printf reaches simavr's output (Csmith ships platform_avr.h for this), which core to simulate and
+  whether the programs fit its RAM; all three are step 2's first measurements.
