@@ -112,6 +112,14 @@ inline size ObjectsNumWaysIn(void) { return 0; }
 inline size ObjectsNumThreadErrors(void) { return 0; }
 
 
+//No lock to hold: a guard declared where the lock is taken (WriteNamedObjectFile) compiles to nothing.
+class CObjectsGuard
+{
+public:
+	CObjectsGuard(const void* pvOther) {}
+};
+
+
 #else
 
 
