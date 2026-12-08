@@ -347,9 +347,9 @@ int __cdecl main(int argc, char** argv)
 	InitTotalStatistics();
 	NumberInit();
 
-	if (getenv("TEST_CPP_CONFORMANCE_TRY"))
+	if (getenv("TEST_CPP_CONFORMANCE_TRY") || getenv("TEST_CPP_DIFFERENTIAL"))
 	{
-		//One program, tried on each target (TestCPPConformanceTry), and nothing else.
+		//One program, tried on each target (TestCPPConformanceTry or TestCPPConformanceDifferential), and nothing else.
 		TestCPPConformance();
 	}
 

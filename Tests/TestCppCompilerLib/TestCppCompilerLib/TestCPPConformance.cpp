@@ -1,6 +1,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 #include "BaseLib/PrimitiveTypes.h"
 #include "BaseLib/Chars.h"
 #include "BaseLib/FileUtil.h"
@@ -19,6 +20,7 @@
 #include "CppCompilerLib/CPPSemanticPass.h"
 #include "TestLib/Assert.h"
 #include "TestCPP65Context.h"
+#include "Assembler65Lib/AsmW65C816FrameCheck.h"
 
 
 //A program that must be refused, where a case's value would be.
@@ -178,6 +180,12 @@ static bool ConformanceCompiles(const char* szSource, ECPPTarget eTarget, bool b
 static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource, ECPPTarget eTarget, bool bExceptions, bool bSoftFloat, bool bLibrary, bool bAtomic, CChars* pszErrors);
 
 
+//TEST_CPP_DIFFERENTIAL's program (DifferentialTestingPlan.txt): C conversions if its file is a .c, the include
+//directory TEST_CPP_DIFFERENTIAL_INCLUDE names, and Libc65's stdio and what it stands on as a library.
+static bool			gbConformanceDifferential = false;
+static bool			gbConformanceDifferentialC = false;
+
+
 //What a program missing one of is built again with the library for (stdlib.cpp's, new.cpp's, and exception.cpp's
 //std:: names: std::terminate, std::exception's members, which a program built without exceptions has too).
 static const char*	gaszConformanceLibraryNames[] = { "_std__", "_opNew", "_opDelete", "_malloc", "_free", "_exit", "_atexit", "_quick_exit", "_abs", "_labs", "_div", "_ldiv", "_lldiv", "_ato", "_strto", "_qsort", "_bsearch", NULL };
@@ -266,12 +274,38 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 
 	pcBuilder->SetTarget(eTarget);
 	pcBuilder->GetOptions()->mbExceptions = bExceptions;
+	if (gbConformanceDifferential)
+	{
+		//Triage's switches (DifferentialTestingPlan.txt step 7): a pass switched off, to find which is at fault.
+		//TEST_PROJECT65_STACK_ARGUMENTS and TEST_PROJECT65_NO_TAIL_CALLS are the 65 suites' (TestProject65.cpp).
+		pcBuilder->GetOptions()->mbCConversions = gbConformanceDifferentialC;
+		if (getenv("TEST_PROJECT65_STACK_ARGUMENTS"))
+		{
+			pcBuilder->GetOptions()->mbRegisterArguments = false;
+		}
+		if (getenv("TEST_PROJECT65_NO_TAIL_CALLS"))
+		{
+			pcBuilder->GetOptions()->mbTailCalls = false;
+		}
+		if (getenv("TEST_CPP_DIFFERENTIAL_NO_INLINE"))
+		{
+			pcBuilder->GetOptions()->mbInline = false;
+		}
+		if (getenv("TEST_CPP_DIFFERENTIAL_NO_OPTIMISE"))
+		{
+			pcBuilder->GetOptions()->mbOptimise = false;
+		}
+	}
 	if (getenv("TEST_CPP_CONFORMANCE_LISTINGS"))
 	{
 		//Each unit's generated assembly, for looking at a case's code.
 		pcBuilder->SetListingDirectory(getenv("TEST_CPP_CONFORMANCE_LISTINGS"));
 	}
 	TestCPP65AddIncludeDirectories(pcBuilder);
+	if (gbConformanceDifferential && getenv("TEST_CPP_DIFFERENTIAL_INCLUDE"))
+	{
+		pcBuilder->AddIncludeDirectory(getenv("TEST_CPP_DIFFERENTIAL_INCLUDE"), false, false);
+	}
 	bBuilt = pcBuilder->AddStartUp();
 	if (eTarget == CPPT_W65C816)
 	{
@@ -291,7 +325,20 @@ static bool ConformanceBuildWith(CCPP65Builder* pcBuilder, const char* szSource,
 	{
 		TestCPP65AddUnits(pcBuilder, aszAtomic, eTarget != CPPT_W65C816);
 	}
-	if (bExceptions || bLibrary)
+	if (gbConformanceDifferential)
+	{
+		static const char*	aszDifferential[] = { "Libc65", "stdio.cpp", "Libc65", "host.cpp", "Libc65", "math.cpp", NULL };
+
+		for (i = 0; aszDifferential[i]; i += 2)
+		{
+			TestCPP65LibrariesDirectory(&szLibc65, aszDifferential[i]);
+			szLibc65.Append(aszDifferential[i]);
+			cFileUtil.FullPath(&szLibc65);
+			pcBuilder->AddUnit(aszDifferential[i], szLibc65.Text(), aszDifferential[i + 1], true);
+			szLibc65.Kill();
+		}
+	}
+	if (bExceptions || bLibrary || gbConformanceDifferential)
 	{
 		//The exceptions' runtime and what it stands on (malloc), as a library: a unit is linked only if the program
 		//needs it, so a case that throws nothing is as it was.
@@ -731,6 +778,205 @@ static void TestCPPConformanceTry(const char* szFileName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A JSON string of szText, quoted, appended to pszDest.
+//
+//////////////////////////////////////////////////////////////////////////
+static void DifferentialAppendJSON(CChars* pszDest, const char* szText)
+{
+	char	szHex[8];
+	size	i;
+	uint8	c;
+
+	pszDest->Append('"');
+	for (i = 0; szText && szText[i]; i++)
+	{
+		c = (uint8)szText[i];
+		if ((c == '"') || (c == '\\'))
+		{
+			pszDest->Append('\\');
+			pszDest->Append((char)c);
+		}
+		else if ((c < 0x20) || (c >= 0x7F))
+		{
+			snprintf(szHex, sizeof(szHex), "\\u%04x", c);
+			pszDest->Append(szHex);
+		}
+		else
+		{
+			pszDest->Append((char)c);
+		}
+	}
+	pszDest->Append('"');
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// TEST_CPP_DIFFERENTIAL's program built and run on one target: a line of
+// JSON on stdout saying whether it built (and the errors if not), how it
+// ended, the steps it ran and what it printed.  "how" is "refused" (not
+// built), "ended" (returned from main, or _Exit, with the stack where it
+// started), "stopped" (stopped anywhere else) or "unfinished" (still running
+// after TEST_CPP_DIFFERENTIAL_STEPS million steps, 20 if not given).  On
+// the W65C816 a function's stores into its caller's frame are kept too
+// (CAsmW65C816FrameCheck), as the 65 suites keep them.
+// DifferentialTestingPlan.txt step 4; Differential/README.md drives it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void DifferentialTarget(const char* szSource, ECPPTarget eTarget)
+{
+	CCPP65Builder			cBuilder;
+	CChars					szErrors;
+	CChars					szConsole;
+	CChars					szWrites;
+	CChars					szLine;
+	CAsm65Memory			cMemory;
+	CFastW65C816			cFast;
+	CAsmW65C816FrameCheck	cCheck;
+	STestCPP65Run			sRun;
+	clock_t					tStart;
+	double					fCompile;
+	size					uiMax;
+	size					uiSteps;
+	size					uiBytes;
+	size					uiBad;
+	int32					iStatus;
+	bool					bBuilt;
+	bool					bStopped;
+	bool					bEnded;
+	const char*				szHow;
+	uint32					uiPC;
+
+	uiMax = (size)(getenv("TEST_CPP_DIFFERENTIAL_STEPS") ? atoll(getenv("TEST_CPP_DIFFERENTIAL_STEPS")) : 20) * 1000000;
+	szErrors.Init();
+	szConsole.Init();
+	szWrites.Init();
+	szLine.Init();
+	cBuilder.Init();
+	tStart = clock();
+	bBuilt = ConformanceBuild(&cBuilder, szSource, eTarget, false, &szErrors);
+	fCompile = (double)(clock() - tStart) / CLOCKS_PER_SEC;
+	uiSteps = 0;
+	uiBytes = 0;
+	uiBad = 0;
+	iStatus = 0;
+	szHow = "refused";
+	if (bBuilt)
+	{
+		uiBytes = cBuilder.GetOutput()->NumBytes();
+		if (eTarget == CPPT_W65C816)
+		{
+			cMemory.Init(ASM65_MEMORY_LOW_SIZE);
+			cMemory.SetConsole(&szConsole);
+			cMemory.Load(cBuilder.GetOutput());
+			cMemory.InitFast65816(&cFast);
+			cFast.Reset();
+			cCheck.Init(&cMemory, &cFast);
+			uiSteps = cCheck.Run(uiMax);
+			szWrites.Append(cCheck.GetWrites());
+			cCheck.Kill();
+			bStopped = (uiSteps < uiMax) && cFast.IsStopped();
+			uiPC = ((uint32)cFast.GetProgramBank() << 16) | cFast.GetProgramCounter();
+			bEnded = ((uint32)cFast.GetS() == GetCPPTarget(CPPT_W65C816)->GetStackTop()) || ConformanceExited(&cBuilder, uiPC);
+			uiBad = cMemory.NumBadAccesses();
+			iStatus = (int16)cFast.GetC();
+			cFast.Kill();
+			cMemory.Kill();
+		}
+		else
+		{
+			TestCPP65BeginBuilt(&sRun, &cBuilder);
+			sRun.pcContext->SetConsole(&szConsole);
+			uiSteps = TestCPP65Run(&sRun, uiMax);
+			bStopped = uiSteps < uiMax;
+			bEnded = (TestCPP65MPU(&sRun)->GetS() == CPP65_STACK_TOP) || (TestCPP65MPU(&sRun)->IsStopped() && ConformanceExited(&cBuilder, TestCPP65MPU(&sRun)->GetProgramCounter()));
+			uiBad = sRun.pcContext->NumBadAccesses();
+			iStatus = (int32)TestCPP65MPU(&sRun)->GetA();
+			TestCPP65End(&sRun);
+		}
+		szHow = !bStopped ? "unfinished" : (bEnded ? "ended" : "stopped");
+	}
+
+	szLine.Append("{\"target\": ");
+	DifferentialAppendJSON(&szLine, (eTarget == CPPT_W65C816) ? "W65C816" : "65C64");
+	szLine.Append(", \"how\": ");
+	DifferentialAppendJSON(&szLine, szHow);
+	szLine.Append(", \"compile_s\": ");
+	szLine.Append((float)fCompile, 3);
+	szLine.Append(", \"bytes\": ");
+	szLine.Append((int64)uiBytes);
+	szLine.Append(", \"steps\": ");
+	szLine.Append((int64)uiSteps);
+	szLine.Append(", \"status\": ");
+	szLine.Append(iStatus);
+	szLine.Append(", \"bad_accesses\": ");
+	szLine.Append((int64)uiBad);
+	szLine.Append(", \"frame_writes\": ");
+	DifferentialAppendJSON(&szLine, szWrites.Text());
+	szLine.Append(", \"console\": ");
+	DifferentialAppendJSON(&szLine, szConsole.Text());
+	szLine.Append(", \"errors\": ");
+	DifferentialAppendJSON(&szLine, szErrors.Text());
+	szLine.Append("}\n");
+	fputs(szLine.Text(), stdout);
+	fflush(stdout);
+
+	cBuilder.Kill();
+	szLine.Kill();
+	szWrites.Kill();
+	szConsole.Kill();
+	szErrors.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// TEST_CPP_DIFFERENTIAL in the environment names a program (a .c is built
+// with C's conversions, CCPPCompileOptions::mbCConversions): it is built and
+// run on the targets TEST_CPP_DIFFERENTIAL_TARGETS names (W65C816, 65C64 or
+// both, the default), each target's result a line of JSON on stdout.
+// TEST_CPP_DIFFERENTIAL_INCLUDE names a directory for its includes.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestCPPConformanceDifferential(const char* szFileName)
+{
+	CChars		szSource;
+	CChars		szName;
+	FILE*		pFile;
+	int			iChar;
+	const char*	szTargets;
+
+	pFile = fopen(szFileName, "rb");
+	if (pFile == NULL)
+	{
+		fprintf(stderr, "TEST_CPP_DIFFERENTIAL: can't read %s\n", szFileName);
+		return;
+	}
+	szSource.Init();
+	for (iChar = fgetc(pFile); iChar != EOF; iChar = fgetc(pFile))
+	{
+		szSource.Append((char)iChar);
+	}
+	fclose(pFile);
+	szName.Init(szFileName);
+	gbConformanceDifferential = true;
+	gbConformanceDifferentialC = szName.EndsWith(".c");
+	szName.Kill();
+	szTargets = getenv("TEST_CPP_DIFFERENTIAL_TARGETS") ? getenv("TEST_CPP_DIFFERENTIAL_TARGETS") : "W65C816,65C64";
+	if (strstr(szTargets, "W65C816"))
+	{
+		DifferentialTarget(szSource.Text(), CPPT_W65C816);
+	}
+	if (strstr(szTargets, "65C64"))
+	{
+		DifferentialTarget(szSource.Text(), CPPT_65C64);
+	}
+	szSource.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // How much of C++14 the compiler does, measured: every case on both
 // targets, against what is known not to be done, and the semantic pass's
 // check of every case against what is known of it.
@@ -746,6 +992,11 @@ void TestCPPConformance(void)
 	TypesInit();
 	TypeConverterInit();
 
+	if (getenv("TEST_CPP_DIFFERENTIAL"))
+	{
+		TestCPPConformanceDifferential(getenv("TEST_CPP_DIFFERENTIAL"));
+		exit(0);
+	}
 	if (getenv("TEST_CPP_CONFORMANCE_TRY"))
 	{
 		TestCPPConformanceTry(getenv("TEST_CPP_CONFORMANCE_TRY"));
