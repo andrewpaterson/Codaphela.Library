@@ -23,6 +23,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Int32Rect.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/ComponentInput.h"
+#include "WindowLib/InputTimes.h"
 #include "X11Input.h"
 #include "X11WindowFactory.h"
 #include "X11Window.h"
@@ -220,6 +221,7 @@ void CX11Window::PutPixels(uint8* puiPixelData, SInt32Vec2 sSize, int32 iLeft, i
 		XShmPutImage(psDisplay, mulWindow, mpsGC, mpsSharedImage, iLeft, iTop, iLeft, iTop, iRight - iLeft, iBottom - iTop, True);
 		XFlush(psDisplay);
 		mbSharedPresenting = true;
+		InputTimesRecord("present", "x11shm", 1);
 		return;
 	}
 
@@ -233,6 +235,7 @@ void CX11Window::PutPixels(uint8* puiPixelData, SInt32Vec2 sSize, int32 iLeft, i
 
 		//Waiting for the server stops a window that paints every tick queueing frames faster than they can be shown.
 		XSync(psDisplay, False);
+		InputTimesRecord("present", "x11put", 1);
 	}
 }
 
@@ -866,6 +869,7 @@ void CX11Window::HandleEvent(XEvent* puEvent)
 	case KeyPress:
 	case KeyRelease:
 		{
+			InputTimesRecord("raw", "key", ((int64)puEvent->xkey.keycode * 10) + ((puEvent->type == KeyPress) ? 1 : 0));
 			if (pcInput)
 			{
 				pcInput->Key(puEvent->xkey.keycode, puEvent->type == KeyPress);
@@ -875,6 +879,7 @@ void CX11Window::HandleEvent(XEvent* puEvent)
 	case ButtonPress:
 	case ButtonRelease:
 		{
+			InputTimesRecord("raw", "button", ((int64)puEvent->xbutton.button * 10) + ((puEvent->type == ButtonPress) ? 1 : 0));
 			MouseButton(puEvent->xbutton.button, puEvent->xbutton.state, puEvent->xbutton.x, puEvent->xbutton.y, puEvent->type == ButtonPress);
 			break;
 		}

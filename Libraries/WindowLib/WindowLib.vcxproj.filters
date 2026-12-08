@@ -150,6 +150,9 @@
     <ClInclude Include="NativeWindow.h">
       <Filter>Source\Component\Window</Filter>
     </ClInclude>
+    <ClInclude Include="InputTimes.h">
+      <Filter>Source\Component\Window</Filter>
+    </ClInclude>
     <ClInclude Include="Window.h">
       <Filter>Source\Component\Window</Filter>
     </ClInclude>
@@ -633,6 +636,9 @@
       <Filter>Source\Sound</Filter>
     </ClCompile>
     <ClCompile Include="NativeWindow.cpp">
+      <Filter>Source\Component\Window</Filter>
+    </ClCompile>
+    <ClCompile Include="InputTimes.cpp">
       <Filter>Source\Component\Window</Filter>
     </ClCompile>
     <ClCompile Include="Window.cpp">

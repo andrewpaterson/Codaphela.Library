@@ -21,6 +21,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include <string.h>
 #include "BaseLib/Logger.h"
 #include "StandardLib/ClassDefines.h"
+#include "WindowLib/InputTimes.h"
 #include "VulkanCanvas.h"
 #include "VulkanX11WindowFactory.h"
 //After the library's headers: Xlib.h defines Bool, which StandardLib names a class.
@@ -229,9 +230,14 @@ void CVulkanX11Window::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int3
 		CreateSurface();
 	}
 	ePresent = mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
-	if (ePresent == VP_PutOff)
+	if (ePresent == VP_Presented)
+	{
+		InputTimesRecord("present", "vulkan", 1);
+	}
+	else if (ePresent == VP_PutOff)
 	{
 		//No image was free: the factory's wait tries it again soon (X11_PRESENT_RETRY_MILLISECONDS).
+		InputTimesRecord("putoff", "vulkan", 1);
 		mbPresentPending = true;
 	}
 	else if (ePresent == VP_Failed)

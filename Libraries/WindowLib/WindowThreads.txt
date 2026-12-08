@@ -318,7 +318,39 @@ Steps
 Measured
 --------
 
-(Nothing yet: step 0.)
+Step 0, Windows, as things are (2026-12-08): Release x64, the RTX 2080 SUPER machine, idle; the probe of this commit,
+WindowInputTester 3e86932's Measures/RunScenes.ps1 (InputLatency.ps1 drives, InputLatency.py sums up).  A key's time
+runs from SendInput to the first present after the window's focus was given it.  Read is SendInput to WM_INPUT, focus
+the read to CWindow::Input, wait to the next paint's start.  Median / 95th percentile, milliseconds, GDI then Vulkan.
+
+  Scene                     Key to present      Read          Wait         Paint        Present      Frames apart
+  S1 IDE, TextParser.cpp    7.3/9.8  7.2/9.7    0.2  0.2      3.8  3.7     0.6  0.7     2.5  2.4     (on demand)
+  S2 Goober, continuous     14.2/34  10.8/29    0.2  0.2      9.2  8.2     2.4  0.2     0.4  0.1     17.0 17.1
+  S3 paint 10 ms            27.7/41  18.2/27    0.2  1.1      16.7 6.6     10.3 10.1    0.4  0.1     30.8 17.0
+  S3 paint 30 ms            45.9/60  44.6/59    14.6 14.0     0    0       30.3 30.1    0.5  0.2     30.7 30.2
+  S3 paint 100 ms           151/194  151/195    49.9 50.6     0    0       100  100     0.5  0.2     101  100
+
+  S1's 300 keys (A, Down, B, Right) typed into the editor; its worst was 104 ms, a 96 ms paint (the IDE paints a
+  whole frame now and then).  Handing to the focus took 0.2-0.6 ms everywhere.  CPU, of one core: S1 5%, S2 9% (GDI)
+  and 2% (Vulkan), S3 all its paint.
+  S4: the emulator's title bar dragged for 3.1 s: no paint, no tick and no wait in all of it (both); the loop is inside
+  Windows' move loop.
+  S5: LogiCim, Mainboard Small imported (the Processor Board took over two minutes to import, so isn't used), a part
+  dragged 4.7 s: 32 paints a second, each 30.4 (GDI) and 30.7 ms (Vulkan); no gap over 33 ms.
+  S6: 8 s of work in a tick: Windows calls the window hung from about 5 s in, and dragging its title bar during the
+  work doesn't move it (both).
+
+What they say:
+- In S3 a key isn't read until the paint under way ends (read is half a paint), then waits a whole paint of its own:
+  1.5 paints.  With Q1's answer the window thread reads it at once, but the focus is given it on the UI thread after
+  that paint, as now, so its paint still starts at the same moment: the thread changes the stamp, not the latency.
+  This is the first case of 'what would make me stop or change course' above, read from step 0: the thread's gains
+  are S4 (painting while the frame is dragged), S6 (no ghost, a window that moves) and exact times.  Step 7 measures it.
+- S1 is quick already: of its 7 ms, 3.8 are the frame cap's wait and 2.5 GDI's present.
+- GDI's frames with a 10 ms paint are 31 ms apart, Vulkan's 17: the cap's wait of the 7 ms left looks rounded up to
+  Windows' 15.6 ms timer, as the program asks for no finer one (timeBeginPeriod) and only the Vulkan driver does.  Not
+  proved; a thing to settle apart from this plan.
+- Still to measure for step 0: Linux X11 (Xephyr and XTest), and callgrind's per-event counts.
 
 
 Questions

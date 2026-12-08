@@ -206,6 +206,7 @@
     <ClInclude Include="LineZone.h" />
     <ClInclude Include="LineZones.h" />
     <ClInclude Include="LineZoneSource.h" />
+    <ClInclude Include="InputTimes.h" />
     <ClInclude Include="Window.h" />
     <ClInclude Include="WindowTick.h" />
     <ClInclude Include="ImageBorderContainer.h" />
@@ -361,6 +362,7 @@
     <ClCompile Include="SoundVoice.cpp" />
     <ClCompile Include="SoundCelVoice.cpp" />
     <ClCompile Include="SoundStreamVoice.cpp" />
+    <ClCompile Include="InputTimes.cpp" />
     <ClCompile Include="Window.cpp" />
     <ClCompile Include="WindowTick.cpp" />
     <ClCompile Include="ImageBorderContainer.cpp" />

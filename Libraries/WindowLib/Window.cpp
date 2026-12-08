@@ -35,6 +35,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "MenuContainer.h"
 #include "MenuItem.h"
 #include "WindowTheme.h"
+#include "InputTimes.h"
 #include "Window.h"
 
 
@@ -287,6 +288,7 @@ bool CWindow::Show(void)
 	bool	bResult;
 	bool	bContinuous;
 	bool	bFirst;
+	int64	iWait;
 
 	cTimer.Init();
 	bCreated = mpcNativeWindow->CreateNativeWindow();
@@ -312,7 +314,10 @@ bool CWindow::Show(void)
 		//The first pass paints the window straight away.
 		if (!bContinuous && !bFirst)
 		{
-			mpcNativeWindow->WaitForEvents(GetWaitMilliseconds());
+			iWait = GetWaitMilliseconds();
+			InputTimesRecord("wait", "start", iWait);
+			mpcNativeWindow->WaitForEvents(iWait);
+			InputTimesRecord("wait", "end", 0);
 		}
 		bFirst = false;
 		bResult = mpcNativeWindow->ExecuteNativeWindow();
@@ -338,12 +343,15 @@ bool CWindow::Show(void)
 		ShowToolTip(GetDebugTickCount());
 		miTickDelay = -1;
 		RunPosted();
+		InputTimesRecord("tick", "start", 1);
 		Tick(cTimer.GetUpdateTimeInMillieconds(), cTimer.GetTotalTimeInMillieconds());
+		InputTimesRecord("tick", "end", 0);
 	}
 	if (mpSoundMixer.IsNotNull())
 	{
 		mpSoundMixer->Stop();
 	}
+	InputTimesFlush();
 	return bResult;
 }
 
@@ -924,6 +932,7 @@ void CWindow::Paint(void)
 {
 	int64	iStart;
 
+	InputTimesRecord("paint", mszWindowTitle.Text(), 1);
 	iStart = GetDebugTickCount();
 	LayoutIfChanged();
 
@@ -958,6 +967,7 @@ void CWindow::Paint(void)
 	//Anything changed while painting was painted.
 	mbRedraw = false;
 	miLastPaintTime = iStart;
+	InputTimesRecord("paint", mszWindowTitle.Text(), 0);
 }
 
 
@@ -1117,6 +1127,14 @@ void CWindow::Input(SWindowInputEvent* psWindowEvent, CComponentInput* pcCompone
 	if (psWindowEvent->eType != WIET_Delta)
 	{
 		DismissToolTip();
+	}
+	if (psWindowEvent->eType == WIET_Chord)
+	{
+		InputTimesRecord("input", psWindowEvent->szChord, 1);
+	}
+	else if ((psWindowEvent->eType == WIET_State) && psWindowEvent->pcSource)
+	{
+		InputTimesRecord("input", psWindowEvent->pcSource->GetFriendlyName(), (psWindowEvent->fValue != 0.0f) ? 1 : 0);
 	}
 	miInputDepth++;
 	bLayoutKept = mcFocus.Input(psWindowEvent, pcComponentInput);

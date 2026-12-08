@@ -23,6 +23,7 @@ along with Codaphela VulkanWindowLib.  If not, see <http://www.gnu.org/licenses/
 #include "StandardLib/ClassDefines.h"
 #include "VulkanCanvas.h"
 #include "WinGdiLib/WinGDICanvas.h"
+#include "WindowLib/InputTimes.h"
 #include "VulkanWinGDIWindowFactory.h"
 #include <vulkan/vulkan_win32.h>
 
@@ -232,8 +233,13 @@ void CVulkanWinGDIWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, i
 		CreateSurface();
 	}
 	ePresent = mcSwapchain.Present(((CVulkanCanvas*)pcNativeCanvas)->GetVulkanImage(), iWidth, iHeight);
-	if (ePresent == VP_PutOff)
+	if (ePresent == VP_Presented)
 	{
+		InputTimesRecord("present", "vulkan", 1);
+	}
+	else if (ePresent == VP_PutOff)
+	{
+		InputTimesRecord("putoff", "vulkan", 1);
 		SetTimer(mhWnd, VULKAN_PRESENT_TIMER, VULKAN_PRESENT_RETRY_MILLISECONDS, PresentAgain);
 	}
 	else if (ePresent == VP_Failed)
@@ -274,6 +280,7 @@ void CVulkanWinGDIWindow::PresentThroughGDI(CNativeCanvas* pcNativeCanvas, int32
 	hDC = GetDC(mhWnd);
 	PaintWinGDIPixels(hDC, pImage->GetData(), iImageWidth, iImageHeight, iWidth, iHeight);
 	ReleaseDC(mhWnd, hDC);
+	InputTimesRecord("present", "gdi-fallback", 1);
 }
 
 

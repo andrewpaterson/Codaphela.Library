@@ -28,6 +28,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SupportLib/Int32Rect.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/ComponentInput.h"
+#include "WindowLib/InputTimes.h"
 #include "WinGDIWindowFactory.h"
 #include "WinGDIWindow.h"
 
@@ -124,6 +125,7 @@ void CWinGDIWindow::Present(CNativeCanvas* pcNativeCanvas, int32 iWidth, int32 i
 	hDC = BeginPaint(mhWnd, &sPaintStruct);
 	pcGDICanvas->Paint(hDC, iWidth, iHeight);
 	EndPaint(mhWnd, &sPaintStruct);
+	InputTimesRecord("present", "gdi", 1);
 
 	mhLastDC = hDC;
 }
@@ -633,6 +635,14 @@ void CWinGDIWindow::RawInput(HRAWINPUT hRawInput)
 	uiRead = GetRawInputData(hRawInput, RID_INPUT, &uBuffer, &uiSize, sizeof(RAWINPUTHEADER));
 	if (uiRead == uiSize)
 	{
+		if (uBuffer.sRawInput.header.dwType == RIM_TYPEKEYBOARD)
+		{
+			InputTimesRecord("raw", "key", ((int64)uBuffer.sRawInput.data.keyboard.VKey * 10) + (((uBuffer.sRawInput.data.keyboard.Flags & RI_KEY_BREAK) == 0) ? 1 : 0));
+		}
+		else if ((uBuffer.sRawInput.header.dwType == RIM_TYPEMOUSE) && (uBuffer.sRawInput.data.mouse.usButtonFlags != 0))
+		{
+			InputTimesRecord("raw", "button", uBuffer.sRawInput.data.mouse.usButtonFlags);
+		}
 		pcFactory = (CWinGDIWindowFactory*)mpcWindowFactory;
 		pcFactory->RawInput(&uBuffer.sRawInput);
 	}
