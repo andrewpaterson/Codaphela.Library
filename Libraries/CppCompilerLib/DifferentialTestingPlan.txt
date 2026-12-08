@@ -284,7 +284,7 @@ Raised by building steps 1 and 2 (2026-12-08), to be put one at a time:
 9.  The AVR in the nightly run: it found no width difference in 296 programs (step 2).  Recommended: leave it out of
     every run, and use it in triage, on a program whose checksum differs on the W65C816 only, to tell a width
     difference from a bug.  The other way: run it on every program, about two avr-gcc builds and a few ms of simavr
-    each.
+    each.  Answered 2026-12-08: left out of the runs, used in triage.
 10. The option sets for the nightly run.  Recommended: C and C++ (--cpp11), with set a generated with "integer size
     = 2" (bit-fields then fit 16 bits; unions, volatiles and packed structs kept) and set b (no bit-fields, 64 bit
     arithmetic kept).  Set c adds nothing set b hasn't.
