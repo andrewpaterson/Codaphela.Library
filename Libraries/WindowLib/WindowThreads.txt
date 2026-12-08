@@ -266,7 +266,8 @@ Steps
    exposed; WM_SIZE and moves queued.  The UI thread's wait is the queue's wake; WinGDI presents with GetDC; the Vulkan
    window's surface is made and destroyed on the UI thread, its put-off present retried from the wait's timeout.  Checked
    here: GetDC and SetDIBitsToDevice on the other thread's window, OpenClipboard with it, DirectInput's cooperative level,
-   a modal dialog's owner disabled across threads, SetForegroundWindow from the window thread.  SetWindowThread(false) and -onethread keep the old way.
+   a modal dialog's owner disabled across threads, SetForegroundWindow from the window thread.  SetWindowThread(false)
+   and -onethread keep the old way.
    Proof: everything in step 1's list by hand on Windows, both renderers, threads on and off; S4 paints during the drag;
    S6 isn't ghosted; a Debug build reports no object touched off the home thread (ObjectsNumThreadErrors 0) through a run
    of each program; the IDE's checks on HCP65IDERef unchanged.
