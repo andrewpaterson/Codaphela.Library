@@ -842,6 +842,98 @@ void TestPrivateIntegerFactorial(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Sine, Cosine and Tangent to 31 decimals, truncated, against a 120 digit
+// calculation; a large angle keeps its decimals.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTrigonometricFunctions(void)
+{
+	UNumber(26, 31)		uNumber;
+
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->Sine());
+	AssertNumber("0.4794255386042030002732879352155", uNumber.c.Init("0.5", 26, 31)->Sine());
+	AssertNumber("-0.4794255386042030002732879352155", uNumber.c.Init("-0.5", 26, 31)->Sine());
+	AssertNumber("0.9092974268256816953960198659117", uNumber.c.Init("2", 26, 31)->Sine());
+	AssertNumber("-0.1411200080598672221007448028081", uNumber.c.Init("-3", 26, 31)->Sine());
+	AssertNumber("-0.5440211108893698134047476618513", uNumber.c.Init("10", 26, 31)->Sine());
+	AssertNumber("-0.3499935021712929521176524867807", uNumber.c.Init("1000000", 26, 31)->Sine());
+	AssertNumber("0.0000999999998333333334166666666", uNumber.c.Init("0.0001", 26, 31)->Sine());
+	AssertNumber("0.9999999999999999999999999999999", uNumber.c.Init("1.5707963267948966192313216916397", 26, 31)->Sine());
+
+	AssertNumber("1", uNumber.c.Init("0", 26, 31)->Cosine());
+	AssertNumber("0.8775825618903727161162815826038", uNumber.c.Init("0.5", 26, 31)->Cosine());
+	AssertNumber("-0.4161468365471423869975682295007", uNumber.c.Init("2", 26, 31)->Cosine());
+	AssertNumber("-0.9899924966004454572715727947312", uNumber.c.Init("-3", 26, 31)->Cosine());
+	AssertNumber("0.8623188722876839341019385139508", uNumber.c.Init("100", 26, 31)->Cosine());
+	AssertNumber("0.9367521275331447869385325350749", uNumber.c.Init("1000000", 26, 31)->Cosine());
+	AssertNumber("0", uNumber.c.Init("1.5707963267948966192313216916397", 26, 31)->Cosine());
+
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->Tangent());
+	AssertNumber("0.5463024898437905132551794657802", uNumber.c.Init("0.5", 26, 31)->Tangent());
+	AssertNumber("1.5574077246549022305069748074583", uNumber.c.Init("1", 26, 31)->Tangent());
+	AssertNumber("-2.1850398632615189916433061023136", uNumber.c.Init("2", 26, 31)->Tangent());
+	AssertNumber("0.1425465430742778052956354105339", uNumber.c.Init("-3", 26, 31)->Tangent());
+	AssertNumber("0.6483608274590866712591249330098", uNumber.c.Init("10", 26, 31)->Tangent());
+	AssertNumber("-0.3736244539875990291734970885753", uNumber.c.Init("1000000", 26, 31)->Tangent());
+
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The hyperbolic functions and DegreesToRadians and RadiansToDegrees to 31
+// decimals, truncated, against a 120 digit calculation.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestHyperbolicFunctions(void)
+{
+	UNumber(26, 31)		uNumber;
+
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->HyperbolicSine());
+	AssertNumber("0.5210953054937473616224256264114", uNumber.c.Init("0.5", 26, 31)->HyperbolicSine());
+	AssertNumber("-0.5210953054937473616224256264114", uNumber.c.Init("-0.5", 26, 31)->HyperbolicSine());
+	AssertNumber("3.6268604078470187676682139828012", uNumber.c.Init("2", 26, 31)->HyperbolicSine());
+	AssertNumber("-10.0178749274099018989745936194658", uNumber.c.Init("-3", 26, 31)->HyperbolicSine());
+	AssertNumber("11013.2328747033933772365245548463644", uNumber.c.Init("10", 26, 31)->HyperbolicSine());
+	AssertNumber("0.0001000000001666666667500000000", uNumber.c.Init("0.0001", 26, 31)->HyperbolicSine());
+	AssertNumber("117692633418509992.7039499553745174001302586809814", uNumber.c.Init("40", 26, 31)->HyperbolicSine());
+	AssertNumber("57100369490784214183147859.1572382815099022979778197875999", uNumber.c.Init("60", 26, 31)->HyperbolicSine());
+	AssertBool(true, uNumber.c.Init("100", 26, 31)->HyperbolicSine()->IsOverflow());
+
+	AssertNumber("1", uNumber.c.Init("0", 26, 31)->HyperbolicCosine());
+	AssertNumber("1.1276259652063807852262251614026", uNumber.c.Init("0.5", 26, 31)->HyperbolicCosine());
+	AssertNumber("10.0676619957777658419539360351158", uNumber.c.Init("-3", 26, 31)->HyperbolicCosine());
+	AssertNumber("11013.2329201033231397213760904378799", uNumber.c.Init("10", 26, 31)->HyperbolicCosine());
+	AssertNumber("2592352764293536232043.7266614667426924137346467294155", uNumber.c.Init("-50", 26, 31)->HyperbolicCosine());
+
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->HyperbolicTangent());
+	AssertNumber("0.4621171572600097585023184836436", uNumber.c.Init("0.5", 26, 31)->HyperbolicTangent());
+	AssertNumber("-0.4621171572600097585023184836436", uNumber.c.Init("-0.5", 26, 31)->HyperbolicTangent());
+	AssertNumber("0.7615941559557648881194582826047", uNumber.c.Init("1", 26, 31)->HyperbolicTangent());
+	AssertNumber("0.9999999958776927636195928371382", uNumber.c.Init("10", 26, 31)->HyperbolicTangent());
+	AssertNumber("0.0000999999996666666679999999946", uNumber.c.Init("0.0001", 26, 31)->HyperbolicTangent());
+	AssertNumber("0.9999999999999999999999999999999", uNumber.c.Init("40", 26, 31)->HyperbolicTangent());
+	AssertNumber("-0.9999999999999999999999999999999", uNumber.c.Init("-50", 26, 31)->HyperbolicTangent());
+
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->DegreesToRadians());
+	AssertNumber("0.0174532925199432957692369076848", uNumber.c.Init("1", 26, 31)->DegreesToRadians());
+	AssertNumber("0.7853981633974483096156608458198", uNumber.c.Init("45", 26, 31)->DegreesToRadians());
+	AssertNumber("-3.1415926535897932384626433832795", uNumber.c.Init("-180", 26, 31)->DegreesToRadians());
+	AssertNumber("6.2831853071795864769252867665590", uNumber.c.Init("360", 26, 31)->DegreesToRadians());
+
+	AssertNumber("0", uNumber.c.Init("0", 26, 31)->RadiansToDegrees());
+	AssertNumber("57.2957795130823208767981548141051", uNumber.c.Init("1", 26, 31)->RadiansToDegrees());
+	AssertNumber("-57.2957795130823208767981548141051", uNumber.c.Init("-1", 26, 31)->RadiansToDegrees());
+	AssertNumber("179.9999999999999999999999999999998", uNumber.c.Init("3.1415926535897932384626433832795", 26, 31)->RadiansToDegrees());
+	AssertNumber("28.6478897565411604383990774070525", uNumber.c.Init("0.5", 26, 31)->RadiansToDegrees());
+
+	AssertInt(0, gcNumberControl.NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // ArcTangent, ArcSine and ArcCosine to 31 decimals, truncated (as
 // Exponential is), against a 75 digit calculation; asin and acos outside
 // -1 to 1 are not a number.
@@ -1026,6 +1118,8 @@ void TestNumber(void)
 	TestPrivateSubtract();
 	TestPrivateIntegerFactorial();
 	TestArcFunctions();
+	TestTrigonometricFunctions();
+	TestHyperbolicFunctions();
 	TestNumberPackedDigits();
 	TestNumberDoubleValue();
 	TestInit();

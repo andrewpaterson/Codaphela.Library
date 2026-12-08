@@ -30,7 +30,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "StackMemory.h"
 
 
-#define NUMBER_TRIGONOMETRY_GUARD_DECIMALS	6	//The decimals the arc functions work to beyond the number's own.
+#define NUMBER_TRIGONOMETRY_GUARD_DECIMALS	6	//The decimals the trigonometric and hyperbolic functions work to beyond the number's own.
 
 
 #define ZERO '0'
@@ -3646,31 +3646,187 @@ CNumber* CNumber::Cubed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// sin(this), this in radians.  It works to the whole numbers' digits more
+// decimals than its own (and guard decimals), so that a large angle keeps
+// its decimals when whole turns are taken from it.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Sine(void)
 {
+	CNumber*	pcX;
+	int16		iDecimals;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
+	pcX->PrivateSine();
+	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove();
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// cos(this), this in radians, worked as Sine.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Cosine(void)
 {
+	CNumber*	pcX;
+	int16		iDecimals;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
+	pcX->PrivateCosine();
+	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove();
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// tan(this), this in radians: sin(this) / cos(this), worked as Sine.
+// Division by zero where the cosine is zero to the working decimals.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::Tangent(void)
 {
+	CNumber*	pcSine;
+	CNumber*	pcCosine;
+	int16		iDecimals;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcSine = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcCosine = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcSine->Init(this, mcMaxWholeNumbers, iDecimals)->PrivateSine();
+	pcCosine->Init(this, mcMaxWholeNumbers, iDecimals)->PrivateCosine();
+	pcSine->Divide(pcCosine);
+	Init(pcSine, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(2);
 	return this;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// sin(this) to this number's own decimals (the callers add guard decimals
+// and the whole numbers' digits).
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::PrivateSine(void)
+{
+	PrivateTrigonometricSeries(false);
+	return this;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// cos(this) to this number's own decimals, as PrivateSine.
+//
+//////////////////////////////////////////////////////////////////////////
+CNumber* CNumber::PrivateCosine(void)
+{
+	PrivateTrigonometricSeries(true);
+	return this;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// sin(this) or cos(this) to this number's own decimals.  Whole turns are
+// taken from the angle, bringing it to -pi to pi, then x = +-pi - x brings
+// it to -pi/2 to pi/2 (the sine is the same, the cosine negated), where
+// the series converge: x - x^3/3! + x^5/5! ... and 1 - x^2/2! + x^4/4! ...
+// The cosine of 0 is then exactly 1.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNumber::PrivateTrigonometricSeries(bool bCosine)
+{
+	CNumber*	pcPi;
+	CNumber*	pcHalfPi;
+	CNumber*	pcTurn;
+	CNumber*	pcXSquared;
+	CNumber*	pcTerm;
+	CNumber*	pcSum;
+	CNumber*	pcDivisor;
+	int32		i;
+	int32		iFirst;
+	bool		bNegate;
+
+	pcPi = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcHalfPi = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcTurn = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcXSquared = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcTerm = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcSum = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+	pcDivisor = gcNumberControl.Add(mcMaxWholeNumbers, mcMaxDecimals);
+
+	pcPi->Pi(mcMaxWholeNumbers, mcMaxDecimals);
+	pcDivisor->Two(mcMaxWholeNumbers, mcMaxDecimals);
+	pcHalfPi->Init(pcPi, mcMaxWholeNumbers, mcMaxDecimals)->Divide(pcDivisor);
+	pcTurn->Init(pcPi, mcMaxWholeNumbers, mcMaxDecimals)->Multiply(pcDivisor);
+
+	pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Divide(pcTurn)->Integer()->Multiply(pcTurn);
+	Subtract(pcTerm);
+	pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	if (pcTerm->GreaterThan(pcPi))
+	{
+		pcTurn->SetPositive(!IsNegative());
+		Subtract(pcTurn);
+	}
+	bNegate = false;
+	pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Absolute();
+	if (pcTerm->GreaterThan(pcHalfPi))
+	{
+		pcPi->SetPositive(!IsNegative());
+		Negate()->Add(pcPi);
+		bNegate = bCosine;
+	}
+
+	pcXSquared->Init(this, mcMaxWholeNumbers, mcMaxDecimals)->Squared()->Negate();
+	if (bCosine)
+	{
+		pcTerm->One(mcMaxWholeNumbers, mcMaxDecimals);
+		iFirst = 1;
+	}
+	else
+	{
+		pcTerm->Init(this, mcMaxWholeNumbers, mcMaxDecimals);
+		iFirst = 2;
+	}
+	pcSum->Init(pcTerm, mcMaxWholeNumbers, mcMaxDecimals);
+	for (i = 0; i <= mcMaxDecimals; i++)
+	{
+		pcTerm->Multiply(pcXSquared);
+		pcTerm->Divide(pcDivisor->Init((2 * i + iFirst) * (2 * i + iFirst + 1), mcMaxWholeNumbers, mcMaxDecimals));
+		if (pcTerm->IsZero())
+		{
+			break;
+		}
+		pcSum->Add(pcTerm);
+	}
+	if (bNegate)
+	{
+		pcSum->Negate();
+	}
+	Init(pcSum, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(7);
 }
 
 
@@ -3887,50 +4043,171 @@ int16 CNumber::PrivateCompareToOne(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// sinh(this): (e^this - e^-this) / 2.
+// It works to one whole number more, as e^this can be twice the answer.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::HyperbolicSine(void)
 {
+	CNumber*	pcExp;
+	CNumber*	pcInverse;
+	CNumber*	pcTwo;
+	int16		iDecimals;
+	int16		iWholeNumbers;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	iWholeNumbers = mcMaxWholeNumbers + 1;
+	pcExp = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcInverse = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcTwo = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcExp->Init(this, iWholeNumbers, iDecimals)->Exponential();
+	pcInverse->Init(this, iWholeNumbers, iDecimals)->Negate()->Exponential();
+	pcTwo->Two(iWholeNumbers, iDecimals);
+	pcExp->Subtract(pcInverse)->Divide(pcTwo);
+	Init(pcExp, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(3);
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// cosh(this): (e^this + e^-this) / 2.
+// It works to one whole number more, as e^this can be twice the answer.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::HyperbolicCosine(void)
 {
+	CNumber*	pcExp;
+	CNumber*	pcInverse;
+	CNumber*	pcTwo;
+	int16		iDecimals;
+	int16		iWholeNumbers;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	iWholeNumbers = mcMaxWholeNumbers + 1;
+	pcExp = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcInverse = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcTwo = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcExp->Init(this, iWholeNumbers, iDecimals)->Exponential();
+	pcInverse->Init(this, iWholeNumbers, iDecimals)->Negate()->Exponential();
+	pcTwo->Two(iWholeNumbers, iDecimals);
+	pcExp->Add(pcInverse)->Divide(pcTwo);
+	Init(pcExp, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(3);
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// tanh(this): (1 - e^-2|this|) / (1 + e^-2|this|), with this's sign, so
+// that a large number doesn't overflow.  Past the working decimals'
+// reach, |this| above 1.2 times them (e^-2|this| is then below their last
+// digit), it is 1 less that last digit: below 1, as tanh is.  It works to
+// the whole numbers e^2|this| needs below that.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::HyperbolicTangent(void)
 {
+	CNumber*	pcExp;
+	CNumber*	pcDenominator;
+	bool		bNegative;
+	int16		iDecimals;
+	int16		iWholeNumbers;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	iWholeNumbers = (iDecimals * 11) / 10 + 2;
+	if (iWholeNumbers < mcMaxWholeNumbers)
+	{
+		iWholeNumbers = mcMaxWholeNumbers;
+	}
+	pcExp = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcDenominator = gcNumberControl.Add(iWholeNumbers, iDecimals);
+	pcExp->Init(this, iWholeNumbers, iDecimals)->Absolute();
+	bNegative = IsNegative();
+	if (pcExp->GreaterThan(pcDenominator->Init((int32)((iDecimals * 6) / 5 + 1), iWholeNumbers, iDecimals)))
+	{
+		pcDenominator->Digit(-iDecimals, 1, iWholeNumbers, iDecimals);
+		pcExp->One(iWholeNumbers, iDecimals)->Subtract(pcDenominator);
+	}
+	else
+	{
+		pcExp->Multiply(pcDenominator->Two(iWholeNumbers, iDecimals))->Negate()->Exponential();
+		pcDenominator->Init(pcExp, iWholeNumbers, iDecimals)->Increment();
+		pcExp->Negate()->Increment()->Divide(pcDenominator);
+	}
+	pcExp->SetPositive(!bNegative);
+	Init(pcExp, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(2);
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// this degrees in radians: this * pi / 180, pi to the whole numbers'
+// digits more decimals than its own.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::DegreesToRadians(void)
 {
+	CNumber*	pcX;
+	CNumber*	pcFactor;
+	int16		iDecimals;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcFactor = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
+	pcX->Multiply(pcFactor->Pi(mcMaxWholeNumbers, iDecimals));
+	pcX->Divide(pcFactor->Init(180, mcMaxWholeNumbers, iDecimals));
+	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(2);
 	return this;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// this radians in degrees: this * 180 / pi, pi to the whole numbers'
+// digits more decimals than its own.
 //
 //////////////////////////////////////////////////////////////////////////
 CNumber* CNumber::RadiansToDegrees(void)
 {
+	CNumber*	pcX;
+	CNumber*	pcFactor;
+	int16		iDecimals;
+
+	if (IsError())
+	{
+		return this;
+	}
+	iDecimals = mcMaxDecimals + mcMaxWholeNumbers + NUMBER_TRIGONOMETRY_GUARD_DECIMALS;
+	pcX = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcFactor = gcNumberControl.Add(mcMaxWholeNumbers, iDecimals);
+	pcX->Init(this, mcMaxWholeNumbers, iDecimals);
+	pcX->Multiply(pcFactor->Init(180, mcMaxWholeNumbers, iDecimals));
+	pcX->Divide(pcFactor->Pi(mcMaxWholeNumbers, iDecimals));
+	Init(pcX, mcMaxWholeNumbers, mcMaxDecimals);
+	gcNumberControl.Remove(2);
 	return this;
 }
 

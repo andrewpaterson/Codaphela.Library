@@ -203,6 +203,9 @@ public:
 	void		PrivateIntegerExponent(CNumber* pcExponent);  //The number returned is not this.
 	void		PrivateIntegerExponent(int16 iExponent);
 	void		PrivateIntegerFactorial(int16 iN, int16 cMaxWholeNumbers, int16 cMaxDecimals);
+	CNumber*	PrivateSine(void);
+	CNumber*	PrivateCosine(void);
+	void		PrivateTrigonometricSeries(bool bCosine);
 	void		PrivateArcTangent(void);
 	int16		PrivateCompareToOne(void);
 	void		PrivateInit(void);
