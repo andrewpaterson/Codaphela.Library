@@ -13,6 +13,7 @@ choice was made, is `Libraries/CppCompilerLib/DifferentialTestingPlan.txt`; find
 | `triage.py` | Source | Triage: whose fault a kept failure is, in one of four piles. |
 | `findings.py` | Source | From triaged failures to `DifferentialFindings.txt`'s entries and `Differential.txt`'s cases. |
 | `known.txt` | Source | Refusals the compiler's pages already list as not supported, which triage counts against their item. |
+| `patterns.txt` | Source | Refusals already a finding, by their first error, written by `findings.py mark -pattern`. |
 | `platform_generic.h` | Source | Ours, in place of Csmith's: prints the checksum the same way under g++, avr-gcc and Libc65. |
 
 ## What it needs
@@ -82,10 +83,13 @@ HCP65's `Libraries`), never the checkouts' uncommitted changes, and touches noth
 3. `difftest.py` runs for `-hours`, from the seed after the last night's (`~/CodaphelaDiff/night/next_seed`; 10001
    the first time), into `~/CodaphelaDiff/runs/<date>-<n>` as above.
 4. `triage.py` on every kept failure, side by side.  Then each group of the compiler's failures (pile d) that is new,
-   which no failure of any run is marked with a finding for (`findings.py mark`) and `known.txt` doesn't list, has
+   which no failure of any run is marked with a finding for (`findings.py mark`), no pattern of `patterns.txt` matches
+   and `known.txt` doesn't list, has
    its first failure reduced by `reduce.py` (an hour at most each, `-reduce-hours` in all) and triaged again.
 5. The morning's report, `night.txt` in the run's folder, also printed: the commit, what each phase took, the run's
-   `report.txt`, the failures by pile, the new groups and how far each was reduced, and the disk used.
+   `report.txt`, the failures by pile, the new groups and how far each was reduced, the failures each pattern of
+   `patterns.txt` counted against its finding (with their first errors, to see a pattern isn't too wide), and the
+   disk used.
 6. The snapshot and its build are deleted (`-keep` keeps them).  Logs: the run's `difftest.txt`, `triage.txt` and
    `reduce.txt`.
 
@@ -160,7 +164,7 @@ line per target.
 
 ```sh
 python3 Tests/TestCppCompilerLib/Differential/findings.py list [<failure or folder> ...]
-python3 Tests/TestCppCompilerLib/Differential/findings.py mark <failure> <N>
+python3 Tests/TestCppCompilerLib/Differential/findings.py mark <failure> <N> [-pattern <re>]
 python3 Tests/TestCppCompilerLib/Differential/findings.py draft <failure>
 python3 Tests/TestCppCompilerLib/Differential/findings.py case <failure> -name DiffNNName -finding N
 ```
@@ -169,7 +173,12 @@ python3 Tests/TestCppCompilerLib/Differential/findings.py case <failure> -name D
   the compiler's (pile d) and those not yet triaged first, grouped by target, outcome, pile and first error (or the
   switches that cure it), worst first: crashes, wrong code, valid code refused, hangs.  A group is "finding N" if one
   of its failures is marked so, else "new".  Then piles a to c, and the failures that have gone.
-- `mark`: the failure is finding N's (`finding.json` in its folder), so `list` names it, and others like it.
+- `mark`: the failure is finding N's (`finding.json` in its folder), so `list` names it, and others like it.  One
+  fault can refuse programs with messages whose argument lists differ, each its own group; `-pattern` takes a Python
+  regular expression for them, checked against the failure's own first error and kept in `patterns.txt` with N and
+  the failure's language.  A failure in that language whose first error matches is then finding N's in `list` (its
+  row says "by its pattern") and to `night.py`, which neither reduces nor reports it as new.  `mark` lists what the
+  pattern matches, to see it isn't too wide.
 - `draft`: a finding's entry, laid out as `Libraries/CppCompilerLib/DifferentialFindings.txt`'s, from the failure's
   `outcome.json`, `reduce.json` and `triage.json`, with the title and the cause left to write.  Findings are written
   by hand and shown worst first; none is fixed unasked.

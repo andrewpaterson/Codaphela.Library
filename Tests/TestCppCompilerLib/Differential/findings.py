@@ -4,6 +4,7 @@
 #
 #   python3 findings.py list [<failure or folder> ...]	the failures, the compiler's worst first, grouped
 #   python3 findings.py mark <failure> <N>				the failure is finding N's (finding.json in its folder)
+#   python3 findings.py mark <failure> <N> -pattern <re>	and so is any failure whose first error matches (patterns.txt)
 #   python3 findings.py draft <failure>				a finding's entry to edit, from the failure's files
 #   python3 findings.py case <failure> -name DiffNNName -finding N	a regression case from a fixed finding
 #
@@ -17,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import difftest, reduce
 
+PATTERNS = os.path.join(HERE, 'patterns.txt')
 FINDINGS = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'Libraries', 'CppCompilerLib', 'DifferentialFindings.txt'))
 WORST = {'crashed': 0, 'differs': 1, 'bad stores': 1, 'no checksum': 1, 'stopped': 1, 'refused': 2, 'unfinished': 3, 'timeout': 3}
 WHAT = ('crashes', 'wrong code', 'valid code refused', 'hangs')
@@ -52,6 +54,28 @@ def Name(szFailure):
 	return os.path.basename(szFailure)
 
 
+def Patterns():
+	#patterns.txt: (finding, language, compiled pattern, pattern) for each of its lines.
+	aPatterns = []
+	with open(PATTERNS, encoding='utf-8') as f:
+		for szLine in f:
+			szLine = szLine.strip()
+			if szLine and not szLine.startswith('#'):
+				szFinding, szLang, szPattern = (p.strip() for p in szLine.split('|', 2))
+				aPatterns.append((int(szFinding), szLang, re.compile(szPattern), szPattern))
+	return aPatterns
+
+
+def Matching(aPatterns, szLang, d):
+	#The pattern of patterns.txt a failing target's first error matches, as (finding, pattern), or None.
+	szError = d.get('first_error')
+	if szError:
+		for iFinding, szPatternLang, cPattern, szPattern in aPatterns:
+			if szPatternLang == szLang and cPattern.search(szError):
+				return (iFinding, szPattern)
+	return None
+
+
 def Signature(szTarget, d):
 	#What two failures share to be the same fault: the target's outcome, the pile, and the first error or the
 	#switches that cure it.
@@ -60,9 +84,11 @@ def Signature(szTarget, d):
 
 def Rows(aszPaths):
 	#Each failing target of the failures in aszPaths, with its triage and its signature; and the signatures a failure
-	#marked with a finding has given that finding.
+	#marked with a finding has given that finding, or that a failure whose first error matches a pattern of
+	#patterns.txt has given the pattern's (a failure's own mark goes first).
 	aRows = []
 	dMarked = {}
+	aPatterns = Patterns()
 	for szFailure in Failures(aszPaths):
 		dOutcome = Load(szFailure, 'outcome.json')
 		dTriage = Load(szFailure, 'triage.json')
@@ -77,8 +103,11 @@ def Rows(aszPaths):
 			r = {'failure': Name(szFailure), 'target': szTarget, 'd': d, 'finding': (dFinding or {}).get('finding'),
 				 'lines': (dReduce or {}).get('lines_after') if (dReduce or {}).get('result', '').startswith(('reduced', 'stopped')) else None}
 			r['sig'] = Signature(szTarget, d)
+			r['pattern'] = Matching(aPatterns, dOutcome['lang'], d)
 			if r['finding']:
 				dMarked[r['sig']] = r['finding']
+			elif r['pattern']:
+				dMarked.setdefault(r['sig'], r['pattern'][0])
 			aRows.append(r)
 	return aRows, dMarked
 
@@ -97,6 +126,8 @@ def List(a):
 		aszOut.append('  %-18s %-7s %-11s pile %s  %s  [%s]' % (WHAT[WORST.get(szKind, 3)], szTarget, szKind, szPile, (szWhat or '')[:90], szFinding))
 		for r in aR:
 			szKnown = ('  known: ' + r['d']['known']) if r['d'].get('known') else ''
+			if r['pattern'] and not r['finding']:
+				szKnown += '  finding %d by its pattern' % r['pattern'][0]
 			aszOut.append('      %s%s%s' % (r['failure'], (' (reduced to %d lines)' % r['lines']) if r['lines'] is not None else '', szKnown))
 	aszOut.append('Not the compiler\'s:')
 	for szPile in ('a', 'b', 'c'):
@@ -114,10 +145,36 @@ def List(a):
 
 
 def Mark(a):
+	#With -pattern, the pattern must match the failure's own first error on a failing target; it goes in patterns.txt
+	#with the finding and the failure's language, and the failures it matches now are listed, to see it isn't too wide.
 	szFailure = os.path.abspath(a.failure)
+	if a.pattern:
+		try:
+			cPattern = re.compile(a.pattern)
+		except re.error as e:
+			print('Not a regular expression: %s' % e)
+			return 2
+		dOutcome = Load(szFailure, 'outcome.json')
+		dTriage = Load(szFailure, 'triage.json') or {'targets': {}}
+		aszErrors = [dTriage['targets'].get(t, {}).get('first_error') or dOutcome.get('first_errors', {}).get(t) for t, k in dOutcome['targets'].items() if k != 'agrees']
+		aszErrors = [x for x in aszErrors if x]
+		if not any(cPattern.search(x) for x in aszErrors):
+			print('The pattern matches none of %s\'s first errors:\n%s' % (Name(szFailure), '\n'.join('  ' + x for x in aszErrors) or '  (it has none: only a refusal has one)'))
+			return 2
+		if any(p[0] == a.number and p[1] == dOutcome['lang'] and p[3] == a.pattern for p in Patterns()):
+			print('patterns.txt has it already')
+		else:
+			with open(PATTERNS, 'a', encoding='utf-8') as f:
+				f.write('%d | %s | %s\n' % (a.number, dOutcome['lang'], a.pattern))
 	with open(os.path.join(szFailure, 'finding.json'), 'w') as f:
 		json.dump({'finding': a.number}, f)
 	print('%s: finding %d' % (Name(szFailure), a.number))
+	if a.pattern:
+		aRows, dMarked = Rows([])
+		aMatched = [r for r in aRows if r['pattern'] == (a.number, a.pattern)]
+		print('The pattern matches %d failing target%s of %d failure%s now:' % (len(aMatched), '' if len(aMatched) == 1 else 's', len(set(r['failure'] for r in aMatched)), '' if len(set(r['failure'] for r in aMatched)) == 1 else 's'))
+		for r in aMatched:
+			print('  %s %s: %s' % (r['failure'], r['target'], r['d']['first_error'][:110]))
 	return 0
 
 
@@ -286,6 +343,7 @@ def main():
 	c = cSub.add_parser('mark')
 	c.add_argument('failure')
 	c.add_argument('number', type=int)
+	c.add_argument('-pattern', help='a regular expression: a failure in the same language whose first error matches it is finding N\'s too')
 	c = cSub.add_parser('draft')
 	c.add_argument('failure')
 	c = cSub.add_parser('case')

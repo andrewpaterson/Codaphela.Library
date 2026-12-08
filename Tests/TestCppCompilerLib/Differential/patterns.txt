@@ -1,0 +1,8 @@
+# patterns.txt: refusals already a finding of Libraries/CppCompilerLib/DifferentialFindings.txt, by their first
+# error: one fault gives messages whose argument lists differ, which would each be a group of their own.  findings.py
+# list and night.py count a failure whose first error (difftest.py's Message form: no place, no name, integer types
+# as T) matches a pattern as that finding's: night.py doesn't reduce it or report it as new, but says what each
+# pattern matched.  A line, written by findings.py mark <failure> <N> -pattern <re> (which checks it matches the
+# failure's own first error, and lists what it matches) is
+#   <finding> | <c or cpp, the failure's language> | <a Python regular expression>
+4 | c | ^No function matches the arguments \([^)]*\bvoid\*[^)]*\): it takes \(

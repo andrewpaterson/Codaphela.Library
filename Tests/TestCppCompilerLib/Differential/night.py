@@ -10,7 +10,7 @@
 # 3. Builds the snapshot's TestCppCompilerLib, Release x64, in ~/CodaphelaDiff/night/<run>/build.
 # 4. difftest.py for -hours, from the seed after the last night's (~/CodaphelaDiff/night/next_seed).
 # 5. triage.py on every kept failure; then, for each group of the compiler's failures (pile d) no finding is marked
-#    with and known.txt doesn't list, reduce.py on its first failure and triage.py again, for at most -reduce-hours.
+#    with (or by a pattern of patterns.txt) and known.txt doesn't list, reduce.py on its first failure and triage.py again, for at most -reduce-hours.
 # 6. The morning's report, night.txt in the run's folder (~/CodaphelaDiff/runs/<run>), also printed.
 # 7. Deletes the snapshot and its build (unless -keep).
 import argparse, datetime, json, os, shutil, subprocess, sys, time
@@ -119,7 +119,7 @@ class CNight:
 
 	def NewGroups(self):
 		#Tonight's groups of the compiler's failures that are new: no failure of any run is marked with a finding of
-		#their signature, and known.txt doesn't list their refusal.  A fault on both targets is one group, keyed by
+		#their signature, no pattern of patterns.txt matches it, and known.txt doesn't list their refusal.  A fault on both targets is one group, keyed by
 		#findings.Signature without its target; each group has its targets and its failures, the first to reduce.
 		aAll, dMarked = findings.Rows([])
 		aRows, dUnused = findings.Rows([self.szFailures])
@@ -257,7 +257,7 @@ class CNight:
 		iGone = sum(1 for r in aRows if r['d'].get('pile') is None)
 		if iGone:
 			L.append('  %d no longer fail with the build they were triaged with.' % iGone)
-		L.append('New groups of the compiler\'s failures (pile d, no finding, not known): %d' % len(aGroups))
+		L.append('New groups of the compiler\'s failures (pile d, no finding or pattern, not known): %d' % len(aGroups))
 		for sig, dGroup in aGroups:
 			szFailure = dGroup['failures'][0]
 			szPath = os.path.join(self.szFailures, szFailure.split('/')[-1])
@@ -271,6 +271,16 @@ class CNight:
 				szReduced = '; not reduced (out of time)'
 			L.append('  %s, %s, %s: %s' % (findings.WHAT[findings.WORST.get(sig[0], 3)], ' and '.join(dGroup['targets']), sig[0], (sig[2] or '')[:100]))
 			L.append('      %d program%s, %s%s' % (len(dGroup['failures']), '' if len(dGroup['failures']) == 1 else 's', szFailure, szReduced))
+		dPatterns = {}
+		for r in aRows:
+			if r['pattern'] and not r['finding'] and r['d'].get('pile') == 'd':
+				dPatterns.setdefault(r['pattern'], []).append(r)
+		L.append('The compiler\'s failures counted against a finding by a pattern of patterns.txt: %d' % len(set(r['failure'] for aR in dPatterns.values() for r in aR)))
+		for (iFinding, szPattern), aR in sorted(dPatterns.items()):
+			aszFailures = sorted(set(r['failure'] for r in aR))
+			L.append('  finding %d, %s: %d program%s, %s%s' % (iFinding, szPattern, len(aszFailures), '' if len(aszFailures) == 1 else 's', ', '.join(f.split('/')[-1] for f in aszFailures[:5]), ', ...' if len(aszFailures) > 5 else ''))
+			for szError in sorted(set(r['d']['first_error'] for r in aR))[:5]:
+				L.append('      ' + szError[:110])
 		L.append('Next: findings.py list %s, then draft the new ones.' % self.szFailures)
 		L.append('')
 		L.append('Disk: the snapshot and its build held %.1f GB (%s); the run folder keeps %.1f MB; %.0f GB free now.' %
