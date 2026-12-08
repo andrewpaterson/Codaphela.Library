@@ -139,15 +139,15 @@ The UI thread, the thread that runs main (the object system's home thread), as n
   - Translates input (CComponentInput, chords), gives it to the focus, ticks, runs posted calls, lays out, paints, records,
     submits and presents, as now.  The client size is the one the queue last said (in order with the input), not read
     from the live window.
-  - Presents itself: Vulkan through the swapchain (one queue, one thread, as now); GDI with GetDC and SetDIBitsToDevice;
+  - Presents itself: Vulkan through the swapchain (the queue locked, Q8); GDI with GetDC and SetDIBitsToDevice;
     X11Lib through a Display of its own (Q5).  An exposed event presents what the canvas holds again, without painting.
   - PaintNow paints and presents at once, as now; meanwhile the window thread keeps the windows pumped, and input waits in
     the queue until the loop comes back, as now.
 
 The queue is plain data under a CMutex: no object goes into it.  A pointer's moves in a row are kept as the last, with
 its time; mouse deltas in a row are added; nothing else is merged.  The UI thread takes the whole queue under the lock
-each pass and gives its events out without it.  Its wake is the platform's (Windows: an
-event; Linux: an eventfd polled with the UI thread's X connection), and is the cross-thread wake programs lack (Q7).
+each pass and gives its events out without it.  Its wake is the platform's (Windows: an event; Linux: an eventfd polled
+with the UI thread's X connection), and is the cross-thread wake programs lack (PostFromThread, Q7).
 
 A factory without a window thread runs as now, everything on one thread: WinRefLib and VulkanRefWindowFactory always (the
 tests and checks, Q6), and the real factories when told to (SetWindowThread(false), a -onethread switch) for the A/B
