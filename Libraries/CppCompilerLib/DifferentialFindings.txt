@@ -144,4 +144,13 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    Not from Csmith (its structs are small): found while trying triage's pile c (the plan's step 7), where it is the
    "too big" refusal, as triage.py files any "Code is bigger than a bank"; the reason is this finding, the compiler's.
    Ranked below a wrong code finding: valid code refused only past about 10 KB a copy, but the code size is paid by
-   every struct copy, the HCP65's programs' included.  Not fixed: to be picked.
+   every struct copy, the HCP65's programs' included.
+   Picked 2026-12-08 ("3."), of three ways to mend it: both of
+   1. a struct copy follows the memcpy rule: CCPP65IRFrontEnd::CopyPieces writes out at most CPP65_INLINE_MEMCPY
+      bytes (64; CPP65_INLINE_MEMCPY_SIZE, 8, preferring size), and calls Libc65's memcpy past that (the
+      W65C816's uses mvn, 7 cycles a byte, stringW65C816.asm), as an explicit memcpy of a constant count already is;
+   2. on the W65C816, each 2 bytes copied straight from source to destination, without the direct page temporary:
+      about 4 bytes of code a byte instead of 6, and about 6 cycles a byte instead of 11 (the data sheet's counts,
+      not measured).
+   Not built yet: waiting to be told to.  To be checked as "How a change is checked" says, with a Diff03 case and a
+   size test that fails if a large copy is written out again.
