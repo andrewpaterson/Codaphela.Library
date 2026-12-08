@@ -1391,6 +1391,8 @@ Steps
       c. The questions, to settle one at a time before anything is built:
          1. Whose it is: the Analyse command's (InspectionLib, beside LockConsistency, which is its step 9 already),
             with this step keeping the contract's side and pointing there; or this plan's, as a tool of its own.
+            Decided 2026-12-08: the Analyse command's ("Analyse command").  AnalysisPlan.txt isn't changed until
+            the user says so.
          2. The marks' form: comments on the thread objects, with hand-over and wait marks only where inference can't
             reach (as above); or comments on every thread function and every wait (the first sketch); or macros like
             clang's attributes that compile to nothing (code, not comments, and clang could check them one day).
