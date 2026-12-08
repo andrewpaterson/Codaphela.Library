@@ -2790,6 +2790,40 @@ THREAD_ON(Edits) T.cpp:40:2\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// THREAD_RESUMES marks the function after it, as the other marks do
+// (ThreadSafetyPlan.txt step 27: the end of a pause).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexThreadResumes(void)
+{
+	CCPPIndex				cIndex;
+	SCPPIndexThreadMark*	psMark;
+
+	cIndex.Init();
+	IndexText(&cIndex, "R.cpp", "\
+#define THREAD_NAME(Name)	struct SThreadName_##Name\n\
+#define THREAD_RESUMES(Name)	static_assert(sizeof(SThreadName_##Name*) != 0, \"Thread resumes\")\n\
+THREAD_NAME(Runner);\n\
+class CRunner\n\
+{\n\
+public:\n\
+	THREAD_RESUMES(Runner);\n\
+	void	Resume(void);\n\
+};\n");
+
+	AssertInt(1, (int)cIndex.NumThreadMarks());
+	psMark = cIndex.GetThreadMark(0);
+	AssertInt(CPPTM_Resumes, psMark->uiKind);
+	AssertString("THREAD_RESUMES", GetCPPThreadMarkName((ECPPThreadMark)psMark->uiKind));
+	AssertString("Runner", psMark->szThread.Text());
+	AssertString("CRunner::Resume()", cIndex.GetSymbol((size)psMark->iSymbol)->mszKey.Text());
+	AssertFalse(psMark->bInBody);
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A body as the DuplicatedCode check sees it: its name and place, its
 // tokens (a local written $name, a literal #text), and each statement's
 // block, size and place.
@@ -2941,6 +2975,7 @@ void TestCppIndex(void)
 	TestCppIndexWriteRead();
 	TestCppIndexSuppressions();
 	TestCppIndexThreadMarks();
+	TestCppIndexThreadResumes();
 	TestCppIndexBodies();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();

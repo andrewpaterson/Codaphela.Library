@@ -180,6 +180,7 @@ enum ECPPThreadMark
 	CPPTM_Runs,		//THREAD_RUNS: a function handing a job on to the thread.
 	CPPTM_Waits,	//THREAD_WAITS: a function waiting for the thread.
 	CPPTM_On,		//THREAD_ON: a function that runs on the thread.
+	CPPTM_Resumes,	//THREAD_RESUMES: a function letting a thread it waited for go on (step 27).
 
 	CPPTM_NumMarks
 };

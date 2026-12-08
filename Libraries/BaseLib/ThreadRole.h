@@ -40,6 +40,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //                            Start runs on the thread, and its Wait or Join waits for the thread.
 //  THREAD_RUNS(Edits);       a function handing a job (a function pointer argument) on to the thread.
 //  THREAD_WAITS(Runner);     a function waiting for the thread by other means (a condition variable).
+//  THREAD_RESUMES(Runner);   a function letting a thread it waited for go on (the end of a pause): LockConsistency
+//                            takes the thread as quiet between the wait and this (ThreadSafetyPlan.txt step 27).
 //  THREAD_ON(Window);        a function that runs on the thread: an assertion, reported if the check works out
 //                            otherwise.  One name a mark; a function on several threads has a mark for each.
 //
@@ -49,6 +51,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define THREAD_ROLE(Name)		static_assert(sizeof(SThreadName_##Name*) != 0, "Thread role")
 #define THREAD_RUNS(Name)		static_assert(sizeof(SThreadName_##Name*) != 0, "Thread runs")
 #define THREAD_WAITS(Name)		static_assert(sizeof(SThreadName_##Name*) != 0, "Thread waits")
+#define THREAD_RESUMES(Name)	static_assert(sizeof(SThreadName_##Name*) != 0, "Thread resumes")
 #define THREAD_ON(Name)			static_assert(sizeof(SThreadName_##Name*) != 0, "Thread on")
 
 

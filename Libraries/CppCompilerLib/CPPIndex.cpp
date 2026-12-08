@@ -236,7 +236,7 @@ void KillIndexThreadMarks(CArrayIndexThreadMarks* pasMarks)
 
 
 //The macros of BaseLib's ThreadRole.h, by ECPPThreadMark, and the prefix THREAD_NAME puts on a thread's name.
-static const char*	gaszCPPThreadMarks[CPPTM_NumMarks] = { "THREAD_ROLE", "THREAD_RUNS", "THREAD_WAITS", "THREAD_ON" };
+static const char*	gaszCPPThreadMarks[CPPTM_NumMarks] = { "THREAD_ROLE", "THREAD_RUNS", "THREAD_WAITS", "THREAD_ON", "THREAD_RESUMES" };
 #define CPP_THREAD_NAME_PREFIX			"SThreadName_"
 #define CPP_THREAD_NAME_PREFIX_LENGTH	12
 
