@@ -248,10 +248,16 @@ Steps
    HCP65_IDE_VULKAN); WindowInputTester, LogiCim, the IDE and the emulator run on Windows (GDI and Vulkan) and Linux (X11Lib
    and Vulkan), checked by hand: typing, chords (Control+K, C), dragging, docking, dialogs, tool windows, context menus.
 
-2. Events at their own times (Q3).  The component input feeds InputLib each run of events with one stamp at that stamp
-   (CInput::Update(uiTime) per run), so chords, eviction, sequence chords and key repeat see the times things happened.
-   Proof: a test in TestWindowLib giving a held-back modifier, a chord's second key and a release stamped across 0.3 s
-   and 500 ms boundaries all in one drain, against the same given one at a time; S3's chord timings in step 0's probe.
+2. Events at their own times (Q3).  The window thread's stamps are GetDebugTickCount's milliseconds, taken as it reads
+   each event (the platforms' own message times are other clocks, and GetMessageTime wraps).  The native inputs
+   (WinInputLib's raw input, X11Input, WinRefInput) give InputLib their events up to a time, and CWindowInputSource::
+   Update feeds it each run of events with one stamp at that stamp (CInput::Update(uiTime) per run), so chords, the
+   held-back modifier's eviction and sequence chords see the times things happened.  CDoubleClick and key repeat take
+   the event's time instead of reading the clock; the eviction wake is measured from the last event's stamp.  Input a
+   test gives through CWindow's API has no stamp and is timed now, as today.
+   Proof: a test in TestWindowLib giving a held-back modifier, a chord's second key, two clicks and a held key stamped
+   across the 0.3 s and 500 ms boundaries all in one drain, against the same given one at a time; what a CInput::Update
+   a stamp costs against one a pass (callgrind, a dozen keys in one drain); S3's chord timings in step 0's probe.
 
 3. The reference screen on a thread.  WinRefLib's factory can be given a feeder thread that gives a test's scripted input
    (keys, buttons, pointer moves, resizes, closes) through the queue from a real thread, at times the script says, so the
@@ -326,6 +332,8 @@ Q3. Times.  (a) Recommended: each event keeps its stamp and InputLib is updated 
     person's timing whatever the paint does; InputLib's Update is called once per run of events with one stamp, not once
     a pass (step 2).  (b) One time per drain, as now: no change to InputLib, but a slow paint still bends the 0.3 s and
     500 ms.
+    Answered (2026-12-08): (a), events fed to InputLib at their own stamps; double clicks and key repeat by the event's
+    time too.
 
 Q4. Native windows on Windows: (a) recommended, one window thread per factory, every window of the program on it
     (owned windows on one thread, as Windows wants; one place for requests); (b) one per top-level window: dialogs and
