@@ -33,6 +33,12 @@ typedef CArrayLargeTemplate<float32>	CArrayParticleFloat;  //Large: can pass 64K
 //Points, as a field of stars is.  mafPositions and mafColours have three floats for each of them.  Any but mafPositions can be empty.
 //Each is drawn as a square facing the eye, its half side its radius, of its material's diffuse image tinted by its colour times
 //its intensity, blended as the material's opacity says (MO_Additive adds).  With no material it's a plain white disc.
+//
+//mafCells has four floats for each: the part of the image the square shows, its left u, top v, right u and bottom v (v 0 the top of
+//the image), so a particle can show one cell of a strip of frames, as an explosion does.  Empty, each shows the whole image.
+//
+//Particles that age change as the program runs: their positions, colours, intensities and cells can be changed between frames,
+//and the renderers draw them as they are then.  mafCells isn't kept in a scene file.
 class CSceneParticles : public CObject
 {
 CONSTRUCTABLE(CSceneParticles);
@@ -43,6 +49,7 @@ public:
 	CArrayParticleFloat	mafColours;
 	CArrayParticleFloat	mafRadii;
 	CArrayParticleFloat	mafIntensities;
+	CArrayParticleFloat	mafCells;
 	Ptr<CMaterial>		mpMaterial;
 
 	void	Init(void);

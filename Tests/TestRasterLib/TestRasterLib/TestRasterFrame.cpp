@@ -10,6 +10,8 @@
 #include "BaseLib/NumberControl.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/Camera.h"
+#include "SupportLib/Image.h"
+#include "SupportLib/MaterialImage.h"
 #include "SupportLib/Instance.h"
 #include "SupportLib/Light.h"
 #include "SupportLib/MeshEditor.h"
@@ -769,6 +771,64 @@ static void TestFrameAddParticle(Ptr<CScene> pScene, float32 x, float32 y, float
 }
 
 
+//A strip of four cells, each four texels square: red, green, blue and white.
+static const uint8	gaauiTestStripCells[4][3] = { { 255, 0, 0 }, { 0, 255, 0 }, { 0, 0, 255 }, { 255, 255, 255 } };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A material whose diffuse image is the strip, blended by its alpha (all
+// one).
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMaterial> TestFrameStripMaterial(void)
+{
+	Ptr<CMaterial>	pMaterial;
+	Ptr<CImage>		pImage;
+	uint8*			puiTexel;
+	int				x;
+	int				y;
+
+	pImage = OMalloc<CImage>((uint32)16, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	puiTexel = (uint8*)pImage->GetData();
+	for (y = 0; y < 4; y++)
+	{
+		for (x = 0; x < 16; x++)
+		{
+			puiTexel[0] = gaauiTestStripCells[x / 4][0];
+			puiTexel[1] = gaauiTestStripCells[x / 4][1];
+			puiTexel[2] = gaauiTestStripCells[x / 4][2];
+			puiTexel[3] = 255;
+			puiTexel += 4;
+		}
+	}
+	pMaterial = OMalloc<CMaterial>();
+	pMaterial->mszName.Append("Strip");
+	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pMaterial->msProperties.meOpacity = MO_Translucent;
+	pMaterial->GetImage(MI_Diffuse)->mpImage = pImage;
+	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Particle uiParticle shows cell iCell of the strip.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestFrameSetCell(Ptr<CSceneParticles> pParticles, lsize uiParticle, int iCell)
+{
+	while (pParticles->mafCells.NumElements() < (uiParticle + 1) * 4)
+	{
+		*pParticles->mafCells.Add() = 0.0f;
+	}
+	*pParticles->mafCells.Get(uiParticle * 4) = 0.25f * iCell;
+	*pParticles->mafCells.Get(uiParticle * 4 + 1) = 0.0f;
+	*pParticles->mafCells.Get(uiParticle * 4 + 2) = 0.25f * (iCell + 1);
+	*pParticles->mafCells.Get(uiParticle * 4 + 3) = 1.0f;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Particles are squares facing the eye, unlit: one with no material is a
@@ -806,6 +866,75 @@ void TestRasterFrameParticles(void)
 	AssertTrue((uiGlow & 0xFF) > (uiBehind & 0xFF) + 100);
 
 	AssertIntHex((int32)auiWithout[31 * TEST_FRAME_SIZE + 36], (int32)auiWith[31 * TEST_FRAME_SIZE + 36]);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Particles that age: one frame drawn again after its particle's colour,
+// intensity and cell of a strip changed shows them as they are now.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestRasterFrameParticlesAge(void)
+{
+	Ptr<CScene>				pScene;
+	Ptr<CSceneParticles>	pParticles;
+	CRasterRenderFactory	cFactory;
+	CRasteriser				cRasteriser;
+	CRasterTarget			cTarget;
+	Ptr<CRasterFrame>		pFrame;
+	uint32					auiPixels[TEST_FRAME_SIZE * TEST_FRAME_SIZE];
+	uint32					uiPixel;
+
+	pScene = TestFrameParticleScene();
+	TestFrameAddParticle(pScene, 0.0f, 0.0f, 0.5f, 1.0f, 1.0f, 1.0f, 0.3f, TestFrameStripMaterial());
+	pParticles = pScene->mapParticles.Get(0);
+
+	cFactory.Init(1000);
+	cRasteriser.Init();
+	cTarget.Init(auiPixels, TEST_FRAME_SIZE, TEST_FRAME_SIZE, TEST_FRAME_SIZE);
+	pFrame = OMalloc<CRasterFrame>(OMalloc<CRenderScene>(pScene, &cFactory, cFactory.CreateRenderer()), pScene->mapCameras.Get(0));
+
+	//No cell: the whole strip, red at the left, white at the right.
+	cTarget.Clear(0xFF101010);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	AssertIntHex((int32)0xFFFF0000, (int32)auiPixels[34 * TEST_FRAME_SIZE + 29]);
+	AssertIntHex((int32)0xFFFFFFFF, (int32)auiPixels[34 * TEST_FRAME_SIZE + 39]);
+
+	//The green cell, all over the square.
+	TestFrameSetCell(pParticles, 0, 1);
+	cTarget.Clear(0xFF101010);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	AssertIntHex((int32)0xFF00FF00, (int32)auiPixels[34 * TEST_FRAME_SIZE + 29]);
+	AssertIntHex((int32)0xFF00FF00, (int32)auiPixels[34 * TEST_FRAME_SIZE + 39]);
+
+	//The white cell, orange.
+	TestFrameSetCell(pParticles, 0, 3);
+	*pParticles->mafColours.Get(1) = 0.5f;
+	*pParticles->mafColours.Get(2) = 0.0f;
+	cTarget.Clear(0xFF101010);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	uiPixel = auiPixels[34 * TEST_FRAME_SIZE + 34];
+	AssertInt(255, (int32)((uiPixel >> 16) & 0xFF));
+	AssertTrue((((uiPixel >> 8) & 0xFF) >= 126) && (((uiPixel >> 8) & 0xFF) <= 129));
+	AssertInt(0, (int32)(uiPixel & 0xFF));
+
+	//The blue cell, white at half intensity.
+	TestFrameSetCell(pParticles, 0, 2);
+	*pParticles->mafColours.Get(1) = 1.0f;
+	*pParticles->mafColours.Get(2) = 1.0f;
+	*pParticles->mafIntensities.Add() = 0.5f;
+	cTarget.Clear(0xFF101010);
+	pFrame->Draw(&cRasteriser, &cTarget);
+	uiPixel = auiPixels[34 * TEST_FRAME_SIZE + 34];
+	AssertInt(0, (int32)((uiPixel >> 16) & 0xFF));
+	AssertInt(0, (int32)((uiPixel >> 8) & 0xFF));
+	AssertTrue(((uiPixel & 0xFF) >= 126) && ((uiPixel & 0xFF) <= 129));
+
+	pFrame = NULL;
+	cTarget.Kill();
+	cRasteriser.Kill();
+	cFactory.Kill();
 }
 
 
@@ -999,6 +1128,7 @@ void TestRasterFrame(void)
 	TestRasterFrameLights();
 	TestRasterFrameCamera();
 	TestRasterFrameParticles();
+	TestRasterFrameParticlesAge();
 	TestRasterFrameFarFirst();
 	TestRasterFrameNearPlane();
 	TestRasterFrameNearCut();

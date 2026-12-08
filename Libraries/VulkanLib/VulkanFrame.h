@@ -33,6 +33,10 @@ along with Codaphela VulkanLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VulkanVirtual.h"
 
 
+typedef CArrayTemplatePrimitive<ARGB32>		CArrayParticleColours;
+typedef CArrayTemplate<SFloat32Vec2>		CArrayParticleUVs;
+
+
 //A mesh somewhere: what its draws push, and whether it's mirrored.  A skinned one's skin, and where its palette is in the frame's.
 //The frame holds the mesh.
 struct SVulkanFrameInstance
@@ -79,8 +83,9 @@ typedef CArrayTemplatePrimitive<OIndex>			CArrayVulkanOIndex;
 //baking in the background is D6's.
 //
 //Each set of particles is a mesh of squares facing the eye (MakeParticleQuads), made the first time the set is drawn and kept:
-//later frames only move its corners (MakeParticleCorners, CVulkanRenderMesh::MoveCorners), as the eye turns.  It's made again
-//if the set, its material or its number of particles changes; a set's colours and intensities changed in place aren't seen.
+//later frames only move its corners (MakeParticleCorners, CVulkanRenderMesh::MoveCorners), as the eye turns, and write their
+//colours and UVs (MakeParticleLooks, CVulkanRenderMesh::RecolourCorners), so particles that age are seen as they change.  It's
+//made again if the set, its material or its number of particles changes.
 class CVulkanFrame : public CObject
 {
 CONSTRUCTABLE(CVulkanFrame);
@@ -97,7 +102,9 @@ protected:
 	CArray<CVulkanRenderMesh>	mapParticleMeshes;	//Each set of the scene's particles' mesh, in its order, kept between frames (NULL for none).
 	CArray<CSceneParticles>		mapParticleSets;	//The set each was made from.
 	CArray<CMaterial>			mapParticleMaterials;	//And the material.
-	CArrayFloat32Vec3			masParticleCorners;	//A set's corners this frame.
+	CArrayFloat32Vec3			masParticleCorners;	//A set's corners this frame,
+	CArrayParticleColours		mauiParticleColours;	//their colours
+	CArrayParticleUVs			masParticleUVs;		//and UVs.
 	Ptr<CVulkanVirtual>			mpVirtual;			//The scene's virtual texture's page cache, made when first drawn from.
 	bool						mbVirtualDrawn;		//This frame draws from it.
 	int32						miVirtualSlots;		//The cache's slots a side (pages).

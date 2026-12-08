@@ -55,6 +55,56 @@ static float32 ParticleChannel(float32 fColour, float32 fIntensity)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Particle uiParticle's colour times its intensity, white and one for a
+// set that hasn't them.
+//
+//////////////////////////////////////////////////////////////////////////
+static ARGB32 ParticleColour(CSceneParticles* pcParticles, lsize uiParticle)
+{
+	float32*	pfColour;
+	float32		fIntensity;
+
+	fIntensity = (pcParticles->mafIntensities.NumElements() > uiParticle) ? *pcParticles->mafIntensities.Get(uiParticle) : 1.0f;
+	if (pcParticles->mafColours.NumElements() >= (uiParticle + 1) * 3)
+	{
+		pfColour = pcParticles->mafColours.Get(uiParticle * 3);
+		return Set32BitColour(ParticleChannel(pfColour[0], fIntensity), ParticleChannel(pfColour[1], fIntensity), ParticleChannel(pfColour[2], fIntensity), 1.0f);
+	}
+	return Set32BitColour(ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), 1.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The UVs of particle uiParticle's four corners: its cell of the image, or
+// all of it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void ParticleUVs(SFloat32Vec2* asUVs, CSceneParticles* pcParticles, lsize uiParticle)
+{
+	float32*	pfCell;
+	int			k;
+
+	if (pcParticles->mafCells.NumElements() >= (uiParticle + 1) * 4)
+	{
+		pfCell = pcParticles->mafCells.Get(uiParticle * 4);
+		for (k = 0; k < 4; k++)
+		{
+			asUVs[k].Init(pfCell[0] + (pfCell[2] - pfCell[0]) * gafParticleCornerU[k], pfCell[1] + (pfCell[3] - pfCell[1]) * gafParticleCornerV[k]);
+		}
+	}
+	else
+	{
+		for (k = 0; k < 4; k++)
+		{
+			asUVs[k].Init(gafParticleCornerU[k], gafParticleCornerV[k]);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The four corners of particle uiParticle's square, in the order the
 // tables above have them.  MakeParticleQuads and MakeParticleCorners both
 // place them here, so a mesh moved by the second is where the first would
@@ -112,14 +162,43 @@ void MakeParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, 
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void MakeParticleLooks(ARGB32* auiColours, SFloat32Vec2* asUVs, CSceneParticles* pcParticles)
+{
+	lsize	uiNumParticles;
+	lsize	i;
+	ARGB32	uiColour;
+	int		k;
+
+	uiNumParticles = pcParticles->NumParticles();
+	for (i = 0; i < uiNumParticles; i++)
+	{
+		if (auiColours != NULL)
+		{
+			uiColour = ParticleColour(pcParticles, i);
+			for (k = 0; k < 4; k++)
+			{
+				auiColours[i * 4 + k] = uiColour;
+			}
+		}
+		if (asUVs != NULL)
+		{
+			ParticleUVs(&asUVs[i * 4], pcParticles, i);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, Ptr<CMaterial> pMaterial, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth)
 {
 	CMeshUVLayer*		pcLayer;
 	SMeshUVFace*		psUVFace;
 	SMeshFaceColour*	psColourFace;
 	SFloat32Vec3		asCorners[4];
-	float32*			pfColour;
-	float32				fIntensity;
+	SFloat32Vec2		asUVs[4];
 	lsize				uiNumParticles;
 	lsize				i;
 	int					iCorner;
@@ -137,23 +216,14 @@ void MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3
 	uiNumParticles = pcParticles->NumParticles();
 	for (i = 0; i < uiNumParticles; i++)
 	{
-		fIntensity = (pcParticles->mafIntensities.NumElements() > i) ? *pcParticles->mafIntensities.Get(i) : 1.0f;
-		if (pcParticles->mafColours.NumElements() >= (i + 1) * 3)
-		{
-			pfColour = pcParticles->mafColours.Get(i * 3);
-			pcMesh->mcColours.mcColours.Add(Set32BitColour(ParticleChannel(pfColour[0], fIntensity), ParticleChannel(pfColour[1], fIntensity), ParticleChannel(pfColour[2], fIntensity), 1.0f));
-		}
-		else
-		{
-			pcMesh->mcColours.mcColours.Add(Set32BitColour(ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), ParticleChannel(1.0f, fIntensity), 1.0f));
-		}
-
+		pcMesh->mcColours.mcColours.Add(ParticleColour(pcParticles, i));
 		ParticleCorners(asCorners, pcParticles, i, psRight, psUp, psEye, psForward, fMinPerDepth);
+		ParticleUVs(asUVs, pcParticles, i);
 		iCorner = pcMesh->NumCorners();
 		for (k = 0; k < 4; k++)
 		{
 			pcMesh->AddCorner(&asCorners[k]);
-			pcLayer->mcUVs.Add()->Init(gafParticleCornerU[k], gafParticleCornerV[k]);
+			*pcLayer->mcUVs.Add() = asUVs[k];
 		}
 		for (iFace = 0; iFace < 2; iFace++)
 		{

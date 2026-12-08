@@ -154,7 +154,7 @@ static uint32 CookedMaterialColour(CMaterial* pcMaterial)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static uint32 CookedVertexColour(ARGB32 uiColour)
+uint32 CookedVertexColour(ARGB32 uiColour)
 {
 	return ((uint32)Get8BitAlphaColour(uiColour) << 24) | ((uint32)Get8BitRedColour(uiColour) << 16) | ((uint32)Get8BitGreenColour(uiColour) << 8) | (uint32)Get8BitBlueColour(uiColour);
 }

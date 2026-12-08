@@ -34,6 +34,7 @@ void CSceneParticles::Init(void)
 	mafColours.Init();
 	mafRadii.Init();
 	mafIntensities.Init();
+	mafCells.Init();
 	mpMaterial = NULL;
 
 	PostInit();
@@ -46,6 +47,7 @@ void CSceneParticles::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CSceneParticles::Free(void)
 {
+	mafCells.Kill();
 	mafIntensities.Kill();
 	mafRadii.Kill();
 	mafColours.Kill();
@@ -65,6 +67,7 @@ void CSceneParticles::Class(void)
 	U_Unknown(CArrayParticleFloat, mafColours);
 	U_Unknown(CArrayParticleFloat, mafRadii);
 	U_Unknown(CArrayParticleFloat, mafIntensities);
+	U_Unknown(CArrayParticleFloat, mafCells);
 	M_Pointer(mpMaterial);
 }
 

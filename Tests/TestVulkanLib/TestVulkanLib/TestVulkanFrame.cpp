@@ -448,16 +448,75 @@ static void AddTestVulkanParticles(Ptr<CScene> pScene, float32 fY, Ptr<CMaterial
 }
 
 
+//A strip of four cells, each four texels square: red, green, blue and white.
+static const uint8	gaauiTestStripCells[4][3] = { { 255, 0, 0 }, { 0, 255, 0 }, { 0, 0, 255 }, { 255, 255, 255 } };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A material whose diffuse image is the strip, blended by its alpha (all
+// one).
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMaterial> TestVulkanStripMaterial(void)
+{
+	Ptr<CMaterial>	pMaterial;
+	Ptr<CImage>		pImage;
+	uint8*			puiTexel;
+	int				x;
+	int				y;
+
+	pImage = OMalloc<CImage>((uint32)16, (uint32)4, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	puiTexel = (uint8*)pImage->GetData();
+	for (y = 0; y < 4; y++)
+	{
+		for (x = 0; x < 16; x++)
+		{
+			puiTexel[0] = gaauiTestStripCells[x / 4][0];
+			puiTexel[1] = gaauiTestStripCells[x / 4][1];
+			puiTexel[2] = gaauiTestStripCells[x / 4][2];
+			puiTexel[3] = 255;
+			puiTexel += 4;
+		}
+	}
+	pMaterial = OMalloc<CMaterial>();
+	pMaterial->mszName.Append("Strip");
+	pMaterial->msProperties.mcDiffuseColour.Init(1.0f, 1.0f, 1.0f, 1.0f);
+	pMaterial->msProperties.meOpacity = MO_Translucent;
+	pMaterial->GetImage(MI_Diffuse)->mpImage = pImage;
+	return pMaterial;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Particle uiParticle shows cell iCell of the strip.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestVulkanSetCell(Ptr<CSceneParticles> pParticles, lsize uiParticle, int iCell)
+{
+	while (pParticles->mafCells.NumElements() < (uiParticle + 1) * 4)
+	{
+		*pParticles->mafCells.Add() = 0.0f;
+	}
+	*pParticles->mafCells.Get(uiParticle * 4) = 0.25f * iCell;
+	*pParticles->mafCells.Get(uiParticle * 4 + 1) = 0.0f;
+	*pParticles->mafCells.Get(uiParticle * 4 + 2) = 0.25f * (iCell + 1);
+	*pParticles->mafCells.Get(uiParticle * 4 + 3) = 1.0f;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // Particles drawn as the rasteriser draws them: discs blended by their
-// alpha and glows added, in front of the scene.
+// alpha and glows added, in front of the scene, and cells of a strip.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVulkanFrameParticles(CVulkanRenderFactory* pcFactory)
 {
 	Ptr<CScene>		pScene;
 	Ptr<CCamera>	pCamera;
+	int				i;
 
 	pScene = TestVulkanScene();
 	pCamera = pScene->mapCameras.Get(0);
@@ -465,6 +524,16 @@ void TestVulkanFrameParticles(CVulkanRenderFactory* pcFactory)
 	AddTestVulkanParticles(pScene, 0.5f, NULL);
 	AddTestVulkanParticles(pScene, -0.5f, MakeParticleMaterial(true));
 	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 5);
+
+	pScene = TestVulkanScene();
+	pCamera = pScene->mapCameras.Get(0);
+	AddTestVulkanLights(pScene, false);
+	AddTestVulkanParticles(pScene, 0.0f, TestVulkanStripMaterial());
+	for (i = 0; i < 9; i++)
+	{
+		TestVulkanSetCell(pScene->mapParticles.Get(0), (lsize)i, i % 4);
+	}
+	AssertTestVulkanLikeRaster(pScene, pCamera, pcFactory, 4);
 }
 
 
@@ -489,7 +558,9 @@ static void AssertTestVulkanKeptLikeNew(Ptr<CScene> pScene, Ptr<CCamera> pCamera
 // A frame drawn again and again keeps its particles' meshes and moves their
 // corners as the camera turns and moves, the far ones made bigger to stay a
 // pixel and a half across: each frame is the same bytes a new frame draws.
-// A set given more particles, or another material, is made again.
+// Particles that age, their colours, intensities and cells changed in
+// place, are drawn as they are now.  A set given more particles, or another
+// material, is made again.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
@@ -524,6 +595,22 @@ void TestVulkanFrameParticlesKept(CVulkanRenderFactory* pcFactory)
 		pCamera->mpConnection->msWorldMatrix = sWorld;
 		AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
 	}
+
+	pParticles = pScene->mapParticles.Get(1);
+	pParticles->mpMaterial = TestVulkanStripMaterial();
+	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
+	for (i = 0; i < 9; i++)
+	{
+		*pParticles->mafColours.Get(i * 3) = 1.0f - 0.1f * i;
+		*pParticles->mafIntensities.Add() = 0.5f + 0.05f * i;
+		TestVulkanSetCell(pParticles, (lsize)i, (i + 1) % 4);
+	}
+	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
+	for (i = 0; i < 9; i++)
+	{
+		TestVulkanSetCell(pParticles, (lsize)i, (i + 2) % 4);
+	}
+	AssertTestVulkanKeptLikeNew(pScene, pCamera, pcFactory, pKept, puiKept, puiNew);
 
 	pParticles = pScene->mapParticles.Get(0);
 	*pParticles->mafPositions.Add() = 0.0f;

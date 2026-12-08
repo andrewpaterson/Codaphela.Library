@@ -26,6 +26,7 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Float32Vec4.h"
 #include "BaseLib/GeometricTypes.h"
 #include "StandardLib/Object.h"
+#include "SupportLib/ColourARGB32.h"
 #include "SupportLib/Material.h"
 
 
@@ -134,6 +135,10 @@ protected:
 	void	CookTangents(void);
 	void	CookBounds(void);
 };
+
+
+//A mesh's colour as a cooked vertex's: 0xAARRGGBB.
+uint32	CookedVertexColour(ARGB32 uiColour);
 
 
 #endif // __COOKED_MESH_H__

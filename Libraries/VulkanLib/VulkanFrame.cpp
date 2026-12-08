@@ -68,6 +68,8 @@ void CVulkanFrame::Init(Ptr<CRenderScene> pRenderScene, Ptr<CCamera> pCamera)
 	mapParticleSets.Init();
 	mapParticleMaterials.Init();
 	masParticleCorners.Init();
+	mauiParticleColours.Init();
+	masParticleUVs.Init();
 	mpVirtual = NULL;
 	mbVirtualDrawn = false;
 	miVirtualSlots = VULKAN_FRAME_VIRTUAL_SLOTS;
@@ -98,6 +100,8 @@ void CVulkanFrame::Class(void)
 	M_Embedded(mapParticleSets);
 	M_Embedded(mapParticleMaterials);
 	U_Unknown(CArrayFloat32Vec3, masParticleCorners);
+	U_Unknown(CArrayParticleColours, mauiParticleColours);
+	U_Unknown(CArrayParticleUVs, masParticleUVs);
 	M_Pointer(mpVirtual);
 	U_Bool(mbVirtualDrawn);
 	U_Int32(miVirtualSlots);
@@ -119,6 +123,8 @@ void CVulkanFrame::Free(void)
 		mpcEncoder->Kill();
 		SafeFree(mpcEncoder);
 	}
+	masParticleUVs.Kill();
+	mauiParticleColours.Kill();
 	masParticleCorners.Kill();
 	maoiMirrorReported.Kill();
 	masPalette.Kill();
@@ -298,8 +304,12 @@ Ptr<CVulkanRenderMesh> CVulkanFrame::GetParticleMesh(size uiSet, CSceneParticles
 	if (pRenderMesh.IsNotNull() && (&mapParticleSets.Get(uiSet) == pcParticles) && (&mapParticleMaterials.Get(uiSet) == &pMaterial) && (pRenderMesh->NumCorners() == uiNumCorners))
 	{
 		masParticleCorners.Resize(uiNumCorners);
+		mauiParticleColours.Resize(uiNumCorners);
+		masParticleUVs.Resize(uiNumCorners);
 		MakeParticleCorners(masParticleCorners.GetData(), pcParticles, psRight, psUp, psEye, psForward, fMinPerDepth);
-		if (pRenderMesh->MoveCorners(masParticleCorners.GetData(), uiNumCorners))
+		MakeParticleLooks(mauiParticleColours.GetData(), masParticleUVs.GetData(), pcParticles);
+		if (pRenderMesh->MoveCorners(masParticleCorners.GetData(), uiNumCorners) &&
+			pRenderMesh->RecolourCorners(mauiParticleColours.GetData(), masParticleUVs.GetData(), uiNumCorners))
 		{
 			return pRenderMesh;
 		}

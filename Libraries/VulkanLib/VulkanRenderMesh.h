@@ -60,8 +60,9 @@ typedef CArrayTemplate<SVulkanSubmesh>	CArrayVulkanSubmesh;
 //
 //A mesh that's moved each frame, as particles are, is made once: KeepCorners keeps the cooked mesh's corner of each vertex
 //(CCookedMesh::maiCorners), and MoveCorners writes the vertices' positions from the mesh's corners, put somewhere else, and its
-//middle from their bounds.  Its normals, colours, UVs and triangles stay as they were made.  As nothing is in flight between
-//frames, its position buffer is written in place.
+//middle from their bounds.  RecolourCorners writes its vertices' colours and UVs from its mesh's corners' (particles that age);
+//its normals and triangles stay as they were made.  Both copy into their buffers in the frame being recorded, so the frames
+//before still being drawn keep theirs.
 typedef CArray<CVulkanTexture>	CArrayVulkanTexture;
 
 
@@ -106,6 +107,7 @@ public:
 	void			KeepCorners(CCookedMesh* pcCooked, size uiNumCorners);
 	size			NumCorners(void) const;
 	bool			MoveCorners(SFloat32Vec3* asCorners, size uiNumCorners);
+	bool			RecolourCorners(ARGB32* auiColours, SFloat32Vec2* asUVs, size uiNumCorners);
 
 protected:
 	bool			Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked);

@@ -131,8 +131,8 @@ bool CVulkanRenderMesh::Make(CVulkanRenderer* pcRenderer, CCookedMesh* pcCooked)
 	uiNumVertices = pcCooked->NumVertices();
 	if (!pcRenderer->CreateBuffer(&msPositions, uiNumVertices * sizeof(SFloat32Vec3), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
 		!pcRenderer->CreateBuffer(&msNormals, uiNumVertices * sizeof(SFloat32Vec3), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
-		!pcRenderer->CreateBuffer(&msColours, uiNumVertices * sizeof(uint32), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
-		!pcRenderer->CreateBuffer(&msUVs, uiNumVertices * sizeof(SFloat32Vec2), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
+		!pcRenderer->CreateBuffer(&msColours, uiNumVertices * sizeof(uint32), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
+		!pcRenderer->CreateBuffer(&msUVs, uiNumVertices * sizeof(SFloat32Vec2), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT) ||
 		!pcRenderer->CreateBuffer(&msTangents, uiNumVertices * sizeof(SFloat32Vec4), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT) ||
 		!pcRenderer->CreateBuffer(&msIndices, pcCooked->mauiIndices.NumElements() * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT))
 	{
@@ -310,6 +310,57 @@ bool CVulkanRenderMesh::MoveCorners(SFloat32Vec3* asCorners, size uiNumCorners)
 		Float32Vec3Maximize(&sMax, &sMax, psCorner);
 	}
 	msMiddle.Init((sMin.x + sMax.x) * 0.5f, (sMin.y + sMax.y) * 0.5f, (sMin.z + sMax.z) * 0.5f);
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// auiColours and asUVs are its mesh's corners' colours and UVs now,
+// uiNumCorners of each (either NULL to leave them): copied into its
+// vertices in the frame the renderer is recording, as MoveCorners copies
+// positions.  False, changing nothing, if MoveCorners would be.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CVulkanRenderMesh::RecolourCorners(ARGB32* auiColours, SFloat32Vec2* asUVs, size uiNumCorners)
+{
+	Ptr<CVulkanRenderer>	pRenderer;
+	uint32*					puiColours;
+	SFloat32Vec2*			psUVs;
+	size					uiNumVertices;
+	size					i;
+
+	uiNumVertices = maiCorners.NumElements();
+	if (!mbMade || (uiNumVertices == 0) || (uiNumCorners != muiNumCorners))
+	{
+		return false;
+	}
+
+	pRenderer = mpRenderer;
+	if (auiColours != NULL)
+	{
+		puiColours = (uint32*)pRenderer->StageCopy(&msColours, 0, uiNumVertices * sizeof(uint32));
+		if (puiColours == NULL)
+		{
+			return false;
+		}
+		for (i = 0; i < uiNumVertices; i++)
+		{
+			puiColours[i] = CookedVertexColour(auiColours[maiCorners.GetValue(i)]);
+		}
+	}
+	if (asUVs != NULL)
+	{
+		psUVs = (SFloat32Vec2*)pRenderer->StageCopy(&msUVs, 0, uiNumVertices * sizeof(SFloat32Vec2));
+		if (psUVs == NULL)
+		{
+			return false;
+		}
+		for (i = 0; i < uiNumVertices; i++)
+		{
+			psUVs[i] = asUVs[maiCorners.GetValue(i)];
+		}
+	}
 	return true;
 }
 

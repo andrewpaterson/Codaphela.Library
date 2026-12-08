@@ -214,6 +214,15 @@ rasteriser makes the squares again each frame.  Vulkan makes them once for a set
 their corners each frame as the camera turns ([`MakeParticleCorners`], [`CVulkanRenderMesh::MoveCorners`]): making them
 again, cooking them and making their buffers was 2.9 ms of a 5 ms frame for Goober's 1,105 stars.
 
+Particles age: a program changes their positions, colours, intensities and cells as it runs, and both renderers draw
+them as they are in each frame.  A particle's cell ([`CSceneParticles`]' mafCells, four floats each, not kept in a scene
+file) is the rectangle of the image it shows, so a set can play a strip of frames, as Into Oblivion X's explosions'
+eight do; with none it shows the whole image.  Vulkan writes its kept squares' colours and UVs each frame, as it moves
+their corners ([`MakeParticleLooks`], [`CVulkanRenderMesh::RecolourCorners`]), copied in the frame's commands so the
+frames still being drawn keep theirs.  Vulkan filters textures, so a cell's edge can pick up a little of its neighbour:
+a strip whose cells touch wants a texel of space between them.  [`TestRasterLib/TestRasterFrame.cpp`]'s
+TestRasterFrameParticlesAge and [`TestVulkanLib/TestVulkanFrame.cpp`]'s particle tests check them.
+
 A material marked unlit ([`CMaterialProperties`]' mbUnlit) is drawn as particles are, its colour its own whatever the
 lights and its bump image unused: Vulkan marks each of its submeshes' draws as it marks particles' (aafNormal[1][3]),
 and the rasteriser shades its vertices the most.  mbLit isn't it: nothing reads it and it's false by default, so
@@ -355,7 +364,7 @@ logs what it reports.
   submitted and waited for (through cached memory, as copying 1080 by 400 pixels from memory meant only for writing
   took 8.4 ms against 0.4 ms, 2026-11-17).  Drawn into a canvas it is recorded into the painter's command buffer
   ([`CVulkanRenderer::BeginRecording`]) and goes in the window's one submit a frame, so frames are in flight: what the
-  CPU writes each frame (the frame's uniforms, the palettes, particles' corners, the virtual texture's pages and table)
+  CPU writes each frame (the frame's uniforms, the palettes, particles' corners, colours and UVs, the virtual texture's pages and table)
   is staged and copied on the device in the frame's commands, the frame's descriptor sets are kept per frame in flight
   ([`VULKAN_MAX_FRAME_SETS`]), and a buffer, image or descriptor set freed goes once no frame still drawing uses it
   ([`CVulkanDevice::DestroyBufferAfter`]).  An upload outside a frame is submitted and waited for.

@@ -20,7 +20,9 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __PARTICLE_QUADS_H__
 #define __PARTICLE_QUADS_H__
+#include "BaseLib/Float32Vec2.h"
 #include "BaseLib/Float32Vec3.h"
+#include "SupportLib/ColourARGB32.h"
 #include "StandardLib/Pointer.h"
 #include "SupportLib/Material.h"
 #include "SupportLib/Mesh.h"
@@ -37,7 +39,7 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 //Particles as both renderers draw them: each a square facing the eye, its half side the particle's radius, two triangles in pcMesh,
 //which is empty (OMalloc'd for them).  psRight and psUp are the eye's right and up, units, so the squares are drawn front on.  Each
 //square's corners are the particle's colour times its intensity (white and one for those its set hasn't), and its UVs the whole
-//of pMaterial's diffuse image, the top of the image at the top of the square.  Its faces are of pMaterial, which a renderer
+//of pMaterial's diffuse image, the top of the image at the top of the square, or the particle's cell of it (mafCells).  Its faces are of pMaterial, which a renderer
 //draws as its opacity says: an additive one adds them (stars, sparks), others blend them by their alpha.  The renderers draw
 //them unlit: their colour is their own.
 //
@@ -46,9 +48,11 @@ along with Codaphela RenderLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //Particle i's square is the mesh's corners 4i to 4i + 3.  MakeParticleCorners puts them where MakeParticleQuads would for another
 //eye, into asCorners (four for each particle), so a renderer can keep what it made from the mesh and move only its corners: the
-//colours, UVs and faces depend on the particles alone.
+//colours, UVs and faces depend on the particles alone.  MakeParticleLooks puts each corner's colour and UV where MakeParticleQuads
+//would, into auiColours and asUVs (four for each particle, either NULL for none), for particles whose colours or cells changed.
 void			MakeParticleQuads(CMesh* pcMesh, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, Ptr<CMaterial> pMaterial, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);
 void			MakeParticleCorners(SFloat32Vec3* asCorners, CSceneParticles* pcParticles, SFloat32Vec3* psRight, SFloat32Vec3* psUp, SFloat32Vec3* psEye, SFloat32Vec3* psForward, float32 fMinPerDepth);
+void			MakeParticleLooks(ARGB32* auiColours, SFloat32Vec2* asUVs, CSceneParticles* pcParticles);
 float32			ParticleMinPerDepth(float32 fFOV, int32 iWidth);
 
 //What particles are drawn with: bGlow, a soft white glow fading to black at its edge, added to what's behind (MO_Additive), as
