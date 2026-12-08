@@ -1273,7 +1273,7 @@ Steps
          That one is mended since (HCP65 54ede49).
 
   26. ThreadRole.  OPEN (re-opened 2026-12-08); planned 2026-12-08 (the survey, the proposal and its questions
-      below), questions 1 to 5 decided that day; 6 to 8 open; nothing built.
+      below), questions 1 to 8 decided that day; nothing built.
       The problem.  The contract (decision 1, its point 4) leaves a class's own fields to the class: its own CMutex,
       or one thread only.  Nothing checks that a class does it, or which thread a function runs on, and the faults of
       that kind in the applications have been found only by reading.  The IDE's review (HCP65-IDE
@@ -1421,7 +1421,10 @@ Steps
          the SetJobs calls' arguments, or left out at first (decided 2026-12-08: followed, "Follow SetJobs"; some
          pass a CJobs* parameter on, as CSculptPage::SetJobs and CSculptBaker::Init do, so the argument is followed
          back through the callers' parameters to the &global or &member it starts as); 8. whether Sculpt's one pool
-         waited for from two threads (each waiting for the other's jobs too) is reported.
+         waited for from two threads (each waiting for the other's jobs too) is reported (decided 2026-12-08: as
+         Review, "Report as Review", both paths shown; Sculpt's page bakes on its own pool only when there is no baker
+         or nothing to bake (CSculptPage, near line 344), so its finding is read and, if the branches do exclude each
+         other, suppressed with that reason).
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
