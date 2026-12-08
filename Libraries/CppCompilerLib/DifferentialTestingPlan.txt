@@ -307,3 +307,39 @@ Status
   regression case; the regression cases go in Conformance/Clauses/Differential.txt, a group of its own, with
   clauses.py taking that file; the runner's switch and difftest.py are committed into Tests/TestCppCompilerLib.
   Open: question 3, asked after step 2.  Nothing is built until I say so.
+2026-12-08: I asked: "Build steps 1 and 2.  Clean up and commit as you build.  Keep a list of questions for me as
+  necessary."  What building them settled, before the counts (which follow):
+  - Where: ~/CodaphelaDiff.  snap/ is a git archive of CommonLibraries at 3222e261c and of HCP65's Libraries at
+    46223c5; build/TestCppCompilerLib64Release is its Release x64 build; runtime/csmith is Csmith's runtime (below);
+    tools/ has step1.py, step2.py and analyse1.py; 2026-12-08/ the programs and results.  Nothing of it is in the
+    repositories.
+  - The try-runner (step 1's first bullet), in the snapshot only: TEST_CPP_DIFFERENTIAL=<file> in
+    TestCPPConformance.cpp (and main's test for it in TestCppCompilerLib.cpp) builds the file with ConformanceBuild,
+    with C's conversions (CCPPCompileOptions::mbCConversions) when it is a .c, TEST_CPP_DIFFERENTIAL_INCLUDE on the
+    include path and Libc65's stdio.cpp, host.cpp and math.cpp (with the library ConformanceBuild already adds) as
+    library units; runs it with the console kept (CAsm65Memory::SetConsole), the W65C816 under
+    CAsmW65C816FrameCheck, TEST_CPP_DIFFERENTIAL_STEPS million steps (4000); and prints a line of JSON a target:
+    how it ended (refused, ended, stopped, unfinished), compile seconds, bytes, steps, main's status, bad accesses,
+    the frame check's writes, the console and the errors.  The compiler has no C mode of its own: a .c is compiled
+    as C++ with C's conversions.
+  - Csmith's runtime is a copy of /usr/include/csmith (runtime/README.txt): csmith.h includes
+    platform_generic.h in quotes, so a header of our own on the include path isn't used.  The copy's
+    platform_generic.h is ours: the checksum as two %04X halves, since Libc65's inttypes.h has no PRIX32 and %X
+    of a uint32_t is wrong where int is 16 bits; UNSAFE_FLOAT, which leaves out safe_math.h's float range checks
+    (hex float literals, which are C++17, or ldexpf where __STDC__ isn't defined: this compiler doesn't define it,
+    which C++ allows, and Libc65 hasn't ldexpf); floats are off, so no program changes.  csmith.h's
+    transparent_crc takes a const char* (a string literal is no char* in C++11).
+  - csmith writes platform.info into the folder it runs in, with the host's widths, when there is none: it ran
+    once in CppCompilerLib's folder (the file was deleted).  The scripts give each generated folder its own.
+  - Csmith 2.3.0's output is mostly not valid as the standards have it, though gcc takes it by default.  Of seeds 1
+    to 40 (option set a): as C, 8 pass gcc -std=c99 -pedantic-errors (the rest assign or compare pointers to
+    integers of other signedness, which C forbids: gcc only warns); as C++ (--lang-cpp), C++03, which narrows in
+    braces: 1 passes g++ -std=c++14 -pedantic-errors, 10 plain g++; with --cpp11, 40 plain and 9 pedantic (after
+    the const char* change), the rest narrowing constants in braces.  This compiler refuses what -pedantic-errors
+    refuses, rightly.  So only programs gcc -pedantic-errors accepts are test material, and C++ is
+    --lang-cpp --cpp11.
+  - The AVR reference: an ATmega1284P (16 KB of RAM, the most of simavr's cores; the ATmega2560 has 8 KB).  stdout
+    is UART0, which simavr prints; the program ends by sleeping with interrupts off, which ends simavr's run.  Seed
+    1 (C): 5.4 KB of code, 3.5 KB of data and bss, "checksum = F7B2B1F4" as gcc -m32 and -m64 print, in 13 ms.
+  - Option set a's bit-fields are on plain int (unsigned f0 : 31): wider than a 16 bit int, which avr-gcc refuses
+    ("width of 'f0' exceeds its type") and the W65C816 can't mean as the host does.  Sets b and c have none.
