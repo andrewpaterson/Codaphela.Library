@@ -3061,7 +3061,7 @@ size CIndexTreeFile::GetDataSize(uint8* pvKey, size iKeySize)
 	{
 		return 0;
 	}
-	else if (!pcNode->HasData())
+	else if (!HasData(pcNode))
 	{
 		return 0;
 	}

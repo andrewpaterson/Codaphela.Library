@@ -1618,6 +1618,53 @@ void TestIndexTreeFileRemoveThenDirty(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A key removed but not yet flushed has no data: GetDataSize agrees with
+// HasKey and Get (it read the node's data flag, which stays until the
+// flush).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIndexTreeFileRemoveThenGetDataSize(void)
+{
+	CTestIndexTreeFile		cIndexTree;
+	CIndexTreeHelper		cHelper;
+	CDurableFileController	cController;
+	CIndexTreeFileAccess	cAccess;
+	CTestIndexTreeObject2	a;
+	char					sz[MAX_DATA_SIZE];
+
+	cHelper.Init("Output" _FS_"IndexTree9c", "primary", "backup", true);
+	cController.Init(cHelper.GetPrimaryDirectory(), cHelper.GetBackupDirectory());
+	cController.SetSync(DS_No);
+
+	cController.Begin();
+	cIndexTree.Init(&cController, NULL, IWT_No, IKR_No);
+	cAccess.Init(&cIndexTree);
+
+	a.Init("1A");
+	AssertTrue(cAccess.PutStringString(a.GetName(), a.GetName()));
+	AssertTrue(cIndexTree.Flush());
+	AssertSize(3, cIndexTree.GetDataSize((uint8*)a.GetName(), a.NameLength()));
+
+	AssertTrue(cAccess.DeleteString(a.GetName()));
+	AssertNull(cAccess.GetStringString(a.GetName(), sz));
+	AssertFalse(cIndexTree.HasKey((uint8*)a.GetName(), a.NameLength()));
+	AssertSize(0, cIndexTree.GetDataSize((uint8*)a.GetName(), a.NameLength()));
+
+	AssertTrue(cIndexTree.Flush());
+	AssertSize(0, cIndexTree.GetDataSize((uint8*)a.GetName(), a.NameLength()));
+
+	cController.End();
+
+	cAccess.Kill();
+	cIndexTree.Kill();
+	cController.Kill();
+
+	cHelper.Kill(true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIndexTreeFileAddThenAdd(void)
@@ -3227,6 +3274,7 @@ void TestIndexTreeFile(void)
 	TestIndexTreeFileDirty();
 	TestIndexTreeFileRemoveBeforeFlush();
 	TestIndexTreeFileRemoveThenDirty();
+	TestIndexTreeFileRemoveThenGetDataSize();
 	TestIndexTreeFileAddThenAdd();
 	TestIndexTreeFileRead();
 	TestIndexTreeFileDeleteOnDisk();
