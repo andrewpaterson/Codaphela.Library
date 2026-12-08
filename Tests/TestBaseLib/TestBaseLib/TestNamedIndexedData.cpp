@@ -1411,6 +1411,55 @@ void TestNamedIndexedDataGetDoesNotExceedCache(EIndexWriteThrough eWriteThrough)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// ValidateIdentifiers over names and indexes, one record larger than the
+// 2 KB its checks read records into on the stack (they allocate it and
+// free it again).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNamedIndexedDataValidateIdentifiers(EIndexWriteThrough eWriteThrough)
+{
+	CNamedIndexedData					cDatabase;
+	CLifeInit<CIndexedDataConfig>		cIndexConfig;
+	CLifeInit<CNamedIndexesConfig>		cNamedConfig;
+	CDurableFileController				cController;
+	CIndexTreeEvictionStrategyRandom	cIndexEvictionStrategy;
+	CIndexTreeEvictionStrategyRandom	cNamedEvictionStrategy;
+	CFileUtil							cFileUtil;
+	CTestNamedIndexedDataObject			cObject;
+	char								acLarge[3 KB];
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseValidate");
+
+	cController.Init("Output" _FS_ "DatabaseValidate" _FS_ "R", "Output" _FS_ "DatabaseValidate" _FS_ "W");
+	cController.SetSync(DS_No);
+	cIndexEvictionStrategy.Init(32);
+	cNamedEvictionStrategy.Init(32);
+	cIndexConfig = CValueIndexedDataConfig::Create("IndexData", 16 KB, 8 KB, eWriteThrough, LifeLocal<CIndexTreeEvictionStrategy>(&cIndexEvictionStrategy));
+	cNamedConfig = CValueNamedIndexesConfig::Create("Names", 16 KB, LifeLocal<CIndexTreeEvictionStrategy>(&cNamedEvictionStrategy), eWriteThrough);
+
+	cController.Begin();
+	cDatabase.Init(&cController, cIndexConfig, cNamedConfig);
+
+	cObject.Init("Rutherford", 1871, 1937);
+	AssertTrue(cDatabase.Add(0x0102LL, "Ernest", &cObject, cObject.Size()));
+	memset(acLarge, 'x', 3 KB);
+	AssertTrue(cDatabase.Add(0x0203LL, "Niels", acLarge, 3 KB));
+	if (eWriteThrough == IWT_No) cDatabase.Flush();
+
+	AssertTrue(cDatabase.ValidateIdentifiers());
+	cController.End();
+
+	cDatabase.Kill();
+	cController.Kill();
+	cNamedEvictionStrategy.Kill();
+	cIndexEvictionStrategy.Kill();
+
+	cFileUtil.RemoveDir("Output" _FS_ "DatabaseValidate");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestNamedIndexedData(void)
@@ -1448,6 +1497,8 @@ void TestNamedIndexedData(void)
 	TestNamedIndexedDataGetDoesNotExceedCache(IWT_No);
 	TestNamedIndexedDataIterateDuringTreeChange(IWT_Yes);
 	TestNamedIndexedDataIterateDuringTreeChange(IWT_No);
+	TestNamedIndexedDataValidateIdentifiers(IWT_Yes);
+	TestNamedIndexedDataValidateIdentifiers(IWT_No);
 
 	TestStatistics();
 	DataMemoryKill();

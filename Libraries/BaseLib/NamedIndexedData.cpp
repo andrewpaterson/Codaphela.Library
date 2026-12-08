@@ -1016,6 +1016,7 @@ bool CNamedIndexedData::ValidateOidToNameToOid(void)
 
 		oi = IndexIterate(&sIter, NULL, NULL, 0);
 	}
+	cStackMemory.Kill();
 	return true;
 }
 
