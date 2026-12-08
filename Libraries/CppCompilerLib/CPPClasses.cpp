@@ -1100,7 +1100,10 @@ bool CCPPClasses::ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pc
 	}
 	if (lliWidth > (int64)psType->iBytes * 8)
 	{
-		bResult = mpcDiagnostics->Defer(pcInit->mpcBitField->miFirstToken, "A bit-field can't be wider than its type");
+		//Cut to its type's width the class is laid out as if it were, so what uses the class isn't wrong too: this is
+		//the only error, said when the unit ends (DifferentialFindings.txt 2).  C++ allows it, the rest of the width
+		//padding ([class.bit] 1); C doesn't (C11 6.7.2.1 4).
+		mpcDiagnostics->Defer(pcInit->mpcBitField->miFirstToken, "A bit-field can't be wider than its type");
 		lliWidth = psType->iBytes * 8;
 	}
 	if ((lliWidth == 0) && pcInit->mpcSymbol)
