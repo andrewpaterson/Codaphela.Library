@@ -8,6 +8,7 @@ choice was made, is `Libraries/CppCompilerLib/DifferentialTestingPlan.txt`; find
 | Files | Are | From |
 | --- | --- | --- |
 | `difftest.py` | Source | The driver: generates, filters, runs and compares; one folder per run. |
+| `reduce.py` | Source | The reducer: a kept failure shrunk by cvise while it fails the same way. |
 | `platform_generic.h` | Source | Ours, in place of Csmith's: prints the checksum the same way under g++, avr-gcc and Libc65. |
 
 ## What it needs
@@ -16,6 +17,7 @@ choice was made, is `Libraries/CppCompilerLib/DifferentialTestingPlan.txt`; find
   (`csmith.h`, `random_inc.h`, `safe_math.h`) aren't in the repository: each run copies them from
   `/usr/include/csmith` and changes `char* vname` to `const char*` (a string literal isn't a `char*` in C++11).
 - `gcc` and `g++` with `-m32` (`gcc-multilib`, `g++-multilib`).
+- For `reduce.py`: `cvise` (2.10.0), `clang-18`, and the 32 bit sanitizers' runtimes (`lib32ubsan1`, `lib32asan8`).
 - A TestCppCompilerLib binary, Release x64, built in a private build folder from the commit to be tested.
 
 ## Running it
@@ -56,6 +58,29 @@ of the test's folder, never in the shared one.
 - `failures/<set>-<lang>-<seed>/`: the program and `outcome.json` (both targets' consoles, errors and counts, and the
   commit).  Every failure but a refusal keeps one; a refusal keeps one only for the first program of each first error
   in the run.  A program that agrees keeps nothing: its seed, set and language make it again.
+
+## Reducing a failure
+
+```sh
+python3 Tests/TestCppCompilerLib/Differential/reduce.py ~/CodaphelaDiff/runs/<run>/failures/<set>-<lang>-<seed> -exe <build>/TestCppCompilerLib
+```
+
+The program has the run's copy of Csmith's runtime put into it first, so cvise shrinks the runtime too and the result
+stands alone.  The failure kept is the first target's that failed (`-target` to choose).  A smaller program is kept
+only if it fails the same way on that target:
+
+- refused: `-pedantic-errors` accepts it, clang's warnings below find nothing, and this compiler's first error is the
+  same (in `difftest.py`'s `Message` form);
+- any other failure: it is valid as above; gcc at `-O0` and `-O2` and clang build it without the warnings that hide
+  undefined behaviour (uninitialised, unsequenced, bounds, shifts, division by zero, falling off a function, printf's
+  arguments) and run it to the same checksum; this compiler does the same as it did (for `differs`, prints another
+  checksum); and built with UBSan and ASan it runs clean.  Reducers make undefined behaviour from defined programs, so
+  every test asks all of these.
+
+Options: `-jobs` (12, cvise's `--n`), `-hours` (1: then the smallest program so far is kept), `-steps` (20 million),
+`-root` and `-runtime` (the run's `runtime/csmith`).  It leaves `reduced.c` or `reduced.cpp` and `reduce.json` (the
+target, the kind, sizes before and after, the time, and cvise's last lines) in the failure's folder, and deletes its
+work folder.  If the program as it is fails the test, nothing is reduced and `reduce.json` says which check failed.
 
 ## The runner
 
