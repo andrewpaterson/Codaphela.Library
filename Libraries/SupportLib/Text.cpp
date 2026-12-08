@@ -198,7 +198,7 @@ CTextNewLine* CText::AllocateNewLine(void)
 {
 	CTextNewLine*	pcNewLine;
 
-	pcNewLine = (CTextNewLine*)mpcMalloc->Malloc(sizeof(CTextUTF16Multi));
+	pcNewLine = (CTextNewLine*)mpcMalloc->Malloc(sizeof(CTextNewLine));
 	if (pcNewLine)
 	{
 		New<CTextNewLine>(pcNewLine);

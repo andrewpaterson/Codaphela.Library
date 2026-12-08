@@ -3,11 +3,13 @@
 #include "BaseLib/UTF8.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/Timer.h"
+#include "BaseLib/MemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageWriter.h"
 #include "SupportLib/Font.h"
 #include "SupportLib/FontFactory.h"
 #include "SupportLib/Text.h"
+#include "SupportLib/TextNewLine.h"
 #include "SupportLib/SimpleTextReader.h"
 #include "SupportLib/TextUTF16Short.h"
 #include "SupportLib/TextUTF16Long.h"
@@ -207,6 +209,48 @@ void TestFontLookupText(void)
 
 		pText->Kill();
 		pFont = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new line is allocated its own size, not CTextUTF16Multi's (the line
+// it was copied from): what AllocateNewLine takes from the text's
+// allocator is what a CTextNewLine takes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFontAllocateNewLine(void)
+{
+	ObjectsInit();
+	{
+		CMemoryAllocator	cAllocator;
+		Ptr<CText>			pText;
+		CTextNewLine*		pcNewLine;
+		void*				pvExpected;
+		uint64				ulliBefore;
+		uint64				ulliNewLine;
+		uint64				ulliExpected;
+
+		cAllocator.Init();
+		pText = OMalloc<CText>(&cAllocator);
+
+		ulliBefore = cAllocator.GetMemory()->GetTotalAllocatedMemory();
+		pcNewLine = pText->AllocateNewLine();
+		AssertNotNull(pcNewLine);
+		AssertTrue(pcNewLine->IsNewLine());
+		ulliNewLine = cAllocator.GetMemory()->GetTotalAllocatedMemory() - ulliBefore;
+
+		pvExpected = cAllocator.Malloc(sizeof(CTextNewLine));
+		ulliExpected = cAllocator.GetMemory()->GetTotalAllocatedMemory() - ulliBefore - ulliNewLine;
+		AssertLong(ulliExpected, ulliNewLine);
+
+		cAllocator.Free(pvExpected);
+		pcNewLine->Kill();
+		cAllocator.Free(pcNewLine);
+		pText = NULL;
+		cAllocator.Kill();
 	}
 	ObjectsKill(false);
 }
@@ -908,6 +952,7 @@ void TestFont(void)
 
 	TestFontCreateFont();
 	TestFontLookupText();
+	TestFontAllocateNewLine();
 	TestFontGetGlyphsFromText();
 	TestFontMapFontWriteToImage();
 	TestFontMapFontViewportLayout();
