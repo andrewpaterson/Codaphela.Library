@@ -42,6 +42,64 @@ def Checksum(szText):
 	return m.group(1) if m else None
 
 
+def CopyRuntime(szDest):
+	#Csmith's runtime headers from libcsmith-dev with the one change, and our platform_generic.h (question 14).
+	os.makedirs(szDest)
+	for szName in CSMITH_HEADERS:
+		shutil.copy(os.path.join(CSMITH_INCLUDE, szName), szDest)
+	szCsmith = os.path.join(szDest, 'csmith.h')
+	with open(szCsmith, encoding='latin-1') as f:
+		szText = f.read()
+	szText = szText.replace('char* vname', 'const char* vname')		#A string literal is no char* in C++11.
+	with open(szCsmith, 'w', encoding='latin-1') as f:
+		f.write(szText)
+	shutil.copy(os.path.join(HERE, 'platform_generic.h'), szDest)
+
+
+def CopyTree(szRoot, szTree):
+	#A private copy of the test's folder (CLAUDE.md: tests write in their folder), with the libraries it reads through
+	#symbolic links to szRoot's; the copy's test folder, where the runner runs.
+	szTestDir = os.path.join(szTree, 'CommonLibraries', 'Tests', 'TestCppCompilerLib', 'TestCppCompilerLib')
+	shutil.copytree(os.path.join(szRoot, 'CommonLibraries', 'Tests', 'TestCppCompilerLib', 'TestCppCompilerLib'), szTestDir, ignore=shutil.ignore_patterns('Output'))
+	os.symlink(os.path.join(szRoot, 'CommonLibraries', 'Libraries'), os.path.join(szTree, 'CommonLibraries', 'Libraries'))
+	os.makedirs(os.path.join(szTree, 'HCP65'))
+	os.symlink(os.path.join(szRoot, 'HCP65', 'Libraries'), os.path.join(szTree, 'HCP65', 'Libraries'))
+	return szTestDir
+
+
+def Compiler(szLang):
+	return ['gcc', '-std=c99'] if szLang == 'c' else ['g++', '-std=c++14']
+
+
+def Ours(szExe, szTestDir, szFile, szInclude, iSteps, szTargets=None):
+	#TestCppCompilerLib's TEST_CPP_DIFFERENTIAL on szFile, run in szTestDir: each target's JSON line, with its checksum.
+	dEnv = dict(os.environ, TEST_CPP_DIFFERENTIAL=szFile, TEST_CPP_DIFFERENTIAL_INCLUDE=szInclude, TEST_CPP_DIFFERENTIAL_STEPS=str(iSteps), BASELIB_BREAK='0')
+	if szTargets:
+		dEnv['TEST_CPP_DIFFERENTIAL_TARGETS'] = szTargets
+	rc, out, err, t = Run([szExe], RUNNER_TIMEOUT, szTestDir, dEnv)
+	dTargets = {}
+	for szLine in out.splitlines():
+		if szLine.startswith('{"target"'):
+			d = json.loads(szLine)
+			d['checksum'] = Checksum(d['console'])
+			dTargets[d['target']] = d
+	return {'rc': rc, 'wall_s': round(t, 2), 'stderr': err[-2000:], 'targets': dTargets}
+
+
+def Outcome(dOurs, szTarget, szReference):
+	#What a target did with a program whose native checksum is szReference.
+	d = dOurs['targets'].get(szTarget)
+	if d is None:
+		return 'timeout' if dOurs['rc'] == 'timeout' else 'crashed'
+	if d['how'] != 'ended':
+		return d['how']
+	if d['bad_accesses'] or d['frame_writes']:
+		return 'bad stores'
+	if d['checksum'] is None:
+		return 'no checksum'
+	return 'agrees' if d['checksum'] == szReference else 'differs'
+
+
 def FirstError(dOurs, szTarget):
 	#A refused target's first error, as Message gives it.
 	return Message((dOurs['targets'][szTarget]['errors'].splitlines() or [''])[0])
@@ -69,7 +127,6 @@ class CRun:
 		self.szDir = os.path.join(self.szRuns, '%s-%d' % (szDay, n))
 		self.szRuntime = os.path.join(self.szDir, 'runtime', 'csmith')
 		self.szTree = os.path.join(self.szDir, 'tree')
-		self.szTestDir = os.path.join(self.szTree, 'CommonLibraries', 'Tests', 'TestCppCompilerLib', 'TestCppCompilerLib')
 		self.szFailures = os.path.join(self.szDir, 'failures')
 		self.cLock = threading.Lock()
 		self.aszRefusals = set()		#(target, first error) pairs a kept program has shown (question 15).
@@ -77,21 +134,8 @@ class CRun:
 	def Prepare(self):
 		#The run's folder: Csmith's runtime with our header, a private copy of the test's folder (CLAUDE.md: tests
 		#rewrite their folder's Output), a folder per set and language to generate in, each with its platform.info.
-		os.makedirs(self.szRuntime)
-		for szName in CSMITH_HEADERS:
-			shutil.copy(os.path.join(CSMITH_INCLUDE, szName), self.szRuntime)
-		szCsmith = os.path.join(self.szRuntime, 'csmith.h')
-		with open(szCsmith, encoding='latin-1') as f:
-			szText = f.read()
-		szText = szText.replace('char* vname', 'const char* vname')		#A string literal is no char* in C++11.
-		with open(szCsmith, 'w', encoding='latin-1') as f:
-			f.write(szText)
-		shutil.copy(os.path.join(HERE, 'platform_generic.h'), self.szRuntime)
-
-		shutil.copytree(os.path.join(self.szRoot, 'CommonLibraries', 'Tests', 'TestCppCompilerLib', 'TestCppCompilerLib'), self.szTestDir, ignore=shutil.ignore_patterns('Output'))
-		os.symlink(os.path.join(self.szRoot, 'CommonLibraries', 'Libraries'), os.path.join(self.szTree, 'CommonLibraries', 'Libraries'))
-		os.makedirs(os.path.join(self.szTree, 'HCP65'))
-		os.symlink(os.path.join(self.szRoot, 'HCP65', 'Libraries'), os.path.join(self.szTree, 'HCP65', 'Libraries'))
+		CopyRuntime(self.szRuntime)
+		self.szTestDir = CopyTree(self.szRoot, self.szTree)
 		os.makedirs(self.szFailures)
 		for szSet in self.a.sets:
 			for szLang in self.a.langs:
@@ -103,40 +147,15 @@ class CRun:
 	def GenDir(self, szSet, szLang):
 		return os.path.join(self.szDir, 'gen', '%s-%s' % (szSet, szLang))
 
-	def Compiler(self, szLang):
-		return ['gcc', '-std=c99'] if szLang == 'c' else ['g++', '-std=c++14']
-
 	def Native(self, szFile, szLang, szOpt, szWork):
 		szExe = os.path.join(szWork, 'native' + szOpt)
-		rc, out, err, fCompile = Run(self.Compiler(szLang) + ['-m32', szOpt, '-w', '-I' + self.szRuntime, szFile, '-o', szExe], 300)
+		rc, out, err, fCompile = Run(Compiler(szLang) + ['-m32', szOpt, '-w', '-I' + self.szRuntime, szFile, '-o', szExe], 300)
 		if rc != 0:
 			return {'built': False, 'compile_s': round(fCompile, 3)}
 		rc, out, err, fRun = Run([szExe], NATIVE_TIMEOUT)
 		os.remove(szExe)
 		return {'built': True, 'rc': rc, 'checksum': Checksum(out), 'compile_s': round(fCompile, 3), 'run_s': round(fRun, 3)}
 
-	def Ours(self, szFile):
-		dEnv = dict(os.environ, TEST_CPP_DIFFERENTIAL=szFile, TEST_CPP_DIFFERENTIAL_INCLUDE=self.szRuntime, TEST_CPP_DIFFERENTIAL_STEPS=str(self.a.steps), BASELIB_BREAK='0')
-		rc, out, err, t = Run([self.szExe], RUNNER_TIMEOUT, self.szTestDir, dEnv)
-		dTargets = {}
-		for szLine in out.splitlines():
-			if szLine.startswith('{"target"'):
-				d = json.loads(szLine)
-				d['checksum'] = Checksum(d['console'])
-				dTargets[d['target']] = d
-		return {'rc': rc, 'wall_s': round(t, 2), 'stderr': err[-2000:], 'targets': dTargets}
-
-	def Outcome(self, dOurs, szTarget, szReference):
-		d = dOurs['targets'].get(szTarget)
-		if d is None:
-			return 'timeout' if dOurs['rc'] == 'timeout' else 'crashed'
-		if d['how'] != 'ended':
-			return d['how']
-		if d['bad_accesses'] or d['frame_writes']:
-			return 'bad stores'
-		if d['checksum'] is None:
-			return 'no checksum'
-		return 'agrees' if d['checksum'] == szReference else 'differs'
 
 	def One(self, tJob):
 		szSet, szLang, iSeed = tJob
@@ -158,7 +177,7 @@ class CRun:
 		with open(szFile, 'w', encoding='latin-1') as f:
 			f.write(out)
 
-		rc, out, err, t = Run(self.Compiler(szLang) + ['-m32', '-pedantic-errors', '-fsyntax-only', '-I' + self.szRuntime, szFile], 300)
+		rc, out, err, t = Run(Compiler(szLang) + ['-m32', '-pedantic-errors', '-fsyntax-only', '-I' + self.szRuntime, szFile], 300)
 		d['times']['strict'] = t
 		d['valid'] = rc == 0
 		if d['valid']:
@@ -177,9 +196,9 @@ class CRun:
 		elif d['O2'].get('checksum') != d['O0']['checksum']:
 			d['outcome'] = 'native O0 != O2'
 		else:
-			d['ours'] = self.Ours(szFile)
+			d['ours'] = Ours(self.szExe, self.szTestDir, szFile, self.szRuntime, self.a.steps)
 			d['times']['ours'] = d['ours']['wall_s']
-			d['targets'] = {t: self.Outcome(d['ours'], t, d['O0']['checksum']) for t in TARGETS}
+			d['targets'] = {t: Outcome(d['ours'], t, d['O0']['checksum']) for t in TARGETS}
 			d['first_errors'] = {t: FirstError(d['ours'], t) for t in TARGETS if d['targets'][t] == 'refused'}
 			d['outcome'] = 'agrees' if all(o == 'agrees' for o in d['targets'].values()) else 'failed'
 
