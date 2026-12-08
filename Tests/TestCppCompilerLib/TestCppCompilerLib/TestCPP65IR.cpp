@@ -2046,6 +2046,7 @@ void TestCPP65Profile(void)
 	uint64					uiReset;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	cBuilder.SetLineTable(true);
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
@@ -2179,6 +2180,7 @@ void TestCPP65ProfileTree(void)
 	size					ui;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	cBuilder.SetLineTable(true);
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());
@@ -2309,6 +2311,7 @@ static void TestCPP65IRTestedAssembly(bool bExceptions, bool bNoexcept, const ch
 	CChars			szSource;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	cBuilder.GetOptions()->mbExceptions = bExceptions;
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddStartUp());

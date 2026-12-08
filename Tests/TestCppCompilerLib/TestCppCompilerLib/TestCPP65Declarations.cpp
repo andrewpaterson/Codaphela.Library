@@ -112,6 +112,7 @@ static bool TestCPP65DeclarationsSource(const char* szSource, CChars* pszErrors)
 	bool			bBuilt;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	bBuilt = cBuilder.AddStartUp();
 	bBuilt &= cBuilder.AddSource("Unit.cpp", szSource);
@@ -176,6 +177,7 @@ void TestCPP65DeclarationsHeaderAssignment(void)
 	bool			bBuilt;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	bBuilt = cBuilder.AddStartUp();
 	bBuilt &= cBuilder.AddSource("Unit.cpp",

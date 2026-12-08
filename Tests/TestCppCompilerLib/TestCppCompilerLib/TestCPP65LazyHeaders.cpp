@@ -16,6 +16,7 @@ static bool TestCPP65LazyHeadersBuild(CCPP65Builder* pcBuilder, bool bLazy)
 	bool				bResult;
 
 	pcBuilder->Init();
+	pcBuilder->SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(pcBuilder);
 	pcBuilder->SetLazyHeaders(bLazy);
 	bResult = pcBuilder->AddStartUp();
@@ -104,6 +105,7 @@ void TestCPP65LazyHeadersFriends(void)
 	{
 		pcBuilder = (i == 0) ? &cEager : &cLazy;
 		pcBuilder->Init();
+		pcBuilder->SetTarget(TestCPPTarget65C64());
 		TestCPP65AddIncludeDirectories(pcBuilder);
 		pcBuilder->SetLazyHeaders(i == 1);
 		pcBuilder->SetRemoveUnused(false);
@@ -147,6 +149,7 @@ void TestCPP65LazyHeadersMembers(void)
 	{
 		pcBuilder = (j == 0) ? &cEager : &cLazy;
 		pcBuilder->Init();
+		pcBuilder->SetTarget(TestCPPTarget65C64());
 		TestCPP65AddIncludeDirectories(pcBuilder);
 		pcBuilder->SetLazyHeaders(j == 1);
 		pcBuilder->AddStartUp();
@@ -209,6 +212,7 @@ void TestCPP65LazyHeadersNamespaces(void)
 	{
 		pcBuilder = (j == 0) ? &cEager : &cLazy;
 		pcBuilder->Init();
+		pcBuilder->SetTarget(TestCPPTarget65C64());
 		TestCPP65AddIncludeDirectories(pcBuilder);
 		pcBuilder->SetLazyHeaders(j == 1);
 		pcBuilder->AddStartUp();

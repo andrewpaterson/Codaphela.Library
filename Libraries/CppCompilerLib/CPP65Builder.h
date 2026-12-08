@@ -26,7 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "Assembler65Lib/Asm65Object.h"
 #include "Assembler65Lib/Asm65Linker.h"
 #include "Project.h"
-#include "CPPTarget65C64.h"
+#include "CPPTarget.h"
 #include "AssemblerLib/AsmProfile.h"
 #include "CPP65Assembly.h"
 #include "CPPCompileStatistics.h"
@@ -35,8 +35,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPUnitSchedule.h"
 
 
-//Builds a program for a target (SetTarget, before anything is added: the 65C64 unless set, or the W65C816, whose
-//sections are kept inside 64KB banks and only the vectors and their stubs are in bank 0).  Each part is an object: the start up, C++ sources given as text, assembly, and the
+//Builds a program for a target (SetTarget, before anything is added; there is no default: CCPPTarget65C64, or
+//CCPPTargetW65C816, whose sections are kept inside 64KB banks and only the vectors and their stubs are in bank 0).
+//Each part is an object: the start up, C++ sources given as text, assembly, and the
 //translation units of a project.  They are linked in the order they were added (the project's units last, when
 //Link compiles them) with the text at CPP65_PROGRAM_ADDRESS (unless SetTextAddress), ending below CPP65_HEAP_ADDRESS.  A project library
 //can instead be linked as a library, so only the units something uses are linked.  A label no object
@@ -59,7 +60,6 @@ protected:
 	CCPPUnitSchedule				mcSchedule;			//What compiles the project's units.
 	CCPPProgramLinker				mcProgram;			//The objects and how they are linked.
 	CCPPBuild						mcBuild;			//What is built and how: the target, options, include directories, listings.
-	CCPPTarget65C64					mcTarget65C64;		//The target unless SetTarget gives another.
 	CProject						mcProject;
 	size							muiUnits;
 	bool							mbCompiled;
@@ -149,6 +149,7 @@ public:
 
 protected:
 	void					AddAssemblyUnit(const char* szLibrary, const char* szDirectory, const char* szSource, bool bLinkAsLibrary);
+	bool					HasTarget(void);
 	bool					GenerateSource(CChars* pszAssembly, const char* szName, const char* szSource);
 };
 

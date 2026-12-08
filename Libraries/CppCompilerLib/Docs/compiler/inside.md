@@ -19,7 +19,8 @@ then links them.
 
 ## Building a program
 
-<!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources -->
+<!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
+TestCPP65JobsNoTarget -->
 
 A program compiled a unit at a time and one compiled by four threads are the same: the same map,
 errors, warnings and bytes, on both processors `#!case TestCPP65JobsProject`
@@ -32,6 +33,8 @@ Asked for, the builder reports each unit once as it finishes, by name, and again
 again `#!case TestCPP65JobsUnitReports`.  A project's sources may be named relative to its
 directory, by their full paths, or by a path out of the directory and back: each is the same unit
 ([`CCPP65Builder::AddProjectSources`], `#!case TestCPP65JobsFullPathSources`).
+A builder has no target until its caller gives it one ([`CCPP65Builder::SetTarget`]): until then it adds and builds
+nothing, and says so in its errors `#!case TestCPP65JobsNoTarget`.
 
 ## Preprocessor
 

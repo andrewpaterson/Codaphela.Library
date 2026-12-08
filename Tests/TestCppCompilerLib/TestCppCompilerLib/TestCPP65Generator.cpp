@@ -4209,6 +4209,7 @@ void TestCPP65GeneratorListing(void)
 
 	cFileUtil.RemoveDir("Output" _FS_ "CPP65Listing");
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	cBuilder.SetListingDirectory("Output" _FS_ "CPP65Listing");
 	AssertTrue(cBuilder.AddSource("Listed.cpp", szSource));
@@ -4221,6 +4222,7 @@ void TestCPP65GeneratorListing(void)
 	//LinkWith's unit is listed too.
 	cFileUtil.RemoveDir("Output" _FS_ "CPP65Listing");
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	cBuilder.SetListingDirectory("Output" _FS_ "CPP65Listing");
 	cBuilder.LinkWith("Linked.cpp", szSource);
@@ -4294,6 +4296,7 @@ void TestCPP65GeneratorLayoutsFile(void)
 	//Without a layouts file nothing is written.
 	cFileUtil.RemoveDir("Output" _FS_ "CPP65Layouts");
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	AssertTrue(cBuilder.AddSource("First.cpp", szSource));
 	AssertFalse(cFileUtil.Exists("Output" _FS_ "CPP65Layouts"));

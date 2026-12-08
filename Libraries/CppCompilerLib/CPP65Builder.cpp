@@ -44,7 +44,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 void CCPP65Builder::Init(void)
 {
 	mcBuild.Init();
-	mcBuild.SetTarget(&mcTarget65C64);
+	mcBuild.SetTarget(NULL);
 	mcProject.Init(false);
 	muiUnits = 0;
 	mbCompiled = false;
@@ -112,6 +112,11 @@ void CCPP65Builder::AddUnit(const char* szLibrary, const char* szDirectory, cons
 	CChars				szPath;
 	CChars				szName;
 	CChars				szSourceFile;
+
+	if (!HasTarget())
+	{
+		return;
+	}
 
 	pcLibrary = mcProject.GetLibrary((char*)szLibrary);
 	if (!pcLibrary)
@@ -193,6 +198,11 @@ void CCPP65Builder::AddMathTables(const char* szLibc65Directory)
 	CFileUtil		cFileUtil;
 	size			i;
 
+	if (!HasTarget())
+	{
+		return;
+	}
+
 	paszUnits = mcBuild.GetTarget()->GetMathTableUnits();
 	if (!paszUnits)
 	{
@@ -222,6 +232,11 @@ void CCPP65Builder::AddRuntime(const char* szLibc65Directory)
 	const char**	paszUnits;
 	size			i;
 
+	if (!HasTarget())
+	{
+		return;
+	}
+
 	paszUnits = mcBuild.GetTarget()->GetRuntimeUnits(mcBuild.GetOptions()->mbMathTables);
 	if (!paszUnits || mbRuntime)
 	{
@@ -246,6 +261,11 @@ void CCPP65Builder::AddLibc65(const char* szLibc65Directory)
 {
 	const char**	paszUnits;
 	size			i;
+
+	if (!HasTarget())
+	{
+		return;
+	}
 
 	paszUnits = mcBuild.GetTarget()->GetLibc65Units();
 	if (!paszUnits)
@@ -293,6 +313,11 @@ bool CCPP65Builder::AddVisualStudioProject(const char* szLibrary, const char* sz
 	CChars					szExclude;
 	size					i;
 	bool					bResult;
+
+	if (!HasTarget())
+	{
+		return false;
+	}
 
 	aszExcluded.Init();
 	if (szExcluded)
@@ -343,6 +368,11 @@ void CCPP65Builder::AddProjectSources(const char* szLibrary, const char* szDirec
 	CChars		szUnitLibrary;
 	CFileUtil	cFileUtil;
 	size		i;
+
+	if (!HasTarget())
+	{
+		return;
+	}
 
 	for (i = 0; i < paszSources->NumElements(); i++)
 	{
@@ -401,6 +431,11 @@ bool CCPP65Builder::AddDefine(const char* szLibrary, const char* szDefine)
 	CLibrary*	pcLibrary;
 	CConfig*	pcConfig;
 	size		i;
+
+	if (!HasTarget())
+	{
+		return false;
+	}
 
 	pcLibrary = mcProject.GetLibrary((char*)szLibrary);
 	pcConfig = pcLibrary ? pcLibrary->GetConfig((char*)mcBuild.GetTarget()->GetConfigurationName()) : NULL;
@@ -524,12 +559,29 @@ size CCPP65Builder::NumUnitsToCompile(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // The processor to build for, the caller's (it has no state, so it may be
-// shared): the 65C64 unless set.  Set it before adding anything.
+// shared).  There is none until it is set: set it before adding anything.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65Builder::SetTarget(CCPPTarget* pcTarget)
 {
 	mcBuild.SetTarget(pcTarget);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether SetTarget has given the builder a target.  Without one nothing is
+// added or built, and the errors (GetErrors) say why.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65Builder::HasTarget(void)
+{
+	if (mcBuild.GetTarget())
+	{
+		return true;
+	}
+	mszErrors.Append("CCPP65Builder::SetTarget must be called before anything is added or built.\n");
+	return false;
 }
 
 
@@ -1009,6 +1061,11 @@ bool CCPP65Builder::AddStartUp(void)
 	CChars	szAssembly;
 	bool	bResult;
 
+	if (!HasTarget())
+	{
+		return false;
+	}
+
 	szAssembly.Init();
 	mcBuild.GetTarget()->AppendStartUp(&szAssembly, mcBuild.GetOptions()->mbExceptions);
 	bResult = mcProgram.AddObject("start up", szAssembly.Text(), true);
@@ -1026,6 +1083,11 @@ bool CCPP65Builder::AddSource(const char* szName, const char* szSource)
 {
 	CChars	szAssembly;
 	bool	bResult;
+
+	if (!HasTarget())
+	{
+		return false;
+	}
 
 	szAssembly.Init();
 	bResult = GenerateSource(&szAssembly, szName, szSource);
@@ -1061,6 +1123,11 @@ bool CCPP65Builder::GenerateSource(CChars* pszAssembly, const char* szName, cons
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65Builder::AddAssembly(const char* szName, const char* szAssembly)
 {
+	if (!HasTarget())
+	{
+		return false;
+	}
+
 	return mcProgram.AddObject(szName, szAssembly);
 }
 
@@ -1073,6 +1140,11 @@ bool CCPP65Builder::AddAssembly(const char* szName, const char* szAssembly)
 bool CCPP65Builder::Link(void)
 {
 	bool	bResult;
+
+	if (!HasTarget())
+	{
+		return false;
+	}
 
 	bResult = Compile();
 	bResult &= mcProgram.LinkObjects();
@@ -1088,6 +1160,11 @@ bool CCPP65Builder::Link(void)
 bool CCPP65Builder::Compile(void)
 {
 	bool	bResult;
+
+	if (!HasTarget())
+	{
+		return false;
+	}
 
 	if (mbCompiled)
 	{
@@ -1113,6 +1190,11 @@ bool CCPP65Builder::LinkWith(const char* szName, const char* szSource)
 {
 	CChars	szAssembly;
 	bool	bResult;
+
+	if (!HasTarget())
+	{
+		return false;
+	}
 
 	bResult = Compile();
 	if (!bResult)

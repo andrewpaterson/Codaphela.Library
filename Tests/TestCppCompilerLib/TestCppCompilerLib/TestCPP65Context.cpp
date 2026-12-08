@@ -229,6 +229,7 @@ bool TestCPP65BeginAssembly(STestCPP65Run* psRun, const char* szAssembly)
 	CChars				szLabel;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	cBuilder.SetStubMissing(false);
 	bResult = cBuilder.AddAssembly("program", szAssembly);
 
@@ -459,6 +460,7 @@ size TestCPP65CompileLibrary(const char* szLibrary, CChars* pszErrors)
 	size			iSlash;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	cBuilder.SetStubMissing(true);
 	cBuilder.AddStartUp();
@@ -548,6 +550,7 @@ bool TestCPP65BeginProject(STestCPP65Run* psRun, const char** aszUnits, const ch
 	bool				bResult;
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	cBuilder.SetLineTable(true);
 	if (bLazy)

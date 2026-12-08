@@ -144,6 +144,7 @@ int64 TestIR65Run65C64(const char* szIR, bool bFloat, CChars* pszAssembly)
 	}
 
 	cBuilder.Init();
+	cBuilder.SetTarget(TestCPPTarget65C64());
 	TestCPP65AddIncludeDirectories(&cBuilder);
 	bResult = cBuilder.AddStartUp();
 	bResult &= cBuilder.AddAssembly("ir", szCode.Text());

@@ -303,6 +303,33 @@ void TestCPP65JobsFullPathSources(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A builder has no target of its own: until SetTarget gives it one it adds
+// and builds nothing, each refusal an error saying why.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCPP65JobsNoTarget(void)
+{
+	static const char*	szNoTarget = "CCPP65Builder::SetTarget must be called before anything is added or built.\n";
+	CCPP65Builder		cBuilder;
+	CChars				szExpected;
+
+	cBuilder.Init();
+	AssertFalse(cBuilder.AddStartUp());
+	AssertFalse(cBuilder.AddSource("Main.cpp", "int main(void) { return 0; }"));
+	cBuilder.AddUnit("JobsProject", "Input" _FS_ "CPP65" _FS_ "JobsProject", "Main.cpp");
+	AssertSize(0, cBuilder.NumUnitsToCompile());
+	AssertFalse(cBuilder.Link());
+
+	szExpected.Init();
+	szExpected.Append(szNoTarget)->Append(szNoTarget)->Append(szNoTarget)->Append(szNoTarget);
+	AssertString(szExpected.Text(), cBuilder.GetErrors());
+	szExpected.Kill();
+	cBuilder.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65Jobs(void)
@@ -313,6 +340,7 @@ void TestCPP65Jobs(void)
 	TestCPP65JobsBaseLib();
 	TestCPP65JobsUnitReports();
 	TestCPP65JobsFullPathSources();
+	TestCPP65JobsNoTarget();
 
 	TestStatistics();
 }

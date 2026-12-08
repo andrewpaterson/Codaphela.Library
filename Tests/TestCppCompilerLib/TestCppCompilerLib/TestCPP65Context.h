@@ -10,6 +10,7 @@
 #include "AssemblerLib/AsmDebugInfo.h"
 #include "CppCompilerLib/CPPUnit.h"
 #include "CppCompilerLib/CPP65Builder.h"
+#include "CppCompilerLib/CPPTarget65C64.h"
 #include "CppCompilerLib/CPPTargetW65C816.h"
 #include "CppCompilerLib/CPPTargetHost.h"
 

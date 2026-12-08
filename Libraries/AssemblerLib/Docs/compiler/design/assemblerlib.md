@@ -83,7 +83,8 @@ AssemblerLib has no suite of its own; what uses it tests it:
 - No factory and no registry: each program makes what it uses and passes it in (2026-12-08).
 - CppCompilerLib no longer chooses a target by an enum: a build ([`CCPPBuild::SetTarget`]), a unit
   ([`CCPPUnit::Init`]) and a check ([`CCPPSemanticPass::Check`]) take the [`CCPPTarget`] their caller made, the host's
-  ([`GetCPPHostTarget`]) the default; [`CCPP65Builder`] builds for the 65C64 unless set.  The IDE's are BuildLib's
+  ([`GetCPPHostTarget`]) the default.  [`CCPP65Builder`] has no default: its caller sets one, for the 65C64 too, and
+  until then it adds and builds nothing ([`CCPP65Builder::SetTarget`]).  The IDE's are BuildLib's
   ([`CBuildConfiguration::GetToolchainTarget`]) (2026-12-08).
 - What an instruction does, for the profile, is MicroprocessorLib's, for both processors; the counter takes a
   described step (2026-12-08).
