@@ -368,6 +368,9 @@ Mine, asked one at a time with measurements.
     page polls every 2 ms for a finished bake; the emulator has 4 loader threads (3.4 GB peak the first time the
     exports are converted); the board scene has no test; a LogiCim import can be cancelled, its progress in the
     dialog rather than the status bar; threads inside one board's layout, not now.
+17. [`ORoot`] keeps finding the root by name, a writer (2026-12-08, "Close as won't do"): it is called about twenty
+    times a run, at a program's start and end, never in a loop or on a thread, and a kept pointer would be one more
+    thing to clear when the root is killed, evicted or reloaded.
 
 ## Not done
 
@@ -377,7 +380,6 @@ Mine, asked one at a time with measurements.
   transactions.
 - An index object's values are copied in and out of its tree with memcpy, so a read while a load rewrites one is a
   race as far as ThreadSanitizer goes ([`CIndexObject`]), though the hardware reads it whole.
-- [`ORoot`] finds the root by name on every call ([`CObjects::Root`] is a writer): a search where a pointer would do.
 - [`CBaseObject::SetDirty`] is a writer called by every assignment that changes a primitive field: a class whose
   primitives are written often on several threads will feel the lock.  The dirty bit alone could be an atomic OR.
 - No application calls [`ObjectsCollect()`] from a tick (2026-11-26).  Queued frees don't need it, but forwarding

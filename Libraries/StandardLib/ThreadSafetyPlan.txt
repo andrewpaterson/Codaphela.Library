@@ -1723,19 +1723,21 @@ Steps
           mutation harness without the atomic OR.  d1's case again: one thread no more instructions than now.
       d4. threads.md (Level 2's readers, Measurements, Not done) and ObjectsLock.h's audit list.
 
-  32. ORoot by its pointer.  PLANNED 2026-12-08; waits for question 1.
+  32. ORoot by its pointer.  CLOSED 2026-12-08, won't do (question 1).
       The problem.  threads.md's Not done: ORoot calls CObjects::Root, a writer, which calls GetRoot, which calls
       Get(ROOT_NAME), a search of the names index on every call.
       What is known.  Outside tests, ORoot is called about twenty times in a run, all at a program's start and end:
       the five programs' main files add and remove their factories and their app (Sculpt, LogiCim, the emulator,
       the tester, the IDE).  Nothing calls it in a loop or on a thread.
-      Question 1: build it or close it.
+      Question 1: build it or close it.  Decided 2026-12-08: closed ("Close as won't do"); threads.md's decision 17
+      says why, and its Not done item is gone.
         Recommended: close it as won't do, saying why on the page: nothing calls ORoot often enough for the search
           to matter, and a kept pointer is one more thing to clear when the root is killed, evicted or reloaded.
         Or: CObjects keeps a plain pointer to the root, set where the root is made or loaded and cleared where it is
           killed, evicted or the object system is killed; Root hands out a Ptr from it.  A test for each of those.
 
-  33. Threads and a database.  PLANNED 2026-12-08; waits for question 2, then for its first program.
+  33. Threads and a database.  PLANNED 2026-12-08; question 2 decided that day: c is built now (d1 to d3, not built),
+      a, b and d wait for the first program.
       The problem.  Four of threads.md's Not done items only matter to a program whose threads share stored objects,
       and no program does yet (none calls ObjectsInit with a CDataConnection):
         Evicting part of memory while threads run.  Today EvictInMemory is refused while another thread holds any
@@ -1749,12 +1751,26 @@ Steps
       The first program likely to need them is the virtual texture (VirtualTexturePlan.txt: pages are objects in
       the database, read when wanted and let go).  Its jobs use plain pointers gathered on the scene's thread
       (SupportLibPlan.txt D6), so it may need only the last of the four.
-      Question 2: when they are designed.
+      Question 2: when they are designed.  Decided 2026-12-08: "Build (c) now, defer the rest" (the third option,
+      added when it was asked: CIndexObject's race fixed now, as step 24d fixed the other collections).
         Recommended: when the first program puts a database under threads.  That program's plan names this step,
           the four are designed then against what it does, and threads.md's items say what they wait for.
         Or: designed now, each as a step of its own here, without a program to check them against.
+        Or (decided): CIndexObject's values made whole now; eviction, a worker's database and ObjectsCollect from a
+          tick wait for the first program, as recommended.
+      d1. CIndexObject's values read and written whole: Get, the iteration and RemapPointerTos reach the value's
+          place in the tree (its node's data) and read or write the pointer there with a relaxed atomic
+          (AtomicLoadPointer and a store beside it in BaseLib/Atomic.h), not through CIndexTreeMemory's memcpy, which
+          stays as it is for its other users.  A Debug build says so if a value's place isn't pointer-sized and
+          aligned.  Counted as step 24d was: an index object's Get and a method call no more instructions than now.
+      d2. Tests: TestObjectsThreadsStoredCollections takes an index object of stored nodes, threads reading it
+          while others load its members; TestObjectsThreadsEveryWayIn its ways in.  TestStandardLib under
+          ThreadSanitizer (nothing reported) and ASan, and the mutation harness with the whole read taken out.
+      d3. threads.md: the CIndexObject item gone from Not done, the forwarding hollows section saying index objects
+          are read whole too; the a, b and d items saying they wait for the first program with a database under
+          threads (this step).  VirtualTexturePlan.txt names this step where it puts pages in a database.
 
-  34. MSVC's stack Ptr copy and drop.  PLANNED 2026-12-08; waits for question 3.
+  34. MSVC's stack Ptr copy and drop.  PLANNED 2026-12-08; question 3 decided that day: judged on g++ only.
       The problem.  threads.md's Not done: one thread on MSVC is 41.6 ns to g++'s 34 on the same machine (2026-12-07,
       after CFreeList's divide was made 32-bit and done once a Remove).  What is left is mostly the copy's side,
       CFreeList::Add.  A reciprocal multiply in place of the divide looked worth 1.8 ns more, but the try crashed
@@ -1767,13 +1783,15 @@ Steps
       d3. A/B, the same commit but the change: callgrind and the clock on g++ (Release x64, TestObjectsSpeed's stack
           Ptr copy and drop, OBJECTS_SPEED_ONLY_COPIES), the clock and wt on MSVC.  Kept if neither gets slower.
       d4. threads.md's Measurements row and Not done item.
-      Question 3: where MSVC is measured.
+      Question 3: where MSVC is measured.  Decided 2026-12-08: "g++ only, drop MSVC timing": d2 isn't done, d3 is
+      g++'s callgrind and clock, MSVC under Wine (~/msvc) builds and runs the tests for correctness only, and
+      threads.md keeps MSVC's gap as not measured since.
         Recommended: on the Windows machine of 2026-12-07 (the i9-9900K): the clock there is the one the 41.6 came
           from.  You run it, or tell me how it was reached on 2026-12-07.
         Or: MSVC under Wine here (~/msvc), for wt's instruction counts only.  Wine's clock isn't Windows'.
 
-  35. Order of work.  29 and 30 need no decision; 31's d1 next; 34 after question 3; 32 after question 1; 33
-      when question 2 says.  Each step's pages are updated when it is done, and the plan finished again.
+  35. Order of work.  29, 30, 31's d1, 33's d1 to d3 and 34 (d1, d3, d4) are decided and wait to be built; 32 is
+      closed; 33's a, b and d wait for their first program.  Each step's pages are updated when it is done, and the plan finished again.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
@@ -1826,4 +1844,4 @@ page Docs/libraries/standardlib/threads.md; this file is kept as the record code
 Re-opened 2026-12-08 for step 26, ThreadRole, and finished again that day; its changes are on the page.  Re-opened
 again that day for steps 27 and 28, and finished again that day, step 27's questions 4 and 5 with them.
 Re-opened again that day for steps 29 to 35: threads.md's Not done, each item checked against the code
-and planned (the user: "plan everything that needs planning"); questions 1 to 3 not yet decided.
+and planned (the user: "plan everything that needs planning"); questions 1 to 3 decided that day; not built.
