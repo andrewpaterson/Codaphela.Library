@@ -1561,7 +1561,71 @@ Steps
             parts, section (the model, the checks, the measurements) and what isn't done (a caller's lock unseen in
             its callee, order suppressed not modelled, a virtual's overrides, callbacks the window's); threads.md's
             item; AnalysisPlan.txt's step 9.
-         Later, as said above: a wait for a thread made while holding a lock that the thread's jobs take.
+         Later, as said above: a wait for a thread made while holding a lock that the thread's jobs take (step 28).
+  27. Order in LockConsistency.  Planned 2026-12-08 (the user: "Let's plan 1 and 2 then"); not built.
+      The problem.  18 of step 26's 21 findings at HEAD are fields kept safe by order, not by a lock: written before
+      the thread is started, or after it is waited for and before it is given work again.  Each is suppressed at its
+      declaration, and a suppression silences the field for good: if the order breaks later, nothing says so.
+      The 18 (step 26 d8), by the order that keeps them:
+        Wait, then work: CIDECodeModel::mapsEdited and mpvEditsJobData.  ProcessEditedFiles and RunEditsJob call
+          WaitForEditedFiles (mcEdits.Wait), write the field, then mcEdits.Run.  All in one function.
+        Before the start: CHCP65EmulatorRunner::mbExitWhenDone and mbFast (CHCP65EmulatorApp::Setup, from the
+          command line; App::Run calls mcRunner.Start after), miStartTime (Start, before mcThread.Start).
+        A pause: CHCP65VideoBoard's 9 and CHCP65Device::mpcHCP65.  The window changes them in a reset or a change of
+          boards, between mcRunner.Pause (THREAD_WAITS(Runner)) and mcRunner.Resume, which has no mark.
+        Hand-off and set-once, which order doesn't explain: SIDEEditedFile's bUnit and szUnit (set on a file before
+          it is handed over, while the edits thread may still run the last job), miEditsDelay (set by a script).
+      The model.  For each thread T and each place in a function, whether T is quiet there (not started, waited for
+      and not given work since) or may be running.  A function's events for T, in the order of their places: a start
+      on T (Run or Start, or a THREAD_RUNS call) makes it running; a wait for T (Wait or Join, or a THREAD_WAITS call)
+      quiet; a resume of T (THREAD_RESUMES, question 1) running.  A call has its function's effect: its last event for
+      T, worked out over the calls until nothing changes.  At a function's entry T is quiet if it is quiet at every
+      call of the function by a function on the same thread; at a root it is running, but at the program's entry
+      (main, WinMain) every thread is quiet.  A field's access on thread A, made where T is quiet, isn't a race with
+      T's accesses.  The Init and Kill rule stays: a thread object made in Init is quiet anyway.
+      What it leaves out (to record on the design page): loops (a place after a start, in a loop with a write above
+      it, reads as before it; the index has no statements), more than one object of a thread's class (a thread is
+      its name), a call through a function pointer (a root, so running), and hand-offs.
+      Expected, not measured: 15 of the 18 come out (the wait, the starts and the pauses), with their suppressions
+      taken away; bUnit, szUnit and miEditsDelay stay suppressed, as does paszScopes (the wrong one, not order).
+      Question 1: how the end of a pause is marked.
+        Recommended: a new mark, THREAD_RESUMES(Name), on a function letting a thread it waited for go on (the
+          runner's Resume): ThreadRole.h, CppCompilerLib's ECPPThreadMark and its names, the IDE's user page.
+        Or: a pause runs to the end of the function that made it.  Nothing new to mark, but a write after Resume in
+          that function reads as safe.
+        Or: leave the pauses suppressed.  10 of the 15 stay.
+      Question 2: a suppression the model then covers is taken away (recommended), or left as a note.
+        d1. ThreadModel: the events for each thread by place, their effects over the calls, quiet at each function's
+            entry; THREAD_RESUMES if question 1 says so.  Tests (TestInspectionLib): start, wait, resume, a call that
+            waits, a root, the program's entry, a function called from both a quiet and a running place.
+        d2. LockConsistency: an access where the other thread is quiet isn't a race.  Tests for each order above.
+        d3. Measured on the IDE, the emulator, Sculpt and LogiCim, with every suppression taken away for the run
+            (in a snapshot): each of the 18 said found or not, and anything new read.  987f092~1 still reports F6.
+        d4. The suppressions the model covers taken away (HCP65, HCP65-IDE).  IDECodeModel.h has another session's
+            changes not committed: only my lines are committed (the index-blob technique).
+        d5. Pages: the design page's section and "What isn't done", the user page (THREAD_RESUMES), threads.md.
+  28. A wait while holding a lock.  Planned 2026-12-08 (with step 27); not built.
+      The problem.  A function holding lock L that waits for thread T hangs if a job on T takes L: the job blocks on
+      L, and the wait never ends.  The wait may be deep in the calls (F1's ran through three functions).  RacerD and
+      Clang's analysis report it; step 26 left it for later.  None is known in the applications; F1 was a wait for
+      its own thread, which ThreadRole already reports.
+      The check.  At each call in a function where it holds lock L (step 26's locks: its own Lock to Unlock, an early
+      Unlock left out), if the function called waits for T (its own Wait or Join, a THREAD_WAITS call, or one in a
+      function it calls, as ThreadRole's paths find them), and a function on T takes L (its own Lock of L): reported
+      at the call, with the path to the wait and the function on T taking L.  Locks are fields, as in step 26: two
+      objects of the class are one lock, so it can report a pair that can't meet.  A caller's lock isn't seen, as
+      in step 26.  A condition variable's Wait releases its lock and isn't a wait for a thread; a THREAD_WAITS
+      function's own body (Pause holds mcMutex round its condition variable) is not a wait, only a call of it.
+      Question 3: where it is reported.
+        Recommended: in LockConsistency, as a second kind of finding: it has the locks, and Analysis.cpp and the
+          project files (another session's) don't change.  Suppressed with "//noinspection LockConsistency".
+        Or: an inspection of its own ("LockedWait"), suppressed by its own name: Analysis.cpp's list, the .vcxproj
+          and the .filters change (asked of the other session first).
+        d1. The check and its tests (TestInspectionLib): a direct wait under a lock, one through calls, a lock
+            released before the wait, a lock T never takes, a condition variable's Wait.
+        d2. Measured on the IDE, the emulator, Sculpt and LogiCim; each finding read, fixed if real (asked first) or
+            suppressed saying why.  A wait under a lock put in a scratch copy of the IDE is found.
+        d3. Pages, as step 27's d5.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
@@ -1611,4 +1675,5 @@ Decisions (mine, 2026-11-17)
 
 Finished (2026-11-26, HCP65/Website/DocsPlan.txt G4).  Its design, decisions and open items are now the design
 page Docs/libraries/standardlib/threads.md; this file is kept as the record code, tests and other plans cite.
-Re-opened 2026-12-08 for step 26, ThreadRole, and finished again that day; its changes are on the page.
+Re-opened 2026-12-08 for step 26, ThreadRole, and finished again that day; its changes are on the page.  Re-opened
+again that day for steps 27 and 28, planned, not built.
