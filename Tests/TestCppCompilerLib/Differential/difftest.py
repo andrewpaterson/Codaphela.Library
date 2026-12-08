@@ -222,7 +222,9 @@ class CRun:
 			return 2
 		self.szCommit = self.CommitOf()
 		self.Prepare()
-		rc, out, err, t = Run(['csmith', '--version'], 60)
+		rc, out, err, t = Run(['csmith', '--version'], 60, self.szDir)
+		if os.path.exists(os.path.join(self.szDir, 'platform.info')):
+			os.remove(os.path.join(self.szDir, 'platform.info'))		#Csmith writes the host's where it runs.
 		szCsmith = ' '.join(out.split())
 		dRun = {'started': datetime.datetime.now().isoformat(timespec='seconds'), 'commit': self.szCommit, 'csmith': szCsmith, 'exe': self.szExe, 'root': self.szRoot,
 				'seeds': a.seeds, 'sets': a.sets, 'langs': a.langs, 'jobs': a.jobs, 'steps_millions': a.steps, 'slow_s': a.slow}
