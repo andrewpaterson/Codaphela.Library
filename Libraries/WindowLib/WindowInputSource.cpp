@@ -197,7 +197,20 @@ void CWindowInputSource::Update(void)
 //////////////////////////////////////////////////////////////////////////
 int64 CWindowInputSource::GetTick(uint32 uiTime) const
 {
-	return miUpdateTick - (int64)(uint32)(muiUpdateTime - uiTime);
+	return miUpdateTick - GetAge(uiTime);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many milliseconds before the last Update an event came: none for
+// one given no time of its own.  Whatever time has gone by since the
+// update, handling it, isn't counted.
+//
+//////////////////////////////////////////////////////////////////////////
+int64 CWindowInputSource::GetAge(uint32 uiTime) const
+{
+	return (int64)(uint32)(muiUpdateTime - uiTime);
 }
 
 

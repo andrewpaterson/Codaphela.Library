@@ -89,6 +89,7 @@ public:
 	bool					GetEvictionDelay(uint32* puiMilliseconds);
 	SWindowInputEvent*		GetEvent(size uiIndex);
 	int64					GetTick(uint32 uiTime) const;
+	int64					GetAge(uint32 uiTime) const;
 
 	bool					AddDevice(CInputDevice* pcDevice);
 	size					GetDevices(CArrayInputDevicePtr* papcDevices, const char* szCategory);

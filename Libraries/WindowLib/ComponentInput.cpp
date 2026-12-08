@@ -2770,9 +2770,11 @@ int64 CComponentInput::Now(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// How many milliseconds ago psWindowEvent came (its source's GetTick),
-// 0 for one with no source.  A held key repeats a delay after it was
-// pressed, not after the press was read.
+// How many milliseconds before the update that read it psWindowEvent
+// came (its source's GetAge), 0 for one with no source.  A held key
+// repeats a delay after it was pressed, not after the press was read.
+// The time since the update isn't counted: it is on GetDebugTickCount's
+// clock, and Now may be a test's (SetClock).
 //
 //////////////////////////////////////////////////////////////////////////
 int64 CComponentInput::GetEventAge(SWindowInputEvent* psWindowEvent)
@@ -2783,7 +2785,7 @@ int64 CComponentInput::GetEventAge(SWindowInputEvent* psWindowEvent)
 	{
 		return 0;
 	}
-	iAge = GetDebugTickCount() - mpcSource->GetTick(psWindowEvent->uiTime);
+	iAge = mpcSource->GetAge(psWindowEvent->uiTime);
 	return (iAge > 0) ? iAge : 0;
 }
 
