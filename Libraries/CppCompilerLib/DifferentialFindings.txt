@@ -178,3 +178,37 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    40,000 and a 70,001 byte copy) ran 2.5 million steps, past the conformance runner's 2 million: it was cut to the
    70,001 byte copy (1.44 million).  Checked: TestCppCompilerLib 283,119 run, 0 failed; the three 65 suites and
    TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.  Finding 3 is closed.
+
+
+4. C's void* passed to a function's pointer parameter is refused
+   Program (C, shrunk by cvise):
+       #include <stdint.h>
+       int32_t g_19;
+       uint8_t func_24(int8_t, const int32_t **);
+       int32_t func_20() {
+         func_24(g_19, (void *)0);
+         for (;;)
+           ;
+       }
+   gcc -pedantic-errors accepts it, and -m32 prints the checksum (88B4E3B0) of the program it came from.  This
+   compiler, on both targets, built with C's conversions (a .c file, CCPPCompileOptions::mbCConversions): "No
+   function matches the arguments (T, void*): it takes (T, const T**)".  C converts a void* to any object's pointer
+   without a cast (C11 6.3.2.3 1), and conversions.md and options.md say a build with C's conversions does too.
+   - Only a call's argument is refused.  Probes, on the W65C816 (2026-12-08/probes/f4): a void* variable passed to
+     an int* parameter (p1.c) and (void*)0 passed (p3.c) are refused; the same as initialisation and assignment of
+     an int* (p2.c), a return from a function returning int* (p5.c) and a struct's initialiser (p6.c) are built and
+     right, and so is 0 passed to an int** (p7.c).  In C++ (p4.cpp) the refusal is right: C++ wants a cast.
+   Cause, by reading: the type checker takes C's rule (CCPP65TypeChecker's pointer conversion check: "C's void* is
+   any object's pointer"), but overload resolution ranks a call's arguments by its own rules, and its pointer to
+   pointer case (CPPOverloads.cpp, the rank of an argument for a parameter) allows only a conversion to void* or
+   from a derived class to its base: the void* argument has no rank, so no function matches, though there is only
+   one.  Not checked further.
+   Not listed as not supported in language.md or Cpp14CompliancePlan.txt.
+   From: the first night's run (step 9's trial), 2026-12-08-1 (commit 6ac4a3e40, HCP65 f537f9b): 4 of its 5
+   refusals, 4 of the 1,776 strictly valid programs, all C: a C 10852 and 11482, b C 10567 and 11331, each refused
+   on both targets ((T, void*): it takes (T, const T**); (class*, class*, void*): it takes (class*, class*, class*);
+   (void*): it takes (T*); (T, void*): it takes (T, class*)).  Marked with findings.py mark.
+   Shrunk by cvise (night.py): a C 10852, 2,020 lines to 8 in 604 s (above); a C 11482, 2,465 lines to 14 in 290 s
+   when the time ran out, a struct's pointer passed (void *)0.  Triaged with commit 6ac4a3e40: pile d, no switch
+   cures it.
+   Opened 2026-12-08, as you asked ("open it as finding 4 in DifferentialFindings.txt."): to be shown, not fixed.

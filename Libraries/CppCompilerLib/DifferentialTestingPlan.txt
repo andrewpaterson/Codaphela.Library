@@ -358,6 +358,7 @@ Raised by building steps 9 and 12 (2026-12-08), to be put one at a time:
     (~/CodaphelaDiff/runs/2026-12-08-1/failures/a-c-10852 and a-c-11482).  Recommended: open it as finding 4 in
     DifferentialFindings.txt, to be shown, not fixed.  The fifth refusal (b-c-10133, "uses C++ the compiler doesn't
     support yet", line 615, cured on the 65C64 by turning the optimiser off) is not reduced yet.
+    Answered 2026-12-08: "open it as finding 4 in DifferentialFindings.txt."; opened, its four failures marked.
 
 
 Status
