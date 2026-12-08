@@ -639,3 +639,7 @@ Status
     (TestSupportLib65 on the W65C816 after another session's TestXMPlayer.cpp was cast, 3a1295cf1), the 20 HCP65
     programs build.  Question 18's pattern marks, f9650c7a0.  Finding 4 fixed after, 3f7d37d8b, with C's number
     passed to an enum's parameter (the same hole, found while fixing it).
+  - A fixed finding failing again, ae8c63a2f, as you asked ("build the \"fixed but failing again\" flag"): findings.py
+    list and night.py's report flag a failure counted against a finding whose "Since:" commit the failing build has.
+    Tried on a copy of the trial's failures, one's triage commit set to HEAD (flagged) and one to an unknown commit
+    ("git can't tell"); the real runs flag nothing, their builds being older than the fixes.
