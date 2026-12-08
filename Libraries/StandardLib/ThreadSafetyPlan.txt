@@ -1562,7 +1562,8 @@ Steps
             its callee, order suppressed not modelled, a virtual's overrides, callbacks the window's); threads.md's
             item; AnalysisPlan.txt's step 9.
          Later, as said above: a wait for a thread made while holding a lock that the thread's jobs take (step 28).
-  27. Order in LockConsistency.  Planned 2026-12-08 (the user: "Let's plan 1 and 2 then"); not built.
+  27. Order in LockConsistency.  Planned 2026-12-08 (the user: "Let's plan 1 and 2 then"), questions 1 and 2 decided
+      that day; not built.
       The problem.  18 of step 26's 21 findings at HEAD are fields kept safe by order, not by a lock: written before
       the thread is started, or after it is waited for and before it is given work again.  Each is suppressed at its
       declaration, and a suppression silences the field for good: if the order breaks later, nothing says so.
@@ -1588,13 +1589,14 @@ Steps
       its name), a call through a function pointer (a root, so running), and hand-offs.
       Expected, not measured: 15 of the 18 come out (the wait, the starts and the pauses), with their suppressions
       taken away; bUnit, szUnit and miEditsDelay stay suppressed, as does paszScopes (the wrong one, not order).
-      Question 1: how the end of a pause is marked.
+      Question 1: how the end of a pause is marked.  Decided 2026-12-08: the new mark ("New mark").
         Recommended: a new mark, THREAD_RESUMES(Name), on a function letting a thread it waited for go on (the
           runner's Resume): ThreadRole.h, CppCompilerLib's ECPPThreadMark and its names, the IDE's user page.
         Or: a pause runs to the end of the function that made it.  Nothing new to mark, but a write after Resume in
           that function reads as safe.
         Or: leave the pauses suppressed.  10 of the 15 stay.
-      Question 2: a suppression the model then covers is taken away (recommended), or left as a note.
+      Question 2: a suppression the model then covers is taken away (recommended), or left as a note.  Decided
+      2026-12-08: taken away ("Take them away").
         d1. ThreadModel: the events for each thread by place, their effects over the calls, quiet at each function's
             entry; THREAD_RESUMES if question 1 says so.  Tests (TestInspectionLib): start, wait, resume, a call that
             waits, a root, the program's entry, a function called from both a quiet and a running place.
@@ -1604,7 +1606,7 @@ Steps
         d4. The suppressions the model covers taken away (HCP65, HCP65-IDE).  IDECodeModel.h has another session's
             changes not committed: only my lines are committed (the index-blob technique).
         d5. Pages: the design page's section and "What isn't done", the user page (THREAD_RESUMES), threads.md.
-  28. A wait while holding a lock.  Planned 2026-12-08 (with step 27); not built.
+  28. A wait while holding a lock.  Planned 2026-12-08 (with step 27), question 3 decided that day; not built.
       The problem.  A function holding lock L that waits for thread T hangs if a job on T takes L: the job blocks on
       L, and the wait never ends.  The wait may be deep in the calls (F1's ran through three functions).  RacerD and
       Clang's analysis report it; step 26 left it for later.  None is known in the applications; F1 was a wait for
@@ -1616,7 +1618,7 @@ Steps
       objects of the class are one lock, so it can report a pair that can't meet.  A caller's lock isn't seen, as
       in step 26.  A condition variable's Wait releases its lock and isn't a wait for a thread; a THREAD_WAITS
       function's own body (Pause holds mcMutex round its condition variable) is not a wait, only a call of it.
-      Question 3: where it is reported.
+      Question 3: where it is reported.  Decided 2026-12-08: in LockConsistency ("In LockConsistency").
         Recommended: in LockConsistency, as a second kind of finding: it has the locks, and Analysis.cpp and the
           project files (another session's) don't change.  Suppressed with "//noinspection LockConsistency".
         Or: an inspection of its own ("LockedWait"), suppressed by its own name: Analysis.cpp's list, the .vcxproj
