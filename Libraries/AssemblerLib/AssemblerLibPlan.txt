@@ -171,7 +171,7 @@ the pattern before the compiler's uses are touched.
    IDE's 73 building checks pass.
 4. The object, assembler and linker interfaces: CPPTarget, CPPProgramLinker and CPPUnitSchedule through them (Q3).
    Checked: TestCppCompilerLib whole, the Lib65 suites on both processors.
-   Built 2026-12-08: CommonLibraries f5866ae5e and 86a18183a, HCP65 7028405 and 60117f4.  First CAsmSource,
+   Built 2026-12-08: CommonLibraries 51d258a07 and e7075d4dd, HCP65 0bb57fb and 50f3bd9.  First CAsmSource,
    CAsmTextSource and CAsmErrors moved to AssemblerLib (CAsm65IncludeSource stays, in Asm65IncludeSource).  Then
    AssemblerLib's CAsmObject, CAsmLibrary, CAsmAssembler and CAsmLinker, with what the compiler uses of each (an
    object's fingerprints are only the 65 linker's, so not in CAsmObject; no output interface, the bytes being only the
@@ -190,17 +190,17 @@ the pattern before the compiler's uses are touched.
    into TestCppCompiler65Lib; hcp65build, the IDE, hcp65index and TestLibc65 making the targets.  CppCompilerLib's
    includes of Assembler65Lib gone.  Checked: TestCppCompilerLib (front end), TestCppCompiler65Lib, the Lib65 suites
    on both processors, TestLibc65, TestBuildLib, the IDE's debugger checks on both emulators.
-   Built 2026-12-08: CommonLibraries 2a1ed2154 (the back end), f61d80add and cbe70aae9 (the tests and tools),
-   f68d5574a, 22a5b9755 (TestFiles on Libc65); HCP65 4bb58a8, c6fb911, 3df8bb4, 25b5366; HCP65-IDE e178909, d993216.
-   CppCompiler65Lib holds the 68 files of the targets, the IR65 and IRW65C816 back ends, CCPP65Builder, the
-   debugger's values and watches and the listing index, including CppCompilerLib's headers as "CppCompilerLib/X.h"; 7
-   solutions and 12 projects reference it.  TestCppCompiler65Lib has the 25 files, TestCPP65Context, the conformance
-   and differential tools, and TestCPP65Targets for the 65 parts of TestIR (the targets' asserts of
-   TestIRDefaultSpace, the division costs, AddShiftDivisions) and TestPreprocessor (the default new alignment,
-   __STDC__).  TestCPPIRNoSignedWrap is the IR's only and went to TestIR.  What the other machine changed in the
-   moved files while they moved (to a2490d9ce) was merged into HCP65's copies, and its new differential tools moved
-   with the rest.  The part runner and RunParallel.py: Q16.  The pages: Q18.  TestCppCompilerLib builds and runs from
-   a copy of CommonLibraries alone.
+   Built 2026-12-08: CommonLibraries 8a11e376e (the back end), fe2bcfa62 and eaa2c4b4c (the tests and tools),
+   d4df22fd4, 7e95a5988 (TestFiles on Libc65); HCP65 f640e36, f0cff78, 7541a3a, ddd877c (the second merge), af3040d;
+   HCP65-IDE b5b84bc, 4285789.  CppCompiler65Lib holds the 68 files of the targets, the IR65 and IRW65C816 back ends,
+   CCPP65Builder, the debugger's values and watches and the listing index, including CppCompilerLib's headers as
+   "CppCompilerLib/X.h"; 7 solutions and 12 projects reference it.  TestCppCompiler65Lib has the 25 files,
+   TestCPP65Context, the conformance and differential tools, and TestCPP65Targets for the 65 parts of TestIR (the
+   targets' asserts of TestIRDefaultSpace, the division costs, AddShiftDivisions) and TestPreprocessor (the default
+   new alignment, __STDC__).  TestCPPIRNoSignedWrap is the IR's only and went to TestIR.  What the other machine
+   changed in the moved files while they moved (to a2490d9ce, then aa82a4f20) was merged into HCP65's copies, and its
+   new differential tools moved with the rest.  The part runner and RunParallel.py: Q16.  The pages: Q18.
+   TestCppCompilerLib builds and runs from a copy of CommonLibraries alone.
    Checked: TestCppCompilerLib 12176 (directly, and in parts by RunParallel.py), TestCppCompiler65Lib whole
    (RunParallel, x64, from a snapshot) 270977, TestAssembler65Lib 2329, TestEmulatorDebugLib 989, TestHCP65Lib 3471,
    TestBuildLib 1463, TestIndexLib 405, TestInspectionLib 366, TestBaseLib65 1223 and 1221, TestStandardLib65 511 and
@@ -454,7 +454,7 @@ Q16 (Step 5.)  Step 0's tables said both compiler suites need the part runner (T
     main keeps -list and -only.  b. Shared in TestLib, both mains using it.
     My answer: b.  Built 2026-12-08: TestLib's TestFiles (STestFile, TestFilesArguments, TestFilesRun and the part
     runner), from the 65 suite's main; both mains use it.  RunParallel.py is CommonLibraries' Tests/RunParallel.py,
-    beside the sweep that imports it, and is given the suite's folder (CommonLibraries 2f89eee68, HCP65 3633f7c).
+    beside the sweep that imports it, and is given the suite's folder (CommonLibraries 449baf576, HCP65 0a539f5).
 
 Q17 (Step 5.)  Two moved tests used helpers of front end test files: TestIR's AssertIROptimisedOptions (the
     W65C816's division costs) and TestCppIndex's enum chain sources (TestCPP65IR).  a. Copies in the 65 suite, saying
@@ -466,7 +466,7 @@ Q18 (Step 5.)  The back end's pages stayed in CppCompilerLib/Docs.  a. They stay
     pages wholly about a back end move beside it, to CppCompiler65Lib/Docs, as Assembler65Lib's are beside it.
     My answer: b.  Built 2026-12-08: compiler/65c64.md, w65c816.md, design/65c64.md, design/w65c816.md, peephole.md,
     reference/output.md, reference/runtime.md and 65c64/calling-convention.md moved, at the same site paths, as items
-    of CppCompiler65Lib, and the site gathers its Docs folder (CommonLibraries 37b1981a8, HCP65 6012550).  Start-up,
+    of CppCompiler65Lib, and the site gathers its Docs folder (CommonLibraries d05a27cbd, HCP65 f6698f9).  Start-up,
     listings, debug and options describe both halves and stay.  hcp65index -resolve of the eight pages before and
     after the move says the same 336 lines, against the site's symbol table of 2026-12-06 (a new table can't be made
     on the 7.4 GB machine with the code changed).
