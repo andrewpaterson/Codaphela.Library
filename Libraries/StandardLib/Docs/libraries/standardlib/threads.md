@@ -329,6 +329,7 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | [`CThreadMallocator`] against glibc 2.39 (prototype, 2026-11-17) | 1.2 to 4.8 times faster in all 8 single-thread patterns; flat from 1 to 12 threads |
 | Global unknowns on it (step 23, decision 9) | OMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
 | Sets by index (step 24a, decision 10) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
+| Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
 ## Decisions
 
@@ -385,6 +386,9 @@ Mine, asked one at a time with measurements.
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
 - [`CThreadMallocator`]: long runs (fragmentation) and Debug not measured.
+- MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
+  left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
+  worth 1.8 ns more but wasn't proved.
 - The LogiCim import's Cancel was run headless only, not clicked on a real display (2026-11-19).
 - The contract's other half, that a class protects its own fields and which thread a function runs on, is checked
   by the IDE's Analyse command since 2026-12-08 (the plan's step 26): the thread objects are marked
