@@ -941,7 +941,9 @@ int CCPPIndex::FindThreadMarkKind(SMacroExpansion* psExpansion)
 // The mark expanded into the tokens uiFirst to uiEnd (not included): its
 // thread is the name pasted onto SThreadName_, and it applies to the
 // declaration whose first token is the next written in its file after it,
-// passing semicolons (its own) and what macros make (another mark).
+// passing semicolons (its own) and what macros make (another mark).  One
+// no declaration follows marks nothing, and is kept for the check to
+// report.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPIndex::GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CArrayIndexTokens* pasTokens, size uiFirstEntry, size uiFirst, size uiEnd, ECPPThreadMark eKind, SMacroExpansion* psExpansion, CCPPIndexUnit* pcDest)
@@ -988,23 +990,31 @@ void CCPPIndex::GatherThreadMark(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcT
 		psFirst = psSource;
 		break;
 	}
-	if ((iFirst < 0) || (FindAppliedTo(pcTokeniser, pcTree, pcFile, iFirst, &psLast) == NULL))
-	{
-		return;
-	}
-
 	psMark = pcDest->masThreadMarks.Add();
 	psMark->uiFile = (uint32)pcDest->AddFile(pcFile);
 	psMark->iLine = psExpansion->iLine;
 	psMark->iColumn = psExpansion->iColumn;
-	psMark->iFirstLine = psFirst->iLine;
-	psMark->iFirstColumn = psFirst->iColumn;
-	psMark->iLastLine = psLast->iLine;
-	psMark->iLastColumn = psLast->iColumn;
 	psMark->uiKind = (uint8)eKind;
 	psMark->bInBody = false;
 	psMark->szThread.Init(psThread->szText + CPP_THREAD_NAME_PREFIX_LENGTH, 0, psThread->uiLength - CPP_THREAD_NAME_PREFIX_LENGTH);
-	psMark->iSymbol = FindMarkedKey(pasTokens, uiFirstEntry, iFirst, psMark, pcDest);
+	if ((iFirst >= 0) && (FindAppliedTo(pcTokeniser, pcTree, pcFile, iFirst, &psLast) != NULL))
+	{
+		psMark->iFirstLine = psFirst->iLine;
+		psMark->iFirstColumn = psFirst->iColumn;
+		psMark->iLastLine = psLast->iLine;
+		psMark->iLastColumn = psLast->iColumn;
+		psMark->iSymbol = FindMarkedKey(pasTokens, uiFirstEntry, iFirst, psMark, pcDest);
+	}
+	else
+	{
+		//No declaration follows it (a class's or a body's } does, or the file ends): it marks nothing, kept at its own
+		//place for the check to report.
+		psMark->iFirstLine = psExpansion->iLine;
+		psMark->iFirstColumn = psExpansion->iColumn;
+		psMark->iLastLine = psExpansion->iLine;
+		psMark->iLastColumn = psExpansion->iColumn;
+		psMark->iSymbol = (iFirst >= 0) ? FindMarkedKey(pasTokens, uiFirstEntry, iFirst, psMark, pcDest) : -1;
+	}
 }
 
 

@@ -34,7 +34,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //A mark names a declared thread, so a misspelt name doesn't compile.  It goes on a line of its own, followed by a
 //semicolon, before a declaration in a class or a namespace, and applies to that declaration (as a "//noinspection"
-//comment does).  One in a function's body marks nothing, and the check reports it:
+//comment does).  One in a function's body, or with no declaration after it, marks nothing, and the check reports it:
 //
 //  THREAD_ROLE(Edits);       a thread object (a CWorkerThreadJobs, a CNativeThread): a function given to its Run or
 //                            Start runs on the thread, and its Wait or Join waits for the thread.

@@ -2704,6 +2704,15 @@ void CModel::Pause(void)\n\
 	THREAD_ON(Window);\n\
 	int	i = 0;\n\
 	mcEdits.Wait();\n\
+}\n\
+struct SLast\n\
+{\n\
+	int	i;\n\
+	THREAD_ON(Window);\n\
+};\n\
+void Last(void)\n\
+{\n\
+	THREAD_ON(Edits);\n\
 }\n"
 
 
@@ -2713,7 +2722,8 @@ void CModel::Pause(void)\n\
 // semicolon, as a "//noinspection" comment does, past comments and other
 // marks, and is of the first name that declaration declares; one in a
 // function's body marks nothing, and is kept as being there for the
-// check to report.  Its thread is the name it pastes onto SThreadName_.
+// check to report, as is one no declaration follows (a class's } does).
+// Its thread is the name it pastes onto SThreadName_.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexThreadMarks(void)
@@ -2726,13 +2736,19 @@ void TestCppIndexThreadMarks(void)
 	cIndex.Init();
 	IndexText(&cIndex, "T.cpp", TEST_INDEX_THREAD_MARKS);
 
-	AssertInt(7, (int)cIndex.NumThreadMarks());
+	AssertInt(9, (int)cIndex.NumThreadMarks());
 	psMark = cIndex.GetThreadMark(0);
 	AssertInt(CPPTM_Role, psMark->uiKind);
 	AssertString("Edits", psMark->szThread.Text());
 	AssertString("CModel::mcEdits", cIndex.GetSymbol((size)psMark->iSymbol)->mszKey.Text());
 	AssertFalse(psMark->bInBody);
 	psMark = cIndex.GetThreadMark(6);
+	AssertTrue(psMark->bInBody);
+	AssertInt(-1, psMark->iSymbol);
+	psMark = cIndex.GetThreadMark(7);
+	AssertFalse(psMark->bInBody);
+	AssertInt(-1, psMark->iSymbol);
+	psMark = cIndex.GetThreadMark(8);
 	AssertTrue(psMark->bInBody);
 	AssertInt(-1, psMark->iSymbol);
 
@@ -2754,12 +2770,16 @@ THREAD_ON(Window) T.cpp:24:1\n\
 THREAD_ON(Edits) T.cpp:25:1\n\
   T.cpp:26:1 to 26:70 CModel::Run(int(*)(int), int)\n\
 THREAD_ON(Window) T.cpp:29:2\n\
-  T.cpp:30:2 to 30:11 (in a body)\n", szMarks + 1);
+  T.cpp:30:2 to 30:11 (in a body)\n\
+THREAD_ON(Window) T.cpp:36:2\n\
+  T.cpp:36:2 to 36:2 (none)\n\
+THREAD_ON(Edits) T.cpp:40:2\n\
+  T.cpp:40:2 to 40:2 (in a body)\n", szMarks + 1);
 	sz.Kill();
 
 	//Indexed again (as a header two units include is, with no CCPPIndexedFiles), each mark is kept once.
 	IndexText(&cIndex, "T.cpp", TEST_INDEX_THREAD_MARKS);
-	AssertInt(7, (int)cIndex.NumThreadMarks());
+	AssertInt(9, (int)cIndex.NumThreadMarks());
 
 	cIndex.RemoveFile("T.cpp");
 	AssertInt(0, (int)cIndex.NumThreadMarks());
