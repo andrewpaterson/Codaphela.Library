@@ -951,7 +951,6 @@ void TestSceneInstancesComeAndGo(void)
 	size				uiObjects;
 
 	pScene = OMalloc<CScene>();
-	ORoot()->Add(pScene);
 	pBolt = OMalloc<CMeshEditor>(OMalloc<CMesh>());
 	pBolt->mszName.Set("Bolt");
 	pRock = OMalloc<CMeshEditor>(OMalloc<CMesh>());
@@ -1011,7 +1010,6 @@ void TestSceneInstancesComeAndGo(void)
 	pFirst = NULL;
 	pRock = NULL;
 	pBolt = NULL;
-	ORoot()->Remove(pScene);
 	pScene = NULL;
 }
 
