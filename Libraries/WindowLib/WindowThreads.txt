@@ -279,8 +279,9 @@ Steps
    of each program; the IDE's checks on HCP65IDERef unchanged.
 
 5. X11's window thread.  XInitThreads; the window thread's Display for the windows, events and selection; the UI thread's
-   own Display for presents (MIT-SHM and its completion events) and Vulkan surfaces; a paste asks the window thread and
-   waits for its answer (the selection's existing bound).
+   own Display for presents (MIT-SHM and its completion events) and Vulkan surfaces, its wait polling that connection
+   with the queue's wake; a closing window's shared image and surface let go before the window thread destroys it; a
+   paste asks the window thread and waits for its answer (the selection's existing bound).
    Proof: WindowInputTester, LogiCim, the IDE and the emulator on Xephyr driven with XTest, X11Lib and Vulkan (llvmpipe),
    no "X request" errors logged; copy and paste between them and another program; a TSan build of WindowInputTester under
    Xephyr; the Debug object-thread check.
@@ -349,6 +350,8 @@ Q5. X11.  (a) Recommended: XInitThreads, the window thread's Display for windows
     lock: the completion events would be read by the window thread and passed back, and every present contends with the
     event reader.  (c) All Xlib on the window thread, presents handed to it: the canvas's pixels would cross threads, a
     copy a frame or a lock on the canvas.
+    Answered (2026-12-08): (a), XInitThreads first, the window thread's Display for the windows, events, selection
+    and pointer shape, and the UI thread's own Display for presents and Vulkan surfaces.
 
 Q6. Tests.  (a) Recommended: the reference factories keep no window thread, so TestWindowLib, TestVulkanWindowLib,
     TestSceneViewLib and HCP65IDERef's checks paint synchronously and deterministically as now, and the hand-over is tested
