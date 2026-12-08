@@ -5,6 +5,7 @@
 #include "BaseLib/Codabase.h"
 #include "BaseLib/CodabaseFactory.h"
 #include "BaseLib/DataIO.h"
+#include "BaseLib/DataOrderers.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/GlobalMemory.h"
 #include "BaseLib/Logger.h"
@@ -2181,25 +2182,46 @@ void TestObjectsThreadsLoadStoredTree(void)
 }
 
 
-//Reads the set of stored nodes, and the map from them, over and over: each pass sees every member, and finds each
-//one's value, while other threads load them.
+//Reads the set of stored nodes, the map from them and the index of them, over and over: each pass sees every
+//member, and finds each one's value, while other threads load them.
 static void TestObjectsThreadsReadStored(void* pvThread)
 {
-	STestObjectsThread*		psThread;
-	Ptr<CRoot>				pRoot;
-	Ptr<CSetObject>			pSet;
-	Ptr<CMapObject>			pMap;
-	SSetIterator			sIter;
-	CPointer				pMember;
-	size					uiMembers;
-	size					i;
+	STestObjectsThread*			psThread;
+	Ptr<CRoot>					pRoot;
+	Ptr<CSetObject>				pSet;
+	Ptr<CMapObject>				pMap;
+	Ptr<CIndexObject>			pIndex;
+	SSetIterator				sIter;
+	SIndexTreeMemoryIterator	sIndexIter;
+	uint8						auiKey[MAX_KEY_SIZE];
+	size						uiKeySize;
+	CPointer					pMember;
+	size						uiMembers;
+	size						i;
 
 	psThread = (STestObjectsThread*)pvThread;
 	pRoot = ORoot();
 	pSet = pRoot->Get("Set");
 	pMap = pRoot->Get("Map");
+	pIndex = pRoot->Get("Index");
 	for (i = 0; i < TEST_OBJECTS_THREADS_PASSES; i++)
 	{
+		uiMembers = 0;
+		pMember = pIndex->StartIteration(&sIndexIter, auiKey, &uiKeySize, MAX_KEY_SIZE);
+		while (pMember.IsNotNull())
+		{
+			uiMembers++;
+			if (pIndex->Get(auiKey, uiKeySize).GetIndex() != pMember.GetIndex())
+			{
+				psThread->iErrors++;
+			}
+			pMember = pIndex->Iterate(&sIndexIter, auiKey, &uiKeySize, MAX_KEY_SIZE);
+		}
+		if (uiMembers != TEST_OBJECTS_THREADS_MEMBERS)
+		{
+			psThread->iErrors++;
+		}
+
 		uiMembers = 0;
 		pMember = pSet->StartIteration(&sIter);
 		while (pMember.IsNotNull())
@@ -2219,21 +2241,32 @@ static void TestObjectsThreadsReadStored(void* pvThread)
 }
 
 
-//Loads each member of the set, and the value the map has for it.
+//Loads each member of the set, the value the map has for it, and each member of the index.
 static void TestObjectsThreadsLoadStored(void* pvThread)
 {
 	STestObjectsThread*		psThread;
 	Ptr<CRoot>				pRoot;
 	Ptr<CSetObject>			pSet;
 	Ptr<CMapObject>			pMap;
+	Ptr<CIndexObject>		pIndex;
 	SSetIterator			sIter;
 	Ptr<CTestThreadNode>	pMember;
 	Ptr<CTestThreadNode>	pValue;
+	uint32					ui;
 
 	psThread = (STestObjectsThread*)pvThread;
 	pRoot = ORoot();
 	pSet = pRoot->Get("Set");
 	pMap = pRoot->Get("Map");
+	pIndex = pRoot->Get("Index");
+	for (ui = 0; ui < TEST_OBJECTS_THREADS_MEMBERS; ui++)
+	{
+		pMember = pIndex->Get((uint8*)&ui, sizeof(uint32));
+		if (pMember.IsNull() || !pMember->IsLive())
+		{
+			psThread->iErrors++;
+		}
+	}
 	pMember = pSet->StartIteration(&sIter);
 	while (pMember.IsNotNull())
 	{
@@ -2266,10 +2299,12 @@ static void TestObjectsThreadsReadOrLoadStored(void* pvThread)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A set of stored nodes and a map keyed by them, read on some threads
-// (each member, and its value) while others load the members and the
-// values.  A read always sees every member, in order without the set
-// being sorted again, and never a forwarding hollow in place of one.
+// A set of stored nodes, a map keyed by them and an index of them, read
+// on some threads (each member, and its value or key) while others load
+// the members and the values.  A read always sees every member, in order
+// without the set being sorted again, and never a forwarding hollow in
+// place of one.  The index's values are read and written whole
+// (IndexTreeCopyData, ThreadSafetyPlan.txt step 33).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectsThreadsStoredCollections(void)
@@ -2281,19 +2316,25 @@ void TestObjectsThreadsStoredCollections(void)
 	{
 		Ptr<CSetObject>			pSet;
 		Ptr<CMapObject>			pMap;
+		Ptr<CIndexObject>		pIndex;
 		Ptr<CTestThreadNode>	pKey;
 		Ptr<CTestThreadNode>	pValue;
+		uint32					ui;
 
 		pSet = ONMalloc<CSetObject>("Set");
 		pMap = ONMalloc<CMapObject>("Map");
+		pIndex = ONMalloc<CIndexObject>("Index");
 		ORoot()->Add(pSet);
 		ORoot()->Add(pMap);
+		ORoot()->Add(pIndex);
 		for (i = 0; i < TEST_OBJECTS_THREADS_MEMBERS; i++)
 		{
 			pKey = OMalloc<CTestThreadNode>();
 			pValue = OMalloc<CTestThreadNode>();
 			pSet->Add(pKey);
 			pMap->Put(pKey, pValue);
+			ui = (uint32)i;
+			pIndex->Put((uint8*)&ui, sizeof(uint32), OMalloc<CTestThreadNode>());
 		}
 	}
 	AssertTrue(ObjectsFlush());
@@ -3196,6 +3237,7 @@ void TestObjectsThreads(void)
 	MemoryInit();
 	TypesInit();
 	DataIOInit();
+	DataOrderersInit();
 
 	TestObjectsThreadsRegistration();
 	TestObjectsThreadsSharedObject();
@@ -3226,6 +3268,7 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsAssertNoFree();
 	TestObjectsThreadsEveryWayIn();
 
+	DataOrderersKill();
 	DataIOKill();
 	TypesKill();
 	MemoryKill();

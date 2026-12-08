@@ -645,7 +645,7 @@ void CIndexTreeNode::SetData(const void* pvData, size uiDataSize)
 	{
 		if (pvData)
 		{
-			memcpy(GetDataPtr(), pvData, uiDataSize);
+			IndexTreeCopyData(GetDataPtr(), pvData, uiDataSize);
 		}
 		else
 		{

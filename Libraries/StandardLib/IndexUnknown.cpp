@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Atomic.h"
 #include "Unknowns.h"
 #include "IndexUnknown.h"
 
@@ -386,7 +387,8 @@ bool CIndexUnknown::Iterate(SIndexTreeMemoryIterator* psIterator, uint8* pvKey, 
 //////////////////////////////////////////////////////////////////////////
 static bool IndexUnknownValue(bool bExists, CUnknown** ppcValue, CUnknown** ppvData)
 {
-	SafeAssign(ppvData, bExists ? *ppcValue : NULL);
+	//Read whole: a load on another thread may be rewriting it (IndexTreeCopyData).
+	SafeAssign(ppvData, bExists ? (CUnknown*)AtomicLoadPointer((void**)ppcValue) : NULL);
 	return bExists;
 }
 

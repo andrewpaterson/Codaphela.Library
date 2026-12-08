@@ -404,6 +404,9 @@ D6. Baking in the background, on ThreadLib's jobs, so that a frame never waits. 
     for again.  "No frame waits longer than an agreed time" is shown by construction (no frame runs a bake) rather than by
     timing.  The D2 codec has no README row: SupportLib has no README.md and the files are items of its project (each
     header says where they come from).
+    Jobs that read or store pages themselves would put the object database under threads: what that needs designed
+    (eviction while threads run, a worker's own database, ObjectsCollect from a tick) waits in ThreadSafetyPlan.txt's
+    step 33 for its first program (2026-12-08).
 
 D7. Baked lighting: not yet (my answer).  All lights stay live in the renderers, lit per pixel from the baked
     normals, and every instance shares its mesh's texels.  Baked direct light without shadows or bounced light only

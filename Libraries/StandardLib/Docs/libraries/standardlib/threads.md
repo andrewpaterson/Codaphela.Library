@@ -194,7 +194,8 @@ thread may have read the hollow's address in `operator->` and not yet called int
   frees are: that can be inside the hollow's own Dehollow.  With no other thread registered they all go, and a
   loaded hollow is freed at once, as before.
 - The words a load rewrites are read and written whole as relaxed atomics on the hosts ([`CPointer::LoadObject`],
-  [`CPointer::UnsafePointTo`], a collection's elements); a pointer's load is an acquire.  On x86-64 these are the
+  [`CPointer::UnsafePointTo`], a collection's elements, and an index object's values through
+  [`IndexTreeCopyData`], 2026-12-08); a pointer's load is an acquire.  On x86-64 these are the
   instructions used before.  Dereference no longer writes back what a load answered.
 - Eviction ([`CObjects::EvictInMemory`]) is refused while another thread holds any stack pointer: in practice it is
   done between jobs.  The Kill of a held stored object is refused while another thread holds a stack pointer to it
@@ -377,16 +378,15 @@ Mine, asked one at a time with measurements.
 ## Not done
 
 - Evicting part of memory while threads run (a game's paging): an object another thread uses mustn't be evicted, and
-  the only sign of use the object system sees is a stack [`Ptr`].  Needs a design of its own.
+  the only sign of use the object system sees is a stack [`Ptr`].  Needs a design of its own, made when the first
+  program puts a database under threads (the plan's step 33, 2026-12-08).
 - A worker with a database of its own (a thread's own snapshot of the database), the meeting point with Codabase
-  transactions.
-- An index object's values are copied in and out of its tree with memcpy, so a read while a load rewrites one is a
-  race as far as ThreadSanitizer goes ([`CIndexObject`]), though the hardware reads it whole.
+  transactions.  Waits for the same program.
 - [`CBaseObject::SetDirty`] is a writer called by every assignment that changes a primitive field: a class whose
   primitives are written often on several threads will feel the lock.  The dirty bit alone could be an atomic OR.
 - No application calls [`ObjectsCollect()`] from a tick (2026-11-26).  Queued frees don't need it, but forwarding
   hollows are freed only by it, by [`ObjectsLocking(bool)`] going off, or by [`ObjectsKill`]; no application yet
-  shares stored objects among threads.
+  shares stored objects among threads.  Added by the first program that does (step 33).
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
 - [`CThreadMallocator`]: long runs (fragmentation) and Debug not measured.

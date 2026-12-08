@@ -375,7 +375,7 @@ bool CIndexTreeMemory::GetNodeData(CIndexTreeNodeMemory* pcNode, size& uiDataSiz
 		if (pvDestData)
 		{
 			pvData = pcNode->GetDataPtr();
-			memcpy(pvDestData, pvData, MinDataSize(uiDataSize, uiMaxDataSize));
+			IndexTreeCopyData(pvDestData, pvData, MinDataSize(uiDataSize, uiMaxDataSize));
 		}
 
 		return true;
@@ -1226,11 +1226,11 @@ size CIndexTreeMemory::GetNodeData(CIndexTreeNode* pcNode, void* pvDestData, siz
 		pvData = pcNode->GetDataPtr();
 		if (iDataSize > iDestDataSize)
 		{
-			memcpy(pvDestData, pvData, iDestDataSize);
+			IndexTreeCopyData(pvDestData, pvData, iDestDataSize);
 		}
 		else
 		{
-			memcpy(pvDestData, pvData, iDataSize);
+			IndexTreeCopyData(pvDestData, pvData, iDataSize);
 		}
 		return iDataSize;
 	}

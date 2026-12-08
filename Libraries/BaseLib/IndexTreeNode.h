@@ -1,8 +1,10 @@
 #ifndef __INDEX_TREE_NODE_H__
 #define __INDEX_TREE_NODE_H__
+#include <string.h>
 #include "Define.h"
 #include "DataTypes.h"
 #include "Chars.h"
+#include "Atomic.h"
 
 
 class CIndexTreeDataNode;
@@ -109,6 +111,32 @@ public:
 protected:
 	void				ChangeDataSize(size uiSize);
 };
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Copies a node's data in or out.  Data the size of a pointer, on a
+// pointer's alignment, is read and written whole: StandardLib's
+// CIndexObject keeps object pointers in nodes that a load on one thread
+// rewrites in place while another reads them (ThreadSafetyPlan.txt step
+// 33).  A memcpy is a race to ThreadSanitizer, though it compiles to the
+// same one load or store.
+//
+//////////////////////////////////////////////////////////////////////////
+inline void IndexTreeCopyData(void* pvDest, const void* pvSource, size uiSize)
+{
+	void*	pv;
+
+	if ((uiSize == sizeof(void*)) && ((((ptr)pvDest | (ptr)pvSource) & (sizeof(void*) - 1)) == 0))
+	{
+		pv = AtomicLoadPointer((void**)pvSource);
+		AtomicStorePointer((void**)pvDest, pv);
+	}
+	else
+	{
+		memcpy(pvDest, pvSource, uiSize);
+	}
+}
 
 
 #endif // __INDEX_TREE_NODE_H__

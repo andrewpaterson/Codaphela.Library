@@ -1745,8 +1745,8 @@ Steps
         Or: CObjects keeps a plain pointer to the root, set where the root is made or loaded and cleared where it is
           killed, evicted or the object system is killed; Root hands out a Ptr from it.  A test for each of those.
 
-  33. Threads and a database.  PLANNED 2026-12-08; question 2 decided that day: c is built now (d1 to d3, not built),
-      a, b and d wait for the first program.
+  33. Threads and a database.  c DONE 2026-12-08 (d1 to d3); question 2 decided that day; a, b and d wait for the
+      first program.
       The problem.  Four of threads.md's Not done items only matter to a program whose threads share stored objects,
       and no program does yet (none calls ObjectsInit with a CDataConnection):
         Evicting part of memory while threads run.  Today EvictInMemory is refused while another thread holds any
@@ -1778,6 +1778,27 @@ Steps
       d3. threads.md: the CIndexObject item gone from Not done, the forwarding hollows section saying index objects
           are read whole too; the a, b and d items saying they wait for the first program with a database under
           threads (this step).  VirtualTexturePlan.txt names this step where it puts pages in a database.
+      Built 2026-12-08.  d1 as built differs from d1 as planned in where the whole copy is: BaseLib's
+        IndexTreeCopyData (IndexTreeNode.h) copies data the size of a pointer, on a pointer's alignment, as a relaxed
+        atomic load and store, and memcpy otherwise; CIndexTreeMemory's Get and its iterations' copy out, and
+        CIndexTreeNode::SetData's copy in, use it.  CIndexObject can't reach a value's place without it (GetNode is
+        CIndexTreeMemory's, protected, and its iterations copy inside BaseLib), and for its other users it is the same
+        one load or store memcpy compiled to.  CIndexUnknown's unsafe iterations read the value through
+        AtomicLoadPointer.  RemapPointerTos (SetData) and ReplaceMemberAt (Put on the same key and size, SetData in
+        place) are the writes; a Debug build says so in RemapPointerTos if a value isn't on a pointer's alignment.
+        Counted (callgrind, Release x64, the same commit but the change): TestIndexObject 3527021 instructions to
+        3525094.
+      d2: TestObjectsThreadsStoredCollections has an index object of 64 stored nodes under 4 byte keys: readers
+        iterate it and Get each key, loaders Get each member.  TestObjectsThreads now calls DataOrderersInit (an index
+        object's save needs it; the whole suite had it from an earlier test, the thread tests alone didn't).
+        ThreadSanitizer (Debug x64, setarch -R): TestStandardLib 82522 passed, nothing reported; the thread tests
+        alone with IndexTreeCopyData always a memcpy report two races in it, and as built none.  TestStandardLib
+        Release x64, Debug 32-bit and ASan (leaks on) pass; TestWindowLib and TestSupportLib Release x64, and
+        TestBaseLib Release and Debug x64, 32-bit and Size16 pass (Size16's three TestLogString failures are
+        88ea4e2b9's, another session's, not this).
+      d3: threads.md says index objects are read whole and that a, b and d wait for their first program.
+        VirtualTexturePlan.txt is superseded and not added to: SupportLibPlan.txt's D6 names this step instead (its
+        jobs never touch the object system, so the virtual texture doesn't need a, b or d yet).
 
   34. MSVC's stack Ptr copy and drop.  PLANNED 2026-12-08; question 3 decided that day: judged on g++ only.
       The problem.  threads.md's Not done: one thread on MSVC is 41.6 ns to g++'s 34 on the same machine (2026-12-07,

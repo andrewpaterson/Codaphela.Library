@@ -18,6 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Logger.h"
+#include "BaseLib/LogString.h"
 #include "BaseLib/SystemAllocator.h"
 #include "Objects.h"
 #include "ObjectWriter.h"
@@ -646,6 +648,13 @@ size CIndexObject::RemapPointerTos(CEmbeddedObject* pcOld, CEmbeddedObject* pcNe
 		if (pcPointedTo == pcOld)
 		{
 			pcNode = sIter.pcNode;
+#ifdef _DEBUG
+			//Written whole only on a pointer's alignment (IndexTreeCopyData): a reader on another thread may be reading it.
+			if (((ptr)pcNode->GetDataPtr() & (sizeof(void*) - 1)) != 0)
+			{
+				gcLogger.Error2(__METHOD__, " An index object's value at [", PointerToString(pcNode->GetDataPtr()), "] isn't on a pointer's alignment and won't be written whole.", NULL);
+			}
+#endif // _DEBUG
 			pcNode->SetData(&pcNew, sizeof(CUnknown*));
 			iCount++;
 		}
