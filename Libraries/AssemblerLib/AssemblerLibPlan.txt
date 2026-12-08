@@ -428,4 +428,4 @@ Q15 (Step 4.)  The plan doesn't say what makes the toolchain's parts the generic
     CCPP65Builder, whose targets make the 65's, casts back to CAsm65Linker, CAsm65Output and CAsm65Object for its
     callers.  b. The program linker is given a linker its caller made (CCPP65Builder making a CAsm65Linker and
     passing it in), and the linker makes the libraries (CAsmLinker::NewLibrary); the assembler stays the target's.
-    Built with a, the default, waiting on my answer.
+    My answer: a, as built.
