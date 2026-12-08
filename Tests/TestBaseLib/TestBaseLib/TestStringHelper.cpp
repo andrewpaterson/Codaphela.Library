@@ -548,6 +548,61 @@ void TestFindCharIndex(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Blanks are spaces and tabs, not new lines; the index forms stop at
+// their bounds.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSkipBlanks(void)
+{
+	const char*	sz;
+
+	sz = " \t x";
+	AssertString("x", SkipBlanks(sz));
+	AssertString("x", SkipBlanks("x"));
+	AssertString("", SkipBlanks(" \t"));
+	AssertString("\n x", SkipBlanks(" \n x"));
+
+	AssertSize(3, SkipBlanks(sz, 0, 4));
+	AssertSize(3, SkipBlanks(sz, 1, 4));
+	AssertSize(2, SkipBlanks(sz, 0, 2));
+	AssertSize(3, SkipBlanks(sz, 3, 4));
+
+	sz = "ab \t ";
+	AssertSize(2, SkipBlanksBack(sz, 5, 0));
+	AssertSize(3, SkipBlanksBack(sz, 5, 3));
+	AssertSize(2, SkipBlanksBack(sz, 2, 0));
+	AssertSize(0, SkipBlanksBack("  ", 2, 0));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The digits at the start, 0 for none; the index form stops at its end.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestReadDecimal(void)
+{
+	size	uiValue;
+
+	uiValue = 7;
+	AssertString("x", ReadDecimal("1234x", &uiValue));
+	AssertSize(1234, uiValue);
+	AssertString("x", ReadDecimal("x", &uiValue));
+	AssertSize(0, uiValue);
+	AssertString("", ReadDecimal("09", &uiValue));
+	AssertSize(9, uiValue);
+
+	AssertSize(4, ReadDecimal("ab12c", 2, 5, &uiValue));
+	AssertSize(12, uiValue);
+	AssertSize(3, ReadDecimal("ab12c", 2, 3, &uiValue));
+	AssertSize(1, uiValue);
+	AssertSize(2, ReadDecimal("ab12c", 2, 2, &uiValue));
+	AssertSize(0, uiValue);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // StrLen is a natural length: a C string too long for a size is MAX_SIZE
 // (strlen32 is the lsize length).
 //
@@ -632,6 +687,8 @@ void TestStringHelper(void)
     TestBoolToString();
     TestFindChar();
     TestFindCharIndex();
+	TestSkipBlanks();
+	TestReadDecimal();
 	TestMemICmpLarge();
 
 	TestStatistics();

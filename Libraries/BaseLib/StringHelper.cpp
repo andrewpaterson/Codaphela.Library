@@ -597,6 +597,92 @@ size FindCharIndex(char chr, const char* str, size index)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A blank is a space or a tab.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* SkipBlanks(const char* szString)
+{
+	while ((*szString == ' ') || (*szString == '\t'))
+	{
+		szString++;
+	}
+	return szString;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipBlanks(const char* szString, size uiPos, size uiEnd)
+{
+	while ((uiPos < uiEnd) && ((szString[uiPos] == ' ') || (szString[uiPos] == '\t')))
+	{
+		uiPos++;
+	}
+	return uiPos;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index after the last character before uiPos that isn't a blank,
+// uiStart if there is none from uiStart: the end of a line's text
+// without its trailing blanks.
+//
+//////////////////////////////////////////////////////////////////////////
+size SkipBlanksBack(const char* szString, size uiPos, size uiStart)
+{
+	while ((uiPos > uiStart) && ((szString[uiPos - 1] == ' ') || (szString[uiPos - 1] == '\t')))
+	{
+		uiPos--;
+	}
+	return uiPos;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// No sign and no check for overflow: the digits' value, wrapped as a
+// size wraps.
+//
+//////////////////////////////////////////////////////////////////////////
+const char* ReadDecimal(const char* szString, size* puiValue)
+{
+	size	uiValue;
+
+	uiValue = 0;
+	while ((*szString >= '0') && (*szString <= '9'))
+	{
+		uiValue = uiValue * 10 + (size)(*szString - '0');
+		szString++;
+	}
+	*puiValue = uiValue;
+	return szString;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+size ReadDecimal(const char* szString, size uiPos, size uiEnd, size* puiValue)
+{
+	size	uiValue;
+
+	uiValue = 0;
+	while ((uiPos < uiEnd) && (szString[uiPos] >= '0') && (szString[uiPos] <= '9'))
+	{
+		uiValue = uiValue * 10 + (size)(szString[uiPos] - '0');
+		uiPos++;
+	}
+	*puiValue = uiValue;
+	return uiPos;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void StrCpySafeStripSurroundingSpaces(char* szDest, char* szSource, size uiMaxLength)

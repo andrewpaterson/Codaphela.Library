@@ -44,6 +44,11 @@ char*		StrRev(char* szString);
 char*		StrRev(char* szString, size iLength);
 const char*	FindChar(const char* szString, char c, bool bReverse = false);
 size		FindCharIndex(char chr, const char* str, size index);
+const char*	SkipBlanks(const char* szString);  //Past the spaces and tabs at szString.
+size		SkipBlanks(const char* szString, size uiPos, size uiEnd);  //The first index from uiPos that isn't a space or tab, uiEnd at most.
+size		SkipBlanksBack(const char* szString, size uiPos, size uiStart);  //Back from uiPos over the spaces and tabs before it, to uiStart at most.
+const char*	ReadDecimal(const char* szString, size* puiValue);  //The decimal digits at szString as *puiValue (0 for none): past them.
+size		ReadDecimal(const char* szString, size uiPos, size uiEnd, size* puiValue);  //As ReadDecimal, from uiPos and before uiEnd.
 char*		StrCpySafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCatSafe(char* szDest, const char* szSource, size iDestLength, size* piSourceLength = NULL);
 char*		StrCpy(char* szDest, const char* szString, const char* szLastCharInclusive);
