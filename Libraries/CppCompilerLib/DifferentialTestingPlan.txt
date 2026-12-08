@@ -481,3 +481,30 @@ Status
   - The AVR's printf: avr-libc's FDEV_SETUP_STREAM uses designated initialisers, which avr-g++ 7.3 doesn't take
     ("sorry, unimplemented"); platform_generic.h sets the stream up with fdev_setup_stream instead.  A run of step 2
     with the first header was thrown away and run again.
+2026-12-08: I asked: "Build steps 4 and 5.  Clean up and commit as you build.  Keep a list of questions for me as
+  necessary."  Built:
+  - The runner: TEST_CPP_DIFFERENTIAL in TestCPPConformance.cpp (TestCPPConformanceDifferential, DifferentialTarget),
+    step 1's runner.patch tidied, with the step limit's default 20 million (step 4), a file it can't read said on
+    stderr, and step 7's question answered: it can switch passes off, TEST_CPP_DIFFERENTIAL_NO_OPTIMISE and
+    _NO_INLINE, and the 65 suites' TEST_PROJECT65_STACK_ARGUMENTS and TEST_PROJECT65_NO_TAIL_CALLS.
+  - The driver, Tests/TestCppCompilerLib/Differential: difftest.py, platform_generic.h and README.md (how to run it,
+    its options, what a run leaves, the runner's switches and its JSON).  Csmith's headers are copied from
+    libcsmith-dev by each run (question 14); a refusal keeps a folder only for the first program of its first error
+    in the run, per target (question 15).
+  - Tried by hand on programs that loop, print a wrong checksum, or don't exist: "unfinished", a checksum to compare,
+    and the stderr line.  With all four triage switches on, the W65C816 builds the checksum program and prints the
+    same.
+2026-12-08: steps 4 and 5 measured (run 2026-12-08-2: seeds 1 to 300, sets a and b, C and C++, 12 jobs, the machine
+  shared with other sessions; a Release x64 build in a private folder, ~/CodaphelaDiff/build, 118 MB):
+  - 1,200 programs in 140 s, about 30,900 an hour; 207 strictly valid (17%), so about 5,300 an hour reach the
+    targets.  Summed over the jobs: the runner 774 s (50%), generating 552 s (35%), -pedantic-errors 184 s (12%),
+    native builds and runs 52 s (3%).  The W65C816 compiles in a median of 2.42 s, the 65C64 in 1.30 s; at most
+    416,864 steps (W65C816) of the 20 million.
+  - Every program built agrees with g++ on both targets (201); 6 are refused on both, all finding 1, one kept
+    (a-c-46).  None unfinished, stopped, with bad stores, crashed or timed out.
+  - Disk: the run folder ends at 0.1 MB (summary.csv, report.txt, run.json, one failure); its private copy of the
+    test's folder (2.2 MB) is deleted at the end.  An 8 hour night at this rate is about 250,000 programs and
+    40,000 on the targets, a few MB of results; the snapshot and its build (step 9) are most of the disk.
+  - The W65C816's size (CAsm65Output::NumBytes, step 1's open point) counts Garth Wilson's maths tables
+    (Libc65/MathTbls: MathMult.asm, 128 KB, and MathInvert.asm) when linked: a program's own size is the difference
+    from a program that links them, so sizes are compared within a target only.
