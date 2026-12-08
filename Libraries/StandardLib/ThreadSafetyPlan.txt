@@ -1272,7 +1272,8 @@ Steps
          type got a code of its own (CppParserTodo.txt, question 13), so the label it called wasn't the assembly's.
          That one is mended since (HCP65 54ede49).
 
-  26. ThreadRole.  OPEN (re-opened 2026-12-08); nothing decided or built.
+  26. ThreadRole.  OPEN (re-opened 2026-12-08); planned 2026-12-08 (the survey, the proposal and its questions
+      below); nothing decided or built.
       The problem.  The contract (decision 1, its point 4) leaves a class's own fields to the class: its own CMutex,
       or one thread only.  Nothing checks that a class does it, or which thread a function runs on, and the faults of
       that kind in the applications have been found only by reading.  The IDE's review (HCP65-IDE
@@ -1284,17 +1285,125 @@ Steps
           (CleanupPlan3 H1: the header's text given to the one parse that wants it).
         F6: CIDECodeModel::FindProjectFiles filled mcProjectFiles under no lock, its flag set before the fill, while
           the edits thread could read it.  Fixed 2026-12-01 (CleanupPlan3 W13), recorded as "No check: a race".
-      What ThreadRole would be (HCP65-IDE AnalysisPlan.txt, Step 0b S5 K6, where it was left as a plan of its own):
-      functions marked by a comment with the thread they run on and the threads they wait for, and a call path from
-      a function on one thread to a wait for that same thread's jobs reported (F1).  Beside it, LockConsistency: a
-      member written under a lock in N places and without one in M (RacerD's idea, Engler's N of M; F6).  Clang's
-      Thread Safety Analysis (GUARDED_BY, REQUIRES) and Infer's RacerD do this, but need clang, and the host builds
-      use g++; the checks would be the Analyse command's (HCP65-IDE InspectionLib, over the index's call graph).  The
-      marks are the cost: every thread entry and every wait marked by hand.
-      To settle before it is built: whether it is this plan's or the Analyse command's (LockConsistency is the
-      command's step 9 already); the marks' form and which threads they name (the window, the edits thread,
-      indexing, the build, the emulator runner, the sound mixer); whether a function with no mark is reported, and
-      whether a mark is inferred from where a thread is started.
+      What ThreadRole was first sketched as (HCP65-IDE AnalysisPlan.txt, Step 0b S5 K6, where it was left as a plan
+      of its own): functions marked by a comment with the thread they run on and the threads they wait for, and a
+      call path from a function on one thread to a wait for that same thread's jobs reported (F1).  Beside it,
+      LockConsistency: a member written under a lock in N places and without one in M (RacerD's idea, Engler's N of
+      M; F6), already the Analyse command's step 9.  Clang's Thread Safety Analysis (GUARDED_BY, REQUIRES) and Infer's
+      RacerD do this, but need clang, and the host builds use g++.
+
+      a. The survey (2026-12-08; reading, and scripts in a scratch folder, not kept).  Counts are outside tests.
+         The threads the programs start (the thread object, how many threads, what runs on them):
+           HCP65 IDE   The window's thread (main, and everything the window calls back: events, commands, posts).
+                       The edits thread: CIDECodeModel::mcEdits, a CWorkerThreadJobs of one.  Two job functions,
+                         IDEEditsJob (the edited files worked out) and IDEEditsOtherJob, which runs the one job
+                         RunEditsJob was handed through a function pointer (mfEditsJob); RunEditsJob has one caller,
+                         CIDEExpressionTyper (its Job, the completion's typing: F1's job).
+                       Indexing: CWorkspaceIndex::mcJobs, miThreads workers, one job function, WorkspaceIndexJob (also
+                         hcp65index's, which has no window).
+                       The build: CHCP65Build::mcThread (CompileThread), which compiles the units on
+                         CHCP65Build::mcJobs (NumHardwareThreads) through CCPP65Builder and CCPPUnitSchedule.
+                       Not threads: Find Duplicates' search (SearchSome on the tick), git and the Claude tab (their
+                         processes are polled on the window's thread), the debugger's connection (polled).
+           HCP65 emulator  The window's thread; the runner (CHCP65EmulatorRunner::mcThread, the HCP65 itself); the
+                       board scene's loaders (CBoardScene::mcLoaders, 4, object workers: ObjectsWorkerInit) and its
+                       rasteriser's workers (CBoardScene::mcJobs, 8, given to CRasteriser::SetJobs); the sound mixer
+                       (WindowLib CSoundMixer::mcThread).
+           Sculpt      The window's thread; the baker (CSculptBaker::mcThread); gcSculptJobs (NumHardwareThreads),
+                       given to both the page (its bakes on the window's thread) and the baker: one pool waited for
+                       from two threads.
+           LogiCim     The window's thread; gcLogicimJobs, laying a KiCad import's circuits out.
+           Libraries that take a CJobs* from their caller (SetJobs) and wait for it: CMeshBake, CVirtualTexture,
+                       CRasteriser, CCPPUnitSchedule (through CCPP65Builder), CKicadSchemBoardImporter.
+           Also ThreadLib's process reaper (Linux, detached, touches nothing shared).
+           So: four programs, 11 thread objects (IDE 4, emulator 4, Sculpt 2, LogiCim 1) besides the windows' own.
+         The waits between them (call sites, not definitions):
+           CWorkerThreadJobs::Wait and CJobs::Wait called directly: 11.  IDE and IndexLib 3 (mcEdits.Wait in
+             WaitForEditedFiles; mcJobs.Wait in CWorkspaceIndex twice); the libraries 8 (pcJobs->Wait or
+             mpcJobs->Wait: CRasteriser 3, CCPPUnitSchedule 2, CMeshBake, CVirtualTexture, CKicadSchemBoardImporter).
+             Wait waits for every job the pool has unfinished, not only the caller's (ThreadLib WorkerThreadJobs.cpp).
+           The IDE's waits for the edits thread: WaitForEditedFiles, 5 callers; WaitForEditsThread, 1; the virtual
+             WaitForProjectUsers, 2, which CWorkspaceIndex's waits for indexing and CIDECodeModel's override for the
+             edits thread (F1's link); and functions that wait inside them: ProcessEditedFiles, TakeEditedFiles,
+             RunEditsJob, ForgetProjectFiles (since W13), StartIndexing, Reset.  For indexing: WaitForIndexing, 8.
+           Joins (CNativeThread::Join): 4, the sound mixer's, the runner's, the build's and the baker's stops.
+           The runner's own waits: Pause, 3 callers (the window waits until the runner is idle), and WaitWhilePaused
+             (the runner waits for the window's Resume): a condition variable each, not a pool.
+           Locks held as fields (CMutex, CSpinLock, CRecursiveLock): IndexLib 3, the emulator 7, Sculpt 1, LogiCim 1,
+             CommonLibraries' libraries 20.
+         What a walk over the call graph would see.  A script over HCP65IDE and IndexLib that joins calls by name (no
+         index; a name defined in more than one or two classes is not followed, so the numbers are rough):
+           - 218 functions reach WaitForEditedFiles following only names one class defines, 380 following a virtual
+             to its override too: a wait for the edits thread is reached from much of the IDE, and nearly all of it
+             runs on the window's thread, where the wait is right.
+           - From the edits thread's functions (RunEditsThread, RunEditsThreadJob and the job handed to RunEditsJob):
+             on today's code, no path reaches WaitForEditedFiles.  On the code before H1's fix (HCP65-IDE daddfae~1) it
+             finds CIDEExpressionTyper::Job -> CWorkspaceIndex::SetHeaderText -> CIDECodeModel::WaitForProjectUsers
+             -> WaitForEditedFiles (Job set the header's text back at its end; the Parse path of F1 is the same
+             shape), and only when the virtual call is followed to its override and the job, reached through a
+             function pointer, is known to run on the edits thread.
+           - F6, before W13 (HCP65-IDE 987f092~1): mcProjectFiles was written in one function (FindProjectFiles) under
+             no lock, and read in six, three of them under mcIndexMutex (held for the index, not for the map) and
+             three under none (FindProjectOfFile, NumProjectFiles, GetProjectFile).  No write was under a lock, so
+             "written under a lock in N places and without in M" doesn't see it, and the reads alone are 3 against 3,
+             no majority for N of M.  What does see it is the threads: written on the window's thread, read on the
+             edits thread (FindProjectOfFile from a completion job's Parse), no lock in common.  And W13's fix added
+             no lock: the window's thread waits for the edits thread before it forgets the map (ForgetProjectFiles),
+             so a lock rule would still report the fixed code.
+
+      b. The proposal.
+         Marks.  Comments, which the index keeps (as it keeps "//noinspection Name" for the Analyse command's
+         suppressions), so nothing is added to the code and nothing changes in a build:
+           - On a thread object's declaration, a field or a global: "//thread: Edits" after CWorkerThreadJobs mcEdits;.
+             Its Run(f, ...) and Start(f, ...) then start the thread Edits in f, and its Wait() and Join() are waits for
+             Edits.  11 marks for the four programs.  A program's main thread is "Window" without a mark.
+           - On a function that hands a job on to a marked object through a function pointer, the thread it runs the
+             job on: "//runs: Edits" on CIDECodeModel::RunEditsJob, whose JobFunction argument runs on Edits.  1 mark.
+           - On a function that waits for a thread by other means (a condition variable): "//waits: Runner" on
+             CHCP65EmulatorRunner::Pause, "//waits: Window" on WaitWhilePaused.  2 marks.
+           - On any function, "//thread: Window" (or several names) as an assertion: reported if what is inferred
+             disagrees.  None needed to start.
+         Inference.  A function's threads are worked out over the index's call graph, not written: from each start
+         (a function given to a marked object's Run or Start, or to a "//runs:" function) the calls are followed to
+         every function reached, each taking the start's thread, and stopping at another start; every function no
+         start reaches runs on the main thread (event handlers, commands and posts are reached only through
+         pointers, so most of a program is the window's this way, as it is).  A function can have several threads.
+         The ThreadRole check (F1's shape).  For each start, a path from it to a wait for its own thread is reported
+         once, shortest path first, at the call in the first function of the path the start's thread doesn't own,
+         with the chain written out as above.  The edges are the index's resolved references (the calls DeadCluster
+         gathers: a reference's container calls the symbol); a call of a virtual goes to every override, as F1
+         needs; a function's address given to Run or Start is a start, not a call.  Later, the second shape the
+         IDE's review checked by script (CleanupPlan3 N): a wait for a thread made while holding a lock that the
+         thread's jobs take.
+         LockConsistency (F6's shape), the Analyse command's step 9, takes the threads from ThreadRole: a member
+         accessed (reads counted, not only writes) on two threads, written on at least one, with no lock held in
+         common at the accesses, is reported (RacerD's rule); the N of M count is kept for members whose class has no
+         thread known.  A member kept safe by order (W13: the writer waits for the reader's thread first) is a
+         finding to suppress, or a mark for it (question 6).
+         Where it goes: InspectionLib, as two inspections over the index (hcp65index -analyse, Build > Analyse), Review
+         tier first, measured on the four programs before either is a Warning (AnalysisPlan's rule).  Its tests in
+         TestInspectionLib: a job waiting for its own pool directly, through a wrapper, through a virtual override and
+         through a hand-over, each reported; a job waiting for another pool, and the window waiting for a pool, not.
+         And measured on real code: HCP65-IDE daddfae~1 reports F1 and HEAD doesn't; 987f092~1 reports F6.
+         The cost: 14 marks to write, kept right by hand when a thread is added (an unmarked thread object gives no
+         starts, so its jobs read as the window's: the one silent failure).
+
+      c. The questions, to settle one at a time before anything is built:
+         1. Whose it is: the Analyse command's (InspectionLib, beside LockConsistency, which is its step 9 already),
+            with this step keeping the contract's side and pointing there; or this plan's, as a tool of its own.
+         2. The marks' form: comments on the thread objects, with hand-over and wait marks only where inference can't
+            reach (as above); or comments on every thread function and every wait (the first sketch); or macros like
+            clang's attributes that compile to nothing (code, not comments, and clang could check them one day).
+         3. Which threads they name: every thread object in the four programs and their libraries (11); or the IDE's
+            four first.
+         4. Whether a function with no mark is reported: no, its threads are inferred and one no start reaches is
+            the main thread's; or a function with neither a mark nor an inferred thread reported, as Review.
+         5. Whether a mark is inferred from where a thread is started: yes, from the thread objects' Run and Start
+            through the call graph; or no, only marked functions are checked.
+         Later, once those are settled: 6. a member safe by order (W13): suppressed, or marked; 7. the libraries'
+         CJobs* given by their callers (SetJobs): a wait on one is a wait for the pools the callers give, found from
+         the SetJobs calls' arguments, or left out at first; 8. whether Sculpt's one pool waited for from two threads
+         (each waiting for the other's jobs too) is reported.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
