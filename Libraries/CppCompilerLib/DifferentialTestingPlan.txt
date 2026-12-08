@@ -244,6 +244,30 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     printing which overload was called.  It is a Python script in Differential/ beside the driver; its size is
     estimated when question 3 is answered.
 
+12. Libc65 and the preprocessor: what building steps 1 and 2 found missing (question 12: added to this plan as
+    work, 2026-12-08).  The runner works round each, so steps 4 to 9 don't wait for this one.  Built when I say so,
+    each with its tests, checked as Cpp14CompliancePlan.txt's "How a change is checked" says (TestLibc65 on both
+    targets at least).
+    a. <inttypes.h>'s format macros: PRId8 to PRIX64 with their i, o, u and x forms, the PRI...LEAST, ...FAST, ...MAX
+       and ...PTR ones, and SCN... for scanf (C99 7.8.1, which C++11 takes).  Their spellings follow each target's
+       widths: on the W65C816 int32_t is long, so PRIX32 is "lX"; on the 65C64 int32_t is int, so "X"; int64_t is
+       long long on both, "llX".  Libc65's printf already takes l and ll (stdio.cpp); whether its scanf takes
+       hh, h, l and ll is to be checked first.  Tests: TestLibc65's stdio group, each macro printing a known value
+       on both targets.  Its comment, "not here yet", goes; imaxabs, imaxdiv, strtoimax, strtoumax and wcstoimax
+       are the rest of <inttypes.h>, and are added too unless I say otherwise.
+    b. ldexpf beside ldexp in <math.h> and math.cpp, as the other float forms are (fabsf to acosf): float in and
+       out, exact, as ldexp is.  Also frexpf and modff if they are missing too (checked first).  Tests: TestLibc65's
+       soft float group, against the host's ldexpf on edge cases (0, subnormals, overflow to infinity, a negative
+       exponent past the smallest float).
+    c. __STDC__: g++ and clang define it as 1 in C++ too; this compiler doesn't, which C++ allows ([cpp.predefined]
+       2: whether it is defined, and its value, is the implementation's).  CCPPPreprocessor leaves it "to the
+       configuration" on purpose (its comment by __cplusplus), and neither target's configuration defines it
+       (CPPTarget65C64.cpp and CPPTargetW65C816.cpp, beside __STDCPP_DEFAULT_NEW_ALIGNMENT__).  Defining it as 1 there
+       makes C code that tests it (Csmith's safe_math.h) take the same branch as with g++.  Why it was left out is to
+       be found first (git log of that comment), and asked of me if it was a ruling.  No Libc65, BaseLib, StandardLib
+       or SupportLib source tests __STDC__ (grep, 2026-12-08); the 65 suites and the HCP65 builds are the check
+       after.
+
 
 Questions for me
 ----------------
@@ -293,7 +317,7 @@ Raised by building steps 1 and 2 (2026-12-08), to be put one at a time:
     2026-12-08: now; DifferentialFindings.txt opened with it as finding 1.
 12. Libc65 lacks inttypes.h's PRI and SCN macros and ldexpf, and the compiler doesn't define __STDC__ (C++ leaves it
     to the implementation).  The runner works round all three.  Recommended: note them as Libc65 items, and add
-    nothing for this plan.
+    nothing for this plan.  Answered 2026-12-08: add them to this plan as work (step 12).
 13. Bit-fields wider than their type on the W65C816 (step 1's group 2): C refuses them and C++ allows them.
     Recommended: one finding, ranked low (valid C++ refused, only where int is 16 bits), with the two messages that
     don't say what is wrong ("The class has no constructor for this", "Only variables are supported") to mend.
