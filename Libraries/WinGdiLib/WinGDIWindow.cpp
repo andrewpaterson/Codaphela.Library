@@ -33,6 +33,12 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WinGDIWindow.h"
 
 
+//CreateWaitableTimerExW is Vista's and its high resolution flag Windows 10 1803's: the libraries are built for XP's
+//headers, so the function is found at run time, and not having it is not having the flag.
+#define WIN_GDI_CREATE_WAITABLE_TIMER_HIGH_RESOLUTION	0x00000002
+typedef HANDLE (WINAPI* CreateWaitableTimerExWFunction)(LPSECURITY_ATTRIBUTES lpTimerAttributes, LPCWSTR lpTimerName, DWORD dwFlags, DWORD dwDesiredAccess);
+
+
 #define ERROR_CHECK(p, q, r) \
 if (q) \
 { \
@@ -61,6 +67,8 @@ void CWinGDIWindow::Init(CWindow* pcWindow, CNativeWindowFactory * pcWindowFacto
 	mhWnd = NULL;
 	mhLastDC = NULL;
 	mbTrackingLeave = false;
+	mhWaitTimer = NULL;
+	mbWaitTimerTried = false;
 }
 
 
@@ -78,6 +86,11 @@ void CWinGDIWindow::Kill(void)
 		SetWindowLongPtrA(mhWnd, GWLP_USERDATA, 0);
 		DestroyWindow(mhWnd);
 		mhWnd = NULL;
+	}
+	if (mhWaitTimer)
+	{
+		CloseHandle(mhWaitTimer);
+		mhWaitTimer = NULL;
 	}
 	UnregisterClassA(mszWindowClass.Text(), mhInstance);
 	mszWindowClass.Kill();
@@ -464,12 +477,21 @@ bool CWinGDIWindow::CanWaitForEvents(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Any message wakes it, raw input and WM_PAINT included, so a paint
-// signalled before waiting is presented straight away.
+// signalled before waiting is presented straight away.  A timed wait
+// ends on a high resolution timer: MsgWaitForMultipleObjectsEx's own
+// timeout is rounded up to Windows' tick, 15.6 ms unless a program has
+// asked for less, so GDI's frames, due 17 ms apart, came 31 ms apart
+// (WindowThreads.txt item C).
 //
 //////////////////////////////////////////////////////////////////////////
 void CWinGDIWindow::WaitForEvents(int64 iMilliseconds)
 {
 	DWORD   dwTimeout;
+
+	if ((iMilliseconds > 0) && WaitForEventsOnTimer(iMilliseconds))
+	{
+		return;
+	}
 
 	if (iMilliseconds < 0)
 	{
@@ -484,6 +506,45 @@ void CWinGDIWindow::WaitForEvents(int64 iMilliseconds)
 		dwTimeout = (DWORD)iMilliseconds;
 	}
 	MsgWaitForMultipleObjectsEx(0, NULL, dwTimeout, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Waits for a message or the timer, made the first time it is needed.
+// False where Windows can't make one (before Windows 10 1803), and the
+// caller waits on the timeout as before.  Setting the timer again
+// clears it, so one that went off after a message woke the last wait
+// doesn't end this one.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CWinGDIWindow::WaitForEventsOnTimer(int64 iMilliseconds)
+{
+	LARGE_INTEGER					liDue;
+	CreateWaitableTimerExWFunction	fCreate;
+
+	if (!mbWaitTimerTried)
+	{
+		mbWaitTimerTried = true;
+		fCreate = (CreateWaitableTimerExWFunction)GetProcAddress(GetModuleHandleA("kernel32.dll"), "CreateWaitableTimerExW");
+		if (fCreate)
+		{
+			mhWaitTimer = fCreate(NULL, NULL, WIN_GDI_CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+		}
+	}
+	if (mhWaitTimer == NULL)
+	{
+		return false;
+	}
+
+	//Relative, in 100 ns steps.
+	liDue.QuadPart = -iMilliseconds * 10000;
+	if (!SetWaitableTimer(mhWaitTimer, &liDue, 0, NULL, NULL, FALSE))
+	{
+		return false;
+	}
+	MsgWaitForMultipleObjectsEx(1, &mhWaitTimer, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+	return true;
 }
 
 

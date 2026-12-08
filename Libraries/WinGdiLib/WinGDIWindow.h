@@ -37,6 +37,8 @@ protected:
 	HWND			mhWnd;
 	HDC				mhLastDC;
 	bool			mbTrackingLeave;  //TrackMouseEvent has been asked for WM_MOUSELEAVE.
+	HANDLE			mhWaitTimer;  //WaitForEvents' high resolution timer, NULL until the first timed wait or where Windows has none.
+	bool			mbWaitTimerTried;
 
 public:
 	void	Init(CWindow* pcWindow, CNativeWindowFactory* pcWindowFactory, HINSTANCE hInstance, HINSTANCE hPrevInstance, int nCmdShow, const char* szWindowClass);
@@ -49,6 +51,7 @@ public:
 	bool	ExecuteNativeWindow(void) override;
 	bool	CanWaitForEvents(void) override;
 	void	WaitForEvents(int64 iMilliseconds) override;
+	bool	WaitForEventsOnTimer(int64 iMilliseconds);
 
 	void	GetRectangle(CInt32Rect* pcDest) override;
 	void	SignalPresent(void) override;

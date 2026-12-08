@@ -385,6 +385,11 @@ C. Precise waits on Windows (question 2).  WinGDIWindow::WaitForEvents waits on 
    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION and the messages together, not on MsgWaitForMultipleObjectsEx's timeout;
    today's timeout where the flag fails (before Windows 10 1803).  Proof: an A/B of S3 with a 10 ms paint on GDI,
    frames 31 ms apart before and 17 after; S1 on GDI.
+   Built 2026-12-08: the timer is made on the first timed wait with CreateWaitableTimerExW, found in kernel32 at run
+   time (the libraries are built for XP's headers), and set again for each wait.  A/B in Release x64, the step-0
+   WindowInputTester against the new, a 10 ms paint, no input, 8 s of each counted twice: GDI's frames 30.9 ms apart
+   before, 17.0 after (32 to 58 a second); Vulkan's 17.0 and 17.5, its waits already short.  TestWindowLib passes
+   (26,019).  Not run: S1 on GDI, which needs keys typed into the IDE.
 
 S6 (8 s of work in a tick) stays as it is: long work belongs on a worker, as the IDE's builds and indexing and the
 emulator's runner are.
