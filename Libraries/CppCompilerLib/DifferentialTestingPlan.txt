@@ -550,3 +550,6 @@ Status
   what was checked and what is still open (part 1, valid C++ refused).  The first try of the checks ran the
   TestCppCompilerLib suite from a folder not yet made (a background & in the wrong place) and printed the run
   before's totals; it was run again, and 283,049 is its own.
+2026-12-08: finding 2's part 1 built as asked ("Fix it please"): 09f63bd93, C++'s wider bit-field accepted with
+  the layout rule DifferentialFindings.txt 2 gives; finding 2 is closed.  The first suite run failed 10 asserts in
+  TestCPPClassLayout, whose helper fills a field by hand and left the new member unset; fixed in the same commit.

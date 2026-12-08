@@ -114,3 +114,12 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    Still open: part 1, C++'s wider bit-field accepted (the rest of its width padding), which needs a layout rule of
    our own (whole units of its type, the value in the first; g++'s, measured in probes/f2/lay.cpp, packs the next
    bit-field after the padding and aligns a very wide one more); C is right to refuse it.
+   Since: 09f63bd93 (2026-12-08), part 1 as you asked ("Fix it please"), with the rule above: a C++ bit-field
+   wider than its type holds its type's bits, and the rest of its width is padding: whole units of its type, at its
+   alignment, the value in the first, the next field after the last (CCPPClassLayout::PlaceBitField; a union's is
+   the units' size).  C still refuses one, with the single error of part 2.  Cases: Differential.txt's
+   Diff02WideBitField (63 values: wrapping, neighbours untouched, braces, return by value, an unnamed one, a union);
+   TestCPPExtensionsCSources (three sources, refused as C and run as C++ on both targets); TestCPP65Generator.cpp's
+   int a : 99.  The reference pages (data.md, classes.md) say where it differs from g++.  Checked: TestCppCompilerLib
+   283,163 run, 0 failed; the three 65 suites and TestLibc65 on both targets, 0 failed; the 20 HCP65 programs build.
+   Finding 2 is closed.
