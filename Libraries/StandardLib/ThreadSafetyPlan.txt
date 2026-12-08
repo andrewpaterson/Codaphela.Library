@@ -1411,6 +1411,7 @@ Steps
             marks: 14 in about 10 files.
          4. Whether a function with no mark is reported: no, its threads are inferred and one no start reaches is
             the main thread's; or a function with neither a mark nor an inferred thread reported, as Review.
+            Decided 2026-12-08: not reported ("Not reported"); a function no start reaches is the main thread's.
          5. Whether a mark is inferred from where a thread is started: yes, from the thread objects' Run and Start
             through the call graph; or no, only marked functions are checked.
          Later, once those are settled: 6. a member safe by order (W13): suppressed, or marked; 7. the libraries'
