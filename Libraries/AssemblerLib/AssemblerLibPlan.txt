@@ -470,3 +470,12 @@ Q18 (Step 5.)  The back end's pages stayed in CppCompilerLib/Docs.  a. They stay
     listings, debug and options describe both halves and stay.  hcp65index -resolve of the eight pages before and
     after the move says the same 336 lines, against the site's symbol table of 2026-12-06 (a new table can't be made
     on the 7.4 GB machine with the code changed).
+
+Q19 (Step 5a.)  Q12's answer puts the processor parts in Assembler65Lib "behind a description of the processor
+    AssemblerLib asks for", which doesn't say how the records get the description.  Inside AssemblerLib only reading a
+    saved register needs it (the register's size); the IDE and the tests need the registers' names too.  a. Passed
+    in: AssemblerLib declares the description (the registers, their names and sizes, the kinds of entry), Assembler65Lib
+    implements one for each processor and gives the one for a processor's number, as Asm65NewStackWalker gives a
+    walker, and whoever reads records passes it in (Q5).  b. Registered at start up and looked up by the records'
+    processor number.  c. The sizes written in the records, so AssemblerLib needs none; the records' file changes.
+    My answer: a.
