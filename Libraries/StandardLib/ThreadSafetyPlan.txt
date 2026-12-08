@@ -1429,6 +1429,44 @@ Steps
          or nothing to bake (CSculptPage, near line 344), so its finding is read and, if the branches do exclude each
          other, suppressed with that reason).
 
+      d. The steps to build (written 2026-12-08; each a commit or a few, with its tests).  Not to start until the user
+         says so.  Steps 3 to 5 and 8 register inspections in InspectionLib's Analysis.cpp, .vcxproj and .filters:
+         ask first while another session works there.  AnalysisPlan.txt puts ThreadRole and LockConsistency at its
+         step 9, after its 5 to 8; steps 1 and 2 here depend on neither and could go first.
+         1. The macros: a BaseLib header with THREAD_NAME, THREAD_ROLE, THREAD_RUNS, THREAD_WAITS and THREAD_ON, each
+            compiling to nothing but referring to the declared name, so a misspelt name fails the build.  Their final
+            names and their place on a line settled.  Compiled with g++ 32 and 64 bit, MSVC under Wine, MinGW, and the
+            65C64 and W65C816 compilers.
+         2. The index reads them: CppCompilerLib's index keeps each THREAD_ use's argument and the declaration or
+            function it sits on, beside the CPPUT_MacroUse it records now.  Tests in TestCppCompilerLib and
+            TestIndexLib.
+         3. The thread model in InspectionLib: the starts (functions given to a marked object's Run or Start, and
+            the arguments of a THREAD_RUNS function); the call graph from the index's resolved references, a virtual
+            call going to every override; each function's threads, one no start reaches the window's; and the
+            libraries' SetJobs calls traced back to the pools the programs give them, through parameters that pass
+            one on (question 7).  Tests in TestInspectionLib.
+         4. The ThreadRole inspection: a path from a start to a wait for its own thread, reported once a start with
+            the chain written out, Review tier.  Reported: a job waiting directly, through a wrapper, through a
+            virtual override, through a hand-over, and through a library's given pool.  Not reported: a job waiting
+            for another pool, and the window waiting for a pool.
+         5. The shared pool rule (question 8): a pool waited for from two threads, a Review finding with both paths.
+            Tests.
+         6. The marks in the programs: the thread names declared, and the 14 marks (IDE 4 and the hand-over,
+            emulator 4 and the 2 waits, Sculpt 2, LogiCim 1), the four programs built.  The CLAUDE.md rule that a new
+            thread object is marked.
+         7. ThreadRole measured: run on the four programs and every finding read.  HCP65-IDE daddfae~1 reports F1 and
+            HEAD doesn't.  Sculpt's shared pool finding read and, if its branches really never overlap, suppressed with
+            that reason.  The precision recorded before it may be a Warning.
+         8. LockConsistency: the locks held at each read and write of a member (the CMutex, CSpinLock and
+            CRecursiveLock fields' Lock and Unlock regions); a member used on two threads, written on at least one,
+            with no lock in common, reported; Engler's N of M kept for classes with no thread known.  Tests.  Measured:
+            HCP65-IDE 987f092~1 reports F6.  W13's field given "//noinspection LockConsistency" with its reason
+            (question 6).
+         9. Pages and plans: the IDE's user page analysis.md and its design page analysis.md say what both
+            inspections do and what the marks are; StandardLib's threads.md "Not done" item updated; this step and
+            AnalysisPlan.txt's step 9 marked built.
+         Later, as said above: a wait for a thread made while holding a lock that the thread's jobs take.
+
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
     at (under the test's own mutex) so objects are freed while others take Ptrs to their neighbours.
