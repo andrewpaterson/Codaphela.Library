@@ -23,6 +23,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "Config.h"
 #include "BaseLib/ConstructorCall.h"
 #include "Assembler65Lib/AsmW65C816Assembler.h"
+#include "Assembler65Lib/Asm65Linker.h"
 #include "CPPErrors.h"
 #include "CPPCompileOptions.h"
 #include "IRInliner.h"
@@ -755,26 +756,32 @@ CIRBackend* CCPPTargetW65C816::NewBackend(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Assembler65Lib's assembler, linker and libraries for the W65C816.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTargetW65C816::Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
+CAsmAssembler* CCPPTargetW65C816::NewAssembler(void)
 {
-	CAsmW65C816Assembler	cAssembler;
-	bool				bResult;
+	return NewMalloc<CAsmW65C816Assembler>();
+}
 
-	cAssembler.Init();
-	if (szDirectory)
-	{
-		cAssembler.SetDirectory(szDirectory);
-	}
-	if (szSourceFile)
-	{
-		cAssembler.SetSourceFile(szSourceFile);
-	}
-	bResult = cAssembler.AssembleObject(pcSource, pcObject);
-	pszErrors->Append(cAssembler.GetErrors());
-	cAssembler.Kill();
-	return bResult;
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAsmLinker* CCPPTargetW65C816::NewLinker(void)
+{
+	return NewMalloc<CAsm65Linker>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAsmLibrary* CCPPTargetW65C816::NewLibrary(void)
+{
+	return NewMalloc<CAsm65Library>();
 }
 
 

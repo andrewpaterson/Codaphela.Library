@@ -10,7 +10,7 @@ the implementation is in another repository.
 Why: CommonLibraries' libraries included Assembler65Lib's headers from HCP65 (CppCompilerLib in 11 files,
 EmulatorDebugLib's profiler), so CommonLibraries couldn't be built or tested without HCP65 checked out beside it, and
 a change across both needed commits in both, in the right order.  I'm not a fan of that.  Being moved in steps; the
-profile and the debug data are done (2026-12-08).
+profile, the debug data and the interfaces are done (2026-12-08).
 
 ## What is in it
 
@@ -26,9 +26,34 @@ profile and the debug data are done (2026-12-08).
 | [`CAsmErrors`] | An assembler's and a linker's errors, as `line:column: message` lines. |
 | [`AsmWriteMagic`], [`AsmReadMagic`], [`AsmWriteText`], [`AsmReadText`] | The chunk files' text and magic, as the line table and the records write them. |
 
+And the interfaces a toolchain implements:
+
+| Interface | Is | The 65's |
+|---|---|---|
+| [`CAsmObject`] | An assembled unit: the compiler only names it, empties it to assemble its unit again, and asks whether it defines a symbol ([`CAsmObject::DefinesSymbol`]). | [`CAsm65Object`] |
+| [`CAsmLibrary`] | Objects linked as a library, only those another object needs; it makes the objects it holds. | [`CAsm65Library`] |
+| [`CAsmAssembler`] | A source in, an object out. | [`CAsm65C64Assembler`], [`CAsmW65C816Assembler`] |
+| [`CAsmLinker`] | Objects and libraries in, a placed program, its line table and debug info out, with the toolchain's settings: where the text starts and must end, banks, missing labels stubbed, what nothing uses left out, lazy functions, a late part. | [`CAsm65Linker`] |
+
 The names lost the 65 as they moved: `CAsm65Profile` is [`CAsmProfile`], `CAsm65LineTable` is [`CAsmLineTable`],
 and so on.  The line table's and the records' magic strings are still `Asm65LineTable` and `Asm65DebugRecords`,
 so the objects and debug files written before the move still read.
+
+## The interfaces
+
+They are what CppCompilerLib's generic build reaches a toolchain through: the target it is given makes them, as it
+makes its back end ([`CCPPTarget::NewAssembler`], [`CCPPTarget::NewLinker`], [`CCPPTarget::NewLibrary`], as
+[`CCPPTarget::NewBackend`]).  [`CCPPTarget::Assemble`] assembles a source with the target's assembler, and the
+program linker ([`CCPPProgramLinker`]) makes its linker and libraries when the target is set
+([`CCPPProgramLinker::MakeLinker`]), keeping the settings given before then.  The host's target makes none: it builds
+nothing.  Each has what the compiler uses of it and no more; the rest is the toolchain's.  The 65 builder
+([`CCPP65Builder`]), whose targets are the 65's, gives its callers the 65's own: the linker with its relocatable
+modules and kept symbols, its output and the units' objects ([`CCPP65Builder::GetLinker`],
+[`CCPP65Builder::GetOutput`], [`CCPP65Builder::GetUnitObject`]).
+
+The HCP65 kernal reads objects with Assembler65Lib's own reader: there the object isn't a [`CAsmObject`] (it has no
+virtual functions), so the reader the kernal compiles is the same as before (`__LIBC65__`, as the object's debug
+records aren't there either).
 
 ## The profile
 
@@ -76,6 +101,9 @@ AssemblerLib has no suite of its own; what uses it tests it:
 - TestAssembler65Lib's tests of the directives, the records written and read back and linked, and the stack walker on
   frames of each shape; TestCppCompilerLib's debug tests on compiled programs, walking and reading their variables;
   the IDE's debugger checks in both emulators.
+- Every program the compiler's tests, the Lib65 suites and TestLibc65 build is assembled and linked through the
+  interfaces; TestAssembler65Lib uses the 65's directly.  A builder whose target has no linker builds nothing
+  ([Inside the Compiler](../inside.md), `TestCPP65JobsNoTarget`).
 
 ## Decisions
 
@@ -103,10 +131,16 @@ AssemblerLib has no suite of its own; what uses it tests it:
 - A stack walk's frames are AssemblerLib's, the walkers Assembler65Lib's; reading a stopped simulator's registers
   into a frame is the walker's processor's ([`AsmW65C816StackRegisters`], [`Asm65C64StackRegisters`]), so
   AssemblerLib stays on BaseLib only (2026-12-08).
+- The object, library, assembler and linker interfaces have what the compiler uses of them, nothing it doesn't (an
+  object's fingerprints are only the 65 linker's), and no output: only the 65 builder gives the linked bytes out,
+  from the 65's linker (2026-12-08).
+- The target makes them, as it makes its back end; the 65 builder knows its targets make the 65's (2026-12-08).
+- An assembler's source and errors are AssemblerLib's ([`CAsmSource`], [`CAsmErrors`]); the 65's `.include` source
+  stays Assembler65Lib's ([`CAsm65IncludeSource`]) (2026-12-08).
 
 ## Not done
 
 - The 65's processors, registers and kinds of entry in the records, still AssemblerLib's.
-- The object, assembler and linker interfaces, and CppCompilerLib's 65 back end moved to HCP65 behind a target
-  interface; until then CppCompilerLib still includes Assembler65Lib.
+- CppCompilerLib's 65 back end moved to HCP65 behind the target interface; until then its 65 files (the targets, the
+  back ends, the 65 builder) still include Assembler65Lib.  Its generic build includes AssemblerLib only.
 - The CommonLibraries tests that run 65 code (the Lib65 suites, TestEmulatorDebugLib) still link Assembler65Lib.

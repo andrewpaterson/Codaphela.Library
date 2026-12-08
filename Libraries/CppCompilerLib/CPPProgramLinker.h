@@ -23,8 +23,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/Chars.h"
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
-#include "Assembler65Lib/Asm65Object.h"
-#include "Assembler65Lib/Asm65Linker.h"
+#include "AssemblerLib/AsmObject.h"
+#include "AssemblerLib/AsmLibrary.h"
+#include "AssemblerLib/AsmLinker.h"
 #include "CPPBuild.h"
 
 
@@ -36,7 +37,7 @@ class CTranslationUnit;
 struct SCPP65LinkLibrary
 {
 	CLibrary*		pcLibrary;
-	CAsm65Library	cObjects;
+	CAsmLibrary*	pcObjects;
 };
 
 
@@ -46,7 +47,7 @@ typedef CArrayTemplate<SCPP65LinkLibrary>	CArrayCPP65LinkLibraries;
 //An object given to the linker, again for each LinkWith.
 struct SCPP65Object
 {
-	CAsm65Object*	pcObject;
+	CAsmObject*		pcObject;
 	bool			bResident;
 };
 
@@ -57,7 +58,9 @@ typedef CArrayTemplate<SCPP65Object>	CArrayCPP65Objects;
 //The objects of a program and how they are linked (CCPP65Builder has one): the start up, the assembly and the
 //compiled sources' and units' objects in the order they were added, the libraries some units are linked as, and the
 //linker with its settings (where the text goes and must end, missing labels stubbed, what nothing uses left out,
-//functions loaded lazily).  A function C++ calls and tests for an exception must be compiled C++ (CheckTested).
+//functions loaded lazily).  A function C++ calls and tests for an exception must be compiled C++ (CheckTested).  The
+//linker and the libraries are the build's target's (CCPPTarget::NewLinker, NewLibrary), made when it is set
+//(MakeLinker): the settings given before then are kept and given to the linker once there is one.
 class CCPPProgramLinker
 {
 protected:
@@ -70,22 +73,23 @@ protected:
 	bool							mbLate;
 	uint32							muiLateStart;
 	uint32							muiLateEnd;
-	CArrayChars						maszLateEntries;	//CAsm65Linker::SetLate's, kept as the linker is made again for each link.
+	CArrayChars						maszLateEntries;	//CAsmLinker::SetLate's, kept as the linker is made again for each link.
 	bool							mbStubMissing;
 	bool							mbRemoveUnused;
 	bool							mbLazy;
 	uint32							muiLazySectorSize;
 	uint32							muiLazyFirstSector;
-	CAsm65Library					mcObjects;
+	CAsmLibrary*					mpcObjects;			//The objects linked, made by the library...
 	CArrayCPP65Objects				macObjects;
-	CAsm65Library					mcLinkWithObjects;
-	CAsm65Linker					mcLinker;
+	CAsmLibrary*					mpcLinkWithObjects;	//...LinkWith's source's object...
+	CAsmLinker*						mpcLinker;			//...and the linker: the target's, NULL until it is set or if it has none.
 	CArrayChars						maszTested;			//The functions the compiled units call by name and test for an exception...
-	CArrayTemplate<CAsm65Object*>	mapcCompiled;		//...and the objects that were compiled from C++: a tested function must be in one (CheckTested).
+	CArrayTemplate<CAsmObject*>		mapcCompiled;		//...and the objects that were compiled from C++: a tested function must be in one (CheckTested).
 
 public:
 	void				Init(CCPPBuild* pcBuild, CChars* pszErrors, CCPPCompileStatistics* pcStatistics);
 	void				Kill(void);
+	bool				MakeLinker(void);
 
 	void				SetStubMissing(bool bStubMissing);
 	void				SetRemoveUnused(bool bRemoveUnused);
@@ -97,27 +101,26 @@ public:
 	void				ForbidFloats(void);
 
 	void				AddLinkLibrary(CLibrary* pcLibrary, const char* szName);
-	CAsm65Library*		GetLinkLibrary(CLibrary* pcLibrary);
+	CAsmLibrary*		GetLinkLibrary(CLibrary* pcLibrary);
 	bool				AddObject(const char* szName, const char* szAssembly, bool bResident = false, const char* szDirectory = NULL, const char* szSourceFile = NULL);
 	bool				AddObject(const char* szName, CAsmSource* pcSource, bool bResident = false, const char* szDirectory = NULL, const char* szSourceFile = NULL);
 	bool				AddCompiledObject(const char* szName, const char* szAssembly);
-	CAsm65Object*		AddUnitObject(CTranslationUnit* pcFile);
-	void				AddCompiled(CAsm65Object* pcObject, CArrayChars* paszTested);
+	CAsmObject*			AddUnitObject(CTranslationUnit* pcFile);
+	void				AddCompiled(CAsmObject* pcObject, CArrayChars* paszTested);
 	CArrayChars*		GetTested(void);
-	bool				Assemble(CAsm65Object* pcObject, const char* szAssembly, const char* szDirectory = NULL, const char* szSourceFile = NULL);
-	bool				Assemble(CAsm65Object* pcObject, CAsmSource* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile = NULL);
+	bool				Assemble(CAsmObject* pcObject, const char* szAssembly, const char* szDirectory = NULL, const char* szSourceFile = NULL);
+	bool				Assemble(CAsmObject* pcObject, CAsmSource* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile = NULL);
 	void				ResetLinker(void);
 	bool				AddLinkWithObject(const char* szName, const char* szAssembly);
 	bool				LinkObjects(void);
 
-	CAsm65Output*		GetOutput(void);
-	CAsm65Linker*		GetLinker(void);
+	CAsmLinker*			GetLinker(void);
 	const char*			GetMap(void);
 	size				NumMissing(void);
 	char*				GetMissing(size uiIndex);
 	void				GetMissingNames(CChars* pszDest);
 	size				NumUnitObjects(void) const;
-	CAsm65Object*		GetUnitObject(size uiIndex);
+	CAsmObject*			GetUnitObject(size uiIndex);
 	size				NumUnits(void);
 	CAsmLineTable*		GetLineTable(void);
 	CAsmDebugInfo*		GetDebugInfo(void);
@@ -125,6 +128,8 @@ public:
 	CArrayUint8*		GetLazyImage(void);
 
 protected:
+	void				KillLinker(void);
+	void				SetUpLinker(void);
 	bool				CheckTested(void);
 };
 

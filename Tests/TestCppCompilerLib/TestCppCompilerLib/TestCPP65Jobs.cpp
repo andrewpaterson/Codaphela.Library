@@ -304,13 +304,15 @@ void TestCPP65JobsFullPathSources(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A builder has no target of its own: until SetTarget gives it one it adds
-// and builds nothing, each refusal an error saying why.
+// and builds nothing, each refusal an error saying why.  Nor does it with a
+// target that has no linker (the host's, which only checks).
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCPP65JobsNoTarget(void)
 {
 	static const char*	szNoTarget = "CCPP65Builder::SetTarget must be called before anything is added or built.\n";
 	CCPP65Builder		cBuilder;
+	CCPP65Builder		cHost;
 	CChars				szExpected;
 
 	cBuilder.Init();
@@ -325,6 +327,13 @@ void TestCPP65JobsNoTarget(void)
 	AssertString(szExpected.Text(), cBuilder.GetErrors());
 	szExpected.Kill();
 	cBuilder.Kill();
+
+	cHost.Init();
+	cHost.SetTarget(GetCPPHostTarget());
+	AssertFalse(cHost.AddStartUp());
+	AssertFalse(cHost.Link());
+	AssertString("The Host target has no linker.\nThe Host target has no linker.\n", cHost.GetErrors());
+	cHost.Kill();
 }
 
 

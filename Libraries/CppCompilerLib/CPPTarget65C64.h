@@ -47,7 +47,9 @@ public:
 	void		ConfigureOptimiser(CIROptimiser* pcOptimiser) override;
 	CIRBackend*	NewBackend(void) override;
 	bool		InlinesAcrossUnits(void) override;
-	bool		Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors) override;
+	CAsmAssembler*	NewAssembler(void) override;
+	CAsmLinker*		NewLinker(void) override;
+	CAsmLibrary*	NewLibrary(void) override;
 
 protected:
 	void		AppendDivideSigned(CChars* pszCode, const char* szName, int iBytes);

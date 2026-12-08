@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ConstructorCall.h"
 #include "Assembler65Lib/Asm65C64Assembler.h"
+#include "Assembler65Lib/Asm65Linker.h"
 #include "Config.h"
 #include "CPPCompileOptions.h"
 #include "IRInliner.h"
@@ -445,25 +446,31 @@ CIRBackend* CCPPTarget65C64::NewBackend(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Assembler65Lib's assembler, linker and libraries for the 65C64.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTarget65C64::Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
+CAsmAssembler* CCPPTarget65C64::NewAssembler(void)
 {
-	CAsm65C64Assembler	cAssembler;
-	bool				bResult;
+	return NewMalloc<CAsm65C64Assembler>();
+}
 
-	cAssembler.Init();
-	if (szDirectory)
-	{
-		cAssembler.SetDirectory(szDirectory);
-	}
-	if (szSourceFile)
-	{
-		cAssembler.SetSourceFile(szSourceFile);
-	}
-	bResult = cAssembler.AssembleObject(pcSource, pcObject);
-	pszErrors->Append(cAssembler.GetErrors());
-	cAssembler.Kill();
-	return bResult;
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAsmLinker* CCPPTarget65C64::NewLinker(void)
+{
+	return NewMalloc<CAsm65Linker>();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAsmLibrary* CCPPTarget65C64::NewLibrary(void)
+{
+	return NewMalloc<CAsm65Library>();
 }
 

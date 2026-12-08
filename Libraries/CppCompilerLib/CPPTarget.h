@@ -30,7 +30,10 @@ class CIRBackend;
 class CIROptimiser;
 class CCPPCompileOptions;
 class CAsmSource;
-class CAsm65Object;
+class CAsmObject;
+class CAsmAssembler;
+class CAsmLinker;
+class CAsmLibrary;
 struct SIRInlineLimits;
 class CIRPipeline;
 
@@ -96,7 +99,10 @@ public:
 	virtual void		PrepareForThreads(void);		//What the back end and the assembler make when first needed is made, before units are compiled at the same time.
 
 	//What a program is built with.
-	virtual bool		Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors);
+	virtual CAsmAssembler*	NewAssembler(void);		//The toolchain's assembler, linker and libraries, each the caller's to Init, Kill and
+	virtual CAsmLinker*		NewLinker(void);		//free, or NULL for a target that builds nothing (the host's).
+	virtual CAsmLibrary*	NewLibrary(void);
+			bool		Assemble(CAsmSource* pcSource, CAsmObject* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors);
 	virtual bool		InlinesAcrossUnits(void);		//Units import each other's small functions, in turns, and may be compiled again.
 	virtual bool		HasAssemblyUnits(void);			//A unit X.cpp may have the target's assembly beside it.
 	virtual const char*	GetAssemblyUnitSuffix(void);	//What that unit is called after X: "W65C816.asm".

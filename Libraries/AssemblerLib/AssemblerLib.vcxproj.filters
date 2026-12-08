@@ -12,6 +12,9 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AsmAssembler.h">
+      <Filter>Header</Filter>
+    </ClInclude>
     <ClInclude Include="AsmChunks.h">
       <Filter>Header</Filter>
     </ClInclude>
@@ -24,7 +27,16 @@
     <ClInclude Include="AsmErrors.h">
       <Filter>Header</Filter>
     </ClInclude>
+    <ClInclude Include="AsmLibrary.h">
+      <Filter>Header</Filter>
+    </ClInclude>
     <ClInclude Include="AsmLineTable.h">
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="AsmLinker.h">
+      <Filter>Header</Filter>
+    </ClInclude>
+    <ClInclude Include="AsmObject.h">
       <Filter>Header</Filter>
     </ClInclude>
     <ClInclude Include="AsmProfile.h">

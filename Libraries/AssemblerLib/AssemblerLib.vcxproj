@@ -73,11 +73,15 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="AsmAssembler.h" />
     <ClInclude Include="AsmChunks.h" />
     <ClInclude Include="AsmDebugInfo.h" />
     <ClInclude Include="AsmDebugRecords.h" />
     <ClInclude Include="AsmErrors.h" />
+    <ClInclude Include="AsmLibrary.h" />
     <ClInclude Include="AsmLineTable.h" />
+    <ClInclude Include="AsmLinker.h" />
+    <ClInclude Include="AsmObject.h" />
     <ClInclude Include="AsmProfile.h" />
     <ClInclude Include="AsmProfileCounter.h" />
     <ClInclude Include="AsmSource.h" />

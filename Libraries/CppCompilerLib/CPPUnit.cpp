@@ -463,7 +463,7 @@ void CCPPUnit::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Appends the assembly for the translation unit to pszDest, to be assembled as an
-// object (CAsm65C64Assembler::AssembleObject): the functions, the routines that make and
+// object (CAsmAssembler::AssembleObject): the functions, the routines that make and
 // destroy the globals (in the init and fini tables), the runtime routines they use,
 // then the data.  Each function, global, static local, temporary and string literal
 // is a section of its own so the linker can leave out the ones nothing uses.  Returns false if anything could not be generated; GetErrors

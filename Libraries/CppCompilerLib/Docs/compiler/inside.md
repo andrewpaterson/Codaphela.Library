@@ -34,7 +34,8 @@ again `#!case TestCPP65JobsUnitReports`.  A project's sources may be named relat
 directory, by their full paths, or by a path out of the directory and back: each is the same unit
 ([`CCPP65Builder::AddProjectSources`], `#!case TestCPP65JobsFullPathSources`).
 A builder has no target until its caller gives it one ([`CCPP65Builder::SetTarget`]): until then it adds and builds
-nothing, and says so in its errors `#!case TestCPP65JobsNoTarget`.
+nothing, and says so in its errors; so too with a target that has no linker, as the host's has none
+`#!case TestCPP65JobsNoTarget`.
 
 ## Preprocessor
 

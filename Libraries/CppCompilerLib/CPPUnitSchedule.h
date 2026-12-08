@@ -27,7 +27,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/Jobs.h"
 #include "BaseLib/Mutex.h"
 #include "BaseLib/ConditionVariable.h"
-#include "Assembler65Lib/Asm65Object.h"
+#include "AssemblerLib/AsmObject.h"
 #include "IRImports.h"
 #include "CPPHeaderIndex.h"
 #include "CPP65UnitWorkspace.h"
@@ -74,7 +74,7 @@ struct SCPP65CompiledUnit
 {
 	CCPPUnitSchedule*	pcSchedule;
 	CTranslationUnit*	pcFile;
-	CAsm65Object*		pcObject;
+	CAsmObject*			pcObject;
 	CArrayChars			aszMissing;
 	CArrayChars			aszTested;		//The functions it calls by name and tests for an exception (CCPPUnit::GetTestedCallees).
 	CArrayChars			aszLayouts;		//The classes it laid out (CCPPUnit::GetLayouts), with SetLayoutsFile.

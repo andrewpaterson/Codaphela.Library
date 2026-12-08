@@ -106,7 +106,7 @@ bool CCPP65Builder::AddIncludeDirectory(const char* szDirectory, bool bIncludeSu
 void CCPP65Builder::AddUnit(const char* szLibrary, const char* szDirectory, const char* szFile, bool bLinkAsLibrary)
 {
 	CLibrary*			pcLibrary;
-	CAsm65Library*		pcLinkLibrary;
+	CAsmLibrary*		pcLinkLibrary;
 	CTextFile			cFile;
 	CFileUtil			cFileUtil;
 	CChars				szPath;
@@ -560,28 +560,36 @@ size CCPP65Builder::NumUnitsToCompile(void) const
 //
 // The processor to build for, the caller's (it has no state, so it may be
 // shared).  There is none until it is set: set it before adding anything.
+// Its linker and libraries (Assembler65Lib's, for both 65 targets) are made
+// now.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65Builder::SetTarget(CCPPTarget* pcTarget)
 {
 	mcBuild.SetTarget(pcTarget);
+	mcProgram.MakeLinker();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether SetTarget has given the builder a target.  Without one nothing is
-// added or built, and the errors (GetErrors) say why.
+// Whether SetTarget has given the builder a target that links.  Without
+// one nothing is added or built, and the errors (GetErrors) say why.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65Builder::HasTarget(void)
 {
-	if (mcBuild.GetTarget())
+	if (!mcBuild.GetTarget())
 	{
-		return true;
+		mszErrors.Append("CCPP65Builder::SetTarget must be called before anything is added or built.\n");
+		return false;
 	}
-	mszErrors.Append("CCPP65Builder::SetTarget must be called before anything is added or built.\n");
-	return false;
+	if (!mcProgram.GetLinker())
+	{
+		mszErrors.Append("The ")->Append(mcBuild.GetTarget()->GetConfigurationName())->Append(" target has no linker.\n");
+		return false;
+	}
+	return true;
 }
 
 
@@ -1219,18 +1227,22 @@ bool CCPP65Builder::LinkWith(const char* szName, const char* szSource)
 //////////////////////////////////////////////////////////////////////////
 CAsm65Output* CCPP65Builder::GetOutput(void)
 {
-	return mcProgram.GetOutput();
+	CAsm65Linker*	pcLinker;
+
+	pcLinker = GetLinker();
+	return pcLinker ? pcLinker->GetOutput() : NULL;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The linker, for the linked program's symbols once Link has run.
+// The linker, for the linked program's symbols once Link has run: the 65
+// targets' (CCPPTarget::NewLinker), Assembler65Lib's.
 //
 //////////////////////////////////////////////////////////////////////////
 CAsm65Linker* CCPP65Builder::GetLinker(void)
 {
-	return mcProgram.GetLinker();
+	return (CAsm65Linker*)mcProgram.GetLinker();
 }
 
 
@@ -1303,7 +1315,7 @@ size CCPP65Builder::NumUnitObjects(void) const
 //////////////////////////////////////////////////////////////////////////
 CAsm65Object* CCPP65Builder::GetUnitObject(size uiIndex)
 {
-	return mcProgram.GetUnitObject(uiIndex);
+	return (CAsm65Object*)mcProgram.GetUnitObject(uiIndex);
 }
 
 

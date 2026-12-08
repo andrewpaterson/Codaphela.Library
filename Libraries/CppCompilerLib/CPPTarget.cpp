@@ -19,6 +19,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Chars.h"
+#include "BaseLib/PointerFunctions.h"
+#include "AssemblerLib/AsmAssembler.h"
 #include "Config.h"
 #include "CPPCompileOptions.h"
 #include "IRInliner.h"
@@ -399,13 +401,69 @@ CIRBackend* CCPPTarget::NewBackend(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A target nothing is generated for assembles nothing.
+// A target nothing is generated for has no assembler, linker or libraries.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTarget::Assemble(CAsmSource* pcSource, CAsm65Object* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
+CAsmAssembler* CCPPTarget::NewAssembler(void)
 {
-	pszErrors->Append("The ")->Append(GetConfigurationName())->Append(" target has no assembler.\n");
-	return false;
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAsmLinker* CCPPTarget::NewLinker(void)
+{
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+CAsmLibrary* CCPPTarget::NewLibrary(void)
+{
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Assembles pcSource into pcObject with the target's assembler.  The files
+// the source names (.inchex) are relative to szDirectory; szSourceFile,
+// the source's own file, makes its lines that write bytes the object's
+// source lines.  A target with no assembler assembles nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPTarget::Assemble(CAsmSource* pcSource, CAsmObject* pcObject, const char* szDirectory, const char* szSourceFile, CChars* pszErrors)
+{
+	CAsmAssembler*	pcAssembler;
+	bool			bResult;
+
+	pcAssembler = NewAssembler();
+	if (!pcAssembler)
+	{
+		pszErrors->Append("The ")->Append(GetConfigurationName())->Append(" target has no assembler.\n");
+		return false;
+	}
+
+	pcAssembler->Init();
+	if (szDirectory)
+	{
+		pcAssembler->SetDirectory(szDirectory);
+	}
+	if (szSourceFile)
+	{
+		pcAssembler->SetSourceFile(szSourceFile);
+	}
+	bResult = pcAssembler->AssembleObject(pcSource, pcObject);
+	pszErrors->Append(pcAssembler->GetErrors());
+	pcAssembler->Kill();
+	SafeFree(pcAssembler);
+	return bResult;
 }
 
 
