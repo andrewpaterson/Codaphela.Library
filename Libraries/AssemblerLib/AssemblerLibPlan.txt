@@ -171,6 +171,21 @@ the pattern before the compiler's uses are touched.
    IDE's 73 building checks pass.
 4. The object, assembler and linker interfaces: CPPTarget, CPPProgramLinker and CPPUnitSchedule through them (Q3).
    Checked: TestCppCompilerLib whole, the Lib65 suites on both processors.
+   Built 2026-12-08: CommonLibraries 30c0c09e9 and 993db86c9, HCP65 f4484eb and c041b8e.  First CAsmSource,
+   CAsmTextSource and CAsmErrors moved to AssemblerLib (CAsm65IncludeSource stays, in Asm65IncludeSource).  Then
+   AssemblerLib's CAsmObject, CAsmLibrary, CAsmAssembler and CAsmLinker, with what the compiler uses of each (an
+   object's fingerprints are only the 65 linker's, so not in CAsmObject; no output interface, the bytes being only the
+   65 builder's).  Assembler65Lib's object, library, assemblers and linker implement them; the object only outside
+   the kernal (__LIBC65__), so its reader has no vtable.  The target makes them (Q15): CCPPTarget::NewAssembler,
+   NewLinker and NewLibrary, as NewBackend; CCPPTarget::Assemble is what both targets' Assemble was;
+   CCPPProgramLinker makes its linker and libraries when the target is set (MakeLinker), keeping the settings given
+   before.  CCPP65Builder casts to the 65's for its callers (GetLinker, GetOutput, GetUnitObject) and builds nothing
+   with a target that has no linker (TestCPP65JobsNoTarget).  CppCompilerLib's generic files include AssemblerLib only.
+   Checked: the kernal's Asm65Object.cpp sections the same (16, 14322 bytes) and OS.SYS identical but for the
+   snapshot's name; TestCppCompilerLib whole (RunParallel, x64) 283054, TestAssembler65Lib 2328, TestEmulatorDebugLib
+   989, TestHCP65Lib 3471, TestBuildLib 1463, TestIndexLib 405, TestBaseLib65 1223 and 1221, TestStandardLib65 511
+   and 509, TestSupportLib65 504 and 500, TestLibc65 155010 and 155070 (the 65C64's, then the W65C816's), all pass;
+   both emulators, the IDE, hcp65build and hcp65index build; the IDE's 73 building checks pass.
 5. CppCompiler65Lib made in HCP65 (Q1): the 65 back end moved there, implementing CCPPTarget; the 25 test files
    into TestCppCompiler65Lib; hcp65build, the IDE, hcp65index and TestLibc65 making the targets.  CppCompilerLib's
    includes of Assembler65Lib gone.  Checked: TestCppCompilerLib (front end), TestCppCompiler65Lib, the Lib65 suites
@@ -406,3 +421,11 @@ Q14 (Step 3.)  The host is the default target of a build (CCPPBuild), a unit and
     caller sets its target, a 65C64 build too.
     My answer: b.  Built 2026-12-08: until SetTarget the builder has no target, adds and builds nothing and says so
     in its errors (TestCPP65JobsNoTarget); the 16 tests that relied on the 65C64 set it.
+
+Q15 (Step 4.)  The plan doesn't say what makes the toolchain's parts the generic build holds through AssemblerLib's
+    interfaces.  a. The target, as it makes its back end (CCPPTarget::NewAssembler, NewLinker, NewLibrary, as
+    NewBackend); the program linker makes its linker and libraries when the builder's target is set, and
+    CCPP65Builder, whose targets make the 65's, casts back to CAsm65Linker, CAsm65Output and CAsm65Object for its
+    callers.  b. The program linker is given a linker its caller made (CCPP65Builder making a CAsm65Linker and
+    passing it in), and the linker makes the libraries (CAsmLinker::NewLibrary); the assembler stays the target's.
+    Built with a, the default, waiting on my answer.
