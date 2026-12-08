@@ -1781,7 +1781,8 @@ Steps
       d2. CFreeList::Add's side profiled on MSVC (cdb's wt and VTune's software sampling, as on 2026-12-07), and
           what it shows put to the user before it is changed.
       d3. A/B, the same commit but the change: callgrind and the clock on g++ (Release x64, TestObjectsSpeed's stack
-          Ptr copy and drop, OBJECTS_SPEED_ONLY_COPIES), the clock and wt on MSVC.  Kept if neither gets slower.
+          Ptr copy and drop, OBJECTS_SPEED_ONLY_COPIES), and MSVC under Wine building and passing the tests (question
+          3).  Kept if g++ gets no slower.
       d4. threads.md's Measurements row and Not done item.
       Question 3: where MSVC is measured.  Decided 2026-12-08: "g++ only, drop MSVC timing": d2 isn't done, d3 is
       g++'s callgrind and clock, MSVC under Wine (~/msvc) builds and runs the tests for correctness only, and
@@ -1791,7 +1792,8 @@ Steps
         Or: MSVC under Wine here (~/msvc), for wt's instruction counts only.  Wine's clock isn't Windows'.
 
   35. Order of work.  29, 30, 31's d1, 33's d1 to d3 and 34 (d1, d3, d4) are decided and wait to be built; 32 is
-      closed; 33's a, b and d wait for their first program.  Each step's pages are updated when it is done, and the plan finished again.
+      closed; 33's a, b and d wait for their first program.  Each step's pages are updated when it is done, and the
+      plan finished again.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
