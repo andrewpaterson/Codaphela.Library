@@ -2,8 +2,8 @@ Window Threads Plan
 ===================
 
 The native windows on a thread of their own, so the thread that pumps a window's messages never paints: option 3 of the
-Vulkan plan's Q11.  Planned 2026-12-08; nothing is built.  The Questions at the end are open, the first recommended
-option of each is what the steps below assume, and nothing is built until I say so.
+Vulkan plan's Q11.  Planned 2026-12-08; nothing is built.  Every question at the end was answered on 2026-12-08 and the
+steps follow the answers; nothing is built until I say so.
 
 
 Why
@@ -151,7 +151,7 @@ event; Linux: an eventfd polled with the UI thread's X connection), and is the c
 
 A factory without a window thread runs as now, everything on one thread: WinRefLib and VulkanRefWindowFactory always (the
 tests and checks, Q6), and the real factories when told to (SetWindowThread(false), a -onethread switch) for the A/B
-measures and while the threads are new.
+measures only: step 7 deletes the switch, and the real factories then always have a window thread (Q9).
 
 Who owns what:
 
@@ -308,9 +308,10 @@ Steps
    with no window shown); Sculpt's bake and the LogiCim import by hand; the IDE's checks (highlighting and builds);
    the emulator ending its program.
 
-7. Measure again (S1-S6, threads on and off) and decide the default and whether -onethread stays (Q9).  The design moves
-   to backends.md (the threads, the queue, who owns what), input.md (event times) and drawing.md (presenting); threads.md's
-   applications gain the window thread; this file is deleted, the pages naming its last commit, unless code cites it.
+7. Measure again (S1-S6, threads on and off), then delete SetWindowThread(false) and -onethread (Q9): the real factories
+   always have a window thread, the reference ones never.  The design moves to backends.md (the threads, the queue, who
+   owns what), input.md (event times) and drawing.md (presenting); threads.md's applications gain the window thread and
+   PostFromThread; this file is deleted, the pages naming its last commit, unless code cites it.
    Proof: the numbers in Measured; the website builds.
 
 
@@ -391,3 +392,4 @@ Q8. Vulkan's queue.  (a) Recommended: no lock: every use of the device stays on 
 
 Q9. The old way.  (a) Recommended: SetWindowThread(false) and a -onethread switch kept until step 7's measures and a few
     weeks of use, then decided (kept as -gdi is, or deleted).  (b) Deleted at step 7: one way less to keep working.
+    Answered (2026-12-08): (b), the switch exists for the A/B measures and is deleted at step 7, after them.
