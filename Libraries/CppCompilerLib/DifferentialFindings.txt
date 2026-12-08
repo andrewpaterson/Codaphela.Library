@@ -29,6 +29,11 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    202 (65C64), 222; a C++ 255; b C 113, 165).  The same message is the first error of 203 of the programs gcc
    -pedantic-errors refuses for other reasons: the commonest construct missing in Csmith's programs.
    Shrunk by hand: ~/CodaphelaDiff/2026-12-08/probes/g2.c to g7.c; the programs in 2026-12-08/kept.
+   Shrunk by cvise (step 6, 2026-12-08): run 2026-12-08-2's a C 46, 1,837 lines (the runtime put in) to 3 in 291 s,
+   the W65C816's first error the same; a brace-elided initialiser of an array of arrays of a one-member class:
+       struct {
+         signed f5;
+       } g_31[][1] = {6};
 
 
 2. A bit-field wider than a 16 bit int: refused in C++, where it is valid, and often for the wrong reason
@@ -57,3 +62,25 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    From: step 1, 2026-12-08 (commit 3222e261c): 8 strictly valid programs of set a, the W65C816 only (a C 5, 63,
    179, 202, 275; a C++ 107, 250, 288).  Csmith writes these only for a 32 bit int: with "integer size = 2" it
    doesn't (the plan's step 2).
+   Shrunk by cvise (step 6, 2026-12-08), the W65C816's first error kept the same, from step 1's programs (made
+   again from 2026-12-08/kept): each is a bit-field wider than 16 bits and nothing else the compiler lacks.
+       a C++ 250, 3,515 lines to 3 in 236 s, "A bit-field can't be wider than its type":
+           struct S1 {
+             unsigned : 30;
+           };
+       a C 5, 3,527 lines to 4 in 233 s, "The class has no constructor for this: its members are given values by a
+       list in braces":
+           struct S1 {
+             signed f1 : 27;
+           } g_2;
+           struct S1 func_1() { return g_2; }
+       a C 202, 7,120 lines to 6 in 256 s, "Only variables are supported by the compiler here yet":
+           #include <stdint.h>
+           struct {
+             unsigned : 17;
+             int32_t f3;
+           } g_64[7];
+           int32_t *g_97 = &g_64[5].f3;
+       Without the 17 bit unnamed bit-field, a C 202's initialiser (&g_64[5].f3, a member of an array's element)
+       builds and runs on both targets (2026-12-08/probes m1.c to m3.c, m1.cpp): the bit-field is all of it.  As C,
+       a C 5's and a C 202's programs are invalid where int is 16 bits; the messages are the fault there.
