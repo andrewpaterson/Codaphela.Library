@@ -339,6 +339,9 @@ Q4. Native windows on Windows: (a) recommended, one window thread per factory, e
     (owned windows on one thread, as Windows wants; one place for requests); (b) one per top-level window: dialogs and
     tool windows would be another thread's owned windows, their input queues attached by Windows, with no gain while one
     UI thread paints them all.
+    Answered (2026-12-08): (a), one window thread per factory, on Windows and X11: every native window of the program
+    (the main window, dialogs, floating tool windows) on it, one queue; started with the first window, stopped in the
+    factory's Free.
 
 Q5. X11.  (a) Recommended: XInitThreads, the window thread's Display for windows and events, and a second Display for
     the UI thread's presents and Vulkan surfaces: each Display one thread's, MIT-SHM's completion events on the connection
