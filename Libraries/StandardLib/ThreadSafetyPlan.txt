@@ -1437,9 +1437,31 @@ Steps
             compiling to nothing but referring to the declared name, so a misspelt name fails the build.  Their final
             names and their place on a line settled.  Compiled with g++ 32 and 64 bit, MSVC under Wine, MinGW, and the
             65C64 and W65C816 compilers.
+            Built 2026-12-08: BaseLib/ThreadRole.h.  THREAD_NAME(Name) is "struct SThreadName_Name"; each mark is a
+            static_assert on sizeof(SThreadName_Name*), valid in a class, a namespace and a function.  A mark goes on a
+            line of its own with a semicolon and applies to the declaration after it, as a //noinspection comment
+            does; THREAD_ON takes one name, a function on several threads having a mark for each.  Window is declared
+            in the header.  g++ (32 and 64 bit, -Wall -Wextra -Wpedantic) and MSVC (/W4, under Wine) take a scratch
+            file of marks in a class, a namespace and a function without a word, MinGW too; a misspelt name stops
+            each ("'SThreadName_Edit' was not declared ... did you mean 'SThreadName_Edits'?", MSVC's C2065).  The 65
+            compilers build and run marks on the 65C64 and the W65C816 and refuse a misspelt one, though as an
+            expression they can't read, at the mark, without naming the type (TestCPP65DeclarationsThreadRole).
          2. The index reads them: CppCompilerLib's index keeps each THREAD_ use's argument and the declaration or
             function it sits on, beside the CPPUT_MacroUse it records now.  Tests in TestCppCompilerLib and
             TestIndexLib.
+            Built 2026-12-08: SCPPIndexThreadMark (the kind, the thread, the mark's place, the declaration's span and
+            the symbol), gathered by CCPPIndex::GatherThreadMarks after a unit's names: a macro use of a mark is found
+            by its expansion, its thread is the name pasted onto SThreadName_, and its declaration is the next written
+            in its file past semicolons and other marks (FindAppliedTo, now shared with the suppressions).  Its symbol
+            is the first name declared or defined there; a mark in a function's body is of the function.  Merged once,
+            forgotten with its file, printed by CCPPIndex::Print.  TestCppIndexThreadMarks (a field, two member
+            functions, a global, two marks on one definition, a mark in a body; indexed twice, kept once);
+            TestWorkspaceIndexThreadMarks (HCP65-IDE: the real header through a workspace's include folders, a
+            header's marks kept once though two units include it).  TestCppCompilerLib 283,030 run, none failed;
+            TestIndexLib 402 and TestInspectionLib 273, none failed (from HEAD with the change, the other session's
+            uncommitted InspectionLib work left out).  code-model.md says what the index keeps; it names the header,
+            not the macros, as nothing a solution indexes includes it until step 6 and a reference to a macro would
+            name nothing.
          3. The thread model in InspectionLib: the starts (functions given to a marked object's Run or Start, and
             the arguments of a THREAD_RUNS function); the call graph from the index's resolved references, a virtual
             call going to every override; each function's threads, one no start reaches the window's; and the
