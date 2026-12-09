@@ -680,6 +680,24 @@
         </Channel>
         <Value Type="Numeric">0.0</Value>
       </State>
+      <State>
+        <Channel Name="VKey">
+          <Equals>3</Equals>
+        </Channel>
+        <Channel Name="Flags">
+          <Equals>2</Equals>
+        </Channel>
+        <Value Type="Numeric">1.0</Value>
+      </State>
+      <State>
+        <Channel Name="VKey">
+          <Equals>3</Equals>
+        </Channel>
+        <Channel Name="Flags">
+          <Equals>3</Equals>
+        </Channel>
+        <Value Type="Numeric">0.0</Value>
+      </State>
     </Source>
     <Source Type="State">
       <Friendly>`</Friendly>
