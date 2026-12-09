@@ -784,8 +784,13 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		pcChanged = GetFromMemory(aoiChanged.GetValue(i));
 		if ((pcChanged != NULL) && !pcChanged->IsHollow() && pcChanged->IsDirty())
 		{
-			bResult &= ForceSave(pcChanged);
+			//Cleared before it is saved, as CBaseObject::Flush does.
 			pcChanged->SetDirty(false);
+			if (!ForceSave(pcChanged))
+			{
+				pcChanged->SetDirty(true);
+				bResult = false;
+			}
 		}
 	}
 
@@ -1241,11 +1246,11 @@ void CObjects::SaveStoredDirty(CArrayBaseObjectPtr* papcObjectPts)
 		pcBaseObject = *papcObjectPts->Get(i);
 		if (pcBaseObject->IsDirty() && pcBaseObject->IsStored())
 		{
+			pcBaseObject->SetDirty(false);
 			if (!ForceSave(pcBaseObject))
 			{
 				gcLogger.Error2(__METHOD__, " Could not save object [", IndexToString(pcBaseObject->GetIndex()), "] before freeing it.", NULL);
 			}
-			pcBaseObject->SetDirty(false);
 		}
 	}
 }

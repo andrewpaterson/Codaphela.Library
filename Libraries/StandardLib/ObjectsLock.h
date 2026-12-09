@@ -72,6 +72,11 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //Kill of a stored object (which leaves a hollow for what held it) is refused while another thread holds a Ptr to it,
 //and EvictInMemory while another thread holds any.  Flush, and the save of a dirty stored object as it is freed, read
 //its fields: a class whose fields other threads write saves under its own lock, or the program flushes between jobs.
+//That lock is a CObjectsFieldsLock, which the class returns from FieldsLock (every save holds it round the whole
+//save) and its threads take round what they write to its fields.  Saves run with the object system's lock held and
+//take it after, so a thread holding it mustn't come into the object system (copy, drop or point a Ptr, change a
+//collection, allocate or load an object), as a Free mustn't take a lock such a thread holds: a Debug build says so
+//when one does.  Assigning a primitive field under it is fine: marking an object dirty isn't a way in.
 //
 //What it doesn't do: it keeps the object system right, and no object is freed while a thread holds a Ptr to it, but
 //an object's own fields are the object's to guard (as are a collection's elements) when threads share it.
@@ -120,10 +125,22 @@ public:
 };
 
 
+//One thread: a class's fields lock has nothing to guard.
+class CObjectsFieldsLock
+{
+public:
+	void	Init(void) {}
+	void	Kill(void) {}
+	void	Lock(void) {}
+	void	Unlock(void) {}
+};
+
+
 #else
 
 
 #include "BaseLib/Atomic.h"
+#include "BaseLib/Mutex.h"
 #include "BaseLib/RecursiveLock.h"
 #include "BaseLib/SpinLock.h"
 
@@ -173,7 +190,33 @@ void	ObjectsNotLocking(void);
 size	ObjectsNumWaysIn(void);				//How many times the running thread has come into the object system from outside
 //it: taken the lock when it didn't hold it, or read (ObjectsThreads.h).
 size	ObjectsNumThreadErrors(void);		//How many times a thread has been told it used the object system wrongly: its
-//machinery reached without the lock, or objects used by a thread that isn't registered.
+//machinery reached without the lock, objects used by a thread that isn't registered, or by one holding a
+//CObjectsFieldsLock (a Debug build).
+
+
+//A class's lock over its fields, for a class whose fields other threads write while a flush may save it
+//(ThreadSafetyPlan step 37): the class returns it from FieldsLock, and every save of its objects holds it while it
+//reads their fields and calls Save (CObjectWriter::Write); its threads take it round what they write.  A save runs with the
+//object system's lock held and takes this one after it, so a thread holding this one mustn't then wait for the object
+//system's: it may assign the class's primitive fields (marking an object dirty never waits), but not come into the
+//object system, which a Debug build reports (counted by ObjectsNumThreadErrors) when it is from outside it.
+class CObjectsFieldsLock
+{
+protected:
+	CMutex	mcMutex;
+
+public:
+	void	Init(void);
+	void	Kill(void);
+	void	Lock(void);
+	void	Unlock(void);
+};
+
+
+#ifdef OBJECTS_THREAD_CHECKS
+extern OBJECTS_PER_THREAD int	giObjectsFieldsLocks;	//How many CObjectsFieldsLocks the running thread holds.
+void	ObjectsFieldsLockComesIn(void);					//A way in from outside with one held: says so if it is.
+#endif // OBJECTS_THREAD_CHECKS
 
 
 class CObjects;

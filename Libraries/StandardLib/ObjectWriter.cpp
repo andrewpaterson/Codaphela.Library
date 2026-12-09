@@ -19,6 +19,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "ObjectFileGeneral.h"
+#include "ObjectsLock.h"
 #include "PointerObject.h"
 #include "Object.h"
 #include "ObjectWriter.h"
@@ -55,9 +56,11 @@ void CObjectWriter::Kill(void)
 //////////////////////////////////////////////////////////////////////////
 bool CObjectWriter::Write(CBaseObject* pcThis)
 {
-	filePos			iStart;
-	filePos			iLength;
-	CObjectHeader	sHeader;
+	filePos					iStart;
+	filePos					iLength;
+	CObjectHeader			sHeader;
+	CObjectsFieldsLock*		pcFieldsLock;
+	bool					bSaved;
 
 	if (!pcThis)
 	{
@@ -80,7 +83,18 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object header saving object [", ObjectToString(pcThis), "].", NULL);
 	}
-	if (!pcThis->SaveManaged(this))
+	//The class's lock over its fields, if it has one, is held while every field is read (ThreadSafetyPlan step 37).
+	pcFieldsLock = pcThis->FieldsLock();
+	if (pcFieldsLock)
+	{
+		pcFieldsLock->Lock();
+	}
+	bSaved = pcThis->SaveManaged(this);
+	if (pcFieldsLock)
+	{
+		pcFieldsLock->Unlock();
+	}
+	if (!bSaved)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not Save() object [", ObjectToString(pcThis), "].", NULL);
 	}

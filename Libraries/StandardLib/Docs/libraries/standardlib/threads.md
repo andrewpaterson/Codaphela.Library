@@ -25,8 +25,14 @@ threads adding to one [`CArrayObject`] need a lock of their own, though the from
 Two rules for users follow.  A thread that uses an object across a point where another thread could let go of it
 holds a [`Ptr`] of its own: `pWindow->mpCanvas->Draw()` through a field, with no stack [`Ptr`], is only safe while
 whatever guards `mpCanvas` is held.  And with a database, [`CObjects::Flush`] and the save of a dirty stored object
-as it is freed read the object's fields on the thread doing it, so a class whose fields other threads write saves
-under its own lock (in its Save), or the program flushes between jobs.
+as it is freed read the object's fields on the thread doing it, so a class whose fields other threads write guards
+them with a [`CObjectsFieldsLock`], or the program flushes between jobs.  The class returns the lock from
+[`CBaseObject::FieldsLock`], and every save holds it while it reads the object; its threads hold it while they assign
+the fields.  Assigning a primitive field never waits for the object system (marking an object dirty isn't a way in),
+and a save clears the dirty flag before it reads, so no assignment is lost.  A thread holding the lock must not come
+into the object system otherwise (copy, drop or point a [`Ptr`], change a collection, allocate or load an object): a
+save holds the object system's lock and then takes the fields lock, and the two would wait for each other.  A Debug
+build says so when a thread does ([`ObjectsNumThreadErrors`] counts it).
 
 ## Using objects from threads
 
@@ -120,8 +126,8 @@ while the locking is on).
 
 [`StandardLib/ObjectsThreads.h`] says how it works.  Most pointer traffic walks nothing: a stack [`Ptr`] taken to, or
 dropped from, an object that stays attached to the root.  Those are readers; anything that changes a heap from,
-walks, frees, loads or evicts is a writer and runs alone, as in level 1.  Marking an object dirty is a reader too
-(2026-12-09): every assignment that changes a primitive field does it.
+walks, frees, loads or evicts is a writer and runs alone, as in level 1.  Marking an object dirty, which every
+assignment that changes a primitive field does, is neither (2026-12-09): it isn't a way in.
 
 - A reader sets its own flag, on a cache line of its own, and looks at the lock ([`ObjectsReadBegins`]).  If the lock
   is held it drops the flag, waits and tries again; after four tries it takes the lock (writers that follow each
@@ -130,9 +136,10 @@ walks, frees, loads or evicts is a writer and runs alone, as in level 1.  Markin
 - A writer takes the lock and waits for every other thread's flag to drop ([`ObjectsWriteBegins`]).  The lock's own
   word is the writers' flag.  Each side sets its own before it looks at the other's, so one always sees the other.
 - [`CBaseObject::SetDirty`] with true reads the object's flags whole and returns if it is dirty already, as it is
-  after the first assignment; otherwise a reader sets the bit with an atomic OR ([`AtomicOrShort`]).  Readers' ORs
-  can meet only each other's: a writer writes the flags alone, read and written whole ([`CBaseObject::SetFlagWhole`]).
-  A worker's own objects take neither.  Clearing the bit is a save's, and a writer's.
+  after the first assignment; otherwise it sets the bit with an atomic OR ([`AtomicOrShort`]), with no lock and no
+  reader's flag, so it never waits.  Every other change to the flags is an atomic OR or AND too
+  ([`CBaseObject::SetFlagWhole`]), so a writer changing another bit can't undo the mark.  Clearing the bit is a
+  save's, and a writer's, and a save clears it before it reads the fields.
 - Where a worker's stack froms are kept is what decides scaling.  On the object, under a small lock picked by the
   object's address, they scale when threads hold different objects and not at all when they hold the same one.  So
   each registered thread keeps a table of (its stack pointer, the object) and writes nothing to the object; the home
@@ -341,6 +348,7 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | Sets by index (step 24a, decision 10) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
 | [`CThreadMallocator`] realloc doubling a block from 16 to 4096 bytes behind another (2026-12-09) | 22 ns, glibc 30 to 34, over 20000 rounds; the first few thousand walk a fresh chunk and fault it in (about 100 ns a realloc over 2000, which was measured before as three times glibc) |
 | [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
+| Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an `Int32` assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
 | An `Int32` assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OMalloc + free about 20 more (0.4%) |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
@@ -384,15 +392,17 @@ Mine, asked one at a time with measurements.
 17. [`ORoot`] keeps finding the root by name, a writer (2026-12-08, "Close as won't do"): it is called about twenty
     times a run, at a program's start and end, never in a loop or on a thread, and a kept pointer would be one more
     thing to clear when the root is killed, evicted or reloaded.
+18. A thread holding a class's fields lock never waits on a flush for an assignment (2026-12-09, "Fix it in code"):
+    marking an object dirty isn't a way in, the flags are written by atomic read-modify-writes, and saves clear the
+    dirty flag first.  What else a thread does under that lock is a rule, with a Debug check ("Rule + Debug check").
+    Saves that take the fields lock before the object system's, lifting the rule, are planned ("Plan it now", plan
+    step 38).
 
 ## Not done
 
-- The contract's advice to save under the class's own lock can deadlock (found 2026-12-09; no program does it yet).
-  A thread holding that lock while it assigns a field of an object that isn't dirty waits for the object system's
-  lock, which a flush holds while its Save waits for the class's lock.  Separately, a save clears the dirty flag
-  after it saves, so an assignment between the two is never saved.  Planned, [`StandardLib/ThreadSafetyPlan.txt`]
-  step 37: marking an object dirty never waits, the saves clear the flag first, and a rule (with a Debug check, if
-  chosen) for the rest of what a thread does under that lock.  Until then: flush between jobs.
+- A thread holding a [`CObjectsFieldsLock`] may assign primitive fields but must not otherwise come into the object
+  system (2026-12-09, the contract): saves hold the object system's lock and take the fields lock after.  Saves that
+  take it first, lifting the rule, are planned ([`StandardLib/ThreadSafetyPlan.txt`] step 38).
 - Evicting part of memory while threads run (a game's paging): an object another thread uses mustn't be evicted, and
   the only sign of use the object system sees is a stack [`Ptr`].  Needs a design of its own, made when the first
   program puts a database under threads (the plan's step 33, 2026-12-08).

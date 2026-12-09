@@ -632,6 +632,47 @@ void TestObjectDirtyKillRootWithoutDatabase(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A save that fails leaves its object dirty: the flag is cleared before
+// the object is saved, so that an assignment while it is saved marks it
+// again, and set again if the save fails (ThreadSafetyPlan step 37).
+// Without a database an object's own Flush can't save it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectDirtyFailedSaveStaysDirty(void)
+{
+	Ptr<CTestObjectWithFields>	pObject;
+	char						szLog[4096];
+	CLogToMemory				cLogToMemory;
+
+	MemoryInit();
+	TypesInit();
+	DataIOInit();
+	ObjectsInit();
+
+	pObject = OMalloc<CTestObjectWithFields>();
+	ORoot()->Add(pObject);
+	pObject->SetDirty(false);
+	pObject->mi32 = 7;
+	AssertTrue(pObject->IsDirty());
+
+	cLogToMemory.Start(true);
+	AssertFalse(pObject->Flush());
+	cLogToMemory.Stop(szLog, 4096);
+	AssertNotNull(strstr(szLog, "Objects has data connection [NULL]"));
+	AssertTrue(pObject->IsDirty());
+	AssertInt(7, pObject->mi32);
+
+	pObject = NULL;
+	AssertTrue(ObjectsFlush());
+	ObjectsKill(false);
+	DataIOKill();
+	TypesKill();
+	MemoryKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestObjectDirty(void)
@@ -645,6 +686,7 @@ void TestObjectDirty(void)
 	TestObjectDirtyOnPrimitiveAssignmentWithEmbedded();
 	TestObjectDirtyString();
 	TestObjectDirtyKillRootWithoutDatabase();
+	TestObjectDirtyFailedSaveStaysDirty();
 
 	TestStatistics();
 }

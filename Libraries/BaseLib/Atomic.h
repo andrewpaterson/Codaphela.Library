@@ -42,8 +42,9 @@ Microsoft Windows is Copyright Microsoft Corporation
 //On x86-64 they are the plain instructions.  The pointers' Exchange and CompareExchange are as the int32's.
 //
 //The sizes' Load and Store promise neither: they are for a value one thread writes and others only need some whole
-//value of.  Nor do the uint16's Load, Store and Or: they are for flags read and written whole, an Or by threads that
-//may meet only each other (an object's dirty bit, set by readers), whatever orders them coming from elsewhere.
+//value of.  Nor do the uint16's Load, Store, Or and And: they are for flags read and written whole, an Or or an And
+//one read-modify-write, so that threads setting and clearing different bits of one word don't undo each other's (an
+//object's flags: its dirty bit set by any thread, the rest by writers), whatever orders them coming from elsewhere.
 //
 //The 65C64 and the W65C816 run one thread, so there they are plain reads and writes.  That isn't safe against an
 //interrupt handler: one that runs between an Exchange's, an Add's or a CompareExchange's read and its write has what
@@ -104,6 +105,12 @@ inline void AtomicStoreShort(uint16* pui, uint16 uiValue)
 inline void AtomicOrShort(uint16* pui, uint16 uiValue)
 {
 	*pui |= uiValue;
+}
+
+
+inline void AtomicAndShort(uint16* pui, uint16 uiValue)
+{
+	*pui &= uiValue;
 }
 
 
@@ -206,6 +213,12 @@ inline void AtomicOrShort(uint16* pui, uint16 uiValue)
 }
 
 
+inline void AtomicAndShort(uint16* pui, uint16 uiValue)
+{
+	_InterlockedAnd16((volatile short*)pui, (short)uiValue);
+}
+
+
 inline void AtomicStoreSize(lsize* pui, lsize uiValue)
 {
 	*(volatile lsize*)pui = uiValue;
@@ -299,6 +312,12 @@ inline void AtomicStoreShort(uint16* pui, uint16 uiValue)
 inline void AtomicOrShort(uint16* pui, uint16 uiValue)
 {
 	__atomic_fetch_or(pui, uiValue, __ATOMIC_RELAXED);
+}
+
+
+inline void AtomicAndShort(uint16* pui, uint16 uiValue)
+{
+	__atomic_fetch_and(pui, uiValue, __ATOMIC_RELAXED);
 }
 
 

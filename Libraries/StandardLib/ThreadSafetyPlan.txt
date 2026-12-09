@@ -1988,8 +1988,8 @@ Steps
         failures); ReleaseArena without EmptyIdleArenas fails the second (3).  TestBaseLib passes Release and Debug
         x64, Debug 32-bit, ASan (leaks on) and ThreadSanitizer; the changed files compile with MinGW, 32 and 64.
 
-  37. An assignment that never waits for the lock (question 8).  PLANNED 2026-12-09; its questions 11 and 12 to the
-      user before it is built.
+  37. An assignment that never waits for the lock (question 8).  DONE 2026-12-09 (questions 11 and 12 decided that
+      day); questions 16 and 17 put to the user.
       The problem.  The contract (threads.md, The contract) tells a class whose fields other threads write while a
       flush may run to save under its own lock: a CMutex the class takes in its Save and its threads take round
       their assignments.  That can deadlock.  Thread T holds the class's lock M and assigns a primitive field of an
@@ -2103,6 +2103,57 @@ Steps
         waits for a program whose threads share stored objects (step 33's a, b and d wait for the same one).
         Or: planned now as a step of its own.
       Order: a1 to a7 as one commit with their tests, after questions 11 and 12; then question 11's choice.
+      Built 2026-12-09.  As planned, with one change found building it: a class's Save runs after its declared fields
+        have been written (CBaseObject::SaveManaged: embedded objects, pointers, primitives, unmanaged fields, then
+        Save), so a lock taken in Save never covered them, and the contract's advice didn't do what it said.  So the
+        lock is the object system's to take: a class returns its CObjectsFieldsLock from CBaseObject::FieldsLock (NULL
+        by default) and CObjectWriter::Write holds it round the whole object (SaveManaged).  Put to the user as
+        question 16, kept until then.
+      a1: SetFlagWhole is AtomicOrShort or the new AtomicAndShort (BaseLib/Atomic.h, all three sections).
+      a2: SetDirty(true) reads the bit and ORs it if clear; no reader, no lock, no locking test.  BaseObject.cpp no
+        longer includes ObjectsThreads.h.
+      a3: CBaseObject::Flush, CObjects::Destroy's save of the changed objects and SaveStoredDirty clear, then save; the
+        first two set the bit again if the save fails.
+      Question 11 as decided: CObjectsFieldsLock (ObjectsLock.h; a CMutex, and on the 65 targets an empty class) counts
+        the ones the thread holds in a Debug build; ObjectsLock, and ObjectsReadBegins, with one held and the object
+        system's lock not this thread's, report it (ObjectsFieldsLockComesIn, counted by ObjectsNumThreadErrors).
+      a5, Release x64, the same commit but the change.  Callgrind: an Int32 assignment 42 instructions before, 33
+        after; OMalloc and free 5360 before, 5331 after (the flags' read-modify-writes are one instruction each where
+        a load, a change and a store were three).  The clock (TestObjectsSpeed alone, OBJECTS_SPEED=20, pinned to one
+        core, 7 alternating runs, min / median ns): OMalloc and free 314.2 / 318.2 before, 320.5 / 327.6 after (2 to
+        3% slower: about eight locked instructions an object's life); the assignment 1.3 / 1.3, 1.2 / 1.2; a stack
+        Ptr copy and drop 12.8 / 13.6, 12.4 / 14.2; a tree's node built 499.0 / 505.4, 502.7 / 514.0.  The narrower
+        version (a1: plain stores for the flags written while no other thread can reach the object) is put to the
+        user as question 17.
+      a6, tests.  TestObjectsThreads.cpp: TestObjectsThreadsAssignUnderFieldsLock (8 threads, 64 stored objects
+        each, 100 rounds each under the class's CObjectsFieldsLock, the home thread flushing all the while; every
+        value right in memory and loaded again after eviction), TestObjectsThreadsAssignWhileSaved (a Save that
+        assigns the field just written: the object is dirty after the save, and the next flush saves it),
+        TestObjectsThreadsDirtyAgainstWriter (200000 times the home thread cleans an object, marks it and looks with
+        the lock held, while a thread toggles its stored flag), TestObjectsThreadsAssignUnregistered,
+        TestObjectsThreadsFieldsLockComesIn (last of the run: its errors are counted for good); EveryPointerWayIn's
+        counts (an assignment that dirties, and SetDirty(true), 0 ways in and 0 reads).  TestObjectDirty.cpp:
+        TestObjectDirtyFailedSaveStaysDirty.
+      Mutants (Release x64 unless said): flag writes back to read, change, store: TestObjectsThreadsDirtyAgainstWriter
+        fails (marks lost; before that test was written nothing caught it, the window being a few instructions).  The
+        clear after the save: 5 failures (the failed save, the save-time assignment twice, its reload, and the
+        threaded reload).  Marking dirty as a reader again: AssignWhileWritten passes and the run stops in the thread
+        tests, at full CPU for 15 minutes with no progress, and was killed (gdb couldn't attach to say where; a
+        deadlock is what it is built to show).  No fields lock round the save (ThreadSanitizer): one race reported.
+        No Debug check (Debug): TestObjectsThreadsFieldsLockComesIn's 3 assertions fail.
+      Runs: TestStandardLib passes Release x64 (82720), Debug x64 (82722), Debug 32-bit, ASan (leaks on) and
+        ThreadSanitizer (82722, nothing reported); TestWindowLib (26200) and TestSupportLib (82504) Release x64;
+        TestStandardLib65 Release on the 65C64 (511) and the W65C816 (509), from a copy of both repositories.
+      a7: threads.md's contract, level 2, Measurements, Decisions and Not done.
+      Questions to the user, after step 37:
+        Q16. The fields lock taken by the save itself (FieldsLock, CObjectWriter::Write) rather than in the class's
+          Save: recommended keep, as built (a lock in Save can't cover the declared fields); or move the declared
+          fields' saving after Save so that a lock taken in Save covers them (a change to the record order every
+          object is saved in).
+        Q17. The flags' read-modify-writes cost OMalloc and free 2 to 3% on the clock (callgrind counts 0.5% fewer
+          instructions): recommended keep (it is the simple rule, and the narrower one rests on nothing checking that
+          no thread reaches an object before its Init or after its Kill); or plain stores for the life-cycle flags
+          (made, allocated, class, Init, Kill, freed), atomic ones for the rest.
       Decided 2026-12-09 (asked one at a time): question 11, "Rule + Debug check" (the recommended: the rule beside
         the Free rule, and CObjectsFieldsLock with a Debug report of a way in while one is held); question 12, "Plan it
         now": the saves out of the objects lock planned as a step of its own, designed without a program to check it

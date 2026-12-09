@@ -32,7 +32,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "KillOrderCalculator.h"
 #include "BaseObject.h"
 #include "ObjectsLock.h"
-#include "ObjectsThreads.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -481,8 +480,13 @@ bool CBaseObject::Flush(void)
 		return false;
 	}
 
-	bResult = GetObjectsThisIn()->ForceSave(this);
+	//Cleared before it is saved: an assignment while it is saved marks it again, and none is lost (step 37).
 	SetDirty(false);
+	bResult = GetObjectsThisIn()->ForceSave(this);
+	if (!bResult)
+	{
+		SetDirty(true);
+	}
 	return bResult;
 }
 
@@ -714,17 +718,20 @@ void CBaseObject::SetFlag(uint16 uiFlag, bool bFlagValue)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The flags are read and written whole: a reader may be setting the dirty bit (SetDirty) on another thread.  A writer
-// is alone (no reader is reading), so its read, change and write need nothing more.
+// Each change is one read-modify-write: any thread may set the dirty bit (SetDirty) while a writer changes another
+// bit of the same word, and a read, a change and a store would undo the one or the other (ThreadSafetyPlan step 37).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBaseObject::SetFlagWhole(uint16* puiFlags, uint16 uiFlag, bool bFlagValue)
 {
-	uint16	uiFlags;
-
-	uiFlags = AtomicLoadShort(puiFlags);
-	uiFlags = bFlagValue ? (uint16)(uiFlags | uiFlag) : (uint16)(uiFlags & ~uiFlag);
-	AtomicStoreShort(puiFlags, uiFlags);
+	if (bFlagValue)
+	{
+		AtomicOrShort(puiFlags, uiFlag);
+	}
+	else
+	{
+		AtomicAndShort(puiFlags, (uint16)~uiFlag);
+	}
 }
 
 
@@ -948,40 +955,28 @@ bool CBaseObject::TestedForSanity(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every assignment that changes a primitive field calls SetDirty(true), so it doesn't take the lock (ThreadSafetyPlan
-// step 31): already dirty, as it is after the first, it returns; otherwise the bit is set by an atomic OR, by a thread
-// that is reading (ObjectsThreads.h), whose ORs can meet only other readers' (writers wait for readers, and write
-// the flags only then).  A thread that can't read for now, or isn't registered (it is told), takes the lock.
-// SetDirty(false) is a save's, and a writer.
+// Every assignment that changes a primitive field calls SetDirty(true), and it never waits for the object system's
+// lock (ThreadSafetyPlan steps 31 and 37): already dirty, as it is after the first, it returns; otherwise the bit is
+// set by an atomic OR, which a writer's changes to the flags (SetFlagWhole's, each an OR or an AND too) can't undo.
+// So it isn't a way into the object system, and any thread may do it: a thread holding a lock its class's Save takes
+// can't be kept waiting by a flush that waits for that lock.  SetDirty(false) is a save's, and a writer; a save
+// clears the bit before it reads the fields, so an assignment that comes after that marks the object again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBaseObject::SetDirty(bool bDirty)
 {
 	CBaseObject*	pcContainer;
-	uint16			uiFlags;
 
 	if (bDirty)
 	{
 		pcContainer = GetEmbeddingContainer();
-		uiFlags = AtomicLoadShort(&pcContainer->muiFlags);
-		if (uiFlags & OBJECT_FLAGS_DIRTY)
-		{
-			return;
-		}
-		if (!OBJECTS_LOCKING())
-		{
-			AtomicStoreShort(&pcContainer->muiFlags, (uint16)(uiFlags | OBJECT_FLAGS_DIRTY));
-			return;
-		}
-		//A worker's own objects take no lock, and aren't a way into the main object system.
-		if (((gpcObjectsOwn == NULL) || (pcContainer->mpcObjectsThisIn != gpcObjectsOwn)) && ObjectsReadBegins())
+		if (!(AtomicLoadShort(&pcContainer->muiFlags) & OBJECT_FLAGS_DIRTY))
 		{
 			AtomicOrShort(&pcContainer->muiFlags, OBJECT_FLAGS_DIRTY);
-			ObjectsReadEnds(true);
-			return;
 		}
+		return;
 	}
-	SetDirtyLocked(bDirty);
+	SetDirtyLocked(false);
 }
 
 
@@ -1277,6 +1272,18 @@ bool CBaseObject::ContainsPointerTo(CEmbeddedObject* pcEmbedded)
 bool CBaseObject::Save(CObjectWriter* pcFile)
 {
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The lock over this object's fields that its saves take, round the whole of a save (its fields, then its Save), if
+// other threads write its fields while a flush may save it (ObjectsLock.h, CObjectsFieldsLock).  None by default.
+//
+//////////////////////////////////////////////////////////////////////////
+CObjectsFieldsLock* CBaseObject::FieldsLock(void)
+{
+	return NULL;
 }
 
 

@@ -25,6 +25,9 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Class.h"
 
 
+class CObjectsFieldsLock;
+
+
 //Invalidated: the object in the database has changed and the one in memory must be reloaded.  Nothing sets it yet.
 #define OBJECT_FLAGS_INVALIDATED				  0x04
 
@@ -147,6 +150,7 @@ public:
 
 			bool					Save(CObjectWriter* pcFile) override;
 			bool					Load(CObjectReader* pcFile) override;
+	virtual	CObjectsFieldsLock*		FieldsLock(void);
 
 			OIndex					GetIndex(void) const override;
 			void					FreeIdentifiers(void) override;
