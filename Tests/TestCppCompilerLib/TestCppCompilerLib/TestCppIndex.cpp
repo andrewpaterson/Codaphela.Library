@@ -475,6 +475,26 @@ void TestCppSemanticPassExceptionsOff(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pointer to a member function is two pointers wide, 16 bytes on the
+// host: a value the compiler does, not an integer too wide for it
+// (CCPPUnit::Supported; HCP65-IDE IncludesPlan.txt H4).  An __int128 is
+// still one.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppSemanticPassMemberPointers(void)
+{
+	AssertTrue(TestCppSemanticPassCheck(
+		"struct C { int Twice(int a) { return a + a; } };\n"
+		"typedef int (C::*CFunc)(int);\n"
+		"int Call(C* pc, CFunc fOperation) { return (pc->*fOperation)(1); }\n"
+		"int Pass(C* pc, CFunc fOperation) { CFunc fCopy = fOperation; return Call(pc, fCopy); }\n"
+		"int F(void) { C c; return Pass(&c, &C::Twice); }\n"));
+	AssertFalse(TestCppSemanticPassCheck("int F(void) { __int128 i = 1; return (int)i; }\n"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A lambda's body is checked where the lambda is, whether or not anything
 // calls it: what is wrong in it is found, a lambda in it too.
 //
@@ -3084,6 +3104,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassLambdaBodies();
 	TestCppSemanticPassDeclarations();
 	TestCppSemanticPassExceptionsOff();
+	TestCppSemanticPassMemberPointers();
 	TestCppSemanticPassUndeclaredTypes();
 	TestCppSemanticPassRecordedEnum();
 	TestCppSemanticPassHost();

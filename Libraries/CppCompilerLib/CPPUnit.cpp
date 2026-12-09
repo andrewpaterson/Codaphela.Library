@@ -1505,12 +1505,13 @@ void CCPPUnit::AddParameters(CCPPFunction* pcFunction, CCPPSyntaxDeclarator* pcD
 //////////////////////////////////////////////////////////////////////////
 //
 // Whether the compiler can do a value of psType: an error at pcNode (and
-// false) for an integer wider than 64 bits.
+// false) for an integer wider than 64 bits.  A pointer to a member function
+// is two pointers, 16 bytes on the host, and is no integer.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnit::Supported(SCPP65Type* psType, CCPPSyntax* pcNode)
 {
-	if (psType->IsScalar() && (psType->iBytes > 8))
+	if (psType->IsScalar() && (psType->eKind != CPP65TK_MemberPointer) && (psType->iBytes > 8))
 	{
 		return mcDiagnostics.Error(pcNode, "Integers wider than 64 bits are not supported by the compiler");
 	}
