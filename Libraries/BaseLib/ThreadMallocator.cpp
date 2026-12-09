@@ -222,6 +222,31 @@ void CThreadMallocatorArena::FreeToChunk(void* pv)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Its thread is ending: what other threads freed into it is taken back, the front lists are emptied into it, and
+// every chunk with nothing allocated goes back to the operating system, the one kept too.  What other threads free
+// into it afterwards waits for the thread that takes it next (ThreadSafetyPlan.txt question 5).
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadMallocatorArena::Empty(void)
+{
+	SThreadMallocatorChunk*		psChunk;
+
+	TakeRemote();
+	FlushFront(0);
+
+	psChunk = mpsFreeChunk;
+	if (psChunk && IsRegionFree(psChunk + 1))
+	{
+		mpsFreeChunk = NULL;
+		RemoveRegion(psChunk + 1);
+		muiNumChunks--;
+		SystemMemoryUnmap(psChunk, psChunk->uiBytes);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CThreadMallocatorArena::AddChunk(void)
@@ -378,12 +403,13 @@ CThreadMallocatorArena* CThreadMallocator::TakeArena(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The thread that had pcArena is ending.  What is allocated in it stays where it is, and is freed into it (its
-// remote list) by whichever threads free it, for the thread that takes the arena next.
+// The thread that had pcArena is ending.  It empties the arena first (Empty).  What is allocated in it stays where it
+// is, and is freed into it (its remote list) by whichever threads free it, for the thread that takes the arena next.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadMallocator::ReleaseArena(CThreadMallocatorArena* pcArena)
 {
+	pcArena->Empty();
 	mcLock.Lock();
 	pcArena->mbInUse = false;
 	mcLock.Unlock();

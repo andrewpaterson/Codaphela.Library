@@ -394,10 +394,13 @@ Mine, asked one at a time with measurements.
   shares stored objects among threads.  Added by the first program that does (step 33).
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
-- [`CThreadMallocator`] holds more than malloc when demand falls (2026-12-08): a thread that ends leaves its arena
-  as it is, with its front lists, an empty chunk and what other threads free into it afterwards, until a new thread
-  takes it (102 MB with nothing live after 30 minutes on 12 threads, malloc 17 MB).  Its realloc doubling a block
-  from 16 to 4096 bytes is about three times glibc's (about 95 ns to 30), where the prototype was faster.
+- [`CThreadMallocator`] empties a thread's arena as the thread ends (2026-12-09,
+  [`CThreadMallocatorArena::Empty`]): with every thread ended, 33 MB resident after 12 threads where it was 201
+  (glibc 35).  The cost is a thread that starts after one ended: it maps and touches fresh chunks, so the speed
+  patterns that start threads for each measurement are 1.3 to 3 times slower; threads that live (a pool) don't pay
+  it.  While threads run it still holds more than glibc when demand falls (their front lists and kept chunks).  Its
+  realloc doubling a block from 16 to 4096 bytes is about three times glibc's (about 95 ns to 30), where the
+  prototype was faster.
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
   worth 1.8 ns more on MSVC; tried on g++ (2026-12-08) it was four instructions more and a tenth of a nanosecond

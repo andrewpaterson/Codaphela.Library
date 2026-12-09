@@ -458,7 +458,8 @@ static void TestMallocatorLongStart(STestMallocatorLongThread* psThread, int64 i
 //////////////////////////////////////////////////////////////////////////
 //
 // Logs the live and resident megabytes every TEST_THREAD_MALLOCATOR_LONG_LOG, and asserts that the second cycle's
-// most resident is within a quarter (and 16 MB) of the first's.
+// most resident is within a quarter (and 16 MB) of the first's, and that when every thread has ended what is resident
+// is about what is live (half as much again, 16 MB and 3 MB a thread).
 //
 //////////////////////////////////////////////////////////////////////////
 static void TestThreadMallocatorLong(void)
@@ -475,6 +476,7 @@ static void TestThreadMallocatorLong(void)
 	int64						iRunLength;
 	int64						iBaseline;
 	int64						iResident;
+	int64						iEndedResident;
 	int64						aiMostResident[2];
 	int64						iLive;
 	int64						iLiveEnded;		//What threads that have ended left live (blocks in the shared slots).
@@ -561,6 +563,10 @@ static void TestThreadMallocatorLong(void)
 		}
 	}
 
+	//Every thread has ended: what is resident is what the shared slots hold and what the allocator keeps.
+	iEndedResident = TestMallocatorLongResident() - iBaseline;
+	gcLogger.Info2("Long run, every thread ended: live ", IntToString((int)(iLiveEnded >> 20)), " MB, resident ", IntToString((int)(iEndedResident >> 20)), " MB", NULL);
+
 	for (i = 0; i < TEST_THREAD_MALLOCATOR_LONG_SHARED; i++)
 	{
 		if (apvShared[i])
@@ -568,8 +574,13 @@ static void TestThreadMallocatorLong(void)
 			psMallocator->Free(apvShared[i]);
 		}
 	}
+	gcLogger.Info2("Long run, the shared slots freed too: resident ", IntToString((int)((TestMallocatorLongResident() - iBaseline) >> 20)), " MB", NULL);
 	gcLogger.Info2("Long run done: ", IntToString((int)(iOperations / 1000000)), " million swaps, most resident ", IntToString((int)(aiMostResident[0] >> 20)), " MB in the first cycle and ", IntToString((int)(aiMostResident[1] >> 20)), " MB in the second", NULL);
 	AssertTrue(aiMostResident[1] <= aiMostResident[0] + aiMostResident[0] / 4 + ((int64)16 << 20));
+
+	//An ended thread's arena is emptied (ThreadSafetyPlan.txt question 5): 3 minutes at 12 threads left 201 MB
+	//resident before, 33 after (glibc 35).
+	AssertTrue(iEndedResident <= iLiveEnded + iLiveEnded / 2 + ((int64)16 << 20) + (int64)uiThreads * ((int64)3 << 20));
 }
 
 

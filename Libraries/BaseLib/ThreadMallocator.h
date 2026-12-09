@@ -120,6 +120,7 @@ protected:
 	void	FlushFront(lsize uiBytesLeft);
 	bool	AddChunk(void);
 	void	FreeToChunk(void* pv);
+	void	Empty(void);
 	bool	IsValid(void);
 };
 

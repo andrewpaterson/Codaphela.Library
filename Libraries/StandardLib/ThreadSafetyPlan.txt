@@ -1694,7 +1694,8 @@ Steps
       are TestKicadSchemLogicimBoardsCancelled's (ThreadSanitizer, ASan).  threads.md's item is gone, the result in
       its LogiCim paragraph.
 
-  30. CThreadMallocator over long runs, and in Debug.  DONE 2026-12-08; two findings put to the user.
+  30. CThreadMallocator over long runs, and in Debug.  DONE 2026-12-08; the first finding built 2026-12-09 (question
+      5), the second looked into (question 7).
       The problem.  threads.md's Not done: CThreadMallocator was measured in short runs, Release only (the prototype
       2026-11-17, Windows 2026-12-07).  Fragmentation over a long run, and what a Debug build costs, aren't known.
       Every object and plain unknown has been on it since step 23 (decision 9).
@@ -1745,6 +1746,19 @@ Steps
         it at 10.6 against 23.4.  Not looked into: perf isn't allowed here (perf_event_paranoid 4).
         Put to the user: an arena flushed as its thread ends (its remote list taken back, its front lists emptied
         and its empty chunk given back), and whether to look into the realloc doubling.
+      Question 5 built 2026-12-09: CThreadMallocatorArena::Empty, called by ReleaseArena on the ending thread while
+        the arena is still its own.  The long run logs what is resident when every thread has ended, and asserts it
+        is at most live + live / 2 + 16 MB + 3 MB a thread.  3 minutes, Release x64, before / after / glibc, MB
+        resident with every thread ended (live 0): 4 threads 42 / 16 / 14, 12 threads 201 / 33 / 35 (the before
+        build fails the new assertion); during the run, at second 170 with 12 threads, 201 / 102.  Most resident in a
+        cycle unchanged within noise.
+        Its cost, measured (the least of 3, ns, before / after): the single-thread patterns the same; the patterns
+        that start new threads for each measurement slower, as a new thread maps the chunks the last one gave back
+        and faults their pages in: own blocks on 12 threads 9.8 / 17.1, every block freed by another thread on 1
+        thread 28 / 84, on 4 88 / 111.  Keeping the one empty chunk (tried, not kept) gave back half of that speed
+        and almost none of the memory (154 MB at 12 threads).  A program's threads that live (a CJobs pool) don't pay
+        it.  Put to the user.
+        TestBaseLib passes Release and Debug x64, Debug 32-bit, ASan (leaks on) and ThreadSanitizer.
 
   31. SetDirty without the lock.  DONE 2026-12-09 (d1 2026-12-08; d2 to d4 decided by question 4).
       The problem.  threads.md's Not done: CBaseObject::SetDirty is a writer (OBJECTS_WRITE, BaseObject.cpp:936), and
