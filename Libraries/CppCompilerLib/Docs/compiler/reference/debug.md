@@ -21,7 +21,7 @@ are the same on both processors but for the registers they name and the bytes a 
 
 ## Compiling with debug information
 
-<!-- tests TestCPP65DebugMarkersChangeNoCode TestCPPDebugLineTableChangesNoCode -->
+<!-- tests TestCPP65DebugMarkersChangeNoCode TestCPPDebugLineTableChangesNoCode TestCPP65DebugNoLineTable -->
 
 A unit is compiled with its debug information when the build has a line table
 ([`CCPP65Builder`]'s `SetLineTable`).  `hcp65build`, and so the IDE, always sets it, for every
@@ -44,7 +44,9 @@ out (`.line` as well as those above) `#!case TestCPPDebugLineTableChangesNoCode`
 How a project is optimised for the debugger is a separate choice, the `Debug` and `Unoptimised`
 options ([Compile Options](options.md#the-optimiser-and-the-debugger),
 [Building Programs](../building.md)).  They change the code, and what the records can say about it
-([What an optimised build keeps](#what-an-optimised-build-keeps)).
+([What an optimised build keeps](#what-an-optimised-build-keeps)).  They don't need the line table:
+compiled for the debugger without one, a unit keeps its variables' slots as it would with one, a
+member function's `this` among them, and has no records `#!case TestCPP65DebugNoLineTable`.
 
 ## The line table
 
