@@ -26,7 +26,7 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //The memories a walk reads.  A computer with a user mode sees other memory there at the same addresses (the HCP65's
 //processes, each its own); one without has only the kernel's.  A kernel's interrupt from user mode is called from user
-//mode's code (EAsmDebugEntry's ADE_UserInterrupt).
+//mode's code (a kind of entry of the processor's: Assembler65Lib's ADE_UserInterrupt).
 enum EAsmStackSpace
 {
 	ASS_Kernel,

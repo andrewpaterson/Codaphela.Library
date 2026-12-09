@@ -25,6 +25,7 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Chars.h"
 #include "BaseLib/ChunkFile.h"
 #include "BaseLib/HashMapString.h"
+#include "AsmDebugProcessor.h"
 
 
 #define ASM_DEBUG_RECORDS_MAGIC		"Asm65DebugRecords"
@@ -33,59 +34,6 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 #define ASM_DEBUG_NONE			0xFFFFFFFF		//No type, function or section.
 #define ASM_DEBUG_ABSOLUTE		0xFFFFFFFE		//A place's section once linked: its offset is its address.
 #define ASM_DEBUG_FRAME			0xFF			//A function's variables are from its frame address (SAsmDebugFunction::uiBase).
-#define ASM_DEBUG_REGISTERS		8				//The most registers a processor has for a debugger.
-
-
-//The processor a program's records are for.
-enum EAsmDebugProcessor
-{
-	ADP_None,
-	ADP_W65C816,
-	ADP_65C64,
-};
-
-
-//The registers the records name (a frame's register, a saved register, the variables' base), by each processor's own
-//names (AsmDebugRegisterName), S first for every processor.
-enum EAsmW65C816DebugRegister
-{
-	AW65DR_S,
-	AW65DR_D,
-	AW65DR_C,
-	AW65DR_X,
-	AW65DR_Y,
-	AW65DR_P,
-	AW65DR_Count,
-};
-
-
-enum EAsm65C64DebugRegister
-{
-	A65DR_S,
-	A65DR_V,
-	A65DR_W,
-	A65DR_A,
-	A65DR_B,
-	A65DR_X,
-	A65DR_Y,
-	A65DR_P,
-	A65DR_Count,
-};
-
-
-#define ASM_DEBUG_S		0		//S is each processor's first register.
-
-
-//How a function is got to, so what is above S as it starts: where its caller goes on.
-enum EAsmDebugEntry
-{
-	ADE_Long,		//jsl: the return address less one, three bytes.
-	ADE_Short,		//jsr: the return address less one, two bytes, in the function's own bank.
-	ADE_Interrupt,	//An interrupt (or cop, brk): P, then the address it goes back to, three bytes.
-	ADE_UserInterrupt,	//A kernel's interrupt (or call) from user mode: as ADE_Interrupt, its caller in user mode's memory.
-};
-
-
 //How a function's frame address (S as its caller had it just before the call: the return address is just below it) is
 //found while its body runs (DebuggerPlan.txt's frame model).  Its saved registers are at places from it.  Before its
 //body (the prologue), and after its epilogue starts, a stack walker follows its instructions instead.
@@ -176,7 +124,7 @@ struct SAsmDebugFunction
 	SAsmDebugPlace		sStart;
 	uint32				uiEnd;
 	uint32				uiBody;
-	uint8				uiEntry;		//EAsmDebugEntry.
+	uint8				uiEntry;		//The processor's kind of entry (CAsmDebugProcessor::GetEntryName).
 	uint8				uiFrame;		//EAsmDebugFrame,
 	uint8				uiFrameRegister;	//from this register,
 	int32				iFrameOffset;
@@ -310,7 +258,8 @@ protected:
 	CArrayAsmDebugRanges		masRanges;
 	CArrayAsmDebugInlines		masInlines;
 	CArrayAsmDebugSpans			masSpans;
-	uint8						muiProcessor;	//EAsmDebugProcessor.
+	uint8						muiProcessor;	//The processor's number (CAsmDebugProcessor::GetNumber).
+	const CAsmDebugProcessor*	mpcProcessor;	//Its description, if the records' writer gave it (SetProcessor).
 	CHashMapString<uint32>		mcTypeKeys;		//Each type's index by its key.
 	CArrayUint32				mauiFunctionOrder;	//The functions' indices in address order (Sort), for FindFunction.
 
@@ -319,9 +268,9 @@ public:
 	void					Kill(void);
 	void					Clear(void);
 
-	SAsmDebugFunction*		AddFunction(const char* szName, uint32 uiSection, uint32 uiOffset, EAsmDebugEntry eEntry, uint32 uiResult = ASM_DEBUG_NONE);
-	void					SetProcessor(EAsmDebugProcessor eProcessor);
-	EAsmDebugProcessor		GetProcessor(void) const;
+	SAsmDebugFunction*		AddFunction(const char* szName, uint32 uiSection, uint32 uiOffset, uint8 uiEntry, uint32 uiResult = ASM_DEBUG_NONE);
+	void					SetProcessor(const CAsmDebugProcessor* pcProcessor);
+	uint8					GetProcessor(void) const;
 	bool					SetFrame(uint32 uiBody, EAsmDebugFrame eFrame, uint8 uiRegister, int32 iOffset, int32 iAdjust);
 	bool					SetBase(uint8 uiRegister);
 	bool					AddSaved(uint32 uiWhat, bool bMemory, uint8 uiBytes, int32 iOffset);
@@ -378,12 +327,6 @@ protected:
 	void					AddMemberTo(SAsmDebugMember* psSource, uint32 uiType);
 	void					AddGlobalTo(const char* szName, uint32 uiType, uint32 uiAddress, uint32 uiFunction, int32 iInline);
 };
-
-
-EAsmDebugProcessor		AsmDebugProcessorNamed(const char* szName);
-const char*		AsmDebugRegisterName(EAsmDebugProcessor eProcessor, size uiRegister);
-size			AsmDebugNumRegisters(EAsmDebugProcessor eProcessor);
-uint8			AsmDebugRegisterBytes(EAsmDebugProcessor eProcessor, size uiRegister);
 
 
 #endif // __ASM_DEBUG_RECORDS_H__

@@ -21,6 +21,9 @@
     <ClInclude Include="AsmDebugInfo.h">
       <Filter>Header</Filter>
     </ClInclude>
+    <ClInclude Include="AsmDebugProcessor.h">
+      <Filter>Header</Filter>
+    </ClInclude>
     <ClInclude Include="AsmDebugRecords.h">
       <Filter>Header</Filter>
     </ClInclude>

@@ -10,7 +10,8 @@ the implementation is in another repository.
 Why: CommonLibraries' libraries included Assembler65Lib's headers from HCP65 (CppCompilerLib in 11 files,
 EmulatorDebugLib's profiler), so CommonLibraries couldn't be built or tested without HCP65 checked out beside it, and
 a change across both needed commits in both, in the right order.  I'm not a fan of that.  Being moved in steps; the
-profile, the debug data, the interfaces and the 65 back end are done (2026-12-08).
+profile, the debug data, the interfaces and the 65 back end are done (2026-12-08), and the records' processors
+(2026-12-09).
 
 ## What is in it
 
@@ -34,6 +35,7 @@ And the interfaces a toolchain implements:
 | [`CAsmLibrary`] | Objects linked as a library, only those another object needs; it makes the objects it holds. | [`CAsm65Library`] |
 | [`CAsmAssembler`] | A source in, an object out. | [`CAsm65C64Assembler`], [`CAsmW65C816Assembler`] |
 | [`CAsmLinker`] | Objects and libraries in, a placed program, its line table and debug info out, with the toolchain's settings: where the text starts and must end, banks, missing labels stubbed, what nothing uses left out, lazy functions, a late part. | [`CAsm65Linker`] |
+| [`CAsmDebugProcessor`] | A processor as debug records name it: its number in them, its name, its registers (the stack pointer first) with their names and sizes, and its kinds of entry. | [`CAsm65DebugProcessor`], one for each processor ([`Asm65DebugProcessor`]) |
 
 The names lost the 65 as they moved: `CAsm65Profile` is [`CAsmProfile`], `CAsm65LineTable` is [`CAsmLineTable`],
 and so on.  The line table's and the records' magic strings are still `Asm65LineTable` and `Asm65DebugRecords`,
@@ -77,10 +79,15 @@ object's at their addresses and makes the program's [`CAsmDebugInfo`] ([Debug Re
 The 65 object holds its records ([`CAsm65Object::GetDebug`]) except in the HCP65 kernal, which reads objects but not
 their records: it includes the records' header and compiles none of AssemblerLib.
 
-The records name the processor they are for, its registers and how a function is got to, and these are still the
-65's: the W65C816's and the 65C64's register names and sizes ([`AsmDebugRegisterName`]) and a function's entry by
-`jsl`, `jsr` or an interrupt ([`EAsmDebugEntry`]).  They are to go back to Assembler65Lib, behind a description of a
-processor that AssemblerLib asks for.
+The records name the processor they are for, its registers and how each function is got to, but AssemblerLib names
+no processor: to it they are numbers.  What they mean is the toolchain's, described by a [`CAsmDebugProcessor`]: its
+registers, their names and the bytes each is saved as, and its kinds of entry.  The assembler gives the records its
+processor's description ([`CAsmDebugRecords::SetProcessor`]), which keep its number and fill in the size of a register
+saved for a caller; the records' file is as before.  Whoever reads records gets the description for their number
+([`CAsmDebugRecords::GetProcessor`]) from the toolchain and passes it to what needs it, as it makes a stack walker:
+the 65's are Assembler65Lib's ([`Asm65DebugProcessor`], [`Asm65DebugProcessorNamed`] for the processor an emulator
+names), the W65C816's and the 65C64's registers and a function's entry by `jsl`, `jsr` or an interrupt
+([`EAsm65DebugEntry`]).
 
 A stack walk is Assembler65Lib's ([`CAsm65StackWalker`]); what it finds, the frames, is here, for the debuggers that
 show them.  A stopped processor's registers are read into an [`SAsmStackRegisters`] by the toolchain that knows the
@@ -118,6 +125,8 @@ AssemblerLib has no suite of its own; what uses it tests it:
   ([`CBuildConfiguration::GetToolchainTarget`]) (2026-12-08).
 - What an instruction does, for the profile, is MicroprocessorLib's, for both processors; the counter takes a
   described step (2026-12-08).
+- The records' processors, registers and kinds of entry are the toolchain's, behind a description AssemblerLib
+  declares and Assembler65Lib implements for each processor, passed in by whoever reads them (2026-12-09).
 - The counter moved whole, with no counter interface: it has only one implementation, which knows no processor, and
   the debug server's profiler holds one (2026-12-08).
 - W65C816 profiles count direct page accesses through `[dp]` and `[dp],y` too (2026-12-08): Assembler65Lib's opcode

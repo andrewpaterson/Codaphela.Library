@@ -40,7 +40,8 @@ void CAsmDebugRecords::Init(void)
 	masSpans.Init();
 	mcTypeKeys.Init();
 	mauiFunctionOrder.Init();
-	muiProcessor = ADP_None;
+	muiProcessor = ASM_DEBUG_NO_PROCESSOR;
+	mpcProcessor = NULL;
 }
 
 
@@ -105,13 +106,14 @@ void CAsmDebugRecords::Clear(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A function starting at the place, got to as eEntry says and returning
+// A function starting at the place, got to as the processor's kind of
+// entry uiEntry says (CAsmDebugProcessor::GetEntryName) and returning
 // uiResult, with no frame (its body is all of it) until SetFrame, running
 // to its section's end unless EndFunction ends it first.  Its variables
 // are the ones added after it.
 //
 //////////////////////////////////////////////////////////////////////////
-SAsmDebugFunction* CAsmDebugRecords::AddFunction(const char* szName, uint32 uiSection, uint32 uiOffset, EAsmDebugEntry eEntry, uint32 uiResult)
+SAsmDebugFunction* CAsmDebugRecords::AddFunction(const char* szName, uint32 uiSection, uint32 uiOffset, uint8 uiEntry, uint32 uiResult)
 {
 	SAsmDebugFunction*		psFunction;
 
@@ -121,7 +123,7 @@ SAsmDebugFunction* CAsmDebugRecords::AddFunction(const char* szName, uint32 uiSe
 	psFunction->sStart.uiOffset = uiOffset;
 	psFunction->uiEnd = ASM_DEBUG_NONE;
 	psFunction->uiBody = uiOffset;
-	psFunction->uiEntry = (uint8)eEntry;
+	psFunction->uiEntry = uiEntry;
 	psFunction->uiFrame = ADF_FollowS;
 	psFunction->uiFrameRegister = ASM_DEBUG_S;
 	psFunction->iFrameOffset = 0;
@@ -140,13 +142,15 @@ SAsmDebugFunction* CAsmDebugRecords::AddFunction(const char* szName, uint32 uiSe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The processor the records are for: the assembler's, the linker's from
-// its objects.
+// The processor the records are for, described by the toolchain that
+// writes them: the assembler's.  The records keep its number; the linker's
+// are its objects'.
 //
 //////////////////////////////////////////////////////////////////////////
-void CAsmDebugRecords::SetProcessor(EAsmDebugProcessor eProcessor)
+void CAsmDebugRecords::SetProcessor(const CAsmDebugProcessor* pcProcessor)
 {
-	muiProcessor = (uint8)eProcessor;
+	mpcProcessor = pcProcessor;
+	muiProcessor = pcProcessor ? pcProcessor->GetNumber() : ASM_DEBUG_NO_PROCESSOR;
 }
 
 
@@ -199,7 +203,8 @@ bool CAsmDebugRecords::SetBase(uint8 uiRegister)
 //////////////////////////////////////////////////////////////////////////
 //
 // What the last function saved for its caller, at its frame address plus
-// iOffset: register uiWhat, or (bMemory) uiBytes at address uiWhat.
+// iOffset: register uiWhat, as many bytes as the processor saves it as
+// (SetProcessor's), or (bMemory) uiBytes at address uiWhat.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CAsmDebugRecords::AddSaved(uint32 uiWhat, bool bMemory, uint8 uiBytes, int32 iOffset)
@@ -215,7 +220,7 @@ bool CAsmDebugRecords::AddSaved(uint32 uiWhat, bool bMemory, uint8 uiBytes, int3
 	psSaved = masSaved.Add();
 	psSaved->uiWhat = uiWhat;
 	psSaved->bMemory = bMemory;
-	psSaved->uiBytes = bMemory ? uiBytes : AsmDebugRegisterBytes((EAsmDebugProcessor)muiProcessor, uiWhat);
+	psSaved->uiBytes = (bMemory || !mpcProcessor) ? uiBytes : mpcProcessor->GetRegisterBytes(uiWhat);
 	psSaved->iOffset = iOffset;
 	psFunction->uiNumSaved++;
 	return true;
@@ -553,9 +558,10 @@ void CAsmDebugRecords::Append(CAsmDebugRecords* pcSource, CArrayUint32* pauiSect
 	SAsmDebugGlobal*		psSourceGlobal;
 	uint32					uiAddress;
 
-	if (muiProcessor == ADP_None)
+	if (muiProcessor == ASM_DEBUG_NO_PROCESSOR)
 	{
 		muiProcessor = pcSource->muiProcessor;
+		mpcProcessor = pcSource->mpcProcessor;
 	}
 
 	//Each of the source's types is one of these, by its key: an existing one, or one added to be described next.
@@ -617,7 +623,7 @@ void CAsmDebugRecords::Append(CAsmDebugRecords* pcSource, CArrayUint32* pauiSect
 			continue;
 		}
 		auiFunctions.Add((uint32)masFunctions.NumElements());
-		psFunction = AddFunction(psSourceFunction->szName.Text(), ASM_DEBUG_ABSOLUTE, uiAddress + psSourceFunction->sStart.uiOffset, (EAsmDebugEntry)psSourceFunction->uiEntry, MapType(psSourceFunction->uiResult, &auiTypes));
+		psFunction = AddFunction(psSourceFunction->szName.Text(), ASM_DEBUG_ABSOLUTE, uiAddress + psSourceFunction->sStart.uiOffset, psSourceFunction->uiEntry, MapType(psSourceFunction->uiResult, &auiTypes));
 		psFunction->uiEnd = uiAddress + psSourceFunction->uiEnd;
 		psFunction->uiBody = uiAddress + psSourceFunction->uiBody;
 		psFunction->uiFrame = psSourceFunction->uiFrame;
@@ -1189,7 +1195,7 @@ int32 CAsmDebugRecords::FindInline(SAsmDebugFunction* psFunction, uint32 uiAddre
 }
 
 
-EAsmDebugProcessor CAsmDebugRecords::GetProcessor(void) const { return (EAsmDebugProcessor)muiProcessor; }
+uint8 CAsmDebugRecords::GetProcessor(void) const { return muiProcessor; }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1669,77 +1675,3 @@ bool CAsmDebugRecords::IsWhole(void)
 	return IsValid();
 }
 
-
-//The registers' names, as the debug directives write them, in EAsmW65C816DebugRegister's and EAsm65C64DebugRegister's
-//orders, and their widths in bytes.
-static const char*	gaszAsmW65C816DebugRegisters[AW65DR_Count] = { "S", "D", "C", "X", "Y", "P" };
-static const uint8	gauiAsmW65C816DebugRegisterBytes[AW65DR_Count] = { 2, 2, 2, 2, 2, 1 };
-static const char*	gaszAsm65C64DebugRegisters[A65DR_Count] = { "S", "V", "W", "A", "B", "X", "Y", "P" };
-static const uint8	gauiAsm65C64DebugRegisterBytes[A65DR_Count] = { 4, 4, 4, 8, 8, 8, 8, 2 };
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The processor an emulator names szName ("W65C816", "65C64"), ADP_None
-// for one with no debug records.
-//
-//////////////////////////////////////////////////////////////////////////
-EAsmDebugProcessor AsmDebugProcessorNamed(const char* szName)
-{
-	if (StringCompare(szName, "W65C816") == 0)
-	{
-		return ADP_W65C816;
-	}
-	if (StringCompare(szName, "65C64") == 0)
-	{
-		return ADP_65C64;
-	}
-	return ADP_None;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many registers the processor has for a debugger.
-//
-//////////////////////////////////////////////////////////////////////////
-size AsmDebugNumRegisters(EAsmDebugProcessor eProcessor)
-{
-	switch (eProcessor)
-	{
-	case ADP_W65C816:	return AW65DR_Count;
-	case ADP_65C64:		return A65DR_Count;
-	default:			return 0;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The processor's uiRegister's name, NULL past its last.
-//
-//////////////////////////////////////////////////////////////////////////
-const char* AsmDebugRegisterName(EAsmDebugProcessor eProcessor, size uiRegister)
-{
-	if (uiRegister >= AsmDebugNumRegisters(eProcessor))
-	{
-		return NULL;
-	}
-	return (eProcessor == ADP_W65C816) ? gaszAsmW65C816DebugRegisters[uiRegister] : gaszAsm65C64DebugRegisters[uiRegister];
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many bytes the processor's uiRegister is, as it is saved; 0 for
-// none.
-//
-//////////////////////////////////////////////////////////////////////////
-uint8 AsmDebugRegisterBytes(EAsmDebugProcessor eProcessor, size uiRegister)
-{
-	if (uiRegister >= AsmDebugNumRegisters(eProcessor))
-	{
-		return 0;
-	}
-	return (eProcessor == ADP_W65C816) ? gauiAsmW65C816DebugRegisterBytes[uiRegister] : gauiAsm65C64DebugRegisterBytes[uiRegister];
-}

@@ -76,6 +76,7 @@
     <ClInclude Include="AsmAssembler.h" />
     <ClInclude Include="AsmChunks.h" />
     <ClInclude Include="AsmDebugInfo.h" />
+    <ClInclude Include="AsmDebugProcessor.h" />
     <ClInclude Include="AsmDebugRecords.h" />
     <ClInclude Include="AsmErrors.h" />
     <ClInclude Include="AsmLibrary.h" />
