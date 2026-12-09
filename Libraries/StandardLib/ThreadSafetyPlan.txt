@@ -1909,7 +1909,7 @@ Steps
         VirtualTexturePlan.txt is superseded and not added to: SupportLibPlan.txt's D6 names this step instead (its
         jobs never touch the object system, so the virtual texture doesn't need a, b or d yet).
 
-  34. MSVC's stack Ptr copy and drop.  Tried 2026-12-08, not kept: g++ gains nothing; keeping it is put to the user.
+  34. MSVC's stack Ptr copy and drop.  CLOSED 2026-12-09: tried, no gain on g++ or MSVC, dropped (question 10).
       The problem.  threads.md's Not done: one thread on MSVC is 41.6 ns to g++'s 34 on the same machine (2026-12-07,
       after CFreeList's divide was made 32-bit and done once a Remove).  What is left is mostly the copy's side,
       CFreeList::Add.  A reciprocal multiply in place of the divide looked worth 1.8 ns more, but the try crashed
@@ -2021,3 +2021,13 @@ Decided 2026-12-09 (asked one at a time), not built:
       Wine (~/msvc), whose clock isn't Windows': its instruction counts, or the user's Windows machine for the clock.
   Q7. Step 30's second finding, realloc doubling about three times glibc's: "Look into it"; fixed if a slip, put to
       the user if the fix is a design change.  Done 2026-12-09: a slip in the measurement (step 30).
+Decided 2026-12-09 (asked one at a time), not built:
+  Q8. The deadlock found building step 31 (a class's lock held round an assignment that dirties, against a flush
+      whose Save takes that lock): "Fix it in code", so that an assignment never waits on the object system's lock.
+      To be designed and planned first, and put to the user before it is built.
+  Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
+      setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
+      empty chunk kept, or emptied with its empty chunks given back (as built).  Which is the default is still to
+      ask.
+  Q10. Step 34's reciprocal patch: "Drop it".  Step 34 is closed; the patch stays in
+      documents/ThreadSafetyPrototype as the record.
