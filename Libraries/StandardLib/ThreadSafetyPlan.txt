@@ -1988,6 +1988,122 @@ Steps
         failures); ReleaseArena without EmptyIdleArenas fails the second (3).  TestBaseLib passes Release and Debug
         x64, Debug 32-bit, ASan (leaks on) and ThreadSanitizer; the changed files compile with MinGW, 32 and 64.
 
+  37. An assignment that never waits for the lock (question 8).  PLANNED 2026-12-09; its questions 11 and 12 to the
+      user before it is built.
+      The problem.  The contract (threads.md, The contract) tells a class whose fields other threads write while a
+      flush may run to save under its own lock: a CMutex the class takes in its Save and its threads take round
+      their assignments.  That can deadlock.  Thread T holds the class's lock M and assigns a primitive field of an
+      object X that isn't dirty.  The assignment marks X dirty (CPrimitive::Assign, CPrimitiveObject::SetDirty,
+      CBaseObject::SetDirty(true)), which is a way into the object system: since step 31 as a reader, before it
+      as a writer.  Either way it waits while a writer holds the lock (ObjectsReadBeginsAfterWriter waits while
+      the lock is held).  Meanwhile the home thread is the writer: CObjects::Flush, under the lock, saves each
+      dirty object, and when it reaches an object Y of the same class, Y's Save takes M, which T holds.  Neither
+      thread moves.  The save of a dirty stored object as it is freed (CObjects::SaveStoredDirty, inside a Free,
+      under the lock) meets T the same way.  Since step 31 only the first assignment after a save can wait (an
+      assignment to an object that is dirty already returns without coming in), but that's still one wait for
+      every object the flush cleaned.
+      No program does this today: none of the 231 Save(CObjectWriter*) methods in the five repositories takes a
+      lock, and only Sculpt and the emulator switch the locking on, neither with a database.  The hazard is in the
+      contract's own advice, so it's fixed before a program follows that advice.
+      A second fault, found looking at it.  Every save clears the dirty flag after it saves: CBaseObject::Flush
+      (ForceSave, then SetDirty(false)), the save after destroying (Objects.cpp, ForceSave then SetDirty(false)) and
+      SaveStoredDirty.  An assignment between the save's reading the fields and the clear finds the object dirty,
+      returns, and its change is never saved: the next flush finds the object clean.  With the class's lock round
+      the assignment and in Save it still happens, in the gap after Save lets go of M.  Fixed here too, as it is
+      the same code and the same test catches both.
+      What the user decided (question 8): fixed in code, so that an assignment never waits for the object
+      system's lock; planned and put to the user before it is built.
+
+      Part A: marking an object dirty never waits.
+      a1. Every write to an object's flags (CBaseObject::SetFlag's SetFlagWhole, BaseObject.cpp) becomes an atomic
+          read-modify-write: AtomicOrShort to set a bit, a new AtomicAndShort (BaseLib/Atomic.h, all three sections:
+          __atomic_fetch_and relaxed on g++, _InterlockedAnd16 on MSVC, plain on __LIBC65__) to clear one.  Today a
+          writer reads the word, changes it and stores it whole, which is safe only because no thread writes the
+          word while a writer runs (step 31's readers wait).  Part A lets assignments mark objects dirty while a
+          writer runs, so a writer's whole store could undo a mark, and a mark could undo a writer's bit (STORED,
+          set by ForceSave beside a thread marking the same object dirty).
+          The cost: about eight flags written in an object's life (made, allocated, its class, Init, Kill, freed,
+          stored, weakly held), each now a locked instruction, about 20 cycles where a store is one.  Measured
+          (a5) against OMalloc and free's 5350 instructions.  If it shows, the flags written only while no other
+          thread can reach the object (made, allocated, class, Init, Kill, freed) keep the plain store and the rest
+          take the read-modify-write; that narrower version is put to the user, as it rests on a rule (no thread
+          reaches an object before its Init or after its Kill) that nothing checks.
+      a2. CBaseObject::SetDirty(true): the dirty bit read (relaxed); if set it returns; otherwise AtomicOrShort and
+          return.  No reader flag, no lock, no OBJECTS_LOCKING branch (the off branch's plain store is kept only if
+          a5 shows the locked OR costs one thread something: it runs once an object between saves).  An assignment
+          is then not a way into the object system at all: an unregistered thread may assign fields (the noted
+          item 5 of 2026-12-09, an unregistered thread's assignment to a dirty object not reported, becomes the
+          rule rather than a gap), and the ways in counted by the tests go down by the assignments.
+          SetDirty(false) stays a writer's (SetDirtyLocked).
+      a3. The saves clear first: CBaseObject::Flush, the save after destroying and SaveStoredDirty clear the dirty
+          flag, then save, and set it again if the save failed.  NeedsSaving is asked before the clear.  An
+          assignment after the clear marks the object again: at worst it is saved twice, never not at all.
+          CObjects::Flush without a database only clears (nothing saved, nothing lost); ObjectReader's clear after
+          a load is of an object no other thread can reach yet; CHollowObject's constructor's is overwritten (its
+          own comment says so) and is left.
+      a4. Memory order.  With the class's lock round the assignment and in Save, the lock orders the field's
+          write and Save's read, and the dirty bit is only a flag: relaxed is enough.  Without a lock of the
+          class's own, a field written while a flush reads it is the class's race, as now; the contract says so.
+          On x86 a relaxed load of the bit after the field's store can be reordered before it (store to load), so
+          without the class's lock a change can be lost even with a3; with it, it can't.  The page says the lock is
+          what makes it safe.
+      a5. Measured, the same commit but the change, Release x64, callgrind with the clock beside it:
+          TestObjectsSpeed's OMalloc and free, its one-thread Int32 assignment (42 instructions now), and its
+          threads assigning their own objects and a shared one (step 31's table).  The flags' read-modify-writes
+          counted in OMalloc and free; a1's narrower version only if the whole one costs more than noise.
+      a6. Tests (TestObjectsThreads.cpp, a database as TestObjectDirty's):
+          TestObjectsThreadsAssignUnderClassLockWhileFlushing: a test class whose Save takes the test's CMutex.
+            Threads assign its Int32 fields under that mutex, round after round, on objects that are stored; the
+            home thread flushes in a loop meanwhile.  It finishes (before the change it deadlocks: the mutant run
+            is under timeout, which says so).
+          TestObjectsThreadsNoLostAssignment: the same, each thread counting up a field of its own objects; when
+            the threads have stopped the home thread flushes once more, the objects are evicted and loaded again,
+            and every field is the last value assigned.  Before a3 some are older.
+          EveryPointerWayIn: an assignment that dirties is 0 ways in and 0 reads (was 1 and 1).
+          An unregistered thread assigning a field with the locking on isn't reported (the test that says so is
+            changed, and says it isn't a way in).
+          Mutants (the harness): SetFlagWhole's plain store back (the lost-update test, or a lost STORED bit, must
+            fail); the clear after the save back (the lost-update test must fail); SetDirty through the reader
+            again (the deadlock test must time out).  TestStandardLib whole under ThreadSanitizer (nothing
+            reported) and ASan, Release x64, Debug 32-bit; TestWindowLib and TestSupportLib; the 65 suites
+            (TestStandardLib65 on both processors) as Atomic.h and BaseObject.cpp change for them too.
+      a7. threads.md: the contract's last rule rewritten (assigning a primitive field never comes into the object
+          system; a class whose fields threads write while a flush may run guards them with its own lock, taken in
+          its Save and round each assignment, and the save can't lose one); level 2's section on SetDirty; the
+          Measurements rows; the decision.
+
+      Part B: what Part A leaves.  Only an assignment stops waiting.  Anything else a thread does with objects
+      while it holds the class's lock is still a way in that waits for a writer: copying or dropping a Ptr
+      (reading a pointer field into a stack Ptr), pointing a field at another object, adding to a collection,
+      OMalloc, loading a hollow by operator->.  If the class's Save takes that lock, the same deadlock follows.
+      The contract already has this rule for a Free (a Free must not take a lock another thread holds while it uses
+      objects); a Save under a flush is the same case and the page doesn't say so.  Question 11 decides what more
+      is done; question 12 whether the saves move out of the lock.
+      Question 11: a thread holding the lock its class's Save takes, coming into the object system.
+        Recommended: the rule, and a Debug build that catches it.  threads.md says it beside the Free rule: a
+          lock a class's Save or Kill takes isn't held while its thread copies, drops or points a Ptr, changes a
+          collection, allocates or loads; assigning primitive fields under it is fine (Part A).  StandardLib gets
+          CObjectsFieldsLock, a CMutex a class uses for this (Lock and Unlock count, per thread, the ones held); in
+          a Debug build every way in (CObjectsGuard's constructor and ObjectsReadBegins) with the locking on and
+          the count above zero is reported, counted as ObjectsNumThreadErrors counts an unregistered thread.
+          Release costs nothing; Debug a thread-local read a way in.  Tested by a thread copying a Ptr under one
+          (reported) and assigning under one (not).
+        Or: the rule in threads.md only, no catcher.
+        Or: the lock order made the object system's: a class registers its lock (ObjectsSaveLock(CMutex*)) and
+          CObjects::Flush takes every registered lock before its own, the order T takes them in, so they can't
+          deadlock.  It doesn't cover the save as an object is freed, which runs inside a Free with the lock held
+          already (that save would have to be put off until the lock is let go, a change to freeing), nor a
+          flush begun with the lock held.  Designed further only if chosen.
+      Question 12: the saves out of the object system's lock (a bigger change, the only one that removes the
+        hazard for every way in).  The home thread would gather the dirty objects under the lock, let it go, and
+        serialise each with only the class's lock held, then write them.  Nothing is freed meanwhile (only the
+        home thread frees, and it is saving), but other threads' loads use the database while it writes, so the
+        database needs a lock of its own, and the save as an object is freed (inside a Free) can't let go of the
+        lock at all.  Recommended: not now; Part A and question 11's rule cover the cases a program has, and this
+        waits for a program whose threads share stored objects (step 33's a, b and d wait for the same one).
+        Or: planned now as a step of its own.
+      Order: a1 to a7 as one commit with their tests, after questions 11 and 12; then question 11's choice.
+
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
     at (under the test's own mutex) so objects are freed while others take Ptrs to their neighbours.
@@ -2055,7 +2171,8 @@ Decided 2026-12-09 (asked one at a time), not built:
 Decided 2026-12-09 (asked one at a time), not built:
   Q8. The deadlock found building step 31 (a class's lock held round an assignment that dirties, against a flush
       whose Save takes that lock): "Fix it in code", so that an assignment never waits on the object system's lock.
-      To be designed and planned first, and put to the user before it is built.
+      To be designed and planned first, and put to the user before it is built.  Planned 2026-12-09 (step 37), with
+      its questions 11 and 12.
   Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
       setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
       empty chunk kept, or emptied with its empty chunks given back (as built).  The default: emptied with its

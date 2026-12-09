@@ -387,6 +387,12 @@ Mine, asked one at a time with measurements.
 
 ## Not done
 
+- The contract's advice to save under the class's own lock can deadlock (found 2026-12-09; no program does it yet).
+  A thread holding that lock while it assigns a field of an object that isn't dirty waits for the object system's
+  lock, which a flush holds while its Save waits for the class's lock.  Separately, a save clears the dirty flag
+  after it saves, so an assignment between the two is never saved.  Planned, [`StandardLib/ThreadSafetyPlan.txt`]
+  step 37: marking an object dirty never waits, the saves clear the flag first, and a rule (with a Debug check, if
+  chosen) for the rest of what a thread does under that lock.  Until then: flush between jobs.
 - Evicting part of memory while threads run (a game's paging): an object another thread uses mustn't be evicted, and
   the only sign of use the object system sees is a stack [`Ptr`].  Needs a design of its own, made when the first
   program puts a database under threads (the plan's step 33, 2026-12-08).
