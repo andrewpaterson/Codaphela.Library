@@ -271,8 +271,9 @@ the pattern before the compiler's uses are touched.
    its cards, both emulators, TestBuildLib, TestIndexLib, TestInspectionLib, all of the IDE's checks, and the
    website's build.
    Built 2026-12-09, but for the website's build; nothing in it needed a change.  Run from the HEADs of 09:20 (the
-   first run) and, for the rest, CommonLibraries fe474d1b8, HCP65 ec55c43, HCP65-IDE b88e857; Release, the IDE and
-   emulators x64, a HEAD snapshot for the kernal, boot, TESTBASE.EXE and TestCppCompiler65Lib.
+   first run) and, for the rest, CommonLibraries fe474d1b8 (3719e63c3 as pushed, over another session's commits),
+   HCP65 ec55c43, HCP65-IDE b88e857; Release, the IDE and emulators x64, a HEAD snapshot for the kernal, boot,
+   TESTBASE.EXE and TestCppCompiler65Lib.
    Passed: every build; the kernal (Asm65Object.cpp still 16 sections, 14330 bytes, as in step 5a), boot (524288
    bytes) and TESTBASE.EXE, from TestBaseLibHCP65 (4629478 bytes); TestCppCompilerLib 12213, TestMicroprocessorLib
    9494, TestAssembler65Lib 2378, TestEmulatorDebugLib 989, TestBuildLib 1463, TestIndexLib 432, TestInspectionLib
