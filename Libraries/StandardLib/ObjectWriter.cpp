@@ -83,7 +83,8 @@ bool CObjectWriter::Write(CBaseObject* pcThis)
 	{
 		return gcLogger.Error2(__METHOD__, " Could not write object header saving object [", ObjectToString(pcThis), "].", NULL);
 	}
-	//The class's lock over its fields, if it has one, is held while every field is read (ThreadSafetyPlan step 37).
+	//The object's lock over its fields, if it has one, is held while every field is read (ThreadSafetyPlan steps 37
+	//and 38).  A flush has taken it already, before the object system's lock; taken again, it is recursive.
 	pcFieldsLock = pcThis->FieldsLock();
 	if (pcFieldsLock)
 	{

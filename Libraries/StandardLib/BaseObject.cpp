@@ -457,9 +457,35 @@ bool CBaseObject::NeedsSaving(void)
 //
 // Saves the object if it NeedsSaving.  True if it is clean afterwards;
 // false if it couldn't be saved, or is dirty with nowhere to be saved.
+// Its fields lock, if it has one, is taken before the object system's
+// lock, the order its threads take them in (ThreadSafetyPlan step 38):
+// the caller's Ptr keeps it alive while neither is held.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::Flush(void)
+{
+	CObjectsFieldsLock*		pcFieldsLock;
+	bool					bResult;
+
+	pcFieldsLock = FieldsLock();
+	if (pcFieldsLock)
+	{
+		pcFieldsLock->Lock();
+	}
+	bResult = FlushInside();
+	if (pcFieldsLock)
+	{
+		pcFieldsLock->Unlock();
+	}
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBaseObject::FlushInside(void)
 {
 	OBJECTS_WRITE();
 

@@ -140,6 +140,7 @@ public:
 
 protected:
 	virtual	void					Class(void) =0;
+			bool					FlushInside(void);
 
 public:
 			bool					InitIdentifiers(const char* szName, OIndex oi);

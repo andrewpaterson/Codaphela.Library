@@ -243,6 +243,9 @@ protected:
 
 						CBaseObject*			GetFromMemory(OIndex oi);
 						CBaseObject*			GetFromMemory(const char* szObjectName);
+						bool					GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved);
+						CPointer				GetDirtyFromMemory(OIndex oi);
+						bool					FlushDataConnection(void);
 						CBaseObject*			GetFromDatabase(OIndex oi);
 						CBaseObject*			GetFromDatabase(const char* szObjectName);
 						CBaseObject*			GetFromSources(const char* szObjectName);

@@ -144,10 +144,11 @@ void CTestThreadCounter::Free(void)
 }
 
 
-//An object whose fields threads write under its fields lock while flushes save it: every save holds the lock while
-//it reads them (ThreadSafetyPlan step 37).
-static CObjectsFieldsLock	gcTestObjectsFieldsLock;
-static int32				giTestObjectsLockedSaves = 0;	//How many times one was saved.
+//An object whose fields threads write under its own fields lock while flushes save it: every save holds the lock
+//while it reads them (ThreadSafetyPlan steps 37 and 38).
+static int32	giTestObjectsLockedSaves = 0;	//How many times one was saved,
+static int32	giTestObjectsLockedFrees = 0;	//freed,
+static int32	giTestObjectsLockedAsked = 0;	//and asked for its fields lock (by a flush, before it takes it, and by a save).
 
 
 class CTestThreadLocked : public CObject
@@ -155,7 +156,9 @@ class CTestThreadLocked : public CObject
 CONSTRUCTABLE(CTestThreadLocked)
 DESTRUCTABLE(CTestThreadLocked)
 public:
-	Int32	miValue;
+	Int32						miValue;
+	Ptr<CTestThreadLocked>		mpOther;
+	CObjectsFieldsLock			mcFieldsLock;	//Not saved: all zeros, unlocked, as loaded.
 
 	void					Init(void);
 	void					Class(void) override;
@@ -169,6 +172,7 @@ void CTestThreadLocked::Init(void)
 {
 	PreInit();
 	miValue = 0;
+	mcFieldsLock.Init();
 	PostInit();
 }
 
@@ -176,11 +180,13 @@ void CTestThreadLocked::Init(void)
 void CTestThreadLocked::Class(void)
 {
 	M_Int32(miValue);
+	M_Pointer(mpOther);
 }
 
 
 void CTestThreadLocked::Free(void)
 {
+	AtomicAdd(&giTestObjectsLockedFrees, 1);
 }
 
 
@@ -193,7 +199,8 @@ bool CTestThreadLocked::Save(CObjectWriter* pcFile)
 
 CObjectsFieldsLock* CTestThreadLocked::FieldsLock(void)
 {
-	return &gcTestObjectsFieldsLock;
+	AtomicAdd(&giTestObjectsLockedAsked, 1);
+	return &mcFieldsLock;
 }
 
 
@@ -1489,8 +1496,13 @@ static void TestObjectsThreadsEveryObjectsWayIn(void)
 	oiStored = pStored.GetIndex();
 	oiOther = pOther.GetIndex();
 
-	AssertWayIn(bResult = gcObjects.Flush());
+	//A flush is a way in to gather the dirty objects, then one to hold, one to save and one to let go of each, and
+	//one to flush the database (ThreadSafetyPlan step 38): more than one, however many there are.
+	uiCount = ObjectsNumWaysIn();
+	bResult = gcObjects.Flush();
 	AssertTrue(bResult);
+	AssertTrue(ObjectsNumWaysIn() >= uiCount + 2);
+	AssertSize(0, ObjectsNumThreadErrors());
 	AssertWayIn(bResult = gcObjects.ValidateNoDirty());
 	AssertTrue(bResult);
 	AssertWayIn(bResult = pStored->Flush());
@@ -3525,7 +3537,7 @@ void TestObjectsThreadsAssignWhileWritten(void)
 static CTestThreadLocked*	gapcTestObjectsLocked[TEST_OBJECTS_THREADS][TEST_OBJECTS_THREADS_COUNTERS];
 
 
-//Each of the thread's own objects one more, round after round, each assignment under the class's fields lock.
+//Each of the thread's own objects one more, round after round, each assignment under the object's fields lock.
 static void TestObjectsThreadsAssignLocked(void* pvThread)
 {
 	STestObjectsThread*		psThread;
@@ -3541,9 +3553,9 @@ static void TestObjectsThreadsAssignLocked(void* pvThread)
 		for (i = 0; i < TEST_OBJECTS_THREADS_COUNTERS; i++)
 		{
 			pcLocked = gapcTestObjectsLocked[uiThread][i];
-			gcTestObjectsFieldsLock.Lock();
+			pcLocked->mcFieldsLock.Lock();
 			pcLocked->miValue = pcLocked->miValue + 1;
-			gcTestObjectsFieldsLock.Unlock();
+			pcLocked->mcFieldsLock.Unlock();
 		}
 		ThreadYield();
 	}
@@ -3572,9 +3584,9 @@ static void TestObjectsThreadsLockedName(char* szName, size uiThread, size uiObj
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Threads assign stored objects' primitives under the class's fields lock
-// while the home thread flushes them over and over, each save holding the
-// same lock while it reads them (ThreadSafetyPlan step 37).  Marking an
+// Threads assign stored objects' primitives under each object's fields
+// lock while the home thread flushes them over and over, each save holding
+// the same lock while it reads them (ThreadSafetyPlan step 37).  Marking an
 // object dirty never waits for the object system's lock, so a thread in
 // the fields lock is never kept by a flush waiting for it: before step 37
 // this stopped for good.  And no assignment is lost: a save clears the
@@ -3592,7 +3604,6 @@ void TestObjectsThreadsAssignUnderFieldsLock(void)
 
 	TestObjectsThreadsBeginStored();
 	gcObjects.AddConstructor<CTestThreadLocked>();
-	gcTestObjectsFieldsLock.Init();
 	{
 		Ptr<CTestThreadLocked>	pLocked;
 
@@ -3648,7 +3659,6 @@ void TestObjectsThreadsAssignUnderFieldsLock(void)
 	AssertSize(0, uiWrong);
 
 	TestObjectsThreadsEndStored();
-	gcTestObjectsFieldsLock.Kill();
 }
 
 
@@ -3832,88 +3842,490 @@ void TestObjectsThreadsAssignUnregistered(void)
 }
 
 
-//////////////////////////////////////////////////////////////////////////
-//
-// A thread holding a CObjectsFieldsLock that comes into the object system
-// from outside it could be waited for by a flush in a save waiting for
-// that lock: a Debug build says so (ObjectsLock.h).  Assigning under it,
-// and coming in without it, is said nothing of.  Last of the tests: the
-// errors it makes are counted for good (ObjectsNumThreadErrors).
-//
-//////////////////////////////////////////////////////////////////////////
-void TestObjectsThreadsFieldsLockComesIn(void)
+//Each of the thread's own objects, under its fields lock, round after round: one more, pointed at another of the
+//thread's objects, and that pointer copied and dropped.  Pointing and copying come into the object system.
+static void TestObjectsThreadsPointLocked(void* pvThread)
 {
+	STestObjectsThread*		psThread;
 	CTestThreadLocked*		pcLocked;
-	size					uiObjects;
+	size					uiThread;
+	size					uiRound;
+	size					i;
+
+	psThread = (STestObjectsThread*)pvThread;
+	uiThread = (psThread->uiSeed - 1000) / 7919;
+	for (uiRound = 0; uiRound < TEST_OBJECTS_THREADS_LOCKED_ROUNDS; uiRound++)
+	{
+		for (i = 0; i < TEST_OBJECTS_THREADS_COUNTERS; i++)
+		{
+			pcLocked = gapcTestObjectsLocked[uiThread][i];
+			pcLocked->mcFieldsLock.Lock();
+			pcLocked->miValue = pcLocked->miValue + 1;
+			pcLocked->mpOther = gapcTestObjectsLocked[uiThread][(i + uiRound + 1) % TEST_OBJECTS_THREADS_COUNTERS];
+			{
+				Ptr<CTestThreadLocked>	pOther;
+
+				pOther = pcLocked->mpOther;
+				if (pOther.IsNull())
+				{
+					psThread->iErrors++;
+				}
+			}
+			pcLocked->mcFieldsLock.Unlock();
+		}
+		ThreadYield();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Threads hold their objects' fields locks and, under them, assign their
+// primitives, point their pointers and copy them, while the home thread
+// flushes over and over.  A flush takes each object's fields lock before
+// the object system's lock, the order the threads take them in, so the
+// two never wait for each other (ThreadSafetyPlan step 38): before step 38
+// this stopped for good.  Every object loaded again has the last value
+// and pointer it was given.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsPointUnderFieldsLock(void)
+{
+	OIndex		aoiExpected[TEST_OBJECTS_THREADS][TEST_OBJECTS_THREADS_COUNTERS];
+	char		szName[64];
+	size		uiWrong;
+	size		uiDirty;
+	size		i;
+	size		j;
+
+	TestObjectsThreadsBeginStored();
+	gcObjects.AddConstructor<CTestThreadLocked>();
+	{
+		Ptr<CTestThreadLocked>	pLocked;
+
+		for (i = 0; i < TEST_OBJECTS_THREADS; i++)
+		{
+			for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
+			{
+				TestObjectsThreadsLockedName(szName, i, j);
+				pLocked = ONMalloc<CTestThreadLocked>(szName);
+				ORoot()->Add(pLocked);
+				gapcTestObjectsLocked[i][j] = &pLocked;
+			}
+		}
+	}
+	AssertTrue(ObjectsFlush());
+	AtomicStore(&giTestObjectsLockedSaves, 0);
+
+	AssertTrue(ObjectsLocking(true));
+	gfTestObjectsThreadsWaiting = TestObjectsThreadsFlushAll;
+	AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsPointLocked, NULL, NULL, NULL, NULL));
+	gfTestObjectsThreadsWaiting = NULL;
+	AssertTrue(AtomicLoad(&giTestObjectsLockedSaves) > 0);
+	AssertTrue(ObjectsFlush());
+	AssertTrue(ObjectsLocking(false));
+
+	uiWrong = 0;
+	uiDirty = 0;
+	for (i = 0; i < TEST_OBJECTS_THREADS; i++)
+	{
+		for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
+		{
+			aoiExpected[i][j] = gapcTestObjectsLocked[i][(j + TEST_OBJECTS_THREADS_LOCKED_ROUNDS) % TEST_OBJECTS_THREADS_COUNTERS]->GetIndex();
+			uiWrong += (gapcTestObjectsLocked[i][j]->miValue == TEST_OBJECTS_THREADS_LOCKED_ROUNDS) ? 0 : 1;
+			uiWrong += (gapcTestObjectsLocked[i][j]->mpOther.GetIndex() == aoiExpected[i][j]) ? 0 : 1;
+			uiDirty += gapcTestObjectsLocked[i][j]->IsDirty() ? 1 : 0;
+		}
+	}
+	AssertSize(0, uiWrong);
+	AssertSize(0, uiDirty);
+
+	AssertTrue(gcObjects.EvictInMemory());
+	uiWrong = 0;
+	for (i = 0; i < TEST_OBJECTS_THREADS; i++)
+	{
+		for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
+		{
+			Ptr<CTestThreadLocked>	pLocked;
+
+			TestObjectsThreadsLockedName(szName, i, j);
+			pLocked = gcObjects.Get<CTestThreadLocked>(szName);
+			uiWrong += (pLocked.IsNotNull() && (pLocked->miValue == TEST_OBJECTS_THREADS_LOCKED_ROUNDS) && (pLocked->mpOther.GetIndex() == aoiExpected[i][j])) ? 0 : 1;
+		}
+	}
+	AssertSize(0, uiWrong);
+
+	TestObjectsThreadsEndStored();
+}
+
+
+//One thread of a test below: takes an object's fields lock and, under it, does what its test has it do.
+struct STestObjectsLockHolder
+{
+	CNativeThread			cThread;
+	CTestThreadLocked*		pcLocked;		//Whose fields lock it takes.
+	int32					iStep;			//Where the thread and the test have got to.
+	bool					bRegistered;
+	bool					bUnregistered;
+	bool					bTimedOut;		//It waited for the test longer than it should ever need to.
+};
+
+
+static void TestObjectsLockHolderStart(STestObjectsLockHolder* psHolder, CTestThreadLocked* pcLocked, NativeThreadFunction fRun)
+{
+	psHolder->pcLocked = pcLocked;
+	psHolder->iStep = 0;
+	psHolder->bRegistered = false;
+	psHolder->bUnregistered = false;
+	psHolder->bTimedOut = false;
+	psHolder->cThread.Init();
+	psHolder->cThread.Start(fRun, psHolder);
+}
+
+
+static void TestObjectsLockHolderWaitFor(STestObjectsLockHolder* psHolder, int32 iStep)
+{
+	while (AtomicLoad(&psHolder->iStep) < iStep)
+	{
+		ThreadYield();
+	}
+}
+
+
+static void TestObjectsLockHolderEnd(STestObjectsLockHolder* psHolder)
+{
+	psHolder->cThread.Join();
+	psHolder->cThread.Kill();
+}
+
+
+//Takes the object's lock with the only Ptr to it but the root's; when the flush has gathered it and is at its lock,
+//takes it out of the root and lets go of it, so that the flush's is the last thing holding it.
+static void TestObjectsThreadsDropGathered(void* pvHolder)
+{
+	STestObjectsLockHolder*		psHolder;
+	CTestThreadLocked*			pcLocked;
+
+	psHolder = (STestObjectsLockHolder*)pvHolder;
+	psHolder->bRegistered = ObjectsThreadInit();
+	pcLocked = psHolder->pcLocked;
+	{
+		Ptr<CTestThreadLocked>	pLocked;
+
+		pLocked = pcLocked;
+		pcLocked->mcFieldsLock.Lock();
+		pLocked->miValue = 8;
+		AtomicStore(&psHolder->iStep, 1);
+		while (AtomicLoad(&giTestObjectsLockedAsked) == 0)
+		{
+			ThreadYield();
+		}
+		ThreadSleep(20);
+		ORoot()->Remove(pLocked);
+		pLocked = NULL;
+	}
+	pcLocked->mcFieldsLock.Unlock();
+	psHolder->bUnregistered = ObjectsThreadKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A flush holds each object it gathered (ThreadSafetyPlan step 38): an
+// object whose last other holder lets go of it while the flush waits for
+// its fields lock is saved, with what was assigned, and then freed, once,
+// on the home thread.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsFlushHoldsGathered(void)
+{
+	STestObjectsLockHolder		sHolder;
+	CTestThreadLocked*			pcLocked;
+
+	TestObjectsThreadsBeginStored();
+	gcObjects.AddConstructor<CTestThreadLocked>();
+	{
+		Ptr<CTestThreadLocked>	pLocked;
+
+		pLocked = ONMalloc<CTestThreadLocked>("Gathered");
+		pLocked->miValue = 7;
+		ORoot()->Add(pLocked);
+		pcLocked = &pLocked;
+	}
+	AssertTrue(ObjectsFlush());
+	AtomicStore(&giTestObjectsLockedSaves, 0);
+	AtomicStore(&giTestObjectsLockedFrees, 0);
+	AtomicStore(&giTestObjectsLockedAsked, 0);
+
+	AssertTrue(ObjectsLocking(true));
+	TestObjectsLockHolderStart(&sHolder, pcLocked, TestObjectsThreadsDropGathered);
+	TestObjectsLockHolderWaitFor(&sHolder, 1);
+	AssertTrue(ObjectsFlush());
+	TestObjectsLockHolderEnd(&sHolder);
+	AssertTrue(sHolder.bRegistered);
+	AssertTrue(sHolder.bUnregistered);
+	ObjectsCollect();
+	AssertInt(1, AtomicLoad(&giTestObjectsLockedSaves));
+	AssertInt(1, AtomicLoad(&giTestObjectsLockedFrees));
+	AssertInt(0, giTestThreadNodesFreedOffHome);
+	AssertTrue(ObjectsLocking(false));
+
+	{
+		Ptr<CTestThreadLocked>	pLocked;
+
+		pLocked = gcObjects.Get<CTestThreadLocked>("Gathered");
+		AssertTrue(pLocked.IsNotNull());
+		AssertInt(8, pLocked->miValue);
+		ORoot()->Add(pLocked);
+	}
+	TestObjectsThreadsEndStored();
+}
+
+
+//Holds an object's fields lock until the test says, or for three seconds.
+static void TestObjectsThreadsHoldLock(void* pvHolder)
+{
+	STestObjectsLockHolder*		psHolder;
+	int							i;
+
+	psHolder = (STestObjectsLockHolder*)pvHolder;
+	psHolder->bRegistered = ObjectsThreadInit();
+	psHolder->pcLocked->mcFieldsLock.Lock();
+	AtomicStore(&psHolder->iStep, 1);
+	for (i = 0; AtomicLoad(&psHolder->iStep) < 2; i++)
+	{
+		if (i == 3000)
+		{
+			psHolder->bTimedOut = true;
+			break;
+		}
+		ThreadSleep(1);
+	}
+	psHolder->pcLocked->mcFieldsLock.Unlock();
+	psHolder->bUnregistered = ObjectsThreadKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A dirty stored object freed is saved as it is freed, inside the object
+// system's lock, taking its own fields lock after it: no other thread
+// holds that, as none holds the object, so the save doesn't wait for the
+// thread that holds another object's (ThreadSafetyPlan step 38, a lock
+// per object).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsFreeSavesUnderOwnLock(void)
+{
+	STestObjectsLockHolder		sHolder;
+	CTestThreadLocked*			pcBusy;
+	size						uiErrors;
+
+	TestObjectsThreadsBeginStored();
+	gcObjects.AddConstructor<CTestThreadLocked>();
+	{
+		Ptr<CTestThreadLocked>	pLocked;
+
+		pLocked = ONMalloc<CTestThreadLocked>("Busy");
+		ORoot()->Add(pLocked);
+		pcBusy = &pLocked;
+		pLocked = ONMalloc<CTestThreadLocked>("Freed");
+		ORoot()->Add(pLocked);
+	}
+	AssertTrue(ObjectsFlush());
+	AtomicStore(&giTestObjectsLockedSaves, 0);
+	AtomicStore(&giTestObjectsLockedFrees, 0);
+
+	AssertTrue(ObjectsLocking(true));
+	uiErrors = ObjectsNumThreadErrors();
+	TestObjectsLockHolderStart(&sHolder, pcBusy, TestObjectsThreadsHoldLock);
+	TestObjectsLockHolderWaitFor(&sHolder, 1);
+	{
+		Ptr<CTestThreadLocked>	pFreed;
+
+		pFreed = gcObjects.Get<CTestThreadLocked>("Freed");
+		pFreed->miValue = 9;
+		ORoot()->Remove(pFreed);
+	}
+	AssertInt(1, AtomicLoad(&giTestObjectsLockedSaves));
+	AssertInt(1, AtomicLoad(&giTestObjectsLockedFrees));
+	AssertSize(uiErrors, ObjectsNumThreadErrors());
+	AtomicStore(&sHolder.iStep, 2);
+	TestObjectsLockHolderEnd(&sHolder);
+	AssertTrue(sHolder.bRegistered);
+	AssertTrue(sHolder.bUnregistered);
+	AssertFalse(sHolder.bTimedOut);
+	AssertTrue(ObjectsLocking(false));
+
+	{
+		Ptr<CTestThreadLocked>	pFreed;
+
+		pFreed = gcObjects.Get<CTestThreadLocked>("Freed");
+		AssertTrue(pFreed.IsNotNull());
+		AssertInt(9, pFreed->miValue);
+		ORoot()->Add(pFreed);
+	}
+	TestObjectsThreadsEndStored();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The objects a destroy changes (they pointed at the destroyed) are left
+// dirty, for the next flush to save, not saved inside the destroy, which
+// would wait for their fields locks with the object system's lock held
+// (ThreadSafetyPlan step 38).  Saved, they load without the pointer.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsDestroyLeavesChanged(void)
+{
+	TestObjectsThreadsBeginStored();
+	gcObjects.AddConstructor<CTestThreadLocked>();
+	{
+		Ptr<CTestThreadLocked>	pHolder;
+		Ptr<CTestThreadLocked>	pDoomed;
+
+		pHolder = ONMalloc<CTestThreadLocked>("Holder");
+		pDoomed = ONMalloc<CTestThreadLocked>("Doomed");
+		pHolder->mpOther = pDoomed;
+		ORoot()->Add(pHolder);
+	}
+	AssertTrue(ObjectsFlush());
+	AssertTrue(gcObjects.EvictInMemory());
+
+	{
+		Ptr<CTestThreadLocked>	pHolder;
+		Ptr<CTestThreadLocked>	pDoomed;
+
+		pHolder = gcObjects.Get<CTestThreadLocked>("Holder");
+		pDoomed = pHolder->mpOther;
+		AssertTrue(pDoomed.IsNotNull());
+		AssertFalse(pHolder->IsDirty());
+		AtomicStore(&giTestObjectsLockedSaves, 0);
+		AssertTrue(pDoomed->Destroy());
+		AssertTrue(pHolder->mpOther.IsNull());
+		AssertTrue(pHolder->IsDirty());
+		AssertInt(0, AtomicLoad(&giTestObjectsLockedSaves));
+		AssertTrue(ObjectsFlush());
+		AssertFalse(pHolder->IsDirty());
+		AssertInt(1, AtomicLoad(&giTestObjectsLockedSaves));
+	}
+	AssertTrue(gcObjects.EvictInMemory());
+
+	{
+		Ptr<CTestThreadLocked>	pHolder;
+		Ptr<CTestThreadLocked>	pDoomed;
+
+		pHolder = gcObjects.Get<CTestThreadLocked>("Holder");
+		AssertTrue(pHolder.IsNotNull());
+		AssertTrue(pHolder->mpOther.IsNull());
+		pDoomed = gcObjects.Get<CTestThreadLocked>("Doomed");
+		AssertTrue(pDoomed.IsNull());
+	}
+	TestObjectsThreadsEndStored();
+}
+
+
+//Holds an object's fields lock for a fifth of a second, from when the test says.
+static void TestObjectsThreadsHoldLockBriefly(void* pvHolder)
+{
+	STestObjectsLockHolder*		psHolder;
+
+	psHolder = (STestObjectsLockHolder*)pvHolder;
+	psHolder->pcLocked->mcFieldsLock.Lock();
+	AtomicStore(&psHolder->iStep, 1);
+	ThreadSleep(200);
+	psHolder->pcLocked->mcFieldsLock.Unlock();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A thread holding an object's fields lock may come into the object
+// system: a flush takes the lock first (ThreadSafetyPlan step 38).  What
+// a Debug build says something of is a save inside the object system's
+// lock that finds the fields lock held by another thread: that thread,
+// coming in, would wait for the save as the save waits for it.  The save
+// waits all the same.  Last of the tests: the error it makes is counted
+// for good (ObjectsNumThreadErrors).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsFieldsLockSaveWaits(void)
+{
+	STestObjectsLockHolder	sHolder;
+	CTestThreadLocked*		pcLocked;
 	size					uiErrors;
 	CMemoryFile				cLog;
 	SLogConfig				sLogConfig;
 	char					szLog[4096];
 
-	TestObjectsThreadsBegin();
-	gcTestObjectsFieldsLock.Init();
+	TestObjectsThreadsBeginStored();
+	gcObjects.AddConstructor<CTestThreadLocked>();
 	{
 		Ptr<CTestThreadLocked>	pLocked;
 
-		pLocked = OMalloc<CTestThreadLocked>();
+		pLocked = ONMalloc<CTestThreadLocked>("Locked");
 		ORoot()->Add(pLocked);
 		pcLocked = &pLocked;
 	}
-	uiObjects = gcObjects.NumMemoryIndexes();
+	AssertTrue(ObjectsFlush());
+	AssertTrue(ObjectsLocking(true));
 	uiErrors = ObjectsNumThreadErrors();
 
-	pcLocked->SetDirty(false);
 	StartCapturingLog(&cLog, &sLogConfig);
-	gcTestObjectsFieldsLock.Lock();
+	pcLocked->mcFieldsLock.Lock();
 	pcLocked->miValue = 3;
-	AssertSize(uiErrors, ObjectsNumThreadErrors());
 	{
 		Ptr<CTestThreadLocked>	pCopy;
-
-		pCopy = pcLocked;
-	}
-#ifdef OBJECTS_THREAD_CHECKS
-	AssertTrue(ObjectsNumThreadErrors() > uiErrors);
-#else
-	AssertSize(uiErrors, ObjectsNumThreadErrors());
-#endif // OBJECTS_THREAD_CHECKS
-	uiErrors = ObjectsNumThreadErrors();
-	{
 		Ptr<CTestThreadNode>	pNode;
 
-		pNode = OMalloc<CTestThreadNode>();
-	}
-#ifdef OBJECTS_THREAD_CHECKS
-	AssertTrue(ObjectsNumThreadErrors() > uiErrors);
-#else
-	AssertSize(uiErrors, ObjectsNumThreadErrors());
-#endif // OBJECTS_THREAD_CHECKS
-	gcTestObjectsFieldsLock.Unlock();
-
-	uiErrors = ObjectsNumThreadErrors();
-	{
-		Ptr<CTestThreadLocked>	pCopy;
-
 		pCopy = pcLocked;
+		pNode = OMalloc<CTestThreadNode>();
+		pCopy->mpOther = pcLocked;
+		pCopy->mpOther = NULL;
+		AssertTrue(pCopy->Flush());
 	}
+	pcLocked->mcFieldsLock.Unlock();
 	AssertSize(uiErrors, ObjectsNumThreadErrors());
+
+	pcLocked->miValue = 4;
+	TestObjectsLockHolderStart(&sHolder, pcLocked, TestObjectsThreadsHoldLockBriefly);
+	TestObjectsLockHolderWaitFor(&sHolder, 1);
+	ObjectsLock();
+	AssertTrue(pcLocked->Flush());
+	ObjectsUnlock();
+	TestObjectsLockHolderEnd(&sHolder);
 	StopCapturingLog(&cLog, &sLogConfig, szLog, sizeof(szLog));
 #ifdef OBJECTS_THREAD_CHECKS
-	AssertNotNull(strstr(szLog, "A thread holding a CObjectsFieldsLock is using objects"));
+	AssertSize(uiErrors + 1, ObjectsNumThreadErrors());
+	AssertNotNull(strstr(szLog, "A save inside the object system's lock is waiting for an object's CObjectsFieldsLock another thread holds"));
 #else
+	AssertSize(uiErrors, ObjectsNumThreadErrors());
 	AssertNull(strstr(szLog, "CObjectsFieldsLock"));
 #endif // OBJECTS_THREAD_CHECKS
-	AssertTrue(pcLocked->IsDirty());
-	AssertInt(3, pcLocked->miValue);
-
-	//TestObjectsThreadsEnd asserts no thread errors at all; this test made some on purpose.
+	AssertFalse(pcLocked->IsDirty());
 	AssertTrue(ObjectsLocking(false));
+
+	//TestObjectsThreadsEndStored asserts no thread errors at all; this test made one on purpose.
 	gcObjects.EnableValidation();
 	gcObjects.ValidateObjectsConsistency();
-	AssertLong((int64)uiObjects, gcObjects.NumMemoryIndexes());
-	ObjectsFlush();
-	ObjectsKill();
-	gcTestObjectsFieldsLock.Kill();
+	AssertTrue(gcObjects.EvictInMemory());
+	{
+		Ptr<CTestThreadLocked>	pLocked;
+
+		pLocked = gcObjects.Get<CTestThreadLocked>("Locked");
+		AssertInt(4, pLocked->miValue);
+	}
+	AssertTrue(ObjectsFlush());
+	ObjectsKill(false);
+	AssertTrue(gpcTestObjectsDatabase->Close());
+	SafeKill(gpcTestObjectsDatabase);
+	SafeKill(gpcTestObjectsSequence);
+	{
+		CFileUtil	cFileUtil;
+
+		cFileUtil.RemoveDir(TEST_OBJECTS_THREADS_DIRECTORY);
+	}
 }
 
 
@@ -3940,6 +4352,10 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsUnknowns();
 	TestObjectsThreadsAssignWhileWritten();
 	TestObjectsThreadsAssignUnderFieldsLock();
+	TestObjectsThreadsPointUnderFieldsLock();
+	TestObjectsThreadsFlushHoldsGathered();
+	TestObjectsThreadsFreeSavesUnderOwnLock();
+	TestObjectsThreadsDestroyLeavesChanged();
 	TestObjectsThreadsAssignWhileSaved();
 	TestObjectsThreadsDirtyAgainstWriter();
 	TestObjectsThreadsAssignUnregistered();
@@ -3962,7 +4378,7 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsWorkerAdoptClash();
 	TestObjectsThreadsAssertNoFree();
 	TestObjectsThreadsEveryWayIn();
-	TestObjectsThreadsFieldsLockComesIn();
+	TestObjectsThreadsFieldsLockSaveWaits();
 
 	DataOrderersKill();
 	DataIOKill();

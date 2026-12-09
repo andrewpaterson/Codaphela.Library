@@ -25,14 +25,17 @@ threads adding to one [`CArrayObject`] need a lock of their own, though the from
 Two rules for users follow.  A thread that uses an object across a point where another thread could let go of it
 holds a [`Ptr`] of its own: `pWindow->mpCanvas->Draw()` through a field, with no stack [`Ptr`], is only safe while
 whatever guards `mpCanvas` is held.  And with a database, [`CObjects::Flush`] and the save of a dirty stored object
-as it is freed read the object's fields on the thread doing it, so a class whose fields other threads write guards
-them with a [`CObjectsFieldsLock`], or the program flushes between jobs.  The class returns the lock from
-[`CBaseObject::FieldsLock`], and every save holds it while it reads the object; its threads hold it while they assign
-the fields.  Assigning a primitive field never waits for the object system (marking an object dirty isn't a way in),
-and a save clears the dirty flag before it reads, so no assignment is lost.  A thread holding the lock must not come
-into the object system otherwise (copy, drop or point a [`Ptr`], change a collection, allocate or load an object): a
-save holds the object system's lock and then takes the fields lock, and the two would wait for each other.  A Debug
-build says so when a thread does ([`ObjectsNumThreadErrors`] counts it).
+as it is freed read the object's fields on the thread doing it, so an object whose fields other threads write guards
+them with a [`CObjectsFieldsLock`] of its own, a field its class returns from [`CBaseObject::FieldsLock`], or the
+program flushes between jobs.  Every save holds the lock while it reads the object; its threads hold it while they
+assign the fields, and under it may use objects as any thread may (point and copy a [`Ptr`], allocate, load).
+Assigning a primitive field never waits for the object system (marking an object dirty isn't a way in), and a save
+clears the dirty flag before it reads, so no assignment is lost.  A flush takes each object's fields lock before the
+object system's lock, the order the threads take them in.  The saves that stay inside the object system's lock take it
+after: as an object is freed (no other thread holds it, so none holds its lock), an eviction (refused while another
+thread holds a [`Ptr`]) and write-through.  What a thread holding an object's fields lock must not do is wait for
+another thread that saves that object from inside the object system's lock; a Debug build says so when such a save
+finds the lock held by another thread ([`ObjectsNumThreadErrors`] counts it).
 
 ## Using objects from threads
 
@@ -221,6 +224,17 @@ no order; fat hollows are retired and their size left the record format.  The or
 made in, the same on every run under every allocator (address order broke four tests when the allocator changed).
 A hollow made for a name alone takes the database's index for that name from the start.
 
+Saves (plan step 38, 2026-12-09).  [`CObjects::Flush`] gathers the dirty objects' indexes with the lock held once
+([`CObjects::GatherDirty`]), then for each takes a [`Ptr`] to it if it is still in memory and dirty
+([`CObjects::GetDirtyFromMemory`]) and calls [`CBaseObject::Flush`], which takes the object's fields lock and then the
+object system's lock ([`CBaseObject::FlushInside`]).  The [`Ptr`] keeps the object while neither lock is held: one
+whose other holders let go meanwhile is saved and then freed, on the home thread; one freed before it is held was saved
+as it was freed.  What was assigned before a flush began is saved by it; an object made dirty after its gathering, by
+the next.  A fields lock is a [`CRecursiveSpinLock`]: all zeros is unlocked, so an object copied from its class's
+prototype (allocated or loaded) has one ready without an Init, and a thread holding it may flush the object.  A
+destroy ([`CObjects::Destroy(CArrayOIndex*)`]) leaves the objects it changed dirty for the next flush, rather than
+saving them inside the lock: until then the database's records of them still point at the destroyed.
+
 Separate from the Codabase transaction work ([Codabase](../baselib/codabase.md)): every thread here shares one
 [`CObjects`] and one data connection, called only with the lock held.  A thread wanting a database view of its own
 (a read-only snapshot) would want a [`CObjects`] of its own over its transaction: a worker with a database, not built.
@@ -349,6 +363,7 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | [`CThreadMallocator`] realloc doubling a block from 16 to 4096 bytes behind another (2026-12-09) | 22 ns, glibc 30 to 34, over 20000 rounds; the first few thousand walk a fresh chunk and fault it in (about 100 ns a realloc over 2000, which was measured before as three times glibc) |
 | [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
 | Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an `Int32` assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
+| A flush saving each object on its own, fields lock first (2026-12-09, step 38, the same commit but the change, Release x64) | about 2450 -> 2530 instructions an object saved (+3%); the clock about 2.2 us an object either way, the database's work, with the locking off or on |
 | An `Int32` assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OMalloc + free about 20 more (0.4%) |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
@@ -397,12 +412,15 @@ Mine, asked one at a time with measurements.
     dirty flag first.  What else a thread does under that lock is a rule, with a Debug check ("Rule + Debug check").
     Saves that take the fields lock before the object system's, lifting the rule, are planned ("Plan it now", plan
     step 38).
+19. Saves take an object's fields lock before the object system's lock (2026-12-09, plan step 38, "Now"), so a thread
+    holding one may use objects.  The lock is the object's own ("Per object"), which makes the save as an object is
+    freed safe inside the lock, and a recursive spin lock ("A spin lock"), ready as copied from the prototype.  The
+    save takes it itself, round the whole object ("Object system"), as a class's Save runs after its fields are
+    written.  A destroy leaves the objects it changed for the next flush ("Leave for next flush").  Every flag write
+    stays atomic ("Keep all atomic").
 
 ## Not done
 
-- A thread holding a [`CObjectsFieldsLock`] may assign primitive fields but must not otherwise come into the object
-  system (2026-12-09, the contract): saves hold the object system's lock and take the fields lock after.  Saves that
-  take it first, lifting the rule, are planned ([`StandardLib/ThreadSafetyPlan.txt`] step 38).
 - Evicting part of memory while threads run (a game's paging): an object another thread uses mustn't be evicted, and
   the only sign of use the object system sees is a stack [`Ptr`].  Needs a design of its own, made when the first
   program puts a database under threads (the plan's step 33, 2026-12-08).

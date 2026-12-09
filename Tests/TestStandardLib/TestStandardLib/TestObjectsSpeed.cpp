@@ -977,6 +977,85 @@ void TestObjectsSpeedLoadTree(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Stored objects made dirty and flushed, five times: with the locking off,
+// and on with no other thread registered.  A flush gathers the dirty
+// objects and then saves each on its own, taking its fields lock before
+// the object system's lock (ThreadSafetyPlan step 38).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsSpeedFlush(void)
+{
+	CFileUtil				cFileUtil;
+	CCodabase*				pcDatabase;
+	CSequence*				pcSequence;
+	Ptr<CArrayObject>		pArray;
+	CArrayBaseObjectPtr		apcNodes;
+	size					uiObjects;
+	size					uiRound;
+	size					i;
+	int64					iMicroseconds;
+	int64					iStart;
+	int						iLocking;
+	char					szDirectory[] = "Output" _FS_ "ObjectsSpeed" _FS_ "Flush";
+
+	cFileUtil.RemoveDir(szDirectory);
+	pcSequence = CSequenceFactory::Create(szDirectory, DS_No);
+	pcDatabase = CCodabaseFactory::Create(szDirectory, IWT_No, DS_No);
+	pcDatabase->Open();
+	ObjectsInit(pcDatabase, pcSequence);
+	gcObjects.DisableValidation();
+	apcNodes.Init();
+
+	uiObjects = 2000 * TestObjectsSpeedScale();
+	pArray = OMalloc<CArrayObject>();
+	ORoot()->Add(pArray);
+	for (i = 0; i < uiObjects; i++)
+	{
+		Ptr<CTestSpeedNode>		pNode;
+
+		pNode = OMalloc<CTestSpeedNode>();
+		pArray->Add(pNode);
+		apcNodes.Add(&pNode);
+	}
+	AssertTrue(ObjectsFlush());
+
+	for (iLocking = 0; iLocking < 2; iLocking++)
+	{
+		if (iLocking)
+		{
+			AssertTrue(ObjectsLocking(true));
+		}
+		iMicroseconds = 0;
+		for (uiRound = 0; uiRound < 5; uiRound++)
+		{
+			for (i = 0; i < uiObjects; i++)
+			{
+				apcNodes.GetPtr(i)->SetDirty(true);
+			}
+			iStart = GetDebugMicroseconds();
+			AssertTrue(ObjectsFlush());
+			iMicroseconds += GetDebugMicroseconds() - iStart;
+		}
+		TestObjectsSpeedLogTime(iLocking ? "Flush of a dirty stored object, the locking on" : "Flush of a dirty stored object", iMicroseconds, uiObjects * 5);
+		if (iLocking)
+		{
+			AssertTrue(ObjectsLocking(false));
+		}
+	}
+
+	apcNodes.Kill();
+	pArray = NULL;
+	ObjectsFlush();
+	pcDatabase->Close();
+	SafeKill(pcDatabase);
+	SafeKill(pcSequence);
+	ObjectsKill(false);
+	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A set of uiMembers nodes: filled, looked in uiCount times, and a member
 // removed and added back uiCount times (fewer for a big set, where each
 // moves the members after it).  Every node is held in an array as well,
@@ -1114,6 +1193,7 @@ void TestObjectsSpeed(void)
 	TestObjectsSpeedTree();
 	TestObjectsSpeedAdopt();
 	TestObjectsSpeedLoadTree();
+	TestObjectsSpeedFlush();
 	TestObjectsSpeedSets();
 
 	DataIOKill();

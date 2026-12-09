@@ -50,10 +50,6 @@ static thread_local int		giObjectsFrees = 0;
 //How many ways into its own object system (a worker's) the running thread is inside.
 static OBJECTS_PER_THREAD int	giObjectsOwnDepth = 0;
 
-#ifdef OBJECTS_THREAD_CHECKS
-OBJECTS_PER_THREAD int			giObjectsFieldsLocks = 0;
-#endif // OBJECTS_THREAD_CHECKS
-
 
 //////////////////////////////////////////////////////////////////////////
 //
@@ -239,12 +235,6 @@ void ObjectsLock(void)
 		AtomicAdd(&giObjectsThreadErrors, 1);
 		gcLogger.Error2(__METHOD__, " A thread that has not called ObjectsThreadInit is using objects.", NULL);
 	}
-#ifdef OBJECTS_THREAD_CHECKS
-	if (giObjectsFieldsLocks > 0)
-	{
-		ObjectsFieldsLockComesIn();
-	}
-#endif // OBJECTS_THREAD_CHECKS
 	gcObjectsLock.Lock();
 	if (gcObjectsLock.Depth() == 1)
 	{
@@ -440,7 +430,7 @@ size ObjectsNumWaysIn(void)
 //////////////////////////////////////////////////////////////////////////
 void CObjectsFieldsLock::Init(void)
 {
-	mcMutex.Init();
+	mcLock.Init();
 }
 
 
@@ -450,20 +440,30 @@ void CObjectsFieldsLock::Init(void)
 //////////////////////////////////////////////////////////////////////////
 void CObjectsFieldsLock::Kill(void)
 {
-	mcMutex.Kill();
+	mcLock.Kill();
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A save inside the object system's lock that finds the lock held by another thread waits for that thread, which may
+// be on its way into the object system, waiting for the save: a Debug build says so, and waits all the same.
 //
 //////////////////////////////////////////////////////////////////////////
 void CObjectsFieldsLock::Lock(void)
 {
-	mcMutex.Lock();
 #ifdef OBJECTS_THREAD_CHECKS
-	giObjectsFieldsLocks++;
+	if (gcObjectsLock.IsLockedByThisThread())
+	{
+		if (mcLock.TryLock())
+		{
+			return;
+		}
+		AtomicAdd(&giObjectsThreadErrors, 1);
+		gcLogger.Error2(__METHOD__, " A save inside the object system's lock is waiting for an object's CObjectsFieldsLock another thread holds: if that thread comes into the object system the two wait for good.", NULL);
+	}
 #endif // OBJECTS_THREAD_CHECKS
+	mcLock.Lock();
 }
 
 
@@ -473,30 +473,20 @@ void CObjectsFieldsLock::Lock(void)
 //////////////////////////////////////////////////////////////////////////
 void CObjectsFieldsLock::Unlock(void)
 {
-#ifdef OBJECTS_THREAD_CHECKS
-	giObjectsFieldsLocks--;
-#endif // OBJECTS_THREAD_CHECKS
-	mcMutex.Unlock();
+	mcLock.Unlock();
 }
 
 
-#ifdef OBJECTS_THREAD_CHECKS
 //////////////////////////////////////////////////////////////////////////
 //
-// The running thread holds a CObjectsFieldsLock and is coming into the object system.  From inside it (a Save, which
-// takes its class's lock under the object system's, coming back in) that's right; from outside, a flush holding the
-// object system's lock could be waiting in a Save for the class's lock, and the two would never move.
 //
 //////////////////////////////////////////////////////////////////////////
-void ObjectsFieldsLockComesIn(void)
+bool CObjectsFieldsLock::IsLockedByThisThread(void)
 {
-	if (!gcObjectsLock.IsLockedByThisThread())
-	{
-		AtomicAdd(&giObjectsThreadErrors, 1);
-		gcLogger.Error2(__METHOD__, " A thread holding a CObjectsFieldsLock is using objects: a flush waiting in a Save for that lock would wait for it for good.", NULL);
-	}
+	return mcLock.IsLockedByThisThread();
 }
-#endif // OBJECTS_THREAD_CHECKS
+
+
 
 
 //////////////////////////////////////////////////////////////////////////

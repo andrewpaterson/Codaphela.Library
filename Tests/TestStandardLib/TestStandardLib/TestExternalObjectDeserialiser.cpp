@@ -551,9 +551,11 @@ void TestExternalObjectDeserialiserMissingNamedDependency(void)
 		AssertSize(1, cReader.muiEnds);
 		AssertTrue(strstr(szLog, "Could not read object named [Ext/Shared] that another object points to.") != NULL);
 
-		//Nothing read is rooted, so a flush saves none of it.
+		//Nothing read is rooted, so a flush saves none of it, and leaves it as it is: a flush frees nothing.
 		cReader.Kill();
-		ObjectsFlush();
+		AssertLong(1, gcObjects.NumMemoryIndexes());
+		AssertFalse(ObjectsFlush());
+		AssertLong(1, gcObjects.NumMemoryIndexes());
 	}
 	TestExternalObjectDeserialiserClose(&pcDatabase, &pcSequence);
 

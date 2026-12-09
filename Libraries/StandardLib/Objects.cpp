@@ -396,32 +396,86 @@ void CObjects::SetDestructionCallback(ObjectCallback fCallback)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Saves every dirty object (ThreadSafetyPlan step 38).  Its dirty objects
+// are gathered with the object system's lock held once; then each, held
+// by a Ptr, is saved on its own (CBaseObject::Flush), taking its fields
+// lock, if it has one, before the object system's lock: so a thread
+// holding an object's fields lock may come into the object system while
+// a flush runs.  What was assigned before the flush began is saved; an
+// object made dirty after its gathering is saved by the next flush.
+// With no database the dirty objects are marked clean.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CObjects::Flush(void)
+{
+	CArrayOIndex	aoiDirty;
+	size			i;
+	bool			bResult;
+	bool			bUnsaved;
+
+	aoiDirty.Init();
+	bUnsaved = false;
+	if (!GatherDirty(&aoiDirty, &bUnsaved))
+	{
+		aoiDirty.Kill();
+		return true;
+	}
+
+	bResult = !bUnsaved;
+	for (i = 0; i < aoiDirty.NumElements(); i++)
+	{
+		CPointer	pObject;
+
+		//An object freed since it was gathered was saved as it was freed.
+		pObject = GetDirtyFromMemory(aoiDirty.GetValue(i));
+		if (pObject.IsNotNull())
+		{
+			bResult &= pObject.BaseObject()->Flush();
+		}
+	}
+	aoiDirty.Kill();
+
+	bResult &= FlushDataConnection();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The dirty objects in memory that need saving, for Flush; *pbUnsaved is
+// set if a dirty object has nowhere to be saved (not stored, and not
+// reachable from the root): it is left as it is, neither held nor saved,
+// so that the flush frees nothing.  False if there is no database: then
+// the dirty objects are marked clean, as nowhere will have them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::GatherDirty(CArrayOIndex* paoiDirty, bool* pbUnsaved)
 {
 	OBJECTS_WRITE();
 
 	SIndexesIterator	sIter;
 	OIndex				oi;
-	bool				bResult;
 	CBaseObject*		pcBaseObject;
 	bool				bCanFindRoot;
 	bool				bDirty;
 
 	if (mpcDataConnection)
 	{
-		bResult = true;
 		oi = StartMemoryIteration(&sIter);
 		while (oi != INVALID_O_INDEX)
 		{
 			pcBaseObject = GetFromMemory(oi);
-			bResult &= pcBaseObject->Flush();
+			if (pcBaseObject->NeedsSaving())
+			{
+				paoiDirty->Add(oi);
+			}
+			else if (pcBaseObject->IsDirty())
+			{
+				*pbUnsaved = true;
+			}
 			oi = IterateMemory(&sIter);
 		}
-
-		bResult &= mpcDataConnection->Flush(false);
-		return bResult;
+		return true;
 	}
 	else
 	{
@@ -439,9 +493,41 @@ bool CObjects::Flush(void)
 			}
 			oi = IterateMemory(&sIter);
 		}
-
-		return true;
+		return false;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object with index oi, held, if it is in memory and dirty; else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+CPointer CObjects::GetDirtyFromMemory(OIndex oi)
+{
+	OBJECTS_WRITE();
+
+	CBaseObject*	pcObject;
+	CPointer		pObject;
+
+	pcObject = GetFromMemory(oi);
+	if ((pcObject != NULL) && !pcObject->IsHollow() && pcObject->IsDirty())
+	{
+		pObject.AssignObjectInside(pcObject);
+	}
+	return pObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CObjects::FlushDataConnection(void)
+{
+	OBJECTS_WRITE();
+
+	return mpcDataConnection->Flush(false);
 }
 
 
@@ -641,7 +727,9 @@ static void AddUniqueIndex(CArrayOIndex* paoi, OIndex oi)
 // from memory.  Everything that points to them (their stored holders,
 // read from their records) and everything they point to is loaded; the
 // pointers from outside the set to them are cleared and those objects are
-// saved without them; then their records and names are removed.
+// left dirty, for the next flush to save without them (the database's
+// records of them still point at the destroyed until it does); then the
+// destroyed objects' records and names are removed.
 // Pointers between the objects destroyed are not saved: they all go.  The
 // objects they held that are not destroyed are left in the database for
 // the database's garbage collection (objects that are not loaded may
@@ -779,22 +867,9 @@ bool CObjects::Destroy(CArrayOIndex* paoiDestroyed)
 		}
 	}
 
-	for (i = 0; i < aoiChanged.NumElements(); i++)
-	{
-		pcChanged = GetFromMemory(aoiChanged.GetValue(i));
-		if ((pcChanged != NULL) && !pcChanged->IsHollow() && pcChanged->IsDirty())
-		{
-			//Cleared before it is saved, as CBaseObject::Flush does.
-			pcChanged->SetDirty(false);
-			if (!ForceSave(pcChanged))
-			{
-				pcChanged->SetDirty(true);
-				bResult = false;
-			}
-		}
-	}
-
-	//Saved, they are freed if nothing reaches them any more (the objects only the destroyed ones held).
+	//The objects changed are left dirty for the next flush (ThreadSafetyPlan step 38): saving them here, with the
+	//object system's lock held, would wait for their fields locks, which other threads may hold.  They are freed if
+	//nothing reaches them any more (the objects only the destroyed ones held), and saved as they are freed.
 	for (i = 0; i < aoiChanged.NumElements(); i++)
 	{
 		pcChanged = GetFromMemory(aoiChanged.GetValue(i));

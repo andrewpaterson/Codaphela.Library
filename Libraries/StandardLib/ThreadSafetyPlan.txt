@@ -2159,8 +2159,8 @@ Steps
         now": the saves out of the objects lock planned as a step of its own, designed without a program to check it
         against, and put to the user before it is built.
 
-  38. Saves outside the object system's lock (question 12).  PLANNED 2026-12-09; questions 13 to 15 decided that
-      day (per object, left for the next flush, now): d2's and d3's recommendations stand.
+  38. Saves outside the object system's lock (question 12).  DONE 2026-12-09; questions 13 to 15 decided that day
+      (per object, left for the next flush, now), and 18 (a spin lock) while building it.
       The problem.  Step 37 made an assignment never wait, and question 11 made the rest a rule with a Debug check:
       a thread holding a CObjectsFieldsLock doesn't come into the object system, because a save holds the object
       system's lock and then takes the fields lock, and the thread would be taking them the other way round.  The
@@ -2262,6 +2262,54 @@ Steps
         Recommended: now, after step 37 is committed, as its own commits (d1 and d2 with their tests, then d3 and d4).
         Or: when the first program whose threads share stored objects needs it (step 33's a, b and d wait for the
           same program).
+      Built 2026-12-09, as planned with these changes:
+        d1: the flush gathers the dirty objects' indexes, not held objects (CObjects::GatherDirty, one hold of the
+          lock), and then for each takes a Ptr to it if it is still in memory and dirty (CObjects::GetDirtyFromMemory)
+          and calls CBaseObject::Flush, which takes the fields lock and then the object system's (FlushInside).  A Ptr
+          is the house's way to hold an object, and an array of them outside an object isn't (CLAUDE.md); held one at
+          a time it is a brief stack local.  An object freed before it is held was saved as it was freed.  Only
+          objects that NeedsSaving are gathered: one that is dirty with nowhere to go (not stored, not reachable) is
+          left alone and the flush returns false, as before.  Gathering every dirty object, as first built, held and
+          let go of such an object and so freed it (a failed read's leftover, TestExternalObjectDeserialiser): a
+          flush frees nothing now, asserted there.
+        d2 with question 18: the lock is a CRecursiveSpinLock, so CObjectWriter::Write takes it again under a flush
+          that has it (no flag in the writer).
+        d4: CObjectsFieldsLock::Lock, in a Debug build, with the object system's lock held by this thread and the
+          fields lock held by another (CRecursiveLock::TryLock, new), counts a thread error and says so, then waits.
+          Step 37's check (ObjectsFieldsLockComesIn, and the count of fields locks held) is gone.
+        d3 as recommended.  What a stop between a destroy and the next flush leaves was tried by hand (a destroy, the
+          database flushed, the objects discarded, the database opened again): the holder loads with the pointer
+          cleared, no error, as the destroyed record is gone.
+      Tests (TestObjectsThreads.cpp): CTestThreadLocked has a lock of its own and a Ptr field.
+        TestObjectsThreadsPointUnderFieldsLock (8 threads x 64 objects x 100 rounds: under each object's lock a value
+          assigned, the Ptr pointed at another and copied, the home thread flushing all the while; values and
+          pointers right in memory and loaded again), TestObjectsThreadsFlushHoldsGathered (the last holder lets go
+          while the flush waits for the fields lock: saved once with the last value, freed once on the home thread),
+          TestObjectsThreadsFreeSavesUnderOwnLock (a dirty stored object freed while another thread holds another
+          object's lock: saved, no error, no wait), TestObjectsThreadsDestroyLeavesChanged (the holder dirty after
+          the destroy, not saved until the flush, loaded without the pointer), TestObjectsThreadsFieldsLockSaveWaits
+          (last: under a fields lock a Ptr copied, an object allocated, a pointer pointed and the object flushed, no
+          error; a flush inside the object system's lock while another thread holds the lock is reported, Debug, and
+          waits).  TestObjectsThreadsEveryObjectsWayIn counts a flush as at least two ways in.
+        TestExternalObjectDeserialiser.cpp: a flush leaves a failed read's object in memory.
+        TestObjectsSpeed.cpp: TestObjectsSpeedFlush (2000 x OBJECTS_SPEED stored objects dirtied and flushed five
+          times, locking off and on).
+      Mutants: the flush taking the object system's lock first (Release): TestObjectsThreadsPointUnderFieldsLock
+        stops for good (killed at 900 s; under gdb the home thread holds the lock in CBaseObject::Flush waiting for a
+        fields lock, the threads hold fields locks waiting for it in CPointer::PointToLocking).  The gathered objects
+        not held: ASan reports a use after free in CBaseObject::FlushInside from TestObjectsThreadsFlushHoldsGathered
+        (and the plain build crashes).  A destroy saving at once again: TestObjectsThreadsDestroyLeavesChanged's 2
+        assertions.  One fields lock for the class (a static member): TestObjectsThreadsFreeSavesUnderOwnLock (the
+        holding thread waited its 3 s out).  No Debug check: TestObjectsThreadsFieldsLockSaveWaits' 2 assertions.
+      Measured (d6), the same commit but the change, Release x64, TestObjectsSpeedFlush with OBJECTS_SPEED 1 and 2:
+        about 2450 instructions an object saved before, 2530 after (+3%, the hold and a lock taken for each object);
+        the clock (5, pinned, 3 runs each) 2.1 to 2.4 us an object both, the database's work, with the locking off
+        or on.  Under d6's 10%: no batching.
+      Runs: TestStandardLib Debug x64 (82815), Release x64 (82813), Debug 32-bit (82813), ASan (82815) and
+        ThreadSanitizer (82815, nothing reported); TestWindowLib (26200) and TestSupportLib (82504) Release x64;
+        TestStandardLib65 Release on the 65C64 (511) and the W65C816 (509), from a copy of both repositories; the
+        changed files compile with MinGW, 32- and 64-bit.
+      d7: threads.md's contract, Stored objects (Saves), Measurements, decision 19; its Not done item gone.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field

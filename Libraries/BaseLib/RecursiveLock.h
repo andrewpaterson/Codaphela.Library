@@ -45,6 +45,7 @@ public:
 	void	Kill(void);
 
 	void	Lock(void);
+	bool	TryLock(void);		//LOCK's, where it has one (a CSpinLock): true if it has it now, false if another thread has.
 	void	Unlock(void);
 
 	bool	IsLockedByThisThread(void);
@@ -127,6 +128,32 @@ void CRecursiveLock<LOCK>::Lock(void)
 	mcLock.Lock();
 	AtomicStore(&miThread, iThread);
 	miDepth = 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template<class LOCK>
+bool CRecursiveLock<LOCK>::TryLock(void)
+{
+	int32	iThread;
+
+	iThread = (int32)CurrentThreadId();
+	if (AtomicLoad(&miThread) == iThread)
+	{
+		miDepth++;
+		return true;
+	}
+
+	if (!mcLock.TryLock())
+	{
+		return false;
+	}
+	AtomicStore(&miThread, iThread);
+	miDepth = 1;
+	return true;
 }
 
 

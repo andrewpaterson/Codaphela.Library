@@ -157,12 +157,6 @@ inline bool ObjectsReadBegins(void)
 	{
 		return false;
 	}
-#ifdef OBJECTS_THREAD_CHECKS
-	if (giObjectsFieldsLocks > 0)
-	{
-		ObjectsFieldsLockComesIn();
-	}
-#endif // OBJECTS_THREAD_CHECKS
 	AtomicExchange(&psReader->iReading, 1);
 	if (OBJECTS_SELDOM(gcObjectsLock.IsLocked()))
 	{
