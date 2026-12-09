@@ -1950,3 +1950,11 @@ Re-opened again that day for steps 29 to 35: threads.md's Not done, each item ch
 and planned (the user: "plan everything that needs planning"); questions 1 to 3 decided that day;
 built that day ("Build everything"): 29, 30, 31's d1 and 33's c done, 34 tried and not kept.  Open, put to the user:
 31's d2 to d4, 34's patch, and 30's two findings (a finished thread's arena flushed; realloc doubling).
+Decided 2026-12-09 (asked one at a time), not built:
+  Q4. Step 31's d2 to d4, SetDirty(true) without the lock: "Build it".
+  Q5. Step 30's first finding: a thread that ends empties its arena (takes back its remote frees, empties its front
+      lists, gives its empty chunks back), and the long run checks the idle memory falls: "Empty it".
+  Q6. Step 34's patch: "Time it on MSVC first", both builds, before keeping or dropping it.  MSVC here runs under
+      Wine (~/msvc), whose clock isn't Windows': its instruction counts, or the user's Windows machine for the clock.
+  Q7. Step 30's second finding, realloc doubling about three times glibc's: "Look into it"; fixed if a slip, put to
+      the user if the fix is a design change.
