@@ -38,6 +38,8 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	masProcessEvents.Init();
 	masModules.Init();
 	muiModuleChanges = 0;
+	memset(maszPrograms, 0, sizeof(maszPrograms));
+	muiProgramChanges = 0;
 	mbStepping = false;
 	muiNextRequest = 1;
 	muiMotionSent = 0;
@@ -53,6 +55,8 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	muiStopSpace = DEBUG_SPACE_ANY;
 	muiStopProcess = DEBUG_PROCESS_ANY;
 	muiStopUserProcess = DEBUG_PROCESS_ANY;
+	muiStopProcessor = DEBUG_PROCESSOR_MAIN;
+	muiValuesProcessor = DEBUG_PROCESSOR_MAIN;
 	muiStopDataAddress = 0;
 	mbStopDataWrite = false;
 	muiStopDataBreakpoint = 0;
@@ -253,11 +257,12 @@ uint32 CDebugClient::Pause(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::Step(uint32 uiInstructions)
+uint32 CDebugClient::Step(uint32 uiInstructions, uint32 uiProcessor)
 {
 	SDebugStep	sStep;
 
 	sStep.uiInstructions = uiInstructions;
+	sStep.uiProcessor = uiProcessor;
 	return SendMotion(DM_Step, &sStep, sizeof(sStep));
 }
 
@@ -267,7 +272,7 @@ uint32 CDebugClient::Step(uint32 uiInstructions)
 // See SDebugStepRange.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::StepRange(SDebugRange* asRanges, size uiCount, bool bOver)
+uint32 CDebugClient::StepRange(SDebugRange* asRanges, size uiCount, bool bOver, uint32 uiProcessor)
 {
 	SDebugStepRange*	psStepRange;
 
@@ -278,6 +283,8 @@ uint32 CDebugClient::StepRange(SDebugRange* asRanges, size uiCount, bool bOver)
 	psStepRange = (SDebugStepRange*)GetBody();
 	psStepRange->uiOver = bOver;
 	psStepRange->uiCount = (uint32)uiCount;
+	psStepRange->uiProcessor = uiProcessor;
+	psStepRange->uiPadding = 0;
 	memcpy(&psStepRange[1], asRanges, uiCount * sizeof(SDebugRange));
 	return SendMotion(DM_StepRange, psStepRange, sizeof(SDebugStepRange) + uiCount * sizeof(SDebugRange));
 }
@@ -288,9 +295,13 @@ uint32 CDebugClient::StepRange(SDebugRange* asRanges, size uiCount, bool bOver)
 // One instruction, or a whole call if it is one.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::StepOver(void)
+uint32 CDebugClient::StepOver(uint32 uiProcessor)
 {
-	return SendMotion(DM_StepOver, NULL, 0);
+	SDebugProcessorChoice	sChoice;
+
+	sChoice.uiProcessor = uiProcessor;
+	sChoice.uiPadding = 0;
+	return SendMotion(DM_StepOver, &sChoice, sizeof(sChoice));
 }
 
 
@@ -299,9 +310,13 @@ uint32 CDebugClient::StepOver(void)
 // Until the function the processor is in returns.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::StepOut(void)
+uint32 CDebugClient::StepOut(uint32 uiProcessor)
 {
-	return SendMotion(DM_StepOut, NULL, 0);
+	SDebugProcessorChoice	sChoice;
+
+	sChoice.uiProcessor = uiProcessor;
+	sChoice.uiPadding = 0;
+	return SendMotion(DM_StepOut, &sChoice, sizeof(sChoice));
 }
 
 
@@ -347,9 +362,13 @@ uint32 CDebugClient::SetProgramAddress(uint32 uiAddress)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::ReadRegisters(void)
+uint32 CDebugClient::ReadRegisters(uint32 uiProcessor)
 {
-	return Send(DM_ReadRegisters, NULL, 0);
+	SDebugProcessorChoice	sChoice;
+
+	sChoice.uiProcessor = uiProcessor;
+	sChoice.uiPadding = 0;
+	return Send(DM_ReadRegisters, &sChoice, sizeof(sChoice));
 }
 
 
@@ -357,12 +376,12 @@ uint32 CDebugClient::ReadRegisters(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::WriteRegister(size uiRegister, uint64 uiValue)
+uint32 CDebugClient::WriteRegister(size uiRegister, uint64 uiValue, uint32 uiProcessor)
 {
 	SDebugRegisterValue	sValue;
 
 	sValue.uiRegister = (uint32)uiRegister;
-	sValue.uiPadding = 0;
+	sValue.uiProcessor = uiProcessor;
 	sValue.uiValue = uiValue;
 	return Send(DM_WriteRegister, &sValue, sizeof(sValue));
 }
@@ -420,10 +439,11 @@ uint32 CDebugClient::WriteMemory(uint32 uiAddress, void* pvData, size uiSize, ui
 // DM_Disassembly.  See SDebugDisassemble for uiLand.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand)
+uint32 CDebugClient::Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand, uint32 uiProcessor)
 {
 	SDebugDisassemble	sDisassemble;
 
+	sDisassemble.uiProcessor = uiProcessor;
 	sDisassemble.uiAddress = uiAddress;
 	sDisassemble.uiCount = (uint32)((uiCount > DEBUG_MAX_DISASSEMBLY) ? DEBUG_MAX_DISASSEMBLY : uiCount);
 	sDisassemble.uiLand = uiLand;
@@ -610,6 +630,9 @@ void CDebugClient::Handle(uint32 uiType, uint8* puiData, size uiSize)
 	case DM_ModulesCleared:
 		ModulesCleared();
 		break;
+	case DM_ProcessorProgram:
+		Program(pvBody, uiSize);
+		break;
 	case DM_ProfileCounts:
 		ProfileCounts(pvBody, uiSize);
 		break;
@@ -684,6 +707,30 @@ void CDebugClient::ModulesCleared(void)
 {
 	masModules.ReInit();
 	muiModuleChanges++;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a processor other than the main one runs now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugClient::Program(void* pvData, size uiSize)
+{
+	SDebugProcessorProgram*	psProgram;
+
+	if (uiSize < sizeof(SDebugProcessorProgram))
+	{
+		return;
+	}
+	psProgram = (SDebugProcessorProgram*)pvData;
+	if (psProgram->uiProcessor >= DEBUG_MAX_PROCESSORS)
+	{
+		return;
+	}
+	psProgram->szName[DEBUG_MODULE_NAME_SIZE - 1] = '\0';
+	strcpy(maszPrograms[psProgram->uiProcessor], psProgram->szName);
+	muiProgramChanges++;
 }
 
 
@@ -774,6 +821,17 @@ void CDebugClient::Welcome(void* pvData, size uiSize)
 	{
 		msWelcome.aszSpaces[i][DEBUG_SPACE_NAME_SIZE - 1] = '\0';
 	}
+	if ((msWelcome.uiNumProcessors == 0) || (msWelcome.uiNumProcessors > DEBUG_MAX_PROCESSORS))
+	{
+		msWelcome.uiNumProcessors = 1;
+		strcpy(msWelcome.asProcessors[0].szName, "Main");
+		msWelcome.asProcessors[0].uiSpace = DEBUG_SPACE_ANY;
+	}
+	for (i = 0; i < DEBUG_MAX_PROCESSORS; i++)
+	{
+		msWelcome.asProcessors[i].szName[DEBUG_PROCESSOR_NAME_SIZE - 1] = '\0';
+	}
+	memset(maszPrograms, 0, sizeof(maszPrograms));
 	memset(masRegisters, 0, sizeof(masRegisters));
 	memcpy(masRegisters, &psWelcome[1], uiNumRegisters * sizeof(SDebugRegister));
 }
@@ -806,6 +864,8 @@ void CDebugClient::Stopped(uint32 uiRequest, void* pvData, size uiSize)
 	muiStopSpace = psStopped->uiSpace;
 	muiStopProcess = psStopped->uiProcess;
 	muiStopUserProcess = psStopped->uiUserProcess;
+	muiStopProcessor = psStopped->uiProcessor;
+	muiValuesProcessor = psStopped->uiProcessor;
 	muiStopDataAddress = psStopped->uiDataAddress;
 	mbStopDataWrite = psStopped->uiDataWrite != 0;
 	muiStopDataBreakpoint = psStopped->uiDataBreakpoint;
@@ -856,6 +916,7 @@ void CDebugClient::Registers(void* pvData, size uiSize)
 	}
 
 	memcpy(mauiValues, &psRegisters[1], uiNumRegisters * sizeof(uint64));
+	muiValuesProcessor = psRegisters->uiProcessor;
 	muiNumRegisterReplies++;
 }
 
@@ -1115,6 +1176,9 @@ size CDebugClient::NumProcessEvents(void)				{ return masProcessEvents.NumElemen
 bool CDebugClient::HasModules(void) const						{ return (msWelcome.uiCapabilities & DEBUG_CAN_MODULES) != 0; }
 bool CDebugClient::CanWatch(void) const						{ return (msWelcome.uiCapabilities & DEBUG_CAN_WATCH) != 0; }
 bool CDebugClient::CanProfile(void) const						{ return (msWelcome.uiCapabilities & DEBUG_CAN_PROFILE) != 0; }
+bool CDebugClient::HasProcessors(void) const					{ return (msWelcome.uiCapabilities & DEBUG_CAN_PROCESSORS) != 0; }
+size CDebugClient::NumProcessors(void) const					{ return (msWelcome.uiNumProcessors > 0) ? msWelcome.uiNumProcessors : 1; }
+size CDebugClient::NumProgramChanges(void)						{ return muiProgramChanges; }
 size CDebugClient::NumModules(void) const						{ return masModules.NumElements(); }
 SDebugModule* CDebugClient::GetModule(size uiIndex)		{ return masModules.SafeGet(uiIndex); }
 size CDebugClient::NumModuleChanges(void)				{ return muiModuleChanges; }
@@ -1167,6 +1231,8 @@ uint32 CDebugClient::GetStopAddress(void) const				{ return muiStopAddress; }
 uint32 CDebugClient::GetStopSpace(void) const					{ return muiStopSpace; }
 uint32 CDebugClient::GetStopProcess(void) const				{ return muiStopProcess; }
 uint32 CDebugClient::GetStopUserProcess(void) const			{ return muiStopUserProcess; }
+uint32 CDebugClient::GetStopProcessor(void) const				{ return muiStopProcessor; }
+uint32 CDebugClient::GetRegistersProcessor(void) const			{ return muiValuesProcessor; }
 uint32 CDebugClient::GetStopDataAddress(void) const			{ return muiStopDataAddress; }
 bool CDebugClient::IsStopDataWrite(void) const				{ return mbStopDataWrite; }
 uint32 CDebugClient::GetStopDataBreakpoint(void) const			{ return muiStopDataBreakpoint; }
@@ -1284,4 +1350,41 @@ uint64 CDebugClient::GetRegisterValue(size uiRegister)
 		return 0;
 	}
 	return mauiValues[uiRegister];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A processor's name and breakpoint space as the welcome gave them ("" and
+// DEBUG_SPACE_ANY for one there isn't), and the program it runs, as last
+// told ("" for none, and always for the main processor).
+//
+//////////////////////////////////////////////////////////////////////////
+const char* CDebugClient::GetProcessorTitle(size uiProcessor)
+{
+	if (uiProcessor >= NumProcessors())
+	{
+		return "";
+	}
+	return msWelcome.asProcessors[uiProcessor].szName;
+}
+
+
+uint32 CDebugClient::GetProcessorSpace(size uiProcessor)
+{
+	if (uiProcessor >= NumProcessors())
+	{
+		return DEBUG_SPACE_ANY;
+	}
+	return msWelcome.asProcessors[uiProcessor].uiSpace;
+}
+
+
+const char* CDebugClient::GetProgram(size uiProcessor)
+{
+	if (uiProcessor >= DEBUG_MAX_PROCESSORS)
+	{
+		return "";
+	}
+	return maszPrograms[uiProcessor];
 }

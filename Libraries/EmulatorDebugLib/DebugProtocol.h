@@ -74,7 +74,20 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //It sends what it counted (CAsmProfileCounts' Write, in parts: DM_ProfileCounts) when the process ends, before it
 //says so (DM_ProcessEnded), when the computer resets, or when asked (DM_EndProfile).  A profiled session takes no
 //breakpoints: they are cleared when it starts and refused while it counts.
-#define DEBUG_PROTOCOL_VERSION		11
+//
+//An emulator whose computer has more than one processor (DEBUG_CAN_PROCESSORS, version 12: a coprocessor board's)
+//lists them in its welcome, the first the main one, each with its name and its breakpoint space (where its
+//breakpoints go and its memory is read; DEBUG_SPACE_ANY for the main processor, whose spaces are its modes').  They
+//are all of the welcome's processor kind, with its registers.  The requests that read or move a processor
+//(DM_ReadRegisters, DM_WriteRegister, DM_Step, DM_StepRange, DM_StepOver, DM_StepOut, DM_Disassemble) name one, 0 the
+//main one; DM_Continue and DM_Pause are the whole computer's.  Any stop stops them all, and says which processor it
+//is of (SDebugStopped::uiProcessor: the one at the breakpoint, the one stepped, otherwise the main one) with that
+//one's registers.  Stepping one runs the others alongside, as the computer would.  What program a processor other
+//than the main one runs is told when the debugger says hello and whenever it changes (DM_ProcessorProgram: its file,
+//or none); one given a program while running stops it (DS_Program) before the program runs, so the debugger can give
+//its breakpoints first.  A breakpoint in DEBUG_SPACE_ANY is in every space of the main processor's, never another
+//processor's, and a data breakpoint can't be in another processor's space.
+#define DEBUG_PROTOCOL_VERSION		12
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
@@ -84,7 +97,8 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #define DEBUG_MAX_TEXT				256
 #define DEBUG_MAX_MESSAGE			(sizeof(SDebugHeader) + sizeof(SDebugMemoryList) + DEBUG_MAX_MEMORY_RANGES * sizeof(SDebugMemoryRange) + DEBUG_MAX_MEMORY)
 #define DEBUG_NO_ADDRESS			0xFFFFFFFF
-#define DEBUG_MAX_SPACES			4
+#define DEBUG_MAX_SPACES			12			//A kernel, user mode and a coprocessor board's processors.
+#define DEBUG_MAX_PROCESSORS		9			//The main one and two boards of four.
 #define DEBUG_SPACE_NAME_SIZE		16
 
 
@@ -130,6 +144,7 @@ enum EDebugMessage
 	DM_ModuleLoaded,			//SDebugModule.
 	DM_ModulesCleared,			//Nothing: the computer reset.
 	DM_ProfileCounts,			//SDebugProfileData then the bytes: a part of what was counted.
+	DM_ProcessorProgram,		//SDebugProcessorProgram: what a processor other than the main one runs now.
 };
 
 
@@ -146,6 +161,7 @@ enum EDebugStop
 	DS_Module,		//A module was loaded (DM_ModuleLoaded): it hasn't run yet.
 	DS_DataBreakpoint,	//An instruction read or wrote a data breakpoint's address (SDebugStopped::uiDataAddress); it has run.
 	DS_Break,		//A process failed a check (its break call at SDebugStopped::uiDataAddress): it ends when it goes on.
+	DS_Program,		//A processor was given a program (DM_ProcessorProgram): it hasn't run yet.
 };
 
 
@@ -155,6 +171,7 @@ enum EDebugStop
 #define DEBUG_CAN_MODULES			0x0004		//It loads modules: DM_ModuleLoaded, DM_ModulesCleared.
 #define DEBUG_CAN_WATCH				0x0008		//It takes data breakpoints (DBK_Write, DBK_ReadWrite).
 #define DEBUG_CAN_PROFILE			0x0010		//It counts a program as it runs: DM_Profile, DM_EndProfile, DM_ProfileCounts.
+#define DEBUG_CAN_PROCESSORS		0x0020		//It has more than one processor: SDebugWelcome::asProcessors, DM_ProcessorProgram.
 
 
 //Before every message's struct.
@@ -171,6 +188,23 @@ struct SDebugHello
 };
 
 
+//One of the computer's processors, as the welcome lists it.
+struct SDebugProcessorInfo
+{
+	char	szName[DEBUG_PROCESSOR_NAME_SIZE];	//"Main", "Coprocessor 0".
+	uint32	uiSpace;		//Its breakpoint space, DEBUG_SPACE_ANY for the main processor (or a space's index plus one).
+	uint32	uiPadding;
+};
+
+
+//The processor a request reads or moves: 0 the main one.
+struct SDebugProcessorChoice
+{
+	uint32	uiProcessor;
+	uint32	uiPadding;
+};
+
+
 struct SDebugWelcome
 {
 	uint32	uiVersion;
@@ -181,6 +215,9 @@ struct SDebugWelcome
 	char	szProcessor[DEBUG_PROCESSOR_NAME_SIZE];
 	uint32	uiNumSpaces;		//Breakpoint spaces, at least one.
 	char	aszSpaces[DEBUG_MAX_SPACES][DEBUG_SPACE_NAME_SIZE];
+	uint32	uiNumProcessors;	//At least one: the main processor, asProcessors[0].
+	uint32	uiPadding;
+	SDebugProcessorInfo	asProcessors[DEBUG_MAX_PROCESSORS];
 };
 
 
@@ -230,6 +267,7 @@ struct SDebugBreakpoints
 struct SDebugStep
 {
 	uint32	uiInstructions;
+	uint32	uiProcessor;
 };
 
 
@@ -248,6 +286,8 @@ struct SDebugStepRange
 {
 	uint32	uiOver;
 	uint32	uiCount;
+	uint32	uiProcessor;
+	uint32	uiPadding;
 };
 
 
@@ -261,7 +301,7 @@ struct SDebugReset
 struct SDebugRegisterValue
 {
 	uint32	uiRegister;
-	uint32	uiPadding;
+	uint32	uiProcessor;
 	uint64	uiValue;
 };
 
@@ -298,6 +338,7 @@ struct SDebugDisassemble
 	uint32	uiAddress;
 	uint32	uiCount;
 	uint32	uiLand;			//DEBUG_NO_ADDRESS for none.
+	uint32	uiProcessor;	//Whose instructions, as it sees its memory.
 };
 
 
@@ -322,6 +363,8 @@ struct SDebugStopped
 	uint32	uiDataBreakpoint;	//the data breakpoint's address,
 	uint32	uiDataBytes;	//and its bytes, as they are now:
 	uint8	auiData[DEBUG_MAX_WATCH_BYTES];
+	uint32	uiProcessor;	//The processor the stop is of (its registers, address and space); 0 the main one.
+	uint32	uiPadding;
 };
 
 
@@ -334,7 +377,7 @@ struct SDebugRunning
 struct SDebugRegisters
 {
 	uint32	uiNumRegisters;
-	uint32	uiPadding;
+	uint32	uiProcessor;
 };
 
 

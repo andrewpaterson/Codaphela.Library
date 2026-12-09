@@ -139,6 +139,18 @@ enum EDebugModuleEvent
 };
 
 
+//What one of the computer's processors other than the main one runs (a coprocessor's program): its file, empty for
+//none (it was reset or given back).
+#define DEBUG_PROCESSOR_MAIN		0
+
+struct SDebugProcessorProgram
+{
+	uint32	uiProcessor;
+	uint32	uiPadding;
+	char	szName[DEBUG_MODULE_NAME_SIZE];
+};
+
+
 //A processor (and the computer around it) that CDebugServer controls.  The server only uses this, so it works
 //the same for a W65C816, a 65C64 or anything else.  Addresses are the processor's, at most 32 bits.
 //
@@ -161,6 +173,13 @@ enum EDebugModuleEvent
 //process runs.  Its processes' breakpoints go when the process ends (its ID may be given to another), and a process
 //that failed a check is told of while events are watched (TakeBreak: the process and its break call's address), before
 //it ends.  A target that loads modules (HasModules) tells of each one loaded, and of them all going, while events are watched.
+//
+//A target with more than one processor (NumProcessors, a computer with coprocessors) has one chosen
+//(SelectProcessor): the registers, the program address, the stack pointer, PeekMemory and PokeMemory, the current
+//space, IsAtBreakpoint and Step are the chosen one's.  Run runs them all and stops at any one's breakpoint;
+//GetStoppedProcessor then says whose.  Step runs the others alongside the chosen one.  Processor 0 is the main one,
+//chosen unless another is.  Each other processor has a breakpoint space of its own (GetProcessorSpace), and tells
+//of each program it is given while events are watched (TakeProgramEvent).
 //
 //A target that can profile (CanProfile) is given a profiler while a program is counted (SetProfiler, NULL when it
 //is over) and gives it each instruction it runs where the profiler counts (CDebugProfiler::IsCountedIn), described
@@ -213,6 +232,15 @@ public:
 	virtual uint32				GetUserProcess(void) const;
 	virtual bool				CanProfile(void) const;
 	virtual void				SetProfiler(CDebugProfiler* pcProfiler);
+
+	virtual size				NumProcessors(void) const;
+	virtual const char*			GetProcessorTitle(size uiProcessor);
+	virtual uint32				GetProcessorSpace(size uiProcessor);
+	virtual bool				SelectProcessor(size uiProcessor);
+	virtual size				GetSelectedProcessor(void) const;
+	virtual size				GetStoppedProcessor(void) const;
+	virtual bool				GetProgram(size uiProcessor, SDebugProcessorProgram* psDest);
+	virtual bool				TakeProgramEvent(SDebugProcessorProgram* psDest);
 	virtual bool				IsAtBreakpoint(void) const =0;
 	virtual bool				IsStopped(void) const =0;
 

@@ -317,6 +317,23 @@ uint32 CDebugTarget::GetUserProcess(void) const						{ return DEBUG_PROCESS_ANY;
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A target with one processor: the main one, always chosen, with no
+// program of its own to tell of.  The stopped processor is the chosen
+// one unless another is at a breakpoint.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDebugTarget::NumProcessors(void) const							{ return 1; }
+const char* CDebugTarget::GetProcessorTitle(size uiProcessor)			{ return "Main"; }
+uint32 CDebugTarget::GetProcessorSpace(size uiProcessor)				{ return DEBUG_SPACE_ANY; }
+bool CDebugTarget::SelectProcessor(size uiProcessor)					{ return uiProcessor == DEBUG_PROCESSOR_MAIN; }
+size CDebugTarget::GetSelectedProcessor(void) const					{ return DEBUG_PROCESSOR_MAIN; }
+size CDebugTarget::GetStoppedProcessor(void) const						{ return GetSelectedProcessor(); }
+bool CDebugTarget::GetProgram(size uiProcessor, SDebugProcessorProgram* psDest)	{ return false; }
+bool CDebugTarget::TakeProgramEvent(SDebugProcessorProgram* psDest)	{ return false; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A target that can't profile is never given a profiler.
 //
 //////////////////////////////////////////////////////////////////////////

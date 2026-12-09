@@ -161,6 +161,7 @@ void CDebugServer::ResetTarget(void)
 	bRun = (meState == DSS_Running) || (!mbConnected && mpcTarget->IsStopped());
 	EndProfile(0);
 	mpcTarget->Reset();
+	mpcTarget->SelectProcessor(DEBUG_PROCESSOR_MAIN);
 	mbStepped = false;
 	if (bRun)
 	{
@@ -268,12 +269,12 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 
 	case DM_StepOver:
 		muiMotionRequest = muiRequest;
-		StepOver();
+		StepOver(pvData, uiSize);
 		break;
 
 	case DM_StepOut:
 		muiMotionRequest = muiRequest;
-		StepOut();
+		StepOut(pvData, uiSize);
 		break;
 
 	case DM_Reset:
@@ -298,7 +299,7 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 		break;
 
 	case DM_ReadRegisters:
-		SendRegisters();
+		SendRegisters(pvData, uiSize);
 		break;
 
 	case DM_WriteRegister:
@@ -348,10 +349,11 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::Hello(void* pvData, size uiSize)
 {
-	SDebugHello*	psHello;
-	SDebugProcess	sProcess;
-	SDebugModule	sModule;
-	size			i;
+	SDebugHello*			psHello;
+	SDebugProcess			sProcess;
+	SDebugModule			sModule;
+	SDebugProcessorProgram	sProgram;
+	size					i;
 
 	if (uiSize < sizeof(SDebugHello))
 	{
@@ -382,6 +384,13 @@ void CDebugServer::Hello(void* pvData, size uiSize)
 		if (mpcTarget->GetModule(i, &sModule))
 		{
 			SendModule(&sModule);
+		}
+	}
+	for (i = 1; i < mpcTarget->NumProcessors(); i++)
+	{
+		if (mpcTarget->GetProgram(i, &sProgram))
+		{
+			SendProgram(&sProgram);
 		}
 	}
 	mpcTarget->WatchEvents(true);
@@ -439,6 +448,11 @@ void CDebugServer::ChangeBreakpoint(uint32 uiChange, SDebugBreakpoint* psBreakpo
 		Error(uiType, "No such breakpoint space.");
 		return;
 	}
+	if (psBreakpoint->IsData() && (psBreakpoint->uiSpace != DEBUG_SPACE_ANY) && IsOtherProcessorSpace((size)psBreakpoint->uiSpace - 1))
+	{
+		Error(uiType, "No data breakpoints in another processor's memory.");
+		return;
+	}
 	if (psBreakpoint->IsData())
 	{
 		ChangeDataBreakpoint(uiChange, psBreakpoint, uiType);
@@ -451,6 +465,10 @@ void CDebugServer::ChangeBreakpoint(uint32 uiChange, SDebugBreakpoint* psBreakpo
 	bChanged = false;
 	for (i = uiFirst; i < uiEnd; i++)
 	{
+		if (!IsInSpace(psBreakpoint->uiSpace, i))
+		{
+			continue;
+		}
 		pcBreakpoints = (psBreakpoint->uiProcess == DEBUG_PROCESS_ANY) ? mpcTarget->GetSpaceBreakpoints(i) : mpcTarget->GetProcessBreakpoints(i, psBreakpoint->uiProcess);
 		if (pcBreakpoints == NULL)
 		{
@@ -610,7 +628,7 @@ void CDebugServer::FillWatches(void)
 		bReads = psBreakpoint->uiKind == DBK_ReadWrite;
 		for (uiSpace = 0; uiSpace < uiSpaces; uiSpace++)
 		{
-			if ((psBreakpoint->uiSpace != DEBUG_SPACE_ANY) && (psBreakpoint->uiSpace != uiSpace + 1))
+			if (!IsInSpace(psBreakpoint->uiSpace, uiSpace))
 			{
 				continue;
 			}
@@ -766,7 +784,7 @@ bool CDebugServer::Covers(SDebugBreakpoint* psBreakpoint, size uiSpace, uint32 u
 
 	for (uiOwnSpace = 0; uiOwnSpace < mpcTarget->NumBreakpointSpaces(); uiOwnSpace++)
 	{
-		if ((psBreakpoint->uiSpace != DEBUG_SPACE_ANY) && (psBreakpoint->uiSpace != uiOwnSpace + 1))
+		if (!IsInSpace(psBreakpoint->uiSpace, uiOwnSpace))
 		{
 			continue;
 		}
@@ -818,9 +836,95 @@ void CDebugServer::SendModule(SDebugModule* psModule)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// DM_ProcessorProgram, with no request.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::SendProgram(SDebugProcessorProgram* psProgram)
+{
+	memcpy(GetBody(), psProgram, sizeof(SDebugProcessorProgram));
+	((SDebugProcessorProgram*)GetBody())->szName[DEBUG_MODULE_NAME_SIZE - 1] = '\0';
+	Send(DM_ProcessorProgram, 0, sizeof(SDebugProcessorProgram));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a breakpoint in uiBreakpointSpace (DEBUG_SPACE_ANY or a space's
+// index plus one) is in space uiSpace (an index): every space of the main
+// processor's is DEBUG_SPACE_ANY's, never another processor's, whose
+// addresses are its own.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::IsInSpace(uint32 uiBreakpointSpace, size uiSpace)
+{
+	if (uiBreakpointSpace == DEBUG_SPACE_ANY)
+	{
+		return !IsOtherProcessorSpace(uiSpace);
+	}
+	return uiBreakpointSpace == uiSpace + 1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether space uiSpace (an index) is a processor's other than the main
+// one's.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::IsOtherProcessorSpace(size uiSpace)
+{
+	size	i;
+
+	for (i = 1; i < mpcTarget->NumProcessors(); i++)
+	{
+		if (mpcTarget->GetProcessorSpace(i) == uiSpace + 1)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Chooses the processor a request (of uiType) names, or answers it with
+// an error if there is no such processor.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::Choose(uint32 uiType, uint32 uiProcessor)
+{
+	if ((uiProcessor >= mpcTarget->NumProcessors()) || !mpcTarget->SelectProcessor(uiProcessor))
+	{
+		Error(uiType, "No such processor.");
+		return false;
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Chooses the processor a request's SDebugProcessorChoice names.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::ChooseIn(uint32 uiType, void* pvData, size uiSize)
+{
+	if (uiSize < sizeof(SDebugProcessorChoice))
+	{
+		Error(uiType, "Message too short.");
+		return false;
+	}
+	return Choose(uiType, ((SDebugProcessorChoice*)pvData)->uiProcessor);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The processes started and ended and the modules loaded since the last
-// tick, to the debugger.  One started or loaded while running stops it
-// before it runs, so the debugger can give it its breakpoints.  A process
+// tick, and each program a processor was given, to the debugger.  One
+// started, loaded or given while running stops it before it runs, so the
+// debugger can give it its breakpoints.  A process
 // that failed a check stops it too (DS_Break), before the process ends.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -828,10 +932,11 @@ void CDebugServer::SendEvents(void)
 {
 	EDebugProcessEvent	eProcessEvent;
 	SDebugProcess		sProcess;
-	EDebugModuleEvent	eModuleEvent;
-	SDebugModule		sModule;
-	EDebugStop			eStop;
-	bool				bStop;
+	EDebugModuleEvent		eModuleEvent;
+	SDebugModule			sModule;
+	SDebugProcessorProgram	sProgram;
+	EDebugStop				eStop;
+	bool					bStop;
 
 	bStop = false;
 	eStop = DS_Process;
@@ -861,6 +966,18 @@ void CDebugServer::SendEvents(void)
 			Send(DM_ModulesCleared, 0, 0);
 		}
 	}
+	while (mbConnected && mpcTarget->TakeProgramEvent(&sProgram))
+	{
+		SendProgram(&sProgram);
+		if (sProgram.szName[0] != '\0')
+		{
+			if (!bStop)
+			{
+				eStop = DS_Program;
+			}
+			bStop = true;
+		}
+	}
 	if (mbConnected && mpcTarget->TakeBreak(&sProcess, &muiBreakAddress))
 	{
 		eStop = DS_Break;
@@ -868,6 +985,7 @@ void CDebugServer::SendEvents(void)
 	}
 	if (bStop && (meState == DSS_Running))
 	{
+		mpcTarget->SelectProcessor(DEBUG_PROCESSOR_MAIN);
 		Stop(eStop);
 	}
 }
@@ -899,6 +1017,7 @@ void CDebugServer::Continue(void)
 			return;
 		}
 	}
+	mpcTarget->SelectProcessor(DEBUG_PROCESSOR_MAIN);
 	if (mpcTarget->IsStopped())
 	{
 		Stop(DS_Stopped);
@@ -917,6 +1036,7 @@ void CDebugServer::Continue(void)
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::Pause(void)
 {
+	mpcTarget->SelectProcessor(DEBUG_PROCESSOR_MAIN);
 	Stop(DS_Pause);
 }
 
@@ -938,6 +1058,10 @@ void CDebugServer::Step(void* pvData, size uiSize)
 		return;
 	}
 	psStep = (SDebugStep*)pvData;
+	if (!Choose(DM_Step, psStep->uiProcessor))
+	{
+		return;
+	}
 
 	for (i = 0; i < psStep->uiInstructions; i++)
 	{
@@ -966,6 +1090,10 @@ void CDebugServer::StartStepRange(void* pvData, size uiSize)
 		Error(DM_StepRange, "Message too short.");
 		return;
 	}
+	if (!Choose(DM_StepRange, psStepRange->uiProcessor))
+	{
+		return;
+	}
 
 	masRanges.Kill();
 	masRanges.Init();
@@ -985,12 +1113,16 @@ void CDebugServer::StartStepRange(void* pvData, size uiSize)
 // the target has no decoder) is one step.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDebugServer::StepOver(void)
+void CDebugServer::StepOver(void* pvData, size uiSize)
 {
 	SDebugInstruction	sInstruction;
 	SDebugRange			sRange;
 	uint32				uiAddress;
 
+	if (!ChooseIn(DM_StepOver, pvData, uiSize))
+	{
+		return;
+	}
 	uiAddress = mpcTarget->GetProgramAddress();
 	if ((DecodeDebugInstructions(mpcTarget, uiAddress, 1, &sInstruction) != 1) || (sInstruction.uiKind != DI_Call))
 	{
@@ -1014,8 +1146,12 @@ void CDebugServer::StepOver(void)
 // where it is now (the function's own pushes and pulls don't count).
 //
 //////////////////////////////////////////////////////////////////////////
-void CDebugServer::StepOut(void)
+void CDebugServer::StepOut(void* pvData, size uiSize)
 {
+	if (!ChooseIn(DM_StepOut, pvData, uiSize))
+	{
+		return;
+	}
 	if (mpcTarget->GetDecoder() == NULL)
 	{
 		Error(DM_StepOut, "The emulator can't decode instructions.");
@@ -1314,6 +1450,7 @@ void CDebugServer::Reset(void* pvData, size uiSize)
 
 	EndProfile(0);
 	mpcTarget->Reset();
+	mpcTarget->SelectProcessor(DEBUG_PROCESSOR_MAIN);
 	mbStepped = false;
 	if (psReset->uiRun)
 	{
@@ -1406,6 +1543,7 @@ void CDebugServer::ReadMemory(void* pvData, size uiSize)
 void CDebugServer::WriteRegister(void* pvData, size uiSize)
 {
 	SDebugRegisterValue*	psValue;
+	size					uiChosen;
 
 	if (uiSize < sizeof(SDebugRegisterValue))
 	{
@@ -1413,10 +1551,16 @@ void CDebugServer::WriteRegister(void* pvData, size uiSize)
 		return;
 	}
 	psValue = (SDebugRegisterValue*)pvData;
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	if (!Choose(DM_WriteRegister, psValue->uiProcessor))
+	{
+		return;
+	}
 	if ((psValue->uiRegister >= mpcTarget->NumRegisters()) || !mpcTarget->SetRegisterValue(psValue->uiRegister, psValue->uiValue))
 	{
 		Error(DM_WriteRegister, "Register can't be written.");
 	}
+	mpcTarget->SelectProcessor(uiChosen);
 }
 
 
@@ -1436,6 +1580,7 @@ void CDebugServer::Disassemble(void* pvData, size uiSize)
 	uint32				uiLand;
 	size				uiDecoded;
 	size				i;
+	size				uiChosen;
 	bool				bLanded;
 
 	if (uiSize < sizeof(SDebugDisassemble))
@@ -1454,6 +1599,11 @@ void CDebugServer::Disassemble(void* pvData, size uiSize)
 	uiAddress = psRequest->uiAddress;
 	uiCount = psRequest->uiCount;
 	uiLand = psRequest->uiLand;
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	if (!Choose(DM_Disassemble, psRequest->uiProcessor))
+	{
+		return;
+	}
 	if (uiCount > DEBUG_MAX_DISASSEMBLY)
 	{
 		uiCount = DEBUG_MAX_DISASSEMBLY;
@@ -1475,6 +1625,7 @@ void CDebugServer::Disassemble(void* pvData, size uiSize)
 		}
 	}
 
+	mpcTarget->SelectProcessor(uiChosen);
 	psReply->uiCount = (uint32)uiDecoded;
 	psReply->uiPadding = 0;
 	Send(DM_Disassembly, muiRequest, sizeof(SDebugDisassembly) + uiDecoded * sizeof(SDebugInstruction));
@@ -1544,11 +1695,14 @@ bool CDebugServer::ForceStep(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Why the target stopped a step or a run: at a breakpoint, by itself or
-// after a data breakpoint's access; eOtherwise if none of those.
+// after a data breakpoint's access; eOtherwise if none of those.  The
+// processor at a breakpoint (another than the one stepped, perhaps) is
+// chosen, so the stop is of it.
 //
 //////////////////////////////////////////////////////////////////////////
 EDebugStop CDebugServer::StopReason(EDebugStop eOtherwise)
 {
+	mpcTarget->SelectProcessor(mpcTarget->GetStoppedProcessor());
 	if (mpcTarget->IsAtBreakpoint())
 	{
 		return DS_Breakpoint;
@@ -1628,6 +1782,7 @@ void CDebugServer::Stop(EDebugStop eReason)
 	psStopped->uiSpace = mpcTarget->GetCurrentSpace();
 	psStopped->uiProcess = mpcTarget->GetCurrentProcess();
 	psStopped->uiUserProcess = mpcTarget->GetUserProcess();
+	psStopped->uiProcessor = (uint32)mpcTarget->GetSelectedProcessor();
 	if (eReason == DS_Break)
 	{
 		psStopped->uiDataAddress = muiBreakAddress;
@@ -1687,7 +1842,7 @@ void CDebugServer::SendWelcome(void)
 	psWelcome->uiAddressFormat = (uint32)mpcTarget->GetAddressFormat();
 	psWelcome->uiCapabilities = ((mpcTarget->GetDecoder() != NULL) ? DEBUG_CAN_DECODE : 0) | (mpcTarget->HasProcesses() ? DEBUG_CAN_PROCESSES : 0) |
 								 (mpcTarget->HasModules() ? DEBUG_CAN_MODULES : 0) | (mpcTarget->CanWatch() ? DEBUG_CAN_WATCH : 0) |
-								 (mpcTarget->CanProfile() ? DEBUG_CAN_PROFILE : 0);
+								 (mpcTarget->CanProfile() ? DEBUG_CAN_PROFILE : 0) | ((mpcTarget->NumProcessors() > 1) ? DEBUG_CAN_PROCESSORS : 0);
 	psWelcome->uiNumRegisters = (uint32)uiNumRegisters;
 	strncpy(psWelcome->szProcessor, mpcTarget->GetProcessorName(), DEBUG_PROCESSOR_NAME_SIZE - 1);
 	psWelcome->uiNumSpaces = (uint32)mpcTarget->NumBreakpointSpaces();
@@ -1698,6 +1853,16 @@ void CDebugServer::SendWelcome(void)
 	for (i = 0; i < psWelcome->uiNumSpaces; i++)
 	{
 		strncpy(psWelcome->aszSpaces[i], mpcTarget->GetBreakpointSpaceName(i), DEBUG_SPACE_NAME_SIZE - 1);
+	}
+	psWelcome->uiNumProcessors = (uint32)mpcTarget->NumProcessors();
+	if (psWelcome->uiNumProcessors > DEBUG_MAX_PROCESSORS)
+	{
+		psWelcome->uiNumProcessors = DEBUG_MAX_PROCESSORS;
+	}
+	for (i = 0; i < psWelcome->uiNumProcessors; i++)
+	{
+		strncpy(psWelcome->asProcessors[i].szName, mpcTarget->GetProcessorTitle(i), DEBUG_PROCESSOR_NAME_SIZE - 1);
+		psWelcome->asProcessors[i].uiSpace = mpcTarget->GetProcessorSpace(i);
 	}
 
 	asRegister = (SDebugRegister*)&psWelcome[1];
@@ -1732,13 +1897,23 @@ void CDebugServer::SendState(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CDebugServer::SendRegisters(void)
+void CDebugServer::SendRegisters(void* pvData, size uiSize)
 {
 	SDebugRegisters*	psRegisters;
+	size				uiChosen;
+	uint32				uiProcessor;
 
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	if (!ChooseIn(DM_ReadRegisters, pvData, uiSize))
+	{
+		return;
+	}
+	uiProcessor = ((SDebugProcessorChoice*)pvData)->uiProcessor;
 	psRegisters = (SDebugRegisters*)GetBody();
 	memset(psRegisters, 0, sizeof(SDebugRegisters));
+	psRegisters->uiProcessor = uiProcessor;
 	psRegisters->uiNumRegisters = (uint32)AppendRegisters((uint64*)&psRegisters[1]);
+	mpcTarget->SelectProcessor(uiChosen);
 	Send(DM_Registers, muiRequest, sizeof(SDebugRegisters) + psRegisters->uiNumRegisters * sizeof(uint64));
 }
 

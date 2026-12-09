@@ -63,6 +63,10 @@ struct SDebugProcessEvent
 //
 //A request that moves the processor is always answered by its state (DM_Stopped or DM_Running) or an error, so
 //IsBusy says whether the last such request is still to be answered: no other should be sent until it has been.
+//
+//A computer with more than one processor (HasProcessors) names them in its welcome; the requests that read or move
+//one take it (0 the main one), a stop says whose it is (GetStopProcessor), the registers kept are the last stop's or
+//DM_Registers' processor's (GetRegistersProcessor), and GetProgram says what each runs, as last told.
 class CDebugClient
 {
 protected:
@@ -84,12 +88,14 @@ protected:
 	uint32				muiStopSpace;		//DEBUG_SPACE_ANY or the space's index plus one.
 	uint32				muiStopProcess;
 	uint32				muiStopUserProcess;
+	uint32				muiStopProcessor;
 	uint32				muiStopDataAddress;
 	bool				mbStopDataWrite;
 	uint32				muiStopDataBreakpoint;
 	uint32				muiStopDataBytes;
 	uint8				mauiStopData[DEBUG_MAX_WATCH_BYTES];
 	uint64				mauiValues[DEBUG_MAX_REGISTERS];	//At the last stop, or the last DM_Registers.
+	uint32				muiValuesProcessor;					//Whose they are.
 	size				muiNumStops;
 	size				muiNumRegisterReplies;
 
@@ -106,6 +112,8 @@ protected:
 	CArrayTemplate<SDebugProcessEvent>	masProcessEvents;	//Every start and end told, in order.
 	CArrayTemplate<SDebugModule>		masModules;			//Loaded, as the emulator has told (DM_ModuleLoaded, DM_ModulesCleared).
 	size								muiModuleChanges;	//Each module loaded and each clearing counts one.
+	char								maszPrograms[DEBUG_MAX_PROCESSORS][DEBUG_MODULE_NAME_SIZE];	//Each processor's (DM_ProcessorProgram), "" for none.
+	size								muiProgramChanges;
 
 	uint32				muiErrorType;
 	uint32				muiErrorRequest;
@@ -130,19 +138,19 @@ public:
 	uint32				ChangeBreakpoint(uint32 uiType, SDebugBreakpoint* psBreakpoint);
 	uint32				Continue(void);
 	uint32				Pause(void);
-	uint32				Step(uint32 uiInstructions);
-	uint32				StepRange(SDebugRange* asRanges, size uiCount, bool bOver);
-	uint32				StepOver(void);
-	uint32				StepOut(void);
+	uint32				Step(uint32 uiInstructions, uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
+	uint32				StepRange(SDebugRange* asRanges, size uiCount, bool bOver, uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
+	uint32				StepOver(uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
+	uint32				StepOut(uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
 	uint32				Reset(bool bRun);
 	uint32				Load(uint32 uiAddress, void* pvData, size uiSize);
 	uint32				SetProgramAddress(uint32 uiAddress);
-	uint32				ReadRegisters(void);
-	uint32				WriteRegister(size uiRegister, uint64 uiValue);
+	uint32				ReadRegisters(uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
+	uint32				WriteRegister(size uiRegister, uint64 uiValue, uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
 	bool				ReadMemory(uint32 uiSpace, uint32 uiAddress, void* pvDest, size uiSize);
 	uint32				FetchMemory(void);
 	uint32				WriteMemory(uint32 uiAddress, void* pvData, size uiSize, uint32 uiSpace = DEBUG_SPACE_ANY);
-	uint32				Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand = DEBUG_NO_ADDRESS);
+	uint32				Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand = DEBUG_NO_ADDRESS, uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
 	uint32				Detach(void);
 	uint32				Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY);
 	uint32				EndProfile(void);
@@ -177,9 +185,16 @@ public:
 	SDebugModule*		GetModule(size uiIndex);
 	SDebugModule*		FindModule(const char* szName);
 	size				NumModuleChanges(void);
+	bool				HasProcessors(void) const;
+	size				NumProcessors(void) const;
+	const char*			GetProcessorTitle(size uiProcessor);
+	uint32				GetProcessorSpace(size uiProcessor);
+	const char*			GetProgram(size uiProcessor);
+	size				NumProgramChanges(void);
 	size				NumRegisters(void) const;
 	SDebugRegister*		GetRegister(size uiRegister);
 	uint64				GetRegisterValue(size uiRegister);
+	uint32				GetRegistersProcessor(void) const;
 	void				AppendAddress(CChars* psz, uint32 uiAddress);
 
 	EDebugStop			GetStopReason(void) const;
@@ -187,6 +202,7 @@ public:
 	uint32				GetStopSpace(void) const;
 	uint32				GetStopProcess(void) const;
 	uint32				GetStopUserProcess(void) const;
+	uint32				GetStopProcessor(void) const;
 	uint32				GetStopDataAddress(void) const;
 	bool				IsStopDataWrite(void) const;
 	uint32				GetStopDataBreakpoint(void) const;
@@ -222,6 +238,7 @@ protected:
 	void				Process(bool bStarted, void* pvData, size uiSize);
 	void				Module(void* pvData, size uiSize);
 	void				ModulesCleared(void);
+	void				Program(void* pvData, size uiSize);
 	void				ProfileCounts(void* pvData, size uiSize);
 	void				Answered(uint32 uiRequest);
 	void				ForgetMemory(void);
