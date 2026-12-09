@@ -1657,6 +1657,10 @@ diagnostics the same.
 	(reported to me).  A compiler of before stage 19 also can't compile today's sources.  The debugger's
 	records are TestCPPW65C816Debug's, which passed in every proof.  When the crash is put right the comparison is
 	of stage 22's end with stage 18's, both at the debugger's fixed HEAD, which other work has since moved.
+	The crash was put right on 2026-12-09 (5a7012067): without a line table no debugger is told of this, and
+	Parameters read this's slot back from those it is told of (TestCPP65DebugNoLineTable).  TestBaseLib65 built
+	with TEST_PROJECT65_DEBUG=1 passes since on both processors (1,228 and 1,226).  The comparison was closed
+	unmade: stage 18's compiler can't compile today's sources, and every stage since has passed the whole suites.
 
 	The unit: 157 functions after stage 22a, 122 at stage 22's end: CPPUnit.cpp, CPPUnitData.cpp,
 	CPPUnitLabels.cpp and CPPUnitObserver.cpp are what is left of its files.
