@@ -59,7 +59,9 @@ typedef void(*CFastW65C816Signal)(void* pvContext, uint8 uiSignal);
 //are not modelled.  NMIB is edge triggered.
 //
 //Memory is a flat block at 00:0000 (puiMemory, uiMemorySize bytes, read and written directly) and the
-//callbacks for every other address, and for a hole in the block (SetHole, where devices are).
+//callbacks for every other address, and for a hole in the block (SetHole, where devices are).  SetMirror makes the
+//block repeat up the address space (a processor with fewer address lines than 24: a coprocessor's 1MB): every bank is
+//then the block's bank at its address modulo the mirror, the hole too, and the callbacks get the whole address.
 //
 //Step and Run return, without executing it, when the next instruction is at an enabled breakpoint
 //(GetBreakpoints, IsAtBreakpoint).  The next Step or Run executes it.  Run only checks addresses while a
@@ -101,6 +103,7 @@ protected:
 	uint32					muiMemorySize;
 	uint32					muiHoleStart;
 	uint32					muiHoleSize;
+	uint32					muiMirrorMask;		//An address's bits that reach the flat block (SetMirror), all of them by default.
 	CFastW65C816ReadByte	mfReadByte;
 	CFastW65C816WriteByte	mfWriteByte;
 	void*					mpvContext;
@@ -121,6 +124,7 @@ public:
 	void		Kill(void);
 
 	void		SetHole(uint32 uiStart, uint32 uiEnd);
+	void		SetMirror(uint32 uiSize);
 	void		SetSignal(CFastW65C816Signal fSignal);
 	void		Reset(void);
 	bool		Step(void);

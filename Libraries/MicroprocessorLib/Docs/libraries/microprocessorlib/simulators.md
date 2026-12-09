@@ -111,7 +111,7 @@ They must match their cycle level simulator exactly, so they keep these rules:
 
 Memory is a flat block at address 0, read and written directly, and callbacks for every other address and for a
 hole in the block where the devices are (`SetHole`).  The W65C816S looks memory up through a table of its 64KB
-banks, a bank that isn't all plain memory going to the callbacks.  [`CFastW65C816::SetSignal`] reports the bus
+banks, a bank that isn't all plain memory going to the callbacks.  [`CFastW65C816::SetMirror`] makes the block repeat up the address space, as a W65C816 wired with fewer bank lines sees its memory (the HCP65 Coprocessor Board's coprocessors have 1MB, seen again every 16 banks): every bank, and the hole, is the block's at its address modulo the mirror, at the flat block's speed.  [`CFastW65C816::SetSignal`] reports the bus
 events a computer around the processor needs to switch its memory map: a vector pull starting and its second byte,
 an RTI, leaving emulation mode, a WDM (the HCP65 emulator's processor board uses them).
 

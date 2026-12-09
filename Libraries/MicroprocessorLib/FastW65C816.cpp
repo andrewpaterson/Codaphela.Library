@@ -87,6 +87,7 @@ void CFastW65C816::Init(CFastW65C816ReadByte fReadByte, CFastW65C816WriteByte fW
 	muiMemorySize = puiMemory ? uiMemorySize : 0;
 	muiHoleStart = 0;
 	muiHoleSize = 0;
+	muiMirrorMask = 0xFFFFFFFF;
 	muiPBR = 0;
 	mcWatches.Init();
 	mpcWatches = &mcWatches;
@@ -135,6 +136,20 @@ void CFastW65C816::SetHole(uint32 uiStart, uint32 uiEnd)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The flat block repeats every uiSize bytes (a power of two, at least a
+// bank), as a processor with fewer address lines sees its memory: bank b
+// is bank b modulo uiSize's.  0 turns it off.
+//
+//////////////////////////////////////////////////////////////////////////
+void CFastW65C816::SetMirror(uint32 uiSize)
+{
+	muiMirrorMask = (uiSize == 0) ? 0xFFFFFFFF : (uiSize - 1);
+	SetBanks();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // mapuiBanks: each bank in the flat block if all of it is there and none of it is in the hole (so Read, Write
 // and Fetch use it directly), else NULL.  Then the read and write tables (WatchesChanged).
 //
@@ -146,7 +161,7 @@ void CFastW65C816::SetBanks(void)
 
 	for (uiBank = 0; uiBank < FAST_W65C816_BANKS; uiBank++)
 	{
-		uiStart = uiBank << 16;
+		uiStart = (uiBank << 16) & muiMirrorMask;
 		mapuiBanks[uiBank] = NULL;
 		if ((mpuiMemory != NULL) && (uiStart + 0x10000 <= muiMemorySize))
 		{
@@ -742,9 +757,12 @@ FORCE_INLINE uint8 CFastW65C816::Read(uint32 uiAddress)
 //////////////////////////////////////////////////////////////////////////
 FORCE_INLINE uint8 CFastW65C816::ReadBus(uint32 uiAddress)
 {
-	if ((uiAddress < muiMemorySize) && ((uiAddress - muiHoleStart) >= muiHoleSize))
+	uint32	uiBlock;
+
+	uiBlock = uiAddress & muiMirrorMask;
+	if ((uiBlock < muiMemorySize) && ((uiBlock - muiHoleStart) >= muiHoleSize))
 	{
-		return mpuiMemory[uiAddress];
+		return mpuiMemory[uiBlock];
 	}
 	return mfReadByte(mpvContext, uiAddress);
 }
@@ -757,6 +775,7 @@ FORCE_INLINE uint8 CFastW65C816::ReadBus(uint32 uiAddress)
 FORCE_INLINE void CFastW65C816::Write(uint32 uiAddress, uint8 uiValue)
 {
 	uint8*	puiBank;
+	uint32	uiBlock;
 
 	muiCycles++;
 	puiBank = mapuiWriteBanks[(uiAddress >> 16) & (FAST_W65C816_BANKS - 1)];
@@ -766,9 +785,10 @@ FORCE_INLINE void CFastW65C816::Write(uint32 uiAddress, uint8 uiValue)
 		return;
 	}
 	mpcWatches->Access(uiAddress, 1, true, &msWatchHit);
-	if ((uiAddress < muiMemorySize) && ((uiAddress - muiHoleStart) >= muiHoleSize))
+	uiBlock = uiAddress & muiMirrorMask;
+	if ((uiBlock < muiMemorySize) && ((uiBlock - muiHoleStart) >= muiHoleSize))
 	{
-		mpuiMemory[uiAddress] = uiValue;
+		mpuiMemory[uiBlock] = uiValue;
 		return;
 	}
 	mfWriteByte(mpvContext, uiAddress, uiValue);

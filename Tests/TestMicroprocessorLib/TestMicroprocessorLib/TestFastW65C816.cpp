@@ -1857,6 +1857,97 @@ static void TestFastW65C816StepDescriptions(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A 1MB flat block mirrored every 1MB (a coprocessor's memory) with a one
+// byte hole at $0F:FFFF: banks $10 up are banks $00 up again, through the
+// bank tables or, for the hole's bank, the flat block; the hole's mirrors
+// go to the callbacks with their whole address.
+//
+//////////////////////////////////////////////////////////////////////////
+struct STestFastW65C816MirrorContext
+{
+	uint32	uiReadAddress;
+	uint32	uiWriteAddress;
+	uint8	uiWritten;
+	int		iReads;
+	int		iWrites;
+};
+
+
+static uint8 TestFastW65C816MirrorRead(void* pvContext, uint32 uiAddress)
+{
+	STestFastW65C816MirrorContext*	psContext;
+
+	psContext = (STestFastW65C816MirrorContext*)pvContext;
+	psContext->uiReadAddress = uiAddress;
+	psContext->iReads++;
+	return 0x77;
+}
+
+
+static void TestFastW65C816MirrorWrite(void* pvContext, uint32 uiAddress, uint8 uiValue)
+{
+	STestFastW65C816MirrorContext*	psContext;
+
+	psContext = (STestFastW65C816MirrorContext*)pvContext;
+	psContext->uiWriteAddress = uiAddress;
+	psContext->uiWritten = uiValue;
+	psContext->iWrites++;
+}
+
+
+static void TestFastW65C816Mirror(void)
+{
+	CFastW65C816					cFast;
+	STestFastW65C816MirrorContext	sContext;
+	uint8*							puiMemory;
+	static const uint8				auiProgram[] =
+	{
+		0xA9, 0x5A,					//LDA #$5A
+		0x8F, 0x45, 0x23, 0x1F,		//STA $1F2345: the hole's bank, not the hole.
+		0x8F, 0x10, 0x00, 0xFB,		//STA $FB0010: bank $0B.
+		0xA9, 0x00,					//LDA #$00
+		0xAF, 0x10, 0x00, 0x0B,		//LDA $0B0010
+		0x8F, 0x00, 0x02, 0x00,		//STA $000200
+		0x8F, 0xFF, 0xFF, 0x7F,		//STA $7FFFFF: the hole's mirror.
+		0xAF, 0xFF, 0xFF, 0x3F,		//LDA $3FFFFF
+		0x8F, 0x01, 0x02, 0x00,		//STA $000201
+		0xDB,						//STP
+	};
+
+	puiMemory = (uint8*)malloc(0x100000);
+	memset(puiMemory, 0, 0x100000);
+	memset(&sContext, 0, sizeof(sContext));
+	memcpy(&puiMemory[0x1000], auiProgram, sizeof(auiProgram));
+	puiMemory[0xFFFFF] = 0x11;
+
+	cFast.Init(TestFastW65C816MirrorRead, TestFastW65C816MirrorWrite, &sContext, puiMemory, 0x100000);
+	cFast.SetHole(0xFFFFF, 0x100000);
+	cFast.SetMirror(0x100000);
+	cFast.Reset();
+	cFast.TestSetP(STATUS_INTERRUPT_DISABLE | STATUS_ACCUMULATOR_WIDTH | STATUS_INDEX_WIDTH, true);
+	cFast.TestSetS(0x1F0);
+	cFast.TestSetProgramCounter(0x20, 0x1000);		//Fetched from bank $20: bank $00's mirror.
+	cFast.Run(100);
+	AssertTrue(cFast.IsStopped());
+
+	AssertInt(0x5A, puiMemory[0xF2345]);
+	AssertInt(0x5A, puiMemory[0xB0010]);
+	AssertInt(0x5A, puiMemory[0x200]);
+	AssertInt(0x77, puiMemory[0x201]);
+	AssertInt(0x11, puiMemory[0xFFFFF]);
+	AssertInt(1, sContext.iWrites);
+	AssertInt(0x7FFFFF, sContext.uiWriteAddress);
+	AssertInt(0x5A, sContext.uiWritten);
+	AssertInt(1, sContext.iReads);
+	AssertInt(0x3FFFFF, sContext.uiReadAddress);
+
+	cFast.Kill();
+	free(puiMemory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFastW65C816(void)
@@ -1887,6 +1978,7 @@ void TestFastW65C816(void)
 	TestFastW65C816WDM();
 	TestFastW65C816Watches();
 	TestFastW65C816StepDescriptions();
+	TestFastW65C816Mirror();
 
 	CW65C816InstructionFactory::GetInstance()->Kill();
 
