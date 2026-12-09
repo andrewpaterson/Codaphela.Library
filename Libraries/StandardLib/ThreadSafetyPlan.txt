@@ -1953,9 +1953,8 @@ Steps
         this machine's processor's, run natively; Wine supplies only the clock and the system calls).  Keeping or
         dropping the patch put to the user, dropping recommended.
 
-  35. Order of work.  29, 30, 31's d1, 33's d1 to d3 and 34 (d1, d3, d4) are decided and wait to be built; 32 is
-      closed; 33's a, b and d wait for their first program.  Each step's pages are updated when it is done, and the
-      plan finished again.
+  35. Order of work.  DONE 2026-12-09: 29, 30, 31, 33's c, and 36 to 38 are built; 32 and 34 are closed, won't do;
+      33's a, b and d wait for their first program (below).  Each step's pages were updated as it was done.
 
   36. What an ending thread does with its arena, a setting (question 9).  DONE 2026-12-09.
       Built: CThreadMallocator::SetThreadEnded(EThreadMallocatorEnded) and GetThreadEnded (ThreadMallocator.h), read
@@ -2402,3 +2401,10 @@ Decided 2026-12-09 (asked one at a time), not built:
       with a slip of step 30's fixed.
   Q10. Step 34's reciprocal patch: "Drop it".  Step 34 is closed; the patch stays in
       documents/ThreadSafetyPrototype as the record.
+
+Finished 2026-12-09 (step 38, "ThreadSafetyPlan step 38: saves take an object's fields lock before the objects
+lock").  Every step is built or closed, and every question decided and built.  The design is
+StandardLib/Docs/libraries/standardlib/threads.md, with its decisions, measurements and what isn't done.  Kept as the
+record, as code and tests cite it by step, and not added to: step 33's a, b and d (evicting while threads run, a
+worker with a database of its own, ObjectsCollect from an application's tick) wait for the first program that shares
+stored objects among threads, are listed in threads.md's Not done, and are planned afresh then.
