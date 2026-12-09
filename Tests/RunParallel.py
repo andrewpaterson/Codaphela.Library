@@ -13,14 +13,17 @@
 # started while free memory is under 2 GB.  Each process writes its own log (TESTLIB_LOG, <Job>Log.txt, kept for
 # looking at) and what it prints to Output/<Job>Out.txt.  The exit code is the failed tests' count as the exe's is, or 1000 if a process didn't finish.  Each file's
 # time, and each call's of the files run in parts (TEST_PART_TIMES), is kept in Output/RunParallel.times, for the next run.
-import ctypes, json, os, re, subprocess, sys, time
+# TEST_PARALLEL_SHARED names a folder the run's processes share, Output/RunParallel.shared, empty as the run starts (for
+# what one process makes that another can use, such as TestHCP65Lib's build cache).
+import ctypes, json, os, re, shutil, subprocess, sys, time
 
 MIN_FREE = 2 << 30
 #Release|x64 seconds per file of TestCppCompiler65Lib (2026-11-18), until a run has kept its own.
 DEFAULT_TIMES = {"TestCPPW65C816": 309, "TestIRW65C816Backend": 83, "TestCPPConformance": 73, "TestCPP65Generator": 72,
                  "TestCPP65IR": 28, "TestCPP65ForwardingReferences": 15, "TestCPP65Spill": 15, "TestCPPOverloads": 6,
                  "TestCPP65HeaderCache": 6, "TestCPP65Jobs": 4, "TestCPPW65C816Assembly": 4, "TestCPPW65C816Interprocedural": 4,
-                 "TestIR65Backend": 3}
+                 "TestIR65Backend": 3,
+                 "TestHCP65Kernal": 870}	#HCP65's TestHCP65Lib (2026-12-10).
 SMALL = 10		#Files expected to take less (seconds) run together in one process.
 
 
@@ -131,6 +134,9 @@ def main():
 	aJobs = Jobs(aFiles, asTimes, iJobs)
 
 	os.makedirs(os.path.join(WORK, "Output"), exist_ok=True)
+	szShared = os.path.join(WORK, "Output", "RunParallel.shared")
+	shutil.rmtree(szShared, ignore_errors=True)
+	os.makedirs(szShared, exist_ok=True)
 	fStart = time.time()
 	aRunning = []
 	asDone = {}
@@ -150,6 +156,7 @@ def main():
 			asEnv = dict(os.environ)
 			asEnv["TESTLIB_LOG"] = szLog
 			asEnv["TEST_PART_TIMES"] = "1"
+			asEnv["TEST_PARALLEL_SHARED"] = szShared
 			pcOut = open(os.path.join(WORK, "Output", sJob[0] + "Out.txt"), "w")
 			aRunning.append((sJob, subprocess.Popen([szExe] + sJob[1], cwd=WORK, env=asEnv, stdout=pcOut, stderr=subprocess.STDOUT), time.time(), pcOut))
 		time.sleep(0.5)
