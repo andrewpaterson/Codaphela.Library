@@ -77,6 +77,10 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   Options: `BASELIB_64` (otherwise 32-bit), `BASELIB_ASAN`, `BASELIB_TSAN` (64-bit, run under `setarch -R`),
   `BASELIB_SIZE16`, `BASELIB_MALLOC`.  Build folder names follow them: `TestBaseLib`, `TestBaseLib64`,
   `TestBaseLib64Release`, `TestBaseLib64Asan`.  The libraries build 32- and 64-bit, Debug and Release.
+- CommonLibraries builds and tests with no HCP65 beside it: nothing it builds natively includes an HCP65 library or
+  names an HCP65 folder (only TestBaseLib's HCP65C816 configuration uses Libc65 and UserLib).  `python3
+  Tests/CheckAlone.py` says what breaks that (the site build runs it); `-build <dir>` builds and runs every suite from
+  a copy of CommonLibraries alone.
 - A test runs in its project folder (`Tests/Test<Lib>/Test<Lib>`) and writes `Output/` there.
 - HCP65's `65` suites are slow and built Release only.
 
