@@ -23,7 +23,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include "Mesh.h"
 #include "MeshDetail.h"
-#include "MeshCorner.h"
 #include "MeshPlaneEditor.h"
 #include "MeshBoxEditor.h"
 #include "MeshEditor.h"

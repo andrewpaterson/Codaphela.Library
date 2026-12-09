@@ -1,4 +1,3 @@
-#include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"

@@ -26,6 +26,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Vec3.h"
 #include "MeshUVRigid.h"
+#include "MeshDefines.h"
 
 
 //A triangle laid in its own plane at the texel scale: how each corner's UV makes the map's gradients.  A linear function's

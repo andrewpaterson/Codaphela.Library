@@ -1283,6 +1283,7 @@ bool CCPP65IRFrontEnd::Parameters(void)
 	CArrayTemplate<int32>	aiFirst;	//Per C++ parameter: its first IR parameter.
 	CArrayTemplate<SIRReference>	asByAddress;	//Per C++ parameter: the IR parameter of an object passed by address.
 	int32					iFirst;
+	SIRReference			sThisSlot;
 
 	//A member function's this comes first (in X), then a base version's VTT entries or the address a function that
 	//returns an object makes it at (the first argument on the stack).
@@ -1383,8 +1384,10 @@ bool CCPP65IRFrontEnd::Parameters(void)
 	ClosureThis();
 	if (Debuggable() && !msThis.IsNone())
 	{
-		AddDebugVariable(NULL, VariableSlot(4, 4), 0, false);
-		mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), msThis, masDebugVariables.Get(0)->sSlot);
+		//this is kept in a slot of its own, which a debugger is told of only when the unit has a line table.
+		sThisSlot = VariableSlot(4, 4);
+		AddDebugVariable(NULL, sThisSlot, 0, false);
+		mpcFunction->Store(mpcBlock, IRType(IRTK_Pointer), msThis, sThisSlot);
 	}
 	else if (!msThis.IsNone())
 	{

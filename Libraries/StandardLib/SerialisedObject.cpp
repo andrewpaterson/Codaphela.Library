@@ -21,6 +21,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Logger.h"
 #include "BaseLib/LogString.h"
 #include "SerialisedObject.h"
+#include "ObjectFileGeneral.h"
 
 
 //////////////////////////////////////////////////////////////////////////

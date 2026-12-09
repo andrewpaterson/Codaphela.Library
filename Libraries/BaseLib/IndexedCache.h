@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __INDEXED_CACHE_H__
 #define __INDEXED_CACHE_H__
 #include "MemoryCache.h"
-#include "IndexedDataDescriptor.h"
 #include "IndexedCacheResult.h"
 #include "IndexedGeneral.h"
 

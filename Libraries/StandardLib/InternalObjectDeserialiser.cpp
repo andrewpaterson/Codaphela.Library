@@ -26,6 +26,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Objects.h"
 #include "HollowObject.h"
 #include "InternalObjectDeserialiser.h"
+#include "ObjectFileGeneral.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1,4 +1,3 @@
-#include "BaseLib/GeometricTypes.h"
 #include "BaseLib/TypeConverter.h"
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"

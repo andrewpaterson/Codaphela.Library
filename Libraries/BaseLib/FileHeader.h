@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __FILE_HEADER_H__
 #define __FILE_HEADER_H__
-#include "Version.h"
 #include "Define.h"
 
 

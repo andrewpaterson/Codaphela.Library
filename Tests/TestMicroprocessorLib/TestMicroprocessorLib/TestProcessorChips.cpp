@@ -9,6 +9,7 @@
 #include "MicroprocessorLib/ClockOscillator.h"
 #include "MicroprocessorLib/ClockOscillatorPins.h"
 #include "MicroprocessorLib/LongTime.h"
+#include "MicroprocessorLib/Units.h"
 #include "TestCircuitBoard.h"
 #include "TestW65C816Context.h"
 #include "Test65C64Context.h"

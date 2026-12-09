@@ -1,6 +1,7 @@
 #include "IndexMapIterator.h"
 #include "IndexBlock.h"
 #include "IndexMapAccess.h"
+#include "PointerFunctions.h"
 
 
 //////////////////////////////////////////////////////////////////////////

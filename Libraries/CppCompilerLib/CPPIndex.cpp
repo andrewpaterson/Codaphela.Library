@@ -305,7 +305,7 @@ void CCPPIndexUnit::Kill(void)
 // A name of the symbol szKey at a token's place.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndexUnit::Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint8 uiFlags, ECPPUsageType eUsage)
+void CCPPIndexUnit::Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage)
 {
 	AddEntry(AddKey(szKey, eKind), psSource, eRole, uiFlags, eUsage);
 }
@@ -317,7 +317,7 @@ void CCPPIndexUnit::Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedTo
 // eUsage says.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndexUnit::AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint8 uiFlags, ECPPUsageType eUsage)
+void CCPPIndexUnit::AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage)
 {
 	SCPPIndexEntry*	psEntry;
 	int				iFile;
@@ -454,7 +454,7 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 	SCPPTokenSymbol*		psSymbol;
 	SCPPResolvedName*		psResolved;
 	SPreprocessedToken		sMacroUse;
-	uint8					uiFlags;
+	uint16					uiFlags;
 	CCPPSyntax*				pcContainer;
 	CChars					szContainer;
 	ECPPSymbolKind			eContainerKind;
@@ -573,14 +573,14 @@ void CCPPIndex::Gather(CCPPTokeniser* pcTokeniser, CCPPSyntaxTree* pcTree, CCPPI
 		{
 			//In a template's body, a name its definition found that every instance resolved the same: the body's own
 			//reference, not an instance's (IncludesPlan.txt C3).
-			GatherResolved(&cKeys, psResolved, psSource, (uint8)(uiFlags | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
+			GatherResolved(&cKeys, psResolved, psSource, (uint16)(uiFlags | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
 		}
 		else if (psResolved)
 		{
 			//In a template's body, a reference of what it resolved to in each instance.
 			for (; psResolved; psResolved = pcPass->GetNextResolved(psResolved))
 			{
-				GatherResolved(&cKeys, psResolved, psSource, (uint8)(uiFlags | (asTokens.Get(i)->bTemplate ? CPPIF_INSTANCE : 0) | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
+				GatherResolved(&cKeys, psResolved, psSource, (uint16)(uiFlags | (asTokens.Get(i)->bTemplate ? CPPIF_INSTANCE : 0) | (asTokens.Get(i)->bWriteRead ? CPPIF_WRITE_READ : 0)), (ECPPUsageType)asTokens.Get(i)->uiUsage, pcDest);
 			}
 		}
 		else
@@ -2362,7 +2362,7 @@ bool CCPPIndex::GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSo
 // by the overloads its number of arguments fits.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndex::GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint8 uiFlags, CCPPIndexUnit* pcDest)
+void CCPPIndex::GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint16 uiFlags, CCPPIndexUnit* pcDest)
 {
 	CCPPSymbol*		pcSymbol;
 	ECPPIndexRole	eRole;
@@ -2385,6 +2385,10 @@ void CCPPIndex::GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SC
 		else
 		{
 			eRole = psToken->bDefinition ? CPPIR_Definition : CPPIR_Declaration;
+		}
+		if ((eRole != CPPIR_Reference) && ((pcSymbol->meKind == CPPSK_Typedef) || (pcSymbol->meKind == CPPSK_AliasTemplate)))
+		{
+			uiFlags |= CPPIF_TYPEDEF;
 		}
 		pcDest->AddEntry(iKey, psSource, eRole, uiFlags, GetSymbolUsageType(pcSymbol, (ECPPUsageType)psToken->uiUsage));
 	}
@@ -2474,7 +2478,7 @@ bool CCPPIndex::IsResolvedAsBound(SCPPTokenSymbol* psSymbol, SCPPResolvedName* p
 // or to the one overload a call calls.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPIndex::GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint8 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest)
+void CCPPIndex::GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint16 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest)
 {
 	int	iKey;
 
@@ -2983,6 +2987,10 @@ char* CCPPIndex::Print(CChars* pszDest)
 			if (psLocation->uiFlags & CPPIF_WRITE_READ)
 			{
 				pszDest->Append(" write-read");
+			}
+			if (psLocation->uiFlags & CPPIF_TYPEDEF)
+			{
+				pszDest->Append(" typedef");
 			}
 			pszDest->AppendNewLine();
 			szFile.Kill();

@@ -4,6 +4,7 @@
 #include "TextLayout.h"
 #include "Font.h"
 #include "FontDescription.h"
+#include "TextStyle.h"
 
 
 //////////////////////////////////////////////////////////////////////////

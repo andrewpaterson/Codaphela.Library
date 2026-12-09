@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "ChunkFile.h"
 #include "MD5HashFile.h"
 #include "Logger.h"
+#include "ChunkFileGeneral.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -21,7 +21,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __ASCII_INDEX_H__
 #define __ASCII_INDEX_H__
 #include "BaseLib/HashSetString.h"
-#include "BaseLib/PointerFunctions.h"
 #include "BaseLib/Numbers.h"
 
 

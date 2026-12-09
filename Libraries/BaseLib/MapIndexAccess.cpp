@@ -1,6 +1,7 @@
 #include "MapBlock.h"
 #include "MapIndexAccess.h"
 #include "MapHelper.h"
+#include "PointerFunctions.h"
 
 
 //////////////////////////////////////////////////////////////////////////

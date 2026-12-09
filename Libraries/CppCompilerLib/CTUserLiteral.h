@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_T_USER_LITERAL_H__
 #define __C_T_USER_LITERAL_H__
 #include "CppToken.h"
+#include "GeneralToken.h"
 
 
 //A user-defined literal, as 10_km, 1.5_m, 'x'_c and "text"_s: the literal it is without its suffix, which is a token

@@ -19,7 +19,6 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Numbers.h"
-#include "BaseLib/IntegerHelper.h"
 #include "StandardLib/ObjectReader.h"
 #include "Mesh.h"
 #include "MeshPolygonCut.h"

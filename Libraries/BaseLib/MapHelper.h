@@ -2,6 +2,7 @@
 #define __MAP_HELPER_H__
 #include "PrimitiveTypes.h"
 #include "Define.h"
+#include "Numbers.h"
 
 
 //This is WAY too big.  Should be be, like, 64 bytes.

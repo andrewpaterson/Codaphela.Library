@@ -22,6 +22,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALC_PARENTHESES_H__
 #define __CALC_CONST_EXPRESSION_H__
+#include "CalculatorError.h"
 #include "CalcOperator.h"
 #include "CalcExpression.h"
 

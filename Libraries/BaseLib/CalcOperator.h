@@ -22,10 +22,12 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __CALC_OPERATOR_H__
 #define __CALC_OPERATOR_H__
-#include "Define.h"
-#include "Number.h"
 #include "CalcObject.h"
-#include "CalculatorError.h"
+
+
+class CChars;
+class CNumber;
+class CCalculatorError;
 
 
 enum ECalcOperator

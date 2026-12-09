@@ -9,6 +9,7 @@
 #include "MicroprocessorLib/W65C816InstructionCodes.h"
 #include "MicroprocessorLib/W65C816Meta.h"
 #include "MicroprocessorLib/FastW65C816.h"
+#include "MicroprocessorLib/CPUFlags.h"
 #include "TestLib/Assert.h"
 #include "TestSingleStep.h"
 

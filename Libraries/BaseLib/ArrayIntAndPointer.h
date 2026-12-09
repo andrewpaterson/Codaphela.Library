@@ -24,7 +24,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __ARRAY_INT_AND_POINTER_H__
 #include "ArrayTemplate.h"
 #include "IntAndPointer.h"
-#include "Define.h"
 
 
 class CArrayIntAndPointer : public CArrayTemplate<SIntAndPointer>

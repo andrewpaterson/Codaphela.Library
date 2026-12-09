@@ -1,4 +1,5 @@
 #include "W65C02InstructionCycleFactory.h"
+#include "W65Execute.h"
 
 
 //The W65C02S bus cycles from SingleStepTests/65x02 (wdc65c02), which differ from the data

@@ -22,7 +22,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 ** ------------------------------------------------------------------------ **/
 #ifndef __QUATERNION_H__
 #define __QUATERNION_H__
-#include "Define.h"
 #include "ChunkFile.h"
 
 

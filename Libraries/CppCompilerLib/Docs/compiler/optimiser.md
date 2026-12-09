@@ -172,7 +172,7 @@ loop:                                loop:
 
 <!-- tests TestIROptimiserTimesZero TestIROptimiserIntegerOffsets TestIROptimiserPointerOffsets
 TestIROptimiserPointerConstantWidth TestIROptimiserConstantsRight TestIROptimiserFoldedInlinedPhis
--->
+TestIROptimiserNarrowedComparisonPhi -->
 
 **FoldConstants**:
 
@@ -189,7 +189,11 @@ TestIROptimiserPointerConstantWidth TestIROptimiserConstantsRight TestIROptimise
   is a shift as `a * 256` is);
 - a `sext` of a value that is never negative (its top bit clear, or kept 0 or more by the branches
   to it) is a `zext` (`#!case TestIROptimiserConstantsRight`);
-- a comparison that a dominating branch already decided is that constant.
+- a comparison that a dominating branch already decided is that constant;
+- an extension of a phi of constants is the phi widened ([`CIRFoldingPasses::ConvertPhi`]), unless something else
+  uses the phi too: `(l = x != 0) || l` zero extends `l`'s phi and compares it with 0 twice, and once
+  [`CIRRangePasses::NarrowComparison`] has made the first comparison read the narrow phi, widening it would leave an
+  `i8` comparison of an `i16` phi (`#!case TestIROptimiserNarrowedComparisonPhi`).
 
 **RemoveCommonSubexpressions**: an instruction without effects that is the same as one that
 dominates it is that one's result (value numbering).  Commutative operations match either way

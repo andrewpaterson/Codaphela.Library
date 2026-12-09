@@ -88,6 +88,9 @@ enum ECPPUsageType
 #define CPPIF_MACRO_BODY	0x80	//A name a macro's body gives its expansions, at the body's token in the #define (IncludesPlan.txt
 //C2): what the expansion resolved it to.  Where expansions resolve it differently, each symbol has the place and
 //they are a family (CCPPIndex::FindFamily), as a template's names are.
+#define CPPIF_TYPEDEF		0x100	//A typedef's or an alias's declaration: the index makes a typedef and a class of the same key
+//one symbol, of the kind of the unit it read first, so a file that declares the name so is told by this
+//(IncludesPlan.txt H12: TestMap.cpp's typedef CMapIntInt isn't a reason to #include MapIntInt.h).
 
 
 //Where a symbol is named in a file.
@@ -97,8 +100,8 @@ struct SCPPIndexLocation
 	int32	iLine;		//0 based.
 	int32	iColumn;	//0 based.
 	int32	iLength;
+	uint16	uiFlags;	//CPPIF_ (first of the three: the place is 24 bytes, as it was with eight flags).
 	uint8	uiRole;
-	uint8	uiFlags;
 	uint8	uiUsage;	//ECPPUsageType.
 	int32	iContainer;	//The symbol of the class or function definition the name is in, -1 if it is in neither.
 };
@@ -151,8 +154,8 @@ struct SCPPIndexEntry
 	int32			iLine;
 	int32			iColumn;
 	int32			iLength;
+	uint16			uiFlags;
 	uint8			uiRole;
-	uint8			uiFlags;
 	uint8			uiUsage;	//ECPPUsageType.
 	int32			iContainer;	//Index of the key of the class or function it is in, -1 if neither.
 };
@@ -244,8 +247,8 @@ public:
 	void	AddVirtual(const char* szFunction, ECPPSymbolKind eKind, CSourceFile* pcFile);
 	int		AddFile(CSourceFile* pcFile);
 
-	void	Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint8 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
-	void	AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint8 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
+	void	Add(const char* szKey, ECPPSymbolKind eKind, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
+	void	AddEntry(int iKey, SPreprocessedToken* psSource, ECPPIndexRole eRole, uint16 uiFlags, ECPPUsageType eUsage = CPPUT_Other);
 	void	SetContainer(const char* szKey, ECPPSymbolKind eKind);
 	int		AddKey(const char* szKey, ECPPSymbolKind eKind);
 };
@@ -366,10 +369,10 @@ protected:
 	static int			FindThreadMarkKind(SMacroExpansion* psExpansion);
 	static int32		FindMarkedKey(CArrayIndexTokens* pasTokens, size uiFirstEntry, int32 iFirst, SCPPIndexThreadMark* psMark, CCPPIndexUnit* pcDest);
 	static bool			ReadSuppressedNames(const char* szComment, int32 iLength, CChars* pszDest);
-	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint8 uiFlags, CCPPIndexUnit* pcDest);
+	static void			GatherToken(CCPPSymbolKey* pcKeys, SCPPTokenSymbol* psSymbol, SCPPIndexToken* psToken, SPreprocessedToken* psSource, uint16 uiFlags, CCPPIndexUnit* pcDest);
 	static bool			GetMacroUse(CCPPTokeniser* pcTokeniser, SPreprocessedToken* psSource, SPreprocessedToken* psDest);
 	static bool			IsResolvedAsBound(SCPPTokenSymbol* psSymbol, SCPPResolvedName* psResolved, CCPPSemanticPass* pcPass);
-	static void			GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint8 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);
+	static void			GatherResolved(CCPPSymbolKey* pcKeys, SCPPResolvedName* psResolved, SPreprocessedToken* psSource, uint16 uiFlags, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);
 	static int			GetUnitKey(CCPPSymbolKey* pcKeys, CCPPSymbol* pcSymbol, CCPPSyntaxDeclarator* pcDeclarator, CCPPIndexUnit* pcDest);
 	static void			GatherReferenceToOverload(CCPPSymbolKey* pcKeys, CCPPSymbol* pcSymbol, int iArguments, SPreprocessedToken* psSource, ECPPUsageType eUsage, CCPPIndexUnit* pcDest);
 	static void			FindNames(CCPPTokeniser* pcTokeniser, CCPPSyntax* pcNode, CArrayIndexTokens* pasTokens, bool bInDefinition, bool bCLinkage);

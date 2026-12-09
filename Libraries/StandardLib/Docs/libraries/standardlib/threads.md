@@ -314,8 +314,8 @@ bit, 2026-11-17); with registered threads and a texture that takes a [`Ptr`] at 
 plain pointers.  It proved level 3 under a real load, and level 2's claim that workers may copy Ptrs to rooted
 objects freely.
 
-**The emulator's board models** ([`CBoardSceneLoad`], [`CBoardSceneDraw::Load(const char**)`]): each model's load
-is a main object whose Load runs on one of 4 loader threads ([`CWorkerThreadJobs::Init`] with
+**The emulator's board models** ([`CBoardSceneLoad`], [`CBoardSceneDraw::Load(const char**, const bool*)`]): each
+model's load is a main object whose Load runs on one of 4 loader threads ([`CWorkerThreadJobs::Init`] with
 [`ObjectsWorkerInit()`] and [`ObjectsThreadKill()`]), reading a KiCad VRML export into the worker's object system
 and adopting the editor and its render mesh.  The loaders are started on demand with the locking switched on, and
 killed, the locking off again, when nothing is loading ([`CBoardSceneDraw::StopLoading`]).  Nine models from the
@@ -362,9 +362,9 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | Sets by index (step 24a, decision 10) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
 | [`CThreadMallocator`] realloc doubling a block from 16 to 4096 bytes behind another (2026-12-09) | 22 ns, glibc 30 to 34, over 20000 rounds; the first few thousand walk a fresh chunk and fault it in (about 100 ns a realloc over 2000, which was measured before as three times glibc) |
 | [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
-| Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an `Int32` assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
+| Marking dirty with no way in at all (2026-12-09, the same commit but the change, Release x64) | an [`Int32`] assignment 42 -> 33 instructions, 1.3 -> 1.2 ns; OMalloc + free 5360 -> 5331 instructions but 318 -> 328 ns median (2 to 3%: the flags' locked ORs and ANDs, about eight an object's life) |
 | A flush saving each object on its own, fields lock first (2026-12-09, step 38, the same commit but the change, Release x64) | about 2450 -> 2530 instructions an object saved (+3%); the clock about 2.2 us an object either way, the database's work, with the locking off or on |
-| An `Int32` assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OMalloc + free about 20 more (0.4%) |
+| An [`Int32`] assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OMalloc + free about 20 more (0.4%) |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
 ## Decisions

@@ -11,6 +11,7 @@
 #include "StandardLib/ExternalObjectDeserialiser.h"
 #include "StandardLib/MultiFileObjectWriter.h"
 #include "StandardLib/ExternalObjectSerialiser.h"
+#include "StandardLib/ObjectFileGeneral.h"
 #include "TestLib/Assert.h"
 #include "ChunkFileObjectWriterTestClasses.h"
 

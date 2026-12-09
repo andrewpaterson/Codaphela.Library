@@ -495,6 +495,61 @@ void TestCppSemanticPassMemberPointers(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A pointer to a class only declared isn't a pointer to its base: what it
+// derives from isn't known until it is defined (HCP65-IDE IncludesPlan.txt
+// H7, W65InstructionCycleBuilder.h's forward declarations, which the
+// trial check took and g++ doesn't).  Defined, it is; and a pointer to it
+// is still a void*.  g++'s NULL, __null, is a null pointer constant: an
+// argument a call is checked past (the factories' every BusCycle had it,
+// so their conversions weren't looked at).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppSemanticPassIncompleteBase(void)
+{
+	AssertFalse(TestCppSemanticPassCheck(
+		"struct B { int i; };\n"
+		"struct D;\n"
+		"D* Get(void);\n"
+		"int Take(B* p) { return p->i; }\n"
+		"int F(void) { return Take(Get()); }\n"));
+	AssertFalse(TestCppSemanticPassCheck(
+		"struct B { int i; };\n"
+		"struct D;\n"
+		"D* Get(void);\n"
+		"int Take(B* p, ...);\n"
+		"int F(void) { return Take(Get(), 0); }\n"));
+	AssertFalse(TestCppSemanticPassCheck(
+		"struct B { int i; };\n"
+		"struct D;\n"
+		"D* Get(void);\n"
+		"int F(void) { B* p = Get(); return p->i; }\n"));
+	AssertTrue(TestCppSemanticPassCheck(
+		"struct B { int i; };\n"
+		"struct D : B { int j; };\n"
+		"D* Get(void);\n"
+		"int Take(B* p, ...);\n"
+		"int F(void) { B* p = Get(); return Take(Get(), 0) + p->i; }\n"));
+	AssertTrue(TestCppSemanticPassCheck(
+		"struct D;\n"
+		"D* Get(void);\n"
+		"int Take(void* p);\n"
+		"int Same(D* p);\n"
+		"int F(void) { return Take(Get()) + Same(Get()); }\n"));
+	AssertTrue(TestCppSemanticPassCheck(
+		"struct B { int i; };\n"
+		"int Take(B* p, ...);\n"
+		"int F(void) { B* p = __null; return Take(p, __null) + (p == __null); }\n"));
+	AssertFalse(TestCppSemanticPassCheck(
+		"struct B { int i; };\n"
+		"struct D;\n"
+		"D* Get(void);\n"
+		"int Take(B* p, ...);\n"
+		"int F(void) { return Take(Get(), __null); }\n"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A lambda's body is checked where the lambda is, whether or not anything
 // calls it: what is wrong in it is found, a lambda in it too.
 //
@@ -1417,6 +1472,62 @@ int Missing(void) { return giMissing; }\n");
 	cTree.Kill();
 	cTokeniser.Kill();
 	cFile.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The flags of pcSymbol's first place on iLine (0 based), 0xFFFF if it
+// has none there.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint16 GetCppIndexFlags(CCPPIndexSymbol* pcSymbol, int iLine)
+{
+	size				i;
+	SCPPIndexLocation*	psLocation;
+
+	for (i = 0; pcSymbol && (i < pcSymbol->NumLocations()); i++)
+	{
+		psLocation = pcSymbol->GetLocation(i);
+		if (psLocation->iLine == iLine)
+		{
+			return psLocation->uiFlags;
+		}
+	}
+	return 0xFFFF;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A typedef's and an alias's declarations are marked CPPIF_TYPEDEF, a
+// flag past the first eight (HCP65-IDE IncludesPlan.txt H12); a class's
+// and the names' uses aren't.  A place is still 24 bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexTypedefFlag(void)
+{
+	CCPPIndex	cIndex;
+
+	AssertSize(24, sizeof(SCPPIndexLocation));
+	cIndex.Init();
+	IndexText(&cIndex, "T.cpp", "\
+class CFoo { };\n\
+typedef CFoo CBar;\n\
+using CBaz = CFoo;\n\
+template<class T> using TList = T*;\n\
+CBar gcBar;\n\
+CBaz gcBaz;\n\
+TList<CFoo> gpcList;\n", true);
+
+	AssertTrue((GetCppIndexFlags(cIndex.FindSymbol("CBar"), 1) & CPPIF_TYPEDEF) != 0);
+	AssertTrue((GetCppIndexFlags(cIndex.FindSymbol("CBaz"), 2) & CPPIF_TYPEDEF) != 0);
+	AssertTrue((GetCppIndexFlags(cIndex.FindSymbol("TList"), 3) & CPPIF_TYPEDEF) != 0);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("CFoo"), 0) & CPPIF_TYPEDEF);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("CBar"), 4) & CPPIF_TYPEDEF);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("CBaz"), 5) & CPPIF_TYPEDEF);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("TList"), 6) & CPPIF_TYPEDEF);
+	cIndex.Kill();
 }
 
 
@@ -3165,6 +3276,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassDeclarations();
 	TestCppSemanticPassExceptionsOff();
 	TestCppSemanticPassMemberPointers();
+	TestCppSemanticPassIncompleteBase();
 	TestCppSemanticPassUndeclaredTypes();
 	TestCppSemanticPassRecordedEnum();
 	TestCppSemanticPassHost();
@@ -3186,6 +3298,7 @@ void TestCppIndex(void)
 	TestCppIndexBodies();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();
+	TestCppIndexTypedefFlag();
 	TestCppIndexSemanticPassWarnings();
 	TestCppIndexOverrides();
 	TestCppIndexRemoveFile();
