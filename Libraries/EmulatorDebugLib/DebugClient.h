@@ -65,8 +65,9 @@ struct SDebugProcessEvent
 //IsBusy says whether the last such request is still to be answered: no other should be sent until it has been.
 //
 //A computer with more than one processor (HasProcessors) names them in its welcome; the requests that read or move
-//one take it (0 the main one), a stop says whose it is (GetStopProcessor), the registers kept are the last stop's or
-//DM_Registers' processor's (GetRegistersProcessor), and GetProgram says what each runs, as last told.
+//one take it (0 the main one), a stop says whose it is (GetStopProcessor) and where each is (GetProcessorStopAddress),
+//the registers kept are the last stop's or DM_Registers' processor's (GetRegistersProcessor, with its program address,
+//GetRegistersAddress), and GetProgram says what each runs, as last told.
 class CDebugClient
 {
 protected:
@@ -95,7 +96,9 @@ protected:
 	uint32				muiStopDataBytes;
 	uint8				mauiStopData[DEBUG_MAX_WATCH_BYTES];
 	uint64				mauiValues[DEBUG_MAX_REGISTERS];	//At the last stop, or the last DM_Registers.
-	uint32				muiValuesProcessor;					//Whose they are.
+	uint32				muiValuesProcessor;					//Whose they are,
+	uint32				muiValuesAddress;					//and its program address then.
+	uint32				mauiStopAddresses[DEBUG_MAX_PROCESSORS];	//Where each processor is stopped.
 	size				muiNumStops;
 	size				muiNumRegisterReplies;
 
@@ -195,6 +198,7 @@ public:
 	SDebugRegister*		GetRegister(size uiRegister);
 	uint64				GetRegisterValue(size uiRegister);
 	uint32				GetRegistersProcessor(void) const;
+	uint32				GetRegistersAddress(void) const;
 	void				AppendAddress(CChars* psz, uint32 uiAddress);
 
 	EDebugStop			GetStopReason(void) const;
@@ -203,6 +207,7 @@ public:
 	uint32				GetStopProcess(void) const;
 	uint32				GetStopUserProcess(void) const;
 	uint32				GetStopProcessor(void) const;
+	uint32				GetProcessorStopAddress(size uiProcessor) const;
 	uint32				GetStopDataAddress(void) const;
 	bool				IsStopDataWrite(void) const;
 	uint32				GetStopDataBreakpoint(void) const;

@@ -57,6 +57,8 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	muiStopUserProcess = DEBUG_PROCESS_ANY;
 	muiStopProcessor = DEBUG_PROCESSOR_MAIN;
 	muiValuesProcessor = DEBUG_PROCESSOR_MAIN;
+	muiValuesAddress = 0;
+	memset(mauiStopAddresses, 0, sizeof(mauiStopAddresses));
 	muiStopDataAddress = 0;
 	mbStopDataWrite = false;
 	muiStopDataBreakpoint = 0;
@@ -866,6 +868,8 @@ void CDebugClient::Stopped(uint32 uiRequest, void* pvData, size uiSize)
 	muiStopUserProcess = psStopped->uiUserProcess;
 	muiStopProcessor = psStopped->uiProcessor;
 	muiValuesProcessor = psStopped->uiProcessor;
+	muiValuesAddress = psStopped->uiAddress;
+	memcpy(mauiStopAddresses, psStopped->auiProcessorAddresses, sizeof(mauiStopAddresses));
 	muiStopDataAddress = psStopped->uiDataAddress;
 	mbStopDataWrite = psStopped->uiDataWrite != 0;
 	muiStopDataBreakpoint = psStopped->uiDataBreakpoint;
@@ -917,6 +921,7 @@ void CDebugClient::Registers(void* pvData, size uiSize)
 
 	memcpy(mauiValues, &psRegisters[1], uiNumRegisters * sizeof(uint64));
 	muiValuesProcessor = psRegisters->uiProcessor;
+	muiValuesAddress = psRegisters->uiAddress;
 	muiNumRegisterReplies++;
 }
 
@@ -1232,7 +1237,9 @@ uint32 CDebugClient::GetStopSpace(void) const					{ return muiStopSpace; }
 uint32 CDebugClient::GetStopProcess(void) const				{ return muiStopProcess; }
 uint32 CDebugClient::GetStopUserProcess(void) const			{ return muiStopUserProcess; }
 uint32 CDebugClient::GetStopProcessor(void) const				{ return muiStopProcessor; }
+uint32 CDebugClient::GetProcessorStopAddress(size uiProcessor) const	{ return (uiProcessor < DEBUG_MAX_PROCESSORS) ? mauiStopAddresses[uiProcessor] : 0; }
 uint32 CDebugClient::GetRegistersProcessor(void) const			{ return muiValuesProcessor; }
+uint32 CDebugClient::GetRegistersAddress(void) const			{ return muiValuesAddress; }
 uint32 CDebugClient::GetStopDataAddress(void) const			{ return muiStopDataAddress; }
 bool CDebugClient::IsStopDataWrite(void) const				{ return mbStopDataWrite; }
 uint32 CDebugClient::GetStopDataBreakpoint(void) const			{ return muiStopDataBreakpoint; }

@@ -86,8 +86,10 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //than the main one runs is told when the debugger says hello and whenever it changes (DM_ProcessorProgram: its file,
 //or none); one given a program while running stops it (DS_Program) before the program runs, so the debugger can give
 //its breakpoints first.  A breakpoint in DEBUG_SPACE_ANY is in every space of the main processor's, never another
-//processor's, and a data breakpoint can't be in another processor's space.
-#define DEBUG_PROTOCOL_VERSION		12
+//processor's, and a data breakpoint can't be in another processor's space.  A stop says where each processor is
+//(SDebugStopped::auiProcessorAddresses) and registers say whose address they hold (SDebugRegisters::uiAddress), so
+//the debugger shows any processor it chooses (version 13).
+#define DEBUG_PROTOCOL_VERSION		13
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
@@ -365,6 +367,8 @@ struct SDebugStopped
 	uint8	auiData[DEBUG_MAX_WATCH_BYTES];
 	uint32	uiProcessor;	//The processor the stop is of (its registers, address and space); 0 the main one.
 	uint32	uiPadding;
+	uint32	auiProcessorAddresses[DEBUG_MAX_PROCESSORS];	//Each processor's program address (where each is stopped).
+	uint32	uiPadding2;
 };
 
 
@@ -378,6 +382,8 @@ struct SDebugRegisters
 {
 	uint32	uiNumRegisters;
 	uint32	uiProcessor;
+	uint32	uiAddress;		//The processor's program address, as SDebugStopped's.
+	uint32	uiPadding;
 };
 
 

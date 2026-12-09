@@ -1694,6 +1694,29 @@ bool CDebugServer::ForceStep(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Where each processor is stopped, for a stop (the first
+// DEBUG_MAX_PROCESSORS), each chosen in turn and the chosen one again.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::FillProcessorAddresses(uint32* puiDest)
+{
+	size	uiChosen;
+	size	i;
+
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	for (i = 0; (i < mpcTarget->NumProcessors()) && (i < DEBUG_MAX_PROCESSORS); i++)
+	{
+		if (mpcTarget->SelectProcessor(i))
+		{
+			puiDest[i] = mpcTarget->GetProgramAddress();
+		}
+	}
+	mpcTarget->SelectProcessor(uiChosen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Why the target stopped a step or a run: at a breakpoint, by itself or
 // after a data breakpoint's access; eOtherwise if none of those.  The
 // processor at a breakpoint (another than the one stepped, perhaps) is
@@ -1783,6 +1806,7 @@ void CDebugServer::Stop(EDebugStop eReason)
 	psStopped->uiProcess = mpcTarget->GetCurrentProcess();
 	psStopped->uiUserProcess = mpcTarget->GetUserProcess();
 	psStopped->uiProcessor = (uint32)mpcTarget->GetSelectedProcessor();
+	FillProcessorAddresses(psStopped->auiProcessorAddresses);
 	if (eReason == DS_Break)
 	{
 		psStopped->uiDataAddress = muiBreakAddress;
@@ -1912,6 +1936,7 @@ void CDebugServer::SendRegisters(void* pvData, size uiSize)
 	psRegisters = (SDebugRegisters*)GetBody();
 	memset(psRegisters, 0, sizeof(SDebugRegisters));
 	psRegisters->uiProcessor = uiProcessor;
+	psRegisters->uiAddress = mpcTarget->GetProgramAddress();
 	psRegisters->uiNumRegisters = (uint32)AppendRegisters((uint64*)&psRegisters[1]);
 	mpcTarget->SelectProcessor(uiChosen);
 	Send(DM_Registers, muiRequest, sizeof(SDebugRegisters) + psRegisters->uiNumRegisters * sizeof(uint64));
