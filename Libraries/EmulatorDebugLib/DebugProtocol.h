@@ -88,7 +88,8 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //its breakpoints first.  A breakpoint in DEBUG_SPACE_ANY is in every space of the main processor's, never another
 //processor's, and a data breakpoint can't be in another processor's space.  A stop says where each processor is
 //(SDebugStopped::auiProcessorAddresses) and registers say whose address they hold (SDebugRegisters::uiAddress), so
-//the debugger shows any processor it chooses (version 13).
+//the debugger shows any processor it chooses (version 13); the stop's space and processes are always the main
+//processor's, another's space being its welcome's.
 #define DEBUG_PROTOCOL_VERSION		13
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
@@ -356,7 +357,7 @@ struct SDebugStopped
 	uint32	uiReason;		//EDebugStop.
 	uint32	uiAddress;		//The program address.
 	uint32	uiNumRegisters;
-	uint32	uiSpace;		//The breakpoint space it is in (its index plus one), DEBUG_SPACE_ANY if the target has none.
+	uint32	uiSpace;		//The main processor's breakpoint space (its index plus one), DEBUG_SPACE_ANY if the target has none.
 	uint32	uiProcess;		//The process it is in, DEBUG_PROCESS_ANY if none is kept apart there (a kernel's code).
 	uint32	uiUserProcess;	//Whose memory user mode's is now: the process it is in, or the one whose call or interrupt a
 							//kernel is in; DEBUG_PROCESS_ANY if none.

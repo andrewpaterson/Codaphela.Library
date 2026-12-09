@@ -1694,6 +1694,26 @@ bool CDebugServer::ForceStep(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The main processor's space and processes, for a stop of any processor:
+// another's space is its own, as the welcome says, and it runs in no
+// process.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::FillStopPlace(SDebugStopped* psStopped)
+{
+	size	uiChosen;
+
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	mpcTarget->SelectProcessor(DEBUG_PROCESSOR_MAIN);
+	psStopped->uiSpace = mpcTarget->GetCurrentSpace();
+	psStopped->uiProcess = mpcTarget->GetCurrentProcess();
+	psStopped->uiUserProcess = mpcTarget->GetUserProcess();
+	mpcTarget->SelectProcessor(uiChosen);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Where each processor is stopped, for a stop (the first
 // DEBUG_MAX_PROCESSORS), each chosen in turn and the chosen one again.
 //
@@ -1802,10 +1822,8 @@ void CDebugServer::Stop(EDebugStop eReason)
 	memset(psStopped, 0, sizeof(SDebugStopped));
 	psStopped->uiReason = eReason;
 	psStopped->uiAddress = mpcTarget->GetProgramAddress();
-	psStopped->uiSpace = mpcTarget->GetCurrentSpace();
-	psStopped->uiProcess = mpcTarget->GetCurrentProcess();
-	psStopped->uiUserProcess = mpcTarget->GetUserProcess();
 	psStopped->uiProcessor = (uint32)mpcTarget->GetSelectedProcessor();
+	FillStopPlace(psStopped);
 	FillProcessorAddresses(psStopped->auiProcessorAddresses);
 	if (eReason == DS_Break)
 	{
