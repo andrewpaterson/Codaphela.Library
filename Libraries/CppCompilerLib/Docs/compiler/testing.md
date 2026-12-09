@@ -39,7 +39,7 @@ The code is the same with or without listings; `.line` and `.fingerprint` are fo
 | `HCP65/Tests/TestCppCompiler65Lib` | The generator and both back ends: IR programs run on both processors, C++ programs run on the emulators, exact assembly where it matters, the conformance cases, the debug records. |
 | `HCP65/Tests/TestAssembler65Lib` | Both assemblers (every instruction and mode, checked against the simulators' tables), the linker, libraries, executables, images and modules.  It also assembles every `asm` example on this site's 65C64 pages. |
 | `HCP65/Tests/TestLibc65` | Libc65 on both processors. |
-| `CommonLibraries/Tests/TestBaseLib65`, `TestStandardLib65`, `TestSupportLib65` | All of BaseLib, StandardLib or SupportLib and their own test suites, compiled for each processor and run on the emulators: one program per test. |
+| `HCP65/Tests/TestBaseLib65`, `TestStandardLib65`, `TestSupportLib65` | All of BaseLib, StandardLib or SupportLib and their own test suites, compiled for each processor and run on the emulators: one program per test. |
 | `HCP65/HCP65-Emulator/TestHCP65Lib` | The kernal, drivers and programs, built with the compiler and run on the HCP65 emulator. |
 
 The Lib65 suites are the widest check that compiled code does what the C++ says, since the same

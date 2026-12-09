@@ -69,10 +69,10 @@ def Items():
 				   "TestVulkanWindowLib"]:
 		aszArgs = ["--test", "param1", "--param:2"] if szTest == "TestThreadLib" else []
 		aItems.append((os.path.join(ROOT, "CommonLibraries", "Tests", szTest, szTest + ".sln"), [Suite("CommonLibraries", szTest, aszArgs)], None))
-	#The *65 suites: Release|x64 only (the user, 2026-11-08), on both processors (2026-11-19).
+	#The *65 suites, HCP65's: Release|x64 only (the user, 2026-11-08), on both processors (2026-11-19).
 	for szTest in ["TestBaseLib65", "TestStandardLib65", "TestSupportLib65"]:
-		sSuite = Suite("CommonLibraries", szTest)
-		aItems.append((os.path.join(ROOT, "CommonLibraries", "Tests", szTest, szTest + ".sln"),
+		sSuite = Suite("HCP65", szTest)
+		aItems.append((os.path.join(ROOT, "HCP65", "Tests", szTest, szTest + ".sln"),
 					   [sSuite, (szTest + " 816", sSuite[1], szTest, ["816"])], ["Release|x64"]))
 	for szRepo, szTest in [("LogiCim", "TestLogicimLib"), ("LogiCim", "TestKicadImporterLib"), ("HCP65", "TestAssembler65Lib"), ("HCP65", "TestLibc65"),
 						   ("HCP65", "TestCppCompiler65Lib"),

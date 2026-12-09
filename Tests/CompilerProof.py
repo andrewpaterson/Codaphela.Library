@@ -1,7 +1,7 @@
 """Proves that a change to the C++ compiler (CppCompilerLib) left what it writes and what it says as they were.
 
     python CompilerProof.py listings <directory>
-        Compiles each of the three *65 suites' projects for each processor, a unit at a time and nothing run, and keeps
+        Compiles each of HCP65's three *65 suites' projects for each processor, a unit at a time, nothing run, keeps
         every unit's listing in <directory>/<Suite>_<Processor>, and beside it the unit's dump: the hashes of its
         preprocessed tokens and of its syntax tree (TEST_PROJECT65_DUMPS; in full with COMPILER_PROOF_DUMPS_FULL=1, which
         is large).  The suites must be built (Release x64 on Windows; on Linux the CMake builds in
@@ -30,6 +30,8 @@ import sys
 import time
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
+#The *65 suites and TestCppCompiler65Lib are HCP65's.
+HCP65_TESTS = os.path.join(TESTS, '..', '..', 'HCP65', 'Tests')
 SUITES = ['TestBaseLib65', 'TestStandardLib65', 'TestSupportLib65']
 PROCESSORS = [('65C64', []), ('W65C816', ['816'])]
 
@@ -39,7 +41,7 @@ def executable(project):
     if build:
         return os.path.join(build, project, project + ('.exe' if os.name == 'nt' else ''))
     if os.name == 'nt':
-        return os.path.join(TESTS, project, 'x64', 'Release', project + '.exe')
+        return os.path.join(HCP65_TESTS, project, 'x64', 'Release', project + '.exe')
     return os.path.join(TESTS, '..', '..', 'build', project, project)
 
 
@@ -57,7 +59,7 @@ def listings(directory):
             exe = executable(suite)
             start = time.time()
             with open(os.path.join(directory, suite + '_' + processor + '_out.txt'), 'w') as said:
-                code = subprocess.run([exe] + arguments, cwd=os.path.join(TESTS, suite, suite), env=env, stdout=said, stderr=subprocess.STDOUT).returncode
+                code = subprocess.run([exe] + arguments, cwd=os.path.join(HCP65_TESTS, suite, suite), env=env, stdout=said, stderr=subprocess.STDOUT).returncode
             names = os.listdir(out)
             print('%s %s exit %d, %d listings, %d dumps, %d s' % (suite, processor, code, sum(name.endswith('.lst') for name in names),
                                                                   sum(name.endswith('.dump') for name in names), time.time() - start), flush=True)
@@ -87,7 +89,7 @@ def compare(first, second):
 def diagnostics(path):
     path = os.path.abspath(path)
     #The conformance test is HCP65's TestCppCompiler65Lib's.
-    suite = os.path.join(TESTS, '..', '..', 'HCP65', 'Tests', 'TestCppCompiler65Lib')
+    suite = os.path.join(HCP65_TESTS, 'TestCppCompiler65Lib')
     work = os.path.join(suite, 'TestCppCompiler65Lib')
     exe = executable('TestCppCompiler65Lib')
     if os.name == 'nt' and not os.environ.get('COMPILER_PROOF_BUILD'):

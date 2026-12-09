@@ -4,8 +4,8 @@
                               [--out file]
                               [--raw directory]
 
-For each suite (TestBaseLib65, TestStandardLib65, TestSupportLib65) on each processor (65C64, W65C816) it runs the
-suite's Release x64 executable and writes a table: whether it passed, its programs and asserts, the cycles its
+For each suite (HCP65's TestBaseLib65, TestStandardLib65, TestSupportLib65) on each processor (65C64, W65C816) it runs
+the suite's Release x64 executable and writes a table: whether it passed, its programs and asserts, the cycles its
 programs took on the emulator and the bytes of their linked images (each added up), the wall time, the process's peak
 memory, and the compiler's own times by phase and counts (TEST_PROJECT65_COMPILE_STATS).
 
@@ -28,7 +28,8 @@ import subprocess
 import sys
 import time
 
-TESTS = os.path.dirname(os.path.abspath(__file__))
+#The Lib65 suites are HCP65's.
+TESTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'HCP65', 'Tests')
 SUITES = ['TestBaseLib65', 'TestStandardLib65', 'TestSupportLib65']
 PROCESSORS = [('65C64', []), ('W65C816', ['816'])]
 

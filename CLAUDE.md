@@ -11,8 +11,10 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   SupportLib images, fonts, sound and geometry, WindowLib the windowing toolkit, CppCompilerLib the C++
   compiler for the HCP65's processors (its 65 back ends are HCP65's CppCompiler65Lib), AssemblerLib the
   toolchain's interfaces, MicroprocessorLib the processor simulators.
-- `Tests/Test<Lib>`: each library's test program, a `CMakeLists.txt` beside its `.sln`.  `TestBaseLib65`,
-  `TestStandardLib65` and `TestSupportLib65` run those libraries compiled for the 65C64 and W65C816.
+- `Tests/Test<Lib>`: each library's test program, a `CMakeLists.txt` beside its `.sln`.  The tests that need HCP65's
+  libraries are HCP65's (`../HCP65/Tests`): `TestBaseLib65`, `TestStandardLib65` and `TestSupportLib65` run
+  TestBaseLib's, TestStandardLib's and TestSupportLib's tests compiled for the 65C64 and W65C816, and
+  TestEmulatorDebugLib tests EmulatorDebugLib.
 - `Tools/`: small programs.  `repos.py`: status, pull and push across all the repositories
   (`python3 repos.py status`); its `commit` stages everything.
 
@@ -76,7 +78,7 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   `BASELIB_SIZE16`, `BASELIB_MALLOC`.  Build folder names follow them: `TestBaseLib`, `TestBaseLib64`,
   `TestBaseLib64Release`, `TestBaseLib64Asan`.  The libraries build 32- and 64-bit, Debug and Release.
 - A test runs in its project folder (`Tests/Test<Lib>/Test<Lib>`) and writes `Output/` there.
-- The `65` suites are slow and built Release only.
+- HCP65's `65` suites are slow and built Release only.
 
 ## Rules for the code
 

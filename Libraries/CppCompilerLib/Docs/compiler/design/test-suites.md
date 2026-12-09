@@ -1,8 +1,8 @@
 # The 65 Test Suites
 
 The libraries' own test suites, compiled by this compiler and run on the simulators: TestBaseLib65,
-TestStandardLib65 and TestSupportLib65 (in `CommonLibraries/Tests`) run every test of TestBaseLib, TestStandardLib
-and TestSupportLib, and HCP65's TestLibc65 tests Libc65.  Each runs on the 65C64 by default and on the W65C816 when
+TestStandardLib65 and TestSupportLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of CommonLibraries'
+TestBaseLib, TestStandardLib and TestSupportLib, and TestLibc65 tests Libc65.  Each runs on the 65C64 by default and on the W65C816 when
 given `W65C816` (or `816`).  How to run them and the harness's switches are in [Listings, Profiling and
 Testing](../testing.md); this page is why they are built the way they are.
 
