@@ -639,7 +639,10 @@ void TestThreadMallocatorSpeed(void)
 	TestMallocatorSpeedLog("churn, 20000 live, 16 to 4112 bytes", afNanoseconds);
 	for (i = 0; i < 2; i++) { afNanoseconds[i] = TestMallocatorSpeedBatches(&gasTestMallocatorSpeed[i], 10000, 100, uiScale); }
 	TestMallocatorSpeedLog("10000 of 100 bytes, then all freed", afNanoseconds);
-	for (i = 0; i < 2; i++) { afNanoseconds[i] = TestMallocatorSpeedGrowing(&gasTestMallocatorSpeed[i], 16, 4096, 0, 2000 * uiScale); }
+	//20000, not 2000: the first few thousand of these walk a chunk's memory before any is used again, and fault its
+	//pages in (ThreadSafetyPlan.txt question 7).  At 2000 that was what was timed: 3 times glibc, where after it it
+	//is quicker than glibc.
+	for (i = 0; i < 2; i++) { afNanoseconds[i] = TestMallocatorSpeedGrowing(&gasTestMallocatorSpeed[i], 16, 4096, 0, 20000 * uiScale); }
 	TestMallocatorSpeedLog("realloc doubling, 16 to 4096 bytes", afNanoseconds);
 	for (i = 0; i < 2; i++) { afNanoseconds[i] = TestMallocatorSpeedGrowing(&gasTestMallocatorSpeed[i], 8, 256, 8, 1000 * uiScale); }
 	TestMallocatorSpeedLog("realloc by 8 bytes, 8 to 256", afNanoseconds);

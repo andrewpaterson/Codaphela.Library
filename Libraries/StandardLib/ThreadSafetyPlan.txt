@@ -1759,6 +1759,15 @@ Steps
         and almost none of the memory (154 MB at 12 threads).  A program's threads that live (a CJobs pool) don't pay
         it.  Put to the user.
         TestBaseLib passes Release and Debug x64, Debug 32-bit, ASan (leaks on) and ThreadSanitizer.
+      Question 7 looked into 2026-12-09: not the allocator, the measurement.  The pattern alone, timed in a program of
+        its own against the Release BaseLib: 11 to 18 ns a realloc over 200000 rounds, and as quick after a churn of
+        20000 blocks.  At the test's 2000 rounds, with the block behind freed first as the test does, 52 to 225 ns:
+        the first few thousand rounds walk a fresh chunk before any of its memory is used again (about 500 more page
+        faults, 2 MB more resident, than freeing the grown block first), and that was all the test timed.  The
+        test's own pattern at THREAD_MALLOCATOR_SPEED 1 / 10 / 100: 98.9 / 22.2 / 14.4 ns (glibc 31 / 30 / 32).  The
+        pattern now runs 20000 rounds: 22 ns, glibc 30 to 34.  Its earlier figures, here and on the page, were the
+        first touch.  The walk itself (a chunk touched whole before it is reused) is how the arena places blocks,
+        and costs once a chunk; not changed.
 
   31. SetDirty without the lock.  DONE 2026-12-09 (d1 2026-12-08; d2 to d4 decided by question 4).
       The problem.  threads.md's Not done: CBaseObject::SetDirty is a writer (OBJECTS_WRITE, BaseObject.cpp:936), and
@@ -1997,10 +2006,11 @@ and planned (the user: "plan everything that needs planning"); questions 1 to 3 
 built that day ("Build everything"): 29, 30, 31's d1 and 33's c done, 34 tried and not kept.  Open, put to the user:
 31's d2 to d4, 34's patch, and 30's two findings (a finished thread's arena flushed; realloc doubling).
 Decided 2026-12-09 (asked one at a time), not built:
-  Q4. Step 31's d2 to d4, SetDirty(true) without the lock: "Build it".
+  Q4. Step 31's d2 to d4, SetDirty(true) without the lock: "Build it".  Done 2026-12-09.
   Q5. Step 30's first finding: a thread that ends empties its arena (takes back its remote frees, empties its front
-      lists, gives its empty chunks back), and the long run checks the idle memory falls: "Empty it".
+      lists, gives its empty chunks back), and the long run checks the idle memory falls: "Empty it".  Done
+      2026-12-09 (step 30); its cost put to the user.
   Q6. Step 34's patch: "Time it on MSVC first", both builds, before keeping or dropping it.  MSVC here runs under
       Wine (~/msvc), whose clock isn't Windows': its instruction counts, or the user's Windows machine for the clock.
   Q7. Step 30's second finding, realloc doubling about three times glibc's: "Look into it"; fixed if a slip, put to
-      the user if the fix is a design change.
+      the user if the fix is a design change.  Done 2026-12-09: a slip in the measurement (step 30).
