@@ -2342,6 +2342,11 @@ Decided 2026-12-09 (asked one at a time), not built:
       built: "Object system".
   Q17. Step 37: every flag write stays an atomic read-modify-write, the 2 to 3% on OMalloc and free accepted: "Keep
       all atomic".
+  Q18. Step 38, found building it: objects are made by copying a prototype's bytes (CConstructors::Construct) and
+      then Init or Load, never by their C++ constructors, so a per-object CMutex would need setting up by a hook a
+      loaded object doesn't have.  "A spin lock": CObjectsFieldsLock is a CRecursiveSpinLock (12 bytes, all zeros
+      unlocked, so a copied or loaded object's is ready; recursive, so a thread holding an object's lock may flush
+      it).
   Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
       setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
       empty chunk kept, or emptied with its empty chunks given back (as built).  The default: emptied with its
