@@ -86,8 +86,8 @@ for `[[deprecated("gone soon")]] int g = 1;` on line 1 and `int H(void) { return
 
 `#warning`'s text is a warning as it is written (`Test.cpp (3, 1): #warning ...`).  The linker's
 messages, and what `hcp65build` adds itself, start with `error: ` or `warning: ` and name a label,
-not a place (`error: _Missing is used but no unit defines it: the program stops if it gets
-there.`).
+not a place (`error: _Missing is used by Test.cpp but no unit defines it: the program stops if it
+gets there.`).
 
 `hcp65build` writes each unit's warnings, then its errors, under the unit's name; the IDE shows
 the same lines in its Build tab and lists them in its Problems pane (see
@@ -264,7 +264,7 @@ both, and a pragma no compiler knows, before a deprecated function whose use is 
 | [String literals](#string-literals-as-char-pointers) | `A string literal is const` | Off | `WarnStringToPointer` |
 | [A template's name](#constants-that-dont-fit) | `... has the name ...` | On | None |
 | `#warning` | `#warning` | On | None |
-| [Missing functions](#functions-defined-nowhere) | `... is used but no unit defines it` | Off | `StubMissing` |
+| [Missing functions](#functions-defined-nowhere) | `... is used by ... but no unit defines it` | Off | `StubMissing` |
 
 `WarnMissingOverride`, `WarnStringToPointer`, `WarnNarrowing` and `StubMissing` are settings of a
 project's `HCP65Compile`, or options of `hcp65build` (`-no-override-warning`,
