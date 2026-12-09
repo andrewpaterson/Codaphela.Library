@@ -2717,6 +2717,7 @@ void CCPPPreprocessor::AddMacroPlace(EMacroPlaceKind eKind, SPreprocessedToken* 
 	sPlace.uiPlaceLength = psName->uiLength;
 	sPlace.uiKind = (uint8)eKind;
 	sPlace.bPasted = false;
+	sPlace.bBody = (eKind == MPK_Use) && (psName->iExpansion != -1);
 	sPlace.pcDefineFile = pcDefine ? pcDefine->GetFile() : NULL;
 	sPlace.iDefineLine = pcDefine ? pcDefine->GetLine() : -1;
 	sPlace.iDefineColumn = pcDefine ? pcDefine->GetColumn() : -1;
@@ -2728,6 +2729,7 @@ void CCPPPreprocessor::AddMacroPlace(EMacroPlaceKind eKind, SPreprocessedToken* 
 		sPlace.iLine = -1;
 		sPlace.iColumn = -1;
 		sPlace.bPasted = true;
+		sPlace.bBody = false;
 		psExpansion = NULL;
 		for (iExpansion = psName->iExpansion; iExpansion >= 0; iExpansion = psExpansion->iParent)
 		{

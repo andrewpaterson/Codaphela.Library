@@ -1144,7 +1144,8 @@ SCPPIndexThreadMark* CCPPIndex::GetThreadMark(size uiIndex)
 // (SMacroPlace) is a place of the macro's symbol, "#NAME" (one symbol
 // for a name, every #define of it a definition).  A place is added once
 // for a macro, however many expansions put it there; a file another unit
-// indexed is left out as Gather leaves its names out.  A name made by ##
+// indexed is left out as Gather leaves its names out, but for a use an
+// expansion rescanned in a macro's body (bBody).  A name made by ##
 // pasting is placed at the macro use that made it, flagged CPPIF_MACRO
 // (its name is made by a macro there).  No macro is in a class or a
 // function.
@@ -1190,8 +1191,10 @@ void CCPPIndex::GatherMacros(CCPPTokeniser* pcTokeniser, CCPPIndexUnit* pcDest, 
 				pcLastFile = psPlace->pcFile;
 				bLastIndexed = pcIndexed->IsIndexed(pcLastFile);
 			}
-			if (bLastIndexed)
+			if (bLastIndexed && !psPlace->bBody)
 			{
+				//A use in a body an expansion rescanned is kept, as a body's names are (Gather): the unit that indexed
+				//the file may not have expanded the macro, or not with the macro it uses defined.
 				continue;
 			}
 		}

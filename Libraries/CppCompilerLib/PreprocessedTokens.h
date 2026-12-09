@@ -130,6 +130,7 @@ struct SMacroPlace
 	uint32			uiPlaceLength;	//The length of the name written at the place: uiNameLength unless bPasted.
 	uint8			uiKind;			//EMacroPlaceKind.
 	bool			bPasted;
+	bool			bBody;			//A use an expansion rescanned, at a macro's body's token: gathered though the body's file was indexed.
 	CSourceFile*	pcDefineFile;
 	int32			iDefineLine;
 	int32			iDefineColumn;

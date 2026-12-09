@@ -2484,6 +2484,66 @@ void UseD(void)\n\
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A macro a macro's body uses, defined only after the body's #define (Size.h
+// before Numbers.h), is placed at the body's token when an expansion
+// rescans it, though another unit indexed the body's header first
+// (HCP65-IDE IncludesPlan.txt H2: Optimise #includes gives the header the
+// #include its macro lacks).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexMacroBodyMacros(void)
+{
+	CCPPIndex			cIndex;
+	CTestIndexedFiles	cIndexed;
+	CHeaderFileMap		cHeaderFiles;
+	CHeaderFiles		cHeaders;
+	CFileUtil			cFileUtil;
+	CChars				szDirectory;
+	CChars				sz;
+
+	szDirectory.Init();
+	cFileUtil.CurrentDirectory(&szDirectory);
+	cFileUtil.AppendToPath(&szDirectory, "Input");
+	cFileUtil.AppendToPath(&szDirectory, "SFT");
+	cHeaderFiles.Init();
+	cHeaders.Init(szDirectory.Text(), &cHeaderFiles, false, false);
+	szDirectory.Kill();
+	cHeaders.AddFile("Size.h")->SetContents("#define SIZE (6 MB)\n");
+	cHeaders.AddFile("Numbers.h")->SetContents("#define MB *(1024LL*1024LL)\n");
+
+	cIndex.Init();
+	cIndexed.maszFiles.Init();
+	IndexUnitWithHeaders(&cIndex, &cIndexed, &cHeaders, "A.cpp", "\
+#include \"Size.h\"\n\
+void UseA(void)\n\
+{\n\
+}\n");
+	IndexUnitWithHeaders(&cIndex, &cIndexed, &cHeaders, "B.cpp", "\
+#include \"Size.h\"\n\
+#include \"Numbers.h\"\n\
+long long UseB(void)\n\
+{\n\
+	return SIZE;\n\
+}\n");
+
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "#MB", "Size.h", &sz);
+	AssertString("1:17 ", sz.Text());
+	sz.Kill();
+	sz.Init();
+	PrintIndexPlacesIn(&cIndex, "#SIZE", "B.cpp", &sz);
+	AssertString("5:9 ", sz.Text());
+	sz.Kill();
+
+	cIndexed.maszFiles.Kill();
+	cIndex.Kill();
+	cHeaders.Kill();
+	cHeaderFiles.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A name a macro's body gives its expansions is a reference at the
 // body's token in the #define, of what the expansion resolved it to
 // (CPPIF_MACRO_BODY; IncludesPlan.txt C2), in whichever unit expands it,
@@ -3113,6 +3173,7 @@ void TestCppIndex(void)
 	TestCppSemanticPassTemplateAsItself();
 	TestCppIndexTemplateInstances();
 	TestCppIndexMacroBodies();
+	TestCppIndexMacroBodyMacros();
 	TestCppIndexMacroNames();
 	TestCppIndexMacroPlaces();
 	TestCppIndexCLinkage();
