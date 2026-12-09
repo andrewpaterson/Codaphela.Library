@@ -63,6 +63,9 @@ def waits(plan):
 
 
 def main():
+    if hasattr(sys.stdout, 'reconfigure'):
+        #The status lines' dashes, on a console whose code page isn't UTF-8 (Windows).
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     parser = argparse.ArgumentParser(description='The plan of plans.')
     parser.add_argument('-all', action='store_true', help='list finished plans and records too')
     parser.add_argument('-repo', action='append', help='only this repository (repeatable)')
