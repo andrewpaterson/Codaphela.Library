@@ -32,6 +32,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "KillOrderCalculator.h"
 #include "BaseObject.h"
 #include "ObjectsLock.h"
+#include "ObjectsThreads.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -702,12 +703,28 @@ void CBaseObject::SetFlag(uint16 uiFlag, bool bFlagValue)
 
 	if (uiFlag & OBJECT_FLAGS_CONTAINER)
 	{
-		::SetFlagShort(&GetEmbeddingContainer()->muiFlags, uiFlag & OBJECT_FLAGS_CONTAINER, bFlagValue);
+		SetFlagWhole(&GetEmbeddingContainer()->muiFlags, uiFlag & OBJECT_FLAGS_CONTAINER, bFlagValue);
 	}
 	if (uiFlag & ~OBJECT_FLAGS_CONTAINER)
 	{
-		::SetFlagShort(&muiFlags, uiFlag & ~OBJECT_FLAGS_CONTAINER, bFlagValue);
+		SetFlagWhole(&muiFlags, uiFlag & ~OBJECT_FLAGS_CONTAINER, bFlagValue);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The flags are read and written whole: a reader may be setting the dirty bit (SetDirty) on another thread.  A writer
+// is alone (no reader is reading), so its read, change and write need nothing more.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBaseObject::SetFlagWhole(uint16* puiFlags, uint16 uiFlag, bool bFlagValue)
+{
+	uint16	uiFlags;
+
+	uiFlags = AtomicLoadShort(puiFlags);
+	uiFlags = bFlagValue ? (uint16)(uiFlags | uiFlag) : (uint16)(uiFlags & ~uiFlag);
+	AtomicStoreShort(puiFlags, uiFlags);
 }
 
 
@@ -720,9 +737,9 @@ uint16 CBaseObject::GetFlags(void)
 {
 	if (mpcEmbedded == NULL)
 	{
-		return muiFlags;
+		return AtomicLoadShort(&muiFlags);
 	}
-	return (muiFlags & ~OBJECT_FLAGS_CONTAINER) | (GetEmbeddingContainer()->muiFlags & OBJECT_FLAGS_CONTAINER);
+	return (AtomicLoadShort(&muiFlags) & ~OBJECT_FLAGS_CONTAINER) | (AtomicLoadShort(&GetEmbeddingContainer()->muiFlags) & OBJECT_FLAGS_CONTAINER);
 }
 
 
@@ -785,7 +802,7 @@ bool CBaseObject::SetDistToRoot(int iDistToRoot)
 //////////////////////////////////////////////////////////////////////////
 void CBaseObject::StopDestructor(void)
 {
-	muiFlags = OBJECT_FLAGS_CALLED_CONSTRUCTOR;
+	AtomicStoreShort(&muiFlags, OBJECT_FLAGS_CALLED_CONSTRUCTOR);
 }
 
 
@@ -806,9 +823,9 @@ bool CBaseObject::DestructOnStack(const char* szMethod, bool bKill)
 {
 	OBJECTS_WRITE();
 
-	if (muiFlags == OBJECT_FLAGS_CALLED_CONSTRUCTOR)
+	if (AtomicLoadShort(&muiFlags) == OBJECT_FLAGS_CALLED_CONSTRUCTOR)
 	{
-		muiFlags = 0;
+		AtomicStoreShort(&muiFlags, 0);
 		return false;
 	}
 
@@ -829,7 +846,7 @@ bool CBaseObject::DestructOnStack(const char* szMethod, bool bKill)
 	ValidateKillCalled();
 
 	//Still killed: the objects embedded in this are destroyed after it, and are killed with it.
-	muiFlags = OBJECT_FLAGS_CALLED_KILL;
+	AtomicStoreShort(&muiFlags, OBJECT_FLAGS_CALLED_KILL);
 	return true;
 }
 
@@ -931,9 +948,48 @@ bool CBaseObject::TestedForSanity(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every assignment that changes a primitive field calls SetDirty(true), so it doesn't take the lock (ThreadSafetyPlan
+// step 31): already dirty, as it is after the first, it returns; otherwise the bit is set by an atomic OR, by a thread
+// that is reading (ObjectsThreads.h), whose ORs can meet only other readers' (writers wait for readers, and write
+// the flags only then).  A thread that can't read for now, or isn't registered (it is told), takes the lock.
+// SetDirty(false) is a save's, and a writer.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBaseObject::SetDirty(bool bDirty)
+{
+	CBaseObject*	pcContainer;
+	uint16			uiFlags;
+
+	if (bDirty)
+	{
+		pcContainer = GetEmbeddingContainer();
+		uiFlags = AtomicLoadShort(&pcContainer->muiFlags);
+		if (uiFlags & OBJECT_FLAGS_DIRTY)
+		{
+			return;
+		}
+		if (!OBJECTS_LOCKING())
+		{
+			AtomicStoreShort(&pcContainer->muiFlags, (uint16)(uiFlags | OBJECT_FLAGS_DIRTY));
+			return;
+		}
+		//A worker's own objects take no lock, and aren't a way into the main object system.
+		if (((gpcObjectsOwn == NULL) || (pcContainer->mpcObjectsThisIn != gpcObjectsOwn)) && ObjectsReadBegins())
+		{
+			AtomicOrShort(&pcContainer->muiFlags, OBJECT_FLAGS_DIRTY);
+			ObjectsReadEnds(true);
+			return;
+		}
+	}
+	SetDirtyLocked(bDirty);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CBaseObject::SetDirtyLocked(bool bDirty)
 {
 	OBJECTS_WRITE();
 
@@ -1036,7 +1092,7 @@ void CBaseObject::StackFromAdded(void)
 	CBaseObject*	pcContainer;
 
 	pcContainer = GetEmbeddingContainer();
-	if ((pcContainer->miDistToRoot == UNATTACHED_DIST_TO_ROOT) && !(pcContainer->muiFlags & OBJECT_FLAGS_FREED))
+	if ((pcContainer->miDistToRoot == UNATTACHED_DIST_TO_ROOT) && !(AtomicLoadShort(&pcContainer->muiFlags) & OBJECT_FLAGS_FREED))
 	{
 		pcContainer->miDistToRoot = HELD_FROM_STACK_DIST_TO_ROOT;
 	}
@@ -1054,7 +1110,7 @@ void CBaseObject::HeapFromAdded(CBaseObject* pcFrom)
 	CBaseObject*	pcContainer;
 
 	pcContainer = GetEmbeddingContainer();
-	if ((pcContainer->miDistToRoot == UNATTACHED_DIST_TO_ROOT) && !(pcContainer->muiFlags & OBJECT_FLAGS_FREED))
+	if ((pcContainer->miDistToRoot == UNATTACHED_DIST_TO_ROOT) && !(AtomicLoadShort(&pcContainer->muiFlags) & OBJECT_FLAGS_FREED))
 	{
 		if (pcFrom->IsKnownHeldFromStack() && pcFrom->IsOlderThan(pcContainer))
 		{
@@ -1820,7 +1876,7 @@ CClasses* CBaseObject::GetClasses(void)
 //////////////////////////////////////////////////////////////////////////
 bool CBaseObject::HasClass(void) const
 {
-	return FixBool(muiFlags & OBJECT_FLAGS_CALLED_CLASS);
+	return FixBool(AtomicLoadShort((uint16*)&muiFlags) & OBJECT_FLAGS_CALLED_CLASS);
 }
 
 

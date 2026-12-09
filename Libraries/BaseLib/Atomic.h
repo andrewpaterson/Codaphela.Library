@@ -42,7 +42,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 //On x86-64 they are the plain instructions.  The pointers' Exchange and CompareExchange are as the int32's.
 //
 //The sizes' Load and Store promise neither: they are for a value one thread writes and others only need some whole
-//value of.
+//value of.  Nor do the uint16's Load, Store and Or: they are for flags read and written whole, an Or by threads that
+//may meet only each other (an object's dirty bit, set by readers), whatever orders them coming from elsewhere.
 //
 //The 65C64 and the W65C816 run one thread, so there they are plain reads and writes.  That isn't safe against an
 //interrupt handler: one that runs between an Exchange's, an Add's or a CompareExchange's read and its write has what
@@ -85,6 +86,24 @@ inline int32 AtomicAdd(int32* pi, int32 iValue)
 inline lsize AtomicLoadSize(lsize* pui)
 {
 	return *pui;
+}
+
+
+inline uint16 AtomicLoadShort(uint16* pui)
+{
+	return *pui;
+}
+
+
+inline void AtomicStoreShort(uint16* pui, uint16 uiValue)
+{
+	*pui = uiValue;
+}
+
+
+inline void AtomicOrShort(uint16* pui, uint16 uiValue)
+{
+	*pui |= uiValue;
 }
 
 
@@ -169,6 +188,24 @@ inline lsize AtomicLoadSize(lsize* pui)
 }
 
 
+inline uint16 AtomicLoadShort(uint16* pui)
+{
+	return *(volatile uint16*)pui;
+}
+
+
+inline void AtomicStoreShort(uint16* pui, uint16 uiValue)
+{
+	*(volatile uint16*)pui = uiValue;
+}
+
+
+inline void AtomicOrShort(uint16* pui, uint16 uiValue)
+{
+	_InterlockedOr16((volatile short*)pui, (short)uiValue);
+}
+
+
 inline void AtomicStoreSize(lsize* pui, lsize uiValue)
 {
 	*(volatile lsize*)pui = uiValue;
@@ -244,6 +281,24 @@ inline int32 AtomicAdd(int32* pi, int32 iValue)
 inline lsize AtomicLoadSize(lsize* pui)
 {
 	return __atomic_load_n(pui, __ATOMIC_RELAXED);
+}
+
+
+inline uint16 AtomicLoadShort(uint16* pui)
+{
+	return __atomic_load_n(pui, __ATOMIC_RELAXED);
+}
+
+
+inline void AtomicStoreShort(uint16* pui, uint16 uiValue)
+{
+	__atomic_store_n(pui, uiValue, __ATOMIC_RELAXED);
+}
+
+
+inline void AtomicOrShort(uint16* pui, uint16 uiValue)
+{
+	__atomic_fetch_or(pui, uiValue, __ATOMIC_RELAXED);
 }
 
 

@@ -25,6 +25,7 @@
 #include "StandardLib/NamedObjectFile.h"
 #include "StandardLib/SetObject.h"
 #include "StandardLib/ClassDefines.h"
+#include "StandardLib/Integer.h"
 #include "StandardLib/Object.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/String.h"
@@ -44,6 +45,8 @@
 #define TEST_OBJECTS_THREADS_LIVE		0x11FE
 #define TEST_OBJECTS_THREADS_FREED		0xDEAD
 #define TEST_OBJECTS_THREADS_DIRECTORY	"Output" _FS_ "ObjectsThreads"
+#define TEST_OBJECTS_THREADS_COUNTERS	64
+#define TEST_OBJECTS_THREADS_ASSIGNS	20
 
 
 static int32	giTestThreadNodesFreed = 0;
@@ -100,6 +103,42 @@ void CTestThreadNode::Free(void)
 bool CTestThreadNode::IsLive(void)
 {
 	return miState == TEST_OBJECTS_THREADS_LIVE;
+}
+
+
+//An object with a primitive field: assigning it marks the object dirty, without the lock (ThreadSafetyPlan step 31).
+class CTestThreadCounter : public CObject
+{
+CONSTRUCTABLE(CTestThreadCounter)
+DESTRUCTABLE(CTestThreadCounter)
+public:
+	Int32	miCount;
+	Int32	miOther;
+
+	void	Init(void);
+	void	Class(void) override;
+	void	Free(void) override;
+};
+
+
+void CTestThreadCounter::Init(void)
+{
+	PreInit();
+	miCount = 0;
+	miOther = 0;
+	PostInit();
+}
+
+
+void CTestThreadCounter::Class(void)
+{
+	M_Int32(miCount);
+	M_Int32(miOther);
+}
+
+
+void CTestThreadCounter::Free(void)
+{
 }
 
 
@@ -1024,6 +1063,8 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 	Ptr<CTestThreadNode>	pNode;
 	Ptr<CTestThreadNode>	pOther;
 	Ptr<CTestThreadNode>	pHeld;
+	Ptr<CTestThreadCounter>	pCounter;
+	CTestThreadCounter*		pcCounter;
 	CTestThreadNode*		pcNode;
 	CTestThreadNode*		pcOther;
 	CEmbeddedObject*		pcReturned;
@@ -1115,6 +1156,23 @@ static void TestObjectsThreadsEveryPointerWayIn(void)
 	AssertWayIn(pHeld->SetStored(false));
 	AssertWayIn(pHeld->Kill());
 	AssertTrue(pHeld.IsNull());
+
+	//A primitive assigned a new value: the first marks its object dirty as a reader; after it the object is dirty
+	//already, and an assignment comes in by no way at all (ThreadSafetyPlan step 31).
+	pCounter = OMalloc<CTestThreadCounter>();
+	ORoot()->Add(pCounter);
+	pcCounter = &pCounter;
+	pcCounter->SetDirty(false);
+	uiReads = ObjectsNumReads();
+	AssertWayIn(pcCounter->miCount = 1);
+	AssertSize(uiReads + 1, ObjectsNumReads());
+	AssertTrue(pcCounter->IsDirty());
+	AssertWaysIn(0, pcCounter->miCount = 2);
+	AssertSize(uiReads + 1, ObjectsNumReads());
+	AssertWaysIn(0, pcCounter->miCount = 2);
+	AssertInt(2, pcCounter->miCount);
+	ORoot()->Remove(pCounter);
+	pCounter = NULL;
 
 	//A pointer whose object is killed through it, and a pointer's objects swapped for another's.
 	pHeld = OMalloc<CTestThreadNode>();
@@ -3227,6 +3285,134 @@ void TestObjectsThreadsWorkerAdoptClash(void)
 }
 
 
+static CTestThreadCounter*	gapcTestObjectsCounters[TEST_OBJECTS_THREADS / 2][TEST_OBJECTS_THREADS_COUNTERS];
+static CTestThreadCounter*	gpcTestObjectsSharedCounter = NULL;
+
+
+//Each counter of the thread's pair one more, the even thread's miCount and the odd one's miOther: two threads marking
+//one object dirty at once, each field its thread's own.  And the shared counter one more for each, under the test's
+//mutex.
+static void TestObjectsThreadsAssignCounters(void* pvThread)
+{
+	STestObjectsThread*		psThread;
+	CTestThreadCounter*		pcCounter;
+	size					uiThread;
+	size					i;
+
+	psThread = (STestObjectsThread*)pvThread;
+	uiThread = (psThread->uiSeed - 1000) / 7919;
+	for (i = 0; i < TEST_OBJECTS_THREADS_COUNTERS; i++)
+	{
+		pcCounter = gapcTestObjectsCounters[uiThread / 2][i];
+		if (uiThread % 2 == 0)
+		{
+			pcCounter->miCount = pcCounter->miCount + 1;
+		}
+		else
+		{
+			pcCounter->miOther = pcCounter->miOther + 1;
+		}
+
+		psThread->pcMutex->Lock();
+		gpcTestObjectsSharedCounter->miCount = gpcTestObjectsSharedCounter->miCount + 1;
+		psThread->pcMutex->Unlock();
+	}
+}
+
+
+//The home thread's while the others assign: every counter's flags written by a writer, over and over.
+static void TestObjectsThreadsWriteCounterFlags(void)
+{
+	size	i;
+	size	j;
+
+	for (i = 0; i < TEST_OBJECTS_THREADS / 2; i++)
+	{
+		for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
+		{
+			gapcTestObjectsCounters[i][j]->SetStored(true);
+			gapcTestObjectsCounters[i][j]->SetStored(false);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Threads in pairs assign primitives of objects of their pair's, each
+// thread a field of its own, and one object's under the test's mutex,
+// while the home thread's writers write the same objects' flags: each
+// assignment marks its object dirty as a reader, by an atomic OR, and
+// no mark is lost (ThreadSafetyPlan step 31).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectsThreadsAssignWhileWritten(void)
+{
+	CMutex	cMutex;
+	size	uiObjects;
+	size	uiRound;
+	size	uiNotDirty;
+	size	uiWrong;
+	size	i;
+	size	j;
+
+	TestObjectsThreadsBegin();
+	{
+		Ptr<CTestThreadCounter>	pCounter;
+
+		for (i = 0; i < TEST_OBJECTS_THREADS / 2; i++)
+		{
+			for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
+			{
+				pCounter = OMalloc<CTestThreadCounter>();
+				ORoot()->Add(pCounter);
+				gapcTestObjectsCounters[i][j] = &pCounter;
+			}
+		}
+		pCounter = OMalloc<CTestThreadCounter>();
+		ORoot()->Add(pCounter);
+		gpcTestObjectsSharedCounter = &pCounter;
+	}
+	uiObjects = gcObjects.NumMemoryIndexes();
+	cMutex.Init();
+
+	gfTestObjectsThreadsWaiting = TestObjectsThreadsWriteCounterFlags;
+	for (uiRound = 1; uiRound <= TEST_OBJECTS_THREADS_ASSIGNS; uiRound++)
+	{
+		for (i = 0; i < TEST_OBJECTS_THREADS / 2; i++)
+		{
+			for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
+			{
+				gapcTestObjectsCounters[i][j]->SetDirty(false);
+			}
+		}
+		gpcTestObjectsSharedCounter->SetDirty(false);
+
+		AssertInt(0, TestObjectsRunThreads(TestObjectsThreadsAssignCounters, NULL, &cMutex, NULL, NULL));
+
+		uiNotDirty = 0;
+		uiWrong = 0;
+		for (i = 0; i < TEST_OBJECTS_THREADS / 2; i++)
+		{
+			for (j = 0; j < TEST_OBJECTS_THREADS_COUNTERS; j++)
+			{
+				uiNotDirty += gapcTestObjectsCounters[i][j]->IsDirty() ? 0 : 1;
+				uiWrong += (gapcTestObjectsCounters[i][j]->miCount == (int32)uiRound) ? 0 : 1;
+				uiWrong += (gapcTestObjectsCounters[i][j]->miOther == (int32)uiRound) ? 0 : 1;
+			}
+		}
+		AssertSize(0, uiNotDirty);
+		AssertSize(0, uiWrong);
+		AssertTrue(gpcTestObjectsSharedCounter->IsDirty());
+		AssertInt((int32)(uiRound * TEST_OBJECTS_THREADS * TEST_OBJECTS_THREADS_COUNTERS), gpcTestObjectsSharedCounter->miCount);
+	}
+	gfTestObjectsThreadsWaiting = NULL;
+
+	cMutex.Kill();
+	TestObjectsThreadsEnd(uiObjects);
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -3248,6 +3434,7 @@ void TestObjectsThreads(void)
 	TestObjectsThreadsWeak();
 	TestObjectsThreadsCollection();
 	TestObjectsThreadsUnknowns();
+	TestObjectsThreadsAssignWhileWritten();
 	TestObjectsThreadsStoredObjects();
 	TestObjectsThreadsKeptStackFroms();
 	TestObjectsThreadsKeptStackFromOfHollow();

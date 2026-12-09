@@ -180,6 +180,7 @@ public:
 			void					GetStackFroms(CArrayStackPointerE32* papcFroms) override;
 
 			void					SetDirty(bool bDirty) override;
+			void					SetDirtyLocked(bool bDirty);
 			void					SetStored(bool bStored);
 			bool					Destroy(void);
 			int						GetDistToRoot(void) override;
@@ -205,6 +206,7 @@ public:
 			bool					ContainsPointerTo(CEmbeddedObject* pcEmbedded);
 			CEmbeddedObject*		TestGetPointerTo(size iToIndex);
 			void					SetFlag(uint16 uiFlag, bool bFlagValue);
+	static	void					SetFlagWhole(uint16* puiFlags, uint16 uiFlag, bool bFlagValue);
 			void					EmbedIn(CBaseObject* pcContainer);
 			uint16					GetFlags(void);
 			bool					CanFindRoot(void);

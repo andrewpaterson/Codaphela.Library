@@ -120,7 +120,8 @@ while the locking is on).
 
 [`StandardLib/ObjectsThreads.h`] says how it works.  Most pointer traffic walks nothing: a stack [`Ptr`] taken to, or
 dropped from, an object that stays attached to the root.  Those are readers; anything that changes a heap from,
-walks, frees, loads or evicts is a writer and runs alone, as in level 1.
+walks, frees, loads or evicts is a writer and runs alone, as in level 1.  Marking an object dirty is a reader too
+(2026-12-09): every assignment that changes a primitive field does it.
 
 - A reader sets its own flag, on a cache line of its own, and looks at the lock ([`ObjectsReadBegins`]).  If the lock
   is held it drops the flag, waits and tries again; after four tries it takes the lock (writers that follow each
@@ -128,6 +129,10 @@ walks, frees, loads or evicts is a writer and runs alone, as in level 1.
   each be a writer to the rest.
 - A writer takes the lock and waits for every other thread's flag to drop ([`ObjectsWriteBegins`]).  The lock's own
   word is the writers' flag.  Each side sets its own before it looks at the other's, so one always sees the other.
+- [`CBaseObject::SetDirty`] with true reads the object's flags whole and returns if it is dirty already, as it is
+  after the first assignment; otherwise a reader sets the bit with an atomic OR ([`AtomicOrShort`]).  Readers' ORs
+  can meet only each other's: a writer writes the flags alone, read and written whole ([`CBaseObject::SetFlagWhole`]).
+  A worker's own objects take neither.  Clearing the bit is a save's, and a writer's.
 - Where a worker's stack froms are kept is what decides scaling.  On the object, under a small lock picked by the
   object's address, they scale when threads hold different objects and not at all when they hold the same one.  So
   each registered thread keeps a table of (its stack pointer, the object) and writes nothing to the object; the home
@@ -333,6 +338,7 @@ those were judged by callgrind instruction counts: the guards add 23 instruction
 | Global unknowns on it (step 23, decision 9) | OMalloc + free 586 -> 490 ns (-16%); a tree built +0.9%, freed +2.6% in instructions |
 | Sets by index (step 24a, decision 10) | Contains 1.6-1.9 times as long (4 ns more at 10 members, 90 at 100000); an Add +41% at 1000, +8% at 100000 |
 | [`CThreadMallocator`] over 30 minutes, sizes rising and falling twice (2026-12-08) | most resident the same or less the second time at 1, 4 and 12 threads (440 then 351 MB at 12, malloc 396 then 377): no growth; Debug 2 to 3 times Release |
+| An `Int32` assigned on 1 / 4 / 12 threads, each its own objects (2026-12-08 and 12-09) | as a writer 7.6 / 387 / 2756 ns; marking dirty as a reader 1.4 / 1.4 / 2.0 ns; one object shared under a mutex 18 / 330 / 3009 -> 11 / 210 / 1043 ns; one thread the same 42 instructions, OMalloc + free about 20 more (0.4%) |
 | Windows, MSVC against g++ under WSL on one machine (2026-12-07) | Stack Ptr copy + drop on one thread 53.0 against 33.9 ns, 41.6 once [`CFreeList`] divided once in 32 bits; with threads Windows does as well or better (others' copies 621 / 920 / 2148 ns at 1 / 4 / 12 threads while this one writes, Linux 953 / 1248 / 2633); [`CThreadMallocator`] 3 to 9 times faster than Microsoft's malloc and scaling as on Linux |
 
 ## Decisions
@@ -383,10 +389,6 @@ Mine, asked one at a time with measurements.
   program puts a database under threads (the plan's step 33, 2026-12-08).
 - A worker with a database of its own (a thread's own snapshot of the database), the meeting point with Codabase
   transactions.  Waits for the same program.
-- [`CBaseObject::SetDirty`] is a writer called by every assignment that changes a primitive field: a class whose
-  primitives are written often on several threads will feel the lock.  Measured (2026-12-08, Release x64): threads
-  assigning an `Int32` of their own objects, 7.6 ns on one, 387 ns each on 4 and 2756 ns each on 12, as bad as all of
-  them sharing one object under a mutex.  The dirty bit alone could be an atomic OR (the plan's step 31).
 - No application calls [`ObjectsCollect()`] from a tick (2026-11-26).  Queued frees don't need it, but forwarding
   hollows are freed only by it, by [`ObjectsLocking(bool)`] going off, or by [`ObjectsKill`]; no application yet
   shares stored objects among threads.  Added by the first program that does (step 33).

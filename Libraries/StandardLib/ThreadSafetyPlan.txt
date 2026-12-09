@@ -292,11 +292,11 @@ The audit (step 8)
        DisableValidation.
 
   CBaseObject, CObject, CEmbeddedObject (what a class's own code and its users call)
-    W  Kill, Flush, SetDirty, SetStored, LogicalDirty; PostInit (it marks the object initialised and dirty, by
+    W  Kill, Flush, SetDirty(false), SetStored, LogicalDirty; PostInit (it marks the object initialised and dirty, by
        when its Init may have shown it to other threads); PreInit for an object that has no class yet (an object on
        the stack: its class is completed in classes every thread's objects share); an object on the stack's
        destructor.
-    R  PrintFroms, PrintPointerTos, PrintHeapFroms.
+    R  PrintFroms, PrintPointerTos, PrintHeapFroms; SetDirty(true), as a reader of its own (step 31).
     I  What asks an object itself about its froms, its distance or its flags (GetDistToRoot, NumHeapFroms,
        NumStackFroms, HasHeapFroms, GetHeapFroms, CanFindRoot, IsDirty, GetFlags, the Prints and the rest): they are
        what the walks are made of, and a test in each would be paid a million times a walk.  From outside they are
@@ -325,7 +325,8 @@ The audit (step 8)
     ORoot() looks the root up by name every time it is called.  Under the lock it is no worse, but it is a search
     where a pointer would do.
     SetDirty is called by every assignment to a primitive field that changes it.  It is a writer; a class whose
-    primitives are written often on several threads will feel the lock.
+    primitives are written often on several threads will feel the lock.  (Since step 31, 2026-12-09, SetDirty(true)
+    is a reader: an atomic OR, or nothing if the object is dirty already.)
 
 
 Measurements (2026-11-17)
@@ -1745,7 +1746,7 @@ Steps
         Put to the user: an arena flushed as its thread ends (its remote list taken back, its front lists emptied
         and its empty chunk given back), and whether to look into the realloc doubling.
 
-  31. SetDirty without the lock.  d1 DONE 2026-12-08: the cost is the lock's; d2 to d4 put to the user.
+  31. SetDirty without the lock.  DONE 2026-12-09 (d1 2026-12-08; d2 to d4 decided by question 4).
       The problem.  threads.md's Not done: CBaseObject::SetDirty is a writer (OBJECTS_WRITE, BaseObject.cpp:936), and
       every assignment that changes a primitive field calls it (CPrimitive::Assign, through CPrimitiveObject::SetDirty
       on the embedding container; CString's too, String.cpp:120).  With the locking on, a thread setting an int field
@@ -1785,6 +1786,37 @@ Steps
         its object dirty (Class() set the first's embedding; EmbedFields didn't set later objects' primitives), so its
         assignment wasn't saved.  CObject::EmbedPrimitiveFields; TestObjectDirtyOnPrimitiveAssignmentSecondObject.
         Before it, d1's later objects measured 0.3 ns: no SetDirty at all.
+      d2 to d4 built 2026-12-09 (question 4).  d2: Atomic.h's AtomicLoadShort, AtomicStoreShort and AtomicOrShort
+        (relaxed; _InterlockedOr16 on MSVC, plain on the 65 targets).  CBaseObject::SetDirty(true): the container's
+        flags read whole, returning if dirty; with the locking off the bit is stored; with it on, a reader
+        (ObjectsReadBegins) ORs it, unless the object is the running worker's own, which goes the old way (no lock,
+        and not a way into the main object system: TestObjectsThreadsWorkerOwnGraphs counts those, and failed until
+        it did).  A thread that can't read for now, or isn't registered, takes the lock (SetDirtyLocked, the old
+        body), as SetDirty(false) does.  The flags' other writes and reads are whole (SetFlagWhole, GetFlags,
+        HasClass, StopDestructor, DestructOnStack, StackFromAdded, HeapFromAdded).  An unregistered thread assigning
+        to an object that is dirty already is no longer told: nothing is touched.
+      d3: CTestThreadCounter (two Int32s).  TestObjectsThreadsEveryPointerWayIn: an assignment that dirties is one way
+        in, a read; one to a dirty object none.  TestObjectsThreadsAssignWhileWritten: threads in pairs assign the
+        two fields of the same 64 objects each (two threads marking one object dirty at once, each field its own) and
+        one shared object's under the test's mutex, 20 rounds, while the home thread's writers rewrite those
+        objects' flags (SetStored); every object dirty and every count right after each round.  Mutants, the thread
+        tests alone under ThreadSanitizer (Debug x64, setarch -R), 3 runs each: the OR plain (5 races every run), the
+        OR without the reader protocol (4 failures every run, marks lost), the writers' store plain (6 races every
+        run); as built clean.  TestStandardLib 82646 passed: Release x64, Debug 32-bit, ASan (leaks on),
+        ThreadSanitizer (no races); TestWindowLib and TestSupportLib Release x64 pass.
+        Measured, Release x64, the least of 3, ns an assignment (d1's before them):
+                                          1 thread    4 threads    12 threads
+          own objects ("assign")             1.4           1.4          2.0       (7.6 / 386.7 / 2755.7)
+          one shared, its own mutex         10.7         209.5       1042.8       (17.6 / 329.6 / 3008.9)
+        The home thread alone 1.3 ns with the locking off (1.7) and 1.3 with it on and a thread registered (7.4).
+        Callgrind, the same commit but the change, one thread, locking off: an assignment 42 instructions both (d3's
+        condition); TestObjectsSpeedOperations 38243133 -> 38367429 a unit (+0.3%): an OMalloc and free about 20
+        more of 5350, SetDirty(true) on a new object 7 more and CBaseObject::Initialised no longer inlined (its two
+        flag writes whole).
+        Found: the contract's "a class saves under its own lock" can deadlock with the class's own lock held round an
+        assignment that dirties, as before this step (the assignment waits for the objects lock a flush holds, the
+        flush's Save for the class's lock).  Now only an assignment that dirties can wait.  Put to the user.
+      d4: threads.md (Level 2, Measurements, Not done) and the audit above.
 
   32. ORoot by its pointer.  CLOSED 2026-12-08, won't do (question 1).
       The problem.  threads.md's Not done: ORoot calls CObjects::Root, a writer, which calls GetRoot, which calls
