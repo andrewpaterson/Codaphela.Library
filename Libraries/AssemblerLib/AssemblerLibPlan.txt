@@ -270,6 +270,28 @@ the pattern before the compiler's uses are touched.
    TestEmulatorDebugLib, TestMicroprocessorLib, TestAssembler65Lib, TestLibc65, the kernal and boot, TestHCP65Lib and
    its cards, both emulators, TestBuildLib, TestIndexLib, TestInspectionLib, all of the IDE's checks, and the
    website's build.
+   Built 2026-12-09, but for the website's build; nothing in it needed a change.  Run from the HEADs of 09:20 (the
+   first run) and, for the rest, CommonLibraries fe474d1b8, HCP65 ec55c43, HCP65-IDE b88e857; Release, the IDE and
+   emulators x64, a HEAD snapshot for the kernal, boot, TESTBASE.EXE and TestCppCompiler65Lib.
+   Passed: every build; the kernal (Asm65Object.cpp still 16 sections, 14330 bytes, as in step 5a), boot (524288
+   bytes) and TESTBASE.EXE, from TestBaseLibHCP65 (4629478 bytes); TestCppCompilerLib 12213, TestMicroprocessorLib
+   9494, TestAssembler65Lib 2378, TestEmulatorDebugLib 989, TestBuildLib 1463, TestIndexLib 432, TestInspectionLib
+   388, TestBaseLib65 1223 and 1221 (65C64, W65C816), TestStandardLib65 511 and 509, TestSupportLib65 508 and 504,
+   TestLibc65 155337 and 155397, TestHCP65Lib 3733 (with its cards), TestCppCompiler65Lib 270977 whole; all 808 of
+   the IDE's checks (711 in the first run, the debugger's 60 and the 41 it didn't reach in the second); MSBuild under
+   Wine (Q22) builds TestBaseLib, TestMicroprocessorLib and TestCppCompilerLib in Release|MSVC-x64 from a copy of
+   CommonLibraries alone, with no errors (built, not run).
+   On the way: the first run's Lib65 suites (69 to 83 failed each), TestHCP65Lib (2) and 8 debugger checks failed on
+   another session's 4d56d9dc4 (BaseObject.cpp used gpcObjectsOwn, which Objects.h doesn't declare for the 65), left
+   to it, which took the use out in db7b4cde4.  The debugger checks timed out because TestHCP65Lib's Boot test stops
+   at modplay.exe's build and leaves BootCard.img, their card, without its drivers and tables; each left an emulator
+   running, and the first run was stopped for memory.  TestCppCompiler65Lib's first run failed one test in
+   TestCPP65Generator, which passed alone (49430) and in the whole run again: not found again.
+   The website's build: every check before the index passed (check_project_items, check_files, CheckAlone.py, the
+   decode, the tables' tests), but hcp65index was killed for memory twice on the 7.4 GB machine (in its 5000M scope
+   at its 16 threads, then the machine short at 2), so the references, the examples and MkDocs weren't checked.
+   check_test_coverage, left out of it, fails only on 7 tests other sessions added on 2026-12-08 and 09 without a
+   page, which I leave to them (Q23).
 
 
 Where each file goes (step 0)
