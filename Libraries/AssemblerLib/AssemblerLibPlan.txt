@@ -539,12 +539,29 @@ Q20 (Step 7.)  Step 7's rule, no library or test under CommonLibraries including
     TestBaseLib's sources and data where they are; the card, the run configuration and the HCP65 IDE's files move
     there, and TestBaseLib loses its HCP65C816 platform.  A test file added to TestBaseLib is added there too; the
     IDE's checks copy the new folder.
+    Built 2026-12-09: HCP65 7010d60, CommonLibraries b204adda8, HCP65-IDE 0cb4760.  TestBaseLibHCP65's project is
+    TestBaseLib's with its items' paths, on CommonLibraries' Common.props as TestBaseLib's was (not HCP65.props, whose
+    HCP65/Libraries include directory TestBaseLib never had) and with TestBaseLib's folder an include directory; its
+    solution builds nothing in the MSVC configurations.  CheckAlone.py is strict now: no CMake file, project,
+    solution, card or run configuration of CommonLibraries names an HCP65 folder.  The testbaselib checks copy
+    TestBaseLibHCP65 and give the copy its own TestBaseLib.cpp, cut to TestDate.  Checked: hcp65build -show-plain of
+    both builds in Release|HCP65C816 has the same units in the same order, defines and include directories, but for
+    the program's name and its own (empty) folder; testbaselib-run and testbaselib-breakpoint pass; TestBaseLib
+    configures natively with its 219 units; CheckAlone.py passes on the tree and finds HEAD's 11 places before it;
+    check_files and check_project_items pass.
 Q21 (Step 6.)  Sweep.py, CompilerProof.py and CompilerMeasure.py are CommonLibraries' and run HCP65's 65 suites.
     a. They stay, as step 5 left the compiler's tools, finding the suites in ../HCP65/Tests; nothing builds them.
     b. They move to HCP65/Tests.
     Built with a.  My answer (2026-12-09): b.  CompilerProof.py and CompilerMeasure.py move whole; Sweep.py is split,
     CommonLibraries keeping a sweep of its own suites and HCP65's sweeping the rest with the same code (imported from
     CommonLibraries'), each with its own results.
+    Built 2026-12-09: CommonLibraries 45c78b35c, HCP65 3818284.  CommonLibraries' Sweep.py lists its 13 solutions and
+    takes another sweep's list and settings (Configure, main(aItems)); HCP65's Tests/Sweep.py loads it by path and
+    lists the other 15, with the 65 suites' weights, times and copies.  The two mustn't run at once (they share the
+    libraries' intermediate folders), as both say.  Checked on Linux only: both load and list every solution the old
+    sweep did, each of which exists, and both scripts run; MSBuild is Windows'.  The pages name CompilerMeasure.py
+    where it is now.  build/semproof's prove.sh and buildall.sh (not in a repository) run from HCP65/Tests and build
+    TestCppCompiler65Lib, since step 5 left them building TestCppCompilerLib for the conformance test.
 Q22 (Step 7.)  Without HCP65, Visual Studio's build of TestBaseLib.sln meets its Libc65 row's missing project, though
     no MSVC platform builds it; MSBuild hasn't been tried so.  a. Tried in step 9 under Wine (msbuild160), from a copy
     of CommonLibraries alone.  b. Left: the check covers the native builds, and Windows builds have HCP65 beside them.
