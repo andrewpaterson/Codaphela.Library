@@ -84,6 +84,8 @@ protected:
 	bool				mbOut;			//A DM_StepOut: steps until a return of its own takes the stack above muiDepth.
 	uint32				muiDepth;		//The stack pointer at the step's last instruction in a range, or where a step out started.
 	size				muiCalls;		//Calls a step over or out has made that haven't returned.
+	uint32				muiStepProcess;	//The process a step or step out started in (GetCurrentProcess): only its code ends one.
+	bool				mbLeftByCall;	//It was left by a call counted in muiCalls (a COP into a kernel): the return into it closes it.
 
 	CDebugProfiler		mcProfiler;
 	CArrayChar			macProfile;		//The program's parts that have come (DM_Profile).
@@ -129,6 +131,9 @@ protected:
 	void				StepOut(void);
 	void				StartStepping(bool bOver, bool bOut);
 	bool				StepOutStep(bool bForce);
+	bool				IsStepProcess(void);
+	bool				StepAway(bool bForce);
+	void				CountCallAway(uint8 uiKind);
 	uint8				NextInstructionKind(void);
 	bool				CountCall(uint8 uiKind);
 	void				StepRange(size uiMaxSteps);

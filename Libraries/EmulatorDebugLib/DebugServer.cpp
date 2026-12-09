@@ -47,6 +47,8 @@ void CDebugServer::Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool
 	mbOver = false;
 	mbOut = false;
 	muiDepth = 0;
+	muiStepProcess = DEBUG_PROCESS_ANY;
+	mbLeftByCall = false;
 	muiCalls = 0;
 }
 
@@ -1038,6 +1040,8 @@ void CDebugServer::StartStepping(bool bOver, bool bOut)
 	mbOut = bOut;
 	muiDepth = mpcTarget->GetStackPointer();
 	muiCalls = 0;
+	muiStepProcess = mpcTarget->GetCurrentProcess();
+	mbLeftByCall = false;
 	if (bOut)
 	{
 		if (!StepOutStep(true))
@@ -1071,6 +1075,15 @@ bool CDebugServer::StepOutStep(bool bForce)
 	uint8	uiKind;
 	bool	bStepped;
 
+	if (!IsStepProcess())
+	{
+		bStepped = StepAway(bForce);
+		if (!bStepped)
+		{
+			Stop(StopReason(DS_Step));
+		}
+		return bStepped;
+	}
 	uiKind = NextInstructionKind();
 	bStepped = bForce ? ForceStep() : TargetStep();
 	if (!bStepped)
@@ -1078,12 +1091,72 @@ bool CDebugServer::StepOutStep(bool bForce)
 		Stop(StopReason(DS_Step));
 		return false;
 	}
+	if (!IsStepProcess())
+	{
+		CountCallAway(uiKind);
+		return true;
+	}
 	if (!CountCall(uiKind) && (uiKind == DI_Return) && (mpcTarget->GetStackPointer() > muiDepth))
 	{
 		Stop(DS_Step);
 		return false;
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the processor is in the process the step started in: another
+// process's code, or the kernel's when the step started in a process's,
+// is stepped through without counting its calls or judging its stack (a
+// kernel's stack or another process's isn't the step's).  A target
+// without processes is always in DEBUG_PROCESS_ANY.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::IsStepProcess(void)
+{
+	return mpcTarget->GetCurrentProcess() == muiStepProcess;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An instruction of uiKind took the processor out of the step's process:
+// a call (a COP into a kernel) is counted, and the return that comes back
+// into the process closes it (StepAway).  An interrupt isn't an
+// instruction's, so neither it nor its return is counted.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugServer::CountCallAway(uint8 uiKind)
+{
+	mbLeftByCall = CountCall(uiKind) && (uiKind == DI_Call);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One instruction outside the step's process (bForce steps past a
+// breakpoint).  The return that brings the processor back into it closes
+// the call that left it (CountCallAway).  False if it didn't step.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::StepAway(bool bForce)
+{
+	uint8	uiKind;
+	bool	bStepped;
+
+	uiKind = mbLeftByCall ? NextInstructionKind() : (uint8)DI_Other;
+	bStepped = bForce ? ForceStep() : TargetStep();
+	if (bStepped && mbLeftByCall && IsStepProcess())
+	{
+		mbLeftByCall = false;
+		if (uiKind == DI_Return)
+		{
+			CountCall(uiKind);
+		}
+	}
+	return bStepped;
 }
 
 
@@ -1156,6 +1229,16 @@ void CDebugServer::StepRange(size uiMaxSteps)
 			continue;
 		}
 
+		if (!IsStepProcess())
+		{
+			if (!StepAway(false))
+			{
+				Stop(StopReason(DS_Stopped));
+				return;
+			}
+			continue;
+		}
+
 		uiStack = mpcTarget->GetStackPointer();
 		if ((muiCalls > 0) && (uiStack > muiDepth))
 		{
@@ -1180,7 +1263,14 @@ void CDebugServer::StepRange(size uiMaxSteps)
 			Stop(StopReason(DS_Stopped));
 			return;
 		}
-		CountCall(uiKind);
+		if (IsStepProcess())
+		{
+			CountCall(uiKind);
+		}
+		else
+		{
+			CountCallAway(uiKind);
+		}
 	}
 }
 
