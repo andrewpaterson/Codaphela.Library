@@ -45,7 +45,13 @@ Microsoft Windows is Copyright Microsoft Corporation
 //last few freed are kept (THREAD_MALLOCATOR_KEPT_BLOCKS of them, THREAD_MALLOCATOR_KEPT_BYTES at most) and handed out
 //again to whoever next wants about as much: asking the operating system for memory, and its handing it over a page
 //at a time as each page is first written, costs far more than anything else here.
-//A thread that ends leaves its arena, with whatever is still allocated in it, to the next thread that starts.
+//A thread that ends leaves its arena, with whatever is still allocated in it, to the next thread that starts.  What
+//it does with the arena first is SetThreadEnded's (EThreadMallocatorEnded): by default it takes back what other
+//threads freed into it, empties its front lists and gives every chunk with nothing allocated back to the operating
+//system, and does the same to every arena whose thread has ended that other threads have freed into since.  That
+//keeps no memory for threads that are gone, and costs a thread that starts later the fresh chunks it maps and writes
+//to; a program that starts and ends threads often may keep the empty chunk, or leave the arena as it
+//is (StandardLib/ThreadSafetyPlan.txt question 9).
 //
 //Memory from malloc is not this allocator's and must go back to free (and this allocator's must come back here):
 //Free reports a pointer it didn't allocate, when it can tell.
@@ -92,6 +98,16 @@ struct SThreadMallocatorChunk
 #define THREAD_MALLOCATOR_NO_ARENA		((CThreadMallocatorArena*)1)
 
 
+//What an ending thread does with its arena (CThreadMallocator::SetThreadEnded).  The first is the default: all zeros.
+enum EThreadMallocatorEnded
+{
+	TME_GiveBack = 0,	//Takes back other threads' frees, empties the front lists, and gives back every empty chunk; and
+						//so for the arenas of ended threads that have been freed into since.
+	TME_KeepChunk,		//The same, but each keeps its one empty chunk for the next thread.
+	TME_Leave			//Leaves it as it is: front lists, empty chunk and other threads' frees, all for the next thread.
+};
+
+
 class CThreadMallocatorArena : protected CTrueMallocator
 {
 friend class CThreadMallocator;
@@ -108,6 +124,12 @@ protected:
 public:
 	void	Init(void);
 
+	//What it holds, for tests: only of an arena no thread is using, or of the running thread's own.
+	lsize	NumChunks(void);
+	lsize	FrontBytes(void);
+	bool	HasFreeChunk(void);
+	bool	HasRemote(void);
+
 protected:
 	void*	Malloc(lsize uiBytes, int iList);
 	void	Free(void* pv);
@@ -120,7 +142,7 @@ protected:
 	void	FlushFront(lsize uiBytesLeft);
 	bool	AddChunk(void);
 	void	FreeToChunk(void* pv);
-	void	Empty(void);
+	void	Empty(bool bGiveBackChunk);
 	bool	IsValid(void);
 };
 
@@ -134,6 +156,7 @@ protected:
 	SThreadMallocatorChunk*		mapsKept[THREAD_MALLOCATOR_KEPT_BLOCKS];	//Freed blocks of their own; NULL where there is none.
 	lsize						muiKeptBytes;
 	size						muiKeptNext;	//The one that goes next when room is wanted, in turn.
+	int32						miThreadEnded;	//An EThreadMallocatorEnded, read and written whole.
 
 public:
 	void*	Malloc(lsize uiBytes);
@@ -149,10 +172,14 @@ public:
 	lsize	NumArenasInUse(void);
 	lsize	KeptBytes(void);
 
+	void					SetThreadEnded(EThreadMallocatorEnded eEnded);
+	EThreadMallocatorEnded	GetThreadEnded(void);
+
 	void	ReleaseArena(CThreadMallocatorArena* pcArena);
 
 protected:
 	CThreadMallocatorArena*		TakeArena(void);
+	void						EmptyIdleArenas(bool bGiveBackChunk);
 	void*						MallocWithoutArena(lsize uiBytes);
 	void*						MallocBlockOfItsOwn(lsize uiBytes);
 	void						FreeBlockOfItsOwn(SThreadMallocatorChunk* psChunk);

@@ -223,11 +223,12 @@ void CThreadMallocatorArena::FreeToChunk(void* pv)
 //////////////////////////////////////////////////////////////////////////
 //
 // Its thread is ending: what other threads freed into it is taken back, the front lists are emptied into it, and
-// every chunk with nothing allocated goes back to the operating system, the one kept too.  What other threads free
-// into it afterwards waits for the thread that takes it next (ThreadSafetyPlan.txt question 5).
+// every chunk with nothing allocated goes back to the operating system but the one kept, which goes too if
+// bGiveBackChunk.  What other threads free into it afterwards waits for the thread that takes it next
+// (ThreadSafetyPlan.txt questions 5 and 9).
 //
 //////////////////////////////////////////////////////////////////////////
-void CThreadMallocatorArena::Empty(void)
+void CThreadMallocatorArena::Empty(bool bGiveBackChunk)
 {
 	SThreadMallocatorChunk*		psChunk;
 
@@ -235,13 +236,55 @@ void CThreadMallocatorArena::Empty(void)
 	FlushFront(0);
 
 	psChunk = mpsFreeChunk;
-	if (psChunk && IsRegionFree(psChunk + 1))
+	if (bGiveBackChunk && psChunk && IsRegionFree(psChunk + 1))
 	{
 		mpsFreeChunk = NULL;
 		RemoveRegion(psChunk + 1);
 		muiNumChunks--;
 		SystemMemoryUnmap(psChunk, psChunk->uiBytes);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CThreadMallocatorArena::NumChunks(void)
+{
+	return muiNumChunks;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CThreadMallocatorArena::FrontBytes(void)
+{
+	return muiFrontBytes;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The chunk it keeps with nothing allocated in it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadMallocatorArena::HasFreeChunk(void)
+{
+	return (mpsFreeChunk != NULL) && IsRegionFree(mpsFreeChunk + 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Blocks other threads freed into it that it hasn't taken back.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CThreadMallocatorArena::HasRemote(void)
+{
+	return AtomicLoadPointer(&mpvRemote) != NULL;
 }
 
 
@@ -403,16 +446,92 @@ CThreadMallocatorArena* CThreadMallocator::TakeArena(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The thread that had pcArena is ending.  It empties the arena first (Empty).  What is allocated in it stays where it
-// is, and is freed into it (its remote list) by whichever threads free it, for the thread that takes the arena next.
+// The thread that had pcArena is ending.  It empties the arena first as SetThreadEnded says (Empty).  What is
+// allocated in it stays where it is, and is freed into it (its remote list) by whichever threads free it.  Those
+// frees, into arenas whose threads have ended, are emptied by the next thread that ends (EmptyIdleArenas), or taken
+// back by the thread that takes the arena next.
 //
 //////////////////////////////////////////////////////////////////////////
 void CThreadMallocator::ReleaseArena(CThreadMallocatorArena* pcArena)
 {
-	pcArena->Empty();
+	EThreadMallocatorEnded	eEnded;
+
+	eEnded = GetThreadEnded();
+	if (eEnded != TME_Leave)
+	{
+		pcArena->Empty(eEnded == TME_GiveBack);
+	}
 	mcLock.Lock();
 	pcArena->mbInUse = false;
 	mcLock.Unlock();
+
+	if (eEnded != TME_Leave)
+	{
+		EmptyIdleArenas(eEnded == TME_GiveBack);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every arena no thread has that other threads have freed into since its thread ended is taken, emptied as an ending
+// thread's is, and given back: else what a thread handed on is freed into its arena after it has gone, and its
+// chunks stay until a thread takes that arena, which may be never (ThreadSafetyPlan.txt question 9).  One pass over
+// the arenas, each taken as TakeArena takes one, so an arena that is freed into again while it is emptied waits for
+// the next thread to end.  Arenas are never taken off the list, and an arena's next never changes once it is on it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadMallocator::EmptyIdleArenas(bool bGiveBackChunk)
+{
+	CThreadMallocatorArena*		pcArena;
+	CThreadMallocatorArena*		pcNext;
+	bool						bTake;
+
+	mcLock.Lock();
+	pcArena = mpcArenas;
+	mcLock.Unlock();
+	while (pcArena)
+	{
+		mcLock.Lock();
+		bTake = !pcArena->mbInUse && pcArena->HasRemote();
+		if (bTake)
+		{
+			pcArena->mbInUse = true;
+		}
+		pcNext = pcArena->mpcNext;
+		mcLock.Unlock();
+
+		if (bTake)
+		{
+			pcArena->Empty(bGiveBackChunk);
+			mcLock.Lock();
+			pcArena->mbInUse = false;
+			mcLock.Unlock();
+		}
+		pcArena = pcNext;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a thread that ends from now on does with its arena.  Any thread may set it at any time; a thread ending reads
+// it as it ends.
+//
+//////////////////////////////////////////////////////////////////////////
+void CThreadMallocator::SetThreadEnded(EThreadMallocatorEnded eEnded)
+{
+	AtomicStore(&miThreadEnded, (int32)eEnded);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+EThreadMallocatorEnded CThreadMallocator::GetThreadEnded(void)
+{
+	return (EThreadMallocatorEnded)AtomicLoad(&miThreadEnded);
 }
 
 

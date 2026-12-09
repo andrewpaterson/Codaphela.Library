@@ -565,7 +565,7 @@ static void TestThreadMallocatorLong(void)
 
 	//Every thread has ended: what is resident is what the shared slots hold and what the allocator keeps.
 	iEndedResident = TestMallocatorLongResident() - iBaseline;
-	gcLogger.Info2("Long run, every thread ended: live ", IntToString((int)(iLiveEnded >> 20)), " MB, resident ", IntToString((int)(iEndedResident >> 20)), " MB", NULL);
+	gcLogger.Info2("Long run, every thread ended: live ", IntToString((int)(iLiveEnded >> 20)), " MB, resident ", IntToString((int)(iEndedResident >> 20)), " MB, of which big blocks kept ", IntToString((int)(gcThreadMallocator.KeptBytes() >> 20)), " MB", NULL);
 
 	for (i = 0; i < TEST_THREAD_MALLOCATOR_LONG_SHARED; i++)
 	{
@@ -579,8 +579,11 @@ static void TestThreadMallocatorLong(void)
 	AssertTrue(aiMostResident[1] <= aiMostResident[0] + aiMostResident[0] / 4 + ((int64)16 << 20));
 
 	//An ended thread's arena is emptied (ThreadSafetyPlan.txt question 5): 3 minutes at 12 threads left 201 MB
-	//resident before, 33 after (glibc 35).
-	AssertTrue(iEndedResident <= iLiveEnded + iLiveEnded / 2 + ((int64)16 << 20) + (int64)uiThreads * ((int64)3 << 20));
+	//resident before, 33 after (glibc 35).  The other two ways keep memory for the next thread, by choice.
+	if ((psMallocator != &gasTestMallocatorSpeed[1]) || (gcThreadMallocator.GetThreadEnded() == TME_GiveBack))
+	{
+		AssertTrue(iEndedResident <= iLiveEnded + iLiveEnded / 2 + ((int64)16 << 20) + (int64)uiThreads * ((int64)3 << 20));
+	}
 }
 
 
@@ -588,6 +591,34 @@ static void TestThreadMallocatorLong(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//THREAD_MALLOCATOR_ENDED says what a thread that ends does with its arena: "giveback" (the default), "keepchunk" or
+//"leave" (CThreadMallocator::SetThreadEnded).
+static void TestMallocatorSpeedSetThreadEnded(void)
+{
+	char*	szEnded;
+
+	szEnded = getenv("THREAD_MALLOCATOR_ENDED");
+	if ((szEnded == NULL) || (StringCompare(szEnded, "giveback") == 0))
+	{
+		gcThreadMallocator.SetThreadEnded(TME_GiveBack);
+	}
+	else if (StringCompare(szEnded, "keepchunk") == 0)
+	{
+		gcThreadMallocator.SetThreadEnded(TME_KeepChunk);
+	}
+	else if (StringCompare(szEnded, "leave") == 0)
+	{
+		gcThreadMallocator.SetThreadEnded(TME_Leave);
+	}
+	else
+	{
+		AssertTrue(false);
+		return;
+	}
+	gcLogger.Info2("A thread that ends: ", szEnded ? szEnded : "giveback", NULL);
+}
+
+
 static void TestMallocatorSpeedLog(const char* szWhat, float* afNanoseconds)
 {
 	if (getenv("THREAD_MALLOCATOR_SPEED"))
@@ -617,9 +648,11 @@ void TestThreadMallocatorSpeed(void)
 
 	BeginTests();
 
+	TestMallocatorSpeedSetThreadEnded();
 	if (getenv("THREAD_MALLOCATOR_LONG"))
 	{
 		TestThreadMallocatorLong();
+		gcThreadMallocator.SetThreadEnded(TME_GiveBack);
 		TestStatistics();
 		return;
 	}

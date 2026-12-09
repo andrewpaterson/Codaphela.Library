@@ -1957,6 +1957,37 @@ Steps
       closed; 33's a, b and d wait for their first program.  Each step's pages are updated when it is done, and the
       plan finished again.
 
+  36. What an ending thread does with its arena, a setting (question 9).  DONE 2026-12-09.
+      Built: CThreadMallocator::SetThreadEnded(EThreadMallocatorEnded) and GetThreadEnded (ThreadMallocator.h), read
+        whole by the thread as it ends (ReleaseArena).  TME_GiveBack, the default and all zeros: as step 30 built
+        it.  TME_KeepChunk: the same, but the arena keeps its one empty chunk (CThreadMallocatorArena::Empty(false)).
+        TME_Leave: the arena is left as it was before step 30, front lists, empty chunk and other threads' frees,
+        for the next thread.  CThreadMallocatorArena's NumChunks, FrontBytes, HasFreeChunk and HasRemote are for the
+        tests.  TestThreadMallocatorSpeed takes THREAD_MALLOCATOR_ENDED=giveback|keepchunk|leave; the long run's
+        assertion on what is resident with every thread ended holds for the default only.
+      A slip in step 30, found measuring this.  Run alone, one at a time, the default's long run (3 minutes, 12
+        threads) left 146 MB resident with every thread ended, and failed its assertion: step 30's 33 MB was a
+        lucky run.  A thread that ends empties its arena once, but the blocks it handed to other threads (the long
+        run's shared slots) are freed afterwards onto that arena's remote list, and stay there until a thread takes
+        the arena, which once every thread has ended none does.  Fixed: ReleaseArena then empties, in one pass, every
+        arena no thread has whose remote list isn't empty (CThreadMallocator::EmptyIdleArenas), each taken and given
+        back as TakeArena does; an arena freed into again while it is emptied waits for the next thread to end.
+        TME_Leave does neither.  Three runs of the default after it: 47, 42 and 42 MB; another, with the big blocks
+        kept now logged, 48 MB of which 17 MB were the kept big blocks.
+      Release x64, the long run (3 minutes, 12 threads, run alone), MB resident with every thread ended: TME_GiveBack
+        42 to 48, TME_KeepChunk 108, TME_Leave 257 (glibc 35, step 30).  The middle way keeps more than step 30's
+        trial of it suggested (154 MB was measured without the sweep).  The speed patterns that start threads for
+        each measurement (THREAD_MALLOCATOR_SPEED=1, the machine loaded by other sessions, ns, give back / keep
+        chunk / leave): every block freed by another thread, 1 thread 88.2 / 52.2 / 34.4, 4 threads 112.9 / 102.1
+        / 87.5, 12 threads 141.1 / 135.1 / 128.8; each thread its own blocks, 12 threads 18.9 / 13.0 / 11.7.  The
+        one-thread patterns don't start threads and don't change.
+      Tests (TestThreadMallocator.cpp): TestThreadMallocatorThreadEnded, a thread that leaves front lists, remote
+        frees and an empty chunk, ended under each setting, and its arena looked at; TestThreadMallocatorEndedIdleArenas,
+        a thread that ends holding blocks this thread then frees, and a second that ends after: the first's arena
+        emptied as the second ends (all three settings).  Mutants: Empty ignoring the setting fails the first (2
+        failures); ReleaseArena without EmptyIdleArenas fails the second (3).  TestBaseLib passes Release and Debug
+        x64, Debug 32-bit, ASan (leaks on) and ThreadSanitizer; the changed files compile with MinGW, 32 and 64.
+
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
     at (under the test's own mutex) so objects are freed while others take Ptrs to their neighbours.
@@ -2028,6 +2059,7 @@ Decided 2026-12-09 (asked one at a time), not built:
   Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
       setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
       empty chunk kept, or emptied with its empty chunks given back (as built).  The default: emptied with its
-      empty chunks given back (the user, 2026-12-09: "Go with \"empty and give back\"").
+      empty chunks given back (the user, 2026-12-09: "Go with \"empty and give back\"").  Done 2026-12-09 (step 36),
+      with a slip of step 30's fixed.
   Q10. Step 34's reciprocal patch: "Drop it".  Step 34 is closed; the patch stays in
       documents/ThreadSafetyPrototype as the record.

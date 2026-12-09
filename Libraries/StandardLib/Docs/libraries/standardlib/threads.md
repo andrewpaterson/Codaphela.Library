@@ -230,7 +230,9 @@ free a push.  A block freed by another thread goes on its arena's remote list wi
 owner takes the list back when a front list runs dry.  A chunk left with nothing allocated goes back to the system,
 except one kept so memory rising and falling across a chunk's end doesn't map and unmap each time.  Blocks over 1 MB
 are mapped from the system, the last few kept for reuse.  A thread that ends leaves its arena to the next
-one.  [`gcSystemAllocator`] uses it on the hosts, and the global unknowns are allocated by it too (decision 9,
+one, emptied first as [`CThreadMallocator::SetThreadEnded`] says: by default its remote list taken back, its front
+lists emptied and its empty chunks given back, and the same done to any arena whose thread has ended that other
+threads have freed into since; or its one empty chunk kept; or left as it is.  [`gcSystemAllocator`] uses it on the hosts, and the global unknowns are allocated by it too (decision 9,
 [`UnknownsInit()`]).  The 65C64 and the W65C816 keep [`CTrueMallocator`] alone.
 
 With the allocator no longer thrown away whole, LeakSanitizer saw what had leaned on that: [`CObjects::Kill`] now
@@ -396,10 +398,12 @@ Mine, asked one at a time with measurements.
 - A tree loaded by its name alone while its holders are hollows isn't attached and goes again when the pointer to it
   does: the open item on objects loaded by name, not a threads one ([Objects](objects.md)).
 - [`CThreadMallocator`] empties a thread's arena as the thread ends (2026-12-09,
-  [`CThreadMallocatorArena::Empty`]): with every thread ended, 33 MB resident after 12 threads where it was 201
-  (glibc 35).  The cost is a thread that starts after one ended: it maps and touches fresh chunks, so the speed
-  patterns that start threads for each measurement are 1.3 to 3 times slower; threads that live (a pool) don't pay
-  it.  While threads run it still holds more than glibc when demand falls (their front lists and kept chunks).
+  [`CThreadMallocatorArena::Empty`], [`CThreadMallocator::EmptyIdleArenas`]): with every thread ended, 42 to 48 MB
+  resident after 12 threads where it was 257 (glibc 35).  The cost is a thread that starts after one ended: it maps
+  and touches fresh chunks, so the speed patterns that start threads for each measurement are up to 2.6 times
+  slower (one thread's blocks freed by another, 88 ns to 34); threads that live (a pool) don't pay it.  A program
+  that starts and ends threads often chooses with [`CThreadMallocator::SetThreadEnded`]: keeping each arena's empty
+  chunk (108 MB, 52 ns) or leaving the arena as it is.  While threads run it still holds more than glibc when demand falls (their front lists and kept chunks).
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
   worth 1.8 ns more on MSVC; tried on g++ (2026-12-08) it was four instructions more and a tenth of a nanosecond

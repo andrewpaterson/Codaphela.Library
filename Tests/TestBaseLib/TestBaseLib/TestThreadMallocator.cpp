@@ -654,6 +654,187 @@ void TestThreadMallocatorFreedByOtherThreads(void)
 }
 
 
+#define TEST_THREAD_MALLOCATOR_ENDED_BLOCKS	1000
+
+
+struct STestThreadMallocatorEnded
+{
+	CNativeThread				cThread;
+	void*						apv[TEST_THREAD_MALLOCATOR_ENDED_BLOCKS];	//Its blocks, that this thread frees.
+	CThreadMallocatorArena*		pcArena;
+	int32						iStep;
+};
+
+
+//Allocates blocks for the main thread to free into its arena (its remote list) and frees as many of its own (onto its
+//front lists), then waits while they are freed, and ends with nothing allocated, having taken nothing back.
+static void TestThreadMallocatorEndedThread(void* pvThread)
+{
+	STestThreadMallocatorEnded*		psThread;
+	void*							apvOwn[TEST_THREAD_MALLOCATOR_ENDED_BLOCKS];
+	size							i;
+
+	psThread = (STestThreadMallocatorEnded*)pvThread;
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_ENDED_BLOCKS; i++)
+	{
+		psThread->apv[i] = gcThreadMallocator.Malloc(256);
+	}
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_ENDED_BLOCKS; i++)
+	{
+		apvOwn[i] = gcThreadMallocator.Malloc(256);
+	}
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_ENDED_BLOCKS; i++)
+	{
+		gcThreadMallocator.Free(apvOwn[i]);
+	}
+	psThread->pcArena = gpcThreadMallocatorArena;
+
+	AtomicStore(&psThread->iStep, 1);
+	while (AtomicLoad(&psThread->iStep) != 2)
+	{
+		ThreadYield();
+	}
+}
+
+
+static void TestThreadMallocatorEndedStart(STestThreadMallocatorEnded* psThread)
+{
+	psThread->pcArena = NULL;
+	psThread->iStep = 0;
+	psThread->cThread.Init();
+	psThread->cThread.Start(TestThreadMallocatorEndedThread, psThread);
+	while (AtomicLoad(&psThread->iStep) != 1)
+	{
+		ThreadYield();
+	}
+}
+
+
+static void TestThreadMallocatorEndedEnd(STestThreadMallocatorEnded* psThread)
+{
+	AtomicStore(&psThread->iStep, 2);
+	psThread->cThread.Join();
+	psThread->cThread.Kill();
+}
+
+
+//The thread run and ended with eEnded, its arena given back.
+static CThreadMallocatorArena* TestThreadMallocatorEndedRun(EThreadMallocatorEnded eEnded)
+{
+	static STestThreadMallocatorEnded	sThread;
+	lsize								uiArenasInUse;
+	size								i;
+
+	uiArenasInUse = gcThreadMallocator.NumArenasInUse();
+	gcThreadMallocator.SetThreadEnded(eEnded);
+	TestThreadMallocatorEndedStart(&sThread);
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_ENDED_BLOCKS; i++)
+	{
+		gcThreadMallocator.Free(sThread.apv[i]);
+	}
+	TestThreadMallocatorEndedEnd(&sThread);
+	gcThreadMallocator.SetThreadEnded(TME_GiveBack);
+
+	AssertLSize(uiArenasInUse, gcThreadMallocator.NumArenasInUse());
+	AssertNotNull(sThread.pcArena);
+	return sThread.pcArena;
+}
+
+
+//Thread A ends holding blocks this thread then frees, into an arena no thread has; thread B ends after.  Returns A's
+//arena.
+static CThreadMallocatorArena* TestThreadMallocatorEndedIdleRun(EThreadMallocatorEnded eEnded)
+{
+	static STestThreadMallocatorEnded	asThreads[2];
+	CThreadMallocatorArena*				pcArena;
+	size								i;
+
+	gcThreadMallocator.SetThreadEnded(eEnded);
+	TestThreadMallocatorEndedStart(&asThreads[0]);
+	TestThreadMallocatorEndedStart(&asThreads[1]);
+	pcArena = asThreads[0].pcArena;
+	AssertNotNull(pcArena);
+	AssertTrue(pcArena != asThreads[1].pcArena);
+
+	TestThreadMallocatorEndedEnd(&asThreads[0]);
+	AssertTrue(pcArena->NumChunks() >= 1);
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_ENDED_BLOCKS; i++)
+	{
+		gcThreadMallocator.Free(asThreads[0].apv[i]);
+	}
+	AssertTrue(pcArena->HasRemote());
+
+	TestThreadMallocatorEndedEnd(&asThreads[1]);
+	for (i = 0; i < TEST_THREAD_MALLOCATOR_ENDED_BLOCKS; i++)
+	{
+		gcThreadMallocator.Free(asThreads[1].apv[i]);
+	}
+	gcThreadMallocator.SetThreadEnded(TME_GiveBack);
+	return pcArena;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is freed into the arena of a thread that has ended is emptied by
+// the next thread to end, as that thread's own arena is; left, by
+// TME_Leave, for the next thread to take the arena.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadMallocatorEndedIdleArenas(void)
+{
+	CThreadMallocatorArena*		pcArena;
+
+	pcArena = TestThreadMallocatorEndedIdleRun(TME_Leave);
+	AssertTrue(pcArena->HasRemote());
+
+	pcArena = TestThreadMallocatorEndedIdleRun(TME_KeepChunk);
+	AssertFalse(pcArena->HasRemote());
+	AssertLSize(0, pcArena->FrontBytes());
+	AssertLSize(1, pcArena->NumChunks());
+
+	pcArena = TestThreadMallocatorEndedIdleRun(TME_GiveBack);
+	AssertFalse(pcArena->HasRemote());
+	AssertLSize(0, pcArena->FrontBytes());
+	AssertLSize(0, pcArena->NumChunks());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What a thread that ends does with its arena, each of SetThreadEnded's
+// three ways: everything given back (the default), the empty chunk kept,
+// or the arena left as it was, with its front lists and what others
+// freed into it (ThreadSafetyPlan.txt question 9).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestThreadMallocatorThreadEnded(void)
+{
+	CThreadMallocatorArena*		pcArena;
+
+	AssertInt(TME_GiveBack, gcThreadMallocator.GetThreadEnded());
+
+	pcArena = TestThreadMallocatorEndedRun(TME_Leave);
+	AssertTrue(pcArena->FrontBytes() > 0);
+	AssertTrue(pcArena->HasRemote());
+	AssertTrue(pcArena->NumChunks() >= 1);
+
+	pcArena = TestThreadMallocatorEndedRun(TME_KeepChunk);
+	AssertLSize(0, pcArena->FrontBytes());
+	AssertFalse(pcArena->HasRemote());
+	AssertLSize(1, pcArena->NumChunks());
+	AssertTrue(pcArena->HasFreeChunk());
+
+	pcArena = TestThreadMallocatorEndedRun(TME_GiveBack);
+	AssertLSize(0, pcArena->FrontBytes());
+	AssertFalse(pcArena->HasRemote());
+	AssertLSize(0, pcArena->NumChunks());
+	AssertFalse(pcArena->HasFreeChunk());
+
+	AssertInt(TME_GiveBack, gcThreadMallocator.GetThreadEnded());
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -669,6 +850,8 @@ void TestThreadMallocator(void)
 	TestThreadMallocatorBlocksOfTheirOwn();
 	TestThreadMallocatorThreads();
 	TestThreadMallocatorFreedByOtherThreads();
+	TestThreadMallocatorThreadEnded();
+	TestThreadMallocatorEndedIdleArenas();
 
 	TestStatistics();
 }
