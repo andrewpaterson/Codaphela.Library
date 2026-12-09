@@ -1,3 +1,5 @@
+Status: finished 2026-12-01 — every stage done or dropped (stage 6); record cited by code and commits; design pages Docs/compiler/design (front-end, ir, 65c64, w65c816)
+
 CppCompilerLib: consolidation plan
 ==================================
 

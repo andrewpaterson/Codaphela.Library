@@ -42,8 +42,8 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   compiled in a function.  ```` ```{.cpp .no-check} ```` is for one that shows an edit, not an API.
 - A finished plan becomes a design page and is deleted, the page naming its last commit (`DocsPlan.txt` decision 17);
   one that code or tests cite by step is kept as that record, with a note at its end, and isn't added to.
-- Plans still being built from are text files beside their code; list them with
-  `find Libraries Tests -name "*.txt" -not -path "*/Input/*" -not -path "*/Output/*"`.  The larger ones:
+- Plans still being built from are text files beside their code; `python3 plans.py` lists them, from their status
+  lines (below).  The larger ones:
   `Libraries/CppCompilerLib/Cpp14CompliancePlan.txt`, `Libraries/CppCompilerLib/W65C816.txt`,
   `Libraries/CppCompilerLib/CodeGenerationHandoff.txt` (rulings),
   `Libraries/BaseLib/CodabaseLayers.txt`, `Libraries/MicroprocessorLib/65C64Simulator.txt` (the 65C64 simulators'
@@ -164,6 +164,12 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   patch`), never by copying files over it: another session may have changed the target since.
 - Before building a step of a shared plan, `git fetch` and read `git log HEAD..origin/<branch>` for the plan's
   files: a session on another machine may have done it.
+- Every plan starts with its status lines, before its title: `Status: <state> <date> — <what is done, or why>`, the
+  state one of in progress, not started, parked, finished, won't do or reference (a record or rulings), then
+  `Next:` and `Waiting on the user:` lines when there are any.  A new plan is written with them, and the commit that
+  builds a step of a plan, or parks or ends it, updates them (a finished plan kept as a record has the Status line
+  only).  `python3 plans.py` lists every repository's plans from them (the plan of plans; `-all` adds the finished
+  ones).
 - The shared build folders (`../build/*`) can hold binaries linked from another session's half-finished edits.  A
   failure seen only there: build the same sources in a private build folder; if that passes, rebuild the shared one
   clean.  Tests rewrite `Output/` in their project folder: run from a copy of that folder when another session may

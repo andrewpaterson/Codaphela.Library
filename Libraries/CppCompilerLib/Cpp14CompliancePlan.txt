@@ -1,3 +1,6 @@
+Status: in progress 2026-12-06 — A (clauses 2-16 swept and fixed), B2-B12, C1-C3, D1 (freestanding headers) and E done; B1 won't do; only D2 is left
+Waiting on the user: D2: how the standard libraries are come by (not planned; don't start unasked)
+
 C++14 compliance: where it stands and what is left
 ===================================================
 

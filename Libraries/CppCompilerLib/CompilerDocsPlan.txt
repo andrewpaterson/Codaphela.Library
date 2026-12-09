@@ -1,3 +1,5 @@
+Status: finished 2026-12-07 — steps 1-41 built; kept as the record the site's tools cite by step and decision; its "Bugs and issues found" stay open
+
 The compiler's documentation, complete (plan, 2026-12-05)
 =========================================================
 

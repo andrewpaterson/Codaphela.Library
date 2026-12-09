@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — steps 1 to 8 built 2026-11-16; record cited by code and tests; design page Docs/libraries/standardlib/weak-references.md
+
 Weak references plan
 ====================
 

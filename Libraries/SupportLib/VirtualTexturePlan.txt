@@ -1,3 +1,5 @@
+Status: reference 2026-12-01 — superseded by SupportLibPlan.txt Part D, which built steps 1 to 5 on 2026-12-01 and 02; step 6, baked lighting, is its D7
+
 Virtual texture plan
 ====================
 

@@ -1,3 +1,7 @@
+Status: in progress 2026-12-08 — steps 0-2, 4-9 and 12 built (3 not needed); questions 1-18 answered; findings 1-5 fixed; 10 (EMI) and 11 are for later
+Next: step 10, EMI (variants made by deleting code a run never reached), once steps 1-9 have run for a while
+Waiting on the user: go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
+
 Differential testing of the compiler against g++
 ================================================
 

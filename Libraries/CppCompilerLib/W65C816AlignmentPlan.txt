@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — all steps built 2026-11-22; kept as the record code cites; design page Docs/compiler/design/w65c816.md
+
 W65C816 alignment plan
 ======================
 

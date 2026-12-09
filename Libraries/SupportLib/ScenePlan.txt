@@ -1,3 +1,5 @@
+Status: reference 2026-12-01 — superseded by SupportLibPlan.txt; steps 1-9, 11, 12 and format steps A-E built; record cited by step; what is left is planned there
+
 Scene plan
 ==========
 

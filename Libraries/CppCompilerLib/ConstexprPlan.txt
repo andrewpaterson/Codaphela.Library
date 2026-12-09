@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — stages 1-8 done 2026-11-16 (2 not as planned); record cited by code and tests; design page Docs/compiler/design/front-end.md
+
 constexpr: constant expressions worked out by running the IR
 ==============================================================
 

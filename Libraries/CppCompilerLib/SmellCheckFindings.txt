@@ -1,3 +1,5 @@
+Status: reference 2026-12-04 — findings 1-106 of the 2026-11-21 smell check, with Since: notes on what SemanticLayerPlan and OptimiserPlan fixed
+
 CppCompilerLib: what the check of 2026-11-21 found
 ==================================================
 

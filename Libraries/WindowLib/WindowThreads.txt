@@ -1,3 +1,5 @@
+Status: parked 2026-12-08 — step 0 measured: the thread can't cut latency (answer 1a), so steps 1-7 stay unbuilt; items A to E built instead that day
+
 Window Threads Plan
 ===================
 

@@ -1,3 +1,5 @@
+Status: won't do 2026-12-04 — step 1 measured: DBR per function 0.02%, near calls 0.18% (0.46% one bank); nothing built; kept as the record
+
 The mixed model for the W65C816: near data through the data bank register, near calls placed by the linker
 ==========================================================================================================
 

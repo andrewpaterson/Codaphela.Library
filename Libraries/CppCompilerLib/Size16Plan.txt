@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — steps 0-5 built and measured (2026-11-19); record cited by code and tests; design page Docs/compiler/design/w65c816.md
+
 A 16 bit size_t on the W65C816 (CppParserTodo.txt question 14)
 ================================================================
 

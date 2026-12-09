@@ -1,3 +1,5 @@
+Status: finished 2026-12-04 — stages 1-6 built, 7-9 measured or decided; kept as the record ir.md cites by stage
+
 CppCompilerLib: the optimiser's outstanding fixes and optimisations
 ===================================================================
 

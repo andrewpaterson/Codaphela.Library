@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — stages 0-14 and stage 11's switch built 2026-11-22; record cited by code; design page Docs/compiler/design/ir.md
+
 CppCompilerLib: the IR and the optimiser, put right
 ===================================================
 

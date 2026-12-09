@@ -1,3 +1,6 @@
+Status: in progress 2026-12-04 — steps 1 and 4-6 done (on 2-3's assembler and test context); step 7's speed rounds built, three ideas left; step 8 not begun
+Next: step 7's ideas not built: phi copies by live range splitting, runtime operands written straight into scratch bytes, dead high words of sign extensions
+
 C++ for the W65C816
 ===================
 

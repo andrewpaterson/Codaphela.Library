@@ -1,3 +1,5 @@
+Status: finished 2026-12-09 — steps 1 to 38 built or closed, every question decided; design page threads.md; step 33's a, b and d wait for a first program
+
 Thread safety plan for the object system
 ========================================
 

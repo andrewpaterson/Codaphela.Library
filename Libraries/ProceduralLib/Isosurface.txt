@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — sub-steps 8.1 to 8.8 (ShapePlan step 8) built; record cited by code and tests; design page Docs/libraries/procedurallib/isosurface.md
+
 Isosurface plan
 ===============
 

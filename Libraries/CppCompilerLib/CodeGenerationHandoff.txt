@@ -1,3 +1,5 @@
+Status: reference 2026-11-14 — rulings for both code generators; items 1-2 and Parts 1-2 built, measured and swept 2026-11-14; the rest went to ConsolidationPlan.txt
+
 Code generation: where it stands and what is left
 ==================================================
 

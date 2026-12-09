@@ -1,3 +1,6 @@
+Status: in progress 2026-12-09 — steps 0 to 8 (and 5a) built 2026-12-08 and 09; CommonLibraries builds and tests with no HCP65 beside it
+Next: step 9: everything run again (every suite, the kernal, the IDE's checks, the website's build), and MSBuild under Wine from CommonLibraries alone (Q22)
+
 AssemblerLib: the toolchain's interfaces in CommonLibraries (plan, 2026-12-07)
 ============================================================================
 

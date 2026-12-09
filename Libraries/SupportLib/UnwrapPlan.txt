@@ -1,3 +1,5 @@
+Status: reference 2026-12-01 — steps 1 to 8 built; superseded by SupportLibPlan.txt, which plans steps 9 and 10 and the open items; record cited by step
+
 Texture unwrapping plan
 =======================
 

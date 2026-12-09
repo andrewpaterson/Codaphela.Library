@@ -1,3 +1,5 @@
+Status: finished 2026-12-06 — stages 0-25 built but 7 and 23e (tried, taken back); record cited by code and tests; design page Docs/compiler/design/front-end.md
+
 CppCompilerLib: the semantic layer, put right
 =============================================
 

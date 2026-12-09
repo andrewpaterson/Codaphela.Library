@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — steps 1 to 39 built, 40 and 41 left to other plans; record cited by code and tests; design page Docs/libraries/procedurallib/textures.md
+
 Texture generator plan
 ======================
 

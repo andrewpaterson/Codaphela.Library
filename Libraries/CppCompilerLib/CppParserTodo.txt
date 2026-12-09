@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — Parts A and B done; kept as the record the sources cite by question and step; design page Docs/compiler/design/front-end.md
+
 C++ Parser To Do: the record
 ============================
 

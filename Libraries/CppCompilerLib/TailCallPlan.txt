@@ -1,3 +1,7 @@
+Status: in progress 2026-12-05 — steps 0-4 and 7 built (W65C816 tail calls off by default); step 6 built but DebugLib's stack walk; step 5 not planned
+Next: step 6: DebugLib's stack walk after a tail call
+Waiting on the user: step 5 (pushed arguments): not planned, waits on step 0's numbers and a go-ahead
+
 Tail calls (2026-12-05)
 =======================
 

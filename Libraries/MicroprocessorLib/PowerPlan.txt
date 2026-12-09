@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — all eleven steps built (supplies, chips' power, the power-up state, the DS1813, LogiCim's views, the importer); every question decided
+
 Power-up in the simulation
 ==========================
 

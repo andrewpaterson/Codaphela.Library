@@ -1,3 +1,5 @@
+Status: finished 2026-12-07 — steps 0-7 built and proved; the five places where labels met are kept apart; names.md and the other pages updated
+
 Labels that can meet (2026-12-06)
 ================================
 

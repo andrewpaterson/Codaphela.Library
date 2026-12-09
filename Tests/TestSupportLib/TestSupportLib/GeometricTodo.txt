@@ -1,3 +1,6 @@
+Status: in progress 2026-11-29 — a to-do list checked against the code; most items done or gone, 8 still open
+Next: a UV Plane Mapper mesh modifier, the first of the 8 open items
+
 Checked against the code 2026-11-29.  * is done, - no longer applies (what it named is gone), unmarked is still open.
 
 Write a UV Plane Mapper mesh modifier.

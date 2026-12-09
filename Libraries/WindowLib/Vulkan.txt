@@ -1,3 +1,5 @@
+Status: finished 2026-12-08 — steps 1 to 7 built, every question answered or closed; last commit dffb07aba; design page WindowLib's backends.md
+
 Vulkan Plan
 ===========
 

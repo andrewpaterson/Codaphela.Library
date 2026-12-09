@@ -1,3 +1,5 @@
+Status: reference 2026-11-24 — the 65C64 simulators' rulings; not built: hardware interrupts 0-2, the interrupt vector offset register, hardware register instructions
+
 65C64 simulator
 ===============
 

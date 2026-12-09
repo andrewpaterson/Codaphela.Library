@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — all five build-order steps built; record cited by code and tests; design page Docs/libraries/baselib/codabase.md
+
 Codabase Transactions
 =====================
 

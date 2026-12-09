@@ -1,3 +1,5 @@
+Status: parked 2026-12-06 — parts A to D and F built 2026-12-01 and 02 but B7 and D7; D7 and Part E wait for their triggers; B7 is WindowLib/Vulkan.txt's
+
 SupportLib: what is left (plan, 2026-12-01)
 ============================================
 

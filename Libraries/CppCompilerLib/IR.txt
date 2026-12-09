@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — all built; record cited by code, tests and plans; design page Docs/compiler/design/ir.md
+
 Intermediate representation
 ===========================
 

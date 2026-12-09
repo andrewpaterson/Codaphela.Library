@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — steps 1 to 8 built; design page Docs/libraries/supportlib/shapes.md; step 9 and the rest superseded by SupportLibPlan.txt
+
 Shape plan
 ==========
 

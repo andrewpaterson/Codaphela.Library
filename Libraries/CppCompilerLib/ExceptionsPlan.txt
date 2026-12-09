@@ -1,3 +1,5 @@
+Status: finished 2026-11-26 — stages 0-10 built (9d's forwarders and 9e stopped at the user's word); record cited by code; design page Docs/compiler/design/front-end.md
+
 Exceptions: throw, try and catch to C++14
 ==========================================
 
