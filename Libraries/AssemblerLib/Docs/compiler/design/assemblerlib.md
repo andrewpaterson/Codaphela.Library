@@ -112,9 +112,9 @@ AssemblerLib has no suite of its own; what uses it tests it:
 - Every program the compiler's tests, the Lib65 suites and TestLibc65 build is assembled and linked through the
   interfaces; TestAssembler65Lib uses the 65's directly.  A builder whose target has no linker builds nothing
   ([Inside the Compiler](../inside.md), `TestCPP65JobsNoTarget`).
-- CommonLibraries' `Tests/CheckAlone.py`, which the site build runs, fails if anything CommonLibraries builds natively
-  includes an HCP65 library or names an HCP65 folder; with `-build` it builds and runs every CommonLibraries suite
-  from a copy of CommonLibraries alone.
+- CommonLibraries' `Tests/CheckAlone.py`, which the site build runs, fails if CommonLibraries' code includes an HCP65
+  library or a CMake file, project, solution or card names an HCP65 folder; with `-build` it builds and runs every
+  CommonLibraries suite from a copy of CommonLibraries alone.
 
 ## Decisions
 
@@ -155,12 +155,12 @@ AssemblerLib has no suite of its own; what uses it tests it:
   its front end is in CppCompilerLib still, named for the 65 where it was (2026-12-08).  The compiler's tests that
   compile 65 code are HCP65's TestCppCompiler65Lib; CommonLibraries' TestCppCompilerLib tests the front end and the
   IR, and builds and runs with nothing of HCP65's beside it (2026-12-08).
-
 - The tests that need HCP65's libraries are HCP65's: the Lib65 suites (TestBaseLib65, TestStandardLib65,
   TestSupportLib65) and TestEmulatorDebugLib moved to `HCP65/Tests`, from where they read CommonLibraries' libraries
-  and test projects (2026-12-09).  CommonLibraries' TestBaseLib keeps its HCP65C816 configuration, the IDE's run of it
-  on the HCP65, which links Libc65 and UserLib's start up: only that configuration does, and no native build needs
-  HCP65 (2026-12-09).
+  and test projects (2026-12-09).  So is TestBaseLib's HCP65 build, the IDE's run of it on the HCP65, which links
+  Libc65 and UserLib's start up: HCP65's `Tests/TestBaseLibHCP65` is a project of TestBaseLib's files where they are,
+  with its card and run configuration, and CommonLibraries' files name no HCP65 folder (2026-12-09).  The scripts
+  that run HCP65's suites moved with them, CommonLibraries' sweep keeping its own suites (2026-12-09).
 
 ## Not done
 

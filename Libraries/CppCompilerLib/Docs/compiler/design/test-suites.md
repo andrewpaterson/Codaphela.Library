@@ -50,8 +50,9 @@ the 65C64 (2026-10-24) and doesn't fit below the stack.  It also means a test th
 instructions costs only itself, and each program's failure is reported on its own.
 
 The whole of TestBaseLib does run as one program on the HCP65, under the kernal (HCP65-IDE's
-TestBaseLibOnHCP65Plan.txt): `TESTBASE.EXE`, 4.6MB, linked up to 0xFB0000 and run by its shared run configuration,
-TestBaseLib HCP65, in the emulator's Large machine ([Building](../../ide/building.md#running-a-test-suite-on-the-hcp65)).
+TestBaseLibOnHCP65Plan.txt): `TESTBASE.EXE`, 4.6MB, built by HCP65's `Tests/TestBaseLibHCP65` from TestBaseLib's
+files, linked up to 0xFB0000 and run by its shared run configuration, TestBaseLib HCP65, in the emulator's Large
+machine ([Building](../../ide/building.md#running-a-test-suite-on-the-hcp65)).
 The guards leave out the same calls there.  With the whole program loaded about 4.3MB of heap is left, too little for
 TestLayeredConnection's Codabases and TestFat16's 8MB drive.
 

@@ -3,12 +3,10 @@
 
     python3 CheckAlone.py
         Reads CommonLibraries' own files (git's list, else every file but the build folders) and says what reaches
-        HCP65 that a native build uses: a code file including an HCP65 library's header, a CMake file or property
-        sheet naming an HCP65 folder, a project's reference or include path into HCP65, a project's item in HCP65 that
-        a native platform (Win32, x64, GCC-x64) builds, a solution's project in HCP65 that a native configuration
-        builds.  What only the HCP65 builds is allowed (TestBaseLib's HCP65C816 configuration, which links Libc65 and
-        UserLib's start up), as are an HCP65 card file and the scripts and pages, which may name HCP65.  Exits 1 if
-        anything reaches it.
+        HCP65: a code file including an HCP65 library's header; a CMake file, property sheet, project, solution, card
+        or run configuration naming an HCP65 folder.  None does: TestBaseLib's HCP65 build, which linked Libc65 and
+        UserLib's start up, is HCP65's TestBaseLibHCP65 (AssemblerLibPlan.txt Q20).  Scripts and pages may name HCP65.
+        Exits 1 if anything reaches it.
     python3 CheckAlone.py -build <dir> [-only Suite,...] [-jobs N]
         Copies CommonLibraries (the files git has, untracked ones too) into <dir>/CommonLibraries, with nothing beside
         it, checks the copy as above, then configures and builds each CMake project of the copy's Tests, Tools and
@@ -25,7 +23,6 @@ import sys
 COMMON = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 #HCP65's libraries (HCP65/Libraries and the emulator's HCP65Lib): a header of one included is HCP65 needed.
 HCP65_LIBRARIES = ['Assembler65Lib', 'CppCompiler65Lib', 'Libc65', 'UserLib', 'DebugLib', 'DeviceRomLib', 'HCP65Lib']
-NATIVE_PLATFORMS = ['Win32', 'x64', 'GCC-x64']
 SKIPPED_FOLDERS = {'.git', 'Output', 'Post', 'x64', 'Win32', 'Debug', 'Release', '__pycache__', 'Listing'}
 CODE = ('.h', '.hpp', '.cpp', '.c', '.inl', '.inc')
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]((?:\.\./)*)(%s)/' % '|'.join(HCP65_LIBRARIES))
@@ -62,37 +59,11 @@ def CheckCMake(szFile, szText, aszFaults):
 			aszFaults.append('%s:%d: names HCP65: %s' % (szFile, iLine, szLine.strip()))
 
 
-def NativeExcluded(szItem):
-	#Whether an item of a project is excluded from every native platform's build.
-	for szPlatform in NATIVE_PLATFORMS:
-		if not re.search(r'<ExcludedFromBuild Condition="\'\$\(Platform\)\'==\'%s\'">true</ExcludedFromBuild>' % re.escape(szPlatform), szItem):
-			return False
-	return True
-
-
-def CheckProject(szFile, szText, aszFaults):
-	#An item in HCP65 must be built for the HCP65 only; nothing else (a reference, an include path) may name it.
-	aiItems = []
-	for cMatch in re.finditer(r'<(\w+) Include="([^"]*)"\s*(/>|>(.*?)</\1>)', szText, re.S):
-		if not FOLDER.search(cMatch.group(2)):
-			continue
-		aiItems.append((cMatch.start(), cMatch.end()))
-		if cMatch.group(1) == 'ProjectReference' or not NativeExcluded(cMatch.group(4) or ''):
-			aszFaults.append('%s:%d: a native build uses %s' % (szFile, szText.count('\n', 0, cMatch.start()) + 1, cMatch.group(2)))
+def CheckNamed(szFile, szText, aszFaults):
+	#A project, sheet, solution, card or run configuration: an item, reference, include path or project row in HCP65.
 	for cMatch in FOLDER.finditer(szText):
-		if not any(iStart <= cMatch.start() < iEnd for iStart, iEnd in aiItems):
-			iLine = szText.count('\n', 0, cMatch.start()) + 1
-			aszFaults.append('%s:%d: names HCP65: %s' % (szFile, iLine, szText.split('\n')[iLine - 1].strip()))
-
-
-def CheckSolution(szFile, szText, aszFaults):
-	#A project in HCP65 may be in the solution, built in its HCP65 configurations only.
-	for cMatch in re.finditer(r'^Project\("\{[^}]+\}"\) = "([^"]+)", "([^"]+)", "\{([^}]+)\}"', szText, re.M):
-		if not FOLDER.search(cMatch.group(2)):
-			continue
-		for szBuilt in re.findall(r'\{%s\}\.[^|\r\n]*\|([^.\r\n]+)\.Build\.0' % re.escape(cMatch.group(3)), szText, re.I):
-			if szBuilt != 'HCP65C816':
-				aszFaults.append('%s: %s (%s) is built in its %s configurations' % (szFile, cMatch.group(1), cMatch.group(2), szBuilt))
+		iLine = szText.count('\n', 0, cMatch.start()) + 1
+		aszFaults.append('%s:%d: names HCP65: %s' % (szFile, iLine, szText.split('\n')[iLine - 1].strip()))
 
 
 def Check(szRoot):
@@ -102,16 +73,10 @@ def Check(szRoot):
 		szName = os.path.basename(szFile)
 		if szFile.endswith(CODE):
 			CheckCode(szFile, Text(szPath), aszFaults)
-		elif szName == 'CMakeLists.txt' or szFile.endswith(('.cmake', '.props')):
-			if szFile.endswith('.props'):
-				CheckProject(szFile, Text(szPath), aszFaults)
-			else:
-				CheckCMake(szFile, Text(szPath), aszFaults)
-		elif szFile.endswith(('.vcxproj', '.vcxproj.filters')):
-			if szFile.endswith('.vcxproj'):
-				CheckProject(szFile, Text(szPath), aszFaults)
-		elif szFile.endswith('.sln'):
-			CheckSolution(szFile, Text(szPath), aszFaults)
+		elif szName == 'CMakeLists.txt' or szFile.endswith('.cmake'):
+			CheckCMake(szFile, Text(szPath), aszFaults)
+		elif szFile.endswith(('.props', '.vcxproj', '.vcxproj.filters', '.sln', '.hcp65card', '.hcp65run', '.hcp65solution')):
+			CheckNamed(szFile, Text(szPath), aszFaults)
 	return aszFaults
 
 
@@ -192,7 +157,7 @@ def main():
 	aszFaults = Check(COMMON)
 	for szFault in aszFaults:
 		print(szFault)
-	print('CommonLibraries: %s' % ('%d places need HCP65' % len(aszFaults) if aszFaults else 'nothing a native build uses needs HCP65'))
+	print('CommonLibraries: %s' % ('%d places need HCP65' % len(aszFaults) if aszFaults else 'nothing needs HCP65'))
 	sys.exit(1 if aszFaults else 0)
 
 
