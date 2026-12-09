@@ -539,7 +539,7 @@ Q20 (Step 7.)  Step 7's rule, no library or test under CommonLibraries including
     TestBaseLib's sources and data where they are; the card, the run configuration and the HCP65 IDE's files move
     there, and TestBaseLib loses its HCP65C816 platform.  A test file added to TestBaseLib is added there too; the
     IDE's checks copy the new folder.
-    Built 2026-12-09: HCP65 7010d60, CommonLibraries b204adda8, HCP65-IDE 0cb4760.  TestBaseLibHCP65's project is
+    Built 2026-12-09: HCP65 1a22707, CommonLibraries 8c14d790f, HCP65-IDE d721889.  TestBaseLibHCP65's project is
     TestBaseLib's with its items' paths, on CommonLibraries' Common.props as TestBaseLib's was (not HCP65.props, whose
     HCP65/Libraries include directory TestBaseLib never had) and with TestBaseLib's folder an include directory; its
     solution builds nothing in the MSVC configurations.  CheckAlone.py is strict now: no CMake file, project,
@@ -555,7 +555,7 @@ Q21 (Step 6.)  Sweep.py, CompilerProof.py and CompilerMeasure.py are CommonLibra
     Built with a.  My answer (2026-12-09): b.  CompilerProof.py and CompilerMeasure.py move whole; Sweep.py is split,
     CommonLibraries keeping a sweep of its own suites and HCP65's sweeping the rest with the same code (imported from
     CommonLibraries'), each with its own results.
-    Built 2026-12-09: CommonLibraries 45c78b35c, HCP65 3818284.  CommonLibraries' Sweep.py lists its 13 solutions and
+    Built 2026-12-09: CommonLibraries 5c25cb0e9, HCP65 481c910.  CommonLibraries' Sweep.py lists its 13 solutions and
     takes another sweep's list and settings (Configure, main(aItems)); HCP65's Tests/Sweep.py loads it by path and
     lists the other 15, with the 65 suites' weights, times and copies.  The two mustn't run at once (they share the
     libraries' intermediate folders), as both say.  Checked on Linux only: both load and list every solution the old
