@@ -29,6 +29,12 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 //as a window's tick.  Started with StartCapture its output is kept exactly as it was written, every byte, and its
 //errors apart from it (PollCapture), for output that is data, like a file's contents from git.  Its standard input is
 //empty.  Output after the program exits, from programs it started that are still running, isn't waited for.
+//
+//Given a group of its own (SetOwnGroup), the program and every program it starts are stopped together: a job object
+//on Windows, a process group on Linux.  Terminate then asks them to stop first (a Ctrl+C on the program's console,
+//SIGTERM to the group), so a build's tools can delete what they were half way through writing, and Poll stops them
+//outright once the grace time has passed, or once the program has exited with others of its group still running.  A
+//program that ends by itself leaves what it started running (a compiler's shared server, mspdbsrv.exe, outlives it).
 class CProcess
 {
 protected:
@@ -38,6 +44,11 @@ protected:
 	CChars	mszPartial;		//Output after the last line end.
 	int		miExitCode;
 	bool	mbRunning;
+	bool	mbOwnGroup;		//The next program started is given a group of its own (SetOwnGroup).
+	void*	mpvGroup;		//The running program's job object (Windows), NULL if it has no group of its own.
+	bool	mbStopping;		//Terminate has asked its group to stop; Poll stops it outright from miStopAt on.
+	int64	miStopAt;		//GetDebugTickCount's milliseconds.
+	int32	miStopGrace;	//How long a group asked to stop has before it is stopped outright, in milliseconds.
 
 public:
 	void	Init(void);
@@ -51,6 +62,8 @@ public:
 	bool	PollCapture(CChars* pszOutput, CChars* pszErrors);
 	void	WaitCapture(CChars* pszOutput, CChars* pszErrors);
 
+	void	SetOwnGroup(bool bOwnGroup);
+	void	SetStopGrace(int32 iMilliseconds);
 	void	Terminate(void);
 
 	bool	IsRunning(void) const;
@@ -59,6 +72,7 @@ public:
 protected:
 	bool	Start(const char* szExecutable, CArrayChars* paszArguments, const char* szWorkingDirectory, bool bCapture);
 	bool	Exited(void);
+	void	StopGroupLate(void);
 	void	ReadLines(CArrayChars* paszLines);
 	void	ReadCaptured(CChars* pszOutput, CChars* pszErrors);
 	void	ReadAll(void* pvPipe, CChars* pszDest);
@@ -71,6 +85,8 @@ protected:
 	void	ClosePipe(void* pvPipe);
 	bool	HasExited(int* piExitCode);
 	void	TerminateProcess(void);
+	bool	AskGroupToStop(void);
+	void	StopGroup(void);
 	void	CloseProcess(void);
 	void	Pause(void);
 };

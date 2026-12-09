@@ -22,6 +22,7 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include "BaseLib/Logger.h"
@@ -35,7 +36,8 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 // The program writes its output and errors into one pipe this process
 // reads, or into a pipe each if they are captured, and reads its input
 // from /dev/null.  A program that can't be run exits with 127, as a
-// shell's does.
+// shell's does.  Given a group of its own it leads a process group of
+// its own, set in both processes so neither waits for the other.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments, const char* szWorkingDirectory, bool bCapture)
@@ -48,6 +50,7 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	CStackMemory<>	cArguments;
 	size			uiNumArguments;
 	size			i;
+	bool			bOwnGroup;
 
 	if (pipe(aiPipe) != 0)
 	{
@@ -74,10 +77,15 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	}
 	aszArguments[uiNumArguments + 1] = NULL;
 
+	bOwnGroup = mbOwnGroup;
 	iProcess = fork();
 	if (iProcess == 0)
 	{
 		//The program: only what async signal safe calls can do until exec.
+		if (bOwnGroup)
+		{
+			setpgid(0, 0);
+		}
 		iNull = open("/dev/null", O_RDONLY);
 		if (iNull >= 0)
 		{
@@ -118,6 +126,12 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	}
 
 	mpvProcess = (void*)(size_t)iProcess;
+	mpvGroup = NULL;
+	if (bOwnGroup)
+	{
+		setpgid(iProcess, iProcess);
+		mpvGroup = (void*)(size_t)iProcess;
+	}
 	fcntl(aiPipe[0], F_SETFL, fcntl(aiPipe[0], F_GETFL) | O_NONBLOCK);
 	mpvOutput = (void*)(size_t)(aiPipe[0] + 1);  //+1 so file descriptor 0 isn't NULL.
 	if (bCapture)
@@ -165,13 +179,28 @@ void CProcess::ClosePipe(void* pvPipe)
 //////////////////////////////////////////////////////////////////////////
 //
 // A program stopped by a signal exits with 128 and the signal, as a
-// shell's does.
+// shell's does.  A program with a group of its own is seen to have
+// exited before it is reaped: until it is, its group's id can't be
+// another's, so what is left of a group asked to stop is stopped first.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::HasExited(int* piExitCode)
 {
-	int	iStatus;
+	int			iStatus;
+	siginfo_t	sInfo;
 
+	if (mpvGroup)
+	{
+		memset(&sInfo, 0, sizeof(sInfo));
+		if ((waitid(P_PID, (id_t)(size_t)mpvProcess, &sInfo, WEXITED | WNOHANG | WNOWAIT) != 0) || (sInfo.si_pid == 0))
+		{
+			return false;
+		}
+		if (mbStopping)
+		{
+			StopGroup();
+		}
+	}
 	if (waitpid((pid_t)(size_t)mpvProcess, &iStatus, WNOHANG) != (pid_t)(size_t)mpvProcess)
 	{
 		return false;
@@ -189,6 +218,37 @@ bool CProcess::HasExited(int* piExitCode)
 void CProcess::TerminateProcess(void)
 {
 	kill((pid_t)(size_t)mpvProcess, SIGKILL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// SIGTERM to the group: make deletes the target it was making, the gcc
+// driver its output.  False once the program has been reaped (its
+// group's id could be another's).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CProcess::AskGroupToStop(void)
+{
+	if (!mpvProcess || !mpvGroup)
+	{
+		return false;
+	}
+	return kill(-(pid_t)(size_t)mpvGroup, SIGTERM) == 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// SIGKILL to the group, while the program isn't reaped.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::StopGroup(void)
+{
+	if (mpvProcess && mpvGroup)
+	{
+		kill(-(pid_t)(size_t)mpvGroup, SIGKILL);
+	}
 }
 
 
@@ -215,6 +275,7 @@ void CProcess::CloseProcess(void)
 		waitpid((pid_t)(size_t)mpvProcess, NULL, 0);
 		mpvProcess = NULL;
 	}
+	mpvGroup = NULL;
 }
 
 

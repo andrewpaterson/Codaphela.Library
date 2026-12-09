@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/Timer.h"
 #include "Process.h"
 
 
@@ -33,19 +34,32 @@ void CProcess::Init(void)
 	mszPartial.Init();
 	miExitCode = 0;
 	mbRunning = false;
+	mbOwnGroup = false;
+	mpvGroup = NULL;
+	mbStopping = false;
+	miStopAt = 0;
+	miStopGrace = 3000;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A program still running is stopped.
+// A program still running is stopped, outright, with its group if it has
+// one of its own.
 //
 //////////////////////////////////////////////////////////////////////////
 void CProcess::Kill(void)
 {
 	if (mbRunning)
 	{
-		TerminateProcess();
+		if (mpvGroup)
+		{
+			StopGroup();
+		}
+		else
+		{
+			TerminateProcess();
+		}
 	}
 	CloseProcess();
 	mszPartial.Kill();
@@ -93,6 +107,7 @@ bool CProcess::Start(const char* szExecutable, CArrayChars* paszArguments, const
 		return false;
 	}
 
+	mbStopping = false;
 	aszNone.Init();
 	bResult = StartProcess(szExecutable, paszArguments ? paszArguments : &aszNone, szWorkingDirectory, bCapture);
 	aszNone.Kill();
@@ -189,27 +204,88 @@ void CProcess::WaitCapture(CChars* pszOutput, CChars* pszErrors)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Stops the program.  Poll finds it exited.
+// Whether the programs started from now on are given a group of their own
+// (the class's comment): a build's, whose tools are stopped with it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::SetOwnGroup(bool bOwnGroup)
+{
+	mbOwnGroup = bOwnGroup;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How long a group Terminate asks to stop has before Poll stops it
+// outright; 0 stops it outright at once.  3 seconds unless set.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::SetStopGrace(int32 iMilliseconds)
+{
+	miStopGrace = iMilliseconds;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Stops the program.  Poll finds it exited.  A program with a group of
+// its own is asked to stop, with the rest of its group, and Terminate
+// returns at once; Poll stops what is left of the group outright once the
+// grace time has passed, or once the program has exited.  If it can't be
+// asked, it is stopped outright.
 //
 //////////////////////////////////////////////////////////////////////////
 void CProcess::Terminate(void)
 {
-	if (mbRunning)
+	if (!mbRunning)
+	{
+		return;
+	}
+	if (!mpvGroup)
 	{
 		TerminateProcess();
+		return;
+	}
+	if (mbStopping)
+	{
+		return;
+	}
+
+	mbStopping = true;
+	miStopAt = GetDebugTickCount() + miStopGrace;
+	if ((miStopGrace <= 0) || !AskGroupToStop())
+	{
+		miStopAt = GetDebugTickCount();
+		StopGroup();
 	}
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True once the program has exited, with its exit code kept.
+// A group asked to stop whose grace time has passed is stopped outright.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::StopGroupLate(void)
+{
+	if (mbStopping && mpvGroup && (GetDebugTickCount() >= miStopAt))
+	{
+		StopGroup();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// True once the program has exited, with its exit code kept.  What is
+// left of a group asked to stop is stopped as it exits (HasExited).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::Exited(void)
 {
 	int		iExitCode;
 
+	StopGroupLate();
 	if (!HasExited(&iExitCode))
 	{
 		return false;

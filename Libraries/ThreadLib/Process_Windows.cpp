@@ -24,6 +24,7 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/StringHelper.h"
 #include "BaseLib/WindowsHeaders.h"
 #include "BaseLib/WindowsError.h"
+#include "BaseLib/Timer.h"
 #include "ProcessFork.h"
 #include "Process.h"
 
@@ -74,11 +75,62 @@ static void AppendCommandInterpreterCommand(CChars* pszCommandLine, CArrayChars*
 }
 
 
+//When AskGroupToStop last sent a Ctrl+C, GetDebugTickCount's, and whether TakeSentCtrlC has had it.
+static int64			giCtrlCSentAt = 0;
+static volatile LONG	giCtrlCTaken = 0;
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The Ctrl+C AskGroupToStop sends reaches this process too, attached to
+// the program's console as it is sent; it is taken, not acted on (a
+// process's own Ctrl+C would end it).  Another, later, is left to the
+// process's other handlers.
+//
+//////////////////////////////////////////////////////////////////////////
+static BOOL WINAPI TakeSentCtrlC(DWORD uiType)
+{
+	if ((uiType == CTRL_C_EVENT) && (GetDebugTickCount() - giCtrlCSentAt < 5000))
+	{
+		InterlockedExchange(&giCtrlCTaken, 1);
+		return TRUE;
+	}
+	return FALSE;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A job object of its own holding hProcess, started suspended so that it
+// hasn't started anything outside it yet; NULL if it can't have one.
+// Closing the job doesn't stop what is in it.
+//
+//////////////////////////////////////////////////////////////////////////
+static HANDLE PutInJob(HANDLE hProcess)
+{
+	HANDLE	hJob;
+
+	hJob = CreateJobObject(NULL, NULL);
+	if (!hJob)
+	{
+		return NULL;
+	}
+	if (!AssignProcessToJobObject(hJob, hProcess))
+	{
+		CloseHandle(hJob);
+		return NULL;
+	}
+	return hJob;
+}
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The program writes its output and errors into one pipe this process
 // reads, or into a pipe each if they are captured, and reads its input
-// from nothing (NUL).  It has no console window.
+// from nothing (NUL).  It has no console window: a console of its own
+// without one.  Given a group of its own it is put in a job object
+// before it runs; one that can't be runs without a group.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments, const char* szWorkingDirectory, bool bCapture)
@@ -143,7 +195,7 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	sStartUpInfo.hStdOutput = hWrite;
 	sStartUpInfo.hStdError = hErrorsWrite;
 	ZeroMemory(&sProcessInformation, sizeof(sProcessInformation));
-	bResult = CreateProcess(NULL, szCommandLine.Text(), NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL, szWorkingDirectory, &sStartUpInfo, &sProcessInformation) != 0;
+	bResult = CreateProcess(NULL, szCommandLine.Text(), NULL, NULL, TRUE, CREATE_NO_WINDOW | (mbOwnGroup ? CREATE_SUSPENDED : 0), NULL, szWorkingDirectory, &sStartUpInfo, &sProcessInformation) != 0;
 	if (!bResult)
 	{
 		gcLogger.Error2(__METHOD__, "CreateProcess failed [", WindowsErrorCodeToString(GetLastError()), "] for [", szCommandLine.Text(), "].", NULL);
@@ -170,6 +222,12 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 		return false;
 	}
 
+	mpvGroup = NULL;
+	if (mbOwnGroup)
+	{
+		mpvGroup = PutInJob(sProcessInformation.hProcess);
+		ResumeThread(sProcessInformation.hThread);
+	}
 	CloseHandle(sProcessInformation.hThread);
 	mpvProcess = sProcessInformation.hProcess;
 	mpvOutput = hRead;
@@ -227,6 +285,11 @@ bool CProcess::HasExited(int* piExitCode)
 	{
 		return false;
 	}
+	if (mbStopping)
+	{
+		//What it started that is still running was asked to stop with it.
+		StopGroup();
+	}
 	GetExitCodeProcess((HANDLE)mpvProcess, &uiExitCode);
 	*piExitCode = (int)uiExitCode;
 	return true;
@@ -241,6 +304,74 @@ bool CProcess::HasExited(int* piExitCode)
 void CProcess::TerminateProcess(void)
 {
 	::TerminateProcess((HANDLE)mpvProcess, 1);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A Ctrl+C on the program's console, to every program on it (MSBuild
+// cancels its build on it; a compiler deletes what it was writing).  This
+// process attaches to that console to send it, so a console of its own is
+// let go first and its parent's taken after (a test run in a terminal):
+// only one thread may ask at a time.  Attaching to a console forgets the
+// handlers set before, so TakeSentCtrlC is set after, and the console is
+// let go only once it has taken the Ctrl+C: it comes on a thread of its
+// own, and a Ctrl+C with no handler set would end this process.  False if
+// it couldn't be sent (the program has exited, so its console has gone).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CProcess::AskGroupToStop(void)
+{
+	DWORD	uiProcessId;
+	bool	bHadConsole;
+	bool	bSent;
+	int		i;
+
+	uiProcessId = GetProcessId((HANDLE)mpvProcess);
+	bHadConsole = false;
+	if (!AttachConsole(uiProcessId))
+	{
+		if (GetLastError() != ERROR_ACCESS_DENIED)
+		{
+			return false;
+		}
+		bHadConsole = true;
+		FreeConsole();
+		if (!AttachConsole(uiProcessId))
+		{
+			AttachConsole(ATTACH_PARENT_PROCESS);
+			return false;
+		}
+	}
+	SetConsoleCtrlHandler(TakeSentCtrlC, FALSE);
+	SetConsoleCtrlHandler(TakeSentCtrlC, TRUE);
+	giCtrlCSentAt = GetDebugTickCount();
+	InterlockedExchange(&giCtrlCTaken, 0);
+	bSent = GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0) != 0;
+	for (i = 0; bSent && (i < 1000) && (giCtrlCTaken == 0); i++)
+	{
+		Sleep(1);
+	}
+	FreeConsole();
+	if (bHadConsole)
+	{
+		AttachConsole(ATTACH_PARENT_PROCESS);
+	}
+	return bSent;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every program in the job, the program too, exit code 1.
+//
+//////////////////////////////////////////////////////////////////////////
+void CProcess::StopGroup(void)
+{
+	if (mpvGroup)
+	{
+		TerminateJobObject((HANDLE)mpvGroup, 1);
+	}
 }
 
 
@@ -264,6 +395,11 @@ void CProcess::CloseProcess(void)
 	{
 		CloseHandle((HANDLE)mpvProcess);
 		mpvProcess = NULL;
+	}
+	if (mpvGroup)
+	{
+		CloseHandle((HANDLE)mpvGroup);
+		mpvGroup = NULL;
 	}
 }
 

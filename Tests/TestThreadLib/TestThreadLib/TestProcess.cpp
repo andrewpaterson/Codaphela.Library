@@ -4,14 +4,114 @@
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
+#include "BaseLib/WindowsHeaders.h"
+#else
+#include <signal.h>
+#include <unistd.h>
 #endif
 #include "BaseLib/NativeThread.h"
+#include "BaseLib/Timer.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "ThreadLib/ProcessFork.h"
 #include "ThreadLib/Process.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertStatistics.h"
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The "parent" program, asked to stop (a Ctrl+C on its console, SIGTERM),
+// says so and exits with 3.
+//
+//////////////////////////////////////////////////////////////////////////
+#ifdef _WIN32
+static BOOL WINAPI TestProcessAskedToStop(DWORD uiType)
+{
+	if (uiType == CTRL_C_EVENT)
+	{
+		printf("asked to stop\n");
+		fflush(stdout);
+		ExitProcess(3);
+	}
+	return FALSE;
+}
+#else
+static void TestProcessAskedToStop(int iSignal)
+{
+	(void)iSignal;
+	if (write(1, "asked to stop\n", 14) != 14)
+	{
+		_exit(4);
+	}
+	_exit(3);
+}
+#endif // _WIN32
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// "parent", "late" and "stubborn" (TestProcessGroup).  "parent marker ms"
+// starts "late marker ms" (this program again), says "started" and waits
+// to be stopped, or with "exit" after them exits at once.  "late" writes
+// the file marker after ms milliseconds.  "stubborn" ignores being asked
+// to stop, says "waiting" and sleeps.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestProcessGroupMain(int argc, char* argv[])
+{
+	CProcess		cLate;
+	CArrayChars		aszArguments;
+	CChars			szExecutable;
+	CFileUtil		cFileUtil;
+
+	if (strcmp(argv[0], "late") == 0)
+	{
+		ThreadSleep(atoi(argv[2]));
+		cFileUtil.Touch(argv[1]);
+		return 0;
+	}
+	if (strcmp(argv[0], "stubborn") == 0)
+	{
+#ifdef _WIN32
+		SetConsoleCtrlHandler(NULL, TRUE);
+#else
+		signal(SIGTERM, SIG_IGN);
+#endif // _WIN32
+		printf("waiting\n");
+		fflush(stdout);
+		ThreadSleep(30000);
+		return 0;
+	}
+
+	//"parent".
+#ifdef _WIN32
+	SetConsoleCtrlHandler(TestProcessAskedToStop, TRUE);
+#else
+	signal(SIGTERM, TestProcessAskedToStop);
+#endif // _WIN32
+	szExecutable.Init();
+	GetThisExecutable(&szExecutable);
+	aszArguments.Init();
+	aszArguments.Add("--test-process-output");
+	aszArguments.Add("late");
+	aszArguments.Add(argv[1]);
+	aszArguments.Add(argv[2]);
+	cLate.Init();
+	if (!cLate.Start(szExecutable.Text(), &aszArguments))
+	{
+		return 5;
+	}
+	printf("started\n");
+	fflush(stdout);
+	if ((argc >= 4) && (strcmp(argv[3], "exit") == 0))
+	{
+		//Left running: the process isn't killed, which would stop it.
+		return 0;
+	}
+	ThreadSleep(30000);
+	return 0;
+}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -37,6 +137,10 @@ int TestProcessOutputMain(int argc, char* argv[])
 		fflush(stdout);
 		ThreadSleep(30000);
 		return 0;
+	}
+	if ((argc >= 1) && ((strcmp(argv[0], "parent") == 0) || (strcmp(argv[0], "late") == 0) || (strcmp(argv[0], "stubborn") == 0)))
+	{
+		return TestProcessGroupMain(argc, argv);
 	}
 	if ((argc >= 1) && (strcmp(argv[0], "bytes") == 0))
 	{
@@ -334,6 +438,164 @@ void TestProcessCommandInterpreter(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Polls pcProcess until szLine is among paszLines, or it has exited.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool TestProcessGroupWaitFor(CProcess* pcProcess, CArrayChars* paszLines, const char* szLine)
+{
+	size	i;
+
+	for (i = 0; i < 1000; i++)
+	{
+		if (paszLines->Contains(szLine))
+		{
+			return true;
+		}
+		if (!pcProcess->Poll(paszLines))
+		{
+			return paszLines->Contains(szLine);
+		}
+		ThreadSleep(10);
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Starts "parent", grouped, with the marker szMarker late by iLate
+// milliseconds, and waits for it to say it has started "late".
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestProcessGroupStartParent(CProcess* pcProcess, CArrayChars* paszLines, const char* szExecutable, const char* szMarker, int iLate, bool bExit)
+{
+	CArrayChars		aszArguments;
+	CChars			szLate;
+	CFileUtil		cFileUtil;
+
+	cFileUtil.Delete(szMarker);
+	szLate.Init();
+	szLate.Append(iLate);
+	aszArguments.Init();
+	aszArguments.Add("--test-process-output");
+	aszArguments.Add("parent");
+	aszArguments.Add(szMarker);
+	aszArguments.Add(szLate.Text());
+	if (bExit)
+	{
+		aszArguments.Add("exit");
+	}
+	pcProcess->Init();
+	pcProcess->SetOwnGroup(true);
+	AssertTrue(pcProcess->Start(szExecutable, &aszArguments));
+	AssertTrue(TestProcessGroupWaitFor(pcProcess, paszLines, "started"));
+	aszArguments.Kill();
+	szLate.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A program with a group of its own is stopped with what it started.
+// Terminate asks first, and the program can stop itself; the program it
+// started, which writes a file late, is stopped too and the file never
+// written (it is with the group taken out).  With no grace the group is
+// stopped outright.  One that ignores being asked is stopped outright
+// once the grace time has passed.  One that ends by itself leaves what it
+// started running.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestProcessGroup(void)
+{
+	CProcess		cProcess;
+	CArrayChars		aszLines;
+	CArrayChars		aszArguments;
+	CChars			szExecutable;
+	CChars			szMarker;
+	CFileUtil		cFileUtil;
+	int64			iStart;
+	int64			iTook;
+	int				i;
+
+	szExecutable.Init();
+	AssertTrue(GetThisExecutable(&szExecutable));
+	cFileUtil.MakeDir("Output");
+	szMarker.Init("Output");
+	cFileUtil.FullPath(&szMarker);
+	cFileUtil.AppendToPath(&szMarker, "GroupMarker.txt");
+
+	//Asked: the program says so and exits; what it started is stopped as it exits.
+	aszLines.Init();
+	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 1500, false);
+	iStart = GetDebugTickCount();
+	cProcess.Terminate();
+	cProcess.Wait(&aszLines);
+	iTook = GetDebugTickCount() - iStart;
+	AssertTrue(iTook < 2500);
+	AssertTrue(aszLines.Contains("asked to stop"));
+	AssertInt(3, cProcess.GetExitCode());
+	cProcess.Kill();
+	ThreadSleep(2500);
+	AssertFalse(cFileUtil.Exists(szMarker.Text()));
+	aszLines.Kill();
+
+	//No grace: stopped outright, not asked.
+	aszLines.Init();
+	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 1500, false);
+	cProcess.SetStopGrace(0);
+	cProcess.Terminate();
+	cProcess.Wait(&aszLines);
+	AssertFalse(aszLines.Contains("asked to stop"));
+	AssertTrue(cProcess.GetExitCode() != 0);
+	AssertTrue(cProcess.GetExitCode() != 3);
+	cProcess.Kill();
+	ThreadSleep(2500);
+	AssertFalse(cFileUtil.Exists(szMarker.Text()));
+	aszLines.Kill();
+
+	//Ignoring being asked: stopped outright once the grace time has passed.
+	aszLines.Init();
+	aszArguments.Init();
+	aszArguments.Add("--test-process-output");
+	aszArguments.Add("stubborn");
+	cProcess.Init();
+	cProcess.SetOwnGroup(true);
+	cProcess.SetStopGrace(500);
+	AssertTrue(cProcess.Start(szExecutable.Text(), &aszArguments));
+	AssertTrue(TestProcessGroupWaitFor(&cProcess, &aszLines, "waiting"));
+	iStart = GetDebugTickCount();
+	cProcess.Terminate();
+	AssertTrue(cProcess.IsRunning());
+	cProcess.Wait(&aszLines);
+	iTook = GetDebugTickCount() - iStart;
+	AssertTrue(iTook >= 400);
+	AssertTrue(iTook < 5000);
+	AssertTrue(cProcess.GetExitCode() != 0);
+	cProcess.Kill();
+	aszArguments.Kill();
+	aszLines.Kill();
+
+	//Ending by itself: what it started goes on, and writes the file.
+	aszLines.Init();
+	TestProcessGroupStartParent(&cProcess, &aszLines, szExecutable.Text(), szMarker.Text(), 500, true);
+	cProcess.Wait(&aszLines);
+	AssertInt(0, cProcess.GetExitCode());
+	cProcess.Kill();
+	for (i = 0; (i < 500) && !cFileUtil.Exists(szMarker.Text()); i++)
+	{
+		ThreadSleep(10);
+	}
+	AssertTrue(cFileUtil.Exists(szMarker.Text()));
+	cFileUtil.Delete(szMarker.Text());
+	aszLines.Kill();
+
+	szMarker.Kill();
+	szExecutable.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestProcess(void)
@@ -345,6 +607,7 @@ void TestProcess(void)
 	TestProcessCapture();
 	TestProcessMissing();
 	TestProcessCommandInterpreter();
+	TestProcessGroup();
 
 	TestStatistics();
 }
