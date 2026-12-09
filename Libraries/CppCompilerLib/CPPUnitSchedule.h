@@ -145,6 +145,7 @@ protected:
 	CArrayTemplatePtr<CCPP65UnitWorkspace>	mapcWorkspaces;	//Those no unit is being compiled with (TakeWorkspace).
 	size							muiCompiledAgain;		//Units compiled a second time.
 	bool							mbUnitReports;			//Each unit is reported as it finishes (SetUnitReports).
+	int32							miCancelled;			//Cancel was called (atomic): no more units are started.
 	CArrayCPP65UnitReports			masUnitReports;			//Those not taken yet (TakeUnitReports), under mcCompilingMutex.
 
 public:
@@ -167,6 +168,8 @@ public:
 	size					NumUnitsFinished(void);
 
 	bool					CompileUnits(size uiUnits);
+	void					Cancel(void);
+	bool					IsCancelled(void);
 
 protected:
 	CJobs*					UnitJobs(CSerialJobs* pcSerialJobs);

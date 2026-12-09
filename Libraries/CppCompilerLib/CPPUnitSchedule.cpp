@@ -20,6 +20,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileUtil.h"
+#include "BaseLib/Atomic.h"
 #include "Project.h"
 #include "CPPUnitCompiler.h"
 #include "CPPUnitSchedule.h"
@@ -58,6 +59,7 @@ void CCPPUnitSchedule::Init(CCPPBuild* pcBuild, CCPPProgramLinker* pcProgram, CP
 	mapcWorkspaces.Init();
 	mbUnitReports = false;
 	masUnitReports.Init();
+	miCancelled = 0;
 }
 
 
@@ -362,6 +364,11 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 	apsUnits.Init();
 	for (pcFile = mpcProject->Start(&sIter, (char*)mpcBuild->GetTarget()->GetConfigurationName()); pcFile; pcFile = mpcProject->Iterate(&sIter))
 	{
+		if (IsCancelled())
+		{
+			//The units started are the first ones, so none of them waits for the turn of one that isn't.
+			break;
+		}
 		psUnit = NewMalloc<SCPP65CompiledUnit>();
 		StartUnit(psUnit, pcFile, uiTurn, mpcSpillStore != &mcIndexTreeSpillStore);
 		uiTurn++;
@@ -379,7 +386,7 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 
 	//The units that call functions exported after they were compiled, compiled again in order.  A unit decides in its
 	//turn if it calls only functions not yet exported (a unit before it may export one).
-	if (bResult && mpcBuild->GetTarget()->InlinesAcrossUnits())
+	if (bResult && !IsCancelled() && mpcBuild->GetTarget()->InlinesAcrossUnits())
 	{
 		for (ui = 0; ui < apsUnits.NumElements(); ui++)
 		{
@@ -433,6 +440,12 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 	}
 	KillWorkspaces();
 	mpcUnitJobs = NULL;
+	if (IsCancelled())
+	{
+		//Only some units were compiled: nothing is written from them.
+		apsUnits.Kill();
+		return false;
+	}
 	bResult &= mpcBuild->WriteLayouts(mpszErrors);
 
 	if (apsUnits.NumElements() != uiUnits)
@@ -709,6 +722,23 @@ void CCPPUnitSchedule::UnitFinished(void)
 	mcCompiledCondition.WakeAll();
 	mcCompilingMutex.Unlock();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// From any thread, while CompileUnits runs: no more units are started,
+// those compiling finish, none is compiled again, and CompileUnits returns
+// false without writing the layouts.  The units compiled are the first
+// ones, each whole (its listing too).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitSchedule::Cancel(void)
+{
+	AtomicStore(&miCancelled, 1);
+}
+
+
+bool CCPPUnitSchedule::IsCancelled(void) { return AtomicLoad(&miCancelled) != 0; }
 
 
 //////////////////////////////////////////////////////////////////////////
