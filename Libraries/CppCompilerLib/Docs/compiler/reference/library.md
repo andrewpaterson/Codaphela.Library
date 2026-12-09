@@ -250,7 +250,7 @@ operation is worked out in its own type.  C11's `FLT_TRUE_MIN`, `FLT_DECIMAL_DIG
 
 ## Integer types: `<cstdint>`
 
-<!-- tests SupportCstdint TestLibc65LimitsSizes -->
+<!-- tests SupportCstdint TestLibc65LimitsSizes TestLibc65StdioFormatMacros -->
 
 `<cstdint>` has `stdint.h`'s types in `std` and its macros, all of them whatever a program defines
 first ([cstdint.syn] p1, p2).  `std::int32_t` and the global [`int32_t`] are one type
