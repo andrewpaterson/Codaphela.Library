@@ -2027,7 +2027,7 @@ Decided 2026-12-09 (asked one at a time), not built:
       To be designed and planned first, and put to the user before it is built.
   Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
       setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
-      empty chunk kept, or emptied with its empty chunks given back (as built).  Which is the default is still to
-      ask.
+      empty chunk kept, or emptied with its empty chunks given back (as built).  The default: emptied with its
+      empty chunks given back (the user, 2026-12-09: "Go with \"empty and give back\"").
   Q10. Step 34's reciprocal patch: "Drop it".  Step 34 is closed; the patch stays in
       documents/ThreadSafetyPrototype as the record.
