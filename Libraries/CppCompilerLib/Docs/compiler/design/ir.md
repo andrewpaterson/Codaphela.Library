@@ -138,7 +138,7 @@ comparisons a pass found always true or false.
 
 Every search has a limit (`IROptimiserInternal.h`: how far back, how many values, how big a loop), so a large
 function stays quick to optimise.  Each pass's runs, changes and time go into the unit's
-[`CCPPCompileStatistics`], and `Tests/CompilerMeasure.py --compile` tabulates them: a pass that never changes
+[`CCPPCompileStatistics`], and `HCP65/Tests/CompilerMeasure.py --compile` tabulates them: a pass that never changes
 anything shows.
 
 ### Analyses

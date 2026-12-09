@@ -82,7 +82,7 @@ table; its report also gives each line's *call sites*, the cycles
 inside the calls made from that line with everything they called.  The same profile, saved, guides
 the W65C816's [aligned frames](reference/calling.md#aligned-frames).
 
-`CommonLibraries/Tests/CompilerMeasure.py` collects the suites' cycles, sizes and compile statistics
+`HCP65/Tests/CompilerMeasure.py` collects the suites' cycles, sizes and compile statistics
 into tables, including each optimiser pass's runs and changes.
 
 !!! note

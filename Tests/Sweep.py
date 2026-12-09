@@ -16,6 +16,11 @@
 # again).  While Output/Sweep.pause exists the sweep starts no build and no suite, so another session can have the
 # machine.  -only runs the items whose name has one of the texts in it; -skip leaves those suites out (their solutions
 # are still built), saying so in the item's result.  -builds 1 -cores 1 does one thing at a time.
+#
+# This sweeps CommonLibraries' suites.  HCP65's Tests/Sweep.py sweeps the rest (HCP65's, HCP65-IDE's, LogiCim's and
+# HCP65-Sculpt's) with this code, its results in its own Output (AssemblerLibPlan.txt Q21).  Don't run the two at once:
+# they build the same libraries in the same intermediate folders, and HCP65's *65 suites copy CommonLibraries' suites'
+# folders.
 import os, re, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,10 +30,10 @@ RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
 PAUSE = os.path.join(OUTPUT, "Sweep.pause")
 MSBUILD = r"C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe"
 RUN_PARALLEL = os.path.join(HERE, "RunParallel.py")
-PARALLEL = ["TestCppCompiler65Lib"]	#By exe: the suites run side by side in parts, by RunParallel.py.
+PARALLEL = []				#By exe: the suites run side by side in parts, by RunParallel.py.
 BUILD_FREE = 3 << 30		#A build needs this much memory free to start...
 RUN_FREE = 2 << 30			#...and a suite this much.
-WEIGHTS = {"TestCppCompiler65Lib": 4, "TestBaseLib65": 4, "TestStandardLib65": 4, "TestSupportLib65": 4, "TestHCP65Lib": 2}	#By exe; 1 for the others.
+WEIGHTS = {}				#By exe; 1 for the others.
 #What a solution calls the projects' platforms, which MSBuild is given: a solution's configurations are names of its
 #own (HCP65-IDE's ConfigurationsPlan.txt, C11-2).  The configurations here, and the folders the programs are built
 #in, are the projects'.
@@ -37,8 +42,7 @@ RELEASE = ["Release|x64", "Release|Win32"]
 CONFIGS = RELEASE + ["Debug|x64"]
 CONDITIONAL = "Debug|Win32"	#Only for a solution whose build or suite failed in a Release configuration (the user, 2026-11-18).
 #Seconds the longest solutions' suites take (Release|x64), for the order until a sweep has kept its own.
-DEFAULT_SECONDS = {"HCP65Emulator.sln": 2400, "TestSupportLib65.sln": 385, "TestBaseLib65.sln": 190, "TestStandardLib65.sln": 165,
-				   "TestCppCompiler65Lib.sln": 210}
+DEFAULT_SECONDS = {}
 
 sys.path.insert(0, os.path.dirname(RUN_PARALLEL))
 from RunParallel import FreeMemory
@@ -50,8 +54,18 @@ def Suite(szRepo, szTest, aszArgs=None):
 	return (szTest, os.path.join(ROOT, szRepo, "Tests", szTest, szTest), szTest, aszArgs or [])
 
 
-#The *65 suites copy their non-65 suite's directory (TestProject65CopyDirectory), so they don't run beside it.
-COPIES = {"TestBaseLib65": "TestBaseLib", "TestStandardLib65": "TestStandardLib", "TestSupportLib65": "TestSupportLib"}	#By exe.
+#A suite that copies another suite's directory (HCP65's *65 suites, TestProject65CopyDirectory) doesn't run beside it.
+COPIES = {}					#By exe.
+
+
+def Configure(szOutput, dWeights, dSeconds, dCopies, aszParallel):
+	#Another sweep's settings (HCP65's Tests/Sweep.py): where its results go, and its suites' weights, times, copies and
+	#those RunParallel.py runs.
+	global OUTPUT, RESULTS, PAUSE, WEIGHTS, DEFAULT_SECONDS, COPIES, PARALLEL
+	OUTPUT = szOutput
+	RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
+	PAUSE = os.path.join(OUTPUT, "Sweep.pause")
+	WEIGHTS, DEFAULT_SECONDS, COPIES, PARALLEL = dWeights, dSeconds, dCopies, aszParallel
 
 
 def SuiteDirs(sSuite):
@@ -69,23 +83,6 @@ def Items():
 				   "TestVulkanWindowLib"]:
 		aszArgs = ["--test", "param1", "--param:2"] if szTest == "TestThreadLib" else []
 		aItems.append((os.path.join(ROOT, "CommonLibraries", "Tests", szTest, szTest + ".sln"), [Suite("CommonLibraries", szTest, aszArgs)], None))
-	#The *65 suites, HCP65's: Release|x64 only (the user, 2026-11-08), on both processors (2026-11-19).
-	for szTest in ["TestBaseLib65", "TestStandardLib65", "TestSupportLib65"]:
-		sSuite = Suite("HCP65", szTest)
-		aItems.append((os.path.join(ROOT, "HCP65", "Tests", szTest, szTest + ".sln"),
-					   [sSuite, (szTest + " 816", sSuite[1], szTest, ["816"])], ["Release|x64"]))
-	for szRepo, szTest in [("LogiCim", "TestLogicimLib"), ("LogiCim", "TestKicadImporterLib"), ("HCP65", "TestAssembler65Lib"), ("HCP65", "TestLibc65"),
-						   ("HCP65", "TestCppCompiler65Lib"),
-						   ("HCP65-Sculpt", "TestSculptLib")]:
-		aItems.append((os.path.join(ROOT, szRepo, "Tests", szTest, szTest + ".sln"), [Suite(szRepo, szTest)], None))
-	aItems.append((os.path.join(ROOT, "HCP65-IDE", "HCP65IDE", "HCP65IDE.sln"),
-				   [Suite("HCP65-IDE", szTest) for szTest in ["TestBuildLib", "TestGitLib", "TestClaudeLib", "TestVisualStudioLib", "TestTemplateLib"]], None))
-	#TestHCP65Lib runs in Release|x64 only (the user, 2026-11-19); the other configurations only build the emulator.
-	aItems.append((os.path.join(ROOT, "HCP65", "HCP65-Emulator", "HCP65Emulator.sln"),
-				   [("TestHCP65Lib", os.path.join(ROOT, "HCP65", "HCP65-Emulator", "TestHCP65Lib", "TestHCP65Lib"), "TestHCP65Lib", [], ["Release|x64"])], None))
-	for szSolution in [r"LogiCim\LogiCim\LogiCim.sln", r"HCP65\HCP65-Tester\HCP65Tester.sln", r"WindowInputTester\WindowInputTester.sln",
-					   r"HCP65-Sculpt\HCP65Sculpt\HCP65Sculpt.sln"]:
-		aItems.append((os.path.join(ROOT, szSolution), [], None))
 	return aItems
 
 
@@ -311,7 +308,8 @@ def Option(aszArgs, szName, szDefault):
 	return aszArgs[aszArgs.index(szName) + 1] if szName in aszArgs else szDefault
 
 
-def main():
+def main(aItems=None):
+	#aItems is another sweep's list (HCP65's Tests/Sweep.py), else CommonLibraries'.
 	aszArgs = sys.argv[1:]
 	szOnly = Option(aszArgs, "-only", "")
 	aszConfigs = Option(aszArgs, "-configs", ",".join(CONFIGS)).split(",")
@@ -321,7 +319,7 @@ def main():
 	os.makedirs(OUTPUT, exist_ok=True)
 	if ("-new" in aszArgs) and os.path.exists(RESULTS):
 		os.rename(RESULTS, RESULTS + time.strftime(".%Y%m%d-%H%M%S"))
-	aItems = Items()
+	aItems = aItems if aItems is not None else Items()
 	fBegan = time.time()
 	cSweep = CSweep(Order(aItems, aszConfigs, Done(), szOnly), iBuilds, iCores, aszSkip)
 	Say("%d items, %d builds and %d cores at once" % (len(cSweep.aOrder), iBuilds, iCores))

@@ -159,4 +159,4 @@ it is also written out as a `.lst` file with each C++ line as a comment.
 parse, declarations, types, front end, inline, optimise, back end, code passes, assemble, link),
 each optimiser pass's runs and changes, and the things the compiler is being reshaped to remove.
 The test suites print them with `TEST_PROJECT65_COMPILE_STATS`, and
-`CommonLibraries/Tests/CompilerMeasure.py` makes tables of them.
+`HCP65/Tests/CompilerMeasure.py` makes tables of them.
