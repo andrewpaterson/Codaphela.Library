@@ -1989,7 +1989,7 @@ Steps
         x64, Debug 32-bit, ASan (leaks on) and ThreadSanitizer; the changed files compile with MinGW, 32 and 64.
 
   37. An assignment that never waits for the lock (question 8).  DONE 2026-12-09 (questions 11 and 12 decided that
-      day); questions 16 and 17 put to the user.
+      day); questions 16 and 17 decided that day: kept as built.
       The problem.  The contract (threads.md, The contract) tells a class whose fields other threads write while a
       flush may run to save under its own lock: a CMutex the class takes in its Save and its threads take round
       their assignments.  That can deadlock.  Thread T holds the class's lock M and assigns a primitive field of an
@@ -2159,8 +2159,8 @@ Steps
         now": the saves out of the objects lock planned as a step of its own, designed without a program to check it
         against, and put to the user before it is built.
 
-  38. Saves outside the object system's lock (question 12).  PLANNED 2026-12-09; questions 13 to 15 to the user
-      before it is built.
+  38. Saves outside the object system's lock (question 12).  PLANNED 2026-12-09; questions 13 to 15 decided that
+      day (per object, left for the next flush, now): d2's and d3's recommendations stand.
       The problem.  Step 37 made an assignment never wait, and question 11 made the rest a rule with a Debug check:
       a thread holding a CObjectsFieldsLock doesn't come into the object system, because a save holds the object
       system's lock and then takes the fields lock, and the thread would be taking them the other way round.  The
@@ -2335,6 +2335,13 @@ Decided 2026-12-09 (asked one at a time), not built:
   Q11. Step 37: a thread holding the lock its class's Save takes, coming into the object system: "Rule + Debug check".
   Q12. Step 37: the saves out of the objects lock: "Plan it now", as a step of its own, put to the user before it is
       built.  Planned 2026-12-09 (step 38), with its questions 13 to 15.
+  Q13. Step 38: one fields lock per object, not per class: "Per object".
+  Q14. Step 38: the objects a destroy changes are marked dirty and left for the next flush: "Leave for next flush".
+  Q15. Step 38: when it is built: "Now", as its own commits.
+  Q16. Step 37: the object system takes the fields lock round the whole save (FieldsLock, CObjectWriter::Write), as
+      built: "Object system".
+  Q17. Step 37: every flag write stays an atomic read-modify-write, the 2 to 3% on OMalloc and free accepted: "Keep
+      all atomic".
   Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
       setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
       empty chunk kept, or emptied with its empty chunks given back (as built).  The default: emptied with its
