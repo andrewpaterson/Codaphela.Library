@@ -295,6 +295,9 @@ the pattern before the compiler's uses are touched.
    page, left to them (Q23) until my build on the other machine stopped at it; then (Q27) the 8 were given their
    homes: CommonLibraries e00e394ab, HCP65 e688fc1, HCP65-IDE cdcb627.  The check passes (3083 of 3083 written up),
    and the pages' new references resolve against the table of 12-06 but for CPPIF_MACRO_BODY, newer than it.
+   The full build then passed on the other machine, 2026-12-09, once two stale references in other sessions' pages
+   were put right (CommonLibraries e1e26f53f, HCP65-IDE 65beacd): 112072 symbols from 2348 units, the pages' cpp
+   blocks compiled, MkDocs strict, 17 warnings of plain names in others' pages.  Step 9 is built.
 
 
 Where each file goes (step 0)
