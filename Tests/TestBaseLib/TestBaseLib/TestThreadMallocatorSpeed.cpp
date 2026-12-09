@@ -8,6 +8,9 @@
 #include <unistd.h>
 #else
 #include "BaseLib/WindowsHeaders.h"
+//Define.h targets Windows XP, where psapi.h has only psapi.lib's GetProcessMemoryInfo; version 2 makes it kernel32's
+//K32GetProcessMemoryInfo (Windows 7 on), so nothing more is linked.
+#define PSAPI_VERSION 2
 #include <psapi.h>
 #endif // LINUX_GNU
 #include "BaseLib/Logger.h"
@@ -330,7 +333,7 @@ static int64 TestMallocatorLongResident(void)
 #else
 	PROCESS_MEMORY_COUNTERS	sCounters;
 
-	if (!K32GetProcessMemoryInfo(GetCurrentProcess(), &sCounters, sizeof(sCounters)))
+	if (!GetProcessMemoryInfo(GetCurrentProcess(), &sCounters, sizeof(sCounters)))
 	{
 		return 0;
 	}
