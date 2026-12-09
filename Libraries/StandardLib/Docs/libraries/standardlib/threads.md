@@ -403,7 +403,8 @@ Mine, asked one at a time with measurements.
 - MSVC's stack Ptr copy and drop on one thread is 41.6 ns to g++'s 34 on the same machine (2026-12-07): what is
   left is mostly the copy's side of [`CFreeList`], its Add.  A reciprocal multiply in place of its divide looked
   worth 1.8 ns more on MSVC; tried on g++ (2026-12-08) it was four instructions more and a tenth of a nanosecond
-  less, inside the noise, so it wasn't kept, and MSVC wasn't timed.
+  less, inside the noise, and on MSVC under Wine (2026-12-09) 26.2 ns median against 26.1 without it, so it wasn't
+  kept.
 - The contract's other half, that a class protects its own fields and which thread a function runs on, is checked
   by the IDE's Analyse command since 2026-12-08 (the plan's step 26): the thread objects are marked
   ([`BaseLib/ThreadRole.h`]), and ThreadRole reports a job waiting for its own thread, LockConsistency a field used on

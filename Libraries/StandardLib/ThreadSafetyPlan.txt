@@ -1946,6 +1946,12 @@ Steps
         freelist-reciprocal.patch (git apply, from CommonLibraries).  Its case was MSVC's divide, which question 3
         left untimed.  Put to the user: keep it (for MSVC, 4 more bytes a CFreeList on 32-bit hosts) or drop it.
         d4: threads.md's item says so.  MSVC under Wine wasn't built, as nothing was kept to build.
+      Timed on MSVC 2026-12-09 (question 6): TestStandardLib.sln Release MSVC-x64 built under Wine (~/msvc, MSVC
+        14.29) from HEAD and from HEAD with the patch; both build, and both runs of the whole suite pass under Wine.
+        A stack Ptr copy and drop (OBJECTS_SPEED=10 OBJECTS_SPEED_ONLY_COPIES), pinned to one core, 15 alternating
+        runs: without 23.3 ns least, 26.1 median; with 25.2 least, 26.2 median.  No gain on MSVC either (the code is
+        this machine's processor's, run natively; Wine supplies only the clock and the system calls).  Keeping or
+        dropping the patch put to the user, dropping recommended.
 
   35. Order of work.  29, 30, 31's d1, 33's d1 to d3 and 34 (d1, d3, d4) are decided and wait to be built; 32 is
       closed; 33's a, b and d wait for their first program.  Each step's pages are updated when it is done, and the
@@ -2010,7 +2016,8 @@ Decided 2026-12-09 (asked one at a time), not built:
   Q5. Step 30's first finding: a thread that ends empties its arena (takes back its remote frees, empties its front
       lists, gives its empty chunks back), and the long run checks the idle memory falls: "Empty it".  Done
       2026-12-09 (step 30); its cost put to the user.
-  Q6. Step 34's patch: "Time it on MSVC first", both builds, before keeping or dropping it.  MSVC here runs under
+  Q6. Step 34's patch: "Time it on MSVC first", both builds, before keeping or dropping it.  Timed 2026-12-09
+      (step 34): no gain; put to the user.  MSVC here runs under
       Wine (~/msvc), whose clock isn't Windows': its instruction counts, or the user's Windows machine for the clock.
   Q7. Step 30's second finding, realloc doubling about three times glibc's: "Look into it"; fixed if a slip, put to
       the user if the fix is a design change.  Done 2026-12-09: a slip in the measurement (step 30).
