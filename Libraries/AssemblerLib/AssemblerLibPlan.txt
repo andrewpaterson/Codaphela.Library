@@ -213,6 +213,21 @@ the pattern before the compiler's uses are touched.
    AssemblerLib asks for (its registers, their names and sizes, its kinds of entry); AssemblerLib names no processor.
    The records' file unchanged.  Checked: TestAssembler65Lib, TestCppCompiler65Lib, TestHCP65Lib, the IDE's
    debugger checks on both emulators.
+   Built 2026-12-09: CommonLibraries adea3551d, HCP65 b559d8f, HCP65-IDE 77ae4fd.  AssemblerLib's
+   CAsmDebugProcessor (AsmDebugProcessor.h) describes a processor: its number in the records, its name, its registers
+   (S first, ASM_DEBUG_S, at most ASM_DEBUG_REGISTERS) with their names and saved sizes, its kinds of entry.  The
+   records keep the processor (GetProcessor) and each function's entry as numbers, ASM_DEBUG_NO_PROCESSOR for none;
+   SetProcessor takes a description, used only to size a register AddSaved is given with no size.  Assembler65Lib's
+   Asm65DebugProcessor.h has EAsm65DebugProcessor, the register enums, EAsm65DebugEntry and CAsm65DebugProcessor, one
+   for each processor, given by number (Asm65DebugProcessor) or by an emulator's name (Asm65DebugProcessorNamed).
+   The assembler's directives read the names from it, and the IDE gets it from the emulator's processor name and the
+   walker from its number.  TestAsm65LinkerDebugProcessor tests the descriptions and the records with and without one.
+   Checked: the kernal's Asm65Object.cpp from HEAD and the working tree the same (16 sections, 14330 bytes) and
+   OS.SYS identical but for the folder's name; TestAssembler65Lib 2378, TestCppCompiler65Lib whole 270968,
+   TestCppCompilerLib 12199, TestEmulatorDebugLib 989, TestHCP65Lib 3471 (after both emulators were rebuilt),
+   TestBuildLib 1463, TestIndexLib 432, TestInspectionLib 373, the Lib65 suites and TestLibc65 on both processors, all
+   pass; the IDE's 134 building and debugger checks pass.  TestCppCompiler65Lib's count isn't fixed: the same build
+   run twice gave 270968 and 270950, so step 5's 270977 isn't a loss.
 6. TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestEmulatorDebugLib moved to HCP65 (Q4), with their
    CMakeLists.txt, solutions, README rows and pages (compiler/testing.md, compiler/design/test-suites.md).
 7. A check that it stays so: no library or test under CommonLibraries includes an HCP65 library, and CommonLibraries
@@ -479,3 +494,6 @@ Q19 (Step 5a.)  Q12's answer puts the processor parts in Assembler65Lib "behind 
     walker, and whoever reads records passes it in (Q5).  b. Registered at start up and looked up by the records'
     processor number.  c. The sizes written in the records, so AssemblerLib needs none; the records' file changes.
     My answer: a.
+    Asked again as step 5a started (2026-12-09): reading needs no size, as the file holds each saved register's; only
+    AddSaved fills one in when its caller gives 0, and its callers know their processor.  So the description could
+    have been left out, AssemblerLib keeping the processor and the kinds of entry as numbers.  My answer: still a.
