@@ -284,10 +284,10 @@ The limits of the least and fast types (`INT_LEAST8_MIN`, `INT_FAST32_MAX` ...),
 `WCHAR_MAX`, `WINT_MIN`, `WINT_MAX`, `SIG_ATOMIC_MIN` and `SIG_ATOMIC_MAX` aren't defined: a
 program that uses one is refused, the name not declared.
 
-`<inttypes.h>` has `stdint.h`'s types, the format macros for `printf` and `scanf` (`PRId8` to
-`PRIX64`, `SCNd8` to `SCNx64`, and their `LEAST`, `FAST`, `MAX` and `PTR` forms), `imaxdiv_t`,
+`<inttypes.h>` has `stdint.h`'s types, the format macros for [`printf`] and `scanf` ([`PRId8`] to
+[`PRIX64`], [`SCNd8`] to [`SCNx64`], and their `LEAST`, `FAST`, `MAX` and `PTR` forms), [`imaxdiv_t`],
 [`imaxabs`], [`imaxdiv`], [`strtoimax`] and [`strtoumax`].  The macros follow each processor's
-types: `PRId32` is `"ld"` on the W65C816, where [`int32_t`] is `long`, and `"d"` on the 65C64; the
+types: [`PRId32`] is `"ld"` on the W65C816, where [`int32_t`] is `long`, and `"d"` on the 65C64; the
 64 bit and `MAX` ones are `"lld"` on both.  Libc65 has no `scanf`, so the `SCN` macros are only
 there for the header's sake, and no wide character functions, so no `wcstoimax` or `wcstoumax`
 (`#!case TestLibc65StdioFormatMacros`).

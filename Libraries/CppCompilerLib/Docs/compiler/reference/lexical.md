@@ -629,7 +629,7 @@ joined string's ([lex.ext] p8): `"ab" "cd"_s` and `"ab"_s "cd"` are both `"abcd"
 `#!case LexUserDefinedLiteralSuffixesDifferRefused`, `#!case TestCPP65IRUserLiterals`.
 
 A name touching the end of a string is a suffix in C++14, so `"%"PRId64` is one user-defined
-literal and the macro `PRId64` is not replaced.  As g++ has it, the compiler replaces a macro
+literal and the macro [`PRId64`] is not replaced.  As g++ has it, the compiler replaces a macro
 written that way unless its name starts with `_`: `"%"PRId64` is `"%" "lld"`, while `"%"_fmt` is
 a user-defined literal even if `_fmt` is a macro `#!case TestCppTokeniserUserLiterals`.  `##`
 makes a suffix as writing it does: pasting `"x"` and `_s` gives `"x"_s`.
