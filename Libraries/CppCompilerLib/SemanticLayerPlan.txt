@@ -1828,6 +1828,9 @@ of the 5,858 conformance cases the same, TestCppCompilerLib 278,372 run, 0 faile
 	MemberEnumerator the class it is in, and 24f asks the type checker's own binder (mpcBinder->MemberEnumerator(
 	pcNode, &pcClass)).  No rebased commit's former friend reaches a member, and the compiler's 27 files either side
 	changed compile.
+	The listings were never compared for this rebase (the proof was put off, then closed on 2026-12-09): everything
+	built on it since has passed the whole suites (TestCppCompiler65Lib's 270,977, TestCppCompilerLib and the 65
+	suites on both processors, AssemblerLibPlan.txt's step 9), but a change to code no test checks would not show.
 
 
 Stage 25 (2026-12-06): the end.
