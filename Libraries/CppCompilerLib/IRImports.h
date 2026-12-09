@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __I_R_IMPORTS_H__
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/Mutex.h"
+#include "BaseLib/SharedMutex.h"
 #include "BaseLib/ConditionVariable.h"
 #include "IRModule.h"
 #include "NameSet.h"
@@ -79,7 +80,7 @@ protected:
 	CMutex				mcMutex;
 	CConditionVariable	mcTurnChanged;
 	size				muiTurn;		//The unit whose turn it is.
-	CMutex				mcModuleLock;	//Held shared by units finding functions before their turn, exclusive to export.
+	CSharedMutex		mcModuleLock;	//Held shared by units finding functions before their turn, exclusive to export.
 	size				muiMissed;		//Turns a unit missed a function exported after it looked (Missed).
 	size				muiStale;		//Units that found they had missed one before their turn (Arrive).
 	size				muiParked;		//Units that waited for their turn without a thread (Arrive).

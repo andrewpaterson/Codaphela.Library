@@ -534,6 +534,9 @@
     <ClCompile Include="TestSpinLock.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
+    <ClCompile Include="TestSharedMutex.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
     <ClCompile Include="TestRecursiveLock.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>

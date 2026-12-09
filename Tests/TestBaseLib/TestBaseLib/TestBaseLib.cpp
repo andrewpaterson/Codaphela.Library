@@ -116,6 +116,7 @@ void TestLinkedListBlock(void);
 void TestSafeLinkedListBlock(void);
 void TestMutex(void);
 void TestSpinLock(void);
+void TestSharedMutex(void);
 void TestRecursiveLock(void);
 void TestSharedLibrary(void);
 void TestLinkedListTemplate(void);
@@ -348,6 +349,7 @@ int __cdecl main(void)
 	TestLinkedList();
 	TestMutex();
 	TestSpinLock();
+	TestSharedMutex();
 	TestRecursiveLock();
 	TestSharedLibrary();
 	TestLinkedListBlock();

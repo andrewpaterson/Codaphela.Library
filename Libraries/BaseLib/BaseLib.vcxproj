@@ -249,6 +249,7 @@
     <ClInclude Include="IndexTreeRecursor.h" />
     <ClInclude Include="LinkedListBlock.h" />
     <ClInclude Include="Mutex.h" />
+    <ClInclude Include="SharedMutex.h" />
     <ClInclude Include="ConditionVariable.h" />
     <ClInclude Include="SharedLibrary.h" />
     <ClInclude Include="NativeThread.h" />
@@ -691,6 +692,9 @@
     <ClCompile Include="Mutex_Windows.cpp" />
     <ClCompile Include="Mutex_Linux.cpp" />
     <ClCompile Include="Mutex_65C64.cpp" />
+    <ClCompile Include="SharedMutex_Windows.cpp" />
+    <ClCompile Include="SharedMutex_Linux.cpp" />
+    <ClCompile Include="SharedMutex_65C64.cpp" />
     <ClCompile Include="ConditionVariable_Windows.cpp" />
     <ClCompile Include="ConditionVariable_Linux.cpp" />
     <ClCompile Include="ConditionVariable_65C64.cpp" />

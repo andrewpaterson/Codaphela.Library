@@ -762,6 +762,9 @@
     <ClInclude Include="Mutex.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
+    <ClInclude Include="SharedMutex.h">
+      <Filter>Source\Thread</Filter>
+    </ClInclude>
     <ClInclude Include="ConditionVariable.h">
       <Filter>Source\Thread</Filter>
     </ClInclude>
@@ -2121,6 +2124,15 @@
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="Mutex_65C64.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="SharedMutex_Windows.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="SharedMutex_Linux.cpp">
+      <Filter>Source\Thread</Filter>
+    </ClCompile>
+    <ClCompile Include="SharedMutex_65C64.cpp">
       <Filter>Source\Thread</Filter>
     </ClCompile>
     <ClCompile Include="ConditionVariable_Windows.cpp">

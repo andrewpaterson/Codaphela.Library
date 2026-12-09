@@ -22,7 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #define __HEADER_FILE_MAP_H__
 #include "BaseLib/MapStringTemplate.h"
 #include "BaseLib/LinkedListTemplate.h"
-#include "BaseLib/Mutex.h"
+#include "BaseLib/SharedMutex.h"
 #include "HeaderFile.h"
 
 
@@ -38,7 +38,7 @@ class CHeaderFileMap
 protected:
 	CHeaderFilePtrMap	mcFileMap;
 	CHeadFileList		mcFileList;
-	CMutex				mcMutex;
+	CSharedMutex		mcMutex;
 
 public:
 	void			Init(void);
