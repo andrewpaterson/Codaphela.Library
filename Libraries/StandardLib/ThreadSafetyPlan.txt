@@ -2103,6 +2103,10 @@ Steps
         waits for a program whose threads share stored objects (step 33's a, b and d wait for the same one).
         Or: planned now as a step of its own.
       Order: a1 to a7 as one commit with their tests, after questions 11 and 12; then question 11's choice.
+      Decided 2026-12-09 (asked one at a time): question 11, "Rule + Debug check" (the recommended: the rule beside
+        the Free rule, and CObjectsFieldsLock with a Debug report of a way in while one is held); question 12, "Plan it
+        now": the saves out of the objects lock planned as a step of its own, designed without a program to check it
+        against, and put to the user before it is built.
 
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
@@ -2173,6 +2177,9 @@ Decided 2026-12-09 (asked one at a time), not built:
       whose Save takes that lock): "Fix it in code", so that an assignment never waits on the object system's lock.
       To be designed and planned first, and put to the user before it is built.  Planned 2026-12-09 (step 37), with
       its questions 11 and 12.
+  Q11. Step 37: a thread holding the lock its class's Save takes, coming into the object system: "Rule + Debug check".
+  Q12. Step 37: the saves out of the objects lock: "Plan it now", as a step of its own, put to the user before it is
+      built.
   Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
       setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
       empty chunk kept, or emptied with its empty chunks given back (as built).  The default: emptied with its
