@@ -453,7 +453,8 @@ written as if it were loaded at 0, and the IDE moves them to where the kernal lo
 
 `hcp65build` writes the debug information beside the program, its name with `.debug` added:
 `hello.exe.debug`, `OS.SYS.debug`, `UART.DRV.debug`.  [`CAsmDebugInfo`] writes and reads it; a
-debugger written in C++ can link Assembler65Lib and read it with that.
+debugger written in C++ can link AssemblerLib and read it with that, and Assembler65Lib for what the
+records' numbers are on the 65's processors ([`Asm65DebugProcessor`]).
 
 The file is a BaseLib chunk file ([`CChunkFile`]): a header, then named chunks, each read by its
 name, in the order below (the chunk file's own headers, indices and table of names are BaseLib's).

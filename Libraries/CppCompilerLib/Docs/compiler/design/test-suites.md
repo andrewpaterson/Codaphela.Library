@@ -287,6 +287,9 @@ cycles.
 - Each processor writes its own `Output/<target>`, and an unknown argument exits 2 instead of quietly running the
   65C64 (2026-11-14).
 - The 65 suites are built and run in Release only, on both processors (2026-11-08 and 2026-11-19).
+- TestBaseLib65, TestStandardLib65 and TestSupportLib65 are HCP65's (`HCP65/Tests`), as they link its libraries,
+  so CommonLibraries builds and tests with no HCP65 beside it; they read CommonLibraries' libraries and test projects
+  from there (2026-12-09, [AssemblerLib](assemblerlib.md)).
 
 ## Not done
 

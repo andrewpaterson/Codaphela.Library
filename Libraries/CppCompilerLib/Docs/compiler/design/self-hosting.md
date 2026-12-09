@@ -1,7 +1,8 @@
 # Self-Hosting
 
 My goal (2026-10-31): "the C++ compiler needs to be self hosted on an '816".  The compiler is
-CppCompilerLib, Assembler65Lib's assembler and linker, and the BaseLib under them; self-hosted, the same program
+CppCompilerLib with HCP65's CppCompiler65Lib (its 65 back ends), AssemblerLib with Assembler65Lib's assembler and
+linker, and the BaseLib under them; self-hosted, the same program
 that compiles for the W65C816 on a PC is compiled for the W65C816 and runs there.  There is no plan file: this page
 is the goal's design, where it stands and what is left.  How the W65C816 target itself is built is [W65C816 Back
 End Design](w65c816.md).
