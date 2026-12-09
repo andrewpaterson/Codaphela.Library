@@ -235,6 +235,7 @@ static SCPPReservedWord gasCPPReservedWords[] =
 	{ "__alignof", CT___alignof__ },
 	{ "__wchar_t", CT_wchar_t },
 	{ "__nullptr", CT_nullptr },
+	{ "__null", CT_nullptr },	//g++'s NULL in C++, <stddef.h>'s: a null pointer constant (HCP65-IDE IncludesPlan.txt H7).
 
 	{ NULL, NUM_CPP_TOKENS }
 };

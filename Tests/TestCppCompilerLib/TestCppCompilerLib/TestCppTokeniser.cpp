@@ -134,7 +134,7 @@ void TestCppTokeniserKeywordList(void)
 	size	uiContextual;
 	bool	bPunctuator;
 
-	AssertSize(73 + 11 + 30 + 13 + 2, NumCPPKeywords());
+	AssertSize(73 + 11 + 30 + 14 + 2, NumCPPKeywords());
 	AssertString("alignas", GetCPPKeyword(0));
 	AssertString("while", GetCPPKeyword(72));
 	AssertString("final", GetCPPKeyword(NumCPPKeywords() - 2));
