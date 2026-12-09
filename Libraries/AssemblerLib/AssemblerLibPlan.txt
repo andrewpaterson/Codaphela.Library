@@ -534,12 +534,18 @@ Q20 (Step 7.)  Step 7's rule, no library or test under CommonLibraries including
     project and TestBaseLib.hcp65card, all HCP65's, the IDE's run of TestBaseLib on the HCP65.  a. Allowed: only the
     HCP65C816 platform builds them, no native build needs HCP65, and the check says so.  b. TestBaseLib's HCP65 build
     moves to an HCP65 project, the IDE's checks and pages with it.
-    Built with a, to be answered.
+    Built with a.  My answer (2026-12-09): b, in a new HCP65/Tests/TestBaseLibHCP65 (not beside the Lib65 suite in
+    TestBaseLib65): its own solution and project, BaseLib, TestLib and Libc65 built for HCP65C816 only, naming
+    TestBaseLib's sources and data where they are; the card, the run configuration and the HCP65 IDE's files move
+    there, and TestBaseLib loses its HCP65C816 platform.  A test file added to TestBaseLib is added there too; the
+    IDE's checks copy the new folder.
 Q21 (Step 6.)  Sweep.py, CompilerProof.py and CompilerMeasure.py are CommonLibraries' and run HCP65's 65 suites.
     a. They stay, as step 5 left the compiler's tools, finding the suites in ../HCP65/Tests; nothing builds them.
     b. They move to HCP65/Tests.
-    Built with a, to be answered.
+    Built with a.  My answer (2026-12-09): b.  CompilerProof.py and CompilerMeasure.py move whole; Sweep.py is split,
+    CommonLibraries keeping a sweep of its own suites and HCP65's sweeping the rest with the same code (imported from
+    CommonLibraries'), each with its own results.
 Q22 (Step 7.)  Without HCP65, Visual Studio's build of TestBaseLib.sln meets its Libc65 row's missing project, though
     no MSVC platform builds it; MSBuild hasn't been tried so.  a. Tried in step 9 under Wine (msbuild160), from a copy
     of CommonLibraries alone.  b. Left: the check covers the native builds, and Windows builds have HCP65 beside them.
-    To be answered.
+    My answer (2026-12-09): a.
