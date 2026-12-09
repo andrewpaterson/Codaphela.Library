@@ -1,4 +1,3 @@
-#include "BaseLib/GlobalMemory.h"
 #include "WindowLib/TextBackgrounds.h"
 #include "TestLib/Assert.h"
 

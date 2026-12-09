@@ -24,7 +24,6 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #ifndef __MESH_UV_CONFORMAL_H__
 #define __MESH_UV_CONFORMAL_H__
 #include "BaseLib/Float32Vec2.h"
-#include "MeshDefines.h"
 
 
 class SFloat32Vec3;

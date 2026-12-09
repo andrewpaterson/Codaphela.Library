@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __CHUNK_FILE_H__
 #define __CHUNK_FILE_H__
 #include "ChunkFileHeader.h"
-#include "ChunkFileGeneral.h"
 #include "FileBasic.h"
 #include "MapStringInt.h"
 #include "ChunkStack.h"

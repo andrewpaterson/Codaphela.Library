@@ -25,6 +25,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "Objects.h"
 #include "ObjectReader.h"
 #include "ExternalObjectDeserialiser.h"
+#include "ObjectFileGeneral.h"
 
 
 //////////////////////////////////////////////////////////////////////////

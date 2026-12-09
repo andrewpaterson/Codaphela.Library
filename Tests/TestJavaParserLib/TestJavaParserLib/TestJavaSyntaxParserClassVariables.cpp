@@ -1,4 +1,3 @@
-#include "BaseLib/TypeNames.h"
 #include "TestLib/Assert.h"
 #include "JavaParserLib/JavaTokenParserEnvironment.h"
 #include "JavaParserLib/JavaSyntaxParser.h"

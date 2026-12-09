@@ -1,5 +1,4 @@
 #include "BaseLib/FixedPoint.h"
-#include "BaseLib/GeometricTypes.h"
 #include "RasterLib/RasterCamera.h"
 #include "RasterLib/RasterDivide.h"
 #include "RasterLib/RasterMesh.h"

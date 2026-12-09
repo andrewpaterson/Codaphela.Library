@@ -20,8 +20,17 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #ifndef __I_R_PIPELINE_H__
 #define __I_R_PIPELINE_H__
-#include "BaseLib/PrimitiveTypes.h"
 #include "IRPasses.h"
+#include "IROptimiserAddresses.h"
+#include "IROptimiserBlocks.h"
+#include "IROptimiserCounters.h"
+#include "IROptimiserDivisions.h"
+#include "IROptimiserFolding.h"
+#include "IROptimiserIdioms.h"
+#include "IROptimiserLoops.h"
+#include "IROptimiserMemory.h"
+#include "IROptimiserPromotion.h"
+#include "IROptimiserRanges.h"
 
 
 //The optimiser's passes, a row each: its name (IRP_Name in the enum, and the function of that name in its group),

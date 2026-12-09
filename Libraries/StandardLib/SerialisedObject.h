@@ -21,7 +21,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __SERIALISED_OBJECT_H__
 #define __SERIALISED_OBJECT_H__
 #include "BaseLib/IndexedGeneral.h"
-#include "ObjectFileGeneral.h"
 
 
 //The serialised name maps onto the output of FileWriter.

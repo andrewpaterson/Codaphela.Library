@@ -23,7 +23,6 @@ along with Codaphela MicroprocessorLib.  If not, see <http://www.gnu.org/license
 #include "Passive.h"
 #include "PowerOutPort.h"
 #include "PowerInPort.h"
-#include "PowerPinNames.h"
 
 
 class CTimeline;

@@ -21,7 +21,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef __OBJECT_IO_H__
 #define __OBJECT_IO_H__
 #include "BaseLib/IndexedGeneral.h"
-#include "ObjectFileGeneral.h"
 
 
 class CChars;

@@ -1,4 +1,8 @@
 #include "W65C816InstructionCycleFactory.h"
+#include "W65CompoundAddress.h"
+#include "W65Execute.h"
+#include "W65ExecuteIf16Bit.h"
+#include "W65ExecuteIf8Bit.h"
 
 
 //The W65C816S instruction functions are members of CW65C816, the operations call CW65CCore.

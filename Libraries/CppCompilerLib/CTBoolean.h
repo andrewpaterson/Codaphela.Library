@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_T_BOOLEAN_H__
 #define __C_T_BOOLEAN_H__
 #include "CppToken.h"
+#include "GeneralToken.h"
 
 
 class CCTBoolean : public CCPPToken

@@ -25,6 +25,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "FileIO.h"
 #include "Logger.h"
 #include "FileHeader.h"
+#include "Version.h"
 
 
 //////////////////////////////////////////////////////////////////////////

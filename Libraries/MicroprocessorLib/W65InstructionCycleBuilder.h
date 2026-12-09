@@ -6,22 +6,14 @@
 
 //Addressing
 #include "W65AbsoluteAddress.h"
-#include "W65AbsoluteAddressHigh.h"
-#include "W65AbsoluteAddressLowPlusXLow.h"
-#include "W65AbsoluteAddressLowPlusYLow.h"
 #include "W65AddressBank.h"
-#include "W65AddressOffset.h"
 #include "W65ConstantOffset.h"
 #include "W65DataBank.h"
-#include "W65DirectOffset.h"
 #include "W65DirectPage.h"
 #include "W65InterruptAddress.h"
 #include "W65NewProgramBank.h"
 #include "W65NewProgramCounter.h"
 #include "W65ProgramBank.h"
-#include "W65ProgramCounter.h"
-#include "W65SignedData.h"
-#include "W65SignedDataLow.h"
 #include "W65StackPointer.h"
 #include "W65XIndex.h"
 #include "W65YIndex.h"
@@ -29,12 +21,6 @@
 //Operations
 #include "W65DecrementStackPointer.h"
 #include "W65DoneInstruction.h"
-#include "W65DoneInstructionIf8Bit.h"
-#include "W65DoneInstructionIfEmulation.h"
-#include "W65DoneInstructionIf16Bit.h"
-#include "W65Execute.h"
-#include "W65ExecuteIf8Bit.h"
-#include "W65ExecuteIf16Bit.h"
 #include "W65IncrementProgramCounter.h"
 #include "W65IncrementStackPointer.h"
 #include "W65InternalFirst.h"
@@ -46,13 +32,9 @@
 #include "W65ReadDataHigh.h"
 #include "W65ReadDataBank.h"
 #include "W65ReadDirectOffset.h"
-#include "W65ReadOpcode.h"
-#include "W65ReadProcessorStatus.h"
 #include "W65ReadProgramBank.h"
 #include "W65ReadProgramCounterHigh.h"
 #include "W65ReadProgramCounterLow.h"
-#include "W65RestoreAbortValues.h"
-#include "W65SetProgramBank.h"
 #include "W65SetProgramCounter.h"
 #include "W65WaitOperation.h"
 #include "W65WriteAbsoluteAddressHigh.h"
@@ -65,19 +47,37 @@
 #include "W65WriteProgramCounterLow.h"
 
 //Notes
-#include "W65NoteOne.h"
-#include "W65NoteTwo.h"
 #include "W65NoteThree.h"
 #include "W65NoteFour.h"
-#include "W65NoteSix.h"
 #include "W65NoteSeven.h"
 
-#include "W65InstructionCycles.h"
 #include "W65NoteDecimal.h"
 #include "W65DoneInstructionIfBinary.h"
-#include "W65DoneInstructionIfSamePage.h"
 #include "W65BranchAddress.h"
-#include "W65CompoundAddress.h"
+
+
+class CW65AbsoluteAddressHigh;
+class CW65AbsoluteAddressLowPlusXLow;
+class CW65AbsoluteAddressLowPlusYLow;
+class CW65DirectOffset;
+class CW65ProgramCounter;
+class CW65SignedData;
+class CW65SignedDataLow;
+class CW65DoneInstructionIf8Bit;
+class CW65DoneInstructionIfEmulation;
+class CW65DoneInstructionIf16Bit;
+class CW65Execute;
+class CW65ExecuteIf8Bit;
+class CW65ExecuteIf16Bit;
+class CW65ReadProcessorStatus;
+class CW65RestoreAbortValues;
+class CW65SetProgramBank;
+class CW65NoteOne;
+class CW65NoteTwo;
+class CW65NoteSix;
+class CW65BusCycle;
+class CW65InstructionCycles;
+class CW65DoneInstructionIfSamePage;
 
 
 //Helpers to describe the bus cycles of an instruction.  Shared by the W65C02S and W65C816S

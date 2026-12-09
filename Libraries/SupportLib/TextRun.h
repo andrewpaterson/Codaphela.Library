@@ -23,7 +23,6 @@ along with Codaphela MeshLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/Constructable.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "ColourARGB32.h"
-#include "TextStyle.h"
 #include "TextDrawable.h"
 
 

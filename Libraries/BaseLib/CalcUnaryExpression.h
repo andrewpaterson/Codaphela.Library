@@ -24,6 +24,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #define __CALC_UNARY_EXPRESSION_H__
 #include "CalcOperator.h"
 #include "CalcExpression.h"
+#include "CalculatorError.h"
 
 
 class CCalcUnaryExpression : public CCalcExpression

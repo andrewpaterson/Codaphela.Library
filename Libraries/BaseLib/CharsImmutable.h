@@ -23,7 +23,6 @@ Microsoft Windows is Copyright Microsoft Corporation
 #ifndef __CHARS_IMMUTABLE_H__
 #define __CHARS_IMMUTABLE_H__
 #include "Mallocator.h"
-#include "ExternalString.h"
 
 
 #define MAX_EMBEDDED_CHARS	12

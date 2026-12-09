@@ -1,5 +1,6 @@
 #include "IndexTreeMemoryAccess.h"
 #include "IndexTreeMemoryIterator.h"
+#include "PointerFunctions.h"
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -1,4 +1,3 @@
-#include "BaseLib/GlobalMemory.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/FontColours.h"
 #include "SupportLib/FontFamily.h"

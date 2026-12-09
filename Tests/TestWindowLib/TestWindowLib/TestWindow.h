@@ -1,6 +1,5 @@
 #ifndef __TEST_WINDOW_H__
 #define __TEST_WINDOW_H__
-#include "BaseLib/GlobalMemory.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "WindowLib/Window.h"

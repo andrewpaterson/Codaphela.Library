@@ -21,6 +21,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #ifndef __C_T_LONG_LONG_H__
 #define __C_T_LONG_LONG_H__
 #include "CTNumber.h"
+#include "GeneralToken.h"
 
 
 class CCTLongLong : public CCTNumber

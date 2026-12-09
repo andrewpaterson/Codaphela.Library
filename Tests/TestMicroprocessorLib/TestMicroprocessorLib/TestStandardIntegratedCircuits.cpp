@@ -8,6 +8,7 @@
 #include "MicroprocessorLib/DTypeFlipFlopPins.h"
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/Voltage.h"
+#include "MicroprocessorLib/Units.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
 

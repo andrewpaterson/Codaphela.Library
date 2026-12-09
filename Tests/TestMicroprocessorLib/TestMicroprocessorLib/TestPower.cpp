@@ -4,6 +4,7 @@
 #include "MicroprocessorLib/ResetSupervisor.h"
 #include "MicroprocessorLib/LongTime.h"
 #include "MicroprocessorLib/PowerInPort.h"
+#include "MicroprocessorLib/PowerPinNames.h"
 #include "TestCircuitBoard.h"
 #include "TestLib/Assert.h"
 

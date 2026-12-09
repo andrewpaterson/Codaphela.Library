@@ -14,6 +14,7 @@
 #include "SupportLib/FontColours.h"
 #include "SupportLib/ImageAccessorCreator.h"
 #include "SupportLib/ImageColourConverter.h"
+#include "SupportLib/TextStyle.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
 

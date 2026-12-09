@@ -24,7 +24,6 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "W65Address.h"
 #include "TraceValue.h"
 #include "W65BCDResult.h"
-#include "CPUFlags.h"
 
 
 class CTimeline;

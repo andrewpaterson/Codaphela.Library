@@ -27,6 +27,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "W65CCore.h"
 #include "Timeline.h"
 #include "W65CPins.h"
+#include "CPUFlags.h"
 
 
 //////////////////////////////////////////////////////////////////////////

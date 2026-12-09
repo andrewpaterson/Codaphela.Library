@@ -1,4 +1,3 @@
-#include "BaseLib/GlobalMemory.h"
 #include "BaseLib/NameMatcher.h"
 #include "TestLib/Assert.h"
 

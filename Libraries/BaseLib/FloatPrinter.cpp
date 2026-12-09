@@ -1,5 +1,4 @@
 #include "LogString.h"
-#include "StringHelper.h"
 #include "IntegerHelper.h"
 #include "Number.h"
 #include "NumberControl.h"

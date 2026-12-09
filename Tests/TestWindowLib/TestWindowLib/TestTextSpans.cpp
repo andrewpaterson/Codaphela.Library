@@ -1,4 +1,3 @@
-#include "BaseLib/GlobalMemory.h"
 #include "BaseLib/TextDocument.h"
 #include "WindowLib/TextSpans.h"
 #include "WindowLib/TextBackgrounds.h"
