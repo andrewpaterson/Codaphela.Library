@@ -230,11 +230,42 @@ the pattern before the compiler's uses are touched.
    run twice gave 270968 and 270950, so step 5's 270977 isn't a loss.
 6. TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestEmulatorDebugLib moved to HCP65 (Q4), with their
    CMakeLists.txt, solutions, README rows and pages (compiler/testing.md, compiler/design/test-suites.md).
+   Built 2026-12-09: CommonLibraries e896ac7ea, HCP65 2b19aff, HCP65-IDE 5e26dfb.  The four are in HCP65/Tests, at the
+   depth they were at in CommonLibraries/Tests, so their projects, solutions and CMakeLists.txt swap the two
+   repositories' paths and use HCP65.props; TestProject65 and TestFatW65C816Layout find CommonLibraries' libraries and
+   test projects from there, and TestDebugServer TestMicroprocessorLib's Test65C64Context.  TestLibc65 uses TestTarget65
+   from TestBaseLib65 beside it.  Sweep.py, CompilerProof.py and CompilerMeasure.py stay in CommonLibraries and find
+   the 65 suites in HCP65 (Q21); IncludesRun.py lists them there, and TestCppCompiler65Lib, which step 5 missed.  None
+   of them had a README row.  Checked, built fresh from HCP65/Tests: TestBaseLib65 1223 and 1221, TestStandardLib65
+   511 and 509, TestSupportLib65 508 and 504 (the 65C64 and the W65C816), TestEmulatorDebugLib 989, TestLibc65 155337
+   and 155397, all pass, as in step 5a.  No IDE check names the four by path, so none was run.
 7. A check that it stays so: no library or test under CommonLibraries includes an HCP65 library, and CommonLibraries
    builds and runs its tests from a checkout with no HCP65 beside it.
+   Built 2026-12-09: CommonLibraries 33f7f8add and 2e59d110b, HCP65 73bd662.  Tests/CheckAlone.py reads every file
+   CommonLibraries has (git's, or a walk) and fails on an include of an HCP65 library, an HCP65 folder in CMake, an
+   item, reference or include path into HCP65 in a project, or an HCP65 project a solution builds, but for what only
+   the HCP65C816 platform builds (Q20); the site's checks run it (web.py).  -build <dir> copies CommonLibraries alone
+   and builds and runs every CMake project of its Tests, Tools and CMake/Tests.  It found EmulatorDebugLib's four
+   unused include paths into HCP65/Libraries, gone now, and, from the copy, that vcxproj_sources failed on an item
+   missing from disk before reading the exclusions that leave it out of GCC-x64 (TestBaseLib's HCP65C816 .asm items):
+   it now fails only when none does (a missing file that is built still fails, in the project's folder or by a `..`
+   path).  Checked: the check passes on the tree and finds 83 places in HEAD before step 6; from the copy, TestBaseLib
+   327250, TestCppCompilerLib 12199, TestGerberLib 3457, TestInputLib 391, TestJavaParserLib 1417,
+   TestMicroprocessorLib 9494, TestOldDragonLib 3901, TestProceduralLib 3246, TestRasterLib 92654, TestSceneViewLib
+   334, TestStandardLib 82528, TestSupportLib 82504, TestThreadLib 17965, TestVulkanLib 116079, TestVulkanWindowLib
+   812, TestWindowLib 26200, CMake/Tests/Solution, all pass, and PNGToSFT and RenderSong build.
 8. The pages: AssemblerLib's and CppCompiler65Lib's design pages, assembler.md's toolchain table and its "rest of
    the library", CppCompilerLib's and EmulatorDebugLib's pages, MicroprocessorLib's, and CommonLibraries' and HCP65's
    CLAUDE.md.
+   Built 2026-12-09: CommonLibraries b5623edc6, HCP65 8f098dd (and the CLAUDE.md lines in steps 6 and 7).
+   assemblerlib.md says the split is done, with its last decisions and Q10's names as what isn't done;
+   assembler.md's toolchain table gives CppCompiler65Lib its row; self-hosting.md, the design index, debug.md and
+   test-suites.md say where the parts are.  CppCompiler65Lib's, EmulatorDebugLib's and MicroprocessorLib's pages said
+   nothing the steps changed.  Checked: check_files, check_project_items and the page references (hcp65index
+   -resolve): what it doesn't find in the changed pages is only what is newer than the symbol table of 2026-12-06, for
+   step 9's site build.  check_test_coverage fails on five tests other sessions added on 2026-12-08 with no page
+   (TestCppIndexMacroBodies, TestIROptimiserNarrowedComparisonPhi, TestCPP65IRObjectCopies,
+   TestLibc65StdioFormatMacros, TestLibc65SoftFloatMathFloatForms), which step 9's site build will meet too.
 9. Everything again: TestCppCompilerLib, TestCppCompiler65Lib, the Lib65 suites on both processors,
    TestEmulatorDebugLib, TestMicroprocessorLib, TestAssembler65Lib, TestLibc65, the kernal and boot, TestHCP65Lib and
    its cards, both emulators, TestBuildLib, TestIndexLib, TestInspectionLib, all of the IDE's checks, and the
@@ -497,3 +528,18 @@ Q19 (Step 5a.)  Q12's answer puts the processor parts in Assembler65Lib "behind 
     Asked again as step 5a started (2026-12-09): reading needs no size, as the file holds each saved register's; only
     AddSaved fills one in when its caller gives 0, and its callers know their processor.  So the description could
     have been left out, AssemblerLib keeping the processor and the kinds of entry as numbers.  My answer: still a.
+
+Q20 (Step 7.)  Step 7's rule, no library or test under CommonLibraries including an HCP65 library, meets TestBaseLib's
+    HCP65C816 configuration (TestBaseLibOnHCP65Plan): TestBaseLib.sln's Libc65 row, the UserLib .asm items in its
+    project and TestBaseLib.hcp65card, all HCP65's, the IDE's run of TestBaseLib on the HCP65.  a. Allowed: only the
+    HCP65C816 platform builds them, no native build needs HCP65, and the check says so.  b. TestBaseLib's HCP65 build
+    moves to an HCP65 project, the IDE's checks and pages with it.
+    Built with a, to be answered.
+Q21 (Step 6.)  Sweep.py, CompilerProof.py and CompilerMeasure.py are CommonLibraries' and run HCP65's 65 suites.
+    a. They stay, as step 5 left the compiler's tools, finding the suites in ../HCP65/Tests; nothing builds them.
+    b. They move to HCP65/Tests.
+    Built with a, to be answered.
+Q22 (Step 7.)  Without HCP65, Visual Studio's build of TestBaseLib.sln meets its Libc65 row's missing project, though
+    no MSVC platform builds it; MSBuild hasn't been tried so.  a. Tried in step 9 under Wine (msbuild160), from a copy
+    of CommonLibraries alone.  b. Left: the check covers the native builds, and Windows builds have HCP65 beside them.
+    To be answered.
