@@ -290,8 +290,10 @@ the pattern before the compiler's uses are touched.
    The website's build: every check before the index passed (check_project_items, check_files, CheckAlone.py, the
    decode, the tables' tests), but hcp65index was killed for memory twice on the 7.4 GB machine (in its 5000M scope
    at its 16 threads, then the machine short at 2), so the references, the examples and MkDocs weren't checked.
-   check_test_coverage, left out of it, fails only on 7 tests other sessions added on 2026-12-08 and 09 without a
-   page, which I leave to them (Q23).
+   check_test_coverage, left out of it, failed only on tests other sessions added on 2026-12-08 and 09 without a
+   page, left to them (Q23) until my build on the other machine stopped at it; then (Q27) the 8 were given their
+   homes: CommonLibraries e00e394ab, HCP65 e688fc1, HCP65-IDE cdcb627.  The check passes (3083 of 3083 written up),
+   and the pages' new references resolve against the table of 12-06 but for CPPIF_MACRO_BODY, newer than it.
 
 
 Where each file goes (step 0)
