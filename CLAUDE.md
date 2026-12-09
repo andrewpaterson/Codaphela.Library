@@ -121,6 +121,10 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   are HCP65's TestCppCompiler65Lib (`../HCP65/CLAUDE.md`).  A suite whose main runs its files through TestLib's
   `TestFiles.h` runs them as processes side by side with `python3 Tests/RunParallel.py <suite folder> -jobs 12`
   (`-exe` names the binary; the totals are added up into one `Log.txt`), the long files in parts.
+- A new test of the compiler (a test function TestCppCompilerLib's, TestCppCompiler65Lib's or TestLibc65's files run,
+  or a conformance case) needs a home on a page before the site builds: its name in the `<!-- tests ... -->` comment
+  of the section that writes it up, with a sentence and `` `#!case Name` `` there.  Check before committing with
+  `cd ../HCP65/Website && .venv/bin/python tools/check_test_coverage.py` (a fraction of a second; `-left` lists them).
 - "All tests, all configurations": every native suite 32- and 64-bit, Debug and Release, plus 64-bit ASan and the
   Size16 builds; HCP65's TestCppCompiler65Lib Release x64 only; the `65` suites Release on the 65C64 and the W65C816
   (argument `W65C816`); TestLibc65 also on the W65C816; the apps built Release x64, not run.  Show the matrix and wait
