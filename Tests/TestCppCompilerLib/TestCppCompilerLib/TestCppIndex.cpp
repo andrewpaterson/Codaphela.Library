@@ -1477,6 +1477,62 @@ int Missing(void) { return giMissing; }\n");
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The flags of pcSymbol's first place on iLine (0 based), 0xFFFF if it
+// has none there.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint16 GetCppIndexFlags(CCPPIndexSymbol* pcSymbol, int iLine)
+{
+	size				i;
+	SCPPIndexLocation*	psLocation;
+
+	for (i = 0; pcSymbol && (i < pcSymbol->NumLocations()); i++)
+	{
+		psLocation = pcSymbol->GetLocation(i);
+		if (psLocation->iLine == iLine)
+		{
+			return psLocation->uiFlags;
+		}
+	}
+	return 0xFFFF;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A typedef's and an alias's declarations are marked CPPIF_TYPEDEF, a
+// flag past the first eight (HCP65-IDE IncludesPlan.txt H12); a class's
+// and the names' uses aren't.  A place is still 24 bytes.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCppIndexTypedefFlag(void)
+{
+	CCPPIndex	cIndex;
+
+	AssertSize(24, sizeof(SCPPIndexLocation));
+	cIndex.Init();
+	IndexText(&cIndex, "T.cpp", "\
+class CFoo { };\n\
+typedef CFoo CBar;\n\
+using CBaz = CFoo;\n\
+template<class T> using TList = T*;\n\
+CBar gcBar;\n\
+CBaz gcBaz;\n\
+TList<CFoo> gpcList;\n", true);
+
+	AssertTrue((GetCppIndexFlags(cIndex.FindSymbol("CBar"), 1) & CPPIF_TYPEDEF) != 0);
+	AssertTrue((GetCppIndexFlags(cIndex.FindSymbol("CBaz"), 2) & CPPIF_TYPEDEF) != 0);
+	AssertTrue((GetCppIndexFlags(cIndex.FindSymbol("TList"), 3) & CPPIF_TYPEDEF) != 0);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("CFoo"), 0) & CPPIF_TYPEDEF);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("CBar"), 4) & CPPIF_TYPEDEF);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("CBaz"), 5) & CPPIF_TYPEDEF);
+	AssertInt(0, GetCppIndexFlags(cIndex.FindSymbol("TList"), 6) & CPPIF_TYPEDEF);
+	cIndex.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestCppIndexUsageTypes(void)
@@ -3242,6 +3298,7 @@ void TestCppIndex(void)
 	TestCppIndexBodies();
 	TestCppIndexContainers();
 	TestCppIndexUsageTypes();
+	TestCppIndexTypedefFlag();
 	TestCppIndexSemanticPassWarnings();
 	TestCppIndexOverrides();
 	TestCppIndexRemoveFile();
