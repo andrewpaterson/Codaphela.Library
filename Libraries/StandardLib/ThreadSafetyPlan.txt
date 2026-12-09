@@ -2159,6 +2159,110 @@ Steps
         now": the saves out of the objects lock planned as a step of its own, designed without a program to check it
         against, and put to the user before it is built.
 
+  38. Saves outside the object system's lock (question 12).  PLANNED 2026-12-09; questions 13 to 15 to the user
+      before it is built.
+      The problem.  Step 37 made an assignment never wait, and question 11 made the rest a rule with a Debug check:
+      a thread holding a CObjectsFieldsLock doesn't come into the object system, because a save holds the object
+      system's lock and then takes the fields lock, and the thread would be taking them the other way round.  The
+      rule is real work for a class whose threads must read a Ptr field, or point one, while they hold the lock
+      over its other fields.  Question 12 asked for the change that lifts it: saves that take the fields lock first
+      and the object system's lock after, the order the threads take them in, so the two can never wait for each
+      other.
+      Where objects are saved today, all with the object system's lock held:
+        CObjects::Flush, each dirty object's CBaseObject::Flush (ObjectsFlush, a program's save).
+        CBaseObject::Flush called on one object (a program's).
+        CObjects::EvictInMemory's SaveDirtyInMemory (refused while another thread holds a stack Ptr: step 33).
+        CObjects::Destroy, the objects changed by destroying others saved (Objects.cpp, inside a Kill of a stored
+          object, a writer begun by the program).
+        CObjects::SaveStoredDirty, a dirty stored object saved as it is freed (RemoveBatch and WaitToBeFreed, inside
+          the walks that free, so inside any writer that frees).
+        LogicalDirty, where the database is written through to (CObjects::IsWriteThrough): every pointer pointed at
+          an object saves it; there nothing reads, so that is level 1.
+      What a save needs from the object system: the object's index and name, its pointers' objects' indexes, its heap
+        froms (CObjectWriter::WriteHeapFroms), its embedded objects; all of which other threads' writers change.  So
+        a save is a writer (or at least a reader), and stays inside the object system's lock: what moves is when the
+        fields lock is taken, not whether the save holds the object system's lock.
+      The database is already safe for threads: CCodabase holds its own mutex round each operation (mcMutex, and
+        mcSessionMutex round each direct call while a session is open), so a save's Put beside a load's Get on
+        another thread needs nothing new.  (Question 12 said the database would need a lock of its own; it has one.)
+      What can wait for what, after this step: a thread holding a fields lock may come into the object system as
+        any thread may; a save takes the fields lock with the object system's lock not held, then the object
+        system's.  The saves that can't let go of the object system's lock (as an object is freed; after destroying;
+        written through) are the ones left, below.
+
+      d1. Flush in two halves.  CObjects::Flush, with the object system's lock, gathers the dirty objects that need
+          saving into an array of its own and holds each (a stack from, as a Ptr would, so that nothing frees them
+          while the lock is let go: the home thread frees what others found dead when it next takes the lock, and a
+          stack from keeps an object alive), and lets go of the lock.  Then for each: its fields lock, if it has
+          one; the object system's lock; the dirty flag cleared and the object saved (step 37's order); the object
+          system's lock let go; the fields lock let go; the object let go of.  Then the database's own flush.
+          CBaseObject::Flush on one object the same, its caller's Ptr holding it.  CObjectWriter::Write no longer
+          takes the fields lock itself for these (a flag in the writer says it is held already); for the saves left
+          inside the lock it still does.
+          An object that becomes dirty again after it is gathered is saved by this flush if it is saved after the
+          assignment, or by the next.  An object made dirty after the gathering, and not gathered, by the next.  A
+          flush promises what it promises today: what was assigned before it began is saved.
+      d2. One fields lock per object, not per class: FieldsLock returns a CObjectsFieldsLock that is a field of the
+          object itself (or of the object that owns the fields, for an embedded object), and the threads take the
+          lock of the object they write.  Then the save as an object is freed takes a lock no other thread can be
+          holding, as no other thread holds the object (contract 2), and it can stay inside the object system's lock
+          without the hazard.  The cost is a CMutex in each object that has one, 48 bytes (MUTEX_HANDLE_SIZE, on
+          every host), only in the classes that ask.  Question 13.
+      d3. The saves left inside the lock.  After destroying (CObjects::Destroy) the changed objects are other objects
+          that the destroyed ones pointed at, which other threads may hold and be writing under their fields locks:
+          with per-object locks (d2) the Destroy waits for each changed object's fields lock while holding the object
+          system's lock, the hazard again.  Recommended: Destroy marks them dirty and leaves them for the next flush
+          (they are dirty already, and a stored object that is dirty is saved before it is freed), rather than
+          saving them at once.  Eviction stays as it is (it is refused while another thread holds a Ptr, so no other
+          thread can be writing an object's fields).  Write-through stays level 1 and is documented as not for
+          threads that hold fields locks.  Question 14.
+      d4. The Debug check (step 37's ObjectsFieldsLockComesIn) changes: a thread holding a fields lock may come into
+          the object system; what is reported instead is a save inside the object system's lock (d3's left) taking a
+          fields lock that another thread holds (CObjectsFieldsLock gets TryLock; a save inside the lock that finds
+          it held says so, in a Debug build, and then waits as now).  The rule in threads.md is rewritten to say what
+          is still forbidden: holding an object's fields lock while waiting for another thread that saves that
+          object, and (with a class-wide lock, if question 13 keeps it) a save as an object is freed.
+      d5. Tests (TestObjectsThreads.cpp, a database):
+          TestObjectsThreadsPointUnderFieldsLock: threads hold their objects' fields locks and, under them, assign
+            Int32 fields and point a Ptr field at one of their other objects, round after round, while the home
+            thread flushes in a loop.  It finishes (before this step it deadlocks: the mutant run is under timeout),
+            and after a last flush every object loaded again has the last value and pointer assigned.
+          TestObjectsThreadsFlushHoldsGathered: an object gathered by a flush that every other holder lets go of
+            during the flush (a thread drops the last Ptr while the flush waits for its fields lock) is saved and then
+            freed, once, on the home thread.
+          TestObjectsThreadsFreeSavesUnderOwnLock: a dirty stored object freed while other threads hold other
+            objects' fields locks is saved as it is freed, and nothing waits (d2).
+          TestObjectsThreadsDestroyLeavesChanged (if question 14 agrees): the objects changed by a destroy are dirty
+            after it and saved by the next flush.
+          The step 37 tests unchanged and passing; TestObjectsThreadsFieldsLockComesIn changed to d4's check.
+          Mutants: the fields lock taken after the object system's in the flush (the point test must time out); the
+          gathered objects not held (the hold test must fail or ASan report); Destroy saving at once again (the
+          destroy test).  TestStandardLib under ThreadSanitizer, ASan, Release x64, Debug 32-bit; TestWindowLib,
+          TestSupportLib; TestStandardLib65 on both processors.
+      d6. Measured, the same commit but the change (Release x64, callgrind with the clock): ObjectsFlush of 10000 dirty
+          objects, with no thread registered and with the locking on.  Today it takes the lock once; after d1 it takes
+          it once per object, and the home thread looks for frees to do each time.  If that costs more than 10% of a
+          flush, the gathering takes the lock once per batch (say 64 objects whose classes have no fields lock, saved
+          under one hold) and only objects with a fields lock are saved one at a time: put to the user if it is
+          needed.
+      d7. threads.md: the contract's rule (what a thread may do under a fields lock), the Stored objects section
+          (saves outside the lock), the measurements, the decision.
+      Question 13: one fields lock per object or per class.
+        Recommended: per object (d2).  It is what makes the save as an object is freed safe without moving it out of
+          the walks that free, and it lets threads writing different objects of a class run side by side, which a
+          class-wide lock serialises.  It costs a CMutex in each object of a class that has one.
+        Or: per class (step 37 as built).  Then the save as an object is freed stays a hazard with a fields lock
+          held by another thread, documented and caught by d4's Debug check.
+      Question 14: the objects a destroy changes.
+        Recommended: marked dirty and saved by the next flush (d3), so nothing inside the lock waits for a fields
+          lock.  A destroy followed by no flush and then a crash loses their changes, as any unflushed change is
+          lost.
+        Or: saved at once as now, with d4's Debug check saying so when another thread holds one's fields lock.
+      Question 15: when it is built.
+        Recommended: now, after step 37 is committed, as its own commits (d1 and d2 with their tests, then d3 and d4).
+        Or: when the first program whose threads share stored objects needs it (step 33's a, b and d wait for the
+          same program).
+
   Tests (TestStandardLib/TestObjectsThreads.cpp, not on the 65 targets)
     Threads copying and dropping Ptrs to one rooted object; to a hub; to objects another thread is re-pointing a field
     at (under the test's own mutex) so objects are freed while others take Ptrs to their neighbours.
@@ -2230,7 +2334,7 @@ Decided 2026-12-09 (asked one at a time), not built:
       its questions 11 and 12.
   Q11. Step 37: a thread holding the lock its class's Save takes, coming into the object system: "Rule + Debug check".
   Q12. Step 37: the saves out of the objects lock: "Plan it now", as a step of its own, put to the user before it is
-      built.
+      built.  Planned 2026-12-09 (step 38), with its questions 13 to 15.
   Q9. Emptying an ended thread's arena: "Make it a setting and also include the middle way in the setting": a
       setting on CThreadMallocator with three choices, an ended thread's arena left as it is, emptied but its one
       empty chunk kept, or emptied with its empty chunks given back (as built).  The default: emptied with its
