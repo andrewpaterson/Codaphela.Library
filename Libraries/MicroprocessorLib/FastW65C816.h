@@ -160,6 +160,7 @@ public:
 	bool		IsWaiting(void) const;
 	bool		IsInstructionNext(void) const;
 	uint64		NumCycles(void) const;
+	void		Idle(uint64 uiCycles);
 
 	//What an instruction does, by its opcode, for a profiler (MicroprocessorLib's names for the opcodes,
 	//W65C816InstructionCodes.h).
