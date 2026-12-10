@@ -1,6 +1,6 @@
-Status: in progress 2026-12-08 — steps 0-2, 4-9 and 12 built (3 not needed); questions 1-18 answered; findings 1-5 fixed; 10 (EMI) and 11 are for later
+Status: in progress 2026-12-10 — steps 0-2, 4-9 and 12 built (3 not needed); questions 1-18 answered; findings 1-5 fixed, 6-9 open (the first night's); 10 (EMI) and 11 are for later
 Next: step 10, EMI (variants made by deleting code a run never reached), once steps 1-9 have run for a while
-Waiting on the user: go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
+Waiting on the user: which of findings 6-9 to fix; go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
 
 Differential testing of the compiler against g++
 ================================================
@@ -647,3 +647,17 @@ Status
     list and night.py's report flag a failure counted against a finding whose "Since:" commit the failing build has.
     Tried on a copy of the trial's failures, one's triage commit set to HEAD (flagged) and one to an unknown commit
     ("git can't tell"); the real runs flag nothing, their builds being older than the fixes.
+  - The first night, 2026-12-09 20:45 to 03:49 (night.py from HCP65's TestCppCompiler65Lib/Differential, where
+    another session moved the tools), of 0329ff71b (HCP65 0f60444): seeds 12881 to 100501, 350,484 programs in 7
+    hours (50,061 an hour), 55,219 run on both targets.  W65C816: 71 differ, 56 refused (54 too big), 2 unfinished;
+    65C64: 5 refused, 1 unfinished.  Triage: pile a 65, c 7, d 14 (8 new groups); no fixed finding failing again.
+    Every reduction failed in seconds: nohup leaves stdin unreadable and cvise reads it (fixed, f991511 in HCP65).
+    Reduced the next morning, from 5437ca93c (HCP65 5b2bdcb), and shrunk by hand: findings 6 (W65C816 wrong code,
+    b C 20644 and 31393), 7, 8 and 9 (refusals).  Not faults: a C 53016, b C 63343 and 75421 differ only for the
+    W65C816's 16 bit int (Csmith's safe_math branches by INT_MAX: natively with a 16 bit INT_MAX they print its
+    checksum), b C 92080 too (a uint16_t promotes to unsigned int there), and b C 40795 just needs more than the
+    20 million steps (20,129,912).  Of the night's 71 W65C816 differences, 31 print the W65C816's checksum natively
+    with a 16 bit INT_MAX; triage missed them, as its 16 bit check runs on the AVR, which most of them don't build
+    on.  reduce.py's test, which let two reductions drift into width-only differences: the runtime's checksum
+    printing must stay (2f1a2cd), avr-gcc -Werror=format must take the program (a66d601), and on the W65C816 a
+    native build with a 16 bit INT_MAX must print the native checksum (8f9effa, int16_limits.h); all in HCP65.

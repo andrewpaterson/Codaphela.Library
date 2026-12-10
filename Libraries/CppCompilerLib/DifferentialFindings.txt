@@ -1,4 +1,5 @@
-Status: reference 2026-12-08 — findings 1-5 from differential testing against g++, all fixed (Since: lines give the commits)
+Status: in progress 2026-12-10 — findings 1-5 fixed (Since: lines give the commits); 6-9, from the night of 2026-12-09, open
+Waiting on the user: which of findings 6-9 to fix (nothing here is fixed unasked)
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -255,3 +256,112 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    1c97dd0b9 the 65 suites on both targets, TestLibc65 on both and the 20 HCP65 programs, all 0 failed or built.
    TestSupportLib65 on the W65C816 needed two casts in another session's new TestXMPlayer.cpp first (lines 568
    and 573: 32768 - 4096 is a long there, so AssertInt is ambiguous); the casts are 3a1295cf1.
+
+
+6. On the W65C816, a narrow signed value made a uint32_t compares wrongly with a constant of 2^48 or more
+   Program (C or C++, shrunk by hand from cvise's 57 lines; 2026-12-10/probes/f6/k1.c):
+       #include <stdint.h>
+       int16_t g_v = 3;
+       int main(void) { return 0x1000000000000LL > (uint32_t)g_v; }
+   gcc and g++ -pedantic-errors build it, and it returns 1: (uint32_t)3 is 3, far below 2^48.  This compiler, on
+   the W65C816: 0.  The 65C64 returns 1.
+   - <= (k6.c) is wrong too, 1 for 0; != (k5.c) is right.  Wrong for every constant tried from 2^48 up
+     (0x1000000000000, 0x1000080000000, 0x10000FFFFFFFF, 0x1869EFCBC340D, 0x2000000000000, 0x7FFFFFFFFFFFFFFF);
+     right for every one below (0xFFFFFFFFFFFF, 0x100000000, 0x100000005, 0x170000000, 0x180000000).
+   - An int8_t (r10.c) is wrong too; a uint16_t (r6.c) or an int32_t (r9.c) is right, and so is the same int16_t
+     made an int64_t (r7.c) or compared as it is (r8.c), or made a uint32_t and then an int64_t (r13.c).
+   - The optimiser off (TEST_CPP_DIFFERENTIAL_NO_OPTIMISE) and inlining off don't cure it, so it is not the IR
+     optimiser's passes.
+   Cause: not looked into.  Where to look first: the front end's folding of the comparison, or the W65C816's code
+   for a 64 bit comparison whose top word is known (a constant's bits 48 and up against a zero extended value).
+   From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): b C 20644, W65C816 checksum 90915342 where gcc's,
+   the 65C64's and the AVR's (a 16 bit int) are 1E06393F.  Shrunk by cvise (reduce.py): 2,040 lines to 57 in an
+   hour; its program read a null int16_t* that gcc folds away (*p < 47162 is always true), so the pointer was made
+   valid by hand (b2.c: still wrong), then shrunk by hand, every step still wrong on the W65C816 (x1, y5, z9, q3,
+   r5 to k1).  Triaged: pile d, no switch cures it.
+   - Very likely the same fault, reached from a plain uint32_t (2026-12-10/probes/f6/h8.c): in a loop whose int16_t
+     counter starts from a global, if (!(0x1000000000000LL < g_222)) ++g_n; doesn't count on the W65C816 (0 for 5);
+     0xFFFFFFFFFFFF (h9.c) is right, and so is the loop with the counter started from a constant (e5.c) or without
+     the comparison (h6.c); no switch cures it.  The same comparison alone in main (v1.c) is right.  From b C 31393
+     (W65C816 checksum 6FB7D1EB where gcc's and the 65C64's are 66CD7CF3): cvise (reduce.py), 2,481 lines to 107 in
+     an hour; cvise again with reduce.py's test, to 54; then by hand (h1, h4, h5, h7 to h8).
+
+
+7. A while loop whose condition toggles a local from a constant is refused
+   Program (C or C++, shrunk by hand from cvise's 16 lines; 2026-12-10/probes/f6/t9.c):
+       int g;
+       int F(void)
+       {
+           int n = 0;
+           while (n ^= 3)
+           {
+               g++;
+           }
+           return g;
+       }
+       int main(void) { return F(); }
+   gcc and g++ -pedantic-errors build it, and it returns 1 (n is 3, then 0).  This compiler, on both targets: "This
+   function uses C++ the W65C816 compiler doesn't support yet (CPP65IRFrontEnd.cpp line 615): @_F__Fv 1: Temporary
+   used before it is defined." (the 65C64 the same).
+   - The same as C++ (t9.cpp) and as Csmith's goto loop, if (n ^= 3) { g++; goto lbl; } (t6.c): refused.  n a
+     parameter, F(0) (t11.c), or the loop not entered first by a while that doesn't run (t7.c, t8.c): built and right.
+     With the optimiser off (TEST_CPP_DIFFERENTIAL_NO_OPTIMISE) it builds and is right; inlining, stack arguments
+     and tail calls off don't cure it.
+   Cause: not looked into.  The IR verifier finds it after the optimiser; which pass, not yet.
+   From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): b C 76252, refused on both targets.  Shrunk by
+   cvise (reduce.py): 2,416 lines to 55 in 1,125 s; then by cvise with only this error as its test, to 16; then by
+   hand.  Triaged again with 5437ca93c (HCP65 5b2bdcb): pile d, the compiler's; no switch cures the program as found.
+
+
+8. A static function called before an endless loop isn't written, so the program doesn't link
+   Program (C or C++, shrunk by hand from cvise's 29 lines; 2026-12-10/probes/f6/u3.c):
+       #include <stdint.h>
+       int32_t g_7, g_x;
+       int64_t g_120;
+       int16_t g_276;
+       int16_t Mod(int16_t si1, int16_t si2) { return 0; }
+       static uint16_t Mul(uint16_t ui1, uint16_t ui2) { return 0; }
+       uint32_t F(int32_t p_30)
+       {
+           Mul(0, 0);
+           int32_t l_345 = 2;
+           for (;;)
+           {
+               g_120 ^= Mod(p_30, g_276) != (l_345 ^= 0 == g_x);
+           }
+       }
+       int main(void) { if (g_7) F(g_7); return 0; }
+   gcc and g++ -pedantic-errors build it, and it returns 0 (F isn't called).  This compiler, on both targets: the link
+   fails, missing _Mul__Fjj.ax on the W65C816, _Mul__Ftt.ab on the 65C64: Mul's call is kept, its body isn't.
+   - Without the call to Mod in the loop (u5.c), or without the l_345 ^= (u4.c): built.  The program as found also
+     loses a second static function, Csmith's safe_rshift_func_uint16_t_u_u, the same way.
+   - Cured by the optimiser off, inlining off or stack arguments (TEST_PROJECT65_STACK_ARGUMENTS); tail calls off
+     don't cure it.
+   Cause: not looked into.  A guess to check first: the call is inlined, so the unit's unused static function is
+   dropped, but a copy of the call outside the loop is left.
+   From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): a C 95107, refused on both targets.  Shrunk by cvise
+   (reduce.py): 2,618 lines to 29 in 2,409 s; then by hand.  Triaged again with 5437ca93c (HCP65 5b2bdcb): pile d,
+   cured by the optimiser, inlining or stack arguments off.
+
+
+9. On the 65C64, a shift by a negative constant in code that never runs is refused by the assembler
+   Program (C or C++, shrunk by hand from cvise's 9 lines; 2026-12-10/probes/f6/s13.c):
+       int g;
+       int Shift(int right)
+       {
+           return 255 >> right;
+       }
+       int F(void) { if (g) return Shift(-7); return 1; }
+       int main(void) { return F(); }
+   gcc and g++ -pedantic-errors build it, and it returns 1; UBSan finds nothing, as Shift(-7) isn't called.  This
+   compiler on the 65C64: "A shift amount cannot be negative '-'", the assembler's, for the 65C64 code Shift's body
+   becomes inlined, shr A, -7 (TEST_CPP_CONFORMANCE_LISTINGS).  The W65C816 builds it and returns 1.
+   - Cured by inlining off; the optimiser off, stack arguments and tail calls off don't cure it.  Csmith's form is a
+     guarded safe_lshift_func_uint8_t_u_s(left, right) given a constant -7, whose guard's UINT8_MAX >> right is
+     what is written.
+   Cause: not looked into.  The 65C64's code generator writes a constant shift's amount as it is; a negative one
+   (or, likely, one past the width) should be written as something the assembler takes, as the code never runs.
+   From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): b C 39910 and b C 60990 (shr A, -96), refused on the
+   65C64.  Shrunk by cvise (reduce.py): 2,752 lines to 801 and 2,777 to 832 in an hour each; then by cvise with only
+   this error as its test, to 9; then by hand.  Triaged again with 5437ca93c (HCP65 5b2bdcb): pile d, cured by
+   inlining off.
