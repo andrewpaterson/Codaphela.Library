@@ -9,7 +9,9 @@
 # configurations don't.  A built item's suites run as soon as nothing else is running in their directories (a suite
 # writes Log.txt and Output\ where it runs, so one suite's configurations take turns; a *65 suite's are its own and its
 # non-65 suite's, which it copies) and the suites running weigh no more than -cores (12 unless given; a suite's weight
-# is the processes or threads it runs, given by the sweep that has it).  Among the built items the one whose suites
+# is the processes or threads it runs, given by the sweep that has it).  An item's suites run one after another, but
+# those the sweep says run together (TOGETHER: a *65 suite on its two processors) at the same time, each with its own
+# log, and their weights added up.  Among the built items the one whose suites
 # took longest last time runs first, and each configuration builds those first.  Builds wait for BUILD_FREE memory
 # free and runs for RUN_FREE.  Each item's result is a line in Output/SweepResults.txt, and its build's log is
 # Output/Builds/<item>.log; an item already there isn't done again, so a stopped sweep goes on where it was (-new starts
@@ -57,11 +59,15 @@ def Suite(szRepo, szTest, aszArgs=None):
 
 #A suite that copies another suite's directory (HCP65's *65 suites, TestProject65CopyDirectory) doesn't run beside it.
 COPIES = {}					#By exe.
+#By exe: an item's suites of these run at the same time, each writing its own log (TESTLIB_LOG, SuiteLog), not one
+#after another (a *65 suite on its two processors: they work in their own Output/<target>).  Not a PARALLEL suite's,
+#whose parts' logs RunParallel.py adds up into Log.txt.
+TOGETHER = []
 
 
-def Configure(szOutput, dWeights, dSeconds, dCopies, aszParallel):
-	#Another sweep's settings (HCP65's Tests/Sweep.py): where its results go, and its suites' weights, times, copies and
-	#those RunParallel.py runs, added to these (its sweep has these suites too).
+def Configure(szOutput, dWeights, dSeconds, dCopies, aszParallel, aszTogether=()):
+	#Another sweep's settings (HCP65's Tests/Sweep.py): where its results go, and its suites' weights, times, copies,
+	#those RunParallel.py runs and those run together, added to these (its sweep has these suites too).
 	global OUTPUT, RESULTS, PAUSE
 	OUTPUT = szOutput
 	RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
@@ -70,6 +76,24 @@ def Configure(szOutput, dWeights, dSeconds, dCopies, aszParallel):
 	DEFAULT_SECONDS.update(dSeconds)
 	COPIES.update(dCopies)
 	PARALLEL.extend(aszParallel)
+	TOGETHER.extend(aszTogether)
+
+
+def SuiteLog(sSuite, bTogether):
+	#The log a suite writes where it runs: Log.txt, or its own (TestSupportLib65_816Log.txt) when it runs with others.
+	return (re.sub(r"\W+", "_", sSuite[0]) + "Log.txt") if bTogether else "Log.txt"
+
+
+def Together(aRun):
+	#Which of an item's suites (those run, not skipped) run at the same time: those of a TOGETHER exe, if two or more.
+	aiTogether = [i for i, sSuite in enumerate(aRun) if sSuite[2] in TOGETHER]
+	return aiTogether if len(aiTogether) > 1 else []
+
+
+def ItemWeight(aRun):
+	#An item's weight: its heaviest suite's, or its together suites' added up if that is more.
+	aiTogether = Together(aRun)
+	return max([WEIGHTS.get(sSuite[2], 1) for sSuite in aRun] + [sum(WEIGHTS.get(aRun[i][2], 1) for i in aiTogether), 0])
 
 
 def BuildsDir():
@@ -103,10 +127,11 @@ def Done():
 	#What SweepResults.txt has: each item's line, and each suite's time (for the order).
 	asLines = {}
 	if os.path.exists(RESULTS):
-		for szLine in open(RESULTS, encoding="utf-8"):
-			aszParts = szLine.rstrip("\n").split("\t")
-			if len(aszParts) >= 3 and not szLine.startswith("#"):
-				asLines[aszParts[0]] = aszParts[2]
+		with open(RESULTS, encoding="utf-8") as f:
+			for szLine in f:
+				aszParts = szLine.rstrip("\n").split("\t")
+				if len(aszParts) >= 3 and not szLine.startswith("#"):
+					asLines[aszParts[0]] = aszParts[2]
 	return asLines
 
 
@@ -209,14 +234,14 @@ class CSweep:
 		sPick = None
 		for sBuilt in self.aBuilt:
 			_, aRun = self.Suites(sBuilt[0], sBuilt[3])
-			iWeight = max([WEIGHTS.get(sSuite[2], 1) for sSuite in aRun] + [0])
+			iWeight = ItemWeight(aRun)
 			if aRun and (not bMemory or (self.iRunning and (self.iWeight + iWeight > self.iCores)) or any(SuiteDirs(sSuite) & self.asRunDirs for sSuite in aRun)):
 				continue
 			if (sPick is None) or (self.aOrder[sBuilt[0]][4] > self.aOrder[sPick[0][0]][4]):
 				sPick = (sBuilt, aRun, iWeight)
 		return sPick
 
-	def RunSuite(self, szSolution, szConfig, sSuite):
+	def RunSuite(self, szSolution, szConfig, sSuite, szLogName="Log.txt"):
 		szName, szRunDir, szExe, aszArgs = sSuite[:4]
 		szPath = FindExe(szSolution, szConfig, szExe)
 		if not szPath:
@@ -225,13 +250,20 @@ class CSweep:
 			aszCommand = [sys.executable, RUN_PARALLEL, os.path.dirname(szRunDir), "-exe", szPath, "-jobs", str(WEIGHTS.get(szExe, PARALLEL_JOBS))]
 		else:
 			aszCommand = [szPath] + aszArgs
-		szLog = os.path.join(szRunDir, "Log.txt")
+		asEnv = dict(os.environ)
+		asEnv.pop("TESTLIB_LOG", None)
+		if szLogName != "Log.txt":
+			asEnv["TESTLIB_LOG"] = szLogName
+		szLog = os.path.join(szRunDir, szLogName)
 		if os.path.exists(szLog):
 			os.remove(szLog)
 		Say("start %s %s" % (szName, szConfig))
 		fStart = time.time()
-		sResult = subprocess.run(aszCommand, cwd=szRunDir, capture_output=True, text=True, errors="replace")
-		szText = open(szLog, encoding="utf-8", errors="replace").read() if os.path.exists(szLog) else ""
+		sResult = subprocess.run(aszCommand, cwd=szRunDir, env=asEnv, capture_output=True, text=True, errors="replace")
+		szText = ""
+		if os.path.exists(szLog):
+			with open(szLog, encoding="utf-8", errors="replace") as f:
+				szText = f.read()
 		sRun = re.search(r"Total Tests Run: (\d+)", szText)
 		sFailed = re.search(r"Total Failed: (\d+)", szText)
 		sFirst = re.search(r"^Failed: ([A-Z]:\S+ line \d+)", szText, re.M)
@@ -246,14 +278,28 @@ class CSweep:
 		aszParts = [szText]
 		bFailed = not bBuilt
 		try:
-			for sSuite in self.Suites(iItem, bBuilt)[0]:
-				if sSuite[0] in self.aszSkip:
-					aszParts.append("%s: skipped" % sSuite[0])
-					continue
-				WaitWhilePaused()
-				szResult = self.RunSuite(szSolution, szConfig, sSuite)
-				aszParts.append(szResult)
-				bFailed |= not re.search(r"exit 0, \d+ run, 0 failed", szResult)
+			aSuites = self.Suites(iItem, bBuilt)[0]
+			aszResults = ["%s: skipped" % sSuite[0] if sSuite[0] in self.aszSkip else None for sSuite in aSuites]
+			aiRun = [i for i, szResult in enumerate(aszResults) if szResult is None]
+			aiTogether = [aiRun[i] for i in Together([aSuites[i] for i in aiRun])]
+
+			def RunOne(i):
+				try:
+					WaitWhilePaused()
+					aszResults[i] = self.RunSuite(szSolution, szConfig, aSuites[i], SuiteLog(aSuites[i], i in aiTogether))
+				except Exception as e:
+					aszResults[i] = "%s: sweep error: %s" % (aSuites[i][0], e)
+
+			aThreads = [threading.Thread(target=RunOne, args=(i,)) for i in aiTogether]
+			for cThread in aThreads:
+				cThread.start()
+			for i in aiRun:
+				if i not in aiTogether:
+					RunOne(i)
+			for cThread in aThreads:
+				cThread.join()
+			aszParts += aszResults
+			bFailed |= any(not re.search(r"exit 0, \d+ run, 0 failed", aszResults[i]) for i in aiRun)
 		except Exception as e:
 			aszParts.append("sweep error: %s" % e)
 			bFailed = True

@@ -1,0 +1,122 @@
+# TestSweep.py: tests of Sweep.py's scheduling, with stand-ins for MSBuild and the suites (nothing is built or run):
+#
+#   python -B TestSweep.py
+#
+# A stand-in build takes a moment and fails for the solutions a test says; a stand-in suite takes the time a test
+# gives it and writes the totals a TestLib log has where it runs, in the log TESTLIB_LOG names (Log.txt without it).
+import os, shutil, subprocess, sys, tempfile, threading, time, unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import Sweep
+
+
+class CStandIns:
+	#What the stand-ins did: each build and suite run with when it began and ended, and the logs written.
+	def __init__(self, asFailBuilds, dSeconds):
+		self.asFailBuilds = asFailBuilds	#(solution's name, configuration) whose builds fail.
+		self.dSeconds = dSeconds			#Seconds a suite (by its name and arguments) runs, 0.05 if not given.
+		self.aRuns = []						#(what, configuration, began, ended).
+		self.aszLogs = []
+		self.cLock = threading.Lock()
+
+	def Run(self, aszCommand, cwd=None, env=None, **_):
+		fBegan = time.time()
+		if aszCommand[0] == Sweep.MSBUILD:
+			szConfig = [x for x in aszCommand if x.startswith("-p:Configuration=")][0].split("=")[1]
+			szPlatform = {"MSVC-x64": "x64", "MSVC-x86": "Win32"}[[x for x in aszCommand if x.startswith("-p:Platform=")][0].split("=")[1]]
+			szWhat = "build " + os.path.basename(aszCommand[1])
+			szKey = szConfig + "|" + szPlatform
+			time.sleep(0.05)
+			iCode = 1 if (os.path.basename(aszCommand[1]), szKey) in self.asFailBuilds else 0
+			szOutput = "x.cpp(1): error C2065: stand-in\n" if iCode else ""
+		else:
+			szWhat = " ".join([os.path.basename(aszCommand[0])] + aszCommand[1:])
+			szKey = ""
+			time.sleep(self.dSeconds.get(szWhat, 0.05))
+			szLog = (env or {}).get("TESTLIB_LOG", "Log.txt")
+			with open(os.path.join(cwd, szLog), "w") as f:
+				f.write("Total Tests Run: 5\nTotal Failed: 0\n")
+			with self.cLock:
+				self.aszLogs.append(szLog)
+			iCode, szOutput = 0, ""
+		with self.cLock:
+			self.aRuns.append((szWhat, szKey, fBegan, time.time()))
+		return subprocess.CompletedProcess(aszCommand, iCode, szOutput, "")
+
+	def Find(self, szWhat, szConfig=None):
+		aFound = [sRun for sRun in self.aRuns if sRun[0] == szWhat and (szConfig is None or sRun[1] == szConfig)]
+		assert len(aFound) == 1, (szWhat, szConfig, self.aRuns)
+		return aFound[0]
+
+
+class TestSweep(unittest.TestCase):
+	def setUp(self):
+		self.szDir = tempfile.mkdtemp(prefix="TestSweep")
+		self.sSaved = (Sweep.subprocess.run, Sweep.FindExe, Sweep.FreeMemory, Sweep.OUTPUT, dict(Sweep.WEIGHTS), list(Sweep.TOGETHER), list(Sweep.PARALLEL))
+		Sweep.Configure(os.path.join(self.szDir, "Output"), {}, {}, {}, [])
+		os.makedirs(Sweep.OUTPUT)
+		Sweep.FindExe = lambda szSolution, szConfig, szName: szName
+		Sweep.FreeMemory = lambda: 1 << 40
+
+	def tearDown(self):
+		Sweep.subprocess.run, Sweep.FindExe, Sweep.FreeMemory, szOutput, dWeights, aszTogether, aszParallel = self.sSaved
+		Sweep.Configure(szOutput, {}, {}, {}, [])
+		Sweep.WEIGHTS.clear()
+		Sweep.WEIGHTS.update(dWeights)
+		Sweep.TOGETHER[:] = aszTogether
+		Sweep.PARALLEL[:] = aszParallel
+		shutil.rmtree(self.szDir, ignore_errors=True)
+
+	def Solution(self, szName, aSuites, aszConfigs=None):
+		#An item: a solution whose suites (name, exe, arguments) run in a folder of their own.
+		szRunDir = os.path.join(self.szDir, szName)
+		os.makedirs(szRunDir, exist_ok=True)
+		return (os.path.join(self.szDir, szName + ".sln"), [(szSuite, szRunDir, szExe, aszArgs) for szSuite, szExe, aszArgs in aSuites], aszConfigs)
+
+	def Sweep(self, aItems, aszArgs, cStandIns):
+		Sweep.subprocess.run = cStandIns.Run
+		aszArgv = sys.argv
+		sys.argv = ["Sweep.py"] + aszArgs
+		try:
+			iCode = Sweep.main(aItems)
+		finally:
+			sys.argv = aszArgv
+		return iCode, Sweep.Done()
+
+	def testTogetherSuitesRunAtOnce(self):
+		#A *65 suite's two processors (TOGETHER) run at the same time, each with its own log, and both are recorded.
+		Sweep.TOGETHER.append("TestA65")
+		Sweep.WEIGHTS.update({"TestA65": 4})
+		cStandIns = CStandIns(set(), {"TestA65": 1.0, "TestA65 816": 1.0})
+		aItems = [self.Solution("TestA65", [("TestA65", "TestA65", []), ("TestA65 816", "TestA65", ["816"])], ["Release|x64"])]
+		iCode, asDone = self.Sweep(aItems, ["-configs", "Release|x64"], cStandIns)
+		self.assertEqual(0, iCode)
+		s65C64, s816 = cStandIns.Find("TestA65"), cStandIns.Find("TestA65 816")
+		self.assertLess(max(s65C64[2], s816[2]), min(s65C64[3], s816[3]))	#Each began before the other ended.
+		self.assertEqual(["TestA65Log.txt", "TestA65_816Log.txt"], sorted(cStandIns.aszLogs))
+		self.assertEqual("build ok (0s); TestA65: exit 0, 5 run, 0 failed (1s); TestA65 816: exit 0, 5 run, 0 failed (1s)", asDone["TestA65.sln|Release|x64"])
+
+	def testSuitesNotTogetherTakeTurns(self):
+		#An item's other suites run one after another, in Log.txt, and in the order they are listed.
+		cStandIns = CStandIns(set(), {"TestB": 0.3, "TestC": 0.3})
+		aItems = [self.Solution("TestBC", [("TestB", "TestB", []), ("TestC", "TestC", [])], ["Release|x64"])]
+		iCode, asDone = self.Sweep(aItems, ["-configs", "Release|x64"], cStandIns)
+		self.assertEqual(0, iCode)
+		self.assertLessEqual(cStandIns.Find("TestB")[3], cStandIns.Find("TestC")[2])
+		self.assertEqual(["Log.txt", "Log.txt"], cStandIns.aszLogs)
+		self.assertRegex(asDone["TestBC.sln|Release|x64"], r"; TestB: exit 0.*; TestC: exit 0")
+
+	def testItemWeight(self):
+		#Suites run together weigh what they add up to; others what the heaviest weighs.
+		Sweep.TOGETHER.append("TestA65")
+		Sweep.WEIGHTS.update({"TestA65": 4, "TestD": 6})
+		sA, sA816, sD = ("TestA65", "", "TestA65", []), ("TestA65 816", "", "TestA65", ["816"]), ("TestD", "", "TestD", [])
+		self.assertEqual(8, Sweep.ItemWeight([sA, sA816]))
+		self.assertEqual(4, Sweep.ItemWeight([sA]))
+		self.assertEqual(6, Sweep.ItemWeight([sD]))
+		self.assertEqual(8, Sweep.ItemWeight([sA, sA816, sD]))
+		self.assertEqual(0, Sweep.ItemWeight([]))
+
+
+if __name__ == "__main__":
+	unittest.main()
