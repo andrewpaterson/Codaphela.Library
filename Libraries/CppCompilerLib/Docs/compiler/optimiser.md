@@ -351,7 +351,10 @@ TestIROptimiserLoopInvariants TestIROptimiserSinkLoads TestIROptimiserHoistableD
 - **DeleteDeadLoops**: a loop that does nothing, and whose values nothing outside it reads, goes.
 - **HoistInvariants**: an instruction in a loop whose operands the loop doesn't change moves to
   the block before the loop.  A divide moves only when it can't trap: by a constant other than 0,
-  and other than -1 when it is signed (`#!case TestIROptimiserHoistableDivisions`).
+  and other than -1 when it is signed (`#!case TestIROptimiserHoistableDivisions`).  What moves is
+  marked with the loop's own line, the `for` or `while` that enters it, not the line it came from:
+  a debugger's breakpoint on that line then stops only in the loop, not once before it
+  (`#!case TestIROptimiserLoopInvariants`).
 - **SinkLoads**: a load whose only use is in another block moves to just before that use, so a
   path that doesn't need it doesn't load it.  Not when something on the way may write what it
   reads, nor into a loop it isn't in (`#!case TestIROptimiserSinkLoads`).

@@ -432,10 +432,6 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
 
 ## Not done
 
-- Code a pass moves out of a loop keeps the source line it came from, so a breakpoint on that line stops first
-  before the loop, where it was moved to (HCP65's Coprocessor template, Debug: line 29's address of `aiValues`,
-  hoisted to the start of `main`, stops there with `i` not yet set).  Decided: it takes the loop's line
-  ([Decisions](#decisions)); not built.
-
-`CppCompilerLib/OptimiserFollowUpPlan.txt`'s items were each built or decided (finished 2026-12-04; the plan is kept as
-the record its stages are cited by).
+Nothing.  The last items were `CppCompilerLib/OptimiserFollowUpPlan.txt`'s, each built or decided (finished
+2026-12-04; the plan is kept as the record its stages are cited by).  HoistInvariants marking what it moves with the
+loop's line was built 2026-12-10 ([Decisions](#decisions)).

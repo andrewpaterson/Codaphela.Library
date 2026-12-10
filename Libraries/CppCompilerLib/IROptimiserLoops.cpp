@@ -842,7 +842,10 @@ bool CIRLoopPasses::SinkLoads(void)
 // way to the head, when it branches: AddPreheader).  A load only moves if
 // the loop makes no calls and stores nothing that may be where it reads
 // (see MayAlias).  Loads moved may be done when the loop wouldn't have done
-// them, which the 65C64 doesn't mind.
+// them, which the 65C64 doesn't mind.  What moves is marked with the
+// loop's own line, the source of the jump into the loop (its for or
+// while), so a debugger's breakpoint on the line it came from stops only
+// in the loop (HCP65-IDE's NewProjectPlan.txt Q13).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CIRLoopPasses::HoistInvariants(void)
@@ -858,6 +861,7 @@ bool CIRLoopPasses::HoistInvariants(void)
 	SIRInstruction			sMoved;
 	SIRReference			sRoot;
 	int64					lliOffset;
+	uint32					uiLoopSource;
 	bool					bCalls;
 	bool					bInvariant;
 	bool					bChanged;
@@ -875,6 +879,8 @@ bool CIRLoopPasses::HoistInvariants(void)
 			continue;
 		}
 		bPreheader = pcEntering->msJump.uiKind != IRJ_Jump;
+		//Taken before a preheader is put in: the optimiser's jumps have no source.
+		uiLoopSource = pcEntering->msJump.uiSource;
 
 		//What the loop writes.
 		bCalls = false;
@@ -935,6 +941,10 @@ bool CIRLoopPasses::HoistInvariants(void)
 				//Before the loop it may run where it didn't (the loop's block not entered): no longer nsw.
 				sMoved = *psInstruction;
 				sMoved.uiFlags &= (uint8)~IRF_NoSignedWrap;
+				if (uiLoopSource != 0)
+				{
+					sMoved.uiSource = uiLoopSource;
+				}
 				pcBlock->RemoveInstruction(uiInstruction);
 				pcEntering->InsertInstruction(&sMoved, pcEntering->masInstructions.NumElements());
 				uiInstruction--;

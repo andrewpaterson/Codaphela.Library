@@ -1827,6 +1827,65 @@ void TestIROptimiserNarrowedComparisonPhi(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// szText's function optimised, its entry block's instructions from line
+// 10 and its jump from 20 (the loop's statement), the loop's instructions
+// from 29 and their jumps from 27: the line of the first instruction with
+// uiOpcode afterwards, and whether it is in the entry block.
+//
+//////////////////////////////////////////////////////////////////////////
+static uint32 TestIRHoistedLine(const char* szText, uint16 uiOpcode, bool* pbInEntry)
+{
+	CIRModule		cModule;
+	CCPPErrors		cErrors;
+	CIRParser		cParser;
+	CIROptimiser	cOptimiser;
+	CIRFunction*	pcFunction;
+	CIRBlock*		pcBlock;
+	size			uiBlock;
+	size			ui;
+	uint32			uiLine;
+
+	cModule.Init();
+	cErrors.Init();
+	cParser.Init(&cModule, &cErrors);
+	AssertTrue(cParser.Parse(szText));
+	cParser.Kill();
+	pcFunction = cModule.GetFunction(0);
+	for (uiBlock = 0; uiBlock < pcFunction->NumBlocks(); uiBlock++)
+	{
+		pcBlock = pcFunction->GetBlock(uiBlock);
+		for (ui = 0; ui < pcBlock->masInstructions.NumElements(); ui++)
+		{
+			pcBlock->masInstructions.Get(ui)->uiSource = (uiBlock == 0) ? 10 : 29;
+		}
+		pcBlock->msJump.uiSource = (uiBlock == 0) ? 20 : 27;
+	}
+	cOptimiser.Init(&cModule);
+	cOptimiser.Optimise(pcFunction);
+	cOptimiser.Kill();
+
+	uiLine = 0;
+	*pbInEntry = false;
+	for (uiBlock = 0; (uiBlock < pcFunction->NumBlocks()) && (uiLine == 0); uiBlock++)
+	{
+		pcBlock = pcFunction->GetBlock(uiBlock);
+		for (ui = 0; (ui < pcBlock->masInstructions.NumElements()) && (uiLine == 0); ui++)
+		{
+			if (pcBlock->masInstructions.Get(ui)->uiOpcode == uiOpcode)
+			{
+				uiLine = pcBlock->masInstructions.Get(ui)->uiSource;
+				*pbInEntry = uiBlock == 0;
+			}
+		}
+	}
+	cErrors.Kill();
+	cModule.Kill();
+	return uiLine;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A loop with a branch on a value that is the same each time round is two loops, the preheader choosing
 // (UnswitchLoops), the sum after them a phi of both; an address p + (a + i) in a loop with p and a the same each
 // time round is (p + a) + i, p + a before the loop (SplitLoopAddresses).
@@ -1834,6 +1893,9 @@ void TestIROptimiserNarrowedComparisonPhi(void)
 //////////////////////////////////////////////////////////////////////////
 void TestIROptimiserLoopInvariants(void)
 {
+	const char*	pszText;
+	bool		bInEntry;
+
 	AssertIROptimised(
 		"function i32 @_U__Fii(i32 %n, i32 %f)\n{\nentry:\n\t%c = ne i32 %f, 0\n\tbrif %c, loop, 0\n"
 		"loop:\n\t%i = phi i32 [entry, 0], [loop, %i2]\n\t%s = phi i32 [entry, 0], [loop, %a]\n\t%a = add i32 %s, %i\n"
@@ -1873,6 +1935,18 @@ void TestIROptimiserLoopInvariants(void)
 		"loop:\n\t%i = phi i32 [entry, 0], [loop, %i2]\n\t%o = add i32 %a, %i\n\t%q = ptradd ptr %p, %o\n\tstore i8 7, %q\n"
 		"\t%i2 = add i32 %i, 1\n\t%d = slt i32 %i2, %n\n\tbrif %d, loop, exit\n"
 		"exit:\n\tret\n}\n");
+
+	//Moved out of the loop, an instruction takes the loop's line, its entering jump's, not its own: a debugger's
+	//breakpoint on its own line then stops only in the loop (HCP65-IDE's NewProjectPlan.txt Q13).  What stays keeps its
+	//line.
+	pszText = "space default 4\n\nfunction void @_F__Fpii(ptr %p, i32 %a, i32 %n)\n{\nentry:\n\tjmp loop\n"
+		"loop:\n\t%i = phi i32 [entry, 0], [loop, %i2]\n\t%m = xor i32 %a, 12345\n\t%o = mul i32 %i, 4\n\t%q = ptradd ptr %p, %o\n"
+		"\tstore i32 %m, %q\n\t%i2 = add i32 %i, 1\n\t%d = slt i32 %i2, %n\n\tbrif %d, loop, exit\n"
+		"exit:\n\tret\n}\n";
+	AssertInt(20, TestIRHoistedLine(pszText, IRO_Xor, &bInEntry));
+	AssertTrue(bInEntry);
+	AssertInt(29, TestIRHoistedLine(pszText, IRO_Store, &bInEntry));
+	AssertFalse(bInEntry);
 }
 
 
