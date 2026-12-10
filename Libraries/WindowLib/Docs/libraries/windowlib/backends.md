@@ -189,13 +189,13 @@ Sound is a separate factory, [`CNativeSoundFactory`], given to a window that pla
 ([`CWinWaveoutSoundFactory`]) or PulseAudio on Linux ([`PulseAudioLib/PulseAudioSoundFactory.h`], loaded when the
 program runs).
 
-A tracker module plays as a [`CModuleVoice`]: a stream ([`CSoundStreamVoice`]) whose frames SupportLib's
-[`CModPlayer`] or [`CXMPlayer`] renders as 16 bit stereo on the mixer's thread ([Sound](../supportlib/sound.md)).  A
-song that loops never runs out, so [`CModuleVoice::Fill`] renders only up to the middle of the stream's latency and
-its most (155 ms by default), not until its buffer comes back short.  The voice holds the song; a song played once
-finishes when the last of what it rendered has been played, a tail shorter than the latency played without waiting.
-[`TestWindowLib/TestSoundMixer.cpp`] checks every frame the mixer writes against the player's own render, played
-once and looping, for a MOD and an XM.
+A tracker module plays as a [`CModuleVoice`]: a stream ([`CSoundStreamVoice`]) whose frames SupportLib's [`CModPlayer`]
+or [`CXMPlayer`] renders as 16 bit stereo on the mixer's thread ([Sound](../supportlib/sound.md)).  A song that loops
+never runs out, so [`CModuleVoice::Fill`] renders only until the stream is halfway between its latency and its most
+latency ahead (155 ms by default), not until its buffer comes back short.  The voice holds the song.  A song played once
+finishes when the last of what it rendered has been played, and a tail shorter than the latency is played without
+waiting for the stream to fill.  [`TestWindowLib/TestSoundMixer.cpp`] checks every frame the mixer writes against the
+player's own render, played once and looping, for a MOD and an XM.
 
 ## Vulkan
 

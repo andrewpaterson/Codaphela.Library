@@ -333,9 +333,9 @@ literal in a `constexpr` function; a `constexpr` constructor of a class with a v
 DclVolatile ConstAssigned ConstPointerWrite ConstTakenAway ConstObjectChanged
 TestCPP65IRConstErrors TestCPP65IRConstMembers TestCPP65IRConstTypes -->
 
-`const` and `volatile` may be written among the specifiers, in either order and with either other,
-and qualify the type the declaration gives ([dcl.type.cv] p1).  What a qualified type is, and how
-qualifiers on arrays behave, is on [Basic Concepts](basic.md#cv-qualifiers).
+`const` and `volatile` may be written anywhere among the specifiers, alone or together and in either
+order, and qualify the type the declaration gives ([dcl.type.cv] p1).  What a qualified type is, and
+how qualifiers on arrays behave, is on [Basic Concepts](basic.md#cv-qualifiers).
 
 A `const` object must be initialised, unless it is of a class whose default constructor is
 written by the program ([dcl.init] p7): `const int k;` is refused

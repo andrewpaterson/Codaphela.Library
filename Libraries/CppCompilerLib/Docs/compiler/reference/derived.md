@@ -113,7 +113,7 @@ three places:
 - A pointer to a member of a virtual base, or of a class with one, finds the member in any object
   `#!case VirtualBaseMemberPointers` ([Data Layout](data.md#pointers-to-members)).
 
-### Making, copying and destroying them
+### Making, copying and destroying virtual bases
 
 <!-- tests VirtualBaseConstructedOnce VirtualBaseDelegating VirtualBaseArraysAndMembers
 VirtualBaseDestroyedOnce VirtualBaseDeleteThrough VirtualBaseCopyConstructors

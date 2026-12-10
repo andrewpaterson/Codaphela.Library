@@ -371,15 +371,14 @@ tries again, until [`malloc`] gives memory or there is no handler ([new.delete.s
   compiler tests the pointer
   ([Casts, typeid, new and delete](casts-and-memory.md#when-there-is-no-memory)).
 
-The `nothrow` forms do the same but return a null pointer instead of throwing
-([new.delete.single] p5, p7).  [`std::set_new_handler`] sets the handler and returns the one before;
-it starts null ([set.new.handler] p1 to p3), and [`std::get_new_handler`] gives it
-([get.new.handler] p1).  A handler makes memory free and returns, throws [`std::bad_alloc`], or
-ends the program ([new.handler] p2); one that sets the handler to null makes the next failure the
-last: a handler that sets itself to null on its third call is called three times, and
-`operator new` then returns null in a program without exceptions, on both processors; before it,
-[`std::set_new_handler`] returned null and [`std::get_new_handler`] gave the handler set
-`#!case TestCPPLibraryNewHandler`.
+The `nothrow` forms do the same but return a null pointer instead of throwing ([new.delete.single]
+p5, p7).  [`std::set_new_handler`] sets the handler and returns the one before; it starts null
+([set.new.handler] p1 to p3), and [`std::get_new_handler`] gives it ([get.new.handler] p1).  A
+handler makes memory free and returns, throws [`std::bad_alloc`], or ends the program ([new.handler]
+p2); one that sets the handler to null makes the next failure the last: a handler that sets itself
+to null on its third call is called three times, and `operator new` then returns null in a program
+without exceptions, on both processors.  Setting the handler at first returns null, as none was set
+before, and [`std::get_new_handler`] then gives the handler set (`#!case TestCPPLibraryNewHandler`).
 
 [`std::bad_alloc`] derives from [`std::exception`], and [`std::bad_array_new_length`] from
 [`std::bad_alloc`]; their `what()` is `"std::bad_alloc"` and `"std::bad_array_new_length"`

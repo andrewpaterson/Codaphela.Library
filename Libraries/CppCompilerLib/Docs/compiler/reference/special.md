@@ -12,7 +12,7 @@ destructor and the count `new[]` keeps) is on [Objects at Run Time](objects.md);
 members are in the object on [Data Layout](data.md).  How an object is passed and returned by value,
 who makes and who destroys it, is on [Calling Conventions](calling.md#objects-passed-by-value).
 Unions with members that have constructors are on [Classes](classes.md#members-with-constructors);
-virtual bases' construction on [Derived Classes](derived.md#making-copying-and-destroying-them);
+virtual bases' construction on [Derived Classes](derived.md#making-copying-and-destroying-virtual-bases);
 `= default` and `= delete` on [Declarators](declarators.md#default); and `new` and `delete`
 themselves on [Casts, typeid, new and delete](casts-and-memory.md#new).
 
@@ -301,7 +301,7 @@ bases, the last first, and, for the complete object's class only, its virtual ba
 qualified: an override in a more derived class isn't called.  An array's elements are destroyed
 the last first (`#!case SpecialArrayDestroyedLastFirst`), and a local array of objects is made and
 destroyed whole (`#!case ArraysOfObjects`).  Virtual bases are on
-[Derived Classes](derived.md#making-copying-and-destroying-them).
+[Derived Classes](derived.md#making-copying-and-destroying-virtual-bases).
 
 ### Virtual destructors
 
@@ -426,7 +426,7 @@ A virtual base is made by the constructor of the complete object's class: an ini
 a base class's constructor is ignored when that class is a base of another
 ([class.base.init] p7, p11).  `D() : V(3)` gives `D`'s `V` 3 though `A` and `B` name `V(1)` and
 `V(2)`, and `E` that names none gets `V`'s default (`#!case SpecialVirtualBaseMostDerived`).  More
-on [Derived Classes](derived.md#making-copying-and-destroying-them).
+on [Derived Classes](derived.md#making-copying-and-destroying-virtual-bases).
 
 ### Delegating constructors
 
@@ -441,7 +441,7 @@ and the object is made, so its destructor runs, once the first target returns
 (`#!case SpecialDelegatingConstructor`, `#!case DelegatingConstructor`).  A delegation in a class
 with a base, a virtual function and a default member initialiser works on both processors
 (`#!case TestCPP816DelegatingConstructors`); one in a class with a virtual base is on
-[Derived Classes](derived.md#making-copying-and-destroying-them).
+[Derived Classes](derived.md#making-copying-and-destroying-virtual-bases).
 
 A constructor that delegates to itself, directly or through others, is ill-formed with no
 diagnostic required ([class.base.init] p6): the compiler accepts `S(int x) : S(x + 1) { }` without
@@ -581,7 +581,7 @@ The compiler's copy and move assignment return the object assigned to, as `X&`
 then the members in the order they are declared ([class.copy] p28); an object assigned to itself
 keeps its value (`#!case SpecialSelfAssignment`).  Whether a virtual base is assigned more than once
 C++14 leaves open; the compiler assigns it once
-([Derived Classes](derived.md#making-copying-and-destroying-them)).
+([Derived Classes](derived.md#making-copying-and-destroying-virtual-bases)).
 
 Assigning through a pointer to a base, `*p = y` with `p` pointing into a `D`, assigns the base's
 parts only and leaves the object's vtable pointers alone, so the object is still a `D`

@@ -405,8 +405,9 @@ logs what it reports.
   normals for the bumps.  It marks the page it wanted with an atomicOr as it draws, the same information a separate
   feedback draw would give without a second pass (so a device needs fragmentStoresAndAtomics); the frame's end copies
   the bitmap out and clears it, and once that frame has been drawn the copy is read and the pages missing loaded, the
-  coarsest first, 16 a frame, as [`CRasterFrame`] does: after the frame read back, a frame or so later in a window.  The flag
-  is the world matrix's x.w, which an affine matrix has 0 in, so the push constants stay 128 bytes.
+  coarsest first, 16 a frame, as [`CRasterFrame`] does: after the frame read back, a frame or so later in a window.  A
+  virtual submesh is marked by a 1 in its world matrix's x.w, which an affine matrix has 0 in, so the push constants stay
+  128 bytes.
 
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
 texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).  TestVulkanFrameVirtual draws TestRasterFrameVirtual's plane by both, two pages a frame: the same pages after every

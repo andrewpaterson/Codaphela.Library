@@ -844,7 +844,7 @@ its value.  It is short of C++14's rule in these places, all taken where C++14 r
 The compiler can warn of an integer narrowed outside braces too (`mbWarnNarrowing`, off), on
 [Diagnostics](diagnostics.md#warnings).
 
-## The order initialisers are worked out
+## The order initialisers are worked out in
 
 <!-- tests DclInitialisationFirstToLast -->
 
@@ -903,7 +903,7 @@ It refuses these, which C++14 takes:
 And it does these differently:
 
 - A list in braces calling a constructor is worked out the last first
-  ([The order initialisers are worked out](#the-order-initialisers-are-worked-out)).
+  ([The order initialisers are worked out in](#the-order-initialisers-are-worked-out-in)).
 - A class temporary bound to an aggregate's reference member is destroyed at the end of its full
   expression, leaving the reference dangling ([Aggregates](#aggregates)).
 - A block scope declaration's default arguments are used after the block too
