@@ -204,6 +204,8 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 {
 	SDebugAddress*		psAddress;
 	SDebugFlag*			psFlag;
+	CDebugProfiler*		pcProfiler;
+	uint32				uiProfile;
 
 	if (uiType == DM_Hello)
 	{
@@ -324,12 +326,25 @@ void CDebugServer::HandleBody(uint32 uiType, void* pvData, size uiSize)
 		break;
 
 	case DM_EndProfile:
-		if (!mcProfilers.IsCounting())
+		uiProfile = (uiSize >= sizeof(SDebugProfileChoice)) ? ((SDebugProfileChoice*)pvData)->uiProfile : DEBUG_PROFILE_ALL;
+		if (uiProfile != DEBUG_PROFILE_ALL)
+		{
+			pcProfiler = mcProfilers.Get(uiProfile);
+			if (pcProfiler == NULL)
+			{
+				Error(uiType, "Not profiling that program.");
+				break;
+			}
+			EndProfiler(pcProfiler, muiRequest);
+		}
+		else if (!mcProfilers.IsCounting())
 		{
 			Error(uiType, "Not profiling.");
-			break;
 		}
-		EndProfile(muiRequest);
+		else
+		{
+			EndProfile(muiRequest);
+		}
 		break;
 
 	case DM_Quit:

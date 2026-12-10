@@ -62,7 +62,8 @@ typedef CArrayTemplate<SDebugBreakpoint>	CArrayDebugBreakpoints;
 //A target that can profile counts programs for the debugger (DM_Profile): the server keeps a profiler for each
 //(mcProfilers, by the ID the debugger gives it), gives them to the target when a program's last part comes, and sends
 //what each counted (DM_ProfileCounts, with its ID) when the process it counts ends, or all of them when the computer
-//resets or the debugger asks (DM_EndProfile).  If the debugger goes the counts are thrown away.
+//resets or the debugger asks (DM_EndProfile: one, version 15, or all).  If the debugger goes the counts are thrown
+//away.
 class CDebugServer
 {
 protected:

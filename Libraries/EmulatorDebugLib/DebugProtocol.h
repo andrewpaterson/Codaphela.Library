@@ -76,7 +76,9 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //breakpoints: they are cleared when it starts and refused while it counts.  Since version 14 several programs are
 //counted at once, each with an ID the debugger gives it (SDebugProfileData::uiProfile, DEBUG_PROFILE_FIRST to
 //DEBUG_PROFILE_FIRST + DEBUG_MAX_PROFILES - 1): a coprocessor's program in its processor's space beside the main processor's.  Each is
-//sent whole before the next, its counts sent with its ID, and DM_EndProfile ends them all.
+//sent whole before the next, its counts sent with its ID, and DM_EndProfile ends them all, or since version 15 the
+//one it names (SDebugProfileChoice), whose ID may then be given another program.  There are IDs enough for every
+//processor of a computer of many coprocessors (an HCP65 with a Coprocessor Board in each slot).
 //
 //An emulator whose computer has more than one processor (DEBUG_CAN_PROCESSORS, version 12: a coprocessor board's)
 //lists them in its welcome, the first the main one, each with its name and its breakpoint space (where its
@@ -94,7 +96,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //(SDebugStopped::auiProcessorAddresses) and registers say whose address they hold (SDebugRegisters::uiAddress), so
 //the debugger shows any processor it chooses (version 13); the stop's space and processes are always the main
 //processor's, another's space being its welcome's.
-#define DEBUG_PROTOCOL_VERSION		14
+#define DEBUG_PROTOCOL_VERSION		15
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
@@ -135,7 +137,7 @@ enum EDebugMessage
 	DM_StepOut,					//Nothing: until the function it is in returns.
 	DM_Disassemble,				//SDebugDisassemble; answered by DM_Disassembly.
 	DM_Profile,					//SDebugProfileData then the bytes: a part of the program to count.
-	DM_EndProfile,				//Nothing: the counts are sent (DM_ProfileCounts), or a DM_Error if it isn't counting.
+	DM_EndProfile,				//An SDebugProfileChoice: that program's counts are sent (DM_ProfileCounts), every one's for DEBUG_PROFILE_ALL, or a DM_Error if it isn't counting.
 
 	//Emulator to debugger.
 	DM_Welcome = 64,			//SDebugWelcome then SDebugRegister[uiNumRegisters].
@@ -396,8 +398,9 @@ struct SDebugRegisters
 //order, each but the last DEBUG_MAX_MEMORY.  DM_Profile's uiSpace (DEBUG_SPACE_ANY or a space's index plus one) and
 //uiProcess (DEBUG_PROCESS_ANY or a process's ID) are where it counts: a kernal's code is counted in the kernel's
 //space, in any process.  uiProfile is which program it is (version 14).
+#define DEBUG_PROFILE_ALL			0
 #define DEBUG_PROFILE_FIRST			1
-#define DEBUG_MAX_PROFILES			8
+#define DEBUG_MAX_PROFILES			64
 struct SDebugProfileData
 {
 	uint32	uiOffset;
@@ -406,6 +409,14 @@ struct SDebugProfileData
 	uint32	uiSpace;
 	uint32	uiProcess;
 	uint32	uiProfile;
+};
+
+
+//Which program's count DM_EndProfile ends (version 15): its ID, or DEBUG_PROFILE_ALL.
+struct SDebugProfileChoice
+{
+	uint32	uiProfile;
+	uint32	uiPadding;
 };
 
 

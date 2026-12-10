@@ -501,6 +501,12 @@ uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint
 		acProgram.Kill();
 		return 0;
 	}
+	if ((uiProfile >= DEBUG_PROFILE_FIRST) && (uiProfile < DEBUG_PROFILE_FIRST + DEBUG_MAX_PROFILES))
+	{
+		//An ID given again (version 15) has no counts until its new program's come.
+		macProfileCounts[uiProfile - DEBUG_PROFILE_FIRST].ReInit();
+		mauiProfileCountsSize[uiProfile - DEBUG_PROFILE_FIRST] = 0;
+	}
 	uiDone = 0;
 	uiRequest = 0;
 	do
@@ -534,12 +540,17 @@ uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The profiled run is over: the emulator sends its counts.
+// The count of program uiProfile is over, or every program's
+// (DEBUG_PROFILE_ALL): the emulator sends their counts.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::EndProfile(void)
+uint32 CDebugClient::EndProfile(uint32 uiProfile)
 {
-	return Send(DM_EndProfile, NULL, 0);
+	SDebugProfileChoice	sChoice;
+
+	sChoice.uiProfile = uiProfile;
+	sChoice.uiPadding = 0;
+	return Send(DM_EndProfile, &sChoice, sizeof(sChoice));
 }
 
 

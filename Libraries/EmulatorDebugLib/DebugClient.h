@@ -157,7 +157,7 @@ public:
 	uint32				Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand = DEBUG_NO_ADDRESS, uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
 	uint32				Detach(void);
 	uint32				Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY, uint32 uiProfile = DEBUG_PROFILE_FIRST);
-	uint32				EndProfile(void);
+	uint32				EndProfile(uint32 uiProfile = DEBUG_PROFILE_ALL);
 	uint32				Quit(void);
 
 	bool				Poll(int iTimeoutMilliseconds);
