@@ -8,11 +8,11 @@
 # one configuration would share the libraries' intermediate folders (BaseLib\Release\ and so on), two of different
 # configurations don't.  A built item's suites run as soon as nothing else is running in their directories (a suite
 # writes Log.txt and Output\ where it runs, so one suite's configurations take turns; a *65 suite's are its own and its
-# non-65 suite's, which it copies) and the suites running weigh no
-# more than -cores (12 unless given; a suite's weight is the processes or threads it runs, given by the sweep that has it).
-# Among the built items the one whose suites took longest last time runs first, and each configuration builds those
-# first.  Builds wait for BUILD_FREE memory free and runs for RUN_FREE.  Each item's result is a line in
-# Output/SweepResults.txt; an item already there isn't done again, so a stopped sweep goes on where it was (-new starts
+# non-65 suite's, which it copies) and the suites running weigh no more than -cores (12 unless given; a suite's weight
+# is the processes or threads it runs, given by the sweep that has it).  Among the built items the one whose suites
+# took longest last time runs first, and each configuration builds those first.  Builds wait for BUILD_FREE memory
+# free and runs for RUN_FREE.  Each item's result is a line in Output/SweepResults.txt, and its build's log is
+# Output/Builds/<item>.log; an item already there isn't done again, so a stopped sweep goes on where it was (-new starts
 # again).  While Output/Sweep.pause exists the sweep starts no build and no suite, so another session can have the
 # machine.  -only runs the items whose name has one of the texts in it; -skip leaves those suites out (their solutions
 # are still built), saying so in the item's result.  -builds 1 -cores 1 does one thing at a time.
@@ -21,7 +21,7 @@
 # and the rest (HCP65's, HCP65-IDE's, LogiCim's and HCP65-Sculpt's) as one sweep with this code, its results in its own
 # Output (AssemblerLibPlan.txt Q21).  Don't run the two at once: they build the same libraries in the same intermediate
 # folders.
-import os, re, subprocess, sys, threading, time
+import os, re, shutil, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -70,6 +70,11 @@ def Configure(szOutput, dWeights, dSeconds, dCopies, aszParallel):
 	DEFAULT_SECONDS.update(dSeconds)
 	COPIES.update(dCopies)
 	PARALLEL.extend(aszParallel)
+
+
+def BuildsDir():
+	#Each item's build log, MSBuild's at normal verbosity (what each project compiled): Output/Builds/<item>.log.
+	return os.path.join(OUTPUT, "Builds")
 
 
 def SuiteDirs(sSuite):
@@ -171,10 +176,12 @@ class CSweep:
 				szBuild, szPlatform = szConfig.split("|")
 				szBegan = time.strftime("%Y-%m-%d %H:%M:%S")
 				fStart = time.time()
+				os.makedirs(BuildsDir(), exist_ok=True)
+				szLog = os.path.join(BuildsDir(), szKey.replace("|", "-") + ".log")
 				sResult = subprocess.run([MSBUILD, szSolution, "-m:2", "-nodeReuse:false", "-p:Configuration=" + szBuild, "-p:Platform=" + SOLUTION_PLATFORMS[szPlatform],
-										  "-v:m", "-nologo"], capture_output=True, text=True, errors="replace")
+										  "-v:m", "-nologo", "-flp:LogFile=%s;Verbosity=normal;Encoding=UTF-8" % szLog],
+										 capture_output=True, text=True, errors="replace")
 				szOutput = sResult.stdout + sResult.stderr
-				open(os.path.join(OUTPUT, "SweepBuild.%s.log" % szConfig.replace("|", "-")), "w", encoding="utf-8").write(szOutput)
 				aszErrors = sorted(set(re.sub(r" \[.*", "", szLine).strip() for szLine in szOutput.splitlines() if " error " in szLine))
 				bOk = sResult.returncode == 0
 				szText = "build %s (%ds)%s" % ("ok" if bOk else "FAILED", time.time() - fStart,
@@ -321,6 +328,7 @@ def main(aItems=None):
 	os.makedirs(OUTPUT, exist_ok=True)
 	if ("-new" in aszArgs) and os.path.exists(RESULTS):
 		os.rename(RESULTS, RESULTS + time.strftime(".%Y%m%d-%H%M%S"))
+		shutil.rmtree(BuildsDir(), ignore_errors=True)
 	aItems = aItems if aItems is not None else Items()
 	fBegan = time.time()
 	cSweep = CSweep(Order(aItems, aszConfigs, Done(), szOnly), iBuilds, iCores, aszSkip)
