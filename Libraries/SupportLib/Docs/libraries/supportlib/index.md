@@ -1,10 +1,10 @@
 # SupportLib
 
-SupportLib is the project's media library: images and drawing, fonts and text layout, sound, meshes, shapes and
+SupportLib is the project's media library: images and drawing; fonts and text layout; sound; meshes; shapes; and
 scenes.  It sits on BaseLib and StandardLib, and almost everything in it is an object
 ([Objects](../standardlib/objects.md)): an image, a font or a sound is held by [`Ptr`]s and freed when nothing
-reaches it.  WindowLib draws its windows with it, the HCP65 IDE, LogiCim, HCP65-Sculpt and the HCP65 emulator draw
-and play with it, and GerberLib draws circuit boards with its vector rasteriser.  It also compiles for the 65C64
+reaches it.  WindowLib draws its windows with it; the HCP65 IDE, LogiCim, HCP65-Sculpt and the HCP65 emulator draw
+and play with it; and GerberLib draws circuit boards with its vector rasteriser.  It also compiles for the 65C64
 and the W65C816, and its tests run there (TestSupportLib65); HCP65's `modplay.exe` plays modules with it on the
 W65C816.
 
@@ -13,8 +13,8 @@ coverage, TrueType outlines, blends and the module mixer.
 
 | Page | Covers |
 |---|---|
-| [Images and Drawing](images.md) | [`CImage`] and cels, blitters and each image's blitter cache, [`CImageDraw`], the shared vector drawing, tile, sprite and geometry maps, rectangles |
-| [Fonts](fonts.md) | the TrueType parser and rasteriser, font descriptions and coloured fonts, families, lazy glyphs, what text costs, text layout |
+| [Images and Drawing](images.md) | [`CImage`] and cels; blitters and each image's blitter cache; [`CImageDraw`]; the shared vector drawing; tile, sprite and geometry maps; rectangles |
+| [Fonts](fonts.md) | the TrueType parser and rasteriser; font descriptions and coloured fonts; families; lazy glyphs; what text costs; text layout |
 | [Sound](sound.md) | [`CSound`], WAVE files, the resampler, the MOD player and its mixer on the W65C816 |
 | [Shapes](shapes.md) | [`CShape`] solids and the geometry under them |
 | [Scenes](scenes.md) | [`CScene`]: instances, skeletons, cameras, lights and scene files |

@@ -1,12 +1,12 @@
 # Expressions
 
-This page is the first part of clause 5 of C++14 as the compiler takes it: the rules every
-expression follows (the type and value category of a result, the usual arithmetic conversions,
-discarded values, undefined behaviour, and the order the compiler works operands out in), the
-primary expressions (literals, `this`, parentheses and names), lambda expressions, and the postfix
-expressions: subscripts, calls, explicit type conversion in functional notation, pseudo destructor
-calls, member access, and `x++` and `x--`.  Each rule is said in the page's own words with its
-N4140 section, and beside it the cases that show it.
+The first part of clause 5 of C++14 as the compiler takes it: the rules every expression follows
+(the type and value category of a result, the usual arithmetic conversions, discarded values,
+undefined behaviour, and the order the compiler works operands out in); the primary expressions
+(literals, `this`, parentheses and names); lambda expressions; and the postfix expressions:
+subscripts, calls, explicit type conversion in functional notation, pseudo destructor calls, member
+access, and `x++` and `x--`.  Each rule is said in the page's own words with its N4140 section, and
+beside it the cases that show it.
 
 The rest of clause 5 is on three other pages: the unary and binary operators, `sizeof`, `alignof`
 and `noexcept` on [Operators](operators.md); `dynamic_cast`, `typeid`, the named casts, the cast
@@ -38,7 +38,7 @@ object, a cast to an rvalue reference, a member of an xvalue or prvalue of a cla
 `.*` of an xvalue with a pointer to a data member ([expr] p6).  A named rvalue reference is an
 lvalue.  Where an operator needs a prvalue and is given a glvalue, the value is read, and an array
 or a function becomes a pointer ([expr] p9; the conversions are on
-[Standard Conversions](conversions.md)).  The sections below say each expression's category.
+[Standard Conversions](conversions.md)).  The sections below give each expression's category.
 
 ## The usual arithmetic conversions
 
@@ -46,8 +46,8 @@ or a function becomes a pointer ([expr] p9; the conversions are on
 ExprScopedEnumMixedCompareRefused ExprScopedEnumBitwiseRefused ExprUnscopedEnumArithmetic
 ExprArithmeticConversionsByWidth TestCPPExprFloatPrecision -->
 
-A binary operator on two numbers first brings them to one type, the *usual arithmetic conversions*
-([expr] p10):
+A binary operator on two numbers first brings them to one type by the *usual arithmetic
+conversions* ([expr] p10):
 
 1. Two scoped enumerations of the same type are compared as they are; a scoped enumeration takes
    no other part in arithmetic.
@@ -394,8 +394,8 @@ that doesn't capture it is refused, though C++14 allows it: its value is a const
 
 <!-- tests LambdaCaptureTypes LambdaArrayCapture LambdaCapturesObject -->
 
-A variable captured by copy is a member of the closure of the variable's type, without its
-reference: `[rx]`, with `int& rx = x`, copies `x`, and changing the copy leaves `x`
+A variable captured by copy is a member of the closure, of the variable's type without its
+reference: `[rx]`, with `int& rx = x`, copies `x`, and changing the copy leaves `x` as it was
 ([expr.prim.lambda] p15, `#!case LambdaCaptureTypes`).  In the body the name is the member:
 `decltype(x)` is the variable's declared type, and `decltype((x))` is `const int&` in a lambda that
 isn't `mutable` and `int&` in one that is ([expr.prim.lambda] p18).
@@ -565,7 +565,7 @@ for a bit or a cell, can be assigned to and have its members called
 ## Function calls
 
 How a call is made on each processor, where its arguments and result go, and what it keeps, is on
-[Calling Conventions](calling.md).  This section says what a call means.
+[Calling Conventions](calling.md).
 
 ### How a function is named
 

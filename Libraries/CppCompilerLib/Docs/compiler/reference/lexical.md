@@ -1,9 +1,9 @@
 # Lexical Conventions and the Preprocessor
 
-This page is C++14's clauses 2 and 16: how the compiler reads a source file, splits it into
-tokens, and preprocesses it, and what each literal is and what value it has on each processor.
-Each rule is said with its section of N4140, then what N4140 leaves to the implementation and
-the compiler's answer, where the compiler differs from C++14, and what it doesn't do.
+C++14's clauses 2 and 16: how the compiler reads a source file, splits it into tokens and
+preprocesses it; and what each literal is and what value it has on each processor.  Each rule is
+said with its section of N4140; then what N4140 leaves to the implementation and the compiler's
+answer; where the compiler differs from C++14; and what it doesn't do.
 
 The compiler reads a translation unit in the order C++14's phases of translation give.  The
 preprocessor ([`CCPPPreprocessor`], [`CppCompilerLib/CPPPreprocessor.h`]) reads each file,
@@ -190,7 +190,7 @@ counts, so names of more than 63 characters that differ in their last are two
 written `#!case TestCppTokeniserIdentifiers`, `#!case TestCppTokeniserIdentifierIndex`.
 
 [lex.name] p1 lets an implementation allow other characters in names.  This compiler allows
-none: `$` is not a name's character, as it is to g++ and the Microsoft compiler, and `a$b` is
+none: `$` is not a name's character, though it is to g++ and the Microsoft compiler, and `a$b` is
 refused.  Names past ASCII are in the [next section](#names-past-ascii).
 
 `override` and `final` are names with a meaning after a function's declarator or a class's name
@@ -209,7 +209,7 @@ TestCPP65IRExtendedIdentifiers TestCPP816ExtendedIdentifiers
 -->
 
 A name may have the characters past ASCII that [charname.allowed] lists (letters of most
-scripts, and some marks and symbols), but not first one of the combining characters
+scripts, and some marks and symbols), but can't start with one of the combining characters
 [charname.disallowed] lists ([lex.name] p1).  Each may be written in the source's UTF-8 or as a
 universal character name: `café`, `café`, `caf\U000000E9` and `ca\` spliced to `fé` are
 one name, and `cafe` another `#!case TestCppTokeniserExtendedIdentifiers`.  It is the same name
@@ -518,8 +518,8 @@ longer than its string filled with zeros; and `L"p" "q"` joined.  A string initi
 array of its own element type: `char a[] = L"x"`, `wchar_t a[] = "x"` and `char a[3] = u"x"` are
 refused, and so is an escape too large for the elements (`u"\x10000"`).
 
-A string's elements can't be changed: they are `const`.  A string converted to `char*` is taken
-with a warning only when asked for, which C++14 refuses
+A string's elements can't be changed: they are `const`.  A string converted to `char*`, which
+C++14 refuses, is taken, with a warning only when one is asked for
 ([Diagnostics](diagnostics.md#string-literals-as-char-pointers)).
 
 ### Raw strings
@@ -601,8 +601,8 @@ name that isn't the literal's own suffix: `10_km`, `0x1F_h`, `1.5_m`, `'a'_c`, `
 `10u`, and `"s" _s` with its space, are not `#!case TestCppTokeniserUserLiterals`.  The literal
 without its suffix is read as before: its value, or its string's characters.
 
-Each is a call of the literal operator named by its suffix ([lex.ext] p2 to p6), as
-[Overloading](overloading.md) says how such operators are declared and chosen:
+Each is a call of the literal operator named by its suffix, declared and chosen as
+[Overloading](overloading.md) says ([lex.ext] p2 to p6):
 
 - An integer literal calls `operator"" X(unsigned long long)` with its value, or if there is no
   such operator, a raw literal operator `operator"" X(const char*)` with its characters, or a
@@ -927,10 +927,9 @@ list is not part of it ([cpp.replace] p7).  A comment in a `#define` is white sp
 String and character literals in a replacement list keep their spelling, `//` and `/*` in them
 too `#!case TestPreprocessorStringReplacement`, `#!case TestPreprocessorReplacement`.
 
-C++14 leaves undefined a line in a call's arguments that would be a directive
-([cpp.replace] p11).  The compiler follows it, as g++ and the Microsoft compiler do: a `#define`
-between `(3,` and `FOUR)` defines `FOUR` before the argument is read
-`#!case TestPreprocessorMultiLineArguments`.
+C++14 leaves undefined a line in a call's arguments that would be a directive ([cpp.replace] p11).
+The compiler acts on the directive, as g++ and the Microsoft compiler do: a `#define` between `(3,`
+and `FOUR)` defines `FOUR` before the argument is read `#!case TestPreprocessorMultiLineArguments`.
 
 Refused ([cpp.replace] p1 to p6, p10):
 
@@ -1224,7 +1223,7 @@ instead, so the rest of the unit is still indexed, and the unit still fails
 
 <!-- tests TestCPPLexIncludeDepth -->
 
-C++14 lets an implementation limit the sizes of programs and lists recommended least limits
+C++14 lets an implementation limit the sizes of programs, and lists recommended least limits
 ([implimits]).  The compiler's, for what this page covers:
 
 | Quantity | C++14's recommended least | The compiler's |

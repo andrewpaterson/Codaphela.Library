@@ -1,10 +1,10 @@
 # Classes
 
-This page is clause 9 of C++14, classes, as the compiler takes them: how a class is defined and
-named, its members, member functions and `this`, static members, unions, bit-fields, nested and
-local classes, and the kinds of class the language names (trivial, standard layout).  Each rule is
-said in the page's own words with its N4140 section, and beside it the cases that show it.  How a
-class's bases, access, and special members (constructors, destructors, copying) work are on
+Clause 9 of C++14, classes, as the compiler takes them: how a class is defined and named; its
+members; member functions and `this`; static members; unions; bit-fields; nested and local classes;
+and the kinds of class the language names (trivial, standard layout).  Each rule is said in the
+page's own words with its N4140 section, and beside it the cases that show it.  A class's bases,
+access, and special members (constructors, destructors, copying) are on
 [Derived Classes](derived.md), [Member Access Control](access.md) and [Special Member
 Functions](special.md).
 
@@ -100,7 +100,7 @@ member.
 
 Two standard layout structs are layout compatible when their non-static data members, in order,
 are of layout compatible types ([class.mem] p16), and two unions when their members are, in any
-order (p17).  The members two structs begin with that pair up so are their *common initial
+order (p17).  The leading members of two structs that pair up so are their *common initial
 sequence*; bit-fields pair up only with bit-fields of the same width.  When a standard layout union
 holds one of several standard layout structs, the common initial sequence of any of them may be
 read ([class.mem] p18): a union of `struct A { int tag; int x; }` and
@@ -327,8 +327,8 @@ A static data member is defined once in the program, if it is odr-used ([class.s
 that is used and never defined compiles and fails at link, its label missing, as any variable does
 ([Basic Concepts](basic.md#across-units), `#!case TestCPPStaticMemberNotDefined`).  Each has one
 address, a class template's instance's too: `&ic<int, 5>::value` compared with itself is equal, and
-`constexpr`, `const` and plain static members of classes and class templates bound to references or
-pointed to read and change the one object (`#!case StaticMemberAddress`).
+references and pointers to `constexpr`, `const` and plain static members of classes and class
+templates read and change the one object (`#!case StaticMemberAddress`).
 
 A class without a name, and a class inside one, can't have static data members
 ([class.static.data] p4); the compiler takes `struct { static int n; } g;`.  A local class can't
@@ -649,8 +649,8 @@ The compiler differs from C++14 in this clause in these places, each said in its
     (copying runs every member's copy constructor over the one place), default making a class
     whose anonymous union has a member with a default constructor of its own, two variant
     members with default member initialisers, and an anonymous union member named as another
-    member of its class ([unions](#unions)), and an anonymous struct in a class
-    ([anonymous unions](#anonymous-unions));
+    member of its class ([unions](#unions));
+  - an anonymous struct in a class ([anonymous unions](#anonymous-unions));
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).
 - It refuses what C++14 takes:

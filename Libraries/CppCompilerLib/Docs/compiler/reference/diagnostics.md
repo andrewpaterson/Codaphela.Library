@@ -1,10 +1,9 @@
 # Diagnostics
 
 The compiler says two kinds of thing about a program: errors and warnings.  An error refuses the
-program; a warning only points at code that is likely to be wrong.  This page says which programs
-are refused, which warnings there are and what turns each on or off, and the form both are written
-in.  The pages of this [reference](index.md) say which programs are refused; the words of the
-compiler's messages are quoted as examples, and may change.
+program; a warning only points at code that is likely to be wrong.  The pages of this
+[reference](index.md) say which programs are refused; the words of the compiler's messages are
+quoted as examples, and may change.
 
 ## Errors and warnings
 
@@ -96,7 +95,7 @@ the same lines in its Build tab and lists them in its Problems pane (see
 ## Which programs are refused
 
 A program that C++14 makes ill-formed, where its rules require a diagnostic, is refused; the
-exceptions known are listed below.  The language pages say each rule, with the cases that
+exceptions known are listed below.  The language pages give each rule, with the cases that
 show the program refused (a case whose result is REFUSED).  They fall into these classes:
 
 - **A token or a directive is wrong**: a literal no type holds

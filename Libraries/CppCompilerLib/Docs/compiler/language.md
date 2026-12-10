@@ -32,8 +32,8 @@ clause, with the ABI; each row below links to the section that has the detail.
 | Pointers to member functions | 8 bytes | 8 bytes | The function's address, then the adjustment of `this` ([pointers to members](reference/data.md#pointers-to-members)). |
 | `std::nullptr_t` | 4 bytes | 4 bytes | A type of its own ([std::nullptr_t](reference/data.md#stdnullptr_t)). |
 
-Each fundamental type is a type of its own, however wide: `int` and `long` on the 65C64, `short`
-and `int` on the W65C816, and the three `char` types overload and specialise apart, and the usual
+Each fundamental type is a type of its own, however wide: `int` and `long` on the 65C64; `short`
+and `int` on the W65C816; and the three `char` types overload and specialise apart.  The usual
 arithmetic conversions go by the standard's ranks
 ([conversions](reference/conversions.md#integer-conversion-rank-and-the-usual-arithmetic-conversions)).
 An enum's underlying type is the first of `int`, `unsigned int`, `long`, `unsigned long` and
@@ -156,8 +156,8 @@ refused as not supported, naming the place in the compiler that stopped it
 | Threads | One thread: a `thread_local` variable is a global ([Basic Concepts](reference/basic.md#where-the-compiler-differs)). |
 
 Each reference page also says, under "Where the compiler differs", what the compiler accepts that
-C++14 refuses and the reverse.  Where a program is refused, a class in a header checked by the
-first unit that needs it, is on [Diagnostics](reference/diagnostics.md#where-a-program-is-refused).
+C++14 refuses and the reverse.  Where a program is refused (a class in a header is checked by the
+first unit that needs it) is on [Diagnostics](reference/diagnostics.md#where-a-program-is-refused).
 
 ## Exceptions
 

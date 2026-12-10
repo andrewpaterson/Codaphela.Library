@@ -6,11 +6,9 @@ is freed as soon as nothing does.  There is no reference count and no collection
 the object system works out what that change detached, and frees exactly that, at once, in an order that lets each
 object's `Free` still use what it depends on.
 
-This page is how that works: objects and pointers, the froms, the distance to the root, holding from the stack,
-freeing and its order, where froms are kept so that big collections and hubs stay cheap, and the unknown
-collections.  Saving objects to the database and loading them, hollows, flushing and the open decisions about them
-are the [Codabase](../baselib/codabase.md)'s; weak references are [Weak References](weak-references.md); using
-objects from several threads is [Objects and Threads](threads.md).
+Saving objects to the database and loading them, hollows, flushing and the open decisions about them are the
+[Codabase](../baselib/codabase.md)'s; weak references are [Weak References](weak-references.md); using objects from
+several threads is [Objects and Threads](threads.md).
 
 ## Objects and pointers
 
@@ -38,11 +36,10 @@ objects, not keeping them.  A stack pointer is known to its object by its addres
 element of an array that grew) dangles; [`CEmbeddedObject::ValidateFroms`] reports a stack from that no longer points
 at its object.
 
-Pointing a [`Ptr`] somewhere adds the new from before it takes the old one off.  The other way round,
-`p = p->mpNext` with `p` the only holder of a list freed the whole list and left `p` dangling (found in the review of
-2026-11-03).  Collections do the same when an entry is replaced ([`CCollection::ReplaceObjectFrom`]): the new and the
-old may be the same object, and when the argument [`Ptr`] lives inside the object being replaced, removing first is
-a use after free.
+Pointing a [`Ptr`] somewhere adds the new from before it takes the old one off.  The other way round, with `p` the only
+holder of a list, `p = p->mpNext` freed the whole list and left `p` dangling (found in the review of 2026-11-03).
+Collections do the same when an entry is replaced ([`CCollection::ReplaceObjectFrom`]): the new and the old may be the
+same object, and when the argument [`Ptr`] lives inside the object being replaced, removing first is a use after free.
 
 [`ValidatePtr`] checks that a [`Ptr`]'s object is of its template class, with `dynamic_cast` (which the 65C64 and
 W65C816 compilers support for it).
@@ -95,9 +92,9 @@ The distances are exact: each is what a breadth first search from the root would
 change, by [`CDistCalculator`], never worked out from scratch.
 
 **A from is added** ([`CEmbeddedObject::AddHeapFrom`]).  If the from is attached, [`CDistCalculator::FromAdded`] gives
-the object the from's distance plus one, if that is shorter.  An object that got closer gives what it points to its
-distance plus one in turn, breadth first from a queue, so each object gets its final distance the first time it is
-reached.  A new from can only bring objects closer.
+the object the from's distance plus one, if that is shorter.  An object that got closer in turn gives its distance
+plus one to what it points to, breadth first from a queue, so each object gets its final distance the first time it
+is reached.  A new from can only bring objects closer.
 
 **A heap from is removed** ([`CDistCalculator::CalculateDistToRoot`]).  First the distances that relied on the from
 are cleared, depth first from the object that lost it ([`CDistCalculator::ClearInvalidDistToRoot`]):
@@ -115,11 +112,12 @@ are cleared, depth first from the object that lost it ([`CDistCalculator::ClearI
 Then each cleared object with an attached from is given the closest from's distance plus one as its expected
 distance, and they are taken closest first from a [`CDistToRootExpectedDists`] (a binary heap on distance, ties in the
 order added, with an index from object to entry once there are many).  Each one taken gets its final distance and
-offers what it points to one more ([`CDistCalculator::AddExpectedDistToRoot`]).  An object pointed at whose distance
-is already valid and no longer is left alone: it wasn't cleared, so it has a valid path.  (Clearing it anyway was a
-bug, fixed 2026-10-22: a component's back pointer to its window cleared the window, and the focus embedded in it,
-and objects found through the window were given longer distances.  `TestDistToRootBackPointerToRootedObject` in
-[`TestStandardLib/TestDistToRootCalculator.cpp`] is the repro.)  What is still cleared at the end is unattached.
+offers its distance plus one to what it points to ([`CDistCalculator::AddExpectedDistToRoot`]).  An object pointed at
+whose distance is already valid, and no longer than the one offered, is left alone: it wasn't cleared, so it has a
+valid path.  (Clearing it anyway was a bug, fixed 2026-10-22: a component's back pointer to its window cleared the
+window, and the focus embedded in it, and objects found through the window were given longer distances.
+`TestDistToRootBackPointerToRootedObject` in [`TestStandardLib/TestDistToRootCalculator.cpp`] is the repro.)  What
+is still cleared at the end is unattached.
 
 Distances aren't saved.  They describe the objects in memory, so an object loaded from the database starts unattached
 until a from attaches it, or takes the in-memory distance of the hollow it replaces (2026-11-04).
@@ -140,7 +138,7 @@ to the stack instead; it was tried first, but distances renumber whole subtrees 
 go: building an unrooted tree went from 30 to 119 ms.  Age ordering took building an unrooted tree beside a hub from
 302 to 5 ms (2026-11-05, TestDistToRootUpdate speed tests on the host).
 
-**The walk** ([`CDistCalculator::CalculateFromTouched`]).  From the objects whose distance was cleared it collects,
+**The walk** ([`CDistCalculator::CalculateFromTouched`]).  From the objects whose distance was cleared, it collects,
 walking up their froms, everything detached from the root, counting those with stack froms.  None: all of them go.
 All: none go.  Otherwise those reached from the stack are found breadth first from the ones pointed at by something
 reached, and the rest go.  This walk keeps its own stack too.
@@ -164,7 +162,7 @@ object still attached; otherwise it runs [`CDistCalculator::Calculate`] and free
 
 [`CObjects::RemoveInKillOrder`] splits what is to go into two batches with [`CKillOrderCalculator`]:
 
-- The objects nothing holds a Nes pointer to go first.
+- First the objects that nothing holds a Nes pointer to.
 - Then those that are Nes pointed to, each after the others in the batch that hold Nes pointers to it, chains
   included (a component needs its panel, which needs its window).  A cycle of Nes pointers can't be ordered: it is
   logged as an error and freed in the order found.
@@ -216,7 +214,7 @@ in an ordinary batch; the objects freed with it are stamped, so this is one comp
 aren't put back: no `Free` reads a collection yet.
 
 An object not allocated in [`CObjects`] (one on the stack) is freed alone: its weak references cleared, its `Free`
-and its pointers cleared in Nes order, then its froms dropped.
+called and its pointers cleared in Nes order, then its froms dropped.
 
 ### Shutting down
 
@@ -257,7 +255,7 @@ froms, and only the last can free the object ([`CCollection::RemoveObjectCopiesT
 
 A hub is an object with thousands of froms: a window that every component points back at.  Once an object has 64
 heap froms it gets an [`SHeapFromHub`] ([`CEmbeddedObject::mpsHub`]): where each from is in its arrays, so unlinking
-one isn't a search, and a from that was closer to the root the last time one was asked for
+one isn't a search; and a from that was closer to the root the last time one was asked for
 ([`CBaseObject::HasHeapFromCloserThan`] starts there and stops at the first).  It goes again below 32 froms.
 Profiling showed the cost was mostly [`CDistCalculator::HasCloserFrom`] scanning every from (about 56%), more than the
 unlinking (about 35%).  I chose one pointer on every object for this (2026-11-05), which made every object 8

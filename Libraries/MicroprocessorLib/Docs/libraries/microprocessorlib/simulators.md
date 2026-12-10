@@ -12,7 +12,6 @@ instruction level one, which does the same an instruction at a time and is what 
 
 How to run a program on the 65C64's simulators, and their memory and devices, is on the user page, [65C64
 Emulator](../../65c64/emulator.md); what the 65C64's instructions do is in the [65C64](../../65c64/index.md) pages.
-This page is how the simulators are built and why.
 
 ## The cycle level simulators
 
@@ -34,7 +33,7 @@ or on analog ports as a chip in a circuit ([Logic Simulation](logic.md#processor
 [`CTimeline`] for the pins' calls; it is never initialised, as ideal traces ignore it.
 
 A processor's state between clock edges is plain data ([`S65C64CoreState`], [`SW65CCoreState`]), so a running chip
-can be saved and loaded: the instruction and bus cycle aren't kept, they follow from the opcode and the cycle.
+can be saved and loaded: the instruction and bus cycle aren't kept; they follow from the opcode and the cycle.
 
 ## The 65C64
 
@@ -84,8 +83,8 @@ simulator as truth", 2026-10-23): the Block Move sheet was rewritten from it and
 [`CFast65C64`] and [`CFastW65C816`] do what the cycle level simulators do an instruction at a time, without pins,
 bus cycles or a timeline.  Each is one `.cpp` (for the 65C64 at my request, 2026-10-24): the W65C816S's
 switches on the opcode, the 65C64's on the instruction of a table of all opcodes decoded once.  They exist for
-speed: the assembler's, the compiler's and Libc65's tests, the [65 suites](../../compiler/design/test-suites.md),
-the X65C64 Emulator and the [HCP65 emulator](../../hcp65/emulator.md) all run on them.
+speed: the assembler's, the compiler's and Libc65's tests; the [65 suites](../../compiler/design/test-suites.md);
+the X65C64 Emulator; and the [HCP65 emulator](../../hcp65/emulator.md) all run on them.
 
 | | Instructions a second, Release | Cycle level simulator | Measured |
 |---|---|---|---|
@@ -112,8 +111,8 @@ They must match their cycle level simulator exactly, so they keep these rules:
 Memory is a flat block at address 0, read and written directly, and callbacks for every other address and for a
 hole in the block where the devices are (`SetHole`).  The W65C816S looks memory up through a table of its 64KB
 banks, a bank that isn't all plain memory going to the callbacks.  [`CFastW65C816::SetMirror`] makes the block repeat up the address space, as a W65C816 wired with fewer bank lines sees its memory (the HCP65 Coprocessor Board's coprocessors have 1MB, seen again every 16 banks): every bank, and the hole, is the block's at its address modulo the mirror, at the flat block's speed.  [`CFastW65C816::SetSignal`] reports the bus
-events a computer around the processor needs to switch its memory map: a vector pull starting and its second byte,
-an RTI, leaving emulation mode, a WDM (the HCP65 emulator's processor board uses them).
+events a computer around the processor needs to switch its memory map: a vector pull starting and its second byte;
+an RTI; leaving emulation mode; and a WDM (the HCP65 emulator's processor board uses them).
 
 Both stop at breakpoints ([`CBreakpoints`]) and after an access to a watched address ([`CDataWatches`]), for the
 debugger.  Neither costs anything until one is enabled: `Run` has a copy of its loop that doesn't look breakpoints
@@ -189,9 +188,9 @@ taken at once and a masked IRQ just continues.
 ## Shared code and duplication
 
 The 65C64 shares no processor code with the W65 processors, but both sides use the same library pieces: the signal
-classes ([`CMetaTrace`], [`CMetaSignal`], [`CMetaBus16`], [`CMetaBus32`], [`STraceValue`]), the timeline, the
-[`CLogicSignal`] and [`CLogicBus`] interfaces, [`CArrayOwnedPtr`] for their bus cycle and operation arrays,
-[`CBreakpoints`] and [`CDataWatches`] for the instruction level simulators, and the state saving of
+classes ([`CMetaTrace`], [`CMetaSignal`], [`CMetaBus16`], [`CMetaBus32`], [`STraceValue`]); the timeline; the
+[`CLogicSignal`] and [`CLogicBus`] interfaces; [`CArrayOwnedPtr`] for their bus cycle and operation arrays;
+[`CBreakpoints`] and [`CDataWatches`] for the instruction level simulators; and the state saving of
 [`MicroprocessorLib/StateXMLFields.h`].  The 65C64 had its own copies of the signal and timeline classes until
 2026-10-23, when I had it use the W65 ones.
 
@@ -203,7 +202,7 @@ What is still duplicated was surveyed on 2026-10-23 and, at my word ("just note 
 | Bus cycle parameter ([`C65C64BusCycleParameter`], [`CW65BusCycleParameter`]) | identical but for the forward declaration | the same |
 | The pins and metas | different pins, the same pattern (`TickInstruction`, `TestTickCycle`, the tick callbacks, input transitions) | a common base |
 | [`C65C64ExecuteIfLastPointerWord`] and [`C65C64ExecuteIfLastTransferWord`]; read pointer word and read transfer word; read operand word and read vector word; the vector, pointer and transfer word address offsets | copies within the 65C64 | merging each pair |
-| Read and write data low and high, read program counter low and high, execute and done if 8 or 16 bit, X and Y index, the NMI and IRQ vectors | copies within the W65 side | merging each pair, as [`CW65NoteFour`] was |
+| Read and write data low and high; read program counter low and high; execute and done if 8 or 16 bit; X and Y index; the NMI and IRQ vectors | copies within the W65 side | merging each pair, as [`CW65NoteFour`] was |
 
 ## Tests
 

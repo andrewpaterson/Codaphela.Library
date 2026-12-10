@@ -1,10 +1,10 @@
 # Derived Classes
 
-This page says C++14's clause 10: base classes, a class with several bases, the same base reached
-more than once, virtual bases, how a member's name is looked up in a class with bases, virtual
-functions and the overriders they have, and abstract classes.  Each rule is given in this page's
-own words with its N4140 section; then what N4140 leaves to the implementation and the compiler's
-answer, where the compiler differs from C++14, and what it doesn't support.
+C++14's clause 10: base classes; a class with several bases; the same base reached more than once;
+virtual bases; how a member's name is looked up in a class with bases; virtual functions and the
+overriders they have; and abstract classes.  Each rule is given in this page's own words with its
+N4140 section; then what N4140 leaves to the implementation and the compiler's answer; where the
+compiler differs from C++14; and what it doesn't support.
 
 How a derived object is laid out, where each base and vtable pointer is, is on
 [Data Layout](data.md#class-layout); the vtables, thunks and virtual base offsets that make virtual
@@ -63,11 +63,11 @@ each, `A` is at 4 on the 65C64 and at 2 on the W65C816.
 <!-- tests DerivedMultipleBases DerivedDirectBaseTwiceRefused DerivedRepeatedBase
 DerivedAmbiguousBaseConversionRefused -->
 
-A class may have any number of bases ([class.mi] p1).  Each is a part of the object of its own,
-at its own address: converting a pointer to the class into a pointer to its second base moves it to
-that base's part, so the two base pointers differ, `static_cast` back finds the whole object, and a
-null pointer stays null `#!case DerivedMultipleBases`.  The bases' order matters only to the
-layout and to the order they are made and destroyed in ([class.mi] p2).
+A class may have any number of bases ([class.mi] p1).  Each is its own part of the object, at its
+own address: converting a pointer to the class into a pointer to its second base moves it to that
+base's part, so the two base pointers differ, `static_cast` back finds the whole object, and a null
+pointer stays null `#!case DerivedMultipleBases`.  The bases' order matters only to the layout and
+to the order they are made and destroyed in ([class.mi] p2).
 
 A class may be a direct base only once: `struct D : B, B { };` is refused ([class.mi] p3,
 `#!case DerivedDirectBaseTwiceRefused`).  It may be an indirect base more than once, and both a
@@ -128,7 +128,7 @@ base:
   other bases ([class.base.init] p11).  A base class's constructor that names the virtual base in
   its initialisers has that initialiser ignored when it makes a base of another class
   ([class.base.init] p7): with `B() : A(2)`, `C() : A(3)` and `D() : A(7)`, a `D`'s `A` is made
-  once, with 7, and with `A`'s default constructor if `D` names it not
+  once, with 7, and with `A`'s default constructor if `D` doesn't name it
   `#!case VirtualBaseConstructedOnce`.  So too when the complete object's constructor delegates,
   for each object of an array, and for a member `#!case VirtualBaseDelegating`
   `#!case VirtualBaseArraysAndMembers`.
@@ -308,7 +308,7 @@ through the object's vtable pointer, and the thunks that give an overrider in an
 
 <!-- tests DerivedOverridesHiddenVirtual DerivedOverrideTopLevelConst DerivedPrivateOverrider -->
 
-A member function of a derived class with the same name, parameter types, `const` and `volatile`
+A member function of a derived class with the same name, parameter types, `const` and `volatile`,
 and `&` or `&&` as a virtual function of a base overrides it, and is virtual whether or not it says
 `virtual` ([class.virtual] p2).  It overrides however far up the base is, and an override is
 overridden in turn: through a pointer to `A`, a `C` that declares no `F` calls its base `B`'s, and
@@ -418,7 +418,7 @@ compile and call as any `#!case DerivedNestedAndLocalVirtSpecifiers`.  A class i
 checked by the first unit that needs it whole
 ([Diagnostics](diagnostics.md#where-a-program-is-refused)).
 
-A function that overrides and says neither `override` nor `final` is warned of, but a destructor
+A function that overrides and says neither `override` nor `final` is warned of, except a destructor
 ([Diagnostics](diagnostics.md#missing-override)).  An override that may throw what the overridden
 function's exception specification doesn't allow is refused ([except.spec] p5,
 [Exception Handling](exceptions.md)).

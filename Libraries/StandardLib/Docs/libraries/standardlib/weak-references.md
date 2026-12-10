@@ -17,8 +17,8 @@ mesh baked again and again leaked a texture each time.  The caches have to find 
 keeping them.  SupportLib's blitter cache did this by hand: the cache and the cel each kept a raw list of the other,
 and each `Free` unhooked the other side.
 
-Asked whether this was the same problem as canvases outliving their window factory, and whether a general solution
-was missing, the answer (2026-11-16) was that there are two problems:
+To the question whether this was the same problem as canvases outliving their window factory, and whether a general
+solution was missing, the answer (2026-11-16) was that there are two problems:
 
 - An object that owns an external resource needs its maker alive until it has given the resource back.  The fix is
   makers as objects held by Nes [`Ptr`] ([Makers as objects](#makers-as-objects)).

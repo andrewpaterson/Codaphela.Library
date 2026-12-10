@@ -1,15 +1,15 @@
 # Data Layout
 
-This page says how the compiler lays data out in memory on each processor: the bytes of each
-fundamental type, pointers and pointers to members, enumerations, and the places of bases, vtable
-pointers, fields and bit-fields in a class.  It is what a program sees through `sizeof`,
-`alignof`, [`offsetof`] and a `char*` over an object, and what assembly or another compiler must
-agree with to share an object with code this compiler built.  [Supported C++](../language.md)
+How the compiler lays data out in memory on each processor: the bytes of each fundamental type;
+pointers and pointers to members; enumerations; and the places of bases, vtable pointers, fields
+and bit-fields in a class.  The layout is what a program sees through `sizeof`, `alignof`,
+[`offsetof`] and a `char*` over an object, and what assembly or another compiler must agree with
+to share an object with code this compiler built.  [Supported C++](../language.md)
 has a short summary; this page is the whole account.
 
-The two processors differ in three things: `int` is 16 bits on the W65C816 and 32 on the 65C64,
+The two processors differ in three things: `int` is 16 bits on the W65C816 and 32 on the 65C64;
 the W65C816 aligns nothing past a byte unless `alignas` asks (a class's members still go at even
-offsets), and the 65C64 aligns members as MSVC does on a 32 bit PC.  Everything else is the same
+offsets); and the 65C64 aligns members as MSVC does on a 32 bit PC.  Everything else is the same
 on both.  No compile option changes a layout ([Compile Options](options.md)).
 
 N4140 leaves most of this to the implementation: the sizes and alignments of the types

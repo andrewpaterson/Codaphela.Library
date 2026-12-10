@@ -6,8 +6,8 @@ the same shape of tree, and code reads it the same way.
 
 ## The text parser
 
-[`CTextParser`] walks a text held in memory: skipping white space, parsing identifiers, strings, numbers and exact
-text, keeping its line and column, and saving and restoring its position so a parser can try something and back out.
+[`CTextParser`] walks a text held in memory: skipping white space; parsing identifiers, strings, numbers and exact
+text; keeping its line and column; and saving and restoring its position so a parser can try something and back out.
 How white space, strings and identifiers are recognised is configurable ([`STextParserConfig`]), so each format
 gives it its own (the XML, JSON and YAML white space files, [`BaseLib/YAMLWhitespace.h`] and its neighbours).
 
@@ -24,7 +24,7 @@ a root [`CMarkupTag`], the comments before the root (so a file written again kee
 substitutes an XML document's entities make ([`CMarkupReference`], [`CMarkupSubstitute`]).  A [`CMarkupTag`] has a
 name, attributes by name, and its children in order: tags and text ([`CMarkupText`]).
 
-[`CBaseParser`] is what the three parsers share: the text parser, the file's name for errors, the tag being filled,
+[`CBaseParser`] is what the three parsers share: the text parser; the file's name for errors; the tag being filled;
 and adding string, number ([`CNumber`]), boolean and null attributes to it.  [`CBaseParser::Error`] logs
 `file(line,column): message` with the marked line; the line and column are counted from 0.
 
@@ -51,15 +51,15 @@ JSON and YAML have the same data, so they make the same tree:
 so that the HCP65 IDE and the docs tools can read `mkdocs.yml`'s `extra.sources` (its user is HCP65-IDE's
 `IndexLib/DocsSite.cpp`).
 
-- Read: block mappings and sequences (nested, compact `- key: value` entries, a sequence at its key's indent), flow
-  `[ ]` and `{ }` collections over several lines too, single and double quoted scalars with escapes, comments, and
+- Read: block mappings and sequences (nested, compact `- key: value` entries, a sequence at its key's indent); flow
+  `[ ]` and `{ }` collections over several lines too; single and double quoted scalars with escapes; comments; and
   one document with an optional `---` and `...`.
 - Typed by the core schema: null (`~`, `null`, empty), true and false, numbers, else strings.  A number is decimal
   digits with an optional sign and fraction; hexadecimal, octal, exponents, `.inf` and `.nan` stay strings.  Quoted
   scalars are strings.  A tagged scalar (`!!python/name:x.y`) is kept as text: the tag, then a space and the value.
-- Refused with an error naming the line: anchors and aliases, block scalars (`|` and `>`), complex keys (`?`), plain
-  or quoted values continuing on the next line, tags on collections, directives (`%`), a second document, tabs as
-  indentation, duplicate keys and empty keys.
+- Refused with an error naming the line: anchors and aliases; block scalars (`|` and `>`); complex keys (`?`); plain
+  or quoted values continuing on the next line; tags on collections; directives (`%`); a second document; tabs as
+  indentation; and duplicate keys and empty keys.
 
 Its tests are [`Tests/TestBaseLib/TestBaseLib/TestYAMLParser.cpp`], with the website's `mkdocs.yml` (and
 `extra.sources`) and a CRLF file in `Input/YAML`.  On 2026-11-24 its tree of the website's `mkdocs.yml` was compared

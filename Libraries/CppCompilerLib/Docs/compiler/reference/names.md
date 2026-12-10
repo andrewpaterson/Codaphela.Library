@@ -1,10 +1,10 @@
 # Names
 
-This page says how a C++ name becomes an assembly label: the label of every function, variable,
-vtable, type info and thunk the compiler writes, and the labels it makes for itself.  Every unit
-that names the same thing makes the same label for it, so units link, and hand written assembly
-can call C++ (or be called by it) by writing the label down.  The labels are made by
-[`CCPPMangler`] and, for template arguments, [`CCPPInstantiator::BindArguments`].
+How a C++ name becomes an assembly label: the label of every function, variable, vtable, type info
+and thunk the compiler writes, and the labels it makes for itself.  Every unit that names the same
+thing makes the same label for it, so units link, and hand written assembly can call C++ (or be
+called by it) by writing the label down.  The labels are made by [`CCPPMangler`] and, for template
+arguments, [`CCPPInstantiator::BindArguments`].
 
 The scheme is the compiler's own.  Its type codes are the Itanium C++ ABI's (`i` for `int`, `PKc`
 for `const char*`), but the rest is simpler and easier to read in a listing: parts are joined by
@@ -15,7 +15,7 @@ linkage are the same thing in every unit ([basic.link] p9) and that different en
 Both processors make the same labels.  Where a label holds a number that is an offset in an
 object (a thunk's adjustment, a construction vtable's place) the number is the processor's own, as
 the layouts differ ([Data layout](data.md)).  A function also has a second label on each
-processor for its register arguments, its label and a suffix, `_Add__Fii.ab` on the 65C64 and
+processor for its register arguments: its label and a suffix, `_Add__Fii.ab` on the 65C64 and
 `_Add__Fii.ax` on the W65C816 ([Register entries](#register-entries)).
 
 The labels below were read from the compiler's listings: each worked example is what the 65C64
@@ -58,7 +58,7 @@ each instance's name written out in full in its parameters.
 
 A C++ name is copied into its label as it is spelled, so its case is kept.  A name with
 characters past ASCII has them in UTF-8, whether the source wrote them as UTF-8 or as universal
-character names: `int café(int)` is `_café__Fi`, the same label as `int café(int)`
+character names: `int café(int)` is `_café__Fi`, the same label as `int caf\u00e9(int)`
 ([lex.name] p1).
 
 The parts of a label are joined by `__`, and the compiler's own parts (`__0`, `__F`, `__T`) start
@@ -239,7 +239,7 @@ the length of that name in front, so a name can't run into the code after it:
 `int UseP(P, const P&, P*, P::In::E)` is `_UseP__FC1PRKC1PPC1PN8P__In__E`, and
 `Box<Box<int> >*` is `PC17Box__T_C8Box__T_i`.  An enumeration in a class template's instance
 has the instance's name, `Box<long>::K` is `N11Box__T_l__K`, and one local to a function has the
-function's ([Local classes](#nested-and-local-classes)).  Two classes of the same name in
+function's ([Local classes](#nested-and-local-classes)).  Two enumerations of the same name in
 different classes are different types and have different labels:
 `int G(CX::EKind)` and `int G(CY::EKind)` are `_G__FN9CX__EKind` and `_G__FN9CY__EKind`
 (`#!case TestCPP65IRMangledNames`).
@@ -266,8 +266,8 @@ own name after the classes and namespaces it is in, each followed by `__`
 
 A class with virtual bases has a second constructor and destructor for when it is a base of
 another class, which build or destroy everything but its virtual bases: their labels end in
-`__B`.  `struct D1 : virtual V` has `_D1__0` and `_D1__0__B`; with a destructor, `_A__1` and
-`_A__1__B`.  How they are called is in [Objects at run time](objects.md).
+`__B`.  `struct D1 : virtual V` has `_D1__0` and `_D1__0__B`; with a destructor, `_D1__1` and
+`_D1__1__B`.  How they are called is in [Objects at run time](objects.md).
 
 ## Operators
 
@@ -603,7 +603,7 @@ it however many units name it:
   `__F`, `__Fv` at global scope without parameters, or its namespace's or class's.
   `extern "C" int F(int)` and `int F()` are `_F` and `_F__Fv`
   (`#!case DclLinkageCBesideCppOverload`).
-- The unit's own scopes, an unnamed namespace, an unnamed class and a closure, are `_Unnamed` and
+- The unit's own scopes (an unnamed namespace, an unnamed class and a closure) are `_Unnamed` and
   a number, a name no program can declare ([Unnamed namespaces](#unnamed-namespaces),
   [Closures](#closures)).
 - A function given as a template argument is its whole label, so two functions of one name in

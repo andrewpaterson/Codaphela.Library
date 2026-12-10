@@ -57,7 +57,7 @@ bit and bit sized as PCM 8, 16 bit as PCM 16, 32 bit integers as PCM 32, floats 
 ## Resampling
 
 [`CSoundResampler`] is a sound modifier, as [`CImageResampler`] is an image modifier.  It makes the sound at
-another rate by nearest neighbour, linear, cubic (Catmull-Rom) or Kaiser windowed sinc ([`ESoundResample`]). Output
+another rate by nearest neighbour, linear, cubic (Catmull-Rom) or Kaiser windowed sinc ([`ESoundResample`]).  Output
 frame i is taken from source time i × source rate / new rate, so the first frames line up, and a sound already at
 the rate is returned as it is.
 
@@ -93,7 +93,7 @@ Channels are panned left, right, right, left as on the Amiga, scaled by the ster
 
 It renders 16 bit stereo ([`CModPlayer::Render(int16*,lsize)`]), floats, the HCP65 sound board's bytes
 ([`CModPlayer::Render8`]) or a whole song as a sound ([`CModPlayer::RenderSong`], which first plays the song
-through without mixing to find its length, then renders into the sound a block at a time). [`CModPlayer::SkipTick`]
+through without mixing to find its length, then renders into the sound a block at a time).  [`CModPlayer::SkipTick`]
 plays a tick without mixing.
 
 ### Fixed point mixing
@@ -125,7 +125,7 @@ W65C816's code generator:
 
 HCP65's `modplay.exe` ([`ModPlay/ModPlay.cpp`]) plays Space Debris from the SD card through the sound board at
 8,192 Hz: it renders 256 frame blocks with [`CModPlayer::Render8`], writes them through the kernal into the board's
-buffer of 32 K frames (left in its RAM A, right in RAM B), which it plays round and round, starts the board after
+buffer of 32 K frames (left in its RAM A, right in RAM B), which the board plays round and round, starts the board after
 four blocks ([`ModPlay/ModPlaySamples.h`]), and sleeps until the board's interrupt says there is room.  The board's
 DAC is 8 bits: 16 was too expensive.
 
@@ -146,12 +146,13 @@ writes), into a [`CXMSong`]:
   FastTracker 2 plays them; names lose FastTracker 2's padding spaces.
 
 [`CXMPlayer`] plays a song as FastTracker 2's replayer does (as Olav Sørensen's ft2-clone reproduces it): speed and
-BPM, the volume column, every effect, linear and Amiga frequencies, instruments' sample maps, envelopes with sustain
-and loops, key off and fadeout, and auto vibrato with its sweep.  Its mixer does what libopenmpt's does, so the two
+BPM; the volume column; every effect; linear and Amiga frequencies; instruments' sample maps; envelopes with sustain
+and loops; key off and fadeout; and auto vibrato with its sweep.  Its mixer does what libopenmpt's does, so the two
 render the same:
 
 - a tick is a whole number of frames, the rate × 5 / (2 × BPM) rounded down, as in FastTracker 2 and libopenmpt;
-- panning is linear (a channel in the middle is half on each side) and the envelope can take it to 256, all right;
+- panning is linear (a channel in the middle is half on each side) and the envelope can take it to 256, all the way
+  right;
 - gains ramp on every change, up over [`XM_RAMP_UP_MICROSECONDS`] and down over [`XM_RAMP_DOWN_MICROSECONDS`]; a
   change within a playing note (a volume slide, an envelope) ramps over the whole tick, at most
   [`XM_MAX_SMOOTH_RAMP`] frames; the note before a new one fades out in the channel's second voice;

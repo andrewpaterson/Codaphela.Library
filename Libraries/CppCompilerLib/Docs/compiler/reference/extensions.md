@@ -2,7 +2,7 @@
 
 C++14 reserves every name that has two underscores, or an underscore and a capital, to the
 implementation ([global.names] p1).  The compiler uses some of them for what it adds to the
-language: builtin functions, type traits, `__restrict`, the names of the function being compiled,
+language: builtin functions; type traits; `__restrict`; the names of the function being compiled;
 and the keywords of g++ and the Microsoft compiler that the project's headers, and the system
 headers the IDE reads, are written with.  It also takes attributes, `asm` and `#pragma pack` in
 ways C++14 leaves to it, and has two compile options that let in what C++14 refuses: C's
@@ -246,16 +246,16 @@ change what the compiler makes:
 | `deprecated`, `deprecated("why")` | A warning wherever what it marks is used outside its declaration: a function, a variable, a data member, a class, an enumeration, an enumerator or a typedef.  The warning has the string, if there is one ([dcl.attr.deprecated]; `#!case DclAttributeDeprecated`). |
 | `used` | On a global variable: it is linked though nothing names it, so its constructor runs (a global that registers itself).  Without it, and without the `KeepUnusedObjects` option, such a global goes with whatever else nothing refers to. |
 | `noinline` | On a function: it is never inlined into its callers, wherever the attribute is written (`#!case TestCPP816NoInline`). |
-| `weak` | On a function: its label is weak (`.weak`), so a definition of it in another unit takes its place when the program is linked.  So it is never inlined, and nothing its body does is assumed of a call (that it writes no memory, that it doesn't throw), as g++.  Libc65's replaceable `operator new` and `operator delete` are defined this way, so a program's own replace them ([replacement.functions]). |
+| `weak` | On a function: its label is weak (`.weak`), so a definition of it in another unit takes its place when the program is linked.  So it is never inlined, and nothing its body does is assumed of a call (that it writes no memory, that it doesn't throw), as in g++.  Libc65's replaceable `operator new` and `operator delete` are defined this way, so a program's own replace them ([replacement.functions]). |
 
 Every other attribute is taken and does nothing ([dcl.attr.grammar] p5): `noreturn`,
 `carries_dependency`, `fallthrough`, `nodiscard` and `maybe_unused` among the standard ones (`#!case
 DclAttributeNoreturn`, `#!case DclAttributeUnknownIgnored`), and g++'s `packed`, `aligned`,
 `always_inline`, `section`, and the Microsoft compiler's `align`, `dllexport` and the rest.  So a
 class's layout is changed only by `alignas` and [`#pragma pack`](#pragma-pack), never by an
-attribute.  `#!case TestCPPExtensionsAttributes` runs a global marked `used` in each spelling, a
+attribute.  `#!case TestCPPExtensionsAttributes` runs a global marked `used` in each spelling; a
 weak function replaced by another unit's, called through a pointer and directly, and kept
-without it, and classes with `packed` and `aligned` that are the size and alignment they are
+without it; and classes with `packed` and `aligned` that are the size and alignment they are
 without.  g++'s asm labels, `int f(void) __asm__("_f");`, are taken and ignored too: the function
 keeps its own label.
 

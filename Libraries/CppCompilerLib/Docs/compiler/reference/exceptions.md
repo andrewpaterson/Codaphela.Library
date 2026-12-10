@@ -1,11 +1,11 @@
 # Exception Handling
 
-This page says the exception handling of C++14's clause 15: `try` blocks and function-try-blocks,
-`throw` and the exception object, what is destroyed as an exception leaves blocks and half-made
-objects, how a handler is chosen, exception specifications, and [`std::terminate`],
-[`std::unexpected`] and [`std::uncaught_exception`].  Each rule is given in this page's own words
-with its N4140 section; then what N4140 leaves to the implementation and the compiler's answer,
-where the compiler differs from C++14, and what it doesn't support.
+The exception handling of C++14's clause 15: `try` blocks and function-try-blocks; `throw` and the
+exception object; what is destroyed as an exception leaves blocks and half-made objects; how a
+handler is chosen; exception specifications; and [`std::terminate`], [`std::unexpected`] and
+[`std::uncaught_exception`].  Each rule is given in this page's own words with its N4140 section;
+then what N4140 leaves to the implementation and the compiler's answer; where the compiler differs
+from C++14; and what it doesn't support.
 
 Exceptions are an option: a program is built with them (the `Exceptions` option,
 [Compile Options](options.md#exceptions)) or without them, and every unit and library of a program
@@ -306,8 +306,8 @@ NoPlacementDeleteNoCall -->
 
 When the constructor that `new` calls throws, the memory is given back by the deallocation function
 that matches the allocation function, and the exception goes on ([except.ctor] p2, [expr.new] p20):
-a class's own `operator delete` for its `operator new` `#!case NewConstructorThrowsFrees`, its
-`operator delete[]` after the elements made are destroyed `#!case NewArrayConstructorThrows`, and
+a class's own `operator delete` for its `operator new` `#!case NewConstructorThrowsFrees`; its
+`operator delete[]` after the elements made are destroyed `#!case NewArrayConstructorThrows`; and
 for a placement `new` the `operator delete` whose other parameters are the same, given the same
 arguments `#!case PlacementDeleteCalled`.  When a placement `new` has no matching `operator delete`,
 none is called, not even the usual one ([expr.new] p22, `#!case NoPlacementDeleteNoCall`).
@@ -421,8 +421,8 @@ TestCPPExceptionsUnwoundBeforeTerminate -->
 An exception no handler matches calls [`std::terminate`] ([except.handle] p9): one that leaves
 `main` `#!case UncaughtTerminates`, and one that leaves a global's constructor, which runs before
 `main` `#!case GlobalConstructorThrowsTerminates`.  N4140 leaves whether the stack is unwound first
-to the implementation; here it is: every function the exception left has destroyed its locals,
-`main`'s too, before [`std::terminate`] is called, innermost first
+to the implementation; the compiler unwinds it: every function the exception left has destroyed its
+locals, `main`'s too, before [`std::terminate`] is called, innermost first
 `#!case TestCPPExceptionsUnwoundBeforeTerminate`.  g++ unwinds nothing then.  An exception that
 leaves a function registered with [`atexit`] is lost instead
 ([Start-up and Exit](startup.md#atexit)), where C++14 calls [`std::terminate`]

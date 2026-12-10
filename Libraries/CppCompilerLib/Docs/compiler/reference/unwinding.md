@@ -1,13 +1,13 @@
 # Exception Unwinding
 
-This page says how a program built with exceptions (the `Exceptions` option,
-[Compile Options](options.md)) throws, finds a handler and unwinds, on each processor: what a
-`throw` compiles to, what a caller does after a call, what a `try` and its handlers call, how a
-handler's type is matched, and what [`std::terminate`] and [`std::unexpected`] do.  It is enough for
-hand-written assembly to call compiled code that may throw, to be called by it, and to throw or
-catch, and for a debugger to follow an exception.  The rules of the language (what may be thrown
-and caught, what is destroyed and in what order) are on [Exception Handling](exceptions.md); this
-page is the machinery under them.
+How a program built with exceptions (the `Exceptions` option, [Compile Options](options.md)) throws,
+finds a handler and unwinds, on each processor: what a `throw` compiles to; what a caller does after
+a call; what a `try` and its handlers call; how a handler's type is matched; and what
+[`std::terminate`] and [`std::unexpected`] do.  This is enough for hand-written assembly to call
+compiled code that may throw, to be called by it, and to throw or catch, and for a debugger to
+follow an exception.  The rules of the language (what may be thrown and caught, what is destroyed
+and in what order) are on [Exception Handling](exceptions.md); this page is the machinery under
+them.
 
 The scheme is the same on both processors.  A function that throws returns to its caller as any
 function does, with the carry flag set; its caller tests the flag after the call and, if it is
@@ -252,7 +252,7 @@ gave: a reference is bound to it, a class object is copied from it with its copy
 is a local of the handler, and any other type is loaded from it (`#!case CatchByReferenceChanges`,
 `#!case CatchByValueIsACopy`).  The handler isn't active until its parameter is made, so an
 exception from that copy is [`std::terminate`] (`#!case CatchCopyThrowsTerminates`).  Every way out
-of the handler, its end, a jump, a `return` or an exception, calls [`__EndCatch`].
+of the handler (its end, a jump, a `return` or an exception) calls [`__EndCatch`].
 
 `main` of the program above is, on the 65C64:
 
@@ -337,8 +337,8 @@ handler's type is taken as a thrown type is: without a reference, without top-le
 `catch (E&)` all give `_E__3` (`#!case HandlerConstIgnored`).  Type infos are compared by
 address: each type has one type info in a program (a COMDAT section; an unnamed class's is its
 unit's own).  What a type info holds is on [Objects at Run Time](objects.md); the match reads its
-kind (the low byte of its second word), a pointer's pointee and the `const` and `volatile` of
-what it points to (bits 8 and 9 of the same word), and a class's list of subobjects, each with
+kind (the low byte of its second word); a pointer's pointee and the `const` and `volatile` of
+what it points to (bits 8 and 9 of the same word); and a class's list of subobjects, each with
 its offset in a complete object, whether it is reached through public bases only, and which
 virtual base it is in.
 
@@ -416,8 +416,8 @@ L38:
 		ret
 ```
 
-While one of these blocks is running, an exception from a call it makes, a destructor that
-throws, is [`std::terminate`]: such a call is tested, and its test goes to [`__Terminate`]
+While one of these blocks is running, an exception from a call it makes (a destructor that
+throws) is [`std::terminate`]: such a call is tested, and its test goes to [`__Terminate`]
 ([except.terminate] p1, `#!case ThrowWhileUnwindingTerminates`).  A destructor called on a normal
 way out that throws (one declared `noexcept(false)`) sends the exception to the things made
 before the destructor's object, not to it again (`#!case DestructorThrows`).

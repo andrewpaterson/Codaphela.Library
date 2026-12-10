@@ -1,12 +1,11 @@
 # Constant Expressions
 
-This page is the fourth part of clause 5 of C++14 as the compiler takes it: constant expressions
-([expr.const]).  It says what a core constant expression is and what keeps an expression from
-being one, what integral and converted constant expressions are, where the language needs a
-constant, how `constexpr` functions and constructors are run while the program is compiled, how
-the compiler works a constant out and its limits, and what value a constant has on each
-processor.  Each rule is said in the page's own words with its N4140 section, and beside it the
-cases that show it.
+The fourth part of clause 5 of C++14 as the compiler takes it, constant expressions
+([expr.const]): what a core constant expression is, and what keeps an expression from being one;
+what integral and converted constant expressions are; where the language needs a constant; how
+`constexpr` functions and constructors are run while the program is compiled; how the compiler
+works a constant out, and its limits; and what value a constant has on each processor.  Each rule is
+said in the page's own words with its N4140 section, and beside it the cases that show it.
 
 The `constexpr` specifier itself (what a `constexpr` variable, function or constructor must be
 when it is declared) is on [Declarations](declarations.md); the literal types are on
@@ -88,10 +87,10 @@ initialiser isn't a constant (`const int n = Get();`, `#!case ConstantRunTimeCon
 `const double`, which isn't `constexpr` `#!case ConstantConstDoubleRefused`, and anything
 `volatile`, `const` or not `#!case ConstantVolatileRefused`.  A `const` object of a class type is no
 constant either, even when its initialiser is a constant: `const P gp = { 1 };` makes `gp.a` no
-enumerator's value `#!case ConstantConstClassObjectRefused`, and an object constant initialised that
-isn't `constexpr` isn't read `#!case BasicConstantInitialisedIsNoConstantRefused`.
+enumerator's value `#!case ConstantConstClassObjectRefused`, and an object that is constant
+initialised but isn't `constexpr` isn't read `#!case BasicConstantInitialisedIsNoConstantRefused`.
 
-The compiler differs in one thing: a `mutable` member of a `constexpr` object is read as a
+The compiler differs in two things.  A `mutable` member of a `constexpr` object is read as a
 constant (`struct S { int a; mutable int m; };` with `constexpr S s = { 1, 2 };` makes
 `enum { E = s.m }` 2, tried on both processors), which C++14 refuses.  And a reference variable
 that isn't `constexpr` is never read, even one bound to an object with static storage, which
@@ -103,7 +102,7 @@ isn't a constant` (tried on both processors).
 <!-- tests ConstantUndefinedFunctionRefused ConstantDefinedBeforeUse ConstexprCallsOrdinary
 ConstantLiteralOperator ConstantLiteralOperatorNotConstexprRefused ConstantLambdaRefused -->
 
-A call is allowed in a constant expression only of a `constexpr` function or of a `constexpr`
+The only calls allowed in a constant expression are of a `constexpr` function or of a `constexpr`
 constructor of a literal class ([expr.const] p2.2).  A `constexpr` function that calls one that
 isn't is no constant when that call is made: `It calls what isn't a function whose value can be
 worked out [_f__Fi], in g(int)` `#!case ConstexprCallsOrdinary`.  The same holds of a literal
@@ -330,14 +329,14 @@ an enumerator `#!case ConstantEnumeratorNotConstantRefused`, a template argument
 `#!case ConstantBitFieldWidthNotConstantRefused`, a `constexpr` variable
 `#!case ConstexprNotConstant`, and `alignas(2.0)` (tried).
 
-`#!case ConstantContexts` uses each: a `const int`, a `constexpr` function's call, `sizeof`, an
-enumerator, `static const` and `static constexpr` members, a character, a `constexpr` local and
-`?:` as array bounds (of more than one dimension too), enumerators, bit-field widths, template
-arguments (two instances with arguments of the same value are the same type), `case` labels,
-`static_assert` and `alignas(1 << 2)`.  A `constexpr` variable is a constant at once
-`#!case ConstexprVariable`, and a `constexpr` function's call is one as a `case` and a template
-argument `#!case ConstexprCaseAndTemplateArgument` and in a `static_assert` at namespace scope,
-which is worked out where it is written (`#!case ConstexprStaticAssert`,
+`#!case ConstantContexts` uses each place: array bounds (of more than one dimension too),
+enumerators, bit-field widths, template arguments (two instances with arguments of the same value
+are the same type), `case` labels, `static_assert` and `alignas(1 << 2)`, with a `const int`, a
+`constexpr` function's call, `sizeof`, an enumerator, `static const` and `static constexpr`
+members, a character, a `constexpr` local and `?:` as the constants.  A `constexpr` variable is a
+constant at once `#!case ConstexprVariable`, and a `constexpr` function's call is one as a `case`
+and a template argument `#!case ConstexprCaseAndTemplateArgument` and in a `static_assert` at
+namespace scope, which is worked out where it is written (`#!case ConstexprStaticAssert`,
 `#!case ConstexprStaticAssertFalse`, `The static_assert failed`).
 
 The `noexcept` operator's value is a constant too, and its operand isn't worked out: in
@@ -350,7 +349,7 @@ The errors name the place: `An array size must be a positive constant`, `A case'
 constant`, `The template argument must be a constant`, `A bit-field's width must be a constant of
 0 or more`, `The alignment must be a constant`, `A static_assert's expression is a constant`,
 `A constexpr variable's initialiser must be a constant`, `An enumerator's value must be a
-constant`.  When running the expression said why it isn't a constant, the reason follows after a
+constant`.  When the expression is run and found not to be a constant, the reason follows after a
 colon, with the `constexpr` functions it was in: `An array size must be a positive constant: It
 divides by zero, or the least number by -1, in f(int)`.
 
@@ -416,16 +415,16 @@ Most array bounds, enumerators and `case` labels are worked out here, without ru
 
 ### The interpreter
 
-What the folder can't give, a call of a `constexpr` function, a member or element of a
+What the folder can't give (a call of a `constexpr` function, a member or element of a
 `constexpr` object, what a pointer or a reference to one holds, a conversion by a `constexpr`
-conversion function, and a `constexpr` variable's initialiser, is written as a function in the
+conversion function, and a `constexpr` variable's initialiser) is written as a function in the
 compiler's IR for the processor the program is built for, as the code generator would write it
 but not optimised, and run by an interpreter, [`CIRInterpreter`], driven by [`CCPPConstants`].
 The `constexpr` functions the expression calls are written as IR when they are first called, and
 kept.  The interpreter does the arithmetic the processor does, at each type's width.  Its memory
 is made of objects, each a global, a string literal, a call's locals or arguments, or a
-`constexpr` variable's value: the object's bytes as the processor lays them out, which of them
-have been written, and which hold a pointer.  A pointer is an object and an offset into it.  So
+`constexpr` variable's value.  An object keeps its bytes as the processor lays them out, which of
+them have been written, and which hold a pointer.  A pointer is an object and an offset into it.  So
 it finds, and gives as the reason a value isn't a constant:
 
 - a read or write outside its object, through a null pointer, or of a local of a call that has

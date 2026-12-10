@@ -1,11 +1,11 @@
 # Declarators
 
-This page is clause 8 of C++14 as the compiler takes it: how a declarator gives a name its type
-(pointers, references, pointers to members, arrays and functions), how a declaration that could be
-read two ways is read, default arguments, function definitions with `= default` and `= delete`,
-and initialisation: zero, default and value initialisation, aggregates, character arrays,
-references and lists in braces, with the narrowing conversions a list refuses.  Each rule is said
-in the page's own words with its N4140 section, and beside it the cases that show it.
+Clause 8 of C++14 as the compiler takes it: how a declarator gives a name its type (pointers,
+references, pointers to members, arrays and functions); how a declaration that could be read two
+ways is read; default arguments; function definitions with `= default` and `= delete`; and
+initialisation: zero, default and value initialisation, aggregates, character arrays, references
+and lists in braces, with the narrowing conversions a list refuses.  Each rule is said in the
+page's own words with its N4140 section, and beside it the cases that show it.
 
 What a declaration's specifiers mean (`const`, `auto`, `constexpr`, `typedef`, linkage) is on
 [Declarations](declarations.md); the conversions an initialiser makes on
@@ -115,8 +115,8 @@ repoints the pointer (`#!case DclReferences`).  How a reference is bound is unde
 Refused:
 
 - A reference with no initialiser ([dcl.ref] p5, `#!case DclReferenceNoInitialiserRefused`).  It
-  may be left out only for a parameter, a return type, a class member, and a declaration
-  `extern`.
+  may be left out only for a parameter, a return type, a class member, and an `extern`
+  declaration.
 - A reference to `void` ([dcl.ref] p1, `#!case DclReferenceToVoidRefused`).
 - A reference to a reference, `int& & r` ([dcl.ref] p5, `#!case DclReferenceToReferenceRefused`),
   and an array of references (`#!case DclArrayOfReferencesRefused`).
@@ -172,7 +172,7 @@ integer type greater than zero: a `const int`, an enumerator, `sizeof`, or a `co
 `char sized[gSize * 2 + Five]` (`#!case DclArrays`).  A bound that is negative
 (`#!case DclArrayNegativeBoundRefused`), zero (`#!case DclArrayZeroBoundRefused`), not a constant
 (a variable: the compiler has no variable length arrays) or not an integer (`int a[2.5]`) is
-refused.  The elements are no `void` (`#!case DclArrayOfVoidRefused`), functions
+refused.  The elements can't be `void` (`#!case DclArrayOfVoidRefused`), functions
 (`#!case DclArrayOfFunctionsRefused`), references, or objects of an abstract class.  An array of
 pointers to functions is written with the pointer's type, by typedef or in full
 (`#!case FunctionPointerArray`).
@@ -237,8 +237,8 @@ overloads apart.  A function returns no array and no function, even through a ty
 it returns a pointer to one instead (`int (*Returned(int which))(int)`, `#!case DclFunctionTypes`).
 
 A typedef or alias of a function type declares functions: `Binary Add;` declares
-`int Add(int, int)`, defined later in full.  It declares member functions too, a `const` one from
-`typedef int Getter() const`, a static one and a virtual one, and a parameter, which becomes a
+`int Add(int, int)`, defined later in full.  It declares member functions too (a `const` one from
+`typedef int Getter() const`, a static one and a virtual one), and a parameter, which becomes a
 pointer ([dcl.fct] p10, `#!case DclFunctionsByTypedef`).  It can't define a function: `F f { ... }`
 is refused.
 
@@ -246,7 +246,7 @@ is refused.
 
 <!-- tests DclVariadicParameterForms -->
 
-The parameter list says the arguments a call gives ([dcl.fct] p4):
+The parameter list says what arguments a call gives ([dcl.fct] p4):
 
 - `()` and `(void)` take nothing.  `void` is allowed only as the whole list, unnamed:
   `(void, int v)` and `(void v)` are refused (`#!case DclVoidParameterWithOthersRefused`,
@@ -310,18 +310,18 @@ qualifiers choose among overloads is on [Overloading](overloading.md).
 <!-- tests TestCPP65GeneratorFunctionDeclarations -->
 
 `#!case TestCPP65GeneratorFunctionDeclarations` checks the rules a declaration of a function must
-keep, each refused with its own message.  Those of this clause: the same function declared again
-with another return type; a default argument given twice, or a parameter without one after a
+keep, each breach refused with its own message.  Those of this clause: the same function declared
+again with another return type; a default argument given twice, or a parameter without one after a
 parameter with one; `const` or `volatile` on a function that isn't a member; `&` and `&&` on some
 overloads of a list and not others; a function's `auto` returns giving different types; a function
 deleted after its first declaration; `= default` on what isn't a special member function, or with
 a default argument.  It also checks rules of other clauses: the forms of `operator new` and
-`operator delete` ([Basic Concepts](basic.md)), operator functions' parameters and default
-arguments ([Overloading](overloading.md)), a literal operator's parameters
-([Lexical Conventions](lexical.md)), a parameter or result of an abstract class
-([Derived Classes](derived.md)), two `extern "C"` functions of one name with different parameters
-([Declarations](declarations.md)), a function defined in a namespace that doesn't enclose its
-declaration, and member initialisers ([Special Member Functions](special.md)).  A conversion
+`operator delete` ([Basic Concepts](basic.md)); operator functions' parameters and default
+arguments ([Overloading](overloading.md)); a literal operator's parameters
+([Lexical Conventions](lexical.md)); a parameter or result of an abstract class
+([Derived Classes](derived.md)); two `extern "C"` functions of one name with different parameters
+([Declarations](declarations.md)); a function defined in a namespace that doesn't enclose its
+declaration; and member initialisers ([Special Member Functions](special.md)).  A conversion
 function outside a class is refused as something the compiler doesn't support.
 
 ## Default arguments
@@ -346,7 +346,7 @@ up where the function is declared, but it is worked out at each call that uses i
 (p9): `Global()` sees `gBase` as it is at the call, and `Counted()` calls `Next()` once each time
 (`#!case DclDefaultArguments`).  A member function's default argument may name its class's static
 members.  The order default arguments are worked out in, and their place among the arguments given,
-is on [Expressions](expressions.md#order-of-evaluation).
+are on [Expressions](expressions.md#order-of-evaluation).
 
 A default argument may not use:
 
@@ -360,17 +360,17 @@ A default argument may not use:
 - another parameter: `int f(int a, int b = a)` (p9, `#!case DclDefaultArgumentParameterRefused`).
 
 Later declarations in the same scope may add default arguments to a function that isn't a template,
-each parameter's given once (p4): `int Later(int a, int b);` then `int Later(int a, int b = 5);`,
-and `More` given `c`'s then `b`'s (`#!case DclDefaultArguments`).  A default given again, even the
-same, is refused (`#!case DclDefaultArgumentTwiceRefused`).  A declaration in a block may give
-other defaults, which C++14 uses for the calls in that block only, as declarations in different
-scopes have different defaults.  The compiler uses them for the calls in the block, and then for
-every call after it in the unit, outside the block too: after
+each parameter's default given once (p4): `int Later(int a, int b);` then
+`int Later(int a, int b = 5);`, and `More` given `c`'s then `b`'s (`#!case DclDefaultArguments`).  A
+default given again, even the same, is refused (`#!case DclDefaultArgumentTwiceRefused`).  A
+declaration in a block may give other defaults, which C++14 uses for the calls in that block only,
+as declarations in different scopes have different defaults.  The compiler uses them for the calls
+in the block, and then for every call after it in the unit, outside the block too: after
 `int Inner() { int F(int a = 5, int b = 7); return F(); }`, `F(3)` of `int F(int a, int b = 2)`
-passes 7, not 2.  A member function defined outside its
-class may add defaults there (p6); a member template's, a class template's member's and a function
-template's later declarations may not, and keep the defaults their first declaration gave
-(`#!case DclDefaultArgumentsOutsideClass`, `#!case DclDefaultArgumentAddedToTemplateRefused`,
+passes 7, not 2.  A member function defined outside its class may add defaults there (p6); a member
+template's, a class template's member's and a function template's later declarations may not, and
+keep the defaults their first declaration gave (`#!case DclDefaultArgumentsOutsideClass`,
+`#!case DclDefaultArgumentAddedToTemplateRefused`,
 `#!case DclDefaultArgumentAddedBeforeDefinitionRefused`,
 `#!case DclDefaultArgumentMemberTemplateOutsideRefused`,
 `#!case DclDefaultArgumentClassTemplateMemberOutsideRefused`).  A function template's default
@@ -475,8 +475,8 @@ There are three ways an object is given a value without an expression for it ([d
 An object with static storage (a global, a static member, a static local) is zeroed before anything
 else happens to it, so `int gi;`, `P gs;` and `static int s;` are all zero
 (`#!case DclZeroAndDefaultInitialisation`).  A local or a member given no initialiser is default
-initialised ([dcl.init] p12): a class's constructor runs, `C c` and each element of `C ca[2]`, and a
-scalar holds whatever its frame's bytes held.
+initialised ([dcl.init] p12): a class's constructor runs (`C c`, and each element of `C ca[2]`),
+and a scalar holds whatever its frame's bytes held.
 
 `()` value initialises: `int()`, `P()`, and `Outer()`, whose `C` member is made by its constructor
 and the rest zeroed; a class with default member initialisers keeps them, and the rest are zero,
@@ -487,7 +487,7 @@ a function, not an object ([dcl.init] p11, [Ambiguity resolution](#ambiguity-res
 
 A `const` object must be given its value: a `const int x;` with no initialiser is refused, and so
 is `const P p;` of a class without a user-provided default constructor, which would leave it
-without one ([dcl.init] p7, `#!case DclConstLocalNeedsInitialiserRefused`,
+without a value ([dcl.init] p7, `#!case DclConstLocalNeedsInitialiserRefused`,
 `#!case DclConstClassNeedsConstructorRefused`).  A `const C c;` whose class has one is taken
 (`#!case DclConstClassWithConstructor`).
 
@@ -540,8 +540,8 @@ default member initialisers (`#!case AggregateMemberInitialisers`).  A class wit
 or a private member (`#!case DclAggregatePrivateMemberRefused`) isn't one, so a list in braces for
 its members is refused.
 
-A list in braces gives an aggregate's elements, or its non-static data members in the order they
-are declared, their values, each copy initialised from its expression (p2): `P full = { 1, 2 }`,
+A list in braces gives the values of an aggregate's elements, or of its non-static data members in
+the order they are declared, each copy initialised from its expression (p2): `P full = { 1, 2 }`,
 `S s{1, 2}`, `S{1, 2}` as an argument (`#!case BraceInitialisation`,
 `#!case BracedTemporaryArgument`).  A static member and an unnamed bit-field aren't members for
 this (p5): `WithStatic ws = { 1, 2 }` gives `a` and `b`.  An array of unknown bound has as many
@@ -779,14 +779,14 @@ whose other parameters all have default arguments, is an initializer-list constr
 
 `std::initializer_list` isn't built in: a list that would make one, `auto l = { 1, 2 }` or
 `for (int x : { 1, 2, 3 })`, is refused unless `<initializer_list>` has been included (p2).  The
-list is an array of `E` that the list refers to, its elements copy initialised from the list's
-values, which mustn't narrow (p5), and lives as a temporary of its full expression, or as long as
-the `std::initializer_list` variable it initialises (p6): the objects made for `Sum({ D(1), D(2) })`
-are destroyed when the call's statement ends, and those of a local `std::initializer_list` at the
-end of its block (`#!case DclInitListObjectsDestroyed`).  Where the array is put, the layouts of
-`std::initializer_list` the compiler fills, and the two ways it differs from C++14 (a
-`std::initializer_list` at namespace scope, and a static local one) are on
-[Objects at Run Time](objects.md#stdinitializer_list).
+`std::initializer_list` refers to an array of `E` whose elements are copy initialised from the
+list's values, which mustn't narrow (p5); the array lives as a temporary of its full expression, or
+as long as the `std::initializer_list` variable it initialises (p6): the objects made for
+`Sum({ D(1), D(2) })` are destroyed when the call's statement ends, and those of a local
+`std::initializer_list` at the end of its block (`#!case DclInitListObjectsDestroyed`).  Where the
+array is put, the layouts of `std::initializer_list` the compiler fills, and the two ways it differs
+from C++14 (a `std::initializer_list` at namespace scope, and a static local one) are on [Objects at
+Run Time](objects.md#stdinitializer_list).
 
 ### Narrowing
 

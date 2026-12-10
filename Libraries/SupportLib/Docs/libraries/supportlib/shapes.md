@@ -1,9 +1,8 @@
 # Shapes
 
 A shape is a solid that says how far a point is from its surface: [`CShape`] and nothing else.  Isosurfaces mesh
-them, and collision and picking are to ask them.  This page is the shape model: the five layers it sits in, the
-shapes and their combinations, how shapes and meshes meet, and why the 2009 collision classes were deleted rather
-than repaired.
+them, and collision and picking are to ask them.  The shape model: the five layers it sits in; the shapes and their
+combinations; how shapes and meshes meet; and why the 2009 collision classes were deleted rather than repaired.
 
 The plan it was built from, [`SupportLib/ShapePlan.txt`], is finished.  It is kept as the record that
 [`SupportLib/Shape.h`], [`ProceduralLib/MeshShapeEditor.h`] and [`ProceduralLib/Isosurface.txt`] cite by section and
@@ -105,7 +104,7 @@ cylinder's and tube's profiles are rectangles, the cone's a trapezoid, the torus
 and the capsule's a line less its radius.
 
 A convex hull's distance is its furthest plane's, its gradient that plane's normal and its bounds its corners'.
-Points [`CQuickHull`] can't make a hull of make it nothing, as far as can be from everywhere.
+When [`CQuickHull`] can't make a hull of its points, the hull is nothing, as far as can be from everywhere.
 
 ### Combinations
 

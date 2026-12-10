@@ -26,8 +26,8 @@ The view doesn't compare anything.  StandardLib's text diff does ([`CTextDiffPro
   name and revision.
 - The divider is a [`CCanvas`] 40 pixels wide drawn by a [`CDiffDividerDraw`], which the view gives the shapes.
 - The toolbar has previous and next difference (also Shift+F7 and F7, [`CIC_PreviousDifference`] and
-  [`CIC_NextDifference`], from anywhere in the view), the whitespace policy ([`TDW_Default`], [`TDW_Trim`],
-  [`TDW_Ignore`]), the highlight policy ([`TDH_Lines`], [`TDH_Words`], [`TDH_Chars`]) and the number of
+  [`CIC_NextDifference`], from anywhere in the view); the whitespace policy ([`TDW_Default`], [`TDW_Trim`],
+  [`TDW_Ignore`]); the highlight policy ([`TDH_Lines`], [`TDH_Words`], [`TDH_Chars`]); and the number of
   differences.  In a narrow view the space before the count and then the count give way before the buttons and
   combo boxes are squeezed.
 
@@ -110,7 +110,7 @@ or, once the user has scrolled, from the line a quarter of the way down the left
 ## In the IDE
 
 [`CIDEDiffs`] opens a diff in a document tab of its own ([`CIDEDiffTab`]): Git, Compare with HEAD, with a branch or
-a revision, and File, Compare with File.  A revision's text comes from git ([`CGitRepository::ReadRevisionText`]) and
+a revision; and File, Compare with File.  A revision's text comes from git ([`CGitRepository::ReadRevisionText`]) and
 is given to the view as text.  Both sides are tiled ([`CTextArea::SetTiledText`]) and highlighted as the editors are
 ([`CIDEDiffs::HighlightDiffSide`]).  The tab follows its sides: an edit in a side's editor is shown a little later
 ([`CDiffView::SetTexts`]), and a revision is read again when its repository's last commit changes.

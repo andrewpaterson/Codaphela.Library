@@ -1,13 +1,12 @@
 # Scenes
 
-A scene is what is in a world, in floats: instances of meshes, the connections that place them, skeletons and
-animations, lights, cameras and particles.  SupportLib holds the scene and reads and writes scene files.  A renderer
+A scene is what is in a world, in floats: instances of meshes; the connections that place them; skeletons and
+animations; lights; cameras; and particles.  SupportLib holds the scene and reads and writes scene files.  A renderer
 draws what is converted from it, one way: from the description to what is drawn.  Two renderers do: the fixed point
-raster renderer (RasterLib, through RasterRenderLib) and a Vulkan one (VulkanLib), both behind RenderLib.  This page
-is the scene model, the file format, how a scene reaches a renderer, and the rulings.
+raster renderer (RasterLib, through RasterRenderLib) and a Vulkan one (VulkanLib), both behind RenderLib.
 
 The plan, [`SupportLib/ScenePlan.txt`], is not finished: in-place updates (its step 10), a 3ds Max exporter (format
-step F) and its Open list remain, and Vulkan in a window is planned in [`WindowLib/Vulkan.txt`].  The plan also holds
+step F) and its Open list remain.  Vulkan in a window was built from [`WindowLib/Vulkan.txt`].  The plan also holds
 what converting and rendering the old scene files found, file by file.  Where it and this page differ, this page
 follows the code (see Not done for what the plan still says that the code has moved past).
 
@@ -40,11 +39,11 @@ images and connections only through what uses them, so one nothing uses isn't ke
 A game's bullets come and go many times a second.  [`CScene::AddInstance`] puts an instance of one mesh where a
 matrix says: one connection of its own, no parent and no skeleton, named for the mesh.  [`CScene::RemoveInstance`]
 hides such an instance ([`CInstance::Hide`]) and keeps it, still in the scene's instances, as a spare of its mesh
-([`CSceneSpares`]); the next [`CScene::AddInstance`] of that mesh shows the spare again where it's told before it makes
-another.  Once there have been as many at once as there will be, nothing is made or freed, and as a hidden instance is
-still in the scene a renderer keeps its mesh's render mesh while none is shown.  Any other instance leaves the scene.
-The renderers draw only instances that are shown, and a scene file doesn't keep whether one is.  Star Control
-Redux's battle scene places its ships, shots and effects this way each frame.
+([`CSceneSpares`]); the next [`CScene::AddInstance`] of that mesh shows the spare again, where it's told, rather than
+making another.  Once there have been as many at once as there will be, nothing is made or freed, and, as a hidden
+instance is still in the scene, a renderer keeps its mesh's render mesh while none is shown.  Any other instance
+leaves the scene.  The renderers draw only instances that are shown, and a scene file doesn't keep whether one is.
+Star Control Redux's battle scene places its ships, shots and effects this way each frame.
 
 ### Connections
 
@@ -77,8 +76,9 @@ A [`CSceneAnimation`] is one of two kinds, never mixed:
   instance with that skeleton, so any number of instances share one walk;
 - the scene's own, each track moving its [`CConnection`]: ships flying about, planets, a camera's dolly.
 
-A fixed connection in a shared clip would move the first instance's whatever instance played it, which is why they
-aren't mixed.  [`CAnimationPlayer::Apply`] sets local matrices, and [`CScene::UpdateConnections`] then the world ones.
+A fixed connection in a shared clip would move the first instance's connection whichever instance played it; that is
+why they aren't mixed.  [`CAnimationPlayer::Apply`] sets local matrices, and [`CScene::UpdateConnections`] then the
+world ones.
 
 ### Mesh editors
 
@@ -156,7 +156,7 @@ back, a file stays the same byte for byte.
 OBJ is kept for plain meshes ([`SaveOBJ`] and the OBJ reader: positions, normals and one UV layer).  It carries no
 smoothing groups, materials or object names, reads no holes, and rounds positions to 1/65536 (about 0.015 mm in
 metres), so it isn't lossless for KiCad's metre exports.  None of the open formats fits as the main one: OBJ has no
-skin, animation or hierarchy, glTF no polygons, smoothing groups or Blinn materials, FBX is closed, and COLLADA and
+skin, animation or hierarchy; glTF no polygons, smoothing groups or Blinn materials; FBX is closed; and COLLADA and
 USD are large.
 
 The old files (Into Oblivion's, Star Control's Melee.DRG and Test.DRG, and Goober.DRG) were converted once by
@@ -316,11 +316,10 @@ as before.  [`BuildRasterMesh`] gives each vertex its tangent and its way down t
 [`CRasterMesh::masTangents`], in the raster mesh file from version 7), and a run says its bump's space
 ([`SRasterTextureRun`]'s iBumpSpace).  A tangent space pixel's normal is turned into the mesh's space by its tangent
 space, its corners' across the triangle as its UV is, and made a unit; from there it is lit as a mesh space one is, so
-a posed instance's and a mirrored one's are turned as theirs are.  That costs two divides for the pixel's place and
-making the normal a unit more at each pixel than a mesh space bump.  Measured
-(2026-12-06, Release x64, the same build and image, only the material's bump space differing; instructions by
-callgrind for four frames after the first, the clock the mean of twenty), at 640 by 480 with ambient and two point
-lights:
+a posed instance's and a mirrored one's are turned as theirs are.  That costs, at each pixel, two divides for the
+pixel's place and making the normal a unit, more than a mesh space bump does.  Measured (2026-12-06, Release x64, the
+same build and image, only the material's bump space differing; instructions by callgrind for four frames after the
+first, the clock the mean of twenty), at 640 by 480 with ambient and two point lights:
 
 | Frame | REB_None | Mesh, REB_FarLights | Tangent, REB_FarLights | Mesh, REB_AllLights | Tangent, REB_AllLights |
 | --- | --- | --- | --- | --- | --- |
@@ -375,10 +374,10 @@ logs what it reports.
   submitted and waited for (through cached memory, as copying 1080 by 400 pixels from memory meant only for writing
   took 8.4 ms against 0.4 ms, 2026-11-17).  Drawn into a canvas it is recorded into the painter's command buffer
   ([`CVulkanRenderer::BeginRecording`]) and goes in the window's one submit a frame, so frames are in flight: what the
-  CPU writes each frame (the frame's uniforms, the palettes, particles' corners, colours and UVs, the virtual texture's pages and table)
-  is staged and copied on the device in the frame's commands, the frame's descriptor sets are kept per frame in flight
-  ([`VULKAN_MAX_FRAME_SETS`]), and a buffer, image or descriptor set freed goes once no frame still drawing uses it
-  ([`CVulkanDevice::DestroyBufferAfter`]).  An upload outside a frame is submitted and waited for.
+  CPU writes each frame (the frame's uniforms; the palettes; particles' corners, colours and UVs; the virtual texture's
+  pages and table) is staged and copied on the device in the frame's commands, the frame's descriptor sets are kept per
+  frame in flight ([`VULKAN_MAX_FRAME_SETS`]), and a buffer, image or descriptor set freed goes once no frame still
+  drawing uses it ([`CVulkanDevice::DestroyBufferAfter`]).  An upload outside a frame is submitted and waited for.
 - A front face is counter-clockwise unless mirrored: Vulkan's y points down the target, so the rasteriser's
   clockwise is wrong there.
 - Skinning is in the vertex shader ([`VulkanLib/Shaders/Mesh.vert`]): each vertex's first weight and count, its
@@ -412,8 +411,8 @@ logs what it reports.
 TestVulkanLib proves it against the rasteriser's frames: lit and unlit boxes within a mean of 1.2 to 2.3 of 255, a
 texture's texels, skinned boxes, and Goober's walk covering the rasteriser's pixels to about 1 in 500 (2026-11-14).  TestVulkanFrameVirtual draws TestRasterFrameVirtual's plane by both, two pages a frame: the same pages after every
 frame, the same pixels covered from the first frame, the last frames within a mean of 0.33 unlit and 1.23 bumped of 255
-(the rasteriser blending texels too); with a cache of nine pages while the camera moves close in the same pages again
-after every frame, and with a cache of four, too small for a still view, nothing loaded once it's full (2026-12-02).
+(the rasteriser blending texels too); with a cache of nine pages, while the camera moves close in, the same pages again
+after every frame; and with a cache of four, too small for a still view, nothing loaded once it's full (2026-12-02).
 
 ### Viewing a scene
 
@@ -504,7 +503,7 @@ uses it.
 25. No 3ds Max exporter or glTF reader now (2026-12-01: "Not now"): new content is procedural or OBJ, and
     either is asked about again when hand-made content is needed.
 26. Tangent space bumps are drawn by both renderers, green down the image (the way V grows), as 3ds Max and DirectX
-    make them (2026-12-06, taken from Goober, then confirmed by the user's look at the renders: "Green down is
+    make them (2026-12-06, taken from Goober, then confirmed by my look at the renders: "Green down is
     correct").  Goober's goober_n, the one tangent space map there is, is
     a surface read that way and isn't read the other: the mean squared curl of its slopes is 0.0014 green down
     against 0.0052 green up, and lit from above its knee pads and belly plate are lit on top green down and from
@@ -522,8 +521,9 @@ uses it.
 - A bone-to-bone map, by name or given, so a walk plays on another skeleton, when a second skeleton shares clips.
 - OBJ keeps plain meshes: smoothing groups, materials (MTL), object names and holes aren't written or read, and
   positions are rounded to 1/65536 as written; the scene file is the lossless format.
-- Vulkan in a window, with a swapchain: [`WindowLib/Vulkan.txt`].  Faster memory and frames in flight wait for it;
-  with frames in flight a freed mesh's buffers would have to wait for its frame's fence.
+- Faster memory: Vulkan's buffers, a mesh's included, are in memory the CPU can see ([`CVulkanDevice::CreateBuffer`]),
+  not the device's own, as its images are.  It waited for Vulkan in a window, with a swapchain and frames in flight,
+  which is built ([Backends](../windowlib/backends.md#vulkan)).
 - Creating and removing an attached light: whatever creates a character must create its lantern too, and something
   must remove it with the character, or it stays lit where the hand was.
 - Threads: cooking on [`CJobs`] with draws skipping what isn't ready.  Giving a cooked mesh or render mesh made

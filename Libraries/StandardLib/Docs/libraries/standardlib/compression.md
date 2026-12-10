@@ -69,14 +69,14 @@ or not.
 
 [`SavePNG`] writes RGBA, RGB, grey with alpha or grey, whichever holds the image's channels, 16 bits a sample if any
 written channel is 16 bits or wider, else 8.  Each row takes the filter with the smallest sum of absolute values of
-its filtered bytes (as signed bytes), the usual heuristic; with AVX2 built in the filters and sums run 32 bytes at a
+its filtered bytes (as signed bytes), the usual heuristic; with AVX2 built in, the filters and sums run 32 bytes at a
 time.  The data is deflated with zlib's wrapper and split into 8 KB IDAT chunks, as most encoders do.
 
 ## Tests
 
-- [`TestStandardLib/TestCompressionZLib.cpp`]: the checksums, bits, inflating zlib streams written by zlib (stored,
-  fixed and dynamic blocks) and raw ones, bad streams, deflate round trips and their matches, code edges, bit
-  reversal, and more bits or data than the reader, writer or deflater can count refused.
+- [`TestStandardLib/TestCompressionZLib.cpp`]: the checksums; bits; inflating zlib streams written by zlib (stored,
+  fixed and dynamic blocks) and raw ones; bad streams; deflate round trips and their matches; code edges; bit
+  reversal; and more bits or data than the reader, writer or deflater can count refused.
 - [`TestSupportLib/TestImagePNG.cpp`]: interlaced images, every filter, palettes, chunks, bad files
   (`Input/PNG/Bad`) and writing (`Input/PNG/Written`).  The input PNGs were made by a scratch script, not kept.
   TestImageWriter also round-trips palette images.
@@ -100,5 +100,5 @@ them again.
   their licence headers, from when ImageLib was linked.
 - No gzip reader or writer, though [`CCRC32`] is gzip's checksum too; no preset dictionaries.
 - No streaming: [`CDeflater::Deflate`] takes the whole input at once and [`CInflater::Inflate`] the whole stream.
-- The writer doesn't write palette, 1, 2 or 4 bit, or interlaced PNGs, nor ancillary chunks (gamma, text,
-  transparency).
+- The writer doesn't write palette PNGs, interlaced PNGs or PNGs of 1, 2 or 4 bits, nor ancillary chunks (gamma,
+  text, transparency).

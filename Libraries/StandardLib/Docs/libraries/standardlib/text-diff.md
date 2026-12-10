@@ -3,7 +3,7 @@
 StandardLib compares two texts as IntelliJ IDEA's diff does: the changed blocks of lines, and inside each changed
 block the words or characters that changed.  It always works from the full text of both sides, wherever they came
 from, and never reads git's diff output or follows git's diff settings.  [The Diff View](../windowlib/diff-view.md)
-shows what it produces side by side; the IDE's gutter change bars ([`CGitLineChanges`]) use it lines only.
+shows what it produces side by side; the IDE's gutter change bars ([`CGitLineChanges`]) use it for lines only.
 
 ## The classes
 
@@ -98,10 +98,10 @@ reading and for the tests, not a patch:
 ## Tests
 
 [`TestStandardLib/TestTextDiff.cpp`]: lines, separators, a missing final newline, each whitespace policy, words, gaps,
-squash, characters, offsets, block types, the refine limit, many lines, files (`Input/TextDiff`), and Myers on its
-edges, reused, and on random sequences checked to be a minimal edit (n + m - 2 LCS, against a dynamic programming
-table).  Gap refinement, squash and unterminated lines were checked by mutation when written (2026-11-05).  The line
-mapper's tests are there too.
+squash, characters, offsets, block types, the refine limit, many lines and files (`Input/TextDiff`).  Myers is
+tested on its edges, reused, and on random sequences checked to be a minimal edit (n + m - 2 LCS, against a dynamic
+programming table).  Gap refinement, squash and unterminated lines were checked by mutation when written
+(2026-11-05).  The line mapper's tests are there too.
 
 ## Decisions
 

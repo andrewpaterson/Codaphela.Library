@@ -1,10 +1,10 @@
 # Start-up and Exit
 
-This page says what runs before `main` and after it on each processor: the start-up code a program
-is linked with, how globals and other objects with static storage are made before `main` and
-destroyed after it, what `main` is given and what its result becomes, and the ways a program ends:
-returning from `main`, [`exit`], [`_Exit`], [`abort`] and [`quick_exit`].  It is what a program
-can rely on about its globals' order, and what assembly that replaces the start-up must do.
+What runs before `main` and after it on each processor: the start-up code a program is linked
+with; how globals and other objects with static storage are made before `main` and destroyed after
+it; what `main` is given and what its result becomes; and the ways a program ends (returning from
+`main`, [`exit`], [`_Exit`], [`abort`] and [`quick_exit`]).  This is what a program can rely on
+about its globals' order, and what assembly that replaces the start-up must do.
 
 C++14 leaves much of this to the implementation: how a program is started ([basic.start.main]
 p1), whether `main` takes more forms than the two it requires (p2), the order of the dynamic
@@ -123,15 +123,15 @@ own that [Objects at Run Time](objects.md) describes.
 ### The routines and the tables
 
 For each global with dynamic initialisation the unit writes a routine, `R_Initialise<n>`, that
-makes it, and for each global of a class with a destructor one, `R_Finalise<n>`, that destroys it.
+makes it, and, for each global of a class with a destructor, one that destroys it, `R_Finalise<n>`.
 `<n>` is the unit's number for the global, counted from 0 over the globals it defines and the
 temporaries its global references are bound to.  The routines' labels aren't public, so two units'
 can't clash.  A static local's destroying routine is `R_Finalise` followed by the static local's
 label (`R_FinaliseS0_t`).  [Names](names.md) has the labels of the globals themselves.
 
 The init table is the `init` sections, and the fini table the `fini` sections.  Each entry is a
-4 byte address, aligned to 4, on both processors.  The linker places the sections by kind, `text`,
-`rodata`, `init`, `fini`, `data` then `bss`, and defines `__init_start`, `__init_end`,
+4 byte address, aligned to 4, on both processors.  The linker places the sections by kind (`text`,
+`rodata`, `init`, `fini`, `data` then `bss`) and defines `__init_start`, `__init_end`,
 `__fini_start` and `__fini_end` around them ([Linker](../linker.md)), which the start-up walks.
 For `S gs(4);` the W65C816 writes:
 
@@ -198,7 +198,7 @@ The routines in the init and fini tables let no exception out.  An exception tha
 global's constructor, or the destructor of an object being destroyed at exit, calls
 [`std::terminate`] ([except.terminate] p1), which by default ends the program as [`abort`] does: the
 program's status is 1.  That holds for a global made dynamically, one constant initialised and a
-static local, and a terminate handler set is called instead
+static local; and a terminate handler, if one is set, is called instead
 (`#!case TestCPPCallsStartUpExceptions`).  A program built without exceptions can't throw
 ([Exception Handling](exceptions.md)).
 
@@ -269,8 +269,8 @@ A program ends in one of five ways.  What each runs:
 | [`abort`] | no | no | no | none | 1 ([`EXIT_FAILURE`]) |
 
 The columns 1, 2 and 3 are the three parts of [the order of destruction](#the-order-of-destruction):
-1 the `thread_local` objects' destructors, 2 the [`atexit`] functions and the destructors of the
-dynamically made globals and the static locals, 3 the destructors of the constant initialised
+1 the `thread_local` objects' destructors; 2 the [`atexit`] functions and the destructors of the
+dynamically made globals and the static locals; and 3 the destructors of the constant initialised
 globals.
 
 Under the kernal each way writes what Libc65 holds for the console and its files before the
@@ -301,10 +301,11 @@ processors: it has an `R_Initialise<n>` that only puts it on the exit list, so i
 there in its place among the dynamically made globals, not from the fini table.  It starts as zero
 bits, in the data on the 65C64 and in the bss on the W65C816.
 
-`#!case TestCPP816ExitOrder` makes, in this order, `ga` and `gb` dynamically, the `thread_local`
-`gt` between them, a static local `s` in `main`, and `gc` by a `constexpr` constructor.  They are
-made in the order `ga`, `gt`, `gb`, `s` (`gc` is data), and destroyed in the order `gt`, `s`, `gb`,
-`ga`, `gc`.  The test links no Libc65, so the compiler's `R_RunExitLists` runs the lists.
+`#!case TestCPP816ExitOrder` makes, in this order, `ga` and `gb` dynamically, with the
+`thread_local` `gt` between them; a static local `s` in `main`; and `gc` by a `constexpr`
+constructor.  They are made in the order `ga`, `gt`, `gb`, `s` (`gc` is data), and destroyed in the
+order `gt`, `s`, `gb`, `ga`, `gc`.  The test links no Libc65, so the compiler's `R_RunExitLists`
+runs the lists.
 
 ### Returning from main
 

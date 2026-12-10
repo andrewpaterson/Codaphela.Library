@@ -26,7 +26,7 @@ that changes how a component looks has to say so; [`CWindow::SetVerifyRedraw`] c
 7. **Present** ([`CWindow::PresentDamage`]): the damaged parts and the caret, or the whole window.
 
 The damage is a [`CDamageArea`]: up to eight rectangles, a ninth merging them all into their bounds, so it never
-misses anything, it only grows.
+misses anything; it only grows.
 
 ## Saying what changed
 

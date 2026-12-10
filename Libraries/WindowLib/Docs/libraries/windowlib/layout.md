@@ -58,8 +58,8 @@ this for every container:
 
 - On an axis where the component's desired size is -1, or its alignment is [`CSH_Stretch`] or [`CSV_Stretch`], it
   fills the area.
-- Otherwise it keeps its desired size and is placed in the area by its alignment: [`CSH_Left`], [`CSH_Center`],
-  [`CSH_Right`] and [`CSV_Top`], [`CSV_Center`], [`CSV_Bottom`].  [`CSH_Unknown`] and [`CSV_Unknown`] place it at the
+- Otherwise it keeps its desired size and is placed in the area by its alignment: [`CSH_Left`], [`CSH_Center`] and
+  [`CSH_Right`]; [`CSV_Top`], [`CSV_Center`] and [`CSV_Bottom`].  [`CSH_Unknown`] and [`CSV_Unknown`] place it at the
   left or top.
 - A fixed size component bigger than its area keeps its size: centred, it hangs over both sides.  The container clips
   it (see [Clipping and finding components](#clipping-and-finding-components)).
@@ -201,10 +201,10 @@ hold the part that shows (see [Drawing and Speed](drawing.md)).
 
 A scroll bar ([`CScrollBar`]) is shown along the bottom or right while the content is bigger than the view on its
 axis.  Each is laid out to its track, inset from the pane's edges by a margin of 2 pixels, and stops short of the other
-when both are shown.  The thumb is as thick as the theme's scroll bar images ([`CScrollBarImages`]), as long as the
-view is a part of the content but at least twice its thickness, and placed with integer arithmetic.  A track too
-short for the thumb's two round ends has no thumb.  The whole track is hit: pressing the thumb drags it, and pressing
-the track elsewhere jumps the thumb's middle to the pointer and drags it from there.  A note
+when both are shown.  The thumb is as thick as the theme's scroll bar images ([`CScrollBarImages`]), as long a part
+of its track as the view is of the content but at least twice its thickness, and placed with integer arithmetic.  A
+track too short for the thumb's two round ends has no thumb.  The whole track is hit: pressing the thumb drags it, and
+pressing the track elsewhere jumps the thumb's middle to the pointer and drags it from there.  A note
 ([`CScrollPane::SetNote`]) is a component shown over the view's top right corner, inside the vertical bar's track, at
 its desired size: what a list shows its typed search in.
 

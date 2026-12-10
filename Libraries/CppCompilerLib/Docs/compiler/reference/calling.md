@@ -1,11 +1,11 @@
 # Calling Conventions
 
-This page says how compiled code calls a function and returns from it on each processor: which
-registers a call keeps and which it may change, where each argument goes, how a variadic call and
-an object passed or returned by value are made, where `this` and the result are, what a frame
-looks like from outside, and the two entries a function with register arguments has.  It is
-enough to write assembly that calls compiled code, or that compiled code calls, and to find a
-function's arguments and locals in a debugger.  How the labels are made from C++ names is on
+How compiled code calls a function and returns from it on each processor: which registers a call
+keeps and which it may change; where each argument goes; how a variadic call and an object passed
+or returned by value are made; where `this` and the result are; what a frame looks like from
+outside; and the two entries a function with register arguments has.  This is enough to write
+assembly that calls compiled code, or that compiled code calls, and to find a function's arguments
+and locals in a debugger.  How the labels are made from C++ names is on
 [Names](names.md); how the runtime's own routines (multiply, divide, shifts, the soft float) are
 called is on [Runtime Routines](runtime.md); how an exception leaves a function is on
 [Exception Unwinding](unwinding.md).
@@ -93,8 +93,9 @@ a register, but quicker to reach than the frame.  They are written `[n]`, whatev
 | `[$80]` to `[$FF]` | Kept: a function that uses one pushes it in its prologue and pulls it before it returns |
 
 A function without a frame keeps values that live across its calls in `[$80]` up, and works in
-`[$00]` up: assembly that calls one finds the first half as it left it and can't count on the
-second (`#!case TestCPPCallsKeptRegisters`).  The runtime routines use no pseudo registers.
+`[$00]` up: assembly that calls one finds `[$80]` to `[$FF]` as it left them and can't count on
+`[$00]` to `[$7F]` (`#!case TestCPPCallsKeptRegisters`).  The runtime routines use no pseudo
+registers.
 
 ### The W65C816
 
@@ -207,11 +208,11 @@ C linkage.  Every caller works the same rule out from the declaration's paramete
 - The registers are used from the first: no argument skips a free register.
 
 A function that takes arguments in registers has two labels.  Its code is at its label plus a
-**suffix** naming where each argument is: a dot, then for each argument (each word of it on the
-W65C816) `a`, `b` or `y` on the 65C64, `a`, `x` or `y` on the W65C816, for a register, or `s` for
-a pushed one, without the pushed ones at the end.  The caller calls that label.  A caller and a
-definition that disagree don't link.  A function none of whose arguments go in a register has
-only its plain label.
+**suffix** naming where each argument is: a dot, then a letter for each argument (each word of it
+on the W65C816), for a register `a`, `b` or `y` on the 65C64 and `a`, `x` or `y` on the W65C816,
+or `s` for a pushed one; the pushed ones at the end are left out.  The caller calls that label.  A
+caller and a definition that disagree don't link.  A function none of whose arguments go in a
+register has only its plain label.
 
 | Function | 65C64 | W65C816 |
 |---|---|---|
@@ -331,12 +332,12 @@ is 1 word.  A named parameter keeps its own size: on the 65C64 a `char` named la
 2 + 2 + 2 + 8 + 8 = 22 on the W65C816.
 
 [`va_list`] is Libc65's `char*` ([`Libc65/stdarg.h`]), pointing at the next argument.  [`va_start`]
-points it just past the last named parameter, which is where the caller pushed it: the address of
-the parameter plus its size, rounded up to a word on the W65C816, so after a `char` or `bool` it
-skips 2 bytes there and 1 on the 65C64.  `va_arg(ap, T)` reads a `T` there and steps past it, so
-it must be given the promoted type.  [`va_copy`] copies the pointer and [`va_end`] clears it
-(`#!case TestLibc65StdargArguments`).  A variadic function's parameters stay where they were
-pushed, in a debug build too, so [`va_start`] finds them.
+points it just past the last named parameter, where the caller pushed the first extra argument: the
+address of the parameter plus its size, rounded up to a word on the W65C816, so after a `char` or
+`bool` it skips 2 bytes there and 1 on the 65C64.  `va_arg(ap, T)` reads a `T` there and steps past
+it, so it must be given the promoted type.  [`va_copy`] copies the pointer and [`va_end`] clears it
+(`#!case TestLibc65StdargArguments`).  A variadic function's parameters stay where they were pushed,
+in a debug build too, so [`va_start`] finds them.
 
 A named parameter of a class that isn't trivially copyable is passed by the address of a copy the
 caller makes and destroys, as in any call (`#!case TestCPP816VariadicObjectParameters`).  The
@@ -648,8 +649,8 @@ function's frame is gone and when its arguments are all in registers; on the W65
 with [`CCPPCompileOptions::mbW65C816TailCalls`], off by default
 ([Compile Options](options.md#tail-calls)).  The jumping function then has no frame on the stack
 when the callee runs, and the callee returns to its caller's caller.  On the W65C816 a function
-that only passes its own arguments on to another, where they already are, and returns what it
-returns is a jump too, whatever the option, except in code built for the debugger.
+that only passes its own arguments on to another, where they already are, and returns what the
+other returns is a jump too, whatever the option, except in code built for the debugger.
 
 ## Interrupts
 

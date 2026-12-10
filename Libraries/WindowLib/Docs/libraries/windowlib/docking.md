@@ -58,9 +58,9 @@ and the application all do the same things:
 | [`CDockManager::ResetLayout`] | Every pane back to its default place; floating windows close. |
 
 The listener ([`CDockManagerListener`]) hears that a document is about to close (and can keep it, for unsaved
-changes), that a pane closed, that the active pane or the document in front changed, that the layout changed (to save
-it later), whether a document is modified (for Close Unmodified), and is asked to make a pane a layout names that
-isn't added ([`CDockManagerListener::CreatePane`]).
+changes), that a pane closed, that the active pane or the document in front changed and that the layout changed (to
+save it later).  It is asked whether a document is modified (for Close Unmodified), and to make a pane that a layout
+names but that isn't added ([`CDockManagerListener::CreatePane`]).
 
 ## Inside
 
@@ -152,7 +152,7 @@ docks it back where it was last docked ([`CDockManager::DockFloating`]).
 
 The guides are drawn in the dock area's window, which the floating window being dragged would cover.  So while guides
 show, the dragged window shrinks to its title, [`DOCK_DRAG_SMALL_WIDTH`] (200) wide, beside the pointer, and has its
-size back away from them or if it is let go there.  The guides are drawn in code ([`CDockGuides::DrawGuides`]) in the
+size back when it is away from them or let go there.  The guides are drawn in code ([`CDockGuides::DrawGuides`]) in the
 theme's [`TC_DockGuide`] colours, at the sizes of the [`TM_DockGuideSize`] metrics.
 
 ### Floating windows
@@ -236,8 +236,8 @@ a project's per user settings beside it.  The application chooses the file; the 
 </DockLayout>
 ```
 
-It has only layout: windows, splits, sizes, groups, which panes are where and selected, auto hidden panes, and in
-`<Panes>` every pane's state, where it goes back to, where it last floated and its auto hide edge and size.  A hidden
+It has only layout: windows, splits, sizes and groups; which panes are where and selected; auto hidden panes; and, in
+`<Panes>`, every pane's state, where it goes back to, where it last floated and its auto hide edge and size.  A hidden
 pane's `RestoreState` is what it was when it was hidden (`Floating` or `AutoHidden`, left out for docked), and its
 `RestoreFloatNeighbour` a pane of the floating window it was in.  It has no pane's contents (an editor's caret, a
 tree's expansion); an application that wants those writes them itself, or adds tags of its own at the end of
@@ -272,18 +272,18 @@ Every colour and size is the window theme's ([`CWindowTheme::GetColour`] with th
 ## Tests
 
 [`TestWindowLib/TestDocking.cpp`] drives the API, compares the layout files written, and feeds drags in as pointer
-events: defaults, hide, float and auto hide, drags onto every kind of guide, the shrunk window over guides, splits
-merged, menus, keys, a dialog over a floating window, moving content between windows, the layout file, Close Multiple,
-docking a floated group back, and the islands' gaps and corners (with partial redraw verified).  Its tests set the
+events: defaults; hide, float and auto hide; drags onto every kind of guide; the shrunk window over guides; splits
+merged; menus; keys; a dialog over a floating window; moving content between windows; the layout file; Close Multiple;
+docking a floated group back; and the islands' gaps and corners (with partial redraw verified).  Its tests set the
 island margin to 0 so older position checks hold, except the islands test.  Real drags were checked on 2026-11-08 in
-the HCP65 IDE under Xephyr driven by XTest, with no window manager: tearing off tabs and title bars, the floating
-window following the pointer out of the main window and back, drops on edge markers, compass arms and centres and
-outside the main window, Escape, Control, live sash drags, the floating border, auto hide and double clicks.
+the HCP65 IDE under Xephyr driven by XTest, with no window manager: tearing off tabs and title bars; the floating
+window following the pointer out of the main window and back; drops on edge markers, compass arms and centres, and
+outside the main window; Escape; Control; live sash drags; the floating border; auto hide; and double clicks.
 
 ## Decisions
 
-- **Visual Studio's docking**: guides (the compass and edge markers) while dragging, tool window title bars with the
-  window position menu, pin and close, tool tabs along the bottom of their group, document tabs along the top
+- **Visual Studio's docking**: guides (the compass and edge markers) while dragging; tool window title bars with the
+  window position menu, pin and close; tool tabs along the bottom of their group; document tabs along the top
   (2026-11-05).
 - **The layout is kept as XML** through [`CXMLWriter`] and [`CXMLFile`], **not with [`CObject`] Save and Load**, as
   Visual Studio keeps its per user state beside a project (2026-11-05).  Components still save and load

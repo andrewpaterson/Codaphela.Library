@@ -1,10 +1,10 @@
 # Basic Concepts
 
-This page is clause 3 of C++14, the basic concepts, as the compiler takes them: what declares and
-what defines, the one definition rule, scopes and name lookup, linkage and what the compiler and
-the linker do with each kind of it, start-up and termination, storage duration, the lifetime of
-objects, the types and their properties, value categories, alignment, and what a `volatile`
-access is on each processor.  Each rule is said in the page's own words, with its N4140 section,
+Clause 3 of C++14, the basic concepts, as the compiler takes them: what declares and what defines;
+the one definition rule; scopes and name lookup; linkage, and what the compiler and the linker do
+with each kind of it; start-up and termination; storage duration; the lifetime of objects; the
+types and their properties; value categories; alignment; and what a `volatile` access is on each
+processor.  Each rule is said in the page's own words, with its N4140 section,
 and beside it the cases that show it.
 
 Most of the clause is the same on both processors.  What differs is in the types: `int` and
@@ -46,8 +46,8 @@ in a function puts `_gStart` in the code and writes no `_gStart:` of its own, wh
 program reaches a label the linker or an assembly file defines (`#!case TestCPP65GeneratorExtern`).
 [Assembly Output](output.md#extern-and-unused-objects) has the rest.
 
-A class gets the special member functions it needs and doesn't declare, a default constructor,
-copy and move constructors, copy and move assignments and a destructor, and each does to every
+A class gets the special member functions it needs and doesn't declare (a default constructor,
+copy and move constructors, copy and move assignments and a destructor), and each does to every
 base and member what that one's own does ([basic.def] p3).  In `#!case BasicImplicitMembers` a
 class holding an `A` copies it with `A`'s copy constructor, assigns it with `A`'s assignment, and,
 since `A` declares no move members, moves it with those too.  When each is made, deleted or
@@ -85,7 +85,7 @@ an inline function, a template's instance and the like, as long as every definit
 | The program | What happens |
 |---|---|
 | A function or variable used and defined nowhere | The link fails: no object defines the label ([missing names](../linker.md#missing-names)). |
-| A function or variable that isn't inline defined in two units | The link fails, "Symbol is also defined in" the other object: both units made the label public. |
+| A function or variable that isn't inline, defined in two units | The link fails, "Symbol is also defined in" the other object: both units made the label public. |
 | An inline function, a template's instance, a vtable or type info written by several units | Each unit writes its copy in a COMDAT section; the linker keeps the first object's and drops the others ([what units share](output.md#what-units-share)). |
 | Two units that define a class, an inline function or a template differently | Not seen: the program has the first unit's copy of what was merged, and each unit's code uses its own class layout. |
 
@@ -197,8 +197,8 @@ function's body, default argument, exception specification and member initialise
 even those written before the member ([basic.scope.class] p1).  A member function's body may call
 a member function declared after it, a default argument may name a constant declared later, and a
 nested class's function may read the outer class's member (`#!case BasicClassScope`).  That holds
-for a class template, a constructor's default argument, and a default argument naming a nested
-class's member, for a function defined outside the class too
+for a class template and a constructor's default argument too, and for a function defined outside
+the class whose default argument names a nested class's member
 (`#!case BasicClassScopeDefaultArguments`).
 
 After the declarator's name of a member defined outside its class (`S::T S::Twice(T t)`), the
@@ -265,8 +265,8 @@ p2).  A qualified name finds the member that hides it, and `struct N::S` and `N:
 
 <!-- tests UndeclaredName -->
 
-Name lookup finds the declaration a use of a name means ([basic.lookup] p1).  A name lookup doesn't
-find is refused (`#!case UndeclaredName`).  For a function's name, lookup finds the set, and
+Name lookup finds the declaration a use of a name means ([basic.lookup] p1).  A name that lookup
+doesn't find is refused (`#!case UndeclaredName`).  For a function's name, lookup finds the set, and
 overload resolution then picks one ([Overloading](overloading.md)); access is checked after lookup
 and resolution ([Member Access Control](access.md)).
 
@@ -353,7 +353,7 @@ arguments and enumerations, through pointers and references; a function template
 argument's namespace; a call in a template's instance, which looks in its arguments' namespaces
 when it is instantiated; a friend defined in its class, beside a global function of its name; an
 operator found in each of two namespaces by its operands, in a template too; an operator in a
-namespace brought in by a `using` directive, and a global one called from inside a namespace.  A
+namespace brought in by a `using` directive; and a global one called from inside a namespace.  A
 qualified call finds no function in the arguments' namespaces, and a block scope `using`
 declaration doesn't stop the search, so `using B::Get; Get(s, 1);` sees `A::Get` too and is
 ambiguous.  Whether the search is made is decided by [`CCPPOverloads::UsesArgumentLookup`].
@@ -382,7 +382,7 @@ A qualified destructor's name, `x.X::~X()`, has its second name looked up as the
 typedef works on both sides: `x.XT::~XT()` (`#!case BasicQualifiedDestructorName`,
 [basic.lookup.qual] p6).
 
-A friend function declared only in its class isn't a name qualified lookup finds
+A friend function declared only in its class isn't found by qualified lookup
 (`#!case FriendNotFoundByQualifiedLookup`); once the namespace declares it as well, `N::fr3` is
 found and may be defined outside (`#!case FriendThenDeclared`, [namespace.memdef] p3).
 
@@ -456,8 +456,8 @@ another declaration of it, in another scope or another unit, can mean the same t
 A function declared in a block, or a variable declared `extern` in a block, names the thing of the
 innermost namespace around the block with that name, defined before or after
 ([basic.link] p6, p7, `#!case BasicLinkageBlockScopeDeclarations`, `#!case ExternLocal`), and if
-the namespace's is `static`, the block's names that one (`#!case BasicLinkageInternal`).  Every
-declaration of one variable or function must give it the same type, in a block too
+the namespace's is `static`, the block's declaration names that one (`#!case BasicLinkageInternal`).
+Every declaration of one variable or function must give it the same type, in a block too
 ([basic.link] p10): `int gx;` and `extern long gx;`, or `int F();` and `long F();`, are refused
 (`#!case BasicLinkageConflictingTypesRefused`, `#!case BasicLinkageConflictingReturnRefused`).
 
@@ -529,8 +529,8 @@ Variables with static storage are first zero, then initialised ([basic.start.ini
   unit's own.  Across units the order is unspecified; the compiler's is link order
   ([order within a unit and across units](startup.md#order-within-a-unit-and-across-units)).
 
-An object constant initialised that isn't `constexpr` is still no constant: a constant expression
-can't read it, so `constexpr int k = p.v;` is refused (`#!case
+An object that is constant initialised but isn't `constexpr` is still no constant: a constant
+expression can't read it, so `constexpr int k = p.v;` is refused (`#!case
 BasicConstantInitialisedIsNoConstantRefused`, [expr.const] p2).
 
 Every dynamic initialisation is done before `main`'s first statement, which [basic.start.init] p4
@@ -673,11 +673,11 @@ processor are on [Data Layout](data.md); this section gives the rules a program 
 
 <!-- tests BasicTriviallyCopyable BasicObjectRepresentation -->
 
-An object of type `T` is `sizeof(T)` bytes, read as `unsigned char` its *object representation*;
-the bits that hold its value are its *value representation* ([basic.types] p4).  Every bit of an
-integer is a value bit, so an `int` of 1 has one byte of 1 and the rest zero, and `~0u` is all
-bytes 255 (`#!case BasicObjectRepresentation`).  A class may have padding bytes, which hold no
-value ([Data Layout](data.md#class-layout)).
+An object of type `T` is `sizeof(T)` bytes, which, read as `unsigned char`, are its *object
+representation*; the bits that hold its value are its *value representation* ([basic.types] p4).
+Every bit of an integer is a value bit, so an `int` of 1 has one byte of 1 and the rest zero, and
+`~0u` is all bytes 255 (`#!case BasicObjectRepresentation`).  A class may have padding bytes, which
+hold no value ([Data Layout](data.md#class-layout)).
 
 The bytes of a *trivially copyable* object copied into a `char` array and back, or into another
 object of its type, give it the same value ([basic.types] p2, p3, `#!case BasicTriviallyCopyable`).
@@ -773,8 +773,8 @@ with their representations.
 
 <!-- tests BasicCvQualifiers BasicConstArrayElementRefused TempPartialConstArray -->
 
-Each type has a `const`, a `volatile` and a `const volatile` version, the same size and alignment
-as it, and different types ([basic.type.qualifier] p1).  The order the qualifiers are written in
+Each type has a `const`, a `volatile` and a `const volatile` version: different types, with the
+same size and alignment as it ([basic.type.qualifier] p1).  The order the qualifiers are written in
 doesn't matter, and they may be added at every level of a pointer
 (`const int* const* cpp = &p;`).  A `const` object's members are `const`, but for `mutable` ones,
 which may be changed (`#!case BasicCvQualifiers`).
@@ -843,7 +843,7 @@ assigned to or have its address taken (`#!case BasicAssignToPrvalueRefused`,
 
 A program may read and write an object only through a glvalue of the object's type, its signed or
 unsigned counterpart, a `const` or `volatile` version of those, an aggregate or union holding one,
-a base class, or `char` and `unsigned char`; through anything else is undefined
+a base class, or `char` and `unsigned char`; access through anything else is undefined
 ([basic.lval] p10).  So `int` through `unsigned*`, and any object's bytes through
 `unsigned char*`, work (`#!case BasicAliasing`).
 

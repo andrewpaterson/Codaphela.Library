@@ -4,9 +4,8 @@ A build can write two kinds of file beside its program.  A *listing* is a unit's
 C++ source line as a comment above the code compiled from it: the IDE reads a build's listings to
 show the code under each line.  A *profile* is what a run of the program measured: each function's
 calls and cycles, each source line's, and each call site's.  A later build for the W65C816 can be
-guided by it.  This page says what each file holds, line by line, how it is written and what reads
-it, on both processors.  [Listings, Profiling and Testing](../testing.md) is the overview of the
-tools that make them.
+guided by it.  [Listings, Profiling and Testing](../testing.md) is the overview of the tools that
+make them.
 
 ## Writing listings
 
@@ -41,8 +40,8 @@ the same text as the unit compiled with no listing, on both processors
 ## What a listing holds
 
 A listing is the unit's assembly as the assembler is given it: every section, label, directive and
-instruction the unit has, in order.  [Assembly Output](output.md) says what those are, the sections
-and their names, the directives and which labels are public; [Calling Conventions](calling.md)
+instruction the unit has, in order.  [Assembly Output](output.md) says what those are (the sections
+and their names, the directives and which labels are public); [Calling Conventions](calling.md)
 says what the code does with registers and frames.  The assembler's syntax is on
 [Assembler](../../65c64/assembler.md) and [W65C816 Assembler](../assembler-w65c816.md).
 
@@ -92,7 +91,7 @@ backslash) and the same number.  Code is listed under the comment before it.
   (`int main(void)`), when they set up what its statements use, such as a local array's address.
   The epilogue is listed under the line before it.
 - **A line whose code is gone** has no comment: a call that was inlined, with nothing of its own
-  left, a statement the optimiser removed.
+  left, or a statement the optimiser removed.
 - **A line of a header** is listed by the header's name, `Head.h(10)`, in each unit whose code it
   is in: an inline function's, a template's.
 - **The numbers are the file's own lines**: a `#line` directive doesn't change them, nor the file's
@@ -245,9 +244,9 @@ function in each unit that uses it, a function inlined at each call, a template 
 instances.
 
 The IDE reads one after each HCP65 build that succeeds: every `.lst` file in the build's listing
-directory and the directories below it, added to the listings of the solutions it built before.
-How it shows them, a mark in the gutter beside each line with code and the code under the line when
-the mark is clicked, is on [Building and Running](../../ide/building.md#listings-in-the-editor).
+directory and the directories below it, added to the listings of the solutions it built before.  How
+it shows them (a mark in the gutter beside each line with code, and the code under the line when the
+mark is clicked) is on [Building and Running](../../ide/building.md#listings-in-the-editor).
 
 A listing is read a line at a time; a line may end in a line feed or a carriage return and a line
 feed.  The index takes this from each line:
@@ -322,13 +321,13 @@ A listing file that can't be read adds nothing.
 <!-- tests TestCPP65Profile TestCPP65ProfileTree -->
 
 A profile is made by running a linked program on either processor's emulator through
-[`CAsm65ProfiledCore::Run`]: the core steps the W65C816 or the 65C64 and says what each
-instruction is (as MicroprocessorLib describes it), and each instruction run is counted by a recorder
-([`CAsm65ProfileRecorder`]), which whatever steps the processor feeds one at a time: its address,
-its cycles, S and the direct page before and after it, and whether it calls, returns or sets the
-direct page.  The recorder is given the linker's map, which says where each function's text
-section is, and the program's line table, which says which source line each address is for, and
-adds the run to the profile when it ends.  Without a line table only the functions are measured.
+[`CAsm65ProfiledCore::Run`]: the core steps the W65C816 or the 65C64 and says what each instruction
+is (as MicroprocessorLib describes it).  Whatever steps the processor feeds each instruction run,
+one at a time, to a recorder ([`CAsm65ProfileRecorder`]) that counts it: its address, its cycles, S
+and the direct page before and after it, and whether it calls, returns or sets the direct page.  The
+recorder is given the linker's map, which says where each function's text section is, and the
+program's line table, which says which source line each address is for, and adds the run to the
+profile when it ends.  Without a line table only the functions are measured.
 
 The IDE's Profile command ([Profiling](../../ide/profiling.md)) counts a program in the emulator
 instead, with [`CAsmProfileCounter`]: the same counts, sent back and made into a profile by

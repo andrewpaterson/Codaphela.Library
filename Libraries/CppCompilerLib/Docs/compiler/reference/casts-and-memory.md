@@ -1,8 +1,8 @@
 # Casts, typeid, new and delete
 
-This page is the third part of clause 5 of C++14 as the compiler takes it: `dynamic_cast`,
-`typeid`, `static_cast`, `reinterpret_cast`, `const_cast`, the cast notation `(T)x`, and the `new`
-and `delete` expressions.  Each rule is said in the page's own words with its N4140 section, and
+The third part of clause 5 of C++14 as the compiler takes it: `dynamic_cast`, `typeid`,
+`static_cast`, `reinterpret_cast`, `const_cast`, the cast notation `(T)x`, and the `new` and
+`delete` expressions.  Each rule is said in the page's own words with its N4140 section, and
 beside it the cases that show it.  What the compiler builds at run time for these (the type infos
 `typeid` reads, the search `dynamic_cast` makes, the count `new[]` keeps) is on
 [Objects at Run Time](objects.md); the allocation and deallocation functions themselves, and the
@@ -576,12 +576,13 @@ When the class has a virtual destructor, `delete` through a pointer to a base de
 whole object ([expr.delete] p3): it calls the object's deleting destructor through the vtable, which
 runs the destructors, most derived first, and gives the whole object's address to the most derived
 class's deallocation function ([expr.delete] p9).  So `delete b` of a `D` through its second base
-`B` frees `d`'s address with `sizeof(D)`, and `D`'s own `operator delete`, an `E`'s plain one for an
-`E` derived from it, and through a virtual base `W`'s with `sizeof(W)` (`#!case DeleteThroughBase`,
-`#!case DeleteThroughSecondaryBase`).  `::delete` of such an object finds the whole object from its
-vtable first and gives it to the global `operator delete` (`#!case DeleteThroughBase`).
+`B` gives `d`'s address and `sizeof(D)` to `D`'s own `operator delete`; an `E` derived from `D` is
+freed by `E`'s plain one; and a `W` deleted through its virtual base by `W`'s, with `sizeof(W)`
+(`#!case DeleteThroughBase`, `#!case DeleteThroughSecondaryBase`).  `::delete` of such an object
+finds the whole object from its vtable first and gives it to the global `operator delete`
+(`#!case DeleteThroughBase`).
 
-A class without a virtual destructor deleted through a base is undefined ([expr.delete] p3): the
+Deleting a class without a virtual destructor through a base is undefined ([expr.delete] p3): the
 base's destructor runs and the base's address is freed.  [Objects at Run Time](objects.md#vtables)
 has the deleting destructor's place in the vtable.
 
@@ -663,9 +664,7 @@ section:
   ([arrays](#arrays)).
 - A placement `operator delete` that takes a reference isn't called when a constructor throws
   ([placement](#placement)).
-- `new` of a class aligned to more than 8, or of an array with a count of one aligned to 8, gives
-  memory aligned less than the class ([alignment](#alignment)).
-- Built without exceptions, `new` of a class doesn't test what Libc65's `operator new` returns
-  when there is no memory ([when there is no memory](#when-there-is-no-memory)).
+- `new` of a class aligned to more than 8, or of an array with a count whose class is aligned to 8,
+  gives memory aligned less than the class ([alignment](#alignment)).
 
 What isn't supported: `new` of an array of arrays with a list of initialisers.

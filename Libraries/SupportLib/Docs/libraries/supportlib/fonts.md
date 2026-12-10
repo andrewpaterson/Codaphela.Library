@@ -14,10 +14,10 @@ Area](../windowlib/text-area.md)).
 
 - glyph outlines from `glyf`, simple and composite, located through `loca`;
 - characters to glyphs with `cmap` format 4 or 12 ([`CTrueTypeFont::GetGlyphIndex`]);
-- advances from `hmtx`, names from `name`, and optionally underline (`post`), strikeout and superscript and
-  subscript sizes and offsets (`OS/2`);
-- variable fonts ([`CTrueTypeVariations`]): axes and named instances (`fvar`), axis mapping (`avar`), outline
-  deltas with interpolation of untouched points and phantom points (`gvar`), advance widths (`HVAR`) and font wide
+- advances from `hmtx`, names from `name`, and optionally the sizes and offsets of the underline (`post`) and of
+  strikeout, superscript and subscript (`OS/2`);
+- variable fonts ([`CTrueTypeVariations`]): axes and named instances (`fvar`); axis mapping (`avar`); outline
+  deltas with interpolation of untouched points and phantom points (`gvar`); advance widths (`HVAR`); and font wide
   metrics (`MVAR`).  A font starts at its default instance; [`CTrueTypeFont::SetAxis`] or
   [`CTrueTypeFont::SetNamedInstance`] picks another, such as any weight of Inter Variable.
 
@@ -45,7 +45,7 @@ with `HVAR`.
 1. [`CTrueTypeFontFactory::Describe`] measures the characters asked for, packs their glyphs into an image of a
    given width and returns a [`CFontDescription`]: the font's metrics, the image's size, and for each character
    where its glyph is in the image ([`SGlyphDescription`]: a [`CSubImage`], its step and the TrueType glyph it came
-   from). Each glyph's full size is its advance by the line height, so text sits on a common baseline.  Advances
+   from).  Each glyph's full size is its advance by the line height, so text sits on a common baseline.  Advances
    are rounded to whole pixels.
 2. [`CTrueTypeFontFactory::Rasterise`] draws an image for that description in a colour, as many times as there are
    colours; or [`CTrueTypeFontFactory::CreateImage`] makes an empty one to be drawn into lazily.
@@ -116,7 +116,7 @@ Measured on 2026-10-22 in a 64-bit RelWithDebInfo build on Linux, the objects ro
 Making fonts was cheap; what cost was the object system.  With the objects not reachable from the root, every
 pointer change walked the graph's distance to the stack: 99 glyph objects took 2.4 ms and 586 took 67.6 ms (growing
 faster than the count), and laying out HCP65's 2.5 KB of text into 2,399 sprites took 1,042 ms rather than 7.2 ms
-rooted. Hence fonts are rooted, sprites are plain data ([Images and Drawing](images.md#sprite-maps)), and glyph
+rooted.  Hence fonts are rooted, sprites are plain data ([Images and Drawing](images.md#sprite-maps)), and glyph
 objects are made only for characters used.
 
 Lazy glyphs were then measured to save at most about 0.5 ms per HCP65 font (4 to 7 ms with the 586 character set);

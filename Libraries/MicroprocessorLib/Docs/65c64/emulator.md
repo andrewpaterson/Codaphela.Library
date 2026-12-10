@@ -82,7 +82,7 @@ Assemble the source, load the output into a memory, connect a simulator and run:
 - The [hardware register](instructions/hardware.md) instructions, and with them hardware
   interrupts 0 to 2 and the interrupt vector offset.
 - User mode: the processor is always in [kernel mode](interrupts.md#kernel-mode-and-user-mode).
-- The on-chip SRAM, user bank remapping, the programmable IO and the CPLD, the clock control and
+- The on-chip SRAM; user bank remapping; the programmable IO and the CPLD; the clock control; and
   the watchdog timer (see [Bus and Signals](bus.md) and the [Memory Map](memory-map.md)).
 
 An opcode that isn't an instruction runs as a one cycle instruction that does nothing.

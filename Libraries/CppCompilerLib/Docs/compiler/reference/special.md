@@ -1,19 +1,19 @@
 # Special Member Functions
 
-This page says C++14's clause 12: constructors, temporary objects, conversions by constructors and
-conversion functions, destructors, a class's own `operator new` and `operator delete`, how bases
-and members are initialised, what an object is while it is made and destroyed, copying and moving,
-and inheriting constructors.  Each rule is given in this page's own words with its N4140 section;
-then what N4140 leaves to the implementation and the compiler's answer, where the compiler differs
-from C++14, and what it doesn't support.
+C++14's clause 12: constructors; temporary objects; conversions by constructors and conversion
+functions; destructors; a class's own `operator new` and `operator delete`; how bases and members
+are initialised; what an object is while it is made and destroyed; copying and moving; and
+inheriting constructors.  Each rule is given in this page's own words with its N4140 section; then
+what N4140 leaves to the implementation and the compiler's answer; where the compiler differs from
+C++14; and what it doesn't support.
 
-What the compiler builds to make these work, vtables and construction vtables, the deleting
-destructor and the count `new[]` keeps, is on [Objects at Run Time](objects.md); where bases and
+What the compiler builds to make these work (vtables and construction vtables, the deleting
+destructor and the count `new[]` keeps) is on [Objects at Run Time](objects.md); where bases and
 members are in the object on [Data Layout](data.md).  How an object is passed and returned by value,
 who makes and who destroys it, is on [Calling Conventions](calling.md#objects-passed-by-value).
-Unions with members that have constructors are on [Classes](classes.md#members-with-constructors),
-virtual bases' construction on [Derived Classes](derived.md#making-copying-and-destroying-them),
-`= default` and `= delete` on [Declarators](declarators.md#default), and `new` and `delete`
+Unions with members that have constructors are on [Classes](classes.md#members-with-constructors);
+virtual bases' construction on [Derived Classes](derived.md#making-copying-and-destroying-them);
+`= default` and `= delete` on [Declarators](declarators.md#default); and `new` and `delete`
 themselves on [Casts, typeid, new and delete](casts-and-memory.md#new).
 
 Every case on this page returns the same value on both processors.
@@ -34,10 +34,10 @@ that aren't virtual and, unless it is abstract, its virtual bases ([special] p5)
 compiler's special member functions are deleted, or trivial, depends on them.
 
 What the refusals in the sections below leave allowed works: a reference and a `const` member given
-values by a constructor's member initialisers, a `const` member with a default member initialiser,
-a delegating constructor, an `explicit` conversion function used as a condition, `~S(void)`, an
-aggregate with a reference and a `const` member, a class whose member can only be moved being
-moved, and one whose copy constructor is the program's though its member can't be copied
+values by a constructor's member initialisers; a `const` member with a default member initialiser;
+a delegating constructor; an `explicit` conversion function used as a condition; `~S(void)`; an
+aggregate with a reference and a `const` member; a class whose member can only be moved being
+moved; and one whose copy constructor is the program's though its member can't be copied
 (`#!case SpecialMemberRulesKept`).
 
 ## Constructors
@@ -57,9 +57,9 @@ A constructor makes its object in this order: the bases, then the members, then 
 `S(...)` made in an expression has no name; how long it lives is in
 [Temporary objects](#temporary-objects) ([class.ctor] p9, p10).  `#!case TestCPP65IRConstructors`
 shows the order a base, a member and the constructor's body run in, and the destructors after
-them in the reverse order; it also checks objects destroyed by `return`, `break` and `continue`,
-temporaries in a `for` statement's step and a `switch`'s condition, `new` and `delete` through a
-virtual destructor, and placement `new`.
+them in the reverse order; it also checks objects destroyed by `return`, `break` and `continue`;
+temporaries in a `for` statement's step and a `switch`'s condition; `new` and `delete` through a
+virtual destructor; and placement `new`.
 
 C++14 refuses `return 5;` in a constructor ([class.ctor] p8); the compiler accepts it and throws
 the value away ([Statements](statements.md)).
@@ -212,8 +212,8 @@ SpecialExplicitDirect SpecialExplicitDefaultConstructor -->
 
 A constructor declared without `explicit` is a *converting constructor*: it converts its
 parameters' types to its class ([class.conv.ctor] p1).  One taking a single argument converts in a
-copy initialisation, `N a = 4;`, for an argument, `Get(5)` with `Get(N)`, and for an assignment,
-`a = 6;`, through a temporary (`#!case SpecialConvertingConstructor`).  So does one from a
+copy initialisation (`N a = 4;`), for an argument (`Get(5)` with `Get(N)`) and for an assignment
+(`a = 6;`), through a temporary (`#!case SpecialConvertingConstructor`).  So does one from a
 `const char*`, one to a class whose constructor takes another class, and a `return 4;` from a
 function returning the class (`#!case ConvertingConstructors`).  A copy or move constructor that
 isn't `explicit` converts too ([class.conv.ctor] p3).
@@ -245,8 +245,8 @@ never used: `B c = x;` with `X : B` and `X::operator B()` copies `x`'s `B` part,
 and `e = x`; only `x.operator B()` calls it (`#!case SpecialConversionToBaseNeverUsed`).
 Conversion functions are inherited and may be virtual ([class.conv.fct] p4, p5): `int i = b;`
 through a `B&` to a `D` calls `D`'s (`#!case SpecialConversionFunctionVirtual`).  A conversion
-function template, `template<class T> operator T()`, converts to each type asked for, `int`,
-`long`, `char`, `double`, in a cast and in `x.operator long()` ([temp.mem] p5,
+function template, `template<class T> operator T()`, converts to each type asked for (`int`,
+`long`, `char`, `double`), in a cast and in `x.operator long()` ([temp.mem] p5,
 `#!case SpecialConversionFunctionTemplate`).
 
 A conversion function may be `explicit`; it is then used only for direct initialisation and the
@@ -290,8 +290,8 @@ destructor, and not for one whose destructor is deleted or private
 ArraysOfObjects -->
 
 A destructor runs for an object of static storage duration at the program's end
-([Start-up and Exit](startup.md)), for an automatic object when its block is left, by any way out,
-`return`, `break` and `continue` too, for a temporary when its life ends, and for an object made
+([Start-up and Exit](startup.md)); for an automatic object when its block is left, by any way out,
+`return`, `break` and `continue` too; for a temporary when its life ends; and for an object made
 by `new` when `delete` is given it ([class.dtor] p11, `#!case TestCPP65IRConstructors`).
 
 It runs its body, then destroys the class's members, the last declared first, then its direct
@@ -336,8 +336,8 @@ SpecialClassOperatorNewHidesGlobalRefused -->
 
 A class may declare its own `operator new`, `operator delete`, `operator new[]` and
 `operator delete[]`.  Each is a static member, whether or not `static` is written
-([class.free] p1, p5).  `new S` and `delete p` of the class use its own, other types and
-`::new` and `::delete` the global ones (`#!case SpecialClassOperatorNew`); `new S[3]` and
+([class.free] p1, p5).  `new S` and `delete p` of the class use its own; other types, and
+`::new` and `::delete`, use the global ones (`#!case SpecialClassOperatorNew`); `new S[3]` and
 `delete[] p` its array forms (`#!case SpecialClassOperatorNewArray`).  A class's `operator new`
 hides the global one: with only `operator new(size_t, void*)` declared, `new B` is refused
 ([class.free] p2's example, `#!case SpecialClassOperatorNewHidesGlobalRefused`).

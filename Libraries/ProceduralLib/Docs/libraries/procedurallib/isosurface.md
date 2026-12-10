@@ -106,7 +106,7 @@ down:
   angle (a crease, or a bend tighter than the cell).
 
 Generate makes faces on the minimal edges, each leaf's edges with no smaller leaf around them: each crossed one is a
-quad, or a triangle where one leaf is two of the four places round it, of the leaves around it. Nothing cracks
+quad of the leaves around it, or a triangle where one leaf is two of the four places round it. Nothing cracks
 between sizes, as every face is made from the smallest edges. Each crossing is added to the fit of every leaf
 around its edge, so a big leaf beside small ones still has a vertex.
 

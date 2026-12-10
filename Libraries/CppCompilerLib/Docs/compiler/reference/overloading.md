@@ -1,12 +1,12 @@
 # Overloading
 
-This page says C++14's clause 13: which function declarations may share a name, when two
-declarations are the same function, how a call chooses among the functions of a name (the
-candidates of each kind of call, the viable ones, and the ranking of the conversions that picks the
-best), the address of an overloaded function, operator functions, the built-in operators as
-candidates, and literal operators.  Each rule is given in this page's own words with its N4140
-section; then what N4140 leaves to the implementation and the compiler's answer, where the compiler
-differs from C++14, and what it doesn't support.
+C++14's clause 13: which function declarations may share a name; when two declarations are the
+same function; how a call chooses among the functions of a name (the candidates of each kind of
+call, the viable ones, and the ranking of the conversions that picks the best); the address of an
+overloaded function; operator functions; the built-in operators as candidates; and literal
+operators.  Each rule is given in this page's own words with its N4140 section; then what N4140
+leaves to the implementation and the compiler's answer; where the compiler differs from C++14; and
+what it doesn't support.
 
 The conversions an argument may need, and their names (promotion, qualification conversion and the
 rest), are on [Standard Conversions](conversions.md); how a call passes its arguments on
@@ -385,8 +385,8 @@ A candidate is viable when it can take the arguments ([over.match.viable]).  Fir
 arguments past its parameters matching the ellipsis; and one of more if the parameter after the
 `m`th has a default argument, the parameters past `m` then being left out (p2).  Then each argument
 must have an implicit conversion to its parameter, and a reference parameter must be able to bind
-to its argument: an lvalue reference that isn't to `const` not to an rvalue, an rvalue reference
-not to an lvalue (p3).
+to its argument: an lvalue reference that isn't to `const` can't bind an rvalue, and an rvalue
+reference can't bind an lvalue (p3).
 
 `F(1)` calls `F(int)`, and `F(1, 2, 3, 4)` the `F(int, int, ...)` that takes the extra two in its
 ellipsis; `G(1)` calls `G(long)` over `G(...)`, an ellipsis being the worst match
@@ -529,9 +529,10 @@ a class by value is a prvalue, so `f(5_r)` calls `f(R&&)` over `f(R&)`
 
 A qualification conversion is still Exact Match, better than any Conversion: `Convert(&a)` calls
 `Convert(const int*)` over `Convert(void*)`.  An `int*` binds a function taking only a
-`const int*`, a `const int*` converts to `const void*` but not `void*`, a `D*` and a `const D*`
-choose between `P(B*)` and `P(const B*)` of a base `B`, `R(B&)` and `R(const B&)` alike, and a
-`const char` array calls `A(const char*)` over `A(char*)` `#!case TestCPP65IRConstOverloads`.
+`const int*`; a `const int*` converts to `const void*` but not `void*`; a `D*` and a `const D*`
+choose between `P(B*)` and `P(const B*)` of a base `B`, and between `R(B&)` and `R(const B&)`
+alike; and a `const char` array calls `A(const char*)` over `A(char*)`
+`#!case TestCPP65IRConstOverloads`.
 
 Among Conversions, where `B` is derived from `A` and `C` from `B` ([over.ics.rank] p4):
 
@@ -589,8 +590,8 @@ one to a `std::initializer_list` is better than one that isn't ([over.ics.rank] 
 `F({ 1, 2 })` and `F({ 1 })` call `F(std::initializer_list<int>)` over `F(int)`; `G({ 1, 2 })`
 calls `G(P)` of an aggregate `P`, which `int` can't take; `G({ 1 })` calls `G(int)`, an identity
 conversion over a user-defined one `#!case OverRankListInitialisation`.  `f({9, 4})` binds a
-`const S&` to an aggregate made from the list, `g({1, 2})` calls `g(S)` and `g({7})` `g(int)`,
-`h({5})` calls `h(long)` over `h(const char*)`, `k({2, 3})` makes a `P` by `P(int, int)`, and
+`const S&` to an aggregate made from the list; `g({1, 2})` calls `g(S)` and `g({7})` `g(int)`;
+`h({5})` calls `h(long)` over `h(const char*)`; `k({2, 3})` makes a `P` by `P(int, int)`; and
 `m({})` passes a `double` 0 `#!case BracedListOverloads`.
 
 ### The ranks the compiler uses
@@ -624,10 +625,10 @@ TestCPP65IROverloadedFunctionPointers TestCPP816OverloadedFunctionPointers -->
 An overloaded function's name used without a call, with or without `&`, means the overload whose
 type is the type its *target* wants ([over.over] p1).  The target is a pointer or reference being
 initialised or assigned, a parameter, a function's result, a cast, or a template's non-type
-parameter.  `#!case OverAddressByTarget` shows `int (*p)(long) = F` taking `F(long)`, `q = &F`
-taking `F(int)`, `Call(F)` the overload of `Call`'s parameter, `return F;` the overload of the
-result, `(int (*)(long))F` and `static_cast<int (*)(int)>(F)` the cast's, `&S::G` of a member's
-overloads the pointer to member's, and `int (&ref)(int) = F` the reference's.  The same is shown
+parameter.  `#!case OverAddressByTarget` shows `int (*p)(long) = F` taking `F(long)`; `q = &F`
+taking `F(int)`; `Call(F)` the overload of `Call`'s parameter; `return F;` the overload of the
+result; `(int (*)(long))F` and `static_cast<int (*)(int)>(F)` the cast's; `&S::G` of a member's
+overloads the pointer to member's; and `int (&ref)(int) = F` the reference's.  The same is shown
 for a global pointer, a `volatile` one, a local, an argument, a result and casts on both
 processors, whichever overload is declared first (`#!case TestCPP65IROverloadedFunctionPointers`,
 `#!case TestCPP816OverloadedFunctionPointers`).  `int (*p)(long) = f` with `f(char)` beside
@@ -644,7 +645,7 @@ match, the first is taken, and of two templates' instances the more specialised'
 `#!case OverAddressTemplates`.  With `K(T)` and `K(T*)` both, an `int (*)(int*)` takes `K(T*)`
 (tried).
 
-No overload of the target's type is refused, `int (*p)(double) = F` of `F(int)` and `F(long)`
+A target with no overload of its type is refused, `int (*p)(double) = F` of `F(int)` and `F(long)`
 `#!case OverAddressNoMatchRefused`; and so is a use with no target, `auto p = F`
 `#!case OverAddressNoTargetRefused`.  There are no conversions between pointers to functions, so
 the type must be the overload's exactly (p7).
@@ -670,8 +671,9 @@ rules ([Basic Concepts](basic.md)), not this section's (p5).
 An operator function is called by the operator it implements, or by its name: `s.operator-()`,
 `operator!(s)` (p4, `#!case OverOperatorUnaryAndBinary`).  The copy assignment operator the
 compiler declares is called by name as a declared one is: `s.operator=(t)`
-`#!case OverOperatorImplicitAssignmentByName`.  It is a non-static member function, or a function
-that isn't a member with a parameter of a class or enumeration type, or a reference to one (p6):
+`#!case OverOperatorImplicitAssignmentByName`.  An operator function is a non-static member
+function, or a function that isn't a member with a parameter of a class or enumeration type, or a
+reference to one (p6):
 `int operator+(int, int)` is refused `#!case OverOperatorNoClassOperandRefused`.  Precedence,
 grouping and the number of operands are the built-in operator's.  It is inherited as other members
 are: `d + 1` calls a base's `operator+` `#!case OverOperatorInherited`.  The identities of the
@@ -804,8 +806,8 @@ conversion function to a type it takes.
 
 `#!case BuiltinOperatorsOnObjects` shows the arithmetic, shift, bitwise, comparison and logical
 operators, pointer arithmetic and compound assignments on objects of classes with
-`operator int()`, `operator long()` and `operator int*()`: `t + 1`, `t * t`, `t - u` in `long`,
-`t / 2.0`, `q + 1` and `q - p` as pointers, `x += t` and `p += t`.  It is refused when no
+`operator int()`, `operator long()` and `operator int*()`: `t + 1`, `t * t`, `t - u` in `long` and
+`t / 2.0`; `q + 1` and `q - p` as pointers; and `x += t` and `p += t`.  It is refused when no
 conversion gives a type the operator takes: a class with none
 `#!case BuiltinOperatorObjectNoConversionRefused`, and `q * 2` of a class that converts only to a
 pointer `#!case BuiltinOperatorPointerObjectTimesRefused`.  It is refused when two conversions

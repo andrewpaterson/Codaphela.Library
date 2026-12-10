@@ -83,9 +83,10 @@ history of them.
 - The caret's line or the selected lines move over the line beside them ([`CTextEditing::MoveLines`],
   Control+Shift+Up and Down).
 - Extend Selection ([`CTextEditing::ExtendSelection`]) grows to the smallest bigger range around the selection: the
-  word, inside then with quotes, inside then with brackets, the line without its indent, whole lines, a comment,
-  the whole text, and what a [`CTextSelectionRanges`] adds (the IDE adds its parse's syntax).  Shrink Selection goes
-  back through the selections it grew from, until the selection changes another way or the text is edited.
+  word; inside the quotes, then with them; inside the brackets, then with them; the line without its indent; whole
+  lines; a comment; the whole text; and what a [`CTextSelectionRanges`] adds (the IDE adds its parse's syntax).
+  Shrink Selection goes back through the selections it grew from, until the selection changes another way or the
+  text is edited.
 - A box selection ([`CTextEditing::BoxSelect`]), as Visual Studio's, is the rows between two corners, each from the
   box's left x to its right x.  Typing, tab, backspace, delete, paste and cut act on every row as one edit; a box
   with no width is a caret on every row.  What a box copies is a block, and [`CTextEditing::PasteBlock`] pastes a
@@ -310,13 +311,13 @@ a [`CTextMarksCanvasDraw`]; its caret, like the text area's, is drawn by the win
   [`CTextUndo`] and [`CTextNavigation`], shared by [`CTextArea`] and [`CTextField`] with one input-action list;
   [`CTextAreaLayout`] for rows, sprites and tiles; the canvas thin.  The old `CPlainTextEditor` and `CTextEditor`
   were deleted.  Style payloads stay in WindowLib, keyed by range.  The public [`CTextArea`] API used by the IDE,
-  LogiCim and WindowInputTester was kept.  Reason: 4,100 lines doing seven jobs, and the text field duplicating
+  LogiCim and WindowInputTester was kept.  Reason: 5,200 lines doing seven jobs, and the text field duplicating
   undo, caret, editing and input.
-- [`CTextField`] behaves as the text area does (2026-11-07, I accepted the changes): smart Home,
-  Control+Backspace and Control+Delete delete a selection, overwrite replaces a tab character, a right press outside
-  the selection moves the caret, and pointer positions step by whole UTF-8 characters.
+- [`CTextField`] behaves as the text area does (2026-11-07, I accepted the changes): smart Home;
+  Control+Backspace and Control+Delete delete a selection; overwrite replaces a tab character; a right press outside
+  the selection moves the caret; and pointer positions step by whole UTF-8 characters.
 - Editing keys (2026-11-07): Redo is Control+Shift+Z, as IntelliJ's; Control+Y is Delete Line, never Redo;
-  Cut Line has no key of its own, it is Control+X with nothing selected.  Applications supply their own keymaps.
+  Cut Line has no key of its own: it is Control+X with nothing selected.  Applications supply their own keymaps.
 - The tile writer caches tile values in 256-code-point pages for all of Unicode, not an ASCII table (2026-11-07).
 - Typing cost: the tile rewrite was fixed (a key in a 9.9 KB file 19.6 to 3.2 ms, of which the tile write 17.4 to
   0.8 ms; 104 KB file 187 to 18.5 ms; Release, median of 100 keys, 2026-11-07), then the stop starts

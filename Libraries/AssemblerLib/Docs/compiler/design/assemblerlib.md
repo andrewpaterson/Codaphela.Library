@@ -18,10 +18,10 @@ beside it, and its `Tests/CheckAlone.py` keeps it so.
 
 | Class | Is |
 |---|---|
-| [`CAsmProfile`] | The functions' profiles from runs of a linked program, added up over runs: each function's calls, cycles and direct page accesses, each line's entries and cycles, each line's call sites and the call tree.  Read and written as text ([`CAsmProfile::Write`], [`CAsmProfile::Read`]); a report for a person ([`CAsmProfile::WriteReport`]). |
+| [`CAsmProfile`] | The functions' profiles from runs of a linked program, added up over runs: each function's calls, cycles and direct page accesses; each line's entries and cycles; each line's call sites; and the call tree.  Read and written as text ([`CAsmProfile::Write`], [`CAsmProfile::Read`]); a report for a person ([`CAsmProfile::WriteReport`]). |
 | [`CAsmLineTable`] | The linker's line table: from an address to the source line its code is for, and the linked functions' fingerprints. |
 | [`CAsmProfileProgram`], [`CAsmProfileCounts`], [`CAsmProfileCounter`] | What a counter is told of a program (its functions, the addresses that start a call, where each line starts), what it counted, and the counter itself, fed a described step at a time ([`SAsmProfileStep`]). |
-| [`CAsmDebugRecords`] | What a debugger knows of a program beyond its lines: its functions' frames, saved registers, variables and inlined calls, its globals and their types, at places in its sections or, once linked, at addresses. |
+| [`CAsmDebugRecords`] | What a debugger knows of a program beyond its lines: its functions' frames, saved registers, variables and inlined calls; its globals and their types; at places in its sections or, once linked, at addresses. |
 | [`CAsmDebugInfo`] | What a debugger knows of a linked program: its line table and its records, written beside it as `<program>.debug`. |
 | [`SAsmStackFrame`], [`SAsmStackRegisters`], [`EAsmStackSpace`] | A function on the stack as a stack walk finds it: where it is, its registers as far as they are known, the memory its code runs in, its frame address and its records. |
 | [`CAsmSource`], [`CAsmTextSource`] | Where an assembler reads its source from, a line at a time, each pass from the start; text in memory. |
@@ -50,8 +50,8 @@ makes its back end ([`CCPPTarget::NewAssembler`], [`CCPPTarget::NewLinker`], [`C
 program linker ([`CCPPProgramLinker`]) makes its linker and libraries when the target is set
 ([`CCPPProgramLinker::MakeLinker`]), keeping the settings given before then.  The host's target makes none: it builds
 nothing.  Each has what the compiler uses of it and no more; the rest is the toolchain's.  The 65 builder
-([`CCPP65Builder`]), whose targets are the 65's, gives its callers the 65's own: the linker with its relocatable
-modules and kept symbols, its output and the units' objects ([`CCPP65Builder::GetLinker`],
+([`CCPP65Builder`]), whose targets are the 65's, gives its callers the 65's own: the linker, with its relocatable
+modules and kept symbols; its output; and the units' objects ([`CCPP65Builder::GetLinker`],
 [`CCPP65Builder::GetOutput`], [`CCPP65Builder::GetUnitObject`]).
 
 The HCP65 kernal reads objects with Assembler65Lib's own reader: there the object isn't a [`CAsmObject`] (it has no
@@ -68,7 +68,7 @@ the counter is given each step already described: its address, cycles, the stack
 whether it calls, returns, sets the frame or has a frame operand.
 
 The counter knows no processor.  What an opcode does is MicroprocessorLib's: [`CFast65C64::IsCallOrJump`] and
-[`CFast65C64::IsReturn`] for the 65C64, [`CFastW65C816::IsCall`], [`CFastW65C816::IsReturn`],
+[`CFast65C64::IsReturn`] for the 65C64; [`CFastW65C816::IsCall`], [`CFastW65C816::IsReturn`],
 [`CFastW65C816::SetsFrame`] and [`CFastW65C816::HasDirectPageOperand`] for the W65C816
 ([Simulators](../../libraries/microprocessorlib/simulators.md)).  The flat debug targets, the HCP65 emulator and
 Assembler65Lib's profiled cores all ask it.
@@ -87,7 +87,7 @@ processor's description ([`CAsmDebugRecords::SetProcessor`]), which keep its num
 saved for a caller; the records' file is as before.  Whoever reads records gets the description for their number
 ([`CAsmDebugRecords::GetProcessor`]) from the toolchain and passes it to what needs it, as it makes a stack walker:
 the 65's are Assembler65Lib's ([`Asm65DebugProcessor`], [`Asm65DebugProcessorNamed`] for the processor an emulator
-names), the W65C816's and the 65C64's registers and a function's entry by `jsl`, `jsr` or an interrupt
+names): the W65C816's and the 65C64's registers, and a function's entry by `jsl`, `jsr` or an interrupt
 ([`EAsm65DebugEntry`]).
 
 A stack walk is Assembler65Lib's ([`CAsm65StackWalker`]); what it finds, the frames, is here, for the debuggers that

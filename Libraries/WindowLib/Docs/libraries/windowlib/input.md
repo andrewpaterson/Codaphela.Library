@@ -29,7 +29,7 @@ feeds a window calls these, never [`CFocus`] directly.
 
 [`CWindow::Activate`] gives the window the shared component input ([`CWindow::ClaimInput`]), looks at the system's
 clipboard for text another program copied ([`CClipboard::Sync`]), gives the focussed component its focus back and
-calls the activation event ([`CWindow::GetActivationEvent`]), as an IDE uses to see whether its files changed.
+calls the activation event ([`CWindow::GetActivationEvent`]), which an IDE uses to see whether its files changed.
 [`CWindow::Deactivate`] dismisses the tool tip, stops any drag and releases every key and button held
 ([`CComponentInput::ReleaseAll`]): releases that happen while another window has the platform's focus are never
 seen.  Each native window sets the caps and num locks from the platform when it is activated
@@ -87,8 +87,9 @@ on Linux a key, button, motion or crossing event with the X server's time, taken
 ([`CX11Window::SetInputEventTime`]): the server's clock is matched by its events, as the least the two can be apart,
 since an event is read no sooner than it was made.  InputLib puts each value read at that time on its own clock, but
 no earlier than the update before ([`CInput::TimeEvents`]), and the chords judge by it.  Input that says nothing of
-its time, a program's, came when it was read.  A component asks when the input it is handling came with [`CComponent::GetInputTime`]
-([`CWindow::GetInputTime`]): double clicks count by it, and a held key's repeat starts a delay after its press came.
+its time, a program's, came when it was read.  A component asks, with [`CComponent::GetInputTime`]
+([`CWindow::GetInputTime`]), when the input it is handling came: double clicks count by it, and a held key's repeat
+starts a delay after its press came.
 
 [`CComponentInput::Translate`] turns one queued event into at most two [`SComponentInputEvent`]s, in the order they
 are offered:
@@ -126,7 +127,7 @@ A key that types a character also keeps it.  Anything else lays the window out a
 ## Focus
 
 [`CFocus`] keeps the component under the pointer, the focussed component (the one with the keys), the component
-dragging, and while a key is dispatched, the component under the pointer it is for, if that isn't the focussed one.
+dragging, and, while a key is dispatched, the component under the pointer it is for, if that isn't the focussed one.
 
 - A click focusses the nearest component under the pointer that can take the focus
   ([`CComponent::CanGetFocus`]); if there is none, as over the background, nothing has the focus.  Popups the click
@@ -200,10 +201,10 @@ A command that shows a dialog is added posted ([`CCommandSet::AddPosted`], in [`
 it posts its run to the set's post window ([`CCommandSet::SetPostWindow`], told once by the program, not taken from
 [`CWindow::SetCommands`], as a dialog may be given its program's set) and returns, and the run is made at the
 window's next pass ([`CWindow::Post`]), outside the key or click that ran it, as a dialog must be shown
-([Components](components.md#dialogs)).  Whether it can run is asked when it is run, not again at the tick, and run
-twice before the tick it runs once.  The command and the set hold the window by a [`Weak`] pointer: a posted command
-freed before its run is made takes it back ([`CWindow::CancelPosted`]) if its window is still there, and one whose
-window has gone runs at once.  Added posted before the set has a window, it says so in the log and runs as an
+([Components](components.md#dialogs)).  Whether it can run is asked when it is run, not again at the tick, and if it
+is run twice before the tick it runs once.  The command and the set hold the window by a [`Weak`] pointer: a posted
+command freed before its run is made takes it back ([`CWindow::CancelPosted`]) if its window is still there, and one
+whose window has gone runs at once.  Added posted before the set has a window, it says so in the log and runs as an
 [`CCommandSet::Add`]'s.
 
 A held command ([`CCommandSet::AddHeld`]) is told when its keys go down and when they come up, for what goes on while a
@@ -229,8 +230,8 @@ the menu that has the keys while it is open: running one gives that component th
 command, and each can run while it would do something there ([`CComponent::CanDoCommand`]).  That component can be
 in a tool window floating over the window; its window is made the active one again ([`CWindow::RequestActivate`])
 and the command runs there.  Once it has gone, they act on [`CEditCommands::GetDefaultTarget`]'s (an IDE's active
-document).  For an application whose user can change keys, [`CEditCommands::AddKeymapCommands`] gives every standard
-action an editor or window has a command, so all of them can be changed in the keymap.
+document).  For an application whose user can change keys, [`CEditCommands::AddKeymapCommands`] gives a command to
+every standard action an editor or window has, so all of them can be changed in the keymap.
 
 The standard keys follow IntelliJ IDEA: Redo is Control+Shift+Z, Control+Y deletes the line, Control+X with nothing
 selected cuts the line, and Control+Shift+V is Paste from History.  Insert outside an editor toggles the insert lock, as
@@ -347,11 +348,11 @@ same everywhere: Settings' Keymap, its Add Shortcut, and LogiCim's component cho
 ([`CKeyListSource`]): the keymap page's copies of the commands' keys until OK, or a command set's own keys
 ([`CCommandSetKeys`], the chooser's).  It only changes the lists; whoever gave the keys binds them and saves them.
 
-- [`CheckCommandKeys`] refuses keys the command can't have in that context: a context the command doesn't allow,
-  keys it already has there, a key that types outside a typing context ("types a character: add Ctrl or Alt"), and
-  outside the Editor context a key dialogs and text fields need ([`CComponentInput::IsWidgetCommand`]), as the global
-  keys reach dialogs and text fields too; the pointer's button ("is the pointer's: use another button") and, outside a
-  context, any mouse button.
+- [`CheckCommandKeys`] refuses keys the command can't have in that context: a context the command doesn't allow; keys
+  it already has there; a key that types outside a typing context ("types a character: add Ctrl or Alt"); outside the
+  Editor context, a key dialogs and text fields need ([`CComponentInput::IsWidgetCommand`]), as the global keys reach
+  dialogs and text fields too; the pointer's button ("is the pointer's: use another button"); and, outside a context,
+  any mouse button.
 - [`CKeyGiver::Describe`] says what giving them would mean: free, refused, moved from another command, or shadowing.
   Shadowing is said both ways and refused neither: keys given in a context that a global command has ("It shadows
   Open Project there."), and global keys an inner context's command keeps ("Editor Actions: Duplicate keeps it over
@@ -368,14 +369,15 @@ the rest under "Other"), with a filter and each command's keys.  Its rows are co
 Shortcut, Remove, Reset and Reset All change the copies, and OK keeps them ([`CKeymapPage::Keep`]).  Keys are given
 as they are added, so a clash asks then, not at OK.
 
-Add Shortcut is a [`CKeyCaptureDialog`]: a [`CKeyCaptureField`] shows the keys pressed in it rather than typing them
-(it has them before they can mean anything else, so a command bound to them doesn't run; plain Escape and Enter go on
-to Cancel and OK; the middle and right buttons pressed in it are captured, the left button and the wheel aren't), a Where combo box for a command that may have keys in more than one context, and what giving them
-would mean, from its [`CKeyCaptureDescriber`].  OK isn't allowed for keys that can't be given.
+Add Shortcut is a [`CKeyCaptureDialog`]: a [`CKeyCaptureField`], which shows the keys pressed in it rather than typing
+them; a Where combo box for a command that may have keys in more than one context; and what giving them would mean,
+from its [`CKeyCaptureDescriber`].  The field has the keys before they can mean anything else, so a command bound to
+them doesn't run; plain Escape and Enter go on to Cancel and OK; the middle and right buttons pressed in it are
+captured, the left button and the wheel aren't.  OK isn't allowed for keys that can't be given.
 
-For the checks, [`CKeymapPage::ApplyEdits`] does what a user would, separated by semicolons: `select:<name>`,
-`add:<keys>` or `add:<context>:<keys>`, `capture:<keys>` (through Add Shortcut), `#!text remove`, `reset`, `resetall`,
-`filter:<text>` and `show`.
+For the checks, [`CKeymapPage::ApplyEdits`] does what a user would, given as edits separated by semicolons:
+`select:<name>`, `add:<keys>` or `add:<context>:<keys>`, `capture:<keys>` (through Add Shortcut), `#!text remove`,
+`reset`, `resetall`, `filter:<text>` and `show`.
 
 ### What was built differently from the keymap contexts plan
 
@@ -409,8 +411,8 @@ any.  The text is UTF-8 with line feeds whatever the system uses; the native cli
 
 Every text component cuts, copies and pastes through [`CTextEditingInput`] ([`CTextEditingInput::CutToClipboard`],
 [`CTextEditingInput::CopyToClipboard`], [`CTextEditingInput::PasteFromClipboard`]), text areas and text fields alike.
-A window's text menu ([`CWindow::SetTextMenu`]) gives text with no menu of its own Cut, Copy, Paste and Select All on
-a right click; its dialogs and tool windows get it too.
+A window's text menu ([`CWindow::SetTextMenu`]) gives Cut, Copy, Paste and Select All on a right click to text with
+no menu of its own; its dialogs and tool windows get it too.
 
 - [`CClipboard::SetText`] puts text on the system's clipboard and makes it the history's newest entry, as a block if
   it was copied from a box selection.
@@ -507,7 +509,7 @@ TestWindowLib checks input without a display, on the reference screen:
 | [`TestWindowLib/TestTextEditingInput.cpp`] | Cut, copy, paste and Paste from History with a chooser that answers from the test. |
 
 The HCP65 IDE's checks drive keys and the clipboard through its script (the keymap-* checks, commands,
-editor-paste-history), with a detached clipboard; LogiCim's check which command keys run in a context
+editor-paste-history), with a detached clipboard; LogiCim's checks test which command keys run in a context
 (`keys:<context>:<keys>`) and give keys in its chooser.
 
 ## Decisions

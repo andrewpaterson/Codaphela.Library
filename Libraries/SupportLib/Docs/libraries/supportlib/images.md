@@ -3,10 +3,9 @@
 An image is a [`CImage`]: a width and height of pixels whose channels (red, green, blue, opacity, or anything else)
 are interleaved in a StandardLib [`CChannels`], each channel of any primitive type.  A cel ([`CImageCel`]) is a
 rectangle of an image drawn as a unit: a glyph, a tile, a sprite, a button's border.  Cels are drawn onto images by
-blitters, which each image keeps in a cache; shapes are drawn as vectors, filled by exact area coverage.  This page
-covers those, the maps of cels and shapes that canvases draw, and the rectangles all of it is measured in.  How a
-window decides what to draw is [Drawing and Speed](../windowlib/drawing.md); PNG is in [Deflate and
-PNG](../standardlib/compression.md).
+blitters, which each image keeps in a cache; shapes are drawn as vectors, filled by exact area coverage.  Canvases
+draw maps of cels and shapes, and all of it is measured in rectangles.  How a window decides what to draw is [Drawing
+and Speed](../windowlib/drawing.md); PNG is in [Deflate and PNG](../standardlib/compression.md).
 
 ## Images
 
@@ -27,10 +26,10 @@ change.
 A copy of an image elsewhere, a GPU's texture of it, need only be made again when the image has changed.  Each image
 has a change stamp ([`CImage::GetChangeStamp`]): every change takes the next of one count shared by all images, so a
 stamp is never seen twice, even on an image made where a freed one was, and an image whose stamp is the same as when
-it was copied has the same pixels, size and format.  Changes stamp themselves: making it, [`CImage::EndChange`],
-copying into it, [`CImage::Black`], [`CImage::SetData`], and handing out its pixels to be written:
-[`CImage::GetData`], [`CImage::GetChannels`], and so an accessor made by [`CImageAccessorCreator::Init`] and a
-blitter drawing onto it.  Code that only reads uses what doesn't stamp: [`CImage::GetConstData`],
+it was copied has the same pixels, size and format.  Changes stamp themselves: making it; [`CImage::EndChange`];
+copying into it; [`CImage::Black`]; [`CImage::SetData`]; and handing out its pixels to be written
+([`CImage::GetData`], [`CImage::GetChannels`], and so an accessor made by [`CImageAccessorCreator::Init`] and a
+blitter drawing onto it).  Code that only reads uses what doesn't stamp: [`CImage::GetConstData`],
 [`CImage::GetChannelsToRead`], [`CImageAccessorCreator::InitToRead`]; the blitters read their cels' images that way,
 and [`CImageCopier`] its source, so drawing an image or a cel doesn't count as changing it.  Code that writes later
 through a pointer it kept (a raster target over the image, [`CSceneCanvasDraw::DrawRaster`]; a lazy font's glyphs,
@@ -63,7 +62,7 @@ drawn by a row blitter suited to it:
 
 Each has a variant that also writes the destination's opacity when it has one (`DestAlpha`), and a sizing variant
 that stretches the cel to a width and height ([`CImageDraw::DrawCel`]'s second overload,
-[`CImageBlitter::EnableSizing`]). The row blitters are stateless and shared: every blitter points at the ones in
+[`CImageBlitter::EnableSizing`]).  The row blitters are stateless and shared: every blitter points at the ones in
 [`gcImageRowBlitterFactory`].  A pair of formats with no row blitter has no blitter: [`CImageDraw::DrawCel`] logs
 that the formats don't match and draws nothing.
 

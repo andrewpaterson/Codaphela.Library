@@ -1,14 +1,13 @@
 # Logic Simulation
 
 MicroprocessorLib has a C++ port of Logicim's simulation domain (Logicim is my Java circuit simulator,
-`net.logicim.domain`): a timeline of events, voltages and logic families, analog traces and the ports on them,
+`net.logicim.domain`): a timeline of events; voltages and logic families; analog traces and the ports on them; and
 chips and the circuits they make.  The processors of [The Processor Simulators](simulators.md) can be chips in
 these circuits, so a program runs with real propagation times.  It was ported on 2026-10-23 at my request,
 class by class, and checked against every Java class and method.  It is the simulation only: drawing and editing
 circuits belong to LogiCim.
 
-Each class says in its header which Logicim class it is, and where it does something different and why.  This page
-is how the parts fit and what was changed.
+Each class says in its header which Logicim class it is, and where it does something different and why.
 
 ## Time and the timeline
 
@@ -33,7 +32,7 @@ context ([`CTimeline::GetContext`]), which is the [`CCircuitSimulation`].
 A voltage is a [`float32`] in volts, NaN when nothing drives it ([`NoVoltage`], [`IsVoltage`]).
 
 A [`CVoltageConfiguration`] is a logic family at one supply voltage: the input thresholds (low at or below, high at
-or above, unsettled between), the output voltages, and the hold and slew times for each kind of change, an output
+or above, unsettled between); the output voltages; and the hold and slew times for each kind of change, an output
 holding its old voltage for the hold time and then slewing over the slew time.  A [`CFamilyVoltageConfiguration`]
 holds a family at each VCC it has data for and interpolates between them; below the lowest the voltages come from
 zero, above the highest they scale with VCC, and with no VCC there is no power.  A part works from its family's
@@ -100,7 +99,7 @@ A supply ([`CPowerSource`], its [`CPowerOutPort`]) is switched on and off ([`CPo
 rises from where it is to its voltage over its rise time, and switched off it falls to 0V the same way: a regulator
 charging the rail's capacitors and the load discharging them.  It moves in steps of 0.1V (`#!text POWER_STEP_VOLTAGE`),
 each a [`CPowerStepEvent`] that tells the ports on its trace ([`CPort::TraceVoltageChanged`]): a chip's power port tells the
-chip, which starts, writes again at its new VCC or stops, and a logic port tied to the rail tells its chip when it reads
+chip, which starts, writes again at its new VCC or stops; and a logic port tied to the rail tells its chip when it reads
 another level.  Its voltage at a time is worked out from when it was last switched and the voltage it had then.  With
 no rise time it switches at once, the next tick, and when the simulation starts it is on at its voltage, as Logicim's
 was.  With a rise time it starts at 0V and rises, or stays off if it isn't on at start.
@@ -109,7 +108,7 @@ A supply fed by another, a regulator ([`CPowerSource::SetFeed`]), has two power 
 GND on its ground's: it is on while its GND is at 0V and its In is at its voltage plus its dropout or above, and off
 otherwise, so a regulator with nothing on its In or GND stays off.
 
-A component still coming up from power on, a supply ramping or a supervisor holding its power-on reset, says so
+A component still coming up from power on (a supply ramping, or a supervisor holding its power-on reset) says so
 ([`CCircuitComponent::IsPoweringUp`]), so an application can run the simulation flat out until nothing is
 ([`CCircuitSimulation::IsPoweringUp`]).
 

@@ -1,8 +1,8 @@
 # Objects at Run Time
 
-This page says what the compiler builds for a program at run time beside its own data: vtables,
-type information, the search `dynamic_cast` makes, thunks, the guards of static locals, the count
-`new[]` keeps, lambdas' closures and `std::initializer_list`.  It says them word by word, for both
+What the compiler builds for a program at run time beside its own data: vtables, type
+information, the search `dynamic_cast` makes, thunks, the guards of static locals, the count
+`new[]` keeps, lambdas' closures and `std::initializer_list`.  Each is given word by word, for both
 processors, so that assembly can read and make them and a debugger can show them.  Where the class
 layout puts a vtable pointer is on [Data Layout](data.md#the-vtable-pointer); how the functions
 named here are called is on [Calling Conventions](calling.md); how each label is made from a C++
@@ -95,7 +95,7 @@ part.
   with exceptions it calls [`std::terminate`] first.  A pure virtual function that has a definition
   still has `R_Pure` in the vtable: the definition is reached only by a qualified call.
 - A **deleted** virtual function's entry is the function's label, which nothing defines, so a
-  program whose vtable with such an entry is linked fails to link.  C++14 takes a deleted virtual
+  program that links a vtable with such an entry fails to link.  C++14 takes a deleted virtual
   function ([dcl.fct.def.delete]).
 - An override whose result is a pointer or reference to a class derived from the overridden
   function's, at a nonzero offset in it, is reached through a covariant thunk in the slot it
@@ -158,9 +158,9 @@ and headers measured from that subobject in that complete class.  In `_D__5_8_C`
 offset to the top is -12 (-8 on the W65C816) and its slot holds `_A__f`, as `C` doesn't override
 it (`#!case TestCPPObjectsConstructionVtables`).
 
-The **VTT**, `_Class__4`, lists them: the class's own vtable, then for each non-virtual base that
-has virtual bases its construction vtable and those of its own non-virtual bases with virtual bases,
-then the same for each virtual base that has virtual bases.  `_D__4` is `_D__2`, `_D__5_0_B`,
+The **VTT**, `_Class__4`, lists them: the class's own vtable; then, for each non-virtual base that
+has virtual bases, its construction vtable and those of its own non-virtual bases with virtual
+bases; then the same for each virtual base that has virtual bases.  `_D__4` is `_D__2`, `_D__5_0_B`,
 `_D__5_8_C`.  The constructors and destructors of a class with virtual bases have two versions: the
 complete object's, which makes the virtual bases and stores the class's own vtable, and the base
 version, which is given a pointer to its entries in the VTT as a hidden argument after `this` and
@@ -191,18 +191,18 @@ object has, the call is made directly ([The IR](../design/ir.md)).
 
 <!-- tests TestCPP65IRThunks TestCPP816Thunks -->
 
-A thunk is a few instructions that the compiler writes before a function to change what the
-function is given, then goes to it.  Each is written once in a unit, after the unit's functions,
+A thunk is a few instructions, written before a function, that change what the function is given
+and then go to it.  Each is written once in a unit, after the unit's functions,
 in a COMDAT section of its own with a global label, so the linker keeps one; one for a function
 that only its unit can see (`static`, or in an unnamed namespace) is the unit's own.
 
 ### This-adjusting thunks
 
-A secondary part's slot for an override of the class whose subobject isn't at that part's place
-holds a thunk that adds a constant to `this` and jumps to the override.  Its label is the
-function's with `__t` and the amount subtracted (`_CC__G__t8`: `this` is moved back 8 bytes), or
-`__u` and the amount added, when the overrider's subobject is after the part's, as one in a virtual
-base can be.  On the 65C64, `this` is in X:
+A secondary part's slot for one of the class's overrides, when the override's subobject isn't at
+that part's place, holds a thunk that adds a constant to `this` and jumps to the override.  Its
+label is the function's with `__t` and the amount subtracted (`_CC__G__t8`: `this` is moved back 8
+bytes), or `__u` and the amount added, when the overrider's subobject is after the part's, as one in
+a virtual base can be.  On the 65C64, `this` is in X:
 
 ```text
 _CC__G__t8:
@@ -515,8 +515,8 @@ each of the n × m elements ([expr.new] p17, [expr.delete] p6).
 A lambda's closure is a class without a name.  Its fields are what it captures, in the order
 captured: the captures written in the lambda's brackets in the order written, then what a default
 capture (`=` or `&`) takes, in the order the body first uses it.  A variable captured by copy is a
-field of its type (an init-capture's is its deduced type), one captured by reference is a reference
-field, 4 bytes, and `this` is a pointer field.  The closure is laid out as a class whose members are
+field of its type (an init-capture's is its deduced type); one captured by reference is a reference
+field, 4 bytes; and `this` is a pointer field.  The closure is laid out as a class whose members are
 those fields ([Data Layout](data.md#class-layout)), except that on the W65C816 each field is placed
 at a multiple of its size up to 4, as on the 65C64: `[c, l]` with a `char c` and a `long l` is 8
 bytes on both processors with `l` at 4, where a `struct { char c; long l; }` is 6 bytes on the

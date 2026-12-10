@@ -25,7 +25,7 @@ an indexed solution, so its classes are named here by their headers. Its tests a
 ## Parsing Gerber
 
 CGerberParser turns Gerber text into CGerberCommand subclasses in a CGerberCommands. Every command in the official
-grammar parses, and the deprecated G74. Its structure follows Ucamco's PEG grammar: Parse reads MO, FS, SR and block
+grammar parses, as does the deprecated G74. Its structure follows Ucamco's PEG grammar: Parse reads MO, FS, SR and block
 statements until M02; a block body (AB, SR) is block statements only (no MO, FS, SR or M02); a region body (G36 to
 G37) is G04, G01 to G03, D01 and D02 only, and its first operation must be a D02.
 
@@ -49,7 +49,7 @@ Points to know:
 CGerberInterpreter walks the command tree with a CGerberGraphicsState (the current point with modal X and Y, the
 current aperture, plot and quadrant modes, polarity, mirroring, rotation and scaling, the unit) and the aperture
 dictionary CGerberApertures (standard apertures with their parameters checked, macros, AB blocks). It reports to a
-CGerberInterpreterListener: Move, Draw, Arc and Flash, and the beginning and end of each region, block and step and
+CGerberInterpreterListener: Move, Draw, Arc and Flash, and the beginning and end of each region, block, and step and
 repeat. A step and repeat's body is reported once; the listener replicates it.
 
 Macros are evaluated with CGerberMacroVariables (`$n`, an undefined variable is 0, no redefinition): each primitive's
@@ -59,9 +59,9 @@ Evaluate gives a CGerberEvaluatedPrimitive, its values in the specification's or
 
 Attributes don't affect the image and are ignored by the interpreter; the panel code reads TF and TA itself.
 
-CExcellonParser and CExcellonInterpreter read KiCad's drill files: M48, `;` comments and `; #@!` TF, TA and TD
-attributes, FMAT, INCH or METRIC, tool definitions (TnCd), `%` or M95, G90, G05, tool selection, X Y hits (modal) and
-M30. Slots are read in both forms KiCad writes, routed (G00 X Y, M15, G01 X Y, M16, G05) and canned (X Y G85 X Y),
+CExcellonParser and CExcellonInterpreter read KiCad's drill files: M48; `;` comments and `; #@!` TF, TA and TD
+attributes; FMAT; INCH or METRIC; tool definitions (TnCd); `%` or M95; G90; G05; tool selection; X Y hits (modal);
+and M30. Slots are read in both forms KiCad writes, routed (G00 X Y, M15, G01 X Y, M16, G05) and canned (X Y G85 X Y),
 and reported as Slot(tool, start, end); holes as Hole(tool, point). The slot forms were checked against KiCad's
 `gendrill_excellon_writer.cpp`. Excellon accepts CRLF itself.
 
@@ -92,8 +92,8 @@ hole, the thermal as four quarter pieces, every macro primitive, aperture shapes
 [`GerberLib/GerberVectorShapes.cpp`]. Draws and arcs are stroked with a solid circle, which LS scales. Blocks are
 expanded with a clear flash toggling their objects' polarity; step and repeat copies step in Y then X; LM, then LR,
 then LS apply, LS to stroke widths too, regions unaffected. A zero-width draw (C0) is an object with no contour.
-CExcellonVectoriser makes drills' holes and slots dark objects. Object counts match gerbonara's, and areas are tested
-in closed form.
+CExcellonVectoriser makes drills' holes and slots into dark objects. Object counts match gerbonara's, and areas are
+tested in closed form.
 
 CGerberSvgWriter writes layers as SVG groups in millimetres, y negated; clear objects and exposure-off parts become
 nested SVG masks over what is before them.
@@ -131,9 +131,9 @@ CGerberPanelOutlines chains each board's edge cuts into closed loops (ends withi
 the outside, anticlockwise; others cut outs, clockwise). CGerberPanelTabs joins facing straight edges across the
 router gap; CGerberPanelEdgeCuts does the loop surgery (a tab joins two loops or, between boards already joined, splits
 one, leaving the channel between tabs as its own loop). CGerberLayerMerger merges one layer of every board at command
-level: exact [`CNumber`] coordinates moved and turned, both coordinates always written, D-codes renumbered from 10,
-identical macros written once and clashing names renamed, a rotated board's R and O apertures' sizes swapped, P's
-rotation plus 90 and macros copied as `<name>R90` with 90 added to every primitive's rotation. Its header keeps only
+level: exact [`CNumber`] coordinates moved and turned; both coordinates always written; D-codes renumbered from 10;
+identical macros written once and clashing names renamed; a rotated board's R and O apertures' sizes swapped; P's
+rotation plus 90; and macros copied as `<name>R90` with 90 added to every primitive's rotation. Its header keeps only
 FileFunction and FilePolarity and adds `GenerationSoftware,Codaphela,GerberLib` and `Part,Array`; each board is
 marked `G04 Board <name>` and followed by `%TD*%`. CExcellonDrillMerger merges drills in millimetres, a tool for each
 diameter and TA.AperFunction, smallest first, slots canned (G85), and takes the mouse bites as extra holes.

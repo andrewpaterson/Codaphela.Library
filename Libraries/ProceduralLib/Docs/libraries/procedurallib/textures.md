@@ -7,8 +7,8 @@ saved: texels can always be made again from it. Materials (marble, wood, stone, 
 graphs built by functions. The noise they are made from is plain arithmetic in BaseLib. HCP65-Sculpt shows a
 material's graph as a Blender-style node editor over a 3D view of the bake, and saves and loads materials as files.
 
-The idea is .kkrieger's (Farbrausch's .werkkzeug 3): a texture stored as how it was made, a few generators, many
-filters, colour beside height, floats between operators so a long chain doesn't band, and a colour ramp and a mask as
+The idea is .kkrieger's (Farbrausch's .werkkzeug 3): a texture stored as how it was made; a few generators; many
+filters; colour beside height; floats between operators so a long chain doesn't band; and a colour ramp and a mask as
 the operators used most. Not taken: 2D images and tiling.
 
 ProceduralLib isn't in an indexed solution, so its classes are named here by their headers.
@@ -163,7 +163,7 @@ the colour is baked with no relief when it's on, as the renderers' light on the 
 ## What a solid can't do
 
 Blur, sharpen, grow and shrink by a chosen amount (they need a texel's neighbours: roundness is made in the
-generator), text and loaded pictures, and patterns that follow the surface. Bricks and tiles are a lattice in space,
+generator); text and loaded pictures; and patterns that follow the surface. Bricks and tiles are a lattice in space,
 right only on faces square to it: a slanted or curved surface cuts them into slivers, and a face lying in one of the
 lattice's planes is all mortar, so the gallery places them along its box ([`TestProceduralLib/TextureGallery.cpp`]).
 
@@ -202,7 +202,6 @@ plans and HCP65-Sculpt's plan cite its sections and steps, so it is kept as that
 - Whether colours between operators are in the display's space or linear: as the renderers take them now, to be
   looked at again with baked lighting.
 - Shine, gloss and glow are carried and not baked: nothing reads them (glow only holds off the relief's shading).
-  Neither renderer reads the normal image.
 - Relief makes level 0 take four samples a texel where it took one, about five times the samples; a texture with no
   height gains nothing (set [`CMeshBake::mfRelief`] to 0). A graph can't tell the bake from its top what it needs
   (whether it has height, whether it averages itself), so the bake's samples are the same for every texture.

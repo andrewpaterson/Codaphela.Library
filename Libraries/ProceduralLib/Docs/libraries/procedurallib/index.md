@@ -13,7 +13,7 @@ TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debu
 | Page | Covers |
 |---|---|
 | [Isosurfaces](isosurface.md) | any [`CShape`] to a mesh: dual contouring on a balanced octree, the plane fit, manifold cells, marching cubes as the baseline, CMeshShapeEditor and CMeshShapeNormals |
-| [Texture Generators](textures.md) | noise, the solid texture generators and operators, the graph and materials built from them, materials as files, filtering and the bake |
+| [Texture Generators](textures.md) | noise; the solid texture generators and operators; the graph and materials built from them; materials as files; filtering; and the bake |
 
 ## Its parts
 
@@ -29,7 +29,7 @@ TestProceduralLib (`Tests/TestProceduralLib`), which builds 32- and 64-bit, Debu
 ## Decisions
 
 - Generators, operators, materials and the isosurface are in ProceduralLib; what other libraries will want is below
-  it: noise and the eigen solver in BaseLib (plain arithmetic, no objects), shapes, solid textures, their sample and
+  it: noise and the eigen solver in BaseLib (plain arithmetic, no objects); shapes, solid textures, their sample and
   the bake in SupportLib.
 - Everything a scene or an editor holds is an object (the modifiers, every texture), so a graph is saved, loaded and
   edited as any objects are; the extraction classes are plain Init/Kill classes.

@@ -35,7 +35,7 @@ The passes run as a *pipeline* ([`CIRPipeline::SetStandard`]):
 - **After passes** run once, when the rounds are done, each followed by a few tidy-up passes only if
   it changed something.
 
-Every pass has its name and a sentence saying what it does in one table, and a pipeline only says
+One table holds every pass's name and a sentence saying what it does, and a pipeline only says
 which of them run, in what order: a target takes a pass out of the standard pipeline rather than
 building its own (`#!case TestIRPassTable`).
 
@@ -214,7 +214,7 @@ TestIROptimiserGuardedMultiples TestCPP816GuardedIndices -->
 These passes use what is known about a value's range: from its type, from an extension, from
 an `and` with a constant, or from a branch that dominates it (`if (i < 10)`).  A branch against a
 value that isn't a constant counts too, when that value's own range is known: after
-`first <= index && index <= last`, all three bytes, `index - first` is 0 to 255
+`first <= index && index <= last`, all three of them bytes, `index - first` is 0 to 255
 (`#!case TestIROptimiserGuardedMultiples`).
 
 - **FoldNullTests**: `p == 0` and `p != 0` of a pointer that can't be null there (for example one
@@ -260,8 +260,8 @@ Neither processor divides cheaply: the W65C816 calls a runtime routine, and the 
 - **ConstantDivisions**: `x / c` and `x % c`, with `x` in a known range, are a multiply by a
   reciprocal and a shift.  It checks the reciprocal is exact for every value of the range (up to
   131,072 values).  On the W65C816 it does this only where the target's costs say the multiply is
-  cheaper than the divide routine, and a division the profile found hot (`hot`) of a byte reads a
-  table instead.  `x / c` and `x % c` of one `x` are priced together.  `x`'s range is narrowed by
+  cheaper than the divide routine, and a byte division the profile found hot (`hot`) reads a table
+  instead.  `x / c` and `x % c` of one `x` are priced together.  `x`'s range is narrowed by
   the branches on the way to the divide, and for an even `c = 2^k * m` whose product won't fit,
   `x >> k` may be multiplied by `m`'s reciprocal instead (`#!case TestCPP816DivisionRanges`).  An
   `x` whose range is too wide to check stays a divide (`#!case TestIROptimiserConstantDivisions`).
@@ -469,8 +469,9 @@ result is a phi there.  It decides by size, with limits the target sets:
 - A callee inlined at a call tested for an exception sends its throws to the caller's code for the
   exception, and its returns go on with no test left.  A call of a callee that throws, not tested,
   stays a call (`#!case TestIRInlineThrows`).
-- On the W65C816, where a function that only passes a call on is a jump, it inlines only a callee
-  no bigger than itself: a bigger one would save only the jump, and copy the work
+- On the W65C816, where a function that only passes a call on is a jump, such a function has only a
+  callee no bigger than itself inlined into it: a bigger one would save only the jump, and copy the
+  work
   (`#!case TestIRInlineForwarders`).
 - An inlined instruction keeps its place in the source: its token in the callee, inside an inline of
   the callee at the call's location, so a debugger can show both (`#!case TestIRInlineLocations`).
@@ -498,8 +499,8 @@ Units compiled at the same time take turns, so each finds what it would if they 
 after another: a unit exports only in its turn, its place in the order the units are compiled.  A
 unit that arrives before its turn is parked, and resumed when the turn before it ends
 (`#!case TestIRImportsArriveInOrder`).  A unit may look for functions before its turn, keeping the
-names it didn't find.  When one of them is exported before its turn it is resumed to do its work
-again, and in its turn it does the work again only if one has been exported since
+names it didn't find.  When one of them is exported before the unit's turn, the unit is resumed to
+do its work again, and in its turn it does the work again only if one has been exported since
 (`#!case TestIRImportsArriveStale`, `#!case TestIRImportsMissed`,
 `#!case TestIRImportsResumedOnce`).
 

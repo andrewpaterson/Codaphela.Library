@@ -4,11 +4,11 @@ The reference says what the compiler does with a program: which programs it acce
 refuses, what each one gives on each processor, and how the code it writes is laid out and called.
 [Supported C++](../language.md) is the short version; these pages are the whole of it.
 
-Every rule is written down that the compiler's tests show, each with the tests that show it cited
+Every rule the compiler's tests show is written down, each with the tests that show it cited
 beside it.  The language pages restate C++14's rules in their own words, with what this compiler
-does where C++14 leaves the choice to it, where it differs from C++14, and what it adds.  The ABI
-pages say, for both processors, what a program's data looks like in memory, how its functions are
-called and named, what the generated code calls, and what the compiler writes for the assembler,
+does where C++14 leaves the choice to it; where it differs from C++14; and what it adds.  The ABI
+pages say, for both processors, what a program's data looks like in memory; how its functions are
+called and named; what the generated code calls; and what the compiler writes for the assembler,
 the linker and the IDE's debugger.  A reader can then tell what the compiler does with a program,
 read its listings, write assembly that calls it or is called by it, and debug its code.
 
@@ -20,7 +20,7 @@ read its listings, write assembly that calls it or is called by it, and debug it
 | The ABI | [Data layout](data.md), [calling conventions](calling.md), [names](names.md), [objects at run time](objects.md), [exception unwinding](unwinding.md), [runtime routines](runtime.md), [start-up and exit](startup.md), [assembly output](output.md), [debug records](debug.md), [listings and profiles](listings.md). |
 | The language, a clause of C++14 a page | [Lexical conventions and the preprocessor](lexical.md) (clauses 2 and 16), [basic concepts](basic.md) (3), [standard conversions](conversions.md) (4), [expressions](expressions.md), [operators](operators.md), [casts, typeid, new and delete](casts-and-memory.md) and [constant expressions](constants.md) (5), [statements](statements.md) (6), [declarations](declarations.md) (7), [declarators](declarators.md) (8), [classes](classes.md) (9), [derived classes](derived.md) (10), [member access control](access.md) (11), [special member functions](special.md) (12), [overloading](overloading.md) (13), [templates](templates.md) (14), [exception handling](exceptions.md) (15) and the [language support library](library.md) (18, 20 and 29). |
 
-How the compiler does its work, the IR, the optimiser and the back ends, is in the pages beside
+How the compiler does its work (the IR, the optimiser and the back ends) is in the pages beside
 the reference: [Inside the Compiler](../inside.md) and the ones after it.  Those pages aren't
 needed to use the compiler.
 
@@ -88,8 +88,8 @@ TestCppCompilerLib, TestCppCompiler65Lib and Libc65's tests.  A section names th
 under its heading, and the site's build checks that each test is named exactly once and that every
 name is a test's.  A rule no test shows is written as the compiler does it.
 
-The parts of the compiler only the IDE uses, its index of a solution's symbols, the highlighter,
-the syntax blocks, the error list and the parser's recovery from errors, are described in the
+The parts of the compiler only the IDE uses (its index of a solution's symbols, the highlighter,
+the syntax blocks, the error list and the parser's recovery from errors) are described in the
 [IDE's pages](../../ide/index.md), not here.
 
 ## Implementation-defined behaviour

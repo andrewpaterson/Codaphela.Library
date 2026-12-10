@@ -2,8 +2,7 @@
 
 A build is compiled with a set of options.  A few change the language the compiler accepts, a few
 change the ABI (how compiled code calls and is called), and the rest change only the code written.
-This page says what each option does on each processor, and how a build is given it.  The pages it
-links to hold the detail.
+The pages linked below hold the detail.
 
 ## How options are given
 
@@ -91,11 +90,11 @@ It is the whole program's, on both processors.
 
 ### Casts and C's conversions
 
-`MultiWordCasts` accepts `unsigned int(3)`, a cast written as a type of more than one word and
-brackets, as the Microsoft compiler does.  `CConversions` makes the conversions C has and C++
-doesn't: a `void*` to any object's pointer, a number to an enum's value, `++` of an enum, a pointer
-compared with `0` by `<` and `>`.  Without them each is an error, as C++14 has it.  Both are a
-project's own.  [Extensions](extensions.md) has them in full.
+`MultiWordCasts` accepts `unsigned int(3)`, a cast written as a type of more than one word followed
+by brackets, as the Microsoft compiler does.  `CConversions` makes the conversions C has and C++
+doesn't: a `void*` to any object's pointer; a number to an enum's value; `++` of an enum; and a
+pointer compared with `0` by `<` and `>`.  Without them each is an error, as C++14 has it.  Both are
+a project's own.  [Extensions](extensions.md) has them in full.
 
 ### Constant expressions
 

@@ -263,7 +263,7 @@ global @Str3, local, constant { bytes "hello\00" }
 `constant` data is never written, so a load from it with a known offset is folded to its value.
 A symbol may also be `restrict` (a pointer variable declared `restrict`: what it points at is
 reached no other way), `nowrites` (a function that writes no memory its callers can see) or
-`nothrow`, which let the optimiser keep more values known across calls, or `regcall` (a W65C816
+`nothrow`, which let the optimiser keep more values known across calls; or `regcall` (a W65C816
 function that takes its arguments in registers).  These are one set of attributes for each symbol,
 with `local`; the text form writes them after the spaces, a line each, every `restrict` first, then
 `regcall`, `nowrites` and `nothrow` (`regcall @_F__Fii`) `#!case TestIRRoundTripRegisterCall`
@@ -338,7 +338,7 @@ The passes ask a few analyses of a function's blocks and temporaries:
   weight of its definition and uses, each counting 8 to the power of its loop depth (the depth no
   more than 5) `#!case TestIRLiveness`.
 - [`CIRSSAUpdater`]: for a value a pass defines in several blocks, the value at any block's start
-  or end, with the phis that needs where the definitions join; a block no definition reaches
+  or end, with the phis needed where the definitions join; a block no definition reaches
   reads 0 `#!case TestIRSSAUpdater`.
 - [`SIREdgeCondition`]: what a `brif` on a comparison says on each way out: the comparison on the
   way taken when it is true and its inverse on the other, put with a given value on its left, or

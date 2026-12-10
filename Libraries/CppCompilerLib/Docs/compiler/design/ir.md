@@ -167,8 +167,8 @@ projects on both processors byte for byte the same.
 
 The rows in [`IR_PASSES`] and the comments above each pass's function say what each does.  Some design behind them:
 
-- **Slots.**  UnifySlotTypes makes a slot also copied as an integer a pointer slot (a struct returned through
-  memory), so SplitSlots can make an object's fields a slot each, and PromoteSlots then makes them temporaries.
+- **Slots.**  UnifySlotTypes makes a slot that is also copied as an integer (a struct returned through memory) a
+  pointer slot, so SplitSlots can make an object's fields a slot each, and PromoteSlots then makes them temporaries.
 - **Loads.**  RemoveRedundantLoads knows what is in memory along single predecessors and where all predecessors
   agree; different globals and different slots don't alias, and a call or store that may touch it ends what is
   known.  Restrict pointers ([`CIRModule::HasRestrict`]) let more stay known.  A load from a constant global or
@@ -192,9 +192,9 @@ The rows in [`IR_PASSES`] and the comments above each pass's function say what e
   ([`CIRDivisionPasses::IsAddShiftDivision`], every x checked); only where a target prices it.  With a profile,
   a hot byte divide is marked `hot` ([`IRF_Hot`]) and the W65C816 back end reads a table instead.  ShareDivisions
   gives `x / d` and `x % d` one divide where the target's divide leaves the remainder.
-- **Addresses (W65C816).**  BiasSignedIndices makes `p + sext(x)` of an `i16` x `(p - 32768) + zext(x ^ 32768)`,
-  so the back end can put the index in Y; MergeAddressPhis makes a phi of one base plus different indices the base
-  plus a phi of the indices.
+- **Addresses (W65C816).**  BiasSignedIndices turns `p + sext(x)` of an `i16` x into
+  `(p - 32768) + zext(x ^ 32768)`, so the back end can put the index in Y; MergeAddressPhis turns a phi of one base
+  plus different indices into the base plus a phi of the indices.
 - **Idioms.**  A loop of the right shape is a library call; the loops of the library's own functions, and known
   counts of 16 bytes or fewer ([`IR_IDIOM_MIN_BYTES`]), stay loops.  The idioms are a table ([`EIRIdiom`]) with a
   32 bit count form for a target whose [`size_t`] is 16 bits.
@@ -229,7 +229,7 @@ are, for the optimiser and both back ends (`TailCallPlan.txt` steps 1 to 4):
   the 65C64's programs 0.195% fewer cycles (112.0M of 57.3G) and 0.114% bigger (each tail call has its own copy of
   the epilogue, where calls shared the return); the W65C816's 0.005% fewer cycles (7.3M of 161.1G) and 0.005%
   smaller.  Profiled runs found 6.9% to 10% of the calls the 65C64's programs ran went through a tail jump, and at
-  most 0.1% to 0.7% of the W65C816's (`TailCallPlan.txt` step 0).  The tail recursion made loops is little of the
+  most 0.1% to 0.7% of the W65C816's (`TailCallPlan.txt` step 0).  The tail recursion made into loops is little of the
   calls run: its gain is the stack, a function calling itself last needing no more of it however deep.
 - **The W65C816's are off** by default ([`CCPPCompileOptions::mbW65C816TailCalls`]; 2026-12-05): for so
   few calls they cost a frame in a Release call stack and the function's aligned frame.  Steps 2 and 3 stay on: the
@@ -422,7 +422,7 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   reload it saves.  The rest are the same or better; TestSupportLib65 on the W65C816 55,463 cycles faster and 4,249
   bytes smaller.  Export leaves out a unit's local symbols: a static function's symbol is its plain name, so its
   marks would have reached another unit's external function of that name (a hole nothrow had already).
-- **Code moved out of a loop takes the loop's line** (the user, 2026-12-10, HCP65-IDE's NewProjectPlan.txt Q13):
+- **Code moved out of a loop takes the loop's line** (my choice, 2026-12-10, HCP65-IDE's NewProjectPlan.txt Q13):
   what a pass hoists out of a loop is marked with the loop's own source line (its `for` or `while`), as other
   compilers' debug information does, so a breakpoint on a line inside the loop stops only in the loop.  Debug builds
   keep the optimiser.

@@ -1,10 +1,10 @@
 # Declarations
 
-This page is clause 7 of C++14, declarations, as the compiler takes them: simple declarations and
-`static_assert`, the specifiers (storage classes, `inline`, `virtual` and `explicit`, `typedef`,
-`friend`, `constexpr`, the cv-qualifiers and the type specifiers, `auto` and `decltype`),
-enumerations, namespaces, `using` declarations and directives, the `asm` declaration, linkage
-specifications and attributes.  Each rule is said in the page's own words, with its N4140
+Clause 7 of C++14, declarations, as the compiler takes them: simple declarations and
+`static_assert`; the specifiers (storage classes, `inline`, `virtual` and `explicit`, `typedef`,
+`friend`, `constexpr`, the cv-qualifiers and the type specifiers, `auto` and `decltype`);
+enumerations; namespaces; `using` declarations and directives; the `asm` declaration; linkage
+specifications; and attributes.  Each rule is said in the page's own words, with its N4140
 section, and beside it the cases that show it.
 
 Most of the clause is the same on both processors.  What differs is the size of the types the
@@ -242,8 +242,8 @@ class's private and protected members ([dcl.friend] p1): `friend int F();` at na
 refused `#!case DclFriendOutsideClassRefused`.  A class may make friends of functions, of classes
 (`friend class D;`) and, in a template, of a template parameter (`friend T;`)
 (`#!case TestCppParserModernDeclarations`, `#!case TestCppParserDeclarationsWithoutDeclarators`).
-What a friend may then do is on [Member Access Control](access.md), and the namespace a friend
-first declared in a class belongs to on [Names](names.md#namespaces).
+What a friend may then do is on [Member Access Control](access.md), and which namespace a friend
+first declared in a class belongs to is on [Names](names.md#namespaces).
 
 ## constexpr
 
@@ -866,21 +866,22 @@ found too ([namespace.udir] p5, `#!case UsingDirectiveLaterMembers`).
 
 A directive is transitive: the directives of the namespace it names count as if written with it
 ([namespace.udir] p4, `#!case DclUsingDirectiveTransitive`, `#!case UsingDirectiveTransitive`).
-So does a name qualified with a namespace: `B::a` finds `A::a` through `B`'s directive, through
-two of them too, unless `B` declares `a` itself, which then hides it (`#!case
-QualifiedThroughDirective`, `#!case QualifiedThroughDirectiveNested`,
+A name qualified with a namespace follows directives as well: `B::a` finds `A::a` through `B`'s
+directive, through two of them too, unless `B` declares `a` itself, which then hides it
+(`#!case QualifiedThroughDirective`, `#!case QualifiedThroughDirectiveNested`,
 `#!case QualifiedOwnHidesNominated`, [Basic Concepts](basic.md#qualified-names)).  Two namespaces
 whose directives name each other are searched once each: the search ends, and a name in neither
 isn't found `#!case TestCppParserCyclicUsingDirectives`.
 
-A name found in two namespaces that are different variables or types is ambiguous where it is used
-alone, and the use is refused ([namespace.udir] p6, `#!case DclUsingDirectiveAmbiguousRefused`,
-`#!case UsingDirectiveAmbiguityUsed`, `#!case QualifiedAmbiguous`).  The directives alone are no
-error, and `A::v` is still named (`#!case DclUsingDirectiveAmbiguityOnlyWhenUsed`,
-`#!case UsingDirectiveAmbiguityUnused`).  Functions found in two namespaces are overloads of one
-another, chosen by the arguments ([namespace.udir] p7, `#!case UsingDirectiveOverloadsMerge`);
-two of the same parameters make the call ambiguous.  A function template found through a
-directive may be given its arguments, `id<int>(6)` `#!case UsingDirectiveTemplateExplicitArgs`.
+A name found in two namespaces, where it names different variables or types, is ambiguous where it
+is used alone, and the use is refused ([namespace.udir] p6,
+`#!case DclUsingDirectiveAmbiguousRefused`, `#!case UsingDirectiveAmbiguityUsed`,
+`#!case QualifiedAmbiguous`).  The directives alone are no error, and `A::v` is still named
+(`#!case DclUsingDirectiveAmbiguityOnlyWhenUsed`, `#!case UsingDirectiveAmbiguityUnused`).
+Functions found in two namespaces are overloads of one another, chosen by the arguments
+([namespace.udir] p7, `#!case UsingDirectiveOverloadsMerge`); two of the same parameters make the
+call ambiguous.  A function template found through a directive may be given its arguments,
+`id<int>(6)` `#!case UsingDirectiveTemplateExplicitArgs`.
 
 ## The asm declaration
 
@@ -1021,5 +1022,5 @@ values no type holds or a type that isn't an integer, `using` declarations of wh
 name, linkages that change, and attributes in the wrong places.  None of these is given a
 meaning C++14 would give another program.
 
-What isn't supported: an `asm` declaration at namespace scope, `operator auto()`, C++17's nested
-namespace definitions and its other declarations but `inline` variables.
+What isn't supported: an `asm` declaration at namespace scope; `operator auto()`; and C++17's
+nested namespace definitions and its other declarations, but for `inline` variables.

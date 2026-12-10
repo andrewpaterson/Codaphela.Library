@@ -1,9 +1,9 @@
 # Member Access Control
 
-This page says C++14's clause 11: who may name a class's members, `public`, `protected` and
-`private`; what a class's bases give it of their members; friends; the extra rule for `protected`
-members; access to virtual functions, to a name reached by several paths and to nested classes'
-members; and where access is checked.  Each rule is given in this page's own words with its N4140
+C++14's clause 11: who may name a class's members (`public`, `protected` and `private`); what a
+class's bases give it of their members; friends; the extra rule for `protected` members; access to
+virtual functions, to a name reached by several paths and to nested classes' members; and where
+access is checked.  Each rule is given in this page's own words with its N4140
 section; then what N4140 leaves to the implementation, where the compiler differs from C++14, and
 what it doesn't support.
 
@@ -257,8 +257,8 @@ found as any function.  Friends defined in a class template, `friend int G(const
 
 The compiler knows a friend function by its name alone ([`CCPPAccess::IsFriendFunction`]): every
 function of that name, of any parameters, in any namespace, member or not, is a friend.  With
-`friend int Peek(const C&);`, `Peek(const C&, int)`, `N::Peek(const C&)`, and with
-`friend int M::Get(const C&);` another class's `O::Get`, read `C`'s private members.  C++14 makes
+`friend int Peek(const C&);`, `Peek(const C&, int)` and `N::Peek(const C&)` read `C`'s private
+members, and with `friend int M::Get(const C&);` so does another class's `O::Get`.  C++14 makes
 only the function declared a friend ([class.friend] p5).  A function template's instance named
 with its arguments is the exception: only that instance is a friend.
 
@@ -381,8 +381,8 @@ refused `#!case AccessDefaultTemplateArgumentRefused`.
 A template is checked when an instance is made: a private member named through a template
 parameter is refused only in the instance that names it `#!case AccessTemplateInstanceRefused`, and
 `Read(p)` of a class whose `v` is public is taken beside it
-`#!case AccessTemplateCheckedWhenInstantiated`; nothing in a template no instance is made of is
-checked.  A member function template of the class, a member function of a class
+`#!case AccessTemplateCheckedWhenInstantiated`; nothing is checked in a template that no instance
+is made of.  A member function template of the class, a member function of a class
 template, and a default argument of one, are checked as the class's members.
 
 The compiler departs from these in the declarations written outside a class: a private type named
@@ -402,8 +402,8 @@ the template argument).
 ## Left to the implementation
 
 N4140 leaves nothing in clause 11 to the implementation: every rule broken must be diagnosed.
-Where the compiler gives no diagnostic, it is listed below.  The order members of different access
-are laid out in is left open by [class.mem] p13, and given on [Classes](classes.md).
+Where the compiler gives no diagnostic, it is listed below.  The order in which members of different
+access are laid out is left open by [class.mem] p13, and given on [Classes](classes.md).
 
 ## Where the compiler differs
 
@@ -426,9 +426,9 @@ The compiler accepts these, which C++14 refuses:
   `#!case AccessMemberPointerPrivateRefused`).
 - A protected constructor of a base making an object of the base in a member of the derived class
   ([Protected members](#protected-members)).
-- A private or protected nested class as a base of a class with no right to it, and a private
-  member in a constant worked out at compile time, a default argument of a function that isn't
-  called, or an access specifier changing a member's access when it is declared again
+- A private or protected nested class as a base of a class with no right to it; a private member
+  in a constant worked out at compile time or in a default argument of a function that isn't
+  called; and an access specifier changing a member's access when it is declared again
   ([Where access is checked](#where-access-is-checked), [Access specifiers](#access-specifiers)).
 - A class defined in a friend declaration, `friend class B { };` ([class.friend] p2); a friend
   function defined with a qualified name, `friend int M::Get() { ... }`, or in a local class

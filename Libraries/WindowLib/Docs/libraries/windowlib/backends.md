@@ -2,8 +2,8 @@
 
 WindowLib draws every pixel itself, into images in memory.  What it needs from the platform is small: a window to
 present those pixels in, told where the pointer is and when it is activated; the keyboard's and mouse's input; a
-clipboard; a pointer shape.  A backend is a library that gives these through WindowLib's native classes, one for each
-platform, and one, WinRefLib, that is no platform at all but a screen in memory for the tests and checks.
+clipboard; a pointer shape.  A backend is a library that gives these through WindowLib's native classes.  There is one
+for each platform, and one, WinRefLib, that is no platform at all but a screen in memory for the tests and checks.
 
 | Backend | Library | Input through | For |
 |---|---|---|---|
@@ -54,11 +54,11 @@ what a 24 bit TrueColor X visual with red in 0xFF0000 holds.  Everything is draw
 the platform's drawing: GDI queues its drawing and would have to be flushed before every direct write, of which there
 are hundreds a frame.  The only thing that reads them is the present.  The image owns the memory, so whoever holds
 the image after the canvas is resized or freed still has valid pixels.  Nothing else touches a native canvas's pixels:
-a drawer that makes its own borrows them for an area with [`CCanvas::BeginPixels`], writes every pixel of it and
-gives them back with [`CCanvas::EndPixels`], and snapshots, a redraw's check and tests copy them out with
+a drawer that makes its own pixels borrows the canvas's for an area with [`CCanvas::BeginPixels`], writes every pixel
+of it and gives them back with [`CCanvas::EndPixels`]; snapshots, a redraw's check and tests copy them out with
 [`CCanvas::ReadPixels`].  The software canvases lend their own image ([`CNativeCanvas::BeginPixels`]); a GPU's
-would lend memory it copies from.  How a window decides what to draw and
-present is on [Drawing and Speed](drawing.md).
+would lend memory it copies from.  How a window decides what to draw and present is on [Drawing and
+Speed](drawing.md).
 
 Keys, buttons and the wheel come through InputLib, not the native window: the application gives its [`CInput`] the
 platform's [`CNativeInput`], whose devices are described by WinInputLib's XML.  Every backend gives the same two
@@ -76,8 +76,8 @@ means ([`CComponentInput`]) is the same on every platform.
 - Dragging or sizing the frame runs Windows' own loop, from `WM_ENTERSIZEMOVE` to `WM_EXITSIZEMOVE`, and the window's
   loop waits under it.  A timer set for that time runs a pass of the window's loop on each `WM_TIMER`
   ([`CWindow::MoveLoopPass`]), so the window is ticked and painted as its frame moves.  The calls posted to it wait
-  for the drag's end, since a dialog shown inside Windows' loop would run its own there, so a dialog is shown from a
-  posted call, not a tick ([Components](components.md#dialogs)); one shown from a tick all the same ends the drag
+  for the drag's end, since a dialog shown inside Windows' loop would run its own loop there.  So a dialog is shown
+  from a posted call, not a tick ([Components](components.md#dialogs)); one shown from a tick all the same ends the drag
   first ([`CNativeWindow::CancelMove`], `WM_CANCELMODE`).
 - The pointer comes from `WM_MOUSEMOVE` ([`CWinGDIWindow::MouseMoved`]), with `TrackMouseEvent` asking for
   `WM_MOUSELEAVE` ([`CWinGDIWindow::MouseLeft`]).  A button press captures the pointer, so a drag goes on outside the
@@ -199,9 +199,9 @@ once and looping, for a MOD and an XM.
 
 ## Vulkan
 
-[`WindowLib/Vulkan.txt`] plans Vulkan as WindowLib's renderer, its steps being built since 2026-12-07; its Progress
-section says how far.  The programs' windows are drawn with Vulkan (VulkanWindowLib, below) unless given `-gdi`, and a
-3D scene (VulkanLib, [`VulkanLib/VulkanFrame.h`]) is drawn into its canvas on the device.  Before that, a scene was drawn
+[`WindowLib/Vulkan.txt`] planned Vulkan as WindowLib's renderer; its seven steps were built on 2026-12-07 and
+2026-12-08.  The programs' windows are drawn with Vulkan (VulkanWindowLib, below) unless given `-gdi`, and a 3D scene
+(VulkanLib, [`VulkanLib/VulkanFrame.h`]) is drawn into its canvas on the device.  Before that, a scene was drawn
 offscreen and read back into an image, which a canvas draw blitted onto the window's canvas, which GDI copied to the
 screen: measured on 2026-12-07 (Vulkan.txt's Measured), Goober's paint in WindowInputTester took 2.4 ms that way at 1280
 by 701, a frame every 17.7 ms.
@@ -211,16 +211,16 @@ window per 3D view, which would cover WindowLib's popups, menus, tool tips and d
 renderer for every native canvas, with the software backends kept for machines without Vulkan 1.3 and for tests; and
 nothing outside a native canvas touches its pixels: a drawer draws its own image, or writes every pixel of an area
 it borrows ([`CCanvas::BeginPixels`]), and reading pixels is only for snapshots, redraw checks and tests.
-The plan's six steps start with that API on the software canvases, WinRefLib poisoning a locked area to catch a drawer
-that reads or misses pixels; its open questions are listed there.
+The plan's first step put that API on the software canvases, WinRefLib poisoning a locked area to catch a drawer that
+reads or misses pixels.
 
 VulkanWindowLib holds the native classes on Vulkan, over VulkanLib's device ([`VulkanLib/VulkanDevice.h`]), which a
 scene's renderer can share.  Vulkan's headers are Khronos's, copied into `ThirdParty/Vulkan-Headers`, so nothing needs
 the Vulkan SDK to build; the loader is opened when the program runs.
 
 - [`VulkanWindowLib/VulkanCanvas.h`]: a native canvas whose pixels are a `B8G8R8A8` image on the device.  Its calls are
-  recorded as quads into the painter's command buffer: boxes and pixels a solid quad, images, cels and other canvases a
-  textured one, all clipped to the canvas on the CPU.  It draws what [`CWinRefCanvas`] draws, the same integer maths
+  recorded as quads into the painter's command buffer: boxes and pixels a solid quad; images, cels and other canvases a
+  textured one; all clipped to the canvas on the CPU.  It draws what [`CWinRefCanvas`] draws, the same integer maths
   in the shader (a sized cel's sample `((2i+1)*full)/(2*dest)`, as SupportLib's sizing blitter) and the same blends:
   boxes and pixels replace, multiplied by their opacity on a transparent canvas; cels blend straight over; a
   transparent canvas is drawn premultiplied over and an opaque one copied; an image is copied.  Maps (a label's or a
@@ -288,11 +288,12 @@ Each backend overrides [`CNativeWindow::SetFullscreen`]:
 |---|---|
 | WinGdiLib | The window's style without its caption and frame (`WS_POPUP`) over the whole of the monitor it is most on, the taskbar covered (`MonitorFromWindow`, `rcMonitor`).  Its style and `WINDOWPLACEMENT` are kept and put back, maximised again if it was.  Alt+Enter's `WM_SYSCHAR` is eaten so Windows doesn't beep at it. |
 | X11Lib | EWMH's `_NET_WM_STATE_FULLSCREEN`: a `_NET_WM_STATE` client message to the root window, or the property set before the window is mapped.  The window manager moves and sizes it, and the window is laid out at its `ConfigureNotify`.  Without a window manager that does EWMH nothing happens. |
-| WinRefLib | The window covers the reference screen ([`CWinRefWindowFactory::SetScreenArea`]), and false if its size isn't known. |
+| WinRefLib | The window covers the reference screen ([`CWinRefWindowFactory::SetScreenArea`]); it returns false if the screen's size isn't known. |
 
 The window is laid out and painted again at its new size.  On Vulkan the swapchain is made again by the next present
 ([`CVulkanSwapchain::Present`] remakes it when the size changes or it is out of date), so nothing more is needed there.
 
+## Testing a backend
 
 - X errors only show in the log: after changing X11Lib, look for "X request" in a run's output.
 - The IDE's and LogiCim's checks read the window's canvas, not the screen, so they don't see a present that went
@@ -311,7 +312,7 @@ The window is laid out and painted again at its new size.  On Vulkan the swapcha
 - Canvases are memory WindowLib draws into directly, never the platform's drawing; the platform only presents.
 - The window factory is an object, held by everything it made, so it is freed after them.
 - Vulkan as the renderer of every native canvas, presenting through a swapchain per window, with the software
-  backends kept (2026-11-14; built on Windows, WindowInputTester's `-vulkan`).
+  backends kept (2026-11-14; built on Windows and X11, the programs' default unless given `-gdi`).
 - Fullscreen is borderless over the monitor, never a change of the display's mode, a feature any program can use,
   starting in a window (2026-12-08, for Into Oblivion X's Alt+Enter).
 

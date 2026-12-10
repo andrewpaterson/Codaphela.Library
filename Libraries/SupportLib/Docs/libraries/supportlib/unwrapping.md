@@ -3,8 +3,7 @@
 A mesh with no UVs (an isosurface, a procedural mesh) is given a UV layer so it can have a texture of its own, and
 that texture is baked from materials that give a colour at any point in space.  The aim is a single megatexture, as
 Rage's (id Tech 5's MegaTexture): every surface its own texels, nothing tiled, kept as pages of which only those in
-view are in memory.  This page is the unwrap and the virtual texture as built (charts, flattening, packing, baking,
-pages), and my decisions.
+view are in memory.
 
 [`SupportLib/UnwrapPlan.txt`] built steps 1 to 8; its steps 9 (the virtual texture) and 10 (loaded textures) were
 built as SupportLibPlan.txt's Parts D and C, which also took up [`SupportLib/VirtualTexturePlan.txt`], the virtual
@@ -129,12 +128,11 @@ colour.
 [`CMeshBake`] is the modifier that bakes a mesh: through UV layer 0 at the layer's layout size, every mip level (each
 level baked from the texture at half the size, never shrunk from the level above), into one white material whose
 diffuse image and its levels ([`CMaterialImage`]'s mapLevels) the bake is.  Each face's old diffuse colour tints its
-texels.  Since the texture generators it also takes more samples a texel at coarser levels, shades the colour by the
-texture's height, can bake the tilted normals as a bump image (and then gives the colour no relief, as the renderers
-light the bumps), or bake them as the colour to be looked at (mbNormalColours: x, y and z as red, green and blue,
--1 at 0 to 1 at 255, no bump image, and the material unlit, so the renderers draw them as they are), shares its rows
-among threads
-([`CMeshBake::SetJobs`]) and can be stopped early ([`CMeshBake::SetStop`]).  Both renderers draw the baked levels
+texels.  Since the texture generators it also takes more samples a texel at coarser levels; shades the colour by the
+texture's height; can bake the tilted normals as a bump image (and then gives the colour no relief, as the renderers
+light the bumps), or as the colour to be looked at (mbNormalColours: x, y and z as red, green and blue, -1 at 0 to 1
+at 255, no bump image, and the material unlit, so the renderers draw them as they are); shares its rows among threads
+([`CMeshBake::SetJobs`]); and can be stopped early ([`CMeshBake::SetStop`]).  Both renderers draw the baked levels
 ([`CTextureLevels`], [Scenes](scenes.md)), and both light each pixel by the bump image's normals.
 
 ## The virtual texture
@@ -259,7 +257,7 @@ The rest were asked one at a time on 2026-12-01 and 02, when what was left of th
 17. Jobs never touch the object system, which isn't yet safe to use from several threads: a job bakes through plain
     pointers gathered on the scene's thread, and that thread makes, stores and reads the page objects (2026-12-02).
 18. A cache never lets go a page its frame used (2026-12-02: "Build it").  Letting go the one used least
-    lately, as it did, meant that once the view wanted more than the cache held every slot tied and each frame's 16
+    lately, as it did, meant that once the view wanted more than the cache held, every slot tied and each frame's 16
     loads went into one slot, each over the last (in Vulkan each waiting for the GPU); preferring a slot not filled
     that frame stopped that but let go pages in use, so 16 areas of the picture swapped between fine and blurred every
     frame.  Keeping the frame's pages is, as far as is known, what virtual texturing usually does: a cache too small for

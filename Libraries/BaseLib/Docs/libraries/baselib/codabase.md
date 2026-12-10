@@ -166,7 +166,7 @@ writable Codabase; the layers below are read-only Codabases that are never opene
   its name and keeps its [`OIndex`], since references to it in a read-only layer can't be changed.
 - Removing an object a lower layer holds puts a tombstone in a second, small "Removed" Codabase (a byte per object),
   so it doesn't reappear.  Names need no tombstones: a name found in a lower layer counts only if no higher layer holds
-  (or removed) its [`OIndex`].
+  (or has removed) its [`OIndex`].
 - The layered connection owns the writable sequence.  [`CLayeredConnection::AddReadOnly`] moves it above each
   read-only layer's own sequence ([`CSequence::AdvanceTo`] the layer's [`CSequence::PeekNext`]), so a new object never
   hides one below.
@@ -183,8 +183,8 @@ writable Codabase; the layers below are read-only Codabases that are never opene
 
 The game case has three stores: the level (unchanging, read-only), the virtual memory database (only the objects changed
 since the level was loaded, discarded at shutdown) and save games.  A save game is a serialisation into its own
-database of what is reachable from a list of named roots: unchanged level objects are written as references, changed
-and new ones are copied, garbage never reaches a save.  Saves depend on a level's [`OIndex`]es staying put, so editing
+database of what is reachable from a list of named roots: unchanged level objects are written as references; changed
+and new ones are copied; garbage never reaches a save.  Saves depend on a level's [`OIndex`]es staying put, so editing
 a level must never renumber its objects.
 
 The design and what is still open are in [`BaseLib/CodabaseLayers.txt`].
@@ -199,7 +199,7 @@ the direct session, which is an implicit write transaction.
 Strict serialisability for everything read or written by [`OIndex`]: the transactions run as if one at a time, in an
 order that agrees with real time.  Read-only transactions are covered fully, names and iteration too, because they read
 a snapshot.  Two things are not covered in this first version: a write transaction that looks up a name, finds
-nothing and acts on it, and objects another write transaction inserts while a write transaction iterates (phantoms).
+nothing and acts on it; and objects another write transaction inserts while a write transaction iterates (phantoms).
 
 ### Read and write transactions
 

@@ -61,9 +61,10 @@ what each pair gives on each processor are on [Standard
 Conversions](conversions.md#integer-conversion-rank-and-the-usual-arithmetic-conversions).  The
 shifts don't: their type is the left operand's, promoted.  [`CCPP65Types::Operation`] gives the type
 of each, and `#!case TestCPP65GeneratorOperatorTypes` checks it with a 16 and a 32 bit `int`:
-`char + short` is `int`, `unsigned int % bool` is `unsigned int`, `unsigned int * long long` is
-`long long`, `char << long long` is `int`, `long + unsigned int` is `long` where `int` is 16 bits
-and `unsigned long` where it is 32, and `unsigned short + short` is `unsigned int` and `int`.
+`char + short` is `int`; `unsigned int % bool` is `unsigned int`; `unsigned int * long long` is
+`long long`; `char << long long` is `int`; `long + unsigned int` is `long` where `int` is 16 bits
+and `unsigned long` where it is 32; and `unsigned short + short` is `unsigned int` where `int` is
+16 bits and `int` where it is 32.
 
 What follows for a program is that an expression of `int`s, or of anything narrower, is worked out
 in 16 bits on the W65C816:
@@ -244,9 +245,9 @@ p2).  The operand is a modifiable lvalue of an arithmetic type, or a pointer to 
 type, which moves by one element.  The result is the operand itself, an lvalue, after the change:
 `++i = 10` assigns to `i`, `&++i` is `&i`, `++++i` adds 2, `(++i)++` is accepted, and `++i` is an
 `int&`; an `unsigned char` 255 becomes 0, a `long long` `0xFFFFFFFF` becomes `0x100000000`, a
-`double` 1.5 becomes 2.5, a pointer moves to the next element, a bit-field wraps in its width
-(`unsigned a : 3` from 7 to 0, `int b : 4` from 7 down to 6), and a `volatile` is read and written
-once `#!case PreIncrementForms`.
+`double` 1.5 becomes 2.5, a pointer moves to the next element, a bit-field keeps to its width
+(`unsigned a : 3` wraps from 7 to 0, and `--` takes `int b : 4` from 7 to 6), and a `volatile` is
+read and written once `#!case PreIncrementForms`.
 
 `++` of a `bool` makes it `true`, whatever it held (deprecated, [depr.incr.bool])
 `#!case PreIncrementBool`, and `--` of a `bool` is refused `#!case PreDecrementBoolRefused`.  `++`
@@ -298,9 +299,9 @@ Refused: `sizeof` of a function `#!case SizeofFunctionRefused`, of an incomplete
 ([dcl.type] p3, `#!case SizeofDefinesTypeRefused`).
 
 The size of every type but the three `char`s, which are 1, is the implementation's
-([expr.sizeof] p1).  The compiler's are on [Data Layout](data.md#fundamental-types): `bool` 1,
-`wchar_t` and `char16_t` 2, `char32_t` 4, `short` 2, `int` 2 on the W65C816 and 4 on the 65C64,
-`long` and `float` 4, `long long`, `double` and `long double` 8, and every pointer 4.  [`size_t`] is
+([expr.sizeof] p1).  The compiler's are on [Data Layout](data.md#fundamental-types): `bool` 1;
+`wchar_t` and `char16_t` 2; `char32_t` 4; `short` 2; `int` 2 on the W65C816 and 4 on the 65C64;
+`long` and `float` 4; `long long`, `double` and `long double` 8; and every pointer 4.  [`size_t`] is
 `unsigned int`, so 16 bits on the W65C816: the size of an object of 65536 bytes or more doesn't fit,
 and is given modulo 65536 without a word: `sizeof` of a `char ga[70000]` is 4464 on the W65C816 and
 70000 on the 65C64 (tried).
@@ -334,7 +335,7 @@ NoexceptOperandUndeclaredRefused NoexceptOperandTemplateArgumentRefused
 ExprNoexceptPackExpansion -->
 
 `noexcept(e)` says whether `e` can throw, a constant of type `bool` ([expr.unary.noexcept] p1, p2).
-Its operand isn't evaluated.  It is `false` when `e` holds, where it would be evaluated
+Its operand isn't evaluated.  It is `false` when `e` contains, where it would be evaluated
 ([expr.unary.noexcept] p3):
 
 - a call of a function, a member function, an operator function, a constructor or a destructor that
@@ -348,7 +349,7 @@ Otherwise it is `true`: `noexcept(Never())`, `noexcept(1 + 2)`, `noexcept(i = 7)
 of a function's name, `noexcept(S())` with a `noexcept` constructor and the destructor made for it,
 `noexcept(*ps += 1)` with a `noexcept` `operator+=` `#!case NoexceptOperatorRules`.  A temporary
 made from an object of its own class asks of the constructor that makes it: `S(std::move(s))` of
-the move constructor, `S(s)` and `S` of a `const` rvalue of the copy constructor
+the move constructor; `S(s)`, and `S` of a `const` rvalue, of the copy constructor
 `#!case NoexceptOperatorMove`.  An expression
 made of several parts is `false` if any part may throw: `noexcept(Never(), May())`,
 `noexcept(i ? Value() : Other())`, `noexcept(T())` whose temporary's destructor is
@@ -713,7 +714,7 @@ When `a` and `b` are glvalues of the same type and value category, the result is
 `+=` and `=` of a class work on it, `c ? a1 : a2` of two arrays is an array whose `sizeof` is the
 array's, and `int& ref = n ? a : b;` binds to `b` `#!case ConditionalLvalues`.  A `D` lvalue and a
 `B` lvalue, `B` a base of `D`, give a `B` lvalue: the `D` converts to `B&`
-`#!case ConditionalLvalues`.  Two lvalues of one class bind a `S&` parameter, not `S&&`
+`#!case ConditionalLvalues`.  Two lvalues of one class bind an `S&` parameter, not `S&&`
 `#!case ExprConditionalOfLvaluesIsLvalue`, and initialise a variable by one call of the copy
 constructor `#!case ExprConditionalOfLvaluesCopiesOnce`; `A r = (c ? a : b)` with a `B` derived from
 `A` copies the `A` part `#!case ConditionalOnClasses`.  Two `int&&` xvalues give an `int&&`

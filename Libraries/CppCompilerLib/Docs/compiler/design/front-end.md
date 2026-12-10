@@ -25,8 +25,8 @@ tokens, and the IDE as the first consumer.  The same code runs in a build and in
 
 Each stage keeps its own [`CCPPErrors`]: a list of "File (line, column): message [token]" lines with the file, line,
 column and token of each.  I asked for one error class shared by the stages, with an instance each, not one
-list for all (2026-10-23).  The preprocessor's tokens are its own (an entry's token is -1), the tokeniser's are
-preprocessed token indices, the parser's and the unit's C++ token indices.  The unit's list belongs to
+list for all (2026-10-23).  The preprocessor's tokens are its own (an entry's token is -1); the tokeniser's are
+preprocessed token indices; the parser's and the unit's, C++ token indices.  The unit's list belongs to
 [`CCPPDiagnostics`], which also decides when an error is said at all (below).  [`gcUserError`] is left for the
 compiler's own sanity checks, not for errors in the source.
 
@@ -74,9 +74,9 @@ skipped groups, [`SDirectiveLine`] for directives, and the comments in [`CSource
 [the IDE's editing page](../../ide/design/editing.md#the-colours).  A token from the source is where it was written;
 one from a macro's replacement is where the `#define` wrote it and names the expansion that made it; and an argument's
 tokens keep the places they had in the call `#!case TestPreprocessorLocations`.  [`SMacroPlace`] is each place a
-macro's name is written in active code: its `#define`, an `#undef`, an `#ifdef`, `#ifndef` or `defined()` test, an
-expansion, and a name in a `#define`'s replacement list that is a macro there (whether or not it is ever expanded).
-A name `##` pasting makes is placed at the outermost use of the macro whose expansion made it, and marked pasted
+macro's name is written in active code: its `#define`; an `#undef`; an `#ifdef`, `#ifndef` or `defined()` test; an
+expansion; and a name in a `#define`'s replacement list that is a macro there (whether or not it is ever expanded).
+A name that `##` pasting makes is placed at the outermost use of the macro whose expansion made it, and marked pasted
 `#!case TestPreprocessorMacroPlaces`.  The index makes each macro one symbol from them ([`CCPPIndex::GatherMacros`],
 on [the IDE's code model page](../../ide/design/code-model.md#macros)).
 
@@ -95,8 +95,8 @@ whole before it is published to the cache and never changes after, so threads sh
 Built with the cache, a program is the same as without it (its map, errors, warnings and bytes), on both processors,
 compiled a unit at a time or by four threads `#!case TestCPP65HeaderCacheProject`
 `#!case TestCPP65HeaderCacheNamespaces` `#!case TestCPP65HeaderCacheBaseLib`.  A header replays what it did whatever it
-did with macros: an include guard and the macro it defines, an `#undef` and `#define` of a macro of the unit's (a
-header that undefines a name before it reads it doesn't depend on it), and a nested header's `#if` on a macro of the
+did with macros: an include guard and the macro it defines; an `#undef` and `#define` of a macro of the unit's (a
+header that undefines a name before it reads it doesn't depend on it); and a nested header's `#if` on a macro of the
 unit's `#!case TestPreprocessorHeaderCacheReplayed`.  A raw string over several lines, in a macro's replacement too,
 is replayed as it was preprocessed, and the lines after it counted `#!case TestPreprocessorHeaderCacheRawStrings`.
 `#include_next` goes on from the directory the header was found in `#!case TestPreprocessorHeaderCacheIncludeNext`,
@@ -182,8 +182,8 @@ A unit includes far more than it uses, so the parser avoids most of it:
   starts.  A later unit whose tokens there are the same skips it and declares its names as lazy symbols
   ([`CCPPSyntaxLazyDeclaration`]); the first lookup of one parses it ([`CCPPParser::LoadLazy`]).  So a unit parses only
   the header code it uses.  Lazy or not, the program is the same, map and bytes `#!case TestCPP65LazyHeadersSame`:
-  with a class that others declare forward and befriend `#!case TestCPP65LazyHeadersFriends`, members defined outside
-  their classes and a header included twice with other macros `#!case TestCPP65LazyHeadersMembers`, and namespaces
+  with a class that others declare forward and befriend `#!case TestCPP65LazyHeadersFriends`; members defined outside
+  their classes and a header included twice with other macros `#!case TestCPP65LazyHeadersMembers`; and namespaces
   whose members other units define `#!case TestCPP65LazyHeadersNamespaces`.  A class declared forward and by a friend
   declaration, whose members are defined outside it, stays parsed, and an enumerator named before its enum is a name
   of the enum's declaration in the index.  A unit that names nothing of a header parses none of it.  The index finds a
@@ -193,9 +193,9 @@ A unit includes far more than it uses, so the parser avoids most of it:
   ([`CCPPSyntaxBlockWriter`], [`CCPPSyntaxBlockReader`]; the format is in [`CppCompilerLib/CPPSyntaxBlock.h`]): nodes,
   scopes and symbols by 16 bit indices, tokens relative to the declaration's first, so a block fits any tree with the
   same tokens.  A declaration written, read into another tree and written again is the same block, and prints the
-  same `#!case TestCPPSyntaxBlockRoundTrip`.  Every kind of node the parser makes of a text that is right is written
-  and read again the same, but for the tree's root, a namespace and a linkage specification, which are looked into
-  and not written; what the parser makes of a text it can't parse ([`CCPPSyntaxSkippedDeclaration`],
+  same `#!case TestCPPSyntaxBlockRoundTrip`.  Every kind of node is written and read again the same: what the parser
+  makes of a text that is right, but for the tree's root, a namespace and a linkage specification, which are looked
+  into and not written; what the parser makes of a text it can't parse ([`CCPPSyntaxSkippedDeclaration`],
   [`CCPPSyntaxSkippedStatement`]); a declaration left in its header ([`CCPPSyntaxLazyDeclaration`]); and what the
   semantic layer adds to a tree ([`CCPPSyntaxImplicitArgument`]) `#!case TestCPPSyntaxBlockEveryKind`.  A block cut
   short, or that isn't a block, isn't read ([`CCPPSyntaxBlockReader::Read`] gives nothing)
@@ -219,11 +219,11 @@ the class or function that was wrong.
 <!-- tests TestCPPContextFunction TestCPPContextWorking -->
 
 [`CCPPUnit`] is one translation unit's meaning.  It was one class of a dozen jobs (605 functions on 2026-11-22); the
-semantic layer plan has been moving each job into a part of its own that the unit holds and hands out:
+semantic layer plan moved each job into a part of its own that the unit holds and hands out:
 
 | Part | Does |
 |---|---|
-| [`CCPPContext`] | Where the compiler is: template bindings, namespace, linkage, the function being written, whether there is a `this`, whether the operand is evaluated, what is being worked out. Entered and left, never saved and restored by hand. |
+| [`CCPPContext`] | Where the compiler is: template bindings, namespace, linkage, the function being written, whether there is a `this`, whether the operand is evaluated, what is being worked out.  Entered and left, never saved and restored by hand. |
 | [`CCPPDiagnostics`] | Errors and warnings, quiet code, trials, kept and deferred errors. |
 | [`CCPPBinder`] | What a call, a name, a member, a conversion or a construction means, decided once for the type checker and the IR front end; owns [`CCPPOverloads`] and asks [`CCPPAccess`]. |
 | [`CCPPNames`] | Which class a name or its qualifiers mean, and whether lookup in a class finds a name more than once. |
@@ -233,7 +233,7 @@ semantic layer plan has been moving each job into a part of its own that the uni
 | [`CCPPClosures`] | Lambdas: each closure ([`SCPPLambda`]), its captures, its `operator()` and conversion, generic lambdas' instances. |
 | [`CCPPConstantFolder`], [`CCPPConstants`] | Constant expressions (below). |
 | [`CCPPExceptions`] | Exception specifications and what an expression may throw. |
-| [`CCPPEnums`], [`CCPPStrings`], [`CCPPAttributes`], [`CCPPBuiltins`], [`CCPPDesugarings`] | Enums, string literals, attributes and `[[deprecated]]`, `__builtin_`s, and what the compiler makes once to stand for what was written (a range-for's variables, a literal's call, braces put back). |
+| [`CCPPEnums`], [`CCPPStrings`], [`CCPPAttributes`], [`CCPPBuiltins`], [`CCPPDesugarings`] | Enums; string literals; attributes and `[[deprecated]]`; `__builtin_`s; and what the compiler makes once to stand for what was written (a range-for's variables, a literal's call, braces put back). |
 | [`CCPPGlobals`], [`CCPPClassData`], [`CCPPMangler`], [`CCPPUnitData`] | Static data, start-up and exit lists; vtables, VTTs and type infos; labels; the unit's assembly other than code. |
 | [`CCPPCheck`], [`CCPPWarnings`] | The checks of a unit as written (for the IDE, and the source file's unused code); the W65C816's 16 bit `int` warnings. |
 
@@ -302,8 +302,8 @@ two classes neither of which is the other's base, or one only declared, is a `re
 of the class that initialises an object, is returned or is thrown) must be one that could be made: its constructor is
 asked for, accessible and not deleted ([`CCPP65TypeChecker::ElidedCopy`], from `Construct`, [`CCPPCheck::CheckReturn`]
 and [`CCPP65IRFrontEnd::ThrowExpression`]; [class.copy] 31, [except.throw] 5).  Built without exceptions, the check
-refuses `try` as the build does.  The semantic layer plan's next large step is to work out what an expression is (its type,
-whether it is an object, an rvalue, a place) once, in the type checker, and have everything else read it.
+refuses `try` as the build does.  What an expression is (its type, whether it is an object, an rvalue, a place) is
+worked out once, in the type checker ([`CCPP65TypeChecker::Facts`]), and everything else asks it.
 
 ## Declarations, and what is checked where
 
@@ -547,12 +547,12 @@ Deliberately not as the standard says (I accepted each, 2026-11-16 unless dated)
 ## The reference
 
 The [reference](../reference/index.md) (2026-12-05 to 2026-12-06, finished at 2edee582b) states every rule a test
-shows, one page a clause of N4140 and one a part of the ABI, each rule in its own words with its section, what N4140
-leaves to the implementation and this compiler's answer, and the cases that show it.  Every one of the compiler's
+shows, one page a clause of N4140 and one a part of the ABI: each rule in its own words with its section; what N4140
+leaves to the implementation, and this compiler's answer; and the cases that show it.  Every one of the compiler's
 2709 tests (the clause cases, the hand-written cases and the test functions; the IDE's own parts are left out) is
 named under the section that states it, and the site build fails on a test with no home
 (`Website/tools/check_test_coverage.py`), so a new test needs its section written.  Every citation of the tests and
-pages was checked against N4140's text, and the wrong ones corrected.  [Language and Library](../language.md) is
+pages was checked against N4140's text, and the wrong ones corrected.  [Supported C++](../language.md) is
 the summary that links into it.  The plan it was built from, [`CppCompilerLib/CompilerDocsPlan.txt`], is kept as
 the record the site's tools cite by step and decision, and for the bugs and questions found while the pages were
 written.
@@ -614,7 +614,7 @@ written.
 - What the semantic layer plan left (its stage 25): the parts still ask each other through the unit's getters, not
   given their neighbours in `Init`; [`CCPPNames`]' `GetNameClass` keeps its own rules for a name's last component;
   the error list is still counted to learn whether a trial failed (findings 32 and 36); and the expression record's
-  cost in the types phase isn't won back.  The expression-once rework is still to come.
+  cost in the types phase isn't won back.
 - The compliance plan's owed checks: a Microsoft build of the compiler and its tests, the cases run against the
   Microsoft compiler (`hostcheck.py`; everything since 2026-11-19 was checked with g++ only), and the build
   configurations dialog's three switch rows never looked at on a screen ([`CppCompilerLib/Cpp14CompliancePlan.txt`] C).
@@ -627,7 +627,7 @@ written.
   [`CCPPUndeclaredTypeFinder`] walk, never measured.  Not explained: `FindMemberTemplate` asked 93,730 times where it
   was 64,822 on 14 November, and 576 quiet trials failing where 20 did.
 - Exceptions: `std::throw_with_nested` doesn't tell a `final` class or one already a [`std::nested_exception`] from the
-  others, `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a jump
+  others, and `std::rethrow_if_nested` needs a polymorphic class; a call that only passes an exception on isn't a jump
   (stage 9d's rest), and `nothrow` isn't worked out across the whole program (9e).
 - The bugs found while the reference was written, and the questions they raised, listed in
   [`CppCompilerLib/CompilerDocsPlan.txt`] and not yet fixed or answered.

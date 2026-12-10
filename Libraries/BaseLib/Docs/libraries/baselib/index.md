@@ -17,15 +17,15 @@ The project's filter tree ([`BaseLib/BaseLib.vcxproj.filters`]) groups the files
 | Part | What is in it |
 |---|---|
 | Primitive types | [`BaseLib/PrimitiveTypes.h`], strings ([`CChars`], immutable and external strings), dates, GUIDs, type names and conversion, pointer remapping. |
-| Collections | Arrays ([`CArrayTemplate`], primitive, embedded, bit, sorted, sparse and dense), lists and linked lists, the index trees, sorted maps ([`CMapBlock`]) and sets, hash maps and sets ([`CHashMapTemplate`]), a queue ([`CQueueTemplate`]), a binary heap ([`BinaryHeapPush`]), a union-find ([`CUnionFind`]), a red-black tree ([`CRedBlackTree`]), searching and sorting.  See [Containers](containers.md). |
+| Collections | Arrays ([`CArrayTemplate`], primitive, embedded, bit, sorted, sparse and dense); lists and linked lists; the index trees; sorted maps ([`CMapBlock`]) and sets; hash maps and sets ([`CHashMapTemplate`]); a queue ([`CQueueTemplate`]); a binary heap ([`BinaryHeapPush`]); a union-find ([`CUnionFind`]); a red-black tree ([`CRedBlackTree`]); searching and sorting.  See [Containers](containers.md). |
 | Geometry | Vectors in each primitive width, 4x4 matrices, quaternions; lines on an integer grid ([`CLine`]).  See [Numbers and Lines](numbers-and-lines.md). |
-| Memory | Mallocators, the general and data memories, free lists, slabs, the TLSF allocator ([`CTrueMallocator`]) and the allocators built on it, memory caches, leak tracking.  See [Memory](memory.md). |
+| Memory | Mallocators; the general and data memories; free lists; slabs; the TLSF allocator ([`CTrueMallocator`]) and the allocators built on it; memory caches; leak tracking.  See [Memory](memory.md). |
 | Object life cycle | Constructors, [`CKillable`], life cycles. |
-| Files | File chains (disk, memory, buffered, hashing), readers and writers, chunked and packed files, CSV, text, Intel hex, properties and XML files, durable files, log files, the indexed data files under the Codabase. |
+| Files | File chains (disk, memory, buffered, hashing); readers and writers; chunked and packed files; CSV, text, Intel hex, properties and XML files; durable files; log files; the indexed data files under the Codabase. |
 | File systems | FAT16 and FAT32 (also written by hand as W65C816 assembly, [`BaseLib/FatVolumeW65C816.asm`] and its neighbours), over a file or memory drive; [`CFatImage`] puts host files and folders on a card image in one pass. |
 | Database | The Codabase and sequences: see [The Codabase](codabase.md). |
-| Text | [`CTextParser`] and its configurations, the XML, JSON and YAML parsers and the markup tree they make, Unicode encodings, a plain text editor.  See [Parsers and Markup](parsers-and-markup.md). |
-| Math | Integer, float, character and fixed point helpers, arbitrary precision numbers ([`CNumber`]), random numbers, a calculator. |
+| Text | [`CTextParser`] and its configurations; the XML, JSON and YAML parsers and the markup tree they make; Unicode encodings; a plain text editor.  See [Parsers and Markup](parsers-and-markup.md). |
+| Math | Integer, float, character and fixed point helpers; arbitrary precision numbers ([`CNumber`]); random numbers; a calculator. |
 | Errors and logging | [`CLogger`], error handling, debug output. |
 | Platform | Threads, mutexes, condition variables, jobs, sockets, timers. |
 | Function calling | The function callers made from generated `*_Call.inl` files. |
@@ -62,7 +62,7 @@ Counts and sizes are written in two types from [`BaseLib/PrimitiveTypes.h`]:
   is the same type as on MSVC and overloads resolve the same way), and 16 bits on the W65C816, where `SIZE_16` is
   defined.
 - [`lsize`] counts what can pass 64KB.  It is [`size`] everywhere but where `SIZE_16` is defined, where it is 32
-  bits. So only on the 16 bit target can a function be overloaded on [`size`] and [`lsize`] (elsewhere
+  bits.  So only on the 16 bit target can a function be overloaded on [`size`] and [`lsize`] (elsewhere
   [`SIZE_IS_LSIZE`] is defined).
 
 The W65C816's size model is checked on the host by the `BASELIB_SIZE16` build: 32 bit g++ with [`size`] 16 bits and
@@ -85,12 +85,12 @@ that [`CObject`]'s destructor relies on (the reasons are in each test's `CMakeLi
 
 ## Pages
 
-- [Containers](containers.md): the array templates and their size policies, strings, hash maps and sets, the queue,
-  heap, union-find and red-black tree.
-- [Memory](memory.md): mallocators, the general and data memories, free lists and slabs, the TLSF allocator and what
+- [Containers](containers.md): the array templates and their size policies; strings; hash maps and sets; and the
+  queue, heap, union-find and red-black tree.
+- [Memory](memory.md): mallocators; the general and data memories; free lists and slabs; the TLSF allocator; and what
   profiling found.
 - [Numbers and Lines](numbers-and-lines.md): [`CNumber`] in packed BCD, and the line geometry from Logicim.
-- [Parsers and Markup](parsers-and-markup.md): the text parser, the XML, JSON and YAML parsers and the markup tree.
+- [Parsers and Markup](parsers-and-markup.md): the text parser; the XML, JSON and YAML parsers; and the markup tree.
 - [The Codabase](codabase.md): the object database.
 
 ## Decisions

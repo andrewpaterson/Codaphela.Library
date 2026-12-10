@@ -1,13 +1,13 @@
 # Standard Conversions
 
-This page says the standard conversions of C++14's clause 4: the conversions the compiler makes
-of a value with no cast and no conversion function, from an lvalue to its value, between the
-arithmetic types, between pointers and to `bool`.  Each rule is given in this page's own words with
-its N4140 section; then what N4140 leaves to the implementation and the compiler's answer, on each
-processor where they differ.  The sizes and bits of the types converted are on the
-[Data Layout](data.md) page; how an overloaded call ranks the conversions is on the
-[Overloading](overloading.md) page, and the casts that make the conversions no implicit one makes
-are on the [Casts, typeid, new and delete](casts-and-memory.md) page.
+The standard conversions of C++14's clause 4: the conversions the compiler makes of a value with no
+cast and no conversion function, from an lvalue to its value, between the arithmetic types, between
+pointers, and to `bool`.  Each rule is given in this page's own words with its N4140 section; then
+what N4140 leaves to the implementation and the compiler's answer, on each processor where they
+differ.  The sizes and bits of the types converted are on the [Data Layout](data.md) page; how an
+overloaded call ranks the conversions is on the [Overloading](overloading.md) page, and the casts,
+which make conversions that no implicit conversion makes, are on the
+[Casts, typeid, new and delete](casts-and-memory.md) page.
 
 The processors differ in one thing that matters here: `int` is 16 bits on the W65C816 and 32 on
 the 65C64, while `short` is 16 bits and `long` 32 on both.  So on the W65C816 an `unsigned short`
@@ -377,8 +377,8 @@ The conversion keeps `const`: a `const int*` doesn't convert to `void*`
 and doesn't convert to `void*` `#!case ConvFunctionPointerToVoidRefused`.
 
 A `void*` doesn't convert to a pointer to an object without a cast
-`#!case ConvVoidToObjectPointerRefused`, as C allows.  A C source, or a build with C's conversions
-([Compile Options](options.md#casts-and-cs-conversions)), does convert it.
+`#!case ConvVoidToObjectPointerRefused`, though C allows it.  A C source, or a build with C's
+conversions ([Compile Options](options.md#casts-and-cs-conversions)), does convert it.
 
 ### Derived to base
 

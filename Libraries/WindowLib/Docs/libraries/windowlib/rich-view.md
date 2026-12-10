@@ -1,7 +1,7 @@
 # The Rich View
 
-[`CRichView`] shows a formatted page, read only: headings, paragraphs with bold, italic, code and links, lists,
-tables, code blocks, quotes, admonitions, collapsibles, pictures, rules and diagrams.  It is what the IDE's Markdown
+[`CRichView`] shows a formatted page, read only: headings; paragraphs with bold, italic, code and links; lists;
+tables; code blocks; quotes; admonitions; collapsibles; pictures; rules; and diagrams.  It is what the IDE's Markdown
 preview draws with.  The view doesn't read Markdown: it shows a [`CRichDocument`], a tree of [`CRichBlock`]s that
 whatever reads the page builds (the IDE converts IndexLib's Markdown parse into one).
 
@@ -68,7 +68,7 @@ character calls its link event, as a link in a page is followed, while a drag st
 link range ([`CTextArea::AddLinkRange`]), so the pointer is a hand over it.  The view finds the run pressed and calls
 its own link event ([`CRichView::GetLinkEvent`]) with the run's target; what a target means is the owner's.  A press
 on a collapsible's title opens or closes it, and the view is made again at the next tick ([`CWindow::Post`]), as the
-press came from a text area that making it again takes away.
+press came from a text area that making the view again takes away.
 
 Text is selected and copied within one block, each text area having its own selection.
 
@@ -89,9 +89,9 @@ keep a source editor and the view scrolled together.
 
 ## Tests
 
-[`TestWindowLib/TestRichView.cpp`] lays out a page of every kind of block at two widths and checks each block's line
-maps to its height and back, that a narrower view wraps, scrolling to a line, a plain click on a link, a drag that
-selects instead, opening a collapsible, a document shown again and the compiler page's flowchart (every label in its
-box, a line for each edge, scrolling sideways).  RICH_VIEW_PICTURE=file and RICH_VIEW_FLOWCHART_PICTURE=file save the
-pages to look at.
+[`TestWindowLib/TestRichView.cpp`] lays out a page of every kind of block at two widths and checks that each block's
+line maps to its height and back and that a narrower view wraps; it also checks scrolling to a line, a plain click on a
+link, a drag that selects instead, opening a collapsible, a document shown again and the compiler page's flowchart
+(every label in its box, a line for each edge, scrolling sideways).  RICH_VIEW_PICTURE=file and
+RICH_VIEW_FLOWCHART_PICTURE=file save the pages to look at.
 [`TestWindowLib/TestTextAreaEdit.cpp`] checks plain links and link ranges in a text area.

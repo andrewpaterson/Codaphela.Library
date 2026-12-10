@@ -1,13 +1,13 @@
 # Templates
 
-This page says C++14's clause 14: templates and their parameters, the names of their
-specialisations, the arguments each kind of parameter takes, when two specialisations are the
-same type, class, member, variadic, alias and variable templates, friends, partial
-specialisations, function templates and how they are ordered, how names in a template are looked
-up, implicit and explicit instantiation, explicit specialisation, and how a function template's
-arguments are deduced.  Each rule is given in this page's own words with its N4140 section; then
-what N4140 leaves to the implementation and the compiler's answer, where the compiler differs from
-C++14, and what it doesn't support.
+C++14's clause 14: templates and their parameters; the names of their specialisations; the
+arguments each kind of parameter takes; when two specialisations are the same type; class,
+member, variadic, alias and variable templates; friends; partial specialisations; function
+templates and how they are ordered; how names in a template are looked up; implicit and explicit
+instantiation; explicit specialisation; and how a function template's arguments are deduced.  Each
+rule is given in this page's own words with its N4140 section; then what N4140 leaves to the
+implementation and the compiler's answer; where the compiler differs from C++14; and what it
+doesn't support.
 
 How overload resolution ranks a template's instance against other functions is on
 [Overloading](overloading.md); `typedef` and alias declarations on
@@ -578,8 +578,8 @@ with arguments is the type it names with the arguments put in ([temp.alias] p2):
 `Box<int>`, and an alias with a pack, `Tp<char>` of `Tup<T..., int>`, is `Tup<char, int>`
 `#!case TempAliasTemplates`.  It may be declared in a class.  A function template's parameter
 written through an alias is deduced as the type it names: `Read(Ptr<T> p)` from a `long*` gives
-`T` as `long`, `Get(A<T>& a)` from a `V<int>`, `Other(Second<int, U>* p)` with an alias that
-drops its first parameter from a `V<char>*` `#!case TempDeduceThroughAlias`.
+`T` as `long`, `Get(A<T>& a)` from a `V<int>`, and `Other(Second<int, U>* p)`, with an alias that
+drops its first parameter, from a `V<char>*` `#!case TempDeduceThroughAlias`.
 
 The type an alias template names doesn't name the alias template itself: `using A = S<A<T>>` is
 refused ([temp.alias] p3, `#!case TempAliasSelfReferenceRefused`).
@@ -672,7 +672,7 @@ A dependent call, one whose argument depends on a parameter, finds the functions
 finds where the template is defined, and those argument dependent lookup finds both there and
 where it is instantiated ([temp.dep.candidate] p1): `G(t)` with `t` an `N::X` calls an `N::G`
 declared after the template `#!case TempResNonDependentBoundAtDefinition`, and `g(t)` with `t` an
-`S` a global `g(S)` declared after `#!case TemplateLateLookup`.  An `int` argument has no
+`S` calls a global `g(S)` declared after `#!case TemplateLateLookup`.  An `int` argument has no
 associated namespace, so a `G(int)` declared after the template isn't found and the call is
 refused `#!case TempResDependentOrdinaryLookupRefused`.
 
@@ -803,19 +803,18 @@ template's, `template struct A<int>;`; a function template's, its arguments give
 `template int S<int>::siValue;` `#!case TempExplicitInstantiationVariables`.  A variable's is
 defined in the unit whether it is used or not, in a COMDAT section as an implicit instance is, and
 its type is the one the declaration gives ([temp.explicit] p3): `template long gtValue<int>;` is
-refused, which g++ takes `#!case TestCPPTemplatesExplicitVariableTypeRefused`, as is a member the
-class template doesn't have `#!case TempExplicitInstantiationStaticNotMemberRefused`.  A class's
-explicit instantiation makes every member that is defined, called or not ([temp.explicit] p8), so
-an error in a member nothing calls is then an error
-`#!case TempExplicitInstantiationAllMembersRefused`, and every
-function of the instance is written in the unit's assembly
-`#!case TestCPP65GeneratorExternTemplates`.  A specialisation is explicitly instantiated once: two
-of `H<int>` in a unit are refused ([temp.spec] p5, `#!case TempExplicitInstantiationTwiceRefused`),
-and two of a variable's `#!case TempExplicitInstantiationVariableTwiceRefused`.  An explicit
-instantiation of an instance already made, or of an explicit specialisation declared before it, is
-taken ([temp.explicit] p5).  The template must be defined: an explicit instantiation
-of a class template only declared is refused ([temp.explicit] p4,
-`#!case TempExplicitInstantiationUndefinedRefused`).
+refused, which g++ takes `#!case TestCPPTemplatesExplicitVariableTypeRefused`; a member the class
+template doesn't have is refused too `#!case TempExplicitInstantiationStaticNotMemberRefused`.  A
+class's explicit instantiation makes every member that is defined, called or not ([temp.explicit]
+p8), so an error in a member nothing calls is then an error
+`#!case TempExplicitInstantiationAllMembersRefused`, and every function of the instance is written
+in the unit's assembly `#!case TestCPP65GeneratorExternTemplates`.  A specialisation is explicitly
+instantiated once: two of `H<int>` in a unit are refused ([temp.spec] p5,
+`#!case TempExplicitInstantiationTwiceRefused`), and two of a variable's
+`#!case TempExplicitInstantiationVariableTwiceRefused`.  An explicit instantiation of an instance
+already made, or of an explicit specialisation declared before it, is taken ([temp.explicit]
+p5).  The template must be defined: an explicit instantiation of a class template only declared is
+refused ([temp.explicit] p4, `#!case TempExplicitInstantiationUndefinedRefused`).
 
 `extern template` declares an explicit instantiation without making it: another unit's explicit
 instantiation makes the instance's functions, and this unit calls them

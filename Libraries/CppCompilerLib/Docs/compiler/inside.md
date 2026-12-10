@@ -130,8 +130,8 @@ construct it was.
 ## Optimiser and inliner
 
 The optimiser works on one function at a time, in rounds, until a round changes nothing.  The
-target chooses the passes: preferring speed the W65C816 runs every one and the 65C64 leaves out five
-that don't pay on it, and preferring size both leave out those that copy code.  The
+target chooses the passes: preferring speed, the W65C816 runs every one and the 65C64 leaves out
+five that don't pay on it; preferring size, both leave out those that copy code.  The
 [Optimiser](optimiser.md) page describes each one.
 
 The inliner puts small functions into their callers.  On both processors small functions are also

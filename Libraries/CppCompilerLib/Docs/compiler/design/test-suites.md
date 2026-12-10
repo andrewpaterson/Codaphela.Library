@@ -12,16 +12,16 @@ The compiler's own suites (TestCppCompilerLib, and HCP65's TestCppCompiler65Lib 
 small programs written for it.  The 65 suites compile real code nobody wrote for the compiler: BaseLib, StandardLib
 and SupportLib from the source files their `.vcxproj` files list, with the test projects that already pass natively.
 The same test passing natively and on a simulator is the widest check there is that compiled code does what the C++
-says, and a test that fails on one only points straight at the compiler (or at a library assuming a host).
+says, and a test that fails on only one points straight at the compiler (or at a library assuming a host).
 
 I asked for them on 2026-10-24 ("same as compiling and running all BaseLib tests for the 65C64, make the
 compiler support all tests in StandardLib"), and for TestSupportLib's the same day.  They paid for themselves at
-once.  Making them pass found, among others: by-value `operator[]` on an object, qualified member calls
-(`obj.Base::f`), local anonymous unions, `alignof` and `static_assert` in functions, a virtual function dropped
-from the vtable when a parameter's type was an undefined template instance, colliding labels of function template
-instances, `= default` assignment, pointers to virtual member functions, `#pragma pack`, `sizeof` of a member
-array, temporaries in conditions that leaked, temporaries made on one side of `&&`, `||` or `?:` destroyed on both,
-by-value parameters never destroyed when a function had no `return`, and nested local array initialisers with brace
+once.  Making them pass found, among others: by-value `operator[]` on an object; qualified member calls
+(`obj.Base::f`); local anonymous unions; `alignof` and `static_assert` in functions; a virtual function dropped
+from the vtable when a parameter's type was an undefined template instance; colliding labels of function template
+instances; `= default` assignment; pointers to virtual member functions; `#pragma pack`; `sizeof` of a member
+array; temporaries in conditions that leaked; temporaries made on one side of `&&`, `||` or `?:` destroyed on both;
+by-value parameters never destroyed when a function had no `return`; and nested local array initialisers with brace
 elision.
 
 The W65C816 ports did the same for the libraries: a 16 bit `int` and [`size`] found every count that could pass

@@ -1,8 +1,8 @@
 # Debug Records
 
-This page says what a compiled unit tells a debugger about itself, and what the file a link writes
-for one holds: the directives the compiler writes into a unit's assembly, what each one means, how
-the linker gathers them, and the `.debug` file's format.  It is enough to write a debugger, or a
+What a compiled unit tells a debugger about itself, and what is in the file a link writes for the
+debugger: the directives the compiler writes into a unit's assembly, what each one means, how the
+linker gathers them, and the `.debug` file's format.  This is enough to write a debugger, or a
 profiler, that reads them, and to describe hand-written assembly so a debugger can follow it.  How
 the HCP65 IDE's debugger uses them is on [Debugging](../../ide/debugging.md) and in its design,
 [The Debugger](../../ide/design/debugger.md); this page links to them rather than repeat them.
@@ -15,9 +15,10 @@ A program's debug information has two parts:
   variables and where each one is, the calls inlined into it, the globals and static locals, and
   every type they have.  The directives whose names start `.d` make them.
 
-The assembler keeps both in the unit's object; the linker puts every object's at the addresses it
-placed them and writes them beside the program, `hello.exe.debug` for `hello.exe`.  The records
-are the same on both processors but for the registers they name and the bytes a call pushes.
+The assembler keeps both in the unit's object; the linker puts every object's at the addresses
+where it placed that object, and writes them beside the program, `hello.exe.debug` for `hello.exe`.
+The records are the same on both processors but for the registers they name and the bytes a call
+pushes.
 
 ## Compiling with debug information
 
@@ -232,10 +233,10 @@ only known when the code runs.
 
 <!-- tests TestCPP65DebugRegisterVariables TestCPP65DebugReleaseThis -->
 
-A variable whose place moves (`ranges`) has one `.drange` for each stretch of code its value is
-in one place, from the label `from` up to, not including, the label `to`.  The labels are `__dbg`
-and a number the unit counts up, put in for the debugger only: nothing jumps to them.  Outside its
-ranges a variable isn't kept anywhere, and a debugger shows it `(optimised away)`.
+A variable whose place moves (`ranges`) has one `.drange` for each stretch of code in which its
+value is in one place, from the label `from` up to, not including, the label `to`.  The labels are
+`__dbg` and a number the unit counts up, put in for the debugger only: nothing jumps to them.
+Outside its ranges a variable isn't kept anywhere, and a debugger shows it `(optimised away)`.
 
 | Place | The variable is | Written by |
 |---|---|---|
@@ -439,9 +440,9 @@ placed their sections:
   one unit described it is replaced by another unit's full description.  Type indices are the
   program's, not the unit's.
 
-`#!case TestCPPDebugLinkedRecords` links two units on both processors: the line 0 at the end of a
-function's section, no record of a function the linker left out, and a template's instance that
-one unit uses only by a pointer (only declared there) kept once, with the other unit's members.
+`#!case TestCPPDebugLinkedRecords` links two units on both processors and finds the line 0 at the
+end of a function's section, no record of a function the linker left out, and a template's instance
+that one unit uses only by a pointer (only declared there) kept once, with the other unit's members.
 
 Where two sections of one object are placed one after the other, the line 0 at the end of the
 first and the first line of the second are at the same address, and the line 0 wins: the second

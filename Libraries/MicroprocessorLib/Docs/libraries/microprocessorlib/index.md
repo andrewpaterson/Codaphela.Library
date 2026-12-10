@@ -7,14 +7,14 @@ is one chip among gates, latches and buses on analog traces with real propagatio
 StandardLib only: circuits are StandardLib objects.
 
 Programs run on its instruction level simulators everywhere: the assembler's, the compiler's and Libc65's tests and
-the [65 suites](../../compiler/design/test-suites.md) through Assembler65Lib's test memory ([`CAsm65Memory`]), the
-X65C64 Emulator, the [HCP65 emulator](../../hcp65/emulator.md) ([`CHCP65`]) and the debugger's targets
+the [65 suites](../../compiler/design/test-suites.md), through Assembler65Lib's test memory ([`CAsm65Memory`]); the
+X65C64 Emulator; the [HCP65 emulator](../../hcp65/emulator.md) ([`CHCP65`]); and the debugger's targets
 (EmulatorDebugLib).  LogiCim's circuits are made of its chips.
 
 | Page | Covers |
 |---|---|
-| [The Processor Simulators](simulators.md) | how the cycle and instruction level simulators are built, keeping them the same, the W65C816S's datasheet and single step tests, what the two sides share and duplicate |
-| [Logic Simulation](logic.md) | the timeline, voltages and logic families, traces and ports, circuits and chips, processors as chips |
+| [The Processor Simulators](simulators.md) | how the cycle and instruction level simulators are built; keeping them the same; the W65C816S's datasheet and single step tests; what the two sides share and duplicate |
+| [Logic Simulation](logic.md) | the timeline; voltages and logic families; traces and ports; circuits and chips; processors as chips |
 | [65C64 Emulator](../../65c64/emulator.md) | running a 65C64 program on the simulators (the user page) |
 
 ## Its parts

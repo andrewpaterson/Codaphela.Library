@@ -96,9 +96,9 @@ form, which hands back the value itself.
 
 [`CHashBlockBase`]`<SIZE>` ([`CHashBlock`], [`CHashLargeBlock`]) knows only entry sizes and offsets:
 
-- The entries are in one array in the order they were added: its hash (a [`uint32`], first), its key and its value.
-  Iterating is indexing it, and an entry's index is its own until something is removed.
-- The table holds only an entry's index + 1 (0 an empty slot), found by linear probing from the hash's low bits. It
+- The entries are in one array in the order they were added: each is its hash (a [`uint32`], first), its key and
+  its value.  Iterating is indexing the array, and an entry's index is its own until something is removed.
+- The table holds only an entry's index + 1 (0 an empty slot), found by linear probing from the hash's low bits.  It
   is at most half full and doubles when it would be fuller; growing places the entries by their kept hashes, so no
   key is hashed or read again.  A slot is a `Count`, so 2 bytes on the W65C816.
 - A lookup compares the kept hash first and the key only when the hashes match.  Keys are compared by their bytes
@@ -169,7 +169,7 @@ scans in [`BaseLib/IntegerHelper.h`] ([`CountBits`], [`FindNextSetBitLarge`]) ra
 
 [`CRedBlackTree`] is Logicim's RedBlackTree ported: fixed size elements, smallest key first, each element holding
 its own key at an offset and compared by a [`DataCompare`].  Keys are unique.  [`CRedBlackTreeTemplate`]`<M>` types
-it. MicroprocessorLib's timeline keeps its events in one ([`CSimultaneousEventsTree`]).
+it.  MicroprocessorLib's timeline keeps its events in one ([`CSimultaneousEventsTree`]).
 
 The nodes are in a [`CFreeList`], each element's data after its [`SRedBlackNode`], and an element stays at its
 address until it is removed.  Logicim removed a node with two children by copying its successor's object into it and
@@ -216,11 +216,11 @@ the history up to CommonLibraries dbc0e9d8f.
 ## Not done
 
 - Left as they are on purpose: StandardLib's CPointerLocations (a multimap: a key with many values, iterated by
-  key), MapUnknownUnknown (keys compared by content), InputLib's device copy maps, SFTWriter's map, VRMLReader and
-  ImageCombiner (small, not hot), UndoLog (it removes from anywhere, which a queue doesn't) and
+  key); MapUnknownUnknown (keys compared by content); InputLib's device copy maps; SFTWriter's map; VRMLReader and
+  ImageCombiner (small, not hot); UndoLog (it removes from anywhere, which a queue doesn't); and
   ObjectsRemovalContext (an embedded array that doesn't allocate).
 - Sorted maps iterated by key or ID (the Codabase's records, the profiler, PropertiesFile, ChunkFile) stay sorted:
   their order may be what their output relies on.
 - No ring buffer or deque that pushes at the front, until something needs one; no Write and Read for the queue.
-- No and, or or xor of two bit arrays: nothing was found that needs them.
+- No AND, OR or XOR of two bit arrays: nothing was found that needs them.
 - The hash maps have no CMapAccess-style family (PutIntInt and the rest).

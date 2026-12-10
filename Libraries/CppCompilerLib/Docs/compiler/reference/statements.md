@@ -1,10 +1,10 @@
 # Statements
 
-This page says the statements of C++14's clause 6: labels, expression statements, blocks, `if`
-and `switch`, the loops, `break`, `continue`, `return` and `goto`, declarations in a block, and how
-a statement that could be read two ways is read.  Each rule is given in this page's own words with
-its N4140 section; then what N4140 leaves to the implementation and the compiler's answer, where
-the compiler differs from C++14, and what it doesn't support.  What a name declared in a statement
+The statements of C++14's clause 6: labels; expression statements; blocks; `if` and `switch`; the
+loops; `break`, `continue`, `return` and `goto`; declarations in a block; and how a statement that
+could be read two ways is read.  Each rule is given in this page's own words with its N4140
+section; then what N4140 leaves to the implementation and the compiler's answer; where the compiler
+differs from C++14; and what it doesn't support.  What a name declared in a statement
 can see and hide is on [Basic Concepts](basic.md#block-scope); how an exception leaves a block,
 and `try`, are on [Exception Handling](exceptions.md); the conversions a condition makes are on
 [Standard Conversions](conversions.md#conversion-sequences).
@@ -59,8 +59,8 @@ nothing: an empty body of `if`, `else` or `for(;;)` `#!case StmtExpressionStatem
 <!-- tests StmtCompoundScope -->
 
 Statements in braces are one statement, a block ([stmt.block] p1).  A name declared in a block is
-known to the end of the block and hides the same name outside it, a block nested inside may declare
-it again, and after the block the outer name is seen again `#!case StmtCompoundScope`.  What
+known to the end of the block and hides the same name outside it; a block nested inside may declare
+it again; and after the block the outer name is seen again `#!case StmtCompoundScope`.  What
 happens to a block's objects when it is left is under [Leaving a block](#leaving-a-block).
 
 ## Conditions and substatements
@@ -301,8 +301,8 @@ A `return` ends the function and goes back to its caller ([stmt.return] p1).  In
 returns a value it has an expression or a list in braces, which initialises the result as a copy
 initialisation would initialise a variable of the function's type ([stmt.return] p2):
 
-- An expression is converted as an initialiser is: `return 1;` from a function returning `double`,
-  `return 5;` making an object by a converting constructor `#!case StmtReturnConversion`, and
+- An expression is converted as an initialiser is: `return 1;` from a function returning `double`
+  and `return 5;` making an object by a converting constructor `#!case StmtReturnConversion`; and
   `0`, `nullptr`, an enumerator, a pointer to `bool`, a `double` to `int`, a derived object to its
   base (through virtual bases too) and a reference to a base `#!case StmtReturnConversionsKept`.
   A conversion an initialiser can't make is refused: a pointer to `long`
@@ -328,8 +328,8 @@ of a constructor's function-try-block can't return (`#!case ConstructorFunctionT
 [Exception Handling](exceptions.md)).
 
 A function whose end is reached without a `return` returns as `return;` does.  N4140 leaves what a
-function returning a value then gives undefined; the compiler returns 0 for a number, a null pointer
-for a pointer, and makes no object for a class, and says nothing: on both processors an `int`, a
+function returning a value then gives undefined; the compiler returns 0 for a number and a null
+pointer for a pointer, makes no object for a class, and says nothing: on both processors an `int`, a
 `long`, a `long long` and a pointer so returned are 0 though the function left other values about
 `#!case TestCPPFallingOffTheEnd`.  `main` returns 0 so, as C++14 says ([Start-up and
 Exit](startup.md#returning-from-main)).  How a result is returned, an object by value included, is

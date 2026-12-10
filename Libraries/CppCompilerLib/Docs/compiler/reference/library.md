@@ -1,21 +1,20 @@
 # Language Support Library
 
-This page says the parts of C++14's library that the language leans on: clause 18, the language
-support library (the types of `<cstddef>`, the limits of `<limits>`, `<climits>` and `<cfloat>`,
-`<cstdint>`, starting and ending a program, `<new>`'s allocation functions, `<typeinfo>`,
-`<exception>`, `<initializer_list>`, and `<cstdarg>` and the other runtime headers), the parts of
-clause 20 a program writes beside the language (`<utility>`'s `std::move`, `std::forward`,
-`std::declval` and `std::swap`, and `<type_traits>`), and clause 29, `<atomic>`.  Each rule is
-given in this page's own words with its N4140 section; then what N4140 leaves to the
-implementation and the answer here, where the compiler and Libc65 differ from C++14, and what
-isn't supported.
+The parts of C++14's library that the language leans on: clause 18, the language support library
+(the types of `<cstddef>`; the limits of `<limits>`, `<climits>` and `<cfloat>`; `<cstdint>`;
+starting and ending a program; `<new>`'s allocation functions; `<typeinfo>`; `<exception>`;
+`<initializer_list>`; and `<cstdarg>` and the other runtime headers); the parts of clause 20 a
+program writes beside the language (`<utility>`'s `std::move`, `std::forward`, `std::declval` and
+`std::swap`, and `<type_traits>`); and clause 29, `<atomic>`.  Each rule is given in this page's
+own words with its N4140 section; then what N4140 leaves to the implementation and the answer
+here; where the compiler and Libc65 differ from C++14; and what isn't supported.
 
 The library is [Libc65](../libc65.md), the C library both processors' programs are built with:
 its headers are the system headers the compiler searches, and its units are linked as a library,
 so a program has only the functions it uses.  This page says what its C++ headers declare and
-what the compiler expects of them; [Libc65](../libc65.md) says how its C library is written, its
-memory, its input and output, and its floating point.  The machinery under these headers is on
-the ABI pages: type information and `std::initializer_list` on
+what the compiler expects of them; how its C library is written, its memory, its input and
+output, and its floating point are on [Libc65](../libc65.md).  The machinery under these headers
+is on the ABI pages: type information and `std::initializer_list` on
 [Objects at Run Time](objects.md), the exception runtime on [Exception Unwinding](unwinding.md),
 [`exit`] and its relatives on [Start-up and Exit](startup.md), and the routines the code calls on
 [Runtime Routines](runtime.md).
@@ -152,9 +151,9 @@ it.
 
 ### Integers
 
-For every integer type `is_integer`, `is_exact` and `is_bounded` are true, `radix` is 2,
-`is_iec559` false, the floating point members 0, `false` or `denorm_absent`, `round_style`
-`round_toward_zero`, and `lowest()` is `min()`.  `digits` is the bits that aren't a sign, and
+For every integer type `is_integer`, `is_exact` and `is_bounded` are true; `radix` is 2;
+`is_iec559` false; the floating point members 0, `false` or `denorm_absent`; `round_style`
+`round_toward_zero`; and `lowest()` is `min()`.  `digits` is the bits that aren't a sign, and
 `digits10` the decimal digits every value of that many bits holds
 ([numeric.limits.members] p8, p9, p11):
 
@@ -183,8 +182,8 @@ processor, and an integer divided by zero gives all ones.
 
 `float` is IEEE 754 single precision, and `double` and `long double` are both double precision
 ([Data Layout](data.md#floating-point)).  For each, `is_iec559`, `is_signed`, `is_bounded`,
-`has_infinity`, `has_quiet_NaN` and `has_signaling_NaN` are true, `has_denorm` is
-`denorm_present`, `round_style` `round_to_nearest`, `round_error()` 0.5, and `lowest()` is
+`has_infinity`, `has_quiet_NaN` and `has_signaling_NaN` are true; `has_denorm` is
+`denorm_present`; `round_style` `round_to_nearest`; `round_error()` 0.5; and `lowest()` is
 `-max()`.  The values are `<cfloat>`'s ([below](#the-c-limits-climits-and-cfloat)), and:
 
 | Member | `float` | `double`, `long double` |
@@ -274,12 +273,12 @@ The unsigned fast types are the signed ones' unsigned types.  Every exact width 
 none of C++14's optional ones is missing.  `#!case TestLibc65LimitsSizes` checks each size on both
 processors, with [`size_t`], [`ptrdiff_t`] and the fundamental types.
 
-The limits `INTN_MIN`, `INTN_MAX` and `UINTN_MAX` for 8, 16, 32 and 64, `INTPTR_`, `UINTPTR_`,
-`INTMAX_`, `UINTMAX_`, [`PTRDIFF_MIN`] and [`PTRDIFF_MAX`], and [`SIZE_MAX`] (65535 on the W65C816,
-2<sup>32</sup>-1 on the 65C64) are there.  The constant macros `INTN_C` and `UINTN_C` add a
-suffix: `INT64_C(5)` is `5LL`, 8 bytes, and `INT32_C(7)` and `UINT32_C(7)` are `7L` and `7UL`,
-a `long` on both processors, though [`int32_t`] is an `int` on the 65C64; the 8 and 16 bit ones
-add none.
+The limits `INTN_MIN`, `INTN_MAX` and `UINTN_MAX` for 8, 16, 32 and 64; `INTPTR_`, `UINTPTR_`,
+`INTMAX_` and `UINTMAX_`; [`PTRDIFF_MIN`] and [`PTRDIFF_MAX`]; and [`SIZE_MAX`] (65535 on the
+W65C816, 2<sup>32</sup>-1 on the 65C64) are there.  The constant macros `INTN_C` and `UINTN_C` add a
+suffix: `INT64_C(5)` is `5LL`, 8 bytes, and `INT32_C(7)` and `UINT32_C(7)` are `7L` and `7UL`, a
+`long` on both processors, though [`int32_t`] is an `int` on the 65C64; the 8 and 16 bit ones add
+none.
 The limits of the least and fast types (`INT_LEAST8_MIN`, `INT_FAST32_MAX` ...), and `WCHAR_MIN`,
 `WCHAR_MAX`, `WINT_MIN`, `WINT_MAX`, `SIG_ATOMIC_MIN` and `SIG_ATOMIC_MAX` aren't defined: a
 program that uses one is refused, the name not declared.
@@ -297,8 +296,8 @@ there for the header's sake, and no wide character functions, so no `wcstoimax` 
 <!-- tests SupportCstdlib -->
 
 `<cstdlib>` has `stdlib.h`'s types and functions in `std` ([support.start.term] p1, p2): the memory
-functions, [`abs`], [`labs`], [`llabs`], [`div`], [`ldiv`] and [`lldiv`], the conversions ([`atoi`]
-to [`strtold`]), [`rand`] and [`srand`], [`qsort`] and [`bsearch`], and the functions that end a
+functions; [`abs`], [`labs`], [`llabs`], [`div`], [`ldiv`] and [`lldiv`]; the conversions ([`atoi`]
+to [`strtold`]); [`rand`] and [`srand`]; [`qsort`] and [`bsearch`]; and the functions that end a
 program, [`abort`], [`atexit`], [`exit`], [`_Exit`], [`at_quick_exit`] and [`quick_exit`].  It adds
 the overloads [`std::abs(long)`], [`std::abs(long long)`], [`std::div(long, long)`] and
 [`std::div(long long, long long)`] ([c.math] p7).  [`div`] truncates towards zero, so `div(-7, 2)`
@@ -334,8 +333,8 @@ or `system`, which have nothing to talk to, and none of the multibyte functions 
 
 ## Dynamic memory management: `<new>`
 
-`<new>` declares the global allocation and deallocation functions, [`std::nothrow_t`] and
-[`std::nothrow`], the new handler, and [`std::bad_alloc`] and [`std::bad_array_new_length`]
+`<new>` declares the global allocation and deallocation functions; [`std::nothrow_t`] and
+[`std::nothrow`]; the new handler; and [`std::bad_alloc`] and [`std::bad_array_new_length`]
 ([support.dynamic] p1).  A `new` or `delete` expression calls the global functions without the
 header; a program that names them, `::operator new(4)`, or uses [`std::nothrow`], includes
 it.  Which function an expression calls, its arguments and its alignment are on
@@ -625,7 +624,7 @@ sees it.
 `std::atomic<T>` for any trivially copyable `T` of 1, 2, 4 or 8 bytes, with `store`, `load`,
 conversion to `T`, assignment from a `T`, `exchange`, `compare_exchange_weak` and
 `compare_exchange_strong` ([atomics.types.generic] p1, [atomics.types.operations.req]).  For the
-integer types but `bool` it adds `fetch_add`, `fetch_sub`, `fetch_and`, `fetch_or` and `fetch_xor`,
+integer types but `bool` it adds `fetch_add`, `fetch_sub`, `fetch_and`, `fetch_or`, `fetch_xor`,
 `++`, `--` and the compound assignments, and for pointers `fetch_add` and `fetch_sub` in elements,
 `++`, `--`, `+=` and `-=` ([atomics.types.generic] p4, p6).  Signed arithmetic wraps
 ([atomics.types.operations.req] p30).  `atomic<double>` has none of the arithmetic:
@@ -634,10 +633,10 @@ copied or assigned from another: its copy constructor and assignment are deleted
 ([atomics.types.generic] p3, `#!case AtomicsCopyRefused`).
 
 Beside the class there are the named types `atomic_int`, `atomic_llong`, `atomic_size_t` and the
-rest ([atomics.types.generic] p7, p8), `std::atomic_flag` with `test_and_set` and `clear`, and
-`ATOMIC_FLAG_INIT` ([atomics.flag] p1 to p4), the free functions `atomic_load`, `atomic_exchange`,
-`atomic_fetch_add`, `atomic_flag_test_and_set` and the rest with their `_explicit` forms,
-`ATOMIC_VAR_INIT`, `kill_dependency`, and the fences.  `#!case AtomicsOperations` uses an `int`, a
+rest ([atomics.types.generic] p7, p8); `std::atomic_flag` with `test_and_set` and `clear`, and
+`ATOMIC_FLAG_INIT` ([atomics.flag] p1 to p4); the free functions `atomic_load`, `atomic_exchange`,
+`atomic_fetch_add`, `atomic_flag_test_and_set` and the rest with their `_explicit` forms;
+`ATOMIC_VAR_INIT`; `kill_dependency`; and the fences.  `#!case AtomicsOperations` uses an `int`, a
 `long long` across its 32 bit halves, a `char`, a pointer, an `atomic_flag` and the free functions.
 
 An `atomic<T>` is a `T`, the same size, and is made as a `T` is: a global
@@ -717,5 +716,5 @@ Of clause 18: `<csetjmp>` (`setjmp` and `longjmp`), the `<c...>` forms `<csignal
 (their `.h` forms are there), and `<cstdlib>`'s `getenv`, `system` and multibyte functions.  Of
 clause 20: all of `<utility>` but `std::move`, `std::forward`, `std::move_if_noexcept`,
 `std::declval` and `std::swap`, and the rest of the general utilities.  Of clause 29: atomic objects of other sizes than 1, 2, 4 and 8
-bytes.  The rest of the library past these clauses, the strings, containers, algorithms, streams,
-`<memory>` and `<thread>`, isn't there.
+bytes.  The rest of the library past these clauses (the strings, containers, algorithms, streams,
+`<memory>` and `<thread>`) isn't there.

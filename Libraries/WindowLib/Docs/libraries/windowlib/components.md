@@ -56,8 +56,8 @@ A click is a press and a release both over the button; the release goes to the f
 pointer is, so the button checks the pointer is still over it.  Space and enter click a focussed button.  Losing focus
 (the window deactivated, say) ends a press.  A click calls the button's click event ([`CButton::GetClickEvent`]),
 and runs its command if it has one ([`CButton::SetCommand`]) and the command can run.  A button with a command has the
-command's caption and keys as its tool tip, "Build (Control+Shift+B)"; one with a caption only shows the keys'
-tip if the command has keys.
+command's caption and keys as its tool tip, "Build (Control+Shift+B)"; one with a caption shows that tip only if
+the command has keys.
 
 ### Default and cancel buttons
 
@@ -105,8 +105,8 @@ combo box use the outlined images: the focus ring while focussed, the mouse over
 
 A [`CTextField`] is one line of editable text.  The text is kept in a [`CTextDocument`] and edited by a single line
 [`CTextEditing`] through the same input actions as a [`CTextArea`] ([`CTextEditingInput`]): moving and selecting by
-character and word, home and end, deleting, cut, copy and paste through the window's [`CClipboard`], select all, and
-undo (Control+Z) and redo (Control+Shift+Z) with typing grouped until a pause.  Line breaks pasted or set become
+character and word; home and end; deleting; cut, copy and paste through the window's [`CClipboard`]; select all; and
+undo (Control+Z) and redo (Control+Shift+Z), with typing grouped until a pause.  Line breaks pasted or set become
 spaces.
 
 The text is a [`CLabel`] over a transparent canvas drawn by [`CTextMarksCanvasDraw`], which draws the selection's
@@ -250,11 +250,12 @@ settings page's rows and the HCP65 emulator's controllers' list on its main wind
 - Rows are [`TM_DialogRowGap`] apart, or a gap the form is given ([`CForm::SetRowGap`]; a settings page's is
   [`SETTINGS_PAGE_ROW_GAP`]).  A divider ([`CForm::AddDivider`]) has [`TM_DialogDividerGap`] more above it.
 - [`CForm::AddTextField`], [`CForm::AddCheckBox`] and [`CForm::AddComboBox`] make the editor; [`CForm::AddText`] is a row
-  that is a line of text in the editors' column (an error line), and [`CForm::CreateLabel`] a label as the form's are
-  for putting somewhere by hand.
+  that is a line of text in the editors' column (an error line), and [`CForm::CreateLabel`] makes a label like the
+  form's, for putting somewhere by hand.
 - A row can be hidden ([`CForm::HideRow`], [`CForm::ShowRow`]): its parts and the gap above it come out of the grid,
-  so it takes no room, and go back in their cells.  The gap above a row is there only while a shown row is above it;
-  hiding the row that has the focus leaves nothing focussed.  A row is a record the form keeps, not a component.
+  so it takes no room; shown again, they go back in their cells.  The gap above a row is there only while a shown row
+  is above it; hiding the row that has the focus leaves nothing focussed.  A row is a record the form keeps, not a
+  component.
 - [`CForm::RemoveAllRows`] empties the form, as if it were new (the next row is row 0), for its rows to be made again;
   its label width and row gap stay.
 - The gaps are empty, so what the form is on shows through them.
@@ -281,9 +282,9 @@ other overloads take a width, or a width and height.  A dialog can't be resized 
 [`CDialog::SetResizable`] gives it a minimum size.  A shown dialog can be laid out anew: its rows changed (or the form
 emptied and made again), then [`CDialog::Fit`] makes it the size [`CDialog::Show`] would give it now, centred where it
 was and kept on the screen ([`CWindow::ResizeDialog`]); [`CDialog::Fit(int32)`] keeps a width, for a dialog shown
-wider than its rows need.  Before the dialog is shown [`CDialog::Fit`] does nothing.
-The HCP65 emulator's Board Configuration dialog does this when another mainboard is chosen.  In a dialog, tab and
-shift tab move the focus round the components that can take it.
+wider than its rows need.  The HCP65 emulator's Board Configuration dialog does this when another mainboard is
+chosen.  Before the dialog is shown [`CDialog::Fit`] does nothing.  In a dialog, tab and shift tab move the focus
+round the components that can take it.
 
 A dialog runs its own tick ([`CDialogTick`]); its ticker ([`CDialog::SetTicker`]) is called each tick, outside the
 dialog's input, to follow what the dialog waits for.  A dialog shown over it is posted to its window, as from any
@@ -310,9 +311,9 @@ first; stopping the work is then the caller's.  LogiCim's KiCad import was its f
 
 ### File chooser
 
-[`CFileChooser`] has Look In (Save In when saving) with every drive and the folders down to the one shown, a toolbar
-(Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip), the folder's
-folders then its files, and File Name and Files of Type ([`SFileChooserType`], the caller's array, which must outlast
+[`CFileChooser`] has Look In (Save In when saving) with every drive and the folders down to the one shown; a toolbar
+(Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip); the folder's
+folders then its files; and File Name and Files of Type ([`SFileChooserType`], the caller's array, which must outlast
 the chooser) along the bottom.  Selecting a file puts its name in File Name; a double click or enter opens a folder or
 chooses a file; Backspace goes up a folder unless File Name has the keys.  Open on a name that is a folder opens the
 folder, as JFileChooser does.  Saving adds the chosen type's extension to a name without it, and asks before replacing
@@ -327,8 +328,8 @@ dialogs, message and progress dialogs for real from a test window's tick.
 Both are [`CBarContainer`]s: components in a row (or a column) in the order they are appended, each its own size and
 centred across the bar.  [`CBarContainer::AddStretch`] takes the space left over, so what is appended after it goes to
 the far end; without one the space is after the last component.  An end gap stays after the last component (a filler
-that moves along as components are appended).  Components go in with [`CBarContainer::Append`]; the grid's one
-argument [`CGridContainer::AddComponent`] deliberately fails, since a grid needs a cell.
+that moves along as components are appended).  Components go in with [`CBarContainer::Append`]; the grid's
+[`CGridContainer::AddComponent`] with one argument deliberately fails, since a grid needs a cell.
 
 A [`CToolbar`] is a row, or a vertical stripe like IntelliJ's tool window bars, of command buttons
 ([`CToolbar::AddCommand`]: a flat button with the command's icon, or its caption if it has none) and any other

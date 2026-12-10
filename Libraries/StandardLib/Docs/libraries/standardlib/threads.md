@@ -1,9 +1,8 @@
 # Objects and Threads
 
-StandardLib's object system ([Objects](objects.md)) keeps, for every object, what points at it, how far it is from
-the root and whether it is being freed.  Every [`Ptr`] copy changes some of that.  Until November 2026 all of it
-assumed one thread, and programs with threads kept objects off them.  This page is how the object system was made
-safe to use from several threads, what a program does to use it, and what the applications that use it showed.
+StandardLib's object system ([Objects](objects.md)) keeps, for every object, what points at it, how far it is from the
+root and whether it is being freed.  Every [`Ptr`] copy changes some of that.  Until November 2026 all of it assumed one
+thread, and programs with threads kept objects off them.
 
 The plan it was built from, [`StandardLib/ThreadSafetyPlan.txt`], is finished.  It is kept as the record that the
 code and tests cite by section and step: the full audit of every way in, and each step's measurements, are there.
@@ -32,10 +31,10 @@ assign the fields, and under it may use objects as any thread may (point and cop
 Assigning a primitive field never waits for the object system (marking an object dirty isn't a way in), and a save
 clears the dirty flag before it reads, so no assignment is lost.  A flush takes each object's fields lock before the
 object system's lock, the order the threads take them in.  The saves that stay inside the object system's lock take it
-after: as an object is freed (no other thread holds it, so none holds its lock), an eviction (refused while another
-thread holds a [`Ptr`]) and write-through.  What a thread holding an object's fields lock must not do is wait for
-another thread that saves that object from inside the object system's lock; a Debug build says so when such a save
-finds the lock held by another thread ([`ObjectsNumThreadErrors`] counts it).
+after: the save as an object is freed (no other thread holds it, so none holds its lock); an eviction (refused while
+another thread holds a [`Ptr`]); and write-through.  What a thread holding an object's fields lock must not do is wait
+for another thread that saves that object from inside the object system's lock; a Debug build says so when such a
+save finds the lock held by another thread ([`ObjectsNumThreadErrors`] counts it).
 
 ## Using objects from threads
 
@@ -44,7 +43,7 @@ The thread that called [`ObjectsInit()`] is the home thread.  Four ways to give 
 | Pattern | The worker threads | Example |
 |---|---|---|
 | Plain data | Never touch objects. | LogiCim's KiCad import lays out each board's circuit, plain data, as a job. |
-| Plain pointers below one [`Ptr`] | Not registered; read through raw pointers and `operator->` what the home thread holds while it waits.  No [`Ptr`] is copied. | [`CMeshBake::SetJobs`]: a bake's rows in bands on a [`CJobs`]. |
+| Plain pointers below one [`Ptr`] | Not registered; read, through raw pointers and `operator->`, what the home thread holds while it waits.  No [`Ptr`] is copied. | [`CMeshBake::SetJobs`]: a bake's rows in bands on a [`CJobs`]. |
 | Registered threads | [`ObjectsThreadInit()`] / [`ObjectsThreadKill()`]; may copy and drop [`Ptr`]s freely, load stored objects. | A bake whose texture takes a [`Ptr`] at every sample. |
 | Workers with object systems of their own | [`ObjectsWorkerInit()`] / [`ObjectsThreadKill()`]; build graphs in parallel and hand them over with [`ObjectsAdopt`]. | Sculpt's baker, the emulator's model loaders. |
 
@@ -85,7 +84,7 @@ Each level is complete and was built in turn (decision 2; level 3 once it was ne
 
 ### Level 1: the lock and its guards
 
-[`StandardLib/ObjectsLock.h`] says how it works.  Every public way in was audited (step 8 of the plan, the table is
+[`StandardLib/ObjectsLock.h`] says how it works.  Every public way in was audited (step 8 of the plan; the table is
 there) as one of:
 
 | Mark | Meaning | Guard |
@@ -149,7 +148,7 @@ assignment that changes a primitive field does, is neither (2026-12-09): it isn'
   thread keeps its froms on the objects as with one thread.  A walk asking "has this object a stack from?" looks in
   the tables of the threads that keep any (counted, so idle registered threads cost nothing), and only of objects
   found detached from the root.  Stack pointers to unattached objects stay on the object, under the lock.
-- The home thread reads too: with the locking on and nobody else working its copy and drop went from 25.6 to 17 ns.
+- The home thread reads too: with the locking on and nobody else working, its copy and drop went from 25.6 to 17 ns.
   A home thread that only read would never free what others let go of, so with frees waiting it takes the lock.
 - Nothing reads where the database is written through to ([`CObjects::IsWriteThrough`]): pointing a pointer at an
   object there can save it, so that is level 1.
@@ -271,9 +270,9 @@ flags, which fits on all three targets).
 ## How it was proved
 
 [`TestStandardLib/TestObjectsThreads.cpp`] holds the threads tests: Ptrs copied on many threads to one object and to
-objects being re-pointed, unrooted graphs built and dropped on threads, the last Ptr dropped on a worker (freed on
-the home thread, once, in Nes order), weak Get against the last strong Ptr going, stored trees walked and loaded by
-8 threads, stored sets and maps iterated while others load their members, flush while threads read, workers
+objects being re-pointed; unrooted graphs built and dropped on threads; the last Ptr dropped on a worker (freed on
+the home thread, once, in Nes order); weak Get against the last strong Ptr going; stored trees walked and loaded by
+8 threads; stored sets and maps iterated while others load their members; flush while threads read; and workers
 building and adopting named trees, with and without a database.  Every test ends with exact counts and
 [`CObjects::ValidateObjectsConsistency`].  One test calls every guarded way in with the locking on and checks it came
 in exactly once ([`ObjectsNumWaysIn`]) and reached nothing without the lock ([`ObjectsNumThreadErrors`]).

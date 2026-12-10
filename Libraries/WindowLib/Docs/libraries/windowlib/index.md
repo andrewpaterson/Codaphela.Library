@@ -1,7 +1,7 @@
 # WindowLib
 
-WindowLib is the project's windowing toolkit: windows, a tree of components laid out by containers, widgets in the
-style of IntelliJ IDEA's new UI, input, focus and commands, popups and menus, Visual Studio style docking, dialogs
+WindowLib is the project's windowing toolkit: windows; a tree of components laid out by containers; widgets in the
+style of IntelliJ IDEA's new UI; input, focus and commands; popups and menus; Visual Studio style docking; dialogs;
 and a sound mixer.  The HCP65 IDE, LogiCim, the HCP65 emulator and HCP65-Sculpt are built on it.
 
 WindowLib draws every pixel itself, in software, into images it owns.  The host's window system is only asked for a
@@ -27,9 +27,9 @@ A dialog is a window shown with [`CWindow::ShowModal`] over its owner.
 
 ## Components and containers
 
-Everything in a window is a [`CComponent`]: it has a parent and children, the area it was laid out in
-([`CComponent::GetActualBounds`]), a desired size and an alignment, the input actions it takes
-([`CComponent::AddInputAction`]), and optionally a context menu, a tool tip and a pointer shape.  Components are
+Everything in a window is a [`CComponent`]: it has a parent and children; the area it was laid out in
+([`CComponent::GetActualBounds`]); a desired size and an alignment; the input actions it takes
+([`CComponent::AddInputAction`]); and optionally a context menu, a tool tip and a pointer shape.  Components are
 StandardLib objects: made with [`OMalloc`], held by [`Ptr`], and freed when nothing points at them.  They aren't
 saved ([`CComponent::Save`] returns false).
 
