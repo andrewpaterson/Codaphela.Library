@@ -1,5 +1,6 @@
 #ifdef _WIN32
 #include "BaseLib/GlobalMemory.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ColourARGB32.h"
 #include "SupportLib/Image.h"
