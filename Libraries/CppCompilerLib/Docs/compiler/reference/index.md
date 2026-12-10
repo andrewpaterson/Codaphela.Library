@@ -26,7 +26,7 @@ needed to use the compiler.
 
 ## How to read it
 
-C++14 is ISO/IEC 14882:2014.  The pages cite it by the draft that became it, N4140, and by its
+C++14 is ISO/IEC 14882:2014.  The pages cite it by its free draft, [N4140](#n4140), and by its
 sections' stable names and paragraphs: `[dcl.init] p7` is paragraph 7 of the section on
 initialisers, 8.5.  N4140's text isn't repeated: each rule is said again, plainly, and its
 examples are the tests' programs.
@@ -51,6 +51,34 @@ An answer that differs between the processors gives both.  The two differ most i
 exceptions are compiled, whether C's conversions are taken, how arguments are passed.  Unless a
 page says otherwise it describes the default options; [compile options](options.md) says what each
 option changes.
+
+### N4140
+
+ISO sells C++14 itself; N4140 is free.  It is the C++ committee's (WG21's) working draft of
+2014-10-07, edited by Richard Smith: C++14's text with editorial fixes, since no change was voted
+into the draft after the one approved as C++14 (N3936).  It can be read a section a page at
+[timsong-cpp.github.io/cppwp/n4140](https://timsong-cpp.github.io/cppwp/n4140/).
+
+| Part | What it has |
+|---|---|
+| Clause 1 | Terms, and what a conforming compiler must do |
+| Clauses 2 to 16 | The language, from lexical conventions (2) to the preprocessor (16); [the pages](#the-pages) say which page has each clause |
+| Clauses 17 to 30 | The library; the compiler needs only its language support parts: clause 18 and pieces of 20 and 29, on [the language support library](library.md) |
+| Annexes A to E | The grammar, implementation quantities (limits), changes from C and C++03, deprecated features and the characters an identifier may use |
+| Index of implementation-defined behavior | What each compiler must decide and document; this compiler's answers are [below](#implementation-defined-behaviour) |
+
+A section has a number and a stable name: 8.5 is `[dcl.init]`.  The numbers move between
+drafts and standards but the names don't, so the pages cite the names.  Each section's paragraphs
+are numbered from 1.
+
+N4140's terms for what a program does, from clause 1, are the ones these pages use:
+
+| Term | Meaning |
+|---|---|
+| Ill-formed | The program breaks a rule.  The compiler must give at least one diagnostic for it, unless the rule says "no diagnostic required" ([intro.compliance] p1, p2). |
+| Undefined behaviour | N4140 sets no requirements: whatever the program does then is allowed ([defns.undefined]). |
+| Unspecified behaviour | One of the outcomes N4140 allows, and the compiler needn't say which ([defns.unspecified]). |
+| Implementation-defined behaviour | The compiler's choice, which it must document ([defns.impl.defined]). |
 
 ## What the tests cover
 

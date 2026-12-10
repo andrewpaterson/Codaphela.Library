@@ -1,15 +1,15 @@
 # Operators
 
-This page says the operators of C++14's clause 5 from the unary operators on: unary `*`, `&`, `+`,
-`-`, `!` and `~`, prefix `++` and `--`, `sizeof`, `alignof` and `noexcept`, the pointer to member
-operators `.*` and `->*`, the binary arithmetic, shift, comparison, bitwise and logical operators,
-the conditional operator, assignment and the comma operator.  Each rule is given in this page's own
-words with its N4140 section; then what N4140 leaves to the implementation and the compiler's
-answer, on each processor where they differ.  The postfix operators (subscripts, calls, member
-access, postfix `++` and `--`) are on the [Expressions](expressions.md) page, `new`, `delete`,
-`typeid` and the casts on [Casts, typeid, new and delete](casts-and-memory.md), what a constant
-expression may hold on [Constant Expressions](constants.md), and operator functions on
-[Overloading](overloading.md).
+The operators of C++14's clause 5 from the unary operators ([expr.unary]) to the comma operator
+([expr.comma]): unary `*`, `&`, `+`, `-`, `!` and `~`; prefix `++` and `--`; `sizeof`, `alignof` and
+`noexcept`; the pointer to member operators `.*` and `->*`; the binary arithmetic, shift,
+comparison, bitwise and logical operators; the conditional operator; assignment; and the comma
+operator.  Each rule is given in this page's own words with its [N4140](index.md#n4140) section;
+then what N4140 leaves to the implementation and the compiler's answer, on each processor where they
+differ.  The postfix operators (subscripts, calls, member access, postfix `++` and `--`) are on the
+[Expressions](expressions.md) page, `new`, `delete`, `typeid` and the casts on [Casts, typeid, new
+and delete](casts-and-memory.md), what a constant expression may hold on [Constant
+Expressions](constants.md), and operator functions on [Overloading](overloading.md).
 
 The processors differ in one thing that matters here: `int` is 16 bits on the W65C816 and 32 on the
 65C64, while `short` is 16 bits and `long` 32 on both.  So the same expression can be done in 16
