@@ -47,6 +47,10 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <EnableParallelCodeGeneration>true</EnableParallelCodeGeneration>
       <OpenMPSupport>true</OpenMPSupport>
+      <!-- The compiler's PDB beside the objects, in the project's own intermediate folder (a program's default): a
+           library's default is beside its .lib in the solution's folder, which made every solution's command line
+           differ and every solution compile every library again. -->
+      <ProgramDataBaseFileName>$(IntDir)vc$(PlatformToolsetVersion).pdb</ProgramDataBaseFileName>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
