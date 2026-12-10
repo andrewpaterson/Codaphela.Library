@@ -117,6 +117,40 @@ class TestSweep(unittest.TestCase):
 		self.assertEqual(8, Sweep.ItemWeight([sA, sA816, sD]))
 		self.assertEqual(0, Sweep.ItemWeight([]))
 
+	def testDebugWin32AsSoonAsReleaseFails(self):
+		#A solution failing in Release builds its Debug|Win32 item at once, while another's Release suite still runs.
+		cStandIns = CStandIns({("TestE.sln", "Release|x64")}, {"TestF": 1.5})
+		aItems = [self.Solution("TestE", [("TestE", "TestE", [])], ["Release|x64", "Debug|Win32"]),
+				  self.Solution("TestF", [("TestF", "TestF", [])], ["Release|x64"])]
+		iCode, asDone = self.Sweep(aItems, [], cStandIns)
+		self.assertEqual(1, iCode)
+		self.assertLess(cStandIns.Find("build TestE.sln", "Debug|Win32")[2], cStandIns.Find("TestF")[3])
+		self.assertRegex(asDone["TestE.sln|Release|x64"], r"^build FAILED")
+		self.assertEqual("build ok (0s); TestE: exit 0, 5 run, 0 failed (0s)", asDone["TestE.sln|Debug|Win32"])
+		self.assertNotIn("TestF.sln|Debug|Win32", asDone)
+
+	def testDebugWin32ForEarlierFailures(self):
+		#A sweep going on from one that saw a solution fail builds that solution's Debug|Win32, not its Release again.
+		with open(Sweep.RESULTS, "w", encoding="utf-8") as f:
+			f.write("TestE.sln|Release|x64\t2026-12-10 08:00:00\tbuild ok (1s); TestE: exit 1, 5 run, 1 failed (1s)\n")
+		cStandIns = CStandIns(set(), {})
+		aItems = [self.Solution("TestE", [("TestE", "TestE", [])], ["Release|x64", "Debug|Win32"])]
+		iCode, asDone = self.Sweep(aItems, [], cStandIns)
+		self.assertEqual(1, iCode)	#The earlier failure is still in the results.
+		self.assertEqual(["build TestE.sln", "TestE"], [sRun[0] for sRun in cStandIns.aRuns])
+		self.assertEqual("Debug|Win32", cStandIns.aRuns[0][1])
+
+	def testNoDebugWin32(self):
+		#Nothing failing builds no Debug|Win32 item; nor does a failure with -configs given.
+		cStandIns = CStandIns(set(), {})
+		aItems = [self.Solution("TestE", [("TestE", "TestE", [])], ["Release|x64", "Debug|Win32"])]
+		iCode, asDone = self.Sweep(aItems, [], cStandIns)
+		self.assertEqual((0, ["TestE.sln|Release|x64"]), (iCode, sorted(asDone)))
+		cStandIns = CStandIns({("TestG.sln", "Release|x64")}, {})
+		aItems = [self.Solution("TestG", [("TestG", "TestG", [])], ["Release|x64", "Debug|Win32"])]
+		iCode, asDone = self.Sweep(aItems, ["-configs", "Release|x64"], cStandIns)
+		self.assertEqual(["TestE.sln|Release|x64", "TestG.sln|Release|x64"], sorted(asDone))
+
 
 if __name__ == "__main__":
 	unittest.main()

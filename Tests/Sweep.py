@@ -1,5 +1,6 @@
 # Sweep.py: the test sweep (Tests/TestSpeedPlan.txt step 5): every solution on the list built and its suites run, in
-# Release|x64, Release|Win32 and Debug|x64, and Debug|Win32 for a solution that failed in a Release configuration.
+# Release|x64, Release|Win32 and Debug|x64, and Debug|Win32 for a solution that fails in a Release configuration, built
+# as soon as it has failed (a builder of its own waits for those; -configs leaves Debug|Win32 out).
 #
 #   python Sweep.py [-only <text>,...] [-configs Release|x64,...] [-skip <suite>,...] [-new] [-builds N] [-cores N]
 #
@@ -170,7 +171,9 @@ def FindExe(szSolution, szConfig, szName):
 
 
 class CSweep:
-	def __init__(self, aOrder, iBuilds, iCores, aszSkip):
+	def __init__(self, aOrder, iBuilds, iCores, aszSkip, aItems=None, asDone=None, szOnly=""):
+		#aItems, the sweep's list, gives a solution failing in a Release configuration its Debug|Win32 item at once (one
+		#of asDone, the items done before, isn't done again; szOnly is -only): None for none.
 		self.aOrder = aOrder				#(key, solution, config, suites, seconds last time), each configuration's in the order they build.
 		self.iBuilds = iBuilds				#Configurations building at once (-builds).
 		self.iCores = iCores				#The weight of the suites running at once (-cores).
@@ -183,11 +186,43 @@ class CSweep:
 		self.iRunning = 0					#...and how many there are.
 		self.iFinished = 0					#Items recorded.
 		self.asFailed = set()				#Solutions that failed in a Release configuration.
+		self.aItems = aItems
+		self.asDone = asDone or {}
+		self.szOnly = szOnly
+		self.adQueues = {}					#By configuration: the items still to build, in order.
+		for i, sItem in enumerate(aOrder):
+			self.adQueues.setdefault(sItem[2], []).append(i)
+		self.asConditional = set(sItem[1] for sItem in aOrder if sItem[2] == CONDITIONAL)	#Solutions given a Debug|Win32 item.
+		self.iOpenRelease = sum(1 for sItem in aOrder if sItem[2] in RELEASE)				#Release items not recorded yet.
 
-	def Builder(self, aiItems):
+	def NextBuild(self, szConfig):
+		#Under the lock: the configuration's next item to build, or None when it has no more.  The Debug|Win32 builder
+		#waits while a Release item can still fail and give it one.
+		while True:
+			aiQueue = self.adQueues.get(szConfig)
+			if aiQueue:
+				return aiQueue.pop(0)
+			if (szConfig != CONDITIONAL) or (self.aItems is None) or (self.iOpenRelease == 0):
+				return None
+			self.cLock.wait()
+
+	def AddConditional(self, szSolution):
+		#Under the lock: a solution that failed in a Release configuration gets its Debug|Win32 item, built next.
+		if (self.aItems is None) or (szSolution in self.asConditional):
+			return
+		self.asConditional.add(szSolution)
+		for sItem in Order([sItem for sItem in self.aItems if sItem[0] == szSolution], [CONDITIONAL], self.asDone, self.szOnly):
+			self.adQueues.setdefault(CONDITIONAL, []).append(len(self.aOrder))
+			self.aOrder.append(sItem)
+			Say("%s: %s, as it failed in a Release configuration" % (sItem[0], CONDITIONAL))
+
+	def Builder(self, szConfig):
 		#One configuration's items, one after another.
-		for iItem in aiItems:
+		while True:
 			with self.cLock:
+				iItem = self.NextBuild(szConfig)
+				if iItem is None:
+					return
 				while self.iBuilding >= self.iBuilds:
 					self.cLock.wait()
 				self.iBuilding += 1
@@ -307,6 +342,9 @@ class CSweep:
 			with self.cLock:
 				if bFailed and (szConfig in RELEASE):
 					self.asFailed.add(szSolution)
+					self.AddConditional(szSolution)
+				if szConfig in RELEASE:
+					self.iOpenRelease -= 1
 				Record(szKey, szBegan, "; ".join(aszParts))
 				for sSuite in aRun:
 					self.asRunDirs -= SuiteDirs(sSuite)
@@ -320,7 +358,9 @@ class CSweep:
 		for sItem in self.aOrder:
 			if sItem[2] not in aszConfigs:
 				aszConfigs.append(sItem[2])
-		aBuilders = [threading.Thread(target=self.Builder, args=([i for i, sItem in enumerate(self.aOrder) if sItem[2] == szConfig],)) for szConfig in aszConfigs]
+		if (self.aItems is not None) and (CONDITIONAL not in aszConfigs):
+			aszConfigs.append(CONDITIONAL)
+		aBuilders = [threading.Thread(target=self.Builder, args=(szConfig,)) for szConfig in aszConfigs]
 		for cBuilder in aBuilders:
 			cBuilder.start()
 		aRunners = []
@@ -377,24 +417,22 @@ def main(aItems=None):
 		shutil.rmtree(BuildsDir(), ignore_errors=True)
 	aItems = aItems if aItems is not None else Items()
 	fBegan = time.time()
-	cSweep = CSweep(Order(aItems, aszConfigs, Done(), szOnly), iBuilds, iCores, aszSkip)
-	Say("%d items, %d builds and %d cores at once" % (len(cSweep.aOrder), iBuilds, iCores))
-	cSweep.Run()
-
-	#Debug|Win32 for the solutions that failed in a Release configuration, this sweep or one it went on from.
-	if ("-configs" not in aszArgs):
-		asDone = Done()
-		asFailed = set(s for s in cSweep.asFailed)
+	asDone = Done()
+	aOrder = Order(aItems, aszConfigs, asDone, szOnly)
+	#Debug|Win32 for a solution that fails in a Release configuration, built as soon as it has failed (the user,
+	#2026-12-10): those that failed in the sweep this one goes on from are on the list from the start.
+	bConditional = "-configs" not in aszArgs
+	if bConditional:
+		asFailed = set()
 		for szSolution, aSuites, aszItemConfigs in aItems:
 			for szConfig in RELEASE:
 				szResult = asDone.get(Key(szSolution, szConfig), "")
 				if szResult and (("build FAILED" in szResult) or re.search(r"exit (?!0,)|\? run| [1-9]\d* failed", szResult)):
 					asFailed.add(szSolution)
-		aFailed = [sItem for sItem in aItems if (sItem[0] in asFailed) and not (sItem[2] and (CONDITIONAL not in sItem[2]))]
-		if aFailed:
-			cSweep = CSweep(Order(aFailed, [CONDITIONAL], asDone, szOnly), iBuilds, iCores, aszSkip)
-			Say("%d items in %s" % (len(cSweep.aOrder), CONDITIONAL))
-			cSweep.Run()
+		aOrder += Order([sItem for sItem in aItems if sItem[0] in asFailed], [CONDITIONAL], asDone, szOnly)
+	cSweep = CSweep(aOrder, iBuilds, iCores, aszSkip, aItems if bConditional else None, asDone, szOnly)
+	Say("%d items, %d builds and %d cores at once" % (len(cSweep.aOrder), iBuilds, iCores))
+	cSweep.Run()
 
 	#The summary.
 	asDone = Done()
