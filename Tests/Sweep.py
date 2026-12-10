@@ -4,21 +4,22 @@
 #
 #   python Sweep.py [-only <text>,...] [-configs Release|x64,...] [-skip <suite>,...] [-new] [-builds N] [-cores N]
 #
-# An item is a solution in one configuration: built (MSBuild -m:2, with SweepBuild.props's changes), then its suites run.  Each configuration has a
-# builder doing its items one after another, and up to -builds of them (3 unless given) build at once: two builds of
-# one configuration would share the libraries' intermediate folders (BaseLib\Release\ and so on), two of different
-# configurations don't.  A built item's suites run as soon as nothing else is running in their directories (a suite
-# writes Log.txt and Output\ where it runs, so one suite's configurations take turns; a *65 suite's are its own and its
-# non-65 suite's, which it copies) and the suites running weigh no more than -cores (12 unless given; a suite's weight
-# is the processes or threads it runs, given by the sweep that has it).  An item's suites run one after another, but
-# those the sweep says run together (TOGETHER: a *65 suite on its two processors) at the same time, each with its own
-# log, and their weights added up.  Among the built items the one whose suites
-# took longest last time runs first, and each configuration builds those first.  Builds wait for BUILD_FREE memory
-# free and runs for RUN_FREE.  Each item's result is a line in Output/SweepResults.txt, and its build's log is
-# Output/Builds/<item>.log; an item already there isn't done again, so a stopped sweep goes on where it was (-new starts
-# again).  While Output/Sweep.pause exists the sweep starts no build and no suite, so another session can have the
-# machine.  -only runs the items whose name has one of the texts in it; -skip leaves those suites out (their solutions
-# are still built), saying so in the item's result.  -builds 1 -cores 1 does one thing at a time.
+# An item is a solution in one configuration: built (MSBuild -m:2, with SweepBuild.props's changes), then its suites
+# run.  Each configuration has a builder doing its items one after another, and up to -builds of them (3 unless given)
+# build at once: two builds of one configuration would share the libraries' intermediate folders (BaseLib\Release\ and
+# so on), two of different configurations don't.  A built item's suites run as soon as nothing else is running in their
+# directories (a suite writes Log.txt and Output\ where it runs, so one suite's configurations take turns; a *65 suite's
+# are its own and its non-65 suite's, which it copies) and the suites running weigh no more than -cores (DefaultCores()
+# unless given: three quarters of the hardware threads, 12 of 16, leaving the rest for the builds and the machine's
+# other work; a suite's weight is the processes or threads it runs, given by the sweep that has it).  An item's suites
+# run one after another, but those the sweep says run together (TOGETHER: a *65 suite on its two processors) at the same
+# time, each with its own log, and their weights added up.  Among the built items the one whose suites took longest last
+# time runs first, and each configuration builds those first.  Builds wait for BUILD_FREE memory free and runs for
+# RUN_FREE.  Each item's result is a line in Output/SweepResults.txt, and its build's log is Output/Builds/<item>.log;
+# an item already there isn't done again, so a stopped sweep goes on where it was (-new starts again).  While
+# Output/Sweep.pause exists the sweep starts no build and no suite, so another session can have the machine.  -only runs
+# the items whose name has one of the texts in it; -skip leaves those suites out (their solutions are still built),
+# saying so in the item's result.  -builds 1 -cores 1 does one thing at a time.
 #
 # This sweeps CommonLibraries' suites, for a CommonLibraries checked out alone.  HCP65's Tests/Sweep.py sweeps these
 # and the rest (HCP65's, HCP65-IDE's, LogiCim's and HCP65-Sculpt's) as one sweep with this code, its results in its own
@@ -33,7 +34,7 @@ RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
 PAUSE = os.path.join(OUTPUT, "Sweep.pause")
 MSBUILD = r"C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe"
 RUN_PARALLEL = os.path.join(HERE, "RunParallel.py")
-BUILD_PROPS = os.path.join(HERE, "SweepBuild.props")	#What the sweep's builds change from Common.props (no browse information).
+BUILD_PROPS = os.path.join(HERE, "SweepBuild.props")	#The sweep's builds' changes to Common.props (no browse information).
 PARALLEL = []				#By exe: the suites run side by side in parts, by RunParallel.py, as many processes as their weight.
 BUILD_FREE = 3 << 30		#A build needs this much memory free to start...
 RUN_FREE = 2 << 30			#...and a suite this much.
@@ -401,6 +402,12 @@ def Order(aItems, aszConfigs, asDone, szOnly):
 	return aOrder
 
 
+def DefaultCores():
+	#The weight of the suites run at once unless -cores is given: three quarters of the hardware threads (the user,
+	#2026-12-10), at least one.
+	return max(1, (os.cpu_count() or 4) * 3 // 4)
+
+
 def Option(aszArgs, szName, szDefault):
 	return aszArgs[aszArgs.index(szName) + 1] if szName in aszArgs else szDefault
 
@@ -412,7 +419,7 @@ def main(aItems=None):
 	aszConfigs = Option(aszArgs, "-configs", ",".join(CONFIGS)).split(",")
 	aszSkip = [x for x in Option(aszArgs, "-skip", "").split(",") if x]
 	iBuilds = int(Option(aszArgs, "-builds", "3"))
-	iCores = int(Option(aszArgs, "-cores", "12"))
+	iCores = int(Option(aszArgs, "-cores", str(DefaultCores())))
 	os.makedirs(OUTPUT, exist_ok=True)
 	if ("-new" in aszArgs) and os.path.exists(RESULTS):
 		os.rename(RESULTS, RESULTS + time.strftime(".%Y%m%d-%H%M%S"))

@@ -4,7 +4,7 @@
 #
 # A stand-in build takes a moment and fails for the solutions a test says; a stand-in suite takes the time a test
 # gives it and writes the totals a TestLib log has where it runs, in the log TESTLIB_LOG names (Log.txt without it).
-import os, shutil, subprocess, sys, tempfile, threading, time, unittest
+import contextlib, io, os, shutil, subprocess, sys, tempfile, threading, time, unittest, unittest.mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import Sweep
@@ -164,6 +164,18 @@ class TestSweep(unittest.TestCase):
 		aItems = [self.Solution("TestG", [("TestG", "TestG", [])], ["Release|x64", "Debug|Win32"])]
 		iCode, asDone = self.Sweep(aItems, ["-configs", "Release|x64"], cStandIns)
 		self.assertEqual(["TestE.sln|Release|x64", "TestG.sln|Release|x64"], sorted(asDone))
+
+	def testDefaultCores(self):
+		#-cores is three quarters of the hardware threads unless given, at least one.
+		for iThreads, iCores in [(16, 12), (8, 6), (4, 3), (2, 1), (1, 1), (None, 3)]:
+			with unittest.mock.patch("os.cpu_count", return_value=iThreads):
+				self.assertEqual(iCores, Sweep.DefaultCores())
+		aItems = [self.Solution("TestB", [("TestB", "TestB", [])], ["Release|x64"])]
+		for aszArgs, szSays in [([], "6 cores at once"), (["-cores", "2"], "2 cores at once")]:
+			cOutput = io.StringIO()
+			with unittest.mock.patch("os.cpu_count", return_value=8), contextlib.redirect_stdout(cOutput):
+				self.Sweep(aItems, aszArgs + ["-new"], CStandIns(set(), {}))
+			self.assertIn(szSays, cOutput.getvalue())
 
 
 if __name__ == "__main__":
