@@ -314,7 +314,7 @@ bit, 2026-11-17); with registered threads and a texture that takes a [`Ptr`] at 
 plain pointers.  It proved level 3 under a real load, and level 2's claim that workers may copy Ptrs to rooted
 objects freely.
 
-**The emulator's board models** ([`CBoardSceneLoad`], [`CBoardSceneDraw::Load(const char**, const bool*)`]): each
+**The emulator's board models** ([`CBoardSceneLoad`], [`CBoardSceneDraw::Load(const char**, const bool*, const bool*)`]): each
 model's load is a main object whose Load runs on one of 4 loader threads ([`CWorkerThreadJobs::Init`] with
 [`ObjectsWorkerInit()`] and [`ObjectsThreadKill()`]), reading a KiCad VRML export into the worker's object system
 and adopting the editor and its render mesh.  The loaders are started on demand with the locking switched on, and
