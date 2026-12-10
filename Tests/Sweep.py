@@ -9,7 +9,7 @@
 # configurations don't.  A built item's suites run as soon as nothing else is running in their directories (a suite
 # writes Log.txt and Output\ where it runs, so one suite's configurations take turns; a *65 suite's are its own and its
 # non-65 suite's, which it copies) and the suites running weigh no
-# more than -cores (12 unless given; TestCppCompiler65Lib and the *65 suites weigh 4: they run 4 processes or threads).
+# more than -cores (12 unless given; a suite's weight is the processes or threads it runs, given by the sweep that has it).
 # Among the built items the one whose suites took longest last time runs first, and each configuration builds those
 # first.  Builds wait for BUILD_FREE memory free and runs for RUN_FREE.  Each item's result is a line in
 # Output/SweepResults.txt; an item already there isn't done again, so a stopped sweep goes on where it was (-new starts
@@ -17,9 +17,9 @@
 # machine.  -only runs the items whose name has one of the texts in it; -skip leaves those suites out (their solutions
 # are still built), saying so in the item's result.  -builds 1 -cores 1 does one thing at a time.
 #
-# This sweeps CommonLibraries' suites.  HCP65's Tests/Sweep.py sweeps the rest (HCP65's, HCP65-IDE's, LogiCim's and
-# HCP65-Sculpt's) with this code, its results in its own Output (AssemblerLibPlan.txt Q21).  Don't run the two at once:
-# they build the same libraries in the same intermediate folders, and HCP65's *65 suites copy CommonLibraries' suites'
+# This sweeps CommonLibraries' suites, for a CommonLibraries checked out alone.  HCP65's Tests/Sweep.py sweeps these
+# and the rest (HCP65's, HCP65-IDE's, LogiCim's and HCP65-Sculpt's) as one sweep with this code, its results in its own
+# Output (AssemblerLibPlan.txt Q21).  Don't run the two at once: they build the same libraries in the same intermediate
 # folders.
 import os, re, subprocess, sys, threading, time
 
@@ -30,10 +30,11 @@ RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
 PAUSE = os.path.join(OUTPUT, "Sweep.pause")
 MSBUILD = r"C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe"
 RUN_PARALLEL = os.path.join(HERE, "RunParallel.py")
-PARALLEL = []				#By exe: the suites run side by side in parts, by RunParallel.py.
+PARALLEL = []				#By exe: the suites run side by side in parts, by RunParallel.py, as many processes as their weight.
 BUILD_FREE = 3 << 30		#A build needs this much memory free to start...
 RUN_FREE = 2 << 30			#...and a suite this much.
 WEIGHTS = {}				#By exe; 1 for the others.
+PARALLEL_JOBS = 4			#RunParallel.py's processes for a suite with no weight.
 #What a solution calls the projects' platforms, which MSBuild is given: a solution's configurations are names of its
 #own (HCP65-IDE's ConfigurationsPlan.txt, C11-2).  The configurations here, and the folders the programs are built
 #in, are the projects'.
@@ -60,12 +61,15 @@ COPIES = {}					#By exe.
 
 def Configure(szOutput, dWeights, dSeconds, dCopies, aszParallel):
 	#Another sweep's settings (HCP65's Tests/Sweep.py): where its results go, and its suites' weights, times, copies and
-	#those RunParallel.py runs.
-	global OUTPUT, RESULTS, PAUSE, WEIGHTS, DEFAULT_SECONDS, COPIES, PARALLEL
+	#those RunParallel.py runs, added to these (its sweep has these suites too).
+	global OUTPUT, RESULTS, PAUSE
 	OUTPUT = szOutput
 	RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
 	PAUSE = os.path.join(OUTPUT, "Sweep.pause")
-	WEIGHTS, DEFAULT_SECONDS, COPIES, PARALLEL = dWeights, dSeconds, dCopies, aszParallel
+	WEIGHTS.update(dWeights)
+	DEFAULT_SECONDS.update(dSeconds)
+	COPIES.update(dCopies)
+	PARALLEL.extend(aszParallel)
 
 
 def SuiteDirs(sSuite):
@@ -207,16 +211,14 @@ class CSweep:
 
 	def RunSuite(self, szSolution, szConfig, sSuite):
 		szName, szRunDir, szExe, aszArgs = sSuite[:4]
-		szBuild, szPlatform = szConfig.split("|")
+		szPath = FindExe(szSolution, szConfig, szExe)
+		if not szPath:
+			return "%s: no exe" % szName
 		if szExe in PARALLEL:
-			aszCommand = [sys.executable, RUN_PARALLEL, os.path.dirname(szRunDir), "-config", szBuild, "-platform", szPlatform]
-			szLog = os.path.join(szRunDir, "Log.txt")
+			aszCommand = [sys.executable, RUN_PARALLEL, os.path.dirname(szRunDir), "-exe", szPath, "-jobs", str(WEIGHTS.get(szExe, PARALLEL_JOBS))]
 		else:
-			szPath = FindExe(szSolution, szConfig, szExe)
-			if not szPath:
-				return "%s: no exe" % szName
 			aszCommand = [szPath] + aszArgs
-			szLog = os.path.join(szRunDir, "Log.txt")
+		szLog = os.path.join(szRunDir, "Log.txt")
 		if os.path.exists(szLog):
 			os.remove(szLog)
 		Say("start %s %s" % (szName, szConfig))

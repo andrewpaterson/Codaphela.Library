@@ -593,6 +593,9 @@ Q21 (Step 6.)  Sweep.py, CompilerProof.py and CompilerMeasure.py are CommonLibra
     sweep did, each of which exists, and both scripts run; MSBuild is Windows'.  The pages name CompilerMeasure.py
     where it is now.  build/semproof's prove.sh and buildall.sh (not in a repository) run from HCP65/Tests and build
     TestCppCompiler65Lib, since step 5 left them building TestCppCompilerLib for the conformance test.
+    Changed 2026-12-10 (the user, to speed the sweep up): HCP65's Sweep.py sweeps CommonLibraries' suites too, as one
+    sweep, so the two halves' builds and runs overlap again; CommonLibraries' Sweep.py stays, sweeping its own suites
+    for a CommonLibraries checked out alone.
 Q22 (Step 7.)  Without HCP65, Visual Studio's build of TestBaseLib.sln meets its Libc65 row's missing project, though
     no MSVC platform builds it; MSBuild hasn't been tried so.  a. Tried in step 9 under Wine (msbuild160), from a copy
     of CommonLibraries alone.  b. Left: the check covers the native builds, and Windows builds have HCP65 beside them.
