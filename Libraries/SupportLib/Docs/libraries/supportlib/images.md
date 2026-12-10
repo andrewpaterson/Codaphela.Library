@@ -114,6 +114,20 @@ and scroll bars are drawn with it.
 One vector path and one coverage rasteriser draw every 2D shape: GerberLib's apertures and regions,
 [`CImageDraw`]'s shapes and [`CGeometryMap`]'s lines, circles and polygons.
 
+```mermaid
+flowchart TB
+    draw["CImageDraw<br>strokes, circles, rings,<br>polygons, paths"] --> shapes["VectorShapes.h<br>strokes, arc strokes, rings,<br>sectors, rectangles"]
+    geometry["CGeometryMap<br>lines, polylines,<br>circles, polygons"] --> shapes
+    gerber["GerberLib<br>apertures and regions"] --> shapes
+    shapes --> path["CVectorPath<br>lines, arcs, cubics"]
+    draw --> path
+    geometry --> path
+    gerber --> path
+    path --> vector["CVectorRasteriser<br>places the path in pixels,<br>flattens arcs"]
+    vector --> coverage["CCoverageRasteriser<br>lines and quadratics<br>to integer coverage"]
+    truetype["CTrueTypeRasteriser<br>glyph outlines"] --> coverage
+```
+
 - A [`CVectorPath`] is parts, each a set of closed contours of straight edges and circular arcs filled by the
   non-zero rule.  A part with exposure on adds to what the parts before it drew; exposure off erases it (Gerber's
   clear polarity).  Cubic Béziers ([`CVectorPath::CubicTo`]) are flattened to lines as they are added.
