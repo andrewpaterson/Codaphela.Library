@@ -422,11 +422,20 @@ What uses it, on the W65C816 only ([`CCPPTarget::UsesProfile`]; `TEST_PROJECT65_
   reload it saves.  The rest are the same or better; TestSupportLib65 on the W65C816 55,463 cycles faster and 4,249
   bytes smaller.  Export leaves out a unit's local symbols: a static function's symbol is its plain name, so its
   marks would have reached another unit's external function of that name (a hole nothrow had already).
+- **Code moved out of a loop takes the loop's line** (the user, 2026-12-10, HCP65-IDE's NewProjectPlan.txt Q13):
+  what a pass hoists out of a loop is marked with the loop's own source line (its `for` or `while`), as other
+  compilers' debug information does, so a breakpoint on a line inside the loop stops only in the loop.  Debug builds
+  keep the optimiser.
 - **Each loop's blocks are kept in the function's order** (stage 2): the counter passes walk only the loop's
   blocks ([`CIRLoops::GetBlockInOrder`]), in the order they had walking the whole function, so new
   instructions are made in the same order and the code is the same.
 
 ## Not done
 
-Nothing.  The last items were `CppCompilerLib/OptimiserFollowUpPlan.txt`'s, each built or decided (finished
-2026-12-04; the plan is kept as the record its stages are cited by).
+- Code a pass moves out of a loop keeps the source line it came from, so a breakpoint on that line stops first
+  before the loop, where it was moved to (HCP65's Coprocessor template, Debug: line 29's address of `aiValues`,
+  hoisted to the start of `main`, stops there with `i` not yet set).  Decided: it takes the loop's line
+  ([Decisions](#decisions)); not built.
+
+`CppCompilerLib/OptimiserFollowUpPlan.txt`'s items were each built or decided (finished 2026-12-04; the plan is kept as
+the record its stages are cited by).
