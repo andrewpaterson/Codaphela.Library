@@ -35,6 +35,8 @@ along with Codaphela ThreadLib.  If not, see <http://www.gnu.org/licenses/>.
 //SIGTERM to the group), so a build's tools can delete what they were half way through writing, and Poll stops them
 //outright once the grace time has passed, or once the program has exited with others of its group still running.  A
 //program that ends by itself leaves what it started running (a compiler's shared server, mspdbsrv.exe, outlives it).
+//On Windows a program inherits ignoring Ctrl+C, so starting one with a group of its own makes this process stop
+//ignoring it (a background job's programs do) for the program to hear the request.
 class CProcess
 {
 protected:

@@ -195,6 +195,13 @@ bool CProcess::StartProcess(const char* szExecutable, CArrayChars* paszArguments
 	sStartUpInfo.hStdOutput = hWrite;
 	sStartUpInfo.hStdError = hErrorsWrite;
 	ZeroMemory(&sProcessInformation, sizeof(sProcessInformation));
+
+	//A group is asked to stop with a Ctrl+C, which a program started by one that ignores Ctrl+C (a background job's)
+	//would ignore too, inheriting it: so this process stops ignoring it first, and the program inherits that.
+	if (mbOwnGroup)
+	{
+		SetConsoleCtrlHandler(NULL, FALSE);
+	}
 	bResult = CreateProcess(NULL, szCommandLine.Text(), NULL, NULL, TRUE, CREATE_NO_WINDOW | (mbOwnGroup ? CREATE_SUSPENDED : 0), NULL, szWorkingDirectory, &sStartUpInfo, &sProcessInformation) != 0;
 	if (!bResult)
 	{

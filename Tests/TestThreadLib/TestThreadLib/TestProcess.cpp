@@ -497,9 +497,10 @@ static void TestProcessGroupStartParent(CProcess* pcProcess, CArrayChars* paszLi
 //////////////////////////////////////////////////////////////////////////
 //
 // A program with a group of its own is stopped with what it started.
-// Terminate asks first, and the program can stop itself; the program it
-// started, which writes a file late, is stopped too and the file never
-// written (it is with the group taken out).  With no grace the group is
+// Terminate asks first, and the program can stop itself, though it was
+// started by one that ignores Ctrl+C (Windows); the program it started,
+// which writes a file late, is stopped too and the file never written
+// (it is with the group taken out).  With no grace the group is
 // stopped outright.  One that ignores being asked is stopped outright
 // once the grace time has passed.  One that ends by itself leaves what it
 // started running.
@@ -523,6 +524,11 @@ void TestProcessGroup(void)
 	szMarker.Init("Output");
 	cFileUtil.FullPath(&szMarker);
 	cFileUtil.AppendToPath(&szMarker, "GroupMarker.txt");
+
+#ifdef _WIN32
+	//Ctrl+C ignored here, as a background job's programs ignore it: the group still hears it.
+	SetConsoleCtrlHandler(NULL, TRUE);
+#endif // _WIN32
 
 	//Asked: the program says so and exits; what it started is stopped as it exits.
 	aszLines.Init();
