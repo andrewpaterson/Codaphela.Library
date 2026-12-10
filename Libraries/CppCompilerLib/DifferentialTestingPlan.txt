@@ -661,3 +661,7 @@ Status
     on.  reduce.py's test, which let two reductions drift into width-only differences: the runtime's checksum
     printing must stay (2f1a2cd), avr-gcc -Werror=format must take the program (a66d601), and on the W65C816 a
     native build with a 16 bit INT_MAX must print the native checksum (8f9effa, int16_limits.h); all in HCP65.
+  - Triage's 16 bit view, as you chose ("Yes, use the 16-bit INT_MAX build in triage"), 0ffba12 in HCP65: a W65C816
+    "differs" whose program, built natively with int16_limits.h, prints the W65C816's checksum is pile a.  The
+    night's failures re-triaged with it: a C 53016, b C 63343 and 75421 to pile a; b C 31393 and 92080 stay in d
+    (92080 by C's promotion of a uint16_t, which it doesn't see); the 65 the AVR explained, unchanged.
