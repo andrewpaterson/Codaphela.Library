@@ -42,6 +42,7 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	muiModuleChanges = 0;
 	memset(maszPrograms, 0, sizeof(maszPrograms));
 	muiProgramChanges = 0;
+	memset(mauiProcessorProgramChanges, 0, sizeof(mauiProcessorProgramChanges));
 	mbStepping = false;
 	muiNextRequest = 1;
 	muiMotionSent = 0;
@@ -756,6 +757,7 @@ void CDebugClient::Program(void* pvData, size uiSize)
 	psProgram->szName[DEBUG_MODULE_NAME_SIZE - 1] = '\0';
 	strcpy(maszPrograms[psProgram->uiProcessor], psProgram->szName);
 	muiProgramChanges++;
+	mauiProcessorProgramChanges[psProgram->uiProcessor]++;
 }
 
 
@@ -1236,6 +1238,20 @@ bool CDebugClient::CanProfile(void) const						{ return (msWelcome.uiCapabilitie
 bool CDebugClient::HasProcessors(void) const					{ return (msWelcome.uiCapabilities & DEBUG_CAN_PROCESSORS) != 0; }
 size CDebugClient::NumProcessors(void) const					{ return (msWelcome.uiNumProcessors > 0) ? msWelcome.uiNumProcessors : 1; }
 size CDebugClient::NumProgramChanges(void)						{ return muiProgramChanges; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many times uiProcessor was given a program, or none: one given the
+// same program again (reset and loaded) counts too, though GetProgram's
+// name is the same.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDebugClient::NumProgramChanges(size uiProcessor)
+{
+	return (uiProcessor < DEBUG_MAX_PROCESSORS) ? mauiProcessorProgramChanges[uiProcessor] : 0;
+}
+
 size CDebugClient::NumModules(void) const						{ return masModules.NumElements(); }
 SDebugModule* CDebugClient::GetModule(size uiIndex)		{ return masModules.SafeGet(uiIndex); }
 size CDebugClient::NumModuleChanges(void)				{ return muiModuleChanges; }

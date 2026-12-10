@@ -118,6 +118,7 @@ protected:
 	size								muiModuleChanges;	//Each module loaded and each clearing counts one.
 	char								maszPrograms[DEBUG_MAX_PROCESSORS][DEBUG_MODULE_NAME_SIZE];	//Each processor's (DM_ProcessorProgram), "" for none.
 	size								muiProgramChanges;
+	size								mauiProcessorProgramChanges[DEBUG_MAX_PROCESSORS];	//Each processor's, as it was given a program or none.
 
 	uint32				muiErrorType;
 	uint32				muiErrorRequest;
@@ -195,6 +196,7 @@ public:
 	uint32				GetProcessorSpace(size uiProcessor);
 	const char*			GetProgram(size uiProcessor);
 	size				NumProgramChanges(void);
+	size				NumProgramChanges(size uiProcessor);
 	size				NumRegisters(void) const;
 	SDebugRegister*		GetRegister(size uiRegister);
 	uint64				GetRegisterValue(size uiRegister);
