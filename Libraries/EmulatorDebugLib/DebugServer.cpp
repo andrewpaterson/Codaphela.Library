@@ -1654,16 +1654,46 @@ void CDebugServer::Detach(void)
 //
 // One step of the target's: false at a breakpoint, if the processor
 // stopped, or after a data breakpoint's access (a watched access that
-// isn't one, IsDataBreakpointHit, is a step like any other).
+// isn't one, IsDataBreakpointHit, is a step like any other: IsStrayWatch).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDebugServer::TargetStep(void)
 {
 	bool	bStepped;
 
-	bStepped = mpcTarget->Step() || (mpcTarget->IsAtWatch() && !IsDataBreakpointHit());
+	bStepped = mpcTarget->Step() || IsStrayWatch();
 	CheckWatchAliases();
 	return bStepped;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a step ended only for a watched access that is no data
+// breakpoint's: the stepped processor's, or another's that stopped it
+// (GetStoppedProcessor) and isn't at a breakpoint.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugServer::IsStrayWatch(void)
+{
+	size	uiChosen;
+	size	uiStopped;
+	bool	bStray;
+
+	if (mpcTarget->IsStopped())
+	{
+		return false;
+	}
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	uiStopped = mpcTarget->GetStoppedProcessor();
+	if (uiStopped == uiChosen)
+	{
+		return mpcTarget->IsAtWatch() && !IsDataBreakpointHit();
+	}
+	mpcTarget->SelectProcessor(uiStopped);
+	bStray = !mpcTarget->IsAtBreakpoint() && mpcTarget->IsAtWatch() && !IsDataBreakpointHit();
+	mpcTarget->SelectProcessor(uiChosen);
+	return bStray;
 }
 
 
@@ -1779,23 +1809,32 @@ void CDebugServer::CheckRun(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A step that another processor stopped, at its breakpoint or after a data
-// breakpoint's access, is that one's stop (StopReason).
+// breakpoint's access, is that one's stop (StopReason); a watched access
+// of another's that is no data breakpoint's leaves it the stepped one's.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::StopAfterStep(void)
 {
+	EDebugStop	eReason;
+	size		uiChosen;
+
 	if (mpcTarget->IsStopped())
 	{
 		Stop(DS_Stopped);
+		return;
 	}
-	else if (mpcTarget->GetStoppedProcessor() != mpcTarget->GetSelectedProcessor())
+	uiChosen = mpcTarget->GetSelectedProcessor();
+	if (mpcTarget->GetStoppedProcessor() != uiChosen)
 	{
-		Stop(StopReason(DS_Step));
+		eReason = StopReason(DS_Step);
+		if (eReason != DS_Step)
+		{
+			Stop(eReason);
+			return;
+		}
+		mpcTarget->SelectProcessor(uiChosen);
 	}
-	else
-	{
-		Stop(IsDataBreakpointHit() ? DS_DataBreakpoint : DS_Step);
-	}
+	Stop(IsDataBreakpointHit() ? DS_DataBreakpoint : DS_Step);
 }
 
 

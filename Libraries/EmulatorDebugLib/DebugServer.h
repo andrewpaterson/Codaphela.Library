@@ -157,6 +157,7 @@ protected:
 	bool				RefuseWhileProfiling(uint32 uiType);
 
 	bool				TargetStep(void);
+	bool				IsStrayWatch(void);
 	bool				ForceStep(void);
 	EDebugStop			StopReason(EDebugStop eOtherwise);
 	void				CheckRun(void);
