@@ -158,6 +158,7 @@ public:
 	void						UpdateCursor(void);
 	void						Raise(void);
 	void						SetWindowSize(int32 iWidth, int32 iHeight);
+	void						ResizeDialog(int32 iWidth, int32 iHeight);
 	void						SetMinimumWindowSize(int32 iWidth, int32 iHeight);
 	CNativeWindow*				GetNativeWindow(void) const;
 	void						Paint(void);

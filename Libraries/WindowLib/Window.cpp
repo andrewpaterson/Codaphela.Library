@@ -1037,6 +1037,20 @@ void CWindow::SetWindowSize(int32 iWidth, int32 iHeight)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A shown dialog made iWidth by iHeight, centred where it was and kept on
+// the screen (CNativeWindow::ResizeDialog), and laid out again; before it
+// is shown, the size it will be shown at.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::ResizeDialog(int32 iWidth, int32 iHeight)
+{
+	mpcNativeWindow->ResizeDialog(iWidth, iHeight);
+	InvalidateLayout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A dialog with a minimum size can be resized, no smaller than it (-1, -1
 // for one that can't be).  See CNativeWindow::SetMinimumSize.
 //

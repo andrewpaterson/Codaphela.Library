@@ -123,6 +123,8 @@ public:
 	bool				Show(int32 iWidth);
 	bool				Show(int32 iWidth, int32 iHeight);
 	SInt32Vec2			GetFormSize(void);
+	void				Fit(void);
+	void				Fit(int32 iWidth);
 	void				Close(const char* szClicked);
 	const char*			GetClicked(void) const;
 	Ptr<CWindow>		GetWindow(void) const;
@@ -130,6 +132,7 @@ public:
 	SDialogLook*		GetLook(void) const;
 	Ptr<CForm>			GetForm(void) const;
 
+	SInt32Vec2			GetFittingSize(void);
 	void				OKClicked(void);
 	void				CloseClicked(CButton* pcButton);
 

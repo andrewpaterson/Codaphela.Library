@@ -69,6 +69,7 @@ public:
 			void			SetTool(bool bTool);
 			bool			IsTool(void) const;
 	virtual	void			SetScreenRectangle(CInt32Rect* pcRectangle);
+	virtual	void			ResizeDialog(int32 iWidth, int32 iHeight);
 	virtual	bool			GetScreenRectangle(CInt32Rect* pcDest);
 	virtual	bool			GetPointerScreenPosition(SInt32Vec2* psDest);
 	virtual	bool			GetScreenArea(CInt32Rect* pcDest);

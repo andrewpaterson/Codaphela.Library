@@ -255,6 +255,8 @@ settings page's rows and the HCP65 emulator's controllers' list on its main wind
 - A row can be hidden ([`CForm::HideRow`], [`CForm::ShowRow`]): its parts and the gap above it come out of the grid,
   so it takes no room, and go back in their cells.  The gap above a row is there only while a shown row is above it;
   hiding the row that has the focus leaves nothing focussed.  A row is a record the form keeps, not a component.
+- [`CForm::RemoveAllRows`] empties the form, as if it were new (the next row is row 0), for its rows to be made again;
+  its label width and row gap stay.
 - The gaps are empty, so what the form is on shows through them.
 
 ### CDialog
@@ -276,8 +278,12 @@ instead.  [`CDialog::GetClicked`] says which button closed it ("OK" whatever OK'
 
 [`CDialog::Show`] sizes the dialog to its rows (or body) and buttons, no narrower than [`TM_DialogMinWidth`]; the
 other overloads take a width, or a width and height.  A dialog can't be resized unless
-[`CDialog::SetResizable`] gives it a minimum size.  In a dialog, tab and shift tab move the focus round the
-components that can take it.
+[`CDialog::SetResizable`] gives it a minimum size.  A shown dialog can be laid out anew: its rows changed (or the form
+emptied and made again), then [`CDialog::Fit`] makes it the size [`CDialog::Show`] would give it now, centred where it
+was and kept on the screen ([`CWindow::ResizeDialog`]); [`CDialog::Fit(int32)`] keeps a width, for a dialog shown
+wider than its rows need.  Before the dialog is shown [`CDialog::Fit`] does nothing.
+The HCP65 emulator's Board Configuration dialog does this when another mainboard is chosen.  In a dialog, tab and
+shift tab move the focus round the components that can take it.
 
 A dialog runs its own tick ([`CDialogTick`]); its ticker ([`CDialog::SetTicker`]) is called each tick, outside the
 dialog's input, to follow what the dialog waits for.  A dialog shown over it is posted to its window, as from any

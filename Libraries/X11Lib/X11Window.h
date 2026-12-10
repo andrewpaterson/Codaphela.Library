@@ -68,6 +68,7 @@ public:
 	void	SignalPresentArea(CInt32Rect* pcArea) override;
 	void	DestroyNativeWindow(void) override;
 	void	SetScreenRectangle(CInt32Rect* pcRectangle) override;
+	void	ResizeDialog(int32 iWidth, int32 iHeight) override;
 	bool	GetScreenRectangle(CInt32Rect* pcDest) override;
 	bool	GetPointerScreenPosition(SInt32Vec2* psDest) override;
 	bool	GetScreenArea(CInt32Rect* pcDest) override;

@@ -44,6 +44,8 @@ A [`CWindow`] uses its native window like this:
 - A dialog's native window is given its owner ([`CNativeWindow::SetOwner`]) and destroyed when it closes; the owner
   is disabled while it is shown ([`CNativeWindow::SetEnabled`]) and ignores the keyboard and pointer.  A tool window
   floating over a window is owned but not modal, and has no frame ([`CNativeWindow::SetTool`]); WindowLib draws it.
+  A shown dialog is resized by [`CNativeWindow::ResizeDialog`], which keeps its centre and keeps it on the screen,
+  through [`CNativeWindow::SetScreenRectangle`].
 - It also sets the pointer's shape ([`CNativeWindow::SetCursor`], [`ENativeCursor`]), moves and raises the window,
   asks for it to be made active ([`CNativeWindow::RequestActivate`]), and says where it and the screen are.
 
@@ -113,6 +115,9 @@ Windows; a window shown as a dialog runs the factory's events while its owner's 
 drawn.  Xlib's own error handler would end the process on any error; the factory's logs it instead, as
 "X request [n] failed [...]".  A dialog is a transient window of its owner's, typed `_NET_WM_WINDOW_TYPE_DIALOG`
 with `_NET_WM_STATE_MODAL`, and centred on its owner's client area; a disabled owner drops its input and its close.
+A dialog that can't be resized has its size hints' minimum and maximum set to its size, so resizing it while shown
+([`CX11Window::ResizeDialog`]) sets them to the new size first, and asks for `StaticGravity`, so the position given is
+the client area's own and the dialog doesn't creep down by its frame each time.
 
 [`X11Lib/X11Window.h`] presents with MIT-SHM where the X server has it: the pixels that changed are copied into a
 shared image and the server reads them from there, not through the connection.  The server sends an event when it has

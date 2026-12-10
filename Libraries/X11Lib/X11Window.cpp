@@ -1213,6 +1213,46 @@ X11ID CX11Window::GetXWindow(void) const
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A shown dialog's new size: the window manager is told it first, as a
+// dialog that can't be resized is held to the size it was shown at
+// (SetDialogHints), and told the position given is the client area's own
+// (StaticGravity), not its frame's, so it doesn't creep down by the title
+// bar each time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CX11Window::ResizeDialog(int32 iWidth, int32 iHeight)
+{
+	CX11WindowFactory*	pcFactory;
+	XSizeHints*			psHints;
+
+	if ((mulWindow != 0) && (mpcOwner != NULL))
+	{
+		pcFactory = (CX11WindowFactory*)mpcWindowFactory;
+		psHints = XAllocSizeHints();
+		if (psHints)
+		{
+			psHints->flags = PMinSize | PMaxSize | PWinGravity;
+			psHints->min_width = iWidth;
+			psHints->max_width = iWidth;
+			psHints->min_height = iHeight;
+			psHints->max_height = iHeight;
+			psHints->win_gravity = StaticGravity;
+			if (IsResizable())
+			{
+				psHints->flags = PMinSize | PWinGravity;
+				psHints->min_width = msMinimumSize.x;
+				psHints->min_height = msMinimumSize.y;
+			}
+			XSetWMNormalHints(pcFactory->GetDisplay(), mulWindow, psHints);
+			XFree(psHints);
+		}
+	}
+	CNativeWindow::ResizeDialog(iWidth, iHeight);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Moves and resizes the client area, or says where it will be made.
 //
 //////////////////////////////////////////////////////////////////////////

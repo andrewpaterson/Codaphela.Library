@@ -476,13 +476,71 @@ void CDialog::ClearTicker(void)
 //////////////////////////////////////////////////////////////////////////
 bool CDialog::Show(void)
 {
-	int32	iWidth;
+	SInt32Vec2	sSize;
 
+	sSize = GetFittingSize();
+	return Show(sSize.x, sSize.y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The size Show() shows the dialog at: as wide as its rows (or body) or
+// its buttons, whichever is wider, and no narrower than the theme's
+// minimum; as tall as they are.
+//
+//////////////////////////////////////////////////////////////////////////
+SInt32Vec2 CDialog::GetFittingSize(void)
+{
+	SInt32Vec2	sSize;
+	SInt32Vec2	sForm;
+	int32		iWidth;
+	int32		iInset;
+
+	iInset = mpsLook->pcTheme->GetMetric(TM_DialogInset);
 	mpButtons->SetRequiredSize();
-	iWidth = GetFormSize().x;
-	iWidth = (iWidth > mpButtons->GetRequiredSize().x) ? iWidth : mpButtons->GetRequiredSize().x;
-	iWidth += mpsLook->pcTheme->GetMetric(TM_DialogInset) * 2;
-	return Show((iWidth > mpsLook->pcTheme->GetMetric(TM_DialogMinWidth)) ? iWidth : mpsLook->pcTheme->GetMetric(TM_DialogMinWidth));
+	sForm = GetFormSize();
+	iWidth = (sForm.x > mpButtons->GetRequiredSize().x) ? sForm.x : mpButtons->GetRequiredSize().x;
+	iWidth += iInset * 2;
+	sSize.x = (iWidth > mpsLook->pcTheme->GetMetric(TM_DialogMinWidth)) ? iWidth : mpsLook->pcTheme->GetMetric(TM_DialogMinWidth);
+	sSize.y = iInset + sForm.y + mpsLook->pcTheme->GetMetric(TM_DialogButtonGap) + mpOK->GetDesiredSize().y + iInset;
+	return sSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A shown dialog whose rows (or body) changed size is made the size Show()
+// would show it at now, centred where it was (CWindow::ResizeDialog).
+// Nothing happens before it is shown: Show works the size out then.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDialog::Fit(void)
+{
+	SInt32Vec2	sSize;
+
+	if (!mpDialog->IsShown())
+	{
+		return;
+	}
+	sSize = GetFittingSize();
+	mpDialog->ResizeDialog(sSize.x, sSize.y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As Fit, kept iWidth wide, as Show(iWidth) shows it: for a dialog shown
+// wider than its rows need.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDialog::Fit(int32 iWidth)
+{
+	if (!mpDialog->IsShown())
+	{
+		return;
+	}
+	mpDialog->ResizeDialog(iWidth, GetFittingSize().y);
 }
 
 

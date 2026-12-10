@@ -250,6 +250,43 @@ void CNativeWindow::SetScreenRectangle(CInt32Rect* pcRectangle)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A shown dialog's client area made iWidth by iHeight, its centre kept
+// where it was and the whole of it kept on the screen where the screen's
+// area is known.  Before the window is created it is the size it will be
+// made at.  A native window whose window manager must be told first (X11's
+// size hints) overrides this and calls it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CNativeWindow::ResizeDialog(int32 iWidth, int32 iHeight)
+{
+	CInt32Rect	cOld;
+	CInt32Rect	cArea;
+	CInt32Rect	cNew;
+	int32		iLeft;
+	int32		iTop;
+
+	if (!IsCreated())
+	{
+		SetRequestedSize(iWidth, iHeight);
+		return;
+	}
+	GetScreenRectangle(&cOld);
+	iLeft = cOld.GetLeft() + (cOld.GetWidth() - iWidth) / 2;
+	iTop = cOld.GetTop() + (cOld.GetHeight() - iHeight) / 2;
+	if (GetScreenArea(&cArea) && (cArea.GetWidth() > 0) && (cArea.GetHeight() > 0))
+	{
+		iLeft = (iLeft + iWidth > cArea.GetRight()) ? cArea.GetRight() - iWidth : iLeft;
+		iTop = (iTop + iHeight > cArea.GetBottom()) ? cArea.GetBottom() - iHeight : iTop;
+		iLeft = (iLeft < cArea.GetLeft()) ? cArea.GetLeft() : iLeft;
+		iTop = (iTop < cArea.GetTop()) ? cArea.GetTop() : iTop;
+	}
+	cNew.Init(iLeft, iTop, iLeft + iWidth, iTop + iHeight);
+	SetScreenRectangle(&cNew);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The client area on the screen.  Returns false if it isn't known, then
 // pcDest is the client area at 0, 0.
 //

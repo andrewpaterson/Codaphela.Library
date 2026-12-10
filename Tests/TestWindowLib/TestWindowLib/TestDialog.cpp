@@ -1214,6 +1214,145 @@ void TestDialogWatched(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A dialog laid out anew while it is shown: rows added, then the form
+// emptied and made again, each followed by Fit.
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestDialogFit
+{
+public:
+	SDialogLook			sLook;
+	Ptr<CWindowTheme>	pTheme;
+	Ptr<CDialog>		pDialog;
+	Ptr<CTextField>		pRefilled;
+	int					iStep;
+	SInt32Vec2			sFirst;
+	SInt32Vec2			sGrown;
+	SInt32Vec2			sShrunk;
+	SInt32Vec2			sCentre;
+	SInt32Vec2			sGrownCentre;
+	int32				iRefilledRow;
+
+	SInt32Vec2 Centre(void)
+	{
+		CInt32Rect	cRect;
+		SInt32Vec2	sCentre;
+
+		pDialog->GetWindow()->GetScreenRectangle(&cRect);
+		sCentre.Init(cRect.GetLeft() + cRect.GetWidth() / 2, cRect.GetTop() + cRect.GetHeight() / 2);
+		return sCentre;
+	}
+
+	//A step a tick, so each size is measured once the dialog has been laid out at it.
+	void Tick(void)
+	{
+		int		i;
+
+		if (iStep == 0)
+		{
+			sFirst = pDialog->GetWindow()->GetActualSize();
+			sCentre = Centre();
+			for (i = 0; i < 4; i++)
+			{
+				pDialog->AddTextField("More", "");
+			}
+			pDialog->Fit();
+		}
+		else if (iStep == 2)
+		{
+			sGrown = pDialog->GetWindow()->GetActualSize();
+			sGrownCentre = Centre();
+			pDialog->GetForm()->RemoveAllRows();
+			pDialog->AddDivider("Again");
+			pRefilled = pDialog->AddTextField("Only", "");
+			iRefilledRow = pDialog->GetForm()->NumRows();
+			pDialog->Fit(sFirst.x + 40);
+		}
+		else if (iStep == 4)
+		{
+			sShrunk = pDialog->GetWindow()->GetActualSize();
+			pDialog->Close("OK");
+		}
+		iStep++;
+	}
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Fit makes a shown dialog the size Show() would give it now, centred
+// where it was, or keeps a width it is given; before it is shown it does
+// nothing.  RemoveAllRows leaves a form as if it were new.
+//
+//////////////////////////////////////////////////////////////////////////
+bool DialogFitOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvContext)
+{
+	CTestDialogFit*	pcTest;
+
+	if (iFrame != 0)
+	{
+		return false;
+	}
+	pcTest = (CTestDialogFit*)pvContext;
+	pcTest->pDialog = OMalloc<CDialog>(pWindow, &pcTest->sLook, "Fit");
+	pcTest->pDialog->AddTextField("First", "");
+	pcTest->pDialog->Fit();
+	AssertFalse(pcTest->pDialog->GetWindow()->IsShown());
+	pcTest->pDialog->SetTicker(pcTest, &CTestDialogFit::Tick);
+	pcTest->iStep = 0;
+	AssertTrue(pcTest->pDialog->Show());
+
+	AssertTrue(pcTest->sGrown.y > pcTest->sFirst.y);
+	AssertInt(pcTest->sFirst.x, pcTest->sGrown.x);
+	AssertTrue(abs(pcTest->sGrownCentre.x - pcTest->sCentre.x) <= 1);
+	AssertTrue(abs(pcTest->sGrownCentre.y - pcTest->sCentre.y) <= 1);
+	AssertTrue(pcTest->sShrunk.y < pcTest->sGrown.y);
+	AssertInt(pcTest->sFirst.x + 40, pcTest->sShrunk.x);
+	AssertInt(2, pcTest->iRefilledRow);
+	AssertTrue(pcTest->pDialog->GetForm()->GetFirstEditor() == pcTest->pRefilled);
+	pcTest->pDialog = NULL;
+	pcTest->pRefilled = NULL;
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDialogFit(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		Ptr<CScriptFramesTick>	pTick;
+		CTestDialogFit			cTest;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
+		pTick = OMalloc<CScriptFramesTick>(DialogFitOwnerFrames, &cTest);
+		pTestWindow = OMalloc<CWindow>("Fit Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		ORoot()->Add(pTestWindow);
+		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
+		InitTestDialogLook(&cTest.sLook, cTest.pTheme);
+
+		pTestWindow->Show();
+
+		cTest.sLook.Kill();
+		cTest.pTheme = NULL;
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+		pTick = NULL;
+	}
+
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	pNativeFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestDialog(void)
@@ -1231,6 +1370,7 @@ void TestDialog(void)
 	TestWindowMoveLoop();
 	TestDialogShownFromInput();
 	TestDialogWatched();
+	TestDialogFit();
 
 	ObjectsFlush();
 	ObjectsKill();

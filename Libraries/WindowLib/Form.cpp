@@ -353,6 +353,27 @@ void CForm::SetRowGap(int32 iGap)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Every row, pair and divider taken out, shown or hidden, as if the form
+// were new: the next row added is row 0.  Nothing in it keeps the focus
+// (CComponent::LetGo).  SetLabelWidth's and SetRowGap's settings stay.
+//
+//////////////////////////////////////////////////////////////////////////
+void CForm::RemoveAllRows(void)
+{
+	RemoveAllComponents();
+	maParts.RemoveAll();
+	masParts.Kill();
+	masParts.Init();
+	masRows.Kill();
+	masRows.Init();
+	miPairs = 1;
+	mpFirstEditor = NULL;
+	InvalidateLayout();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Row iRow's parts out of the grid, and the gap above it: it takes no
 // room.  What has the focus in it loses it.
 //

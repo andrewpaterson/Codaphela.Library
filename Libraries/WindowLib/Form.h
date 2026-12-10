@@ -90,6 +90,9 @@ typedef CArrayTemplate<SFormRow>	CArrayFormRows;
 //its parts and the gap above it taken out of the grid, so it takes no room, and shown again in its place.  The gap
 //above a row is there only while a shown row is above it; hiding the row that has the focus leaves nothing focussed.
 //
+//RemoveAllRows empties the form for its rows to be made again, as a dialog laid out anew while it is shown does (then
+//CDialog::Fit); the label width and row gap it was given stay.
+//
 //The gaps are empty: what the form is on shows through them, a dialog's colour or a window's panel.
 //Design page: Docs/libraries/windowlib/components.md
 class CForm : public CGridContainer
@@ -123,6 +126,7 @@ public:
 	void				SetLabelWidth(int32 iWidth);
 	void				SetRowGap(int32 iGap);
 
+	void				RemoveAllRows(void);
 	void				HideRow(int32 iRow);
 	void				ShowRow(int32 iRow);
 	bool				IsRowShown(int32 iRow);
