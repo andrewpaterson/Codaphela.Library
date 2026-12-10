@@ -1886,6 +1886,35 @@ static uint32 TestIRHoistedLine(const char* szText, uint16 uiOpcode, bool* pbInE
 
 //////////////////////////////////////////////////////////////////////////
 //
+// int n = 0; while (n ^= 3) g++;, from Csmith (DifferentialFindings.txt
+// 7): the loop's head makes n's next value and takes it back round through
+// its own phi.  The entry's 0 makes the first test known, but ThreadPhis
+// mustn't send the entry straight into the body: the value the phi takes
+// back would never have been made the first time round.  It did, leaving
+// %2 = xor i16 %2, 3, which didn't verify.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIROptimiserThreadedOwnValue(void)
+{
+	//Left as it is: nothing else in it to fold.
+	AssertIROptimised(
+		"function i16 @_F__Fv()\n{\n"
+		"0:\n\tjmp 1\n"
+		"1:\n\t%0 = phi i16 [0, 0], [2, %1]\n\t%1 = xor i16 %0, 3\n\t%2 = ne i16 %1, 0\n\tbrif %2, 2, 3\n"
+		"2:\n\t%3 = load i16 @_g\n\t%4 = add nsw i16 %3, 1\n\tstore i16 %4, @_g\n\tjmp 1\n"
+		"3:\n\t%5 = load i16 @_g\n\tret i16 %5\n"
+		"}\n",
+		"function i16 @_F__Fv()\n{\n"
+		"0:\n\tjmp 1\n"
+		"1:\n\t%0 = phi i16 [0, 0], [2, %1]\n\t%1 = xor i16 %0, 3\n\t%2 = ne i16 %1, 0\n\tbrif %2, 2, 3\n"
+		"2:\n\t%3 = load i16 @_g\n\t%4 = add nsw i16 %3, 1\n\tstore i16 %4, @_g\n\tjmp 1\n"
+		"3:\n\t%5 = load i16 @_g\n\tret i16 %5\n"
+		"}\n");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A loop with a branch on a value that is the same each time round is two loops, the preheader choosing
 // (UnswitchLoops), the sum after them a phi of both; an address p + (a + i) in a loop with p and a the same each
 // time round is (p + a) + i, p + a before the loop (SplitLoopAddresses).
@@ -7292,6 +7321,7 @@ void TestIR(void)
 	TestIROptimiserConstantsRight();
 	TestIROptimiserFoldedInlinedPhis();
 	TestIROptimiserNarrowedComparisonPhi();
+	TestIROptimiserThreadedOwnValue();
 	TestIROptimiserLoopInvariants();
 	TestIROptimiserRestrict();
 	TestIROptimiserRestrictParameters();

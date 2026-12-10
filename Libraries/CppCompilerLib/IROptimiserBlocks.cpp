@@ -562,9 +562,42 @@ CIRBlock* CIRBlockPasses::KnownTarget(CIRBlock* pcPredecessor, CIRBlock* pcBlock
 
 //////////////////////////////////////////////////////////////////////////
 //
+// True if one of pcBlock's phis takes, from a block other than itself, a
+// value pcBlock makes: the value comes round a loop through pcBlock, so a
+// predecessor going round pcBlock (ThreadPhis) would come back to it without
+// the value made (while (n ^= 3), its first test known:
+// DifferentialFindings.txt finding 7).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IRTakesOwnValue(CIRBlock* pcBlock)
+{
+	size			uiPhi;
+	size			uiArgument;
+	SIRPhi*			psPhi;
+	SIRPhiArgument*	psArgument;
+
+	for (uiPhi = 0; uiPhi < pcBlock->masPhis.NumElements(); uiPhi++)
+	{
+		psPhi = pcBlock->masPhis.Get(uiPhi);
+		for (uiArgument = 0; uiArgument < psPhi->asArguments.NumElements(); uiArgument++)
+		{
+			psArgument = psPhi->asArguments.Get(uiArgument);
+			if ((psArgument->pcBlock != pcBlock) && pcBlock->Defines(psArgument->sValue))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Jump threading through phis: a block of phis and a few instructions
 // without effects, ending in a brif, whose values are only used in it (as
-// an inlined test that returns a constant on some ways makes them).  A
+// an inlined test that returns a constant on some ways makes them), and
+// whose phis don't take them from another block (IRTakesOwnValue).  A
 // predecessor whose phi arguments make the condition a constant jumps
 // straight to where the brif would go (unless it already jumps there).
 //
@@ -596,7 +629,7 @@ bool CIRBlockPasses::ThreadPhis(void)
 		{
 			bPure = IsIRPure(pcBlock->masInstructions.Get(uiPredecessor)->uiOpcode);
 		}
-		if (!bPure || !OnlyUsedInBlock(pcBlock, true))
+		if (!bPure || !OnlyUsedInBlock(pcBlock, true) || IRTakesOwnValue(pcBlock))
 		{
 			continue;
 		}

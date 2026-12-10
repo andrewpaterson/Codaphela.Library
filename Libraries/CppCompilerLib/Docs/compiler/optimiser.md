@@ -86,7 +86,8 @@ After the rounds: NarrowMultiplies (then FoldConstants and RemoveDeadCode), and 
 
 ## Blocks and dead code
 
-<!-- tests TestIROptimiserKnownBranches TestIROptimiserTailRecursion TestIROptimiserSinkAndHoist -->
+<!-- tests TestIROptimiserKnownBranches TestIROptimiserTailRecursion TestIROptimiserSinkAndHoist
+TestIROptimiserThreadedOwnValue -->
 
 **SimplifyCFG** keeps the flow graph small:
 
@@ -97,7 +98,10 @@ After the rounds: NarrowMultiplies (then FoldConstants and RemoveDeadCode), and 
   to its block already decided, whatever else the block does first
   (`#!case TestIROptimiserKnownBranches`);
 - a jump into a small block of phis that decides a branch is threaded through it, to the block the
-  branch would choose.
+  branch would choose ([`CIRBlockPasses::ThreadPhis`]).  Not when the block's phis take one of its own
+  values back from another block, as a loop's test that makes the next value does
+  (`int n = 0; while (n ^= 3)`): a way in that skipped the block would come round to it without that
+  value made (`#!case TestIROptimiserThreadedOwnValue`).
 
 **RemoveTrivialPhis**: a phi whose arguments are all one value is that value, and a phi the same as
 an earlier phi of its block is that phi.
