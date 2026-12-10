@@ -180,6 +180,7 @@ struct SCPP65IRWritten
 	int32			iResult;		//with the debug type it returns (CCPP65DebugWriter::TypeIndex), -1 for void.
 	uint16			uiPieces;		//How many pieces its code is in, in the generator's spill store (CCPP65Assembly::PutCode).
 	CIRWrittenFunction*	pcBackend;	//What the back end kept about it, for CIRBackend::FinishFunction, or NULL.
+	CCPPSyntax*		pcDefinition;	//Its definition, where an error after inlining is reported (NULL: none).
 	uint32			uiFingerprint;	//A hash of its IR before it was optimised (for a line table).
 	CArrayCPP65IRDescribedVariables	asVariables;	//For a debugger (DescribesVariables): its variables, this first,
 	CChars			szStatics;		//and its static locals' .dglobal lines.
@@ -344,6 +345,7 @@ public:
 	CArrayChars*	GetTestedCallees(void);
 
 protected:
+	void			KeptCodeStale(SCPP65IRWritten* psWritten);
 	void			BeginWriting(CCPPFunction* pcFunction, const char* szLabel, SIRType sReturn, uint32 uiAttributes);
 	bool			FinishWriting(bool bResult, const char* szLabel);
 	void			FunctionName(CChars* pszDest, const char* szLabel);

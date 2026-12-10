@@ -287,7 +287,11 @@ never read; [`CIRInterprocedural::MarkNoWrites`] and, in a build with exceptions
 [`CIRInterprocedural::MarkNoThrow`] mark functions optimistically and take marks back until nothing changes
 ([`CIRInterprocedural::MarkOptimistically`]).  A function calling a nowrites function keeps what it knows of memory
 across the call; one testing a call of a nothrow function loses the test.  They reach the unit only through
-[`CIRUnitFunctions`], so they know nothing of C++ or the generated text.
+[`CIRUnitFunctions`], so they know nothing of C++ or the generated text.  A function whose IR stops verifying once
+inlined (a pass's mistake) keeps the code written for it before ([`CCPP65IRFrontEnd::InlineUnit`]), unless these
+passes changed what it calls ([`CIRInterprocedural::IsChanged`]): that code would call a static function's register
+entry no longer written, or pass a parameter the callee no longer takes, so the function is refused instead, with
+the verifier's reason ([`CCPP65IRFrontEnd::KeptCodeStale`]).
 
 **Across units** ([`CIRImports`]): each unit exports copies of its small functions (up to [`IR_IMPORT_INSTRUCTIONS`],
 32) with external linkage that name nothing local to it, and other units inline them, mapping symbols by name.

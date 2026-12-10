@@ -124,7 +124,8 @@ void CCPP65IRFrontEnd::InlineUnit(void)
 			fprintf(stderr, "Inlined\n");
 			PrintIR(psWritten->pcFunction);
 		}
-		//IR that stops verifying once inlined keeps the code written before (a pass's mistake, recorded for finding it).
+		//IR that stops verifying once inlined keeps the code written before (a pass's mistake, recorded for finding it),
+		//unless that code calls what the unit's functions were (KeptCodeStale).
 		bResult = VerifyIR(psWritten->pcFunction, __FILE__, __LINE__);
 		szCode.Init();
 		pcWritten = NULL;
@@ -143,6 +144,10 @@ void CCPP65IRFrontEnd::InlineUnit(void)
 		}
 		else
 		{
+			if (cInterprocedural.IsChanged(ui - 1))
+			{
+				KeptCodeStale(psWritten);
+			}
 			mcModule.RemoveFunction(psWritten->pcFunction);
 			psWritten->pcFunction = NULL;
 		}
@@ -150,6 +155,30 @@ void CCPP65IRFrontEnd::InlineUnit(void)
 	}
 	cInterprocedural.Kill();
 	cInliner.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function whose IR failed after inlining, whose code written before
+// can't be kept: the unit's functions it calls changed since
+// (CIRInterprocedural::IsChanged: RemoveDeadArguments took a parameter, or
+// a call went to a specialised copy), so that code wouldn't link (a static
+// function's register entry gone) or would pass arguments the callee no
+// longer takes (DifferentialFindings.txt finding 8).  The function is
+// refused for the pass's mistake, as it is before inlining.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPP65IRFrontEnd::KeptCodeStale(SCPP65IRWritten* psWritten)
+{
+	CChars	szMessage;
+
+	szMessage.Init("This function uses C++ the ");
+	szMessage.Append(mpcUnit->GetTarget()->GetConfigurationName());
+	szMessage.Append(" compiler doesn't support yet");
+	AppendUnsupported(&szMessage);
+	mpcDiagnostics->Error(psWritten->pcDefinition, szMessage.Text());
+	szMessage.Kill();
 }
 
 
@@ -295,6 +324,7 @@ void CCPP65IRFrontEnd::AddSpecialised(size uiFunction, CIRFunction* pcCopy)
 	szMarker.Kill();
 	psWritten->uiPieces = 0;
 	psWritten->pcBackend = NULL;
+	psWritten->pcDefinition = masWritten.Get(uiFunction)->pcDefinition;
 	psWritten->uiFingerprint = 0;
 	CopyVariables(psWritten, masWritten.Get(uiFunction));
 

@@ -638,6 +638,7 @@ bool CCPP65IRFrontEnd::FinishWriting(bool bResult, const char* szLabel)
 			psWritten->uiPieces = 0;
 			CCPP65Assembly::PutCode(mpcUnit->GetSpillStore(), mpcUnit->GetSpillUnit(), masWritten.NumElements() - 1, szCode.Text(), szCode.Length(), &psWritten->uiPieces);
 			psWritten->pcBackend = pcWritten;
+			psWritten->pcDefinition = mpcCPPFunction ? (CCPPSyntax*)mpcCPPFunction->mpcDefinition : NULL;
 			psWritten->uiFingerprint = uiFingerprint;
 			RecordVariables(psWritten);
 			mpcUnit->GetCode()->Append(IR65_FRONT_END_MARKER);
