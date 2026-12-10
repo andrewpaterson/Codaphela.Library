@@ -1,6 +1,6 @@
-Status: in progress 2026-12-10 — steps 0-2, 4-9 and 12 built (3 not needed); questions 1-18 answered; findings 1-5 fixed, 6-9 open (the first night's); 10 (EMI) and 11 are for later
+Status: in progress 2026-12-10 — steps 0-2, 4-9 and 12 built (3 not needed); questions 1-18 answered; findings 1-9 fixed; 10 (EMI) and 11 are for later
 Next: step 10, EMI (variants made by deleting code a run never reached), once steps 1-9 have run for a while
-Waiting on the user: which of findings 6-9 to fix; go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
+Waiting on the user: go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
 
 Differential testing of the compiler against g++
 ================================================
@@ -665,3 +665,9 @@ Status
     "differs" whose program, built natively with int16_limits.h, prints the W65C816's checksum is pile a.  The
     night's failures re-triaged with it: a C 53016, b C 63343 and 75421 to pile a; b C 31393 and 92080 stay in d
     (92080 by C's promotion of a uint16_t, which it doesn't see); the 65 the AVR explained, unchanged.
+  - Findings 6-9 fixed, as you asked ("Please fix finding 6 to 9"): 6, the W65C816 peephole's cmp 0 kept when the
+    carry is read further on, 4875b38 in HCP65; 7, ThreadPhis not going round a loop's own value, f6b4c8b10; 8, the
+    same fault, plus a function refused rather than kept with old code that no longer fits what it calls,
+    c6ffeae38; 9, the 65C64's out-of-range constant shift amounts written as 64, 00574a9 in HCP65; cases Diff06-09
+    (dc753fa in HCP65 for 7 and 8).  DifferentialFindings.txt has the causes, the checks and what 6 costs the
+    W65C816 (0.02 to 0.06% of the 65 suites' bytes).

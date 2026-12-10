@@ -1,5 +1,4 @@
-Status: in progress 2026-12-10 — findings 1-5 fixed (Since: lines give the commits); 6-9, from the night of 2026-12-09, open
-Waiting on the user: which of findings 6-9 to fix (nothing here is fixed unasked)
+Status: reference 2026-12-10 — findings 1-9 from differential testing against g++, all fixed (Since: lines give the commits)
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -272,8 +271,12 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
      made an int64_t (r7.c) or compared as it is (r8.c), or made a uint32_t and then an int64_t (r13.c).
    - The optimiser off (TEST_CPP_DIFFERENTIAL_NO_OPTIMISE) and inlining off don't cure it, so it is not the IR
      optimiser's passes.
-   Cause: not looked into.  Where to look first: the front end's folding of the comparison, or the W65C816's code
-   for a 64 bit comparison whose top word is known (a constant's bits 48 and up against a zero extended value).
+   Cause: the W65C816 peephole's cmp 0 rule.  A signed 64 bit compare of two values (CompareFlags) does the top
+   words as lda left, cmp right, beq lower, eor right, bpl done: C from the cmp goes past the eor and the bpl to
+   the bcc after.  The right's top word here is 0, so the cmp is cmp 0, which the peephole drops after an lda (N
+   and Z are A's already) unless the carry is read: it looked only at the branches straight after the beq and
+   where it goes, not past the eor.  The constant's top word is 0 below 2^48, so the lda is lda 0 and C, left by
+   the sign extension's adc, happened to be right.
    From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): b C 20644, W65C816 checksum 90915342 where gcc's,
    the 65C64's and the AVR's (a 16 bit int) are 1E06393F.  Shrunk by cvise (reduce.py): 2,040 lines to 57 in an
    hour; its program read a null int16_t* that gcc folds away (*p < 47162 is always true), so the pointer was made
@@ -285,6 +288,17 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
      the comparison (h6.c); no switch cures it.  The same comparison alone in main (v1.c) is right.  From b C 31393
      (W65C816 checksum 6FB7D1EB where gcc's and the 65C64's are 66CD7CF3): cvise (reduce.py), 2,481 lines to 107 in
      an hour; cvise again with reduce.py's test, to 54; then by hand (h1, h4, h5, h7 to h8).
+   Since: 4875b38 in HCP65 (2026-12-10), as you asked ("Please fix finding 6 to 9"): the cmp 0 stays when the carry
+   may be read on any way on from its branch (IR816CarryReadFrom): both sides of each branch, 6 deep, past what
+   leaves the carry, until something sets it; a call or a return ends it (nothing called takes the carry, and the
+   carry a function returns with is set at its exit), rep m passes it, a jump or a branch too deep keeps the cmp.
+   k1, k1c, k6, r10 and h8 give g++'s answers on both targets.  Tests: TestIR816BackendPeephole's three new cases;
+   case Diff06CompareWithWideConstant (63 under g++ at -m32 and -m64, clauses.py check).  What it costs, the three
+   65 suites built with 0ffba12 and with the fix, run from one folder (CompilerMeasure.py --size,
+   COMPILER_PROOF_BUILD): the 65C64 the same to the byte and the cycle; the W65C816 TestBaseLib65 +12,202 bytes
+   (0.017%) and +11,072,753 cycles (0.036%), TestStandardLib65 +28,022 (0.058%) and +34,810,085 (0.114%),
+   TestSupportLib65 +30,482 (0.053%) and +87,053,560 (0.057%).  A first version that kept the cmp at any call cost
+   0.3 to 0.8% of the bytes.
 
 
 7. A while loop whose condition toggles a local from a constant is refused
@@ -307,10 +321,19 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
      parameter, F(0) (t11.c), or the loop not entered first by a while that doesn't run (t7.c, t8.c): built and right.
      With the optimiser off (TEST_CPP_DIFFERENTIAL_NO_OPTIMISE) it builds and is right; inlining, stack arguments
      and tail calls off don't cure it.
-   Cause: not looked into.  The IR verifier finds it after the optimiser; which pass, not yet.
+   Cause, found by verifying the IR after every pass (a private build): SimplifyCFG's ThreadPhis.  The loop's head
+   is %0 = phi [0 from the entry], [%1 from the body]; %1 = xor %0, 3; brif %1 != 0.  From the entry the test is
+   known (0 ^ 3 is 3), so ThreadPhis sent the entry straight into the body; but the phi takes %1, made in the head,
+   back from the body, and on the way round from the entry it was never made: the phi went, leaving
+   %2 = xor i16 %2, 3.  ThreadPhis checked that the head's values are used only in it, and its own phi counted.
    From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): b C 76252, refused on both targets.  Shrunk by
    cvise (reduce.py): 2,416 lines to 55 in 1,125 s; then by cvise with only this error as its test, to 16; then by
    hand.  Triaged again with 5437ca93c (HCP65 5b2bdcb): pile d, the compiler's; no switch cures the program as found.
+   Since: f6b4c8b10 (2026-12-10), as you asked ("Please fix finding 6 to 9"): ThreadPhis leaves a block whose phis
+   take one of its own values from another block (IRTakesOwnValue).  t9.c, t9.cpp, t6.c, t7.c and t11.c give
+   g++'s answers on both targets.  Tests: TestIROptimiserThreadedOwnValue (the IR before SimplifyCFG, left as it is;
+   without the fix it doesn't verify); case Diff07ToggledLoop (7, clauses.py check).  The 65C64's code in the three
+   65 suites is the same to the byte with it.
 
 
 8. A static function called before an endless loop isn't written, so the program doesn't link
@@ -337,11 +360,21 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
      loses a second static function, Csmith's safe_rshift_func_uint16_t_u_u, the same way.
    - Cured by the optimiser off, inlining off or stack arguments (TEST_PROJECT65_STACK_ARGUMENTS); tail calls off
      don't cure it.
-   Cause: not looked into.  A guess to check first: the call is inlined, so the unit's unused static function is
-   dropped, but a copy of the call outside the loop is left.
+   Cause: finding 7's, reached across the unit.  F's loop is the same toggle, l_345 ^= ..., which ThreadPhis broke
+   when F was optimised again after inlining (InlineUnit).  A function whose IR stops verifying then keeps the code
+   written for it before; but RemoveDeadArguments had taken Mul's unread parameters, so Mul was written with no
+   register entry, and F's old code called Mul's .ax (or .ab) entry: the link failed.  With stack arguments the
+   label didn't change, so it linked; a callee losing its first parameter but keeping a later one would have been
+   passed the wrong one, quietly.
    From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): a C 95107, refused on both targets.  Shrunk by cvise
    (reduce.py): 2,618 lines to 29 in 2,409 s; then by hand.  Triaged again with 5437ca93c (HCP65 5b2bdcb): pile d,
    cured by the optimiser, inlining or stack arguments off.
+   Since: f6b4c8b10 (2026-12-10), finding 7's fix, as you asked ("Please fix finding 6 to 9"): u3, u4, u5 and the
+   reduced program build on both targets.  And c6ffeae38: a function whose IR stops verifying once inlined is
+   refused, with the verifier's reason, when the interprocedural passes changed what it calls
+   (CIRInterprocedural::IsChanged; CCPP65IRFrontEnd::KeptCodeStale), not kept with code that no longer fits; tried
+   with f6b4c8b10 taken out again: u3 is then refused at its line, "(CPP65IRFrontEndUnit.cpp line 129): @_F__Fl 2:
+   Temporary used before it is defined", not left to the linker.  Test: case Diff08StaticCallBeforeLoop (1).
 
 
 9. On the 65C64, a shift by a negative constant in code that never runs is refused by the assembler
@@ -359,9 +392,18 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    - Cured by inlining off; the optimiser off, stack arguments and tail calls off don't cure it.  Csmith's form is a
      guarded safe_lshift_func_uint8_t_u_s(left, right) given a constant -7, whose guard's UINT8_MAX >> right is
      what is written.
-   Cause: not looked into.  The 65C64's code generator writes a constant shift's amount as it is; a negative one
-   (or, likely, one past the width) should be written as something the assembler takes, as the code never runs.
+   Cause: the 65C64's back end writes a constant shift amount as it is, and the assembler takes 0 to 65,535.  The
+   shift is undefined for those amounts, so the code never runs; a register's amount is read unsigned, and shl and
+   shr leave 0 for one of 64 or more.
    From: night 2026-12-09-1 (commit 0329ff71b, HCP65 0f60444): b C 39910 and b C 60990 (shr A, -96), refused on the
    65C64.  Shrunk by cvise (reduce.py): 2,752 lines to 801 and 2,777 to 832 in an hour each; then by cvise with only
    this error as its test, to 9; then by hand.  Triaged again with 5437ca93c (HCP65 5b2bdcb): pile d, cured by
    inlining off.
+   Since: 00574a9 in HCP65 (2026-12-10), as you asked ("Please fix finding 6 to 9"): a shift by a constant past 64
+   (a negative one read unsigned) is a shift by 64 (CIR65Backend::ClampShiftAmounts, before the code is written).
+   s13.c, and s14.c (negative and too wide amounts, logical, arithmetic and 64 bit, beside ones that run), give
+   g++'s answers on both targets.  Test: case Diff09NegativeShift (58).  The 65C64's code in the three 65 suites is
+   the same to the byte with it.
+   Checks (all four fixes together, a private build of these commits): TestCppCompilerLib 12,255 run, 0 failed;
+   TestCppCompiler65Lib 271,011, 0 failed; TestLibc65 155,337 on the 65C64 and 155,397 on the W65C816, 0 failed;
+   the three 65 suites on both targets passed, the asserts as before; the 24 HCP65 program solutions build.
