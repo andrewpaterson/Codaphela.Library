@@ -86,7 +86,8 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //than the main one runs is told when the debugger says hello and whenever it changes (DM_ProcessorProgram: its file,
 //or none); one given a program while running stops it (DS_Program) before the program runs, so the debugger can give
 //its breakpoints first.  A breakpoint in DEBUG_SPACE_ANY is in every space of the main processor's, never another
-//processor's, and a data breakpoint can't be in another processor's space.  A stop says where each processor is
+//processor's; a data breakpoint in another processor's space watches its memory, and stops when that processor, or
+//another bus master seeing its memory through an alias, reads or writes it.  A stop says where each processor is
 //(SDebugStopped::auiProcessorAddresses) and registers say whose address they hold (SDebugRegisters::uiAddress), so
 //the debugger shows any processor it chooses (version 13); the stop's space and processes are always the main
 //processor's, another's space being its welcome's.

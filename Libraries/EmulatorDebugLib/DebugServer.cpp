@@ -448,11 +448,6 @@ void CDebugServer::ChangeBreakpoint(uint32 uiChange, SDebugBreakpoint* psBreakpo
 		Error(uiType, "No such breakpoint space.");
 		return;
 	}
-	if (psBreakpoint->IsData() && (psBreakpoint->uiSpace != DEBUG_SPACE_ANY) && IsOtherProcessorSpace((size)psBreakpoint->uiSpace - 1))
-	{
-		Error(uiType, "No data breakpoints in another processor's memory.");
-		return;
-	}
 	if (psBreakpoint->IsData())
 	{
 		ChangeDataBreakpoint(uiChange, psBreakpoint, uiType);
@@ -1783,6 +1778,8 @@ void CDebugServer::CheckRun(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A step that another processor stopped, at its breakpoint or after a data
+// breakpoint's access, is that one's stop (StopReason).
 //
 //////////////////////////////////////////////////////////////////////////
 void CDebugServer::StopAfterStep(void)
@@ -1790,6 +1787,10 @@ void CDebugServer::StopAfterStep(void)
 	if (mpcTarget->IsStopped())
 	{
 		Stop(DS_Stopped);
+	}
+	else if (mpcTarget->GetStoppedProcessor() != mpcTarget->GetSelectedProcessor())
+	{
+		Stop(StopReason(DS_Step));
 	}
 	else
 	{

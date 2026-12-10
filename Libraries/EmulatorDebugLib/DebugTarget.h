@@ -176,8 +176,8 @@ struct SDebugProcessorProgram
 //
 //A target with more than one processor (NumProcessors, a computer with coprocessors) has one chosen
 //(SelectProcessor): the registers, the program address, the stack pointer, PeekMemory and PokeMemory, the current
-//space, IsAtBreakpoint and Step are the chosen one's.  Run runs them all and stops at any one's breakpoint;
-//GetStoppedProcessor then says whose.  Step runs the others alongside the chosen one.  Processor 0 is the main one,
+//space, IsAtBreakpoint, GetWatchHit and Step are the chosen one's.  Run runs them all and stops at any one's
+//breakpoint or watched access; GetStoppedProcessor then says whose.  Step runs the others alongside the chosen one.  Processor 0 is the main one,
 //chosen unless another is.  Each other processor has a breakpoint space of its own (GetProcessorSpace), and tells
 //of each program it is given while events are watched (TakeProgramEvent).
 //
