@@ -59,10 +59,10 @@ typedef CArrayTemplate<SDebugBreakpoint>	CArrayDebugBreakpoints;
 //bus master's, CDebugTarget::GetOtherWatchHit) stops if it is an alias of one.  The watches are filled again when
 //the target's aliases move (CDebugTarget::TakeWatchAliasesChanged).
 //
-//A target that can profile counts a program for the debugger (DM_Profile): the server keeps the profiler
-//(mcProfiler), gives it to the target when the program's last part comes, and sends what was counted
-//(DM_ProfileCounts) when the process counted ends, the computer resets or the debugger asks (DM_EndProfile).  If the
-//debugger goes the count is thrown away.
+//A target that can profile counts programs for the debugger (DM_Profile): the server keeps a profiler for each
+//(mcProfilers, by the ID the debugger gives it), gives them to the target when a program's last part comes, and sends
+//what each counted (DM_ProfileCounts, with its ID) when the process it counts ends, or all of them when the computer
+//resets or the debugger asks (DM_EndProfile).  If the debugger goes the counts are thrown away.
 class CDebugServer
 {
 protected:
@@ -87,8 +87,9 @@ protected:
 	uint32				muiStepProcess;	//The process a step or step out started in (GetCurrentProcess): only its code ends one.
 	bool				mbLeftByCall;	//It was left by a call counted in muiCalls (a COP into a kernel): the return into it closes it.
 
-	CDebugProfiler		mcProfiler;
-	CArrayChar			macProfile;		//The program's parts that have come (DM_Profile).
+	CDebugProfilers		mcProfilers;
+	CArrayChar			macProfile;		//The parts of the program coming that have come (DM_Profile).
+	uint32				muiPartProfile;	//Its ID.
 
 public:
 	void				Init(CProcessChannel* pcChannel, CDebugTarget* pcTarget, bool bStopped = true);
@@ -153,6 +154,7 @@ protected:
 	void				Detach(void);
 	void				Profile(void* pvData, size uiSize);
 	void				EndProfile(uint32 uiRequest);
+	void				EndProfiler(CDebugProfiler* pcProfiler, uint32 uiRequest);
 	void				StopProfile(void);
 	bool				RefuseWhileProfiling(uint32 uiType);
 

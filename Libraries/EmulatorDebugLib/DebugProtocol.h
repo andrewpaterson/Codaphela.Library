@@ -73,7 +73,10 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //a program with a code range (a driver, counted in kernel mode, version 11) is counted only in it.
 //It sends what it counted (CAsmProfileCounts' Write, in parts: DM_ProfileCounts) when the process ends, before it
 //says so (DM_ProcessEnded), when the computer resets, or when asked (DM_EndProfile).  A profiled session takes no
-//breakpoints: they are cleared when it starts and refused while it counts.
+//breakpoints: they are cleared when it starts and refused while it counts.  Since version 14 several programs are
+//counted at once, each with an ID the debugger gives it (SDebugProfileData::uiProfile, DEBUG_PROFILE_FIRST to
+//DEBUG_PROFILE_FIRST + DEBUG_MAX_PROFILES - 1): a coprocessor's program in its processor's space beside the main processor's.  Each is
+//sent whole before the next, its counts sent with its ID, and DM_EndProfile ends them all.
 //
 //An emulator whose computer has more than one processor (DEBUG_CAN_PROCESSORS, version 12: a coprocessor board's)
 //lists them in its welcome, the first the main one, each with its name and its breakpoint space (where its
@@ -91,7 +94,7 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //(SDebugStopped::auiProcessorAddresses) and registers say whose address they hold (SDebugRegisters::uiAddress), so
 //the debugger shows any processor it chooses (version 13); the stop's space and processes are always the main
 //processor's, another's space being its welcome's.
-#define DEBUG_PROTOCOL_VERSION		13
+#define DEBUG_PROTOCOL_VERSION		14
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
@@ -392,7 +395,9 @@ struct SDebugRegisters
 //A part of a profile's program (DM_Profile) or counts (DM_ProfileCounts): uiSize bytes at uiOffset of uiTotal, sent in
 //order, each but the last DEBUG_MAX_MEMORY.  DM_Profile's uiSpace (DEBUG_SPACE_ANY or a space's index plus one) and
 //uiProcess (DEBUG_PROCESS_ANY or a process's ID) are where it counts: a kernal's code is counted in the kernel's
-//space, in any process.
+//space, in any process.  uiProfile is which program it is (version 14).
+#define DEBUG_PROFILE_FIRST			1
+#define DEBUG_MAX_PROFILES			8
 struct SDebugProfileData
 {
 	uint32	uiOffset;
@@ -400,7 +405,7 @@ struct SDebugProfileData
 	uint32	uiTotal;
 	uint32	uiSpace;
 	uint32	uiProcess;
-	uint32	uiPadding;
+	uint32	uiProfile;
 };
 
 

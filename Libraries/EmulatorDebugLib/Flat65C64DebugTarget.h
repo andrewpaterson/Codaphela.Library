@@ -91,7 +91,7 @@ public:
 	void			Reset(void) override;
 
 	bool			CanProfile(void) const override;
-	void			SetProfiler(CDebugProfiler* pcProfiler) override;
+	void			SetProfilers(CDebugProfilers* pcProfilers) override;
 
 	size			PeekMemory(uint32 uiAddress, void* pvDest, size uiSize) override;
 	size			PokeMemory(uint32 uiAddress, void* pvSource, size uiSize) override;

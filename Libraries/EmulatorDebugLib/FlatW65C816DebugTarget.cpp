@@ -206,47 +206,59 @@ bool CFlatW65C816DebugTarget::CanProfile(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFlatW65C816DebugTarget::SetProfiler(CDebugProfiler* pcProfiler)
+void CFlatW65C816DebugTarget::SetProfilers(CDebugProfilers* pcProfilers)
 {
-	mpcProfiler = (pcProfiler && pcProfiler->IsCountedIn(DEBUG_SPACE_ANY, DEBUG_PROCESS_ANY)) ? pcProfiler : NULL;
+	mpcProfiler = pcProfilers ? pcProfilers->Find(DEBUG_SPACE_ANY, DEBUG_PROCESS_ANY) : NULL;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// One instruction, described to the profiler (its opcode, S and the
-// frame before and after it, its cycles).  One that didn't run (at a
-// breakpoint) isn't counted, nor an interrupt taken or a cycle waiting.
+// One instruction, described to the profiler (StepW65C816Profiled).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CFlatW65C816DebugTarget::ProfiledStep(void)
 {
+	uint8	uiOpcode;
+
+	uiOpcode = 0xFF;
+	PeekMemory(mcMPU.GetProgramAddress(), &uiOpcode, 1);
+	return StepW65C816Profiled(&mcMPU, uiOpcode, mpcProfiler);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One step of pcMPU's, and the instruction it runs described to
+// pcProfiler: its opcode uiOpcode, S and the frame before and after it,
+// and its cycles.  One that didn't run (at a breakpoint) isn't counted,
+// nor an interrupt taken or a cycle waiting.  As Step, false if it didn't
+// run or a watch stopped it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool StepW65C816Profiled(CFastW65C816* pcMPU, uint8 uiOpcode, CDebugProfiler* pcProfiler)
+{
 	SAsmProfileStep		sStep;
 	uint64				ulliBefore;
-	uint32				uiAddress;
-	uint8				uiOpcode;
 	bool				bStepped;
 	bool				bInstruction;
 
-	uiAddress = mcMPU.GetProgramAddress();
-	uiOpcode = 0xFF;
-	PeekMemory(uiAddress, &uiOpcode, 1);
-	sStep.uiAddress = uiAddress;
-	sStep.uiS = mcMPU.GetS();
-	sStep.uiFrame = mcMPU.GetD();
+	sStep.uiAddress = pcMPU->GetProgramAddress();
+	sStep.uiS = pcMPU->GetS();
+	sStep.uiFrame = pcMPU->GetD();
 	sStep.bCall = CFastW65C816::IsCall(uiOpcode);
 	sStep.bReturn = CFastW65C816::IsReturn(uiOpcode);
 	sStep.bSetsFrame = CFastW65C816::SetsFrame(uiOpcode);
 	sStep.bFrameOperand = CFastW65C816::HasDirectPageOperand(uiOpcode);
-	bInstruction = mcMPU.IsInstructionNext();
-	ulliBefore = mcMPU.NumCycles();
-	bStepped = mcMPU.Step();
-	if (bInstruction && (mcMPU.NumCycles() != ulliBefore))
+	bInstruction = pcMPU->IsInstructionNext();
+	ulliBefore = pcMPU->NumCycles();
+	bStepped = pcMPU->Step();
+	if (bInstruction && (pcMPU->NumCycles() != ulliBefore))
 	{
-		sStep.uiCycles = (uint32)(mcMPU.NumCycles() - ulliBefore);
-		sStep.uiSAfter = mcMPU.GetS();
-		sStep.uiFrameAfter = mcMPU.GetD();
-		mpcProfiler->Record(&sStep);
+		sStep.uiCycles = (uint32)(pcMPU->NumCycles() - ulliBefore);
+		sStep.uiSAfter = pcMPU->GetS();
+		sStep.uiFrameAfter = pcMPU->GetD();
+		pcProfiler->Record(&sStep);
 	}
 	return bStepped;
 }

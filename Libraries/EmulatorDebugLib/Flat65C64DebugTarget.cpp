@@ -269,9 +269,9 @@ bool CFlat65C64DebugTarget::CanProfile(void) const
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CFlat65C64DebugTarget::SetProfiler(CDebugProfiler* pcProfiler)
+void CFlat65C64DebugTarget::SetProfilers(CDebugProfilers* pcProfilers)
 {
-	mpcProfiler = (pcProfiler && pcProfiler->IsCountedIn(DEBUG_SPACE_ANY, DEBUG_PROCESS_ANY)) ? pcProfiler : NULL;
+	mpcProfiler = pcProfilers ? pcProfilers->Find(DEBUG_SPACE_ANY, DEBUG_PROCESS_ANY) : NULL;
 }
 
 

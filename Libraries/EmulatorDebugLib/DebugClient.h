@@ -59,7 +59,8 @@ struct SDebugProcessEvent
 //
 //A profiled run (Profile, given the program's functions and lines where it runs) is counted by the emulator, which
 //sends the counts when it is over (DM_ProfileCounts): NumProfileCounts goes up when they have all come, and
-//GetProfileCounts reads them.
+//GetProfileCounts reads them.  Several programs may be counted at once (version 14), each with its ID (uiProfile,
+//DEBUG_PROFILE_FIRST up), and each's counts are kept apart.
 //
 //A request that moves the processor is always answered by its state (DM_Stopped or DM_Running) or an error, so
 //IsBusy says whether the last such request is still to be answered: no other should be sent until it has been.
@@ -123,8 +124,8 @@ protected:
 	CChars				mszError;
 	size				muiNumErrors;
 
-	CArrayChar			macProfileCounts;		//The counts' parts that have come (DM_ProfileCounts).
-	size				muiProfileCountsSize;	//The last counts', once they have all come.
+	CArrayChar			macProfileCounts[DEBUG_MAX_PROFILES];		//Each ID's counts' parts that have come (DM_ProfileCounts).
+	size				mauiProfileCountsSize[DEBUG_MAX_PROFILES];	//Its last counts', once they have all come.
 	size				muiNumProfileCounts;
 
 public:
@@ -155,7 +156,7 @@ public:
 	uint32				WriteMemory(uint32 uiAddress, void* pvData, size uiSize, uint32 uiSpace = DEBUG_SPACE_ANY);
 	uint32				Disassemble(uint32 uiAddress, size uiCount, uint32 uiLand = DEBUG_NO_ADDRESS, uint32 uiProcessor = DEBUG_PROCESSOR_MAIN);
 	uint32				Detach(void);
-	uint32				Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY);
+	uint32				Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace = DEBUG_SPACE_ANY, uint32 uiProcess = DEBUG_PROCESS_ANY, uint32 uiProfile = DEBUG_PROFILE_FIRST);
 	uint32				EndProfile(void);
 	uint32				Quit(void);
 
@@ -229,7 +230,8 @@ public:
 	size				NumErrors(void);
 
 	size				NumProfileCounts(void);
-	bool				GetProfileCounts(CAsmProfileCounts* pcDest);
+	bool				GetProfileCounts(CAsmProfileCounts* pcDest, uint32 uiProfile = DEBUG_PROFILE_FIRST);
+	bool				HasProfileCounts(uint32 uiProfile);
 
 protected:
 	void				Handle(uint32 uiType, uint8* puiData, size uiSize);

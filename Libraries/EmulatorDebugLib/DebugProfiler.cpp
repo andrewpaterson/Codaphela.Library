@@ -17,6 +17,7 @@ GNU Lesser General Public License for more details.
 You should have received a copy of the GNU Lesser General Public License
 along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/MemoryFile.h"
 #include "DebugTarget.h"
@@ -33,6 +34,7 @@ void CDebugProfiler::Init(void)
 	mcCounts.Init();
 	muiSpace = DEBUG_SPACE_ANY;
 	muiProcess = DEBUG_PROCESS_ANY;
+	muiProfile = DEBUG_PROFILE_FIRST;
 	mbCounting = false;
 }
 
@@ -53,11 +55,11 @@ void CDebugProfiler::Kill(void)
 //
 // Counts the program written in pvProgram (CAsmProfileProgram's Write)
 // from now, in uiSpace (DEBUG_SPACE_ANY or a breakpoint space's index plus
-// one) and uiProcess (DEBUG_PROCESS_ANY or a process).  False if it isn't
-// a program, or one is being counted.
+// one) and uiProcess (DEBUG_PROCESS_ANY or a process), as uiProfile.
+// False if it isn't a program, or one is being counted.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDebugProfiler::Start(void* pvProgram, size uiSize, uint32 uiSpace, uint32 uiProcess)
+bool CDebugProfiler::Start(void* pvProgram, size uiSize, uint32 uiSpace, uint32 uiProcess, uint32 uiProfile)
 {
 	if (mbCounting)
 	{
@@ -74,6 +76,7 @@ bool CDebugProfiler::Start(void* pvProgram, size uiSize, uint32 uiSpace, uint32 
 	mcCounter.Init(&mcProgram, &mcCounts);
 	muiSpace = uiSpace;
 	muiProcess = uiProcess;
+	muiProfile = uiProfile;
 	mbCounting = true;
 	return true;
 }
@@ -143,6 +146,175 @@ void CDebugProfiler::Record(SAsmProfileStep* psStep)
 bool CDebugProfiler::IsCounting(void) const		{ return mbCounting; }
 uint32 CDebugProfiler::GetSpace(void) const		{ return muiSpace; }
 uint32 CDebugProfiler::GetProcess(void) const	{ return muiProcess; }
+uint32 CDebugProfiler::GetProfile(void) const	{ return muiProfile; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugProfilers::Init(void)
+{
+	size	i;
+
+	for (i = 0; i < DEBUG_MAX_PROFILES; i++)
+	{
+		macProfilers[i].Init();
+		mapcCounting[i] = NULL;
+	}
+	muiCounting = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugProfilers::Kill(void)
+{
+	size	i;
+
+	for (i = 0; i < DEBUG_MAX_PROFILES; i++)
+	{
+		macProfilers[i].Kill();
+	}
+	muiCounting = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Counts the program in pvProgram as uiProfile, in uiSpace and uiProcess
+// (CDebugProfiler::Start).  NULL if that ID is counting already, all
+// DEBUG_MAX_PROFILES are, or it isn't a program.
+//
+//////////////////////////////////////////////////////////////////////////
+CDebugProfiler* CDebugProfilers::Start(uint32 uiProfile, void* pvProgram, size uiSize, uint32 uiSpace, uint32 uiProcess)
+{
+	CDebugProfiler*	pcProfiler;
+	size			i;
+
+	if (Get(uiProfile) != NULL)
+	{
+		return NULL;
+	}
+	pcProfiler = NULL;
+	for (i = 0; (i < DEBUG_MAX_PROFILES) && (pcProfiler == NULL); i++)
+	{
+		if (!macProfilers[i].IsCounting())
+		{
+			pcProfiler = &macProfilers[i];
+		}
+	}
+	if ((pcProfiler == NULL) || !pcProfiler->Start(pvProgram, uiSize, uiSpace, uiProcess, uiProfile))
+	{
+		return NULL;
+	}
+	mapcCounting[muiCounting] = pcProfiler;
+	muiCounting++;
+	return pcProfiler;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcProfiler's count is over: written to pacCounts (CDebugProfiler::End).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugProfilers::End(CDebugProfiler* pcProfiler, CArrayChar* pacCounts)
+{
+	Forget(pcProfiler);
+	return pcProfiler->End(pacCounts);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every count is over and thrown away.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugProfilers::Stop(void)
+{
+	size	i;
+
+	for (i = 0; i < DEBUG_MAX_PROFILES; i++)
+	{
+		macProfilers[i].Stop();
+	}
+	muiCounting = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pcProfiler no longer counts: taken out of the ones counting.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDebugProfilers::Forget(CDebugProfiler* pcProfiler)
+{
+	size	i;
+
+	for (i = 0; i < muiCounting; i++)
+	{
+		if (mapcCounting[i] == pcProfiler)
+		{
+			memmove(&mapcCounting[i], &mapcCounting[i + 1], (muiCounting - i - 1) * sizeof(CDebugProfiler*));
+			muiCounting--;
+			return;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one counting where an instruction run in uiSpace and uiProcess is
+// counted (CDebugProfiler::IsCountedIn), the first started if more than
+// one; NULL if none.
+//
+//////////////////////////////////////////////////////////////////////////
+CDebugProfiler* CDebugProfilers::Find(uint32 uiSpace, uint32 uiProcess) const
+{
+	size	i;
+
+	for (i = 0; i < muiCounting; i++)
+	{
+		if (mapcCounting[i]->IsCountedIn(uiSpace, uiProcess))
+		{
+			return mapcCounting[i];
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The one counting as uiProfile, NULL if none.
+//
+//////////////////////////////////////////////////////////////////////////
+CDebugProfiler* CDebugProfilers::Get(uint32 uiProfile) const
+{
+	size	i;
+
+	for (i = 0; i < muiCounting; i++)
+	{
+		if (mapcCounting[i]->GetProfile() == uiProfile)
+		{
+			return mapcCounting[i];
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugProfilers::IsCounting(void) const					{ return muiCounting != 0; }
+size CDebugProfilers::NumCounting(void) const					{ return muiCounting; }
+CDebugProfiler* CDebugProfilers::GetCounting(size uiIndex) const	{ return (uiIndex < muiCounting) ? mapcCounting[uiIndex] : NULL; }
 
 
 //////////////////////////////////////////////////////////////////////////

@@ -338,7 +338,7 @@ bool CDebugTarget::TakeProgramEvent(SDebugProcessorProgram* psDest)	{ return fal
 //
 //////////////////////////////////////////////////////////////////////////
 bool CDebugTarget::CanProfile(void) const								{ return false; }
-void CDebugTarget::SetProfiler(CDebugProfiler* pcProfiler)			{}
+void CDebugTarget::SetProfilers(CDebugProfilers* pcProfilers)		{}
 
 
 //////////////////////////////////////////////////////////////////////////

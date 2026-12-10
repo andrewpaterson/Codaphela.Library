@@ -72,7 +72,7 @@ public:
 	void			Reset(void) override;
 
 	bool			CanProfile(void) const override;
-	void			SetProfiler(CDebugProfiler* pcProfiler) override;
+	void			SetProfilers(CDebugProfilers* pcProfilers) override;
 
 	size			PeekMemory(uint32 uiAddress, void* pvDest, size uiSize) override;
 	size			PokeMemory(uint32 uiAddress, void* pvSource, size uiSize) override;
@@ -83,6 +83,11 @@ protected:
 	static uint8	ReadByte(void* pvContext, uint32 uiAddress);
 	static void		WriteByte(void* pvContext, uint32 uiAddress, uint8 uiValue);
 };
+
+
+//One instruction of pcMPU's, described to pcProfiler from uiOpcode (the byte at its program address, read by the caller
+//from wherever its memory is): the flat target's, the HCP65's CPU's and its coprocessors'.
+bool StepW65C816Profiled(CFastW65C816* pcMPU, uint8 uiOpcode, CDebugProfiler* pcProfiler);
 
 
 #endif // __FLAT_W65C816_DEBUG_TARGET_H__

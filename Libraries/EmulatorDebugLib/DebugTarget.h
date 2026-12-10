@@ -87,6 +87,7 @@ struct SDebugInstruction
 
 class CDebugTarget;
 class CDebugProfiler;
+class CDebugProfilers;
 
 
 //Knows a processor's instructions: the one place a debugger learns them from.  It lives with whatever knows the
@@ -181,9 +182,10 @@ struct SDebugProcessorProgram
 //chosen unless another is.  Each other processor has a breakpoint space of its own (GetProcessorSpace), and tells
 //of each program it is given while events are watched (TakeProgramEvent).
 //
-//A target that can profile (CanProfile) is given a profiler while a program is counted (SetProfiler, NULL when it
-//is over) and gives it each instruction it runs where the profiler counts (CDebugProfiler::IsCountedIn), described
-//from the processor, as it runs: Run and Step both.
+//A target that can profile (CanProfile) is given the programs counted (SetProfilers, again whenever one starts or
+//ends, NULL when none is) and gives each instruction it runs to the one that counts where it runs
+//(CDebugProfilers::Find), described from the processor, as it runs: Run and Step both.  Another processor's program
+//is counted in its space.
 class CDebugTarget
 {
 public:
@@ -231,7 +233,7 @@ public:
 	virtual uint32				GetCurrentProcess(void) const;
 	virtual uint32				GetUserProcess(void) const;
 	virtual bool				CanProfile(void) const;
-	virtual void				SetProfiler(CDebugProfiler* pcProfiler);
+	virtual void				SetProfilers(CDebugProfilers* pcProfilers);
 
 	virtual size				NumProcessors(void) const;
 	virtual const char*			GetProcessorTitle(size uiProcessor);

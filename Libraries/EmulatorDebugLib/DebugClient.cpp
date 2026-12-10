@@ -31,6 +31,8 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //////////////////////////////////////////////////////////////////////////
 void CDebugClient::Init(CProcessChannel* pcChannel)
 {
+	size	i;
+
 	mpcChannel = pcChannel;
 	mpuiMessage = (uint8*)malloc(DEBUG_MAX_MESSAGE);
 	meState = DCS_Connecting;
@@ -81,8 +83,11 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	mszError.Init();
 	muiNumErrors = 0;
 
-	macProfileCounts.Init();
-	muiProfileCountsSize = 0;
+	for (i = 0; i < DEBUG_MAX_PROFILES; i++)
+	{
+		macProfileCounts[i].Init();
+		mauiProfileCountsSize[i] = 0;
+	}
 	muiNumProfileCounts = 0;
 }
 
@@ -93,7 +98,12 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 //////////////////////////////////////////////////////////////////////////
 void CDebugClient::Kill(void)
 {
-	macProfileCounts.Kill();
+	size	i;
+
+	for (i = 0; i < DEBUG_MAX_PROFILES; i++)
+	{
+		macProfileCounts[i].Kill();
+	}
 	masModules.Kill();
 	masProcessEvents.Kill();
 	masProcesses.Kill();
@@ -471,12 +481,13 @@ uint32 CDebugClient::Detach(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Counts pcProgram as it runs, its addresses where it runs, in uiSpace
-// (DEBUG_SPACE_ANY or a space's index plus one) and uiProcess: sent in
-// parts (DM_Profile), the ID of the last returned.  The emulator clears
-// its breakpoints and takes none while it counts.
+// (DEBUG_SPACE_ANY or a space's index plus one) and uiProcess, as
+// uiProfile: sent in parts (DM_Profile), the ID of the last request
+// returned.  The emulator clears its breakpoints and takes none while it
+// counts.
 //
 //////////////////////////////////////////////////////////////////////////
-uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint32 uiProcess)
+uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint32 uiProcess, uint32 uiProfile)
 {
 	SDebugProfileData*	psData;
 	CArrayChar			acProgram;
@@ -506,6 +517,7 @@ uint32 CDebugClient::Profile(CAsmProfileProgram* pcProgram, uint32 uiSpace, uint
 		psData->uiTotal = (uint32)acProgram.NumElements();
 		psData->uiSpace = uiSpace;
 		psData->uiProcess = uiProcess;
+		psData->uiProfile = uiProfile;
 		memcpy(&psData[1], acProgram.GetData() + uiDone, uiPart);
 		uiRequest = Send(DM_Profile, psData, sizeof(SDebugProfileData) + uiPart);
 		if (uiRequest == 0)
@@ -738,24 +750,32 @@ void CDebugClient::Program(void* pvData, size uiSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A part of a profiled run's counts: once they have all come they are
-// kept (GetProfileCounts) and NumProfileCounts goes up.  A part out of
-// order starts them again.
+// A part of a profiled run's counts, of its ID's: once they have all
+// come they are kept (GetProfileCounts) and NumProfileCounts goes up.  A
+// part out of order starts them again.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDebugClient::ProfileCounts(void* pvData, size uiSize)
 {
 	SDebugProfileData*	psData;
+	CArrayChar*			pacCounts;
+	size				uiIndex;
 
 	if (uiSize < sizeof(SDebugProfileData))
 	{
 		return;
 	}
 	psData = (SDebugProfileData*)pvData;
-	if ((psData->uiOffset == 0) || ((size)psData->uiOffset != macProfileCounts.NumElements()) || (muiProfileCountsSize != 0))
+	if ((psData->uiProfile < DEBUG_PROFILE_FIRST) || (psData->uiProfile >= DEBUG_PROFILE_FIRST + DEBUG_MAX_PROFILES))
 	{
-		macProfileCounts.ReInit();
-		muiProfileCountsSize = 0;
+		return;
+	}
+	uiIndex = psData->uiProfile - DEBUG_PROFILE_FIRST;
+	pacCounts = &macProfileCounts[uiIndex];
+	if ((psData->uiOffset == 0) || ((size)psData->uiOffset != pacCounts->NumElements()) || (mauiProfileCountsSize[uiIndex] != 0))
+	{
+		pacCounts->ReInit();
+		mauiProfileCountsSize[uiIndex] = 0;
 		if (psData->uiOffset != 0)
 		{
 			return;
@@ -763,13 +783,13 @@ void CDebugClient::ProfileCounts(void* pvData, size uiSize)
 	}
 	if ((psData->uiSize > uiSize - sizeof(SDebugProfileData)) || ((uint64)psData->uiOffset + psData->uiSize > psData->uiTotal))
 	{
-		macProfileCounts.ReInit();
+		pacCounts->ReInit();
 		return;
 	}
-	macProfileCounts.Add((char*)&psData[1], psData->uiSize);
-	if (macProfileCounts.NumElements() == psData->uiTotal)
+	pacCounts->Add((char*)&psData[1], psData->uiSize);
+	if (pacCounts->NumElements() == psData->uiTotal)
 	{
-		muiProfileCountsSize = psData->uiTotal;
+		mauiProfileCountsSize[uiIndex] = psData->uiTotal;
 		muiNumProfileCounts++;
 	}
 }
@@ -777,17 +797,38 @@ void CDebugClient::ProfileCounts(void* pvData, size uiSize)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The last profiled run's counts, read into pcDest (Init).  False if none
-// have come, or they aren't counts.
+// The last counts of uiProfile's program, read into pcDest (Init).  False
+// if none have come, or they aren't counts.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CDebugClient::GetProfileCounts(CAsmProfileCounts* pcDest)
+bool CDebugClient::GetProfileCounts(CAsmProfileCounts* pcDest, uint32 uiProfile)
 {
-	if ((muiNumProfileCounts == 0) || (muiProfileCountsSize != macProfileCounts.NumElements()))
+	size	uiIndex;
+
+	if (!HasProfileCounts(uiProfile))
 	{
 		return false;
 	}
-	return ReadDebugProfileCounts(pcDest, macProfileCounts.GetData(), macProfileCounts.NumElements());
+	uiIndex = uiProfile - DEBUG_PROFILE_FIRST;
+	return ReadDebugProfileCounts(pcDest, macProfileCounts[uiIndex].GetData(), macProfileCounts[uiIndex].NumElements());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether uiProfile's counts have all come.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDebugClient::HasProfileCounts(uint32 uiProfile)
+{
+	size	uiIndex;
+
+	if ((uiProfile < DEBUG_PROFILE_FIRST) || (uiProfile >= DEBUG_PROFILE_FIRST + DEBUG_MAX_PROFILES))
+	{
+		return false;
+	}
+	uiIndex = uiProfile - DEBUG_PROFILE_FIRST;
+	return (mauiProfileCountsSize[uiIndex] != 0) && (mauiProfileCountsSize[uiIndex] == macProfileCounts[uiIndex].NumElements());
 }
 
 
