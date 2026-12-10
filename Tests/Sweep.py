@@ -4,7 +4,7 @@
 #
 #   python Sweep.py [-only <text>,...] [-configs Release|x64,...] [-skip <suite>,...] [-new] [-builds N] [-cores N]
 #
-# An item is a solution in one configuration: built (MSBuild -m:2), then its suites run.  Each configuration has a
+# An item is a solution in one configuration: built (MSBuild -m:2, with SweepBuild.props's changes), then its suites run.  Each configuration has a
 # builder doing its items one after another, and up to -builds of them (3 unless given) build at once: two builds of
 # one configuration would share the libraries' intermediate folders (BaseLib\Release\ and so on), two of different
 # configurations don't.  A built item's suites run as soon as nothing else is running in their directories (a suite
@@ -33,6 +33,7 @@ RESULTS = os.path.join(OUTPUT, "SweepResults.txt")
 PAUSE = os.path.join(OUTPUT, "Sweep.pause")
 MSBUILD = r"C:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe"
 RUN_PARALLEL = os.path.join(HERE, "RunParallel.py")
+BUILD_PROPS = os.path.join(HERE, "SweepBuild.props")	#What the sweep's builds change from Common.props (no browse information).
 PARALLEL = []				#By exe: the suites run side by side in parts, by RunParallel.py, as many processes as their weight.
 BUILD_FREE = 3 << 30		#A build needs this much memory free to start...
 RUN_FREE = 2 << 30			#...and a suite this much.
@@ -239,6 +240,7 @@ class CSweep:
 				os.makedirs(BuildsDir(), exist_ok=True)
 				szLog = os.path.join(BuildsDir(), szKey.replace("|", "-") + ".log")
 				sResult = subprocess.run([MSBUILD, szSolution, "-m:2", "-nodeReuse:false", "-p:Configuration=" + szBuild, "-p:Platform=" + SOLUTION_PLATFORMS[szPlatform],
+										  "-p:ForceImportBeforeCppTargets=" + BUILD_PROPS,
 										  "-v:m", "-nologo", "-flp:LogFile=%s;Verbosity=normal;Encoding=UTF-8" % szLog],
 										 capture_output=True, text=True, errors="replace")
 				szOutput = sResult.stdout + sResult.stderr

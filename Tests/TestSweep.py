@@ -17,6 +17,7 @@ class CStandIns:
 		self.dSeconds = dSeconds			#Seconds a suite (by its name and arguments) runs, 0.05 if not given.
 		self.aRuns = []						#(what, configuration, began, ended).
 		self.aszLogs = []
+		self.aszBuildCommands = []
 		self.cLock = threading.Lock()
 
 	def Run(self, aszCommand, cwd=None, env=None, **_):
@@ -25,6 +26,7 @@ class CStandIns:
 			szConfig = [x for x in aszCommand if x.startswith("-p:Configuration=")][0].split("=")[1]
 			szPlatform = {"MSVC-x64": "x64", "MSVC-x86": "Win32"}[[x for x in aszCommand if x.startswith("-p:Platform=")][0].split("=")[1]]
 			szWhat = "build " + os.path.basename(aszCommand[1])
+			self.aszBuildCommands.append(aszCommand)
 			szKey = szConfig + "|" + szPlatform
 			time.sleep(0.05)
 			iCode = 1 if (os.path.basename(aszCommand[1]), szKey) in self.asFailBuilds else 0
@@ -105,6 +107,18 @@ class TestSweep(unittest.TestCase):
 		self.assertLessEqual(cStandIns.Find("TestB")[3], cStandIns.Find("TestC")[2])
 		self.assertEqual(["Log.txt", "Log.txt"], cStandIns.aszLogs)
 		self.assertRegex(asDone["TestBC.sln|Release|x64"], r"; TestB: exit 0.*; TestC: exit 0")
+
+	def testBuildsTakeSweepBuildProps(self):
+		#Every build reads SweepBuild.props after the projects (no browse information), which is there and turns it off.
+		cStandIns = CStandIns(set(), {})
+		self.Sweep([self.Solution("TestB", [("TestB", "TestB", [])], ["Release|x64", "Debug|x64"])], [], cStandIns)
+		self.assertEqual(2, len(cStandIns.aszBuildCommands))
+		for aszCommand in cStandIns.aszBuildCommands:
+			self.assertIn("-p:ForceImportBeforeCppTargets=" + Sweep.BUILD_PROPS, aszCommand)
+		with open(Sweep.BUILD_PROPS, encoding="utf-8") as f:
+			szProps = f.read()
+		self.assertIn("<BrowseInformation>false</BrowseInformation>", szProps)
+		self.assertIn("<PreserveSbr>false</PreserveSbr>", szProps)
 
 	def testItemWeight(self):
 		#Suites run together weigh what they add up to; others what the heaviest weighs.

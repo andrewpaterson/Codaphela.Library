@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What the sweep's builds change from Common.props: Sweep.py gives it to MSBuild as ForceImportBeforeCppTargets, so it
+  is read after the projects and their sheets, for the sweep's builds only.
+
+  No browse information (the user, 2026-12-10): BSCMake made every library's .bsc again in every solution, most of a
+  Debug build that compiles nothing (TestWindowLib Debug|x64 from an empty output folder: 42 s with it, 4.7 s without).
+  The compile command differs from Visual Studio's without /FR, so a Debug build in Visual Studio after a sweep compiles
+  its libraries again, and the next sweep what Visual Studio built.
+-->
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <BrowseInformation>false</BrowseInformation>
+    </ClCompile>
+    <Bscmake>
+      <PreserveSbr>false</PreserveSbr>
+    </Bscmake>
+  </ItemDefinitionGroup>
+</Project>
