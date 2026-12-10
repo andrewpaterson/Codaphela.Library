@@ -81,9 +81,11 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //processor of a computer of many coprocessors (an HCP65 with a Coprocessor Board in each slot).
 //
 //An emulator whose computer has more than one processor (DEBUG_CAN_PROCESSORS, version 12: a coprocessor board's)
-//lists them in its welcome, the first the main one, each with its name and its breakpoint space (where its
-//breakpoints go and its memory is read; DEBUG_SPACE_ANY for the main processor, whose spaces are its modes').  They
-//are all of the welcome's processor kind, with its registers.  The requests that read or move a processor
+//lists them in its welcome (since version 16 up to 64, and 64 spaces: an HCP65 with three main processors and a
+//Coprocessor Board in every other slot has 51 and 54), the first the main one, each with its name and its
+//breakpoint space (where its breakpoints go and its memory is read; DEBUG_SPACE_ANY for the main processor, whose
+//spaces are its modes').
+//They are all of the welcome's processor kind, with its registers.  The requests that read or move a processor
 //(DM_ReadRegisters, DM_WriteRegister, DM_Step, DM_StepRange, DM_StepOver, DM_StepOut, DM_Disassemble) name one, 0 the
 //main one; DM_Continue and DM_Pause are the whole computer's.  Any stop stops them all, and says which processor it
 //is of (SDebugStopped::uiProcessor: the one at the breakpoint, the one stepped, otherwise the main one) with that
@@ -95,8 +97,10 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 //another bus master seeing its memory through an alias, reads or writes it.  A stop says where each processor is
 //(SDebugStopped::auiProcessorAddresses) and registers say whose address they hold (SDebugRegisters::uiAddress), so
 //the debugger shows any processor it chooses (version 13); the stop's space and processes are always the main
-//processor's, another's space being its welcome's.
-#define DEBUG_PROTOCOL_VERSION		15
+//processor's, and since version 16 each processor's are beside its address (auiProcessorSpaces,
+//auiProcessorProcesses, auiProcessorUserProcesses: an HCP65's MPU1 and MPU2 have modes and processes too; another
+//processor's is its welcome's space and no process).
+#define DEBUG_PROTOCOL_VERSION		16
 #define DEBUG_PROCESSOR_NAME_SIZE	32
 #define DEBUG_MAX_REGISTERS			16
 #define DEBUG_MAX_MEMORY			0x8000		//The most bytes a Load, WriteMemory or Memory message carries.
@@ -106,8 +110,8 @@ along with Codaphela EmulatorDebugLib.  If not, see <http://www.gnu.org/licenses
 #define DEBUG_MAX_TEXT				256
 #define DEBUG_MAX_MESSAGE			(sizeof(SDebugHeader) + sizeof(SDebugMemoryList) + DEBUG_MAX_MEMORY_RANGES * sizeof(SDebugMemoryRange) + DEBUG_MAX_MEMORY)
 #define DEBUG_NO_ADDRESS			0xFFFFFFFF
-#define DEBUG_MAX_SPACES			12			//A kernel, user mode and a coprocessor board's processors.
-#define DEBUG_MAX_PROCESSORS		9			//The main one and two boards of four.
+#define DEBUG_MAX_SPACES			64			//Each main processor's kernel and user modes and every coprocessor's (version 16).
+#define DEBUG_MAX_PROCESSORS		64			//An HCP65's three main processors and 48 coprocessors, with room (version 16).
 #define DEBUG_SPACE_NAME_SIZE		16
 
 
@@ -375,7 +379,9 @@ struct SDebugStopped
 	uint32	uiProcessor;	//The processor the stop is of (its registers, address and space); 0 the main one.
 	uint32	uiPadding;
 	uint32	auiProcessorAddresses[DEBUG_MAX_PROCESSORS];	//Each processor's program address (where each is stopped).
-	uint32	uiPadding2;
+	uint32	auiProcessorSpaces[DEBUG_MAX_PROCESSORS];		//Each processor's space, as uiSpace; DEBUG_SPACE_ANY if none (version 16).
+	uint32	auiProcessorProcesses[DEBUG_MAX_PROCESSORS];	//Each processor's process, as uiProcess (version 16).
+	uint32	auiProcessorUserProcesses[DEBUG_MAX_PROCESSORS];	//Each processor's user process, as uiUserProcess (version 16).
 };
 
 

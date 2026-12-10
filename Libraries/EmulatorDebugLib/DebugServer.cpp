@@ -1760,20 +1760,31 @@ void CDebugServer::FillStopPlace(SDebugStopped* psStopped)
 //////////////////////////////////////////////////////////////////////////
 //
 // Where each processor is stopped, for a stop (the first
-// DEBUG_MAX_PROCESSORS), each chosen in turn and the chosen one again.
+// DEBUG_MAX_PROCESSORS): its address, space, process and user process,
+// each chosen in turn and the chosen one again.  One that can't be
+// chosen, or isn't there, is in no space or process.
 //
 //////////////////////////////////////////////////////////////////////////
-void CDebugServer::FillProcessorAddresses(uint32* puiDest)
+void CDebugServer::FillProcessorPlaces(SDebugStopped* psStopped)
 {
 	size	uiChosen;
 	size	i;
 
+	for (i = 0; i < DEBUG_MAX_PROCESSORS; i++)
+	{
+		psStopped->auiProcessorSpaces[i] = DEBUG_SPACE_ANY;
+		psStopped->auiProcessorProcesses[i] = DEBUG_PROCESS_ANY;
+		psStopped->auiProcessorUserProcesses[i] = DEBUG_PROCESS_ANY;
+	}
 	uiChosen = mpcTarget->GetSelectedProcessor();
 	for (i = 0; (i < mpcTarget->NumProcessors()) && (i < DEBUG_MAX_PROCESSORS); i++)
 	{
 		if (mpcTarget->SelectProcessor(i))
 		{
-			puiDest[i] = mpcTarget->GetProgramAddress();
+			psStopped->auiProcessorAddresses[i] = mpcTarget->GetProgramAddress();
+			psStopped->auiProcessorSpaces[i] = mpcTarget->GetCurrentSpace();
+			psStopped->auiProcessorProcesses[i] = mpcTarget->GetCurrentProcess();
+			psStopped->auiProcessorUserProcesses[i] = mpcTarget->GetUserProcess();
 		}
 	}
 	mpcTarget->SelectProcessor(uiChosen);
@@ -1884,7 +1895,7 @@ void CDebugServer::Stop(EDebugStop eReason)
 	psStopped->uiAddress = mpcTarget->GetProgramAddress();
 	psStopped->uiProcessor = (uint32)mpcTarget->GetSelectedProcessor();
 	FillStopPlace(psStopped);
-	FillProcessorAddresses(psStopped->auiProcessorAddresses);
+	FillProcessorPlaces(psStopped);
 	if (eReason == DS_Break)
 	{
 		psStopped->uiDataAddress = muiBreakAddress;

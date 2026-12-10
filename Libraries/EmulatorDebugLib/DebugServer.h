@@ -126,7 +126,7 @@ protected:
 	void				SendModule(SDebugModule* psModule);
 	void				SendProgram(SDebugProcessorProgram* psProgram);
 	void				FillStopPlace(SDebugStopped* psStopped);
-	void				FillProcessorAddresses(uint32* puiDest);
+	void				FillProcessorPlaces(SDebugStopped* psStopped);
 	bool				Choose(uint32 uiType, uint32 uiProcessor);
 	bool				ChooseIn(uint32 uiType, void* pvData, size uiSize);
 	bool				IsInSpace(uint32 uiBreakpointSpace, size uiSpace);

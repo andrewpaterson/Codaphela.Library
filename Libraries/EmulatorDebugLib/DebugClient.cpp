@@ -62,6 +62,9 @@ void CDebugClient::Init(CProcessChannel* pcChannel)
 	muiValuesProcessor = DEBUG_PROCESSOR_MAIN;
 	muiValuesAddress = 0;
 	memset(mauiStopAddresses, 0, sizeof(mauiStopAddresses));
+	memset(mauiStopSpaces, 0, sizeof(mauiStopSpaces));
+	memset(mauiStopProcesses, 0xFF, sizeof(mauiStopProcesses));
+	memset(mauiStopUserProcesses, 0xFF, sizeof(mauiStopUserProcesses));
 	muiStopDataAddress = 0;
 	mbStopDataWrite = false;
 	muiStopDataBreakpoint = 0;
@@ -924,6 +927,9 @@ void CDebugClient::Stopped(uint32 uiRequest, void* pvData, size uiSize)
 	muiValuesProcessor = psStopped->uiProcessor;
 	muiValuesAddress = psStopped->uiAddress;
 	memcpy(mauiStopAddresses, psStopped->auiProcessorAddresses, sizeof(mauiStopAddresses));
+	memcpy(mauiStopSpaces, psStopped->auiProcessorSpaces, sizeof(mauiStopSpaces));
+	memcpy(mauiStopProcesses, psStopped->auiProcessorProcesses, sizeof(mauiStopProcesses));
+	memcpy(mauiStopUserProcesses, psStopped->auiProcessorUserProcesses, sizeof(mauiStopUserProcesses));
 	muiStopDataAddress = psStopped->uiDataAddress;
 	mbStopDataWrite = psStopped->uiDataWrite != 0;
 	muiStopDataBreakpoint = psStopped->uiDataBreakpoint;
@@ -1306,6 +1312,9 @@ uint32 CDebugClient::GetStopProcess(void) const				{ return muiStopProcess; }
 uint32 CDebugClient::GetStopUserProcess(void) const			{ return muiStopUserProcess; }
 uint32 CDebugClient::GetStopProcessor(void) const				{ return muiStopProcessor; }
 uint32 CDebugClient::GetProcessorStopAddress(size uiProcessor) const	{ return (uiProcessor < DEBUG_MAX_PROCESSORS) ? mauiStopAddresses[uiProcessor] : 0; }
+uint32 CDebugClient::GetProcessorStopSpace(size uiProcessor) const		{ return (uiProcessor < DEBUG_MAX_PROCESSORS) ? mauiStopSpaces[uiProcessor] : DEBUG_SPACE_ANY; }
+uint32 CDebugClient::GetProcessorStopProcess(size uiProcessor) const	{ return (uiProcessor < DEBUG_MAX_PROCESSORS) ? mauiStopProcesses[uiProcessor] : DEBUG_PROCESS_ANY; }
+uint32 CDebugClient::GetProcessorStopUserProcess(size uiProcessor) const	{ return (uiProcessor < DEBUG_MAX_PROCESSORS) ? mauiStopUserProcesses[uiProcessor] : DEBUG_PROCESS_ANY; }
 uint32 CDebugClient::GetRegistersProcessor(void) const			{ return muiValuesProcessor; }
 uint32 CDebugClient::GetRegistersAddress(void) const			{ return muiValuesAddress; }
 uint32 CDebugClient::GetStopDataAddress(void) const			{ return muiStopDataAddress; }
