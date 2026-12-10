@@ -1,0 +1,135 @@
+Status: not started 2026-12-10 — planned, Q1 to Q4 answered; nothing built
+Next: step 0, a picture of every line drawn today, to compare each step against
+
+Stroke plan
+===========
+
+SupportLib draws a thick line in five places, each its own way, and the callers that draw a line of several pieces
+draw each piece as a path of its own, so the pieces' anti-aliased edges are blended twice where they overlap.  This
+plan makes one stroke builder, moves every line onto it, and clears up the smaller smells found beside it.  The design
+page is Docs/libraries/supportlib/images.md ("Drawing on an image" and "Vector drawing").
+
+
+What is there now
+-----------------
+Layers (each correct, and kept):
+  CCoverageRasteriser   AddLine, AddQuadratic: integer area coverage.  AddQuadratic is TrueType's alone.
+  CVectorRasteriser     AddLine, AddArc: places a path in pixels and flattens its arcs on the shared angle grid.
+  CVectorPath           LineTo, ArcTo, CubicTo (flattened as it is added), AddCircle, AddPolygon.
+  VectorShapes.h        AddVectorStroke, AddVectorArcStroke, rings, sectors, rectangles, VectorLevelCubic,
+                        VectorCubicPoint.
+  CImageDraw            aliased DrawLine, DrawHorizontalLine, DrawVerticalLine, DrawBox; anti-aliased DrawStroke,
+                        DrawCircle, DrawSector, DrawRing, DrawSemicircle, DrawPolygon, DrawPath.
+  CGeometryMap          AddLine (square, round or butt caps), AddCircle, AddFilledCircle, AddPolygon, AddPolyline.
+
+The smells:
+  S1  A thick line is built five times.
+        AddVectorStroke (VectorShapes.cpp): a stadium, round caps, arcs on the shared grid.
+        CGeometryMap::AddShapePath, GC_Line: the quad again, square or butt caps; round goes to AddVectorStroke.
+        CGeometryMap::AddPolylinePath: the quad again per segment, mitred joins (bevelled past ten), square caps.
+        CRichFlowchartDraw::DrawSegment (WindowLib, the IDE's mermaid flowcharts): the quad again, and a circle
+          polygon at each piece's start for the bend.
+        CNodeEditorDraw::PaintLink (WindowLib): a level cubic stepped NODE_EDITOR_LINK_STEPS times, a DrawStroke
+          per step.
+  S2  A line of several pieces is drawn a path per piece, so where pieces overlap their edges are blended twice
+      (darker, and with a translucent colour visibly so), and each piece is a rasterise and a blend of its own:
+        CRichFlowchartDraw::DrawSegment, two paths per piece (the quad and the dot).
+        CNodeEditorDraw::PaintLink, one DrawStroke per step.
+        CJewelImageGenerator: ticks, chevrons, arrows and crosses as DrawStrokes sharing ends.
+        WindowInputTester's ShapeKeyDraw: triangles, squares and crosses as DrawStrokes sharing ends.
+  S3  The cubic is written out twice: CVectorPath::CubicTo has its own copy of VectorCubicPoint's sum.
+  S4  The tolerances differ: arcs are flattened when rasterised, to 0.05 pixels; cubics when added, to 0.1 path units.
+      A path in millimetres, or one scaled by CVectorPath::Transform or SetTransform, gets cubics too fine or too
+      coarse.  Today both callers (DiffDividerDraw, and PaintLink once step 4 moves it) draw in pixels.
+  S5  Two loops walk coverage onto pixels: CImageDraw::BlendCoverage (straight alpha, BlendStraightOverPixel) and
+      the one in CGeometryMap::FillShape (a cel's blend: colour lerped by alpha, opacity over).  The blends differ on
+      purpose; only the walk is shared.  BlendCoverage also makes an accessor for every path it draws.
+  S6  Leftovers in CImageDraw: DrawHorizontalLine, DrawVerticalLine and DrawSector are only called by TestImageDraw.
+      DrawBox(bool) passes the image's width and height as the right and bottom, which are inclusive, so an outlined
+      whole-image box loses its right and bottom edges (its one caller, NodeEditor, fills).
+
+
+Steps
+-----
+0. A picture of today's lines.  A TestSupportLib test (and a TestWindowLib one for the WindowLib callers) that writes
+   PNGs of every line drawer and caller in S1 and S2 into Output: strokes of each cap, polylines open and closed,
+   a flowchart, a node editor link, the jewel ticks, chevrons and arrows, ShapeKeyDraw's shapes on a translucent
+   colour.  Kept as the record each later step is compared against, and as test data once its results are judged
+   right.
+
+1. One stroke builder in VectorShapes.h:
+
+     enum EVectorCap  { VC_Butt, VC_Square, VC_Round };
+     enum EVectorJoin { VJ_Mitre, VJ_Round, VJ_Bevel };
+     void AddVectorPolylineStroke(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed,
+                                  float64 fRadius, EVectorCap eCap, EVectorJoin eJoin);
+
+   It is CGeometryMap::AddPolylinePath moved and widened: repeated points dropped, a closed polyline's repeated end
+   dropped, a quad per segment, a wedge per join (mitre to a limit of ten then bevel, as now; round is an arc on the
+   shared grid; bevel the triangle), caps at an open polyline's ends (round ones as arcs, so they share the angle
+   grid).  One point is a dot: a circle when round, a square otherwise, nothing when butt.  Every contour goes into
+   the one path, so the non-zero rule fills overlaps once.
+   AddVectorStroke stays as the two point, round capped case, and keeps its one stadium contour exactly (Gerber's
+   draws, IDEIcons and the jewels draw with it and must not change by a pixel).
+   Tests in TestVectorPath: each cap and join, the area of a stroke against its sum, closed and open, a doubled point,
+   a turn back on itself, one point.  TestSupportLib65 compiles these tests too.
+
+2. CGeometryMap on the builder.  GC_Line builds a two point AddVectorPolylineStroke with its cap; GC_Polyline its
+   points, mitred, square capped when open.  AddPolylinePath, AddGeometryContour and the inline quad go.
+   TestGeometryMap passes unchanged: the same contours, so the same pixels.  LogiCim's CircuitPainter is untouched.
+
+3. CImageDraw::DrawPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, EVectorCap eCap,
+   EVectorJoin eJoin): the builder and one DrawPath.  DrawStroke stays (round caps, as now).  Tests in TestImageDraw.
+
+4. Every line of several pieces as one path (S2):
+     CRichFlowchartDraw: each edge a DrawPolyline, round start cap, butt end cap at the arrowhead's base, round
+     joins (Q1, the look of the dots now), the arrowhead in the same path.  DrawSegment goes.
+     CNodeEditorDraw::PaintLink: the level cubic flattened to points (step 5's function) and one DrawPolyline, round
+     caps and joins (Q1).  NODE_EDITOR_LINK_STEPS goes.
+     CJewelImageGenerator: each tick, chevron, arrow and cross one path of AddVectorPolylineStrokes and one DrawPath.
+     ShapeKeyDraw: closed triangles and squares as closed polylines; crosses one path.
+   Pixels change where pieces overlapped (once blended now): compared against step 0's pictures, by eye, before the
+   step is committed; TestWindowLib, the IDE's preview checks and the WindowInputTester build.
+
+5. One cubic (S3).  VectorCubicPoint is the only sum.  A FlattenVectorCubic(start, control1, control2, end,
+   tolerance, CArrayTemplate<SFloat64Vec2>*) gives the points CubicTo adds now (same count rule, same points, so
+   DiffDividerDraw and TestVectorPath don't change); CubicTo calls it, PaintLink uses it.  CubicTo's comment and
+   VECTOR_PATH_CUBIC_TOLERANCE's say the tolerance is in the path's units (Q2).
+
+6. CImageDraw leftovers (S6): DrawBox(bool) to width - 1 and height - 1, with a test of an outlined box.
+   DrawHorizontalLine and DrawVerticalLine are deleted with their tests in TestImageDraw (Q4); DrawSector stays beside
+   DrawRing.  DrawLine stays: the jewel chevrons are pixel art on purpose.  DrawSemicircle stays: its integer box
+   suits the scroll bars and jewels.
+
+7. BlendCoverage's accessor (S5, Q3).  CImageDraw makes its opacity, red, green and blue byte accessor the first time
+   it blends and keeps it until Kill, rather than making and killing one for every path.  The two coverage walks stay
+   two: their blends differ on purpose (images.md's Decisions say so).  TestImageDraw unchanged.
+
+8. images.md: the stroke builder, its caps and joins, "a line of several pieces is one path" in Decisions, the
+   diagram (added 2026-12-10) with the builder in it.  The plan is then deleted, the page naming its last commit.
+
+Each step is a commit with its tests.  Runs: TestSupportLib and TestGerberLib (Release x64) every step; TestWindowLib
+for steps 3 to 5; LogiCim's checks for step 2; the IDE built Release x64 and its preview checks for step 4; the
+WindowInputTester built for step 4; TestSupportLib65 on the 65C64 and the W65C816 once, after step 6.
+
+
+Questions
+---------
+Q1  Joins for the flowchart's and node editor's lines (step 4).  (a) round, as the flowchart's dots look now;
+    (b) mitred, sharp corners.  I recommend (a): it keeps today's look.
+    Decided (2026-12-10): (a), round joins.
+
+Q2  Cubic tolerance (S4).  (a) Keep flattening when added, and say on CubicTo that its tolerance is in the path's
+    units; every caller draws in pixels.  (b) A VS_Cubic segment flattened by CVectorRasteriser in pixels, as arcs
+    are: CVectorPath::Transform, CalculateBounds and Area, GerberSvgWriter and the tests all learn it.  I recommend
+    (a) until a path in other units has a cubic.
+    Decided (2026-12-10): (a); CubicTo's comment says its tolerance is in the path's units (step 5).
+
+Q3  The two coverage walks (S5).  (a) Leave them: the blends differ on purpose and the shared part is a double loop;
+    keep BlendCoverage's accessor made once per CImageDraw rather than per path.  (b) One walk taking a blend function.
+    I recommend (a).
+    Decided (2026-12-10): (a); the walks stay two (step 7).
+
+Q4  DrawHorizontalLine, DrawVerticalLine and DrawSector, called only by their tests.  (a) Delete the first two (DrawLine
+    draws both) and keep DrawSector beside DrawRing; (b) keep all three; (c) delete all three.  I recommend (a).
+    Decided (2026-12-10): (a) (step 6).
