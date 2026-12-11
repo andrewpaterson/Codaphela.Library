@@ -20,7 +20,7 @@ along with Codaphela InputLib.  If not, see <http://www.gnu.org/licenses/>.
 Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
-#include "BaseLib/ArraySize.h"
+#include "BaseLib/ArrayTemplateEmbedded.h"
 #include "InputSourceDesc.h"
 #include "InputChords.h"
 #include "InputChord.h"
@@ -196,6 +196,15 @@ bool CInputChord::IsStart(SInputDeviceValue* psValue)
 }
 
 
+//A chord's flattened criteria, held in the array itself up to CHORD_OVERLAP_EMBEDDED of them so that matching two
+//chords allocates nothing (a keyboard's standard chords are each matched against every one before it); more go to
+//the heap.
+#define CHORD_OVERLAP_EMBEDDED	8
+
+typedef CArrayTemplateEmbedded<CActionInputChordCriteria, CHORD_OVERLAP_EMBEDDED>	CArrayChordOverlapInputs;
+typedef CArrayTemplateEmbedded<size, CHORD_OVERLAP_EMBEDDED>						CArrayChordOverlapSizes;
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The criteria as blocks of inputs that follow each other; the inputs in
@@ -204,21 +213,24 @@ bool CInputChord::IsStart(SInputDeviceValue* psValue)
 // blocks one after another.
 //
 //////////////////////////////////////////////////////////////////////////
-void FlattenCriteria(UInputChordCriteria* puCriteria, CArrayTemplate<CActionInputChordCriteria>* pasInputs, CArraySize* paiBlockSizes)
+void FlattenCriteria(UInputChordCriteria* puCriteria, CArrayChordOverlapInputs* pasInputs, CArrayChordOverlapSizes* paiBlockSizes)
 {
 	size					i;
 	size					uiNumElements;
+	size					uiOne;
 	UInputChordCriteria*	puChild;
 
 	switch (puCriteria->eType.eAction)
 	{
 	case BAA_Active:
 		pasInputs->Add(&puCriteria->cActive);
-		paiBlockSizes->Add(1);
+		uiOne = 1;
+		paiBlockSizes->Add(&uiOne);
 		break;
 	case BAA_Inactive:
 		pasInputs->Add(&puCriteria->cInactive);
-		paiBlockSizes->Add(1);
+		uiOne = 1;
+		paiBlockSizes->Add(&uiOne);
 		break;
 	case BAA_Group:
 		uiNumElements = puCriteria->cGroup.mausBasicActionCriteria.NumElements();
@@ -234,7 +246,7 @@ void FlattenCriteria(UInputChordCriteria* puCriteria, CArrayTemplate<CActionInpu
 				pasInputs->Add(&puChild->cInactive);
 			}
 		}
-		paiBlockSizes->Add(uiNumElements);
+		paiBlockSizes->Add(&uiNumElements);
 		break;
 	case BAA_Ordered:
 		uiNumElements = puCriteria->cOrdered.mausBasicActionCriteria.NumElements();
@@ -309,8 +321,8 @@ bool CriteriaOverlap(CActionInputChordCriteria* psA, CActionInputChordCriteria* 
 //////////////////////////////////////////////////////////////////////////
 struct SChordOverlapSide
 {
-	CArrayTemplate<CActionInputChordCriteria>	asInputs;
-	CArraySize									aiBlockSizes;
+	CArrayChordOverlapInputs	asInputs;
+	CArrayChordOverlapSizes		aiBlockSizes;
 };
 
 
@@ -344,8 +356,8 @@ bool BlocksOverlap(SChordOverlapSide* psA, size uiBlockA, size uiBlockStartA, ui
 		return false;
 	}
 
-	uiSizeA = psA->aiBlockSizes.GetValue(uiBlockA);
-	uiSizeB = psB->aiBlockSizes.GetValue(uiBlockB);
+	uiSizeA = *psA->aiBlockSizes.Get(uiBlockA);
+	uiSizeB = *psB->aiBlockSizes.Get(uiBlockB);
 	for (i = 0; i < uiSizeA; i++)
 	{
 		if (uiUsedA & ((uint32)1 << i))

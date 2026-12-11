@@ -691,6 +691,139 @@ void AddControlShiftGroup(COrderedInputChordCriteria* pcOrdered, CInputChord* pc
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An ordered chord of the sources named, each pressed in turn; with
+// szGroupWith the first is a group of it and that source, in either
+// order.  Not Done.
+//
+//////////////////////////////////////////////////////////////////////////
+static CInputChord* AddOrderedChord(CInput* pcInput, CPlayer* pcPlayer, CInputVirtualDevice* pcVirtual, CInputDevice* pcDevice, char* szName, char* szGroupWith, size uiNumSources,
+									const char** paszSources)
+{
+	CInputChord*				pcChord;
+	COrderedInputChordCriteria*	pcOrdered;
+	CGroupInputChordCriteria*	pcGroup;
+	size						i;
+
+	pcChord = pcVirtual->AddChordAction(pcInput->GetActions()->AddAction(szName, pcPlayer, &CPlayer::Up));
+	pcOrdered = pcChord->AsOrdered();
+	for (i = 0; i < uiNumSources; i++)
+	{
+		if ((i == 0) && szGroupWith)
+		{
+			pcGroup = pcOrdered->AddGroupAction();
+			pcGroup->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcDevice, pcDevice->GetSource(paszSources[0]), ICT_Toggle));
+			pcGroup->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcDevice, pcDevice->GetSource(szGroupWith), ICT_Toggle));
+		}
+		else
+		{
+			pcOrdered->AddActiveAction(pcChord->AddEvaluatorSpecificSource(pcDevice, pcDevice->GetSource(paszSources[i]), ICT_Toggle));
+		}
+	}
+	return pcChord;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// CInputChord::MatchesSameAs, through Done: a chord the same inputs would
+// complete as one already there isn't added, and Done says which it
+// matched.  A different key, a different modifier and a different order
+// don't match; a group matches whichever way round it was made.  Chords
+// of more inputs than the matching holds in itself (CHORD_OVERLAP_EMBEDDED
+// in InputChord.cpp, 8) are matched the same way.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestInputChordsMatchSame(void)
+{
+	static const char*		aszControlA[] = { "Left Control", "A" };
+	static const char*		aszControlB[] = { "Left Control", "B" };
+	static const char*		aszShiftA[] = { "Left Shift", "A" };
+	static const char*		aszAControl[] = { "A", "Left Control" };
+	static const char*		aszShiftControl[] = { "Left Shift", "A" };
+	static const char*		aszLong[] = { "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "W" };
+	static const char*		aszLongOther[] = { "A", "B", "A", "B", "A", "B", "A", "B", "A", "B", "A" };
+	static const char*		aszNine[] = { "A", "B", "A", "B", "A", "B", "A", "B", "W" };
+	Ptr<CInput>				pInput;
+	CPlayer					cPlayer;
+	CInputVirtualDevice*	pcVirtual;
+	CInputDevice*			pcDevice;
+	CInputChord*			pcControlA;
+	CInputChord*			pcGrouped;
+	CInputChord*			pcLong;
+	CInputChord*			pcChord;
+	CInputChord*			pcMatching;
+
+	pInput = OMalloc<CInput>((CNativeInput*)NULL);
+	ORoot()->Add(pInput);
+	AddProgrammaticDevice(pInput->GetProgramInput());
+	pInput->AddProgramInput();
+	cPlayer.Init();
+
+	pcDevice = pInput->GetDevices()->GetFirstVirtualDeviceInCategoryKeyboard(pInput->GetProgramInput()->GetCategoryName(), false)->GetDefaultDevice();
+	pcVirtual = pInput->GetDevices()->CreateVirtualDevice("Match");
+	AssertBool(true, pcVirtual->AddSources(pcDevice, "W", "A", "B", "Left Control", "Left Shift", NULL));
+
+	pcControlA = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Control A", NULL, 2, aszControlA);
+	AssertBool(true, pcControlA->Done(&pcMatching));
+	AssertNull(pcMatching);
+
+	//The same chord again matches the first, and isn't kept.
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Control A again", NULL, 2, aszControlA);
+	AssertBool(false, pcChord->Done(&pcMatching));
+	AssertPointer(pcControlA, pcMatching);
+
+	//Another key, another modifier, the other order and one input more don't.
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Control B", NULL, 2, aszControlB);
+	AssertBool(true, pcChord->Done(&pcMatching));
+	AssertNull(pcMatching);
+	AssertBool(false, pcChord->MatchesSameAs(pcControlA));
+	AssertBool(false, pcControlA->MatchesSameAs(pcChord));
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Shift A", NULL, 2, aszShiftA);
+	AssertBool(true, pcChord->Done(&pcMatching));
+	AssertNull(pcMatching);
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "A Control", NULL, 2, aszAControl);
+	AssertBool(true, pcChord->Done(&pcMatching));
+	AssertNull(pcMatching);
+	AssertBool(true, pcControlA->MatchesSameAs(pcControlA));
+
+	//A group is its inputs in either order: (shift+control) a matches (control+shift) a.
+	pcGrouped = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Shift Control A", "Left Control", 2, aszShiftControl);
+	AssertBool(true, pcGrouped->Done(&pcMatching));
+	AssertNull(pcMatching);
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Control Shift A", "Left Shift", 2, aszControlA);
+	AssertBool(false, pcChord->Done(&pcMatching));
+	AssertPointer(pcGrouped, pcMatching);
+
+	//Eleven inputs in eleven blocks: more than the matching holds in itself.
+	pcLong = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Long", NULL, 11, aszLong);
+	AssertBool(true, pcLong->Done(&pcMatching));
+	AssertNull(pcMatching);
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Long again", NULL, 11, aszLong);
+	AssertBool(false, pcChord->Done(&pcMatching));
+	AssertPointer(pcLong, pcMatching);
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Long other", NULL, 11, aszLongOther);
+	AssertBool(true, pcChord->Done(&pcMatching));
+	AssertNull(pcMatching);
+
+	//Nine, one more than it holds, against itself and against the shorter and the longer.
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Nine", NULL, 9, aszNine);
+	AssertBool(true, pcChord->Done(&pcMatching));
+	AssertNull(pcMatching);
+	AssertBool(true, pcChord->MatchesSameAs(pcChord));
+	AssertBool(false, pcChord->MatchesSameAs(pcLong));
+	AssertBool(false, pcChord->MatchesSameAs(pcControlA));
+	pcChord = AddOrderedChord(&pInput, &cPlayer, pcVirtual, pcDevice, "Nine again", NULL, 9, aszNine);
+	AssertBool(false, pcChord->Done(&pcMatching));
+	AssertNotNull(pcMatching);
+
+	cPlayer.Kill();
+	ORoot()->Remove(pInput);
+	pInput = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Three chords that start the same:
 //   ((ctrl+shift) a)						ctrl and shift in either order, then a.
 //   ((ctrl+shift) (a+b))					ctrl and shift in either order, then a and b in either order.  All four
@@ -1080,6 +1213,7 @@ void TestInputChords(void)
 	TestInputChordsEvictionDelay();
 	TestInputChordsPrefix();
 	TestInputChordsCommonStart();
+	TestInputChordsMatchSame();
 	TestInputReadHeldFromStack();
 
 	TestStatistics();
