@@ -30,7 +30,8 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //CMeshWeldCorners already takes out a face whose corners it makes one, but not one whose corners aren't the same colour or
 //that is a line, which what's exported from CAD and what's simplified both have.  A face that only loses its area when it's
 //rounded to a renderer's units is the renderer's to take out, as how big a unit is is up to it (see BuildRasterMesh).  Only
-//the corners and normals still used are kept.
+//the corners, normals and UVs still used are kept.  The faces that stay keep their UVs, materials and colours, and their
+//corners their skin; polygons and smoothing groups aren't kept.
 class CMeshRemoveDegenerate : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshRemoveDegenerate);

@@ -28,6 +28,23 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "Mesh.h"
 
 
+//What CMeshModifier::BuildFromFaces makes a mesh of: corners, and the corners of each of the old mesh's faces.  A detail left
+//NULL is the old mesh's own.  A face's details are by its index in the old mesh, and a corner's skin by its index in
+//pasCorners, so the old mesh's own skin is only right when pasCorners are its corners.
+struct SMeshRebuild
+{
+	SFloat32Vec3*			pasCorners;
+	int						iNumCorners;
+	int*					paiFaceCorners;  //NUM_FACE_CORNERS for each old face, indices in pasCorners, the first -1 if it goes.
+	CArrayMeshSkinVert*		pacSkinVerts;  //One for each of pasCorners.
+	CArrayMeshUVLayer*		pacUVLayers;  //Each layer's UVs and, for each old face, its corners' UVs.
+	CArrayLargeFloat32Vec3*	pasNormals;  //What pasNormalFaces' corner normals are indices in.
+	CArrayMeshFaceNormal*	pasNormalFaces;  //For each old face, its corner normals; -1 for its flat one.
+
+	void	Init(SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
+};
+
+
 //A modifier leaves the mesh it is given as it was and returns the result (see CMeshModifierStack::GetOutput).
 class CMeshEditor;
 class CMeshModifier : public CObject
@@ -43,9 +60,12 @@ public:
 
 
 protected:
-	bool			CanRebuild(CMesh* pcMesh);  //For a Modify that builds a mesh of other faces, which only keeps positions, normals and colours.
+	//For a Modify that builds a mesh of other faces.  iKeeps is the MESH_DETAIL_ flags of what it keeps: positions, normals
+	//and colours always, and UVs, materials and skin when it says so.
+	bool			CanRebuild(CMesh* pcMesh, int iKeeps = 0);
 	Ptr<CMesh>		CopyWithNormals(CMesh* pcMesh);
 	Ptr<CMesh>		BuildFromFaces(CMesh* pcMesh, SFloat32Vec3* pasCorners, int iNumCorners, int* paiFaceCorners);
+	Ptr<CMesh>		BuildFromFaces(CMesh* pcMesh, SMeshRebuild* psRebuild);
 };
 
 

@@ -1,6 +1,5 @@
-Status: not started 2026-12-11 — planned, questions 1 to 7 answered, steps 5 (attribute quadric) and 6 (quantising modifier) added; nothing built
-Next: step 1
-Waiting on the user: the go-ahead to build
+Status: in progress 2026-12-11 — step 1 built (BuildFromFaces keeps every detail; CMeshRemoveDegenerate keeps them); questions 1 to 7 answered
+Next: step 2
 
 CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
 ==================================================================================
