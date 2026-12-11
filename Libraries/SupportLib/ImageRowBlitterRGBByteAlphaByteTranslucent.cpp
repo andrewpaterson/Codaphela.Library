@@ -65,8 +65,8 @@ void CImageRowBlitterRGBByteAlphaByteTranslucent::Copy(CImageBlitterContext* pcC
 {
 	size	x;
 
-	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + iSourceXLeft * pcContext->miSourcePixelStride);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestX * pcContext->miDestPixelStride);
+	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + (lsize)iSourceXLeft * pcContext->miSourcePixelStride);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestX * pcContext->miDestPixelStride);
 
 	for (x = iSourceXLeft; x < iSourceXRight; x++)
 	{
@@ -86,8 +86,8 @@ void CImageRowBlitterRGBByteAlphaByteTranslucentDestAlpha::Copy(CImageBlitterCon
 {
 	size	x;
 
-	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + iSourceXLeft * pcContext->miSourcePixelStride);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestX * pcContext->miDestPixelStride);
+	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + (lsize)iSourceXLeft * pcContext->miSourcePixelStride);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestX * pcContext->miDestPixelStride);
 
 	for (x = iSourceXLeft; x < iSourceXRight; x++)
 	{

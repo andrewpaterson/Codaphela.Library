@@ -13,7 +13,7 @@ void CImageRowSizingBlitterRGBByteAlphaByteTranslucent::Copy(CImageBlitterContex
 	void*	pvSourcePixel;
 
 	pvSource = RemapSinglePointer(pvSource, (lsize)iSourceY * pcContext->miSourceRowStride);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestXLeft * pcContext->miDestPixelStride);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestXLeft * pcContext->miDestPixelStride);
 
 	for (x = iDestXLeft; x < iDestXRight; x++)
 	{
@@ -36,7 +36,7 @@ void CImageRowSizingBlitterRGBByteAlphaByteTranslucentDestAlpha::Copy(CImageBlit
 	void*	pvSourcePixel;
 
 	pvSource = RemapSinglePointer(pvSource, (lsize)iSourceY * pcContext->miSourceRowStride);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestXLeft * pcContext->miDestPixelStride);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestXLeft * pcContext->miDestPixelStride);
 
 	for (x = iDestXLeft; x < iDestXRight; x++)
 	{

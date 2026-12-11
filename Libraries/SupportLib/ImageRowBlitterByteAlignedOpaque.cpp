@@ -14,8 +14,8 @@ void CImageRowBlitterByteAlignedOpaque::Copy(CImageBlitterContext* pcContext, vo
 
 	pvAlphaDest = pvDest;
 
-	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + iSourceXLeft * pcContext->miSourcePixelStride + pcContext->muiSourceColourOffset);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestX * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
+	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + (lsize)iSourceXLeft * pcContext->miSourcePixelStride + pcContext->muiSourceColourOffset);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestX * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
 
 	for (x = iSourceXLeft; x < iSourceXRight; x++)
 	{
@@ -27,7 +27,7 @@ void CImageRowBlitterByteAlignedOpaque::Copy(CImageBlitterContext* pcContext, vo
 
 	if (pcContext->muiDestAlphaOffset != MAX_SIZE)
 	{
-		pvDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + iDestX * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
+		pvDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + (lsize)iDestX * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
 
 		for (x = iSourceXLeft; x < iSourceXRight; x++)
 		{
@@ -49,9 +49,9 @@ void CImageRowBlitterByteAlignedOpaqueDestAlpha::Copy(CImageBlitterContext* pcCo
 
 	pvAlphaDest = pvDest;
 
-	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + iSourceXLeft * pcContext->miSourcePixelStride + pcContext->muiSourceColourOffset);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestX * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
-	pvAlphaDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + iDestX * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
+	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + (lsize)iSourceXLeft * pcContext->miSourcePixelStride + pcContext->muiSourceColourOffset);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestX * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
+	pvAlphaDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + (lsize)iDestX * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
 
 	for (x = iSourceXLeft; x < iSourceXRight; x++)
 	{

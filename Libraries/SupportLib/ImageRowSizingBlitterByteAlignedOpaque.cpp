@@ -15,7 +15,7 @@ void CImageRowSizingBlitterByteAlignedOpaque::Copy(CImageBlitterContext* pcConte
 	pvAlphaDest = pvDest;
 
 	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + pcContext->muiSourceColourOffset);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
 
 	for (x = iDestXLeft; x < iDestXRight; x++)
 	{
@@ -28,7 +28,7 @@ void CImageRowSizingBlitterByteAlignedOpaque::Copy(CImageBlitterContext* pcConte
 
 	if (pcContext->muiDestAlphaOffset != MAX_SIZE)
 	{
-		pvDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
+		pvDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + (lsize)iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
 
 		for (x = iDestXLeft; x < iDestXRight; x++)
 		{
@@ -52,8 +52,8 @@ void CImageRowSizingBlitterByteAlignedOpaqueDestAlpha::Copy(CImageBlitterContext
 	pvAlphaDest = pvDest;
 
 	pvSource = RemapSinglePointer(pvSource, iSourceY * pcContext->miSourceRowStride + pcContext->muiSourceColourOffset);
-	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
-	pvAlphaDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
+	pvDest = RemapSinglePointer(pvDest, iDestY * pcContext->miDestRowStride + (lsize)iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestColourOffset);
+	pvAlphaDest = RemapSinglePointer(pvAlphaDest, iDestY * pcContext->miDestRowStride + (lsize)iDestXLeft * pcContext->miDestPixelStride + pcContext->muiDestAlphaOffset);
 
 	for (x = iDestXLeft; x < iDestXRight; x++)
 	{

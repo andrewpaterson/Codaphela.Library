@@ -9,6 +9,11 @@
 #include "SupportLib/ImageCel.h"
 #include "SupportLib/ImageCelBlitterCache.h"
 #include "SupportLib/ImageBlitterContext.h"
+#include "SupportLib/ImageRowBlitterContiguous.h"
+#include "SupportLib/ImageRowBlitterByteAlignedOpaque.h"
+#include "SupportLib/ImageRowBlitterRGBByteAlphaByteTranslucent.h"
+#include "SupportLib/ImageRowSizingBlitterByteAlignedOpaque.h"
+#include "SupportLib/ImageRowSizingBlitterRGBByteAlphaByteTranslucent.h"
 #include "SupportLib/ImageColourConverter.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/Numbers.h"
@@ -1861,6 +1866,114 @@ void TestImageDrawSetColourARGB32(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Pixels more than 65,535 bytes into a row: a pixel's x times the pixel's
+// bytes doesn't fit in a size on the W65C816, where the row blitters once
+// multiplied them as sizes and drew at the wrapped place.
+//
+//////////////////////////////////////////////////////////////////////////
+#define TEST_FAR_WIDTH		16400
+#define TEST_FAR_SOURCE_X	16390
+#define TEST_FAR_DEST_X		16394
+
+
+static void TestImageDrawRowBlitterFarPixel(uint8* puiSource, uint8* puiDest)
+{
+	uint8*	puiSourcePixel;
+	uint8*	puiDestPixel;
+	uint8*	puiWrapped;
+	size	i;
+
+	puiSourcePixel = puiSource + (lsize)TEST_FAR_SOURCE_X * 4;
+	puiDestPixel = puiDest + (lsize)TEST_FAR_DEST_X * 4;
+	puiWrapped = puiDest + (((lsize)TEST_FAR_DEST_X * 4) & 0xffff);
+	for (i = 0; i < 8; i++)
+	{
+		if ((i & 3) != 3)
+		{
+			AssertInt(puiSourcePixel[i], puiDestPixel[i]);
+		}
+		AssertInt(0, puiWrapped[i]);
+	}
+	AssertInt(0, puiDestPixel[-4]);
+	AssertInt(0, puiDestPixel[8]);
+	memset(puiDestPixel, 0, 8);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawRowBlittersFarPixels(void)
+{
+	CImageBlitterContext										cContext;
+	CImageRowBlitterContiguous									cContiguous;
+	CImageRowBlitterByteAlignedOpaque							cOpaque;
+	CImageRowBlitterByteAlignedOpaqueDestAlpha					cOpaqueDestAlpha;
+	CImageRowBlitterRGBByteAlphaByteTranslucent					cTranslucent;
+	CImageRowBlitterRGBByteAlphaByteTranslucentDestAlpha		cTranslucentDestAlpha;
+	CImageRowSizingBlitterByteAlignedOpaque						cSizingOpaque;
+	CImageRowSizingBlitterByteAlignedOpaqueDestAlpha			cSizingOpaqueDestAlpha;
+	CImageRowSizingBlitterRGBByteAlphaByteTranslucent			cSizingTranslucent;
+	CImageRowSizingBlitterRGBByteAlphaByteTranslucentDestAlpha	cSizingTranslucentDestAlpha;
+	uint8*														puiSource;
+	uint8*														puiDest;
+	lsize														uiBytes;
+	size														i;
+	int32														aiSourceX[2];
+
+	uiBytes = (lsize)TEST_FAR_WIDTH * 4;
+	puiSource = (uint8*)malloc(uiBytes);
+	puiDest = (uint8*)malloc(uiBytes);
+	memset(puiSource, 0, uiBytes);
+	memset(puiDest, 0, uiBytes);
+	for (i = 0; i < 8; i++)
+	{
+		puiSource[(lsize)TEST_FAR_SOURCE_X * 4 + i] = ((i & 3) == 3) ? 255 : (uint8)(0x21 + i * 0x11);
+	}
+	aiSourceX[0] = TEST_FAR_SOURCE_X;
+	aiSourceX[1] = TEST_FAR_SOURCE_X + 1;
+
+	cContext.Init();
+	cContext.miSourcePixelStride = 4;
+	cContext.miDestPixelStride = 4;
+	cContext.miSourceWidth = TEST_FAR_WIDTH;
+	cContext.miDestWidth = TEST_FAR_WIDTH;
+	cContext.miSourceRowStride = uiBytes;
+	cContext.miDestRowStride = uiBytes;
+	cContext.muiSourceColourOffset = 0;
+	cContext.muiDestColourOffset = 0;
+	cContext.muiSourceAlphaOffset = 3;
+	cContext.muiDestAlphaOffset = 3;
+	cContext.muiColourWidth = 3;
+
+	cContiguous.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, 0, TEST_FAR_SOURCE_X, TEST_FAR_SOURCE_X + 2, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+	cOpaque.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, 0, TEST_FAR_SOURCE_X, TEST_FAR_SOURCE_X + 2, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+	cOpaqueDestAlpha.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, 0, TEST_FAR_SOURCE_X, TEST_FAR_SOURCE_X + 2, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+	cTranslucent.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, 0, TEST_FAR_SOURCE_X, TEST_FAR_SOURCE_X + 2, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+	cTranslucentDestAlpha.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, 0, TEST_FAR_SOURCE_X, TEST_FAR_SOURCE_X + 2, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+
+	cSizingOpaque.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, TEST_FAR_DEST_X + 2, 0, aiSourceX, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+	cSizingOpaqueDestAlpha.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, TEST_FAR_DEST_X + 2, 0, aiSourceX, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+	cSizingTranslucent.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, TEST_FAR_DEST_X + 2, 0, aiSourceX, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+	cSizingTranslucentDestAlpha.Copy(&cContext, puiSource, puiDest, TEST_FAR_DEST_X, TEST_FAR_DEST_X + 2, 0, aiSourceX, 0);
+	TestImageDrawRowBlitterFarPixel(puiSource, puiDest);
+
+	free(puiDest);
+	free(puiSource);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageDraw(void)
@@ -1890,6 +2003,7 @@ void TestImageDraw(void)
 	TestImageDrawCelSizedTranslucent();
 	TestImageDrawCelSizedBorders();
 	TestImageDrawCelSizedAlignment();
+	TestImageDrawRowBlittersFarPixels();
 	TestImageDrawBlitterCacheOnImage();
 	TestImageDrawBlitterCacheCelFreedFirst();
 	TestImageDrawBlitterCacheDestinationFreedFirst();
