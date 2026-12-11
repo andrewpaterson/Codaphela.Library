@@ -20,6 +20,28 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The combiner makes its image's channels and reverses none of them.  It
+// once left a channel's bReverse as the heap had it.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AssertTestImageCombinerNotReversed(CImage* pcImage)
+{
+	CChannels*	pcChannels;
+	size		i;
+	size		uiNumChannels;
+
+	pcChannels = pcImage->GetChannels();
+	uiNumChannels = pcChannels->GetNumChannels();
+	AssertTrue(uiNumChannels > 0);
+	for (i = 0; i < uiNumChannels; i++)
+	{
+		AssertFalse(pcChannels->GetChannelAtIndex(i)->bReverse);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageCombinerMask(void)
@@ -46,6 +68,7 @@ void TestImageCombinerMask(void)
 	cCombiner.Init(ICL_Best, ICS_Arbitrary, ICC_FromCels);
 	cCombiner.AddCels(cSource.GetImageCels());
 	pcImage = cCombiner.Combine();
+	AssertTestImageCombinerNotReversed(&pcImage);
 
 	WriteImage(&pcImage, "Output" _FS_ "CombineMask.png");
 	WriteImage(&pcImage, "Output" _FS_ "CombineMask.raw");

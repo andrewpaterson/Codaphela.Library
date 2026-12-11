@@ -217,8 +217,7 @@ void CImageCombiner::AddChannel(EChannel eChannel, EPrimitiveType eType)
 	SChannel*	psChannel;
 
 	psChannel = masChannels.Add();
-	psChannel->eType = eType;
-	psChannel->iChannel = eChannel;
+	psChannel->Init(eChannel, eType, false);
 }
 
 
