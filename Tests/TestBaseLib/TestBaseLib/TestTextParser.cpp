@@ -590,6 +590,53 @@ void TestTextParserSkipUTF8BOM(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// More saved positions than the parser keeps room for
+// (TEXT_PARSER_POSITIONS_CHUNK): each pop is back where its push was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTextParserPositionsDeep(void)
+{
+	CTextParser	cTextParser;
+	char		szText[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	size		i;
+	size		uiRound;
+
+	cTextParser.Init(szText);
+	for (uiRound = 0; uiRound < 3; uiRound++)
+	{
+		for (i = 0; i < TEXT_PARSER_POSITIONS_CHUNK * 3; i++)
+		{
+			AssertChar(szText[i], cTextParser.Current());
+			cTextParser.PushPosition();
+			cTextParser.StepRight();
+		}
+		AssertLSize(TEXT_PARSER_POSITIONS_CHUNK * 3, cTextParser.Column());
+		for (i = TEXT_PARSER_POSITIONS_CHUNK * 3; i > 0; i--)
+		{
+			cTextParser.PopPosition();
+			AssertLSize(i - 1, cTextParser.Column());
+			AssertChar(szText[i - 1], cTextParser.Current());
+		}
+	}
+
+	//Passed, not popped: the parser stays where it is.
+	for (i = 0; i < TEXT_PARSER_POSITIONS_CHUNK + 2; i++)
+	{
+		cTextParser.PushPosition();
+		cTextParser.StepRight();
+	}
+	cTextParser.PassPositions(TEXT_PARSER_POSITIONS_CHUNK + 2);
+	AssertLSize(TEXT_PARSER_POSITIONS_CHUNK + 2, cTextParser.Column());
+	cTextParser.PushPosition();
+	cTextParser.StepRight();
+	cTextParser.PopPosition();
+	AssertLSize(TEXT_PARSER_POSITIONS_CHUNK + 2, cTextParser.Column());
+	cTextParser.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTextParser(void)
@@ -604,6 +651,7 @@ void TestTextParser(void)
 	TestTextParserGetIdentifierWithWhitespace();
 	TestTextParserGetString();
 	TestTextParserSkipUTF8BOM();
+	TestTextParserPositionsDeep();
 
 	TestStatistics();
 }

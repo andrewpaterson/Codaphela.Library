@@ -23,6 +23,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include <math.h>
 #include "Newline.h"
 #include "Logger.h"
+#include "SystemAllocator.h"
 #include "PointerFunctions.h"
 #include "StringHelper.h"
 #include "FloatHelper.h"
@@ -110,7 +111,7 @@ bool CTextParser::Init(const char* szText, lsize iTextLen, STextParserConfig* ps
 		mbCaseSensitive = true;
 		mbAnnotated = false;
 		mbOutsideText = true;
-		masPositions.Init();
+		masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
 		return true;
 	}
 	else if (CountCarriageReturns(szText, iTextLen) == 0)
@@ -125,7 +126,7 @@ bool CTextParser::Init(const char* szText, lsize iTextLen, STextParserConfig* ps
 		mbCaseSensitive = true;
 		mbAnnotated = false;
 		TestEnd();
-		masPositions.Init();
+		masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
 		PushPosition();
 		return true;
 	}
@@ -138,7 +139,7 @@ bool CTextParser::Init(const char* szText, lsize iTextLen, STextParserConfig* ps
 		mszParserPos = NULL;
 		mszEndOfText = NULL;
 		miTextLen = 0;
-		masPositions.Init();
+		masPositions.Init(&gcSystemAllocator, TEXT_PARSER_POSITIONS_CHUNK);
 
 		gcLogger.Error2(__METHOD__, " Parsed text contains carriage returns.", NULL);
 		return false;

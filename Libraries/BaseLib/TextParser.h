@@ -29,6 +29,11 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 
 //Design page: Docs/libraries/baselib/parsers-and-markup.md
+//The saved positions (PushPosition) are few and pushed and popped all the time: room for this many is kept, so
+//that neither allocates (an array's own chunks start at one and are given back as it shrinks).
+#define TEXT_PARSER_POSITIONS_CHUNK	16
+
+
 class CTextParser
 {
 public:
