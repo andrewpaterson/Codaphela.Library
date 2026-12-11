@@ -127,9 +127,11 @@ TRISTATE GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars*
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The image and the cels are the caller's pointers, by reference, not a
+// Ptr made on the stack for each cel.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage> pImage, Ptr<CArrayImageCel> paCels)
+TRISTATE GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& paCels)
 {
 	int64			iIndex;
 	CChars			szName;

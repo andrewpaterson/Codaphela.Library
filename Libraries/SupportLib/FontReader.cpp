@@ -56,10 +56,12 @@ TRISTATE GetFontInt16(CTextParser* pcTextParser, char* szIdentifier, int16* piVa
 
 //////////////////////////////////////////////////////////////////////////
 //
-// See FontWriter for what a glyph's values are.
+// See FontWriter for what a glyph's values are.  The description and the
+// cels are the caller's pointers, by reference: a Ptr made on the stack
+// for each glyph is counted in and out of the objects.
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription> pDescription, Ptr<CArrayImageCel> paCels)
+TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
 {
 	int64			iCodePoint;
 	int64			iLength;
@@ -67,7 +69,6 @@ TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription> pDescript
 	int16			iStep;
 	uint32			uiCodePoint;
 	size			uiLength;
-	Ptr<CImageCel>	pCel;
 	TRISTATE		tResult;
 
 	ReturnOnErrorAndFalse(pcTextParser->GetExactIdentifier("Glyph"));
@@ -114,8 +115,7 @@ TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription> pDescript
 		return TRIERROR;
 	}
 
-	pCel = paCels->Get((size)iCelIndex);
-	pDescription->PutGlyph(uiCodePoint, uiLength, pCel->GetSubImage(), iStep);
+	pDescription->PutGlyph(uiCodePoint, uiLength, paCels->Get((size)iCelIndex)->GetSubImage(), iStep);
 	return TRITRUE;
 }
 
@@ -124,7 +124,7 @@ TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription> pDescript
 //
 //
 //////////////////////////////////////////////////////////////////////////
-TRISTATE GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription> pDescription, Ptr<CArrayImageCel> paCels)
+TRISTATE GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
 {
 	TRISTATE	tResult;
 
