@@ -1754,10 +1754,17 @@ bool CCPPPatternMatch::MatchDeferred(void)
 	CCPPSyntaxDeclarator*		pcDeclarator;
 	SCPPDeferredPattern*		psDeferred;
 	SCPP65Type*					psType;
+	CCPPTemplateArguments*		pcOuter;
 	size						i;
 	bool						bResult;
 
 	bResult = true;
+	//A member template's parameter may name its class's (void (M::*)(S*) in a class template of S).
+	pcOuter = mpcDeduced->mpcOuter;
+	if (!pcOuter && (mpcUnit->GetContext()->GetBindings() != mpcDeduced))
+	{
+		mpcDeduced->mpcOuter = mpcUnit->GetContext()->GetBindings();
+	}
 	mpcUnit->GetContext()->EnterBindings(mpcDeduced);
 	mpcDiagnostics->BeginQuiet();
 	for (i = 0; bResult && (i < masDeferred.NumElements()); i++)
@@ -1769,6 +1776,7 @@ bool CCPPPatternMatch::MatchDeferred(void)
 	}
 	mpcDiagnostics->EndQuiet();
 	mpcUnit->GetContext()->LeaveBindings();
+	mpcDeduced->mpcOuter = pcOuter;
 	return bResult;
 }
 

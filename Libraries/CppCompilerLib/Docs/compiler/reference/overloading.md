@@ -198,7 +198,7 @@ while `(f)(1)` works ([Where the compiler differs](#where-the-compiler-differs))
 
 ### Function templates among the candidates
 
-<!-- tests TestCPPOverloadsTemplates TestCPP65GeneratorMemberTemplateCallsPlainOverload
+<!-- tests TestCPPOverloadsTemplates TestCPPOverloadsUsingTemplates TestCPP65GeneratorMemberTemplateCallsPlainOverload
 TestCPP816MemberTemplateCallsPlainOverload -->
 
 Where the name is a function template's, its arguments are deduced from the call, and the instance
@@ -209,6 +209,14 @@ candidate ([over.match.funcs] p7).  Member templates overloaded on their paramet
 own namespace, or by a using-directive and by its argument's namespace, is one candidate, not two
 that are ambiguous; two different templates of the name as good as each other are ambiguous
 `#!case TestCPPOverloadsTemplates`.
+
+A class's own member templates of a name hide its bases'; `using Base::Add;` in the class makes the
+base's member templates candidates beside them, as it does a base's functions ([namespace.udecl]
+p15), so `Add(&listener, &CListener::Clicked)` reaches the base's `Add` when the class's own takes
+a function of other parameters `#!case TestCPPOverloadsUsingTemplates`.  A base's template with
+the same parameters as one of the class's own is not hidden as the standard says: a call both take
+is ambiguous.  A member template's parameter that names its class template's parameter,
+`void (M::*)(S*)` in a class template of `S`, is deduced with the class's argument for it.
 
 Inside a member template `template<class M> Ptr<M> Get(const char*)`, the call `Get(szName)`
 can't deduce `M`, so the templates drop out and the plain `Get(const char*)` of the same class is

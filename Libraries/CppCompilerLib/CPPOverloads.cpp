@@ -2561,15 +2561,21 @@ CCPPTemplate* CCPPOverloads::ChooseMemberTemplate(CCPPClass* pcClass, int64 lliN
 //////////////////////////////////////////////////////////////////////////
 //
 // Adds pcClass's member templates named lliName that take uiArguments arguments,
-// or else those of its first base that has any.
+// or else those of its first base that has any.  With its own it has those of
+// the bases its using-declarations name (using Base::f;), whether or not one
+// of its own has the same parameters, which would hide it: a call both take
+// is ambiguous.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size uiArguments, CArrayCPPTemplates* papcCandidates)
 {
 	CCPPTemplate*				pcTemplate;
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
+	SCPPUsing*					psUsing;
 	size						i;
+	bool						bOwn;
 
+	bOwn = false;
 	for (i = 0; i < mpcUnit->GetTemplates()->NumElements(); i++)
 	{
 		pcTemplate = mpcUnit->GetTemplates()->GetPtr(i);
@@ -2577,6 +2583,7 @@ void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size u
 		{
 			continue;
 		}
+		bOwn = true;
 		pcSuffix = pcTemplate->mpcDeclarator->GetFunctionSuffix();
 		if (pcSuffix && pcSuffix->TakesArgumentCount(uiArguments))
 		{
@@ -2587,6 +2594,19 @@ void CCPPOverloads::GetMemberTemplates(CCPPClass* pcClass, int64 lliName, size u
 	for (i = 0; (papcCandidates->NumElements() == 0) && (i < pcClass->macBases.NumElements()); i++)
 	{
 		GetMemberTemplates(pcClass->macBases.Get(i)->pcClass, lliName, uiArguments, papcCandidates);
+	}
+
+	//using Base::f; makes Base's member templates named f overloads of the class's own.  [namespace.udecl] 15
+	if (bOwn)
+	{
+		for (i = 0; i < pcClass->macUsings.NumElements(); i++)
+		{
+			psUsing = pcClass->macUsings.Get(i);
+			if (psUsing->lliName == lliName)
+			{
+				GetMemberTemplates(psUsing->pcBase, lliName, uiArguments, papcCandidates);
+			}
+		}
 	}
 }
 
@@ -2978,6 +2998,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 	CCPPDeduction				cDeduction;
 	CChars						szArguments;
 	CCPPTemplateArguments*		pcBindings;
+	CCPPTemplateArguments*		pcClassBindings;
 	CCPPSyntaxFunctionSuffix*	pcSuffix;
 	CCPPSyntaxDeclSpecifiers*	pcSpecifiers;
 	CCPPSyntaxParameter*		pcParameter;
@@ -3005,6 +3026,12 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 		{
 			apsArguments.Add(mpcUnit->GetTypeChecker()->TypeOf(papcArguments->GetPtr(i)));
 		}
+		//A member template's parameters may name its class's (f(void (M::*)(S*)) in a class template of S).
+		pcClassBindings = pcTemplate->mpcClass ? mpcUnit->GetInstantiator()->MemberTemplateClassBindings(pcTemplate) : NULL;
+		if (pcClassBindings)
+		{
+			mpcUnit->GetContext()->EnterBindings(pcClassBindings);
+		}
 		cDeduction.Init(mpcUnit, pcTemplate);
 		cDeduction.Deduce(&apsArguments, papcArguments);
 		bTakes = !cDeduction.HasConflict() || papcExplicit;
@@ -3012,6 +3039,10 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 		pcBindings = mpcUnit->GetInstantiator()->BindArguments(pcTemplate->mpcDeclaration, papcExplicit, cDeduction.GetTypes(), &szArguments, pcNode, cDeduction.GetValues(), cDeduction.GetPacks());
 		szArguments.Kill();
 		cDeduction.Kill();
+		if (pcClassBindings)
+		{
+			mpcUnit->GetContext()->LeaveBindings();
+		}
 		bTakes = bTakes && (pcBindings != NULL);
 	}
 
