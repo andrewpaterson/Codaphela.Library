@@ -25,6 +25,15 @@
 #include "SupportLib/FontReader.h"
 #include "TestLib/Assert.h"
 #include "TestLib/AssertFile.h"
+#ifdef LINUX_GNU
+#if __has_include(<valgrind/valgrind.h>)
+#include <valgrind/valgrind.h>
+#define TEST_FONT_UNDER_VALGRIND	(RUNNING_ON_VALGRIND != 0)
+#endif // __has_include(<valgrind/valgrind.h>)
+#endif // LINUX_GNU
+#ifndef TEST_FONT_UNDER_VALGRIND
+#define TEST_FONT_UNDER_VALGRIND	false
+#endif // !TEST_FONT_UNDER_VALGRIND
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -534,8 +543,11 @@ void TestFontMapFontViewportLayout(void)
 			}
 		}
 #ifndef __SANITIZE_THREAD__
-		//Not under ThreadSanitizer, which runs everything several times slower.
-		AssertTrue(iFastest < 10);
+		//Not under ThreadSanitizer or valgrind, which run everything several (valgrind, many) times slower.
+		if (!TEST_FONT_UNDER_VALGRIND)
+		{
+			AssertTrue(iFastest < 10);
+		}
 #else
 		(void)iFastest;
 #endif // !__SANITIZE_THREAD__
@@ -1075,20 +1087,20 @@ void TestFontReadKeyBadText(void)
 {
 	ObjectsInit();
 	{
-		Ptr<CFont>				pFont;
 		Ptr<CFontDescription>	pDescription;
 		CUTF8					cUTF8;
 		uint8					auiKey[FONT_MAX_KEY_LENGTH];
+		char					szName[] = { "Bad Text" };
 
-		pFont = CreateFont("anuvverbubbla_8x8", 8, 8);
-		pDescription = pFont->GetDescription();
+		//A description with no glyphs and no image: building a font from its image is too slow for the 65 suites.
+		pDescription = OMalloc<CFontDescription>(szName, 4, 6, 2, 0, 0);
 
 		cUTF8.Init((uint8*)"\xFF", 1);
 		AssertSize(0, pDescription->ReadKey(&cUTF8, auiKey, FONT_MAX_KEY_LENGTH));
 		cUTF8.Kill();
 
 		cUTF8.Init((uint8*)"\xFF", 1);
-		AssertTrue(pFont->GetGlyph(&cUTF8).IsNull());
+		AssertNull(pDescription->GetGlyph(&cUTF8));
 		cUTF8.Kill();
 
 		cUTF8.Init((uint8*)"a", 1);
@@ -1097,7 +1109,6 @@ void TestFontReadKeyBadText(void)
 		cUTF8.Kill();
 
 		pDescription = NULL;
-		pFont = NULL;
 	}
 	ObjectsKill(false);
 }
