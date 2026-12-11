@@ -12,8 +12,9 @@ one at `../CommonLibraries`, and builds go in a shared `../build`.
   compiler for the HCP65's processors (its 65 back ends are HCP65's CppCompiler65Lib), AssemblerLib the
   toolchain's interfaces, MicroprocessorLib the processor simulators.
 - `Tests/Test<Lib>`: each library's test program, a `CMakeLists.txt` beside its `.sln`.  The tests that need HCP65's
-  libraries are HCP65's (`../HCP65/Tests`): `TestBaseLib65`, `TestStandardLib65` and `TestSupportLib65` run
-  TestBaseLib's, TestStandardLib's and TestSupportLib's tests compiled for the 65C64 and W65C816, and
+  libraries are HCP65's (`../HCP65/Tests`): `TestBaseLib65`, `TestStandardLib65`, `TestSupportLib65` and
+  `TestWindowLib65` run TestBaseLib's, TestStandardLib's, TestSupportLib's and TestWindowLib's tests compiled for the
+  65C64 and W65C816 (a test TestWindowLib's `main` calls is a program there: see the comment in it), and
   TestEmulatorDebugLib tests EmulatorDebugLib.
 - `Tools/`: small programs.  `repos.py`: status, pull and push across all the repositories
   (`python3 repos.py status`); its `commit` stages everything.

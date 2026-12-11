@@ -1,8 +1,8 @@
 # The 65 Test Suites
 
 The libraries' own test suites, compiled by this compiler and run on the simulators: TestBaseLib65,
-TestStandardLib65 and TestSupportLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of CommonLibraries'
-TestBaseLib, TestStandardLib and TestSupportLib, and TestLibc65 tests Libc65.  Each runs on the 65C64 by default and on the W65C816 when
+TestStandardLib65, TestSupportLib65 and TestWindowLib65 (in `HCP65/Tests`, beside TestLibc65) run every test of
+CommonLibraries' TestBaseLib, TestStandardLib, TestSupportLib and TestWindowLib, and TestLibc65 tests Libc65.  Each runs on the 65C64 by default and on the W65C816 when
 given `W65C816` (or `816`).  How to run them and the harness's switches are in [Listings, Profiling and
 Testing](../testing.md); this page is why they are built the way they are.
 
@@ -29,7 +29,8 @@ The W65C816 ports did the same for the libraries: a 16 bit `int` and [`size`] fo
 
 ## The harness
 
-TestBaseLib65, TestStandardLib65 and TestSupportLib65 share one harness, [`TestBaseLib65/TestProject65.cpp`].  A
+TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestWindowLib65 share one harness,
+[`TestBaseLib65/TestProject65.cpp`].  A
 suite is a table: the test project's name, its libraries in link order and the minimum programs and asserts each
 processor must run.  The tests a processor can't run are left out in the test project's own `main` (below).
 
@@ -149,10 +150,12 @@ suite.  `TEST_PROJECT65_ONLY` runs the tests it names, guarded or not, and skips
 | TestBaseLib65 | TestLib, BaseLib | 204 | 101 programs, 30,001 asserts | 155 programs, 30,001 asserts |
 | TestStandardLib65 | TestLib, StandardLib, BaseLib | 73 | 57, 4,877 | 55, 4,662 |
 | TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 86 | 51, 25,533 | 47, 17,051 |
+| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 67 | 58, 10,283 | 51, 8,363 |
 
-(Test calls counted 2026-11-26.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each
+(Test calls counted 2026-11-26; TestWindowLib65's 2026-12-11.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each
 suite's tests left out are guarded in its test project's `main` ([`TestBaseLib/TestBaseLib.cpp`],
-[`TestStandardLib/TestStandardLib.cpp`], [`TestSupportLib/TestSupportLib.cpp`]), each guard with its reason as a
+[`TestStandardLib/TestStandardLib.cpp`], [`TestSupportLib/TestSupportLib.cpp`],
+[`TestWindowLib/TestWindowLib.cpp`]), each guard with its reason as a
 comment: `NO_65X` for both processors, `NO_816` for the W65C816.  The counts are the 65C64's instructions or the
 W65C816's cycles each took when given longer (Release).
 
@@ -198,6 +201,29 @@ TestSetUnknown was 5.0G on the 65C64 when the suite was made.  Rather than leave
 
 TestModPlayer passes on the W65C816 too, in 76.3G cycles (2026-11-06), since [`CModPlayer::RenderSong`] renders
 into the sound a block at a time: it kept the whole song as [`float64`]s, about 30MB, more than the W65C816 has.
+
+### TestWindowLib65
+
+TestWindowLib65 (2026-12-11) runs TestWindowLib's tests with WindowLib over its reference native layer, WinRefLib,
+whose window is an image, and InputLib.  TestWindowLib's `main` calls each test itself, in a loop of passes: the
+host runs them twice, the second time with every window drawing only what changed, and a 65 program runs one pass.
+
+| Left out | On | Why |
+|---|---|---|
+| TestCanvas, TestTextAreaEdit, TestDocking | both | Over 4G instructions: 17.4G, 12.3G and 22.2G on the 65C64, 71.9G, 37.2G and 103.3G cycles on the W65C816; they pass given longer. |
+| TestWindowRedraw | both | Over 40G instructions on both; not run to its end. |
+| TestRefWindowScreen, TestComponentInputDevices | both | They time a window's waits and a command by the clock. |
+| TestComponentInputWinRaw, TestComponentInputGamepad | both | They read WinInputLib's XML from the libraries' folder, which a program's folder isn't beside. |
+| TestSoundMixer | both | The 65s have no thread for its mixer (15.4G to there on the 65C64); on the W65C816 its looped module's 3.4MB of frames, held three times, don't fit in 16MB. |
+| TestFileChooser, TestRichView, TestNodeEditor, TestTextArea, TestDialog, TestMenu | W65C816 | Over 4G instructions: 15.9G, 18.7G, 20.7G, 24.7G, 27.6G and 35.7G cycles; they pass given longer. |
+| TestTree | W65C816 | Over 40G instructions; not run to its end. |
+
+Its first W65C816 run (2026-12-11) found what no other suite had, each a 16 bit `int` or [`size`]:
+[`SProgramDeviceValue`]'s source id was an `int` where its format reads 32 bits, so no test keyboard or mouse event
+reached a window; the sound mixer's and voices' buffers were allocated by a byte count cast to [`size`];
+[`CNativeCanvas::ReadPixels`] multiplied a row by the width and a pixel's bytes in a [`size`], wrong from 64KB into
+the image; the XM player's table of played rows was 65,536 bytes, 0 as an `int`; and Libc65's [`isfinite`] was only
+the 65C64's.
 
 ### TestLibc65
 
@@ -288,7 +314,7 @@ cycles.
 - Each processor writes its own `Output/<target>`, and an unknown argument exits 2 instead of quietly running the
   65C64 (2026-11-14).
 - The 65 suites are built and run in Release only, on both processors (2026-11-08 and 2026-11-19).
-- TestBaseLib65, TestStandardLib65 and TestSupportLib65 are HCP65's (`HCP65/Tests`), as they link its libraries,
+- TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestWindowLib65 are HCP65's (`HCP65/Tests`), as they link its libraries,
   so CommonLibraries builds and tests with no HCP65 beside it; they read CommonLibraries' libraries and test projects
   from there (2026-12-09, [AssemblerLib](assemblerlib.md)).
 

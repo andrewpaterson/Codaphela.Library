@@ -86,76 +86,31 @@ void TestWinGDICanvas(void);
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Every test that uses windows.
+// How many times the tests that use windows are run: twice, the second
+// time with every window drawing only what changed, but once on the 65s,
+// where a test is a program and most of them take minutes.
 //
 //////////////////////////////////////////////////////////////////////////
-void RunWindowTests(void)
+static size TestWindowPasses(void)
 {
-	TestRefWindow();
-	TestRefWindowScreen();
-	TestFlowContainer();
-	TestFillContainer();
-	TestGridContainer();
-	TestNestedContainers();
-	TestBorderLayoutHelper();
-	TestCanvas();
-	TestLabel();
-	TestTextArea();
-	TestTextAreaBackgrounds();
-	TestTextAreaEdit();
-	TestTextLineGaps();
-	TestTextBackgrounds();
-	TestTextSpans();
-	TestTextAreaRows();
-	TestTextAreaBands();
-	TestTextAreaShapes();
-	TestTextEditingInput();
-	TestCodeEditor();
-	TestDiffView();
-	TestRichView();
-	TestLineZones();
-	TestScrollPane();
-	TestProgressBar();
-	TestNumberField();
-	TestColourField();
-	TestColourRampBar();
-	TestNodeEditor();
-	TestSplitContainer();
-	TestToolbar();
-	TestStatusBar();
-	TestToolTips();
-	TestComponentInput();
-	TestComponentInputDevices();
-	TestInputAction();
-	TestKeymap();
-	TestRevealingUndo();
-	TestTabbedContainer();
-	TestDocking();
-	TestComponentInputWinRaw();
-	TestComponentInputGamepad();
-	TestInputSourceChannel();
-	TestButton();
-	TestButtonBar();
-	TestList();
-	TestTable();
-	TestTree();
-	TestTreeTable();
-	TestMenu();
-	TestTextField();
-	TestClipboardHistory();
-	TestPasteHistoryDialog();
-	TestCheckBox();
-	TestComboBox();
-	TestCompletionField();
-	TestDialog();
-	TestForm();
-	TestFileChooser();
-	TestGoToDialog();
-	TestChooserPopup();
-	TestFindInFilesDialog();
-	TestCaretBlink();
-	TestSoundMixer();
-	TestWindowRedraw();
+#ifdef NO_65X
+	return 1;
+#else
+	return 2;
+#endif // NO_65X
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The tests of the platform's own canvas.
+//
+//////////////////////////////////////////////////////////////////////////
+static void RunNativeCanvasTests(void)
+{
+#ifdef _WIN32
+	TestWinGDICanvas();
+#endif // _WIN32
 }
 
 
@@ -183,6 +138,8 @@ int __cdecl main(void)
 	int			iResult;
 	size		uiMismatches;
 	size		uiUnsetThemeReads;
+	size		uiPasses;
+	size		uiPass;
 
 	BreakOnAllocation(0);
 	InitTotalStatistics();
@@ -197,20 +154,130 @@ int __cdecl main(void)
 
 	TestWindowTheme();
 	uiUnsetThemeReads = CWindowTheme::GetTotalUnsetReads();
-	RunWindowTests();
-	TestPartialRedraw();
 
-	//Again with every window drawing only what changed, each partial paint checked against drawing all of it.
-	uiMismatches = CWindow::GetTotalRedrawMismatches();
-	CWindow::SetDefaultRedraw(true, true);
-	RunWindowTests();
+	//Every test that uses windows, then again with every window drawing only what changed, each partial paint checked
+	//against drawing all of it.  The calls are here, in main, for the 65s' suite (HCP65's TestWindowLib65), which makes
+	//a program of each test main calls: one it leaves out on a processor is inside #ifndef NO_65X, NO_816 or NO_65C64
+	//(TestLib/Assert.h), and main has no other directive.
+	uiMismatches = 0;
+	uiPasses = TestWindowPasses();
+	for (uiPass = 0; uiPass < uiPasses; uiPass++)
+	{
+		if (uiPass == 1)
+		{
+			uiMismatches = CWindow::GetTotalRedrawMismatches();
+			CWindow::SetDefaultRedraw(true, true);
+		}
+
+		TestRefWindow();
+#ifndef NO_65X	//It times a window's waits by the clock, which a 65 program's waits don't move.
+		TestRefWindowScreen();
+#endif
+		TestFlowContainer();
+		TestFillContainer();
+		TestGridContainer();
+		TestNestedContainers();
+		TestBorderLayoutHelper();
+#ifndef NO_65X	//Over a 65 suite's 4G instructions: 17.4G on the 65C64, 71.9G cycles on the W65C816; passes given longer.
+		TestCanvas();
+#endif
+		TestLabel();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 24.7G cycles; passes given longer.
+		TestTextArea();
+#endif
+		TestTextAreaBackgrounds();
+#ifndef NO_65X	//Over a 65 suite's 4G instructions: 12.3G on the 65C64, 37.2G cycles on the W65C816; passes given longer.
+		TestTextAreaEdit();
+#endif
+		TestTextLineGaps();
+		TestTextBackgrounds();
+		TestTextSpans();
+		TestTextAreaRows();
+		TestTextAreaBands();
+		TestTextAreaShapes();
+		TestTextEditingInput();
+		TestCodeEditor();
+		TestDiffView();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 18.7G cycles; passes given longer.
+		TestRichView();
+#endif
+		TestLineZones();
+		TestScrollPane();
+		TestProgressBar();
+		TestNumberField();
+		TestColourField();
+		TestColourRampBar();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 20.7G cycles; passes given longer.
+		TestNodeEditor();
+#endif
+		TestSplitContainer();
+		TestToolbar();
+		TestStatusBar();
+		TestToolTips();
+		TestComponentInput();
+#ifndef NO_65X	//It checks a command's time is within 2ms of its press, by the clock; the rest of it passes.
+		TestComponentInputDevices();
+#endif
+		TestInputAction();
+		TestKeymap();
+		TestRevealingUndo();
+		TestTabbedContainer();
+#ifndef NO_65X	//Over a 65 suite's 4G instructions: 22.2G on the 65C64, 103.3G cycles on the W65C816; passes given longer.
+		TestDocking();
+#endif
+#ifndef NO_65X	//They read WinInputLib's XML from the libraries' folder, which a 65 program's folder isn't beside.
+		TestComponentInputWinRaw();
+		TestComponentInputGamepad();
+#endif
+		TestInputSourceChannel();
+		TestButton();
+		TestButtonBar();
+		TestList();
+		TestTable();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: over 40G, not run to its end.
+		TestTree();
+#endif
+		TestTreeTable();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 35.7G cycles; passes given longer.
+		TestMenu();
+#endif
+		TestTextField();
+		TestClipboardHistory();
+		TestPasteHistoryDialog();
+		TestCheckBox();
+		TestComboBox();
+		TestCompletionField();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 27.6G cycles; passes given longer.
+		TestDialog();
+#endif
+		TestForm();
+#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 15.9G cycles; passes given longer.
+		TestFileChooser();
+#endif
+		TestGoToDialog();
+		TestChooserPopup();
+		TestFindInFilesDialog();
+		TestCaretBlink();
+#ifndef NO_65X	//The 65s have no thread for its mixer; on the W65C816 its looped module's frames (3.4MB, three times) don't fit.
+		TestSoundMixer();
+#endif
+#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: over 40G on both, not run to its end.
+		TestWindowRedraw();
+#endif
+
+		if (uiPass == 0)
+		{
+			TestPartialRedraw();
+		}
+	}
 	CWindow::SetDefaultRedraw(false, false);
-	TestPartialRedrawEverywhere(uiMismatches);
+	if (uiPasses == 2)
+	{
+		TestPartialRedrawEverywhere(uiMismatches);
+	}
 	TestNoUnsetThemeReads(uiUnsetThemeReads);
 
-#ifdef _WIN32
-	TestWinGDICanvas();
-#endif // _WIN32
+	RunNativeCanvasTests();
 
 	cFileUtil.RemoveDir("Output");
 
