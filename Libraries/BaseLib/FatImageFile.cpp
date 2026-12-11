@@ -427,3 +427,37 @@ bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData
 	*ppvData = puiData;
 	return true;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool FatGetEntryFromImage(const char* szImage, const char* szName, SFatDirectoryEntry* psEntry)
+{
+	CDiskFile		cImage;
+	CFatImageDrive	cDrive;
+	CFatVolume		cVolume;
+	filePos			iSize;
+	bool			bResult;
+
+	memset(psEntry, 0, sizeof(SFatDirectoryEntry));
+	cImage.Init(szImage);
+	if (!cImage.Open(EFM_Read))
+	{
+		cImage.Kill();
+		return false;
+	}
+	iSize = cImage.Size();
+	cDrive.Init(&cImage, (iSize > 0) ? (uint64)iSize : 0);
+	bResult = (iSize > 0) && (cVolume.Mount(&cDrive) == FAT_SUCCESS);
+	if (bResult)
+	{
+		bResult = (cVolume.GetFileEntry(szName, psEntry) == FAT_SUCCESS) && (psEntry->szName[0] != '\0');
+		cVolume.Unmount();
+	}
+	cDrive.Kill();
+	cImage.Close();
+	cImage.Kill();
+	return bResult;
+}

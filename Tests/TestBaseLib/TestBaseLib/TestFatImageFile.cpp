@@ -59,14 +59,15 @@ static void TestFatImageFileRead(const char* szName, uint8* puiExpected, uint32 
 //////////////////////////////////////////////////////////////////////////
 void TestFatImageFilePut(void)
 {
-	CFileUtil		cFileUtil;
-	CMemoryDrive	cDrive;
-	CDiskFile		cImage;
-	uint8			auiFirst[3000];
-	uint8			auiSecond[700];
-	void*			pvRead;
-	size			uiRead;
-	uint32			i;
+	CFileUtil			cFileUtil;
+	CMemoryDrive		cDrive;
+	CDiskFile			cImage;
+	uint8				auiFirst[3000];
+	uint8				auiSecond[700];
+	void*				pvRead;
+	size				uiRead;
+	SFatDirectoryEntry	sEntry;
+	uint32				i;
 
 	for (i = 0; i < sizeof(auiFirst); i++)
 	{
@@ -145,6 +146,17 @@ void TestFatImageFilePut(void)
 	AssertSize(0, uiRead);
 	AssertFalse(FatGetFileFromImage("Output" _FS_ "Missing.img", "\\boot.exe", &pvRead, &uiRead));
 	AssertFalse(FatGetFileFromImage("Output" _FS_ "NotFat.img", "\\boot.exe", &pvRead, &uiRead));
+
+	//A name's directory entry: a file's size, a folder's attribute, and nothing for what isn't there.
+	AssertTrue(FatGetEntryFromImage(TEST_FAT_IMAGE_FILE, "\\Games\\Mod\\modplay.exe", &sEntry));
+	AssertInt((int)sizeof(auiSecond), (int)sEntry.uiSize);
+	AssertInt(0, sEntry.uiAttributes & FAT_ATTR_DIRECTORY);
+	AssertTrue(sEntry.sRaw.uEntry.sFatRawCommon.uiModifyDate != 0);
+	AssertTrue(FatGetEntryFromImage(TEST_FAT_IMAGE_FILE, "\\Games", &sEntry));
+	AssertInt(FAT_ATTR_DIRECTORY, sEntry.uiAttributes & FAT_ATTR_DIRECTORY);
+	AssertFalse(FatGetEntryFromImage(TEST_FAT_IMAGE_FILE, "\\missing.exe", &sEntry));
+	AssertFalse(FatGetEntryFromImage("Output" _FS_ "Missing.img", "\\boot.exe", &sEntry));
+	AssertFalse(FatGetEntryFromImage("Output" _FS_ "NotFat.img", "\\boot.exe", &sEntry));
 }
 
 

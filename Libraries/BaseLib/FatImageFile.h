@@ -48,6 +48,11 @@ bool FatPutDiskFileOnImage(const char* szImage, const char* szName, const char* 
 //hasn't the file.
 bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData, size* puiSize);
 
+//The directory entry of szName, a file or a folder, on the FAT volume in the disk image file szImage, into *psEntry:
+//its attributes, size and dates (its raw entry, as the card has it).  False if the image can't be read, has no FAT
+//volume or hasn't the name.
+bool FatGetEntryFromImage(const char* szImage, const char* szName, SFatDirectoryEntry* psEntry);
+
 
 #endif // __FAT_IMAGE_FILE_H__
 
