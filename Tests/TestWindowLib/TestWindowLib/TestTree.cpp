@@ -1035,7 +1035,9 @@ void TestTree(void)
 	TestTreeNodes();
 	TestTreeRowComponents();
 	TestTreeStruckNodes();
+#ifndef NO_816	//Its 100000 rows are more than a size counts on the W65C816.
 	TestTreeManyRows();
+#endif
 	TestTreeTypeToFind();
 	TestTreeExpandedEvent();
 	TestTreeShowingEvent();

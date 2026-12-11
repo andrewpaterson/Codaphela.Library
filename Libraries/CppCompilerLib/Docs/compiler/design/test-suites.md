@@ -150,7 +150,7 @@ suite.  `TEST_PROJECT65_ONLY` runs the tests it names, guarded or not, and skips
 | TestBaseLib65 | TestLib, BaseLib | 204 | 101 programs, 30,001 asserts | 155 programs, 30,001 asserts |
 | TestStandardLib65 | TestLib, StandardLib, BaseLib | 73 | 57, 4,877 | 55, 4,662 |
 | TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 86 | 51, 25,533 | 47, 17,051 |
-| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 67 | 59, 10,571 | 52, 8,651 |
+| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 67 | 59, 10,571 | 53, 8,883 |
 
 (Test calls counted 2026-11-26; TestWindowLib65's 2026-12-11.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each
 suite's tests left out are guarded in its test project's `main` ([`TestBaseLib/TestBaseLib.cpp`],
@@ -211,15 +211,16 @@ host runs them twice, the second time with every window drawing only what change
 | Left out | On | Why |
 |---|---|---|
 | TestCanvas, TestTextAreaEdit, TestDocking | both | Over 4G instructions: 17.4G, 12.3G and 22.2G on the 65C64, 71.9G, 37.2G and 103.3G cycles on the W65C816; they pass given longer. |
-| TestWindowRedraw | both | Over 40G instructions on both; not run to its end. |
+| TestWindowRedraw | both | A changed window is painted when its frame is due by the clock ([`CWindow::IsFrameDue`]); the 65s have none, so its windows are never painted again and it never ends. |
 | TestRefWindowScreen | both | It times a window's waits by the clock, and the 65s have none. |
 | TestComponentInputWinRaw, TestComponentInputGamepad | both | They read WinInputLib's XML from the libraries' folder, which a program's folder isn't beside. |
 | TestSoundMixer | both | The 65s have no thread for its mixer (15.4G to there on the 65C64); on the W65C816 its looped module's 3.4MB of frames, held three times, don't fit in 16MB. |
 | TestFileChooser, TestRichView, TestNodeEditor, TestTextArea, TestDialog, TestMenu | W65C816 | Over 4G instructions: 15.9G, 18.7G, 20.7G, 24.7G, 27.6G and 35.7G cycles; they pass given longer. |
-| TestTree | W65C816 | Over 40G instructions; not run to its end. |
 
 TestComponentInputDevices runs but for one check, that a command's time is its press's 50 ms before, guarded where
 it is in the test (the user, 2026-12-11): the 65s have no clock ([`GetDebugTickCount`] is 0 there).
+  TestTree runs on the W65C816 but for TestTreeManyRows, guarded in the test
+too: its 100,000 rows are more than a [`size`] counts there (the rest is 10.5G cycles).
 
 Its first W65C816 run (2026-12-11) found what no other suite had, each a 16 bit `int` or [`size`]:
 [`SProgramDeviceValue`]'s source id was an `int` where its format reads 32 bits, so no test keyboard or mouse event

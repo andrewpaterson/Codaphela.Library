@@ -232,9 +232,7 @@ int __cdecl main(void)
 		TestButtonBar();
 		TestList();
 		TestTable();
-#ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: over 40G, not run to its end.
 		TestTree();
-#endif
 		TestTreeTable();
 #ifndef NO_816	//Over the 4G instructions a 65 suite gives it on the W65C816: 35.7G cycles; passes given longer.
 		TestMenu();
@@ -259,7 +257,7 @@ int __cdecl main(void)
 #ifndef NO_65X	//The 65s have no thread for its mixer; on the W65C816 its looped module's frames (3.4MB, three times) don't fit.
 		TestSoundMixer();
 #endif
-#ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: over 40G on both, not run to its end.
+#ifndef NO_65X	//A changed window is painted when its frame is due by the clock; the 65s have none, so it never ends.
 		TestWindowRedraw();
 #endif
 
