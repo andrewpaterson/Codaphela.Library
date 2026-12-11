@@ -1067,6 +1067,44 @@ void TestFontOpacityImageWriteAndRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Bytes that aren't a character have no key: ReadKey once gave the UTF-8
+// reader's error code, 65535, as the length of a 64 byte key.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFontReadKeyBadText(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CFont>				pFont;
+		Ptr<CFontDescription>	pDescription;
+		CUTF8					cUTF8;
+		uint8					auiKey[FONT_MAX_KEY_LENGTH];
+
+		pFont = CreateFont("anuvverbubbla_8x8", 8, 8);
+		pDescription = pFont->GetDescription();
+
+		cUTF8.Init((uint8*)"\xFF", 1);
+		AssertSize(0, pDescription->ReadKey(&cUTF8, auiKey, FONT_MAX_KEY_LENGTH));
+		cUTF8.Kill();
+
+		cUTF8.Init((uint8*)"\xFF", 1);
+		AssertTrue(pFont->GetGlyph(&cUTF8).IsNull());
+		cUTF8.Kill();
+
+		cUTF8.Init((uint8*)"a", 1);
+		AssertSize(1, pDescription->ReadKey(&cUTF8, auiKey, FONT_MAX_KEY_LENGTH));
+		AssertInt('a', auiKey[0]);
+		cUTF8.Kill();
+
+		pDescription = NULL;
+		pFont = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFont(void)
@@ -1079,6 +1117,7 @@ void TestFont(void)
 	TestFontLookupText();
 	TestFontAllocateNewLine();
 	TestFontGetGlyphsFromText();
+	TestFontReadKeyBadText();
 	TestFontMapFontWriteToImage();
 	TestFontMapFontViewportLayout();
 	TestFontTrueTypeCreateFont();

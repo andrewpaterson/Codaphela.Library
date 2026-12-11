@@ -319,7 +319,7 @@ size CFontDescription::ReadKey(CUnicodeReader* pcUTFReader, uint8* puiKey, size 
 	else
 	{
 		uiCodePointLength = pcUTFReader->GetCodePointMulti(puiKey, uiMaxKeyLength);
-		if ((uiCodePointLength != 0) || (pcUTFReader->IsError((uint32)uiCodePointLength)))
+		if ((uiCodePointLength != 0) && !pcUTFReader->IsError((uint32)uiCodePointLength))  //An error's code isn't a length.
 		{
 			return uiCodePointLength;
 		}
