@@ -122,15 +122,15 @@ different colours or materials, or whose UVs or corner normals differ at either 
 is.  A corner joined to another at a new place gets the UVs, normal and skin weights of the face it lands on, mixed as
 the face mixes them; a corner on a seam joins only along it, where the corner it joins is; and a join that would turn a
 UV triangle over, or change the weights where either corner was by more than the modifier's limit, isn't made, so a
-joint keeps the corners that make it bend.  With its UV and normal weights above 0, two corners with no seam join
-where their shape, UVs and normals together cost least, and get the UVs and normal that cost least there (Hoppe's
-attribute quadric); its maximum error still limits the shape alone.  UVs and normals are compared exactly: values that
-differ only by rounding are a seam, so [`CMeshQuantise`] goes before it.  It puts UVs, positions and corner normals on
-grids, each value to the nearest multiple of two to the power of its own exponent (BaseLib's [`RoundFloat`], as the OBJ
-writer rounds), or leaves that kind as it is ([`MESH_QUANTISE_NONE`]), and keeps every detail; with
-[`CMeshWeldCorners`] after it, corners that were only near each other join.  A value near the middle of a step can still
-land either side of it, so the step is to be much larger than the noise.  Modifiers that only change normals, and
-shapes, keep everything.
+joint keeps the corners that make it bend.  With its UV and normal weights above 0, two corners with no seam join where
+their shape, UVs and normals together cost least, and get the UVs and normal that cost least there (Hoppe's attribute
+quadric); its maximum error still limits the shape alone.  How it was built, step by step, with its measurements, is its
+plan's record, [`SupportLib/EdgeCollapseAttributesPlan.txt`].  UVs and normals are compared exactly: values that differ
+only by rounding are a seam, so [`CMeshQuantise`] goes before it.  It puts UVs, positions and corner normals on grids,
+each value to the nearest multiple of two to the power of its own exponent (BaseLib's [`RoundFloat`], as the OBJ writer
+rounds), or leaves that kind as it is ([`MESH_QUANTISE_NONE`]), and keeps every detail; with [`CMeshWeldCorners`] after
+it, corners that were only near each other join.  A value near the middle of a step can still land either side of it, so
+the step is to be much larger than the noise.  Modifiers that only change normals, and shapes, keep everything.
 
 Pose (skinning) is per instance and never changes the shared [`CMesh`].  [`CInstanceMesh::Pose`] poses the editor's
 output in floats, positions only, for what needs a posed mesh in main memory (physics), with or without a renderer;

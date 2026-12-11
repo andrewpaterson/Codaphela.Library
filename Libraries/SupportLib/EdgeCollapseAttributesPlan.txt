@@ -1,6 +1,4 @@
-Status: in progress 2026-12-11 — steps 1 to 6 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals, which can choose where corners join); questions 1 to 7 answered
-Next: when question 8 is answered, fold this plan into scenes.md and delete it
-Waiting on the user: question 8 (the boards' normal seams; built with the recommended default, which the answer can change)
+Status: finished 2026-12-11 — steps 1 to 6 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals, which can choose where corners join; CMeshQuantise); kept as the record the code cites by step
 
 CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
 ==================================================================================
@@ -293,8 +291,8 @@ Steps
    a millionth from flat is removed by CMeshRemoveDegenerate after it; every detail kept; MESH_QUANTISE_NONE returns the
    mesh itself.  TestMeshModifierStack saves and loads it.  A paragraph in scenes.md, and the header comment of
    MeshEdgeCollapse.h names it.
-   This plan isn't yet part of scenes.md: question 8 is still open, and its answer may change HCP65's BoardScene.cpp.
-   When it's answered the plan's record goes into scenes.md and the plan is deleted (DocsPlan.txt decision 17).
+   The plan isn't folded into scenes.md: the code and tests cite it by step, so it is kept as their record, and
+   scenes.md names it (the user, 2026-12-11).
 
 Run TestSupportLib (Release x64, Debug 32-bit, Size16 and ASan) and TestSupportLib65 on both targets with each step.
 Build HCP65Emulator and TestRasterLib.
@@ -354,4 +352,10 @@ Questions
      b) A setting of CMeshEdgeCollapse that turns normal seams off, BoardScene passing it: the boards are as at step 2.
         A fifth saved setting (with step 5's two).
      c) Neither: 79% more faces.
+   Answered 2026-12-11: a), merged, as built: HCP65's BoardScene.cpp runs CMeshMergeNormals before the collapse.  Not
+   chosen: a setting that turns normal seams off; neither.
 
+
+Finished 2026-12-11.  The last commits are CommonLibraries' 35f9bcb79 (step 6) and HCP65's d742cda (BoardScene.cpp
+passing step 5's settings).  The plan is kept as the record the code and tests cite (EdgeCollapseAttributesPlan.txt
+step N) and isn't added to; the design is scenes.md's.
