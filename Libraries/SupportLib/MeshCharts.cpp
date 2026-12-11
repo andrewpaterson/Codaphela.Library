@@ -432,6 +432,7 @@ void CMeshCharts::Cut(CMesh* pcMesh, CArrayInt* paiCharts)
 	SFloat32Vec3	sMin;
 	SFloat32Vec3	sMax;
 	SFloat32Vec3	sMiddle;
+	SFloat32Vec3	sNormal;
 	int*			piCorners;
 	float32*		pfMiddle;
 	float32			fMedian;
@@ -501,7 +502,8 @@ void CMeshCharts::Cut(CMesh* pcMesh, CArrayInt* paiCharts)
 				maiFaceCharts.SetValue((lsize)iFace, iNewChart);
 			}
 		}
-		masNormals.Add(masNormals.Get((lsize)iChart));
+		sNormal = *masNormals.Get((lsize)iChart);  //Copied first: Add can move the array, and the normal with it.
+		masNormals.Add(&sNormal);
 		iNumCharts++;
 	}
 	afSorted.Kill();
