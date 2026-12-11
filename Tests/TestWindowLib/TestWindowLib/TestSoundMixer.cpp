@@ -53,8 +53,8 @@ public:
 
 	void Write(int16* paiFrames, lsize uiFrames) override
 	{
-		mpaiWritten = (int16*)realloc(mpaiWritten, (size_t)((muiWrittenFrames + uiFrames) * 2 * sizeof(int16)));
-		memcpy(&mpaiWritten[muiWrittenFrames * 2], paiFrames, (size_t)(uiFrames * 2 * sizeof(int16)));
+		mpaiWritten = (int16*)realloc(mpaiWritten, (muiWrittenFrames + uiFrames) * 2 * sizeof(int16));
+		memcpy(&mpaiWritten[muiWrittenFrames * 2], paiFrames, uiFrames * 2 * sizeof(int16));
 		muiWrittenFrames += uiFrames;
 	}
 
@@ -459,7 +459,7 @@ void TestSoundMixerModuleVoice(bool bXM)
 
 		//Looping, for two and a half times the song.
 		uiLoopedFrames = (uiSongFrames * 5) / 2;
-		paiLooped = (int16*)malloc((size)(uiLoopedFrames * 2 * sizeof(int16)));
+		paiLooped = (int16*)malloc(uiLoopedFrames * 2 * sizeof(int16));
 		if (bXM)
 		{
 			cXMPlayer.Init(pXMSong, 44100);
