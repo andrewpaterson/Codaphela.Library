@@ -165,13 +165,17 @@ void CArrayTemplatePrimitiveBase<M, TEMPLATE>::Add(M iElement)
 template<class M, class TEMPLATE>
 void CArrayTemplatePrimitiveBase<M, TEMPLATE>::Add(M* paElements, Count iNumElements)
 {
-	typename TEMPLATE::Count	i;
-	M*							pvTemp;
+	typename TEMPLATE::Count	iFirst;
 
-	for (i = 0; i < iNumElements; i++)
+	//The array grows once and the elements are copied in, not added one at a time.
+	if (iNumElements == 0)
 	{
-		pvTemp = TEMPLATE::Add();
-		*pvTemp = paElements[i];
+		return;
+	}
+	iFirst = TEMPLATE::AddNum(iNumElements);
+	if (iFirst != TEMPLATE::SizePolicy::NotFound)
+	{
+		memcpy(&((M*)mpvArray)[iFirst], paElements, (lsize)iNumElements * sizeof(M));
 	}
 }
 

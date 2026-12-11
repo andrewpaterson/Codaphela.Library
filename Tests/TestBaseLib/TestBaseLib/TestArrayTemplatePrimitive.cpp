@@ -7,6 +7,77 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Add(M*, Count): a block of elements added to an empty array, to one with
+// elements, of no elements, past the array's chunks, and to a large array.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestArrayTemplatePrimitiveAddBlock(void)
+{
+	CArrayInt64			aLongs;
+	CArrayChar			aChars;
+	CArrayLargeChar		aLargeChars;
+	int64				alli[300];
+	char				ac[300];
+	size				i;
+	size				uiWrong;
+
+	for (i = 0; i < 300; i++)
+	{
+		alli[i] = 0x0102030405060708LL * (int64)(i + 1);
+		ac[i] = (char)(i * 7 + 3);
+	}
+
+	aLongs.Init();
+	aLongs.Add(alli, 0);
+	AssertSize(0, aLongs.NumElements());
+	aLongs.Add(alli, 3);
+	AssertSize(3, aLongs.NumElements());
+	AssertLong(alli[0], aLongs.GetValue(0));
+	AssertLong(alli[2], aLongs.GetValue(2));
+	aLongs.Add(-1LL);
+	aLongs.Add(&alli[3], 297);
+	AssertSize(301, aLongs.NumElements());
+	AssertLong(-1LL, aLongs.GetValue(3));
+	uiWrong = 0;
+	for (i = 3; i < 300; i++)
+	{
+		if (aLongs.GetValue(i + 1) != alli[i])
+		{
+			uiWrong++;
+		}
+	}
+	AssertSize(0, uiWrong);
+	aLongs.Add(alli, 0);
+	AssertSize(301, aLongs.NumElements());
+	aLongs.Add(alli, 1);
+	AssertSize(302, aLongs.NumElements());
+	AssertLong(alli[0], aLongs.GetValue(301));
+	aLongs.Kill();
+
+	aChars.Init();
+	aChars.Add('x');
+	aChars.Add(ac, 300);
+	aChars.Add(ac, 300);
+	AssertSize(601, aChars.NumElements());
+	AssertChar('x', aChars.GetValue(0));
+	AssertMemory(ac, aChars.GetData() + 1, 300);
+	AssertMemory(ac, aChars.GetData() + 301, 300);
+	aChars.Kill();
+
+	aLargeChars.Init();
+	for (i = 0; i < 20; i++)
+	{
+		aLargeChars.Add(ac, 300);
+	}
+	AssertLSize(6000, aLargeChars.NumElements());
+	AssertMemory(ac, aLargeChars.GetData(), 300);
+	AssertMemory(ac, aLargeChars.GetData() + 5700, 300);
+	aLargeChars.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestArrayTemplatePrimitive(void)
@@ -63,6 +134,8 @@ void TestArrayTemplatePrimitive(void)
 	iIndex = aLongs.Find(0x3122345482773411LL);
 	AssertSize(1, iIndex);
 	aLongs.Kill();
+
+	TestArrayTemplatePrimitiveAddBlock();
 
 	TestStatistics();
 }
