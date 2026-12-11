@@ -21,6 +21,7 @@
 #include "SupportLib/MeshGeosphereEditor.h"
 #include "SupportLib/MeshMergeNormals.h"
 #include "SupportLib/MeshPlaneEditor.h"
+#include "SupportLib/MeshQuantise.h"
 #include "SupportLib/MeshRemoveDegenerate.h"
 #include "SupportLib/MeshRingEditor.h"
 #include "SupportLib/MeshSmoothFaces.h"
@@ -549,6 +550,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
 	pEditor->AddModifier<CMeshMergeNormals>(0.3f);
 	pEditor->AddModifier<CMeshWeldCorners>();
 	pEditor->AddModifier<CMeshCornerMerge>(0.001f);
+	pEditor->AddModifier<CMeshQuantise>(-12, -16, MESH_QUANTISE_NONE);
 	pEditor->AddModifier<CMeshEdgeCollapse>(0.0001f, 0.375f, 0.5f, 0.25f);
 	pEditor->AddModifier<CMeshRemoveDegenerate>();
 	pEditor->AddModifier<CMeshFixReversed>();
@@ -585,6 +587,7 @@ static void AddTestMeshEditorConstructors(void)
 	gcObjects.AddConstructor<CMeshMergeNormals>();
 	gcObjects.AddConstructor<CMeshWeldCorners>();
 	gcObjects.AddConstructor<CMeshCornerMerge>();
+	gcObjects.AddConstructor<CMeshQuantise>();
 	gcObjects.AddConstructor<CMeshEdgeCollapse>();
 	gcObjects.AddConstructor<CMeshRemoveDegenerate>();
 	gcObjects.AddConstructor<CMeshFixReversed>();
@@ -661,7 +664,7 @@ void TestMeshEditorSaveLoad(void)
 
 		pEditor = MakeTestMeshEditorAllModifiers("Editor");
 		iNumModifiers = pEditor->mcModifiers.NumModifiers();
-		AssertInt(21, iNumModifiers);
+		AssertInt(22, iNumModifiers);
 		pExpected = pEditor->GetOutput();
 		AssertTrue(pExpected->NumFaces() > 0);
 		AssertTrue(pExpected->mcUVs.InUse());
@@ -685,6 +688,7 @@ void TestMeshEditorSaveLoad(void)
 		Ptr<CMeshUnwrap>				pLoadedUnwrap;
 		Ptr<CMeshUnwrap>				pFreshUnwrap;
 		Ptr<CMeshEdgeCollapse>			pLoadedCollapse;
+		Ptr<CMeshQuantise>				pLoadedQuantise;
 
 		AddTestMeshEditorConstructors();
 		cReader.Init(szDirectory, "Editor");
@@ -726,6 +730,11 @@ void TestMeshEditorSaveLoad(void)
 		AssertFloat(0.5f, pLoadedCollapse->GetUVWeight(), 6);
 		AssertFloat(0.25f, pLoadedCollapse->GetNormalWeight(), 6);
 		pLoadedCollapse = NULL;
+		pLoadedQuantise = pEditor->mcModifiers.GetModifier<CMeshQuantise>();
+		AssertInt(-12, pLoadedQuantise->GetUVExponent());
+		AssertInt(-16, pLoadedQuantise->GetPositionExponent());
+		AssertInt(MESH_QUANTISE_NONE, pLoadedQuantise->GetNormalExponent());
+		pLoadedQuantise = NULL;
 
 		pEditor->ClearOutput();
 		pLoaded = NULL;

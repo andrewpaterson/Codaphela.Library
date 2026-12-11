@@ -103,6 +103,9 @@
     <ClCompile Include="TestMeshRemoveDegenerate.cpp">
       <Filter>Source Files\Mesh</Filter>
     </ClCompile>
+    <ClCompile Include="TestMeshQuantise.cpp">
+      <Filter>Source Files\Mesh</Filter>
+    </ClCompile>
     <ClCompile Include="TestMeshWeldCorners.cpp">
       <Filter>Source Files\Mesh</Filter>
     </ClCompile>

@@ -96,14 +96,14 @@ in one polygon ([`CMeshPolygons::GetFaceEdges`]).  Edge visibility and selection
 the user sees and does.
 
 A mesh is edited in place.  [`CMesh::SetPosition`] and [`CMesh::SetPositions`] put positions at a place (the second
-moves the others as far as the first, so they keep their shape); [`CMesh::MovePosition`] and
-[`CMesh::MovePositions`] move them by an offset.  The flat normals of the faces they touch are made again, and with
-smoothing groups in use the corner normals too.  [`CMesh::RemoveFaces`] keeps every detail in step (normals, UV
-layers, colours, materials, smoothing groups, polygons) and makes the connectivity again from the faces kept
-([`CMeshConnectivity::Rebuild`]); a polygon left in pieces becomes polygons of the same name
-([`CMeshPolygons::SplitPieces`]).  [`CMesh::RemoveCorner`] removes the faces that use the corner, leaving the hole,
-then the corner: the corners after it move down one, with their skin.  The editor's forms of these keep its
-selections and edge visibility, an edge by its two corners.
+moves the others as far as the first, so they keep their shape); [`CMesh::MovePosition`] and [`CMesh::MovePositions`]
+move them by an offset, and [`CMesh::SetAllPositions`] puts every one where it is given.  The flat normals of the
+faces they touch are made again, and with smoothing groups in use the corner normals too.  [`CMesh::RemoveFaces`]
+keeps every detail in step (normals, UV layers, colours, materials, smoothing groups, polygons) and makes the
+connectivity again from the faces kept ([`CMeshConnectivity::Rebuild`]); a polygon left in pieces becomes polygons of
+the same name ([`CMeshPolygons::SplitPieces`]).  [`CMesh::RemoveCorner`] removes the faces that use the corner,
+leaving the hole, then the corner: the corners after it move down one, with their skin.  The editor's forms of these
+keep its selections and edge visibility, an edge by its two corners.
 
 An editor is saved through the object system with everything its [`CMeshEditor::Class`] and its stack's declare: the
 mesh, the modifiers with their settings and the output if it was made, so a loaded editor draws without running its
@@ -125,7 +125,12 @@ UV triangle over, or change the weights where either corner was by more than the
 joint keeps the corners that make it bend.  With its UV and normal weights above 0, two corners with no seam join
 where their shape, UVs and normals together cost least, and get the UVs and normal that cost least there (Hoppe's
 attribute quadric); its maximum error still limits the shape alone.  UVs and normals are compared exactly: values that
-differ only by rounding are a seam.  Modifiers that only change normals, and shapes, keep everything.
+differ only by rounding are a seam, so [`CMeshQuantise`] goes before it.  It puts UVs, positions and corner normals on
+grids, each value to the nearest multiple of two to the power of its own exponent (BaseLib's [`RoundFloat`], as the OBJ
+writer rounds), or leaves that kind as it is ([`MESH_QUANTISE_NONE`]), and keeps every detail; with
+[`CMeshWeldCorners`] after it, corners that were only near each other join.  A value near the middle of a step can still
+land either side of it, so the step is to be much larger than the noise.  Modifiers that only change normals, and
+shapes, keep everything.
 
 Pose (skinning) is per instance and never changes the shared [`CMesh`].  [`CInstanceMesh::Pose`] poses the editor's
 output in floats, positions only, for what needs a posed mesh in main memory (physics), with or without a renderer;

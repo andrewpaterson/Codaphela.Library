@@ -836,6 +836,38 @@ void CMesh::MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psOffset)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Puts every position where pasPositions has it, so that each can move by
+// its own offset with the faces' normals made again once.  Only the faces of
+// those that move change.
+//
+//////////////////////////////////////////////////////////////////////////
+void CMesh::SetAllPositions(SFloat32Vec3* pasPositions)
+{
+	CArrayBit		abMoved;
+	SFloat32Vec3*	psPosition;
+	int				i;
+	int				iNumCorners;
+
+	iNumCorners = NumCorners();
+	abMoved.Init();
+	abMoved.GrowTo((lsize)iNumCorners);
+	abMoved.Zero();
+	for (i = 0; i < iNumCorners; i++)
+	{
+		psPosition = GetPosition(i);
+		if ((psPosition->x != pasPositions[i].x) || (psPosition->y != pasPositions[i].y) || (psPosition->z != pasPositions[i].z))
+		{
+			abMoved.Set((lsize)i, true);
+			*psPosition = pasPositions[i];
+		}
+	}
+	PositionsMoved(&abMoved);
+	abMoved.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The flat normals of the faces touching a moved position, and the corner
 // normals made from smoothing groups.  Corner normals that came from
 // elsewhere (a file) are left as they are.

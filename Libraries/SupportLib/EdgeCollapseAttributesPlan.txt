@@ -1,5 +1,5 @@
-Status: in progress 2026-12-11 — steps 1 to 5 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals, which can choose where corners join); questions 1 to 7 answered
-Next: step 6
+Status: in progress 2026-12-11 — steps 1 to 6 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals, which can choose where corners join); questions 1 to 7 answered
+Next: when question 8 is answered, fold this plan into scenes.md and delete it
 Waiting on the user: question 8 (the boards' normal seams; built with the recommended default, which the answer can change)
 
 CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
@@ -277,12 +277,24 @@ Steps
    is to be much larger than the noise; such a pair is only a seam that simplifies a little less.
    Rounding is exact, so every build gives the same mesh.
    Tests: a grid whose UVs repeat with noise of 1e-6 under different indices simplifies as far as the clean grid after
-   the modifier at -16, and not without it; a value exactly half a step goes away from 0, as RoundFloat does; positions a step apart join after the modifier and CMeshWeldCorners; a face pressed
-   to no area is removed by CMeshRemoveDegenerate after it; MESH_QUANTISE_NONE for every setting returns the mesh as it
-   was; a mesh with
-   UVs, skin, materials and normals keeps them all.  The modifier saves and loads with its settings.
+   the modifier at -16, and not without it; a value exactly half a step goes away from 0, as RoundFloat does; positions
+   a step apart join after the modifier and CMeshWeldCorners; a face pressed to no area is removed by
+   CMeshRemoveDegenerate after it; MESH_QUANTISE_NONE for every setting returns the mesh as it was; a mesh with UVs,
+   skin, materials and normals keeps them all.  The modifier saves and loads with its settings.
    A page section in scenes.md with the other modifiers.  This plan then becomes part of scenes.md and is deleted
    (DocsPlan.txt decision 17).
+   Built 2026-12-11.  CMeshQuantise (MeshQuantise.h) with iUVExponent, iPositionExponent and iNormalExponent;
+   MESH_QUANTISE_NONE is 0x7FFFFFFF, and Init takes an exponent outside -125 to 127 (half a step must be a normal
+   float32 for RoundFloat) as that, with an error logged.  Positions are moved with CMesh::SetAllPositions, new: every
+   position at once, the faces' flat normals made again once, only for faces whose corners moved.  The tests are
+   TestMeshQuantise: the noisy grid (6 by 6, noise up to 1e-6) simplifies to the clean grid's face count after the
+   modifier and to more than twice that without; a half goes away from 0 and 0.4 of a step to 0; flat normals aren't
+   rounded and the source mesh isn't changed; two faces a millionth apart weld after it and not without; a face pressed
+   a millionth from flat is removed by CMeshRemoveDegenerate after it; every detail kept; MESH_QUANTISE_NONE returns the
+   mesh itself.  TestMeshModifierStack saves and loads it.  A paragraph in scenes.md, and the header comment of
+   MeshEdgeCollapse.h names it.
+   This plan isn't yet part of scenes.md: question 8 is still open, and its answer may change HCP65's BoardScene.cpp.
+   When it's answered the plan's record goes into scenes.md and the plan is deleted (DocsPlan.txt decision 17).
 
 Run TestSupportLib (Release x64, Debug 32-bit, Size16 and ASan) and TestSupportLib65 on both targets with each step.
 Build HCP65Emulator and TestRasterLib.

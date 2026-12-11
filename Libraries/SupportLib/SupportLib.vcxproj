@@ -308,6 +308,7 @@
     <ClInclude Include="MeshMergeNormals.h" />
     <ClInclude Include="MeshEdgeCollapse.h" />
     <ClInclude Include="MeshRemoveDegenerate.h" />
+    <ClInclude Include="MeshQuantise.h" />
     <ClInclude Include="MeshWeldCorners.h" />
     <ClInclude Include="MeshSmoothFaces.h" />
     <ClInclude Include="MeshSmoothGroups.h" />
@@ -591,6 +592,7 @@
     <ClCompile Include="MeshMergeNormals.cpp" />
     <ClCompile Include="MeshEdgeCollapse.cpp" />
     <ClCompile Include="MeshRemoveDegenerate.cpp" />
+    <ClCompile Include="MeshQuantise.cpp" />
     <ClCompile Include="MeshWeldCorners.cpp" />
     <ClCompile Include="MeshSmoothFaces.cpp" />
     <ClCompile Include="MeshSmoothGroups.cpp" />

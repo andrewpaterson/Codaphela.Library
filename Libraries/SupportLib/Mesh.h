@@ -108,6 +108,7 @@ public:
 	void			SetPositions(CArrayInt* paiPositions, SFloat32Vec3* psPosition);
 	void			MovePosition(int iPosition, SFloat32Vec3* psOffset);
 	void			MovePositions(CArrayInt* paiPositions, SFloat32Vec3* psOffset);
+	void			SetAllPositions(SFloat32Vec3* pasPositions);  //Every position at once, NumCorners of them.
 	void			Scale(float32 fScale);  //Every position, by more than 0.  Normals don't change, and neither do a skin's matrices yet.
 
 	void			AddUV(float32 u, float32 v, size iLayer = 0);
