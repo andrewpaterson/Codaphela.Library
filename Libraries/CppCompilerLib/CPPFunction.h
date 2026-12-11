@@ -202,6 +202,8 @@ public:
 	bool							mbExceptionsKnown;		//mcExceptions has been worked out (a destructor's, or a function's the compiler writes).
 	bool							mbOverride;		//Declared override: it must override a base class's virtual function.
 	bool							mbFinal;		//Declared final: no derived class's function may override it.
+	bool							mbNoInline;		//A declaration says __attribute__((noinline)) (any of them, not only the first: as GCC's).
+	bool							mbWeak;			//A declaration says __attribute__((weak)).
 	CCPPFunction*					mpcAddressOf;	//What a closure's conversion to a pointer to a function gives the address of (its invoker), or NULL.
 	ECPPRefQualifier				meRefQualifier;	//Declared & or &&: an overload of the same function declared the other.
 	bool							mbImplicit;		//A constructor or destructor the compiler wrote.

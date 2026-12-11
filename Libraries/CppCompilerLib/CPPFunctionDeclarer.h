@@ -77,6 +77,7 @@ public:
 	SCPP65Type*				FunctionType(CCPPFunction* pcFunction);
 	SCPP65Type*				ParameterType(SCPP65Type* psType);
 	bool					IsWeak(CCPPFunction* pcFunction);
+	bool					IsNoInline(CCPPFunction* pcFunction);
 	bool					DeclaresAllocation(CCPPSyntaxDeclarator* pcDeclarator);
 
 	bool					CheckAbstractSignature(CCPPFunction* pcFunction, CCPPSyntax* pcNode);
@@ -92,6 +93,7 @@ protected:
 	CCPPFunction*			FindDeclared(SCPPSignature* psSignature);
 	void					Redeclare(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	CCPPFunction*			AddDeclared(SCPPSignature* psSignature);
+	void					ReadAttributes(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	void					CheckOverloads(SCPPSignature* psSignature);
 	bool					TakesSameParameters(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	SCPP65Type*				ReturnedType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntaxReturnStatement* pcReturn);

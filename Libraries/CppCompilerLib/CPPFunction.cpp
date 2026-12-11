@@ -71,6 +71,8 @@ void CCPPFunction::Init(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKin
 	mbExceptionsKnown = false;
 	mbOverride = false;
 	mbFinal = false;
+	mbNoInline = false;
+	mbWeak = false;
 	mpcAddressOf = NULL;
 	meRefQualifier = CPPRQ_None;
 	mbImplicit = false;

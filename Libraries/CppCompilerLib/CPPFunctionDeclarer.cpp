@@ -391,6 +391,7 @@ void CCPPFunctionDeclarer::Redeclare(CCPPFunction* pcFunction, SCPPSignature* ps
 		CheckDefaultsFollow(pcFunction, psSignature->pcDeclarator);
 	}
 	pcFunction->Redeclare(psSignature);
+	ReadAttributes(pcFunction, psSignature);
 	mpcUnit->GetExceptions()->CheckRedeclaredExceptions(pcFunction, psSignature->pcDeclarator);
 }
 
@@ -418,6 +419,7 @@ CCPPFunction* CCPPFunctionDeclarer::AddDeclared(SCPPSignature* psSignature)
 		CheckDefaultsFollow(pcFunction, psSignature->pcDeclarator);
 	}
 	pcFunction->miDeprecated = (pcFunction->miDeprecated != -1) ? pcFunction->miDeprecated : mpcUnit->GetAttributes()->FindAttribute(psSignature->pcDeclarator, "deprecated");
+	ReadAttributes(pcFunction, psSignature);
 	mpcUnit->GetExceptions()->SetDeclaredExceptions(pcFunction, psSignature->pcDeclarator);
 	pcFunction->mbOverride |= mpcUnit->GetClasses()->HasVirtSpecifier(psSignature->pcSuffix, mpcUnit->GetTokeniser()->mlliOverride);
 	pcFunction->mbFinal |= mpcUnit->GetClasses()->HasVirtSpecifier(psSignature->pcSuffix, mpcUnit->GetTokeniser()->mlliFinal);
@@ -791,7 +793,34 @@ SCPP65Type* CCPPFunctionDeclarer::ParameterType(SCPP65Type* psType)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::IsWeak(CCPPFunction* pcFunction)
 {
-	return mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDeclarator, "weak") || (pcFunction->mpcDefinition && mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDefinition->mpcDeclarator, "weak"));
+	return pcFunction->mbWeak || mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDeclarator, "weak") || (pcFunction->mpcDefinition && mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDefinition->mpcDeclarator, "weak"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the function is never inlined: __attribute__((noinline)) on any
+// of its declarations or its definition, as GCC and Clang take it (the
+// HCP65's kernal says it in a header, Kernal/SeldomCodePlan.txt C3).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::IsNoInline(CCPPFunction* pcFunction)
+{
+	return pcFunction->mbNoInline || mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDeclarator, "noinline") || (pcFunction->mpcDefinition && mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDefinition->mpcDeclarator, "noinline"));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The attributes any declaration of a function may give it, added from
+// this one's: noinline and weak, which GCC and Clang take from any
+// declaration, not only the first.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPFunctionDeclarer::ReadAttributes(CCPPFunction* pcFunction, SCPPSignature* psSignature)
+{
+	pcFunction->mbNoInline |= mpcUnit->GetAttributes()->HasAttribute(psSignature->pcDeclarator, "noinline");
+	pcFunction->mbWeak |= mpcUnit->GetAttributes()->HasAttribute(psSignature->pcDeclarator, "weak");
 }
 
 

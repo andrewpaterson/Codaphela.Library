@@ -235,7 +235,7 @@ an array's bound.
 
 ## Attributes
 
-<!-- tests TestCPPExtensionsAttributes -->
+<!-- tests TestCPPExtensionsAttributes TestCPPExtensionsAttributesAnyDeclaration -->
 
 An attribute can be written as C++11's `[[name]]` (or `[[gnu::name]]`), as g++'s
 `__attribute__((name))` or as the Microsoft compiler's `__declspec(name)`, and `__name__` is the
@@ -247,8 +247,8 @@ change what the compiler makes:
 |---|---|
 | `deprecated`, `deprecated("why")` | A warning wherever what it marks is used outside its declaration: a function, a variable, a data member, a class, an enumeration, an enumerator or a typedef.  The warning has the string, if there is one ([dcl.attr.deprecated]; `#!case DclAttributeDeprecated`). |
 | `used` | On a global variable: it is linked though nothing names it, so its constructor runs (a global that registers itself).  Without it, and without the `KeepUnusedObjects` option, such a global goes with whatever else nothing refers to. |
-| `noinline` | On a function: it is never inlined into its callers, wherever the attribute is written (`#!case TestCPP816NoInline`). |
-| `weak` | On a function: its label is weak (`.weak`), so a definition of it in another unit takes its place when the program is linked.  So it is never inlined, and nothing its body does is assumed of a call (that it writes no memory, that it doesn't throw), as in g++.  Libc65's replaceable `operator new` and `operator delete` are defined this way, so a program's own replace them ([replacement.functions]). |
+| `noinline` | On a function: it is never inlined into its callers, wherever the attribute is written (`#!case TestCPP816NoInline`), and on any of its declarations, as in g++ and Clang. |
+| `weak` | On a function, on any of its declarations: its label is weak (`.weak`), so a definition of it in another unit takes its place when the program is linked.  So it is never inlined, and nothing its body does is assumed of a call (that it writes no memory, that it doesn't throw), as in g++.  Libc65's replaceable `operator new` and `operator delete` are defined this way, so a program's own replace them ([replacement.functions]). |
 
 Every other attribute is taken and does nothing ([dcl.attr.grammar] p5): `noreturn`,
 `carries_dependency`, `fallthrough`, `nodiscard` and `maybe_unused` among the standard ones (`#!case
@@ -258,7 +258,9 @@ class's layout is changed only by `alignas` and [`#pragma pack`](#pragma-pack), 
 attribute.  `#!case TestCPPExtensionsAttributes` runs a global marked `used` in each spelling; a
 weak function replaced by another unit's, called through a pointer and directly, and kept
 without it; and classes with `packed` and `aligned` that are the size and alignment they are
-without.  g++'s asm labels, `int f(void) __asm__("_f");`, are taken and ignored too: the function
+without.  `#!case TestCPPExtensionsAttributesAnyDeclaration` says `noinline` and `weak` only on a
+function's definition, or only on a declaration after its first, and finds the calls kept and the
+label weak.  g++'s asm labels, `int f(void) __asm__("_f");`, are taken and ignored too: the function
 keeps its own label.
 
 `__extension__`, which g++'s headers put before declarations and expressions, is ignored.
