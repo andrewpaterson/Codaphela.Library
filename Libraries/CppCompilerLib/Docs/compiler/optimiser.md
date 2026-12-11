@@ -101,7 +101,7 @@ TestIROptimiserThreadedOwnValue -->
   branch would choose ([`CIRBlockPasses::ThreadPhis`]).  Not when the block's phis take one of its own
   values back from another block, as a loop's test that makes the next value does
   (`int n = 0; while (n ^= 3)`): a way in that skipped the block would come round to it without that
-  value made (`#!case TestIROptimiserThreadedOwnValue`).
+  value made (`#!case TestIROptimiserThreadedOwnValue`, `#!case Diff07ToggledLoop`).
 
 **RemoveTrivialPhis**: a phi whose arguments are all one value is that value, and a phi the same as
 an earlier phi of its block is that phi.
@@ -197,7 +197,8 @@ TestIROptimiserNarrowedComparisonPhi -->
 - an extension of a phi of constants is the phi widened ([`CIRFoldingPasses::ConvertPhi`]), unless something else
   uses the phi too: `(l = x != 0) || l` zero extends `l`'s phi and compares it with 0 twice, and once
   [`CIRRangePasses::NarrowComparison`] has made the first comparison read the narrow phi, widening it would leave an
-  `i8` comparison of an `i16` phi (`#!case TestIROptimiserNarrowedComparisonPhi`).
+  `i8` comparison of an `i16` phi (`#!case TestIROptimiserNarrowedComparisonPhi`,
+  `#!case Diff05AssignedComparison`).
 
 **RemoveCommonSubexpressions**: an instruction without effects that is the same as one that
 dominates it is that one's result (value numbering).  Commutative operations match either way

@@ -1870,6 +1870,9 @@
     <None Include="Docs\compiler\design\self-hosting.md">
       <Filter>Docs\compiler\design</Filter>
     </None>
+    <None Include="Docs\compiler\design\differential.md">
+      <Filter>Docs\compiler\design</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\compiler\design\test-suites.md">

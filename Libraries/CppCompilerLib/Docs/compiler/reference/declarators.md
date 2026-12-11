@@ -559,7 +559,10 @@ so `W w = { 1 }` that leaves `int& r` without one is refused (p9,
 empty class member is given `{ }` (`#!case DclAggregates`).
 
 A multidimensional array's values go a row after another, the last index changing fastest (p10):
-`int m[2][3] = { 1, 2, 3, 4 }` puts 4 in `m[1][0]` (`#!case DclAggregateElision`).
+`int m[2][3] = { 1, 2, 3, 4 }` puts 4 in `m[1][0]` (`#!case DclAggregateElision`).  An array of
+arrays of a class, global, static or `thread_local`, is made so too, each element as the class's
+objects are: from its values, by its constructor, or zero filled (`#!case Diff01ArrayOfArraysOfClass`,
+`#!case Diff01ArrayOfArraysConstructed`, `#!case Diff01LocalArrayOfArraysOfClass`).
 
 A reference member of an aggregate binds only to an lvalue: `A a = { 5, 1 }` with a
 `const int& r` member is refused, and a temporary of a class bound to a `const T&` member is

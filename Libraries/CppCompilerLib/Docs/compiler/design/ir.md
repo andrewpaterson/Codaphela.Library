@@ -291,7 +291,9 @@ across the call; one testing a call of a nothrow function loses the test.  They 
 inlined (a pass's mistake) keeps the code written for it before ([`CCPP65IRFrontEnd::InlineUnit`]), unless these
 passes changed what it calls ([`CIRInterprocedural::IsChanged`]): that code would call a static function's register
 entry no longer written, or pass a parameter the callee no longer takes, so the function is refused instead, with
-the verifier's reason ([`CCPP65IRFrontEnd::KeptCodeStale`]).
+the verifier's reason ([`CCPP65IRFrontEnd::KeptCodeStale`]).  Before that check a program whose static
+function lost its unread parameters, and whose caller stopped verifying, failed to link (`#!case Diff08StaticCallBeforeLoop`;
+[Differential Testing](differential.md) finding 8).
 
 **Across units** ([`CIRImports`]): each unit exports copies of its small functions (up to [`IR_IMPORT_INSTRUCTIONS`],
 32) with external linkage that name nothing local to it, and other units inline them, mapping symbols by name.

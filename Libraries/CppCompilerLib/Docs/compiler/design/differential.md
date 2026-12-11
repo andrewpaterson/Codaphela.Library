@@ -1,0 +1,144 @@
+# Differential Testing
+
+Random programs from [Csmith](https://github.com/csmith-project/csmith) are built and run natively by gcc and by
+this compiler on the W65C816 and the 65C64, and what each prints is compared.  Each program prints a checksum of all
+its variables at the end, so a different checksum is wrong code somewhere in it.  A valid program refused, a crash, a
+hang or a store where there is no memory is a finding too.
+
+The conformance cases check a rule at a time, and the [65 suites](test-suites.md) run real code nobody wrote for the
+compiler.  Neither throws thousands of odd but valid expressions at the optimiser and the W65C816 back end, where
+widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
+
+The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
+open (steps 10 and 11, below).  Each finding, with its programs, cause, fix and checks, is in
+[`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open: this page is a
+summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md` says how to
+run them.
+
+## A night's run
+
+A night's run (`night.py`) is started by hand once a day's work is committed.  It builds TestCppCompiler65Lib from a
+snapshot of what is committed, so other sessions' unfinished work isn't tested, then:
+
+| Step | Tool | Does |
+|---|---|---|
+| Generate | `difftest.py` | Csmith writes a program from the next seed, as C and as C++ (`--lang-cpp --cpp11`), in two option sets. |
+| Filter | `difftest.py` | Only programs that gcc or g++ `-pedantic-errors` accepts, and that run natively in 0.1 s, are kept: Csmith's output is mostly not valid as the standards have it, though gcc takes it by default. |
+| Run | `difftest.py` | The program is built by gcc `-m32` and by this compiler for each processor, and run natively and on the simulators for up to 20 million steps.  A program that agrees everywhere is deleted at once; its seed makes it again. |
+| Triage | `triage.py` | Each failure is put in one of four piles (below). |
+| Reduce | `reduce.py` | The first failure of each new fault is shrunk by cvise while it still fails the same way. |
+| Report | `night.py` | Programs run, failures by pile, the new faults with their reduced programs, fixed findings failing again, and the disk used. |
+
+It runs 12 jobs, half the machine's cores, at normal priority, for about 7 hours, and won't start with less than
+50 GB free.  The snapshot and its build are deleted at the end; only the failures are kept, in
+`~/CodaphelaDiff/runs`.
+
+| Run | Commit | Programs | Valid, and agreed everywhere | Failures |
+|---|---|---|---|---|
+| 2026-12-08, the trial | 6ac4a3e40 | 11,518 | 1,771 | 5 refusals on both processors: findings 4 and 5 |
+| 2026-12-09 | 0329ff71b | 350,484 | 55,094 | 4 faults of the compiler's: findings 6 to 9 |
+| 2026-12-10 | ef55be7f1 | 298,061 | 46,758 | Being written up |
+
+## Why the W65C816 prints other checksums
+
+The W65C816's `int` is 16 bits; gcc's and the 65C64's are 32.  The integer promotions depend on the width of `int`,
+so fixed width types aren't enough: `(uint16_t)0xFFFF + 1` is 65536 where `int` is 32 bits and 0 where it is 16, and
+`0xFFFF` is an `int` on one and an `unsigned int` on the other.  A correct W65C816 prints another checksum for many
+of Csmith's programs.  The 65C64 has gcc `-m32`'s widths for every integer type, so gcc `-m32` is its reference.
+
+A W65C816 difference is first checked against two programs that also have a 16 bit `int`: the program built by
+avr-gcc and run on simavr, and the program built natively with a `<limits.h>` of 16 bit `int` limits
+(`int16_limits.h`), which makes Csmith's safe arithmetic take the branches the W65C816 takes.  If either prints the
+W65C816's checksum, the width explains the difference.
+
+## The four piles
+
+| Pile | Whose | How it is told |
+|---|---|---|
+| a | The program's: undefined or implementation-defined behaviour Csmith let through | The host compilers or the sanitizers disagree, or the program depends on the width of `int` or on signed narrowing. |
+| b | gcc's | gcc `-O0` and `-O2`, or gcc and clang, disagree on a defined program. |
+| c | Nobody's: the program doesn't fit | It needs more memory, stack or code than a processor has: more than a W65C816 bank of code in one function, or data past the linker's 512 KB limit. |
+| d | This compiler's | None of the above.  Triage then rebuilds the program with passes switched off (the optimiser, inlining, tail calls, stack arguments) to say which part of the compiler it is in. |
+
+A refusal already recorded as a finding is matched by its first error (`patterns.txt`, written by
+`findings.py mark -pattern`) and counted against it, not reported as new.
+
+## Reducing
+
+cvise shrinks a program only while it stays valid and fails the same way.  Reducers make undefined behaviour from
+defined programs (reading an uninitialised variable is the usual one), so for wrong code each smaller program must:
+
+- be built by gcc `-m32` at `-O0` and `-O2` and by clang `-m32`, with no warning of the kinds that hide undefined
+  behaviour, and print one checksum;
+- run clean, to that checksum, under UBSan and ASan;
+- on the W65C816, print the same checksum natively with a 16 bit [`INT_MAX`];
+- still print another checksum on the processor that failed.
+
+A refusal keeps the same first error, and gcc or g++ `-pedantic-errors` must still accept the program.  Reduction
+stops after an hour.  Finding 1's program, 1,837 lines with Csmith's runtime put in, came down to 3 in 291 s;
+finding 5's, 2,202 lines, to 14; the rest is done by hand.
+
+## Findings
+
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* -->
+
+Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
+processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
+the same on both processors.  Nothing is fixed unasked: the list is shown worst first (crashes, wrong code, valid
+code refused, hangs) and I pick.
+
+| | Fault | Processors | Cause and fix | Fixed in | Described in | Cases |
+|---|---|---|---|---|---|---|
+| 1 | A global array of arrays of a class refused | Both | The global's initialiser took an element that is itself an array of a class as a scalar; the class's path is now chosen by the innermost element. | 7ab6fc187 | [Aggregates](../reference/declarators.md#aggregates) | `#!case Diff01ArrayOfArraysOfClass`, `#!case Diff01ArrayOfArraysConstructed`, `#!case Diff01LocalArrayOfArraysOfClass` |
+| 2 | A bit-field wider than a 16 bit `int` refused, often for the wrong reason | W65C816 | It failed the class's layout; now one error in C, and in C++ the field holds its type's bits, the rest padding. | 99d1272bb, 09f63bd93 | [Bit-fields](../reference/data.md#bit-fields) | `#!case Diff02WideBitField` |
+| 3 | A large object's copy refused: about 6 bytes of code for each byte copied | W65C816 | A copy was written out a word at a time; past 64 bytes it is now a call of a reentrant runtime loop. | 42d7ba4ae, HCP65 f537f9b | [Extensions](../reference/extensions.md) | `#!case Diff03ObjectCopies`, `#!case Diff03LargeObjectCopies`, `#!case Diff03ConstantObjectCopy` |
+| 4 | C's `void*` passed for a pointer parameter refused | Both | Overload resolution ranked C's conversions as C++'s; in a C source they are now conversions. | 3f7d37d8b | [C sources](../reference/extensions.md#c-sources) | None: C only (`#!case TestCPP816CConversions`) |
+| 5 | `(l = x != 0) \|\| l` refused | Both | The optimiser widened a phi that a narrowed comparison still read. | 0e71c5691 | [Optimiser](../optimiser.md) | `#!case Diff05AssignedComparison` |
+| 6 | A value compared with a constant of 2<sup>48</sup> or more gave the wrong answer | W65C816 | The peephole dropped a `cmp 0` whose carry was read past an `eor` and a `bpl`; it now follows the carry down every way on. | HCP65 4875b38 | [Peephole Passes](../peephole.md) | `#!case Diff06CompareWithWideConstant` |
+| 7 | `while (n ^= 3)` refused | Both | Jump threading went round a loop's test whose phi takes the test's own value back. | f6b4c8b10 | [Optimiser](../optimiser.md) | `#!case Diff07ToggledLoop` |
+| 8 | A static function's caller didn't link | Both | Finding 7's fault, after inlining: the caller kept code written before its callee lost its register entry.  Such a function is now refused, not kept. | f6b4c8b10, c6ffeae38 | [IR and Optimiser](ir.md#inlining) | `#!case Diff08StaticCallBeforeLoop` |
+| 9 | A shift by a negative constant, in code that never runs, refused by the assembler | 65C64 | The amount was written as it was; one past 64 is now written as 64, which leaves 0 as an amount in a register does. | HCP65 00574a9 | [65C64 Back End](65c64.md#how-a-function-is-written) | `#!case Diff09NegativeShift` |
+
+Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
+compiler's tests, the three 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
+fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in the 65 suites; with findings 7 and
+9's fixes the 65C64's code there is the same to the byte.
+
+## Decisions
+
+- Csmith alone, not YARPGen or a generator of our own yet: 95% of its strictly valid programs build on the
+  W65C816, and none depended on the width in the first 300 (2026-12-08).
+- Both processors are tested; the 65C64's findings rank below the W65C816's, as a fault on both points at the
+  front end or the IR (2026-12-08).
+- C and C++, in two option sets: a, with integer size 2 so bit-fields fit 16 bits; b, no bit-fields and 64 bit
+  arithmetic kept (2026-12-08).
+- The AVR isn't run on every program: it found no width difference in 296.  It is used in triage, on a program
+  whose checksum differs on the W65C816 only (2026-12-08).
+- Csmith's runtime headers aren't in the repository: each run copies them from the installed `libcsmith-dev`.
+  Only our `platform_generic.h` is, which prints the checksum the same way under gcc, avr-gcc and Libc65
+  (2026-12-08).
+- A run keeps the first program of each refusal's first error and counts the rest; every wrong code, crash, hang
+  and bad store is kept, until its finding is fixed and has its case (2026-12-08).
+- A night's run is started by hand when a day's work is committed, not by cron, which would test other sessions'
+  half-done work (2026-12-08).
+- One fault seen under several first errors is tied to its finding by a pattern, not by hand each time
+  (2026-12-08).
+- The fixed findings' cases go in a file and group of their own, `Differential.txt`, so where a case came from
+  stays plain (2026-12-08).
+- Triage checks a W65C816 difference natively with a 16 bit [`INT_MAX`] as well as on the AVR (2026-12-10).
+- `DifferentialFindings.txt` stays the full record while the plan is open, with a summary here; once the plan is
+  finished this page takes everything over (2026-12-11).
+
+## Not done
+
+- Step 10, EMI (Le, Afshari and Su, PLDI 2014): variants of a program that agrees, made by deleting code its run
+  never reached, must print the same checksum.  It needs no second compiler, so it tests the optimiser where gcc
+  can't help.  Planned once the nightly runs stop finding new faults.
+- Step 11, a generator of our own for the C++ Csmith doesn't write: overloads, conversions in calls, constructors
+  and destructors with temporaries, templates, references, virtual calls.  When wanted.
+- Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
+  bank of code in one function or data past the linker's limit.
+- A wrong-code failure's signature is only "differs, no switch cures it", so a new wrong-code fault can be counted
+  against an older finding and not reduced; the night of 2026-12-10's three were found by reading the report.
+- Triage tries the 16 bit [`INT_MAX`] build only on a program that prints a checksum, not on one that hangs: that
+  night's four W65C816 hangs also hang natively with it.

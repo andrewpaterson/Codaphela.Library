@@ -48,6 +48,10 @@ in *lockstep* on the instruction level emulator and the cycle level simulator to
 difference between the two shows the moment it happens: BaseLib's projects, one with soft float,
 run so (`#!case TestCPP65GeneratorLockstep`).
 
+Random programs check the compiler too: each night thousands of Csmith's programs are built and run by gcc and on
+both processors, and a checksum that differs, or a valid program refused, is a finding ([Differential
+Testing](design/differential.md)).
+
 ## Running the Lib65 suites
 
 The Lib65 suites share a runner, `TestProject65` ([`TestBaseLib65/TestProject65.cpp`]), which reads these

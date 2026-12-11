@@ -15,6 +15,7 @@ does; these pages don't repeat them.
 | [AssemblerLib](assemblerlib.md) | What the toolchain shares that isn't one processor's, in CommonLibraries: the interfaces an assembler, object, library and linker implement, the profile, the line table, the counter, the debug records and a processor's description. |
 | [Libc65](libc65.md) | The C library and runtime: soft float, string routines, the maths tables, the heap, FAT in assembly. |
 | [The 65 Test Suites](test-suites.md) | The libraries' own tests compiled for and run on the simulators: the harness, each suite and its exclusions. |
+| [Differential Testing](differential.md) | Random programs from Csmith run by gcc and on both processors, their checksums compared: the nightly run, triage, reducing, and the findings fixed. |
 
 The plans the compiler is still being built from stay beside its code: [`CppCompilerLib/Cpp14CompliancePlan.txt`] and
 [`CppCompilerLib/W65C816.txt`].  `ConsolidationPlan.txt` (finished 2026-12-01), `OptimiserFollowUpPlan.txt`

@@ -666,6 +666,7 @@
     <None Include="Docs\compiler\design\front-end.md" />
     <None Include="Docs\compiler\design\ir.md" />
     <None Include="Docs\compiler\design\self-hosting.md" />
+    <None Include="Docs\compiler\design\differential.md" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\compiler\design\test-suites.md" />

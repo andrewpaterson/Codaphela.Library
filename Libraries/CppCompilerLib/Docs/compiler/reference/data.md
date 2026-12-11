@@ -412,7 +412,7 @@ binds to a copy ([Classes](classes.md)).
 
 A bit-field wider than its type (`unsigned a : 40;` of a 32 bit `unsigned`, or `unsigned a : 31;`
 on the W65C816, whose `unsigned` is 16 bits) holds its type's bits, and the bits past them are
-padding ([class.bit] p1, `#!case TestCPPExtensionsCSources`).  MSVC refuses one, so where it goes
+padding ([class.bit] p1, `#!case TestCPPExtensionsCSources`, `#!case Diff02WideBitField`).  MSVC refuses one, so where it goes
 is this compiler's own rule: it takes as many whole units of its type as its width needs, at the type's
 member alignment, its value in the first, and what follows starts after the last.  So
 `struct A { short a : 20; short b; };` is 6 bytes, `b` at 4, as g++ has it, but
