@@ -386,6 +386,7 @@ static bool SFTReadColours(Ptr<CImage> pImage, uint32* puiColours, bool* pbTrans
 	uint32						uiPixels;
 	uint32						i;
 
+	*pbTransparent = false;
 	if (!pImage->HasChannel(IMAGE_DIFFUSE_RED) || !pImage->HasChannel(IMAGE_DIFFUSE_GREEN) || !pImage->HasChannel(IMAGE_DIFFUSE_BLUE))
 	{
 		return false;
@@ -403,7 +404,6 @@ static bool SFTReadColours(Ptr<CImage> pImage, uint32* puiColours, bool* pbTrans
 		return false;
 	}
 
-	*pbTransparent = false;
 	uiPixels = pImage->GetWidth() * pImage->GetHeight();
 	for (i = 0; i < uiPixels; i++)
 	{
