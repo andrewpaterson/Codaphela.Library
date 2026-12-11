@@ -759,7 +759,7 @@ void CModPlayer::ProcessRow(void)
 	int				iY;
 	size			uiRow;
 
-	uiPlayed = muiOrder * MOD_ROWS_PER_PATTERN + muiRow;
+	uiPlayed = (lsize)muiOrder * MOD_ROWS_PER_PATTERN + muiRow;
 	uiPattern = mpcSong->GetOrder(muiOrder);
 	if (uiPattern >= mpcSong->NumPatterns())
 	{

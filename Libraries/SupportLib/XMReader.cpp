@@ -728,7 +728,7 @@ Ptr<CXMSong> XMRead(CFileBasic* pcFile, uint8* puiFile, lsize uiFileSize)
 	}
 
 	pasInstruments = (SXMInstrument*)malloc(sizeof(SXMInstrument) * XM_MAX_INSTRUMENTS);
-	pasSamples = (SXMSampleHeader*)malloc(sizeof(SXMSampleHeader) * XM_MAX_INSTRUMENTS * XM_MAX_INSTRUMENT_SAMPLES);
+	pasSamples = (SXMSampleHeader*)malloc((lsize)sizeof(SXMSampleHeader) * XM_MAX_INSTRUMENTS * XM_MAX_INSTRUMENT_SAMPLES);
 	if ((pasInstruments == NULL) || (pasSamples == NULL))
 	{
 		SafeFree(pasInstruments);

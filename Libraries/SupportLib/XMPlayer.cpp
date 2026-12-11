@@ -26,7 +26,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define XM_RENDER_BLOCK			4096
 #define XM_MAX_SONG_MINUTES		30
-#define XM_PLAYED_ROWS			(XM_MAX_ORDERS * XM_MAX_ROWS)
+#define XM_PLAYED_ROWS			((lsize)XM_MAX_ORDERS * XM_MAX_ROWS)  //65536: more than a 16 bit int or size holds.
 #define XM_DEFAULT_GAIN			0.375		//libopenmpt's level.
 #define XM_MAX_GAIN				32767		//A voice's gain stays under 2 (Q14) so it fits 32 bits shifted up 16.
 #define XM_LINEAR_PERIOD_C4		4608		//Linear and Amiga periods of C-4, which plays a sample at its own rate (8363 Hz).
@@ -678,7 +678,7 @@ void CXMPlayer::ProcessRow(void)
 		mbFinished = true;
 		return;
 	}
-	uiPlayed = muiOrder * XM_MAX_ROWS + muiRow;
+	uiPlayed = (lsize)muiOrder * XM_MAX_ROWS + muiRow;
 	if (mpuiPlayedRows[uiPlayed])
 	{
 		if (!mbLoop)
@@ -1280,7 +1280,7 @@ void CXMPlayer::ExtendedTickZero(SXMChannel* psChannel, int iCommand, int iValue
 				muiLoopRow = (size)psChannel->iLoopRow;
 				for (uiRow = muiLoopRow; uiRow <= muiRow; uiRow++)
 				{
-					mpuiPlayedRows[muiOrder * XM_MAX_ROWS + uiRow] = 0;
+					mpuiPlayedRows[(lsize)muiOrder * XM_MAX_ROWS + uiRow] = 0;
 				}
 			}
 		}
