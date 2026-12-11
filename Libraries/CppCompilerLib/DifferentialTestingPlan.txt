@@ -1,6 +1,6 @@
 Status: in progress 2026-12-10 — steps 0-2, 4-9 and 12 built (3 not needed); questions 1-18 answered; findings 1-9 fixed; 10 (EMI) and 11 are for later
 Next: step 10, EMI (variants made by deleting code a run never reached), once steps 1-9 have run for a while
-Waiting on the user: go-ahead to build questions 19-21's answers; go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
+Waiting on the user: go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
 
 Differential testing of the compiler against g++
 ================================================
@@ -690,3 +690,15 @@ Status
     c6ffeae38; 9, the 65C64's out-of-range constant shift amounts written as 64, 00574a9 in HCP65; cases Diff06-09
     (dc753fa in HCP65 for 7 and 8).  DifferentialFindings.txt has the causes, the checks and what 6 costs the
     W65C816 (0.02 to 0.06% of the 65 suites' bytes).
+  - Questions 19-21's answers built, as you asked ("Yes, build them and commit"): reduce.py runs the AVR in every
+    test of a W65C816 difference, its output from avr_stdout.h (-include), the program kept only if the AVR, once it
+    runs it, doesn't print the W65C816's checksum; findings.py counts a failure by its signature or pattern only
+    against an open finding, or a fixed one whose build lacks the fix (and knows a "Since: <id> in HCP65" fix is
+    HCP65's, which it looked for in CommonLibraries); triage.py tries a W65C816 hang with the 16 bit INT_MAX build,
+    10 s.  Found building it: at -O0 the AVR overflows its stack on a program of a few hundred lines and resets,
+    printing nothing, so triage.py's AVR build is -Os.  The night of 2026-12-10 (2026-12-10-1, ef55be7f1, HCP65
+    7839d65) again with them: its 3 W65C816 differences (a C 150368, b C 105432, b C 107449) and 4 hangs are all
+    pile a, the AVR printing the W65C816's checksums (E09C6EA1, 1D5F3863, FFFFFF55; the reductions of a C 150368
+    and b C 107449 are 1,223 and 559 lines) and the hangs not finishing natively with the 16 bit INT_MAX either; no
+    new groups, no new findings.  The first reductions (45 and 48 lines) had drifted to a uint16_t compared with a
+    signed value; they are kept beside them as reduced.drifted.c.

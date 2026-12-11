@@ -37,7 +37,7 @@ It runs 12 jobs, half the machine's cores, at normal priority, for about 7 hours
 |---|---|---|---|---|
 | 2026-12-08, the trial | 6ac4a3e40 | 11,518 | 1,771 | 5 refusals on both processors: findings 4 and 5 |
 | 2026-12-09 | 0329ff71b | 350,484 | 55,094 | 4 faults of the compiler's: findings 6 to 9 |
-| 2026-12-10 | ef55be7f1 | 298,061 | 46,758 | Being written up |
+| 2026-12-10 | ef55be7f1 | 298,061 | 46,758 | None of the compiler's: its 3 W65C816 differences and 4 hangs not explained that night were the width's, found by questions 19 to 21's checks |
 
 ## Why the W65C816 prints other checksums
 
@@ -49,7 +49,9 @@ of Csmith's programs.  The 65C64 has gcc `-m32`'s widths for every integer type,
 A W65C816 difference is first checked against two programs that also have a 16 bit `int`: the program built by
 avr-gcc and run on simavr, and the program built natively with a `<limits.h>` of 16 bit `int` limits
 (`int16_limits.h`), which makes Csmith's safe arithmetic take the branches the W65C816 takes.  If either prints the
-W65C816's checksum, the width explains the difference.
+W65C816's checksum, the width explains the difference.  A W65C816 hang is the width's when the 16 bit limits build
+doesn't finish in 10 s either.  Many of Csmith's programs need more than the AVR's 16 KB of RAM, so the AVR can't
+always say.
 
 ## The four piles
 
@@ -60,8 +62,11 @@ W65C816's checksum, the width explains the difference.
 | c | Nobody's: the program doesn't fit | It needs more memory, stack or code than a processor has: more than a W65C816 bank of code in one function, or data past the linker's 512 KB limit. |
 | d | This compiler's | None of the above.  Triage then rebuilds the program with passes switched off (the optimiser, inlining, tail calls, stack arguments) to say which part of the compiler it is in. |
 
-A refusal already recorded as a finding is matched by its first error (`patterns.txt`, written by
-`findings.py mark -pattern`) and counted against it, not reported as new.
+A failure like one already recorded as a finding (the same processor, outcome, pile and first error, or the same
+switches curing it) is counted against that finding, not reduced or reported as new; a refusal can also be matched
+by a pattern of its first error (`patterns.txt`, written by `findings.py mark -pattern`).  Only an open finding
+counts so, or a fixed one for a build without its fix: wrong code's signature is little more than "differs", so a
+failure like a fixed finding's, on a build with the fix, is reported as failing again or new, and reduced.
 
 ## Reducing
 
@@ -71,7 +76,11 @@ defined programs (reading an uninitialised variable is the usual one), so for wr
 - be built by gcc `-m32` at `-O0` and `-O2` and by clang `-m32`, with no warning of the kinds that hide undefined
   behaviour, and print one checksum;
 - run clean, to that checksum, under UBSan and ASan;
-- on the W65C816, print the same checksum natively with a 16 bit [`INT_MAX`];
+- on the W65C816, print the same checksum natively with a 16 bit [`INT_MAX`], and, while it fits the AVR, not print
+  the W65C816's checksum there.  The 16 bit [`INT_MAX`] build changes only the limits, not C's promotions, and without
+  the AVR a reduction drifts to a plain difference of the width, an unsigned 16 bit value compared with a signed one: both of
+  the night of 2026-12-10's did.  The AVR's output comes from a file of its own, `avr_stdout.h`, as cvise strips the
+  program's, and the AVR's build is at `-Os`, as at `-O0` a program of a few hundred lines overflows its stack;
 - still print another checksum on the processor that failed.
 
 A refusal keeps the same first error, and gcc or g++ `-pedantic-errors` must still accept the program.  Reduction
@@ -128,6 +137,10 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 - Triage checks a W65C816 difference natively with a 16 bit [`INT_MAX`] as well as on the AVR (2026-12-10).
 - `DifferentialFindings.txt` stays the full record while the plan is open, with a summary here; once the plan is
   finished this page takes everything over (2026-12-11).
+- The reducer runs the AVR in every test of a W65C816 difference (2026-12-11, question 19).
+- A failure counts against a finding by its signature only if the finding is open or its build lacks the fix
+  (2026-12-11, question 20).
+- Triage tries a W65C816 hang with the 16 bit [`INT_MAX`] build, 10 s (2026-12-11, question 21).
 
 ## Not done
 
@@ -138,7 +151,5 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
   and destructors with temporaries, templates, references, virtual calls.  When wanted.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
-- A wrong-code failure's signature is only "differs, no switch cures it", so a new wrong-code fault can be counted
-  against an older finding and not reduced; the night of 2026-12-10's three were found by reading the report.
-- Triage tries the 16 bit [`INT_MAX`] build only on a program that prints a checksum, not on one that hangs: that
-  night's four W65C816 hangs also hang natively with it.
+- A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can
+  still be the width's: the reducer keeps the AVR check off until the program fits.
