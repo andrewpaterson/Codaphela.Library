@@ -144,7 +144,7 @@ void TestComponentInputGamepadEvdev(void)
 	cGamepad.Event(EVDEV_EV_ABS, EVDEV_ABS_X, 0);
 	cGamepad.Event(EVDEV_EV_ABS, EVDEV_ABS_Z, 1023);
 	cGamepad.Event(EVDEV_EV_SYN, EVDEV_SYN_REPORT, 0);
-	AssertInt(-32768, psState->sThumbLX);
+	AssertInt(-32767 - 1, psState->sThumbLX);  //Not -32768: where int is 16 bits that is a long, and no AssertInt takes it.
 	AssertInt(255, psState->bLeftTrigger);
 	cGamepad.Event(EVDEV_EV_ABS, EVDEV_ABS_X, 255);
 	cGamepad.Event(EVDEV_EV_ABS, EVDEV_ABS_Z, 0);
