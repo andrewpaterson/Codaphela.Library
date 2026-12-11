@@ -46,6 +46,17 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //is, its faces taking that corner's UVs and normal on their side.  A corner where seams meet or end stays.  A join that
 //would turn a UV triangle over isn't made.
 //
+//fUVWeight and fNormalWeight let UVs and normals choose where two corners with no seam join, and what they get there
+//(Hoppe 1999): each such corner's quadric also holds, for its faces, how far a UV or normal is from what the face makes of
+//it at a place, and the place and values that cost least are found together.  Each is first put in the mesh's units (a
+//UV by how long the mesh's edges are against their lengths in UV, a normal by an edge's average length), so a weight
+//means the same on any mesh; 0.3 and 1 are where to start.  With those, a sphere of 32 by 16 simplified with fMaxError a
+//tenth of its radius keeps its UVs half as far from its true mapping on average and 13 times nearer at the worst, and its
+//normals 6 times nearer (TestMeshEdgeCollapseAttributesSphere); with a small fMaxError they change little.
+//Their error adds to a join's cost, so joins that move UVs least go first, but fMaxError limits the shape alone: a join
+//the shape allows is made where the shape alone costs least if the attributes' place is too far.  0 leaves them out, and
+//a corner's UVs and normal are then mixed where it goes.
+//
 //A corner that joins another where it is keeps its weights; one at a new place gets the weights there, those of the face
 //it's on mixed as the face mixes them.  A join is made only if, where each of the two corners was, the weights the faces
 //made at the join give there differ by no more than fMaxWeightChange from that corner's: the sum, over every matrix either
@@ -58,15 +69,19 @@ DESTRUCTABLE(CMeshEdgeCollapse);
 protected:
 	float32		mfMaxError;  //In the mesh's own units.
 	float32		mfMaxWeightChange;
+	float32		mfUVWeight;
+	float32		mfNormalWeight;
 
 public:
-	void		Init(float32 fMaxError, float32 fMaxWeightChange);
+	void		Init(float32 fMaxError, float32 fMaxWeightChange, float32 fUVWeight, float32 fNormalWeight);
 	void		Class(void) override;
 
 	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
 
 	float32		GetMaxError(void) const;
 	float32		GetMaxWeightChange(void) const;
+	float32		GetUVWeight(void) const;
+	float32		GetNormalWeight(void) const;
 };
 
 

@@ -7,6 +7,7 @@
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshEdgeCollapse.h"
 #include "SupportLib/MeshModifierStack.h"
+#include "SupportLib/MeshUVMeasures.h"
 #include "SupportLib/MeshWeldCorners.h"
 #include "TestLib/Assert.h"
 
@@ -69,7 +70,7 @@ static void TestMeshEdgeCollapseAddGrid(CMesh* pcMesh, int iCells, float32 fCell
 	{
 		for (x = 0; x <= iCells; x++)
 		{
-			pcMesh->AddCorner(x * fCell, y * fCell, fZ);
+			pcMesh->AddCorner((float32)x * fCell, (float32)y * fCell, fZ);
 		}
 	}
 	for (y = 0; y < iCells; y++)
@@ -88,10 +89,10 @@ static void TestMeshEdgeCollapseAddGrid(CMesh* pcMesh, int iCells, float32 fCell
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMesh> TestMeshEdgeCollapseOutput(CMeshModifierStack* pcStack, Ptr<CMesh> pSource, float32 fMaxError, float32 fMaxWeightChange = 0.0f)
+static Ptr<CMesh> TestMeshEdgeCollapseOutput(CMeshModifierStack* pcStack, Ptr<CMesh> pSource, float32 fMaxError, float32 fMaxWeightChange = 0.0f, float32 fUVWeight = 0.0f, float32 fNormalWeight = 0.0f)
 {
 	pcStack->Init(pSource);
-	pcStack->AddModifier<CMeshEdgeCollapse>(fMaxError, fMaxWeightChange);
+	pcStack->AddModifier<CMeshEdgeCollapse>(fMaxError, fMaxWeightChange, fUVWeight, fNormalWeight);
 	return pcStack->GetOutput();
 }
 
@@ -541,7 +542,7 @@ void TestMeshEdgeCollapseBox(void)
 
 	cStack.Init(pSource);
 	cStack.AddModifier<CMeshWeldCorners>();
-	cStack.AddModifier<CMeshEdgeCollapse>(0.01f, 0.0f);
+	cStack.AddModifier<CMeshEdgeCollapse>(0.01f, 0.0f, 0.0f, 0.0f);
 	pOutput = cStack.GetOutput();
 
 	AssertInt(300, pSource->NumFaces());
@@ -589,8 +590,8 @@ void TestMeshEdgeCollapseCurve(void)
 	{
 		for (i = 0; i < iAround; i++)
 		{
-			fAngle = (float32)i * 6.28318530718f / iAround;
-			pSource->AddCorner(10.0f * cosf(fAngle), 10.0f * sinf(fAngle), j * 4.0f);
+			fAngle = (float32)i * 6.28318530718f / (float32)iAround;
+			pSource->AddCorner(10.0f * cosf(fAngle), 10.0f * sinf(fAngle), (float32)j * 4.0f);
 		}
 	}
 	for (j = 0; j < iAlong; j++)
@@ -612,7 +613,7 @@ void TestMeshEdgeCollapseCurve(void)
 		psPosition = pOutput->GetPosition(i);
 		fRadius = sqrtf(psPosition->x * psPosition->x + psPosition->y * psPosition->y);
 		AssertTrue(fabsf(fRadius - 10.0f) <= 0.1f);
-		AssertTrue((psPosition->z >= -0.1f) && (psPosition->z <= iAlong * 4.0f + 0.1f));
+		AssertTrue((psPosition->z >= -0.1f) && (psPosition->z <= (float32)iAlong * 4.0f + 0.1f));
 	}
 	AssertTrue(TestMeshEdgeCollapseFurthest(&pSource, &pOutput) <= 0.2);
 	AssertTrue(TestMeshEdgeCollapseFurthest(&pOutput, &pSource) <= 0.2);
@@ -1534,8 +1535,8 @@ void TestMeshEdgeCollapseKeepsUVCharts(void)
 		{
 			psPosition = pSource->GetPosition(pSource->GetFaceCorners(iFace)[k]);
 			psUVFace->aiUVs[k] = (int)pcLayer->mcUVs.NumElements();
-			pSource->AddUV((psPosition->x * piSide[0] + psPosition->y * piSide[1] + psPosition->z * piSide[2]) * 0.01f + (float32)(iFace / 50),
-						   (psPosition->x * piSide[3] + psPosition->y * piSide[4] + psPosition->z * piSide[5]) * 0.01f, 0);
+			pSource->AddUV((psPosition->x * (float32)piSide[0] + psPosition->y * (float32)piSide[1] + psPosition->z * (float32)piSide[2]) * 0.01f + (float32)(iFace / 50),
+						   (psPosition->x * (float32)piSide[3] + psPosition->y * (float32)piSide[4] + psPosition->z * (float32)piSide[5]) * 0.01f, 0);
 		}
 	}
 
@@ -1561,8 +1562,8 @@ void TestMeshEdgeCollapseKeepsUVCharts(void)
 		{
 			psPosition = pOutput->GetPosition(pOutput->GetFaceCorners(iFace)[k]);
 			psUV = pcLayer->mcUVs.Get(psUVFace->aiUVs[k]);
-			AssertFloat((psPosition->x * piSide[0] + psPosition->y * piSide[1] + psPosition->z * piSide[2]) * 0.01f + (float32)iSide, psUV->x, 4);
-			AssertFloat((psPosition->x * piSide[3] + psPosition->y * piSide[4] + psPosition->z * piSide[5]) * 0.01f, psUV->y, 4);
+			AssertFloat((psPosition->x * (float32)piSide[0] + psPosition->y * (float32)piSide[1] + psPosition->z * (float32)piSide[2]) * 0.01f + (float32)iSide, psUV->x, 4);
+			AssertFloat((psPosition->x * (float32)piSide[3] + psPosition->y * (float32)piSide[4] + psPosition->z * (float32)piSide[5]) * 0.01f, psUV->y, 4);
 		}
 	}
 	cStack.Kill();
@@ -1906,8 +1907,8 @@ void TestMeshEdgeCollapseAgainWithDetails(void)
 	}
 	pcFirstLayer = pFirst->mcUVs.mcLayers.Get(0);
 	pcSecondLayer = pSecond->mcUVs.mcLayers.Get(0);
-	AssertSize(pcFirstLayer->mcUVs.NumElements(), pcSecondLayer->mcUVs.NumElements());
-	AssertSize(pFirst->mcNormals.mcNormals.NumElements(), pSecond->mcNormals.mcNormals.NumElements());
+	AssertLSize(pcFirstLayer->mcUVs.NumElements(), pcSecondLayer->mcUVs.NumElements());
+	AssertLSize(pFirst->mcNormals.mcNormals.NumElements(), pSecond->mcNormals.mcNormals.NumElements());
 	for (i = 0; i < pFirst->NumFaces(); i++)
 	{
 		for (k = 0; k < NUM_FACE_CORNERS; k++)
@@ -1946,6 +1947,371 @@ void TestMeshEdgeCollapseNothingToDo(void)
 	AssertTrue(TestMeshEdgeCollapseOutput(&cStack, pSource, 0.0f) == pSource);
 	cStack.Kill();
 
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sphere of fRadius about the origin, iAround corners round each of iAlong
+// - 1 rings, and a corner at each pole.  Its UVs are its longitude and
+// latitude, U from 0 to 1 round from +x and V from 0 at -z to 1 at +z, with a
+// seam where U goes from 1 back to 0; a pole's U is its face's middle.  Each
+// corner has its normal, out from the middle.
+//
+//////////////////////////////////////////////////////////////////////////
+static int TestMeshEdgeCollapseSphereCorner(int iAround, int iAlong, int iRing, int iStep)
+{
+	if (iRing == 0)
+	{
+		return 0;
+	}
+	if (iRing == iAlong)
+	{
+		return 1 + (iAlong - 1) * iAround;
+	}
+	return 1 + (iRing - 1) * iAround + (iStep % iAround);
+}
+
+
+static void TestMeshEdgeCollapseSphereFace(CMesh* pcMesh, int iAround, int iAlong, int* paiRings, int* paiSteps)
+{
+	CMeshUVLayer*		pcLayer;
+	SMeshUVFace*		psUVFace;
+	SMeshNormalFace*	psNormalFace;
+	SFloat32Vec3*		psPosition;
+	int					aiCorners[NUM_FACE_CORNERS];
+	float32				fU;
+	float32				fLength;
+	int					iFace;
+	int					k;
+
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		aiCorners[k] = TestMeshEdgeCollapseSphereCorner(iAround, iAlong, paiRings[k], paiSteps[k]);
+	}
+	if ((aiCorners[0] == aiCorners[1]) || (aiCorners[1] == aiCorners[2]) || (aiCorners[2] == aiCorners[0]))
+	{
+		return;
+	}
+
+	iFace = pcMesh->NumFaces();
+	pcMesh->AddFace(aiCorners[0], aiCorners[1], aiCorners[2]);
+	pcLayer = pcMesh->mcUVs.mcLayers.Get(0);
+	psUVFace = pcLayer->mcFaces.Get(iFace);
+	psNormalFace = pcMesh->mcNormals.mcFaces.Get(iFace);
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		fU = (float32)paiSteps[k] / (float32)iAround;
+		if ((paiRings[k] == 0) || (paiRings[k] == iAlong))
+		{
+			fU = (float32)(paiSteps[0] + paiSteps[1] + paiSteps[2] - paiSteps[k]) * 0.5f / (float32)iAround;
+		}
+		psUVFace->aiUVs[k] = (int)pcLayer->mcUVs.NumElements();
+		pcMesh->AddUV(fU, (float32)paiRings[k] / (float32)iAlong, 0);
+
+		psPosition = pcMesh->GetPosition(aiCorners[k]);
+		fLength = sqrtf(psPosition->x * psPosition->x + psPosition->y * psPosition->y + psPosition->z * psPosition->z);
+		psNormalFace->aiCornerNormals[k] = (int)pcMesh->mcNormals.mcNormals.NumElements();
+		pcMesh->AddNormal(psPosition->x / fLength, psPosition->y / fLength, psPosition->z / fLength);
+	}
+}
+
+
+static Ptr<CMesh> TestMeshEdgeCollapseSphere(int iAround, int iAlong, float32 fRadius)
+{
+	Ptr<CMesh>	pMesh;
+	float64		fLatitude;
+	float64		fLongitude;
+	int			aiRings[NUM_FACE_CORNERS];
+	int			aiSteps[NUM_FACE_CORNERS];
+	int			iRing;
+	int			iStep;
+
+	pMesh = OMalloc<CMesh>();
+	pMesh->mcNormals.mbInUse = true;
+	pMesh->AddCorner(0.0f, 0.0f, -fRadius);
+	for (iRing = 1; iRing < iAlong; iRing++)
+	{
+		fLatitude = 3.14159265358979 * iRing / iAlong;
+		for (iStep = 0; iStep < iAround; iStep++)
+		{
+			fLongitude = 6.28318530717959 * iStep / iAround;
+			pMesh->AddCorner((float32)(fRadius * sin(fLatitude) * cos(fLongitude)), (float32)(fRadius * sin(fLatitude) * sin(fLongitude)), (float32)(-fRadius * cos(fLatitude)));
+		}
+	}
+	pMesh->AddCorner(0.0f, 0.0f, fRadius);
+
+	pMesh->mcUVs.mbInUse = true;
+	pMesh->mcUVs.AddLayer(pMesh->GetConnectivity());
+	for (iRing = 0; iRing < iAlong; iRing++)
+	{
+		for (iStep = 0; iStep < iAround; iStep++)
+		{
+			aiRings[0] = iRing;
+			aiSteps[0] = iStep;
+			aiRings[1] = iRing;
+			aiSteps[1] = iStep + 1;
+			aiRings[2] = iRing + 1;
+			aiSteps[2] = iStep + 1;
+			TestMeshEdgeCollapseSphereFace(&pMesh, iAround, iAlong, aiRings, aiSteps);
+			aiSteps[1] = iStep + 1;
+			aiRings[1] = iRing + 1;
+			aiSteps[2] = iStep;
+			TestMeshEdgeCollapseSphereFace(&pMesh, iAround, iAlong, aiRings, aiSteps);
+		}
+	}
+	return pMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far each of a sphere's face corners' UVs is from its true longitude and
+// latitude where it is, the mean and the most, and how far round its normal
+// is from its true normal, the mean in degrees.  U is taken the shorter way
+// round the seam, and at a pole only V counts.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMeshEdgeCollapseSphereErrors(CMesh* pcMesh, float64* pfMeanUV, float64* pfMostUV, float64* pfMeanNormal)
+{
+	CMeshUVLayer*	pcLayer;
+	SFloat32Vec3*	psPosition;
+	SFloat32Vec3*	psNormal;
+	SFloat32Vec2*	psUV;
+	float64			fLength;
+	float64			fU;
+	float64			fV;
+	float64			fDU;
+	float64			fError;
+	float64			fDot;
+	float64			fNormalLength;
+	int				iNum;
+	int				iFace;
+	int				k;
+
+	pcLayer = pcMesh->mcUVs.mcLayers.Get(0);
+	*pfMeanUV = 0.0;
+	*pfMostUV = 0.0;
+	*pfMeanNormal = 0.0;
+	iNum = 0;
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			psPosition = pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k]);
+			psUV = pcLayer->mcUVs.Get(pcLayer->mcFaces.Get(iFace)->aiUVs[k]);
+			fLength = sqrt((float64)psPosition->x * psPosition->x + (float64)psPosition->y * psPosition->y + (float64)psPosition->z * psPosition->z);
+			fU = atan2((float64)psPosition->y, (float64)psPosition->x) / 6.28318530717959;
+			fU = (fU < 0.0) ? fU + 1.0 : fU;
+			fV = acos(-psPosition->z / fLength) / 3.14159265358979;
+			fDU = psUV->x - fU;
+			fDU = (fDU > 0.5) ? fDU - 1.0 : ((fDU < -0.5) ? fDU + 1.0 : fDU);
+			if ((fV < 0.001) || (fV > 0.999))
+			{
+				fDU = 0.0;
+			}
+			fError = sqrt(fDU * fDU + (psUV->y - fV) * (psUV->y - fV));
+			*pfMeanUV += fError;
+			*pfMostUV = (fError > *pfMostUV) ? fError : *pfMostUV;
+
+			psNormal = TestMeshEdgeCollapseNormal(pcMesh, iFace, k);
+			fNormalLength = sqrt((float64)psNormal->x * psNormal->x + (float64)psNormal->y * psNormal->y + (float64)psNormal->z * psNormal->z);
+			fDot = (psNormal->x * psPosition->x + psNormal->y * psPosition->y + psNormal->z * psPosition->z) / (fLength * fNormalLength);
+			fDot = (fDot > 1.0) ? 1.0 : fDot;
+			*pfMeanNormal += acos(fDot) * 57.2957795130823;
+			iNum++;
+		}
+	}
+	*pfMeanUV /= iNum;
+	*pfMeanNormal /= iNum;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A flat grid whose UVs are its positions comes out with its UVs still its
+// positions when its attributes choose where corners go: on a flat linear
+// mapping they cost nothing anywhere.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseAttributesFlat(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+
+	pSource = TestMeshEdgeCollapseNewMesh();
+	TestMeshEdgeCollapseAddGrid(&pSource, 10, 10, 0, TEST_MESH_EDGE_COLLAPSE_GREY, TEST_MESH_EDGE_COLLAPSE_GREY, 10);
+	TestMeshEdgeCollapseSetUVs(&pSource, 0, 1000.0f, 0.0f, true);
+
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 0.1f, 0.0f, 1.0f, 1.0f);
+
+	AssertTrue(pOutput->NumFaces() < pSource->NumFaces() / 4);
+	TestMeshEdgeCollapseAssertUVs(&pOutput, 0, 1000.0f, 0.0f, true);
+	AssertTrue(TestMeshEdgeCollapseFurthest(&pSource, &pOutput) <= 0.1);
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sphere simplified as far with and without its attributes choosing where
+// corners go: with them, to no more faces, its UVs are nearer its true
+// longitude and latitude, by about half on average and by more than ten times
+// at the worst, and its normals nearer its true normals, and no UV triangle is
+// turned over.  Measured against the true mapping, not MeasureMeshUVStretch:
+// longitude and latitude are stretched far more by themselves (1.7 times, and
+// without bound at the poles) than by what simplifying does.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseAttributesSphere(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	float64				fMeanUV;
+	float64				fMostUV;
+	float64				fMeanNormal;
+	float64				fMeanUVWith;
+	float64				fMostUVWith;
+	float64				fMeanNormalWith;
+	int					iFaces;
+	int					iFacesWith;
+
+	pSource = TestMeshEdgeCollapseSphere(32, 16, 10.0f);
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 1.0f);
+	iFaces = pOutput->NumFaces();
+	TestMeshEdgeCollapseSphereErrors(&pOutput, &fMeanUV, &fMostUV, &fMeanNormal);
+	AssertInt(0, CountMeshUVFacesTurned(&pOutput, 0));
+	cStack.Kill();
+
+	pSource = TestMeshEdgeCollapseSphere(32, 16, 10.0f);
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 1.0f, 0.0f, 0.3f, 1.0f);
+	iFacesWith = pOutput->NumFaces();
+	TestMeshEdgeCollapseSphereErrors(&pOutput, &fMeanUVWith, &fMostUVWith, &fMeanNormalWith);
+	AssertInt(0, CountMeshUVFacesTurned(&pOutput, 0));
+	AssertTrue(TestMeshEdgeCollapseFurthest(&pSource, &pOutput) <= 2.0);
+	AssertTrue(TestMeshEdgeCollapseFurthest(&pOutput, &pSource) <= 2.0);
+	cStack.Kill();
+
+	AssertTrue(iFaces < pSource->NumFaces() / 2);
+	AssertTrue(iFacesWith <= iFaces + iFaces / 20);
+	AssertTrue(fMeanUVWith < fMeanUV * 0.75);
+	AssertTrue(fMostUVWith < fMostUV * 0.25);
+	AssertTrue(fMeanNormalWith < fMeanNormal * 0.5);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cylinder of KeepsNormals: its normals are no further from its true ones
+// with the attributes than without.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 TestMeshEdgeCollapseCylinderNormalError(CMesh* pcMesh)
+{
+	SFloat32Vec3*	psNormal;
+	SFloat32Vec3*	psPosition;
+	float64			fError;
+	float64			fRadius;
+	float64			fDot;
+	int				iNum;
+	int				iFace;
+	int				k;
+
+	fError = 0.0;
+	iNum = 0;
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			psNormal = TestMeshEdgeCollapseNormal(pcMesh, iFace, k);
+			if (fabsf(psNormal->z) < 0.5f)
+			{
+				psPosition = pcMesh->GetPosition(pcMesh->GetFaceCorners(iFace)[k]);
+				fRadius = sqrt((float64)psPosition->x * psPosition->x + (float64)psPosition->y * psPosition->y);
+				fDot = (psNormal->x * psPosition->x + psNormal->y * psPosition->y) / fRadius;
+				fDot = (fDot > 1.0) ? 1.0 : fDot;
+				fError += acos(fDot);
+				iNum++;
+			}
+		}
+	}
+	return fError / iNum;
+}
+
+
+void TestMeshEdgeCollapseAttributesNormals(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pOutput;
+	float64				fError;
+	float64				fErrorWith;
+	int					iFaces;
+
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, TestMeshEdgeCollapseCylinder(16, 8, 10.0f, 40.0f), 0.1f);
+	fError = TestMeshEdgeCollapseCylinderNormalError(&pOutput);
+	iFaces = pOutput->NumFaces();
+	cStack.Kill();
+
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, TestMeshEdgeCollapseCylinder(16, 8, 10.0f, 40.0f), 0.1f, 0.0f, 0.3f, 1.0f);
+	fErrorWith = TestMeshEdgeCollapseCylinderNormalError(&pOutput);
+	AssertTrue(pOutput->NumFaces() <= iFaces);
+	AssertTrue(fErrorWith <= fError + 0.0001);
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The same sphere with attributes the same every time.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseAgainWithAttributes(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pFirst;
+	Ptr<CMesh>			pSecond;
+	CMeshUVLayer*		pcFirstLayer;
+	CMeshUVLayer*		pcSecondLayer;
+	SFloat32Vec3*		psFirst;
+	SFloat32Vec3*		psSecond;
+	SFloat32Vec2*		psFirstUV;
+	SFloat32Vec2*		psSecondUV;
+	int					i;
+	int					k;
+
+	pFirst = TestMeshEdgeCollapseOutput(&cStack, TestMeshEdgeCollapseSphere(24, 12, 10.0f), 1.0f, 0.0f, 0.3f, 1.0f);
+	cStack.Touch();
+	pSecond = cStack.GetOutput();
+
+	AssertFalse(pFirst == pSecond);
+	AssertInt(pFirst->NumCorners(), pSecond->NumCorners());
+	AssertInt(pFirst->NumFaces(), pSecond->NumFaces());
+	for (i = 0; i < pFirst->NumCorners(); i++)
+	{
+		psFirst = pFirst->GetPosition(i);
+		psSecond = pSecond->GetPosition(i);
+		AssertTrue((psFirst->x == psSecond->x) && (psFirst->y == psSecond->y) && (psFirst->z == psSecond->z));
+	}
+	pcFirstLayer = pFirst->mcUVs.mcLayers.Get(0);
+	pcSecondLayer = pSecond->mcUVs.mcLayers.Get(0);
+	AssertLSize(pcFirstLayer->mcUVs.NumElements(), pcSecondLayer->mcUVs.NumElements());
+	AssertLSize(pFirst->mcNormals.mcNormals.NumElements(), pSecond->mcNormals.mcNormals.NumElements());
+	for (i = 0; i < pFirst->NumFaces(); i++)
+	{
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			AssertInt(pFirst->GetFaceCorners(i)[k], pSecond->GetFaceCorners(i)[k]);
+			psFirstUV = pcFirstLayer->mcUVs.Get(pcFirstLayer->mcFaces.Get(i)->aiUVs[k]);
+			psSecondUV = pcSecondLayer->mcUVs.Get(pcSecondLayer->mcFaces.Get(i)->aiUVs[k]);
+			AssertTrue((psFirstUV->x == psSecondUV->x) && (psFirstUV->y == psSecondUV->y));
+			psFirst = TestMeshEdgeCollapseNormal(&pFirst, i, k);
+			psSecond = TestMeshEdgeCollapseNormal(&pSecond, i, k);
+			AssertTrue((psFirst->x == psSecond->x) && (psFirst->y == psSecond->y) && (psFirst->z == psSecond->z));
+		}
+	}
+	cStack.Kill();
 }
 
 
@@ -2008,3 +2374,50 @@ void TestMeshEdgeCollapseDetails(void)
 
 	TestStatistics();
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// UVs and normals choosing where corners go (EdgeCollapseAttributesPlan.txt
+// step 5), a program of its own in the 65 suites as the others are.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseAttributes(void)
+{
+	BeginTests();
+
+	DataIOInit();
+	ObjectsInit();
+
+	TestMeshEdgeCollapseAttributesFlat();
+	TestMeshEdgeCollapseAttributesNormals();
+	TestMeshEdgeCollapseAgainWithAttributes();
+
+	ObjectsKill(false);
+	DataIOKill();
+
+	TestStatistics();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The sphere has an entry of its own: with the others it doesn't finish
+// within the W65C816's 4000 million instructions in the 65 suites.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseSphereAttributes(void)
+{
+	BeginTests();
+
+	DataIOInit();
+	ObjectsInit();
+
+	TestMeshEdgeCollapseAttributesSphere();
+
+	ObjectsKill(false);
+	DataIOKill();
+
+	TestStatistics();
+}
+

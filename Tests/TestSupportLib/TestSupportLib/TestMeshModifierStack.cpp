@@ -549,7 +549,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
 	pEditor->AddModifier<CMeshMergeNormals>(0.3f);
 	pEditor->AddModifier<CMeshWeldCorners>();
 	pEditor->AddModifier<CMeshCornerMerge>(0.001f);
-	pEditor->AddModifier<CMeshEdgeCollapse>(0.0001f, 0.375f);
+	pEditor->AddModifier<CMeshEdgeCollapse>(0.0001f, 0.375f, 0.5f, 0.25f);
 	pEditor->AddModifier<CMeshRemoveDegenerate>();
 	pEditor->AddModifier<CMeshFixReversed>();
 	pEditor->AddModifier<CMeshUnwrap>(4.0f, MUC_Grown, MUF_Conformal);
@@ -723,6 +723,8 @@ void TestMeshEditorSaveLoad(void)
 		pLoadedCollapse = pEditor->mcModifiers.GetModifier<CMeshEdgeCollapse>();
 		AssertFloat(0.0001f, pLoadedCollapse->GetMaxError(), 6);
 		AssertFloat(0.375f, pLoadedCollapse->GetMaxWeightChange(), 6);
+		AssertFloat(0.5f, pLoadedCollapse->GetUVWeight(), 6);
+		AssertFloat(0.25f, pLoadedCollapse->GetNormalWeight(), 6);
 		pLoadedCollapse = NULL;
 
 		pEditor->ClearOutput();

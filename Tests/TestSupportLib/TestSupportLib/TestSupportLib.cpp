@@ -81,6 +81,8 @@ void TestMeshRemoveDegenerate(void);
 void TestMeshWeldCorners(void);
 void TestMeshEdgeCollapse(void);
 void TestMeshEdgeCollapseDetails(void);
+void TestMeshEdgeCollapseAttributes(void);
+void TestMeshEdgeCollapseSphereAttributes(void);
 void TestMeshMergeNormals(void);
 void TestNormalGeneration(void);
 void TestMeshOBJReader(void);
@@ -210,6 +212,8 @@ int __cdecl main(void)
 	TestMeshWeldCorners();
 	TestMeshEdgeCollapse();
 	TestMeshEdgeCollapseDetails();
+	TestMeshEdgeCollapseAttributes();
+	TestMeshEdgeCollapseSphereAttributes();
 	TestMeshMergeNormals();
 #ifndef NO_65X	//Over the 4G instructions a 65 suite gives it: 35.2G on the 65C64; passes given longer.
 	TestNormalGeneration();

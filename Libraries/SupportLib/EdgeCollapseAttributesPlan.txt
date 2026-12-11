@@ -1,5 +1,5 @@
-Status: in progress 2026-12-11 — steps 1 to 4 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals); questions 1 to 7 answered
-Next: step 5
+Status: in progress 2026-12-11 — steps 1 to 5 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals, which can choose where corners join); questions 1 to 7 answered
+Next: step 6
 Waiting on the user: question 8 (the boards' normal seams; built with the recommended default, which the answer can change)
 
 CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
@@ -212,6 +212,43 @@ Steps
      - TestMeshEdgeCollapseAgain with the attribute part: the same output every time.
    Measure what it costs on the sphere, Release x64 (time and quadric memory), beside step 3's.
    scenes.md and the header comment then say how a join's position is chosen.
+   Built 2026-12-11, with what was found on the way:
+     - No general Cholesky: in Hoppe's quadric the attributes' block is diagonal, so the values are e - M'v over D and
+       what's left for the place is the 3 by 3 (A - M D^-1 M')v = b - M D^-1 e, solved by the same Cholesky as before
+       (MeshEdgeCollapseAttributeMinimum).  It's exact, not an approximation, and needs no spread term of its own: what
+       M D^-1 M' takes away is never more than the attributes' A adds, so the shape's probabilistic part keeps it
+       solvable.  A corner's attribute part is 10 + 5 a value numbers: 35 float64 with one layer and normals, kept apart
+       from the shape's quadric and only when a weight is above 0.
+     - Where the attributes' place is further than fMaxError by the shape, the join is tried where the shape alone costs
+       least, with the values that cost least there, before the ends; so the attributes never stop a join the shape
+       allows.  A value mixed from one index keeps that index, as in step 3.  Joins that aren't Free into Free cost by the
+       shape alone, as only Free corners carry an attribute part.
+     - MeasureMeshUVStretch can't show it: a longitude and latitude sphere is stretched 1.7 times by its mapping alone
+       (without bound at the poles), far more than simplifying changes it, and its readings moved both ways by chance.
+       The tests measure the UVs against the true mapping instead, and the normals against the true normals.  The
+       cylinder can't show it either: its mapping is linear along its length, the only way it simplifies at these
+       errors, so its UVs come out exact with or without; its normals are checked to be no worse.
+     - The face count isn't chosen (fMaxError is), and the order joins are made in changes with the cost, so the counts
+       differ a little: the test asks for no more than 5% more faces with the attributes.
+   The 32 by 16 sphere of radius 10, fMaxError 1, Release x64, UV and normal weights 0.3 and 1 against none:
+       faces 258 against 272; UV error against the true mapping, mean 0.0018 against 0.0035, most 0.0052 against 0.070;
+       normal error, mean 0.011 degrees against 0.064.  With a small fMaxError (0.25) they change little.  UV weights
+       from 0.1 to 1 do about as well; 0.3 and 1 are the header comment's values to start from.
+   Cost, a 512 by 256 sphere (261,120 faces) at fMaxError 0.05, Release x64: 0.93s without, 0.94s with (the same within
+   the noise when the machine is busy); the most memory the program used 168MB without, 202MB with; 10,376 and 10,804
+   faces, the worst UV 0.0065 and 0.0047 from the true mapping.  Meshes with no UVs or corner normals, or weights
+   of 0, simplify to the same mesh as in step 3, corner for corner.
+   Each test was checked by breaking the code: no attribute part, solved values not used, and the attributes' error
+   left out of the cost each fail TestMeshEdgeCollapseAttributesSphere.  The tests are TestMeshEdgeCollapseAttributes,
+   a program of its own in the 65 suites.
+   The collapse's vertex, face, edge and heap arrays, and those it gives BuildFromFaces, are large arrays (counted with
+   lsize): the test sphere's 482 corners passed 64KB with a 16 bit size, which stopped the Size16 build and the
+   W65C816's program.  MeshEdgeCollapse.cpp and its tests now build with no Size16 warnings.
+   The attributes' blocks are cleared with Zero, not memset with a size_t count: on the W65C816 size_t is 16 bits and
+   the 24 by 12 sphere's block is 74,480 bytes, so most of it kept what the heap held before and each run there gave a
+   different mesh (126, 119 and 121 corners; TestMeshEdgeCollapseAgainWithAttributes found it).  The sphere's test is
+   an entry of its own, TestMeshEdgeCollapseSphereAttributes: with the others it didn't finish within the W65C816's
+   4000 million instructions.
 
 6. A modifier that puts a mesh's values on a grid (question 4), CMeshQuantise for now.
    It goes on a stack before CMeshEdgeCollapse, so that UVs and corner normals that differ only by rounding become

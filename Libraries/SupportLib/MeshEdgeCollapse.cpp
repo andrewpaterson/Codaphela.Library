@@ -23,6 +23,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
 #include <stdlib.h>
+#include "BaseLib/ArrayFloat64.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/Float32Vec3.h"
 #include "BaseLib/Float64Vec3.h"
@@ -55,6 +56,13 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #define MESH_EDGE_COLLAPSE_FREE		0
 #define MESH_EDGE_COLLAPSE_SEAM		1
 #define MESH_EDGE_COLLAPSE_FIXED	2
+
+//A Free corner's attribute part of its quadric (Hoppe 1999): over its faces, for each attribute (a UV layer's U and V, a
+//normal's X, Y and Z), the square of the distance of a value from what the face's values make of it at a place.  Of
+//(v, s), a place and its attributes, it's v'Av + 2v'Ms + s'Ds - 2b'v - 2e's + c with D diagonal: first A, b and c, the
+//shape's part (MESH_EDGE_COLLAPSE_ATTRIBUTE_SHAPE of them), then for each attribute its column of M, its D and its e.
+#define MESH_EDGE_COLLAPSE_ATTRIBUTE_SHAPE	10
+#define MESH_EDGE_COLLAPSE_ATTRIBUTE_SIZE	5
 
 
 //The sum over a corner's planes of the square of the distance from them, x'Ax - 2b'x + c, and the sum over the points it
@@ -147,10 +155,11 @@ struct SMeshEdgeCollapseCandidate
 };
 
 
-typedef CArrayTemplate<SMeshEdgeCollapseVertex>		CArrayMeshEdgeCollapseVertex;
-typedef CArrayTemplate<SMeshEdgeCollapseFace>		CArrayMeshEdgeCollapseFace;
-typedef CArrayTemplate<SMeshEdgeCollapseEdge>		CArrayMeshEdgeCollapseEdge;
-typedef CArrayTemplate<SMeshEdgeCollapseCandidate>	CArrayMeshEdgeCollapseCandidate;
+//Large, as they grow with the mesh: a sphere of 500 corners passes 64KB with a 16 bit size.
+typedef CArrayLargeTemplate<SMeshEdgeCollapseVertex>		CArrayMeshEdgeCollapseVertex;
+typedef CArrayLargeTemplate<SMeshEdgeCollapseFace>		CArrayMeshEdgeCollapseFace;
+typedef CArrayLargeTemplate<SMeshEdgeCollapseEdge>		CArrayMeshEdgeCollapseEdge;
+typedef CArrayLargeTemplate<SMeshEdgeCollapseCandidate>	CArrayMeshEdgeCollapseCandidate;
 typedef CArrayTemplate<SMeshEdgeCollapseWeight>		CArrayMeshEdgeCollapseWeight;
 typedef CArrayTemplate<SMeshEdgeCollapseUV>			CArrayMeshEdgeCollapseUV;
 
@@ -166,7 +175,7 @@ struct SMeshEdgeCollapse
 	CArrayMeshEdgeCollapseFace		asFaces;
 
 	CArrayMeshEdgeCollapseCandidate	asHeap;
-	size							uiHeapSize;
+	lsize							uiHeapSize;
 
 	CArrayMeshSkinVert				acSkinVerts;  //Each corner's weights, as they change, when the mesh has a skin.
 	float64							fMaxWeightChange;
@@ -184,6 +193,17 @@ struct SMeshEdgeCollapse
 	bool							bUVs;
 	bool							bNormals;
 	bool							bKinds;  //Whether UVs or corner normals make seams, so that corners have kinds.
+
+	CArrayLargeFloat64				afAttributes;  //Each corner's attribute part, iAttributeSize a corner, used by Free corners.
+	CArrayLargeFloat64				afPushQuadric;  //Two corners' attribute parts summed, for a candidate being costed.
+	CArrayLargeFloat64				afTryQuadric;  //And for one being tried.
+	float32							fUVWeight;
+	float32							fNormalWeight;
+	int								iAttributeSize;
+	int								iNumUVLayerAttributes;  //UV layers with attributes: every layer, or none.
+	int								iNormalAttribute;  //The first of the normal's three attributes, or -1.
+	int								iNumAttributes;
+	bool							bAttributes;  //Whether Free into Free joins choose their attributes with their place.
 
 	int								iMark;
 	int								iNumCollapses;
@@ -293,19 +313,12 @@ static float64 MeshEdgeCollapseQuadricPointError(SMeshEdgeCollapseQuadric* ps, S
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The best position, from solving Ax = b by Cholesky.  It can't fail if there
-// are any points to be held to, but a corner with only faces of no area has none.
+// Solves Ax = b by Cholesky, A symmetric as its upper triangle row by row.
+// False if A isn't positive definite.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool MeshEdgeCollapseQuadricMinimum(SMeshEdgeCollapseQuadric* ps, SFloat64Vec3* psPoint)
+static bool MeshEdgeCollapseSolve(float64* pafA, float64* pafB, SFloat64Vec3* psPoint)
 {
-	float64	fSpread;
-	float64	fA00;
-	float64	fA11;
-	float64	fA22;
-	float64	fB0;
-	float64	fB1;
-	float64	fB2;
 	float64	fD0;
 	float64	fD1;
 	float64	fD2;
@@ -316,41 +329,231 @@ static bool MeshEdgeCollapseQuadricMinimum(SMeshEdgeCollapseQuadric* ps, SFloat6
 	float64	fY2;
 	float64	fA12MinusL20A01;
 
-	if (ps->fNumPoints == 0.0)
+	fD0 = pafA[0];
+	if (fD0 <= 0.0)
 	{
 		return false;
 	}
-
-	fSpread = MESH_EDGE_COLLAPSE_NORMAL_SPREAD * MESH_EDGE_COLLAPSE_NORMAL_SPREAD;
-	fA00 = ps->fA00 + fSpread * ps->fNumPoints;
-	fA11 = ps->fA11 + fSpread * ps->fNumPoints;
-	fA22 = ps->fA22 + fSpread * ps->fNumPoints;
-	fB0 = ps->fB0 + fSpread * ps->fSumX;
-	fB1 = ps->fB1 + fSpread * ps->fSumY;
-	fB2 = ps->fB2 + fSpread * ps->fSumZ;
-
-	fD0 = fA00;
-	fL10 = ps->fA01 / fD0;
-	fL20 = ps->fA02 / fD0;
-	fD1 = fA11 - fL10 * ps->fA01;
+	fL10 = pafA[1] / fD0;
+	fL20 = pafA[2] / fD0;
+	fD1 = pafA[3] - fL10 * pafA[1];
 	if (fD1 <= 0.0)
 	{
 		return false;
 	}
-	fA12MinusL20A01 = ps->fA12 - fL20 * ps->fA01;
+	fA12MinusL20A01 = pafA[4] - fL20 * pafA[1];
 	fL21 = fA12MinusL20A01 / fD1;
-	fD2 = fA22 - fL20 * ps->fA02 - fL21 * fA12MinusL20A01;
+	fD2 = pafA[5] - fL20 * pafA[2] - fL21 * fA12MinusL20A01;
 	if (fD2 <= 0.0)
 	{
 		return false;
 	}
 
-	fY1 = fB1 - fL10 * fB0;
-	fY2 = fB2 - fL20 * fB0 - fL21 * fY1;
+	fY1 = pafB[1] - fL10 * pafB[0];
+	fY2 = pafB[2] - fL20 * pafB[0] - fL21 * fY1;
 	psPoint->z = fY2 / fD2;
 	psPoint->y = fY1 / fD1 - fL21 * psPoint->z;
-	psPoint->x = fB0 / fD0 - fL10 * psPoint->y - fL20 * psPoint->z;
+	psPoint->x = pafB[0] / fD0 - fL10 * psPoint->y - fL20 * psPoint->z;
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A and b of a quadric with its points: what's solved for its best position.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshEdgeCollapseQuadricMatrix(SMeshEdgeCollapseQuadric* ps, float64* pafA, float64* pafB)
+{
+	float64	fSpread;
+
+	fSpread = MESH_EDGE_COLLAPSE_NORMAL_SPREAD * MESH_EDGE_COLLAPSE_NORMAL_SPREAD;
+	pafA[0] = ps->fA00 + fSpread * ps->fNumPoints;
+	pafA[1] = ps->fA01;
+	pafA[2] = ps->fA02;
+	pafA[3] = ps->fA11 + fSpread * ps->fNumPoints;
+	pafA[4] = ps->fA12;
+	pafA[5] = ps->fA22 + fSpread * ps->fNumPoints;
+	pafB[0] = ps->fB0 + fSpread * ps->fSumX;
+	pafB[1] = ps->fB1 + fSpread * ps->fSumY;
+	pafB[2] = ps->fB2 + fSpread * ps->fSumZ;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The best position.  It can't fail if there are any points to be held to,
+// but a corner with only faces of no area has none.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseQuadricMinimum(SMeshEdgeCollapseQuadric* ps, SFloat64Vec3* psPoint)
+{
+	float64	afA[6];
+	float64	afB[3];
+
+	if (ps->fNumPoints == 0.0)
+	{
+		return false;
+	}
+	MeshEdgeCollapseQuadricMatrix(ps, afA, afB);
+	return MeshEdgeCollapseSolve(afA, afB, psPoint);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An attribute's column of M, its D and its e.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64* MeshEdgeCollapseAttribute(float64* pafQuadric, int iAttribute)
+{
+	return &pafQuadric[MESH_EDGE_COLLAPSE_ATTRIBUTE_SHAPE + iAttribute * MESH_EDGE_COLLAPSE_ATTRIBUTE_SIZE];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The best position with the attributes, from (v, s) where the quadric's
+// gradient is 0.  D is diagonal, so s = (e - M'v) / D, which leaves a 3 by 3
+// system for v: (A - M D^-1 M')v = b - M D^-1 e.  What M D^-1 M' takes away
+// is never more than the attributes' A adds, so the shape's part keeps it
+// solvable.  An attribute no face gave a value has a D of 0 and is left out.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseAttributeMinimum(SMeshEdgeCollapse* ps, SMeshEdgeCollapseQuadric* psQuadric, float64* pafQuadric, SFloat64Vec3* psPoint)
+{
+	float64		afA[6];
+	float64		afB[3];
+	float64*	pafAttribute;
+	float64		fM0;
+	float64		fM1;
+	float64		fM2;
+	float64		fD;
+	float64		fE;
+	int			i;
+	int			j;
+
+	if (psQuadric->fNumPoints == 0.0)
+	{
+		return false;
+	}
+	MeshEdgeCollapseQuadricMatrix(psQuadric, afA, afB);
+	for (i = 0; i < 6; i++)
+	{
+		afA[i] += pafQuadric[i];
+	}
+	for (i = 0; i < 3; i++)
+	{
+		afB[i] += pafQuadric[6 + i];
+	}
+	for (j = 0; j < ps->iNumAttributes; j++)
+	{
+		pafAttribute = MeshEdgeCollapseAttribute(pafQuadric, j);
+		fD = pafAttribute[3];
+		if (fD > 0.0)
+		{
+			fM0 = pafAttribute[0];
+			fM1 = pafAttribute[1];
+			fM2 = pafAttribute[2];
+			fE = pafAttribute[4];
+			afA[0] -= fM0 * fM0 / fD;
+			afA[1] -= fM0 * fM1 / fD;
+			afA[2] -= fM0 * fM2 / fD;
+			afA[3] -= fM1 * fM1 / fD;
+			afA[4] -= fM1 * fM2 / fD;
+			afA[5] -= fM2 * fM2 / fD;
+			afB[0] -= fM0 * fE / fD;
+			afB[1] -= fM1 * fE / fD;
+			afB[2] -= fM2 * fE / fD;
+		}
+	}
+	return MeshEdgeCollapseSolve(afA, afB, psPoint);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The value of an attribute that costs least at a place.  False if no face
+// gave it a value.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseAttributeValue(float64* pafQuadric, int iAttribute, SFloat64Vec3* psPoint, float64* pfValue)
+{
+	float64*	pafAttribute;
+
+	pafAttribute = MeshEdgeCollapseAttribute(pafQuadric, iAttribute);
+	if (pafAttribute[3] <= 0.0)
+	{
+		return false;
+	}
+	*pfValue = (pafAttribute[4] - (pafAttribute[0] * psPoint->x + pafAttribute[1] * psPoint->y + pafAttribute[2] * psPoint->z)) / pafAttribute[3];
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The attributes' error at a place, with the values that cost least there.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 MeshEdgeCollapseAttributeError(SMeshEdgeCollapse* ps, float64* pafQuadric, SFloat64Vec3* psPoint)
+{
+	float64*	pafAttribute;
+	float64		fError;
+	float64		fValue;
+	float64		fMV;
+	float64		x;
+	float64		y;
+	float64		z;
+	int			j;
+
+	x = psPoint->x;
+	y = psPoint->y;
+	z = psPoint->z;
+	fError = pafQuadric[0] * x * x + pafQuadric[3] * y * y + pafQuadric[5] * z * z;
+	fError += 2.0 * (pafQuadric[1] * x * y + pafQuadric[2] * x * z + pafQuadric[4] * y * z);
+	fError -= 2.0 * (pafQuadric[6] * x + pafQuadric[7] * y + pafQuadric[8] * z);
+	fError += pafQuadric[9];
+	for (j = 0; j < ps->iNumAttributes; j++)
+	{
+		if (MeshEdgeCollapseAttributeValue(pafQuadric, j, psPoint, &fValue))
+		{
+			pafAttribute = MeshEdgeCollapseAttribute(pafQuadric, j);
+			fMV = pafAttribute[0] * x + pafAttribute[1] * y + pafAttribute[2] * z;
+			fError += 2.0 * fValue * fMV + pafAttribute[3] * fValue * fValue - 2.0 * pafAttribute[4] * fValue;
+		}
+	}
+	return (fError > 0.0) ? fError : 0.0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A corner's attribute part.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64* MeshEdgeCollapseAttributeQuadric(SMeshEdgeCollapse* ps, int iVertex)
+{
+	return ps->afAttributes.GetData() + (lsize)iVertex * (lsize)ps->iAttributeSize;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshEdgeCollapseAttributeSum(SMeshEdgeCollapse* ps, float64* pafOut, int iVertex1, int iVertex2)
+{
+	float64*	paf1;
+	float64*	paf2;
+	int			i;
+
+	paf1 = MeshEdgeCollapseAttributeQuadric(ps, iVertex1);
+	paf2 = MeshEdgeCollapseAttributeQuadric(ps, iVertex2);
+	for (i = 0; i < ps->iAttributeSize; i++)
+	{
+		pafOut[i] = paf1[i] + paf2[i];
+	}
 }
 
 
@@ -660,19 +863,23 @@ static bool MeshEdgeCollapseIsBefore(SMeshEdgeCollapseCandidate* ps1, SMeshEdgeC
 //////////////////////////////////////////////////////////////////////////
 //
 // An edge that would move a corner too far isn't a candidate, until one of its
-// ends changes.  It's costed where it will join.  The heap's array isn't shrunk
-// as it empties, as it fills again.
+// ends changes.  It's costed where it will join: two Free corners with
+// attributes where the shape and the attributes together cost least, unless
+// the shape alone is then too far, and the attributes' error is added to the
+// cost.  The heap's array isn't shrunk as it empties, as it fills again.
 //
 //////////////////////////////////////////////////////////////////////////
 static void MeshEdgeCollapsePush(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2)
 {
 	SMeshEdgeCollapseQuadric	sQuadric;
 	SFloat64Vec3				sPoint;
+	SFloat64Vec3				sJoint;
 	SMeshEdgeCollapseCandidate	sCandidate;
 	SMeshEdgeCollapseCandidate*	psParent;
+	float64*					pafQuadric;
 	float64						fPlaneError;
-	size						uiIndex;
-	size						uiParent;
+	lsize						uiIndex;
+	lsize						uiParent;
 
 	if (ps->bSkin && (MeshEdgeCollapseWeightChange(ps->acSkinVerts.Get(iVertex1), ps->acSkinVerts.Get(iVertex2)) > ps->fMaxWeightChange))
 	{
@@ -680,7 +887,17 @@ static void MeshEdgeCollapsePush(SMeshEdgeCollapse* ps, int iVertex1, int iVerte
 	}
 
 	MeshEdgeCollapseBestPosition(ps, iVertex1, iVertex2, &sQuadric, &sPoint);
-	if (ps->bKinds && !MeshEdgeCollapseBothFree(ps, iVertex1, iVertex2))
+	pafQuadric = NULL;
+	if (ps->bAttributes && MeshEdgeCollapseBothFree(ps, iVertex1, iVertex2))
+	{
+		pafQuadric = ps->afPushQuadric.GetData();
+		MeshEdgeCollapseAttributeSum(ps, pafQuadric, iVertex1, iVertex2);
+		if (MeshEdgeCollapseAttributeMinimum(ps, &sQuadric, pafQuadric, &sJoint) && (MeshEdgeCollapseQuadricPlaneError(&sQuadric, &sJoint) <= ps->fMaxErrorSquared))
+		{
+			sPoint = sJoint;
+		}
+	}
+	else if (ps->bKinds && !MeshEdgeCollapseBothFree(ps, iVertex1, iVertex2))
 	{
 		if (!MeshEdgeCollapseCornerPoint(ps, iVertex1, iVertex2, &sQuadric, &sPoint))
 		{
@@ -694,6 +911,10 @@ static void MeshEdgeCollapsePush(SMeshEdgeCollapse* ps, int iVertex1, int iVerte
 	}
 
 	sCandidate.fCost = fPlaneError + MESH_EDGE_COLLAPSE_NORMAL_SPREAD * MESH_EDGE_COLLAPSE_NORMAL_SPREAD * MeshEdgeCollapseQuadricPointError(&sQuadric, &sPoint);
+	if (pafQuadric != NULL)
+	{
+		sCandidate.fCost += MeshEdgeCollapseAttributeError(ps, pafQuadric, &sPoint);
+	}
 	sCandidate.iVertex1 = (iVertex1 < iVertex2) ? iVertex1 : iVertex2;
 	sCandidate.iVertex2 = (iVertex1 < iVertex2) ? iVertex2 : iVertex1;
 	sCandidate.iStamp1 = ps->asVertices.Get(sCandidate.iVertex1)->iStamp;
@@ -728,8 +949,8 @@ static void MeshEdgeCollapsePop(SMeshEdgeCollapse* ps, SMeshEdgeCollapseCandidat
 {
 	SMeshEdgeCollapseCandidate	sLast;
 	SMeshEdgeCollapseCandidate*	psChild;
-	size						uiIndex;
-	size						uiChild;
+	lsize						uiIndex;
+	lsize						uiChild;
 
 	*psCandidate = *ps->asHeap.Get(0);
 	ps->uiHeapSize--;
@@ -1406,10 +1627,12 @@ static int MeshEdgeCollapseSharedIndex(int* paiIndices, SMeshEdgeCollapsePlace* 
 // The UVs and normal of a corner about to be joined at a new place: those of
 // the face it's on, psPlace, mixed as it says.  The normal is made a unit long.
 // Where both corners' faces have their flat normals the joined corner's do.
-// Mixed from one value, the value is the one there already.
+// Mixed from one value, the value is the one there already.  With pafQuadric,
+// the two corners' attribute parts summed, a value that isn't the one there
+// already is the one that costs least at psPoint instead.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshEdgeCollapseNewDetails(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, SMeshEdgeCollapsePlace* psPlace)
+static void MeshEdgeCollapseNewDetails(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, SMeshEdgeCollapsePlace* psPlace, SFloat64Vec3* psPoint, float64* pafQuadric)
 {
 	CMeshUVLayer*			pcLayer;
 	SMeshUVFace*			psUVFace;
@@ -1422,6 +1645,7 @@ static void MeshEdgeCollapseNewDetails(SMeshEdgeCollapse* ps, int iVertex1, int 
 	float64					fU;
 	float64					fV;
 	float64					fLength;
+	float64					afSolved[3];
 	int						aiFaces[1];
 	int						iIndex;
 	int						k;
@@ -1443,6 +1667,15 @@ static void MeshEdgeCollapseNewDetails(SMeshEdgeCollapse* ps, int iVertex1, int 
 				psUV = pcLayer->mcUVs.Get(psUVFace->aiUVs[k]);
 				fU += psPlace->afWeights[k] * psUV->x;
 				fV += psPlace->afWeights[k] * psUV->y;
+			}
+		}
+		if (psNew->bUV && (psNew->iIndex < 0) && (pafQuadric != NULL) && ((int)uiLayer < ps->iNumUVLayerAttributes))
+		{
+			if (MeshEdgeCollapseAttributeValue(pafQuadric, (int)uiLayer * 2, psPoint, &afSolved[0]) &&
+				MeshEdgeCollapseAttributeValue(pafQuadric, (int)uiLayer * 2 + 1, psPoint, &afSolved[1]))
+			{
+				fU = afSolved[0];
+				fV = afSolved[1];
 			}
 		}
 		psNew->sUV.x = (float32)fU;
@@ -1477,6 +1710,15 @@ static void MeshEdgeCollapseNewDetails(SMeshEdgeCollapse* ps, int iVertex1, int 
 		sNormal.x += psPlace->afWeights[k] * psNormal->x;
 		sNormal.y += psPlace->afWeights[k] * psNormal->y;
 		sNormal.z += psPlace->afWeights[k] * psNormal->z;
+	}
+	if ((ps->iNewNormal < 0) && (pafQuadric != NULL) && (ps->iNormalAttribute >= 0))
+	{
+		if (MeshEdgeCollapseAttributeValue(pafQuadric, ps->iNormalAttribute, psPoint, &afSolved[0]) &&
+			MeshEdgeCollapseAttributeValue(pafQuadric, ps->iNormalAttribute + 1, psPoint, &afSolved[1]) &&
+			MeshEdgeCollapseAttributeValue(pafQuadric, ps->iNormalAttribute + 2, psPoint, &afSolved[2]))
+		{
+			sNormal.Init(afSolved[0], afSolved[1], afSolved[2]);
+		}
 	}
 	fLength = sqrt(Float64Vec3Dot(&sNormal, &sNormal));
 	if (fLength > 0.0)
@@ -1760,7 +2002,7 @@ static void MeshEdgeCollapseJoinDetails(SMeshEdgeCollapse* ps, int iKeep, int iG
 // pcWeights, when the mesh has a skin, are the joined corner's.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshEdgeCollapseJoin(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, SFloat64Vec3* psPoint, SMeshEdgeCollapseQuadric* psQuadric, CMeshSkinVert* pcWeights)
+static void MeshEdgeCollapseJoin(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, SFloat64Vec3* psPoint, SMeshEdgeCollapseQuadric* psQuadric, CMeshSkinVert* pcWeights, float64* pafQuadric)
 {
 	SMeshEdgeCollapseVertex*	psVertex1;
 	SMeshEdgeCollapseVertex*	psVertex2;
@@ -1816,6 +2058,10 @@ static void MeshEdgeCollapseJoin(SMeshEdgeCollapse* ps, int iVertex1, int iVerte
 
 	psVertex1->sPosition = *psPoint;
 	psVertex1->sQuadric = *psQuadric;
+	if ((pafQuadric != NULL) && (psVertex1->iKind == MESH_EDGE_COLLAPSE_FREE))
+	{
+		memcpy(MeshEdgeCollapseAttributeQuadric(ps, iVertex1), pafQuadric, (size_t)ps->iAttributeSize * sizeof(float64));
+	}
 	psVertex1->iFirstFaceCorner = iFirst;
 	psVertex1->iStamp++;
 	psVertex2->iFirstFaceCorner = -1;
@@ -1857,11 +2103,12 @@ static bool MeshEdgeCollapseCanJoinAt(SMeshEdgeCollapse* ps, int iVertex1, int i
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The best position first.  When that would turn a face over one of the edge's
-// ends may not, and on a flat area there's no cost to using it.  An end that
-// stays where it is keeps its details; when they matter the other end goes.
-// With seams, only two Free corners join at a new place, and an end goes only
-// into a corner it can (MeshEdgeCollapseCanGo).
+// The best position first: with attributes, where the shape and they together
+// cost least, then where the shape alone does.  When that would turn a face
+// over one of the edge's ends may not, and on a flat area there's no cost to
+// using it.  An end that stays where it is keeps its details; when they matter
+// the other end goes.  With seams, only two Free corners join at a new place,
+// and an end goes only into a corner it can (MeshEdgeCollapseCanGo).
 //
 //////////////////////////////////////////////////////////////////////////
 static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollapseCandidate* psCandidate)
@@ -1870,13 +2117,17 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 	SMeshEdgeCollapsePlace		sPlace;
 	SMeshEdgeCollapsePlace*		psPlace;
 	SFloat64Vec3				sPoint;
+	SFloat64Vec3				sBest;
+	SFloat64Vec3				sJoint;
 	CMeshSkinVert				cWeights;
+	float64*					pafQuadric;
 	int							iVertex1;
 	int							iVertex2;
 	int							iKeep;
 	int							iGo;
 	int							iTry;
 	bool						bNewPlace;
+	bool						bJoint;
 
 	iVertex1 = psCandidate->iVertex1;
 	iVertex2 = psCandidate->iVertex2;
@@ -1886,13 +2137,29 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 	}
 
 	cWeights.Init();
-	MeshEdgeCollapseBestPosition(ps, iVertex1, iVertex2, &sQuadric, &sPoint);
-	for (iTry = 0; iTry < 3; iTry++)
+	MeshEdgeCollapseBestPosition(ps, iVertex1, iVertex2, &sQuadric, &sBest);
+	pafQuadric = NULL;
+	bJoint = false;
+	if (ps->bAttributes && MeshEdgeCollapseBothFree(ps, iVertex1, iVertex2))
+	{
+		pafQuadric = ps->afTryQuadric.GetData();
+		MeshEdgeCollapseAttributeSum(ps, pafQuadric, iVertex1, iVertex2);
+		bJoint = MeshEdgeCollapseAttributeMinimum(ps, &sQuadric, pafQuadric, &sJoint);
+	}
+	for (iTry = bJoint ? -1 : 0; iTry < 3; iTry++)
 	{
 		iKeep = iVertex1;
 		iGo = iVertex2;
-		bNewPlace = (iTry == 0);
-		if (iTry == 1)
+		bNewPlace = (iTry <= 0);
+		if (iTry == -1)
+		{
+			sPoint = sJoint;
+		}
+		else if (iTry == 0)
+		{
+			sPoint = sBest;
+		}
+		else if (iTry == 1)
 		{
 			sPoint = ps->asVertices.Get(iVertex1)->sPosition;
 		}
@@ -1932,7 +2199,7 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 				{
 					continue;
 				}
-				MeshEdgeCollapseNewDetails(ps, iVertex1, iVertex2, psPlace);
+				MeshEdgeCollapseNewDetails(ps, iVertex1, iVertex2, psPlace, &sPoint, pafQuadric);
 			}
 			if (!MeshEdgeCollapseUVsKeepFacing(ps, iKeep, iGo, bNewPlace))
 			{
@@ -1946,7 +2213,7 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 			{
 				MeshEdgeCollapseJoinDetails(ps, iKeep, iGo, bNewPlace);
 			}
-			MeshEdgeCollapseJoin(ps, iKeep, iGo, &sPoint, &sQuadric, ps->bSkin ? &cWeights : NULL);
+			MeshEdgeCollapseJoin(ps, iKeep, iGo, &sPoint, &sQuadric, ps->bSkin ? &cWeights : NULL, pafQuadric);
 			break;
 		}
 	}
@@ -2161,8 +2428,8 @@ static void MeshEdgeCollapseAddFaces(SMeshEdgeCollapse* ps)
 	SMeshEdgeCollapseFace*		psFace;
 	SFloat64Vec3				sNormal;
 	float64						fLength;
-	size						u;
-	size						uiNumElements;
+	lsize						u;
+	lsize						uiNumElements;
 	int							k;
 
 	uiNumElements = ps->asFaces.NumElements();
@@ -2187,6 +2454,256 @@ static void MeshEdgeCollapseAddFaces(SMeshEdgeCollapse* ps)
 			}
 		}
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The attribute's linear function over a face: g'p + d at a place p on the
+// face's plane is what its values make of that place, and g is in the plane.
+// fWeight of the square of the distance of a value from it is added to each
+// Free corner of the face.  psCross1 and psCross2 are e2 x n and n x e1, from
+// the face's edges from its first corner, and fNormalSquared n.n.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshEdgeCollapseAddAttribute(SMeshEdgeCollapse* ps, SMeshEdgeCollapseFace* psFace, int iAttribute, float64* pafValues, SFloat64Vec3* psCross1, SFloat64Vec3* psCross2, float64 fNormalSquared, float64 fWeight)
+{
+	SMeshEdgeCollapseVertex*	psVertex;
+	SFloat64Vec3				sGradient;
+	float64*					pafQuadric;
+	float64*					pafAttribute;
+	float64						fDelta1;
+	float64						fDelta2;
+	float64						fOffset;
+	int							k;
+
+	fDelta1 = (pafValues[1] - pafValues[0]) / fNormalSquared;
+	fDelta2 = (pafValues[2] - pafValues[0]) / fNormalSquared;
+	sGradient.x = fDelta1 * psCross1->x + fDelta2 * psCross2->x;
+	sGradient.y = fDelta1 * psCross1->y + fDelta2 * psCross2->y;
+	sGradient.z = fDelta1 * psCross1->z + fDelta2 * psCross2->z;
+	fOffset = pafValues[0] - Float64Vec3Dot(&sGradient, &ps->asVertices.Get(psFace->aiVertex[0])->sPosition);
+
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		psVertex = ps->asVertices.Get(psFace->aiVertex[k]);
+		if (psVertex->iKind == MESH_EDGE_COLLAPSE_FREE)
+		{
+			pafQuadric = MeshEdgeCollapseAttributeQuadric(ps, psFace->aiVertex[k]);
+			pafQuadric[0] += fWeight * sGradient.x * sGradient.x;
+			pafQuadric[1] += fWeight * sGradient.x * sGradient.y;
+			pafQuadric[2] += fWeight * sGradient.x * sGradient.z;
+			pafQuadric[3] += fWeight * sGradient.y * sGradient.y;
+			pafQuadric[4] += fWeight * sGradient.y * sGradient.z;
+			pafQuadric[5] += fWeight * sGradient.z * sGradient.z;
+			pafQuadric[6] -= fWeight * fOffset * sGradient.x;
+			pafQuadric[7] -= fWeight * fOffset * sGradient.y;
+			pafQuadric[8] -= fWeight * fOffset * sGradient.z;
+			pafQuadric[9] += fWeight * fOffset * fOffset;
+			pafAttribute = MeshEdgeCollapseAttribute(pafQuadric, iAttribute);
+			pafAttribute[0] -= fWeight * sGradient.x;
+			pafAttribute[1] -= fWeight * sGradient.y;
+			pafAttribute[2] -= fWeight * sGradient.z;
+			pafAttribute[3] += fWeight;
+			pafAttribute[4] += fWeight * fOffset;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How far round a face is, and how far round its UVs in a layer are.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 MeshEdgeCollapsePerimeter(SMeshEdgeCollapse* ps, SMeshEdgeCollapseFace* psFace)
+{
+	SFloat64Vec3	sEdge;
+	float64			fLength;
+	int				k;
+
+	fLength = 0.0;
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		Float64Vec3Subtract(&sEdge, &ps->asVertices.Get(psFace->aiVertex[(k + 1) % NUM_FACE_CORNERS])->sPosition, &ps->asVertices.Get(psFace->aiVertex[k])->sPosition);
+		fLength += sqrt(Float64Vec3Dot(&sEdge, &sEdge));
+	}
+	return fLength;
+}
+
+
+static float64 MeshEdgeCollapseUVPerimeter(CMeshUVLayer* pcLayer, SMeshUVFace* psUVFace)
+{
+	SFloat32Vec2*	psUV1;
+	SFloat32Vec2*	psUV2;
+	float64			fU;
+	float64			fV;
+	float64			fLength;
+	int				k;
+
+	fLength = 0.0;
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		psUV1 = pcLayer->mcUVs.Get(psUVFace->aiUVs[k]);
+		psUV2 = pcLayer->mcUVs.Get(psUVFace->aiUVs[(k + 1) % NUM_FACE_CORNERS]);
+		fU = (float64)psUV2->x - psUV1->x;
+		fV = (float64)psUV2->y - psUV1->y;
+		fLength += sqrt(fU * fU + fV * fV);
+	}
+	return fLength;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each Free corner's attribute part, from its faces, when fUVWeight or
+// fNormalWeight isn't 0.  Each attribute's error is first put in the mesh's
+// units, so that a weight means the same on any mesh: a UV's by how long the
+// layer's edges are against how long they are in UV, a normal's by how long an
+// edge is on average.  A face gives a layer's attributes if it has UVs in it,
+// and the normal's if all its corners have corner normals.  The corners' kinds
+// are known.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshEdgeCollapseAddAttributes(SMeshEdgeCollapse* ps)
+{
+	CArrayLargeFloat64		afLengths;
+	CArrayLargeFloat64		afUVLengths;
+	CMeshUVLayer*			pcLayer;
+	SMeshUVFace*			psUVFace;
+	SMeshNormalFace*		psNormalFace;
+	SMeshEdgeCollapseFace*	psFace;
+	SFloat32Vec3*			psNormal;
+	SFloat64Vec3			sEdge1;
+	SFloat64Vec3			sEdge2;
+	SFloat64Vec3			sNormal;
+	SFloat64Vec3			sCross1;
+	SFloat64Vec3			sCross2;
+	float64					afValues[NUM_FACE_CORNERS];
+	float64					fNormalSquared;
+	float64					fLength;
+	float64					fNumFaces;
+	float64					fUVLength;
+	float64					fWeight;
+	float64					fNormalWeight;
+	lsize					uiNumFaces;
+	lsize					u;
+	int						iLayer;
+	int						iAxis;
+	int						k;
+
+	ps->iNumUVLayerAttributes = ((ps->fUVWeight > 0.0f) && ps->bUVs) ? (int)ps->acUVLayers.NumElements() : 0;
+	ps->iNormalAttribute = ((ps->fNormalWeight > 0.0f) && ps->bNormals) ? ps->iNumUVLayerAttributes * 2 : -1;
+	ps->iNumAttributes = ps->iNumUVLayerAttributes * 2 + ((ps->iNormalAttribute >= 0) ? 3 : 0);
+	ps->bAttributes = (ps->iNumAttributes > 0);
+	if (!ps->bAttributes)
+	{
+		return;
+	}
+
+	ps->iAttributeSize = MESH_EDGE_COLLAPSE_ATTRIBUTE_SHAPE + ps->iNumAttributes * MESH_EDGE_COLLAPSE_ATTRIBUTE_SIZE;
+	ps->afAttributes.Resize(ps->asVertices.NumElements() * (lsize)ps->iAttributeSize);
+	ps->afAttributes.Zero();  //Not memset with a size_t: on the W65C816 it is 16 bits, and the block passes 64KB.
+	ps->afPushQuadric.Resize((lsize)ps->iAttributeSize);
+	ps->afTryQuadric.Resize((lsize)ps->iAttributeSize);
+
+	afLengths.Init();
+	afUVLengths.Init();
+	afLengths.Resize((lsize)ps->iNumUVLayerAttributes);
+	afUVLengths.Resize((lsize)ps->iNumUVLayerAttributes);
+	for (iLayer = 0; iLayer < ps->iNumUVLayerAttributes; iLayer++)
+	{
+		*afLengths.Get(iLayer) = 0.0;
+		*afUVLengths.Get(iLayer) = 0.0;
+	}
+	fLength = 0.0;
+	fNumFaces = 0.0;
+	uiNumFaces = ps->asFaces.NumElements();
+	for (u = 0; u < uiNumFaces; u++)
+	{
+		psFace = ps->asFaces.Get(u);
+		if (psFace->aiVertex[0] >= 0)
+		{
+			fUVLength = MeshEdgeCollapsePerimeter(ps, psFace);
+			fLength += fUVLength;
+			fNumFaces += 1.0;
+			for (iLayer = 0; iLayer < ps->iNumUVLayerAttributes; iLayer++)
+			{
+				pcLayer = ps->acUVLayers.Get((size)iLayer);
+				psUVFace = pcLayer->mcFaces.Get(u);
+				if (psUVFace->aiUVs[0] >= 0)
+				{
+					*afLengths.Get(iLayer) += fUVLength;
+					*afUVLengths.Get(iLayer) += MeshEdgeCollapseUVPerimeter(pcLayer, psUVFace);
+				}
+			}
+		}
+	}
+	fNormalWeight = 0.0;
+	if (fNumFaces > 0.0)
+	{
+		fLength /= fNumFaces * NUM_FACE_CORNERS;
+		fNormalWeight = (float64)ps->fNormalWeight * fLength * fLength;
+	}
+
+	for (u = 0; u < uiNumFaces; u++)
+	{
+		psFace = ps->asFaces.Get(u);
+		if (psFace->aiVertex[0] < 0)
+		{
+			continue;
+		}
+		Float64Vec3Subtract(&sEdge1, &ps->asVertices.Get(psFace->aiVertex[1])->sPosition, &ps->asVertices.Get(psFace->aiVertex[0])->sPosition);
+		Float64Vec3Subtract(&sEdge2, &ps->asVertices.Get(psFace->aiVertex[2])->sPosition, &ps->asVertices.Get(psFace->aiVertex[0])->sPosition);
+		Float64Vec3Cross(&sNormal, &sEdge1, &sEdge2);
+		fNormalSquared = Float64Vec3Dot(&sNormal, &sNormal);
+		if (fNormalSquared <= 0.0)
+		{
+			continue;
+		}
+		Float64Vec3Cross(&sCross1, &sEdge2, &sNormal);
+		Float64Vec3Cross(&sCross2, &sNormal, &sEdge1);
+
+		for (iLayer = 0; iLayer < ps->iNumUVLayerAttributes; iLayer++)
+		{
+			pcLayer = ps->acUVLayers.Get((size)iLayer);
+			psUVFace = pcLayer->mcFaces.Get(u);
+			if ((psUVFace->aiUVs[0] >= 0) && (*afUVLengths.Get(iLayer) > 0.0))
+			{
+				fUVLength = *afLengths.Get(iLayer) / *afUVLengths.Get(iLayer);
+				fWeight = (float64)ps->fUVWeight * fUVLength * fUVLength;
+				for (k = 0; k < NUM_FACE_CORNERS; k++)
+				{
+					afValues[k] = pcLayer->mcUVs.Get(psUVFace->aiUVs[k])->x;
+				}
+				MeshEdgeCollapseAddAttribute(ps, psFace, iLayer * 2, afValues, &sCross1, &sCross2, fNormalSquared, fWeight);
+				for (k = 0; k < NUM_FACE_CORNERS; k++)
+				{
+					afValues[k] = pcLayer->mcUVs.Get(psUVFace->aiUVs[k])->y;
+				}
+				MeshEdgeCollapseAddAttribute(ps, psFace, iLayer * 2 + 1, afValues, &sCross1, &sCross2, fNormalSquared, fWeight);
+			}
+		}
+
+		if (ps->iNormalAttribute >= 0)
+		{
+			psNormalFace = ps->asNormalFaces.Get(u);
+			if ((psNormalFace->aiCornerNormals[0] >= 0) && (psNormalFace->aiCornerNormals[1] >= 0) && (psNormalFace->aiCornerNormals[2] >= 0))
+			{
+				for (iAxis = 0; iAxis < 3; iAxis++)
+				{
+					for (k = 0; k < NUM_FACE_CORNERS; k++)
+					{
+						psNormal = ps->asNormals.Get(psNormalFace->aiCornerNormals[k]);
+						afValues[k] = (iAxis == 0) ? psNormal->x : ((iAxis == 1) ? psNormal->y : psNormal->z);
+					}
+					MeshEdgeCollapseAddAttribute(ps, psFace, ps->iNormalAttribute + iAxis, afValues, &sCross1, &sCross2, fNormalSquared, fNormalWeight);
+				}
+			}
+		}
+	}
+	afUVLengths.Kill();
+	afLengths.Kill();
 }
 
 
@@ -2222,8 +2739,8 @@ static void MeshEdgeCollapseSortEdges(SMeshEdgeCollapse* ps, CArrayMeshEdgeColla
 {
 	SMeshEdgeCollapseFace*	psFace;
 	SMeshEdgeCollapseEdge*	psEdge;
-	size					u;
-	size					uiNumElements;
+	lsize					u;
+	lsize					uiNumElements;
 	int						k;
 	int						iVertex1;
 	int						iVertex2;
@@ -2345,15 +2862,15 @@ static void MeshEdgeCollapseHoldEdge(SMeshEdgeCollapse* ps, SMeshEdgeCollapseEdg
 static void MeshEdgeCollapseAddEdges(SMeshEdgeCollapse* ps)
 {
 	CArrayMeshEdgeCollapseEdge	asEdges;
-	CArrayInt					aiNumSeams;
-	CArrayInt					aiOpen;
+	CArrayLargeInt				aiNumSeams;
+	CArrayLargeInt				aiOpen;
 	SMeshEdgeCollapseEdge*		psEdge;
 	SMeshEdgeCollapseEdge*		psNext;
 	SMeshEdgeCollapseEdge*		psOther;
 	SMeshEdgeCollapseVertex*	psVertex;
-	size						u;
-	size						v;
-	size						uiNumElements;
+	lsize						u;
+	lsize						v;
+	lsize						uiNumElements;
 	bool						bHold;
 	int							iNumSeams;
 
@@ -2452,13 +2969,13 @@ static void MeshEdgeCollapseAddEdges(SMeshEdgeCollapse* ps)
 // The corners back where the mesh has them, and the corners of each face.
 //
 //////////////////////////////////////////////////////////////////////////
-static void MeshEdgeCollapseResults(SMeshEdgeCollapse* ps, CArrayFloat32Vec3* pasCorners, CArrayInt* paiFaceCorners)
+static void MeshEdgeCollapseResults(SMeshEdgeCollapse* ps, CArrayLargeFloat32Vec3* pasCorners, CArrayLargeInt* paiFaceCorners)
 {
 	SMeshEdgeCollapseVertex*	psVertex;
 	SMeshEdgeCollapseFace*		psFace;
 	SFloat32Vec3*				psCorner;
-	size						u;
-	size						uiNumElements;
+	lsize						u;
+	lsize						uiNumElements;
 	int							k;
 
 	uiNumElements = ps->asVertices.NumElements();
@@ -2520,12 +3037,14 @@ static bool MeshEdgeCollapseHasCornerNormals(CMesh* pcMesh)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CMeshEdgeCollapse::Init(float32 fMaxError, float32 fMaxWeightChange)
+void CMeshEdgeCollapse::Init(float32 fMaxError, float32 fMaxWeightChange, float32 fUVWeight, float32 fNormalWeight)
 {
 	PreInit();
 
 	mfMaxError = fMaxError;
 	mfMaxWeightChange = fMaxWeightChange;
+	mfUVWeight = fUVWeight;
+	mfNormalWeight = fNormalWeight;
 
 	PostInit();
 }
@@ -2540,6 +3059,8 @@ void CMeshEdgeCollapse::Class(void)
 	CMeshModifier::Class();
 	U_Float32(mfMaxError);
 	U_Float32(mfMaxWeightChange);
+	U_Float32(mfUVWeight);
+	U_Float32(mfNormalWeight);
 }
 
 
@@ -2549,12 +3070,12 @@ void CMeshEdgeCollapse::Class(void)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 {
-	SMeshEdgeCollapse	sCollapse;
-	CArrayFloat32Vec3	asCorners;
-	CArrayInt			aiFaceCorners;
-	SMeshRebuild		sRebuild;
-	Ptr<CMesh>			pOutput;
-	size				u;
+	SMeshEdgeCollapse		sCollapse;
+	CArrayLargeFloat32Vec3	asCorners;
+	CArrayLargeInt			aiFaceCorners;
+	SMeshRebuild			sRebuild;
+	Ptr<CMesh>				pOutput;
+	lsize					u;
 
 	if ((pMesh->NumFaces() == 0) || (mfMaxError <= 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
 	{
@@ -2570,6 +3091,16 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 	sCollapse.bNormals = MeshEdgeCollapseHasCornerNormals(&pMesh);
 	sCollapse.bKinds = sCollapse.bUVs || sCollapse.bNormals;
 	sCollapse.bDetails = sCollapse.bSkin || sCollapse.bKinds;
+	sCollapse.fUVWeight = mfUVWeight;
+	sCollapse.fNormalWeight = mfNormalWeight;
+	sCollapse.afAttributes.Init();
+	sCollapse.afPushQuadric.Init();
+	sCollapse.afTryQuadric.Init();
+	sCollapse.iAttributeSize = 0;
+	sCollapse.iNumUVLayerAttributes = 0;
+	sCollapse.iNormalAttribute = -1;
+	sCollapse.iNumAttributes = 0;
+	sCollapse.bAttributes = false;
 	sCollapse.bNewNormal = false;
 	sCollapse.iNewNormal = -1;
 	sCollapse.sNewNormal.Init(0.0f, 0.0f, 0.0f);
@@ -2588,6 +3119,7 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 	MeshEdgeCollapseLoad(&sCollapse);
 	MeshEdgeCollapseAddFaces(&sCollapse);
 	MeshEdgeCollapseAddEdges(&sCollapse);
+	MeshEdgeCollapseAddAttributes(&sCollapse);
 	MeshEdgeCollapseCollapse(&sCollapse);
 
 	pOutput = pMesh;
@@ -2628,6 +3160,9 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 	sCollapse.asNewUVs.Kill();
 	sCollapse.asNormalFaces.Kill();
 	sCollapse.asNormals.Kill();
+	sCollapse.afTryQuadric.Kill();
+	sCollapse.afPushQuadric.Kill();
+	sCollapse.afAttributes.Kill();
 	sCollapse.asHeap.Kill();
 	sCollapse.asFaces.Kill();
 	sCollapse.asVertices.Kill();
@@ -2653,3 +3188,24 @@ float32 CMeshEdgeCollapse::GetMaxWeightChange(void) const
 {
 	return mfMaxWeightChange;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CMeshEdgeCollapse::GetUVWeight(void) const
+{
+	return mfUVWeight;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+float32 CMeshEdgeCollapse::GetNormalWeight(void) const
+{
+	return mfNormalWeight;
+}
+
