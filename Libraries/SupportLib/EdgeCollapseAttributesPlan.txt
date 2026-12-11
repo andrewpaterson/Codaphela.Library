@@ -1,5 +1,5 @@
-Status: in progress 2026-12-11 — step 1 built (BuildFromFaces keeps every detail; CMeshRemoveDegenerate keeps them); questions 1 to 7 answered
-Next: step 2
+Status: in progress 2026-12-11 — steps 1 and 2 built (BuildFromFaces keeps every detail; the collapse keeps materials and skin); questions 1 to 7 answered
+Next: step 3
 
 CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
 ==================================================================================
@@ -117,6 +117,10 @@ Steps
    tolerance.  With a sharp step in weight at the joint, no corner across the step joins one on the other side at a
    limit below the step, and they do join at a limit above it.  An editor with the modifier saves and loads with both
    settings.  A grid of two materials keeps the edge between them, and every face keeps its material.
+   Built 2026-12-11.  Comparing the two corners alone wasn't enough: at a limit of 1, the rings either side of a step
+   each moved half way and mixed their weights, so the joint was smeared over two rings.  A join is now made only if,
+   where each of its two corners was, the weights that the faces made by the join give there differ from that corner's
+   by no more than the limit; the corners either side of a step then stay where they are.  The tube test uses 0.5.
 
 3. Edge collapse keeps UVs and corner normals.
    Seams, corner kinds, allowed joins, new UVs and normals, and the UV fold check.

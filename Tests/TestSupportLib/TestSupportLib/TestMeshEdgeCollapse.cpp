@@ -88,10 +88,10 @@ static void TestMeshEdgeCollapseAddGrid(CMesh* pcMesh, int iCells, float32 fCell
 //
 //
 //////////////////////////////////////////////////////////////////////////
-static Ptr<CMesh> TestMeshEdgeCollapseOutput(CMeshModifierStack* pcStack, Ptr<CMesh> pSource, float32 fMaxError)
+static Ptr<CMesh> TestMeshEdgeCollapseOutput(CMeshModifierStack* pcStack, Ptr<CMesh> pSource, float32 fMaxError, float32 fMaxWeightChange = 0.0f)
 {
 	pcStack->Init(pSource);
-	pcStack->AddModifier<CMeshEdgeCollapse>(fMaxError);
+	pcStack->AddModifier<CMeshEdgeCollapse>(fMaxError, fMaxWeightChange);
 	return pcStack->GetOutput();
 }
 
@@ -541,7 +541,7 @@ void TestMeshEdgeCollapseBox(void)
 
 	cStack.Init(pSource);
 	cStack.AddModifier<CMeshWeldCorners>();
-	cStack.AddModifier<CMeshEdgeCollapse>(0.01f);
+	cStack.AddModifier<CMeshEdgeCollapse>(0.01f, 0.0f);
 	pOutput = cStack.GetOutput();
 
 	AssertInt(300, pSource->NumFaces());
@@ -871,6 +871,249 @@ void TestMeshEdgeCollapseAgain(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A tube along x, iLength rings of iSides corners fRadius from the axis,
+// fLength long, open at both ends, skinned to two matrices.  With bStep each
+// corner is all matrix 0 before halfway and all matrix 1 from it; otherwise
+// matrix 1's weight is how far along it is.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CMesh> TestMeshEdgeCollapseSkinnedTube(int iLength, int iSides, float32 fRadius, float32 fLength, bool bStep)
+{
+	Ptr<CMesh>		pMesh;
+	CMeshSkinVert*	pcVert;
+	SSkinWeight*	psWeight;
+	float32			fAlong;
+	float32			fAngle;
+	int				i;
+	int				j;
+	int				iNext;
+
+	pMesh = TestMeshEdgeCollapseNewMesh();
+	pMesh->mcSkin.mbInUse = true;
+	for (i = 0; i <= iLength; i++)
+	{
+		fAlong = (float32)i / (float32)iLength;
+		for (j = 0; j < iSides; j++)
+		{
+			fAngle = (float32)j * 2.0f * N_PI / (float32)iSides;
+			pMesh->AddCorner(fAlong * fLength, fRadius * cosf(fAngle), fRadius * sinf(fAngle));
+			pcVert = pMesh->mcSkin.mcSkinVerts.Get(pMesh->NumCorners() - 1);
+			if (bStep)
+			{
+				psWeight = pcVert->mcWeights.Add();
+				psWeight->fWeight = 1.0f;
+				psWeight->iMatrix = (i * 2 < iLength) ? 0 : 1;
+			}
+			else
+			{
+				psWeight = pcVert->mcWeights.Add();
+				psWeight->fWeight = 1.0f - fAlong;
+				psWeight->iMatrix = 0;
+				psWeight = pcVert->mcWeights.Add();
+				psWeight->fWeight = fAlong;
+				psWeight->iMatrix = 1;
+				pcVert->SortSkinWeights();
+			}
+		}
+	}
+	for (i = 0; i < iLength; i++)
+	{
+		for (j = 0; j < iSides; j++)
+		{
+			iNext = (j + 1) % iSides;
+			TestMeshEdgeCollapseAddFace(&pMesh, i * iSides + j, (i + 1) * iSides + j, (i + 1) * iSides + iNext, TEST_MESH_EDGE_COLLAPSE_GREY);
+			TestMeshEdgeCollapseAddFace(&pMesh, i * iSides + j, (i + 1) * iSides + iNext, i * iSides + iNext, TEST_MESH_EDGE_COLLAPSE_GREY);
+		}
+	}
+	return pMesh;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A corner's weight on a matrix, 0 if it has none.
+//
+//////////////////////////////////////////////////////////////////////////
+static float32 TestMeshEdgeCollapseWeight(CMeshSkinVert* pcVert, int iMatrix)
+{
+	size	i;
+
+	for (i = 0; i < pcVert->mcWeights.NumElements(); i++)
+	{
+		if (pcVert->mcWeights.Get(i)->iMatrix == iMatrix)
+		{
+			return pcVert->mcWeights.Get(i)->fWeight;
+		}
+	}
+	return 0.0f;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Weights add up to one, largest first, and none is 0.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMeshEdgeCollapseAssertWeights(CMeshSkinVert* pcVert)
+{
+	float32	fTotal;
+	size	i;
+
+	fTotal = 0.0f;
+	for (i = 0; i < pcVert->mcWeights.NumElements(); i++)
+	{
+		AssertTrue(pcVert->mcWeights.Get(i)->fWeight > 0.0f);
+		if (i > 0)
+		{
+			AssertTrue(pcVert->mcWeights.Get(i - 1)->fWeight >= pcVert->mcWeights.Get(i)->fWeight);
+		}
+		fTotal += pcVert->mcWeights.Get(i)->fWeight;
+	}
+	AssertFloat(1.0f, fTotal, 4);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Along a tube whose weights change evenly along it, corners join, and those
+// at new places get weights mixed as they were there: still even along it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseMixesWeights(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	CMeshSkinVert*		pcVert;
+	float32				fAlong;
+	int					i;
+
+	pSource = TestMeshEdgeCollapseSkinnedTube(20, 8, 10.0f, 100.0f, false);
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 0.5f, 2.0f);
+
+	AssertTrue(pOutput->mcSkin.InUse());
+	AssertTrue(pOutput->NumFaces() < pSource->NumFaces() / 2);
+	AssertLSize(pOutput->NumCorners(), pOutput->mcSkin.mcSkinVerts.NumElements());
+	for (i = 0; i < pOutput->NumCorners(); i++)
+	{
+		pcVert = pOutput->mcSkin.mcSkinVerts.Get(i);
+		TestMeshEdgeCollapseAssertWeights(pcVert);
+		fAlong = pOutput->GetPosition(i)->x / 100.0f;
+		AssertFloat(fAlong, TestMeshEdgeCollapseWeight(pcVert, 1), 2);
+		AssertFloat(1.0f - fAlong, TestMeshEdgeCollapseWeight(pcVert, 0), 2);
+	}
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A tube whose weights change at once halfway keeps the rings either side of
+// the change where they are: they can't join each other, and nor can either
+// move, as the weights where it was would then be mixed.  Each corner is all
+// of one matrix, that of its side.  Allowed that much change, they join.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseKeepsJoint(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	CMeshSkinVert*		pcVert;
+	SSkinWeight*		psWeight;
+	float32				fAngle;
+	int					iNumKept;
+	int					i;
+	int					j;
+
+	pSource = TestMeshEdgeCollapseSkinnedTube(20, 8, 10.0f, 100.0f, true);
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 0.5f, 0.5f);
+	AssertTrue(pOutput->NumFaces() < pSource->NumFaces());
+	iNumKept = pOutput->NumFaces();
+	for (j = 0; j < 8; j++)
+	{
+		fAngle = (float32)j * 2.0f * N_PI / 8.0f;
+		AssertTrue(TestMeshEdgeCollapseHasCorner(&pOutput, 45.0f, 10.0f * cosf(fAngle), 10.0f * sinf(fAngle), 0.001f));
+		AssertTrue(TestMeshEdgeCollapseHasCorner(&pOutput, 50.0f, 10.0f * cosf(fAngle), 10.0f * sinf(fAngle), 0.001f));
+	}
+	for (i = 0; i < pOutput->NumCorners(); i++)
+	{
+		pcVert = pOutput->mcSkin.mcSkinVerts.Get(i);
+		AssertSize(1, pcVert->mcWeights.NumElements());
+		psWeight = pcVert->mcWeights.Get(0);
+		AssertFloat(1.0f, psWeight->fWeight, 4);
+		if (psWeight->iMatrix == 0)
+		{
+			AssertTrue(pOutput->GetPosition(i)->x <= 45.001f);
+		}
+		else
+		{
+			AssertTrue(pOutput->GetPosition(i)->x >= 49.999f);
+		}
+	}
+	cStack.Kill();
+
+	pSource = TestMeshEdgeCollapseSkinnedTube(20, 8, 10.0f, 100.0f, true);
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 0.5f, 2.0f);
+	AssertTrue(pOutput->NumFaces() < iNumKept);
+	for (i = 0; i < pOutput->NumCorners(); i++)
+	{
+		TestMeshEdgeCollapseAssertWeights(pOutput->mcSkin.mcSkinVerts.Get(i));
+	}
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Faces of two materials on the same corners keep the line between them, and
+// each its material.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMeshEdgeCollapseKeepsMaterialEdge(void)
+{
+	CMeshModifierStack	cStack;
+	Ptr<CMesh>			pSource;
+	Ptr<CMesh>			pOutput;
+	Ptr<CMaterial>		pFirst;
+	Ptr<CMaterial>		pSecond;
+	float64				afArea[2];
+	int					i;
+	int					iSlot;
+
+	pSource = TestMeshEdgeCollapseNewMesh();
+	TestMeshEdgeCollapseAddGrid(&pSource, 10, 10, 0, TEST_MESH_EDGE_COLLAPSE_GREY, TEST_MESH_EDGE_COLLAPSE_GREY, 10);
+	pFirst = OMalloc<CMaterial>();
+	pSecond = OMalloc<CMaterial>();
+	pSource->mcMaterials.mbInUse = true;
+	pSource->mcMaterials.mapMaterials.Add(pFirst);
+	pSource->mcMaterials.mapMaterials.Add(pSecond);
+	for (i = 0; i < pSource->NumFaces(); i++)
+	{
+		//Two faces a square, ten squares a row.
+		pSource->mcMaterials.mcFaces.SetValue(i, ((i / 2) % 10 >= 3) ? 1 : 0);
+	}
+
+	pOutput = TestMeshEdgeCollapseOutput(&cStack, pSource, 0.1f);
+
+	AssertTrue(pOutput->NumFaces() < pSource->NumFaces() / 4);
+	AssertSize(2, pOutput->mcMaterials.mapMaterials.NumElements());
+	AssertTrue(pOutput->mcMaterials.mapMaterials.Get(1) == pSecond);
+	afArea[0] = 0.0;
+	afArea[1] = 0.0;
+	for (i = 0; i < pOutput->NumFaces(); i++)
+	{
+		iSlot = pOutput->mcMaterials.mcFaces.GetValue(i);
+		afArea[iSlot] += TestMeshEdgeCollapseFaceArea(&pOutput, i);
+	}
+	AssertTrue(fabs(afArea[0] - 30.0 * 100.0) < 40.0);
+	AssertTrue(fabs(afArea[1] - 70.0 * 100.0) < 40.0);
+	cStack.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // With no faces, no error allowed, or what a new mesh wouldn't keep, the mesh
 // itself comes back.
 //
@@ -892,7 +1135,7 @@ void TestMeshEdgeCollapseNothingToDo(void)
 
 	pSource = TestMeshEdgeCollapseNewMesh();
 	TestMeshEdgeCollapseAddGrid(&pSource, 2, 10, 0, TEST_MESH_EDGE_COLLAPSE_GREY, TEST_MESH_EDGE_COLLAPSE_GREY, 2);
-	pSource->mcSkin.mbInUse = true;
+	pSource->mcUVs.mbInUse = true;
 	sLogConfig = gcLogger.SetSilent();
 	AssertTrue(TestMeshEdgeCollapseOutput(&cStack, pSource, 1.0f) == pSource);
 	gcLogger.SetConfig(&sLogConfig);
@@ -917,6 +1160,9 @@ void TestMeshEdgeCollapse(void)
 	TestMeshEdgeCollapseKeepsSmallFeature();
 	TestMeshEdgeCollapseKeepsLayers();
 	TestMeshEdgeCollapseKeepsColourEdge();
+	TestMeshEdgeCollapseKeepsMaterialEdge();
+	TestMeshEdgeCollapseMixesWeights();
+	TestMeshEdgeCollapseKeepsJoint();
 	TestMeshEdgeCollapseStops();
 	TestMeshEdgeCollapseKeepsDetails();
 	TestMeshEdgeCollapseAgain();

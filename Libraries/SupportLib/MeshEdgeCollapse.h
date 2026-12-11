@@ -34,19 +34,30 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //fMaxError isn't a limit on how far a surface moves, as the middle of a large new face can be further from what was there
 //than its corners are.  Only connected corners join, so parts that don't touch stay apart and a closed part keeps at least
 //four faces.  Corners that are only near each other aren't connected: use CMeshWeldCorners first on what's exported from
-//CAD.  A face keeps its colour, name and the normals of its corners.
+//CAD.  A face keeps its colour, name, material and the normals of its corners.  An edge between faces of different colours
+//or materials stays where it is, as an open edge does.
+//
+//A corner that joins another where it is keeps its weights; one at a new place gets the weights there, those of the face
+//it's on mixed as the face mixes them.  A join is made only if, where each of the two corners was, the weights the faces
+//made at the join give there differ by no more than fMaxWeightChange from that corner's: the sum, over every matrix either
+//uses, of the difference between its weights (0 for the same weights, 2 for none in common).  So a joint keeps the corners
+//that make it bend, and the corners either side of it stay where they are.
 class CMeshEdgeCollapse : public CMeshModifier
 {
 CONSTRUCTABLE(CMeshEdgeCollapse);
 DESTRUCTABLE(CMeshEdgeCollapse);
 protected:
 	float32		mfMaxError;  //In the mesh's own units.
+	float32		mfMaxWeightChange;
 
 public:
-	void		Init(float32 fMaxError);
+	void		Init(float32 fMaxError, float32 fMaxWeightChange);
 	void		Class(void) override;
 
 	Ptr<CMesh>	Modify(Ptr<CMesh> pMesh) override;
+
+	float32		GetMaxError(void) const;
+	float32		GetMaxWeightChange(void) const;
 };
 
 

@@ -549,7 +549,7 @@ static Ptr<CMeshEditor> MakeTestMeshEditorAllModifiers(const char* szName)
 	pEditor->AddModifier<CMeshMergeNormals>(0.3f);
 	pEditor->AddModifier<CMeshWeldCorners>();
 	pEditor->AddModifier<CMeshCornerMerge>(0.001f);
-	pEditor->AddModifier<CMeshEdgeCollapse>(0.0001f);
+	pEditor->AddModifier<CMeshEdgeCollapse>(0.0001f, 0.375f);
 	pEditor->AddModifier<CMeshRemoveDegenerate>();
 	pEditor->AddModifier<CMeshFixReversed>();
 	pEditor->AddModifier<CMeshUnwrap>(4.0f, MUC_Grown, MUF_Conformal);
@@ -684,6 +684,7 @@ void TestMeshEditorSaveLoad(void)
 		Ptr<CMesh>						pLoaded;
 		Ptr<CMeshUnwrap>				pLoadedUnwrap;
 		Ptr<CMeshUnwrap>				pFreshUnwrap;
+		Ptr<CMeshEdgeCollapse>			pLoadedCollapse;
 
 		AddTestMeshEditorConstructors();
 		cReader.Init(szDirectory, "Editor");
@@ -718,6 +719,11 @@ void TestMeshEditorSaveLoad(void)
 		AssertTrue(memcmp(pFreshUnwrap->maiChartRects.GetData(), pLoadedUnwrap->maiChartRects.GetData(), pFreshUnwrap->maiChartRects.ByteSize()) == 0);
 		pLoadedUnwrap = NULL;
 		pFreshUnwrap = NULL;
+
+		pLoadedCollapse = pEditor->mcModifiers.GetModifier<CMeshEdgeCollapse>();
+		AssertFloat(0.0001f, pLoadedCollapse->GetMaxError(), 6);
+		AssertFloat(0.375f, pLoadedCollapse->GetMaxWeightChange(), 6);
+		pLoadedCollapse = NULL;
 
 		pEditor->ClearOutput();
 		pLoaded = NULL;
