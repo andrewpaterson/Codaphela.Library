@@ -114,9 +114,16 @@ stack ([`CMeshModifierStack::Save`]).  The mesh's details are embedded objects, 
 given, so it comes out at its own size after a scale.  How large a thing is in the world is its instance's
 connection's.
 
-Modifiers that build a mesh of other faces (weld, corner merge, edge collapse, merge normals) keep only positions,
+Modifiers that build a mesh of other faces (weld, corner merge, fix reversed, merge normals) keep only positions,
 normals and colours: [`CMeshModifier::CanRebuild`] refuses a mesh with UVs, skin or materials, and the modifier then
-returns it as it was.  Modifiers that only change normals, and shapes, keep everything.
+returns it as it was.  Edge collapse ([`CMeshEdgeCollapse`]) and [`CMeshRemoveDegenerate`] keep them all, giving
+[`CMeshModifier::BuildFromFaces`] what they change in an [`SMeshRebuild`].  To edge collapse, an edge between faces of
+different colours or materials, or whose UVs or corner normals differ at either end, is a seam, which stays where it
+is.  A corner joined to another at a new place gets the UVs, normal and skin weights of the face it lands on, mixed as
+the face mixes them; a corner on a seam joins only along it, where the corner it joins is; and a join that would turn a
+UV triangle over, or change the weights where either corner was by more than the modifier's limit, isn't made, so a
+joint keeps the corners that make it bend.  UVs and normals are compared exactly: values that differ only by rounding
+are a seam.  Modifiers that only change normals, and shapes, keep everything.
 
 Pose (skinning) is per instance and never changes the shared [`CMesh`].  [`CInstanceMesh::Pose`] poses the editor's
 output in floats, positions only, for what needs a posed mesh in main memory (physics), with or without a renderer;

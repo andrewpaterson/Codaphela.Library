@@ -30,7 +30,8 @@ image.
 
 [`CMeshUnwrap`] is a mesh modifier that gives a mesh UV layer 0 in three stages, as every unwrapper does them
 (Hormann, Levy and Sheffer's course notes; xatlas), and keeps everything else the mesh has.  It goes on an editor's
-stack after any modifier that rebuilds faces, as those refuse a mesh with UVs ([`CMeshModifier::CanRebuild`]).
+stack after any modifier that rebuilds faces, as most refuse a mesh with UVs ([`CMeshModifier::CanRebuild`]); edge
+collapse and remove degenerate keep UVs, so can go after it.
 
 | Setting | Default | Meaning |
 |---|---|---|

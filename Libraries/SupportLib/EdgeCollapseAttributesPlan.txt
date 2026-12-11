@@ -1,5 +1,5 @@
-Status: in progress 2026-12-11 — steps 1 to 3 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals); questions 1 to 7 answered
-Next: step 4
+Status: in progress 2026-12-11 — steps 1 to 4 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals); questions 1 to 7 answered
+Next: step 5
 Waiting on the user: question 8 (the boards' normal seams; built with the recommended default, which the answer can change)
 
 CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
@@ -170,6 +170,8 @@ Steps
    colours") says what edge collapse and remove degenerate keep, and how seams, normals and weights are handled.  It and
    UnwrapPlan.txt say an unwrap goes after the modifiers that rebuild faces: no longer true of these two.  Update the
    header comment in MeshEdgeCollapse.h.  SupportLibPlan.txt's open item lists only the modifiers left.
+   Built 2026-12-11: scenes.md, unwrapping.md and SupportLibPlan.txt; the header comment with step 3.  UnwrapPlan.txt
+   isn't changed: it is the record its code cites by step, and isn't added to.
 
 5. UVs and normals in the quadric (Hoppe 1999, "New quadric metric for simplifying meshes with appearance attributes",
    which extends Garland and Heckbert 1998).
