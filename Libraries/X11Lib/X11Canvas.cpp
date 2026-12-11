@@ -170,7 +170,7 @@ void CX11Canvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CX11Canvas::DrawPixel(int32 iX, int32 iY, ARGB32 sColour)
+void CX11Canvas::DrawPixel(int iX, int iY, ARGB32 sColour)
 {
 	Fill(iX, iY, iX + 1, iY + 1, sColour);
 }

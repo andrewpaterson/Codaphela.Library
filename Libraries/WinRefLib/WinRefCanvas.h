@@ -53,7 +53,7 @@ public:
 	void			Clear(CInt32Rect* pcRect) override;
 
 	void			DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour) override;
-	void			DrawPixel(int32 iX, int32 iY, ARGB32 sColour) override;
+	void			DrawPixel(int iX, int iY, ARGB32 sColour) override;
 	void			DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip) override;
 	bool			DrawCel(int iX, int iY, Ptr<CImageCel> pSource, CInt32Rect* pcClip) override;
 	bool			DrawCel(int iX, int iY, int iWidth, int iHeight, Ptr<CImageCel> pSource, CInt32Rect* pcClip) override;

@@ -45,7 +45,7 @@ public:
 	void			CopyCanvas(CNativeCanvas* pcSourceCanvas);
 
 	void			DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColour);
-	void			DrawPixel(int32 iX, int32 iY, ARGB32 sColour);
+	void			DrawPixel(int iX, int iY, ARGB32 sColour);
 	void			DrawCanvas(int iX, int iY, CNativeCanvas* pcSource, CInt32Rect* pcClip);
 	void			DrawImage(int iX, int iY, Ptr<CImage> pSource);
 

@@ -257,7 +257,7 @@ void CWinRefCanvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColou
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinRefCanvas::DrawPixel(int32 iX, int32 iY, ARGB32 sColour)
+void CWinRefCanvas::DrawPixel(int iX, int iY, ARGB32 sColour)
 {
 	if (IsLent())
 	{

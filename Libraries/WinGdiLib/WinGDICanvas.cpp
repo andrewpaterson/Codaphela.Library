@@ -184,7 +184,7 @@ void CWinGDICanvas::DrawBox(CInt32Rect* pcRectangle, bool bFilled, ARGB32 sColou
 // As DrawBox, one pixel.
 //
 //////////////////////////////////////////////////////////////////////////
-void CWinGDICanvas::DrawPixel(int32 iX, int32 iY, ARGB32 sColour)
+void CWinGDICanvas::DrawPixel(int iX, int iY, ARGB32 sColour)
 {
 	FillPixels(iX, iY, iX + 1, iY + 1, GetPixel(sColour));
 }
