@@ -42,6 +42,7 @@ public:
 	uint32		Tell(void) noexcept;
 	uint32		Size(void) noexcept;
 	bool		IsBusy(void) const noexcept;
+	CFatVolume*	GetVolume(void) const { return mpcVolume; }
 	uint8		GetAccessFlags(void) const noexcept;
 
 	EFatCode	AllocateClusters(uint32 bytes) noexcept;
