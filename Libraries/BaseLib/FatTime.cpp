@@ -15,16 +15,48 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
+// tTime as a FAT date and time, in local time.  FAT's dates are 1980 to
+// 2107 and its seconds even: a time before 1980 (a machine with no clock
+// has 1970) is 1980-01-01 00:00:00 and one after 2107 is 2107-12-31
+// 23:59:58, not a date wrapped round.
+//
+//////////////////////////////////////////////////////////////////////////
+void FatEncodeDateTime(time_t tTime, uint16* puiDate, uint16* puiTime)
+{
+	tm*		psTime;
+	int		iYear;
+
+	psTime = localtime(&tTime);
+	iYear = psTime ? psTime->tm_year + 1900 : 1980;
+	if ((psTime == NULL) || (iYear < 1980))
+	{
+		*puiDate = FAT_ENCODE_DATE(1, 1, 1980);
+		*puiTime = FAT_ENCODE_TIME(0, 0, 0);
+	}
+	else if (iYear > 2107)
+	{
+		*puiDate = FAT_ENCODE_DATE(12, 31, 2107);
+		*puiTime = FAT_ENCODE_TIME(23, 59, 58);
+	}
+	else
+	{
+		*puiDate = FAT_ENCODE_DATE(psTime->tm_mon + 1, psTime->tm_mday, iYear);
+		*puiTime = FAT_ENCODE_TIME(psTime->tm_hour, psTime->tm_min, psTime->tm_sec);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 uint16 GetSystemClockDate(void)
 {
-	time_t		now;
-	tm*			timeinfo;
+	uint16	uiDate;
+	uint16	uiTime;
 
-	time(&now);
-	timeinfo = localtime(&now);
-	return FAT_ENCODE_DATE(timeinfo->tm_mon + 1, timeinfo->tm_mday, timeinfo->tm_year + 1900);
+	FatEncodeDateTime(time(NULL), &uiDate, &uiTime);
+	return uiDate;
 }
 
 
@@ -34,12 +66,11 @@ uint16 GetSystemClockDate(void)
 //////////////////////////////////////////////////////////////////////////
 uint16 GetSystemClockTime(void)
 {
-	time_t		now;
-	tm*			timeinfo;
+	uint16	uiDate;
+	uint16	uiTime;
 
-	time(&now);
-	timeinfo = localtime(&now);
-	return FAT_ENCODE_TIME(timeinfo->tm_hour, timeinfo->tm_min, timeinfo->tm_sec);
+	FatEncodeDateTime(time(NULL), &uiDate, &uiTime);
+	return uiTime;
 }
 
 
@@ -51,13 +82,12 @@ uint16 GetSystemClockTime(void)
 //////////////////////////////////////////////////////////////////////////
 void FatSetCreateDateTime(SFatRawDirectoryEntry* psEntry)
 {
-	time_t		now;
-	tm*			timeinfo;
+	uint16	uiDate;
+	uint16	uiTime;
 
-	time(&now);
-	timeinfo = localtime(&now);
-	psEntry->uEntry.sFatRawCommon.uiCreateDate = FAT_ENCODE_DATE(timeinfo->tm_mon + 1, timeinfo->tm_mday, timeinfo->tm_year + 1900);
-	psEntry->uEntry.sFatRawCommon.uiCreateTime = FAT_ENCODE_TIME(timeinfo->tm_hour, timeinfo->tm_min, timeinfo->tm_sec);
+	FatEncodeDateTime(time(NULL), &uiDate, &uiTime);
+	psEntry->uEntry.sFatRawCommon.uiCreateDate = uiDate;
+	psEntry->uEntry.sFatRawCommon.uiCreateTime = uiTime;
 }
 
 
@@ -68,13 +98,12 @@ void FatSetCreateDateTime(SFatRawDirectoryEntry* psEntry)
 //////////////////////////////////////////////////////////////////////////
 void FatSetModifyDateTime(SFatRawDirectoryEntry* psEntry)
 {
-	time_t		now;
-	tm*			timeinfo;
+	uint16	uiDate;
+	uint16	uiTime;
 
-	time(&now);
-	timeinfo = localtime(&now);
-	psEntry->uEntry.sFatRawCommon.uiModifyDate = FAT_ENCODE_DATE(timeinfo->tm_mon + 1, timeinfo->tm_mday, timeinfo->tm_year + 1900);
-	psEntry->uEntry.sFatRawCommon.uiModifyTime = FAT_ENCODE_TIME(timeinfo->tm_hour, timeinfo->tm_min, timeinfo->tm_sec);
+	FatEncodeDateTime(time(NULL), &uiDate, &uiTime);
+	psEntry->uEntry.sFatRawCommon.uiModifyDate = uiDate;
+	psEntry->uEntry.sFatRawCommon.uiModifyTime = uiTime;
 }
 
 

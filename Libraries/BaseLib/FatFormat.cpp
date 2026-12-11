@@ -367,7 +367,7 @@ EFatCode FatFormat(EFatFileSystemType fs_type, const char* const volume_label, u
 		bpb->uFatEx.sFat32.uiRootCluster = root_cluster;
 		bpb->uFatEx.sFat32.uiFileSystemInformation = uiFileSystemInfoSector;
 		bpb->uFatEx.sFat32.uiBackupBootSector = backup_boot_sector;
-		time((time_t*)&bpb->uFatEx.sFat32.uiVolumeID);
+		bpb->uFatEx.sFat32.uiVolumeID = (uint32)time(NULL);
 		memset(bpb->uFatEx.sFat32.auiReserved, 0, 12);
 		memcpy(bpb->uFatEx.sFat32.szVolumeLabel, "NO NAME    ", 11);
 		memcpy(bpb->uFatEx.sFat32.szFileSystemType, "FAT32   ", 8);
@@ -380,7 +380,7 @@ EFatCode FatFormat(EFatFileSystemType fs_type, const char* const volume_label, u
 		bpb->uFatEx.sFat16.uiDriverNumber = 0;
 		bpb->uFatEx.sFat16.uiReserved1 = 0;
 		bpb->uFatEx.sFat16.uiBootSignature = 0x29;
-		time((time_t*)&bpb->uFatEx.sFat16.uiVolumeID);
+		bpb->uFatEx.sFat16.uiVolumeID = (uint32)time(NULL);
 		memcpy(bpb->uFatEx.sFat16.szVolumeLabel, "NO NAME    ", 11);
 		memcpy(bpb->uFatEx.sFat16.szFileSystemType, "FAT     ", 8);
 

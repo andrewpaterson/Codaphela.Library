@@ -467,6 +467,91 @@ void TestFatDirectoryEntryTimes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The time of a local date and time.
+//
+//////////////////////////////////////////////////////////////////////////
+static time_t FatBugLocalTime(int iYear, int iMonth, int iDay, int iHour, int iMinute, int iSecond)
+{
+	struct tm	sTime;
+
+	memset(&sTime, 0, sizeof(struct tm));
+	sTime.tm_year = iYear - 1900;
+	sTime.tm_mon = iMonth - 1;
+	sTime.tm_mday = iDay;
+	sTime.tm_hour = iHour;
+	sTime.tm_min = iMinute;
+	sTime.tm_sec = iSecond;
+	sTime.tm_isdst = -1;
+	return mktime(&sTime);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FAT's date and time fields, worked out in unsigned (16 bits on the
+// W65C816, where a time's hours shifted up overflow an int).
+//
+//////////////////////////////////////////////////////////////////////////
+static uint16 FatBugDate(unsigned uiYear, unsigned uiMonth, unsigned uiDay)
+{
+	return (uint16)(((uiYear - 1980) << 9) | (uiMonth << 5) | uiDay);
+}
+
+
+static uint16 FatBugTime(unsigned uiHour, unsigned uiMinute, unsigned uiSecond)
+{
+	return (uint16)((uiHour << 11) | (uiMinute << 5) | (uiSecond >> 1));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// FatEncodeDateTime gives a time's local date and time in FAT's fields
+// (seconds halved), and FAT's first or last date for a time outside 1980
+// to 2107, not a date wrapped round: a machine with no clock has 1970.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFatEncodeDateTime(void)
+{
+	uint16	uiDate;
+	uint16	uiTime;
+
+	FatEncodeDateTime(FatBugLocalTime(2026, 12, 11, 14, 35, 3), &uiDate, &uiTime);
+	AssertShortHex(FatBugDate(2026, 12, 11), uiDate);
+	AssertShortHex(FatBugTime(14, 35, 3), uiTime);
+
+	FatEncodeDateTime(FatBugLocalTime(1980, 1, 1, 0, 0, 0), &uiDate, &uiTime);
+	AssertShortHex(FatBugDate(1980, 1, 1), uiDate);
+	AssertShortHex(FatBugTime(0, 0, 0), uiTime);
+
+	FatEncodeDateTime(FatBugLocalTime(1975, 6, 1, 12, 0, 0), &uiDate, &uiTime);
+	AssertShortHex(FatBugDate(1980, 1, 1), uiDate);
+	AssertShortHex(FatBugTime(0, 0, 0), uiTime);
+
+	FatEncodeDateTime(0, &uiDate, &uiTime);
+	AssertShortHex(FatBugDate(1980, 1, 1), uiDate);
+	AssertShortHex(FatBugTime(0, 0, 0), uiTime);
+
+	//A 32 bit time_t (32 bit Linux's) ends in 2038.
+	if (sizeof(time_t) >= 8)
+	{
+		FatEncodeDateTime(FatBugLocalTime(2040, 2, 29, 23, 59, 59), &uiDate, &uiTime);
+		AssertShortHex(FatBugDate(2040, 2, 29), uiDate);
+		AssertShortHex(FatBugTime(23, 59, 59), uiTime);
+
+		FatEncodeDateTime(FatBugLocalTime(2107, 12, 31, 23, 59, 59), &uiDate, &uiTime);
+		AssertShortHex(FatBugDate(2107, 12, 31), uiDate);
+		AssertShortHex(FatBugTime(23, 59, 59), uiTime);
+
+		FatEncodeDateTime(FatBugLocalTime(2108, 1, 1, 0, 0, 0), &uiDate, &uiTime);
+		AssertShortHex(FatBugDate(2107, 12, 31), uiDate);
+		AssertShortHex(FatBugTime(23, 59, 58), uiTime);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A boot sector whose bytes per sector isn't a power of two isn't mounted
 // (sector offsets are shifted and masked); put back to 512 it is.
 //
@@ -940,6 +1025,7 @@ void TestFat32Bugs(void)
 	TestFatBugBigDirectory();
 	TestFatLongNameLengths();
 	TestFatDirectoryEntryTimes();
+	TestFatEncodeDateTime();
 	TestFatMountSectorSizePowerOfTwo();
 	TestFatBugLongNameSequenceTooHigh();
 
