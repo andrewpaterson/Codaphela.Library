@@ -34,10 +34,11 @@ protected:
 	CChars	mszName;
 
 public:
-	void	Init(const char* szName);
-	void	Kill(void);
+	void		Init(const char* szName);
+	void		Kill(void);
 
-	bool	Is(const char* szName);
+	bool		Is(const char* szName);
+	const char*	GetName(void) const;
 };
 
 
