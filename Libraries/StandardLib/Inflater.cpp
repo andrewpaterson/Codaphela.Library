@@ -34,6 +34,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void CInflater::Init(CFileReader* pcInput, bool bZLib, lsize uiMaxOutput)
 {
 	mpcInput = pcInput;
+	mpcSeekable = NULL;
 	mbZLib = bZLib;
 	muiMaxOutput = uiMaxOutput;
 	mpacOutput = NULL;
@@ -45,11 +46,25 @@ void CInflater::Init(CFileReader* pcInput, bool bZLib, lsize uiMaxOutput)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A file that can seek is read a buffer at a time (CBitReader), and left
+// just after the stream as any other is.
+//
+//////////////////////////////////////////////////////////////////////////
+void CInflater::Init(CFileBasic* pcInput, bool bZLib, lsize uiMaxOutput)
+{
+	Init((CFileReader*)pcInput, bZLib, uiMaxOutput);
+	mpcSeekable = pcInput;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CInflater::Kill(void)
 {
 	mpcInput = NULL;
+	mpcSeekable = NULL;
 	mpacOutput = NULL;
 	mpuiOutput = NULL;
 }
@@ -70,7 +85,14 @@ bool CInflater::Inflate(CArrayLargeUint8* pacOutput)
 	muiOutputStart = pacOutput->NumElements();
 	muiOutputUsed = muiOutputStart;
 	mpuiOutput = pacOutput->GetData();
-	mcBits.Init(mpcInput);
+	if (mpcSeekable != NULL)
+	{
+		mcBits.Init(mpcSeekable);
+	}
+	else
+	{
+		mcBits.Init(mpcInput);
+	}
 
 	bResult = true;
 	if (mbZLib)
@@ -101,7 +123,7 @@ bool CInflater::ReadZLibHeader(void)
 	uint8	uiMethod;
 	uint8	uiFlags;
 
-	if (!mpcInput->ReadInt8(&uiMethod) || !mpcInput->ReadInt8(&uiFlags))
+	if (!mcBits.ReadBytes(&uiMethod, 1) || !mcBits.ReadBytes(&uiFlags, 1))
 	{
 		return false;
 	}
@@ -128,13 +150,15 @@ bool CInflater::ReadZLibHeader(void)
 bool CInflater::ReadZLibTrailer(void)
 {
 	uint32		uiExpected;
+	uint8		auiExpected[4];
 	CAdler32	cAdler;
 
 	mcBits.AlignToByte();
-	if (!mpcInput->ReadBigEndianInt32(&uiExpected))
+	if (!mcBits.ReadBytes(auiExpected, 4))
 	{
 		return false;
 	}
+	uiExpected = ((uint32)auiExpected[0] << 24) | ((uint32)auiExpected[1] << 16) | ((uint32)auiExpected[2] << 8) | (uint32)auiExpected[3];
 
 	cAdler.Init();
 	cAdler.Update(&mpuiOutput[muiOutputStart], muiOutputUsed - muiOutputStart);
@@ -238,12 +262,15 @@ bool CInflater::InflateStored(void)
 {
 	uint16	uiLength;
 	uint16	uiComplement;
+	uint8	auiLengths[4];
 
 	mcBits.AlignToByte();
-	if (!mpcInput->ReadLittleEndianInt16(&uiLength) || !mpcInput->ReadLittleEndianInt16(&uiComplement))
+	if (!mcBits.ReadBytes(auiLengths, 4))
 	{
 		return false;
 	}
+	uiLength = (uint16)(auiLengths[0] | ((uint16)auiLengths[1] << 8));
+	uiComplement = (uint16)(auiLengths[2] | ((uint16)auiLengths[3] << 8));
 	if (uiLength != (uint16)~uiComplement)
 	{
 		return false;
@@ -253,7 +280,7 @@ bool CInflater::InflateStored(void)
 	{
 		return false;
 	}
-	if ((uiLength > 0) && !mpcInput->ReadData(&mpuiOutput[muiOutputUsed], uiLength))
+	if ((uiLength > 0) && !mcBits.ReadBytes(&mpuiOutput[muiOutputUsed], uiLength))
 	{
 		return false;
 	}

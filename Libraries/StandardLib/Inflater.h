@@ -30,13 +30,15 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 //Decompresses deflate data (RFC 1951), optionally wrapped in a zlib stream (RFC 1950) whose header and Adler-32
-//checksum are checked.  Input is read from a file; output is appended to an array.  Corrupt, truncated or
+//checksum are checked.  Input is read from a file (a buffer at a time from a CFileBasic, which can seek, and a byte at
+//a time from any other reader); output is appended to an array.  Corrupt, truncated or
 //over long input fails rather than reading or writing out of bounds.
 //Design page: Docs/libraries/standardlib/compression.md
 class CInflater
 {
 protected:
 	CFileReader*		mpcInput;
+	CFileBasic*			mpcSeekable;
 	bool				mbZLib;
 	lsize				muiMaxOutput;
 	CBitReader			mcBits;
@@ -49,6 +51,7 @@ protected:
 
 public:
 	void	Init(CFileReader* pcInput, bool bZLib, lsize uiMaxOutput = INFLATER_UNLIMITED);
+	void	Init(CFileBasic* pcInput, bool bZLib, lsize uiMaxOutput = INFLATER_UNLIMITED);
 	void	Kill(void);
 
 	bool	Inflate(CArrayLargeUint8* pacOutput);

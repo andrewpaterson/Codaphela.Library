@@ -30,8 +30,23 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 void CBitReader::Init(CFileReader* pcFile)
 {
 	mpcFile = pcFile;
+	mpcSeekable = NULL;
 	muiBits = 0;
 	miNumBits = 0;
+	muiBufferPos = 0;
+	muiBufferUsed = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A file that can seek is read a buffer at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBitReader::Init(CFileBasic* pcFile)
+{
+	Init((CFileReader*)pcFile);
+	mpcSeekable = pcFile;
 }
 
 
@@ -41,7 +56,98 @@ void CBitReader::Init(CFileReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CBitReader::Kill(void)
 {
+	GiveBack();
 	mpcFile = NULL;
+	mpcSeekable = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The next byte, from the buffer when the file is read through one.
+// Returns false if the file ends.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBitReader::ReadByte(uint8* puiByte)
+{
+	if (muiBufferPos < muiBufferUsed)
+	{
+		*puiByte = mauiBuffer[muiBufferPos];
+		muiBufferPos++;
+		return true;
+	}
+	if (mpcSeekable == NULL)
+	{
+		return mpcFile->ReadInt8(puiByte);
+	}
+	if (!FillBuffer())
+	{
+		return false;
+	}
+	*puiByte = mauiBuffer[0];
+	muiBufferPos = 1;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Reads the file's next bytes, as many as there are up to a buffer of
+// them.  Returns false if there are none.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBitReader::FillBuffer(void)
+{
+	muiBufferPos = 0;
+	muiBufferUsed = (size)mpcSeekable->Read(mauiBuffer, 1, BIT_READER_BUFFER_SIZE);
+	return muiBufferUsed != 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whole bytes, for after AlignToByte: those the reader has read ahead and
+// then the file's.  Returns false if the file ends first.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CBitReader::ReadBytes(void* pvDest, lsize uiLength)
+{
+	size	uiBuffered;
+
+	uiBuffered = muiBufferUsed - muiBufferPos;
+	if ((lsize)uiBuffered > uiLength)
+	{
+		uiBuffered = (size)uiLength;
+	}
+	if (uiBuffered != 0)
+	{
+		memcpy(pvDest, &mauiBuffer[muiBufferPos], uiBuffered);
+		muiBufferPos += uiBuffered;
+		uiLength -= uiBuffered;
+		pvDest = (uint8*)pvDest + uiBuffered;
+	}
+	if (uiLength == 0)
+	{
+		return true;
+	}
+	return mpcFile->ReadData(pvDest, uiLength);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Puts the file at the byte after the last one the reader used: what it
+// read ahead is read again by whoever reads the file next.
+//
+//////////////////////////////////////////////////////////////////////////
+void CBitReader::GiveBack(void)
+{
+	if ((mpcSeekable != NULL) && (muiBufferPos < muiBufferUsed))
+	{
+		mpcSeekable->Seek(-(filePos)(muiBufferUsed - muiBufferPos), EFSO_CURRENT);
+	}
+	muiBufferPos = 0;
+	muiBufferUsed = 0;
 }
 
 
@@ -62,7 +168,7 @@ bool CBitReader::ReadBits(int iCount, uint32* puiValue)
 
 	while (miNumBits < iCount)
 	{
-		if (!mpcFile->ReadInt8(&uiByte))
+		if (!ReadByte(&uiByte))
 		{
 			return false;
 		}
@@ -87,7 +193,7 @@ bool CBitReader::ReadBit(uint32* puiValue)
 
 	if (miNumBits == 0)
 	{
-		if (!mpcFile->ReadInt8(&uiByte))
+		if (!ReadByte(&uiByte))
 		{
 			return false;
 		}
@@ -105,7 +211,7 @@ bool CBitReader::ReadBit(uint32* puiValue)
 //////////////////////////////////////////////////////////////////////////
 //
 // Discards the rest of the current byte.  Fewer than 8 bits are ever
-// buffered so the file is then at the next byte.
+// buffered so the reader is then at the next byte.
 //
 //////////////////////////////////////////////////////////////////////////
 void CBitReader::AlignToByte(void)
@@ -126,7 +232,7 @@ bool CBitReader::FillByte(void)
 {
 	uint8	uiByte;
 
-	if (!mpcFile->ReadInt8(&uiByte))
+	if (!ReadByte(&uiByte))
 	{
 		return false;
 	}

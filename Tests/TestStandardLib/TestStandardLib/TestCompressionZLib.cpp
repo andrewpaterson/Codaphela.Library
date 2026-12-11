@@ -596,6 +596,164 @@ void TestCompressionInflateCodes(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The inflater reads a file that can seek a buffer at a time
+// (BIT_READER_BUFFER_SIZE) and leaves it just after the stream, as it
+// leaves a reader it reads a byte at a time: streams shorter than a
+// buffer, longer than several, of stored blocks, cut short, and with more
+// than a buffer of data after them.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestCompressionInflateBuffered(void)
+{
+	uint8*				puiData;
+	uint8*				puiFollowing;
+	lsize				auiSizes[] = { 0, 1, 10, 255, 256, 257, 3000, 70000 };
+	lsize				i;
+	lsize				uiSize;
+	size				uiCase;
+	size				uiZLib;
+	size				uiReader;
+	uint32				uiRandom;
+	CMemoryFile			cMemory;
+	CMemoryFile			cFollowed;
+	CFileBasic			cFile;
+	CInflater			cInflater;
+	CArrayLargeUint8	acOutput;
+	uint8				auiRead[600];
+	lsize				uiCompressedSize;
+	uint8				auiStored[5 + 700 + 5];
+	bool				bResult;
+
+	puiData = (uint8*)malloc(70000);
+	puiFollowing = (uint8*)malloc(600);
+	uiRandom = 11;
+	for (i = 0; i < 70000; i++)
+	{
+		uiRandom = uiRandom * 1103515245 + 12345;
+		puiData[i] = (uint8)((uiRandom >> 16) % 23);
+	}
+	for (i = 0; i < 600; i++)
+	{
+		puiFollowing[i] = (uint8)(i * 13 + 5);
+	}
+
+	for (uiCase = 0; uiCase < 8; uiCase++)
+	{
+		uiSize = auiSizes[uiCase];
+		for (uiZLib = 0; uiZLib < 2; uiZLib++)
+		{
+			cMemory.Init();
+			AssertTrue(DeflateMemory(puiData, uiSize, uiZLib == 0, &cMemory));
+			uiCompressedSize = cMemory.GetBufferSize();
+
+			cFollowed.Init();
+			cFile.Init(&cFollowed);
+			AssertTrue(cFile.Open(EFM_Write_Create));
+			AssertTrue(cFile.WriteData(cMemory.GetBufferPointer(), uiCompressedSize));
+			AssertTrue(cFile.WriteData(puiFollowing, 600));
+			AssertTrue(cFile.Close());
+
+			//The file as one that can seek, then as a reader only: both are left at the stream's end.
+			for (uiReader = 0; uiReader < 2; uiReader++)
+			{
+				AssertTrue(cFile.Open(EFM_Read));
+				acOutput.Init();
+				if (uiReader == 0)
+				{
+					cInflater.Init(&cFile, uiZLib == 0);
+				}
+				else
+				{
+					cInflater.Init((CFileReader*)&cFile, uiZLib == 0);
+				}
+				AssertTrue(cInflater.Inflate(&acOutput));
+				cInflater.Kill();
+				AssertLSize(uiSize, acOutput.NumElements());
+				if (uiSize != 0)
+				{
+					AssertMemory(puiData, acOutput.GetData(), uiSize);
+				}
+				AssertLSize(uiCompressedSize, (lsize)cFile.Tell());
+				AssertTrue(cFile.ReadData(auiRead, 600));
+				AssertMemory(puiFollowing, auiRead, 600);
+				acOutput.Kill();
+				AssertTrue(cFile.Close());
+			}
+			cFile.Kill();
+			cFollowed.Kill();
+			cMemory.Kill();
+		}
+	}
+
+	//Every truncation of a stream longer than a buffer fails, and a corrupt one leaves the file where it stopped
+	//using it, not a buffer on.
+	cMemory.Init();
+	AssertTrue(DeflateMemory(puiData, 3000, true, &cMemory));
+	uiCompressedSize = cMemory.GetBufferSize();
+	AssertTrue(uiCompressedSize > BIT_READER_BUFFER_SIZE * 2);
+	bResult = false;
+	for (i = 0; i < uiCompressedSize; i++)
+	{
+		acOutput.Init();
+		bResult |= InflateMemory((uint8*)cMemory.GetBufferPointer(), i, true, &acOutput);
+		acOutput.Kill();
+	}
+	AssertFalse(bResult);
+	cMemory.Kill();
+
+	auiRead[0] = 0x07;  //A last block of a type there isn't.
+	memset(&auiRead[1], 0xEE, 599);
+	cFile.Init(MemoryFile(auiRead, 600));
+	AssertTrue(cFile.Open(EFM_Read));
+	acOutput.Init();
+	cInflater.Init(&cFile, false);
+	AssertFalse(cInflater.Inflate(&acOutput));
+	cInflater.Kill();
+	AssertLSize(1, (lsize)cFile.Tell());
+	acOutput.Kill();
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+
+	//A stored block longer than a buffer, then an empty last one, then data.
+	auiStored[0] = 0x00;
+	auiStored[1] = (uint8)(700 & 0xFF);
+	auiStored[2] = (uint8)(700 >> 8);
+	auiStored[3] = (uint8)(~700 & 0xFF);
+	auiStored[4] = (uint8)((~700 >> 8) & 0xFF);
+	memcpy(&auiStored[5], puiData, 700);
+	auiStored[705] = 0x01;
+	auiStored[706] = 0x00;
+	auiStored[707] = 0x00;
+	auiStored[708] = 0xFF;
+	auiStored[709] = 0xFF;
+	cFollowed.Init();
+	cFile.Init(&cFollowed);
+	AssertTrue(cFile.Open(EFM_Write_Create));
+	AssertTrue(cFile.WriteData(auiStored, 710));
+	AssertTrue(cFile.WriteData(puiFollowing, 600));
+	AssertTrue(cFile.Close());
+	AssertTrue(cFile.Open(EFM_Read));
+	acOutput.Init();
+	cInflater.Init(&cFile, false);
+	AssertTrue(cInflater.Inflate(&acOutput));
+	cInflater.Kill();
+	AssertLSize(700, acOutput.NumElements());
+	AssertMemory(puiData, acOutput.GetData(), 700);
+	AssertLSize(710, (lsize)cFile.Tell());
+	AssertTrue(cFile.ReadData(auiRead, 600));
+	AssertMemory(puiFollowing, auiRead, 600);
+	acOutput.Kill();
+	AssertTrue(cFile.Close());
+	cFile.Kill();
+	cFollowed.Kill();
+
+	free(puiFollowing);
+	free(puiData);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // DeflateReverseBits reverses only the low bits asked for.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -730,6 +888,7 @@ void TestCompressionZLib(void)
 	TestCompressionDeflateMatches();
 	TestCompressionDeflateCodes();
 	TestCompressionInflateCodes();
+	TestCompressionInflateBuffered();
 
 	MemoryKill();
 	TestStatistics();

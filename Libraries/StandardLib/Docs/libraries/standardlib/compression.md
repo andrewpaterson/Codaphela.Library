@@ -33,8 +33,12 @@ that a literal or distance code of a single symbol is allowed.
 
 [`CHuffmanDecoder`] decodes a code of up to 9 bits with one lookup in a table indexed by the next 9 bits read
 ([`HUFFMAN_FAST_BITS`]); longer codes, and bits that aren't a code, are decoded a bit at a time.  [`CBitReader`] reads
-a byte from the file only when it needs one, so after [`CBitReader::AlignToByte`] the file is at the next whole byte
-(a stored block's length, the zlib trailer).
+a byte from a [`CFileReader`] only when it needs one, so after [`CBitReader::AlignToByte`] the file is at the next
+whole byte.  A [`CFileBasic`] can seek, so it is read [`BIT_READER_BUFFER_SIZE`] bytes at a time (a read of the file
+for each byte was a quarter of inflating a picture on the W65C816): the whole bytes between the bits (a stored block's
+length and bytes, the zlib trailer) are read through the reader, [`CBitReader::ReadBytes`], and
+[`CBitReader::GiveBack`] puts the file at the byte after the last one used, so [`CInflater::Inflate`] leaves either
+kind of file just after the stream.
 
 ## Deflate
 
