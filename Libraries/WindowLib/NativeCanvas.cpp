@@ -139,7 +139,7 @@ Ptr<CImage> CNativeCanvas::ReadPixels(CInt32Rect* pcArea)
 	puiDest = (uint8*)pDest->GetData();
 	for (y = cRead.GetTop(); y < cRead.GetBottom(); y++)
 	{
-		memcpy(puiDest, &puiSource[((size)y * uiWidth + (size)cRead.GetLeft()) * uiPixelBytes], uiRowBytes);
+		memcpy(puiDest, &puiSource[((lsize)y * uiWidth + (lsize)cRead.GetLeft()) * uiPixelBytes], uiRowBytes);
 		puiDest += uiRowBytes;
 	}
 	return pDest;
@@ -227,7 +227,7 @@ void CNativeCanvas::Clear(CInt32Rect* pcRect)
 	uiPixelBytes = pImage->GetByteSize() / (uiWidth * pImage->GetHeight());
 	for (y = cClear.GetTop(); y < cClear.GetBottom(); y++)
 	{
-		memset(&puiData[((size)y * uiWidth + (size)cClear.GetLeft()) * uiPixelBytes], 0, (size)cClear.GetWidth() * uiPixelBytes);
+		memset(&puiData[((lsize)y * uiWidth + (lsize)cClear.GetLeft()) * uiPixelBytes], 0, (size)cClear.GetWidth() * uiPixelBytes);
 	}
 }
 

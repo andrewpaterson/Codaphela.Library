@@ -125,7 +125,7 @@ void CTextAreaTiles::Read(Ptr<CFontColours> pColours, int32 iTabWidth, STextStyl
 	masStops.ReInit();
 	AddLine(&sCursor, 0);
 	uiTileRows = AddStops(&sCursor);
-	psTextSize->Init((int32)(sCursor.uiColumns * sCursor.uiCellWidth), (int32)(uiTileRows * sCursor.uiCellHeight));
+	psTextSize->Init((int32)((lsize)sCursor.uiColumns * sCursor.uiCellWidth), (int32)((lsize)uiTileRows * sCursor.uiCellHeight));
 
 	mpTileLayer->SetCelSize(SSizeVec2(sCursor.uiCellWidth, sCursor.uiCellHeight));
 	mpTileLayer->SetMapSize(SSizeVec2((sCursor.uiColumns > 0) ? sCursor.uiColumns : 1, uiTileRows));
@@ -191,7 +191,7 @@ void CTextAreaTiles::Append(Ptr<CFontColours> pColours, int32 iTabWidth, STextSt
 	masStops.RemoveTail();
 
 	uiTileRows = AddStops(&sCursor);
-	psTextSize->Init((int32)(sCursor.uiColumns * sCursor.uiCellWidth), (int32)(uiTileRows * sCursor.uiCellHeight));
+	psTextSize->Init((int32)((lsize)sCursor.uiColumns * sCursor.uiCellWidth), (int32)((lsize)uiTileRows * sCursor.uiCellHeight));
 	mpTileLayer->SetMapSize(SSizeVec2((sCursor.uiColumns > 0) ? sCursor.uiColumns : 1, uiTileRows));
 
 	//Each line from the old last one written on its row, in the colours from its start.
@@ -314,7 +314,7 @@ void CTextAreaTiles::AddLine(STextTileCursor* psCursor, size uiFirstStop)
 	STextLayoutLine*	psLine;
 
 	psLine = masLines.Add();
-	psLine->iTop = (int32)(psCursor->uiTileRow * psCursor->uiCellHeight);
+	psLine->iTop = (int32)((lsize)psCursor->uiTileRow * psCursor->uiCellHeight);
 	psLine->iHeight = (int32)psCursor->uiCellHeight;
 	psLine->iBaseline = psLine->iTop + psCursor->iAscent;
 	psLine->uiFirstStop = uiFirstStop;
@@ -351,7 +351,7 @@ size CTextAreaTiles::AddStops(STextTileCursor* psCursor)
 		uiEnd = (ui + 1 < uiNumStops) ? *mpauiStopStarts->Get(ui + 1) : uiLength;
 
 		psStop = masStops.Add();
-		psStop->x = (int32)(psCursor->uiColumn * psCursor->uiCellWidth);
+		psStop->x = (int32)((lsize)psCursor->uiColumn * psCursor->uiCellWidth);
 		psStop->iWidth = 0;
 		psStop->uiLine = psCursor->uiRow;
 		masLines.Get(psCursor->uiRow)->uiNumStops++;
@@ -368,7 +368,7 @@ size CTextAreaTiles::AddStops(STextTileCursor* psCursor)
 			else
 			{
 				uiNextColumn = TileTextColumns(&szText[uiStart], uiEnd - uiStart, psCursor->uiColumn, (size)miTabWidth);
-				psStop->iWidth = (int32)((uiNextColumn - psCursor->uiColumn) * psCursor->uiCellWidth);
+				psStop->iWidth = (int32)((lsize)(uiNextColumn - psCursor->uiColumn) * psCursor->uiCellWidth);
 				psCursor->uiColumn = uiNextColumn;
 			}
 		}

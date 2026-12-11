@@ -27,7 +27,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define CLIPBOARD_HISTORY_LIMIT				20			//The entries kept, as IntelliJ IDEA's default.
-#define CLIPBOARD_HISTORY_MAX_ENTRY_BYTES	(1024 * 1024)	//A text bigger than this is copied but not kept.
+#define CLIPBOARD_HISTORY_MAX_ENTRY_BYTES	((lsize)1024 * 1024)	//A text bigger than this is copied but not kept.
 
 
 class CWindow;
@@ -67,7 +67,7 @@ protected:
 	CArrayChars		maszEntries;  //Oldest first.
 	CArrayTemplate<uint8>	mauiBlocks;  //One for each entry: 1 if it is a block.
 	size			muiLimit;
-	size			muiMaxEntryBytes;
+	lsize			muiMaxEntryBytes;
 	CClipboardChooser*	mpcChooser;  //Not held: whoever sets it clears it before it goes.  NULL for none.
 
 public:
@@ -79,7 +79,7 @@ public:
 
 	void	SetLimit(size uiLimit);
 	size	GetLimit(void) const;
-	void	SetMaxEntryBytes(size uiBytes);
+	void	SetMaxEntryBytes(lsize uiBytes);
 	void	SetChooser(CClipboardChooser* pcChooser);
 	CClipboardChooser*	GetChooser(void) const;
 

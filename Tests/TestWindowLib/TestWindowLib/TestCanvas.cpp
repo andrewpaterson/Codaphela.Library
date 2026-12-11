@@ -586,7 +586,7 @@ size DrawBorderCanvasInFormat(EColourOrder eCanvasOrder)
 		SLogConfig				sLogConfig;
 		CPointer				pNull;
 		uint8*					puiData;
-		size					i;
+		lsize					i;  //The image's bytes: more than a size counts where it is 16 bits.
 		CColourFormatHelper		cFormat;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 24, 16, szDirectory);

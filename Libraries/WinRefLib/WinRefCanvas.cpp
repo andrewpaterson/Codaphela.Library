@@ -190,7 +190,7 @@ void CWinRefCanvas::Poison(CInt32Rect* pcArea)
 	{
 		for (x = cArea.GetLeft(); x < cArea.GetRight(); x++)
 		{
-			puiPixel = &puiData[((size)y * uiWidth + (size)x) * uiPixelBytes];
+			puiPixel = &puiData[((lsize)y * uiWidth + (lsize)x) * uiPixelBytes];
 			for (uiByte = 0; uiByte < uiPixelBytes; uiByte++)
 			{
 				puiPixel[uiByte] = (((x + y + (int32)uiByte) & 1) == 0) ? 0xFF : 0x00;

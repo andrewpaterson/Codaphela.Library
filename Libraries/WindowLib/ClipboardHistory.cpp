@@ -47,7 +47,7 @@ void CClipboardHistory::Class(void)
 	U_Unknown(CArrayChars, maszEntries);
 	U_Unknown(CArrayTemplate<uint8>, mauiBlocks);
 	U_Size(muiLimit);
-	U_Size(muiMaxEntryBytes);
+	U_LSize(muiMaxEntryBytes);
 	U_Pointer(mpcChooser);
 }
 
@@ -89,7 +89,7 @@ void CClipboardHistory::SetLimit(size uiLimit)
 
 
 size CClipboardHistory::GetLimit(void) const { return muiLimit; }
-void CClipboardHistory::SetMaxEntryBytes(size uiBytes) { muiMaxEntryBytes = uiBytes; }  //A text bigger than this isn't kept.
+void CClipboardHistory::SetMaxEntryBytes(lsize uiBytes) { muiMaxEntryBytes = uiBytes; }  //A text bigger than this isn't kept.
 void CClipboardHistory::SetChooser(CClipboardChooser* pcChooser) { mpcChooser = pcChooser; }  //What asks which entry to paste, NULL for nothing.
 CClipboardChooser* CClipboardHistory::GetChooser(void) const { return mpcChooser; }
 
