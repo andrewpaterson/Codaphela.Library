@@ -31,7 +31,8 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 //A toolchain's linker: objects and libraries in, a placed program and its debug info out (Assembler65Lib's
 //CAsm65Linker is the 65's).  The toolchain makes one (CCPPTarget::NewLinker); CCPPProgramLinker holds it.  How a
 //program is placed is the toolchain's settings: where its text starts and must end, its banks, labels no object
-//defines stubbed, what nothing uses left out, functions loaded lazily from a drive, and a part loaded late.
+//defines stubbed, what nothing uses left out, functions loaded lazily from a drive, a part loaded late, and seldom
+//code: a part the program loads itself anywhere, with what only its seldom entries lead to.
 class CAsmLinker
 {
 public:
@@ -51,6 +52,9 @@ public:
 	virtual void			SetLazy(uint32 uiCodeEnd, uint32 uiSectorSize, uint32 uiFirstSector) =0;
 	virtual void			SetLate(uint32 uiStart, uint32 uiEnd) =0;
 	virtual void			AddLateEntry(const char* szName) =0;
+	virtual void			SetSeldom(void) =0;
+	virtual void			AddSeldomEntry(const char* szName) =0;
+	virtual void			AddSeldomForbidden(const char* szName) =0;	//A root whose reach must not be seldom code.
 
 	virtual bool			Link(void) =0;
 

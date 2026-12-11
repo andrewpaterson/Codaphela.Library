@@ -43,6 +43,9 @@ void CCPPProgramLinker::Init(CCPPBuild* pcBuild, CChars* pszErrors, CCPPCompileS
 	muiLateStart = 0;
 	muiLateEnd = 0;
 	maszLateEntries.Init();
+	mbSeldom = false;
+	maszSeldomEntries.Init();
+	maszSeldomForbidden.Init();
 	mbStubMissing = true;
 	mbRemoveUnused = true;
 	mbLazy = false;
@@ -67,6 +70,8 @@ void CCPPProgramLinker::Kill(void)
 
 	mapcCompiled.Kill();
 	maszTested.Kill();
+	maszSeldomForbidden.Kill();
+	maszSeldomEntries.Kill();
 	maszLateEntries.Kill();
 	macObjects.Kill();
 	KillLinker();
@@ -370,6 +375,42 @@ void CCPPProgramLinker::AddLateEntry(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The code only a seldom entry leads to is a module the program loads
+// itself (CAsmLinker::SetSeldom).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPProgramLinker::SetSeldom(void)
+{
+	mbSeldom = true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A function the program calls seldom code through
+// (CAsmLinker::AddSeldomEntry).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPProgramLinker::AddSeldomEntry(const char* szName)
+{
+	maszSeldomEntries.Add(szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A root whose reach must not be seldom code
+// (CAsmLinker::AddSeldomForbidden).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPProgramLinker::AddSeldomForbidden(const char* szName)
+{
+	maszSeldomForbidden.Add(szName);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The lazy units' sectors, to write to the drive from the first sector given to
 // SetLazy.
 //
@@ -594,6 +635,18 @@ bool CCPPProgramLinker::LinkObjects(void)
 		for (i = 0; i < maszLateEntries.NumElements(); i++)
 		{
 			mpcLinker->AddLateEntry(maszLateEntries.GetText(i));
+		}
+	}
+	if (mbSeldom)
+	{
+		mpcLinker->SetSeldom();
+		for (i = 0; i < maszSeldomEntries.NumElements(); i++)
+		{
+			mpcLinker->AddSeldomEntry(maszSeldomEntries.GetText(i));
+		}
+		for (i = 0; i < maszSeldomForbidden.NumElements(); i++)
+		{
+			mpcLinker->AddSeldomForbidden(maszSeldomForbidden.GetText(i));
 		}
 	}
 	if (mpcBuild->GetTarget()->GetStubOpcode() >= 0)

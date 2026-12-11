@@ -74,6 +74,9 @@ protected:
 	uint32							muiLateStart;
 	uint32							muiLateEnd;
 	CArrayChars						maszLateEntries;	//CAsmLinker::SetLate's, kept as the linker is made again for each link.
+	bool							mbSeldom;
+	CArrayChars						maszSeldomEntries;	//CAsmLinker::SetSeldom's, kept the same way.
+	CArrayChars						maszSeldomForbidden;
 	bool							mbStubMissing;
 	bool							mbRemoveUnused;
 	bool							mbLazy;
@@ -98,6 +101,9 @@ public:
 	void				SetTextAddress(uint32 uiTextAddress);
 	void				SetLate(uint32 uiStart, uint32 uiEnd);
 	void				AddLateEntry(const char* szName);
+	void				SetSeldom(void);
+	void				AddSeldomEntry(const char* szName);
+	void				AddSeldomForbidden(const char* szName);
 	void				ForbidFloats(void);
 
 	void				AddLinkLibrary(CLibrary* pcLibrary, const char* szName);
