@@ -304,3 +304,15 @@ void CJewelTheme::SetColours(Ptr<CWindowTheme> pTheme)
 	}
 }
 
+
+//////////////////////////////////////////////////////////////////////////
+//
+// One of the dark theme's colours, for what needs them with no theme made:
+// the HCP65's window palette is these (HCP65's WinHCP65Lib).
+//
+//////////////////////////////////////////////////////////////////////////
+ARGB32 CJewelTheme::GetDarkColour(EThemeColour eColour)
+{
+	return gasJewelThemeColours[eColour];
+}
+

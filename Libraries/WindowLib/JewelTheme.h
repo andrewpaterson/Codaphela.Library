@@ -37,6 +37,7 @@ public:
 	static Ptr<CWindowTheme>	CreateDarkTheme(Ptr<CWindow> pWindow, Ptr<CFont> pFont);
 	static Ptr<CWindowTheme>	CreateDarkTheme(Ptr<CWindow> pWindow, Ptr<CFontColours> pWhiteColours);
 	static void					SetColours(Ptr<CWindowTheme> pTheme);
+	static ARGB32				GetDarkColour(EThemeColour eColour);
 	static void					SetMetrics(Ptr<CWindowTheme> pTheme);
 	static void					SetImages(Ptr<CWindowTheme> pTheme, Ptr<CWindow> pWindow);
 };
