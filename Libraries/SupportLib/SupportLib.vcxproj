@@ -655,6 +655,7 @@
     <None Include="Docs\libraries\supportlib\graph-layout.md" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="EdgeCollapseAttributesPlan.txt" />
     <None Include="ScenePlan.txt" />
     <None Include="ShapePlan.txt" />
     <None Include="StrokePlan.txt" />

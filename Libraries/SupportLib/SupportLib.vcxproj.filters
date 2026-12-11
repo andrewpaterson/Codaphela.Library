@@ -1998,6 +1998,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <None Include="EdgeCollapseAttributesPlan.txt">
+      <Filter>Plans</Filter>
+    </None>
     <None Include="ScenePlan.txt">
       <Filter>Plans</Filter>
     </None>

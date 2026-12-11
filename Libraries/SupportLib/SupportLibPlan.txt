@@ -442,7 +442,8 @@ for each.
     - Cooking on CJobs in general: draws skip what isn't ready.  SetCooked is built; what isn't is proof that reading a
       CMesh off the main thread is safe.  When a scene's cooking shows in its frame time.
     - Modifiers that rebuild faces (weld, corner merge, edge collapse, fix reversed, merge normals) keeping UVs, skin and
-      materials, instead of refusing such a mesh (CanRebuild).  When a textured or skinned mesh needs one.
+      materials, instead of refusing such a mesh (CanRebuild).  When a textured or skinned mesh needs one.  Edge collapse
+      and remove degenerate are planned in EdgeCollapseAttributesPlan.txt (2026-12-11); the others stay here.
     - A bone-to-bone map, by name or given, so a walk plays on another skeleton.  When a second skeleton shares clips.
     - A 3ds Max exporter writing through CSceneFileWriter (ScenePlan format step F), or a glTF reader for what other
       tools make.  Not now (answer 14): asked again when hand-made content is needed.

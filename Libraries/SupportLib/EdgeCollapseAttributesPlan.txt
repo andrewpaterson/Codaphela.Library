@@ -1,0 +1,269 @@
+Status: not started 2026-12-11 — planned, questions 1 to 7 answered, steps 5 (attribute quadric) and 6 (quantising modifier) added; nothing built
+Next: step 1
+Waiting on the user: the go-ahead to build
+
+CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
+==================================================================================
+
+Today CMeshEdgeCollapse::Modify calls CMeshModifier::CanRebuild, which refuses a mesh with UVs, skin or materials: the
+modifier logs a warning and returns the mesh unsimplified.  BuildFromFaces keeps only positions, normals, colours and face
+names.  This is SupportLibPlan.txt's open item "Modifiers that rebuild faces ... keeping UVs, skin and materials", done for
+edge collapse (and for CMeshRemoveDegenerate, which runs after it on a stack: step 1).  Weld, corner merge, fix reversed
+and merge normals still refuse such a mesh; that item stays open for them.
+
+Materials are in the plan because they weren't asked for but are needed: a textured mesh nearly always has them, and
+CanRebuild refuses them too, so keeping UVs alone would change nothing for a real model.  Corner normals are in it by
+question 2.
+
+Not in it: smoothing groups and polygons, which every modifier that rebuilds faces drops already (CanRebuild doesn't
+refuse them).  That is a problem of its own.
+
+
+What there is
+-------------
+  UVs (CMeshUVCoords): layers, each its UVs and, for each face, its corners' UV indices (aiUVs[0] == -1 for a face with
+  none).  They belong to face corners, not to positions: faces that share a position can have different UVs, so a seam
+  needs no extra corners.  A layer also has miLayoutWidth and miLayoutHeight, the texture size an unwrap laid it out for.
+  Skin (CMeshSkin): one CMeshSkinVert for each corner (position), its weights sorted largest first, adding up to one; and
+  the skin's inverse matrices and bones.  CMesh::AddCorner adds an empty skin vertex.  CCookedMesh and CRasterMesh take
+  any number of weights for a vertex, and Vulkan reads them from a buffer, so there is no limit to keep to.
+  Materials (CMeshMaterials): a slot for each face, -1 for none, into mapMaterials.  An instance can replace a mesh's
+  materials by slot, so slot numbers are part of what a mesh means.
+  Normals (CMeshNormals): each face has a flat normal, and each face corner a corner normal index, -1 for the face's flat
+  one.  BuildFromFaces puts the flat normals first and numbers the corner normals after them.  The collapse keeps a face's
+  corner normals by index today: a face that loses a corner keeps the normal it had there, so after a join the faces at
+  one corner can have two normals, and the shading shows a crease.
+
+
+The rules
+---------
+  Seams.  An edge between two faces is a seam if, at either end, the faces differ in a UV in any layer, or in a corner
+  normal, or if the faces have different materials.  UVs and normals are compared by value, exactly (question 4): equal
+  values with different indices are the same, as imported meshes repeat them.  Values that differ only by rounding are a
+  seam; a mesh that has them goes through step 6's modifier first, which puts each value on a grid so that values meant
+  to be the same are equal.  The collapse itself has no tolerance.  No UVs is a value, and so is a corner normal of -1 (the flat normal):
+  an edge between two flat-shaded faces isn't a seam, or a curved flat-shaded mesh wouldn't simplify at all.  A seam is
+  held as an edge between two colours is now (MeshEdgeCollapseAddEdges), so the surface can't move across it.
+
+  Corner kinds, worked out once at the start (as meshoptimizer does):
+    Free     no seam edge at it: one UV in each layer and one corner normal.
+    Seam     exactly two seam edges at it, and two values of each attribute that differs: the seam runs through it.
+    Fixed    any other corner: where seams meet or end, or a seam meets an open edge.
+
+  Which joins are allowed (the removed corner first):
+    Free into Free     At the best position, as now.  The new corner gets new UVs, a new normal and new weights (below).
+    Free into Seam     At the kept corner's position.  The removed corner's faces take the kept corner's UVs and normal on
+                       their side.
+    Free into Fixed    Likewise.
+    Seam into Seam     Along a seam edge only, at the kept corner's position.  Each side's faces take the kept corner's
+                       UVs and normal on that side, found through the edge's face on that side.
+    Seam into Fixed    Likewise.
+    Fixed into any     Never.  A Fixed corner doesn't move.
+  The kept corner keeps its kind, so kinds never need working out again.  A join at a corner's position uses the existing
+  half-edge fallbacks in MeshEdgeCollapseTryCandidate.  MeshEdgeCollapsePush must cost a candidate at the position it
+  will use, or the heap's order is wrong.
+
+  New UVs and normals (Free into Free only).  The best position is projected onto the nearest face around the two
+  corners before the join.  Its barycentric coordinates, clamped into that face, interpolate the face's UVs in each
+  layer and its corner normals; the normal is made unit length.  A face corner with the flat normal stays flat.  Each new
+  value is added as a new one; an existing UV or normal is never changed, because an imported mesh can share one index
+  between positions.  The work is in float64 under the file's precise pragma, so every build gives the same mesh.
+
+  UV folds.  MeshEdgeCollapseKeepsFacing adds a check: in each layer, each face with UVs must keep the winding of its UV
+  triangle and some area.  Without this, a join can turn a UV triangle over even where the 3D face stays upright.
+
+  New skin weights.  A half-edge join keeps the kept corner's weights.  A best-position join blends both corners' weights
+  with the same barycentric coordinates as the UVs.  The blend is merged by matrix, scaled to add up to one, and sorted
+  (CMeshSkinVert::SortSkinWeights, which drops zeros).  A corner can end up with more weights than either had, which is
+  allowed.  Two corners whose weights differ by more than the modifier's second setting, fMaxWeightChange, don't join
+  (question 1), so a joint keeps the corners that make it bend.
+
+  Cost.  Seams, corner kinds and the fold check cost nothing on a mesh with no UVs, skin, materials or corner normals:
+  the boards simplify to the same mesh in the same time (Release x64).
+
+  Step 5 puts UVs and normals in the quadric, so that a join's position is chosen to stretch the texture least and its
+  cost counts the stretch.  Until then a Free into Free join takes the best position for the shape alone, and its UVs
+  and normal are interpolated there.
+
+
+Steps
+-----
+1. BuildFromFaces keeps everything that this plan's modifiers need.
+   Make the inputs a struct, SMeshRebuild: the corners, the face corners, and optionally a skin vertex for each corner,
+   for each layer a UV array and each face corner's UV index, and a corner normal array and each face corner's normal
+   index.  Without UVs or normals given, it keeps the mesh's own by face, as it keeps normals now.  Keep only the UVs,
+   corner normals and skin vertices that are used.  Copy each layer's miLayoutWidth and miLayoutHeight, the skin's
+   inverse matrices and bones, each kept face's material slot, and mapMaterials whole and in order: an unused material
+   isn't dropped, so slot numbers keep their meaning.
+   Add an argument to CanRebuild saying what the modifier keeps, so that a modifier that hasn't been changed still
+   refuses.
+   CMeshRemoveDegenerate only removes faces, so it keeps everything from this step onwards.  It is after
+   CMeshEdgeCollapse on the models' stack (ScenePlan.txt step 7), so without this a textured, simplified mesh would be
+   refused at the next step.
+   Tests: CMeshRemoveDegenerate on a box with two UV layers (one with a layout size), materials (one unused, before a used
+   one) and a skin, with a face of no area.  The output keeps every face's UVs and material slot, the layout size, the
+   unused material, the corners' weights and the skin's bones.
+
+2. Edge collapse keeps materials and skin.
+   Edges between materials are seams; weights are blended or kept as described above.
+   CMeshEdgeCollapse::Init(float32 fMaxError, float32 fMaxWeightChange), registered in Class after mfMaxError
+   (U_Float32(mfMaxWeightChange)).  A join is refused when the two corners' weight difference is more than it; it does
+   nothing on a mesh with no skin.  BoardScene.cpp (HCP65) passes 0.0f, as its models have no skin: that is HCP65's own
+   commit, made with this one.
+   Saved fields are read by position, with no names (CBaseObject::LoadPrimitives), so an editor saved before this with a
+   CMeshEdgeCollapse on its stack won't load.  No file in the repositories holds one (searched 2026-12-10); a file saved
+   outside them would need saving again.
+   Tests: a tube of grid faces bound to two bones, with weights changing linearly along its length.  Away from the joint
+   it simplifies, every corner's weights add up to one and are sorted, and they match the linear function within a
+   tolerance.  With a sharp step in weight at the joint, no corner across the step joins one on the other side at a
+   limit below the step, and they do join at a limit above it.  An editor with the modifier saves and loads with both
+   settings.  A grid of two materials keeps the edge between them, and every face keeps its material.
+
+3. Edge collapse keeps UVs and corner normals.
+   Seams, corner kinds, allowed joins, new UVs and normals, and the UV fold check.
+   First, before any of it, measure whether the boards' meshes reach the collapse with corner normals that differ at a
+   corner (the VRML reader reads per-vertex normals; weld keeps them).  CMeshMergeNormals runs after the collapse on the
+   boards' stack and makes its own normals, so a normal seam there only keeps faces for nothing.  If any board has such
+   normals, stop and ask the user before building on: the choices are a setting to turn normal seams off (BoardScene
+   passing it), or accepting more faces on the boards.
+   Tests:
+     - A flat grid with UVs that are its positions scaled.  The mapping is linear, so every output face corner's UV must
+       equal its position scaled, within a tolerance.  This catches interpolation and swimming.
+     - The same grid cut into two charts down the middle, the second chart's UVs offset.  The seam's corners stay on the
+       seam line, each side still matches its own mapping, and no face crosses the seam.
+     - A box with six charts (CMeshUnwrap's): its eight corners are Fixed and stay put; its sides simplify.
+     - Two UV layers with seams in different places: both are kept.
+     - Textured faces next to untextured ones: the border between them is kept.
+     - A chart whose UV triangles would turn over if its middle corner moved to the best 3D position: no UV triangle in
+       the output is turned over (MeshUVMeasures).
+     - A cylinder with smooth corner normals on its side and a hard edge at its caps: the cap edges stay; every side
+       corner's normal is unit length and within a tolerance of the cylinder's true normal where the corner is; no
+       corner has two different normals on its side faces.
+     - A curved flat-shaded mesh (no corner normals) simplifies as before.
+     - TestMeshEdgeCollapseAgain with UVs, normals and skin: the same output every time.
+   Meshes with no UVs, skin, materials or corner normals must simplify exactly as before: the existing tests' face counts
+   don't change and the HCP65Emulator builds.  These tests also run in TestSupportLib65 on both processors, so their
+   meshes stay small.
+
+4. Documents.
+   The paragraph in scenes.md ("Modifiers that build a mesh of other faces ... keep only positions, normals and
+   colours") says what edge collapse and remove degenerate keep, and how seams, normals and weights are handled.  It and
+   UnwrapPlan.txt say an unwrap goes after the modifiers that rebuild faces: no longer true of these two.  Update the
+   header comment in MeshEdgeCollapse.h.  SupportLibPlan.txt's open item lists only the modifiers left.
+
+5. UVs and normals in the quadric (Hoppe 1999, "New quadric metric for simplifying meshes with appearance attributes",
+   which extends Garland and Heckbert 1998).
+   What it changes.  A Free corner's quadric gains, for each UV layer and for its corner normal, the error of that
+   attribute across each of its faces.  A Free into Free join then solves for the position and the attributes together:
+   the position that stretches the texture and bends the normals least, with the attributes there.  Its cost adds that
+   error, so joins that stretch the texture least go first.  Interpolation from step 3 stays for the other joins and as
+   the fallback when the solve fails.
+   Hoppe's form, not Garland and Heckbert's: its storage grows with the number of attributes, not with their square, and
+   he reports better results.  With one UV layer and normals, a corner's quadric goes from 10 numbers to about 30.
+   The rules that stay:
+     - Seams and corner kinds are unchanged.  A corner has one value of each attribute only when it is Free, and only
+       Free into Free joins choose a position, so only Free corners carry the attribute part.
+     - fMaxError limits the shape alone.  The attribute error is in the cost only, so a texture never stops a join the
+       shape allows, and the boards' meaning of fMaxError doesn't change.
+     - The geometric part stays probabilistic (Trettner and Kobbelt 2020), which keeps the solve possible on flat areas.
+       Whether their spread term needs an attribute counterpart is to be found out here: their paper is about position
+       only.
+     - Skin weights stay out of the quadric: a corner can have weights for many matrices, so each would be a dimension.
+       fMaxWeightChange and the blend from step 2 stay.
+     - The solve is a general Cholesky of the size the mesh needs (3 + 2 a layer + 3 for normals), in float64 under the
+       precise pragma, so every build still gives the same mesh.
+     - A mesh with no UVs or corner normals keeps today's 3 by 3 solve and quadric size: the boards simplify to the same
+       mesh in the same time.
+   How the attributes weigh against the shape is two more settings (question 3): CMeshEdgeCollapse::Init(fMaxError,
+   fMaxWeightChange, fUVWeight, fNormalWeight), registered in Class after mfMaxWeightChange.  Each error is first scaled
+   to the mesh's units (a UV's by the mesh's edge lengths against their lengths in UV, a normal's by a typical edge's
+   length), so a weight means the same on any mesh; 0 leaves that attribute out of the quadric, as in step 3.
+   BoardScene.cpp passes 0.0f for both, in HCP65's own commit made with this one.  Editors saved between steps 2 and 5
+   won't load after it (fields are read by position); none is in the repositories.  The tests find the weights that
+   suit the cylinder and the sphere, and the header comment gives them as the values to start from.
+   Tests:
+     - The flat grid with a linear mapping still comes out exact.
+     - A cylinder with a cylindrical mapping and a sphere with a latitude and longitude mapping, simplified to the same
+       face count with and without the attribute part: the UV stretch MeshUVMeasures reports is lower with it, and no UV
+       triangle is turned over.
+     - The smooth cylinder's normals are as close to its true normals as in step 3, or closer.
+     - TestMeshEdgeCollapseAgain with the attribute part: the same output every time.
+   Measure what it costs on the sphere, Release x64 (time and quadric memory), beside step 3's.
+   scenes.md and the header comment then say how a join's position is chosen.
+
+6. A modifier that puts a mesh's values on a grid (question 4), CMeshQuantise for now.
+   It goes on a stack before CMeshEdgeCollapse, so that UVs and corner normals that differ only by rounding become
+   equal and the collapse can compare them exactly.  It doesn't depend on steps 1 to 5 and can be built at any point;
+   until it is, a mesh with rounding noise in its UVs simplifies less but is never wrong.
+   Each value goes to the nearest multiple of a power of two with BaseLib's RoundFloat (FloatHelper.h), as the OBJ
+   writer's SFloat32Vec2::Fix and SFloat32Vec3::Fix do with BINARY_PRECISION (-16, 1/65536) (question 5).  RoundFloat
+   adds half a step and clears the bits below it, so it is exact and the same in every build; a half goes away from 0.
+   Settings, binary exponents, each MESH_QUANTISE_NONE (a #define outside the range RoundFloat takes) to leave that kind
+   of value as it is; Init refuses an exponent RoundFloat can't take:
+     iUVExponent         UVs go to the nearest multiple of 2 to its power, in UV units, the same for every layer
+                         (question 7): -16 as OBJ, or -12 for a quarter of a texel on a 1024 texture.
+     iPositionExponent   Positions likewise, in the mesh's units: -16 is about 0.015mm in metres.  With
+                         CMeshWeldCorners after it, corners that were only near each other join, as weld joins those in
+                         exactly the same place.
+     iNormalExponent     Corner normals likewise (question 6), so that normals differing only by rounding aren't a
+                         seam.  A rounded normal is no longer exactly unit length, by at most about half a step; it
+                         isn't made unit length again, which would move it off the grid.  Flat normals are made from
+                         the positions and aren't rounded.
+   It changes values only: it copies the mesh (CMesh::CopyFrom keeps everything) and quantises the copy, so it needs no
+   CanRebuild and keeps every detail.  Moved positions remake their faces' flat normals (CMesh::SetPositions).  A face
+   whose corners land on one point, or on one line, has no area: CMeshRemoveDegenerate after it takes it out.  UVs that
+   become equal stay separate entries; the collapse compares values, so that doesn't matter.
+   A value close to a grid line can still land on either side of it: two copies of one UV a rounding error apart, on
+   either side of a line, stay different.  That happens about as often as the noise is a part of the step, so the step
+   is to be much larger than the noise; such a pair is only a seam that simplifies a little less.
+   Rounding is exact, so every build gives the same mesh.
+   Tests: a grid whose UVs repeat with noise of 1e-6 under different indices simplifies as far as the clean grid after
+   the modifier at -16, and not without it; a value exactly half a step goes away from 0, as RoundFloat does; positions a step apart join after the modifier and CMeshWeldCorners; a face pressed
+   to no area is removed by CMeshRemoveDegenerate after it; MESH_QUANTISE_NONE for every setting returns the mesh as it
+   was; a mesh with
+   UVs, skin, materials and normals keeps them all.  The modifier saves and loads with its settings.
+   A page section in scenes.md with the other modifiers.  This plan then becomes part of scenes.md and is deleted
+   (DocsPlan.txt decision 17).
+
+Run TestSupportLib (Release x64, Debug 32-bit, Size16 and ASan) and TestSupportLib65 on both targets with each step.
+Build HCP65Emulator and TestRasterLib.
+
+When this plan is first committed: add it to SupportLib.vcxproj and its .filters (as the other plans are, a None item),
+and point SupportLibPlan.txt's open item at it, so two plans don't claim edge collapse.
+
+
+Questions
+---------
+1. How far apart may two corners' skin weights be and still join?  The difference is the sum, over every matrix either
+   corner uses, of the difference between its two weights: 0 for the same weights, 2 for no matrix in common.
+   Answered 2026-12-10: b), a setting, CMeshEdgeCollapse::Init(fMaxError, fMaxWeightChange), saved with the modifier.
+   Not chosen: a fixed #define, and no limit (always blend).
+
+2. Corner normals: after a best-position join, faces at the new corner keep the two old corners' normals, and a crease in
+   the shading can move.
+   Answered 2026-12-10: a), normals are handled as UVs are: a difference in corner normals makes a seam, and a
+   best-position join gives each side one interpolated normal.  Not chosen: leaving normals as they are.
+
+3. Step 5: how much do texture stretch and normal change count against the change in shape?  Positions are in the mesh's
+   units and UVs run from 0 to 1, so they need a scale between them.
+   Recommended: a UV's error is turned into the mesh's units by the mesh's own scale (its edges' lengths against their
+   lengths in UV), and normals' by a typical edge's length, so that one weight for each means the same on any mesh.
+   Answered 2026-12-11: b), two settings of the modifier, fUVWeight and fNormalWeight, saved with it as fMaxWeightChange
+   is.  Not chosen: #defines tuned on the tests.
+
+4. When are two faces' UVs or corner normals different, making a seam?
+   Answered 2026-12-11: within a tolerance, sort of.  Not a comparison within a delta: the values are put on a grid of a
+   constant step so that they can be compared with a plain equals.  That is a modifier of its own that runs before
+   CMeshEdgeCollapse (step 6), and it can put positions on a grid too.  Not chosen: exact values with no help, and
+   comparing indices.
+
+5. Step 6: does a value go to the nearest grid line, or is it truncated?
+   Answered 2026-12-11: BaseLib's RoundFloat (nearest, a half away from 0), with the steps as binary exponents, as the
+   OBJ writer rounds.  Not chosen: TruncateFloat, a step that isn't a power of two.
+
+6. Step 6: does the modifier also put corner normals on a grid?
+   Answered 2026-12-11: yes, a third setting, iNormalExponent.  Not chosen: UVs and positions only.
+
+7. Step 6: is iUVExponent a fixed exponent, or worked out from each layer's layout size (a part of a texel, the
+   layout's miLayoutWidth and miLayoutHeight; a layer with no layout would need the fixed one)?
+   Answered 2026-12-11: a fixed exponent, used as given for every layer.  Not chosen: from the layout size.
