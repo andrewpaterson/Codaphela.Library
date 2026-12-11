@@ -5,6 +5,7 @@
 #include "BaseLib/Timer.h"
 #include "BaseLib/MemoryAllocator.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/ImageReader.h"
 #include "SupportLib/ImageWriter.h"
 #include "SupportLib/Font.h"
 #include "SupportLib/FontFactory.h"
@@ -942,6 +943,130 @@ void TestFontTrueTypeWriteAndRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A font written with its image as its opacity alone, a grey image, reads
+// back with the opacity it had, every pixel white or the colour given (the
+// rasterised image's are white in a glyph's rectangle only).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFontOpacityImageWriteAndRead(void)
+{
+	char		szDirectory[] = "Output" _FS_ "TrueTypeFontOpacity";
+	CFileUtil	cFileUtil;
+
+	AssertTrue(cFileUtil.RemoveDir(szDirectory));
+	AssertTrue(cFileUtil.TouchDir(szDirectory));
+
+	ObjectsInit();
+	{
+		Ptr<CRoot>		pRoot;
+		Ptr<CFont>		pFont;
+		Ptr<CFont>		pLoadedFont;
+		Ptr<CFont>		pOrangeFont;
+		Ptr<CImage>		pImage;
+		Ptr<CImage>		pLoadedImage;
+		Ptr<CImage>		pGrey;
+		CChars			szImageFilename;
+		CChars			szCelsFilename;
+		CChars			szFontFilename;
+		const uint8*	puiPixel;
+		const uint8*	puiLoaded;
+		const uint8*	puiOrange;
+		lsize			uiPixels;
+		lsize			i;
+		lsize			uiCovered;
+		lsize			uiWrong;
+
+		pRoot = ORoot();
+		gcObjects.DisableValidation();
+		pFont = CreateTrueTypeFont(pRoot, "InterVariable.ttf", 14.0f * 96.0f / 72.0f, "Input" _FS_ "Text" _FS_ "Inter-Regular characters.txt");
+		AssertTrue(pFont.IsNotNull());
+		pImage = pFont->GetImage();
+		AssertTrue(pImage.IsNotNull());
+		AssertSize(4, pImage->GetPixelByteStride());
+
+		szImageFilename.Init(szDirectory);
+		cFileUtil.AppendToPath(&szImageFilename, "Inter-Regular-14pt.png");
+		szCelsFilename.Init(szDirectory);
+		cFileUtil.AppendToPath(&szCelsFilename, "Inter-Regular-14pt.cels");
+		szFontFilename.Init(szDirectory);
+		cFileUtil.AppendToPath(&szFontFilename, "Inter-Regular-14pt.font");
+
+		AssertTrue(FontOpacityImageWriter(pFont, szImageFilename.Text()));
+		AssertTrue(FontWriter(pFont, szImageFilename.Text(), szCelsFilename.Text(), szFontFilename.Text()));
+
+		//The image written is one byte a pixel.
+		pGrey = ReadImage(szImageFilename.Text());
+		AssertTrue(pGrey.IsNotNull());
+		AssertTrue(pGrey->HasChannel(IMAGE_DIFFUSE_GREY));
+		AssertSize(1, pGrey->GetPixelByteStride());
+		AssertInt((int32)pImage->GetWidth(), pGrey->GetWidth());
+		AssertInt((int32)pImage->GetHeight(), pGrey->GetHeight());
+
+		pLoadedFont = FontReader(szFontFilename.Text());
+		AssertTrue(pLoadedFont.IsNotNull());
+		pRoot->Add(pLoadedFont);
+		AssertInt(pFont->GetSpaceWidth(), pLoadedFont->GetSpaceWidth());
+		AssertInt(pFont->GetAscent(), pLoadedFont->GetAscent());
+		AssertInt(pFont->GetDescent(), pLoadedFont->GetDescent());
+		AssertFontGlyphsEqual(pFont, pLoadedFont);
+
+		pLoadedImage = pLoadedFont->GetImage();
+		AssertTrue(pLoadedImage.IsNotNull());
+		AssertInt((int32)pImage->GetWidth(), pLoadedImage->GetWidth());
+		AssertInt((int32)pImage->GetHeight(), pLoadedImage->GetHeight());
+		AssertSize(4, pLoadedImage->GetPixelByteStride());
+		AssertTrue(pLoadedImage->HasChannels(IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP));
+		AssertTrue(pImage->GetByteSize() == pLoadedImage->GetByteSize());
+
+		//In a colour too.  Where the rasterised image has any opacity the white font's pixel is its pixel.
+		pOrangeFont = FontReader(szFontFilename.Text(), 255, 128, 0);
+		AssertTrue(pOrangeFont.IsNotNull());
+		pRoot->Add(pOrangeFont);
+		puiPixel = (const uint8*)pImage->GetConstData();
+		puiLoaded = (const uint8*)pLoadedImage->GetConstData();
+		puiOrange = (const uint8*)pOrangeFont->GetImage()->GetConstData();
+		uiPixels = (lsize)pImage->GetWidth() * pImage->GetHeight();
+		uiCovered = 0;
+		uiWrong = 0;
+		for (i = 0; i < uiPixels; i++)
+		{
+			if ((puiLoaded[0] != puiPixel[0]) || (puiLoaded[1] != 255) || (puiLoaded[2] != 255) || (puiLoaded[3] != 255))
+			{
+				uiWrong++;
+			}
+			if ((puiOrange[0] != puiPixel[0]) || (puiOrange[1] != 255) || (puiOrange[2] != 128) || (puiOrange[3] != 0))
+			{
+				uiWrong++;
+			}
+			if (puiPixel[0] != 0)
+			{
+				uiCovered++;
+				if (memcmp(puiPixel, puiLoaded, 4) != 0)
+				{
+					uiWrong++;
+				}
+			}
+			puiPixel += 4;
+			puiLoaded += 4;
+			puiOrange += 4;
+		}
+		AssertTrue(uiCovered > 1000);
+		AssertTrue(uiWrong == 0);
+
+		gcObjects.EnableValidation();
+		gcObjects.ValidateObjectsConsistency();
+
+		szFontFilename.Kill();
+		szCelsFilename.Kill();
+		szImageFilename.Kill();
+	}
+	ObjectsFlush();
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestFont(void)
@@ -959,6 +1084,7 @@ void TestFont(void)
 	TestFontTrueTypeCreateFont();
 	TestFontTrueTypeWriteText();
 	TestFontTrueTypeWriteAndRead();
+	TestFontOpacityImageWriteAndRead();
 
 	DataIOKill();
 

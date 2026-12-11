@@ -28,5 +28,9 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 //is not written.  Glyphs keyed with more than four bytes can't be written.
 bool FontWriter(Ptr<CFont> pFont, char* szImagePathName, char* szCelsPathName, char* szPathName);
 
+//Writes the font's image as its opacity alone, a grey image of 8 bits a pixel (a quarter of the image's bytes to read
+//back), which FontReader reads as a font of one colour.  The glyphs' colours are not kept.
+bool FontOpacityImageWriter(Ptr<CFont> pFont, char* szImagePathName);
+
 
 #endif // __FONT_WRITER_H__

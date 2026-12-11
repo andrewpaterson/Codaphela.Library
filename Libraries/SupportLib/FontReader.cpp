@@ -148,9 +148,50 @@ TRISTATE GetFontGlyphs(CTextParser* pcTextParser, Ptr<CFontDescription> pDescrip
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The font's image (opacity, red, green and blue, PT_uint8, as
+// CTrueTypeFontFactory::Rasterise makes it) from pGrey, the glyphs' opacity:
+// every pixel is the colour, those of no opacity too.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CImage> FontImageFromOpacity(Ptr<CImage> pGrey, uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
+{
+	Ptr<CImage>		pImage;
+	const uint8*	puiGrey;
+	uint8*			puiPixel;
+	lsize			uiPixels;
+	lsize			i;
+
+	pImage = OMalloc<CImage>(pGrey->GetWidth(), pGrey->GetHeight(), PT_uint8, IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	puiGrey = (const uint8*)pGrey->GetConstData();
+	puiPixel = (uint8*)pImage->GetData();
+	uiPixels = (lsize)pGrey->GetWidth() * pGrey->GetHeight();
+	for (i = 0; i < uiPixels; i++)
+	{
+		puiPixel[0] = puiGrey[i];
+		puiPixel[1] = uiRed;
+		puiPixel[2] = uiGreen;
+		puiPixel[3] = uiBlue;
+		puiPixel += 4;
+	}
+	return pImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CFont> FontReader(char* szPathName)
+{
+	return FontReader(szPathName, 255, 255, 255);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CFont> FontReader(char* szPathName, uint8 uiRed, uint8 uiGreen, uint8 uiBlue)
 {
 	CTextParser			cTextParser;
 	CTextFile			cTextFile;
@@ -221,6 +262,11 @@ Ptr<CFont> FontReader(char* szPathName)
 	if (paCels->NumElements() > 0)
 	{
 		pImage = paCels->Get(0)->GetSourceImage();
+	}
+	if (pImage.IsNotNull() && pImage->HasChannel(IMAGE_DIFFUSE_GREY) && (pImage->GetPixelByteStride() == 1))
+	{
+		//The cels are read for their rectangles alone, so they keep the grey image.
+		pImage = FontImageFromOpacity(pImage, uiRed, uiGreen, uiBlue);
 	}
 	if (pImage.IsNotNull())
 	{

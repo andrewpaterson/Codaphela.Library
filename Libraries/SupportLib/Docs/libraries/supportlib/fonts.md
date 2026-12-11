@@ -66,6 +66,14 @@ which is the object's name: an override of it once crashed the object system whi
 [`FontReader`] save and load a [`CFont`] as a text descriptor beside its cels and image.  [`CFontFactory`] makes a
 font from an image of characters and a list of them, the way before TrueType.
 
+The image beside a font file is written by the caller: the font's own image ([`WriteImage`]), or its opacity alone
+as a grey image of 8 bits a pixel ([`FontOpacityImageWriter`]), which loses the glyphs' colours.  [`FontReader`]
+takes a grey image as the opacity and makes the font's image from it in a colour, white unless one is given
+([`FontReader(char*, uint8, uint8, uint8)`]), every pixel that colour.  It is the image for a machine where reading
+costs: the 512 by 287 font of 586 glyphs is 42,970 bytes instead of 75,770, and on the W65C816 it loads in 632M
+cycles instead of 956M (2026-12-11, the same code but the image; the PNG's share went from about 279M to 97M and
+making the four channels from the one is 20M).
+
 ## Colours
 
 A font in a colour is a font of its own, sharing the description.  [`CFontColours`] holds a white font (white

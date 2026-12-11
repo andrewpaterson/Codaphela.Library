@@ -20,6 +20,8 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/TextFile.h"
 #include "ImageCelsWriter.h"
+#include "ImageAccessorCreator.h"
+#include "ImageWriter.h"
 #include "FontWriter.h"
 
 
@@ -114,5 +116,51 @@ bool FontWriter(Ptr<CFont> pFont, char* szImagePathName, char* szCelsPathName, c
 		bResult = cTextFile.Write(szPathName);
 	}
 	cTextFile.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool FontOpacityImageWriter(Ptr<CFont> pFont, char* szImagePathName)
+{
+	CImageAccessorCreator	cCreator;
+	CImageAccessor*			pcSource;
+	Ptr<CImage>				pImage;
+	Ptr<CImage>				pGrey;
+	uint8*					puiGrey;
+	uint32					uiWidth;
+	uint32					uiHeight;
+	uint32					x;
+	uint32					y;
+	bool					bResult;
+
+	pImage = pFont->GetImage();
+	if (pImage.IsNull() || !pImage->HasChannel(IMAGE_OPACITY))
+	{
+		return false;
+	}
+
+	uiWidth = pImage->GetWidth();
+	uiHeight = pImage->GetHeight();
+	pGrey = OMalloc<CImage>(uiWidth, uiHeight, PT_uint8, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	puiGrey = (uint8*)pGrey->GetData();
+	cCreator.InitToRead(&pImage);
+	cCreator.AddAccess(IMAGE_OPACITY, PT_uint8);
+	pcSource = cCreator.CreateAndKill();
+	for (y = 0; y < uiHeight; y++)
+	{
+		for (x = 0; x < uiWidth; x++)
+		{
+			pcSource->Get(x, y, puiGrey);
+			puiGrey++;
+		}
+	}
+	pcSource->Kill();
+
+	bResult = WriteImage(pGrey, szImagePathName);
+	pGrey->Kill();
 	return bResult;
 }
