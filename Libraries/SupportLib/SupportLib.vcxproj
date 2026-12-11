@@ -95,6 +95,7 @@
     <ClInclude Include="ImageBlitterFormat.h" />
     <ClInclude Include="ImageCelBlitterCache.h" />
     <ClInclude Include="ImageRowBlitterFactory.h" />
+    <ClInclude Include="ImageRowBlitterByteMapped.h" />
     <ClInclude Include="ImageRowBlitterContiguous.h" />
     <ClInclude Include="ImageRowBlitterByteAlignedOpaque.h" />
     <ClInclude Include="ImageRowBlitterRGBByteAlphaByteTranslucent.h" />
@@ -384,6 +385,7 @@
     <ClCompile Include="ImageBlitterFormat.cpp" />
     <ClCompile Include="ImageCelBlitterCache.cpp" />
     <ClCompile Include="ImageRowBlitterFactory.cpp" />
+    <ClCompile Include="ImageRowBlitterByteMapped.cpp" />
     <ClCompile Include="ImageRowBlitterContiguous.cpp" />
     <ClCompile Include="ImageRowBlitterByteAlignedOpaque.cpp" />
     <ClCompile Include="ImageRowBlitterRGBByteAlphaByteTranslucent.cpp" />

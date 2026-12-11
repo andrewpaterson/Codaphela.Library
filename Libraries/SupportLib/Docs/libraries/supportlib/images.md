@@ -71,6 +71,24 @@ a colour by a coverage, [`BlendStraightOverPixel`] draws a straight alpha pixel 
 [`BlendPremultipliedByte`] is what a window's transparent canvases are copied with.  They are integer, worked in
 [`size`], so they are 16 bits on the W65C816.
 
+## Copying
+
+A [`CImageCopier`] copies a rectangle of one image into another whatever their layouts: the channels of the source's
+that the destination has, in the destination's types, the destination's other channels left as they were.  The image
+readers and writers use it (a PNG's decoded rows into the image, a row a call), and the canvases' backends.
+
+It copies a row at a time where it can.  [`CImageCopier::MapBytes`] pairs the channels the two accessors reach: if
+each pair is whole bytes of one type in both images, the copy is a map of bytes, each byte of the destination's pixel
+a byte of the source's, backwards for a channel whose bytes are reversed in one image only (a PNG's 16 bit samples).
+A map that is the whole pixel in place is copied by [`CImageRowBlitterContiguous`], any other by
+[`CImageRowBlitterByteMapped`].  Otherwise (a channel of another type, or of bits) each pixel is got through the
+source's accessor and set through the destination's, as it is when the two images' data overlap: an image copied
+into itself goes a pixel at a time from the first, and what that does to pixels still to be read is kept.
+
+The row copy was measured on 2026-12-11, the same sources but the change, Release x64: TestSupportLib's instructions
+(callgrind) went from 46.4G to 37.8G and [`CImageCopier::Copy(SImageCopy*)`]'s share of them from 10.1G to 1.4G; on the
+W65C816, reading a 512 by 287 RGBA font went from 1,733M cycles to 956M, its copy from over half of that to 64M.
+
 ## The blitter cache
 
 Making a blitter is far dearer than using it, so blitters are kept.  Each destination image owns its blitters: a
@@ -207,6 +225,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 
 | Test | Covers |
 |---|---|
+| [`TestSupportLib/TestImage.cpp`] | the copier over pairs of layouts against a copy a pixel at a time, and which way each is copied; a source whose data moves between rows; an image into itself |
 | [`TestSupportLib/TestImageDraw.cpp`] | boxes, lines, shapes, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) |
 | [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area |
 | [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits |

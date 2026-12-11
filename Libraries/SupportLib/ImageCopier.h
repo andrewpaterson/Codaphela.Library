@@ -25,11 +25,18 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/Pointer.h"
 #include "ImageAccessor.h"
+#include "ImageBlitterContext.h"
+#include "ImageRowBlitterContiguous.h"
+#include "ImageRowBlitterByteMapped.h"
 #include "Int32Rect.h"
 #include "ImageCopyDimension.h"
 
 
 class CImageCel;
+//Copies a rectangle of one image into another: the channels of the source's that the dest has, in the dest's types.
+//Where those channels are whole bytes of the same types in both (in any order, among other channels, their bytes
+//reversed or not) a row is copied at a time by a row blitter (mpcRowBlitter); else, and for an image into itself,
+//each pixel is got and set through the two accessors.
 class CImageCopier : public CUnknown
 {
 CONSTRUCTABLE(CImageCopier);
@@ -46,6 +53,11 @@ protected:
 	CImageAccessor*		mpcDestAccessor;
 	bool				mbKillAccessors;
 
+	CBaseImageRowBlitter*		mpcRowBlitter;  //mcContiguous, mcByteMapped, or NULL: a pixel at a time.
+	CImageRowBlitterContiguous	mcContiguous;
+	CImageRowBlitterByteMapped	mcByteMapped;
+	CImageBlitterContext		mcContext;
+
 public:
 	bool	Init(Ptr<CImage> pSource, Ptr<CImage> pDest);
 	void	Init(CImageAccessor* pcSourceAccessor, CImageAccessor* pcDestAccessor);
@@ -55,6 +67,14 @@ public:
 	void	Copy(int iDestX, int iDestY, CInt32Rect* psSourceRect = NULL);
 	void	Copy(int iDestX, int iDestY, int iSourceX1, int iSourceY1, int iSourceX2, int iSourceY2);
 	void	Copy(SImageCopy* psCopy);
+
+	bool	CopiesRows(void) const;
+	bool	CopiesWholePixels(void) const;
+
+protected:
+	void	FindRowBlitter(void);
+	bool	MapBytes(void);
+	bool	CopyRows(SImageCopy* psCopy);
 };
 
 

@@ -60,6 +60,7 @@ bool CImageCopier::Init(Ptr<CImage> pSource, Ptr<CImage> pDest)
 	mpcSource = &pSource;
 	mpcDest = &pDest;
 	mbKillAccessors = true;
+	FindRowBlitter();
 
 	return (mpcSourceAccessor != NULL) && (mpcDestAccessor != NULL);
 }
@@ -76,6 +77,7 @@ void CImageCopier::Init(CImageAccessor* pcSourceAccessor, CImageAccessor* pcDest
 	mpcSource = pcSourceAccessor->GetImage();
 	mpcDest = pcDestAccessor->GetImage();
 	mbKillAccessors = false;
+	FindRowBlitter();
 }
 
 
@@ -85,6 +87,9 @@ void CImageCopier::Init(CImageAccessor* pcSourceAccessor, CImageAccessor* pcDest
 //////////////////////////////////////////////////////////////////////////
 void CImageCopier::Kill(void)
 {
+	mcByteMapped.Kill();
+	mpcRowBlitter = NULL;
+
 	if (mbKillAccessors)
 	{
 		if (mpcSourceAccessor)
@@ -103,6 +108,166 @@ void CImageCopier::Kill(void)
 	mpcDest = NULL;
 
 	CUnknown::Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The row blitter the two accessors allow: none unless every channel
+// copied is whole bytes of one type in both images.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageCopier::FindRowBlitter(void)
+{
+	mpcRowBlitter = NULL;
+	mcByteMapped.Init();
+	mcContext.Init();
+	if (MapBytes())
+	{
+		if (mcByteMapped.IsWholePixel(mcContext.miSourcePixelStride, mcContext.miDestPixelStride))
+		{
+			mpcRowBlitter = &mcContiguous;
+		}
+		else
+		{
+			mpcRowBlitter = &mcByteMapped;
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// mcByteMapped's map, from the two accessors' channels a pair at a time
+// (what the source's gets is what the dest's sets, in order): false
+// if a pair isn't whole bytes of one type, gotten and set as that type.  A
+// channel whose bytes are reversed in one image only is mapped backwards.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageCopier::MapBytes(void)
+{
+	CChannelsAccessor*		pcSourceChannels;
+	CChannelsAccessor*		pcDestChannels;
+	CArrayChannelAccessor*	pacSource;
+	CArrayChannelAccessor*	pacDest;
+	CChannelAccessor*		pcSource;
+	CChannelAccessor*		pcDest;
+	size					uiNumAccessors;
+	size					uiSize;
+	size					i;
+	size					uiByte;
+
+	if ((mpcSourceAccessor == NULL) || (mpcDestAccessor == NULL) || (mpcSource == NULL) || (mpcDest == NULL))
+	{
+		return false;
+	}
+
+	pcSourceChannels = mpcSourceAccessor->GetAccessor();
+	pcDestChannels = mpcDestAccessor->GetAccessor();
+	mcContext.miSourcePixelStride = pcSourceChannels->GetChannels()->GetByteStride();
+	mcContext.miDestPixelStride = pcDestChannels->GetChannels()->GetByteStride();
+	if ((mcContext.miSourcePixelStride == CHANNEL_NON_ALIGNED_BYTES) || (mcContext.miDestPixelStride == CHANNEL_NON_ALIGNED_BYTES))
+	{
+		return false;
+	}
+
+	pacSource = pcSourceChannels->GetAccessors();
+	pacDest = pcDestChannels->GetAccessors();
+	uiNumAccessors = pacSource->NumElements();
+	if ((uiNumAccessors == 0) || (uiNumAccessors != pacDest->NumElements()))
+	{
+		return false;
+	}
+
+	for (i = 0; i < uiNumAccessors; i++)
+	{
+		pcSource = pacSource->Get(i);
+		pcDest = pacDest->Get(i);
+		uiSize = pcSource->miChannelByteSize;
+		if ((uiSize == CHANNEL_NON_ALIGNED_BYTES) || (pcSource->miChannelByteOffset == CHANNEL_NON_ALIGNED_BYTES) || (pcDest->miChannelByteOffset == CHANNEL_NON_ALIGNED_BYTES))
+		{
+			return false;
+		}
+		if ((pcDest->miChannelByteSize != uiSize) || (pcSource->miAccessByteSize != uiSize) || (pcDest->miAccessByteSize != uiSize))
+		{
+			return false;
+		}
+		if ((pcSource->meAccessType != pcSource->meChannelType) || (pcDest->meAccessType != pcDest->meChannelType) || (pcSource->meChannelType != pcDest->meChannelType))
+		{
+			return false;
+		}
+
+		for (uiByte = 0; uiByte < uiSize; uiByte++)
+		{
+			if (pcSource->mbChannelReverse != pcDest->mbChannelReverse)
+			{
+				mcByteMapped.Add(pcSource->miChannelByteOffset + uiSize - 1 - uiByte, pcDest->miChannelByteOffset + uiByte);
+			}
+			else
+			{
+				mcByteMapped.Add(pcSource->miChannelByteOffset + uiByte, pcDest->miChannelByteOffset + uiByte);
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageCopier::CopiesRows(void) const
+{
+	return mpcRowBlitter != NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageCopier::CopiesWholePixels(void) const
+{
+	return mpcRowBlitter == &mcContiguous;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The copy by mpcRowBlitter, a row a call.  The images' data is read at
+// each copy: a caller may have moved it (the PNG reader's one row import
+// image).  False, with nothing copied, if the two images' data overlap:
+// an image into itself goes a pixel at a time from the first, and what
+// that does to pixels it has still to read is kept.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageCopier::CopyRows(SImageCopy* psCopy)
+{
+	CChannels*	pcSourceChannels;
+	CChannels*	pcDestChannels;
+	uint8*		puiSource;
+	uint8*		puiDest;
+	uint32		isy;
+
+	pcSourceChannels = mpcSourceAccessor->GetAccessor()->GetChannels();
+	pcDestChannels = mpcDestAccessor->GetAccessor()->GetChannels();
+	puiSource = (uint8*)pcSourceChannels->GetData();
+	puiDest = (uint8*)pcDestChannels->GetData();
+	if ((puiSource < puiDest + pcDestChannels->GetByteSize()) && (puiDest < puiSource + pcSourceChannels->GetByteSize()))
+	{
+		return false;
+	}
+
+	mcContext.miSourceWidth = mpcSourceAccessor->GetWidth();
+	mcContext.miDestWidth = mpcDestAccessor->GetWidth();
+	mcContext.miSourceRowStride = (lsize)mcContext.miSourceWidth * mcContext.miSourcePixelStride;
+	mcContext.miDestRowStride = (lsize)mcContext.miDestWidth * mcContext.miDestPixelStride;
+	for (isy = psCopy->uiSourceY1; isy < psCopy->uiSourceY2; isy++)
+	{
+		mpcRowBlitter->Copy(&mcContext, puiSource, puiDest, psCopy->uiDestX, psCopy->uiDestY + isy - psCopy->uiSourceY1, psCopy->uiSourceX1, psCopy->uiSourceX2, isy);
+	}
+	return true;
 }
 
 
@@ -168,6 +333,11 @@ void CImageCopier::Copy(SImageCopy* psCopy)
 	if (mpcDestAccessor->IsEmpty() || (!psCopy->bValid))
 	{
 		//There was no overlap between the channels in the images.
+		return;
+	}
+
+	if (mpcRowBlitter && CopyRows(psCopy))
+	{
 		return;
 	}
 

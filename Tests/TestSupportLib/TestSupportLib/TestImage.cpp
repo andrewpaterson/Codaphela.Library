@@ -289,7 +289,8 @@ void TestImageCopier(void)
 // copied into one of the dest's, and every byte of the dest must be what
 // copying a pixel at a time through the two images' accessors gives
 // (TestImageCopierPixels, which is how CImageCopier copies when no faster
-// way is right).
+// way is right).  Each pair says how the copier must copy it: a pixel at a
+// time, rows by the byte map, or rows of whole pixels.
 //
 //////////////////////////////////////////////////////////////////////////
 struct STestCopierChannel
@@ -297,6 +298,14 @@ struct STestCopierChannel
 	size			iChannel;
 	EPrimitiveType	eType;
 	bool			bReverse;
+};
+
+
+enum ETestCopierWay
+{
+	TCW_Pixels,
+	TCW_MappedRows,
+	TCW_WholeRows,
 };
 
 
@@ -392,7 +401,7 @@ static void TestImageCopierPixels(CImage* pcSource, CImage* pcDest, int iDestX, 
 // pixel at a time one, which started the same.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestImageCopierRect(const STestCopierChannel* pasSource, size uiNumSource, const STestCopierChannel* pasDest, size uiNumDest, int iDestX, int iDestY, int iSourceX1, int iSourceY1, int iSourceX2, int iSourceY2)
+static void TestImageCopierRect(const STestCopierChannel* pasSource, size uiNumSource, const STestCopierChannel* pasDest, size uiNumDest, ETestCopierWay eWay, int iDestX, int iDestY, int iSourceX1, int iSourceY1, int iSourceX2, int iSourceY2)
 {
 	CImage			cSource;
 	CImage			cExpected;
@@ -410,6 +419,8 @@ static void TestImageCopierRect(const STestCopierChannel* pasSource, size uiNumS
 	{
 		cCopier.Copy(iDestX, iDestY, iSourceX1, iSourceY1, iSourceX2, iSourceY2);
 	}
+	AssertBool(eWay != TCW_Pixels, cCopier.CopiesRows());
+	AssertBool(eWay == TCW_WholeRows, cCopier.CopiesWholePixels());
 	cCopier.Kill();
 
 	AssertMemory(cExpected.GetData(), cDest.GetData(), (size)cDest.GetByteSize());
@@ -426,23 +437,23 @@ static void TestImageCopierRect(const STestCopierChannel* pasSource, size uiNumS
 // and parts that go off each of the dest's edges or miss it.
 //
 //////////////////////////////////////////////////////////////////////////
-static void TestImageCopierPair(const STestCopierChannel* pasSource, size uiNumSource, const STestCopierChannel* pasDest, size uiNumDest)
+static void TestImageCopierPair(const STestCopierChannel* pasSource, size uiNumSource, const STestCopierChannel* pasDest, size uiNumDest, ETestCopierWay eWay)
 {
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 0, 0, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 1, 2, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 2, 1, 1, 1, 4, 3);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 3, 2, 2, 0, 3, 1);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, -2, -1, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 4, 4, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 6, 5, 1, 1, 5, 4);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 7, 0, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 0, 6, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, -5, 0, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
-	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, 0, 0, 3, 2, 3, 4);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 0, 0, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 1, 2, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 2, 1, 1, 1, 4, 3);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 3, 2, 2, 0, 3, 1);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, -2, -1, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 4, 4, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 6, 5, 1, 1, 5, 4);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 7, 0, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 0, 6, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, -5, 0, 0, 0, TEST_COPIER_SOURCE_WIDTH, TEST_COPIER_SOURCE_HEIGHT);
+	TestImageCopierRect(pasSource, uiNumSource, pasDest, uiNumDest, eWay, 0, 0, 3, 2, 3, 4);
 }
 
 
-#define TEST_COPIER_PAIR(asSource, asDest)	TestImageCopierPair(asSource, sizeof(asSource) / sizeof(STestCopierChannel), asDest, sizeof(asDest) / sizeof(STestCopierChannel))
+#define TEST_COPIER_PAIR(asSource, asDest, eWay)	TestImageCopierPair(asSource, sizeof(asSource) / sizeof(STestCopierChannel), asDest, sizeof(asDest) / sizeof(STestCopierChannel), eWay)
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -474,60 +485,60 @@ void TestImageCopierLayouts(void)
 		STestCopierChannel	asNormals[] = { { IMAGE_NORMAL_X, PT_float32, false }, { IMAGE_NORMAL_Y, PT_float32, false }, { IMAGE_NORMAL_Z, PT_float32, false } };
 
 		//The same layout.
-		TEST_COPIER_PAIR(asRGB8, asRGB8);
-		TEST_COPIER_PAIR(asARGB8, asARGB8);
-		TEST_COPIER_PAIR(asGrey8, asGrey8);
-		TEST_COPIER_PAIR(asRGB16, asRGB16);
-		TEST_COPIER_PAIR(asRGB16Reversed, asRGB16Reversed);
-		TEST_COPIER_PAIR(asMixed, asMixed);
+		TEST_COPIER_PAIR(asRGB8, asRGB8, TCW_WholeRows);
+		TEST_COPIER_PAIR(asARGB8, asARGB8, TCW_WholeRows);
+		TEST_COPIER_PAIR(asGrey8, asGrey8, TCW_WholeRows);
+		TEST_COPIER_PAIR(asRGB16, asRGB16, TCW_WholeRows);
+		TEST_COPIER_PAIR(asRGB16Reversed, asRGB16Reversed, TCW_WholeRows);
+		TEST_COPIER_PAIR(asMixed, asMixed, TCW_WholeRows);
 
 		//The same channels in another order: a PNG's RGBA into the image it is read as.
-		TEST_COPIER_PAIR(asRGBA8, asARGB8);
-		TEST_COPIER_PAIR(asARGB8, asRGBA8);
-		TEST_COPIER_PAIR(asRGB8, asBGR8);
-		TEST_COPIER_PAIR(asMixed, asMixedOtherOrder);
-		TEST_COPIER_PAIR(asMixedOtherOrder, asMixed);
+		TEST_COPIER_PAIR(asRGBA8, asARGB8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asARGB8, asRGBA8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGB8, asBGR8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asMixed, asMixedOtherOrder, TCW_MappedRows);
+		TEST_COPIER_PAIR(asMixedOtherOrder, asMixed, TCW_MappedRows);
 
 		//A dest with fewer channels, and with more, which are left as they were.
-		TEST_COPIER_PAIR(asRGBA8, asRGB8);
-		TEST_COPIER_PAIR(asARGB8, asRGB8);
-		TEST_COPIER_PAIR(asRGB8, asARGB8);
-		TEST_COPIER_PAIR(asRGB8, asRGBA8);
-		TEST_COPIER_PAIR(asRGB8, asMaskRGBSpecular8);
-		TEST_COPIER_PAIR(asMaskRGBSpecular8, asRGB8);
-		TEST_COPIER_PAIR(asMaskRGBSpecular8, asBGR8);
-		TEST_COPIER_PAIR(asGreyA8, asARGB8);
-		TEST_COPIER_PAIR(asGrey8, asGreyA8);
-		TEST_COPIER_PAIR(asGreyA8, asGrey8);
+		TEST_COPIER_PAIR(asRGBA8, asRGB8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asARGB8, asRGB8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGB8, asARGB8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGB8, asRGBA8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGB8, asMaskRGBSpecular8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asMaskRGBSpecular8, asRGB8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asMaskRGBSpecular8, asBGR8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asGreyA8, asARGB8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asGrey8, asGreyA8, TCW_MappedRows);
+		TEST_COPIER_PAIR(asGreyA8, asGrey8, TCW_MappedRows);
 
 		//No channel of the source's in the dest.
-		TEST_COPIER_PAIR(asGrey8, asRGB8);
-		TEST_COPIER_PAIR(asNormals, asARGB8);
+		TEST_COPIER_PAIR(asGrey8, asRGB8, TCW_Pixels);
+		TEST_COPIER_PAIR(asNormals, asARGB8, TCW_Pixels);
 
 		//Samples whose bytes are reversed, in the source, the dest and both: a PNG's 16 bit samples.
-		TEST_COPIER_PAIR(asRGB16Reversed, asRGB16);
-		TEST_COPIER_PAIR(asRGB16, asRGB16Reversed);
-		TEST_COPIER_PAIR(asRGBA16Reversed, asARGB16);
-		TEST_COPIER_PAIR(asARGB16, asRGBA16Reversed);
-		TEST_COPIER_PAIR(asRGB16HalfReversed, asRGB16);
-		TEST_COPIER_PAIR(asRGB16Reversed, asRGB16HalfReversed);
+		TEST_COPIER_PAIR(asRGB16Reversed, asRGB16, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGB16, asRGB16Reversed, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGBA16Reversed, asARGB16, TCW_MappedRows);
+		TEST_COPIER_PAIR(asARGB16, asRGBA16Reversed, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGB16HalfReversed, asRGB16, TCW_MappedRows);
+		TEST_COPIER_PAIR(asRGB16Reversed, asRGB16HalfReversed, TCW_MappedRows);
 
 		//Another type for a channel.
-		TEST_COPIER_PAIR(asRGB8, asRGB16);
-		TEST_COPIER_PAIR(asRGB16, asRGB8);
-		TEST_COPIER_PAIR(asRGB16Reversed, asRGB8);
-		TEST_COPIER_PAIR(asRGB8, asRGBFloat);
-		TEST_COPIER_PAIR(asRGBFloat, asARGB8);
-		TEST_COPIER_PAIR(asRGBA8, asRGB16Reversed);
+		TEST_COPIER_PAIR(asRGB8, asRGB16, TCW_Pixels);
+		TEST_COPIER_PAIR(asRGB16, asRGB8, TCW_Pixels);
+		TEST_COPIER_PAIR(asRGB16Reversed, asRGB8, TCW_Pixels);
+		TEST_COPIER_PAIR(asRGB8, asRGBFloat, TCW_Pixels);
+		TEST_COPIER_PAIR(asRGBFloat, asARGB8, TCW_Pixels);
+		TEST_COPIER_PAIR(asRGBA8, asRGB16Reversed, TCW_Pixels);
 
 		//Channels of bits.
-		TEST_COPIER_PAIR(asRGBNybbles, asRGB8);
-		TEST_COPIER_PAIR(asRGB8, asRGBNybbles);
-		TEST_COPIER_PAIR(asRGBNybbles, asRGBNybbles);
-		TEST_COPIER_PAIR(asGreyBit, asGrey8);
-		TEST_COPIER_PAIR(asGrey8, asGreyBit);
-		TEST_COPIER_PAIR(asGreyCrumb, asGreyA8);
-		TEST_COPIER_PAIR(asGreyA8, asGreyCrumb);
+		TEST_COPIER_PAIR(asRGBNybbles, asRGB8, TCW_Pixels);
+		TEST_COPIER_PAIR(asRGB8, asRGBNybbles, TCW_Pixels);
+		TEST_COPIER_PAIR(asRGBNybbles, asRGBNybbles, TCW_Pixels);
+		TEST_COPIER_PAIR(asGreyBit, asGrey8, TCW_Pixels);
+		TEST_COPIER_PAIR(asGrey8, asGreyBit, TCW_Pixels);
+		TEST_COPIER_PAIR(asGreyCrumb, asGreyA8, TCW_Pixels);
+		TEST_COPIER_PAIR(asGreyA8, asGreyCrumb, TCW_Pixels);
 	}
 	ObjectsFlush();
 	ObjectsKill();
@@ -584,6 +595,8 @@ void TestImageCopierMovedSource(void)
 		AssertTrue(cRow.EndChange());
 
 		AssertTrue(cCopier.Init(&cRow, &cDest));
+		AssertTrue(cCopier.CopiesRows());
+		AssertFalse(cCopier.CopiesWholePixels());
 		for (y = 0; y < TEST_COPIER_DEST_HEIGHT; y++)
 		{
 			cRow.SetData(auiRows[y]);
@@ -606,7 +619,8 @@ void TestImageCopierMovedSource(void)
 //
 // An image copied into itself, the copy over what is still to be read:
 // the pixels go one at a time from the first, so a copy to the right or
-// down repeats what it has written.
+// down repeats what it has written.  The copier would copy whole rows,
+// and doesn't when the two images' data overlap.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageCopierIntoItself(void)
@@ -628,6 +642,7 @@ void TestImageCopierIntoItself(void)
 			TestImageCopierPixels(&cExpected, &cExpected, aaiCopies[i][0], aaiCopies[i][1], aaiCopies[i][2], aaiCopies[i][3], aaiCopies[i][4], aaiCopies[i][5]);
 
 			AssertTrue(cCopier.Init(&cImage, &cImage));
+			AssertTrue(cCopier.CopiesWholePixels());
 			cCopier.Copy(aaiCopies[i][0], aaiCopies[i][1], aaiCopies[i][2], aaiCopies[i][3], aaiCopies[i][4], aaiCopies[i][5]);
 			cCopier.Kill();
 

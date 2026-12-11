@@ -1086,6 +1086,9 @@
     <ClInclude Include="ImageRowBlitterByteAlignedOpaque.h">
       <Filter>Source\Image\Blitter\Types\Opaque</Filter>
     </ClInclude>
+    <ClInclude Include="ImageRowBlitterByteMapped.h">
+      <Filter>Source\Image\Blitter\Types\Opaque</Filter>
+    </ClInclude>
     <ClInclude Include="ImageRowBlitterContiguous.h">
       <Filter>Source\Image\Blitter\Types\Opaque</Filter>
     </ClInclude>
@@ -1929,6 +1932,9 @@
       <Filter>Source\Image\IO\Common</Filter>
     </ClCompile>
     <ClCompile Include="ImageRowBlitterByteAlignedOpaque.cpp">
+      <Filter>Source\Image\Blitter\Types\Opaque</Filter>
+    </ClCompile>
+    <ClCompile Include="ImageRowBlitterByteMapped.cpp">
       <Filter>Source\Image\Blitter\Types\Opaque</Filter>
     </ClCompile>
     <ClCompile Include="ImageRowBlitterContiguous.cpp">
