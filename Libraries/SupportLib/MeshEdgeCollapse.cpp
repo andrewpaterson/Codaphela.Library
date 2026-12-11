@@ -48,6 +48,14 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //A face can't turn further than this, about 78 degrees, in one collapse.
 #define MESH_EDGE_COLLAPSE_MIN_COSINE		0.2
 
+//What a corner is, from the seams in its UVs and normals at it, worked out once at the start; a join leaves the corner it
+//keeps what it was.  A Free corner has no seam at it, so one UV in each layer and one normal, and can join another at a
+//new place.  A Seam corner has two, a seam running through it, and can only go along one of them into a Seam or Fixed
+//corner.  A Fixed corner, where seams meet or end or a seam meets an open edge, never goes.
+#define MESH_EDGE_COLLAPSE_FREE		0
+#define MESH_EDGE_COLLAPSE_SEAM		1
+#define MESH_EDGE_COLLAPSE_FIXED	2
+
 
 //The sum over a corner's planes of the square of the distance from them, x'Ax - 2b'x + c, and the sum over the points it
 //started from of the square of the distance from them.  A corner's error comes from the planes alone, and they are summed
@@ -81,6 +89,7 @@ struct SMeshEdgeCollapseVertex
 	int							iFirstFaceCorner;	//A list through aiNextFaceCorner, -1 at its end.
 	int							iStamp;				//Changes when it does, so that candidates for what it was are ignored.
 	int							iMark;
+	int							iKind;				//MESH_EDGE_COLLAPSE_FREE, _SEAM or _FIXED.
 };
 
 
@@ -118,6 +127,16 @@ struct SMeshEdgeCollapseWeight
 };
 
 
+//The UV in one layer that a corner joined at a new place gets: none if its faces have none in that layer.  iIndex is one
+//there already when every corner it's mixed from has that one, else -1 for a new one.
+struct SMeshEdgeCollapseUV
+{
+	SFloat32Vec2	sUV;
+	int				iIndex;
+	bool			bUV;
+};
+
+
 struct SMeshEdgeCollapseCandidate
 {
 	float64	fCost;
@@ -133,6 +152,7 @@ typedef CArrayTemplate<SMeshEdgeCollapseFace>		CArrayMeshEdgeCollapseFace;
 typedef CArrayTemplate<SMeshEdgeCollapseEdge>		CArrayMeshEdgeCollapseEdge;
 typedef CArrayTemplate<SMeshEdgeCollapseCandidate>	CArrayMeshEdgeCollapseCandidate;
 typedef CArrayTemplate<SMeshEdgeCollapseWeight>		CArrayMeshEdgeCollapseWeight;
+typedef CArrayTemplate<SMeshEdgeCollapseUV>			CArrayMeshEdgeCollapseUV;
 
 
 //What's known about a mesh as its edges collapse.
@@ -153,6 +173,17 @@ struct SMeshEdgeCollapse
 	bool							bSkin;
 	bool							bMaterials;
 	bool							bDetails;  //Whether which end of an edge stays matters, as its corner's details stay with it.
+
+	CArrayMeshUVLayer				acUVLayers;  //The UV layers as they change, when the mesh has UVs.  A UV is added, never changed.
+	CArrayLargeFloat32Vec3			asNormals;  //The normals as they change, when the mesh has corner normals, flat ones first.
+	CArrayMeshFaceNormal			asNormalFaces;
+	CArrayMeshEdgeCollapseUV		asNewUVs;  //For each layer, the UV of a corner about to be joined at a new place.
+	SFloat32Vec3					sNewNormal;
+	int								iNewNormal;  //One there already that's the same, as for a UV, or -1.
+	bool							bNewNormal;  //false when its faces keep their flat normals there.
+	bool							bUVs;
+	bool							bNormals;
+	bool							bKinds;  //Whether UVs or corner normals make seams, so that corners have kinds.
 
 	int								iMark;
 	int								iNumCollapses;
@@ -400,6 +431,215 @@ static float64 MeshEdgeCollapseWeightChange(CMeshSkinVert* pcVert1, CMeshSkinVer
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Which of a face's corners iVertex is, or -1.
+//
+//////////////////////////////////////////////////////////////////////////
+static int MeshEdgeCollapseCornerOf(SMeshEdgeCollapseFace* psFace, int iVertex)
+{
+	int	k;
+
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		if (psFace->aiVertex[k] == iVertex)
+		{
+			return k;
+		}
+	}
+	return -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two face corners have the same UV in every layer and the same normal.
+// They're compared by value, exactly, as equal values with different indices
+// are the same.  No UVs and the flat normal are values of their own.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseSameDetails(SMeshEdgeCollapse* ps, int iFace1, int iCorner1, int iFace2, int iCorner2)
+{
+	CMeshUVLayer*	pcLayer;
+	SMeshUVFace*	psUVFace1;
+	SMeshUVFace*	psUVFace2;
+	SFloat32Vec2*	psUV1;
+	SFloat32Vec2*	psUV2;
+	SFloat32Vec3*	psNormal1;
+	SFloat32Vec3*	psNormal2;
+	int				iIndex1;
+	int				iIndex2;
+	size			uiLayer;
+
+	if (ps->bUVs)
+	{
+		for (uiLayer = 0; uiLayer < ps->acUVLayers.NumElements(); uiLayer++)
+		{
+			pcLayer = ps->acUVLayers.Get(uiLayer);
+			psUVFace1 = pcLayer->mcFaces.Get(iFace1);
+			psUVFace2 = pcLayer->mcFaces.Get(iFace2);
+			iIndex1 = (psUVFace1->aiUVs[0] >= 0) ? psUVFace1->aiUVs[iCorner1] : -1;
+			iIndex2 = (psUVFace2->aiUVs[0] >= 0) ? psUVFace2->aiUVs[iCorner2] : -1;
+			if (iIndex1 != iIndex2)
+			{
+				if ((iIndex1 < 0) || (iIndex2 < 0))
+				{
+					return false;
+				}
+				psUV1 = pcLayer->mcUVs.Get(iIndex1);
+				psUV2 = pcLayer->mcUVs.Get(iIndex2);
+				if ((psUV1->x != psUV2->x) || (psUV1->y != psUV2->y))
+				{
+					return false;
+				}
+			}
+		}
+	}
+
+	if (ps->bNormals)
+	{
+		iIndex1 = ps->asNormalFaces.Get(iFace1)->aiCornerNormals[iCorner1];
+		iIndex2 = ps->asNormalFaces.Get(iFace2)->aiCornerNormals[iCorner2];
+		if (iIndex1 != iIndex2)
+		{
+			if ((iIndex1 < 0) || (iIndex2 < 0))
+			{
+				return false;
+			}
+			psNormal1 = ps->asNormals.Get(iIndex1);
+			psNormal2 = ps->asNormals.Get(iIndex2);
+			if ((psNormal1->x != psNormal2->x) || (psNormal1->y != psNormal2->y) || (psNormal1->z != psNormal2->z))
+			{
+				return false;
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether two faces with iVertex in them have the same details there.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseSameAt(SMeshEdgeCollapse* ps, int iFace1, int iFace2, int iVertex)
+{
+	return MeshEdgeCollapseSameDetails(ps, iFace1, MeshEdgeCollapseCornerOf(ps->asFaces.Get(iFace1), iVertex), iFace2, MeshEdgeCollapseCornerOf(ps->asFaces.Get(iFace2), iVertex));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The faces with both iVertex1 and iVertex2 in them, the first iMax of them,
+// and how many there are.
+//
+//////////////////////////////////////////////////////////////////////////
+static int MeshEdgeCollapseEdgeFaces(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, int* paiFaces, int iMax)
+{
+	SMeshEdgeCollapseFace*	psFace;
+	int						iFaceCorner;
+	int						iNumFaces;
+
+	iNumFaces = 0;
+	iFaceCorner = ps->asVertices.Get(iVertex1)->iFirstFaceCorner;
+	while (iFaceCorner >= 0)
+	{
+		psFace = ps->asFaces.Get(iFaceCorner / NUM_FACE_CORNERS);
+		if ((psFace->aiVertex[0] >= 0) && (MeshEdgeCollapseCornerOf(psFace, iVertex2) >= 0))
+		{
+			if (iNumFaces < iMax)
+			{
+				paiFaces[iNumFaces] = iFaceCorner / NUM_FACE_CORNERS;
+			}
+			iNumFaces++;
+		}
+		iFaceCorner = psFace->aiNextFaceCorner[iFaceCorner % NUM_FACE_CORNERS];
+	}
+	return iNumFaces;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether iGo can join iKeep where iKeep is.  A Free corner can go into any
+// corner but across a seam that ends there; a Seam corner only along its seam,
+// into a Seam or Fixed corner; and a Fixed corner never.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseCanGo(SMeshEdgeCollapse* ps, int iGo, int iKeep)
+{
+	int	aiFaces[2];
+	int	iKind;
+	int	iKeepKind;
+	int	iNumFaces;
+
+	iKind = ps->asVertices.Get(iGo)->iKind;
+	iKeepKind = ps->asVertices.Get(iKeep)->iKind;
+	if (iKind == MESH_EDGE_COLLAPSE_FIXED)
+	{
+		return false;
+	}
+
+	iNumFaces = MeshEdgeCollapseEdgeFaces(ps, iGo, iKeep, aiFaces, 2);
+	if (iKind == MESH_EDGE_COLLAPSE_FREE)
+	{
+		//A Free corner's faces are all on one side of iKeep's seams, so the edge mustn't be one of them.
+		return (iKeepKind == MESH_EDGE_COLLAPSE_FREE) || (iNumFaces != 2) || MeshEdgeCollapseSameAt(ps, aiFaces[0], aiFaces[1], iKeep);
+	}
+	return (iKeepKind != MESH_EDGE_COLLAPSE_FREE) && (iNumFaces == 2) && !MeshEdgeCollapseSameAt(ps, aiFaces[0], aiFaces[1], iGo);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseBothFree(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2)
+{
+	return (ps->asVertices.Get(iVertex1)->iKind == MESH_EDGE_COLLAPSE_FREE) && (ps->asVertices.Get(iVertex2)->iKind == MESH_EDGE_COLLAPSE_FREE);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Where an edge with an end that isn't Free can join: at whichever end the
+// other can go into, the one that changes the shape least of those.  False if
+// neither can.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseCornerPoint(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, SMeshEdgeCollapseQuadric* psQuadric, SFloat64Vec3* psPoint)
+{
+	SFloat64Vec3*	psPosition;
+	float64			fError;
+	float64			fBest;
+	bool			bFound;
+	int				iKeep;
+	int				iGo;
+	int				i;
+
+	bFound = false;
+	fBest = 0.0;
+	for (i = 0; i < 2; i++)
+	{
+		iKeep = (i == 0) ? iVertex1 : iVertex2;
+		iGo = (i == 0) ? iVertex2 : iVertex1;
+		if (MeshEdgeCollapseCanGo(ps, iGo, iKeep))
+		{
+			psPosition = &ps->asVertices.Get(iKeep)->sPosition;
+			fError = MeshEdgeCollapseQuadricPlaneError(psQuadric, psPosition);
+			if (!bFound || (fError < fBest))
+			{
+				bFound = true;
+				fBest = fError;
+				*psPoint = *psPosition;
+			}
+		}
+	}
+	return bFound;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The cheapest first, and the lowest numbered first of those the same.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -420,7 +660,8 @@ static bool MeshEdgeCollapseIsBefore(SMeshEdgeCollapseCandidate* ps1, SMeshEdgeC
 //////////////////////////////////////////////////////////////////////////
 //
 // An edge that would move a corner too far isn't a candidate, until one of its
-// ends changes.  The heap's array isn't shrunk as it empties, as it fills again.
+// ends changes.  It's costed where it will join.  The heap's array isn't shrunk
+// as it empties, as it fills again.
 //
 //////////////////////////////////////////////////////////////////////////
 static void MeshEdgeCollapsePush(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2)
@@ -439,6 +680,13 @@ static void MeshEdgeCollapsePush(SMeshEdgeCollapse* ps, int iVertex1, int iVerte
 	}
 
 	MeshEdgeCollapseBestPosition(ps, iVertex1, iVertex2, &sQuadric, &sPoint);
+	if (ps->bKinds && !MeshEdgeCollapseBothFree(ps, iVertex1, iVertex2))
+	{
+		if (!MeshEdgeCollapseCornerPoint(ps, iVertex1, iVertex2, &sQuadric, &sPoint))
+		{
+			return;
+		}
+	}
 	fPlaneError = MeshEdgeCollapseQuadricPlaneError(&sQuadric, &sPoint);
 	if (fPlaneError > ps->fMaxErrorSquared)
 	{
@@ -1089,16 +1337,15 @@ static float64 MeshEdgeCollapseWeightChangeAt(SMeshEdgeCollapse* ps, int iVertex
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The weights a join at psPoint gives the corner: those of the end that stays
-// where it is, or where psPoint is on the surface mixed.  Whether the weights
-// where either end was change by no more than the limit, so that corners on
-// either side of a joint keep it where it was, not only those either side of
-// it apart.
+// The weights a join at psPoint gives the corner: where psPoint is on the
+// surface, psPlace, mixed; or with no place those of the end that stays where
+// it is.  Whether the weights where either end was change by no more than the
+// limit, so that corners on either side of a joint keep it where it was, not
+// only those either side of it apart.
 //
 //////////////////////////////////////////////////////////////////////////
-static bool MeshEdgeCollapseSkinKeeps(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, int iKeep, SFloat64Vec3* psPoint, bool bNewPlace, CMeshSkinVert* pcWeights)
+static bool MeshEdgeCollapseSkinKeeps(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, int iKeep, SFloat64Vec3* psPoint, SMeshEdgeCollapsePlace* psPlace, CMeshSkinVert* pcWeights)
 {
-	SMeshEdgeCollapsePlace	sPlace;
 	SMeshEdgeCollapseFace*	psFace;
 	CMeshSkinVert*			apcCorners[NUM_FACE_CORNERS];
 	int						k;
@@ -1108,19 +1355,14 @@ static bool MeshEdgeCollapseSkinKeeps(SMeshEdgeCollapse* ps, int iVertex1, int i
 		return true;
 	}
 
-	sPlace.iFace = -1;
-	if (bNewPlace)
+	if (psPlace != NULL)
 	{
-		MeshEdgeCollapseFindPlace(ps, iVertex1, iVertex2, psPoint, &sPlace);
-	}
-	if (sPlace.iFace >= 0)
-	{
-		psFace = ps->asFaces.Get(sPlace.iFace);
+		psFace = ps->asFaces.Get(psPlace->iFace);
 		for (k = 0; k < NUM_FACE_CORNERS; k++)
 		{
 			apcCorners[k] = ps->acSkinVerts.Get(psFace->aiVertex[k]);
 		}
-		MeshEdgeCollapseMixWeights(apcCorners, sPlace.afWeights, pcWeights);
+		MeshEdgeCollapseMixWeights(apcCorners, psPlace->afWeights, pcWeights);
 	}
 	else
 	{
@@ -1129,6 +1371,385 @@ static bool MeshEdgeCollapseSkinKeeps(SMeshEdgeCollapse* ps, int iVertex1, int i
 
 	return (MeshEdgeCollapseWeightChangeAt(ps, iVertex1, iVertex2, psPoint, pcWeights, &ps->asVertices.Get(iVertex1)->sPosition, ps->acSkinVerts.Get(iVertex1)) <= ps->fMaxWeightChange) &&
 		(MeshEdgeCollapseWeightChangeAt(ps, iVertex1, iVertex2, psPoint, pcWeights, &ps->asVertices.Get(iVertex2)->sPosition, ps->acSkinVerts.Get(iVertex2)) <= ps->fMaxWeightChange);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The index that every corner of a face that psPlace mixes has, or -1 if they
+// differ or have none.
+//
+//////////////////////////////////////////////////////////////////////////
+static int MeshEdgeCollapseSharedIndex(int* paiIndices, SMeshEdgeCollapsePlace* psPlace)
+{
+	int	iIndex;
+	int	k;
+
+	iIndex = -1;
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		if (psPlace->afWeights[k] != 0.0)
+		{
+			if ((paiIndices[k] < 0) || ((iIndex >= 0) && (paiIndices[k] != iIndex)))
+			{
+				return -1;
+			}
+			iIndex = paiIndices[k];
+		}
+	}
+	return iIndex;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The UVs and normal of a corner about to be joined at a new place: those of
+// the face it's on, psPlace, mixed as it says.  The normal is made a unit long.
+// Where both corners' faces have their flat normals the joined corner's do.
+// Mixed from one value, the value is the one there already.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshEdgeCollapseNewDetails(SMeshEdgeCollapse* ps, int iVertex1, int iVertex2, SMeshEdgeCollapsePlace* psPlace)
+{
+	CMeshUVLayer*			pcLayer;
+	SMeshUVFace*			psUVFace;
+	SMeshNormalFace*		psNormalFace;
+	SMeshEdgeCollapseFace*	psFace;
+	SMeshEdgeCollapseUV*	psNew;
+	SFloat32Vec2*			psUV;
+	SFloat32Vec3*			psNormal;
+	SFloat64Vec3			sNormal;
+	float64					fU;
+	float64					fV;
+	float64					fLength;
+	int						aiFaces[1];
+	int						iIndex;
+	int						k;
+	size					uiLayer;
+
+	for (uiLayer = 0; uiLayer < ps->asNewUVs.NumElements(); uiLayer++)
+	{
+		pcLayer = ps->acUVLayers.Get(uiLayer);
+		psUVFace = pcLayer->mcFaces.Get(psPlace->iFace);
+		psNew = ps->asNewUVs.Get(uiLayer);
+		psNew->bUV = (psUVFace->aiUVs[0] >= 0);
+		psNew->iIndex = psNew->bUV ? MeshEdgeCollapseSharedIndex(psUVFace->aiUVs, psPlace) : -1;
+		fU = 0.0;
+		fV = 0.0;
+		if (psNew->bUV)
+		{
+			for (k = 0; k < NUM_FACE_CORNERS; k++)
+			{
+				psUV = pcLayer->mcUVs.Get(psUVFace->aiUVs[k]);
+				fU += psPlace->afWeights[k] * psUV->x;
+				fV += psPlace->afWeights[k] * psUV->y;
+			}
+		}
+		psNew->sUV.x = (float32)fU;
+		psNew->sUV.y = (float32)fV;
+	}
+
+	ps->bNewNormal = false;
+	ps->iNewNormal = -1;
+	if (!ps->bNormals)
+	{
+		return;
+	}
+	if (MeshEdgeCollapseEdgeFaces(ps, iVertex1, iVertex2, aiFaces, 1) > 0)
+	{
+		psFace = ps->asFaces.Get(aiFaces[0]);
+		psNormalFace = ps->asNormalFaces.Get(aiFaces[0]);
+		ps->bNewNormal = (psNormalFace->aiCornerNormals[MeshEdgeCollapseCornerOf(psFace, iVertex1)] >= 0) ||
+			(psNormalFace->aiCornerNormals[MeshEdgeCollapseCornerOf(psFace, iVertex2)] >= 0);
+	}
+	if (!ps->bNewNormal)
+	{
+		return;
+	}
+
+	psNormalFace = ps->asNormalFaces.Get(psPlace->iFace);
+	ps->iNewNormal = MeshEdgeCollapseSharedIndex(psNormalFace->aiCornerNormals, psPlace);
+	sNormal.Init(0.0, 0.0, 0.0);
+	for (k = 0; k < NUM_FACE_CORNERS; k++)
+	{
+		iIndex = psNormalFace->aiCornerNormals[k];
+		psNormal = ps->asNormals.Get((iIndex >= 0) ? iIndex : psPlace->iFace);
+		sNormal.x += psPlace->afWeights[k] * psNormal->x;
+		sNormal.y += psPlace->afWeights[k] * psNormal->y;
+		sNormal.z += psPlace->afWeights[k] * psNormal->z;
+	}
+	fLength = sqrt(Float64Vec3Dot(&sNormal, &sNormal));
+	if (fLength > 0.0)
+	{
+		ps->sNewNormal.x = (float32)(sNormal.x / fLength);
+		ps->sNewNormal.y = (float32)(sNormal.y / fLength);
+		ps->sNewNormal.z = (float32)(sNormal.z / fLength);
+	}
+	else
+	{
+		ps->bNewNormal = false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Which of the faces on the edge from iGo to iKeep is on the same side of any
+// seam at iGo as iFace: the one with the same details there.  Its details at
+// iKeep are what iFace gets there when iGo joins iKeep where iKeep is.
+//
+//////////////////////////////////////////////////////////////////////////
+static int MeshEdgeCollapseSideFace(SMeshEdgeCollapse* ps, int iGo, int iKeep, int iFace)
+{
+	int	aiFaces[2];
+	int	iNumFaces;
+	int	i;
+
+	iNumFaces = MeshEdgeCollapseEdgeFaces(ps, iGo, iKeep, aiFaces, 2);
+	iNumFaces = (iNumFaces > 2) ? 2 : iNumFaces;
+	for (i = 0; i < iNumFaces; i++)
+	{
+		if (MeshEdgeCollapseSameAt(ps, iFace, aiFaces[i], iGo))
+		{
+			return aiFaces[i];
+		}
+	}
+	return (iNumFaces > 0) ? aiFaces[0] : -1;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Twice the signed area of a UV triangle.
+//
+//////////////////////////////////////////////////////////////////////////
+static float64 MeshEdgeCollapseUVArea(SFloat32Vec2** apsUVs)
+{
+	return ((float64)apsUVs[1]->x - apsUVs[0]->x) * ((float64)apsUVs[2]->y - apsUVs[0]->y) - ((float64)apsUVs[2]->x - apsUVs[0]->x) * ((float64)apsUVs[1]->y - apsUVs[0]->y);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether every face a join changes, but those on the edge, keeps the winding
+// of its UV triangle in each layer and some area, so that the texture doesn't
+// turn over where the face doesn't.  One with no area to start with has no
+// winding to keep.  At a new place the faces at both ends change; otherwise
+// only iGo's.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseUVsKeepFacing(SMeshEdgeCollapse* ps, int iKeep, int iGo, bool bNewPlace)
+{
+	SMeshEdgeCollapseFace*	psFace;
+	CMeshUVLayer*			pcLayer;
+	SMeshUVFace*			psUVFace;
+	SMeshUVFace*			psSideUVFace;
+	SFloat32Vec2*			apsUVs[NUM_FACE_CORNERS];
+	SFloat32Vec2*			psNew;
+	float64					fOld;
+	float64					fNew;
+	size					uiLayer;
+	int						iFaceCorner;
+	int						iFace;
+	int						iSide;
+	int						iCorner;
+	int						iEnd;
+	int						iVertex;
+	int						iOther;
+	int						k;
+
+	if (!ps->bUVs)
+	{
+		return true;
+	}
+
+	for (iEnd = 0; iEnd < (bNewPlace ? 2 : 1); iEnd++)
+	{
+		iVertex = (iEnd == 0) ? iGo : iKeep;
+		iOther = (iEnd == 0) ? iKeep : iGo;
+		iFaceCorner = ps->asVertices.Get(iVertex)->iFirstFaceCorner;
+		while (iFaceCorner >= 0)
+		{
+			iFace = iFaceCorner / NUM_FACE_CORNERS;
+			iCorner = iFaceCorner % NUM_FACE_CORNERS;
+			psFace = ps->asFaces.Get(iFace);
+			iFaceCorner = psFace->aiNextFaceCorner[iCorner];
+			if ((psFace->aiVertex[0] < 0) || (MeshEdgeCollapseCornerOf(psFace, iOther) >= 0))
+			{
+				continue;
+			}
+
+			iSide = bNewPlace ? -1 : MeshEdgeCollapseSideFace(ps, iGo, iKeep, iFace);
+			for (uiLayer = 0; uiLayer < ps->acUVLayers.NumElements(); uiLayer++)
+			{
+				pcLayer = ps->acUVLayers.Get(uiLayer);
+				psUVFace = pcLayer->mcFaces.Get(iFace);
+				if (psUVFace->aiUVs[0] < 0)
+				{
+					continue;
+				}
+
+				if (bNewPlace)
+				{
+					if (!ps->asNewUVs.Get(uiLayer)->bUV)
+					{
+						return false;
+					}
+					psNew = &ps->asNewUVs.Get(uiLayer)->sUV;
+				}
+				else
+				{
+					if (iSide < 0)
+					{
+						return false;
+					}
+					psSideUVFace = pcLayer->mcFaces.Get(iSide);
+					if (psSideUVFace->aiUVs[0] < 0)
+					{
+						return false;
+					}
+					psNew = pcLayer->mcUVs.Get(psSideUVFace->aiUVs[MeshEdgeCollapseCornerOf(ps->asFaces.Get(iSide), iKeep)]);
+				}
+
+				for (k = 0; k < NUM_FACE_CORNERS; k++)
+				{
+					apsUVs[k] = pcLayer->mcUVs.Get(psUVFace->aiUVs[k]);
+				}
+				fOld = MeshEdgeCollapseUVArea(apsUVs);
+				apsUVs[iCorner] = psNew;
+				fNew = MeshEdgeCollapseUVArea(apsUVs);
+				if ((fOld != 0.0) && !(fOld * fNew > 0.0))
+				{
+					return false;
+				}
+			}
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Gives the faces that stay at a join their UVs and normals at the joined
+// corner, before iGo's faces move to iKeep.  At a new place every face at
+// either end gets the new ones, added as new values, as an imported mesh can
+// share one between corners.  Otherwise iGo's faces get iKeep's on their side
+// of any seam, and iKeep's keep theirs.
+//
+//////////////////////////////////////////////////////////////////////////
+static void MeshEdgeCollapseJoinDetails(SMeshEdgeCollapse* ps, int iKeep, int iGo, bool bNewPlace)
+{
+	SMeshEdgeCollapseFace*	psFace;
+	CMeshUVLayer*			pcLayer;
+	SMeshUVFace*			psUVFace;
+	SMeshUVFace*			psSideUVFace;
+	SMeshEdgeCollapseUV*	psNew;
+	size					uiLayer;
+	int						iFaceCorner;
+	int						iFace;
+	int						iCorner;
+	int						iSide;
+	int						iSideCorner;
+	int						iIndex;
+	int						iEnd;
+
+	if (bNewPlace)
+	{
+		for (uiLayer = 0; uiLayer < ps->asNewUVs.NumElements(); uiLayer++)
+		{
+			psNew = ps->asNewUVs.Get(uiLayer);
+			if (!psNew->bUV)
+			{
+				continue;
+			}
+			pcLayer = ps->acUVLayers.Get(uiLayer);
+			iIndex = psNew->iIndex;
+			if (iIndex < 0)
+			{
+				iIndex = (int)pcLayer->mcUVs.NumElements();
+				pcLayer->mcUVs.Add(&psNew->sUV);
+			}
+			for (iEnd = 0; iEnd < 2; iEnd++)
+			{
+				iFaceCorner = ps->asVertices.Get((iEnd == 0) ? iKeep : iGo)->iFirstFaceCorner;
+				while (iFaceCorner >= 0)
+				{
+					iFace = iFaceCorner / NUM_FACE_CORNERS;
+					psFace = ps->asFaces.Get(iFace);
+					psUVFace = pcLayer->mcFaces.Get(iFace);
+					if ((psFace->aiVertex[0] >= 0) && (psUVFace->aiUVs[0] >= 0))
+					{
+						psUVFace->aiUVs[iFaceCorner % NUM_FACE_CORNERS] = iIndex;
+					}
+					iFaceCorner = psFace->aiNextFaceCorner[iFaceCorner % NUM_FACE_CORNERS];
+				}
+			}
+		}
+
+		if (ps->bNormals)
+		{
+			iIndex = -1;
+			if (ps->bNewNormal)
+			{
+				iIndex = ps->iNewNormal;
+				if (iIndex < 0)
+				{
+					iIndex = (int)ps->asNormals.NumElements();
+					ps->asNormals.Add(&ps->sNewNormal);
+				}
+			}
+			for (iEnd = 0; iEnd < 2; iEnd++)
+			{
+				iFaceCorner = ps->asVertices.Get((iEnd == 0) ? iKeep : iGo)->iFirstFaceCorner;
+				while (iFaceCorner >= 0)
+				{
+					iFace = iFaceCorner / NUM_FACE_CORNERS;
+					psFace = ps->asFaces.Get(iFace);
+					if (psFace->aiVertex[0] >= 0)
+					{
+						ps->asNormalFaces.Get(iFace)->aiCornerNormals[iFaceCorner % NUM_FACE_CORNERS] = iIndex;
+					}
+					iFaceCorner = psFace->aiNextFaceCorner[iFaceCorner % NUM_FACE_CORNERS];
+				}
+			}
+		}
+		return;
+	}
+
+	iFaceCorner = ps->asVertices.Get(iGo)->iFirstFaceCorner;
+	while (iFaceCorner >= 0)
+	{
+		iFace = iFaceCorner / NUM_FACE_CORNERS;
+		iCorner = iFaceCorner % NUM_FACE_CORNERS;
+		psFace = ps->asFaces.Get(iFace);
+		iFaceCorner = psFace->aiNextFaceCorner[iCorner];
+		if ((psFace->aiVertex[0] < 0) || (MeshEdgeCollapseCornerOf(psFace, iKeep) >= 0))
+		{
+			continue;
+		}
+		iSide = MeshEdgeCollapseSideFace(ps, iGo, iKeep, iFace);
+		if (iSide < 0)
+		{
+			continue;
+		}
+		iSideCorner = MeshEdgeCollapseCornerOf(ps->asFaces.Get(iSide), iKeep);
+
+		for (uiLayer = 0; uiLayer < ps->acUVLayers.NumElements(); uiLayer++)
+		{
+			pcLayer = ps->acUVLayers.Get(uiLayer);
+			psUVFace = pcLayer->mcFaces.Get(iFace);
+			psSideUVFace = pcLayer->mcFaces.Get(iSide);
+			if ((psUVFace->aiUVs[0] >= 0) && (psSideUVFace->aiUVs[0] >= 0))
+			{
+				psUVFace->aiUVs[iCorner] = psSideUVFace->aiUVs[iSideCorner];
+			}
+		}
+		if (ps->bNormals)
+		{
+			ps->asNormalFaces.Get(iFace)->aiCornerNormals[iCorner] = ps->asNormalFaces.Get(iSide)->aiCornerNormals[iSideCorner];
+		}
+	}
 }
 
 
@@ -1239,11 +1860,15 @@ static bool MeshEdgeCollapseCanJoinAt(SMeshEdgeCollapse* ps, int iVertex1, int i
 // The best position first.  When that would turn a face over one of the edge's
 // ends may not, and on a flat area there's no cost to using it.  An end that
 // stays where it is keeps its details; when they matter the other end goes.
+// With seams, only two Free corners join at a new place, and an end goes only
+// into a corner it can (MeshEdgeCollapseCanGo).
 //
 //////////////////////////////////////////////////////////////////////////
 static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollapseCandidate* psCandidate)
 {
 	SMeshEdgeCollapseQuadric	sQuadric;
+	SMeshEdgeCollapsePlace		sPlace;
+	SMeshEdgeCollapsePlace*		psPlace;
 	SFloat64Vec3				sPoint;
 	CMeshSkinVert				cWeights;
 	int							iVertex1;
@@ -1251,6 +1876,7 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 	int							iKeep;
 	int							iGo;
 	int							iTry;
+	bool						bNewPlace;
 
 	iVertex1 = psCandidate->iVertex1;
 	iVertex2 = psCandidate->iVertex2;
@@ -1265,6 +1891,7 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 	{
 		iKeep = iVertex1;
 		iGo = iVertex2;
+		bNewPlace = (iTry == 0);
 		if (iTry == 1)
 		{
 			sPoint = ps->asVertices.Get(iVertex1)->sPosition;
@@ -1279,9 +1906,46 @@ static void MeshEdgeCollapseTryCandidate(SMeshEdgeCollapse* ps, SMeshEdgeCollaps
 			}
 		}
 
-		if (MeshEdgeCollapseCanJoinAt(ps, iVertex1, iVertex2, &sPoint, &sQuadric) &&
-			MeshEdgeCollapseSkinKeeps(ps, iVertex1, iVertex2, iKeep, &sPoint, iTry == 0, &cWeights))
+		if (ps->bKinds && (bNewPlace ? !MeshEdgeCollapseBothFree(ps, iVertex1, iVertex2) : !MeshEdgeCollapseCanGo(ps, iGo, iKeep)))
 		{
+			continue;
+		}
+		if (!MeshEdgeCollapseCanJoinAt(ps, iVertex1, iVertex2, &sPoint, &sQuadric))
+		{
+			continue;
+		}
+
+		psPlace = NULL;
+		if (bNewPlace && (ps->bSkin || ps->bKinds))
+		{
+			MeshEdgeCollapseFindPlace(ps, iVertex1, iVertex2, &sPoint, &sPlace);
+			if (sPlace.iFace >= 0)
+			{
+				psPlace = &sPlace;
+			}
+		}
+		if (ps->bKinds)
+		{
+			if (bNewPlace)
+			{
+				if (psPlace == NULL)
+				{
+					continue;
+				}
+				MeshEdgeCollapseNewDetails(ps, iVertex1, iVertex2, psPlace);
+			}
+			if (!MeshEdgeCollapseUVsKeepFacing(ps, iKeep, iGo, bNewPlace))
+			{
+				continue;
+			}
+		}
+
+		if (MeshEdgeCollapseSkinKeeps(ps, iVertex1, iVertex2, iKeep, &sPoint, psPlace, &cWeights))
+		{
+			if (ps->bKinds)
+			{
+				MeshEdgeCollapseJoinDetails(ps, iKeep, iGo, bNewPlace);
+			}
 			MeshEdgeCollapseJoin(ps, iKeep, iGo, &sPoint, &sQuadric, ps->bSkin ? &cWeights : NULL);
 			break;
 		}
@@ -1366,6 +2030,7 @@ static void MeshEdgeCollapseCollapse(SMeshEdgeCollapse* ps)
 //
 // The vertices about the middle of the mesh, as a quadric is more accurate near
 // zero, and the faces with their lists.  A face that repeats a corner goes.
+// The details that change as edges join are copied.
 //
 //////////////////////////////////////////////////////////////////////////
 static void MeshEdgeCollapseLoad(SMeshEdgeCollapse* ps)
@@ -1375,6 +2040,9 @@ static void MeshEdgeCollapseLoad(SMeshEdgeCollapse* ps)
 	SFloat32Vec3*				psPosition;
 	CMeshSkinVert*				pcFrom;
 	CMeshSkinVert*				pcTo;
+	CMeshUVLayer*				pcFromLayer;
+	CMeshUVLayer*				pcLayer;
+	SMeshEdgeCollapseUV*		psNew;
 	SFloat64Vec3				sMin;
 	SFloat64Vec3				sMax;
 	int*						piCorners;
@@ -1417,6 +2085,7 @@ static void MeshEdgeCollapseLoad(SMeshEdgeCollapse* ps)
 		psVertex->iFirstFaceCorner = -1;
 		psVertex->iStamp = 0;
 		psVertex->iMark = 0;
+		psVertex->iKind = MESH_EDGE_COLLAPSE_FREE;
 	}
 
 	if (ps->bSkin)
@@ -1431,6 +2100,30 @@ static void MeshEdgeCollapseLoad(SMeshEdgeCollapse* ps)
 				pcTo->mcWeights.Add(pcFrom->mcWeights.Get(u));
 			}
 		}
+	}
+
+	if (ps->bUVs)
+	{
+		for (u = 0; u < ps->pcMesh->mcUVs.mcLayers.NumElements(); u++)
+		{
+			pcFromLayer = ps->pcMesh->mcUVs.mcLayers.Get(u);
+			pcLayer = ps->acUVLayers.Add();
+			pcLayer->Init();
+			pcLayer->mcUVs.Copy(&pcFromLayer->mcUVs);
+			pcLayer->mcFaces.Copy(&pcFromLayer->mcFaces);
+			pcLayer->miLayoutWidth = pcFromLayer->miLayoutWidth;
+			pcLayer->miLayoutHeight = pcFromLayer->miLayoutHeight;
+			psNew = ps->asNewUVs.Add();
+			psNew->sUV.x = 0.0f;
+			psNew->sUV.y = 0.0f;
+			psNew->iIndex = -1;
+			psNew->bUV = false;
+		}
+	}
+	if (ps->bNormals)
+	{
+		ps->asNormals.Copy(&ps->pcMesh->mcNormals.mcNormals);
+		ps->asNormalFaces.Copy(&ps->pcMesh->mcNormals.mcFaces);
 	}
 
 	for (i = 0; i < iNumFaces; i++)
@@ -1644,20 +2337,38 @@ static void MeshEdgeCollapseHoldEdge(SMeshEdgeCollapse* ps, SMeshEdgeCollapseEdg
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Holds the edges that aren't the join of two faces of one surface.
+// Holds the edges that aren't the join of two faces of one surface: open
+// edges, and seams in colour, material, UVs or normals.  A corner's kind comes
+// from the seams in its UVs and normals at it, and whether it's on an open edge.
 //
 //////////////////////////////////////////////////////////////////////////
 static void MeshEdgeCollapseAddEdges(SMeshEdgeCollapse* ps)
 {
 	CArrayMeshEdgeCollapseEdge	asEdges;
+	CArrayInt					aiNumSeams;
+	CArrayInt					aiOpen;
 	SMeshEdgeCollapseEdge*		psEdge;
 	SMeshEdgeCollapseEdge*		psNext;
+	SMeshEdgeCollapseEdge*		psOther;
+	SMeshEdgeCollapseVertex*	psVertex;
 	size						u;
 	size						v;
 	size						uiNumElements;
+	bool						bHold;
+	int							iNumSeams;
 
 	asEdges.Init();
 	MeshEdgeCollapseSortEdges(ps, &asEdges);
+
+	aiNumSeams.Init();
+	aiOpen.Init();
+	if (ps->bKinds)
+	{
+		aiNumSeams.Resize(ps->asVertices.NumElements());
+		aiNumSeams.SetArrayValues(0);
+		aiOpen.Resize(ps->asVertices.NumElements());
+		aiOpen.SetArrayValues(0);
+	}
 
 	uiNumElements = asEdges.NumElements();
 	for (u = 0; u < uiNumElements; u = v)
@@ -1672,7 +2383,35 @@ static void MeshEdgeCollapseAddEdges(SMeshEdgeCollapse* ps)
 			}
 		}
 
-		if ((v - u != 2) || MeshEdgeCollapseIsSeam(ps, psEdge, asEdges.Get(u + 1)))
+		if (v - u == 2)
+		{
+			psOther = asEdges.Get(u + 1);
+			bHold = MeshEdgeCollapseIsSeam(ps, psEdge, psOther);
+			if (ps->bKinds)
+			{
+				if (!MeshEdgeCollapseSameAt(ps, psEdge->iFace, psOther->iFace, psEdge->iVertex1))
+				{
+					bHold = true;
+					aiNumSeams.SetValue(psEdge->iVertex1, aiNumSeams.GetValue(psEdge->iVertex1) + 1);
+				}
+				if (!MeshEdgeCollapseSameAt(ps, psEdge->iFace, psOther->iFace, psEdge->iVertex2))
+				{
+					bHold = true;
+					aiNumSeams.SetValue(psEdge->iVertex2, aiNumSeams.GetValue(psEdge->iVertex2) + 1);
+				}
+			}
+		}
+		else
+		{
+			bHold = true;
+			if (ps->bKinds)
+			{
+				aiOpen.SetValue(psEdge->iVertex1, 1);
+				aiOpen.SetValue(psEdge->iVertex2, 1);
+			}
+		}
+
+		if (bHold)
 		{
 			for (; u < v; u++)
 			{
@@ -1681,6 +2420,29 @@ static void MeshEdgeCollapseAddEdges(SMeshEdgeCollapse* ps)
 		}
 	}
 
+	if (ps->bKinds)
+	{
+		for (u = 0; u < ps->asVertices.NumElements(); u++)
+		{
+			psVertex = ps->asVertices.Get(u);
+			iNumSeams = aiNumSeams.GetValue(u);
+			if (iNumSeams == 0)
+			{
+				psVertex->iKind = MESH_EDGE_COLLAPSE_FREE;
+			}
+			else if ((iNumSeams == 2) && (aiOpen.GetValue(u) == 0))
+			{
+				psVertex->iKind = MESH_EDGE_COLLAPSE_SEAM;
+			}
+			else
+			{
+				psVertex->iKind = MESH_EDGE_COLLAPSE_FIXED;
+			}
+		}
+	}
+
+	aiOpen.Kill();
+	aiNumSeams.Kill();
 	asEdges.Kill();
 }
 
@@ -1725,6 +2487,37 @@ static void MeshEdgeCollapseResults(SMeshEdgeCollapse* ps, CArrayFloat32Vec3* pa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether any face corner has a normal of its own.  With none, every face is
+// flat and the normals make no seams.
+//
+//////////////////////////////////////////////////////////////////////////
+static bool MeshEdgeCollapseHasCornerNormals(CMesh* pcMesh)
+{
+	SMeshNormalFace*	psNormalFace;
+	int					iFace;
+	int					k;
+
+	if (!pcMesh->mcNormals.InUse())
+	{
+		return false;
+	}
+	for (iFace = 0; iFace < pcMesh->NumFaces(); iFace++)
+	{
+		psNormalFace = pcMesh->mcNormals.mcFaces.Get(iFace);
+		for (k = 0; k < NUM_FACE_CORNERS; k++)
+		{
+			if (psNormalFace->aiCornerNormals[k] >= 0)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void CMeshEdgeCollapse::Init(float32 fMaxError, float32 fMaxWeightChange)
@@ -1763,7 +2556,7 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 	Ptr<CMesh>			pOutput;
 	size				u;
 
-	if ((pMesh->NumFaces() == 0) || (mfMaxError <= 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
+	if ((pMesh->NumFaces() == 0) || (mfMaxError <= 0.0f) || !CanRebuild(&pMesh, MESH_DETAIL_UVCOORDS | MESH_DETAIL_MATERIALS | MESH_DETAIL_SKIN))
 	{
 		return pMesh;
 	}
@@ -1773,7 +2566,17 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 	sCollapse.fMaxWeightChange = mfMaxWeightChange;
 	sCollapse.bSkin = pMesh->mcSkin.InUse();
 	sCollapse.bMaterials = pMesh->mcMaterials.InUse();
-	sCollapse.bDetails = sCollapse.bSkin;
+	sCollapse.bUVs = pMesh->mcUVs.InUse() && (pMesh->mcUVs.mcLayers.NumElements() > 0);
+	sCollapse.bNormals = MeshEdgeCollapseHasCornerNormals(&pMesh);
+	sCollapse.bKinds = sCollapse.bUVs || sCollapse.bNormals;
+	sCollapse.bDetails = sCollapse.bSkin || sCollapse.bKinds;
+	sCollapse.bNewNormal = false;
+	sCollapse.iNewNormal = -1;
+	sCollapse.sNewNormal.Init(0.0f, 0.0f, 0.0f);
+	sCollapse.acUVLayers.Init();
+	sCollapse.asNormals.Init();
+	sCollapse.asNormalFaces.Init();
+	sCollapse.asNewUVs.Init();
 	sCollapse.acSkinVerts.Init();
 	sCollapse.asVertices.Init();
 	sCollapse.asFaces.Init();
@@ -1798,6 +2601,15 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 		{
 			sRebuild.pacSkinVerts = &sCollapse.acSkinVerts;
 		}
+		if (sCollapse.bUVs)
+		{
+			sRebuild.pacUVLayers = &sCollapse.acUVLayers;
+		}
+		if (sCollapse.bNormals)
+		{
+			sRebuild.pasNormals = &sCollapse.asNormals;
+			sRebuild.pasNormalFaces = &sCollapse.asNormalFaces;
+		}
 		pOutput = BuildFromFaces(&pMesh, &sRebuild);
 		aiFaceCorners.Kill();
 		asCorners.Kill();
@@ -1808,6 +2620,14 @@ Ptr<CMesh> CMeshEdgeCollapse::Modify(Ptr<CMesh> pMesh)
 		sCollapse.acSkinVerts.Get(u)->Kill();
 	}
 	sCollapse.acSkinVerts.Kill();
+	for (u = 0; u < sCollapse.acUVLayers.NumElements(); u++)
+	{
+		sCollapse.acUVLayers.Get(u)->Kill();
+	}
+	sCollapse.acUVLayers.Kill();
+	sCollapse.asNewUVs.Kill();
+	sCollapse.asNormalFaces.Kill();
+	sCollapse.asNormals.Kill();
 	sCollapse.asHeap.Kill();
 	sCollapse.asFaces.Kill();
 	sCollapse.asVertices.Kill();

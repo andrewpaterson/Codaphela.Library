@@ -34,8 +34,17 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //fMaxError isn't a limit on how far a surface moves, as the middle of a large new face can be further from what was there
 //than its corners are.  Only connected corners join, so parts that don't touch stay apart and a closed part keeps at least
 //four faces.  Corners that are only near each other aren't connected: use CMeshWeldCorners first on what's exported from
-//CAD.  A face keeps its colour, name, material and the normals of its corners.  An edge between faces of different colours
-//or materials stays where it is, as an open edge does.
+//CAD.  A face keeps its colour, name and material.  An edge between faces of different colours or materials stays where it
+//is, as an open edge does.
+//
+//UVs and corner normals belong to face corners.  Where the faces either side of an edge have a different UV in any layer,
+//or a different normal, at either end, the edge is a seam: it stays where it is, and they keep theirs.  They're compared
+//by value, exactly, so values that differ only by rounding are a seam (put them on a grid first:
+//EdgeCollapseAttributesPlan.txt step 6); no UVs and a flat normal are values too.  A corner with no seam at it can join
+//another at a new place, and its faces get the UVs and normal there, mixed from the face it's on, the normal a unit long.
+//A corner on a seam joins only along it, and a corner with none only into one across no seam, where the corner it joins
+//is, its faces taking that corner's UVs and normal on their side.  A corner where seams meet or end stays.  A join that
+//would turn a UV triangle over isn't made.
 //
 //A corner that joins another where it is keeps its weights; one at a new place gets the weights there, those of the face
 //it's on mixed as the face mixes them.  A join is made only if, where each of the two corners was, the weights the faces

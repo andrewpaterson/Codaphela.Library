@@ -1,5 +1,6 @@
-Status: in progress 2026-12-11 — steps 1 and 2 built (BuildFromFaces keeps every detail; the collapse keeps materials and skin); questions 1 to 7 answered
-Next: step 3
+Status: in progress 2026-12-11 — steps 1 to 3 built (BuildFromFaces keeps every detail; the collapse keeps materials, skin, UVs and corner normals); questions 1 to 7 answered
+Next: step 4
+Waiting on the user: question 8 (the boards' normal seams; built with the recommended default, which the answer can change)
 
 CMeshEdgeCollapse keeping texture coordinates, skin weights, materials and normals
 ==================================================================================
@@ -147,6 +148,22 @@ Steps
    Meshes with no UVs, skin, materials or corner normals must simplify exactly as before: the existing tests' face counts
    don't change and the HCP65Emulator builds.  These tests also run in TestSupportLib65 on both processors, so their
    meshes stay small.
+   Built 2026-12-11, with three things found on the way:
+     - A Free corner joins a Seam or Fixed one only if the edge between them isn't a seam at the corner it joins.  A seam
+       that fades out (values that differ less along it, and not at its end) ends at a Free corner whose last edge is a
+       seam only at its other end; joining there gave the faces on one side the other side's values.
+     - A corner joined at a new place whose mixed value comes from one value (every corner the mix uses has that index)
+       gets that index, not a copy: a mesh whose faces all share one normal kept that one normal.
+     - The fold test needs a mapping that changes from face to face (UVs swirled about the grid's middle): with a
+       linear mapping, or one dented corner, no join turns a UV triangle over even without the check.
+   Each new test was checked by breaking the code it tests: no seams from UVs, no seams from normals, no fold check,
+   and Free corners going into a seam's end; each broke at least one test.  Plain meshes give the same output, corner
+   for corner, as step 2's.
+   The boards: they have corner normals from the file, and 24% of their edges are seams by them (UART Board: 29,121
+   differ by under 1 degree, 50,786 by 1 to 80, 76,200 by 80 or more, of 661,891 edges between two faces).  Question 8.
+   The UV and normal tests are their own test function, TestMeshEdgeCollapseDetails, so each is a program of its own in
+   TestSupportLib65: in one, the file ran 16.3G cycles on the W65C816, over the 4,000 million instructions a program is
+   given there (it passes given longer).
 
 4. Documents.
    The paragraph in scenes.md ("Modifiers that build a mesh of other faces ... keep only positions, normals and
@@ -270,3 +287,20 @@ Questions
 7. Step 6: is iUVExponent a fixed exponent, or worked out from each layer's layout size (a part of a texel, the
    layout's miLayoutWidth and miLayoutHeight; a layer with no layout would need the fixed one)?
    Answered 2026-12-11: a fixed exponent, used as given for every layer.  Not chosen: from the layout size.
+
+8. Step 3: the boards' normals.  The boards' VRML gives every face corner its own normal, so with normals as seams most
+   of their curved parts can't simplify as they did.  Faces and vertices to draw, Release x64, step 2 against step 3:
+                         UART Board             Memory Board
+     step 2              126,312   138,379      71,183   77,654
+     step 3              225,935   223,827      121,289  118,977    (+79% faces)
+     step 3, merged      148,070   152,676      82,800   84,719     (+17% faces, +10% vertices)
+   "Merged" runs CMeshMergeNormals (80 degrees) before the collapse as well as after it, so only the hard edges, those
+   80 degrees or more apart, are seams.  What's left of the cost is that a corner on a hard edge only joins along it
+   where the other corner is, and one where hard edges meet stays.
+   Choices:
+     a) Merged (built, recommended): BoardScene runs CMeshMergeNormals first.  17% more faces than step 2, and the
+        normals at a joined corner are interpolated rather than kept by index, so shading creases don't move.
+     b) A setting of CMeshEdgeCollapse that turns normal seams off, BoardScene passing it: the boards are as at step 2.
+        A fifth saved setting (with step 5's two).
+     c) Neither: 79% more faces.
+
