@@ -1,6 +1,6 @@
-Status: in progress 2026-12-10 — steps 0-2, 4-9 and 12 built (3 not needed); questions 1-18 answered; findings 1-9 fixed; 10 (EMI) and 11 are for later
-Next: step 10, EMI (variants made by deleting code a run never reached), once steps 1-9 have run for a while
-Waiting on the user: go-ahead for step 10 (EMI) and step 11 (our own generator, "when wanted")
+Status: in progress 2026-12-11 — steps 0-2, 4-10 and 12 built (3 not needed); questions 1-23 answered; findings 1-9 fixed; 11 is for later
+Next: the nightly runs, now with EMI; step 11 when wanted
+Waiting on the user: step 11 (our own generator, "when wanted")
 
 Differential testing of the compiler against g++
 ================================================
@@ -394,6 +394,15 @@ Raised by the night of 2026-12-10 (run 2026-12-10-1), put one at a time on 2026-
     hang with it as well, and if it doesn't finish in 10 s (the 32 bit build finished in 0.1 s), put the hang down to
     the width, pile a.  The others: the AVR as well; or leave hangs to pile d.
     Answered 2026-12-11: as recommended.
+Raised by building step 10 (you: "Go-ahead with step 10 (EMI)", 2026-12-11), put one at a time:
+22. Whose coverage says which lines a program's run never reached.  Recommended: gcc's, at -O0 (gcc --coverage, gcov):
+    exact, no change to the compiler, and not trusting our own line table, which in an optimised build has no lines
+    for code folded away, so a line that ran could look unreached and its deletion change the program.  A W65C816
+    run that takes another path where int is 16 bits makes a difference that triage's AVR check puts in pile a.  The
+    other: the W65C816's own, through a new runner switch and the profiler.  Answered 2026-12-11: gcc's, at -O0.
+23. How much of a night EMI takes.  Recommended: 2 of the 7 hours (Csmith 5).  The others: 2 hours added after the 7
+    (the night 2 hours longer, Csmith's programs as now); or variants of every program all night.
+    Answered 2026-12-11: 2 hours added.
 
 
 Status
@@ -702,3 +711,14 @@ Status
     and b C 107449 are 1,223 and 559 lines) and the hangs not finishing natively with the 16 bit INT_MAX either; no
     new groups, no new findings.  The first reductions (45 and 48 lines) had drifted to a uint16_t compared with a
     signed value; they are kept beside them as reduced.drifted.c.
+  - Step 10 built, as you asked ("Go-ahead with step 10 (EMI)"), with questions 22 and 23's answers: emi.py makes
+    variants of a run's programs that agreed and have 200 lines or more, the statements on lines gcc's -O0 coverage
+    says never ran replaced by ";" (expression statements, break, continue, goto, return), each variant checked by
+    gcc -pedantic-errors and its native checksum, then run on both targets; a target that doesn't agree is a failure,
+    failures/<set>-<lang>-<seed>-emi<k>, triaged and reduced as any other.  night.py runs it for -emi-hours (2) after
+    the programs, and its report has emi.txt.  Found building it: the night's median program that agrees is 122 lines
+    and in a sample of ten under 200 lines every line ran; 1,749 of the 46,758 that agreed on 2026-12-10 have 200 or
+    more, in a sample of ten 25% to 63% of their code lines unreached, in five a fifth to a third of those
+    replaceable.  Tried on a copy of that
+    run with HEAD (7f23b087c, HCP65 d742cda) for 15 minutes: 1,989 variants of 1,679 programs, none invalid, all
+    agreeing on both targets; a median 4.3 s each.  A failure folder of its kind triaged as any other.

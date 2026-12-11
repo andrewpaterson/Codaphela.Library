@@ -25,12 +25,13 @@ snapshot of what is committed, so other sessions' unfinished work isn't tested, 
 | Generate | `difftest.py` | Csmith writes a program from the next seed, as C and as C++ (`--lang-cpp --cpp11`), in two option sets. |
 | Filter | `difftest.py` | Only programs that gcc or g++ `-pedantic-errors` accepts, and that run natively in 0.1 s, are kept: Csmith's output is mostly not valid as the standards have it, though gcc takes it by default. |
 | Run | `difftest.py` | The program is built by gcc `-m32` and by this compiler for each processor, and run natively and on the simulators for up to 20 million steps.  A program that agrees everywhere is deleted at once; its seed makes it again. |
+| EMI | `emi.py` | Variants of the night's programs that agreed, with lines their run never reached replaced, must print the same checksum (below). |
 | Triage | `triage.py` | Each failure is put in one of four piles (below). |
 | Reduce | `reduce.py` | The first failure of each new fault is shrunk by cvise while it still fails the same way. |
 | Report | `night.py` | Programs run, failures by pile, the new faults with their reduced programs, fixed findings failing again, and the disk used. |
 
-It runs 12 jobs, half the machine's cores, at normal priority, for about 7 hours, and won't start with less than
-50 GB free.  The snapshot and its build are deleted at the end; only the failures are kept, in
+It runs 12 jobs, half the machine's cores, at normal priority: 7 hours of Csmith's programs, 2 of EMI, then triage
+and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its build are deleted at the end; only the failures are kept, in
 `~/CodaphelaDiff/runs`.
 
 | Run | Commit | Programs | Valid, and agreed everywhere | Failures |
@@ -67,6 +68,31 @@ switches curing it) is counted against that finding, not reduced or reported as 
 by a pattern of its first error (`patterns.txt`, written by `findings.py mark -pattern`).  Only an open finding
 counts so, or a fixed one for a build without its fix: wrong code's signature is little more than "differs", so a
 failure like a fixed finding's, on a build with the fix, is reported as failing again or new, and reduced.
+
+## EMI
+
+EMI, equivalence modulo inputs (Le, Afshari and Su, PLDI 2014), needs no second compiler: it tests the optimiser on
+programs of one meaning, where gcc can't help.  A Csmith program has no input, so code its run never reached can be
+changed freely: every variant made so must print the program's checksum.
+
+Each program of the night that agreed on both processors, and has 200 lines or more, is made again from its seed,
+built natively by gcc with `--coverage` at `-O0` and run; gcov says which lines never ran.  The coverage is gcc's,
+not ours: an optimised build's line table has no lines for code it folded away, so a line that ran could look
+unreached.  A variant replaces some of those lines' statements by an empty one, `;`: expression statements, `break`,
+`continue`, `goto` and `return`, never a declaration, a label or the head of an `if`, a loop or a `switch`, so the
+program keeps its shape.  Each variant has its own chance of taking a line, from 0.1 to 0.9, and is made from a
+generator seeded with its name, so it can be made again.  A variant is used only if gcc `-pedantic-errors` accepts it
+and it prints the program's checksum natively; then it is built and run on both processors, and one that doesn't
+agree is a failure like any other, triaged and reduced.
+
+Shorter programs are left out because every line of them runs: the median program that agrees is about 120 lines,
+and of one night's 46,758, 1,749 had 200 lines or more.  In ten of those, 25% to 63% of the lines with code never
+ran, and in five, a fifth to a third of those could be replaced.  A trial on that night's programs made 1,989 variants of 1,679 programs in 15 minutes, a median 4.3 s each
+to build and run on both processors; all were valid and all agreed.  Every program gets a first variant, then a
+second, and so on to 50, until the 2 hours have gone.
+
+A W65C816 run can take another path where `int` is 16 bits, through lines gcc's run didn't; a variant's difference
+is then the width's, and the AVR check puts it in pile a.
 
 ## Reducing
 
@@ -141,12 +167,11 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 - A failure counts against a finding by its signature only if the finding is open or its build lacks the fix
   (2026-12-11, question 20).
 - Triage tries a W65C816 hang with the 16 bit [`INT_MAX`] build, 10 s (2026-12-11, question 21).
+- EMI's coverage is gcc's at `-O0`, not our line table (2026-12-11, question 22).
+- EMI runs for 2 hours after the 7 of Csmith's programs, not in place of 2 of them (2026-12-11, question 23).
 
 ## Not done
 
-- Step 10, EMI (Le, Afshari and Su, PLDI 2014): variants of a program that agrees, made by deleting code its run
-  never reached, must print the same checksum.  It needs no second compiler, so it tests the optimiser where gcc
-  can't help.  Planned once the nightly runs stop finding new faults.
 - Step 11, a generator of our own for the C++ Csmith doesn't write: overloads, conversions in calls, constructors
   and destructors with temporaries, templates, references, virtual calls.  When wanted.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
