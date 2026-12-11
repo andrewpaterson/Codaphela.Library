@@ -215,9 +215,7 @@ int __cdecl main(void)
 		TestStatusBar();
 		TestToolTips();
 		TestComponentInput();
-#ifndef NO_65X	//It checks a command's time is within 2ms of its press, by the clock; the rest of it passes.
 		TestComponentInputDevices();
-#endif
 		TestInputAction();
 		TestKeymap();
 		TestRevealingUndo();

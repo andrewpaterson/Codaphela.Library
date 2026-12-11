@@ -788,7 +788,9 @@ void TestComponentInputEventTime(void)
 		AssertString("A:Into;A:Gained;A:Activate(10,10);", szLog.Text());
 		szLog.Clear();
 		iDifference = pA->miCommandTime - iPress;
+#ifndef NO_65X	//The 65s have no clock (GetDebugTickCount is 0 there), so a press can't be 50 ms ago.
 		AssertTrue((iDifference >= -2) && (iDifference <= 2));
+#endif
 
 		//Given no time, the release came when it was read.
 		cDevices.ReleaseButton("Button 1");
