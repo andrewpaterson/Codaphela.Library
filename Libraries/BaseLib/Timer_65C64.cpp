@@ -24,14 +24,22 @@ Microsoft Windows is Copyright Microsoft Corporation
 #include "Timer.h"
 
 
+//Libc65's (time.cpp): the HCP65 kernal's timer's ticks, 256 a second, 0 where there is no kernal.
+extern "C" unsigned long	__TimeKernalTicks(void) noexcept;
+
+#define TIMER_65_TICKS_PER_SECOND	256
+
+
 //////////////////////////////////////////////////////////////////////////
 //
-// The 65C64 has no clock, so no time passes.
+// Milliseconds.  A program under the HCP65 kernal has its timer's ticks,
+// 3.90625 ms each.  The 65C64, and a program with no kernal (the Lib65
+// suites' on the simulator), have no clock, so no time passes.
 //
 //////////////////////////////////////////////////////////////////////////
 int64 GetDebugTickCount()
 {
-	return 0;
+	return ((int64)__TimeKernalTicks() * 1000) / TIMER_65_TICKS_PER_SECOND;
 }
 
 
@@ -41,7 +49,7 @@ int64 GetDebugTickCount()
 //////////////////////////////////////////////////////////////////////////
 int64 GetDebugMicroseconds()
 {
-	return 0;
+	return ((int64)__TimeKernalTicks() * 1000000) / TIMER_65_TICKS_PER_SECOND;
 }
 
 

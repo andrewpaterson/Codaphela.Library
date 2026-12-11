@@ -218,7 +218,8 @@ host runs them twice, the second time with every window drawing only what change
 | TestFileChooser, TestRichView, TestNodeEditor, TestTextArea, TestDialog, TestMenu | W65C816 | Over 4G instructions: 15.9G, 18.7G, 20.7G, 24.7G, 27.6G and 35.7G cycles; they pass given longer. |
 
 TestComponentInputDevices runs but for one check, that a command's time is its press's 50 ms before, guarded where
-it is in the test (the user, 2026-12-11): the 65s have no clock ([`GetDebugTickCount`] is 0 there).
+it is in the test (the user, 2026-12-11): the suites' programs have no clock ([`GetDebugTickCount`] is 0 with
+no HCP65 kernel under the program).
   TestTree runs on the W65C816 but for TestTreeManyRows, guarded in the test
 too: its 100,000 rows are more than a [`size`] counts there (the rest is 10.5G cycles).
 
