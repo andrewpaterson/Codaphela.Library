@@ -28,10 +28,11 @@
 #include "FatFile.h"
 
 
-//The W65C816 has FatFileW65C816.asm instead.
+//The W65C816's reading is FatFileW65C816.asm: the functions it has are left out here (#ifndef
+//__W65C816_ASSEMBLY__ round each), and the rest, the write path, is compiled.
+
+
 #ifndef __W65C816_ASSEMBLY__
-
-
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -162,6 +163,7 @@ EFatCode CFatFile::Open(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexce
 
 	return OpenFileByEntry(psEntry, uiAccessFlags);
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -328,6 +330,7 @@ EFatCode CFatFile::AllocateClusters(uint32 uiBytes) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -336,6 +339,7 @@ uint32 CFatFile::CalculateFirstCluster(void) noexcept
 {
 	return GetFirstClusterFromFatEntry(&msFile.sDirectoryEntry.sRaw, IsFat32Volume());
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -373,6 +377,7 @@ EFatCode CFatFile::CalculateSeekPosition(uint32 offset, EFatSeek eSeekMode, uint
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -458,6 +463,7 @@ EFatCode CFatFile::Seek(uint32 offset, EFatSeek eSeekMode) noexcept
 	msFile.bBusy = false;
 	return FAT_SUCCESS;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -618,6 +624,7 @@ EFatCode CFatFile::ValidateCanRead(void) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -636,6 +643,7 @@ EFatCode CFatFile::Read(uint8* puiDestination, lsize uiLength, lsize* puiBytesRe
 
 	return ReadFromClusters((uint32)uiLength, puiBytesRead, puiDestination);
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -870,6 +878,7 @@ EFatCode CFatFile::Truncate(void) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -901,6 +910,7 @@ EFatCode CFatFile::Close(void) noexcept
 	mcCache.Kill();
 	return FAT_SUCCESS;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -920,6 +930,7 @@ const char* CFatFile::GetShortFileName(void) const noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -928,8 +939,8 @@ uint32 CFatFile::Size(void) noexcept { return msFile.uiFileSize; }
 uint32 CFatFile::Tell(void) noexcept { return msFile.uiFilePosition; }
 bool CFatFile::IsBusy(void) const noexcept { return msFile.bBusy; }
 uint8 CFatFile::GetAccessFlags(void) const noexcept { return msFile.uiAccessFlags; }
-
 #endif // __W65C816_ASSEMBLY__
+
 
 
 //////////////////////////////////////////////////////////////////////////

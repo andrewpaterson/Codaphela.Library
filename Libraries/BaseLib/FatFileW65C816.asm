@@ -1,5 +1,11 @@
-; FatFile.cpp for the W65C816, with the compiler's calling convention (see FatInfoSectorCacheW65C816.asm).  The public
-; functions (and FindBackslash) keep their names; the protected ones are helpers here (only CFatFile calls them).
+; FatFile.cpp's reading for the W65C816, with the compiler's calling convention (see FatInfoSectorCacheW65C816.asm):
+; Init, Open, Seek, Read, Close and the getters.  The public functions (and FindBackslash) keep their names; the
+; protected ones are helpers here (only CFatFile calls them).  Writing (Write, Flush, Truncate, AllocateClusters) is
+; FatFile.cpp's C++, which leaves out only the functions here (#ifndef __W65C816_ASSEMBLY__ round each): its protected
+; functions are compiled too, and don't clash with the helpers here, which are local labels.  Open creates a file
+; through CFatVolume::CreateFATEntry and Close flushes a written one through CFatFile::Flush, both compiled C++, so
+; the HCP65 kernal keeps the write path in main memory as seldom code (HCP65's Kernal/SeldomCodePlan.txt D), and its
+; boot loader, which only reads, links its own that refuse.
 ;
 ; Every function here has the same frame (F_FRAME bytes), so the helpers (jsr, within this one section) find this,
 ; the volume and their scratch in the same places.  this is at F_THIS and the arguments follow it (F_ARGUMENT + their
@@ -17,16 +23,13 @@ F_FIRST			= 21			; FirstCluster's result.
 F_COUNT			= 25			; Clusters in the file, a cluster index.
 F_INDEX			= 29			; SeekTo's end of a full last cluster flag.
 F_PREVIOUS		= 33
-F_NEW			= 37			; The volume's AllocateClusters' first new cluster.
-F_BYTES			= 41			; AllocateFileClusters' bytes.
 F_WORK			= 45
 F_POSITION		= 49
 F_SECTOR		= 53			; The first sector of the position's cluster.
-F_REMAINING		= 57			; Read's and Write's bytes still to go (the cluster cache counts them down).
+F_REMAINING		= 57			; Read's bytes still to go (the cluster cache counts them down).
 F_DONE			= 61
 F_TOTAL			= 65
-F_DATA			= 69			; Read's destination, Write's source.
-F_CACHE			= 73			; 8 bytes: an SFatCache.
+F_DATA			= 69			; Read's destination.
 F_OFFSET		= 81
 F_MAXIMUM		= 83
 F_RESULT		= 85
@@ -258,23 +261,6 @@ CheckHandleInvalid:
 		rts
 CheckHandleBusy:
 		lda FAT_FILE_HANDLE_IN_USE
-		sec
-		rts
-
-
-; ValidateCanWrite: CheckHandle, and carry set if the file wasn't opened for writing.
-CheckWritable:
-		.width (A, X), 16
-		ldy SFatFile_uiMagic
-		lda [[D + F_THIS]:24 + Y]
-		and 0xFF
-		cmp FAT_OPEN_HANDLE_MAGIC
-		bne CheckHandleInvalid
-		ldy SFatFile_uiAccessFlags
-		lda [[D + F_THIS]:24 + Y]
-		and FAT_FILE_ACCESS_WRITE
-		bne CheckBusy
-		lda FAT_FILE_NOT_OPENED_FOR_WRITE_ACCESS
 		sec
 		rts
 
@@ -1031,138 +1017,6 @@ SeekToDone:
 		rts
 
 
-; EFatCode CFatFile::AllocateClusters(uint32 uiBytes)
-		.global _CFatFile__AllocateClusters
-_CFatFile__AllocateClusters:
-		.width (A, X), 16
-		jsr Enter
-		jsr CheckHandle
-		bcs AllocateClustersReturn
-		lda F_ARGUMENT
-		ldx F_BYTES
-		jsr Copy32
-		jsr AllocateFileClusters
-AllocateClustersReturn:
-		jmp Leave
-
-
-; AllocateClusters(F_BYTES): the file's chain grown to hold F_BYTES bytes.  A the result.
-AllocateFileClusters:
-		.width (A, X), 16
-		jsr SetBusy
-		jsr FirstCluster
-		; CounterClustersInFile: F_COUNT clusters, F_PREVIOUS the last (the end of chain marker if none).
-		stz [D + F_COUNT]
-		stz [D + F_COUNT + 2]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__GetEndOfClusterMarker
-		ply
-		ply
-		sta [D + F_PREVIOUS]
-		stx [D + F_PREVIOUS + 2]
-		lda F_FIRST
-		ldx F_CLUSTER
-		jsr Copy32
-		lda [D + F_CLUSTER]
-		ora [D + F_CLUSTER + 2]
-		beq AllocateFileCounted
-AllocateFileCount:
-		jsr IsEOF
-		bne AllocateFileCounted
-		lda F_NEXT
-		jsr FrameAddress
-		jsr NextCluster
-		beq AllocateFileNext
-		rts
-AllocateFileNext:
-		inc [D + F_COUNT]
-		bne AllocateFileCounting
-		inc [D + F_COUNT + 2]
-AllocateFileCounting:
-		lda F_CLUSTER
-		ldx F_PREVIOUS
-		jsr Copy32
-		lda F_NEXT
-		ldx F_CLUSTER
-		jsr Copy32
-		bra AllocateFileCount
-AllocateFileCounted:
-		; F_WORK = clusters needed: (uiBytes + cluster size - 1) >> cluster shift.
-		ldy CFatVolume_muiBytesPerCluster
-		lda [[D + F_VOLUME]:24 + Y]
-		sec
-		sbc 1
-		sta [D + F_WORK]
-		iny
-		iny
-		lda [[D + F_VOLUME]:24 + Y]
-		sbc 0
-		sta [D + F_WORK + 2]
-		lda [D + F_WORK]
-		clc
-		adc [D + F_BYTES]
-		sta [D + F_WORK]
-		lda [D + F_WORK + 2]
-		adc [D + F_BYTES + 2]
-		sta [D + F_WORK + 2]
-		ldx F_WORK
-		jsr ShiftCluster
-		; Enough already?
-		lda [D + F_COUNT + 2]
-		cmp [D + F_WORK + 2]
-		bcc AllocateFileMore
-		bne AllocateFileEnough
-		lda [D + F_COUNT]
-		cmp [D + F_WORK]
-		bcc AllocateFileMore
-AllocateFileEnough:
-		lda FAT_SUCCESS
-		jmp ClearBusy
-AllocateFileMore:
-		lda [D + F_WORK]
-		sec
-		sbc [D + F_COUNT]
-		sta [D + F_WORK]
-		lda [D + F_WORK + 2]
-		sbc [D + F_COUNT + 2]
-		sta [D + F_WORK + 2]
-		; mpcVolume->AllocateClusters(uiClustersNeeded, uiFirstCluster, &uiNewCluster, uiPreviousCluster)
-		pei [D + F_PREVIOUS + 2]
-		pei [D + F_PREVIOUS]
-		lda F_NEW
-		jsr FrameAddress
-		pei [D + F_ADDRESS + 2]
-		pei [D + F_ADDRESS]
-		pei [D + F_FIRST + 2]
-		pei [D + F_FIRST]
-		pei [D + F_WORK + 2]
-		pei [D + F_WORK]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__AllocateClusters__FmmPmm
-		ldx 20
-		jsr Drop
-		cmp FAT_SUCCESS
-		bne AllocateFileDone
-		; mpcVolume->UpdateDirectoryEntry(&msFile.sDirectoryEntry, uiFirstCluster, uiNewCluster, uiClustersInFile)
-		pei [D + F_COUNT + 2]
-		pei [D + F_COUNT]
-		pei [D + F_NEW + 2]
-		pei [D + F_NEW]
-		pei [D + F_FIRST + 2]
-		pei [D + F_FIRST]
-		pei [D + F_THIS + 2]
-		pei [D + F_THIS]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__UpdateDirectoryEntry
-		ldx 20
-		jsr Drop
-AllocateFileDone:
-		jmp ClearBusy
-
-
 ; The position's cluster for the cluster cache: F_SECTOR its first sector, F_OFFSET the position's offset in it and
 ; F_MAXIMUM how much of it the file had (all of it before the file's last cluster).
 ClusterPosition:
@@ -1218,12 +1072,11 @@ ClusterPositionFull:
 		rts
 
 
-; Calls the cluster cache's Read (A 0) or Write (A not 0): (F_DATA, uiFilePositionCluster, F_SECTOR, F_OFFSET,
-; &F_REMAINING, F_MAXIMUM).  F_DONE = the bytes it did, and the data pointer and position moved past them.  A its
-; bool result.
+; Calls the cluster cache's Read: (F_DATA, uiFilePositionCluster, F_SECTOR, F_OFFSET, &F_REMAINING, F_MAXIMUM).
+; F_DONE = the bytes it did, and the data pointer and position moved past them.  A its bool result.  (Writing is
+; FatFile.cpp's, with the rest of the write path.)
 CacheTransfer:
 		.width (A, X), 16
-		sta [D + F_POINTER]
 		lda [D + F_REMAINING]
 		sta [D + F_DONE]
 		lda [D + F_REMAINING + 2]
@@ -1249,13 +1102,7 @@ CacheTransfer:
 		jsr ThisAddress
 		pei [D + F_ADDRESS + 2]
 		pei [D + F_ADDRESS]
-		lda [D + F_POINTER]
-		beq CacheTransferRead
-		jsl _CFatClusterCache__Write
-		bra CacheTransferCalled
-CacheTransferRead:
 		jsl _CFatClusterCache__Read
-CacheTransferCalled:
 		ldx 24
 		jsr Drop
 		and 0xFF
@@ -1311,96 +1158,6 @@ PositionAtEndReturn:
 		rts
 
 
-; EFatCode CFatFile::Write(uint8* pvSource, lsize uiLength)
-		.global _CFatFile__Write
-_CFatFile__Write:
-		.width (A, X), 16
-		jsr Enter
-		jsr CheckWritable
-		bcc WriteValid
-		jmp Leave
-WriteValid:
-		; Nothing to write: nothing changes (an empty file has no cluster to write into).
-		lda [D + F_ARGUMENT + 4]
-		ora [D + F_ARGUMENT + 6]
-		bne WriteSome
-		lda FAT_SUCCESS
-		jmp Leave
-WriteSome:
-		; PotentiallyAllocateClusters(uiLength): clusters for the position + uiLength bytes, then Seek to the position.
-		ldy SFatFile_uiFilePosition
-		ldx F_POSITION
-		jsr GetMember32
-		lda [D + F_POSITION]
-		clc
-		adc [D + F_ARGUMENT + 4]
-		sta [D + F_BYTES]
-		lda [D + F_POSITION + 2]
-		adc [D + F_ARGUMENT + 6]
-		sta [D + F_BYTES + 2]
-		ldy SFatFile_uiFileSize + 2
-		lda [[D + F_THIS]:24 + Y]
-		cmp [D + F_BYTES + 2]
-		bcc WriteAllocate
-		bne WriteClusters
-		dey
-		dey
-		lda [[D + F_THIS]:24 + Y]
-		cmp [D + F_BYTES]
-		bcs WriteClusters
-WriteAllocate:
-		jsr AllocateFileClusters
-		cmp FAT_SUCCESS
-		bne WriteReturn
-		jsr CheckHandle
-		bcs WriteReturn
-		ldy SFatFile_uiFilePosition
-		ldx F_POSITION
-		jsr GetMember32
-		jsr SeekTo
-		cmp FAT_SUCCESS
-		bne WriteReturn
-WriteClusters:
-		; WriteIntoExistingClusters(uiLength, pvSource)
-		lda F_ARGUMENT + 4
-		ldx F_REMAINING
-		jsr Copy32
-		lda F_ARGUMENT
-		ldx F_DATA
-		jsr Copy32
-		jsr SetBusy
-WriteCluster:
-		jsr ClusterPosition
-		lda 1
-		jsr CacheTransfer
-		bne WriteWritten
-		lda FAT_CANNOT_WRITE_MEDIA
-		bra WriteDone
-WriteWritten:
-		; The file grows to the position.
-		jsr PositionAtEnd
-		bcc WriteInside
-		ldy SFatFile_uiFilePosition
-		ldx F_WORK
-		jsr GetMember32
-		ldy SFatFile_uiFileSize
-		ldx F_WORK
-		jsr SetMember32
-WriteInside:
-		lda [D + F_REMAINING]
-		ora [D + F_REMAINING + 2]
-		bne WriteNext
-		jsr StepToPosition
-		bra WriteDone
-WriteNext:
-		jsr NextPositionCluster
-		beq WriteCluster
-WriteDone:
-		jsr ClearBusy
-WriteReturn:
-		jmp Leave
-
-
 ; EFatCode CFatFile::Read(uint8* puiDestination, lsize uiLength, lsize* puiBytesRead)
 		.global _CFatFile__Read
 _CFatFile__Read:
@@ -1439,7 +1196,6 @@ ReadValid:
 		jsr SetBusy
 ReadCluster:
 		jsr ClusterPosition
-		lda 0
 		jsr CacheTransfer
 		; At (or past) the end: the position is the end and there's no more to read.
 		jsr PositionAtEnd
@@ -1484,244 +1240,6 @@ ReadReturn:
 		jmp Leave
 
 
-; EFatCode CFatFile::Flush(void)
-		.global _CFatFile__Flush
-_CFatFile__Flush:
-		.width (A, X), 16
-		jsr Enter
-		jsr FlushFile
-		jmp Leave
-
-
-; Flush: if the file was opened for writing, its cluster cache flushed and its directory entry (size, modify and
-; access dates) written.  A the result.
-FlushFile:
-		.width (A, X), 16
-		jsr CheckHandle
-		bcc FlushValid
-		rts
-FlushValid:
-		ldy SFatFile_uiAccessFlags
-		lda [[D + F_THIS]:24 + Y]
-		and FAT_FILE_ACCESS_WRITE
-		bne FlushCacheUpdateAccess
-		lda FAT_SUCCESS
-		rts
-FlushCacheUpdateAccess:
-		jsr SetBusy
-		jsr CacheFlush
-		ldy SFatFile_uiFileSize
-		ldx F_WORK
-		jsr GetMember32
-		ldy RAW + RAW_uiSize
-		ldx F_WORK
-		jsr SetMember32
-		lda RAW
-		jsr ThisAddress
-		pei [D + F_ADDRESS + 2]
-		pei [D + F_ADDRESS]
-		jsl _FatSetModifyDateTime__FPC21SFatRawDirectoryEntry
-		ply
-		ply
-		ldy RAW + RAW_uiModifyDate
-		lda [[D + F_THIS]:24 + Y]
-		ldy RAW + RAW_uiAccessDate
-		sta [[D + F_THIS]:24 + Y]
-		; F_CACHE = mpcVolume->ReadSector(msFile.sDirectoryEntry.uiSectorAddress)
-		pea 0
-		ldy SFatFile_sDirectoryEntry + SFatDirectoryEntry_uiSectorAddress + 2
-		lda [[D + F_THIS]:24 + Y]
-		pha
-		dey
-		dey
-		lda [[D + F_THIS]:24 + Y]
-		pha
-		lda F_CACHE
-		jsr FrameAddress
-		pei [D + F_ADDRESS + 2]
-		pei [D + F_ADDRESS]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__ReadSector
-		ldx 14
-		jsr Drop
-		lda [D + F_CACHE + SFatCache_pvCachedSector]
-		ora [D + F_CACHE + SFatCache_pvCachedSector + 2]
-		bne FlushRead
-		lda FAT_CANNOT_READ_MEDIA
-		jmp ClearBusy
-FlushRead:
-		; The raw entry copied into the sector at uiSectorOffset.
-		ldy SFatFile_sDirectoryEntry + SFatDirectoryEntry_uiSectorOffset
-		lda [[D + F_THIS]:24 + Y]
-		clc
-		adc [D + F_CACHE + SFatCache_pvCachedSector]
-		sta [D + F_POINTER]
-		lda [D + F_CACHE + SFatCache_pvCachedSector + 2]
-		adc 0
-		sta [D + F_POINTER + 2]
-		lda RAW
-		jsr ThisAddress
-		ldy SIZEOF_SFatRawDirectoryEntry - 2
-FlushCopy:
-		lda [[D + F_ADDRESS]:24 + Y]
-		sta [[D + F_POINTER]:24 + Y]
-		dey
-		dey
-		bpl FlushCopy
-		; mpcVolume->DirtySector(F_CACHE): the SFatCache passed by value.
-		pei [D + F_CACHE + 6]
-		pei [D + F_CACHE + 4]
-		pei [D + F_CACHE + 2]
-		pei [D + F_CACHE]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__DirtySector
-		ldx 12
-		jsr Drop
-		lda FAT_SUCCESS
-		jmp ClearBusy
-
-
-; EFatCode CFatFile::Truncate(void): the file ends at its position.  (An error leaves the file busy, as the C++.)
-		.global _CFatFile__Truncate
-_CFatFile__Truncate:
-		.width (A, X), 16
-		jsr Enter
-		ldy SFatFile_uiAccessFlags
-		lda [[D + F_THIS]:24 + Y]
-		and FAT_FILE_ACCESS_WRITE
-		bne TruncateWritable
-		lda FAT_FILE_NOT_OPENED_FOR_WRITE_ACCESS
-		jmp Leave
-TruncateWritable:
-		jsr SetBusy
-		ldy SFatFile_uiFilePosition
-		ldx F_POSITION
-		jsr GetMember32
-		lda [D + F_POSITION]
-		ora [D + F_POSITION + 2]
-		bne TruncatePosition
-		jmp TruncateAll
-TruncatePosition:
-		; The last cluster kept (F_PREVIOUS) holds the byte before the position (on a cluster boundary the position's
-		; cluster goes too).
-		ldy SFatFile_uiFilePositionCluster
-		ldx F_PREVIOUS
-		jsr GetMember32
-		ldx F_POSITION
-		jsr OffsetInCluster
-		bne TruncateLast
-		jsr FirstCluster
-		lda F_FIRST
-		ldx F_PREVIOUS
-		jsr Copy32
-		; Past the first cluster: SeekByClusterCount(uiLastCluster, BytesToClusters(position) - 1, &uiLastCluster).
-		ldy CFatVolume_muiBytesPerCluster + 2
-		lda [[D + F_VOLUME]:24 + Y]
-		cmp [D + F_POSITION + 2]
-		bcc TruncateSeek
-		bne TruncateSought
-		dey
-		dey
-		lda [[D + F_VOLUME]:24 + Y]
-		cmp [D + F_POSITION]
-		bcs TruncateSought
-TruncateSeek:
-		lda F_POSITION
-		ldx F_WORK
-		jsr Copy32
-		ldx F_WORK
-		jsr ShiftCluster
-		lda [D + F_WORK]
-		dec A
-		sta [D + F_WORK]
-		lda F_PREVIOUS
-		jsr FrameAddress
-		pei [D + F_ADDRESS + 2]
-		pei [D + F_ADDRESS]
-		pei [D + F_WORK]
-		pei [D + F_PREVIOUS + 2]
-		pei [D + F_PREVIOUS]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__SeekByClusterCount
-		ldx 14
-		jsr Drop
-		cmp FAT_SUCCESS
-		beq TruncateSought
-		jmp Leave
-TruncateSought:
-		ldy SFatFile_uiFilePositionCluster
-		ldx F_PREVIOUS
-		jsr SetMember32
-TruncateLast:
-		; F_CLUSTER = the cluster after the last kept.
-		lda F_PREVIOUS
-		ldx F_CLUSTER
-		jsr Copy32
-		lda F_NEXT
-		jsr FrameAddress
-		jsr NextCluster
-		beq TruncateNext
-		jmp Leave
-TruncateNext:
-		lda F_NEXT
-		ldx F_CLUSTER
-		jsr Copy32
-		ldy SFatFile_uiFileSize
-		ldx F_POSITION
-		jsr SetMember32
-		jsr IsEOF
-		bne TruncateDone
-		; FreeChain(uiFatEntry), then the last kept cluster ends the chain.
-		pei [D + F_CLUSTER + 2]
-		pei [D + F_CLUSTER]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__FreeChain
-		ldx 8
-		jsr Drop
-		cmp FAT_SUCCESS
-		beq TruncateFreed
-		jmp Leave
-TruncateFreed:
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__GetEndOfClusterMarker
-		ply
-		ply
-		phx
-		pha
-		pei [D + F_PREVIOUS + 2]
-		pei [D + F_PREVIOUS]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__SetClusterEntry
-		ldx 12
-		jsr Drop
-		cmp FAT_SUCCESS
-		beq TruncateDone
-		jmp Leave
-TruncateAll:
-		pei [D + F_THIS + 2]
-		pei [D + F_THIS]
-		pei [D + F_VOLUME + 2]
-		pei [D + F_VOLUME]
-		jsl _CFatVolume__FreeDirectoryEntry
-		ldx 8
-		jsr Drop
-		cmp FAT_SUCCESS
-		beq TruncateCleared
-		jmp Leave
-TruncateCleared:
-		jsr ClearPosition
-TruncateDone:
-		lda FAT_SUCCESS
-		jsr ClearBusy
-		jmp Leave
-
-
 ; EFatCode CFatFile::Close(void)
 		.global _CFatFile__Close
 _CFatFile__Close:
@@ -1742,9 +1260,19 @@ CloseOpen:
 		lda FAT_FILE_HANDLE_IN_USE
 		jmp Leave
 CloseNotBusy:
-		jsr FlushFile
+		; A file opened for writing: Flush (FatFile.cpp's, with the rest of the write path).
+		ldy SFatFile_uiAccessFlags
+		lda [[D + F_THIS]:24 + Y]
+		and FAT_FILE_ACCESS_WRITE
+		beq CloseFlushed
+		pei [D + F_THIS + 2]
+		pei [D + F_THIS]
+		jsl _CFatFile__Flush
+		ply
+		ply
 		cmp FAT_SUCCESS
 		bne CloseKill
+CloseFlushed:
 		jsr CacheFlush
 		sep m
 		lda 0
@@ -1806,7 +1334,7 @@ Getter8:
 ; entries are unchanged.
 
 		.global _CFatFile__Init.ax, _FindBackslash__FPKcPPKc.ax, _CFatFile__Open__FPKch.axssy, _CFatFile__Open__FPC18SFatDirectoryEntryh.axssy, _CFatFile__CalculateFirstCluster.ax, _CFatFile__Seek.axssy
-		.global _CFatFile__AllocateClusters.ax, _CFatFile__Write.ax, _CFatFile__Read.ax, _CFatFile__Flush.ax, _CFatFile__Truncate.ax, _CFatFile__Close.ax
+		.global _CFatFile__Read.ax, _CFatFile__Close.ax
 		.global _CFatFile__Size.ax, _CFatFile__Tell.ax, _CFatFile__IsBusy.ax, _CFatFile__GetAccessFlags.ax
 
 _CFatFile__Init.ax:
@@ -1842,30 +1370,12 @@ _CFatFile__Seek.axssy:
 		ldy _CFatFile__Seek & 0xFFFF
 		brl RegisterEntry_axssy_2
 
-_CFatFile__AllocateClusters.ax:
-		.width (A, X), 16
-		ldy _CFatFile__AllocateClusters & 0xFFFF
-		brl RegisterEntry_ax_2
-
-_CFatFile__Write.ax:
-		.width (A, X), 16
-		ldy _CFatFile__Write & 0xFFFF
-		brl RegisterEntry_ax_4
 
 _CFatFile__Read.ax:
 		.width (A, X), 16
 		ldy _CFatFile__Read & 0xFFFF
 		brl RegisterEntry_ax_6
 
-_CFatFile__Flush.ax:
-		.width (A, X), 16
-		ldy _CFatFile__Flush & 0xFFFF
-		brl RegisterEntry_ax_0
-
-_CFatFile__Truncate.ax:
-		.width (A, X), 16
-		ldy _CFatFile__Truncate & 0xFFFF
-		brl RegisterEntry_ax_0
 
 _CFatFile__Close.ax:
 		.width (A, X), 16
@@ -1959,34 +1469,6 @@ RegisterEntry_ax_0_Return:
 		ply
 		rtl
 
-RegisterEntry_ax_4:
-		.width (A, X), 16
-		pha
-		lda [S + 12]
-		pha
-		lda [S + 12]
-		pha
-		lda [S + 12]
-		pha
-		lda [S + 12]
-		pha
-		phx
-		lda [S + 11]
-		pha
-		phk
-		per RegisterEntry_ax_4_Return - 1
-		dey
-		phy
-		rts
-RegisterEntry_ax_4_Return:
-		.width (A, X), 16
-		tay
-		tsc
-		clc
-		adc 14
-		tcs
-		tya
-		rtl
 
 RegisterEntry_ax_6:
 		.width (A, X), 16

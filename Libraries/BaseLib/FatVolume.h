@@ -50,7 +50,7 @@ public:
 	EFatCode				RemoveDirectory(const char* szDirectory) noexcept;
 
 	EFatCode				AllocateClusters(uint32 uiClustersNeeded, uint32 uiCursorClusterInVolume, uint32* puiNewClusterInVolume, uint32 uiPreviousCluster) noexcept;
-	EFatCode				FreeDirectoryEntry(SFatDirectoryEntry* psEntry) noexcept;
+	FAT_WRITE_ENTRY EFatCode				FreeDirectoryEntry(SFatDirectoryEntry* psEntry) noexcept;
 	SFatCache				ReadSector(uint32 uiFatInfoSector, bool bLock = false) noexcept;
 	void					DirtySector(SFatCache sCachedSector) noexcept;
 	void					CalculateFATIndexAndOffset(uint32* puiOffsetInSector, uint32 uiClusterIndex, uint32* puiSector) noexcept;
@@ -65,7 +65,7 @@ public:
 	EFatCode				UpdateDirectoryEntry(SFatDirectoryEntry* psEntry, uint32 uiFirstCluster, uint32 uiNewClusterInVolume, uint32 uiClustersInFile) noexcept;
 	EFatCode				FindFirstFATEntry(const char* szParentPath, uint8 uiAttributes, SFatDirectoryEntry** ppsDirectoryEntry, SFatFileSystemQuery* psQuery) noexcept;
 	EFatCode				FindNextFATEntry(SFatDirectoryEntry** ppsDirectoryEntry, SFatFileSystemQuery* psQuery) noexcept;
-	EFatCode				CreateFATEntry(SFatRawDirectoryEntry* psParentDirectory, const char* szName, uint8 uiAttributes, uint32 uiEntryCluster, SFatDirectoryEntry* psNewEntry) noexcept;
+	FAT_WRITE_ENTRY EFatCode				CreateFATEntry(SFatRawDirectoryEntry* psParentDirectory, const char* szName, uint8 uiAttributes, uint32 uiEntryCluster, SFatDirectoryEntry* psNewEntry) noexcept;
 	fatEntry				GetEndOfClusterMarker(void) const noexcept;
 	fatEntry				GetBadClusterMarker(void) const noexcept;
 	fatEntry				GetClusterEntryMask(void) const noexcept;

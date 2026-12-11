@@ -16,6 +16,17 @@
 typedef uint32 fatEntry;
 
 
+//The write path's ways in from reading code: what the W65C816's FAT assembly calls (CFatVolume::CreateFATEntry and
+//FreeDirectoryEntry as a file is opened, CFatFile::Flush as a written one is closed) and CFatFile's writing.  Never
+//inlined when the W65C816's reading is that assembly (the write path is then compiled C++), so a program can keep the
+//write path apart: the HCP65 kernal keeps it in main memory as seldom code, reached only through these.
+#ifdef __W65C816_ASSEMBLY__
+#define FAT_WRITE_ENTRY		__attribute__((noinline))
+#else
+#define FAT_WRITE_ENTRY
+#endif // __W65C816_ASSEMBLY__
+
+
 // fat 32-byte directory entry structure
 #pragma pack(push, 1)
 struct SFatRawDirectoryEntry

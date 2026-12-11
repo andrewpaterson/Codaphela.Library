@@ -8,8 +8,8 @@
 #include "PointerFunctions.h"
 
 
-//The W65C816 has FatVolumeW65C816.asm instead.
-#ifndef __W65C816_ASSEMBLY__
+//The W65C816's reading is FatVolumeW65C816.asm: the functions it has are left out here (#ifndef
+//__W65C816_ASSEMBLY__ round each), and the rest, the write path, is compiled.
 
 
 #define READ_SECTOR(c, s) c = mcSectorCache.ReadSector(s); if (!c.IsValid()) { return FAT_CANNOT_READ_MEDIA; }
@@ -277,6 +277,7 @@ EFatCode CFatVolume::InitialiseVolumeLabel(void) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -364,6 +365,7 @@ EFatCode CFatVolume::Unmount(void) noexcept
 		return FAT_NO_CACHE_LOCK;
 	}
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -403,6 +405,7 @@ EFatCode CFatVolume::InitialiseFat32FileSystemInfo(void) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -421,6 +424,7 @@ EFatCode CFatVolume::Flush(void) noexcept
 		return FAT_SUCCESS;
 	}
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -777,6 +781,7 @@ EFatCode CFatVolume::QueryNextEntry(SFatQueryState* psQuery, bool bBufferLocked,
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -792,6 +797,7 @@ EFatCode CFatVolume::GetNextClusterEntry(uint32 uiCurrentCluster, fatEntry* puiN
 	eResult = ReadFatEntry(uiOffsetInSector, uiCurrentCluster, uiFirstClusterSector, puiNextCluster);
 	return eResult;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -922,6 +928,7 @@ uint32 CFatVolume::FindNextPageCluster(uint32 uiPageSize, uint32 uiCluster, uint
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1000,6 +1007,7 @@ uint32 CFatVolume::GetEntryCluster(SFatRawDirectoryEntry* psEntry) noexcept
 
 	return uiEntry;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1600,6 +1608,7 @@ EFatCode CFatVolume::SeekFat32ByClusterCount(uint32 uiClusterIndex, uint16 uiClu
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1668,6 +1677,7 @@ EFatCode CFatVolume::SeekByClusterCount(uint32 uiClusterIndex, uint16 uiClusterC
 		}
 	}
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1705,6 +1715,7 @@ EFatCode CFatVolume::FreeDirectoryEntry(SFatDirectoryEntry* psEntry) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1715,6 +1726,7 @@ void CFatVolume::CalculateFATIndexAndOffset(uint32* puiOffsetInSector, uint32 ui
 	*puiSector = GetNoOfReservedSectors() + BytesToSectors(*puiOffsetInSector);
 	*puiOffsetInSector = OffsetInSector(*puiOffsetInSector);
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1738,6 +1750,7 @@ uint32 CFatVolume::CalculateFATEntryIndex(uint32 uiClusterIndexInFAT) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1763,6 +1776,7 @@ void CFatVolume::DirtySector(SFatCache sCachedSector) noexcept
 {
 	mcSectorCache.Dirty(sCachedSector);
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1782,6 +1796,7 @@ uint8 CFatVolume::FatLongEntryChecksum(char* szFilename) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1811,6 +1826,7 @@ bool CFatVolume::FatIsEOFEntry(fatEntry uiFat) noexcept
 
 	return false;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1830,6 +1846,7 @@ uint32 CFatVolume::CalculateRootSector(void) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1838,6 +1855,7 @@ uint32 CFatVolume::CalculateFirstSectorOfCluster(uint32 uiCluster) noexcept
 {
 	return (((uiCluster - 2) * muiNoOfSectorsPerCluster) + muiFirstDataSector);
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1869,6 +1887,7 @@ EFatCode CFatVolume::ReadFat32Entry(uint32 uiOffsetInSector, uint32 uiSector, fa
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -1895,6 +1914,7 @@ EFatCode CFatVolume::ReadFatEntry(uint32 uiOffsetInSector, uint32 uiClusterIndex
 	}
 	return eResult;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2142,6 +2162,7 @@ uint32 CFatVolume::CalculateQuerySectorOffset(SFatFileSystemQuery* psQuery) noex
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -2240,6 +2261,7 @@ void CFatVolume::FillDirectoryEntryFromRawEntry(SFatDirectoryEntry* psEntry, SFa
 	psEntry->uiSize = psRawEntry->uEntry.sFatRawCommon.uiSize;
 	psEntry->sRaw = *psRawEntry;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2399,6 +2421,7 @@ void CFatVolume::InitialiseParentEntry(SFatRawDirectoryEntry* psParentEntry, con
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -2414,6 +2437,7 @@ EFatCode CFatVolume::ValidateFatCache(SFatCache sCache) noexcept
 		return FAT_INVALID_FAT_CACHE;
 	}
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -2921,6 +2945,7 @@ EFatCode CFatVolume::CreateDirectory(const char* szDirectory) noexcept
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -3042,6 +3067,7 @@ EFatCode CFatVolume::GetFileEntry(const char* szPath, SFatDirectoryEntry* psEntr
 	sQuery.Kill(GetSectorCache());
 	return eResult;
 }
+#endif // __W65C816_ASSEMBLY__
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -3248,6 +3274,7 @@ EFatCode CFatVolume::Rename(const char* szOriginalFilename, const char* szNewFil
 }
 
 
+#ifndef __W65C816_ASSEMBLY__
 //////////////////////////////////////////////////////////////////////////
 //
 //
@@ -3270,8 +3297,8 @@ uint8 CFatVolume::GetNoOfFatTables(void) const noexcept { return muiNoOfFatTable
 const char* CFatVolume::GetLabel(void) const noexcept { return mszLabel.Text(); }
 CFileDrive* CFatVolume::GetFileDrive(void) const noexcept { return mpcDevice; }
 CFatInfoSectorCache* CFatVolume::GetSectorCache(void) noexcept { return &mcSectorCache; }
-
 #endif // __W65C816_ASSEMBLY__
+
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -3279,8 +3306,8 @@ CFatInfoSectorCache* CFatVolume::GetSectorCache(void) noexcept { return &mcSecto
 // Removes the directory szDirectory if it is empty (but for "." and
 // ".."): FAT_DIRECTORY_NOT_EMPTY if it isn't, FAT_NOT_A_DIRECTORY for a
 // file.  Its entry is made a file's on the card, then Delete frees its
-// clusters and its entries as a file's.  Outside the W65C816's assembly,
-// which has the functions it calls.
+// clusters and its entries as a file's.  Compiled on the W65C816 too, with
+// the rest of the write path.
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::RemoveDirectory(const char* szDirectory) noexcept

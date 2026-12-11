@@ -33,11 +33,11 @@ public:
 	EFatCode	Open(const char* szFilename, uint8 uiAccessFlags) noexcept;
 	EFatCode	Open(SFatDirectoryEntry* psEntry, uint8 uiAccessFlags) noexcept;
 	EFatCode	Close(void) noexcept;
-	EFatCode	Write(uint8* pvSource, lsize uiLength) noexcept;
+	FAT_WRITE_ENTRY EFatCode	Write(uint8* pvSource, lsize uiLength) noexcept;
 	EFatCode	Read(uint8* puiDestination, lsize length, lsize* puiBytesRead) noexcept;
 	EFatCode	Seek(uint32 uiOffset, EFatSeek eMode) noexcept;
-	EFatCode	Flush(void) noexcept;
-	EFatCode	Truncate(void) noexcept;
+	FAT_WRITE_ENTRY EFatCode	Flush(void) noexcept;
+	FAT_WRITE_ENTRY EFatCode	Truncate(void) noexcept;
 
 	uint32		Tell(void) noexcept;
 	uint32		Size(void) noexcept;
