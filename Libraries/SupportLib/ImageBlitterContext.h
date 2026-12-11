@@ -25,6 +25,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 ** ------------------------------------------------------------------------ **/
 #include "StandardLib/Pointer.h"
 #include "ImageCel.h"
+#include "ImageBlitterDestination.h"
 
 
 class CImageBlitterContext
@@ -48,6 +49,11 @@ public:
 	void	Init(void);
 	void	Init(Ptr<CImage> pSource, Ptr<CImage> pDest);
 	void	Init(Ptr<CImage> pSource, Ptr<CImage> pDest, CColourFormatHelper* pcSourceFormatHelper, CColourFormatHelper* pcDestFormatHelper);
+	void	Init(Ptr<CImage> pSource, CColourFormatHelper* pcSourceFormatHelper, CImageBlitterDestination* pcDestination);
+	void	SetDestination(CImageBlitterDestination* pcDestination);
+
+protected:
+	void	InitSourceFormat(CColourFormatHelper* pcSourceFormatHelper);
 };
 
 

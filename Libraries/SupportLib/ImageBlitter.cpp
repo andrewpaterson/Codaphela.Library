@@ -48,8 +48,21 @@ void CImageBlitter::Init(Ptr<CImageCel> pSourceCel, Ptr<CImage> pDestImage)
 	maiRowStarts.Init();
 
 	mpcSizing = NULL;
+	mpcDestination = NULL;
 
 	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The blitter draws into pcDestination (CImageBlitterDestination) instead
+// of its image's pixels.  Before Configure.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageBlitter::SetDestination(CImageBlitterDestination* pcDestination)
+{
+	mpcDestination = pcDestination;
 }
 
 
@@ -61,6 +74,11 @@ bool CImageBlitter::Configure(CImageRowBlitterFactory* pcBlitterFactory, bool bA
 {
 	bool			bResult;
 	Ptr<CImage>		pSourceImage;
+
+	if (mpcDestination)
+	{
+		return ConfigureDestination(pcBlitterFactory, bAllowSizing);
+	}
 
 	if (bAllowSizing)
 	{
@@ -95,6 +113,41 @@ bool CImageBlitter::Configure(CImageRowBlitterFactory* pcBlitterFactory, bool bA
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The cel's runs of pixels drawn by the destination's own row blitters, so
+// only the cel's format matters: a byte of each colour, in the order the
+// destination reads them, and a byte of opacity.  It isn't sized.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageBlitter::ConfigureDestination(CImageRowBlitterFactory* pcBlitterFactory, bool bAllowSizing)
+{
+	CColourFormatHelper		cSourceFormatHelper;
+
+	if (bAllowSizing)
+	{
+		return false;
+	}
+	if (!PopulateSourceColourFormat() || !PopulateOpacityFormat(&mcFormat))
+	{
+		return false;
+	}
+	if ((mcFormat.meSourceAlphaBits != ARGB_8bit) || (mcFormat.meColourBits != CRGB_24bit) || (mcFormat.meColourOrder != mpcDestination->meColourOrder))
+	{
+		return false;
+	}
+	if (!CreateImageRowBlittersByOpacity(mpcDestination->mpcTranslucent, mpcDestination->mpcOpaque, pcBlitterFactory, false))
+	{
+		return false;
+	}
+
+	cSourceFormatHelper.Init(mcFormat.meSourceColourFormat, mcFormat.meColourOrder, mcFormat.meColourBits, mcFormat.meSourceAlphaBits);
+	mcContext.Init(SourceCel()->GetSourceImage(), &cSourceFormatHelper, mpcDestination);
+	PopulateRowStarts();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageBlitter::AllowsSizing(void)
@@ -114,7 +167,8 @@ void CImageBlitter::EnableSizing(CImageRowBlitterFactory* pcBlitterCache)
 	COffsetImageRowBlitter*			pcOffsetImageRowBlitter;
 	CBaseImageRowSizingBlitter*		pcImageRowSizingBlitter;
 
-	if (mpcSizing == NULL)
+	//A destination's own row blitters have no sizing forms.
+	if ((mpcSizing == NULL) && (mpcDestination == NULL))
 	{
 		mpcSizing = (CSizingImageBlitterSize*)malloc(sizeof(CSizingImageBlitterSize));
 		mpcSizing->Init();
@@ -133,14 +187,14 @@ void CImageBlitter::EnableSizing(CImageRowBlitterFactory* pcBlitterCache)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The source cel's colour format, order, colour bits and alpha bits.
+// False if any of them is unknown.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CImageBlitter::PopulateColourFormat(CImageBlitterFormat* pcFormat)
+bool CImageBlitter::PopulateSourceColourFormat(void)
 {
 	EColourOrder	eSourceColourOrder;
 	ERGBColourBits	eSourceColourBits;
-	EColourOrder	eDestColourOrder;
-	ERGBColourBits	eDestColourBits;
 	Ptr<CImage>		pSourceImage;
 
 	pSourceImage = SourceCel()->GetSourceImage();
@@ -169,6 +223,27 @@ bool CImageBlitter::PopulateColourFormat(CImageBlitterFormat* pcFormat)
 		return false;
 	}
 
+	mcFormat.meColourOrder = eSourceColourOrder;
+	mcFormat.meColourBits = eSourceColourBits;
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageBlitter::PopulateColourFormat(CImageBlitterFormat* pcFormat)
+{
+	EColourOrder	eDestColourOrder;
+	ERGBColourBits	eDestColourBits;
+
+	if (!PopulateSourceColourFormat())
+	{
+		return false;
+	}
+
 	eDestColourOrder = mpDestImage->GetColourOrder();
 	if (eDestColourOrder == CCO_Unknown)
 	{
@@ -193,17 +268,15 @@ bool CImageBlitter::PopulateColourFormat(CImageBlitterFormat* pcFormat)
 		return false;
 	}
 
-	if (eSourceColourOrder != eDestColourOrder)
+	if (mcFormat.meColourOrder != eDestColourOrder)
 	{
 		return false;
 	}
-	mcFormat.meColourOrder = eSourceColourOrder;
 
-	if (eSourceColourBits != eDestColourBits)
+	if (mcFormat.meColourBits != eDestColourBits)
 	{
 		return false;
 	}
-	mcFormat.meColourBits = eSourceColourBits;
 
 	return true;
 }
@@ -437,15 +510,25 @@ bool CImageBlitter::CreateImageRowBlitterRGBByteAlphaByteTranslucentDestAlpha(CI
 //////////////////////////////////////////////////////////////////////////
 bool CImageBlitter::CreateImageRowBlitterRGBByteAlphaByteUseCacheFunc(CImageBlitterFormat* pcFormat, CImageRowBlitterFactory* pcBlitterFactory, CreateImageRowBlitterFunc fCreateRGBByteAlphaByteTranslucent, CreateImageRowBlitterFunc fCreateByteAlignedOpaque, bool bAllowSizing)
 {
+	return CreateImageRowBlittersByOpacity((pcBlitterFactory->*fCreateRGBByteAlphaByteTranslucent)(), (pcBlitterFactory->*fCreateByteAlignedOpaque)(), pcBlitterFactory, bAllowSizing);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cel's rows as runs of pixels, each drawn by pcTranslucent if its
+// pixels are neither clear nor opaque, by pcOpaque if they are opaque;
+// clear runs aren't drawn.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageBlitter::CreateImageRowBlittersByOpacity(CBaseImageRowBlitter* pcTranslucent, CBaseImageRowBlitter* pcOpaque, CImageRowBlitterFactory* pcBlitterFactory, bool bAllowSizing)
+{
 	CInt32Rect				cRect;
 	size					x, y;
 	size					uiBottom;
 	size					xEnd;
 	size					xStart;
-	CBaseImageRowBlitter*	pcRowBlitter;
 	Ptr<CImage>				pSourceImage;
-	CColourFormatHelper		cSourceFormatHelper;
-	CColourFormatHelper		cDestFormatHelper;
 	size					uiAlpha;
 	CImageAccessor*			pcAccessorOpacity;
 	size					uiLastType;
@@ -454,8 +537,6 @@ bool CImageBlitter::CreateImageRowBlitterRGBByteAlphaByteUseCacheFunc(CImageBlit
 	pSourceImage = SourceCel()->GetSourceImage();
 	pcAccessorOpacity = CImageAccessorCreator::Create(&pSourceImage, PT_uint8, IMAGE_OPACITY, CHANNEL_STOP);
 
-	cSourceFormatHelper.Init(mcFormat.meSourceColourFormat, mcFormat.meColourOrder, mcFormat.meColourBits, mcFormat.meSourceAlphaBits);
-	cDestFormatHelper.Init(mcFormat.meDestColourFormat, mcFormat.meColourOrder, mcFormat.meColourBits, mcFormat.meDestAlphaBits);
 	SourceCel()->GetImageSourceBounds(&cRect);
 	uiBottom = cRect.GetBottom();
 	xEnd = cRect.GetRight();
@@ -484,13 +565,11 @@ bool CImageBlitter::CreateImageRowBlitterRGBByteAlphaByteUseCacheFunc(CImageBlit
 			{
 				if (uiLastType == 1)
 				{
-					pcRowBlitter = (pcBlitterFactory->*fCreateRGBByteAlphaByteTranslucent)();
-					AddBlitter(pcRowBlitter, pcBlitterFactory, xStart, x, y, bAllowSizing);
+					AddBlitter(pcTranslucent, pcBlitterFactory, xStart, x, y, bAllowSizing);
 				}
 				else if (uiLastType == 255)
 				{
-					pcRowBlitter = (pcBlitterFactory->*fCreateByteAlignedOpaque)();
-					AddBlitter(pcRowBlitter, pcBlitterFactory, xStart, x, y, bAllowSizing);
+					AddBlitter(pcOpaque, pcBlitterFactory, xStart, x, y, bAllowSizing);
 				}
 				xStart = x;
 				uiLastType = uiThisType;
@@ -501,13 +580,11 @@ bool CImageBlitter::CreateImageRowBlitterRGBByteAlphaByteUseCacheFunc(CImageBlit
 		{
 			if (uiLastType == 1)
 			{
-				pcRowBlitter = (pcBlitterFactory->*fCreateRGBByteAlphaByteTranslucent)();
-				AddBlitter(pcRowBlitter, pcBlitterFactory, xStart, x, y, bAllowSizing);
+				AddBlitter(pcTranslucent, pcBlitterFactory, xStart, x, y, bAllowSizing);
 			}
 			else if (uiLastType == 255)
 			{
-				pcRowBlitter = (pcBlitterFactory->*fCreateByteAlignedOpaque)();
-				AddBlitter(pcRowBlitter, pcBlitterFactory, xStart, x, y, bAllowSizing);
+				AddBlitter(pcOpaque, pcBlitterFactory, xStart, x, y, bAllowSizing);
 			}
 			xStart = x;
 		}
@@ -543,6 +620,7 @@ void CImageBlitter::Class(void)
 	U_Unknown(CImageBlitterContext, mcContext);
 	U_Unknown(CArrayInt32, maiRowStarts);
 	U_Pointer(mpcSizing);
+	U_Pointer(mpcDestination);
 }
 
 
@@ -680,7 +758,14 @@ bool CImageBlitter::PopulateSizingTables(int32 iDestWidth, int32 iDestHeight)
 //////////////////////////////////////////////////////////////////////////
 bool CImageBlitter::ClipDestRect(CInt32Rect* pcClip, CInt32Rect* pcDestRect)
 {
-	pcDestRect->Init(0, 0, mpDestImage->GetWidth(), mpDestImage->GetHeight());
+	if (mpcDestination)
+	{
+		pcDestRect->Init(0, 0, (int32)mpcDestination->muiWidth, (int32)mpcDestination->muiHeight);
+	}
+	else
+	{
+		pcDestRect->Init(0, 0, mpDestImage->GetWidth(), mpDestImage->GetHeight());
+	}
 
 	if (pcClip)
 	{
@@ -736,7 +821,16 @@ bool CImageBlitter::Blit(int32 iDestX, int32 iDestY, CInt32Rect* pcClip)
 	CSubImage*					pcSubImage;
 
 	pvSource = (void*)SourceCel()->GetSourceImage()->GetConstData();  //Only read: the source doesn't count as changed.
-	pvDest = mpDestImage->GetData();
+	if (mpcDestination)
+	{
+		//The destination's pixels may have moved, or be another size, since the last blit.
+		mcContext.SetDestination(mpcDestination);
+		pvDest = mpcDestination->mpvData;
+	}
+	else
+	{
+		pvDest = mpDestImage->GetData();
+	}
 
 	//The cel's alignment moves where it is drawn as well as where it is clipped (see GetImageDestBounds).
 	pcSubImage = SourceCel()->GetSubImage();

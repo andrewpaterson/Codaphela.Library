@@ -912,6 +912,9 @@
     <ClInclude Include="ImageBlitterContext.h">
       <Filter>Source\Image\Blitter</Filter>
     </ClInclude>
+    <ClInclude Include="ImageBlitterDestination.h">
+      <Filter>Source\Image\Blitter</Filter>
+    </ClInclude>
     <ClInclude Include="ImageCelBlitterCache.h">
       <Filter>Source\Image\Blitter\Cache</Filter>
     </ClInclude>

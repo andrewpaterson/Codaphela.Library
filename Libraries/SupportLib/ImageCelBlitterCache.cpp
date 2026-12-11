@@ -12,6 +12,7 @@ void CImageCelBlitterCache::Init(Ptr<CImage> pDestImage)
 
 	maBlitters.Init();
 	mpDestImage = pDestImage;
+	mpcDestination = NULL;
 
 	PostInit();
 }
@@ -25,6 +26,7 @@ void CImageCelBlitterCache::Class(void)
 {
 	M_Embedded(maBlitters);
 	M_Pointer(mpDestImage);
+	U_Pointer(mpcDestination);
 }
 
 
@@ -102,6 +104,10 @@ Ptr<CImageBlitter> CImageCelBlitterCache::CreateImageBlitter(Ptr<CImageCel> pCel
 	if (!pImageBlitter)
 	{
 		return NULL;
+	}
+	if (mpcDestination)
+	{
+		pImageBlitter->SetDestination(mpcDestination);
 	}
 
 	bValid = pImageBlitter->Configure(&gcImageRowBlitterFactory, bAllowSizing);
@@ -220,4 +226,16 @@ void CImageCelBlitterCache::RemoveForgottenBlitters(void)
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImage> CImageCelBlitterCache::GetDestImage(void) const { return mpDestImage; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The cache's blitters draw into pcDestination (CImageBlitterDestination),
+// which must outlive them.  Before any blitter is made.
+//
+//////////////////////////////////////////////////////////////////////////
+void CImageCelBlitterCache::SetDestination(CImageBlitterDestination* pcDestination)
+{
+	mpcDestination = pcDestination;
+}
 

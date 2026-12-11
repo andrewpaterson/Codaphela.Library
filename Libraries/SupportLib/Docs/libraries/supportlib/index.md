@@ -27,7 +27,7 @@ coverage, TrueType outlines, blends and the module mixer.
 |---|---|---|
 | Images | [`CImage`], [`CImageCel`], [`CSubImage`], [`CImageAccessor`], [`ReadImage`], [`WriteImage`] | pixels in any channels, cels of them, files ([Images and Drawing](images.md)) |
 | Image modifiers | [`CImageModifierStack`], [`CImageResampler`], [`CImageRecolour`], [`CImageCombiner`] | changing images in place, combining cels into atlases |
-| Blitters | [`CImageBlitter`], [`CImageCelBlitterCache`], [`CImageRowBlitterFactory`] | drawing cels onto images ([Images and Drawing](images.md#blitters)) |
+| Blitters | [`CImageBlitter`], [`CImageCelBlitterCache`], [`CImageRowBlitterFactory`], [`CImageBlitterDestination`] | drawing cels onto images ([Images and Drawing](images.md#blitters)) |
 | Drawing | [`CImageDraw`], [`CVectorPath`], [`CVectorRasteriser`], [`CCoverageRasteriser`] | boxes, lines and anti-aliased shapes ([Images and Drawing](images.md#vector-drawing)) |
 | Maps | [`CMaps`], [`CTileMap`], [`CSpriteMap`], [`CGeometryMap`] | what canvases draw ([Images and Drawing](images.md#maps)) |
 | Fonts | [`CTrueTypeFont`], [`CTrueTypeRasteriser`], [`CFontDescription`], [`CFont`], [`CFontColours`], [`CFontFamily`] | text in any face, size and colour ([Fonts](fonts.md)) |

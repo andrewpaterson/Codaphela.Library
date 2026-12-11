@@ -33,6 +33,10 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 //The blitters that draw onto one destination image, one for each cel.  A blitter holds its cel weakly (WeakReferencesPlan.txt),
 //so neither it nor the cache keeps the cel alive: once the cel is freed its blitter's cel is NULL, and the blitter is taken out
 //the next time the cache is used (never while something is being freed).
+//
+//With a destination (SetDestination) its blitters draw there, through the destination's own row blitters, and its image
+//is only the viewport the maps that use it are drawn through: one cache's blitters serve every set of pixels the
+//destination is pointed at.
 class CImageCelBlitterCache : public CObject
 {
 CONSTRUCTABLE(CImageCelBlitterCache);
@@ -40,6 +44,7 @@ DESTRUCTABLE(CImageCelBlitterCache);
 protected:
 	CArray<CImageBlitter>		maBlitters;
 	Ptr<CImage>					mpDestImage;
+	CImageBlitterDestination*	mpcDestination;		//Where its blitters draw instead of mpDestImage's pixels, if it isn't NULL.
 
 public:
 	void				Init(Ptr<CImage> pDestImage);
@@ -52,6 +57,7 @@ public:
 	Ptr<CImageBlitter>	CreateImageBlitter(Ptr<CImageCel> pCel);
 	Ptr<CImageBlitter>	CreateSizingImageBlitter(Ptr<CImageCel> pCel);
 	Ptr<CImage>			GetDestImage(void) const;
+	void				SetDestination(CImageBlitterDestination* pcDestination);
 
 	Ptr<CImageBlitter>	GetImageBlitter(Ptr<CImageCel> pCel);
 	bool				HasImageBlitter(Ptr<CImageCel> pCel);

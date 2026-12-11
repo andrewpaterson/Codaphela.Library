@@ -111,6 +111,18 @@ The lifetimes:
 [`CImageDraw::DrawCel`], WindowLib's image and maps canvas draws, and the maps below all take their blitters from
 the destination's cache.  Before the cache, [`CImageDraw::DrawCel`] made a blitter for every draw.
 
+### A destination that isn't an image of colours
+
+A blitter can only draw into an image whose colours it knows.  A canvas of palette entries (the HCP65's) is drawn
+into through a [`CImageBlitterDestination`] instead: its owner gives the two row blitters that make a cel's pixels its
+own (one for translucent runs, one for opaque ones) and the colour order they read, and points it at the pixels to
+draw into before each blit ([`CImageBlitterDestination::SetPixels`]): their address, width, height and bytes a pixel.
+A cache given one ([`CImageCelBlitterCache::SetDestination`]) makes blitters that draw there
+([`CImageBlitter::SetDestination`]): each reads the destination's pixels and size when it blits, so one cache's
+blitters serve every set of pixels the destination is pointed at, made once for all of them.  The cache's image is
+then only the viewport the maps that use it are drawn through.  Only cels of a byte of each colour and a byte of
+opacity, in the destination's colour order, are drawn, at their own size: anything else has no blitter.
+
 ## Drawing on an image
 
 [`CImageDraw`] draws on an image it is given (a raw pointer: it isn't an object).  Its old calls set pixels in one
@@ -228,7 +240,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 | [`TestSupportLib/TestImage.cpp`] | the copier over pairs of layouts against a copy a pixel at a time, and which way each is copied; a source whose data moves between rows; an image into itself |
 | [`TestSupportLib/TestImageDraw.cpp`] | boxes, lines, shapes, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) |
 | [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area |
-| [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits |
+| [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing |
 | [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds |
 | [`TestSupportLib/TestRectangle.cpp`] | clipping, area, points, 16 bit and float rectangles |
 

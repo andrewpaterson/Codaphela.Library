@@ -92,6 +92,7 @@
     <ClInclude Include="ImageBlitter.h" />
     <ClInclude Include="BaseImageRowBlitter.h" />
     <ClInclude Include="ImageBlitterContext.h" />
+    <ClInclude Include="ImageBlitterDestination.h" />
     <ClInclude Include="ImageBlitterFormat.h" />
     <ClInclude Include="ImageCelBlitterCache.h" />
     <ClInclude Include="ImageRowBlitterFactory.h" />

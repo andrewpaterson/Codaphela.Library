@@ -29,6 +29,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "ImageCel.h"
 #include "ImageBlitterFormat.h"
 #include "ImageBlitterContext.h"
+#include "ImageBlitterDestination.h"
 #include "OffsetImageRowBlitter.h"
 #include "SizingImageBlitterSize.h"
 #include "ImageRowBlitterFactory.h"
@@ -54,8 +55,11 @@ protected:
 
 	CSizingImageBlitterSize*		mpcSizing;
 
+	CImageBlitterDestination*		mpcDestination;		//Where it draws instead of mpDestImage's pixels, if it isn't NULL (SetDestination).
+
 public:
 	void			Init(Ptr<CImageCel> pSource, Ptr<CImage> pDest);
+	void			SetDestination(CImageBlitterDestination* pcDestination);
 	bool			Configure(CImageRowBlitterFactory* pcBlitterCache, bool bAllowSizing);
 	void			Free(void) override;
 	void			Class(void) override;
@@ -71,6 +75,7 @@ public:
 
 protected:
 	CImageCel*		SourceCel(void);
+	bool			PopulateSourceColourFormat(void);
 	bool			PopulateColourFormat(CImageBlitterFormat* pcFormat);
 	bool			PopulateOpacityFormat(CImageBlitterFormat* pcFormat);
 	bool			CreateImageRowBlitters(CImageBlitterFormat* pcFormat, CImageRowBlitterFactory* pcBlitterCache, bool bAllowSizing);
@@ -86,6 +91,8 @@ protected:
 	bool			CreateImageRowBlitterRGBByteAlphaByteTranslucentDestAlpha(CImageBlitterFormat* pcFormat, CImageRowBlitterFactory* pcBlitterCache, bool bAllowSizing);
 
 	bool			CreateImageRowBlitterUseCacheFunc(CImageBlitterFormat* pcFormat, CImageRowBlitterFactory* pcBlitterCache, CreateImageRowBlitterFunc fCreate, bool bAllowSizing);
+	bool			ConfigureDestination(CImageRowBlitterFactory* pcBlitterFactory, bool bAllowSizing);
+	bool			CreateImageRowBlittersByOpacity(CBaseImageRowBlitter* pcTranslucent, CBaseImageRowBlitter* pcOpaque, CImageRowBlitterFactory* pcBlitterFactory, bool bAllowSizing);
 	bool			CreateImageRowBlitterRGBByteAlphaByteUseCacheFunc(CImageBlitterFormat* pcFormat, CImageRowBlitterFactory* pcBlitterCache, CreateImageRowBlitterFunc fCreateRGBByteAlphaByteTranslucent, CreateImageRowBlitterFunc fCreateByteAlignedOpaque, bool bAllowSizing);
 
 	void			AddBlitter(CBaseImageRowBlitter* pcBlitter, CImageRowBlitterFactory* pcBlitterFactory, size xStart, size xEnd, size yOffset, bool bAllowSizing);

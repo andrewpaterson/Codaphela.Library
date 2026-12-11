@@ -5,6 +5,9 @@
 #include "SupportLib/TileLayerCel.h"
 #include "SupportLib/TileTextWriter.h"
 #include "SupportLib/ImageCelBlitterCache.h"
+#include "SupportLib/ImageBlitterDestination.h"
+#include "SupportLib/ImageBlitterContext.h"
+#include "SupportLib/BaseImageRowBlitter.h"
 #include "SupportLib/SimpleTextReader.h"
 #include "SupportLib/TextLayout.h"
 #include "SupportLib/MapFontDraw.h"
@@ -1941,6 +1944,214 @@ void TestMapsClippedBlit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A destination's row blitter for the test: each pixel it is given is
+// marked muiMark and, with two bytes a pixel, given the source's first
+// colour (its red, in RGB order).
+//
+//////////////////////////////////////////////////////////////////////////
+class CTestMapsDestinationBlitter : public CBaseImageRowBlitter
+{
+public:
+	uint8	muiMark;
+
+	void	Copy(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestX, size iDestY, size iSourceXLeft, size iSourceXRight, size iSourceY) override;
+};
+
+
+void CTestMapsDestinationBlitter::Copy(CImageBlitterContext* pcContext, void* pvSource, void* pvDest, size iDestX, size iDestY, size iSourceXLeft, size iSourceXRight, size iSourceY)
+{
+	uint8*	puiSource;
+	uint8*	puiDest;
+	size	x;
+
+	puiSource = (uint8*)pvSource + (lsize)iSourceY * pcContext->miSourceRowStride + (lsize)iSourceXLeft * pcContext->miSourcePixelStride;
+	puiDest = (uint8*)pvDest + (lsize)iDestY * pcContext->miDestRowStride + (lsize)iDestX * pcContext->miDestPixelStride;
+	for (x = iSourceXLeft; x < iSourceXRight; x++)
+	{
+		puiDest[0] = muiMark;
+		if (pcContext->miDestPixelStride > 1)
+		{
+			puiDest[1] = puiSource[pcContext->muiSourceColourOffset];
+		}
+		puiSource += pcContext->miSourcePixelStride;
+		puiDest += pcContext->miDestPixelStride;
+	}
+}
+
+
+#define TEST_MAPS_DEST_CEL_WIDTH	6
+#define TEST_MAPS_DEST_CEL_HEIGHT	3
+static uint8 gauiTestMapsDestOpacity[TEST_MAPS_DEST_CEL_HEIGHT][TEST_MAPS_DEST_CEL_WIDTH] =
+{
+	{ 0, 128, 255, 255, 1, 0 },
+	{ 255, 255, 0, 64, 255, 255 },
+	{ 0, 0, 0, 0, 200, 0 },
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What the test's row blitters put at the pixel of a destination
+// uiStride bytes a pixel where the cel's pixel (x, y) was drawn: 0 for a
+// clear pixel, else 'O' (opaque) or 'T', and its red.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestMapsDestinationExpected(int32 x, int32 y, size uiStride, uint8* puiExpected)
+{
+	uint8	uiOpacity;
+
+	uiOpacity = gauiTestMapsDestOpacity[y][x];
+	puiExpected[0] = (uiOpacity == 0) ? 0 : ((uiOpacity == 255) ? 'O' : 'T');
+	if (uiStride > 1)
+	{
+		puiExpected[1] = (uiOpacity == 0) ? 0 : (uint8)(10 * x + y + 1);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Counts the pixels of the uiWidth by uiHeight destination puiData (uiStride
+// bytes each) that aren't what the cel drawn at (iX, iY) within pcClip
+// makes them.
+//
+//////////////////////////////////////////////////////////////////////////
+static size TestMapsDestinationWrong(uint8* puiData, size uiWidth, size uiHeight, size uiStride, int32 iX, int32 iY, CInt32Rect* pcClip)
+{
+	size	uiWrong;
+	int32	x;
+	int32	y;
+	uint8	auiExpected[2];
+	uint8*	puiPixel;
+
+	uiWrong = 0;
+	for (y = 0; y < (int32)uiHeight; y++)
+	{
+		for (x = 0; x < (int32)uiWidth; x++)
+		{
+			auiExpected[0] = 0;
+			auiExpected[1] = 0;
+			if ((x >= iX) && (x < iX + TEST_MAPS_DEST_CEL_WIDTH) && (y >= iY) && (y < iY + TEST_MAPS_DEST_CEL_HEIGHT) && ((pcClip == NULL) || pcClip->ContainsPoint(x, y)))
+			{
+				TestMapsDestinationExpected(x - iX, y - iY, uiStride, auiExpected);
+			}
+			puiPixel = &puiData[((size)y * uiWidth + (size)x) * uiStride];
+			if (memcmp(puiPixel, auiExpected, uiStride) != 0)
+			{
+				uiWrong++;
+			}
+		}
+	}
+	return uiWrong;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A cache with a destination (CImageBlitterDestination): its blitter draws
+// the cel's translucent and opaque runs through the destination's row
+// blitters, and not its clear ones, into whatever pixels the destination
+// is pointed at, of another width and pixel size, without being made
+// again; the destination's size and a clip bound it.  A cel in another
+// colour order than the destination reads, or a sized blitter, isn't made.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMapsBlitterDestination(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CImage>					pSource;
+		Ptr<CImageCel>				pCel;
+		Ptr<CImage>					pViewport;
+		Ptr<CImageCelBlitterCache>	pCache;
+		Ptr<CImageCelBlitterCache>	pOtherCache;
+		Ptr<CImageBlitter>			pBlitter;
+		CImageBlitterDestination	cDestination;
+		CImageBlitterDestination	cOtherDestination;
+		CTestMapsDestinationBlitter	cTranslucent;
+		CTestMapsDestinationBlitter	cOpaque;
+		uint8						auiFirst[20 * 10 * 2];
+		uint8						auiSecond[9 * 5];
+		uint8*						puiSource;
+		CInt32Rect					cClip;
+		int32						x;
+		int32						y;
+
+		ImageChannelDescriptorInit();
+
+		pSource = OMalloc<CImage>(TEST_MAPS_DEST_CEL_WIDTH, TEST_MAPS_DEST_CEL_HEIGHT, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+		puiSource = (uint8*)pSource->GetData();
+		for (y = 0; y < TEST_MAPS_DEST_CEL_HEIGHT; y++)
+		{
+			for (x = 0; x < TEST_MAPS_DEST_CEL_WIDTH; x++)
+			{
+				puiSource[0] = (uint8)(10 * x + y + 1);
+				puiSource[1] = 7;
+				puiSource[2] = 9;
+				puiSource[3] = gauiTestMapsDestOpacity[y][x];
+				puiSource += 4;
+			}
+		}
+		pCel = OMalloc<CImageCel>(pSource);
+
+		cTranslucent.muiMark = 'T';
+		cOpaque.muiMark = 'O';
+		cDestination.Init(&cTranslucent, &cOpaque, CCO_RGB);
+		pViewport = OMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pCache->SetDestination(&cDestination);
+
+		//Two bytes a pixel, the whole cel in it.
+		memset(auiFirst, 0, sizeof(auiFirst));
+		cDestination.SetPixels(auiFirst, 20, 10, 2);
+		pBlitter = pCache->CreateImageBlitter(pCel);
+		AssertTrue(pBlitter.IsNotNull());
+		if (pBlitter.IsNotNull())
+		{
+			AssertFalse(pBlitter->AllowsSizing());
+			AssertTrue(pBlitter->Blit(3, 4));
+			AssertSize(0, TestMapsDestinationWrong(auiFirst, 20, 10, 2, 3, 4, NULL));
+
+			//Other pixels, a byte each and narrower: the cel goes past their right and bottom edges.
+			memset(auiSecond, 0, sizeof(auiSecond));
+			cDestination.SetPixels(auiSecond, 9, 5, 1);
+			AssertTrue(pBlitter->Blit(5, 3));
+			AssertSize(0, TestMapsDestinationWrong(auiSecond, 9, 5, 1, 5, 3, NULL));
+			AssertTrue(pCache->CreateImageBlitter(pCel) == pBlitter);
+			AssertSize(1, pCache->NumImageBlitters());
+
+			//The first pixels again, clipped.
+			memset(auiFirst, 0, sizeof(auiFirst));
+			cDestination.SetPixels(auiFirst, 20, 10, 2);
+			cClip.Init(4, 4, 7, 6);
+			AssertTrue(pBlitter->Blit(3, 4, &cClip));
+			AssertSize(0, TestMapsDestinationWrong(auiFirst, 20, 10, 2, 3, 4, &cClip));
+		}
+		pBlitter = NULL;
+
+		//A destination reading colours in another order, and a sized blitter.
+		cOtherDestination.Init(&cTranslucent, &cOpaque, CCO_BGR);
+		pOtherCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pOtherCache->SetDestination(&cOtherDestination);
+		AssertTrue(pOtherCache->CreateImageBlitter(pCel).IsNull());
+		pOtherCache = OMalloc<CImageCelBlitterCache>(pViewport);
+		pOtherCache->SetDestination(&cDestination);
+		AssertTrue(pOtherCache->CreateSizingImageBlitter(pCel).IsNull());
+
+		pOtherCache = NULL;
+		pCache = NULL;
+		pViewport = NULL;
+		pCel = NULL;
+		pSource = NULL;
+
+		ImageChannelDescriptorKill();
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestMaps(void)
@@ -1959,6 +2170,7 @@ void TestMaps(void)
 	TestMapsTileLayerBlitAfterEdits();
 	TestMapsTileLayerBlitScrolled();
 	TestMapsClippedBlit();
+	TestMapsBlitterDestination();
 	TestMapsTileTextMatchesSpriteText();
 	TestMapsTileTextWriterCharacters();
 	TestMapsTileTextCodePoint();
