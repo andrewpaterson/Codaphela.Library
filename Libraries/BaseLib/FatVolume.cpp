@@ -2054,6 +2054,65 @@ void CFatVolume::SetTotalFreeClusters(uint32 uiTotalFreeClusters) noexcept
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Counts the free clusters in the first FAT to *puiFreeClusters and keeps
+// the count as the volume's.  Mount takes FAT32's count from its file
+// system info sector, which may be stale, and guesses every cluster but
+// one free when it has none (FAT16, or a bad info sector); writes and
+// deletes then move it on from there.  A sector of the FAT at a time.
+//
+//////////////////////////////////////////////////////////////////////////
+EFatCode CFatVolume::CountFreeClusters(uint32* puiFreeClusters) noexcept
+{
+	SFatCache	sBuffer;
+	uint8*		puiSector;
+	uint32		uiCluster;
+	uint32		uiEnd;
+	uint32		uiSector;
+	uint32		uiOffset;
+	uint32		uiFree;
+
+	if ((meFileSystem != FAT_FS_TYPE_FAT16) && (meFileSystem != FAT_FS_TYPE_FAT32))
+	{
+		return FAT_UNKNOWN_ERROR;
+	}
+
+	uiEnd = muiNoOfClusters + 2;		//Clusters 0 and 1 are the FAT's own entries.
+	uiFree = 0;
+	uiCluster = 2;
+	while (uiCluster < uiEnd)
+	{
+		CalculateFATIndexAndOffset(&uiOffset, uiCluster, &uiSector);
+		READ_SECTOR(sBuffer, uiSector);
+		puiSector = sBuffer.Get();
+		if (meFileSystem == FAT_FS_TYPE_FAT32)
+		{
+			for (; (uiOffset < muiBytesPerSector) && (uiCluster < uiEnd); uiOffset += 4, uiCluster++)
+			{
+				if ((*((uint32*)&puiSector[uiOffset]) & FAT32_CLUSTER_MASK) == 0)
+				{
+					uiFree++;
+				}
+			}
+		}
+		else
+		{
+			for (; (uiOffset < muiBytesPerSector) && (uiCluster < uiEnd); uiOffset += 2, uiCluster++)
+			{
+				if (*((uint16*)&puiSector[uiOffset]) == 0)
+				{
+					uiFree++;
+				}
+			}
+		}
+	}
+	muiTotalFreeClusters = uiFree;
+	*puiFreeClusters = uiFree;
+	return FAT_SUCCESS;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 EFatCode CFatVolume::CreateFakeRootEntry(SFatDirectoryEntry* psEntry) noexcept

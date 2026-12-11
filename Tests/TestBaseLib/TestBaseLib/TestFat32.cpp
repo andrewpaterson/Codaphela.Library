@@ -2652,6 +2652,115 @@ void TestFat32RemoveDirectory(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CountFreeClusters counts the FAT: the count Mount took from the file
+// system info sector, kept as files are written and deleted, and put right
+// when it was wrong.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat32CountFreeClusters(void)
+{
+	CFatTestDrive		cDrive;
+	CFatVolume			cVolume;
+	uint8				auiData[1500];
+	uint8				auiSector[512];
+	uint32				uiFree;
+	uint32				uiCounted;
+	uint32				uiInfoSector;
+
+	TestFat32NewVolume(&cDrive, &cVolume);
+	memset(auiData, 9, 1500);
+	uiFree = cVolume.GetTotalFreeClusters();
+	AssertInt(cVolume.GetNumClusters() - 1, uiFree);		//All but the root's.
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiCounted));
+	AssertInt(uiFree, uiCounted);
+
+	//Three sectors of a file, a directory and a sector of a file in it: five clusters.
+	TestFat32WriteFile(&cVolume, "\\Three.bin", auiData, 1500, NULL);
+	AssertInt(FAT_SUCCESS, cVolume.CreateDirectory("\\Dir"));
+	TestFat32WriteFile(&cVolume, "\\Dir\\One.bin", auiData, 10, NULL);
+	AssertInt(uiFree - 5, cVolume.GetTotalFreeClusters());
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiCounted));
+	AssertInt(uiFree - 5, uiCounted);
+
+	//A count gone wrong (a stale info sector) is put right, and kept.
+	uiInfoSector = cVolume.GetFileSystemInfoSector();
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	AssertTrue(cDrive.Read(uiInfoSector, auiSector));
+	*((uint32*)&auiSector[488]) = 12;		//The info sector's free count.
+	AssertTrue(cDrive.Write(uiInfoSector, auiSector));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(12, cVolume.GetTotalFreeClusters());
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiCounted));
+	AssertInt(uiFree - 5, uiCounted);
+	AssertInt(uiFree - 5, cVolume.GetTotalFreeClusters());
+	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Three.bin"));
+	AssertInt(uiFree - 2, cVolume.GetTotalFreeClusters());
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiCounted));
+	AssertInt(uiFree - 2, uiCounted);
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Formatting a used volume clears its whole root cluster: entries left in
+// the cluster's later sectors would come back as files once the root
+// grows past its first sector.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestFat32FormatUsedVolume(void)
+{
+	CFatTestDrive			cDrive;
+	CFatVolume				cVolume;
+	SFatDirectoryEntry*		psEntry;
+	SFatFileSystemQuery		sQuery;
+	EFatCode				eResult;
+	char					szName[64];
+	uint8					uiData;
+	int						iFiles;
+	int						i;
+
+	cDrive.Init((uint64)532480 + 4096);		//Eight sector clusters.
+	uiData = 1;
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT32, "FIRST", 8, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertInt(8, (int)cVolume.NumSectorsPerCluster());
+	for (i = 0; i < 40; i++)		//Three entries each: all eight of the root cluster's sectors.
+	{
+		snprintf(szName, sizeof(szName), "\\A file with a long name %d.txt", i);
+		TestFat32WriteFile(&cVolume, szName, &uiData, 1, NULL);
+	}
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+
+	AssertInt(FAT_SUCCESS, FatFormat(FAT_FS_TYPE_FAT32, "SECOND", 8, &cDrive));
+	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
+	AssertString("SECOND", cVolume.GetLabel());
+	for (i = 0; i < 20; i++)		//Past the first sector's sixteen entries.
+	{
+		snprintf(szName, sizeof(szName), "\\F%02d.TXT", i);
+		TestFat32WriteFile(&cVolume, szName, &uiData, 1, NULL);
+	}
+	iFiles = 0;
+	sQuery.Init();
+	eResult = cVolume.FindFirstFATEntry(NULL, 0, &psEntry, &sQuery);
+	while ((eResult == FAT_SUCCESS) && (psEntry->szName[0] != '\0'))
+	{
+		AssertInt('F', psEntry->szName[0]);
+		iFiles++;
+		eResult = cVolume.FindNextFATEntry(&psEntry, &sQuery);
+	}
+	sQuery.Kill(cVolume.GetSectorCache());
+	AssertInt(20, iFiles);
+
+	AssertInt(FAT_SUCCESS, cVolume.Unmount());
+	cDrive.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A file given its cluster's buffer (SetCache) caches in it, and leaves it
 // to its owner when it closes.
 //
@@ -2740,6 +2849,8 @@ void TestFat32(void)
 	TestFat32TruncateToSmall();
 	TestFat32TruncateToZero();
 	TestFat32RemoveDirectory();
+	TestFat32CountFreeClusters();
+	TestFat32FormatUsedVolume();
 	TestFat32FileGivenCache();
 	TestFat32PartionsMount();
 	TestFat32FailedMountAfterMount();

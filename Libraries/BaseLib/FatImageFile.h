@@ -53,6 +53,10 @@ bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData
 //volume or hasn't the name.
 bool FatGetEntryFromImage(const char* szImage, const char* szName, SFatDirectoryEntry* psEntry);
 
+//The FAT volume in the disk image file szImage: how many clusters it has, how many are free (counted from the FAT, not
+//taken from the volume's own count) and their size in bytes.  False if the image can't be read or has no FAT volume.
+bool FatGetSpaceFromImage(const char* szImage, uint32* puiClusters, uint32* puiFreeClusters, uint32* puiClusterSize);
+
 
 #endif // __FAT_IMAGE_FILE_H__
 

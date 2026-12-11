@@ -121,6 +121,7 @@ void TestFat16Volume(void)
 	SFatDirectoryEntry*		psNewEntry;
 	EFatCode				eResult;
 	uint32					uiFreeClusters;
+	uint32					uiCounted;
 	int						iFiles;
 	int						iDirectories;
 	char					szName[16];
@@ -140,6 +141,10 @@ void TestFat16Volume(void)
 	//A FAT16 volume has no file system info sector: no cluster to start looking from, and all but one taken as free.
 	AssertInt((uint32)0xFFFFFFFF, cVolume.GetNextFreeCluster());
 	AssertInt(cVolume.GetNumClusters() - 1, cVolume.GetTotalFreeClusters());
+	//Counted, every cluster is free (a FAT16 root isn't in a cluster), and the volume keeps the count.
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiCounted));
+	AssertInt(cVolume.GetNumClusters(), uiCounted);
+	AssertInt(cVolume.GetNumClusters(), cVolume.GetTotalFreeClusters());
 	AssertInt(TEST_FAT16_SECTORS_PER_CLUSTER, (int)cVolume.NumSectorsPerCluster());
 	AssertTrue(cVolume.GetNumClusters() > FAT12_MAX_CLUSTERS);
 	AssertTrue(cVolume.GetNumClusters() <= FAT16_MAX_CLUSTERS);
@@ -200,6 +205,8 @@ void TestFat16Volume(void)
 	AssertFalse(TestFat16Exists(&cVolume, "\\Sub Directory\\A Rather Long File Name.data"));
 	AssertInt(FAT_SUCCESS, cVolume.Delete("\\Goodbye.txt"));
 	AssertInt(uiFreeClusters - 1, cVolume.GetTotalFreeClusters());
+	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiCounted));
+	AssertInt(uiFreeClusters - 1, uiCounted);
 
 	//The root directory is a fixed run of sectors: it fills up (the directory and the volume label take two entries).
 	psNewEntry = (SFatDirectoryEntry*)malloc(sizeof(SFatDirectoryEntry));

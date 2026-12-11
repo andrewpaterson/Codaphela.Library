@@ -493,8 +493,9 @@ EFatCode FatFormat(EFatFileSystemType fs_type, const char* const volume_label, u
 	{
 		if (fs_type == FAT_FS_TYPE_FAT32)
 		{
+			//The root cluster's sector i: its first is the volume label's, written below.
 			uint32 root_sector = ((root_cluster - 2) * uiSectorsPerCluster) + uiNoOfReservedSectors + (uiNoOfFatTables * uiFatTableSizeInSectors) + root_dir_sectors;
-			bSuccess = device->Write(root_sector, uiBuffer);
+			bSuccess = device->Write(root_sector + i, uiBuffer);
 			if (!bSuccess)
 			{
 				return FAT_CANNOT_WRITE_MEDIA;

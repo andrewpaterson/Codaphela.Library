@@ -461,3 +461,41 @@ bool FatGetEntryFromImage(const char* szImage, const char* szName, SFatDirectory
 	cImage.Kill();
 	return bResult;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool FatGetSpaceFromImage(const char* szImage, uint32* puiClusters, uint32* puiFreeClusters, uint32* puiClusterSize)
+{
+	CDiskFile		cImage;
+	CFatImageDrive	cDrive;
+	CFatVolume		cVolume;
+	filePos			iSize;
+	bool			bResult;
+
+	*puiClusters = 0;
+	*puiFreeClusters = 0;
+	*puiClusterSize = 0;
+	cImage.Init(szImage);
+	if (!cImage.Open(EFM_Read))
+	{
+		cImage.Kill();
+		return false;
+	}
+	iSize = cImage.Size();
+	cDrive.Init(&cImage, (iSize > 0) ? (uint64)iSize : 0);
+	bResult = (iSize > 0) && (cVolume.Mount(&cDrive) == FAT_SUCCESS);
+	if (bResult)
+	{
+		bResult = cVolume.CountFreeClusters(puiFreeClusters) == FAT_SUCCESS;
+		*puiClusters = cVolume.GetNumClusters();
+		*puiClusterSize = cVolume.GetClusterSize();
+		cVolume.Unmount();
+	}
+	cDrive.Kill();
+	cImage.Close();
+	cImage.Kill();
+	return bResult;
+}

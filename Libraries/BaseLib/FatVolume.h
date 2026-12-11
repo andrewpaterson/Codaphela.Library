@@ -86,6 +86,7 @@ public:
 	uint32					GetNoOfReservedSectors(void) const { return muiNoOfReservedSectors; }
 	uint32					GetNextFreeCluster(void) const noexcept;
 	uint32					GetTotalFreeClusters(void) const noexcept;
+	EFatCode				CountFreeClusters(uint32* puiFreeClusters) noexcept;
 	uint32					GetFileSystemInfoSector(void) const noexcept;
 	uint16					GetRootDirectorySectors(void) const noexcept;
 	uint16					GetSectorSize(void) const { return muiBytesPerSector; }

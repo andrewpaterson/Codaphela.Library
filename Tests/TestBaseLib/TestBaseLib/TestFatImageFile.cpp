@@ -67,6 +67,10 @@ void TestFatImageFilePut(void)
 	void*				pvRead;
 	size				uiRead;
 	SFatDirectoryEntry	sEntry;
+	uint32				uiClusters;
+	uint32				uiFree;
+	uint32				uiCounted;
+	uint32				uiClusterSize;
 	uint32				i;
 
 	for (i = 0; i < sizeof(auiFirst); i++)
@@ -157,6 +161,19 @@ void TestFatImageFilePut(void)
 	AssertFalse(FatGetEntryFromImage(TEST_FAT_IMAGE_FILE, "\\missing.exe", &sEntry));
 	AssertFalse(FatGetEntryFromImage("Output" _FS_ "Missing.img", "\\boot.exe", &sEntry));
 	AssertFalse(FatGetEntryFromImage("Output" _FS_ "NotFat.img", "\\boot.exe", &sEntry));
+
+	//The volume's space, counted from its FAT: a file of three clusters takes three.
+	AssertTrue(FatGetSpaceFromImage(TEST_FAT_IMAGE_FILE, &uiClusters, &uiFree, &uiClusterSize));
+	AssertTrue(uiClusterSize >= 512);
+	AssertTrue((uiFree > 0) && (uiFree < uiClusters));
+	pvRead = malloc(3 * uiClusterSize);
+	memset(pvRead, 3, 3 * uiClusterSize);
+	AssertTrue(FatPutFileOnImage(TEST_FAT_IMAGE_FILE, "\\Three.bin", pvRead, 3 * uiClusterSize));
+	free(pvRead);
+	AssertTrue(FatGetSpaceFromImage(TEST_FAT_IMAGE_FILE, &uiClusters, &uiCounted, &uiClusterSize));
+	AssertInt(uiFree - 3, uiCounted);
+	AssertFalse(FatGetSpaceFromImage("Output" _FS_ "Missing.img", &uiClusters, &uiFree, &uiClusterSize));
+	AssertFalse(FatGetSpaceFromImage("Output" _FS_ "NotFat.img", &uiClusters, &uiFree, &uiClusterSize));
 }
 
 
