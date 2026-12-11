@@ -539,6 +539,7 @@ void TestImageCopierLayouts(void)
 		TEST_COPIER_PAIR(asGrey8, asGreyBit, TCW_Pixels);
 		TEST_COPIER_PAIR(asGreyCrumb, asGreyA8, TCW_Pixels);
 		TEST_COPIER_PAIR(asGreyA8, asGreyCrumb, TCW_Pixels);
+		TEST_COPIER_PAIR(asGreyBit, asGreyCrumb, TCW_Pixels);
 	}
 	ObjectsFlush();
 	ObjectsKill();

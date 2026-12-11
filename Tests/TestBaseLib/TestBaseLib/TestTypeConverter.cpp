@@ -566,6 +566,71 @@ void TestTypeConverterUInt8ScaleTruncateToInt8(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The conversions to a crumb, and floats' to a nickle and to six bits:
+// each was defined, and hidden by a "not defined" function of its name.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestTypeConverterToBits(EPrimitiveType eDest, EPrimitiveType eSource, void* pvSource, int iExpected)
+{
+	uint8	uiDest;
+
+	uiDest = 0xaa;
+	gcTypeConverter.Do(eDest, &uiDest, eSource, pvSource);
+	AssertInt(iExpected, uiDest);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestTypeConverterScaleTruncateToBits(void)
+{
+	uint8	uiSrc;
+	int8	i8Src;
+	int16	i16Src;
+	int32	i32Src;
+	int64	i64Src;
+	uint64	ui64Src;
+	float32	fSrc;
+	float64	dSrc;
+
+	uiSrc = 0;		TestTypeConverterToBits(PT_crumb, PT_bit, &uiSrc, 0);
+	uiSrc = 1;		TestTypeConverterToBits(PT_crumb, PT_bit, &uiSrc, 3);
+	uiSrc = 0x0;	TestTypeConverterToBits(PT_crumb, PT_nybble, &uiSrc, 0);
+	uiSrc = 0x7;	TestTypeConverterToBits(PT_crumb, PT_nybble, &uiSrc, 1);
+	uiSrc = 0xf;	TestTypeConverterToBits(PT_crumb, PT_nybble, &uiSrc, 3);
+	uiSrc = 0x0f;	TestTypeConverterToBits(PT_crumb, PT_nickle, &uiSrc, 1);
+	uiSrc = 0x1f;	TestTypeConverterToBits(PT_crumb, PT_nickle, &uiSrc, 3);
+	uiSrc = 0x1f;	TestTypeConverterToBits(PT_crumb, PT_sixbits, &uiSrc, 1);
+	uiSrc = 0x3f;	TestTypeConverterToBits(PT_crumb, PT_sixbits, &uiSrc, 3);
+
+	i8Src = -1;		TestTypeConverterToBits(PT_crumb, PT_int8, &i8Src, 0);
+	i8Src = 0;		TestTypeConverterToBits(PT_crumb, PT_int8, &i8Src, 0);
+	i8Src = 0x7f;	TestTypeConverterToBits(PT_crumb, PT_int8, &i8Src, 3);
+	i16Src = -1;	TestTypeConverterToBits(PT_crumb, PT_int16, &i16Src, 0);
+	i16Src = 0x4000;	TestTypeConverterToBits(PT_crumb, PT_int16, &i16Src, 1);
+	i16Src = 0x7fff;	TestTypeConverterToBits(PT_crumb, PT_int16, &i16Src, 3);
+	i32Src = -1;	TestTypeConverterToBits(PT_crumb, PT_int32, &i32Src, 0);
+	i32Src = 0x7fffffff;	TestTypeConverterToBits(PT_crumb, PT_int32, &i32Src, 3);
+	i64Src = -1;	TestTypeConverterToBits(PT_crumb, PT_int64, &i64Src, 0);
+	i64Src = 0x7fffffffffffffffLL;	TestTypeConverterToBits(PT_crumb, PT_int64, &i64Src, 3);
+	ui64Src = 0;	TestTypeConverterToBits(PT_crumb, PT_uint64, &ui64Src, 0);
+	ui64Src = 0xffffffffffffffffULL;	TestTypeConverterToBits(PT_crumb, PT_uint64, &ui64Src, 3);
+
+	fSrc = 0.0f;	TestTypeConverterToBits(PT_nickle, PT_float32, &fSrc, 0);
+	fSrc = 1.0f;	TestTypeConverterToBits(PT_nickle, PT_float32, &fSrc, 0x1f);
+	fSrc = 0.5f;	TestTypeConverterToBits(PT_sixbits, PT_float32, &fSrc, 0x1f);
+	fSrc = 1.0f;	TestTypeConverterToBits(PT_sixbits, PT_float32, &fSrc, 0x3f);
+	dSrc = 0.0;		TestTypeConverterToBits(PT_nickle, PT_float64, &dSrc, 0);
+	dSrc = 1.0;		TestTypeConverterToBits(PT_nickle, PT_float64, &dSrc, 0x1f);
+	dSrc = 0.5;		TestTypeConverterToBits(PT_sixbits, PT_float64, &dSrc, 0x1f);
+	dSrc = 1.0;		TestTypeConverterToBits(PT_sixbits, PT_float64, &dSrc, 0x3f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestTypeConverter(void)
@@ -588,7 +653,9 @@ void TestTypeConverter(void)
 
 	TestTypeConverterFloat32ScaleTruncateToInt8();
 	TestTypeConverterFloat64ScaleTruncateToInt8();
-	
+
+	TestTypeConverterScaleTruncateToBits();
+
 	TypeConverterKill();
 	TestStatistics();
 }
