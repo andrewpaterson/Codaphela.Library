@@ -27,7 +27,7 @@ Microsoft Windows is Copyright Microsoft Corporation
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CProgramDeviceSourceValue::Init(const char* szName, int iName)
+void CProgramDeviceSourceValue::Init(const char* szName, int32 iName)
 {
 	mszName.Init(szName);
 	miName = iName;
@@ -112,7 +112,7 @@ void CProgramDeviceDetail::AddEvent(const char* szName, float fValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int CProgramDeviceDetail::GetSourceID(const char* szName)
+int32 CProgramDeviceDetail::GetSourceID(const char* szName)
 {
 	size						i;
 	CProgramDeviceSourceValue*	pcSource;

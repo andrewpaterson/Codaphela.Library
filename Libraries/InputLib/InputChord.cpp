@@ -348,13 +348,13 @@ bool BlocksOverlap(SChordOverlapSide* psA, size uiBlockA, size uiBlockStartA, ui
 	uiSizeB = psB->aiBlockSizes.GetValue(uiBlockB);
 	for (i = 0; i < uiSizeA; i++)
 	{
-		if (uiUsedA & (1 << i))
+		if (uiUsedA & ((uint32)1 << i))
 		{
 			continue;
 		}
 		for (j = 0; j < uiSizeB; j++)
 		{
-			if (uiUsedB & (1 << j))
+			if (uiUsedB & ((uint32)1 << j))
 			{
 				continue;
 			}
@@ -363,20 +363,20 @@ bool BlocksOverlap(SChordOverlapSide* psA, size uiBlockA, size uiBlockStartA, ui
 				continue;
 			}
 
-			uiNextUsedA = uiUsedA | (1 << i);
+			uiNextUsedA = uiUsedA | ((uint32)1 << i);
 			uiNextBlockA = uiBlockA;
 			uiNextBlockStartA = uiBlockStartA;
-			if (uiNextUsedA == (uint32)((1 << uiSizeA) - 1))
+			if (uiNextUsedA == (((uint32)1 << uiSizeA) - 1))
 			{
 				uiNextUsedA = 0;
 				uiNextBlockA++;
 				uiNextBlockStartA += uiSizeA;
 			}
 
-			uiNextUsedB = uiUsedB | (1 << j);
+			uiNextUsedB = uiUsedB | ((uint32)1 << j);
 			uiNextBlockB = uiBlockB;
 			uiNextBlockStartB = uiBlockStartB;
-			if (uiNextUsedB == (uint32)((1 << uiSizeB) - 1))
+			if (uiNextUsedB == (((uint32)1 << uiSizeB) - 1))
 			{
 				uiNextUsedB = 0;
 				uiNextBlockB++;

@@ -30,16 +30,16 @@ class CProgramDeviceSourceValue
 {
 public:
 	CChars	mszName;
-	int		miName;
+	int32	miName;  //Compared with an event's iName, which the format reads as 32 bits.
 
-	void	Init(const char* szName, int iName);
+	void	Init(const char* szName, int32 iName);
 	void	Kill(void);
 };
 
 
 struct SProgramDeviceValue
 {
-	int		iName;
+	int32	iName;  //As CProgramInput::AddFormat describes them: an int is 16 bits on the W65C816.
 	float	fValue;
 };
 
@@ -61,7 +61,7 @@ public:
 	void							Kill(void);
 	void							AddSource(const char* szName);
 	void							AddEvent(const char* szName, float fValue);
-	int								GetSourceID(const char* szName);
+	int32							GetSourceID(const char* szName);
 	void							ClearEvents(void);
 	const char*						GetFriendlyName(void) const;
 	const char*						GetID(void) const;
