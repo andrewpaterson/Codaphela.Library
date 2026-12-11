@@ -974,6 +974,36 @@ void TestChannelsDebugNamesCopied(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// CChannels::Save writes its channels as they are in memory, padding and
+// all, so Init clears a channel's padding: a saved image once carried 3
+// bytes of the heap a channel.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestChannelsInitClearsPadding(void)
+{
+	CChannel	cDirty;
+	CChannel	cClean;
+
+	memset(&cDirty, 0xFF, sizeof(CChannel));
+	cDirty.Init(3, PT_uint8, false);
+	memset(&cClean, 0, sizeof(CChannel));
+	cClean.Init(3, PT_uint8, false);
+	AssertTrue(memcmp(&cDirty, &cClean, sizeof(CChannel)) == 0);
+
+	memset(&cDirty, 0xFF, sizeof(CChannel));
+	cDirty.Init(5, PT_uint16, 2, 16, 4, 32, true);
+	memset(&cClean, 0, sizeof(CChannel));
+	cClean.Init(5, PT_uint16, 2, 16, 4, 32, true);
+	AssertTrue(memcmp(&cDirty, &cClean, sizeof(CChannel)) == 0);
+	AssertSize(5, cDirty.iChannel);
+	AssertSize(2, cDirty.miByteSize);
+	AssertSize(32, cDirty.miBitOffset);
+	AssertTrue(cDirty.bReverse);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestChannels(void)
@@ -985,6 +1015,7 @@ void TestChannels(void)
 	DataIOInit();
 
 	TestChannelsStuff();
+	TestChannelsInitClearsPadding();
 	TestChannelsRemoveBeforeSize();
 	TestChannelsChangeNotByteAligned();
 	TestChannelsCopyIntoUninitialised();

@@ -29,6 +29,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 void CChannel::Init(size iChannel, EPrimitiveType eType, bool bReverse)
 {
+	memset(this, 0, sizeof(CChannel));  //Its padding too: CChannels::Save writes channels as they are in memory.
 	this->iChannel = iChannel;
 	this->eType = eType;
 	this->bReverse = bReverse;  //If type is bit'ty then reverse all bits otherwise reverse endianness.
@@ -41,6 +42,7 @@ void CChannel::Init(size iChannel, EPrimitiveType eType, bool bReverse)
 //////////////////////////////////////////////////////////////////////////
 void CChannel::Init(size iChannel, EPrimitiveType eType, size iByteSize, size iBitSize, size iByteOffset, size iBitOffset, bool bReverse)
 {
+	memset(this, 0, sizeof(CChannel));
 	this->iChannel = iChannel;
 	this->eType = eType;
 	this->bReverse = bReverse;  //If type is bit'ty then reverse all bits otherwise reverse endianness.
