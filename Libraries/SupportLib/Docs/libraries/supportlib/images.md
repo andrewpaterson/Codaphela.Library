@@ -21,6 +21,12 @@ Images are read by [`ReadImage`] (PNG, BMP, TGA, RAD) and [`LoadSFT`] (Andre's c
 recolouring, adding and renaming channels, drawing boxes) in place, so everything pointing at the image sees the
 change.
 
+[`CImageResampler`] resamples by nearest neighbour, bilinear, bicubic (Catmull-Rom), the smart filter (edges kept
+sharp) or a box ([`EImageResample`]).  The box ([`ResampleBox`]) makes each pixel the average of the source area it
+covers, a source pixel on a boundary split by how much of it is each side; shrinking by a whole number, 2048 to 256
+say, averages each block, so no source pixel is skipped, as bilinear skips most of them when it shrinks by more than
+half.  It is for shrinking: DRGShrink shrinks a scene's images with it.
+
 ### Change stamps
 
 A copy of an image elsewhere, a GPU's texture of it, need only be made again when the image has changed.  Each image
@@ -238,6 +244,7 @@ is a subclass named after its vector, `C<Type>Rect`.
 | Test | Covers |
 |---|---|
 | [`TestSupportLib/TestImage.cpp`] | the copier over pairs of layouts against a copy a pixel at a time, and which way each is copied; a source whose data moves between rows; an image into itself |
+| [`TestSupportLib/TestImageResampler.cpp`] | the filters: bilinear's integer and float maths, bicubic's overshoot, the smart filter's edges, the box's averages (halving, an eighth, thirds) and flat images staying flat, the modifier keeping the channels |
 | [`TestSupportLib/TestImageDraw.cpp`] | boxes, lines, shapes, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) |
 | [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area |
 | [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing |

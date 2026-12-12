@@ -6,6 +6,7 @@
 #include "SupportLib/ImageResampler.h"
 #include "SupportLib/ImageResampleChannel.h"
 #include "SupportLib/ImageResampleBilinear.h"
+#include "SupportLib/ImageResampleBox.h"
 #include "SupportLib/ImageResampleBicubic.h"
 #include "SupportLib/ImageResampleSmart.h"
 #include "SupportLib/ImageReader.h"
@@ -323,6 +324,164 @@ void TestImageResampleBilinearFloat(void)
 
 	pcSource = NULL;
 	pcDest = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Halving by a box is the average of each 2 x 2 block.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageResampleBoxHalve(void)
+{
+	int32	aiSource[16] = {  10,  20,  30,  40,
+							  50,  60,  70,  80,
+							 100, 101, 200, 201,
+							 102, 104, 202, 203 };
+	int32	aiDest[4];
+
+	Ptr<CImage> pcSource = OMalloc<CImage>(4, 4, PT_uint16, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	SetResampleIntegers(pcSource, 0, aiSource);
+	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 2, 2);
+	AssertTrue(ResampleBox(pcSource, pcDest));
+	GetResampleIntegers(pcDest, 0, aiDest);
+	AssertInt((int32)35, aiDest[0]);
+	AssertInt((int32)55, aiDest[1]);
+	AssertInt((int32)102, aiDest[2]);		//101.75
+	AssertInt((int32)202, aiDest[3]);		//201.5 rounds up.
+
+	pcSource = NULL;
+	pcDest = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An eighth, as 2048 to 256: each pixel is the plain average of its 8 x 8
+// block, every source pixel counted once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageResampleBoxEighth(void)
+{
+	float64	afSource[24 * 16];
+	float64	afDest[3 * 2];
+	float64	fSum;
+	int		x;
+	int		y;
+	int		i;
+	int		j;
+
+	for (i = 0; i < 24 * 16; i++)
+	{
+		afSource[i] = (float64)((i * 7919 + 13) % 1000);
+	}
+	Ptr<CImage> pcSource = OMalloc<CImage>(24, 16, PT_float64, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	SetResampleFloats(pcSource, 0, afSource);
+	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 3, 2);
+	AssertTrue(ResampleBox(pcSource, pcDest));
+	GetResampleFloats(pcDest, 0, afDest);
+	for (y = 0; y < 2; y++)
+	{
+		for (x = 0; x < 3; x++)
+		{
+			fSum = 0.0;
+			for (j = 0; j < 8; j++)
+			{
+				for (i = 0; i < 8; i++)
+				{
+					fSum += afSource[(y * 8 + j) * 24 + x * 8 + i];
+				}
+			}
+			AssertDouble(fSum / 64.0, afDest[y * 3 + x], 9);
+		}
+	}
+
+	pcSource = NULL;
+	pcDest = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Three to two: a source pixel on a boundary counts half to each side.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageResampleBoxThirds(void)
+{
+	float64	afSource[3] = { 0.0, 30.0, 60.0 };
+	float64	afDest[2];
+
+	Ptr<CImage> pcSource = OMalloc<CImage>(3, 1, PT_float32, IMAGE_DIFFUSE_GREY, CHANNEL_STOP);
+	SetResampleFloats(pcSource, 0, afSource);
+	Ptr<CImage> pcDest = MakeResampleDest(pcSource, 2, 1);
+	AssertTrue(ResampleBox(pcSource, pcDest));
+	GetResampleFloats(pcDest, 0, afDest);
+	AssertDouble(10.0, afDest[0], 6);
+	AssertDouble(50.0, afDest[1], 6);
+
+	pcSource = NULL;
+	pcDest = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Every channel of a flat image stays flat, smaller or larger, and
+// CImageResampler with IR_Box keeps the channels.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageResampleBoxFlat(void)
+{
+	CImageResampler	cResampler;
+	int32			aiSource[7 * 5];
+	int32			aiDest[13 * 9];
+	int32			aiValues[4] = { 17, 200, 255, 0 };
+	size			c;
+	int				i;
+	int				iMismatches;
+
+	Ptr<CImage> pcSource = OMalloc<CImage>(7, 5, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	for (c = 0; c < 4; c++)
+	{
+		for (i = 0; i < 7 * 5; i++)
+		{
+			aiSource[i] = aiValues[c];
+		}
+		SetResampleIntegers(pcSource, c, aiSource);
+	}
+
+	cResampler.Init(IR_Box, 3, 2);
+	Ptr<CImage> pcSmaller = cResampler.Modify(pcSource);
+	cResampler.Kill();
+	AssertInt((int32)3, pcSmaller->GetWidth());
+	AssertInt((int32)2, pcSmaller->GetHeight());
+	AssertTrue(pcSmaller->IsSameFormat(pcSource));
+
+	cResampler.Init(IR_Box, 13, 9);
+	Ptr<CImage> pcLarger = cResampler.Modify(pcSource);
+	cResampler.Kill();
+	AssertInt((int32)13, pcLarger->GetWidth());
+	AssertInt((int32)9, pcLarger->GetHeight());
+
+	iMismatches = 0;
+	for (c = 0; c < 4; c++)
+	{
+		GetResampleIntegers(pcSmaller, c, aiDest);
+		for (i = 0; i < 3 * 2; i++)
+		{
+			iMismatches += (aiDest[i] != aiValues[c]) ? 1 : 0;
+		}
+		GetResampleIntegers(pcLarger, c, aiDest);
+		for (i = 0; i < 13 * 9; i++)
+		{
+			iMismatches += (aiDest[i] != aiValues[c]) ? 1 : 0;
+		}
+	}
+	AssertInt(0, iMismatches);
+
+	pcSource = NULL;
+	pcSmaller = NULL;
+	pcLarger = NULL;
 }
 
 
@@ -1102,6 +1261,10 @@ void TestImageResampler(void)
 	TestImageResampleBilinearMatchesFloat();
 	TestImageResampleBilinearNybbles();
 	TestImageResampleBilinearFloat();
+	TestImageResampleBoxHalve();
+	TestImageResampleBoxEighth();
+	TestImageResampleBoxThirds();
+	TestImageResampleBoxFlat();
 	TestImageResampleBicubicRamp();
 	TestImageResampleBicubicOvershoot();
 	TestImageResampleSmartSmooth();

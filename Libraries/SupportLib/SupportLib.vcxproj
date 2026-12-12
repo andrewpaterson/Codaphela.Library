@@ -244,6 +244,7 @@
     <ClInclude Include="ImageResampler.h" />
     <ClInclude Include="ImageResampleChannel.h" />
     <ClInclude Include="ImageResampleBilinear.h" />
+    <ClInclude Include="ImageResampleBox.h" />
     <ClInclude Include="ImageResampleBicubic.h" />
     <ClInclude Include="CatmullRom.h" />
     <ClInclude Include="ImageResampleSmart.h" />
@@ -530,6 +531,7 @@
     <ClCompile Include="ImageResampler.cpp" />
     <ClCompile Include="ImageResampleChannel.cpp" />
     <ClCompile Include="ImageResampleBilinear.cpp" />
+    <ClCompile Include="ImageResampleBox.cpp" />
     <ClCompile Include="ImageResampleBicubic.cpp" />
     <ClCompile Include="CatmullRom.cpp" />
     <ClCompile Include="ImageResampleSmart.cpp" />

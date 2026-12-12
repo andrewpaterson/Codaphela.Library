@@ -42,6 +42,7 @@ enum EImageResample
 	IR_Bilinear,
 	IR_Bicubic,
 	IR_Smart,  //http://www.hiend3d.com/smartflt.html
+	IR_Box,  //The average of the area each pixel covers (ImageResampleBox.h): for shrinking.
 };
 
 

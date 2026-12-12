@@ -26,6 +26,7 @@ zlib is Copyright Jean-loup Gailly and Mark Adler
 #include "Image.h"
 #include "ImageAccessorCreator.h"
 #include "ImageResampleBilinear.h"
+#include "ImageResampleBox.h"
 #include "ImageResampleBicubic.h"
 #include "ImageResampleSmart.h"
 #include "ImageResampler.h"
@@ -164,6 +165,10 @@ Ptr<CImage> CImageResampler::ResampleTo(Ptr<CImage> pSource)
 		else if (meResample == IR_Smart)
 		{
 			bResampled = ResampleSmart(pSource, pDest);
+		}
+		else if (meResample == IR_Box)
+		{
+			bResampled = ResampleBox(pSource, pDest);
 		}
 
 		//Channels the other methods can't resample (reversed channels) are resampled by nearest neighbour.

@@ -471,6 +471,9 @@
     <ClInclude Include="ImageResampleBilinear.h">
       <Filter>Source\Image\Modifiers\Resample</Filter>
     </ClInclude>
+    <ClInclude Include="ImageResampleBox.h">
+      <Filter>Source\Image\Modifiers\Resample</Filter>
+    </ClInclude>
     <ClInclude Include="ImageResampleBicubic.h">
       <Filter>Source\Image\Modifiers\Resample</Filter>
     </ClInclude>
@@ -1335,6 +1338,9 @@
       <Filter>Source\Image\Modifiers\Resample</Filter>
     </ClCompile>
     <ClCompile Include="ImageResampleBilinear.cpp">
+      <Filter>Source\Image\Modifiers\Resample</Filter>
+    </ClCompile>
+    <ClCompile Include="ImageResampleBox.cpp">
       <Filter>Source\Image\Modifiers\Resample</Filter>
     </ClCompile>
     <ClCompile Include="ImageResampleBicubic.cpp">
