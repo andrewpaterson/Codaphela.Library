@@ -667,7 +667,6 @@
     <None Include="EdgeCollapseAttributesPlan.txt" />
     <None Include="ScenePlan.txt" />
     <None Include="ShapePlan.txt" />
-    <None Include="StrokePlan.txt" />
     <None Include="SupportLibPlan.txt" />
     <None Include="UnwrapPlan.txt" />
     <None Include="VirtualTexturePlan.txt" />

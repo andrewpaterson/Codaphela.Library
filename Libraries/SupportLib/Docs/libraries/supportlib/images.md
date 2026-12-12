@@ -289,6 +289,12 @@ is a subclass named after its vector, `C<Type>Rect`.
   choice, 2026-12-10).
 - [`CImageDraw`]'s coverage walk and [`CGeometryMap`]'s stay two loops: their blends differ on purpose (straight
   alpha, and a cel's lerp and over), and only the double loop is shared (my choice, 2026-12-10).
+- LogiCim's component outlines, brackets and selection boxes are polylines, blended once at their corners; its
+  wires stay a command a segment, as grouping them by shared ends would be a pass on every paint, and lines meeting
+  in a T (one ending on the middle of another) stay a command each, their overlap only a line's square end (my
+  choices, 2026-12-12).
+- Built 2026-12-10 to 12 from StrokePlan.txt (finished, and deleted 2026-12-12: 3599e795e is the last commit that
+  has it), each question asked one at a time with a recommendation I took.
 - Blends round exactly (/255 to the nearest) in one place, [`SupportLib/ColourBlend.h`] (2026-10-21).  Changing the
   blitters' rounding moved many expected PNGs by 1, which were written again.
 - Coverage arithmetic is integer, so Debug, Release and every target draw the same pixels (2026-10-21, after
@@ -314,3 +320,5 @@ is a subclass named after its vector, `C<Type>Rect`.
   [`CImageBlitter::CreateImageRowBlitters`].
 - Saving sprite and geometry maps.
 - Whether plain sprites made laying text out faster wasn't measured.
+- The IDE's pictures on the site show its jewels' ticks, chevrons and arrows as drawn before one path each, a few
+  pixels different at their joins; they are drawn again when the IDE's look next changes (my choice, 2026-12-12).

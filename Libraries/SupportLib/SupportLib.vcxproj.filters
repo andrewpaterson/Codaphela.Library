@@ -2034,9 +2034,6 @@
     <None Include="ShapePlan.txt">
       <Filter>Plans</Filter>
     </None>
-    <None Include="StrokePlan.txt">
-      <Filter>Plans</Filter>
-    </None>
     <None Include="SupportLibPlan.txt">
       <Filter>Plans</Filter>
     </None>
