@@ -1,4 +1,4 @@
-Status: not started 2026-12-10 — planned, Q1 to Q4 answered; nothing built
+Status: not started 2026-12-12 — planned, Q1 to Q5 answered; nothing built
 Next: step 0, a picture of every line drawn today, to compare each step against
 
 Stroke plan
@@ -47,15 +47,20 @@ The smells:
   S6  Leftovers in CImageDraw: DrawHorizontalLine, DrawVerticalLine and DrawSector are only called by TestImageDraw.
       DrawBox(bool) passes the image's width and height as the right and bottom, which are inclusive, so an outlined
       whole-image box loses its right and bottom edges (its one caller, NodeEditor, fills).
+  S7  LogiCim (found 2026-12-12) draws each line as a CGeometryMap command of its own, so where square capped lines
+      meet at a corner the corner's edge pixels are blended twice: CComponentShapes::AddLine's chained lines (the AND
+      gate's bracket, RCFilterView's fifteen, PullView, SplitterView and the rest), SelectionEdit's boxes, and each
+      wire segment (CCircuitEditor, line 520).
 
 
 Steps
 -----
 0. A picture of today's lines.  A TestSupportLib test (and a TestWindowLib one for the WindowLib callers) that writes
-   PNGs of every line drawer and caller in S1 and S2 into Output: strokes of each cap, polylines open and closed,
-   a flowchart, a node editor link, the jewel ticks, chevrons and arrows, ShapeKeyDraw's shapes on a translucent
-   colour.  Kept as the record each later step is compared against, and as test data once its results are judged
-   right.
+   PNGs of every line drawer and caller in S1 and S2 into Output: strokes of each cap, polylines open and closed, a
+   flowchart, a node editor link, the jewel ticks, chevrons and arrows, ShapeKeyDraw's shapes on a translucent colour,
+   and a TestLogicimLib one (LogiCim's tests; CommonLibraries never names LogiCim) that writes the component views
+   whose lines step 4a joins.  Kept as the record each later step is compared
+   against, and as test data once its results are judged right.
 
 1. One stroke builder in VectorShapes.h:
 
@@ -91,6 +96,15 @@ Steps
    Pixels change where pieces overlapped (once blended now): compared against step 0's pictures, by eye, before the
    step is committed; TestWindowLib, the IDE's preview checks and the WindowInputTester build.
 
+4a. LogiCim's chained lines as polylines (S7, Q5).  CComponentShapes::AddPolyline(asPoints, uiNumPoints, bClosed,
+   fWidth) (a CS_Polyline shape, its points in masPoints as a polygon's are) and CCircuitPainter::Polyline onto
+   CGeometryMap::AddPolyline: mitred, square capped when open, one command.  Each view whose lines chain end to end
+   is rewritten with it (AndGateView's bracket, RCFilterView, PullView, SplitterView and any other found by reading
+   the views' AddLine calls for shared ends), and SelectionEdit's boxes.  Wires stay a command per segment: each is
+   an object of the circuit of its own, and grouping them by shared ends would be a pass on every paint.  Compared
+   against step 0's pictures of the views by eye; LogiCim's checks (Checks/LogicimChecks.py) and LogiCim built
+   Release.
+
 5. One cubic (S3).  VectorCubicPoint is the only sum.  A FlattenVectorCubic(start, control1, control2, end,
    tolerance, CArrayTemplate<SFloat64Vec2>*) gives the points CubicTo adds now (same count rule, same points, so
    DiffDividerDraw and TestVectorPath don't change); CubicTo calls it, PaintLink uses it.  CubicTo's comment and
@@ -110,7 +124,8 @@ Steps
 
 Each step is a commit with its tests.  Runs: TestSupportLib and TestGerberLib (Release x64) every step; TestWindowLib
 for steps 3 to 5; LogiCim's checks for step 2; the IDE built Release x64 and its preview checks for step 4; the
-WindowInputTester built for step 4; TestSupportLib65 on the 65C64 and the W65C816 once, after step 6.
+WindowInputTester built for step 4; LogiCim's checks and its Release build for step 4a; TestSupportLib65 on the
+65C64 and the W65C816 once, after step 6.
 
 
 Questions
@@ -133,3 +148,8 @@ Q3  The two coverage walks (S5).  (a) Leave them: the blends differ on purpose a
 Q4  DrawHorizontalLine, DrawVerticalLine and DrawSector, called only by their tests.  (a) Delete the first two (DrawLine
     draws both) and keep DrawSector beside DrawRing; (b) keep all three; (c) delete all three.  I recommend (a).
     Decided (2026-12-10): (a) (step 6).
+
+Q5  LogiCim's lines that meet at corners (S7).  (a) Component outlines and selection boxes as polylines, wires left a
+    command per segment; (b) (a) and wires too, their segments grouped by shared ends when painted; (c) LogiCim left
+    as it is.  I recommend (a): the shapes seen close up, no cost on every paint.
+    Decided (2026-12-12): (a) (step 4a).
