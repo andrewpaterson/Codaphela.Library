@@ -527,6 +527,61 @@ void TestImageOpacityPremultipliedBlendEveryPixel(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A cel's opacity as its blitter finds it, of an image whose opacity is a
+// byte (read as bytes since DRGViewPlan D-10): its pixels all 255, some
+// 0, or one between; a partly covered pixel outside the cel doesn't
+// count.
+//
+//////////////////////////////////////////////////////////////////////////
+static EColourOpacity TestImageOpacityOf(uint8 uiInside, uint8 uiOutside)
+{
+	Ptr<CImage>			pImage;
+	Ptr<CImage>			pDest;
+	Ptr<CImageCel>		pCel;
+	Ptr<CImageBlitter>	pBlitter;
+	uint8*				puiPixel;
+	size				i;
+	EColourOpacity		eOpacity;
+
+	pImage = OMalloc<CImage>(8, 8, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	puiPixel = (uint8*)pImage->GetData();
+	for (i = 0; i < 64; i++)
+	{
+		puiPixel[i * 4 + 0] = 10;
+		puiPixel[i * 4 + 1] = 20;
+		puiPixel[i * 4 + 2] = 30;
+		puiPixel[i * 4 + 3] = 0xFF;
+	}
+	puiPixel[(3 * 8 + 4) * 4 + 3] = uiInside;	//(4, 3), inside the cel.
+	puiPixel[(7 * 8 + 7) * 4 + 3] = uiOutside;	//(7, 7), outside it.
+	pCel = OMalloc<CImageCel>(pImage, 1, 1, 6, 6);
+	pDest = OMalloc<CImage>(16, 16, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	pBlitter = OMalloc<CImageBlitter>(pCel, pDest);
+	AssertTrue(pBlitter->Configure(&gcImageRowBlitterFactory, false));
+	eOpacity = pBlitter->GetSourceOpacity();
+	pBlitter = NULL;
+	pDest = NULL;
+	pCel = NULL;
+	pImage = NULL;
+	return eOpacity;
+}
+
+
+void TestImageOpacityByteFormat(void)
+{
+	ObjectsInit();
+	AssertInt(CPO_Opaque, TestImageOpacityOf(0xFF, 0xFF));
+	AssertInt(CPO_Transparent, TestImageOpacityOf(0, 0xFF));
+	AssertInt(CPO_Translucent, TestImageOpacityOf(0x80, 0xFF));
+	AssertInt(CPO_Opaque, TestImageOpacityOf(0xFF, 0x80));
+	AssertInt(CPO_Opaque, TestImageOpacityOf(0xFF, 0));
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageOpacity(void)
@@ -541,6 +596,7 @@ void TestImageOpacity(void)
 	TestImageOpacityTranslucentSizingBlitter();
 	TestImageOpacityPremultipliedBlend();
 	TestImageOpacityPremultipliedBlendEveryPixel();
+	TestImageOpacityByteFormat();
 
 	DataIOKill();
 

@@ -284,6 +284,39 @@ bool CImageBlitter::PopulateColourFormat(CImageBlitterFormat* pcFormat)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The image's opacity channel if it is a whole byte, 255 opaque (not
+// reversed), else NULL.
+//
+//////////////////////////////////////////////////////////////////////////
+static CChannel* ImageBlitterByteOpacity(CChannels* pcChannels)
+{
+	CArrayChannelOffset*	pacChannels;
+	CChannel*				pcChannel;
+	size					i;
+
+	pacChannels = pcChannels->GetChannelOffsets();
+	for (i = 0; i < pacChannels->NumElements(); i++)
+	{
+		pcChannel = pacChannels->Get(i);
+		if (pcChannel->iChannel == IMAGE_OPACITY)
+		{
+			if ((pcChannel->eType == PT_uint8) && !pcChannel->bReverse && (pcChannel->miByteSize == 1) && pcChannel->Is8BitAligned())
+			{
+				return pcChannel;
+			}
+			return NULL;
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether the cel's pixels are all opaque, some of them clear or some of
+// them partly covered.  A byte opacity is read as the byte it is (a
+// font's: DRGViewPlan D-10, where the float accessor was most of a
+// glyph's set-up on the HCP65); any other through a float accessor.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageBlitter::PopulateOpacityFormat(CImageBlitterFormat* pcFormat)
@@ -296,6 +329,9 @@ bool CImageBlitter::PopulateOpacityFormat(CImageBlitterFormat* pcFormat)
 	CChannelsAccessor*	pcOpacityAccessor;
 	size				uiImageWidth;
 	CChannels*			pcChannels;
+	CChannel*			pcByteOpacity;
+	uint8*				puiPixel;
+	size				uiStride;
 	float32				fAlpha;
 	bool				bTransparent;
 	bool				bTranslucent;
@@ -322,14 +358,41 @@ bool CImageBlitter::PopulateOpacityFormat(CImageBlitterFormat* pcFormat)
 
 	if (mcFormat.meSourceAlphaBits != ARGB_None)
 	{
-		pcOpacityAccessor = CChannelsAccessorCreator::CreateSingleChannelAccessor(pcChannels, IMAGE_OPACITY, PT_float32);
-		if (pcOpacityAccessor)
+		pcSubImage = SourceCel()->GetSubImage();
+		pcSourcePixelRect = &pcSubImage->mcImageRect;
+		uiImageWidth = pSourceImage->GetWidth();
+		uiBottom = pcSourcePixelRect->GetBottom();
+		uiRight = pcSourcePixelRect->GetRight();
+		pcByteOpacity = ImageBlitterByteOpacity(pcChannels);
+		if (pcByteOpacity && pcChannels->GetData())
 		{
-			pcSubImage = SourceCel()->GetSubImage();
-			pcSourcePixelRect = &pcSubImage->mcImageRect;
-			uiImageWidth = pSourceImage->GetWidth();
-			uiBottom = pcSourcePixelRect->GetBottom();
-			uiRight = pcSourcePixelRect->GetRight();
+			//Once a pixel is partly covered the answer is known.
+			uiStride = pcChannels->GetByteStride();
+			for (y = pcSourcePixelRect->GetTop(); (y < uiBottom) && !bTranslucent; y++)
+			{
+				puiPixel = (uint8*)pcChannels->GetData() + ((lsize)y * uiImageWidth + pcSourcePixelRect->GetLeft()) * uiStride + pcByteOpacity->miByteOffset;
+				for (x = pcSourcePixelRect->GetLeft(); x < uiRight; x++)
+				{
+					if (*puiPixel == 0)
+					{
+						bTransparent = true;
+					}
+					else if (*puiPixel != 0xFF)
+					{
+						bTranslucent = true;
+						break;
+					}
+					puiPixel += uiStride;
+				}
+			}
+		}
+		else
+		{
+			pcOpacityAccessor = CChannelsAccessorCreator::CreateSingleChannelAccessor(pcChannels, IMAGE_OPACITY, PT_float32);
+			if (pcOpacityAccessor == NULL)
+			{
+				return false;
+			}
 			for (y = pcSourcePixelRect->GetTop(); y < uiBottom; y++)
 			{
 				for (x = pcSourcePixelRect->GetLeft(); x < uiRight; x++)
@@ -349,10 +412,6 @@ bool CImageBlitter::PopulateOpacityFormat(CImageBlitterFormat* pcFormat)
 				}
 			}
 			UFree(pcOpacityAccessor);
-		}
-		else
-		{
-			return false;
 		}
 	}
 
@@ -686,6 +745,9 @@ CImageCel* CImageBlitter::SourceCel(void)
 {
 	return (CImageCel*)mwSourceCel.Object();
 }
+
+
+EColourOpacity CImageBlitter::GetSourceOpacity(void) const { return mcFormat.meSourceOpacity; }
 
 
 //////////////////////////////////////////////////////////////////////////

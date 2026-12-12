@@ -70,11 +70,12 @@ public:
 	bool			Blit(int32 iDestX, int32 iDestY, CInt32Rect* pcClip = NULL);
 	bool			Blit(int32 iDestX, int32 iDestY, int32 iDestWidth, int32 iDestHeight, CInt32Rect* pcClip = NULL);
 	Ptr<CImageCel>	GetCel(void);
+	EColourOpacity	GetSourceOpacity(void) const;	//What Configure found of the cel's pixels.
+	CImageCel*		SourceCel(void);		//The cel as a plain pointer, holding nothing: NULL once it's freed.
 	bool			AllowsSizing(void);
 	void			EnableSizing(CImageRowBlitterFactory* pcBlitterCache);
 
 protected:
-	CImageCel*		SourceCel(void);
 	bool			PopulateSourceColourFormat(void);
 	bool			PopulateColourFormat(CImageBlitterFormat* pcFormat);
 	bool			PopulateOpacityFormat(CImageBlitterFormat* pcFormat);

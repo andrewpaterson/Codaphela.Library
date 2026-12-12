@@ -186,13 +186,15 @@ size CImageCelBlitterCache::FindCel(CImageCel* pcCel)
 {
 	size	i;
 
+	//Plain pointers: a Ptr made and freed for each blitter looked at was most of a glyph's look up on the HCP65
+	//(DRGViewPlan D-10).
 	if (pcCel == NULL)
 	{
 		return ARRAY_ELEMENT_NOT_FOUND;
 	}
 	for (i = 0; i < maBlitters.NumElements(); i++)
 	{
-		if (maBlitters.Get(i)->GetCel().Object() == pcCel)
+		if (maBlitters.GetPlain(i)->SourceCel() == pcCel)
 		{
 			return i;
 		}
@@ -213,7 +215,7 @@ void CImageCelBlitterCache::RemoveForgottenBlitters(void)
 	while (i > 0)
 	{
 		i--;
-		if (maBlitters.Get(i)->GetCel().IsNull())
+		if (maBlitters.GetPlain(i)->SourceCel() == NULL)
 		{
 			maBlitters.RemoveAt(i);
 		}
