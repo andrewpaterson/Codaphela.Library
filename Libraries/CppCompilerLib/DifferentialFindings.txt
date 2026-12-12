@@ -1,5 +1,4 @@
-Status: in progress 2026-12-12 — findings 1-14 fixed (Since: lines give the commits); 15, from step 11's generator, open
-Waiting on the user: whether to fix finding 15 (DifferentialTestingPlan.txt question 32)
+Status: in progress 2026-12-12 — findings 1-15 fixed (Since: lines give the commits); 16, met checking 15's fix, open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -571,3 +570,38 @@ four are the front end's.
    From: run 2026-12-12-3 (a private build of d7c091986 with findings 10-14's first fixes, HCP65 7ef6d60): set g
    seed 552, refused on both targets, the one refusal of a valid program among seeds 1-600; again in run
    2026-12-12-4, with the fixes as committed.
+   Since: 6afa07581 (2026-12-12), as you asked ("Fix it, keeping the MSVC allowance", question 32):
+   CCPPOverloads::IsConvertedTemporary says a reference to the parameter's class binds to a temporary when the
+   argument isn't of that class or one derived from it, unless a conversion function returning an lvalue reference
+   to it makes the reference; CompareParameters takes such an argument as the temporary of the class it already
+   took, so const T& is better than T&, and T&& than either.  T& is still viable for it, as MSVC lets it be.
+   f552.cpp, f12r.cpp, f12s.cpp and the cases of findings 11 and 12 give g++'s answers on both targets.  Test: case
+   Diff15ConvertedTemporaryToConst (63; HCP65 8708b0d): ov(5u), ov(u), a conversion function by value and one by
+   lvalue reference against ov(K&) and ov(const K&), and mv(K&)/mv(K&&) and cv(const K&)/cv(K&&) with 5u and u.
+   Checks (a private build of these commits): TestCppCompilerLib 12,255 run, 0 failed; TestCppCompiler65Lib 272,712
+   run, 0 failed (TestCPPConformance.cpp 1,378, one more than before; TestIRW65C816Backend.cpp's count is not the
+   same from run to run on the same binary and sources, 205,850 then 205,880 run again, so the suite's total moves
+   by tens); TestLibc65 0 failed on both targets; the four Lib65 suites pass on both targets, but for
+   TestWindowLib65's TestComponentInputDevices on the W65C816, past its 4,000 million instructions as before; all 27
+   HCP65 programs build.  Set g seeds 1-600 again (run 2026-12-12-5): 595 agree on both targets and 5 are too big
+   for the W65C816; seed 552 agrees.
+
+
+16. A conversion function's result binds to K&& the wrong way round: by value refused, by reference ambiguous
+   Programs (C++, by hand, met checking finding 15's fix; 2026-12-12/probes/f15a.cpp to f15d.cpp):
+       struct K { unsigned v; K(unsigned x) : v(x) { } };
+       struct ByValue { operator K() const { return K(3u); } };
+       struct ByReference { K k; ByReference() : k(4u) { } operator K&() { return k; } };
+       static int mv(K& x) { return 1; }
+       static int mv(K&& x) { return 2; }
+       int main() { ByValue b; ByReference r; return mv(b) + 4 * mv(r); }
+   g++ -pedantic-errors builds it, and it returns 6: operator K() makes a temporary, which binds to K&& (and not to
+   K&), and operator K&() an lvalue, which binds to K& (and not to K&&) ([dcl.init.ref] 5, [over.ics.ref] 3).
+   This compiler, on both targets: "No function matches the arguments (class)" for mv(b), with mv(K&&) alone too
+   (f15a.cpp); "The call is ambiguous" for mv(r) (f15d.cpp).  With cv(const K&) beside cv(K&&), cv(b) calls
+   cv(const K&) where g++ calls cv(K&&) (f15c.cpp).
+   - The same with the compiler before finding 15's fix (the probes run on both).
+   Cause: not looked into yet; the viability of a user conversion to an rvalue reference, not the ranking finding
+   15's fix changed.
+   From: written by hand while checking finding 15's fix, 2026-12-12; the generator writes no conversion function
+   returning a class, so no program of a run has met it yet.
