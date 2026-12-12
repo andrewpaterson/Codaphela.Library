@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0 to 5 and 4a built (the stroke builder, its callers, lines of pieces as one path)
-Next: step 5a, ellipse arcs flattened in SupportLib
+Status: in progress 2026-12-12 — steps 0 to 5a built (the stroke builder, its callers, one cubic, ellipse arcs)
+Next: step 6, CImageDraw's leftovers
 Waiting on the user: Q7 (lines meeting in a T)
 
 Stroke plan
@@ -141,8 +141,8 @@ Steps
    against step 0's pictures of the views by eye; LogiCim's checks (Checks/LogicimChecks.py) and LogiCim built
    Release.
    Built 2026-12-12 (LogiCim a2c6528): AddPolyline closed is a border only polygon, open a CS_Polyline.
-   Polylines: AndGateView's bracket (AddAndShapes, so NAND's and Logic74View's too), RCFilterView's diode leads, ClockView's
-   wave (its five lines were always one colour), SelectionEdit's box and WirePullEdit's two lines.  PullView,
+   Polylines: AndGateView's bracket (AddAndShapes, so NAND's and Logic74View's too), RCFilterView's diode leads,
+   ClockView's wave (its five lines were always one colour), SelectionEdit's box and WirePullEdit's two lines.  PullView,
    PowerSourceView, SplitterView and the rest meet in a T or not at all (Q7).  Ten renders changed at the corners only
    (the bracket's corner lost the darker pixel the double blend left; Logic74Parts 260 pixels, the rest 20 to 60, all
    within 64 of 255) and were written again.  TestComponentShapesPolyline in TestGateViews.  TestLogicimLib 18,223
@@ -164,6 +164,12 @@ Steps
    with its radii in pixels and ARC_TOLERANCE_PIXELS; NumArcSegments and its loop go.  The same rule, so Gates.png
    shouldn't change; if it does it must look the same or better.  Tests in TestVectorPath: point counts, every point
    on the ellipse, the ends exact.
+   Built 2026-12-12: VectorEllipseArcPoints appends both ends; its tolerance is in the radii's units, so Arc passes
+   its radii in grid units and ARC_TOLERANCE_PIXELS over the pixels a grid unit (the same rule), and its angles
+   negated (they turn counterclockwise on a y down screen).  The same points: Gates.png and every render the same
+   bytes.  VECTOR_ELLIPSE_MAX_SEGMENTS is MAX_ARC_SEGMENTS moved.  TestVectorPathEllipseArc.  TestSupportLib 99,783,
+   TestGerberLib 3,457 and TestLogicimLib 18,223 tests, 0 failed (Release x64); LogiCim built Release and its checks,
+   0 failed.
 
 6. CImageDraw leftovers (S6): DrawBox(bool) to width - 1 and height - 1, with a test of an outlined box.
    DrawHorizontalLine and DrawVerticalLine are deleted with their tests in TestImageDraw (Q4); DrawSector stays beside

@@ -167,6 +167,75 @@ void TestVectorPathFlattenCubic(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An ellipse's arc as points: as many edges as the larger radius needs
+// to stay within the tolerance, every point on the ellipse, every edge's
+// middle within the tolerance of it, the ends exact.  A negative sweep
+// goes clockwise.  A radius no bigger than the tolerance is one edge; a
+// huge one is capped.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathEllipseArc(void)
+{
+	CArrayTemplate<SFloat64Vec2>	asPoints;
+	SFloat64Vec2					sCentre;
+	SFloat64Vec2*					psPoint;
+	SFloat64Vec2*					psNext;
+	float64							fX;
+	float64							fY;
+	float64							fDistance;
+	size							i;
+
+	//The larger radius 100 at 0.1: each edge spans 2 acos(0.999) = 5.125 degrees, so 90 degrees is 18 edges.
+	sCentre.Init(10, -20);
+	asPoints.Init();
+	VectorEllipseArcPoints(&sCentre, 100, 40, 30, 90, 0.1, &asPoints);
+	AssertSize(19, asPoints.NumElements());
+	AssertTrue(asPoints.Get(0)->x == 10 + 100 * cos(30 * N_PI_64 / 180));
+	AssertTrue(asPoints.Get(0)->y == -20 + 40 * sin(30 * N_PI_64 / 180));
+	AssertTrue(asPoints.Get(18)->x == 10 + 100 * cos(120 * N_PI_64 / 180));
+	AssertTrue(asPoints.Get(18)->y == -20 + 40 * sin(120 * N_PI_64 / 180));
+	for (i = 0; i < asPoints.NumElements(); i++)
+	{
+		psPoint = asPoints.Get(i);
+		fX = (psPoint->x - 10) / 100;
+		fY = (psPoint->y + 20) / 40;
+		AssertDouble(1, fX * fX + fY * fY, 9);
+	}
+	asPoints.Kill();
+
+	//A circle's edges' middles are within the tolerance inside it.  Clockwise from 90 degrees, down the right side.
+	sCentre.Init(0, 0);
+	asPoints.Init();
+	VectorEllipseArcPoints(&sCentre, 50, 50, 90, -180, 0.1, &asPoints);
+	AssertSize(1 + (size)ceil(180 / (2 * acos(1 - 0.1 / 50) * 180 / N_PI_64)), asPoints.NumElements());
+	AssertTrue(asPoints.Get(1)->x > 0);
+	AssertTrue(asPoints.Get(1)->y < 50);
+	for (i = 0; i + 1 < asPoints.NumElements(); i++)
+	{
+		psPoint = asPoints.Get(i);
+		psNext = asPoints.Get(i + 1);
+		fDistance = hypot((psPoint->x + psNext->x) / 2, (psPoint->y + psNext->y) / 2);
+		AssertTrue(fDistance < 50);
+		AssertTrue(fDistance >= 50 - 0.1);
+		AssertTrue(psPoint->x >= -1e-9);
+	}
+	asPoints.Kill();
+
+	asPoints.Init();
+	asPoints.Add()->Init(-1, -1);
+	VectorEllipseArcPoints(&sCentre, 0.1, 0.05, 0, 360, 0.1, &asPoints);
+	AssertSize(3, asPoints.NumElements());
+	AssertDouble(0.1, asPoints.Get(1)->x, 9);
+	AssertDouble(0.1, asPoints.Get(2)->x, 9);
+	asPoints.ReInit();
+	VectorEllipseArcPoints(&sCentre, 1e9, 1e9, 0, 360, 0.1, &asPoints);
+	AssertSize(VECTOR_ELLIPSE_MAX_SEGMENTS + 1, asPoints.NumElements());
+	asPoints.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A quarter circle drawn as a cubic (controls 0.5523 of the radius along
 // the tangents) has nearly the quarter circle's area, a little less as
 // its straight edges cut inside the curve.
@@ -377,6 +446,7 @@ void TestVectorPath(void)
 	TestVectorPathCubic();
 	TestVectorPathCubicArea();
 	TestVectorPathFlattenCubic();
+	TestVectorPathEllipseArc();
 	TestVectorPathStrokeCaps();
 	TestVectorPathStrokeJoins();
 	TestVectorPathStrokeClosed();

@@ -734,3 +734,45 @@ void FlattenVectorCubic(SFloat64Vec2* psStart, SFloat64Vec2* psControl1, SFloat6
 	}
 	*pasPoints->Add() = *psEnd;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The points from the start angle to the end, both included, appended to
+// pasPoints.  Enough edges that none strays more than fTolerance from the
+// circle of the larger radius (each spans 2 acos(1 - tolerance / radius)),
+// at least one and at most VECTOR_ELLIPSE_MAX_SEGMENTS.  A point at angle
+// a is the centre plus (x radius cos a, y radius sin a).
+//
+//////////////////////////////////////////////////////////////////////////
+void VectorEllipseArcPoints(SFloat64Vec2* psCentre, float64 fRadiusX, float64 fRadiusY, float64 fStartAngle, float64 fSweep, float64 fTolerance, CArrayTemplate<SFloat64Vec2>* pasPoints)
+{
+	float64		fRadius;
+	float64		fStep;
+	float64		fSegments;
+	size		uiSegments;
+	size		i;
+	float64		fAngle;
+
+	fRadius = (fRadiusX > fRadiusY) ? fRadiusX : fRadiusY;
+	uiSegments = 1;
+	if (fRadius > fTolerance)
+	{
+		fStep = 2 * acos(1 - fTolerance / fRadius) * 180.0 / N_PI_64;
+		fSegments = ceil(fabs(fSweep) / fStep);
+		if (fSegments > VECTOR_ELLIPSE_MAX_SEGMENTS)
+		{
+			uiSegments = VECTOR_ELLIPSE_MAX_SEGMENTS;
+		}
+		else if (fSegments > 1)
+		{
+			uiSegments = (size)fSegments;
+		}
+	}
+
+	for (i = 0; i <= uiSegments; i++)
+	{
+		fAngle = (fStartAngle + fSweep * (float64)i / (float64)uiSegments) * N_PI_64 / 180.0;
+		pasPoints->Add()->Init(psCentre->x + fRadiusX * cos(fAngle), psCentre->y + fRadiusY * sin(fAngle));
+	}
+}

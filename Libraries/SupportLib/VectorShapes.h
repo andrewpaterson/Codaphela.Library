@@ -23,6 +23,9 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VectorPath.h"
 
 
+#define VECTOR_ELLIPSE_MAX_SEGMENTS	1024	//The most straight edges VectorEllipseArcPoints makes an arc of.
+
+
 //A stroke's ends and corners.  A butt cap ends the stroke at its end point; a square one half the width beyond it; a
 //round one with a half circle.  A mitred join is sharp to a mitre ten times the half width, then bevelled; a bevelled
 //one cuts the corner straight; a round one is an arc.
@@ -60,6 +63,12 @@ void	AddVectorRing(CVectorPath* pcPath, SFloat64Vec2* psCenter, float64 fOuterRa
 //drawn right to left).  It's the S a diff view's blocks and a node editor's links are drawn with.
 void	VectorLevelCubic(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, float64 fReach, SFloat64Vec2* psControl1, SFloat64Vec2* psControl2);
 void	FlattenVectorCubic(SFloat64Vec2* psStart, SFloat64Vec2* psControl1, SFloat64Vec2* psControl2, SFloat64Vec2* psEnd, float64 fTolerance, CArrayTemplate<SFloat64Vec2>* pasPoints);
+
+//An arc of an ellipse (radii along x and y, not turned) as points along it, the edges between them no further from it
+//than fTolerance (in the radii's units), its ends exact.  Angles are degrees counterclockwise, y up, as above; a
+//negative sweep goes clockwise.  A circular arc in a path is CVectorPath::ArcTo: this is for ellipses, which paths
+//can't hold.
+void	VectorEllipseArcPoints(SFloat64Vec2* psCentre, float64 fRadiusX, float64 fRadiusY, float64 fStartAngle, float64 fSweep, float64 fTolerance, CArrayTemplate<SFloat64Vec2>* pasPoints);
 void	VectorCubicPoint(SFloat64Vec2* psDest, SFloat64Vec2* psStart, SFloat64Vec2* psControl1, SFloat64Vec2* psControl2, SFloat64Vec2* psEnd, float64 fAlong);  //fAlong 0 at the start to 1 at the end.
 
 
