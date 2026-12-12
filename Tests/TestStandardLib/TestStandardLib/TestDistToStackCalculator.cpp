@@ -1450,7 +1450,9 @@ void TestDistToStackIsHeldFromStackOrRoot(void)
 		Ptr<CPointerContainer>		pC;
 		CBaseObject*				pcA;
 		CBaseObject*				pcB;
+		CDistCalculator				cCalculator;
 
+		cCalculator.Init(&gcObjects);
 		pRoot = ORoot();
 		pA = OMalloc<CPointerContainer>();
 		pB = OMalloc<CPointerContainer>();
@@ -1459,20 +1461,21 @@ void TestDistToStackIsHeldFromStackOrRoot(void)
 
 		//  B -> A, B on the stack.
 		pB->mp = pA;
-		AssertTrue(CDistCalculator::IsHeldFromStackOrRoot(pcA));
+		AssertTrue(cCalculator.IsHeldFromStackOrRoot(pcA));
 
 		//  A <-> B, only A on the stack.  B is held through A; A only by itself.
 		pA->mp = pB;
 		pB = NULL;
-		AssertTrue(CDistCalculator::IsHeldFromStackOrRoot(pcB));
-		AssertFalse(CDistCalculator::IsHeldFromStackOrRoot(pcA));
+		AssertTrue(cCalculator.IsHeldFromStackOrRoot(pcB));
+		AssertFalse(cCalculator.IsHeldFromStackOrRoot(pcA));
 
 		//  Root -> C -> A.  A is held through the root.
 		pC = OMalloc<CPointerContainer>();
 		pRoot->Add(pC);
 		pC->mp = pA;
 		pC = NULL;
-		AssertTrue(CDistCalculator::IsHeldFromStackOrRoot(pcA));
+		AssertTrue(cCalculator.IsHeldFromStackOrRoot(pcA));
+		cCalculator.Kill();
 
 		gcObjects.ValidateObjectsConsistency();
 	}

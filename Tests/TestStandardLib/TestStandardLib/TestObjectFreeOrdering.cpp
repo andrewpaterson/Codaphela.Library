@@ -6,6 +6,8 @@
 #include "BaseLib/FileBasic.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/String.h"
+#include "StandardLib/Root.h"
+#include "StandardLib/PointerContainer.h"
 #include "TestLib/Assert.h"
 #include "ObjectTestClasses.h"
 #include "CollectionObjectTestClasses.h"
@@ -364,6 +366,117 @@ void TestObjectFreeOrderingNestedRemoval(void)
 	AssertFalse(sNotifierHolder.bDependsOnFreedFirst);
 	AssertSize(0, gcObjects.NumMemoryIndexes());
 	gcObjects.ValidateObjectsConsistency();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The object system keeps a distance calculator for each removal under
+// way (FromRemoved's scratch arrays, HCP65's HCP65CleanupPlan1.txt step
+// 2a): a holder freed from the stack lets go, in its Free, of an object
+// the root still holds, which works that removal out on a second one
+// while the first's is still being used.  More removals, nested or not,
+// make no more.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectFreeOrderingNestedCalculators(void)
+{
+	STestObjectFreedNotifier	sNotifierHolder;
+	size						i;
+	size						uiRoot;
+
+	ObjectsInit();
+	{
+		Ptr<CRoot>							pRoot;
+		Ptr<CTestNesHolderReleaseObject>	pHolder;
+		Ptr<CPointerContainer>				pKept;
+		Ptr<CPointerContainer>				pDropped;
+
+		pRoot = ORoot();
+		uiRoot = gcObjects.NumMemoryIndexes();
+		AssertSize(0, gcObjects.NumDistCalculators());
+
+		pKept = OMalloc<CPointerContainer>();
+		pRoot->Add(pKept);
+		for (i = 0; i < 3; i++)
+		{
+			pHolder = OMalloc<CTestNesHolderReleaseObject>(&sNotifierHolder, Ptr<CTestObject>());
+			pHolder->mpReleasedOnFree = pKept;
+			pHolder = NULL;
+			AssertTrue(sNotifierHolder.bFreed);
+			AssertSize(2, gcObjects.NumDistCalculators());
+		}
+		AssertTrue(pKept.IsNotNull());
+
+		for (i = 0; i < 10; i++)
+		{
+			pDropped = OMalloc<CPointerContainer>();
+			pKept->mp = pDropped;
+			pDropped = NULL;
+			pKept->mp = NULL;
+		}
+		AssertSize(2, gcObjects.NumDistCalculators());
+		AssertSize(uiRoot + 1, gcObjects.NumMemoryIndexes());
+		gcObjects.ValidateObjectsConsistency();
+	}
+	ObjectsFlush();
+	ObjectsKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A graph bigger than a calculator keeps arrays for (its arrays give the
+// memory back when the calculation ends) freed, then small ones: each
+// calculation starts from empty arrays, whatever the last one left.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestObjectFreeOrderingLargeThenSmall(void)
+{
+	size						i;
+	size						uiObjects;
+	size						uiRoot;
+
+	ObjectsInit();
+	{
+		Ptr<CRoot>					pRoot;
+		Ptr<CPointerContainer>		pFirst;
+		Ptr<CPointerContainer>		pLast;
+		Ptr<CPointerContainer>		pNext;
+
+		pRoot = ORoot();
+		uiRoot = gcObjects.NumMemoryIndexes();
+		uiObjects = 3000;
+		pFirst = OMalloc<CPointerContainer>();
+		pRoot->Add(pFirst);
+		pLast = pFirst;
+		for (i = 1; i < uiObjects; i++)
+		{
+			pNext = OMalloc<CPointerContainer>();
+			pLast->mp = pNext;
+			pLast = pNext;
+		}
+		pLast = NULL;
+		pNext = NULL;
+		AssertSize(uiRoot + uiObjects, gcObjects.NumMemoryIndexes());
+
+		pFirst->mp = NULL;
+		AssertSize(uiRoot + 1, gcObjects.NumMemoryIndexes());
+
+		for (i = 0; i < 5; i++)
+		{
+			pNext = OMalloc<CPointerContainer>();
+			pFirst->mp = pNext;
+			pNext = NULL;
+			AssertSize(uiRoot + 2, gcObjects.NumMemoryIndexes());
+			pFirst->mp = NULL;
+			AssertSize(uiRoot + 1, gcObjects.NumMemoryIndexes());
+		}
+		AssertSize(1, gcObjects.NumDistCalculators());
+		gcObjects.ValidateObjectsConsistency();
+	}
+	ObjectsFlush();
 	ObjectsKill();
 }
 
@@ -926,6 +1039,8 @@ void TestObjectFreeOrdering(void)
 	TestObjectFreeOrderingExplicitKillEmbeddedPointer();
 	TestObjectFreeOrderingExplicitKillSurvivor();
 	TestObjectFreeOrderingNestedRemoval();
+	TestObjectFreeOrderingNestedCalculators();
+	TestObjectFreeOrderingLargeThenSmall();
 	TestObjectFreeOrderingAllocateInFree();
 	TestObjectFreeOrderingNestedRemovalReusedAddress();
 	TestObjectFreeOrderingObjectsKill(false);

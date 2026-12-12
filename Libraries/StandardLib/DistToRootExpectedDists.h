@@ -61,6 +61,8 @@ private:
 public:
 	void			Init(void);
 	void			Kill(void);
+	void			Clear(void);
+	void			Trim(size uiKept);
 
 	void			Add(CBaseObject* pcObject, int iExpectedDist);
 	SDistToRoot*	GetLowest(void);

@@ -42,23 +42,33 @@ typedef CArrayLargeTemplate<SDistToRootClearCandidate>	CArrayDistToRootClearCand
 //stack either are the result: the completely detached objects, to be freed (DistToStack.cpp).  It is one walk: what it
 //finds is in the walked objects' stamps (WALK_STATE_...).  Objects only give access to their froms, tos, distances and
 //flags.
+//
+//An object system keeps its calculators (CDistCalculators) and starts one for each calculation (Start): its arrays
+//are emptied, not freed, so a removal doesn't allocate them again (FromRemoved's scratch arrays, HCP65's
+//HCP65CleanupPlan1.txt step 2a).  Stop gives back any that grew past DIST_CALCULATOR_KEPT_ELEMENTS.
 class CDistCalculator
 {
 private:
-	CObjects*					mpcObjects;  //The objects whose walk stamps this uses.
-	uint32						muiWalk;  //This calculation's walk stamp base.
-	CArrayBaseObjectPtrE32		mapcTouched;
-	CArrayEmbeddedObjectPtr		mapcTos;  //One object's pointer tos at a time, its memory kept between them.
-	CArrayBaseObjectPtrE32		mapcDetachedFromRoot;
-	CArrayBaseObjectPtr			mapcCompletelyDetached;
+	CObjects*							mpcObjects;  //The objects whose walk stamps this uses.
+	uint32								muiWalk;  //This calculation's walk stamp base.
+	CArrayBaseObjectPtr					mapcTouched;
+	CArrayEmbeddedObjectPtr				mapcTos;  //One object's pointer tos at a time (StartPointerTos).
+	CArrayBaseObjectPtr					mapcDetachedFromRoot;
+	CArrayBaseObjectPtr					mapcCompletelyDetached;
+	CArrayBaseObjectPtr					mapcWalk;  //One walk's own stack or queue at a time (StartWalkArray).
+	CArrayBaseObjectPtr					mapcCleared;  //RecalculateKnownHeldFromStack's cleared objects.
+	CArrayDistToRootClearCandidates		macClearCandidates;  //CollectAndClearInvalidDistToRoot's stack.
+	CDistToRootExpectedDists			mcExpectedDists;  //CalculateDistToRoot's.
 
 public:
 			void					Init(CObjects* pcObjects);
 			void					Kill(void);
+			void					Start(void);
+			void					Stop(void);
 
 			CArrayBaseObjectPtr*	Calculate(CBaseObject* pcFromChanged, bool bHeapFromChanged);
 	static	void					FromAdded(CBaseObject* pcObject, int iExpectedDistToRoot);
-	static	bool					IsHeldFromStackOrRoot(CBaseObject* pcObject);
+			bool					IsHeldFromStackOrRoot(CBaseObject* pcObject);
 
 			//The steps of Calculate, for tests.
 			void					CalculateDistToRoot(CBaseObject* pcFromRemoved);
@@ -85,6 +95,7 @@ private:
 			void					MarkReachedFromStack(CBaseObject* pcObject);
 			void					AddTouched(CBaseObject* pcObject);
 			CArrayEmbeddedObjectPtr*	StartPointerTos(void);
+			CArrayBaseObjectPtr*		StartWalkArray(void);
 
 			//DistToRoot.cpp
 			void					CollectAndClearInvalidDistToRoot(CBaseObject* pcFromRemoved);
@@ -108,9 +119,27 @@ private:
 			void					MarkPointedToFromReached(CArrayBaseObjectPtr* papcReached);
 			void					FindReachedFromStack(void);
 	static	bool					HasStackOrOlderKnownHeldFrom(CBaseObject* pcObject);
-	static	void					ClearKnownHeldFromStack(CBaseObject* pcObject, uint32 uiCleared, CArrayBaseObjectPtr* papcCandidates, CArrayBaseObjectPtr* papcCleared);
-	static	void					AddNewerTos(CBaseObject* pcObject, CArrayBaseObjectPtr* papcObjects);
+			void					ClearKnownHeldFromStack(CBaseObject* pcObject, uint32 uiCleared, CArrayBaseObjectPtr* papcCandidates, CArrayBaseObjectPtr* papcCleared);
+			void					AddNewerTos(CBaseObject* pcObject, CArrayBaseObjectPtr* papcObjects);
 
+};
+
+
+//An object system's calculators: one for each calculation under way, as a Free that a calculation's removal runs can
+//remove a pointer and start another (CObjects::FromRemoved, CBaseObject::KillInternal).  Kept, with their arrays'
+//memory, between calculations.
+class CDistCalculators
+{
+private:
+	CArrayTemplatePtr<CDistCalculator>	mapcCalculators;
+	size								muiDepth;  //How many are under way.
+
+public:
+	void				Init(void);
+	void				Kill(void);
+	CDistCalculator*	Start(CObjects* pcObjects);
+	void				Stop(void);
+	size				NumCalculators(void) const;
 };
 
 

@@ -54,6 +54,48 @@ void CDistToRootExpectedDists::Kill(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Empty again, the memory kept (the distance calculator's, between its
+// calculations).
+//
+//////////////////////////////////////////////////////////////////////////
+void CDistToRootExpectedDists::Clear(void)
+{
+	macDists.FakeSetUsedElements(0);
+	macHeap.FakeSetUsedElements(0);
+	mcIndices.Clear();
+	mbIndexed = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Empty, and what grew past uiKept elements (or the index past twice
+// that many slots) gives its memory back.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDistToRootExpectedDists::Trim(size uiKept)
+{
+	Clear();
+	if (macDists.AllocatedElements() > uiKept)
+	{
+		macDists.Kill();
+		macDists.Init();
+	}
+	if (macHeap.AllocatedElements() > uiKept)
+	{
+		macHeap.Kill();
+		macHeap.Init();
+	}
+	if (mcIndices.NumSlots() > uiKept * 2)
+	{
+		mcIndices.Kill();
+		mcIndices.Init();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Each object is in the expected dists once (unless it has been removed);
 // adding it again only ever lowers its expected dist.
 //

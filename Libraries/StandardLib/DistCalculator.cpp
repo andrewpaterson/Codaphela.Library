@@ -18,6 +18,8 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include "BaseLib/ConstructorCall.h"
+#include "BaseLib/PointerFunctions.h"
 #include "BaseObject.h"
 #include "Objects.h"
 #include "DistCalculator.h"
@@ -25,6 +27,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 
 #define DIST_CALCULATOR_PRINT_TITLE_WIDTH	13	//Print's section titles are right aligned to this, on their objects' line.
+#define DIST_CALCULATOR_KEPT_ELEMENTS		1024	//An array that grew past this gives its memory back when its calculation ends (Stop).
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -97,11 +100,15 @@ static void PrintSection(CChars* psz, const char* szTitle, TArray* pcArray, bool
 void CDistCalculator::Init(CObjects* pcObjects)
 {
 	mpcObjects = pcObjects;
-	muiWalk = mpcObjects->StartWalk();
 	mapcTouched.Init();
 	mapcTos.Init();
 	mapcDetachedFromRoot.Init();
 	mapcCompletelyDetached.Init();
+	mapcWalk.Init();
+	mapcCleared.Init();
+	macClearCandidates.Init();
+	mcExpectedDists.Init();
+	Start();
 }
 
 
@@ -111,10 +118,70 @@ void CDistCalculator::Init(CObjects* pcObjects)
 //////////////////////////////////////////////////////////////////////////
 void CDistCalculator::Kill(void)
 {
+	mcExpectedDists.Kill();
+	macClearCandidates.Kill();
+	mapcCleared.Kill();
+	mapcWalk.Kill();
 	mapcCompletelyDetached.Kill();
 	mapcDetachedFromRoot.Kill();
 	mapcTos.Kill();
 	mapcTouched.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A calculation begun (Init begins the first): a walk of its own, and the
+// arrays emptied with their memory kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDistCalculator::Start(void)
+{
+	muiWalk = mpcObjects->StartWalk();
+	mapcTouched.FakeSetUsedElements(0);
+	mapcTos.FakeSetUsedElements(0);
+	mapcDetachedFromRoot.FakeSetUsedElements(0);
+	mapcCompletelyDetached.FakeSetUsedElements(0);
+	mapcWalk.FakeSetUsedElements(0);
+	mapcCleared.FakeSetUsedElements(0);
+	macClearCandidates.FakeSetUsedElements(0);
+	mcExpectedDists.Clear();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An array that grew past DIST_CALCULATOR_KEPT_ELEMENTS gives its memory
+// back, so one big graph freed doesn't keep it for ever.
+//
+//////////////////////////////////////////////////////////////////////////
+template<class TArray>
+static void TrimArray(TArray* pcArray)
+{
+	if (pcArray->AllocatedElements() > DIST_CALCULATOR_KEPT_ELEMENTS)
+	{
+		pcArray->Kill();
+		pcArray->Init();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A calculation done, and what it found used: the arrays that grew big
+// give their memory back (TrimArray); the rest keep it for the next.
+//
+//////////////////////////////////////////////////////////////////////////
+void CDistCalculator::Stop(void)
+{
+	TrimArray(&mapcTouched);
+	TrimArray(&mapcTos);
+	TrimArray(&mapcDetachedFromRoot);
+	TrimArray(&mapcCompletelyDetached);
+	TrimArray(&mapcWalk);
+	TrimArray(&mapcCleared);
+	TrimArray(&macClearCandidates);
+	mcExpectedDists.Trim(DIST_CALCULATOR_KEPT_ELEMENTS);
 }
 
 
@@ -181,6 +248,20 @@ CArrayEmbeddedObjectPtr* CDistCalculator::StartPointerTos(void)
 {
 	mapcTos.FakeSetUsedElements(0);
 	return &mapcTos;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The array a walk keeps its own stack or queue in, empty: the walks that
+// use it (CollectDetachedFromRoot, RecalculateKnownHeldFromStack's
+// candidates, IsHeldFromStackOrRoot, FindReachedFromStack) never overlap.
+//
+//////////////////////////////////////////////////////////////////////////
+CArrayBaseObjectPtr* CDistCalculator::StartWalkArray(void)
+{
+	mapcWalk.FakeSetUsedElements(0);
+	return &mapcWalk;
 }
 
 
@@ -392,4 +473,83 @@ void CDistCalculator::Dump(void)
 	sz.Init();
 	Print(&sz, false);
 	sz.DumpKill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDistCalculators::Init(void)
+{
+	mapcCalculators.Init();
+	muiDepth = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDistCalculators::Kill(void)
+{
+	size				i;
+	CDistCalculator*	pcCalculator;
+
+	for (i = 0; i < mapcCalculators.NumElements(); i++)
+	{
+		pcCalculator = mapcCalculators.GetPtr(i);
+		SafeKill(pcCalculator);
+	}
+	mapcCalculators.Kill();
+	muiDepth = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The calculator for a calculation beginning, started: the one kept for
+// its depth (how many are under way), made the first time that depth is
+// reached.  Each Start is matched by a Stop once what it found is used.
+//
+//////////////////////////////////////////////////////////////////////////
+CDistCalculator* CDistCalculators::Start(CObjects* pcObjects)
+{
+	CDistCalculator*	pcCalculator;
+
+	if (muiDepth < mapcCalculators.NumElements())
+	{
+		pcCalculator = mapcCalculators.GetPtr(muiDepth);
+		pcCalculator->Start();
+	}
+	else
+	{
+		pcCalculator = NewMalloc<CDistCalculator>();
+		pcCalculator->Init(pcObjects);
+		mapcCalculators.Add(pcCalculator);
+	}
+	muiDepth++;
+	return pcCalculator;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CDistCalculators::Stop(void)
+{
+	muiDepth--;
+	mapcCalculators.GetPtr(muiDepth)->Stop();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many calculators are kept: the deepest the calculations have nested.
+//
+//////////////////////////////////////////////////////////////////////////
+size CDistCalculators::NumCalculators(void) const
+{
+	return mapcCalculators.NumElements();
 }

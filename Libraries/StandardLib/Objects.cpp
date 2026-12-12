@@ -180,6 +180,7 @@ void CObjects::Init(CUnknowns* pcUnknownsAllocatingFrom, CStackPointers* pcStack
 	masForwarders.Init();
 	muiForwardersMarked = 0;
 	mbWorker = false;
+	mcDistCalculators.Init();
 }
 
 
@@ -227,6 +228,7 @@ void CObjects::Kill(void)
 	mcClasses.Kill();
 	mcSource.Kill();
 	mcMemory.Kill();
+	mcDistCalculators.Kill();
 
 	mpcUnknownsAllocatingFrom = NULL;
 }
@@ -244,7 +246,7 @@ EFreeResult CObjects::FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom)
 	OBJECTS_INSIDE();
 
 	CBaseObject*			pcObject;
-	CDistCalculator			cDistCalculator;
+	CDistCalculator*		pcDistCalculator;
 	CArrayBaseObjectPtr*	papcKilled;
 	EFreeResult				eResult;
 	bool					bUnrooted;
@@ -269,11 +271,11 @@ EFreeResult CObjects::FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom)
 	}
 
 	bUnrooted = mbCountUnrooted && !mbCountUnrootedPaused && bHeapFrom && (pcObject->GetDistToRoot() < ROOT_DIST_TO_ROOT) && !mcRemovalContext.IsBusy();
-	cDistCalculator.Init(this);
-	papcKilled = cDistCalculator.Calculate(pcObject, bHeapFrom);
+	pcDistCalculator = StartDistCalculator();
+	papcKilled = pcDistCalculator->Calculate(pcObject, bHeapFrom);
 	if (bUnrooted)
 	{
-		CountUnrooted(pcObject, cDistCalculator.NumTouched());
+		CountUnrooted(pcObject, pcDistCalculator->NumTouched());
 	}
 
 	//Only objects allocated in Objects are ever detached: an object on the stack is killed when it goes out of scope.
@@ -287,8 +289,44 @@ EFreeResult CObjects::FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom)
 		RemoveInKillOrder(papcKilled);
 	}
 
-	cDistCalculator.Kill();
+	StopDistCalculator();
 	return eResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A calculator for working out what a removal detaches, started (its
+// arrays empty, their memory kept from the last calculation at its
+// depth: FromRemoved's scratch arrays, HCP65's HCP65CleanupPlan1.txt step
+// 2a).  The Frees its removal runs can start another, deeper one.  Each is
+// stopped once what it found has been removed.
+//
+//////////////////////////////////////////////////////////////////////////
+CDistCalculator* CObjects::StartDistCalculator(void)
+{
+	return mcDistCalculators.Start(this);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::StopDistCalculator(void)
+{
+	mcDistCalculators.Stop();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How many calculators are kept: the deepest removals have nested.
+//
+//////////////////////////////////////////////////////////////////////////
+size CObjects::NumDistCalculators(void) const
+{
+	return mcDistCalculators.NumCalculators();
 }
 
 

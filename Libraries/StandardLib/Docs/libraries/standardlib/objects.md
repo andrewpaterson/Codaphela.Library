@@ -191,6 +191,13 @@ going out of scope, an entry removed from a collection, an object killed) unlink
 straight away for the root, for an object already in the batch being freed, and for a stack from that went from an
 object still attached; otherwise it runs [`CDistCalculator::Calculate`] and frees what that found completely detached.
 
+The calculators are kept ([`CDistCalculators`], [`CObjects::StartDistCalculator`]): one for each calculation under way,
+as the `Free`s a removal runs can remove pointers and start another before the first's result has been used
+([`CBaseObject::KillInternal`] starts one too).  A calculator's arrays (what it touched, the detached objects, each
+walk's own stack, the expected distances) are emptied between calculations, not freed, and one that grew past 1,024
+elements gives its memory back when its calculation ends ([`CDistCalculator::Stop`]).  Made new for every removal,
+their growing and freeing was 30-40% of a walk (HCP65's `HCP65CleanupPlan1.txt` step 2a).
+
 ### The order
 
 [`CObjects::RemoveInKillOrder`] splits what is to go into two batches with [`CKillOrderCalculator`]:

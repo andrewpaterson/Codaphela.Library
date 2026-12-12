@@ -39,11 +39,10 @@ void CDistCalculator::CalculateDistToRoot(CBaseObject* pcFromRemoved)
 	size						uiNumTouched;
 	CBaseObject*				pcTouched;
 	CEmbeddedObject*			pcClosestFrom;
-	CDistToRootExpectedDists	cExpectedDists;
 
 	CollectAndClearInvalidDistToRoot(pcFromRemoved);
 
-	cExpectedDists.Init();
+	mcExpectedDists.Clear();
 	uiNumTouched = NumTouched();
 	for (i = 0; i < uiNumTouched; i++)
 	{
@@ -51,12 +50,11 @@ void CDistCalculator::CalculateDistToRoot(CBaseObject* pcFromRemoved)
 		pcClosestFrom = pcTouched->GetClosestFromToRoot();
 		if (pcClosestFrom)
 		{
-			cExpectedDists.Add(pcTouched, pcClosestFrom->GetDistToRoot() + 1);
+			mcExpectedDists.Add(pcTouched, pcClosestFrom->GetDistToRoot() + 1);
 		}
 	}
 
-	UpdateAttachedTosDistToRoot(&cExpectedDists);
-	cExpectedDists.Kill();
+	UpdateAttachedTosDistToRoot(&mcExpectedDists);
 
 	ResetClearedToUnattached();
 }
@@ -67,24 +65,27 @@ void CDistCalculator::CalculateDistToRoot(CBaseObject* pcFromRemoved)
 // Clears pcFromRemoved's distance to the root if it can't still be found
 // from the root, and so on for what it points to, depth first.  The walk
 // keeps its own stack of candidates: a recursive one overflowed the
-// W65C816's stack on a chain a hundred objects long.
+// W65C816's stack on a chain a hundred objects long.  It is taken off
+// without Pop, which gives memory back as the stack shrinks.
 //
 //////////////////////////////////////////////////////////////////////////
 void CDistCalculator::CollectAndClearInvalidDistToRoot(CBaseObject* pcFromRemoved)
 {
-	CArrayDistToRootClearCandidates		acCandidates;
 	SDistToRootClearCandidate			sCandidate;
 	SDistToRootClearCandidate*			psCandidate;
+	lsize								uiLast;
 
-	acCandidates.Init();
-	psCandidate = acCandidates.Add();
+	macClearCandidates.FakeSetUsedElements(0);
+	psCandidate = macClearCandidates.Add();
 	psCandidate->pcObject = pcFromRemoved;
 	psCandidate->iClearedFromDistToRoot = MAX_DIST_TO_ROOT;
-	while (acCandidates.Pop(&sCandidate))
+	while (macClearCandidates.NumElements() > 0)
 	{
-		ClearInvalidDistToRoot(sCandidate.pcObject, sCandidate.iClearedFromDistToRoot, &acCandidates);
+		uiLast = macClearCandidates.NumElements() - 1;
+		sCandidate = *macClearCandidates.Get(uiLast);
+		macClearCandidates.FakeSetUsedElements(uiLast);
+		ClearInvalidDistToRoot(sCandidate.pcObject, sCandidate.iClearedFromDistToRoot, &macClearCandidates);
 	}
-	acCandidates.Kill();
 }
 
 

@@ -341,7 +341,8 @@ void CBaseObject::KillInternal(bool bHeapFromChanged, bool bFailNotEmbedded)
 	}
 
 
-	CDistCalculator			cDistCalculator;
+	CObjects*				pcObjects;
+	CDistCalculator*		pcDistCalculator;
 	CArrayBaseObjectPtr*	papcKilled;
 	CArrayHeapFromPointer	acHeapFromPointers;
 	SHeapFromPointer*		psHeapFromPointer;
@@ -366,8 +367,9 @@ void CBaseObject::KillInternal(bool bHeapFromChanged, bool bFailNotEmbedded)
 
 		RemoveAllHeapFroms();
 
-		cDistCalculator.Init(GetObjectsOrDefault());
-		papcKilled = cDistCalculator.Calculate(this, bHeapFromChanged);
+		pcObjects = GetObjectsOrDefault();
+		pcDistCalculator = pcObjects->StartDistCalculator();
+		papcKilled = pcDistCalculator->Calculate(this, bHeapFromChanged);
 
 		//The objects killed with this are stamped, so whether a pointer's object is one of them is one comparison.
 		uiKilled = GetObjectsOrDefault()->StartWalk() | WALK_STATE_TOUCHED;
@@ -396,7 +398,7 @@ void CBaseObject::KillInternal(bool bHeapFromChanged, bool bFailNotEmbedded)
 
 		//This can be freed by RemoveInKillOrder.
 		mpcObjectsThisIn->RemoveInKillOrder(papcKilled);
-		cDistCalculator.Kill();
+		pcObjects->StopDistCalculator();
 	}
 	else
 	{

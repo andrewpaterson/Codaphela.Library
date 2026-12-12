@@ -138,6 +138,7 @@ protected:
 	size					muiUnrootedRemovals;
 	size					muiUnrootedWalked;  //The objects those removals' walks touched.
 	CMapStringInt			mcUnrootedClasses;  //The removals by the class of the object that lost the pointer, while counting.
+	CDistCalculators		mcDistCalculators;  //One for each calculation under way (FromRemoved and KillInternal nest).
 
 public:
 												CObjects();
@@ -186,6 +187,9 @@ public:
 						bool					Remove(CArrayBaseObjectPtr* papcKilled, CArrayBaseObjectPtr* papcKilledAfter);
 						EFreeResult				FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom);
 						void					RemoveInKillOrder(CArrayBaseObjectPtr* papcKilled);
+						CDistCalculator*		StartDistCalculator(void);
+						void					StopDistCalculator(void);
+						size					NumDistCalculators(void) const;
 
 						CPointer				Null(void);
 	template<class M>	Ptr<M>					Null(void);

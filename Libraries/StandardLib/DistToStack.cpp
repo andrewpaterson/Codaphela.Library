@@ -25,6 +25,25 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The last of papcObjects (not empty), taken off with the array's memory
+// kept: Pop gives it back as the array shrinks, and a walk's stack grows
+// and shrinks all the way.
+//
+//////////////////////////////////////////////////////////////////////////
+static CBaseObject* PopKept(CArrayBaseObjectPtr* papcObjects)
+{
+	size			uiLast;
+	CBaseObject*	pcObject;
+
+	uiLast = papcObjects->NumElements() - 1;
+	pcObject = papcObjects->GetPtr(uiLast);
+	papcObjects->FakeSetUsedElements(uiLast);
+	return pcObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A stack from of pcFromRemoved went.  Clears the distances to the root
 // that can't be found any more (an object loaded without the root may
 // have none to clear), then finds what can't be reached at all.
@@ -77,20 +96,19 @@ size CDistCalculator::CollectDetachedFromRoot(void)
 	size					i;
 	CBaseObject*			pcBaseObject;
 	size					uiNumWithStackPointers;
-	CArrayBaseObjectPtr		apcFroms;
+	CArrayBaseObjectPtr*	papcFroms;
 
 	uiNumWithStackPointers = 0;
-	apcFroms.Init();
+	papcFroms = StartWalkArray();
 	for (i = 0; i < NumTouched(); i++)
 	{
 		pcBaseObject = GetTouched(i);
 		//Only objects allocated in Objects are freed by them: one on the stack is killed when it goes out of scope.
 		if (pcBaseObject->IsAllocatedInObjects())
 		{
-			uiNumWithStackPointers += CollectDetachedFromRoot(pcBaseObject, &apcFroms);
+			uiNumWithStackPointers += CollectDetachedFromRoot(pcBaseObject, papcFroms);
 		}
 	}
-	apcFroms.Kill();
 
 	return uiNumWithStackPointers;
 }
@@ -113,7 +131,7 @@ size CDistCalculator::CollectDetachedFromRoot(CBaseObject* pcObject, CArrayBaseO
 	papcFroms->Add(pcObject);
 	while (papcFroms->NumElements() > 0)
 	{
-		pcObject = papcFroms->Pop();
+		pcObject = PopKept(papcFroms);
 		if (CollectDetached(pcObject, papcFroms))
 		{
 			uiNumWithStackPointers++;
@@ -201,8 +219,7 @@ bool CDistCalculator::CollectDetached(CBaseObject* pcObject, CArrayBaseObjectPtr
 //////////////////////////////////////////////////////////////////////////
 bool CDistCalculator::RecalculateKnownHeldFromStack(CBaseObject* pcFromRemoved)
 {
-	CArrayBaseObjectPtr		apcCandidates;
-	CArrayBaseObjectPtr		apcCleared;
+	CArrayBaseObjectPtr*	papcCandidates;
 	CBaseObject*			pcObject;
 	uint32					uiCleared;
 
@@ -217,27 +234,25 @@ bool CDistCalculator::RecalculateKnownHeldFromStack(CBaseObject* pcFromRemoved)
 
 	//Clear what relied on it.
 	uiCleared = mpcObjects->StartWalk() | WALK_STATE_TOUCHED;
-	apcCandidates.Init();
-	apcCleared.Init();
-	apcCandidates.Add(pcFromRemoved);
-	while (apcCandidates.NumElements() > 0)
+	papcCandidates = StartWalkArray();
+	mapcCleared.FakeSetUsedElements(0);
+	papcCandidates->Add(pcFromRemoved);
+	while (papcCandidates->NumElements() > 0)
 	{
-		ClearKnownHeldFromStack(apcCandidates.Pop(), uiCleared, &apcCandidates, &apcCleared);
+		ClearKnownHeldFromStack(PopKept(papcCandidates), uiCleared, papcCandidates, &mapcCleared);
 	}
 
 	//Those still held by an older from known held are again, and then the newer ones they point to.
-	while (apcCleared.NumElements() > 0)
+	while (mapcCleared.NumElements() > 0)
 	{
-		pcObject = apcCleared.Pop();
+		pcObject = PopKept(&mapcCleared);
 		if ((pcObject->GetWalkStamp() == uiCleared) && HasStackOrOlderKnownHeldFrom(pcObject))
 		{
 			pcObject->SetWalkStamp(0);
 			pcObject->SetKnownHeldFromStack();
-			AddNewerTos(pcObject, &apcCleared);
+			AddNewerTos(pcObject, &mapcCleared);
 		}
 	}
-	apcCandidates.Kill();
-	apcCleared.Kill();
 
 	return pcFromRemoved->IsKnownHeldFromStack();
 }
@@ -278,23 +293,22 @@ void CDistCalculator::ClearKnownHeldFromStack(CBaseObject* pcObject, uint32 uiCl
 //////////////////////////////////////////////////////////////////////////
 void CDistCalculator::AddNewerTos(CBaseObject* pcObject, CArrayBaseObjectPtr* papcObjects)
 {
-	CArrayEmbeddedObjectPtr		apcTos;
+	CArrayEmbeddedObjectPtr*	papcTos;
 	CBaseObject*				pcTo;
 	size						i;
 	size						uiNumTos;
 
-	apcTos.Init();
-	pcObject->GetPointerTos(&apcTos);
-	uiNumTos = apcTos.NumElements();
+	papcTos = StartPointerTos();
+	pcObject->GetPointerTos(papcTos);
+	uiNumTos = papcTos->NumElements();
 	for (i = 0; i < uiNumTos; i++)
 	{
-		pcTo = apcTos.GetPtr(i)->GetEmbeddingContainer();
+		pcTo = papcTos->GetPtr(i)->GetEmbeddingContainer();
 		if (pcObject->IsOlderThan(pcTo))
 		{
 			papcObjects->Add(pcTo);
 		}
 	}
-	apcTos.Kill();
 }
 
 
@@ -343,7 +357,7 @@ bool CDistCalculator::HasStackOrOlderKnownHeldFrom(CBaseObject* pcObject)
 //////////////////////////////////////////////////////////////////////////
 bool CDistCalculator::IsHeldFromStackOrRoot(CBaseObject* pcObject)
 {
-	CArrayBaseObjectPtr		apcFroms;
+	CArrayBaseObjectPtr*	papcFroms;
 	CBaseObject*			pcFrom;
 	size					uiFirst;
 	bool					bHeld;
@@ -354,12 +368,12 @@ bool CDistCalculator::IsHeldFromStackOrRoot(CBaseObject* pcObject)
 	bUseKnownHeld = !pcObject->HasStackFroms();
 
 	bHeld = false;
-	apcFroms.Init();
+	papcFroms = StartWalkArray();
 	pcObject->SetWalkStamp(uiTested);
-	pcObject->AddHeapFromContainers(&apcFroms);
-	for (uiFirst = 0; uiFirst < apcFroms.NumElements(); uiFirst++)
+	pcObject->AddHeapFromContainers(papcFroms);
+	for (uiFirst = 0; uiFirst < papcFroms->NumElements(); uiFirst++)
 	{
-		pcFrom = apcFroms.GetPtr(uiFirst);
+		pcFrom = papcFroms->GetPtr(uiFirst);
 		if ((pcFrom->GetWalkStamp() == uiTested) || (pcFrom->GetFlags() & OBJECT_FLAGS_FREED))
 		{
 			continue;
@@ -370,9 +384,8 @@ bool CDistCalculator::IsHeldFromStackOrRoot(CBaseObject* pcObject)
 			break;
 		}
 		pcFrom->SetWalkStamp(uiTested);
-		pcFrom->AddHeapFromContainers(&apcFroms);
+		pcFrom->AddHeapFromContainers(papcFroms);
 	}
-	apcFroms.Kill();
 	return bHeld;
 }
 
@@ -459,20 +472,20 @@ void CDistCalculator::MarkPointedToFromReached(CArrayBaseObjectPtr* papcReached)
 //////////////////////////////////////////////////////////////////////////
 void CDistCalculator::FindReachedFromStack(void)
 {
-	CArrayBaseObjectPtr			apcReached;
+	CArrayBaseObjectPtr*		papcReached;
 	CArrayEmbeddedObjectPtr*	papcTos;
 	CBaseObject*				pcTo;
 	size						uiFirst;
 	size						i;
 	size						uiNumTos;
 
-	apcReached.Init();
-	MarkPointedToFromReached(&apcReached);
+	papcReached = StartWalkArray();
+	MarkPointedToFromReached(papcReached);
 
-	for (uiFirst = 0; uiFirst < apcReached.NumElements(); uiFirst++)
+	for (uiFirst = 0; uiFirst < papcReached->NumElements(); uiFirst++)
 	{
 		papcTos = StartPointerTos();
-		apcReached.GetPtr(uiFirst)->GetPointerTos(papcTos);
+		papcReached->GetPtr(uiFirst)->GetPointerTos(papcTos);
 		uiNumTos = papcTos->NumElements();
 		for (i = 0; i < uiNumTos; i++)
 		{
@@ -482,11 +495,10 @@ void CDistCalculator::FindReachedFromStack(void)
 			if (GetWalkState(pcTo) == WALK_STATE_DETACHED_WALKED)
 			{
 				MarkReachedFromStack(pcTo);
-				apcReached.Add(pcTo);
+				papcReached->Add(pcTo);
 			}
 		}
 	}
-	apcReached.Kill();
 
 	for (i = NumCompletelyDetached(); i > 0; i--)
 	{
