@@ -263,12 +263,22 @@ bool CCPPFunction::SameParameters(CCPPFunction* pcOther)
 //////////////////////////////////////////////////////////////////////////
 //
 // True if this function overrides pcVirtual: destructors override destructors, other
-// functions need the same name and parameters.
+// functions need the same name and parameters.  A conversion function's type is
+// part of its name, so operator int doesn't override operator bool.
+// [class.virtual] 2, [class.conv.fct] 1
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunction::Overrides(CCPPFunction* pcVirtual)
 {
-	return (pcVirtual->meKind == meKind) && ((meKind == CPPFK_Destructor) || ((pcVirtual->mlliName == mlliName) && pcVirtual->SameParameters(this)));
+	if ((pcVirtual->meKind != meKind) || (meKind == CPPFK_Destructor))
+	{
+		return pcVirtual->meKind == meKind;
+	}
+	if ((pcVirtual->mlliName != mlliName) || !pcVirtual->SameParameters(this))
+	{
+		return false;
+	}
+	return !IsConversion() || !mpsReturn || !pcVirtual->mpsReturn || mpsReturn->Same(pcVirtual->mpsReturn);
 }
 
 

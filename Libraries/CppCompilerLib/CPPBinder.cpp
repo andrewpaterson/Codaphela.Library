@@ -362,6 +362,33 @@ void CCPPBinder::Resolve(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* pcBoun
 	for (pcDeclaration = pcSymbol->mpcNext; pcDeclaration && (pcDeclaration->meKind != CPPSK_FunctionTemplate); pcDeclaration = pcDeclaration->mpcNext)
 	{
 	}
+	if (pcDeclaration && pcComponent && pcComponent->mbTemplateArguments)
+	{
+		//f<Arguments>(...) names only the templates' specialisations: the function that isn't a template's is no
+		//candidate, however well it takes the arguments.  [temp.arg.explicit] 1, [over.match.funcs] 7
+		papcExplicit = &pcComponent->macpTemplateArguments;
+		mcOverloads.mbAmbiguousTemplate = false;
+		pcTemplate = mcOverloads.GetCallTemplate(pcSymbol, lliName, pcCall, pcBound->mpapcArguments, papcExplicit);
+		if (!pcTemplate)
+		{
+			mpcDiagnostics->Error(pcCallee, "No function template of the name takes the template arguments");
+			return;
+		}
+		if (mcOverloads.mbAmbiguousTemplate)
+		{
+			mpcDiagnostics->Error(pcCallee, "The call is ambiguous: function templates that take the arguments as well as each other, neither more specialised");
+			return;
+		}
+		pcInstance = mpcUnit->GetInstantiator()->InstantiateFunction(pcTemplate, papcExplicit, pcBound->mpapcArguments, pcCall);
+		if (!pcInstance)
+		{
+			return;
+		}
+		mpcUnit->GetCheck()->Resolved(pcName, pcInstance);
+		pcBound->meHow = CPPBC_Function;
+		pcBound->mpcFunction = pcInstance;
+		return;
+	}
 	if (pcDeclaration)
 	{
 		mpcDiagnostics->BeginSilentTrial();

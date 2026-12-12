@@ -594,6 +594,8 @@ protected:
 	bool			ConstructorStart(CCPPSyntaxFunctionDefinition* pcFunction);
 	bool			DelegatedConstructor(CCPPClass* pcClass, CCPPSyntaxMemberInitializer* pcMember);
 	bool			ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* pcBase, SIRReference sAddress);
+	bool			IsDerivedObject(CCPPSyntax* pcSource, CCPPClass* pcClass);
+	bool			CopyBase(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource);
 	bool			DestructorEnd(void);
 	void			TakeDestroyPart(SCPP65Type* psType);
 	bool			StoreVtables(SIRReference sObject, CCPPClass* pcClass, bool bConstruction = false);

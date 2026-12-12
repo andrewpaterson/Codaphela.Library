@@ -177,6 +177,37 @@ static bool IsContextualType(SCPP65Type* psType, ECPPContextualTypes eWanted)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a base's conversion function, pcFunction, is hidden from an object of
+// pcClass: a class between them (pcClass itself, or a base of it derived from
+// pcFunction's class) has a conversion function to the same type, which is the
+// same name.  [class.conv.fct] 5, [class.member.lookup]
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsConversionHidden(CCPPClass* pcClass, CCPPFunction* pcFunction)
+{
+	CCPPFunction*	pcOther;
+
+	if (pcFunction->mpcClass == pcClass)
+	{
+		return false;
+	}
+	for (pcOther = mpcUnit->FirstFunctionOfName(CPP_CONVERSION_NAME); pcOther; pcOther = pcOther->mpcNextOfName)
+	{
+		if ((pcOther->mpcClass == pcFunction->mpcClass) || !pcOther->mpcClass || pcOther->mpcTemplate)
+		{
+			continue;
+		}
+		if (mpcUnit->GetClasses()->IsDerived(pcClass, pcOther->mpcClass, NULL) && mpcUnit->GetClasses()->IsDerived(pcOther->mpcClass, pcFunction->mpcClass, NULL) && pcOther->mpsReturn->Same(pcFunction->mpsReturn))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The conversion function an object of pcClass is contextually implicitly
 // converted by, where one of the types of eWanted is wanted (an integer for
 // a switch's condition or a new array's bound, a pointer to an object for
@@ -199,7 +230,7 @@ CCPPFunction* CCPPOverloads::FindContextualConversion(CCPPClass* pcClass, ECPPCo
 	}
 	for (pcFunction = mpcUnit->FirstFunctionOfName(CPP_CONVERSION_NAME); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (pcFunction->mpcTemplate || pcFunction->mbExplicit || !mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL))
+		if (pcFunction->mpcTemplate || pcFunction->mbExplicit || !mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL) || IsConversionHidden(pcClass, pcFunction))
 		{
 			continue;
 		}
@@ -252,7 +283,7 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, SCPP65Type* psTo
 	mbAmbiguousConversion = false;
 	for (pcFunction = mpcUnit->FirstFunctionOfName(CPP_CONVERSION_NAME); pcFunction; pcFunction = pcFunction->mpcNextOfName)
 	{
-		if (pcFunction->mpcTemplate || (pcFunction->mbExplicit && !bExplicit) || !mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL))
+		if (pcFunction->mpcTemplate || !mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL) || IsConversionHidden(pcClass, pcFunction) || (pcFunction->mbExplicit && !bExplicit))
 		{
 			continue;
 		}
@@ -1764,7 +1795,7 @@ CCPPFunction* CCPPOverloads::FindSurrogate(CCPPClass* pcClass, CCPPFunction* pcM
 	for (pcConversion = mpcUnit->FirstFunctionOfName(CPP_CONVERSION_NAME); pcConversion; pcConversion = pcConversion->mpcNextOfName)
 	{
 		if (pcConversion->mpcTemplate || pcConversion->mbExplicit || !pcConversion->mpcClass || !mpcUnit->GetClasses()->IsDerived(pcClass, pcConversion->mpcClass, NULL) ||
-			!SurrogateType(pcConversion) || !RankFunctionType(SurrogateType(pcConversion), papcArguments, aiRanks))
+			IsConversionHidden(pcClass, pcConversion) || !SurrogateType(pcConversion) || !RankFunctionType(SurrogateType(pcConversion), papcArguments, aiRanks))
 		{
 			continue;
 		}
@@ -2447,6 +2478,8 @@ int CCPPOverloads::CompareParameters(SCPP65Type* psFirst, SCPP65Type* psSecond, 
 	SCPP65Type*	psFirstBase;
 	SCPP65Type*	psSecondBase;
 	bool		bConstBetter;
+	SCPP65Type*	psMade;
+	bool		bTemporary;
 	bool		bFirstList;
 	bool		bSecondList;
 
@@ -2464,9 +2497,20 @@ int CCPPOverloads::CompareParameters(SCPP65Type* psFirst, SCPP65Type* psSecond, 
 	{
 		if (psFirst->psBase->Equals(psSecond->psBase))
 		{
+			//A temporary of the class or of one derived from it ([dcl.init.ref] 5).
+			psMade = (psFirst->IsReference() && psFirst->psBase->IsClass()) ? mpcUnit->GetTypeChecker()->TypeOf(pcArgument) : NULL;
+			psMade = psMade ? psMade->WithoutReference() : NULL;
+			bTemporary = psMade && psMade->IsClass() && IsTemporary(pcArgument, psMade->pcClass);
+			if (psFirst->IsReference() && (psFirst->IsRvalueReference() != psSecond->IsRvalueReference()) && (bTemporary || mpcUnit->GetTypeChecker()->IsRvalue(pcArgument)))
+			{
+				//An rvalue binds better to T&& than to const T& (a derived class's too, whose conversions rank alike).
+				//[over.ics.rank] 3.2.3
+				return psFirst->IsRvalueReference() ? 1 : -1;
+			}
 			if (psFirst->psBase->bConst != psSecond->psBase->bConst)
 			{
-				bConstBetter = psFirst->IsReference() && ((psFirst->psBase->IsClass() && IsTemporary(pcArgument, psFirst->psBase->pcClass)) || mpcUnit->GetTypeChecker()->IsConstObject(pcArgument));
+				//A temporary or a const object binds better to a const reference.  [over.ics.rank] 3.2.6
+				bConstBetter = psFirst->IsReference() && (bTemporary || mpcUnit->GetTypeChecker()->IsConstObject(pcArgument));
 				return (psFirst->psBase->bConst == bConstBetter) ? 1 : -1;
 			}
 			if (psFirst->psBase->bVolatile != psSecond->psBase->bVolatile)

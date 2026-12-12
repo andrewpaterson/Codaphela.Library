@@ -535,12 +535,72 @@ bool CCPP65IRFrontEnd::ConstructBase(CArraySyntax* papcInitialisers, CCPPClass* 
 		//(B(b) of a B without a copy constructor of its own copies it, as Construct does.)
 		bResult = Construct(&sPlace, papcArguments, NULL);
 	}
+	else if ((papcArguments->NumElements() == 1) && IsDerivedObject(papcArguments->GetPtr(0), pcBase) && !mpcUnit->GetBinder()->CopiesByConstructor(pcBase, papcArguments->GetPtr(0)))
+	{
+		//B(b) of a B with virtual bases and no copy constructor of its own.
+		bResult = CopyBase(&sPlace, papcArguments->GetPtr(0));
+	}
 	else
 	{
 		bResult = ConstructClass(&sPlace, pcBase, papcArguments);
 	}
 	mpcBaseObject = NULL;
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcSource is an object of pcClass or of a class derived from it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::IsDerivedObject(CCPPSyntax* pcSource, CCPPClass* pcClass)
+{
+	SCPP65Type*	psSource;
+
+	psSource = mpcUnit->GetTypeChecker()->ValueTypeOf(pcSource);
+	return psSource && psSource->IsClass() && mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A base subobject with virtual bases (the place) copied from pcSource (of its
+// class or one derived from it), when the base has no copy constructor of its
+// own: as its implicit copy constructor's base version would (ImplicitCopy), its
+// own part's bytes, then its parts that have copy constructors with them, given
+// its entries in the VTT of the class whose constructor is being written; its
+// virtual bases are the complete object's.  The vtable pointers copied with the
+// bytes are the class's constructor's to store, after its bases.  [class.copy] 15
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::CopyBase(SCPP65IRPlace* psPlace, CCPPSyntax* pcSource)
+{
+	CCPPClass*		pcBase;
+	CCPPClass*		pcSourceClass;
+	SCPP65IRPlace	sSource;
+	SIRReference	sAddress;
+
+	pcBase = psPlace->psType->pcClass;
+	pcSourceClass = mpcUnit->GetTypeChecker()->ObjectClass(pcSource);
+	if (pcSourceClass && !mpcUnit->GetBinder()->ReachesBase(pcSourceClass, pcBase, pcSource))
+	{
+		return Unsupported(__FILE__, __LINE__);
+	}
+	if (pcBase->IsCopyDeleted())
+	{
+		return CopyDeleted(pcSource);
+	}
+	if (!Place(pcSource, &sSource))
+	{
+		return false;
+	}
+	if (!sSource.psType->IsClass() || !mpcUnit->GetClasses()->IsDerived(sSource.psType->pcClass, pcBase, NULL) || !ReferenceAddress(&sSource, mpcTypes->Pointer(psPlace->psType), &sAddress))
+	{
+		return Unsupported(__FILE__, __LINE__);
+	}
+	CopyPieces(psPlace->sAddress, sAddress, pcBase->miOwnBytes);
+	return CopyParts(pcBase, psPlace->sAddress, sAddress, mpcUnit->GetTypeChecker()->IsRvalue(pcSource), BaseVTT(mpcCPPFunction->mpcClass, mbBaseVersion ? msVTT : IRNone(), pcBase));
 }
 
 
