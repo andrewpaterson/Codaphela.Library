@@ -31,14 +31,15 @@ snapshot of what is committed, so other sessions' unfinished work isn't tested, 
 | Report | `night.py` | Programs run, failures by pile, the new faults with their reduced programs, fixed findings failing again, and the disk used. |
 
 It runs 12 jobs, half the machine's cores, at normal priority: 7 hours of Csmith's programs, 2 of EMI, then triage
-and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its build are deleted at the end; only the failures are kept, in
-`~/CodaphelaDiff/runs`.
+and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its build are deleted
+at the end; only the failures are kept, in `~/CodaphelaDiff/runs`.
 
 | Run | Commit | Programs | Valid, and agreed everywhere | Failures |
 |---|---|---|---|---|
 | 2026-12-08, the trial | 6ac4a3e40 | 11,518 | 1,771 | 5 refusals on both processors: findings 4 and 5 |
 | 2026-12-09 | 0329ff71b | 350,484 | 55,094 | 4 faults of the compiler's: findings 6 to 9 |
 | 2026-12-10 | ef55be7f1 | 298,061 | 46,758 | None of the compiler's: its 3 W65C816 differences and 4 hangs not explained that night were the width's, found by questions 19 to 21's checks |
+| 2026-12-11, with EMI | 2e5aa09a9 | 202,828, and 17,199 EMI variants | 32,046, and every variant | None of the compiler's: 41 W65C816 differences and 1 hang were the width's; 7 programs too big and 2 that run past 20 million steps |
 
 ## Why the W65C816 prints other checksums
 

@@ -1,4 +1,4 @@
-Status: in progress 2026-12-11 — steps 0-2, 4-10 and 12 built (3 not needed); questions 1-23 answered; findings 1-9 fixed; 11 is for later
+Status: in progress 2026-12-12 — steps 0-2, 4-10 and 12 built (3 not needed); questions 1-23 answered; findings 1-9 fixed; 11 is for later
 Next: the nightly runs, now with EMI; step 11 when wanted
 Waiting on the user: step 11 (our own generator, "when wanted")
 
@@ -719,6 +719,14 @@ Status
     the programs, and its report has emi.txt.  Found building it: the night's median program that agrees is 122 lines
     and in a sample of ten under 200 lines every line ran; 1,749 of the 46,758 that agreed on 2026-12-10 have 200 or
     more, in a sample of ten 25% to 63% of their code lines unreached, in five a fifth to a third of those
-    replaceable.  Tried on a copy of that
-    run with HEAD (7f23b087c, HCP65 d742cda) for 15 minutes: 1,989 variants of 1,679 programs, none invalid, all
-    agreeing on both targets; a median 4.3 s each.  A failure folder of its kind triaged as any other.
+    replaceable.  Tried on a copy of that run with HEAD (7f23b087c, HCP65 d742cda) for 15 minutes: 1,989 variants
+    of 1,679 programs, none invalid, all agreeing on both targets; a median 4.3 s each.  A failure folder of its
+    kind triaged as any other.
+  - The night of 2026-12-11, the first with EMI (2026-12-11-1, 2e5aa09a9, HCP65 b8b4873; 20:57 to 05:59): 202,828
+    programs from seeds 175018-225724 in 7 hours, 32,046 valid and agreeing on both targets.  66 failed, 50 kept,
+    none the compiler's: pile a 42 (41 W65C816 differences, the AVR printing the W65C816's checksum each time, and
+    b C 179717's hang, which doesn't finish natively with the 16 bit INT_MAX either), pile c 9 (7 refusals too big
+    for the W65C816, a C 218641 for the 65C64 too, and b C 182021 and 189995 ending as g++ does in 47.4 and 21.8
+    million steps).  EMI, 03:58 to 05:58: 1,181 programs agreed with 200 lines or more, 1,132 with lines to replace;
+    17,199 variants, none invalid, all agreeing on both targets.  No new groups, nothing reduced, no fixed finding
+    failing again.  Two nights now with no fault of the compiler's.
