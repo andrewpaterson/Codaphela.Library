@@ -273,8 +273,8 @@ void CRichFlowchart::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CF
 	muiNodes = 0;
 	maiEdges.Init();
 	mcLayout.Init();
-	mpDraw = OMalloc<CRichFlowchartDraw>(sBackground, sBox, sBorder, sLine);
-	mpCanvas = OMalloc<CCanvas>(pWindow, mpDraw);
+	OMallocHeld<CRichFlowchartDraw>(mpDraw, sBackground, sBox, sBorder, sLine);
+	OMallocHeld<CCanvas>(mpCanvas, pWindow, mpDraw);
 	AddComponent(mpCanvas);
 
 	PostInit();

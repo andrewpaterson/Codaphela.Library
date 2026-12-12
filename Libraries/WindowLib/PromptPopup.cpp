@@ -45,17 +45,17 @@ void CPromptPopup::Init(Ptr<CWindow> pWindow, SDialogLook* psLook)
 	mcClosed.Init();
 
 	iGap = psLook->pcTheme->GetMetric(TM_GoToGap);
-	mpCaption = OMalloc<CLabel>(pWindow, psLook->pcTheme->GetFont(), "");
+	OMallocHeld<CLabel>(mpCaption, pWindow, psLook->pcTheme->GetFont(), "");
 	mpCaption->SetAlignment(CSH_Left, CSV_Center);
-	mpField = OMalloc<CTextField>(pWindow, psLook->pcTheme, "");
+	OMallocHeld<CTextField>(mpField, pWindow, psLook->pcTheme, "");
 	mpField->SetColumns(PROMPT_POPUP_COLUMNS);
 	mpField->SetAlignment(CSH_Stretch, CSV_Center);
 	mpField->AddInputAction(CIC_Enter, this, &CPromptPopup::Accept);
 	mpField->GetChangeEvent()->Add(this, &CPromptPopup::TextChanged);
-	mpProblem = OMalloc<CLabel>(pWindow, psLook->pcDimFont, "");
+	OMallocHeld<CLabel>(mpProblem, pWindow, psLook->pcDimFont, "");
 	mpProblem->SetAlignment(CSH_Left, CSV_Center);
 
-	mpPanel = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpPanel, pWindow);
 	mpPanel->AddComponent(mpCaption, 0, 0);
 	pGap = OMalloc<CFillContainer>(pWindow);
 	pGap->SetDesiredSize(iGap, 1);

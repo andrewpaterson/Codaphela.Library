@@ -82,8 +82,7 @@ void TestNumberFieldDragged(void)
 		CPointer					pNull;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestNumberField(pWindow, "Scale", 2.0);
 		sChanges.iChanges = 0;
 		sChanges.fLast = 0;
@@ -144,8 +143,7 @@ void TestNumberFieldRangeAndWhole(void)
 		CPointer					pNull;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestNumberField(pWindow, "Amount", 5.0);
 		sChanges.iChanges = 0;
 		pField->GetChangeEvent()->Add(&sChanges, &STestNumberFieldChanges::Changed);
@@ -205,8 +203,7 @@ void TestNumberFieldTyped(void)
 		CPointer					pNull;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Number Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pWindow->GetFocus();
 		pField = CreateTestNumberField(pWindow, "Scale", 2.0);
 		sChanges.iChanges = 0;

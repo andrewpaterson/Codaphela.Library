@@ -37,10 +37,10 @@ void CTextAreaTiles::Init(CTextDocument* pcDocument, CArrayTextAreaStopStart* pa
 	mpcGaps = pcGaps;
 	mpsStyle = psStyle;
 	miTabWidth = 4;
-	mpTileMap = OMalloc<CTileMap>();
-	mpTileLayer = OMalloc<CTileLayerCel>(mpTileMap, "Text", SSizeVec2(0, 0), SSizeVec2(1, 1), 0, SInt32Vec2(0, 0));
+	OMallocHeld<CTileMap>(mpTileMap);
+	OMallocHeld<CTileLayerCel>(mpTileLayer, mpTileMap, "Text", SSizeVec2(0, 0), SSizeVec2(1, 1), 0, SInt32Vec2(0, 0));
 	mpTileMap->AddLayer(mpTileLayer);
-	mpTileWriter = OMalloc<CTileTextWriter>(mpTileLayer, Ptr<CFontColours>(), mpsStyle->sColour, (size)miTabWidth);
+	OMallocHeld<CTileTextWriter>(mpTileWriter, mpTileLayer, Ptr<CFontColours>(), mpsStyle->sColour, (size)miTabWidth);
 	masLines.Init();
 	masStops.Init();
 

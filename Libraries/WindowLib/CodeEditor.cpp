@@ -60,20 +60,20 @@ void CCodeEditor::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont
 	CContainer::Init(pWindow);
 	SetSizedByContent(true);
 
-	mpTextArea = OMalloc<CTextArea>(pWindow, pTheme, pFamily, szText);
+	OMallocHeld<CTextArea>(mpTextArea, pWindow, pTheme, pFamily, szText);
 	mpTextArea->SetAlignment(CSH_Left, CSV_Top);
 	mpTextArea->GetChangeEvent()->Add(this, &CCodeEditor::CodeChanged);
 	mpTextArea->SetCode(true, "//", "/*", "*/");  //C and C++ unless whoever made it says otherwise (GetTextArea).
 
 	//The gutter is only to read: a press in it passes to the code editor.
-	mpGutter = OMalloc<CTextArea>(pWindow, pTheme, pFamily, "");
+	OMallocHeld<CTextArea>(mpGutter, pWindow, pTheme, pFamily, "");
 	mpGutter->SetEditable(false);
 	mpGutter->SetSelectable(false);
 	mpGutter->SetCanGetFocus(false);
 	mpGutter->SetColour(pTheme->GetColour(TC_LineNumber));
 	mpGutter->SetAlignment(CSH_Left, CSV_Top);
-	mpGutterDraw = OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Gutter));
-	mpGutterBackground = OMalloc<CCanvas>(pWindow, mpGutterDraw);
+	OMallocHeld<CClearCanvasDraw>(mpGutterDraw, pTheme->GetColour(TC_Gutter));
+	OMallocHeld<CCanvas>(mpGutterBackground, pWindow, mpGutterDraw);
 
 	//Line components are drawn over the code, and the gutter, on its background, over both: later children are
 	//drawn over earlier ones and found under the pointer first.

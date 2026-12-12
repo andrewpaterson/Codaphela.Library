@@ -324,7 +324,7 @@ void CDockFocus::ShowFlyout(Ptr<CDockPane> pPane)
 	{
 		return;
 	}
-	mpFlyout = OMalloc<CAutoHideFlyout>(mpcState->GetWindow(), mpManager, pPane);
+	OMallocHeld<CAutoHideFlyout>(mpFlyout, mpcState->GetWindow(), mpManager, pPane);
 	mpcState->GetArea()->GetRootBounds(&cRoot);
 	mpFlyout->Place(&cRoot, &sPosition);
 	mpcState->GetWindow()->OpenPopup(mpFlyout, sPosition, pTab);

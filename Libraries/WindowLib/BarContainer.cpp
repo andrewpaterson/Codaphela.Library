@@ -46,7 +46,7 @@ void CBarContainer::Init(Ptr<CWindow> pWindow, bool bVertical, int32 iThickness,
 	muiShown = 0;
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 	SetDesiredSize(bVertical ? iThickness : -1, bVertical ? -1 : iThickness);
-	mpEnd = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpEnd, pWindow);
 	mpEnd->SetDesiredSize(bVertical ? 1 : iEndGap, bVertical ? iEndGap : 1);
 	PlaceEnd();
 

@@ -225,7 +225,7 @@ Ptr<CClipboardHistory> CClipboard::GetHistory(void)
 	}
 	if (mpHistory.IsNull())
 	{
-		mpHistory = OMalloc<CClipboardHistory>();
+		OMallocHeld<CClipboardHistory>(mpHistory);
 	}
 	return mpHistory;
 }

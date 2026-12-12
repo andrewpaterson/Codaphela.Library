@@ -88,7 +88,7 @@ void CDockManager::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFon
 	mpTheme = pTheme;
 	mpFont = pTheme->GetFont();
 	mpTurnedFont = pTurnedFont;
-	mpState = OMalloc<CDockState>(pWindow);
+	OMallocHeld<CDockState>(mpState, pWindow);
 	mpState->MakeParts(this);
 	WatchFocus(pWindow);
 

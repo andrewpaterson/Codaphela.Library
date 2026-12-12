@@ -114,8 +114,7 @@ void TestTabbedContainerTabs(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 100, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Tabbed Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Tabbed Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
 		pTabbed = OMalloc<CTabbedContainer>(pTestWindow, pTheme);
@@ -303,9 +302,8 @@ void TestTabbedContainerLookRedrawn(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 100, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Tabbed Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0.0f, 0.0f)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Tabbed Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0.0f, 0.0f)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->SetPartialRedraw(true);
-		ORoot()->Add(pTestWindow);
 
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
 		pTabbed = OMalloc<CTabbedContainer>(pTestWindow, pTheme);

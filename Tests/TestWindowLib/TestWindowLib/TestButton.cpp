@@ -119,8 +119,7 @@ void TestButtonInput(void)
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 60, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 		pFocus = pTestWindow->GetFocus();
 
@@ -336,8 +335,7 @@ void TestButtonDefault(void)
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 60, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Default Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Default Button Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 		pFocus = pTestWindow->GetFocus();
 
@@ -549,8 +547,7 @@ void TestButtonStates(char* szName, Ptr<CButtonImages>(*ReadImages)(CColourForma
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 120, 60, szDirectory.Text());
 		//The tick is allocated, not on the stack, because the window is rooted and stack objects can't be under the root.
 		pTick = OMalloc<CButtonStatesTick>(bReturnOver);
-		pTestWindow = OMalloc<CWindow>("Button States", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(sBackground), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Button States", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(sBackground), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
 		pFont = ReadLabelFont();
@@ -642,8 +639,7 @@ void TestButtonIcons(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 60, szDirectory);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Button Icons", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Button Icons", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x1E, 0x1F, 0x22)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
 		pFont = ReadLabelFont();

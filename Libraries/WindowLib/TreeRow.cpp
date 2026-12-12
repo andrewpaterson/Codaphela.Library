@@ -54,10 +54,10 @@ void CTreeRow::Init(Ptr<CWindow> pWindow, int32 iChevronWidth, int32 iIconWidth,
 	mbIcon = false;
 	mbStruck = false;
 
-	mpChevron = OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), iChevronWidth, iRowHeight);
+	OMallocHeld<CIconComponent>(mpChevron, pWindow, Ptr<CImageCel>(), iChevronWidth, iRowHeight);
 	mpChevron->SetCelAlignment(CSH_Center, CSV_Center);
 	CContainer::AddComponent(mpChevron);
-	mpIcon = OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), iIconWidth, iRowHeight);
+	OMallocHeld<CIconComponent>(mpIcon, pWindow, Ptr<CImageCel>(), iIconWidth, iRowHeight);
 	mpIcon->SetCelAlignment(CSH_Left, CSV_Center);
 	CContainer::AddComponent(mpIcon);
 

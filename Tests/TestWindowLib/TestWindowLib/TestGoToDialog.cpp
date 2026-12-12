@@ -130,13 +130,11 @@ void TestGoToDialogSearch(void)
 		cSearcher.muiSelect = 0;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 
-		pDialog = OMalloc<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
-		ORoot()->Add(pDialog);
+		pDialog = OMallocHeldByRoot<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
 		pCommands = OMalloc<CCommandSet>();
 		pCommands->Add("Go.Class", "Class...", "Control+N", Ptr<CImageCel>(), &cSearcher, &CTestGoToSearcher::Open);
 		pCommands->Add("Go.File", "File...", "Control+Shift+N", Ptr<CImageCel>(), &cSearcher, &CTestGoToSearcher::Open)->AddKeys("Control+Alt+Shift+N");
@@ -305,13 +303,11 @@ void TestGoToDialogPreview(void)
 		cSearcher.muiSelect = 0;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Go To Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 
-		pDialog = OMalloc<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
-		ORoot()->Add(pDialog);
+		pDialog = OMallocHeldByRoot<CGoToDialog>(pTestWindow, &sLook, "Go to", &cSearcher, pTheme->GetFont());
 		pDialog->AddTab("Classes");
 		AssertTrue(pDialog->GetPreview().IsNull());
 		pDialog->AddPreview(pTheme->GetFont(), CreateMonoTextAreaFamily(14.0f));

@@ -88,8 +88,7 @@ void TestFlowContainerBasicOnHeap(void)
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
 		
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pDraw1 = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
 		pCanvas1 = OMalloc<CCanvas>(pTestWindow, pDraw1);
@@ -696,8 +695,7 @@ void TestFlowContainer(char* szDirectory, int32 iWidth, int32 iHeight, uint32 iR
 
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFlow = OMalloc<CFlowContainer>(pTestWindow);
 		if ((eV != CSV_Unknown) && (eH == CSH_Unknown))
@@ -904,8 +902,7 @@ void TestFlowContainerPositions(char* szDirectory, int32 iWidth, int32 iHeight, 
 
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFlow = OMalloc<CFlowContainer>(pTestWindow);
 		if (eH == CSH_Unknown)
@@ -1096,8 +1093,7 @@ void TestFlowContainerInsets(void)
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 96, 30, szDirectory);
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFlow = OMalloc<CFlowContainer>(pTestWindow);
 		pFlow->SetFlowStyle(CSD_Right, CSW_Continue, CSV_Top);
@@ -1239,8 +1235,7 @@ void TestFlowContainerNested(void)
 
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pOuterFlow = OMalloc<CFlowContainer>(pTestWindow);
 		pOuterFlow->SetFlowStyle(CSD_Right, CSW_Continue, CSV_Top);
@@ -1371,8 +1366,7 @@ void TestFlowContainerDarkForest(char* szDirectory, int32 iWidth, int32 iHeight,
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, iWidth, iHeight, szDirectory);
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTestWindow->GetColourFormat(&cHelper);
 
 		pFlow = OMalloc<CFlowContainer>(pTestWindow);
@@ -1566,8 +1560,7 @@ void TestFlowContainerWrapIgnoresUnsizedComponent(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 30, 30, szDirectory);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Unsized Component", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Unsized Component", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFlow = OMalloc<CFlowContainer>(pTestWindow);
 		pFlow->SetFlowStyle(CSD_Right, CSW_Wrap, CSV_Top);
@@ -1637,8 +1630,7 @@ void TestFlowContainerNestedGrid(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Flow Container", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Flow Container", &pNativeFactory, pTick, (CPointer)NULL, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFlow = OMalloc<CFlowContainer>(pTestWindow);
 		pFlow->SetFlowStyle(CSD_Right, CSW_Continue, CSV_Top);
@@ -1702,10 +1694,14 @@ void TestFlowContainer(void)
 
 	TestFlowContainerBasicOnHeap();
 	TestFlowContainerBasicOnStack();
+
+	//These windows are held only from the stack, to check how their pointers are kept.
+	gcObjects.PauseCountUnrooted(true);
 	TestFlowContainerRightCenteredContinue();
 	TestFlowContainerRightTopContinue();
 	TestFlowContainerRightBottomContinue();
 	TestFlowContainerRightTopWrap();
+	gcObjects.PauseCountUnrooted(false);
 	TestFlowContainerRightCenterWrap();
 	TestFlowContainerRightBottomWrap();
 	TestFlowLongContainerRightBottomWrap();

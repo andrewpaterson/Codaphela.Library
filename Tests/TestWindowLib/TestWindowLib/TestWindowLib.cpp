@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "BaseLib/LeakDetector.h"
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/TypeNames.h"
@@ -116,6 +117,40 @@ static void RunNativeCanvasTests(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The window tests build attached to the root (WindowLib's
+// RootedBuildPlan.txt): no heap pointer was let go inside an object held
+// only from the stack, counted by the object system from the start of
+// main.  The classes of any that were are printed.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestNoUnrootedBuilds(void)
+{
+	SMapIterator	sIter;
+	char*			szClass;
+	int32*			piCount;
+	bool			bResult;
+	CMapStringInt*	pcClasses;
+
+	BeginTests();
+	if (gcObjects.NumUnrootedRemovals() != 0)
+	{
+		printf("Unrooted removals: %d, objects walked %d\n", (int)gcObjects.NumUnrootedRemovals(), (int)gcObjects.NumUnrootedWalked());
+		pcClasses = gcObjects.GetUnrootedClasses();
+		bResult = pcClasses->StartIteration(&sIter, (void**)&szClass, NULL, (void**)&piCount, NULL);
+		while (bResult)
+		{
+			printf("  %d %s\n", (int)*piCount, szClass);
+			bResult = pcClasses->Iterate(&sIter, (void**)&szClass, NULL, (void**)&piCount, NULL);
+		}
+	}
+	AssertSize(0, gcObjects.NumUnrootedRemovals());
+	gcObjects.SetCountUnrooted(false);
+	TestStatistics();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // No window's partial paint differed from drawing all of it while every
 // window drew only what changed.
 //
@@ -154,6 +189,7 @@ int __cdecl main(void)
 
 	TestWindowTheme();
 	uiUnsetThemeReads = CWindowTheme::GetTotalUnsetReads();
+	gcObjects.SetCountUnrooted(true);
 
 	//Every test that uses windows, then again with every window drawing only what changed, each partial paint checked
 	//against drawing all of it.  The calls are here, in main, for the 65s' suite (HCP65's TestWindowLib65), which makes
@@ -272,6 +308,7 @@ int __cdecl main(void)
 		TestPartialRedrawEverywhere(uiMismatches);
 	}
 	TestNoUnsetThemeReads(uiUnsetThemeReads);
+	TestNoUnrootedBuilds();
 
 	RunNativeCanvasTests();
 

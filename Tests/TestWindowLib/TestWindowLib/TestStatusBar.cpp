@@ -38,8 +38,7 @@ void TestStatusBarLayout(void)
 		int32					iGap;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		iGap = pTheme->GetMetric(TM_StatusFieldGap);
 
@@ -109,8 +108,7 @@ void TestStatusBarMessage(void)
 		int64					iNow;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Status Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
 		pStatus = OMalloc<CStatusBar>(pWindow, pTheme, pTheme->GetFont());

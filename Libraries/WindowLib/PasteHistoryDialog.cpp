@@ -65,7 +65,7 @@ void CPasteHistoryDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, Ptr<CFo
 	mszFilter.Init();
 	mbChosen = false;
 
-	mpDialog = OMalloc<CDialog>(pOwner, psLook, "Choose Content to Paste");
+	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Choose Content to Paste");
 	mpDialog->SetResizable(GetMetric(TM_GoToWidth) / 2, GetMetric(TM_GoToHeight) / 2);
 	mpDialog->SetApprover(this, &CPasteHistoryDialog::Approve);
 	//The body is made first: it makes the component that has the keys when the dialog opens.
@@ -149,32 +149,32 @@ Ptr<CComponent> CPasteHistoryDialog::CreateBody(Ptr<CFontFamily> pPreviewFamily,
 	pWindow = mpDialog->GetWindow();
 	psLook = mpDialog->GetLook();
 
-	mpList = OMalloc<CListContainer>(pWindow, psLook->pcTheme);
+	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);
 	mpList->SetMultiSelect(true);
-	mpListPane = OMalloc<CScrollPane>(pWindow, psLook->pcTheme);
+	OMallocHeld<CScrollPane>(mpListPane, pWindow, psLook->pcTheme);
 	mpListPane->SetContent(mpList);
 	mpListPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	if (pPreviewFamily.IsNotNull())
 	{
-		mpPreview = OMalloc<CTextArea>(pWindow, psLook->pcTheme, pPreviewFamily, "");
+		OMallocHeld<CTextArea>(mpPreview, pWindow, psLook->pcTheme, pPreviewFamily, "");
 	}
 	else
 	{
-		mpPreview = OMalloc<CTextArea>(pWindow, psLook->pcTheme, pPreviewFont, "");
+		OMallocHeld<CTextArea>(mpPreview, pWindow, psLook->pcTheme, pPreviewFont, "");
 	}
 	mpPreview->SetEditable(false);
-	mpPreviewPane = OMalloc<CScrollPane>(pWindow, psLook->pcTheme);
+	OMallocHeld<CScrollPane>(mpPreviewPane, pWindow, psLook->pcTheme);
 	mpPreviewPane->SetContent(mpPreview);
 	mpPreviewPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpSplit = OMalloc<CSplitContainer>(pWindow, psLook->pcTheme, false);
+	OMallocHeld<CSplitContainer>(mpSplit, pWindow, psLook->pcTheme, false);
 	mpSplit->SetComponents(mpListPane, mpPreviewPane);
 	mpSplit->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpFilter = OMalloc<CLabel>(pWindow, psLook->pcDimFont, "");
+	OMallocHeld<CLabel>(mpFilter, pWindow, psLook->pcDimFont, "");
 	mpFilter->SetAlignment(CSH_Left, CSV_Top);
 	mpFilter->SetDesiredSize(-1, 0);
 	pBody = OMalloc<CGridContainer>(pWindow);

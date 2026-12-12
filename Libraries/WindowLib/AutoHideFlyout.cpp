@@ -47,9 +47,9 @@ void CAutoHideFlyout::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, Ptr
 	miStartSize = 0;
 	msStartPointer.Init(0, 0);
 
-	mpBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
-	mpCorners = OMalloc<CRoundedCorners>(pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
-	mpTitleBar = OMalloc<CDockTitleBar>(pWindow, pManager, pPane->GetTitle(), false, true, pPane->IsClosable());
+	OMallocHeld<CCanvas>(mpBackground, pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
+	OMallocHeld<CRoundedCorners>(mpCorners, pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
+	OMallocHeld<CDockTitleBar>(mpTitleBar, pWindow, pManager, pPane->GetTitle(), false, true, pPane->IsClosable());
 	mpTitleBar->SetPinned(false);
 	mpTitleBar->SetActive(true);
 	mpTitleBar->GetButtonEvent(DTB_Pin)->Add(this, &CAutoHideFlyout::PinPressed);
@@ -69,7 +69,7 @@ void CAutoHideFlyout::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, Ptr
 		uiEdge = DOCK_EDGE_TOP;
 		break;
 	}
-	mpEdge = OMalloc<CDockEdge>(pWindow, pManager, this, uiEdge, pManager->GetColour(TC_DockSash));
+	OMallocHeld<CDockEdge>(mpEdge, pWindow, pManager, this, uiEdge, pManager->GetColour(TC_DockSash));
 
 	AddComponent(mpBackground);
 	AddComponent(mpTitleBar);

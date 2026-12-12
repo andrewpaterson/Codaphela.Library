@@ -108,8 +108,7 @@ void TestCheckBoxClicks(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Check Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Check Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		CreateTestCheckBoxes(pTestWindow, &sBoxes);
 		sBoxes.pInverse->GetChangeEvent()->Add(&cListener, &CTestCheckBoxListener::CheckBoxChanged);
@@ -229,8 +228,7 @@ void TestCheckBoxFrames(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 230, 76, szDirectory);
 		pTick = OMalloc<CScriptFramesTick>(CheckBoxFrames, &sBoxes);
-		pTestWindow = OMalloc<CWindow>("Check Box Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Check Box Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestCheckBoxes(pTestWindow, &sBoxes);
 
 		pTestWindow->Show();

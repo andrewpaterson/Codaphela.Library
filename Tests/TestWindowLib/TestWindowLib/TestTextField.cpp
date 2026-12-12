@@ -118,8 +118,7 @@ void TestTextFieldEditing(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Text Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pField = CreateTestTextField(pTestWindow, "");
 		pField->GetChangeEvent()->Add(&cListener, &CTestTextFieldListener::TextChanged);
@@ -166,8 +165,7 @@ void TestTextFieldEditing(void)
 		szClipboard.Kill();
 
 		//Every window's clipboard is the same one, as a system's is.
-		pOtherWindow = OMalloc<CWindow>("Other Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pOtherWindow);
+		pOtherWindow = OMallocHeldByRoot<CWindow>("Other Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		szClipboard.Init();
 		AssertTrue(pOtherWindow->GetClipboard()->GetText(&szClipboard));
 		AssertString("ab", szClipboard.Text());
@@ -256,8 +254,7 @@ void TestTextFieldUndo(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Text Field Undo Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Field Undo Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestTextField(pTestWindow, "");
 		pField->SetTypingPause(1000000);
 		pTestWindow->Layout();
@@ -383,8 +380,7 @@ void TestTextFieldPointer(void)
 		int32					iY;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Text Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestTextField(pTestWindow, "Hello World");
 		pTestWindow->Layout();
 
@@ -540,8 +536,7 @@ void TestTextFieldFrames(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 240, 60, szDirectory);
 		pTick = OMalloc<CScriptFramesTick>(TextFieldFrames, &sFrames);
-		pTestWindow = OMalloc<CWindow>("Text Field Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Field Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		sFrames.pField = CreateTestTextField(pTestWindow, "Clock frequency");
 
 		pTestWindow->Show();
@@ -602,8 +597,7 @@ void TestTextFieldEditCommands(void)
 		size					uiEnd;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Text Field Edit Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Field Edit Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestTextField(pTestWindow, "");
 		pField->SetTypingPause(1000000);
 		pCommands = OMalloc<CCommandSet>();
@@ -702,8 +696,7 @@ void TestTextFieldEditCommandsInToolWindow(void)
 		size					uiEnd;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Text Field Edit Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Field Edit Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestTextField(pTestWindow, "main");
 		pCommands = OMalloc<CCommandSet>();
 		pEdit = OMalloc<CEditCommands>(pTestWindow, pCommands);
@@ -713,8 +706,7 @@ void TestTextFieldEditCommandsInToolWindow(void)
 		pTestWindow->GetFocus()->SetFocus(pField);
 		AssertTrue(pEdit->GetTarget() == pField);
 
-		pTool = OMalloc<CWindow>("Tool Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTool);
+		pTool = OMallocHeldByRoot<CWindow>("Tool Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pToolField = CreateTestTextField(pTool, "floated");
 		cRect.Init(0, 0, 200, 40);
 		AssertTrue(pTool->ShowOwned(pTestWindow, &cRect));
@@ -797,8 +789,7 @@ void TestTextFieldSharedEditing(void)
 		CPointer		pNull;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 100, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Text Field Shared Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Text Field Shared Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pField = CreateTestTextField(pTestWindow, "  ab cd");
 		pField->SetTypingPause(1000000);
 		pTestWindow->Layout();

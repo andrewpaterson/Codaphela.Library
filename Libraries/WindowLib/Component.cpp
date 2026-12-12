@@ -49,6 +49,11 @@ void CComponent::Init(Ptr<CWindow> pWindow)
 	mpContextMenu = NULL;
 	meCursor = NC_Arrow;
 	mszToolTip.Init();
+	//Held by its window until placed (RootedBuildPlan.txt), but not the window itself, a component of its own.
+	if (pWindow.IsNotNull() && ((CComponent*)&pWindow != this))
+	{
+		pWindow->HoldUnplaced(this);
+	}
 
 	PostInit();
 }
@@ -459,6 +464,10 @@ bool CComponent::AddComponent(Ptr<CComponent> pComponent)
 	ChildrenChanged();
 	maChildren.Add(pComponent);
 	pComponent->mpParent = this;
+	if (pComponent->mpWindow.IsNotNull())
+	{
+		pComponent->mpWindow->Placed(pComponent);
+	}
 	return true;
 }
 
@@ -504,7 +513,10 @@ bool CComponent::RemoveAllComponents(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // A child being removed: nothing in it stays hovered, focussed or
-// dragging, and it has no parent.
+// dragging, and it has no parent.  Its window holds it until the end of
+// the pass, as it holds a component not yet placed, so one moved to
+// another parent stays attached on the way (RootedBuildPlan.txt).  Not
+// while either is being freed.
 //
 //////////////////////////////////////////////////////////////////////////
 void CComponent::LetGo(Ptr<CComponent> pComponent)
@@ -515,6 +527,10 @@ void CComponent::LetGo(Ptr<CComponent> pComponent)
 		mpWindow->GetFocus()->Forget(pComponent);
 	}
 	pComponent->mpParent = NULL;
+	if (pComponent->mpWindow.IsNotNull() && !(pComponent->GetFlags() & OBJECT_FLAGS_FREED) && !(pComponent->mpWindow->GetFlags() & OBJECT_FLAGS_FREED))
+	{
+		pComponent->mpWindow->HoldUnplaced(&pComponent);
+	}
 }
 
 
@@ -989,7 +1005,7 @@ void CComponent::SetContextMenu(Ptr<CMenuContainer> pMenu)
 	}
 	if (pMenu.IsNotNull())
 	{
-		mpContextMenu = OMalloc<CContextMenu>(this, pMenu);
+		OMallocHeld<CContextMenu>(mpContextMenu, this, pMenu);
 	}
 }
 

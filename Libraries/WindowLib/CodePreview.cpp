@@ -44,14 +44,14 @@ void CCodePreview::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFon
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	AddComponent(mpTitle, 0, 0, 1, 1, 1, 0);
 
-	mpEditor = OMalloc<CCodeEditor>(pWindow, pTheme, pCodeFamily, "");
+	OMallocHeld<CCodeEditor>(mpEditor, pWindow, pTheme, pCodeFamily, "");
 	mpEditor->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pCode = mpEditor->GetTextArea();
 	pCode->SetTiledText(true);
 	pCode->SetColour(pTheme->GetColour(TC_Text));
 	pCode->SetEditable(false);
 	pCode->SetCaretLine(true, pTheme->GetColour(TC_CaretLine));
-	mpScrollPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
 	mpScrollPane->SetContent(mpEditor);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(mpScrollPane, 0, 1, 1, 1, 1, 1);

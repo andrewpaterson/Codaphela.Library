@@ -108,13 +108,13 @@ bool CDockState::Load(CObjectReader* pcFile) { return false; }
 //////////////////////////////////////////////////////////////////////////
 void CDockState::MakeParts(CDockManager* pcManager)
 {
-	mpDrag = OMalloc<CDockDrag>(Ptr<CDockManager>(pcManager), this);
-	mpFocus = OMalloc<CDockFocus>(Ptr<CDockManager>(pcManager), this);
+	OMallocHeld<CDockDrag>(mpDrag, Ptr<CDockManager>(pcManager), this);
+	OMallocHeld<CDockFocus>(mpFocus, Ptr<CDockManager>(pcManager), this);
 	mcTree.Init(pcManager, this);
 	mcRestorer.Init(pcManager, this);
 	mcMover.Init(pcManager, this);
-	mpArea = OMalloc<CDockArea>(mpWindow, Ptr<CDockManager>(pcManager), true);
-	mpWell = OMalloc<CDocumentWell>(mpWindow, Ptr<CDockManager>(pcManager), pcManager->GetColour(TC_DockIsland));
+	OMallocHeld<CDockArea>(mpArea, mpWindow, Ptr<CDockManager>(pcManager), true);
+	OMallocHeld<CDocumentWell>(mpWell, mpWindow, Ptr<CDockManager>(pcManager), pcManager->GetColour(TC_DockIsland));
 	mpArea->SetRoot(mpWell);
 }
 

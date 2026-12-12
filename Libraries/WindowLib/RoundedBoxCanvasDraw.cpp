@@ -36,7 +36,7 @@ void CRoundedBoxCanvasDraw::Init(ARGB32 sColour, int32 iRadius, SInsets* psInset
 	PreInit();
 
 	CCanvasDraw::Init();
-	mpCelDraw = OMalloc<CImageCanvasDraw>(Ptr<CImageCel>(), false);
+	OMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
 	msColour = sColour;
 	miRadius = iRadius;
 	if (psInsets)

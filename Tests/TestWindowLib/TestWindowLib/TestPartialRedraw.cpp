@@ -139,8 +139,7 @@ static void CreateDamageWindow(SDamageWindow* psWindow, CWinRefWindowFactory* pc
 	CPointer	pNull;
 
 	psWindow->pTick = OMalloc<CTickTestRefWindow>(&psWindow->cData, 1);
-	psWindow->pWindow = OMalloc<CWindow>("Damage", pcFactory, psWindow->pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(psWindow->pWindow);
+	psWindow->pWindow = OMallocHeldByRoot<CWindow>("Damage", pcFactory, psWindow->pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 	psWindow->pGrid = OMalloc<CGridContainer>(psWindow->pWindow);
 	psWindow->pWindow->SetContainer(psWindow->pGrid);
@@ -529,19 +528,16 @@ void TestPartialRedrawDialogLikeOwner(void)
 		Ptr<CDialog>		pPartial;
 		CPointer			pNull;
 
-		pOwner = OMalloc<CWindow>("Dialog Owner", &pFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pOwner);
+		pOwner = OMallocHeldByRoot<CWindow>("Dialog Owner", &pFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pOwner, GenerateMenuFont(pOwner));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 
-		pFull = OMalloc<CDialog>(pOwner, &sLook, "Full");
-		ORoot()->Add(pFull);
+		pFull = OMallocHeldByRoot<CDialog>(pOwner, &sLook, "Full");
 		AssertFalse(pFull->GetWindow()->IsPartialRedraw());
 
 		pOwner->SetPartialRedraw(true);
 		pOwner->SetVerifyRedraw(true);
-		pPartial = OMalloc<CDialog>(pOwner, &sLook, "Partial");
-		ORoot()->Add(pPartial);
+		pPartial = OMallocHeldByRoot<CDialog>(pOwner, &sLook, "Partial");
 		AssertTrue(pPartial->GetWindow()->IsPartialRedraw());
 		AssertTrue(pPartial->GetWindow()->IsVerifyRedraw());
 
@@ -593,8 +589,7 @@ static void CreatePartCanvasWindow(SDamageWindow* psWindow, CWinRefWindowFactory
 	Ptr<CFillContainer>	pFill;
 
 	psWindow->pTick = OMalloc<CTickTestRefWindow>(&psWindow->cData, 1);
-	psWindow->pWindow = OMalloc<CWindow>("Part", pcFactory, psWindow->pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 1.0f)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(psWindow->pWindow);
+	psWindow->pWindow = OMallocHeldByRoot<CWindow>("Part", pcFactory, psWindow->pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 1.0f)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pFill = OMalloc<CFillContainer>(psWindow->pWindow);
 	psWindow->pWindow->SetContainer(pFill);
 	psWindow->pFirst = OMalloc<CCanvas>(psWindow->pWindow, pDraw);
@@ -727,8 +722,7 @@ void TestPartialRedrawTextArea(void)
 		uint32					uiUnselected;
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMalloc<CWindow>("Text", &pFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Text", &pFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFill = OMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
 		pTextArea = OMalloc<CTextArea>(pWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "abc def");
@@ -864,8 +858,7 @@ void TestPartialRedrawTextAreaRows(void)
 
 		sRed = Set32BitColour(1.0f, 0, 0);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMalloc<CWindow>("Rows", &pFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Rows", &pFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour(0.0f, 0, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFill = OMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
 		pTextArea = OMalloc<CTextArea>(pWindow, CreateTestTheme(Ptr<CFont>()), ReadLabelFont(), "line0\nline1\nline2\nline3\nline4");

@@ -95,8 +95,7 @@ void TestComboBoxChoosing(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pCombo = CreateTestComboBox(pTestWindow);
 		pMenu = pCombo->GetMenu();
@@ -217,8 +216,7 @@ void TestComboBoxDisabled(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pCombo = CreateTestComboBox(pTestWindow);
 		pCombo->GetSelectionEvent()->Add(&cListener, &CTestComboBoxListener::SelectionChanged);
@@ -320,8 +318,7 @@ void TestComboBoxFrames(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 160, 190, szDirectory);
 		pTick = OMalloc<CScriptFramesTick>(ComboBoxFrames, &sFrames);
-		pTestWindow = OMalloc<CWindow>("Combo Box Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Combo Box Frames", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		sFrames.pCombo = CreateTestComboBox(pTestWindow);
 		sFrames.pCombo->SetDesiredSize(120, -1);
 
@@ -369,8 +366,7 @@ void TestComboBoxNarrow(void)
 		int32					iRight;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Combo Box Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pCombo = CreateTestComboBox(pTestWindow);
 		pCombo->AddItem("Shared.props, 2 projects, every HCP65C816 configuration");
 		pCombo->Select(4);

@@ -128,17 +128,17 @@ void CAutoHideTab::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, Ptr<CD
 	SetHitAsWhole(true);
 	SetCanGetFocus(true);
 
-	mpBackgroundDraw = OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockStripTab));
-	mpBackground = OMalloc<CCanvas>(pWindow, mpBackgroundDraw);
-	mpLineDraw = OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockStripTabLine));
-	mpLine = OMalloc<CCanvas>(pWindow, mpLineDraw);
+	OMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pManager->GetColour(TC_DockStripTab));
+	OMallocHeld<CCanvas>(mpBackground, pWindow, mpBackgroundDraw);
+	OMallocHeld<CClearCanvasDraw>(mpLineDraw, pManager->GetColour(TC_DockStripTabLine));
+	OMallocHeld<CCanvas>(mpLine, pWindow, mpLineDraw);
 	if (IsVertical() && pManager->GetTurnedFont().IsNotNull())
 	{
-		mpText = OMalloc<CTurnedLabel>(pWindow, pManager->GetTurnedFont(), pPane->GetTitle());
+		OMallocHeld<CTurnedLabel>(mpText, pWindow, pManager->GetTurnedFont(), pPane->GetTitle());
 	}
 	else
 	{
-		mpText = OMalloc<CLabel>(pWindow, pManager->GetFont(), pPane->GetTitle());
+		OMallocHeld<CLabel>(mpText, pWindow, pManager->GetFont(), pPane->GetTitle());
 	}
 	AddComponent(mpBackground);
 	AddComponent(mpLine);
@@ -407,7 +407,7 @@ void CAutoHideStrip::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, EDoc
 	mpManager = pManager;
 	meSide = eSide;
 	maTabs.Init();
-	mpBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockStrip)));
+	OMallocHeld<CCanvas>(mpBackground, pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockStrip)));
 	AddComponent(mpBackground);
 
 	PostInit();

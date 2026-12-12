@@ -34,7 +34,7 @@ void CCelCanvasDraw::Init(void)
 	PreInit();
 
 	CCanvasDraw::Init();
-	mpCelDraw = OMalloc<CImageCanvasDraw>(Ptr<CImageCel>(), false);
+	OMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
 	msCelSize.Init(-1, -1);
 
 	PostInit();

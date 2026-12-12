@@ -36,7 +36,7 @@ void CRoundedCornerCanvasDraw::Init(ARGB32 sColour, ERoundedCorner eCorner)
 	PreInit();
 
 	CCanvasDraw::Init();
-	mpCelDraw = OMalloc<CImageCanvasDraw>(Ptr<CImageCel>(), false);
+	OMallocHeld<CImageCanvasDraw>(mpCelDraw, Ptr<CImageCel>(), false);
 	msColour = sColour;
 	meCorner = eCorner;
 	msCelSize.Init(-1, -1);

@@ -65,8 +65,7 @@ void TestToolbarLayout(void)
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		iThickness = pTheme->GetMetric(TM_ToolbarThickness);
 
@@ -163,8 +162,7 @@ void TestToolbarVertical(void)
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 300, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Stripe Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Stripe Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		pTheme->SetMetric(TM_ToolbarThickness, 40);
 
@@ -240,8 +238,7 @@ void TestToolbarCommandToolTips(void)
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
 		pCommands = OMalloc<CCommandSet>();
@@ -328,8 +325,7 @@ void TestToolbarCommandStates(void)
 		cCommands.mbOn = false;
 		cCommands.mbCanStep = true;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 100, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
 		pCommands = OMalloc<CCommandSet>();
@@ -424,8 +420,7 @@ void TestToolbarOverflow(void)
 		szLog.Init();
 		cCommands.mpszLog = &szLog;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 400, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Toolbar Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		iThickness = pTheme->GetMetric(TM_ToolbarThickness);
 

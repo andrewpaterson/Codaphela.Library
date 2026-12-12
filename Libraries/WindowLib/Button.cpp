@@ -85,11 +85,11 @@ void CButton::Init(Ptr<CWindow> pWindow, Ptr<CButtonImages> pImages, Ptr<CButton
 	mbHighlighted = false;
 	SetCanGetFocus(true);
 
-	mpContent = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpContent, pWindow);
 	mpContent->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPadded->AddComponent(mpContent);
-	mpIcon = OMalloc<CIconComponent>(pWindow, pIcon);
-	mpCaption = OMalloc<CLabel>(pWindow, pFont, szCaption == NULL ? "" : szCaption);
+	OMallocHeld<CIconComponent>(mpIcon, pWindow, pIcon);
+	OMallocHeld<CLabel>(mpCaption, pWindow, pFont, szCaption == NULL ? "" : szCaption);
 	UpdateContent();
 	AddInputAction(CIC_ActivateComponent, this, &CButton::ActivateComponent);
 	AddInputAction(CIC_ExecuteComponent, this, &CButton::ExecuteComponent);

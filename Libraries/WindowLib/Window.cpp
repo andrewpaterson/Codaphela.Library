@@ -111,7 +111,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	CComponent::Init(this);
 
 	mpWindowTick = pTick;
-	mpCanvas = OMalloc<CCanvas>(this, pDraw, pcFormat);
+	OMallocHeld<CCanvas>(mpCanvas, this, pDraw, pcFormat);
 	AddComponent(mpCanvas);
 	mbTicking = false;
 	mbModal = false;
@@ -128,7 +128,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	maPopups.Init();
 	if (pcSoundFactory)
 	{
-		mpSoundMixer = OMalloc<CSoundMixer>(pcSoundFactory, (uint32)SOUND_MIXER_DEFAULT_SAMPLE_RATE);
+		OMallocHeld<CSoundMixer>(mpSoundMixer, pcSoundFactory, (uint32)SOUND_MIXER_DEFAULT_SAMPLE_RATE);
 	}
 	else
 	{
@@ -136,7 +136,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	}
 
 	mcFocus.Init(this);
-	mpClipboard = OMalloc<CClipboard>(this);
+	OMallocHeld<CClipboard>(mpClipboard, this);
 	mbContinuous = false;
 	mbRedraw = true;
 	mbLayoutDirty = true;
@@ -152,6 +152,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	miTickDelay = -1;
 	mpOwner = NULL;
 	maOwned.Init();
+	maUnplaced.Init();
 	masPosted.Init();
 	masPostedLater.Init();
 	muiPostedBatch = 0;
@@ -248,6 +249,7 @@ void CWindow::Class(void)
 	M_Pointer(mpTextMenu);
 	M_Pointer(mpTextMenuTheme);
 	M_Embedded(maOwned);
+	M_Embedded(maUnplaced);
 	U_Unknown(CArrayMemberCalls, masPosted);
 	U_Unknown(CArrayWindowLaterCalls, masPostedLater);
 	U_Size(muiPostedBatch);
@@ -370,6 +372,7 @@ void CWindow::RunPass(bool bContinuous)
 	{
 		mpcComponentInput->Update();
 		mpcComponentInput->Repeat();
+		ReleaseUnplaced();
 	}
 	if (bContinuous || (mbRedraw && IsFrameDue()))
 	{
@@ -387,8 +390,82 @@ void CWindow::RunPass(bool bContinuous)
 	InputTimesRecord("tick", "start", 1);
 	Tick(mcTimer.GetUpdateTimeInMillieconds(), mcTimer.GetTotalTimeInMillieconds());
 	InputTimesRecord("tick", "end", 0);
+	ReleaseUnplaced();
 	mbPassing = false;
 }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A component made for this window (CComponent::Init) is held by it until
+// a parent takes it (Placed), so whatever builds it, in a local before
+// adding it, builds it attached to the root when the window is
+// (RootedBuildPlan.txt).  NULL windows hold nothing.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::HoldUnplaced(CComponent* pcComponent)
+{
+	Ptr<CComponent>	pComponent;
+
+	pComponent = pcComponent;
+	maUnplaced.Add(pComponent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object made for this window that isn't a component, a theme say, is
+// held the same way, until the end of the pass: by then what uses it
+// holds it.  Made first, held, then filled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::HoldUnplaced(CPointer& pObject)
+{
+	maUnplaced.Add(pObject);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// pComponent's parent holds it now: called after, so it is never held by
+// nothing.  One placed before, and moved, isn't held here.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::Placed(Ptr<CComponent> pComponent)
+{
+	if ((maUnplaced.NumElements() > 0) && maUnplaced.Contains(pComponent))
+	{
+		maUnplaced.Remove(pComponent);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Lets go of the components still unplaced, at the end of each pass's
+// tick and after its input (the user's answer to the plan's Q2), and the
+// tool windows' it runs: one neither placed nor kept in a field by then
+// is freed, as its stack pointer going would have freed it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::ReleaseUnplaced(void)
+{
+	size			i;
+	Ptr<CWindow>	pOwned;
+
+	if (maUnplaced.NumElements() > 0)
+	{
+		maUnplaced.RemoveAll();
+	}
+	for (i = 0; i < maOwned.NumElements(); i++)
+	{
+		pOwned = maOwned.Get(i);
+		pOwned->ReleaseUnplaced();
+	}
+}
+
+
+size CWindow::NumUnplaced(void) { return maUnplaced.NumElements(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1387,7 +1464,7 @@ void CWindow::SetTextMenu(Ptr<CWindowTheme> pTheme)
 		pItem->SetShortcut(asItems[i].eCommand);
 		pItem->SetTag((int32)asItems[i].eCommand);
 	}
-	mpTextMenu = OMalloc<CContextMenu>(this, pMenu, true);
+	OMallocHeld<CContextMenu>(mpTextMenu, this, pMenu, true);
 }
 
 
@@ -2201,7 +2278,7 @@ void CWindow::PaintCaret(void)
 	{
 		//Made the first time a caret is drawn, in the window's colour format.
 		mpCanvas->GetColourFormat(&cFormat);
-		mpCaretBacking = OMalloc<CCanvas>(this, Ptr<CCanvasDraw>(), &cFormat);
+		OMallocHeld<CCanvas>(mpCaretBacking, this, Ptr<CCanvasDraw>(), &cFormat);
 	}
 	if (!mpCaretBacking->PrepareNativeCanvas(SInt32Vec2(cCaret.GetWidth(), cCaret.GetHeight())))
 	{

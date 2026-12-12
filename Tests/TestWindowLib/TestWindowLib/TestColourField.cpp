@@ -39,8 +39,7 @@ void TestColourPickerFields(void)
 		float32*				pafColour;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 300, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Colour Picker Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Colour Picker Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFill = OMalloc<CFillContainer>(pWindow);
 		pWindow->SetContainer(pFill);
 		pPicker = OMalloc<CColourPicker>(pWindow, CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow)), 1.0f, 0.5f, 0.0f);
@@ -135,8 +134,7 @@ void TestColourFieldPicker(void)
 		CPointer					pNull;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 400, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Colour Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Colour Field Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFill = OMalloc<CFillContainer>(pWindow);
 		pFill->SetInsets(10, 10, 10, 10);
 		pWindow->SetContainer(pFill);

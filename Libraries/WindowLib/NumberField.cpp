@@ -108,12 +108,12 @@ void CNumberField::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const ch
 	iPaddingX = pTheme->GetMetric(TM_FieldPaddingX);
 	iPaddingY = pTheme->GetMetric(TM_FieldPaddingY);
 
-	mpBarDraw = OMalloc<CProgressBarDraw>(pTheme->GetColour(TC_Border), pTheme->GetColour(TC_Accent));
-	mpBar = OMalloc<CCanvas>(pWindow, mpBarDraw);
+	OMallocHeld<CProgressBarDraw>(mpBarDraw, pTheme->GetColour(TC_Border), pTheme->GetColour(TC_Accent));
+	OMallocHeld<CCanvas>(mpBar, pWindow, mpBarDraw);
 	mpBar->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpName = OMalloc<CLabel>(pWindow, pFont, szName);
+	OMallocHeld<CLabel>(mpName, pWindow, pFont, szName);
 	mpName->SetAlignment(CSH_Left, CSV_Center);
-	mpNumber = OMalloc<CLabel>(pWindow, pFont, "");
+	OMallocHeld<CLabel>(mpNumber, pWindow, pFont, "");
 	mpNumber->SetAlignment(CSH_Right, CSV_Center);
 
 	SetInsets(iPaddingY, iPaddingX, iPaddingY, iPaddingX);
@@ -386,7 +386,7 @@ void CNumberField::BeginEdit(void)
 	{
 		return;
 	}
-	mpEdit = OMalloc<CNumberFieldEdit>(mpWindow, mpTheme, mpNumber->GetText(), this);
+	OMallocHeld<CNumberFieldEdit>(mpEdit, mpWindow, mpTheme, mpNumber->GetText(), this);
 	mpEdit->SetAlignment(CSH_Stretch, CSV_Stretch);
 	SetHitAsWhole(false);
 	CFillContainer::RemoveAllComponents();

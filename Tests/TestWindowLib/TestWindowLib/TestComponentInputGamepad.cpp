@@ -206,16 +206,14 @@ void TestComponentInputGamepadDevice(void)
 
 		szLog.Init();
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Gamepad Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Gamepad Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pGrid = OMalloc<CGridContainer>(pTestWindow);
 		pTestWindow->SetContainer(pGrid);
 		pA = OMalloc<CInputTestComponent>(pTestWindow, "A", &szLog, true);
 		AssertTrue(pGrid->AddComponent(pA, 0, 0, 1, 1, 1, 1));
 		pTestWindow->Layout();
 
-		pInput = OMalloc<CInput>((CNativeInput*)NULL);
-		ORoot()->Add(pInput);
+		pInput = OMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		AssertTrue(pInput->Read("../../../Libraries/WinInputLib/xml"));
 		cEvdev.Init();
 		AssertTrue(pInput->AddNativeInput(&cEvdev));

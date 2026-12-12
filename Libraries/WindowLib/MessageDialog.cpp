@@ -39,8 +39,8 @@ void CMessageDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* 
 
 	PreInit();
 
-	mpDialog = OMalloc<CDialog>(pOwner, psLook, szTitle);
-	mpBody = OMalloc<CGridContainer>(mpDialog->GetWindow());
+	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
+	OMallocHeld<CGridContainer>(mpBody, mpDialog->GetWindow());
 	mpItems = NULL;
 	mpItemsPane = NULL;
 	miRows = 0;
@@ -122,9 +122,9 @@ void CMessageDialog::AddItem(const char* szItem)
 
 	if (mpItems.IsNull())
 	{
-		mpItems = OMalloc<CGridContainer>(mpDialog->GetWindow());
+		OMallocHeld<CGridContainer>(mpItems, mpDialog->GetWindow());
 		mpItems->SetInsets(mpDialog->GetLook()->pcTheme->GetMetric(TM_MessageItemsGap), 0, 0, mpDialog->GetLook()->pcTheme->GetMetric(TM_MessageItemIndent));
-		mpItemsPane = OMalloc<CScrollPane>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
+		OMallocHeld<CScrollPane>(mpItemsPane, mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme);
 		mpItemsPane->SetContent(mpItems);
 		mpItemsPane->SetAlignment(CSH_Stretch, CSV_Top);
 		mpBody->AddComponent(mpItemsPane, 0, miRows, 1, 1, 1, 0);

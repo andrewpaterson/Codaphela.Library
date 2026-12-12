@@ -89,7 +89,7 @@ void CFileChooser::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* sz
 	miNumFolders = 0;
 	mszChosen.Init();
 
-	mpDialog = OMalloc<CDialog>(pOwner, psLook, szTitle);
+	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, szTitle);
 	mpDialog->SetOKCaption(bSave ? "Save" : "Open");
 	mpDialog->SetResizable(GetMetric(TM_FileChooserMinWidth), GetMetric(TM_FileChooserMinHeight));
 	mpDialog->SetApprover(this, &CFileChooser::Approve);
@@ -267,7 +267,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	pTop = OMalloc<CGridContainer>(pWindow);
 	pTop->SetAlignment(CSH_Stretch, CSV_Top);
 	pTop->AddComponent(CreateLabel(mbSave ? "Save In:" : "Look In:", iLabelWidth), 0, 0);
-	mpLookIn = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
+	OMallocHeld<CComboBox>(mpLookIn, pWindow, psLook->pcTheme);
 	mpLookIn->SetAlignment(CSH_Stretch, CSV_Center);
 	pTop->AddComponent(mpLookIn, 1, 0, 1, 1, 1, 0);
 	pToolbar = CreateToolbar();
@@ -283,11 +283,11 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	iRow++;
 
 	sInsets.Init(4, 0);
-	mpList = OMalloc<CListContainer>(pWindow, psLook->pcTheme);
+	OMallocHeld<CListContainer>(mpList, pWindow, psLook->pcTheme);
 	mpList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpList->SetDoubleClickActivates(true);
-	mpScrollPane = OMalloc<CScrollPane>(pWindow, psLook->pcTheme);
+	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, psLook->pcTheme);
 	mpScrollPane->SetContent(mpList);
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pBody->AddComponent(mpScrollPane, 0, iRow, 3, 1, 1, 1);
@@ -299,7 +299,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	iRow++;
 
 	pBody->AddComponent(CreateLabel("File Name:", iLabelWidth), 0, iRow);
-	mpFileName = OMalloc<CTextField>(pWindow, psLook->pcTheme, "");
+	OMallocHeld<CTextField>(mpFileName, pWindow, psLook->pcTheme, "");
 	mpFileName->SetColumns(10);
 	mpFileName->SetAlignment(CSH_Stretch, CSV_Center);
 	pBody->AddComponent(mpFileName, 1, iRow, 2, 1, 1, 0);
@@ -311,7 +311,7 @@ Ptr<CComponent> CFileChooser::CreateBody(void)
 	iRow++;
 
 	pBody->AddComponent(CreateLabel("Files of Type:", iLabelWidth), 0, iRow);
-	mpFileType = OMalloc<CComboBox>(pWindow, psLook->pcTheme);
+	OMallocHeld<CComboBox>(mpFileType, pWindow, psLook->pcTheme);
 	mpFileType->SetAlignment(CSH_Stretch, CSV_Center);
 	pBody->AddComponent(mpFileType, 1, iRow, 2, 1, 1, 0);
 	return pBody;
@@ -1041,7 +1041,7 @@ void CFileChooser::NewFolder(void)
 	CChars				szDirectory;
 
 	//The chooser holds its New Folder dialog while it's shown, and the dialog holds its text field.
-	mpNewFolderDialog = OMalloc<CDialog>(mpDialog->GetWindow(), mpDialog->GetLook(), "New Folder");
+	OMallocHeld<CDialog>(mpNewFolderDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "New Folder");
 	pcName = &mpNewFolderDialog->AddTextField("Name", "New Folder");
 
 	if (mpNewFolderDialog->Show(GetMetric(TM_DialogMinWidth)) && !StrEmpty(pcName->GetText()))
@@ -1079,7 +1079,7 @@ void CFileChooser::AskReplace(void)
 	szMessage.Append(" already exists.\nDo you want to replace it?");
 
 	//The chooser holds the question while it's shown.
-	mpReplaceDialog = OMalloc<CMessageDialog>(mpDialog->GetWindow(), mpDialog->GetLook(), "Confirm Save", szMessage.Text());
+	OMallocHeld<CMessageDialog>(mpReplaceDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "Confirm Save", szMessage.Text());
 	mpReplaceDialog->GetDialog()->SetOKCaption("Replace");
 	if (mpReplaceDialog->Show())
 	{
@@ -1117,7 +1117,7 @@ void CFileChooser::AskDelete(void)
 	szMessage.Append(mpList->GetSelected() < miNumFolders ? " and everything in it?" : "?");
 
 	//The chooser holds the question while it's shown.
-	mpDeleteDialog = OMalloc<CMessageDialog>(mpDialog->GetWindow(), mpDialog->GetLook(), "Delete", szMessage.Text());
+	OMallocHeld<CMessageDialog>(mpDeleteDialog, mpDialog->GetWindow(), mpDialog->GetLook(), "Delete", szMessage.Text());
 	mpDeleteDialog->GetDialog()->SetOKCaption("Delete");
 	if (mpDeleteDialog->Show())
 	{

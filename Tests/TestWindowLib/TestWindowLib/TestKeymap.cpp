@@ -132,8 +132,7 @@ public:
 		Ptr<CInput>		pInput;
 
 		mpcComponentInput = NULL;
-		pInput = OMalloc<CInput>((CNativeInput*)NULL);
-		ORoot()->Add(pInput);
+		pInput = OMallocHeldByRoot<CInput>((CNativeInput*)NULL);
 		mpcInput = &pInput;
 		pcProgram = mpcInput->GetProgramInput();
 		pcProgram->AddDetail("Programmatic: Keyboard", "Test Keyboard");
@@ -228,8 +227,7 @@ public:
 	{
 		CPointer	pNull;
 
-		pWindow = OMalloc<CWindow>("Keymap Window", &pNativeFactory, pWindowTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Keymap Window", &pNativeFactory, pWindowTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pGrid = OMalloc<CGridContainer>(pWindow);
 		pWindow->SetContainer(pGrid);
 		pEditor = OMalloc<CKeymapTestComponent>(pWindow, pszLog, true);
@@ -944,8 +942,7 @@ void TestKeymapDialog(void)
 	cDialog.pcDevices = &cTest.cDevices;
 	cDialog.bModal = false;
 	pDialogTick = OMalloc<CScriptFramesTick>(&KeymapDialogFrames, &cDialog);
-	cDialog.pDialog = OMalloc<CWindow>("Keymap Dialog", &cTest.pNativeFactory, pDialogTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(cDialog.pDialog);
+	cDialog.pDialog = OMallocHeldByRoot<CWindow>("Keymap Dialog", &cTest.pNativeFactory, pDialogTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0x2B, 0x2D, 0x30)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pGrid = OMalloc<CGridContainer>(cDialog.pDialog);
 	cDialog.pDialog->SetContainer(pGrid);
 	cDialog.pEditor = OMalloc<CKeymapTestComponent>(cDialog.pDialog, &szLog, true);
@@ -1504,8 +1501,7 @@ void TestKeymapFile(void)
 	cRun.mpszLog = &szLog;
 	cFileUtil.RemoveDir(TEST_KEYMAP_DIRECTORY);
 
-	pCommands = OMalloc<CCommandSet>();
-	ORoot()->Add(pCommands);
+	pCommands = OMallocHeldByRoot<CCommandSet>();
 	pFirst = pCommands->Add("Debug.First", "First", "F5", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pSecond = pCommands->Add("Debug.Second", "Second", "Control+Pause/Break", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);
 	pThird = pCommands->Add("Debug.Third", "Third", "Control+Q", Ptr<CImageCel>(), &cRun, &CKeymapTestCommands::Run);

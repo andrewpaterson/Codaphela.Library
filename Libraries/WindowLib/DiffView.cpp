@@ -53,29 +53,29 @@ void CDiffView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> 
 	memset(&msScrolls, 0, sizeof(SDiffViewScrolls));
 	muiCurrentBlock = DIFF_VIEW_NO_BLOCK;
 
-	mpLeftTitle = OMalloc<CLabel>(pWindow, pTitleFont, "");
+	OMallocHeld<CLabel>(mpLeftTitle, pWindow, pTitleFont, "");
 	mpLeftTitle->SetAlignment(CSH_Left, CSV_Center);
-	mpRightTitle = OMalloc<CLabel>(pWindow, pTitleFont, "");
+	OMallocHeld<CLabel>(mpRightTitle, pWindow, pTitleFont, "");
 	mpRightTitle->SetAlignment(CSH_Left, CSV_Center);
 
-	mpLeftEditor = OMalloc<CCodeEditor>(pWindow, pTheme, pFamily, "");
+	OMallocHeld<CCodeEditor>(mpLeftEditor, pWindow, pTheme, pFamily, "");
 	mpLeftEditor->SetAlignment(CSH_Left, CSV_Top);
 	mpLeftEditor->GetTextArea()->SetEditable(false);
-	mpRightEditor = OMalloc<CCodeEditor>(pWindow, pTheme, pFamily, "");
+	OMallocHeld<CCodeEditor>(mpRightEditor, pWindow, pTheme, pFamily, "");
 	mpRightEditor->SetAlignment(CSH_Left, CSV_Top);
 	mpRightEditor->GetTextArea()->SetEditable(false);
 
-	mpLeftPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpLeftPane, pWindow, pTheme);
 	mpLeftPane->SetContent(mpLeftEditor);
 	mpLeftPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpLeftPane->GetScrollEvent()->Add(this, &CDiffView::Scrolled);
-	mpRightPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpRightPane, pWindow, pTheme);
 	mpRightPane->SetContent(mpRightEditor);
 	mpRightPane->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpRightPane->GetScrollEvent()->Add(this, &CDiffView::Scrolled);
 
-	mpDividerDraw = OMalloc<CDiffDividerDraw>(msColours.sDivider);
-	mpDivider = OMalloc<CCanvas>(pWindow, mpDividerDraw);
+	OMallocHeld<CDiffDividerDraw>(mpDividerDraw, msColours.sDivider);
+	OMallocHeld<CCanvas>(mpDivider, pWindow, mpDividerDraw);
 	mpDivider->SetDesiredSize(DIFF_VIEW_DIVIDER_WIDTH, 1);
 	mpDivider->SetAlignment(CSH_Stretch, CSV_Stretch);
 
@@ -731,21 +731,21 @@ Ptr<CGridContainer> CDiffView::CreateToolbar(Ptr<CWindow> pWindow, Ptr<CWindowTh
 	pToolbar->SetDesiredSize(-1, DIFF_VIEW_TOOLBAR_HEIGHT);
 	pToolbar->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpPreviousButton = OMalloc<CButton>(pWindow, pTheme, BL_Flat, pTheme->GetImage(TI_PreviousArrow), "");
+	OMallocHeld<CButton>(mpPreviousButton, pWindow, pTheme, BL_Flat, pTheme->GetImage(TI_PreviousArrow), "");
 	mpPreviousButton->SetAlignment(CSH_Left, CSV_Center);
 	mpPreviousButton->GetClickEvent()->Add(this, &CDiffView::PreviousClicked);
-	mpNextButton = OMalloc<CButton>(pWindow, pTheme, BL_Flat, pTheme->GetImage(TI_NextArrow), "");
+	OMallocHeld<CButton>(mpNextButton, pWindow, pTheme, BL_Flat, pTheme->GetImage(TI_NextArrow), "");
 	mpNextButton->SetAlignment(CSH_Left, CSV_Center);
 	mpNextButton->GetClickEvent()->Add(this, &CDiffView::NextClicked);
 
-	mpWhitespaceBox = OMalloc<CComboBox>(pWindow, pTheme);
+	OMallocHeld<CComboBox>(mpWhitespaceBox, pWindow, pTheme);
 	mpWhitespaceBox->AddItem("Do not ignore");
 	mpWhitespaceBox->AddItem("Trim whitespaces");
 	mpWhitespaceBox->AddItem("Ignore whitespaces");
 	mpWhitespaceBox->Select(TDW_Default);
 	mpWhitespaceBox->SetAlignment(CSH_Left, CSV_Center);
 	mpWhitespaceBox->GetSelectionEvent()->Add(this, &CDiffView::WhitespaceChosen);
-	mpHighlightBox = OMalloc<CComboBox>(pWindow, pTheme);
+	OMallocHeld<CComboBox>(mpHighlightBox, pWindow, pTheme);
 	mpHighlightBox->AddItem("Highlight lines");
 	mpHighlightBox->AddItem("Highlight words");
 	mpHighlightBox->AddItem("Highlight characters");
@@ -753,7 +753,7 @@ Ptr<CGridContainer> CDiffView::CreateToolbar(Ptr<CWindow> pWindow, Ptr<CWindowTh
 	mpHighlightBox->SetAlignment(CSH_Left, CSV_Center);
 	mpHighlightBox->GetSelectionEvent()->Add(this, &CDiffView::HighlightChosen);
 
-	mpCountLabel = OMalloc<CLabel>(pWindow, pTheme->GetFont(), "No differences");
+	OMallocHeld<CLabel>(mpCountLabel, pWindow, pTheme->GetFont(), "No differences");
 	mpCountLabel->SetAlignment(CSH_Right, CSV_Center);
 
 	pToolbar->AddComponent(mpPreviousButton, 0, 0, 1, 1, 0, 1);
@@ -766,7 +766,7 @@ Ptr<CGridContainer> CDiffView::CreateToolbar(Ptr<CWindow> pWindow, Ptr<CWindowTh
 	pSpace = OMalloc<CFillContainer>(pWindow);
 	pSpace->SetDesiredSize(1, 1);
 	pToolbar->AddComponent(pSpace, 5, 0, 1, 1, 1, 1);
-	mpCountBox = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpCountBox, pWindow);
 	mpCountBox->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpCountBox->AddComponent(mpCountLabel);
 	mpCountBox->SetDesiredSize(mpCountLabel->GetDesiredSize().x, 1);

@@ -68,16 +68,16 @@ void CTextArea::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 	PreInit();
 
 	mcDocument.Init(szText);
-	mpLayout = OMalloc<CTextAreaLayout>(&mcDocument, pFamily);
-	mpBackgroundMap = OMalloc<CGeometryMap>();
+	OMallocHeld<CTextAreaLayout>(mpLayout, &mcDocument, pFamily);
+	OMallocHeld<CGeometryMap>(mpBackgroundMap);
 	mcBackgrounds.Init();
 	mcShapes.Init(&mpLayout, &mcDocument);
 	mbBackgroundsDirty = false;
 	miBackgroundWidth = 0;
-	mpSelectionMap = OMalloc<CGeometryMap>();
+	OMallocHeld<CGeometryMap>(mpSelectionMap);
 	mbRowsChanged = false;
 	mcBands.Init();
-	mpMaps = OMalloc<CMaps>();
+	OMallocHeld<CMaps>(mpMaps);
 	mpMaps->AddMap(mpBackgroundMap);
 	mpMaps->AddMap(mpSelectionMap);
 	mpMaps->AddMap(mpLayout->GetSpriteMap());

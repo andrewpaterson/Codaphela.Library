@@ -39,7 +39,7 @@ void CInfoPopup::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontF
 	miMaximumHeight = -1;
 	mbTakesPointer = false;
 	mcPressed.Init();
-	mpText = OMalloc<CTextArea>(pWindow, pTheme, pFamily, "");
+	OMallocHeld<CTextArea>(mpText, pWindow, pTheme, pFamily, "");
 	mpText->SetEditable(false);
 	mpText->SetSelectable(false);
 	mpText->SetCanGetFocus(false);

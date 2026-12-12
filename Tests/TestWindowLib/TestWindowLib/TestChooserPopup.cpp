@@ -99,8 +99,7 @@ void TestChooserPopupFilter(void)
 		cListener.Init();
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 
@@ -111,8 +110,7 @@ void TestChooserPopupFilter(void)
 		pTestWindow->Layout();
 		pTestWindow->GetFocus()->SetFocus(pOwner);
 
-		pChooser = OMalloc<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
-		ORoot()->Add(pChooser);
+		pChooser = OMallocHeldByRoot<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
 		pChooser->GetChosenEvent()->Add(&cListener, &CTestChooserListener::Chosen);
 		pChooser->GetSelectedEvent()->Add(&cListener, &CTestChooserListener::Selected);
 		pChooser->GetClosedEvent()->Add(&cListener, &CTestChooserListener::Closed);
@@ -258,16 +256,14 @@ void TestChooserPopupHeadings(void)
 		cListener.Init();
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 1200, 700, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Chooser Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
 		pTestWindow->Layout();
 
-		pChooser = OMalloc<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
-		ORoot()->Add(pChooser);
+		pChooser = OMallocHeldByRoot<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
 		pChooser->GetChosenEvent()->Add(&cListener, &CTestChooserListener::Chosen);
 		pChooser->GetButtonClickEvent()->Add(&cListener, &CTestChooserListener::Button);
 		pChooser->GetClosedEvent()->Add(&cListener, &CTestChooserListener::Closed);
@@ -355,8 +351,7 @@ void TestChooserPopupHeadings(void)
 		sPosition.Init(10, 10);
 
 		//Filtered, a heading is listed only while something under it is.
-		pFiltered = OMalloc<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
-		ORoot()->Add(pFiltered);
+		pFiltered = OMallocHeldByRoot<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
 		pFiltered->AddFilter();
 		pFiltered->AddHeading("Super methods");
 		pFiltered->AddItem("CVessel::Fill", "Vessel.h:10", -1, 1);
@@ -453,8 +448,7 @@ void TestPromptPopup(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Prompt Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Prompt Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		pFill = OMalloc<CFillContainer>(pTestWindow);
@@ -464,8 +458,7 @@ void TestPromptPopup(void)
 		pTestWindow->Layout();
 		pTestWindow->GetFocus()->SetFocus(pOwner);
 
-		pPrompt = OMalloc<CPromptPopup>(pTestWindow, &sLook);
-		ORoot()->Add(pPrompt);
+		pPrompt = OMallocHeldByRoot<CPromptPopup>(pTestWindow, &sLook);
 		cListener.Init(&pPrompt);
 		pPrompt->GetAcceptedEvent()->Add(&cListener, &CTestPromptListener::Accepted);
 		pPrompt->GetClosedEvent()->Add(&cListener, &CTestPromptListener::Closed);
@@ -585,8 +578,7 @@ void TestInfoPopup(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Info Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Info Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		pFill = OMalloc<CFillContainer>(pTestWindow);
@@ -596,8 +588,7 @@ void TestInfoPopup(void)
 		pTestWindow->Layout();
 		pTestWindow->GetFocus()->SetFocus(pOwner);
 
-		pInfo = OMalloc<CInfoPopup>(pTestWindow, pTheme, CreateMonoTextAreaFamily(14.0f));
-		ORoot()->Add(pInfo);
+		pInfo = OMallocHeldByRoot<CInfoPopup>(pTestWindow, pTheme, CreateMonoTextAreaFamily(14.0f));
 		AssertFalse(pInfo->IsShown());
 		AssertFalse(pInfo->Hide());
 
@@ -647,8 +638,7 @@ void TestInfoPopup(void)
 		AssertSize(0, pInfo->GetTextArea()->NumSpans());
 
 		//A popup opened over it stays when it is hidden.
-		pPrompt = OMalloc<CPromptPopup>(pTestWindow, &sLook);
-		ORoot()->Add(pPrompt);
+		pPrompt = OMallocHeldByRoot<CPromptPopup>(pTestWindow, &sLook);
 		sPoint.Init(300, 300);
 		pPrompt->Open(sPoint, pOwner, "Line:", "1");
 		AssertSize(2, pTestWindow->NumPopups());
@@ -835,8 +825,7 @@ void TestChooserPopupDriven(void)
 		cListener.Init();
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 600, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Driven Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Driven Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		iRowHeight = pTheme->GetMetric(TM_GoToRowHeight);
@@ -848,8 +837,7 @@ void TestChooserPopupDriven(void)
 		pTestWindow->Layout();
 		pTestWindow->GetFocus()->SetFocus(pOwner);
 
-		pChooser = OMalloc<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
-		ORoot()->Add(pChooser);
+		pChooser = OMallocHeldByRoot<CChooserPopup>(pTestWindow, &sLook, pTheme->GetFont());
 		pChooser->GetChosenEvent()->Add(&cListener, &CTestChooserListener::Chosen);
 		pChooser->GetClosedEvent()->Add(&cListener, &CTestChooserListener::Closed);
 		AssertFalse(pChooser->IsDriven());

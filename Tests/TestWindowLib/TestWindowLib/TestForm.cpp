@@ -32,8 +32,7 @@ public:
 		CPointer	pNull;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 300, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Form Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Form Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
 		//The form at its own height at the top, as a dialog's is, with what is left under it.

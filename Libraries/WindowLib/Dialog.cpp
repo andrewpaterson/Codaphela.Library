@@ -98,9 +98,9 @@ void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle
 	mbOK = true;
 	mbCancel = true;
 
-	mpTick = OMalloc<CDialogTick>();
+	OMallocHeld<CDialogTick>(mpTick);
 	pOwner->GetColourFormat(&cFormat);
-	mpDialog = OMalloc<CWindow>(szTitle, pOwner->GetFactory(), mpTick, OMalloc<CClearCanvasDraw>(psLook->pcTheme->GetColour(TC_DialogBackground)), &cFormat);
+	OMallocHeld<CWindow>(mpDialog, szTitle, pOwner->GetFactory(), mpTick, OMalloc<CClearCanvasDraw>(psLook->pcTheme->GetColour(TC_DialogBackground)), &cFormat);
 	mpDialog->SetRedrawLike(pOwner);
 
 	pFill = OMalloc<CFillContainer>(mpDialog);
@@ -109,16 +109,16 @@ void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle
 	mpDialog->SetContainer(pFill);
 
 	//The form at the top and the buttons at the bottom.
-	mpLayout = OMalloc<CGridContainer>(mpDialog);
+	OMallocHeld<CGridContainer>(mpLayout, mpDialog);
 	mpLayout->SetAlignment(CSH_Stretch, CSV_Stretch);
 	pFill->AddComponent(mpLayout);
 
-	mpForm = OMalloc<CForm>(mpDialog, psLook);
+	OMallocHeld<CForm>(mpForm, mpDialog, psLook);
 	mpForm->SetAlignment(CSH_Stretch, CSV_Top);
 	mpLayout->AddComponent(mpForm, 0, 0, 1, 1, 1, 1);
 
-	mpOK = OMalloc<CButton>(mpDialog, psLook->pcTheme, "OK");
-	mpCancel = OMalloc<CButton>(mpDialog, psLook->pcTheme, "Cancel");
+	OMallocHeld<CButton>(mpOK, mpDialog, psLook->pcTheme, "OK");
+	OMallocHeld<CButton>(mpCancel, mpDialog, psLook->pcTheme, "Cancel");
 	SizeButton(mpOK);
 	SizeButton(mpCancel);
 	mpOK->GetClickEvent()->Add(this, &CDialog::OKClicked);
@@ -126,7 +126,7 @@ void CDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook, const char* szTitle
 	mpDialog->SetDefaultButton(mpOK);
 	mpDialog->SetCancelButton(mpCancel);
 
-	mpButtons = OMalloc<CButtonBar>(mpDialog);
+	OMallocHeld<CButtonBar>(mpButtons, mpDialog);
 	mpButtons->SetInsets(0, 0, 0, 0);
 	mpButtons->SetAlignment(CSH_Stretch, CSV_Bottom);
 	ArrangeButtons();
@@ -290,7 +290,7 @@ void CDialog::AddDivider(const char* szTitle)
 void CDialog::AddExtraButton(const char* szCaption)
 {
 	RemoveFromButton(mpExtra);
-	mpExtra = OMalloc<CButton>(mpDialog, mpsLook->pcTheme, szCaption);
+	OMallocHeld<CButton>(mpExtra, mpDialog, mpsLook->pcTheme, szCaption);
 	mpExtra->GetClickEvent()->Add(this, &CDialog::CloseClicked);
 	SizeButton(mpExtra);
 	ArrangeButtons();

@@ -61,7 +61,7 @@ void CSettingsDialog::Init(Ptr<CWindow> pOwner, SDialogLook* psLook)
 {
 	PreInit();
 	maPages.Init();
-	mpDialog = OMalloc<CDialog>(pOwner, psLook, "Settings");
+	OMallocHeld<CDialog>(mpDialog, pOwner, psLook, "Settings");
 	mpDialog->SetResizable(SETTINGS_DIALOG_WIDTH / 2, SETTINGS_DIALOG_HEIGHT / 2);
 	CreateBody();
 	mpPageList->GetSelectionEvent()->Add(this, &CSettingsDialog::PageSelected);
@@ -119,12 +119,12 @@ Ptr<CComponent> CSettingsDialog::CreateBody(void)
 	psLook = mpDialog->GetLook();
 
 	sInsets.Init(0, 0);
-	mpPageList = OMalloc<CListContainer>(pWindow, psLook->pcTheme);
+	OMallocHeld<CListContainer>(mpPageList, pWindow, psLook->pcTheme);
 	mpPageList->SetHighlightDraws(OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListSelected), 4, &sInsets), OMalloc<CRoundedBoxCanvasDraw>(psLook->pcTheme->GetColour(TC_ListHover), 4, &sInsets));
 	mpPageList->SetAlignment(CSH_Stretch, CSV_Top);
 	mpPageList->SetDesiredSize(SETTINGS_DIALOG_LIST_WIDTH, -1);
 
-	mpPageHolder = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpPageHolder, pWindow);
 	mpPageHolder->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	pBody = OMalloc<CGridContainer>(pWindow);

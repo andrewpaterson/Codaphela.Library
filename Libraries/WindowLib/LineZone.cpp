@@ -50,13 +50,13 @@ void CLineZone::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFont> 
 	msText = sText;
 	msOutOfDate = pTheme->GetColour(TC_LineNumber);
 
-	mpTitle = OMalloc<CLabel>(pWindow, pTitleFont, "");
+	OMallocHeld<CLabel>(mpTitle, pWindow, pTitleFont, "");
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	mpPrevious = CreateButton(pWindow, pTheme, "<");
 	mpNext = CreateButton(pWindow, pTheme, ">");
 	mpPrevious->GetClickEvent()->Add(this, &CLineZone::StepPrevious);
 	mpNext->GetClickEvent()->Add(this, &CLineZone::StepNext);
-	mpText = OMalloc<CTextArea>(pWindow, pTheme, pTextFamily, "");
+	OMallocHeld<CTextArea>(mpText, pWindow, pTheme, pTextFamily, "");
 	mpText->SetEditable(false);
 	mpText->SetTiledText(true);
 	mpText->SetAlignment(CSH_Left, CSV_Top);

@@ -138,8 +138,7 @@ void TestTreeTableColumns(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTable = CreateTestTreeTable(pTestWindow, &cListener, &sNodes);
 		pTable->GetTree()->SetExpanded(sNodes.iShape, true);
 		pTestWindow->Layout();
@@ -245,8 +244,7 @@ void TestTreeTableEditing(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTable = CreateTestTreeTable(pTestWindow, &cListener, &sNodes);
 		pTestWindow->Layout();
@@ -352,8 +350,7 @@ void TestTreeTableNameEditing(void)
 		szLog.Init();
 		cListener.Init(&szLog);
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 400, 200, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Tree Table Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pTable = CreateTestTreeTable(pTestWindow, &cListener, &sNodes, true);
 		pTable->GetTree()->SetExpanded(sNodes.iShape, true);

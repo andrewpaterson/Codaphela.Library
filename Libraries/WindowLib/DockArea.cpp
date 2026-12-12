@@ -45,14 +45,14 @@ void CDockArea::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, bool bMai
 	mpFloating = NULL;
 	mcRootBounds.Init(0, 0, 0, 0);
 	SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockBackground)));
+	OMallocHeld<CCanvas>(mpBackground, pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockBackground)));
 	mpBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	if (bMain)
 	{
-		mpLeftStrip = OMalloc<CAutoHideStrip>(pWindow, pManager, DS_Left);
-		mpRightStrip = OMalloc<CAutoHideStrip>(pWindow, pManager, DS_Right);
-		mpTopStrip = OMalloc<CAutoHideStrip>(pWindow, pManager, DS_Top);
-		mpBottomStrip = OMalloc<CAutoHideStrip>(pWindow, pManager, DS_Bottom);
+		OMallocHeld<CAutoHideStrip>(mpLeftStrip, pWindow, pManager, DS_Left);
+		OMallocHeld<CAutoHideStrip>(mpRightStrip, pWindow, pManager, DS_Right);
+		OMallocHeld<CAutoHideStrip>(mpTopStrip, pWindow, pManager, DS_Top);
+		OMallocHeld<CAutoHideStrip>(mpBottomStrip, pWindow, pManager, DS_Bottom);
 	}
 	else
 	{

@@ -76,8 +76,8 @@ void CImageBorderContainer::Init(Ptr<CWindow> pWindow, Ptr<CButtonImages> pImage
 		cBorder.AddComponent(pCanvas, gaeImageBorderCell[i]);
 	}
 
-	mpFace = OMalloc<CFillContainer>(pWindow);
-	mpFaceDraw = OMalloc<CClearCanvasDraw>(mpImages->GetFaceColour(BS_Normal));
+	OMallocHeld<CFillContainer>(mpFace, pWindow);
+	OMallocHeld<CClearCanvasDraw>(mpFaceDraw, mpImages->GetFaceColour(BS_Normal));
 	pBackground = OMalloc<CCanvas>(pWindow, mpFaceDraw);
 	mpFace->AddComponent(pBackground);
 	mpFace->SetAlignment(CSH_Stretch, CSV_Stretch);
@@ -85,7 +85,7 @@ void CImageBorderContainer::Init(Ptr<CWindow> pWindow, Ptr<CButtonImages> pImage
 	cBorder.Kill();
 
 	//The face's background covers the padding.
-	mpPadded = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpPadded, pWindow);
 	mpPadded->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpFace->AddComponent(mpPadded);
 	SetPaddedInsets(iHorizontalPadding, iVerticalPadding);

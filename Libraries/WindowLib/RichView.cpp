@@ -92,11 +92,11 @@ void CRichView::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CFontFa
 
 	mpBack = MakeFill(msColours.sBackground, -1, -1);
 	AddComponent(mpBack);
-	mpBody = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpBody, pWindow);
 	mpBody->SetAlignment(CSH_Stretch, CSV_Top);
 	mpBody->SetInsets(RICH_VIEW_MARGIN, RICH_VIEW_MARGIN, RICH_VIEW_MARGIN, RICH_VIEW_MARGIN);
 	mpBody->SetSizedByContent(true);
-	mpScrollPane = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpScrollPane, pWindow, pTheme);
 	mpScrollPane->SetContent(mpBody);
 	mpScrollPane->SetPolicy(SBO_Horizontal, SPP_Never);  //The text wraps to the view's width; a code block scrolls sideways itself.
 	mpScrollPane->SetAlignment(CSH_Stretch, CSV_Stretch);

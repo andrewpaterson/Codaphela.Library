@@ -92,8 +92,7 @@ void TestLabelRequiredSize(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Label Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());
@@ -207,8 +206,7 @@ void TestLabelFillContainerAlignments(void)
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
 		//The labels are transparent, they are drawn over the window's background.
 		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
-		pTestWindow = OMalloc<CWindow>("Label Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
@@ -308,8 +306,7 @@ void TestLabelRedraw(void)
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 3);
 		//The labels are transparent, they are drawn over the window's background.
 		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
-		pTestWindow = OMalloc<CWindow>("Label Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFill = OMalloc<CFillContainer>(pTestWindow);
 		pTestWindow->SetContainer(pFill);
@@ -365,8 +362,7 @@ void TestLabelSetTextLayout(void)
 
 	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 80, 24, (char*)NULL);
 	pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-	pTestWindow = OMalloc<CWindow>("Label Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(pTestWindow);
+	pTestWindow = OMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pFill = OMalloc<CFillContainer>(pTestWindow);
 	pTestWindow->SetContainer(pFill);
 	pFont = ReadLabelFont();
@@ -440,8 +436,7 @@ void TestLabelShortens(void)
 		int32					iEllipsis;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 64, 32, (char*)NULL);
-		pTestWindow = OMalloc<CWindow>("Label Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Label Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		//Inter has an ellipsis.
 		pFont = ReadLabelFont();

@@ -59,13 +59,13 @@ void CDockTitleBar::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, const
 	SetDesiredSize(-1, mpManager->GetMetric(TM_DockTitleBarHeight));
 	SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpBackgroundDraw = OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockTitleBar));
+	OMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pManager->GetColour(TC_DockTitleBar));
 	pBackground = OMalloc<CCanvas>(pWindow, mpBackgroundDraw);
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(pBackground, 0, 0, DTB_NumButtons + 3, 1);
 	AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), mpManager->GetMetric(TM_DockTitleGap), 1), 0, 0);
 
-	mpTitle = OMalloc<CLabel>(pWindow, pManager->GetFont(), szTitle);
+	OMallocHeld<CLabel>(mpTitle, pWindow, pManager->GetFont(), szTitle);
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	AddComponent(mpTitle, 1, 0, 1, 1, 1, 0);
 

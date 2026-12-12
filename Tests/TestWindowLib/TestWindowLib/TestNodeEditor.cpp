@@ -163,8 +163,7 @@ void TestNodeEditorLayout(void)
 		SComponentInputEvent	sEvent;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestNodeEditor(pWindow, &sTest);
 
 		AssertSize(3, sTest.pcEditor->NumNodes());
@@ -242,8 +241,7 @@ void TestNodeEditorLinks(void)
 		int32				iUnlinked;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestNodeEditor(pWindow, &sTest);
 
 		AssertSize(0, sTest.pcEditor->NumLinks());
@@ -326,8 +324,7 @@ void TestNodeEditorPointer(void)
 		cListener.mbAllow = true;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 800, 400, szDirectory);
-		pWindow = OMalloc<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Node Editor Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		CreateTestNodeEditor(pWindow, &sTest);
 		sTest.pcEditor->SetListener(&cListener);
 

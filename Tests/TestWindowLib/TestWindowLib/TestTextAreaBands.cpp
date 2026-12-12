@@ -147,7 +147,7 @@ void TestTextAreaBandsAddRows(void)
 
 	ObjectsInit();
 	cDocument.Init("ab\ncd");
-	pLayout = OMalloc<CTextAreaLayout>(&cDocument, OMalloc<CFontFamily>(OMalloc<CFontColours>(ReadLabelFont())));
+	pLayout = OMallocHeldByRoot<CTextAreaLayout>(&cDocument, OMalloc<CFontFamily>(OMalloc<CFontColours>(ReadLabelFont())));
 	pLayout->ReadText();
 	pLayout->LayoutText();
 	iSecondTop = pLayout->GetLayoutLine(1)->iTop;  //Kept: TextSet lays the lines out again.
@@ -180,6 +180,7 @@ void TestTextAreaBandsAddRows(void)
 	asChanged.Kill();
 	cNow.Kill();
 	cBefore.Kill();
+	ORoot()->Remove(pLayout);
 	pLayout = NULL;
 	cDocument.Kill();
 	ObjectsFlush();

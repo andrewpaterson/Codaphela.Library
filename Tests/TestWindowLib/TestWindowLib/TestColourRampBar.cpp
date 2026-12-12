@@ -65,8 +65,7 @@ void TestColourRampBarStops(void)
 		SInt32Vec2					sMarker;
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 320, 200, (char*)NULL);
-		pWindow = OMalloc<CWindow>("Colour Ramp Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Colour Ramp Window", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFill = OMalloc<CFillContainer>(pWindow);
 		pFill->SetInsets(10, 10, 10, 10);
 		pWindow->SetContainer(pFill);

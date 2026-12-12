@@ -8,12 +8,13 @@
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A layout of pcDocument in the label font.
+// A layout of pcDocument in the label font, held by the root: remove it
+// from the root to let it go.
 //
 //////////////////////////////////////////////////////////////////////////
 static Ptr<CTextAreaLayout> CreateRowsLayout(CTextDocument* pcDocument)
 {
-	return OMalloc<CTextAreaLayout>(pcDocument, OMalloc<CFontFamily>(OMalloc<CFontColours>(ReadLabelFont())));
+	return OMallocHeldByRoot<CTextAreaLayout>(pcDocument, OMalloc<CFontFamily>(OMalloc<CFontColours>(ReadLabelFont())));
 }
 
 
@@ -54,6 +55,7 @@ void TestTextAreaRowsLines(void)
 	AssertSize(0, pLayout->FindRowAt(-10));
 	AssertInt(pLayout->GetLayoutLine(2)->iTop + pLayout->GetLayoutLine(2)->iHeight, pLayout->GetTextSize().y);
 
+	ORoot()->Remove(pLayout);
 	pLayout = NULL;
 	cDocument.Kill();
 	ObjectsFlush();
@@ -105,6 +107,7 @@ void TestTextAreaRowsDirty(void)
 	AssertTrue(pLayout->IsTextDirty());
 	AssertSize(0, pLayout->NumSpans());
 
+	ORoot()->Remove(pLayout);
 	pLayout = NULL;
 	cDocument.Kill();
 	ObjectsFlush();
@@ -149,6 +152,7 @@ void TestTextAreaRowsWordWrap(void)
 	AssertSize(0, pLayout->FindRow(8, true));
 	AssertSize(1, pLayout->FindRow(8, false));
 
+	ORoot()->Remove(pLayout);
 	pLayout = NULL;
 	cDocument.Kill();
 	ObjectsFlush();
@@ -188,6 +192,7 @@ void TestTextAreaRowsAppendAndSet(void)
 	AssertSize(0, pLayout->GetGaps()->NumGaps());
 	AssertSize(1, pLayout->NumLayoutLines());
 
+	ORoot()->Remove(pLayout);
 	pLayout = NULL;
 	cDocument.Kill();
 	ObjectsFlush();
@@ -238,6 +243,7 @@ void TestTextAreaRowsStops(void)
 	AssertSize(1, pLayout->FindStop(5));
 	AssertSize(2, pLayout->FindStop(6));
 
+	ORoot()->Remove(pLayout);
 	pLayout = NULL;
 	cDocument.Kill();
 	ObjectsFlush();
@@ -286,6 +292,7 @@ void TestTextAreaRowsStyles(void)
 	pLayout->ClearSpans();
 	AssertNull(pLayout->MakeStyles(0, 6));
 
+	ORoot()->Remove(pLayout);
 	pLayout = NULL;
 	cDocument.Kill();
 	ObjectsFlush();

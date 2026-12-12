@@ -45,10 +45,10 @@ void CCheckBox::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char*
 	SetCanGetFocus(true);
 
 	//The gap is part of the box's width with the box drawn at its left.
-	mpBox = OMalloc<CIconComponent>(pWindow, mpImages->GetCel(mbTicked, meState));
+	OMallocHeld<CIconComponent>(mpBox, pWindow, mpImages->GetCel(mbTicked, meState));
 	mpBox->SetCelAlignment(CSH_Left, CSV_Center);
 	mpBox->SetAlignment(CSH_Left, CSV_Center);
-	mpCaption = OMalloc<CLabel>(pWindow, pTheme->GetFont(), szCaption == NULL ? "" : szCaption);
+	OMallocHeld<CLabel>(mpCaption, pWindow, pTheme->GetFont(), szCaption == NULL ? "" : szCaption);
 	mpCaption->SetAlignment(CSH_Left, CSV_Center);
 	AddComponent(mpBox, 0, 0);
 	AddComponent(mpCaption, 1, 0, 1, 1, 1, 0);

@@ -56,19 +56,19 @@ void CTabbedContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mpOverflow = NULL;
 	mpOverflowMenu = NULL;
 
-	mpBarBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabBar)));
+	OMallocHeld<CCanvas>(mpBarBackground, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabBar)));
 	mpBarBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpBar = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpBar, pWindow);
 	SetBarFit(false);
-	mpFiller = OMalloc<CComponent>(pWindow);
+	OMallocHeld<CComponent>(mpFiller, pWindow);
 	mpFiller->SetDesiredSize(0, 0);
 
-	mpSeparator = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabSeparator)));
+	OMallocHeld<CCanvas>(mpSeparator, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabSeparator)));
 	mpSeparator->SetDesiredSize(-1, 1);
 	mpSeparator->SetAlignment(CSH_Stretch, CSV_Stretch);
 
-	mpPage = OMalloc<CFillContainer>(pWindow);
+	OMallocHeld<CFillContainer>(mpPage, pWindow);
 	mpPage->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	PlaceTabs();
@@ -514,10 +514,10 @@ void CTabbedContainer::SetOverflowMenu(bool bOverflow)
 	if (bOverflow)
 	{
 		mpWindow->GetColourFormat(&cFormat);
-		mpOverflow = OMalloc<CIconComponent>(mpWindow, CJewelImageGenerator::CreateDownChevron(mpTheme->GetColour(TC_Caret), &cFormat), 24, -1);
+		OMallocHeld<CIconComponent>(mpOverflow, mpWindow, CJewelImageGenerator::CreateDownChevron(mpTheme->GetColour(TC_Caret), &cFormat), 24, -1);
 		mpOverflow->SetCanGetFocus(true);
 		mpOverflow->AddInputAction(CIC_ActivateComponent, this, &CTabbedContainer::OverflowPressed);
-		mpOverflowMenu = OMalloc<CMenuContainer>(mpWindow, mpTheme);
+		OMallocHeld<CMenuContainer>(mpOverflowMenu, mpWindow, mpTheme);
 		mpOverflowMenu->GetItemClickEvent()->Add(this, &CTabbedContainer::OverflowItemClicked);
 	}
 	else

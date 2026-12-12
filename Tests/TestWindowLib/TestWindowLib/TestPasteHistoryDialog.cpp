@@ -58,8 +58,7 @@ void TestPasteHistoryDialogChoose(void)
 		pTestWindow = cWindow.pWindow;
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		sLook.Init(&pTheme, &pTheme->GetFont());
-		pDialog = OMalloc<CPasteHistoryDialog>(pTestWindow, &sLook, pTheme->GetFont());
-		ORoot()->Add(pDialog);
+		pDialog = OMallocHeldByRoot<CPasteHistoryDialog>(pTestWindow, &sLook, pTheme->GetFont());
 		pDialogWindow = pDialog->GetDialog()->GetWindow();
 
 		//A long entry, one of several lines, and two plain ones; "second" is the newest.
@@ -269,11 +268,11 @@ bool PasteOverDialogOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvCont
 	}
 	pcTest = (CTestPasteOverDialog*)pvContext;
 	pWindow->GetClipboard()->SetText("owner text");
-	pcTest->pChooser = OMalloc<CPasteHistoryDialog>(pWindow, &pcTest->sLook, pcTest->pTheme->GetFont());
+	pcTest->pChooser = OMallocHeldByRoot<CPasteHistoryDialog>(pWindow, &pcTest->sLook, pcTest->pTheme->GetFont());
 	pcTest->pChooser->GetDialog()->SetTicker(pcTest, &CTestPasteOverDialog::ChooserTick);
 	pWindow->GetClipboard()->GetHistory()->SetChooser(&pcTest->pChooser);
 
-	pcTest->pForm = OMalloc<CDialog>(pWindow, &pcTest->sLook, "Form");
+	pcTest->pForm = OMallocHeldByRoot<CDialog>(pWindow, &pcTest->sLook, "Form");
 	pcTest->pField = pcTest->pForm->AddTextField("Name:", "form text");
 	pcTest->pForm->SetTicker(pcTest, &CTestPasteOverDialog::FormTick);
 	AssertTrue(pcTest->pForm->Show());
@@ -288,6 +287,8 @@ bool PasteOverDialogOwnerFrames(Ptr<CWindow> pWindow, int32 iFrame, void* pvCont
 	pWindow->GetClipboard()->GetHistory()->SetChooser(NULL);
 	pcTest->pChooser->GetDialog()->ClearTicker();
 	pcTest->pForm->ClearTicker();
+	ORoot()->Remove(pcTest->pChooser);
+	ORoot()->Remove(pcTest->pForm);
 	pcTest->pChooser = NULL;
 	pcTest->pField = NULL;
 	pcTest->pForm = NULL;
@@ -315,8 +316,7 @@ void TestPasteHistoryDialogOverDialog(void)
 		cTest.szPasted.Init();
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
 		pTick = OMalloc<CScriptFramesTick>(PasteOverDialogOwnerFrames, &cTest);
-		pTestWindow = OMalloc<CWindow>("Paste Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Paste Owner", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(JEWEL_EDITOR), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTest.pOwner = pTestWindow;
 		cTest.pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, GenerateMenuFont(pTestWindow));
 		cTest.sLook.Init(&cTest.pTheme, &cTest.pTheme->GetFont());

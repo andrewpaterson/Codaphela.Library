@@ -35,7 +35,7 @@ void CToolTips::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 
 	mpWindow = pWindow;
 	mpTheme = pTheme;
-	mpLabel = OMalloc<CLabel>(pWindow, pTheme->GetFont(), "");
+	OMallocHeld<CLabel>(mpLabel, pWindow, pTheme->GetFont(), "");
 	mpTipped = NULL;
 	miRestTime = 0;
 	miDelay = TOOL_TIPS_DELAY;

@@ -55,25 +55,25 @@ void CTreeTable::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mszName.Init();
 	mbEnding = false;
 
-	mpHeaderBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
+	OMallocHeld<CCanvas>(mpHeaderBackground, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Panel)));
 	mpHeaderBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpHeaderBackground);
-	mpHeaderLine = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
+	OMallocHeld<CCanvas>(mpHeaderLine, pWindow, OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_Separator)));
 	mpHeaderLine->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CContainer::AddComponent(mpHeaderLine);
 
-	mpTree = OMalloc<CTreeContainer>(pWindow, pTheme);
+	OMallocHeld<CTreeContainer>(mpTree, pWindow, pTheme);
 	mpTree->SetAlignment(CSH_Stretch, CSV_Top);
 	mpTree->SetActivationToggles(false);
 	mpTree->GetActivationEvent()->Add(this, &CTreeTable::Activated);
-	mpScroll = OMalloc<CScrollPane>(pWindow, pTheme);
+	OMallocHeld<CScrollPane>(mpScroll, pWindow, pTheme);
 	mpScroll->SetContent(mpTree);
 	mpScroll->SetPolicy(SBO_Horizontal, SPP_Never);
 	mpScroll->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpScroll->GetScrollEvent()->Add(this, &CTreeTable::Scrolled);
 	CContainer::AddComponent(mpScroll);
 
-	mpField = OMalloc<CCellField>(pWindow, pTheme, "");
+	OMallocHeld<CCellField>(mpField, pWindow, pTheme, "");
 	mpField->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpField->GetEndedEvent()->Add(this, &CTreeTable::FieldEnded);
 	CContainer::AddComponent(mpField);

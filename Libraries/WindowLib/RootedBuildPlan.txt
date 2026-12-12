@@ -1,6 +1,5 @@
-Status: not started 2026-12-12 — planned, Q1-Q4 answered that day; nothing is built until I'm told to
-Next: step 0
-Waiting on the user: the go-ahead to build
+Status: in progress 2026-12-12 — steps 0-2 built, and 3-4 within CommonLibraries: TestWindowLib counts no unrooted removals
+Next: step 3 outside CommonLibraries (DRGView's ShowChooser, the IDE, LogiCim, WinHCP65Lib), then 5 and 6
 
 Rooted Build Plan
 =================
@@ -83,6 +82,28 @@ Steps
    longer matters there).  TestWindowLib, TestStandardLib, TestSupportLib, the IDE checks, LogiCim built, TestHCP65Lib.
    The design pages: WindowLib's components.md (what holds a component, how to make a dialog), StandardLib's
    objects.md (attached before Init), DRGViewPlan's D-5 numbers.
+
+
+Progress
+--------
+
+2026-12-12, CommonLibraries (Release x64):
+  - Step 0: CObjects::SetCountUnrooted, NumUnrootedRemovals, NumUnrootedWalked and GetUnrootedClasses.  Not counted
+    while a batch is being freed (its Free()s let go of what died with it; Nes objects freed later in the batch aren't
+    marked freed yet), nor while PauseCountUnrooted is on (TestFlowContainer's four windows held only from the stack,
+    which test how such pointers are kept).  TestWindowLib before: 12,838 removals walking 22,372 objects; the most by
+    class CImageCel 2,628, CTabbedContainer 2,448, CText 1,642, CClearCanvasDraw 1,388, CCanvas 1,311.
+  - Step 1: OMallocHeld(pHolder, args...) for a Ptr field, OMallocHeld(pcCollection, args...) for a collection (a
+    CArray) it is added to, OMallocHeldByRoot(args...).  TestStandardLib's TestDistToRootUpdateMallocHeld.
+  - Step 2: CWindow::maUnplaced, HoldUnplaced, Placed and ReleaseUnplaced (after input and after the tick in RunPass,
+    and in the windows it owns).  The window itself is not held in its own set.  Also: a component a parent lets go
+    of (CComponent::LetGo) is held again until the pass ends, so one moved to another parent (docking's groups, title
+    bar buttons, splits' sashes) stays attached on the way.  8,921 removals after this step alone.
+  - Steps 3 and 4 in WindowLib and its tests: 265 "mpX = OMalloc<T>(...)" in WindowLib became OMallocHeld<T>(mpX, ...);
+    the 282 test objects added to the root after OMalloc became OMallocHeldByRoot, and the dialogs, layouts and mixers
+    the tests held only in locals are rooted; a theme is held by its window (HoldUnplaced(CPointer&)) as CJewelTheme
+    and the menu tests make it; CDockMover's floating windows are made into the state's array.
+  - TestWindowLib now turns the count on and asserts zero (TestNoUnrootedBuilds): 0 removals.
 
 
 Not in this plan

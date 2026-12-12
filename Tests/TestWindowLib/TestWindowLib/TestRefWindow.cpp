@@ -42,9 +42,8 @@ void TestRefWindowCreation(void)
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 10);
 		pDraw = OMalloc<CTestRefWindowCanvasDraw>(&cData);
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
-		pRoot->Add(pTestWindow);
 
 		pTestWindow->Show();
 
@@ -95,8 +94,7 @@ void TestRefWindowCanvasBorder(void)
 
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
 		pDraw = OMalloc<CBorderCanvasDraw>(Set32BitColour(1.0f, 0, 0));
-		pTestWindow = OMalloc<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Reference Test Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pTestWindow->Show();
 
@@ -145,8 +143,7 @@ void TestRefWindowNoImagePath(void)
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 32, 16, aszPaths[i]);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 2);
 		pDraw = OMalloc<CTestRefWindowCanvasDraw>(&cData);
-		pTestWindow = OMalloc<CWindow>("No Image Path Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("No Image Path Window", &pNativeFactory, pTick, pDraw, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(pTestWindow->Show());
 		ORoot()->Remove(pTestWindow);
 		pTestWindow = NULL;
@@ -235,8 +232,7 @@ void TestRefWindowFactoryOutlivesWindows(void)
 
 		pFactory = OMalloc<CFreeCheckedRefWindowFactory>(&cCounting, &sFreed);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pWindow = OMalloc<CWindow>("Outlived Factory", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Outlived Factory", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(cCounting.AllocatedUserSize() > 0);
 
 		pFactory = NULL;

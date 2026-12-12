@@ -54,17 +54,17 @@ void CMenuItem::Init(Ptr<CWindow> pWindow, Ptr<CMenuStyle> pStyle, const char* s
 
 	//The label is a line of the font high, the icon column is as tall as that with the padding above and below it, so
 	//every item is the same height whether or not it has an icon.
-	mpLabel = OMalloc<CLabel>(pWindow, pStyle->GetFont(), szText == NULL ? "" : szText);
+	OMallocHeld<CLabel>(mpLabel, pWindow, pStyle->GetFont(), szText == NULL ? "" : szText);
 	mpLabel->SetAlignment(CSH_Left, CSV_Center);
 	iLabelHeight = mpLabel->GetDesiredSize().y;
 
-	mpIcon = OMalloc<CIconComponent>(pWindow, pIcon, pStyle->GetIconWidth(), iLabelHeight + pStyle->GetItemPadding() * 2);
+	OMallocHeld<CIconComponent>(mpIcon, pWindow, pIcon, pStyle->GetIconWidth(), iLabelHeight + pStyle->GetItemPadding() * 2);
 	mpIcon->SetAlignment(CSH_Left, CSV_Center);
 
-	mpShortcut = OMalloc<CLabel>(pWindow, pStyle->GetDimFont(), "");
+	OMallocHeld<CLabel>(mpShortcut, pWindow, pStyle->GetDimFont(), "");
 	mpShortcut->SetAlignment(CSH_Right, CSV_Center);
 
-	mpChevron = OMalloc<CIconComponent>(pWindow, pSubMenu.IsNotNull() ? pStyle->GetChevron() : Ptr<CImageCel>(), pStyle->GetChevronWidth(), -1);
+	OMallocHeld<CIconComponent>(mpChevron, pWindow, pSubMenu.IsNotNull() ? pStyle->GetChevron() : Ptr<CImageCel>(), pStyle->GetChevronWidth(), -1);
 	mpChevron->SetAlignment(CSH_Right, CSV_Center);
 
 	CGridContainer::AddComponent(mpIcon, 0, 0);
@@ -401,7 +401,7 @@ void CMenuItem::ShowChecked(void)
 				iLeft = (sColumn.x - sCel.x) / 2;
 				iTop = (sColumn.y - sCel.y) / 2;
 				sInsets.Init(iTop, sColumn.x - sCel.x - iLeft, sColumn.y - sCel.y - iTop, iLeft);
-				mpFrame = OMalloc<CRoundedBoxCanvasDraw>(mpStyle->GetHover(), mpStyle->GetSelectionRadius(), &sInsets);
+				OMallocHeld<CRoundedBoxCanvasDraw>(mpFrame, mpStyle->GetHover(), mpStyle->GetSelectionRadius(), &sInsets);
 			}
 			mpIcon->SetBacking(mpFrame);
 		}

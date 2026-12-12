@@ -116,17 +116,17 @@ void CNodeBox::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char* 
 	mapShelved.Init();
 	masSockets.Init();
 
-	mpDraw = OMalloc<CNodeBoxDraw>(this);
-	mpBack = OMalloc<CCanvas>(pWindow, mpDraw);
+	OMallocHeld<CNodeBoxDraw>(mpDraw, this);
+	OMallocHeld<CCanvas>(mpBack, pWindow, mpDraw);
 	mpBack->SetTransparent(true);
 	mpBack->SetAlignment(CSH_Stretch, CSV_Stretch);
 
 	//The rows are inside the body, clear of the sockets' dots.
-	mpRows = OMalloc<CGridContainer>(pWindow);
+	OMallocHeld<CGridContainer>(mpRows, pWindow);
 	mpRows->SetAlignment(CSH_Stretch, CSV_Top);
 	mpRows->SetInsets(NODE_BOX_PADDING, 2 * NODE_BOX_SOCKET_RADIUS + NODE_BOX_PADDING, NODE_BOX_PADDING, 2 * NODE_BOX_SOCKET_RADIUS + NODE_BOX_PADDING);
 
-	mpTitle = OMalloc<CLabel>(pWindow, pTheme->GetFont(), szTitle);
+	OMallocHeld<CLabel>(mpTitle, pWindow, pTheme->GetFont(), szTitle);
 	mpTitle->SetAlignment(CSH_Left, CSV_Center);
 	AddRow(mpTitle);
 

@@ -43,16 +43,16 @@ void CToolbar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, bool bVertic
 	//The more button, flat with its double chevron, or ">>" in a theme without one.
 	if (pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight).IsNotNull())
 	{
-		mpMore = OMalloc<CButton>(pWindow, pTheme, BL_Flat, pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight), (const char*)NULL);
+		OMallocHeld<CButton>(mpMore, pWindow, pTheme, BL_Flat, pTheme->GetImage(bVertical ? TI_MoreDown : TI_MoreRight), (const char*)NULL);
 		mpMore->SetPadding(0, 0);
 	}
 	else
 	{
-		mpMore = OMalloc<CButton>(pWindow, pTheme, ">>");
+		OMallocHeld<CButton>(mpMore, pWindow, pTheme, ">>");
 	}
 	mpMore->SetAlignment(CSH_Center, CSV_Center);
 	mpMore->GetClickEvent()->Add(this, &CToolbar::MoreClicked);
-	mpMoreMenu = OMalloc<CMenuContainer>(pWindow, pTheme);
+	OMallocHeld<CMenuContainer>(mpMoreMenu, pWindow, pTheme);
 	mpMoreMenu->GetItemClickEvent()->Add(this, &CToolbar::MoreItemClicked);
 	SetOverflow(mpMore);
 

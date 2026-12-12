@@ -50,8 +50,7 @@ void SToolTipsTest::Init(CWinRefWindowFactory* pcFactory)
 {
 	CPointer	pNull;
 
-	pWindow = OMalloc<CWindow>("Tool Tips Window", pcFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(pWindow);
+	pWindow = OMallocHeldByRoot<CWindow>("Tool Tips Window", pcFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, GenerateMenuFont(pWindow));
 
 	pTipped = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)200, (uint8)0, (uint8)0)));

@@ -32,7 +32,7 @@ void CProgressBar::Init(Ptr<CWindow> pWindow, ARGB32 sTrack, ARGB32 sBar, int32 
 {
 	PreInit();
 
-	mpDraw = OMalloc<CProgressBarDraw>(sTrack, sBar);
+	OMallocHeld<CProgressBarDraw>(mpDraw, sTrack, sBar);
 	CCanvas::Init(pWindow, mpDraw);
 	SetDesiredSize(0, iHeight);
 

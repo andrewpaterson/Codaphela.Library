@@ -39,10 +39,10 @@ void CLabel::Init(Ptr<CWindow> pWindow, Ptr<CFont> pFont, const char* szText)
 	mszText.Init(szText);
 	mpFont = pFont;
 	mpText = NULL;
-	mpLayout = OMalloc<CTextLayout>();
-	mpSpriteMap = OMalloc<CSpriteMap>();
-	mpFontDraw = OMalloc<CMapFontDraw>(mpSpriteMap);
-	mpMaps = OMalloc<CMaps>();
+	OMallocHeld<CTextLayout>(mpLayout);
+	OMallocHeld<CSpriteMap>(mpSpriteMap);
+	OMallocHeld<CMapFontDraw>(mpFontDraw, mpSpriteMap);
+	OMallocHeld<CMaps>(mpMaps);
 	mpMaps->AddMap(mpSpriteMap);
 	mpMaps->SetViewportPosition(0, 0);
 	msRequiredSize.Init(0, 0);

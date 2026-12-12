@@ -37,8 +37,7 @@ struct SScreenWindow
 	void Init(const char* szTitle, CWinRefWindowFactory* pcFactory, ARGB32 sClear, int32 iTicks)
 	{
 		pTick = OMalloc<CTickTestRefWindow>(&cData, iTicks);
-		pWindow = OMalloc<CWindow>(szTitle, pcFactory, pTick, OMalloc<CClearCanvasDraw>(sClear), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>(szTitle, pcFactory, pTick, OMalloc<CClearCanvasDraw>(sClear), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pWindow->SetPartialRedraw(true);
 		pGrid = OMalloc<CGridContainer>(pWindow);
 		pWindow->SetContainer(pGrid);
@@ -296,8 +295,7 @@ void TestRefWindowScreenStacking(void)
 		CWinRefWindow*	pcTool;
 
 		sMain.Init("Main", &pFactory, Set32BitColour(1.0f, 0, 0), 1);
-		pTool = OMalloc<CWindow>("Tool", &pFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour(0, 1.0f, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTool);
+		pTool = OMallocHeldByRoot<CWindow>("Tool", &pFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour(0, 1.0f, 0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		cTool.Init(30, 20, 50, 35);
 		AssertTrue(pTool->ShowOwned(sMain.pWindow, &cTool));
 		AssertTrue(sMain.pWindow->Show());

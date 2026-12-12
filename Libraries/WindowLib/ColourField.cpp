@@ -65,7 +65,7 @@ void CColourPicker::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, float32
 	mpHue = AddChannel(pTheme, "Hue", 3, false);
 	mpSaturation = AddChannel(pTheme, "Saturation", 4, false);
 	mpValue = AddChannel(pTheme, "Value", 5, false);
-	mpHex = OMalloc<CTextField>(pWindow, pTheme, "");
+	OMallocHeld<CTextField>(mpHex, pWindow, pTheme, "");
 	mpHex->SetAlignment(CSH_Stretch, CSV_Center);
 	mpHex->GetChangeEvent()->Add(this, &CColourPicker::HexChanged);
 	AddComponent(mpHex, 0, 6, 1, 1, 1, 0);
@@ -313,10 +313,10 @@ void CColourField::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const ch
 	iPaddingY = pTheme->GetMetric(TM_FieldPaddingY);
 	iWidth = NUMBER_FIELD_COLUMNS * (int32)pFont->GetAverageWidth() + 2 * iPaddingX;
 
-	mpName = OMalloc<CLabel>(pWindow, pFont, szName);
+	OMallocHeld<CLabel>(mpName, pWindow, pFont, szName);
 	mpName->SetAlignment(CSH_Left, CSV_Center);
-	mpSwatchDraw = OMalloc<CClearCanvasDraw>(0);
-	mpSwatch = OMalloc<CCanvas>(pWindow, mpSwatchDraw);
+	OMallocHeld<CClearCanvasDraw>(mpSwatchDraw, 0);
+	OMallocHeld<CCanvas>(mpSwatch, pWindow, mpSwatchDraw);
 	mpSwatch->SetDesiredSize((int32)(iWidth * COLOUR_FIELD_SWATCH), pFont->GetLineHeight() + 2 * iPaddingY);
 	mpSwatch->SetAlignment(CSH_Right, CSV_Center);
 	AddComponent(mpName, 0, 0, 1, 1, 1, 0);
@@ -437,7 +437,7 @@ void CColourField::OpenPicker(void)
 	{
 		return;
 	}
-	mpPicker = OMalloc<CColourPicker>(mpWindow, mpTheme, mafColour[0], mafColour[1], mafColour[2]);
+	OMallocHeld<CColourPicker>(mpPicker, mpWindow, mpTheme, mafColour[0], mafColour[1], mafColour[2]);
 	mpPicker->GetChangeEvent()->Add(this, &CColourField::PickerChanged);
 
 	sPosition = GetPosition();

@@ -139,8 +139,7 @@ void TestNestedContainersLabels(char* szDirectory, bool bClipsChildren)
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 100, 44, szDirectory);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
 		pBackground = OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110));
-		pTestWindow = OMalloc<CWindow>("Nested Containers", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Nested Containers", &pNativeFactory, pTick, pBackground, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 
 		pFont = ReadLabelFont();
 		AssertTrue(pFont.IsNotNull());

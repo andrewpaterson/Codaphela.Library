@@ -52,13 +52,13 @@ void CTextField::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, const char
 	mcDocument.SetText(szLine.Text());
 	szLine.Kill();
 
-	mpMarksDraw = OMalloc<CTextMarksCanvasDraw>(pTheme->GetColour(TC_TextSelection), pTheme->GetColour(TC_Caret));
-	mpMarks = OMalloc<CCanvas>(pWindow, mpMarksDraw);
+	OMallocHeld<CTextMarksCanvasDraw>(mpMarksDraw, pTheme->GetColour(TC_TextSelection), pTheme->GetColour(TC_Caret));
+	OMallocHeld<CCanvas>(mpMarks, pWindow, mpMarksDraw);
 	mpMarks->SetTransparent(true);
 	mpMarks->SetAlignment(CSH_Stretch, CSV_Stretch);
 	mpPadded->AddComponent(mpMarks);
 
-	mpText = OMalloc<CLabel>(pWindow, mpFont, mcDocument.Text());
+	OMallocHeld<CLabel>(mpText, pWindow, mpFont, mcDocument.Text());
 	mpText->SetAlignment(CSH_Left, CSV_Center);
 	mpPadded->AddComponent(mpText);
 

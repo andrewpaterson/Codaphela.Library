@@ -67,7 +67,7 @@ void CTabComponent::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CTa
 	msPressed.Init(0, 0);
 	SetCanGetFocus(true);
 
-	mpBackgroundDraw = OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabBar));
+	OMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, pTheme->GetColour(TC_TabBar));
 	pBackground = OMalloc<CCanvas>(pWindow, mpBackgroundDraw);
 	pBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(pBackground, 0, 0, TT_NumColumns, 4);
@@ -78,23 +78,23 @@ void CTabComponent::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, Ptr<CTa
 	mpIcon = NULL;
 	if (pIcon)
 	{
-		mpIcon = OMalloc<CIconComponent>(pWindow, pIcon, pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
+		OMallocHeld<CIconComponent>(mpIcon, pWindow, pIcon, pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
 		AddComponent(mpIcon, TT_Icon, 1);
 		AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabGap), 1), TT_IconGap, 1);
 	}
 
-	mpName = OMalloc<CLabel>(pWindow, pTheme->GetFont(), szName);
+	OMallocHeld<CLabel>(mpName, pWindow, pTheme->GetFont(), szName);
 	AddComponent(mpName, TT_Name, 1);
 
 	mpClose = NULL;
 	if (bClosable && pTheme->IsImageSet(TI_TabClose))
 	{
-		mpClose = OMalloc<CIconComponent>(pWindow, pTheme->GetImage(TI_TabClose), pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
+		OMallocHeld<CIconComponent>(mpClose, pWindow, pTheme->GetImage(TI_TabClose), pTheme->GetMetric(TM_TabIconSize), pTheme->GetMetric(TM_TabIconSize));
 		AddComponent(OMalloc<CIconComponent>(pWindow, Ptr<CImageCel>(), pTheme->GetMetric(TM_TabGap), 1), TT_CloseGap, 1);
 		AddComponent(mpClose, TT_Close, 1);
 	}
 
-	mpUnderlineDraw = OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_TabBar));
+	OMallocHeld<CClearCanvasDraw>(mpUnderlineDraw, pTheme->GetColour(TC_TabBar));
 	pUnderline = OMalloc<CCanvas>(pWindow, mpUnderlineDraw);
 	pUnderline->SetDesiredSize(-1, pTheme->GetMetric(TM_TabUnderline));
 	pUnderline->SetAlignment(CSH_Stretch, CSV_Stretch);

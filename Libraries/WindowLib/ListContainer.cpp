@@ -64,9 +64,9 @@ void CListContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	mszFind.Init();
 	SetCanGetFocus(true);
 
-	mpSelectedDraw = OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_ListSelected));
+	OMallocHeld<CClearCanvasDraw>(mpSelectedDraw, pTheme->GetColour(TC_ListSelected));
 	mpSelectedHighlight = CreateHighlight(mpSelectedDraw);
-	mpHoverDraw = OMalloc<CClearCanvasDraw>(pTheme->GetColour(TC_ListHover));
+	OMallocHeld<CClearCanvasDraw>(mpHoverDraw, pTheme->GetColour(TC_ListHover));
 	mpHoverHighlight = CreateHighlight(mpHoverDraw);
 	AddHighlights();
 	AddInputAction(CIC_ActivateComponent, this, &CListContainer::ActivateComponent);
@@ -345,7 +345,7 @@ void CListContainer::SetMultiSelect(bool bMultiSelect)
 		//the edit commands' target say.
 		if (mpSelectedBands.IsNull())
 		{
-			mpSelectedBands = OMalloc<CBandsCanvasDraw>(mpSelectedDraw->GetColour());
+			OMallocHeld<CBandsCanvasDraw>(mpSelectedBands, mpSelectedDraw->GetColour());
 			AddInputAction(CIC_SelectUp, this, &CListContainer::SelectMove);
 			AddInputAction(CIC_SelectDown, this, &CListContainer::SelectMove);
 			AddInputAction(CIC_SelectPageUp, this, &CListContainer::SelectMove);
@@ -1241,7 +1241,7 @@ void CListContainer::ShowFindNote(void)
 	iPaddingY = mpTheme->GetMetric(TM_ToolTipPaddingY);
 	if (mpFindNote.IsNull())
 	{
-		mpFindBorder = OMalloc<CClearCanvasDraw>(mpTheme->GetColour(TC_ToolTipBorder));
+		OMallocHeld<CClearCanvasDraw>(mpFindBorder, mpTheme->GetColour(TC_ToolTipBorder));
 		pBorder = OMalloc<CCanvas>(mpWindow, mpFindBorder);
 		pBorder->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pBackground = OMalloc<CCanvas>(mpWindow, OMalloc<CClearCanvasDraw>(mpTheme->GetColour(TC_ToolTip)));
@@ -1250,13 +1250,13 @@ void CListContainer::ShowFindNote(void)
 		pInside->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pInside->SetInsets(1, 1, 1, 1);
 		pInside->AddComponent(pBackground);
-		mpFindLabel = OMalloc<CLabel>(mpWindow, mpTheme->GetFont(), "");
+		OMallocHeld<CLabel>(mpFindLabel, mpWindow, mpTheme->GetFont(), "");
 		mpFindLabel->SetAlignment(CSH_Left, CSV_Center);
 		pText = OMalloc<CFillContainer>(mpWindow);
 		pText->SetAlignment(CSH_Stretch, CSV_Stretch);
 		pText->SetInsets(iPaddingY + 1, iPaddingX + 1, iPaddingY + 1, iPaddingX + 1);
 		pText->AddComponent(mpFindLabel);
-		mpFindNote = OMalloc<CFillContainer>(mpWindow);
+		OMallocHeld<CFillContainer>(mpFindNote, mpWindow);
 		mpFindNote->AddComponent(pBorder);
 		mpFindNote->AddComponent(pInside);
 		mpFindNote->AddComponent(pText);

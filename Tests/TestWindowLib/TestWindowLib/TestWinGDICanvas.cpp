@@ -105,8 +105,7 @@ static Ptr<CWindow> NewGDITestWindow(CWinGDIWindowFactory* pcFactory)
 	Ptr<CWindow>	pWindow;
 	CPointer		pNull;
 
-	pWindow = OMalloc<CWindow>("GDI Canvas Window", pcFactory, OMalloc<CCountingTick>(0, 0, -1), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(pWindow);
+	pWindow = OMallocHeldByRoot<CWindow>("GDI Canvas Window", pcFactory, OMalloc<CCountingTick>(0, 0, -1), pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	return pWindow;
 }
 

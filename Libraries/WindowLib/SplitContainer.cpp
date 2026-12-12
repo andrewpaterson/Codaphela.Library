@@ -41,7 +41,7 @@ void CSplitContainer::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, bool 
 	miFirstSize = 0;
 	miAlong = 0;
 	mcShareChanged.Init();
-	mpSash = OMalloc<CSash>(pWindow, bHorizontal, pTheme->GetColour(TC_SplitSash));
+	OMallocHeld<CSash>(mpSash, pWindow, bHorizontal, pTheme->GetColour(TC_SplitSash));
 	mpSash->GetMovedEvent()->Add(this, &CSplitContainer::SashDragged);
 
 	PostInit();

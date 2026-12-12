@@ -35,9 +35,9 @@ void CDocumentWell::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, ARGB3
 
 	CDockNode::Init(pWindow, pManager);
 	mpRoot = NULL;
-	mpBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(sBackground));
+	OMallocHeld<CCanvas>(mpBackground, pWindow, OMalloc<CClearCanvasDraw>(sBackground));
 	mpBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
-	mpCorners = OMalloc<CRoundedCorners>(pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
+	OMallocHeld<CRoundedCorners>(mpCorners, pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
 	AddComponent(mpBackground);
 	AddComponent(mpCorners);
 

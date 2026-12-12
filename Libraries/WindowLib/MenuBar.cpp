@@ -42,14 +42,14 @@ void CMenuBar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 
 	//Like a list's highlights the background is the first component, so the buttons are drawn over it, in the top left
 	//cell with no size of its own.  It is moved over the whole bar after the bar is laid out.
-	mpBackgroundDraw = OMalloc<CClearCanvasDraw>(mpStyle->GetBarBackground());
-	mpBackground = OMalloc<CCanvas>(pWindow, mpBackgroundDraw);
+	OMallocHeld<CClearCanvasDraw>(mpBackgroundDraw, mpStyle->GetBarBackground());
+	OMallocHeld<CCanvas>(mpBackground, pWindow, mpBackgroundDraw);
 	mpBackground->SetDesiredSize(-1, -1);
 	CGridContainer::AddComponent(mpBackground, 0, 0);
 
 	//The buttons' row takes the bar's width.  It doesn't squash them when there's too little: they go on past its
 	//right edge, where it cuts them off.
-	mpButtons = OMalloc<CFlowContainer>(pWindow);
+	OMallocHeld<CFlowContainer>(mpButtons, pWindow);
 	mpButtons->SetFlowStyle(CSD_Right, CSW_Continue, CSV_Top);
 	mpButtons->SetAlignment(CSH_Stretch, CSV_Stretch);
 	CGridContainer::AddComponent(mpButtons, 0, 0, 1, 1, 1, 0);

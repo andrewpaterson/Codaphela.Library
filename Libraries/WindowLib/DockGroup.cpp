@@ -49,11 +49,11 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 	mpToolMenu = NULL;
 	mpMenuPane = NULL;
 
-	mpBackground = OMalloc<CCanvas>(pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
+	OMallocHeld<CCanvas>(mpBackground, pWindow, OMalloc<CClearCanvasDraw>(pManager->GetColour(TC_DockIsland)));
 	mpBackground->SetAlignment(CSH_Stretch, CSV_Stretch);
 	AddComponent(mpBackground);
 
-	mpTabs = OMalloc<CTabbedContainer>(pWindow, pManager->GetTheme());
+	OMallocHeld<CTabbedContainer>(mpTabs, pWindow, pManager->GetTheme());
 	mpTabs->SetAlignment(CSH_Stretch, CSV_Stretch);
 	if (bDocuments)
 	{
@@ -65,7 +65,7 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 	{
 		mpTabs->SetTabSide(TS_Bottom);
 		mpTabs->SetHideSingleTab(true);
-		mpTitleBar = OMalloc<CDockTitleBar>(pWindow, pManager, "", true, true, true);
+		OMallocHeld<CDockTitleBar>(mpTitleBar, pWindow, pManager, "", true, true, true);
 		mpTitleBar->GetDragEvent()->Add(this, &CDockGroup::TitleDragged);
 		mpTitleBar->GetDoubleClickEvent()->Add(this, &CDockGroup::TitleDoubleClicked);
 		mpTitleBar->GetButtonEvent(DTB_Menu)->Add(this, &CDockGroup::MenuButtonPressed);
@@ -74,7 +74,7 @@ void CDockGroup::Init(Ptr<CWindow> pWindow, Ptr<CDockManager> pManager, int32 iI
 		AddComponent(mpTitleBar);
 	}
 	AddComponent(mpTabs);
-	mpCorners = OMalloc<CRoundedCorners>(pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
+	OMallocHeld<CRoundedCorners>(mpCorners, pWindow, pManager->GetColour(TC_DockBackground), pManager->GetMetric(TM_DockIslandRadius));
 	AddComponent(mpCorners);
 	mpTabs->GetSelectionEvent()->Add(this, &CDockGroup::TabSelected);
 	mpTabs->GetDragEvent()->Add(this, &CDockGroup::TabDragged);

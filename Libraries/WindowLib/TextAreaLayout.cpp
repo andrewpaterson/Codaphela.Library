@@ -53,13 +53,13 @@ void CTextAreaLayout::Init(CTextDocument* pcDocument, Ptr<CFontFamily> pFamily)
 
 	mpText = NULL;
 	mbTextStale = false;
-	mpTextLayout = OMalloc<CTextLayout>();
-	mpSpriteMap = OMalloc<CSpriteMap>();
-	mpGeometryMap = OMalloc<CGeometryMap>();
-	mpFontDraw = OMalloc<CMapFontDraw>(mpSpriteMap, mpGeometryMap);
+	OMallocHeld<CTextLayout>(mpTextLayout);
+	OMallocHeld<CSpriteMap>(mpSpriteMap);
+	OMallocHeld<CGeometryMap>(mpGeometryMap);
+	OMallocHeld<CMapFontDraw>(mpFontDraw, mpSpriteMap, mpGeometryMap);
 	mbTiledText = false;
 	mbTiled = false;
-	mpTiles = OMalloc<CTextAreaTiles>(pcDocument, &mauiStopStarts, &mcGaps, &msStyle);
+	OMallocHeld<CTextAreaTiles>(mpTiles, pcDocument, &mauiStopStarts, &mcGaps, &msStyle);
 
 	PostInit();
 }
@@ -1222,7 +1222,7 @@ void CTextAreaLayout::AppendSprites(size uiFrom)
 	pText = ReadTextFrom(uiTailStart);
 	if (mpAppendLayout.IsNull())
 	{
-		mpAppendLayout = OMalloc<CTextLayout>();
+		OMallocHeld<CTextLayout>(mpAppendLayout);
 	}
 	asGaps.Init();
 	mcGaps.GetGapsFrom(uiTextLine, &asGaps);

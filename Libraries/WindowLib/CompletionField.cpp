@@ -37,7 +37,7 @@ void CCompletionField::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme, cons
 
 	CTextField::Init(pWindow, pTheme, szText);
 	mpStyle = pTheme->GetComboMenuStyle();
-	mpMenu = OMalloc<CMenuContainer>(pWindow, pTheme, mpStyle);
+	OMallocHeld<CMenuContainer>(mpMenu, pWindow, pTheme, mpStyle);
 	mbTaking = false;
 	AddInputAction(CIC_Up, this, &CCompletionField::Up);
 	AddInputAction(CIC_Down, this, &CCompletionField::Down);

@@ -38,11 +38,11 @@ void CSoundStreamVoice::Init(uint32 uiSampleRate, lsize uiBufferFrames, EPrimiti
 	CSoundVoice::Init();
 	if (bStereo)
 	{
-		mpBuffer = OMalloc<CSound>(uiSampleRate, uiBufferFrames, eType, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+		OMallocHeld<CSound>(mpBuffer, uiSampleRate, uiBufferFrames, eType, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
 	}
 	else
 	{
-		mpBuffer = OMalloc<CSound>(uiSampleRate, uiBufferFrames, eType, SOUND_MONO, CHANNEL_STOP);
+		OMallocHeld<CSound>(mpBuffer, uiSampleRate, uiBufferFrames, eType, SOUND_MONO, CHANNEL_STOP);
 	}
 	mpfWaiting = NULL;
 	muiWaitingFrames = 0;

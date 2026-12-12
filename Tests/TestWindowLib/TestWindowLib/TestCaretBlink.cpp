@@ -46,8 +46,7 @@ void TestCaretBlinkTextArea(void)
 
 		uiCaret = 0xCED0D6;
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 120, 40, (char*)szDirectory);
-		pTestWindow = OMalloc<CWindow>("Caret Window", &pNativeFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Caret Window", &pNativeFactory, pNull, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)0, (uint8)0, (uint8)0)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pFocus = pTestWindow->GetFocus();
 		pText = OMalloc<CTextArea>(pTestWindow, CreateTestTheme(Ptr<CFont>()), GenerateMenuFont(pTestWindow), "Hello");
 		pText->SetEditable(true);

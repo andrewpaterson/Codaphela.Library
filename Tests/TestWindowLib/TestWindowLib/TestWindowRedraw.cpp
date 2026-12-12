@@ -64,8 +64,7 @@ static Ptr<CWindow> NewRedrawTestWindow(CWaitTestRefWindowFactory* pcFactory, SR
 		psData->aiTicks[i] = -1;
 	}
 	psData->pTick = OMalloc<CCountingTick>(iRequests, uiRequestMilliseconds, -1);
-	pWindow = OMalloc<CWindow>("Redraw Window", pcFactory, psData->pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(pWindow);
+	pWindow = OMallocHeldByRoot<CWindow>("Redraw Window", pcFactory, psData->pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pWindow->SetMaxFramesPerSecond(uiFramesPerSecond);
 	pWindow->SetCheckLayoutCache(false);  //It would lay out every paint.
 	pFill = OMalloc<CFillContainer>(pWindow);
@@ -413,8 +412,7 @@ void TestWindowRedrawPresentBeforePaint(void)
 		CPointer				pNull;
 
 		pTick = OMalloc<CCountingTick>(0, 0, -1);
-		pWindow = OMalloc<CWindow>("Present Window", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pWindow);
+		pWindow = OMallocHeldByRoot<CWindow>("Present Window", &pFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertFalse(pWindow->GetNativeWindow()->Present());
 		pWindow->Paint();
 		AssertTrue(pWindow->GetNativeWindow()->Present());

@@ -213,8 +213,7 @@ void TestDockingTabbedContainer(void)
 
 		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 200, 100, (char*)NULL);
 		pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-		pTestWindow = OMalloc<CWindow>("Dock Tabs", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pTestWindow);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Dock Tabs", &pNativeFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		pTheme = CJewelTheme::CreateDarkTheme(pTestWindow, ReadLabelFont());
 
 		pTabbed = OMalloc<CTabbedContainer>(pTestWindow, pTheme);
@@ -337,15 +336,13 @@ void SDockTest::Init(CWinRefWindowFactory* pcFactory, bool bIslandMargin)
 	SDockPlace	sPlace;
 
 	pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
-	pWindow = OMalloc<CWindow>("Docking", pcFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-	ORoot()->Add(pWindow);
+	pWindow = OMallocHeldByRoot<CWindow>("Docking", pcFactory, pTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 	pTheme = CJewelTheme::CreateDarkTheme(pWindow, ReadLabelFont());
 	if (!bIslandMargin)
 	{
 		pTheme->SetMetric(TM_DockIslandMargin, 0);
 	}
-	pManager = OMalloc<CDockManager>(pWindow, pTheme, Ptr<CFont>());
-	ORoot()->Add(pManager);
+	pManager = OMallocHeldByRoot<CDockManager>(pWindow, pTheme, Ptr<CFont>());
 	cListener.Init(&pManager);
 	pManager->SetListener(&cListener);
 	pWindow->SetContainer(pManager->GetArea());
@@ -2144,8 +2141,7 @@ void TestDockingDialogOverFloating(void)
 		sCheck.bMainEnabled = true;
 		sCheck.bFloatingEnabled = true;
 		pDialogTick = OMalloc<CScriptFramesTick>(FloatingDialogFrames, &sCheck);
-		pDialog = OMalloc<CWindow>("Dialog", &pNativeFactory, pDialogTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
-		ORoot()->Add(pDialog);
+		pDialog = OMallocHeldByRoot<CWindow>("Dialog", &pNativeFactory, pDialogTick, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
 		AssertTrue(pDialog->ShowModal(pFloating->GetWindow()));
 		AssertInt(1, sCheck.iFrames);
 		AssertFalse(sCheck.bMainEnabled);
