@@ -247,6 +247,27 @@ void TestWindowThemeJewelComplete(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The dark theme's colours with no theme made: each there is, and 0 for
+// one that isn't an EThemeColour (HCP65CleanupPlan1 K15: it was read
+// past the table).
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWindowThemeJewelDarkColours(void)
+{
+	size	i;
+
+	for (i = 0; i < TC_NumColours; i++)
+	{
+		AssertTrue(CJewelTheme::GetDarkColour((EThemeColour)i) != 0);
+	}
+	AssertInt(0, (int)CJewelTheme::GetDarkColour(TC_NumColours));
+	AssertInt(0, (int)CJewelTheme::GetDarkColour((EThemeColour)(TC_NumColours + 100)));
+	AssertInt(0, (int)CJewelTheme::GetDarkColour((EThemeColour)-1));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // JewelLineIcons.png, the Jewel icons drawn with lines, to look at and not
 // compared with anything: the chevrons, the double chevrons, the
 // tick, the arrows, the cross and the pins, in the icon colour on the
@@ -309,6 +330,7 @@ void TestWindowTheme(void)
 	TestWindowThemeUnset();
 	TestWindowThemeChanged();
 	TestWindowThemeJewelComplete();
+	TestWindowThemeJewelDarkColours();
 	TestWindowThemeJewelLinePicture();
 
 	ObjectsFlush();
