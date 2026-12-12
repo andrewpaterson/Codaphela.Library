@@ -121,12 +121,26 @@ bool CLabel::Load(CObjectReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CLabel::SetText(const char* szText)
 {
+	SInt32Vec2	sBefore;
+	SInt32Vec2	sAfter;
+
+	sBefore = GetDesiredSize();
 	mszText.Kill();
 	mszText.Init(szText);
 	LayoutText();
 
-	//What it is laid out from has changed.
-	InvalidateLayout();
+	//The window is laid out again only if what it is laid out from has changed: a label of a fixed width whose text
+	//changes is only drawn again (a status line's rate, each second: HCP65's DRGViewPlan G1).  One that shortens is
+	//fitted again as it is laid out.
+	sAfter = GetDesiredSize();
+	if (mbShortens || (sAfter.x != sBefore.x) || (sAfter.y != sBefore.y))
+	{
+		InvalidateLayout();
+	}
+	else
+	{
+		ContentChanged();
+	}
 }
 
 

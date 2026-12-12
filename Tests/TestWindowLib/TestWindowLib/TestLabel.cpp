@@ -347,6 +347,68 @@ void TestLabelRedraw(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A label's new text lays the window out again only if the label's size
+// changes: one of a fixed width given text as tall is only drawn again;
+// one sized by its text, or one that shortens, is laid out again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestLabelSetTextLayout(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+	Ptr<CWindow>				pTestWindow;
+	Ptr<CFont>					pFont;
+	Ptr<CFillContainer>			pFill;
+	Ptr<CLabel>					pFixed;
+	Ptr<CLabel>					pSized;
+	Ptr<CTickTestRefWindow>		pTick;
+	SDataTestRefWindow			cData;
+
+	pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 80, 24, (char*)NULL);
+	pTick = OMalloc<CTickTestRefWindow>(&cData, 1);
+	pTestWindow = OMalloc<CWindow>("Label Window", &pNativeFactory, pTick, OMalloc<CClearCanvasDraw>(Set32BitColour((uint8)40, 60, 110)), CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	ORoot()->Add(pTestWindow);
+	pFill = OMalloc<CFillContainer>(pTestWindow);
+	pTestWindow->SetContainer(pFill);
+	pFont = ReadLabelFont();
+	pFixed = OMalloc<CLabel>(pTestWindow, pFont, "0.4 frames");
+	pFixed->SetDesiredSize(70, -1);
+	pFill->AddComponent(pFixed);
+	pSized = OMalloc<CLabel>(pTestWindow, pFont, "Sized");
+	pFill->AddComponent(pSized);
+	pTestWindow->Layout();
+	AssertFalse(pTestWindow->IsLayoutDirty());
+
+	pFixed->SetText("1.7 frames");
+	AssertFalse(pTestWindow->IsLayoutDirty());
+	AssertString("1.7 frames", pFixed->GetText());
+
+	pSized->SetText("Sized by a longer text");
+	AssertTrue(pTestWindow->IsLayoutDirty());
+	pTestWindow->Layout();
+	AssertFalse(pTestWindow->IsLayoutDirty());
+
+	pSized->SetText("Sized by a longer text");
+	AssertFalse(pTestWindow->IsLayoutDirty());
+
+	pFixed->SetShortens(true);
+	pTestWindow->Layout();
+	pFixed->SetText("2.0 frames");
+	AssertTrue(pTestWindow->IsLayoutDirty());
+
+	pSized = NULL;
+	pFixed = NULL;
+	pFont = NULL;
+	pFill = NULL;
+	ORoot()->Remove(pTestWindow);
+	pTestWindow = NULL;
+	pTick = NULL;
+	pNativeFactory = NULL;
+	AssertLabelObjectsRemoved();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Lays pLabel out iWidth wide and checks it shows szShown, which fits.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -457,6 +519,7 @@ void TestLabel(void)
 	TestLabelFillContainerAlignments();
 	TestLabelRedraw();
 	TestLabelShortens();
+	TestLabelSetTextLayout();
 
 	ObjectsFlush();
 	ObjectsKill();
