@@ -1,6 +1,6 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-10 and 12 built (3 not needed); questions 1-23 answered; findings 1-9 fixed; 11 is for later
-Next: the nightly runs, now with EMI; step 11 when wanted
-Waiting on the user: step 11 (our own generator, "when wanted")
+Status: in progress 2026-12-12 — steps 0-2, 4-10 and 12 built (3 not needed); questions 1-27 answered; findings 1-9 fixed; 11 planned (questions 24-27), not built
+Next: step 11a, the generator's first build (the object model), planned with questions 24-27
+Waiting on the user: go-ahead to build step 11a
 
 Differential testing of the compiler against g++
 ================================================
@@ -252,13 +252,36 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     can't help with: the optimiser's changes on programs of one meaning.  Planned when steps 1 to 9 have run for a
     while.
 
-11. Later, when wanted (question 3, 2026-12-08): a generator of our own for the C++ this compiler compiles and Csmith
-    doesn't write: overloaded functions and operators, implicit conversions in calls (where 89 and 90 were), user
-    conversions, constructors and destructors with temporaries, templates and their deduction, references, enums,
-    virtual calls, member pointers, default arguments.  Every value in it is a fixed width type and every operation
-    casts its operands to the width it is done in first (int32_t or int64_t), so no promotion depends on int: then
-    g++ -m32 is the reference for both targets, with no AVR.  Programs ask overload resolution's questions by
-    printing which overload was called.  It is a Python script in Differential/ beside the driver.
+11. A generator of our own for the C++ this compiler compiles and Csmith doesn't write (question 3, 2026-12-08: when
+    wanted; planned 2026-12-12, questions 24 to 27).  It is a Python script in Differential/ beside the driver,
+    cppgen.py, a program from a seed.  C++ only: C's behaviour stays Csmith's (question 24).  Every value in it is a
+    fixed width type and every operation casts its operands to the width it is done in first (int32_t or int64_t),
+    so no promotion depends on int: then g++ -m32 is the reference for both targets, with no AVR.  Programs ask
+    overload resolution's questions by adding which overload was called to the checksum.
+    a. First build, the object model (question 27): the pipeline, and classes, constructors and destructors with
+       the temporaries they make, inheritance and virtual calls, overloaded functions and operators, implicit and
+       user conversions in calls (where 89 and 90 were), references (std::move, std::forward), default arguments,
+       enums.  Each feature a module that can be switched off.
+    b. Second build: templates and their deduction, member pointers, lambdas, range-based for, new and delete,
+       constexpr.
+    c. After it: exceptions, a feature module of its own, the runner given an exceptions switch (question 25).
+    Rules that keep a program's meaning the same on every target (reasoned, to be checked by the first build):
+    - No plain int into an overload set of integer types: f(5) is f(int16_t) on the W65C816 and f(int32_t) under
+      g++, as int differs; an argument is cast to its type first.
+    - Function arguments have no side effects the checksum sees: their order is unspecified.
+    - Copy and move constructors add nothing to the checksum themselves, as C++14 lets a compiler leave them out
+      (copy elision); the checksum takes the number of objects alive, the same either way.
+    - An object is used only while it lives: the generator keeps each one's scope.
+    The pipeline:
+    - Filter: g++ -m32 -std=c++14 -pedantic-errors, then a build with -fsanitize=undefined,address that must run
+      without a report (Csmith's safe_math gives its programs this; ours need the sanitisers; both work at -m32
+      here, checked 2026-12-12).  A program they stop is the generator's fault, counted.  No clang++ is installed:
+      g++ is the only reference.
+    - Run: difftest.py takes the generator as an option; the runner, g++ -O0 and -O2 and the failure folders as now.
+    - Triage: the AVR and 16 bit INT_MAX checks are left out for its programs.  Reduce: cvise, the interestingness
+      test also building with the sanitisers, so a reduction can't drift into undefined behaviour.
+    - EMI takes its programs that agreed too (gcov works on g++'s).
+    - The night (question 26): Csmith 4 hours, ours 4, then EMI 2, triage and reducing; an hour longer than now.
 
 12. Libc65 and the preprocessor: what building steps 1 and 2 found missing (question 12: added to this plan as
     work, 2026-12-08).  The runner works round each, so steps 4 to 9 don't wait for this one.  Built when I say so,
@@ -403,6 +426,26 @@ Raised by building step 10 (you: "Go-ahead with step 10 (EMI)", 2026-12-11), put
 23. How much of a night EMI takes.  Recommended: 2 of the 7 hours (Csmith 5).  The others: 2 hours added after the 7
     (the night 2 hours longer, Csmith's programs as now); or variants of every program all night.
     Answered 2026-12-11: 2 hours added.
+Raised by planning step 11 (you: "Plan out step 11", 2026-12-12), put one at a time:
+24. Whether the generator leaves C's behaviour to Csmith.  Recommended: C++ only, its arithmetic fixed width with
+    every operand cast to int32_t or int64_t first, so no result depends on int's width and g++ -m32 is the reference
+    for both targets with no AVR; Csmith keeps promotions with a 16 bit int, mixed signedness, safe_math's corners,
+    pointers, goto, bit-fields, unions and volatiles.  The other: Csmith-like expressions inside the C++, which looks
+    for a C++ feature meeting 16 bit promotion but brings width differences back (the AVR running C++, avr-g++ with
+    our own new and delete).  Answered 2026-12-12: C++ only, Csmith keeps the C behaviour.
+25. Whether the programs use exceptions (built with Exceptions="true"; the runner builds without).  Recommended: in half
+    the programs, by seed, so the build without them stays tested too.  The others: in every program; not now, a
+    feature module later.  Answered 2026-12-12: "Not now, come back to exceptions as a feature": left out of step
+    11's first build, a feature module of its own after it (the runner then needs an exceptions switch).
+26. How the night is shared with the generator (now Csmith 7 hours, EMI 2, triage, reducing up to 2).  Recommended:
+    3 of Csmith's 7 hours (Csmith 4, ours 3, the night as long).  The others: 3 hours added; alternate nights.
+    EMI takes both generators' programs that agreed.  Answered 2026-12-12: "Take 3 of Csmith's 7 hours.  Add another
+    hour.": Csmith 4 hours, ours 4 (3 of Csmith's and 1 added), so the night is an hour longer.
+27. Which features the first build has.  Recommended: two builds, the object model first (classes, constructors and
+    destructors with temporaries, inheritance and virtual calls, overloads and conversions in calls, references,
+    default arguments, enums), then templates and deduction, member pointers, lambdas, range-based for, new and
+    delete, constexpr; exceptions after (question 25).  The others: overloads and conversions alone first; every
+    feature in one build.  Answered 2026-12-12: two builds, the object model first.
 
 
 Status
