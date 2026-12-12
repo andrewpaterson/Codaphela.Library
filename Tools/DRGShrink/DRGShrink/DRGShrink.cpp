@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
 #include "BaseLib/Logger.h"
 #include "BaseLib/TypeNames.h"
 #include "BaseLib/TypeConverter.h"
@@ -10,14 +9,13 @@
 #include "BaseLib/LeakDetector.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageChannel.h"
-#include "SupportLib/ImageResampler.h"
 #include "SupportLib/Instance.h"
 #include "SupportLib/Material.h"
 #include "SupportLib/MaterialImage.h"
 #include "SupportLib/Mesh.h"
 #include "SupportLib/MeshEditor.h"
-#include "SupportLib/MeshEdgeCollapse.h"
 #include "SupportLib/Scene.h"
+#include "SupportLib/SceneShrink.h"
 
 
 //DRGShrink [--size <pixels>] [--triangles <count>] [--weights <change>] <in.DRG> <out.DRG>
@@ -31,81 +29,9 @@
 //may change where a join is made (1 if it isn't given): the smaller it is, the more a joint keeps the corners that make
 //it bend, and the more the shape must give instead (Goober at a quarter of its faces: 0.25 can't get there, 0.5 bends
 //its face out of shape, 1 and 2 keep it).  A size or count of 0, or one not given, leaves the images or the meshes as
-//they are.
+//they are.  The shrinking is SupportLib's (SceneShrink.h).
 #define DRG_SHRINK_USAGE			"DRGShrink [--size <pixels>] [--triangles <count>] [--weights <change>] <in.DRG> <out.DRG>\n"
-#define DRG_SHRINK_UV_WEIGHT		0.3f	//MeshEdgeCollapse.h's values to start from.
-#define DRG_SHRINK_NORMAL_WEIGHT	1.0f
 #define DRG_SHRINK_WEIGHTS			1.0f
-#define DRG_SHRINK_FIRST_ERROR		1e-5f	//Of the mesh's size: where the search for an error starts,
-#define DRG_SHRINK_HALVINGS			20		//and how many times the bracket is halved once found.
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// pImage resampled by a box to iWidth by iHeight.
-//
-//////////////////////////////////////////////////////////////////////////
-static Ptr<CImage> DRGShrinkResample(Ptr<CImage> pImage, int iWidth, int iHeight)
-{
-	CImageResampler	cResampler;
-	Ptr<CImage>		pResult;
-
-	cResampler.Init(IR_Box, iWidth, iHeight);
-	pResult = cResampler.Modify(pImage);
-	cResampler.Kill();
-	return pResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A material's image made no more than iSize across or down, and its
-// levels made again.  True if it was changed.
-//
-//////////////////////////////////////////////////////////////////////////
-static bool DRGShrinkImage(CMaterialImage* pcImage, int iSize)
-{
-	Ptr<CImage>	pLevel;
-	int			iWidth;
-	int			iHeight;
-	bool		bLevels;
-
-	iWidth = (int)pcImage->mpImage->GetWidth();
-	iHeight = (int)pcImage->mpImage->GetHeight();
-	if ((iWidth <= iSize) && (iHeight <= iSize))
-	{
-		return false;
-	}
-	if (iWidth >= iHeight)
-	{
-		iHeight = (int)(((int64)iHeight * iSize + iWidth / 2) / iWidth);
-		iWidth = iSize;
-	}
-	else
-	{
-		iWidth = (int)(((int64)iWidth * iSize + iHeight / 2) / iHeight);
-		iHeight = iSize;
-	}
-	iWidth = (iWidth < 1) ? 1 : iWidth;
-	iHeight = (iHeight < 1) ? 1 : iHeight;
-
-	printf("  %s: %dx%d to %dx%d\n", pcImage->mszImageName.Text(), (int)pcImage->mpImage->GetWidth(), (int)pcImage->mpImage->GetHeight(), iWidth, iHeight);
-	pcImage->mpImage = DRGShrinkResample(pcImage->mpImage, iWidth, iHeight);
-	bLevels = pcImage->mapLevels.NumElements() > 0;
-	pcImage->mapLevels.RemoveAll();
-	if (bLevels)
-	{
-		pLevel = pcImage->mpImage;
-		while ((iWidth > 1) || (iHeight > 1))
-		{
-			iWidth = (iWidth + 1) / 2;
-			iHeight = (iHeight + 1) / 2;
-			pLevel = DRGShrinkResample(pLevel, iWidth, iHeight);
-			pcImage->mapLevels.Add(pLevel);
-		}
-	}
-	return true;
-}
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -121,6 +47,8 @@ static void DRGShrinkImages(CMesh* pcMesh, int iSize)
 	Ptr<CMaterial>	pMaterial;
 	size			m;
 	size			e;
+	int				iWidth;
+	int				iHeight;
 
 	for (m = 0; m < pcMesh->mcMaterials.mapMaterials.NumElements(); m++)
 	{
@@ -134,130 +62,15 @@ static void DRGShrinkImages(CMesh* pcMesh, int iSize)
 			pcImage = pMaterial->GetImage((EMaterialImage)e);
 			if (pcImage && pcImage->mpImage.IsNotNull())
 			{
-				DRGShrinkImage(pcImage, iSize);
+				iWidth = (int)pcImage->mpImage->GetWidth();
+				iHeight = (int)pcImage->mpImage->GetHeight();
+				if (ShrinkMaterialImage(pcImage, iSize))
+				{
+					printf("  %s: %dx%d to %dx%d\n", pcImage->mszImageName.Text(), iWidth, iHeight, (int)pcImage->mpImage->GetWidth(), (int)pcImage->mpImage->GetHeight());
+				}
 			}
 		}
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many faces pMesh has once collapsed at fError.
-//
-//////////////////////////////////////////////////////////////////////////
-static int DRGShrinkFaces(Ptr<CMesh> pMesh, float32 fError, float32 fWeights)
-{
-	Ptr<CMeshEdgeCollapse>	pCollapse;
-	Ptr<CMesh>				pReduced;
-	int						iFaces;
-
-	pCollapse = OMalloc<CMeshEdgeCollapse>(fError, fWeights, DRG_SHRINK_UV_WEIGHT, DRG_SHRINK_NORMAL_WEIGHT);
-	pReduced = pCollapse->Modify(pMesh);
-	iFaces = pReduced->NumFaces();
-	pReduced = NULL;
-	pCollapse = NULL;
-	return iFaces;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The largest side of the box around pMesh's corners.
-//
-//////////////////////////////////////////////////////////////////////////
-static float32 DRGShrinkMeshSize(Ptr<CMesh> pMesh)
-{
-	SFloat32Vec3*	psPosition;
-	SFloat32Vec3	sMin;
-	SFloat32Vec3	sMax;
-	int				i;
-	float32			fSize;
-
-	if (pMesh->NumCorners() == 0)
-	{
-		return 0.0f;
-	}
-	sMin = *pMesh->GetPosition(0);
-	sMax = sMin;
-	for (i = 1; i < pMesh->NumCorners(); i++)
-	{
-		psPosition = pMesh->GetPosition(i);
-		sMin.Init(fminf(sMin.x, psPosition->x), fminf(sMin.y, psPosition->y), fminf(sMin.z, psPosition->z));
-		sMax.Init(fmaxf(sMax.x, psPosition->x), fmaxf(sMax.y, psPosition->y), fmaxf(sMax.z, psPosition->z));
-	}
-	fSize = fmaxf(fmaxf(sMax.x - sMin.x, sMax.y - sMin.y), sMax.z - sMin.z);
-	return fSize;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The editor's mesh reduced to no more than iTarget faces: the smallest
-// error found that gets there, the editor's modifiers collapsed into its
-// mesh first.  False if no error up to the mesh's size gets there (the
-// mesh is reduced as far as it will go).
-//
-//////////////////////////////////////////////////////////////////////////
-static bool DRGShrinkMesh(Ptr<CMeshEditor> pEditor, int iTarget, float32 fWeights)
-{
-	Ptr<CMesh>	pMesh;
-	float32		fSize;
-	float32		fLow;
-	float32		fHigh;
-	float32		fMiddle;
-	int			iFaces;
-	int			iHighFaces;
-	int			i;
-	bool		bReached;
-
-	pEditor->Collapse();
-	pMesh = pEditor->mpMesh;
-	iFaces = pMesh->NumFaces();
-	if (iFaces <= iTarget)
-	{
-		return true;
-	}
-	fSize = DRGShrinkMeshSize(pMesh);
-	if (fSize <= 0.0f)
-	{
-		return false;
-	}
-
-	//Doubled until it reaches the count, then the bracket halved.
-	fLow = 0.0f;
-	fHigh = fSize * DRG_SHRINK_FIRST_ERROR;
-	iHighFaces = DRGShrinkFaces(pMesh, fHigh, fWeights);
-	while ((iHighFaces > iTarget) && (fHigh < fSize))
-	{
-		fLow = fHigh;
-		fHigh *= 2.0f;
-		iHighFaces = DRGShrinkFaces(pMesh, fHigh, fWeights);
-	}
-	bReached = iHighFaces <= iTarget;
-	if (bReached)
-	{
-		for (i = 0; i < DRG_SHRINK_HALVINGS; i++)
-		{
-			fMiddle = (fLow + fHigh) * 0.5f;
-			iFaces = DRGShrinkFaces(pMesh, fMiddle, fWeights);
-			if (iFaces <= iTarget)
-			{
-				fHigh = fMiddle;
-				iHighFaces = iFaces;
-			}
-			else
-			{
-				fLow = fMiddle;
-			}
-		}
-	}
-
-	printf("  %s: %d faces to %d (edge collapse at %g, the mesh %g across)\n", pEditor->mszName.Text(), pMesh->NumFaces(), iHighFaces, (double)fHigh, (double)fSize);
-	pEditor->AddModifier<CMeshEdgeCollapse>(fHigh, fWeights, DRG_SHRINK_UV_WEIGHT, DRG_SHRINK_NORMAL_WEIGHT);
-	pEditor->Collapse();
-	pMesh = NULL;
-	return bReached;
 }
 
 
@@ -279,7 +92,7 @@ static bool DRGShrinkScene(Ptr<CScene> pScene, int iSize, int iTriangles, float3
 	size							uiEditor;
 	int								iPass;
 	int								iTotal;
-	int								iTarget;
+	SMeshShrink						sShrink;
 	bool							bResult;
 
 	apcSeen.Init();
@@ -313,8 +126,11 @@ static bool DRGShrinkScene(Ptr<CScene> pScene, int iSize, int iTriangles, float3
 				{
 					if (iTriangles > 0)
 					{
-						iTarget = (int)(((int64)iTriangles * aiFaces.GetValue(uiEditor)) / iTotal);
-						bResult &= DRGShrinkMesh(pEditor, iTarget, fWeights);
+						bResult &= ShrinkMeshToFaces(pEditor, ShrinkMeshShare(iTriangles, aiFaces.GetValue(uiEditor), iTotal), fWeights, &sShrink);
+						if (sShrink.iFacesAfter != sShrink.iFacesBefore)
+						{
+							printf("  %s: %d faces to %d (edge collapse at %g, the mesh %g across)\n", pEditor->mszName.Text(), sShrink.iFacesBefore, sShrink.iFacesAfter, (double)sShrink.fError, (double)sShrink.fSize);
+						}
 					}
 					if (iSize > 0)
 					{

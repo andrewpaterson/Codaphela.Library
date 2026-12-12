@@ -90,6 +90,7 @@ void TestMeshOBJReader(void);
 void TestMeshOBJWriter(void);
 void TestMeshVRMLReader(void);
 void TestSceneFile(void);
+void TestSceneShrink(void);
 void TestSceneFileGoober(void);
 void TestScene(void);
 void TestConnectionAnimation(void);
@@ -224,6 +225,7 @@ int __cdecl main(void)
 	TestMeshOBJWriter();
 	TestMeshVRMLReader();
 	TestSceneFile();
+	TestSceneShrink();
 	TestSceneFileGoober();
 	TestScene();
 	TestConnectionAnimation();
