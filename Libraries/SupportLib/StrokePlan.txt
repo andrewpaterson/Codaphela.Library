@@ -1,4 +1,4 @@
-Status: not started 2026-12-12 — planned, Q1 to Q5 answered; nothing built
+Status: not started 2026-12-12 — planned, Q1 to Q6 answered; nothing built
 Next: step 0, a picture of every line drawn today, to compare each step against
 
 Stroke plan
@@ -51,6 +51,9 @@ The smells:
       meet at a corner the corner's edge pixels are blended twice: CComponentShapes::AddLine's chained lines (the AND
       gate's bracket, RCFilterView's fifteen, PullView, SplitterView and the rest), SelectionEdit's boxes, and each
       wire segment (CCircuitEditor, line 520).
+  S8  LogiCim's CCircuitPainter::Arc flattens arcs itself (NumArcSegments) and strokes the points with AddPolyline,
+      against images.md's "never another arc flattener".  Its arcs are of ellipses (the OR gate's sides), which
+      CVectorPath can't hold: its arcs are circular.
 
 
 Steps
@@ -59,8 +62,8 @@ Steps
    PNGs of every line drawer and caller in S1 and S2 into Output: strokes of each cap, polylines open and closed, a
    flowchart, a node editor link, the jewel ticks, chevrons and arrows, ShapeKeyDraw's shapes on a translucent colour,
    and a TestLogicimLib one (LogiCim's tests; CommonLibraries never names LogiCim) that writes the component views
-   whose lines step 4a joins.  Kept as the record each later step is compared
-   against, and as test data once its results are judged right.
+   whose lines step 4a joins and the AND and OR gates' arcs (for step 5a).  Kept as the record each later step is
+   compared against, and as test data once its results are judged right.
 
 1. One stroke builder in VectorShapes.h:
 
@@ -110,6 +113,13 @@ Steps
    DiffDividerDraw and TestVectorPath don't change); CubicTo calls it, PaintLink uses it.  CubicTo's comment and
    VECTOR_PATH_CUBIC_TOLERANCE's say the tolerance is in the path's units (Q2).
 
+5a. Ellipse arcs flattened in SupportLib (S8, Q6).  VectorEllipseArcPoints(centre, x and y radii, start angle, sweep,
+   tolerance, CArrayTemplate<SFloat64Vec2>*) in VectorShapes.h, beside FlattenVectorCubic: CCircuitPainter's rule
+   moved over (enough points that no edge strays more than the tolerance from the curve, by the larger radius,
+   capped as MAX_ARC_SEGMENTS caps it), angles as CCircuitPainter::Arc takes them.  CCircuitPainter::Arc calls it
+   with its radii in pixels and ARC_TOLERANCE_PIXELS; NumArcSegments and its loop go.  The same points, so LogiCim's
+   pixels don't change.  Tests in TestVectorPath: point counts, every point on the ellipse, the ends exact.
+
 6. CImageDraw leftovers (S6): DrawBox(bool) to width - 1 and height - 1, with a test of an outlined box.
    DrawHorizontalLine and DrawVerticalLine are deleted with their tests in TestImageDraw (Q4); DrawSector stays beside
    DrawRing.  DrawLine stays: the jewel chevrons are pixel art on purpose.  DrawSemicircle stays: its integer box
@@ -120,12 +130,14 @@ Steps
    two: their blends differ on purpose (images.md's Decisions say so).  TestImageDraw unchanged.
 
 8. images.md: the stroke builder, its caps and joins, "a line of several pieces is one path" in Decisions, the
-   diagram (added 2026-12-10) with the builder in it.  The plan is then deleted, the page naming its last commit.
+   diagram (added 2026-12-10) with the builder in it, and the "never another arc flattener" decision reworded: circular
+   arcs go through CVectorPath, ellipse arcs through VectorEllipseArcPoints (Q6).  The plan is then deleted, the page
+   naming its last commit.
 
 Each step is a commit with its tests.  Runs: TestSupportLib and TestGerberLib (Release x64) every step; TestWindowLib
 for steps 3 to 5; LogiCim's checks for step 2; the IDE built Release x64 and its preview checks for step 4; the
-WindowInputTester built for step 4; LogiCim's checks and its Release build for step 4a; TestSupportLib65 on the
-65C64 and the W65C816 once, after step 6.
+WindowInputTester built for step 4; LogiCim's checks and its Release build for steps 4a and 5a; TestSupportLib65 on
+the 65C64 and the W65C816 once, after step 6.
 
 
 Questions
@@ -153,3 +165,9 @@ Q5  LogiCim's lines that meet at corners (S7).  (a) Component outlines and selec
     command per segment; (b) (a) and wires too, their segments grouped by shared ends when painted; (c) LogiCim left
     as it is.  I recommend (a): the shapes seen close up, no cost on every paint.
     Decided (2026-12-12): (a) (step 4a).
+
+Q6  LogiCim's own arc flattener (S8).  (a) Moved into VectorShapes as VectorEllipseArcPoints, the same rule, and
+    images.md's decision reworded; (b) left in LogiCim and named in images.md as the one exception; (c) ellipse arcs
+    as CVectorPath segments flattened by the rasteriser.  I recommend (a): one place in SupportLib that flattens
+    curves to points, at little cost.
+    Decided (2026-12-12): (a) (step 5a).
