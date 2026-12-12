@@ -1,4 +1,5 @@
-Status: reference 2026-12-10 — findings 1-9 from differential testing against g++, all fixed (Since: lines give the commits)
+Status: in progress 2026-12-12 — findings 1-9 fixed (Since: lines give the commits); 10-13, from step 11's generator, open
+Waiting on the user: whether to fix findings 10 to 13
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -407,3 +408,86 @@ found.  Programs and probes are in ~/CodaphelaDiff/<date> (outside the repositor
    Checks (all four fixes together, a private build of these commits): TestCppCompilerLib 12,255 run, 0 failed;
    TestCppCompiler65Lib 271,011, 0 failed; TestLibc65 155,337 on the 65C64 and 155,397 on the W65C816, 0 failed;
    the three 65 suites on both targets passed, the asserts as before; the 24 HCP65 program solutions build.
+
+
+Found by step 11's generator, cppgen.py (set g), 2026-12-12: 360 programs, seeds 1-60 of its first build (11a) and
+1-300 of all of step 11, every one valid, sanitizer clean and printing one checksum under g++ at -O0 and -O2 and with
+-fno-elide-constructors (difftest.py's checks; clang++ -O2 agreed on every program it was tried on beside them).  56
+differed on both targets, each with the same checksum on both; all 56 are the four faults below, found by tracing
+each Mix the program makes (natively and on the 65C64) to the first that differs, then by programs that leave out a
+fault's construct (the probes are in ~/CodaphelaDiff/2026-12-12/probes).  No switch of the runner's cures any: all
+four are the front end's.
+
+
+10. A call naming template arguments picks a function that isn't a template, when the name was declared as one first
+   Program (C++, shrunk by hand; probes/f10.cpp, and m1.cpp):
+       static int f(unsigned x) { return 1; }
+       template <typename T> static int f(T x) { return 2; }
+       int main(void) { return f<unsigned>(5u); }
+   g++ -pedantic-errors builds it, and it returns 2: f<unsigned> names only the template's specialisations
+   ([temp.arg.explicit] 1, [over.match.funcs] 7).  This compiler, on both targets: 1.
+   - With the template declared first it returns 2.  f<int16_t>((int16_t)x) returns 2 only because the template's
+     instance takes the argument exactly; f<int64_t>(5u) returns 1, as the function takes 5u exactly.
+   Cause, by reading: CCPPBinder's path for a name whose symbol is a function (the "name may be a template's as
+   well" block, after the one for a function template's symbol) never looks at the call's template arguments
+   (pcComponent->mbTemplateArguments): it calls GetCallTemplate with no explicit arguments and keeps the function
+   when it takes the arguments as they are.  Not checked further.
+   From: 2026-12-12, run 2026-12-12-2 (commit d7c091986, HCP65 a795840 with the runner's exceptions switch): set g
+   seeds 24, 39, 51, 55, 61, 62, 67, 70, 75, 116, 122, 132, 134, 154, 170, 174, 195, 221, 236, 240, 250, 264, 266,
+   268, 278, 279, 283, 293 and 294 (29 of the 300 programs), the generator's tv0<uint32_t>(x) beside
+   tv0(uint32_t); each agrees with g++ when the call is made tw0(x), a template with no function beside it.
+
+
+11. A derived class's conversion function doesn't hide its base's to the same type: the base's is called
+   Program (C++, shrunk by hand; probes/f11.cpp, f11b.cpp, m4.cpp and m7.cpp):
+       struct A { operator int() const { return 1; } };
+       struct B : A { operator int() const { return 2; } };
+       int main(void) { B b; return (int)b; }
+   g++ -pedantic-errors builds it, and it returns 2: B's operator int hides A's ([class.conv.fct] 5, [class.member.
+   lookup]).  This compiler, on both targets: 1.
+   - The same for explicit operator bool in a condition (f11b.cpp: if (b) takes A's), for a plain operator bool, for
+     static_cast, for uint32_t u = b, and through a const A& (where A's is right, as it isn't virtual).
+   Cause, by reading: CCPPOverloads::FindConversion (and FindContextualConversion) walks every conversion function
+   of the unit and takes any of the class's or a base's; of those with the best rank the first found is kept, and
+   a base's is declared first.  Nothing hides a base's conversion function by the derived class's to the same type.
+   Not checked further.
+   From: run 2026-12-12-2 as finding 10: set g seeds 26 (if (g_o0) on a K4 whose base K0 has its own explicit
+   operator bool), 58, 107, 115, 128, 130, 144, 167, 172, 175, 182, 196, 201, 209, 219, 222, 245, 246, 269, 276, 286
+   and 290; 16 of them agree with g++ when each explicit operator bool is made virtual (so the base's, called,
+   gives the derived class's) and the five left (107, 201, 246, 269, 276) convert to uint32_t a class whose base has
+   its own operator uint32_t.  Six (26, 115, 182, 222, 245, 290) couldn't be checked so, as making operator bool
+   virtual meets finding 13; they have the same shape.  Run 2026-12-12-1 (commit d7c091986, the trial): seeds 38,
+   53 and 55.
+
+
+12. A temporary of a derived class binds to a non-const reference to its base, and is chosen over const
+   Program (C++, shrunk by hand; probes/f12.cpp and m6.cpp):
+       struct A { };
+       struct B : A { };
+       static int f(A&) { return 1; }
+       static int f(const A&) { return 2; }
+       int main(void) { return f(B()); }
+   g++ -pedantic-errors builds it, and it returns 2: a temporary doesn't bind to A& at all ([dcl.init.ref] 5,
+   [over.ics.ref] 3).  This compiler, on both targets: 1.  f(A()) returns 2, and so does a lvalue B.
+   Cause, by reading: CCPPOverloads lets a class temporary bind to T& on purpose ("as MSVC lets it"), ranked below
+   const T&, and CompareArgument prefers const T& for one.  Both ask IsTemporary(pcArgument, the parameter's
+   class), which is true only for a temporary of that very class, so a derived class's temporary ranks the same for
+   A& and const A&, and the first declared wins.  Not checked further.
+   From: run 2026-12-12-2 as finding 10: set g seed 78 (ov3(K3(...)) with ov3(K0&) and ov3(const K0&)); run
+   2026-12-12-1: seed 16.
+
+
+13. Two conversion functions to different types are taken for one overriding the other
+   Program (C++; probes/f13.cpp and m5.cpp):
+       struct A { virtual operator bool() const { return true; } };
+       struct B : A { operator int() const { return 3; } };
+       int main(void) { B b; return (int)b; }
+   g++ -pedantic-errors builds it, and it returns 3: operator int is another function from operator bool, and
+   overrides nothing ([class.virtual] 2, [class.conv.fct] 1).  This compiler, on both targets: "The function returns
+   another type than the virtual function it overrides, and not a pointer or reference to a class derived from that
+   one's [operator]".
+   Cause, by reading: every conversion function has the one name CPP_CONVERSION_NAME, and CCPPClass::FindOverridden,
+   which CCPPClasses::CheckOverrides asks, matches by name and parameters, which conversion functions all share.  Not
+   checked further.
+   From: found while separating finding 11's programs (making their explicit operator bool virtual); the generator
+   writes no virtual conversion function, so no program of a run has met it yet.
