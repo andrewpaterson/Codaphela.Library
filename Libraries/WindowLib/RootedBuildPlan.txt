@@ -1,6 +1,6 @@
-Status: not started 2026-12-12 — planned; nothing is built until the questions are answered and I say so
-Next: the answers to Q1-Q4, then step 0
-Waiting on the user: Q1-Q4
+Status: not started 2026-12-12 — planned, Q1-Q4 answered that day; nothing is built until I'm told to
+Next: step 0
+Waiting on the user: the go-ahead to build
 
 Rooted Build Plan
 =================
@@ -47,14 +47,15 @@ What holds what now
 Steps
 -----
 
-0  Measure.  StandardLib counts, for tests, the times a pointer removed inside an object that is neither attached nor
-   held from the stack makes a walk, and the objects walked (CDistCalculator, beside the walk stamps).  It reads both
-   with and without IsStillHeld.  Run TestWindowLib, DRGView's kernal group (the chooser) and the IDE checks, and list
+0  Measure.  StandardLib counts the times a pointer removed inside an object that is neither attached nor held from the
+   stack makes a walk, and the objects walked: an option of CObjects, off unless a test turns it on (Q4).  It reads
+   both with and without IsStillHeld.  Run TestWindowLib, DRGView's kernal group (the chooser) and the IDE checks, and list
    the call sites that walk unrooted graphs, largest first.  That list is what steps 3-5 must empty, and what step 6
    checks.
 
-1  StandardLib: an object attached before its Init.  A way to make an object and put it in a holder, a Ptr field of
-   an attached object or the root, before Init runs, so everything Init makes is made under it (Q3 chooses how).  Test
+1  StandardLib: an object attached before its Init.  OMallocHeld(pHolder, args...) (Q3): OMallocNoI, then pHolder (a
+   Ptr field of an attached object) is given it, then Init, so everything Init makes is made under it; and a form
+   that adds it to the root.  Test
    that an object attached before Init, with pointer fields that exist only after PreInit, comes out consistent:
    distances, ValidateObjectsConsistency, freeing.
 
@@ -62,9 +63,10 @@ Steps
    its window's unplaced set (a collection the window holds).  CComponent::AddComponent takes the child out once the
    parent holds it: in that order, so it is never held by nothing.  A component made with an attached window is then
    attached from its making, wherever it's built, with no change at the call sites.  A component still unplaced is let
-   go as Q2 decides.  Components made with no window (tests) are left as they are.
+   go at the end of the window's tick and after each event it dispatches (Q2).  Components made with no window (tests)
+   are left as they are.
 
-3  The callers: dialogs and applications made attached (step 1).  DRGView's ShowChooser, the IDE's dialogs and
+3  The callers: dialogs and applications made with OMallocHeld (step 1).  DRGView's ShowChooser, the IDE's dialogs and
    choosers (mpChooser = OMalloc<CFileChooser>(...) and the like), LogiCim's and WinHCP65Lib's.  With step 2, a dialog
    made attached has an attached window, so all its components are attached too.
 
@@ -77,7 +79,7 @@ Steps
    and Look In by removing all their entries first; a first fill has nothing to remove.
 
 6  Measure again and write up.  Step 0's counts are zero for TestWindowLib, DRGView and the IDE checks, or each one
-   left is explained.  The chooser's cycles on the HCP65, with IsStillHeld and with it off (to show the shortcut no
+   left is explained; TestWindowLib and the IDE checks turn the option on and assert zero from then on (Q4).  The chooser's cycles on the HCP65, with IsStillHeld and with it off (to show the shortcut no
    longer matters there).  TestWindowLib, TestStandardLib, TestSupportLib, the IDE checks, LogiCim built, TestHCP65Lib.
    The design pages: WindowLib's components.md (what holds a component, how to make a dialog), StandardLib's
    objects.md (attached before Init), DRGViewPlan's D-5 numbers.
@@ -96,6 +98,8 @@ Not in this plan
 Questions
 ---------
 
+All four answered by the user on 2026-12-12: Q1 (a), Q2 (a), Q3 (a) named OMallocHeld, Q4 (a) as an option of CObjects.
+
 Q1  How components are attached while they're built.
     (a) Recommended: the window holds them until placed (step 2).  CComponent::Init and CComponent::AddComponent change;
         the 1,300 call sites don't.  A component lives no longer than now if Q2's let-go matches when a stack Ptr would
@@ -112,12 +116,12 @@ Q2  When the window lets go of components still unplaced.
     (c) Never by itself: whoever makes a component places it or releases it.  Exact, but every builder must remember.
 
 Q3  How an object is attached before its Init (step 1).
-    (a) Recommended: an OMalloc that takes the holder, OMallocInto(pHolder, args...): pHolder is a Ptr field of an
-        attached object (mpChooser) or ORoot().  It allocates, assigns, then calls Init.
+    (a) Recommended: an OMalloc that takes the holder, OMallocHeld(pHolder, args...): pHolder is a Ptr field of an
+        attached object (mpChooser), with a form for the root.  It is OMallocNoI, then the assignment, then Init.
     (b) Two steps at each call site: allocate uninitialised, attach, then call Init by hand.
 
 Q4  Whether an unrooted walk is reported.
     (a) Recommended: counted (step 0) and asserted zero in TestWindowLib's and the IDE checks' runs, not logged in
-        programs.
+        programs.  Answer: this, the counting an option of CObjects.
     (b) Also logged in Debug builds of programs, above some number of objects, as the anomaly the rule says it is.
     (c) Only measured in this plan, not kept.
