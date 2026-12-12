@@ -1,6 +1,6 @@
 Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-32 answered and 28, 29 and 32 built; findings 1-15 fixed, 16 open
-Next: set g's first night
-Waiting on the user: question 33 (whether to fix finding 16)
+Next: fix finding 16, then conversion functions returning a class in cppgen.py (question 33); set g's first night
+Waiting on the user: go-ahead to build question 33's answer
 
 Differential testing of the compiler against g++
 ================================================
@@ -488,7 +488,8 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     wrong code.  operator K&() makes an lvalue, so mv(r) should call mv(K&); this compiler calls it ambiguous.  The
     generator writes no conversion function returning a class, so no night meets it.  Recommended: fix it, as it is
     wrong code in one form, and add such conversion functions to the generator's conversions feature after, so a
-    night can meet the like.  The other: leave it open until a program meets it.
+    night can meet the like.  The other: leave it open until a program meets it.  Answered 2026-12-12: fix it, then
+    add such conversion functions to the generator.
 
 Status
 ------
