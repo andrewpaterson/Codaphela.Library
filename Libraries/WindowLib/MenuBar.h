@@ -40,6 +40,7 @@ class CMenuBar : public CGridContainer
 CONSTRUCTABLE(CMenuBar);
 DESTRUCTABLE(CMenuBar);
 protected:
+	Ptr<CWindowTheme>			mpTheme;  //Its menus' (CreateMenu).
 	Ptr<CMenuStyle>				mpStyle;
 	Ptr<CClearCanvasDraw>		mpBackgroundDraw;
 	Ptr<CCanvas>				mpBackground;
@@ -56,6 +57,7 @@ public:
 	bool				Load(CObjectReader* pcFile) override;
 
 	Ptr<CMenuBarItem>	AddMenu(const char* szText, Ptr<CMenuContainer> pMenu, Ptr<CImageCel> pIcon = NULL);
+	Ptr<CMenuContainer>	CreateMenu(const char* szText, Ptr<CImageCel> pIcon = NULL);
 	size				NumMenus(void);
 	Ptr<CMenuBarItem>	GetItem(size uiIndex);
 	Ptr<CMenuBarItem>	GetOpenItem(void) const;

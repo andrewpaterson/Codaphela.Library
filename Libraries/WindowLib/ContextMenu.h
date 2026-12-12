@@ -27,6 +27,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 class CComponent;
 class CMenuContainer;
+class CWindowTheme;
 
 
 //A component's context menu (see CComponent::SetContextMenu): its menu, opened by the right button under the pointer,
@@ -59,6 +60,7 @@ protected:
 
 public:
 	void				Init(Ptr<CComponent> pComponent, Ptr<CMenuContainer> pMenu, bool bText = false);
+	void				Init(Ptr<CComponent> pComponent, Ptr<CWindowTheme> pTheme, bool bText);
 	void				Class(void) override;
 	void				Free(void) override;
 
@@ -77,6 +79,7 @@ public:
 	void				TextItemClicked(CMenuItem* pcItem);
 
 protected:
+	void				InitActions(Ptr<CComponent> pComponent, bool bText);
 	bool				IsTextTarget(Ptr<CComponent> pFocus);
 };
 

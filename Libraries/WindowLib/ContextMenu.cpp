@@ -37,8 +37,38 @@ void CContextMenu::Init(Ptr<CComponent> pComponent, Ptr<CMenuContainer> pMenu, b
 {
 	PreInit();
 
-	mpComponent = pComponent;
 	mpMenu = pMenu;
+	InitActions(pComponent, bText);
+
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With a new empty menu in pTheme, for GetMenu's caller to add items to.
+// The menu is made held by this, so it and its items are built attached
+// (RootedBuildPlan.txt).
+//
+//////////////////////////////////////////////////////////////////////////
+void CContextMenu::Init(Ptr<CComponent> pComponent, Ptr<CWindowTheme> pTheme, bool bText)
+{
+	PreInit();
+
+	OMallocHeld<CMenuContainer>(mpMenu, pComponent->GetWindow(), pTheme);
+	InitActions(pComponent, bText);
+
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CContextMenu::InitActions(Ptr<CComponent> pComponent, bool bText)
+{
+	mpComponent = pComponent;
 	mbText = bText;
 	if (mbText)
 	{
@@ -46,8 +76,6 @@ void CContextMenu::Init(Ptr<CComponent> pComponent, Ptr<CMenuContainer> pMenu, b
 	}
 	mpClickAction = pComponent->AddInputAction(CIC_ContextMenu, this, &CContextMenu::ClickAction);
 	mpKeyAction = pComponent->AddInputAction(CIC_ContextMenuKey, this, &CContextMenu::KeyAction);
-
-	PostInit();
 }
 
 

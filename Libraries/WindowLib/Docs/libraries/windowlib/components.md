@@ -10,6 +10,35 @@ other images.  How components are sized and placed is in [Layout](layout.md), ho
 A widget made of parts (a button is a grid of border pieces, a face and a label) is *hit as a whole*: it, not its
 parts, has the pointer over it and takes focus ([`CComponent::SetHitAsWhole`]).
 
+## What holds a component
+
+Objects are built attached to the root ([Building attached](../standardlib/objects.md#building-attached)), and a
+component is no exception (`RootedBuildPlan.txt`, finished 2026-12-12):
+
+- A component made with a plain [`OMalloc`] is held by its window from its `Init` until a parent takes it
+  ([`CComponent::AddComponent`] calls [`CWindow::Placed`]), so one built in a local and added later is built attached.
+  The window lets go of those still unplaced at the end of each pass, after the input and after the tick
+  ([`CWindow::ReleaseUnplaced`]); one removed from its parent ([`CComponent::LetGo`]) is held again until then, so a
+  component moved from one parent to another stays attached on the way.
+- A component that its holder made attached ([`OMallocHeld`] into a field, [`OMallocHeldIn`] into a collection) isn't
+  held by its window too, nor a menu let go of by its closing popup ([`CMenuContainer::IsKeptWhenLetGo`]): what owns
+  it keeps it.
+- Menus are made held by what keeps them: [`CMenuBar::CreateMenu`] makes a bar's menu in its item,
+  [`CMenuContainer::AddSubMenu`] a sub menu in its item, [`CComponent::CreateContextMenu`] a context menu in its
+  component.  A menu made first and given to [`CMenuBar::AddMenu`] or [`CComponent::SetContextMenu`] still works.
+- A theme is held by its window for as long as the window lives ([`CWindow::HoldTheme`]; [`CJewelTheme::CreateDarkTheme`]
+  does it).  Held only by the components drawn with it, its nearest way to the root would be the nearest of them, and
+  every move of that one would work out again the distances of all in it, its fonts and glyphs among them.
+- A dialog, a tool window or an application's window, with no other holder, is made with [`OMallocHeldByRoot`] and
+  removed from the root to close it for good; a file chooser shown from a tick is made in a field of the tick.
+
+Holding costs the moves.  A component placed after it was built takes its whole subtree further from the root, and
+that subtree's distances are worked out again; before, a window built in locals was attached once, at the end, which is
+cheap.  On the HCP65 (DRGView, measured against the commit before the plan with the same compiler) making the window
+and painting its first frame went from 346M cycles to 386M; making and painting the file chooser from 400M to 378M,
+and its next tick and closing from 132M to 78M.  The user accepted the window's 40M (2026-12-12).  Building from the top
+down, each container placed before it is filled, didn't help: 418M.
+
 ## Labels
 
 A [`CLabel`] is one line of text in one font.  It is a [`CCanvas`], not a bare component, because the text is drawn

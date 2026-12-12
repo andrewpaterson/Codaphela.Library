@@ -153,6 +153,39 @@ Ptr<CMenuItem> CMenuContainer::AddItem(const char* szText, Ptr<CImageCel> pIcon,
 
 //////////////////////////////////////////////////////////////////////////
 //
+// An item that opens a new empty sub menu, in this menu's theme and
+// style, returned to add items to; the item is the last (GetItem).  The
+// sub menu is made held by its item, so it and its items are built
+// attached (RootedBuildPlan.txt).
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMenuContainer> CMenuContainer::AddSubMenu(const char* szText, Ptr<CImageCel> pIcon)
+{
+	Ptr<CMenuItem>	pItem;
+
+	pItem = AddItem(szText, pIcon);
+	OMallocHeld<CMenuContainer>(pItem->mpSubMenu, mpWindow, mpTheme, mpStyle);
+	pItem->mpSubMenu->mpParentMenu = this;
+	pItem->mpChevron->SetCel(mpStyle->GetChevron());
+	return pItem->mpSubMenu;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A menu closing is let go of by its popup, but what owns it (its bar's
+// item, its item, its context menu or a field) keeps it for the next
+// time, so the window needn't hold it (CComponent::LetGo).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CMenuContainer::IsKeptWhenLetGo(CComponent* pcParent)
+{
+	return IsHeldBesidesChildrenOf(pcParent);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // An item that runs pCommand, with its caption and icon, showing its keys
 // and enabled as it can run (see CMenuItem::SetCommand).
 //

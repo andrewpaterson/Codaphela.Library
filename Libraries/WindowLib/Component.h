@@ -39,6 +39,7 @@ class CObjectWriter;
 class CWindow;
 class CMenuContainer;
 class CContextMenu;
+class CWindowTheme;
 //Input reaches a component through the input actions added to it (see AddInputAction), given by the window's focus.
 //
 //A component can have a context menu (SetContextMenu), opened by the right button or the Menu key, see CContextMenu.
@@ -160,6 +161,8 @@ public:
 			bool				CallInputActions(SComponentInputEvent* psEvent);
 
 			void				SetContextMenu(Ptr<CMenuContainer> pMenu);
+			Ptr<CMenuContainer>	CreateContextMenu(Ptr<CWindowTheme> pTheme);
+	virtual	bool				IsKeptWhenLetGo(CComponent* pcParent);
 			Ptr<CMenuContainer>	GetContextMenu(void);
 			bool				OpenContextMenu(SInt32Vec2 sPosition);
 	virtual	SInt32Vec2			GetContextMenuPosition(void);
@@ -172,6 +175,7 @@ protected:
 			void				SaveLayout(CArrayTemplate<SInt32Vec2>* pasBounds);
 			size				CheckLayout(CArrayTemplate<SInt32Vec2>* pasBounds, size uiIndex, size* puiNumLogged);
 			void				LetGo(Ptr<CComponent> pComponent);
+			bool				IsHeldBesidesChildrenOf(CComponent* pcParent);
 			Ptr<CInputAction>	MallocInputAction(void);
 			void				AddInputAction(Ptr<CInputAction> pAction);
 };

@@ -35,6 +35,7 @@ class CMenuBarItem : public CButton
 {
 CONSTRUCTABLE(CMenuBarItem);
 DESTRUCTABLE(CMenuBarItem);
+friend class CMenuBar;
 protected:
 	Ptr<CMenuBar>		mpMenuBar;
 	Ptr<CMenuContainer>	mpMenu;

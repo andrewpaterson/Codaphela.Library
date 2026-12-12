@@ -153,6 +153,7 @@ void CWindow::Init(const char* szTitle, CNativeWindowFactory* pcFactory, CNative
 	mpOwner = NULL;
 	maOwned.Init();
 	maUnplaced.Init();
+	maThemes.Init();
 	masPosted.Init();
 	masPostedLater.Init();
 	muiPostedBatch = 0;
@@ -250,6 +251,7 @@ void CWindow::Class(void)
 	M_Pointer(mpTextMenuTheme);
 	M_Embedded(maOwned);
 	M_Embedded(maUnplaced);
+	M_Embedded(maThemes);
 	U_Unknown(CArrayMemberCalls, masPosted);
 	U_Unknown(CArrayWindowLaterCalls, masPostedLater);
 	U_Size(muiPostedBatch);
@@ -414,14 +416,20 @@ void CWindow::HoldUnplaced(CComponent* pcComponent)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// An object made for this window that isn't a component, a theme say, is
-// held the same way, until the end of the pass: by then what uses it
-// holds it.  Made first, held, then filled.
+// A theme the window's components are drawn with is held for as long as
+// the window is: made first, held, then filled, so it is built attached,
+// and it stays this near the root.  Held only by its components, its
+// nearest way to the root would be whichever of them is nearest, and
+// each move of that one would work out again the distances of all in it
+// (its fonts and glyphs, a thousand objects), RootedBuildPlan.txt Q5.
 //
 //////////////////////////////////////////////////////////////////////////
-void CWindow::HoldUnplaced(CPointer& pObject)
+void CWindow::HoldTheme(Ptr<CWindowTheme> pTheme)
 {
-	maUnplaced.Add(pObject);
+	if (pTheme.IsNotNull() && !maThemes.Contains(pTheme))
+	{
+		maThemes.Add(pTheme);
+	}
 }
 
 
@@ -466,6 +474,7 @@ void CWindow::ReleaseUnplaced(void)
 
 
 size CWindow::NumUnplaced(void) { return maUnplaced.NumElements(); }
+bool CWindow::IsUnplaced(Ptr<CComponent> pComponent) { return maUnplaced.Contains(pComponent); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -1452,7 +1461,8 @@ void CWindow::SetTextMenu(Ptr<CWindowTheme> pTheme)
 	{
 		return;
 	}
-	pMenu = OMalloc<CMenuContainer>(this, pTheme);
+	OMallocHeld<CContextMenu>(mpTextMenu, this, pTheme, true);
+	pMenu = mpTextMenu->GetMenu();
 	for (i = 0; i < sizeof(asItems) / sizeof(asItems[0]); i++)
 	{
 		if (asItems[i].szText == NULL)
@@ -1464,7 +1474,6 @@ void CWindow::SetTextMenu(Ptr<CWindowTheme> pTheme)
 		pItem->SetShortcut(asItems[i].eCommand);
 		pItem->SetTag((int32)asItems[i].eCommand);
 	}
-	OMallocHeld<CContextMenu>(mpTextMenu, this, pMenu, true);
 }
 
 

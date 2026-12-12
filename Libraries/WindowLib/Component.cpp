@@ -529,10 +529,54 @@ void CComponent::LetGo(Ptr<CComponent> pComponent)
 		mpWindow->GetFocus()->Forget(pComponent);
 	}
 	pComponent->mpParent = NULL;
-	if (pComponent->mpWindow.IsNotNull() && !(pComponent->GetFlags() & OBJECT_FLAGS_FREED) && !(pComponent->mpWindow->GetFlags() & OBJECT_FLAGS_FREED))
+	if (pComponent->mpWindow.IsNotNull() && !(pComponent->GetFlags() & OBJECT_FLAGS_FREED) && !(pComponent->mpWindow->GetFlags() & OBJECT_FLAGS_FREED) && !pComponent->IsKeptWhenLetGo(this))
 	{
 		pComponent->mpWindow->HoldUnplaced(&pComponent);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether this, being let go of by pcParent, is kept attached by what
+// owns it, so its window needn't hold it until the end of the pass (and
+// letting go of it there work out again the distances of all it points
+// to).  No component is unless it says so: a menu is, held by its bar's
+// item, its item or its context menu while its popup comes and goes.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponent::IsKeptWhenLetGo(CComponent* pcParent)
+{
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether something attached other than pcParent's children holds this.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CComponent::IsHeldBesidesChildrenOf(CComponent* pcParent)
+{
+	CArrayBaseObjectPtrE32	apcFroms;
+	size					i;
+	CBaseObject*			pcFrom;
+	bool					bHeld;
+
+	apcFroms.Init();
+	GetHeapFroms(&apcFroms);
+	bHeld = false;
+	for (i = 0; i < apcFroms.NumElements(); i++)
+	{
+		pcFrom = apcFroms.GetPtr(i);
+		if ((pcFrom != (CBaseObject*)&pcParent->maChildren) && pcFrom->IsAttachedToRoot())
+		{
+			bHeld = true;
+			break;
+		}
+	}
+	apcFroms.Kill();
+	return bHeld;
 }
 
 
@@ -1009,6 +1053,25 @@ void CComponent::SetContextMenu(Ptr<CMenuContainer> pMenu)
 	{
 		OMallocHeld<CContextMenu>(mpContextMenu, this, pMenu);
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new empty context menu in pTheme, as SetContextMenu's, returned to
+// add items to.  It is made held by the context menu, so it and its items
+// are built attached (RootedBuildPlan.txt).
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMenuContainer> CComponent::CreateContextMenu(Ptr<CWindowTheme> pTheme)
+{
+	if (mpContextMenu.IsNotNull())
+	{
+		mpContextMenu->RemoveActions();
+		mpContextMenu = NULL;
+	}
+	OMallocHeld<CContextMenu>(mpContextMenu, this, pTheme, false);
+	return mpContextMenu->GetMenu();
 }
 
 

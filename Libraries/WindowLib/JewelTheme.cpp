@@ -217,7 +217,7 @@ Ptr<CWindowTheme> CJewelTheme::CreateDarkTheme(Ptr<CWindow> pWindow, Ptr<CFont> 
 	pWindow->GetColourFormat(&cFormat);
 
 	pTheme = OMalloc<CWindowTheme>(pFont);
-	pWindow->HoldUnplaced(pTheme);
+	pWindow->HoldTheme(pTheme);
 	pTheme->SetButtonImages(CJewelImageGenerator::CreateButtonImages(&cFormat), CJewelImageGenerator::CreateDefaultButtonImages(&cFormat));
 	pTheme->SetSmallButtonImages(CJewelImageGenerator::CreateSmallButtonImages(&cFormat));
 	pTheme->SetToolButtonImages(CJewelImageGenerator::CreateFlatButtonImages(JEWEL_PANEL, JEWEL_HOVER, JEWEL_SEPARATOR, &cFormat));

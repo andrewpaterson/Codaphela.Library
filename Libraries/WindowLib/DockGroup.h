@@ -127,7 +127,7 @@ public:
 	void					CloseMenuOpening(CMenuContainer* pcMenu);
 
 protected:
-	Ptr<CMenuContainer>		CreateMenu(bool bDocuments);
+	void					FillMenu(Ptr<CMenuContainer> pMenu, bool bDocuments);
 	void					StopListening(Ptr<CMenuContainer> pMenu);
 	void					AddMenuItem(Ptr<CMenuContainer> pMenu, EDockMenuItem eItem);
 	size					SlotOf(Ptr<CDockPane> pPane);

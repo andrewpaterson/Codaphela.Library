@@ -43,7 +43,7 @@ Ptr<CWindowTheme> CreateMenuTestTheme(Ptr<CWindow> pWindow, Ptr<CFont> pFont)
 	Ptr<CWindowTheme>	pTheme;
 
 	pTheme = CreateTestTheme(pFont);
-	pWindow->HoldUnplaced(pTheme);
+	pWindow->HoldTheme(pTheme);
 	CJewelTheme::SetImages(pTheme, pWindow);
 	pTheme->SetMenuStyle(OMalloc<CMenuStyle>(pTheme));
 	return pTheme;
@@ -170,27 +170,25 @@ void CreateTestMenus(Ptr<CWindow> pWindow, STestMenus* psMenus)
 	psMenus->pTheme = CreateMenuTestTheme(pWindow, GenerateMenuFont(pWindow));
 	psMenus->pStyle = psMenus->pTheme->GetMenuStyle();
 
-	psMenus->pRecent = OMalloc<CMenuContainer>(pWindow, psMenus->pTheme);
-	psMenus->pRecent->AddItem("One");
-	psMenus->pRecent->AddItem("Two");
-
-	psMenus->pFile = OMalloc<CMenuContainer>(pWindow, psMenus->pTheme);
+	//Made held by the bar and the File menu's item (CMenuBar::CreateMenu, CMenuContainer::AddSubMenu).
+	psMenus->pBar = OMalloc<CMenuBar>(pWindow, psMenus->pTheme);
+	psMenus->pFile = psMenus->pBar->CreateMenu("File");
+	psMenus->pFileItem = psMenus->pBar->GetItem(0);
 	psMenus->pFile->AddItem("New", ReadDarkForestCel("Pine.png", &cHelper));
 	psMenus->pFile->AddItem("Open", ReadDarkForestCel("Wolf.png", &cHelper));
-	psMenus->pFile->AddItem("Recent", NULL, psMenus->pRecent);
+	psMenus->pRecent = psMenus->pFile->AddSubMenu("Recent");
+	psMenus->pRecent->AddItem("One");
+	psMenus->pRecent->AddItem("Two");
 	psMenus->pFile->AddSeparator();
 	psMenus->pFile->AddItem("Exit", ReadDarkForestCel("Moon.png", &cHelper));
 
-	psMenus->pEdit = OMalloc<CMenuContainer>(pWindow, psMenus->pTheme);
+	psMenus->pEdit = psMenus->pBar->CreateMenu("Edit");
+	psMenus->pEditItem = psMenus->pBar->GetItem(1);
 	psMenus->pEdit->AddItem("Undo");
 	psMenus->pEdit->AddItem("Redo");
 	psMenus->pEdit->AddSeparator();
 	psMenus->pEdit->AddItem("Copy");
 	psMenus->pEdit->AddItem("Paste");
-
-	psMenus->pBar = OMalloc<CMenuBar>(pWindow, psMenus->pTheme);
-	psMenus->pFileItem = psMenus->pBar->AddMenu("File", psMenus->pFile);
-	psMenus->pEditItem = psMenus->pBar->AddMenu("Edit", psMenus->pEdit);
 
 	pGrid = OMalloc<CGridContainer>(pWindow);
 	pWindow->SetContainer(pGrid);
@@ -725,6 +723,82 @@ void TestMenuBarFrames(void)
 	AssertTrue(ORoot()->RemoveAll());
 	AssertSize(2, gcObjects.NumMemoryIndexes());
 	cFileUtil.RemoveDir(szDirectory);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Menus made held by what keeps them (a bar's CreateMenu, AddSubMenu, a
+// context menu made with a theme) are built attached, so the window
+// holds none of them (RootedBuildPlan.txt), nor, opened and closed
+// again, any menu something else attached holds: closing one lets it go
+// from its popup.  A menu given to AddMenu, made with a plain OMalloc,
+// is held by the window until it is added.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestMenuHeldMenus(void)
+{
+	Ptr<CWinRefWindowFactory>	pNativeFactory;
+
+	{
+		Ptr<CWindow>			pTestWindow;
+		STestMenus				sMenus;
+		Ptr<CMenuContainer>		pPlain;
+		Ptr<CMenuBarItem>		pPlainItem;
+		CPointer				pNull;
+
+		pNativeFactory = OMalloc<CWinRefWindowFactory>(&gcMemoryAllocator, 300, 200, (char*)NULL);
+		pTestWindow = OMallocHeldByRoot<CWindow>("Held Menus", &pNativeFactory, pNull, pNull, CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+		CreateTestMenus(pTestWindow, &sMenus);
+		AssertSize(0, pTestWindow->NumUnplaced());
+		AssertTrue(sMenus.pFile->IsAttachedToRoot());
+		AssertTrue(sMenus.pRecent->IsAttachedToRoot());
+		AssertString("Recent", sMenus.pFile->GetItem(2)->GetText());
+		AssertTrue(sMenus.pFile->GetItem(2)->GetSubMenu() == sMenus.pRecent);
+
+		sMenus.pBelow->CreateContextMenu(sMenus.pTheme)->AddItem("Context");
+		AssertTrue(sMenus.pBelow->GetContextMenu()->IsAttachedToRoot());
+		AssertSize(0, pTestWindow->NumUnplaced());
+
+		pPlain = OMalloc<CMenuContainer>(pTestWindow, sMenus.pTheme);
+		pPlain->AddItem("Plain");
+		AssertSize(1, pTestWindow->NumUnplaced());
+		pPlainItem = sMenus.pBar->AddMenu("Plain", pPlain);
+		AssertSize(1, pTestWindow->NumUnplaced());
+		pTestWindow->ReleaseUnplaced();
+		AssertSize(0, pTestWindow->NumUnplaced());
+		AssertTrue(pPlain->IsAttachedToRoot());
+
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		sMenus.pBar->OpenMenu(sMenus.pFileItem, false);
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		AssertTrue(sMenus.pFile->IsOpen());
+		sMenus.pBar->CloseMenu();
+		AssertFalse(sMenus.pFile->IsOpen());
+		AssertFalse(pTestWindow->IsUnplaced(sMenus.pFile));
+		sMenus.pBar->OpenMenu(pPlainItem, false);
+		pTestWindow->Layout();
+		pTestWindow->Paint();
+		sMenus.pBar->CloseMenu();
+		AssertFalse(pTestWindow->IsUnplaced(pPlain));
+		AssertFalse(pTestWindow->IsUnplaced(sMenus.pFile));
+		pTestWindow->ReleaseUnplaced();
+		AssertTrue(pPlain->IsAttachedToRoot());
+		AssertTrue(sMenus.pFile->IsAttachedToRoot());
+
+		pPlain = NULL;
+		pPlainItem = NULL;
+		sMenus.Kill();
+		ORoot()->Remove(pTestWindow);
+		pTestWindow = NULL;
+	}
+
+	pNativeFactory = NULL;
+	AssertSize(0, gcObjects.NumFreeObjects());
+	AssertTrue(ORoot()->RemoveAll());
+	AssertSize(2, gcObjects.NumMemoryIndexes());
 }
 
 
@@ -2573,6 +2647,7 @@ void TestMenu(void)
 	TestMenuPopupMaximumHeight();
 	TestMenuBarNarrow();
 	TestMenuScrolls();
+	TestMenuHeldMenus();
 
 	ObjectsFlush();
 	ObjectsKill();

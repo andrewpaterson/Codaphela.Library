@@ -35,6 +35,7 @@ void CMenuBar::Init(Ptr<CWindow> pWindow, Ptr<CWindowTheme> pTheme)
 	CGridContainer::Init(pWindow);
 	//As tall as its buttons need, unless a desired height is set; it is usually stretched across its parent.
 	SetSizedByContent(true);
+	mpTheme = pTheme;
 	mpStyle = pTheme->GetMenuStyle();
 	maItems.Init();
 	mpOpenItem = NULL;
@@ -66,6 +67,7 @@ void CMenuBar::Class(void)
 {
 	CGridContainer::Class();
 
+	M_Pointer(mpTheme);
 	M_Pointer(mpStyle);
 	M_Pointer(mpBackgroundDraw);
 	M_Pointer(mpBackground);
@@ -122,6 +124,27 @@ Ptr<CMenuBarItem> CMenuBar::AddMenu(const char* szText, Ptr<CMenuContainer> pMen
 	mpButtons->AddComponent(pItem);
 	maItems.Add(pItem);
 	return pItem;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A new empty menu after the others, in the bar's theme, to add items
+// to.  It is made held by its item, so it and what is added to it are
+// built attached (RootedBuildPlan.txt): a menu made first and given to
+// AddMenu is held by its window until then, and letting go of it works
+// out again the distances of all in it.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CMenuContainer> CMenuBar::CreateMenu(const char* szText, Ptr<CImageCel> pIcon)
+{
+	Ptr<CMenuBarItem>	pItem;
+
+	pItem = OMallocHeldIn<CMenuBarItem>(&maItems, mpWindow, Ptr<CMenuBar>(this), mpStyle, Ptr<CMenuContainer>(), szText, pIcon);
+	OMallocHeld<CMenuContainer>(pItem->mpMenu, mpWindow, mpTheme, mpStyle);
+	pItem->mpMenu->SetMenuBar(this);
+	mpButtons->AddComponent(pItem);
+	return pItem->mpMenu;
 }
 
 

@@ -100,7 +100,8 @@ protected:
 	int32						miTickDepth;  //Its tick is running (not a script's), for ShowModal to say it is called from a tick.
 	bool						mbKeepsActive;  //It stays active when the platform's focus leaves it (SetKeepsActive).
 	CArray<CWindow>				maOwned;  //Tool windows shown over this one, run by its loop.
-	CArrayObject				maUnplaced;  //Components made for it and not yet in a parent, and other objects made for it (a theme), held so they're built attached (HoldUnplaced).
+	CArrayObject				maUnplaced;  //Components made for it and not yet in a parent, held so they're built attached (HoldUnplaced).
+	CArrayObject				maThemes;  //Held for as long as the window is (HoldTheme).
 	CComponentEvent<CWindow>	mcClosed;  //A tool window was closed by the platform, Alt+F4 say.
 	CComponentEvent<CWindow>	mcOwnedShown;  //A tool window was shown over this one (ShowOwned): it is the source.
 	CComponentEvent<CWindow>	mcOwnedClosed;  //A tool window over this one closed (CloseOwned): it is the source.
@@ -229,10 +230,11 @@ public:
 	Ptr<CMenuContainer>		GetTextMenu(void);
 	void					PopupClosed(Ptr<CComponent> pContent) override;
 	void					HoldUnplaced(CComponent* pcComponent);
-	void					HoldUnplaced(CPointer& pObject);
+	void					HoldTheme(Ptr<CWindowTheme> pTheme);
 	void					Placed(Ptr<CComponent> pComponent);
 	void					ReleaseUnplaced(void);
 	size					NumUnplaced(void);
+	bool					IsUnplaced(Ptr<CComponent> pComponent);
 	CComponentInput*		GetComponentInput(void) const;
 	void					SetCommands(Ptr<CCommandSet> pCommands);
 	Ptr<CCommandSet>		GetCommands(void) const;

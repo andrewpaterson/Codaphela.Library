@@ -70,6 +70,8 @@ public:
 
 	Ptr<CMenuItem>		AddItem(const char* szText, Ptr<CImageCel> pIcon = NULL, Ptr<CMenuContainer> pSubMenu = NULL);
 	Ptr<CMenuItem>		AddItem(Ptr<CCommand> pCommand);
+	Ptr<CMenuContainer>	AddSubMenu(const char* szText, Ptr<CImageCel> pIcon = NULL);
+	bool				IsKeptWhenLetGo(CComponent* pcParent) override;
 	int32				AddSeparator(void);
 	void				RemoveAllItems(void);  //And the separators.
 	size				NumItems(void);

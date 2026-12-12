@@ -78,6 +78,30 @@ object in it.  Objects are held by objects reachable from the root, through poin
 [`CIndex`]).  An object with no more natural holder (a dialog, say) is made with [`OMalloc`] and added to the root,
 and removed from it when it is time for it to go.
 
+### Building attached
+
+Memory is managed on the understanding that objects are attached to the root; one held only from the stack is
+temporary, or an anomaly.  An object made with [`OMalloc`] is held only by the [`Ptr`] it is returned in until
+something attached takes it, so everything its `Init` makes, and every pointer let go of while it is built, is changed
+in an unattached graph.  Three forms hold it before its `Init` runs, so it is built attached (WindowLib's
+`RootedBuildPlan.txt`, step 1):
+
+| Form | Holds the new object in |
+|---|---|
+| [`OMallocHeld`]`<T>(mpX, ...)` | `mpX`, a [`Ptr`] field of an attached object |
+| [`OMallocHeldIn`]`<T>(&maX, ...)` | `maX`, an attached collection (a [`CArray`]) |
+| [`OMallocHeldByRoot`]`<T>(...)` | the root, for an object with no other holder; [`CRoot::Remove`] lets it go |
+
+[`OMallocHeldIn`] isn't an overload of [`OMallocHeld`]: given both, the 65 compilers chose the `CPointer&` form for a
+pointer and refused it as not an lvalue.
+
+[`CObjects::SetCountUnrooted`] counts the heap pointers changed inside objects not attached to the root, the walks
+they cost ([`CObjects::NumUnrootedRemovals`], [`CObjects::NumUnrootedWalked`]) and the classes they were in
+([`CObjects::GetUnrootedClasses`]).  Pointers let go of while a batch is freed aren't counted, nor those while
+[`CObjects::PauseCountUnrooted`] is set, for a test of objects held from the stack on purpose.  TestWindowLib counts
+from its theme test on and asserts none, and `HCP65IDERef` prints the count at its end, where the IDE checks fail on
+it, so a graph built unattached is found where it is made.
+
 Every object has a distance to the root ([`CBaseObject::GetDistToRoot`]): the fewest heap pointers from the root to
 it.  The root's is 0.  The other values are:
 

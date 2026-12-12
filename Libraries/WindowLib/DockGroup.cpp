@@ -449,29 +449,28 @@ void CDockGroup::SetActive(bool bActive)
 // The window position menu of the group's documents (bDocuments) or
 // tools, shared by their tabs.  A document's has Float, Dock, Close and
 // Close Multiple, with Close All, Close Others, Close Unmodified and Close
-// to the Left and Right, as IntelliJ's tabs; a tool's the rest.
+// to the Left and Right, as IntelliJ's tabs; a tool's the rest.  pMenu
+// is new and empty, made held in its field (RootedBuildPlan.txt).
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CMenuContainer> CDockGroup::CreateMenu(bool bDocuments)
+void CDockGroup::FillMenu(Ptr<CMenuContainer> pMenu, bool bDocuments)
 {
-	Ptr<CMenuContainer>	pMenu;
 	Ptr<CMenuContainer>	pClose;
 
-	pMenu = OMalloc<CMenuContainer>(mpWindow, mpManager->GetTheme());
 	AddMenuItem(pMenu, DMI_Float);
 	AddMenuItem(pMenu, DMI_Dock);
 	if (bDocuments)
 	{
 		pMenu->AddSeparator();
 		AddMenuItem(pMenu, DMI_Close);
-		pClose = OMalloc<CMenuContainer>(mpWindow, mpManager->GetTheme());
+		pClose = pMenu->AddSubMenu(gaszDockMenuItems[DMI_CloseMultiple]);
+		pMenu->GetItem(pMenu->NumItems() - 1)->SetTag(DMI_CloseMultiple);
 		AddMenuItem(pClose, DMI_CloseAll);
 		AddMenuItem(pClose, DMI_CloseOthers);
 		AddMenuItem(pClose, DMI_CloseUnmodified);
 		AddMenuItem(pClose, DMI_CloseLeft);
 		AddMenuItem(pClose, DMI_CloseRight);
 		pClose->GetOpeningEvent()->Add(this, &CDockGroup::CloseMenuOpening);
-		pMenu->AddItem(gaszDockMenuItems[DMI_CloseMultiple], NULL, pClose)->SetTag(DMI_CloseMultiple);
 		if (mpManager->GetState()->GetListener())
 		{
 			mpManager->GetState()->GetListener()->DocumentMenuCreated(pMenu);
@@ -485,7 +484,6 @@ Ptr<CMenuContainer> CDockGroup::CreateMenu(bool bDocuments)
 	}
 	pMenu->GetOpeningEvent()->Add(this, &CDockGroup::MenuOpening);
 	pMenu->GetItemClickEvent()->Add(this, &CDockGroup::MenuItemClicked);
-	return pMenu;
 }
 
 
@@ -538,13 +536,15 @@ Ptr<CMenuContainer> CDockGroup::GetMenu(Ptr<CDockPane> pPane)
 	{
 		if (mpDocumentMenu.IsNull())
 		{
-			mpDocumentMenu = CreateMenu(true);
+			OMallocHeld<CMenuContainer>(mpDocumentMenu, mpWindow, mpManager->GetTheme());
+			FillMenu(mpDocumentMenu, true);
 		}
 		return mpDocumentMenu;
 	}
 	if (mpToolMenu.IsNull())
 	{
-		mpToolMenu = CreateMenu(false);
+		OMallocHeld<CMenuContainer>(mpToolMenu, mpWindow, mpManager->GetTheme());
+		FillMenu(mpToolMenu, false);
 	}
 	return mpToolMenu;
 }

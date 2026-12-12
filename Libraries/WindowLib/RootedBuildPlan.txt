@@ -1,6 +1,4 @@
-Status: in progress 2026-12-12 — steps 0-5 built, 6 measured: TestWindowLib and the IDE checks count no unrooted removals; Q5 found
-Next: step 6's write-up (components.md, objects.md, windows.md, DRGViewPlan D-5) once Q5 is answered
-Waiting on the user: Q5
+Status: finished 2026-12-12 — steps 0-6 built and measured, Q1-Q5 answered; written up in components.md ("What holds a component") and objects.md ("Building attached"); kept as the record the code cites
 
 Rooted Build Plan
 =================
@@ -102,7 +100,7 @@ Progress
     bar buttons, splits' sashes) stays attached on the way.  8,921 removals after this step alone.
   - Steps 3 and 4 in WindowLib and its tests: 265 "mpX = OMalloc<T>(...)" in WindowLib became OMallocHeld<T>(mpX, ...);
     the 282 test objects added to the root after OMalloc became OMallocHeldByRoot, and the dialogs, layouts and mixers
-    the tests held only in locals are rooted; a theme is held by its window (HoldUnplaced(CPointer&)) as CJewelTheme
+    the tests held only in locals are rooted; a theme is held by its window (HoldUnplaced(CPointer&), HoldTheme since Q5) as CJewelTheme
     and the menu tests make it; CDockMover's floating windows are made into the state's array.
   - TestWindowLib now turns the count on and asserts zero (TestNoUnrootedBuilds): 0 removals.
   - Step 3 outside CommonLibraries: the same rewrite in HCP65-IDE (353 fields, 1 rooted), LogiCim (49 fields, 40 rooted)
@@ -115,7 +113,8 @@ Progress
     it; 14 checks found the IDE's last unrooted dialogs (Introduce Variable and the like, New, Save as Template,
     project Properties), now made held.  The six debugger checks that fail (debug-frames, debug-coprocessor,
     debug-coprocessors-two, profile-coprocessor, -reloaded, profile-coprocessors-two) get no debugging session or
-    read another value: not looked into, not this plan's.  A component already attached when CComponent::Init runs
+    read another value (looked into after: COPROC.DRV wasn't built, and debug-frames read an uninitialised local
+    the command line's start-up changed; all 808 checks pass).  A component already attached when CComponent::Init runs
     (made with OMallocHeld) isn't held by its window too.  DRGView's chooser is held in the tick's mpChooser.
     DRGView on the HCP65 (the test's own counts; before this plan, with IsStillHeld):
                                           before    now
@@ -125,6 +124,23 @@ Progress
     The chooser is the same with IsStillHeld turned off (442.1M against 442.5M for ShowChooser): the shortcut no
     longer matters there.  ShowChooser: FileChooser::Init 197M (FromRemoved 32M of it, was 762M), ShowModal 175M,
     freeing it 65M (was 48M walking it while the stack held it, then 61M freeing it).
+  - Q5, what the window let go of in DRGView's first pass: 5 buttons, 3 menus, 3 fill containers, a scroll pane, a
+    popup, a label, a form.  Menus made held (CMenuBar::CreateMenu, CMenuContainer::AddSubMenu,
+    CComponent::CreateContextMenu, the dock group's and the window's text menu) and a menu closing not held again
+    (CMenuContainer::IsKeptWhenLetGo; only menus: docking's title bars and sashes need the hold through the pass)
+    halved ReleaseUnplaced (59M to 29M), but the first frame went to 418M: the bar now carried its menus when it was
+    placed.  The cost was mostly the theme: read before the window, held only by the components drawn with it, its
+    nearest way to the root was the nearest of them, and every move of that one worked out again its fonts' and
+    glyphs' distances (about 1,000 objects).  CWindow::HoldTheme keeps a theme for the window's life (CJewelTheme,
+    DRGView, the HCP65's WindowTest); ReleaseUnplaced 15M.  Building from the top down was 690M with the theme
+    unheld, 418M held.  Measured against the commit before the plan (44f4ea2a6, HCP65 3f9d95ac) in snapshots with
+    paths of the same length and today's TestHCP65Lib:
+                                          before    now
+        the window and the first frame     346M     386M
+        the chooser made and painted       400M     378M
+        its next tick and closing          132M      78M
+    What's left of the window's 40M is placing: a component placed after it was built takes its subtree further from
+    the root, worked out again, where a window built in locals was attached once at the end.  The user accepted it.
 
 
 Not in this plan
@@ -141,7 +157,8 @@ Questions
 ---------
 
 Q1-Q4 answered by the user on 2026-12-12: Q1 (a), Q2 (a), Q3 (a) named OMallocHeld, Q4 (a) as an option of CObjects.
-Q5 found while measuring (step 6), open.
+Q5 found while measuring (step 6): (a) and (c) built, then the user chose (b), accepting what was left, with the
+window keeping its themes (2026-12-12).
 
 Q5  The window's hold costs DRGView's first frame 54M (346M to 400M).  A component in the window's unplaced set is
     two steps from the window, so it becomes the nearest way to the root of much of what it points to (its items,
@@ -156,6 +173,7 @@ Q5  The window's hold costs DRGView's first frame 54M (346M to 400M).  A compone
         is dearer by its menus.
     (c) LetGo doesn't hold a component that has another holder than its parent (a menu its bar keeps).  Only the
         let-go part; the first release stays.
+    Answer: (a) and (c) for menus, measured (above); then (b), with CWindow::HoldTheme.
 
 Q1  How components are attached while they're built.
     (a) Recommended: the window holds them until placed (step 2).  CComponent::Init and CComponent::AddComponent change;
@@ -182,3 +200,8 @@ Q4  Whether an unrooted walk is reported.
         programs.  Answer: this, the counting an option of CObjects.
     (b) Also logged in Debug builds of programs, above some number of objects, as the anomaly the rule says it is.
     (c) Only measured in this plan, not kept.
+
+
+Finished 2026-12-12: written up in Docs/libraries/windowlib/components.md ("What holds a component") and
+StandardLib's Docs/libraries/standardlib/objects.md ("Building attached").  Kept as the record the code cites; not
+added to.
