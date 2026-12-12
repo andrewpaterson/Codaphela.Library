@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0 to 6 built (the stroke builder, its callers, one cubic, ellipse arcs, leftovers)
-Next: step 7, BlendCoverage's accessor
+Status: in progress 2026-12-12 — steps 0 to 7 built (the stroke builder, its callers, one cubic, ellipse arcs, leftovers)
+Next: the 65 suites (after step 7), then step 8, images.md
 Waiting on the user: Q7 (lines meeting in a T)
 
 Stroke plan
@@ -129,7 +129,7 @@ Steps
    joins and crossings are even where they were bright (JewelLineIcons 42 pixels, NodeEditor 247, Flowchart 6, all
    within 47 of 255); the shape keys look the same.  TestWindowLib's frames with a tick or the diff view's arrows
    (CheckBoxFrames 0 to 3, DialogFrames 1 and 2, DiffView Frame0) differ by at most 14 pixels each and were written
-   again.  TestWindowLib 26,211 tests, 0 failed (Release x64); the IDE built Release x64 and its docs-preview checks
+   again.  TestWindowLib 26,238 tests, 0 failed (Release x64); the IDE built Release x64 and its docs-preview checks
    (one draws a mermaid flowchart), 0 failed; the WindowInputTester built.  SupportLib is as step 5 ran it.
 
 4a. LogiCim's chained lines as polylines (S7, Q5).  CComponentShapes::AddPolyline(asPoints, uiNumPoints, bClosed,
@@ -142,8 +142,8 @@ Steps
    Release.
    Built 2026-12-12 (LogiCim a2c6528): AddPolyline closed is a border only polygon, open a CS_Polyline.
    Polylines: AndGateView's bracket (AddAndShapes, so NAND's and Logic74View's too), RCFilterView's diode leads,
-   ClockView's wave (its five lines were always one colour), SelectionEdit's box and WirePullEdit's two lines.  PullView,
-   PowerSourceView, SplitterView and the rest meet in a T or not at all (Q7).  Ten renders changed at the corners only
+   ClockView's wave (its five lines were always one colour), SelectionEdit's box and WirePullEdit's two lines.
+   PullView, PowerSourceView, SplitterView and the rest meet in a T or not at all (Q7).  Ten renders changed at the corners only
    (the bracket's corner lost the darker pixel the double blend left; Logic74Parts 260 pixels, the rest 20 to 60, all
    within 64 of 255) and were written again.  TestComponentShapesPolyline in TestGateViews.  TestLogicimLib 18,223
    tests, 0 failed (Release x64); LogiCim built Release and its checks, 0 failed.
@@ -183,6 +183,8 @@ Steps
 7. BlendCoverage's accessor (S5, Q3).  CImageDraw makes its opacity, red, green and blue byte accessor the first time
    it blends and keeps it until Kill, rather than making and killing one for every path.  The two coverage walks stay
    two: their blends differ on purpose (images.md's Decisions say so).  TestImageDraw unchanged.
+   Built 2026-12-12: mpcBlendAccessor, as mpcAccessor is kept (the image mustn't change format under a CImageDraw).
+   TestSupportLib 99,793, TestWindowLib 26,238 and TestGerberLib 3,457 tests, 0 failed (Release x64).
 
 8. images.md: the stroke builder, its caps and joins, "a line of several pieces is one path" in Decisions, the
    diagram (added 2026-12-10) with the builder in it, and the "never another arc flattener" decision reworded: circular

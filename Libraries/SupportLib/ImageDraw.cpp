@@ -16,6 +16,7 @@ void CImageDraw::Init(CImage* pcImage)
 
 	mpcImage = pcImage;
 	mpcAccessor = NULL;
+	mpcBlendAccessor = NULL;
 
 	cColour.Init(1.0f, 1.0f, 1.0f);
 	SetColour(&cColour);
@@ -35,6 +36,11 @@ void CImageDraw::Kill(void)
 	{
 		mpcAccessor->Kill();
 		mpcAccessor = NULL;
+	}
+	if (mpcBlendAccessor)
+	{
+		mpcBlendAccessor->Kill();
+		mpcBlendAccessor = NULL;
 	}
 	mcRasteriser.Kill();
 	mpcImage = NULL;
@@ -498,7 +504,6 @@ bool CImageDraw::DrawRoundedRectangle(float64 fLeft, float64 fTop, float64 fRigh
 bool CImageDraw::BlendCoverage(void)
 {
 	CImageAccessorCreator	cCreator;
-	CImageAccessor*			pcAccessor;
 	uint8					auiSource[4];  //Opacity, red, green then blue.
 	uint8*					puiDest;
 	uint8*					puiCoverage;
@@ -512,9 +517,12 @@ bool CImageDraw::BlendCoverage(void)
 	auiSource[2] = (uint8)(mfGreen * 255.0f + 0.5f);
 	auiSource[3] = (uint8)(mfBlue * 255.0f + 0.5f);
 
-	cCreator.Init(mpcImage);
-	cCreator.AddAccess(IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, PT_uint8);
-	pcAccessor = cCreator.CreateAndKill();
+	if (mpcBlendAccessor == NULL)
+	{
+		cCreator.Init(mpcImage);
+		cCreator.AddAccess(IMAGE_OPACITY, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, PT_uint8);
+		mpcBlendAccessor = cCreator.CreateAndKill();
+	}
 
 	puiCoverage = mcRasteriser.GetCoverage();
 	iWidth = mcRasteriser.GetWidth();
@@ -525,13 +533,12 @@ bool CImageDraw::BlendCoverage(void)
 			uiCoverage = puiCoverage[(lsize)y * iWidth + x];
 			if (uiCoverage > 0)
 			{
-				puiDest = (uint8*)pcAccessor->Get(mcRasteriser.GetLeft() + (int)x, mcRasteriser.GetTop() + (int)y);
+				puiDest = (uint8*)mpcBlendAccessor->Get(mcRasteriser.GetLeft() + (int)x, mcRasteriser.GetTop() + (int)y);
 				BlendStraightOverPixel(puiDest, auiSource, uiCoverage);
-				pcAccessor->Set(mcRasteriser.GetLeft() + (int)x, mcRasteriser.GetTop() + (int)y, puiDest);
+				mpcBlendAccessor->Set(mcRasteriser.GetLeft() + (int)x, mcRasteriser.GetTop() + (int)y, puiDest);
 			}
 		}
 	}
-	pcAccessor->Kill();
 	return true;
 }
 

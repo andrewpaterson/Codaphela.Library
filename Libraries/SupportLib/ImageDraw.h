@@ -19,6 +19,7 @@ class CImageDraw
 protected:
 	CImage*					mpcImage;
 	CImageAccessor*			mpcAccessor;
+	CImageAccessor*			mpcBlendAccessor;  //Opacity, red, green and blue bytes, made the first time an anti-aliased shape is blended.
 	SImageColour			msColour;
 	float32					mfOpacity;  //The colour's channels, kept for drawing anti-aliased edges.
 	float32					mfRed;
