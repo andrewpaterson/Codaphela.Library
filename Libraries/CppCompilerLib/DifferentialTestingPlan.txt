@@ -1,6 +1,6 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-31 answered and 28-29 built; findings 1-14 fixed, 15 open
-Next: set g's first night; question 32's answer
-Waiting on the user: question 32 (whether to fix finding 15)
+Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-32 answered and 28-29 built; findings 1-14 fixed, 15 open
+Next: fix finding 15 (question 32), then set g's first night
+Waiting on the user: go-ahead to build question 32's answer
 
 Differential testing of the compiler against g++
 ================================================
@@ -481,7 +481,7 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     chosen; that holds for a temporary of the class and, since finding 12's fix, of a class derived from it, but not
     for one a converting constructor makes.  One of the generator's 600 programs meets it.  Recommended: fix it,
     keeping the MSVC allowance (ranking const T& first for such a temporary too).  The other: leave it open, as it
-    is rare and refused rather than wrong code.
+    is rare and refused rather than wrong code.  Answered 2026-12-12: fix it, keeping the MSVC allowance.
 
 Status
 ------
