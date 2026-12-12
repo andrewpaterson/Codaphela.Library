@@ -21,13 +21,8 @@ Microsoft Windows is Copyright Microsoft Corporation
 
 ** ------------------------------------------------------------------------ **/
 #ifdef __LIBC65__
+#include <time.h>		//Libc65's: the HCP65 kernal's timer's ticks, __TimeKernalTicks.
 #include "Timer.h"
-
-
-//Libc65's (time.cpp): the HCP65 kernal's timer's ticks, 256 a second, 0 where there is no kernal.
-extern "C" unsigned long	__TimeKernalTicks(void) noexcept;
-
-#define TIMER_65_TICKS_PER_SECOND	256
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -39,7 +34,7 @@ extern "C" unsigned long	__TimeKernalTicks(void) noexcept;
 //////////////////////////////////////////////////////////////////////////
 int64 GetDebugTickCount()
 {
-	return ((int64)__TimeKernalTicks() * 1000) / TIMER_65_TICKS_PER_SECOND;
+	return ((int64)__TimeKernalTicks() * 1000) / __TIME_KERNAL_TICKS_PER_SECOND;
 }
 
 
@@ -49,7 +44,7 @@ int64 GetDebugTickCount()
 //////////////////////////////////////////////////////////////////////////
 int64 GetDebugMicroseconds()
 {
-	return ((int64)__TimeKernalTicks() * 1000000) / TIMER_65_TICKS_PER_SECOND;
+	return ((int64)__TimeKernalTicks() * 1000000) / __TIME_KERNAL_TICKS_PER_SECOND;
 }
 
 
