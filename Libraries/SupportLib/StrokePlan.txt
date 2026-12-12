@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0 to 3 built (the pictures, the stroke builder, CGeometryMap and CImageDraw on it)
-Next: step 4, every line of several pieces as one path
+Status: in progress 2026-12-12 — steps 0 to 3 and 5 built (pictures, stroke builder, CGeometryMap and CImageDraw on it, one cubic)
+Next: step 4, every line of several pieces as one path (step 5 first, as PaintLink uses it)
 
 Stroke plan
 ===========
@@ -137,6 +137,10 @@ Steps
    tolerance, CArrayTemplate<SFloat64Vec2>*) gives the points CubicTo adds now (same count rule, same points, so
    DiffDividerDraw and TestVectorPath don't change); CubicTo calls it, PaintLink uses it.  CubicTo's comment and
    VECTOR_PATH_CUBIC_TOLERANCE's say the tolerance is in the path's units (Q2).
+   Built 2026-12-12, before step 4: FlattenVectorCubic appends the points after the start, the end exactly, and its
+   points are VectorCubicPoint's.  TestVectorPathFlattenCubic: CubicTo's points, appended, the end exact, a tolerance
+   in the points' units.  TestSupportLib 99,679, TestWindowLib 26,239 (DiffDividerDraw's tests; its pictures the same
+   bytes) and TestGerberLib 3,457 tests, 0 failed (Release x64); StrokesImageDraw.png's cubic band unchanged.
 
 5a. Ellipse arcs flattened in SupportLib (S8, Q6).  VectorEllipseArcPoints(centre, x and y radii, start angle, sweep,
    tolerance, CArrayTemplate<SFloat64Vec2>*) in VectorShapes.h, beside FlattenVectorCubic: CCircuitPainter's rule

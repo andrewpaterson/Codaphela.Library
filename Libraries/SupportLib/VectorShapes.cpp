@@ -691,3 +691,46 @@ void VectorCubicPoint(SFloat64Vec2* psDest, SFloat64Vec2* psStart, SFloat64Vec2*
 	psDest->Init(fStart * psStart->x + fControl1 * psControl1->x + fControl2 * psControl2->x + fEnd * psEnd->x, fStart * psStart->y + fControl1 * psControl1->y + fControl2 * psControl2->y + fEnd * psEnd->y);
 }
 
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The points after psStart of straight edges along a cubic Bezier curve
+// no further than fTolerance from it, appended to pasPoints; the last is
+// psEnd exactly.  How many edges is Wang's formula: the square root of
+// 3/4 of the larger second difference of the control points over the
+// tolerance, at least one and at most VECTOR_PATH_MAX_CUBIC_LINES.  The
+// tolerance is in the points' units.
+//
+//////////////////////////////////////////////////////////////////////////
+void FlattenVectorCubic(SFloat64Vec2* psStart, SFloat64Vec2* psControl1, SFloat64Vec2* psControl2, SFloat64Vec2* psEnd, float64 fTolerance, CArrayTemplate<SFloat64Vec2>* pasPoints)
+{
+	float64		fX;
+	float64		fY;
+	float64		fDifference1;
+	float64		fDifference2;
+	size		uiLines;
+	size		i;
+
+	fX = psStart->x - 2 * psControl1->x + psControl2->x;
+	fY = psStart->y - 2 * psControl1->y + psControl2->y;
+	fDifference1 = sqrt(fX * fX + fY * fY);
+	fX = psControl1->x - 2 * psControl2->x + psEnd->x;
+	fY = psControl1->y - 2 * psControl2->y + psEnd->y;
+	fDifference2 = sqrt(fX * fX + fY * fY);
+	uiLines = (size)ceil(sqrt(0.75 * ((fDifference1 > fDifference2) ? fDifference1 : fDifference2) / fTolerance));
+	if (uiLines < 1)
+	{
+		uiLines = 1;
+	}
+	else if (uiLines > VECTOR_PATH_MAX_CUBIC_LINES)
+	{
+		uiLines = VECTOR_PATH_MAX_CUBIC_LINES;
+	}
+
+	for (i = 1; i < uiLines; i++)
+	{
+		VectorCubicPoint(pasPoints->Add(), psStart, psControl1, psControl2, psEnd, (float64)i / (float64)uiLines);
+	}
+	*pasPoints->Add() = *psEnd;
+}

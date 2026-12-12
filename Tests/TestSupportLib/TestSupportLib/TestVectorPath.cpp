@@ -107,6 +107,66 @@ void TestVectorPathCubic(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// FlattenVectorCubic gives the points CubicTo adds, appended after what
+// the array holds, the last the end exactly.  Its tolerance is in the
+// points' units: the arch ten times bigger with ten times the tolerance
+// is as many edges.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathFlattenCubic(void)
+{
+	CVectorPath						cPath;
+	CArrayTemplate<SFloat64Vec2>	asPoints;
+	SFloat64Vec2					sStart;
+	SFloat64Vec2					sControl1;
+	SFloat64Vec2					sControl2;
+	SFloat64Vec2					sEnd;
+	size							i;
+
+	sStart.Init(0, 0);
+	sControl1.Init(0, 100);
+	sControl2.Init(100, 100);
+	sEnd.Init(100.3, 0.7);
+	cPath.Init();
+	cPath.MoveTo(&sStart);
+	cPath.CubicTo(&sControl1, &sControl2, &sEnd);
+
+	asPoints.Init();
+	asPoints.Add()->Init(-1, -1);
+	FlattenVectorCubic(&sStart, &sControl1, &sControl2, &sEnd, VECTOR_PATH_CUBIC_TOLERANCE, &asPoints);
+	AssertSize(34, asPoints.NumElements());
+	AssertSize(34, cPath.NumSegments());
+	AssertDouble(-1, asPoints.Get(0)->x, 9);
+	for (i = 1; i < 34; i++)
+	{
+		AssertDouble(cPath.GetSegment(i)->sPoint.x, asPoints.Get(i)->x, 9);
+		AssertDouble(cPath.GetSegment(i)->sPoint.y, asPoints.Get(i)->y, 9);
+	}
+	AssertTrue(asPoints.Get(33)->x == 100.3);
+	AssertTrue(asPoints.Get(33)->y == 0.7);
+	cPath.Kill();
+
+	asPoints.ReInit();
+	sControl1.Init(0, 1000);
+	sControl2.Init(1000, 1000);
+	sEnd.Init(1000, 0);
+	FlattenVectorCubic(&sStart, &sControl1, &sControl2, &sEnd, VECTOR_PATH_CUBIC_TOLERANCE * 10, &asPoints);
+	AssertSize(33, asPoints.NumElements());
+
+	//Straight and even: one edge, the end.
+	asPoints.ReInit();
+	sControl1.Init(100.0 / 3, 0);
+	sControl2.Init(200.0 / 3, 0);
+	sEnd.Init(100, 0);
+	FlattenVectorCubic(&sStart, &sControl1, &sControl2, &sEnd, VECTOR_PATH_CUBIC_TOLERANCE, &asPoints);
+	AssertSize(1, asPoints.NumElements());
+	AssertDouble(100, asPoints.Get(0)->x, 9);
+	asPoints.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A quarter circle drawn as a cubic (controls 0.5523 of the radius along
 // the tangents) has nearly the quarter circle's area, a little less as
 // its straight edges cut inside the curve.
@@ -316,6 +376,7 @@ void TestVectorPath(void)
 
 	TestVectorPathCubic();
 	TestVectorPathCubicArea();
+	TestVectorPathFlattenCubic();
 	TestVectorPathStrokeCaps();
 	TestVectorPathStrokeJoins();
 	TestVectorPathStrokeClosed();

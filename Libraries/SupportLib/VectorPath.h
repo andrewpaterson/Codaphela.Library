@@ -47,14 +47,15 @@ struct SVectorSegment
 typedef CArrayTemplate<SVectorSegment>	CArrayVectorSegment;
 
 
-#define VECTOR_PATH_CUBIC_TOLERANCE	0.1		//How far a cubic's straight edges may stray from its curve.
+#define VECTOR_PATH_CUBIC_TOLERANCE	0.1		//How far a cubic's straight edges may stray from its curve, in the path's units.
 #define VECTOR_PATH_MAX_CUBIC_LINES	256
 
 
 //A 2D shape made of parts.  Each part is a set of closed contours of straight and circular edges filled with the
 //non-zero winding rule; holes wind the other way.  Parts with exposure off erase the earlier parts of the same path
 //only.  Arcs are counterclockwise or clockwise with y up; drawn y down they look the other way round.  Cubic Bezier
-//curves (CubicTo) are flattened into straight edges as they are added.
+//curves (CubicTo) are flattened into straight edges as they are added, to a tolerance in the path's units, so a path
+//drawn scaled has its cubics as fine as the tolerance times the scale.
 class CVectorPath
 {
 protected:

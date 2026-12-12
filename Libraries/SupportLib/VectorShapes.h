@@ -59,6 +59,7 @@ void	AddVectorRing(CVectorPath* pcPath, SFloat64Vec2* psCenter, float64 fOuterRa
 //its ends (towards +x from the start and back towards -x from the end; a negative reach is the other way, for a curve
 //drawn right to left).  It's the S a diff view's blocks and a node editor's links are drawn with.
 void	VectorLevelCubic(SFloat64Vec2* psStart, SFloat64Vec2* psEnd, float64 fReach, SFloat64Vec2* psControl1, SFloat64Vec2* psControl2);
+void	FlattenVectorCubic(SFloat64Vec2* psStart, SFloat64Vec2* psControl1, SFloat64Vec2* psControl2, SFloat64Vec2* psEnd, float64 fTolerance, CArrayTemplate<SFloat64Vec2>* pasPoints);
 void	VectorCubicPoint(SFloat64Vec2* psDest, SFloat64Vec2* psStart, SFloat64Vec2* psControl1, SFloat64Vec2* psControl2, SFloat64Vec2* psEnd, float64 fAlong);  //fAlong 0 at the start to 1 at the end.
 
 
