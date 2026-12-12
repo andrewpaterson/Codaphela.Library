@@ -1,6 +1,6 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-31 answered; findings 1-9 fixed, 10-14 (from step 11's generator) open
-Next: fix findings 10 to 14 (question 28), then night.py tracing set g's failures (question 29), before set g's first night
-Waiting on the user: go-ahead to build questions 28 and 29's answers
+Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-31 answered and 28-29 built; findings 1-14 fixed, 15 open
+Next: set g's first night; question 32's answer
+Waiting on the user: question 32 (whether to fix finding 15)
 
 Differential testing of the compiler against g++
 ================================================
@@ -475,7 +475,13 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
 31. What a run keeps of the generator's own faults (a program the sanitizers or the build without copy elision
     stop): counted, and the first five a run kept, as "native sanitizers".  None in the 360 programs of the two runs.
     Recommended: as it is.  The other: keep every one.  Answered 2026-12-12: keep the first five.
-
+32. Finding 15 (DifferentialFindings.txt): ov(5u) with ov(K&) and ov(const K&), K converting from unsigned, chooses
+    ov(K&) and is refused, where C++ takes only const K& for the temporary 5u is made into.  The compiler lets a
+    temporary bind to T& on purpose, as MSVC does, and overloading.md promises a const T& or T&& beside it is still
+    chosen; that holds for a temporary of the class and, since finding 12's fix, of a class derived from it, but not
+    for one a converting constructor makes.  One of the generator's 600 programs meets it.  Recommended: fix it,
+    keeping the MSVC allowance (ranking const T& first for such a temporary too).  The other: leave it open, as it
+    is rare and refused rather than wrong code.
 
 Status
 ------
@@ -846,5 +852,22 @@ Status
     and 2 refusals too big for the W65C816), then cppgen.py's seeds 1-269 (223 agreed, 44 differed on both targets,
     208 was refused on both and 1 was too big for the W65C816); EMI 279 variants, 5 not valid, the rest agreeing; 48
     failures triaged; of the 2 new groups g-cpp-107's was reduced from 1,136 lines to 259 in its 9 minutes, and
-    g-cpp-208's ran out of time. next_gen_seed was written for the next night. findings.py counted the 44 against
+    g-cpp-208's ran out of time.  next_gen_seed was written for the next night.  findings.py counted the 44 against
     finding 6 (fixed) by its signature (question 29).
+  - Questions 28 to 31 answered 2026-12-12 (one at a time): fix findings 10 to 14 first; trace each set g failure at
+    night; the features' chances kept, looked at again after a week; the first five of the generator's own faults
+    kept.
+  - Findings 10 to 14 fixed in 3107fed4e, their cases in HCP65 5b3dda1 and 3bee4ef (DifferentialFindings.txt has
+    each fix and the checks: every suite passed but TestWindowLib65's TestComponentInputDevices on the W65C816,
+    which runs past its instruction limit with the compiler before the fixes too, made to run on the 65s in
+    a0f6097b4).  A first form of finding 12's fix sent a derived class's temporary to const T& over T&&, which seeds
+    215, 249, 299, 349, 373 and 501 found when seeds 1-600 were run again (run 2026-12-12-3, 6 differences on both
+    targets, traced to one shape in a minute); with it fixed (run 2026-12-12-4) 594 of the 600 agree on both
+    targets, 5 are too big for the W65C816 and seed 552 is finding 15, met there first (question 32).
+  - Question 29 built, HCP65 617d98e: night.py traces each failure of set g that differs (trace.Trace, side by side,
+    -trace-hours 1 at most; trace.json in the failure's folder, the run's trace.txt), and findings.Signature signs
+    it by the trace's shape: the two functions run where a call chose another overload, else the statement, its
+    numbers and names' numbers left out.  trace.py reads a reduced program too (cvise's layout, and from main's
+    start when platform_main_begin is gone).  The trial night's 44 failures, traced again with a build of d7c091986
+    (24 s at 6 jobs), fell into nine groups, 33 of them finding 10's (tv#(T) run, not tv#(uint32_t)) and one finding
+    12's; none was counted against finding 6.
