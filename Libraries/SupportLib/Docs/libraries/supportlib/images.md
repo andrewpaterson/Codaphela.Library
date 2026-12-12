@@ -139,8 +139,13 @@ colour without blending: [`CImageDraw::DrawPixel`], [`CImageDraw::DrawBox`] (fil
 - [`CImageDraw::DrawPath`]: any [`CVectorPath`], in pixels y down or placed by an origin, a scale and which way y
   goes;
 - [`CImageDraw::DrawCircle`], [`CImageDraw::DrawSector`], [`CImageDraw::DrawRing`], [`CImageDraw::DrawStroke`],
-  [`CImageDraw::DrawPolygon`], [`CImageDraw::DrawRectangle`], [`CImageDraw::DrawRoundedRectangle`]: paths made for
-  you.  Angles are degrees, 0 right and 90 up, anticlockwise.
+  [`CImageDraw::DrawPolyline`], [`CImageDraw::DrawPolygon`], [`CImageDraw::DrawRectangle`],
+  [`CImageDraw::DrawRoundedRectangle`]: paths made for you.  Angles are degrees, 0 right and 90 up, anticlockwise.
+
+Each call is one path, blended once.  A line of several pieces (a chevron, a tick, a flowchart's edge, a node
+editor's link) is drawn as one path, a [`CImageDraw::DrawPolyline`] or a [`CImageDraw::DrawPath`] of several
+strokes, never a stroke a piece: where pieces drawn one by one overlap, their edges are blended twice, darker, and
+with a translucent colour visibly so.
 
 [`CImageDraw::DrawSemicircle`] is a [`CImageDraw::DrawRing`] (a filled one has no hole): WindowLib's jewel buttons
 and scroll bars are drawn with it.
@@ -152,7 +157,7 @@ One vector path and one coverage rasteriser draw every 2D shape: GerberLib's ape
 
 ```mermaid
 flowchart TB
-    draw["CImageDraw<br>strokes, circles, rings,<br>polygons, paths"] --> shapes["VectorShapes.h<br>strokes, arc strokes, rings,<br>sectors, rectangles"]
+    draw["CImageDraw<br>strokes, polylines, circles,<br>rings, polygons, paths"] --> shapes["VectorShapes.h<br>the stroke builder, arc strokes,<br>rings, sectors, rectangles"]
     geometry["CGeometryMap<br>lines, polylines,<br>circles, polygons"] --> shapes
     gerber["GerberLib<br>apertures and regions"] --> shapes
     shapes --> path["CVectorPath<br>lines, arcs, cubics"]
@@ -166,9 +171,9 @@ flowchart TB
 
 - A [`CVectorPath`] is parts, each a set of closed contours of straight edges and circular arcs filled by the
   non-zero rule.  A part with exposure on adds to what the parts before it drew; exposure off erases it (Gerber's
-  clear polarity).  Cubic Béziers ([`CVectorPath::CubicTo`]) are flattened to lines as they are added.
-  [`SupportLib/VectorShapes.h`] adds strokes, arc strokes, obrounds, regular polygons, rectangles, rounded
-  rectangles, sectors and rings.
+  clear polarity).  Cubic Béziers ([`CVectorPath::CubicTo`]) are flattened to lines as they are added, by
+  [`FlattenVectorCubic`], to a tolerance in the path's units.  [`SupportLib/VectorShapes.h`] adds the stroke
+  builder (below), arc strokes, obrounds, regular polygons, rectangles, rounded rectangles, sectors and rings.
 - A [`CVectorRasteriser`] places a path in pixels (an origin, a scale and y up or down,
   [`CVectorRasteriser::SetTransform`]) and fills it into a grid of coverage, 0 to 255.
 - A [`CCoverageRasteriser`] does the filling, as font-rs and FreeType do: each pixel cell accumulates the cover and
@@ -182,6 +187,23 @@ grid is exactly symmetric about the axes and diagonals.  Vertices sit at r·sqrt
 flattened arc has the circle's area, and an arc ending on a grid angle gets that grid vertex.  So a quarter circle
 covers exactly the pixels of the half it is part of, and mirrored shapes cover mirrored pixels; quarter turns can
 still differ by 1 in 255, as the rasteriser cuts rows and columns differently.
+
+### Strokes
+
+Every thick line is built by one function, [`AddVectorPolylineStroke`]: a line through points, a radius either
+side, with butt, square or round caps ([`EVectorCap`]) and mitred, round or bevelled joins ([`EVectorJoin`]).  It
+adds a quadrilateral for each segment, a piece filling the outside of each join (a mitre to ten times the radius,
+then a bevel, as Java's BasicStroke), and a cap at each end of an open polyline, every one winding counterclockwise
+in the one path, so the non-zero rule fills where they overlap once.  Round caps and joins are arcs, flattened on
+the shared grid of angles.  A point repeating the one before is dropped, as is a closed polyline's repeated end; a
+polyline that goes nowhere is a dot (a circle when round, a square when square, nothing when butt).
+[`AddVectorStroke`] is its two point, round capped case, a stadium of one contour; [`CImageDraw::DrawPolyline`],
+[`CImageDraw::DrawStroke`] and [`CGeometryMap`]'s lines and polylines are built with them.
+
+Curves that aren't a path's are flattened to points in one place each: a cubic by [`FlattenVectorCubic`] (Wang's
+formula, the points [`VectorCubicPoint`] gives), an arc of an ellipse, which a path can't hold, by
+[`VectorEllipseArcPoints`] (enough edges that none strays more than a tolerance from the circle of the larger
+radius).  A node editor's link is a level cubic flattened and stroked as one polyline.
 
 ## Maps
 
@@ -213,8 +235,9 @@ and bottom exclusive) and a colour:
 
 - rectangles ([`CGeometryMap::AddRectangle`]), filled without anti-aliasing;
 - lines with square, round or butt caps ([`EGeometryLineCap`]), circles, filled circles, polygons (non-zero) and
-  polylines (mitred joins, bevelled past a mitre limit of ten, as Java's BasicStroke), anti-aliased through
-  [`CVectorRasteriser`].  Points are pixel centres: a whole number is the middle of a pixel;
+  polylines (mitred joins, square capped when open), anti-aliased through [`CVectorRasteriser`]; lines and
+  polylines are [`AddVectorPolylineStroke`]'s.  Lines meeting end to end are one polyline, so a corner is blended
+  once.  Points are pixel centres: a whole number is the middle of a pixel;
 - sprites ([`CGeometryMap::AddSprite`]): a cel of premultiplied colour blitted over what is there, and tiles
   ([`CGeometryMap::AddTile`]): a cel copied over what is there.  The map doesn't hold these cels; they must last
   until it is blitted.
@@ -245,17 +268,27 @@ is a subclass named after its vector, `C<Type>Rect`.
 |---|---|
 | [`TestSupportLib/TestImage.cpp`] | the copier over pairs of layouts against a copy a pixel at a time, and which way each is copied; a source whose data moves between rows; an image into itself |
 | [`TestSupportLib/TestImageResampler.cpp`] | the filters: bilinear's integer and float maths, bicubic's overshoot, the smart filter's edges, the box's averages (halving, an eighth, thirds) and flat images staying flat, the modifier keeping the channels |
-| [`TestSupportLib/TestImageDraw.cpp`] | boxes, lines, shapes, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together) |
-| [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area |
+| [`TestSupportLib/TestImageDraw.cpp`] | boxes (the whole image's outline too), lines, shapes, a translucent polyline blended once at its corners and each cap's and join's pixels, semicircle symmetry, cels onto every format, sizing, the blitter cache's lifetimes (cel freed first, destination first, shared cels, freed together); with `STROKE_PICTURES` set it saves a picture of its strokes, to look at |
+| [`TestSupportLib/TestVectorPath.cpp`] | cubic flattening and its area, [`FlattenVectorCubic`]'s points; each cap and join of a stroke, closed and open, a doubled point, a turn back, a dot, measured by the area its coverage adds up to; ellipse arcs' points, edges and ends |
 | [`TestSupportLib/TestMaps.cpp`] | tile and sprite maps, shared cels, clipped blits; a destination's blitter drawing its runs into pixels pointed at anew, clipped, and refused for another colour order or sizing |
-| [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds |
+| [`TestSupportLib/TestGeometryMap.cpp`] | every command, opacity, viewports, colour orders, bounds; with `STROKE_PICTURES` set a picture of its lines and polylines |
 | [`TestSupportLib/TestRectangle.cpp`] | clipping, area, points, 16 bit and float rectangles |
 
 ## Decisions
 
 - One vector path and coverage rasteriser for Gerber panel checking and WindowLib's widget images; new 2D drawing
-  goes through [`CVectorPath`] and [`CImageDraw::DrawPath`], never another arc flattener (I asked for the
-  shared drawing, 2026-10-21).
+  goes through [`CVectorPath`] and [`CImageDraw::DrawPath`] (I asked for the shared drawing, 2026-10-21).  Curves
+  are flattened in one place each, never another flattener: circular arcs by [`CVectorRasteriser`], cubics by
+  [`FlattenVectorCubic`], ellipse arcs by [`VectorEllipseArcPoints`] (moved from LogiCim's painter, my choice,
+  2026-12-12).
+- One stroke builder, [`AddVectorPolylineStroke`], for every thick line, and a line of several pieces is one path,
+  so it is blended once where its pieces meet (2026-12-10).  The flowchart's edges and the node editor's links have
+  round joins, keeping the look their dots and round ended steps had (my choice, 2026-12-10).
+- A cubic is flattened as it is added to a path, to a tolerance in the path's units, not pixels as arcs are; every
+  path with a cubic is drawn in pixels.  A cubic segment flattened by the rasteriser waits for one that isn't (my
+  choice, 2026-12-10).
+- [`CImageDraw`]'s coverage walk and [`CGeometryMap`]'s stay two loops: their blends differ on purpose (straight
+  alpha, and a cel's lerp and over), and only the double loop is shared (my choice, 2026-12-10).
 - Blends round exactly (/255 to the nearest) in one place, [`SupportLib/ColourBlend.h`] (2026-10-21).  Changing the
   blitters' rounding moved many expected PNGs by 1, which were written again.
 - Coverage arithmetic is integer, so Debug, Release and every target draw the same pixels (2026-10-21, after

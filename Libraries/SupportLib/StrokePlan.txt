@@ -1,6 +1,6 @@
-Status: in progress 2026-12-12 — steps 0 to 7 built (the stroke builder, its callers, one cubic, ellipse arcs, leftovers)
-Next: the 65 suites (after step 7), then step 8, images.md
-Waiting on the user: Q7 (lines meeting in a T)
+Status: in progress 2026-12-12 — steps 0 to 8 built; deleting the plan waits for Q7 and Q8, and the site build
+Next: the website build (killed for memory 2026-12-12), then Q7 and Q8, then delete the plan
+Waiting on the user: Q7 (lines meeting in a T), Q8 (the IDE's website pictures)
 
 Stroke plan
 ===========
@@ -143,10 +143,10 @@ Steps
    Built 2026-12-12 (LogiCim a2c6528): AddPolyline closed is a border only polygon, open a CS_Polyline.
    Polylines: AndGateView's bracket (AddAndShapes, so NAND's and Logic74View's too), RCFilterView's diode leads,
    ClockView's wave (its five lines were always one colour), SelectionEdit's box and WirePullEdit's two lines.
-   PullView, PowerSourceView, SplitterView and the rest meet in a T or not at all (Q7).  Ten renders changed at the corners only
-   (the bracket's corner lost the darker pixel the double blend left; Logic74Parts 260 pixels, the rest 20 to 60, all
-   within 64 of 255) and were written again.  TestComponentShapesPolyline in TestGateViews.  TestLogicimLib 18,223
-   tests, 0 failed (Release x64); LogiCim built Release and its checks, 0 failed.
+   PullView, PowerSourceView, SplitterView and the rest meet in a T or not at all (Q7).  Ten renders changed at the
+   corners only (the bracket's corner lost the darker pixel the double blend left; Logic74Parts 260 pixels, the rest
+   20 to 60, all within 64 of 255) and were written again.  TestComponentShapesPolyline in TestGateViews.
+   TestLogicimLib 18,223 tests, 0 failed (Release x64); LogiCim built Release and its checks, 0 failed.
 
 5. One cubic (S3).  VectorCubicPoint is the only sum.  A FlattenVectorCubic(start, control1, control2, end,
    tolerance, CArrayTemplate<SFloat64Vec2>*) gives the points CubicTo adds now (same count rule, same points, so
@@ -190,15 +190,32 @@ Steps
    diagram (added 2026-12-10) with the builder in it, and the "never another arc flattener" decision reworded: circular
    arcs go through CVectorPath, ellipse arcs through VectorEllipseArcPoints (Q6).  The plan is then deleted, the page
    naming its last commit.
+   Built 2026-12-12, but for deleting the plan, which waits for Q7 and Q8: images.md has the stroke builder (a
+   Strokes section under Vector drawing, its caps and joins), DrawPolyline, "a line of several pieces is one path",
+   the diagram's VectorShapes.h as the stroke builder, the tests, and in Decisions the flatteners (circular arcs by
+   the rasteriser, cubics by FlattenVectorCubic, ellipse arcs by VectorEllipseArcPoints), the one builder with Q1's
+   round joins, Q2's cubic tolerance and Q3's two walks (step 7 said Decisions had them; they hadn't).
+   Its references checked by hand against the headers; the site build (web.py build) was stopped for memory while
+   indexing, so it is owed.
 
 Each step is a commit with its tests.  Runs: TestSupportLib and TestGerberLib (Release x64) every step; TestWindowLib
 for steps 3 to 5; LogiCim's checks for step 2; the IDE built Release x64 and its preview checks for step 4; the
 WindowInputTester built for step 4; LogiCim's checks and its Release build for steps 4a and 5a; TestSupportLib65 and
 TestWindowLib65 (TestWindowLib's tests on the 65) on the 65C64 and the W65C816 once, after step 7.
+Run 2026-12-12 (Release, 32-bit): on the 65C64 TestSupportLib65 83 programs, 50,655 asserts and TestWindowLib65
+59 programs, 10,581 asserts, 0 failed.  On the W65C816 TestVectorPathStrokeCaps failed: StrokeCoverageArea summed
+in a size, 16 bits there (fixed, a uint32; TestVectorPath then passed alone, 314 asserts).  TestWindowLib65's one
+other failure on the W65C816 isn't this plan's: TestComponentInputEventTime waits for GetDebugTickCount to pass 60
+ms, and it is 0 on the 65s (a0f6097b4 took its guard off in TestWindowLib's main).
 
 
 Questions
 ---------
+Q8  The IDE's pictures on the website (HCP65-IDE's Docs/ide/images, 76 PNGs drawn by IDEImages.py) show the jewel
+    ticks, chevrons and arrows step 4 changed by a few pixels.  (a) Leave them: they're redrawn whenever the IDE's
+    look changes for another reason; (b) redraw them all now (web.py --ide-images), a commit of 76 pictures in
+    HCP65-IDE.  I recommend (a): the change is a few pixels at a join, the same by eye.
+
 Q7  Lines that meet in a T (step 4a found them): the RC filter's capacitor and ground, the pulls' and power sources'
     bars and their leads, where one line ends on the middle of another, are still a command each, so the T's
     pixels are blended twice.  (a) Leave them: a T's overlap is the end of one line, a square a line wide, and only its
