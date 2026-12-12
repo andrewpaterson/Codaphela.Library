@@ -371,36 +371,73 @@ public:
 };
 
 
+//A disk image file's FAT volume mounted to be read, for the FatGet...FromImage functions.
+class CFatImageVolume
+{
+public:
+	CDiskFile		mcImage;
+	CFatImageDrive	mcDrive;
+	CFatVolume		mcVolume;
+	bool			mbOpen;
+	bool			mbMountTried;
+
+	//Opens szImage and mounts its volume: false if the image can't be read or has no FAT volume.  Kill it either way.
+	bool Init(const char* szImage)
+	{
+		filePos	iSize;
+
+		mbMountTried = false;
+		mcImage.Init(szImage);
+		mbOpen = mcImage.Open(EFM_Read);
+		if (!mbOpen)
+		{
+			return false;
+		}
+		iSize = mcImage.Size();
+		mcDrive.Init(&mcImage, (iSize > 0) ? (uint64)iSize : 0);
+		if (iSize <= 0)
+		{
+			return false;
+		}
+		mbMountTried = true;
+		return mcVolume.Mount(&mcDrive) == FAT_SUCCESS;
+	}
+
+	void Kill(void)
+	{
+		if (mbMountTried)
+		{
+			mcVolume.Unmount();		//After a Mount that failed too: it frees what Mount made.
+		}
+		if (mbOpen)
+		{
+			mcDrive.Kill();
+			mcImage.Close();
+		}
+		mcImage.Kill();
+	}
+};
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 //
 //////////////////////////////////////////////////////////////////////////
 bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData, size* puiSize)
 {
-	CDiskFile		cImage;
-	CFatImageDrive	cDrive;
-	CFatVolume		cVolume;
+	CFatImageVolume	cImage;
 	CFatFile		cFile;
-	filePos			iSize;
 	lsize			uiRead;
 	uint8*			puiData;
 	bool			bResult;
 
 	*ppvData = NULL;
 	*puiSize = 0;
-	cImage.Init(szImage);
-	if (!cImage.Open(EFM_Read))
-	{
-		cImage.Kill();
-		return false;
-	}
-	iSize = cImage.Size();
-	cDrive.Init(&cImage, (iSize > 0) ? (uint64)iSize : 0);
 	puiData = NULL;
-	bResult = (iSize > 0) && (cVolume.Mount(&cDrive) == FAT_SUCCESS);
+	bResult = cImage.Init(szImage);
 	if (bResult)
 	{
-		cFile.Init(&cVolume);
+		cFile.Init(&cImage.mcVolume);
 		bResult = cFile.Open(szName, FAT_FILE_ACCESS_READ) == FAT_SUCCESS;
 		if (bResult)
 		{
@@ -414,9 +451,6 @@ bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData
 		//frees it.
 		cFile.Close();
 	}
-	cVolume.Unmount();
-	cDrive.Kill();
-	cImage.Close();
 	cImage.Kill();
 	if (!bResult)
 	{
@@ -435,29 +469,11 @@ bool FatGetFileFromImage(const char* szImage, const char* szName, void** ppvData
 //////////////////////////////////////////////////////////////////////////
 bool FatGetEntryFromImage(const char* szImage, const char* szName, SFatDirectoryEntry* psEntry)
 {
-	CDiskFile		cImage;
-	CFatImageDrive	cDrive;
-	CFatVolume		cVolume;
-	filePos			iSize;
+	CFatImageVolume	cImage;
 	bool			bResult;
 
 	memset(psEntry, 0, sizeof(SFatDirectoryEntry));
-	cImage.Init(szImage);
-	if (!cImage.Open(EFM_Read))
-	{
-		cImage.Kill();
-		return false;
-	}
-	iSize = cImage.Size();
-	cDrive.Init(&cImage, (iSize > 0) ? (uint64)iSize : 0);
-	bResult = (iSize > 0) && (cVolume.Mount(&cDrive) == FAT_SUCCESS);
-	if (bResult)
-	{
-		bResult = (cVolume.GetFileEntry(szName, psEntry) == FAT_SUCCESS) && (psEntry->szName[0] != '\0');
-		cVolume.Unmount();
-	}
-	cDrive.Kill();
-	cImage.Close();
+	bResult = cImage.Init(szImage) && (cImage.mcVolume.GetFileEntry(szName, psEntry) == FAT_SUCCESS) && (psEntry->szName[0] != '\0');
 	cImage.Kill();
 	return bResult;
 }
@@ -469,33 +485,18 @@ bool FatGetEntryFromImage(const char* szImage, const char* szName, SFatDirectory
 //////////////////////////////////////////////////////////////////////////
 bool FatGetSpaceFromImage(const char* szImage, uint32* puiClusters, uint32* puiFreeClusters, uint32* puiClusterSize)
 {
-	CDiskFile		cImage;
-	CFatImageDrive	cDrive;
-	CFatVolume		cVolume;
-	filePos			iSize;
+	CFatImageVolume	cImage;
 	bool			bResult;
 
 	*puiClusters = 0;
 	*puiFreeClusters = 0;
 	*puiClusterSize = 0;
-	cImage.Init(szImage);
-	if (!cImage.Open(EFM_Read))
-	{
-		cImage.Kill();
-		return false;
-	}
-	iSize = cImage.Size();
-	cDrive.Init(&cImage, (iSize > 0) ? (uint64)iSize : 0);
-	bResult = (iSize > 0) && (cVolume.Mount(&cDrive) == FAT_SUCCESS);
+	bResult = cImage.Init(szImage) && (cImage.mcVolume.CountFreeClusters(puiFreeClusters) == FAT_SUCCESS);
 	if (bResult)
 	{
-		bResult = cVolume.CountFreeClusters(puiFreeClusters) == FAT_SUCCESS;
-		*puiClusters = cVolume.GetNumClusters();
-		*puiClusterSize = cVolume.GetClusterSize();
-		cVolume.Unmount();
+		*puiClusters = cImage.mcVolume.GetNumClusters();
+		*puiClusterSize = cImage.mcVolume.GetClusterSize();
 	}
-	cDrive.Kill();
-	cImage.Close();
 	cImage.Kill();
 	return bResult;
 }

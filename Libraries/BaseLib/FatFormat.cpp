@@ -22,6 +22,7 @@
 #include "FileDrive.h"
 #include "FatFile.h"
 #include "FatTime.h"
+#include "FatFilenameHelper.h"
 #include "StringHelper.h"
 #include "FatFormat.h"
 
@@ -118,6 +119,30 @@ uint8 FatCalculateClusterSize(uint8 fs_type, uint32 uiTotalSectors, char forced_
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether szVolumeLabel can be a volume's label: eleven characters at
+// most, none a control character or one a short name can't have (nor a
+// full stop: a label has no extension).
+//
+//////////////////////////////////////////////////////////////////////////
+static bool IsValidFatVolumeLabel(const char* szVolumeLabel)
+{
+	size	i;
+
+	for (i = 0; szVolumeLabel[i] != '\0'; i++)
+	{
+		if ((i == 11) || (szVolumeLabel[i] == '.') || IsIllegalFilenameCharacter(szVolumeLabel[i]))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The label in szVolumeLabel, in capitals and padded with spaces, to the
+// eleven characters at szDestination; nothing if it is empty.
 //
 //////////////////////////////////////////////////////////////////////////
 void SetFatVolumeLabel(char* szDestination, const char* szVolumeLabel)
@@ -211,8 +236,7 @@ EFatCode FatFormat(EFatFileSystemType fs_type, const char* const volume_label, u
 
 	uint8						uiBuffer[MAX_SECTOR_LENGTH];
 
-	// todo: check for illegal characters in volume label
-	if (strlen(volume_label) > 11)
+	if (!IsValidFatVolumeLabel(volume_label))
 	{
 		return FAT_INVALID_VOLUME_LABEL;
 	}
@@ -414,11 +438,11 @@ EFatCode FatFormat(EFatFileSystemType fs_type, const char* const volume_label, u
 		// initialize the FSInfo structure
 		psFileSystemInfo = (SFatFileSystemInfo*)uiBuffer;
 		memset(uiBuffer, 0, MAX_SECTOR_LENGTH);
-		psFileSystemInfo->uiLeadSignature = 0x41615252;
-		psFileSystemInfo->uiStructSignature = 0x61417272;
+		psFileSystemInfo->uiLeadSignature = FAT_FILE_SYSTEM_INFO_LEAD;
+		psFileSystemInfo->uiStructSignature = FAT_FILE_SYSTEM_INFO_STRUCT;
 		psFileSystemInfo->uiNumFreeClusters = uiNoOfClusters - 1;
 		psFileSystemInfo->uiNextFreeCluster = 3;
-		psFileSystemInfo->uiTrailSignature = 0xAA550000;
+		psFileSystemInfo->uiTrailSignature = FAT_FILE_SYSTEM_INFO_TRAIL;
 		psFileSystemInfo = 0;
 
 		// write the FSInfo structor to sector # uiFileSystemInformation
@@ -525,21 +549,7 @@ EFatCode FatFormat(EFatFileSystemType fs_type, const char* const volume_label, u
 	psEntry->uEntry.sFatRawCommon.uiAccessDate = psEntry->uEntry.sFatRawCommon.uiCreateDate;
 	psEntry->uEntry.sFatRawCommon.uiCreateTimeTenths = 0;
 
-	// set the volume label
-	if ((c = (uint32)strlen(volume_label)))
-	{
-		for (i = 0; i < 11; i++)
-		{
-			if (i < c)
-			{
-				psEntry->uEntry.sFatRawCommon.szShortName[i] = (volume_label[i]);
-			}
-			else
-			{
-				psEntry->uEntry.sFatRawCommon.szShortName[i] = 0x20;
-			}
-		}
-	}
+	SetFatVolumeLabel((char*)psEntry->uEntry.sFatRawCommon.szShortName, volume_label);		//In capitals, as the boot sector's.
 
 	// write the volume label entry to the root dir
 	if (fs_type == FAT_FS_TYPE_FAT32)

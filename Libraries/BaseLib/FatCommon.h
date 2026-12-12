@@ -65,18 +65,23 @@ struct SFatRawDirectoryEntry
 #pragma pack(pop)
 
 
+#define FAT_FILE_SYSTEM_INFO_LEAD		0x41615252		//"RRaA"
+#define FAT_FILE_SYSTEM_INFO_STRUCT		0x61417272		//"rrAa"
+#define FAT_FILE_SYSTEM_INFO_TRAIL		0xAA550000
+
+
 // FAT32 FSInfo structure, in the sector's order (it was written backwards until 2026-12-12, so BaseLib found no
 // other formatter's free count and wrote its own over the sector's ends).
 #pragma pack(push, 1)
 struct SFatFileSystemInfo
 {
-	uint32	uiLeadSignature;		//+0    0x41615252, "RRaA".
+	uint32	uiLeadSignature;		//+0    FAT_FILE_SYSTEM_INFO_LEAD.
 	uint8	uiReserved1[480];
-	uint32	uiStructSignature;		//+484  0x61417272, "rrAa".
+	uint32	uiStructSignature;		//+484  FAT_FILE_SYSTEM_INFO_STRUCT.
 	uint32	uiNumFreeClusters;		//+488  0xFFFFFFFF if not known.
 	uint32	uiNextFreeCluster;		//+492
 	uint8	uiReserved2[12];
-	uint32	uiTrailSignature;		//+508  0xAA550000.
+	uint32	uiTrailSignature;		//+508  FAT_FILE_SYSTEM_INFO_TRAIL.
 };
 #pragma pack(pop)
 

@@ -1973,7 +1973,7 @@ void TestFat32WriteLargerThanOneClusterAppend(void)
 	PrintRootDirectoryEntries(&sz, &cVolume, false);
 	AssertStringApproximate("\
 ---------------------------------------\n\
-Short name: Fat32\n\
+Short name: FAT32\n\
 Cluster:    0\n\
 Size:       0\n\
 Attributes: VOLUME_ID\n\
@@ -2019,7 +2019,7 @@ Attributes: ARCHIVE\n", sz.Text());
 	PrintRootDirectoryEntries(&sz, &cVolume, false);
 	AssertStringApproximate("\
 ---------------------------------------\n\
-Short name: Fat32\n\
+Short name: FAT32\n\
 Cluster:    0\n\
 Size:       0\n\
 Attributes: VOLUME_ID\n\
@@ -2682,11 +2682,17 @@ void TestFat32CountFreeClusters(void)
 	AssertInt(FAT_SUCCESS, cVolume.CountFreeClusters(&uiCounted));
 	AssertInt(uiFree - 5, uiCounted);
 
-	//A count gone wrong (a stale info sector) is put right, and kept.
+	//The info sector as the FAT specification lays it out (its offsets written here, not taken from SFatFileSystemInfo,
+	//whose order was once backwards), with the count Unmount wrote.  A count gone wrong (a stale info sector) is put
+	//right, and kept.
 	uiInfoSector = cVolume.GetFileSystemInfoSector();
 	AssertInt(FAT_SUCCESS, cVolume.Unmount());
 	AssertTrue(cDrive.Read(uiInfoSector, auiSector));
-	*((uint32*)&auiSector[488]) = 12;		//The info sector's free count.
+	AssertInt(FAT_FILE_SYSTEM_INFO_LEAD, *((uint32*)&auiSector[0]));
+	AssertInt(FAT_FILE_SYSTEM_INFO_STRUCT, *((uint32*)&auiSector[484]));
+	AssertInt(uiFree - 5, *((uint32*)&auiSector[488]));
+	AssertInt(FAT_FILE_SYSTEM_INFO_TRAIL, *((uint32*)&auiSector[508]));
+	*((uint32*)&auiSector[488]) = 12;
 	AssertTrue(cDrive.Write(uiInfoSector, auiSector));
 	AssertInt(FAT_SUCCESS, cVolume.Mount(&cDrive));
 	AssertInt(12, cVolume.GetTotalFreeClusters());

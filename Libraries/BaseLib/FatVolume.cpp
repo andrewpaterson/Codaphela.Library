@@ -96,7 +96,7 @@ bool CFatVolume::InitialiseVolumeParametersFromBPB(uint8* puiPartitionsTried, SF
 	muiNoOfDataSectors = muiNoOfSectors - (psBPB->uiReservedSectorCount + (psBPB->uiNumFileAllocationTables * muiFatSize) + muiRootDirectorySectors);
 	muiNoOfClusters = muiNoOfDataSectors / psBPB->uiSectorsPerCluster;
 	muiBytesPerSector = psBPB->uiBytsPerSector;
-	meFileSystem = (muiNoOfClusters < 65525) ? FAT_FS_TYPE_FAT16 : FAT_FS_TYPE_FAT32;
+	meFileSystem = (muiNoOfClusters <= FAT16_MAX_CLUSTERS) ? FAT_FS_TYPE_FAT16 : FAT_FS_TYPE_FAT32;
 
 	//FAT12 (fewer than 4085 clusters) isn't supported: it isn't mounted.
 	if ((muiNoOfClusters <= FAT12_MAX_CLUSTERS) || !CheckFileAllocationTableLargeEnough(meFileSystem, muiFatSize, muiNoOfClusters, muiBytesPerSector))
@@ -343,9 +343,9 @@ EFatCode CFatVolume::Unmount(void) noexcept
 
 		psFileSystemInfo->uiNextFreeCluster = GetNextFreeCluster();
 		psFileSystemInfo->uiNumFreeClusters = GetTotalFreeClusters();
-		psFileSystemInfo->uiLeadSignature = 0x41615252;
-		psFileSystemInfo->uiStructSignature = 0x61417272;
-		psFileSystemInfo->uiTrailSignature = 0xAA550000;
+		psFileSystemInfo->uiLeadSignature = FAT_FILE_SYSTEM_INFO_LEAD;
+		psFileSystemInfo->uiStructSignature = FAT_FILE_SYSTEM_INFO_STRUCT;
+		psFileSystemInfo->uiTrailSignature = FAT_FILE_SYSTEM_INFO_TRAIL;
 
 		DirtySector(sBuffer);
 	}
@@ -383,7 +383,7 @@ EFatCode CFatVolume::InitialiseFat32FileSystemInfo(void) noexcept
 
 	psFileSystemInfo = (SFatFileSystemInfo*)sInfoSector.Get();
 
-	if (psFileSystemInfo->uiLeadSignature == 0x41615252 && psFileSystemInfo->uiStructSignature == 0x61417272 && psFileSystemInfo->uiTrailSignature == 0xAA550000)
+	if (psFileSystemInfo->uiLeadSignature == FAT_FILE_SYSTEM_INFO_LEAD && psFileSystemInfo->uiStructSignature == FAT_FILE_SYSTEM_INFO_STRUCT && psFileSystemInfo->uiTrailSignature == FAT_FILE_SYSTEM_INFO_TRAIL)
 	{
 		muiNextFreeCluster = psFileSystemInfo->uiNextFreeCluster;
 
@@ -2070,12 +2070,15 @@ EFatCode CFatVolume::CountFreeClusters(uint32* puiFreeClusters) noexcept
 	uint32		uiSector;
 	uint32		uiOffset;
 	uint32		uiFree;
+	uint32		uiEntry;
+	uint32		uiEntrySize;
 
 	if ((meFileSystem != FAT_FS_TYPE_FAT16) && (meFileSystem != FAT_FS_TYPE_FAT32))
 	{
 		return FAT_UNKNOWN_ERROR;
 	}
 
+	uiEntrySize = (meFileSystem == FAT_FS_TYPE_FAT32) ? 4 : 2;
 	uiEnd = muiNoOfClusters + 2;		//Clusters 0 and 1 are the FAT's own entries.
 	uiFree = 0;
 	uiCluster = 2;
@@ -2084,24 +2087,12 @@ EFatCode CFatVolume::CountFreeClusters(uint32* puiFreeClusters) noexcept
 		CalculateFATIndexAndOffset(&uiOffset, uiCluster, &uiSector);
 		READ_SECTOR(sBuffer, uiSector);
 		puiSector = sBuffer.Get();
-		if (meFileSystem == FAT_FS_TYPE_FAT32)
+		for (; (uiOffset < muiBytesPerSector) && (uiCluster < uiEnd); uiOffset += uiEntrySize, uiCluster++)
 		{
-			for (; (uiOffset < muiBytesPerSector) && (uiCluster < uiEnd); uiOffset += 4, uiCluster++)
+			uiEntry = (uiEntrySize == 4) ? (*((uint32*)&puiSector[uiOffset]) & FAT32_CLUSTER_MASK) : *((uint16*)&puiSector[uiOffset]);
+			if (uiEntry == 0)
 			{
-				if ((*((uint32*)&puiSector[uiOffset]) & FAT32_CLUSTER_MASK) == 0)
-				{
-					uiFree++;
-				}
-			}
-		}
-		else
-		{
-			for (; (uiOffset < muiBytesPerSector) && (uiCluster < uiEnd); uiOffset += 2, uiCluster++)
-			{
-				if (*((uint16*)&puiSector[uiOffset]) == 0)
-				{
-					uiFree++;
-				}
+				uiFree++;
 			}
 		}
 	}
