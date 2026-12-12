@@ -126,21 +126,48 @@ void CDistCalculator::Kill(void)
 // address: the order their Free()s are called in is then the same on
 // every platform and run).
 //
+// A heap from of an object not attached to the root gave it no distance,
+// so none needs clearing, and while the object is still held nothing it
+// reaches can go: as for a stack from, nothing is walked.  Otherwise a
+// pointer let go inside a tree being built before it is rooted (a dialog)
+// cleared and walked all of the tree, and left it no longer known held.
+//
 //////////////////////////////////////////////////////////////////////////
 CArrayBaseObjectPtr* CDistCalculator::Calculate(CBaseObject* pcFromChanged, bool bHeapFromChanged)
 {
 	OBJECTS_INSIDE();
 
+	int		iDistToRoot;
+
 	if (bHeapFromChanged)
 	{
+		iDistToRoot = pcFromChanged->GetDistToRoot();
+		if (((iDistToRoot == UNATTACHED_DIST_TO_ROOT) || (iDistToRoot == HELD_FROM_STACK_DIST_TO_ROOT)) && IsStillHeld(pcFromChanged))
+		{
+			return &mapcCompletelyDetached;
+		}
 		CalculateDistToRoot(pcFromChanged);
 		CalculateFromTouched();
 	}
-	else if (!pcFromChanged->HasStackFroms() && !RecalculateKnownHeldFromStack(pcFromChanged) && !IsHeldFromStackOrRoot(pcFromChanged))
+	else if (!IsStillHeld(pcFromChanged))
 	{
 		CalculateDistToStack(pcFromChanged);
 	}
 	return &mapcCompletelyDetached;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcFromRemoved, unattached and having lost a from, is still held
+// from the stack or the root: by a stack from, by being known held (made
+// right first: it may have been known held through the from that went),
+// or by the walk up its froms.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CDistCalculator::IsStillHeld(CBaseObject* pcFromRemoved)
+{
+	return pcFromRemoved->HasStackFroms() || RecalculateKnownHeldFromStack(pcFromRemoved) || IsHeldFromStackOrRoot(pcFromRemoved);
 }
 
 

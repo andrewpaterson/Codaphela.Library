@@ -64,6 +64,7 @@ public:
 			void					CalculateDistToRoot(CBaseObject* pcFromRemoved);
 			void					CalculateDistToStack(CBaseObject* pcFromRemoved);
 			bool					RecalculateKnownHeldFromStack(CBaseObject* pcFromRemoved);
+			bool					IsStillHeld(CBaseObject* pcFromRemoved);
 			void					CalculateFromTouched(void);
 
 			size					NumTouched(void) const;

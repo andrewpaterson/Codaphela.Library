@@ -129,6 +129,15 @@ an object that points at it, and so on.  When a stack from goes, [`CDistCalculat
 object still has stack froms, or is known held, or [`CDistCalculator::IsHeldFromStackOrRoot`] finds, breadth first
 up its froms, something held from the stack or attached to the root.  Only otherwise does it walk.
 
+A heap from of an unattached object goes the same way ([`CDistCalculator::IsStillHeld`]): it gave the object no
+distance to the root, so none needs clearing, and while the object is still held nothing it reaches can go.  Before
+(until 2026-12-12) it cleared and walked like a heap from of an attached object: a pointer let go inside a tree
+built before it is rooted, as a dialog is, walked all of the tree three times and left it no longer known held.
+Letting go of every parent pointer in a tree of 3,280 went from 1,042 ms to under 1 (TestDistToRootUpdate, "Let go of
+the parents in an unrooted tree", Release x64 on the host), and making and first painting DRGView's file chooser on the
+HCP65, built before it is rooted, from 1,016M cycles to 400M.  Objects are meant to be attached to the root: one held
+only from the stack is temporary, or an anomaly, so this is for the time a graph is built, not a way to keep one.
+
 **Known held.**  An unattached object is known held from the stack when it has a stack from, or a from that is known
 held and older (a smaller index) than it ([`CBaseObject::IsKnownHeldFromStack`]); following older froms always ends at
 something held from the stack.  It is kept in the distance, as [`HELD_FROM_STACK_DIST_TO_ROOT`].  Objects are built

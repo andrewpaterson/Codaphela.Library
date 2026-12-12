@@ -1646,6 +1646,145 @@ void TestDistToRootUpdateBuildUnrootedTreeSpeed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// How many of the nodes are known held from the stack.
+//
+//////////////////////////////////////////////////////////////////////////
+size CountDistToRootKnownHeld(CArrayBaseObjectPtr* papcNodes)
+{
+	size	i;
+	size	uiHeld;
+
+	uiHeld = 0;
+	for (i = 0; i < papcNodes->NumElements(); i++)
+	{
+		if (papcNodes->GetPtr(i)->IsKnownHeldFromStack())
+		{
+			uiHeld++;
+		}
+	}
+	return uiHeld;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A tree built before it is rooted, as a dialog is, its top held from the
+// stack, letting go of heap pointers inside it: every node's pointer to
+// its parent, then the last leaf and the first branch taken out of their
+// parents' arrays.  A node that lost a pointer and is still held can't
+// let anything go, so nothing is walked (CDistCalculator::Calculate) and
+// the tree stays known held from the stack; each one used to clear and
+// walk all of the tree, and leave it no longer known held.  The leaf and
+// the branch, held by nothing, are freed.  Returns the milliseconds the
+// parent pointers took.
+//
+//////////////////////////////////////////////////////////////////////////
+float TestDistToRootUpdateUnrootedHeapFromRemoved(size uiDepth, size uiBranching, bool bValidate)
+{
+	Ptr<CTestTriPointerObject>	pTop;
+	CArrayBaseObjectPtr			apcNodes;
+	CTimer						cTimer;
+	float						fMilliseconds;
+	size						uiNodes;
+	size						uiObjects;
+	size						uiBranchNodes;
+	size						i;
+	CTestTriPointerObject*		pcNode;
+	CArrayObject*				pcChildren;
+
+	ObjectsInit();
+	apcNodes.Init();
+	if (!bValidate)
+	{
+		gcObjects.DisableValidation();
+	}
+	{
+		Ptr<CTestTriPointerObject>	pWindow;
+
+		pWindow = OMalloc<CTestTriPointerObject>();
+		ORoot()->Add(pWindow);
+		pTop = OMalloc<CTestTriPointerObject>();
+		BuildDistToRootWindowTree(pWindow, pTop, uiDepth, uiBranching, &apcNodes);
+		uiNodes = apcNodes.NumElements();
+		uiObjects = 3 + uiNodes + (uiNodes - 1) / uiBranching;
+		AssertLong((int64)uiObjects, gcObjects.NumMemoryIndexes());
+		AssertLong((int64)uiNodes, (int64)CountDistToRootKnownHeld(&apcNodes));
+
+		cTimer.Init();
+		for (i = 1; i < uiNodes; i++)
+		{
+			pcNode = (CTestTriPointerObject*)apcNodes.GetPtr(i);
+			pcNode->mpObject1 = NULL;
+		}
+		cTimer.Update();
+		fMilliseconds = (float)cTimer.GetTotalTimeInMillieconds();
+		cTimer.Kill();
+
+		gcObjects.EnableValidation();
+		AssertLong((int64)uiObjects, gcObjects.NumMemoryIndexes());
+		AssertLong((int64)uiNodes, (int64)CountDistToRootKnownHeld(&apcNodes));
+		AssertDistToRoot();
+		gcObjects.ValidateObjectsConsistency();
+
+		//The last node is a leaf, the last child of the last child...: out of its parent's array it goes.
+		pcNode = &pTop;
+		for (i = 1; i < uiDepth; i++)
+		{
+			pcChildren = (CArrayObject*)pcNode->mpObject3.Dereference();
+			pcNode = (CTestTriPointerObject*)pcChildren->Get(uiBranching - 1).Dereference();
+		}
+		pcChildren = (CArrayObject*)pcNode->mpObject3.Dereference();
+		AssertTrue(pcChildren->Remove((size)(uiBranching - 1)));
+		apcNodes.RemoveAt(uiNodes - 1);
+		uiObjects--;
+		AssertLong((int64)uiObjects, gcObjects.NumMemoryIndexes());
+		AssertLong((int64)uiNodes - 1, (int64)CountDistToRootKnownHeld(&apcNodes));
+
+		//The first branch, its nodes after the top up to the top's second child, and an array for each but its leaves.
+		pcChildren = (CArrayObject*)pTop->mpObject3.Dereference();
+		pcNode = (CTestTriPointerObject*)pcChildren->Get(1).Dereference();
+		for (uiBranchNodes = 1; apcNodes.GetPtr(1 + uiBranchNodes) != pcNode; uiBranchNodes++)
+		{
+		}
+		AssertTrue(pcChildren->Remove((size)0));
+		apcNodes.RemoveRange(1, 1 + uiBranchNodes);
+		uiObjects -= uiBranchNodes + (uiBranchNodes - 1) / uiBranching;
+		AssertLong((int64)uiObjects, gcObjects.NumMemoryIndexes());
+		AssertLong((int64)apcNodes.NumElements(), (int64)CountDistToRootKnownHeld(&apcNodes));
+		AssertDistToRoot();
+		gcObjects.ValidateObjectsConsistency();
+
+		apcNodes.Kill();
+		pTop = NULL;
+		AssertLong(3, gcObjects.NumMemoryIndexes());
+		ORoot()->RemoveAll();
+		pWindow = NULL;
+		AssertLong(2, gcObjects.NumMemoryIndexes());
+	}
+	ObjectsFlush();
+	ObjectsKill();
+	return fMilliseconds;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDistToRootUpdateUnrootedHeapFromRemovedSpeed(void)
+{
+	size		uiDepth;
+	float		fMilliseconds;
+
+	uiDepth = DistToRootTreeDepth();
+	fMilliseconds = TestDistToRootUpdateUnrootedHeapFromRemoved(uiDepth, 3, false);
+	LogDistToRootSpeed("Let go of the parents in an unrooted tree", uiDepth, fMilliseconds);
+	AssertTrue(fMilliseconds < 10000.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A long chain taken off the root while its head and tail are held from
 // the stack: clearing its distances to the root walks down its whole
 // length, and letting go of the tail walks back up it to the head to find
@@ -2240,6 +2379,8 @@ void TestDistToRootUpdate(void)
 	TestDistToRootUpdateLongChain(DIST_TO_ROOT_LONG_CHAIN);
 	TestDistToRootUpdateBuildUnrootedTree(3, 3, true);
 	TestDistToRootUpdateBuildUnrootedTreeSpeed();
+	TestDistToRootUpdateUnrootedHeapFromRemoved(3, 3, true);
+	TestDistToRootUpdateUnrootedHeapFromRemovedSpeed();
 	TestDistToRootUpdateFreeBatchChangingPointers(5, true);
 	TestDistToRootUpdateFreeBatchSpeed();
 	TestDistToRootUpdateKillHubWithBackPointers(5, true);
