@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageAccessorCreator.h"
@@ -5,6 +6,7 @@
 #include "SupportLib/GeometryMap.h"
 #include "SupportLib/Maps.h"
 #include "SupportLib/ImageCel.h"
+#include "SupportLib/ImageWriter.h"
 #include "TestLib/Assert.h"
 
 
@@ -953,6 +955,97 @@ void TestGeometryMapBoundsAndKey(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// StrokesGeometryMap.png, a geometry map's lines to look at, not compared
+// with anything.  The top row is level lines 1 and 3 thick with
+// square, round and butt caps; the second the 3 thick ones sloped.  The
+// third row is polylines: an open zigzag, a closed triangle, a turn too
+// sharp to mitre and a single point.  The bottom row is translucent: a
+// bracket of three lines, each its own command as a component's outline
+// is, the same bracket as one polyline, a circle and a filled circle.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestGeometryMapStrokePicture(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CImage>			pImage;
+		Ptr<CGeometryMap>	pMap;
+		CInt32Rect			cViewport;
+		SFloat64Vec2		asPoints[5];
+		ARGB32				sWhite;
+		ARGB32				sTranslucent;
+		size				i;
+		float64				x;
+		EGeometryLineCap	eCap;
+		CChars				szPath;
+
+		pImage = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+		pMap = OMalloc<CGeometryMap>();
+		pMap->SetViewport(pImage);
+		sWhite = Set32BitColour((uint8)255, (uint8)255, (uint8)255);
+		sTranslucent = Set32BitColour((uint8)255, (uint8)224, (uint8)0, (uint8)128);
+		pMap->AddRectangle(0, 0, 160, 96, Set32BitColour((uint8)32, (uint8)32, (uint8)48));
+
+		for (i = 0; i < 3; i++)
+		{
+			x = 8.0 + 50.0 * i;
+			eCap = (i == 0) ? GLC_Square : ((i == 1) ? GLC_Round : GLC_Butt);
+			pMap->AddLine(x, 6, x + 16, 6, 1, sWhite, eCap);
+			pMap->AddLine(x + 24, 6, x + 40, 6, 3, sWhite, eCap);
+			pMap->AddLine(x, 28, x + 40, 14, 3, sWhite, eCap);
+		}
+
+		asPoints[0].Init(8, 52);
+		asPoints[1].Init(18, 38);
+		asPoints[2].Init(28, 52);
+		asPoints[3].Init(38, 38);
+		pMap->AddPolyline(asPoints, 4, false, 3, sWhite);
+		asPoints[0].Init(50, 52);
+		asPoints[1].Init(66, 52);
+		asPoints[2].Init(58, 38);
+		pMap->AddPolyline(asPoints, 3, true, 3, sWhite);
+		asPoints[0].Init(80, 40);
+		asPoints[1].Init(110, 46);
+		asPoints[2].Init(80, 50);
+		pMap->AddPolyline(asPoints, 3, false, 3, sWhite);
+		asPoints[0].Init(126, 45);
+		pMap->AddPolyline(asPoints, 1, false, 3, sWhite);
+
+		pMap->AddLine(8, 64, 24, 64, 3, sTranslucent);
+		pMap->AddLine(24, 64, 24, 88, 3, sTranslucent);
+		pMap->AddLine(24, 88, 8, 88, 3, sTranslucent);
+		asPoints[0].Init(40, 64);
+		asPoints[1].Init(56, 64);
+		asPoints[2].Init(56, 88);
+		asPoints[3].Init(40, 88);
+		pMap->AddPolyline(asPoints, 4, false, 3, sTranslucent);
+		pMap->AddCircle(88, 76, 10, 3, sTranslucent);
+		pMap->AddFilledCircle(128, 76, 10, sTranslucent);
+
+		cViewport.Init(0, 0, 160, 96);
+		AssertTrue(pMap->Blit(&cViewport, false));
+		//STROKE_PICTURES=folder saves it there as StrokesGeometryMap.png, to look at.
+		if (getenv("STROKE_PICTURES") != NULL)
+		{
+			szPath.Init(getenv("STROKE_PICTURES"));
+			szPath.Append(_FS_ "StrokesGeometryMap.png");
+			AssertTrue(WriteImage(pImage, (char*)szPath.Text()));
+			szPath.Kill();
+		}
+
+		//The middle of a thick level line is white; between the rows is the background.
+		AssertGeometryPixel(255, 255, 255, 255, pImage, 40, 6);
+		AssertGeometryPixel(32, 32, 48, 255, pImage, 40, 10);
+
+		pMap = NULL;
+		pImage = NULL;
+	}
+	ObjectsKill(false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestGeometryMap(void)
@@ -970,6 +1063,7 @@ void TestGeometryMap(void)
 	TestGeometryMapCircles();
 	TestGeometryMapPolygons();
 	TestGeometryMapPolylines();
+	TestGeometryMapStrokePicture();
 	TestGeometryMapShapeOpacityAndViewport();
 	TestGeometryMapSprites();
 	TestGeometryMapTiles();

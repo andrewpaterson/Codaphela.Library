@@ -1,5 +1,5 @@
-Status: not started 2026-12-12 — planned, Q1 to Q6 answered; nothing built
-Next: step 0, a picture of every line drawn today, to compare each step against
+Status: in progress 2026-12-12 — step 0 built (the pictures of today's lines); Q1 to Q6 answered
+Next: step 1, the stroke builder in VectorShapes.h
 
 Stroke plan
 ===========
@@ -62,12 +62,22 @@ The smells:
 
 Steps
 -----
-0. A picture of today's lines.  A TestSupportLib test (and a TestWindowLib one for the WindowLib callers) that writes
-   PNGs of every line drawer and caller in S1 and S2 into Output: strokes of each cap, polylines open and closed, a
-   flowchart, a node editor link, the jewel ticks, chevrons and arrows, ShapeKeyDraw's shapes on a translucent colour,
-   and a TestLogicimLib one (LogiCim's tests; CommonLibraries never names LogiCim) that writes the component views
-   whose lines step 4a joins and the AND and OR gates' arcs (for step 5a).  Kept as the record each later step is
-   compared against, and as test data once its results are judged right.
+0. Pictures of today's lines, to look at (not compared by a test).  Each suite saves its own when an environment
+   variable names a folder, as the suites' other pictures for people are:
+     STROKE_PICTURES  TestSupportLib: StrokesImageDraw.png (CImageDraw's strokes of four widths; a chevron, a square
+                      and an arrow in a translucent colour drawn a stroke a piece, then as one path each; a level
+                      cubic band; a link stepped a stroke at a time) and StrokesGeometryMap.png (lines with each cap,
+                      polylines open, closed, too sharp to mitre and a point, a bracket of three lines against the
+                      same as one polyline, circles).  TestWindowLib: JewelLineIcons.png (the chevrons, double
+                      chevrons, tick, arrows, cross and pins).
+     RICH_VIEW_FLOWCHART_PICTURE and NODE_EDITOR_PICTURE (TestWindowLib's, already there): a flowchart and node links.
+   LogiCim's views are its render tests' (Input/*.png, compared exactly): Gates.png has the AND bracket and the
+   gates' arcs; a new LineViews.png (zoom 2) has the RC filters, pulls, comparator and ground.  ShapeKeyDraw's shapes
+   are a screenshot of the WindowInputTester's File, Input Tester page (it opens with no tab, so its own snapshot
+   doesn't show them), taken on a private Xephyr display with xte and ImageMagick's import.  The pictures as they
+   are now are kept in build/StrokePlan/Step0 (not tracked) for each later step to be looked at against.
+   Built 2026-12-12: TestSupportLib 99,521 and TestWindowLib 26,239 tests (Release x64) and TestLogicimLib 18,204,
+   0 failed.
 
 1. One stroke builder in VectorShapes.h:
 

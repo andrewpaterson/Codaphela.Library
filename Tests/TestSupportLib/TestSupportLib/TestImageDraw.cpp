@@ -1,5 +1,6 @@
 #include <math.h>
 #include <string.h>
+#include <stdlib.h>
 #include "BaseLib/GlobalDataTypesIO.h"
 #include "StandardLib/Objects.h"
 #include "StandardLib/ArrayObject.h"
@@ -1974,6 +1975,179 @@ void TestImageDrawRowBlittersFarPixels(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A stroke a piece along the points, all in one path, so where the
+// pieces overlap they are blended once.
+//
+//////////////////////////////////////////////////////////////////////////
+void DrawStrokePicturePath(CImageDraw* pcDraw, SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth)
+{
+	CVectorPath		cPath;
+	size			i;
+	size			uiSegments;
+
+	cPath.Init();
+	uiSegments = bClosed ? uiNumPoints : uiNumPoints - 1;
+	for (i = 0; i < uiSegments; i++)
+	{
+		AddVectorStroke(&cPath, &asPoints[i], &asPoints[(i + 1) % uiNumPoints], fWidth / 2);
+	}
+	AssertTrue(pcDraw->DrawPath(&cPath));
+	cPath.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stroke a piece, so each piece is blended on its own.
+//
+//////////////////////////////////////////////////////////////////////////
+void DrawStrokePicturePieces(CImageDraw* pcDraw, SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth)
+{
+	size	i;
+	size	uiSegments;
+
+	uiSegments = bClosed ? uiNumPoints : uiNumPoints - 1;
+	for (i = 0; i < uiSegments; i++)
+	{
+		AssertTrue(pcDraw->DrawStroke(asPoints[i].x, asPoints[i].y, asPoints[(i + 1) % uiNumPoints].x, asPoints[(i + 1) % uiNumPoints].y, fWidth));
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// StrokesImageDraw.png, CImageDraw's lines to look at, not compared with
+// anything.  The top two rows are opaque strokes 1, 1.25, 2 and 4
+// wide, level then sloped.  The third row is in a translucent colour so
+// overlaps show: a chevron, a square and an arrow drawn a stroke a piece,
+// then the same three as one path each.  The bottom row is a level cubic
+// band filled, and a level cubic stroked a step a stroke as a node
+// editor's link is.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawStrokePicture(void)
+{
+	CImageDraw		cDraw;
+	Ptr<CImage>		pImage;
+	CVectorPath		cPath;
+	SFloat64Vec2	asChevron[3];
+	SFloat64Vec2	asSquare[4];
+	SFloat64Vec2	asArrow[3];
+	SFloat64Vec2	asHead[3];
+	SFloat64Vec2	sStart;
+	SFloat64Vec2	sEnd;
+	SFloat64Vec2	sControl1;
+	SFloat64Vec2	sControl2;
+	SFloat64Vec2	sLast;
+	SFloat64Vec2	sPoint;
+	ARGB32			sOpaque;
+	ARGB32			sTranslucent;
+	size			i;
+	float64			x;
+	float64			fWidth;
+	CChars			szPath;
+
+	pImage = OMalloc<CImage>(160, 96, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	cDraw.Init(&pImage);
+	cDraw.SetColour(Set32BitColour((uint8)32, (uint8)32, (uint8)48, (uint8)255));
+	cDraw.DrawBox(0, 0, 159, 95, true);
+
+	sOpaque = Set32BitColour((uint8)255, (uint8)255, (uint8)255, (uint8)255);
+	sTranslucent = Set32BitColour((uint8)255, (uint8)224, (uint8)0, (uint8)128);
+
+	cDraw.SetColour(sOpaque);
+	for (i = 0; i < 4; i++)
+	{
+		x = 8.0 + 38.0 * i;
+		fWidth = (i == 0) ? 1.0 : ((i == 1) ? 1.25 : ((i == 2) ? 2.0 : 4.0));
+		AssertTrue(cDraw.DrawStroke(x, 8, x + 28, 8, fWidth));
+		AssertTrue(cDraw.DrawStroke(x, 30, x + 28, 18, fWidth));
+	}
+
+	cDraw.SetColour(sTranslucent);
+	for (i = 0; i < 2; i++)
+	{
+		x = 8.0 + 76.0 * i;
+		asChevron[0].Init(x, 40);
+		asChevron[1].Init(x + 9, 49);
+		asChevron[2].Init(x, 58);
+		asSquare[0].Init(x + 20, 42);
+		asSquare[1].Init(x + 36, 42);
+		asSquare[2].Init(x + 36, 56);
+		asSquare[3].Init(x + 20, 56);
+		asArrow[0].Init(x + 56, 58);
+		asArrow[1].Init(x + 56, 40);
+		asHead[0].Init(x + 49, 47);
+		asHead[1].Init(x + 56, 40);
+		asHead[2].Init(x + 63, 47);
+		if (i == 0)
+		{
+			DrawStrokePicturePieces(&cDraw, asChevron, 3, false, 2);
+			DrawStrokePicturePieces(&cDraw, asSquare, 4, true, 2);
+			DrawStrokePicturePieces(&cDraw, asArrow, 2, false, 2);
+			DrawStrokePicturePieces(&cDraw, asHead, 3, false, 2);
+		}
+		else
+		{
+			DrawStrokePicturePath(&cDraw, asChevron, 3, false, 2);
+			DrawStrokePicturePath(&cDraw, asSquare, 4, true, 2);
+			cPath.Init();
+			AddVectorStroke(&cPath, &asArrow[0], &asArrow[1], 1);
+			AddVectorStroke(&cPath, &asHead[0], &asHead[1], 1);
+			AddVectorStroke(&cPath, &asHead[1], &asHead[2], 1);
+			AssertTrue(cDraw.DrawPath(&cPath));
+			cPath.Kill();
+		}
+	}
+
+	//A diff view's band: a level cubic down, a straight edge, a level cubic back.
+	cPath.Init();
+	sStart.Init(8, 68);
+	sEnd.Init(64, 80);
+	cPath.MoveTo(&sStart);
+	VectorLevelCubic(&sStart, &sEnd, 28, &sControl1, &sControl2);
+	cPath.CubicTo(&sControl1, &sControl2, &sEnd);
+	sStart.Init(64, 90);
+	cPath.LineTo(&sStart);
+	sEnd.Init(8, 76);
+	VectorLevelCubic(&sStart, &sEnd, -28, &sControl1, &sControl2);
+	cPath.CubicTo(&sControl1, &sControl2, &sEnd);
+	AssertTrue(cDraw.DrawPath(&cPath));
+	cPath.Kill();
+
+	//A node editor's link.
+	sStart.Init(76, 70);
+	sEnd.Init(152, 90);
+	VectorLevelCubic(&sStart, &sEnd, 38, &sControl1, &sControl2);
+	sLast = sStart;
+	for (i = 1; i <= 24; i++)
+	{
+		VectorCubicPoint(&sPoint, &sStart, &sControl1, &sControl2, &sEnd, (float64)i / 24);
+		AssertTrue(cDraw.DrawStroke(sLast.x, sLast.y, sPoint.x, sPoint.y, 2));
+		sLast = sPoint;
+	}
+	cDraw.Kill();
+
+	//STROKE_PICTURES=folder saves it there as StrokesImageDraw.png, to look at.
+	if (getenv("STROKE_PICTURES") != NULL)
+	{
+		szPath.Init(getenv("STROKE_PICTURES"));
+		szPath.Append(_FS_ "StrokesImageDraw.png");
+		AssertTrue(WriteImage(pImage, (char*)szPath.Text()));
+		szPath.Kill();
+	}
+
+	//The middle of the widest level stroke is the opaque colour; the background between the rows is untouched.
+	AssertInt(255, GetCircleChannel(pImage, 136, 8, 0));
+	AssertInt(32, GetCircleChannel(pImage, 136, 13, 0));
+	AssertInt(255, GetCircleOpacity(pImage, 136, 13));
+
+	pImage = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageDraw(void)
@@ -1989,6 +2163,7 @@ void TestImageDraw(void)
 	TestImageDrawLineExtents();
 	TestImageDrawSemicircle();
 	TestImageDrawShapes();
+	TestImageDrawStrokePicture();
 	TestImageDrawSetColourARGB32();
 	TestImageDrawCelClipping();
 	TestImageDrawCelMismatchedFormat();

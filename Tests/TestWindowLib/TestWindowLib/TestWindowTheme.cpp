@@ -2,10 +2,16 @@
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/GlobalMemoryAllocator.h"
 #include "StandardLib/Objects.h"
+#include <stdlib.h>
+#include "BaseLib/Chars.h"
 #include "SupportLib/FontColours.h"
+#include "SupportLib/ImageDraw.h"
+#include "SupportLib/ImageWriter.h"
 #include "WindowLib/Window.h"
 #include "WindowLib/WindowTheme.h"
 #include "WindowLib/JewelTheme.h"
+#include "WindowLib/JewelImageGenerator.h"
+#include "WindowLib/JewelColours.h"
 #include "WinRefLib/WinRefWindowFactory.h"
 #include "TestLib/Assert.h"
 #include "TickTestRefWindow.h"
@@ -241,6 +247,58 @@ void TestWindowThemeJewelComplete(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// JewelLineIcons.png, the Jewel icons drawn with lines, to look at and not
+// compared with anything: the chevrons, the double chevrons, the
+// tick, the arrows, the cross and the pins, in the icon colour on the
+// editor's background.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestWindowThemeJewelLinePicture(void)
+{
+	CChars					szPath;
+	CColourFormatHelper		cFormat;
+	Ptr<CImage>				pImage;
+	CImageDraw				cDraw;
+	Ptr<CImageCel>			apCels[10];
+	size					i;
+
+	cFormat.Init(CFT_RGB, CCO_RGB, CRGB_24bit, ARGB_None);
+	apCels[0] = CJewelImageGenerator::CreateChevron(JEWEL_ICON, &cFormat);
+	apCels[1] = CJewelImageGenerator::CreateDownChevron(JEWEL_ICON, &cFormat);
+	apCels[2] = CJewelImageGenerator::CreateDoubleChevron(JEWEL_ICON, false, &cFormat);
+	apCels[3] = CJewelImageGenerator::CreateDoubleChevron(JEWEL_ICON, true, &cFormat);
+	apCels[4] = CJewelImageGenerator::CreateTick(JEWEL_ICON, &cFormat);
+	apCels[5] = CJewelImageGenerator::CreateArrow(JEWEL_ICON, true, &cFormat);
+	apCels[6] = CJewelImageGenerator::CreateArrow(JEWEL_ICON, false, &cFormat);
+	apCels[7] = CJewelImageGenerator::CreateCross(JEWEL_ICON, &cFormat);
+	apCels[8] = CJewelImageGenerator::CreatePin(JEWEL_ICON, true, &cFormat);
+	apCels[9] = CJewelImageGenerator::CreatePin(JEWEL_ICON, false, &cFormat);
+
+	pImage = OMalloc<CImage>(204, 24, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, CHANNEL_STOP);
+	cDraw.Init(&pImage);
+	cDraw.SetColour(JEWEL_EDITOR);
+	cDraw.DrawBox(0, 0, 203, 23, true);
+	for (i = 0; i < 10; i++)
+	{
+		AssertTrue(cDraw.DrawCel(4 + (int)i * 20, 4, apCels[i]));
+		apCels[i] = NULL;
+	}
+	cDraw.Kill();
+
+	//STROKE_PICTURES=folder saves it there as JewelLineIcons.png, to look at.
+	if (getenv("STROKE_PICTURES") != NULL)
+	{
+		szPath.Init(getenv("STROKE_PICTURES"));
+		szPath.Append(_FS_ "JewelLineIcons.png");
+		AssertTrue(WriteImage(pImage, (char*)szPath.Text()));
+		szPath.Kill();
+	}
+	pImage = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestWindowTheme(void)
@@ -251,6 +309,7 @@ void TestWindowTheme(void)
 	TestWindowThemeUnset();
 	TestWindowThemeChanged();
 	TestWindowThemeJewelComplete();
+	TestWindowThemeJewelLinePicture();
 
 	ObjectsFlush();
 	ObjectsKill();
