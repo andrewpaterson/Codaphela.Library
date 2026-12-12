@@ -226,12 +226,13 @@ loses its upper bits, so `return 70000;` gives 4464 on the W65C816.
 ### Its arguments
 
 C++14 requires `int main()` and `int main(int argc, char* argv[])` ([basic.start.main] p2).  The
-compiler accepts both, but no start-up gives `main` any arguments: there is no command line.  A
-`main` with parameters reads them from above the start-up's return address, past the stack's top.
-On the W65C816 that is bank 0 from `$F000`, which holds zeros in the compiler's tests, so `argc` is
-0 and `argv` is null there; on the 65C64 it is past `001F:FFFF`, outside the memory the simulator
-gives a program.  Write `main` as `int main()`.  A program the kernal runs gets the one number it
-was run with from [`KernalGetArgument`].
+compiler accepts both.  A program the HCP65 kernal runs gets its command line: its start-up pushes
+`argv` and `argc` and calls `main` at its stack entry, then takes them off, so a `main` declared with
+no parameters is called the same way ([Kernel Calls](../../hcp65/kernel-calls.md#programs)).  The
+compiler's own start-ups give no arguments: there is no command line.  A `main` with parameters
+there reads them from above the start-up's return address, past the stack's top.  On the W65C816
+that is bank 0 from `$F000`, which holds zeros in the compiler's tests, so `argc` is 0 and `argv` is
+null there; on the 65C64 it is past `001F:FFFF`, outside the memory the simulator gives a program.
 
 ### The forms refused and accepted
 
