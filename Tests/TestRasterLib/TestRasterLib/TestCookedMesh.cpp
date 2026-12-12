@@ -427,11 +427,12 @@ static void AssertTestCookedTangents(bool bTilted)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Only a mesh with a bump image in tangent space, drawn lit, has tangents;
-// the others' corners on the mirror line are one vertex each.
+// Only a mesh with a bump image in tangent space, drawn lit and cooked
+// with tangents (bTangents), has tangents; the others' corners on the
+// mirror line are one vertex each.
 //
 //////////////////////////////////////////////////////////////////////////
-static void AssertTestCookedNoTangents(EBumpSpace eSpace, bool bUnlit)
+static void AssertTestCookedNoTangents(EBumpSpace eSpace, bool bUnlit, bool bTangents)
 {
 	Ptr<CMesh>			pMesh;
 	Ptr<CCookedMesh>	pCooked;
@@ -439,7 +440,7 @@ static void AssertTestCookedNoTangents(EBumpSpace eSpace, bool bUnlit)
 	pMesh = OMalloc<CMesh>();
 	TestCookedMirroredStrip(&pMesh, TestCookedBumpMaterial(eSpace, bUnlit), false);
 	pCooked = OMalloc<CCookedMesh>();
-	pCooked->Cook(&pMesh);
+	pCooked->Cook(&pMesh, bTangents);
 	AssertFalse(pCooked->HasTangents());
 	AssertFalse(pCooked->masSubmeshes.Get(0)->bTangentBump);
 	AssertSize(6, pCooked->NumVertices());
@@ -454,8 +455,9 @@ void TestCookedMeshTangents(void)
 {
 	AssertTestCookedTangents(false);
 	AssertTestCookedTangents(true);
-	AssertTestCookedNoTangents(BS_Mesh, false);
-	AssertTestCookedNoTangents(BS_Tangent, true);
+	AssertTestCookedNoTangents(BS_Mesh, false, true);
+	AssertTestCookedNoTangents(BS_Tangent, true, true);
+	AssertTestCookedNoTangents(BS_Tangent, false, false);
 }
 
 

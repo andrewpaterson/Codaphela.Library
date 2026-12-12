@@ -89,7 +89,8 @@ typedef CArrayTemplate<SCookedSkinWeight>		CArrayCookedSkinWeight;
 //normal's x, y and z are along the tangent, down its image and the normal.  A tangent's xyz is the way U grows across the
 //surface, at right angles to the vertex's normal, and its w is 1 or -1: down the image (the way V grows, as UV 0, 0 is its top
 //left) is w times the normal crossed with the tangent.  A vertex is only on faces whose UVs are the same way round, so a mesh with mirrored UVs has
-//the vertices on the mirror line twice, one with each w.  A mesh with none has no tangents.
+//the vertices on the mirror line twice, one with each w.  A mesh with none has no tangents, nor does one cooked without them (Cook's
+//bTangents false, for a renderer that draws no bumps).
 //
 //A triangle is transparent if its first corner's colour is, or its material's diffuse colour is.  A skinned mesh's vertices are
 //where it was bound, each with its position's weights, made to add up to one, most first, and none of nothing.
@@ -120,7 +121,7 @@ public:
 	void	Free(void) override;
 	void	Class(void) override;
 
-	void	Cook(CMesh* pcMesh);
+	void	Cook(CMesh* pcMesh, bool bTangents = true);
 
 	size	NumVertices(void) const;
 	size	NumTriangles(void) const;
@@ -130,7 +131,7 @@ public:
 	bool	HasTangents(void) const;
 
 protected:
-	void	CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
+	void	CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
 	void	CookIndices(CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes);
 	void	CookTangents(void);
 	void	CookBounds(void);

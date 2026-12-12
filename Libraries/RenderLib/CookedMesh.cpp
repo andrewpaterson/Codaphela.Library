@@ -561,11 +561,11 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 //
 // A vertex for each different corner of each face, and each face's
 // submesh.  A corner's vertices are found by going through those made for
-// it, as a corner has only a few.  With tangents, the faces a vertex is on
-// all have their UVs the same way round.
+// it, as a corner has only a few.  With tangents (if bTangents allows
+// them), the faces a vertex is on all have their UVs the same way round.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes)
+void CCookedMesh::CookVertices(CMesh* pcMesh, bool bTangents, CArrayCookedInt* paiFaceVertices, CArrayCookedInt* paiFaceSubmeshes)
 {
 	SCookedCorner					asCorners[3];
 	SCookedCorner*					psCorner;
@@ -579,12 +579,11 @@ void CCookedMesh::CookVertices(CMesh* pcMesh, CArrayCookedInt* paiFaceVertices, 
 	int32							iVertex;
 	bool							bUVs;
 	bool							bSkinned;
-	bool							bTangents;
 	int32							iHand;
 
 	bUVs = pcMesh->mcUVs.InUse() && (pcMesh->mcUVs.mcLayers.NumElements() > 0);
 	bSkinned = pcMesh->mcSkin.InUse() && (pcMesh->mcSkin.mcSkinVerts.NumElements() >= (size)pcMesh->NumCorners());
-	bTangents = bUVs && CookedMeshTangentBump(pcMesh);
+	bTangents = bTangents && bUVs && CookedMeshTangentBump(pcMesh);
 	if (bSkinned)
 	{
 		muiNumMatrices = (uint32)pcMesh->mcSkin.mcInverseSkinMatricies.NumElements();
@@ -778,10 +777,11 @@ void CCookedMesh::CookBounds(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Replaces what it had.
+// Replaces what it had.  With bTangents false it makes no tangents, as if
+// no material had a bump image in tangent space.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCookedMesh::Cook(CMesh* pcMesh)
+void CCookedMesh::Cook(CMesh* pcMesh, bool bTangents)
 {
 	CArrayCookedInt	aiFaceVertices;
 	CArrayCookedInt	aiFaceSubmeshes;
@@ -801,7 +801,7 @@ void CCookedMesh::Cook(CMesh* pcMesh)
 
 	aiFaceVertices.Init();
 	aiFaceSubmeshes.Init();
-	CookVertices(pcMesh, &aiFaceVertices, &aiFaceSubmeshes);
+	CookVertices(pcMesh, bTangents, &aiFaceVertices, &aiFaceSubmeshes);
 	CookIndices(&aiFaceVertices, &aiFaceSubmeshes);
 	CookTangents();
 	CookBounds();
