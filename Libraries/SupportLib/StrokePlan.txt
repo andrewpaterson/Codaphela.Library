@@ -136,8 +136,8 @@ Steps
 
 Each step is a commit with its tests.  Runs: TestSupportLib and TestGerberLib (Release x64) every step; TestWindowLib
 for steps 3 to 5; LogiCim's checks for step 2; the IDE built Release x64 and its preview checks for step 4; the
-WindowInputTester built for step 4; LogiCim's checks and its Release build for steps 4a and 5a; TestSupportLib65 on
-the 65C64 and the W65C816 once, after step 6.
+WindowInputTester built for step 4; LogiCim's checks and its Release build for steps 4a and 5a; TestSupportLib65 and
+TestWindowLib65 (TestWindowLib's tests on the 65) on the 65C64 and the W65C816 once, after step 7.
 
 
 Questions
