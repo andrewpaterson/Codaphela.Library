@@ -97,7 +97,9 @@ ECppTokens CPPCompoundOperation(ECppTokens eAssignment)
 //The first spelling of each token is in ECppTokens order and is how the token prints.  The alternative spellings follow.
 static SCPPReservedWord gasCPPReservedWords[] =
 {
+//(The alternative spellings' entry has its own macro: see Punctuators.cpp.)
 #define CPP_RESERVED_SPELLING(sz, eToken, ...)	{ sz, eToken },
+#define CPP_ALTERNATIVE_SPELLING(sz, eToken)	{ sz, eToken },
 	CPP_PUNCTUATORS(CPP_RESERVED_SPELLING)
 
 
@@ -208,7 +210,7 @@ static SCPPReservedWord gasCPPReservedWords[] =
 	{ "__thread", CT___thread },
 
 	//Alternative tokens [lex.digraph].
-	CPP_ALTERNATIVE_PUNCTUATORS(CPP_RESERVED_SPELLING)
+	CPP_ALTERNATIVE_PUNCTUATORS(CPP_ALTERNATIVE_SPELLING)
 	{ "and", CT_LogicalAnd },
 	{ "and_eq", CT_AssignmentBitwiseAnd },
 	{ "bitand", CT_BitwiseAnd },
@@ -239,6 +241,7 @@ static SCPPReservedWord gasCPPReservedWords[] =
 
 	{ NULL, NUM_CPP_TOKENS }
 };
+#undef CPP_ALTERNATIVE_SPELLING
 #undef CPP_RESERVED_SPELLING
 
 

@@ -35,12 +35,16 @@ struct SPunctuator
 #define PUNCTUATOR(sz)	{ sz, sizeof(sz) - 1 }
 
 
+//(The alternative spellings' entry has its own macro: each is two arguments, and a variadic macro's call needs one
+//for its ... in C++14, which this compiler holds its own source to.)
 #define CPP_PUNCTUATOR_ENTRY(sz, eToken, ...)	PUNCTUATOR(sz),
+#define CPP_ALTERNATIVE_ENTRY(sz, eToken)		PUNCTUATOR(sz),
 static const SPunctuator gasPunctuators[] =
 {
 	CPP_PUNCTUATORS(CPP_PUNCTUATOR_ENTRY)
-	CPP_ALTERNATIVE_PUNCTUATORS(CPP_PUNCTUATOR_ENTRY)
+	CPP_ALTERNATIVE_PUNCTUATORS(CPP_ALTERNATIVE_ENTRY)
 };
+#undef CPP_ALTERNATIVE_ENTRY
 #undef CPP_PUNCTUATOR_ENTRY
 
 
