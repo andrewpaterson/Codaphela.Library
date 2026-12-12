@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — findings 1-9 fixed (Since: lines give the commits); 10-14, from step 11's generator, open
-Waiting on the user: whether to fix findings 10 to 14
+Status: in progress 2026-12-12 — findings 1-14 fixed (Since: lines give the commits); 15, from step 11's generator, open
+Waiting on the user: whether to fix finding 15 (DifferentialTestingPlan.txt question 32)
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -436,6 +436,11 @@ four are the front end's.
    seeds 24, 39, 51, 55, 61, 62, 67, 70, 75, 116, 122, 132, 134, 154, 170, 174, 195, 221, 236, 240, 250, 264, 266,
    268, 278, 279, 283, 293 and 294 (29 of the 300 programs), the generator's tv0<uint32_t>(x) beside
    tv0(uint32_t); each agrees with g++ when the call is made tw0(x), a template with no function beside it.
+   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): with template arguments named,
+   CCPPBinder::Resolve chooses only among the function templates of the name (GetCallTemplate with them) and
+   instantiates the one chosen.  f10.cpp and m1.cpp give g++'s answers on both targets.  Test: case
+   Diff10ExplicitTemplateArguments (127: f<T>(x) beside a plain function declared before and after, f<>(x), a member
+   template, two parameters).
 
 
 11. A derived class's conversion function doesn't hide its base's to the same type: the base's is called
@@ -458,6 +463,12 @@ four are the front end's.
    its own operator uint32_t.  Six (26, 115, 182, 222, 245, 290) couldn't be checked so, as making operator bool
    virtual meets finding 13; they have the same shape.  Run 2026-12-12-1 (commit d7c091986, the trial): seeds 38,
    53 and 55.
+   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28):
+   CCPPOverloads::IsConversionHidden, asked by FindConversion, FindContextualConversion and FindSurrogate, leaves
+   out a base's conversion function when a class between it and the object's has one to the same type
+   ([class.conv.fct] 5).  f11.cpp, f11b.cpp, m4.cpp and m7.cpp give g++'s answers on both targets.  Test: case
+   Diff11ConversionHidden (63: hidden through a class that declares none, by one two levels down, another type left
+   visible, explicit operator bool, a virtual conversion through a base reference).
 
 
 12. A temporary of a derived class binds to a non-const reference to its base, and is chosen over const
@@ -475,6 +486,12 @@ four are the front end's.
    A& and const A&, and the first declared wins.  Not checked further.
    From: run 2026-12-12-2 as finding 10: set g seed 78 (ov3(K3(...)) with ov3(K0&) and ov3(const K0&)); run
    2026-12-12-1: seed 16.
+   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): CCPPOverloads::CompareParameters
+   asks whether the argument is a temporary of its own class, not of the parameter's, so const T& is better for a
+   derived class's too; and an rvalue binds to T&& before const T& there first ([over.ics.rank] 3.2.3), which a
+   derived class's temporary had only by the old fault (seeds 215, 249, 299, 349, 373 and 501 found it, on a first
+   form of the fix); and so T&& before T&, which was refused as ambiguous.  f12.cpp, f12s.cpp and m6.cpp give g++'s
+   answers on both targets.  Test: case Diff12DerivedTemporaryToConst (255; T&& beside T& added in HCP65 3bee4ef).
 
 
 13. Two conversion functions to different types are taken for one overriding the other
@@ -491,6 +508,10 @@ four are the front end's.
    checked further.
    From: found while separating finding 11's programs (making their explicit operator bool virtual); the generator
    writes no virtual conversion function, so no program of a run has met it yet.
+   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): CCPPFunction::Overrides needs a
+   conversion function's type to be the same too ([class.conv.fct] 1, its type is part of its name).  f13.cpp gives
+   g++'s answer on both targets.  Test: case Diff13ConversionOverrides (15: one that overrides and two that don't,
+   called through base references).
 
 
 14. A base's implicit copy constructor isn't found for a derived object when the base has a virtual base
@@ -507,6 +528,46 @@ four are the front end's.
    arguments (const class): it takes (unsigned int) [C]", for B(o): B's implicit copy constructor isn't a candidate.
    - Without the virtual base (f14b.cpp) it builds and returns 6, as g++ does; so does copying a B itself
      (f14c.cpp, B d(c)).
-   Cause: not looked into yet.
    From: run 2026-12-12-2 (as finding 10): set g seed 208, refused on both targets, the one refusal of a valid
    program among the 300, and again in the night tried on 2026-12-12 (below the plan's record of step 11).
+   Cause: CCPP65IRFrontEnd::ConstructBase copies a base from one argument with no copy constructor of its own as
+   Construct does, but not one with virtual bases (whose bytes include them), and called ConstructClass for it,
+   which finds only the constructors the class declares: an implicit copy constructor is declared only for =
+   default.
+   Since: 3107fed4e (2026-12-12), as you asked ("Fix all five first", question 28): CCPP65IRFrontEnd::CopyBase
+   copies such a base as its implicit copy constructor's base version would, its own part's bytes and then its parts
+   with copy constructors of their own (CopyParts), given its entries in the VTT of the class whose constructor is
+   written; the vtable pointers are stored by that constructor after its bases.  f14.cpp and f14d to f14g give g++'s
+   answers on both targets.  Test: case Diff14CopyBaseWithVirtualBases (63: a field with a copy constructor, a base
+   with virtual bases inside the base, a virtual call after, a source of a further derived class and the base
+   version of the constructor).
+   Checks (all five fixes together, a private build of these commits): TestCppCompilerLib 12,255 run, 0 failed;
+   TestCppCompiler65Lib 272,735, 0 failed; TestLibc65 156,824 on the 65C64 and 156,884 on the W65C816, 0 failed;
+   TestBaseLib65, TestStandardLib65, TestSupportLib65 and TestWindowLib65 on both targets passed but for
+   TestWindowLib65's TestComponentInputDevices on the W65C816, which runs past its 4,000 million instructions with
+   the compiler before the fixes too (it was made to run on the 65s in a0f6097b4, 2026-12-11); the 27 HCP65 program
+   solutions build.  Set g's seeds 1-600 again (run 2026-12-12-4): 594 agree on both targets, 5 are too big for the
+   W65C816 as before and seed 552 is finding 15; none differs.
+
+
+15. A temporary a converting constructor makes binds to a non-const T&: chosen over const T&, then refused
+   Program (C++, shrunk by hand; 2026-12-12/probes/f552.cpp):
+       struct K { unsigned v; K(unsigned x) : v(x) { } };
+       static int ov(K& x) { return 1; }
+       static int ov(const K& x) { return 2 + (int)x.v; }
+       int main(void) { return ov(5u); }
+   g++ -pedantic-errors builds it, and it returns 7: the K made from 5u is a temporary, which binds only to const K&
+   ([dcl.init.ref] 5, [over.ics.ref] 3).  This compiler, on both targets: "The expression is a value, not an object
+   or a function: it has no place to assign to, take the address of or refer to", for ov(5u): it chose ov(K&).
+   - The same before findings 10 to 14's fixes.  g(A&&) beside g(A&), called g(B()) with B derived from A, was
+     refused as ambiguous before them too (f12r.cpp); finding 12's fix settles that one (case
+     Diff12DerivedTemporaryToConst).
+   Cause, by reading: as in finding 12, CCPPOverloads lets a class temporary bind to T& on purpose, as MSVC does,
+   and overloading.md's "Where the compiler differs" promises that a const S& or S&& overload beside it is still
+   chosen.  It is, by rank, where the temporary is of the parameter's own class (CPPCR_Qualification against
+   CPPCR_RvalueToConst), and by CompareParameters for a derived class's (finding 12's fix); one a converting
+   constructor makes ranks as the same user conversion for both, and CompareParameters, asked about 5u, sees no
+   temporary of a class.  Not checked further.
+   From: run 2026-12-12-3 (a private build of d7c091986 with findings 10-14's first fixes, HCP65 7ef6d60): set g
+   seed 552, refused on both targets, the one refusal of a valid program among seeds 1-600; again in run
+   2026-12-12-4, with the fixes as committed.
