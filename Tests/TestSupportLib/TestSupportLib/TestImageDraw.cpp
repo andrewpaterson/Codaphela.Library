@@ -200,6 +200,38 @@ uint8 GetCircleOpacity(Ptr<CImage> pImage, int x, int y)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The whole image's box: its right and bottom edges are the last column
+// and row, so an outline has all four sides.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawBoxWholeImage(void)
+{
+	CImageDraw		cDraw;
+	Ptr<CImage>		pImage;
+
+	pImage = OMalloc<CImage>(8, 6, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pImage->Black();
+	cDraw.Init(&pImage);
+	cDraw.SetColour(Set32BitColour((uint8)255, (uint8)255, (uint8)255, (uint8)255));
+	cDraw.DrawBox(false);
+	AssertInt(255, GetCircleChannel(pImage, 0, 0, 0));
+	AssertInt(255, GetCircleChannel(pImage, 7, 0, 0));
+	AssertInt(255, GetCircleChannel(pImage, 7, 5, 0));
+	AssertInt(255, GetCircleChannel(pImage, 0, 5, 0));
+	AssertInt(255, GetCircleChannel(pImage, 7, 3, 0));
+	AssertInt(255, GetCircleChannel(pImage, 4, 5, 0));
+	AssertInt(0, GetCircleChannel(pImage, 1, 1, 0));
+	AssertInt(0, GetCircleChannel(pImage, 6, 4, 0));
+
+	cDraw.DrawBox(true);
+	AssertInt(255, GetCircleChannel(pImage, 3, 3, 0));
+	AssertInt(255, GetCircleOpacity(pImage, 6, 4));
+	cDraw.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageDrawSemicircle(void)
@@ -425,7 +457,7 @@ void TestImageDrawLineExtents(void)
 		cDraw.SetColour(&cColour1);
 		cDraw.DrawLine(x, 0, x, 1);
 		cDraw.SetColour(&cColour2);
-		cDraw.DrawVerticalLine(x+1, 0, 1);
+		cDraw.DrawLine(x + 1, 0, x + 1, 1);
 	}
 
 	WriteImage(pImage, "Output" _FS_ "DrawLine4.raw");
@@ -439,7 +471,7 @@ void TestImageDrawLineExtents(void)
 		cDraw.SetColour(&cColour1);
 		cDraw.DrawLine(15, y, 16, y);
 		cDraw.SetColour(&cColour2);
-		cDraw.DrawHorizontalLine(15, 16, y + 1);
+		cDraw.DrawLine(15, y + 1, 16, y + 1);
 	}
 
 	WriteImage(pImage, "Output" _FS_ "DrawLine5.raw");
@@ -2238,6 +2270,7 @@ void TestImageDraw(void)
 
 	TestImageDrawBox1();
 	TestImageDrawBox2();
+	TestImageDrawBoxWholeImage();
 	TestImageDrawLine();
 	TestImageDrawLineExtents();
 	TestImageDrawSemicircle();

@@ -157,7 +157,7 @@ void CImageDraw::DrawBox(int iLeft, int iTop, int iRight, int iBottom, bool bFil
 //////////////////////////////////////////////////////////////////////////
 void CImageDraw::DrawBox(bool bFilled)
 {
-	DrawBox(0, 0, mpcImage->GetWidth(), mpcImage->GetHeight(), bFilled);
+	DrawBox(0, 0, mpcImage->GetWidth() - 1, mpcImage->GetHeight() - 1, bFilled);
 }
 
 
@@ -199,46 +199,6 @@ void CImageDraw::DrawLine(int x0, int y0, int x1, int y1)
 			err += dx;
 			y0 += sy;
 		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CImageDraw::DrawHorizontalLine(int x0, int x1, int y)
-{
-	int	x;
-
-	if (x0 > x1)
-	{
-		SwapInt(&x0, &x1);
-	}
-
-	for (x = x0; x <= x1; x++)
-	{
-		mpcAccessor->SafeSet(x, y, &msColour);
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CImageDraw::DrawVerticalLine(int x, int y0, int y1)
-{
-	int	y;
-
-	if (y0 > y1)
-	{
-		SwapInt(&y0, &y1);
-	}
-
-	for (y = y0; y <= y1; y++)
-	{
-		mpcAccessor->SafeSet(x, y, &msColour);
 	}
 }
 

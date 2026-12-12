@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0 to 5a built (the stroke builder, its callers, one cubic, ellipse arcs)
-Next: step 6, CImageDraw's leftovers
+Status: in progress 2026-12-12 — steps 0 to 6 built (the stroke builder, its callers, one cubic, ellipse arcs, leftovers)
+Next: step 7, BlendCoverage's accessor
 Waiting on the user: Q7 (lines meeting in a T)
 
 Stroke plan
@@ -167,14 +167,18 @@ Steps
    Built 2026-12-12: VectorEllipseArcPoints appends both ends; its tolerance is in the radii's units, so Arc passes
    its radii in grid units and ARC_TOLERANCE_PIXELS over the pixels a grid unit (the same rule), and its angles
    negated (they turn counterclockwise on a y down screen).  The same points: Gates.png and every render the same
-   bytes.  VECTOR_ELLIPSE_MAX_SEGMENTS is MAX_ARC_SEGMENTS moved.  TestVectorPathEllipseArc.  TestSupportLib 99,783,
-   TestGerberLib 3,457 and TestLogicimLib 18,223 tests, 0 failed (Release x64); LogiCim built Release and its checks,
-   0 failed.
+   bytes.  VECTOR_ELLIPSE_MAX_SEGMENTS is MAX_ARC_SEGMENTS moved.  TestVectorPathEllipseArc.  TestSupportLib
+   99,783, TestGerberLib 3,457 and TestLogicimLib 18,223 tests, 0 failed (Release x64); LogiCim built Release and its
+   checks, 0 failed.
 
 6. CImageDraw leftovers (S6): DrawBox(bool) to width - 1 and height - 1, with a test of an outlined box.
    DrawHorizontalLine and DrawVerticalLine are deleted with their tests in TestImageDraw (Q4); DrawSector stays beside
    DrawRing.  DrawLine stays: the jewel chevrons are pixel art on purpose.  DrawSemicircle stays: its integer box
    suits the scroll bars and jewels.
+   Built 2026-12-12: TestImageDrawLineExtents draws with DrawLine where it drew with the two deleted (the same
+   pixels, so DrawLine4.raw and DrawLine5.raw stand); TestImageDrawBoxWholeImage outlines and fills the whole image.
+   NodeEditor's filled box draws the same pixels (the extra column and row were clipped).  TestSupportLib 99,793 and
+   TestGerberLib 3,457 tests, 0 failed (Release x64).
 
 7. BlendCoverage's accessor (S5, Q3).  CImageDraw makes its opacity, red, green and blue byte accessor the first time
    it blends and keeps it until Kill, rather than making and killing one for every path.  The two coverage walks stay

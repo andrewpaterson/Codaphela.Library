@@ -40,8 +40,6 @@ public:
 	void	DrawBox(bool bFilled);
 
 	void	DrawLine(int x0, int y0, int x1, int y1);
-	void	DrawHorizontalLine(int x0, int x1, int y);
-	void	DrawVerticalLine(int x, int y0, int y1);
 
 	bool	DrawSemicircle(int x, int y, int iDiameter, int iStartAngle, int iEndAngle, bool bFilled);  //Angles in degrees, 0 right and 90 up, anticlockwise from start to end.
 
