@@ -1,6 +1,6 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-10 and 12 built (3 not needed); questions 1-27 answered; findings 1-9 fixed; 11 planned (questions 24-27), not built
-Next: step 11a, the generator's first build (the object model), planned with questions 24-27
-Waiting on the user: go-ahead to build step 11a
+Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-27 answered, 28-31 open; findings 1-9 fixed, 10-13 (from step 11's generator) open
+Next: question 28's answer (fix findings 10 to 13 before the generator's first night, recommended)
+Waiting on the user: questions 28 to 31, one at a time
 
 Differential testing of the compiler against g++
 ================================================
@@ -265,6 +265,7 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     b. Second build: templates and their deduction, member pointers, lambdas, range-based for, new and delete,
        constexpr.
     c. After it: exceptions, a feature module of its own, the runner given an exceptions switch (question 25).
+    Built 2026-12-12 (all three parts, as you asked: "Build all of 11"), the Status below says how.
     Rules that keep a program's meaning the same on every target (reasoned, to be checked by the first build):
     - No plain int into an overload set of integer types: f(5) is f(int16_t) on the W65C816 and f(int32_t) under
       g++, as int differs; an argument is cast to its type first.
@@ -275,8 +276,9 @@ the shared Output folders), and the scripts and outputs of steps 1 to 3 are kept
     The pipeline:
     - Filter: g++ -m32 -std=c++14 -pedantic-errors, then a build with -fsanitize=undefined,address that must run
       without a report (Csmith's safe_math gives its programs this; ours need the sanitisers; both work at -m32
-      here, checked 2026-12-12).  A program they stop is the generator's fault, counted.  No clang++ is installed:
-      g++ is the only reference.
+      here, checked 2026-12-12).  A program they stop is the generator's fault, counted.  clang++-18 is installed
+      (with clang 18, question 1; the plan said wrongly it wasn't): triage and the reducer take it as a second
+      reference beside g++.
     - Run: difftest.py takes the generator as an option; the runner, g++ -O0 and -O2 and the failure folders as now.
     - Triage: the AVR and 16 bit INT_MAX checks are left out for its programs.  Reduce: cvise, the interestingness
       test also building with the sanitisers, so a reduction can't drift into undefined behaviour.
@@ -446,6 +448,29 @@ Raised by planning step 11 (you: "Plan out step 11", 2026-12-12), put one at a t
     default arguments, enums), then templates and deduction, member pointers, lambdas, range-based for, new and
     delete, constexpr; exceptions after (question 25).  The others: overloads and conversions alone first; every
     feature in one build.  Answered 2026-12-12: two builds, the object model first.
+Raised by building step 11 (you: "Build all of 11.  Clean-up and commit as you go.  Keep a list of questions for
+me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
+28. Findings 10 to 13 (DifferentialFindings.txt): the front end picking a function that isn't a template for f<T>(x);
+    a derived class's conversion function not hiding its base's; a derived class's temporary binding to a non-const
+    reference to its base; two conversion functions taken for one overriding the other.  Each is wrong code or a
+    refusal of valid C++ an ordinary program can meet, and between them they are 56 of the generator's first 360
+    programs (16%).  Recommended: fix all four before the generator's first night: while they are open, a night's
+    set g failures are mostly theirs, and a wrong code's signature is little more than "differs", so a new fault
+    hides among them.  The others: run the nights now and fix them later; or a generator switch for each that
+    leaves its construct out until it is fixed.
+29. Whether night.py runs trace.py on each set g failure and its report gives the first line that differs.
+    Recommended: yes, it names the statement at fault in seconds where cvise takes an hour or more, and the lines'
+    kinds (a call of tv0<...>, an if on an object, a conversion) group the failures as their signatures can't.  The
+    other: trace.py by hand, as now.
+30. The features' chances (cppgen.py's FEATURES, each seed choosing its features as swarm testing does): inheritance
+    0.85, virtual 0.8, overloads 0.8, references 0.8, conversions 0.7, defaults 0.7, enums 0.7, operators 0.7,
+    templates 0.7, globals 0.6, lambdas 0.6, new 0.6, member pointers 0.5, range-based for 0.5, constexpr 0.5,
+    exceptions 0.5 (question 25's half), multiple inheritance 0.4, virtual bases 0.3.  Recommended: as they are, and
+    looked at again after a week of nights, by the failures each feature is in.  The other: every feature in every
+    program (larger programs, each fault met more often, fewer combinations).
+31. What a run keeps of the generator's own faults (a program the sanitizers or the build without copy elision
+    stop): counted, and the first five a run kept, as "native sanitizers".  None in the 360 programs of the two runs.
+    Recommended: as it is.  The other: keep every one.
 
 
 Status
@@ -773,3 +798,38 @@ Status
     million steps).  EMI, 03:58 to 05:58: 1,181 programs agreed with 200 lines or more, 1,132 with lines to replace;
     17,199 variants, none invalid, all agreeing on both targets.  No new groups, nothing reduced, no fixed finding
     failing again.  Two nights now with no fault of the compiler's.
+2026-12-12: step 11 built, as you asked ("Build all of 11.  Clean-up and commit as you go.  Keep a list of questions
+  for me.  Add tests as necessary."), all three parts:
+  - The runner's switch: TEST_CPP_DIFFERENTIAL_EXCEPTIONS builds the program with exceptions; difftest.py sets it for
+    a program with try, throw or catch (b424a07 in HCP65).
+  - cppgen.py, test_cppgen.py and trace.py, and set g in difftest.py, night.py, triage.py, reduce.py and emi.py
+    (7ef6d60 in HCP65; README.md's "Our generator").  The rules of step 11 held, with two more found building it:
+    an object that may be a copy elided (one returned by value, a temporary passed by value, a thrown exception) is
+    made quiet, its destructor adding to a sum whose order doesn't count, as copy and move constructors log
+    nothing; and difftest.py builds each program without copy elision too, as a program whose checksum depended on
+    it is the generator's fault (a first reduction drifted into one, cvise taking the copy constructors out).  Copy
+    elision is C++14's to choose, so g++ with and without it must agree.  The rule "no side effects in arguments"
+    became: at most one operand of any operator or call has one.  int's width: every number is written unsigned and
+    cast (test_cppgen.py checks no bare int literal is left).
+  - Each program is valid by -pedantic-errors and the sanitizers by construction, as far as tried: seeds 1-600 by
+    hand in three batches under g++ -O0, -O2, UBSan and ASan, -fno-elide-constructors and clang++-18 -O2, each batch
+    after the last one's faults of the generator's were fixed (a tuple written as a template argument, an index
+    starting [[, a const copy captured by [=] passed to a T&; before them, helpers calling themselves); the last,
+    seeds 361-600, every one valid and printing one checksum everywhere. The 300 programs of run 2026-12-12-2 below,
+    made before the last change to the generator (shift counts and array bounds written unsigned), passed
+    difftest.py's own checks.
+  - Runs (Release x64, a private build of d7c091986 and HCP65 a795840, with the runner's switch for the second):
+    2026-12-12-1, the object model only, seeds 1-60: 4 differed on both targets, 1 was too big for the W65C816.
+    2026-12-12-2, all of step 11, seeds 1-300 in 224 s at 10 jobs: 300 valid, none stopped by the sanitizers, 246
+    agreed on both targets, 52 differed on both (each with one checksum on both) and 2 were too big for the W65C816.
+    The differences were traced, every Mix natively and on the 65C64 to the first that differs (trace.py, written
+    for it: cvise, building each try six ways, hadn't finished one in half an hour), and all 56 are four faults of
+    the front end's, findings 10 to 13 in DifferentialFindings.txt (29 explicit template arguments; 19 a derived
+    class's conversion function not hiding its base's, and 6 more that look the same; 2 a derived class's temporary
+    binding to T&; the fourth, conversion functions taken as overriding each other, met only separating the others).
+    None of the runner's switches cures any. Question 28 asks whether to fix them.
+  - triage.py put g-cpp-26 in pile d, no switch curing it.  EMI on run 2026-12-12-2: its first try made 899
+    variants of which 561 were not valid, as gcov lists a template's lines again for each instance and a line run by
+    one was taken as never run by another; counted as run if any listing ran it, 481 variants in 3 minutes, 10 not
+    valid (a constexpr function's return, run only by the compiler, which gcov counts as never run) and 471 agreeing
+    on both targets.

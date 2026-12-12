@@ -1,7 +1,8 @@
 # Differential Testing
 
-Random programs from [Csmith](https://github.com/csmith-project/csmith) are built and run natively by gcc and by
-this compiler on the W65C816 and the 65C64, and what each prints is compared.  Each program prints a checksum of all
+Random programs from [Csmith](https://github.com/csmith-project/csmith), and from a generator of our own for the
+C++ Csmith doesn't write, are built and run natively by gcc and by this compiler on the W65C816 and the 65C64, and
+what each prints is compared.  Each program prints a checksum of all
 its variables at the end, so a different checksum is wrong code somewhere in it.  A valid program refused, a crash, a
 hang or a store where there is no memory is a finding too.
 
@@ -10,7 +11,7 @@ compiler.  Neither throws thousands of odd but valid expressions at the optimise
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
 The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
-open (steps 10 and 11, below).  Each finding, with its programs, cause, fix and checks, is in
+open (findings 10 to 13, from our generator, below).  Each finding, with its programs, cause, fix and checks, is in
 [`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open: this page is a
 summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md` says how to
 run them.
@@ -22,7 +23,7 @@ snapshot of what is committed, so other sessions' unfinished work isn't tested, 
 
 | Step | Tool | Does |
 |---|---|---|
-| Generate | `difftest.py` | Csmith writes a program from the next seed, as C and as C++ (`--lang-cpp --cpp11`), in two option sets. |
+| Generate | `difftest.py` | Csmith writes a program from the next seed, as C and as C++ (`--lang-cpp --cpp11`), in two option sets; then our generator, `cppgen.py`, writes C++ (below). |
 | Filter | `difftest.py` | Only programs that gcc or g++ `-pedantic-errors` accepts, and that run natively in 0.1 s, are kept: Csmith's output is mostly not valid as the standards have it, though gcc takes it by default. |
 | Run | `difftest.py` | The program is built by gcc `-m32` and by this compiler for each processor, and run natively and on the simulators for up to 20 million steps.  A program that agrees everywhere is deleted at once; its seed makes it again. |
 | EMI | `emi.py` | Variants of the night's programs that agreed, with lines their run never reached replaced, must print the same checksum (below). |
@@ -30,8 +31,8 @@ snapshot of what is committed, so other sessions' unfinished work isn't tested, 
 | Reduce | `reduce.py` | The first failure of each new fault is shrunk by cvise while it still fails the same way. |
 | Report | `night.py` | Programs run, failures by pile, the new faults with their reduced programs, fixed findings failing again, and the disk used. |
 
-It runs 12 jobs, half the machine's cores, at normal priority: 7 hours of Csmith's programs, 2 of EMI, then triage
-and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its build are deleted
+It runs 12 jobs, half the machine's cores, at normal priority: 4 hours of Csmith's programs, 4 of our generator's,
+2 of EMI, then triage and up to 2 hours of reducing.  It won't start with less than 50 GB free.  The snapshot and its build are deleted
 at the end; only the failures are kept, in `~/CodaphelaDiff/runs`.
 
 | Run | Commit | Programs | Valid, and agreed everywhere | Failures |
@@ -54,6 +55,32 @@ avr-gcc and run on simavr, and the program built natively with a `<limits.h>` of
 W65C816's checksum, the width explains the difference.  A W65C816 hang is the width's when the 16 bit limits build
 doesn't finish in 10 s either.  Many of Csmith's programs need more than the AVR's 16 KB of RAM, so the AVR can't
 always say.
+
+## Our generator
+
+Csmith writes C, and its C++ is C: no classes, overloads or templates.  `cppgen.py` writes C++14 from a seed:
+classes with constructors and destructors, single, multiple and virtual inheritance, virtual calls, overloads, user
+conversions, references, default arguments, enums and operators; class and function templates, partial ordering,
+forwarding and variadic templates, member pointers, lambdas, range-based `for`, `new` and `delete`, and `constexpr`
+checked by `static_assert`; and exceptions thrown through frames that destroy their objects.  Each seed chooses its
+features at random (swarm testing), so a fault that needs one feature and not another is met too.  C's behaviour,
+the promotions at a 16 bit `int` above all, stays Csmith's to test.
+
+Its programs are written so that one checksum is right on every target, so gcc `-m32` is the reference for both
+processors and no AVR is needed:
+
+- every operation is on [`uint32_t`] or [`uint64_t`], its operands cast first, so the width of `int` never shows;
+- no two operands of one operator or call have side effects, so the order of evaluation never shows;
+- copy and move constructors log nothing, and an object that may be a copy elided adds its destructor's value to a
+  sum whose order doesn't count, so copy elision never shows;
+- each overloaded call's argument matches one candidate exactly, or by a derived-to-base or user conversion no
+  promotion takes part in, as the generator's own model of overload resolution decides.
+
+Nothing like Csmith's safe arithmetic keeps its programs defined, so each is also built with UBSan, ASan and
+`-fno-elide-constructors` and must run clean and print the same checksum; one that doesn't is the generator's fault.
+Triage and the reducer take clang++ as a second reference.  A failure is traced first (`trace.py`): every `Mix` the
+program makes is printed, with its line, natively and on the target, and the first that differs names the
+statement at fault in a minute, where cvise takes an hour.
 
 ## The four piles
 
@@ -135,6 +162,16 @@ code refused, hangs) and I pick.
 | 8 | A static function's caller didn't link | Both | Finding 7's fault, after inlining: the caller kept code written before its callee lost its register entry.  Such a function is now refused, not kept. | f6b4c8b10, c6ffeae38 | [IR and Optimiser](ir.md#inlining) | `#!case Diff08StaticCallBeforeLoop` |
 | 9 | A shift by a negative constant, in code that never runs, refused by the assembler | 65C64 | The amount was written as it was; one past 64 is now written as 64, which leaves 0 as an amount in a register does. | HCP65 00574a9 | [65C64 Back End](65c64.md#how-a-function-is-written) | `#!case Diff09NegativeShift` |
 
+Our generator's first 360 programs found four more, all in the front end and all open; 56 of the programs differed on
+both processors alike, each from one of them:
+
+| | Fault | Cause, by reading |
+|---|---|---|
+| 10 | `f<unsigned>(x)` calls a function `f(unsigned)` that isn't a template, when it was declared before the template | [`CCPPBinder`]'s path for a name first declared as a function never looks at the call's template arguments. |
+| 11 | A derived class's `operator bool` or `operator int` doesn't hide its base's: the base's is called | [`CCPPOverloads::FindConversion`] keeps the first conversion function of the best rank, of the class or any base, and the base's comes first. |
+| 12 | `f(B())`, `B` derived from `A`, calls `f(A&)` over `f(const A&)` | A temporary binds to `T&` as MSVC lets it, ranked below `const T&`, but [`CCPPOverloads::IsTemporary`] sees one only of the parameter's own class. |
+| 13 | A conversion function to `int` refused as overriding a virtual `operator bool` with another type | Every conversion function has one name, and [`CCPPClass::FindOverridden`] matches by name and parameters. |
+
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the three 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
 fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in the 65 suites; with findings 7 and
@@ -170,11 +207,16 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 - Triage tries a W65C816 hang with the 16 bit [`INT_MAX`] build, 10 s (2026-12-11, question 21).
 - EMI's coverage is gcc's at `-O0`, not our line table (2026-12-11, question 22).
 - EMI runs for 2 hours after the 7 of Csmith's programs, not in place of 2 of them (2026-12-11, question 23).
+- A generator of our own for C++ only; C's behaviour stays Csmith's (2026-12-12, question 24).
+- Exceptions are a feature of the generator's like the others, in about half its programs, the runner building
+  those with exceptions (2026-12-12, question 25).
+- The night gives Csmith 4 hours and our generator 4, an hour longer than before (2026-12-12, question 26).
+- The generator was built in two parts, the object model first (2026-12-12, question 27).
 
 ## Not done
 
-- Step 11, a generator of our own for the C++ Csmith doesn't write: overloads, conversions in calls, constructors
-  and destructors with temporaries, templates, references, virtual calls.  When wanted.
+- Findings 10 to 13 are open: until they are fixed, most of a night's failures of our generator's programs are
+  theirs.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can
