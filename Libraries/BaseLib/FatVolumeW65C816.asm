@@ -24,8 +24,8 @@
 
 		.include "FatW65C816.inc"
 
-VTABLE_ERASE		= 20					; CFileDrive's virtual functions: Kill, Read, Read (sectors), Write,
-VTABLE_PAGE_SIZE	= 24					; Write (sectors), Erase, GetPageSize.
+VTABLE_PAGE_SIZE	= 24					; CFileDrive's virtual GetPageSize (after Kill, Read, Read (sectors), Write,
+											; Write (sectors) and Erase).
 
 F_POINTER		= 1
 F_CACHE			= 5				; 8 bytes: pvCachedSector, uiTimeStamp.
@@ -37,7 +37,6 @@ F_WORK2			= 29
 F_DEVICE		= 33
 F_FUNCTION		= 37
 F_COUNT			= 41				; RootDirectorySector's and RootDirectorySectorsBefore's loop count.
-F_VALUE			= 43				; WriteFatEntryHere's value.
 F_LOCALS		= 47
 F_FRAME			= 120
 F_THIS			= F_FRAME + 6
@@ -967,7 +966,6 @@ FlushCachesFailed:
 
 Q_QUERY			= F_LOCALS			; The SFatQueryState*.
 Q_ENTRY			= F_LOCALS + 4		; Its psCurrentEntryRaw.
-Q_PASS			= F_LOCALS + 8
 Q_FIRST			= F_LOCALS + 10		; QueryNextEntry's bFirstEntry.
 Q_PREVIOUS		= F_LOCALS + 12		; The sector the query leaves.
 Q_COUNT			= F_LOCALS + 16

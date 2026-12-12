@@ -248,7 +248,6 @@ CheckHandle:
 		and 0xFF
 		cmp FAT_OPEN_HANDLE_MAGIC
 		bne CheckHandleInvalid
-CheckBusy:
 		ldy SFatFile_bBusy
 		lda [[D + F_THIS]:24 + Y]
 		and 0xFF
