@@ -1,5 +1,6 @@
-Status: in progress 2026-12-12 — steps 0 to 5 built (the stroke builder, its callers, lines of pieces as one path)
-Next: step 4a, LogiCim's chained lines as polylines
+Status: in progress 2026-12-12 — steps 0 to 5 and 4a built (the stroke builder, its callers, lines of pieces as one path)
+Next: step 5a, ellipse arcs flattened in SupportLib
+Waiting on the user: Q7 (lines meeting in a T)
 
 Stroke plan
 ===========
@@ -139,6 +140,13 @@ Steps
    an object of the circuit of its own, and grouping them by shared ends would be a pass on every paint.  Compared
    against step 0's pictures of the views by eye; LogiCim's checks (Checks/LogicimChecks.py) and LogiCim built
    Release.
+   Built 2026-12-12 (LogiCim a2c6528): AddPolyline closed is a border only polygon, open a CS_Polyline.
+   Polylines: AndGateView's bracket (AddAndShapes, so NAND's and Logic74View's too), RCFilterView's diode leads, ClockView's
+   wave (its five lines were always one colour), SelectionEdit's box and WirePullEdit's two lines.  PullView,
+   PowerSourceView, SplitterView and the rest meet in a T or not at all (Q7).  Ten renders changed at the corners only
+   (the bracket's corner lost the darker pixel the double blend left; Logic74Parts 260 pixels, the rest 20 to 60, all
+   within 64 of 255) and were written again.  TestComponentShapesPolyline in TestGateViews.  TestLogicimLib 18,223
+   tests, 0 failed (Release x64); LogiCim built Release and its checks, 0 failed.
 
 5. One cubic (S3).  VectorCubicPoint is the only sum.  A FlattenVectorCubic(start, control1, control2, end,
    tolerance, CArrayTemplate<SFloat64Vec2>*) gives the points CubicTo adds now (same count rule, same points, so
@@ -179,6 +187,13 @@ TestWindowLib65 (TestWindowLib's tests on the 65) on the 65C64 and the W65C816 o
 
 Questions
 ---------
+Q7  Lines that meet in a T (step 4a found them): the RC filter's capacitor and ground, the pulls' and power sources'
+    bars and their leads, where one line ends on the middle of another, are still a command each, so the T's
+    pixels are blended twice.  (a) Leave them: a T's overlap is the end of one line, a square a line wide, and only its
+    edge pixels are blended twice; (b) every line of a component's shapes one path (a CS_Lines shape of separate
+    lines, painted as one GeometryMap command of several contours), which changes the views and adds a command type.
+    I recommend (a): the ends that showed most, corners, are fixed, and a T's doubled edge is two pixels.
+
 Q1  Joins for the flowchart's and node editor's lines (step 4).  (a) round, as the flowchart's dots look now;
     (b) mitred, sharp corners.  I recommend (a): it keeps today's look.
     Decided (2026-12-10): (a), round joins.
