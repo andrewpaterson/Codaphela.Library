@@ -1903,6 +1903,96 @@ static void TestImageDrawRowBlitterFarPixel(uint8* puiSource, uint8* puiDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A translucent white on black opaque image, 40 by 40.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CImage> PolylineTestImage(CImageDraw* pcDraw)
+{
+	Ptr<CImage>		pImage;
+
+	pImage = OMalloc<CImage>(40, 40, PT_uint8, IMAGE_DIFFUSE_RED, IMAGE_DIFFUSE_GREEN, IMAGE_DIFFUSE_BLUE, IMAGE_OPACITY, CHANNEL_STOP);
+	pcDraw->Init(&pImage);
+	pcDraw->SetColour(Set32BitColour((uint8)0, (uint8)0, (uint8)0, (uint8)255));
+	pcDraw->DrawBox(0, 0, 39, 39, true);
+	pcDraw->SetColour(Set32BitColour((uint8)255, (uint8)255, (uint8)255, (uint8)128));
+	return pImage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A polyline is one path, so it is blended once where its pieces overlap:
+// a translucent square's corners are the colour its sides are.  Drawn a
+// stroke a side, the corners are blended twice.  Caps and joins reach the
+// pixels they should.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestImageDrawPolyline(void)
+{
+	CImageDraw		cDraw;
+	Ptr<CImage>		pImage;
+	SFloat64Vec2	asSquare[4];
+	SFloat64Vec2	asL[3];
+	uint8			uiSide;
+
+	asSquare[0].Init(10, 10);
+	asSquare[1].Init(30, 10);
+	asSquare[2].Init(30, 30);
+	asSquare[3].Init(10, 30);
+
+	//The square's sides are 4 wide, 8 to 12 on the left and top: pixel 8, 8 is the mitre's, 11, 11 where two sides overlap.
+	pImage = PolylineTestImage(&cDraw);
+	AssertTrue(cDraw.DrawPolyline(asSquare, 4, true, 4, VC_Butt, VJ_Mitre));
+	uiSide = GetCircleChannel(pImage, 20, 9, 0);
+	AssertInt(128, uiSide);
+	AssertInt(uiSide, GetCircleChannel(pImage, 8, 8, 0));
+	AssertInt(uiSide, GetCircleChannel(pImage, 11, 11, 0));
+	AssertInt(uiSide, GetCircleChannel(pImage, 31, 31, 0));
+	AssertInt(0, GetCircleChannel(pImage, 7, 7, 0));
+	AssertInt(0, GetCircleChannel(pImage, 20, 20, 0));
+	AssertInt(255, GetCircleOpacity(pImage, 8, 8));
+	cDraw.Kill();
+
+	pImage = PolylineTestImage(&cDraw);
+	AssertTrue(cDraw.DrawStroke(10, 10, 30, 10, 4));
+	AssertTrue(cDraw.DrawStroke(10, 10, 10, 30, 4));
+	AssertInt(uiSide, GetCircleChannel(pImage, 20, 9, 0));
+	AssertTrue(GetCircleChannel(pImage, 11, 11, 0) > uiSide + 32);
+	cDraw.Kill();
+
+	//An L: a square cap reaches 8, a butt cap stops at 10 and a round one covers part of the pixel before.
+	asL[0].Init(10, 10);
+	asL[1].Init(30, 10);
+	asL[2].Init(30, 30);
+	pImage = PolylineTestImage(&cDraw);
+	AssertTrue(cDraw.DrawPolyline(asL, 3, false, 4, VC_Square, VJ_Mitre));
+	AssertInt(uiSide, GetCircleChannel(pImage, 8, 9, 0));
+	AssertInt(0, GetCircleChannel(pImage, 7, 9, 0));
+	AssertInt(uiSide, GetCircleChannel(pImage, 31, 8, 0));
+	AssertInt(uiSide, GetCircleChannel(pImage, 29, 9, 0));
+	cDraw.Kill();
+
+	pImage = PolylineTestImage(&cDraw);
+	AssertTrue(cDraw.DrawPolyline(asL, 3, false, 4, VC_Butt, VJ_Bevel));
+	AssertInt(0, GetCircleChannel(pImage, 9, 9, 0));
+	AssertInt(uiSide, GetCircleChannel(pImage, 10, 9, 0));
+	AssertInt(0, GetCircleChannel(pImage, 31, 8, 0));
+	AssertInt(uiSide, GetCircleChannel(pImage, 29, 9, 0));
+	cDraw.Kill();
+
+	pImage = PolylineTestImage(&cDraw);
+	AssertTrue(cDraw.DrawPolyline(asL, 3, false, 4, VC_Round, VJ_Round));
+	AssertTrue(GetCircleChannel(pImage, 8, 9, 0) > 0);
+	AssertTrue(GetCircleChannel(pImage, 8, 9, 0) < uiSide);
+	AssertTrue(GetCircleChannel(pImage, 31, 8, 0) > 0);
+	AssertTrue(GetCircleChannel(pImage, 31, 8, 0) < uiSide);
+	AssertInt(uiSide, GetCircleChannel(pImage, 29, 9, 0));
+	cDraw.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestImageDrawRowBlittersFarPixels(void)
@@ -1975,24 +2065,13 @@ void TestImageDrawRowBlittersFarPixels(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A stroke a piece along the points, all in one path, so where the
-// pieces overlap they are blended once.
+// The points as one polyline with round caps and joins, one path, so
+// where the pieces overlap they are blended once.
 //
 //////////////////////////////////////////////////////////////////////////
 void DrawStrokePicturePath(CImageDraw* pcDraw, SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth)
 {
-	CVectorPath		cPath;
-	size			i;
-	size			uiSegments;
-
-	cPath.Init();
-	uiSegments = bClosed ? uiNumPoints : uiNumPoints - 1;
-	for (i = 0; i < uiSegments; i++)
-	{
-		AddVectorStroke(&cPath, &asPoints[i], &asPoints[(i + 1) % uiNumPoints], fWidth / 2);
-	}
-	AssertTrue(pcDraw->DrawPath(&cPath));
-	cPath.Kill();
+	AssertTrue(pcDraw->DrawPolyline(asPoints, uiNumPoints, bClosed, fWidth, VC_Round, VJ_Round));
 }
 
 
@@ -2163,6 +2242,7 @@ void TestImageDraw(void)
 	TestImageDrawLineExtents();
 	TestImageDrawSemicircle();
 	TestImageDrawShapes();
+	TestImageDrawPolyline();
 	TestImageDrawStrokePicture();
 	TestImageDrawSetColourARGB32();
 	TestImageDrawCelClipping();

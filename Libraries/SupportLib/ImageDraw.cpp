@@ -440,6 +440,25 @@ bool CImageDraw::DrawStroke(float64 x0, float64 y0, float64 x1, float64 y1, floa
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A line fWidth wide through the points, one path, so where its pieces
+// overlap it is blended once (see AddVectorPolylineStroke).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CImageDraw::DrawPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, EVectorCap eCap, EVectorJoin eJoin)
+{
+	CVectorPath		cPath;
+	bool			bResult;
+
+	cPath.Init();
+	AddVectorPolylineStroke(&cPath, asPoints, uiNumPoints, bClosed, fWidth / 2, eCap, eJoin);
+	bResult = DrawPath(&cPath);
+	cPath.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CImageDraw::DrawPolygon(SFloat64Vec2* asPoints, size uiNumPoints)

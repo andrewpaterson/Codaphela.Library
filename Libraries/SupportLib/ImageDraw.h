@@ -5,6 +5,7 @@
 #include "ColourARGB32.h"
 #include "ImageBlitter.h"
 #include "VectorRasteriser.h"
+#include "VectorShapes.h"
 
 
 class CInt32Rect;
@@ -52,6 +53,7 @@ public:
 	bool	DrawSector(float64 x, float64 y, float64 fRadius, float64 fStartAngle, float64 fEndAngle);
 	bool	DrawRing(float64 x, float64 y, float64 fOuterRadius, float64 fInnerRadius, float64 fStartAngle, float64 fEndAngle);
 	bool	DrawStroke(float64 x0, float64 y0, float64 x1, float64 y1, float64 fWidth);
+	bool	DrawPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, EVectorCap eCap, EVectorJoin eJoin);
 	bool	DrawPolygon(SFloat64Vec2* asPoints, size uiNumPoints);
 	bool	DrawRectangle(float64 fLeft, float64 fTop, float64 fRight, float64 fBottom);
 	bool	DrawRoundedRectangle(float64 fLeft, float64 fTop, float64 fRight, float64 fBottom, float64 fRadius);

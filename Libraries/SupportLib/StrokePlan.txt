@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0 to 2 built (the pictures, the stroke builder, CGeometryMap on it)
-Next: step 3, CImageDraw::DrawPolyline
+Status: in progress 2026-12-12 — steps 0 to 3 built (the pictures, the stroke builder, CGeometryMap and CImageDraw on it)
+Next: step 4, every line of several pieces as one path
 
 Stroke plan
 ===========
@@ -109,6 +109,10 @@ Steps
 
 3. CImageDraw::DrawPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, EVectorCap eCap,
    EVectorJoin eJoin): the builder and one DrawPath.  DrawStroke stays (round caps, as now).  Tests in TestImageDraw.
+   Built 2026-12-12: TestImageDrawPolyline (a translucent square blended once at its corners, twice drawn a stroke a
+   side; each cap and join's pixels), and StrokesImageDraw.png's one path shapes drawn with it: 6 pixels at their
+   joins differ from step 0's, by 25 of 255 at most.  TestSupportLib 99,605, TestWindowLib 26,239 (its pictures the
+   same bytes) and TestGerberLib 3,457 tests, 0 failed (Release x64).
 
 4. Every line of several pieces as one path (S2):
      CRichFlowchartDraw: each edge a DrawPolyline, round start cap, butt end cap at the arrowhead's base, round
