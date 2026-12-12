@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0-2 built, and 3-4 within CommonLibraries: TestWindowLib counts no unrooted removals
-Next: step 3 outside CommonLibraries (DRGView's ShowChooser, the IDE, LogiCim, WinHCP65Lib), then 5 and 6
+Status: in progress 2026-12-12 — steps 0-4 built: TestWindowLib counts no unrooted removals; the IDE, LogiCim and HCP65 use OMallocHeld
+Next: step 5, then 6
 
 Rooted Build Plan
 =================
@@ -93,7 +93,7 @@ Progress
     marked freed yet), nor while PauseCountUnrooted is on (TestFlowContainer's four windows held only from the stack,
     which test how such pointers are kept).  TestWindowLib before: 12,838 removals walking 22,372 objects; the most by
     class CImageCel 2,628, CTabbedContainer 2,448, CText 1,642, CClearCanvasDraw 1,388, CCanvas 1,311.
-  - Step 1: OMallocHeld(pHolder, args...) for a Ptr field, OMallocHeld(pcCollection, args...) for a collection (a
+  - Step 1: OMallocHeld(pHolder, args...) for a Ptr field, OMallocHeldIn(pcCollection, args...) for a collection (a
     CArray) it is added to, OMallocHeldByRoot(args...).  TestStandardLib's TestDistToRootUpdateMallocHeld.
   - Step 2: CWindow::maUnplaced, HoldUnplaced, Placed and ReleaseUnplaced (after input and after the tick in RunPass,
     and in the windows it owns).  The window itself is not held in its own set.  Also: a component a parent lets go
@@ -104,6 +104,8 @@ Progress
     the tests held only in locals are rooted; a theme is held by its window (HoldUnplaced(CPointer&)) as CJewelTheme
     and the menu tests make it; CDockMover's floating windows are made into the state's array.
   - TestWindowLib now turns the count on and asserts zero (TestNoUnrootedBuilds): 0 removals.
+  - Step 3 outside CommonLibraries: the same rewrite in HCP65-IDE (353 fields, 1 rooted), LogiCim (49 fields, 40 rooted)
+    and HCP65 (37 fields, 23 rooted: DRGView's ShowChooser and DRGViewMake, WinHCP65Lib, the emulator, the tester).
 
 
 Not in this plan

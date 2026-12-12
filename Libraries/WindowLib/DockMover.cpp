@@ -577,7 +577,7 @@ Ptr<CDockFloatingWindow> CDockMover::CreateFloating(CInt32Rect* pcScreenRectangl
 
 	cRect.Init(pcScreenRectangle);
 	KeepOnScreen(&cRect);
-	pFloating = OMallocHeld<CDockFloatingWindow>(mpcState->GetFloating(), Ptr<CDockManager>(mpcManager), &cRect);
+	pFloating = OMallocHeldIn<CDockFloatingWindow>(mpcState->GetFloating(), Ptr<CDockManager>(mpcManager), &cRect);
 	return pFloating;
 }
 

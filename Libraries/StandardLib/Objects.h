@@ -53,13 +53,14 @@ template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args);
 
 //Held before its Init runs, so what Init makes is made attached (WindowLib's RootedBuildPlan.txt): pHolder is a Ptr
-//field of an attached object, or pcHolder an object collection (a CArray) it is added to; OMallocHeldByRoot adds it
-//to the root.
+//field of an attached object; OMallocHeldIn adds it to pcHolder, an attached object collection (a CArray); and
+//OMallocHeldByRoot adds it to the root.  OMallocHeldIn isn't an overload of OMallocHeld: the 65 compiler chose the
+//CPointer& form for a pointer.
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args);
 
 template <class SpecificClass, class Holder, typename ... Args>
-Ptr<SpecificClass> OMallocHeld(Holder* pcHolder, Args&& ... args);
+Ptr<SpecificClass> OMallocHeldIn(Holder* pcHolder, Args&& ... args);
 
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> OMallocHeldByRoot(Args&& ... args);
@@ -623,7 +624,7 @@ Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args)
 //
 //////////////////////////////////////////////////////////////////////////
 template <class SpecificClass, class Holder, typename ... Args>
-Ptr<SpecificClass> OMallocHeld(Holder* pcHolder, Args&& ... args)
+Ptr<SpecificClass> OMallocHeldIn(Holder* pcHolder, Args&& ... args)
 {
 	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
 	if (pObject.IsNotNull())
