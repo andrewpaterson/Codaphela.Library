@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — findings 1-9 fixed (Since: lines give the commits); 10-13, from step 11's generator, open
-Waiting on the user: whether to fix findings 10 to 13
+Status: in progress 2026-12-12 — findings 1-9 fixed (Since: lines give the commits); 10-14, from step 11's generator, open
+Waiting on the user: whether to fix findings 10 to 14
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -491,3 +491,22 @@ four are the front end's.
    checked further.
    From: found while separating finding 11's programs (making their explicit operator bool virtual); the generator
    writes no virtual conversion function, so no program of a run has met it yet.
+
+
+14. A base's implicit copy constructor isn't found for a derived object when the base has a virtual base
+   Program (C++, shrunk by hand; probes/f14.cpp):
+       struct V { unsigned a; explicit V(unsigned v) : a(v) { } V(const V& o) : a(o.a + 1u) { } };
+       struct B : virtual V { unsigned b; explicit B(unsigned v) : V(v), b(v) { } };
+       struct C : B
+       {
+           explicit C(unsigned v) : V(v), B(v) { }
+           C(const C& o) : V(o), B(o) { }
+       };
+       int main(void) { C c(3u); C d(c); return (int)(d.a + d.b); }
+   g++ -pedantic-errors builds it, and it returns 7.  This compiler, on both targets: "No function matches the
+   arguments (const class): it takes (unsigned int) [C]", for B(o): B's implicit copy constructor isn't a candidate.
+   - Without the virtual base (f14b.cpp) it builds and returns 6, as g++ does; so does copying a B itself
+     (f14c.cpp, B d(c)).
+   Cause: not looked into yet.
+   From: run 2026-12-12-2 (as finding 10): set g seed 208, refused on both targets, the one refusal of a valid
+   program among the 300, and again in the night tried on 2026-12-12 (below the plan's record of step 11).
