@@ -283,7 +283,7 @@ float64 StrokeCoverageArea(SFloat64Vec2* asPoints, size uiNumPoints, bool bClose
 	int					iRight;
 	int					iBottom;
 	size				i;
-	size				uiSum;
+	uint32				uiSum;  //Not size: the W65C816's is 16 bits, and a stroke's coverage adds up past 65,535.
 	uint8*				puiCoverage;
 
 	cPath.Init();
