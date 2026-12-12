@@ -2324,6 +2324,41 @@ bool CCPPOverloads::IsTemporary(CCPPSyntax* pcArgument, CCPPClass* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a reference to pcClass bound to a value of psSource binds to a
+// temporary the conversion makes: one a converting constructor makes from a
+// value that isn't an object of the class or of one derived from it, or a
+// conversion function returns by value; not what one returns by lvalue
+// reference.  [dcl.init.ref] 5, [over.ics.ref] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsConvertedTemporary(SCPP65Type* psSource, CCPPClass* pcClass)
+{
+	CCPPFunction*	pcConversion;
+	SCPP65Type*		psReturn;
+
+	if (!psSource->IsClass())
+	{
+		return true;
+	}
+	if (mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL))
+	{
+		return false;
+	}
+	for (pcConversion = mpcUnit->FirstFunctionOfName(CPP_CONVERSION_NAME); pcConversion; pcConversion = pcConversion->mpcNextOfName)
+	{
+		psReturn = pcConversion->mpsReturn;
+		if (pcConversion->mpcClass && !pcConversion->mpcTemplate && psReturn && psReturn->IsLvalueReference() && psReturn->psBase->IsClass() &&
+			mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcConversion->mpcClass, NULL) && mpcUnit->GetClasses()->IsDerived(psReturn->psBase->pcClass, pcClass, NULL))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Which of two candidates is the better: each argument converts no worse
 // for it and one better ([over.match.best] 1), where conversions of one
 // rank are told apart as [over.ics.rank] 3 and 4 do (CompareArgument), and
@@ -2500,7 +2535,7 @@ int CCPPOverloads::CompareParameters(SCPP65Type* psFirst, SCPP65Type* psSecond, 
 			//A temporary of the class or of one derived from it ([dcl.init.ref] 5).
 			psMade = (psFirst->IsReference() && psFirst->psBase->IsClass()) ? mpcUnit->GetTypeChecker()->TypeOf(pcArgument) : NULL;
 			psMade = psMade ? psMade->WithoutReference() : NULL;
-			bTemporary = psMade && psMade->IsClass() && IsTemporary(pcArgument, psMade->pcClass);
+			bTemporary = psMade && ((psMade->IsClass() && IsTemporary(pcArgument, psMade->pcClass)) || IsConvertedTemporary(psMade, psFirst->psBase->pcClass));
 			if (psFirst->IsReference() && (psFirst->IsRvalueReference() != psSecond->IsRvalueReference()) && (bTemporary || mpcUnit->GetTypeChecker()->IsRvalue(pcArgument)))
 			{
 				//An rvalue binds better to T&& than to const T& (a derived class's too, whose conversions rank alike).

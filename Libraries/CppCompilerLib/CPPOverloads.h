@@ -156,6 +156,7 @@ public:
 	bool					RefersTo(SCPP65Type* psReturn, SCPP65Type* psReferred);
 	CCPPFunction*			FindContextualConversion(CCPPClass* pcClass, ECPPContextualTypes eWanted, CCPPSyntax* pcNode, bool* pbAmbiguous);
 	bool					IsConversionHidden(CCPPClass* pcClass, CCPPFunction* pcFunction);
+	bool					IsConvertedTemporary(SCPP65Type* psSource, CCPPClass* pcClass);
 	CCPPFunction*			ConversionInstance(CCPPTemplate* pcTemplate, SCPP65Type* psTo, CCPPSyntax* pcNode);
 	void					NoFunctionMatches(CCPPClass* pcClass, int64 lliName, ECPPFunctionKind eKind, SCPP65Type** apsArguments, size uiArguments, CCPPSyntax* pcNode);
 	bool					HasOverloadOfType(CCPPSyntaxIdExpression* pcFunction, SCPP65Type* psPointer);
