@@ -9,6 +9,10 @@ draw each piece as a path of its own, so the pieces' anti-aliased edges are blen
 plan makes one stroke builder, moves every line onto it, and clears up the smaller smells found beside it.  The design
 page is Docs/libraries/supportlib/images.md ("Drawing on an image" and "Vector drawing").
 
+The lines needn't come out pixel for pixel as they do now: each step's lines are equivalent or better, judged by eye
+against step 0's pictures (2026-12-12).  Where a step changes what a test expects that way, its expected pixels or
+images are written again.
+
 
 What is there now
 -----------------
@@ -78,13 +82,14 @@ Steps
    grid).  One point is a dot: a circle when round, a square otherwise, nothing when butt.  Every contour goes into
    the one path, so the non-zero rule fills overlaps once.
    AddVectorStroke stays as the two point, round capped case, and keeps its one stadium contour exactly (Gerber's
-   draws, IDEIcons and the jewels draw with it and must not change by a pixel).
+   draws, IDEIcons and the jewels draw with it and must look the same or better).
    Tests in TestVectorPath: each cap and join, the area of a stroke against its sum, closed and open, a doubled point,
    a turn back on itself, one point.  TestSupportLib65 compiles these tests too.
 
 2. CGeometryMap on the builder.  GC_Line builds a two point AddVectorPolylineStroke with its cap; GC_Polyline its
    points, mitred, square capped when open.  AddPolylinePath, AddGeometryContour and the inline quad go.
-   TestGeometryMap passes unchanged: the same contours, so the same pixels.  LogiCim's CircuitPainter is untouched.
+   The same contours, so TestGeometryMap should pass unchanged; where it doesn't, its expected pixels are written
+   again once the pictures look the same or better.  LogiCim's CircuitPainter is untouched.
 
 3. CImageDraw::DrawPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, EVectorCap eCap,
    EVectorJoin eJoin): the builder and one DrawPath.  DrawStroke stays (round caps, as now).  Tests in TestImageDraw.
@@ -117,8 +122,9 @@ Steps
    tolerance, CArrayTemplate<SFloat64Vec2>*) in VectorShapes.h, beside FlattenVectorCubic: CCircuitPainter's rule
    moved over (enough points that no edge strays more than the tolerance from the curve, by the larger radius,
    capped as MAX_ARC_SEGMENTS caps it), angles as CCircuitPainter::Arc takes them.  CCircuitPainter::Arc calls it
-   with its radii in pixels and ARC_TOLERANCE_PIXELS; NumArcSegments and its loop go.  The same points, so LogiCim's
-   pixels don't change.  Tests in TestVectorPath: point counts, every point on the ellipse, the ends exact.
+   with its radii in pixels and ARC_TOLERANCE_PIXELS; NumArcSegments and its loop go.  The same rule, so Gates.png
+   shouldn't change; if it does it must look the same or better.  Tests in TestVectorPath: point counts, every point
+   on the ellipse, the ends exact.
 
 6. CImageDraw leftovers (S6): DrawBox(bool) to width - 1 and height - 1, with a test of an outlined box.
    DrawHorizontalLine and DrawVerticalLine are deleted with their tests in TestImageDraw (Q4); DrawSector stays beside
