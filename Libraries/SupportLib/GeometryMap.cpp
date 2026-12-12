@@ -250,7 +250,7 @@ void CGeometryMap::AddPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bC
 
 	//Mitres reach further than the thickness so the bounds come from the stroke itself.
 	cPath.Init();
-	AddPolylinePath(&cPath, psCommand);
+	AddShapePath(&cPath, psCommand);
 	cPath.CalculateBounds();
 	if (cPath.HasBounds())
 	{
@@ -435,172 +435,6 @@ SGeometryCommand* CGeometryMap::AddPointsShape(EGeometryCommand eType, SFloat64V
 	psCommand->uiFirstPoint = uiFirstPoint;
 	psCommand->uiNumPoints = uiNumPoints;
 	return psCommand;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Adds the contour winding counterclockwise (y up) whichever way the
-// points go, so contours that overlap add up under the non-zero rule
-// instead of cancelling.
-//
-//////////////////////////////////////////////////////////////////////////
-static void AddGeometryContour(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiNumPoints)
-{
-	float64		fArea;
-	size		i;
-	size		j;
-
-	fArea = 0;
-	for (i = 0; i < uiNumPoints; i++)
-	{
-		j = (i + 1) % uiNumPoints;
-		fArea += asPoints[i].x * asPoints[j].y - asPoints[j].x * asPoints[i].y;
-	}
-	if (fArea == 0)
-	{
-		return;
-	}
-	pcPath->AddPolygon(asPoints, uiNumPoints, fArea < 0);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// A quadrilateral per segment and a wedge per join.  Points that repeat the
-// one before are skipped; they have no direction.
-//
-//////////////////////////////////////////////////////////////////////////
-void CGeometryMap::AddPolylinePath(CVectorPath* pcPath, SGeometryCommand* psCommand)
-{
-	SFloat64Vec2*	asSource;
-	SFloat64Vec2*	asPoints;
-	size			uiNumPoints;
-	size			uiNumSegments;
-	size			i;
-	float64			fHalf;
-	SFloat64Vec2	sDirection;
-	SFloat64Vec2	sPrevious;
-	SFloat64Vec2	sNext;
-	SFloat64Vec2	sStart;
-	SFloat64Vec2	sEnd;
-	SFloat64Vec2	sNormal;
-	SFloat64Vec2	sPreviousNormal;
-	SFloat64Vec2	sNextNormal;
-	SFloat64Vec2	sSum;
-	SFloat64Vec2	asCorners[4];
-	SFloat64Vec2*	psPoint;
-	float64			fLength;
-	float64			fSide;
-	float64			fSumLengthSquared;
-
-	fHalf = psCommand->fThickness / 2;
-	asSource = masPoints.Get(psCommand->uiFirstPoint);
-
-	asPoints = (SFloat64Vec2*)malloc((lsize)sizeof(SFloat64Vec2) * psCommand->uiNumPoints);
-	uiNumPoints = 0;
-	for (i = 0; i < psCommand->uiNumPoints; i++)
-	{
-		if ((uiNumPoints == 0) || (asSource[i].x != asPoints[uiNumPoints - 1].x) || (asSource[i].y != asPoints[uiNumPoints - 1].y))
-		{
-			asPoints[uiNumPoints] = asSource[i];
-			uiNumPoints++;
-		}
-	}
-	if (psCommand->bClosed && (uiNumPoints > 1) && (asPoints[0].x == asPoints[uiNumPoints - 1].x) && (asPoints[0].y == asPoints[uiNumPoints - 1].y))
-	{
-		uiNumPoints--;
-	}
-
-	if (uiNumPoints == 0)
-	{
-		//A polyline with no points draws nothing (AddPolyline doesn't add one).
-		free(asPoints);
-		return;
-	}
-	if (uiNumPoints < 2)
-	{
-		//A polyline that doesn't go anywhere is a square dot, as a square capped line is.
-		asCorners[0].Init(asPoints[0].x - fHalf, asPoints[0].y - fHalf);
-		asCorners[1].Init(asPoints[0].x + fHalf, asPoints[0].y - fHalf);
-		asCorners[2].Init(asPoints[0].x + fHalf, asPoints[0].y + fHalf);
-		asCorners[3].Init(asPoints[0].x - fHalf, asPoints[0].y + fHalf);
-		AddGeometryContour(pcPath, asCorners, 4);
-		free(asPoints);
-		return;
-	}
-
-	uiNumSegments = psCommand->bClosed ? uiNumPoints : uiNumPoints - 1;
-	for (i = 0; i < uiNumSegments; i++)
-	{
-		sStart = asPoints[i];
-		sEnd = asPoints[(i + 1) % uiNumPoints];
-		fLength = hypot(sEnd.x - sStart.x, sEnd.y - sStart.y);
-		sDirection.Init((sEnd.x - sStart.x) / fLength, (sEnd.y - sStart.y) / fLength);
-		sNormal.Init(-sDirection.y * fHalf, sDirection.x * fHalf);
-
-		//Square caps on the ends of an open polyline.
-		if (!psCommand->bClosed && (i == 0))
-		{
-			sStart.Init(sStart.x - sDirection.x * fHalf, sStart.y - sDirection.y * fHalf);
-		}
-		if (!psCommand->bClosed && (i == uiNumSegments - 1))
-		{
-			sEnd.Init(sEnd.x + sDirection.x * fHalf, sEnd.y + sDirection.y * fHalf);
-		}
-		asCorners[0].Init(sStart.x - sNormal.x, sStart.y - sNormal.y);
-		asCorners[1].Init(sEnd.x - sNormal.x, sEnd.y - sNormal.y);
-		asCorners[2].Init(sEnd.x + sNormal.x, sEnd.y + sNormal.y);
-		asCorners[3].Init(sStart.x + sNormal.x, sStart.y + sNormal.y);
-		AddGeometryContour(pcPath, asCorners, 4);
-	}
-
-	for (i = 0; i < uiNumPoints; i++)
-	{
-		if (!psCommand->bClosed && ((i == 0) || (i == uiNumPoints - 1)))
-		{
-			continue;
-		}
-
-		psPoint = &asPoints[i];
-		sPrevious = asPoints[(i + uiNumPoints - 1) % uiNumPoints];
-		sNext = asPoints[(i + 1) % uiNumPoints];
-
-		fLength = hypot(psPoint->x - sPrevious.x, psPoint->y - sPrevious.y);
-		sPreviousNormal.Init(-(psPoint->y - sPrevious.y) / fLength, (psPoint->x - sPrevious.x) / fLength);
-		fLength = hypot(sNext.x - psPoint->x, sNext.y - psPoint->y);
-		sDirection.Init((sNext.x - psPoint->x) / fLength, (sNext.y - psPoint->y) / fLength);
-		sNextNormal.Init(-sDirection.y, sDirection.x);
-
-		//The outside of the join is on the side the next segment turns away from.
-		fSide = sPreviousNormal.x * sDirection.x + sPreviousNormal.y * sDirection.y;
-		if (fSide == 0)
-		{
-			continue;
-		}
-		fSide = (fSide > 0) ? -fHalf : fHalf;
-
-		asCorners[0] = *psPoint;
-		asCorners[1].Init(psPoint->x + sPreviousNormal.x * fSide, psPoint->y + sPreviousNormal.y * fSide);
-		asCorners[3].Init(psPoint->x + sNextNormal.x * fSide, psPoint->y + sNextNormal.y * fSide);
-
-		//|n1 + n2| is 2 cos(half the turn) and the mitre tip is 1 / cos(half the turn) half thicknesses out.  Past a mitre
-		//limit of ten the join is bevelled.
-		sSum.Init(sPreviousNormal.x + sNextNormal.x, sPreviousNormal.y + sNextNormal.y);
-		fSumLengthSquared = sSum.x * sSum.x + sSum.y * sSum.y;
-		if (fSumLengthSquared >= 4.0 / 100.0)
-		{
-			asCorners[2].Init(psPoint->x + sSum.x * fSide * 2 / fSumLengthSquared, psPoint->y + sSum.y * fSide * 2 / fSumLengthSquared);
-			AddGeometryContour(pcPath, asCorners, 4);
-		}
-		else
-		{
-			asCorners[2] = asCorners[3];
-			AddGeometryContour(pcPath, asCorners, 3);
-		}
-	}
-
-	free(asPoints);
 }
 
 
@@ -895,13 +729,9 @@ bool CGeometryMap::FillShape(SGeometryPixels* psPixels, CVectorRasteriser* pcRas
 //////////////////////////////////////////////////////////////////////////
 void CGeometryMap::AddShapePath(CVectorPath* pcPath, SGeometryCommand* psCommand)
 {
-	SFloat64Vec2	asCorners[4];
-	SFloat64Vec2	sDirection;
-	SFloat64Vec2	sNormal;
-	SFloat64Vec2	sStart;
-	SFloat64Vec2	sEnd;
+	SFloat64Vec2	asEnds[2];
+	EVectorCap		eCap;
 	float64			fHalf;
-	float64			fLength;
 
 	fHalf = psCommand->fThickness / 2;
 	if (psCommand->eType == GC_FilledCircle)
@@ -918,40 +748,24 @@ void CGeometryMap::AddShapePath(CVectorPath* pcPath, SGeometryCommand* psCommand
 	}
 	else if (psCommand->eType == GC_Polyline)
 	{
-		AddPolylinePath(pcPath, psCommand);
+		//Mitred, and square capped when open.  A polyline that goes nowhere is a square dot.
+		AddVectorPolylineStroke(pcPath, masPoints.Get(psCommand->uiFirstPoint), psCommand->uiNumPoints, psCommand->bClosed, fHalf, VC_Square, VJ_Mitre);
 	}
 	else if (psCommand->eType == GC_Line)
 	{
+		//A square or round capped line with no length is a dot (a butt capped one isn't kept).
+		eCap = VC_Square;
 		if (psCommand->eCap == GLC_Round)
 		{
-			AddVectorStroke(pcPath, &psCommand->sStart, &psCommand->sEnd, fHalf);
-			return;
+			eCap = VC_Round;
 		}
-
-		fLength = hypot(psCommand->sEnd.x - psCommand->sStart.x, psCommand->sEnd.y - psCommand->sStart.y);
-		if (fLength == 0)
+		else if (psCommand->eCap == GLC_Butt)
 		{
-			//Only a square cap is kept with no length; it's a square dot.
-			sDirection.Init(1, 0);
+			eCap = VC_Butt;
 		}
-		else
-		{
-			sDirection.Init((psCommand->sEnd.x - psCommand->sStart.x) / fLength, (psCommand->sEnd.y - psCommand->sStart.y) / fLength);
-		}
-		sNormal.Init(-sDirection.y * fHalf, sDirection.x * fHalf);
-
-		sStart = psCommand->sStart;
-		sEnd = psCommand->sEnd;
-		if (psCommand->eCap == GLC_Square)
-		{
-			sStart.Init(sStart.x - sDirection.x * fHalf, sStart.y - sDirection.y * fHalf);
-			sEnd.Init(sEnd.x + sDirection.x * fHalf, sEnd.y + sDirection.y * fHalf);
-		}
-		asCorners[0].Init(sStart.x - sNormal.x, sStart.y - sNormal.y);
-		asCorners[1].Init(sEnd.x - sNormal.x, sEnd.y - sNormal.y);
-		asCorners[2].Init(sEnd.x + sNormal.x, sEnd.y + sNormal.y);
-		asCorners[3].Init(sStart.x + sNormal.x, sStart.y + sNormal.y);
-		pcPath->AddPolygon(asCorners, 4, false);
+		asEnds[0] = psCommand->sStart;
+		asEnds[1] = psCommand->sEnd;
+		AddVectorPolylineStroke(pcPath, asEnds, 2, false, fHalf, eCap, VJ_Mitre);
 	}
 }
 

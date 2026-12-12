@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0 and 1 built (the pictures, the stroke builder); Q1 to Q6 answered
-Next: step 2, CGeometryMap on the builder
+Status: in progress 2026-12-12 — steps 0 to 2 built (the pictures, the stroke builder, CGeometryMap on it)
+Next: step 3, CImageDraw::DrawPolyline
 
 Stroke plan
 ===========
@@ -104,6 +104,8 @@ Steps
    points, mitred, square capped when open.  AddPolylinePath, AddGeometryContour and the inline quad go.
    The same contours, so TestGeometryMap should pass unchanged; where it doesn't, its expected pixels are written
    again once the pictures look the same or better.  LogiCim's CircuitPainter is untouched.
+   Built 2026-12-12: StrokesGeometryMap.png came out byte for byte as step 0's.  TestSupportLib 99,577 tests and
+   TestLogicimLib 18,204 (its exact images too), 0 failed (Release x64); LogiCim's checks, 0 failed (Release).
 
 3. CImageDraw::DrawPolyline(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fWidth, EVectorCap eCap,
    EVectorJoin eJoin): the builder and one DrawPath.  DrawStroke stays (round caps, as now).  Tests in TestImageDraw.
