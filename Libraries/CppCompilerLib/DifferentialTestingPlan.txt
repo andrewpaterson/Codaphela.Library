@@ -1,6 +1,5 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-32 answered and 28, 29 and 32 built; findings 1-15 fixed, 16 open
-Next: fix finding 16, then conversion functions returning a class in cppgen.py (question 33); set g's first night
-Waiting on the user: go-ahead to build question 33's answer
+Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-33 answered and 28, 29, 32 and 33 built; findings 1-16 fixed, 17 open
+Next: set g's first night; reduce finding 17
 
 Differential testing of the compiler against g++
 ================================================
@@ -883,3 +882,11 @@ Status
     TestWindowLib65's TestComponentInputDevices on the W65C816, as before; seeds 1-600 again (run 2026-12-12-5): 595
     agree on both targets and 5 are too big for the W65C816.  The probes written to check the fix found finding 16,
     with the compiler before the fix too (question 33).
+  - Question 33 built: finding 16 fixed in 23ed29858, its case in HCP65 38bb0f3; every suite passed but
+    TestWindowLib65's TestComponentInputDevices on the W65C816, as before.  Seeds 1-600 of the generator before it
+    (run 2026-12-12-6) give what they gave with finding 15's fix.  The generator's conversions feature then writes
+    conversion functions to a member's class (operator M&, operator M&&, operator M() const), passed to overload
+    sets and declared from (HCP65 5f84a04); its model of overload resolution has their rules, checked with g++ and
+    clang++-18 (f16k.cpp).  70 of seeds 1-600 use one; run 2026-12-12-7: 596 agree on both targets, 3 are too big
+    for the W65C816, and seed 96 differs on the W65C816 only, cured by stack arguments: finding 17, not yet reduced
+    (the compiler before finding 16's fix gives the same checksum).

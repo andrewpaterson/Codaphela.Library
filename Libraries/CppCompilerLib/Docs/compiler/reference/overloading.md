@@ -534,7 +534,10 @@ constructor, `F(S())`, or as `F(S(4))`, calls `F(const S&)` over `F(S&)`, while 
 `F(S&)` `#!case TestCPPOverloadsQualifiers`.  So does a temporary of a class derived from `S`, and
 one made from the argument by a converting constructor or a conversion function returning an `S`: with
 `S(unsigned)`, `F(5u)` calls `F(const S&)` over `F(S&)`, and `F(S&&)` over either (findings 12 and
-15 of [differential testing](../design/differential.md#findings)).  A user-defined literal whose literal operator returns
+15 of [differential testing](../design/differential.md#findings)).  What a conversion function
+returns binds by its value category: from an `operator S&()`, an lvalue, `F(S&)` over `F(const S&)` and
+never `F(S&&)`; from an `operator S()` or `operator S&&()`, an rvalue, `F(S&&)` over `F(const S&)` and
+never `F(S&)` (finding 16).  A user-defined literal whose literal operator returns
 a class by value is a prvalue, so `f(5_r)` calls `f(R&&)` over `f(R&)`
 `#!case OverRankLiteralByValueBindsRvalue`.
 
