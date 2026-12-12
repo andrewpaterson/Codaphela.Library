@@ -1684,7 +1684,7 @@ EFatCode CFatVolume::SeekByClusterCount(uint32 uiClusterIndex, uint16 uiClusterC
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatVolume::FreeDirectoryEntry(SFatDirectoryEntry* psEntry) noexcept
+FAT_WRITE_ENTRY EFatCode CFatVolume::FreeDirectoryEntry(SFatDirectoryEntry* psEntry) noexcept
 {
 	uint32		uiCluster;
 	EFatCode	eResult;
@@ -2884,7 +2884,7 @@ EFatCode CFatVolume::WriteFATEntry(SFatDirectoryEntry* psNewEntry, const char* s
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatVolume::CreateFATEntry(SFatRawDirectoryEntry* psParentDirectory, const char* szName, uint8 uiAttributes, uint32 uiEntryCluster, SFatDirectoryEntry* psNewEntry) noexcept
+FAT_WRITE_ENTRY EFatCode CFatVolume::CreateFATEntry(SFatRawDirectoryEntry* psParentDirectory, const char* szName, uint8 uiAttributes, uint32 uiEntryCluster, SFatDirectoryEntry* psNewEntry) noexcept
 {
 	EFatCode				eResult;
 	int						iLFNEntriesNeeded;

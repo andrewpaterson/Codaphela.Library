@@ -514,7 +514,7 @@ EFatCode CFatFile::PotentiallyAllocateClusters(uint32 uiLength) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatFile::Write(uint8* pvSource, lsize uiLength) noexcept
+FAT_WRITE_ENTRY EFatCode CFatFile::Write(uint8* pvSource, lsize uiLength) noexcept
 {
 	EFatCode	eResult;
 
@@ -785,7 +785,7 @@ EFatCode CFatFile::FlushCacheUpdateAccess(void) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatFile::Flush(void) noexcept
+FAT_WRITE_ENTRY EFatCode CFatFile::Flush(void) noexcept
 {
 	EFatCode	eResult;
 
@@ -804,7 +804,7 @@ EFatCode CFatFile::Flush(void) noexcept
 //
 //
 //////////////////////////////////////////////////////////////////////////
-EFatCode CFatFile::Truncate(void) noexcept
+FAT_WRITE_ENTRY EFatCode CFatFile::Truncate(void) noexcept
 {
 	EFatCode	eResult;
 	fatEntry	uiFatEntry;
