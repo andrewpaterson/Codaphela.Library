@@ -287,7 +287,7 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, SCPP65Type* psTo
 		{
 			continue;
 		}
-		iRank = ConversionRank(psTo, pcFunction->mpsReturn, NULL, false);
+		iRank = ResultBinds(psTo, pcFunction->mpsReturn) ? ConversionRank(psTo, pcFunction->mpsReturn, NULL, false) : CPPCR_None;
 		if (iRank > iBest)
 		{
 			pcBest = pcFunction;
@@ -312,7 +312,7 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, SCPP65Type* psTo
 		{
 			continue;
 		}
-		iRank = ConversionRank(psTo, pcFunction->mpsReturn, NULL, false);
+		iRank = ResultBinds(psTo, pcFunction->mpsReturn) ? ConversionRank(psTo, pcFunction->mpsReturn, NULL, false) : CPPCR_None;
 		if (iRank > iBest)
 		{
 			pcBest = pcFunction;
@@ -321,6 +321,32 @@ CCPPFunction* CCPPOverloads::FindConversion(CCPPClass* pcClass, SCPP65Type* psTo
 	}
 	apcTemplates.Kill();
 	return pcBest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether what a function returning psReturn gives can bind to psTo: not
+// an lvalue (a T& returned) to an rvalue reference to the same type or a
+// base of it, which only an rvalue binds to.  [dcl.init.ref] 5.2.2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::ResultBinds(SCPP65Type* psTo, SCPP65Type* psReturn)
+{
+	SCPP65Type*	psReferred;
+	SCPP65Type*	psResult;
+
+	if (!psTo->IsRvalueReference() || !psReturn->IsLvalueReference())
+	{
+		return true;
+	}
+	psReferred = psTo->psBase;
+	psResult = psReturn->psBase;
+	if (psReferred->Unqualified()->Equals(psResult->Unqualified()))
+	{
+		return false;
+	}
+	return !(psReferred->IsClass() && psResult->IsClass() && mpcUnit->GetClasses()->IsDerived(psResult->pcClass, psReferred->pcClass, NULL));
 }
 
 
@@ -1993,9 +2019,10 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	}
 	if (bRvalue)
 	{
-		if (pcArgument && !mpcUnit->GetTypeChecker()->IsRvalue(pcArgument) && !bTemporary)
+		if (pcArgument && !mpcUnit->GetTypeChecker()->IsRvalue(pcArgument) && !bTemporary && !(bUserDefined && IsOtherClass(psArgument, psParameter)))
 		{
-			//What has a name doesn't bind to T&&, but for the temporary it is converted to.  [dcl.init.ref] 5.2
+			//What has a name doesn't bind to T&&, but for the temporary it is converted to, or what an object of
+			//another class's conversion function returns as an rvalue (below).  [dcl.init.ref] 5.2
 			return CPPCR_None;
 		}
 	}
@@ -2125,16 +2152,42 @@ int CCPPOverloads::ConversionRank(SCPP65Type* psParameter, SCPP65Type* psArgumen
 	}
 	if (bUserDefined && psParameter->IsClass() && psArgument->IsClass())
 	{
-		//An object of another class with a conversion function to the parameter's class, or to a reference to it,
-		//which is all a reference that isn't const takes.  [over.match.copy], [over.match.ref]
+		//An object of another class with a conversion function to the parameter's class, or to a reference to it.  A
+		//copy takes any; a const reference any it has the qualifiers of; a reference that isn't const what a T&
+		//returned refers to; T&& what is returned as an rvalue (a T, or a T&&), not a T&'s lvalue.
+		//[over.match.copy], [over.match.ref], [dcl.init.ref] 5
 		pcConversion = FindConversion(psArgument->pcClass, psParameter->Unqualified(), false, pcArgument);
 		psResult = pcConversion ? pcConversion->mpsReturn->WithoutReference() : NULL;
-		if (psResult && psResult->IsClass() && mpcUnit->GetClasses()->IsDerived(psResult->pcClass, psParameter->pcClass, NULL) && (!bReference || psParameter->bConst || RefersTo(pcConversion->mpsReturn, psParameter)))
+		if (psResult && psResult->IsClass() && mpcUnit->GetClasses()->IsDerived(psResult->pcClass, psParameter->pcClass, NULL))
 		{
-			return CPPCR_UserDefinedExact;
+			if (!bReference)
+			{
+				return CPPCR_UserDefinedExact;
+			}
+			if (bRvalue)
+			{
+				return (!pcConversion->mpsReturn->IsLvalueReference() && psParameter->HasQualifiersOf(psResult)) ? CPPCR_UserDefinedExact : CPPCR_None;
+			}
+			if ((psParameter->bConst && psParameter->HasQualifiersOf(psResult)) || RefersTo(pcConversion->mpsReturn, psParameter))
+			{
+				return CPPCR_UserDefinedExact;
+			}
 		}
 	}
 	return CPPCR_None;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether psArgument is an object of a class that is neither psParameter's
+// class nor derived from it, which binds a reference to psParameter only
+// through a conversion function or a converting constructor.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPOverloads::IsOtherClass(SCPP65Type* psArgument, SCPP65Type* psParameter)
+{
+	return psArgument->IsClass() && psParameter->IsClass() && !mpcUnit->GetClasses()->IsDerived(psArgument->pcClass, psParameter->pcClass, NULL);
 }
 
 
@@ -2324,11 +2377,11 @@ bool CCPPOverloads::IsTemporary(CCPPSyntax* pcArgument, CCPPClass* pcClass)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether a reference to pcClass bound to a value of psSource binds to a
-// temporary the conversion makes: one a converting constructor makes from a
-// value that isn't an object of the class or of one derived from it, or a
-// conversion function returns by value; not what one returns by lvalue
-// reference.  [dcl.init.ref] 5, [over.ics.ref] 2
+// Whether a reference to pcClass bound to a value of psSource binds to an
+// rvalue the conversion gives: a temporary a converting constructor makes
+// from a value that isn't an object of the class or of one derived from it,
+// or what a conversion function returns by value or as T&&; not what one
+// returns by lvalue reference.  [dcl.init.ref] 5, [over.ics.ref] 2
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPOverloads::IsConvertedTemporary(SCPP65Type* psSource, CCPPClass* pcClass)

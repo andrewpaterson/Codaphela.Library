@@ -264,6 +264,7 @@ public:
 	SCPPField*				BitFieldOf(CCPPSyntax* pcExpression);
 	CCPPSyntax*				BoundInitialiser(SCPP65Type* psReference, CCPPSyntax* pcInitialiser);
 	bool					BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgument);
+	bool					ConvertsToReferred(CCPPClass* pcClass, SCPP65Type* psReference);
 	bool					IsUncapturedConstant(CCPPSyntax* pcExpression);
 	bool					IsOverloadedComma(CCPPSyntaxBinaryExpression* pcBinary);
 	bool					IsOperatorOperand(CCPPSyntax* pcExpression, ECppTokens eOperator);

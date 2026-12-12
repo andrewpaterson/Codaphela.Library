@@ -4934,13 +4934,25 @@ bool CCPP65TypeChecker::BitFieldError(CCPPSyntax* pcNode)
 //
 // Whether pcValue is the kind of expression a reference of type
 // psReference binds to: T&& only to what has no name or is about to go,
-// or to the temporary a value of another type is converted to (long&& of
-// an int, int&& of an object with operator int).  [dcl.init.ref] 5.2
+// to the temporary a value of another type is converted to (long&& of an
+// int, int&& of an object with operator int), or to what an object's
+// operator T&& returns.  [dcl.init.ref] 5.2
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::BindsCategory(SCPP65Type* psReference, CCPPSyntax* pcValue, CCPPSyntax* pcNode)
 {
-	return !psReference->bRvalue || IsRvalue(pcValue) || mpcBinder->BindsToTemporary(psReference, pcValue) || Error(pcNode, "A reference declared && cannot be bound to something with a name");
+	SCPP65Type*	psValue;
+
+	if (!psReference->bRvalue || IsRvalue(pcValue) || mpcBinder->BindsToTemporary(psReference, pcValue))
+	{
+		return true;
+	}
+	psValue = psReference->psBase->IsClass() ? ValueTypeOf(pcValue) : NULL;
+	if (psValue && psValue->IsClass() && (psValue->pcClass != psReference->psBase->pcClass) && mpcBinder->ConvertsToReferred(psValue->pcClass, psReference))
+	{
+		return true;
+	}
+	return Error(pcNode, "A reference declared && cannot be bound to something with a name");
 }
 
 

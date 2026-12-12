@@ -2843,7 +2843,13 @@ bool CCPPBinder::BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgumen
 	if (psReference->psBase->IsClass())
 	{
 		psValue = mpcTypeChecker->ValueTypeOf(pcArgument);
-		return psValue && !(psValue->IsClass() && ((psValue->pcClass == psReference->psBase->pcClass) || mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReference->psBase->pcClass, NULL)));
+		if (!psValue || (psValue->IsClass() && ((psValue->pcClass == psReference->psBase->pcClass) || mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReference->psBase->pcClass, NULL))))
+		{
+			return false;
+		}
+		//An object of another class: the reference binds to what its operator T& or operator T&& returns, itself
+		//(ConvertedAddress); a temporary holds a T it returns, or one a converting constructor makes.  [dcl.init.ref] 5.2.1
+		return !(psValue->IsClass() && ConvertsToReferred(psValue->pcClass, psReference));
 	}
 	psValue = mpcTypeChecker->ValueTypeOf(pcArgument);
 	if (psValue && psValue->IsClass() && !psReference->bRvalue)
@@ -2863,6 +2869,29 @@ bool CCPPBinder::BindsToTemporary(SCPP65Type* psReference, CCPPSyntax* pcArgumen
 	}
 	psPlace = mpcTypeChecker->PlaceOf(pcArgument);
 	return !psPlace || !psReference->psBase->Equals(psPlace->WithoutReference());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether an object of pcClass converts to psReference, a reference to a
+// class, by a conversion function returning a reference to that class or to
+// one derived from it, with no const or volatile the reference lacks: the
+// reference then refers to what the function returns.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::ConvertsToReferred(CCPPClass* pcClass, SCPP65Type* psReference)
+{
+	CCPPBoundConversion	cConversion;
+	SCPP65Type*			psReturn;
+
+	BindObjectConversion(pcClass, psReference, false, NULL, &cConversion);
+	psReturn = cConversion.mpcFunction ? cConversion.mpcFunction->mpsReturn : NULL;
+	if (!psReturn || !psReturn->IsReference() || !psReturn->psBase->IsClass() || !psReference->psBase->HasQualifiersOf(psReturn->psBase))
+	{
+		return false;
+	}
+	return (psReturn->psBase->pcClass == psReference->psBase->pcClass) || mpcUnit->GetClasses()->IsDerived(psReturn->psBase->pcClass, psReference->psBase->pcClass, NULL);
 }
 
 

@@ -1089,7 +1089,8 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 //
 // = object of another class: its conversion function's result made at the
 // place (as a call's that returns the class is), or the object a
-// reference it returns refers to copied there.  [over.match.copy]
+// reference it returns refers to copied there (moved for a T&&, by the
+// class's move constructor if it has one).  [over.match.copy]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcConversion, CCPPSyntax* pcSource)
@@ -1097,6 +1098,9 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	SCPP65IRValue	sMade;
 	CCPPClass*		pcClass;
 	bool			bResult;
+	bool			bMove;
+	SCPP65IRPlace	sReferred;
+	SIRReference	sAddress;
 
 	pcClass = psPlace->psType->pcClass;
 	msElide = psPlace->sAddress;
@@ -1110,11 +1114,27 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	{
 		return true;
 	}
-	if (!pcClass->IsTriviallyCopyable())
+	if (pcClass->IsTriviallyCopyable())
+	{
+		return CopyBytes(psPlace, &sMade);
+	}
+	if (!sMade.psType->IsReference() || !sMade.psType->psBase->IsClass())
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	return CopyBytes(psPlace, &sMade);
+	//What it refers to, as the place's class (a base of what it returns), copied as an object of the class is.
+	sReferred.sAddress = sMade.sValue;
+	sReferred.psType = sMade.psType->psBase;
+	if (!ReferenceAddress(&sReferred, mpcTypes->Pointer(psPlace->psType), &sAddress))
+	{
+		return false;
+	}
+	bMove = sMade.psType->IsRvalueReference();
+	if (bMove && pcClass->GetPartCopier(false, true))
+	{
+		return CopyPart(pcClass, psPlace->sAddress, sAddress, true, IRNone());
+	}
+	return CopyFromAddress(psPlace, sAddress);
 }
 
 
