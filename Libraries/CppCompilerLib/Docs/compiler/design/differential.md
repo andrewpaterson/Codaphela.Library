@@ -11,7 +11,7 @@ compiler.  Neither throws thousands of odd but valid expressions at the optimise
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
 The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
-open (finding 15, from our generator, below).  Each finding, with its programs, cause, fix and checks, is in
+open (finding 16, below).  Each finding, with its programs, cause, fix and checks, is in
 [`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open: this page is a
 summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md` says how to
 run them.
@@ -147,7 +147,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -170,13 +170,15 @@ code refused, hangs) and I pick.
 | 12 | `f(B())`, `B` derived from `A`, called `f(A&)` over `f(const A&)` | Both | A temporary binds to `T&` as MSVC lets it, but [`CCPPOverloads::CompareParameters`] saw one only of the parameter's own class; it now asks of the argument's, and puts `T&&` first for an rvalue. | 3107fed4e | [Ranking within a rank](../reference/overloading.md#ranking-within-a-rank) | `#!case Diff12DerivedTemporaryToConst` |
 | 13 | A conversion function to `int` refused as overriding a virtual `operator bool` | Both | Every conversion function has one name; [`CCPPFunction::Overrides`] now needs their types to be the same too. | 3107fed4e | [Virtual functions](../reference/derived.md#virtual-functions) | `#!case Diff13ConversionOverrides` |
 | 14 | `B(o)` refused in `C`'s copy constructor, when `B` has a virtual base and an implicit copy constructor | Both | Such a base was made only by a constructor it declares; [`CCPP65IRFrontEnd::CopyBase`] now copies it as its implicit copy constructor's base version would. | 3107fed4e | [Making, copying and destroying virtual bases](../reference/derived.md#making-copying-and-destroying-virtual-bases) | `#!case Diff14CopyBaseWithVirtualBases` |
+| 15 | `ov(5u)` with `ov(K&)` and `ov(const K&)`, `K` converting from `unsigned`, chose `ov(K&)` and was refused | Both | [`CCPPOverloads::CompareParameters`] saw no temporary in `5u`; [`CCPPOverloads::IsConvertedTemporary`] now says a reference binds to one a converting constructor or a conversion function by value makes. | 6afa07581 | [Ranking within a rank](../reference/overloading.md#ranking-within-a-rank) | `#!case Diff15ConvertedTemporaryToConst` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
-from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found one more, open:
+from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15.  Checking its fix
+found one more, open:
 
 | | Fault | Cause, by reading |
 |---|---|---|
-| 15 | `ov(5u)` with `ov(K&)` and `ov(const K&)`, `K` converting from `unsigned`, chooses `ov(K&)` and is refused | A temporary binds to `T&` as MSVC lets it, and the [overloading page](../reference/overloading.md#where-the-compiler-differs) promises a `const T&` beside it is chosen; one a converting constructor makes ranks the same for both. |
+| 16 | A conversion function's result binds to `K&&` the wrong way round: `mv(b)` of an `operator K()` refused, `mv(r)` of an `operator K&()` ambiguous between `mv(K&)` and `mv(K&&)`, and `cv(b)` calling `cv(const K&)` over `cv(K&&)` | Not looked into yet; the generator writes no conversion function returning a class, so no run has met it. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -226,7 +228,7 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Finding 15 is open: one of our generator's programs in 600 meets it.
+- Finding 16 is open; our generator doesn't write what meets it.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can

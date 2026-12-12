@@ -1,6 +1,6 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-32 answered and 28-29 built; findings 1-14 fixed, 15 open
-Next: fix finding 15 (question 32), then set g's first night
-Waiting on the user: go-ahead to build question 32's answer
+Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-32 answered and 28, 29 and 32 built; findings 1-15 fixed, 16 open
+Next: set g's first night
+Waiting on the user: question 33 (whether to fix finding 16)
 
 Differential testing of the compiler against g++
 ================================================
@@ -482,6 +482,13 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     for one a converting constructor makes.  One of the generator's 600 programs meets it.  Recommended: fix it,
     keeping the MSVC allowance (ranking const T& first for such a temporary too).  The other: leave it open, as it
     is rare and refused rather than wrong code.  Answered 2026-12-12: fix it, keeping the MSVC allowance.
+33. Finding 16 (DifferentialFindings.txt), met checking finding 15's fix: a conversion function's result binds to
+    K&& the wrong way round.  operator K(), returning by value, makes a temporary, so mv(b) should call mv(K&&);
+    this compiler refuses it, and with cv(const K&) beside cv(K&&) calls cv(const K&), a different function and so
+    wrong code.  operator K&() makes an lvalue, so mv(r) should call mv(K&); this compiler calls it ambiguous.  The
+    generator writes no conversion function returning a class, so no night meets it.  Recommended: fix it, as it is
+    wrong code in one form, and add such conversion functions to the generator's conversions feature after, so a
+    night can meet the like.  The other: leave it open until a program meets it.
 
 Status
 ------
@@ -871,3 +878,7 @@ Status
     start when platform_main_begin is gone).  The trial night's 44 failures, traced again with a build of d7c091986
     (24 s at 6 jobs), fell into nine groups, 33 of them finding 10's (tv#(T) run, not tv#(uint32_t)) and one finding
     12's; none was counted against finding 6.
+  - Question 32 built: finding 15 fixed in 6afa07581, its case in HCP65 8708b0d.  Every suite passed but
+    TestWindowLib65's TestComponentInputDevices on the W65C816, as before; seeds 1-600 again (run 2026-12-12-5): 595
+    agree on both targets and 5 are too big for the W65C816.  The probes written to check the fix found finding 16,
+    with the compiler before the fix too (question 33).

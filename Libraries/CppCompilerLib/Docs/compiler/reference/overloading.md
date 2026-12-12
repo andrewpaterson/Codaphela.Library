@@ -531,7 +531,10 @@ an lvalue and an rvalue `#!case RvalueOverload`, and so are `f(const int&)` and 
 `#!case ConstReferenceAndRvalueOverload`.  `f(&a)` and `f(&b)` choose `f(int*)` and
 `f(const int*)` `#!case ConstPointerOverload`.  A class's prvalue made by a call, `F(Make())`, by a
 constructor, `F(S())`, or as `F(S(4))`, calls `F(const S&)` over `F(S&)`, while a named `S` calls
-`F(S&)` `#!case TestCPPOverloadsQualifiers`.  A user-defined literal whose literal operator returns
+`F(S&)` `#!case TestCPPOverloadsQualifiers`.  So does a temporary of a class derived from `S`, and
+one made from the argument by a converting constructor or a conversion function returning an `S`: with
+`S(unsigned)`, `F(5u)` calls `F(const S&)` over `F(S&)`, and `F(S&&)` over either (findings 12 and
+15 of [differential testing](../design/differential.md#findings)).  A user-defined literal whose literal operator returns
 a class by value is a prvalue, so `f(5_r)` calls `f(R&&)` over `f(R&)`
 `#!case OverRankLiteralByValueBindsRvalue`.
 
