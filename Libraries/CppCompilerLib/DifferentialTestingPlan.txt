@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-27 answered, 28-31 open; findings 1-9 fixed, 10-13 (from step 11's generator) open
-Next: question 28's answer (fix findings 10 to 13 before the generator's first night, recommended)
+Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-27 answered, 28-31 open; findings 1-9 fixed, 10-14 (from step 11's generator) open
+Next: question 28's answer (fix findings 10 to 14 before the generator's first night, recommended)
 Waiting on the user: questions 28 to 31, one at a time
 
 Differential testing of the compiler against g++
@@ -450,17 +450,20 @@ Raised by planning step 11 (you: "Plan out step 11", 2026-12-12), put one at a t
     feature in one build.  Answered 2026-12-12: two builds, the object model first.
 Raised by building step 11 (you: "Build all of 11.  Clean-up and commit as you go.  Keep a list of questions for
 me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
-28. Findings 10 to 13 (DifferentialFindings.txt): the front end picking a function that isn't a template for f<T>(x);
+28. Findings 10 to 14 (DifferentialFindings.txt): the front end picking a function that isn't a template for f<T>(x);
     a derived class's conversion function not hiding its base's; a derived class's temporary binding to a non-const
-    reference to its base; two conversion functions taken for one overriding the other.  Each is wrong code or a
-    refusal of valid C++ an ordinary program can meet, and between them they are 56 of the generator's first 360
-    programs (16%).  Recommended: fix all four before the generator's first night: while they are open, a night's
+    reference to its base; two conversion functions taken for one overriding the other; a base's implicit copy
+    constructor not found for a derived object when the base has a virtual base.  Each is wrong code or a refusal
+    of valid C++ an ordinary program can meet, and between them they are 57 of the generator's first 360 programs
+    (16%).  Recommended: fix all four before the generator's first night: while they are open, a night's
     set g failures are mostly theirs, and a wrong code's signature is little more than "differs", so a new fault
     hides among them.  The others: run the nights now and fix them later; or a generator switch for each that
     leaves its construct out until it is fixed.
 29. Whether night.py runs trace.py on each set g failure and its report gives the first line that differs.
     Recommended: yes, it names the statement at fault in seconds where cvise takes an hour or more, and the lines'
-    kinds (a call of tv0<...>, an if on an object, a conversion) group the failures as their signatures can't.  The
+    kinds (a call of tv0<...>, an if on an object, a conversion) group the failures as their signatures can't: in
+    the night tried on 2026-12-12, findings.py counted 44 set g programs against finding 6 (fixed) as "failing
+    again, or a new fault with its signature", a W65C816 difference being all a wrong code's signature says.  The
     other: trace.py by hand, as now.
 30. The features' chances (cppgen.py's FEATURES, each seed choosing its features as swarm testing does): inheritance
     0.85, virtual 0.8, overloads 0.8, references 0.8, conversions 0.7, defaults 0.7, enums 0.7, operators 0.7,
@@ -815,21 +818,32 @@ Status
     hand in three batches under g++ -O0, -O2, UBSan and ASan, -fno-elide-constructors and clang++-18 -O2, each batch
     after the last one's faults of the generator's were fixed (a tuple written as a template argument, an index
     starting [[, a const copy captured by [=] passed to a T&; before them, helpers calling themselves); the last,
-    seeds 361-600, every one valid and printing one checksum everywhere. The 300 programs of run 2026-12-12-2 below,
-    made before the last change to the generator (shift counts and array bounds written unsigned), passed
+    seeds 361-600, every one valid and printing one checksum everywhere.  The 300 programs of run 2026-12-12-2
+    below, made before the last change to the generator (shift counts and array bounds written unsigned), passed
     difftest.py's own checks.
   - Runs (Release x64, a private build of d7c091986 and HCP65 a795840, with the runner's switch for the second):
     2026-12-12-1, the object model only, seeds 1-60: 4 differed on both targets, 1 was too big for the W65C816.
     2026-12-12-2, all of step 11, seeds 1-300 in 224 s at 10 jobs: 300 valid, none stopped by the sanitizers, 246
-    agreed on both targets, 52 differed on both (each with one checksum on both) and 2 were too big for the W65C816.
-    The differences were traced, every Mix natively and on the 65C64 to the first that differs (trace.py, written
-    for it: cvise, building each try six ways, hadn't finished one in half an hour), and all 56 are four faults of
-    the front end's, findings 10 to 13 in DifferentialFindings.txt (29 explicit template arguments; 19 a derived
-    class's conversion function not hiding its base's, and 6 more that look the same; 2 a derived class's temporary
-    binding to T&; the fourth, conversion functions taken as overriding each other, met only separating the others).
-    None of the runner's switches cures any. Question 28 asks whether to fix them.
+    agreed on both targets, 52 differed on both (each with one checksum on both), 1 was too big for the W65C816 and
+    1 was refused on both (finding 14, below).  The differences were traced, every Mix natively and on the 65C64 to
+    the first that differs (trace.py, written for it: cvise, building each try six ways, hadn't finished one in half
+    an hour), and all 56 are four faults of the front end's, findings 10 to 13 in DifferentialFindings.txt (29
+    explicit template arguments; 19 a derived class's conversion function not hiding its base's, and 6 more that
+    look the same; 2 a derived class's temporary binding to T&; the fourth, conversion functions taken as overriding
+    each other, met only separating the others).  None of the runner's switches cures any.  Question 28 asks whether
+    to fix them.
   - triage.py put g-cpp-26 in pile d, no switch curing it.  EMI on run 2026-12-12-2: its first try made 899
     variants of which 561 were not valid, as gcov lists a template's lines again for each instance and a line run by
     one was taken as never run by another; counted as run if any listing ran it, 481 variants in 3 minutes, 10 not
     valid (a constexpr function's return, run only by the compiler, which gcov counts as never run) and 471 agreeing
     on both targets.
+  - Seed 208 of run 2026-12-12-2 was refused on both targets, a valid program, and missed among the differences at
+    first: finding 14, a base's implicit copy constructor not found for a derived object when the base has a
+    virtual base.
+  - A night tried end to end, privately (night.py -hours 0.05 -gen-hours 0.05 -emi-hours 0.03 -reduce-hours 0.15,
+    from d7c091986 and HCP65 7ef6d60, 08:24 to 08:44): Csmith's seeds 300001-300349 (2 W65C816 differences, pile a,
+    and 2 refusals too big for the W65C816), then cppgen.py's seeds 1-269 (223 agreed, 44 differed on both targets,
+    208 was refused on both and 1 was too big for the W65C816); EMI 279 variants, 5 not valid, the rest agreeing; 48
+    failures triaged; of the 2 new groups g-cpp-107's was reduced from 1,136 lines to 259 in its 9 minutes, and
+    g-cpp-208's ran out of time. next_gen_seed was written for the next night. findings.py counted the 44 against
+    finding 6 (fixed) by its signature (question 29).

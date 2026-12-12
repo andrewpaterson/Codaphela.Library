@@ -11,7 +11,7 @@ compiler.  Neither throws thousands of odd but valid expressions at the optimise
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
 The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
-open (findings 10 to 13, from our generator, below).  Each finding, with its programs, cause, fix and checks, is in
+open (findings 10 to 14, from our generator, below).  Each finding, with its programs, cause, fix and checks, is in
 [`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open: this page is a
 summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md` says how to
 run them.
@@ -162,8 +162,8 @@ code refused, hangs) and I pick.
 | 8 | A static function's caller didn't link | Both | Finding 7's fault, after inlining: the caller kept code written before its callee lost its register entry.  Such a function is now refused, not kept. | f6b4c8b10, c6ffeae38 | [IR and Optimiser](ir.md#inlining) | `#!case Diff08StaticCallBeforeLoop` |
 | 9 | A shift by a negative constant, in code that never runs, refused by the assembler | 65C64 | The amount was written as it was; one past 64 is now written as 64, which leaves 0 as an amount in a register does. | HCP65 00574a9 | [65C64 Back End](65c64.md#how-a-function-is-written) | `#!case Diff09NegativeShift` |
 
-Our generator's first 360 programs found four more, all in the front end and all open; 56 of the programs differed on
-both processors alike, each from one of them:
+Our generator's first 360 programs found five more, all in the front end and all open; 56 of the programs differed on
+both processors alike, each from one of the first four, and one was refused:
 
 | | Fault | Cause, by reading |
 |---|---|---|
@@ -171,6 +171,7 @@ both processors alike, each from one of them:
 | 11 | A derived class's `operator bool` or `operator int` doesn't hide its base's: the base's is called | [`CCPPOverloads::FindConversion`] keeps the first conversion function of the best rank, of the class or any base, and the base's comes first. |
 | 12 | `f(B())`, `B` derived from `A`, calls `f(A&)` over `f(const A&)` | A temporary binds to `T&` as MSVC lets it, ranked below `const T&`, but [`CCPPOverloads::IsTemporary`] sees one only of the parameter's own class. |
 | 13 | A conversion function to `int` refused as overriding a virtual `operator bool` with another type | Every conversion function has one name, and [`CCPPClass::FindOverridden`] matches by name and parameters. |
+| 14 | `B(o)` refused in `C`'s copy constructor, when `B` has a virtual base and its copy constructor is implicit | Not looked into yet. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the three 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -215,7 +216,7 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Findings 10 to 13 are open: until they are fixed, most of a night's failures of our generator's programs are
+- Findings 10 to 14 are open: until they are fixed, most of a night's failures of our generator's programs are
   theirs.
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
