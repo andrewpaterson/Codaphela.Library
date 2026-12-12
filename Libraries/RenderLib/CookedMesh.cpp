@@ -183,7 +183,9 @@ static int32 GetCookedFaceLayer(CMesh* pcMesh, int iFace)
 	{
 		return 0;
 	}
-	pcMaterial = &pcMesh->mcMaterials.mapMaterials.Get((size)iSlot);
+	//GetPlain, here and wherever only the pointer is kept: the array holds the material, and a Ptr made and freed a
+	//face or a corner was most of the lookups' cost on the W65C816 (HCP65's DRGViewPlan G6 (e)).
+	pcMaterial = pcMesh->mcMaterials.mapMaterials.GetPlain((size)iSlot);
 	if (pcMaterial == NULL)
 	{
 		return 0;
@@ -261,7 +263,7 @@ static bool CookedMeshTangentBump(CMesh* pcMesh)
 	}
 	for (i = 0; i < pcMesh->mcMaterials.mapMaterials.NumElements(); i++)
 	{
-		if (CookedTangentBump(&pcMesh->mcMaterials.mapMaterials.Get(i)))
+		if (CookedTangentBump(pcMesh->mcMaterials.mapMaterials.GetPlain(i)))
 		{
 			return true;
 		}
@@ -391,7 +393,7 @@ static void GetCookedFaceKind(CMesh* pcMesh, int iFace, SCookedFaceKind* psKind)
 		psKind->iSlot = pcMesh->mcMaterials.mcFaces.GetValue((size)iFace);
 		if ((psKind->iSlot >= 0) && ((size)psKind->iSlot < pcMesh->mcMaterials.mapMaterials.NumElements()))
 		{
-			pcMaterial = &pcMesh->mcMaterials.mapMaterials.Get((size)psKind->iSlot);
+			pcMaterial = pcMesh->mcMaterials.mapMaterials.GetPlain((size)psKind->iSlot);
 			eOpacity = (pcMaterial != NULL) ? pcMaterial->msProperties.meOpacity : MO_Unknown;
 			if (eOpacity == MO_Additive)
 			{
@@ -542,7 +544,7 @@ static size FindCookedSubmesh(CCookedMesh* pcCooked, CMesh* pcMesh, SCookedFaceK
 			return i;
 		}
 	}
-	pcMaterial = (psKind->iSlot >= 0) ? &pcMesh->mcMaterials.mapMaterials.Get((size)psKind->iSlot) : NULL;
+	pcMaterial = (psKind->iSlot >= 0) ? pcMesh->mcMaterials.mapMaterials.GetPlain((size)psKind->iSlot) : NULL;
 	psSubmesh = pcCooked->masSubmeshes.Add();
 	psSubmesh->iSlot = psKind->iSlot;
 	psSubmesh->uiColour = CookedMaterialColour(pcMaterial);

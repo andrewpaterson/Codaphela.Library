@@ -352,19 +352,21 @@ void CInstance::MakeBones(Ptr<CSkeleton> pSkeleton, Ptr<CConnection> pParent)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CConnection> CInstance::GetBoneConnection(Ptr<CBone> pBone)
 {
-	Ptr<CConnection>	pConnection;
-	size				i;
+	CBone*	pcBone;
+	size	i;
 
-	if (pBone.IsNull())
+	//Plain pointers, and a Ptr made only of the one found: a Ptr made and freed for each connection looked at was most
+	//of binding a scene's bones on the W65C816 (HCP65's DRGViewPlan G6 (c)).
+	pcBone = &pBone;
+	if (pcBone == NULL)
 	{
 		return NULL;
 	}
 	for (i = 0; i < mapConnections.NumElements(); i++)
 	{
-		pConnection = mapConnections.Get(i);
-		if (&pConnection->mpBone == &pBone)
+		if (&mapConnections.GetPlain(i)->mpBone == pcBone)
 		{
-			return pConnection;
+			return mapConnections.Get(i);
 		}
 	}
 	return NULL;
