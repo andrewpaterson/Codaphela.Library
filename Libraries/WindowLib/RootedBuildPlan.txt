@@ -1,5 +1,6 @@
-Status: in progress 2026-12-12 — steps 0-5 built: TestWindowLib counts no unrooted removals; the IDE, LogiCim and HCP65 use OMallocHeld
-Next: step 6
+Status: in progress 2026-12-12 — steps 0-5 built, 6 measured: TestWindowLib and the IDE checks count no unrooted removals; Q5 found
+Next: step 6's write-up (components.md, objects.md, windows.md, DRGViewPlan D-5) once Q5 is answered
+Waiting on the user: Q5
 
 Rooted Build Plan
 =================
@@ -110,6 +111,20 @@ Progress
     the children).  CFileChooser's fills are left: a first fill's RemoveAllComponents and RemoveAllItems have nothing
     to remove, so the 237M was the unrooted walks of what was removed later, which steps 2-4 took away (step 6
     measures it).
+  - Step 6 so far: HCP65IDERef counts and prints "Unrooted removals: N" at its end and IDEChecks.py fails a check on
+    it; 14 checks found the IDE's last unrooted dialogs (Introduce Variable and the like, New, Save as Template,
+    project Properties), now made held.  The six debugger checks that fail (debug-frames, debug-coprocessor,
+    debug-coprocessors-two, profile-coprocessor, -reloaded, profile-coprocessors-two) get no debugging session or
+    read another value: not looked into, not this plan's.  A component already attached when CComponent::Init runs
+    (made with OMallocHeld) isn't held by its window too.  DRGView's chooser is held in the tick's mpChooser.
+    DRGView on the HCP65 (the test's own counts; before this plan, with IsStillHeld):
+                                          before    now
+        the window and the first frame     346M     400M
+        the chooser made and painted       400M     384M
+        its next tick and closing          132M      78M
+    The chooser is the same with IsStillHeld turned off (442.1M against 442.5M for ShowChooser): the shortcut no
+    longer matters there.  ShowChooser: FileChooser::Init 197M (FromRemoved 32M of it, was 762M), ShowModal 175M,
+    freeing it 65M (was 48M walking it while the stack held it, then 61M freeing it).
 
 
 Not in this plan
@@ -125,7 +140,22 @@ Not in this plan
 Questions
 ---------
 
-All four answered by the user on 2026-12-12: Q1 (a), Q2 (a), Q3 (a) named OMallocHeld, Q4 (a) as an option of CObjects.
+Q1-Q4 answered by the user on 2026-12-12: Q1 (a), Q2 (a), Q3 (a) named OMallocHeld, Q4 (a) as an option of CObjects.
+Q5 found while measuring (step 6), open.
+
+Q5  The window's hold costs DRGView's first frame 54M (346M to 400M).  A component in the window's unplaced set is
+    two steps from the window, so it becomes the nearest way to the root of much of what it points to (its items,
+    labels, glyph maps).  Letting go of it, at the end of the pass, works out those distances again: CWindow::
+    ReleaseUnplaced is 59M in DRGView, 30 removals of about 1,100 objects each.  They are the components made with a
+    plain OMalloc and kept by something other than a parent: DRGView's File and View menus (held by the menu bar),
+    the chooser's popup menus, and a menu let go of each time it closes (CComponent::LetGo).
+    (a) Recommended: the makers of such components make them held, OMallocHeld into the field or collection that
+        keeps them (a menu into its menu bar's array, through an AddMenu that makes it), so the window never holds
+        them; the menus in WindowLib and DRGView first, measured again.
+    (b) Accept it: the chooser, the IDE's dialogs and everything built bottom-up are cheaper; a window's first frame
+        is dearer by its menus.
+    (c) LetGo doesn't hold a component that has another holder than its parent (a menu its bar keeps).  Only the
+        let-go part; the first release stays.
 
 Q1  How components are attached while they're built.
     (a) Recommended: the window holds them until placed (step 2).  CComponent::Init and CComponent::AddComponent change;

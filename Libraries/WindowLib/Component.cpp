@@ -49,8 +49,10 @@ void CComponent::Init(Ptr<CWindow> pWindow)
 	mpContextMenu = NULL;
 	meCursor = NC_Arrow;
 	mszToolTip.Init();
-	//Held by its window until placed (RootedBuildPlan.txt), but not the window itself, a component of its own.
-	if (pWindow.IsNotNull() && ((CComponent*)&pWindow != this))
+	//Held by its window until placed (RootedBuildPlan.txt), but not the window itself, a component of its own, nor one
+	//already attached by what holds it (OMallocHeld): letting go of it later would work out again the distances of all
+	//it points to, the theme's among them, that it was nearer to.
+	if (pWindow.IsNotNull() && ((CComponent*)&pWindow != this) && !IsAttachedToRoot())
 	{
 		pWindow->HoldUnplaced(this);
 	}
