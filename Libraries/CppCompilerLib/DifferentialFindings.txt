@@ -1,4 +1,4 @@
-Status: in progress 2026-12-12 — findings 1-15 fixed (Since: lines give the commits); 16, met checking 15's fix, open
+Status: in progress 2026-12-12 — findings 1-16 fixed (Since: lines give the commits); 17 open, not yet reduced
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -601,7 +601,41 @@ four are the front end's.
    (f15a.cpp); "The call is ambiguous" for mv(r) (f15d.cpp).  With cv(const K&) beside cv(K&&), cv(b) calls
    cv(const K&) where g++ calls cv(K&&) (f15c.cpp).
    - The same with the compiler before finding 15's fix (the probes run on both).
-   Cause: not looked into yet; the viability of a user conversion to an rvalue reference, not the ranking finding
-   15's fix changed.
-   From: written by hand while checking finding 15's fix, 2026-12-12; the generator writes no conversion function
-   returning a class, so no program of a run has met it yet.
+   Cause: four faults about what a conversion function returns, an lvalue (a T& returned) or an rvalue (a T or a
+   T&&). CCPPOverloads::FindConversion ranked a T& returned for T&& as for T&, and ConversionRank took a class
+   reference through another class's conversion function only when it was const or the function returned T&: so T&&
+   took only what operator K&() returns, the one it mustn't, and mv(r) found mv(K&) and mv(K&&) as good.
+   CCPPBinder::BindsToTemporary gave such a reference a temporary even where the function returns a reference, whose
+   copy ConvertToObject refused for a class that isn't trivially copyable ("doesn't support yet",
+   CPP65IRFrontEndObjects.cpp) and would have bound to a copy, not the object. f16a.cpp to f16k.cpp, checked with
+   g++ and clang++-18, which agree: a T& returned binds to T& and const T& only, a T or T&& returned to T&& and
+   const T& only, and T&& and T& are preferred to const T& for them as for any rvalue and lvalue. From: written by
+   hand while checking finding 15's fix, 2026-12-12; the generator writes no conversion function returning a class,
+   so no program of a run has met it yet.
+   Since: 23ed29858 (2026-12-12), as you asked ("Fix it, then generate", question 33): CCPPOverloads::ResultBinds
+   leaves out of FindConversion a function returning T& for T&& (or a base's T&&); ConversionRank takes a class
+   reference through another class's conversion function by what it returns (T&& an rvalue, T& an lvalue, const T&
+   either), the rvalue check before it letting such an object through (IsOtherClass); CCPPBinder::ConvertsToReferred
+   says when the reference binds to what the function returns, not a temporary (BindsToTemporary), and
+   CCPP65TypeChecker::BindsCategory lets K&& x = q bind to what operator K&&() returns; ConvertToObject copies what
+   a returned reference refers to with the class's copy constructor, or its move constructor for a T&&. The probes
+   give g++'s answers on both targets, f16a, f16f, f16g and f16h refused as g++ and clang++ refuse them.  Test: case
+   Diff16ConversionResultCategory (63; HCP65 38bb0f3), refused by the compiler before the fix.
+   Checks (a private build of these commits): TestCppCompilerLib 12,255 run, 0 failed; TestCppCompiler65Lib 272,713
+   run, 0 failed; TestLibc65 0 failed on both targets; the four Lib65 suites pass on both targets, but for
+   TestWindowLib65's TestComponentInputDevices on the W65C816, past its 4,000 million instructions as before; all 27
+   HCP65 programs build.  Set g seeds 1-600 from the generator before question 33 (run 2026-12-12-6): 595 agree on
+   both targets and 5 are too big for the W65C816, as with finding 15's fix.
+
+
+17. On the W65C816, a program of set g prints another checksum; cured by stack arguments
+   Program: set g seed 96 of the generator with conversion functions to a class (HCP65 5f84a04), 1,273 lines, kept
+   as ~/CodaphelaDiff/g11/runs/2026-12-12-7/failures/g-cpp-96 (and 2026-12-12/probes/g96.cpp); not yet reduced.
+   g++ -m32 at -O0 and -O2 and with the sanitizers prints 1D00C34C, and so does this compiler for the 65C64; for the
+   W65C816 it prints 375167D6.  Triage: pile d, the compiler's, cured by TEST_PROJECT65_STACK_ARGUMENTS (arguments
+   on the stack, not in registers).  The same with the compiler before finding 16's fix (3107fed4e's fixes and
+   6afa07581).  The program copies through a conversion function returning a class by value (K4 o12 = o11, K3 o50 =
+   o48, of a K7 with operator K4() const), which no program had before 5f84a04; whether the fault needs it isn't
+   known.  trace.py can't say where it first differs: the traced program is too big for the W65C816's linker.
+   From: run 2026-12-12-7 (a private build of 23ed29858 and HCP65 5f84a04), set g seeds 1-600: the one difference
+   among them.
