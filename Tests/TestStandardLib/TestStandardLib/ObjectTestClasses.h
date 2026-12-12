@@ -82,6 +82,25 @@ public:
 };
 
 
+//Builds a top with an array of children in its Init, under itself (made first, then filled), letting go of each
+//child's pointer back to the top: a pointer let go inside what it builds, for each child.
+class CTestHeldBuilder : public CObject
+{
+CONSTRUCTABLE(CTestHeldBuilder)
+DESTRUCTABLE(CTestHeldBuilder)
+public:
+	CPointer	mpTop;
+
+	void	Init(void);
+	void	Init(size uiChildren);
+	void	Class(void) override;
+	void	Free(void) override;
+
+	bool	Save(CObjectWriter* pcFile) override;
+	bool	Load(CObjectReader* pcFile) override;
+};
+
+
 class CTestSaveableObject1 : public CObject
 {
 CONSTRUCTABLE(CTestSaveableObject1)

@@ -159,6 +159,72 @@ void CTestFreeRemover::Free(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
+void CTestHeldBuilder::Init(void)
+{
+	Init(0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The top is held by this before the children are made, so when this is
+// attached (OMallocHeld) everything is built attached.
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestHeldBuilder::Init(size uiChildren)
+{
+	Ptr<CTestTriPointerObject>	pTop;
+	Ptr<CTestTriPointerObject>	pChild;
+	Ptr<CArrayObject>			pChildren;
+	size						i;
+
+	PreInit();
+	pTop = OMalloc<CTestTriPointerObject>();
+	mpTop = pTop;
+	pChildren = OMalloc<CArrayObject>();
+	pTop->mpObject3 = pChildren;
+	for (i = 0; i < uiChildren; i++)
+	{
+		pChild = OMalloc<CTestTriPointerObject>();
+		pChild->mpObject1 = pTop;
+		pChildren->Add(pChild);
+		pChild->mpObject1 = NULL;
+	}
+	PostInit();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestHeldBuilder::Class(void)
+{
+	M_Pointer(mpTop);
+}
+
+
+void CTestHeldBuilder::Free(void)
+{
+}
+
+
+bool CTestHeldBuilder::Save(CObjectWriter* pcFile)
+{
+	return true;
+}
+
+
+bool CTestHeldBuilder::Load(CObjectReader* pcFile)
+{
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
 void CTestTriPointerObject::Init(void)
 {
 	Init(NULL);

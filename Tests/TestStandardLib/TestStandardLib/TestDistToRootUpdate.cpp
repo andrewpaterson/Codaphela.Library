@@ -1710,6 +1710,7 @@ float TestDistToRootUpdateUnrootedHeapFromRemoved(size uiDepth, size uiBranching
 		AssertLong((int64)uiObjects, gcObjects.NumMemoryIndexes());
 		AssertLong((int64)uiNodes, (int64)CountDistToRootKnownHeld(&apcNodes));
 
+		gcObjects.SetCountUnrooted(true);
 		cTimer.Init();
 		for (i = 1; i < uiNodes; i++)
 		{
@@ -1719,6 +1720,12 @@ float TestDistToRootUpdateUnrootedHeapFromRemoved(size uiDepth, size uiBranching
 		cTimer.Update();
 		fMilliseconds = (float)cTimer.GetTotalTimeInMillieconds();
 		cTimer.Kill();
+
+		//Each is a heap pointer let go inside the unrooted tree, counted (RootedBuildPlan.txt), none walked.
+		AssertSize(uiNodes - 1, gcObjects.NumUnrootedRemovals());
+		AssertSize(0, gcObjects.NumUnrootedWalked());
+		AssertInt((int)(uiNodes - 1), gcObjects.GetUnrootedClasses()->Get("CTestTriPointerObject", 0));
+		gcObjects.SetCountUnrooted(false);
 
 		gcObjects.EnableValidation();
 		AssertLong((int64)uiObjects, gcObjects.NumMemoryIndexes());
@@ -1754,6 +1761,15 @@ float TestDistToRootUpdateUnrootedHeapFromRemoved(size uiDepth, size uiBranching
 		AssertDistToRoot();
 		gcObjects.ValidateObjectsConsistency();
 
+		//Rooted, a pointer let go isn't counted.
+		ORoot()->Add(pTop);
+		gcObjects.SetCountUnrooted(true);
+		pTop->mpObject1 = pWindow;
+		pTop->mpObject1 = NULL;
+		AssertSize(0, gcObjects.NumUnrootedRemovals());
+		gcObjects.SetCountUnrooted(false);
+		ORoot()->Remove(pTop);
+
 		apcNodes.Kill();
 		pTop = NULL;
 		AssertLong(3, gcObjects.NumMemoryIndexes());
@@ -1780,6 +1796,68 @@ void TestDistToRootUpdateUnrootedHeapFromRemovedSpeed(void)
 	fMilliseconds = TestDistToRootUpdateUnrootedHeapFromRemoved(uiDepth, 3, false);
 	LogDistToRootSpeed("Let go of the parents in an unrooted tree", uiDepth, fMilliseconds);
 	AssertTrue(fMilliseconds < 10000.0f);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// An object whose Init builds under itself (CTestHeldBuilder), made by
+// OMalloc, is held only from the stack while Init runs: each pointer let
+// go inside it is an unrooted removal (RootedBuildPlan.txt).  Made by
+// OMallocHeld into a field of a rooted object, or by OMallocHeldByRoot,
+// it is attached before Init, and none are.  Either way it comes out
+// consistent and is freed with its holder.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestDistToRootUpdateMallocHeld(void)
+{
+	ObjectsInit();
+	{
+		Ptr<CTestTriPointerObject>	pHolder;
+		Ptr<CTestHeldBuilder>		pBuilt;
+
+		pHolder = OMalloc<CTestTriPointerObject>();
+		ORoot()->Add(pHolder);
+		AssertLong(3, gcObjects.NumMemoryIndexes());
+
+		gcObjects.SetCountUnrooted(true);
+		pBuilt = OMalloc<CTestHeldBuilder>((size)5);
+		AssertSize(5, gcObjects.NumUnrootedRemovals());
+		pHolder->mpObject1 = pBuilt;
+		pBuilt = NULL;
+		AssertLong(3 + 8, gcObjects.NumMemoryIndexes());
+		pHolder->mpObject1 = NULL;
+		AssertLong(3, gcObjects.NumMemoryIndexes());
+
+		gcObjects.SetCountUnrooted(true);
+		pBuilt = OMallocHeld<CTestHeldBuilder>(pHolder->mpObject2, (size)5);
+		AssertSize(0, gcObjects.NumUnrootedRemovals());
+		AssertTrue(pBuilt->GetDistToRoot() > ROOT_DIST_TO_ROOT);
+		AssertLong(3 + 8, gcObjects.NumMemoryIndexes());
+		AssertDistToRoot();
+		gcObjects.ValidateObjectsConsistency();
+		pBuilt = NULL;
+		pHolder->mpObject2 = NULL;
+		AssertLong(3, gcObjects.NumMemoryIndexes());
+
+		gcObjects.SetCountUnrooted(true);
+		pBuilt = OMallocHeldByRoot<CTestHeldBuilder>((size)5);
+		AssertSize(0, gcObjects.NumUnrootedRemovals());
+		AssertInt(ROOT_DIST_TO_ROOT + 2, pBuilt->GetDistToRoot());
+		AssertDistToRoot();
+		gcObjects.ValidateObjectsConsistency();
+		ORoot()->Remove(pBuilt);
+		AssertLong(3 + 8, gcObjects.NumMemoryIndexes());
+		pBuilt = NULL;
+		AssertLong(3, gcObjects.NumMemoryIndexes());
+		gcObjects.SetCountUnrooted(false);
+
+		ORoot()->RemoveAll();
+		pHolder = NULL;
+		AssertLong(2, gcObjects.NumMemoryIndexes());
+	}
+	ObjectsFlush();
+	ObjectsKill();
 }
 
 
@@ -2381,6 +2459,7 @@ void TestDistToRootUpdate(void)
 	TestDistToRootUpdateBuildUnrootedTreeSpeed();
 	TestDistToRootUpdateUnrootedHeapFromRemoved(3, 3, true);
 	TestDistToRootUpdateUnrootedHeapFromRemovedSpeed();
+	TestDistToRootUpdateMallocHeld();
 	TestDistToRootUpdateFreeBatchChangingPointers(5, true);
 	TestDistToRootUpdateFreeBatchSpeed();
 	TestDistToRootUpdateKillHubWithBackPointers(5, true);

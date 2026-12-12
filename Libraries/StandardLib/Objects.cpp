@@ -145,6 +145,10 @@ CObjects::CObjects()
 	muiWalkStamp = 0;
 	muiForwardersMarked = 0;
 	mbWorker = false;
+	mbCountUnrooted = false;
+	mbCountUnrootedPaused = false;
+	muiUnrootedRemovals = 0;
+	muiUnrootedWalked = 0;
 }
 
 
@@ -243,6 +247,7 @@ EFreeResult CObjects::FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom)
 	CDistCalculator			cDistCalculator;
 	CArrayBaseObjectPtr*	papcKilled;
 	EFreeResult				eResult;
+	bool					bUnrooted;
 
 	pcObject = pcTo->GetEmbeddingContainer();
 	if (pcObject->IsRoot())
@@ -263,8 +268,13 @@ EFreeResult CObjects::FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom)
 		return FR_NotFreed;
 	}
 
+	bUnrooted = mbCountUnrooted && !mbCountUnrootedPaused && bHeapFrom && (pcObject->GetDistToRoot() < ROOT_DIST_TO_ROOT) && !mcRemovalContext.IsBusy();
 	cDistCalculator.Init(this);
 	papcKilled = cDistCalculator.Calculate(pcObject, bHeapFrom);
+	if (bUnrooted)
+	{
+		CountUnrooted(pcObject, cDistCalculator.NumTouched());
+	}
 
 	//Only objects allocated in Objects are ever detached: an object on the stack is killed when it goes out of scope.
 	if (papcKilled->NumElements() == 0)
@@ -279,6 +289,69 @@ EFreeResult CObjects::FromRemoved(CEmbeddedObject* pcTo, bool bHeapFrom)
 
 	cDistCalculator.Kill();
 	return eResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Counting the heap pointers removed inside objects not attached to the
+// root (RootedBuildPlan.txt in WindowLib, its question 4): objects are
+// meant to be attached, so one held only from the stack while it changes
+// is an anomaly; tests turn this on and expect none.  Turning it on
+// starts the counts again; they last through Init and Kill, so a suite
+// can count all its tests, and are kept when it is turned off (which
+// frees the classes: turn it off before the program ends).  The objects
+// walked are those the removal's walk touched: none when the object is
+// still held (CDistCalculator::IsStillHeld).  Not counted while a batch
+// is being freed: its Free()s let go of what died with them, and objects
+// freed later in the batch (Nes ones) aren't marked freed yet.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::SetCountUnrooted(bool bCount)
+{
+	if (mbCountUnrooted)
+	{
+		mcUnrootedClasses.Kill();
+	}
+	mbCountUnrooted = bCount;
+	if (bCount)
+	{
+		muiUnrootedRemovals = 0;
+		muiUnrootedWalked = 0;
+		mcUnrootedClasses.Init();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A test of objects held only from the stack on purpose (how StandardLib
+// keeps them) pauses the count while it runs; the counts are kept.
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::PauseCountUnrooted(bool bPaused)
+{
+	mbCountUnrootedPaused = bPaused;
+}
+
+
+size CObjects::NumUnrootedRemovals(void) { return muiUnrootedRemovals; }
+size CObjects::NumUnrootedWalked(void) { return muiUnrootedWalked; }
+CMapStringInt* CObjects::GetUnrootedClasses(void) { return &mcUnrootedClasses; }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CObjects::CountUnrooted(CBaseObject* pcObject, size uiWalked)
+{
+	const char*		szClass;
+
+	muiUnrootedRemovals++;
+	muiUnrootedWalked += uiWalked;
+	szClass = pcObject->ClassName();
+	mcUnrootedClasses.Put(szClass, mcUnrootedClasses.Get(szClass, 0) + 1);
 }
 
 

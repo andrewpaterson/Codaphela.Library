@@ -24,6 +24,7 @@ along with Codaphela StandardLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/IndexedGeneral.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/SequenceConnection.h"
+#include "BaseLib/MapStringInt.h"
 #include "NamedIndexedObjects.h"
 #include "Unknowns.h"
 #include "Null.h"
@@ -50,6 +51,18 @@ Ptr<SpecificClass> OMalloc(Args&& ... args);
 
 template <class SpecificClass, typename ... Args>
 Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args);
+
+//Held before its Init runs, so what Init makes is made attached (WindowLib's RootedBuildPlan.txt): pHolder is a Ptr
+//field of an attached object, or pcHolder an object collection (a CArray) it is added to; OMallocHeldByRoot adds it
+//to the root.
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args);
+
+template <class SpecificClass, class Holder, typename ... Args>
+Ptr<SpecificClass> OMallocHeld(Holder* pcHolder, Args&& ... args);
+
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OMallocHeldByRoot(Args&& ... args);
 
 
 #define  LOG_OBJECT_ALLOCATION(pcObject) LogObjectAllocation(pcObject, __ENGINE_PRETTY_FUNCTION__)
@@ -119,6 +132,11 @@ protected:
 	size					muiForwardersMarked;  //The first of masForwarders, forwarding when the threads' ways in were last marked.
 	uint32					muiWalkStamp;  //The base of the last walk started.  See WALK_STAMP_STEP.
 	bool					mbWorker;  //A worker thread's own object system (ObjectsWorkerInit): that thread is its home.
+	bool					mbCountUnrooted;  //Count heap pointers removed inside objects not attached to the root (SetCountUnrooted).
+	bool					mbCountUnrootedPaused;  //A test of objects held only from the stack is under way (PauseCountUnrooted).
+	size					muiUnrootedRemovals;
+	size					muiUnrootedWalked;  //The objects those removals' walks touched.
+	CMapStringInt			mcUnrootedClasses;  //The removals by the class of the object that lost the pointer, while counting.
 
 public:
 												CObjects();
@@ -227,7 +245,14 @@ public:
 						void					EnableValidation(void);
 						void					DisableValidation(void);
 
+						void					SetCountUnrooted(bool bCount);
+						void					PauseCountUnrooted(bool bPaused);
+						size					NumUnrootedRemovals(void);
+						size					NumUnrootedWalked(void);
+						CMapStringInt*			GetUnrootedClasses(void);
+
 protected:
+						void					CountUnrooted(CBaseObject* pcObject, size uiWalked);
 						Ptr<CRoot>				GetRoot(void);
 						bool					HasRoot(void);
 
@@ -575,6 +600,57 @@ Ptr<SpecificClass> ONMalloc(const char* szObjectName, Args&& ... args)
 	}
 	return pObject;
 }
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OMallocHeld(CPointer& pHolder, Args&& ... args)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
+	if (pObject.IsNotNull())
+	{
+		pHolder = pObject;
+		pObject->Init(args...);
+	}
+	return pObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, class Holder, typename ... Args>
+Ptr<SpecificClass> OMallocHeld(Holder* pcHolder, Args&& ... args)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
+	if (pObject.IsNotNull())
+	{
+		pcHolder->Add(pObject);
+		pObject->Init(args...);
+	}
+	return pObject;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+template <class SpecificClass, typename ... Args>
+Ptr<SpecificClass> OMallocHeldByRoot(Args&& ... args)
+{
+	Ptr<SpecificClass> pObject = ObjectsCurrent()->Malloc<SpecificClass>();
+	if (pObject.IsNotNull())
+	{
+		ORoot()->Add(pObject);
+		pObject->Init(args...);
+	}
+	return pObject;
+}
+
 
 //////////////////////////////////////////////////////////////////////////
 //
