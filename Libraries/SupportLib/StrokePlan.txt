@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — step 0 built (the pictures of today's lines); Q1 to Q6 answered
-Next: step 1, the stroke builder in VectorShapes.h
+Status: in progress 2026-12-12 — steps 0 and 1 built (the pictures, the stroke builder); Q1 to Q6 answered
+Next: step 2, CGeometryMap on the builder
 
 Stroke plan
 ===========
@@ -95,6 +95,10 @@ Steps
    draws, IDEIcons and the jewels draw with it and must look the same or better).
    Tests in TestVectorPath: each cap and join, the area of a stroke against its sum, closed and open, a doubled point,
    a turn back on itself, one point.  TestSupportLib65 compiles these tests too.
+   Built 2026-12-12: the caps' and joins' pieces each wind counterclockwise (a round join or cap's arc too), and a
+   polyline turning straight back gets a half circle when its joins are round.  The tests measure the area a stroke's
+   coverage adds up to against its formula, within a pixel: a join at 90, 10 and 170 degrees (past the mitre limit, so
+   the mitre is the bevel).  TestSupportLib 99,575 and TestGerberLib 3,457 tests, 0 failed (Release x64).
 
 2. CGeometryMap on the builder.  GC_Line builds a two point AddVectorPolylineStroke with its cap; GC_Polyline its
    points, mitred, square capped when open.  AddPolylinePath, AddGeometryContour and the inline quad go.

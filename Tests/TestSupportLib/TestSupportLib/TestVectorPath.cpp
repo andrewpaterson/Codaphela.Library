@@ -1,6 +1,8 @@
 #include <math.h>
 #include "BaseLib/Numbers.h"
 #include "SupportLib/VectorPath.h"
+#include "SupportLib/VectorRasteriser.h"
+#include "SupportLib/VectorShapes.h"
 #include "TestLib/Assert.h"
 
 
@@ -137,6 +139,175 @@ void TestVectorPathCubicArea(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The area a stroke covers in pixels: its coverage rasterised, y down, one
+// pixel a unit, added up.  Where its pieces overlap a pixel is covered
+// once.
+//
+//////////////////////////////////////////////////////////////////////////
+float64 StrokeCoverageArea(SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fRadius, EVectorCap eCap, EVectorJoin eJoin)
+{
+	CVectorPath			cPath;
+	CVectorRasteriser	cRasteriser;
+	SFloat64Vec2		sOrigin;
+	int					iLeft;
+	int					iTop;
+	int					iRight;
+	int					iBottom;
+	size				i;
+	size				uiSum;
+	uint8*				puiCoverage;
+
+	cPath.Init();
+	AddVectorPolylineStroke(&cPath, asPoints, uiNumPoints, bClosed, fRadius, eCap, eJoin);
+	cPath.CalculateBounds();
+	cRasteriser.Init();
+	sOrigin.Init(0, 0);
+	cRasteriser.SetTransform(&sOrigin, 1, false);
+	uiSum = 0;
+	if (cRasteriser.GetPixelBounds(&cPath, &iLeft, &iTop, &iRight, &iBottom))
+	{
+		AssertTrue(cRasteriser.Rasterise(&cPath, iLeft, iTop, iRight - iLeft, iBottom - iTop));
+		puiCoverage = cRasteriser.GetCoverage();
+		for (i = 0; i < (size)cRasteriser.GetWidth() * (size)cRasteriser.GetHeight(); i++)
+		{
+			uiSum += puiCoverage[i];
+		}
+	}
+	cRasteriser.Kill();
+	cPath.Kill();
+	return (float64)uiSum / 255;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A stroke covers its length times its width, and its caps: nothing for
+// butt, a square of the half width for square and a half circle for round
+// at each end.  An L ten wide with arms of forty.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathStrokeCaps(void)
+{
+	SFloat64Vec2	asPoints[3];
+
+	asPoints[0].Init(10, 10);
+	asPoints[1].Init(50, 10);
+	asPoints[2].Init(50, 50);
+	AssertDouble(800, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Mitre), 0);
+	AssertDouble(900, StrokeCoverageArea(asPoints, 3, false, 5, VC_Square, VJ_Mitre), 0);
+	AssertDouble(800 + N_PI_64 * 25, StrokeCoverageArea(asPoints, 3, false, 5, VC_Round, VJ_Mitre), 0);
+
+	//Two points: the same, and round is AddVectorStroke's stadium.
+	AssertDouble(400, StrokeCoverageArea(asPoints, 2, false, 5, VC_Butt, VJ_Mitre), 0);
+	AssertDouble(500, StrokeCoverageArea(asPoints, 2, false, 5, VC_Square, VJ_Mitre), 0);
+	AssertDouble(400 + N_PI_64 * 25, StrokeCoverageArea(asPoints, 2, false, 5, VC_Round, VJ_Mitre), 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The quadrilaterals overlap inside a corner by r^2 tan(turn / 2) and
+// leave as much open outside it; a mitre fills it all, a round join the
+// sector r^2 turn / 2 and a bevel the triangle r^2 sin(turn) / 2.  Turns
+// of a right angle and of ten degrees; and of 170 degrees, past the mitre
+// limit, so bevelled.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathStrokeJoins(void)
+{
+	SFloat64Vec2	asPoints[3];
+	float64			fTurn;
+	float64			fBevel;
+
+	asPoints[0].Init(10, 10);
+	asPoints[1].Init(50, 10);
+	asPoints[2].Init(50, 50);
+	AssertDouble(800, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Mitre), 0);
+	AssertDouble(800 - 25 + 25 * N_PI_64 / 4, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Round), 0);
+	AssertDouble(800 - 25 + 25.0 / 2, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Bevel), 0);
+
+	//Turning ten degrees the formulas hold too.
+	fTurn = 10 * N_PI_64 / 180;
+	asPoints[0].Init(10, 40);
+	asPoints[1].Init(70, 40);
+	asPoints[2].Init(70 + 60 * cos(fTurn), 40 + 60 * sin(fTurn));
+	AssertDouble(1200, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Mitre), 0);
+	AssertDouble(1200 - 25 * tan(fTurn / 2) + 25 * sin(fTurn) / 2, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Bevel), 0);
+	AssertDouble(1200 - 25 * tan(fTurn / 2) + 25 * fTurn / 2, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Round), 0);
+
+	//Turning 170 degrees the mitre's tip would be 11.5 radii out, so it is bevelled.  The arms overlap far past the
+	//corner, but the round join is the bevel and the sector beyond its triangle.
+	fTurn = 170 * N_PI_64 / 180;
+	asPoints[2].Init(70 + 60 * cos(fTurn), 40 + 60 * sin(fTurn));
+	fBevel = StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Bevel);
+	AssertDouble(fBevel, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Mitre), 6);
+	AssertDouble(fBevel + 25 * (fTurn - sin(fTurn)) / 2, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Round), 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A closed square is the frame between its outer and inner squares when
+// mitred; it has no caps, whatever its cap.  Its last point repeating its
+// first is dropped, as is a point repeating the one before.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathStrokeClosed(void)
+{
+	SFloat64Vec2	asPoints[6];
+
+	asPoints[0].Init(10, 10);
+	asPoints[1].Init(50, 10);
+	asPoints[2].Init(50, 50);
+	asPoints[3].Init(10, 50);
+	asPoints[4].Init(10, 10);
+	AssertDouble(2500 - 900, StrokeCoverageArea(asPoints, 4, true, 5, VC_Round, VJ_Mitre), 0);
+	AssertDouble(2500 - 900, StrokeCoverageArea(asPoints, 5, true, 5, VC_Square, VJ_Mitre), 0);
+	AssertDouble(1600 - 4 * (25 - 25 * N_PI_64 / 4), StrokeCoverageArea(asPoints, 4, true, 5, VC_Butt, VJ_Round), 0);
+	AssertDouble(1600 - 4 * 25.0 / 2, StrokeCoverageArea(asPoints, 4, true, 5, VC_Butt, VJ_Bevel), 0);
+
+	//Open, the same points are a square with its first corner capped twice over, not joined.
+	AssertDouble(1600 - 25, StrokeCoverageArea(asPoints, 5, false, 5, VC_Butt, VJ_Mitre), 0);
+
+	asPoints[0].Init(10, 10);
+	asPoints[1].Init(50, 10);
+	asPoints[2].Init(50, 10);
+	asPoints[3].Init(50, 50);
+	AssertDouble(800, StrokeCoverageArea(asPoints, 4, false, 5, VC_Butt, VJ_Mitre), 0);
+	AssertDouble(900, StrokeCoverageArea(asPoints, 4, false, 5, VC_Square, VJ_Mitre), 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A polyline turning straight back on itself covers the line once; a round
+// join puts a half circle on the turn.  A polyline that goes nowhere is a
+// dot, or nothing when butt capped.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestVectorPathStrokeDegenerate(void)
+{
+	SFloat64Vec2	asPoints[3];
+
+	asPoints[0].Init(10, 10);
+	asPoints[1].Init(50, 10);
+	asPoints[2].Init(30, 10);
+	AssertDouble(400, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Mitre), 0);
+	AssertDouble(400, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Bevel), 0);
+	AssertDouble(400 + 25 * N_PI_64 / 2, StrokeCoverageArea(asPoints, 3, false, 5, VC_Butt, VJ_Round), 0);
+
+	asPoints[1].Init(10, 10);
+	asPoints[2].Init(10, 10);
+	AssertDouble(25 * N_PI_64, StrokeCoverageArea(asPoints, 3, false, 5, VC_Round, VJ_Mitre), 0);
+	AssertDouble(100, StrokeCoverageArea(asPoints, 1, true, 5, VC_Square, VJ_Mitre), 0);
+	AssertDouble(0, StrokeCoverageArea(asPoints, 2, false, 5, VC_Butt, VJ_Mitre), 0);
+	AssertDouble(0, StrokeCoverageArea(asPoints, 0, false, 5, VC_Round, VJ_Mitre), 0);
+	AssertDouble(0, StrokeCoverageArea(asPoints, 3, false, 0, VC_Round, VJ_Mitre), 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestVectorPath(void)
@@ -145,6 +316,10 @@ void TestVectorPath(void)
 
 	TestVectorPathCubic();
 	TestVectorPathCubicArea();
+	TestVectorPathStrokeCaps();
+	TestVectorPathStrokeJoins();
+	TestVectorPathStrokeClosed();
+	TestVectorPathStrokeDegenerate();
 
 	TestStatistics();
 }

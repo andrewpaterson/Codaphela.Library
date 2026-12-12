@@ -23,10 +23,29 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "VectorPath.h"
 
 
+//A stroke's ends and corners.  A butt cap ends the stroke at its end point; a square one half the width beyond it; a
+//round one with a half circle.  A mitred join is sharp to a mitre ten times the half width, then bevelled; a bevelled
+//one cuts the corner straight; a round one is an arc.
+enum EVectorCap
+{
+	VC_Butt,
+	VC_Square,
+	VC_Round
+};
+
+enum EVectorJoin
+{
+	VJ_Mitre,
+	VJ_Round,
+	VJ_Bevel
+};
+
+
 //Contours added to the current part of a path.  Angles are degrees counterclockwise, y up.  Each shape winds
 //counterclockwise unless it says otherwise.
 void	RotateVectorPoint(SFloat64Vec2* psPoint, float64 fDegrees);
 void	AddVectorStroke(CVectorPath* pcPath, SFloat64Vec2* psStart, SFloat64Vec2* psEnd, float64 fRadius);
+void	AddVectorPolylineStroke(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fRadius, EVectorCap eCap, EVectorJoin eJoin);
 void	AddVectorArcStroke(CVectorPath* pcPath, SFloat64Vec2* psStart, SFloat64Vec2* psEnd, SFloat64Vec2* psCenter, bool bClockwise, float64 fRadius);
 void	AddVectorObround(CVectorPath* pcPath, float64 fWidth, float64 fHeight);
 void	AddVectorRegularPolygon(CVectorPath* pcPath, SFloat64Vec2* psCenter, float64 fDiameter, size iVertices, float64 fRotation, float64 fPrimitiveRotation);

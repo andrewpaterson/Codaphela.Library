@@ -19,6 +19,7 @@ along with Codaphela SupportLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include <stdlib.h>
 #include "VectorShapes.h"
 //////////////////////////////////////////////////////////////////////////
 //
@@ -69,6 +70,244 @@ void AddVectorStroke(CVectorPath* pcPath, SFloat64Vec2* psStart, SFloat64Vec2* p
 	pcPath->LineTo(&sPoint);
 	sPoint.Init(psStart->x - sNormal.x, psStart->y - sNormal.y);
 	pcPath->ArcTo(&sPoint, psStart, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the contour winding counterclockwise (y up) whichever way the
+// points go, so contours that overlap add up under the non-zero rule
+// instead of cancelling.  A contour with no area isn't added.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddVectorContour(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiNumPoints)
+{
+	float64		fArea;
+	size		i;
+	size		j;
+
+	fArea = 0;
+	for (i = 0; i < uiNumPoints; i++)
+	{
+		j = (i + 1) % uiNumPoints;
+		fArea += asPoints[i].x * asPoints[j].y - asPoints[j].x * asPoints[i].y;
+	}
+	if (fArea == 0)
+	{
+		return;
+	}
+	pcPath->AddPolygon(asPoints, uiNumPoints, fArea < 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The half circle closing a stroke at psPoint, bulging along psOutward (a
+// unit vector).  Counterclockwise.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddVectorRoundCap(CVectorPath* pcPath, SFloat64Vec2* psPoint, SFloat64Vec2* psOutward, float64 fRadius)
+{
+	SFloat64Vec2	sNormal;
+	SFloat64Vec2	sPoint;
+
+	sNormal.Init(-psOutward->y * fRadius, psOutward->x * fRadius);
+	sPoint.Init(psPoint->x - sNormal.x, psPoint->y - sNormal.y);
+	pcPath->MoveTo(&sPoint);
+	sPoint.Init(psPoint->x + sNormal.x, psPoint->y + sNormal.y);
+	pcPath->ArcTo(&sPoint, psPoint, false);
+	sPoint.Init(psPoint->x - sNormal.x, psPoint->y - sNormal.y);
+	pcPath->LineTo(&sPoint);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The piece filling the outside of the corner at psPoint, between the
+// segment arriving along psIn and the one leaving along psOut (unit
+// vectors).  Counterclockwise.
+//
+//////////////////////////////////////////////////////////////////////////
+static void AddVectorJoin(CVectorPath* pcPath, SFloat64Vec2* psPoint, SFloat64Vec2* psIn, SFloat64Vec2* psOut, float64 fRadius, EVectorJoin eJoin)
+{
+	SFloat64Vec2	sInNormal;
+	SFloat64Vec2	sOutNormal;
+	SFloat64Vec2	sSum;
+	SFloat64Vec2	asCorners[4];
+	float64			fTurn;
+	float64			fSide;
+	float64			fSumLengthSquared;
+
+	sInNormal.Init(-psIn->y, psIn->x);
+	sOutNormal.Init(-psOut->y, psOut->x);
+
+	//The outside of the join is on the side the next segment turns away from.  A segment going straight on needs
+	//nothing; one turning straight back needs a half circle when round and nothing otherwise.
+	fTurn = sInNormal.x * psOut->x + sInNormal.y * psOut->y;
+	if (fTurn == 0)
+	{
+		if ((eJoin == VJ_Round) && ((psIn->x * psOut->x + psIn->y * psOut->y) < 0))
+		{
+			AddVectorRoundCap(pcPath, psPoint, psIn, fRadius);
+		}
+		return;
+	}
+	fSide = (fTurn > 0) ? -fRadius : fRadius;
+
+	asCorners[0] = *psPoint;
+	asCorners[1].Init(psPoint->x + sInNormal.x * fSide, psPoint->y + sInNormal.y * fSide);
+	asCorners[3].Init(psPoint->x + sOutNormal.x * fSide, psPoint->y + sOutNormal.y * fSide);
+
+	if (eJoin == VJ_Round)
+	{
+		//Turning left the outside is on the right, and its arc turns counterclockwise from the arriving segment's side.
+		pcPath->MoveTo(psPoint);
+		if (fTurn > 0)
+		{
+			pcPath->LineTo(&asCorners[1]);
+			pcPath->ArcTo(&asCorners[3], psPoint, false);
+		}
+		else
+		{
+			pcPath->LineTo(&asCorners[3]);
+			pcPath->ArcTo(&asCorners[1], psPoint, false);
+		}
+		pcPath->LineTo(psPoint);
+		return;
+	}
+
+	//|n1 + n2| is 2 cos(half the turn) and the mitre tip is 1 / cos(half the turn) radii out.  Past a mitre limit of ten
+	//the join is bevelled.
+	sSum.Init(sInNormal.x + sOutNormal.x, sInNormal.y + sOutNormal.y);
+	fSumLengthSquared = sSum.x * sSum.x + sSum.y * sSum.y;
+	if ((eJoin == VJ_Mitre) && (fSumLengthSquared >= 4.0 / 100.0))
+	{
+		asCorners[2].Init(psPoint->x + sSum.x * fSide * 2 / fSumLengthSquared, psPoint->y + sSum.y * fSide * 2 / fSumLengthSquared);
+		AddVectorContour(pcPath, asCorners, 4);
+	}
+	else
+	{
+		asCorners[2] = asCorners[3];
+		AddVectorContour(pcPath, asCorners, 3);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A line through the points, fRadius either side of them: a quadrilateral
+// per segment, a piece per join and a cap at each end of an open one, all
+// in the one path and all winding the same way, so the non-zero rule
+// fills where they overlap once.  A point repeating the one before is
+// dropped (it has no direction), as is a closed polyline's last point
+// repeating its first.  A polyline that goes nowhere is a dot: a circle
+// when its cap is round, a square when it's square, nothing when butt.  An
+// open polyline of two points with round caps is AddVectorStroke's stadium.
+//
+//////////////////////////////////////////////////////////////////////////
+void AddVectorPolylineStroke(CVectorPath* pcPath, SFloat64Vec2* asPoints, size uiNumPoints, bool bClosed, float64 fRadius, EVectorCap eCap, EVectorJoin eJoin)
+{
+	SFloat64Vec2*	asUnique;
+	SFloat64Vec2*	asDirections;
+	size			uiNumUnique;
+	size			uiNumSegments;
+	size			i;
+	SFloat64Vec2	sStart;
+	SFloat64Vec2	sEnd;
+	SFloat64Vec2	sNormal;
+	SFloat64Vec2	sBackwards;
+	SFloat64Vec2	asCorners[4];
+	float64			fLength;
+
+	if ((uiNumPoints == 0) || (fRadius <= 0))
+	{
+		return;
+	}
+
+	asUnique = (SFloat64Vec2*)malloc((lsize)sizeof(SFloat64Vec2) * uiNumPoints * 2);
+	asDirections = &asUnique[uiNumPoints];
+	uiNumUnique = 0;
+	for (i = 0; i < uiNumPoints; i++)
+	{
+		if ((uiNumUnique == 0) || (asPoints[i].x != asUnique[uiNumUnique - 1].x) || (asPoints[i].y != asUnique[uiNumUnique - 1].y))
+		{
+			asUnique[uiNumUnique] = asPoints[i];
+			uiNumUnique++;
+		}
+	}
+	if (bClosed && (uiNumUnique > 1) && (asUnique[0].x == asUnique[uiNumUnique - 1].x) && (asUnique[0].y == asUnique[uiNumUnique - 1].y))
+	{
+		uiNumUnique--;
+	}
+
+	if (uiNumUnique == 1)
+	{
+		if (eCap == VC_Round)
+		{
+			pcPath->AddCircle(&asUnique[0], fRadius, false);
+		}
+		else if (eCap == VC_Square)
+		{
+			asCorners[0].Init(asUnique[0].x - fRadius, asUnique[0].y - fRadius);
+			asCorners[1].Init(asUnique[0].x + fRadius, asUnique[0].y - fRadius);
+			asCorners[2].Init(asUnique[0].x + fRadius, asUnique[0].y + fRadius);
+			asCorners[3].Init(asUnique[0].x - fRadius, asUnique[0].y + fRadius);
+			AddVectorContour(pcPath, asCorners, 4);
+		}
+		free(asUnique);
+		return;
+	}
+	if (!bClosed && (uiNumUnique == 2) && (eCap == VC_Round))
+	{
+		AddVectorStroke(pcPath, &asUnique[0], &asUnique[1], fRadius);
+		free(asUnique);
+		return;
+	}
+
+	//A closed polyline of two points is the line there and back.
+	uiNumSegments = bClosed ? uiNumUnique : uiNumUnique - 1;
+	for (i = 0; i < uiNumSegments; i++)
+	{
+		sStart = asUnique[i];
+		sEnd = asUnique[(i + 1) % uiNumUnique];
+		fLength = hypot(sEnd.x - sStart.x, sEnd.y - sStart.y);
+		asDirections[i].Init((sEnd.x - sStart.x) / fLength, (sEnd.y - sStart.y) / fLength);
+		sNormal.Init(-asDirections[i].y * fRadius, asDirections[i].x * fRadius);
+
+		if (!bClosed && (eCap == VC_Square) && (i == 0))
+		{
+			sStart.Init(sStart.x - asDirections[i].x * fRadius, sStart.y - asDirections[i].y * fRadius);
+		}
+		if (!bClosed && (eCap == VC_Square) && (i == uiNumSegments - 1))
+		{
+			sEnd.Init(sEnd.x + asDirections[i].x * fRadius, sEnd.y + asDirections[i].y * fRadius);
+		}
+		asCorners[0].Init(sStart.x - sNormal.x, sStart.y - sNormal.y);
+		asCorners[1].Init(sEnd.x - sNormal.x, sEnd.y - sNormal.y);
+		asCorners[2].Init(sEnd.x + sNormal.x, sEnd.y + sNormal.y);
+		asCorners[3].Init(sStart.x + sNormal.x, sStart.y + sNormal.y);
+		AddVectorContour(pcPath, asCorners, 4);
+	}
+
+	for (i = 0; i < uiNumUnique; i++)
+	{
+		if (bClosed)
+		{
+			AddVectorJoin(pcPath, &asUnique[i], &asDirections[(i + uiNumSegments - 1) % uiNumSegments], &asDirections[i], fRadius, eJoin);
+		}
+		else if ((i > 0) && (i < uiNumUnique - 1))
+		{
+			AddVectorJoin(pcPath, &asUnique[i], &asDirections[i - 1], &asDirections[i], fRadius, eJoin);
+		}
+	}
+
+	if (!bClosed && (eCap == VC_Round))
+	{
+		sBackwards.Init(-asDirections[0].x, -asDirections[0].y);
+		AddVectorRoundCap(pcPath, &asUnique[0], &sBackwards, fRadius);
+		AddVectorRoundCap(pcPath, &asUnique[uiNumUnique - 1], &asDirections[uiNumSegments - 1], fRadius);
+	}
+	free(asUnique);
 }
 
 
