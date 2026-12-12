@@ -1,6 +1,6 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-27 answered, 28-31 open; findings 1-9 fixed, 10-14 (from step 11's generator) open
-Next: question 28's answer (fix findings 10 to 14 before the generator's first night, recommended)
-Waiting on the user: questions 28 to 31, one at a time
+Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-31 answered; findings 1-9 fixed, 10-14 (from step 11's generator) open
+Next: fix findings 10 to 14 (question 28), then night.py tracing set g's failures (question 29), before set g's first night
+Waiting on the user: go-ahead to build questions 28 and 29's answers
 
 Differential testing of the compiler against g++
 ================================================
@@ -458,22 +458,23 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     (16%).  Recommended: fix all four before the generator's first night: while they are open, a night's
     set g failures are mostly theirs, and a wrong code's signature is little more than "differs", so a new fault
     hides among them.  The others: run the nights now and fix them later; or a generator switch for each that
-    leaves its construct out until it is fixed.
+    leaves its construct out until it is fixed.  Answered 2026-12-12: fix all five first.
 29. Whether night.py runs trace.py on each set g failure and its report gives the first line that differs.
     Recommended: yes, it names the statement at fault in seconds where cvise takes an hour or more, and the lines'
     kinds (a call of tv0<...>, an if on an object, a conversion) group the failures as their signatures can't: in
     the night tried on 2026-12-12, findings.py counted 44 set g programs against finding 6 (fixed) as "failing
     again, or a new fault with its signature", a W65C816 difference being all a wrong code's signature says.  The
-    other: trace.py by hand, as now.
+    other: trace.py by hand, as now.  Answered 2026-12-12: yes, trace each one.
 30. The features' chances (cppgen.py's FEATURES, each seed choosing its features as swarm testing does): inheritance
     0.85, virtual 0.8, overloads 0.8, references 0.8, conversions 0.7, defaults 0.7, enums 0.7, operators 0.7,
     templates 0.7, globals 0.6, lambdas 0.6, new 0.6, member pointers 0.5, range-based for 0.5, constexpr 0.5,
     exceptions 0.5 (question 25's half), multiple inheritance 0.4, virtual bases 0.3.  Recommended: as they are, and
     looked at again after a week of nights, by the failures each feature is in.  The other: every feature in every
-    program (larger programs, each fault met more often, fewer combinations).
+    program (larger programs, each fault met more often, fewer combinations).  Answered 2026-12-12: keep them,
+    reviewed after a week of nights.
 31. What a run keeps of the generator's own faults (a program the sanitizers or the build without copy elision
     stop): counted, and the first five a run kept, as "native sanitizers".  None in the 360 programs of the two runs.
-    Recommended: as it is.  The other: keep every one.
+    Recommended: as it is.  The other: keep every one.  Answered 2026-12-12: keep the first five.
 
 
 Status
