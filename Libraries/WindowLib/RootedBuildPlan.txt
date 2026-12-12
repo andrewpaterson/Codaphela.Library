@@ -1,0 +1,123 @@
+Status: not started 2026-12-12 — planned; nothing is built until the questions are answered and I say so
+Next: the answers to Q1-Q4, then step 0
+Waiting on the user: Q1-Q4
+
+Rooted Build Plan
+=================
+
+WindowLib's dialogs and components built attached to the root, not held only from the stack while they are made.
+
+
+Why
+---
+
+StandardLib's memory management assumes objects are attached to the root.  An object held only from the stack is
+temporary, or an anomaly (the user, 2026-12-12).  WindowLib builds bottom-up.  A dialog is made by OMalloc, whose Init
+builds all of it before the caller can attach it, and each part is made in a local Ptr and joined to its parent only
+when finished.  So a dialog and its parts are held only from the stack while they are built.
+
+What that cost was measured on DRGView's File > Open chooser on the HCP65 (DRGView/DRGViewPlan.txt G2d, D-5).  Making
+and first painting it took 1,016M cycles, 69% of it StandardLib's CObjects::FromRemoved.  Each pointer let go inside the
+unrooted chooser cleared and walked all of it (about 240 objects) three times.  The worst cases:
+  - CBarContainer::PlaceEnd moves the toolbar's end filler on every append: 180M for 5 buttons and 2 separators.
+  - The list and Look In removing their old entries: 237M.
+  - The stack pointers going out of scope at the end of CFileChooser::Init: 61M.
+CommonLibraries' StandardLib commit of 2026-12-12 (CDistCalculator::IsStillHeld) skips the walk when the object that
+lost a heap from is still held, and the chooser is 400M.  That shortcut stays (the user: "keep the current fix if it
+works").  This plan removes the cause instead: objects that are built attached never take that path at all.
+
+How big it is: 499 OMallocs in WindowLib (89 files), 503 in HCP65-IDE (92), 280 in LogiCim (49), 34 in DRGView and
+WinHCP65Lib.  Most are components made with their window, Init(Ptr<CWindow> pWindow, ...).
+
+
+What holds what now
+-------------------
+
+  - A CWindow holds its container (and through it its components), its canvas, tick, popups, tool windows (maOwned)
+    and a few components it uses (default and cancel buttons).
+  - A component holds its window (mpWindow) and its parent, but nothing holds a component until a parent adds it:
+    CComponent::AddComponent (Component.cpp) is the one place a child joins a parent.
+  - A CDialog holds its own CWindow (mpDialog, made in CDialog::Init with OMalloc<CWindow>).  The owner window doesn't
+    point to a modal dialog's window, so a dialog is attached only once its caller has put it in the root or in an
+    attached field, after its Init has built everything.
+  - OMalloc (StandardLib Objects.h) allocates, then calls Init; PreInit runs Class(), so the object's pointer fields
+    exist only from there.
+
+
+Steps
+-----
+
+0  Measure.  StandardLib counts, for tests, the times a pointer removed inside an object that is neither attached nor
+   held from the stack makes a walk, and the objects walked (CDistCalculator, beside the walk stamps).  It reads both
+   with and without IsStillHeld.  Run TestWindowLib, DRGView's kernal group (the chooser) and the IDE checks, and list
+   the call sites that walk unrooted graphs, largest first.  That list is what steps 3-5 must empty, and what step 6
+   checks.
+
+1  StandardLib: an object attached before its Init.  A way to make an object and put it in a holder, a Ptr field of
+   an attached object or the root, before Init runs, so everything Init makes is made under it (Q3 chooses how).  Test
+   that an object attached before Init, with pointer fields that exist only after PreInit, comes out consistent:
+   distances, ValidateObjectsConsistency, freeing.
+
+2  WindowLib: a window holds the components made for it until they're placed.  CComponent::Init puts the component in
+   its window's unplaced set (a collection the window holds).  CComponent::AddComponent takes the child out once the
+   parent holds it: in that order, so it is never held by nothing.  A component made with an attached window is then
+   attached from its making, wherever it's built, with no change at the call sites.  A component still unplaced is let
+   go as Q2 decides.  Components made with no window (tests) are left as they are.
+
+3  The callers: dialogs and applications made attached (step 1).  DRGView's ShowChooser, the IDE's dialogs and
+   choosers (mpChooser = OMalloc<CFileChooser>(...) and the like), LogiCim's and WinHCP65Lib's.  With step 2, a dialog
+   made attached has an attached window, so all its components are attached too.
+
+4  WindowLib's own objects that aren't components, made in locals before something holds them: CDialog::Init's
+   CDialogTick and CClearCanvasDraw, menus' commands, images.  Whatever step 0's count still finds is made attached
+   (made after its holder, or into it).
+
+5  Found on the way, worth doing either way: CBarContainer::PlaceEnd removes and re-adds its end filler on every
+   Append.  It moves the filler instead (or places the end once, after the last append).  CFileChooser fills its list
+   and Look In by removing all their entries first; a first fill has nothing to remove.
+
+6  Measure again and write up.  Step 0's counts are zero for TestWindowLib, DRGView and the IDE checks, or each one
+   left is explained.  The chooser's cycles on the HCP65, with IsStillHeld and with it off (to show the shortcut no
+   longer matters there).  TestWindowLib, TestStandardLib, TestSupportLib, the IDE checks, LogiCim built, TestHCP65Lib.
+   The design pages: WindowLib's components.md (what holds a component, how to make a dialog), StandardLib's
+   objects.md (attached before Init), DRGViewPlan's D-5 numbers.
+
+
+Not in this plan
+----------------
+
+  - CObjects::FromRemoved makes a new CDistCalculator for every removal, so the calculator's scratch arrays grow and
+    are freed each time: 30-40% of a walk that still happens.  It is StandardLib's own, with or without rooting (keep
+    the calculator, or its arrays, between removals: BaseLib's CArrayBlock rule is to fix realloc churn at the call
+    site).
+  - The chooser's own ticks and paints (about 157M; CWinHCP65Canvas::ReadPixels is 84M of what the profile shows).
+
+
+Questions
+---------
+
+Q1  How components are attached while they're built.
+    (a) Recommended: the window holds them until placed (step 2).  CComponent::Init and CComponent::AddComponent change;
+        the 1,300 call sites don't.  A component lives no longer than now if Q2's let-go matches when a stack Ptr would
+        have gone.
+    (b) Built top-down: every component made by, or with, its parent, Init(pParent, ...) adding itself to the parent as
+        soon as PreInit has run.  Nothing is ever unplaced, but every call site changes, and a parent's AddComponent
+        then sees a half-initialised child.
+
+Q2  When the window lets go of components still unplaced.
+    (a) Recommended: at the end of the window's tick, and after each event it dispatches.  By then a component is placed
+        or kept in a field; one that's neither is freed, as its stack Ptr going would have freed it.
+    (b) Only when the window goes.  Simplest, but a component made and dropped (a menu built and never shown) lives as
+        long as its window.
+    (c) Never by itself: whoever makes a component places it or releases it.  Exact, but every builder must remember.
+
+Q3  How an object is attached before its Init (step 1).
+    (a) Recommended: an OMalloc that takes the holder, OMallocInto(pHolder, args...): pHolder is a Ptr field of an
+        attached object (mpChooser) or ORoot().  It allocates, assigns, then calls Init.
+    (b) Two steps at each call site: allocate uninitialised, attach, then call Init by hand.
+
+Q4  Whether an unrooted walk is reported.
+    (a) Recommended: counted (step 0) and asserted zero in TestWindowLib's and the IDE checks' runs, not logged in
+        programs.
+    (b) Also logged in Debug builds of programs, above some number of objects, as the anomaly the rule says it is.
+    (c) Only measured in this plan, not kept.
