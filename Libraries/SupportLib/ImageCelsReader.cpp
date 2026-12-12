@@ -127,8 +127,8 @@ TRISTATE GetImageCelsPath(CTextParser* pcTextParser, char* szIdentifier, CChars*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The image and the cels are the caller's pointers, by reference, not a
-// Ptr made on the stack for each cel.
+// The image and the cels are taken by reference: a copy of each would be
+// counted in and out of the objects for every cel.
 //
 //////////////////////////////////////////////////////////////////////////
 TRISTATE GetImageCelsCel(CTextParser* pcTextParser, Ptr<CImage>& pImage, Ptr<CArrayImageCel>& paCels)

@@ -57,8 +57,8 @@ TRISTATE GetFontInt16(CTextParser* pcTextParser, char* szIdentifier, int16* piVa
 //////////////////////////////////////////////////////////////////////////
 //
 // See FontWriter for what a glyph's values are.  The description and the
-// cels are the caller's pointers, by reference: a Ptr made on the stack
-// for each glyph is counted in and out of the objects.
+// cels are taken by reference: a copy of each would be counted in and out
+// of the objects for every glyph.
 //
 //////////////////////////////////////////////////////////////////////////
 TRISTATE GetFontGlyph(CTextParser* pcTextParser, Ptr<CFontDescription>& pDescription, Ptr<CArrayImageCel>& paCels)
