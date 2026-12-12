@@ -6,8 +6,6 @@
 
 int64 FatDecodeDateTime(uint16 date, uint16 time);
 void FatEncodeDateTime(time_t tTime, uint16* puiDate, uint16* puiTime);
-uint16 GetSystemClockDate(void);
-uint16 GetSystemClockTime(void);
 
 struct SFatRawDirectoryEntry;
 void FatSetCreateDateTime(SFatRawDirectoryEntry* psEntry);

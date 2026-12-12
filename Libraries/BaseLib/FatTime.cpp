@@ -6,11 +6,8 @@
 #include "FatCommon.h"
 #include "FatTime.h"
 
-// date/time macros
 #define FAT_ENCODE_DATE(month, day, year)			((((uint16)((year) - 1980)) << 9) | ((uint16)(month) << 5) | (uint16)(day))
-#define FAT_DECODE_DATE(date, month, day, year)		(year) = ((date) >> 9) + 1980);(month) = ((date & 0x1E0) >> 5);(day) = (date & 0x1F)
 #define FAT_ENCODE_TIME(hour, minute, second)		(((uint16)(hour) << 11) | ((uint16)(minute) << 5) | ((uint16)(second) >> 1))
-#define FAT_DECODE_TIME(time, hour, minute, second)	(hour) = ((time) >> 11); (minute) = (((time) & 0x7E0) >> 5); (secs) = (((time) & 0x1F) << 1)
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -18,7 +15,8 @@
 // tTime as a FAT date and time, in local time.  FAT's dates are 1980 to
 // 2107 and its seconds even: a time before 1980 (a machine with no clock
 // has 1970) is 1980-01-01 00:00:00 and one after 2107 is 2107-12-31
-// 23:59:58, not a date wrapped round.
+// 23:59:58, not a date wrapped round.  A host's localtime can fail: that
+// is 1980-01-01 too (its year 0).
 //
 //////////////////////////////////////////////////////////////////////////
 void FatEncodeDateTime(time_t tTime, uint16* puiDate, uint16* puiTime)
@@ -27,8 +25,8 @@ void FatEncodeDateTime(time_t tTime, uint16* puiDate, uint16* puiTime)
 	int		iYear;
 
 	psTime = localtime(&tTime);
-	iYear = psTime ? psTime->tm_year + 1900 : 1980;
-	if ((psTime == NULL) || (iYear < 1980))
+	iYear = psTime ? psTime->tm_year + 1900 : 0;
+	if (iYear < 1980)
 	{
 		*puiDate = FAT_ENCODE_DATE(1, 1, 1980);
 		*puiTime = FAT_ENCODE_TIME(0, 0, 0);
@@ -43,34 +41,6 @@ void FatEncodeDateTime(time_t tTime, uint16* puiDate, uint16* puiTime)
 		*puiDate = FAT_ENCODE_DATE(psTime->tm_mon + 1, psTime->tm_mday, iYear);
 		*puiTime = FAT_ENCODE_TIME(psTime->tm_hour, psTime->tm_min, psTime->tm_sec);
 	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-uint16 GetSystemClockDate(void)
-{
-	uint16	uiDate;
-	uint16	uiTime;
-
-	FatEncodeDateTime(time(NULL), &uiDate, &uiTime);
-	return uiDate;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-uint16 GetSystemClockTime(void)
-{
-	uint16	uiDate;
-	uint16	uiTime;
-
-	FatEncodeDateTime(time(NULL), &uiDate, &uiTime);
-	return uiTime;
 }
 
 
