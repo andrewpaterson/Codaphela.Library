@@ -373,27 +373,36 @@ Ptr<CImageCel> CJewelImageGenerator::CreateDoubleChevron(ARGB32 sColour, bool bD
 {
 	Ptr<CImage>			pImage;
 	CImageDraw			cDraw;
+	CVectorPath			cPath;
+	SFloat64Vec2		asChevron[3];
 	float64				afAlong[2] = { 4.0, 8.5 };
 	int					i;
 
 	pImage = CreateClearImage(16, 16);
 
-	cDraw.Init(&pImage);
-	cDraw.SetColour(sColour);
+	//Both chevrons one path, so each is blended once where its strokes meet.
+	cPath.Init();
 	for (i = 0; i < 2; i++)
 	{
 		if (bDown)
 		{
-			cDraw.DrawStroke(4.0, afAlong[i], 8.0, afAlong[i] + 3.5, 1.25);
-			cDraw.DrawStroke(8.0, afAlong[i] + 3.5, 12.0, afAlong[i], 1.25);
+			asChevron[0].Init(4.0, afAlong[i]);
+			asChevron[1].Init(8.0, afAlong[i] + 3.5);
+			asChevron[2].Init(12.0, afAlong[i]);
 		}
 		else
 		{
-			cDraw.DrawStroke(afAlong[i], 4.0, afAlong[i] + 3.5, 8.0, 1.25);
-			cDraw.DrawStroke(afAlong[i] + 3.5, 8.0, afAlong[i], 12.0, 1.25);
+			asChevron[0].Init(afAlong[i], 4.0);
+			asChevron[1].Init(afAlong[i] + 3.5, 8.0);
+			asChevron[2].Init(afAlong[i], 12.0);
 		}
+		AddVectorPolylineStroke(&cPath, asChevron, 3, false, 1.25 / 2, VC_Round, VJ_Round);
 	}
+	cDraw.Init(&pImage);
+	cDraw.SetColour(sColour);
+	cDraw.DrawPath(&cPath);
 	cDraw.Kill();
+	cPath.Kill();
 
 	return FinishCel(pImage, pcFormat);
 }
@@ -407,15 +416,18 @@ Ptr<CImageCel> CJewelImageGenerator::CreateDoubleChevron(ARGB32 sColour, bool bD
 //////////////////////////////////////////////////////////////////////////
 Ptr<CImageCel> CJewelImageGenerator::CreateTick(ARGB32 sColour, CColourFormatHelper* pcFormat)
 {
-	Ptr<CImage>	pImage;
-	CImageDraw	cDraw;
+	Ptr<CImage>		pImage;
+	CImageDraw		cDraw;
+	SFloat64Vec2	asTick[3];
 
 	pImage = CreateClearImage(16, 16);
 
+	asTick[0].Init(4.0, 8.0);
+	asTick[1].Init(6.5, 10.5);
+	asTick[2].Init(12.0, 5.0);
 	cDraw.Init(&pImage);
 	cDraw.SetColour(sColour);
-	cDraw.DrawStroke(4.0, 8.0, 6.5, 10.5, 1.75);
-	cDraw.DrawStroke(6.5, 10.5, 12.0, 5.0, 1.75);
+	cDraw.DrawPolyline(asTick, 3, false, 1.75, VC_Round, VJ_Round);
 	cDraw.Kill();
 
 	return FinishCel(pImage, pcFormat);
@@ -433,21 +445,32 @@ Ptr<CImageCel> CJewelImageGenerator::CreateArrow(ARGB32 sColour, bool bUp, CColo
 {
 	Ptr<CImage>			pImage;
 	CImageDraw			cDraw;
+	CVectorPath			cPath;
+	SFloat64Vec2		asStem[2];
+	SFloat64Vec2		asHead[3];
 	float64				fTip;
 	float64				fBase;
 	float64				fHead;
 
 	pImage = CreateClearImage(16, 16);
 
+	//The stem and the head one path, so the tip is blended once.
 	fTip = bUp ? 3.0 : 13.0;
 	fBase = bUp ? 13.0 : 3.0;
 	fHead = bUp ? 7.5 : 8.5;
+	asStem[0].Init(8, fBase);
+	asStem[1].Init(8, fTip);
+	asHead[0].Init(3.5, fHead);
+	asHead[1].Init(8, fTip);
+	asHead[2].Init(12.5, fHead);
+	cPath.Init();
+	AddVectorPolylineStroke(&cPath, asStem, 2, false, 1.25 / 2, VC_Round, VJ_Round);
+	AddVectorPolylineStroke(&cPath, asHead, 3, false, 1.25 / 2, VC_Round, VJ_Round);
 	cDraw.Init(&pImage);
 	cDraw.SetColour(sColour);
-	cDraw.DrawStroke(8, fBase, 8, fTip, 1.25);
-	cDraw.DrawStroke(8, fTip, 3.5, fHead, 1.25);
-	cDraw.DrawStroke(8, fTip, 12.5, fHead, 1.25);
+	cDraw.DrawPath(&cPath);
 	cDraw.Kill();
+	cPath.Kill();
 
 	return FinishCel(pImage, pcFormat);
 }
@@ -463,14 +486,25 @@ Ptr<CImageCel> CJewelImageGenerator::CreateCross(ARGB32 sColour, CColourFormatHe
 {
 	Ptr<CImage>			pImage;
 	CImageDraw			cDraw;
+	CVectorPath			cPath;
+	SFloat64Vec2		sStart;
+	SFloat64Vec2		sEnd;
 
 	pImage = CreateClearImage(16, 16);
 
+	//Both strokes one path, so the middle is blended once.
+	cPath.Init();
+	sStart.Init(4.5, 4.5);
+	sEnd.Init(11.5, 11.5);
+	AddVectorStroke(&cPath, &sStart, &sEnd, 1.25 / 2);
+	sStart.Init(11.5, 4.5);
+	sEnd.Init(4.5, 11.5);
+	AddVectorStroke(&cPath, &sStart, &sEnd, 1.25 / 2);
 	cDraw.Init(&pImage);
 	cDraw.SetColour(sColour);
-	cDraw.DrawStroke(4.5, 4.5, 11.5, 11.5, 1.25);
-	cDraw.DrawStroke(11.5, 4.5, 4.5, 11.5, 1.25);
+	cDraw.DrawPath(&cPath);
 	cDraw.Kill();
+	cPath.Kill();
 
 	return FinishCel(pImage, pcFormat);
 }
@@ -825,6 +859,7 @@ Ptr<CImageCel> CJewelImageGenerator::DrawCheckBox(bool bTicked, bool bFocusRing,
 {
 	Ptr<CImage>			pImage;
 	CImageDraw			cDraw;
+	SFloat64Vec2		asTick[3];
 
 	pImage = CreateClearImage(20, 20);
 
@@ -843,9 +878,11 @@ Ptr<CImageCel> CJewelImageGenerator::DrawCheckBox(bool bTicked, bool bFocusRing,
 	{
 		cDraw.SetColour(bMouseOver ? JEWEL_BLUE_HOVER : JEWEL_BLUE);
 		cDraw.DrawRoundedRectangle(2, 2, 18, 18, 3);
+		asTick[0].Init(6.0, 10.0);
+		asTick[1].Init(8.5, 12.5);
+		asTick[2].Init(14.0, 7.0);
 		cDraw.SetColour(JEWEL_WHITE);
-		cDraw.DrawStroke(6.0, 10.0, 8.5, 12.5, 1.75);
-		cDraw.DrawStroke(8.5, 12.5, 14.0, 7.0, 1.75);
+		cDraw.DrawPolyline(asTick, 3, false, 1.75, VC_Round, VJ_Round);
 	}
 	else
 	{
@@ -895,6 +932,9 @@ Ptr<CImageCel> CJewelImageGenerator::CreatePin(ARGB32 sColour, bool bPinned, CCo
 {
 	Ptr<CImage>		pImage;
 	CImageDraw		cDraw;
+	CVectorPath		cPath;
+	SFloat64Vec2	sStart;
+	SFloat64Vec2	sEnd;
 	size			i;
 	float64			x0;
 	float64			y0;
@@ -903,8 +943,8 @@ Ptr<CImageCel> CJewelImageGenerator::CreatePin(ARGB32 sColour, bool bPinned, CCo
 
 	pImage = CreateClearImage(16, 16);
 
-	cDraw.Init(&pImage);
-	cDraw.SetColour(sColour);
+	//Every stroke one path, so where they meet they are blended once.
+	cPath.Init();
 	for (i = 0; i < NUM_PIN_STROKES; i++)
 	{
 		x0 = gaafPinStrokes[i][0];
@@ -914,14 +954,21 @@ Ptr<CImageCel> CJewelImageGenerator::CreatePin(ARGB32 sColour, bool bPinned, CCo
 		if (!bPinned)
 		{
 			//Turned a quarter clockwise about the middle: down becomes left.
-			cDraw.DrawStroke(16.0 - y0, x0, 16.0 - y1, x1, 1.0);
+			sStart.Init(16.0 - y0, x0);
+			sEnd.Init(16.0 - y1, x1);
 		}
 		else
 		{
-			cDraw.DrawStroke(x0, y0, x1, y1, 1.0);
+			sStart.Init(x0, y0);
+			sEnd.Init(x1, y1);
 		}
+		AddVectorStroke(&cPath, &sStart, &sEnd, 0.5);
 	}
+	cDraw.Init(&pImage);
+	cDraw.SetColour(sColour);
+	cDraw.DrawPath(&cPath);
 	cDraw.Kill();
+	cPath.Kill();
 
 	return FinishCel(pImage, pcFormat);
 }

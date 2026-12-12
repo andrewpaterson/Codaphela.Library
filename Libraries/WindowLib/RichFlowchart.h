@@ -69,7 +69,6 @@ public:
 
 protected:
 	void				Paint(CImageDraw* pcDraw, SInt32Vec2 sSize) override;
-	void				DrawSegment(CImageDraw* pcDraw, SFloat64Vec2 sFrom, SFloat64Vec2 sTo);
 };
 
 

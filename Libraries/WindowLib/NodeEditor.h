@@ -27,7 +27,6 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 #define NODE_EDITOR_LINK_WIDTH		2.5		//Pixels.
 #define NODE_EDITOR_LINK_REACH		40.0	//How far along a link's ends its curve's controls are at the least, so a link going back on itself loops out and round.
-#define NODE_EDITOR_LINK_STEPS		24		//Straight strokes a link's curve is drawn as.
 #define NODE_EDITOR_FRAME_MARGIN	30		//Round the nodes, when they're framed.
 
 

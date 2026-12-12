@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0 to 3 and 5 built (pictures, stroke builder, CGeometryMap and CImageDraw on it, one cubic)
-Next: step 4, every line of several pieces as one path (step 5 first, as PaintLink uses it)
+Status: in progress 2026-12-12 — steps 0 to 5 built (the stroke builder, its callers, lines of pieces as one path)
+Next: step 4a, LogiCim's chained lines as polylines
 
 Stroke plan
 ===========
@@ -123,6 +123,13 @@ Steps
      ShapeKeyDraw: closed triangles and squares as closed polylines; crosses one path.
    Pixels change where pieces overlapped (once blended now): compared against step 0's pictures, by eye, before the
    step is committed; TestWindowLib, the IDE's preview checks and the WindowInputTester build.
+   Built 2026-12-12: the flowchart's round start is a circle in the same path (the builder's caps are both ends'),
+   and its arrowhead winds as the stroke does.  The jewels' pins are one path too.  Against step 0's pictures the
+   joins and crossings are even where they were bright (JewelLineIcons 42 pixels, NodeEditor 247, Flowchart 6, all
+   within 47 of 255); the shape keys look the same.  TestWindowLib's frames with a tick or the diff view's arrows
+   (CheckBoxFrames 0 to 3, DialogFrames 1 and 2, DiffView Frame0) differ by at most 14 pixels each and were written
+   again.  TestWindowLib 26,211 tests, 0 failed (Release x64); the IDE built Release x64 and its docs-preview checks
+   (one draws a mermaid flowchart), 0 failed; the WindowInputTester built.  SupportLib is as step 5 ran it.
 
 4a. LogiCim's chained lines as polylines (S7, Q5).  CComponentShapes::AddPolyline(asPoints, uiNumPoints, bClosed,
    fWidth) (a CS_Polyline shape, its points in masPoints as a polygon's are) and CCircuitPainter::Polyline onto

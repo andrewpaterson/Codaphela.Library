@@ -19,11 +19,12 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
 #include "SupportLib/ImageDraw.h"
-#include "SupportLib/VectorPath.h"
+#include "SupportLib/VectorShapes.h"
 #include "TextArea.h"
 #include "RichFlowchart.h"
 
@@ -138,45 +139,12 @@ bool CRichFlowchartDraw::SetShapes(CArrayRichFlowchartBoxes* pasBoxes, CArrayInt
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A line's piece from sFrom to sTo, as a thin quadrilateral, with a dot
-// at its start so the bends join.
-//
-//////////////////////////////////////////////////////////////////////////
-void CRichFlowchartDraw::DrawSegment(CImageDraw* pcDraw, SFloat64Vec2 sFrom, SFloat64Vec2 sTo)
-{
-	CVectorPath		cPath;
-	SFloat64Vec2	asCorners[4];
-	float64			fLength;
-	float64			fNormalX;
-	float64			fNormalY;
-
-	fLength = sqrt((sTo.x - sFrom.x) * (sTo.x - sFrom.x) + (sTo.y - sFrom.y) * (sTo.y - sFrom.y));
-	if (fLength < 0.01)
-	{
-		return;
-	}
-	fNormalX = -(sTo.y - sFrom.y) / fLength * (RICH_FLOWCHART_LINE / 2.0);
-	fNormalY = (sTo.x - sFrom.x) / fLength * (RICH_FLOWCHART_LINE / 2.0);
-	asCorners[0].Init(sFrom.x + fNormalX, sFrom.y + fNormalY);
-	asCorners[1].Init(sTo.x + fNormalX, sTo.y + fNormalY);
-	asCorners[2].Init(sTo.x - fNormalX, sTo.y - fNormalY);
-	asCorners[3].Init(sFrom.x - fNormalX, sFrom.y - fNormalY);
-	cPath.Init();
-	cPath.AddPolygon(asCorners, 4, false);
-	pcDraw->DrawPath(&cPath);
-	cPath.Kill();
-
-	cPath.Init();
-	cPath.AddCircle(&sFrom, RICH_FLOWCHART_LINE / 2.0, false);
-	pcDraw->DrawPath(&cPath);
-	cPath.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The background, the lines, each ending in an arrowhead at its last
 // point, then the boxes over their ends: a border and the box inside it.
+// A line and its arrowhead are one path, so it is blended once where its
+// pieces meet: a polyline with round joins, round at its start (its
+// stroke is butt capped and the start a circle) and stopping at the
+// arrowhead's base.
 //
 //////////////////////////////////////////////////////////////////////////
 void CRichFlowchartDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
@@ -189,6 +157,7 @@ void CRichFlowchartDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 	SFloat64Vec2		sTo;
 	SFloat64Vec2		sBase;
 	SFloat64Vec2		asArrow[3];
+	SFloat64Vec2*		asLine;
 	CVectorPath			cPath;
 	SRichFlowchartBox*	psBox;
 	float64				fLength;
@@ -217,27 +186,24 @@ void CRichFlowchartDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 			fDirectionY = (sTo.y - sFrom.y) / fLength;
 			sBase.Init(sTo.x - fDirectionX * RICH_FLOWCHART_ARROW_LENGTH, sTo.y - fDirectionY * RICH_FLOWCHART_ARROW_LENGTH);
 
+			asLine = (SFloat64Vec2*)malloc((lsize)sizeof(SFloat64Vec2) * uiCount);
 			for (j = 0; j + 1 < uiCount; j++)
 			{
-				sFrom.Init(masPoints.Get(uiFirst + j)->x, masPoints.Get(uiFirst + j)->y);
-				if (j + 2 == uiCount)
-				{
-					sTo = sBase;
-				}
-				else
-				{
-					sTo.Init(masPoints.Get(uiFirst + j + 1)->x, masPoints.Get(uiFirst + j + 1)->y);
-				}
-				DrawSegment(pcDraw, sFrom, sTo);
+				asLine[j].Init(masPoints.Get(uiFirst + j)->x, masPoints.Get(uiFirst + j)->y);
 			}
+			asLine[uiCount - 1] = sBase;
 
+			//The arrowhead winds counterclockwise (y up) as the stroke's pieces and the circle do, so they add up.
 			asArrow[0].Init(masPoints.Get(uiFirst + uiCount - 1)->x, masPoints.Get(uiFirst + uiCount - 1)->y);
 			asArrow[1].Init(sBase.x - fDirectionY * RICH_FLOWCHART_ARROW_HALF, sBase.y + fDirectionX * RICH_FLOWCHART_ARROW_HALF);
 			asArrow[2].Init(sBase.x + fDirectionY * RICH_FLOWCHART_ARROW_HALF, sBase.y - fDirectionX * RICH_FLOWCHART_ARROW_HALF);
 			cPath.Init();
+			AddVectorPolylineStroke(&cPath, asLine, uiCount, false, RICH_FLOWCHART_LINE / 2.0, VC_Butt, VJ_Round);
+			cPath.AddCircle(&asLine[0], RICH_FLOWCHART_LINE / 2.0, false);
 			cPath.AddPolygon(asArrow, 3, false);
 			pcDraw->DrawPath(&cPath);
 			cPath.Kill();
+			free(asLine);
 		}
 		uiFirst += uiCount;
 	}

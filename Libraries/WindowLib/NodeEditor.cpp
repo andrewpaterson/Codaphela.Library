@@ -111,19 +111,18 @@ void CNodeEditorDraw::Paint(CImageDraw* pcDraw, SInt32Vec2 sSize)
 // From an output to an input, in the canvas: the curve leaves the output
 // to the right and comes to the input from the left, its controls half
 // the way across or NODE_EDITOR_LINK_REACH out, whichever is further.
-// It's stroked as short straight pieces with round ends.
+// It's flattened to points and stroked as one polyline with round caps
+// and joins, so it is blended once along its length.
 //
 //////////////////////////////////////////////////////////////////////////
 void CNodeEditorDraw::PaintLink(CImageDraw* pcDraw, SInt32Vec2 sFrom, SInt32Vec2 sTo, ARGB32 sColour)
 {
-	SFloat64Vec2	sStart;
-	SFloat64Vec2	sEnd;
-	SFloat64Vec2	sControl1;
-	SFloat64Vec2	sControl2;
-	SFloat64Vec2	sLast;
-	SFloat64Vec2	sPoint;
-	float64			fReach;
-	int32			i;
+	SFloat64Vec2					sStart;
+	SFloat64Vec2					sEnd;
+	SFloat64Vec2					sControl1;
+	SFloat64Vec2					sControl2;
+	CArrayTemplate<SFloat64Vec2>	asPoints;
+	float64							fReach;
 
 	sStart.Init(sFrom.x, sFrom.y);
 	sEnd.Init(sTo.x, sTo.y);
@@ -134,14 +133,12 @@ void CNodeEditorDraw::PaintLink(CImageDraw* pcDraw, SInt32Vec2 sFrom, SInt32Vec2
 	}
 	VectorLevelCubic(&sStart, &sEnd, fReach, &sControl1, &sControl2);
 
+	asPoints.Init();
+	*asPoints.Add() = sStart;
+	FlattenVectorCubic(&sStart, &sControl1, &sControl2, &sEnd, VECTOR_PATH_CUBIC_TOLERANCE, &asPoints);
 	pcDraw->SetColour(sColour);
-	sLast = sStart;
-	for (i = 1; i <= NODE_EDITOR_LINK_STEPS; i++)
-	{
-		VectorCubicPoint(&sPoint, &sStart, &sControl1, &sControl2, &sEnd, (float64)i / NODE_EDITOR_LINK_STEPS);
-		pcDraw->DrawStroke(sLast.x, sLast.y, sPoint.x, sPoint.y, NODE_EDITOR_LINK_WIDTH);
-		sLast = sPoint;
-	}
+	pcDraw->DrawPolyline(asPoints.GetData(), asPoints.NumElements(), false, NODE_EDITOR_LINK_WIDTH, VC_Round, VJ_Round);
+	asPoints.Kill();
 }
 
 
