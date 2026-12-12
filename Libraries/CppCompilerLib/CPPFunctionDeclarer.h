@@ -94,6 +94,7 @@ protected:
 	void					Redeclare(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	CCPPFunction*			AddDeclared(SCPPSignature* psSignature);
 	void					ReadAttributes(CCPPFunction* pcFunction, SCPPSignature* psSignature);
+	bool					HasFunctionAttribute(CCPPFunction* pcFunction, bool bRead, const char* szName);
 	void					CheckOverloads(SCPPSignature* psSignature);
 	bool					TakesSameParameters(CCPPFunction* pcFunction, SCPPSignature* psSignature);
 	SCPP65Type*				ReturnedType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntaxReturnStatement* pcReturn);

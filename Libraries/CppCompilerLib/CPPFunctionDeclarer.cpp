@@ -793,7 +793,7 @@ SCPP65Type* CCPPFunctionDeclarer::ParameterType(SCPP65Type* psType)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::IsWeak(CCPPFunction* pcFunction)
 {
-	return pcFunction->mbWeak || mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDeclarator, "weak") || (pcFunction->mpcDefinition && mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDefinition->mpcDeclarator, "weak"));
+	return HasFunctionAttribute(pcFunction, pcFunction->mbWeak, "weak");
 }
 
 
@@ -806,7 +806,24 @@ bool CCPPFunctionDeclarer::IsWeak(CCPPFunction* pcFunction)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::IsNoInline(CCPPFunction* pcFunction)
 {
-	return pcFunction->mbNoInline || mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDeclarator, "noinline") || (pcFunction->mpcDefinition && mpcUnit->GetAttributes()->HasAttribute(pcFunction->mpcDefinition->mpcDeclarator, "noinline"));
+	return HasFunctionAttribute(pcFunction, pcFunction->mbNoInline, "noinline");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a function has the attribute szName: bRead (ReadAttributes
+// found it on a declaration the declarer read), or on the declarator it is
+// known by or its definition's, which an instance or a closure's function
+// has without the declarer reading them.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::HasFunctionAttribute(CCPPFunction* pcFunction, bool bRead, const char* szName)
+{
+	CCPPAttributes*	pcAttributes;
+
+	pcAttributes = mpcUnit->GetAttributes();
+	return bRead || pcAttributes->HasAttribute(pcFunction->mpcDeclarator, szName) || (pcFunction->mpcDefinition && pcAttributes->HasAttribute(pcFunction->mpcDefinition->mpcDeclarator, szName));
 }
 
 
