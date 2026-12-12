@@ -312,13 +312,15 @@ first; stopping the work is then the caller's.  LogiCim's KiCad import was its f
 ### File chooser
 
 [`CFileChooser`] has Look In (Save In when saving) with every drive and the folders down to the one shown; a toolbar
-(Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip); the folder's
+(Up One Level, Home, Desktop, New Folder, Delete, Refresh and a Show Hidden toggle, each with a tool tip; Home and
+Desktop only where [`CFileUtil::HomeDirectory`] and [`CFileUtil::DesktopDirectory`] find one, so not on the 65); the folder's
 folders then its files; and File Name and Files of Type ([`SFileChooserType`], the caller's array, which must outlast
 the chooser) along the bottom.  Selecting a file puts its name in File Name; a double click or enter opens a folder or
 chooses a file; Backspace goes up a folder unless File Name has the keys.  Open on a name that is a folder opens the
 folder, as JFileChooser does.  Saving adds the chosen type's extension to a name without it, and asks before replacing
 a file.  [`CFileChooser::SetChoosesFolder`] makes it choose a folder instead.  Its icons are the theme's, drawn by
-[`CJewelImageGenerator::CreateFolder`] and the like.
+[`CJewelImageGenerator::CreateFolder`] and the like; the list's folder and file icons are the caller's, the theme's
+[`TI_Folder`] and [`TI_File`] for one with no others.
 
 [`TestWindowLib/TestFileChooser.cpp`] drives the chooser's handlers directly; [`TestWindowLib/TestDialog.cpp`] shows
 dialogs, message and progress dialogs for real from a test window's tick.

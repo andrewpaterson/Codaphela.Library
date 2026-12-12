@@ -39,7 +39,8 @@ struct SFileChooserType
 
 //A load and save dialog, Swing's JFileChooser as its Metal look lays it out: Look In (Save In when saving)
 //with the folders from the root down to the one shown, then a toolbar of the theme's icons with tool tips, as IntelliJ's
-//Select Path dialog has them: Up One Level, Home and Desktop; New Folder and Delete; Refresh and Show Hidden Files and
+//Select Path dialog has them: Up One Level, Home and Desktop (where there are
+//such folders: not on the 65); New Folder and Delete; Refresh and Show Hidden Files and
 //Folders, a toggle that stays highlighted while they're shown.  Along the top;
 //the folder's folders then its files under it; and File Name and Files of Type along the bottom.  Open (or Save)
 //and Cancel are the buttons.

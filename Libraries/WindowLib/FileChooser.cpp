@@ -354,17 +354,32 @@ Ptr<CButton> CFileChooser::CreateButton(Ptr<CToolbar> pToolbar, EThemeImage eIco
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The buttons after Look In, in IntelliJ's groups.
+// The buttons after Look In, in IntelliJ's groups.  Home and Desktop are
+// left out where there is no such folder (CFileUtil's HomeDirectory and
+// DesktopDirectory), as on the 65: they would do nothing.
 //
 //////////////////////////////////////////////////////////////////////////
 Ptr<CToolbar> CFileChooser::CreateToolbar(void)
 {
 	Ptr<CToolbar>	pToolbar;
+	CFileUtil		cFileUtil;
+	CChars			szFolder;
 
 	pToolbar = OMalloc<CToolbar>(mpDialog->GetWindow(), mpDialog->GetLook()->pcTheme, false);
 	mpUp = CreateButton(pToolbar, TI_ParentFolder, "Up One Level");
-	mpHome = CreateButton(pToolbar, TI_Home, "Home");
-	mpDesktop = CreateButton(pToolbar, TI_Desktop, "Desktop");
+	szFolder.Init();
+	if (cFileUtil.HomeDirectory(&szFolder))
+	{
+		mpHome = CreateButton(pToolbar, TI_Home, "Home");
+		mpHome->GetClickEvent()->Add(this, &CFileChooser::GoHome);
+	}
+	szFolder.Clear();
+	if (cFileUtil.DesktopDirectory(&szFolder))
+	{
+		mpDesktop = CreateButton(pToolbar, TI_Desktop, "Desktop");
+		mpDesktop->GetClickEvent()->Add(this, &CFileChooser::GoDesktop);
+	}
+	szFolder.Kill();
 	pToolbar->AddSeparator();
 	mpNewFolder = CreateButton(pToolbar, TI_NewFolder, "New Folder");
 	mpDelete = CreateButton(pToolbar, TI_Delete, "Delete");
@@ -373,8 +388,6 @@ Ptr<CToolbar> CFileChooser::CreateToolbar(void)
 	mpShowHidden = CreateButton(pToolbar, TI_ShowHidden, "Show Hidden Files and Folders");
 
 	mpUp->GetClickEvent()->Add(this, &CFileChooser::GoUp);
-	mpHome->GetClickEvent()->Add(this, &CFileChooser::GoHome);
-	mpDesktop->GetClickEvent()->Add(this, &CFileChooser::GoDesktop);
 	mpNewFolder->GetClickEvent()->Add(this, &CFileChooser::NewFolderClicked);
 	mpDelete->GetClickEvent()->Add(this, &CFileChooser::DeleteClicked);
 	mpRefresh->GetClickEvent()->Add(this, &CFileChooser::Refresh);
