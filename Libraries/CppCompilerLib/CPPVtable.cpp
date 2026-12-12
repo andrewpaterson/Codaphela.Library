@@ -198,7 +198,7 @@ void CCPPVtable::LayoutOwn(CCPPClass* pcClass)
 			pcVirtual = mapcFunctions.GetPtr(j);
 			if (pcFunction->Overrides(pcVirtual))
 			{
-				pcEntry = EntryFor(pcClass, pcFunction, pcVirtual);
+				pcEntry = EntryFor(pcFunction, pcVirtual);
 				mapcFunctions.SetPtr(j, pcEntry);
 				pcFunction->mbVirtual = true;
 				if (pcEntry == pcFunction)
@@ -319,7 +319,7 @@ void CCPPVtable::LayoutConstruction(CCPPClass* pcClass, CCPPClass* pcComplete, i
 // override; they need this moved back from the subobject to the class.
 //
 //////////////////////////////////////////////////////////////////////////
-SCPPSecondaryVtable* CCPPVtable::AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust)
+void CCPPVtable::AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust)
 {
 	SCPPSecondaryVtable*	psVtable;
 	CCPPFunction*			pcFunction;
@@ -352,12 +352,11 @@ SCPPSecondaryVtable* CCPPVtable::AddSecondary(CCPPClass* pcClass, int iOffset, C
 		{
 			if (pcFunction->Overrides(psVtable->mapcFunctions.GetPtr(j)))
 			{
-				psVtable->mapcFunctions.SetPtr(j, EntryFor(pcClass, pcFunction, psVtable->mapcFunctions.GetPtr(j)));
+				psVtable->mapcFunctions.SetPtr(j, EntryFor(pcFunction, psVtable->mapcFunctions.GetPtr(j)));
 				psVtable->maiAdjust.SetValue(j, -iOffset);
 			}
 		}
 	}
-	return psVtable;
 }
 
 
@@ -430,7 +429,7 @@ void CCPPVtable::AddVirtualPart(CCPPClass* pcClass, CCPPClass* pcVirtualBase, in
 			{
 				if (pcFunction->Overrides(psVtable->mapcFunctions.GetPtr(j)))
 				{
-					psVtable->mapcFunctions.SetPtr(j, EntryFor(pcClass, pcFunction, psVtable->mapcFunctions.GetPtr(j)));
+					psVtable->mapcFunctions.SetPtr(j, EntryFor(pcFunction, psVtable->mapcFunctions.GetPtr(j)));
 					psVtable->maiAdjust.SetValue(j, aiOffsets.GetValue(k) - iOffset);
 					for (l = papcFinal[j].NumElements(); l > 0; l--)
 					{
@@ -605,7 +604,7 @@ bool CCPPVtable::IsPolymorphic(void) const { return (miPointerOffset != -1) || (
 // overrider and the distance.  [class.virtual] 7, 8
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPVtable::EntryFor(CCPPClass* pcClass, CCPPFunction* pcOverrider, CCPPFunction* pcOverridden)
+CCPPFunction* CCPPVtable::EntryFor(CCPPFunction* pcOverrider, CCPPFunction* pcOverridden)
 {
 	CCPPFunction*	pcThunk;
 	int				iAdjust;

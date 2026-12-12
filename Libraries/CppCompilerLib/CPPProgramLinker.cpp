@@ -92,7 +92,7 @@ void CCPPProgramLinker::Kill(void)
 // nothing can be added or linked.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPProgramLinker::MakeLinker(void)
+void CCPPProgramLinker::MakeLinker(void)
 {
 	CCPPTarget*	pcTarget;
 
@@ -101,7 +101,7 @@ bool CCPPProgramLinker::MakeLinker(void)
 	mpcLinker = pcTarget ? pcTarget->NewLinker() : NULL;
 	if (!mpcLinker)
 	{
-		return false;
+		return;
 	}
 
 	mpcObjects = pcTarget->NewLibrary();
@@ -110,7 +110,6 @@ bool CCPPProgramLinker::MakeLinker(void)
 	mpcLinkWithObjects->Init("link with");
 	mpcLinker->Init();
 	SetUpLinker();
-	return true;
 }
 
 

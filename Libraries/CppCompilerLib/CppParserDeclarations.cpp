@@ -1133,7 +1133,7 @@ CCPPSymbol* CCPPParser::DeclareDeclarator(CCPPSyntaxDeclSpecifiers* pcSpecifiers
 // [temp.local] 6
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPParser::CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bExtern, int iToken, CCPPScope* pcScope)
+void CCPPParser::CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bExtern, int iToken, CCPPScope* pcScope)
 {
 	const char*	szClash;
 	CCPPScope*	pcTemplate;
@@ -1141,7 +1141,7 @@ bool CCPPParser::CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bE
 
 	if ((miTentative > 0) || (lliName == -1) || !pcScope || (iToken < 0) || IsSkimming(iToken))
 	{
-		return true;
+		return;
 	}
 	szClash = Clash(pcScope, lliName, eKind, bExtern) ? "The name is declared already in this scope, as something it can't be beside" : NULL;
 	if (!szClash && !bExtern && ((eKind == CPPSK_Variable) || (eKind == CPPSK_Function)) && (pcScope->meKind == CPPSC_Block) && pcScope->mpcParent)
@@ -1166,9 +1166,8 @@ bool CCPPParser::CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bE
 	if (szClash)
 	{
 		ErrorAt(iToken, (char*)szClash);
-		return false;
+		return;
 	}
-	return true;
 }
 
 
@@ -1772,11 +1771,11 @@ ECPPDeclSpecifierStep CCPPParser::ParseKeywordDeclSpecifier(CCPPSyntaxDeclSpecif
 		{
 			return CPPDSS_Stop;
 		}
-		return CPPSetTypeSpecifier(pcSpecifiers, ParseClassSpecifier(pcSpecifiers, eContext, (pcSpecifiers->muiFlags & CPPDS_FRIEND) != 0), pbType);
+		return CPPSetTypeSpecifier(pcSpecifiers, ParseClassSpecifier(pcSpecifiers, (pcSpecifiers->muiFlags & CPPDS_FRIEND) != 0), pbType);
 	}
 	if (eToken == CT_enum)
 	{
-		return CPPSetTypeSpecifier(pcSpecifiers, ParseEnumSpecifier(pcSpecifiers, eContext), pbType);
+		return CPPSetTypeSpecifier(pcSpecifiers, ParseEnumSpecifier(pcSpecifiers), pbType);
 	}
 	if ((eToken == CT_typename) && !*pbType)
 	{

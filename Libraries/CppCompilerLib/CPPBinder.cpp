@@ -735,7 +735,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 	if (pcComponent->meKind == CPPNC_Conversion)
 	{
 		//s.operator double(): the conversion function to the type it names, not the class's others.
-		pcFunction = FindConversion(pcLookup, pcComponent, pcCallee);
+		pcFunction = FindConversion(pcLookup, pcComponent);
 		pcTemplate = pcFunction ? NULL : pcTemplate;
 	}
 	if (!pcFunction && (!pcTemplate || !papcExplicit))
@@ -811,7 +811,7 @@ void CCPPBinder::ResolveMember(CCPPSyntaxCallExpression* pcCall, CCPPBoundCall* 
 // the type isn't known.  [basic.lookup.classref] 7, [class.conv.fct] 1
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPFunction* CCPPBinder::FindConversion(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent, CCPPSyntax* pcNode)
+CCPPFunction* CCPPBinder::FindConversion(CCPPClass* pcClass, CCPPSyntaxNameComponent* pcComponent)
 {
 	CCPPSyntaxTypeId*			pcTypeId;
 	CCPPSyntax*					pcSpecifier;

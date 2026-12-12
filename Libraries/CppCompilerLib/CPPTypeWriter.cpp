@@ -79,7 +79,7 @@ bool CCPPTypeWriter::AppendDeclaration(SCPP65Type* psType, const char* szName, C
 // nothing appended, if it can't be written.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTypeWriter::AppendClass(CCPPClass* pcClass, CChars* pszDest)
+void CCPPTypeWriter::AppendClass(CCPPClass* pcClass, CChars* pszDest)
 {
 	CChars	szName;
 	bool	bResult;
@@ -91,7 +91,6 @@ bool CCPPTypeWriter::AppendClass(CCPPClass* pcClass, CChars* pszDest)
 		pszDest->Append(&szName);
 	}
 	szName.Kill();
-	return bResult;
 }
 
 
@@ -102,7 +101,7 @@ bool CCPPTypeWriter::AppendClass(CCPPClass* pcClass, CChars* pszDest)
 // An operator's (or a conversion's) name is its declaration's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPTypeWriter::AppendFunction(CCPPFunction* pcFunction, CChars* pszDest)
+void CCPPTypeWriter::AppendFunction(CCPPFunction* pcFunction, CChars* pszDest)
 {
 	CCPPSyntaxName*	pcName;
 	bool			bResult;
@@ -122,20 +121,27 @@ bool CCPPTypeWriter::AppendFunction(CCPPFunction* pcFunction, CChars* pszDest)
 		{
 			pszDest->Append('~');
 		}
-		return bResult && AppendIdentifier(pcFunction->mpcClass->mlliName, pszDest);
+		if (bResult)
+		{
+			AppendIdentifier(pcFunction->mpcClass->mlliName, pszDest);
+		}
+		return;
 	}
 	if (pcFunction->mlliName >= 0)
 	{
-		return bResult && AppendIdentifier(pcFunction->mlliName, pszDest);
+		if (bResult)
+		{
+			AppendIdentifier(pcFunction->mlliName, pszDest);
+		}
+		return;
 	}
 	pcName = pcFunction->mpcDeclarator ? pcFunction->mpcDeclarator->GetName() : NULL;
 	if (pcName && pcName->GetLast())
 	{
 		pcName->GetLast()->PrettyPrint(pszDest, 0);
-		return bResult;
+		return;
 	}
 	pszDest->Append("operator");
-	return false;
 }
 
 

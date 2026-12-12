@@ -83,14 +83,3 @@ bool CCPPTokenMarks::Any(int32 iFirstToken, int32 iLastToken) const
 	paiBefore = maiBefore.GetData();
 	return paiBefore[iLastToken + 1] != paiBefore[iFirstToken];
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// How many of the tokens told of are marked.
-//
-//////////////////////////////////////////////////////////////////////////
-size CCPPTokenMarks::NumMarked(void) const
-{
-	return (size)maiBefore.GetData()[muiNext];
-}

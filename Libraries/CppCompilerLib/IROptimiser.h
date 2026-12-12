@@ -68,7 +68,6 @@ public:
 	void			SetDivideRemainders(uint32 uiDivideRemainders);
 	void			SetDivisionCosts(CIRDivisionCosts* pcDivisionCosts);
 	void			SetProfile(CIRInlineProfile* pcProfile);
-	void			SetPipeline(CIRPipeline* pcPipeline);
 	CIRPipeline*	GetPipeline(void) const;
 	bool			Optimise(CIRFunction* pcFunction);
 	bool			WritesMemory(CIRFunction* pcFunction);

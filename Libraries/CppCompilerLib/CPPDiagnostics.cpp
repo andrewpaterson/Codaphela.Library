@@ -303,12 +303,11 @@ bool CCPPDiagnostics::ReportOnce(CCPPSyntax* pcNode, const char* szMessage)
 // ReportError at a token.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPDiagnostics::ReportErrorAt(int iToken, const char* szMessage)
+void CCPPDiagnostics::ReportErrorAt(int iToken, const char* szMessage)
 {
 	BeginLoud();
 	ErrorAt(iToken, szMessage);
 	EndLoud();
-	return false;
 }
 
 
@@ -454,14 +453,11 @@ void CCPPDiagnostics::BeginSilentTrial(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPDiagnostics::EndSilentTrial(void)
+void CCPPDiagnostics::EndSilentTrial(void)
 {
-	bool	bPassed;
-
-	bPassed = EndTrial();
+	EndTrial();
 	mcErrors.Truncate(*mauiSilent.Tail());
 	mauiSilent.RemoveTail();
-	return bPassed;
 }
 
 

@@ -509,7 +509,6 @@ CCPPErrors* CCPPSemanticPass::GetWarnings(void) { return &mcWarnings; }  //What 
 
 bool CCPPSemanticPass::IsKept(void) const { return mpcUnit != NULL; }
 bool CCPPSemanticPass::IsTemplatesAsThemselves(void) const { return mbTemplatesAsThemselves; }
-const char* CCPPSemanticPass::GetRecordedEnum(void) const { return mszRecordedEnum.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

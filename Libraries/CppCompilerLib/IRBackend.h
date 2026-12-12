@@ -172,7 +172,7 @@ protected:
 	bool			IsTailCallee(const char* szCallee, size uiLength);
 	SIRInstruction*	BranchComparison(CIRBlock* pcBlock);
 	bool			IsRegisterCall(SIRReference sCallee);
-	bool			ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasSteps);
+	void			ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasSteps);
 	void			ExpandMultiplies(void);
 	SIRReference	InsertBefore(CIRBlock* pcBlock, size* puiIndex, uint16 uiOpcode, SIRType sType, SIRReference sFirst, SIRReference sSecond);
 

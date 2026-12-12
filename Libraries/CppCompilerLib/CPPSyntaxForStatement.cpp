@@ -61,7 +61,7 @@ void CCPPSyntaxForStatement::PrettyPrint(CChars* pszDest, int iDepth)
 	if (mpcCondition)
 	{
 		pszDest->Append(' ');
-		PrintCondition(pszDest, mpcCondition, iDepth);
+		PrintCondition(pszDest, mpcCondition);
 	}
 	pszDest->Append(';');
 	if (mpcIncrement)

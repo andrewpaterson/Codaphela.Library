@@ -7209,10 +7209,10 @@ void TestIROptimiserTailRecursion(void)
 	AssertString("", cErrors.Text());
 	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("F"));
 	AssertTrue(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
-	AssertTrue(CIRTailCalls::IsSelfTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0))));
+	AssertTrue(CIRTailCalls::IsSelfTailCall(pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0))));
 	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("G"));
 	AssertTrue(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), false));
-	AssertFalse(CIRTailCalls::IsSelfTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0))));
+	AssertFalse(CIRTailCalls::IsSelfTailCall(pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0))));
 	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("H"));
 	AssertTrue(CIRTailCalls::IsTailCall(&cModule, pcFunction, pcFunction->GetBlock(0), TestIRFirstCall(pcFunction->GetBlock(0)), true));
 	pcFunction = cModule.FindFunction((uint32)cModule.FindSymbol("J"));

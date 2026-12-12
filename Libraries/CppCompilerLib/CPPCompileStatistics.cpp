@@ -76,7 +76,6 @@ static const char*	gaszCPPCompileCounts[CPPCC_NumCounts] =
 	"class layouts where defined",
 	"named instance nodes",
 	"errors taken away",
-	"reported again",
 	"constants",
 	"constants folded",
 	"constants run",
@@ -295,16 +294,6 @@ void CCPPCompileStatistics::Add(CCPPCompileStatistics* pcOther)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-int64 CCPPCompileStatistics::GetMicroseconds(ECPPCompilePhase ePhase)
-{
-	return malliMicroseconds[ePhase];
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 uint64 CCPPCompileStatistics::GetCount(ECPPCompileCount eCount)
 {
 	return mauiCounts[eCount];
@@ -359,23 +348,4 @@ void CCPPCompileStatistics::Print(CChars* pszDest)
 	}
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CCPPCompileStatistics::GetPhaseName(ECPPCompilePhase ePhase)
-{
-	return gaszCPPCompilePhases[ePhase];
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-const char* CCPPCompileStatistics::GetCountName(ECPPCompileCount eCount)
-{
-	return gaszCPPCompileCounts[eCount];
-}
 

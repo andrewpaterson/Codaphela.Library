@@ -72,8 +72,5 @@ public:
 typedef CArrayTemplatePtr<CPPToken> CArrayPPTokenPtrs;
 
 
-void PPSetBreakOnTokenInit(int64 iTokenNum);
-
-
 #endif // !__P_P_TOKEN_H__
 

@@ -57,7 +57,7 @@ SCPP65Type* CCPPDeclarators::GetType(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCP
 
 	if (IsDecltypeAuto(pcSpecifiers))
 	{
-		psType = pcInitialiser ? DecltypeType(pcInitialiser, pcNode) : NULL;
+		psType = pcInitialiser ? DecltypeType(pcInitialiser) : NULL;
 		if (!pcInitialiser)
 		{
 			mpcDiagnostics->Error(pcNode, "decltype(auto) needs an initialiser to take its type from");
@@ -564,7 +564,7 @@ SCPP65Type* CCPPDeclarators::UnderlyingType(CCPPSyntax* pcOperand, CCPPSyntax* p
 // worked out.  [dcl.type.simple] 4, [expr] 6
 //
 //////////////////////////////////////////////////////////////////////////
-SCPP65Type* CCPPDeclarators::DecltypeType(CCPPSyntax* pcOperand, CCPPSyntax* pcNode)
+SCPP65Type* CCPPDeclarators::DecltypeType(CCPPSyntax* pcOperand)
 {
 	SCPP65Type*		psType;
 
@@ -775,7 +775,7 @@ SCPP65Type* CCPPDeclarators::GetBaseType(CCPPSyntaxDeclSpecifiers* pcSpecifiers,
 			{
 				return UnderlyingType(((CCPPSyntaxDecltypeSpecifier*)pcType)->mpcOperand, pcNode);
 			}
-			return DecltypeType(((CCPPSyntaxDecltypeSpecifier*)pcType)->mpcOperand, pcNode);
+			return DecltypeType(((CCPPSyntaxDecltypeSpecifier*)pcType)->mpcOperand);
 		}
 		if (pcType->GetKind() == CPPS_EnumSpecifier)
 		{

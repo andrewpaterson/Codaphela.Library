@@ -579,7 +579,7 @@ SCPP65Type* CCPPFunctionDeclarer::ReturnedType(CCPPSyntaxDeclSpecifiers* pcSpeci
 	}
 	if (mpcDeclarators->IsDecltypeAuto(pcSpecifiers))
 	{
-		return mpcDeclarators->DecltypeType(pcReturn->mpcValue, pcReturn);
+		return mpcDeclarators->DecltypeType(pcReturn->mpcValue);
 	}
 	psType = mpcDeclarators->DeduceAuto(pcSpecifiers, pcDeclarator, pcReturn->mpcValue, pcReturn);
 	if (psType && (pcSpecifiers->muiFlags & (CPPDS_CONST | CPPDS_VOLATILE)))
@@ -977,7 +977,7 @@ bool CCPPFunctionDeclarer::OperatorError(CCPPClass* pcClass, CCPPSyntax* pcNode,
 // [dcl.fct.default] 4
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPFunctionDeclarer::CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyntax* pcNode)
+void CCPPFunctionDeclarer::CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyntax* pcNode)
 {
 	size	i;
 	bool	bDefault;
@@ -987,11 +987,11 @@ bool CCPPFunctionDeclarer::CheckDefaultsFollow(CCPPFunction* pcFunction, CCPPSyn
 	{
 		if (bDefault && !pcFunction->mapcDefaults.GetPtr(i))
 		{
-			return mpcDiagnostics->Error(pcNode, "A parameter after one with a default argument needs one too");
+			mpcDiagnostics->Error(pcNode, "A parameter after one with a default argument needs one too");
+			return;
 		}
 		bDefault |= pcFunction->mapcDefaults.GetPtr(i) != NULL;
 	}
-	return true;
 }
 
 

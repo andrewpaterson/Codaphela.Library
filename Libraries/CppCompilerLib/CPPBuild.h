@@ -130,7 +130,7 @@ public:
 
 protected:
 	bool					CheckDebugCode(const char* szName, const char* szSource, bool bProgram, CChars* pszAssembly, CChars* pszErrors);
-	bool					ListingName(const char* szUnit, CChars* pszPath);
+	void					ListingName(const char* szUnit, CChars* pszPath);
 };
 
 

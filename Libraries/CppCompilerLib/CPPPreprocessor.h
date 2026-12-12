@@ -106,7 +106,7 @@ protected:
 	size							muiReplayedTokens;
 
 public:
-	static bool			Preprocess(char* szSource, CChars* pszDest);
+	static void			Preprocess(char* szSource, CChars* pszDest);
 	CCPPErrors*			GetErrors(void);
 	CCPPErrors*			GetWarnings(void);
 
@@ -119,7 +119,7 @@ public:
 	void				LogIncludes(CChars* pszIncludesLog);
 	void				LogDumping(bool bDumpLogs);
 	void				AddIncludeDirectories(CArrayHeaderNameMap* pcHeaderNames);
-	void				AddIncludeDirectory(CHeaderFiles* pcHeaderNames);
+	void				AddIncludeDirectory(CHeaderFiles* pcHeaderMapName);
 
 	CDefine*			GetDefine(CExternalString* pcString);
 	CDefine*			GetDefine(char* szName);
@@ -162,7 +162,7 @@ protected:
 
 	//Converting tokenised lines.
 	void				ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile, bool bMacroBody, bool bStartOfLine, CArrayPreprocessedTokens* pacDest);
-	CPPToken*			ConvertDecorators(CPPTokenList* pcTokens, size* piIndex, CSourceFile* pcFile, uint8 uiFlags, CArrayPreprocessedTokens* pacDest);
+	void				ConvertDecorators(CPPTokenList* pcTokens, size* piIndex, CSourceFile* pcFile, uint8 uiFlags, CArrayPreprocessedTokens* pacDest);
 
 	//Directives.  Each that isn't a conditional has a handler (DirectiveHandler, by its type).
 	typedef bool		(CCPPPreprocessor::*DirectiveHandler)(CPPDirective* pcDirective, CArrayPreprocessedTokens* pacTokens);

@@ -87,7 +87,7 @@ public:
 
 protected:
 	void			Describe(int32 iIndex, SCPP65Type* psType, CChars* pszKey);
-	void			DescribeClass(int32 iIndex, CCPPClass* pcClass, CChars* pszMembers);
+	void			DescribeClass(CCPPClass* pcClass, CChars* pszMembers);
 	void			DescribeEnum(CCPPSymbol* pcEnum, CChars* pszMembers);
 	void			AppendKey(SCPP65Type* psType, CChars* pszDest);
 	void			AppendPlace(int iToken, CChars* pszDest);

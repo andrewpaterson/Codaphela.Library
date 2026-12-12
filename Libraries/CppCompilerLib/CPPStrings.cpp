@@ -20,10 +20,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include <string.h>
 #include "CTInt.h"
-#include "CTShort.h"
-#include "CTLongLong.h"
-#include "CTChar.h"
-#include "CTBoolean.h"
 #include "CTString.h"
 #include "CTIdentifier.h"
 #include "CTUserLiteral.h"
@@ -31,8 +27,6 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPP65IRFrontEnd.h"
 #include "CPPSyntaxTree.h"
 #include "CPPConstants.h"
-#include "CPPSemanticPass.h"
-#include "CPPTypeWriter.h"
 #include "LiteralHelper.h"
 #include "CPPUnit.h"
 #include "CPPStrings.h"

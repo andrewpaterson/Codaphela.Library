@@ -68,20 +68,6 @@ void CIROptimiser::InitPasses(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The passes run and their order (the target's: CCPPTarget::BuildPipeline),
-// in place of the optimiser's own, which is the standard one.  pcPipeline
-// must outlive the optimiser.
-//
-//////////////////////////////////////////////////////////////////////////
-void CIROptimiser::SetPipeline(CIRPipeline* pcPipeline)
-{
-	mpcPipeline = pcPipeline ? pcPipeline : &mcOwnPipeline;
-	mcContext.mpcPipeline = mpcPipeline;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The pipeline the optimiser runs: its own unless one was set.
 //
 //////////////////////////////////////////////////////////////////////////

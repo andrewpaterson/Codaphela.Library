@@ -1103,7 +1103,7 @@ bool CIRBlockPasses::EliminateTailRecursion(void)
 				bValid = false;
 				break;
 			}
-			if (!CIRTailCalls::IsSelfTailCall(mpcModule, mpcFunction, pcBlock, uj))
+			if (!CIRTailCalls::IsSelfTailCall(mpcFunction, pcBlock, uj))
 			{
 				continue;
 			}
@@ -1170,7 +1170,7 @@ bool CIRBlockPasses::EliminateTailRecursion(void)
 		{
 			pcHead->AddPhiArgument(pcHead->masPhis.Get(uj), pcBlock, pcBlock->masInstructions.Get(psCall->uiFirst + uj)->asArguments[0]);
 		}
-		pcReturn = CIRTailCalls::ReturnBlock(pcBlock, psCall->uiCall);
+		pcReturn = CIRTailCalls::ReturnBlock(pcBlock);
 		pcThrow = CIRTailCalls::ThrowBlock(pcBlock, psCall->uiCall);
 		if (pcReturn != pcBlock)
 		{

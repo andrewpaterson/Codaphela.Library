@@ -58,7 +58,7 @@ public:
 	SCPP65Type*				AliasTemplateType(CCPPSyntaxName* pcName, CCPPSyntax* pcNode, CCPPSymbol* pcAliasSymbol = NULL);
 	SCPP65Type*				NamedEnumType(CCPPSyntaxName* pcName, CCPPSymbol* pcSymbol, CCPPSyntax* pcNode);
 	SCPP65Type*				UnderlyingType(CCPPSyntax* pcOperand, CCPPSyntax* pcNode);
-	SCPP65Type*				DecltypeType(CCPPSyntax* pcOperand, CCPPSyntax* pcNode);
+	SCPP65Type*				DecltypeType(CCPPSyntax* pcOperand);
 	SCPP65Type*				OperandType(CCPPSyntax* pcOperand);
 	SCPP65Type*				EntityType(CCPPSyntax* pcOperand);
 	SCPP65Type*				GetTypeIdType(CCPPSyntaxTypeId* pcTypeId);

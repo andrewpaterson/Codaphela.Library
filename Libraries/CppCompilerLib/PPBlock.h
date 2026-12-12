@@ -41,8 +41,6 @@ public:
 	bool				IsBlock(void) const;
 	void				Copy(CPPToken* pcSource, CPPTokenMemory* pcTokens);
 	void				SetNext(size	iTokenIndex, size iBlockIndex);
-	SPPTokenBlockIndex	GetNextTokenBlock(void) const;
-	void				DumpPointersAsChars(CArrayIntAndPointer* papc);
 };
 
 

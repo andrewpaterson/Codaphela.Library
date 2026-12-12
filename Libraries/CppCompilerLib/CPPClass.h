@@ -50,7 +50,7 @@ struct SCPPField
 	int				iBitOffset;			//A bit-field's first bit in the unit of its type at iOffset, 0 the lowest.
 	int				iBitPadding;		//A bit-field wider than its type (C++ allows it, [class.bit] 1): the bits past the type's, padding.
 
-	void			Init(CCPPSymbol* pcSymbol, SCPP65Type* psType, int iBitWidth = -1);
+	void			Init(CCPPSymbol* pcSymbol, SCPP65Type* psFieldType, int iFieldBitWidth = -1);
 	bool			IsBitField(void) const;
 	bool			IsUnnamedBitField(void) const;
 	bool			NeedsValue(void) const;

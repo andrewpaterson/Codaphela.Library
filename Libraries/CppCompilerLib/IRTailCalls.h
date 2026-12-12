@@ -34,9 +34,9 @@ class CIRTailCalls
 {
 public:
 	static bool			IsTailCall(CIRModule* pcModule, CIRFunction* pcFunction, CIRBlock* pcBlock, size uiCall, bool bExceptions);
-	static bool			IsSelfTailCall(CIRModule* pcModule, CIRFunction* pcFunction, CIRBlock* pcBlock, size uiCall);
+	static bool			IsSelfTailCall(CIRFunction* pcFunction, CIRBlock* pcBlock, size uiCall);
 	static bool			FrameEscapes(CIRFunction* pcFunction);
-	static CIRBlock*	ReturnBlock(CIRBlock* pcBlock, size uiCall);
+	static CIRBlock*	ReturnBlock(CIRBlock* pcBlock);
 	static CIRBlock*	ThrowBlock(CIRBlock* pcBlock, size uiCall);
 
 protected:

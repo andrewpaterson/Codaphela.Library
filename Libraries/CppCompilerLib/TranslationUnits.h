@@ -38,7 +38,6 @@ public:
 	void				Init(CLibrary* pcLibrary);
 	void				Kill(void);
 
-	void				AddAllFiles(CChars* pszBaseDir, bool bLogIncludes = false);
 	CTranslationUnit*	AddFile(char* szRelativeFileName, bool bLogIncludes = false);
 	CTranslationUnit*	GetFirst(void);
 	CTranslationUnit*	GetNext(CTranslationUnit* pcCurrent);

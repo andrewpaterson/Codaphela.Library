@@ -908,7 +908,7 @@ bool CCPP65IRFrontEnd::MemberPointerObject(CCPPSyntaxBinaryExpression* pcBinary,
 // arguments, as the callee is.  [expr.call] 8
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::MemberPointerCall(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CCPPSyntaxBinaryExpression* pcBinary, SCPP65IRValue* psValue)
+bool CCPP65IRFrontEnd::MemberPointerCall(CArraySyntax* papcArguments, CCPPSyntaxBinaryExpression* pcBinary, SCPP65IRValue* psValue)
 {
 	SCPP65Type*		psMember;
 	SCPP65IRValue	sFunction;

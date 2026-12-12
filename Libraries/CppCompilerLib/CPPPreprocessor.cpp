@@ -47,17 +47,16 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-bool CCPPPreprocessor::Preprocess(char* szSource, CChars* pszDest)
+void CCPPPreprocessor::Preprocess(char* szSource, CChars* pszDest)
 {
 	CCPPPreprocessor		cPreprocessor;
 	CTranslationUnit		cFile;
-	bool					bResult;
 
 	cFile.Init("", NULL, false);
 	cFile.SetContents(szSource);
 
 	cPreprocessor.Init(NULL);
-	bResult = cPreprocessor.PreprocessTranslationUnit(&cFile);
+	cPreprocessor.PreprocessTranslationUnit(&cFile);
 
 	if (pszDest)
 	{
@@ -66,7 +65,6 @@ bool CCPPPreprocessor::Preprocess(char* szSource, CChars* pszDest)
 
 	cPreprocessor.Kill();
 	cFile.Kill();
-	return bResult;
 }
 
 
@@ -626,7 +624,7 @@ void CCPPPreprocessor::ConvertTokens(CPPTokenList* pcTokens, CSourceFile* pcFile
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-CPPToken* CCPPPreprocessor::ConvertDecorators(CPPTokenList* pcTokens, size* piIndex, CSourceFile* pcFile, uint8 uiFlags, CArrayPreprocessedTokens* pacDest)
+void CCPPPreprocessor::ConvertDecorators(CPPTokenList* pcTokens, size* piIndex, CSourceFile* pcFile, uint8 uiFlags, CArrayPreprocessedTokens* pacDest)
 {
 	char				szChars[4];
 	CPPText*			apcTexts[4];
@@ -669,7 +667,7 @@ CPPToken* CCPPPreprocessor::ConvertDecorators(CPPTokenList* pcTokens, size* piIn
 			sToken.uiFlags = uiFlags;
 			pacDest->Add(&sToken);
 			(*piIndex)++;
-			return NULL;
+			return;
 		}
 
 		iLength = PunctuatorLength(szChars, iNumChars);
@@ -699,12 +697,12 @@ CPPToken* CCPPPreprocessor::ConvertDecorators(CPPTokenList* pcTokens, size* piIn
 		//Whitespace or another kind of token ends the run of decorators.
 		if (*piIndex >= pcTokens->NumTokens())
 		{
-			return NULL;
+			return;
 		}
 		pcToken = pcTokens->Get(*piIndex);
 		if (!pcToken->IsText() || (((CPPText*)pcToken)->meType != PPT_Decorator))
 		{
-			return pcToken;
+			return;
 		}
 	}
 }

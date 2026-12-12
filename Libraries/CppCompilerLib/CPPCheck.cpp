@@ -1334,22 +1334,22 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 // return is its own function's.  [except.handle] 14
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPCheck::CheckHandlerReturn(CCPPFunction* pcFunction, CCPPSyntax* pcReturn)
+void CCPPCheck::CheckHandlerReturn(CCPPFunction* pcFunction, CCPPSyntax* pcReturn)
 {
 	CCPPSyntax*	pcParent;
 
 	if (pcFunction->meKind != CPPFK_Constructor)
 	{
-		return true;
+		return;
 	}
 	for (pcParent = pcReturn->mpcParent; pcParent && (pcParent->GetKind() != CPPS_LambdaExpression); pcParent = pcParent->mpcParent)
 	{
 		if ((pcParent->GetKind() == CPPS_CatchHandler) && pcParent->mpcParent && (pcParent->mpcParent->GetKind() == CPPS_TryStatement) && ((CCPPSyntaxTryStatement*)pcParent->mpcParent)->IsFunctionBody())
 		{
-			return mpcDiagnostics->ReportOnce(pcReturn, "A handler of a constructor's function-try-block can't return: it ends by rethrowing");
+			mpcDiagnostics->ReportOnce(pcReturn, "A handler of a constructor's function-try-block can't return: it ends by rethrowing");
+			return;
 		}
 	}
-	return true;
 }
 
 

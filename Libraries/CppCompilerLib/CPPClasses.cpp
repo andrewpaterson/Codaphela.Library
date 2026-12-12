@@ -258,7 +258,7 @@ bool CCPPClasses::CompleteClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
 
 	//The instances a class template's instance's definition needs are needed by it.  [temp.inst] 17
 	psPrevious = mpcUnit->GetInstantiator()->EnterNeeding(mpcUnit->GetInstantiator()->ClassNeeded(pcClass));
-	bResult = LayoutClass(pcClass, pcNode);
+	bResult = LayoutClass(pcClass);
 	mpcUnit->GetInstantiator()->LeaveNeeding(psPrevious);
 	return bResult;
 }
@@ -395,7 +395,7 @@ bool CCPPClasses::AddPackBases(CCPPClass* pcClass, CCPPSyntaxBaseSpecifier* pcBa
 // worked out with its template arguments.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPClasses::LayoutClass(CCPPClass* pcClass, CCPPSyntax* pcNode)
+bool CCPPClasses::LayoutClass(CCPPClass* pcClass)
 {
 	CCPPSyntaxClassSpecifier*		pcSpecifier;
 	CCPPSyntaxBaseSpecifier*		pcBaseSpecifier;

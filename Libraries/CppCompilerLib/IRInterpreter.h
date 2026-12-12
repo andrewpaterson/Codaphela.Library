@@ -150,7 +150,6 @@ public:
 
 	bool		Call(CIRModule* pcModule, CIRFunction* pcFunction, SIRValue* pasArguments, size uiNumArguments, SIRValue* psResult);
 
-	uint32		NewObject(size uiSize);
 	uint32		NewNamedObject(const char* szName, size uiSize);
 	void		Freeze(uint32 uiObject);
 	void		Forget(uint32 uiObject);
@@ -160,7 +159,6 @@ public:
 	bool		IsWritten(uint32 uiObject);
 
 	const char*	GetError(void) const;
-	uint32		GetErrorSource(void) const;
 	CArrayChars*	GetTrail(void);
 
 protected:

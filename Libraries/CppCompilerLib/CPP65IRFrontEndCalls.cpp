@@ -56,13 +56,13 @@ bool CCPP65IRFrontEnd::CallExpression(CCPPSyntaxCallExpression* pcCall, SCPP65IR
 	case CPPBC_Member:
 		return MemberCall(&cBound, psValue);
 	case CPPBC_Destructor:
-		return DestructorCall(pcCall, cBound.mpapcArguments, cBound.mpcClass, cBound.mpcObject, cBound.mbArrow, cBound.mbVirtual, psValue);
+		return DestructorCall(cBound.mpapcArguments, cBound.mpcClass, cBound.mpcObject, cBound.mbArrow, cBound.mbVirtual, psValue);
 	case CPPBC_PseudoDestructor:
 		//Nothing is destroyed: the object's expression is worked out.  [expr.pseudo] 1
 		psValue->psType = &mpcTypes->msVoid;
 		return Value(cBound.mpcObject, &sObject);
 	case CPPBC_MemberPointer:
-		return MemberPointerCall(pcCall, cBound.mpapcArguments, (CCPPSyntaxBinaryExpression*)cBound.mpcCallee, psValue);
+		return MemberPointerCall(cBound.mpapcArguments, (CCPPSyntaxBinaryExpression*)cBound.mpcCallee, psValue);
 	case CPPBC_Function:
 		if (cBound.mpcFunction->mpcClass && !cBound.mpcFunction->mbStatic)
 		{
@@ -92,7 +92,7 @@ bool CCPP65IRFrontEnd::CallExpression(CCPPSyntaxCallExpression* pcCall, SCPP65IR
 				pcCallee = pcUnary->mpcOperand->WithoutParentheses();
 			}
 		}
-		return CallThroughPointer(pcCall, cBound.mpapcArguments, pcCallee, psValue);
+		return CallThroughPointer(cBound.mpapcArguments, pcCallee, psValue);
 	default:
 		return Unsupported(__FILE__, __LINE__);
 	}
@@ -385,7 +385,7 @@ bool CCPP65IRFrontEnd::Builtin(CCPPSyntaxCallExpression* pcCall, CArraySyntax* p
 // initialised is made by (msElide).
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::CallThroughPointer(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CCPPSyntax* pcCallee, SCPP65IRValue* psValue)
+bool CCPP65IRFrontEnd::CallThroughPointer(CArraySyntax* papcArguments, CCPPSyntax* pcCallee, SCPP65IRValue* psValue)
 {
 	SCPP65Type*		psType;
 	SCPP65IRValue	sCallee;
@@ -1025,7 +1025,7 @@ bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP
 // qualified or on a named object), or nothing happens if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::DestructorCall(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CCPPClass* pcClass, CCPPSyntax* pcObject, bool bArrow, bool bVirtual, SCPP65IRValue* psValue)
+bool CCPP65IRFrontEnd::DestructorCall(CArraySyntax* papcArguments, CCPPClass* pcClass, CCPPSyntax* pcObject, bool bArrow, bool bVirtual, SCPP65IRValue* psValue)
 {
 	SIRReference	sObject;
 
@@ -1165,7 +1165,7 @@ bool CCPP65IRFrontEnd::BuiltinMemcpy(CCPPSyntaxCallExpression* pcCall, CArraySyn
 	apsParameter[1] = apsParameter[0];
 	apsParameter[2] = mpcTypes->Size();
 	mcModule.SetRegisterCall(mcModule.AddSymbol("_memcpy"));
-	return CallWithArguments(pcCall, papcArguments, apsParameter, 3, "_memcpy", apsParameter[0], psValue);
+	return CallWithArguments(papcArguments, apsParameter, 3, "_memcpy", apsParameter[0], psValue);
 }
 
 
@@ -1175,7 +1175,7 @@ bool CCPP65IRFrontEnd::BuiltinMemcpy(CCPPSyntaxCallExpression* pcCall, CArraySyn
 // the function szSymbol, whose result is of psResult's type.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::CallWithArguments(CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, SCPP65Type** apsParameters, int iCount, const char* szSymbol, SCPP65Type* psResult, SCPP65IRValue* psValue)
+bool CCPP65IRFrontEnd::CallWithArguments(CArraySyntax* papcArguments, SCPP65Type** apsParameters, int iCount, const char* szSymbol, SCPP65Type* psResult, SCPP65IRValue* psValue)
 {
 	SCPP65IRValue	asArgument[IR65_MAX_BUILTIN_ARGUMENTS];
 	int				i;
@@ -1216,7 +1216,7 @@ bool CCPP65IRFrontEnd::BuiltinBCD(CCPPSyntaxCallExpression* pcCall, CArraySyntax
 	apsParameter[3] = &mpcTypes->msUnsignedInt;
 	szLabel = (char*)(bSubtract ? "R816_BcdSubtract" : "R816_BcdAdd");
 	maszRuntime.AddIfUnique(szLabel);
-	return CallWithArguments(pcCall, papcArguments, apsParameter, 4, szLabel, &mpcTypes->msUnsignedInt, psValue);
+	return CallWithArguments(papcArguments, apsParameter, 4, szLabel, &mpcTypes->msUnsignedInt, psValue);
 }
 
 

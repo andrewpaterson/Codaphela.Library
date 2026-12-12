@@ -932,7 +932,7 @@ bool CCPPBuild::WriteListing(const char* szUnit, CCPP65Assembly* pcAssembly, CCh
 // .lst for its extension.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBuild::ListingName(const char* szUnit, CChars* pszPath)
+void CCPPBuild::ListingName(const char* szUnit, CChars* pszPath)
 {
 	CFileUtil	cFileUtil;
 	CChars		szName;
@@ -943,5 +943,5 @@ bool CCPPBuild::ListingName(const char* szUnit, CChars* pszPath)
 	pszPath->Append(mszListings);
 	cFileUtil.AppendToPath(pszPath, szName.Text());
 	szName.Kill();
-	return cFileUtil.TouchDir(mszListings.Text());
+	cFileUtil.TouchDir(mszListings.Text());
 }

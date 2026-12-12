@@ -120,36 +120,6 @@ char* CPPTokenList::Print(CChars* psz, bool bShowFileAndLine)
 //																		//
 //																		//
 //////////////////////////////////////////////////////////////////////////
-void CPPTokenList::SavageAppend(CChars* psz, size iDepth)
-{
-	CPPToken*			pcToken;
-	size				i;
-	CPPTokenListHolder*	pcHolder;
-
-	for (i = 0; i < mcArray.NumElements(); i++)
-	{
-		pcToken = *mcArray.Get(i);
-		if (pcToken->IsTokenListHolder())
-		{
-			pcHolder = (CPPTokenListHolder*)pcToken;
-			pcHolder->GetTokenList()->SavageAppend(psz, iDepth + 1);
-		}
-		else
-		{
-			psz->Append(iDepth);
-			psz->Append(": ");
-			psz->Append(' ', iDepth*2);
-			pcToken->Print(psz);
-			psz->AppendNewLine();
-		}
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//																		//
-//																		//
-//////////////////////////////////////////////////////////////////////////
 void CPPTokenList::Dump(void)
 {
 	CChars	sz;

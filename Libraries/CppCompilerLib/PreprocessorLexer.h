@@ -80,7 +80,7 @@ public:
 	void					SetComments(CArrayPPComments* pacComments);
 	void					Kill(void);
 
-	bool					TokeniseIntoBlockSets(CPPBlockSetArray* pacBlockSets, CPPTokenMemory* pcTokenMemory, const char* szPos, int iLength);
+	bool					TokeniseIntoBlockSets(CPPBlockSetArray* pacDestBlockSets, CPPTokenMemory* pcTokenMemory, const char* szPos, int iLength);
 	void					TokeniseDefine(CPPTokenList* pcHolder, char* sz, CPPTokenMemory* pcTokens);
 
 protected:

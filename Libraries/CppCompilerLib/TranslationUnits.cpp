@@ -58,55 +58,6 @@ void CTranslationUnits::Kill(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CTranslationUnits::AddAllFiles(CChars* pszBaseDir, bool bLogIncludes)
-{
-	CChars			szTemp;
-	CArrayChars		aszTemp;
-	size			i;
-	CChars*			pszFile;
-	size			iIndex;
-	size			j;
-	CChars*			szFile;
-	char*			szExtension;
-	size			iBaseDirLen;
-	CFileUtil		cFileUtil;
-	CArrayChars		aszFileNames;
-
-	szTemp.Init("*.c;*.cpp");
-
-	aszTemp.Init();
-	szTemp.Split(&aszTemp, ';');
-	iBaseDirLen = pszBaseDir->Length();
-
-	for (i = 0; i < aszTemp.NumElements(); i++)
-	{
-		pszFile = aszTemp.Get(i);
-		pszFile->StripWhitespace();
-
-		iIndex = pszFile->Find(0, ".");
-		szExtension = pszFile->Text(iIndex + 1);
-
-		aszFileNames.Init();
-		cFileUtil.FindFilesWithExtension(pszBaseDir->Text(), szExtension, &aszFileNames);
-
-		for (j = 0; j < aszFileNames.NumElements(); j++)
-		{
-			szFile = aszFileNames.Get(j);
-			AddFile(szFile->Text(iBaseDirLen + 1), bLogIncludes);
-		}
-
-		aszFileNames.Kill();
-	}
-
-	szTemp.Kill();
-	aszTemp.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 CTranslationUnit* CTranslationUnits::AddFile(char* szRelativeFileName, bool bLogIncludes)
 {
 	CChars				szTemp;

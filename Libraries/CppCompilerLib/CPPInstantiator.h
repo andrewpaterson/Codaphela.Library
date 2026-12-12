@@ -187,7 +187,7 @@ public:
 	void					AppendNeededBy(CChars* psz, SCPPNeededBy* psInstance);
 
 	bool					IsStaticMemberDefinition(CCPPSyntaxSimpleDeclaration* pcSimple);
-	bool					DefineInstanceData(void);
+	void					DefineInstanceData(void);
 	bool					DefineInstanceStatics(bool* pbResult);
 	CCPPSyntax*				InstanceStaticInitialiser(CCPPClass* pcClass, CCPPSymbol* pcSymbol, CCPPTemplateArguments** ppcBindings);
 	bool					DefineVariableInstances(bool* pbResult);
@@ -272,7 +272,7 @@ public:
 	CCPPTemplateArguments*	MemberTemplateClassBindings(CCPPTemplate* pcTemplate);
 	bool					MemberTemplate(CCPPClass* pcClass, CCPPSyntaxTemplateDeclaration* pcTemplateDeclaration);
 	ECPPRefQualifier		RefQualifier(CCPPSyntaxFunctionSuffix* pcSuffix);
-	bool					DefineMemberTemplate(CCPPTemplate* pcTemplate, CCPPSyntax* pcNode);
+	bool					DefineMemberTemplate(CCPPTemplate* pcTemplate);
 
 	bool					FindSpecifier(CCPPClass* pcClass);
 	void					AddOutsideDefinition(ECPPOutsideDefinition eKind, CCPPSyntaxTemplateDeclaration* pcDeclaration, CCPPSyntaxTemplateDeclaration* pcMember, CCPPSyntax* pcDefined);

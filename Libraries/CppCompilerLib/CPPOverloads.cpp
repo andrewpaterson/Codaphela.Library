@@ -368,7 +368,7 @@ CCPPFunction* CCPPOverloads::ConversionInstance(CCPPTemplate* pcTemplate, SCPP65
 
 	mpcDiagnostics->BeginTrial();
 	pcFunction = NULL;
-	pcDeclarator = mpcUnit->GetInstantiator()->DefineMemberTemplate(pcTemplate, pcNode) ? pcTemplate->FunctionDeclarator() : NULL;
+	pcDeclarator = mpcUnit->GetInstantiator()->DefineMemberTemplate(pcTemplate) ? pcTemplate->FunctionDeclarator() : NULL;
 	pcType = (pcDeclarator && pcDeclarator->GetName()) ? pcDeclarator->GetName()->GetLast()->mpcType : NULL;
 	if (pcType)
 	{
@@ -2314,20 +2314,6 @@ int CCPPOverloads::ConvertingConstructorRank(CCPPClass* pcClass, SCPP65Type* psA
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether the constructor converts an argument of the type to its class:
-// it isn't explicit, takes one argument, which isn't an object of the
-// class, and the argument becomes its parameter by a standard conversion.
-// [class.conv.ctor]
-//
-//////////////////////////////////////////////////////////////////////////
-bool CCPPOverloads::Converts(CCPPFunction* pcConstructor, CCPPClass* pcClass, SCPP65Type* psArgument, CCPPSyntax* pcArgument)
-{
-	return ConvertRank(pcConstructor, pcClass, psArgument, pcArgument) != CPPCR_None;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
 // The same, as the rank of the argument's conversion to the constructor's
 // parameter: CPPCR_None if it doesn't convert it.
 //
@@ -2767,11 +2753,11 @@ CCPPTemplate* CCPPOverloads::GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName
 	}
 	for (i = 0; i < apcNamespaces.NumElements(); i++)
 	{
-		AddCallTemplates(apcNamespaces.GetPtr(i)->FindHere(lliName), pcCall, papcArguments, &apcCandidates);
+		AddCallTemplates(apcNamespaces.GetPtr(i)->FindHere(lliName), papcArguments, &apcCandidates);
 	}
 	if (apcNamespaces.NumElements() == 0)
 	{
-		AddCallTemplates(pcSymbol, pcCall, papcArguments, &apcCandidates);
+		AddCallTemplates(pcSymbol, papcArguments, &apcCandidates);
 	}
 	pcTemplate = NULL;
 	if (apcCandidates.NumElements() > 0)
@@ -2794,7 +2780,7 @@ CCPPTemplate* CCPPOverloads::GetCallTemplate(CCPPSymbol* pcSymbol, int64 lliName
 // number of arguments.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CCPPSyntaxCallExpression* pcCall, CArraySyntax* papcArguments, CArrayCPPTemplates* papcCandidates)
+void CCPPOverloads::AddCallTemplates(CCPPSymbol* pcSymbol, CArraySyntax* papcArguments, CArrayCPPTemplates* papcCandidates)
 {
 	CCPPTemplate*				pcTemplate;
 	CCPPSymbol*					pcDeclaration;
@@ -3151,7 +3137,7 @@ bool CCPPOverloads::TemplateTakes(CCPPTemplate* pcTemplate, CArraySyntax* papcEx
 	mpcDiagnostics->BeginTrial();
 	apsArguments.Init();
 	pcBindings = NULL;
-	bTakes = !pcTemplate->mpcClass || mpcUnit->GetInstantiator()->DefineMemberTemplate(pcTemplate, pcNode);
+	bTakes = !pcTemplate->mpcClass || mpcUnit->GetInstantiator()->DefineMemberTemplate(pcTemplate);
 	if (bTakes)
 	{
 		for (i = 0; i < papcArguments->NumElements(); i++)

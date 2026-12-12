@@ -1221,8 +1221,7 @@ void TestPreprocessorStandardExample3(void)
 
 	//C++14 [cpp.scope] / C11 6.10.3.5 EXAMPLE 3: rescanning and nested replacement.
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define x 3\n"
+	CCPPPreprocessor::Preprocess("#define x 3\n"
 		"#define f(a) f(x * (a))\n"
 		"#undef x\n"
 		"#define x 2\n"
@@ -1261,8 +1260,7 @@ void TestPreprocessorStandardExample4(void)
 
 	//C11 6.10.3.5 EXAMPLE 4: # and ##.
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define str(s) # s\n"
+	CCPPPreprocessor::Preprocess("#define str(s) # s\n"
 		"#define xstr(s) str(s)\n"
 		"#define debug(s, t) printf(\"x\" # s \"= %d, x\" # t \"= %s\", \\\n"
 		" x ## s, x ## t)\n"
@@ -1298,8 +1296,7 @@ void TestPreprocessorStandardExample5(void)
 
 	//C11 6.10.3.5 EXAMPLE 5: placemarkers.
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define t(x,y,z) x ## y ## z\n"
+	CCPPPreprocessor::Preprocess("#define t(x,y,z) x ## y ## z\n"
 		"int j[] = { t(1,2,3), t(,4,5), t(6,,7), t(8,9,),\n"
 		" t(10,,), t(,11,), t(,,12), t(,,) };\n", &szDest);
 
@@ -1324,8 +1321,7 @@ void TestPreprocessorMacroSubstitution(void)
 	CChars	szDest;
 
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define CAT(a, b) a ## b\n"
+	CCPPPreprocessor::Preprocess("#define CAT(a, b) a ## b\n"
 		"#define V 3\n"
 		"#define RAW(a) a a ## 1\n"
 		"#define EMPTY\n"
@@ -1357,8 +1353,7 @@ void TestPreprocessorStandardExample7(void)
 	//C11 6.10.3.5 EXAMPLE 7: variadic macros, and the GNU , ## __VA_ARGS__.  C++14 needs an argument for ..., if an
 	//empty one after a comma (C++20 lets G(a) leave it out).  [cpp.replace] 4
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define debug(...) fprintf(stderr, __VA_ARGS__)\n"
+	CCPPPreprocessor::Preprocess("#define debug(...) fprintf(stderr, __VA_ARGS__)\n"
 		"#define showlist(...) puts(#__VA_ARGS__)\n"
 		"#define report(test, ...) ((test)?puts(#test):\\\n"
 		" printf(__VA_ARGS__))\n"
@@ -1397,8 +1392,7 @@ void TestPreprocessorConditionalArithmetic(void)
 
 	//#if is evaluated in intmax_t and uintmax_t.  [cpp.cond]
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define V 0x700\n"
+	CCPPPreprocessor::Preprocess("#define V 0x700\n"
 		"#if (V >= 0x1400) || (V >= 0xE00 && V < 0x1000)\n"
 		"bad1\n"
 		"#endif\n"
@@ -1427,8 +1421,7 @@ void TestPreprocessorConditionalArithmetic(void)
 	//A character literal is the value it has in code: a char (signed) for one narrow character, char16_t for L and u
 	//(wchar_t is 16 bits, as on Windows), char32_t for U, and an int with the characters packed in for several.
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#if '\\xFF' == -1 && u8'a' == 97 && L'\\xFFFF' == 65535 && u'\\x8000' > 0 && U'\\xFFFFFFFF' == 4294967295 && 'AB' == 0x4142\n"
+	CCPPPreprocessor::Preprocess("#if '\\xFF' == -1 && u8'a' == 97 && L'\\xFFFF' == 65535 && u'\\x8000' > 0 && U'\\xFFFFFFFF' == 4294967295 && 'AB' == 0x4142\n"
 		"good\n"
 		"#endif\n", &szDest);
 	AssertString("good\n", szDest.Text());
@@ -1447,8 +1440,7 @@ void TestPreprocessorConditionalUniversalCharacterNames(void)
 	CChars	szDest;
 
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#if '\\u0041' == 65 && '\\U00000042' == 66 && u'\\u00E9' == 0xE9\n"
+	CCPPPreprocessor::Preprocess("#if '\\u0041' == 65 && '\\U00000042' == 66 && u'\\u00E9' == 0xE9\n"
 		"good\n"
 		"#endif\n", &szDest);
 
@@ -1458,8 +1450,7 @@ void TestPreprocessorConditionalUniversalCharacterNames(void)
 	//A character is the same spelled in the source's UTF-8 (C3 A9 is U+00E9, E2 82 AC is U+20AC): one code unit of a
 	//wide literal, and its UTF-8 bytes in a narrow one, as in code.
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#if u'\xC3\xA9' == 0xE9 && L'\xE2\x82\xAC' == 0x20AC && U'\xE2\x82\xAC' == U'\\u20AC' && '\xC3\xA9' == '\\u00E9' && '\\u00E9' == 0xC3A9\n"
+	CCPPPreprocessor::Preprocess("#if u'\xC3\xA9' == 0xE9 && L'\xE2\x82\xAC' == 0x20AC && U'\xE2\x82\xAC' == U'\\u20AC' && '\xC3\xA9' == '\\u00E9' && '\\u00E9' == 0xC3A9\n"
 		"good\n"
 		"#endif\n", &szDest);
 	AssertString("good\n", szDest.Text());
@@ -1478,8 +1469,7 @@ void TestPreprocessorConditionalIntegerSuffixes(void)
 	CChars	szDest;
 
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#if 7i64 == 7 && 0x10ui64 == 16 && 3i32 == 3 && 2i8 == 2 && 5LLU == 5\n"
+	CCPPPreprocessor::Preprocess("#if 7i64 == 7 && 0x10ui64 == 16 && 3i32 == 3 && 2i8 == 2 && 5LLU == 5\n"
 		"good\n"
 		"#endif\n", &szDest);
 
@@ -1498,8 +1488,7 @@ void TestPreprocessorSkippedConditionals(void)
 
 	//Conditionals in skipped groups are not evaluated, and unknown directives in them are ignored.  [cpp.cond] 6
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#ifdef UNDEFINED\n"
+	CCPPPreprocessor::Preprocess("#ifdef UNDEFINED\n"
 		"#if NOT_A_MACRO (1) +\n"
 		"#warning not here\n"
 		"#unknown_directive\n"
@@ -1532,8 +1521,7 @@ void TestPreprocessorNumbersAndPunctuators(void)
 
 	//pp-numbers include letters, '.', exponent signs and digit separators.  [lex.ppnumber]
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define CAT(a, b) a ## b\n"
+	CCPPPreprocessor::Preprocess("#define CAT(a, b) a ## b\n"
 		"int a = 0x10'0000 + 201402L + .5f + 1.5e+3 + 0x1p-3 + 0b1010;\n"
 		"a<<=b->*c; x = y ... z; CAT(<, <=) CAT(-, >) CAT(x, 1) CAT(1, e) CAT(L, \"s\")\n"
 		"char c = L'x'; const char* s = u8\"y\";\n", &szDest);
@@ -1556,8 +1544,7 @@ void TestPreprocessorMultiLineArguments(void)
 
 	//Macro arguments can cover lines, and directives in them are processed (as g++ and MSVC do).
 	szDest.Init();
-	CCPPPreprocessor::Preprocess(
-		"#define F(a, b) [a|b]\n"
+	CCPPPreprocessor::Preprocess("#define F(a, b) [a|b]\n"
 		"#define G F\n"
 		"x F(1,\n"
 		"    2) y\n"

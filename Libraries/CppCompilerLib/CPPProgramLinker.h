@@ -92,7 +92,7 @@ protected:
 public:
 	void				Init(CCPPBuild* pcBuild, CChars* pszErrors, CCPPCompileStatistics* pcStatistics);
 	void				Kill(void);
-	bool				MakeLinker(void);
+	void				MakeLinker(void);
 
 	void				SetStubMissing(bool bStubMissing);
 	void				SetRemoveUnused(bool bRemoveUnused);

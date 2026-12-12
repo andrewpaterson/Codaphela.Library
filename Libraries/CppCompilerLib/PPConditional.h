@@ -35,7 +35,6 @@ public:
 	void				Init(EPreprocessorDirective eType, int iBlockIndex, int iTokenIndex, int iLine, int iColumn, char* szFileName);
 	void				Set(CPPConditional* pcNext);
 	CPPConditional*		GetNext(void) const;
-	SPPTokenBlockIndex	GetTokenBlock(void) const;
 };
 
 

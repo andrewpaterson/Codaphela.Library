@@ -81,35 +81,3 @@ void CPPBlock::SetNext(size iTokenIndex, size iBlockIndex)
 {
 	msNext.Init(iTokenIndex, iBlockIndex);
 }
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-void CPPBlock::DumpPointersAsChars(CArrayIntAndPointer* papc)
-{
-	size		i;
-	char*		sz;
-	CChars		sz2;
-
-	sz2.Init();
-	for (i = 0; i < papc->NumElements(); i++)
-	{
-		sz = (char*)papc->GetPtr(i);
-		sz2.Append(sz);
-		sz2.AppendNewLine();
-	}
-	sz2.Dump();
-	sz2.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SPPTokenBlockIndex CPPBlock::GetNextTokenBlock(void) const
-{
-	return msNext;
-}

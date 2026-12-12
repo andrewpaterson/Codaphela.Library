@@ -395,7 +395,7 @@ protected:
 	static bool			GetContainerKey(CCPPSymbolKey* pcKeys, CCPPSyntaxTree* pcTree, CCPPSyntax* pcContainer, CChars* pszDest, ECPPSymbolKind* peKind);
 	int					GetSymbolIndex(const char* szKey, ECPPSymbolKind eKind);
 	uint32				GetFileIndex(const char* szFileName);
-	bool				AddLocation(int iSymbol, SCPPIndexLocation* psLocation);
+	void				AddLocation(int iSymbol, SCPPIndexLocation* psLocation);
 };
 
 

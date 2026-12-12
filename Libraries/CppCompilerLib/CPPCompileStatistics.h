@@ -81,7 +81,6 @@ enum ECPPCompileCount
 	CPPCC_ClassLayoutsWhereDefined,	//...and those of them laid out where they are defined, to check override and final.
 	CPPCC_NamedInstanceNodes,		//Syntax nodes CCPPCheck::ReportNamedInstances looked at.
 	CPPCC_ErrorsTakenAway,			//Errors made and then taken off the unit's list (CCPPErrors::Truncate).
-	CPPCC_ReportedAgain,			//Work done a second time only to say its errors (ReportTypeOf, CCPPFunctionDeclarer::ReportFailed).
 	CPPCC_Constants,				//CCPPConstantFolder::Constant calls...
 	CPPCC_ConstantsFolded,			//...those the tree folder answered (FoldConstant)...
 	CPPCC_ConstantsRun,				//...and those that took RunConstant.
@@ -142,12 +141,9 @@ public:
 
 	void		Add(CCPPCompileStatistics* pcOther);
 	void		Clear(void);
-	int64		GetMicroseconds(ECPPCompilePhase ePhase);
 	uint64		GetCount(ECPPCompileCount eCount);
 	void		Print(CChars* pszDest);
 
-	static const char*	GetPhaseName(ECPPCompilePhase ePhase);
-	static const char*	GetCountName(ECPPCompileCount eCount);
 };
 
 

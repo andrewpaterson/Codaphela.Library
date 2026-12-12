@@ -132,7 +132,7 @@ public:
 	void				PushPart(SCPP65IRCleanup* psPart);
 	void				InsertPart(size uiIndex, SCPP65IRCleanup* psPart);
 	void				RemovePartsFrom(size uiIndex);
-	bool				RemoveNewestPart(void);
+	void				RemoveNewestPart(void);
 	size				IndexOfLocal(size uiOrdinal);
 	size				IndexOfTemporary(size uiOrdinal);
 	SCPP65IRCleanup*	GetLocal(size uiOrdinal);

@@ -564,32 +564,6 @@ SIRReference CIRFunction::AddInteger(SIRType sType, int64 lliValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-SIRReference CIRFunction::AddFloat(float fValue)
-{
-	uint32	uiBits;
-
-	memcpy(&uiBits, &fValue, sizeof(uint32));
-	return AddConstant(IRType(IRTK_F32), uiBits);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
-SIRReference CIRFunction::AddDouble(double fValue)
-{
-	uint64	ulliBits;
-
-	memcpy(&ulliBits, &fValue, sizeof(uint64));
-	return AddConstant(IRType(IRTK_F64), ulliBits);
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 SIRConstant* CIRFunction::GetConstant(SIRReference sConstant)
 {
 	return mcConstants.GetKey(sConstant.Index());

@@ -343,7 +343,7 @@ bool CCPPInstantiator::IsStaticMemberDefinition(CCPPSyntaxSimpleDeclaration* pcS
 // left, as one's may need more.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::DefineInstanceData(void)
+void CCPPInstantiator::DefineInstanceData(void)
 {
 	bool	bResult;
 	bool	bDefined;
@@ -358,7 +358,6 @@ bool CCPPInstantiator::DefineInstanceData(void)
 			mpcUnit->GenerateQueued();
 		}
 	} while (bDefined);
-	return bResult;
 }
 
 
@@ -3097,7 +3096,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionAsItself(CCPPTemplate* pcTemp
 	if (pcTemplate->mpcClass)
 	{
 		mpcDiagnostics->BeginQuiet();
-		DefineMemberTemplate(pcTemplate, pcTemplate->mpcDeclaration);
+		DefineMemberTemplate(pcTemplate);
 		mpcDiagnostics->EndQuiet();
 	}
 	if (!pcTemplate->mpcDefinition || (pcTemplate->mpcDefinition->GetKind() != CPPS_FunctionDefinition))
@@ -3367,7 +3366,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunction(CCPPTemplate* pcTemplate, CA
 	CChars					szArguments;
 	size					i;
 
-	if (pcTemplate->mpcClass && !DefineMemberTemplate(pcTemplate, pcNode))
+	if (pcTemplate->mpcClass && !DefineMemberTemplate(pcTemplate))
 	{
 		return NULL;
 	}
@@ -3413,7 +3412,7 @@ CCPPFunction* CCPPInstantiator::InstantiateFunctionFor(CCPPTemplate* pcTemplate,
 	CChars					szArguments;
 	size					i;
 
-	if (!psFunction->IsFunction() || (pcTemplate->mpcClass && !DefineMemberTemplate(pcTemplate, pcNode)))
+	if (!psFunction->IsFunction() || (pcTemplate->mpcClass && !DefineMemberTemplate(pcTemplate)))
 	{
 		return NULL;
 	}
@@ -3884,7 +3883,7 @@ ECPPRefQualifier CCPPInstantiator::RefQualifier(CCPPSyntaxFunctionSuffix* pcSuff
 // class: CCPPTemplate::FunctionDeclarator), as SFINAE's test functions are.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate, CCPPSyntax* pcNode)
+bool CCPPInstantiator::DefineMemberTemplate(CCPPTemplate* pcTemplate)
 {
 	CCPPTemplate*				pcOutside;
 	CCPPTemplate*				pcFound;

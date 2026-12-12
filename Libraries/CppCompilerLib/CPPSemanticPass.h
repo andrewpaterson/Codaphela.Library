@@ -130,7 +130,6 @@ public:
 	void				SetTemplatesAsThemselves(bool bTemplatesAsThemselves) { mbTemplatesAsThemselves = bTemplatesAsThemselves; }
 	bool				IsTemplatesAsThemselves(void) const;
 	void				SetRecordedEnum(const char* szQualifiedName);
-	const char*			GetRecordedEnum(void) const;
 	void				EnumMade(CCPPUnit* pcUnit, SCPP65Type* psType) override;
 	SCPP65Type*			GetRecordedEnumType(void) const;
 	bool				IsRecordedEnum(SCPP65Type* psType) override;

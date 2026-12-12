@@ -183,7 +183,7 @@ void CCPP65DebugWriter::Describe(int32 iIndex, SCPP65Type* psType, CChars* pszKe
 		else
 		{
 			uiFlags = psType->pcClass->mbUnion ? 0x04 : 0;
-			DescribeClass(iIndex, psType->pcClass, &szMembers);
+			DescribeClass(psType->pcClass, &szMembers);
 		}
 		break;
 	case CPP65TK_Function:
@@ -218,7 +218,7 @@ void CCPP65DebugWriter::Describe(int32 iIndex, SCPP65Type* psType, CChars* pszKe
 // has them), its vtable pointer and its named fields.
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPP65DebugWriter::DescribeClass(int32 iIndex, CCPPClass* pcClass, CChars* pszMembers)
+void CCPP65DebugWriter::DescribeClass(CCPPClass* pcClass, CChars* pszMembers)
 {
 	CCPPTypeWriter	cWriter;
 	CChars			szName;

@@ -78,7 +78,7 @@ public:
 	bool		ErrorOnce(CCPPSyntax* pcNode, const char* szMessage);
 	bool		ErrorAt(int iToken, const char* szMessage);
 	bool		ReportError(CCPPSyntax* pcNode, const char* szMessage);
-	bool		ReportErrorAt(int iToken, const char* szMessage);
+	void		ReportErrorAt(int iToken, const char* szMessage);
 	bool		ReportOnce(CCPPSyntax* pcNode, const char* szMessage);
 	void		Warning(CCPPSyntax* pcNode, const char* szMessage);
 	bool		HasWarning(CCPPSyntax* pcNode, const char* szText);
@@ -93,7 +93,7 @@ public:
 	void		BeginSilent(void);
 	bool		EndSilent(void);
 	void		BeginSilentTrial(void);
-	bool		EndSilentTrial(void);
+	void		EndSilentTrial(void);
 	void		BeginKeeping(bool bLoudToo = true);
 	CCPPErrors*	EndKeeping(void);
 	bool		HasKept(void);

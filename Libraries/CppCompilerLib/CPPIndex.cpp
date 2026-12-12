@@ -2585,7 +2585,7 @@ uint32 CCPPIndex::GetFileIndex(const char* szFileName)
 // that place.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPIndex::AddLocation(int iSymbol, SCPPIndexLocation* psLocation)
+void CCPPIndex::AddLocation(int iSymbol, SCPPIndexLocation* psLocation)
 {
 	CCPPIndexSymbol*	pcSymbol;
 	SCPPIndexLocation*	psExisting;
@@ -2600,14 +2600,14 @@ bool CCPPIndex::AddLocation(int iSymbol, SCPPIndexLocation* psLocation)
 	{
 		if (*piExisting == iSymbol)
 		{
-			return false;
+			return;
 		}
 		for (i = 0; i < pcSymbol->masLocations.NumElements(); i++)
 		{
 			psExisting = pcSymbol->masLocations.Get(i);
 			if ((psExisting->uiFile == psLocation->uiFile) && (psExisting->iLine == psLocation->iLine) && (psExisting->iColumn == psLocation->iColumn))
 			{
-				return false;
+				return;
 			}
 		}
 	}
@@ -2621,7 +2621,6 @@ bool CCPPIndex::AddLocation(int iSymbol, SCPPIndexLocation* psLocation)
 	{
 		mcSharedPlaces.Put(lliKey, &iSymbol);
 	}
-	return true;
 }
 
 

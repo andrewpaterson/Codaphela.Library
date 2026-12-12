@@ -222,8 +222,6 @@ public:
 
 	SIRReference	AddConstant(SIRType sType, uint64 ulliBits);
 	SIRReference	AddInteger(SIRType sType, int64 lliValue);
-	SIRReference	AddFloat(float fValue);
-	SIRReference	AddDouble(double fValue);
 	SIRConstant*	GetConstant(SIRReference sConstant);
 	int64			GetSigned(SIRReference sConstant);
 

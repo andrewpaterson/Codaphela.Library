@@ -161,12 +161,12 @@ public:
 	void	AddEntries(CArrayCPPVtableEntries* pasEntries, CArrayInt* paiVirtualOffsets, int iVtablePointer, SCPPSecondaryVtable* psVirtual, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
 
 protected:
-	SCPPSecondaryVtable*	AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
+	void					AddSecondary(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
 	void	AddVirtualPart(CCPPClass* pcClass, CCPPClass* pcVirtualBase, int iOffset, CCPPClass* pcOwner, CArrayCPPFunctions* papcFunctions, CArrayInt* paiAdjust);
 	int		VirtualBaseOffset(CCPPClass* pcClass, CCPPClass* pcVirtualBase);
 	void	SetVirtualOffsets(CCPPClass* pcClass, int iOffset, CCPPClass* pcOwner, CArrayInt* paiOffsets);
 	static void	AddOverriders(CCPPClass* pcClass, int iOffset, CArrayTemplatePtr<CCPPClass>* papcClasses, CArrayInt* paiOffsets);
-	CCPPFunction*	EntryFor(CCPPClass* pcClass, CCPPFunction* pcOverrider, CCPPFunction* pcOverridden);
+	CCPPFunction*	EntryFor(CCPPFunction* pcOverrider, CCPPFunction* pcOverridden);
 	static bool	ResultAdjust(SCPP65Type* psFrom, SCPP65Type* psTo, int* piAdjust);
 	static bool	BaseOffset(CCPPClass* pcClass, CCPPClass* pcBase, int* piOffset);
 };

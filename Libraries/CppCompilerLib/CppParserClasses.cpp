@@ -44,7 +44,7 @@ static void SetParents(CArraySyntax* papcNodes, CCPPSyntax* pcParent)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, ECPPDeclarationContext eContext, bool bFriend)
+CCPPSyntaxTypeSpecifier* CCPPParser::ParseClassSpecifier(CCPPSyntax* pcParent, bool bFriend)
 {
 	CCPPSyntaxClassSpecifier*			pcClass;
 	CCPPSyntaxElaboratedTypeSpecifier*	pcElaborated;
@@ -499,7 +499,7 @@ void CCPPParser::ParseDeferredBodies(void)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent, ECPPDeclarationContext eContext)
+CCPPSyntaxTypeSpecifier* CCPPParser::ParseEnumSpecifier(CCPPSyntax* pcParent)
 {
 	CCPPSyntaxEnumSpecifier*			pcEnum;
 	CCPPSyntaxElaboratedTypeSpecifier*	pcElaborated;

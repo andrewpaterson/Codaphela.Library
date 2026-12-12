@@ -269,7 +269,7 @@ protected:
 	CCPPSymbol*						GetTypeSymbol(CCPPSyntaxDeclSpecifiers* pcSpecifiers);
 
 	//Classes, enums and templates.  CppParserClasses.cpp
-	CCPPSyntaxTypeSpecifier*		ParseClassSpecifier(CCPPSyntax* pcParent, ECPPDeclarationContext eContext, bool bFriend);
+	CCPPSyntaxTypeSpecifier*		ParseClassSpecifier(CCPPSyntax* pcParent, bool bFriend);
 	bool							ParseBaseSpecifiers(CCPPSyntaxClassSpecifier* pcClass);
 	bool							NamesTemplateParameter(CCPPSyntax* pcNode);
 	void							CheckTemplateDeclaration(CCPPSyntaxTemplateDeclaration* pcTemplate);
@@ -279,7 +279,7 @@ protected:
 	CCPPSymbol*						ArgumentSymbol(CCPPSyntax* pcArgument);
 	bool							ParseClassBody(CCPPSyntaxClassSpecifier* pcClass);
 	void							ParseDeferredBodies(void);
-	CCPPSyntaxTypeSpecifier*		ParseEnumSpecifier(CCPPSyntax* pcParent, ECPPDeclarationContext eContext);
+	CCPPSyntaxTypeSpecifier*		ParseEnumSpecifier(CCPPSyntax* pcParent);
 	CCPPSyntaxDeclaration*			ParseTemplateDeclaration(CCPPSyntax* pcParent, ECPPDeclarationContext eContext);
 	CCPPSyntax*						ParseTemplateTemplateParameter(CCPPSyntax* pcParent);
 	bool							ParseTemplateParameters(CCPPSyntaxTemplateDeclaration* pcTemplate);
@@ -292,7 +292,7 @@ protected:
 	bool							IsMemberPointerAhead(void);
 	CCPPSyntaxFunctionSuffix*		ParseFunctionSuffix(CCPPSyntax* pcParent, CCPPScope* pcQualifierScope);
 	CCPPScope*						QualifierScope(CCPPSyntaxDeclarator* pcDeclarator);
-	bool							CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bExtern, int iToken, CCPPScope* pcScope);
+	void							CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bExtern, int iToken, CCPPScope* pcScope);
 	void							CheckDeclSpecifiers(CCPPSyntaxDeclSpecifiers* pcSpecifiers, ECPPDeclarationContext eContext);
 	void							CheckEnumRedeclaration(CCPPSymbol* pcSymbol, CCPPSyntaxEnumSpecifier* pcEnum);
 	bool							SameTokens(int iFirst, int iLast, int iOtherFirst, int iOtherLast);

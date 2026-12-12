@@ -43,7 +43,7 @@ protected:
 	CMutex				mcMutex;			//Held while the file is loaded and tokenised (Lock).
 
 public:
-			void				Init(char* pszFullName);
+			void				Init(char* szName);
 	virtual void				Kill(void);
 
 			void				KillBlockSets(void);
@@ -64,14 +64,12 @@ public:
 			void				Path(CChars* pszPath);
 			const char*			GetContents(void) const;
 			size				GetContentsLength(void) const;
-			size_t				GetTokenMemoryUsed(void);
 			CPPBlockSetArray*	GetBlockSets(void);
 			CPPTokenMemory*		GetTokenMemory(void);
 			CArrayPPComments*	GetComments(void);
 			size				NumLines(void);
 			bool				GetLineAndColumn(size iOffset, int* piLine, int* piColumn);
 			size				GetOffset(int iLine, int iColumn);
-			void				DumpBlockSets(void);
 
 protected:
 			void				CalculateLineStarts(void);

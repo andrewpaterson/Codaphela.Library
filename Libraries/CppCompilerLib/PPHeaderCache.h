@@ -201,7 +201,6 @@ public:
 
 	size				NumHeaders(void) const;
 	size				NumHits(void) const;
-	size				NumMisses(void) const;
 	size				NumReplayedTokens(void) const;
 
 protected:

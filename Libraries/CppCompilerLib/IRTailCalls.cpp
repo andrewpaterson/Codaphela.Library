@@ -63,7 +63,7 @@ bool CIRTailCalls::IsTailCall(CIRModule* pcModule, CIRFunction* pcFunction, CIRB
 // to its start.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIRTailCalls::IsSelfTailCall(CIRModule* pcModule, CIRFunction* pcFunction, CIRBlock* pcBlock, size uiCall)
+bool CIRTailCalls::IsSelfTailCall(CIRFunction* pcFunction, CIRBlock* pcBlock, size uiCall)
 {
 	SIRInstruction*	psCall;
 	SIRReference	sCallee;
@@ -200,7 +200,7 @@ bool CIRTailCalls::OnlyThrows(CIRBlock* pcBlock)
 // returned (TailShape): pcBlock, or the block it goes to.
 //
 //////////////////////////////////////////////////////////////////////////
-CIRBlock* CIRTailCalls::ReturnBlock(CIRBlock* pcBlock, size uiCall)
+CIRBlock* CIRTailCalls::ReturnBlock(CIRBlock* pcBlock)
 {
 	if (pcBlock->msJump.uiKind == IRJ_Return)
 	{

@@ -190,7 +190,7 @@ SIRInstruction* CIRBackend::BranchComparison(CIRBlock* pcBlock)
 // read it read the saved value.  The copies are used up.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIRBackend::ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasSteps)
+void CIRBackend::ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasSteps)
 {
 	size			ui;
 	size			uiOther;
@@ -241,7 +241,7 @@ bool CIRBackend::ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasS
 		}
 		if (!bLeft)
 		{
-			return true;
+			return;
 		}
 		if (!bProgress)
 		{
@@ -257,7 +257,8 @@ bool CIRBackend::ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasS
 			}
 			if ((psCopy == NULL) || psCopy->sSource.IsNone())
 			{
-				return Error("Phi copies have no cycle to break.");
+				Error("Phi copies have no cycle to break.");
+				return;
 			}
 			sCycle = IRNone();
 			for (uiOther = 0; uiOther < pasCopies->NumElements(); uiOther++)
@@ -281,7 +282,8 @@ bool CIRBackend::ParallelCopy(CArrayIRCopies* pasCopies, CArrayIRCopySteps* pasS
 					}
 					else
 					{
-						return Error("Phi copies overlap.");
+						Error("Phi copies overlap.");
+						return;
 					}
 				}
 			}

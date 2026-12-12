@@ -22,23 +22,11 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include <string.h>
 #include "BaseLib/ConstructorCall.h"
 #include "CTIdentifier.h"
-#include "CTReservedWord.h"
-#include "CTString.h"
 #include "CppTokeniser.h"
 #include "CPPSyntaxTree.h"
-#include "CTInt.h"
-#include "CTShort.h"
-#include "CTLongLong.h"
-#include "CTChar.h"
-#include "CTBoolean.h"
-#include "CTUserLiteral.h"
 #include "CPPUnit.h"
-#include "SourceFile.h"
 #include "CPP65IRFrontEnd.h"
 #include "CPPConstants.h"
-#include "CPPSemanticPass.h"
-#include "CPPTypeWriter.h"
-#include "LiteralHelper.h"
 #include "CPPExceptions.h"
 
 

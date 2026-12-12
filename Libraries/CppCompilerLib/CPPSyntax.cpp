@@ -372,7 +372,7 @@ void CCPPSyntax::PrintStatements(CChars* pszDest, CArraySyntax* papcNodes, int i
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CCPPSyntax::PrintCondition(CChars* pszDest, CCPPSyntax* pcCondition, int iDepth)
+void CCPPSyntax::PrintCondition(CChars* pszDest, CCPPSyntax* pcCondition)
 {
 	//A condition is an expression or a declaration, as in if (int x = f()).  [stmt.select]
 	PrintNode(pszDest, pcCondition, 0);

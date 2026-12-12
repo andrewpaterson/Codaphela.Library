@@ -243,10 +243,10 @@ void CCPP65IRCleanups::RemovePartsFrom(size uiIndex)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Takes out the newest part; false if there is none.
+// Takes out the newest part, if there is one.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRCleanups::RemoveNewestPart(void)
+void CCPP65IRCleanups::RemoveNewestPart(void)
 {
 	size	ui;
 
@@ -256,10 +256,9 @@ bool CCPP65IRCleanups::RemoveNewestPart(void)
 		{
 			masEntries.RemoveAt(ui - 1, true);
 			ForgetUndoFrom(ui - 1);
-			return true;
+			return;
 		}
 	}
-	return false;
 }
 
 

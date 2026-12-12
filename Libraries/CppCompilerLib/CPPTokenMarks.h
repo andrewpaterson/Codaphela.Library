@@ -43,7 +43,6 @@ public:
 
 	void	Next(bool bMarked);
 	bool	Any(int32 iFirstToken, int32 iLastToken) const;
-	size	NumMarked(void) const;
 };
 
 
