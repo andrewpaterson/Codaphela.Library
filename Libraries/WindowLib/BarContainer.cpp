@@ -197,13 +197,27 @@ void CBarContainer::AppendLine(int32 iSpace, int32 iLength, ARGB32 sColour)
 //////////////////////////////////////////////////////////////////////////
 //
 // The end goes after the last component: taking the space left over
-// until there is a stretch, then only the end gap.
+// until there is a stretch, then only the end gap.  Moved there, not
+// taken out and added again (RootedBuildPlan.txt step 5).
 //
 //////////////////////////////////////////////////////////////////////////
 void CBarContainer::PlaceEnd(void)
 {
-	RemoveComponent(mpEnd);
-	AddAt(mpEnd, miNextCell, mbStretched ? 0 : 1);
+	int		iLengthWeight;
+
+	iLengthWeight = mbStretched ? 0 : 1;
+	if (mpEnd->GetParent().IsNull())
+	{
+		AddAt(mpEnd, miNextCell, iLengthWeight);
+	}
+	else if (mbVertical)
+	{
+		MoveComponent(mpEnd, 0, miNextCell, 1, 1, 1, iLengthWeight);
+	}
+	else
+	{
+		MoveComponent(mpEnd, miNextCell, 0, 1, 1, iLengthWeight, 1);
+	}
 }
 
 

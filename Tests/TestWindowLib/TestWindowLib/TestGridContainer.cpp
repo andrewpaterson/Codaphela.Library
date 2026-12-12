@@ -605,6 +605,18 @@ void TestGridContainerAddAndRemove(void)
 		sVec = pCanvas2->GetPosition();
 		AssertInt32Vec2(5, 10, &sVec);
 
+		//Moving the last component to cell (1, 0) makes the grid 20 x 10, centred.  It keeps its place among the children
+		//(it isn't removed and added again); one not in the grid can't be moved.
+		AssertTrue(pGrid->MoveComponent(pCanvas2, 1, 0));
+		AssertSize(2, pGrid->NumComponents());
+		AssertTrue(pGrid->GetComponent(1) == pCanvas2);
+		AssertFalse(pGrid->MoveComponent(pCanvas1, 1, 1));
+		pTestWindow->Layout();
+		sVec = pCanvas0->GetPosition();
+		AssertInt32Vec2(0, 5, &sVec);
+		sVec = pCanvas2->GetPosition();
+		AssertInt32Vec2(10, 5, &sVec);
+
 		//Removing everything removes every cell, so a component added afterwards gets its own cell.  A component that fills a
 		//weighted cell (1, 1) takes the whole window.  Had the old cells been left behind it would have the empty unweighted
 		//cell (0, 0) instead and be 0 x 0 in the middle of the window.

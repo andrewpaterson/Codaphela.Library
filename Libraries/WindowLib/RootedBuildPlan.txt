@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0-4 built: TestWindowLib counts no unrooted removals; the IDE, LogiCim and HCP65 use OMallocHeld
-Next: step 5, then 6
+Status: in progress 2026-12-12 — steps 0-5 built: TestWindowLib counts no unrooted removals; the IDE, LogiCim and HCP65 use OMallocHeld
+Next: step 6
 
 Rooted Build Plan
 =================
@@ -106,6 +106,10 @@ Progress
   - TestWindowLib now turns the count on and asserts zero (TestNoUnrootedBuilds): 0 removals.
   - Step 3 outside CommonLibraries: the same rewrite in HCP65-IDE (353 fields, 1 rooted), LogiCim (49 fields, 40 rooted)
     and HCP65 (37 fields, 23 rooted: DRGView's ShowChooser and DRGViewMake, WinHCP65Lib, the emulator, the tester).
+  - Step 5: CBarContainer::PlaceEnd moves the end with CGridContainer::MoveComponent (a new cell, the same place among
+    the children).  CFileChooser's fills are left: a first fill's RemoveAllComponents and RemoveAllItems have nothing
+    to remove, so the 237M was the unrooted walks of what was removed later, which steps 2-4 took away (step 6
+    measures it).
 
 
 Not in this plan

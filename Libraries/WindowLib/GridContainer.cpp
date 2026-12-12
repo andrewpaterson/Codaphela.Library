@@ -342,6 +342,29 @@ bool CGridContainer::AddComponent(Ptr<CComponent> pComponent, int iColumn, int i
 
 //////////////////////////////////////////////////////////////////////////
 //
+// pComponent, already in the grid, takes another cell.  It stays among
+// the children where it is: it is not let go and added again.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CGridContainer::MoveComponent(Ptr<CComponent> pComponent, int iColumn, int iRow, int iColumnSpan, int iRowSpan, int iWidthWeight, int iHeightWeight)
+{
+	size	i;
+
+	for (i = 0; i < maChildren.NumElements(); i++)
+	{
+		if (maChildren.Get(i) == pComponent)
+		{
+			macCells.Get(i)->Init(iColumn < 0 ? 0 : iColumn, iRow < 0 ? 0 : iRow, iColumnSpan < 1 ? 1 : iColumnSpan, iRowSpan < 1 ? 1 : iRowSpan, iWidthWeight < 0 ? 0 : iWidthWeight, iHeightWeight < 0 ? 0 : iHeightWeight);
+			ChildrenChanged();
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 bool CGridContainer::AddComponent(Ptr<CComponent> pComponent)
