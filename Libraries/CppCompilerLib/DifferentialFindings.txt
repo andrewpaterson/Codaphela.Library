@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-20 and 22 fixed (Since: lines give the commits); 21 and 23-25 open
+Status: in progress 2026-12-13 — findings 1-22 fixed (Since: lines give the commits); 23-25 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -793,6 +793,19 @@ four are the front end's.
    width sees a positive number.  The compiler seems to take B as 32 bits there.
    From: night 2026-12-12-1 (c4bf19172, HCP65 5f84a04), Csmith's set a seed 237903 (C), the night's one failure of
    Csmith's that was the compiler's; reduce.py made 28 lines in 17 minutes.
+   Since: HCP65 e5c03a68 (2026-12-13), as you asked ("Trace it, then fix", question 38).  Traced (IR65_DUMP in a
+   private build), the guess above wrong in its detail: g_13 is in B, zero extended to 32 bits by wthx
+   A, 32 and cpy B, A, and g_27 in Y; CIR65Selector::IntegerCompare narrows two registers for an i8 or i16 compare,
+   but wrote wtth (X, Y), 8 whichever two they were, so B stayed 32 bits wide and cmp B, Y, working at its first
+   operand's width, read g_13's -1 as 255.  NarrowableRegister now takes X, Y or B (V and W hold only 32 bit values),
+   and the wtth names the two registers compared.  d21 and d21s (int16_t, the same) give 7 with the fix, 8 before.
+   Test: cases Diff21NarrowCompareInB and Diff21NarrowCompareInB16 (7; HCP65 e5c03a68).
+   Checks (that commit's snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,759 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  CompilerMeasure.py, the Lib65 suites built before and after on that
+   snapshot: the W65C816's code is the same; on the 65C64, 10 programs grow by 10 bytes (TestFloat32Vec2 to
+   TestMeshOBJWriter), BaseLib65's cycles by 42,664 (of 6,617 million) and SupportLib65's by 5.67 million (of 40,006
+   million).
 
 22. A cast to a class from an object of another class with a conversion function to it, (K4)o, static_cast<K4>(o) or
    K4(o), is refused
