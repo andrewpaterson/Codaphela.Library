@@ -932,11 +932,11 @@ four are the front end's.
    From: written by hand, 2026-12-13; no program of a run is checked by the semantic pass.
    Since: 6d29c672e (2026-12-13), as you asked ("trace and fix finding 26").  Traced (gdb on a private build): s3's
    error is CCPPBinder::CopyInitialises's, which CheckDeclared asks of every variable: it looked for a K4 constructor
-   taking o to see none is explicit, found none, and said so; a build, whose IR front end asks it too, didn't
-   report it, the semantic pass did.  It now asks ConversionToClass first, and an object made by a conversion
-   function has no constructor to check.  s5: CCPPCheck::CheckNode typed if's, while's, do's and for's condition as
-   a value, and asked Truth only of an enum class's; one of a class goes through CCPP65TypeChecker::Condition now
-   (public), as the IR front end's condition does.  s1 to s4 pass the semantic pass and s5 is refused by it, and the semantic pass's
+   taking o to see none is explicit, found none, and said so; a build, whose IR front end asks it too, didn't report
+   it, the semantic pass did.  It now asks ConversionToClass first, and an object made by a conversion function has
+   no constructor to check.  s5: CCPPCheck::CheckNode typed if's, while's, do's and for's condition as a value, and
+   asked Truth only of an enum class's; one of a class goes through CCPP65TypeChecker::Condition now (public), as the
+   IR front end's condition does.  s1 to s4 pass the semantic pass and s5 is refused by it, and the semantic pass's
    list for the Differential group is empty again.  Tests: cases Diff26CopyInitialisedByConversionFunction (7) and
    Diff26ConditionWithoutConversionRefused (HCP65 47e9c605).  Checking it found finding 27.  The IDE's own checks
    (IDEChecks.py) weren't run.
