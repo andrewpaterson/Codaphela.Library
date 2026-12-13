@@ -831,8 +831,10 @@ bool CCPPExceptions::ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer,
 //
 // Whether making an object of the class from a list of arguments (NULL
 // for none), and destroying it when it is a temporary, may throw: the
-// constructor chosen, or with one argument that is an object of the class
-// its copy (its move for an rvalue that isn't const), and the destructor.
+// constructor chosen and giving its parameters their arguments (a
+// conversion function making one, ArgumentMayThrow), or with one argument
+// that is an object of the class its copy (its move for an rvalue that
+// isn't const), and the destructor.  [except.spec] 13
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bTemporary)
@@ -841,6 +843,7 @@ bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papc
 	CArraySyntax			apcNone;
 	SCPP65Type*				psArgument;
 	bool					bThrows;
+	size					i;
 
 	if (bTemporary && ClassMayThrow(pcClass, CPPSM_Destroy))
 	{
@@ -860,6 +863,10 @@ bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papc
 	if (mpcBinder->BindConstruction(pcClass, papcArguments ? papcArguments : &apcNone, pcNode, &cBound, false))
 	{
 		bThrows = (cBound.meHow == CPPBO_Failed) || ((cBound.meHow == CPPBO_Constructor) && (!cBound.mpcConstructor || !IsNoexcept(cBound.mpcConstructor)));
+		for (i = 0; !bThrows && (cBound.meHow == CPPBO_Constructor) && papcArguments && (i < papcArguments->NumElements()) && (i < cBound.mpcConstructor->mapsParameters.NumElements()); i++)
+		{
+			bThrows = ArgumentMayThrow(papcArguments->GetPtr(i), cBound.mpcConstructor->mapsParameters.GetPtr(i));
+		}
 	}
 	apcNone.Kill();
 	return bThrows;
@@ -907,6 +914,51 @@ bool CCPPExceptions::ImplicitAssignmentMayThrow(CCPPClass* pcClass, CCPPSyntax* 
 	psSource = mpcUnit->GetTypeChecker()->TypeOf(pcSource);
 	psSource = psSource ? psSource->WithoutReference() : NULL;
 	return ClassMayThrow(pcClass, (psSource && !psSource->bConst && mpcUnit->GetTypeChecker()->IsRvalue(pcSource)) ? CPPSM_MoveAssign : CPPSM_Assign);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a cast of pcOperand to psType may throw for what it converts:
+// static_cast<T>(e), (T)e and T(e) make a T as T t(e) does, a temporary of
+// a class by its constructor (ConstructionMayThrow, which asks a
+// conversion function making its argument), a value by e's conversion
+// function, an explicit one too, a reference as an argument is bound.  A
+// cast that converts nothing throws nothing.  [expr.static.cast] 4,
+// [expr.cast] 4, [expr.type.conv] 1, [class.conv.fct] 2
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::CastMayThrow(SCPP65Type* psType, CCPPSyntax* pcOperand, CCPPSyntax* pcNode)
+{
+	CCPPBoundConversion	cConversion;
+	CArraySyntax		apcOperand;
+	SCPP65Type*			psFrom;
+	bool				bThrows;
+
+	if (!psType || !pcOperand || psType->IsVoid())
+	{
+		return false;
+	}
+	if (psType->IsClass())
+	{
+		apcOperand.Init();
+		apcOperand.Add(pcOperand);
+		bThrows = ConstructionMayThrow(psType->pcClass, &apcOperand, pcNode, true);
+		apcOperand.Kill();
+		return bThrows;
+	}
+	if (psType->IsReference())
+	{
+		return ArgumentMayThrow(pcOperand, psType);
+	}
+	psFrom = mpcUnit->GetTypeChecker()->TypeOf(pcOperand);
+	psFrom = psFrom ? psFrom->WithoutReference() : NULL;
+	if (!psFrom || !psFrom->IsClass())
+	{
+		return false;
+	}
+	mpcBinder->BindConversion(pcOperand, psType, true, &cConversion);
+	return (cConversion.meHow == CPPBV_Function) && (!cConversion.mpcFunction || !IsNoexcept(cConversion.mpcFunction));
 }
 
 
@@ -1108,7 +1160,9 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	CCPPSyntaxBinaryExpression*		pcBinary;
 	CCPPSyntaxConstructExpression*	pcConstruct;
 	CCPPSyntaxNamedCastExpression*	pcCast;
+	CCPPSyntaxCastExpression*		pcCStyle;
 	CCPPSyntaxTypeidExpression*		pcTypeid;
+	CArraySyntax*					papcElements;
 	CCPPBoundCall					cBound;
 	CCPPThrowFinder					cFinder;
 	SCPP65Type*						psType;
@@ -1152,16 +1206,36 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		bThrows = DeleteMayThrow((CCPPSyntaxDeleteExpression*)pcExpression);
 		break;
 	case CPPS_ConstructExpression:
-		//T(arguments) and T{arguments}: a temporary of a class.
+		//T(arguments) and T{arguments}: a temporary of a class, or T(e) of another type converting e as (T)e.
 		pcConstruct = (CCPPSyntaxConstructExpression*)pcExpression;
 		psType = mpcDeclarators->GetTypeIdType(pcConstruct->mpcType);
-		bThrows = psType && psType->IsClass() && ConstructionMayThrow(psType->pcClass, pcConstruct->mpcInitializer ? mpcUnit->GetInstantiator()->ListElements(pcConstruct->mpcInitializer) : NULL, pcConstruct, true);
+		papcElements = pcConstruct->mpcInitializer ? mpcUnit->GetInstantiator()->ListElements(pcConstruct->mpcInitializer) : NULL;
+		if (psType && psType->IsClass())
+		{
+			bThrows = ConstructionMayThrow(psType->pcClass, papcElements, pcConstruct, true);
+		}
+		else if (papcElements && (papcElements->NumElements() == 1))
+		{
+			bThrows = CastMayThrow(psType, papcElements->GetPtr(0), pcConstruct);
+		}
 		break;
 	case CPPS_NamedCastExpression:
 		//dynamic_cast<T&> throws std::bad_cast when the object isn't a T.  [expr.dynamic.cast] 9
 		pcCast = (CCPPSyntaxNamedCastExpression*)pcExpression;
-		psType = (pcCast->meCast == CT_dynamic_cast) ? mpcDeclarators->GetTypeIdType(pcCast->mpcType) : NULL;
-		bThrows = psType && psType->IsReference();
+		psType = ((pcCast->meCast == CT_dynamic_cast) || (pcCast->meCast == CT_static_cast)) ? mpcDeclarators->GetTypeIdType(pcCast->mpcType) : NULL;
+		if (pcCast->meCast == CT_dynamic_cast)
+		{
+			bThrows = psType && psType->IsReference();
+		}
+		else
+		{
+			bThrows = CastMayThrow(psType, pcCast->mpcOperand, pcCast);
+		}
+		break;
+	case CPPS_CastExpression:
+		//(T)e: as static_cast<T>(e) where that is what it does; the casts it may be otherwise convert no object.
+		pcCStyle = (CCPPSyntaxCastExpression*)pcExpression;
+		bThrows = CastMayThrow(mpcDeclarators->GetTypeIdType(pcCStyle->mpcType), pcCStyle->mpcOperand, pcCStyle);
 		break;
 	case CPPS_PackExpansionExpression:
 		//a...: each element's copy of the pattern, the pattern itself naming the pack and no element.  [temp.variadic] 5
