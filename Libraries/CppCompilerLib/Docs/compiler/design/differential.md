@@ -149,7 +149,7 @@ finding 5's, 2,202 lines, to 14; the rest is done by hand.
 
 ## Findings
 
-<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* -->
+<!-- tests Diff01* Diff02* Diff03* Diff05* Diff06* Diff07* Diff08* Diff09* Diff10* Diff11* Diff12* Diff13* Diff14* Diff15* Diff16* Diff17* Diff18* Diff19* Diff20* Diff21* Diff22* Diff23* Diff25* Diff26* Diff27* Diff28* Diff29* Diff30* Diff31* Diff32* Diff33* Diff34* Diff35* Diff36* Diff37* -->
 
 Each fixed finding becomes a conformance case in `Conformance/Clauses/Differential.txt`, its own group, run on both
 processors and checked with g++ like every other case.  Its `main` returns a small value folded from the checksum,
@@ -193,17 +193,17 @@ code refused, hangs) and I pick.
 | 34 | `noexcept(K4(o))` true when `o`'s conversion function to `K4` may throw; so `K4{o}`, every cast to a class and every cast to a value by a conversion function (found checking 31) | Both | A construction asked only its constructor and a cast nothing.  [`CCPPExceptions::ConstructionMayThrow`] gives the constructor's parameters their arguments as a call does; [`CCPPExceptions::CastMayThrow`] asks a cast's construction or conversion function. | 7b183a0d6 | [Front End Design](front-end.md) | `#!case Diff34ConstructionConversionMayThrow` |
 | 35 | `noexcept(o + 1)` true when `o`'s conversion function to `int` may throw; so for every built-in operator's object operand, `?:` and `[]` (found checking 34) | Both | A built-in operator was asked nothing.  [`CCPPExceptions::OperandMayThrow`], `ConditionMayThrow` and `ConditionalMayThrow` ask each object operand's conversion as the type checker makes it ([`CCPPBinder::ContextualType`]). | 5e386c092 | [Front End Design](front-end.md) | `#!case Diff35BuiltinOperandConversionMayThrow` |
 | 36 | `static_cast<K4&>(r)` refused when `r`'s conversion function returns `K4&`, and `(K4&)r` read `r`'s own bytes as a `K4` (found checking 34) | Both | A cast to a reference was only its operand itself ([expr.static.cast] 2, 3), not `T& t(x)` (4).  [`CCPP65TypeChecker::InitialisesReference`] says when it is; [`CCPP65TypeChecker::ReferenceCast`] and [`CCPP65IRFrontEnd::ReferenceCastPlace`] make it so. | 2583294da | [Front End Design](front-end.md) | `#!case Diff36ReferenceCastInitialises` `#!case Diff36ReferenceCastTemporaryRefused` |
+| 37 | `K4& k = v` taken when `v`'s conversion function returns a `K4`, and `K4&& j = r` when `r`'s returns a `K4&`, by both and the semantic pass (found checking 36) | Both | The conversion function was chosen without its result's value category, and a `T&&` got a temporary copied from an lvalue it returns (C++14's wording, not CWG 1604's).  [`CCPPOverloads::ResultBinds`] takes only an lvalue for a `T&` that isn't const; [`CCPP65TypeChecker::ConvertedLvalue`] refuses the `T&&`. | c7d54675b | [Front End Design](front-end.md) | `#!case Diff37ConversionBindsReference` `#!case Diff37LvalueReferenceToValueRefused` `#!case Diff37ScalarLvalueReferenceToValueRefused` `#!case Diff37RvalueReferenceToLvalueRefused` `#!case Diff37ScalarRvalueReferenceToLvalueRefused` `#!case Diff37RvalueReferenceArgumentToLvalueRefused` |
 
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
 600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
-reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 36 are fixed (above), and 24 is
-kept as C++14 allows it (Decisions, below); the rest are open, 37 found checking 36 and 38 checking 35:
+reduce, and one of Csmith's, and checking finding 17 one more.  17 to 23 and 25 to 37 are fixed (above), and 24 is
+kept as C++14 allows it (Decisions, below); 38, found checking 35, is open:
 
 | | Fault | Processors | Cause, by reading |
 |---|---|---|---|
-| 37 | `K4& k = v` taken when `v`'s conversion function returns a `K4`, and `K4&& j = r` when `r`'s returns a `K4&` (found checking 36) | Both | By reading: the conversion function is found without asking its result's value category. |
 | 38 | `noexcept(a[1])` true when `a`'s `operator[]` may throw (found checking 35) | Both | By reading: a subscript that is an `operator[]`'s call isn't asked. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
@@ -254,10 +254,13 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 - Finding 24 is kept, not fixed: `K4 c((K4)t)` and `f(static_cast<K4>(t))` move the cast's temporary where g++
   makes it in place, which C++14 allows ([class.copy] p31), as the compiler moves a temporary in `T x(T(args))`;
   [copy elision](../reference/special.md#copy-elision) has its row (2026-12-13).
+- A reference is bound through a conversion function as CWG 1604 says, the defect report g++ applies to C++14:
+  `K4&& j = r` by an `operator K4&()` is refused, where C++14's printed wording made a temporary copied from it
+  (2026-12-13, chosen fixing finding 37, not asked).
 
 ## Not done
 
-- Findings 37 and 38 are open.  Of the 2026-12-12 night's 43 new groups four were reduced:
+- Finding 38 is open.  Of the 2026-12-12 night's 43 new groups four were reduced:
   later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
