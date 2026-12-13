@@ -489,7 +489,7 @@ me.  Add tests as necessary.", 2026-12-12), to be put one at a time:
     wrong code in one form, and add such conversion functions to the generator's conversions feature after, so a
     night can meet the like.  The other: leave it open until a program meets it.  Answered 2026-12-12: fix it, then
     add such conversion functions to the generator.
-34.  What the nights do while the faults the generator's conversion functions to a class meet are open: 100 of the
+34. What the nights do while the faults the generator's conversion functions to a class meet are open: 100 of the
     122 set g failures the night of 2026-12-12 kept have one, in about 40 new groups, and its 2 hours of reducing
     covers only a few.  Recommended: Csmith only (-gen-hours 0) until they are reduced and fixed, as findings 10 to
     14 were before set g's first night.  The others: run as usual, tracing grouping set g's failures and each night
