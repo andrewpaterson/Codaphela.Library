@@ -1465,6 +1465,7 @@ SCPP65Type* CCPP65TypeChecker::BinaryExpression(CCPPSyntaxBinaryExpression* pcBi
 SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 {
 	SCPP65Type*		psPlace;
+	SCPP65Type*		psReference;
 	SCPP65Type*		psRight;
 	SCPP65Type*		psResult;
 	ECppTokens		eOperator;
@@ -1512,6 +1513,12 @@ SCPP65Type* CCPP65TypeChecker::Assignment(CCPPSyntaxBinaryExpression* pcBinary)
 		{
 			Error(pcBinary->mpcRight, "No constructor of the class that isn't explicit makes an object of it from the value assigned");
 			return NULL;
+		}
+		psReference = mpcBinder->AssignedReference(psPlace->pcClass, pcBinary->mpcRight);
+		if (psReference)
+		{
+			//x = o, o of another class: the compiler's own operator= takes what o converts to.  [class.copy] 18
+			return AssignedThrough(psReference, pcBinary->mpcRight) ? psPlace : NULL;
 		}
 		return CopyObject(psPlace->pcClass, pcBinary->mpcRight, pcBinary) ? psPlace : NULL;
 	}
@@ -2185,6 +2192,7 @@ SCPP65Type* CCPP65TypeChecker::QualifiedImplicitAssignment(CCPPBoundCall* pcBoun
 	CCPPSyntax*		pcRight;
 	SCPP65Type*		psObject;
 	SCPP65Type*		psPlace;
+	SCPP65Type*		psReference;
 
 	pcClass = pcBound->mpcQualifier;
 	pcRight = pcBound->mpapcArguments->GetPtr(0);
@@ -2227,6 +2235,12 @@ SCPP65Type* CCPP65TypeChecker::QualifiedImplicitAssignment(CCPPBoundCall* pcBoun
 	{
 		Error(pcRight, "No constructor of the class that isn't explicit makes an object of it from the value assigned");
 		return NULL;
+	}
+	psReference = mpcBinder->AssignedReference(pcClass, pcRight);
+	if (psReference)
+	{
+		//[class.copy] 18
+		return AssignedThrough(psReference, pcRight) ? psPlace : NULL;
 	}
 	return CopyObject(pcClass, pcRight, pcCall) ? psPlace : NULL;
 }
@@ -4255,6 +4269,29 @@ bool CCPP65TypeChecker::ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCP
 		return Error(pcNode, "The copy left out here must be one that could be made, and the class can't be moved or copied: a move it declares deletes its copy constructor, or a member or base can't be copied");
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcSource, an object of another class assigned to an object of
+// a class with no operator= of its own, binds to psReference, the
+// parameter of the compiler's own (CCPPBinder::AssignedReference), as an
+// argument does: what the object's conversion function returns, or a
+// temporary of the class made from the object.  [dcl.init.ref] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65TypeChecker::AssignedThrough(SCPP65Type* psReference, CCPPSyntax* pcSource)
+{
+	SCPP65Type*	psType;
+
+	if (mpcBinder->BindsToTemporary(psReference, pcSource))
+	{
+		psType = psReference->psBase->Unqualified();
+		return mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcSource) && Construct(psType, NULL, pcSource, pcSource);
+	}
+	psType = Place(pcSource);
+	return psType && CanBind(psReference, psType, pcSource);
 }
 
 

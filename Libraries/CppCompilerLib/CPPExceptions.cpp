@@ -858,6 +858,23 @@ bool CCPPExceptions::ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papc
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether giving the compiler's own operator= of pcClass pcSource, an
+// object of another class, may throw: its conversion to the parameter
+// (CCPPBinder::AssignedReference), as an argument's.  False for any other
+// source.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::AssignedMayThrow(CCPPClass* pcClass, CCPPSyntax* pcSource)
+{
+	SCPP65Type*	psReference;
+
+	psReference = mpcBinder->AssignedReference(pcClass, pcSource);
+	return psReference && ArgumentMayThrow(pcSource, psReference);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether giving a parameter its argument may throw: an object of a class
 // made from the argument by a constructor (and destroyed afterwards, a
 // temporary), an object copied to be passed by value, or an object
@@ -941,8 +958,8 @@ bool CCPPExceptions::CallMayThrow(CCPPSyntaxCallExpression* pcCall)
 	case CPPBC_InlineMemcpy:
 		return false;
 	case CPPBC_ImplicitAssignment:
-		//The class's copy or move assignment, whichever the value takes.
-		return ClassMayThrow(cBound.mpcQualifier, CPPSM_Assign) || ClassMayThrow(cBound.mpcQualifier, CPPSM_MoveAssign);
+		//The class's copy or move assignment, whichever the value takes, and the value's conversion to it.
+		return ClassMayThrow(cBound.mpcQualifier, CPPSM_Assign) || ClassMayThrow(cBound.mpcQualifier, CPPSM_MoveAssign) || AssignedMayThrow(cBound.mpcQualifier, cBound.mpapcArguments->GetPtr(0));
 	case CPPBC_Member:
 	case CPPBC_Function:
 		break;
@@ -1064,6 +1081,13 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	case CPPS_BinaryExpression:
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
 		bThrows = (mpcBinder->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcBinder->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) && mpcBinder->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false) && cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+		if (!bThrows && (pcBinary->meOperator == CT_Assignment))
+		{
+			//x = o for a class with no operator= of its own: o's conversion to what the compiler's takes.
+			psType = mpcUnit->GetTypeChecker()->TypeOf(pcBinary->mpcLeft);
+			psType = psType ? psType->WithoutReference() : NULL;
+			bThrows = psType && psType->IsClass() && !mpcUnit->GetNames()->HasOperator(psType->pcClass, mpcUnit->GetOperatorName(CT_Assignment, false), 1) && AssignedMayThrow(psType->pcClass, pcBinary->mpcRight);
+		}
 		break;
 	case CPPS_NewExpression:
 		bThrows = NewMayThrow((CCPPSyntaxNewExpression*)pcExpression);

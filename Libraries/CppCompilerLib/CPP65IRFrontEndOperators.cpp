@@ -329,6 +329,7 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 	ECppTokens		eOperator;
 	SCPP65Type*		psLeft;
 	bool			bBytes;
+	bool			bMove;
 	bool			bResult;
 
 	psLeft = mpcUnit->GetTypeChecker()->TypeOf(pcBinary->mpcLeft);
@@ -349,13 +350,13 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 		{
 			return AssignmentDeleted(pcBinary);
 		}
-		if (!AssignedObject(pcBinary->mpcRight, psLeft->Unqualified(), &sRight) || !Place(pcBinary->mpcLeft, &sPlace) || !sPlace.psType->IsClass())
+		if (!AssignedObject(pcBinary->mpcRight, psLeft->Unqualified(), &sRight, &bMove) || !Place(pcBinary->mpcLeft, &sPlace) || !sPlace.psType->IsClass())
 		{
 			return false;
 		}
 		//A polymorphic object's vtable pointers stay: it may be a base subobject of another class's.
 		bBytes = sPlace.psType->pcClass->IsTriviallyAssignable() && !sPlace.psType->pcClass->IsPolymorphic();
-		if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, pcBinary->mpcRight)))
+		if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, bMove)))
 		{
 			return false;
 		}
@@ -416,12 +417,6 @@ bool CCPP65IRFrontEnd::Assignment(CCPPSyntaxBinaryExpression* pcBinary, SCPP65IR
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What an object of psClass is assigned: the right operand's object, or
-// for a list in braces a temporary of the class made from the list, as
-// x = {1, 2} is x = X{1, 2}.  [expr.ass] 9
-//
-//////////////////////////////////////////////////////////////////////////
-//
 // The IR opcode of an integer arithmetic operator (+ - * / % & | ^ << >>),
 // signed or unsigned as its operands' type is; IRO_None for any other.
 // The front end writes with it, and a constant's signed overflow is
@@ -448,11 +443,40 @@ uint16 CPPArithmeticOpcode(ECppTokens eOperator, bool bSigned)
 
 
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::AssignedObject(CCPPSyntax* pcRight, SCPP65Type* psClass, SCPP65IRValue* psValue)
+//
+// What an object of psClass is assigned, and whether it is going (*pbMove,
+// so moved from): the right operand's object; for a list in braces a
+// temporary of the class made from the list, as x = {1, 2} is x = X{1, 2}
+// ([expr.ass] 9), or for a value a temporary a constructor makes from it;
+// for an object of another class what the parameter of the class's own
+// operator= binds to (CCPPBinder::AssignedReference): a temporary of the
+// class made from it, or what its conversion function returns.
+// [class.copy] 18, [dcl.init.ref] 5
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPP65IRFrontEnd::AssignedObject(CCPPSyntax* pcRight, SCPP65Type* psClass, SCPP65IRValue* psValue, bool* pbMove)
 {
 	SCPP65IRPlace	sTemporary;
 	SCPP65IRMade	sMade;
+	SCPP65IRPlace	sReferred;
+	SCPP65Type*		psReference;
 
+	*pbMove = mpcUnit->GetTypeChecker()->IsRvalue(pcRight);
+	psReference = psClass->IsClass() ? mpcUnit->GetBinder()->AssignedReference(psClass->pcClass, pcRight) : NULL;
+	if (psReference)
+	{
+		*pbMove = psReference->bRvalue;
+		if (mpcUnit->GetBinder()->BindsToTemporary(psReference, pcRight) ? !ValueTemporary(pcRight, psReference->psBase, &sReferred) : !ReferredPlace(pcRight, psReference, &sReferred))
+		{
+			return false;
+		}
+		if (!ReferenceAddress(&sReferred, psReference, &psValue->sValue))
+		{
+			return false;
+		}
+		psValue->psType = psClass;
+		return true;
+	}
 	if ((CPPSkipParentheses(pcRight)->GetKind() != CPPS_InitializerList) && (mpcUnit->GetTypeChecker()->IsObject(pcRight) || !psClass->IsClass() || !mpcUnit->GetBinder()->ConvertsByConstructor(psClass->pcClass, pcRight)))
 	{
 		return Value(pcRight, psValue);

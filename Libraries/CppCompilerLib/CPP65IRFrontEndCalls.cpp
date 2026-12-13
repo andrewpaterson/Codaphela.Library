@@ -1038,11 +1038,12 @@ bool CCPP65IRFrontEnd::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, SCPP6
 	SIRReference	sObject;
 	SIRReference	sCallee;
 	bool			bBytes;
+	bool			bMove;
 
 	pcClass = pcBound->mpcQualifier;
 	pcRight = pcBound->mpapcArguments->GetPtr(0);
 	pcObjectClass = pcBound->mpcObject ? pcBound->mpcClass : mpcUnit->GetClosures()->ThisClass();
-	if (!pcObjectClass || !AssignedObject(pcRight, pcClass->mpsType, &sRight))
+	if (!pcObjectClass || !AssignedObject(pcRight, pcClass->mpsType, &sRight, &bMove))
 	{
 		return pcObjectClass ? false : Unsupported(__FILE__, __LINE__);
 	}
@@ -1053,7 +1054,7 @@ bool CCPP65IRFrontEnd::QualifiedImplicitAssignment(CCPPBoundCall* pcBound, SCPP6
 	sPlace.sAddress = BaseAddress(sObject, pcObjectClass, pcClass, false);
 	sPlace.psType = pcClass->mpsType;
 	bBytes = pcClass->IsTriviallyAssignable() && !pcClass->IsPolymorphic();
-	if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, pcRight)))
+	if (!(bBytes ? CopyBytes(&sPlace, &sRight) : AssignMembers(&sPlace, &sRight, bMove)))
 	{
 		return false;
 	}

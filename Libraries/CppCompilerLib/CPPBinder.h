@@ -247,6 +247,7 @@ public:
 	CCPPFunction*	ConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	CCPPFunction*	DirectConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSource);
 	bool			ConvertsByConstructor(CCPPClass* pcClass, CCPPSyntax* pcSource);
+	SCPP65Type*		AssignedReference(CCPPClass* pcClass, CCPPSyntax* pcSource);
 	CCPPFunction*	FindAllocation(CCPPSyntaxNewExpression* pcNew, SCPP65Type* psType, CArraySyntax* papcArguments, bool* pbFailed);
 	bool			IsBuiltinPlacement(CArraySyntax* papcArguments);
 	bool			IsReservedPlacement(CCPPFunction* pcFunction);

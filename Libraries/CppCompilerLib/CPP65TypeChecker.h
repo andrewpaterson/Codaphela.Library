@@ -320,6 +320,7 @@ protected:
 	bool			ConstructClass(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode);
 	bool			CopyConstruct(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
 	bool			CopyObject(CCPPClass* pcClass, CCPPSyntax* pcSource, CCPPSyntax* pcNode);
+	bool			AssignedThrough(SCPP65Type* psReference, CCPPSyntax* pcSource);
 	SCPP65Type*		ObjectType(CCPPSyntax* pcExpression);
 
 	bool			Error(CCPPSyntax* pcNode, const char* szMessage);

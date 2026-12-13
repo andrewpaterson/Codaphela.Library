@@ -1554,6 +1554,51 @@ CCPPFunction* CCPPBinder::ConversionToClass(CCPPClass* pcClass, CCPPSyntax* pcSo
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The parameter of pcClass's own operator= that pcSource, an object of
+// another class (not derived from pcClass), is assigned through: const T&
+// when the object's conversion function returns an lvalue reference to a
+// T (or to a class derived from it), bound to what it returns, and so
+// copied; else T&&, bound to what an operator T&& returns or to a
+// temporary that a conversion function or a converting constructor makes,
+// and so moved from.  NULL for any other source, and for an object that
+// nothing converts.  [class.copy] 18, [dcl.init.ref] 5, [over.ics.rank] 3
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPBinder::AssignedReference(CCPPClass* pcClass, CCPPSyntax* pcSource)
+{
+	SCPP65Type*			psSource;
+	SCPP65Type*			psCopy;
+	CCPPBoundConversion	cConversion;
+
+	if (CPPSkipParentheses(pcSource)->GetKind() == CPPS_InitializerList)
+	{
+		return NULL;
+	}
+	psSource = mpcTypeChecker->TypeOf(pcSource);
+	psSource = psSource ? psSource->WithoutReference() : NULL;
+	if (!psSource || !psSource->IsClass() || mpcUnit->GetClasses()->IsDerived(psSource->pcClass, pcClass, NULL))
+	{
+		return NULL;
+	}
+	if (!mcOverloads.FindConversion(psSource->pcClass, psSource->bConst, pcClass->mpsType, false, NULL) && (mcOverloads.ConvertingConstructorRank(pcClass, psSource, pcSource) == CPPCR_None))
+	{
+		return NULL;
+	}
+	psCopy = mpcTypes->Reference(mpcTypes->Const(pcClass->mpsType));
+	if (ConvertsToReferred(psSource->pcClass, psSource->bConst, psCopy))
+	{
+		BindObjectConversion(psSource->pcClass, psSource->bConst, psCopy, false, NULL, &cConversion);
+		if (cConversion.mpcFunction->mpsReturn->IsLvalueReference())
+		{
+			return psCopy;
+		}
+	}
+	return mpcTypes->Reference(pcClass->mpsType, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The class's operator-> for the object (NULL for an object an operator->
 // returned), or NULL.
 //

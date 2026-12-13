@@ -79,6 +79,7 @@ public:
 	bool					ValueAllowsOnly(CCPPSyntax* pcValue, SCPP65Type* psPointer, CCPPExceptionSpec* pcPointer);
 	bool					ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bTemporary);
 	bool					ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psParameter);
+	bool					AssignedMayThrow(CCPPClass* pcClass, CCPPSyntax* pcSource);
 	bool					CallMayThrow(CCPPSyntaxCallExpression* pcCall);
 	bool					NewMayThrow(CCPPSyntaxNewExpression* pcNew);
 	bool					DeleteMayThrow(CCPPSyntaxDeleteExpression* pcDelete);

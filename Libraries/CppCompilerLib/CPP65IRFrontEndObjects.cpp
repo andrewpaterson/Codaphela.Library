@@ -2766,12 +2766,12 @@ bool CCPP65IRFrontEnd::CopyPart(CCPPClass* pcClass, SIRReference sDestination, S
 // have, or that is polymorphic: as the compiler's own operator= does, each
 // base and field is assigned in turn, with its class's operator= or its
 // bytes.  The vtable pointers are left: the object may be a base subobject
-// of another class's.  What is
-// going (bMove of AssignParts) is moved from where a part's class has a
-// move assignment.  [class.copy] 28
+// of another class's.  With bMove (what is assigned is going: an rvalue,
+// or a temporary AssignedObject made) a part is moved from where its class
+// has a move assignment.  [class.copy] 28
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPP65IRFrontEnd::AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSource, CCPPSyntax* pcSource)
+bool CCPP65IRFrontEnd::AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSource, bool bMove)
 {
 	SCPP65IRPlace	sSource;
 	SIRReference	sAddress;
@@ -2782,7 +2782,7 @@ bool CCPP65IRFrontEnd::AssignMembers(SCPP65IRPlace* psPlace, SCPP65IRValue* psSo
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	return AssignParts(psPlace->psType->pcClass, psPlace->sAddress, sAddress, mpcUnit->GetTypeChecker()->IsRvalue(pcSource), true);
+	return AssignParts(psPlace->psType->pcClass, psPlace->sAddress, sAddress, bMove, true);
 }
 
 
