@@ -1679,6 +1679,22 @@ CCPPTemplate* CCPPInstantiator::NewTemplate(CCPPSymbol* pcSymbol, CCPPSyntaxTemp
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two functions by where their definitions start.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareCPPFunctionDefinitions(const void* pvLeft, const void* pvRight)
+{
+	int32	iLeft;
+	int32	iRight;
+
+	iLeft = (*((CCPPFunction**)pvLeft))->mpcDefinition->miFirstToken;
+	iRight = (*((CCPPFunction**)pvRight))->mpcDefinition->miFirstToken;
+	return (iLeft < iRight) ? -1 : ((iLeft > iRight) ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // template class Name<Arguments>; generates every member function of the instance
 // that has a definition, and template int Max<int>(int, int); (or Max(int, int))
 // the function template's instance.  extern template ... (bExtern) generates
@@ -1699,7 +1715,6 @@ bool CCPPInstantiator::ExplicitInstantiation(CCPPSyntax* pcDeclaration, bool bEx
 	CCPPFunction*					pcFunction;
 	CArrayCPPFunctions				apcDefined;
 	size							i;
-	size							j;
 
 	pcType = NULL;
 	pcSimple = NULL;
@@ -1733,20 +1748,18 @@ bool CCPPInstantiator::ExplicitInstantiation(CCPPSyntax* pcDeclaration, bool bEx
 	{
 		return false;
 	}
-	//The defined functions by where their definitions are (an insertion sort: it keeps the order of equals), then those
-	//the compiler writes.
+	//The defined functions by where their definitions are (TimSort keeps the order of equals), then those the compiler
+	//writes.
 	apcDefined.Init();
 	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
 	{
 		pcFunction = pcClass->mapcMembers.GetPtr(i);
 		if (pcFunction->mpcDefinition)
 		{
-			for (j = apcDefined.NumElements(); (j > 0) && (apcDefined.GetPtr(j - 1)->mpcDefinition->miFirstToken > pcFunction->mpcDefinition->miFirstToken); j--)
-			{
-			}
-			*apcDefined.InsertAt(j) = pcFunction;
+			apcDefined.Add(pcFunction);
 		}
 	}
+	apcDefined.TimSort(&CompareCPPFunctionDefinitions);
 	for (i = 0; i < pcClass->mapcMembers.NumElements(); i++)
 	{
 		pcFunction = pcClass->mapcMembers.GetPtr(i);

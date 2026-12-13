@@ -367,6 +367,22 @@ bool CCPPParser::SkipLazy(CArraySyntax* papcDeclarations, CCPPSyntax* pcParent)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Two lazy declarations by where they start.
+//
+//////////////////////////////////////////////////////////////////////////
+static int CompareCPPLazyDeclarations(const void* pvLeft, const void* pvRight)
+{
+	int32	iLeft;
+	int32	iRight;
+
+	iLeft = (*((CCPPSyntaxLazyDeclaration**)pvLeft))->miFirstToken;
+	iRight = (*((CCPPSyntaxLazyDeclaration**)pvRight))->miFirstToken;
+	return (iLeft < iRight) ? -1 : ((iLeft > iRight) ? 1 : 0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The name's lazy symbols in pcScope are taken out and their declarations
 // parsed, in the order they were in, which declares the real symbols.
 //
@@ -380,7 +396,6 @@ void CCPPParser::LoadLazy(CCPPScope* pcScope, int64 lliName)
 	CArrayTemplate<CCPPSyntaxLazyDeclaration*>	apcLazy;
 	CCPPSyntaxLazyDeclaration*			pcLazy;
 	size								i;
-	size								j;
 
 	ppcFirst = pcScope->mcSymbols.Get(lliName);
 	if (!ppcFirst)
@@ -397,13 +412,7 @@ void CCPPParser::LoadLazy(CCPPScope* pcScope, int64 lliName)
 		if (pcSymbol->mpcLazy)
 		{
 			pcLazy = pcSymbol->mpcLazy;
-			for (j = 0; (j < apcLazy.NumElements()) && (*apcLazy.Get(j) != pcLazy); j++)
-			{
-			}
-			if (j == apcLazy.NumElements())
-			{
-				apcLazy.Add(&pcLazy);
-			}
+			apcLazy.AddIfUnique(&pcLazy);
 		}
 		else
 		{
@@ -425,18 +434,7 @@ void CCPPParser::LoadLazy(CCPPScope* pcScope, int64 lliName)
 	pcScope->mcSymbols.Put(lliName, &pcReal);
 
 	//In the order they were declared.
-	for (i = 0; i < apcLazy.NumElements(); i++)
-	{
-		for (j = i + 1; j < apcLazy.NumElements(); j++)
-		{
-			if ((*apcLazy.Get(j))->miFirstToken < (*apcLazy.Get(i))->miFirstToken)
-			{
-				pcLazy = *apcLazy.Get(i);
-				*apcLazy.Get(i) = *apcLazy.Get(j);
-				*apcLazy.Get(j) = pcLazy;
-			}
-		}
-	}
+	apcLazy.QuickSort(&CompareCPPLazyDeclarations);
 	for (i = 0; i < apcLazy.NumElements(); i++)
 	{
 		pcLazy = *apcLazy.Get(i);
