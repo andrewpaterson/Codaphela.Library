@@ -938,18 +938,18 @@ Status
     c1d411f5: a conversion function's result of a class derived from the one initialised or referred to is made in
     a temporary of its own class.  The checks pass as before; HCP65DRGView's link runs past its 2 MB limit with and
     without the fix (an A/B of the same snapshot), so not this change's.
-  - Finding 20 fixed (2026-12-13, question 37: "Fix it"), CommonLibraries f47974328, case HCP65 7fe62588: a
+  - Finding 20 fixed (2026-12-13, question 37: "Fix it"), CommonLibraries 06f5e0b21, case HCP65 df8e58da: a
     qualified call of a class's implicit operator= is the compiler's, not a base's.  Checking it found that a base's
     operator=(K0), taking the base by value, isn't called by the implicit assignment (finding 23, not fixed).
-  - Finding 18 fixed (2026-12-13, question 36: "Fix it"), CommonLibraries df66cf450, case HCP65 a093b833: a copied
+  - Finding 18 fixed (2026-12-13, question 36: "Fix it"), CommonLibraries b4fd40213, case HCP65 35ab664d: a copied
     object's base parts, destroyed when a later part's copy throws, are given their VTT entries in the copied class's.
     A Differential case with try, throw or catch is now compiled with exceptions.
-  - Finding 22 fixed (2026-12-13, question 39: "Find the cause, fix"), CommonLibraries 2f5218909, case HCP65
-    5c460db4: direct-initialisation of a class from another class's object takes its copy or move constructor with
+  - Finding 22 fixed (2026-12-13, question 39: "Find the cause, fix"), CommonLibraries 924de1773, case HCP65
+    6c3cc145: direct-initialisation of a class from another class's object takes its copy or move constructor with
     the conversion function's result, made in place.  Checking it found findings 24 and 25.
-  - Finding 21 fixed (2026-12-13, question 38: "Trace it, then fix"), HCP65 e5c03a68: a 65C64 narrow compare with
+  - Finding 21 fixed (2026-12-13, question 38: "Trace it, then fix"), HCP65 20888c47: a 65C64 narrow compare with
     an operand in B narrows B, not X and Y.  Questions 35-39's fixes (findings 17-22) are all built.
-  - Finding 23 fixed (2026-12-13, the user: "trace and fix finding 23"), CommonLibraries aef5f91e1, case HCP65
-    21e6fdaa: a copy assignment taking its object by value is one, called by the implicit assignment with a copy.
+  - Finding 23 fixed (2026-12-13, the user: "trace and fix finding 23"), CommonLibraries 636a09b5f, case HCP65
+    481948b6: a copy assignment taking its object by value is one, called by the implicit assignment with a copy.
   - Finding 24 kept (2026-12-13, the user: "Record 24 as allowed behaviour"): a cast's temporary moved into the
     object it initialises, as C++14 allows; a row in special.md's copy elision table and a decision on the page.
