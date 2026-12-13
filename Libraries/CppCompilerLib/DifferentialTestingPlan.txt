@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-30 and 32 fixed, 24 kept, 31 and 33 open
-Next: put findings 31 and 33 to the user
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-32 fixed, 24 kept, 33 and 34 open
+Next: finding 33 (asked 2026-12-13), then put 34 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -972,3 +972,5 @@ Status
     finding 33, not fixed.
   - Finding 28 fixed (2026-12-13, the same request), CommonLibraries fe0672edf, cases HCP65 a02ec721: a conversion
     function used implicitly must be one that may be named there.
+  - Finding 31 fixed (2026-12-13, the user: "31, then 33"), CommonLibraries cf471bb8c, case HCP65 b297e8e9: an
+    argument made by a conversion function asks that function.  Checking it found finding 34, not fixed.

@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-30 and 32 fixed (Since: lines give the commits), 24 kept; 31 and 33 open
+Status: in progress 2026-12-13 — findings 1-23, 25-32 fixed (Since: lines give the commits), 24 kept; 33 and 34 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1058,6 +1058,17 @@ four are the front end's.
    BindConstruction finds no constructor of K4's taking p and so says it may throw; the conversion function isn't
    asked.  Only the noexcept operator's answer is wrong, and only the safe way.
    From: written by hand, 2026-12-13.
+   Since: cf471bb8c (2026-12-13), as you asked ("31, then 33").  Traced: as read above, and the other way too: a
+   throwing conversion function's argument to a const K4& (f(o)) was noexcept, the construction asked K4's noexcept
+   move constructor.  ArgumentMayThrow now asks the conversion function copy initialisation chooses
+   (CCPPBinder::ConversionToClass): one that may throw may; else a reference bound to its result throws nothing more,
+   and a temporary or a parameter made from it is copied or moved from a reference it returns, or destroyed after.
+   Probes (2026-12-13/f31/n1.cpp, 11 noexcept answers against g++, and finding 27's and 29's again): all agree on
+   both targets, 4 of n1's failed before (on g12).  Checking it found finding 34, not fixed.  Tests: case
+   Diff31ArgumentConversionMayThrow (127; HCP65 b297e8e9).
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,774 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
 
 32. A class that declares a destructor or a copy constructor is moved from by an assignment it has no move for
    Program (by hand while checking finding 29's fix, 2026-12-13/f29/m1.cpp, m2.cpp):
@@ -1095,4 +1106,15 @@ four are the front end's.
    constructor, which copies M.  g++ prints checksum 00000043 (M copy constructed); this compiler prints 00000062 (M
    move constructed) on both targets; so for such a class as a member (c2.cpp).  Cause: not yet read; likely as 32's,
    the compiler's own construction moving the parts of whatever is an rvalue.
+   From: written by hand, 2026-12-13.
+
+34. A direct initialisation by a conversion function that may throw is taken not to throw
+   Program (by hand while checking finding 31's fix, 2026-12-13/f31/d1.cpp):
+       struct K4 { uint32_t c; K4() noexcept : c(7u) { } K4(const K4&) { } K4(K4&&) noexcept { } };
+       struct K7 { operator K4() { return K4(); } };
+       int main() { K7 o; return noexcept(K4(o)) ? 1 : 2; }
+   g++ gives 2: K4(o) calls K7's conversion function, which may throw.  This compiler gives 1 on both targets, as the
+   old build (g11) does, and so for K4{o} and static_cast<K4>(o).  Cause by reading, not traced: the construction is
+   asked (K4's noexcept move constructor binds the conversion's result) and the conversion function isn't.  Only the
+   noexcept operator's answer is wrong, the unsafe way.
    From: written by hand, 2026-12-13.
