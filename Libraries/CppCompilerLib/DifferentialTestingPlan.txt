@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-34 answered and 28, 29, 32 and 33 built; findings 1-16 fixed, 17-20 open
-Next: reduce finding 17 and the night's Csmith failure a-c-237903; then ask whether to fix findings 18-20
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-34 answered and 28, 29, 32 and 33 built; findings 1-16 fixed, 17-22 open
+Next: ask whether to fix findings 17-22, one at a time
 
 Differential testing of the compiler against g++
 ================================================
@@ -908,3 +908,9 @@ Status
     programs), had drifted to an int16_t times 41, the width's, as reduce.py didn't check set g on the AVR (avr-g++
     has no <utility>): it does now, with avr_std's headers (HCP65 9c8b444), and reduced again it is finding 20.
     g-cpp-10509 stopped at 279 lines.
+  - Finding 17 reduced (2026-12-13): reduce.py at first refused set g's programs that throw, its new AVR format
+    check building without -fexceptions (fixed, HCP65 e932391); then 56 lines, by hand 11: an object initialised
+    from a conversion function returning a class derived from its own, made in its place (ConvertToObject's
+    msElide), very likely finding 19's cause too.  Checking it found finding 22: (K4)o refused.  The night's Csmith
+    failure a-c-237903, reduced to 28 lines and by hand to one statement, is finding 21: on the 65C64, (g_13 >=
+    (g_27 = g_3)) + g_3 takes -1 >= 0 as true, probably B's width not set before a copy into it.
