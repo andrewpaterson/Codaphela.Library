@@ -919,6 +919,154 @@ bool CCPPExceptions::ImplicitAssignmentMayThrow(CCPPClass* pcClass, CCPPSyntax* 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether a built-in operator's operand may throw for what it is
+// converted to: an object by the conversion function to the type the
+// operator takes (eWanted) that the type checker and the IR front end
+// convert it by (CCPPBinder::ContextualType).  [over.match.oper] 7,
+// [over.built]
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::OperandMayThrow(CCPPSyntax* pcOperand, ECPPContextualTypes eWanted)
+{
+	CCPPBoundConversion	cConversion;
+	SCPP65Type*			psType;
+
+	if (!mpcUnit->GetTypeChecker()->IsObject(pcOperand))
+	{
+		return false;
+	}
+	psType = mpcBinder->ContextualType(pcOperand, eWanted);
+	if (!psType)
+	{
+		return false;
+	}
+	mpcBinder->BindConversion(pcOperand, psType, false, &cConversion);
+	return (cConversion.meHow == CPPBV_Function) && (!cConversion.mpcFunction || !IsNoexcept(cConversion.mpcFunction));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a condition (of !, && and ||, and ?:) may throw for what it is
+// converted to: an object by its conversion function to bool, an explicit
+// one too.  [conv] 4, [expr.unary.op] 9, [expr.log.and] 1, [expr.cond] 1
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::ConditionMayThrow(CCPPSyntax* pcCondition)
+{
+	CCPPBoundConversion	cConversion;
+
+	if (!mpcUnit->GetTypeChecker()->IsObject(pcCondition))
+	{
+		return false;
+	}
+	mpcBinder->BindConversion(pcCondition, &mpcUnit->GetTypes()->msBool, true, &cConversion);
+	return (cConversion.meHow == CPPBV_Function) && (!cConversion.mpcFunction || !IsNoexcept(cConversion.mpcFunction));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether c ? x : y may throw for what it converts: c to bool, and x or y,
+// an object of another type than the result's, to that type, as an
+// argument is (ArgumentMayThrow).  [expr.cond] 3, 6
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::ConditionalMayThrow(CCPPSyntaxConditionalExpression* pcConditional)
+{
+	SCPP65Type*	psResult;
+	SCPP65Type*	psBranch;
+	CCPPSyntax*	apcBranches[2];
+	int			i;
+
+	if (ConditionMayThrow(pcConditional->mpcCondition))
+	{
+		return true;
+	}
+	psResult = mpcUnit->GetTypeChecker()->TypeOf(pcConditional);
+	psResult = psResult ? psResult->WithoutReference()->Unqualified() : NULL;
+	if (!psResult || psResult->IsVoid())
+	{
+		return false;
+	}
+	apcBranches[0] = pcConditional->mpcTrue;
+	apcBranches[1] = pcConditional->mpcFalse;
+	for (i = 0; i < 2; i++)
+	{
+		psBranch = mpcUnit->GetTypeChecker()->IsObject(apcBranches[i]) ? mpcUnit->GetTypeChecker()->TypeOf(apcBranches[i]) : NULL;
+		psBranch = psBranch ? psBranch->WithoutReference()->Unqualified() : NULL;
+		if (psBranch && !psBranch->Equals(psResult) && ArgumentMayThrow(apcBranches[i], psResult))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a built-in unary operator (no operator function takes its
+// operand) may throw converting an object for an operand: !'s to bool, *'s
+// to a pointer, and +, - and ~'s to a number.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::BuiltinUnaryMayThrow(CCPPSyntaxUnaryExpression* pcUnary)
+{
+	switch (pcUnary->meOperator)
+	{
+	case CT_LogicalNot:
+		return ConditionMayThrow(pcUnary->mpcOperand);
+	case CT_Multiply:
+		return OperandMayThrow(pcUnary->mpcOperand, CPPXT_Pointer);
+	case CT_Add:
+	case CT_Subtract:
+	case CT_BitwiseNot:
+		return OperandMayThrow(pcUnary->mpcOperand, CPPUnaryOperandTypes(pcUnary->meOperator));
+	default:
+		return false;
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a built-in binary operator (no operator function takes its
+// operands) may throw converting an object for an operand: && and ||'s to
+// bool, a scalar's = the right to the left's type, op= the right as op
+// takes it, and the rest both as the operator takes them.  [expr.ass] 3, 7
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPExceptions::BuiltinBinaryMayThrow(CCPPSyntaxBinaryExpression* pcBinary)
+{
+	SCPP65Type*	psLeft;
+	ECppTokens	eOperation;
+
+	switch (pcBinary->meOperator)
+	{
+	case CT_LogicalAnd:
+	case CT_LogicalOr:
+		return ConditionMayThrow(pcBinary->mpcLeft) || ConditionMayThrow(pcBinary->mpcRight);
+	case CT_Comma:
+		return false;
+	case CT_Assignment:
+		psLeft = mpcUnit->GetTypeChecker()->TypeOf(pcBinary->mpcLeft);
+		psLeft = psLeft ? psLeft->WithoutReference() : NULL;
+		return psLeft && !psLeft->IsClass() && ArgumentMayThrow(pcBinary->mpcRight, psLeft->Unqualified());
+	default:
+		break;
+	}
+	eOperation = CPPCompoundOperation(pcBinary->meOperator);
+	if (eOperation != pcBinary->meOperator)
+	{
+		return OperandMayThrow(pcBinary->mpcRight, CPPBinaryOperandTypes(eOperation));
+	}
+	return OperandMayThrow(pcBinary->mpcLeft, CPPBinaryOperandTypes(pcBinary->meOperator)) || OperandMayThrow(pcBinary->mpcRight, CPPBinaryOperandTypes(pcBinary->meOperator));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether a cast of pcOperand to psType may throw for what it converts:
 // static_cast<T>(e), (T)e and T(e) make a T as T t(e) does, a temporary of
 // a class by its constructor (ConstructionMayThrow, which asks a
@@ -1162,6 +1310,7 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 	CCPPSyntaxNamedCastExpression*	pcCast;
 	CCPPSyntaxCastExpression*		pcCStyle;
 	CCPPSyntaxTypeidExpression*		pcTypeid;
+	CCPPSyntaxSubscriptExpression*	pcSubscript;
 	CArraySyntax*					papcElements;
 	CCPPBoundCall					cBound;
 	CCPPThrowFinder					cFinder;
@@ -1185,12 +1334,27 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		bThrows = CallMayThrow((CCPPSyntaxCallExpression*)pcExpression);
 		break;
 	case CPPS_UnaryExpression:
+		//An operator function's call, or the built-in operator on what an object converts to.
 		pcUnary = (CCPPSyntaxUnaryExpression*)pcExpression;
-		bThrows = mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcBinder->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false) && cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+		if (mpcBinder->IsOperatorOperand(pcUnary->mpcOperand, pcUnary->meOperator) && mpcBinder->BindOperator(pcUnary->meOperator, pcUnary->mpcOperand, NULL, pcUnary, &cBound, false))
+		{
+			bThrows = cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+		}
+		else
+		{
+			bThrows = BuiltinUnaryMayThrow(pcUnary);
+		}
 		break;
 	case CPPS_BinaryExpression:
 		pcBinary = (CCPPSyntaxBinaryExpression*)pcExpression;
-		bThrows = (mpcBinder->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcBinder->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) && mpcBinder->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false) && cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+		if ((mpcBinder->IsOperatorOperand(pcBinary->mpcLeft, pcBinary->meOperator) || mpcBinder->IsOperatorOperand(pcBinary->mpcRight, pcBinary->meOperator)) && mpcBinder->BindOperator(pcBinary->meOperator, pcBinary->mpcLeft, pcBinary->mpcRight, pcBinary, &cBound, false))
+		{
+			bThrows = cBound.mpcFunction && !IsNoexcept(cBound.mpcFunction);
+		}
+		else
+		{
+			bThrows = BuiltinBinaryMayThrow(pcBinary);
+		}
 		if (!bThrows && (pcBinary->meOperator == CT_Assignment))
 		{
 			//x = y for a class with no operator= of its own: the compiler's.
@@ -1201,6 +1365,19 @@ bool CCPPExceptions::MayThrow(CCPPSyntax* pcExpression)
 		break;
 	case CPPS_NewExpression:
 		bThrows = NewMayThrow((CCPPSyntaxNewExpression*)pcExpression);
+		break;
+	case CPPS_ConditionalExpression:
+		bThrows = ConditionalMayThrow((CCPPSyntaxConditionalExpression*)pcExpression);
+		break;
+	case CPPS_SubscriptExpression:
+		//The built-in [] on what an object converts to: a pointer, or an integer beside one.  (An object's operator[]
+		//isn't asked here.)
+		pcSubscript = (CCPPSyntaxSubscriptExpression*)pcExpression;
+		if (!mpcUnit->GetTypeChecker()->IsObjectSubscript(pcSubscript))
+		{
+			bThrows = OperandMayThrow(pcSubscript->mpcArray, mpcUnit->GetTypeChecker()->SubscriptOperandType(pcSubscript, false)) ||
+					  OperandMayThrow(pcSubscript->mpcIndex, mpcUnit->GetTypeChecker()->SubscriptOperandType(pcSubscript, true));
+		}
 		break;
 	case CPPS_DeleteExpression:
 		bThrows = DeleteMayThrow((CCPPSyntaxDeleteExpression*)pcExpression);

@@ -80,6 +80,11 @@ public:
 	bool					ConstructionMayThrow(CCPPClass* pcClass, CArraySyntax* papcArguments, CCPPSyntax* pcNode, bool bTemporary);
 	bool					ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psParameter);
 	bool					CastMayThrow(SCPP65Type* psType, CCPPSyntax* pcOperand, CCPPSyntax* pcNode);
+	bool					OperandMayThrow(CCPPSyntax* pcOperand, ECPPContextualTypes eWanted);
+	bool					ConditionMayThrow(CCPPSyntax* pcCondition);
+	bool					ConditionalMayThrow(CCPPSyntaxConditionalExpression* pcConditional);
+	bool					BuiltinUnaryMayThrow(CCPPSyntaxUnaryExpression* pcUnary);
+	bool					BuiltinBinaryMayThrow(CCPPSyntaxBinaryExpression* pcBinary);
 	bool					ImplicitAssignmentMayThrow(CCPPClass* pcClass, CCPPSyntax* pcSource);
 	bool					CallMayThrow(CCPPSyntaxCallExpression* pcCall);
 	bool					NewMayThrow(CCPPSyntaxNewExpression* pcNew);
