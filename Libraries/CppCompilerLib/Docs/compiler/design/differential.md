@@ -11,7 +11,7 @@ compiler.  Neither throws thousands of odd but valid expressions at the optimise
 widths, promotions, register arguments, spills and 64 bit soft arithmetic meet.  Random programs are good at that.
 
 The plan, with every question asked and its answer, is [`CppCompilerLib/DifferentialTestingPlan.txt`]; it is still
-open (finding 17, below, and its first nights of our generator).  Each finding, with its programs, cause, fix and checks, is in
+open (findings 17 to 20, below, and the nights of our generator).  Each finding, with its programs, cause, fix and checks, is in
 [`CppCompilerLib/DifferentialFindings.txt`], which stays the full record while the plan is open: this page is a
 summary of both.  The tools are in `HCP65/Tests/TestCppCompiler65Lib/Differential`, whose `README.md` says how to
 run them.
@@ -41,6 +41,7 @@ at the end; only the failures are kept, in `~/CodaphelaDiff/runs`.
 | 2026-12-09 | 0329ff71b | 350,484 | 55,094 | 4 faults of the compiler's: findings 6 to 9 |
 | 2026-12-10 | ef55be7f1 | 298,061 | 46,758 | None of the compiler's: its 3 W65C816 differences and 4 hangs not explained that night were the width's, found by questions 19 to 21's checks |
 | 2026-12-11, with EMI | 2e5aa09a9 | 202,828, and 17,199 EMI variants | 32,046, and every variant | None of the compiler's: 41 W65C816 differences and 1 hang were the width's; 7 programs too big and 2 that run past 20 million steps |
+| 2026-12-12, with our generator | c4bf19172 | 199,678, 34,525 of them our generator's, and 18,090 EMI variants | 60,258, and 17,849 variants | One of Csmith's programs, on the 65C64 (being reduced); 324 of our generator's in 43 new groups, 100 of the 122 kept with a conversion function to a class: findings 18 to 20 so far |
 
 ## Why the W65C816 prints other checksums
 
@@ -177,11 +178,15 @@ code refused, hangs) and I pick.
 Findings 10 to 14 came from our generator's first 360 programs: 56 of them differed on both processors alike, each
 from one of the first four, and one was refused.  With their fixes seeds 1 to 600 found finding 15, and checking its
 fix finding 16, which the generator has written since, through conversion functions returning a class.  Its first
-600 programs with them found one more, open:
+600 programs with them found one more, and its first night (2026-12-12) three of the four groups it had time to
+reduce; all open:
 
 | | Fault | Cause, by reading |
 |---|---|---|
 | 17 | On the W65C816, seed 96 of our generator prints another checksum, the 65C64 and g++ the same one | Not yet reduced.  Passing arguments on the stack cures it, so it is in register arguments; the program copies through a conversion function returning a class by value, which no program did before. |
+| 18 | With exceptions on, the compiler crashes copying a class whose base has a virtual base and a member to destroy, beside a base whose copy constructor may throw | The implicit copy is made in the function that copies; the cleanup destroying the base already copied looks for its VTT entries in that function's class ([`CCPP65IRFrontEnd::CallObject`]), which `main` hasn't. |
+| 19 | `const K0& r = o`, `o` converting by `operator K1()` to a `K1` derived from `K0`, writes past the temporary | Probably: the temporary is made as the referred class, `K0`, and the `K1` the call returns is made in it, where [dcl.init.ref] 5.2.1.2 makes a `K1` and binds to its `K0` part. |
+| 20 | `K1::operator=(o)`, `K1`'s copy assignment the implicit one, calls a base's `operator=`, or is refused if there is none | [`CCPPDesugarings::ImplicitAssignment`] makes such a call `object = value` only for an unqualified name; a qualified one is looked up on into the bases, past the implicit one that hides theirs. |
 
 Commits are CommonLibraries' unless marked HCP65.  Each fix was checked as every change to the compiler is: the
 compiler's tests, the 65 suites and TestLibc65 on both processors, and the HCP65 programs built.  Finding 6's
@@ -231,7 +236,8 @@ fix keeps compares it dropped before, 0.02% to 0.06% of the W65C816's bytes in t
 
 ## Not done
 
-- Finding 17 is open, not yet reduced.
+- Findings 17 to 20 are open; 17 isn't reduced yet.  Of the 2026-12-12 night's 43 new groups four were reduced:
+  later nights reduce more, as they run with our generator while its faults are open (question 34).
 - Programs too big for the W65C816 (pile c) are only counted.  Each night about 50 are refused for more than a
   bank of code in one function or data past the linker's limit.
 - A W65C816 difference in a program too big for the AVR, which the 16 bit [`INT_MAX`] build doesn't explain, can

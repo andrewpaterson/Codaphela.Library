@@ -1,4 +1,4 @@
-Status: in progress 2026-12-12 — findings 1-16 fixed (Since: lines give the commits); 17 open, not yet reduced
+Status: in progress 2026-12-13 — findings 1-16 fixed (Since: lines give the commits); 17-20 open (17 not reduced)
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -639,3 +639,84 @@ four are the front end's.
    known.  trace.py can't say where it first differs: the traced program is too big for the W65C816's linker.
    From: run 2026-12-12-7 (a private build of 23ed29858 and HCP65 5f84a04), set g seeds 1-600: the one difference
    among them.
+
+18. With exceptions on, the compiler crashes copying an object whose base has a virtual base and something to
+   destroy, beside a base whose copy may throw
+   Program (by hand from set g seed 20298's reduction, 2026-12-13/n/b5.cpp; the generator's own throws exceptions):
+       struct V { };
+       struct D { ~D() {} };
+       struct A : virtual V { D d; };
+       struct B { B() {} B(const B &) {} };
+       struct C : A, B { };
+       uint32_t f(C c) { return 0; }
+       void thrower() { throw 1; }
+       int main() { C k; platform_main_end(f(k), 0); }
+   g++ and clang++ -m32 accept it, and it prints checksum 00000000 under g++ at -O0 and -O2, with the sanitizers,
+   and under clang++.  This compiler crashes building it for either target (SIGSEGV), in CCPPClassData::VTTIndex,
+   from CallObject, from UndoEntry, from TestThrown, from CopyPart, from CopyParts, from CopyConstruct.  Without
+   exceptions (no throw), without A's virtual base, without D's destructor or without B's copy constructor it builds
+   and prints 00000000.  Cause: C's implicit copy is made in the function that copies (main here): CopyParts copies
+   A, then B, whose copy may throw, so TestThrown's cleanup destroys the A made.  CallObject calls a base
+   subobject's destructor in its base version, giving it its entries in the VTT of mpcCPPFunction->mpcClass, the
+   class whose constructor is being compiled; in main that is NULL, and VTTIndex reads it.  Inside a constructor of
+   C's own the class is right; for an implicit copy made elsewhere it is the class of the object copied.
+   From: night 2026-12-12-1 (c4bf19172, HCP65 5f84a04), set g seeds 20298 and two others, crashed on both targets;
+   reduce.py made 32 lines (move-constructing a K7 : K4, K6 in a maker, return k; then throw;) in 43 minutes.
+
+19. A const reference to a base, bound to an object of another class through a conversion function returning a
+   class derived from that base, corrupts the frame
+   Program (by hand from set g seed 10462's reduction, 2026-12-13/n/a1.cpp):
+       struct K0 { K0(uint32_t) {} };
+       struct K1 : K0 { int64_t a; uint32_t b; K1(uint32_t v) : K0(0), a(0), b(v) {} };
+       struct K2 {
+         uint32_t x;
+         uint32_t y;
+         K1 m;
+         K2() : x(0), y(0), m(1) {}
+         operator K1() { return m; }
+       };
+       int main() {
+         K2 o;
+         { const K0 &r = o; (void)r; }
+         platform_main_end(o.y, 0);
+       }
+   g++ and clang++ -m32 print checksum 00000000, as does g++ with the sanitizers (and the AVR, avr-g++ with a 16 bit
+   int on simavr, for the reduction it came from).  This compiler for the 65C64 doesn't finish it; for the W65C816
+   it prints 00000000 here, and 00010000 for the reduction it came from (the same binding in a loop, then a member
+   read).  Binding const K1& instead, or copying to a K1 first and binding the K0& to that, or K1 without its
+   int64_t, it prints 00000000 on both.  Cause, probably (not yet traced): [dcl.init.ref] 5.2.1.2 binds the
+   reference to the K0 part of a temporary of the conversion's result type, K1; this compiler seems to make the
+   temporary as the referred class, K0, and makes the K1 the call returns in it (msElide, ConvertToObject), writing
+   past it.
+   From: night 2026-12-12-1 (c4bf19172, HCP65 5f84a04), set g seed 10462, differs on both targets; reduce.py made 31
+   lines in 25 minutes.
+
+20.  A qualified call of a class's implicit copy assignment, K1::operator=(o), calls a base's operator= instead, or
+   is refused
+   Program (by hand from set g seed 1020's reduction, 2026-12-13/n/c4.cpp):
+       struct K0 {
+         void operator=(K0) {}
+       };
+       struct K1 : K0 {
+         uint32_t f;
+       };
+       int main() {
+         K1 a; a.f = 6;
+         K1 b; b.f = 0;
+         a.K1::operator=(b);
+         platform_main_end(a.f, 0);
+       }
+   g++ and clang++ -m32 print checksum 00000000; this compiler, for both targets, 00000006: f isn't copied.  The
+   reduction (42 lines, 2026-12-13/n/r1020b.cpp) has it as the generator writes it, K1::operator=(o); in a K5 : K1's
+   own operator=, and prints 00000006 too: f1_1 keeps the 6 it was made with, where g++ assigns it 0.  a = b and
+   a.operator=(b) copy f.  Without K0's operator= the qualified call is refused on both targets: "The class has no
+   member function of that name" (c6.cpp, and c9.cpp with an rvalue, the implicit move assignment).  Cause:
+   CCPPDesugarings::ImplicitAssignment makes a call of the assignment the compiler declares into object = value only
+   for object.operator=(value) with an unqualified name; for K1::operator=(o), with this or an object, it returns
+   NULL, so the binder's FindFunction looks on into K1's bases and finds K0's operator=, which K1's implicitly
+   declared one hides ([class.copy] 18, [class.member.lookup]), or finds none.  The assignment named is K1's, on the
+   object as a K1 (static_cast<K1&>(*this) = o).
+   From: night 2026-12-12-1 (c4bf19172, HCP65 5f84a04), set g seed 1020 and 43 others, the night's largest group
+   (first differing in a destructor's Mix of an object assigned so), on both targets.  The night's reduction of it
+   drifted to an int16_t times 41, which the AVR shows is the width's; reduce.py with the AVR check for set g (HCP65
+   9c8b444) made 42 lines in 44 minutes.

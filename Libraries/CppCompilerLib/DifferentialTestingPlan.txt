@@ -1,5 +1,5 @@
-Status: in progress 2026-12-12 — steps 0-2, 4-12 built (3 not needed); questions 1-34 answered and 28, 29, 32 and 33 built; findings 1-16 fixed, 17 open
-Next: set g's first night; reduce finding 17
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-34 answered and 28, 29, 32 and 33 built; findings 1-16 fixed, 17-20 open
+Next: reduce finding 17 and the night's Csmith failure a-c-237903; then ask whether to fix findings 18-20
 
 Differential testing of the compiler against g++
 ================================================
@@ -896,3 +896,15 @@ Status
     clang++-18 (f16k.cpp).  70 of seeds 1-600 use one; run 2026-12-12-7: 596 agree on both targets, 3 are too big
     for the W65C816, and seed 96 differs on the W65C816 only, cured by stack arguments: finding 17, not yet reduced
     (the compiler before finding 16's fix gives the same checksum).
+  - Set g's first night, 2026-12-12-1 (c4bf19172, HCP65 5f84a04): Csmith's seeds 225725-267013 and set g's 1-34525,
+    199,678 programs, 60,258 valid and agreeing everywhere; EMI's 18,090 variants, 4 failing.  Csmith's failures but
+    one were the width's (the AVR prints the W65C816's checksum), too big or too slow; a-c-237903 differs on the
+    65C64, cured without inlining.  Set g: 34,193 agree, 324 failed (122 kept, 100 of them with a conversion
+    function to a class; 89 traced, in 43 new groups), and 8 were the generator's own: a maker changing a static
+    member another operand read (fixed, HCP65 92243a4).  night.py stopped after tracing, at 01:30: findings.Rows
+    read targets of a kept program the sanitizers stopped, which has none (fixed, HCP65 55e24ff); its reducing and
+    report were run by its own code on its snapshot and build on 2026-12-13 (night.txt says so).  Of the four groups
+    reduced in 2 hours, g-cpp-20298 is finding 18 and g-cpp-10462 finding 19; g-cpp-1020's, the largest group (44
+    programs), had drifted to an int16_t times 41, the width's, as reduce.py didn't check set g on the AVR (avr-g++
+    has no <utility>): it does now, with avr_std's headers (HCP65 9c8b444), and reduced again it is finding 20.
+    g-cpp-10509 stopped at 279 lines.
