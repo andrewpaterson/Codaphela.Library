@@ -25,13 +25,20 @@ The allocators themselves (the system's, the TLSF allocator, tracking and counti
 
 ## Text
 
+What the reading of the long functions found most often written out again is here too, small as each is: an empty
+test, a quoted append, a text looked for in an array of texts.
+
 | Need | Use | Library |
 |---|---|---|
 | Whether a word is one of a fixed list, or which; a list's text that starts or ends a text | [`FindStringInList`], [`FindStringInListIgnoreCase`], [`FindPrefixInList`], [`FindSuffixInList`], [`FindStringInTable`] | BaseLib |
 | Comparing text, with or without case; finding text without case | [`StringCompare`], [`StringInsensitiveCompare`], [`MemICmp`], [`StrIStr`] | BaseLib |
 | Reading a format: numbers, names, quoted strings, exact text, with comments and white space skipped | [`CTextParser`], with a [`STextParserConfig`] when C++ comments aren't the format's | BaseLib |
 | XML, JSON, YAML, CSV, properties files | The parsers on [Parsers and Markup](baselib/parsers-and-markup.md) | BaseLib |
-| A whole file as text | [`CTextFile`] | BaseLib |
+| A whole file as text, read or written | [`CTextFile`] ([`CTextFile::Read`], [`CTextFile::Write`]; [`CTextFile::PassifyNewlines`] for `\r\n`), not [`CFileUtil::ReadAll`] copied into a [`CChars`] and freed | BaseLib |
+| Whether a `const char*` is NULL or empty | [`StrEmpty`] | BaseLib |
+| A text's lines, or its parts between a character | [`CChars::SplitLines`], [`CChars::Split`] | BaseLib |
+| A text appended in quotes | [`CChars::AppendQuoted`] | BaseLib |
+| Whether a text is in an array of texts, or where; added only if it isn't | [`CArrayChars::Contains`], [`CArrayChars::GetIndex`], [`CArrayChars::AddIfUnique`] | BaseLib |
 | Find as an editor does: case, whole words, a regular expression, a replacement | [`CTextSearch`], [`CRegex`] | BaseLib |
 | Names matched against what is typed (camel humps, paths) | [`CNameMatcher`] | BaseLib |
 | Whether a character can be in a C++ name | [`IsIdentifierCharacter`], [`IsIdentifierStart`] ([`CppCompilerLib/CPPNameCharacters.h`]) | CppCompilerLib |
