@@ -996,11 +996,10 @@ bool CCPP65IRFrontEnd::ParameterArguments(CArraySyntax* papcArguments, CArrayCPP
 			pcArgument = mpcUnit->GetBinder()->BoundInitialiser(psParameter, pcArgument);
 			if (mpcUnit->GetBinder()->BindsToTemporary(psParameter, pcArgument))
 			{
-				if (!ValueTemporary(pcArgument, psParameter->psBase, &sPlace))
+				if (!ValueTemporary(pcArgument, psParameter->psBase, &sPlace) || !ReferenceAddress(&sPlace, psParameter, &sArgument.sValue))
 				{
 					return false;
 				}
-				sArgument.sValue = sPlace.sAddress;
 			}
 			else if (!ReferredPlace(pcArgument, psParameter, &sPlace) || !ReferenceAddress(&sPlace, psParameter, &sArgument.sValue))
 			{

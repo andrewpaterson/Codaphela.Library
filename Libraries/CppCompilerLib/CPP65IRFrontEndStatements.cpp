@@ -718,11 +718,10 @@ bool CCPP65IRFrontEnd::LocalInitialiser(SCPP65IRPlace* psPlace, CCPPSyntax* pcIn
 			{
 				return Unsupported(__FILE__, __LINE__);
 			}
-			if (!ValueTemporary(pcInitialiser, psPlace->psType->psBase, &sReferred))
+			if (!ValueTemporary(pcInitialiser, psPlace->psType->psBase, &sReferred) || !ReferenceAddress(&sReferred, psPlace->psType, &sValue.sValue))
 			{
 				return false;
 			}
-			sValue.sValue = sReferred.sAddress;
 		}
 		else if (!ReferredPlace(pcInitialiser, psPlace->psType, &sReferred) || !ReferenceAddress(&sReferred, psPlace->psType, &sValue.sValue))
 		{

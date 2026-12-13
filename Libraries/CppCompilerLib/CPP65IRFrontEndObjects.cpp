@@ -1090,20 +1090,25 @@ bool CCPP65IRFrontEnd::Construct(SCPP65IRPlace* psPlace, CArraySyntax* papcArgum
 // = object of another class: its conversion function's result made at the
 // place (as a call's that returns the class is), or the object a
 // reference it returns refers to copied there (moved for a T&&, by the
-// class's move constructor if it has one).  [over.match.copy]
+// class's move constructor if it has one).  [over.match.copy]  A result
+// of a class derived from the place's is a temporary of its own class,
+// whose part of the place's class is moved there (or copied): made at the
+// place it would write past it.  [dcl.init] 17.6.3
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcConversion, CCPPSyntax* pcSource)
 {
 	SCPP65IRValue	sMade;
 	CCPPClass*		pcClass;
+	SCPP65Type*		psReturn;
 	bool			bResult;
 	bool			bMove;
 	SCPP65IRPlace	sReferred;
 	SIRReference	sAddress;
 
 	pcClass = psPlace->psType->pcClass;
-	msElide = psPlace->sAddress;
+	psReturn = pcConversion->mpsReturn;
+	msElide = (psReturn->IsClass() && (psReturn->pcClass != pcClass)) ? IRNone() : psPlace->sAddress;
 	bResult = Call(pcConversion, FunctionSymbol(pcConversion), NULL, &mapcNone, &sMade, pcSource, false, pcConversion->mpcClass, true, IRNone());
 	msElide = IRNone();
 	if (!bResult)
@@ -1118,18 +1123,29 @@ bool CCPP65IRFrontEnd::ConvertToObject(SCPP65IRPlace* psPlace, CCPPFunction* pcC
 	{
 		return CopyBytes(psPlace, &sMade);
 	}
-	if (!sMade.psType->IsReference() || !sMade.psType->psBase->IsClass())
+	if (sMade.psType->IsClass())
+	{
+		//The temporary of a derived class, an rvalue.
+		sReferred.sAddress = sMade.sValue;
+		sReferred.psType = sMade.psType;
+		bMove = true;
+	}
+	else if (sMade.psType->IsReference() && sMade.psType->psBase->IsClass())
+	{
+		//What it refers to.
+		sReferred.sAddress = sMade.sValue;
+		sReferred.psType = sMade.psType->psBase;
+		bMove = sMade.psType->IsRvalueReference();
+	}
+	else
 	{
 		return Unsupported(__FILE__, __LINE__);
 	}
-	//What it refers to, as the place's class (a base of what it returns), copied as an object of the class is.
-	sReferred.sAddress = sMade.sValue;
-	sReferred.psType = sMade.psType->psBase;
+	//As the place's class (a base of what it returns), copied as an object of the class is.
 	if (!ReferenceAddress(&sReferred, mpcTypes->Pointer(psPlace->psType), &sAddress))
 	{
 		return false;
 	}
-	bMove = sMade.psType->IsRvalueReference();
 	if (bMove && pcClass->GetPartCopier(false, true))
 	{
 		return CopyPart(pcClass, psPlace->sAddress, sAddress, true, IRNone());
@@ -2273,16 +2289,26 @@ bool CCPP65IRFrontEnd::ObjectValue(CCPPSyntax* pcExpression, SCPP65IRValue* psVa
 // is in the function's frame, so it outlasts the call; an object, made
 // from the value by its class's constructor, is destroyed at the end of
 // the full expression (or a local reference's scope, ExtendTemporary).
+// An object of another class whose conversion function returns one of a
+// class derived from psType's makes a temporary of that class, the place
+// given: the reference binds to its part (ReferenceAddress).
+// [dcl.init.ref] 5.2.1.2
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65IRFrontEnd::ValueTemporary(CCPPSyntax* pcValue, SCPP65Type* psType, SCPP65IRPlace* psPlace)
 {
 	SCPP65IRValue	sValue;
 	SCPP65IRMade	sTemporary;
+	CCPPFunction*	pcConversion;
 
 	psType = psType->Unqualified();
 	if (psType->IsClass())
 	{
+		pcConversion = mpcUnit->GetBinder()->ConversionToClass(psType->pcClass, pcValue, pcValue);
+		if (pcConversion && pcConversion->mpsReturn->IsClass() && (pcConversion->mpsReturn->pcClass != psType->pcClass))
+		{
+			psType = pcConversion->mpsReturn->Unqualified();
+		}
 		//Made as a variable is from its initialiser (const S& s = 3 and const S& s = {1, 2}).
 		if (!Temporary(psType, psPlace, &sTemporary))
 		{
