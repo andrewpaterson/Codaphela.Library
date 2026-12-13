@@ -910,7 +910,11 @@ bool CCPPExceptions::ImplicitAssignmentMayThrow(CCPPClass* pcClass, CCPPSyntax* 
 // Whether giving a parameter its argument may throw: an object of a class
 // made from the argument by a constructor (and destroyed afterwards, a
 // temporary), an object copied to be passed by value, or an object
-// converted by its conversion function.
+// converted by its conversion function: to a class, the one copy
+// initialisation chooses (CCPPBinder::ConversionToClass), whose result the
+// reference refers to, or which is made where the temporary or the
+// parameter is (destroyed after), or copied there from what a reference it
+// returns refers to.  [dcl.init.ref] 5, [over.match.copy]
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psParameter)
@@ -919,6 +923,8 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 	CArraySyntax		apcArgument;
 	SCPP65Type*			psTo;
 	SCPP65Type*			psFrom;
+	SCPP65Type*			psReturn;
+	CCPPFunction*		pcConversion;
 	int					iOffset;
 	bool				bThrows;
 
@@ -935,6 +941,20 @@ bool CCPPExceptions::ArgumentMayThrow(CCPPSyntax* pcArgument, SCPP65Type* psPara
 		{
 			//The object itself for a reference; a copy of it, which the function destroys, by value.
 			return !psParameter->IsReference() && (ClassMayThrow(psTo->pcClass, CPPSM_Copy) || ClassMayThrow(psTo->pcClass, CPPSM_Destroy));
+		}
+		pcConversion = psFrom->IsClass() ? mpcBinder->ConversionToClass(psTo->pcClass, pcArgument, pcArgument) : NULL;
+		if (pcConversion)
+		{
+			psReturn = pcConversion->mpsReturn;
+			if (!IsNoexcept(pcConversion) || (psParameter->IsReference() && !mpcBinder->BindsToTemporary(psParameter, pcArgument)))
+			{
+				return !IsNoexcept(pcConversion);
+			}
+			if (psReturn->IsReference())
+			{
+				return ClassMayThrow(psTo->pcClass, psReturn->bRvalue ? CPPSM_Move : CPPSM_Copy) || ClassMayThrow(psTo->pcClass, CPPSM_Destroy);
+			}
+			return psReturn->IsClass() && ClassMayThrow(psReturn->pcClass, CPPSM_Destroy);
 		}
 		apcArgument.Init();
 		apcArgument.Add(pcArgument);
