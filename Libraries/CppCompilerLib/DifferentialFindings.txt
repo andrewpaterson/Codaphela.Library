@@ -1,4 +1,4 @@
-Status: in progress 2026-12-13 — findings 1-23, 25-27, 29 and 30 fixed (Since: lines give the commits), 24 kept; 28, 31 and 32 open
+Status: in progress 2026-12-13 — findings 1-23, 25-27, 29, 30 and 32 fixed (Since: lines give the commits), 24 kept; 28, 31 and 33 open
 
 CppCompilerLib: what differential testing against g++ found
 ===========================================================
@@ -1052,4 +1052,30 @@ four are the front end's.
    noexcept(p = std::move(q)) is true where g++ gives false, for the same reason.  Cause by reading, not traced: the
    IR front end's AssignMembers moves the parts of whatever is an rvalue (AssignParts' bMove), and ClassMayThrow asks
    CPPSM_MoveAssign, neither asking whether the class has a move assignment.
+   From: written by hand, 2026-12-13.
+   Since: 71df0e076 (2026-12-13), as you asked ("trace and fix finding 32, 21 and 28").  Traced by reading, as above,
+   and the class couldn't say: GetCopier skips a = default copy constructor or destructor (the compiler's, mbImplicit)
+   and a = default operator= isn't declared at all (= does what it would).  CCPPClass::HasMoveAssignment says whether
+   the class has one ([class.copy] 20): one it declares, = default too (CCPPFunctionDeclarer::CheckDefaultedAssignment
+   now keeps that it declares a copy or a move assignment, mbDefaultedAssignment and mbDefaultedMoveAssignment), or
+   the compiler's, unless it declares a copy constructor, a copy assignment, a move constructor or a destructor,
+   = default counting (GetCopier's bDefaulted finds those).  AssignParts moves only a class that has one, as itself
+   and as each part done member by member, and ClassExceptions asks its copy assignment when it has none.  Probes
+   (2026-12-13/f32, 14 against g++): = default copy constructor, destructor, copy assignment (in the class and outside
+   it), both = default, a virtual destructor, such a class as a member, a base and an array, a declared move
+   assignment = default beside a copy constructor, nothing declared, and noexcept of four; all agree on both targets,
+   10 of them failed before.  Tests: case Diff32NoMoveAssignmentCopied (511; HCP65 7f8629b4).  Checking it found
+   finding 33, the same for a move construction, not fixed.
+   Checks (these commits' snapshot, Release x64): TestCppCompilerLib 12,276 run, 0 failed; TestCppCompiler65Lib
+   272,778 run, 0 failed; TestLibc65 0 failed on both targets; the Lib65 suites as finding 18's; 26 of the 27 HCP65
+   programs build, HCP65DRGView as before.  The IDE's own checks (IDEChecks.py) weren't run.
+
+33. A class that declares a destructor or a copy constructor is moved from by a construction it has no move for
+   Program (by hand while checking finding 32's fix, 2026-12-13/f32/c1.cpp, c2.cpp):
+       struct P { uint32_t c; M m; ~P() { } };
+       int main() { P q; q.c = 5u; P p(static_cast<P&&>(q)); L(p.c); platform_main_end(g_log, 0); }
+   P declares a destructor, so it has no implicit move constructor ([class.copy] 9) and P p(std::move(q)) is its copy
+   constructor, which copies M.  g++ prints checksum 00000043 (M copy constructed); this compiler prints 00000062 (M
+   move constructed) on both targets; so for such a class as a member (c2.cpp).  Cause: not yet read; likely as 32's,
+   the compiler's own construction moving the parts of whatever is an rvalue.
    From: written by hand, 2026-12-13.

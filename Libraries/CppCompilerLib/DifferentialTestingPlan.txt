@@ -1,5 +1,5 @@
-Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-27, 29 and 30 fixed, 24 kept, 28, 31 and 32 open
-Next: put findings 28, 31 and 32 to the user
+Status: in progress 2026-12-13 — steps 0-2, 4-12 built (3 not needed); questions 1-39 answered and 28, 29, 32, 33 and 35-39 built; findings 1-23, 25-27, 29, 30 and 32 fixed, 24 kept, 28, 31 and 33 open
+Next: finding 28 (asked 2026-12-13), then put 31 and 33 to the user
 
 Differential testing of the compiler against g++
 ================================================
@@ -967,3 +967,6 @@ Status
   - Finding 29 fixed (2026-12-13, the user: "trace and fix finding 29"), CommonLibraries 13d8eb9b1, case HCP65
     b4fb35c1: noexcept of an assignment by the compiler's own operator= asks what it does.  Checking it found
     finding 32, not fixed.
+  - Finding 32 fixed (2026-12-13, the user: "trace and fix finding 32, 21 and 28"; 21 was fixed already),
+    CommonLibraries 71df0e076, case HCP65 7f8629b4: a class with no move assignment is copied.  Checking it found
+    finding 33, not fixed.
